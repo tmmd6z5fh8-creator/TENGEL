@@ -28,14 +28,16 @@ rd = lambda *p: open(os.path.join(W, *p), encoding='utf8').read()
 # (名前, 新しい 動画, 新しい さいごの 1まい, 前の 動画, 前の さいごの 1まい, コマの 数, 描き直した か)
 FILMS = (('sd', 'sd_film4.mp4', 'sd_last4.webp', 'sd_film3.mp4', 'sd_last3.webp', 315, True),
          ('nd', 'nd_film4.mp4', 'nd_last4.webp', 'nd_film3.mp4', 'nd_last3.webp', 315, True),
-         ('gk', 'gk_film4.mp4', 'gk_last3.webp', 'gk_film.mp4', 'gk_last.webp', 389, False))
+         ('gk', 'gk_film5.mp4', 'gk_last3.webp', 'gk_film.mp4', 'gk_last.webp', 377, False))
 # 第4.215版（まさちゃん 2026/11/24 01:35）：神様極的中は 顔の まだら・かけら・寄りを ゆっくり に した 第15稿（kisekae/gk15/）を 3倍に のばした …3（413コマ）。
 #   前の 動画（361コマ）と くらべる とき：寄り（新 155〜250・前 155〜198）より 前は 同じ コマ番号・あとは 52コマ おそい。わざと 直した コマ（顔 30〜112・かけら 116〜130）は くらべない
 # 第4.216版（まさちゃん 2026/11/24 11:01・12:23）：はじめの 顔を 3D から 描き直し（下向き → 上へ）・寄りを 1つ 0.6秒 に した 第16稿（kisekae/gk16/）を 3倍に のばした …4（389コマ）。
 #   寄り（新 155〜226・前 155〜198）より あとは 28コマ おそい。わざと 直した コマ（顔 0〜114・かけら 116〜130）は くらべない
+# 第4.251版（まさちゃん 2026/11/30 00:57「神、様、的、中、のカットインもう少し早くして！リズムよく！」）：寄りを 1つ 0.5秒 に した 第17稿（GK_CU_N=15 kisekae/gk16/）を 3倍に のばした …5（377コマ）。
+#   寄り（新 155〜214・前 155〜198）より あとは 16コマ おそい。わざと 直した コマ（顔 0〜114・かけら 116〜130）は くらべない
 N_OLD = {'gk': 361}
 CHANGED = {'gk': set(range(0, 131))}
-CU_END, CU_SHIFT = 227, 28
+CU_END, CU_SHIFT = 215, 16
 
 
 def old_of(nm, k):
@@ -49,35 +51,38 @@ JP = dict(sd='極ど的中', nd='ノーマルど的中', gk='神様極的中')
 # 前の ファイルの md5（もとの フォルダに のこす：消さない・上書きしない）
 OLD = {'sd_film3.mp4': 'b3a39134056574606fb399a5d195183b', 'sd_last3.webp': 'f98df32869e9a84f3a85fdba84f072b0', 'nd_film3.mp4': 'b54073509e3e0acc6bdd2c6ce9f7b44d', 'nd_last3.webp': 'ff9e25768da640a1eb7ced3ab79b0a39',
        'gk_film.mp4': 'e0cbfa4408ca4092dd53550e50821c4a', 'gk_last.webp': '922c113414d599bfdc354a1fe1286e45', 'gk_film2.mp4': '8ca7bc477008f930058a13e0d6ebbd03', 'gk_last2.webp': '8edddc2450153eda5ee3562844f70e3b', 'sfx_gk.m4a': '8a86a39deff30e774e329cfc237445c5', 'sgd_film2.mp4': '561c2d853e363119cd713e693d50b6f1', 'sgd_last2.webp': '657236f8c21d03874b2946d4291e8425',
-       'gk_film3.mp4': 'dc992e1491dd85d90763fd4d491e6580', 'sfx_gk2.m4a': '7588c007ef1fec31fa0e92301772d5a3'}      # 第4.216版：第15稿の 動画と 音（さいごの 1まい gk_last3.webp は そのまま 使う）
+       'gk_film3.mp4': 'dc992e1491dd85d90763fd4d491e6580', 'sfx_gk2.m4a': '7588c007ef1fec31fa0e92301772d5a3',      # 第4.216版：第15稿の 動画と 音（さいごの 1まい gk_last3.webp は そのまま 使う）
+       'gk_film4.mp4': 'c8f6f5479e8dc998deee8b803ac1de84', 'sfx_gk3.m4a': 'e827c6a95b24ad6675258155a7cd5c43'}      # 第4.251版：第16稿の 動画と 音
 
 print('■ アプリ（動画の 名前）')
-check(BF.FILMS == {'sgd_film': 'sgd_film2.mp4', 'sd_film': 'sd_film5.mp4', 'gk_film': 'gk_film4.mp4'} and BF.ND_OFF['nd_film'] == 'nd_film4.mp4'      # 第4.195版：極ど的中の 動画は 顔の 場面だけ 新しい 馬の …5（test_sd_thunder.py）・第4.250版：ノーマルど的中の 動画は アプリに 入れない（ND_OFF）
+check(BF.FILMS == {'sgd_film': 'sgd_film2.mp4', 'sd_film': 'sd_film5.mp4', 'gk_film': 'gk_film5.mp4'} and BF.ND_OFF['nd_film'] == 'nd_film4.mp4'      # 第4.195版：極ど的中の 動画は 顔の 場面だけ 新しい 馬の …5（test_sd_thunder.py）・第4.250版：ノーマルど的中の 動画は アプリに 入れない（ND_OFF）
       and BF.STILL == {'sgd_last': 'sgd_last2.webp', 'sd_last': 'sd_last4.webp', 'nd_last': 'nd_last4.webp', 'gk_last': 'gk_last3.webp'}
       and BF.ART == {'sd': ['sd_last4.webp'], 'sgd': ['sgd_last2.webp'], 'gk': ['gk_last3.webp']} and len(BF.ASSET_FILES) == 20 and not [f for f in BF.ASSET_FILES if f.startswith(('nd_', 'sfx_nd'))]
-      and BF.SFX['gk'] == 'sfx_gk3.m4a' and 'sfx_gk.m4a' not in BF.ASSET_FILES and 'sfx_gk2.m4a' not in BF.ASSET_FILES,
-      f'アプリに 入れる 動画と さいごの 1まい：極ど的中・ノーマルど的中は …4（第4.195版：極ど的中の 動画は 顔の 場面だけ 新しい 馬の …5）・神様極的中は …4（第4.216版：はじめの 顔を 3D から・寄りを 1つ 0.6秒 に した 第16稿を 3倍に のばした もの・音は sfx_gk3.m4a・さいごの 1まいは …3 の まま）・超神様は いままで どおり（ぜんぶで {len(BF.ASSET_FILES)}こ：第4.175版から ノーマルど的中の さいごの 1まいは 入れない）')
+      and BF.SFX['gk'] == 'sfx_gk4.m4a' and not {'sfx_gk.m4a', 'sfx_gk2.m4a', 'sfx_gk3.m4a'} & set(BF.ASSET_FILES),
+      f'アプリに 入れる 動画と さいごの 1まい：極ど的中・ノーマルど的中は …4（第4.195版：極ど的中の 動画は 顔の 場面だけ 新しい 馬の …5）・神様極的中は …5（第4.251版：寄りを 1つ 0.5秒 に した 第17稿を 3倍に のばした もの・音は sfx_gk4.m4a・さいごの 1まいは …3 の まま）・超神様は いままで どおり（ぜんぶで {len(BF.ASSET_FILES)}こ：第4.175版から ノーマルど的中の さいごの 1まいは 入れない）')
 B = BF.bundle()
 import lite_assets as LA
 import normal_do as NDM
 # 第4.175版：ノーマルど的中の さいごの 1まい（<img class="nds">）は 幕に 置かない（still に ならない ので 出ない 絵）
 check(B['films'] == BF.FILMS and all(BF.STILL[k + '_last'] in B['reveal'][k] for k in ('sd', 'gk', 'sgd')) and 'nd_last' not in json.dumps(B) and 'nd' not in B['reveal'] and 'nd_film' not in json.dumps(B)
       and not any(o in json.dumps(B['reveal']) for o in ('sd_last3.webp', 'nd_last3.webp', 'gk_last.webp', 'gk_last2.webp'))
-      and B['t']['SD'] == 9.9 and 'ND' not in B['t'] and B['t']['GKB'] == 12.93 and B['t']['GK'] == 12.78 and B['t']['GKS'] == {'FROM': 12.68, 'WAIT': 1.0} and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0},
-      '演出の 束（window.__FX）：動画と さいごの 1まいは 新しい 名前・ボードが 出る 時刻は 極ど的中は 前と 同じ／神様極的中は 寄りを 1つ 0.6秒 に した 第16稿（12.93秒：動画と 音を いっしょに 作り直した ＝ ずれない）・第4.250版：ノーマルど的中は なし')
+      and B['t']['SD'] == 9.9 and 'ND' not in B['t'] and B['t']['GKB'] == 12.53 and B['t']['GK'] == 12.38 and B['t']['GKS'] == {'FROM': 12.28, 'WAIT': 1.0} and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0},
+      '演出の 束（window.__FX）：動画と さいごの 1まいは 新しい 名前・ボードが 出る 時刻は 極ど的中は 前と 同じ／神様極的中は 寄りを 1つ 0.5秒 に した 第17稿（12.53秒：動画と 音を いっしょに 作り直した ＝ ずれない）・第4.250版：ノーマルど的中は なし')
 fx = rd('fx.js')
 check("video('sd_film')" in fx and "video('nd_film')" not in fx and "video('gk_film')" in fx and 'film4' not in fx and 'film5' not in fx and 'gk_film2' not in fx, 'fx.js は 動画を 名前の 表（A.films）で 引く（ファイルの 名前は 書いて いない）・第4.250版：ノーマルど的中の 動画は 読まない')
 S = assets_dir.superseded
-allf = set(OLD) | {f for _n, a, b, _o, _p, _c, _r in FILMS for f in (a, b)} | {'sfx_sd.m4a', 'sfx_gk3.m4a'}
-GK_OLD = {'gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_gk.m4a', 'gk_film3.mp4', 'sfx_gk2.m4a'}
+allf = set(OLD) | {f for _n, a, b, _o, _p, _c, _r in FILMS for f in (a, b)} | {'sfx_sd.m4a', 'sfx_gk4.m4a'}
+GK_OLD = {'gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_gk.m4a', 'gk_film3.mp4', 'sfx_gk2.m4a', 'gk_film4.mp4', 'sfx_gk3.m4a'}
+GK_216 = {'gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_gk.m4a', 'gk_film3.mp4', 'sfx_gk2.m4a'}
 GK_215 = {'gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_gk.m4a'}
 NDA = {'nd_film3.mp4', 'nd_last3.webp', 'nd_film4.mp4', 'nd_last4.webp'}      # 第4.250版：ノーマルど的中の 動画・さいごの 1まいは いつも 入れない（FX_GONE）
 check(S('fx_assets', allf) == {'sd_film3.mp4', 'sd_last3.webp'} | NDA | GK_OLD and S('fx_assets', allf - {'sd_last4.webp'}) == NDA | GK_OLD
-      and S('fx_assets', allf - {'gk_film4.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp'} | NDA | GK_215 and S('fx_assets', allf - {'sfx_gk3.m4a'}) == S('fx_assets', allf - {'gk_film4.mp4'})
-      and S('fx_assets', allf - {'gk_film4.mp4', 'gk_film3.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp', 'gk_film.mp4', 'gk_last.webp'} | NDA and len(assets_dir.FX_NEW) == 13,      # 第4.245版：青白い プチュン（sfx_sdp2.m4a）で 1つ ふえた・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
+      and S('fx_assets', allf - {'gk_film5.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp'} | NDA | GK_216 and S('fx_assets', allf - {'sfx_gk4.m4a'}) == S('fx_assets', allf - {'gk_film5.mp4'})
+      and S('fx_assets', allf - {'gk_film5.mp4', 'gk_film4.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp'} | NDA | GK_215
+      and S('fx_assets', allf - {'gk_film5.mp4', 'gk_film4.mp4', 'gk_film3.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp', 'gk_film.mp4', 'gk_last.webp'} | NDA and len(assets_dir.FX_NEW) == 15,      # 第4.245版：青白い プチュン（sfx_sdp2.m4a）で 1つ ふえた・第4.246版：P（sfx_sdp3.m4a）で もう 1つ・第4.251版：第17稿（gk_film5・sfx_gk4）と X（sfx_sdp4.m4a）で 2つ
       'アプリに 入れない もの（assets_dir.superseded）：3倍の 動画と さいごの 1まいが そろって いる 組 だけ、前の もの（…3・神様極的中の 前の もの）を 入れない（そろって いない 組は 前の ものを 使う）。'
       '第4.215版：神様極的中は 新しい 動画・さいごの 1まい・音の 3つが そろって いる とき だけ 前の もの（…2・はじめの もの・前の 音 sfx_gk.m4a）を 入れない（そろわなければ …2 と 前の 音）。'
-      '第4.216版：…4 の 動画と 音 sfx_gk3 が そろえば …3 と sfx_gk2 も 入れない（そろわなければ …3 の 組）')
+      '第4.216版：…4 の 動画と 音 sfx_gk3 が そろえば …3 と sfx_gk2 も 入れない（そろわなければ …3 の 組）。第4.251版：…5 と sfx_gk4 が そろえば …4 と sfx_gk3 も 入れない（そろわなければ …4 の 組）')
 bf = rd('kisekae', 'build_fx_films.py'); nf = rd('kisekae', 'flat', 'normal_film.py'); sf = rd('kisekae', 'flat', 'shiden_film.py')
 check("GK_UP = 'scale=1170:2532:flags=lanczos+accurate_rnd+full_chroma_int,cas=0.5'" in bf and 'def gk_film_up():' in bf and "if float(os.environ.get('SCALE', '1')) != 1:\n        splice = False" in bf
       and "assert im is not None and im.shape[:2] == (H, W), 'さいごの コマが 読めない'" in nf and "assert im is not None and im.shape[:2] == (H, W), 'さいごの コマが 読めない'" in sf
@@ -123,7 +128,7 @@ if os.path.isdir(fxd) and all(os.path.isfile(os.path.join(fxd, f)) for f in NEWF
         pn, po = os.path.join(fxd, film), os.path.join(fxd, ofilm); a, b_ = probe(pn), probe(po)
         no = N_OLD.get(nm, n)
         check(a == (1, 'h264', 'High', 1170, 2532, 'yuv420p', '30/1', n, True) and b_[3:5] == (780, 1688) and b_[7] == no,
-              f'{JP[nm]}の 新しい 動画（{film}）：H.264 High・1170×2532（前は 780×1688 ＝ たて よこ 1.5倍）・30コマ/秒・{n}コマ（' + ('前と 同じ' if no == n else f'前は {no}コマ：寄り 4つを 11 → 18コマに') + f'）・音なし・先読みできる 形（{os.path.getsize(pn) / 1e6:.1f}MB・前は {os.path.getsize(po) / 1e6:.1f}MB）')
+              f'{JP[nm]}の 新しい 動画（{film}）：H.264 High・1170×2532（前は 780×1688 ＝ たて よこ 1.5倍）・30コマ/秒・{n}コマ（' + ('前と 同じ' if no == n else f'前は {no}コマ：寄り 4つを 11 → {(CU_END - 155) // 4}コマに') + f'）・音なし・先読みできる 形（{os.path.getsize(pn) / 1e6:.1f}MB・前は {os.path.getsize(po) / 1e6:.1f}MB）')
         tot_new += os.path.getsize(pn); tot_old += os.path.getsize(po)
         # 同じ 絵：新しい 動画の コマを 前の 大きさに 小さく して 前の 動画と くらべる（6コマ）／くっきり：前の コマを 3倍に のばした ものと 細かい 所の 量を くらべる
         ks = [k for k in (int(n * q) for q in ((0.2, 0.36, 0.5, 0.68, 0.84, 0.97) if no == n else (0.05, 0.33, 0.36, 0.38, 0.68, 0.84, 0.92, 0.97))) if old_of(nm, k) is not None]; ps, dr = [], []

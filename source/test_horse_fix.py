@@ -29,7 +29,7 @@ md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
 print('■ コード')
 app = open(os.path.join(W, 'tc', 'tc_app.js'), encoding='utf8').read(); hs = open(os.path.join(W, 'tc', 'tc_horse.js'), encoding='utf8').read()
 tool = open(os.path.join(W, 'kisekae', 'tc', 'horse_fix.py'), encoding='utf8').read()
-spec = re.search(r"function horseSpec\(\) \{.*?\n  \}", app, re.S).group(0)
+spec = re.search(r"function horseSpec\(v?\) \{.*?\n  \}", app, re.S).group(0)      # 第4.251版：horseSpec(v)（v＝来て いる 馬・いつもの 馬の 先読みは null）
 check("name: 'tc_horse_bk_kamisama2'" in spec and "name: 'tc_horse_bk_maboroshi2'" in spec and "tc_horse_bk_kamisama'" not in app and "tc_horse_bk_maboroshi'" not in app
       and 'stance' not in spec and 'STANCE_KAMI' not in app.split('function horseSpec')[1] and 'BIG' not in spec and spec.count('stage: k,') == 2 and 'const k = scaleOf(st.cares);' in spec
       and "key: 'kamisama:' + k" in spec and "key: 'maboroshi:' + k" in spec,

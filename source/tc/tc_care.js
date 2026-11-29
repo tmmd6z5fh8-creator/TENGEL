@@ -658,7 +658,7 @@ const TCCare = (() => {
   // 第4.243版（まさちゃん 2026/11/29 01:14「トレーニングセンターの玉落とし抽選の横にもビックリマークをつけて、画像をつけて説明が出てくるようにして！」）：
   //   お世話チャレンジの 入口の 右上の 横に 金の 丸の「！」（dpq：まん中・dpqr：半径）。押すと アプリが 遊び方を 出す（O.onDropHelp → pt_note.js の TengelHelp.open('drop')）。
   //   PUSH の 台（だ円：左の はし 約 346）に かからない 所。O.onDropHelp が ない（使い方が ない）ときは 出さない
-  let pushCap = null, pushBase = null, dpIcon = null;
+  let pushCap = null, pushBase = null, dpIcon = null, dpqG = null;      // dpqG：入口の 横の「！」の 金の ぼかし（第4.251版：使い回す）
   const dropOk = () => !!(O.dropOk && O.dropOk());
   const DROP_WAIT = 0.4;      // PUSH が 出て から この 秒は 入口を 押しても 開かない（入口は 撫でるの ボタンの あった 所：お世話が おわる 瞬間に そこを さわって いた 指で 開かない ように）
   const pushLive = () => !!(S.push && S.push.hideT == null);
@@ -764,8 +764,9 @@ const TCCare = (() => {
           g.save(); g.translate(G.dpq[0], G.dpq[1]); g.scale(qs, qs);
           g.fillStyle = 'rgba(40,20,5,0.3)'; g.beginPath(); g.arc(3, 5, r + 3, 0, TAU); g.fill();
           g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 3, 0, TAU); g.fill();
-          const qg = g.createLinearGradient(0, -r, 0, r); qg.addColorStop(0, '#ffd76a'); qg.addColorStop(1, '#e2a23b');
-          g.fillStyle = qg; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+          // 第4.251版：金の ぼかしは 1回 作って 使い回す（毎コマ 作ると 書きとめ役〈REC〉が 毎コマ ちがう 命令と 見て、PUSH が 出て いる 間 ずっと 描き直して いた：test_tc_rec）
+          if (!dpqG) { dpqG = g.createLinearGradient(0, -r, 0, r); dpqG.addColorStop(0, '#ffd76a'); dpqG.addColorStop(1, '#e2a23b'); }
+          g.fillStyle = dpqG; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
           label('!', 0, 2, 34, '#3a2405');
           g.restore();
         }

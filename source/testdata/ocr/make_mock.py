@@ -54,6 +54,8 @@ CSS = '''<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,
 .j .row.h{background:#dcdcb0;font-weight:700;font-size:13px}.j .red{color:#d00}.j .nt{padding:12px 10px;font-size:15px;line-height:1.5}
 .j .nv{display:grid;grid-template-columns:repeat(5,1fr);background:#0b6b55;color:#fff;text-align:center;font-size:12px;font-weight:700;padding:14px 0 26px}
 .j .task{display:flex;justify-content:flex-end;align-items:center;height:44px;background:#1f2a36;color:#fff;padding:0 18px}.j .task span{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:16px}
+.j .r3{display:grid;grid-template-columns:52px 1fr 110px;border:1px solid #bbb;font-size:16px}.j .r3 div{padding:7px 6px;text-align:center}.j .r3 .cb{letter-spacing:1px}.j .r3 .od{text-align:right;font-weight:700}
+.j .r3.h{background:#dcdcb0;font-weight:700;font-size:13px}.j .sort{display:flex;justify-content:flex-end;gap:8px;padding:6px 10px;font-size:13px;color:#555}
 </style>'''
 
 
@@ -139,12 +141,27 @@ def page_j(kind='iphone', clock='15:34', when='15:33現在オッズ'):
            f'<div class="row h"><div>人気</div><div>馬番</div><div>馬名</div><div>単勝</div><div>複勝(3着払い)</div></div>{rows}<div class="nt">{notes}</div>{nav}{task}</div>'
 
 
+# 第4.251版（まさちゃん 11/29 22:58「単勝5連勝で①東京の7Rは、馬場を読み取れず ②東京の8Rは、3連単オッズの1位が読み取れなかった」）：
+#   k_card＝出馬表（「天候:晴 ダート:良」の 行・2つ目の 日の 東京 7R）・m_tri＝3連単の 人気順（東京 8R：人気・組番・オッズの 表。1位の 行は 見出しの すぐ 下・赤い オッズは 100倍 未満）。
+#   本物の Vision で 読む（ios/ci/selftest.js の ocrjra：読めた 字から 馬場・1位の 行を わざと 消して、切り取って 読み直す〈pwa_shim.js の fixMiss〉ことも 見る）
+def page_m(r=8, when='13:30現在オッズ'):
+    rows = ''.join(f'<div class="r3"><div>{i + 1}</div><div class="cb">{c}</div><div class="od{" red" if o < 100 else ""}">{o}</div></div>' for i, (c, o) in enumerate(TRI))
+    tabs = ''.join(f'<span class="{"on" if k == 6 else ""}">{t}</span>' for k, t in enumerate(['単勝・複勝', '枠連', '馬連', 'ワイド', '馬単', '3連複', '3連単', '人気順']))
+    return f'<div class="j"><div class="sb"><span>13:31</span><i>4G</i></div><div class="top"><span>←</span><span>オッズ</span></div><div class="tabs">{tabs}</div>' \
+           f'<div class="kd"><small>2026年11月29日(日曜)</small><b>5回東京8日 {r}R　{when}</b></div><div class="rn"><b>3歳以上 1勝クラス</b><span>出馬表</span></div>' \
+           f'<div class="sort"><span>並び順：人気順</span></div><div class="r3 h"><div>人気</div><div>組番</div><div>オッズ</div></div>{rows}' \
+           f'<div class="nv"><span>ホーム</span><span>調教・レース</span><span>馬券購入</span><span>レースライブ</span><span>アプリ設定</span></div></div>'
+
+
 PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan': page_c(), 'd_sanrentan_arrow': page_c(arrow=True, rank=False), 'e_soon': page_e(), 'f_tabs': page_f(),
          'g_card': page_g(), 'g_card_t': page_g('東京', 12, '3歳以上 1勝クラス', '(混合)[指定] 定量', 'コース 2400m 芝・左 発走16:01', '本賞金(万円):820、330、210、120、82'),
          'h_card': page_g('京都', 11, 'テンゲルステークス', '3歳以上 オープン (混合)(特指) 別定', 'コース 1600m 芝・右 発走15:35', '本賞金(万円):2300、920、580、350、230'),
          'i_card': page_g('東京', 2, '2歳 未勝利', '(混合)[指定] 馬齢', 'コース 1400m ダート・左 発走9:55', '本賞金(万円):560、220、140、84、56',
                           day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='21:55', wx='天候:晴 ダート:稍重'),
-         'j_odds': page_j(), 'j_odds_fin': page_j(clock='15:39', when='最終オッズ'), 'j_odds_a': page_j('android'), 'j_odds_pc': page_j('pc')}
+         'j_odds': page_j(), 'j_odds_fin': page_j(clock='15:39', when='最終オッズ'), 'j_odds_a': page_j('android'), 'j_odds_pc': page_j('pc'),
+         'k_card': page_g('東京', 7, '2歳 未勝利', '(混合)[指定] 馬齢', 'コース 1400m ダート・左 発走12:50', '本賞金(万円):560、220、140、84、56',
+                          day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='11:02', wx='天候:晴 ダート:良'),
+         'm_tri': page_m()}
 VIEW = {'j_odds_a': (412, 915, 2.625), 'j_odds_pc': (1280, 800, 1)}      # 第4.247版：Android（412×915・2.625倍）・パソコン（1280×800・1倍）。ほかは iPhone（390×844・3倍）
 ONLY = sys.argv[2:]      # 第4.227版：作る 画面を しぼる（python3 make_mock.py <出力フォルダ> e_soon）。前の 画面の 見本は 作り直さない
 LEAF_JS = '''() => {

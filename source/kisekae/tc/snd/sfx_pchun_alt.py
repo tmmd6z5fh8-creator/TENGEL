@@ -10,7 +10,7 @@
 #   流れは いまと 同じ：0秒で 線（赤と 金）と いっしょに 鳴る・線が 消える 0.24秒 までに はじめの 音が おさまる・1.67秒で 切れる（tc/tc_fx.js の GK.dark・tc/tc_drop.js の PC_DARK）
 #   大きさも いまと 同じ（聞こえる 大きさ −17.6 dBA：loud.py・山 0.7 まで）。電話の 小さい スピーカー（200Hz より 下は ほとんど 出ない）でも 聞こえる ように 300〜2500Hz にも 中身を 入れる
 #   python3 sfx_pchun_alt.py <出す フォルダ> [wav]     … pchun_a.m4a・pchun_b.m4a・pchun_c.m4a（wav：wav も）
-#   python3 sfx_pchun_alt.py <出す フォルダ> app       … アプリ用（まさちゃんが えらんだ A ＝ tc_se_gk_pchun2.m4a：12:07「Cにして！」→ 12:09「ごめん！やっぱりAにして！」）
+#   python3 sfx_pchun_alt.py <出す フォルダ> app       … アプリ用（まさちゃんが えらんだ 音：第4.251版から C ＝ tc_se_gk_pchun3.m4a・第4.245版〜第4.250版は A ＝ tc_se_gk_pchun2.m4a）
 #   第4.245版：A・C は 切れる 所を なめらかに（0.04秒・cos）・切れた あとの 部屋の こだまを 0.035秒で 消す（12:07「音が切れるとことか綺麗にしてくれたらめちゃくちゃいい！」）。
 #     A の プツンは うなりが 消えた 静けさの 上に 1回（立ち上がり 0.6ms・下に 短い ン）
 import os, subprocess, sys, tempfile
@@ -217,13 +217,16 @@ def render(only=None):
     return out
 
 
-APP = dict(a='tc_se_gk_pchun2.m4a')      # 第4.245版：まさちゃんが えらんだ 音（12:07「Cにして！」→ 12:09「ごめん！やっぱりAにして！」）→ アプリの ファイル（tc/tc_fx.js の GK.sePc・tc/tc_drop.js の gk_pchun2）
+APP = dict(a='tc_se_gk_pchun2.m4a', c='tc_se_gk_pchun3.m4a')      # 第4.251版（まさちゃん 2026/11/30 00:56「やっぱり激馬熱馬のプチュン音のやつAじゃなくてCにして！」）：C 重低音インパクト → アプリの ファイル
+#   （tc/tc_fx.js の GK.sePc・tc/tc_drop.js の gk_pchun3・kisekae/build_fx.py が 的中の 演出の 束の sfx.gkp に）。聞きくらべの ページで 聞いた C と 1バイトも 同じ（同じ 順・同じ 種）
+#   第4.245版〜第4.250版は A（tc_se_gk_pchun2.m4a：12:07「Cにして！」→ 12:09「ごめん！やっぱりAにして！」）。A の ファイルは もとの フォルダに 残す（アプリには 入れない：assets_dir.py）・
+#   app で 2つ とも 出す（A は 記録：作り直すと 1バイトも 同じ）
 
 
 if __name__ == '__main__':
     D = sys.argv[1]; os.makedirs(D, exist_ok=True); wav = len(sys.argv) > 2 and sys.argv[2] == 'wav'; app = len(sys.argv) > 2 and sys.argv[2] == 'app'
     tmp = tempfile.mkdtemp()
-    if app:      # python3 sfx_pchun_alt.py <出す フォルダ> app … アプリ用の ファイル（tc_se_gk_pchun2.m4a）だけ
+    if app:      # python3 sfx_pchun_alt.py <出す フォルダ> app … アプリ用の ファイル（第4.251版：tc_se_gk_pchun3.m4a・記録の tc_se_gk_pchun2.m4a）だけ
         for k, y in render(set(APP)).items():
             w = os.path.join(tmp, k + '.wav'); wavfile.write(w, SR, (np.clip(y.T, -1, 1) * 32767).astype(np.int16)); o = os.path.join(D, APP[k])
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', o], check=True)

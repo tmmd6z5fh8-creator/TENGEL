@@ -75,10 +75,19 @@
   const TFS = 'precision mediump float;varying vec2 v;uniform sampler2D uT;uniform vec3 uTint;uniform float uA;void main(){vec4 c=texture2D(uT,vec2(v.x*0.5+0.5,0.5-v.y*0.5));gl_FragColor=vec4(c.rgb*uTint*c.a*uA,c.a*uA);}';
   const EYE_GLOW = { purple: [0.78, 0.36, 1.0], gold: [1.0, 0.78, 0.25] };
 
+  // 第4.251版（まさちゃん 2026/11/30 01:03「お世話の神様馬と幻の馬の登場と退場のタイミングで重くなるのかカクカクするから改善して直して！」）：
+  //   シェーダー（馬・かげ・目の 光・うんち・ゴミ の 5つ）は 1つの 絵の 場所（gl）で 1回 だけ 作って、どの 馬でも 使い回す（どの 馬も 同じ 中身）。
+  //   前は 馬を 作る たびに 5つ 作り直して いた ＝ iPhone では そのたびに 組み立てが おわる まで 画面が 止まる（COMPILE_STATUS・LINK_STATUS を 聞く 所）
+  //   → 神様馬・幻の馬が 来る／帰る 瞬間に カクッと 止まる もとの 1つ。値（uniform）は 描く たびに ぜんぶ 入れ直す ので、使い回しても 見え方は かわらない
+  const PROGS = typeof WeakMap === 'function' ? new WeakMap() : null;
   function prog(gl, vs, fs) {
+    let m = PROGS && PROGS.get(gl); if (PROGS && !m) { m = new Map(); PROGS.set(gl, m); }
+    const key = vs + '\u0000' + fs, got = m && m.get(key);
+    if (got) return got;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    if (m) m.set(key, p);
     return p;
   }
 
@@ -462,13 +471,22 @@
     bones.forEach((bo, k) => { const L = legOf[k]; if (L) bo.head = [bo.head[0], bo.head[1], bo.head[2] + dzLeg(L, bo.head[1])]; });
   }
 
-  function mkTex(gl, img) {                // テクスチャ（ミップマップ・ななめでも くっきり）
+  function mkTex(gl, img, later) {         // テクスチャ（ミップマップ・ななめでも くっきり）。later：ミップマップは あとで（mipTex：第4.251版・コマを 分ける）
     const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tx);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    //   第4.251版：RGB → RGBA（iPhone の 絵を 描く 係〈Metal〉には RGB の 形が なく、わたす たびに 1点ずつ RGBA に 直して いた：4096×4096 で 1600万点）。
+    //   シェーダーは 色（.rgb）だけ 見る ので 見え方は かわらない（RGB の 絵は アルファが 1・RGBA でも 色の 数は 同じ：test_v251b が 描き くらべる）
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (later) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0); return tx; }
+    gl.activeTexture(gl.TEXTURE0);
+    return mipTex(gl, tx);
+  }
+  function mipTex(gl, tx) {                 // ミップマップを 作って、ななめでも くっきり
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tx);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const an = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));      // 第4.150版：4 → 8（ななめの 面の 毛の もようが くっきり：まさちゃん「トレーニングセンターも馬の画質は高く！」）
     gl.activeTexture(gl.TEXTURE0);
@@ -518,7 +536,10 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
     return { t, w: im.width, h: im.height };
   }
-  function create(gl, meta, bin, opt) {
+  // 第4.251版：馬を 作る 中身を 何回かに 分けて 進める（make：yield で 一休み）。tc_app.js は 1つ 進める ごとに 1コマ ゆずる（createSteps）＝ 神様馬・幻の馬が 来る 時に 止まらない。
+  //   create は 前と 同じ（一気に さいごまで）。分けても する ことと 順番は 同じ ＝ 答えは 1ビットも 同じ
+  function create(gl, meta, bin, opt) { const it = make(gl, meta, bin, opt); let r = it.next(); while (!r.done) r = it.next(); return r.value; }
+  function* make(gl, meta, bin, opt) {
     opt = opt || {};
     const P = prog(gl, VS, FS), S = prog(gl, SVS, SFS), G = prog(gl, SVS, GFS), PS = prog(gl, SVS, PFS), TS = prog(gl, RVS, TFS);
     const lay = meta.layout, nv = meta.v;
@@ -535,7 +556,7 @@
     const cvb = lay.cv ? new Uint8Array(bin, lay.cv[0], nv) : null;      // 折り目（bake_ao.py）
     const fxb = fmt2 && lay.fx ? new Uint8Array(bin, lay.fx[0], nv * 4) : null;      // にじむ 三角の 色（紙の 色 3＋強さ 1）：kisekae/tc/horse_fix.py（第4.161版・幻の馬）
     const B = { cv: cvb ? mk(cvb) : null, fx: fxb ? mk(fxb) : null, pos: mk(pos), nrm: mk(nrm), col: col ? mk(col) : null, uv: uv ? mk(uv) : null, bone: mk(new Float32Array(bone)), bone2: mk(new Float32Array(bone2)), bw: mk(bwt), idx: mk(idx, gl.ELEMENT_ARRAY_BUFFER), quad: mk(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])) };
-    const tex = fmt2 && opt.texImg ? mkTex(gl, opt.texImg) : null, ntex = fmt2 && opt.nrmImg ? mkTex(gl, opt.nrmImg) : null;
+    const tex = fmt2 && opt.texImg ? mkTex(gl, opt.texImg) : null, ntex = fmt2 && opt.nrmImg ? mkTex(gl, opt.nrmImg) : null;      // 第4.251版：tc_app.js は あとから 1まいずつ（setTex：コマを はさむ）
     const L = n => gl.getAttribLocation(P, n), U = n => gl.getUniformLocation(P, n);
     const loc = { aPos: L('aPos'), aNrm: L('aNrm'), aCol: L('aCol'), aBone: L('aBone'), aBone2: L('aBone2'), aBw: L('aBw'), uBlend: U('uBlend'), aUV: L('aUV'), uB: U('uB'), uV: U('uV'), uR: U('uR'), uP: U('uP'), uSun: U('uSun'), uSunC: U('uSunC'), uAmb: U('uAmb'), uA: U('uA'), uTexOn: U('uTexOn'), uTex: U('uTex'), uNrmOn: U('uNrmOn'), uNrm: U('uNrm'),
       sp: gl.getAttribLocation(S, 'p'), uE: gl.getUniformLocation(S, 'uE'), uO: gl.getUniformLocation(S, 'uO'),
@@ -543,17 +564,23 @@
       gp: gl.getAttribLocation(G, 'p'), gE: gl.getUniformLocation(G, 'uE'), gGc: gl.getUniformLocation(G, 'uGc'), gGk: gl.getUniformLocation(G, 'uGk'),
       pp: gl.getAttribLocation(PS, 'p'), pE: gl.getUniformLocation(PS, 'uE'), pT: gl.getUniformLocation(PS, 'uT'), pTint: gl.getUniformLocation(PS, 'uTint'),
       tp: gl.getAttribLocation(TS, 'p'), tE: gl.getUniformLocation(TS, 'uE'), tM: gl.getUniformLocation(TS, 'uM'), tT: gl.getUniformLocation(TS, 'uT'), tTint: gl.getUniformLocation(TS, 'uTint'), tA: gl.getUniformLocation(TS, 'uA') };
+    yield 'gl';                                  // 一休み：形（GPU の 入れもの）が できた
     const bones = meta.bones, bi = {}; bones.forEach((b, i) => { bi[b.name] = i; });
     const H = meta.height || 2.15;
     const legLen = bi.FL_u != null ? bones[bi.FL_u].head[1] : 1.0;
+    // 第4.251版：骨ごとの 点の 番号（1回 だけ 分けて おく）。前は 足・しっぽ・ひづめ・胴・目印を 調べる たびに 全部の 点を 見て いた（足 だけで 96回）
+    //   ＝ 点の 多い 神様馬・幻の馬を 作る 時に 止まる もとの 1つ。同じ 骨の 点は 番号の 小さい 順（前と 同じ 順に 見る ＝ 同じ 値の ときに えらぶ 点も 前と 同じ）
+    const BX = (() => { const cnt = new Uint32Array(257), at = new Uint32Array(257); for (let i = 0; i < nv; i++) cnt[bone[i]]++; for (let k = 1; k <= 256; k++) at[k] = at[k - 1] + cnt[k - 1]; const ix = new Uint32Array(nv), w = at.slice(); for (let i = 0; i < nv; i++) ix[w[bone[i]]++] = i; return { ix, at, cnt }; })();
+    const vOf1 = b => (b == null || b < 0 || b > 255 ? new Uint32Array(0) : BX.ix.subarray(BX.at[b], BX.at[b] + BX.cnt[b]));
+    const vOfN = bs => { const u = [...new Set(bs.filter(b => b != null))]; if (u.length === 1) return vOf1(u[0]); const a = []; u.forEach(b => { const v = vOf1(b); for (let j = 0; j < v.length; j++) a.push(v[j]); }); return Uint32Array.from(a).sort(); };
     const probe = {};
     for (const L of ['FL', 'FR', 'HL', 'HR']) {
       probe[L] = [];
       ['_u', '_k', '_f'].forEach((sfx, lv) => {
-        const b = bi[L + sfx]; if (b == null) return;
+        const b = bi[L + sfx]; if (b == null) return; const vs = vOf1(b);
         for (let dI = 0; dI < 8; dI++) {
           const dx = Math.cos(dI * Math.PI / 4), dy = Math.sin(dI * Math.PI / 4); let best = -1e9, q = null;
-          for (let i = 0; i < nv; i++) if (bone[i] === b) { const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3], pos[i * 3 + 1]]; } }
+          for (let j = 0; j < vs.length; j++) { const i = vs[j]; const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3], pos[i * 3 + 1]]; } }
           if (q) probe[L].push([lv, q]);
         }
       });
@@ -561,52 +588,63 @@
     // 胴の 下の 面（体の 中の 座標・前後 0.05 ごとの いちばん 低い 所）：寝る・起きる ときに すね・ひづめを 胴の 中へ 上げない（fixGround）
     let under = null;
     if (bi.body != null) {
-      let x0 = 1e9, x1 = -1e9; for (let i = 0; i < nv; i++) if (bone[i] === bi.body) { x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
+      const vb = vOf1(bi.body); let x0 = 1e9, x1 = -1e9; for (let k = 0; k < vb.length; k++) { const i = vb[k]; x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
       const dx = 0.05, n = Math.max(1, Math.ceil((x1 - x0) / dx)), y = new Array(n).fill(1e9);
-      for (let i = 0; i < nv; i++) if (bone[i] === bi.body) { const j = Math.min(n - 1, Math.floor((pos[i * 3] - x0) / dx)); if (pos[i * 3 + 1] < y[j]) y[j] = pos[i * 3 + 1]; }
+      for (let k = 0; k < vb.length; k++) { const i = vb[k]; const j = Math.min(n - 1, Math.floor((pos[i * 3] - x0) / dx)); if (pos[i * 3 + 1] < y[j]) y[j] = pos[i * 3 + 1]; }
       under = { x0, dx, y };
     }
     let tailTip = null, tailProbe = null;
     if (bi.tail != null) {
-      const isT = b => b === bi.tail || (bi.tail2 != null && b === bi.tail2);      // しっぽ（つけ根＋先）
-      const th = bones[bi.tail].head; let my = 1e9; for (let i = 0; i < nv; i++) if (isT(bone[i]) && pos[i * 3 + 1] < my) { my = pos[i * 3 + 1]; tailTip = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; }
+      const vt = vOfN([bi.tail, bi.tail2]);      // しっぽ（つけ根＋先）の 点
+      const th = bones[bi.tail].head; let my = 1e9; for (let k = 0; k < vt.length; k++) { const i = vt[k]; if (pos[i * 3 + 1] < my) { my = pos[i * 3 + 1]; tailTip = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; } }
       tailProbe = [];
       for (let dI = 0; dI < 12; dI++) {          // しっぽの いちばん 外の 点（12方向）
         const dx = Math.cos(dI * Math.PI / 6), dy = Math.sin(dI * Math.PI / 6); let best = -1e9, q = null;
-        for (let i = 0; i < nv; i++) if (isT(bone[i])) { const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; } }
+        for (let k = 0; k < vt.length; k++) { const i = vt[k]; const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; } }
         if (q) tailProbe.push(q);
       }
     }
+    yield 'probe';                               // 一休み：足・胴・しっぽの 形を 調べた
     const legs = walkLegs(bones, bi, pos, bone, nv);
     const hoof = {};
     for (const L of ['FL', 'FR', 'HL', 'HR']) {
-      const b = bi[L + '_f']; if (b == null) continue; let my = 1e9;
-      for (let i = 0; i < nv; i++) if (bone[i] === b && pos[i * 3 + 1] < my) my = pos[i * 3 + 1];
+      const b = bi[L + '_f']; if (b == null) continue; let my = 1e9; const vh = vOf1(b);
+      for (let k = 0; k < vh.length; k++) { const i = vh[k]; if (pos[i * 3 + 1] < my) my = pos[i * 3 + 1]; }
       let sx = 0, sy = 0, sz = 0, c = 0;
-      for (let i = 0; i < nv; i++) if (bone[i] === b && pos[i * 3 + 1] < my + 0.04) { sx += pos[i * 3]; sy += pos[i * 3 + 1]; sz += pos[i * 3 + 2]; c++; }
+      for (let k = 0; k < vh.length; k++) { const i = vh[k]; if (pos[i * 3 + 1] < my + 0.04) { sx += pos[i * 3]; sy += pos[i * 3 + 1]; sz += pos[i * 3 + 2]; c++; } }
       if (c) hoof[L] = [sx / c, sy / c, sz / c];
     }
     // 目（頭の 骨に ついて 動く）：光らせる 色は opt.eyeGlow（'purple'・'gold'・[r,g,b]）か、あとから h.glow に 入れる
     const eyes = meta.eyes && meta.eyes.length === 2 && bi.head != null ? meta.eyes : null;
     const em = eyes ? [0, 1, 2].map(k => (eyes[0].p[k] + eyes[1].p[k]) / 2) : [0, 0, 0];
     const glow = opt.eyeGlow ? (typeof opt.eyeGlow === 'string' ? EYE_GLOW[opt.eyeGlow] : opt.eyeGlow) : null;
+    yield 'legs';                                // 一休み：歩き方・ひづめ・目
     // 体の 目印（お世話：11/09 08:29 まさちゃん「お世話のアイディア全部組み込んで！」）：鼻・目・頭の 上・首・き甲・背中・おしり
     const anchors = {};
     const pick = (bs, score, frac) => {          // その 骨の 点の うち score が 大きい 上から frac の 点の まん中
-      const cand = []; for (let i = 0; i < nv; i++) if (bs.includes(bone[i])) cand.push([score(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]), i]);
-      if (!cand.length) return null; cand.sort((a, b) => b[0] - a[0]); const n = Math.max(1, Math.floor(cand.length * frac)); let x = 0, y = 0, z = 0;
-      for (let k = 0; k < n; k++) { const i = cand[k][1]; x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; } return [x / n, y / n, z / n];
+      //   第4.251版：前は 点 ぜんぶを [値, 番号] の 組に して ならべかえて いた（神様馬・幻の馬は 点が 多く、作る 時に 止まる もとの 1つ）→ 上から n 番めの 値（しきい値）を
+      //   数の 並べかえで 見つけて、上の n 個 だけを 前と 同じ 順（値の 大きい 順・同じ 値は 番号の 小さい 順）に ならべて 足す ＝ 前と 1ビットも 同じ 答え
+      const vs = vOfN(bs), m = vs.length; if (!m) return null;
+      const sc = new Float64Array(m); for (let k = 0; k < m; k++) { const i = vs[k]; sc[k] = score(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); }
+      const n = Math.max(1, Math.floor(m * frac)), th = Float64Array.from(sc).sort()[m - n], top = [];
+      for (let k = 0; k < m; k++) if (sc[k] > th) top.push(k);
+      for (let k = 0; k < m && top.length < n; k++) if (sc[k] === th) top.push(k);
+      top.sort((a, c) => (sc[c] - sc[a]) || (a - c));
+      let x = 0, y = 0, z = 0;
+      for (let k = 0; k < n; k++) { const i = vs[top[k]]; x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; } return [x / n, y / n, z / n];
     };
     const hb = [bi.head, bi.jaw].filter(v => v != null), nb = [bi.neck].filter(v => v != null), bb = [bi.body].filter(v => v != null);
     if (hb.length) { anchors.nose = { b: bi.head, p: pick(hb, (x) => x, 0.03) }; anchors.poll = { b: bi.head, p: pick(hb, (x, y) => y, 0.03) }; }
     if (eyes) anchors.eye = { b: bi.head, p: em.slice() };
     else if (anchors.nose && anchors.nose.p && anchors.poll && anchors.poll.p) anchors.eye = { b: bi.head, p: [0, 1, 2].map(k => anchors.poll.p[k] + (anchors.nose.p[k] - anchors.poll.p[k]) * 0.42) };      // 目の 印が ない 馬：頭の 上と 鼻の 間
     if (nb.length) anchors.neck = { b: bi.neck, p: pick(nb, (x, y) => y + 0.3 * x, 0.25) };
+    yield 'head';                                // 一休み：鼻・頭の 上・目・首の 目印
     if (bb.length) {
-      let x0 = 1e9, x1 = -1e9; for (let i = 0; i < nv; i++) if (bone[i] === bi.body) { x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
+      const vb = vOf1(bi.body); let x0 = 1e9, x1 = -1e9; for (let k = 0; k < vb.length; k++) { const i = vb[k]; x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
       const at = (fx) => pick(bb, (x, y, z) => y - 4 * Math.abs(x - (x0 + (x1 - x0) * fx)) - 0.5 * Math.abs(z), 0.03);
       anchors.withers = { b: bi.body, p: at(0.78) }; anchors.back = { b: bi.body, p: at(0.5) }; anchors.rump = { b: bi.body, p: at(0.18) };
     }
+    yield 'body';                                // 一休み：き甲・背中・おしりの 目印
     const samp = []; for (let i = 0; i < nv; i += 7) samp.push(i);          // 画面の 中の 大きさを はかる 点（7つに 1つ：extent）
     const sampP = new Float32Array(samp.length * 3), sampB = new Uint8Array(samp.length);
     samp.forEach((i, k) => { sampP[k * 3] = pos[i * 3]; sampP[k * 3 + 1] = pos[i * 3 + 1]; sampP[k * 3 + 2] = pos[i * 3 + 2]; sampB[k] = bone[i]; });
@@ -1206,6 +1244,7 @@
   // お世話の 反応（体の 動き）：react(st, 'nuzzle', 2.0, t) など。いくつか 重ねられる
   // 形（bin）の 番号を 詰めた 入れもの（kisekae/lite_assets.py の pack_idx：第4.151版）を もとの 形に もどす。詰めて いない bin は そのまま 返す
   //   頭 24バイト＝'TGIZ'・もとの 長さ・番号の 場所・番号の バイト数・番号の 数・詰めた 長さ → 番号より 前・番号より 後ろ・詰めた 番号（前の 番号との 差を ジグザグに して 7bit ずつ）
+  const UNZ_W = [1, 128, 16384, 2097152, 268435456, 34359738368, 4398046511104, 562949953421312, 72057594037927940];
   function unz(ab) {
     const u = new Uint8Array(ab);
     if (u.length < 24 || u[0] !== 0x54 || u[1] !== 0x47 || u[2] !== 0x49 || u[3] !== 0x5A) return ab;
@@ -1213,14 +1252,29 @@
     if (tail < 0 || 24 + io + tail + pl !== u.length || ib !== n * 4 || io % 4) throw new Error('bin');
     const out = new ArrayBuffer(L), o8 = new Uint8Array(out); o8.set(u.subarray(24, 24 + io), 0); o8.set(u.subarray(24 + io, 24 + io + tail), io + ib);
     const idx = new Uint32Array(out, io, n), end = u.length; let p = 24 + io + tail, prev = 0;
+    // 第4.251版：7bit ごとの 重み（2 の 0・7・14…乗）は 表から（前は 1バイトごとに Math.pow：神様馬・幻の馬を ほどく 時に 止まる もとの 1つ）。同じ 数を 足す ＝ 前と 1ビットも 同じ
     for (let i = 0; i < n; i++) {
       let v = 0, s = 0, b;
-      do { if (p >= end) throw new Error('bin'); b = u[p++]; v += (b & 127) * Math.pow(2, s); s += 7; } while (b & 128);
+      do { if (p >= end) throw new Error('bin'); b = u[p++]; v += (b & 127) * (s < 9 ? UNZ_W[s] : Math.pow(2, 7 * s)); s++; } while (b & 128);
       prev += (v % 2) ? -(v + 1) / 2 : v / 2; idx[i] = prev;
     }
     if (p !== end) throw new Error('bin');
     return out;
   }
   function react(st, k, dur, t, o) { st.reacts = (st.reacts || []).filter(r => t - r.t0 < r.dur); st.reacts.push(Object.assign({ k, t0: t, dur }, o || {})); }
-  window.TCHorse = { create, createProp, propSkin, anchorPose, project, M, brain, step, draw, pose, where, wherePose, react, unz, extent, scaleAt: (h, y) => scaleAt(h, y), GAITS, WALK, RUN, AREA, TRACK, EYE_GLOW, walkLegs, walkSpeed, blendOf };
+  // 第4.251版：馬の 色・でこぼこの 絵（4096×4096）を あとから 入れる（作る 時に 入れると 形・絵 2まいを 1コマで GPU に わたして 止まる → 1まいずつ コマを はさんで）
+  //   later：GPU に わたす だけ（ミップマップは つぎの コマで setMip）
+  function setTex(h, which, img, later) { if (!h || !h.fmt2 || !img || h.gone) return; const t = mkTex(h.gl, img, later); if (which === 'n') { if (h.ntex) h.gl.deleteTexture(h.ntex); h.ntex = t; } else { if (h.tex) h.gl.deleteTexture(h.tex); h.tex = t; } }
+  function setMip(h, which) { const t = h && !h.gone ? (which === 'n' ? h.ntex : h.tex) : null; if (t) mipTex(h.gl, t); }
+  // 第4.251版：使わなく なった 馬の 形・絵を 消す（GPU の メモリ：神様馬・幻の馬の 絵は 4096×4096 が 2まい）。シェーダーは 使い回して いる ので 消さない
+  function dispose(h) {
+    if (!h || h.gone) return; h.gone = true; const gl = h.gl;
+    try {
+      for (const k in h.B) if (h.B[k]) gl.deleteBuffer(h.B[k]);
+      if (h.tex) gl.deleteTexture(h.tex); if (h.ntex) gl.deleteTexture(h.ntex);
+      (h.poopTex || []).concat(h.trashTex || []).forEach(x => { if (x && x.t) gl.deleteTexture(x.t); });
+    } catch (e) { /* なし */ }
+    h.tex = h.ntex = null;
+  }
+  window.TCHorse = { create, createSteps: make, createProp, propSkin, anchorPose, project, M, brain, step, draw, pose, where, wherePose, react, unz, extent, scaleAt: (h, y) => scaleAt(h, y), GAITS, WALK, RUN, AREA, TRACK, EYE_GLOW, walkLegs, walkSpeed, blendOf, setTex, setMip, dispose };
 })();

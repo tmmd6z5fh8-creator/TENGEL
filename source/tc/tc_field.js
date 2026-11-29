@@ -87,7 +87,9 @@ function flK(t) {
 }
 
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;
-  const loadImg = s => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ng(new Error('img ' + s)); im.src = AP(s); });
+  // 第4.251版（まさちゃん 2026/11/30 01:03「お世話の神様馬と幻の馬の登場と退場のタイミングで重くなるのかカクカクするから改善して直して！」）：
+  //   絵は 読んだ あと 先に ほどいて おく（decode：画面の 外の 係で）＝ GPU に わたす 時に その場で ほどいて 止まらない
+  const loadImg = s => new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async'; im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => ok(im)); }; im.onerror = () => ng(new Error('img ' + s)); im.src = AP(s); });
   function create(cv) {
     const gl = cv.getContext('webgl', { preserveDrawingBuffer: false, premultipliedAlpha: false, alpha: false, depth: true, antialias: true });
     if (!gl) return null;
@@ -97,9 +99,12 @@ function flK(t) {
     // 第4.177版：シェーダーの 値の 場所（getUniformLocation）は 1回 だけ 聞いて おぼえる。前は 毎コマ 14回 聞いて いた ＝ iPhone では 聞く たびに 絵を 描く 係（別の プロセス）の
     //   返事を 待つ（その 間 アプリが 止まる）。返る 場所は いつも 同じ なので、見え方は かわらない
     const LP = gl.getAttribLocation(PR, 'p'), UL = {}, U = n => (n in UL ? UL[n] : (UL[n] = gl.getUniformLocation(PR, n)));
-    const T = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
-    function up(unit, im, raw) {
-      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, T[unit]);
+    // 第4.251版：フィールドごとに テクスチャを とって おく（FC：名前 → { T：3まい, lit }・さいごに 使った 3つ まで）。前は 1組を 入れかえて いた ＝ 幻の馬・神様馬が 帰って
+    //   いつもの フィールドに もどる たびに 絵を 読み直して GPU に わたして いた（帰る 瞬間に 止まる もとの 1つ）
+    const FC = new Map(), FC_MAX = 3;
+    let T = null;
+    function up(tex, unit, im, raw) {
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, raw ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -109,12 +114,35 @@ function flK(t) {
     let cur = null, lit = false, fxn = 0, t0 = null, loading = null;
     async function setField(name) {             // 背景を 入れかえる（時間帯・幻の馬・神様馬）
       if (cur === name) return; const want = name;
+      let e = FC.get(name);
+      if (!e) {
+        const tod = ['morning', 'evening', 'night'].includes(name) ? name : null;
+        const p = Promise.all([loadImg(`tc_field_${name}.webp`), loadImg(tod ? `tc_sway_${tod}.webp` : 'tc_sway_none.webp'), tod && tod !== 'morning' ? loadImg(`tc_light_${tod}.webp`) : Promise.resolve(null)]);
+        loading = p; const [img, map, lmap] = await p;
+        if (loading !== p) return;
+        e = FC.get(name);
+        if (!e) {
+          const t3 = [gl.createTexture(), gl.createTexture(), lmap ? gl.createTexture() : null];
+          up(t3[0], 0, img, false); up(t3[1], 1, map, true); if (lmap) up(t3[2], 2, lmap, true);
+          e = { T: [t3[0], t3[1], t3[2] || t3[1]], lit: !!lmap, own: t3.filter(Boolean) };
+        }
+      }
+      loading = null;
+      FC.delete(name); FC.set(name, e);           // さいごに 使った 順
+      for (const [k, v] of FC) { if (FC.size <= FC_MAX) break; if (k !== name) { FC.delete(k); v.own.forEach(t => gl.deleteTexture(t)); } }
+      T = e.T; cur = want; lit = e.lit; fxn = name === 'divine' ? 1 : name === 'abyss' ? 2 : 0; t0 = null;
+    }
+    // 第4.251版：背景を 先に 読んで GPU に わたして おく（いまの 背景は かえない）＝ 幻の馬・神様馬が いる 間に いつもの 背景を（tc_app.js の preloadNormal：帰る 瞬間に 読まない）
+    async function prefetch(name) {
+      if (!name || cur === name || FC.has(name)) return false;
       const tod = ['morning', 'evening', 'night'].includes(name) ? name : null;
-      const p = Promise.all([loadImg(`tc_field_${name}.webp`), loadImg(tod ? `tc_sway_${tod}.webp` : 'tc_sway_none.webp'), tod && tod !== 'morning' ? loadImg(`tc_light_${tod}.webp`) : Promise.resolve(null)]);
-      loading = p; const [img, map, lmap] = await p;
-      if (loading !== p) return;
-      up(0, img, false); up(1, map, true); if (lmap) up(2, lmap, true);
-      cur = want; lit = !!lmap; fxn = name === 'divine' ? 1 : name === 'abyss' ? 2 : 0; t0 = null;
+      const [img, map, lmap] = await Promise.all([loadImg(`tc_field_${name}.webp`), loadImg(tod ? `tc_sway_${tod}.webp` : 'tc_sway_none.webp'), tod && tod !== 'morning' ? loadImg(`tc_light_${tod}.webp`) : Promise.resolve(null)]);
+      if (cur === name || FC.has(name)) return false;
+      const t3 = [gl.createTexture(), gl.createTexture(), lmap ? gl.createTexture() : null];
+      up(t3[0], 0, img, false); up(t3[1], 1, map, true); if (lmap) up(t3[2], 2, lmap, true);      // 描く たびに T を つなぎ直す（render）ので、いまの 背景は そのまま
+      FC.set(name, { T: [t3[0], t3[1], t3[2] || t3[1]], lit: !!lmap, own: t3.filter(Boolean) });
+      for (const [k, v] of FC) { if (FC.size <= FC_MAX) break; if (k !== name && k !== cur) { FC.delete(k); v.own.forEach(t => gl.deleteTexture(t)); } }
+      return true;
     }
     function render(t, Z) {                       // Z：{ z, cx, cy }（ズーム・フィールドの px）
       if (!cur) { gl.clearColor(0.85, 0.72, 0.52, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); return; }
@@ -133,7 +161,7 @@ function flK(t) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.disableVertexAttribArray(LP);
     }
-    return { gl, setField, render, get field() { return cur; } };
+    return { gl, setField, prefetch, render, get field() { return cur; }, get cached() { return [...FC.keys()]; } };
   }
   return { create, CFG, mkRand };
 })();

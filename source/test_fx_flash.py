@@ -20,6 +20,7 @@
 #   第4.117版：神様極的中 gk（虹色の PUSH → 押した 画面（.ndt）→ はじめから おわりまで 動画 gk_film.mp4（12.03秒）→ ボード 12.0秒）：nd と 同じ やり方で 数える
 #     第4.215版：動画は gk_film3.mp4（顔・かけら・寄りを 直した 第15稿：13.77秒）→ ボード 13.73秒
 #     第4.216版：動画は gk_film4.mp4（はじめの 顔を 3D から・寄りを 1つ 0.6秒：第16稿 12.97秒）→ ボード 12.93秒
+#     第4.251版：動画は gk_film5.mp4（寄りを 1つ 0.5秒：第17稿 12.57秒）→ ボード 12.53秒・はじめの プチュンは 0.55秒（PK.END.gk）
 #   film＝アプリに 入る 動画（超神様 sgd_film2.mp4・紫電 sd_film3.mp4・ノーマルど的中 nd_film3.mp4〈第4.163版：馬と 字は まさちゃんの 3D・第4.164版：字を 明るく〉・神様極的中 gk_film.mp4）を ffmpeg で 60コマ/秒の 絵に して 数える（手元の ios/fx_assets/ に ある とき）
 #   第4.163版：sd・nd・gk の 幕の うしろに しく 動画も build_fx.py の FILMS の 名前（前は sd_film.mp4 などと 決め打ち）
 import os, shutil, subprocess, sys, time
@@ -92,7 +93,8 @@ try:
                 PK = pg.evaluate('TengelFx.T.PK') if kind in ('sgd', 'gk') else None
                 if PK:   # 第4.250版：激馬熱馬の プチュン（PUSH の 上に 描く：はじめの 0.043秒は 45% の 黒）→ 真っ暗 1.67秒
                     pg.evaluate("() => { const c = document.createElement('canvas'); c.id = 'pkT'; c.width = 390; c.height = 844; c.style.cssText = 'position:fixed;left:0;top:0;width:390px;height:844px;z-index:99999;pointer-events:none'; document.body.appendChild(c); }")
-                    for i in range(int(round(PK['DARK'] * 60))):
+                    dk = (PK.get('END') or {}).get(kind, PK['DARK'])      # 第4.251版：神様極的中は 黒い 幕を 0.55秒で 消す（PK.END.gk：一拍で 顔へ）・超神様は DARK（1.67秒）
+                    for i in range(int(round(dk * 60))):
                         pg.evaluate("(u) => TengelFx.pkFrame(document.getElementById('pkT'), u)", i / 60)
                         pg.screenshot(path=os.path.join(d, f'f{idx:04d}.png'), clip={'x': 0, 'y': 0, 'width': 390, 'height': 844}); idx += 1
                     pg.evaluate("() => document.getElementById('pkT').remove()")

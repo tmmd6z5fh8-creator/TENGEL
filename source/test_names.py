@@ -62,6 +62,8 @@ RESULT = LN(['レース結果', '着順 枠 馬番 馬名 性齢 斤量 騎手 �
 FAKE = """
 window.__NATIVE_INFO = { version: '1.0', build: '7', device: 'phone' };
 window.__ocrLines = [];
+// 第4.251版：読み込みの 前の 確認（判定に いる 項目が 読めない：「○P使って入れる／やめる」）は すぐ「入れる」を 押す（test_native.py と 同じ）
+new MutationObserver(function () { if (window.__ocrAskManual) return; var b = document.querySelector('#ocrMsg [data-ocrask=go]'); if (b && !b.dataset.auto) { b.dataset.auto = '1'; window.__ocrAsked = (window.__ocrAsked || 0) + 1; setTimeout(function () { b.click(); }, 0); } }).observe(document, { childList: true, subtree: true });
 window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
   if (m.name === 'ocr' && m.payload && m.payload.opt) { var vr = typeof window.__ocrCrop === 'function' ? window.__ocrCrop(m.payload.opt) : { ok: true, lines: [], w: 1170, h: 2532, ms: 40 }; setTimeout(function () { window.__nativeReply(m.id, true, vr); }, 20); return; }   // 第4.228版：読み直し
   if (m.name === 'ocr') { var L = window.__ocrLines.shift(), val = L ? { ok: true, lines: L, w: 1170, h: 2532, ms: 900 } : { ok: false, error: 'image_rejected' }; setTimeout(function () { window.__nativeReply(m.id, true, val); }, 20); return; }
@@ -151,7 +153,7 @@ try:
             """画像を 読む（lines＝1まい ごとの 文字）→ 読み おわる まで 待つ"""
             pg.evaluate("(l) => { window.__ocrLines = l; document.getElementById('ocrMsg').textContent = ''; }", lines)
             pg.set_input_files('#ocrFile', files)
-            pg.wait_for_function("() => !window.__ocrLines.length && document.getElementById('ocrMsg').textContent.length > 0", timeout=30000); pg.wait_for_timeout(900)
+            pg.wait_for_function("() => !window.__ocrLines.length && document.getElementById('ocrMsg').textContent.length > 0 && !document.querySelector('#ocrMsg [data-ocrask]')", timeout=30000); pg.wait_for_timeout(900)
             return pg.evaluate(FORM)
 
         def reserve():
@@ -176,16 +178,21 @@ try:
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(400)
         f0 = pg.evaluate(FORM); r0 = pg.locator('#fR').input_value()
         check(f0['names'] is None and r0 == '8', f'はじめの 入力（入力例）に 名前は ない（R={r0}）')
-        # 1まい ずつ 読む：1まい目＝単勝の 表（見出しの R が 写って いない）→ R は 前の まま（入力例の 8）・名前は 読める
+        # 1まい ずつ 読む：1まい目＝単勝の 表（見出しの R が 写って いない）→ 名前は 読める
+        #   第4.251版：入力例（架空の レース）の R（8）は 引きつがない → R は 空（「読めなかった：R」・手で 入れる。前の 版は 入力例の 8R の まま 記録に なる ことが あった）
+        p0 = pg.evaluate('TengelWallet.total()')
         f1 = read([NO_R(A_LINES)], [A_JPG])
         print('   読み取り:', f1['msg'][:150])
-        check(f1['rows'] == 12 and f1['r'] == '8' and f1['names'] == SNAMES and '馬名12頭' in f1['msg'] and '単勝12頭' in f1['msg'], f'画像に 写って いた 馬の 名前（馬番ごと 12頭）が 入力に 入る・お知らせに「馬名12頭」（R は 読めず {f1["r"]} の まま）')
-        check(f1['nkey'].endswith('-08') and isinstance(f1['nsig'], list) and len(f1['nsig']) == 12 and f1['nsig'][5] == '6:2.4', f'名前を 読んだ ときの レース（nkey）と 単勝の 表（nsig）を 覚える（{f1["nkey"]}・{f1["nsig"][:2]}）')
+        check(f1['rows'] == 12 and f1['r'] == '' and f1['names'] == SNAMES and '馬名12頭' in f1['msg'] and '単勝12頭' in f1['msg'] and '読めなかった：R' in f1['msg'],
+              f'画像に 写って いた 馬の 名前（馬番ごと 12頭）が 入力に 入る・お知らせに「馬名12頭」（R は 読めず 空：入力例の 8 は 引きつがない「{f1["r"]}」）')
+        check(f1['nkey'] == '' and isinstance(f1['nsig'], list) and len(f1['nsig']) == 12 and f1['nsig'][5] == '6:2.4', f'名前を 読んだ ときの 単勝の 表（nsig）を 覚える（R が ない ので レース（nkey）は 空：「{f1["nkey"]}」・{f1["nsig"][:2]}）')
         check('ミラクルアロー' not in pg.locator('#v-judge').inner_text(), '判定の 画面に 名前は 出さない（入力と いっしょに 持つ だけ）')
         # 2まい目＝3連単の 人気順（見出しに 開催場と 9R・名前は ない）→ R が 9 に かわっても、単勝の 表は そのまま ＝ 同じ レース：名前は のこる
         f1b = read([C_LINES], [C_JPG])
         check(f1b['r'] == '9' and f1b['names'] == SNAMES and f1b['nkey'] == f1['nkey'] and '馬名' not in f1b['msg'] and '3連単1位' in f1b['msg'],
               f'2まい目（3連単の 人気順）で R が 9 に 入っても 名前は のこる（単勝の 表が そのまま＝同じ レース。はじめて 使う ときの 流れ）（R={f1b["r"]}）')
+        p1 = pg.evaluate('TengelWallet.total()')
+        check(p0 - p1 == 800 and '0P' in f1b['msg'], f'第4.251版：R の ない 1まい目で 800P・2まい目（見出しに 9R）は 同じ レースの 読み直しで 0P（使った ポイント {p0 - p1}P。前の 版は 入力例の 8R と 9R で 2回 使って いた）')
         reserve()
         b9 = pg.evaluate(REC, 9)
         check(b9 is not None and b9['rsv']['state'] == 'reserved' and b9.get('names') == SNAMES and 'pn' not in b9 and 'nkey' not in b9 and 'nsig' not in b9,

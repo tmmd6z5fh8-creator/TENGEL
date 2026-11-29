@@ -100,6 +100,10 @@ SHOTS = {
     'w5_top': ('WIN5タブの上の部分', 'WIN5タブ（画面は例）', [('details.full',), ('#w5Date',), ('#w5Mode',), ('#w5Sum', .2)]),
     'w5_race': ('WIN5の1レース分', '1レース分のカード', [('.w5h', .25), ('.w5zones',), ('.w5picks',), ('.zref', .3), ('[data-w5act=edit]',)]),
     'w5_res': ('WIN5の結果・記録', '③が外れて不的中の例', [('.w5res', .55), ('#w5Status',), ('#w5Stake',), ('#w5Other',), ('[data-w5act=save]',)]),
+    # 第4.251版（App Store版だけ）：単勝5連勝の 買い目予約 → 結果を入れる（買い目は 非表示から）→ 金額（記録する／後で入れる）
+    'w5_rsv': ('単勝5連勝の買い目予約', '「買い目を予約」（画面は例・架空のレース）', [('[data-w5act=reserve]',)]),
+    'w5_resin': ('単勝5連勝の結果の欄', '「結果を入れる」→ 1着を入れて「結果を決める」（画面は例・架空のレース）', [('.w5rec.open', .2), ('[data-k=w5show]',), ('.w5res', .55), ('[data-w5act=decide]',)]),
+    'w5_amt': ('単勝5連勝の金額の欄', '演出のあと：購入額と払戻（画面は例）', [('[data-w5k=stake]',), ('[data-w5k=payout]',), ('[data-w5act=amt]',), ('[data-w5act=later]',)]),
     'stats_money': ('買ったレースの収支', '上の数字（例）', []),
     'stats_type': ('券種別の収支の表', '券種別の収支（例）', []),
     'stats_period': ('期間のボタン', '期間のボタン', []),
@@ -126,7 +130,7 @@ SHOTS = {
     'upd_data': ('設定のデータの更新', '設定 → データの更新（画面は例）', [('#sdCur',), ('#sdCheck',), ('#sdApply',)]),
 }
 # App Store版だけの写真（Web版では使わない）
-APP_ONLY_SHOTS = {'upd_bars', 'upd_app', 'upd_data', 'ocr_done', 'md_bulk', 'md_bulk_pick'}
+APP_ONLY_SHOTS = {'upd_bars', 'upd_app', 'upd_data', 'ocr_done', 'md_bulk', 'md_bulk_pick', 'w5_rsv', 'w5_resin', 'w5_amt'}
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&family=IBM+Plex+Mono:wght@500;600&display=swap">')
@@ -157,7 +161,9 @@ APP_ITEM = {'backup': {'t': 'バックアップ', 'd': '記録を守る・機種
             'records': {'d': '一覧・直す・判定画面で開く・書き出し・古い台帳のリセット', 'kw': '一覧 書き出し コピー Excel 削除 締切済みレース 結果待ち 古い台帳 リセット 3年 自動で消える 思い出'},
             'mother': {'t': 'テンゲルデータ・マザーデータ', 'd': '参考的中率のもとになるデータ（テンゲルデータとマザーデータ①〜③）', 'kw': 'テンゲルデータ マザーデータ 基盤データ まとめてデータ 表 開催場 解放'},
             # 第4.249版：Excel・CSV・貼り付けで 入れる 形は なし（表で まとめて・書き出しは 残る）
-            'racedata': {'kw': 'マザーデータ 入れる 着順 人気 払戻 一覧 直す 消す 手で入れる まとめてデータ 表 ページ 上書き とばす CSV 書き出す'}}
+            'racedata': {'kw': 'マザーデータ 入れる 着順 人気 払戻 一覧 直す 消す 手で入れる まとめてデータ 表 ページ 上書き とばす CSV 書き出す'},
+            # 第4.251版：単勝5連勝も 買い目予約 → 結果を入れる → 演出 → 金額（記録する／後で入れる）・思い出
+            'win5rec': {'d': '買い目予約・1着で○×・全部的中の演出・金額・思い出', 'kw': 'WIN5 予約 結果待ち 結果を入れる 結果を決める 演出 神様極的中 超神様的中 極ど的中 デカ 払戻 記録する 後で入れる 思い出 フィギュア'}}
 APP_SHOT = {'set_mother': ('テンゲルデータ・マザーデータ', '設定 → テンゲルデータ・マザーデータ'),
             'md_tools': ('マザーデータの編集の中の、レースのデータのボタン', '設定 → マザーデータ①〜③ → 編集'),
             'md_record': ('結果の記録の「マザーデータにも入れる」の欄', '「マザーデータにも入れる」（画面は例・架空のレース）')}

@@ -38,9 +38,9 @@ check(not inl and "im.addEventListener('error', () => f(im), { once: true });" i
       f'④ pt_note.js に タグに 書いた スクリプト（onerror など）が ない（App Store版の ページは 動かさない：Content-Security-Policy）→ 絵が ない ときは wire で 見張る {inl}')
 check(set(imgs) == set(used) == set(HPI) and all(list(imgs[k]) == HPI[k] for k in imgs),
       f'④ 絵（help/img）{len(imgs)}まい ＝ 使い方で 使う 絵 ＝ pt_note.js の HPI（大きさも 同じ）')
-check(all(os.path.getsize(os.path.join('help', 'img', k + '.webp')) < 120 * 1024 for k in imgs) and sum(os.path.getsize(os.path.join('help', 'img', k + '.webp')) for k in imgs) < 700 * 1024,
+check(all(os.path.getsize(os.path.join('help', 'img', k + '.webp')) < 120 * 1024 for k in imgs) and sum(os.path.getsize(os.path.join('help', 'img', k + '.webp')) for k in imgs) < 760 * 1024,      # 第4.251版：単勝5連勝の 7まい（約 250KB）を 足して 760KB まで
       f'④ 絵は 小さい（1まい 120KB 未満・ぜんぶで {sum(os.path.getsize(os.path.join("help", "img", k + ".webp")) for k in imgs) // 1024}KB）')
-check("window.TengelHelp = { open: hOpen, close: hClose" in hp and "const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop], bulk: ['まとめてデータの 作り方', hBulk] };" in hp
+check("window.TengelHelp = { open: hOpen, close: hClose" in hp and "const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop], bulk: ['まとめてデータの 作り方', hBulk], w5: ['単勝5連勝の 使い方', hW5] };" in hp
       and "'#tgHelp{z-index:96}'" in hp and "CSS.replace(/#ptNote/g, ':is(#ptNote,#tgHelp)') + HCSS" in hp and "q.addEventListener('click', () => hOpen('judge', q));" in hp and "b.insertAdjacentElement('afterend', q);" in hp,
       '①②③ pt_note.js：TengelHelp（judge・plan・drop）・いちばん 上（z 96）・お知らせと 同じ 見た目（:is(#ptNote,#tgHelp)）・判定の「！」は ボタンの すぐ 横')
 # 色ごとの 当たり：tc_app.js と 同じ 数（確率は 書かない）
@@ -300,14 +300,15 @@ shutil.rmtree(SRV, ignore_errors=True)
 # ---------- GitHub の Mac（selftest.js の help・run.sh の HELPPY・P1 の 印）----------
 st = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read(); rs = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
 if "step(R, 'help'" in st:
-    check(st.index("step(R, 'ptNote'") < st.index("step(R, 'help'") < st.index("step(R, 'manualOv'") and "await mark('help-judge');" in st and "await mark('help-plan');" in st and "await mark('help-drop');" in st
-          and ' pt-note pt-note-shop help-judge help-plan help-drop manual-ov ' in rs and 'help: $(python3 -c "$HELPPY"' in rs and 'help (ipad): $(python3 -c "$HELPPY"' in rs,
-          '⑤ selftest.js の help（お知らせと 説明書の あいだ・印 help-judge → help-plan → help-drop）・run.sh の HELPPY の 行（iPhone・iPad）・P1 の 印の 順')
+    check(st.index("step(R, 'ptNote'") < st.index("step(R, 'help'") < st.index("step(R, 'manualOv'") and "await mark('help-judge');" in st and "await mark('help-plan');" in st and "await mark('help-drop');" in st and "await mark('help-w5');" in st
+          and ' pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov ' in rs and 'help: $(python3 -c "$HELPPY"' in rs and 'help (ipad): $(python3 -c "$HELPPY"' in rs,
+          '⑤ selftest.js の help（お知らせと 説明書の あいだ・印 help-judge → help-plan → help-drop → help-w5〈第4.251版〉）・run.sh の HELPPY の 行（iPhone・iPad）・P1 の 印の 順')
     pya = re.search(r"\nHELPPY='\n(.*?)\n'\n", rs, re.S).group(1)
     J = {'open': True, 'z': 96, 'secs': ['① 読み込む 画像', '② 買い目予約', '③ 結果入力', '④ 結果記録'], 'imgs': 9, 'ok': 9, 'rows': 0, 'wide': True}
     P2 = {'open': True, 'z': 96, 'secs': ['読み込む 画像', '作戦会議で できること'], 'imgs': 5, 'ok': 5, 'rows': 0, 'wide': True}
     Dd = {'open': True, 'z': 96, 'secs': ['遊び方', '色と 当たり', '激馬熱馬の 瞬間'], 'imgs': 0, 'ok': 0, 'rows': 8, 'wide': True}
-    good = {'help': {'api': True, 'q': [262, 330, 296, 364], 'ob': [16, 330, 250, 364], 'qTxt': '!', 'judge': J, 'plan': P2, 'drop': Dd, 'closed': True}}
+    W5h = {'open': True, 'z': 96, 'secs': ['① 5レースを 入れる', '② 予算と 買う 馬', '③ 買い目予約', '④ 結果入力', '⑤ 結果記録', '全部 的中の 演出', '思い出'], 'imgs': 7, 'ok': 7, 'rows': 0, 'wide': True}      # 第4.251版
+    good = {'help': {'api': True, 'q': [262, 330, 296, 364], 'ob': [16, 330, 250, 364], 'qTxt': '!', 'judge': J, 'plan': P2, 'drop': Dd, 'w5': W5h, 'closed': True}}
     tmp = os.path.join(W, 't4', '_helppy.json'); os.makedirs(os.path.dirname(tmp), exist_ok=True)
 
     def runpy(d):
@@ -316,8 +317,9 @@ if "step(R, 'help'" in st:
     bad1 = json.loads(json.dumps(good)); bad1['help']['judge']['ok'] = 7                        # 絵が 出ない
     bad2 = json.loads(json.dumps(good)); bad2['help']['q'] = [262, 380, 296, 414]                # 「！」が ボタンと ずれた
     ok3 = json.loads(json.dumps(good)); ok3['help']['q'] = None; ok3['help']['ob'] = None         # 読み取りの 行が かくれて いる（読み取れない 端末）
-    r2, r3, r4 = runpy(bad1), runpy(bad2), runpy(ok3)
-    check(r1.endswith('-> OK') and 'CHECK' in r2 and 'CHECK' in r3 and r4.endswith('-> OK'), f'⑤ HELPPY：よい 形 → OK・絵が 出ない／「！」が ずれた → CHECK・読み取りの 行が ない → OK {r1[-40:]!r}')
+    bad5 = json.loads(json.dumps(good)); bad5['help']['w5']['ok'] = 5                           # 第4.251版：単勝5連勝の 使い方の 絵が 出ない
+    r2, r3, r4, r5 = runpy(bad1), runpy(bad2), runpy(ok3), runpy(bad5)
+    check(r1.endswith('-> OK') and 'CHECK' in r2 and 'CHECK' in r3 and r4.endswith('-> OK') and 'CHECK' in r5, f'⑤ HELPPY：よい 形 → OK・絵が 出ない／「！」が ずれた／単勝5連勝の 絵が 出ない → CHECK・読み取りの 行が ない → OK {r1[-40:]!r}')
 else:
     check(False, '⑤ selftest.js に help の 手順が ない')
 print('FAILS', len(fails), fails)

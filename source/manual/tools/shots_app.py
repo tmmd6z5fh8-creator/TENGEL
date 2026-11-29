@@ -253,17 +253,27 @@ try:
         # 第4.249版：テンゲルデータの ときは ％・数を 出さない（文字だけ）ので、単勝5連勝と 買い目編集は マザーデータ①の まま 撮る（目安・的中数が 出る）
         # ---- 単勝5連勝 ----
         tab(pg, 'win5')
+        pg.evaluate("() => { const s = document.createElement('style'); s.id = 'w5shotcss'; s.textContent = '#fabCol,#rsvBtn{display:none!important}'; document.head.appendChild(s); }")      # 第4.251版：下の 丸い ボタンの 列が 長い 欄に 重ならない ように
         shot(pg, 'w5_top', '.w5top', ['details.full', '#w5Date', '#w5Budget', '#w5Mode', '#w5Sum'])
         shot(pg, 'w5_race', '#w5Races .w5race[data-i="0"]', ['.w5h', '.w5zones', '.w5picks', '.zref', '[data-w5act=edit]', '[data-w5act=clear]'])
-        picks = [[x.inner_text() for x in pg.locator(f'#w5Races .w5race[data-i="{i}"] .w5picks .num:not(.off)').all()] for i in range(5)]
-        if all(picks):
-            for i in range(5):
-                win = picks[i][0] if i != 2 else str(max(int(x) for x in [h['no'] for h in W5['races'][2]['form']['rows']] if str(x) not in picks[2]))
-                pg.locator(f'#w5Win{i}').fill(win); pg.wait_for_timeout(120)
-            pg.locator('#w5Pay').fill('0'); pg.wait_for_timeout(400)
-            shot(pg, 'w5_res', '#w5ResCard', ['.w5res', '#w5Status', '#w5Stake', '#w5Pay', '#w5Other', '[data-w5act=save]'])
+        # 第4.251版：App Store版は 買い目予約 → 記録の「結果を入れる」（買い目は 非表示から）→ 結果を決める → 金額（記録する／後で入れる）。前の「結果・記録」の 欄（w5_res）は ない
+        if pg.locator('#w5ResCard [data-w5act=reserve]:not([disabled])').count():
+            shot(pg, 'w5_rsv', '#w5ResCard', ['[data-w5act=reserve]'])
+            pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1500)
+            w5r = pg.evaluate("() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind === 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? { id: b.id, picks: b.races.map(r => r.picks) } : null; }")
+            pg.locator(f'#w5ListCard .w5rec[data-id="{w5r["id"]}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)
+            for i, pk in enumerate(w5r['picks']): pg.locator(f'#w5ListCard .w5f [data-w5w="{i}"]').fill(str(pk[0])); pg.wait_for_timeout(100)
+            pg.evaluate("() => { try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); window.TengelNumpad && TengelNumpad.hide(); } catch (e) {} }"); pg.wait_for_timeout(300)
+            shot(pg, 'w5_resin', '#w5ListCard .w5recs', ['.w5rec.open', '[data-k=w5show]', '.w5res', '[data-w5act=decide]'])
+            pg.locator('#w5ListCard .w5f [data-w5act=decide]').click(); pg.wait_for_timeout(1500)
+            if pg.locator('#fxOv').count(): pg.evaluate("TengelFx.close()"); pg.wait_for_timeout(500)
+            pg.locator('#w5ListCard .w5f [data-w5k=payout]').fill('128600'); pg.wait_for_timeout(200)
+            pg.evaluate("() => { try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); window.TengelNumpad && TengelNumpad.hide(); } catch (e) {} }"); pg.wait_for_timeout(300)
+            shot(pg, 'w5_amt', '#w5ListCard .w5recs', ['[data-w5k=stake]', '[data-w5k=payout]', '[data-w5act=amt]', '[data-w5act=later]'])
+            pg.locator('#w5ListCard .w5f [data-w5act=later]').click(); pg.wait_for_timeout(500)
         else:
-            print('  ※ 単勝5連勝の 買う馬が 出ない', picks)
+            print('  ※ 単勝5連勝の「買い目を予約」が 押せない')
+        pg.evaluate("() => { const s = document.getElementById('w5shotcss'); if (s) s.remove(); }")
         # ---- 設定 ----
         tab(pg, 'set')
         shot_top(pg, 'set_zone', '#zoneCard', 640, ['.zk-tabs', '.zk-head', 'ol.zedit > li:nth-child(1)', '.zr-line', '.zr-stat'])

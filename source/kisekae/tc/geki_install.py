@@ -4,6 +4,7 @@
 #   ・置く もの 7こ：tc_dp_uma7.webp・tc_dp_hold7.webp（馬バレ・保留の 絵）／tc_gk_film2.mp4・tc_gk_end2.webp（天国の 動画と さいごの コマ）／tc_se_gk_pchun.m4a・tc_se_gk_heaven.m4a・tc_se_gk_tedeen.m4a
 #     リポジトリには 入れない（ios/tc_assets/ は .gitignore）
 #   ・第4.245版：プチュンの 音は オリジナルの tc_se_gk_pchun2.m4a に かえた（kisekae/tc/snd/sfx_pchun_alt.py <出す フォルダ> app → ios/tc_assets へ 写す・上書きしない）。
+#     第4.251版：同じ 道具の C（tc_se_gk_pchun3.m4a：重低音インパクト）に かえた（同じ ように ios/tc_assets へ 写す・上書きしない）。
 #     ここの tc_se_gk_pchun.m4a は 第4.175版の 記録（アプリには 入らない：assets_dir.py）
 #   ・置いた あとは python3 kisekae/lite_assets.py（軽い 版を 作り直す）
 import os, sys, shutil, hashlib

@@ -58,7 +58,8 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
 HOOK161 = """
 (() => { let th; Object.defineProperty(window, 'TCHorse', { configurable: true, get() { return th; }, set(v) { th = v;
   const b = v.brain; v.brain = function (o) { const st = b(o); window.__BR = st; return st; };
-  const c = v.create; v.create = function () { const h = c.apply(this, arguments); window.__HO = h; return h; };
+  // 第4.251版：馬は 何回かに 分けて 作る（createSteps）・いつもの 馬を 先に 作って おく ことも ある ＝「さいごに 作った 馬」は 見えて いる 馬と かぎらない → いま 見えて いる 馬（TCApp._t.horses）
+  try { Object.defineProperty(window, '__HO', { configurable: true, get() { try { return window.TCApp && TCApp._t && TCApp._t.horses ? TCApp._t.horses().ho : null; } catch (e) { return null; } } }); } catch (e) { }
   const s0 = v.step; v.step = function (h) { if (window.__ft != null && h === window.__HO) return; return s0.apply(this, arguments); };
   const d = v.draw; v.draw = function (h) { const a = Array.prototype.slice.call(arguments);
     if (h === window.__HO) { if (window.__ft != null) a[2] = window.__ft; else window.__lt = a[2]; }
@@ -250,6 +251,9 @@ try:
         pg.evaluate("() => document.querySelectorAll('.tabbar button')[4].click()"); pg.wait_for_timeout(500)
         zok = pg.evaluate("() => { const b = document.querySelector('.zrow [data-act=down]:not([disabled])'); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true; }"); pg.wait_for_timeout(600)
         pg.evaluate("() => { const e = document.querySelector('.zedit'); if (e) e.scrollIntoView({ block: 'start' }); }"); pg.wait_for_timeout(600)
+        # 第4.251版：買い目編集が 短く なって（第4.249版〜：まとめてデータの 欄・テンゲルデータは 字 だけ）帯が ふつうの 場所で 列の 上に 見えて いる ときは、
+        #   帯の ふつうの 場所が 列の 線より 下に くる まで 上へ もどして、はりつく ことを 見る（列の 下に かくれない）
+        pg.evaluate("() => { const z = document.querySelector('.zsave.sticky'), c = document.querySelector('#fabCol').getBoundingClientRect(); if (!z) return; const r = z.getBoundingClientRect(), line = c.top - 6; if (r.bottom < line - 1) window.scrollBy(0, -(line - r.bottom + 80)); }"); pg.wait_for_timeout(600)
         zs = pg.evaluate("() => { const z = document.querySelector('.zsave.sticky'), c = document.querySelector('#fabCol').getBoundingClientRect(); if (!z) return null; const r = z.getBoundingClientRect(), bs = [...z.querySelectorAll('button')].map(b => b.getBoundingClientRect().right); return { right: r.right, cl: c.left, btn: Math.max(...bs), top: r.top, bottom: r.bottom, ct: c.top, cb: c.bottom, mr: getComputedStyle(z).marginRight }; }")
         check(zok and zs is not None and abs(zs['bottom'] - (zs['ct'] - 6)) <= 1 and zs['btn'] <= zs['right'] and zs['right'] >= 390 - 40 and zs['mr'] == '0px',
               f'第4.230版：買い目編集の 保存の 帯（下に はりつく）は 丸い ボタンの 列の すぐ 上（帯の 下 {zs and round(zs["bottom"])} ＝ 列の うしろの 帯の 上 {zs and round(zs["ct"] - 6)}）・右は ちぢめない（帯の 右 {zs and round(zs["right"])}）')
@@ -1005,7 +1009,7 @@ try:
               and ins[0]['bg'] == 'rgb(0, 0, 0)' and ins[0]['pe'] == 'none' and 0.75 <= dur <= 2.4 and pg.evaluate("() => document.querySelectorAll('#tcOv .tcpc').length") == 0,
               f'高い 方：プチュンは 的中の 演出と 同じ 部品（.pc・中の 部品 {ins[0]["parts"] if ins else 0}個・幅 390 を 舞台の 幅に 合わせる {ins[0]["fxk"] if ins else 0}倍）を 盤の 上に 重ねる → {dur:.2f}秒で 外す（真っ暗に なったら すぐ ポイント）')
         ix = lambda n: sx.index(n) if n in sx else -1
-        check(0 <= ix('rt_stop') < ix('sfx_sdp3×0.85') < ix('doon') and sx.count('doon') == 1 and 'rt_confirm' not in sx and not any(x.startswith('sfx_big') for x in sx),
+        check(0 <= ix('rt_stop') < ix('sfx_sdp4×0.85') < ix('doon') and sx.count('doon') == 1 and 'rt_confirm' not in sx and not any(x.startswith('sfx_big') for x in sx),
               f'高い 方の 音：止まる → プチュン（的中の 演出の 音・小さめ）→ ドーン！！（テロップと 一緒・前の 確定の 音は 鳴らさない）（{[x for x in sx if not x.startswith("rt_tick")]}）')
         # 大量ポイントの 場面を 1/30秒ごとに 3.5秒 描いて（TCFX.bigFrame：時計を 使わない）明るさ（相対輝度）を 測る：画面 ぜんぶ・大きい ます（3×4）・中の ます（6×10）・小さい ます（30pt：13×21）。
         #   向きがえ＝前の 山・谷 から 0.1 以上 動いて 向きが かわった 回数（2回で 点めつ 1回）。画面 ぜんぶの 明るさは 上がる だけ（1回）・大きい ますは 1秒に 2回 まで・小さい ますでも 6回（＝点めつ 3回）まで
@@ -1122,7 +1126,7 @@ try:
             bo_ = [x for x in se_ if x[0] == 'boom']; dn_ = [x for x in se_ if x[0] == 'doon']
             ix_ = lambda n: nm.index(n) if n in nm else -1
             check(tb is not None and len(bo_) == 1 and len(dn_) == 1 and bo_[0][1] == BO['gain'] and bo_[0][2] == 0 and dn_[0][1] == 1 and abs(dn_[0][2] - BO['telop']) < 1e-9 and abs(dn_[0][3] - bo_[0][3]) < 40
-                  and 0 <= ix_('rt_stop') < ix_('sfx_sdp3') < ix_('boom') < ix_('doon'),
+                  and 0 <= ix_('rt_stop') < ix_('sfx_sdp4') < ix_('boom') < ix_('doon'),
                   f'音：止まる → プチュン → 爆発（tc_se_boom・大きさ {bo_[0][1] if bo_ else None}）→ {BO["telop"]}秒 後に ドーン！！（テロップが 飛びこむ 時：{nm}）')
             if tb is not None:
                 win = lambda a_, b_: [f for f in fr if tb + a_ <= f['t'] < tb + b_]
@@ -1244,7 +1248,7 @@ try:
         pg.wait_for_function("() => window.__rtDone", timeout=20000)
         check(True, '幻の馬の ルーレットも タップで 回って 閉じた')
         lg = pg.evaluate("() => window.__pcLog.slice()"); sx = pg.evaluate(SES); ix = lambda n: sx.index(n) if n in sx else -1
-        check(not [x for x in lg if x['k'] in ('in', 'out')] and 0 <= ix('rt_stop') < ix('sfx_big×0.5') and 'sfx_sdp3×0.85' not in sx and 'rt_confirm' not in sx,
+        check(not [x for x in lg if x['k'] in ('in', 'out')] and 0 <= ix('rt_stop') < ix('sfx_big×0.5') and 'sfx_sdp4×0.85' not in sx and 'rt_confirm' not in sx,
               f'安い 方（1600P）：プチュンは なし・ポイントが 出る ときに デカ的中と 同じ 音（小さめ）（{[x for x in sx if not x.startswith("rt_tick")]}）')
         # ---------- 第4.168版（まさちゃん 2026/11/14 01:26 の 改善点）----------
         print('■ 第4.168版：合計ポイントの 札・ご飯の「← 戻る」')
@@ -1314,7 +1318,7 @@ try:
         pg.wait_for_function("() => window.__opDone", timeout=30000); pg.wait_for_timeout(2600)
         bm3 = pg.evaluate(BD); lgm = pg.evaluate("() => window.__pcLog.slice()"); sm_ = pg.evaluate(SES); blm = pg.evaluate("() => window.__bl.slice()"); w4 = pg.evaluate("() => TengelWallet.total()")
         im_ = lambda n: sm_.index(n) if n in sm_ else -1; holds = [k.split('|')[1] for k in blm]; holds = [v for i, v in enumerate(holds) if i == 0 or v != holds[i - 1]]
-        check(bm1 == ['roulette', 'roulette', 1] and bm2 == [None, '', 0] and bm3 == [fld, None, 1] and holds == ['roulette', '', 'null'] and 0 <= im_('rt_stop') < im_('sfx_sdp3×0.85') < im_('doon') and 'dedeen' not in sm_
+        check(bm1 == ['roulette', 'roulette', 1] and bm2 == [None, '', 0] and bm3 == [fld, None, 1] and holds == ['roulette', '', 'null'] and 0 <= im_('rt_stop') < im_('sfx_sdp4×0.85') < im_('doon') and 'dedeen' not in sm_
               and [x['k'] for x in lgm if x['k'] in ('in', 'out')][:1] == ['in'] and w4 == w3 + 3200 and ptm is not None and abs(ptm[2] - Pm['w']) < 0.01 and abs(ptm[3] - Pm['h']) < 0.01,
               f'幻の馬の 高い 方（3,200P）：プチュンで ルーレットの BGM を 止める（音なし）→ ドーン！！→ 終わると フィールドの 音（{holds}）・プチュンと ドーン！！は 今までどおり・ピンは 元の 大きさ（{[round(v) for v in ptm[2:]] if ptm else None}）')
         #   第4.171版（まさちゃん 2026/11/14 17:48「神様馬のルーレット中のBGMはなしで！」）：神様馬の ルーレットの 間は BGM なし（フィールドの 音も ルーレットの BGM も 鳴らさない）→ おわると フィールドの 音
@@ -1366,7 +1370,7 @@ try:
         check(order[:3] == ['in', 'fxon', 'out'] and ev_['in']['t'] < 0.2 and ev_['in']['under'] and not ev_['in']['fxon'] and ev_['in']['pc'] == 1 and 'fxvis' in ev_['in']['an']
               and 0.78 <= ev_['fxon']['t'] <= 1.7 and 0.4 <= ev_['out']['t'] - ev_['fxon']['t'] <= 1.6 and ev_['out']['fxon'],
               f'チケット：よんだ 瞬間に プチュン（幕は キャンバスの 下・{ev_.get("in", {}).get("t", -1):.2f}秒）→ 真っ暗に なったら すぐ 扉（{ev_.get("fxon", {}).get("t", -1):.2f}秒）→ 扉が 着いたら 幕を 外す（{ev_.get("out", {}).get("t", -1):.2f}秒）{order}')
-        check(0 <= ix('sfx_sdp3×0.85') < ix('tk_fall') < ix('tk_land'), f'チケットの 音：プチュン → 扉が 落ちる → 着く（{sx}）')
+        check(0 <= ix('sfx_sdp4×0.85') < ix('tk_fall') < ix('tk_land'), f'チケットの 音：プチュン → 扉が 落ちる → 着く（{sx}）')
         pg.mouse.click(200, 700); pg.wait_for_timeout(4600); pg.mouse.click(200, 400)
         pg.wait_for_function("() => window.__tkDone", timeout=20000)
         check(pg.evaluate("() => document.querySelectorAll('#tcOv .tcpc').length") == 0 and not pg.evaluate("() => document.querySelector('#tcOv .tcfx').classList.contains('on')"), '扉 → タップ → チケット GET → 閉じた（幕は 残らない）')

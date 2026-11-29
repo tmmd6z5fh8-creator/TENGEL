@@ -71,7 +71,8 @@ def strip_text(path):
 
 def body_chars():
     txt = ''
-    for f in ('src.html', 'pwa_ui.js', 'points_ui.js', 'points.js', 'reserve.js', 'custom_rate.js', 'fx.js', 'kisekae.js', 'pwa_shim.js', 'bcx.js', 'bcx_art.js', 'login_bonus.js', 'old_reset.js'):   # 第4.91版：結果ボードカスタム（設定の カード）・第4.168版：ログインボーナスの 窓
+    # 第4.251版：テスト版の「全部 リセット」（reset_all.js）の 文も（第4.249版で 表の 欄の 文が かわって「途」が しぼった 字から 落ちて いた：test_reset_all）
+    for f in ('src.html', 'pwa_ui.js', 'points_ui.js', 'points.js', 'reserve.js', 'custom_rate.js', 'fx.js', 'kisekae.js', 'pwa_shim.js', 'bcx.js', 'bcx_art.js', 'login_bonus.js', 'old_reset.js', 'reset_all.js'):   # 第4.91版：結果ボードカスタム（設定の カード）・第4.168版：ログインボーナスの 窓
         p = os.path.join(SRC, f)
         if os.path.exists(p):
             txt += strip_text(p)

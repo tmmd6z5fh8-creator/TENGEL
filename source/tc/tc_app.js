@@ -455,10 +455,11 @@ const TCApp = (() => {
   //   ・足の 形（立ち方）＝形の まま。前は 神様馬 だけ 肩幅と 足の 場所を 広げて いた（STANCE_KAMI：ひづめを 左右 0.3 へ ＝ がに股）→ やめた（ひづめは 形の まま ±0.11〜0.15：いつもの 馬と 同じ ぐらい）
   //   ・動き方・行動＝いつもの 馬と 同じ 所を 通る（tc_horse.js は 大きさが 1.3倍より 大きい 馬 だけ「どっしり 歩く」・1.4倍より 大きい 馬は「走らない」＝ もう 当たらない）。
   //     うんちも いつもの 馬と 同じ（テスト版の 道具も 幻の馬・神様馬で 使える）
-  function horseSpec() {
-    if (st.visit) {
+  function horseSpec(v) {                              // v：来て いる 馬（省くと いまの st.visit・null＝いつもの 馬：第4.251版の 先読み）
+    if (v === undefined) v = st.visit;
+    if (v) {
       const k = scaleOf(st.cares);
-      return st.visit.kind === 'kamisama'
+      return v.kind === 'kamisama'
         ? { key: 'kamisama:' + k, name: 'tc_horse_bk_kamisama2', stage: k, eyeGlow: 'gold', lift: 0.14, glowK: 0.45, glowR: 0.7, light: 'divine' }
         : { key: 'maboroshi:' + k, name: 'tc_horse_bk_maboroshi2', stage: k, eyeGlow: 'purple', light: 'abyss' };      // 名前の 2：第4.161版で 直した 形（kisekae/tc/horse_fix.py：神様馬＝マントの 先の 骨・幻の馬＝たてがみの 黒・にじみ）
     }
@@ -469,17 +470,53 @@ const TCApp = (() => {
   //   体の 色で ぬられて いた（ぶちの 馬は そこ だけ 白く 見えた）。ふさを たてがみの 色に ぬり直した 絵（tc_c_<色>_s2v2.webp）を 指す 新しい 形の 名前（…_s2v2.json：kisekae/tc/mane_fix.py）を 読む。
   //   形（.bin）と 法線の 絵は 今までと 同じ。新しい 名前が ない とき（前の 素材 だけの 手元の ビルド）は 前の 名前（old）を 読む
   const HFIX = { 2: 'v2' };
-  const hcache = {};
-  async function loadHorse(sp) {
-    if (hcache[sp.key]) return hcache[sp.key];
-    const getMeta = n => fetch(AP(n + '.json')).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.json(); });
-    const meta = await getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); });
-    const bin = TCHorse.unz(await fetch(AP(meta.bin || (sp.name + '.bin'))).then(r => r.arrayBuffer()));      // 第4.151版：番号を 詰めた 形（神様馬・幻の馬）は もとの 形に もどす
-    const img = s => s ? new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = AP(s); }) : Promise.resolve(null);
-    const [texImg, nrmImg, p1, p2, p3, ...trashImgs] = await Promise.all([img(meta.tex), img(meta.ntex), img('tc_poop1.webp'), img('tc_poop2.webp'), img('tc_poop3.webp'), img('tc_trash1.webp'), img('tc_trash2.webp'), img('tc_trash3.webp'), img('tc_trash4.webp')]);
-    const poopImgs = [p1, p2, p3];
-    const h = TCHorse.create(gl, meta, bin, { base: 175, stage: sp.stage, texImg, nrmImg, eyeGlow: sp.eyeGlow || null, lift: sp.lift || 0, poopImgs: poopImgs.filter(Boolean), trashImgs, stance: sp.stance || null, glowK: sp.glowK || null, glowR: sp.glowR || null });
-    hcache[sp.key] = h; return h;
+  const hcache = {}, hload = {};
+  // 第4.251版（まさちゃん 2026/11/30 01:03「お世話の神様馬と幻の馬の登場と退場のタイミングで重くなるのかカクカクするから改善して直して！」）：
+  //   馬の 読みこみで 画面を 止めない。前は 形を ほどく・シェーダー 5つを 作る・4096×4096 の 絵 2まいを ほどいて GPU に わたす を 1コマで して いた（神様馬・幻の馬は 1秒 ちかく 止まる）
+  //   ①絵は 読んだ あと 先に ほどいて おく（decode：画面の 外の 係で）・形と 絵は いっしょに 読む ②形を ほどく → 1コマ ③形を 作る（シェーダーは 使い回し：tc_horse.js の prog・
+  //   点の 調べ方も 速く した・作る 中身も 5回に 分けて 1コマずつ：createSteps）→ 1コマ ④色の 絵 → 1コマ ⑤その ミップマップ → 1コマ ⑥でこぼこの 絵 → 1コマ ⑦その ミップマップ。
+  //   同じ 馬を 2回 読まない（先読みと 重なった とき：hload）
+  const gap = () => new Promise(ok => { let d = false; const go = () => { if (!d) { d = true; ok(); } }; try { requestAnimationFrame(() => setTimeout(go, 0)); } catch (e) { } setTimeout(go, 1000); });      // 1コマ ゆずる（画面が うしろで コマが 来ない ときは 1秒）
+  const himg = s => s ? new Promise(ok => { const im = new Image(); im.decoding = 'async'; im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => ok(im)); }; im.onerror = () => ok(null); im.src = AP(s); }) : Promise.resolve(null);
+  function loadHorse(sp) {
+    if (hcache[sp.key]) return Promise.resolve(hcache[sp.key]);
+    if (hload[sp.key]) return hload[sp.key];
+    const p = (async () => {
+      const getMeta = n => fetch(AP(n + '.json')).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.json(); });
+      const meta = await getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); });
+      const [ab, texImg, nrmImg, p1, p2, p3, ...trashImgs] = await Promise.all([fetch(AP(meta.bin || (sp.name + '.bin'))).then(r => r.arrayBuffer()),
+        himg(meta.tex), himg(meta.ntex), himg('tc_poop1.webp'), himg('tc_poop2.webp'), himg('tc_poop3.webp'), himg('tc_trash1.webp'), himg('tc_trash2.webp'), himg('tc_trash3.webp'), himg('tc_trash4.webp')]);
+      const bin = TCHorse.unz(ab);      // 第4.151版：番号を 詰めた 形（神様馬・幻の馬）は もとの 形に もどす
+      await gap();
+      const poopImgs = [p1, p2, p3];
+      const ho = { base: 175, stage: sp.stage, texImg: null, nrmImg: null, eyeGlow: sp.eyeGlow || null, lift: sp.lift || 0, poopImgs: poopImgs.filter(Boolean), trashImgs, stance: sp.stance || null, glowK: sp.glowK || null, glowR: sp.glowR || null };
+      let h;
+      if (TCHorse.createSteps) { const it = TCHorse.createSteps(gl, meta, bin, ho); let r = it.next(); while (!r.done) { await gap(); r = it.next(); } h = r.value; }      // 形を 作る 中身も 何回かに 分けて（1つ ごとに 1コマ）
+      else h = TCHorse.create(gl, meta, bin, ho);
+      await gap(); TCHorse.setTex(h, 'c', texImg, true);      // GPU に わたす（4096×4096 は 重い ので 1まいずつ・ミップマップは つぎの コマ）
+      await gap(); TCHorse.setMip(h, 'c');
+      await gap(); TCHorse.setTex(h, 'n', nrmImg, true);
+      await gap(); TCHorse.setMip(h, 'n');
+      hcache[sp.key] = h; return h;
+    })();
+    hload[sp.key] = p; const done = () => { delete hload[sp.key]; }; p.then(done, done);
+    return p;
+  }
+  // 第4.251版：使わなく なった 馬は 消す（GPU の メモリ：神様馬・幻の馬の 絵は 4096×4096 が 2まい）。のこすのは いまの 馬 ＋ 幻の馬・神様馬が いる 間の いつもの 馬（帰る 瞬間に 止まらない）
+  function tidyHorses() {
+    const keep = new Set([horseKey]); if (st.visit) keep.add(horseSpec(null).key);
+    for (const k of Object.keys(hcache)) if (!keep.has(k)) { const h = hcache[k]; delete hcache[k]; if (h !== HO) TCHorse.dispose(h); }
+  }
+  // 第4.251版：幻の馬・神様馬が いる 間に、いつもの 馬と いつもの 背景を 先に 読んで おく（トレーニングセンターを 開いた 時に もう 来て いた：帰る 瞬間に 読むと 止まる）。
+  //   少し 待って から・お世話の 途中は 待つ。背景は 馬が おわって から（GPU に わたす のを 同じ コマに しない）
+  let preT = 0;
+  function preloadNormal(wait) {
+    clearTimeout(preT); if (!st.visit) return;
+    preT = setTimeout(() => {
+      if (!st.visit || !built || !gl) return;
+      if (!careFree() || busy || resetting) { preloadNormal(2); return; }
+      loadHorse(horseSpec(null)).then(() => gap()).then(() => { if (st.visit && field && field.prefetch) return field.prefetch(tod()); }).catch(() => { });
+    }, (wait == null ? 3 : wait) * 1000);
   }
   async function useHorse(first, grow) {               // grow＝育って 大きさ・色が かわった だけ（来て いる 馬は 同じ：降臨の バナーは 出し直さない）
     const sp = horseSpec(); if (sp.key === horseKey && HO) return;
@@ -492,6 +529,7 @@ const TCApp = (() => {
     HO = h; BR = nb; horseKey = sp.key;
     if (TCCare.on) TCCare.setHorse(HO, BR);
     if (!first && !grow && TCCare.on) TCCare.special(st.visit ? st.visit.kind : null);
+    tidyHorses(); preloadNormal();      // 第4.251版
   }
   function growCheck() {                               // 大きく 育つ・色が かわる
     const s0 = stageOf(st.cares - 1), s1 = stageOf(st.cares), k0 = scaleOf(st.cares - 1), k1 = scaleOf(st.cares);
@@ -651,7 +689,7 @@ const TCApp = (() => {
       if (z.k === 'rt') {
         if (z.win == null) z.win = Math.random() < 0.5 ? 0 : 1;
         const [a, b] = z.a != null ? [z.a, z.b] : (z.v || RT[z.tier] || RT.normal);
-        SND.preload(z.tier === 'normal' || !z.tier ? ['sfx_big.m4a', 'tc_se_dedeen.m4a'] : ['sfx_big.m4a', 'sfx_sdp3.m4a', 'tc_se_doon.m4a', 'tc_se_boom.m4a']);      // 止まった あとの 音を 回って いる 間に 読んで おく（第4.168版：ノーマルは プチュン・ドーン！！を 使わない＝高い 方は デデーン）
+        SND.preload(z.tier === 'normal' || !z.tier ? ['sfx_big.m4a', 'tc_se_dedeen.m4a'] : ['sfx_big.m4a', 'sfx_sdp4.m4a', 'tc_se_doon.m4a', 'tc_se_boom.m4a']);      // 止まった あとの 音を 回って いる 間に 読んで おく（第4.168版：ノーマルは プチュン・ドーン！！を 使わない＝高い 方は デデーン）
         // 第4.168版：ルーレットの 間は ルーレットの BGM（フィールドの 音は 消す：重ねない）。幻の馬・神様馬の 高い 方は プチュンで 音を 止める（onCut）。おわったら フィールドの 音に もどす
         // 第4.171版（まさちゃん 2026/11/14 17:48「神様馬のルーレット中のBGMはなしで！」）：神様馬の ルーレットの 間は BGM なし（フィールドの 音も ルーレットの BGM も 鳴らさない：
         //   'none'＝音の ない 名前 → いまの 音を 0.3秒で 消す だけ）。音は レバー・カチッ・止まる 音・プチュン・爆発・ドーン！！ だけ。ノーマル・幻の馬の ルーレットは いままで どおり ルーレットの BGM
@@ -705,7 +743,7 @@ const TCApp = (() => {
   const DROP_SE = ['tc_se_dp_out.m4a', 'tc_se_dp_peg1.m4a', 'tc_se_dp_peg2.m4a', 'tc_se_dp_peg3.m4a', 'tc_se_dp_cup.m4a', 'tc_se_dp_miss.m4a', 'tc_se_dp_hold.m4a', 'tc_se_dp_open.m4a',
     'tc_se_dp_umb1.m4a', 'tc_se_dp_umb2.m4a', 'tc_se_dp_umb3.m4a', 'tc_se_dp_umb4.m4a', 'tc_se_dp_umb5.m4a', 'tc_se_dp_umb6.m4a'];
   // 第4.175版：激馬熱馬の 音 3つ（kisekae/tc/snd/sfx_geki.py）：プチュン（PUSH と 馬バレの 両方）・天国の 場面・テデーン
-  const GEKI_SE = ['tc_se_gk_pchun2.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];      // 第4.245版：プチュンは オリジナルの 電撃ブラックアウト（pchun2）
+  const GEKI_SE = ['tc_se_gk_pchun3.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];      // 第4.245版：プチュンは オリジナルの 電撃ブラックアウト（pchun2）→ 第4.251版：重低音インパクト（pchun3）
   const dropOk = () => !!(window.TCDrop && TCDrop.ready());
   const dropHolds = () => (st && st.dp && Array.isArray(st.dp.holds) ? st.dp.holds : []);
   // あと 何こ 落とせるか（抽選の 上限）：PUSH と 同じ（drawLeft）。ただし 幻の馬・神様馬の 帰る 時刻（タイムリミット・切り替わりタイマー）を すぎた あとは 0 ＝
@@ -1009,9 +1047,9 @@ const TCApp = (() => {
     if (JSON.stringify(ps) !== JSON.stringify(st.poops)) { st.poops = ps; touch(); }
     if (dirty && ms - saveAt > 2000) { saveAt = ms; save(); }
   }
-  function pause() { running = false; cancelAnimationFrame(raf); SND.stopAll(); if (dirty) save(); }
+  function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      // 第4.251版：いつもの 馬の 先読みも 止める
   function resume() {
-    if (running) return; running = true; lastT = null; lastDraw = 0; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame);
+    if (running) return; running = true; lastT = null; lastDraw = 0; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) TCCare.REC.dirty();      // 第4.177版：もどって きた すぐ あとは かならず 描く（裏に いた 間に 紙の 中身が 消えて いる ことが ある）
   }
 
@@ -1042,7 +1080,7 @@ const TCApp = (() => {
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      // 前に お世話を した あと PUSH を 押す 前に 閉じた → また 出す（お世話 1回には トークンを 1つは 使う）
     nextTick = clock() + TICK;
     recoverBuy().catch(() => { });                     // 第4.165版：前に 買って すぐ 閉じた ぶん（台帳に 入って いれば トークンを わたす）
-    SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp3.m4a']);      // PUSH の 音は 先に 読む（押した 瞬間に 鳴る：チケット当選の プチュン〈的中の 演出の 音〉も）
+    SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp4.m4a']);      // PUSH の 音は 先に 読む（押した 瞬間に 鳴る：チケット当選の プチュン〈的中の 演出の 音〉も）
   }
   async function open(opt) {
     SND.unlock();
@@ -1081,5 +1119,5 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
 })();

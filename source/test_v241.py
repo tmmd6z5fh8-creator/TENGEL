@@ -33,6 +33,8 @@ FAKE = re.search(r'\nFAKE = """(.*?)"""', open(os.path.join(W, 'test_native.py')
 OCR_DIR = os.path.join(W, 'testdata', 'ocr'); JPG = os.path.join(OCR_DIR, 'i_card.jpg'), os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')
 I = json.load(open(os.path.join(OCR_DIR, 'i_card.json'), encoding='utf-8'))['lines']
 A = json.load(open(os.path.join(OCR_DIR, 'a_tanfuku_waku.json'), encoding='utf-8'))['lines']
+C = json.load(open(os.path.join(OCR_DIR, 'c_sanrentan.json'), encoding='utf-8'))['lines']; CJPG = os.path.join(OCR_DIR, 'c_sanrentan.jpg')
+tri = lambda r: [dict(l, text=l['text'].replace('大井競馬場 9R', f'{r}R')) for l in C]      # 第4.251版：同じ レースの 3連単の 人気順（見出し「○R　3連単」・開催場なし）
 KD = '2026年11月29日(日曜) 5回東京8日'
 fails, errs = [], []
 
@@ -148,16 +150,19 @@ try:
         g0 = pg.evaluate('TengelWallet.total()')
         check(pg.evaluate("TengelWallet.grant('test-v241-read', 4000, 'テストの 足し')") is True, f'テスト用に 4,000P 足す（7レース 読む ぶん：{g0} → {g0 + 4000}P）')
 
-        def read(ims, wait=2600):
+        def read(ims, wait=2600, r=None):
+            #   第4.251版：別の レースを 読む ときは 前の レースの 3連単1位を 引きつがない → r を わたすと 同じ レースの 3連単の 人気順も いっしょに 読む（判定まで 出す）
+            fs = list(JPG[:len(ims)])
+            if r: ims = ims + [tri(r)]; fs.append(CJPG)
             pg.evaluate("(L) => { window.__ocrLines = L; }", ims)
-            pg.set_input_files('#ocrFile', list(JPG[:len(ims)])); pg.wait_for_timeout(wait)
+            pg.set_input_files('#ocrFile', fs); pg.wait_for_timeout(wait)
             return pg.evaluate(CL)
 
         def open_ok(c):
             return c['closed'] is None and '締切済み' not in c['chips'] and '締切済み' not in c['msg'] and c['reserve'] == 1
 
         print('■ ① あすの 出馬表（1枚目）＋ オッズ（2枚目）')
-        c1 = read([icard(2), odds()])
+        c1 = read([icard(2), odds()], r=2)
         print('   ①', {k: c1[k] for k in ('closed', 'date', 'start', 'r', 'venue', 'reserve', 'chips')})
         check(c1['date'] == '2026-11-29' and c1['start'] == '09:55' and c1['r'] == '2' and open_ok(c1),
               f'① あすの レース（11/29 2R 発走 9:55・いまは 11/28 21:55）→ 締切済みに しない・「買い目を予約」が 出る')
@@ -169,19 +174,19 @@ try:
         check(bool(rid) and pg.locator('#recCard details[data-k=betsee]').count() == 1, f'① 予約できる（{rid}）・⑨ 判定タブの「買い目を確認」は 前の まま（たたみ）')
 
         print('■ ②〜⑤ 締切済みの 言葉と 時刻')
-        c2 = read([icard(3), odds(['前日最終オッズ'])])
+        c2 = read([icard(3), odds(['前日最終オッズ'])], r=3)
         check(c2['date'] == '2026-11-29' and c2['r'] == '3' and open_ok(c2), f'② 2枚目に「前日最終オッズ」→ 締切済みに しない（{c2["closed"]}）')
-        c3 = read([icard(4), odds(['最終オッズ'])])
+        c3 = read([icard(4), odds(['最終オッズ'])], r=4)
         check(c3['date'] == '2026-11-29' and c3['r'] == '4' and open_ok(c3), f'③ 2枚目に「最終オッズ」でも 日付が あす → 締切済みに しない（{c3["closed"]}）')
-        c4 = read([icard(5, '2026年11月28日(土曜) 5回東京7日'), odds()])
+        c4 = read([icard(5, '2026年11月28日(土曜) 5回東京7日'), odds()], r=5)
         check(c4['date'] == '2026-11-28' and c4['r'] == '5' and bool(c4['closed']) and c4['closed'].get('by') == 'time' and c4['closed'].get('start') == '09:55' and c4['reserve'] == 0
               and '発走 09:55 を過ぎている' in c4['msg'], f'④ 日付が きょう（11/28）・発走 9:55 → 締切済み（時刻：前と 同じ）')
-        c4b = read([icard(6, '2026年11月28日(土曜) 5回東京7日', '22:30'), odds(['最終オッズ'])])
+        c4b = read([icard(6, '2026年11月28日(土曜) 5回東京7日', '22:30'), odds(['最終オッズ'])], r=6)
         check(c4b['r'] == '6' and c4b['start'] == '22:30' and bool(c4b['closed']) and c4b['closed'].get('by') == 'kw' and c4b['closed'].get('word') == '最終オッズ' and c4b['reserve'] == 0,
               f'④ 日付が きょう・発走 22:30・「最終オッズ」→ 締切済み（言葉：前と 同じ）')
-        c5 = read([odds(['前日発売は締め切りました'], '第7競走', 'ダ1400m　12頭　発走 22:30')])
+        c5 = read([odds(['前日発売は締め切りました'], '第7競走', 'ダ1400m　12頭　馬場:稍重　発走 22:30')], r=7)      # 第4.251版：馬場も 写る（別の レースの 馬場は 引きつがない）
         check(c5['r'] == '7' and c5['start'] == '22:30' and open_ok(c5), f'⑤ 日付なし・発走 22:30・「前日発売は締め切りました」→ 締切済みに しない（{c5["closed"]}）')
-        c5b = read([odds(['発売締切'], '第8競走', 'ダ1400m　12頭　発走 22:30')])
+        c5b = read([odds(['発売締切'], '第8競走', 'ダ1400m　12頭　馬場:稍重　発走 22:30')], r=8)
         check(c5b['r'] == '8' and bool(c5b['closed']) and c5b['closed'].get('by') == 'kw' and c5b['closed'].get('word') == '発売締切', f'⑤ 日付なし・「発売締切」→ 締切済み（言葉：前と 同じ）')
 
         print('■ ⑥〜⑧ 結果の 欄の 買い目')

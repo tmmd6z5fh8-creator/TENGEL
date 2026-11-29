@@ -131,9 +131,9 @@ else:
     print('  ※ まさちゃんの 3D（SD_THUNDER_GLB）が ない ので、3D の 確かめは しない（CI）')
 
 print('■ アプリ（極ど的中の 動画の 名前）')
-check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp3.m4a'
+check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp4.m4a'
       and NEW in BF.ASSET_FILES and 'sd_film4.mp4' not in BF.ASSET_FILES and len(BF.ASSET_FILES) == 20,      # 第4.250版：ノーマルど的中の 動画・音（nd・ndt）を 外して 23 → 20こ
-      f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前の まま（sd_last4.webp・sfx_sd.m4a・プチュンは sfx_sdp3.m4a）（{len(BF.ASSET_FILES)}こ）')
+      f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前の まま（sd_last4.webp・sfx_sd.m4a・プチュンは sfx_sdp4.m4a：第4.251版）（{len(BF.ASSET_FILES)}こ）')
 B = BF.bundle()
 fx = rd('fx.js')
 check(B['films']['sd_film'] == NEW and 'sd_last4.webp' in B['reveal']['sd'] and B['t']['SD'] == 9.9 and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0} and 'SDUP' not in B['t']      # 第4.250版：極ど的中の 入り（SDUP）は なし
@@ -143,11 +143,11 @@ S = assets_dir.superseded
 allf = {'sd_film.mp4', 'sd_last.webp', 'sd_film2.mp4', 'sd_last2.webp', 'sd_film3.mp4', 'sd_last3.webp', 'sd_film4.mp4', 'sd_last4.webp', 'sfx_sd.m4a'}
 olds = allf - {'sd_film4.mp4', 'sd_last4.webp', 'sfx_sd.m4a'}
 check(S('fx_assets', allf | {NEW}) == olds | {'sd_film4.mp4'} and S('fx_assets', allf) == olds and S('fx_assets', (allf | {NEW}) - {'sd_last4.webp'}) == olds - {'sd_film3.mp4', 'sd_last3.webp'}
-      and len(assets_dir.FX_NEW) == 13,      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
+      and len(assets_dir.FX_NEW) == 15,      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
       f'アプリに 入れない もの（assets_dir.superseded）：{NEW} と sd_last4.webp が そろって いる とき、前の 動画（…4 まで）と 前の さいごの 1まい（…3 まで）を 入れない（もとの フォルダには 残す）')
 import lite_assets as LA
 # 第4.216版：神様極的中の 第16稿（gk_film4.mp4）も さいごの 1まいは 前の まま（gk_last3.webp）
-check(LA.TAIL_LAST == {NEW: 'sd_last4.webp', 'gk_film4.mp4': 'gk_last3.webp'} and LA.has_tail(os.path.join(assets_dir.master('fx_assets'), NEW)) == os.path.isfile(os.path.join(assets_dir.master('fx_assets'), 'sd_last4.webp')),
+check(LA.TAIL_LAST == {NEW: 'sd_last4.webp', 'gk_film4.mp4': 'gk_last3.webp', 'gk_film5.mp4': 'gk_last3.webp'} and LA.has_tail(os.path.join(assets_dir.master('fx_assets'), NEW)) == os.path.isfile(os.path.join(assets_dir.master('fx_assets'), 'sd_last4.webp')),
       '軽い 版の 決めごと：新しい 動画も さいごの 1まい（sd_last4.webp）に つながる 動画 ＝ さいごの 30コマを 少しずつ きれいに（tail）')
 
 fxd = assets_dir.master('fx_assets')

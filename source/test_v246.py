@@ -6,6 +6,8 @@
 #   ・電話の スピーカーで 聞こえる 大きさは 前の 音（sfx_sdp.m4a・Q）と 同じ
 #   ・的中の 演出（kisekae/build_fx.py の SFX['sdp']）と トレーニングセンター（tc/tc_fx.js・tc/tc_app.js）の 両方
 #   ・Q（sfx_sdp2.m4a）と 前の 音（sfx_sdp.m4a）は アプリに 入れない（もとの フォルダには 残す：assets_dir の FX_NEW）
+#   第4.251版（11/30 01:06「青白プチュン音をpからxに変更して！」）：同じ 道具の X（青い稲妻 ＝ sfx_sdp4.m4a：test_v251.py）に かえた。
+#      ここでは P（sfx_sdp3.m4a）を 記録として 見る（もとの フォルダに 残る・作り直すと 1バイトも 同じ・音の 中身）・アプリには もう 入らない
 #   python3 test_v246.py
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
@@ -32,10 +34,10 @@ fx = nocom(open('tc/tc_fx.js', encoding='utf8').read()); ap = nocom(open('tc/tc_
 fzt = re.search(r'^FZ_T = dict\(B=([0-9.]+), W=([0-9.]+), Z=([0-9.]+)', gf, re.M); pch = re.search(r'const PCH = \{ dark: ([0-9.]+), len: ([0-9.]+)', fx)
 tt_ = re.search(r'^T_B, T_S, T_W, T_Z, T_D = ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)', sd, re.M)
 cp = sd[sd.index('def cand_p'):sd.index('def cand_q')]
-check("APP = dict(q='sfx_sdp2.m4a', p='sfx_sdp3.m4a')" in sd and fzt and pch and tt_ and [float(x) for x in tt_.groups()[1:4]] == [float(x) for x in fzt.groups()]
+check("APP = dict(q='sfx_sdp2.m4a', p='sfx_sdp3.m4a', x='sfx_sdp4.m4a')" in sd and fzt and pch and tt_ and [float(x) for x in tt_.groups()[1:4]] == [float(x) for x in fzt.groups()]
       and float(tt_.group(5)) == 0.8 and float(pch.group(1)) == 0.82 and 'out = ending(out, T_D, 0.03)' in cp and 'sub_hit(0.25, 70, 40, 0.02, 0.06), T_D - 0.005)' in cp
       and "CANDS = dict(x=cand_x, y=cand_y, z=cand_z, p=cand_p, q=cand_q, r=cand_r, s=cand_s)" in sd and 'default_rng(1245)' in sd,
-      'P（重低音フリーズ）を アプリの 音に（APP の p ＝ sfx_sdp3.m4a・Q の sfx_sdp2.m4a も 作れる まま）・絵の 時刻（gen_fx.py の FZ_T）と 同じ・'
+      'P（重低音フリーズ）を 作れる まま（APP の p ＝ sfx_sdp3.m4a・Q の sfx_sdp2.m4a も・第4.251版から アプリは X ＝ sfx_sdp4.m4a）・絵の 時刻（gen_fx.py の FZ_T）と 同じ・'
       '0.8秒で cos で 切る（真っ暗 0.82秒の すぐ 前）・切れた 所で 小さく ドッ・聞きくらべの ページと 同じ 作り方（同じ 順・同じ 種 1245）')
 FXM = os.path.join(W, 'ios', 'fx_assets')
 if os.path.isfile(os.path.join(FXM, NEW)):
@@ -48,10 +50,10 @@ if os.path.isfile(os.path.join(FXM, NEW)):
     if os.path.isfile(heard):
         check(sha(heard) == sha(os.path.join(FXM, NEW)), 'まさちゃんが 聞いた P（素材の 青白P_重低音フリーズ.m4a）と 1バイトも 同じ')
     lfx = os.path.join(W, 'ios', 'lite', 'fx_assets'); ffs = os.listdir(FXM); sup = AD.superseded('fx_assets', ffs)
-    check(os.path.isfile(os.path.join(lfx, NEW)) and sha(os.path.join(lfx, NEW)) == sha(os.path.join(FXM, NEW)) and not os.path.exists(os.path.join(lfx, Q)) and not os.path.exists(os.path.join(lfx, OLD))
-          and os.path.isfile(os.path.join(FXM, Q)) and os.path.isfile(os.path.join(FXM, OLD)) and {Q, OLD} <= sup and NEW not in sup
-          and AD.FX_NEW[-1] == ((NEW,), (OLD, Q)),
-          f'軽い 版にも 同じ ファイル・Q（{Q}）と 前の 音（{OLD}）は アプリにも 軽い 版にも 入らない・もとの フォルダには 残す（assets_dir の FX_NEW の さいご）')
+    check(not os.path.exists(os.path.join(lfx, NEW)) and not os.path.exists(os.path.join(lfx, Q)) and not os.path.exists(os.path.join(lfx, OLD))
+          and os.path.isfile(os.path.join(FXM, NEW)) and os.path.isfile(os.path.join(FXM, Q)) and os.path.isfile(os.path.join(FXM, OLD)) and {NEW, Q, OLD} <= sup and 'sfx_sdp4.m4a' not in sup
+          and ((NEW,), (OLD, Q)) in AD.FX_NEW and AD.FX_NEW[-1] == (('sfx_sdp4.m4a',), (OLD, Q, NEW)),
+          f'P（{NEW}）・Q（{Q}）・前の 音（{OLD}）は アプリにも 軽い 版にも 入らない（第4.251版から X）・もとの フォルダには 残す（assets_dir の FX_NEW）')
 
     print('■ 音の 中身（m4a を ほどいて 測る）')
     import amb
@@ -83,17 +85,17 @@ else:
     print('  （もとの フォルダに 音が ない ので とばす）')
 
 print('■ アプリの コード')
-check("sd='sfx_sd.m4a', sdp='sfx_sdp3.m4a'," in bf and "sdp='sfx_sdp2.m4a'" not in bf and fx.count("se(o, 'sfx_sdp3.m4a', PCH_GAIN, 0)") == 3
-      and "'sfx_big.m4a', 'sfx_sdp3.m4a', 'tc_se_doon.m4a', 'tc_se_boom" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp3.m4a']);" in ap
-      and not any(n in fx + ap for n in ("'sfx_sdp2.m4a'", "'sfx_sdp.m4a'")) and re.search(r'PCH_GAIN = 0\.85\b', fx),
-      '極ど的中の 演出（build_fx.py の SFX.sdp）・トレーニングセンター（プチュン・ルーレットの 高い 方・チケットの 扉・先に 読む 音 2か所）は ぜんぶ P・トレーニングセンターでは 前と 同じ 0.85倍')
-src = subprocess.run(['git', 'grep', '-l', '-e', "sfx_sdp2\\.m4a", '-e', "sfx_sdp\\.m4a", '--', '*.js', '*.html', '*.swift', '*.py'], capture_output=True, text=True).stdout.split()
+check("sd='sfx_sd.m4a', sdp='sfx_sdp4.m4a'," in bf and "sdp='sfx_sdp2.m4a'" not in bf and "sdp='sfx_sdp3.m4a'" not in bf and fx.count("se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0)") == 3
+      and "'sfx_big.m4a', 'sfx_sdp4.m4a', 'tc_se_doon.m4a', 'tc_se_boom" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp4.m4a']);" in ap
+      and not any(n in fx + ap for n in ("'sfx_sdp2.m4a'", "'sfx_sdp.m4a'", "'sfx_sdp3.m4a'")) and re.search(r'PCH_GAIN = 0\.85\b', fx),
+      '極ど的中の 演出（build_fx.py の SFX.sdp）・トレーニングセンター（プチュン・ルーレットの 高い 方・チケットの 扉・先に 読む 音 2か所）は ぜんぶ 同じ 音（第4.251版から X）・P は もう 鳴らない・トレーニングセンターでは 前と 同じ 0.85倍')
+src = subprocess.run(['git', 'grep', '-l', '-e', "sfx_sdp2\\.m4a", '-e', "sfx_sdp\\.m4a", '-e', "sfx_sdp3\\.m4a", '--', '*.js', '*.html', '*.swift', '*.py'], capture_output=True, text=True).stdout.split()
 left = []
 for f in src:
     if f.startswith(('test', 'kisekae/tc/snd/')) or f == 'assets_dir.py': continue
     s = open(f, encoding='utf8').read(); s = pycom(s) if f.endswith('.py') else nocom(s)
-    if 'sfx_sdp2.m4a' in s or re.search(r"['\"]sfx_sdp\.m4a", s): left.append(f)
-check(not left, f'アプリの コードに Q（sfx_sdp2.m4a）・前の 音（sfx_sdp.m4a）の 名前は 残って いない（コメントの 記録 だけ：{src}・コード {left}）')
+    if 'sfx_sdp2.m4a' in s or 'sfx_sdp3.m4a' in s or re.search(r"['\"]sfx_sdp\.m4a", s): left.append(f)
+check(not left, f'アプリの コードに P（sfx_sdp3.m4a）・Q（sfx_sdp2.m4a）・前の 音（sfx_sdp.m4a）の 名前は 残って いない（コメントの 記録 だけ：{src}・コード {left}）')
 
 print()
 print('結果：', 'OK' if not fails else f'NG {len(fails)}')

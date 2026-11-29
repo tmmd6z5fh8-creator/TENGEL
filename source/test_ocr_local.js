@@ -392,5 +392,113 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
     check(S([W(t)].concat(body)) === w, `発走：上の はしでも 見出しの 時刻（「${t}」→ ${w}：日本語 2字 以上で 記号 なし・R・レースの 言葉）は 読む`);
   check(S([W('15:34 ✉ ⊙', 0.03, 0.01), W('▼◢ 87%', 0.75, 0.01, 0.2)].concat(body, [W('15:40', 0.05, 0.3, 0.1, 0.02)])) === '15:40', '発走：上の 時計を のぞいて 画面の 中の 時刻 1つ（15:40）を 読む');
 }
+// 第4.251版（まさちゃん 11/29 22:58「単勝5連勝で①東京の7Rは、馬場を読み取れず ②東京の8Rは、3連単オッズの1位が読み取れなかった。…読み込むごとにユーザーのポイントを消費するから
+//   レース判定はミスがない仕組みにして！」）：① 馬場の 読みまちがいの 形 ② 3連単の 1位の 行の 順位が 読めない・読みまちがい・組番が 分かれる・「37,3」③ 画像ごとの レースの ちがい（_mix）
+//   ④ 読み直しの 所（babaSpots・triSpots）と 読み直した 字で 行を 置きかえる（triMend）
+{
+  const W = (t, x, y, w, h) => ({ text: t, x, y, w, h: h || 0.02 });
+  // ① 馬場
+  const B = (t, s) => O.babaOf(t, s);
+  const bOK = [['天候:晴 ダート:良', '良'], ['天候:晴 ダ一ト:良', '良'], ['天候:晴 ダー卜;稍重', '稍重'], ['ダ-ト.重', '重'], ['天候:曇 芝|不良', '不良'], ['ダート:艮', '良'], ['芝:梢重', '稍重'],
+    ['芝 : 捎重', '稍重'], ['ダートI良', '良'], ['馬場：良発走 18:05', '良'], ['馬場状態 稍重', '稍重'], ['ダ1400m (稍重)', '稍重'], ['天候:晴 良', '良'], ['芝:重 発走15:35', '重'], ['天候 晴 ダート 不 良', '不良']];
+  const bGot = bOK.map(([t]) => B(t));
+  check(bOK.every(([, w], i) => bGot[i] === w), `馬場：読みまちがいの 形（「ダ一ト」「ダー卜」「;」「.」「|」「I」・「艮」「梢」「捎」）でも 読む（${JSON.stringify(bGot)}）`);
+  check(B('G1 ダート重賞') === null && B('ダート1400m 重賞') === null && B('芝2000m') === null && B('') === null,
+    '馬場：「重賞」の「重」は 馬場に しない・馬場の 字が ない ときは null');
+  check(B('芝:良 ダート:稍重', 'ダ') === '稍重' && B('芝:良 ダート:稍重', '芝') === '良' && B('芝:良 ダート:稍重') === '良', '馬場：芝と ダートの 両方 → 読めた コース（ダ／芝）の ほう・コースが ない ときは はじめの ほう');
+  const jra = [W('2026年11月29日(日曜) 5回東京8日', 0.05, 0.04, 0.8), W('7R 2歳未勝利', 0.05, 0.07, 0.5), W('天候:晴 ダ一ト:艮', 0.05, 0.10, 0.6), W('ダ1400m 16頭 発走 13:00', 0.05, 0.13, 0.6)];
+  const pj = O.parse([jra]);
+  check(pj.baba === '良' && pj.r === 7 && pj.venue === '東京' && pj.surface === 'ダ', `出馬表の「天候:晴 ダ一ト:艮」→ 馬場 良（${pj.baba}・${pj.venue}${pj.r}R・${pj.surface}）`);
+  // ② 3連単の 人気順（12行：順位・組番・オッズ）
+  const TRI = [['6-2-10', '18.5'], ['6-10-2', '22.1'], ['2-6-10', '25.0'], ['6-2-7', '31.2'], ['2-10-6', '41.3'], ['10-6-2', '44.0'], ['6-7-2', '52.8'], ['2-6-7', '60.1'], ['6-10-7', '66.6'], ['7-6-2', '84.0'], ['6-2-1', '90.2'], ['1-6-2', '101.5']];
+  // ed[k]：{ rank：順位の 字（null＝読めない）, combo：[[字, x, w]…], odds：字, skip：行が ない }
+  const T3 = ed => {
+    const out = [W('3連単 人気順', 0.05, 0.22, 0.4)];
+    TRI.forEach(([c, o], k) => {
+      const e = Object.assign({ rank: String(k + 1), combo: [[c, 0.2, 0.25]], odds: o }, (ed || {})[k] || {}); if (e.skip) return;
+      const y = 0.30 + k * 0.04;
+      if (e.rank != null) out.push(W(e.rank, 0.05, y, 0.06));
+      e.combo.forEach(([t, x, w]) => out.push(W(t, x, y, w)));
+      out.push(W(e.odds, 0.7, y, 0.12));
+    });
+    return out;
+  };
+  const S = (d, k) => d[k] ? d[k].combo + '/' + d[k].odds : null, std = d => S(d, 's1') === '6-2-10/18.5' && S(d, 's5') === '2-10-6/41.3' && S(d, 's10') === '7-6-2/84';
+  const p0 = O.parse([T3()]);
+  check(std(p0) && !p0._tri, `3連単：ふつうの 表 → 1位 ${S(p0, 's1')}・5位 ${S(p0, 's5')}・10位 ${S(p0, 's10')}`);
+  const pNo = O.parse([T3({ 0: { rank: null } })]);
+  check(std(pNo) && pNo._tri && pNo._tri.length === 1 && pNo._tri[0].read === null && pNo._tri[0].rank === 1,
+    `3連単：1位の 順位の「1」が 読めない → 表の 並びで 1位（${S(pNo, 's1')}・${JSON.stringify(pNo._tri)}）`);
+  for (const bad of ['7', '4', '11'] ) {
+    const pb = O.parse([T3({ 0: { rank: bad } })]);
+    check(std(pb) && pb._tri && pb._tri[0].read === +bad && pb._tri[0].rank === 1, `3連単：1位の「1」を「${bad}」に 読みまちがえた → 表の 並びで 1位（${S(pb, 's1')}・${JSON.stringify(pb._tri)}）`);
+  }
+  const pM = O.parse([T3({ 1: { rank: '12' } })]);
+  check(std(pM) && pM._tri && pM._tri[0].read === 12 && pM._tri[0].rank === 2, `3連単：2位を「12」に 読みまちがえた → 2位（${JSON.stringify(pM._tri)}）`);
+  const p3 = O.parse([T3({ 2: { rank: null } })]);
+  check(std(p3) && p3._tri && p3._tri[0].rank === 3, `3連単：まん中の 順位が 読めない → 上と 下の 行から 3位（${JSON.stringify(p3._tri)}）`);
+  const p45 = O.parse([T3({ 3: { rank: null }, 4: { rank: null } })]);
+  check(S(p45, 's1') === '6-2-10/18.5' && p45.s5 === null && S(p45, 's10') === '7-6-2/84', `3連単：つづけて 2行 読めない（4位・5位）→ 決めつけない（5位は 空：${S(p45, 's5')}）`);
+  const pI = O.parse([T3(Object.fromEntries(TRI.map((_, k) => [k, { rank: (k + 1) + '位' }])))]);
+  check(std(pI), `3連単：「1位」「2位」の 形（${S(pI, 's1')}）`);
+  const pC = O.parse([T3({ 4: { odds: '41,3' } })]);
+  check(std(pC), `3連単：オッズの 小数の 点が「,」に 読めた（「41,3」→ ${S(pC, 's5')}）`);
+  const pS = O.parse([T3({ 0: { combo: [['6-2', 0.2, 0.08], ['-10', 0.29, 0.06]] }, 4: { combo: [['2-1', 0.2, 0.08], ['0-6', 0.29, 0.06]] }, 9: { combo: [['7', 0.2, 0.03], ['-6-2', 0.24, 0.08]] } })]);
+  check(std(pS), `3連単：組番が すき間で 分かれて 読めた（「6-2」「-10」・「2-1」「0-6」・「7」「-6-2」）→ つなぐ（${S(pS, 's1')}・${S(pS, 's5')}・${S(pS, 's10')}）`);
+  const pT = O.parse([T3({ 9: { rank: '9', odds: '66.6' } })]);
+  check(S(pT, 's1') === '6-2-10/18.5' && pT.s10 && pT.s10.odds === 66.6, `3連単：同じ オッズで 順位が とんだ（9・9・11）→ 10位は 同じ オッズの 行（${S(pT, 's10')}）`);
+  const pNot = O.parse([T3({ 0: { combo: [['6', 0.2, 0.03], ['2', 0.25, 0.03], ['10', 0.3, 0.04]] } })]);
+  check(pNot.s1 === null && S(pNot, 's5') === '2-10-6/41.3' && O.triSpots(T3({ 0: { combo: [['6', 0.2, 0.03], ['2', 0.25, 0.03], ['10', 0.3, 0.04]] } })).length === 1,
+    `3連単：「-」の ない 数字の ならび（「6」「2」「10」）は 組番に しない → 1位は 作らない（${S(pNot, 's1')}）・読み直しの 所に なる`);
+  // ④ 読み直しの 所：1位の 行が ぜんぶ 読めなかった（2位から）
+  const L2 = T3({ 0: { skip: 1 } }), sp = O.triSpots(L2);
+  check(sp.length === 1 && sp[0].rank === 1 && Math.abs(sp[0].yc - 0.31) < 0.004 && Math.abs(sp[0].pitch - 0.04) < 0.002 && sp[0].crop[1] < 0.30 && sp[0].crop[1] + sp[0].crop[3] > 0.32 && sp[0].crop[0] < 0.05 && sp[0].crop[0] + sp[0].crop[2] > 0.82,
+    `3連単：1位の 行が ない → 2位の 行の 1行 上を 読み直す（${JSON.stringify(sp.map(s => ({ yc: +s.yc.toFixed(3), pitch: +s.pitch.toFixed(3), crop: s.crop.map(v => +v.toFixed(3)) })))}）`);
+  const got1 = [W('1', 0.05, 0.30, 0.06), W('6-2-10', 0.2, 0.30, 0.25), W('18.5', 0.7, 0.30, 0.12)];
+  const mended = sp.length ? O.triMend(L2, sp[0], got1) : null;
+  check(mended && std(O.parse([mended])), `3連単：読み直しで 1位の 行が 読めた → その 行を 入れて 1位 ${mended ? S(O.parse([mended]), 's1') : '—'}`);
+  check(sp.length && O.triMend(L2, sp[0], [W('18.5', 0.7, 0.30, 0.12)]) === null && O.triMend(L2, sp[0], [W('1 6-2-10 18.5', 0.05, 0.50, 0.8)]) === null && O.triMend(L2, sp[0], []) === null,
+    '3連単：読み直しで 1位の 行が 読めない（オッズ だけ・ほかの 所の 字・何も ない）→ 置きかえない（null）');
+  check(O.triSpots(T3()).length === 0 && O.triSpots(T3({ 0: { rank: null } })).length === 0 && O.triSpots(T3({ 0: { skip: 1 }, 1: { skip: 1 }, 2: { skip: 1 } })).length === 0,
+    '3連単：読み直さない（1位が ある・順位が 読めなくても 並びで 1位・いちばん 上が 4位〈3行 ない〉）');
+  // 馬場の 読み直しの 所：表の 見出しより 上の「天候」「馬場」「ダート」「芝」の 行
+  const hd = [W('テンゲル競馬 7R 2歳未勝利', 0.05, 0.05, 0.6), W('天候:晴 ダ一ト:', 0.05, 0.09, 0.5), W('ダ1400m 16頭 発走 13:00', 0.05, 0.12, 0.6), W('馬番 馬名 単勝 人気', 0.05, 0.18, 0.8), W('1 テンゲルアサヒ 3.4 2', 0.05, 0.22, 0.8), W('天候 ダート 良', 0.05, 0.30, 0.6)];
+  const bs = O.babaSpots(hd);
+  check(bs.length === 1 && bs[0].crop[0] === 0 && bs[0].crop[2] === 1 && bs[0].crop[1] < 0.09 && bs[0].crop[1] + bs[0].crop[3] > 0.11 && bs[0].crop[1] + bs[0].crop[3] < 0.18,
+    `馬場：読めなかった ときの 読み直しの 所 ＝「天候:晴 ダ一ト:」の 行（表の 中の 字は 見ない：${JSON.stringify(bs.map(s => s.crop.map(v => +v.toFixed(3))))}）`);
+  const bs2 = O.babaSpots([W('馬場状態', 0.05, 0.04, 0.3), W('天候 晴', 0.05, 0.08, 0.3), W('芝 2000m', 0.05, 0.12, 0.3), W('人気 単勝オッズ', 0.05, 0.2, 0.6)]);
+  check(bs2.length === 2 && bs2[0].yc > 0.08 && bs2[0].yc < 0.1 && bs2[1].yc < 0.06, `馬場：読み直す 行は 多くて 2つ（天候の 行 → 馬場の 行 の 順：${JSON.stringify(bs2.map(s => +s.yc.toFixed(3)))}）`);
+  // ③ 画像ごとの レースの ちがい
+  const R = (t, y) => [W(t, 0.05, y || 0.05, 0.4), W('ダ1400m 16頭', 0.05, 0.09, 0.4)];
+  const mx = O.parse([R('東京 7R'), R('東京 8R')])._mix;
+  check(mx.length === 1 && mx[0].k === 'r' && mx[0].v.join() === '7,8' && mx[0].at.join() === '0,1', `ちがう レースの 画像：7R と 8R → ${JSON.stringify(mx)}`);
+  const mv = O.parse([R('東京 7R'), R('京都 7R')])._mix;
+  check(mv.length === 1 && mv[0].k === 'venue' && mv[0].v.join() === '東京,京都', `ちがう 開催場：東京 と 京都 → ${JSON.stringify(mv)}`);
+  const md2 = O.parse([R('2026年11月29日 東京 7R'), R('2026年11月30日 東京 7R')])._mix, mdn = O.parse([R('11月29日 東京 7R'), R('11月30日 東京 7R')])._mix;
+  check(md2.length === 1 && md2[0].k === 'date' && mdn.length === 0, `ちがう 日付：年つきの 日付 だけ 見る（${JSON.stringify(md2)}・年なし ${JSON.stringify(mdn)}）`);
+  check(O.parse([R('東京 7R'), R('東京 7R')])._mix.length === 0 && O.parse([a, c])._mix.length === 0 && O.parse([R('東京競馬場 7R'), R('東京 7R')])._mix.length === 0,
+    '同じ レース（単勝と 3連単・「東京競馬場」と「東京」）→ ちがいは なし');
+}
+// 第4.251版：架空の 出馬表（make_mock.py の k_card：「天候:晴 ダート:良」）と 3連単の 人気順（m_tri）→ GitHub の Mac の 本物の Vision でも 読む（ios/ci/selftest.js の ocrjra）
+{
+  if (!fs.existsSync(path.join(DIR, 'k_card.json')) || !fs.existsSync(path.join(DIR, 'm_tri.json'))) check(false, 'k_card.json・m_tri.json が ない');
+  else {
+    const K = load('k_card'), M = load('m_tri'), k = O.parse([K]), m = O.parse([M]);
+    const S = x => x ? x.combo + '/' + x.odds : null;
+    check(k.venue === '東京' && k.r === 7 && k.baba === '良' && k.dist === 1400 && k.surface === 'ダ' && k.start === '12:50', `k_card：東京 7R・馬場 良（「天候:晴 ダート:良」）・1400m ダ・発走 12:50（${k.venue}${k.r}R ${k.baba} ${k.dist} ${k.surface} ${k.start}）`);
+    check(m.venue === '東京' && m.r === 8 && S(m.s1) === '6-2-10/18.5' && S(m.s5) === '2-10-6/41.3' && S(m.s10) === '6-10-7/84', `m_tri：東京 8R・3連単 1位 ${S(m.s1)}・5位 ${S(m.s5)}・10位 ${S(m.s10)}`);
+    // CI と 同じ：読めた 字から 馬場の 字・1位の 行を 消す → 読み直しの 所 → もどる
+    const Kb = K.map(l => /天候/.test(l.text) ? Object.assign({}, l, { text: l.text.replace(/良$/, '') }) : l), kb = O.parse([Kb]), bs = O.babaSpots(Kb);
+    const wx = K.filter(l => /天候/.test(l.text))[0], wyc = wx.y + wx.h / 2;
+    check(kb.baba === null && bs.length >= 1 && bs[0].crop[1] < wyc && wyc < bs[0].crop[1] + bs[0].crop[3] && O.babaOf(wx.text, kb.surface) === '良',
+      `k_card：馬場の 字が 読めない → 読み直しの 所は「天候:晴 ダート:」の 行（${JSON.stringify(bs.map(b => b.crop.map(v => +v.toFixed(3))))}）→ 読み直しの 字で 良`);
+    const rs = O.rows(M), top = rs.filter(r => r.text.replace(/\s/g, '').indexOf('6-2-10') >= 0)[0];
+    const Mt = M.filter(l => Math.abs(l.y + l.h / 2 - top.yc) > top.h * 0.6), got = M.filter(l => Math.abs(l.y + l.h / 2 - top.yc) <= top.h * 0.6);
+    const sp = O.triSpots(Mt), mended = sp.length ? O.triMend(Mt, sp[0], got) : null;
+    check(O.parse([Mt]).s1 && O.parse([Mt]).s1.combo !== '6-2-10' || O.parse([Mt]).s1 === null, 'm_tri：1位の 行を 消すと 1位は 6-2-10 で ない（2位を 1位に しない ことは 上で 見た）');
+    check(sp.length === 1 && Math.abs(sp[0].yc - top.yc) < top.h && mended && S(O.parse([mended]).s1) === '6-2-10/18.5',
+      `m_tri：1位の 行が ない → その 所（${sp.length ? sp[0].yc.toFixed(3) : '—'}・本当は ${top.yc.toFixed(3)}）を 読み直す → 1位 ${mended ? S(O.parse([mended]).s1) : '—'}`);
+  }
+}
 console.log('FAILS', fails.length, fails);
 process.exit(fails.length ? 1 : 0);

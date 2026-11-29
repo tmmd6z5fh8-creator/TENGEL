@@ -132,19 +132,28 @@ try:
 
         print('■ ① 単勝5連勝タブ：1着の 欄（テンキー）')
         pg.click('.tabbar button[data-tab=win5]'); pg.wait_for_timeout(600)
+        # 第4.251版：App Store版の 単勝5連勝は 予約した 記録の「結果を入れる」の 中に 1着の 欄（前の 版の #w5Win0〜・#w5Pay は ない）→ 予約を 1つ 入れて その 欄で 見る
+        W5F = [{"venue": v, "date": "2026-11-15", "r": str(r), "dist": "1600", "surface": "芝", "baba": "良", "n": "12", "tan1": "", "s1": "12.0", "s1combo": "", "s5": "", "s5combo": "", "s10": "", "s10combo": "",
+                "rows": [{"no": (i * 5) % 12 + 1, "tan": str(round(1.8 + 1.9 * i + 0.35 * i * i, 1)), "fuku": ""} for i in range(12)]} for v, r in (('ひがし', 9), ('にし', 10), ('ひがし', 10), ('にし', 11), ('ひがし', 11))]
+        W5NP = {'id': '20261115-win5-np', 'kind': 'win5', 'date': '2026-11-15', 'budget': 3000, 'mode': 'pick', 'points': 1, 'stake': 100, 'payout': None, 'other': '', 'note': '',
+                'races': [{'form': f, 'sel': ['人気'], 'picks': [1], 'win': '', 'label': f"{f['venue']}{f['r']}R"} for f in W5F], 'rsv': {'state': 'reserved', 'at': '2026-11-15T00:00:00.000Z', 'start': ''},
+                'createdAt': '2026-11-15T00:00:00.000Z', 'updatedAt': '2026-11-15T00:00:00.000Z'}
+        pg.evaluate("(d) => TengelLocal.putBets([d])", W5NP); pg.wait_for_timeout(700)
+        pg.click(f'#w5ListCard .w5rec[data-id="{W5NP["id"]}"] [data-w5act=res]'); pg.wait_for_timeout(600)
+        WI = pg.evaluate("[...document.querySelectorAll('#w5ListCard .w5f [data-w5w]')].map(e => e.id)")
         pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }"); pg.wait_for_timeout(300); w0 = pg.evaluate(ST)
-        pg.evaluate("() => { const f = document.querySelector('#w5Win0'); f.scrollIntoView({ block: 'center' }); f.focus(); }"); pg.wait_for_timeout(1000)
+        pg.evaluate("(id) => { const f = document.getElementById(id); f.scrollIntoView({ block: 'center' }); f.focus(); }", WI[0]); pg.wait_for_timeout(1000)
         np = pg.evaluate("() => window.TengelNumpad ? TengelNumpad.state() : null"); w1 = pg.evaluate(ST)
-        check(SHOWN(w0) and np and np['open'] and np['target'] == 'w5Win0' and GONE(w1), f'1着の 欄に 入る → テンキーが 出る・列は 消える（テンキー {np and np["open"]}・{w1["vis"]}）')
+        check(SHOWN(w0) and np and np['open'] and np['target'] == WI[0] and GONE(w1), f'1着の 欄に 入る → テンキーが 出る・列は 消える（テンキー {np and np["open"]}・{w1["vis"]}）')
         shot(pg, 'v240_2_numpad')
         fh0 = len(pg.evaluate('window.__fh'))
         pg.locator('#numPad button[data-k=next]').click(); pg.wait_for_timeout(300); np2 = pg.evaluate("() => TengelNumpad.state()"); w2 = pg.evaluate(ST)
-        check(np2['open'] and np2['target'] == 'w5Win1' and GONE(w2) and len(pg.evaluate('window.__fh')) == fh0, f'② テンキーの「次へ」→ つぎの 欄（{np2["target"]}）・消えた まま（出たり 消えたり しない）')
+        check(np2['open'] and np2['target'] == WI[1] and GONE(w2) and len(pg.evaluate('window.__fh')) == fh0, f'② テンキーの「次へ」→ つぎの 欄（{np2["target"]}）・消えた まま（出たり 消えたり しない）')
         pg.locator('#numPad button[data-k=done]').click(); pg.wait_for_timeout(400); np3 = pg.evaluate("() => TengelNumpad.state()"); w3 = pg.evaluate(ST)
         check(not np3['open'] and SHOWN(w3) and w3['box'] == w0['box'], f'「完了」→ テンキーを しまう → もどる（{w3["vis"]}・押せる {w3["hit"]}）')
-        pg.evaluate("() => { const f = document.querySelector('#w5Pay'); f.scrollIntoView({ block: 'center' }); f.focus(); }"); pg.wait_for_timeout(300); w4 = pg.evaluate(ST)
+        pg.evaluate("() => { const f = document.querySelector('#w5Budget'); f.scrollIntoView({ block: 'center' }); f.focus(); }"); pg.wait_for_timeout(300); w4 = pg.evaluate(ST)
         pg.evaluate("() => document.activeElement.blur()"); pg.wait_for_timeout(300); w5 = pg.evaluate(ST)
-        check(GONE(w4) and SHOWN(w5), f'払戻の 欄 → 消える・出る → もどる（{w4["h"]} → {w5["h"]}）')
+        check(GONE(w4) and SHOWN(w5), f'予算の 欄 → 消える・出る → もどる（{w4["h"]} → {w5["h"]}）')
 
         print('■ ⑤ 記録タブ：書き出しの 字（読む だけ）では 消えない')
         pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(600)
@@ -158,7 +167,7 @@ try:
         card = pg.locator('#recCard')
         if card.locator('[data-rsv=redo]').count(): card.locator('[data-rsv=redo]').click(); pg.wait_for_timeout(200)
         rsv_lines(pg); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
-        rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")
+        rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind !== 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")      # 第4.251版：単勝5連勝の 予約（上で 入れた）は のぞく
         check(bool(rid), f'判定タブで「買い目を予約」→ 予約レースが できた（{rid}）')
         pg.evaluate("() => document.activeElement && document.activeElement.blur()")
         pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(600)

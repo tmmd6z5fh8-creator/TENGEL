@@ -46,7 +46,7 @@
 //   第4.250版（まさちゃん 2026/11/29 21:00「極ど的中の演出のプチュンの前消せる？」・21:02「超神様的中と神様極的中の最初に激馬熱馬のプチュン入れて！」「どれも違和感なく仕上げて！」）：
 //     ・極ど的中：入り（ノーマルど的中の 押した 画面・幕・動画の はじめの 5.34秒 → ブラックアウト）を 消した ＝ 押した 瞬間に 青白い プチュン（CSS ＋ 音 sdp）→ 動画 sd_film → ボード（第4.71版の 形。
 //       動画の はじめの 1.8秒は 黒 ＝ プチュン 約1.0秒 ＋ 真っ暗 0.8秒 → 暗闇に 光る 目）。ノーマルど的中の 幕・動画・音（nd・ndt）は もう どこにも 出ない ので アプリに 入れない（kisekae/build_fx.py）
-//     ・超神様的中・神様極的中：押した 瞬間に 激馬熱馬と 同じ 赤と 金の プチュン（PK：線の 形・時刻・音 tc_se_gk_pchun2.m4a は tc/tc_fx.js の GK・GKL を build_fx.py が 束に 入れる）
+//     ・超神様的中・神様極的中：押した 瞬間に 激馬熱馬と 同じ 赤と 金の プチュン（PK：線の 形・時刻・音〈第4.251版：tc_se_gk_pchun3.m4a〉は tc/tc_fx.js の GK・GKL を build_fx.py が 束に 入れる）。第4.251版：神様極的中は 線の あと 一拍で 顔へ（END・SFADE）
 //       → 真っ暗の まま 1.67秒（音が プツンと 切れる 時）→ 動画。超神様は プツンで 金の 爆発から・神様極的中は 動画の はじめの 真っ暗（0.5秒）を プチュンの 真っ暗に 重ねて、プツンと 同時に 顔が 暗闇から。
 //       神様極的中の 押した 画面（.ndt：ボタンが へこむ 画面）は この プチュンに 置きかえた。控えめ・視差効果を減らす ときは プチュンなしで 今までどおり（さいごの 1まい → 1.3秒 ボード）
 (function () {
@@ -192,7 +192,28 @@
   }
   // 行：予約した券種ごとに 1行（9つまで）。デカ・ど的中・特別な 演出は 段を 決めた 組の 券種の 行を いちばん上（第4.118版。前は いつも 3連単・trig が ない ときは 3連単）。
   // 当たった組番は 3つまで＋「ほか○点」。当たりのない券種は組番なし・うすく。超大穴・大穴の 馬番の 虹色の 輪は ど的中の 形の ボードの いちばん上の 行だけ
+  // 第4.251版：単勝5連勝（spec.w5＝5レース：{ mk（①〜⑤）, label（開催場とR）, no（1着の 馬番）, hit, zone（人気・中穴・大穴・超大穴・対象外）, rank, n }）の 行。
+  //   当たった レースは 1着の 馬番（穴は 虹色の 輪：ど的中の 形の ボード だけ）と ゾーン・人気。外れは うすく
+  function w5RowsHTML(spec, kind) {
+    const L = spec.w5 || [], ring = ribbonOn(kind);
+    const html = L.map((x, i) => {
+      const rs = x.hit ? '<span class="rs hit">的中</span>' : x.no == null ? '<span class="rs ref">—</span>' : '<span class="rs miss">不的中</span>';
+      const ana = /穴|対象外/.test(x.zone || '');
+      const cs = x.no != null ? `<span class="bc">${num(x.no, x.n, ring && x.hit && ana, false)}</span>${x.zone ? `<span class="more">${esc(x.zone)}${x.rank ? '・' + esc(x.rank) + '番人気' : ''}</span>` : ''}` : '';
+      return `<li${x.hit ? '' : ' class="no"'} style="--i:${i}"><span class="bt">${esc((x.mk || '') + ' ' + (x.label || ''))}</span>${rs}${cs}</li>`;
+    }).join('');
+    return { html: html, n: L.length };
+  }
+  function w5Ribbon(kind, spec) {
+    if (!ribbonOn(kind)) return '';
+    const L = (spec.w5 || []).filter(x => x.hit && x.no != null), n = spec.n;
+    const parts = [['超大穴', z => z === '超大穴' || z === '対象外'], ['大穴', z => z === '大穴'], ['中穴', z => z === '中穴']].map(([lab, f]) => {
+      const xs = L.filter(x => f(x.zone || '')); return xs.length ? `<b class="zt">${lab}</b>${xs.map(x => num(x.no, x.n || n, true)).join('')}` : '';
+    }).filter(Boolean);
+    return parts.length ? `<div class="zrib">${parts.join('')}<span>が単勝5連勝に！</span></div>` : '';
+  }
   function rowsHTML(spec, kind, supers, bigs, trig) {
+    if (spec && Array.isArray(spec.w5)) return w5RowsHTML(spec, kind);
     let rows = ((spec && spec.rows) || []).slice();
     const tt = kind !== 'hit' && kind !== 'miss' ? ((trig && trig.t) || '3連単') : null;
     if (tt) rows.sort((a, b) => (b.t === tt ? 1 : 0) - (a.t === tt ? 1 : 0));
@@ -228,8 +249,9 @@
   // th（第4.218版）：テーマを 決めて 作る とき（着せ替えの 見本：sample）。ない（undefined）ときは いまの テーマ・null は いつもの
   function boardHTML(kind, spec, supers, bigs, rows, trig, th) {
     const k = BOARD_OF[kind] || kind;
-    const sub = `${esc(spec && spec.r != null ? spec.r : '')}R の券種ごとの結果`;
-    const rib = ribbonHTML(kind, spec, supers, bigs, trig);
+    const w5 = spec && Array.isArray(spec.w5);      // 第4.251版：単勝5連勝
+    const sub = w5 ? '単勝5連勝の 5レースの結果' : `${esc(spec && spec.r != null ? spec.r : '')}R の券種ごとの結果`;
+    const rib = w5 ? w5Ribbon(kind, spec) : ribbonHTML(kind, spec, supers, bigs, trig);
     const ks = th === undefined ? KS() : th, tid = ks ? ks.tid : 'default', orn = ks ? ks.orn : A.board.orn;   // ボードはそのテーマの形（16.4）。CSS は kisekae.js が入れる
     return `<div class="rb ${k} t-${tid}"><div class="hd"><div class="bh${kind === 'miss' ? '' : ' logo'}">${titleHTML(kind)}</div><div class="bsub">${sub}</div>${rib}</div><div class="card">${orn}<ul class="brows">${rows}</ul></div></div>`;
   }
@@ -267,7 +289,8 @@
     return true;
   }
   // 音 k を、いまを0秒として from 秒の所から wait 秒後に鳴らす（読むのが0.1秒より遅れたら、遅れたぶん先から鳴らして動きとそろえる）。layer＝前の音を止めずに重ねる（押した 瞬間の 音に 動画の 音を 重ねる）
-  function sfx(k, from, wait, layer) {
+  //   fade＝[音の 秒, 長さ]：その 所から 長さ 秒で 消して 止める（第4.251版：神様極的中の はじめの プチュンの 音を 動画の 音に つなぐ）
+  function sfx(k, from, wait, layer, fade) {
     if (!layer) hush();
     if (!S.sound) return;
     want([k]);
@@ -277,8 +300,13 @@
       if (id !== SX.id || !buf) return;
       const el = (Date.now() - t0) / 1000, late = Math.max(0, el - wait), off = from + (late > .1 ? late : 0);
       if (off >= buf.duration) return;
-      const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
-      s.start(c.currentTime + Math.max(0, wait - el), off);
+      const s = c.createBufferSource(), st = c.currentTime + Math.max(0, wait - el); s.buffer = buf;
+      let g = null;
+      if (fade && c.createGain) { try { g = c.createGain(); } catch (e) { g = null; } }
+      if (g) { const fa = st + Math.max(0, fade[0] - off); g.gain.setValueAtTime(1, st); g.gain.setValueAtTime(1, fa); g.gain.linearRampToValueAtTime(0, fa + fade[1]); s.connect(g); g.connect(c.destination); }
+      else s.connect(c.destination);
+      s.start(st, off);
+      if (g) { try { s.stop(st + Math.max(0, fade[0] - off) + fade[1] + .02); } catch (e) { /* なし */ } }
       if (layer) SX.more.push(s); else SX.src = s;
     });
   }
@@ -434,13 +462,15 @@
   // ---------- 激馬熱馬の プチュン（第4.250版：超神様的中・神様極的中の はじめ） ----------
   //   まさちゃん 2026/11/29 21:02「超神様的中と神様極的中の最初に激馬熱馬のプチュン入れて！」「どれも違和感なく仕上げて！」
   //   トレーニングセンターの 激馬熱馬の PUSH（tc/tc_fx.js の geki：puchun）と 同じ プチュン。形・時刻・音は tc/tc_fx.js の GK・GKL（kisekae/build_fx.py が A.t.PK・A.sfx.gkp に 入れる）：
-  //   ・押した 瞬間に 音（tc_se_gk_pchun2.m4a：電撃ブラックアウト）と 黒い 幕（キャンバス .fxpk：舞台の いちばん 上）。はじめの DIM（0.043）秒は 45% の 黒で うしろ（PUSH の 画面）が
+  //   ・押した 瞬間に 音（第4.251版：tc_se_gk_pchun3.m4a：重低音インパクト。第4.250版は 電撃ブラックアウト）と 黒い 幕（キャンバス .fxpk：舞台の いちばん 上）。はじめの DIM（0.043）秒は 45% の 黒で うしろ（PUSH の 画面）が
   //     うすく 見える → 真っ黒。まん中に 赤と 金の 横一本の 線（太く 明るい → 細く 暗く・LINE（0.243）秒で 消える）と まん中の 星の 形の 光（gkLine：激馬熱馬と 同じ 太さ・色）
   //   ・真っ黒の 下で 押したあとの 幕（ボードの 入れもの）に 入れかえる（DIM 秒）→ 真っ暗の まま DARK（1.67）秒（音が プツンと 切れる 時）→ 黒い 幕を FADE（0.12）秒で 消す
   //   ・動画：超神様的中は DARK 秒に 流しはじめる（プツンで 金の 爆発から）。神様極的中は 動画の はじめの 真っ暗（LEAD.gk＝0.5秒）を プチュンの 真っ暗に 重ねる
   //     ＝ DARK − 0.5 秒に 流しはじめて、プツンと 同時に 顔が 暗闇から。動画が ない・読めない ときは DARK 秒に さいごの 1まい（→ 1.3秒 ボード）
   //   ・プチュンの 間（pk 1）は 動画の 知らせ（playing・error）を 見ない（タップの 中で 起こした 動画の 知らせ）。動画を 流しはじめたら pk 2
   //   ・音：動画の 音は 動画が 動きだした 時から（プチュンの 音を 止めずに 重ねる）。控えめ・視差効果を減らす ときは プチュンなし（いままで どおり すぐ さいごの 1まい）
+  //   ・第4.251版（まさちゃん 2026/11/30 00:56「神様極的中の入りプチュンの後少し間があって演出の迫力が薄いから、いい感じに調整して！」）：神様極的中は 黒い 幕を END.gk（0.55）秒で 消す
+  //     ＝ 線が 消えて 一拍で 顔が 暗闇から（動画は END − LEAD＝0.05秒に 流しはじめる）。プチュンの 音は SFADE.gk（音の 0.5秒から 0.2秒で）消して 動画の 音に つなぐ。超神様的中は DARK の まま
   const PKT = A.t.PK || null, PK_FILM = { sgd: 'sgd_film', gk: 'gk_film' };
   const pkOn = k => !!(PKT && PK_FILM[k]) && !calm();
   const gkLine = (() => {                 // 線（tc/tc_fx.js の gkAt・gkLine と 同じ 中身：test_v250 が くらべる）
@@ -479,6 +509,7 @@
     g.fillStyle = `rgba(0,0,0,${u < PKT.DIM ? 0.45 : 1})`; g.fillRect(0, 0, 390, 844);
     gkLine(g, 195, 422, 195, u);
   }
+  const pkDark = k => (PKT.END && +PKT.END[k]) || PKT.DARK;      // 第4.251版：黒い 幕を 消す 時（神様極的中は 一拍で 顔へ）
   function pkTap(k) {                     // PUSH を 押した 瞬間（タップの 中）
     const me = cur, cv = document.createElement('canvas');
     const fk = parseFloat(cur.stage.style.getPropertyValue('--fxk')) || 1, s = Math.max(1, Math.min(3, (window.devicePixelRatio || 1) * fk));
@@ -487,14 +518,14 @@
     const p = { cv: cv, g: g, s: s, t0: performance.now() };
     cur.phase = 'reveal'; cur.pk = 1; cur.pkp = p;
     cur.stage.appendChild(cv); pkDraw(p, 0);
-    sfx('gkp');                                                           // 激馬熱馬と 同じ 音（PUSH の 音は 止める）
+    sfx('gkp', 0, 0, false, PKT.SFADE && PKT.SFADE[k]);                 // 激馬熱馬と 同じ 音（PUSH の 音は 止める）。神様極的中は 一拍の あと 消して 動画の 音へ（第4.251版）
     const v = video(PK_FILM[k]); if (v && !v.error) wake(v);               // iPhone：タップの 中で 一度 動かして おく（あとで 再生できる ように）
     const tick = () => { if (cur !== me || me.pkp !== p) return; const u = (performance.now() - p.t0) / 1000; pkDraw(p, u); if (u < PKT.LINE + .05) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     pkLater(() => paint(false), PKT.DIM * 1000);                          // 真っ黒の 下で 押したあとの 幕に 入れかえる
-    const lead = (PKT.LEAD && +PKT.LEAD[k]) || 0;
-    if (lead > 0) pkLater(() => pkFilm(k, true), Math.max(0, PKT.DARK - lead) * 1000);   // 神様極的中：動画の はじめの 真っ暗を プチュンの 真っ暗に 重ねる
-    pkLater(() => { pkEnd(); pkFilm(k, false); }, PKT.DARK * 1000);
+    const lead = (PKT.LEAD && +PKT.LEAD[k]) || 0, dk = pkDark(k);
+    if (lead > 0) pkLater(() => pkFilm(k, true), Math.max(PKT.DIM + .005, dk - lead) * 1000);   // 神様極的中：動画の はじめの 真っ暗を プチュンの 真っ暗に 重ねる（押したあとの 幕に 入れかえた あと）
+    pkLater(() => { pkEnd(); pkFilm(k, false); }, dk * 1000);
     emit('pchun');
   }
   function pkFilm(k, early) {             // 動画を 流しはじめる（early＝プチュンの 真っ暗の うち：読めて いる とき だけ）。ない・読めない → さいごの 1まい（sgdStill・gkStill）
@@ -902,6 +933,17 @@
   }
   // 記録の カード（ボードの 中・買い目の 行の 下）：日付・レース（第4.170版：＋出馬数）・コース（第4.170版）・買い目（券種ごとに 全部の 組。当たった 組に わく）・結果・金額
   function memCard(info, spec) {
+    if (Array.isArray(info.w5)) {      // 第4.251版：単勝5連勝の 思い出（買い目＝5レースの 買った 馬・1着に わく）
+      let w = `<div class="mx"><span class="mk">日付</span><span class="mv">${esc(info.date || '')}</span></div>`
+        + `<div class="mx"><span class="mk">買い目</span><span class="mv">単勝5連勝 ${esc(info.points == null ? '?' : info.points)}点</span></div>`;
+      info.w5.forEach(x => {
+        const cs = (x.picks || []).map(no => `<span class="bc${(x.win || []).indexOf(+no) >= 0 ? ' mh' : ''}">${num(no, x.n, false, false)}</span>`).join('');
+        w += `<div class="mx"><span class="mk mt">${esc((x.mk || '') + ' ' + (x.label || ''))}</span><span class="mv">${cs}<span class="by">${(x.picks || []).length}頭</span></span></div>`;
+      });
+      w += `<div class="mx"><span class="mk">結果</span><span class="mv">${esc(info.result || '')}</span></div>`
+        + `<div class="mx"><span class="mk">金額</span><span class="mv">${info.money || ''}</span></div>`;
+      return `<div class="card memx">${w}</div>`;
+    }
     const n = spec && spec.n, bets = info.bets || {};
     const types = ((info.types && info.types.length) ? info.types : Object.keys(bets)).filter(t => Array.isArray(bets[t]) && bets[t].length);
     const hitKeys = new Set(); ((spec && spec.rows) || []).forEach(x => (x.hits || []).forEach(c => hitKeys.add(x.t + ':' + c.join('-'))));

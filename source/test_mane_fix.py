@@ -31,7 +31,7 @@ md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
 
 print('■ コード')
 app = open(os.path.join(W, 'tc', 'tc_app.js'), encoding='utf8').read(); tool = open(os.path.join(W, 'kisekae', 'tc', 'mane_fix.py'), encoding='utf8').read()
-spec = re.search(r"function horseSpec\(\) \{.*?\n  \}", app, re.S).group(0)
+spec = re.search(r"function horseSpec\(v?\) \{.*?\n  \}", app, re.S).group(0)      # 第4.251版：horseSpec(v)（v＝来て いる 馬・いつもの 馬の 先読みは null）
 check("const HFIX = { 2: 'v2' };" in app and "name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`" in spec and "old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null" in spec
       and "const getMeta = n => fetch(AP(n + '.json')).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.json(); });" in app
       and "const meta = await getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); });" in app,

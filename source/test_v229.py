@@ -35,6 +35,7 @@ NFAKE = re.search(r'\nFAKE = """(.*?)"""', open(os.path.join(W, 'test_native.py'
 CFAKE = re.search(r'\nFAKE = """(.*?)"""', open(os.path.join(W, 'test_cb.py'), encoding='utf8').read(), re.S).group(1)          # カードバトル（部屋）
 OCR_DIR = os.path.join(W, 'testdata', 'ocr'); JPG = os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')
 A = json.load(open(os.path.join(OCR_DIR, 'a_tanfuku_waku.json'), encoding='utf-8'))['lines']
+C = json.load(open(os.path.join(OCR_DIR, 'c_sanrentan.json'), encoding='utf-8'))['lines']; CJPG = os.path.join(OCR_DIR, 'c_sanrentan.jpg')
 DATE_AT = """(() => { const D = Date, OFF = Date.UTC(2026, 9, 1, 3, 0, 0) - D.now();
   class FD extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + OFF); } static now() { return D.now() + OFF; } }
   FD.UTC = D.UTC; FD.parse = D.parse; window.Date = FD; })();"""
@@ -87,8 +88,10 @@ def judge_page(b, url, marks):
     ctx.expose_binding('__saveBackup', lambda s, t: None); ctx.expose_binding('__marker', marker)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(url); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(700)
-    pg.evaluate("window.__ocrLines = %s" % json.dumps([lines(6)], ensure_ascii=False))
-    pg.set_input_files('#ocrFile', [JPG]); pg.wait_for_timeout(2800)
+    #   第4.251版：別の レースを 読む ときは 前の レースの 3連単1位を 引きつがない → 同じ レースの 3連単の 人気順（見出し「6R　3連単」）も いっしょに 読む
+    tri = [dict(l, text=l['text'].replace('大井競馬場 9R', '6R')) for l in C]
+    pg.evaluate("window.__ocrLines = %s" % json.dumps([lines(6), tri], ensure_ascii=False))
+    pg.set_input_files('#ocrFile', [JPG, CJPG]); pg.wait_for_timeout(2800)
     return ctx, pg
 
 

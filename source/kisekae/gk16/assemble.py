@@ -6,10 +6,12 @@
 #   ③ 寄り（神・様・的・中）＝ 1つ 0.6秒（18コマ。第15稿は 0.8秒＝24コマ・第14稿は 0.37秒＝11コマ）：gk15/slowcu.py で コマの 間を 作る
 #   動画の 明るさ・色の 面（Y・U・V）に、直した 絵と 第14稿の 絵の 差 だけを 足す（直して いない 画素は 第14稿と 1つも ちがわない）
 #   python3 assemble.py <第14稿 mp4> <出す mp4>   （GK16_WORK＝3D の コマの 作業フォルダ（out/）・GK15_WORK＝第14稿の コマ（src/）と かけら（debris_out/））
+#   第17稿（第4.251版・まさちゃん 2026/11/30 00:57「神、様、的、中、のカットインもう少し早くして！リズムよく！」）：GK_CU_N=15 python3 assemble.py <第14稿> <第17稿>
+#     ＝ 寄りを 1つ 0.5秒（15コマ：1秒に 2つ＝120拍／分の 一定の リズム）。ほかの コマ（はじめの 顔・かけら）は 第16稿と 同じ 作り方
 import os, sys, subprocess, numpy as np, cv2
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gk15'))
 import slowcu
-slowcu.N_OUT = 18                                                              # 寄り 1つ 0.6秒
+slowcu.N_OUT = int(os.environ.get('GK_CU_N', '18'))                            # 寄り 1つ 0.6秒（第16稿）。第17稿（第4.251版）は GK_CU_N=15＝0.5秒
 D15 = os.environ.get('GK15_WORK', '/home/claude/work/v215/gk')
 D16 = os.environ.get('GK16_WORK', '/home/claude/work/v216/gk2')
 W, H, N = 780, 1688, 361

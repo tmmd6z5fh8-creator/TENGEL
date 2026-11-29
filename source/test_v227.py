@@ -26,6 +26,12 @@ srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory'
 FAKE = re.search(r'\nFAKE = """(.*?)"""', open(os.path.join(W, 'test_native.py'), encoding='utf8').read(), re.S).group(1)      # アプリの 窓口の にせもの（画像の 読み取りは window.__ocrLines）
 OCR_DIR = os.path.join(W, 'testdata', 'ocr'); JPG = os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')
 A = json.load(open(os.path.join(OCR_DIR, 'a_tanfuku_waku.json'), encoding='utf-8'))['lines']
+C = json.load(open(os.path.join(OCR_DIR, 'c_sanrentan.json'), encoding='utf-8'))['lines']; CJPG = os.path.join(OCR_DIR, 'c_sanrentan.jpg')
+
+
+def tri(r):
+    """第4.251版：同じ レースの 3連単の 人気順（C・見出しは「○R　3連単」）。別の レースを 読む ときは 前の レースの 3連単1位を 引きつがない ので、判定まで 出す ときは いっしょに 読む"""
+    return [dict(l, text=l['text'].replace('大井競馬場 9R', f'{r}R')) for l in C]
 fails, errs = [], []
 
 
@@ -97,8 +103,9 @@ try:
         def read(L, date=None, wait=2600):
             if date:
                 pg.fill('#fDate', date); pg.wait_for_timeout(400)
-            pg.evaluate("window.__ocrLines = %s" % json.dumps([L], ensure_ascii=False))
-            pg.set_input_files('#ocrFile', [JPG]); pg.wait_for_timeout(wait)
+            r = re.search(r'第(\d+)競走', ' '.join(x['text'] for x in L)).group(1)      # 第4.251版：同じ レースの 3連単の 画像も いっしょに 読む（前の レースの 3連単1位は 引きつがない）
+            pg.evaluate("window.__ocrLines = %s" % json.dumps([L, tri(r)], ensure_ascii=False))
+            pg.set_input_files('#ocrFile', [JPG, CJPG]); pg.wait_for_timeout(wait)
             return pg.evaluate(CL)
 
         def open_ok(c):
@@ -155,8 +162,8 @@ try:
         # ⑧ まもなく 締切の 架空の 画面（make_mock.py の e_soon：上に 時計「17:58」・2段の 札「まもなく／締切」・発走と 日付なし）を そのまま 読む（入力は 前の 日の 日付）
         E = json.load(open(os.path.join(OCR_DIR, 'e_soon.json'), encoding='utf-8'))['lines']
         pg.fill('#fDate', '2026-09-20'); pg.wait_for_timeout(400)
-        pg.evaluate("window.__ocrLines = %s" % json.dumps([E], ensure_ascii=False))
-        pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'e_soon.jpg')]); pg.wait_for_timeout(2600)
+        pg.evaluate("window.__ocrLines = %s" % json.dumps([E, tri(9)], ensure_ascii=False))
+        pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'e_soon.jpg'), CJPG]); pg.wait_for_timeout(2600)
         c8 = pg.evaluate(CL)
         check(c8['r'] == '9' and c8['start'] == '' and open_ok(c8), f'⑧まもなく 締切の 架空の 画面（上に 時計・2段の 札）→ 締切済みに しない・時計（17:58）は 発走に しない（{c8["msg"][:60]}…）')
         check(not errs, f'画面の エラー なし（{errs[:2]}）')

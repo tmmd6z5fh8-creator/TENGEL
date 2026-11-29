@@ -27,6 +27,10 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 900}, device_scale_factor=2); pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
+        #   ページの いまを 2026/10/12（日本）に する（記録タブは いまの 月を 開く：10/14 の 記録を 10月で 見る。11月 から このテストが 日付で 落ちて いた）
+        pg.add_init_script("""(() => { const D = Date, OFF = Date.UTC(2026, 9, 12, 3, 0, 0) - D.now();
+  class FD extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + OFF); } static now() { return D.now() + OFF; } }
+  FD.UTC = D.UTC; FD.parse = D.parse; window.Date = FD; })();""")
         pg.add_init_script("if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('tengel.form', %s); localStorage.setItem('tengel.win5', %s); }" % (json.dumps(json.dumps(FORM)), json.dumps(json.dumps(W5, ensure_ascii=False))))
         pg.goto(URL); pg.wait_for_timeout(1600)
         # ---- 通常の判定 ----

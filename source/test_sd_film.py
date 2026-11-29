@@ -136,7 +136,7 @@ else:
 
 print('■ アプリ（新しい 動画の 名前）')
 import build_fx as BF
-check([BF.FILMS['sd_film'], BF.STILL['sd_last'], BF.ND_OFF['nd_film'], BF.STILL['nd_last']] == NOW and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp3.m4a' and BF.ND_OFF['nd'] == 'sfx_nd.m4a' and BF.ND_OFF['ndt'] == 'sfx_ndt.m4a'
+check([BF.FILMS['sd_film'], BF.STILL['sd_last'], BF.ND_OFF['nd_film'], BF.STILL['nd_last']] == NOW and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp4.m4a' and BF.ND_OFF['nd'] == 'sfx_nd.m4a' and BF.ND_OFF['ndt'] == 'sfx_ndt.m4a'
       and 'nd' not in BF.SFX and 'ndt' not in BF.SFX and 'nd_film' not in BF.FILMS and BF.ART['sd'] == ['sd_last4.webp'] and 'nd' not in BF.ART and len(BF.ASSET_FILES) == 20
       and all(f in BF.ASSET_FILES for f in NOW[:2]) and not [f for f in BF.ASSET_FILES if f in OLD or f in NEW or f.startswith(('nd_', 'sfx_nd'))],
       f'アプリに 入れる ファイル（{len(BF.ASSET_FILES)}こ）：極ど的中は 新しい 動画と さいごの 1まい（第4.171版：3倍の …4・第4.195版：動画は …5 ＝ {"・".join(NOW[:2])}）・前の もの（はじめの もの・…2・…3）は 入れない'
@@ -155,7 +155,7 @@ sd1, nd1 = {'sd_film.mp4', 'sd_last.webp'}, {'nd_film.mp4', 'nd_last.webp'}
 sd2, nd2 = {'sd_film2.mp4', 'sd_last2.webp'}, {'nd_film2.mp4', 'nd_last2.webp'}
 ND = lambda fs: {f for f in fs if f.startswith(('nd_', 'sfx_nd'))}      # 第4.250版：ノーマルど的中の 動画・さいごの 1まい・音は いつも 入れない（FX_GONE）
 check(S('fx_assets', allf) == set(OLD) | ND(allf) and S('fx_assets', allf - {'sd_last3.webp'}) == sd1 | ND(allf) and S('fx_assets', allf - {'nd_film3.mp4'}) == sd1 | sd2 | ND(allf - {'nd_film3.mp4'})
-      and S('fx_assets', allf - set(NEW)) == sd1 | ND(allf - set(NEW)) and S('fx_assets', set(OLD1) | {'sfx_sd.m4a'}) == ND(OLD1) and len(assets_dir.FX_NEW) == 13      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
+      and S('fx_assets', allf - set(NEW)) == sd1 | ND(allf - set(NEW)) and S('fx_assets', set(OLD1) | {'sfx_sd.m4a'}) == ND(OLD1) and len(assets_dir.FX_NEW) == 15      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
       and S('fx_assets', allf | set(NOW)) == set(OLD) | set(NEW) | ND(NOW) | {'sfx_nd.m4a'} and S('fx_assets', allf | {'sd_film4.mp4', 'sd_last4.webp'}) == set(OLD) | {'sd_film3.mp4', 'sd_last3.webp'} | ND(allf),
       'アプリに 入れない もの（assets_dir.superseded）：極ど的中の 前の 動画と さいごの 1まいは、新しい 2つが そろって いる とき だけ（…3 が そろえば …2 と はじめの もの・'
       '…3 が なければ …2 を 使って はじめの もの だけ 外す）・第4.250版：ノーマルど的中の 動画・さいごの 1まい・音は いつも 外す')

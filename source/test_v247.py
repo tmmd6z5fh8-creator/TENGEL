@@ -132,7 +132,9 @@ try:
             pg.evaluate("TengelWallet.grant('test-v247-read', 4000, 'テストの 足し')")
             return pg
 
-        JPG = [os.path.join(D, 'g_card_t.jpg'), os.path.join(D, 'j_odds.jpg')]
+        JPG = [os.path.join(D, 'g_card_t.jpg'), os.path.join(D, 'j_odds.jpg'), os.path.join(D, 'c_sanrentan.jpg')]
+        #   第4.251版：別の レースを 読む ときは 前の レースの 3連単1位を 引きつがない → 同じ レース（12R）の 3連単の 人気順（見出し「12R　3連単」）も いっしょに 読む
+        TRI = [dict(l, text=l['text'].replace('大井競馬場 9R', '12R')) for l in ld('c_sanrentan')]
 
         def read(pg, ims, wait=2600):
             pg.evaluate("(L) => { window.__ocrLines = L; }", ims)
@@ -142,7 +144,7 @@ try:
         ok_open = lambda c: c['closed'] is None and '締切済み' not in c['msg'] and not any('締切済み' in x for x in c['chips']) and c['reserve'] == 1
         pg = page_at(15, 35)
         check(pg.evaluate("() => new Date().toISOString()").startswith('2026-11-29T06:35'), 'ページの いまは 2026/11/29 15:35（日本）')
-        c1 = read(pg, [card(), ld('j_odds')])
+        c1 = read(pg, [card(), ld('j_odds'), TRI])
         check(c1['date'] == '2026-11-29' and c1['start'] == '15:40' and c1['r'] == '12' and ok_open(c1),
               f'⑤ 出馬表（発走 15:40）＋ オッズ（下に 注意書き）を 15:35 に 読む → 締切済みに しない・「買い目を予約」が 出る（{c1["closed"]}・{c1["date"]} {c1["start"]} {c1["r"]}R）')
         c2 = read(pg, [card(), ld('j_odds_a')])
@@ -154,7 +156,7 @@ try:
         check(bool(c4['closed']) and c4['closed'].get('by') == 'kw' and '最終オッズ' in (c4['closed'].get('word') or '') and '締切済みのレース' in c4['msg'] and c4['reserve'] == 0,
               f'⑤ 締切の あとの オッズの 画面（見出し「最終オッズ」）→ 締切済み（前と 同じ：{c4["closed"] and c4["closed"].get("word")}）')
         pg2 = page_at(15, 41)
-        c5 = read(pg2, [card(), ld('j_odds')])
+        c5 = read(pg2, [card(), ld('j_odds'), TRI])
         check(bool(c5['closed']) and c5['closed'].get('by') == 'time' and c5['closed'].get('start') == '15:40' and re.search(r'発走 15:40 を(?:す|過)ぎている', c5['msg']),
               f'⑤ 発走 15:40 を すぎた 15:41 に 読む → 締切済み（時刻：前と 同じ・{c5["closed"] and c5["closed"].get("by")}・{c5["closed"] and c5["closed"].get("start")}）')
         b.close()

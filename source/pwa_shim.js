@@ -587,8 +587,67 @@ if (window.__NATIVE) (function () {
           });
         });
       };
-      return one(0);
+      return one(0).then(function (all) { all.imgs = imgs; return all; });      // 第4.251版：読み直し（fixMiss）で 使う 画像
     });
+  }
+  // 第4.251版（まさちゃん 11/29 22:58「読み込むごとにユーザーのポイントを消費するからレース判定はミスがない仕組みにして！」）：
+  //   判定に いる 項目が 読めなかった ときは、その 所だけ 切り取って 大きく して もう一度 読む（fixGaps と 同じ しかけ・使うのは 画面から 読めた 字 だけ）
+  //   ① 3連単1位：人気順の 表の 1位の 行（2位の 行の 1行 上：ocr_local.js の triSpots）→ その 行を 読み直しの 字に 置きかえて 読み直す（triMend）
+  //   ② 馬場：表の 見出しより 上の「天候」「馬場」「ダート」「芝」の 行（babaSpots）→ 読めた 字から 馬場（babaOf）
+  //   log.fix＝{ tri: { n, hit }, baba: { n, hit } }（テストで 見る）
+  var MISS_TRIES = [{ scale: 2 }, { scale: 3, langs: ['ja-JP'] }];
+  function readCrop(b64, crop, T) {
+    var opt = { crop: crop, scale: T.scale }; if (T.fast) opt.fast = true; if (T.langs) opt.langs = T.langs;
+    return window.TengelNative.readText(b64, opt).then(function (r) { return r && r.ok ? (r.lines || []) : null; }, function () { return null; });
+  }
+  // spots を 順に、読み方を かえて（MISS_TRIES）ためす。got(spot, lines) が true を 返したら その spot は おしまい。当たった 数を 返す
+  function trySpots(b64, spots, got) {
+    var k = 0, hits = 0;
+    var next = function () {
+      if (k >= spots.length) return Promise.resolve(hits);
+      var sp = spots[k++], t = 0;
+      var tryOne = function () {
+        if (t >= MISS_TRIES.length) return next();
+        return readCrop(b64, sp.crop, MISS_TRIES[t++]).then(function (ls) { if (ls && got(sp, ls)) { hits++; return next(); } return tryOne(); });
+      };
+      return tryOne();
+    };
+    return next();
+  }
+  function fixMiss(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [];
+    if (!O || !O.triSpots || !imgs.length) return Promise.resolve(d);
+    log.fix = log.fix || {};
+    var p = Promise.resolve(d);
+    if (!d.s1) p = p.then(function (d0) {
+      var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
+      if (k < 0 || !imgs[k]) return d0;
+      var spots = O.triSpots(all[k]); if (!spots.length) return d0;
+      log.fix.tri = { n: spots.length, hit: 0 };
+      return trySpots(imgs[k], spots, function (sp, ls) { var m = O.triMend(all[k], sp, ls); if (!m) return false; all[k] = m; return true; }).then(function (h) {
+        if (!h) return d0;
+        log.fix.tri.hit = h;
+        var d1 = O.parse(all); if (d0.baba && !d1.baba) d1.baba = d0.baba; return d1;
+      });
+    });
+    p = p.then(function (d0) {
+      if (d0.baba) return d0;
+      var jobs = [];
+      all.forEach(function (lines, i) { if (imgs[i]) O.babaSpots(lines).forEach(function (sp) { if (jobs.length < 3) jobs.push({ i: i, sp: sp }); }); });
+      if (!jobs.length) return d0;
+      log.fix.baba = { n: jobs.length, hit: 0 };
+      var k = 0;
+      var next = function () {
+        if (k >= jobs.length || d0.baba) return Promise.resolve(d0);
+        var jb = jobs[k++];
+        return trySpots(imgs[jb.i], [jb.sp], function (sp, ls) {
+          var b = O.babaOf(O.rows(ls).map(function (r) { return r.text; }).join('\n'), d0.surface);
+          if (!b) return false; d0.baba = b; log.fix.baba.hit = 1; return true;
+        }).then(next);
+      };
+      return next();
+    });
+    return p;
   }
   // 第4.228版：単勝の 表で 馬番 だけ 読めなかった 行（細い「11」を Vision が 読まない ことが ある）は、その 所を 切り取り 大きく して 読み直す。
   //   読み方を かえて 3回まで（その 行の 所・速い 読み方〈英数字〉・上と 下の 行の 馬番も 入れた 所）。読めた 数字は 画面の 字 だけ（ocr_local.js の gapHit）
@@ -622,10 +681,12 @@ if (window.__NATIVE) (function () {
     json: function (prompt, opt) {
       var log = { gaps: 0, hits: [], miss: 0 };
       return readAllLocal(((opt && opt.images) || []).slice(0, 3), log).then(function (all) {
-        var d = window.TengelOCR.parse(all);
-        d._lines = all.map(function (l) { return l.length; });
-        d._re = log;      // 第4.228版：読めなかった 馬番の 所の 数・読み直しで 読めた 馬番（t＝何回目の 読み方）・読めなかった 数
-        return d;
+        if (opt && typeof opt.mutate === 'function') opt.mutate(all);      // 第4.251版：テスト（ios/ci/selftest.js の ocrfix）だけ：読めた 字を わざと 欠けさせて 読み直しを 見る
+        return fixMiss(all, window.TengelOCR.parse(all), log).then(function (d) {
+          d._lines = all.map(function (l) { return l.length; });
+          d._re = log;      // 第4.228版：読めなかった 馬番の 所の 数・読み直しで 読めた 馬番（t＝何回目の 読み方）・読めなかった 数。第4.251版：fix＝馬場・3連単1位の 読み直し
+          return d;
+        });
       });
     },
     // 結果の画面（着順・払戻）：予約したレースの結果入力（第2弾・12.1）。同じく端末の中で読む

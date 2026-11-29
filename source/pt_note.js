@@ -30,7 +30,8 @@
 //     絵が ない（GitHub の Mac の テスト）ときは 色の 丸と 字だけ。当たりやすさ（確率）は 書かない
 //   ・窓は いちばん 上（z-index 96：トレーニングセンター〈#tcOv 90〉・作戦会議〈#planHost 90〉の 上）。✕・「閉じる」・Esc で 閉じる
 //   ・第4.249版：まとめてデータ（表）の 作り方（'bulk'：設定の「📝 まとめてデータを作成」の 横の「!」と 表の 上の「!」〈pwa_ui.js〉）。絵は なし・字 だけ
-//   window.TengelHelp = { open(kind, from), close, isOpen, kind }   kind＝'judge'｜'plan'｜'drop'｜'bulk'
+//   ・第4.251版：単勝5連勝の 使い方（'w5'：単勝5連勝の 見出しの 横の「!」〈src.html の #w5Help〉）。絵は help/img/hp_w5*.webp
+//   window.TengelHelp = { open(kind, from), close, isOpen, kind }   kind＝'judge'｜'plan'｜'drop'｜'bulk'｜'w5'
 (function () {
   'use strict';
   const D = document, $ = (s, r) => (r || D).querySelector(s);
@@ -284,7 +285,7 @@
 
   // ===================== 使い方（第4.243版）=====================
   // 絵の 大きさ（help/img/hp_*.webp：横・たて。help/help_art.py で 作り直したら 合わせる：test_v243.py が 見くらべる）
-  const HPI = { hp_buy: [716, 1154], hp_card: [720, 1292], hp_ocr: [716, 1254], hp_odds: [720, 1108], hp_oshi: [700, 1026], hp_pay: [664, 558], hp_pform: [700, 888], hp_plan: [720, 1384], hp_rec: [720, 153], hp_res: [664, 598], hp_rsv: [720, 153], hp_stat: [720, 605], hp_tri: [720, 1108] };
+  const HPI = { hp_buy: [716, 1154], hp_card: [720, 1292], hp_ocr: [716, 1254], hp_odds: [720, 1108], hp_oshi: [700, 1026], hp_pay: [664, 558], hp_pform: [700, 888], hp_plan: [720, 1384], hp_rec: [720, 153], hp_res: [664, 598], hp_rsv: [720, 153], hp_stat: [720, 605], hp_tri: [720, 1108], hp_w5amt: [648, 1394], hp_w5ban: [720, 374], hp_w5mem: [648, 1058], hp_w5race: [716, 640], hp_w5res: [648, 1422], hp_w5rsv: [716, 406], hp_w5top: [716, 966] };
   // お世話チャレンジの 台の 置き方（tc_dp.json と 同じ 数：絵 1120×1830 の 中の 場所。test_v243.py が 見くらべる）
   const DPG = { img: [1120, 1830], lcd: [559.5, 1166, 91, 118], hold: { x: [369, 506.6, 644.2, 781.9, 919.5], y: 1322.5, w: 98 }, go: [205, 1414, 914, 1559], see: [195, 1575, 925, 1712] };
   // 色ごとの 当たり（tc/tc_app.js の PRIZES・PRIZES_VISIT・RT・ZONE・GEKI と 同じ 数：test_v243.py が 見くらべる）。光の 色＝tc_drop.js の TONE
@@ -350,6 +351,12 @@
     + '#tgHelp .hpend img{display:block;width:100%;height:auto;aspect-ratio:1170/1842;background:linear-gradient(180deg,#fff3cc,#e9c46a)}'
     + '#tgHelp .hpend.hpnone img{display:none}#tgHelp .hpend.hpnone .hpcap{border-top:0}'
     + '#tgHelp .hpcap .hpbig{display:block;margin:2px 0 0;font-weight:900;font-size:clamp(22px,6.6vw,30px);line-height:1.25;letter-spacing:.02em;text-align:center;color:transparent}'
+    + '#tgHelp .hpw5fx{display:grid;gap:8px;margin:10px 0 0}'
+    + '#tgHelp .hpw5fx>div{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(6,18,23,.45);border:1px solid rgba(217,180,90,.22)}'
+    + '#tgHelp .hpw5fx i{flex:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.8),rgb(var(--c)) 58%,rgba(0,0,0,.4));box-shadow:0 0 12px rgba(var(--c),.55)}'
+    + '#tgHelp .hpw5fx i.rb{background:' + RBG + ';box-shadow:0 0 14px rgba(255,220,140,.6)}'
+    + '#tgHelp .hpw5fx span{min-width:0;line-height:1.45}#tgHelp .hpw5fx b{display:block;font-size:15px;color:#fff;font-weight:800}'
+    + '#tgHelp .hpw5fx em{display:block;font-style:normal;font-size:13px;color:#a6bec3;word-break:keep-all;overflow-wrap:anywhere}#tgHelp .hpw5fx em b{display:inline;font-size:inherit;color:#f4dc96}'
     + '@media (min-width:600px){#tgHelp .hpu{width:66px;height:66px}#tgHelp .hph{width:40px;height:40px}}';
   // 「！」の 丸（判定の 画面：テーマの 色に よらない 金の 丸・白い ふち）
   const QCSS = '.hpq{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;margin:0;border-radius:50%;border:2px solid #fff;background:linear-gradient(180deg,#ffd76a,#e2a23b);color:#3a2405;'
@@ -470,7 +477,42 @@
           '入れた 行は 表から 消えるよ。入れた レースは、マザーデータの「<b>レースを見る・直す</b>」で 直せるよ'])
         + tip('📊 集計', '着順が ない 行も 入るけど、集計（参考的中率・実測）には 入らないよ。'));
   }
-  const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop], bulk: ['まとめてデータの 作り方', hBulk] };
+  // 第4.251版（まさちゃん 2026/11/29 23:03「単勝5連勝の一番上の単勝5連勝の文字もっと濃くして！その横にビックリマークつけて、画像付きの単勝5連勝の説明が出てくるようにして！」・
+  //   23:17「単勝5連勝の買い目も、通常レースと同じ様に買い目予約…結果入力の時も最初は買い目非表示から…（演出の 条件）…これも説明に入れてね！」・23:21 思い出レースと思い出フィギュア）：
+  //   単勝5連勝の 見出しの 横の「!」（src.html の #w5Help）。絵＝help/img/hp_w5*.webp（help/help_art.py が 架空の 5レースと 今の アプリで 作る）
+  const W5FX = [{ k: '神様極的中', c: 'rb', t: '1着に <b>大穴</b>（7〜9番人気）か <b>超大穴</b>（10番人気〜）が 1つでも' }, { k: '超神様的中', c: '255,196,48', t: '1着に <b>中穴</b>（4〜6番人気）が <b>2つ 以上</b>' },
+    { k: '極ど的中', c: '180,95,255', t: '1着に <b>中穴</b>が <b>1つ</b>' }, { k: 'デカ的中（デカPUSH）', c: '60,150,255', t: '1着が <b>ぜんぶ 人気</b>（1〜3番人気）' }];
+  function hW5() {
+    const w = window.TengelWallet, cost = (w && w.COST && (w.COST.w5 || w.COST.read)) || 800;
+    const fx = '<div class="hpw5fx">' + W5FX.map((x, i) => `<div data-i="${i}"><i class="${x.c === 'rb' ? 'rb' : ''}"${x.c === 'rb' ? '' : ` style="--c:${x.c}"`} aria-hidden="true"></i><span><b>${x.k}</b><em>${x.t}</em></span></div>`).join('') + '</div>';
+    return '<p class="pney">単勝5連勝の 使い方</p>'
+      + '<h2 class="pngold">5レースの 1着を 全部 当てよう！</h2>'
+      + '<p class="pnlead">主催者が 指定する 5レースの 1着を 全部 当てる 馬券（単勝5連勝）だよ。5レースを テンゲルで 判定して、馬単ゾーンの 1着側を「1着ゾーン」に して、予算の 中で 買う 馬を 出すよ。</p>'
+      + sec('① 5レースを 入れる', '<h3>①〜⑤の「判定画面で入れる」</h3>'
+        + ol(['①〜⑤の「<b>判定画面で入れる</b>」を 押すと、判定画面の 上に「単勝5連勝の ①レース目を入力中」が 出るよ', 'オッズの 画像を 読み込むか、手で 入れる（判定と 同じ）', '「<b>単勝5連勝に戻る</b>」で 戻る。5レース 全部 入れてね'])
+        + pic('hp_w5ban.webp', '判定画面の 上に 入力中の 印', '入れた 内容は そのまま ①〜⑤に 入るよ')
+        + `<p class="pnmu" style="margin:10px 0 0">※ 画像の 読み込みは 1レース ${yenS(cost)}（同じ レースの 読み直しは 0P）。</p>`)
+      + sec('② 予算と 買う 馬', '<h3>予算の 中で 点数と 買う 馬が 出る</h3>'
+        + ol(['<b>予算（円）</b>を 入れると、5レースの 点数（各レースの 頭数の かけ算）と 金額が 出るよ', '1着ゾーンは「<b>自分で選ぶ</b>」か「<b>ランダム</b>」（推奨は テンゲルの 馬単ゾーンの 1着側）', '買う 馬の 番号を 押すと 自分で 選べるよ'])
+        + '<div class="hpg2">' + pic('hp_w5top.webp', '予算と 点数', '') + pic('hp_w5race.webp', '1着ゾーンと 買う 馬', '') + '</div>'
+        + tip('🐎 1着ゾーン', '<b>人気</b>＝1〜3番人気・<b>中穴</b>＝4〜6・<b>大穴</b>＝7〜9・<b>超大穴</b>＝10〜12'))
+      + sec('③ 買い目予約', '<h3>「買い目を予約」で 結果待ちへ</h3>'
+        + ol(['5レースと 買う 馬が 決まったら「<b>買い目を予約</b>」', '上の「<b>結果待ち</b>」と 下の「単勝5連勝の記録」に 入るよ（最後の レースの 発走の 15分後に お知らせ）'])
+        + pic('hp_w5rsv.webp', '「買い目を予約」', '通常の レースと 同じ 流れだよ'))
+      + sec('④ 結果入力', '<h3>5レースの 1着を 入れて「結果を決める」</h3>'
+        + ol(['記録の「<b>結果を入れる</b>」を 押すと 結果の 欄が 開くよ（買い目は <b>非表示</b>から スタート・「買い目を表示」で オン／オフ）',
+          '①〜⑤の <b>1着の 馬番</b>を 入れる（同着は「6.2」）。レースごとに ○× が 出るよ', '「<b>結果を決める</b>」を 押すと 的中の 演出！（1つでも 外れが あれば その とき 決まるよ）'])
+        + pic('hp_w5res.webp', '1着を 入れて「結果を決める」', '買い目は 非表示から スタート'))
+      + sec('⑤ 結果記録', '<h3>記録するか、後で 入れるか 選ぶ</h3>'
+        + ol(['演出の 後に 金額の 欄が 出るよ', '<b>購入額 → 払戻</b> を 入れて「<b>記録する</b>」（外れは 0）', '「<b>後で入れる</b>」なら 金額は 後から（記録を 開けば いつでも 直せるよ）'])
+        + pic('hp_w5amt.webp', '「記録する」か「後で入れる」', ''))
+      + sec('全部 的中の 演出', '<h3>1着の 馬の 人気で 演出が 変わる！</h3>' + fx
+        + '<p class="pnmu" style="margin:8px 0 0">※ 5レース 全部 的中の ときだけ（上から 順に 決まるよ）。外れが あれば ハズレの ボード。演出は 1つの 記録に 1回だよ。</p>')
+      + sec('思い出', '<h3>思い出のレース・思い出フィギュア</h3>'
+        + ol(['結果を 決めた 記録を 開いて「<b>思い出のレースに記録する</b>」', '記録タブの「<b>思い出のレース</b>」から 思い出ボードが 見られるよ', '「<b>🏆 フィギュアにする</b>」で 思い出フィギュアも 作れるよ'])
+        + pic('hp_w5mem.webp', '決めた 記録から 思い出へ', ''));
+  }
+  const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop], bulk: ['まとめてデータの 作り方', hBulk], w5: ['単勝5連勝の 使い方', hW5] };
   let hov = null, hkind = '', hprev = null;
   function hKey(e) { if (e.key === 'Escape') { e.stopPropagation(); hClose(); } }
   function css() {
@@ -508,4 +550,6 @@
     b.insertAdjacentElement('afterend', q);
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', judgeQ); else judgeQ();
+  D.addEventListener('click', e => { const q = e.target && e.target.closest ? e.target.closest('#w5Help') : null; if (q) { e.preventDefault(); hOpen('w5', q); } });      // 第4.251版
+  if (!$('#hpqCss')) { const st = D.createElement('style'); st.id = 'hpqCss'; st.textContent = QCSS; D.head.appendChild(st); }
 })();

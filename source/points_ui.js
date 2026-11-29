@@ -252,7 +252,14 @@
   }
   function keepPaid() { if (W.paid.length > 400) W.paid = W.paid.slice(-300); }
   // 返り値：{ ok, charged, free: 'session'|'same'|null, pid } か { ok:false, need, have }
-  async function readCharge(o) {
+  // 第4.251版（まさちゃん 11/29 22:58「読み込むごとにユーザーのポイントを消費するからレース判定はミスがない仕組みにして！」）：
+  //   この 読み込みで ポイントを 使うか（readCharge と 同じ 見分け方・何も かえない）。src.html が 判定に いる 項目が 読めなかった ときに、使う 前に 聞く ために 使う
+  //   → { charge：使うか, cost：使う ポイント }
+  async function readWill(o) {
+    await walletReady;
+    try { const r = await readCharge(o, true); return { charge: !!r.charge, cost: r.cost || 0 }; } catch (e) { return { charge: true, cost: P.COST.read }; }
+  }
+  async function readCharge(o, dry) {
     await walletReady;
     const form = o.form || {}, d = o.ocr || {};
     // 読んだ画像に レース名・発走時刻が なければ、いまの入力のものを使う。ただし 別のレース（日付・開催場・R のどれかがちがう）を読んだときは引きつがない（同じレースの見分けをまちがえないため）
@@ -276,7 +283,7 @@
     //     入力の 日付・R を 直して 同じ 画像を 読み直す か、記録を 保存する（countRace）と、その レースの 読み込みに なる
     const fp = P.raceFp(o.rows);
     const judged = e => !!(e.fp && fp), bodyDiff = e => judged(e) && P.fpDiff(e.fp, fp);
-    const free = async (e, how) => { stamp(e); if (fp) e.fp = fp; tag(e); await save(); return { ok: true, charged: false, free: how, pid: e.pid }; };
+    const free = async (e, how) => { if (dry) return { charge: false, cost: 0 }; stamp(e); if (fp) e.fp = fp; tag(e); await save(); return { ok: true, charged: false, free: how, pid: e.pid }; };
     let diff = false;
     if (pid0) {
       const cur = W.paid.find(e => e.pid === pid0);
@@ -286,6 +293,7 @@
         // 入力の 日付・R を 直して、同じ 表を 読み直した（画像に R は 写って いない・オッズの 数が ほぼ 同じ＝同じ 画像）→ 同じ 読み込み。その 読み込みの レースを 入力に 合わせる。
         //   「ほぼ 同じ」は きびしく 見る（8割 以上 同じ 数）：人気の 順が にて いる だけ では 合わせない（次の レースを たまたま 0P に しない）
         if (!keyOK && !(+d.r) && judged(cur) && P.fpShare(cur.fp, fp) >= 0.8 && race.date && race.r) {
+          if (dry) return free(cur, 'session');
           Object.assign(cur, { date: race.date, venue: race.venue || cur.venue || '', r: race.r, rname: race.rname || '', start: race.start || '', dist: race.dist || cur.dist || 0 }); delete cur.nk;
           return free(cur, 'session');
         }
@@ -297,6 +305,7 @@
     if (hit) return free(hit, 'same');
     if (sameKey.length) diff = true;
     const cost = slot ? P.COST.w5 : P.COST.read;
+    if (dry) return { charge: true, cost };
     if (!charge(cost, slot ? ('5連の予想の' + READ_WHAT(race)).trim() : READ_WHAT(race))) return { ok: false, need: cost, have: total() };
     const e = { pid: newId(), at: new Date().toISOString() }; stamp(e); if (fp) e.fp = fp; if (diff) e.nk = 1; W.paid.push(e); keepPaid(); tag(e);
     const bu = slot ? null : boardRead(), pk = slot ? 0 : packRead();
@@ -1310,7 +1319,7 @@
     toy: { has: id => unlocked('toy:' + id), ask: toyAsk, list: () => P.TOYS.map(t => ({ id: t[0], name: t[1], on: unlocked('toy:' + t[0]) })), cost: P.COST.toy },      // 第4.212版：おもちゃ
     old: OLD,                                                                                                                                                            // 第4.212版：古い 履歴を まとめる
     balance: () => B(), total, events: () => (W ? W.events.slice() : []), countedN,
-    readCharge, countRace, unlocked, typeLocked, slotUnlocked, unlock, claim, goSettings, lockZoom, gateOpen, gateClose, openMissions, closeMissions, openPoints, closePoints,
+    readCharge, readWill, countRace, unlocked, typeLocked, slotUnlocked, unlock, claim, goSettings, lockZoom, gateOpen, gateClose, openMissions, closeMissions, openPoints, closePoints,
     // 第4.130版：トレーニングセンターの 当たり（お世話の ポイント・ルーレット）→ 獲得ポイント（無償）。id は 1回だけ
     //   第4.139版：上限（99,999P）を こえる ぶんは 消さずに あずかる（ミッションの 窓の「あずかりポイント」→ 使って あきが できたら 補充）
     grant: async (id, n, what) => {

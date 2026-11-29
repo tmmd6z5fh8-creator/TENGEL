@@ -66,6 +66,28 @@
 
   // ---- レース情報（開催場・日付・R・距離・ダ芝・馬場・頭数） ----
   var STOP = ['ダート', 'ダ', '芝', '良', '稍重', '重', '不良', '馬場', '発走', '天候', '晴', '曇', '雨', '小雨', '雪', 'オッズ', '単勝', '複勝', '馬連', '馬単', 'ワイド', '出馬表', '結果', '人気', '締切', '確定', '本日', '今日', '明日', '昨日', '前日', '当日'];
+  // ---- 馬場（第4.251版：まさちゃん 11/29 22:58「東京の7Rは、馬場を読み取れず」）----
+  //   出馬表の「天候:晴 ダート:良」。端末の 文字認識（Vision：言葉の 直しは 切って いる）は、のばす 音の「ー」を 漢字の「一」や「-」に、「ト」を「卜」に、
+  //   区切りの「:」を「;」「.」「|」などに 読む ことが ある → その 形でも 読む。馬場の 字も「良」→「艮」・「稍」→「梢」「捎」に 読める ことが ある（その 所 だけ 直す）。
+  //   ①「馬場：良」「馬場状態 稍重」（前と 同じ：あとに 字が つづいても よい「馬場：良発走 18:05」）
+  //   ②「ダート:良」「芝:稍重」「ダ一ト;良」（芝と ダートが ある 画面〈障害〉は 読めた コースの ほう）
+  //   ③「(稍重)」　④「天候:晴 良」（コースの 字が 読めなかった）
+  //   ②④の あとは 字の おわりか、つぎの 項目の 字（発走・天候・本賞金・距離・頭数 など）だけ（「重賞」の「重」は 馬場に しない）
+  var BV = '(不\\s*[良艮]|[稍梢捎]\\s*重|重|[良艮])', BSEP = '\\s*[:;・.,|!lI]?\\s*', BEND = '(?=$|[^一-龥]|[発天本距頭出晴曇雨雪馬芝締時])';
+  var B_BABA = new RegExp('馬\\s*場(?:\\s*状\\s*態)?' + BSEP + BV), B_PAREN = new RegExp('[（(]\\s*' + BV + '\\s*[)）]');
+  var B_SURF = new RegExp('(ダ\\s*[ーｰ一\\-~]?\\s*[トド卜]|ダ|芝|障\\s*害|障)' + BSEP + BV + BEND, 'g');
+  var B_WX = new RegExp('天\\s*[候侯]' + BSEP + '(?:晴|曇|雨|小\\s*雨|雪|小\\s*雪)\\s*' + BV + BEND);
+  function babaFix(s) { return String(s).replace(/\s+/g, '').replace(/艮/g, '良').replace(/[梢捎]/g, '稍'); }
+  function babaOf(text, surface) {
+    var t = String(text == null ? '' : text).split('\n').map(norm).join('\n'), m;
+    if ((m = B_BABA.exec(t))) return babaFix(m[1]);
+    var re = new RegExp(B_SURF.source, 'g'), hits = [];
+    while ((m = re.exec(t))) hits.push({ s: /芝/.test(m[1]) ? '芝' : /障/.test(m[1]) ? '障' : 'ダ', b: babaFix(m[2]) });
+    if (hits.length) { var h = surface ? hits.filter(function (x) { return x.s === surface; })[0] : null; return (h || hits[0]).b; }
+    if ((m = B_PAREN.exec(t))) return babaFix(m[1]);
+    if ((m = B_WX.exec(t))) return babaFix(m[1]);
+    return null;
+  }
   function header(rs, all) {
     var H = { venue: null, date: null, r: null, dist: null, surface: null, baba: null, n: null };
     var text = all.join('\n');
@@ -91,7 +113,7 @@
       if (v.length >= 2 && STOP.indexOf(v) < 0 && !/(オッズ|人気|単勝|複勝|馬場|曜$|回$|日$|選択|一覧|開催|へ$)/.test(v)) H.venue = v;
     }
     // 日付
-    if ((m = /(20\d{2})\s*[年/.\-]\s*(\d{1,2})\s*[月/.\-]\s*(\d{1,2})/.exec(text))) H.date = m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+    if ((m = /(20\d{2})\s*[年/.\-]\s*(\d{1,2})\s*[月/.\-]\s*(\d{1,2})/.exec(text))) { H.date = m[1] + '-' + pad(m[2]) + '-' + pad(m[3]); H.dateY = true; }
     else if ((m = /(\d{1,2})\s*月\s*(\d{1,2})\s*日/.exec(text)) || (m = /(?:^|[^\d/.])(\d{1,2})\/(\d{1,2})\s*[(（]?\s*[月火水木金土日]/.exec(text))) {
       var mo = +m[1], dy = +m[2];
       if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
@@ -109,8 +131,8 @@
     if (H.dist == null && (m = /(ダート|ダ|芝)\s*(\d{4})(?!\d)/.exec(text))) { var d2 = +m[2]; if (d2 >= 1000 && d2 <= 4000) { H.dist = d2; H.surface = /芝/.test(m[1]) ? '芝' : 'ダ'; } }
     if (H.surface == null && H.dist != null) { if (/ダート/.test(text)) H.surface = 'ダ'; else if (/(^|[^぀-ヿ一-龥])芝([^぀-ヿ一-龥]|$)/m.test(text)) H.surface = '芝'; }
     // 馬場（「馬場：良」「ダート 良」「(稍重)」か、単独の語）
-    var bpat = [/馬場(?:状態)?\s*[:：]?\s*(不良|稍重|重|良)/, /(?:ダート|ダ|芝)\s*[:：・]?\s*(不良|稍重|重|良)(?![一-龥])/, /[（(]\s*(不良|稍重|重|良)\s*[)）]/];
-    for (var j = 0; j < bpat.length && !H.baba; j++) { if ((m = bpat[j].exec(text))) H.baba = m[1]; }
+    //   第4.251版（まさちゃん 11/29 22:58：出馬表の「天候:晴 ダート:良」で 馬場が 読めなかった）：読みまちがいの 形も 読む（babaOf）
+    H.baba = babaOf(text, H.surface);
     if (!H.baba) {
       rs.forEach(function (r) { if (H.baba) return; r.toks.forEach(function (t) { if (!H.baba && BABA.indexOf(t.t) >= 0) H.baba = t.t; }); });
     }
@@ -452,30 +474,102 @@
   }
 
   // ---- 3連単の人気順（順位 組番 オッズ） ----
-  function trifecta(rs) {
+  //   第4.251版（まさちゃん 11/29 22:58「東京の8Rは、3連単オッズの1位が読み取れなかった」）：
+  //   ・組番が すき間で 分かれて 読めた（「16-1 1-6」「16 -11-6」「16-11 -6」）ときも 1つに つなぐ（つなぎ目に「-」が ある とき だけ：joinCombo）
+  //   ・順位の あとの「位」「.」は とばす（「1位 6-2-10」）・オッズの「37,3」（小数の 点が「,」に 読めた：あとが 1けた）も 読む
+  //   ・順位の 数が 読めなかった（細い「1」は 読まれない ことが ある）・読みまちがえた（「1」→「7」）行は、表の 並び（人気順の 表は 上から 1位・2位…・同じ オッズは 同じ 順位）から
+  //     決める（rankFix：まわりの 行の 順位が たしかで、決まる 数が 1つ だけの とき）。表に ない 順位は 作らない
+  //   ・同じ オッズで 順位が とんだ ところ（「9 9 11」の 10位）は、その 同じ オッズの 行（tieCover）
+  var RANK_SFX = /^(?:位|番|番人気|人気|\.|:)$/;
+  function joinCombo(tk, i) {
+    var s = '', end = i, ok = function (a, b) { return /-$/.test(a) || /^-/.test(b) || (a.indexOf('-') > 0 && b.indexOf('-') > 0); };
+    for (var j = i; j < tk.length && j < i + 4; j++) {
+      var t = tk[j].t; if (!/^[\d-]+$/.test(t)) break;
+      if (j > i && !ok(tk[j - 1].t, t)) break;
+      s += t; end = j + 1;
+      if (j > i) { var m = RE.combo.exec(s); if (m) return { c: [+m[1], +m[2], +m[3]], end: end }; }
+    }
+    return null;
+  }
+  function triRow(tk) {
+    var i, combo = null, at = -1, end = -1, rank = null, odds = null;
+    for (i = 0; i < tk.length && !combo; i++) {
+      var t = tk[i], m;
+      if (t.k === 'combo') { m = RE.combo.exec(t.t); combo = [+m[1], +m[2], +m[3]]; at = i; end = i + 1; }
+      else if (t.k === 'int' && tk[i + 1] && tk[i + 1].k === 'dash' && tk[i + 2] && tk[i + 2].k === 'int' && tk[i + 3] && tk[i + 3].k === 'dash' && tk[i + 4] && tk[i + 4].k === 'int') {
+        combo = [+t.t, +tk[i + 2].t, +tk[i + 4].t]; at = i; end = i + 5;
+      } else if ((m = joinCombo(tk, i))) { combo = m.c; at = i; end = m.end; }
+    }
+    if (!combo) return null;
+    var k = at - 1; while (k >= 0 && RANK_SFX.test(tk[k].t)) k--;
+    if (k >= 0 && tk[k].k === 'int') rank = +tk[k].t;
+    for (i = end; i < tk.length; i++) {
+      if (tk[i].k === 'dec') { odds = num(tk[i].t); break; }
+      if (/^\d{1,4},\d$/.test(tk[i].t)) { odds = +tk[i].t.replace(',', '.'); break; }
+    }
+    return { combo: combo, rank: rank, odds: odds, at: at };
+  }
+  function triList(rs) {
     var list = [];
     rs.forEach(function (r, ri) {
-      var tk = r.toks, i, combo = null, rank = null, odds = null;
-      for (i = 0; i < tk.length; i++) {
-        var t = tk[i];
-        if (t.k === 'combo') { var m = RE.combo.exec(t.t); combo = [+m[1], +m[2], +m[3]]; if (i > 0 && tk[i - 1].k === 'int') rank = +tk[i - 1].t; i++; break; }
-        if (t.k === 'int' && tk[i + 1] && tk[i + 1].k === 'dash' && tk[i + 2] && tk[i + 2].k === 'int' && tk[i + 3] && tk[i + 3].k === 'dash' && tk[i + 4] && tk[i + 4].k === 'int') {
-          combo = [+t.t, +tk[i + 2].t, +tk[i + 4].t]; if (i > 0 && tk[i - 1].k === 'int') rank = +tk[i - 1].t; i += 5; break;
-        }
-      }
-      if (!combo) return;
-      if (combo.some(function (x) { return x < 1 || x > 18; }) || new Set(combo).size !== 3) return;
-      for (; i < tk.length; i++) { if (tk[i].k === 'dec') { odds = num(tk[i].t); break; } }
-      if (odds == null || !(odds >= 1)) return;
-      list.push({ rank: rank, combo: combo.join('-'), odds: odds, row: ri });
+      var x = triRow(r.toks); if (!x) return;
+      if (x.combo.some(function (v) { return v < 1 || v > 18; }) || new Set(x.combo).size !== 3) return;
+      if (x.odds == null || !(x.odds >= 1)) return;
+      var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null;
+      list.push({ rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: ri, yc: r.yc, h: r.h });
     });
+    return list;
+  }
+  // 順位の たしかめと うめ（list は 上から 順）：
+  //   ① 読めた 順位の うち、上から 下へ ふえて いく（同じ でも よい）いちばん 長い 並びに 入らない 順位は 読みまちがい → 読めなかった ことに する
+  //   ② 読めなかった 行が 1つ だけ はさまれて いる（いちばん 上の 行も）とき：同じ オッズの となりと 同じ 順位・ちがう オッズなら 表の 並びの 順位
+  //      （上の 行の 順位の はじめの 行から 数えた 位置。下の 行の 順位と 合う とき だけ・オッズが 上の 行 以上 下の 行 以下の とき だけ）
+  function rankFix(list) {
+    var n = list.length, idx = [], i, j;
+    for (i = 0; i < n; i++) if (list[i].rank != null) idx.push(i);
+    var len = idx.map(function () { return 1; }), prv = idx.map(function () { return -1; }), bi = -1;
+    for (i = 0; i < idx.length; i++) {
+      for (j = 0; j < i; j++) if (list[idx[j]].rank <= list[idx[i]].rank && len[j] + 1 > len[i]) { len[i] = len[j] + 1; prv[i] = j; }
+      if (bi < 0 || len[i] > len[bi]) bi = i;
+    }
+    var keep = {}; for (i = bi; i >= 0; i = prv[i]) keep[idx[i]] = 1;
+    idx.forEach(function (k) { if (!keep[k]) { list[k].rank = null; list[k].bad = 1; } });
+    for (i = 0; i < n; i++) {
+      var x = list[i]; if (x.rank != null) continue;
+      var p = -1, q = -1;
+      for (j = i - 1; j >= 0; j--) if (list[j].rank != null && !list[j].fill) { p = j; break; }
+      for (j = i + 1; j < n; j++) if (list[j].rank != null) { q = j; break; }
+      if (q < 0 && p < 0) continue;
+      var lo = p < 0 ? 0 : p + 1, hi = q < 0 ? n : q, gap = 0;
+      for (j = lo; j < hi; j++) if (list[j].rank == null) gap++;
+      if (gap !== 1) continue;
+      var P = p >= 0 ? list[p] : null, Q = q >= 0 ? list[q] : null, r = null;
+      if ((P && x.odds < P.odds) || (Q && x.odds > Q.odds)) continue;
+      if (P && x.odds === P.odds) r = P.rank;
+      else if (Q && x.odds === Q.odds) r = Q.rank;
+      else if (P) { var f0 = p; while (f0 > 0 && list[f0 - 1].rank === P.rank) f0--; r = P.rank + (i - f0); if (Q && Q.rank !== r + (q - i)) r = null; }
+      else if (Q && q === i + 1) r = Q.rank - 1;
+      if (r != null && r >= 1) { x.rank = r; x.fill = 1; }
+    }
+  }
+  function tieCover(list, k) {
+    var best = null;
+    list.forEach(function (x, i) {
+      if (x.rank == null || x.rank >= k || (i > 0 && list[i - 1].rank === x.rank)) return;
+      var c = 1; while (list[i + c] && list[i + c].rank === x.rank && list[i + c].odds === x.odds) c++;
+      if (x.rank + c > k && (!best || x.rank > best.rank)) best = x;
+    });
+    return best;
+  }
+  function trifecta(rs) {
+    var list = triList(rs);
     if (!list.length) return null;
-    var ranked = list.filter(function (x) { return x.rank != null && x.rank >= 1 && x.rank <= 500; });
-    var byRank = {};
-    if (ranked.length >= 3) ranked.forEach(function (x) { if (!byRank[x.rank]) byRank[x.rank] = x; });
+    var nr = list.filter(function (x) { return x.rank != null; }).length, byRank = {};
+    if (nr >= 3) { rankFix(list); list.forEach(function (x) { if (x.rank != null && !byRank[x.rank]) byRank[x.rank] = x; }); }
     else { list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; }); }
-    var pick = function (k) { var x = byRank[k]; return x ? { combo: x.combo, odds: x.odds } : null; };
-    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: ranked.length >= 3 };
+    var pick = function (k) { var x = byRank[k] || (nr >= 3 ? tieCover(list, k) : null); return x ? { combo: x.combo, odds: x.odds } : null; };
+    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3,
+      fixed: list.filter(function (x) { return x.fill || x.bad; }).map(function (x) { return { row: x.row, read: x.read, rank: x.rank }; }) };
   }
 
   function parseOne(lines) {
@@ -483,7 +577,19 @@
     var all = rs.map(function (r) { return r.text; });
     var H = header(rs, all);
     var hs = horses(rs), tri = trifecta(rs);
-    return { venue: H.venue, date: H.date, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: nameTable(rs), lines: (lines || []).length };
+    return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: nameTable(rs), lines: (lines || []).length };
+  }
+  // 第4.251版：画像ごとの レース（R・年つきの 日付・開催場〈漢字 2〜3字〉）が ちがう → [{ k, v:[値…], at:[何まい目…] }]（ちがう レースの 画像を いっしょに 選んだ）
+  function vkey(v) { return String(v).normalize('NFKC').replace(/\s/g, '').replace(/(競馬場|競馬)$/, ''); }
+  function mixOf(docs) {
+    var out = [];
+    [['r', function (d) { return d.r != null ? String(+d.r) : null; }], ['date', function (d) { return d.date && d.dateY ? d.date : null; }],
+      ['venue', function (d) { var v = d.venue ? vkey(d.venue) : ''; return /^[一-龥]{2,3}$/.test(v) ? v : null; }]].forEach(function (p) {
+      var seen = [];
+      docs.forEach(function (d, i) { var v = p[1](d); if (v != null && !seen.some(function (s) { return s.v === v; })) seen.push({ v: v, i: i }); });
+      if (seen.length > 1) out.push({ k: p[0], v: seen.map(function (s) { return p[0] === 'r' ? +s.v : s.v; }), at: seen.map(function (s) { return s.i; }) });
+    });
+    return out;
   }
   // 画像（1〜3枚）をまとめる：項目ごとに最初に読めたもの。単勝の表は馬の数がいちばん多い画像、3連単は人気順の行がいちばん多い画像
   function parse(images) {
@@ -504,6 +610,8 @@
     if (D.n == null && D.horses && D.horses.length >= 4) D.n = D.horses.length;
     D.names = mergeNames(docs.map(function (d) { return d.names; }));
     D._docs = docs.map(function (d) { return { lines: d.lines, horses: d.horses ? d.horses.length : 0, tri: d.tri ? d.tri.count : 0 }; });
+    D._mix = mixOf(docs);
+    var tf = bt && bt.fixed && bt.fixed.length ? bt.fixed : null; if (tf) D._tri = tf;      // 第4.251版：表の 並びで 決めた 順位（テストで 見る）
     return D;
   }
   // ---- 結果の画面（着順と払戻）：予約したレースの結果入力に使う（第2弾・12.1 ※仮：見本の画像をもらったら直す） ----
@@ -635,7 +743,55 @@
     });
     return best ? best.it : null;
   }
-  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className };
+  // ---- 判定に いる 項目の 読み直し（第4.251版：pwa_shim.js の fixMiss）----
+  //   まさちゃん 11/29 22:58「読み込むごとにユーザーのポイントを消費するからレース判定はミスがない仕組みにして！」：馬場・3連単1位が 読めなかった ときは、
+  //   その 所を 切り取って 大きく して もう一度 読む（単勝の 馬番の 読み直し〈gaps〉と 同じ しかけ）。使うのは 読み直しで 画面から 読めた 字 だけ
+  //   babaSpots(lines) → [{ crop, yc }]：表の 見出しより 上の「天候」「馬場」「ダート」「芝」の 行（多くて 2つ・天候の 行が 先）
+  //   triSpots(lines) → [{ crop, yc, pitch, rank: 1 }]：3連単の 人気順の 表で 1位の 行が ない（読めなかった）とき、その 行が ある はずの 所
+  //     （いちばん 上の 順位が 2位か 3位・その 行の 上に 行の 間かくで 1位の 行が 入る すき間が ある とき）
+  //   triMend(lines, spot, got) → その 行を 読み直しの 字に 置きかえた lines（1位の 行が 読めた とき だけ。だめなら null）
+  function babaSpots(lines) {
+    var rs = rows(lines), hdr = rs.length, out = [];
+    for (var i = 0; i < rs.length; i++) { if (/馬\s*番|組\s*番|馬\s*名/.test(rs[i].text) || (/人\s*気/.test(rs[i].text) && /オッズ|単\s*勝/.test(rs[i].text))) { hdr = i; break; } }
+    var pri = function (t) { return /天\s*[候侯]/.test(t) ? 0 : /馬\s*場/.test(t) ? 1 : /ダ\s*[ーｰ一\-~]?\s*[トド卜]|芝/.test(t) ? 2 : 9; };
+    rs.slice(0, hdr).map(function (r) { return { r: r, p: pri(r.text) }; }).filter(function (x) { return x.p < 9; })
+      .sort(function (a, b) { return a.p - b.p || a.r.yc - b.r.yc; }).slice(0, 2).forEach(function (x) {
+        var h = Math.max(x.r.h, 0.012), y0 = Math.max(0, x.r.yc - 1.1 * h), y1 = Math.min(1, x.r.yc + 1.1 * h);
+        out.push({ crop: [0, y0, 1, y1 - y0], yc: x.r.yc });
+      });
+    return out;
+  }
+  function triSpots(lines) {
+    var rs = rows(lines), list = triList(rs);
+    if (list.length < 3 || list.filter(function (x) { return x.rank != null; }).length < 3) return [];
+    rankFix(list);
+    if (list.some(function (x) { return x.rank === 1; })) return [];
+    var t = list.filter(function (x) { return x.rank != null; })[0];
+    if (!t || t.rank < 2 || t.rank > 3) return [];
+    var ds = []; for (var i = 1; i < list.length; i++) { var dd = list[i].yc - list[i - 1].yc; if (dd > 0) ds.push(dd); }
+    var pitch = ds.length ? med(ds) : 0; if (!(pitch > 0.005)) return [];
+    var yc = t.yc - (t.rank - 1) * pitch, hb = 0.55 * pitch;
+    if (yc - hb < 0.01) return [];
+    var x0 = 1, x1 = 0;
+    list.forEach(function (x) { rs[x.row].items.forEach(function (it) { x0 = Math.min(x0, it.x); x1 = Math.max(x1, it.x + it.w); }); });
+    x0 = Math.max(0, x0 - 0.08); x1 = Math.min(1, x1 + 0.04);
+    return [{ crop: [x0, yc - hb, x1 - x0, 2 * hb], yc: yc, pitch: pitch, rank: 1 }];
+  }
+  function triMend(lines, spot, got) {
+    var band = 0.4 * spot.pitch, cx0 = spot.crop[0], cx1 = spot.crop[0] + spot.crop[2];
+    var ycOf = function (l) { return (+l.y || 0) + (+l.h || 0.01) / 2; };
+    var add = (got || []).filter(function (l) { return l && norm(l.text) && Math.abs(ycOf(l) - spot.yc) <= band; });
+    if (!add.length) return null;
+    var keep = (lines || []).filter(function (l) { return !(Math.abs(ycOf(l) - spot.yc) <= band && (+l.x || 0) < cx1 && (+l.x || 0) + (+l.w || 0) > cx0); });
+    var out = keep.concat(add.map(function (l) { return { text: l.text, x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }; }));
+    var list = triList(rows(out));
+    if (list.filter(function (x) { return x.rank != null; }).length < 3) return null;
+    rankFix(list);
+    var hit = list.filter(function (x) { return x.rank === 1; })[0];
+    return hit && Math.abs(hit.yc - spot.yc) <= band ? out : null;
+  }
+  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className,
+    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend };
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

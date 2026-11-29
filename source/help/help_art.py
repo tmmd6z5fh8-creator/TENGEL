@@ -10,6 +10,8 @@
 #   出す もの：help/img/hp_*.webp（リポジトリに 入れる：まさちゃんの 絵は 入って いない）→ build_pwa.py が App Store版の manual/ に 入れる（アプリの Resources）
 #     hp_odds（単勝の 画面）・hp_tri（3連単の 人気順）・hp_ocr（読み込んだ あとの 入力）・hp_buy（買い目）・hp_rsv（記録タブの 結果待ち）・hp_res（1〜3着）・
 #     hp_pay（購入額 → 払戻）・hp_rec（記録に 残った 行）・hp_stat（実測・回収の 札）・hp_card（出馬表）・hp_pform（作戦会議の 予約の 欄）・hp_plan（やりたい レースの ボード）・hp_oshi（推し馬）
+#   第4.251版：単勝5連勝の 使い方（pt_note.js の hW5）＝ hp_w5top（予算と 点数）・hp_w5race（1着ゾーンと 買う 馬）・hp_w5rsv（買い目を予約）・hp_w5ban（判定画面の 入力中の 印）・
+#     hp_w5res（1着を 入れて 結果を決める：買い目は 非表示）・hp_w5amt（記録する／後で入れる）・hp_w5mem（思い出）。架空の 5レース（青空・星空）・演出は オフで 撮る
 #   python3 help/help_art.py   → 作り直したら pt_note.js の HPI（絵の 大きさ）を 合わせる（さいごに 出る 1行：test_v243.py が 見くらべる）
 import json, os, re, shutil, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
@@ -98,6 +100,18 @@ PLAN = {'v': 1, 'on': True, 'races': [
 OSHI = {'v': 1, 'list': [
     {'id': 'o1', 'name': 'テンゲルクイーン', 'ped': ['テンゲルアサヒ', 'テンゲルヨゾラ', 'テンゲルミナト', 'テンゲルホシゾラ', 'テンゲルヒカリ', 'テンゲルハルカゼ'] + [''] * 8, 'memo': '左回りが 得意', 'at': '2026-11-01T00:00:00Z'},
     {'id': 'o2', 'name': 'テンゲルオウジ', 'ped': ['テンゲルギンガ', 'テンゲルユメミ'] + [''] * 12, 'memo': '', 'at': '2026-11-02T00:00:00Z'}]}
+# 第4.251版：単勝5連勝の 架空の 5レース（開催場は 架空の「青空」「星空」・日付は あした・説明書の 絵〈manual/tools/shots_app.py の W5〉と 同じ 形の オッズ）
+def w5odds(n, tan1):
+    xs = [tan1] + [round(tan1 + 1.9 * i + 0.35 * i * i, 1) for i in range(1, n)]
+    return [{"no": (i * 5) % n + 1, "tan": str(x), "fuku": ""} for i, x in enumerate(xs)]
+
+
+W5RACES = [('青空', 9, 1600, 12, '良', 1.8, 12.0, '14:25'), ('星空', 10, 1800, 14, '良', 2.0, 30.0, '14:50'), ('青空', 10, 1400, 12, '稍重', 3.0, 70.0, '15:05'),
+           ('星空', 11, 2000, 16, '良', 3.2, 80.0, '15:25'), ('青空', 11, 1600, 12, '良', 1.5, 9.0, '15:40')]
+W5 = {"id": None, "fixed": False, "date": D1.strftime('%Y-%m-%d'), "budget": "3000", "mode": "pick", "randAll": False, "stake": "", "payout": "", "other": "", "note": "",
+      "races": [{"form": {"venue": v, "date": D1.strftime('%Y-%m-%d'), "r": str(r), "dist": str(d), "surface": "芝", "baba": bb, "n": str(n), "rows": w5odds(n, t1), "tan1": "",
+                          "s1": str(s1), "s1combo": "", "s5": "", "s5combo": "", "s10": "", "s10combo": "", "start": stt}, "sel": None, "win": "", "picks": None, "man": None}
+                for v, r, d, n, bb, t1, s1, stt in W5RACES]}
 errs = []
 
 
@@ -181,8 +195,8 @@ try:
         ctx.expose_binding('__saveBackup', lambda s, t: None); ctx.expose_binding('__marker', marker)
         ctx.add_init_script(FAKE)
         ctx.add_init_script("document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#fabCol,#planBtn,#kiseBtn,#rvBtn{display:none!important}'; document.head.appendChild(s); });")
-        ctx.add_init_script("if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('tengel.form', %s); localStorage.setItem('tengel.plan', %s); localStorage.setItem('tengel.oshi', %s); }"
-                           % tuple(json.dumps(json.dumps(v, ensure_ascii=False)) for v in (EMPTY, PLAN, OSHI)))
+        ctx.add_init_script("if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('tengel.form', %s); localStorage.setItem('tengel.plan', %s); localStorage.setItem('tengel.oshi', %s); localStorage.setItem('tengel.win5', %s); }"
+                           % tuple(json.dumps(json.dumps(v, ensure_ascii=False)) for v in (EMPTY, PLAN, OSHI, W5)))
         ctx.route('**/__native/autobackup.json', lambda route: route.fulfill(status=404, body='not found'))
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE + '/APP/'); pg.wait_for_timeout(1800); gate(pg); pg.wait_for_timeout(800)
@@ -232,6 +246,39 @@ try:
         shot(pg, 'hp_rec', f'#recList .lrow[data-id="{bid}"]', pad=6)
         tab(pg, 'stats')
         shot(pg, 'hp_stat', '#moneyBody .money-tiles', pad=6)
+        # ---- 単勝5連勝（第4.251版）：予算と 点数・1着ゾーンと 買う 馬・買い目予約・入力中の 印・結果（買い目は 非表示）・金額・思い出 ----
+        tab(pg, 'win5')
+        assert pg.locator('#w5Help').count() == 1, '単勝5連勝の「!」が ない'
+        assert pg.locator('#w5Races .w5race[data-i]').count() == 5, '単勝5連勝の 5レースが 出ない'
+        pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(200)
+        shot(pg, 'hp_w5top', '.w5top')
+        shot(pg, 'hp_w5race', '#w5Races .w5race[data-i="0"]')
+        assert pg.locator('#w5ResCard [data-w5act=reserve]:not([disabled])').count() == 1, '「買い目を予約」が 押せない'
+        shot(pg, 'hp_w5rsv', '#w5ResCard')
+        pg.locator('#w5Races [data-w5act=edit][data-i="0"]').click(); pg.wait_for_timeout(900)      # ① 判定画面で 入れる（入力中の 印）→ 戻る
+        pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(200)
+        shot(pg, 'hp_w5ban', '#w5Banner', pad=6)
+        pg.locator('[data-w5back]').first.click(); pg.wait_for_timeout(900)
+        pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1400)      # ③ 予約 → ④ 結果の 欄（買い目は 非表示から）
+        wb = pg.evaluate("() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind === 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? { id: b.id, picks: b.races.map(r => r.picks) } : null; }")
+        assert wb and all(wb['picks']), wb
+        pg.locator(f'#w5ListCard .w5rec[data-id="{wb["id"]}"] [data-w5act=res]').click(); pg.wait_for_timeout(500)
+        f = pg.locator('#w5ListCard .w5f')
+        assert f.get_attribute('data-mode') == 'result' and f.locator('[data-k=w5blist]').evaluate('e => e.hidden'), '結果の 欄の 買い目が 非表示で ない'
+        for i, pk in enumerate(wb['picks']): f.locator(f'[data-w5w="{i}"]').fill(str(pk[0]))
+        pg.wait_for_timeout(300); nopad(pg)
+        shot_range(pg, 'hp_w5res', '#w5ListCard .w5recs', '.w5rec.open', '.w5f .row')
+        f.locator('[data-w5act=decide]').click(); pg.wait_for_timeout(1400)
+        if pg.locator('#fxOv').count(): pg.evaluate("TengelFx.close()"); pg.wait_for_timeout(600)
+        f = pg.locator('#w5ListCard .w5f')      # ⑤ 金額（記録する／後で入れる）
+        assert f.get_attribute('data-mode') == 'amount', f.get_attribute('data-mode')
+        f.locator('[data-w5k=payout]').fill('128600'); pg.wait_for_timeout(300); nopad(pg)
+        shot_range(pg, 'hp_w5amt', '#w5ListCard .w5recs', '.w5rec.open', '.w5f .row')
+        f.locator('[data-w5act=amt]').click(); pg.wait_for_timeout(1200)
+        pg.locator(f'#w5ListCard .w5rec[data-id="{wb["id"]}"] [data-w5act=res]').click(); pg.wait_for_timeout(500)      # 思い出：決めた 記録を 開いて「思い出のレースに記録する」
+        pg.locator('#w5ListCard .w5f [data-w5act=memtog]').click(); pg.wait_for_timeout(1200)
+        assert pg.locator('#w5ListCard .w5f [data-w5act=memopen]').count() == 1, '思い出の ボタンが 出ない'
+        shot_range(pg, 'hp_w5mem', '#w5ListCard .w5recs', '.w5rec.open', '.w5f .row', '#w5ListCard .w5f .fields,#w5ListCard .w5f .betsee{display:none!important}')
         # ---- 作戦会議：やりたい レースの ボード・推し馬・予約の 欄（出馬表を 読み込んだ あと）----
         tab(pg, 'judge'); hide(pg, False)
         pg.evaluate("() => window.TCPlanOpen()")
