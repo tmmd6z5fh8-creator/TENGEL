@@ -24,7 +24,8 @@ FX_NEW = ((('sgd_film2.mp4', 'sgd_last2.webp', 'sfx_sgd2.m4a'), ('sgd_film.mp4',
           (('sd_film5.mp4', 'sd_last4.webp'), ('sd_film.mp4', 'sd_last.webp', 'sd_film2.mp4', 'sd_last2.webp', 'sd_film3.mp4', 'sd_last3.webp', 'sd_film4.mp4')),
           (('gk_film3.mp4', 'gk_last3.webp', 'sfx_gk2.m4a'), ('gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_gk.m4a')),
           (('gk_film4.mp4', 'gk_last3.webp', 'sfx_gk3.m4a'), ('gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_gk.m4a', 'gk_film3.mp4', 'sfx_gk2.m4a')),
-          (('sfx_sdp2.m4a',), ('sfx_sdp.m4a',)))      # 第4.245版（まさちゃん 2026/11/29 12:36「qで！」）：青白い プチュンの 音は オリジナルの ガガガ振動（kisekae/tc/snd/sfx_sdp_alt.py の Q）
+          (('sfx_sdp2.m4a',), ('sfx_sdp.m4a',)),      # 第4.245版（まさちゃん 2026/11/29 12:36「qで！」）：青白い プチュンの 音は オリジナルの ガガガ振動（kisekae/tc/snd/sfx_sdp_alt.py の Q）
+          (('sfx_sdp3.m4a',), ('sfx_sdp.m4a', 'sfx_sdp2.m4a')))      # 第4.246版（14:24「やっぱり青白プチュンの音、qからpに変更できる？」）：重低音フリーズ（同じ 道具の P）・Q は もとの フォルダに 残す
 #   第4.162版（22:32「一枚目の球体のシーン消して！…鳥居とか文字関係はこのファイルのデータを使って！」）：超神様の 動画・さいごの 1まい・音は 新しい もの（…2）を 使う。
 #   新しい ものが 3つ そろって いる ときは 前の もの（球体の 場面 あり）は 入れない（もとの フォルダには 残す）
 #   第4.163版（11/13 00:15「極ど的中の演出の馬、文字をこのファイルと入れ替えて！」・02:35「ノーマルど的中演出の文字このファイルと入れ替えて！」）：極ど的中（紫電）と

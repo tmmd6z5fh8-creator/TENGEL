@@ -7,6 +7,8 @@
 #      青白い プチュン（極ど的中・チケットの 扉・ルーレットの 高い 方）の 音を オリジナルの「ガガガ振動」（sfx_sdp2.m4a：kisekae/tc/snd/sfx_sdp_alt.py の Q）に。
 #      ズンッ ＋ ガガガガッ（28回／秒・だんだん 小さく）→ 深い ブーン ＋ チリチリ → ギュウン↓ ＋ ガガガ → 0.8秒で きれいに 切れる。電話の スピーカーで 聞こえる 大きさは 前の 音と 同じ。
 #      的中の 演出（kisekae/build_fx.py の SFX['sdp']）と トレーニングセンター（tc_fx.js・tc_app.js）の 両方。前の sfx_sdp.m4a は アプリに 入れない
+#   第4.246版（14:24「やっぱり青白プチュンの音、qからpに変更できる？」）：青白い プチュンは P（重低音フリーズ ＝ sfx_sdp3.m4a：test_v246.py）に かえた。
+#      ここでは Q（sfx_sdp2.m4a）を 記録として 見る（もとの フォルダに 残る・作り直すと 1バイトも 同じ・音の 中身）・アプリには もう 入らない
 #   python3 test_v245.py
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
@@ -77,12 +79,11 @@ print('■ ③ 青白い プチュン（sfx_sdp_alt.py の Q ＝ sfx_sdp2.m4a）
 sd = open('kisekae/tc/snd/sfx_sdp_alt.py', encoding='utf8').read(); gf = open('kisekae/gen_fx.py', encoding='utf8').read(); bf = open('kisekae/build_fx.py', encoding='utf8').read()
 fzt = re.search(r'^FZ_T = dict\(B=([0-9.]+), W=([0-9.]+), Z=([0-9.]+)', gf, re.M); pch = re.search(r'const PCH = \{ dark: ([0-9.]+), len: ([0-9.]+)', fx)
 tt_ = re.search(r'^T_B, T_S, T_W, T_Z, T_D = ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)', sd, re.M)
-check("APP = dict(q='sfx_sdp2.m4a')" in sd and fzt and pch and tt_ and float(tt_.group(2)) == float(fzt.group(1)) and float(tt_.group(3)) == float(fzt.group(2)) and float(tt_.group(4)) == float(fzt.group(3))
+check("APP = dict(q='sfx_sdp2.m4a'" in sd and fzt and pch and tt_ and float(tt_.group(2)) == float(fzt.group(1)) and float(tt_.group(3)) == float(fzt.group(2)) and float(tt_.group(4)) == float(fzt.group(3))
       and float(tt_.group(5)) == 0.8 and float(pch.group(1)) == 0.82 and "return ending(out, T_D, 0.03)" in sd[sd.index('def cand_q'):sd.index('def cand_r')],
       f'Q（ガガガ振動）を アプリの 音に・絵の 時刻（gen_fx.py の FZ_T：青い 画面 {fzt.group(1) if fzt else None}・線 {fzt.group(2) if fzt else None}・ちぢむ {fzt.group(3) if fzt else None}）と 同じ・0.8秒で cos で 切る（真っ暗 0.82秒の すぐ 前）')
-check("sd='sfx_sd.m4a', sdp='sfx_sdp2.m4a'," in bf and nocom(fx).count("'sfx_sdp2.m4a'") == 3 and "'sfx_sdp2.m4a', 'tc_se_doon.m4a', 'tc_se_boom" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp2.m4a']);" in ap
-      and 'sfx_sdp.m4a' not in nocom(fx) + ap,
-      '的中の 演出（build_fx.py の SFX.sdp：極ど的中）・トレーニングセンター（チケットの 扉・ルーレットの 高い 方・先に 読む 音）は ぜんぶ 新しい 音')
+check("sd='sfx_sd.m4a', sdp='sfx_sdp3.m4a'," in bf and 'sfx_sdp.m4a' not in nocom(fx) + ap and "'sfx_sdp2.m4a'" not in nocom(fx) + ap,
+      '的中の 演出（build_fx.py の SFX.sdp：極ど的中）・トレーニングセンター（チケットの 扉・ルーレットの 高い 方・先に 読む 音）に 前の sfx_sdp.m4a は ない（第4.246版から P ＝ sfx_sdp3.m4a：test_v246）')
 FXM = os.path.join(W, 'ios', 'fx_assets')
 if os.path.isfile(os.path.join(FXM, 'sfx_sdp2.m4a')):
     tmp = tempfile.mkdtemp()
@@ -90,9 +91,9 @@ if os.path.isfile(os.path.join(FXM, 'sfx_sdp2.m4a')):
     check(sha(os.path.join(tmp, 'sfx_sdp2.m4a')) == sha(os.path.join(FXM, 'sfx_sdp2.m4a')), '作り直すと 1バイトも 同じ（もとの フォルダの sfx_sdp2.m4a）')
     shutil.rmtree(tmp, ignore_errors=True)
     lfx = os.path.join(W, 'ios', 'lite', 'fx_assets'); ffs = os.listdir(FXM)
-    check(os.path.isfile(os.path.join(lfx, 'sfx_sdp2.m4a')) and sha(os.path.join(lfx, 'sfx_sdp2.m4a')) == sha(os.path.join(FXM, 'sfx_sdp2.m4a')) and not os.path.exists(os.path.join(lfx, 'sfx_sdp.m4a'))
-          and os.path.isfile(os.path.join(FXM, 'sfx_sdp.m4a')) and 'sfx_sdp.m4a' in AD.superseded('fx_assets', ffs) and 'sfx_sdp2.m4a' not in AD.superseded('fx_assets', ffs),
-          '軽い 版にも 同じ ファイル・前の sfx_sdp.m4a は アプリに 入らない（もとの フォルダには 残す：assets_dir の FX_NEW）')
+    check(not os.path.exists(os.path.join(lfx, 'sfx_sdp2.m4a')) and not os.path.exists(os.path.join(lfx, 'sfx_sdp.m4a')) and os.path.isfile(os.path.join(FXM, 'sfx_sdp.m4a'))
+          and {'sfx_sdp.m4a', 'sfx_sdp2.m4a'} <= AD.superseded('fx_assets', ffs),
+          '前の sfx_sdp.m4a も Q の sfx_sdp2.m4a も アプリ・軽い 版に 入らない（第4.246版から P）・もとの フォルダには 残す（assets_dir の FX_NEW）')
     import amb
     from scipy.signal import hilbert
     q = loud.read(os.path.join(FXM, 'sfx_sdp2.m4a')); qm = loud.mono(q); prev = loud.read(os.path.join(FXM, 'sfx_sdp.m4a'))

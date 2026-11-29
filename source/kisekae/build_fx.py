@@ -38,8 +38,9 @@ ASSETS = dict(bcxhbh='bcx_hb_head.webp', bcxhbf='bcx_hb_fore.webp', bcxhbl='bcx_
 SFX = dict(hit_push='sfx_hit_push.m4a', hit='sfx_hit.m4a', big_push='sfx_big_push.m4a', big='sfx_big.m4a', fz_push='sfx_fz_push.m4a',
            sgd='sfx_sgd2.m4a',                                                                                               # 第5弾：超神様的中の 音（16.5）。第4.162版：新しい 動画の 音（前の sfx_sgd.m4a は 入れない）・
                                                                                                                              #  プレミアム（pc）・超プレミアム（zp）・超プレミアム神様（spg・spg_up）の 音は なし
-           sd='sfx_sd.m4a', sdp='sfx_sdp2.m4a',                                                                              # 第4.66版：ど的中・紫電の 音・第4.71版：押した 瞬間の プチュンの 音
+           sd='sfx_sd.m4a', sdp='sfx_sdp3.m4a',                                                                              # 第4.66版：ど的中・紫電の 音・第4.71版：押した 瞬間の プチュンの 音
                                                                                                                              #  第4.245版（まさちゃん 2026/11/29 12:36「qで！」）：プチュンは テンゲルの オリジナル「ガガガ振動」（sfx_sdp2.m4a：kisekae/tc/snd/sfx_sdp_alt.py の Q・低音と 振動）。前の sfx_sdp.m4a は 入れない
+                                                                                                                             #  第4.246版（14:24「やっぱり青白プチュンの音、qからpに変更できる？」）：同じ 道具の P「重低音フリーズ」（sfx_sdp3.m4a）に かえた。Q の sfx_sdp2.m4a は 入れない（もとの フォルダには 残す）
            nd='sfx_nd.m4a', ndt='sfx_ndt.m4a',                                                                               # 第4.77版：ノーマルど的中の 音・第4.79版：押した 瞬間の 音
            gk='sfx_gk3.m4a')                                                                                                 # 第4.117版：神様極的中の 音。第4.215版：寄りを ゆっくりに した 動画（第15稿）の 時刻の 音（前の sfx_gk.m4a は 入れない）
                                                                                                                              #  第4.216版：寄りを 1つ 0.6秒に した 動画（第16稿）の 時刻の 音（前の sfx_gk2.m4a は 入れない）

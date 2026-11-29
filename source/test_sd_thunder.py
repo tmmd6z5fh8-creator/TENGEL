@@ -131,7 +131,7 @@ else:
     print('  ※ まさちゃんの 3D（SD_THUNDER_GLB）が ない ので、3D の 確かめは しない（CI）')
 
 print('■ アプリ（極ど的中の 動画の 名前）')
-check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp2.m4a'
+check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp3.m4a'
       and NEW in BF.ASSET_FILES and 'sd_film4.mp4' not in BF.ASSET_FILES and len(BF.ASSET_FILES) == 23,
       f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前の まま（sd_last4.webp・sfx_sd.m4a・sfx_sdp.m4a）・ファイルの 数は 前と 同じ（{len(BF.ASSET_FILES)}こ）')
 B = BF.bundle()
@@ -143,7 +143,7 @@ S = assets_dir.superseded
 allf = {'sd_film.mp4', 'sd_last.webp', 'sd_film2.mp4', 'sd_last2.webp', 'sd_film3.mp4', 'sd_last3.webp', 'sd_film4.mp4', 'sd_last4.webp', 'sfx_sd.m4a'}
 olds = allf - {'sd_film4.mp4', 'sd_last4.webp', 'sfx_sd.m4a'}
 check(S('fx_assets', allf | {NEW}) == olds | {'sd_film4.mp4'} and S('fx_assets', allf) == olds and S('fx_assets', (allf | {NEW}) - {'sd_last4.webp'}) == olds - {'sd_film3.mp4', 'sd_last3.webp'}
-      and len(assets_dir.FX_NEW) == 12,      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ
+      and len(assets_dir.FX_NEW) == 13,      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
       f'アプリに 入れない もの（assets_dir.superseded）：{NEW} と sd_last4.webp が そろって いる とき、前の 動画（…4 まで）と 前の さいごの 1まい（…3 まで）を 入れない（もとの フォルダには 残す）')
 import lite_assets as LA
 # 第4.216版：神様極的中の 第16稿（gk_film4.mp4）も さいごの 1まいは 前の まま（gk_last3.webp）

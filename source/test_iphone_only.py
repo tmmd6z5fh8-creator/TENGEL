@@ -339,7 +339,7 @@ if r.returncode == 0:
         check(all(f in res for f in _pu + _ps) and 'tc_push.webp' not in res and os.path.exists(os.path.join(_ad.master('tc_assets'), 'tc_push.webp'))
               and all(_h(os.path.join(RES, f)) == _h(os.path.join(_ad.master('tc_assets'), f)) for f in _pu + _ps if f in res) and len(set(_pz)) == 1 and _pz and _pz[0][0] == 660
               and 40e3 < _sz([f for f in _pu if f in res]) < 120e3 and 30e3 < _sz([f for f in _ps if f in res]) < 90e3
-              and 'sfx_sdp2.m4a' in res and 'sfx_sdp.m4a' not in res and 'sfx_big.m4a' in res and "'tc_push_cap.webp'" in _tb and "'tc_push_base.webp'" in _tb and 'tc_push.webp' not in _tb
+              and 'sfx_sdp3.m4a' in res and 'sfx_sdp2.m4a' not in res and 'sfx_sdp.m4a' not in res and 'sfx_big.m4a' in res and "'tc_push_cap.webp'" in _tb and "'tc_push_base.webp'" in _tb and 'tc_push.webp' not in _tb
               and 'pcOpen' in _tb and "querySelector('.pc')" in _tb and 'puchun: true' in _tb and _ix.count('<div class=\\"pc\\"') + _ix.count('<div class="pc"') == 1,
               f'第4.159版：お世話の あとの PUSH の 絵 2まい（赤い ボタン・黒い 台：{_pz[0] if _pz else None}・{_sz([f for f in _pu if f in res]) / 1e3:.0f}KB）と 音 3つ（{_sz([f for f in _ps if f in res]) / 1e3:.0f}KB）が 入る（もとと 同じ 中身）・'
               f'はじめの 1まい（tc_push.webp）は 入らない・プチュンと デカ的中の 音は 的中の 演出の もの（sfx_sdp・sfx_big）・プチュンの 部品（.pc）は 的中の 演出の 束に 1つ（それを 使う）')

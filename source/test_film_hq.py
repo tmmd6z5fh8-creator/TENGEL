@@ -73,7 +73,7 @@ GK_OLD = {'gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_g
 GK_215 = {'gk_film.mp4', 'gk_last.webp', 'gk_film2.mp4', 'gk_last2.webp', 'sfx_gk.m4a'}
 check(S('fx_assets', allf) == {'sd_film3.mp4', 'sd_last3.webp', 'nd_film3.mp4', 'nd_last3.webp'} | GK_OLD and S('fx_assets', allf - {'sd_last4.webp'}) == {'nd_film3.mp4', 'nd_last3.webp'} | GK_OLD
       and S('fx_assets', allf - {'gk_film4.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp', 'nd_film3.mp4', 'nd_last3.webp'} | GK_215 and S('fx_assets', allf - {'sfx_gk3.m4a'}) == S('fx_assets', allf - {'gk_film4.mp4'})
-      and S('fx_assets', allf - {'gk_film4.mp4', 'gk_film3.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp', 'nd_film3.mp4', 'nd_last3.webp', 'gk_film.mp4', 'gk_last.webp'} and len(assets_dir.FX_NEW) == 12,      # 第4.245版：青白い プチュン（sfx_sdp2.m4a）で 1つ ふえた
+      and S('fx_assets', allf - {'gk_film4.mp4', 'gk_film3.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp', 'nd_film3.mp4', 'nd_last3.webp', 'gk_film.mp4', 'gk_last.webp'} and len(assets_dir.FX_NEW) == 13,      # 第4.245版：青白い プチュン（sfx_sdp2.m4a）で 1つ ふえた・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
       'アプリに 入れない もの（assets_dir.superseded）：3倍の 動画と さいごの 1まいが そろって いる 組 だけ、前の もの（…3・神様極的中の 前の もの）を 入れない（そろって いない 組は 前の ものを 使う）。'
       '第4.215版：神様極的中は 新しい 動画・さいごの 1まい・音の 3つが そろって いる とき だけ 前の もの（…2・はじめの もの・前の 音 sfx_gk.m4a）を 入れない（そろわなければ …2 と 前の 音）。'
       '第4.216版：…4 の 動画と 音 sfx_gk3 が そろえば …3 と sfx_gk2 も 入れない（そろわなければ …3 の 組）')
