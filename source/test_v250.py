@@ -86,6 +86,8 @@ check("if (!cur.quiet && pkOn(cur.kind)) { pkTap(cur.kind); return; }" in fx and
       and "if (!cur || cur.phase !== 'reveal' || cur.on || cur.pk === 1) return;" in fx,
       'fx.js：押した 瞬間に プチュン（pkTap）→ 0.043秒 真っ黒の 下で 幕 → 神様極的中は 1.17秒に 動画 → 1.67秒 黒い 幕を 消して 超神様は 動画（pkFilm）・プチュンの 間は 動画の 知らせを 見ない・とじると 時計も 消す')
 gkl = KK.gk_layers('{{BOARD}}', 'gk_last3.webp'); gkc = KK.gk_css()
+check('プチュンと 画面が 消えて 真っ暗に なり、暗闇から' in B['reveal']['gk'] and 'プチュンと 画面が 消えて 真っ暗に なり、金色の 爆発から' in B['reveal']['sgd'] and '押した ボタンが 光って' not in B['reveal']['gk'],
+      '読み上げの 文（VoiceOver）も はじめは プチュン（超神様的中・神様極的中）')
 check('ndt' not in gkl and 'ndt' not in re.sub(r'/\*.*?\*/', '', gkc, flags=re.S) and '{{PZ}}' not in gkl and not hasattr(KK, 'TAP') and '.ov.fz.gk:not(.go):not(.still) *{animation-play-state:paused!important}' in gkc,
       '神様極的中の 押した 画面（.ndt）は 幕にも CSS にも ない（kisekae/kami_kiwami.py）')
 check("'tc_se_gk_pchun2.m4a'" in tcfx and (not os.path.isdir(AD.master('tc_assets')) or 'tc_se_gk_pchun2.m4a' in AD.expected('tc_assets')) and 'tc_se_gk_pchun2.m4a' not in BF.ASSET_FILES,

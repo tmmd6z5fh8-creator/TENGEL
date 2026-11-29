@@ -239,13 +239,12 @@ if os.path.isdir(fxd) and all(os.path.isfile(os.path.join(fxd, f)) for f in NEW)
     if assets_dir.is_lite('fx_assets'):
         man = assets_dir.manifest('fx_assets'); lt = assets_dir.lite('fx_assets'); fl = man['files']
         want4 = (1, 'h264', 'High', 1170, 2532, 'yuv420p', '30/1', 315, True)      # 第4.171版：アプリに 入るのは 3倍の …4（くわしくは test_film_hq.py）・第4.195版：極ど的中の 動画は …5（test_sd_thunder.py）
-        check(all(f in fl and os.path.isfile(os.path.join(lt, f)) for f in NOW) and not any(f in fl or os.path.exists(os.path.join(lt, f)) for f in list(OLD) + NEW + ['sd_film4.mp4']) and assets_dir.stale('fx_assets') == ''
-              and fl['sd_film5.mp4']['p'] == 'crf24-slow-tail30:23/20:22/10:21' and fl['nd_film4.mp4']['p'] == 'crf24-slow-cut180' and all(fl[f]['how'] == 'film' for f in ('sd_film5.mp4', 'nd_film4.mp4'))
-              and probe(os.path.join(lt, 'sd_film5.mp4')) == want4 and probe(os.path.join(lt, 'nd_film4.mp4')) == want4[:7] + (180, True)      # 第4.175版：ノーマルど的中は 極ど的中の 入りに 使う はじめの 180コマ だけ（test_film_hq.py）
-              and all(os.path.getsize(os.path.join(lt, f)) < os.path.getsize(os.path.join(fxd, f)) * .85 for f in ('sd_film5.mp4', 'nd_film4.mp4'))
-              and all(md5(os.path.join(lt, f)) == md5(os.path.join(fxd, f)) for f in ('sd_last4.webp', 'nd_last4.webp')),
-              f'軽い 版：第4.171版の 3倍の 4つ（第4.195版：極ど的中の 動画は …5）だけ（前の 12こと …4 の 極ど的中の 動画は ない）・動画は CRF 24（さいごの 30コマは 少しずつ きれいに）・形は もとと 同じ（極ど的中 {os.path.getsize(os.path.join(lt, "sd_film5.mp4")) / 1e6:.2f}MB・'
-              f'ノーマルど的中 {os.path.getsize(os.path.join(lt, "nd_film4.mp4")) / 1e6:.2f}MB・さいごの 1まい {os.path.getsize(os.path.join(lt, "sd_last4.webp")) / 1e3:.0f}KB・{os.path.getsize(os.path.join(lt, "nd_last4.webp")) / 1e3:.0f}KB）')
+        check(all(f in fl and os.path.isfile(os.path.join(lt, f)) for f in NOW[:2]) and not any(f in fl or os.path.exists(os.path.join(lt, f)) for f in list(OLD) + NEW + ['sd_film4.mp4'] + NOW[2:]) and assets_dir.stale('fx_assets') == ''
+              and fl['sd_film5.mp4']['p'] == 'crf24-slow-tail30:23/20:22/10:21' and fl['sd_film5.mp4']['how'] == 'film' and probe(os.path.join(lt, 'sd_film5.mp4')) == want4
+              and os.path.getsize(os.path.join(lt, 'sd_film5.mp4')) < os.path.getsize(os.path.join(fxd, 'sd_film5.mp4')) * .85
+              and md5(os.path.join(lt, 'sd_last4.webp')) == md5(os.path.join(fxd, 'sd_last4.webp')),      # 第4.250版：ノーマルど的中の 動画・さいごの 1まいは 軽い 版に 入れない（assets_dir.py の FX_GONE）
+              f'軽い 版：第4.171版の 3倍の 極ど的中（第4.195版：動画は …5）だけ（前の 12こと …4 の 極ど的中の 動画は ない・第4.250版：ノーマルど的中の 動画と さいごの 1まいも ない）・動画は CRF 24（さいごの 30コマは 少しずつ きれいに）・'
+              f'形は もとと 同じ（極ど的中 {os.path.getsize(os.path.join(lt, "sd_film5.mp4")) / 1e6:.2f}MB・さいごの 1まい {os.path.getsize(os.path.join(lt, "sd_last4.webp")) / 1e3:.0f}KB）')
     else:
         print('  ※ 軽い 版（ios/lite/fx_assets）が ない ので、その 確かめは しない')
 else:

@@ -905,7 +905,7 @@ try:
         pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=3)); pg.wait_for_timeout(300)
         pg.evaluate("window.__fxEv = []"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(150)
         gk0 = pg.evaluate("(() => { const o = document.querySelector('#fxOv .ov.gk'); const h = getComputedStyle(o.querySelector('.hb')); const cv = document.querySelector('#fxOv canvas.fxpk'); return { cls: o.className, bg: getComputedStyle(o).backgroundColor, hb: h.visibility === 'hidden' || h.opacity === '0', img: [...o.querySelectorAll('img')].map(i => i.src.split('/').pop()), ndt: document.querySelectorAll('#fxOv .ndt, #fxOv .pressed').length, cv: !!cv, cz: cv ? getComputedStyle(cv).zIndex : '', pk: TengelFx.current().pk, push: document.querySelectorAll('#fxOv .pbox .push').length, sr: (o.querySelector('.sr') || {}).textContent || '', oz: getComputedStyle(o).zIndex }; })()")
-        check('fz' in gk0['cls'] and gk0['bg'] == 'rgb(0, 0, 0)' and gk0['hb'] and gk0['img'] == ['gk_last3.webp'] + (['pb_default.webp'] if PIC else []) and gk0['ndt'] == 0 and gk0['cv'] and gk0['cz'] == '90' and gk0['pk'] == 1 and gk0['push'] == 0 and '神様極的中' in gk0['sr'] and gk0['oz'] == '31',
+        check('fz' in gk0['cls'] and gk0['bg'] == 'rgb(0, 0, 0)' and gk0['hb'] and gk0['img'] == ['gk_last3.webp'] and gk0['ndt'] == 0 and gk0['cv'] and gk0['cz'] == '90' and gk0['pk'] == 1 and gk0['push'] == 0 and '神様極的中' in gk0['sr'] and gk0['oz'] == '31',
               f'神様極的中（第4.250版）：押すと 激馬熱馬の プチュン（いちばん 上の 黒い 幕と 赤金の 線）・押した 画面（.ndt・押された PUSH）は なし・黒い 幕・ボードは まだ・絵は 動画の 最後の 1枚 だけ（{gk0}）')
         if HAVE_GK:
             pg.wait_for_function("() => (TengelFx.current() || {}).film === 1", timeout=6000)
