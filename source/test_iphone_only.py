@@ -304,7 +304,7 @@ if r.returncode == 0:
         _evs = set(re.findall(r"\bev\([^;]{0,60}?,\s*'([a-z0-9_]+)'", _care))
         _zr = re.search(r"const ZR = \{([^}]*)\}", _care); _evs |= set(re.findall(r"\['([a-z]+)',", _zr.group(1))) if _zr else set(); _evs.add('tilt')      # 撫でた 場所ごとの 反応（ev(tt, rk)）
         _skip = dict((k, v) for k, v, _q in re.findall(r"(\w+): (null|'(\w+)')", re.search(r"const SE_SKIP = \{([^}]*)\}", _tapp).group(1)))
-        _want = set(re.findall(r"tc_se_([a-z0-9_]+)\.m4a", _tall))
+        _want = set(re.findall(r"tc_se_([a-z0-9_]+)\.m4a", re.sub(r'(?m)^\s*//.*$', '', _tall)))      # 第4.245版：コメントの 行は 数えない（前の 音の 名前の 記録：tc_fx.js の tc_se_gk_pchun.m4a）
         for _e in _evs:
             if _e == 'slot': _want |= {f'slot_{i}' for i in range(1, 11)}
             elif _e == 'bite': _want |= {'bite_apple', 'bite_carrot'}
@@ -318,7 +318,7 @@ if r.returncode == 0:
               and _skip.get('unlock') == "'piron'" and _skip.get('callcool') == 'null' and sorted(_ad.TC_GONE) == sorted(f'tc_se_{g}.m4a' for g in _gone)
               and open(os.path.join(_ad.master('tc_assets'), 'tc_se_unlock.m4a'), 'rb').read() == open(os.path.join(RES, 'tc_se_piron.m4a'), 'rb').read()
               and not re.search(r"mode: 'sleep'|ev\(tt, '(flop|goron|lie)'\)|TEST\.wake|wake\(\)", _tall) and 'ごろん' not in open(os.path.join(RES, 'tc_bundle.js'), encoding='utf8').read(),
-              f'第4.156版：トレーニングセンターの 音は 鳴らす もの と 入って いる もの が 同じ（{len(_got)}こ〈第4.159版：＋4＝プフォ・デデーン・キュインキュイーン・ドーン／−1＝ルーレットの 前の 確定の 音・第4.165版：＋2＝ポイント特化ゾーンの 上乗せ・失敗・第4.171版：＋1＝ルーレットの 高い 方の 爆発・第4.173版：＋14＝お世話チャレンジの 台（玉・釘・コップ・はずれ・保留・かぎ・馬バレ 6色）・第4.175版：＋3＝激馬熱馬（プチュン・天国・テデーン）〉・足りない {sorted(_want - _got)}・あまり {sorted(_got - _want)}）・'
+              f'第4.156版：トレーニングセンターの 音は 鳴らす もの と 入って いる もの が 同じ（{len(_got)}こ〈第4.159版：＋4＝プフォ・デデーン・キュインキュイーン・ドーン／−1＝ルーレットの 前の 確定の 音・第4.165版：＋2＝ポイント特化ゾーンの 上乗せ・失敗・第4.171版：＋1＝ルーレットの 高い 方の 爆発・第4.173版：＋14＝お世話チャレンジの 台（玉・釘・コップ・はずれ・保留・かぎ・馬バレ 6色）・第4.175版：＋3＝激馬熱馬（プチュン・天国・テデーン）・第4.245版：激馬熱馬の プチュンを オリジナル（gk_pchun2）に 入れかえ〉・足りない {sorted(_want - _got)}・あまり {sorted(_got - _want)}）・'
               f'横に なる 動きの 音（flop・goron・lie）と 使わない 音（hop・unlock＝piron と 同じ 中身）は 入れない（もとの フォルダには 残る）・馬を 横に する コードと「ごろん」の 字は ない')
         # 第4.158版（まさちゃん 2026/11/12 08:59「このルーレットの神様馬、目が怖いから金色に光らせて！あと、画像がなんかまだらに色がついてるから綺麗にできる？」・09:00「幻の馬のルーレットは、目を紫に光らせて！」）：
         #   ルーレットの 絵は きれいに した 新しい 絵 12まい（rt_<絵>_<部品>2.webp：kisekae/tc/rt_clean.py）。前の 12まい（rt_<絵>_<部品>.webp）は 入れない（もとの フォルダには 残す）
