@@ -3,6 +3,10 @@
 #   ① 激馬熱馬の プチュンの 音を テンゲルの オリジナル「電撃ブラックアウト」（tc_se_gk_pchun2.m4a：kisekae/tc/snd/sfx_pchun_alt.py の A）に。
 #      見本の 音も 測った 数字も 使わない・流れ（0秒で 線と いっしょ・1.67秒で 切れる）と 大きさ（−17.6 dBA）は 前と 同じ・切れる 所は なめらか（0.04秒 cos）＋ 切れた あとの こだまは すぐ 消す
 #   ② 前の 音（tc_se_gk_pchun.m4a）は アプリに 入れない（もとの フォルダには 残す）・PUSH も お世話チャレンジの 馬バレも 新しい 音（tc_fx.js の GK.sePc・tc_drop.js の gk_pchun2・tc_app.js の GEKI_SE）
+#   ③ 12:07「もう一つの方は！」→ 12:24「青白いプチュン違うやつ何個か出してみて！低音が入ってる方がいいな！あと振動音！」→ 12:36「qで！」：
+#      青白い プチュン（極ど的中・チケットの 扉・ルーレットの 高い 方）の 音を オリジナルの「ガガガ振動」（sfx_sdp2.m4a：kisekae/tc/snd/sfx_sdp_alt.py の Q）に。
+#      ズンッ ＋ ガガガガッ（28回／秒・だんだん 小さく）→ 深い ブーン ＋ チリチリ → ギュウン↓ ＋ ガガガ → 0.8秒で きれいに 切れる。電話の スピーカーで 聞こえる 大きさは 前の 音と 同じ。
+#      的中の 演出（kisekae/build_fx.py の SFX['sdp']）と トレーニングセンター（tc_fx.js・tc_app.js）の 両方。前の sfx_sdp.m4a は アプリに 入れない
 #   python3 test_v245.py
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
@@ -66,6 +70,46 @@ if HAVE:
     # 電話の スピーカーでも 聞こえる（250Hz より 下を 切っても 大きさが ほぼ 同じ）
     ph = amb.hp(amb.hp(m, 250, 2), 250, 2)
     check(loud.dba(ph, SR) >= loud.dba(m, SR) - 1.5, f'電話の スピーカー（250Hz より 下を 切る）でも {loud.dba(ph, SR):.1f} dBA（全体 {loud.dba(m, SR):.1f}）')
+else:
+    print('  （もとの フォルダに 音が ない ので とばす）')
+
+print('■ ③ 青白い プチュン（sfx_sdp_alt.py の Q ＝ sfx_sdp2.m4a）')
+sd = open('kisekae/tc/snd/sfx_sdp_alt.py', encoding='utf8').read(); gf = open('kisekae/gen_fx.py', encoding='utf8').read(); bf = open('kisekae/build_fx.py', encoding='utf8').read()
+fzt = re.search(r'^FZ_T = dict\(B=([0-9.]+), W=([0-9.]+), Z=([0-9.]+)', gf, re.M); pch = re.search(r'const PCH = \{ dark: ([0-9.]+), len: ([0-9.]+)', fx)
+tt_ = re.search(r'^T_B, T_S, T_W, T_Z, T_D = ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)', sd, re.M)
+check("APP = dict(q='sfx_sdp2.m4a')" in sd and fzt and pch and tt_ and float(tt_.group(2)) == float(fzt.group(1)) and float(tt_.group(3)) == float(fzt.group(2)) and float(tt_.group(4)) == float(fzt.group(3))
+      and float(tt_.group(5)) == 0.8 and float(pch.group(1)) == 0.82 and "return ending(out, T_D, 0.03)" in sd[sd.index('def cand_q'):sd.index('def cand_r')],
+      f'Q（ガガガ振動）を アプリの 音に・絵の 時刻（gen_fx.py の FZ_T：青い 画面 {fzt.group(1) if fzt else None}・線 {fzt.group(2) if fzt else None}・ちぢむ {fzt.group(3) if fzt else None}）と 同じ・0.8秒で cos で 切る（真っ暗 0.82秒の すぐ 前）')
+check("sd='sfx_sd.m4a', sdp='sfx_sdp2.m4a'," in bf and nocom(fx).count("'sfx_sdp2.m4a'") == 3 and "'sfx_sdp2.m4a', 'tc_se_doon.m4a', 'tc_se_boom" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp2.m4a']);" in ap
+      and 'sfx_sdp.m4a' not in nocom(fx) + ap,
+      '的中の 演出（build_fx.py の SFX.sdp：極ど的中）・トレーニングセンター（チケットの 扉・ルーレットの 高い 方・先に 読む 音）は ぜんぶ 新しい 音')
+FXM = os.path.join(W, 'ios', 'fx_assets')
+if os.path.isfile(os.path.join(FXM, 'sfx_sdp2.m4a')):
+    tmp = tempfile.mkdtemp()
+    subprocess.run(['python3', 'kisekae/tc/snd/sfx_sdp_alt.py', tmp, 'app'], check=True, stdout=subprocess.DEVNULL)
+    check(sha(os.path.join(tmp, 'sfx_sdp2.m4a')) == sha(os.path.join(FXM, 'sfx_sdp2.m4a')), '作り直すと 1バイトも 同じ（もとの フォルダの sfx_sdp2.m4a）')
+    shutil.rmtree(tmp, ignore_errors=True)
+    lfx = os.path.join(W, 'ios', 'lite', 'fx_assets'); ffs = os.listdir(FXM)
+    check(os.path.isfile(os.path.join(lfx, 'sfx_sdp2.m4a')) and sha(os.path.join(lfx, 'sfx_sdp2.m4a')) == sha(os.path.join(FXM, 'sfx_sdp2.m4a')) and not os.path.exists(os.path.join(lfx, 'sfx_sdp.m4a'))
+          and os.path.isfile(os.path.join(FXM, 'sfx_sdp.m4a')) and 'sfx_sdp.m4a' in AD.superseded('fx_assets', ffs) and 'sfx_sdp2.m4a' not in AD.superseded('fx_assets', ffs),
+          '軽い 版にも 同じ ファイル・前の sfx_sdp.m4a は アプリに 入らない（もとの フォルダには 残す：assets_dir の FX_NEW）')
+    import amb
+    from scipy.signal import hilbert
+    q = loud.read(os.path.join(FXM, 'sfx_sdp2.m4a')); qm = loud.mono(q); prev = loud.read(os.path.join(FXM, 'sfx_sdp.m4a'))
+    phone = lambda v: loud.dba(amb.hp(amb.hp(loud.mono(v), 250, 2), 250, 2), SR)
+    check(0.95 <= q.shape[1] / SR <= 1.1 and abs(phone(q) - phone(prev)) <= 0.7 and float(np.abs(q).max()) <= 0.62,
+          f'長さ {q.shape[1] / SR:.2f}秒・電話の スピーカーで 聞こえる 大きさ {phone(q):.1f} dBA（前の 音 {phone(prev):.1f}）・山 {float(np.abs(q).max()):.2f}（m4a で 0.62 まで）')
+    sp = np.abs(np.fft.rfft(qm)) ** 2; fr = np.fft.rfftfreq(len(qm), 1 / SR); low = sp[fr < 150].sum() / sp.sum()
+    sp0 = np.abs(np.fft.rfft(loud.mono(prev))) ** 2; fr0 = np.fft.rfftfreq(len(loud.mono(prev)), 1 / SR); low0 = sp0[fr0 < 150].sum() / sp0.sum()
+    check(low >= 0.6 and low > low0 + 0.2, f'低音が 入って いる：150Hz より 下の 音の 割合 {low:.0%}（前の 音 {low0:.0%}）')
+    seg = amb.bp(qm[:int(0.42 * SR)], 250, 1600, 2); env = np.abs(hilbert(seg)); env = env - env.mean()
+    es = np.abs(np.fft.rfft(env * np.hanning(len(env)))); ef = np.fft.rfftfreq(len(env), 1 / SR)
+    band = (ef >= 20) & (ef <= 36); rest = (ef >= 4) & (ef <= 120) & ~band
+    fpk = float(ef[band][np.argmax(es[band])])
+    check(es[band].max() >= 3 * np.median(es[rest]) and 24 <= fpk <= 32, f'振動音：はじめの 0.42秒の 大きさが 1秒に {fpk:.0f}回 ゆれる（ガガガガッ：28回／秒）')
+    lv = lambda a, b: 10 * np.log10(np.mean(qm[int(a * SR):int(b * SR)] ** 2) + 1e-12)
+    topq = max(lv(i * 0.01, i * 0.01 + 0.06) for i in range(80))
+    check(lv(0.70, 0.78) - topq >= -14 and lv(0.84, 0.98) - topq <= -38, f'0.8秒で きれいに 切れる：切れる 前（0.70〜0.78）{lv(0.70, 0.78) - topq:.1f} dB → あと（0.84〜0.98）{lv(0.84, 0.98) - topq:.1f} dB')
 else:
     print('  （もとの フォルダに 音が ない ので とばす）')
 

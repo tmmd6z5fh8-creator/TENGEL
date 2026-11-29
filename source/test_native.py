@@ -982,8 +982,8 @@ try:
                 check(srcs == ['sd_last4.webp'] and po.locator('.ov.sd .pc .pcl').count() == 1 and po.locator('.ov.sd .pc .pca path').count() > 20
                       and po.locator('.ov.sd .sdC, .ov.sd .sdlogo, .ov.sd .sdbt, .ov.sd .sdar').count() == 0
                       and pg.evaluate("window.__FX.css.includes('fxsdBoard .5s cubic-bezier(.2,.9,.3,1.1) 10.05s both')") and pg.evaluate("window.__FX.t.SD") == 9.9
-                      and pg.evaluate("window.__FX.art.sd") == ['sd_last4.webp'] and pg.evaluate("window.__FX.t.SDS") == {'FROM': 9.8, 'WAIT': 1.0} and pg.evaluate("window.__FX.sfx.sdp") == 'sfx_sdp.m4a',
-                      f'紫電（第4.71版）：絵は 最後の 1枚 だけ（{srcs}）・押した 瞬間の プチュンは ど的中と 同じ 部品・音は sfx_sdp・ボードは 10.05秒')
+                      and pg.evaluate("window.__FX.art.sd") == ['sd_last4.webp'] and pg.evaluate("window.__FX.t.SDS") == {'FROM': 9.8, 'WAIT': 1.0} and pg.evaluate("window.__FX.sfx.sdp") == 'sfx_sdp2.m4a',      # 第4.245版：オリジナルの ガガガ振動
+                      f'紫電（第4.71版）：絵は 最後の 1枚 だけ（{srcs}）・押した 瞬間の プチュンは ど的中と 同じ 部品・音は sfx_sdp2（第4.245版：ガガガ振動）・ボードは 10.05秒')
             pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         pg.evaluate("TengelFx._rand = null")
         # 着せ替えの テーマで：超神様的中（第4.162版：前は プレミアムど的中で ためして いた）の ボードは その テーマの ど的中の 形（第4弾・16.4）

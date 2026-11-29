@@ -136,7 +136,7 @@ else:
 
 print('■ アプリ（新しい 動画の 名前）')
 import build_fx as BF
-check([BF.FILMS['sd_film'], BF.STILL['sd_last'], BF.FILMS['nd_film'], BF.STILL['nd_last']] == NOW and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['nd'] == 'sfx_nd.m4a' and BF.SFX['sdp'] == 'sfx_sdp.m4a' and BF.SFX['ndt'] == 'sfx_ndt.m4a'
+check([BF.FILMS['sd_film'], BF.STILL['sd_last'], BF.FILMS['nd_film'], BF.STILL['nd_last']] == NOW and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['nd'] == 'sfx_nd.m4a' and BF.SFX['sdp'] == 'sfx_sdp2.m4a' and BF.SFX['ndt'] == 'sfx_ndt.m4a'
       and BF.ART['sd'] == ['sd_last4.webp'] and BF.ART['nd'] == [] and len(BF.ASSET_FILES) == 23 and all(f in BF.ASSET_FILES for f in NOW if f != 'nd_last4.webp') and 'nd_last4.webp' not in BF.ASSET_FILES and not [f for f in BF.ASSET_FILES if f in OLD or f in NEW],
       f'アプリに 入れる ファイル（{len(BF.ASSET_FILES)}こ）：極ど的中と ノーマルど的中は 新しい 動画と さいごの 1まい（第4.171版：3倍の …4・第4.195版：極ど的中の 動画は …5 ＝ {"・".join(NOW)}）・音は 前と 同じ・前の 12こ（はじめの もの・…2・…3）は 入れない'
       '・第4.175版：ノーマルど的中の さいごの 1まい（nd_last4.webp）は アプリに 入れない（もう 出ない 絵：もとの フォルダには 残す）')

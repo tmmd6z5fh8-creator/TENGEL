@@ -8,6 +8,7 @@
 #   Z デジタルフリーズ：ビビッ（画面が かたまる 電子音）＋ ザザッ → ピロロロ↓（青い 画面の ちらつき）→ ビーーー（走る 線）→ ピュゥン↓（点に ちぢむ）→ 0.8秒で プツ
 #   大きさは いまの 音と 同じ（聞こえる 大きさ −24.0 dBA：loud.py）
 #   python3 sfx_sdp_alt.py <出す フォルダ> [wav]     … sdp_x.m4a・sdp_y.m4a・sdp_z.m4a（12:24 から p・q・r・s も：低音と 振動）（wav：wav も）
+#   python3 sfx_sdp_alt.py <出す フォルダ> app       … アプリ用（まさちゃんが えらんだ Q ガガガ振動 ＝ sfx_sdp2.m4a：12:36「qで！」）
 import os, subprocess, sys, tempfile
 import numpy as np
 from scipy.io import wavfile
@@ -267,9 +268,19 @@ def render(only=None):
     return out
 
 
+APP = dict(q='sfx_sdp2.m4a')      # 第4.245版：まさちゃんが えらんだ 音（12:36「qで！」）→ アプリの ファイル（的中の 演出の 音：kisekae/build_fx.py の SFX['sdp']・tc/tc_fx.js・tc/tc_app.js）
+
+
 if __name__ == '__main__':
-    D = sys.argv[1]; os.makedirs(D, exist_ok=True); wav = len(sys.argv) > 2 and sys.argv[2] == 'wav'
+    D = sys.argv[1]; os.makedirs(D, exist_ok=True); wav = len(sys.argv) > 2 and sys.argv[2] == 'wav'; app = len(sys.argv) > 2 and sys.argv[2] == 'app'
     tmp = tempfile.mkdtemp()
+    if app:      # python3 sfx_sdp_alt.py <出す フォルダ> app … アプリ用の ファイル（sfx_sdp2.m4a）だけ
+        for k, y in render(set(APP)).items():
+            w = os.path.join(tmp, k + '.wav'); wavfile.write(w, SR, (np.clip(y.T, -1, 1) * 32767).astype(np.int16)); o = os.path.join(D, APP[k])
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', o], check=True)
+            z = loud.read(o)
+            print(APP[k], round(y.shape[1] / SR, 2), '秒', 'peak', round(float(np.abs(y).max()), 3), 'm4a peak', round(float(np.abs(z).max()), 3), 'dBA', round(loud.dba(y, SR), 1), f'{os.path.getsize(o)} B', flush=True)
+        sys.exit(0)
     for k, y in render().items():
         w = os.path.join(D if wav else tmp, f'sdp_{k}.wav'); wavfile.write(w, SR, (np.clip(y.T, -1, 1) * 32767).astype(np.int16))
         o = os.path.join(D, f'sdp_{k}.m4a')

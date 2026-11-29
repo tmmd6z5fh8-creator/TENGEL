@@ -7,7 +7,7 @@
 //   ・第4.159版（まさちゃん 2026/11/12 10:37・11:56「プチュンは、極ど的中と超プレミアム神様的中で使用してたプチュンの演出入れてね！プチュンしたらすぐに扉が落ちてくる演出にして！」）：
 //     プチュン＝極ど的中の 押した 瞬間と 同じ 部品（白く 光る → 青い 画面 → 青白い 横一本の 線 → 点に ちぢんで 真っ暗。的中の 演出の 束 window.__FX の 中の <div class="pc">）を 舞台に 重ねる（pcOpen）。
 //     チケット：PUSH を 押した 瞬間に プチュン → 真っ暗に なったら すぐ 扉が 落ちて くる（ticket の o.puchun）／
-//     ルーレット：止まった あと「安い 方＝デカ的中と 同じ 音」「高い 方＝プチュン → 真っ暗に なったら すぐ ポイント」。音は 的中の 演出の もの（sfx_big.m4a・sfx_sdp.m4a：アプリの 同じ フォルダ）を 小さめに
+//     ルーレット：止まった あと「安い 方＝デカ的中と 同じ 音」「高い 方＝プチュン → 真っ暗に なったら すぐ ポイント」。音は 的中の 演出の もの（sfx_big.m4a・sfx_sdp2.m4a〈第4.245版〉：アプリの 同じ フォルダ）を 小さめに
 //   ・第4.159版（まさちゃん 11/12 13:27「ルーレット高い方が当たった時に、プチュンしてまたルーレットの画面に戻ると変だから、光輝きながら獲得ポイントを表示するようにして！一枚目がテロップの画像！」
 //     ・13:30「ドーン！！みたいな音と一緒にテロップ出して！」）：高い 方は プチュンの あと ルーレットに もどらない ＝ 暗い 舞台に 金の 光と テロップ「大量ポイント」（下の drawBig）・音は ドーン！！（tc_se_doon.m4a）
 //   ・第4.171版（まさちゃん 2026/11/14 16:18「④トレーニングセンターの神様馬、幻の馬ルーレットで高い方が当選し、プチュンした後は、リアルな爆発と一緒に獲得ポイントの表示するようにして！」）：
@@ -93,10 +93,12 @@ const TCFX = (() => {
   const until = ms => new Promise(ok => { const f = () => (performance.now() >= ms ? ok() : requestAnimationFrame(f)); f(); });
   // プチュン だけ（ためす 用・ほかから 使う 用）：真っ暗に なったら とける。幕は keep 秒 のこして から 消える
   async function puchun(cv, o) {
-    o = o || {}; const pc = pcOpen(cv, !!o.under); if (!pc.calm) se(o, 'sfx_sdp.m4a', PCH_GAIN, 0);
+    o = o || {}; const pc = pcOpen(cv, !!o.under); if (!pc.calm) se(o, 'sfx_sdp2.m4a', PCH_GAIN, 0);
     await until(pc.t0 + pc.dark * 1000); setTimeout(() => pcClose(pc, 0.2), Math.max(0, (o.keep || 0) * 1000));
     return pc;
   }
+  // 第4.245版（まさちゃん 2026/11/29 12:24「低音が入ってる方がいいな！あと振動音！」→ 12:36「qで！」）：プチュンの 音は テンゲルの オリジナル「ガガガ振動」（sfx_sdp2.m4a：
+  //   kisekae/tc/snd/sfx_sdp_alt.py の Q：ズンッ ＋ ガガガガッ → 深い ブーン ＋ チリチリ → ギュウン↓ ＋ ガガガ → 0.8秒で きれいに 切れる）。大きさは 前の 音と 同じ（電話の スピーカーで）
   const PCH_GAIN = 0.85, BIG_GAIN = 0.5;      // 的中の 演出の 音は トレーニングセンターの 音より ずっと 大きい（プチュン −7dB・デカ的中 −2dB）→ ルーレットの 確定の 音（−7dB）に 合わせて 小さく
 
   // ================= 爆発（第4.171版）=================
@@ -493,7 +495,7 @@ const TCFX = (() => {
         }
       }
       if (r.S1 != null && last < r.S1 + 0.02 && u >= r.S1 + 0.02) se(o, 'tc_se_rt_stop.m4a', 1, 0);
-      if (big && r.S1 != null && last < r.S1 + P0 && u >= r.S1 + P0 && !calm) se(o, 'sfx_sdp.m4a', PCH_GAIN, 0);    // 高い 方（幻の馬・神様馬）：プチュン（控えめの ときは 音も なし：的中の 演出と 同じ）
+      if (big && r.S1 != null && last < r.S1 + P0 && u >= r.S1 + P0 && !calm) se(o, 'sfx_sdp2.m4a', PCH_GAIN, 0);    // 高い 方（幻の馬・神様馬）：プチュン（控えめの ときは 音も なし：的中の 演出と 同じ）
       if (RV != null && last < RV && u >= RV) {
         if (EX) { se(o, BOOM.se, BOOM.gain, 0); se(o, 'tc_se_doon.m4a', 1, BOOM.telop); }      // 第4.171版：爆発 → 0.6秒 あとに ドーン！！（テロップが 飛びこむ 時）
         else se(o, big ? 'tc_se_doon.m4a' : high ? 'tc_se_dedeen.m4a' : 'sfx_big.m4a', big || high ? 1 : BIG_GAIN, 0);
@@ -597,7 +599,7 @@ const TCFX = (() => {
     //   → 真っ暗に なったら すぐ 扉が 落ちて くる（いつもの はじめの 間 0.35秒は なし・うしろは 真っ暗の まま）。
     //   幕は、扉が 着いて はずみ おわったら 外す（扉の 絵が 舞台 ぜんぶを かくして いる ので 見た目は かわらない）
     let pc = null;
-    if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp.m4a', PCH_GAIN, 0); }
+    if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp2.m4a', PCH_GAIN, 0); }
     const [closed, open_, tk] = await Promise.all([img('tk_door_closed.webp'), img('tk_door_open.webp'), img('tk_ticket.webp')]);
     const n = Math.max(1, Math.min(3, o.n | 0)), pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
     const T = { tap: null, get0: null };

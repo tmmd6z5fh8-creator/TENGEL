@@ -131,7 +131,7 @@ else:
     print('  ※ まさちゃんの 3D（SD_THUNDER_GLB）が ない ので、3D の 確かめは しない（CI）')
 
 print('■ アプリ（極ど的中の 動画の 名前）')
-check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp.m4a'
+check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp2.m4a'
       and NEW in BF.ASSET_FILES and 'sd_film4.mp4' not in BF.ASSET_FILES and len(BF.ASSET_FILES) == 23,
       f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前の まま（sd_last4.webp・sfx_sd.m4a・sfx_sdp.m4a）・ファイルの 数は 前と 同じ（{len(BF.ASSET_FILES)}こ）')
 B = BF.bundle()
