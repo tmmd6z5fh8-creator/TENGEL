@@ -404,8 +404,9 @@ try:
             pg2.goto(APP); pg2.wait_for_timeout(1500); gate(pg2); pg2.wait_for_timeout(800)
             q2 = pg2.evaluate(GEO); ok2, d2 = geo_ok(q2); k2ok, k2d = kise_ok(q2)
             check(k2ok and q2['kimg'] is None and q2['kft'] and q2['kname'] == KNAME, f'絵が 読めない → 色の カプセル ＋ 名前の 札「{q2["kname"]}」（同じ 場所・同じ 大きさ {k2d["cap"] if isinstance(k2d, dict) else k2d}）')
-            check(ok2 and q2['img'] is None and q2['txt'] and q2['txt'][0] == '作戦会議' and abs((q2['txt'][3] - q2['txt'][1]) - 110 * q2['sc']) <= 1 and abs((q2['txt'][4] - q2['txt'][2]) - 33 * q2['sc']) <= 1,
-                  f'絵が 読めない → 字の 札「作戦会議」（110×33 の {q2["sc"]} 倍・同じ 場所）{d2}')
+            p2 = q2.get('pk') or q2['sc']      # 第4.244版：上の 帯の 中は 絵と 同じ --pk 倍（見える 札の 箱に 入る）
+            check(ok2 and q2['img'] is None and q2['txt'] and q2['txt'][0] == '作戦会議' and abs((q2['txt'][3] - q2['txt'][1]) - 110 * p2) <= 1 and abs((q2['txt'][4] - q2['txt'][2]) - 33 * p2) <= 1,
+                  f'絵が 読めない → 字の 札「作戦会議」（110×33 の {p2} 倍・同じ 場所）{d2}')
             tap_btn(pg2); pg2.wait_for_function("() => window.TCPlan && TCPlan.isOpen()", timeout=30000)
             check(pg2.evaluate("() => document.getElementById('tcPlan').parentNode.id === 'planHost'") and not e2, f'字の 札でも 開く・エラー なし {e2[:3]}')
             pg2.locator('#tcPlan [data-p=close]').click(); pg2.wait_for_timeout(300)
