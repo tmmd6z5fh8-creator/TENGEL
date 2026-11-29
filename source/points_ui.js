@@ -613,7 +613,7 @@
     let h = `<p class="hint" style="margin:0 0 6px"><b>Pカスタムで、自分だけのテンゲルを育てよう！</b></p><p class="hint" style="margin:0">ポイントで、使える券種・マザーデータの枠・おもちゃを増やせるよ。解放したものはずっと使えるよ（アプリを消すと消えるよ）。</p>`;
     h += `<h3 style="margin:12px 0 6px">券種（記録・買い目の予約で選べるもの）</h3><p class="ptnote" style="margin:0">初めから：単勝・馬単・3連単</p><div class="ptlist">`;
     P.UNLOCK_TYPES.forEach(tp => { const key = 'type:' + tp, on = unlocked(key); h += `<div class="${cls(key, on)}" data-key="${esc(key)}"><div><div class="pn">${esc(TYPE_NAMES[tp] || tp)}</div><div class="pd">${on ? '解放済み' : `1つ ${pts(P.COST.type)}`}</div></div><div class="row">${on ? '<span class="chip">使えるよ</span>' : btn(key, P.COST.type)}</div></div>`; });
-    h += `</div><h3 style="margin:14px 0 6px">マザーデータの枠（自分のデータで参考的中率を出す）</h3><p class="ptnote" style="margin:0">テンゲルデータ（アプリに入っているデータ）とマザーデータ①は、初めから使えるよ。マザーデータ②・③を解放すると、Excelや判定したレースで自分だけのマザーデータをもっと作れるよ。</p><div class="ptlist">`;
+    h += `</div><h3 style="margin:14px 0 6px">マザーデータの枠（自分のデータで参考的中率を出す）</h3><p class="ptnote" style="margin:0">テンゲルデータ（アプリに入っているデータ）とマザーデータ①は、初めから使えるよ。マザーデータ②・③を解放すると、判定したレースや「まとめてデータを作成」の表で自分だけのマザーデータをもっと作れるよ。</p><div class="ptlist">`;
     [3, 4].forEach(n => { const key = 'slot:' + n, on = slotUnlocked(n); h += `<div class="${cls(key, on)}" data-key="${esc(key)}"><div><div class="pn">${esc(unlockName(key))}</div><div class="pd">${on ? '解放済み' : `1つ ${pts(P.COST.slot)}`}</div></div><div class="row">${on ? '<span class="chip">使えるよ</span>' : btn(key, P.COST.slot)}</div></div>`; });
     // 第4.212版（まさちゃん 2026/11/23 10:12「⑤おもちゃを購入を追加 パチンコとテンゲルカードバトルとポイント解放型にして、3000Pで解放にする！」・答え「1つずつ 3,000P」）
     h += `</div><h3 style="margin:14px 0 6px">おもちゃを購入（ポイントで解放する遊び）</h3><p class="ptnote" style="margin:0">解放すると、ずっと遊べるよ。カードバトルのボタンや、トレーニングセンターの中の入口を押したときにも解放できるよ。</p><div class="ptlist">`;
@@ -665,7 +665,7 @@
   function missionRowsHtml() {
     const n = countedN(), ms = P.missions(n, W.events);
     const next = ms.find(m => !m.done);
-    let h = `<p class="hint" style="margin:0 0 8px">${pts(P.COST.read)}を使って判定して、結果を記録したレースの数でポイントがもらえるよ（同じレースは1回。Excelなどでまとめて入れた記録は数えないよ）。今 <b>${n}レース</b>${next ? `・次は ${next.n}レースで ${pts(next.reward)}` : ''}</p>`;
+    let h = `<p class="hint" style="margin:0 0 8px">${pts(P.COST.read)}を使って判定して、結果を記録したレースの数でポイントがもらえるよ（同じレースは1回。「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。今 <b>${n}レース</b>${next ? `・次は ${next.n}レースで ${pts(next.reward)}` : ''}</p>`;
     h += '<div>';
     ms.slice().reverse().forEach(m => { const w = Math.min(100, Math.round(n / m.n * 100)); h += `<div class="msrow${m.claimable ? ' can' : ''}" data-mid="${esc(m.id)}"><div><div class="mn">${esc(m.label)}　<span class="muted" style="font-weight:400">${pts(m.reward)}</span></div><div class="md">${m.claimed ? '受け取り済み' : m.done ? '受け取れるよ！' : `あと ${m.n - n}レース（${n}/${m.n}）`}</div><div class="bar"><i style="width:${w}%"></i></div></div><div>${m.claimable ? `<button class="btn primary" type="button" data-pt="claim" data-id="${m.id}">受け取る</button>` : m.claimed ? '<span class="chip">✓</span>' : ''}</div></div>`; });
     return h + '</div>';
@@ -767,7 +767,7 @@
       + '<div class="card setsec"><h2>結果ボードカスタムミッション</h2><div class="ptbody" id="msBoard"></div></div>'
       + '<div class="card setsec"><h2>トレーニングセンターミッション</h2><div class="ptbody" id="msTc"></div></div>'
       + '<div class="card setsec"><h2>思い出フィギュアミッション</h2><div class="ptbody" id="msFig"></div></div><div id="msRev"></div>'
-      + `<p class="hint" style="margin:0 0 6px">ポイントミッションは、${pts(P.COST.read)}を使って判定して記録したレースの数（Excelなどでまとめて入れた記録は数えないよ）。見直し基準は、判定して着順を入れて、マザーデータにも入れたレースで進むよ。</p></div>`;
+      + `<p class="hint" style="margin:0 0 6px">ポイントミッションは、${pts(P.COST.read)}を使って判定して記録したレースの数（「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。見直し基準は、判定して着順を入れて、マザーデータにも入れたレースで進むよ。</p></div>`;
     ov.addEventListener('click', e => { const c = e.target.closest('[data-ms]'); if (c && c.dataset.ms === 'close') { closeMissions(); return; } onClick(e); });
     msPrev = document.activeElement;
     document.documentElement.classList.add('mson'); document.body.appendChild(ov);

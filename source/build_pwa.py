@@ -166,8 +166,8 @@ if TARGET == 'app':   # 馬カードバトルの 本体（第4.176版：コメ�
     cbb += ';window.CBRules = CBRules; window.CBCpu = CBCpu; window.CBNet = CBNet; window.CBApp = CBApp;' + (' window.CBTest = CBTest;' if TEST else '') + '\n'   # const は window に のらない（cb_launch.js が window. で さがす）
     _at.check_clean(cbb, 'cb_bundle.js')
     open(f'{out}/cb_bundle.js', 'w', encoding='utf8').write(cbb)
-if TARGET == 'app':   # 第4.123版：マザーデータ①〜③の 入力用 Excel の ひな形（templates/make_template.py で 作る・設定 → マザーデータの 編集 →「入力用のExcel（ひな形）を保存」）
-    shutil.copy(os.path.join(HERE, 'templates', 'mother_template.xlsx'), f'{out}/mother_template.xlsx')
+# 第4.249版（まさちゃん 2026/11/29 18:09「Excelから入れる形は無くしていいよ！」）：App Store版は マザーデータを 表（設定の「📝 まとめてデータを作成」）で 入れる ので、
+#   入力用 Excel の ひな形（第4.123版：templates/mother_template.xlsx）は アプリに 入れない（ファイルは templates/ に 残す）
 json.dump({"name": "テンゲルⅢ", "short_name": "テンゲルⅢ", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#16203D", "theme_color": "#16203D", "lang": "ja",
   "icons": [{"src": "icon3-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon3-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon3-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
   open(f'{out}/manifest.webmanifest', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

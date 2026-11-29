@@ -37,7 +37,7 @@ SUBTITLE = 'スクショで即判定。買い目と収支を記録'
 PROMO = ('【初回ダウンロードで5000Pプレゼント】オッズ・距離・馬場のスクショを入れるだけで、レースを3つの層に判定。'
          '1着→2着のゾーンと馬番、3着まで一発で。単勝5連勝や収支の記録も、このアプリひとつで。')
 DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！】
-オッズ・距離・馬場のスクショを選ぶだけで、レースの「荒れやすさ」を3つの層（A層＝堅・B層＝警戒・C層＝穴）に判定。推奨の買い目ゾーン（1着→2着と3着）と馬番、過去のデータでの参考的中率まで、一画面で見られる競馬の判定アプリです。
+オッズ・距離・馬場のスクショを選ぶだけで、レースの「荒れやすさ」を3つの層（A層＝堅・B層＝警戒・C層＝穴）に判定。推奨の買い目ゾーン（1着→2着と3着）と馬番を一画面で見られる競馬の判定アプリです。自分で入れたデータ（マザーデータ）を使えば、そのデータでの参考的中率も出ます。
 
 ◆初回ダウンロードで{GIFT:,}Pプレゼント
 はじめてアプリを入れた方に{GIFT:,}ポイントをプレゼント。すぐに{GIFT // READ}レース分の判定を試せます。
@@ -46,12 +46,12 @@ DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！�
 ・画像の読み取り：出馬表（距離・馬場・出走頭数）、単勝・複勝オッズ、3連単オッズ（人気順）のスクショを選ぶと、入力欄に自動で入ります。読み取りは端末の中で行い、画像はどこにも送りません
 ・3つの層に判定：3連単1位と単勝1位のオッズの比や馬場などから、決まったルールで判定
 ・推奨ゾーンと馬番：馬単の1着→2着のゾーン（人気・中穴・大穴・超大穴）と3連単の3着、あてはまる馬番
-・参考的中率：アプリに入っている過去のデータや、自分で入れたデータで、そのゾーンが実際に出た割合
+・参考的中率：自分で入れたデータ（マザーデータ）で、そのゾーンが実際に出た割合（アプリに入っているデータでは、%は出さずに推奨ゾーンだけを表示）
 ・買う馬を選ぶ：番号を押して、買う馬・買わない馬を切り替え
-・買い目編集：区分ごとに、1着→2着と3着を自由に変更。変えると、その場で過去のデータでの的中数を計算
+・買い目編集：区分ごとに、1着→2着と3着を自由に変更。マザーデータを使っているときは、その場でそのデータでの的中数を計算
 ・単勝5連勝：5つのレースを読み取るだけで、予算に合わせて組み立て。ゾーンは「自分で選ぶ」か「ランダム」
 ・収支の記録：券種ごとの購入額・回収額と、月ごと・年ごとの回収率
-・マザーデータ：参考値のもとになるデータ。結果を記録したレースがそのまま入るほか、Excel・CSVからも入れられます
+・マザーデータ：参考値のもとになる自分のデータ。結果を記録したレースがそのまま入るほか、表に打ちこんでまとめて入れられます（1ページ10レース・最大200レース）
 ・説明書つき：画面の写真つきの説明書を、アプリの中でいつでも読めます
 ・着せ替え：30のテーマ（色・字・絵・的中の演出）。ポイントで解放（壁紙パックの10テーマは買い切り）
 ・的中の演出と結果ボード：結果を記録すると、的中・デカ的中などの演出と、券種ごとの的中ボード（結果ボードカスタムは買い切り）
@@ -124,7 +124,7 @@ Mini games (no real money):
 How to review (no account needed):
 1. 判定 tab > 「入力例を入れる」 shows a full judgment for a fictional race.
 2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision). Nothing leaves the device.
-3. Records work offline (ones older than 3 years are deleted after a 30-day in-app notice unless marked 思い出); backup, CSV export and a blank .xlsx template (no macros) use the iOS share sheet.
+3. Records work offline (ones older than 3 years are deleted after a 30-day in-app notice unless marked 思い出); backup and CSV export use the iOS share sheet.
 4. Settings > データの更新 downloads updated past-race data (JSON only, no code) from our GitHub Pages site; Settings > アプリの更新 checks the App Store version. No user data is sent.
 5. Card Battle (the first-launch gift covers its 3,000-point unlock) can be tried alone vs the computer; two-player needs two iPhones on the same Wi-Fi.
 

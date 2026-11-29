@@ -115,7 +115,7 @@ try:
               '③着ごとに 全部の ゾーンの 段（人気・中穴・大穴・超大穴・対象外）：推奨の 段（1着 中穴・2着 人気）は 色つきで ぜんぶ 選ばれて いる・ほかは 選ばれて いない')
         check(pos and pos[0]['note'] == '推奨 中穴' and pos[1]['note'] == '推奨 人気' and L1['tpl'] == [['第1 中穴→人気', 'true'], ['第2 人気→大穴', 'false']] and L1['sum'] == '1着 1・4・7　2着 2・6・10',
               f'③着の 見出しに「推奨 中穴」・推奨を えらぶ ボタン（第1 が おされて いる）・まとめの 行「1着 1・4・7　2着 2・6・10」（{L1.get("sum")}）')
-        check(L1['pct'].startswith('選んだ馬で 馬単') and '6.5%' in L1['pct'] and not c1['reserveOff'], f'③「選んだ馬で 馬単 6.5%」（推奨ゾーンを ぜんぶ ＝ 判定の 参考的中率と 同じ 数え方：{L1.get("pct")}）・予約が 押せる')
+        check(L1['pct'] == '' and not c1['reserveOff'], f'③ テンゲルデータの ときは「選んだ馬で ○%」を 出さない（第4.249版：テンゲルデータは 文字だけ・自分の マザーデータは test_v249：{L1.get("pct")!r}）・予約が 押せる')
         card.screenshot(path=os.path.join(SHOT, 'v233_line1.png'))
         # ④ ＋馬単 → 馬単②（第2）・＋3連単 → 3連単①（第1）
         card.locator('[data-k=radd] button[data-v=馬単]').click(); pg.wait_for_timeout(250)
@@ -127,7 +127,7 @@ try:
         check([(l['t'], l['z'][:9], l['n']) for l in Ls] == [('馬単①', '第1 中穴→人気', '9点'), ('馬単②', '第2 人気→大穴', '9点'), ('3連単①', '第1 中穴→人気', '45点')] and [l['open'] for l in Ls] == [False, False, True],
               f'④＋馬単 → 馬単②（第2 人気→大穴・9点）・＋3連単 → 3連単①（第1・45点）。足した 行だけ 開く（{[(l["t"], l["n"]) for l in Ls]}）')
         check(L3 and [x['lab'] for x in L3['pos']] == ['1着', '2着', '3着'] and L3['pos'][2]['note'] == '推奨 人気・大穴' and r3['人気']['rec'] and r3['大穴']['rec'] and sorted(r3['人気']['on'] + r3['大穴']['on']) == [2, 5, 6, 9, 10, 11]
-              and '3連単' in L3['pct'], '④3連単①：1着・2着・3着の 段・3着は 推奨 人気・大穴（色つき・ぜんぶ 選ばれて いる）・「選んだ馬で 3連単 ○%」')
+              and L3['pct'] == '', '④3連単①：1着・2着・3着の 段・3着は 推奨 人気・大穴（色つき・ぜんぶ 選ばれて いる）・テンゲルデータは「選んだ馬で ○%」なし（第4.249版）')
         check(c2['sumT'] == '買い目を確認（馬単・3連単）', f'④「買い目を確認（馬単・3連単）」（{c2["sumT"]}）')
         card.locator('.rline[data-i="0"] [data-k=rlsum]').click(); pg.wait_for_timeout(200)
         check([l['open'] for l in pg.evaluate(CARD)['lines']] == [True, False, False], '④まとめの 行（1着 …　2着 …）を 押しても 開く（ほかは 閉じる）')
@@ -241,7 +241,8 @@ try:
         fin = pl.locator('input[data-p=file]')
         check(pl.locator('[data-p=ocr]').inner_text().strip() == '📷 画像から読み取る（3枚まで）' and fin.get_attribute('multiple') is not None, '⑩作戦会議の「レースを予約」：「📷 画像から読み取る（3枚まで）」・写真を まとめて 選べる（multiple）')
         # ⑪ 22:11「…いつもみたいにレースの画像を送ってね！みたいな感じでいい感じに説明を下に入れてほしい！」：ボタンの すぐ 下に 説明
-        oh = pg.evaluate("""() => { const b = document.querySelector('#tcPlan [data-p=ocr]'), h = b && b.nextElementSibling; if (!h) return null; const rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), cs = getComputedStyle(h);
+        # 第4.243版から ボタンは「！」と いっしょに .ocw の 中（説明は その 下）→ .ocw の すぐ 下を 見る
+        oh = pg.evaluate("""() => { const b0 = document.querySelector('#tcPlan [data-p=ocr]'), b = b0 && (b0.closest('.ocw') || b0), h = b && b.nextElementSibling; if (!h) return null; const rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), cs = getComputedStyle(h);
           return { cls: h.className, disp: cs.display, txt: h.innerText, fs: parseFloat(cs.fontSize), gap: rh.top - rb.bottom, inside: rh.left >= rb.left - 1 && rh.right <= rb.right + 1, next: (h.nextElementSibling || {}).className || '', bold: (h.querySelector('b') || {}).textContent || '' }; }""")
         print('   作戦会議の 説明:', oh)
         check(oh is not None and oh['cls'] == 'ocrh' and oh['disp'] == 'block' and oh['bold'] == '📸 レースの 画像を 送ってね！' and all(x in oh['txt'] for x in ('スクショを 1〜3枚', 'レース名・出走頭数・距離・発走時間を 読み取るよ', 'ポイントは 使わないよ'))

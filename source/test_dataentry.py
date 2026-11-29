@@ -360,27 +360,12 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
         bad = [w for w in AT.FORBIDDEN if w in txt]
         check(not bad, f'App Store版の画面（一覧を開いたところ）に出さない言葉がない（{bad}）')
         pg.locator('#mdSheet .mdx').click(); pg.wait_for_timeout(300)
-        # 第4.123版：入力用の Excel の ひな形（設定 → マザーデータ①の 編集）→ 共有シートで そのまま 渡す・空の ままだと 断る・入れれば 読める
-        import base64 as _b64, datetime as _dt, openpyxl as _ox
-        TPL = os.path.join(W, 'templates', 'mother_template.xlsx'); tpl = open(TPL, 'rb').read()
-        check(pg.locator('#smTpl').count() == 1 and '入力用のExcel（ひな形）' in pg.locator('#smTplNote').inner_text(), '編集の 中に「入力用のExcel（ひな形）を保存」と 説明')
-        pg.evaluate("window.__shares = []"); pg.locator('#smTpl').click(); pg.wait_for_timeout(900)
-        sh = pg.evaluate("window.__shares")
-        check(len(sh) == 1 and sh[0]['name'] == 'テンゲル_マザーデータ_入力用.xlsx' and 'text' not in sh[0] and _b64.b64decode(sh[0]['base64']) == tpl and 'spreadsheetml' in sh[0]['mime'] and 'ひな形を保存したよ' in toast(pg),
-              f'押すと ひな形（.xlsx）を そのまま 共有シートへ（{[(x.get("name"), len(x.get("base64") or "")) for x in sh]}）')
-        pg.set_input_files('#smFile', TPL); pg.wait_for_timeout(1200)
-        pv = pg.locator('#smPreview').inner_text()
-        check(pg.locator('#smApply').count() == 0 and 'レースの行' in pv and '5行目から' in pv and '今のデータはそのまま' in pv, f'空の ひな形を 選ぶと「黄色い行（5行目から）に入れてね」（記入例・説明の シートは 読まない）（{pv[:120]}）')
-        wb = _ox.load_workbook(TPL); ws = wb['検証データ']
-        for i, v in enumerate([[_dt.datetime(2026, 9, 20), 3, '稍重', 1200, 11, 2.4, 22.8, 2, 1, 5, '', '', 640, 3880, 'ひな形', 1],
-                               [_dt.datetime(2026, 9, 20), 4, '良', 1600, 12, 3.1, 61.0, 1, 7, 2, '', '', 2450, 9870, '', 1]]):
-            for j, x in enumerate(v): ws.cell(row=5 + i, column=j + 1, value=(x if x != '' else None))
-        fp = os.path.join(TMP, '入力済み.xlsx'); wb.save(fp)
-        pg.set_input_files('#smFile', fp); pg.wait_for_timeout(1200)
-        pv = pg.locator('#smPreview').inner_text()
-        check('2走' in pv and '検証データ' in pv and pg.locator('#smApply').count() == 1, f'ひな形に 2レース 入れると 読める（検証データの シート・2走）（{pv[:140].replace(chr(10), " | ")}）')
-        if pg.locator('#smCancel').count(): pg.locator('#smCancel').click(); pg.wait_for_timeout(300)
-        check(count(pg, 2) == 1, 'やめると マザーデータ①は そのまま（1走）')
+        # 第4.249版（まさちゃん 2026/11/29 18:09「Excelから入れる形は無くしていいよ！」）：App Store版は Excel・CSV・貼り付け・ひな形で 入れない（表で まとめて）
+        ed = pg.locator('#slotEdit').inner_text()
+        check(pg.locator('#smTpl').count() + pg.locator('#smFile').count() + pg.locator('#smPick').count() + pg.locator('#smText').count() == 0 and 'ひな形' not in ed and 'Excel・CSVファイルを選ぶ' not in ed
+              and pg.locator('#mdBulkBtn').count() == 1 and pg.evaluate("fetch('mother_template.xlsx').then(r => r.status)") == 404,
+              'App Store版の 編集には Excel・CSV・貼り付け・ひな形が ない（「まとめてデータを作成（表）」が ある）・ひな形の ファイルも ない')
+        check(count(pg, 2) == 1, 'マザーデータ①は そのまま（1走）')
         # アプリの更新（中のデータの版 2026-10-15）でも、データの更新で入れた新しいデータ（2026-10-20）を古いデータに戻さない
         build('app', os.path.join(SRV, 'APP'), MOTHER_VER='2026-10-15'); native(os.path.join(SRV, 'APP'))
         pg.reload(); pg.wait_for_timeout(1500)
@@ -391,7 +376,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
         pg.reload(); pg.wait_for_timeout(1500)
         meta = pg.evaluate("TengelLocal.slots.doc(1)")
         check(count(pg, 1) == 290 and meta['dataVer'] == '2026-10-25' and count(pg, 2) == 1 and row(pg, 2, '20261014-m2-08'), f'中のデータのほうが新しいアプリなら入れ替わる・マザーデータ①の レースは そのまま（{count(pg, 1)}走・{meta.get("dataVer")}）')
-        # 第4.124版：まとめて入力（カード）：1レースずつ カードで 下書きに ためて「まとめて入れる」（まさちゃん「2.かな！ iPhoneでやりやすい方にして！」）
+        # 第4.249版：まとめてデータを作成（表：1行＝1レース・入れる マザーデータを 選ぶ）。第4.124版の カードの「まとめて入力」は なし（くわしくは test_v249.py）
         # App Store版の テンキー（numpad.js）が 開くと 下の ボタンを ふさぐ ことが ある → とじてから 押す
         calm = lambda: pg.evaluate("() => { try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); window.TengelNumpad && TengelNumpad.hide(); } catch (e) {} }")
 
@@ -399,66 +384,35 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
             calm(); pg.wait_for_timeout(80); pg.locator(sel).click()
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(600)
         pg.locator('#slotList .slotrow[data-n="2"] [data-sact=edit]').click(); pg.wait_for_timeout(400)
-        check(pg.locator('#mdBulkBtn').count() == 1 and pg.locator('#mdBulkBtn').inner_text() == 'まとめて入力', '編集の 中に「まとめて入力」')
+        check(pg.locator('#mdBulkBtn').count() == 1 and pg.locator('#mdBulkBtn').inner_text() == 'まとめてデータを作成（表）' and pg.locator('#bgOpenBtn').count() == 1,
+              '編集の 中に「まとめてデータを作成（表）」・設定の 上に「📝 まとめてデータを作成」')
         press('#mdBulkBtn'); pg.wait_for_timeout(500)
-        bk = pg.locator('#bkSheet')
-        check(bk.is_visible() and pg.locator('#bkTitle').inner_text() == '「マザーデータ①」にまとめて入力' and '1レース目' in bk.locator('.bkcard h4').inner_text()
-              and pg.locator('#bkFoot [data-bk=apply]').is_disabled(), 'まとめて入力の 窓（1レース目・下書きが ない 間は「まとめて入れる」は 押せない）')
+        check(pg.locator('#bgSheet').is_visible() and pg.locator('#bgTitle').inner_text() == 'まとめてデータを作成' and '人気順' in pg.locator('#bgSheet .bgnote').inner_text()
+              and pg.locator('#bgFoot [data-bg=make]').is_disabled(), '表の 窓（着順は 人気順の 説明・まだ 何も ない 間は 作成できない）')
+        cell = lambda i, k: pg.locator(f'#bgBody [data-i="{i}"][data-k="{k}"]')
 
-        def card(d=None, r=None, baba=None, dist='', n='', tan1='', s1='', res=''):
-            fm = pg.locator('#bkBody .mdform')
-            if d: fm.locator('[data-k=date]').fill(d)
-            if r: fm.locator('[data-k=r]').select_option(str(r))
-            if baba: fm.locator(f'[data-k=baba] button[data-v="{baba}"]').click()
-            for k, v in (('dist', dist), ('n', n), ('tan1', tan1), ('s1', s1)):
-                if v: fm.locator(f'[data-k={k}]').fill(v)
-            if res: fm.locator('[data-k=res]').fill(res)
-            fm.locator('[data-k=res]').dispatch_event('input'); pg.wait_for_timeout(150)
-        bkrows = lambda: pg.evaluate("[...document.querySelectorAll('#bkBody .bkrow')].length")
-        card('2026-09-21', 5, '良', '1400', '12', '2.2', '19.5', '1.3.2')
-        pv = pg.locator('#bkBody [data-k=pv]').inner_text()
-        press('#bkBody [data-bk=add]'); pg.wait_for_timeout(400)
-        fm = pg.locator('#bkBody .mdform')
-        check(bkrows() == 1 and '下書きに足したよ（1走）' in toast(pg) and '2レース目' in pg.locator('#bkBody .bkcard h4').inner_text()
-              and fm.locator('[data-k=date]').input_value() == '2026-09-21' and fm.locator('[data-k=r]').input_value() == '6' and fm.locator('[data-k=baba] button[aria-pressed="true"]').inner_text() == '良'
-              and fm.locator('[data-k=dist]').input_value() == '' and '→' in pv, f'足して 次へ：下書き 1走・次の カードは 日付・馬場・R（＋1）を 引きつぐ・距離は 空（{pv}）')
-        press('#bkBody [data-bk=add]'); pg.wait_for_timeout(300)
-        check(bkrows() == 1 and '入れてね' in toast(pg), '足りない ときは「入れてね：○○」で 下書きに 入らない')
-        card(dist='1800', n='14', tan1='3.4', s1='88.0', res='7.1.2')
-        press('#bkBody [data-bk=add]'); pg.wait_for_timeout(400)
-        check(bkrows() == 2 and pg.locator('#bkFoot [data-bk=apply]').inner_text() == 'まとめて入れる（2走）', '2走目も 足す →「まとめて入れる（2走）」')
-        press('#bkBody .bkrow[data-i="0"] [data-bk=edit]'); pg.wait_for_timeout(300)
-        check('1行目を直す' in pg.locator('#bkBody .bkcard h4').inner_text() and pg.locator('#bkBody .mdform [data-k=dist]').input_value() == '1400', '「直す」で その行が カードに 出る')
-        pg.locator('#bkBody .mdform [data-k=dist]').fill('1600'); press('#bkBody [data-bk=upd]'); pg.wait_for_timeout(300)
-        drafts = pg.evaluate("JSON.parse(localStorage.getItem('tengel.bulk') || '{}')['2'] || []")
-        check(len(drafts) == 2 and drafts[0]['dist'] == 1600 and drafts[1]['r'] == 6 and drafts[1]['p1'] == 7, f'直すと 下書きの その行が かわる（{[(d["r"], d["dist"]) for d in drafts]}）')
-        # 同じ 日付・R → 入れ替える？（もう一度）
-        card(r=6, dist='1800', n='14', tan1='3.5', s1='90.0', res='7.1.2')
-        press('#bkBody [data-bk=add]'); pg.wait_for_timeout(200)
-        t1 = pg.locator('#bkBody [data-bk=add]').inner_text()
-        press('#bkBody [data-bk=add]'); pg.wait_for_timeout(300)
-        drafts = pg.evaluate("JSON.parse(localStorage.getItem('tengel.bulk') || '{}')['2'] || []")
-        check('もうあるよ' in t1 and len(drafts) == 2 and [d for d in drafts if d['r'] == 6][0]['tan1'] == 3.5, f'下書きに 同じ 日付・R が ある ときは 確かめて 入れ替え（{t1}）')
-        # とじても 下書きは 残る
-        press('#bkSheet .mdx'); pg.wait_for_timeout(300)
-        check(pg.locator('#bkSheet').count() == 0 and pg.locator('#mdBulkBtn').inner_text() == 'まとめて入力（下書き 2走）', 'とじても 下書きは 残る（ボタンに「下書き 2走」）')
-        press('#mdBulkBtn'); pg.wait_for_timeout(400)
-        check(bkrows() == 2 and '3レース目' in pg.locator('#bkBody .bkcard h4').inner_text(), 'もう一度 開くと 下書きの つづき（3レース目）')
-        press('#bkFoot [data-bk=apply]'); pg.wait_for_timeout(900)
+        def put(i, rw):
+            for k, v in rw.items():
+                if k == 'b': cell(i, k).select_option(v)
+                else: cell(i, k).fill(v)
+        put(0, {'d': '20260921', 'r': '5', 'b': '良', 'dist': '1600', 'n': '12', 't1': '2.2', 's1': '19.5', 'p1': '1', 'p2': '3', 'p3': '2'})
+        put(1, {'dist': '1800', 'n': '14', 't1': '3.5', 's1': '90.0', 'p1': '7', 'p2': '1', 'p3': '2'})
+        calm(); pg.wait_for_timeout(200)
+        check(pg.locator('#bgFoot [data-bg=make]').inner_text() == 'まとめてデータをこれで作成する（2レース）', '2行 →「まとめてデータをこれで作成する（2レース）」')
+        press('#bgFoot [data-bg=make]'); pg.wait_for_timeout(300); press('#bgPickBox [data-bgn="2"]'); pg.wait_for_timeout(900)
         t = toast(pg); r5 = row(pg, 2, '20260921-m2-05'); r6 = row(pg, 2, '20260921-m2-06')
-        check(count(pg, 2) == 3 and r5 and r5['src'] == 'input' and r5['dist'] == 1600 and [r5['p1'], r5['p2'], r5['p3']] == [1, 3, 2] and r6 and r6['tan1'] == 3.5 and pg.locator('#bkSheet').count() == 0
-              and '「マザーデータ①」に 2走 入れたよ' in t and not pg.evaluate("(JSON.parse(localStorage.getItem('tengel.bulk') || '{}'))['2']"),
-              f'「まとめて入れる」→ マザーデータ①に 2走（自分で入力）・下書きは 空に（{count(pg, 2)}走・{t}）')
-        # もう 入って いる レース → 上書きの 確かめ
+        check(count(pg, 2) == 3 and r5 and r5['src'] == 'input' and r5['dist'] == 1600 and [r5['p1'], r5['p2'], r5['p3']] == [1, 3, 2] and r6 and r6['tan1'] == 3.5 and r6['baba'] == '良'
+              and pg.locator('#bgSheet').count() == 0 and '「マザーデータ①」に 2走 入れたよ' in t and pg.evaluate("localStorage.getItem('tengel.bulkgrid')") is None,
+              f'作成 → マザーデータ①を 選ぶ → 2走（自分で入力・R と 馬場は 上の 行から）・下書きは 空・表は 閉じる（{count(pg, 2)}走・{t}）')
+        # もう 入って いる レース → 上書きする
         press('#mdBulkBtn'); pg.wait_for_timeout(400)
-        card('2026-09-21', 5, '重', '1600', '12', '2.2', '19.5', '1.3.2')
-        press('#bkBody [data-bk=add]'); pg.wait_for_timeout(300)
-        press('#bkFoot [data-bk=apply]'); pg.wait_for_timeout(300)
-        t2 = pg.locator('#bkFoot [data-bk=apply]').inner_text()
-        press('#bkFoot [data-bk=apply]'); pg.wait_for_timeout(900)
-        check('上書き' in t2 and count(pg, 2) == 3 and row(pg, 2, '20260921-m2-05')['baba'] == '重', f'もう 入って いる レースは「上書き」を 確かめてから（{t2}）')
+        put(0, {'d': '20260921', 'r': '5', 'b': '重', 'dist': '1600', 'n': '12', 't1': '2.2', 's1': '19.5', 'p1': '1', 'p2': '3', 'p3': '2'})
+        press('#bgFoot [data-bg=make]'); pg.wait_for_timeout(300); press('#bgPickBox [data-bgn="2"]'); pg.wait_for_timeout(300)
+        t2 = pg.locator('#bgPickBox .bgask').inner_text()
+        press('#bgPickBox [data-bgdo=over]'); pg.wait_for_timeout(900)
+        check('もう 入って いるよ' in t2 and count(pg, 2) == 3 and row(pg, 2, '20260921-m2-05')['baba'] == '重', f'もう 入って いる レースは「上書きする／とばす」を 選んでから（{t2.strip()[:40]}）')
         txt = pg.evaluate('document.body.innerText')
-        check(not [w for w in AT.FORBIDDEN if w in txt], 'まとめて入力の あとも 出さない言葉が ない')
+        check(not [w for w in AT.FORBIDDEN if w in txt], 'まとめてデータの あとも 出さない言葉が ない')
         b.close()
 finally:
     srv.terminate()

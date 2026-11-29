@@ -40,7 +40,7 @@ check(set(imgs) == set(used) == set(HPI) and all(list(imgs[k]) == HPI[k] for k i
       f'④ 絵（help/img）{len(imgs)}まい ＝ 使い方で 使う 絵 ＝ pt_note.js の HPI（大きさも 同じ）')
 check(all(os.path.getsize(os.path.join('help', 'img', k + '.webp')) < 120 * 1024 for k in imgs) and sum(os.path.getsize(os.path.join('help', 'img', k + '.webp')) for k in imgs) < 700 * 1024,
       f'④ 絵は 小さい（1まい 120KB 未満・ぜんぶで {sum(os.path.getsize(os.path.join("help", "img", k + ".webp")) for k in imgs) // 1024}KB）')
-check("window.TengelHelp = { open: hOpen, close: hClose" in hp and "const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop] };" in hp
+check("window.TengelHelp = { open: hOpen, close: hClose" in hp and "const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop], bulk: ['まとめてデータの 作り方', hBulk] };" in hp
       and "'#tgHelp{z-index:96}'" in hp and "CSS.replace(/#ptNote/g, ':is(#ptNote,#tgHelp)') + HCSS" in hp and "q.addEventListener('click', () => hOpen('judge', q));" in hp and "b.insertAdjacentElement('afterend', q);" in hp,
       '①②③ pt_note.js：TengelHelp（judge・plan・drop）・いちばん 上（z 96）・お知らせと 同じ 見た目（:is(#ptNote,#tgHelp)）・判定の「！」は ボタンの すぐ 横')
 # 色ごとの 当たり：tc_app.js と 同じ 数（確率は 書かない）
@@ -62,7 +62,7 @@ check(f'幻の馬ルーレット（{f(min(mab))}P〜{f(max(mab))}P）' in hp and
       f'③ 幻の馬・神様馬が 来て いる 間の ルーレット：金（{f(min(mab))}〜{f(max(mab))}P）・虹（{f(min(kam))}〜{f(max(kam))}P）')
 check(dt == "!z ? 0 : z.k === 'gk' ? 7 : z.k === 'tk' ? 6 : z.k === 'zn' ? 5 : z.k === 'rt' ? (z.vis === 'kamisama' ? 6 : z.vis === 'maboroshi' ? 5 : z.tier === 'kamisama' ? 4 : z.tier === 'maboroshi' ? 3 : 2) : 1",
       '③ 色の 決め方（tc_app.js の dropTone）は 使い方と 同じ（はずれ 白・ポイント 青・ルーレット 緑／紫／赤・特化ゾーン 金・チケット扉 虹・激馬熱馬）')
-hd = hp[hp.index('function hDrop()'):hp.index('const HELP = {')] + hp[hp.index('const DC = ['):hp.index('const RBG')]
+hd = hp[hp.index('function hDrop()'):hp.index('function hBulk()')] + hp[hp.index('const DC = ['):hp.index('const RBG')]      # 第4.249版：hDrop の 後ろは まとめてデータの 説明（hBulk：日付「11/29」）
 check('確率' not in hd and not re.search(r'1/\d', hd) and '%' not in hd.replace('100%', '').replace("'%'", ''), '③ 遊び方に 確率は 書かない（1/○・％ なし）')
 from assets_dir import adir
 TCA = adir('tc_assets'); HAVE_TC = os.path.isfile(os.path.join(TCA, 'tc_dp.json')) and os.path.isfile(os.path.join(TCA, 'tc_dp_uma7.webp'))
@@ -106,7 +106,7 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'WEB')], check=True
 app = open(os.path.join(SRV, 'APP', 'index.html'), encoding='utf8').read(); web = open(os.path.join(SRV, 'WEB', 'index.html'), encoding='utf8').read()
 tcb = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
 man = lambda d: sorted(f[:-5] for f in os.listdir(os.path.join(SRV, d, 'manual')) if f.startswith('hp_'))
-check('TengelHelp' in app and 'ocrHelp' in app and '#tgHelp{z-index:96}' in app and 'TengelHelp' not in web and 'ocrHelp' not in web,
+check('TengelHelp' in app and 'ocrHelp' in app and '#tgHelp{z-index:96}' in app and 'function hOpen(kind, from)' not in web and '#tgHelp{z-index:96}' not in web and 'ocrHelp' not in web,      # 第4.249版：Web版の pwa_ui.js は 名前（window.TengelHelp）だけ 出て くる（中身は ない）
       '①②③ App Store版の index.html に 使い方・判定の「！」／Web版には 入らない')
 check(man('APP') == man('TEST') == sorted(imgs) and not os.path.isdir(os.path.join(SRV, 'WEB', 'manual')) or man('WEB') == [] if os.path.isdir(os.path.join(SRV, 'WEB', 'manual')) else man('APP') == sorted(imgs),
       f'④ 使い方の 絵 {len(imgs)}まい：App Store版・テスト版の manual/ に 入る・Web版には 入らない')

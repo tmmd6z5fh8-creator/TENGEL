@@ -282,7 +282,9 @@
     box.innerHTML = `
 <div class="card setsec" id="setMother" style="margin-top:var(--gap)">
   ${NATIVE ? `<h2>テンゲルデータ・マザーデータ</h2>
-  <p class="hint" style="margin:0">「使う」を押したデータで、判定の参考的中率を計算するよ。判定タブと実測タブの上でも切り替えられるよ。<b>テンゲルデータ</b>（アプリに入っているデータ）は、中身を見たり、レースを足したりはできないよ。<b>マザーデータ①〜③</b>には、判定して着順を入れたレースや、自分のExcelを入れて使えるよ（②・③はPカスタムで解放）。買ったレースの記録と買い目の設定は、どれを使っても共通だよ。</p>` : `<h2>マザーデータ（3つ）</h2>
+  <p class="hint" style="margin:0">「使う」を押したデータで判定するよ（参考的中率などの%は、マザーデータ①〜③を使っているときに出るよ）。判定タブと実測タブの上でも切り替えられるよ。<b>テンゲルデータ</b>（アプリに入っているデータ）は、中身や%を見たり、レースを足したりはできないよ。<b>マザーデータ①〜③</b>には、判定して着順を入れたレースや、「まとめてデータを作成」の表に打ちこんだレースを入れて使えるよ（②・③はPカスタムで解放）。買ったレースの記録と買い目の設定は、どれを使っても共通だよ。</p>
+  <div class="bgentry"><button class="btn primary" type="button" id="bgOpenBtn">📝 まとめてデータを作成</button><button class="bgq" type="button" id="bgHelpBtn" aria-label="まとめてデータの 説明" title="説明">!</button></div>
+  <p class="hint" style="margin:4px 0 10px">判定していないレースも、表に1行＝1レースで打ちこんで、まとめて自分のマザーデータに入れられるよ（着順は馬の人気順）。</p>` : `<h2>マザーデータ（3つ）</h2>
   <p class="hint" style="margin:0">「使う」を押したマザーデータで、判定の参考的中率と実測（①〜⑦）を計算するよ。判定タブと実測タブの上でも切り替えられるよ。買ったレースの記録と買い目の設定は、3つとも共通だよ。</p>`}
   <div class="slotlist" id="slotList"></div>
   <div class="slotedit" id="slotEdit"></div>
@@ -309,7 +311,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
 </div>`}
 <div class="card setsec" id="setBackup">
   <h2>バックアップ（記録を守る）</h2>
-  ${NATIVE ? '<p class="hint">記録はこのアプリの中に入っているよ。アプリの中にも<b>自動でバックアップ</b>しているけど、機種変更やアプリを消しちゃったときのために、ときどき<b>ファイルに保存</b>してね（「ファイル」アプリやメールなど）。買い目の設定・マザーデータの名前・Excelで入れたマザーデータも一緒に保存するよ。ポイント・解放したものはファイルには入らないよ（この端末の中だけ）。</p>'
+  ${NATIVE ? '<p class="hint">記録はこのアプリの中に入っているよ。アプリの中にも<b>自動でバックアップ</b>しているけど、機種変更やアプリを消しちゃったときのために、ときどき<b>ファイルに保存</b>してね（「ファイル」アプリやメールなど）。買い目の設定・マザーデータの名前・自分で入れたマザーデータも一緒に保存するよ。ポイント・解放したものはファイルには入らないよ（この端末の中だけ）。</p>'
     : '<p class="hint">記録はこのiPhoneの中だけに入っているよ。ときどき保存しておくと、機種変更やアイコンを消しちゃったときに戻せるよ（ファイルアプリやLINEのKeepなどに保存してね）。買い目の設定・マザーデータの名前・Excelで入れたマザーデータも一緒に保存するよ。</p>'}
   <dl class="kvs"><dt>記録</dt><dd id="sbCount">—</dd><dt>最後のバックアップ</dt><dd id="sbLast">まだしてないよ</dd>${NATIVE ? '<dt>自動バックアップ</dt><dd id="sbAuto">—</dd>' : ''}</dl>
   <div class="row"><button class="btn primary" type="button" id="pwaBackup">バックアップを保存</button><button class="btn" type="button" id="pwaRestore">バックアップから戻す</button><input type="file" id="pwaRestoreFile" accept=".json,application/json" hidden></div>
@@ -349,7 +351,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const src = s.count ? srcText(s) : '';
     if (slotLocked(s.n)) return `<div class="slotrow lock" data-n="${s.n}">
       <div><div class="sr-name"><span class="sr-no">${SNO(s.n)}</span><b>${esc(s.name)}</b></div>
-        <div class="sr-sub">Pカスタムで解放すると使えるよ（15,000P）。自分のExcelや判定したレースで、自分だけのマザーデータを作れるよ</div></div>
+        <div class="sr-sub">Pカスタムで解放すると使えるよ（15,000P）。判定したレースや「まとめてデータを作成」の表で、自分だけのマザーデータを作れるよ</div></div>
       <div class="sr-act"><button class="btn primary" type="button" data-gopt="custom">解放する</button></div>
     </div>`;
     return `<div class="slotrow${s.active ? ' on' : ''}${en === s.n ? ' edit' : ''}" data-n="${s.n}">
@@ -388,20 +390,19 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       <div class="namerow" style="margin-top:4px"><input id="seName" maxlength="16" autocomplete="off" value="${esc(s.name)}"><button class="btn" type="button" id="seNameSave">名前を保存</button></div>
       <dl class="kvs" id="seMeta"></dl>
       <div class="mdtools">
-        <div class="mdt-h">レースのデータ（1レースずつ）</div>
-        <div class="row"><button class="btn primary" type="button" id="mdOpenBtn">レースを見る・直す</button><button class="btn" type="button" id="mdAddBtn">＋レースを1つ入れる</button>${NATIVE ? `<button class="btn" type="button" id="mdBulkBtn">まとめて入力${bkLoad(n).length ? `（下書き ${bkLoad(n).length}走）` : ''}</button>` : ''}<button class="btn ghost" type="button" id="mdExpBtn">書き出す（CSV）</button></div>
-        <p class="hint">${NATIVE ? '判定したレースは、記録タブで結果を入れたあとの金額の欄の「マザーデータにも入れる」で選んで「記録する」と、ここに入るよ。' : '判定したレースは、判定画面の「結果・収支の記録」で着順を入れて保存すると、ここに入るよ（「マザーデータにも入れる」）。'}判定していないレースは「＋レースを1つ入れる」${NATIVE ? '（たくさんあるときは「まとめて入力」：1レースずつカードで入れて、最後にまとめて入れる）' : ''}から入れてね。</p>
+        <div class="mdt-h">${NATIVE ? 'レースのデータ' : 'レースのデータ（1レースずつ）'}</div>
+        <div class="row"><button class="btn primary" type="button" id="mdOpenBtn">レースを見る・直す</button><button class="btn" type="button" id="mdAddBtn">＋レースを1つ入れる</button>${NATIVE ? `<button class="btn" type="button" id="mdBulkBtn">まとめてデータを作成（表）${bgCount() ? `（下書き ${bgCount()}レース）` : ''}</button>` : ''}<button class="btn ghost" type="button" id="mdExpBtn">書き出す（CSV）</button></div>
+        <p class="hint">${NATIVE ? '判定したレースは、記録タブで結果を入れたあとの金額の欄の「マザーデータにも入れる」で選んで「記録する」と、ここに入るよ。' : '判定したレースは、判定画面の「結果・収支の記録」で着順を入れて保存すると、ここに入るよ（「マザーデータにも入れる」）。'}判定していないレースは「＋レースを1つ入れる」${NATIVE ? '（たくさんあるときは「まとめてデータを作成（表）」：表に1行＝1レースで打ちこんで、まとめて入れる）' : ''}から入れてね。</p>
         <div id="mdExport" hidden></div>
       </div>
-      <p class="hint">${n === 1 ? (NATIVE ? '大井のデータ（Excel）を新しくしたら、ファイルを選ぶだけで入れ替えられるよ。' : '大井の姫フィルター（Excel）を更新したら、ファイルを選ぶだけで入れ替えられるよ。') + '<b>検証データ</b>シートのA〜P列（日付〜集計対象）を読むよ。' : 'このマザーデータに入れるデータを選んでね。大井の<b>検証データと同じA〜P列</b>（日付・R・馬場・距離・頭数・単勝1位・3連単1位・1着人気・2着人気・3着人気・3連単5位・3連単10位・馬単払戻・3連単払戻・備考・集計対象）の形なら入るよ。入れ直すと、まるごと新しいデータに替わるよ。'}ファイルは${NATIVE ? 'この端末' : 'このiPhone'}の中で読むだけで、どこにも送らないよ。</p>
-      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="smPick">Excel・CSVファイルを選ぶ</button><input type="file" id="smFile" accept=".xlsx,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>${NATIVE ? '<button class="btn" type="button" id="smTpl">入力用のExcel（ひな形）を保存</button>' : ''}</div>
-      ${NATIVE ? '<p class="hint" id="smTplNote">「入力用のExcel（ひな形）」は、A〜P列の見出し・記入例・入れ方の説明が入ったExcelだよ。黄色い行に1行＝1レースで入れて保存したら、「Excel・CSVファイルを選ぶ」で選んでね。</p>' : ''}
+      ${NATIVE ? '<div id="smPreview"></div>' : `      <p class="hint">${n === 1 ? (NATIVE ? '大井のデータ（Excel）を新しくしたら、ファイルを選ぶだけで入れ替えられるよ。' : '大井の姫フィルター（Excel）を更新したら、ファイルを選ぶだけで入れ替えられるよ。') + '<b>検証データ</b>シートのA〜P列（日付〜集計対象）を読むよ。' : 'このマザーデータに入れるデータを選んでね。大井の<b>検証データと同じA〜P列</b>（日付・R・馬場・距離・頭数・単勝1位・3連単1位・1着人気・2着人気・3着人気・3連単5位・3連単10位・馬単払戻・3連単払戻・備考・集計対象）の形なら入るよ。入れ直すと、まるごと新しいデータに替わるよ。'}ファイルは${NATIVE ? 'この端末' : 'このiPhone'}の中で読むだけで、どこにも送らないよ。</p>
+      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="smPick">Excel・CSVファイルを選ぶ</button><input type="file" id="smFile" accept=".xlsx,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></div>
       <div id="smPreview"></div>
       <details style="margin-top:12px"><summary class="small" style="cursor:pointer;font-weight:700">ファイルが選べないとき：コピーして貼り付け</summary>
         <p class="hint">Excelの<b>A〜P列</b>を全部コピーして貼り付けてね。</p>
         <textarea id="smText" rows="4" placeholder="2026/10/08	1	良	1200	12	2.1	18.5	1	3	2	…"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn" type="button" id="smParse">読み取る</button></div>
-      </details>
+      </details>`}
       <div class="row" style="margin-top:12px"><button class="btn" type="button" id="seUndo" hidden></button><button class="btn ghost" type="button" id="seRevert" hidden></button><button class="btn danger" type="button" id="seClear" hidden></button></div>`;
     paintEditMeta(n);
     const saveName = () => {
@@ -412,20 +413,11 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     $('#seName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveName(); e.target.blur(); } };
     $('#mdOpenBtn').onclick = () => mdOpen(n);
     $('#mdAddBtn').onclick = () => mdOpen(n, { add: true });
-    if ($('#mdBulkBtn')) $('#mdBulkBtn').onclick = () => bkOpen(n);
+    if ($('#mdBulkBtn')) $('#mdBulkBtn').onclick = () => bgOpen(n);      // 第4.249版：表で まとめて（入れる 先の 候補は この 枠）
     $('#mdExpBtn').onclick = () => { const p = $('#mdExport'); p.hidden = !p.hidden; if (!p.hidden) mdExportPanel(n, p); };
-    $('#smPick').onclick = () => $('#smFile').click();
-    // 第4.123版：入力用の Excel の ひな形（templates/mother_template.xlsx → アプリの 中の mother_template.xlsx）を 共有シートで 渡す（「ファイル」に保存・メール など）
-    if ($('#smTpl')) $('#smTpl').onclick = async () => {
-      try {
-        const r = await fetch('mother_template.xlsx'); if (!r.ok) throw new Error('ひな形が 見つからなかったよ');
-        const u = new Uint8Array(await r.arrayBuffer()); let bin = '';
-        for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-        const ok = await window.TengelNative.shareData('テンゲル_マザーデータ_入力用.xlsx', btoa(bin), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        if (ok) toast('ひな形を保存したよ。黄色い行に入れてから「Excel・CSVファイルを選ぶ」で選んでね', 3600);
-      } catch (err) { toast('ひな形を保存できなかったよ（' + (err && err.message || err) + '）', 3600); }
-    };
-    $('#smFile').onchange = e => {
+    if ($('#smPick')) $('#smPick').onclick = () => $('#smFile').click();      // 第4.249版：Excel・CSV・貼り付けで 入れるのは Web版 だけ（App Store版は 表で まとめて）
+    // 第4.249版：入力用の Excel の ひな形（第4.123版：「入力用のExcel（ひな形）を保存」）は なくした（App Store版は 表で まとめて 入れる）
+    if ($('#smFile')) $('#smFile').onchange = e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       const box = $('#smPreview'); box.innerHTML = '<p class="small" style="margin:8px 0 0"><span class="spin"></span> 「' + esc(f.name) + '」を読んでいるよ…</p>';
       (isCsv(f) ? readCsv(f, tagOf(n)) : readXlsx(f, tagOf(n))).then(res => {
@@ -434,7 +426,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
         showPreview(n, res, res.sheet ? `「${f.name}」の${res.sheet}シート` : `「${f.name}」`, { source: isCsv(f) ? 'csv' : 'excel', file: f.name });
       }).catch(err => { pending = null; box.innerHTML = `<div class="banner bad">❌ 読めなかったよ：${err && err.html ? err.message : esc(err && err.message || err)}${KEEP}</div>`; });
     };
-    $('#smParse').onclick = () => {
+    if ($('#smParse')) $('#smParse').onclick = () => {
       const res = parsePaste($('#smText').value, tagOf(n)), box = $('#smPreview');
       if (!res.recs.length) { pending = null; box.innerHTML = `<div class="banner bad">読み取れる行がなかったよ。A〜P列をそのまま貼ってね${res.shape ? '<br>' + shapeMsg(res.shape, '貼り付けた内容') : ''}</div>`; return; }
       const why = badShape(res, '貼り付けた内容');
@@ -521,6 +513,10 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
         const ed = $('#slotEdit'); if (ed) ed.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }
     };
+    // 第4.249版：設定の「📝 まとめてデータを作成」と 横の「!」（App Store版）。入れる 先の 候補は 編集して いる 枠（テンゲルデータ・🔒 の ときは なし）
+    const bo = $('#bgOpenBtn'), bh = $('#bgHelpBtn');
+    if (bo) { bgCss(); bgLabels(); bo.onclick = () => { const e = curEdit(); bgOpen(isFixed(e) || slotLocked(e) ? 0 : e); }; }
+    if (bh) bh.onclick = () => { if (window.TengelHelp && window.TengelHelp.open('bulk', bh)) return; toast('表に 1行＝1レースで 打ちこんで「まとめてデータをこれで作成する」を 押してね', 4200); };
     TengelLocal.ready.then(() => paintSlots(true)).catch(() => {});
   }
 
@@ -752,145 +748,320 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       mdRender();
     } catch (err) { b.disabled = false; toast('保存できなかったよ：' + (err && err.message || err), 4200); }
   }
-  // ---- まとめて入力（カード・App Store版・第4.124版） ----
-  // まさちゃん（2026/11/04 10:25）「Excelじゃなくて、テンゲルの中で完結する、まとめてデータが更新できるようのシートのような物を作成し、組み込むことは可能？」
-  // →（10:26）「2.かな！ iPhoneでやりやすい方にして！」（カードの形）。1レースずつ カードで 入れて 下書きに ためる → 「まとめて入れる」で マザーデータ①〜③へ。
-  // 次の カードは 日付・馬場・集計と R（＋1）を 引きつぐ。下書きは この端末の 中（localStorage・マザーデータごと）。入れる ときに もう 入って いる レースは「上書き」の 確かめ
-  let bkS = null;   // { n, rows: [下書き], edit: 直して いる 行 or -1, ok: 上書きの 確かめの 文 }
-  function bkAll() { try { const o = JSON.parse(localStorage.getItem('tengel.bulk') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } }
-  function bkLoad(n) { const a = bkAll()[n]; return Array.isArray(a) ? a.filter(r => r && r.date && r.r) : []; }
-  function bkSave() {
-    if (!bkS) return;
-    try { const o = bkAll(); if (bkS.rows.length) o[bkS.n] = bkS.rows; else delete o[bkS.n]; localStorage.setItem('tengel.bulk', JSON.stringify(o)); } catch (_) { /* 下書きは 残せないだけ */ }
+  // ---- まとめてデータを作成（表・App Store版・第4.249版） ----
+  // まさちゃん（2026/11/29 18:01）「1番改善したいのが、まとめてデータを入れるのがExcelだとやっぱり分かりにくいし使いにくい。…アプリ内にExcelのような雛壇の項目を作成し、
+  //   まとめてデータを作成する。の項目をタップすると、1ページ分のスマホでも打ちやすい大きさのデータを打ち込む雛壇が表示されて、2ページ目も必要な場合は、➕ボタンで2ページ目を追加、
+  //   最大何ページまで追加できるかは、アプリの動作に影響が出ない範囲で姫の判断に任せる。…まとめてデータをこれで作成する、のボタンを設置して、タップすると、どのマザーデータに追加するか
+  //   選べるようにする。あと、着順は馬番じゃなく、馬の人気順で打ち込んでね！みたいな説明を上に追加してほしい！…最初のまとめてデータを作成のボタンの隣にビックリマーク」
+  //   ・1ページ＝10レース（1行＝1レース・Excel の 検証データと 同じ 列）。➕で ページを 足す：20ページ（200レース）まで。見せるのは 今の ページ だけ（重く ならない）
+  //   ・日付・馬場は 空けると 上の 行を 引きつぐ・R は 空けると 上の 行の ＋1（うすい 字で 見せる）。打ちまちがいは 赤（行の 番号に「!」・下に 何が ちがうか）
+  //   ・下書きは この 端末の 中（localStorage：tengel.bulkgrid）。前の カードの まとめて入力（第4.124版：tengel.bulk）の 下書きは 表に 引きつぐ
+  //   ・「まとめてデータをこれで作成する」→ 入れる マザーデータを 選ぶ（テンゲルデータには 入れられない・解放して いない 枠は 🔒）→ もう 入って いる レースは「上書き」か「とばす」
+  //     入れた 行は 下書きから 外す（赤い 行は 残る）
+  const BG_ROWS = 10, BG_MAXP = 20, BG_KEY = 'tengel.bulkgrid';
+  // 列：[キー, 見出し, 打ち方（numeric・decimal・sel・text）, 幅（px）, 1行目の 例]
+  const BG_COLS = [['d', '日付', 'decimal', 86, '11/29'], ['r', 'R', 'numeric', 54, '1'], ['b', '馬場', 'sel', 84, ''], ['dist', '距離', 'numeric', 78, '1200'], ['n', '頭数', 'numeric', 62, '12'],
+    ['t1', '単勝1位', 'decimal', 82, '2.1'], ['s1', '3連単1位', 'decimal', 90, '28.6'], ['p1', '1着', 'numeric', 58, '1'], ['p2', '2着', 'numeric', 58, '4'], ['p3', '3着', 'numeric', 58, '2'],
+    ['s5', '3連単5位', 'decimal', 90, ''], ['s10', '3連単10位', 'decimal', 96, ''], ['um', '馬単払戻', 'numeric', 96, ''], ['sp', '3連単払戻', 'numeric', 104, ''], ['note', '備考', 'text', 160, '']];
+  const BG_KEYS = BG_COLS.map(c => c[0]), BG_NAME = BG_COLS.reduce((o, c) => (o[c[0]] = c[1], o), {});
+  let bgS = null;   // { rows, page, pre（入れる 先の 候補の 枠）, pick（入れる 先を 選んで いる）, ask（上書きの 確かめ）, back, ov }
+  const bgBlank = () => BG_KEYS.reduce((o, k) => (o[k] = '', o), {});
+  const bgStr = v => v == null ? '' : String(v);
+  const bgIsEmpty = r => !r || BG_KEYS.every(k => bgStr(r[k]).trim() === '');
+  const bgShort = iso => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10); return (y === +today().slice(0, 4) ? '' : y + '/') + m + '/' + d; };
+  function bgLoadRaw() { try { const o = JSON.parse(localStorage.getItem(BG_KEY) || 'null'); return o && Array.isArray(o.rows) ? o : null; } catch (_) { return null; } }
+  function bgPad(rows) {
+    const out = (rows || []).slice(0, BG_ROWS * BG_MAXP).map(r => { const o = bgBlank(); BG_KEYS.forEach(k => { o[k] = bgStr(r && r[k]); }); return o; });
+    const need = Math.max(BG_ROWS, Math.ceil(out.length / BG_ROWS) * BG_ROWS);
+    while (out.length < need) out.push(bgBlank());
+    return out;
   }
-  function bkCss() {
-    if (document.getElementById('bkCss')) return;
-    const st = document.createElement('style'); st.id = 'bkCss';
-    st.textContent = '#bkSheet{position:fixed;inset:0;z-index:45;background:rgba(8,12,26,.5);display:flex;justify-content:center;align-items:stretch;padding-top:calc(env(safe-area-inset-top,0px) + 10px)}'
-      + '#bkSheet .mdbox{width:100%;max-width:780px;background:var(--bg);border-radius:16px 16px 0 0;display:flex;flex-direction:column;min-height:0;box-shadow:0 -8px 30px rgba(0,0,0,.3)}'
-      + '#bkSheet .mdhead{display:flex;align-items:center;gap:10px;padding:12px 14px 10px 16px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:16px 16px 0 0}'
-      + '#bkSheet .mdhead h3{margin:0;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-      + '#bkSheet .mdx{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}'
-      + '#bkSheet .mdbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 16px 18px}'
-      + '#bkSheet .bkcard{border:2px solid var(--lamp);border-radius:var(--r);background:var(--surface);padding:12px}'
-      + '#bkSheet .bkcard h4{margin:0 0 10px;font-size:15px}'
-      + '#bkSheet .bkfoot{flex:none;display:flex;gap:8px;align-items:center;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--line);background:var(--surface)}'
-      + '#bkSheet .bkfoot .btn.primary{flex:1}'
-      + '.bklist{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}'
-      + '.bklist h4{margin:0;padding:9px 12px;font-size:13px;background:var(--surface-2);border-bottom:1px solid var(--line)}'
-      + '.bkrow{display:grid;grid-template-columns:2.6em 1.9em minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 10px}'
-      + '.bkrow+.bkrow{border-top:1px solid var(--line)}.bkrow.on{background:rgba(226,162,59,.16)}'
-      + '.bkacts{display:flex;gap:6px}.bkacts .btn{min-height:36px;padding:0 10px}'
-      + '#bkSheet .mdmore{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2)}#bkSheet .mdmore>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted)}'
-      + '#bkSheet .mdmore[open]>summary{margin-bottom:8px}';
+  const bgUsed = rows => { let last = rows.length; while (last > 0 && bgIsEmpty(rows[last - 1])) last--; return last; };
+  function bgSaveNow() {
+    if (!bgS) return;
+    try { const k = bgUsed(bgS.rows); if (!k) localStorage.removeItem(BG_KEY); else localStorage.setItem(BG_KEY, JSON.stringify({ v: 1, rows: bgS.rows.slice(0, k), page: bgS.page })); } catch (_) { /* 下書きは 残せないだけ */ }
+  }
+  let bgT = 0;
+  const bgSave = () => { clearTimeout(bgT); bgT = setTimeout(bgSaveNow, 300); };
+  const bgCount = () => { const o = bgLoadRaw(); return o ? o.rows.filter(r => !bgIsEmpty(r)).length : 0; };
+  // 前の カードの まとめて入力（第4.124版：tengel.bulk＝{ 枠: [行] }）の 下書きを 表の 行に（日付・R・馬場も 書いて おく）
+  function bgMigrate(rows) {
+    let old = null; try { old = JSON.parse(localStorage.getItem('tengel.bulk') || 'null'); } catch (_) { old = null; }
+    if (!old || typeof old !== 'object') return rows;
+    const add = [];
+    Object.keys(old).forEach(n => (Array.isArray(old[n]) ? old[n] : []).forEach(r => {
+      if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || '') || !r.r) return;
+      add.push({ d: bgShort(r.date), r: bgStr(r.r), b: r.baba || '', dist: bgStr(r.dist), n: bgStr(r.n), t1: bgStr(r.tan1), s1: bgStr(r.s1), p1: bgStr(r.p1), p2: bgStr(r.p2), p3: bgStr(r.p3),
+        s5: bgStr(r.s5), s10: bgStr(r.s10), um: bgStr(r.umatanPay), sp: bgStr(r.sanrenPay), note: bgStr(r.note) });
+    }));
+    try { localStorage.removeItem('tengel.bulk'); } catch (_) { /* なし */ }
+    return add.length ? rows.slice(0, bgUsed(rows)).concat(add) : rows;
+  }
+  // 日付の 打ち方：「11/29」「11.29」「1129」「2026/11/29」「2026.11.29」「20261129」（年が ない ときは 上の 行の 年・なければ 今年で、1か月より 先なら 前の 年）
+  function bgDate(raw, prevIso) {
+    const t = z2h(raw).trim().replace(/[年月]/g, '/').replace(/[日\s]/g, '').replace(/\/$/, ''); if (!t) return null;
+    let y = null, m, d, x;
+    if ((x = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/.exec(t)) || (x = /^(\d{4})(\d{2})(\d{2})$/.exec(t))) { y = +x[1]; m = +x[2]; d = +x[3]; }
+    else if ((x = /^(\d{1,2})[\/.\-](\d{1,2})$/.exec(t)) || (x = /^(\d{1,2})(\d{2})$/.exec(t))) { m = +x[1]; d = +x[2]; }
+    else return 'bad';
+    if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return 'bad';
+    if (y == null) {
+      y = prevIso ? +prevIso.slice(0, 4) : +today().slice(0, 4);
+      if (!prevIso && Date.parse(y + '-' + pad(m) + '-' + pad(d)) - Date.parse(today()) > 31 * 864e5) y -= 1;
+    }
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return y >= 2000 && y <= 2100 && dt.getUTCMonth() === m - 1 ? y + '-' + pad(m) + '-' + pad(d) : 'bad';
+  }
+  // 表を 読む：行ごとに { i, empty, rec（マザーデータの 1レース）, errs:[[列, 文]], warn, inh:{ d, r, b }（引きつぐ 値） }
+  function bgParse(rows) {
+    const out = [], seen = {}; let prev = null;
+    rows.forEach((c, i) => {
+      const g = k => bgStr(c[k]).trim();
+      const inh = { d: prev ? prev.date : '', r: prev && prev.r < 16 ? String(prev.r + 1) : '', b: prev ? prev.baba : '' };      // 16R の 次は 引きつがない（R を 打ってね）
+      if (bgIsEmpty(c)) { out.push({ i, empty: true, inh, errs: [] }); return; }
+      const errs = [], E = (k, m) => { if (!errs.some(e => e[0] === k)) errs.push([k, m]); };
+      let date = g('d') ? bgDate(g('d'), prev && prev.date) : (prev ? prev.date : null);
+      if (date === 'bad') { E('d', '日付（1129・11.29・11/29 の 形）'); date = null; } else if (!date) E('d', '日付');
+      const r = g('r') ? num(g('r')) : (prev && prev.r < 16 ? prev.r + 1 : null);
+      if (!(r >= 1 && r <= 16 && r % 1 === 0)) E('r', 'R（1〜16）');
+      const baba = g('b') || (prev ? prev.baba : '');
+      if (BABA.indexOf(baba) < 0) E('b', '馬場');
+      const dist = num(g('dist')), n = num(g('n')), tan1 = num(g('t1')), s1 = num(g('s1'));
+      if (!(dist > 0)) E('dist', '距離');
+      if (!(n >= 2 && n <= 18 && n % 1 === 0)) E('n', '頭数（2〜18）');
+      if (!(tan1 >= 1)) E('t1', '単勝1位オッズ');
+      if (!(s1 >= 1)) E('s1', '3連単1位オッズ'); else if (tan1 >= 1 && s1 < tan1) E('s1', '3連単1位オッズ（単勝1位より小さいよ）');
+      const PK = ['p1', 'p2', 'p3'], ps = PK.map(k => g(k) === '' ? null : num(g(k)));
+      let p = [null, null, null], warn = '';
+      if (ps.some(x => x != null)) {
+        const badAt = ps.findIndex((x, j) => g(PK[j]) !== '' && !(x >= 1 && x % 1 === 0 && (!(n >= 2) || x <= n)));
+        const xs = ps.filter(x => x != null);
+        if (badAt >= 0) E(PK[badAt], '着順（1〜頭数の 人気）');
+        else if (ps[0] == null || ps[1] == null) E(ps[0] == null ? 'p1' : 'p2', '着順（1着と 2着は 入れてね）');
+        else if (new Set(xs).size !== xs.length) E(ps[2] != null && (ps[2] === ps[0] || ps[2] === ps[1]) ? 'p3' : 'p2', '着順（同じ 人気が 重なって いるよ）');
+        else p = ps;
+      } else warn = '着順なし';
+      const opt = k => { const v = g(k); if (v === '') return null; const x = num(v); if (x == null || x < 0) { E(k, BG_NAME[k]); return null; } return x; };
+      const rec = { date, r, baba, dist, n, tan1, s1, p1: p[0], p2: p[1], p3: p[2], s5: opt('s5'), s10: opt('s10'), umatanPay: opt('um'), sanrenPay: opt('sp'), note: g('note').slice(0, 200), cnt: 1 };
+      const key = date && r >= 1 ? date + '|' + r : '';
+      if (key && seen[key] != null) E('r', `同じ 日付・R が ${seen[key] + 1}行目に あるよ`);
+      else if (key) seen[key] = i;
+      out.push({ i, empty: false, rec, errs, warn, inh });
+      if (date && r >= 1 && r % 1 === 0) prev = { date, r, baba: BABA.indexOf(baba) >= 0 ? baba : (prev ? prev.baba : '') };
+    });
+    return out;
+  }
+  function bgCss() {
+    if (document.getElementById('bgCss')) return;
+    const st = document.createElement('style'); st.id = 'bgCss';
+    st.textContent = '#bgSheet{position:fixed;inset:0;z-index:45;background:rgba(8,12,26,.5);display:flex;justify-content:center;align-items:stretch;padding-top:calc(env(safe-area-inset-top,0px) + 10px)}'
+      + '#bgSheet .mdbox{position:relative;width:100%;max-width:980px;background:var(--bg);border-radius:16px 16px 0 0;display:flex;flex-direction:column;min-height:0;box-shadow:0 -8px 30px rgba(0,0,0,.3)}'
+      + '#bgSheet .mdhead{display:flex;align-items:center;gap:10px;padding:12px 14px 10px 16px;border-bottom:1px solid var(--line);background:var(--surface);border-radius:16px 16px 0 0}'
+      + '#bgSheet .mdhead h3{margin:0;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bgSheet .mdhead .sp{flex:1}'
+      + '#bgSheet .mdx{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}'
+      + '.bgq{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;padding:0;margin:0;border-radius:50%;border:2px solid #fff;background:linear-gradient(180deg,#ffd76a,#e2a23b);color:#3a2405;font-weight:900;font-size:19px;line-height:1;cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}'
+      + '.bgq:active{transform:translateY(1px)}.bgq:focus-visible{outline:2px solid var(--focus,#E2A23B);outline-offset:2px}'
+      + '#bgSheet .mdbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px 16px}'
+      + '.bgnote{margin:0 0 6px;padding:10px 12px;border-radius:10px;background:rgba(226,162,59,.16);border:1px solid rgba(226,162,59,.55);font-size:14.5px;line-height:1.55}'
+      + '.bgnote b{color:var(--ink)}.bgsub{margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.5}'
+      + '.bgpg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}.bgpg .btn{min-height:42px;padding:0 14px}.bgpg .pgl{font-weight:700;font-size:14px;min-width:6.5em;text-align:center}'
+      + '.bgpg .bgadd{margin-left:auto}'
+      + '.bgwrap{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:var(--surface);max-height:calc(100dvh - 300px);min-height:220px}'
+      + '.bgt{border-collapse:separate;border-spacing:0;font-size:13px}'
+      + '.bgt th{position:sticky;top:0;z-index:2;background:var(--surface-2);color:var(--muted);font-weight:700;font-size:12px;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:center}'
+      + '.bgt td{padding:4px 3px;border-bottom:1px solid var(--line);vertical-align:middle}'
+      + '.bgt tr:last-child td{border-bottom:0}'
+      + '.bgt th:first-child,.bgt td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--line)}.bgt th:first-child{z-index:3;background:var(--surface-2)}'
+      + '.bgno{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;font-weight:700;font-size:13px;line-height:1.1;color:var(--muted)}'
+      + '.bgno i{font-style:normal;font-size:13px;height:14px}.bgrow.ok .bgno i{color:#2e9d5b}.bgrow.err .bgno{color:#d23c3c}.bgrow.err .bgno i{color:#d23c3c}'
+      + '.bgt input,.bgt select{display:block;box-sizing:border-box;height:44px;margin:0;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px;font-family:var(--font-mono,inherit)}'
+      + '.bgt input[data-k=note]{font-family:inherit}.bgt select{padding:0 2px;font-family:inherit}'
+      + '.bgt input::placeholder{color:var(--muted);opacity:.55}'
+      + '.bgt .bad{border-color:#d23c3c;background:rgba(210,60,60,.08)}'
+      + '.bgt .pcol{background:rgba(226,162,59,.10)}.bgt th.pcol{color:#a86c00}'
+      + '.bgerr{margin:10px 0 0;font-size:13px;line-height:1.6}.bgerr .e{color:#d23c3c}.bgerr .w{color:var(--muted)}'
+      + '#bgSheet .bgfoot{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--line);background:var(--surface)}'
+      + '#bgSheet .bgfoot .btn.primary{flex:1;min-height:48px}#bgSheet .bgfoot .bgsum{flex-basis:100%;font-size:12.5px;color:var(--muted)}'
+      + '.bgpick{position:absolute;inset:0;z-index:5;background:rgba(8,12,26,.45);display:flex;align-items:flex-end;justify-content:center;border-radius:16px 16px 0 0}'
+      + '.bgpbox{width:100%;max-width:560px;background:var(--surface);border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);box-shadow:0 -6px 24px rgba(0,0,0,.3)}'
+      + '.bgpbox h4{margin:0 0 4px;font-size:16px}.bgpbox .bgpl{display:flex;flex-direction:column;gap:8px;margin:12px 0}'
+      + '.bgpbox .bgpl .btn{min-height:50px;justify-content:flex-start;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px}'
+      + '.bgpbox .bgpl .btn small{font-weight:400;font-size:12px;color:var(--muted)}.bgpbox .bgpl .btn.pre{border-color:var(--lamp)}'
+      + '.bgask{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(226,162,59,.6);background:rgba(226,162,59,.12);font-size:14px}.bgask .row{margin-top:8px}'
+      + '.bgentry{display:flex;align-items:center;gap:10px;margin:12px 0 2px}.bgentry .btn{min-height:46px}';
     document.head.appendChild(st);
   }
-  function bkOpen(n) {
-    mdCss(); bkCss();
-    let sh = $('#bkSheet');
+  function bgOpen(pre) {
+    mdCss(); bgCss();
+    let sh = $('#bgSheet');
     if (!sh) {
-      sh = document.createElement('div'); sh.id = 'bkSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'bkTitle');
-      sh.innerHTML = '<div class="mdbox"><div class="mdhead"><h3 id="bkTitle"></h3><button class="mdx" type="button" aria-label="閉じる">×</button></div>'
-        + '<div class="mdbody" id="bkBody"></div><div class="bkfoot" id="bkFoot"></div></div>';
+      sh = document.createElement('div'); sh.id = 'bgSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'bgTitle');
+      sh.innerHTML = '<div class="mdbox"><div class="mdhead"><h3 id="bgTitle">まとめてデータを作成</h3><button class="bgq" type="button" data-bg="help" aria-label="まとめてデータの 説明">!</button><span class="sp"></span>'
+        + '<button class="mdx" type="button" data-bg="close" aria-label="閉じる">×</button></div><div class="mdbody" id="bgBody"></div><div class="bgfoot" id="bgFoot"></div><div id="bgPickBox"></div></div>';
       document.body.appendChild(sh);
-      bkS = { back: document.activeElement, ov: document.documentElement.style.overflow };
+      bgS = { back: document.activeElement, ov: document.documentElement.style.overflow };
       document.documentElement.style.overflow = 'hidden';
-      sh.addEventListener('click', bkClick);
-      sh.addEventListener('input', e => { const fm = e.target.closest('.mdform'); if (fm) mdPreview(fm); });
-      sh.addEventListener('change', e => { const fm = e.target.closest('.mdform'); if (fm) mdPreview(fm); });
-      document.addEventListener('keydown', bkKey);
+      sh.addEventListener('click', bgClick);
+      sh.addEventListener('input', bgInput);
+      sh.addEventListener('change', bgInput);
+      sh.addEventListener('focusout', bgBlur);
+      document.addEventListener('keydown', bgKey);
     }
-    Object.assign(bkS, { n, rows: bkLoad(n), edit: -1, ok: '' });
-    bkRender(true);
+    const raw = bgLoadRaw(), rows = bgMigrate(raw ? raw.rows : []);
+    Object.assign(bgS, { rows: bgPad(rows), page: 0, pre: pre || 0, pick: false, ask: null });
+    bgS.page = Math.min(raw && raw.page > 0 ? raw.page : 0, bgS.rows.length / BG_ROWS - 1);
+    bgSaveNow(); bgRender(true);
   }
-  function bkKey(e) { if (e.key === 'Escape' && $('#bkSheet')) bkClose(); }
-  function bkClose() {
-    const sh = $('#bkSheet'); if (!sh) return;
-    bkSave(); sh.remove(); document.removeEventListener('keydown', bkKey);
-    const n = bkS && bkS.n;
-    if (bkS) { document.documentElement.style.overflow = bkS.ov || ''; if (bkS.back && bkS.back.focus && document.contains(bkS.back)) bkS.back.focus({ preventScroll: true }); }
-    bkS = null;
-    const bb = $('#mdBulkBtn'); if (bb && n) { const k = bkLoad(n).length; bb.textContent = 'まとめて入力' + (k ? `（下書き ${k}走）` : ''); }
+  function bgKey(e) { if (e.key === 'Escape' && $('#bgSheet')) { if (bgS && bgS.pick) { bgS.pick = false; bgS.ask = null; bgPickPaint(); } else bgClose(); } }
+  function bgClose() {
+    const sh = $('#bgSheet'); if (!sh) return;
+    clearTimeout(bgT); bgSaveNow(); sh.remove(); document.removeEventListener('keydown', bgKey);
+    if (bgS) { document.documentElement.style.overflow = bgS.ov || ''; if (bgS.back && bgS.back.focus && document.contains(bgS.back)) bgS.back.focus({ preventScroll: true }); }
+    bgS = null; bgLabels();
   }
-  // 次の カード：前の 行の 日付・馬場・集計と R（＋1）。はじめは 今日・1R
-  function bkBase() {
-    const last = bkS.rows[bkS.rows.length - 1];
-    if (!last) return { date: today(), r: 1, baba: '', cnt: 1 };
-    return { date: last.date, r: Math.min(16, (+last.r || 0) + 1), baba: last.baba, cnt: last.cnt == null ? 1 : last.cnt };
+  // ボタンの 字（設定の「まとめてデータを作成」・マザーデータの 編集の「まとめてデータを作成（表）」）に 下書きの 数
+  function bgLabels() {
+    const k = bgCount(), d = k ? `（下書き ${k}レース）` : '';
+    const a = $('#bgOpenBtn'); if (a) a.textContent = '📝 まとめてデータを作成' + d;
+    const b = $('#mdBulkBtn'); if (b) b.textContent = 'まとめてデータを作成（表）' + d;
   }
-  function bkRowHTML(r, i) {
-    const dv = derive(r), Ly = dv ? dv.L : '?';
-    const hit = dv && dv.has12 ? (dv.hit ? `第${dv.hit}的中` : '外れ') : '着順まだ';
-    return `<div class="bkrow${bkS.edit === i ? ' on' : ''}" data-i="${i}"><span class="lr-r">${esc(r.r)}R</span><span class="lb L${Ly}">${Ly}</span>
-      <span class="lmid"><span class="k">${esc(dlab(r.date))}・${esc(r.baba || '—')}・${r.dist ? esc(r.dist) + 'm' : '—'}・${r.n ? esc(r.n) + '頭' : '—'}</span>
-      <span class="mdo">単勝1位 ${esc(fmtO(r.tan1))}・3連単1位 ${esc(fmtO(r.s1))}</span><span class="mdo">${esc(resOf(r))}${dv && dv.has12 ? '（' + esc(dv.pair) + '）' : ''}・${esc(hit)}</span></span>
-      <span class="bkacts"><button class="btn" type="button" data-bk="edit">直す</button><button class="btn ghost" type="button" data-bk="del" aria-label="この行を消す">×</button></span></div>`;
+  const bgPages = () => bgS.rows.length / BG_ROWS;
+  function bgCell(c, row, gi) {
+    const [k, , im, w, ex] = c, v = bgStr(row[k]), first = gi === 0, pc = /^p[123]$/.test(k) ? ' pcol' : '';
+    const lab = `${gi + 1}行目の ${BG_NAME[k]}`;
+    if (im === 'sel') return `<td class="c-${k}${pc}"><select data-k="${k}" data-i="${gi}" aria-label="${esc(lab)}" style="width:${w}px"><option value="">—</option>${BABA.map(b => `<option value="${b}"${v === b ? ' selected' : ''}>${b}</option>`).join('')}</select></td>`;
+    const type = im === 'text' ? 'text' : 'text', mode = im === 'text' ? '' : ` inputmode="${im}"`;
+    return `<td class="c-${k}${pc}"><input type="${type}"${mode} data-k="${k}" data-i="${gi}" value="${esc(v)}" aria-label="${esc(lab)}" autocomplete="off" autocorrect="off" spellcheck="false"${k === 'note' ? ' maxlength="200"' : ''}${first && ex ? ` placeholder="${esc(ex)}"` : ''} style="width:${w}px"></td>`;
   }
-  function bkRender(focus) {
-    const sh = $('#bkSheet'); if (!sh || !bkS) return;
-    const s = L().info().find(x => x.n === bkS.n); if (!s || s.fixed) { bkClose(); return; }
-    $('#bkTitle').textContent = `「${s.name}」にまとめて入力`;
-    const ed = bkS.edit >= 0 ? bkS.rows[bkS.edit] : null, N = bkS.rows.length;
-    const btns = ed ? '<div class="row"><button class="btn primary" type="button" data-bk="upd">この行を直す</button><button class="btn ghost" type="button" data-bk="back">やめる</button></div>'
-      : '<div class="row"><button class="btn primary" type="button" data-bk="add">この行を足して次へ</button><button class="btn ghost" type="button" data-bk="clear">クリア</button></div>';
-    let h = `<p class="small muted" style="margin:0 0 10px">1レースずつ入れて「この行を足して次へ」。次のカードは日付・馬場・R（＋1）を引きつぐよ。全部入れたら下の「まとめて入れる」で「${esc(s.name)}」に入るよ（途中でやめても下書きは残るよ）。</p>`;
-    h += `<div class="bkcard"><h4>${ed ? `${bkS.edit + 1}行目を直す` : `${N + 1}レース目`}</h4>${mdFormHTML(ed || bkBase(), true, btns, true)}</div>`;
-    if (N) h += `<div class="bklist"><h4>下書き（${N}走）</h4>${bkS.rows.map(bkRowHTML).join('')}</div>`;
-    $('#bkBody').innerHTML = h;
-    const fm = $('#bkBody .mdform'); mdPreview(fm);
-    $('#bkFoot').innerHTML = `<button class="btn primary" type="button" data-bk="apply"${N ? '' : ' disabled'}>${bkS.ok ? esc(bkS.ok) : `まとめて入れる（${N}走）`}</button>`
-      + (N ? '<button class="btn ghost" type="button" data-bk="reset">下書きを消す</button>' : '');
-    if (focus) {
-      $('#bkBody').scrollTop = 0;
-      const el = [...fm.querySelectorAll('input[data-k]')].find(x => ['dist', 'n', 'tan1', 's1', 'res'].includes(x.dataset.k) && !x.value);
-      if (el) el.focus({ preventScroll: true });
+  function bgRender(top) {
+    const body = $('#bgBody'); if (!body || !bgS) return;
+    const P = bgPages(), pg = bgS.page, from = pg * BG_ROWS;
+    let h = '<p class="bgnote">📝 <b>着順は 馬番じゃなく、馬の 人気順で 打ち込んでね！</b><br>（例：1着が 3番人気・2着が 1番人気 なら、1着「3」・2着「1」）</p>'
+      + '<p class="bgsub">1行＝1レース。<b>日付</b>は「1129」や「11.29」で OK。<b>日付・馬場</b>は 空けると 上の 行と 同じ、<b>R</b>は 空けると 上の 行の ＋1 だよ（うすい 字）。3連単5位・10位・払戻・備考は 右に スクロールすると あるよ（なくても OK）。</p>';
+    h += `<div class="bgpg"><button class="btn" type="button" data-bg="prev"${pg <= 0 ? ' disabled' : ''} aria-label="前の ページ">◀</button><span class="pgl" id="bgPgl">${pg + 1}／${P}ページ</span>`
+      + `<button class="btn" type="button" data-bg="next"${pg >= P - 1 ? ' disabled' : ''} aria-label="次の ページ">▶</button>`
+      + `<button class="btn bgadd" type="button" data-bg="add"${P >= BG_MAXP ? ' disabled' : ''}>${P >= BG_MAXP ? `${BG_MAXP}ページまで` : '➕ ページを足す'}</button></div>`;
+    h += '<div class="bgwrap" id="bgWrap"><table class="bgt"><thead><tr><th>No.</th>' + BG_COLS.map(c => `<th class="${/^p[123]$/.test(c[0]) ? 'pcol' : ''}">${c[1]}${/^p[123]$/.test(c[0]) ? '<br><small>（人気）</small>' : ''}</th>`).join('') + '</tr></thead><tbody>';
+    for (let j = 0; j < BG_ROWS; j++) {
+      const gi = from + j, row = bgS.rows[gi];
+      h += `<tr class="bgrow" data-i="${gi}"><td><span class="bgno">${gi + 1}<i></i></span></td>${BG_COLS.map(c => bgCell(c, row, gi)).join('')}</tr>`;
     }
+    h += '</tbody></table></div><div class="bgerr" id="bgErr" aria-live="polite"></div>';
+    body.innerHTML = h;
+    if (top) { body.scrollTop = 0; const w = $('#bgWrap'); if (w) { w.scrollTop = 0; w.scrollLeft = 0; } }
+    bgPaint();
   }
-  async function bkClick(e) {
-    if (e.target.closest('.mdx') || e.target.id === 'bkSheet') { bkClose(); return; }
-    const sb = e.target.closest('.mdform .seg button');
-    if (sb) { $$('button', sb.parentElement).forEach(x => x.setAttribute('aria-pressed', String(x === sb))); mdPreview(sb.closest('.mdform')); return; }
-    const b = e.target.closest('[data-bk]'); if (!b || b.disabled || !bkS) return;
-    const act = b.dataset.bk, fm = $('#bkBody .mdform');
-    if (act !== 'apply' && bkS.ok) { bkS.ok = ''; const fb = $('#bkFoot [data-bk=apply]'); if (fb) fb.textContent = `まとめて入れる（${bkS.rows.length}走）`; }
-    if (act === 'add' || act === 'upd') {
-      const { row, errs } = mdRead(fm);
-      if (errs.length) { mdPreview(fm); toast('入れてね：' + errs.join('・'), 3600); return; }
-      const dup = bkS.rows.findIndex((x, i) => x.date === row.date && +x.r === +row.r && i !== bkS.edit);
-      if (dup >= 0 && !b.dataset.ok) { b.dataset.ok = '1'; b.textContent = `下書きに ${dlab(row.date)} ${row.r}R がもうあるよ。入れ替える？（もう一度押してね）`; return; }
-      let i = bkS.edit;
-      if (dup >= 0) { bkS.rows.splice(dup, 1); if (i > dup) i--; }
-      if (act === 'upd' && i >= 0) { bkS.rows[i] = row; bkS.edit = -1; toast(`${dlab(row.date)} ${row.r}R を直したよ`); }
-      else { bkS.rows.push(row); toast(`${dlab(row.date)} ${row.r}R を下書きに足したよ（${bkS.rows.length}走）`); }
-      bkSave(); bkRender(true); return;
+  // 入力を 作り直さずに、印（✓・!・赤い 枠）・引きつぐ 値の うすい 字・まちがいの 文・作成の ボタンを 直す
+  function bgPaint() {
+    if (!bgS || !$('#bgSheet')) return;
+    const Pz = bgParse(bgS.rows), pg = bgS.page, from = pg * BG_ROWS;
+    for (let j = 0; j < BG_ROWS; j++) {
+      const gi = from + j, x = Pz[gi], tr = $(`#bgBody tr.bgrow[data-i="${gi}"]`); if (!tr || !x) continue;
+      tr.classList.toggle('ok', !x.empty && !x.errs.length); tr.classList.toggle('err', !x.empty && x.errs.length > 0);
+      const mk = tr.querySelector('.bgno i'); if (mk) mk.textContent = x.empty ? '' : x.errs.length ? '!' : '✓';
+      const bad = new Set(x.errs.map(e => e[0]));
+      $$('input,select', tr).forEach(el => el.classList.toggle('bad', bad.has(el.dataset.k)));
+      // 引きつぐ 値の うすい 字は、入って いる 行と、その すぐ 下の 空の 行（次に 打つ 行）だけ（その 下の 空の 行は 何も 出さない）
+      const dI = tr.querySelector('[data-k=d]'), rI = tr.querySelector('[data-k=r]'), bS = tr.querySelector('[data-k=b]'), sh = !x.empty || (gi > 0 && Pz[gi - 1] && !Pz[gi - 1].empty);
+      if (gi > 0 || !BG_COLS[0][4]) { if (dI) dI.placeholder = sh && x.inh.d ? '↑' + bgShort(x.inh.d) : ''; if (rI) rI.placeholder = sh && x.inh.r ? '↑' + x.inh.r : ''; }
+      if (bS && bS.options[0]) bS.options[0].textContent = sh && x.inh.b ? '↑' + x.inh.b : '—';
     }
-    if (act === 'clear' || act === 'back') { bkS.edit = -1; bkRender(true); return; }
-    if (act === 'edit') { bkS.edit = +b.closest('.bkrow').dataset.i; bkRender(true); return; }
-    if (act === 'del') {
-      const i = +b.closest('.bkrow').dataset.i;
-      if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = '消す？'; return; }
-      bkS.rows.splice(i, 1); if (bkS.edit === i) bkS.edit = -1; else if (bkS.edit > i) bkS.edit--;
-      bkSave(); bkRender(); return;
+    const here = Pz.slice(from, from + BG_ROWS).filter(x => !x.empty && x.errs.length);
+    const okN = Pz.filter(x => !x.empty && !x.errs.length).length, errAll = Pz.filter(x => !x.empty && x.errs.length);
+    const other = errAll.filter(x => x.i < from || x.i >= from + BG_ROWS), noRes = Pz.filter(x => !x.empty && !x.errs.length && x.warn).length;
+    let e = here.map(x => `<div class="e">${x.i + 1}行目：${esc(x.errs.map(q => q[1]).join('・'))}</div>`).join('');
+    if (other.length) e += `<div class="e">ほかの ページにも 赤い 行が ${other.length}つ あるよ（${[...new Set(other.map(x => Math.floor(x.i / BG_ROWS) + 1))].slice(0, 6).join('・')}ページ目）</div>`;
+    if (noRes) e += `<div class="w">着順が ない 行（${noRes}つ）は、入れても 集計（参考的中率・実測）には 入らないよ</div>`;
+    const er = $('#bgErr'); if (er) er.innerHTML = e;
+    // 下の ボタンは 作り直さない（字と 押せるか だけ 直す）：欄を 打った すぐ あとに「作成する」を 押すと、欄を 離れた 時の 書きかえで ボタンが 入れかわって 押した のが 消えない ように
+    const foot = $('#bgFoot');
+    if (foot) {
+      if (!foot.querySelector('[data-bg=make]')) foot.innerHTML = '<div class="bgsum" id="bgSum"></div><button class="btn primary" type="button" data-bg="make"></button><button class="btn ghost" type="button" data-bg="reset">下書きを消す</button>';
+      const sum = `入力 ${okN}レース${errAll.length ? `・赤い 行 ${errAll.length}つ（直すまで 入らないよ）` : ''}`, mk = foot.querySelector('[data-bg=make]'), rs = foot.querySelector('[data-bg=reset]');
+      foot.querySelector('#bgSum').textContent = sum;
+      mk.disabled = !okN; mk.textContent = 'まとめてデータをこれで作成する' + (okN ? `（${okN}レース）` : '');
+      rs.hidden = !bgUsed(bgS.rows); if (rs.hidden) { delete rs.dataset.ok; rs.textContent = '下書きを消す'; }
+    }
+    bgPickPaint();
+  }
+  // 入れる 先を 選ぶ（テンゲルデータには 入れられない・解放して いない 枠は 🔒）・もう 入って いる レースの 上書き／とばす
+  function bgPickPaint() {
+    const box = $('#bgPickBox'); if (!box || !bgS) return;
+    if (!bgS.pick) { box.innerHTML = ''; return; }
+    const Pz = bgParse(bgS.rows), okN = Pz.filter(x => !x.empty && !x.errs.length).length, W = window.TengelWallet;
+    const open = n => { try { return !W || typeof W.slotUnlocked !== 'function' || W.slotUnlocked(+n); } catch (_) { return true; } };
+    const list = L().info().map(s => {
+      if (s.fixed) return `<button class="btn" type="button" disabled>${esc(s.name)}<small>テンゲルデータには 入れられないよ</small></button>`;
+      if (!open(s.n)) return `<button class="btn" type="button" disabled>🔒 ${esc(s.name)}<small>設定タブの「Pカスタム」で 解放すると 使えるよ</small></button>`;
+      return `<button class="btn${+bgS.pre === s.n ? ' pre' : ''}" type="button" data-bgn="${s.n}">${esc(s.name)}<small>いま ${s.count}走${s.active ? '・判定で 使って いる データ' : ''}</small></button>`;
+    }).join('');
+    const A = bgS.ask, nm = A ? ((L().info().find(x => x.n === A.n) || {}).name || '') : '';
+    const ask = A ? `<div class="bgask">「${esc(nm)}」には、同じ 日付・R の レースが <b>${A.dup}走</b> もう 入って いるよ。<div class="row"><button class="btn primary" type="button" data-bgdo="over">上書きする</button><button class="btn" type="button" data-bgdo="skip">とばす（前の まま）</button></div></div>` : '';
+    box.innerHTML = `<div class="bgpick" data-bg="pickbg"><div class="bgpbox" role="dialog" aria-label="入れる マザーデータを 選ぶ"><h4>どの マザーデータに 入れる？</h4><p class="small muted" style="margin:0">${okN}レースを 入れるよ。</p>`
+      + `<div class="bgpl">${list}</div>${ask}<button class="btn ghost" type="button" data-bg="pickx">やめる</button></div></div>`;
+  }
+  function bgInput(e) {
+    const el = e.target; if (!bgS || !el || !el.dataset || el.dataset.i == null) return;
+    const i = +el.dataset.i, k = el.dataset.k; if (!bgS.rows[i] || BG_KEYS.indexOf(k) < 0 || bgS.rows[i][k] === el.value) return;
+    bgS.rows[i][k] = el.value; bgS.ask = null; bgSave();
+    const rs = $('#bgFoot [data-bg=reset]'); if (rs && rs.dataset.ok) { delete rs.dataset.ok; rs.textContent = '下書きを消す'; }
+    bgPaint();
+  }
+  // 日付は 打ち終わったら 見やすい 形（11/29）に
+  function bgBlur(e) {
+    const el = e.target; if (!bgS || !el || el.dataset.k !== 'd' || el.dataset.i == null) return;
+    const i = +el.dataset.i, v = bgStr(bgS.rows[i] && bgS.rows[i].d).trim(); if (!v) return;
+    const Pz = bgParse(bgS.rows), prev = Pz.slice(0, i).reverse().find(x => !x.empty && x.rec && x.rec.date), iso = bgDate(v, prev && prev.rec.date);
+    if (iso && iso !== 'bad') { const s = bgShort(iso); if (s !== v) { bgS.rows[i].d = s; el.value = s; bgSave(); bgPaint(); } }
+  }
+  async function bgClick(e) {
+    if (!bgS) return;
+    if (e.target.closest('[data-bg=close]') || e.target.id === 'bgSheet') { bgClose(); return; }
+    const nb = e.target.closest('[data-bgn]'); if (nb && !nb.disabled) { await bgApply(+nb.dataset.bgn); return; }
+    const db = e.target.closest('[data-bgdo]'); if (db && bgS.ask) { await bgApply(bgS.ask.n, db.dataset.bgdo); return; }
+    const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return;
+    const act = b.dataset.bg;
+    if (act === 'pickbg') { if (e.target === b) { bgS.pick = false; bgS.ask = null; bgPickPaint(); } return; }
+    if (act === 'help') { if (window.TengelHelp && window.TengelHelp.open('bulk', b)) return; toast('表に 1行＝1レースで 打ちこんで「まとめてデータをこれで作成する」を 押してね', 4200); return; }
+    if (act === 'prev' || act === 'next') { bgS.page = Math.max(0, Math.min(bgPages() - 1, bgS.page + (act === 'next' ? 1 : -1))); bgSaveNow(); bgRender(true); return; }
+    if (act === 'add') {
+      if (bgPages() >= BG_MAXP) { toast(`${BG_MAXP}ページ（${BG_MAXP * BG_ROWS}レース）までだよ。いったん 作成してから 続けてね`, 4200); return; }
+      for (let j = 0; j < BG_ROWS; j++) bgS.rows.push(bgBlank());
+      bgS.page = bgPages() - 1; bgSaveNow(); bgRender(true);
+      toast(`${bgS.page + 1}ページ目を 足したよ（${BG_MAXP}ページまで）`); return;
     }
     if (act === 'reset') {
       if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = 'ほんとに消す？（もう一度押してね）'; return; }
-      bkS.rows = []; bkS.edit = -1; bkSave(); bkRender(true); toast('下書きを消したよ'); return;
+      bgS.rows = bgPad([]); bgS.page = 0; bgSaveNow(); bgRender(true); toast('下書きを消したよ'); return;
     }
-    if (act === 'apply') {
-      const n = bkS.n, t = tagOf(n), have = L().rows(n), now = new Date().toISOString();
-      const recs = bkS.rows.map(r => { const id = idOf(n, r.date, r.r), ex = have.find(x => x.id === id); return Object.assign({}, ex || {}, r, { id, venue: t.venue, surface: (ex && ex.surface) || 'ダ', src: 'input', at: now }); });
-      if (!recs.length) return;
-      const over = recs.filter(r => have.some(x => x.id === r.id)).length;
-      if (over && !bkS.ok) { bkS.ok = `${over}走はもう入っているレース（上書き）。入れる？（もう一度押してね）`; b.textContent = bkS.ok; return; }
-      b.disabled = true;
-      try {
-        await L().upsert(n, recs);
-        const nm = (L().info().find(x => x.n === n) || {}).name || '';
-        bkS.rows = []; bkSave(); bkClose();
-        toast(`「${nm}」に ${recs.length}走 入れたよ${over ? `（上書き ${over}走）` : ''}`, 3600);
-      } catch (err) { b.disabled = false; toast('入れられなかったよ：' + (err && err.message || err), 4200); }
-    }
+    if (act === 'make') { bgS.pick = true; bgS.ask = null; bgPickPaint(); const f = $('#bgPickBox .bgpl .btn:not([disabled])'); if (f) f.focus({ preventScroll: true }); return; }
+    if (act === 'pickx') { bgS.pick = false; bgS.ask = null; bgPickPaint(); }
   }
+  // 入れる：ちゃんと 入って いる 行（赤く ない 行）を その マザーデータへ（mode：over＝上書き・skip＝もう ある レースは とばす）
+  async function bgApply(n, mode) {
+    const Pz = bgParse(bgS.rows), okR = Pz.filter(x => !x.empty && !x.errs.length);
+    if (!okR.length) { toast('入れられる 行が ないよ'); return; }
+    const t = tagOf(n), have = new Map(L().rows(n).map(r => [r.id, r])), now = new Date().toISOString();
+    const recs = okR.map(x => { const id = idOf(n, x.rec.date, x.rec.r), ex = have.get(id); return { x, ex, rec: Object.assign({}, ex || {}, x.rec, { id, venue: t.venue, surface: (ex && ex.surface) || 'ダ', src: 'input', at: now }) }; });
+    const dup = recs.filter(q => q.ex).length;
+    if (dup && !mode) { bgS.ask = { n, dup }; bgPickPaint(); return; }
+    const put = mode === 'skip' ? recs.filter(q => !q.ex) : recs;
+    $$('#bgPickBox button').forEach(x => { x.disabled = true; });
+    try { if (put.length) await L().upsert(n, put.map(q => q.rec)); }
+    catch (err) { bgPickPaint(); toast('入れられなかったよ：' + (err && err.message || err), 4200); return; }
+    // 入れた 行（とばした 行も）を 下書きから 外す。残る 行（赤い 行）は 引きついで いた 日付・R・馬場を 書いて おく（上の 行が なく なっても 同じ）
+    const done = new Set(recs.map(q => q.x.i));
+    Pz.forEach(x => { if (x.empty || done.has(x.i)) return; const r = bgS.rows[x.i], rc = x.rec;
+      if (!bgStr(r.d).trim() && rc.date) r.d = bgShort(rc.date); if (!bgStr(r.r).trim() && rc.r >= 1) r.r = String(rc.r); if (!bgStr(r.b).trim() && rc.baba) r.b = rc.baba; });
+    bgS.rows = bgPad(bgS.rows.filter((r, i) => !done.has(i) && !bgIsEmpty(r)));
+    bgS.page = 0; bgS.pick = false; bgS.ask = null; bgSaveNow();
+    const nm = (L().info().find(x => x.n === n) || {}).name || '';
+    toast(`「${nm}」に ${put.length}走 入れたよ${mode === 'skip' && dup ? `（もう あった ${dup}走は とばしたよ）` : dup ? `（上書き ${dup}走）` : ''}`, 4000);
+    if (typeof paintSlots === 'function') { try { paintSlots(); } catch (_) { /* 設定の 表示は 次に 開いた とき */ } }
+    if (!bgUsed(bgS.rows)) bgClose(); else bgRender(true);
+  }
+  // 説明（pt_note.js の TengelHelp の 'bulk'）・テストから 使う
+  window.TengelBulkGrid = { ROWS: BG_ROWS, MAXP: BG_MAXP, open: pre => bgOpen(pre), close: () => bgClose(), count: () => bgCount(), isOpen: () => !!$('#bgSheet') };
   // 書き出す（A〜P列。CSV＝Excel・Numbersで開ける／コピー＝Excelに貼り付け）
   function saveFile(name, text, mime) {
     if (NATIVE) return window.TengelNative.share(name, text, mime);
@@ -903,7 +1074,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const s = L().info().find(x => x.n === n), rows = sortRows(L().rows(n));
     if (!rows.length) { box.innerHTML = '<p class="small muted" style="margin:8px 0 0">まだレースが入っていないよ。</p>'; return; }
     const tsv = [AP_HEAD].concat(rows.map(apRow)).map(r => r.join('\t')).join('\n');
-    box.innerHTML = `<p class="small" style="margin:8px 0 6px">「${esc(s.name)}」の${rows.length}走を、Excelと同じA〜P列（日付〜集計対象）で書き出すよ。CSVはExcel・Numbersで開けて、下の「Excel・CSVファイルを選ぶ」からまた入れられるよ。</p>
+    box.innerHTML = `<p class="small" style="margin:8px 0 6px">「${esc(s.name)}」の${rows.length}走を、Excelと同じA〜P列（日付〜集計対象）で書き出すよ。CSVはExcel・Numbersで開けて${NATIVE ? '、ほかのアプリでも見られるよ' : '、下の「Excel・CSVファイルを選ぶ」からまた入れられるよ'}。</p>
       <div class="row"><button class="btn primary" type="button" data-mx="csv">CSVで保存</button><button class="btn" type="button" data-mx="copy">コピー（Excelに貼り付け）</button></div>
       <textarea class="mdtsv" rows="4" wrap="off" readonly style="margin-top:8px" aria-label="書き出す内容">${esc(tsv)}</textarea>`;
     box.onclick = async e => {

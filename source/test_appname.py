@@ -133,7 +133,7 @@ try:
             j = judge(v)
             check(j['isOi'] and j['ref'] == 0, f'アプリに入っているデータの開催場（「{v}」と入れた）→ ふつうの判定（名前はアプリの中にない・しるしで比べる）')
         j = judge('船橋')
-        check(not j['isOi'] and j['refTxt'] == '【参考判定】船橋' and '【参考判定】船橋8R／参考値はすべてテンゲルデータの実測' in j['full'] and not re.search(r'\d+走|n=\d', j['full']), f'ちがう開催場 → 【参考判定】・テンゲルデータの 数は 出さない（{j["refTxt"]}）')
+        check(not j['isOi'] and j['refTxt'] == '【参考判定】船橋' and '【参考判定】船橋8R' in j['full'] and '参考値はすべて' not in j['full'] and not re.search(r'\d+走|n=\d', j['full']), f'ちがう開催場 → 【参考判定】・テンゲルデータの 数と「参考値は…の実測」は 出さない（第4.249版：文字だけ：{j["refTxt"]}）')
         # ---- アプリに入っているレース：そのレース自身を外す（日付とRで探す） ----
         r0 = mom[0]
         f0 = {"venue": "", "date": r0['date'], "r": str(r0['r']), "dist": str(r0['dist']), "surface": "ダ", "baba": r0['baba'], "n": str(r0['n']), "tan1": str(r0['tan1']), "s1": str(r0['s1']),
@@ -141,12 +141,18 @@ try:
         pg.evaluate("(f) => { localStorage.setItem('tengel.form', f); }", json.dumps(f0, ensure_ascii=False)); pg.reload(); pg.wait_for_timeout(1500)
         ex = pg.evaluate(RES)
         ZR = "[...document.querySelectorAll('#result ol.zones .zref')].map(e => e.textContent).join('|')"
+        zrT = pg.evaluate(ZR)
+        check(bool(zrT) and '%' not in zrT and '参考的中率' not in zrT and '自己参照の除外' not in ex['full'] and '開催場：—' in ex['full'],
+              f'アプリに入っているレース（{r0["date"]} {r0["r"]}R・開催場は空）→ テンゲルデータは 文字だけ（第4.249版：％・参考的中率なし・テンゲルデータに 入って いる ことも 書かない）（{zrT[:60]}）')
+        # 自己参照の 除外は、テンゲルデータと 同じ レースを 入れた マザーデータ①（％が 出る）で 確かめる：同じ オッズで、データに ない 日付 → そのレースも 入った ままの 参考値。%が ちがえば、さっきは そのレース自身を 外して いた
+        pg.evaluate("""async () => { const L = TengelLocal.slots; const rows = L.rows(1).map(r => Object.assign({}, r, { id: r.id.replace('-m1-', '-m2-') })); await L.replace(2, rows, { source: 'input' }); await L.setActive(2); }""")
+        pg.wait_for_timeout(800); pg.reload(); pg.wait_for_timeout(1500)
         zr0 = pg.evaluate(ZR)
-        # 同じ オッズで、テンゲルデータに ない 日付 → そのレースも 入った ままの 参考値。%が ちがえば、さっきは そのレース自身を 外して いた
         pg.evaluate("(f) => { localStorage.setItem('tengel.form', f); }", json.dumps(dict(f0, date='2027-01-05'), ensure_ascii=False)); pg.reload(); pg.wait_for_timeout(1500)
         zr1 = pg.evaluate(ZR)
-        exj = {'ex': bool(zr0) and zr0 != zr1, 'zr0': zr0[:80], 'zr1': zr1[:80]}
-        check(exj['ex'] and '自己参照の除外' not in ex['full'] and '開催場：—' in ex['full'], f'アプリに入っているレース（{r0["date"]} {r0["r"]}R・開催場は空）→ 日付とRで見つけて、そのレースを外して参考値（第4.123版：テンゲルデータに 入って いる ことは 書かない）（{exj}）')
+        exj = {'ex': bool(zr0) and '%' in zr0 and zr0 != zr1, 'zr0': zr0[:80], 'zr1': zr1[:80]}
+        check(exj['ex'], f'同じ レースの マザーデータ①では、日付とRで見つけて そのレースを外して参考値（％が ちがう：{exj}）')
+        pg.evaluate("async () => { await TengelLocal.slots.setActive(1); }"); pg.wait_for_timeout(800)
         # ---- 自分で入れたマザーデータ：名前に開催場が入っていればふつうの判定・切り替えの案内 ----
         pg.evaluate("""async () => { const L = TengelLocal.slots; const rows = L.rows(1).slice(0, 60).map(r => Object.assign({}, r, { id: r.id.replace('-m1-', '-m2-') }));
           await L.replace(2, rows, { source: 'excel', file: 'test.xlsx' }); await L.rename(2, '船橋競馬'); }""")

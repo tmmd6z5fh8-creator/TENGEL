@@ -115,8 +115,9 @@ SHOTS = {
     'md_tools': ('マザーデータの編集の中の、レースのデータのボタン', '設定 → マザーデータ → 編集', [('#mdOpenBtn',), ('#mdAddBtn',), ('#mdExpBtn',)]),
     'md_list': ('マザーデータのレースの一覧', 'レースの一覧（画面は例）', [('#mdYM',), ('.mdrow', .3)]),
     'md_form': ('レースを1つ入れる欄', '手で1つ入れる（画面は例・架空のレース）', [('[data-k=date]',), ('[data-k=dist]',), ('[data-k=res]',), ('[data-k=umatanPay]',), ('[data-k=cnt]',), ('[data-k=pv]',)]),
-    # 第4.124版（App Store版だけ）：まとめて入力（カード）
-    'md_bulk': ('まとめて入力のカードと下書き', 'まとめて入力（画面は例・架空のレース）', [('.bkcard h4',), ('.bkcard [data-k=baba]',), ('.bkcard [data-k=res]',), ('[data-bk=add]',), ('.bklist', .2), ('#bkFoot [data-bk=apply]',)]),
+    # 第4.249版（App Store版だけ）：まとめてデータを作成（表：1ページ 10レース・➕で 20ページまで）・入れる マザーデータを 選ぶ
+    'md_bulk': ('まとめてデータを作成の表', 'まとめてデータを作成（画面は例・架空のレース）', [('[data-bg=help]',), ('.bgnote',), ('.bgpg',), ('.bgt tbody tr:nth-child(2)',), ('.bgerr',), ('#bgFoot [data-bg=make]',)]),
+    'md_bulk_pick': ('入れるマザーデータを選ぶ', '「まとめてデータをこれで作成する」を押したところ（画面は例）', []),
     'md_export': ('書き出す欄', '書き出す（CSV・コピー）', []),
     'md_merge': ('ファイルを読んだあとの「足す」と「入れ替える」', 'Excel・CSVを選んだところ（画面は例）', []),
     # App Store版だけ：アップデート（2026.10.13-1〜）
@@ -125,7 +126,7 @@ SHOTS = {
     'upd_data': ('設定のデータの更新', '設定 → データの更新（画面は例）', [('#sdCur',), ('#sdCheck',), ('#sdApply',)]),
 }
 # App Store版だけの写真（Web版では使わない）
-APP_ONLY_SHOTS = {'upd_bars', 'upd_app', 'upd_data', 'ocr_done', 'md_bulk'}
+APP_ONLY_SHOTS = {'upd_bars', 'upd_app', 'upd_data', 'ocr_done', 'md_bulk', 'md_bulk_pick'}
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&family=IBM+Plex+Mono:wght@500;600&display=swap">')
@@ -154,11 +155,15 @@ APP_ITEM = {'backup': {'t': 'バックアップ', 'd': '記録を守る・機種
             # 第4.123版：アプリに 入っている データは「テンゲルデータ」・自分の データは「マザーデータ①〜③」
             # 第4.212版：古い 台帳の リセット（App Store版 だけ）を さがせる ように
             'records': {'d': '一覧・直す・判定画面で開く・書き出し・古い台帳のリセット', 'kw': '一覧 書き出し コピー Excel 削除 締切済みレース 結果待ち 古い台帳 リセット 3年 自動で消える 思い出'},
-            'mother': {'t': 'テンゲルデータ・マザーデータ', 'd': '参考的中率のもとになるデータ（テンゲルデータとマザーデータ①〜③）', 'kw': 'テンゲルデータ マザーデータ 基盤データ Excel 開催場 解放'}}
+            'mother': {'t': 'テンゲルデータ・マザーデータ', 'd': '参考的中率のもとになるデータ（テンゲルデータとマザーデータ①〜③）', 'kw': 'テンゲルデータ マザーデータ 基盤データ まとめてデータ 表 開催場 解放'},
+            # 第4.249版：Excel・CSV・貼り付けで 入れる 形は なし（表で まとめて・書き出しは 残る）
+            'racedata': {'kw': 'マザーデータ 入れる 着順 人気 払戻 一覧 直す 消す 手で入れる まとめてデータ 表 ページ 上書き とばす CSV 書き出す'}}
 APP_SHOT = {'set_mother': ('テンゲルデータ・マザーデータ', '設定 → テンゲルデータ・マザーデータ'),
             'md_tools': ('マザーデータの編集の中の、レースのデータのボタン', '設定 → マザーデータ①〜③ → 編集'),
             'md_record': ('結果の記録の「マザーデータにも入れる」の欄', '「マザーデータにも入れる」（画面は例・架空のレース）')}
-APP_MARKS = {'result_a2': [('.numbers', .14), ('.vfoot', .045), ('.oldline',), ('.w5push',), ('#copyAll',), ('.rankbox', .06)]}   # App Store版：「全STEPを表示」の かわりに 人気順位の 表
+APP_MARKS = {'result_a2': [('.numbers', .14), ('.vfoot', .045), ('.oldline',), ('.w5push',), ('#copyAll',), ('.rankbox', .06)],   # App Store版：「全STEPを表示」の かわりに 人気順位の 表
+             'set_mother': [('#bgOpenBtn',), ('#slotList', .17), ('#slotList', .55), ('#slotEdit', .075)],   # 第4.249版：上に「📝 まとめてデータを作成」
+             'md_tools': [('#mdOpenBtn',), ('#mdAddBtn',), ('#mdBulkBtn',), ('#mdExpBtn',)]}                  # 第4.249版：「まとめてデータを作成（表）」
 SHOT_CSS = ('\n.ring{position:absolute;border:2.5px solid var(--gold);border-radius:9px;box-shadow:0 0 0 2px rgba(10,27,34,.55),0 0 14px rgba(217,180,90,.55);pointer-events:none}'
             '\n.shot.has-mk .shot-in{padding-left:30px}\n.shot.has-mk .mk{left:2px;margin-left:0}'
             '\n.shot.has-mk .mk::after{content:"";position:absolute;left:23px;top:10px;width:6px;height:2px;border-radius:1px;background:var(--gold)}\n')

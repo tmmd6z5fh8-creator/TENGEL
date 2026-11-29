@@ -79,8 +79,7 @@ for f in sorted(os.listdir(os.path.join(web, 'manual'))):
     files[f] = 'manual/' + f
 for f in sorted(os.listdir(os.path.join(web, 'fonts'))):
     files[f] = 'fonts/' + f   # フォント（SIL OFL 1.1・ファイルはそのまま。ライセンスは「このアプリについて」）
-if os.path.exists(os.path.join(web, 'mother_template.xlsx')):
-    files['mother_template.xlsx'] = 'mother_template.xlsx'   # 第4.123版：マザーデータの 入力用 Excel の ひな形（共有シートで 渡す）
+# 第4.249版：入力用 Excel の ひな形（第4.123版：mother_template.xlsx）は 入れない（App Store版は 表で まとめて 入れる）
 if os.path.exists(os.path.join(web, 'tc_bundle.js')):
     files['tc_bundle.js'] = 'tc_bundle.js'   # トレーニングセンターの 本体（第4.130版：丸い ボタン（第4.138版から 右上）を 押した ときに 読む）
 if os.path.exists(os.path.join(web, 'cb_bundle.js')):

@@ -313,12 +313,11 @@ try:
             card.locator(f'.rline[data-i="{i}"] [data-k=rlopen]').click(); pg.wait_for_timeout(150)
             x = card.locator(f'.rline[data-i="{i}"] .rlpct'); return x.inner_text() if x.count() else ''
         pct = [line_pct(i) for i in range(4)]
-        check([card.locator('.rline .rlt').nth(i).inner_text() for i in range(4)] == ['馬単①', '馬単②', '3連単①', '3連単②'] and '馬単 6.5%' in pct[0] and '馬単 7.6%' in pct[1] and '3連単 5.4%' in pct[2],
-              f'＋馬単 ×2・＋3連単 ×2 → 推奨（第1・第2）ごとの 行。開くと「選んだ馬で ○%」（推奨ゾーンを ぜんぶ ＝ ゾーンの 値：{pct}）')
+        check([card.locator('.rline .rlt').nth(i).inner_text() for i in range(4)] == ['馬単①', '馬単②', '3連単①', '3連単②'] and pct == ['', '', '', ''],
+              f'＋馬単 ×2・＋3連単 ×2 → 推奨（第1・第2）ごとの 行。テンゲルデータの ときは 開いても「選んだ馬で ○%」を 出さない（第4.249版：文字だけ・自分の マザーデータは test_v249：{pct}）')
         card.locator('.rline[data-i="0"] [data-k=rlopen]').click(); pg.wait_for_timeout(150)
         card.locator('.rline[data-i="0"] .rpos[data-side=b] button.num[data-no="6"]').click(); pg.wait_for_timeout(250)
-        pct2 = card.locator('.rline[data-i="0"] .rlpct').inner_text()
-        check('6.5%' not in pct2 and '馬単' in pct2, f'馬を外すと%が変わる（{pct2[:30]}）')
+        check(card.locator('.rline[data-i="0"] .rlpct').count() == 0, '馬を 外しても ％は 出ない（テンゲルデータ）')
         card.locator('details[data-k=betsee] summary').click(); pg.wait_for_timeout(200)
         bl = card.locator('.betlist').inner_text()
         check('馬単' in bl and '3連単' in bl and '→' in bl and '合計' in card.locator('.rsvnote').first.inner_text() and '点' not in pg.locator('#result').inner_text(), '「買い目を確認」：券種ごとの組と点数（点数はここだけ・判定の画面には出ない）')

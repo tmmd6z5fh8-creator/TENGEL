@@ -194,7 +194,7 @@ try:
                            % (json.dumps(json.dumps(F9, ensure_ascii=False)), json.dumps(json.dumps(W5, ensure_ascii=False))))
         pg.goto(BASE + '/APP/'); pg.wait_for_timeout(1800); gate(pg); pg.wait_for_timeout(800)
         pg.evaluate("TengelFx.set({ effects: false })")
-        pg.evaluate("(rows) => TengelLocal.slots.replace(2, rows, { source: 'excel', file: 'マイデータ.xlsx' })", MINE); pg.wait_for_timeout(600)
+        pg.evaluate("(rows) => TengelLocal.slots.replace(2, rows, { source: 'input' })", MINE); pg.wait_for_timeout(600)      # 第4.249版：App Store版は Excel から 入れない（アプリで 入力）
         pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(300)
         pg.screenshot(path=f'{RAW}/bottom_bars.png', clip={'x': 0, 'y': 844 - 150, 'width': 390, 'height': 150}); META['bottom_bars'] = {'W': 390, 'H': 150, 'b': {}}
         shot(pg, 'tabbar', '.tabbar')
@@ -250,7 +250,7 @@ try:
         pg.evaluate("TengelLocal.slots.setActive(2)"); pg.wait_for_timeout(1200); tab(pg, 'judge'); tab(pg, 'stats')
         shot(pg, 'stats_period', '#perChips')
         shot(pg, 'stats_t1', '#statsBody .card:first-child')
-        pg.evaluate("TengelLocal.slots.setActive(1)"); pg.wait_for_timeout(1000)
+        # 第4.249版：テンゲルデータの ときは ％・数を 出さない（文字だけ）ので、単勝5連勝と 買い目編集は マザーデータ①の まま 撮る（目安・的中数が 出る）
         # ---- 単勝5連勝 ----
         tab(pg, 'win5')
         shot(pg, 'w5_top', '.w5top', ['details.full', '#w5Date', '#w5Budget', '#w5Mode', '#w5Sum'])
@@ -268,21 +268,15 @@ try:
         tab(pg, 'set')
         shot_top(pg, 'set_zone', '#zoneCard', 640, ['.zk-tabs', '.zk-head', 'ol.zedit > li:nth-child(1)', '.zr-line', '.zr-stat'])
         shot(pg, 'set_zone_save', '#zoneCard .zsave')
-        shot(pg, 'set_mother', '#setMother', ['#slotList', '#slotEdit', '#slotEdit .mdtools'])
+        pg.evaluate("TengelLocal.slots.setActive(1)"); pg.wait_for_timeout(1000); tab(pg, 'judge'); tab(pg, 'set')
+        shot(pg, 'set_mother', '#setMother', ['#bgOpenBtn', '#slotList', '#slotEdit', '#slotEdit .mdtools'])
         shot(pg, 'set_backup', '#setBackup', ['#pwaBackup', '#pwaRestore'])
         # ---- マザーデータ①の 中身：ボタン・書き出す・ファイルから足す・一覧・1つ入れる ----
-        shot(pg, 'md_tools', '#slotEdit .mdtools', ['#mdOpenBtn', '#mdAddBtn', '#mdExpBtn'])
+        shot(pg, 'md_tools', '#slotEdit .mdtools', ['#mdOpenBtn', '#mdAddBtn', '#mdBulkBtn', '#mdExpBtn'])
         pg.locator('#mdExpBtn').click(); pg.wait_for_timeout(400)
         shot_pad(pg, 'md_export', '#mdExport')
         pg.locator('#mdExpBtn').click(); pg.wait_for_timeout(200)
-        csvp = RAW + '/追加分.csv'
-        open(csvp, 'w', encoding='utf-8-sig').write('\r\n'.join(','.join(r) for r in [
-            ['日付', 'R', '馬場', '距離', '頭数', '単勝1位', '3連単1位', '1着人気', '2着人気', '3着人気', '3連単5位', '3連単10位', '馬単払戻', '3連単払戻', '備考', '集計対象'],
-            ['2026/10/15', '1', '良', '1200', '11', '1.9', '15.2', '1', '3', '2', '', '', '560', '2240', '', '1'],
-            ['2026/10/15', '2', '良', '1400', '12', '2.6', '33.8', '2', '1', '5', '', '', '840', '5670', '', '1']]) + '\r\n')
-        pg.set_input_files('#smFile', csvp); pg.wait_for_timeout(1000)
-        shot_pad(pg, 'md_merge', '#smPreview')
-        pg.locator('#smCancel').click(); pg.wait_for_timeout(200); os.remove(csvp)
+        # 第4.249版：Excel・CSV・貼り付けで 入れる 形（md_merge）は App Store版に ない ので 撮らない
         pg.locator('#mdOpenBtn').click(); pg.wait_for_timeout(800)
         info = pg.evaluate(BOX_JS, ['#mdSheet .mdbox', ['#mdYM', '#mdNew', '.mdrow']])
         bb = pg.locator('#mdSheet .mdbox').bounding_box(); hh = min(740, info['H'])
@@ -299,31 +293,39 @@ try:
         pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(300)
         nf.locator('[data-md=cancel]').click(); pg.wait_for_timeout(200)
         pg.locator('#mdSheet .mdx').click(); pg.wait_for_timeout(300)
-        # ---- まとめて入力（カード・第4.124版）：2レース 下書きに 足して、3レース目を 入れて いる ところ ----
-        pg.evaluate("() => { try { localStorage.removeItem('tengel.bulk'); } catch (e) {} }")
+        # ---- まとめてデータを作成（表・第4.249版）：設定の「📝 まとめてデータを作成」→ 3レース ＋ 赤い 行 1つ（3連単1位が ない）----
+        pg.evaluate("() => { try { localStorage.removeItem('tengel.bulkgrid'); localStorage.removeItem('tengel.bulk'); } catch (e) {} }")
         calm = lambda: pg.evaluate("() => { try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); window.TengelNumpad && TengelNumpad.hide(); } catch (e) {} }")
-        pg.locator('#mdBulkBtn').click(); pg.wait_for_timeout(500)
-
-        def bkcard(r, dist, n, tan1, s1, res, first=False):
-            fm = pg.locator('#bkBody .mdform')
-            if first:
-                fm.locator('[data-k=date]').fill('2026-10-18'); fm.locator('[data-k=baba] button[data-v="良"]').click()
-            fm.locator('[data-k=r]').select_option(str(r))
-            for k, v in (('dist', dist), ('n', n), ('tan1', tan1), ('s1', s1), ('res', res)): fm.locator(f'[data-k={k}]').fill(v)
-            fm.locator('[data-k=res]').dispatch_event('input'); pg.wait_for_timeout(150); calm()
-        bkcard(1, '1200', '11', '1.9', '15.2', '1.3.2', True); pg.locator('#bkBody [data-bk=add]').click(); pg.wait_for_timeout(400)
-        bkcard(2, '1400', '12', '2.6', '33.8', '2.1.5'); pg.locator('#bkBody [data-bk=add]').click(); pg.wait_for_timeout(400)
-        bkcard(3, '1600', '14', '3.1', '61.0', '1.7.2'); calm(); pg.wait_for_timeout(300)
+        pg.locator('#bgOpenBtn').scroll_into_view_if_needed(); pg.locator('#bgOpenBtn').click(); pg.wait_for_timeout(500)
+        cell = lambda i, k: pg.locator(f'#bgBody [data-i="{i}"][data-k="{k}"]')
+        GRID = [{'d': '1018', 'r': '1', 'b': '良', 'dist': '1200', 'n': '11', 't1': '1.9', 's1': '15.2', 'p1': '1', 'p2': '3', 'p3': '2'},
+                {'dist': '1400', 'n': '12', 't1': '2.6', 's1': '33.8', 'p1': '2', 'p2': '1', 'p3': '5'},
+                {'dist': '1600', 'n': '14', 't1': '3.1', 's1': '61.0', 'p1': '1', 'p2': '7', 'p3': '2'},
+                {'dist': '1200', 'n': '10', 't1': '2.2', 'p1': '4', 'p2': '1'}]
+        for i, row in enumerate(GRID):
+            for k, v in row.items():
+                if k == 'b': cell(i, k).select_option(v)
+                else: cell(i, k).fill(v)
+            calm()
+        pg.wait_for_timeout(400); calm()
+        assert pg.evaluate("document.querySelectorAll('#bgBody tr.bgrow.ok').length") == 3 and pg.evaluate("document.querySelectorAll('#bgBody tr.bgrow.err').length") == 1
+        # 表の 下の まちがいの 文まで 入る 高さで 撮る（はじめに 高く して 中身の 高さを 測る・表は 左上から 見せる）
         pg.set_viewport_size({'width': 390, 'height': 1600}); pg.wait_for_timeout(400); calm()
-        hh = pg.evaluate("() => { const q = s => document.querySelector(s), b = q('#bkBody'); const c = b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top + 18; return Math.ceil(q('#bkSheet .mdhead').offsetHeight + c + q('#bkFoot').offsetHeight + 12); }")
+        hh = pg.evaluate("() => { const q = s => document.querySelector(s), w = q('#bgWrap'); w.scrollLeft = 0; w.scrollTop = 0; q('#bgBody').scrollTop = 0; "
+                         "const b = q('#bgBody'); return Math.ceil(10 + q('#bgSheet .mdhead').offsetHeight + (b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top + 18) + q('#bgFoot').offsetHeight + 4); }")
         pg.set_viewport_size({'width': 390, 'height': min(1600, hh)}); pg.wait_for_timeout(400); calm()
-        info = pg.evaluate(BOX_JS, ['#bkSheet .mdbox', ['.bkcard h4', '.bkcard [data-k=baba]', '.bkcard [data-k=res]', '[data-bk=add]', '.bklist', '#bkFoot [data-bk=apply]']])
-        bb = pg.locator('#bkSheet .mdbox').bounding_box()
+        pg.evaluate("() => { const w = document.querySelector('#bgWrap'); w.scrollLeft = 0; w.scrollTop = 0; document.querySelector('#bgBody').scrollTop = 0; }"); pg.wait_for_timeout(300)
+        info = pg.evaluate(BOX_JS, ['#bgSheet .mdbox', ['[data-bg=help]', '.bgnote', '.bgpg', '.bgt tbody tr:nth-child(2)', '.bgerr', '#bgFoot [data-bg=make]']])
+        bb = pg.locator('#bgSheet .mdbox').bounding_box()
         pg.screenshot(path=f'{RAW}/md_bulk.png', clip={'x': bb['x'], 'y': bb['y'], 'width': bb['width'], 'height': bb['height']}, animations='disabled')
         META['md_bulk'] = info; print('  📸 md_bulk', info['W'], 'x', info['H'])
-        pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(300)
-        pg.locator('#bkSheet .mdx').click(); pg.wait_for_timeout(300)
-        pg.evaluate("() => { try { localStorage.removeItem('tengel.bulk'); } catch (e) {} }")
+        pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(300); calm()
+        # 「まとめてデータをこれで作成する」→ 入れる マザーデータを 選ぶ
+        pg.locator('#bgFoot [data-bg=make]').click(); pg.wait_for_timeout(400)
+        shot(pg, 'md_bulk_pick', '#bgPickBox .bgpbox')
+        pg.locator('#bgPickBox [data-bg=pickx]').click(); pg.wait_for_timeout(200)
+        pg.locator('#bgSheet .mdx').click(); pg.wait_for_timeout(300)
+        pg.evaluate("() => { try { localStorage.removeItem('tengel.bulkgrid'); } catch (e) {} }")
         ctx.close()
         # ---- アップデート：App Storeに 新しい版（1.1）・新しい データが ある とき ----
         ctx2 = new_ctx(b)

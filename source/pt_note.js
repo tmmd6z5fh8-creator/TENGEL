@@ -29,7 +29,8 @@
 //   ・お世話チャレンジの 絵＝アプリの 中の 絵（台 tc_dp_base・馬バレ tc_dp_uma1〜7・保留 tc_dp_hold1〜7・激馬熱馬 tc_gk_end2）を 台の 置き方（tc_dp.json の 数）で 重ねる。
 //     絵が ない（GitHub の Mac の テスト）ときは 色の 丸と 字だけ。当たりやすさ（確率）は 書かない
 //   ・窓は いちばん 上（z-index 96：トレーニングセンター〈#tcOv 90〉・作戦会議〈#planHost 90〉の 上）。✕・「閉じる」・Esc で 閉じる
-//   window.TengelHelp = { open(kind, from), close, isOpen, kind }   kind＝'judge'｜'plan'｜'drop'
+//   ・第4.249版：まとめてデータ（表）の 作り方（'bulk'：設定の「📝 まとめてデータを作成」の 横の「!」と 表の 上の「!」〈pwa_ui.js〉）。絵は なし・字 だけ
+//   window.TengelHelp = { open(kind, from), close, isOpen, kind }   kind＝'judge'｜'plan'｜'drop'｜'bulk'
 (function () {
   'use strict';
   const D = document, $ = (s, r) => (r || D).querySelector(s);
@@ -445,7 +446,31 @@
         + moment
         + `<figure class="hpend"><img src="tc_gk_end2.webp" alt=""${imgOk}><figcaption class="hpcap"><span class="hpbig pngold">40,000P 獲得！</span><span>天国の 動画の あとに もらえるよ</span></figcaption></figure>`);
   }
-  const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop] };
+  // 第4.249版：まとめてデータ（表）の 作り方（設定の「📝 まとめてデータを作成」の 横の「!」・表の 上の「!」）。絵は なし（字 だけ）
+  function hBulk() {
+    const G = window.TengelBulkGrid || {}, R = G.ROWS || 10, P = G.MAXP || 20;
+    return '<p class="pney">まとめてデータの 作り方</p>'
+      + '<h2 class="pngold">表に 打ちこんで、まとめて マザーデータへ！</h2>'
+      + '<p class="pnlead">判定して いない レースも、表に <b>1行＝1レース</b> で 打ちこむと、まとめて 自分の マザーデータに 入れられるよ。打ちこんだ 表は この 端末の 中に 下書きで 残るよ（とちゅうで 閉じても だいじょうぶ）。</p>'
+      + sec('① 表に 打ちこむ', '<h3>1行＝1レース</h3>'
+        + ol(['<b>日付・R・馬場・距離・頭数・単勝1位・3連単1位</b> を 入れる（ここまでは かならず）',
+          '<b>1着・2着・3着</b> は、<b>馬の 人気順</b> で 入れる（馬番じゃ ないよ・3着は なくても OK）',
+          '<b>3連単5位・10位・払戻・備考</b> は、表を 右に スクロールすると あるよ（なくても OK）'])
+        + tip('🐎 着順', '1着が 3番人気・2着が 1番人気・3着が 5番人気 なら、<b>1着「3」・2着「1」・3着「5」</b> だよ。')
+        + tip('✏️ らくに', '<b>日付・馬場</b> は 空けると 上の 行と 同じ、<b>R</b> は 空けると 上の 行の ＋1 だよ（うすい 字で 出るよ）。日付は「1129」や「11.29」と 打てば OK（打ち終わると「11/29」に なるよ）。'))
+      + sec('② ページを 足す', `<h3>1ページ ${R}レース・➕で ${P}ページまで</h3>`
+        + `<p>「<b>➕ ページを足す</b>」で 次の ページが ふえるよ（◀ ▶ で 行き来）。いちどに <b>${R * P}レース</b> まで 入れられるよ。</p>`)
+      + sec('③ まちがいの 印', '<h3>行の 番号に ✓ と !</h3>'
+        + ol(['ちゃんと 入った 行は、番号の 下に <b>✓</b>',
+          '足りない・おかしい 所は <b>赤</b> に なって、番号の 下に <b>!</b>。表の 下に 何が ちがうか 出るよ',
+          '赤い 行は 直すまで 入らないよ（ほかの 行は 先に 入れられるよ）']))
+      + sec('④ 作成する', '<h3>「まとめてデータをこれで作成する」</h3>'
+        + ol(['押すと、<b>どの マザーデータに 入れるか</b> 選べるよ（テンゲルデータには 入れられないよ）',
+          '同じ 日付・R の レースが もう 入って いたら、「<b>上書きする</b>」か「<b>とばす</b>」を 選んでね',
+          '入れた 行は 表から 消えるよ。入れた レースは、マザーデータの「<b>レースを見る・直す</b>」で 直せるよ'])
+        + tip('📊 集計', '着順が ない 行も 入るけど、集計（参考的中率・実測）には 入らないよ。'));
+  }
+  const HELP = { judge: ['判定の 使い方', hJudge], plan: ['作戦会議の 使い方', hPlan], drop: ['お世話チャレンジの 遊び方', hDrop], bulk: ['まとめてデータの 作り方', hBulk] };
   let hov = null, hkind = '', hprev = null;
   function hKey(e) { if (e.key === 'Escape') { e.stopPropagation(); hClose(); } }
   function css() {
