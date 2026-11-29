@@ -43,6 +43,17 @@ CSS = '''<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,
 .g .cd{padding:6px 8px;font-size:15px;line-height:1.45}.g .bt{display:flex;justify-content:flex-end;gap:8px;padding:8px}.g .bt span{background:#2233aa;color:#fff;font-weight:700;padding:6px 18px;border-radius:4px}
 .g .row{display:grid;grid-template-columns:30px 30px 1fr;border:1px solid #bbb;font-size:13px}.g .row.h{background:#dcdcb0;font-weight:700;font-size:12px}.g .row div{padding:4px}.g .nm{color:#2233cc;font-size:17px}.g .od{float:right}
 .g .nv{display:grid;grid-template-columns:repeat(5,1fr);background:#0b6b55;color:#fff;text-align:center;font-size:12px;font-weight:700;padding:14px 0 26px}
+.j{font-size:14px;background:#fff}.j .sb{display:flex;justify-content:space-between;align-items:center;height:47px;padding:0 26px 0 34px;font-weight:700;font-size:17px;background:#0b6b55;color:#fff}.j .sb i{font-style:normal;font-size:13px}
+.j .sb.an{height:26px;padding:0 10px;font-size:13px;font-weight:400}.j .sb.an i{font-size:12px}
+.j .top{display:flex;align-items:center;gap:16px;height:56px;padding:0 14px;background:#0b6b55;color:#fff;font-size:22px}
+.j .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 6px}.j .tabs span{border:1px solid #bbb;background:#f1f1f1;text-align:center;font-weight:700;font-size:16px;padding:8px 0}.j .tabs span.on{background:#444;color:#fff}
+.j .kd{border-left:6px solid #3a8a1a;margin:8px 0;padding:6px 10px;border-bottom:1px solid #3a8a1a}.j .kd small{display:block;font-size:15px}.j .kd b{font-size:19px}
+.j .rn{background:#f6f3dc;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}.j .rn b{font-size:21px}.j .rn span{background:#2233aa;color:#fff;font-weight:700;padding:5px 16px;border-radius:4px}
+.j .buy{display:flex;justify-content:center;gap:10px;padding:12px;font-size:15px}.j .buy span{border:1px solid #999;padding:6px 14px}.j .buy b{background:#2a7a12;color:#fff;padding:6px 14px}
+.j .row{display:grid;grid-template-columns:40px 40px 1fr 76px 120px;border:1px solid #bbb;font-size:15px}.j .row div{padding:5px 4px;text-align:center}.j .row .nm{text-align:left;color:#2233cc}
+.j .row.h{background:#dcdcb0;font-weight:700;font-size:13px}.j .red{color:#d00}.j .nt{padding:12px 10px;font-size:15px;line-height:1.5}
+.j .nv{display:grid;grid-template-columns:repeat(5,1fr);background:#0b6b55;color:#fff;text-align:center;font-size:12px;font-weight:700;padding:14px 0 26px}
+.j .task{display:flex;justify-content:flex-end;align-items:center;height:44px;background:#1f2a36;color:#fff;padding:0 18px}.j .task span{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:16px}
 </style>'''
 
 
@@ -108,11 +119,33 @@ def page_g(venue='京都', r=12, band='3歳以上 2勝クラス', cond='(混合)
            f'<div class="nv"><span>ホーム</span><span>調教・レース</span><span>馬券購入</span><span>レースライブ</span><span>アプリ設定</span></div></div>'
 
 
+# 第4.247版（まさちゃん 11/29 15:34 の スクショ：オッズの 画面の 下の 注意書き「発売締切直後に表示される最終オッズは、その後に競走除外が発生した場合、変動します。」で、
+#   締切前の レースが 締切済みに なった・16:01「iPhone以外の端末の場合でも改善できるようにできないかな？」）：その 形の 架空の オッズの 画面（馬の 名前・レース名は 架空）。
+#   j_odds＝iPhone（上に 時計「15:34」と「4G」・見出し「5回東京8日 12R 15:33現在オッズ」・下に 注意書き 3つ）／j_odds_fin＝締切の あと（見出しが「最終オッズ」）／
+#   j_odds_a＝Android（上の 細い 帯に 時計と アイコン「15:34 ✉ ⊙」・「▼◢ 87%」）／j_odds_pc＝パソコン（広い 画面：注意書きが 1行・上の 時計 なし・下の タスクバーの 右に「15:34」「2026/11/29」）
+def page_j(kind='iphone', clock='15:34', when='15:33現在オッズ'):
+    hs = sorted(HORSES, key=lambda x: x[2])
+    rows = ''.join(f'<div class="row"><div>{i + 1}</div><div>{n}</div><div class="nm">{nm}</div><div class="{"red" if t < 10 else ""}">{t}</div><div>{f.replace("-", " - ")}</div></div>' for i, (n, nm, t, f) in enumerate(hs))
+    tabs = ''.join(f'<span class="{"on" if k == 0 else ""}">{t}</span>' for k, t in enumerate(['単勝・複勝', '枠連', '馬連', 'ワイド', '馬単', '3連複', '3連単', '人気順']))
+    if kind == 'android': sb = f'<div class="sb an"><span>{clock} ✉ ⊙</span><i>▼◢ 87%</i></div>'
+    elif kind == 'pc': sb = ''
+    else: sb = f'<div class="sb"><span>{clock}</span><i>4G</i></div>'
+    notes = '単勝オッズの赤表示は、10倍未満を示します。<br>発売締切直後に表示される最終オッズは、その後に競走除外が発生した場合、変動します。<br>特定の馬番・組番に人気が著しく集中した場合、プラス10の対象にならないことがあります。'
+    task = '<div class="task"><span><b>15:34</b><b>2026/11/29</b></span></div>' if kind == 'pc' else ''
+    nav = '' if kind == 'pc' else '<div class="nv"><span>ホーム</span><span>調教・レース</span><span>馬券購入</span><span>レースライブ</span><span>アプリ設定</span></div>'
+    return f'<div class="j">{sb}<div class="top"><span>←</span><span>オッズ</span></div><div class="tabs">{tabs}</div>' \
+           f'<div class="kd"><small>2026年11月29日(日曜)</small><b>5回東京8日 12R　{when}</b></div><div class="rn"><b>テンゲルカップ GI</b><span>出馬表</span></div>' \
+           f'<div class="buy"><span>買い方</span><span>人気順</span><b>移動</b></div>' \
+           f'<div class="row h"><div>人気</div><div>馬番</div><div>馬名</div><div>単勝</div><div>複勝(3着払い)</div></div>{rows}<div class="nt">{notes}</div>{nav}{task}</div>'
+
+
 PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan': page_c(), 'd_sanrentan_arrow': page_c(arrow=True, rank=False), 'e_soon': page_e(), 'f_tabs': page_f(),
          'g_card': page_g(), 'g_card_t': page_g('東京', 12, '3歳以上 1勝クラス', '(混合)[指定] 定量', 'コース 2400m 芝・左 発走16:01', '本賞金(万円):820、330、210、120、82'),
          'h_card': page_g('京都', 11, 'テンゲルステークス', '3歳以上 オープン (混合)(特指) 別定', 'コース 1600m 芝・右 発走15:35', '本賞金(万円):2300、920、580、350、230'),
          'i_card': page_g('東京', 2, '2歳 未勝利', '(混合)[指定] 馬齢', 'コース 1400m ダート・左 発走9:55', '本賞金(万円):560、220、140、84、56',
-                          day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='21:55', wx='天候:晴 ダート:稍重')}
+                          day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='21:55', wx='天候:晴 ダート:稍重'),
+         'j_odds': page_j(), 'j_odds_fin': page_j(clock='15:39', when='最終オッズ'), 'j_odds_a': page_j('android'), 'j_odds_pc': page_j('pc')}
+VIEW = {'j_odds_a': (412, 915, 2.625), 'j_odds_pc': (1280, 800, 1)}      # 第4.247版：Android（412×915・2.625倍）・パソコン（1280×800・1倍）。ほかは iPhone（390×844・3倍）
 ONLY = sys.argv[2:]      # 第4.227版：作る 画面を しぼる（python3 make_mock.py <出力フォルダ> e_soon）。前の 画面の 見本は 作り直さない
 LEAF_JS = '''() => {
   const out = []; const H = document.documentElement.scrollHeight, W = document.documentElement.scrollWidth;
@@ -121,10 +154,12 @@ LEAF_JS = '''() => {
   walk(document.body); return { lines: out, W, H };
 }'''
 with sync_playwright() as p:
-    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': W, 'height': H}, device_scale_factor=3, locale='ja-JP')
-    pg = ctx.new_page()
+    b = p.chromium.launch(); pgs = {}
     for name, body in PAGES.items():
         if ONLY and name not in ONLY: continue
+        vw, vh, sc = VIEW.get(name, (W, H, 3))
+        if (vw, vh, sc) not in pgs: pgs[(vw, vh, sc)] = b.new_context(viewport={'width': vw, 'height': vh}, device_scale_factor=sc, locale='ja-JP').new_page()
+        pg = pgs[(vw, vh, sc)]
         pg.set_content('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">' + CSS + '</head><body>' + body + '</body></html>')
         pg.wait_for_timeout(300)
         d = pg.evaluate(LEAF_JS)

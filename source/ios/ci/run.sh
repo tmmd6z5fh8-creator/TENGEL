@@ -233,6 +233,16 @@ d = json.load(open(sys.argv[1])).get("ocrnext") or {}
 ok = d.get("venue") == "東京" and d.get("r") == 2 and d.get("rname") == "2歳未勝利" and d.get("date") == "2026-11-29" and d.get("dist") == 1400 and d.get("start") == "09:55" and d.get("closed") is None
 print("i_card %s %sR %s %sm %s %s closed %s -> %s" % (d.get("venue"), d.get("r"), d.get("rname"), d.get("dist"), d.get("start"), d.get("date"), d.get("closed"), "OK" if ok else "CHECK " + json.dumps(d, ensure_ascii=False)[:400]))
 '
+# 第4.247版：架空の オッズの 画面（j_odds：iPhone・j_odds_a：Android・j_odds_pc：パソコン・j_odds_fin：締切の あと）を 本物の Vision で 読んだ 結果
+#   （下の 注意書きの「発売締切」「最終オッズ」では 締切済みに しない・端末の 時計 15:34 を 発走に しない・締切の あとの 見出し「最終オッズ」は 締切済み）
+ODDSPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("ocrodds") or {}
+want = {"j_odds": None, "j_odds_a": None, "j_odds_pc": None, "j_odds_fin": "最終オッズ"}
+ok = all((o.get(k) or {}).get("closed") == w and (o.get(k) or {}).get("start") is None and (o.get(k) or {}).get("r") == 12 and (o.get(k) or {}).get("venue") == "東京" for k, w in want.items())
+f = lambda k: "%s closed %s start %s %s%sR %s" % (k, (o.get(k) or {}).get("closed"), (o.get(k) or {}).get("start"), (o.get(k) or {}).get("venue"), (o.get(k) or {}).get("r"), (o.get(k) or {}).get("date"))
+print(" / ".join(f(k) for k in want) + " -> " + ("OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
+'
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
   local u="$1" name="$2" w="${3:-700}"
@@ -305,6 +315,7 @@ print("r %s venue %s date %s dist %s n %s baba %s start %s rname %s horses %s to
     #   開催場 京都（「5回京都7日」：前は「ス選択へ」）・12R／11R（1R〜12R の 切りかえ では ない）・レース名「3歳以上2勝クラス」（クラス）／「テンゲルステークス」・距離・発走
     say "   ocr card: $(python3 -c "$CARDPY" "$OUT/iphone-report-1.json" 2>&1)"
     say "   ocr next day: $(python3 -c "$NEXTPY" "$OUT/iphone-report-1.json" 2>&1)"
+    say "   ocr odds note: $(python3 -c "$ODDSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.247版：注意書きでは 締切済みに しない・端末の 時計を 発走に しない
     # 第4.172版：テンゲルBGM は なくした → 本物の WebKit で しかけ（window.TengelBgm）と 設定の 札が 入って いない・爆発の 動画の 形（H.264：第4.171版）を 読める
     say "   bgm: $(python3 -c '
 import json, sys

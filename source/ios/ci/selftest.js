@@ -535,6 +535,20 @@
       var d = await (await window.claude.use('sample')).json('', { images: [f] });
       return { venue: d.venue, r: d.r, rname: d.rname || null, date: d.date, dist: d.dist, start: d.start, closed: d.closed || null, soon: !!d.soon };
     });
+    // 第4.247版（まさちゃん 11/29 16:01「締め切り前なのに締め切りレースにされた！…iPhone以外の端末の場合でも改善できるようにできないかな？」）：架空の オッズの 画面
+    //   （testdata/ocr/make_mock.py の j_odds：iPhone・j_odds_a：Android・j_odds_pc：パソコン・j_odds_fin：締切の あと）を 本物の Vision で 読む →
+    //   下の 注意書き「発売締切直後に表示される最終オッズは…」では 締切済みに しない・端末の 時計（15:34）を 発走に しない・締切の あとの 見出し「最終オッズ」は 締切済み
+    await step(R, 'ocrodds', async function () {
+      var out = {}, list = ['j_odds', 'j_odds_a', 'j_odds_pc', 'j_odds_fin'];
+      for (var i = 0; i < list.length; i++) {
+        var nm = list[i], res = await fetch('__selftest/' + nm + '.jpg', { cache: 'no-store' });
+        if (!res.ok) { out[nm] = { skipped: res.status }; continue; }
+        var f = new File([await res.blob()], nm + '.jpg', { type: 'image/jpeg' });
+        var d = await (await window.claude.use('sample')).json('', { images: [f] });
+        out[nm] = { closed: d.closed || null, soon: !!d.soon, start: d.start || null, venue: d.venue, r: d.r, date: d.date, horses: (d.horses || []).length };
+      }
+      return out;
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     await step(R, 'bgm', async function () {
