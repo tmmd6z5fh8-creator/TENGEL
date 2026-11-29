@@ -102,6 +102,10 @@ def superseded(name, files):
         #   はじめの ものは 光の 点めつが 決まり〈1秒に 3回 まで・画面の 10%〉を こえて いた）。2つ そろって いる とき、はじめの もの（番号 なし）は 入れない（もとの フォルダには 残す）
         if {'tc_gk_film2.mp4', 'tc_gk_end2.webp'} <= files:
             old |= files & {'tc_gk_film.mp4', 'tc_gk_end.webp'}
+        # 第4.245版（まさちゃん 2026/11/29 12:09「やっぱりAにして！」）：激馬熱馬の プチュンの 音は テンゲルの オリジナル（tc_se_gk_pchun2.m4a：kisekae/tc/snd/sfx_pchun_alt.py の A）。
+        #   前の 音（tc_se_gk_pchun.m4a：見本の 動画の 音に 近づけた もの）は もう 鳴らない ので 入れない（もとの フォルダには 残す）
+        if 'tc_se_gk_pchun2.m4a' in files:
+            old |= files & {'tc_se_gk_pchun.m4a'}
         # 第4.171版（まさちゃん 2026/11/14 16:18「トレーニングセンターの神様馬出現中のBGM:もっとアップテンポで掻き立てられるようなBGM」）：神様馬の フィールドの BGM は
         #   新しい 曲（tc_bgm_divine2.m4a：kisekae/tc/snd/bgm_tengel.py）。前の 曲（tc_bgm_divine.m4a）は もう 鳴らない ので 入れない（もとの フォルダには 残す）
         if 'tc_bgm_divine2.m4a' in files:

@@ -3,6 +3,8 @@
 #   ・**上書きしない**：同じ 名前の ファイルが もう あって 中身が ちがう ときは 止まる（かえる ときは 新しい 名前に して tc/tc_fx.js・tc/tc_drop.js・tc/tc_app.js の 名前も かえる）
 #   ・置く もの 7こ：tc_dp_uma7.webp・tc_dp_hold7.webp（馬バレ・保留の 絵）／tc_gk_film2.mp4・tc_gk_end2.webp（天国の 動画と さいごの コマ）／tc_se_gk_pchun.m4a・tc_se_gk_heaven.m4a・tc_se_gk_tedeen.m4a
 #     リポジトリには 入れない（ios/tc_assets/ は .gitignore）
+#   ・第4.245版：プチュンの 音は オリジナルの tc_se_gk_pchun2.m4a に かえた（kisekae/tc/snd/sfx_pchun_alt.py <出す フォルダ> app → ios/tc_assets へ 写す・上書きしない）。
+#     ここの tc_se_gk_pchun.m4a は 第4.175版の 記録（アプリには 入らない：assets_dir.py）
 #   ・置いた あとは python3 kisekae/lite_assets.py（軽い 版を 作り直す）
 import os, sys, shutil, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -705,7 +705,7 @@ const TCApp = (() => {
   const DROP_SE = ['tc_se_dp_out.m4a', 'tc_se_dp_peg1.m4a', 'tc_se_dp_peg2.m4a', 'tc_se_dp_peg3.m4a', 'tc_se_dp_cup.m4a', 'tc_se_dp_miss.m4a', 'tc_se_dp_hold.m4a', 'tc_se_dp_open.m4a',
     'tc_se_dp_umb1.m4a', 'tc_se_dp_umb2.m4a', 'tc_se_dp_umb3.m4a', 'tc_se_dp_umb4.m4a', 'tc_se_dp_umb5.m4a', 'tc_se_dp_umb6.m4a'];
   // 第4.175版：激馬熱馬の 音 3つ（kisekae/tc/snd/sfx_geki.py）：プチュン（PUSH と 馬バレの 両方）・天国の 場面・テデーン
-  const GEKI_SE = ['tc_se_gk_pchun.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];
+  const GEKI_SE = ['tc_se_gk_pchun2.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];      // 第4.245版：プチュンは オリジナルの 電撃ブラックアウト（pchun2）
   const dropOk = () => !!(window.TCDrop && TCDrop.ready());
   const dropHolds = () => (st && st.dp && Array.isArray(st.dp.holds) ? st.dp.holds : []);
   // あと 何こ 落とせるか（抽選の 上限）：PUSH と 同じ（drawLeft）。ただし 幻の馬・神様馬の 帰る 時刻（タイムリミット・切り替わりタイマー）を すぎた あとは 0 ＝

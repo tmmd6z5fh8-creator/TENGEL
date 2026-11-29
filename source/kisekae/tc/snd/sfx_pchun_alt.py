@@ -10,6 +10,9 @@
 #   流れは いまと 同じ：0秒で 線（赤と 金）と いっしょに 鳴る・線が 消える 0.24秒 までに はじめの 音が おさまる・1.67秒で 切れる（tc/tc_fx.js の GK.dark・tc/tc_drop.js の PC_DARK）
 #   大きさも いまと 同じ（聞こえる 大きさ −17.6 dBA：loud.py・山 0.7 まで）。電話の 小さい スピーカー（200Hz より 下は ほとんど 出ない）でも 聞こえる ように 300〜2500Hz にも 中身を 入れる
 #   python3 sfx_pchun_alt.py <出す フォルダ> [wav]     … pchun_a.m4a・pchun_b.m4a・pchun_c.m4a（wav：wav も）
+#   python3 sfx_pchun_alt.py <出す フォルダ> app       … アプリ用（まさちゃんが えらんだ A ＝ tc_se_gk_pchun2.m4a：12:07「Cにして！」→ 12:09「ごめん！やっぱりAにして！」）
+#   第4.245版：A・C は 切れる 所を なめらかに（0.04秒・cos）・切れた あとの 部屋の こだまを 0.035秒で 消す（12:07「音が切れるとことか綺麗にしてくれたらめちゃくちゃいい！」）。
+#     A の プツンは うなりが 消えた 静けさの 上に 1回（立ち上がり 0.6ms・下に 短い ン）
 import os, subprocess, sys, tempfile
 import numpy as np
 from scipy.io import wavfile
@@ -44,9 +47,11 @@ def rms(x):
     return float(np.sqrt(np.mean(x ** 2))) or 1e-9
 
 
-def chop(x, at, fade=0.01):
-    """at 秒で ぜんぶ 切る（fade 秒で 0 に）"""
-    i = int(at * SR); k = int(fade * SR); y = x.copy(); y[i:] = 0; y[i - k:i] *= np.linspace(1, 0, k) ** 1.5; return y
+def chop(x, at, fade=0.01, smooth=False):
+    """at 秒で ぜんぶ 切る（fade 秒で 0 に。smooth＝なめらかな 形〈cos〉：低い 音でも ボコッと 鳴らない）"""
+    i = int(at * SR); k = int(fade * SR); y = x.copy(); y[i:] = 0
+    y[i - k:i] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, k))) if smooth else np.linspace(1, 0, k) ** 1.5
+    return y
 
 
 def sweep_noise(rng, dur, f0, f1, width=0.22):
@@ -79,7 +84,7 @@ def cand_a(rng):
     times = np.sort(np.concatenate([[0.0], rng.uniform(0.004, 0.07, 8)]))
     for i, t0 in enumerate(times):
         m, tm = tt(0.03)
-        pf(out, 0.8 * np.exp(-i / 4.0) * rng.uniform(0.6, 1.0) * amb.bp(rng.normal(0, 1, m), 1500, 9000, 2) * np.exp(-tm / rng.uniform(0.003, 0.007)), t0)
+        pf(out, 0.8 * np.exp(-i / 4.0) * rng.uniform(0.6, 1.0) * amb.bp(rng.normal(0, 1, m), 1500, 9000, 2) * np.exp(-tm / rng.uniform(0.003, 0.007)) * np.minimum(1, tm / 0.0005), t0)      # 立ち上がり 0.5ms（m4a に した とき 山が とび出さない）
     m, tm = tt(0.35); pf(out, 0.2 * amb.hp(rng.normal(0, 1, m), 2200, 2) * np.minimum(1, tm / 0.002) * np.exp(-tm / 0.06), 0.0)
     # ジジジッ：ちらつく 電気の うなり（150 → 118Hz の のこぎり・0.01秒ごとに 明るさが ゆれる）
     m, tm = tt(0.45); f = 118 + 32 * np.exp(-tm / 0.15)
@@ -103,10 +108,11 @@ def cand_a(rng):
     a2 = 0.4; m, tm = tt(L - a2 + 0.02); fw = 880 * (1480 / 880) ** ((tm / (L - a2)) ** 1.6); pw = ph(fw)
     wh = (np.sin(pw) + 0.35 * np.sin(2 * pw + 0.5) + 0.2 * np.sin(3 * pw + 1.0)) * (1 + 0.15 * np.sin(TWO_PI * 11 * tm))
     pf(out, 0.035 * wh * ip(tm, [(0, 0.0), (0.12, 0.45), (0.8, 0.75), (L - a2 + 0.02, 1.0)]) ** 1.3, a2)
-    out = chop(out, L)
-    # 1.67秒で プツン（小さな 切れる 音）
-    m, tm = tt(0.04)
-    pf(out, 0.22 * np.sin(TWO_PI * 1150 * tm) * np.exp(-tm / 0.007) + 0.14 * amb.bp(rng.normal(0, 1, m), 900, 5000, 2) * np.exp(-tm / 0.004), L - 0.004)
+    out = chop(out, L, 0.04, True)      # 第4.245版（まさちゃん 12:07「音が切れるとことか綺麗にしてくれたら」・12:09「やっぱりAにして！」）：0.04秒で なめらかに 0 へ
+    # 1.67秒で プツン（小さな 切れる 音）：うなりが 消えた 静けさの 上に きれいに 1回。立ち上がり 0.6ms（デジタルの ブチッに しない）・下に 短い ン（190Hz）
+    m, tm = tt(0.04); att = np.minimum(1, tm / 0.0006)
+    pf(out, (0.2 * np.sin(TWO_PI * 1150 * tm) * np.exp(-tm / 0.007) + 0.11 * amb.bp(rng.normal(0, 1, m), 900, 4200, 2) * np.exp(-tm / 0.004)) * att, L - 0.004)
+    m, tm = tt(0.08); pf(out, 0.1 * np.sin(TWO_PI * 190 * tm) * np.minimum(1, tm / 0.0015) * np.exp(-tm / 0.018), L - 0.004)
     return out
 
 
@@ -178,7 +184,7 @@ def cand_c(rng):
             m, tm = tt(0.25); hb = np.sin(ph(48 + 30 * np.exp(-tm / 0.02))) * np.minimum(1, tm / 0.004) * np.exp(-tm / 0.07)
             hb = np.tanh(2.0 * hb) + 0.25 * amb.bp(rng.normal(0, 1, m), 150, 700, 2) * np.exp(-tm / 0.03) + 0.5 * amb.bp(np.tanh(3 * hb), 300, 1200, 2)      # コッ（中の 帯）
             pf(out, 0.32 * g * gg * hb, tb + dt)
-    return chop(out, L)
+    return chop(out, L, 0.04, True)      # 第4.245版：0.04秒で なめらかに 0 へ（低い うなりでも ボコッと 鳴らない）
 
 
 CANDS = dict(a=cand_a, b=cand_b, c=cand_c)
@@ -191,11 +197,17 @@ def render(only=None):
         x = fn(rng)
         if only and k not in only: continue
         y = amb.place(amb.lp(x, 15000, 2), 0.0, 0.5 * 1.41, 0.03, wet0=0.05)
+        if k in ('a', 'c'):      # 第4.245版：切れた あとの 低い ひびき（部屋の こだま）を すぐ 消す ＝ 1.67秒で すっきり（天国・虹の 音と 重ならない）。A は プツンの 余韻（0.03秒）の あとから
+            g0 = L + (0.03 if k == 'a' else 0.0); tg = np.arange(y.shape[1]) / SR; y = y * np.where(tg < g0, 1.0, np.exp(-np.maximum(0, tg - g0) / 0.035))
         y = y * 10 ** ((GB - loud.dba(y, SR)) / 20)
         for _ in range(8):      # 山が 高い（火花・低い 音）：山 だけ やわらかく おさえて から もう一度 そろえる（おさまる まで）
             if float(np.abs(y).max()) <= PEAK: break
             a = np.abs(y); top = 0.97 * PEAK; kk = 0.6 * top
             y = np.sign(y) * np.where(a <= kk, a, kk + (top - kk) * np.tanh((a - kk) / (top - kk)))
+            y = y * 10 ** ((GB - loud.dba(y, SR)) / 20)
+        if k == 'a':      # 第4.245版：はじめの 0.05秒（火花・ドッ）の 山だけ やわらかく（m4a に すると はじめの 山が 3dB ほど とび出す：0.9 → 0.7）
+            nn = int(0.05 * SR); a = np.abs(y[:, :nn]); top = 0.45; kk = 0.6 * top
+            y[:, :nn] = np.sign(y[:, :nn]) * np.where(a <= kk, a, kk + (top - kk) * np.tanh((a - kk) / (top - kk)))
             y = y * 10 ** ((GB - loud.dba(y, SR)) / 20)
         assert np.abs(y).max() <= PEAK + 1e-6, (k, float(np.abs(y).max()))
         a = np.abs(y).max(0); nz = np.nonzero(a > 1e-4)[0]
@@ -205,9 +217,18 @@ def render(only=None):
     return out
 
 
+APP = dict(a='tc_se_gk_pchun2.m4a')      # 第4.245版：まさちゃんが えらんだ 音（12:07「Cにして！」→ 12:09「ごめん！やっぱりAにして！」）→ アプリの ファイル（tc/tc_fx.js の GK.sePc・tc/tc_drop.js の gk_pchun2）
+
+
 if __name__ == '__main__':
-    D = sys.argv[1]; os.makedirs(D, exist_ok=True); wav = len(sys.argv) > 2 and sys.argv[2] == 'wav'
+    D = sys.argv[1]; os.makedirs(D, exist_ok=True); wav = len(sys.argv) > 2 and sys.argv[2] == 'wav'; app = len(sys.argv) > 2 and sys.argv[2] == 'app'
     tmp = tempfile.mkdtemp()
+    if app:      # python3 sfx_pchun_alt.py <出す フォルダ> app … アプリ用の ファイル（tc_se_gk_pchun2.m4a）だけ
+        for k, y in render(set(APP)).items():
+            w = os.path.join(tmp, k + '.wav'); wavfile.write(w, SR, (np.clip(y.T, -1, 1) * 32767).astype(np.int16)); o = os.path.join(D, APP[k])
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', o], check=True)
+            print(APP[k], round(y.shape[1] / SR, 2), '秒', 'peak', round(float(np.abs(y).max()), 3), 'dBA', round(loud.dba(y, SR), 1), f'{os.path.getsize(o)} B', flush=True)
+        sys.exit(0)
     for k, y in render().items():
         w = os.path.join(D if wav else tmp, f'pchun_{k}.wav'); wavfile.write(w, SR, (np.clip(y.T, -1, 1) * 32767).astype(np.int16))
         o = os.path.join(D, f'pchun_{k}.m4a')
