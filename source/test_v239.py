@@ -43,7 +43,8 @@ for k, (v, r, nm, dist, st) in want.items():
 old = subprocess.run(['git', '-C', os.path.dirname(W), 'show', '250b4048:source/ocr_local.js'], capture_output=True, text=True, check=True).stdout
 tmp = os.path.join(SHOT, '_ocr_old.js'); open(tmp, 'w', encoding='utf8').write(old)
 res0 = json.loads(subprocess.run(['node', '-e', JS.replace("require('./ocr_local.js')", 'require(' + json.dumps(tmp) + ')'), D], capture_output=True, text=True, check=True).stdout); os.remove(tmp)
-LATER = {'i_card'}      # 第4.241版で 足した 見本（あすの 出馬表：test_v241・test_ocr_local.js で 見る）は 前の 版とは くらべない
+LATER = {'i_card', 'j_odds', 'j_odds_a', 'j_odds_pc', 'j_odds_fin'}      # 第4.241版で 足した 見本（あすの 出馬表：test_v241・test_ocr_local.js で 見る）は 前の 版とは くらべない・
+#   第4.247版で 足した 見本（オッズの 画面：test_v247・test_ocr_local.js で 見る。前の 版は Android と パソコンの 時計を 発走に して いた）も
 prev = [k for k in res if k not in want and k not in LATER]
 same = [k for k in prev if res[k] == res0.get(k)]
 check(len(same) == len(prev) and res0['g_card']['venue'] == 'ス選択へ' and res0['g_card']['rname'] == '(混合)(特指) 定量',
