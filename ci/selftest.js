@@ -587,8 +587,9 @@
     });
     // 第4.123版：テンゲルデータ（1つ目）には 足せない・マザーデータ①〜③（2〜4つ目）と 名前
     await step(R, 'mother', function () { var L = TengelLocal.slots, r = L.rows(1).filter(function (x) { return x.src; }); return { n: L.rows(1).length, N: L.N, names: L.names(), fixed1: L.fixed(1), input: r.map(function (x) { return x.id + ' ' + x.p1 + '-' + x.p2 + '-' + x.p3; }), slots: L.info().map(function (s) { return s.n + ':' + s.count + (s.fixed ? ':fixed' : ''); }) }; });
-    // 第4.123版：マザーデータの 入力用 Excel の ひな形が アプリの 中から 読める（Resources/mother_template.xlsx・zip の 頭は PK）
-    await step(R, 'template', async function () { var r = await fetch('mother_template.xlsx'); var u = new Uint8Array(await r.arrayBuffer()); return { ok: r.ok, bytes: u.length, zip: u[0] === 0x50 && u[1] === 0x4b, share: typeof TengelNative.shareData === 'function' }; });
+    // 第4.249版：マザーデータの 入力用 Excel の ひな形（第4.123版）は アプリに 入れない（Excel から 入れる 形は なし）・まとめてデータを作成（表：1ページ 10レース・20ページまで）が ある
+    await step(R, 'template', async function () { var got = false; try { var r = await fetch('mother_template.xlsx'); got = r.ok; } catch (e) { got = false; }
+      var G = window.TengelBulkGrid; return { ok: !got && !!G && G.ROWS === 10 && G.MAXP === 20 && !!document.getElementById('bgOpenBtn'), gone: !got, grid: !!G, share: typeof TengelNative.shareData === 'function' }; });
     await step(R, 'fonts', async function () {
       await Promise.race([document.fonts.ready, sleep(8000)]);
       var fams = {}; document.fonts.forEach(function (f) { if (f.status === 'loaded') fams[f.family] = 1; });
