@@ -765,6 +765,7 @@
       var rv = document.getElementById('rvBtn'), kl = document.querySelector('#kiseBtn .kisel');
       out.rv = R2(rv); out.plan = R2(document.getElementById('planBtn')); out.kise = R2(document.getElementById('kiseBtn')); out.hd = R2(document.querySelector('header.top'));
       out.rvTxt = rv ? rv.textContent : null; out.rvDk = rv ? rv.classList.contains('dk') : null;
+      out.kl = R2(kl); out.pk = (document.getElementById('planBtn') || { style: { getPropertyValue: function () { return ''; } } }).style.getPropertyValue('--pk');      // 第4.244版：テロップと 着せ替えの 名前の 札の 高さ（上の 帯の 中は そろう）
       if (rv && kl) { var a = getComputedStyle(rv), b = getComputedStyle(kl); out.rvSame = a.fontFamily === b.fontFamily && a.borderTopColor === b.borderTopColor && a.backgroundColor === b.backgroundColor && a.color === b.color; }
       await mark('rv-btn');
       if (!N) { await mark('pt-note'); await mark('pt-note-shop'); return out; }
