@@ -396,6 +396,14 @@
   //   押すと 作戦会議の「やりたいレースを予約」の 入力（TCPlan.open の add）。上の 帯の 中（iPhone）は 着せ替えの 名前の 札と 同じ 高さ（作戦会議の 札に かからない ときは）／
   //   カードの 右上の とき（iPad など）は 作戦会議の 札と 着せ替えの あいだ（着せ替えは その ぶん 下）。小さい ので 押せる 所は まわりに 少し 広げる（::after）
   var RV_NAME = 'やりたいレースを予約！', RV_UNDER = 3, RV_GAP = 4, rvB = null;
+  // 第4.244版（まさちゃん 2026/11/29 10:20「作戦会議のアイコンとテロップと、着せ替えのアイコンとテロップ、高さ合わせて自然に見えるようにして！」）：上の 帯の 中（iPhone）の とき
+  //   ・見える 札（作戦会議）と 見える カプセル（着せ替え）の 上と 下を そろえる。カプセルの 絵（tc_icon_kise2.webp）は まわりに 4px の すき通しが ある（kisekae/tc/kise_asset.py の PAD：
+  //     見える カプセルは 絵の たての 4/163〜159/163）＝ 見える 高さ 34.2px（× k）。作戦会議の 見える 札（絵の たての 30/200〜170/200）は 32.9px（× k）で 少し 低かった →
+  //     札の 絵を PLAN_PK 倍（1.04：--pk ＝ k × PLAN_PK）に して、見える 札の まん中を カプセルの まん中に（＝ 見える 上と 下が そろう）
+  //   ・テロップ（やりたいレースを予約！）の 上と 下を 着せ替えの 名前の 札に そろえる。前は 作戦会議の 札に かからない ように 札の 2px 下（名前の 札より 3px 下）だった →
+  //     名前の 札と 同じ 高さ（どちらも 自分の 絵の 下の ふちに 2px ほど 重なる ＝ 同じ 見え方）。テロップは 札より 上に 出す（z-index 3）
+  //   ・カードの 右上の とき（iPad など：たてに ならぶ）は 前の まま（--pk は つけない）
+  var KISE_PAD = 4 / 163, PLAN_PK = (1 - 2 * KISE_PAD) * KISE_H / ((PLAN_INK[3] - PLAN_INK[1]) * PLAN_H);
   var slotMo = null;                                                  // データの 行の 見張り（MutationObserver）
   var planHost = null, planB = null, oshiB = null, kiseB = null;      // oshiB：右下の 列の 推し馬の ボタン（第4.165版）・kiseB：「壁紙&ボード着せ替え」の ボタン（第4.165版）
   var planCard = null;                                                // 判定タブの「レース情報」の カード（札と ボタンの 場所の 基準：第4.168版）
@@ -421,8 +429,8 @@
       + 'header.top .top-in.dk3 #dbpill{box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:3px 6px;white-space:normal;text-align:center;line-height:1.35;overflow-wrap:anywhere}'
       + 'header.top .top-in.dk3 .tbrk:not(#tbrk2){display:none!important}'
       + '#planBtn.dk,#kiseBtn.dk{position:absolute;right:auto;z-index:2}'
-      + '#planBtn.dk{width:calc(' + PLAN_W + 'px * var(--dk,1));height:calc(' + PLAN_H + 'px * var(--dk,1))}'
-      + '#planBtn.dk .plt{width:calc(110px * var(--dk,1));height:calc(33px * var(--dk,1));margin:calc(7px * var(--dk,1)) calc(4px * var(--dk,1));border-width:calc(3px * var(--dk,1));font-size:calc(15px * var(--dk,1))}'
+      + '#planBtn.dk{width:calc(' + PLAN_W + 'px * var(--pk,var(--dk,1)));height:calc(' + PLAN_H + 'px * var(--pk,var(--dk,1)))}'      // 第4.244版：--pk（見える 札の 高さ＝見える カプセルの 高さ）
+      + '#planBtn.dk .plt{width:calc(110px * var(--pk,var(--dk,1)));height:calc(33px * var(--pk,var(--dk,1)));margin:calc(7px * var(--pk,var(--dk,1))) calc(4px * var(--pk,var(--dk,1)));border-width:calc(3px * var(--pk,var(--dk,1)));font-size:calc(15px * var(--pk,var(--dk,1)))}'
       + '#kiseBtn.dk{width:calc(' + KISE_BOX + 'px * var(--dk,1))}'
       + '#kiseBtn.dk img,#kiseBtn.dk .kft{width:calc(' + KISE_W + 'px * var(--dk,1));height:calc(' + KISE_H + 'px * var(--dk,1))}'
       + '#kiseBtn.dk .kisel{margin-top:calc(-' + KISE_LAP + 'px * var(--dk,1));padding:calc(2px * var(--dk,1)) calc(6px * var(--dk,1)) calc(2.5px * var(--dk,1));border-radius:calc(9px * var(--dk,1));font-size:max(7.5px,calc(9.5px * var(--dk,1)));line-height:max(9px,calc(11px * var(--dk,1)))}'
@@ -436,7 +444,7 @@
       + '#rvBtn{position:fixed;z-index:28;top:-200px;right:5px;display:block;box-sizing:border-box;margin:0;padding:calc(2px * var(--dk,1)) calc(7px * var(--dk,1)) calc(2.5px * var(--dk,1));border-radius:calc(9px * var(--dk,1));'
       + 'border:1px solid var(--lamp);background:var(--night);color:var(--night-ink);font-family:var(--font-body);font-weight:700;font-size:max(7.5px,calc(9.5px * var(--dk,1)));line-height:max(9px,calc(11px * var(--dk,1)));'
       + 'letter-spacing:-.01em;text-align:center;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}'
-      + '#rvBtn::after{content:"";position:absolute;inset:-5px -3px}#rvBtn:active{transform:scale(.95)}#rvBtn:disabled{opacity:.7}#rvBtn.dk{position:absolute;right:auto;z-index:2}'
+      + '#rvBtn::after{content:"";position:absolute;inset:-5px -3px}#rvBtn:active{transform:scale(.95)}#rvBtn:disabled{opacity:.7}#rvBtn.dk{position:absolute;right:auto;z-index:3}'
       + '@media (prefers-reduced-motion:reduce){#rvBtn{transition:none}}';
     document.head.appendChild(st);
   }
@@ -448,6 +456,7 @@
     var mn = document.querySelector('main'); return (mn && parseFloat(getComputedStyle(mn).paddingTop)) || 0;
   }
   function px(el, k, v) { v = Math.round(v) + 'px'; if (el.style[k] !== v) el.style[k] = v; }
+  function pxf(el, k, v) { v = Math.round(v * 100) / 100 + 'px'; if (el.style[k] !== v) el.style[k] = v; }      // 第4.244版：まるめない（1/100px：ほかの ものの 高さに ぴったり そろえる）
   // 札と「壁紙&ボード着せ替え」の ボタンの 場所（第4.168版：画面に 止める position:fixed。ページを いちばん 上に した ときの カードの 右上の かど）
   //   カードの いまの 場所（cr）＋ ページを 動かした 長さ（sy）＝ ページを いちばん 上に した ときの 場所 ＝ 画面を 動かしても かわらない
   // ---- 第4.230版：上の 帯の 3段目（まさちゃん 11/26 23:23「結果待ちの下に作戦会議、ミッションの下に着せ替えボードのアイコン入れて！
@@ -471,19 +480,21 @@
     return { hd: hd, ti: ti, brand: br, rsv: rr, ms: mr, k: Math.floor(k * 100) / 100 };
   }
   function dockPut(a) {
-    var b = planB, k = kiseB, hd = a.hd, ti = a.ti, s = a.k;
+    var b = planB, k = kiseB, hd = a.hd, ti = a.ti, s = a.k, pk = Math.round(s * PLAN_PK * 1000) / 1000;
     if (!ti.classList.contains('dk3')) ti.classList.add('dk3');
     [b, k, rvB].forEach(function (e) { if (!e) return; if (e.parentNode !== hd) hd.appendChild(e); if (!e.classList.contains('dk')) e.classList.add('dk'); if (e.style.getPropertyValue('--dk') !== String(s)) e.style.setProperty('--dk', String(s)); if (e.style.right) e.style.right = ''; });
+    if (b.style.getPropertyValue('--pk') !== String(pk)) b.style.setProperty('--pk', String(pk));      // 第4.244版：作戦会議の 絵の 大きさ（見える 札の 高さ＝見える カプセルの 高さ）
     var hr = hd.getBoundingClientRect(), r2t = Math.min(a.rsv.top, a.ms.top), r2b = Math.max(a.rsv.bottom, a.ms.bottom), y0 = r2b + DOCK_GAP;      // 2段目の 上・下・3段目の 上
-    var kh = k ? k.getBoundingClientRect().height : 0, capH = KISE_H * s;
-    var inkW = (PLAN_INK[2] - PLAN_INK[0]) * PLAN_W * s, inkH = (PLAN_INK[3] - PLAN_INK[1]) * PLAN_H * s, cy = y0 + (k ? capH / 2 : inkH / 2);
+    var kh = k ? k.getBoundingClientRect().height : 0, capH = KISE_H * s, yk = k ? Math.round(y0 - hr.top) + hr.top : y0;      // カプセルの 上（まるめた あと）
+    var inkW = (PLAN_INK[2] - PLAN_INK[0]) * PLAN_W * pk, inkH = (PLAN_INK[3] - PLAN_INK[1]) * PLAN_H * pk, inkT = k ? yk + capH / 2 - inkH / 2 : y0;      // 見える 札の 上（まん中＝カプセルの まん中）
     // 作戦会議：結果待ちの 下（見える 札の まん中を 結果待ちの まん中に）・壁紙&ボード着せ替え：ミッションの 下（まん中を そろえる）
-    px(b, 'left', (a.rsv.left + a.rsv.right) / 2 - inkW / 2 - PLAN_INK[0] * PLAN_W * s - hr.left); px(b, 'top', cy - inkH / 2 - PLAN_INK[1] * PLAN_H * s - hr.top);
-    if (k) { px(k, 'left', (a.ms.left + a.ms.right) / 2 - KISE_BOX * s / 2 - hr.left); px(k, 'top', y0 - hr.top); }
-    var bottom = Math.max(y0 + kh, cy + inkH / 2);
+    px(b, 'left', (a.rsv.left + a.rsv.right) / 2 - inkW / 2 - PLAN_INK[0] * PLAN_W * pk - hr.left); pxf(b, 'top', inkT - PLAN_INK[1] * PLAN_H * pk - hr.top);
+    if (k) { px(k, 'left', (a.ms.left + a.ms.right) / 2 - KISE_BOX * s / 2 - hr.left); px(k, 'top', yk - hr.top); }
+    var bottom = Math.max(yk + kh, inkT + inkH);
     if (rvB) {                                                                                               // 第4.242版：やりたいレースを予約！（作戦会議の 見える 札の すぐ 下）
-      var rq = rvB.getBoundingClientRect(), rt = Math.max(cy + inkH / 2 + 2 * s, k ? y0 + capH - KISE_LAP * s : 0);
-      px(rvB, 'left', (a.rsv.left + a.rsv.right) / 2 - rq.width / 2 - hr.left); px(rvB, 'top', rt - hr.top); bottom = Math.max(bottom, rt + rq.height);
+      // 第4.244版：着せ替えの 名前の 札と 同じ 高さ（上と 下が そろう：同じ 字・同じ 余白）。名前の 札が ない ときは 見える 札の 2px 下
+      var rq = rvB.getBoundingClientRect(), kl = k && k.querySelector('.kisel'), lr = kl ? kl.getBoundingClientRect() : null, rt = lr && lr.height > 0 ? lr.top : inkT + inkH + 2 * s;
+      px(rvB, 'left', (a.rsv.left + a.rsv.right) / 2 - rq.width / 2 - hr.left); pxf(rvB, 'top', rt - hr.top); bottom = Math.max(bottom, rt + rq.height);
     }
     // テンゲルデータの 札：ロゴの 下（左は ロゴと そろえる・幅は ロゴと 同じ＝結果待ちの 手前まで）・2段目の 高さの まん中（2行に なる ときは 2段目の 上から）
     var dp = document.getElementById('dbpill'), tt = document.getElementById('testTag'), w = Math.floor(a.rsv.left - DOCK_GAP - a.brand.left);
@@ -505,7 +516,7 @@
     fitAsk();
   }
   function dockOff() {
-    [planB, kiseB, rvB].forEach(function (e) { if (!e || !e.classList.contains('dk')) return; e.classList.remove('dk'); e.style.removeProperty('--dk'); e.style.left = ''; document.body.appendChild(e); });
+    [planB, kiseB, rvB].forEach(function (e) { if (!e || !e.classList.contains('dk')) return; e.classList.remove('dk'); e.style.removeProperty('--dk'); e.style.removeProperty('--pk'); e.style.left = ''; document.body.appendChild(e); });
     var ti = document.querySelector('header.top .top-in'); if (!ti || !ti.classList.contains('dk3')) return;
     ti.classList.remove('dk3'); ti.style.paddingBottom = '';
     ['dbpill', 'testTag'].forEach(function (id) { var e = document.getElementById(id); if (e) { e.style.left = ''; e.style.top = ''; e.style.width = ''; e.style.minHeight = ''; } });

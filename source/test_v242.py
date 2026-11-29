@@ -193,9 +193,9 @@ try:
             L = pg.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10); };
               const rv = document.getElementById('rvBtn'), b = document.getElementById('planBtn'), k = document.getElementById('kiseBtn'), kl = k.querySelector('.kisel'), hd = document.querySelector('header.top'), rs = document.getElementById('rsvBtn');
               const cs = getComputedStyle(rv), ks = getComputedStyle(kl);
-              return { rv: R(rv), plan: R(b), kise: R(k), hd: R(hd), rsv: R(rs), txt: rv.textContent, dk: rv.classList.contains('dk'), par: rv.parentNode === hd, hid: rv.hidden,
+              return { rv: R(rv), plan: R(b), kise: R(k), kl: R(kl), hd: R(hd), rsv: R(rs), txt: rv.textContent, dk: rv.classList.contains('dk'), par: rv.parentNode === hd, hid: rv.hidden,
                 same: [cs.fontFamily === ks.fontFamily, cs.fontWeight === ks.fontWeight, cs.borderTopColor === ks.borderTopColor, cs.backgroundColor === ks.backgroundColor, cs.color === ks.color],
-                k: parseFloat(b.style.getPropertyValue('--dk')) || 1 }; }""")
+                k: parseFloat(b.style.getPropertyValue('--pk')) || parseFloat(b.style.getPropertyValue('--dk')) || 1 }; }""")      # 第4.244版：上の 帯の 中の 作戦会議の 絵は --pk 倍
             ink = [L['plan'][0] + 118 * L['k'] * 16 / 500, L['plan'][1] + 47 * L['k'] * 30 / 200, L['plan'][0] + 118 * L['k'] * 483 / 500, L['plan'][1] + 47 * L['k'] * 170 / 200]
             lap = lambda a, r: r[2] > a[0] and r[0] < a[2] and r[3] > a[1] and r[1] < a[3]
             if tag == 'iphone':
@@ -204,9 +204,10 @@ try:
                 h0 = pg.evaluate("() => document.querySelector('header.top').getBoundingClientRect().height")
                 pg.evaluate("() => { document.getElementById('rvBtn').hidden = false; window.dispatchEvent(new Event('resize')); }"); pg.wait_for_timeout(400)
                 h1 = pg.evaluate("() => document.querySelector('header.top').getBoundingClientRect().height")
-                check(L['txt'] == 'やりたいレースを予約！' and L['dk'] and L['par'] and not L['hid'] and all(L['same']) and abs(mid) <= 1 and L['rv'][1] >= ink[3] + 1 and not lap(L['rv'], L['kise'])
-                      and L['rv'][3] <= L['hd'][3] - 1 and h1 - h0 <= 8,
-                      f'④ iPhone：上の 帯の 中・作戦会議の 札の すぐ 下（まん中 ずれ {mid:.1f}・札の 下から {L["rv"][1] - ink[3]:.1f}px）・着せ替えの 名前の 札と 同じ 字・色・帯の 高さ ＋{h1 - h0:.1f}px {L["rv"]}')
+                # 第4.244版：テロップは 着せ替えの 名前の 札と 同じ 高さ（上と 下が そろう）・作戦会議の 札の 下の ふちに 少し 重なる（名前の 札が カプセルに 重なるのと 同じ）
+                check(L['txt'] == 'やりたいレースを予約！' and L['dk'] and L['par'] and not L['hid'] and all(L['same']) and abs(mid) <= 1 and abs(L['rv'][1] - L['kl'][1]) <= 0.6 and abs(L['rv'][3] - L['kl'][3]) <= 0.6
+                      and 0 < ink[3] - L['rv'][1] <= 3 and not lap(L['rv'], L['kise']) and L['rv'][3] <= L['hd'][3] - 1 and h1 - h0 <= 1,
+                      f'④ iPhone：上の 帯の 中・作戦会議の 札の すぐ 下（まん中 ずれ {mid:.1f}・札に 重なる {ink[3] - L["rv"][1]:.1f}px）・着せ替えの 名前の 札と 同じ 高さ（上 {L["rv"][1] - L["kl"][1]:+.1f}・下 {L["rv"][3] - L["kl"][3]:+.1f}）・同じ 字・色・帯の 高さ ＋{h1 - h0:.1f}px {L["rv"]}')
             else:
                 fc = pg.evaluate("() => { const c = document.getElementById('fabCol'); return c && !c.classList.contains('rw') ? c.getBoundingClientRect().top : null; }")
                 check(not L['dk'] and not L['hid'] and L['rv'][1] >= ink[3] + 1 and L['kise'][1] >= L['rv'][3] + 2 and abs((L['rv'][0] + L['rv'][2]) / 2 - (ink[0] + ink[2]) / 2) <= 1

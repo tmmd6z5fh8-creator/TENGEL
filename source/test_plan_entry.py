@@ -50,6 +50,7 @@ def check(c, label):
 
 FAKE = open(os.path.join(W, 'test_tc.py'), encoding='utf8').read().split('FAKE = """')[1].split('"""')[0]      # アプリの 窓口の にせもの（test_tc.py と 同じ）
 PW, PH, INK = 118, 47, (16 / 500, 30 / 200, 483 / 500, 170 / 200)      # 絵の 大きさ・絵の 中の 札の 場所（tc/tc_launch.js と 同じ）
+PLAN_PK = (1 - 2 * 4 / 163) * 36 / ((INK[3] - INK[1]) * PH)      # 第4.244版：上の 帯の 中の 作戦会議の 絵の 大きさ ＝ --dk × これ（tc/tc_launch.js の PLAN_PK）
 UP, OVER, EDGE, CLEAR = 5, 11, 5, 6                                    # 札：上へ はみ出す 長さ・右へ はみ出す 長さ・画面の 右はしから あける 長さ・すぐ 上の ものから あける 長さ（tc/tc_launch.js と 同じ）
 KBOX, KW, KH, KUNDER, KLAP, KGAP = 110, 100, 36, 3, 3, 4               # 「壁紙&ボード着せ替え」の ボタン：幅（作戦会議の 見える 札と 同じ）・カプセルの 幅と 高さ・札の 下から あける 長さ・名前の 札が 重なる 長さ・チップから あける 長さ
 KNAME = '壁紙&ボード着せ替え'; KLABEL = KNAME + '（押すと 設定の 着せ替え・結果ボードカスタムを 開くよ）'
@@ -85,7 +86,7 @@ GEO = """() => { const b = document.getElementById('planBtn'); if (!b) return nu
   const at = e => { if (!e) return false; const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && (t === k || k.contains(t)); };
   return { btn: R(b), card: R(card), h2: [t.left, t.top, t.right, t.bottom], img: im ? [im.naturalWidth, im.naturalHeight] : null, txt: tx ? [tx.textContent].concat(R(tx)) : null,
     hdr: hr.bottom, hdr2: R(hd), hit: hit === b || (hit && b.contains(hit)), par: b.parentNode === hd && getComputedStyle(b).position === 'absolute' && b.classList.contains('dk'),
-    sc: parseFloat(b.style.getPropertyValue('--dk')), ksc: k ? parseFloat(k.style.getPropertyValue('--dk')) : null,
+    sc: parseFloat(b.style.getPropertyValue('--dk')), pk: parseFloat(b.style.getPropertyValue('--pk')) || null, ksc: k ? parseFloat(k.style.getPropertyValue('--dk')) : null,
     ti: [tr.left + parseFloat(tcs.paddingLeft), tr.top + parseFloat(tcs.paddingTop), tr.right - parseFloat(tcs.paddingRight), tr.bottom - parseFloat(tcs.paddingBottom)], brand: R(brand),
     kids: [...ti.children].filter(e => e !== brand && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0).map(e => [e.id || e.className, R(e)]),
     label: b.getAttribute('aria-label'), dis: b.disabled, vw: document.documentElement.clientWidth,
@@ -96,8 +97,8 @@ GEO = """() => { const b = document.getElementById('planBtn'); if (!b) return nu
     night: (() => { const h = getComputedStyle(document.querySelector('header.top')); return [h.backgroundColor, h.color]; })() }; }"""
 
 
-def plate(q):          # 見える 札（左・上・右・下）：絵の 中の 札の 場所 × 大きさ（--dk）
-    l, t, k = q['btn'][0], q['btn'][1], q['sc']
+def plate(q):          # 見える 札（左・上・右・下）：絵の 中の 札の 場所 × 大きさ（--dk・第4.244版から 上の 帯の 中は --pk）
+    l, t, k = q['btn'][0], q['btn'][1], q.get('pk') or q['sc']
     return [l + PW * k * INK[0], t + PH * k * INK[1], l + PW * k * INK[2], t + PH * k * INK[3]]
 
 
@@ -114,7 +115,8 @@ def geo_ok(q):         # 札は 上の 帯の 3段目・結果待ちの 下（�
     kw = int(min(1, (rv[2] - rv[0]) / 110, (ms[2] - ms[0]) / 110) * 100) / 100
     d = dict(k=k, want=kw, size=w, mid=round((p[0] + p[2]) / 2 - (rv[0] + rv[2]) / 2, 1), under=round(p[1] - rv[3], 1), hdr=round(q['hdr'] - p[3], 1), hits=hits,
              room=round(min((r[0] for n, r in q['kids'] if r[3] > p[1] and r[1] < p[3] and r[0] > p[0]), default=q['ti'][2]) - p[2], 1))
-    ok = (abs(k - kw) <= 0.011 and abs(w[0] - PW * k) <= 1 and abs(w[1] - PH * k) <= 1 and abs(d['mid']) <= 1 and d['under'] >= 4 and d['hdr'] >= 2 and not hits and d['room'] >= 4
+    pk = q.get('pk') or k; d['pk'] = pk      # 第4.244版：上の 帯の 中の 作戦会議の 絵は k × 1.04（見える 札の 高さ＝見える カプセルの 高さ）
+    ok = (abs(k - kw) <= 0.011 and abs(pk - k * PLAN_PK) <= 0.002 and abs(w[0] - PW * pk) <= 1 and abs(w[1] - PH * pk) <= 1 and abs(d['mid']) <= 1 and d['under'] >= 4 and d['hdr'] >= 2 and not hits and d['room'] >= 4
           and q['hit'] and q['par'] and not q['dis'])
     return ok, d
 

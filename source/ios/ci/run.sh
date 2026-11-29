@@ -208,13 +208,14 @@ print("judge %s/%s plan %s/%s drop %s rows / ! %s btn %s closed %s -> %s" % (j.g
 PTNPY='
 import json, sys
 o = json.load(open(sys.argv[1])).get("ptNote") or {}
-rv, pl, ks, hd = o.get("rv"), o.get("plan"), o.get("kise"), o.get("hd")
+rv, pl, ks, hd, kl = o.get("rv"), o.get("plan"), o.get("kise"), o.get("hd"), o.get("kl")
 lap = lambda a, b: bool(a and b) and a[2] > b[0] and a[0] < b[2] and a[3] > b[1] and a[1] < b[3]
-place = bool(rv and pl and ks) and rv[1] > pl[1] and not lap(rv, ks) and ((o.get("rvDk") is True and bool(hd) and rv[3] <= hd[3]) or (o.get("rvDk") is False and ks[1] >= rv[3]))
+line = bool(rv and kl) and abs(rv[1] - kl[1]) <= 1 and abs(rv[3] - kl[3]) <= 1
+place = bool(rv and pl and ks) and rv[1] > pl[1] and not lap(rv, ks) and ((o.get("rvDk") is True and bool(hd) and rv[3] <= hd[3] and line and bool(o.get("pk"))) or (o.get("rvDk") is False and ks[1] >= rv[3]))
 ok = o.get("api") is True and o.get("open") is True and o.get("z") == 72 and "Hiragino" in (o.get("ff") or "") and o.get("h2") == "お世話をして ポイント大量ゲットを 目指そう！" \
      and o.get("secs") == ["トレーニングセンター", "TENGERカードバトル", "ポイントを 購入"] and o.get("buys") == 7 and o.get("rt") in ("none", "1") and o.get("closed") is True \
      and o.get("rvTxt") == "やりたいレースを予約！" and o.get("rvSame") is True and place
-print("note open %s z %s secs %d buys %s roulette %s closed %s / rv %s dock %s plan %s kise %s -> %s" % (o.get("open"), o.get("z"), len(o.get("secs") or []), o.get("buys"), o.get("rt"), o.get("closed"), rv, o.get("rvDk"), pl, ks, "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
+print("note open %s z %s secs %d buys %s roulette %s closed %s / rv %s dock %s plan %s kise %s label %s line %s pk %s -> %s" % (o.get("open"), o.get("z"), len(o.get("secs") or []), o.get("buys"), o.get("rt"), o.get("closed"), rv, o.get("rvDk"), pl, ks, kl, line, o.get("pk"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
 '
 # 第4.239版：架空の 出馬表（日付ごとの 開催場の ボタン・「開催選択へ レース選択へ」・1R〜12R の 切りかえ・「5回京都7日」・「12R 3歳以上 2勝クラス」）を 本物の Vision で 読んだ 結果
 CARDPY='

@@ -96,12 +96,13 @@ DOCK = """() => { const R = e => { const r = e.getBoundingClientRect(); return [
   const ink = b.querySelector('img, .plt'), kc = k.querySelector('img, .kft'), kl = k.querySelector('.kisel');
   const at = (e, own) => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && (t === own || own.contains(t)); };
   return { dk: [b.classList.contains('dk'), k.classList.contains('dk')], par: [b.parentNode === hd, k.parentNode === hd], pos: [getComputedStyle(b).position, getComputedStyle(k).position],
-    sc: [parseFloat(b.style.getPropertyValue('--dk')), parseFloat(k.style.getPropertyValue('--dk'))], vis: [vis(b), vis(k)], btn: vis(b) ? R(b) : null, kise: vis(k) ? [R(kc), R(kl)] : null,
+    sc: [parseFloat(b.style.getPropertyValue('--dk')), parseFloat(k.style.getPropertyValue('--dk'))], pk: parseFloat(b.style.getPropertyValue('--pk')) || null, vis: [vis(b), vis(k)], btn: vis(b) ? R(b) : null, kise: vis(k) ? [R(kc), R(kl)] : null,
     hit: vis(b) && vis(k) ? [at(ink, b), at(kc, k), at(kl, k)] : null, hd: R(hd), brand: R(brand),
     kids: [...ti.children].filter(e => e !== brand && vis(e)).map(e => [e.id || e.className, R(e)]), sy: Math.round(scrollY),
     tab: (document.querySelector('.tabbar button[aria-selected="true"]') || {}).dataset ? document.querySelector('.tabbar button[aria-selected="true"]').dataset.tab : null }; }"""
 PW, PH, INK = 118, 47, (16 / 500, 30 / 200, 483 / 500, 170 / 200)      # tc/tc_launch.js と 同じ
 KW, KH, KUNDER = 100, 36, 3
+PLAN_PK = (1 - 2 * 4 / 163) * KH / ((INK[3] - INK[1]) * PH)      # 第4.244版：上の 帯の 中の 作戦会議の 絵の 大きさ ＝ --dk × これ（--pk：見える 札の 高さ＝見える カプセルの 高さ）
 
 
 def lap(a, r, mx=0, my=0):
@@ -129,8 +130,8 @@ def dock_ok(q):
     if not q or not q['btn'] or not q['kise']: return False, 'ない'
     kd = dict(q['kids']); rv, ms, dp = kd.get('rsvBtn'), kd.get('msBtn'), kd.get('dbpill')
     if not rv or not ms or not dp: return False, f'結果待ち {rv}・ミッション {ms}・データの 札 {dp}'
-    k = q['sc'][0]; l, t = q['btn'][0], q['btn'][1]
-    p = [l + PW * k * INK[0], t + PH * k * INK[1], l + PW * k * INK[2], t + PH * k * INK[3]]
+    k = q['sc'][0]; l, t = q['btn'][0], q['btn'][1]; pk = q.get('pk') or k      # 第4.244版：作戦会議の 絵は --pk 倍
+    p = [l + PW * pk * INK[0], t + PH * pk * INK[1], l + PW * pk * INK[2], t + PH * pk * INK[3]]
     c, kl = q['kise']; box = [min(c[0], kl[0]), c[1], max(c[2], kl[2]), max(c[3], kl[3])]
     hits = [n for n, r in q['kids'] if lap(p, r, 4, 2) or lap(box, r, 4, 2)]
     kw = int(min(1, (rv[2] - rv[0]) / 110, (ms[2] - ms[0]) / 110) * 100) / 100
@@ -138,7 +139,7 @@ def dock_ok(q):
     det = dict(k=k, want=kw, pmid=round((p[0] + p[2]) / 2 - (rv[0] + rv[2]) / 2, 1), kmid=round((box[0] + box[2]) / 2 - (ms[0] + ms[2]) / 2, 1), cy=round((c[1] + c[3]) / 2 - (p[1] + p[3]) / 2, 1),
                under=round(c[1] - r2b, 1), hdr=round(q['hd'][3] - max(box[3], p[3]), 1), hits=hits,
                db=[round(dp[0] - q['brand'][0], 1), round(dp[2] - (rv[0] - 8), 1), round((dp[1] + dp[3]) / 2 - (r2t + r2b) / 2, 1), round(dh, 1)])
-    ok = (q['dk'] == [True, True] and q['par'] == [True, True] and q['pos'] == ['absolute', 'absolute'] and q['sc'][0] == q['sc'][1] and abs(k - kw) <= 0.011 and 0.6 <= k <= 1
+    ok = (q['dk'] == [True, True] and q['par'] == [True, True] and q['pos'] == ['absolute', 'absolute'] and q['sc'][0] == q['sc'][1] and abs(k - kw) <= 0.011 and 0.6 <= k <= 1 and abs(pk - k * PLAN_PK) <= 0.002
           and abs((c[2] - c[0]) - KW * k) <= 0.6 and abs((c[3] - c[1]) - KH * k) <= 0.6 and abs(det['pmid']) <= 1 and abs(det['kmid']) <= 1 and abs(det['cy']) <= 1 and abs(det['under'] - 8) <= 1
           and det['hdr'] >= 2 and not hits and not lap(box, q['brand']) and not lap(p, q['brand']) and q['hit'] == [True, True, True]
           and abs(det['db'][0]) <= 1 and abs(det['db'][1]) <= 1 and (abs(det['db'][2]) <= 1 or dh > r2b - r2t + 2) and dp[1] >= q['brand'][3] + 2)
