@@ -545,7 +545,11 @@
         if (!res.ok) { out[nm] = { skipped: res.status }; continue; }
         var f = new File([await res.blob()], nm + '.jpg', { type: 'image/jpeg' });
         var d = await (await window.claude.use('sample')).json('', { images: [f] });
-        out[nm] = { closed: d.closed || null, soon: !!d.soon, start: d.start || null, venue: d.venue, r: d.r, date: d.date, horses: (d.horses || []).length };
+        // 第4.248版：上と 下の はしで 本物の Vision が 読んだ 字（run 224：Android の 時計の アイコンが 何に 読めたか 見る）
+        var b64 = await new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); });
+        var raw = await TengelNative.readText(b64), at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000, Math.round(l.w * 1000) / 1000, Math.round(l.h * 1000) / 1000]; };
+        out[nm] = { closed: d.closed || null, soon: !!d.soon, start: d.start || null, venue: d.venue, r: d.r, date: d.date, horses: (d.horses || []).length,
+          edge: (raw && raw.lines || []).filter(function (l) { return l.y < 0.06 || l.y > 0.93; }).map(at) };
       }
       return out;
     });

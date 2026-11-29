@@ -241,7 +241,8 @@ o = json.load(open(sys.argv[1])).get("ocrodds") or {}
 want = {"j_odds": None, "j_odds_a": None, "j_odds_pc": None, "j_odds_fin": "最終オッズ"}
 ok = all((o.get(k) or {}).get("closed") == w and (o.get(k) or {}).get("start") is None and (o.get(k) or {}).get("r") == 12 and (o.get(k) or {}).get("venue") == "東京" for k, w in want.items())
 f = lambda k: "%s closed %s start %s %s%sR %s" % (k, (o.get(k) or {}).get("closed"), (o.get(k) or {}).get("start"), (o.get(k) or {}).get("venue"), (o.get(k) or {}).get("r"), (o.get(k) or {}).get("date"))
-print(" / ".join(f(k) for k in want) + " -> " + ("OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
+e = lambda k: " ".join("[%s %s %s]" % (x[0], x[1], x[2]) for x in ((o.get(k) or {}).get("edge") or [])[:6])
+print(" / ".join(f(k) for k in want) + " / edge android %s / pc %s" % (e("j_odds_a"), e("j_odds_pc")) + " -> " + ("OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))      # 第4.248版：上と 下の はしの 字も 出す
 '
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
