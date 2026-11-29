@@ -192,7 +192,17 @@
   //   第4.247版（まさちゃん 11/29「iPhone以外の端末の場合でも改善できるようにできないかな？」）：ほかの 端末の 時計も のぞく
   //   ・上の はし：アイコン（✉ ◉ ▼ など：日本語で ない 字）・「午前／午後」（Android の「午後3:34」）が いっしょに 読めても 時計（clocky）
   //   ・下の はし（画像の 下から 4.5%）：パソコンの タスクバーの 時計（右の はしの 小さな「15:34」か、日付「2026/11/29」つき）
-  function clocky(t) { return /\d{1,2}:\d{2}/.test(t) && !/[぀-ヿ一-龥]/.test(t.replace(/[年月日曜火水木金土午前後]/g, '')); }
+  //   第4.248版（GitHub の Mac の 本物の Vision：Android の 上の「15:34 ✉ ⊙」の アイコンが 日本語の 字に 読めて、時計が 発走に なった）：時刻の ほかの 字が
+  //   アイコンの 読みまちがい くらい（日本語 1字まで・記号や 英数字と いっしょなら 3字まで）で、R や レースの 言葉（CLOCK_NG）が ない ときも 時計。
+  //   「東京 15:40」（日本語 2字・記号 なし）・「大井 9R 18:05」（R）・「発走 18:05」は 時計に しない（前と 同じ）
+  var CLOCK_NG = /発\s*走|締|現\s*在|更\s*新|競\s*走|レース|オッズ|競\s*馬|出\s*馬|単\s*勝|複\s*勝|\d\s*回|\d\s*R(?![a-zA-Z])/;
+  function clocky(t) {
+    if (!/\d{1,2}:\d{2}/.test(t)) return false;
+    var rest = t.replace(/\d{1,2}:\d{2}/g, ' '), jp = (rest.replace(/[年月日曜火水木金土午前後]/g, '').match(/[぀-ヿ一-龥]/g) || []).length;
+    if (!jp) return true;
+    if (CLOCK_NG.test(t)) return false;
+    return jp <= 1 || (jp <= 3 && /[^\s぀-ヿ一-龥\d]/.test(rest.replace(/[年月日曜火水木金土午前後()（）\/.:\-]/g, '')));
+  }
   function isBar(it) { return clocky(it.text) && (it.yc < 0.045 || (it.yc > 0.955 && ((it.x >= 0.75 && it.w <= 0.25) || /\d{4}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{1,2}/.test(it.text)))); }
   function clockless(rs) {
     return rs.map(function (r) { return r.items.map(function (it) { return isBar(it) ? it.text.replace(/\d{1,2}:\d{2}/g, ' ') : it.text; }).join(' '); }).join('\n');

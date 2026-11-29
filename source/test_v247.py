@@ -28,7 +28,7 @@ check("var NOTICE = /場\\s*合|こ\\s*と\\s*が\\s*(?:あ\\s*り|ご\\s*ざ\\s
 check("締\\s*め?\\s*切(?!\\s*り?\\s*(?:前|直前|直後|後|以\\s*[降後]|間際|間近|" in oc and "AFTER_NG = /^\\s*(?:[:：]?\\s*\\d{1,2}:\\d{2}|前|直前|直後|後|以\\s*[降後]|間際|間近|" in oc,
       '「締切直後」「締切後」「締切以降」「締切間際」は 締切済みの 言葉に しない（すぐ 下・となりの 字も）')
 print('■ ② ほかの 端末の 時計（ocr_local.js）')
-check("function clocky(t) { return /\\d{1,2}:\\d{2}/.test(t) && !/[぀-ヿ一-龥]/.test(t.replace(/[年月日曜火水木金土午前後]/g, '')); }" in oc
+check("function clocky(t) {" in oc and "if (!jp) return true;" in oc      # 第4.248版：アイコンの 読みまちがいも 時計（test_v248）
       and "it.yc < 0.045 || (it.yc > 0.955 && ((it.x >= 0.75 && it.w <= 0.25) ||" in oc,
       '上の はしの 時計（アイコン・午前／午後 つきも）・下の はしの パソコンの 時計（右の はしか 日付つき）')
 print('■ ① ② の ふるまい（node：まさちゃんの スクショと 同じ 形の 字）')
