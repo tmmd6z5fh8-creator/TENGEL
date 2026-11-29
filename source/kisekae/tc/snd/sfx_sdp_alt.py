@@ -7,7 +7,7 @@
 #   Y 氷の結晶：キラァン（氷の 鐘）＋ シャララ → ヒュォォ（つめたい 風と やわらかい 和音）→ ピィィン（線の すんだ 音）→ キュッ↑（点に ちぢむ）→ 0.8秒で チン
 #   Z デジタルフリーズ：ビビッ（画面が かたまる 電子音）＋ ザザッ → ピロロロ↓（青い 画面の ちらつき）→ ビーーー（走る 線）→ ピュゥン↓（点に ちぢむ）→ 0.8秒で プツ
 #   大きさは いまの 音と 同じ（聞こえる 大きさ −24.0 dBA：loud.py）
-#   python3 sfx_sdp_alt.py <出す フォルダ> [wav]     … sdp_x.m4a・sdp_y.m4a・sdp_z.m4a（wav：wav も）
+#   python3 sfx_sdp_alt.py <出す フォルダ> [wav]     … sdp_x.m4a・sdp_y.m4a・sdp_z.m4a（12:24 から p・q・r・s も：低音と 振動）（wav：wav も）
 import os, subprocess, sys, tempfile
 import numpy as np
 from scipy.io import wavfile
@@ -18,6 +18,7 @@ from sfx_pchun_alt import tt, ip, ph, rms, chop, pf, sweep_noise, harm, TWO_PI
 SR = amb.SR
 T_B, T_S, T_W, T_Z, T_D = 0.2, 0.3, 0.45, 0.62, 0.80      # 水色の 帯・青い 画面・線・ちぢみ はじめ・真っ暗（gen_fx.py の FZ_T：B＝0.3・W＝0.45・Z＝0.62 ＋ 0.2秒の 白・0.8秒で 点が 消える）
 GB = -24.0                    # 聞こえる 大きさ（いまの sfx_sdp.m4a を loud.py で 測った 数）
+GB_PHONE = -24.3              # 電話の スピーカーで 聞こえる 大きさ（250Hz より 下を 切って 測る：いまの 音）
 PEAK = 0.7
 
 
@@ -124,7 +125,116 @@ def cand_z(rng):
     return out
 
 
-CANDS = dict(x=cand_x, y=cand_y, z=cand_z)
+# ======================= 第4.245版の 2回め（まさちゃん 12:24「青白いプチュン違うやつ何個か出してみて！低音が入ってる方がいいな！あと振動音！」）=======================
+#   P 重低音フリーズ：ドゥンッ（重い 一撃）＋ ヴヴヴヴ（画面が ふるえる）→ ブォン（青い 画面）→ 線の 電気の うなり → ドゥゥゥン↓（ちぢむ・もう一度 ふるえる）→ 0.8秒で 真っ暗に ドッ
+#   Q ガガガ振動：ズンッ ＋ ガガガガッ（台が ゆれる・だんだん 小さく）→ 深い ブーン ＋ チリチリ → ギュウン↓ ＋ ガガガ（もう一度 ゆれて 止まる）
+#   R 地鳴り：ドンッ ＋ ゴゴゴゴ（地鳴りが だんだん 速く ふるえて 大きく）→ ヴォォォ（線の 低い うなり）→ ズゥゥン↓
+#   S 電磁バイブ：バチッ ＋ ヴゥゥゥン（電気の ふるえ：0.3秒で 低く）→ ブォン → ヴッ・ヴッ・ヴッ（線が 3回 ふるえる）→ ヴゥゥン↓
+#   低い 音は ひずませて 倍音を 出す（電話の 小さい スピーカーでも 聞こえる）
+def motor(rng, f, am=None, drive=3.0, rattle=0.25):
+    """ヴヴヴヴ（ふるえる モーター）：f（Hz の 列）の ひずんだ 低い 音 ＋ 回る たびの ガタつき（ジジ）。am＝1秒に 何回 ゆれるか"""
+    m = len(f); tm = np.arange(m) / SR; p = ph(f * (1 + 0.01 * np.sin(TWO_PI * 7 * tm)))
+    core = np.tanh(drive * np.sin(p)) / np.tanh(drive)
+    rat = amb.bp(rng.normal(0, 1, m), 700, 3200, 2) * (np.sin(p / 2) > 0)
+    up = amb.bp(core, 300, 2000, 2)      # ブブブの 中の 帯（電話でも 聞こえる ふるえ）
+    y = core + 0.9 * up / rms(up) * rms(core) + rattle * 1.6 * rat / rms(rat) * rms(core)
+    if am: y = y * (0.55 + 0.45 * np.sin(TWO_PI * am * tm))
+    return y
+
+
+def knocks(rng, dur, rate, f=90.0, jitter=0.15, decay=None):
+    """ガガガガ（低い コツンと ガタッを 1秒に rate 回）"""
+    m, tm = tt(dur); y = np.zeros(m)
+    for i in range(int(rate * dur)):
+        t0 = (i + rng.uniform(-jitter, jitter)) / rate
+        if t0 < 0 or t0 >= dur: continue
+        g = decay(t0 / dur) if decay else 1.0
+        k, tk = tt(0.06)
+        hit = np.sin(ph(f * (1 + 0.8 * np.exp(-tk / 0.006)))) * np.exp(-tk / 0.018) * np.minimum(1, tk / 0.0015)
+        rl = amb.bp(rng.normal(0, 1, k), 400, 2500, 2) * np.exp(-tk / 0.006) * np.minimum(1, tk / 0.0008)
+        hb = np.tanh(2.2 * hit); hu = amb.bp(np.tanh(4.0 * hit), 250, 1600, 2)      # コツンの 中の 帯（電話でも ガガガが 聞こえる）
+        c = (hb + 0.9 * hu / max(1e-9, np.abs(hu).max()) + 0.8 * rl / max(1e-9, np.abs(rl).max())) * g * rng.uniform(0.8, 1.0)
+        i0 = int(t0 * SR); j = min(m, i0 + k); y[i0:j] += c[:j - i0]
+    return y
+
+
+def sub_hit(dur, f1, f0, tau_p, tau_a, drive=2.0, att=0.004):
+    """ドン（f1 → f0 Hz へ 下がる 低い 一撃・少し ひずませて 倍音）"""
+    m, tm = tt(dur); k = np.sin(ph(f0 + (f1 - f0) * np.exp(-tm / tau_p))) * np.minimum(1, tm / att) * np.exp(-tm / tau_a)
+    return np.tanh(drive * k) / np.tanh(drive)
+
+
+def flash(rng, g=0.3):
+    """パシッ（白い 光：とても 短い ざらざら）"""
+    m, tm = tt(0.08); return g * amb.hp(rng.normal(0, 1, m), 2000, 2) * np.exp(-tm / 0.008) * np.minimum(1, tm / 0.0006)
+
+
+def cand_p(rng):
+    n, t = tt(1.4); out = np.zeros(n)
+    pf(out, 0.6 * sub_hit(0.7, 100, 38, 0.04, 0.3), 0.0)
+    pf(out, flash(rng), 0.0)
+    m, tm = tt(0.38); pf(out, 0.3 * motor(rng, np.full(m, 150.0), 32.0) * ip(tm, [(0, 0.0), (0.01, 1.0), (0.2, 0.8), (0.38, 0.0)]), 0.0)
+    m, tm = tt(0.25); bw = harm(np.full(m, 45.0), np.full(m, 900.0), 40, 1.0, rng); bw = np.tanh(1.5 * bw / np.abs(bw).max())
+    pf(out, 0.3 * bw * ip(tm, [(0, 0.0), (0.04, 1.0), (0.15, 0.8), (0.25, 0.0)]), T_S - 0.02)
+    m, tm = tt(T_Z - T_W + 0.03); hm = amb.bp(harm(np.full(m, 100.0), np.full(m, 1600.0), 30, 1.0, rng), 120, 1600, 2); hm /= rms(hm)
+    pf(out, 0.12 * hm * ip(tm, [(0, 0.0), (0.02, 1.0), (T_Z - T_W + 0.03, 0.8)]), T_W)
+    pf(out, 0.035 * np.sin(TWO_PI * 2400 * tm) * ip(tm, [(0, 0.0), (0.01, 1.0), (T_Z - T_W + 0.03, 1.0)]), T_W)
+    m, tm = tt(T_D - T_Z + 0.02); f = 28 + 52 * np.exp(-tm / 0.07)
+    pf(out, 0.45 * np.tanh(2.0 * np.sin(ph(f))) * ip(tm, [(0, 0.6), (0.05, 1.0), (T_D - T_Z + 0.02, 0.4)]), T_Z)
+    pf(out, 0.2 * motor(rng, np.full(m, 120.0), 24.0) * ip(tm, [(0, 1.0), (T_D - T_Z + 0.02, 0.0)]), T_Z)
+    out = ending(out, T_D, 0.03)
+    pf(out, 0.22 * sub_hit(0.25, 70, 40, 0.02, 0.06), T_D - 0.005)      # 真っ暗に なった 所で 小さく ドッ
+    return out
+
+
+def cand_q(rng):
+    n, t = tt(1.4); out = np.zeros(n)
+    pf(out, 0.45 * sub_hit(0.5, 80, 40, 0.03, 0.2), 0.0)
+    pf(out, flash(rng, 0.25), 0.0)
+    pf(out, 0.42 * knocks(rng, 0.42, 28, 85.0, 0.1, lambda x: (1 - x) ** 0.8), 0.0)
+    m, tm = tt(T_Z - T_S + 0.02); d = harm(np.full(m, 55.0), np.full(m, 1200.0), 40, 1.0, rng); d = np.tanh(1.8 * d / np.abs(d).max())
+    pf(out, 0.25 * d * ip(tm, [(0, 0.0), (0.05, 0.8), (0.15, 1.0), (T_Z - T_S + 0.02, 0.9)]), T_S)
+    pf(out, 0.14 * crackle(rng, T_Z - T_W, 120, 1500, 6000), T_W)
+    m, tm = tt(T_D - T_Z + 0.02); f = 40 + 120 * np.exp(-tm / 0.06)
+    pf(out, 0.35 * np.tanh(2.0 * np.sin(ph(f))) * ip(tm, [(0, 1.0), (T_D - T_Z + 0.02, 0.3)]), T_Z)
+    pf(out, 0.36 * knocks(rng, T_D - T_Z, 30, 75.0, 0.08, lambda x: 1 - 0.7 * x), T_Z)
+    return ending(out, T_D, 0.03)
+
+
+def cand_r(rng):
+    n, t = tt(1.4); out = np.zeros(n)
+    pf(out, 0.5 * sub_hit(0.8, 90, 33, 0.05, 0.35), 0.0)
+    pf(out, flash(rng, 0.22), 0.0)
+    m, tm = tt(T_D + 0.02); rn = amb.lp(rng.normal(0, 1, m), 220, 2); rn /= rms(rn); mid = amb.bp(rng.normal(0, 1, m), 220, 900, 2); mid /= rms(mid)
+    trem = 0.55 + 0.45 * np.sin(ph(9 + 5 * tm))      # 地鳴りの ふるえ：9 → 13回／秒（だんだん 速く）
+    pf(out, (0.22 * rn + 0.16 * mid) * trem * ip(tm, [(0, 0.3), (0.1, 0.6), (0.45, 0.85), (0.7, 1.0), (T_D + 0.02, 1.0)]), 0.0)
+    m, tm = tt(T_D - T_W + 0.02); v = harm(np.full(m, 41.2), np.full(m, 1400.0), 40, 1.0, rng) + harm(np.full(m, 43.65), np.full(m, 1400.0), 40, 1.0, rng)
+    vb, vl = amb.bp(v, 150, 1400, 2), amb.lp(v, 150, 2)
+    pf(out, 0.12 * (vb / rms(vb) + 0.4 * vl / rms(vl)) * ip(tm, [(0, 0.0), (0.04, 1.0), (T_D - T_W + 0.02, 1.0)]), T_W)
+    m, tm = tt(T_Z - T_W); pf(out, 0.03 * np.sin(TWO_PI * 3000 * tm) * ip(tm, [(0, 0.0), (0.01, 1.0), (T_Z - T_W, 1.0)]), T_W)
+    m, tm = tt(T_D - T_Z + 0.02); f = 30 + 70 * np.exp(-tm / 0.05)
+    pf(out, 0.35 * np.tanh(2.0 * np.sin(ph(f))) * ip(tm, [(0, 0.7), (0.04, 1.0), (T_D - T_Z + 0.02, 0.5)]), T_Z)
+    return ending(out, T_D, 0.03)
+
+
+def cand_s(rng):
+    n, t = tt(1.4); out = np.zeros(n)
+    for i, t0 in enumerate((0.0, 0.012, 0.03)):
+        pf(out, flash(rng, 0.25 * (0.75 ** i)), t0)
+    pf(out, 0.4 * sub_hit(0.4, 90, 45, 0.03, 0.12), 0.0)
+    m, tm = tt(T_W + 0.02); f = np.where(tm < T_S, 120.0, 120.0 - 30.0 * np.minimum(1, (tm - T_S) / 0.08))
+    pf(out, 0.3 * motor(rng, f, 40.0, 3.5, 0.35) * ip(tm, [(0, 0.0), (0.01, 1.0), (0.3, 0.9), (T_W + 0.02, 0.55)]), 0.0)
+    m, tm = tt(0.25); bw = harm(np.full(m, 45.0), np.full(m, 900.0), 40, 1.0, rng); bw = np.tanh(1.5 * bw / np.abs(bw).max())
+    pf(out, 0.26 * bw * ip(tm, [(0, 0.0), (0.04, 1.0), (0.15, 0.7), (0.25, 0.0)]), T_S - 0.02)
+    for tb in (0.47, 0.52, 0.57):      # ヴッ・ヴッ・ヴッ（線が 3回 ふるえる）
+        m, tm = tt(0.04); pf(out, 0.36 * motor(rng, np.full(m, 140.0), None, 3.5, 0.35) * np.sin(np.pi * np.minimum(1, tm / 0.04)) ** 0.6, tb)
+    m, tm = tt(T_Z - T_W); pf(out, 0.03 * np.sin(TWO_PI * 2800 * tm) * ip(tm, [(0, 0.0), (0.01, 1.0), (T_Z - T_W, 1.0)]), T_W)
+    m, tm = tt(T_D - T_Z + 0.02); f = 40 + 80 * np.exp(-tm / 0.06)
+    pf(out, 0.3 * motor(rng, f, 30.0, 3.0, 0.3) * ip(tm, [(0, 1.0), (T_D - T_Z + 0.02, 0.2)]), T_Z)
+    return ending(out, T_D, 0.03)
+
+
+CANDS = dict(x=cand_x, y=cand_y, z=cand_z, p=cand_p, q=cand_q, r=cand_r, s=cand_s)
 
 
 def render(only=None):
@@ -140,6 +250,15 @@ def render(only=None):
             a = np.abs(y); top = 0.97 * PEAK; kk = 0.6 * top
             y = np.sign(y) * np.where(a <= kk, a, kk + (top - kk) * np.tanh((a - kk) / (top - kk)))
             y = y * 10 ** ((GB - loud.dba(y, SR)) / 20)
+        if k in ('p', 'q', 'r', 's'):      # 低い 音が 強い：電話の スピーカーで 聞こえる 大きさ（250Hz より 上）を いまの 音に そろえる（イヤホンでは 低い 音の ぶん 重く 聞こえる）
+            phone = lambda v: loud.dba(amb.hp(amb.hp(loud.mono(v), 250, 2), 250, 2), SR)
+            for _ in range(10):
+                y = y * 10 ** ((GB_PHONE - phone(y)) / 20)
+                nn = int(0.05 * SR); a = np.abs(y[:, :nn]); top = 0.45; kk = 0.6 * top      # はじめの 0.05秒の 山を やわらかく（m4a に すると とび出す）
+                y[:, :nn] = np.sign(y[:, :nn]) * np.where(a <= kk, a, kk + (top - kk) * np.tanh((a - kk) / (top - kk)))
+                a = np.abs(y); top = 0.58; kk = 0.6 * top
+                y = np.sign(y) * np.where(a <= kk, a, kk + (top - kk) * np.tanh((a - kk) / (top - kk)))
+                if abs(phone(y) - GB_PHONE) < 0.1 and float(np.abs(y).max()) <= 0.6: break
         assert np.abs(y).max() <= PEAK + 1e-6, (k, float(np.abs(y).max()))
         a = np.abs(y).max(0); nz = np.nonzero(a > 1e-4)[0]
         y = y[:, :min(y.shape[1], nz[-1] + int(0.06 * SR))].copy()
