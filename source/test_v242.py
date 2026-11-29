@@ -267,7 +267,7 @@ check("step(R, 'ptNote'" in st and st.index("step(R, 'fabHide'") < st.index("ste
       and 'pt note: $(python3 -c "$PTNPY"' in rs and 'pt note (ipad): $(python3 -c "$PTNPY"' in rs,
       '⑤ selftest.js の ptNote（fabHide と 説明書の あいだ・印 rv-btn → pt-note → pt-note-shop）・run.sh の PTNPY の 行（iPhone・iPad）・P1 の 印の 順')
 pya = re.search(r"\nPTNPY='\n(.*?)\n'\n", rs, re.S).group(1)
-good = {'ptNote': {'api': True, 'rv': [138, 128, 255, 146], 'plan': [137, 86, 255, 133], 'kise': [263, 92, 373, 143], 'hd': [0, 0, 402, 160], 'rvTxt': 'やりたいレースを予約！', 'rvDk': True, 'rvSame': True,
+good = {'ptNote': {'api': True, 'rv': [138, 125, 255, 143], 'plan': [133, 85, 256, 134], 'kise': [263, 92, 373, 143], 'kl': [266, 125, 370, 143], 'pk': '1.041', 'hd': [0, 0, 402, 157], 'rvTxt': 'やりたいレースを予約！', 'rvDk': True, 'rvSame': True,
                    'open': True, 'z': 72, 'ff': '"Hiragino Sans", "Hiragino Kaku Gothic', 'h2': 'お世話をして ポイント大量ゲットを 目指そう！', 'secs': ['トレーニングセンター', 'TENGERカードバトル', 'ポイントを 購入'],
                    'buys': 7, 'rt': 'none', 'closed': True}}
 tmp = os.path.join(W, 't4', '_ptnpy.json'); os.makedirs(os.path.dirname(tmp), exist_ok=True)
@@ -277,7 +277,9 @@ r1 = runpy(good)
 bad1 = json.loads(json.dumps(good)); bad1['ptNote']['rv'] = [263, 120, 373, 150]                      # 着せ替えに 重なる
 bad2 = json.loads(json.dumps(good)); bad2['ptNote']['buys'] = 4                                       # 買う ボタンが たりない
 bad3 = json.loads(json.dumps(good)); bad3['ptNote']['rvDk'] = False; bad3['ptNote']['kise'] = [263, 150, 373, 200]      # カードの 右上：着せ替えが テロップの 下（OK）
-r2, r3, r4 = runpy(bad1), runpy(bad2), runpy(bad3)
-check(r1.endswith('-> OK') and 'CHECK' in r2 and 'CHECK' in r3 and r4.endswith('-> OK'), f'⑤ PTNPY：よい 形 → OK・着せ替えに 重なる／買う ボタンが たりない → CHECK・カードの 右上の 形 → OK {r1[-40:]!r}')
+bad4 = json.loads(json.dumps(good)); bad4['ptNote']['rv'] = [138, 128, 255, 146]                      # 第4.244版：テロップが 名前の 札より 3px 下（前の 形）
+r2, r3, r4, r5 = runpy(bad1), runpy(bad2), runpy(bad3), runpy(bad4)
+check(r1.endswith('-> OK') and 'CHECK' in r2 and 'CHECK' in r3 and r4.endswith('-> OK') and 'CHECK' in r5,
+      f'⑤ PTNPY：よい 形 → OK・着せ替えに 重なる／買う ボタンが たりない／テロップが 名前の 札と ずれる（第4.244版）→ CHECK・カードの 右上の 形 → OK {r1[-40:]!r}')
 print('FAILS', len(fails), fails)
 sys.exit(1 if fails else 0)

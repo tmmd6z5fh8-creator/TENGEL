@@ -35,8 +35,8 @@ check("var PLAN_W = 118, PLAN_H = 47, PLAN_INK = [16 / 500, 30 / 200, 483 / 500,
       f'① tc_launch.js：KISE_PAD（カプセルの 絵の まわりの すき通し 4/163）・PLAN_PK＝見える カプセルの 高さ ÷ 見える 札の 高さ（{PLAN_PK:.4f}）')
 check("'#planBtn.dk{width:calc(' + PLAN_W + 'px * var(--pk,var(--dk,1)));height:calc(' + PLAN_H + 'px * var(--pk,var(--dk,1)))}'" in tlc
       and "'#planBtn.dk .plt{width:calc(110px * var(--pk,var(--dk,1)));height:calc(33px * var(--pk,var(--dk,1)));" in tlc
-      and "#rvBtn.dk{position:absolute;right:auto;z-index:3}" in tlc and "#kiseBtn.dk img,#kiseBtn.dk .kft{width:calc(' + KISE_W + 'px * var(--dk,1));height:calc(' + KISE_H + 'px * var(--dk,1))}" in tlc,
-      '①② CSS：上の 帯の 中の 作戦会議は --pk 倍（絵が ない ときの 字の 札も）・着せ替えは 前の まま（--dk 倍）・テロップは 札の 上（z-index 3）')
+      and "#rvBtn.dk{position:absolute;right:auto;z-index:3}#rvBtn.dk::after{top:0}" in tlc and "#kiseBtn.dk img,#kiseBtn.dk .kft{width:calc(' + KISE_W + 'px * var(--dk,1));height:calc(' + KISE_H + 'px * var(--dk,1))}" in tlc,
+      '①② CSS：上の 帯の 中の 作戦会議は --pk 倍（絵が ない ときの 字の 札も）・着せ替えは 前の まま（--dk 倍）・テロップは 札の 上（z-index 3）・テロップの 押せる 所は 上へ 広げない')
 dp = tlc[tlc.index('function dockPut(a) {'):tlc.index('function dockOff() {')]
 check("pk = Math.round(s * PLAN_PK * 1000) / 1000" in dp and "b.style.setProperty('--pk', String(pk))" in dp and "inkT = k ? yk + capH / 2 - inkH / 2 : y0" in dp
       and "rt = lr && lr.height > 0 ? lr.top : inkT + inkH + 2 * s" in dp and "pxf(rvB, 'top', rt - hr.top)" in dp and "pxf(b, 'top', inkT - PLAN_INK[1] * PLAN_H * pk - hr.top)" in dp
@@ -94,6 +94,7 @@ M = """() => { window.scrollTo(0, 0); const R = e => { if (!e) return null; cons
     kdk: parseFloat(k.style.getPropertyValue('--dk')), plan: p, cap: q, img: !!(k.querySelector('img') && b.querySelector('img')), kl: l, rv: r, rsv: R(document.getElementById('rsvBtn')), ms: R(document.getElementById('msBtn')),
     hd: R(document.querySelector('header.top')), z: [getComputedStyle(b).zIndex, getComputedStyle(rv).zIndex, getComputedStyle(k).zIndex],
     hitRv: r ? at((r[0] + r[2]) / 2, r[1] + 1) : null, hitPlan: p ? at((p[0] + p[2]) / 2, p[1] + (p[3] - p[1]) * 0.35) : null, hitKise: q ? at((q[0] + q[2]) / 2, (q[1] + q[3]) / 2) : null,
+    hitAbove: r ? at((r[0] + r[2]) / 2, r[1] - 1) : null, hitBelow: r ? at((r[0] + r[2]) / 2, r[3] + 3) : null,
     rvh: rv.getBoundingClientRect().height, klh: kl.getBoundingClientRect().height, fs: [getComputedStyle(rv).fontSize, getComputedStyle(kl).fontSize] }; }"""
 
 
@@ -116,7 +117,7 @@ def dock_ok(q):
     ok = (abs(pk - round(k * PLAN_PK, 3)) < 1e-9 and q['kdk'] == k and abs(g['size'][0] - PLAN_W * pk) <= 0.3 and abs(g['size'][1] - PLAN_H * pk) <= 0.3
           and abs(g['top']) <= 0.35 and abs(g['bot']) <= 0.35 and abs(g['rvt']) <= 0.35 and abs(g['rvb']) <= 0.35 and abs(q['rvh'] - q['klh']) <= 0.2
           and abs(g['lapP'] - g['lapK']) <= 0.35 and 0 < g['lapP'] <= 3 and abs(g['pmid']) <= 1 and abs(g['rmid']) <= 1 and abs(g['kmid']) <= 1 and g['gap'] >= 6 and g['hdr'] >= 2
-          and q['hitRv'] == 'rv' and q['hitPlan'] == 'plan' and q['hitKise'] == 'kise' and q['z'][1] == '3' and q['fs'][0] == q['fs'][1])
+          and q['hitRv'] == 'rv' and q['hitPlan'] == 'plan' and q['hitKise'] == 'kise' and q['hitAbove'] == 'plan' and q['hitBelow'] == 'rv' and q['z'][1] == '3' and q['fs'][0] == q['fs'][1])
     return ok, g
 
 
@@ -170,7 +171,7 @@ try:
             res[vw] = (ok, g if not ok else None)
             if isinstance(g, dict):
                 lab = (f'[{vw}px] 見える 札と カプセル：上 {g["top"]:+.2f}・下 {g["bot"]:+.2f}／テロップと 名前の 札：上 {g["rvt"]:+.2f}・下 {g["rvb"]:+.2f}・重なり {g["lapP"]}・{g["lapK"]}／'
-                       f'まん中 {g["pmid"]}・{g["rmid"]}・{g["kmid"]}・すきま {g["gap"]}・帯の 下 {g["hdr"]}・k {q["dkv"]}・pk {q["pk"]}・札 {g["size"]}・押す 所 {q["hitRv"]}/{q["hitPlan"]}/{q["hitKise"]} {errs[:1]}')
+                       f'まん中 {g["pmid"]}・{g["rmid"]}・{g["kmid"]}・すきま {g["gap"]}・帯の 下 {g["hdr"]}・k {q["dkv"]}・pk {q["pk"]}・札 {g["size"]}・押す 所 {q["hitRv"]}/{q["hitPlan"]}/{q["hitKise"]}・テロップの すぐ 上 {q["hitAbove"]}・すぐ 下 {q["hitBelow"]} {errs[:1]}')
             else: lab = f'[{vw}px] 上の 帯の 中に ない {g} {errs[:1]}'
             check(ok and not errs, lab)
             if HAVE:

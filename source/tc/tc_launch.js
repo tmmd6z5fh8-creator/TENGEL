@@ -401,7 +401,8 @@
   //     見える カプセルは 絵の たての 4/163〜159/163）＝ 見える 高さ 34.2px（× k）。作戦会議の 見える 札（絵の たての 30/200〜170/200）は 32.9px（× k）で 少し 低かった →
   //     札の 絵を PLAN_PK 倍（1.04：--pk ＝ k × PLAN_PK）に して、見える 札の まん中を カプセルの まん中に（＝ 見える 上と 下が そろう）
   //   ・テロップ（やりたいレースを予約！）の 上と 下を 着せ替えの 名前の 札に そろえる。前は 作戦会議の 札に かからない ように 札の 2px 下（名前の 札より 3px 下）だった →
-  //     名前の 札と 同じ 高さ（どちらも 自分の 絵の 下の ふちに 2px ほど 重なる ＝ 同じ 見え方）。テロップは 札より 上に 出す（z-index 3）
+  //     名前の 札と 同じ 高さ（どちらも 自分の 絵の 下の ふちに 2px ほど 重なる ＝ 同じ 見え方）。テロップは 札より 上に 出す（z-index 3）。
+  //     テロップの 押せる 所（::after）は 上へ 広げない（作戦会議の 札を 押す 所を とらない：札に 重なる 2px だけ テロップ）
   //   ・カードの 右上の とき（iPad など：たてに ならぶ）は 前の まま（--pk は つけない）
   var KISE_PAD = 4 / 163, PLAN_PK = (1 - 2 * KISE_PAD) * KISE_H / ((PLAN_INK[3] - PLAN_INK[1]) * PLAN_H);
   var slotMo = null;                                                  // データの 行の 見張り（MutationObserver）
@@ -444,7 +445,7 @@
       + '#rvBtn{position:fixed;z-index:28;top:-200px;right:5px;display:block;box-sizing:border-box;margin:0;padding:calc(2px * var(--dk,1)) calc(7px * var(--dk,1)) calc(2.5px * var(--dk,1));border-radius:calc(9px * var(--dk,1));'
       + 'border:1px solid var(--lamp);background:var(--night);color:var(--night-ink);font-family:var(--font-body);font-weight:700;font-size:max(7.5px,calc(9.5px * var(--dk,1)));line-height:max(9px,calc(11px * var(--dk,1)));'
       + 'letter-spacing:-.01em;text-align:center;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}'
-      + '#rvBtn::after{content:"";position:absolute;inset:-5px -3px}#rvBtn:active{transform:scale(.95)}#rvBtn:disabled{opacity:.7}#rvBtn.dk{position:absolute;right:auto;z-index:3}'
+      + '#rvBtn::after{content:"";position:absolute;inset:-5px -3px}#rvBtn:active{transform:scale(.95)}#rvBtn:disabled{opacity:.7}#rvBtn.dk{position:absolute;right:auto;z-index:3}#rvBtn.dk::after{top:0}'
       + '@media (prefers-reduced-motion:reduce){#rvBtn{transition:none}}';
     document.head.appendChild(st);
   }
