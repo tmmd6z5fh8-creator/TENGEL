@@ -75,10 +75,19 @@
   const TFS = 'precision mediump float;varying vec2 v;uniform sampler2D uT;uniform vec3 uTint;uniform float uA;void main(){vec4 c=texture2D(uT,vec2(v.x*0.5+0.5,0.5-v.y*0.5));gl_FragColor=vec4(c.rgb*uTint*c.a*uA,c.a*uA);}';
   const EYE_GLOW = { purple: [0.78, 0.36, 1.0], gold: [1.0, 0.78, 0.25] };
 
+  
+  
+  
+  
+  const PROGS = typeof WeakMap === 'function' ? new WeakMap() : null;
   function prog(gl, vs, fs) {
+    let m = PROGS && PROGS.get(gl); if (PROGS && !m) { m = new Map(); PROGS.set(gl, m); }
+    const key = vs + '\u0000' + fs, got = m && m.get(key);
+    if (got) return got;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    if (m) m.set(key, p);
     return p;
   }
 
@@ -462,13 +471,22 @@
     bones.forEach((bo, k) => { const L = legOf[k]; if (L) bo.head = [bo.head[0], bo.head[1], bo.head[2] + dzLeg(L, bo.head[1])]; });
   }
 
-  function mkTex(gl, img) {                
+  function mkTex(gl, img, later) {         
     const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tx);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    
+    
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (later) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0); return tx; }
+    gl.activeTexture(gl.TEXTURE0);
+    return mipTex(gl, tx);
+  }
+  function mipTex(gl, tx) {                 
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tx);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const an = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));      
     gl.activeTexture(gl.TEXTURE0);
@@ -518,7 +536,10 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
     return { t, w: im.width, h: im.height };
   }
-  function create(gl, meta, bin, opt) {
+  
+  
+  function create(gl, meta, bin, opt) { const it = make(gl, meta, bin, opt); let r = it.next(); while (!r.done) r = it.next(); return r.value; }
+  function* make(gl, meta, bin, opt) {
     opt = opt || {};
     const P = prog(gl, VS, FS), S = prog(gl, SVS, SFS), G = prog(gl, SVS, GFS), PS = prog(gl, SVS, PFS), TS = prog(gl, RVS, TFS);
     const lay = meta.layout, nv = meta.v;
@@ -535,7 +556,7 @@
     const cvb = lay.cv ? new Uint8Array(bin, lay.cv[0], nv) : null;      
     const fxb = fmt2 && lay.fx ? new Uint8Array(bin, lay.fx[0], nv * 4) : null;      
     const B = { cv: cvb ? mk(cvb) : null, fx: fxb ? mk(fxb) : null, pos: mk(pos), nrm: mk(nrm), col: col ? mk(col) : null, uv: uv ? mk(uv) : null, bone: mk(new Float32Array(bone)), bone2: mk(new Float32Array(bone2)), bw: mk(bwt), idx: mk(idx, gl.ELEMENT_ARRAY_BUFFER), quad: mk(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])) };
-    const tex = fmt2 && opt.texImg ? mkTex(gl, opt.texImg) : null, ntex = fmt2 && opt.nrmImg ? mkTex(gl, opt.nrmImg) : null;
+    const tex = fmt2 && opt.texImg ? mkTex(gl, opt.texImg) : null, ntex = fmt2 && opt.nrmImg ? mkTex(gl, opt.nrmImg) : null;      
     const L = n => gl.getAttribLocation(P, n), U = n => gl.getUniformLocation(P, n);
     const loc = { aPos: L('aPos'), aNrm: L('aNrm'), aCol: L('aCol'), aBone: L('aBone'), aBone2: L('aBone2'), aBw: L('aBw'), uBlend: U('uBlend'), aUV: L('aUV'), uB: U('uB'), uV: U('uV'), uR: U('uR'), uP: U('uP'), uSun: U('uSun'), uSunC: U('uSunC'), uAmb: U('uAmb'), uA: U('uA'), uTexOn: U('uTexOn'), uTex: U('uTex'), uNrmOn: U('uNrmOn'), uNrm: U('uNrm'),
       sp: gl.getAttribLocation(S, 'p'), uE: gl.getUniformLocation(S, 'uE'), uO: gl.getUniformLocation(S, 'uO'),
@@ -543,17 +564,23 @@
       gp: gl.getAttribLocation(G, 'p'), gE: gl.getUniformLocation(G, 'uE'), gGc: gl.getUniformLocation(G, 'uGc'), gGk: gl.getUniformLocation(G, 'uGk'),
       pp: gl.getAttribLocation(PS, 'p'), pE: gl.getUniformLocation(PS, 'uE'), pT: gl.getUniformLocation(PS, 'uT'), pTint: gl.getUniformLocation(PS, 'uTint'),
       tp: gl.getAttribLocation(TS, 'p'), tE: gl.getUniformLocation(TS, 'uE'), tM: gl.getUniformLocation(TS, 'uM'), tT: gl.getUniformLocation(TS, 'uT'), tTint: gl.getUniformLocation(TS, 'uTint'), tA: gl.getUniformLocation(TS, 'uA') };
+    yield 'gl';                                  
     const bones = meta.bones, bi = {}; bones.forEach((b, i) => { bi[b.name] = i; });
     const H = meta.height || 2.15;
     const legLen = bi.FL_u != null ? bones[bi.FL_u].head[1] : 1.0;
+    
+    
+    const BX = (() => { const cnt = new Uint32Array(257), at = new Uint32Array(257); for (let i = 0; i < nv; i++) cnt[bone[i]]++; for (let k = 1; k <= 256; k++) at[k] = at[k - 1] + cnt[k - 1]; const ix = new Uint32Array(nv), w = at.slice(); for (let i = 0; i < nv; i++) ix[w[bone[i]]++] = i; return { ix, at, cnt }; })();
+    const vOf1 = b => (b == null || b < 0 || b > 255 ? new Uint32Array(0) : BX.ix.subarray(BX.at[b], BX.at[b] + BX.cnt[b]));
+    const vOfN = bs => { const u = [...new Set(bs.filter(b => b != null))]; if (u.length === 1) return vOf1(u[0]); const a = []; u.forEach(b => { const v = vOf1(b); for (let j = 0; j < v.length; j++) a.push(v[j]); }); return Uint32Array.from(a).sort(); };
     const probe = {};
     for (const L of ['FL', 'FR', 'HL', 'HR']) {
       probe[L] = [];
       ['_u', '_k', '_f'].forEach((sfx, lv) => {
-        const b = bi[L + sfx]; if (b == null) return;
+        const b = bi[L + sfx]; if (b == null) return; const vs = vOf1(b);
         for (let dI = 0; dI < 8; dI++) {
           const dx = Math.cos(dI * Math.PI / 4), dy = Math.sin(dI * Math.PI / 4); let best = -1e9, q = null;
-          for (let i = 0; i < nv; i++) if (bone[i] === b) { const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3], pos[i * 3 + 1]]; } }
+          for (let j = 0; j < vs.length; j++) { const i = vs[j]; const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3], pos[i * 3 + 1]]; } }
           if (q) probe[L].push([lv, q]);
         }
       });
@@ -561,52 +588,63 @@
     
     let under = null;
     if (bi.body != null) {
-      let x0 = 1e9, x1 = -1e9; for (let i = 0; i < nv; i++) if (bone[i] === bi.body) { x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
+      const vb = vOf1(bi.body); let x0 = 1e9, x1 = -1e9; for (let k = 0; k < vb.length; k++) { const i = vb[k]; x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
       const dx = 0.05, n = Math.max(1, Math.ceil((x1 - x0) / dx)), y = new Array(n).fill(1e9);
-      for (let i = 0; i < nv; i++) if (bone[i] === bi.body) { const j = Math.min(n - 1, Math.floor((pos[i * 3] - x0) / dx)); if (pos[i * 3 + 1] < y[j]) y[j] = pos[i * 3 + 1]; }
+      for (let k = 0; k < vb.length; k++) { const i = vb[k]; const j = Math.min(n - 1, Math.floor((pos[i * 3] - x0) / dx)); if (pos[i * 3 + 1] < y[j]) y[j] = pos[i * 3 + 1]; }
       under = { x0, dx, y };
     }
     let tailTip = null, tailProbe = null;
     if (bi.tail != null) {
-      const isT = b => b === bi.tail || (bi.tail2 != null && b === bi.tail2);      
-      const th = bones[bi.tail].head; let my = 1e9; for (let i = 0; i < nv; i++) if (isT(bone[i]) && pos[i * 3 + 1] < my) { my = pos[i * 3 + 1]; tailTip = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; }
+      const vt = vOfN([bi.tail, bi.tail2]);      
+      const th = bones[bi.tail].head; let my = 1e9; for (let k = 0; k < vt.length; k++) { const i = vt[k]; if (pos[i * 3 + 1] < my) { my = pos[i * 3 + 1]; tailTip = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; } }
       tailProbe = [];
       for (let dI = 0; dI < 12; dI++) {          
         const dx = Math.cos(dI * Math.PI / 6), dy = Math.sin(dI * Math.PI / 6); let best = -1e9, q = null;
-        for (let i = 0; i < nv; i++) if (isT(bone[i])) { const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; } }
+        for (let k = 0; k < vt.length; k++) { const i = vt[k]; const v = pos[i * 3] * dx + pos[i * 3 + 1] * dy; if (v > best) { best = v; q = [pos[i * 3] - th[0], pos[i * 3 + 1] - th[1]]; } }
         if (q) tailProbe.push(q);
       }
     }
+    yield 'probe';                               
     const legs = walkLegs(bones, bi, pos, bone, nv);
     const hoof = {};
     for (const L of ['FL', 'FR', 'HL', 'HR']) {
-      const b = bi[L + '_f']; if (b == null) continue; let my = 1e9;
-      for (let i = 0; i < nv; i++) if (bone[i] === b && pos[i * 3 + 1] < my) my = pos[i * 3 + 1];
+      const b = bi[L + '_f']; if (b == null) continue; let my = 1e9; const vh = vOf1(b);
+      for (let k = 0; k < vh.length; k++) { const i = vh[k]; if (pos[i * 3 + 1] < my) my = pos[i * 3 + 1]; }
       let sx = 0, sy = 0, sz = 0, c = 0;
-      for (let i = 0; i < nv; i++) if (bone[i] === b && pos[i * 3 + 1] < my + 0.04) { sx += pos[i * 3]; sy += pos[i * 3 + 1]; sz += pos[i * 3 + 2]; c++; }
+      for (let k = 0; k < vh.length; k++) { const i = vh[k]; if (pos[i * 3 + 1] < my + 0.04) { sx += pos[i * 3]; sy += pos[i * 3 + 1]; sz += pos[i * 3 + 2]; c++; } }
       if (c) hoof[L] = [sx / c, sy / c, sz / c];
     }
     
     const eyes = meta.eyes && meta.eyes.length === 2 && bi.head != null ? meta.eyes : null;
     const em = eyes ? [0, 1, 2].map(k => (eyes[0].p[k] + eyes[1].p[k]) / 2) : [0, 0, 0];
     const glow = opt.eyeGlow ? (typeof opt.eyeGlow === 'string' ? EYE_GLOW[opt.eyeGlow] : opt.eyeGlow) : null;
+    yield 'legs';                                
     
     const anchors = {};
     const pick = (bs, score, frac) => {          
-      const cand = []; for (let i = 0; i < nv; i++) if (bs.includes(bone[i])) cand.push([score(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]), i]);
-      if (!cand.length) return null; cand.sort((a, b) => b[0] - a[0]); const n = Math.max(1, Math.floor(cand.length * frac)); let x = 0, y = 0, z = 0;
-      for (let k = 0; k < n; k++) { const i = cand[k][1]; x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; } return [x / n, y / n, z / n];
+      
+      
+      const vs = vOfN(bs), m = vs.length; if (!m) return null;
+      const sc = new Float64Array(m); for (let k = 0; k < m; k++) { const i = vs[k]; sc[k] = score(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); }
+      const n = Math.max(1, Math.floor(m * frac)), th = Float64Array.from(sc).sort()[m - n], top = [];
+      for (let k = 0; k < m; k++) if (sc[k] > th) top.push(k);
+      for (let k = 0; k < m && top.length < n; k++) if (sc[k] === th) top.push(k);
+      top.sort((a, c) => (sc[c] - sc[a]) || (a - c));
+      let x = 0, y = 0, z = 0;
+      for (let k = 0; k < n; k++) { const i = vs[top[k]]; x += pos[i * 3]; y += pos[i * 3 + 1]; z += pos[i * 3 + 2]; } return [x / n, y / n, z / n];
     };
     const hb = [bi.head, bi.jaw].filter(v => v != null), nb = [bi.neck].filter(v => v != null), bb = [bi.body].filter(v => v != null);
     if (hb.length) { anchors.nose = { b: bi.head, p: pick(hb, (x) => x, 0.03) }; anchors.poll = { b: bi.head, p: pick(hb, (x, y) => y, 0.03) }; }
     if (eyes) anchors.eye = { b: bi.head, p: em.slice() };
     else if (anchors.nose && anchors.nose.p && anchors.poll && anchors.poll.p) anchors.eye = { b: bi.head, p: [0, 1, 2].map(k => anchors.poll.p[k] + (anchors.nose.p[k] - anchors.poll.p[k]) * 0.42) };      
     if (nb.length) anchors.neck = { b: bi.neck, p: pick(nb, (x, y) => y + 0.3 * x, 0.25) };
+    yield 'head';                                
     if (bb.length) {
-      let x0 = 1e9, x1 = -1e9; for (let i = 0; i < nv; i++) if (bone[i] === bi.body) { x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
+      const vb = vOf1(bi.body); let x0 = 1e9, x1 = -1e9; for (let k = 0; k < vb.length; k++) { const i = vb[k]; x0 = Math.min(x0, pos[i * 3]); x1 = Math.max(x1, pos[i * 3]); }
       const at = (fx) => pick(bb, (x, y, z) => y - 4 * Math.abs(x - (x0 + (x1 - x0) * fx)) - 0.5 * Math.abs(z), 0.03);
       anchors.withers = { b: bi.body, p: at(0.78) }; anchors.back = { b: bi.body, p: at(0.5) }; anchors.rump = { b: bi.body, p: at(0.18) };
     }
+    yield 'body';                                
     const samp = []; for (let i = 0; i < nv; i += 7) samp.push(i);          
     const sampP = new Float32Array(samp.length * 3), sampB = new Uint8Array(samp.length);
     samp.forEach((i, k) => { sampP[k * 3] = pos[i * 3]; sampP[k * 3 + 1] = pos[i * 3 + 1]; sampP[k * 3 + 2] = pos[i * 3 + 2]; sampB[k] = bone[i]; });
@@ -1206,6 +1244,7 @@
   
   
   
+  const UNZ_W = [1, 128, 16384, 2097152, 268435456, 34359738368, 4398046511104, 562949953421312, 72057594037927940];
   function unz(ab) {
     const u = new Uint8Array(ab);
     if (u.length < 24 || u[0] !== 0x54 || u[1] !== 0x47 || u[2] !== 0x49 || u[3] !== 0x5A) return ab;
@@ -1213,16 +1252,31 @@
     if (tail < 0 || 24 + io + tail + pl !== u.length || ib !== n * 4 || io % 4) throw new Error('bin');
     const out = new ArrayBuffer(L), o8 = new Uint8Array(out); o8.set(u.subarray(24, 24 + io), 0); o8.set(u.subarray(24 + io, 24 + io + tail), io + ib);
     const idx = new Uint32Array(out, io, n), end = u.length; let p = 24 + io + tail, prev = 0;
+    
     for (let i = 0; i < n; i++) {
       let v = 0, s = 0, b;
-      do { if (p >= end) throw new Error('bin'); b = u[p++]; v += (b & 127) * Math.pow(2, s); s += 7; } while (b & 128);
+      do { if (p >= end) throw new Error('bin'); b = u[p++]; v += (b & 127) * (s < 9 ? UNZ_W[s] : Math.pow(2, 7 * s)); s++; } while (b & 128);
       prev += (v % 2) ? -(v + 1) / 2 : v / 2; idx[i] = prev;
     }
     if (p !== end) throw new Error('bin');
     return out;
   }
   function react(st, k, dur, t, o) { st.reacts = (st.reacts || []).filter(r => t - r.t0 < r.dur); st.reacts.push(Object.assign({ k, t0: t, dur }, o || {})); }
-  window.TCHorse = { create, createProp, propSkin, anchorPose, project, M, brain, step, draw, pose, where, wherePose, react, unz, extent, scaleAt: (h, y) => scaleAt(h, y), GAITS, WALK, RUN, AREA, TRACK, EYE_GLOW, walkLegs, walkSpeed, blendOf };
+  
+  
+  function setTex(h, which, img, later) { if (!h || !h.fmt2 || !img || h.gone) return; const t = mkTex(h.gl, img, later); if (which === 'n') { if (h.ntex) h.gl.deleteTexture(h.ntex); h.ntex = t; } else { if (h.tex) h.gl.deleteTexture(h.tex); h.tex = t; } }
+  function setMip(h, which) { const t = h && !h.gone ? (which === 'n' ? h.ntex : h.tex) : null; if (t) mipTex(h.gl, t); }
+  
+  function dispose(h) {
+    if (!h || h.gone) return; h.gone = true; const gl = h.gl;
+    try {
+      for (const k in h.B) if (h.B[k]) gl.deleteBuffer(h.B[k]);
+      if (h.tex) gl.deleteTexture(h.tex); if (h.ntex) gl.deleteTexture(h.ntex);
+      (h.poopTex || []).concat(h.trashTex || []).forEach(x => { if (x && x.t) gl.deleteTexture(x.t); });
+    } catch (e) {   }
+    h.tex = h.ntex = null;
+  }
+  window.TCHorse = { create, createSteps: make, createProp, propSkin, anchorPose, project, M, brain, step, draw, pose, where, wherePose, react, unz, extent, scaleAt: (h, y) => scaleAt(h, y), GAITS, WALK, RUN, AREA, TRACK, EYE_GLOW, walkLegs, walkSpeed, blendOf, setTex, setMip, dispose };
 })();
 
 ;
@@ -1315,7 +1369,9 @@ function flK(t) {
 }
 
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;
-  const loadImg = s => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ng(new Error('img ' + s)); im.src = AP(s); });
+  
+  
+  const loadImg = s => new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async'; im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => ok(im)); }; im.onerror = () => ng(new Error('img ' + s)); im.src = AP(s); });
   function create(cv) {
     const gl = cv.getContext('webgl', { preserveDrawingBuffer: false, premultipliedAlpha: false, alpha: false, depth: true, antialias: true });
     if (!gl) return null;
@@ -1325,9 +1381,12 @@ function flK(t) {
     
     
     const LP = gl.getAttribLocation(PR, 'p'), UL = {}, U = n => (n in UL ? UL[n] : (UL[n] = gl.getUniformLocation(PR, n)));
-    const T = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
-    function up(unit, im, raw) {
-      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, T[unit]);
+    
+    
+    const FC = new Map(), FC_MAX = 3;
+    let T = null;
+    function up(tex, unit, im, raw) {
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, raw ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -1337,12 +1396,35 @@ function flK(t) {
     let cur = null, lit = false, fxn = 0, t0 = null, loading = null;
     async function setField(name) {             
       if (cur === name) return; const want = name;
+      let e = FC.get(name);
+      if (!e) {
+        const tod = ['morning', 'evening', 'night'].includes(name) ? name : null;
+        const p = Promise.all([loadImg(`tc_field_${name}.webp`), loadImg(tod ? `tc_sway_${tod}.webp` : 'tc_sway_none.webp'), tod && tod !== 'morning' ? loadImg(`tc_light_${tod}.webp`) : Promise.resolve(null)]);
+        loading = p; const [img, map, lmap] = await p;
+        if (loading !== p) return;
+        e = FC.get(name);
+        if (!e) {
+          const t3 = [gl.createTexture(), gl.createTexture(), lmap ? gl.createTexture() : null];
+          up(t3[0], 0, img, false); up(t3[1], 1, map, true); if (lmap) up(t3[2], 2, lmap, true);
+          e = { T: [t3[0], t3[1], t3[2] || t3[1]], lit: !!lmap, own: t3.filter(Boolean) };
+        }
+      }
+      loading = null;
+      FC.delete(name); FC.set(name, e);           
+      for (const [k, v] of FC) { if (FC.size <= FC_MAX) break; if (k !== name) { FC.delete(k); v.own.forEach(t => gl.deleteTexture(t)); } }
+      T = e.T; cur = want; lit = e.lit; fxn = name === 'divine' ? 1 : name === 'abyss' ? 2 : 0; t0 = null;
+    }
+    
+    async function prefetch(name) {
+      if (!name || cur === name || FC.has(name)) return false;
       const tod = ['morning', 'evening', 'night'].includes(name) ? name : null;
-      const p = Promise.all([loadImg(`tc_field_${name}.webp`), loadImg(tod ? `tc_sway_${tod}.webp` : 'tc_sway_none.webp'), tod && tod !== 'morning' ? loadImg(`tc_light_${tod}.webp`) : Promise.resolve(null)]);
-      loading = p; const [img, map, lmap] = await p;
-      if (loading !== p) return;
-      up(0, img, false); up(1, map, true); if (lmap) up(2, lmap, true);
-      cur = want; lit = !!lmap; fxn = name === 'divine' ? 1 : name === 'abyss' ? 2 : 0; t0 = null;
+      const [img, map, lmap] = await Promise.all([loadImg(`tc_field_${name}.webp`), loadImg(tod ? `tc_sway_${tod}.webp` : 'tc_sway_none.webp'), tod && tod !== 'morning' ? loadImg(`tc_light_${tod}.webp`) : Promise.resolve(null)]);
+      if (cur === name || FC.has(name)) return false;
+      const t3 = [gl.createTexture(), gl.createTexture(), lmap ? gl.createTexture() : null];
+      up(t3[0], 0, img, false); up(t3[1], 1, map, true); if (lmap) up(t3[2], 2, lmap, true);      
+      FC.set(name, { T: [t3[0], t3[1], t3[2] || t3[1]], lit: !!lmap, own: t3.filter(Boolean) });
+      for (const [k, v] of FC) { if (FC.size <= FC_MAX) break; if (k !== name && k !== cur) { FC.delete(k); v.own.forEach(t => gl.deleteTexture(t)); } }
+      return true;
     }
     function render(t, Z) {                       
       if (!cur) { gl.clearColor(0.85, 0.72, 0.52, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); return; }
@@ -1361,7 +1443,7 @@ function flK(t) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.disableVertexAttribArray(LP);
     }
-    return { gl, setField, render, get field() { return cur; } };
+    return { gl, setField, prefetch, render, get field() { return cur; }, get cached() { return [...FC.keys()]; } };
   }
   return { create, CFG, mkRand };
 })();
@@ -2027,7 +2109,7 @@ const TCCare = (() => {
   
   
   
-  let pushCap = null, pushBase = null, dpIcon = null;
+  let pushCap = null, pushBase = null, dpIcon = null, dpqG = null;      
   const dropOk = () => !!(O.dropOk && O.dropOk());
   const DROP_WAIT = 0.4;      
   const pushLive = () => !!(S.push && S.push.hideT == null);
@@ -2133,8 +2215,9 @@ const TCCare = (() => {
           g.save(); g.translate(G.dpq[0], G.dpq[1]); g.scale(qs, qs);
           g.fillStyle = 'rgba(40,20,5,0.3)'; g.beginPath(); g.arc(3, 5, r + 3, 0, TAU); g.fill();
           g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 3, 0, TAU); g.fill();
-          const qg = g.createLinearGradient(0, -r, 0, r); qg.addColorStop(0, '#ffd76a'); qg.addColorStop(1, '#e2a23b');
-          g.fillStyle = qg; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+          
+          if (!dpqG) { dpqG = g.createLinearGradient(0, -r, 0, r); dpqG.addColorStop(0, '#ffd76a'); dpqG.addColorStop(1, '#e2a23b'); }
+          g.fillStyle = dpqG; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
           label('!', 0, 2, 34, '#3a2405');
           g.restore();
         }
@@ -3630,10 +3713,12 @@ const TCFX = (() => {
   const until = ms => new Promise(ok => { const f = () => (performance.now() >= ms ? ok() : requestAnimationFrame(f)); f(); });
   
   async function puchun(cv, o) {
-    o = o || {}; const pc = pcOpen(cv, !!o.under); if (!pc.calm) se(o, 'sfx_sdp3.m4a', PCH_GAIN, 0);
+    o = o || {}; const pc = pcOpen(cv, !!o.under); if (!pc.calm) se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0);
     await until(pc.t0 + pc.dark * 1000); setTimeout(() => pcClose(pc, 0.2), Math.max(0, (o.keep || 0) * 1000));
     return pc;
   }
+  
+  
   
   
   
@@ -4034,7 +4119,7 @@ const TCFX = (() => {
         }
       }
       if (r.S1 != null && last < r.S1 + 0.02 && u >= r.S1 + 0.02) se(o, 'tc_se_rt_stop.m4a', 1, 0);
-      if (big && r.S1 != null && last < r.S1 + P0 && u >= r.S1 + P0 && !calm) se(o, 'sfx_sdp3.m4a', PCH_GAIN, 0);    
+      if (big && r.S1 != null && last < r.S1 + P0 && u >= r.S1 + P0 && !calm) se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0);    
       if (RV != null && last < RV && u >= RV) {
         if (EX) { se(o, BOOM.se, BOOM.gain, 0); se(o, 'tc_se_doon.m4a', 1, BOOM.telop); }      
         else se(o, big ? 'tc_se_doon.m4a' : high ? 'tc_se_dedeen.m4a' : 'sfx_big.m4a', big || high ? 1 : BIG_GAIN, 0);
@@ -4138,7 +4223,7 @@ const TCFX = (() => {
     
     
     let pc = null;
-    if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp3.m4a', PCH_GAIN, 0); }
+    if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0); }
     const [closed, open_, tk] = await Promise.all([img('tk_door_closed.webp'), img('tk_door_open.webp'), img('tk_ticket.webp')]);
     const n = Math.max(1, Math.min(3, o.n | 0)), pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
     const T = { tap: null, get0: null };
@@ -4451,7 +4536,9 @@ const TCFX = (() => {
   
   
   
-  const GK = { film: 'tc_gk_film2.mp4', end: 'tc_gk_end2.webp', sePc: 'tc_se_gk_pchun2.m4a', seHv: 'tc_se_gk_heaven.m4a', seTd: 'tc_se_gk_tedeen.m4a', v: 40000,
+  
+  
+  const GK = { film: 'tc_gk_film2.mp4', end: 'tc_gk_end2.webp', sePc: 'tc_se_gk_pchun3.m4a', seHv: 'tc_se_gk_heaven.m4a', seTd: 'tc_se_gk_tedeen.m4a', v: 40000,
     line: 0.243, dim: 0.043, dark: 1.67, darkNo: 0.3, calm: 0.4, fade: 0.12, len: 2.4, text: 59 / 30, land: 0.17, wait: 1.0, stall: 0.8, still: 0.6, hold: 0.5 };
   
   const GKL = [[0, 48, 81, 1, 50], [0.043, 28, 55, 0.98, 33], [0.077, 11, 31, 0.83, 22], [0.110, 9, 26, 0.66, 18], [0.143, 9, 24, 0.56, 15], [0.177, 9, 18, 0.38, 11], [0.210, 9, 14, 0.16, 6], [0.243, 9, 12, 0, 3]];
@@ -5346,7 +5433,7 @@ const TCDrop = (() => {
   }
   function gekiPc(b) {                                 
     const cm = calm(), dark = cm ? PC_CALM : PC_DARK;
-    if (!cm) se('gk_pchun2');
+    if (!cm) se('gk_pchun3');      
     S.pc = { t0: S.t, dark, calm: cm };
     if (API.quiet) { try { API.quiet(true); S.quiet = true; } catch (e) {   } }      
     S.lock = S.t + dark + LEAD + TONE[7].lock;
@@ -6427,10 +6514,11 @@ const TCApp = (() => {
   
   
   
-  function horseSpec() {
-    if (st.visit) {
+  function horseSpec(v) {                              
+    if (v === undefined) v = st.visit;
+    if (v) {
       const k = scaleOf(st.cares);
-      return st.visit.kind === 'kamisama'
+      return v.kind === 'kamisama'
         ? { key: 'kamisama:' + k, name: 'tc_horse_bk_kamisama2', stage: k, eyeGlow: 'gold', lift: 0.14, glowK: 0.45, glowR: 0.7, light: 'divine' }
         : { key: 'maboroshi:' + k, name: 'tc_horse_bk_maboroshi2', stage: k, eyeGlow: 'purple', light: 'abyss' };      
     }
@@ -6441,17 +6529,53 @@ const TCApp = (() => {
   
   
   const HFIX = { 2: 'v2' };
-  const hcache = {};
-  async function loadHorse(sp) {
-    if (hcache[sp.key]) return hcache[sp.key];
-    const getMeta = n => fetch(AP(n + '.json')).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.json(); });
-    const meta = await getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); });
-    const bin = TCHorse.unz(await fetch(AP(meta.bin || (sp.name + '.bin'))).then(r => r.arrayBuffer()));      
-    const img = s => s ? new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = AP(s); }) : Promise.resolve(null);
-    const [texImg, nrmImg, p1, p2, p3, ...trashImgs] = await Promise.all([img(meta.tex), img(meta.ntex), img('tc_poop1.webp'), img('tc_poop2.webp'), img('tc_poop3.webp'), img('tc_trash1.webp'), img('tc_trash2.webp'), img('tc_trash3.webp'), img('tc_trash4.webp')]);
-    const poopImgs = [p1, p2, p3];
-    const h = TCHorse.create(gl, meta, bin, { base: 175, stage: sp.stage, texImg, nrmImg, eyeGlow: sp.eyeGlow || null, lift: sp.lift || 0, poopImgs: poopImgs.filter(Boolean), trashImgs, stance: sp.stance || null, glowK: sp.glowK || null, glowR: sp.glowR || null });
-    hcache[sp.key] = h; return h;
+  const hcache = {}, hload = {};
+  
+  
+  
+  
+  
+  const gap = () => new Promise(ok => { let d = false; const go = () => { if (!d) { d = true; ok(); } }; try { requestAnimationFrame(() => setTimeout(go, 0)); } catch (e) { } setTimeout(go, 1000); });      
+  const himg = s => s ? new Promise(ok => { const im = new Image(); im.decoding = 'async'; im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => ok(im)); }; im.onerror = () => ok(null); im.src = AP(s); }) : Promise.resolve(null);
+  function loadHorse(sp) {
+    if (hcache[sp.key]) return Promise.resolve(hcache[sp.key]);
+    if (hload[sp.key]) return hload[sp.key];
+    const p = (async () => {
+      const getMeta = n => fetch(AP(n + '.json')).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.json(); });
+      const meta = await getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); });
+      const [ab, texImg, nrmImg, p1, p2, p3, ...trashImgs] = await Promise.all([fetch(AP(meta.bin || (sp.name + '.bin'))).then(r => r.arrayBuffer()),
+        himg(meta.tex), himg(meta.ntex), himg('tc_poop1.webp'), himg('tc_poop2.webp'), himg('tc_poop3.webp'), himg('tc_trash1.webp'), himg('tc_trash2.webp'), himg('tc_trash3.webp'), himg('tc_trash4.webp')]);
+      const bin = TCHorse.unz(ab);      
+      await gap();
+      const poopImgs = [p1, p2, p3];
+      const ho = { base: 175, stage: sp.stage, texImg: null, nrmImg: null, eyeGlow: sp.eyeGlow || null, lift: sp.lift || 0, poopImgs: poopImgs.filter(Boolean), trashImgs, stance: sp.stance || null, glowK: sp.glowK || null, glowR: sp.glowR || null };
+      let h;
+      if (TCHorse.createSteps) { const it = TCHorse.createSteps(gl, meta, bin, ho); let r = it.next(); while (!r.done) { await gap(); r = it.next(); } h = r.value; }      
+      else h = TCHorse.create(gl, meta, bin, ho);
+      await gap(); TCHorse.setTex(h, 'c', texImg, true);      
+      await gap(); TCHorse.setMip(h, 'c');
+      await gap(); TCHorse.setTex(h, 'n', nrmImg, true);
+      await gap(); TCHorse.setMip(h, 'n');
+      hcache[sp.key] = h; return h;
+    })();
+    hload[sp.key] = p; const done = () => { delete hload[sp.key]; }; p.then(done, done);
+    return p;
+  }
+  
+  function tidyHorses() {
+    const keep = new Set([horseKey]); if (st.visit) keep.add(horseSpec(null).key);
+    for (const k of Object.keys(hcache)) if (!keep.has(k)) { const h = hcache[k]; delete hcache[k]; if (h !== HO) TCHorse.dispose(h); }
+  }
+  
+  
+  let preT = 0;
+  function preloadNormal(wait) {
+    clearTimeout(preT); if (!st.visit) return;
+    preT = setTimeout(() => {
+      if (!st.visit || !built || !gl) return;
+      if (!careFree() || busy || resetting) { preloadNormal(2); return; }
+      loadHorse(horseSpec(null)).then(() => gap()).then(() => { if (st.visit && field && field.prefetch) return field.prefetch(tod()); }).catch(() => { });
+    }, (wait == null ? 3 : wait) * 1000);
   }
   async function useHorse(first, grow) {               
     const sp = horseSpec(); if (sp.key === horseKey && HO) return;
@@ -6464,6 +6588,7 @@ const TCApp = (() => {
     HO = h; BR = nb; horseKey = sp.key;
     if (TCCare.on) TCCare.setHorse(HO, BR);
     if (!first && !grow && TCCare.on) TCCare.special(st.visit ? st.visit.kind : null);
+    tidyHorses(); preloadNormal();      
   }
   function growCheck() {                               
     const s0 = stageOf(st.cares - 1), s1 = stageOf(st.cares), k0 = scaleOf(st.cares - 1), k1 = scaleOf(st.cares);
@@ -6623,7 +6748,7 @@ const TCApp = (() => {
       if (z.k === 'rt') {
         if (z.win == null) z.win = Math.random() < 0.5 ? 0 : 1;
         const [a, b] = z.a != null ? [z.a, z.b] : (z.v || RT[z.tier] || RT.normal);
-        SND.preload(z.tier === 'normal' || !z.tier ? ['sfx_big.m4a', 'tc_se_dedeen.m4a'] : ['sfx_big.m4a', 'sfx_sdp3.m4a', 'tc_se_doon.m4a', 'tc_se_boom.m4a']);      
+        SND.preload(z.tier === 'normal' || !z.tier ? ['sfx_big.m4a', 'tc_se_dedeen.m4a'] : ['sfx_big.m4a', 'sfx_sdp4.m4a', 'tc_se_doon.m4a', 'tc_se_boom.m4a']);      
         
         
         
@@ -6677,7 +6802,7 @@ const TCApp = (() => {
   const DROP_SE = ['tc_se_dp_out.m4a', 'tc_se_dp_peg1.m4a', 'tc_se_dp_peg2.m4a', 'tc_se_dp_peg3.m4a', 'tc_se_dp_cup.m4a', 'tc_se_dp_miss.m4a', 'tc_se_dp_hold.m4a', 'tc_se_dp_open.m4a',
     'tc_se_dp_umb1.m4a', 'tc_se_dp_umb2.m4a', 'tc_se_dp_umb3.m4a', 'tc_se_dp_umb4.m4a', 'tc_se_dp_umb5.m4a', 'tc_se_dp_umb6.m4a'];
   
-  const GEKI_SE = ['tc_se_gk_pchun2.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];      
+  const GEKI_SE = ['tc_se_gk_pchun3.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];      
   const dropOk = () => !!(window.TCDrop && TCDrop.ready());
   const dropHolds = () => (st && st.dp && Array.isArray(st.dp.holds) ? st.dp.holds : []);
   
@@ -6981,9 +7106,9 @@ const TCApp = (() => {
     if (JSON.stringify(ps) !== JSON.stringify(st.poops)) { st.poops = ps; touch(); }
     if (dirty && ms - saveAt > 2000) { saveAt = ms; save(); }
   }
-  function pause() { running = false; cancelAnimationFrame(raf); SND.stopAll(); if (dirty) save(); }
+  function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      
   function resume() {
-    if (running) return; running = true; lastT = null; lastDraw = 0; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame);
+    if (running) return; running = true; lastT = null; lastDraw = 0; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) TCCare.REC.dirty();      
   }
 
@@ -7014,7 +7139,7 @@ const TCApp = (() => {
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      
     nextTick = clock() + TICK;
     recoverBuy().catch(() => { });                     
-    SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp3.m4a']);      
+    SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp4.m4a']);      
   }
   async function open(opt) {
     SND.unlock();
@@ -7053,7 +7178,7 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
 })();
 
 ;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCApp = TCApp;

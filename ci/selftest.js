@@ -255,11 +255,13 @@
       await sleep(300); F.close(); await sleep(200);
       // 第4.117版：神様極的中（gk：超神様と 同じ 虹色の PUSH（1.6倍）→ 押した 画面（ノーマルど的中と 同じ）→ 動画 gk_film.mp4（12.03秒）→ ボード 12.0秒。第4.215版から 寄りを ゆっくりに した gk_film3.mp4：13.77秒・ボード 13.73秒）。
       // 第4.250版：押した 画面は なし ＝ 押すと 激馬熱馬の プチュン → 1.17秒に 動画（はじめの 真っ暗を プチュンの 真っ暗に 重ねる）→ 1.67秒に 黒い 幕が 消える。動画が ない ときは 1.67秒に さいごの 1まい
+      // 第4.251版（まさちゃん 2026/11/30 00:56「神様極的中の入りプチュンの後少し間があって演出の迫力が薄いから、いい感じに調整して！」）：線が 消えて 一拍（t.PK.END.gk＝0.55秒）で 黒い 幕が 消える
+      //   （動画は 0.05秒から・プチュンの 音は 0.5秒から 0.2秒で 消える）。動画が ない ときは 0.55秒に さいごの 1まい ＝ 1秒後の res.gk.pchun は false・pk0 は 2（超神様的中は 前の まま 1.67秒）
       // 動画は リポジトリに 入れない → CIでは 読めない → 動画の さいごの 1まい（still）→ 1.3秒で ボード「神様極的中！！！」（帯は 超大穴と 大穴）
       res.gk = { kind: F.show(Object.assign({ force: 'gk' }, spec)), push: !!document.querySelector('#fxOv .ov.fz .pbox.rbw .push .rbf'), pz: (F.current() || {}).pz };
       await sleep(400); F.prime(); F.tap(); res.gk.fps = await fps(1000);
       res.gk.parts = ['.gks', '.gkk', '.hb'].map(function (c) { return document.querySelectorAll('#fxOv .ov.gk ' + c).length; });
-      res.gk.ndt = document.querySelectorAll('#fxOv .ndt, #fxOv .pressed').length; res.gk.pchun = !!document.querySelector('#fxOv canvas.fxpk'); res.gk.pk0 = (F.current() || {}).pk;   // 第4.250版：押した 画面は なし・プチュンの 間（1秒）
+      res.gk.ndt = document.querySelectorAll('#fxOv .ndt, #fxOv .pressed').length; res.gk.pchun = !!document.querySelector('#fxOv canvas.fxpk'); res.gk.pk0 = (F.current() || {}).pk;   // 第4.250版：押した 画面は なし・プチュンの 間（1秒）→ 第4.251版：0.55秒で おわって いる（pchun false・pk0 2）
       res.gk.imgs = document.querySelectorAll('#fxOv .ov.gk img').length; res.gk.broken = Array.prototype.filter.call(document.querySelectorAll('#fxOv .ov.gk img'), function (i) { return i.complete && i.naturalWidth === 0; }).length;
       await waitFor(function () { return (F.current() || {}).film === 2; }, 6000);
       res.gk.cur = F.current(); res.gk.ov = (document.querySelector('#fxOv .ov.gk') || {}).className || null; res.gk.holder = !!document.querySelector('#fxVh video[data-film=gk_film]');
@@ -558,6 +560,35 @@
       }
       return out;
     });
+    // 第4.251版（まさちゃん 11/29 22:58「単勝5連勝で①東京の7Rは、馬場を読み取れず ②東京の8Rは、3連単オッズの1位が読み取れなかった。…レース判定はミスがない仕組みにして！」）：
+    //   架空の 出馬表（testdata/ocr/make_mock.py の k_card：「天候:晴 ダート:良」の 行）と 3連単の 人気順（m_tri：人気・組番・オッズ）を 本物の Vision で 読む →
+    //   馬場 良・東京 7R ／ 3連単 1位 6-2-10（18.5）・5位 2-10-6（41.3）・10位 6-10-7（84）。
+    //   読み直し（pwa_shim.js の fixMiss）：読めた 字から わざと 馬場の 字・1位の 行を 消して（opt.mutate：テストの ときだけ）、その 所を 切り取って 本物の Vision で 読み直すと もどるか
+    await step(R, 'ocrjra', async function () {
+      var get = async function (nm) { var res = await fetch('__selftest/' + nm + '.jpg', { cache: 'no-store' }); return res.ok ? new File([await res.blob()], nm + '.jpg', { type: 'image/jpeg' }) : null; };
+      var k = await get('k_card'), m = await get('m_tri'); if (!k || !m) return { skipped: !k ? 'k_card' : 'm_tri' };
+      var S = await window.claude.use('sample'), O = window.TengelOCR;
+      var at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000, Math.round(l.w * 1000) / 1000, Math.round(l.h * 1000) / 1000]; };
+      var b64 = function (f) { return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); }); };
+      var rk = await TengelNative.readText(await b64(k)), rm = await TengelNative.readText(await b64(m));
+      var dk = await S.json('', { images: [k] }), dm = await S.json('', { images: [m] });
+      var pick = function (x) { return x ? { combo: x.combo, odds: x.odds } : null; };
+      var out = { k: { baba: dk.baba, r: dk.r, venue: dk.venue, dist: dk.dist, surface: dk.surface, date: dk.date, re: dk._re && dk._re.fix || null },
+        m: { s1: pick(dm.s1), s5: pick(dm.s5), s10: pick(dm.s10), r: dm.r, venue: dm.venue, re: dm._re && dm._re.fix || null, tri: dm._tri || null },
+        kTop: (rk && rk.lines || []).filter(function (l) { return /天|馬場|ダ|芝/.test(l.text); }).map(at), mTop: (rm && rm.lines || []).filter(function (l) { return l.y > 0.2 && l.y < 0.36; }).map(at) };
+      // 馬場の 字を 消す（「天候:晴 ダート:良」→「天候:晴 ダート:」）
+      var noBaba = function (all) { all[0] = all[0].map(function (l) { return /天\s*[候侯]|ダ\s*[ーｰ一\-~]?\s*[トド卜]/.test(l.text) ? Object.assign({}, l, { text: l.text.replace(/(不\s*[良艮]|[稍梢捎]\s*重|重|[良艮])(?=[^一-龥]*$)/, '') }) : l; }); };
+      // 1位の 行（読めた 1位の 組番の 行）を 消す
+      var noTop = function (all) {
+        var L = all[0], rs = O.rows(L), c1 = dm.s1 && dm.s1.combo; if (!c1) return;
+        var row = rs.filter(function (r) { return r.text.replace(/\s/g, '').indexOf(c1) >= 0; })[0]; if (!row) return;
+        all[0] = L.filter(function (l) { var yc = (+l.y || 0) + (+l.h || 0) / 2; return Math.abs(yc - row.yc) > row.h * 0.6; });
+      };
+      var fk = await S.json('', { images: [k], mutate: noBaba }), fm = await S.json('', { images: [m], mutate: noTop });
+      out.fixB = { baba: fk.baba, re: fk._re && fk._re.fix || null };
+      out.fixT = { s1: pick(fm.s1), s5: pick(fm.s5), re: fm._re && fm._re.fix || null, tri: fm._tri || null };
+      return out;
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     await step(R, 'bgm', async function () {
@@ -813,7 +844,7 @@
       var R2 = function (e) { if (!e) return null; var r = e.getBoundingClientRect(); return r.width ? [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] : null; };
       tab('judge'); await sleep(600); window.scrollTo(0, 0); await sleep(300);
       var q = document.getElementById('ocrHelp'); out.q = R2(q); out.ob = R2(document.getElementById('ocrBtn')); out.qTxt = q ? q.textContent : null;
-      if (!Hp) { await mark('help-judge'); await mark('help-plan'); await mark('help-drop'); return out; }
+      if (!Hp) { await mark('help-judge'); await mark('help-plan'); await mark('help-drop'); await mark('help-w5'); return out; }
       var info = async function (kind) {
         Hp.open(kind); await sleep(1800);
         var o = document.getElementById('tgHelp'); if (!o) return { open: false };
@@ -824,6 +855,7 @@
       out.judge = await info('judge'); await mark('help-judge'); Hp.close(); await sleep(300);
       out.plan = await info('plan'); await mark('help-plan'); Hp.close(); await sleep(300);
       out.drop = await info('drop'); await mark('help-drop'); Hp.close(); await sleep(300);
+      out.w5 = await info('w5'); await mark('help-w5'); Hp.close(); await sleep(300);      // 第4.251版：単勝5連勝の 使い方（絵 7まい）
       out.closed = !document.getElementById('tgHelp') && !document.documentElement.classList.contains('mson');
       return out;
     });

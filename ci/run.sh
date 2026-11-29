@@ -194,16 +194,19 @@ print("%s -> %s" % (" ".join("%d:%s%s" % (i, s.get("v"), "" if s.get("hit") else
 # 第4.242版：ポイントの お知らせ（開く・説明書と 同じ 見た目・3つの 欄・買う ボタン 7こ・閉じる）と「やりたいレースを予約！」の テロップ（作戦会議の 下・着せ替えに 重ならない・帯の 中）
 # 第4.243版：使い方（判定の「！」は「オッズ画像から読み取る」の すぐ 右・高さの まん中が そろう〈読み取りの 行が ない 端末は なし〉・判定 4つの 欄と 絵 9まい・作戦会議 2つの 欄と 絵 5まい・
 #   お世話チャレンジ 3つの 欄と 色 8つ・いちばん 上〈z 96〉・横に はみ出さない・閉じる）
+# 第4.251版：単勝5連勝の 使い方（7つの 欄と 絵 7まい）
 HELPPY='
 import json, sys
 o = json.load(open(sys.argv[1])).get("help") or {}
 j, p, d, q, b = o.get("judge") or {}, o.get("plan") or {}, o.get("drop") or {}, o.get("q"), o.get("ob")
+w = o.get("w5") or {}
 side = (q is None and b is None) or (bool(q and b) and 0 <= q[0] - b[2] <= 14 and abs((q[1] + q[3]) / 2 - (b[1] + b[3]) / 2) <= 3)
 good = lambda x, secs, n, rows: x.get("open") is True and x.get("z") == 96 and x.get("secs") == secs and x.get("imgs") == n and x.get("ok") == n and x.get("rows") == rows and x.get("wide") is True
 ok = o.get("api") is True and o.get("qTxt") == "!" and side and o.get("closed") is True \
      and good(j, ["① 読み込む 画像", "② 買い目予約", "③ 結果入力", "④ 結果記録"], 9, 0) and good(p, ["読み込む 画像", "作戦会議で できること"], 5, 0) \
-     and good(d, ["遊び方", "色と 当たり", "激馬熱馬の 瞬間"], 0, 8)
-print("judge %s/%s plan %s/%s drop %s rows / ! %s btn %s closed %s -> %s" % (j.get("ok"), j.get("imgs"), p.get("ok"), p.get("imgs"), d.get("rows"), q, b, o.get("closed"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
+     and good(d, ["遊び方", "色と 当たり", "激馬熱馬の 瞬間"], 0, 8) \
+     and good(w, ["① 5レースを 入れる", "② 予算と 買う 馬", "③ 買い目予約", "④ 結果入力", "⑤ 結果記録", "全部 的中の 演出", "思い出"], 7, 0)
+print("judge %s/%s plan %s/%s drop %s rows w5 %s/%s / ! %s btn %s closed %s -> %s" % (j.get("ok"), j.get("imgs"), p.get("ok"), p.get("imgs"), d.get("rows"), w.get("ok"), w.get("imgs"), q, b, o.get("closed"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
 '
 PTNPY='
 import json, sys
@@ -244,6 +247,19 @@ f = lambda k: "%s closed %s start %s %s%sR %s" % (k, (o.get(k) or {}).get("close
 e = lambda k: " ".join("[%s %s %s]" % (x[0], x[1], x[2]) for x in ((o.get(k) or {}).get("edge") or [])[:6])
 print(" / ".join(f(k) for k in want) + " / edge android %s / pc %s" % (e("j_odds_a"), e("j_odds_pc")) + " -> " + ("OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))      # 第4.248版：上と 下の はしの 字も 出す
 '
+# 第4.251版（まさちゃん 11/29 22:58：東京の 7R は 馬場・8R は 3連単1位が 読めなかった）：架空の 出馬表（k_card：「天候:晴 ダート:良」）と 3連単の 人気順（m_tri）を 本物の Vision で 読んだ 結果
+#   → 馬場 良・東京 7R ／ 3連単 1位 6-2-10（18.5）・5位 2-10-6（41.3）・10位 6-10-7（84）。読めた 字から 馬場・1位の 行を わざと 消しても 切り取って 読み直して もどる（fixB・fixT）
+JRAPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("ocrjra") or {}
+k, m, fb, ft = o.get("k") or {}, o.get("m") or {}, o.get("fixB") or {}, o.get("fixT") or {}
+s1 = lambda x: (x or {}).get("s1") or {}
+want1, want5, want10 = {"combo": "6-2-10", "odds": 18.5}, {"combo": "2-10-6", "odds": 41.3}, {"combo": "6-10-7", "odds": 84}
+ok = k.get("baba") == "良" and k.get("r") == 7 and k.get("venue") == "東京" and s1(m) == want1 and m.get("s5") == want5 and m.get("s10") == want10 \
+     and fb.get("baba") == "良" and ((fb.get("re") or {}).get("baba") or {}).get("hit") == 1 and s1(ft) == want1 and ((ft.get("re") or {}).get("tri") or {}).get("hit") == 1
+st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK " + json.dumps(o, ensure_ascii=False)[:700])
+print("k_card baba %s %s%sR / m_tri s1 %s s5 %s s10 %s / reread baba %s %s / reread top %s %s -> %s" % (k.get("baba"), k.get("venue"), k.get("r"), s1(m), m.get("s5"), m.get("s10"), fb.get("baba"), json.dumps(fb.get("re")), s1(ft), json.dumps(ft.get("re")), st))
+'
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
   local u="$1" name="$2" w="${3:-700}"
@@ -277,7 +293,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news points unlock-conf fab-marks plan-soon settings backup about rec numpad rv-btn pt-note pt-note-shop help-judge help-plan help-drop manual-ov manual-ov-item cb-toy cb-menu cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news points unlock-conf fab-marks plan-soon settings backup about rec numpad rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -317,6 +333,7 @@ print("r %s venue %s date %s dist %s n %s baba %s start %s rname %s horses %s to
     say "   ocr card: $(python3 -c "$CARDPY" "$OUT/iphone-report-1.json" 2>&1)"
     say "   ocr next day: $(python3 -c "$NEXTPY" "$OUT/iphone-report-1.json" 2>&1)"
     say "   ocr odds note: $(python3 -c "$ODDSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.247版：注意書きでは 締切済みに しない・端末の 時計を 発走に しない
+    say "   ocr jra: $(python3 -c "$JRAPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.251版：馬場・3連単1位（読み直しも）
     # 第4.172版：テンゲルBGM は なくした → 本物の WebKit で しかけ（window.TengelBgm）と 設定の 札が 入って いない・爆発の 動画の 形（H.264：第4.171版）を 読める
     say "   bgm: $(python3 -c '
 import json, sys
