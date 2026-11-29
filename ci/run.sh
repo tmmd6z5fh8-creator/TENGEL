@@ -191,6 +191,16 @@ want = [False, True, True, False, True, False, True, False]
 ok = o.get("api") is True and all(s.get("h") is w and s.get("v") == ("hidden/0" if w else "visible/1") and s.get("hit") is (not w) for s, w in zip(st, want)) and o.get("q") is False
 print("%s -> %s" % (" ".join("%d:%s%s" % (i, s.get("v"), "" if s.get("hit") else "(no tap)") for i, s in enumerate(st)), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
 '
+# 第4.251版：テンキー（単勝5連勝の 予約した 記録の「結果を入れる」の 1着の 欄：ためしの 予約を 入れて 見て 消す）。
+#   前の 版までは 単勝5連勝タブの #w5Win0 で 見て いた → 第4.251版で その 欄が なくなり、印（numpad）が 出ずに 1回目が とちゅうで 止まった（run 229）
+NUMPY='
+import json, sys
+r = json.load(open(sys.argv[1])); o = r.get("numpad") or {}; c = r.get("w5Clean") or {}
+ok = o.get("field") is True and o.get("n") == 5 and o.get("shown") is True and bool(o.get("id")) and o.get("target") == o.get("id") and o.get("value") == "7" and o.get("closed") is True \
+     and c.get("had") is True and c.get("gone") is True and c.get("row") is False and isinstance(c.get("before"), int) and c.get("bets") == c.get("before")
+print("field %s n %s shown %s target %s value %s closed %s / try record removed %s bets %s->%s -> %s" % (o.get("field"), o.get("n"), o.get("shown"), "same" if o.get("id") and o.get("target") == o.get("id") else o.get("target"),
+      o.get("value"), o.get("closed"), c.get("gone"), c.get("before"), c.get("bets"), "OK" if ok else "CHECK " + json.dumps({"numpad": o, "w5Clean": c}, ensure_ascii=False)[:500]))
+'
 # 第4.242版：ポイントの お知らせ（開く・説明書と 同じ 見た目・3つの 欄・買う ボタン 7こ・閉じる）と「やりたいレースを予約！」の テロップ（作戦会議の 下・着せ替えに 重ならない・帯の 中）
 # 第4.243版：使い方（判定の「！」は「オッズ画像から読み取る」の すぐ 右・高さの まん中が そろう〈読み取りの 行が ない 端末は なし〉・判定 4つの 欄と 絵 9まい・作戦会議 2つの 欄と 絵 5まい・
 #   お世話チャレンジ 3つの 欄と 色 8つ・いちばん 上〈z 96〉・横に はみ出さない・閉じる）
@@ -300,6 +310,7 @@ if [ -n "$IPHONE" ]; then
   xcrun simctl ui "$IPHONE" appearance light > /dev/null 2>&1
   xcrun simctl install "$IPHONE" "$APP" > "$OUT/iphone-install.txt" 2>&1 && say "== iPhone: installed"
   phase "$IPHONE" iphone 1 700 $P1
+  [ -f "$OUT/iphone-report-1.json" ] || say "   iphone 1: no report-1 (stopped before the end) -> CHECK"      # 第4.251版（run 229：印が 出ず とちゅうで 止まった）
   # 第4.170版：本物の 文字認識（Vision）で、見本の 画像（架空の レース）から 馬の 名前（馬番ごと）が 読めたか。12頭の うち 10頭 以上が 見本と 同じ なら OK（読みまちがいは 中身で 見る）
   if [ -f "$OUT/iphone-report-1.json" ]; then
     say "   names: $(python3 -c '
@@ -424,6 +435,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab marks: $(python3 -c "$V221PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder: $(python3 -c "$RECPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio quiet: $(python3 -c "$AUDPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab hide: $(python3 -c "$FABPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   pt note: $(python3 -c "$PTNPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   help: $(python3 -c "$HELPPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -489,9 +501,11 @@ if [ -n "$IPAD" ]; then
   xcrun simctl ui "$IPAD" appearance light > /dev/null 2>&1
   xcrun simctl install "$IPAD" "$APP" > "$OUT/ipad-install.txt" 2>&1 && say "== iPad: installed"
   phase "$IPAD" ipad 1 1000 $P1
+  [ -f "$OUT/ipad-report-1.json" ] || say "   ipad 1: no report-1 (stopped before the end) -> CHECK"
   [ -f "$OUT/ipad-report-1.json" ] && say "   card battle (ipad): $(python3 -c "$CBPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   care recorder (ipad): $(python3 -c "$RECPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio quiet (ipad): $(python3 -c "$AUDPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab hide (ipad): $(python3 -c "$FABPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   pt note (ipad): $(python3 -c "$PTNPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   help (ipad): $(python3 -c "$HELPPY" "$OUT/ipad-report-1.json" 2>&1)"

@@ -45,6 +45,39 @@
     el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
   }
   function loaded() { return new Promise(function (r) { if (document.readyState === 'complete') r(); else window.addEventListener('load', function () { r(); }); }); }
+  // 第4.251版：App Store版の 単勝5連勝の 1着の 欄は、予約した 記録の「結果を入れる」の 中（前の 版の #w5Win0〜 は ない）。
+  //   ためしの 予約（架空の 5レース・12頭）を 1つ 入れて 開く → 1着の 欄の id（5つ）。w5Clean で 閉じて 消す
+  var W5TRY = 'st1-w5-try', w5Before = null;
+  async function w5Try() {
+    tab('win5'); await sleep(800);
+    var row = function () { return document.querySelector('#w5ListCard .w5rec[data-id="' + W5TRY + '"]'); };
+    if (!row()) {
+      if (w5Before === null) w5Before = TengelLocal.mem.bets.size;
+      var F = [['ひがし', 9], ['にし', 10], ['ひがし', 10], ['にし', 11], ['ひがし', 11]].map(function (x) {
+        return { venue: x[0], date: '2026-11-15', r: String(x[1]), dist: '1600', surface: '芝', baba: '良', n: '12', tan1: '', s1: '12.0', s1combo: '', s5: '', s5combo: '', s10: '', s10combo: '',
+          rows: Array.from({ length: 12 }, function (_, i) { return { no: (i * 5) % 12 + 1, tan: String(Math.round((1.8 + 1.9 * i + 0.35 * i * i) * 10) / 10), fuku: '' }; }) };
+      });
+      await TengelLocal.putBets([{ id: W5TRY, kind: 'win5', date: '2026-11-15', budget: 3000, mode: 'pick', points: 1, stake: 100, payout: null, other: '', note: '',
+        races: F.map(function (f) { return { form: f, sel: ['人気'], picks: [1], win: '', label: f.venue + f.r + 'R' }; }), rsv: { state: 'reserved', at: '2026-11-15T00:00:00.000Z', start: '' },
+        createdAt: '2026-11-15T00:00:00.000Z', updatedAt: '2026-11-15T00:00:00.000Z' }]);
+      await waitFor(row, 5000); await sleep(300);
+    }
+    var ids = function () { return Array.from(document.querySelectorAll('#w5ListCard .w5f[data-id="' + W5TRY + '"] [data-w5w]')).map(function (e) { return e.id; }); };
+    if (!ids().length) { var b = row() && row().querySelector('[data-w5act=res]'); if (b) { b.click(); await waitFor(function () { return ids().length; }, 3000); await sleep(300); } }
+    return ids();
+  }
+  async function w5Clean() {
+    var had = TengelLocal.mem.bets.has(W5TRY);
+    if (!had) return { had: false };
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    tab('win5'); await sleep(700);
+    var open = !!document.querySelector('#w5ListCard .w5f[data-id="' + W5TRY + '"]');
+    if (open) { var b = document.querySelector('#w5ListCard .w5rec[data-id="' + W5TRY + '"] [data-w5act=res]'); if (b) { b.click(); await sleep(400); } }
+    var db = await window.claude.use('db'); await db.collection('bets').doc(W5TRY).delete();
+    await waitFor(function () { return !document.querySelector('#w5ListCard .w5rec[data-id="' + W5TRY + '"]'); }, 5000); await sleep(200);
+    tab('judge'); await sleep(500);
+    return { had: true, open: open, gone: !TengelLocal.mem.bets.has(W5TRY), row: !!document.querySelector('#w5ListCard .w5rec[data-id="' + W5TRY + '"]'), before: w5Before, bets: TengelLocal.mem.bets.size };
+  }
   var FORM = { venue: '', date: '2026-10-10', r: '8', dist: '1400', surface: 'ダ', baba: '稍重', n: '14', s1: '41.3', s1combo: '6-2-10', s5: '58.2', s10: '84.0',
     rows: [[1, 12.4, '3.0-4.6'], [2, 4.1, '1.6-2.2'], [3, 31.5, '6.1-9.8'], [4, 9.8, '2.6-3.9'], [5, 18.2, '4.0-6.2'], [6, 2.4, '1.1-1.3'], [7, 7.6, '2.1-3.1'], [8, 54.0, '9.4-15.0'], [9, 25.9, '5.2-8.1'], [10, 6.3, '1.9-2.7'], [11, 14.7, '3.3-5.1'], [12, 88.6, '13.2-21.1'], [13, 40.2, '7.7-12.2'], [14, 120.5, '18.4-29.6']].map(function (x) { return { no: x[0], tan: String(x[1]), fuku: x[2] }; }) };
   var isManual = /manual\.html$/.test(location.pathname);
@@ -766,12 +799,13 @@
     tab('rec'); await sleep(900); window.scrollTo(0, 0); await sleep(300);
     await mark('rec');
     // 第4.62版：テンキー（数字の 欄に 入って 0.65秒 キーボードが 出なければ 出る。スクリプトの focus() では キーボードは 出ないので、ここでは 出る はず）
+    //   第4.251版：App Store版の 単勝5連勝は 予約した 記録の「結果を入れる」の 中に 1着の 欄（前の 版の #w5Win0〜 は ない）→ ためしの 予約を 1つ 入れて その 欄で 見る（w5Try・見終わったら w5Clean で 消す）。
+    //   欄が 見つからなくても 印（numpad）は 出す（run 229：印が 出ず 1回目が とちゅうで 止まった）→ 見つからない ことは run.sh の numpad の 行で わかる
     await step(R, 'numpad', async function () {
-      tab('win5'); await sleep(800);
-      var f = document.querySelector('#w5Win0');
-      if (!f || !window.TengelNumpad) return { field: !!f, numpad: !!window.TengelNumpad };
+      var wi = await w5Try(), f = wi.length ? document.getElementById(wi[0]) : null;
+      if (!f || !window.TengelNumpad) { await mark('numpad'); return { field: !!f, n: wi.length, numpad: !!window.TengelNumpad }; }
       f.scrollIntoView({ block: 'center' }); await sleep(300); f.focus(); await sleep(1100);
-      var s1 = TengelNumpad.state(), out = { shown: s1.open, target: s1.target, vh: s1.vh, base: s1.base, hw: s1.hw, kb: s1.kb, active: document.activeElement.id };
+      var s1 = TengelNumpad.state(), out = { field: true, n: wi.length, id: f.id, shown: s1.open, target: s1.target, vh: s1.vh, base: s1.base, hw: s1.hw, kb: s1.kb, active: document.activeElement.id };
       var b = document.querySelector('#numPad button[data-k="7"]'); if (b) b.click(); await sleep(150);
       out.value = f.value; out.activeAfter = document.activeElement.id;
       var np = document.querySelector('#numPad'); if (np) { var r = np.getBoundingClientRect(); out.box = { top: Math.round(r.top), h: Math.round(r.height), bottom: Math.round(innerHeight - r.bottom) }; }
@@ -794,9 +828,10 @@
         return { v: c.visibility + '/' + Math.round(parseFloat(c.opacity) * 100) / 100, h: root.classList.contains('fabhide'), hit: !!t && fc.contains(t) };
       };
       var out = { api: true };
-      tab('win5'); await sleep(800); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); await sleep(400);
+      var wi = await w5Try();      // 第4.251版：予約した 単勝5連勝の「結果を入れる」の 1着の 欄（①・②）
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); await sleep(400);
       out.s0 = now();
-      var f = document.querySelector('#w5Win0'), g = document.querySelector('#w5Win1');
+      var f = wi.length > 1 ? document.getElementById(wi[0]) : null, g = wi.length > 1 ? document.getElementById(wi[1]) : null;
       if (!f || !g) { out.field = false; return out; }
       f.focus(); await sleep(500); out.s1 = now();
       g.focus(); await sleep(300); out.s2 = now();
@@ -811,6 +846,8 @@
       d.remove(); out.q = TengelFab.hidden();
       return out;
     });
+    // 第4.251版：ためしの 単勝5連勝の 予約（w5Try）を 閉じて 消す（この あとの 手順・2回目からの 起動の 記録の 数は 前の 版と 同じ）
+    await step(R, 'w5Clean', w5Clean);
     // 第4.242版（まさちゃん 2026/11/29 00:09・00:43・00:49・00:52）：ポイントの お知らせ（pt_note.js：2,500P 未満で 上の 帯の ポイントの 札に「！」→ 押すと 開く・説明書と 同じ 見た目・
     //   いちばん 下に「ポイントを 購入」）と 作戦会議の 下の「やりたいレースを予約！」の テロップ（#rvBtn：着せ替えの 名前の 札と 同じ 形）を 本物の WebKit で。絵は CI に ない（字と 絵文字）
     await step(R, 'ptNote', async function () {
