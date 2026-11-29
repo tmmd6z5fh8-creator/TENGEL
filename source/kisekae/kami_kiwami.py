@@ -5,6 +5,9 @@
      （超プレミアム神様的中より 先）。1回目は 超プレミアム神様的中（G・M）。第4.117版は「3連単で 神様の 条件・30レース・1回目は くじ」だった。
    PUSH（11/03 01:44・まさちゃん「金のpushボタンはいらない！今まで通りでいいよ！」）：超神様と 同じ 虹色の 超デカ PUSH（1.6倍）と その 音（fz_push）。
    押した あと：ノーマルど的中と 同じ 押した 画面（.ndt：押された PUSH が ポチッと へこむ・うすい 光の 輪・音 ndt）→ 動画（gk_film.mp4・はじめの 0.5秒は 真っ暗）→ ボード。
+     第4.250版（まさちゃん 2026/11/29 21:02「超神様的中と神様極的中の最初に激馬熱馬のプチュン入れて！」）：押した 画面は なし ＝ 押した 瞬間に 激馬熱馬の プチュン
+     （fx.js の pkTap：赤と 金の 線・音 tc_se_gk_pchun2.m4a）→ 真っ暗 1.67秒（音が プツンと 切れる）。動画は その 0.5秒 前に 流しはじめて、はじめの 真っ暗（DARK）を
+     プチュンの 真っ暗に 重ねる ＝ プツンと 同時に 顔が 暗闇から（ボードも 動画が 動きだした 時から 数えるので、押してから 1.17秒 おそく なる）
    動画（第13稿・11/03 01:40 に まさちゃんの OK）：まさちゃんが Meshy で 作った 3D（神様馬の 胸像・蹄の 脚・神様的中・神様極的中の 字・岩の かけら）と
      背景の 絵（光の 筋と 雲・光の 輪の 空）を 使って 1コマずつ 描いた（W/gf/film13.py ほか・W/glb の GLB の 描き方・W/horse_in/w の 顔の 3D）。
      入れる 物（3D・背景の 絵）は まさちゃんの もの で、リポジトリの 外（作業フォルダ）に ある。できた 動画（MASTER）から build_fx_films.py の gk_film() が
@@ -31,7 +34,7 @@ W_, H_ = 390.0, 844.0
 
 # ---------------------------------------------------------------- 動画の 時刻（秒・第16稿）
 FILM = dict(FPS=30, W=780, H=1688,
-            DARK=0.5,                 # はじめの 真っ暗（押した 画面の 下）
+            DARK=0.5,                 # はじめの 真っ暗（押した 画面の 下 → 第4.250版：激馬熱馬の プチュンの 真っ暗の 下：fx.js の t.PK.LEAD.gk）
             FACE=(0.5, 1.25),         # 顔が じわじわ（第16稿：3D の 顔が 下を 向いて あらわれる）
             IGNITE=1.25,              # 両目が 光る
             RAISE=(1.25, 3.65),       # 顔を 上げる（目と たてがみに 金の 雷。第16稿：30°下 → 正面）
@@ -48,8 +51,7 @@ FILM = dict(FPS=30, W=780, H=1688,
             END=12.967)               # 389コマ（第15稿 413コマ・13.767秒／第14稿まで 361コマ・12.033秒）
 RES = 12.78                           # ボード（さいごの 場面 3秒の あと・動画の おわりと いっしょに。第15稿 13.58・第14稿まで 11.85）
 GK_T = dict(FILM=(0.0, FILM['END']), BLAST=FILM['BLAST'], LAND=FILM['LAND'], HIT=FILM['HIT'], DOON=FILM['DOON'], RES=RES)
-# 押した 画面（ノーマルど的中と 同じ 形：normal_do.TAP。動画の はじめの 真っ暗が 0.5秒 なので 早めに 消す）
-TAP = dict(PRESS=.5, RING=(.03, .4), DARK=(.22, .5), END=.55)
+# 第4.250版：押した 画面（ノーマルど的中と 同じ 形：normal_do.TAP・TAP＝PRESS .5・RING .03〜.4・DARK .22〜.5・END .55）は なし（激馬熱馬の プチュンに 置きかえた）
 # 動画が 動かない・読めない・視差効果を減らす／控えめ（still）：さいごの 1まい → 押して 1秒後に 音の STILL_FROM 秒から → ボードの ポンッ（RES＋0.2秒）で ボードが ふわっと
 STILL_WAIT = 1.0
 STILL_FROM = round(RES - .1, 2)
@@ -77,33 +79,22 @@ SR = ('神様極的中！押した ボタンが 光って 暗く なり、暗闇
 
 
 def gk_layers(board_html, last_url):
-    """押したあと（下から）：（動画は fx.js が 舞台に 置く video.sgv）→ さいごの 1まい（still の 時）→ ボードの うしろを 少し 暗く → 押した 画面（.ndt：
-       ノーマルど的中と 同じ。{{PZ}}・{{PC}}・{{PRESSED}}・{{BURST}} は fx.js が テーマで うめる）→ ボード（board_html）"""
+    """押したあと（下から）：（動画は fx.js が 舞台に 置く video.sgv）→ さいごの 1まい（still の 時）→ ボードの うしろを 少し 暗く → ボード（board_html）。
+       第4.250版：押した 画面（.ndt）は なし（押した 瞬間は fx.js の 激馬熱馬の プチュン：キャンバス .fxpk が この 幕の 上）"""
     return f'''<img class="gks" src="{last_url}" alt="">
     <div class="gkk" aria-hidden="true"></div>
-    <div class="ndt" aria-hidden="true"><div class="ndtb"></div><div class="pzw" style="--pz:{{{{PZ}}}}"><div class="pressed{{{{PC}}}}">{{{{PRESSED}}}}</div>{{{{BURST}}}}<i class="ndtr"></i></div></div>
     <div class="hb">{board_html}</div>
     <p class="sr">{SR}</p>'''
 
 
 def gk_css():
     return f'''
-/* ---------- 神様極的中（gk）：kami_kiwami.py（第4.117版：押した 画面 → 動画 gk_film.mp4（はじめの 0.5秒は 真っ暗）→ {sec(BOARD)} ボード） ---------- */
-/* 押した 画面（.ndt）：ノーマルど的中と 同じ 形（押された PUSH が ポチッと へこんで 消える・うすい 光の 輪 → {sec(TAP['DARK'][0])}から 暗く → {sec(TAP['END'])}で 消える）。
-   押した 瞬間から 動く（動画を 待たない）。キーフレームは ノーマルど的中（normal_do.nd_css）の もの */
-.ov.fz.gk .ndt{{position:absolute;inset:0;z-index:20;pointer-events:none;animation:fxH .001s linear {sec(TAP['END'])} forwards}}
-.ov.fz.gk .ndt .pressed{{animation:ndtP {sec(TAP['PRESS'])} cubic-bezier(.25,.7,.35,1) both,fxH .001s linear {sec(TAP['PRESS'])} forwards}}
-.ov.fz.gk .ndt .ndtr{{position:absolute;z-index:4;left:50%;top:calc(50% - 40px);width:226px;height:126px;margin:-63px 0 0 -113px;border-radius:38px;border:3px solid rgba(255,232,150,.9);
-  box-shadow:0 0 10px rgba(255,220,120,.7);opacity:0;pointer-events:none;animation:ndtR {sec(TAP['RING'][1] - TAP['RING'][0])} ease-out {sec(TAP['RING'][0])} both}}
-.ov.fz.gk .ndtb{{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#2A1C06,#060400 70%);animation:ndtB {sec(TAP['DARK'][1] - TAP['DARK'][0])} ease-in {sec(TAP['DARK'][0])} both}}
-/* 視差効果を減らす／控えめ（build_fx の scope が .fxs.calm にも 効かせる）：押した 画面は 出さない */
-@media (prefers-reduced-motion:reduce){{
-  .ov.fz.gk .ndt{{display:none}}
-}}
+/* ---------- 神様極的中（gk）：kami_kiwami.py（第4.117版：動画 gk_film.mp4（はじめの 0.5秒は 真っ暗）→ {sec(BOARD)} ボード） ---------- */
+/* 第4.250版：押した 画面（.ndt）は なし ＝ 押した 瞬間は 激馬熱馬の プチュン（fx.js の キャンバス .fxpk）。動画は プチュンの 真っ暗の うちに 流しはじめる */
 /* 押してから 動画が 動きだす まで（読みこみ）は 黒。動きだしたら（go）幕は すきとおって 動画（video.sgv）が 見える */
 .ov.fz.gk{{--t0:{sec(RES + .45)};--tc:.3s;z-index:31;background:#000}}
 .ov.fz.gk.go{{background:transparent}}
-.ov.fz.gk:not(.go):not(.still) *:not(.ndt):not(.ndt *){{animation-play-state:paused!important}}
+.ov.fz.gk:not(.go):not(.still) *{{animation-play-state:paused!important}}
 .ov.fz.gk .gks{{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:none}}
 .ov.fz.gk.still .gks{{display:block}}
 .ov.fz.gk .gkk{{position:absolute;inset:0;background:rgba(12,7,0,.55);opacity:0;pointer-events:none}}

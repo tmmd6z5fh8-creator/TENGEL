@@ -132,11 +132,11 @@ else:
 
 print('■ アプリ（極ど的中の 動画の 名前）')
 check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp3.m4a'
-      and NEW in BF.ASSET_FILES and 'sd_film4.mp4' not in BF.ASSET_FILES and len(BF.ASSET_FILES) == 23,
-      f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前の まま（sd_last4.webp・sfx_sd.m4a・sfx_sdp.m4a）・ファイルの 数は 前と 同じ（{len(BF.ASSET_FILES)}こ）')
+      and NEW in BF.ASSET_FILES and 'sd_film4.mp4' not in BF.ASSET_FILES and len(BF.ASSET_FILES) == 20,      # 第4.250版：ノーマルど的中の 動画・音（nd・ndt）を 外して 23 → 20こ
+      f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前の まま（sd_last4.webp・sfx_sd.m4a・プチュンは sfx_sdp3.m4a）（{len(BF.ASSET_FILES)}こ）')
 B = BF.bundle()
 fx = rd('fx.js')
-check(B['films']['sd_film'] == NEW and 'sd_last4.webp' in B['reveal']['sd'] and B['t']['SD'] == 9.9 and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0} and B['t']['SDUP']['AT'] == 5.34
+check(B['films']['sd_film'] == NEW and 'sd_last4.webp' in B['reveal']['sd'] and B['t']['SD'] == 9.9 and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0} and 'SDUP' not in B['t']      # 第4.250版：極ど的中の 入り（SDUP）は なし
       and "video('sd_film')" in fx and not re.search(r'sd_(film|last)\d*\.(mp4|webp)', fx),
       '演出の 束（window.__FX）：極ど的中の 動画は 新しい 名前・ボードが 出る 時刻・さいごの 1まいに かわる 時刻は 前と 同じ（fx.js は 名前の 表で 引く ＝ かえて いない）')
 S = assets_dir.superseded

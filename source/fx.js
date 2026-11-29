@@ -40,8 +40,15 @@
 //   第4.165版（まさちゃん 2026/11/13 11:52「あと、ノーマル的中の演出消して！」→ 聞いて 決めた：消すのは ノーマルど的中（nd）・その 条件の レースは 極ど的中・極ど的中の 入りは 残す）：
 //     D（超大穴が いる 当たり）は M でも M で なくても 極ど的中（sd）。ノーマルど的中は もう 出ない（決めて 出す とき＝テスト・CI の force・ためし の nd・pc・fz・gd も 極ど的中に する：shown）。
 //     強い 順：神様極的中 ＞ 超神様的中（G）＞ 極ど的中（D）＞ デカ的中（B）＞ 的中（H）＞ ハズレ。
-//     極ど的中の 入り（ノーマルど的中の 幕と 動画の はじめの 5.34秒 → ブラックアウト → 極ど的中：第4.77版）は そのまま ＝ ノーマルど的中の 幕（A.reveal.nd）・動画（nd_film）・音（nd・ndt）は アプリに 残す。
+//     極ど的中の 入り（ノーマルど的中の 幕と 動画の はじめの 5.34秒 → ブラックアウト → 極ど的中：第4.77版）は そのまま ＝ ノーマルど的中の 幕（A.reveal.nd）・動画（nd_film）・音（nd・ndt）は アプリに 残す
+//       （→ 第4.250版で 入りも 消した ＝ ノーマルど的中の 幕・動画・音は アプリに 入れない）。
 //     前に 記録した ノーマルど的中（rsv.fx が nd）の 札と 思い出ボード（わく ①光の輪の芝コース／②プレミアムかわいい馬）は そのまま（MEM_FRAME・TITLE_OF・BOARD_OF に のこす）
+//   第4.250版（まさちゃん 2026/11/29 21:00「極ど的中の演出のプチュンの前消せる？」・21:02「超神様的中と神様極的中の最初に激馬熱馬のプチュン入れて！」「どれも違和感なく仕上げて！」）：
+//     ・極ど的中：入り（ノーマルど的中の 押した 画面・幕・動画の はじめの 5.34秒 → ブラックアウト）を 消した ＝ 押した 瞬間に 青白い プチュン（CSS ＋ 音 sdp）→ 動画 sd_film → ボード（第4.71版の 形。
+//       動画の はじめの 1.8秒は 黒 ＝ プチュン 約1.0秒 ＋ 真っ暗 0.8秒 → 暗闇に 光る 目）。ノーマルど的中の 幕・動画・音（nd・ndt）は もう どこにも 出ない ので アプリに 入れない（kisekae/build_fx.py）
+//     ・超神様的中・神様極的中：押した 瞬間に 激馬熱馬と 同じ 赤と 金の プチュン（PK：線の 形・時刻・音 tc_se_gk_pchun2.m4a は tc/tc_fx.js の GK・GKL を build_fx.py が 束に 入れる）
+//       → 真っ暗の まま 1.67秒（音が プツンと 切れる 時）→ 動画。超神様は プツンで 金の 爆発から・神様極的中は 動画の はじめの 真っ暗（0.5秒）を プチュンの 真っ暗に 重ねて、プツンと 同時に 顔が 暗闇から。
+//       神様極的中の 押した 画面（.ndt：ボタンが へこむ 画面）は この プチュンに 置きかえた。控えめ・視差効果を減らす ときは プチュンなしで 今までどおり（さいごの 1まい → 1.3秒 ボード）
 (function () {
   'use strict';
   if (!window.__NATIVE || !window.__FX) return;
@@ -59,12 +66,12 @@
   const BIG = [7, 9];                     // 大穴＝7〜9番人気（デカ的中・神様の もう 1頭）
   const SETTING = 'fx';
   // PUSHが出たときの音・押したときの音（超神様 など：PUSHは ど的中の音・押すと その音）
-  const SND = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: ['fz_push', 'sgd'], sd: ['fz_push', 'sd'], nd: ['fz_push', 'nd'], gk: ['fz_push', 'gk'] };
+  const SND = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: ['fz_push', 'sgd'], sd: ['fz_push', 'sd'], gk: ['fz_push', 'gk'] };
   // 第4.109版：演出ごとに 使う 音（出す 演出が 決まったら これだけ 読んで ほどく）・PUSH の 音（「結果を保存」を 押した ときに 読む）
-  const NEED = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: ['fz_push', 'sgd'],
-    sd: ['fz_push', 'ndt', 'nd', 'sdp', 'sd'], nd: ['fz_push', 'ndt', 'nd'], gk: ['fz_push', 'ndt', 'gk'] };
+  // 第4.250版：極ど的中は ノーマルど的中の 音（nd・ndt）なし・超神様的中と 神様極的中は 激馬熱馬の プチュンの 音（gkp）。神様極的中の 押した 画面の 音（ndt）は なし
+  const NEED = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: ['fz_push', 'gkp', 'sgd'], sd: ['fz_push', 'sdp', 'sd'], gk: ['fz_push', 'gkp', 'gk'] };
   const PUSH_SFX = ['hit_push', 'big_push', 'fz_push'];
-  const FZ_PUSH = { sgd: 1, sd: 1, nd: 1, gk: 1 };     // PUSH が ど的中の 虹色の 超デカ PUSH の もの
+  const FZ_PUSH = { sgd: 1, sd: 1, gk: 1 };     // PUSH が ど的中の 虹色の 超デカ PUSH の もの
   // ボードの 形（ど的中の 形）・見出し（A.board.titles の キー）。pc・spg は 第4.162版で なくした 演出：前に 記録した 思い出ボード（memory）の ために のこす
   const BOARD_OF = { pc: 'fz', sgd: 'fz', spg: 'fz', sd: 'fz', nd: 'fz', gk: 'fz' };
   const TITLE_OF = { pc: 'fz', spg: 'sgd', sd: 'fz', nd: 'fz' };
@@ -111,12 +118,13 @@
       + '@keyframes fxpimGlow{0%,100%{opacity:.34}50%{opacity:.72}}@keyframes fxpimShine{0%,52%{transform:translateX(0) skewX(-20deg)}82%,100%{transform:translateX(420%) skewX(-20deg)}}'
       + '.fxs .pimb .pshadow{width:calc(var(--pw) * .8)!important}'
       + '.fxs .pressed.pim{width:var(--pw)!important;height:var(--ph)!important;margin:calc(var(--ph) / -2) 0 0 calc(var(--pw) / -2)!important;background:none!important;box-shadow:none!important;border-radius:0!important}'
-      + '.fxs .ndt.pimb .ndtr{width:calc(var(--pw) + 26px)!important;height:calc(var(--ph) + 26px)!important;margin:calc(var(--ph) / -2 - 13px) 0 0 calc(var(--pw) / -2 - 13px)!important;border-radius:calc(var(--ph) / 2 + 13px)!important}'
       + '.fxs .pbox.rbw .push.pim .rbf{border-radius:0;-webkit-mask:var(--pm) center/100% 100% no-repeat;mask:var(--pm) center/100% 100% no-repeat}'
       + '.fxs.calm .push.pim .pglow{animation:none!important;opacity:.45}.fxs.calm .push.pim .pshn{display:none}'
       + '@media (prefers-reduced-motion:reduce){.fxs .push.pim .pglow{animation:none!important;opacity:.45}.fxs .push.pim .pshn{display:none}}'
       + '@media (prefers-reduced-motion:reduce){.fxs .pbox.rbw .rba,.fxs .pbox.rbw .push .rbf{animation:none}}'
-      + '.fxs .calm .pbox.rbw .push .rbf{animation-duration:3.2s}.fxs .calm .pbox.rbw .rba{animation-duration:4.4s}\n';
+      + '.fxs .calm .pbox.rbw .push .rbf{animation-duration:3.2s}.fxs .calm .pbox.rbw .rba{animation-duration:4.4s}'
+      // 第4.250版：激馬熱馬の プチュン（超神様的中・神様極的中の はじめ）の 黒い 幕と 線（キャンバス：舞台の いちばん 上・音が 切れる 時に すっと 消える）
+      + '.fxs .fxpk{position:absolute;left:0;top:0;width:390px;height:844px;z-index:90;pointer-events:none;opacity:1;transition:opacity var(--pkf,.12s) linear}.fxs .fxpk.off{opacity:0}\n';
     document.head.appendChild(st);
   }
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -344,7 +352,7 @@
     actx();
   }, 'fx');
 
-  // ---------- 動画（超神様的中・極ど的中・ノーマルど的中・神様極的中：アプリの中の mp4・押す前から読んでおく） ----------
+  // ---------- 動画（超神様的中・極ど的中・神様極的中：アプリの中の mp4・押す前から読んでおく） ----------
   const VID = {};
   function holder() { let h = $('#fxVh'); if (!h) { h = document.createElement('div'); h.id = 'fxVh'; h.setAttribute('aria-hidden', 'true'); document.body.appendChild(h); } return h; }
   function video(name) {
@@ -366,9 +374,10 @@
   function wake(v) { try { v.currentTime = 0; } catch (e) { /* なし */ } try { const p = v.play(); if (p && p.catch) p.catch(() => {}); v.pause(); } catch (e) { /* なし */ } }   // タップの 中で 一度 動かして 止めて おく（iPhone で あとから 再生できる ように）
   function later(fn, ms) { const t = setTimeout(() => { if (cur && cur.timers) cur.timers = cur.timers.filter(x => x !== t); fn(); }, ms); if (cur) cur.timers.push(t); return t; }
   function clearTimers() { if (!cur) return; cur.timers.forEach(clearTimeout); cur.timers = []; }
-  const sgdOv = () => (cur ? $('.ov.sgd', cur.stage) : null), sdOv = () => (cur ? $('.ov.sd', cur.stage) : null), ndOv = () => (cur ? $('.ov.nd', cur.stage) : null), gkOv = () => (cur ? $('.ov.gk', cur.stage) : null);
+  const sgdOv = () => (cur ? $('.ov.sgd', cur.stage) : null), sdOv = () => (cur ? $('.ov.sd', cur.stage) : null), gkOv = () => (cur ? $('.ov.gk', cur.stage) : null);
   // ど的中・紫電（第4.71版）：押した 瞬間に プチュン（CSS と 音 sdp）・動画（sd_film）を 再生 → 動きだした 時（playing）を 0秒に して 音（sd：プチュンの 音に 重ねる）と ボード（go）。
   // 4秒 たっても 動かない・読めない・控えめ → 動画の さいごの 1まい（still：プチュンは 出さない）→ 1.3秒 ボード
+  // 第4.250版：極ど的中は いつも この 形（前の 入り：ノーマルど的中の 押した 画面・幕・動画 → ブラックアウト は 消した）
   function sdGo() {
     const v = video('sd_film'); cur.v = v; cur.on = 0;
     if (!v || v.error || calm()) { sdStill(); return; }
@@ -380,68 +389,14 @@
   function sdStill() {
     if (!cur || cur.on === 2) return;
     clearTimers(); cur.on = 2;
-    if (cur.pre && cur.pre < 4) { if (cur.v) park(cur.v); cur.v = null; cur.pre = 4; cur.stage.innerHTML = cur.sdHtml; boardCustom(); }   // ノーマルの 動画から 入る とちゅう → 極ど的中の 幕に
     if (cur.v) { try { cur.v.pause(); } catch (e) { /* なし */ } cur.v.classList.remove('on'); }
     const ov = sdOv(); if (ov) ov.classList.add('still');
     sfx('sd', A.t.SDS.FROM, A.t.SDS.WAIT);
     emit('still');
   }
-  // 極ど的中（紫電）の 入り（第4.77版・まさちゃん「極ど的中演出は、ノーマル的中演出の一枚目の画像の光りに画面が包まれた瞬間に、画面がブラックアウトして、極ど的中演出が始まるようにして！」
-  // → 第4.78版「ブラックアウトのタイミングが遅い、白い光りに包まれると同時にプチュンさせて！」）：
-  // 押すと ノーマルど的中の 幕と 動画（nd_film・音 nd）→ 動画の SDUP.AT 秒（白い 光に つつまれた 瞬間）で 動画と 音を 止めて すぐ（SDUP.BLACK＝0）
-  // 極ど的中の 幕（cur.sdHtml）で 第4.71版の 押した 瞬間と 同じ（プチュン（音 sdp）→ 動画 sd_film → ボード）。pre：1＝ノーマルの 動画を 待つ・2＝動いて いる・3＝切りかえ・4＝極ど的中
-  // ノーマルの 動画が ない・読めない・4秒 たっても 動かない → すぐ ブラックアウト → 極ど的中。控えめ → ノーマルの 動画は 出さず 極ど的中の さいごの 1まい（第4.71版と 同じ）
-  function sdPre() {
-    const v = video('nd_film'), s = video('sd_film'); cur.v = v; cur.on = 0;
-    if (!v || v.error) { sdBlack(); return; }
-    cur.stage.appendChild(v); v.className = 'sgv';
-    if (s && !s.error) wake(s);                                      // iPhone：タップの 中で 一度 動かして おく（あとで 再生できる ように）
-    try { v.currentTime = 0; } catch (e) { /* なし */ }
-    tryPlay(v, sdBlack);
-    later(() => { if (cur && cur.pre === 1) sdBlack(); }, A.t.SG.WAIT_MAX * 1000);
-  }
-  function sdWatch(me, v) {                                          // 動画の 時刻を 1コマごとに 見る（光に つつまれた 瞬間を のがさない）
-    if (cur !== me || cur.pre !== 2) return;
-    if ((v.currentTime || 0) >= A.t.SDUP.AT || v.ended) { sdBlack(); return; }
-    requestAnimationFrame(() => sdWatch(me, v));
-  }
-  function sdBlack() {
-    if (!cur || cur.kind !== 'sd' || !cur.pre || cur.pre >= 3) return;
-    cur.pre = 3; clearTimers(); hush();
-    if (cur.v) park(cur.v);                                          // ノーマルの 動画を 消す
-    cur.v = null;
-    const ov = ndOv(); if (ov) ov.classList.remove('go');
-    emit('blackout');
-    if (A.t.SDUP.BLACK > 0) later(sdUp, A.t.SDUP.BLACK * 1000); else sdUp();   // 第4.78版：白い 光に つつまれた 瞬間に すぐ プチュン（まさちゃん「白い光りに包まれると同時にプチュンさせて！」）
-  }
-  function sdUp() {
-    if (!cur || cur.kind !== 'sd' || cur.pre !== 3) return;
-    cur.pre = 4; cur.on = 0;
-    cur.stage.innerHTML = cur.sdHtml;                                // 極ど的中の 幕（黒・プチュンは ここから 動く）
-    boardCustom();
-    sfx('sdp'); sdGo();
-    emit('up');
-  }
-  // ノーマルど的中（第4.77版）：押した 瞬間に 動画（nd_film：はじめの 1秒は 真っ暗・プチュンは なし）を 再生 → 動きだした 時（playing）を 0秒に して 音（nd）と ボード（go）。
-  // 4秒 たっても 動かない・読めない・控えめ → 動画の さいごの 1まい（still）→ 1.3秒 ボード
-  function ndGo() {
-    const v = video('nd_film'); cur.v = v; cur.on = 0;
-    if (!v || v.error || calm()) { ndStill(); return; }
-    cur.stage.appendChild(v); v.className = 'sgv';
-    try { v.currentTime = 0; } catch (e) { /* なし */ }
-    tryPlay(v, ndStill);
-    later(() => { if (cur && !cur.on) ndStill(); }, A.t.SG.WAIT_MAX * 1000);
-  }
-  function ndStill() {
-    if (!cur || cur.on === 2) return;
-    clearTimers(); cur.on = 2;
-    if (cur.v) { try { cur.v.pause(); } catch (e) { /* なし */ } cur.v.classList.remove('on'); }
-    const ov = ndOv(); if (ov) ov.classList.add('still');
-    sfx('nd', A.t.NDS.FROM, A.t.NDS.WAIT, true);
-    emit('still');
-  }
-  // 神様極的中（第4.117版）：押した 瞬間に 押した 画面（.ndt・音 ndt）と 動画（gk_film：はじめの 0.5秒は 真っ暗）を 再生 → 動きだした 時（playing）を 0秒に して
-  // 音（gk：押した 瞬間の 音に 重ねる）と ボード（go：12秒）。4秒 たっても 動かない・読めない・控えめ → 動画の さいごの 1まい（still）→ 1.3秒 ボード
+  // 神様極的中（第4.117版）：動画（gk_film：はじめの 0.5秒は 真っ暗）を 再生 → 動きだした 時（playing）を 0秒に して
+  // 音（gk：プチュンの 音に 重ねる）と ボード（go：12秒）。4秒 たっても 動かない・読めない・控えめ → 動画の さいごの 1まい（still）→ 1.3秒 ボード
+  // 第4.250版：押した 瞬間は 激馬熱馬の プチュン（下の PK・前の 押した 画面〈.ndt・音 ndt〉は なし）。動画は プチュンの 真っ暗の うちに 流しはじめる（pkFilm）
   function gkGo() {
     const v = video('gk_film'); cur.v = v; cur.on = 0;
     if (!v || v.error || calm()) { gkStill(); return; }
@@ -459,6 +414,7 @@
     emit('still');
   }
   // 超神様的中：押した 瞬間に 動画を 再生。動きだした 時（playing）を 0秒に して 音と ボード（go）。4秒 たっても 動かない・視差効果を減らす／控えめ → さいごの 1まい（still）
+  // 第4.250版：押した 瞬間は 激馬熱馬の プチュン（下の PK）→ 音が プツンと 切れる 時に 動画を 流しはじめる（金の 爆発から：pkFilm）
   function sgdGo() {
     const v = video('sgd_film'); cur.v = v; cur.on = 0;
     if (!v || v.error || calm()) { sgdStill(); return; }     // 動画が ない・読めなかった（error）・控えめ → さいごの 1まい
@@ -472,62 +428,126 @@
     clearTimers(); cur.on = 2;
     if (cur.v) { try { cur.v.pause(); } catch (e) { /* なし */ } cur.v.classList.remove('on'); }
     const ov = sgdOv(); if (ov) ov.classList.add('still');
-    sfx('sgd', A.t.SG.STILL_FROM, A.t.SG.STILL_WAIT);
+    sfx('sgd', A.t.SG.STILL_FROM, A.t.SG.STILL_WAIT, !!cur.pk);      // 第4.250版：プチュンの あとは プチュンの 音の のこりを 止めない
     emit('still');
   }
+  // ---------- 激馬熱馬の プチュン（第4.250版：超神様的中・神様極的中の はじめ） ----------
+  //   まさちゃん 2026/11/29 21:02「超神様的中と神様極的中の最初に激馬熱馬のプチュン入れて！」「どれも違和感なく仕上げて！」
+  //   トレーニングセンターの 激馬熱馬の PUSH（tc/tc_fx.js の geki：puchun）と 同じ プチュン。形・時刻・音は tc/tc_fx.js の GK・GKL（kisekae/build_fx.py が A.t.PK・A.sfx.gkp に 入れる）：
+  //   ・押した 瞬間に 音（tc_se_gk_pchun2.m4a：電撃ブラックアウト）と 黒い 幕（キャンバス .fxpk：舞台の いちばん 上）。はじめの DIM（0.043）秒は 45% の 黒で うしろ（PUSH の 画面）が
+  //     うすく 見える → 真っ黒。まん中に 赤と 金の 横一本の 線（太く 明るい → 細く 暗く・LINE（0.243）秒で 消える）と まん中の 星の 形の 光（gkLine：激馬熱馬と 同じ 太さ・色）
+  //   ・真っ黒の 下で 押したあとの 幕（ボードの 入れもの）に 入れかえる（DIM 秒）→ 真っ暗の まま DARK（1.67）秒（音が プツンと 切れる 時）→ 黒い 幕を FADE（0.12）秒で 消す
+  //   ・動画：超神様的中は DARK 秒に 流しはじめる（プツンで 金の 爆発から）。神様極的中は 動画の はじめの 真っ暗（LEAD.gk＝0.5秒）を プチュンの 真っ暗に 重ねる
+  //     ＝ DARK − 0.5 秒に 流しはじめて、プツンと 同時に 顔が 暗闇から。動画が ない・読めない ときは DARK 秒に さいごの 1まい（→ 1.3秒 ボード）
+  //   ・プチュンの 間（pk 1）は 動画の 知らせ（playing・error）を 見ない（タップの 中で 起こした 動画の 知らせ）。動画を 流しはじめたら pk 2
+  //   ・音：動画の 音は 動画が 動きだした 時から（プチュンの 音を 止めずに 重ねる）。控えめ・視差効果を減らす ときは プチュンなし（いままで どおり すぐ さいごの 1まい）
+  const PKT = A.t.PK || null, PK_FILM = { sgd: 'sgd_film', gk: 'gk_film' };
+  const pkOn = k => !!(PKT && PK_FILM[k]) && !calm();
+  const gkLine = (() => {                 // 線（tc/tc_fx.js の gkAt・gkLine と 同じ 中身：test_v250 が くらべる）
+    const GK = { line: PKT ? PKT.LINE : 0 }, GKL = PKT ? PKT.L : [[0, 0, 0, 0, 0], [1, 0, 0, 0, 0]], TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    function gkAt(u) {                    // u 秒の 線の 形（コマの 間は なめらかに つなぐ）。おわって いれば null
+      if (!(u >= 0) || u >= GK.line) return null;
+      let i = 0; while (i + 2 < GKL.length && u >= GKL[i + 1][0]) i++;
+      const a = GKL[i], b = GKL[i + 1], q = clamp((u - a[0]) / (b[0] - a[0]), 0, 1);
+      return [1, 2, 3, 4].map(j => a[j] + (b[j] - a[j]) * q);
+    }
+    function gkLine(q, cx, cy, hw, u) {
+      const L = gkAt(u); if (!L) return 0;
+      const k = hw * 2 / 582, I = L[2], ht = Math.max(1.5, L[1] * k * 0.58), a = clamp(L[0] / (L[1] * 1.16), 0.05, 0.9) / 2, r = Math.max(1, L[3] * k);
+      q.save(); q.globalCompositeOperation = 'lighter';
+      let gr = q.createLinearGradient(0, cy - ht, 0, cy + ht);      // 線：外＝赤 → 金 → 芯は 白っぽい 金
+      gr.addColorStop(0, 'rgba(255,24,16,0)'); gr.addColorStop(0.5 - a, `rgba(255,44,24,${0.55 * I})`); gr.addColorStop(0.5 - a * 0.5, `rgba(255,176,48,${0.9 * I})`); gr.addColorStop(0.5, `rgba(255,246,206,${I})`);
+      gr.addColorStop(0.5 + a * 0.5, `rgba(255,176,48,${0.9 * I})`); gr.addColorStop(0.5 + a, `rgba(255,44,24,${0.55 * I})`); gr.addColorStop(1, 'rgba(255,24,16,0)');
+      q.fillStyle = gr; q.fillRect(cx - hw, cy - ht, hw * 2, ht * 2);
+      const F = Math.min(1, I * 1.6);      // まん中の 光：丸い 光 ＋ 横・たて・ななめの すじ（星の 形）
+      gr = q.createRadialGradient(cx, cy, 0, cx, cy, r * 2.3);
+      gr.addColorStop(0, `rgba(255,252,236,${F})`); gr.addColorStop(0.3, `rgba(255,214,110,${0.85 * F})`); gr.addColorStop(0.62, `rgba(255,70,30,${0.4 * F})`); gr.addColorStop(1, 'rgba(255,30,16,0)');
+      q.fillStyle = gr; q.beginPath(); q.arc(cx, cy, r * 2.3, 0, TAU); q.fill();
+      for (const [rot, len, wd, al] of [[0, 6.4, 0.36, 0.9], [Math.PI / 2, 2.4, 0.3, 0.8], [-0.62, 3.4, 0.24, 0.6]]) {
+        q.save(); q.translate(cx, cy); q.rotate(rot); q.scale(len, wd);
+        const sg = q.createRadialGradient(0, 0, 0, 0, 0, r); sg.addColorStop(0, `rgba(255,250,224,${al * F})`); sg.addColorStop(0.5, `rgba(255,190,70,${0.5 * al * F})`); sg.addColorStop(1, 'rgba(255,60,24,0)');
+        q.fillStyle = sg; q.beginPath(); q.arc(0, 0, r, 0, TAU); q.fill(); q.restore();
+      }
+      q.restore(); return I;
+    }
+    return gkLine;
+  })();
+  function pkLater(fn, ms) { const me = cur, t = setTimeout(() => { if (cur === me) fn(); }, ms); cur.pkT.push(t); }   // プチュンの 時計（動画の 時計〈clearTimers〉では 消さない）
+  function pkDraw(p, u) {                 // u 秒め：黒（はじめの DIM 秒は 45%）＋ 赤と 金の 線（舞台の まん中：390×844 の 195, 422）
+    const g = p.g; if (!g) return;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, p.cv.width, p.cv.height); g.setTransform(p.s, 0, 0, p.s, 0, 0);
+    g.fillStyle = `rgba(0,0,0,${u < PKT.DIM ? 0.45 : 1})`; g.fillRect(0, 0, 390, 844);
+    gkLine(g, 195, 422, 195, u);
+  }
+  function pkTap(k) {                     // PUSH を 押した 瞬間（タップの 中）
+    const me = cur, cv = document.createElement('canvas');
+    const fk = parseFloat(cur.stage.style.getPropertyValue('--fxk')) || 1, s = Math.max(1, Math.min(3, (window.devicePixelRatio || 1) * fk));
+    cv.className = 'fxpk'; cv.setAttribute('aria-hidden', 'true'); cv.width = Math.round(390 * s); cv.height = Math.round(844 * s); cv.style.setProperty('--pkf', PKT.FADE + 's');
+    let g = null; try { g = cv.getContext('2d'); } catch (e) { g = null; }
+    const p = { cv: cv, g: g, s: s, t0: performance.now() };
+    cur.phase = 'reveal'; cur.pk = 1; cur.pkp = p;
+    cur.stage.appendChild(cv); pkDraw(p, 0);
+    sfx('gkp');                                                           // 激馬熱馬と 同じ 音（PUSH の 音は 止める）
+    const v = video(PK_FILM[k]); if (v && !v.error) wake(v);               // iPhone：タップの 中で 一度 動かして おく（あとで 再生できる ように）
+    const tick = () => { if (cur !== me || me.pkp !== p) return; const u = (performance.now() - p.t0) / 1000; pkDraw(p, u); if (u < PKT.LINE + .05) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    pkLater(() => paint(false), PKT.DIM * 1000);                          // 真っ黒の 下で 押したあとの 幕に 入れかえる
+    const lead = (PKT.LEAD && +PKT.LEAD[k]) || 0;
+    if (lead > 0) pkLater(() => pkFilm(k, true), Math.max(0, PKT.DARK - lead) * 1000);   // 神様極的中：動画の はじめの 真っ暗を プチュンの 真っ暗に 重ねる
+    pkLater(() => { pkEnd(); pkFilm(k, false); }, PKT.DARK * 1000);
+    emit('pchun');
+  }
+  function pkFilm(k, early) {             // 動画を 流しはじめる（early＝プチュンの 真っ暗の うち：読めて いる とき だけ）。ない・読めない → さいごの 1まい（sgdStill・gkStill）
+    if (!cur || cur.pk !== 1) return;
+    const v = video(PK_FILM[k]);
+    if (early && (!v || v.error)) return;
+    cur.pk = 2;
+    if (k === 'gk') gkGo(); else sgdGo();
+  }
+  function pkEnd() {                      // 音が プツンと 切れる 時：黒い 幕を すっと 消す（動画が もう 動いて いれば そのまま 見える・まだ なら 幕の 黒）
+    const p = cur && cur.pkp; if (!p) return;
+    cur.pkp = null; p.cv.classList.add('off');
+    setTimeout(() => { if (p.cv.parentNode) p.cv.parentNode.removeChild(p.cv); }, (PKT.FADE + .15) * 1000);
+    emit('dark');
+  }
   function onPlaying(name, v) {
-    if (!cur || cur.phase !== 'reveal' || cur.on) return;
+    if (!cur || cur.phase !== 'reveal' || cur.on || cur.pk === 1) return;   // 第4.250版：プチュンの 間（pk 1）は 見ない
     if (cur.kind === 'sgd' && name === 'sgd_film') {
       cur.on = 1; clearTimers();
-      sfx('sgd', v.currentTime || 0);
+      sfx('sgd', v.currentTime || 0, 0, !!cur.pk);                  // 第4.250版：プチュンの あとは プチュンの 音を 止めずに 重ねる
       v.classList.add('on'); const ov = sgdOv(); if (ov) ov.classList.add('go');
       emit('film');
-    } else if (cur.kind === 'sd' && name === 'nd_film' && cur.pre === 1) {   // 極ど的中の 入り：ノーマルど的中の 動画が 動きだした
-      cur.pre = 2; clearTimers();
-      sfx('nd', v.currentTime || 0, 0, true);                    // 押した 瞬間の 音（ndt）を 止めずに 重ねる
-      v.classList.add('on'); const ov = ndOv(); if (ov) ov.classList.add('go');
-      const me = cur; requestAnimationFrame(() => sdWatch(me, v));
-      later(sdBlack, Math.max(0, A.t.SDUP.AT - (v.currentTime || 0) + .6) * 1000);   // 時刻が 進まない 時の ため
-      emit('pre');
-    } else if (cur.kind === 'sd' && name === 'sd_film' && !(cur.pre && cur.pre < 4)) {
+    } else if (cur.kind === 'sd' && name === 'sd_film') {
       cur.on = 1; clearTimers();
       sfx('sd', v.currentTime || 0, 0, true);                    // 押した 瞬間の プチュンの 音（sdp）を 止めずに 重ねる
       v.classList.add('on'); const ov = sdOv(); if (ov) ov.classList.add('go');
       emit('film');
-    } else if (cur.kind === 'nd' && name === 'nd_film') {
-      cur.on = 1; clearTimers();
-      sfx('nd', v.currentTime || 0, 0, true);                    // 押した 瞬間の 音（ndt）を 止めずに 重ねる
-      v.classList.add('on'); const ov = ndOv(); if (ov) ov.classList.add('go');
-      emit('film');
     } else if (cur.kind === 'gk' && name === 'gk_film') {        // 第4.117版：神様極的中
       cur.on = 1; clearTimers();
-      sfx('gk', v.currentTime || 0, 0, true);                    // 押した 瞬間の 音（ndt）を 止めずに 重ねる
+      sfx('gk', v.currentTime || 0, 0, true);                    // 第4.250版：激馬熱馬の プチュンの 音（gkp）を 止めずに 重ねる（動画の はじめの 0.5秒は ほぼ 音なし）
       v.classList.add('on'); const ov = gkOv(); if (ov) ov.classList.add('go');
       emit('film');
     }
   }
-  function onError(name) {   // 読めなかったら さいごの 1まい ※仮
-    if (!cur || cur.phase !== 'reveal' || cur.on) return;
-    if (cur.kind === 'sgd') sgdStill();
-    else if (cur.kind === 'sd' && name === 'nd_film' && cur.pre && cur.pre < 3) sdBlack();       // 極ど的中の 入りの ノーマルの 動画が 読めない → すぐ ブラックアウト → 極ど的中
-    else if (cur.kind === 'sd' && name === 'sd_film' && !(cur.pre && cur.pre < 4)) sdStill();   // 極ど的中の 動画（入りの とちゅうは 極ど的中に なってから sdGo で）
-    else if (cur.kind === 'nd' && name === 'nd_film') ndStill();
+  function onError(name) {   // 読めなかったら さいごの 1まい ※仮。第4.250版：プチュンの 間（pk 1）は 見ない（プチュンの あとに 動画を 流す 時に v.error を 見る：pkFilm）
+    if (!cur || cur.phase !== 'reveal' || cur.on || cur.pk === 1) return;
+    if (cur.kind === 'sgd' && name === 'sgd_film') sgdStill();
+    else if (cur.kind === 'sd' && name === 'sd_film') sdStill();
     else if (cur.kind === 'gk' && name === 'gk_film') gkStill();
   }
-  function vidHidden() { if (!cur || !(cur.kind === 'sgd' || cur.kind === 'sd' || cur.kind === 'nd' || cur.kind === 'gk')) return; if ((cur.on === 1 || cur.pre === 2) && cur.v) { try { cur.v.pause(); } catch (e) { /* なし */ } } }
-  function vidBack() { if (!cur || !(cur.on === 1 || cur.pre === 2) || !cur.v) return; try { const p = cur.v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* なし */ } }
+  function vidHidden() { if (!cur || !(cur.kind === 'sgd' || cur.kind === 'sd' || cur.kind === 'gk')) return; if (cur.on === 1 && cur.v) { try { cur.v.pause(); } catch (e) { /* なし */ } } }
+  function vidBack() { if (!cur || cur.on !== 1 || !cur.v) return; try { const p = cur.v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* なし */ } }
 
   // ---------- 出す ----------
   // 舞台（390×844）を 画面に 入る 大きさに（縦横の 比は 変えない・1倍に 近ければ 1倍＝字が ぼけない）※仮
   function fit() { if (!cur) return; let k = Math.min(window.innerWidth / 390, window.innerHeight / 844); if (!isFinite(k) || k <= 0) k = 1; if (Math.abs(k - 1) < .03) k = 1; cur.stage.style.setProperty('--fxk', k.toFixed(4)); }
-  // 出る 前に 絵を 読んで おく（紫電と ノーマルど的中と 超神様と 神様極的中の さいごの 1まい・動画）
+  // 出る 前に 絵を 読んで おく（紫電と 超神様と 神様極的中の さいごの 1まい・動画）
   function preload(kind) {
     ready(NEED[kind]);                                                   // 第4.109版：その 演出の 音だけ 読んで ほどく
-    const names = kind === 'sd' ? A.art.sd : kind === 'nd' ? A.art.nd : kind === 'gk' ? (A.art.gk || []) : kind === 'sgd' ? A.art.sgd : [];
+    const names = kind === 'sd' ? A.art.sd : kind === 'gk' ? (A.art.gk || []) : kind === 'sgd' ? A.art.sgd : [];
     try { names.forEach(f => { const im = new Image(); im.src = f; }); } catch (e) { /* なし */ }
     if (kind === 'sgd') video('sgd_film');
-    if (kind === 'sd') { video('sd_film'); video('nd_film'); }          // 第4.77版：極ど的中は ノーマルど的中の 動画から 入る
-    if (kind === 'nd') video('nd_film');
+    if (kind === 'sd') video('sd_film');                                 // 第4.250版：極ど的中は ノーマルど的中の 動画から 入らない（押した 瞬間に プチュン → この 動画）
     if (kind === 'gk') video('gk_film');                                 // 第4.117版：神様極的中
   }
   function open(kind, spec, supers, bigs, quiet, direct, trig) {
@@ -537,7 +557,7 @@
     const stage = document.createElement('div'); stage.className = 'fxs' + (calm() ? ' calm' : '');
     ov.appendChild(stage); document.body.appendChild(ov);
     document.documentElement.classList.add('fxon');
-    cur = { kind: kind, spec: spec || {}, supers: supers || [], bigs: bigs || [], trig: trig || null, ov: ov, stage: stage, quiet: !!quiet, phase: '', theme: null, pz: 1, timers: [], on: 0, pre: 0, sdHtml: '', v: null };
+    cur = { kind: kind, spec: spec || {}, supers: supers || [], bigs: bigs || [], trig: trig || null, ov: ov, stage: stage, quiet: !!quiet, phase: '', theme: null, pz: 1, timers: [], on: 0, pk: 0, pkp: null, pkT: [], v: null };
     fit(); window.addEventListener('resize', fit);
     try { if (WL() && WL().lockZoom) WL().lockZoom(true); } catch (e) { /* なし */ }
     if (!quiet) preload(kind);
@@ -547,9 +567,9 @@
   // PUSH の 大きさの 段（第4.60版・まさちゃん「的中ボタンは今まで通り／ど的中ボタンは、的中ボタンより一回り大きく／ど的中ボタン以降は、ど的中ボタンもう一回り大きく、虹色にして！」※仮）
   // 的中 1.0・デカ的中 1.2・ど的中 1.4・超神様と 神様極的中 1.6＋虹色。画面（390px）に おさまる ように 幅と 高さで 頭打ち（マスター帯の 300px の PUSH は 1.24 まで）
   // 第4.117版：神様極的中は 超神様と 同じ 虹色の 1.6倍（まさちゃん「金のpushボタンはいらない！今まで通りでいいよ！」）
-  const PZ = { hit: 1, big: 1.2, sd: 1.4, nd: 1.4, sgd: 1.6, gk: 1.6 };
+  const PZ = { hit: 1, big: 1.2, sd: 1.4, sgd: 1.6, gk: 1.6 };
   const RBW = { sgd: 1, gk: 1 };
-  const PLABEL = { big: 'デカ的中ボタン', sd: 'ど的中ボタン', nd: 'ど的中ボタン', sgd: '超神様的中ボタン', gk: '神様極的中ボタン' };
+  const PLABEL = { big: 'デカ的中ボタン', sd: 'ど的中ボタン', sgd: '超神様的中ボタン', gk: '神様極的中ボタン' };
   // 壁紙の テーマの PUSH（なければ いつもの 赤い PUSH）＋ 影 ＋「タップ！」
   function pboxHTML(th, label) {
     const pc = th ? ' ' + th.pc : '';
@@ -649,37 +669,31 @@
     if (!cur) return;
     try { if (window.TengelBoard && window.TengelBoard.decorate) window.TengelBoard.decorate(cur.stage, { kind: cur.kind, quiet: cur.quiet, calm: calm(), spec: cur.spec, item: cur.bcItem || '', streak: cur.bcStreak }); } catch (e) { /* 飾りなしで 出す */ }
   }
+  // 押した とき（PUSH を タップ・ためしは すぐ）。第4.250版：超神様的中・神様極的中は 激馬熱馬の プチュンから（pkTap：DIM 秒で 下の paint）。ほかは すぐ 幕を 出して 演出を 動かす
   function reveal() {
     if (!cur || cur.phase === 'reveal') return;
+    if (!cur.quiet && pkOn(cur.kind)) { pkTap(cur.kind); return; }
+    paint(true);
+  }
+  // 押したあとの 幕（ボードの 入れもの）を 出す。start＝演出（動画・音）も 動かす（プチュンの あとは pkFilm が 動画を 流す）
+  function paint(start) {
+    if (!cur) return;
     const k = cur.kind, rows = rowsHTML(cur.spec, k, cur.supers, cur.bigs, cur.trig);
     const th = !cur.quiet && (k === 'hit' || k === 'big') ? (cur.theme || null) : null;
     let tpl = th && k === 'hit' ? A.reveal.hit_t.split('{{PC}}').join(' ' + th.pc).replace('{{PRESSED}}', th.push.pressed).replace('{{BURST}}', th.push.burst) : A.reveal[cur.quiet ? 'miss' : k];
     if (!cur.quiet && k === 'big') tpl = tpl.split('{{PC}}').join(th ? ' ' + th.pc : '').replace('{{PRESSED}}', th ? th.push.pressed : '').replace('{{BURST}}', th ? th.push.burst : '').replace('{{PZ}}', String(cur.pz || 1.2));   // 押された PUSH も そのテーマの 形・同じ 大きさ
     let html = tpl.replace('{{BOARD}}', boardHTML(k, cur.spec, cur.supers, cur.bigs, rows.html, cur.trig)).replace('{{N}}', String(Math.max(1, rows.n)));
     if (cur.quiet) html = html.replace('class="ov miss"', 'class="ov miss quiet"');
-    if (k === 'sd' && !cur.quiet && !calm() && A.reveal.nd && A.films && A.films.nd_film) {   // 第4.77版：極ど的中は ノーマルど的中の 幕と 動画から（白い 光に つつまれた 瞬間に プチュン）
-      cur.sdHtml = html; cur.pre = 1;
-      html = A.reveal.nd.replace('{{BOARD}}', '').replace('{{N}}', '1');
-    }
-    // 第4.79版（まさちゃん「タップ感が足りないから、タップ画面とは別にして欲しい！ タップ感が分かるようにして！」）：ノーマルど的中・極ど的中の 入りは
-    // PUSH の 画面とは 別の 押した 画面（.ndt）：押された PUSH（デカ的中と 同じ：そのテーマの 形・同じ 大きさ）が ポチッと へこむ・うすい 光の 輪 → 暗く → 動画（「やりすぎには気をつけて！」：爆発なし）
-    const tapScr = !cur.quiet && (k === 'nd' || k === 'gk' || cur.pre);                     // 第4.117版：神様極的中も 同じ 押した 画面
-    if (tapScr) { const t2 = cur.theme || null; html = html.split('{{PC}}').join(t2 ? ' ' + t2.pc : '').replace('{{PRESSED}}', t2 ? t2.push.pressed : '').replace('{{BURST}}', t2 ? t2.push.burst : '').replace('{{PZ}}', String(cur.pz || 1.4)); }
+    // 第4.250版：ノーマルど的中・極ど的中の 入りと 神様極的中の 押した 画面（.ndt：第4.79版〜）は なし（極ど的中は 青白い プチュン・超神様と 神様極的中は 激馬熱馬の プチュン が 押した 瞬間）
     cur.stage.innerHTML = html;
-    if (cur.art && !cur.quiet) {                                                           // 第4.148版：押された PUSH も 同じ 絵（へこむ 動きは 今までの まま）
-      artOn(cur.stage.querySelector('.pressed'), cur.art, true);
-      const nt = cur.stage.querySelector('.ndt');
-      if (nt) { nt.classList.add('pimb'); nt.style.setProperty('--pw', cur.art.w + 'px'); nt.style.setProperty('--ph', cur.art.h + 'px'); }
-    }
-    if (tapScr && !calm()) sfx('ndt');                                                     // 押した 瞬間の 音（ポチッ・トンッ・キラン：動画を 待たない）
+    if (cur.pkp) cur.stage.appendChild(cur.pkp.cv);                                         // 第4.250版：プチュンの 黒い 幕は いちばん 上の まま（真っ黒の 下で 入れかえた）
+    if (cur.art && !cur.quiet) artOn(cur.stage.querySelector('.pressed'), cur.art, true);   // 第4.148版：押された PUSH も 同じ 絵（へこむ 動きは 今までの まま）
     cur.phase = 'reveal'; cur.ov.classList.add('rv');
     boardCustom();
-    if (!cur.quiet && k !== 'miss') {
-      if (k === 'sgd') sgdGo();
-      else if (k === 'sd' && cur.pre) sdPre();                                              // 第4.77版：ノーマルど的中の 動画 → ブラックアウト → 極ど的中
+    if (start && !cur.quiet && k !== 'miss') {
+      if (k === 'sgd') sgdGo();                                                             // 控えめ（プチュン なし）：すぐ さいごの 1まい
       else if (k === 'sd') { if (!calm()) sfx('sdp'); sdGo(); }                           // 第4.71版：押した 瞬間に プチュンの 音 → 動画（音は 動画が 動きだした 時から 重ねる）
-      else if (k === 'nd') ndGo();                                                          // 第4.77版：ノーマルど的中（押すと 1秒 真っ暗 → 動画・音は 動画が 動きだした 時から）
-      else if (k === 'gk') gkGo();                                                          // 第4.117版：神様極的中（押した 画面 → 動画 → 12秒で ボード）
+      else if (k === 'gk') gkGo();                                                          // 控えめ（プチュン なし）：すぐ さいごの 1まい
       else sfx(SND[k][1]);
     }
     emit('reveal');
@@ -688,7 +702,7 @@
     hush();
     if (!cur) return;
     const c = cur; cur = null;
-    c.timers.forEach(clearTimeout);
+    c.timers.forEach(clearTimeout); (c.pkT || []).forEach(clearTimeout);   // 第4.250版：プチュンの 時計も
     park(c.v);
     window.removeEventListener('resize', fit);
     if (c.ov.parentNode) c.ov.parentNode.removeChild(c.ov);
@@ -915,7 +929,7 @@
     const stage = document.createElement('div'); stage.className = 'fxs mem' + (calm() ? ' calm' : '');
     ov.appendChild(stage); document.body.appendChild(ov);
     document.documentElement.classList.add('fxon');
-    cur = { kind: k, spec: spec, supers: d.supers, bigs: d.bigs, trig: d.trig, ov: ov, stage: stage, quiet: true, phase: 'mem', theme: null, pz: 1, timers: [], on: 0, pre: 0, sdHtml: '', v: null, mem: { v: v, frame: frame } };
+    cur = { kind: k, spec: spec, supers: d.supers, bigs: d.bigs, trig: d.trig, ov: ov, stage: stage, quiet: true, phase: 'mem', theme: null, pz: 1, timers: [], on: 0, pk: 0, pkp: null, pkT: [], v: null, mem: { v: v, frame: frame } };
     fit(); window.addEventListener('resize', fit);
     try { if (WL() && WL().lockZoom) WL().lockZoom(true); } catch (e) { /* なし */ }
     const rows = rowsHTML(spec, k, d.supers, d.bigs, d.trig);
@@ -933,9 +947,10 @@
   window.TengelFx = {
     on: true, T: A.t, decide: decide, show: show, preview: preview, sample: sample, close: close, prime: prime, get: () => Object.assign({}, S), set: set, calm: calm, reduced: reduced, unlock: unlock,
     audio: () => (S.sound ? actx() : null),
-    current: () => (cur ? { kind: cur.kind, phase: cur.phase, quiet: cur.quiet, theme: cur.theme ? cur.theme.tid : null, film: cur.on, pre: cur.pre, pz: cur.pz, art: cur.art ? cur.art.src : '' } : null),
+    current: () => (cur ? { kind: cur.kind, phase: cur.phase, quiet: cur.quiet, theme: cur.theme ? cur.theme.tid : null, film: cur.on, pk: cur.pk, pz: cur.pz, art: cur.art ? cur.art.src : '' } : null),
     tap: () => { if (cur && cur.phase === 'push') reveal(); }, sfxState: () => ({ ctx: !!SX.ctx, fetched: SX.fetched, playing: !!SX.src, more: SX.more.length, keys: Object.keys(SX.raw), bufs: Object.keys(SX.buf) }),
     video: video, _rand: null,
+    pkFrame: (cv, u) => { if (!cv || !PKT || !cv.getContext) return false; pkDraw({ cv: cv, g: cv.getContext('2d'), s: cv.width / 390 }, +u || 0); return true; },   // 第4.250版：ためす 用（プチュンの u 秒めを cv に 描く：test_fx_flash・test_v250）
     memory: memory, memKind: memKind, memFrame: memFrame, memInfo: () => (cur && cur.mem ? Object.assign({}, cur.mem) : null)
   };
   css();

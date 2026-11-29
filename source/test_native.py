@@ -37,7 +37,7 @@ import sys
 if sys_path_k not in sys.path: sys.path.insert(0, sys_path_k)
 from build_fx import FILMS as FX_FILMS      # 動画の ファイル名（第4.162版：超神様は 新しい 動画 sgd_film2.mp4・昇格の 動画 spg_up は なし）
 import kami_super as SGT                    # 超神様の 動画の 長さ（FILM）と ボードの 時（RES）：第4.162版 12.83秒・12.93秒（前は 14.23秒・14.33秒）
-for f in ('sgd_film', 'sd_film', 'nd_film', 'gk_film'):   # 第4.70版〜：紫電の 動画も・第4.77版：ノーマルど的中の 動画も・第4.117版：神様極的中の 動画も
+for f in ('sgd_film', 'sd_film', 'gk_film'):   # 第4.70版〜：紫電の 動画も・第4.117版：神様極的中の 動画も（第4.250版：ノーマルど的中の 動画は アプリに ない）
     src = FX_FILMS[f][:-4]                                 # もとの 名前（sgd_film2 など）。小さな webm は その 名前で とっておく（動画を 作り直したら 作り直す）
     mp4, webm = os.path.join(adir('fx_assets'), src + '.mp4'), os.path.join(FILMS_DIR, src + '.webm')   # 第4.146版：アプリに 入れる フォルダ（軽い 版 ios/lite/… が あれば そちら：assets_dir.py）
     if not os.path.exists(webm) and os.path.exists(mp4) and shutil.which('ffmpeg'):
@@ -466,7 +466,7 @@ try:
         # ---- 的中ボタン（第3弾・10章）：単勝・馬単の当たり（3連単なし）→ 的中の PUSH → タップ → いつものボード（券種ごとの結果・お金なし）→ とじる ----
         ov = pg.locator('#fxOv')
         sx = pg.evaluate('TengelFx.sfxState()')
-        check(ov.count() == 1 and ov.locator('.fxs .ov .push').count() == 1 and ov.locator('.push.big').count() == 0 and pg.evaluate('TengelFx.current()') == {'kind': 'hit', 'phase': 'push', 'quiet': False, 'theme': None, 'film': 0, 'pre': 0, 'pz': 1, 'art': 'pb_default.webp' if PIC else ''} and ov.locator('.push.pim .pimg').count() == (1 if PIC else 0) and pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__zoom').pop().get('lock') is True,
+        check(ov.count() == 1 and ov.locator('.fxs .ov .push').count() == 1 and ov.locator('.push.big').count() == 0 and pg.evaluate('TengelFx.current()') == {'kind': 'hit', 'phase': 'push', 'quiet': False, 'theme': None, 'film': 0, 'pk': 0, 'pz': 1, 'art': 'pb_default.webp' if PIC else ''} and ov.locator('.push.pim .pimg').count() == (1 if PIC else 0) and pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__zoom').pop().get('lock') is True,
               f'保存 → 的中の PUSH が出る（3連単なしの当たり＝的中・第4.148版：絵が あれば「いつもの」の 絵）・拡大は止める（{pg.evaluate("TengelFx.current()")}）')
         check(sx['ctx'] and sx['fetched'] and 'sfx_hit_push.m4a' in pg.evaluate("performance.getEntriesByType('resource').map(e => e.name).join()"), f'「結果を保存」を押したときに音の準備（AudioContext・音のファイルを読む）（{sx}）')
         # 第4.109版：保存の たびに 音 15こ・動画 4本・絵 ぜんぶを 読むのを やめた → PUSH の 音 3こ ＋ 出す 演出（的中）の 音だけ・動画は 作らない
@@ -536,7 +536,7 @@ try:
         check(ov.count() == 1 and 'k-hit' in ov.get_attribute('class') and 'mem' in ov.get_attribute('class') and mo.count() == 1 and ov.locator('.push').count() == 0 and ov.locator('.rays').count() == 1
               and ov.locator('.memhd .mlab').inner_text() == '思い出のレース' and ymd9 in ov.locator('.memhd .mname').inner_text() and '9R' in ov.locator('.memhd .mname').inner_text()
               and ov.locator('.rb.hit .bh').inner_text() == '的中！' and ov.locator('.rb .brows li').count() == 2 and ov.locator('.close').inner_text() == '閉じる'
-              and pg.evaluate('TengelFx.current()') == {'kind': 'hit', 'phase': 'mem', 'quiet': True, 'theme': None, 'film': 0, 'pre': 0, 'pz': 1, 'art': ''} and pg.evaluate('TengelFx.memInfo()') == {'v': 'a', 'frame': 'hit'}
+              and pg.evaluate('TengelFx.current()') == {'kind': 'hit', 'phase': 'mem', 'quiet': True, 'theme': None, 'film': 0, 'pk': 0, 'pz': 1, 'art': ''} and pg.evaluate('TengelFx.memInfo()') == {'v': 'a', 'frame': 'hit'}
               and pg.evaluate('window.__fxEv') == ['memory:hit'] and pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__zoom').pop().get('lock') is True,
               f'思い出の 行を 押す → 思い出ボード：PUSH なし・的中の 形（光の筋・いつもの ボード「的中！」券種 2行）・上に「思い出のレース」と レース名・合図 memory・拡大は 止める（{pg.evaluate("TengelFx.current()")}）')
         check(mx.count() == 1 and all(w in mxt for w in ('日付', ymd9, 'レース', '9R', '買い目', '18点', '単勝', '3点', '馬単', '15点', '結果', '1着 6（1番人気）', '2着 2（2番人気）', '3着 10（3番人気）', '的中', '金額', '購入 1,800円', '回収 1,360円', '−440円'))
@@ -744,8 +744,8 @@ try:
                 GONE.append(pg.evaluate("(a) => { const k = TengelFx.show(Object.assign({ force: a[0] }, a[1])); const c = TengelFx.current(); const r = k + '/' + c.kind + '/' + document.querySelector('#fxOv').className.split(' ')[0]; TengelFx.close(); return r; }", [kd, spec([11, 8, 2])])); pg.wait_for_timeout(60)
         pg.evaluate("TengelFx.set({ effects: true })")
         fxb = pg.evaluate("(() => { const A = window.__FX; return { reveal: Object.keys(A.reveal).sort(), sfx: Object.keys(A.sfx).sort(), films: Object.keys(A.films).sort(), art: Object.keys(A.art).sort(), t: Object.keys(A.t).sort(), sg: Object.keys(A.t.SG).sort(), css: ['.pm ', '.zp', '.spu', '.spz', 'pm_'].filter(x => A.css.includes(x)), names: [A.films.sgd_film, A.art.sgd[0], A.sfx.sgd] }; })()")
-        check(GONE == ['sd/sd/k-sd', 'sgd/sgd/k-sgd'] * 2 and fxb == {'reveal': ['big', 'gk', 'hit', 'hit_t', 'miss', 'nd', 'sd', 'sgd'], 'sfx': ['big', 'big_push', 'fz_push', 'gk', 'hit', 'hit_push', 'nd', 'ndt', 'sd', 'sdp', 'sgd'],
-                                                                         'films': ['gk_film', 'nd_film', 'sd_film', 'sgd_film'], 'art': ['gk', 'nd', 'sd', 'sgd'], 't': ['GK', 'GKB', 'GKS', 'ND', 'NDS', 'R', 'SD', 'SDS', 'SDUP', 'SG'],
+        check(GONE == ['sd/sd/k-sd', 'sgd/sgd/k-sgd'] * 2 and fxb == {'reveal': ['big', 'gk', 'hit', 'hit_t', 'miss', 'sd', 'sgd'], 'sfx': ['big', 'big_push', 'fz_push', 'gk', 'gkp', 'hit', 'hit_push', 'sd', 'sdp', 'sgd'],      # 第4.250版：ノーマルど的中（nd・ndt）なし・激馬熱馬の プチュン（gkp・PK）
+                                                                         'films': ['gk_film', 'sd_film', 'sgd_film'], 'art': ['gk', 'sd', 'sgd'], 't': ['GK', 'GKB', 'GKS', 'PK', 'R', 'SD', 'SDS', 'SG'],
                                                                          'sg': ['FILM', 'RES', 'STILL_BOARD', 'STILL_FROM', 'STILL_WAIT', 'WAIT_MAX'], 'css': [], 'names': ['sgd_film2.mp4', 'sgd_last2.webp', 'sfx_sgd2.m4a']}
               and pg.evaluate("window.__FX.t.SG.FILM") == 12.8333 and pg.evaluate("window.__FX.t.SG.RES") == 12.9333,
               f'第4.162版：プレミアムど的中・超プレミアム神様的中は なし（決めて 出すと 極ど的中〈第4.165版：ノーマルど的中も なし〉・超神様的中に なる：{GONE}）・押したあと／音／絵／昇格の 動画／CSS は 束に ない・超神様の 動画は 新しい もの（12.83秒・ボード 12.93秒：{fxb["names"]}）')
@@ -773,11 +773,14 @@ try:
         pg.evaluate('TengelFx.prime()')
         check(pg.locator('#fxVh video[data-film=sgd_film]').count() == 1 and pg.evaluate("document.querySelector('#fxVh video').preload") == 'auto' and pg.evaluate("document.querySelector('#fxVh video').muted") is True, '超神様の 動画は 出る 前に <video>（muted・playsinline・preload=auto）を 作って 読んでおく')
         pg.evaluate('TengelFx.tap()')
+        pk0 = pg.evaluate("(() => ({ pk: TengelFx.current().pk, cv: !!document.querySelector('#fxOv canvas.fxpk'), film: TengelFx.current().film }))()")
+        check(pk0 == {'pk': 1, 'cv': True, 'film': 0}, f'第4.250版：超神様的中は 押すと まず 激馬熱馬の プチュン（黒い 幕と 赤金の 線：音が プツンと 切れる 1.67秒まで）（{pk0}）')
         if HAVE_FILMS:
             pg.wait_for_function("() => (TengelFx.current() || {}).film === 1", timeout=6000)
             v = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv.on'); return v ? { paused: v.paused, t: v.currentTime, cls: v.className } : null; })()")
-            check(v is not None and v['paused'] is False and pg.locator('#fxOv .ov.sgd.go').count() == 1 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd')).backgroundColor") == 'rgba(0, 0, 0, 0)' and 'film:sgd' in pg.evaluate('window.__fxEv'),
-                  f'超神様的中：押すと 動画が 舞台で 動きだす（playing）→ go（幕が すきとおる・音と ボードの 時計は ここから）（{v}）')
+            check(v is not None and v['paused'] is False and pg.locator('#fxOv .ov.sgd.go').count() == 1 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd')).backgroundColor") == 'rgba(0, 0, 0, 0)' and 'film:sgd' in pg.evaluate('window.__fxEv')
+                  and (lambda ev: all(x in ev for x in ('pchun:sgd', 'dark:sgd', 'film:sgd')) and ev.index('pchun:sgd') < ev.index('dark:sgd') < ev.index('film:sgd'))(pg.evaluate('window.__fxEv')),
+                  f'超神様的中：プチュン（pchun）→ 音が 切れる 時（dark）→ 動画が 舞台で 動きだす（playing）→ go（幕が すきとおる・音と ボードの 時計は ここから）（{v}）')
             check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .hb')).opacity") == '0', '動画の 間は ボードは まだ 見えない（12.93秒から：第4.162版）')
             pg.wait_for_timeout(int((SGT.RES + 1.27) * 1000))   # ボード 12.93秒 →「とじる」13.38＋0.24＋0.3秒（第4.162版。前は 14.33秒・14.78秒）
             v2 = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv'); return { ended: v.ended || v.paused, t: Math.round(v.currentTime * 10) / 10 }; })()")
@@ -788,42 +791,31 @@ try:
         check(pg.locator('#fxOv').count() == 0 and pg.locator('#fxVh video[data-film=sgd_film]').count() == 1 and pg.locator('#fxVh video[data-film=spg_up]').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0 && !v.className)"), '（第4.162版：昇格の 動画 spg_up は もう ない）「閉じる」→ 動画は 止めて 初めに 戻して 置き場へ（動画は 出す 演出の 分だけ 作る）')
         # 動画が 読めない 時（ファイルが ない）→ さいごの 1まい → 1.3秒 ボード
         pg.evaluate("window.__FX.films = { sgd_film: 'nai_sgd_film.webm' }")   # ない 名前 → error → still
-        pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'spg' }, s))", spec([11, 8, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(1200)
+        pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'spg' }, s))", spec([11, 8, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(2000)      # 第4.250版：プチュン（1.67秒）の あとに さいごの 1まい
         cst2 = pg.evaluate('TengelFx.current()')
         check(cst2['kind'] == 'sgd' and cst2['film'] == 2 and pg.locator('#fxOv .ov.sgd.still').count() == 1 and pg.locator('#fxOv .ov.spz, #fxOv .ov.spg, #fxOv video.spu').count() == 0, f'動画が 読めない（force は 前の 超プレミアム神様的中 → 超神様的中に なる）→ 最後の 1枚 → ボード（{cst2}）')
-        pg.wait_for_timeout(1400)   # 押して 2.6秒（さいごの 1まい → 1.3秒 ボード → 1.6秒 見出し → 1.7秒 帯）
+        pg.wait_for_timeout(1900)   # 押して 3.9秒（プチュン 1.67秒 → さいごの 1まい → 1.3秒 ボード → 1.6秒 見出し → 1.7秒 帯）
         bh2 = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.sgd .rb .bh'), z = document.querySelector('#fxOv .ov.sgd .rb .zrib'); const s = getComputedStyle(e); return { op: s.opacity, vis: s.visibility, t: e.innerText, rib: z ? getComputedStyle(z).opacity : null, ribt: z ? z.innerText.replace(/\\s+/g, '') : null }; })()")
         check(bh2['op'] == '1' and bh2['vis'] == 'visible' and bh2['t'] == '超神様的中！！！' and bh2['rib'] == '1' and bh2['ribt'] == '超大穴11大穴8が3連単に！', f'最後の 1枚の ときの ボードの 見出し「超神様的中！！！」と 帯は ボードと 一緒に 出る（ど的中の 7.2秒を 待たない）（{bh2}）')
         pg.evaluate('TengelFx.close()')
         # 第4.71版：紫電は 押した 瞬間に プチュン（CSS・動画を 待たない）→ 動画（sd_film）が 動きだしたら go（幕が すきとおる）→ 10.05秒 ボード／読めない → さいごの 1まい（still）→ 1.3秒 ボード
-        # 第4.77版：極ど的中（紫電）は ノーマルど的中の 幕と 動画（nd_film・音 nd）から 入る → 動画の 5.34秒（白い 光に つつまれた 瞬間）で すぐ 極ど的中（プチュン → sd_film → 10.05秒 ボード）
-        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm', nd_film: 'nd_film.webm' }")
-        HAVE_SD = pg.evaluate("Promise.all(['sd_film.webm', 'nd_film.webm'].map(u => fetch(u, { method: 'HEAD' }).then(r => r.ok).catch(() => false))).then(a => a.every(x => x))")
+        # 第4.77版〜第4.249版：極ど的中は ノーマルど的中の 幕と 動画（nd_film・音 nd）から 入って いた →
+        # 第4.250版（まさちゃん 2026/11/29 21:00「極ど的中の演出のプチュンの前消せる？」）：入りを 消した ＝ 押した 瞬間に プチュン（第4.71版の 形）。ノーマルど的中の 幕・動画・音は アプリに ない
+        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm' }")
+        HAVE_SD = pg.evaluate("fetch('sd_film.webm', { method: 'HEAD' }).then(r => r.ok).catch(() => false)")
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", spec([11, 6, 2], [('馬単', '的中', [[11, 6]])])); pg.wait_for_timeout(300)
-        check(pg.locator('#fxVh video[data-film=sd_film]').count() == 1 and pg.evaluate("document.querySelector('#fxVh video[data-film=sd_film]').preload") == 'auto'
-              and pg.locator('#fxVh video[data-film=nd_film]').count() == 1 and pg.evaluate("document.querySelector('#fxVh video[data-film=nd_film]').preload") == 'auto',
-              '極ど的中（紫電）の 動画と 入りの ノーマルど的中の 動画も 出る 前に <video>（preload=auto）を 作って 読んでおく（第4.70版・第4.77版）')
-        pg.evaluate("window.__fxEv = []; window.__fxT = {}; document.addEventListener('tengel:fx', e => { if (!window.__fxT[e.detail.phase]) window.__fxT[e.detail.phase] = performance.now(); })")
-        pg.evaluate("window.__fxT0 = performance.now()"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(120)
-        pr0 = pg.evaluate("(() => { const o = document.querySelector('#fxOv .ov.nd'); const h = o && o.querySelector('.hb'); const pr = o && o.querySelector('.ndt .pzw .pressed'); const a = pr && pr.getAnimations ? pr.getAnimations().filter(x => x.animationName && x.animationName.endsWith('ndtP')) : []; return { nd: !!o, sd: !!document.querySelector('#fxOv .ov.sd'), pc: document.querySelectorAll('#fxOv .pc').length, hb: !h || getComputedStyle(h).visibility === 'hidden' || getComputedStyle(h).opacity === '0', pre: (TengelFx.current() || {}).pre, push: document.querySelectorAll('#fxOv .pbox .push').length, press: a.length === 1 && a[0].playState === 'running', ring: document.querySelectorAll('#fxOv .ov.nd .ndt .ndtr').length, bx: document.querySelectorAll('#fxOv .ov.nd .ndt .bx').length }; })()")
-        check(pr0['nd'] and not pr0['sd'] and pr0['pc'] == 0 and pr0['hb'] and pr0['pre'] in (1, 2) and pr0['push'] == 0 and pr0['press'] and pr0['ring'] == 1 and pr0['bx'] == 0,
-              f'極ど的中（第4.77版・第4.79版）：押すと まず ノーマルど的中の 幕（プチュンなし・ボードなし）・PUSH の 画面とは 別の 押した 画面（押された PUSH が ポチッと へこむ・薄い 光の 輪・爆発は なし）（{pr0}）')
+        check(pg.locator('#fxVh video[data-film=sd_film]').count() == 1 and pg.evaluate("document.querySelector('#fxVh video[data-film=sd_film]').preload") == 'auto' and pg.locator('#fxVh video[data-film=nd_film]').count() == 0,
+              '極ど的中（紫電）の 動画は 出る 前に <video>（preload=auto）を 作って 読んでおく（第4.70版）・第4.250版：入りの ノーマルど的中の 動画は 作らない')
+        pg.evaluate("window.__fxEv = []"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(120)
+        pr0 = pg.evaluate("(() => { const o = document.querySelector('#fxOv .ov.sd'); const h = o && o.querySelector('.hb'); const p = o && o.querySelector('.pc'); const a = p && p.getAnimations ? p.getAnimations({ subtree: true }) : []; return { sd: !!o, nd: document.querySelectorAll('#fxOv .ov.nd, #fxOv .ndt').length, pc: p ? getComputedStyle(p).visibility : '', run: a.some(x => x.playState === 'running'), hb: !h || getComputedStyle(h).visibility === 'hidden' || getComputedStyle(h).opacity === '0', pk: TengelFx.current().pk, push: document.querySelectorAll('#fxOv .pbox .push').length, cv: document.querySelectorAll('#fxOv canvas.fxpk').length }; })()")
+        check(pr0['sd'] and pr0['nd'] == 0 and pr0['pc'] == 'visible' and pr0['run'] and pr0['hb'] and pr0['pk'] == 0 and pr0['push'] == 0 and pr0['cv'] == 0,
+              f'極ど的中（第4.250版）：押した 瞬間に 極ど的中の 幕で 青白い プチュン（ノーマルど的中の 幕・押した 画面・赤金の プチュンは なし・ボードは まだ）（{pr0}）')
         if HAVE_SD:
-            pg.wait_for_function("() => (TengelFx.current() || {}).pre === 2", timeout=6000)
-            v = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv.on'); return v ? { paused: v.paused, film: v.getAttribute('data-film') } : null; })()")
-            check(v is not None and v['paused'] is False and v['film'] == 'nd_film' and pg.locator('#fxOv .ov.nd.go').count() == 1 and 'pre:sd' in pg.evaluate('window.__fxEv') and pg.evaluate('TengelFx.current()')['film'] == 0,
-                  f'極ど的中：ノーマルど的中の 動画が 舞台で 動きだす（{v}）')
-            pg.wait_for_function("() => getComputedStyle(document.querySelector('#fxOv .ov.nd .ndt')).visibility === 'hidden'", timeout=3000)
-            check((TengelFx_pre := pg.evaluate('TengelFx.current().pre')) == 2, f'極ど的中：押した 画面は 約1秒で 消える（ノーマルの 動画が 見える）（pre {TengelFx_pre}）')
-            pg.wait_for_function("() => (TengelFx.current() || {}).pre === 4", timeout=9000)
-            up = pg.evaluate("(() => { const p = document.querySelector('#fxOv .ov.sd .pc'); const a = p && p.getAnimations ? p.getAnimations() : []; const h = getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')); return { nd: !!document.querySelector('#fxOv .ov.nd'), vid: document.querySelectorAll('#fxOv video.sgv.on').length, vis: p ? getComputedStyle(p).visibility : '', run: a.length > 0 && a.every(x => x.playState === 'running'), hb: h.visibility === 'hidden' || h.opacity === '0', t: Math.round(window.__fxT.up - window.__fxT.pre), gap: Math.round(window.__fxT.up - window.__fxT.blackout), ndv: document.querySelector('#fxVh video[data-film=nd_film]').paused }; })()")
-            check(not up['nd'] and up['vis'] == 'visible' and up['run'] and up['hb'] and 5100 <= up['t'] <= 5800 and up['gap'] <= 30 and up['ndv'] and 'blackout:sd' in pg.evaluate('window.__fxEv') and 'up:sd' in pg.evaluate('window.__fxEv'),
-                  f'極ど的中（第4.78版）：ノーマルの 動画の 5.34秒（白い 光に つつまれた 瞬間）で 動画と 音を 止めて すぐ プチュン（押した 瞬間と 同じ・ボードは まだ）（{up}）')
             pg.wait_for_function("() => (TengelFx.current() || {}).film === 1", timeout=6000)
             v = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv.on'); return v ? { paused: v.paused, film: v.getAttribute('data-film') } : null; })()")
             check(v is not None and v['paused'] is False and v['film'] == 'sd_film' and pg.locator('#fxOv .ov.sd.go').count() == 1 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd')).backgroundColor") == 'rgba(0, 0, 0, 0)' and 'film:sd' in pg.evaluate('window.__fxEv')
-                  and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '0' and pg.locator('#fxOv video').count() == 1,
-                  f'極ど的中：動画が 舞台で 動きだす（go・幕が すきとおる）・ボードは まだ 出ない（{v}）')
+                  and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '0' and pg.locator('#fxOv video').count() == 1 and not {'pre:sd', 'blackout:sd', 'up:sd'} & set(pg.evaluate('window.__fxEv')),
+                  f'極ど的中：すぐ 動画が 舞台で 動きだす（go・幕が すきとおる）・ボードは まだ 出ない・入りの 合図（pre・blackout・up）は ない（{v}）')
             pg.wait_for_timeout(1500)
             check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .pc')).visibility") == 'hidden', '紫電：プチュンは 約1秒で 終わる（あとは 動画）')
             pg.wait_for_timeout(7600)
@@ -832,35 +824,35 @@ try:
             check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '1' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .close')).visibility") == 'visible' and pg.locator('#fxOv .rb.fz .bh').inner_text() == 'ど的中！！！',
                   '紫電：10.05秒で ボード「ど的中！！！」→「閉じる」')
         else:
-            print('  ⚠️ 紫電・ノーマルど的中の 動画の webm が ない（ffmpeg で 作ると 動画の 流れも 確かめる）')
+            print('  ⚠️ 紫電の 動画の webm が ない（ffmpeg で 作ると 動画の 流れも 確かめる）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
-        check(pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0)") and pg.locator('#fxOv').count() == 0, '極ど的中：「閉じる」→ 動画（入りの ノーマルも）を 止めて 置き場へ')
-        # 入りの とちゅうで とじる → 動画と 時刻の しかけが のこらない
-        pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(700)
-        pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(6500)
-        check(pg.locator('#fxOv').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused)"), '極ど的中：入りの 途中で「閉じる」→ 後から ブラックアウト・極ど的中が 出て こない')
-        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'nai_sd_film.webm', nd_film: 'nai_nd_film.webm' }")   # ない 名前 → error → still
+        check(pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0)") and pg.locator('#fxOv').count() == 0, '極ど的中：「閉じる」→ 動画を 止めて 置き場へ')
+        # プチュンの とちゅうで とじる → 動画と 時刻の しかけが のこらない
+        pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(500)
+        pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(2500)
+        check(pg.locator('#fxOv').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused)"), '極ど的中：プチュンの 途中で「閉じる」→ 後から 動画・ボードが 出て こない')
+        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'nai_sd_film.webm' }")   # ない 名前 → error → still
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(1600)
         cst3 = pg.evaluate('TengelFx.current()')
-        check(cst3['kind'] == 'sd' and cst3['film'] == 2 and cst3['pre'] == 4 and pg.locator('#fxOv .ov.sd.still').count() == 1 and pg.locator('#fxOv .ov.sd.go').count() == 0 and pg.locator('#fxOv .ov.nd').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .sds')).display") == 'block',
-              f'紫電で 動画が 読めない（入りの ノーマルの 動画も）→ すぐ 極ど的中の 最後の 1枚（still）（{cst3}）')
+        check(cst3['kind'] == 'sd' and cst3['film'] == 2 and cst3['pk'] == 0 and pg.locator('#fxOv .ov.sd.still').count() == 1 and pg.locator('#fxOv .ov.sd.go').count() == 0 and pg.locator('#fxOv .ov.nd').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .sds')).display") == 'block',
+              f'紫電で 動画が 読めない → 極ど的中の 最後の 1枚（still）（{cst3}）')
         pg.wait_for_timeout(1400)
         bh3 = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.sd .rb .bh'); const s = getComputedStyle(e); return { op: s.opacity, vis: s.visibility, t: e.innerText, hb: getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity }; })()")
-        check(bh3['op'] == '1' and bh3['hb'] == '1' and bh3['t'] == 'ど的中！！！' and pg.evaluate("window.__FX.t.SDUP") == {'AT': 5.34, 'BLACK': 0}, f'紫電の still：1.3秒で ボード・見出しも ボードと 一緒に（{bh3}）')
+        check(bh3['op'] == '1' and bh3['hb'] == '1' and bh3['t'] == 'ど的中！！！' and pg.evaluate("window.__FX.t.SDUP") is None, f'紫電の still：1.3秒で ボード・見出しも ボードと 一緒に（第4.250版：入りの 時刻 SDUP は ない）（{bh3}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
-        # 第4.165版（まさちゃん 2026/11/13 11:52「あと、ノーマル的中の演出消して！」→ 聞いて 決めた：消すのは ノーマルど的中・その 条件の レースは 極ど的中・極ど的中の 入りは 残す）：
-        #   D で M で ない レース（前は ノーマルど的中：くじは ない）→ 極ど的中（入り＝ノーマルど的中の 幕と 動画の はじめの 5.34秒 → プチュン → 極ど的中の 動画）。決めて 出す nd も 極ど的中（静かな ボードでも）
-        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm', nd_film: 'nd_film.webm' }")
+        # 第4.165版（まさちゃん 2026/11/13 11:52「あと、ノーマル的中の演出消して！」）：D で M で ない レース（前は ノーマルど的中：くじは ない）→ 極ど的中。決めて 出す nd も 極ど的中（静かな ボードでも）
+        #   第4.250版：極ど的中の 入り（ノーマルど的中の 幕と 動画）も なし
+        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm' }")
         pg.evaluate("window.__seq([0.5, 0.9])")
         kn = pg.evaluate("(s) => TengelFx.show(s)", spec([11, 6, 2], [('馬単', '不的中', [])])); pg.wait_for_timeout(300)
         po = pg.locator('#fxOv')
-        check(kn == 'sd' and pg.locator('#fxVh video[data-film=nd_film]').count() == 1 and pg.locator('#fxVh video[data-film=sd_film]').count() == 1
+        check(kn == 'sd' and pg.locator('#fxVh video[data-film=nd_film]').count() == 0 and pg.locator('#fxVh video[data-film=sd_film]').count() == 1
               and po.locator('.ov.fz .pbox.pz .push').count() == 1 and po.locator('.pbox.rbw').count() == 0 and 'k-sd' in po.get_attribute('class') and pg.evaluate('TengelFx.current()')['pz'] == 1.4,
-              f'第4.165版：D で M で ない（3連単 11・6・2 だけ：前は ノーマルど的中）→ 極ど的中（{kn}）・PUSH は ど的中の 形（1.4倍）・入りの 動画（nd_film）と 極ど的中の 動画（sd_film）を 出る 前に 読んでおく')
+              f'第4.165版：D で M で ない（3連単 11・6・2 だけ：前は ノーマルど的中）→ 極ど的中（{kn}）・PUSH は ど的中の 形（1.4倍）・極ど的中の 動画（sd_film）を 出る 前に 読んでおく（第4.250版：入りの 動画は 読まない）')
         pg.evaluate("window.__fxEv = []"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(150)
-        nd0 = pg.evaluate("(() => { const c = TengelFx.current(); return { nd: !!document.querySelector('#fxOv .ov.nd'), sd: !!document.querySelector('#fxOv .ov.sd'), kind: c.kind, pre: c.pre, ndt: document.querySelectorAll('#fxOv .ov.nd .ndt').length, pc: document.querySelectorAll('#fxOv .pc').length, push: document.querySelectorAll('#fxOv .pbox .push').length }; })()")
-        check(nd0['nd'] and not nd0['sd'] and nd0['kind'] == 'sd' and nd0['pre'] in (1, 2) and nd0['ndt'] == 1 and nd0['pc'] == 0 and nd0['push'] == 0 and pg.evaluate("window.__FX.sfx.ndt") == 'sfx_ndt.m4a',
-              f'押すと 極ど的中の 入り（残して ある ノーマルど的中の 幕と 押した 画面・プチュンは まだ）（{nd0}）')
+        nd0 = pg.evaluate("(() => { const c = TengelFx.current(); return { nd: !!document.querySelector('#fxOv .ov.nd'), sd: !!document.querySelector('#fxOv .ov.sd'), kind: c.kind, pk: c.pk, ndt: document.querySelectorAll('#fxOv .ndt').length, pc: document.querySelectorAll('#fxOv .ov.sd .pc').length, push: document.querySelectorAll('#fxOv .pbox .push').length }; })()")
+        check(not nd0['nd'] and nd0['sd'] and nd0['kind'] == 'sd' and nd0['pk'] == 0 and nd0['ndt'] == 0 and nd0['pc'] == 1 and nd0['push'] == 0 and pg.evaluate("window.__FX.sfx.ndt") is None,
+              f'押すと すぐ 極ど的中の プチュン（第4.250版：ノーマルど的中の 幕と 押した 画面の 入りは なし）（{nd0}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
         NDK = []
         for fx_on in (True, False):
@@ -868,23 +860,24 @@ try:
             NDK.append(pg.evaluate("(s) => { const k = TengelFx.show(Object.assign({ force: 'nd' }, s)); const c = TengelFx.current(); const r = k + '/' + c.kind + '/' + document.querySelector('#fxOv').className.split(' ')[0]; TengelFx.close(); return r; }", spec([11, 6, 2]))); pg.wait_for_timeout(60)
         pg.evaluate("TengelFx.set({ effects: true })")
         check(NDK == ['sd/sd/k-sd'] * 2, f'決めて 出す ノーマルど的中（force の nd：前の 道具・試し）も 極ど的中に なる（静かな ボードでも）（{NDK}）')
-        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'nai_sd_film.webm', nd_film: 'nai_nd_film.webm' }")   # ない 名前 → error → 極ど的中の さいごの 1まい
+        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'nai_sd_film.webm' }")   # ない 名前 → error → 極ど的中の さいごの 1まい
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'nd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(1600)
         cst4 = pg.evaluate('TengelFx.current()')
         check(cst4['kind'] == 'sd' and cst4['film'] == 2 and pg.locator('#fxOv .ov.sd.still').count() == 1 and pg.locator('#fxOv .ov.nd').count() == 0 and pg.locator('#fxOv .ov.nd.still').count() == 0,
               f'動画が 読めない とき：ノーマルど的中の 最後の 1枚は 出ない → 極ど的中の 最後の 1枚（still）（{cst4}）')
         pg.wait_for_timeout(1400)
         bh4 = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.sd .rb .bh'); const s = getComputedStyle(e); return { op: s.opacity, t: e.innerText, hb: getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity }; })()")
-        check(bh4['op'] == '1' and bh4['hb'] == '1' and bh4['t'] == 'ど的中！！！' and pg.evaluate("window.__FX.art.nd") == [] and pg.evaluate("window.__FX.t.ND") == 9.9
-              and pg.evaluate("window.__FX.t.NDS") == {'FROM': 9.8, 'WAIT': 1.0} and pg.evaluate("window.__FX.sfx.nd") == 'sfx_nd.m4a' and pg.evaluate("window.__FX.films.nd_film") is not None and pg.evaluate("!!window.__FX.reveal.nd")
-              and pg.evaluate("window.__FX.css.includes('fxsdBoard .5s cubic-bezier(.2,.9,.3,1.1) 10.05s both')"),
-              f'1.3秒で ボード「ど的中！！！」・ノーマルど的中の 幕／動画／音（極ど的中の 入りに 使う）は 束に 残して ある（{bh4}）')
+        check(bh4['op'] == '1' and bh4['hb'] == '1' and bh4['t'] == 'ど的中！！！' and pg.evaluate("[window.__FX.art.nd, window.__FX.t.ND, window.__FX.t.NDS, window.__FX.sfx.nd, window.__FX.sfx.ndt, window.__FX.films.nd_film, window.__FX.reveal.nd].every(x => x === undefined)")
+              and pg.evaluate("window.__FX.css.includes('fxsdBoard .5s cubic-bezier(.2,.9,.3,1.1) 10.05s both')") and not pg.evaluate("window.__FX.css.includes('.ov.fz.nd')"),
+              f'1.3秒で ボード「ど的中！！！」・第4.250版：ノーマルど的中の 幕／CSS／動画／音（極ど的中の 入りに 使って いた）と 押した 画面の 音は 束に ない（{bh4}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         # ---- 第4.117版：神様極的中（gk）----
         #   神様の 条件（decide の gd）で godN（結果を 決めた さいごの 30レースの 中の 神様の 数：src.html の godCount）が 2以上 → くじを ひかずに gk（超神様・超プレミアム神様より 先）。
         #   PUSH は 超神様と 同じ 虹色の 1.6倍（まさちゃん「金のpushボタンはいらない！今まで通りでいいよ！」）→ 押すと ノーマルど的中と 同じ 押した 画面（.ndt・音 ndt）
         #   → 動画（gk_film）→ 12秒で ボード「神様極的中！！！」（帯は 超大穴と 大穴）／読めない → さいごの 1まい（still）→ 1.3秒 ボード
-        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm', nd_film: 'nd_film.webm', gk_film: 'gk_film.webm' }")
+        #   第4.250版（まさちゃん 2026/11/29 21:02「超神様的中と神様極的中の最初に激馬熱馬のプチュン入れて！」）：押した 画面は なし ＝ 押すと 激馬熱馬の プチュン（音 gkp）→
+        #   1.17秒に 動画（はじめの 0.5秒の 真っ暗が 黒い 幕の 下）→ 1.67秒（音が プツンと 切れる）に 黒い 幕が 消えて 顔が 暗闇から（ボードは 動画が 動きだして 12.93秒）
+        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm', gk_film: 'gk_film.webm' }")
         HAVE_GK = pg.evaluate("fetch('gk_film.webm', { method: 'HEAD' }).then(r => r.ok).catch(() => false)")
         GS = spec([11, 8, 2], [('馬単', '的中', [[11, 8]]), ('ワイド', '不的中', [])])
         gks = []
@@ -900,9 +893,9 @@ try:
         pbg = pg.evaluate(PB)
         gsx = pg.evaluate('TengelFx.sfxState()')
         check(kg == 'gk' and 'k-gk' in pg.locator('#fxOv').get_attribute('class') and pbg['fz'] and 'rbw' in pbg['box'] and pbg['rbf'] == 1 and pbg['rba'] == 1 and pbg['cur'] == 1.6 and pbg['label'] == '神様極的中ボタン'
-              and pg.locator('#fxVh video[data-film=gk_film]').count() == 1 and pg.evaluate("document.querySelector('#fxVh video[data-film=gk_film]').preload") == 'auto' and {'fz_push', 'ndt', 'gk'} <= set(gsx['keys'])
+              and pg.locator('#fxVh video[data-film=gk_film]').count() == 1 and pg.evaluate("document.querySelector('#fxVh video[data-film=gk_film]').preload") == 'auto' and {'fz_push', 'gkp', 'gk'} <= set(gsx['keys']) and 'ndt' not in gsx['keys']
               and pg.evaluate("window.__FX.sfx.gk") == 'sfx_gk3.m4a' and pg.evaluate("window.__FX.sfx.fz_push") == 'sfx_fz_push.m4a',      # 第4.215版：寄りを ゆっくりに した 動画の 時刻の 音（sfx_gk2.m4a）→ 第4.216版：寄りを 1つ 0.6秒 に した 動画の 音（sfx_gk3.m4a）
-              f'神様極的中の PUSH：超神様と 同じ 虹色の PUSH（1.6倍・まわる 虹・面に 流れる 虹）・名前「神様極的中ボタン」・音は ど的中の PUSH の 音（fz_push）・出る 前に 動画と 音（ndt・gk）を 読んでおく（{pbg}）')
+              f'神様極的中の PUSH：超神様と 同じ 虹色の PUSH（1.6倍・まわる 虹・面に 流れる 虹）・名前「神様極的中ボタン」・音は ど的中の PUSH の 音（fz_push）・出る 前に 動画と 音（第4.250版：激馬熱馬の プチュン gkp・gk）を 読んでおく（{pbg}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sgd' }, s))", GS); pg.wait_for_timeout(300)
         pbs = pg.evaluate(PB)
@@ -911,9 +904,9 @@ try:
               f'第4.117版（まさちゃん「金のpushボタンはいらない！今まで通りでいいよ！」）：神様極的中の PUSH は 超神様的中と 同じ 形・大きさ・虹色（金の PUSH は なし）（{pbs}）')
         pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=3)); pg.wait_for_timeout(300)
         pg.evaluate("window.__fxEv = []"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(150)
-        gk0 = pg.evaluate("(() => { const o = document.querySelector('#fxOv .ov.gk'); const h = getComputedStyle(o.querySelector('.hb')); const t = o.querySelector('.ndt'); const pr = t && t.querySelector('.pzw .pressed'); const a = pr && pr.getAnimations ? pr.getAnimations().filter(x => x.animationName && x.animationName.endsWith('ndtP')) : []; return { cls: o.className, bg: getComputedStyle(o).backgroundColor, hb: h.visibility === 'hidden' || h.opacity === '0', img: [...o.querySelectorAll('img')].map(i => i.src.split('/').pop()), press: a.length === 1 && a[0].playState === 'running', pz: t ? t.querySelector('.pzw').style.getPropertyValue('--pz') : '', ring: t ? t.querySelectorAll('.ndtr').length : 0, z: t ? getComputedStyle(t).zIndex : '', vis: t ? getComputedStyle(t).visibility : '', push: document.querySelectorAll('#fxOv .pbox .push').length, sr: (o.querySelector('.sr') || {}).textContent || '', oz: getComputedStyle(o).zIndex }; })()")
-        check('fz' in gk0['cls'] and (gk0['bg'] == 'rgb(0, 0, 0)' or 'go' in gk0['cls']) and gk0['hb'] and gk0['img'] == ['gk_last3.webp'] + (['pb_default.webp'] if PIC else []) and gk0['press'] and gk0['pz'] == '1.6' and gk0['ring'] == 1 and gk0['z'] == '20' and gk0['vis'] == 'visible' and gk0['push'] == 0 and '神様極的中' in gk0['sr'] and gk0['oz'] == '31',
-              f'神様極的中：押すと ノーマルど的中と 同じ 押した 画面（押された PUSH が 1.6倍の まま ポチッと へこむ・薄い 光の 輪）・黒い 幕・ボードは まだ・絵は 動画の 最後の 1枚 だけ（{gk0}）')
+        gk0 = pg.evaluate("(() => { const o = document.querySelector('#fxOv .ov.gk'); const h = getComputedStyle(o.querySelector('.hb')); const cv = document.querySelector('#fxOv canvas.fxpk'); return { cls: o.className, bg: getComputedStyle(o).backgroundColor, hb: h.visibility === 'hidden' || h.opacity === '0', img: [...o.querySelectorAll('img')].map(i => i.src.split('/').pop()), ndt: document.querySelectorAll('#fxOv .ndt, #fxOv .pressed').length, cv: !!cv, cz: cv ? getComputedStyle(cv).zIndex : '', pk: TengelFx.current().pk, push: document.querySelectorAll('#fxOv .pbox .push').length, sr: (o.querySelector('.sr') || {}).textContent || '', oz: getComputedStyle(o).zIndex }; })()")
+        check('fz' in gk0['cls'] and gk0['bg'] == 'rgb(0, 0, 0)' and gk0['hb'] and gk0['img'] == ['gk_last3.webp'] + (['pb_default.webp'] if PIC else []) and gk0['ndt'] == 0 and gk0['cv'] and gk0['cz'] == '90' and gk0['pk'] == 1 and gk0['push'] == 0 and '神様極的中' in gk0['sr'] and gk0['oz'] == '31',
+              f'神様極的中（第4.250版）：押すと 激馬熱馬の プチュン（いちばん 上の 黒い 幕と 赤金の 線）・押した 画面（.ndt・押された PUSH）は なし・黒い 幕・ボードは まだ・絵は 動画の 最後の 1枚 だけ（{gk0}）')
         if HAVE_GK:
             pg.wait_for_function("() => (TengelFx.current() || {}).film === 1", timeout=6000)
             v = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv.on'); return v ? { paused: v.paused, film: v.getAttribute('data-film') } : null; })()")
@@ -921,8 +914,9 @@ try:
                   and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')).opacity") == '0' and pg.locator('#fxOv video').count() == 1,
                   f'神様極的中：動画が 舞台で 動きだす（go・幕が すきとおる）・ボードは まだ（{v}）')
             pg.evaluate("window.__goT = performance.now()")
-            pg.wait_for_function("() => getComputedStyle(document.querySelector('#fxOv .ov.gk .ndt')).visibility === 'hidden'", timeout=3000)
-            check(pg.evaluate("performance.now() - window.__goT") < 1500, '神様極的中：押した 画面は すぐ（約0.55秒）消える（動画の 初めの 真っ暗の 間）')
+            pg.wait_for_function("() => !document.querySelector('#fxOv canvas.fxpk')", timeout=3000)
+            tcv = pg.evaluate("performance.now() - window.__goT")
+            check(250 < tcv < 1300 and 'dark:gk' in pg.evaluate('window.__fxEv'), f'神様極的中：動画は プチュンの 黒い 幕の 下で 動きだし、約0.5秒 あと（音が プツンと 切れる 1.67秒）に 黒い 幕が 消える（{tcv:.0f}ms）')
             pg.wait_for_function("() => performance.now() - window.__goT > 12300", timeout=15000)      # 第4.215版：寄りを ゆっくりに した ぶん 1.73秒 おそい（ボードは 13.73秒）→ 第4.216版：寄り 1つ 0.6秒（ボードは 12.93秒）
             hb114 = pg.evaluate("(() => { const h = getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')); return { op: h.opacity, k: getComputedStyle(document.querySelector('#fxOv .ov.gk .gkk')).opacity, t: Math.round(performance.now() - window.__goT) }; })()")
             check(hb114['op'] == '0' and hb114['k'] == '0', f'神様極的中：12.3秒（最後の 場面：虹色の 極と 雷）は まだ ボードを 出さない（{hb114}）')
@@ -935,11 +929,11 @@ try:
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
         check(pg.locator('#fxOv').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0 && !v.className)"), '神様極的中：「閉じる」→ 動画を 止めて 初めに 戻して 置き場へ')
         pg.evaluate("window.__FX.films = Object.assign({}, window.__FX.films, { gk_film: 'nai_gk_film.webm' })")   # ない 名前 → error → still
-        pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'gk' }, s))", GS); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(1000)
+        pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'gk' }, s))", GS); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(2000)      # 第4.250版：プチュン（1.67秒）の あとに さいごの 1まい
         cg = pg.evaluate('TengelFx.current()')
         check(cg['kind'] == 'gk' and cg['film'] == 2 and pg.locator('#fxOv .ov.gk.still').count() == 1 and pg.locator('#fxOv .ov.gk.go').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk .gks')).display") == 'block' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')).opacity") == '0',
               f'神様極的中で 動画が 読めない → 動画の 最後の 1枚（still）・ボードは まだ（{cg}）')
-        pg.wait_for_timeout(1400)   # 押して 2.4秒（さいごの 1まい → 1.3秒 ボード → 1.6秒 見出し → 1.7秒 帯）
+        pg.wait_for_timeout(1900)   # 押して 3.9秒（プチュン 1.67秒 → さいごの 1まい → 1.3秒 ボード → 1.6秒 見出し → 1.7秒 帯）
         bhg = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.gk .rb .bh'), z = document.querySelector('#fxOv .ov.gk .rb .zrib'); const s = getComputedStyle(e); return { op: s.opacity, vis: s.visibility, t: e.innerText, rib: z ? getComputedStyle(z).opacity : null, ribt: z ? z.innerText.replace(/\\s+/g, '') : null, hb: getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')).opacity, k: getComputedStyle(document.querySelector('#fxOv .ov.gk .gkk')).opacity }; })()")
         check(bhg['op'] == '1' and bhg['vis'] == 'visible' and bhg['hb'] == '1' and bhg['t'] == '神様極的中！！！' and bhg['rib'] == '1' and bhg['ribt'] == '超大穴11大穴8が3連単に！' and bhg['k'] == '1'
               and pg.evaluate("window.__FX.t.GKS") == {'FROM': 12.68, 'WAIT': 1.0} and pg.evaluate("window.__FX.t.GK") == 12.78 and pg.evaluate("window.__FX.t.GKB") == 12.93 and pg.evaluate("window.__FX.art.gk") == ['gk_last3.webp']
@@ -949,9 +943,9 @@ try:
         pg.evaluate("TengelFx.set({ calm: true })")
         pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=2)); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(300)
         cgc = pg.evaluate('TengelFx.current()')
-        cgc['ndt'] = pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk .ndt')).display")
-        check(cgc['kind'] == 'gk' and cgc['film'] == 2 and pg.locator('#fxOv .fxs.calm .ov.gk.still').count() == 1 and pg.locator('#fxOv video.sgv').count() == 0 and cgc['ndt'] == 'none',
-              f'控えめの 神様極的中：押した 画面も 動画も 出さず 最後の 1枚（still）→ 1.3秒 ボード（{cgc}）')
+        cgc['ndt'] = pg.locator('#fxOv .ndt').count(); cgc['cv'] = pg.locator('#fxOv canvas.fxpk').count()
+        check(cgc['kind'] == 'gk' and cgc['film'] == 2 and pg.locator('#fxOv .fxs.calm .ov.gk.still').count() == 1 and pg.locator('#fxOv video.sgv').count() == 0 and cgc['ndt'] == 0 and cgc['cv'] == 0 and cgc['pk'] == 0,
+              f'控えめの 神様極的中：プチュンも 動画も 出さず 最後の 1枚（still）→ 1.3秒 ボード（{cgc}）')
         pg.evaluate('TengelFx.close()'); pg.evaluate("TengelFx.set({ calm: null, effects: false })"); pg.wait_for_timeout(100)
         kq = [pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=2))]; pg.wait_for_timeout(300)
         qg = pg.evaluate("(() => ({ push: document.querySelectorAll('#fxOv .push').length, quiet: document.querySelectorAll('#fxOv .fxs .ov.miss.quiet').length, t: document.querySelector('#fxOv .rb.fz .bh').textContent.replace(/\\s+/g, ''), rib: document.querySelector('#fxOv .rb .zrib').textContent.replace(/\\s+/g, '') }))()")   # 第4.118版：textContent（重い ときは 0.3秒で まだ 描かれて いない ことが ある）
@@ -960,9 +954,9 @@ try:
         pg.evaluate("TengelFx.set({ effects: true })")
         check(kq == ['gk', 'sgd'] and qg == {'push': 0, 'quiet': 1, 't': '神様極的中！！！', 'rib': '超大穴11大穴8が3連単に！'},
               f'的中エフェクト オフ（TengelFx.show を 直接 呼んだ 時）：godN 2以上なら 静かな ボードの 見出しが「神様極的中！！！」（帯は 超大穴と 大穴）・1つ だけなら 超神様的中の ボード（第4.162版）（{kq}・{qg}）')
-        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm', nd_film: 'nd_film.webm' }")
+        pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm' }")
         # 紫電（CSS と SVG）：押したあとの 部品と ボード（第4.86版：超プレミアムど的中・神様的中は なし・第4.162版：プレミアムど的中・超プレミアム神様的中も なし）
-        check(sorted(pg.evaluate("Object.keys(window.__FX.reveal)")) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'nd', 'sd', 'sgd'] and pg.evaluate("window.__FX.art.gd") is None and pg.evaluate("window.__FX.sfx.gd") is None
+        check(sorted(pg.evaluate("Object.keys(window.__FX.reveal)")) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'sd', 'sgd'] and pg.evaluate("window.__FX.art.gd") is None and pg.evaluate("window.__FX.sfx.gd") is None
               and pg.evaluate("['zp', 'pc', 'spg', 'spg_up'].filter(k => window.__FX.sfx[k]).length + (window.__FX.art.pm ? 1 : 0) + (window.__FX.films.spg_up ? 1 : 0)") == 0 and 'gd' not in pg.evaluate("Object.keys(window.__FX.board.titles)") and 'hidden' not in pg.evaluate("Object.keys(window.__FX.board.titles)"),
               '第4.86版：隠れど的中・超プレミアムど的中・神様的中の 押したあと・神様の 絵と 音・見出しは 入って いない・第4.162版：プレミアムど的中・超プレミアム神様的中の 押したあと・音（pc・zp・spg・spg_up）・絵（pm）・昇格の 動画も 入って いない')
         for kind, cls, parts, title, ribs in (('sd', 'sd', ('.sds', '.sdk', '.pc'), 'ど的中！！！', '11番人気が3連単に！'),):
@@ -970,7 +964,7 @@ try:
             po = pg.locator('#fxOv')
             okp = (po.locator('.ov.fz .pbox.rbw .push .rbf').count() == (0 if kind == 'sd' else 1)) and f'k-{kind}' in po.get_attribute('class') and (kind != 'sd' or pg.evaluate('TengelFx.current()')['pz'] == 1.4)   # 紫電の PUSH は ど的中と 同じ（1.4倍・虹色なし）
             pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(400)
-            if kind == 'sd':   # 第4.77版：極ど的中は ノーマルど的中の 入り（ここでは 動画の 名前が ない → すぐ 極ど的中）のあと
+            if kind == 'sd':   # 第4.250版：極ど的中は 押した 瞬間に 極ど的中の 幕（入りは なし）
                 pg.wait_for_function("() => !!document.querySelector('#fxOv .ov.sd')", timeout=8000)
             have = {p_: po.locator(f'.ov.{cls} {p_}').count() for p_ in parts}
             imgs_bad = pg.evaluate("[...document.querySelectorAll('#fxOv img')].filter(i => i.complete && i.naturalWidth === 0 && !/sgd_last|pm_|gd_|sd_/.test(i.src)).length")

@@ -215,7 +215,7 @@ def nd_film():
     sys.path.insert(0, K)
     import normal_do as NDM
     n = int(round(NDM.FILM['END'] * NDM.FILM['FPS']))
-    film, last = BF.FILMS['nd_film'], BF.STILL['nd_last']
+    film, last = BF.ND_OFF['nd_film'], BF.STILL['nd_last']      # 第4.250版：アプリには 入れない（build_fx.py の ND_OFF）
     old = os.path.join(out, 'nd_film.mp4')
     splice = os.environ.get('ND_SPLICE', '1') != '0' and film != 'nd_film.mp4' and os.path.exists(old) and ND_CUT in key_frames(old)
     if float(os.environ.get('SCALE', '1')) != 1:
@@ -325,7 +325,7 @@ def gk_film():
 
 if __name__ == '__main__':
     which = os.environ.get('FILMS', 'sgd,spg,sd,nd,gk').split(',')
-    jobs = (('sgd', sgd_film, BF.FILMS['sgd_film']), ('sgd', sgd_sound, BF.SFX['sgd']), ('spg', spg_up, 'spg_up.mp4'), ('sd', sd_film, BF.FILMS['sd_film']), ('nd', nd_film, BF.FILMS['nd_film']), ('gk', gk_film, BF.FILMS['gk_film']), ('gk', gk_sound, BF.SFX['gk']))
+    jobs = (('sgd', sgd_film, BF.FILMS['sgd_film']), ('sgd', sgd_sound, BF.SFX['sgd']), ('spg', spg_up, 'spg_up.mp4'), ('sd', sd_film, BF.FILMS['sd_film']), ('nd', nd_film, BF.ND_OFF['nd_film']), ('gk', gk_film, BF.FILMS['gk_film']), ('gk', gk_sound, BF.SFX['gk']))
     for key, fn, name in jobs:
         if key not in which:
             continue

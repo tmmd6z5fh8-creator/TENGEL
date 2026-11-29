@@ -23,7 +23,12 @@
      ・プレミアムど的中（pc）と 超プレミアム神様的中（spg）は アプリに 入れない：押したあと（reveal_pc・reveal_spg）・CSS（pc_css・zp_css・spg_css）・絵（pm_….webp 43まい）・
        音（sfx_pc・sfx_zp・sfx_spg・sfx_spg_up）・昇格の 動画（spg_up.mp4）。作る 道具（premium_cute.py・super_premium.py・kami_super.py の spg_…）と もとの ファイルは のこす
      ・超神様の 動画は 新しい もの（球体の 場面なし・字と 鳥居は まさちゃんの 3D：385コマ・12.83秒）＝ sgd_film2.mp4・さいごの 1まい sgd_last2.webp・音 sfx_sgd2.m4a。
-       前の もの（sgd_film.mp4・sgd_last.webp・sfx_sgd.m4a）は もとの フォルダに のこして アプリには 入れない（assets_dir.py の superseded）"""
+       前の もの（sgd_film.mp4・sgd_last.webp・sfx_sgd.m4a）は もとの フォルダに のこして アプリには 入れない（assets_dir.py の superseded）
+   第4.250版（まさちゃん 2026/11/29 21:00「極ど的中の演出のプチュンの前消せる？」・21:02「超神様的中と神様極的中の最初に激馬熱馬のプチュン入れて！」「どれも違和感なく仕上げて！」）：
+     ・極ど的中の 入り（ノーマルど的中の 押した 画面・幕・動画の はじめ → ブラックアウト）を 消した ＝ ノーマルど的中の 押したあと（reveal_nd）・CSS（normal_do.nd_css）・
+       動画（nd_film4.mp4）・音（sfx_nd.m4a）と 押した 画面の 音（sfx_ndt.m4a：神様極的中の 押した 画面も なくした）は アプリに 入れない（名前は 作る 道具の ために ND_OFF に のこす）
+     ・超神様的中・神様極的中の はじめは 激馬熱馬の プチュン：tc/tc_fx.js の GK（dim・line・dark・fade・sePc）と GKL（線の 形）を 読んで t.PK と sfx.gkp に 入れる（geki_pchun）。
+       音の ファイル（tc_se_gk_pchun2.m4a）は トレーニングセンターの 素材（ios/tc_assets）に ある ＝ ASSET_FILES（的中ボタンの 素材 ios/fx_assets）には 入れない"""
 import json
 import os
 import re
@@ -41,14 +46,12 @@ SFX = dict(hit_push='sfx_hit_push.m4a', hit='sfx_hit.m4a', big_push='sfx_big_pus
            sd='sfx_sd.m4a', sdp='sfx_sdp3.m4a',                                                                              # 第4.66版：ど的中・紫電の 音・第4.71版：押した 瞬間の プチュンの 音
                                                                                                                              #  第4.245版（まさちゃん 2026/11/29 12:36「qで！」）：プチュンは テンゲルの オリジナル「ガガガ振動」（sfx_sdp2.m4a：kisekae/tc/snd/sfx_sdp_alt.py の Q・低音と 振動）。前の sfx_sdp.m4a は 入れない
                                                                                                                              #  第4.246版（14:24「やっぱり青白プチュンの音、qからpに変更できる？」）：同じ 道具の P「重低音フリーズ」（sfx_sdp3.m4a）に かえた。Q の sfx_sdp2.m4a は 入れない（もとの フォルダには 残す）
-           nd='sfx_nd.m4a', ndt='sfx_ndt.m4a',                                                                               # 第4.77版：ノーマルど的中の 音・第4.79版：押した 瞬間の 音
            gk='sfx_gk3.m4a')                                                                                                 # 第4.117版：神様極的中の 音。第4.215版：寄りを ゆっくりに した 動画（第15稿）の 時刻の 音（前の sfx_gk.m4a は 入れない）
                                                                                                                              #  第4.216版：寄りを 1つ 0.6秒に した 動画（第16稿）の 時刻の 音（前の sfx_gk2.m4a は 入れない）
 FILMS = dict(sgd_film='sgd_film2.mp4',                          # 第5弾：超神様の 動画。第4.162版：新しい 動画（球体の 場面なし・まさちゃんの 3D の 字と 鳥居）・昇格の 動画（spg_up）は なし
              sd_film='sd_film5.mp4',                            # 第4.70版：ど的中・紫電の 動画（flat/shiden_film.py：第4.71版 ど！！！的中まで）。第4.163版：新しい 動画（馬と 字は まさちゃんの 3D）。第4.164版：字を 明るく（…3）
                                                                 #   第4.195版（まさちゃん 2026/11/18 12:02「極ど的中の演出、このファイルの3Dと入れ替えて！」）：顔の 場面（54〜113コマ）だけ 新しい 馬
                                                                 #   （flat/shiden_thunder.py）＝ …5。うしろは …4 と 同じ ＝ さいごの 1まいは sd_last4.webp の まま
-             nd_film='nd_film4.mp4',                            # 第4.77版：ノーマルど的中の 動画（flat/normal_film.py）。第4.163版：新しい 動画（字は まさちゃんの 3D）。第4.164版：字を 明るく・芝から 少し 浮かせた（…3）
              gk_film='gk_film4.mp4')                             # 第4.117版：神様極的中の 動画（kami_kiwami.py・できた 動画から build_fx_films.py の gk_film）
                                                                 #   第4.215版（まさちゃん 2026/11/24 01:35）：顔の まだら・かけら・寄りを ゆっくり（第15稿：kisekae/gk15/）＝ …3（413コマ・13.77秒）
                                                                 #   第4.216版（まさちゃん 2026/11/24 11:01・12:23）：はじめの 顔を 3D から（下向き → 上へ）・寄りを 1つ 0.6秒（第16稿：kisekae/gk16/）＝ …4（389コマ・12.97秒）
@@ -68,13 +71,15 @@ def blob_names():
 #  （くじで 出ない・テスト版の ボタンも なし）。神様的中の 絵 24まい（約1.7MB）・音・CSS・押したあと（reveal_gd）と 超プレミアムど的中の 押したあと（reveal_zp）は
 #  アプリに 入れない（作る 道具 kami.py・kami_art.py・super_premium.py は のこす）
 # 第4.162版：プレミアムど的中の 絵（pm_….webp：premium_blobs.json の 43まい・約2.3MB）も 入れない
+# 第4.175版：ノーマルど的中の さいごの 1まい（STILL['nd_last']）は 入れない。第4.250版：ノーマルど的中は 動画・音も 入れない（下の ND_OFF）＝ ART に nd は ない
 ART = dict(sd=[STILL['sd_last']],                                                                                  # ど的中・紫電の 動画の さいごの 1まい（第4.71版）
-           nd=[],                                                                                                  # ノーマルど的中の 動画の さいごの 1まい（第4.77版）→ 第4.175版：入れない（まさちゃん 11/15 17:45
-                                                                                                                   #   「アプリ内のいらないデータも消して！」：ノーマルど的中は 第4.165版で なくした ＝ さいごの 1まい〈still〉を 出す 所に もう 来ない。
-                                                                                                                   #   極ど的中の 入りが 使うのは 動画と 音の はじめの 5.34秒 だけ：kisekae/lite_assets.py の CUT・ACUT）。もとの 絵（STILL['nd_last']）は フォルダに 残す
            sgd=[STILL['sgd_last']],
            gk=[STILL['gk_last']])                                                                                  # 神様極的中の 動画の さいごの 1まい（第4.117版）
-ART_FILES = sorted(set(ART['sd'] + ART['nd'] + ART['sgd'] + ART['gk']))
+ART_FILES = sorted(set(ART['sd'] + ART['sgd'] + ART['gk']))
+# 第4.250版（まさちゃん 2026/11/29 21:00「極ど的中の演出のプチュンの前消せる？」）：極ど的中の 入り（ノーマルど的中の 押した 画面・幕・動画の はじめの 5.34秒）を 消した。
+#   ノーマルど的中の 動画・音（第4.77版）と 押した 画面の 音（第4.79版：神様極的中の 押した 画面も 激馬熱馬の プチュンに 置きかえた）は アプリの どこにも 出ない ので 入れない。
+#   名前は 作る 道具（build_fx_films.py の nd）の ために のこす。もとの ファイル（ios/fx_assets）は 消さない・上書きしない（軽い 版には 入れない：assets_dir.py の FX_GONE）
+ND_OFF = dict(nd_film='nd_film4.mp4', nd='sfx_nd.m4a', ndt='sfx_ndt.m4a')
 ASSET_FILES = sorted(ASSETS.values()) + sorted(SFX.values()) + ART_FILES + sorted(FILMS.values())
 
 
@@ -444,25 +449,20 @@ def reveal_sgd(G):
 def reveal_sd(G):
     """ど的中・紫電（第4.66版）：shiden.py の sd_layers（動画 <video class="sgv"> は fx.js が 舞台に 置く。go＝動画が 動きだした・still＝さいごの 1まい）。
        第4.71版：押した 瞬間の プチュン（ど的中と 同じ FZ_HTML・動画を 待たずに 動く）。
-       第4.77版：極ど的中は 押すと まず ノーマルど的中の 幕（reveal_nd）と 動画（fx.js の sdPre）→ 光に つつまれた 瞬間に ブラックアウト（sdBlack）→ 0.5秒 → この 幕に 入れかわって プチュン（sdUp）"""
+       第4.77版：極ど的中は 押すと まず ノーマルど的中の 幕（reveal_nd）と 動画（fx.js の sdPre）→ 光に つつまれた 瞬間に ブラックアウト（sdBlack）→ 0.5秒 → この 幕に 入れかわって プチュン（sdUp）
+       第4.250版：その 入りを 消した ＝ 押した 瞬間に この 幕で プチュン（第4.71版の 形）"""
     return f'''<div class="ov fz sd" style="--n:{{{{N}}}}">
     {G.SD.sd_layers('{{BOARD}}', STILL['sd_last'], G.FZ_HTML)}
     {CLOSE}
   </div>'''
 
 
-def reveal_nd(G):
-    """ノーマルど的中（第4.77版）：normal_do.py の nd_layers（動画 <video class="sgv"> は fx.js が 舞台に 置く。go＝動画が 動きだした・still＝さいごの 1まい）。
-       プチュンは なし（押すと 1秒 真っ暗 → 動画）。第4.79版：押した 画面（PUSH の 画面とは 別：押された PUSH が ポチッと へこんで うすい 光の 輪 → 暗く。爆発は 入れない）"""
-    return f'''<div class="ov fz nd" style="--n:{{{{N}}}}">
-    {G.ND.nd_layers('{{BOARD}}', None)}
-    {CLOSE}
-  </div>'''
+# 第4.250版：ノーマルど的中の 押したあと（reveal_nd：normal_do.py の nd_layers）は 入れない（極ど的中の 入りを 消した）。作る 道具（normal_do.py）は のこす
 
 
 def reveal_gk(G):
     """神様極的中（第4.117版）：kami_kiwami.py の gk_layers（動画 <video class="sgv"> は fx.js が 舞台に 置く。go＝動画が 動きだした・still＝さいごの 1まい）。
-       押した 画面（.ndt）は ノーマルど的中と 同じ（{{PZ}}・{{PC}}・{{PRESSED}}・{{BURST}} は fx.js が うめる）"""
+       第4.250版：押した 画面（.ndt）は なし ＝ 押した 瞬間は 激馬熱馬の プチュン（fx.js の pkTap：キャンバス）"""
     import kami_kiwami as KK
     return f'''<div class="ov fz gk" style="--n:{{{{N}}}}">
     {KK.gk_layers('{{BOARD}}', STILL['gk_last'])}
@@ -517,7 +517,7 @@ def css_all(G):
     # 第5弾：特別な 演出（16.3）。動画の 入れもの .ph .sgv は 舞台（.fxs）の 中の .sgv に
     # 第4.162版：プレミアムど的中（pc_css）・超プレミアム（zp_css：超プレミアム神様の はじめの ふり）・超プレミアム神様（spg_css）の CSS は 入れない
     import kami_kiwami as KK
-    css += G.SG.sgd_css().replace('.ph .sgv', '.sgv') + G.SD.sd_css() + G.ND.nd_css() + KK.gk_css()   # 第4.117版：神様極的中
+    css += G.SG.sgd_css().replace('.ph .sgv', '.sgv') + G.SD.sd_css() + KK.gk_css()   # 第4.117版：神様極的中・第4.250版：ノーマルど的中（G.ND.nd_css）は 入れない
     assert '.ph ' not in css, '見本の ページの 入れもの（.ph）が 残っているよ'
     # 第4.109版：前の ど的中（fz）の ネオンの カット（.nic・絵 fz_nglow／fz_ncore）の 行は 入れない（その 押したあと reveal.fz を 消した）
     css = drop_rules(css, lambda sel: re.search(r'\.nic\b', sel))
@@ -531,21 +531,37 @@ def css_all(G):
     return STAGE_CSS + out, kf_names(css)
 
 
+def geki_pchun():
+    """第4.250版：激馬熱馬の プチュン（tc/tc_fx.js の GK・GKL）→（t.PK, 音の ファイル名）。
+       DIM＝はじめの うすい 黒（うしろが 見える）・LINE＝線が 消える・DARK＝音が プツンと 切れる（真っ暗の おわり）・FADE＝黒い 幕が 消える 速さ（秒）・L＝線の 形（GKL）"""
+    src = open(os.path.join(os.path.dirname(K), 'tc', 'tc_fx.js'), encoding='utf-8').read()
+    gk = re.search(r'const GK = \{(.*?)\};', src, re.S).group(1)
+    num = lambda k: float(re.search(r'\b' + k + r': ([0-9.]+)\s*[,}]', gk + ',').group(1))
+    L = json.loads(re.search(r'const GKL = (\[\[.*?\]\]);', src, re.S).group(1))
+    snd = re.search(r"sePc: '([^']+)'", gk).group(1)
+    pk = dict(DIM=num('dim'), LINE=num('line'), DARK=num('dark'), FADE=num('fade'), L=L)
+    assert 0 < pk['DIM'] < pk['LINE'] < pk['DARK'] < 3 and 0 < pk['FADE'] < .5 and len(L) >= 2 and all(len(r) == 5 for r in L) and L[0][0] == 0 and abs(L[-1][0] - pk['LINE']) < 1e-9, pk
+    assert snd.endswith('.m4a') and snd.startswith('tc_se_gk_pchun'), snd
+    return pk, snd
+
+
 def bundle():
     G = load_gen_fx()
     css, names = css_all(G)
-    fx5 = {k: deblob(rename_inline(fn(G), names), G, k) for k, fn in (('sgd', reveal_sgd), ('sd', reveal_sd), ('nd', reveal_nd), ('gk', reveal_gk))}   # 第4.86版：zp・gd は なし・第4.117版：神様極的中・第4.162版：pc・spg は なし
+    fx5 = {k: deblob(rename_inline(fn(G), names), G, k) for k, fn in (('sgd', reveal_sgd), ('sd', reveal_sd), ('gk', reveal_gk))}   # 第4.86版：zp・gd は なし・第4.117版：神様極的中・第4.162版：pc・spg は なし・第4.250版：nd は なし
     for k, h in fx5.items():
         assert '{{BOARD}}' in h and '{{N}}' in h and 'data-fx="close"' in h, k
     SG = G.SG
     import kami_kiwami as KK
     # 第4.109版：テーマの ない PUSH（big・fz）と 前の ど的中の 押したあと（fz：フリーズ・ネオンの カット）は 入れない
-    #   （PUSH は いつも big_t・fz_t の 中に テーマの PUSH か いつもの 赤い PUSH（fx.js の pboxHTML）・ど的中は 決まった 条件で sd／nd に なる）
+    #   （PUSH は いつも big_t・fz_t の 中に テーマの PUSH か いつもの 赤い PUSH（fx.js の pboxHTML）・ど的中は 決まった 条件で sd に なる）
+    pk, pk_snd = geki_pchun()
+    pk['LEAD'] = dict(gk=KK.FILM['DARK'], sgd=0)      # 第4.250版：プチュンの 真っ暗に 重ねる 動画の はじめの 真っ暗（神様極的中 0.5秒・超神様は 金の 爆発から）
     return dict(css=css, push=dict(hit=PUSH_HIT, hit_t=PUSH_HIT_T, big_t=push_big_t(G), fz_t=push_fz_t(G)),
                 reveal=dict(hit=reveal_hit(G), hit_t=reveal_hit_t(G), big=reveal_big(G), miss=REVEAL_MISS, **fx5),
-                board=board_parts(), sfx=dict(SFX), assets=dict(ASSETS), art=dict(ART), films=dict(FILMS),
+                board=board_parts(), sfx=dict(SFX, gkp=pk_snd), assets=dict(ASSETS), art=dict(ART), films=dict(FILMS),
                 t=dict(R=G.FZ_T['R'], SD=G.SD.SD_T['RES'], SDS=dict(FROM=G.SD.STILL_FROM, WAIT=G.SD.STILL_WAIT),
-                       ND=G.ND.ND_T['RES'], NDS=dict(FROM=G.ND.STILL_FROM, WAIT=G.ND.STILL_WAIT), SDUP=dict(G.ND.SD_UP),
+                       PK=pk,                                                                        # 第4.250版：激馬熱馬の プチュン（tc/tc_fx.js の GK・GKL）
                        GK=KK.RES, GKS=dict(FROM=KK.STILL_FROM, WAIT=KK.STILL_WAIT), GKB=KK.BOARD,   # 第4.117版：神様極的中（ボードの 音・さいごの 1まいの 時・ボードが 出る 時）
                        SG=dict(FILM=round(SG.FILM, 4), RES=round(SG.RES, 4), STILL_FROM=round(SG.STILL_FROM, 4), STILL_WAIT=SG.STILL_WAIT, STILL_BOARD=round(SG.STILL_BOARD, 4),
                                WAIT_MAX=SG.WAIT_MAX)))

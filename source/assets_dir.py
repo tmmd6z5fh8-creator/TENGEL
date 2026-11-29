@@ -10,9 +10,11 @@ NAMES = ('fx_assets', 'bcp_assets', 'tc_assets', 'fig_assets')
 TC_GONE = frozenset(('tc_se_flop.m4a', 'tc_se_goron.m4a', 'tc_se_lie.m4a', 'tc_se_hop.m4a', 'tc_se_unlock.m4a'))
 #   第4.156版：使わなく なった 音（tc/tc_care.js が 出さなく なった できごと flop・goron・lie。hop は 11/09 に ぴょんの 音を はしゃぐ（frisk）に かえて から 鳴らして いなかった。
 #   unlock は tc_se_piron.m4a と 中身が 同じ ＝ アプリは piron を 鳴らす：tc/tc_app.js の SE_SKIP）
-FX_GONE = re.compile(r'pm_.+\.webp|sfx_(pc|zp|spg|spg_up)\.m4a|spg_up\.mp4')
+FX_GONE = re.compile(r'pm_.+\.webp|sfx_(pc|zp|spg|spg_up)\.m4a|spg_up\.mp4|nd_film\d*\.mp4|nd_last\d*\.webp|sfx_ndt?\.m4a')
 #   第4.162版（まさちゃん 2026/11/12 22:56「プレミアムど的中／超プレミアム神様的中／この二つ消して！」）：なくした 演出の 絵（pm_…：43まい）・音（プレミアム・超プレミアム・
 #   超プレミアム神様・昇格）・昇格の 動画。アプリは もう 使わない（kisekae/build_fx.py の ASSET_FILES に ない）ので 軽い 版にも 入れない（もとの フォルダには 残す）
+#   第4.250版（まさちゃん 2026/11/29 21:00「極ど的中の演出のプチュンの前消せる？」）：極ど的中の 入り（ノーマルど的中の 押した 画面・幕・動画の はじめ）を 消した ＝
+#   ノーマルど的中の 動画（nd_film…mp4）・さいごの 1まい（nd_last…webp）・音（sfx_nd.m4a）・押した 画面の 音（sfx_ndt.m4a：神様極的中の 押した 画面も なくした）も 入れない
 FX_NEW = ((('sgd_film2.mp4', 'sgd_last2.webp', 'sfx_sgd2.m4a'), ('sgd_film.mp4', 'sgd_last.webp', 'sfx_sgd.m4a')),
           (('sd_film2.mp4', 'sd_last2.webp'), ('sd_film.mp4', 'sd_last.webp')),
           (('nd_film2.mp4', 'nd_last2.webp'), ('nd_film.mp4', 'nd_last.webp')),

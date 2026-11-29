@@ -102,18 +102,18 @@ if KG.have():
 
 print('■ アプリ（なくした 演出・新しい 動画の 名前）')
 import build_fx as BF
-check(BF.FILMS == {'sgd_film': 'sgd_film2.mp4', 'sd_film': 'sd_film5.mp4', 'nd_film': 'nd_film4.mp4', 'gk_film': 'gk_film4.mp4'}      # 第4.195版：極ど的中の 動画は …5・第4.215版：神様極的中は …3
+check(BF.FILMS == {'sgd_film': 'sgd_film2.mp4', 'sd_film': 'sd_film5.mp4', 'gk_film': 'gk_film4.mp4'}      # 第4.195版：極ど的中の 動画は …5・第4.215版：神様極的中は …3・第4.250版：ノーマルど的中の 動画は なし
       and BF.STILL['sgd_last'] == 'sgd_last2.webp' and BF.SFX['sgd'] == 'sfx_sgd2.m4a'
-      and sorted(BF.SFX) == ['big', 'big_push', 'fz_push', 'gk', 'hit', 'hit_push', 'nd', 'ndt', 'sd', 'sdp', 'sgd'] and sorted(BF.ART) == ['gk', 'nd', 'sd', 'sgd'] and len(BF.ASSET_FILES) == 23      # 第4.175版：ノーマルど的中の さいごの 1まいを 外して 23こ
+      and sorted(BF.SFX) == ['big', 'big_push', 'fz_push', 'gk', 'hit', 'hit_push', 'sd', 'sdp', 'sgd'] and sorted(BF.ART) == ['gk', 'sd', 'sgd'] and len(BF.ASSET_FILES) == 20      # 第4.175版：ノーマルど的中の さいごの 1まいを 外して 23こ → 第4.250版：動画・音 nd・ndt も 外して 20こ
       and all(f in BF.ASSET_FILES for f in NEW) and not [f for f in BF.ASSET_FILES if f in OLD or f.startswith('pm_')],
       f'アプリに 入れる ファイル（{len(BF.ASSET_FILES)}こ）：超神様は 新しい 動画・さいごの 1まい・音（{"・".join(NEW)}）・前の 3つと なくした 演出の 絵（pm_…）／音 4こ／昇格の 動画は 入れない')
 B = BF.bundle()
 css = B['css']
-check(sorted(B['reveal']) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'nd', 'sd', 'sgd'] and sorted(B['films']) == ['gk_film', 'nd_film', 'sd_film', 'sgd_film'] and 'PC' not in B['t']
+check(sorted(B['reveal']) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'sd', 'sgd'] and sorted(B['films']) == ['gk_film', 'sd_film', 'sgd_film'] and 'PC' not in B['t']      # 第4.250版：ノーマルど的中（nd）は なし
       and B['t']['SG'] == {'FILM': 12.8333, 'RES': 12.9333, 'STILL_FROM': 12.8333, 'STILL_WAIT': 1.0, 'STILL_BOARD': 1.3, 'WAIT_MAX': 4.0}
       and not any(x in css for x in ('.ov.fz.pm', '.ov.fz.zp', ' .spu', '.zpdefs', 'pm_', 'fxpm', 'fxzp')) and '.fxs .ov.fz.sgd' in css and '.fxs .sgv' in css
       and 'sgd_last2.webp' in B['reveal']['sgd'] and 'sgd_last.webp' not in B['reveal']['sgd'] and B['board']['titles'].get('sgd') == '超神様的中！！！' and B['board']['titles'].get('fz') == 'ど的中！！！',
-      f'演出の 束（window.__FX）：押したあとは 的中・デカ的中・ノーマルど的中・極ど的中・超神様的中・神様極的中・ハズレ だけ・プレミアム／超プレミアム／昇格の 動画の CSS は ない（CSS {len(css) / 1000:.0f}KB）・超神様の 時刻は 12.83秒・ボード 12.93秒')
+      f'演出の 束（window.__FX）：押したあとは 的中・デカ的中・極ど的中・超神様的中・神様極的中・ハズレ だけ（第4.250版：ノーマルど的中は なし）・プレミアム／超プレミアム／昇格の 動画の CSS は ない（CSS {len(css) / 1000:.0f}KB）・超神様の 時刻は 12.83秒・ボード 12.93秒')
 fx = rd('fx.js'); code = '\n'.join(l for l in fx.split('\n') if not l.lstrip().startswith('//'))
 tbl = lambda name: re.search(r'const %s = (\{.*?\});' % name, code, re.S).group(1)
 check("const kind = tier === 'g' ? 'sgd' : tier === 'd' ? 'sd' : tier === 'b' ? 'big' : 'hit';" in code and 'lottery' not in code and 'LOT' not in re.findall(r'\b[A-Z]{3}\b', code)

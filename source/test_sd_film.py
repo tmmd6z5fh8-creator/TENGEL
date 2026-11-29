@@ -90,7 +90,7 @@ F_ = SDM.FILM
 check((F_['BLACK'], F_['FACE'], F_['HOOF'], F_['END'], F_['FPS'], F_['W'], F_['H']) == (1.8, 3.8, 7.4, 10.5, 30, 780, 1688) and F_['T_FLY'] == (.1, 1.3) and F_['L_LAND'] == .5 and F_['H_BOOM'] == 3.22
       and SDM.SD_T['RES'] == 9.9 and NDM.ND_T['RES'] == 9.9 and round(NDM.FILM['END'] * NDM.FILM['FPS']) == 315 and NDM.SD_UP['AT'] == 5.34,
       '動きと 時刻は 前と 同じ（極ど的中：黒 1.8・顔 3.8・蹄 7.4・おわり 10.5秒・ドンッ 7.9秒・ボード 9.9秒／ノーマルど的中：315コマ・ボード 9.9秒／極ど的中の 入りは ノーマルの 5.34秒まで）＝音は 前の まま 合う')
-check("film, last = BF.FILMS['sd_film'], BF.STILL['sd_last']" in bf and "film, last = BF.FILMS['nd_film'], BF.STILL['nd_last']" in bf and 'ND_CUT = 170' in bf
+check("film, last = BF.FILMS['sd_film'], BF.STILL['sd_last']" in bf and "film, last = BF.ND_OFF['nd_film'], BF.STILL['nd_last']" in bf and 'ND_CUT = 170' in bf      # 第4.250版：ノーマルど的中の 動画は アプリに 入れない（名前は ND_OFF）
       and "splice = os.environ.get('ND_SPLICE', '1') != '0' and film != 'nd_film.mp4' and os.path.exists(old) and ND_CUT in key_frames(old)" in bf
       and "run([FF, '-y', '-loglevel', 'error', '-i', old, '-frames:v', str(ND_CUT), '-c', 'copy', a])" in bf and "assert ok1 and ok2 and np.array_equal(x, y)" in bf
       and 'if os.path.exists(os.path.join(out, name)) and not FORCE:' in bf,
@@ -136,28 +136,29 @@ else:
 
 print('■ アプリ（新しい 動画の 名前）')
 import build_fx as BF
-check([BF.FILMS['sd_film'], BF.STILL['sd_last'], BF.FILMS['nd_film'], BF.STILL['nd_last']] == NOW and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['nd'] == 'sfx_nd.m4a' and BF.SFX['sdp'] == 'sfx_sdp3.m4a' and BF.SFX['ndt'] == 'sfx_ndt.m4a'
-      and BF.ART['sd'] == ['sd_last4.webp'] and BF.ART['nd'] == [] and len(BF.ASSET_FILES) == 23 and all(f in BF.ASSET_FILES for f in NOW if f != 'nd_last4.webp') and 'nd_last4.webp' not in BF.ASSET_FILES and not [f for f in BF.ASSET_FILES if f in OLD or f in NEW],
-      f'アプリに 入れる ファイル（{len(BF.ASSET_FILES)}こ）：極ど的中と ノーマルど的中は 新しい 動画と さいごの 1まい（第4.171版：3倍の …4・第4.195版：極ど的中の 動画は …5 ＝ {"・".join(NOW)}）・音は 前と 同じ・前の 12こ（はじめの もの・…2・…3）は 入れない'
-      '・第4.175版：ノーマルど的中の さいごの 1まい（nd_last4.webp）は アプリに 入れない（もう 出ない 絵：もとの フォルダには 残す）')
+check([BF.FILMS['sd_film'], BF.STILL['sd_last'], BF.ND_OFF['nd_film'], BF.STILL['nd_last']] == NOW and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp3.m4a' and BF.ND_OFF['nd'] == 'sfx_nd.m4a' and BF.ND_OFF['ndt'] == 'sfx_ndt.m4a'
+      and 'nd' not in BF.SFX and 'ndt' not in BF.SFX and 'nd_film' not in BF.FILMS and BF.ART['sd'] == ['sd_last4.webp'] and 'nd' not in BF.ART and len(BF.ASSET_FILES) == 20
+      and all(f in BF.ASSET_FILES for f in NOW[:2]) and not [f for f in BF.ASSET_FILES if f in OLD or f in NEW or f.startswith(('nd_', 'sfx_nd'))],
+      f'アプリに 入れる ファイル（{len(BF.ASSET_FILES)}こ）：極ど的中は 新しい 動画と さいごの 1まい（第4.171版：3倍の …4・第4.195版：動画は …5 ＝ {"・".join(NOW[:2])}）・前の もの（はじめの もの・…2・…3）は 入れない'
+      '・第4.175版：ノーマルど的中の さいごの 1まいは 入れない → 第4.250版：極ど的中の 入りを 消して ノーマルど的中の 動画・音（nd・ndt）も 入れない（名前は ND_OFF・もとの フォルダには 残す）')
 B = BF.bundle()
-check(B['films']['sd_film'] == 'sd_film5.mp4' and B['films']['nd_film'] == 'nd_film4.mp4' and B['art']['sd'] == ['sd_last4.webp'] and B['art']['nd'] == []
+check(B['films']['sd_film'] == 'sd_film5.mp4' and 'nd_film' not in B['films'] and B['art']['sd'] == ['sd_last4.webp'] and 'nd' not in B['art'] and 'nd' not in B['reveal']
       and 'sd_last4.webp' in B['reveal']['sd'] and not any(x in B['reveal']['sd'] for x in ('sd_last.webp', 'sd_last2.webp', 'sd_last3.webp'))
-      and 'nd_last' not in B['reveal']['nd'] and 'class="nds"' not in B['reveal']['nd'] and 'class="ndt"' in B['reveal']['nd']
-      and B['t']['SD'] == 9.9 and B['t']['ND'] == 9.9 and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0} and B['t']['SDUP']['AT'] == 5.34,
-      '演出の 束（window.__FX）：極ど的中・ノーマルど的中の 動画と さいごの 1まいは 新しい 名前・ボードが 出る 時刻・さいごの 1まいに かわる 時刻・極ど的中の 入りは 前と 同じ')
+      and B['t']['SD'] == 9.9 and 'ND' not in B['t'] and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0} and 'SDUP' not in B['t'],
+      '演出の 束（window.__FX）：極ど的中の 動画と さいごの 1まいは 新しい 名前・ボードが 出る 時刻・さいごの 1まいに かわる 時刻は 前と 同じ・第4.250版：ノーマルど的中の 幕と 入りの 時刻（ND・SDUP）は ない')
 fx = rd('fx.js')
-check("video('sd_film')" in fx and "video('nd_film')" in fx and not re.search(r'[sn]d_(film|last)\d*\.(mp4|webp)', fx),
-      'fx.js は 動画を 名前の 表（A.films）で 引く（ファイルの 名前は 書いて いない ＝ かえて いない）')
+check("video('sd_film')" in fx and "video('nd_film')" not in fx and not re.search(r'[sn]d_(film|last)\d*\.(mp4|webp)', fx),
+      'fx.js は 動画を 名前の 表（A.films）で 引く（ファイルの 名前は 書いて いない）・第4.250版：ノーマルど的中の 動画は 読まない')
 S = assets_dir.superseded
 allf = set(OLD) | set(NEW) | {'sfx_sd.m4a', 'sfx_nd.m4a', 'gk_film.mp4', 'gk_last.webp', 'sgd_film2.mp4'}
 sd1, nd1 = {'sd_film.mp4', 'sd_last.webp'}, {'nd_film.mp4', 'nd_last.webp'}
 sd2, nd2 = {'sd_film2.mp4', 'sd_last2.webp'}, {'nd_film2.mp4', 'nd_last2.webp'}
-check(S('fx_assets', allf) == set(OLD) and S('fx_assets', allf - {'sd_last3.webp'}) == sd1 | nd1 | nd2 and S('fx_assets', allf - {'nd_film3.mp4'}) == sd1 | sd2 | nd1
-      and S('fx_assets', allf - set(NEW)) == sd1 | nd1 and S('fx_assets', set(OLD1) | {'sfx_sd.m4a'}) == set() and len(assets_dir.FX_NEW) == 13      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
-      and S('fx_assets', allf | set(NOW)) == set(OLD) | set(NEW) and S('fx_assets', allf | {'sd_film4.mp4', 'sd_last4.webp'}) == set(OLD) | {'sd_film3.mp4', 'sd_last3.webp'},
-      'アプリに 入れない もの（assets_dir.superseded）：前の 動画と さいごの 1まいは、新しい 2つが そろって いる 組 だけ（極ど的中・ノーマルど的中 べつべつ。…3 が そろえば …2 と はじめの もの・'
-      '…3 が なければ …2 を 使って はじめの もの だけ 外す）')
+ND = lambda fs: {f for f in fs if f.startswith(('nd_', 'sfx_nd'))}      # 第4.250版：ノーマルど的中の 動画・さいごの 1まい・音は いつも 入れない（FX_GONE）
+check(S('fx_assets', allf) == set(OLD) | ND(allf) and S('fx_assets', allf - {'sd_last3.webp'}) == sd1 | ND(allf) and S('fx_assets', allf - {'nd_film3.mp4'}) == sd1 | sd2 | ND(allf - {'nd_film3.mp4'})
+      and S('fx_assets', allf - set(NEW)) == sd1 | ND(allf - set(NEW)) and S('fx_assets', set(OLD1) | {'sfx_sd.m4a'}) == ND(OLD1) and len(assets_dir.FX_NEW) == 13      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
+      and S('fx_assets', allf | set(NOW)) == set(OLD) | set(NEW) | ND(NOW) | {'sfx_nd.m4a'} and S('fx_assets', allf | {'sd_film4.mp4', 'sd_last4.webp'}) == set(OLD) | {'sd_film3.mp4', 'sd_last3.webp'} | ND(allf),
+      'アプリに 入れない もの（assets_dir.superseded）：極ど的中の 前の 動画と さいごの 1まいは、新しい 2つが そろって いる とき だけ（…3 が そろえば …2 と はじめの もの・'
+      '…3 が なければ …2 を 使って はじめの もの だけ 外す）・第4.250版：ノーマルど的中の 動画・さいごの 1まい・音は いつも 外す')
 
 fxd = assets_dir.master('fx_assets')
 if os.path.isdir(fxd) and all(os.path.isfile(os.path.join(fxd, f)) for f in NEW):
