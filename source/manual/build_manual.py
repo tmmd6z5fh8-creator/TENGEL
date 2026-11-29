@@ -162,7 +162,7 @@ APP_SHOT = {'set_mother': ('テンゲルデータ・マザーデータ', '設定
             'md_tools': ('マザーデータの編集の中の、レースのデータのボタン', '設定 → マザーデータ①〜③ → 編集'),
             'md_record': ('結果の記録の「マザーデータにも入れる」の欄', '「マザーデータにも入れる」（画面は例・架空のレース）')}
 APP_MARKS = {'result_a2': [('.numbers', .14), ('.vfoot', .045), ('.oldline',), ('.w5push',), ('#copyAll',), ('.rankbox', .06)],   # App Store版：「全STEPを表示」の かわりに 人気順位の 表
-             'set_mother': [('#bgOpenBtn',), ('#slotList', .17), ('#slotList', .55), ('#slotEdit', .075)],   # 第4.249版：上に「📝 まとめてデータを作成」
+             'set_mother': [('#bgOpenBtn',), ('#slotList', .075), ('#slotList', .31), ('#slotEdit', .075)],   # 第4.249版：上に「📝 まとめてデータを作成」（テンゲルデータの 行・マザーデータ①の 行の まん中）
              'md_tools': [('#mdOpenBtn',), ('#mdAddBtn',), ('#mdBulkBtn',), ('#mdExpBtn',)]}                  # 第4.249版：「まとめてデータを作成（表）」
 SHOT_CSS = ('\n.ring{position:absolute;border:2.5px solid var(--gold);border-radius:9px;box-shadow:0 0 0 2px rgba(10,27,34,.55),0 0 14px rgba(217,180,90,.55);pointer-events:none}'
             '\n.shot.has-mk .shot-in{padding-left:30px}\n.shot.has-mk .mk{left:2px;margin-left:0}'
