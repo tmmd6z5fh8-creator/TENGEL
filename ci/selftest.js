@@ -896,6 +896,32 @@
     });
     // 第4.242版（まさちゃん 2026/11/29 00:09・00:43・00:49・00:52）：ポイントの お知らせ（pt_note.js：2,500P 未満で 上の 帯の ポイントの 札に「！」→ 押すと 開く・説明書と 同じ 見た目・
     //   いちばん 下に「ポイントを 購入」）と 作戦会議の 下の「やりたいレースを予約！」の テロップ（#rvBtn：着せ替えの 名前の 札と 同じ 形）を 本物の WebKit で。絵は CI に ない（字と 絵文字）
+    // 第4.254版（まさちゃん 2026/11/30 13:40「三枚目単勝5連勝は、単勝5連勝のページでのみ表示されるようにして！通常判定のページには表示しないで！読み込みも、単勝5連勝と通常の判定は別にして！」）：
+    //   ①の「レースを入れる」→ 単勝5連勝の ページの まま 上に 入力の 欄（判定と 同じ 欄を 借りる：オッズ画像の 読み込み つき）・判定画面は 出ない → 写真 w5-edit →
+    //   下の「入力を終える」→ 欄は 判定画面に もどる・判定の 入力（tengel.form）は かわらない
+    await step(R, 'w5Edit', async function () {
+      tab('win5'); await sleep(800); window.scrollTo(0, 0); await sleep(200);
+      var b = document.querySelector('#w5Races [data-w5act=edit][data-i="0"]');
+      if (!b) { await mark('w5-edit'); tab('judge'); await sleep(500); return { btn: false }; }
+      var f0 = localStorage.getItem('tengel.form'), label = b.textContent;
+      b.click(); await sleep(900); window.scrollTo(0, 0); await sleep(300);
+      var tb = document.querySelector('.tabbar [data-tab=win5]') || document.querySelector('.tabs-top [data-tab=win5]');
+      var out = { btn: true, label: label, ed: !document.querySelector('#w5Edit').hidden, col: !!document.querySelector('#w5Edit > .input-col #ocrBtn'), body: document.querySelector('#w5Body').hidden,
+        judge: document.querySelector('#v-judge').hidden, ban: (document.querySelector('#w5Edit .w5banner b') || {}).textContent || '', tab: tb ? tb.getAttribute('aria-selected') : '',
+        n: (JSON.parse(localStorage.getItem('tengel.w5edit') || 'null') || {}).n || 0 };
+      await mark('w5-edit');
+      var e = document.querySelector('#w5Edit .w5ef [data-w5back]'); if (e) e.click(); await sleep(700);
+      // 前の 入力の 中身が ぜんぶ そのまま か（並びは 見ない・アプリが 読んだ ときに 足した 初めの 値の 欄は 見ない：テストは 少ない 欄の 入力を 入れて 開いて いる）
+      var srt = function (v) { if (Array.isArray(v)) return v.map(srt); if (v && typeof v === 'object') { var r = {}; Object.keys(v).sort().forEach(function (x) { r[x] = srt(v[x]); }); return r; } return v; };
+      var keep = function (a, b) { try { var x = JSON.parse(a), y = JSON.parse(b); if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return a === b;
+        return Object.keys(x).every(function (k) { return JSON.stringify(srt(x[k])) === JSON.stringify(srt(y[k])); }); } catch (e) { return a === b; } };
+      var f1 = localStorage.getItem('tengel.form');
+      out.back = { ed: document.querySelector('#w5Edit').hidden, col: !!document.querySelector('#v-judge .judge-grid > .input-col'), body: !document.querySelector('#w5Body').hidden,
+        form: keep(f0, f1), f0: (f0 || '').length, f1: (f1 || '').length, edit: localStorage.getItem('tengel.w5edit'),
+        diff: (function () { try { var x = JSON.parse(f0), y = JSON.parse(f1); return Object.keys(x).filter(function (k) { return JSON.stringify(srt(x[k])) !== JSON.stringify(srt(y[k])); }).slice(0, 6).map(function (k) { return k + ':' + JSON.stringify(x[k]).slice(0, 40) + '>' + JSON.stringify(y[k]).slice(0, 40); }); } catch (e) { return String(e); } })() };
+      tab('judge'); await sleep(500);
+      return out;
+    });
     await step(R, 'ptNote', async function () {
       var N = window.TengelPtNote, R2 = function (e) { if (!e || e.hidden) return null; var r = e.getBoundingClientRect(); return r.width ? [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] : null; };
       var out = { api: !!N };
@@ -1304,7 +1330,7 @@
     }
     await sleep(500);
     R.shown = (document.querySelector('#cbOv .cbroom .num') || {}).textContent || '';
-    R.connected = !!(await waitFor(function () { return window.CBApp._t.screen === 'game' && window.CBApp._t.view ? true : null; }, 240000));      // 第4.190版：2分 → 4分（run 157 の macOS 26 は iPad が つながるのに 2分 より かかった）
+    R.connected = !!(await waitFor(function () { return window.CBApp._t.screen === 'game' && window.CBApp._t.view ? true : null; }, 360000));      // 第4.190版：2分 → 4分（run 157 の macOS 26 は iPad が つながるのに 2分 より かかった）・第4.254版：4分 → 6分（run 233 の macOS 26 は 部屋を 作った iPhone が 4分で あきらめた あとに iPad が つながった：対戦は 最後まで 行った）
     R.screen = window.CBApp._t.screen;
     if (!R.connected) { R.text = ((document.querySelector('#cbOv .cbroom') || {}).textContent || '').slice(0, 240); R.evs = R.evs.slice(0, 60); report(String(PH), R); return; }
     R.kind = window.CBApp._t.match ? window.CBApp._t.match.kind : null;

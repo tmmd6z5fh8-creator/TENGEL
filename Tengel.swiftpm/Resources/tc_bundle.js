@@ -1055,6 +1055,8 @@
     V = M.mul(M.sc(s / view.W * 2, s / view.H * 2, 0.4), V);
     h.last = { mats, V, cx, cy, view, s, R3 };                
     if (view.dry) return;                                     
+    const sg = view.sign && view.sign.tex ? view.sign : null, sgBack = !!sg && sg.base <= st.y;      
+    if (sgBack) drawSign(h, sg, view);
     if (st.trash && st.trash.length && h.trashTex.length) drawTrash(h, st, t, view, lt);      
     
     gl.useProgram(h.S); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -1124,6 +1126,21 @@
     gl.disable(gl.DEPTH_TEST);
     if (gk > 0) drawEyeGlow(h, mats, V, R3, cx, cy, s, view, gk);
     if (st.poops && st.poops.length && h.poopTex.length) drawPoops(h, st, t, view, lt, s, true);
+    if (sg && !sgBack) drawSign(h, sg, view);
+  }
+  
+  
+  
+  function drawSign(h, sg, view) {
+    const gl = h.gl;
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, h.B.quad);
+    gl.useProgram(h.PS); gl.enableVertexAttribArray(h.loc.pp); gl.vertexAttribPointer(h.loc.pp, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sg.tex); gl.uniform1i(h.loc.pT, 5); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform3f(h.loc.pTint, 1, 1, 1);
+    const cx = (sg.x + sg.w / 2) * view.k + view.ox, cy = (sg.y + sg.h / 2) * view.k + view.oy;
+    gl.uniform4f(h.loc.pE, cx / view.W * 2 - 1, 1 - cy / view.H * 2, sg.w * view.k / view.W, sg.h * view.k / view.H);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(h.loc.pp);
   }
   
   
@@ -3585,7 +3602,9 @@ const TCGuide = (() => {
     ['看', '#a0612a', '牧場の看板', `<p>・上の<b>看板</b>を押すと、<b>牧場の名前</b>を決められるよ（<b>12文字</b>まで・何回でも変えられる）</p><p>・はじめは<b>「テンゲル牧場」</b></p>
       <p class="note">名前は この端末の中だけに残るよ</p>`],
     
-    ['名', '#c2456f', '馬の名前', `<p>・馬の<b>頭の上の名前</b>を押すと、<b>馬の名前</b>を決められるよ（<b>12文字</b>まで）</p><p>・初めは<b>「テンゲルのお馬さん」</b></p>
+    
+    ['名', '#c2456f', '馬の名前', `<p>・厩舎の右（柵の前）の<b>看板</b>に、<b>馬の名前</b>が出るよ。看板を押すと、名前を決められるよ（<b>12文字</b>まで）</p><p>・初めは<b>「テンゲルのお馬さん」</b></p>
+      <p>・看板の色は、フィールドの朝・夕方・夜と、幻の馬・神様馬が来た時の色に合わせて変わるよ</p>
       <p>・呼ぶ・撫でる・お世話・PUSH・抽選・お世話チャレンジの間は変えられないよ（押しても窓は出ない）</p>
       <p>・馬が切り替わると（次の色の子・幻の馬／神様馬が来る・帰る）<b>「テンゲルのお馬さん」</b>に戻るよ</p>
       <p>・幻の馬・神様馬がいる間は<b>「幻の馬」「神様馬」</b>（変えられない）</p>
@@ -6215,6 +6234,8 @@ const TCApp = (() => {
   
   
   
+  
+  
   const HN_DEF = 'テンゲルのお馬さん', HN_MAX = 12, VNAME = { kamisama: '神様馬', maboroshi: '幻の馬' };
   const hnClean = v => farmClean(v, true, HN_MAX);
   const horseName = () => (st && st.visit ? VNAME[st.visit.kind] || HN_DEF : (st && st.hn) || HN_DEF);
@@ -6416,12 +6437,7 @@ const TCApp = (() => {
 #tcnmd .nb:disabled{opacity:.5}
 #tcOv .tcst{position:relative;flex:none;overflow:hidden;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 24px rgba(0,0,0,.35)}
 #tcOv .tcst canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-#tcOv .tcun{position:absolute;left:0;top:0;display:block;box-sizing:border-box;padding:2px 3px;color:#fffaf0;font:800 11px/1.25 "Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic",sans-serif;letter-spacing:.03em;white-space:nowrap;pointer-events:none;will-change:transform}
-#tcOv .tcun .tcunt{position:relative;display:block}
-#tcOv .tcun .tcunt::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:#4a250c;-webkit-text-stroke:3.5px #4a250c;-webkit-text-stroke-color:#4a250c}
-#tcOv .tcun[data-vk=kamisama]{color:#ffe17a}#tcOv .tcun[data-vk=kamisama] .tcunt::before{color:#5a3606;-webkit-text-stroke-color:#5a3606}
-#tcOv .tcun[data-vk=maboroshi]{color:#ecdfff}#tcOv .tcun[data-vk=maboroshi] .tcunt::before{color:#2e1957;-webkit-text-stroke-color:#2e1957}
-#tcOv .tcub{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:12px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation}
+#tcOv .tchs{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:10px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation;transform-origin:0 0}
 #tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}
 #tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:80%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
 #tcOv .tcmsg.on{opacity:1}
@@ -6435,11 +6451,11 @@ const TCApp = (() => {
       + `<span class="tcsp"></span>`
       + (testOn() ? TCTest.head() : '')          
       + `<span class="tctk" hidden></span><button type="button" class="tcsd" data-tc="snd" aria-label="音"></button></div>`
-      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><div class="tcun" aria-hidden="true" style="display:none"><span class="tcunt" data-t=""></span></div><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
-      + `<button type="button" class="tcub" data-tc="hname" aria-label="馬の 名前" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
+      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
+      + `<button type="button" class="tchs" data-tc="hname" aria-label="馬の 名前の 看板" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
     stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvFx = ov.querySelector('.tcfx');
-    hnEl = ov.querySelector('.tcun'); hnTx = hnEl.querySelector('.tcunt'); hnBtn = ov.querySelector('.tcub');      
+    hsBtn = ov.querySelector('.tchs');      
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
       if (b.dataset.tc === 'back') close();
@@ -6475,7 +6491,7 @@ const TCApp = (() => {
     const sw = Math.round(Math.min(SIGN.max, vw * SIGN.vw)), sh = Math.round(sw / SIGN.ar * 10) / 10, SB = sh + SIGN.pad;
     const w = Math.max(200, Math.min(vw, (avail - SB) * W / H)), h = w * H / W;
     const mt = Math.max(0, 2 * SB - (avail - h)), gap = (avail - h + mt) / 2;
-    stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.marginTop = mt ? mt + 'px' : ''; stW = w; hnKey = '';
+    stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.marginTop = mt ? mt + 'px' : ''; stW = w; hsPos = '';
     const nm = ov.querySelector('.tcnm');
     if (nm) { nm.style.width = sw + 'px'; nm.style.height = sh + 'px'; nm.style.top = Math.max(0, (gap - sh) / 2).toFixed(1) + 'px'; fitName(); }
     
@@ -6506,7 +6522,7 @@ const TCApp = (() => {
   
   const NMK = {
     farm: { head: '🪧 牧場の名前', aria: '牧場の名前', hint: `看板に 書く 名前を 入れてね（${FARM_MAX}文字まで）`, def: FARM_DEF, max: FARM_MAX, cur: () => farmName() },
-    horse: { head: '🐴 馬の名前', aria: '馬の名前', hint: `馬の 頭の 上に 出す 名前を 入れてね（${HN_MAX}文字まで）`, def: HN_DEF, max: HN_MAX, cur: () => horseName() },
+    horse: { head: '🐴 馬の名前', aria: '馬の名前', hint: `厩舎の 右の 看板に 書く 名前を 入れてね（${HN_MAX}文字まで）`, def: HN_DEF, max: HN_MAX, cur: () => horseName() },
   };
   function nameCount() {
     const K = NMK[nmKind], inp = nmd.querySelector('.nin'), v = farmClean(inp.value, false), n = Array.from(v).length, c = nmd.querySelector('.ncnt'), over = n > K.max;
@@ -6532,7 +6548,7 @@ const TCApp = (() => {
   function hnSet(raw) {
     const v = hnClean(raw); if (!st) load();
     if (st.visit) return;
-    st.hn = v === HN_DEF ? '' : v; touch(); save(); hnKey = '';
+    st.hn = v === HN_DEF ? '' : v; touch(); save();
     SND.se('tc_se_button.m4a'); msg(`馬の 名前を「${horseName()}」に したよ`, 2.4);
   }
   function nameDialog(kind) {
@@ -6580,31 +6596,94 @@ const TCApp = (() => {
   
   
   
-  let hnEl = null, hnBtn = null, hnTx = null, hnKey = '', hnPos = '', hnW = 0, hnH = 0, stW = 0, hnX = null, hnY = 0;      
+  
+  
+  
+  const HS = { x: 737, y: 428, w: 213, h: 170.3, base: 591, box: { l: .155867, w: .683012, t: .261774, h: .438116 } };      
+  const HS_TXT = { morning: ['#4a2810', 'rgba(255,240,210,.7)'], evening: ['#48200a', 'rgba(255,214,160,.6)'], night: ['#26202c', 'rgba(215,222,255,.35)'],
+    divine: ['#6a4410', 'rgba(255,250,236,.8)'], abyss: ['#2e1438', 'rgba(236,222,255,.45)'] };
+  const HS_FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans CJK JP",sans-serif';
+  let hsBtn = null, hsPos = '', hsEd = null, hsNm = '', stW = 0, hsKey = '', hsTex = null, hsCv = null;
+  const hsImgs = {};                                   
+  function hsImg(f) {
+    if (hsImgs[f] === undefined) {
+      hsImgs[f] = null; const im = new Image(); im.decoding = 'async';
+      im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { hsImgs[f] = im; hsKey = ''; }); };
+      im.onerror = () => { hsImgs[f] = false; };
+      im.src = AP(`tc_hsign_${f}.webp`);
+    }
+    return hsImgs[f] || null;
+  }
+  
+  const hsLines = nm => { const a = Array.from(nm || ''); if (a.length <= 5) return [a.join('')]; const k = Math.ceil(a.length / 2); return [a.slice(0, k).join(''), a.slice(k).join('')]; };
+  
+  function hsDraw(cv, img, f, nm, tw) {
+    const th = Math.round(tw * img.height / img.width); cv.width = tw; cv.height = th;
+    const c = cv.getContext('2d'); c.clearRect(0, 0, tw, th); c.drawImage(img, 0, 0, tw, th);
+    const B = HS.box, bx = B.l * tw, by = B.t * th, bw = B.w * tw, bh = B.h * th, L = hsLines(nm), col = HS_TXT[f] || HS_TXT.morning;
+    let fs = bh / (L.length * 1.18);
+    c.font = `800 ${fs.toFixed(1)}px ${HS_FONT}`;
+    const mw = Math.max(1, ...L.map(l => c.measureText(l).width)); if (mw > bw * .96) fs *= bw * .96 / mw;
+    c.font = `800 ${fs.toFixed(1)}px ${HS_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const lh = fs * 1.18, y0 = by + bh / 2 - lh * (L.length - 1) / 2, x = bx + bw / 2;
+    L.forEach((l, i) => {
+      const y = y0 + i * lh;
+      c.fillStyle = col[1]; c.fillText(l, x, y + fs * .05);                                       
+      c.lineWidth = Math.max(1, fs * .07); c.strokeStyle = col[0]; c.strokeText(l, x, y); c.fillStyle = col[0]; c.fillText(l, x, y);      
+    });
+    return cv;
+  }
+  
+  
+  
+  const HS_KEEP = 3, hsTexs = new Map();
+  const hsTw = () => Math.max(160, Math.min(640, Math.ceil(HS.w * (gl.canvas.width / W) * 1.6 / 32) * 32));
+  function hsMake(f, nm, tw, key) {                    
+    let tex = hsTexs.get(key);
+    if (tex) { hsTexs.delete(key); hsTexs.set(key, tex); return tex; }
+    const img = hsImg(f); if (!img) return null;
+    if (hsTexs.size >= HS_KEEP) { const [k0, t0] = hsTexs.entries().next().value; hsTexs.delete(k0); tex = t0; } else tex = gl.createTexture();      
+    hsCv = hsCv || document.createElement('canvas'); hsDraw(hsCv, img, f, nm, tw);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, hsCv);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
+    hsTexs.set(key, tex); return tex;
+  }
+  function hsPrep(f) {
+    if (!gl) return null;
+    const nm = horseName(), tw = hsTw(), key = f + '|' + nm + '|' + tw;
+    if (key !== hsKey) { const tex = hsMake(f, nm, tw, key); if (tex) { hsKey = key; hsTex = tex; } }
+    return hsTex ? { tex: hsTex, x: HS.x, y: HS.y, w: HS.w, h: HS.h, base: HS.base } : null;      
+  }
+  function hsWarm(f, n) {                              
+    if (!gl || !st || !st.visit) return;
+    const nm = st.hn || HN_DEF, tw = hsTw(), key = f + '|' + nm + '|' + tw;
+    if (key === hsKey || hsTexs.has(key)) return;
+    if (!hsImg(f)) { if (hsImgs[f] !== false && (n || 0) < 20) setTimeout(() => hsWarm(f, (n || 0) + 1), 300); return; }
+    hsMake(f, nm, tw, key);
+  }
   
   
   
   const hnCan = () => !!st && !st.visit && running && !busy && !resetting && !buying && !dropping && !growing && careFree() && !(cvFx && cvFx.classList.contains('on'))
     && !(TCCare.on && (TCCare.S.push || TCCare.S.fxHold || TCCare.S.lot || TCCare.S.demo || TCCare.S.ask)) && !lotFx() && !st.pend && !panelOpen() && !nameIsOpen() && !growWant();
-  function hnFrame(Z, ZX, ZY, hid, dt) {
-    if (!hnEl || !stW) return;
-    const p = !hid && HO && BR ? TCHorse.where(HO, 'poll') : null;
-    const ed = !!p && hnCan(), nm = horseName(), vk = st.visit ? st.visit.kind : '', key = (p ? 1 : 0) + '|' + (ed ? 1 : 0) + '|' + vk + '|' + nm;
-    if (key !== hnKey) {
-      hnKey = key; hnPos = '';
-      hnEl.style.display = p ? '' : 'none'; hnTx.textContent = nm; hnTx.dataset.t = nm; hnEl.classList.toggle('ed', ed); hnEl.dataset.vk = vk;
-      hnBtn.style.display = ed ? '' : 'none'; hnBtn.setAttribute('aria-label', `馬の 名前「${nm}」（押すと 名前を 変えられるよ）`);
-      if (p) { hnW = hnEl.offsetWidth; hnH = hnEl.offsetHeight; hnBtn.style.width = (hnW + 20) + 'px'; hnBtn.style.height = (hnH + 20) + 'px'; }      
-    }
-    if (!p) return;
-    const k = stW / W, stH = stW * H / W, up = 0.3 * TCHorse.scaleAt(HO, BR.y) * Z + 12;      
-    const cx = ((p[0] - ZX) * Z + W / 2) * k, by = ((p[1] - ZY) * Z + H / 2 - up) * k;
-    const tx = Math.max(4, Math.min(stW - hnW - 4, cx - hnW / 2)), ty = Math.max(4, Math.min(stH - hnH - 4, by - hnH));
-    if (hnX == null || !hnPos || Math.hypot(tx - hnX, ty - hnY) > 60) { hnX = tx; hnY = ty; }      
-    else { const a = 1 - Math.exp(-(dt || 1 / 60) / 0.07); hnX += (tx - hnX) * a; hnY += (ty - hnY) * a; }
-    const x = Math.round(hnX * 2) / 2, y = Math.round(hnY * 2) / 2;
-    const pos = x + ',' + y; if (pos === hnPos) return; hnPos = pos;
-    hnEl.style.transform = `translate(${x}px,${y}px)`; hnBtn.style.transform = `translate(${x - 10}px,${y - 10}px)`;
+  function hsTest(f, nm, tw) {      
+    return new Promise((ok, ng) => {
+      const t0 = Date.now(), go = () => { const im = hsImg(f); if (im) return ok(hsDraw(document.createElement('canvas'), im, f, nm || horseName(), tw || 480).toDataURL('image/png'));
+        if (hsImgs[f] === false || Date.now() - t0 > 8000) return ng(new Error('no sign ' + f)); setTimeout(go, 50); };
+      go();
+    });
+  }
+  
+  function hsFrame(Z, ZX, ZY, hid) {
+    if (!hsBtn || !stW) return;
+    const ed = !hid && hnCan(), nm = horseName();
+    if (ed !== hsEd) { hsEd = ed; hsBtn.style.display = ed ? '' : 'none'; hsPos = ''; }
+    if (nm !== hsNm) { hsNm = nm; hsBtn.setAttribute('aria-label', `馬の 名前の 看板「${nm}」（押すと 名前を 変えられるよ）`); }
+    if (!ed) return;
+    const k = stW / W, x = ((HS.x - ZX) * Z + W / 2) * k, y = ((HS.y - ZY) * Z + H / 2) * k, w = HS.w * Z * k, h = HS.h * Z * k;
+    const pos = [x, y, w, h].map(v => v.toFixed(1)).join(','); if (pos === hsPos) return; hsPos = pos;
+    hsBtn.style.width = w.toFixed(1) + 'px'; hsBtn.style.height = h.toFixed(1) + 'px'; hsBtn.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
   function msg(txt, sec) {
     const m = ov.querySelector('.tcmsg'); m.textContent = txt; m.classList.add('on');
@@ -6678,7 +6757,8 @@ const TCApp = (() => {
     preT = setTimeout(() => {
       if (!st.visit || !built || !gl) return;
       if (!careFree() || busy || resetting) { preloadNormal(2); return; }
-      loadHorse(horseSpec(null)).then(() => gap()).then(() => { if (st.visit && field && field.prefetch) return field.prefetch(tod()); }).catch(() => { });
+      hsImg(tod());      
+      loadHorse(horseSpec(null)).then(() => gap()).then(() => hsWarm(tod())).then(() => gap()).then(() => { if (st.visit && field && field.prefetch) return field.prefetch(tod()); }).catch(() => { });
     }, (wait == null ? 3 : wait) * 1000);
   }
   async function useHorse(first, grow) {               
@@ -6900,9 +6980,15 @@ const TCApp = (() => {
   function ptSync() { try { const w = window.TengelWallet; ptTotal = w && typeof w.total === 'function' ? Math.max(0, Math.round(+w.total() || 0)) : null; } catch (e) { ptTotal = null; } return ptTotal; }
   const walletTotal = () => ptTotal;
   document.addEventListener('tengel:wallet', ptSync);
+  
+  
+  
+  const tcOpen = () => !!(ov && ov.classList.contains('on'));
+  let ptT = 0;
+  function ptSoon() { if (!ptT) ptT = setTimeout(() => { ptT = 0; ptSync(); }, 0); }
   function grant(v, what, id) {
     const w = window.TengelWallet;
-    if (w && typeof w.grant === 'function' && v > 0) w.grant(id || ('tc-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36)), v, what).catch(() => { });
+    if (w && typeof w.grant === 'function' && v > 0) w.grant(id || ('tc-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36)), v, what, tcOpen).then(ptSoon).catch(() => { });
   }
 
   
@@ -7225,9 +7311,10 @@ const TCApp = (() => {
     const cvv = gl.canvas, kk = cvv.width / W, Z = ZV ? ZV.z : 1, ZX = ZV ? ZV.cx : W / 2, ZY = ZV ? ZV.cy : H / 2;
     if (TCCare.on) TCCare.pre(t, dt);
     TCHorse.step(HO, BR, t, dt, BR.rnd);
-    TCHorse.draw(HO, BR, t, { W: cvv.width, H: cvv.height, k: kk * Z, ox: cvv.width / 2 - ZX * kk * Z, oy: cvv.height / 2 - ZY * kk * Z, dry: hid });      
+    const sign = hid ? null : hsPrep(field.field || fieldName());      
+    TCHorse.draw(HO, BR, t, { W: cvv.width, H: cvv.height, k: kk * Z, ox: cvv.width / 2 - ZX * kk * Z, oy: cvv.height / 2 - ZY * kk * Z, dry: hid, sign });      
     if (TCCare.on) TCCare.post(t, hid);
-    hnFrame(Z, ZX, ZY, hid, dt);      
+    hsFrame(Z, ZX, ZY, hid);      
     
     const S = TCCare.S;
     if (S.stock !== st.stock) { st.stock = S.stock; touch(); }
@@ -7239,7 +7326,7 @@ const TCApp = (() => {
   }
   function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      
   function resume() {
-    if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hnKey = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
+    if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) TCCare.REC.dirty();      
   }
 
@@ -7309,7 +7396,7 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
 })();
 
 ;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCApp = TCApp;
