@@ -163,12 +163,12 @@ try:
               const rows = [...r.querySelectorAll('.ttr')].filter(q => q.querySelector('.ttl.w')).map(q => { const t = [...q.children].map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); return Math.max(...t) - Math.min(...t); });
               return { open: TCTest.isOpen(), secs: [...r.querySelectorAll('.tts')].map(e => e.dataset.sec), n: bs.length, prize: by('prize'), visit: by('visit'), heart: by('heart'), flag: by('flag'), poop: by('poop'), drop: by('drop'),
                 zone: bs.filter(x => x.classList.contains('z')).map(x => [x.textContent, JSON.parse(x.dataset.o).z]), zhead: [...r.querySelectorAll('.ttg')].map(e => e.textContent).filter(t => t.includes('特化ゾーン')),
-                extra: [by('skip'), by('push'), by('tokens'), by('ahead')], skip: [TCTest.skip, r.querySelector('[data-a=skip]').getAttribute('aria-pressed'), r.querySelector('[data-a=skip]').textContent.slice(0, 1)],
+                extra: [by('skip'), by('push'), by('tokens'), by('ahead')], grow: by('grow'), skip: [TCTest.skip, r.querySelector('[data-a=skip]').getAttribute('aria-pressed'), r.querySelector('[data-a=skip]').textContent.slice(0, 1)],
                 wide: y.scrollWidth - y.clientWidth, sc: y.scrollHeight > y.clientHeight, inside: s.left >= st.left && s.right <= st.right + 0.5 && s.bottom <= st.bottom + 0.5, rows, minH: Math.min(...bs.map(e => e.getBoundingClientRect().height)),
                 font: getComputedStyle(r.querySelector('.ttl')).fontFamily.split(',')[0], now: r.querySelector('[data-now]').innerText }; }""")
-            check(sh['open'] and sh['secs'] == ['horse', 'prize', 'other', 'drop'] and sh['visit'] == 3 and sh['prize'] == 37 and sh['heart'] == 2 and sh['flag'] == 7 and sh['poop'] == 2 and sh['drop'] == 14 and sh['n'] == 73
+            check(sh['open'] and sh['secs'] == ['horse', 'prize', 'other', 'drop'] and sh['visit'] == 3 and sh['prize'] == 37 and sh['heart'] == 2 and sh['flag'] == 7 and sh['poop'] == 2 and sh['drop'] == 14 and sh['n'] == 75 and sh['grow'] == 2
                   and sh['extra'] == [1, 1, 3, 1] and sh['skip'] == [False, 'false', '☐'],
-                  f'道具箱：① 馬 3・② 当たり 37（くじ・外れ・ポイント 6・ルーレット 6＋6＋6・チケット 3・ポイント特化ゾーン 7・第4.175版：激馬熱馬 1）・③ そのほか・④ お世話チャレンジ 14（第4.173版・第4.175版：＋激馬熱馬）（{sh["n"]}個 の ボタン）・'
+                  f'道具箱：① 馬 3・② 当たり 37（くじ・外れ・ポイント 6・ルーレット 6＋6＋6・チケット 3・ポイント特化ゾーン 7・第4.175版：激馬熱馬 1）・③ そのほか・④ お世話チャレンジ 14（第4.173版・第4.175版：＋激馬熱馬）（{sh["n"]}個 の ボタン：第4.252版：＋育つ 2〈{sh["grow"]}〉）・'
                   f'第4.165版：すぐ PUSH の スイッチ（ここでは オフに して ある {sh["skip"]}）・「PUSH を すぐ 出す」・トークン 25／19／0個・時計を 8分 進める（第4.230版） {sh["extra"]}')
             #   第4.165版（まさちゃん 11/13 12:51「ポイントの特化ゾーンを作る」）：上乗せ できる 回数を えらぶ ボタン 6つ ＋ くじどおり
             zw = [[f'{n}回{"（MAX）" if n == 12 else ""} → {1000 + 2000 * n:,}P', {'k': 'zn', 'n': n}] for n in (0, 1, 3, 6, 11, 12)] + [['くじどおり（1回ごとに 60%）', {'k': 'zn'}]]
@@ -449,6 +449,17 @@ try:
             tool(pg, 'tokens'); pg.wait_for_timeout(300); tool(pg, 'ahead'); pg.wait_for_timeout(500); t3_ = pg.evaluate("() => [TCApp.state.stock, document.querySelector('#tcOv .tcmsg').textContent]")
             check(t0_[:2] == [0, 0] and '0個に' in t0_[2] and t1_[:2] == [5, 5] and '8分 進めたよ' in t1_[2] and t2_ == 10 and t3_[0] == 25 and 'もう 最大' in t3_[1],
                   f'「お世話トークンを 0個に」→ 0・「トークンの 時計を 8分 進める」（第4.230版：8分ごとに 5つ）→ ＋5 ずつ（0 → {t1_[0]} → {t2_}）・最大の ときは「もう 最大だよ」（{t3_[1]!r}）')
+            # 第4.252版：育つ（75回ごと）の 道具：次の 成長の 1回 前に → 1回 お世話（PUSH）すると 抽選が 終わってから 育つ・次の 色の 子の 1回 前に（449回）
+            free(pg); g0 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv]")
+            tool(pg, 'grow', {'k': 'next'}); pg.wait_for_timeout(400); g1 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]")
+            pg.evaluate("() => { TCApp.test.prize(null); TCCare.S.bulk = false; }")      # 次の くじは 外れ・1個 使う（押したら PUSH は 消える）
+            tool(pg, 'push'); pg.wait_for_timeout(700); push(pg); pg.wait_for_timeout(300)
+            pg.wait_for_function("() => TCApp.state.lv > %d && !TCApp.horse.growing" % g0[1], timeout=40000); pg.wait_for_timeout(300)
+            g2 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]"); free(pg)
+            tool(pg, 'grow', {'k': 'switch'}); pg.wait_for_timeout(400); g3 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]")
+            check(g1[0] == (g0[1] + 1) * 75 - 1 and g1[1] == g0[1] and f'{g1[0]}回に したよ' in g1[2] and 'あと 1回で 育つ' in g1[2] and g2[1] == g0[1] + 1 and f'お世話 {(g0[1] + 1) * 75}回！ 大きく 育ったよ' in g2[2]
+                  and g3[:2] == [449, 5] and '次の 色の 子' in g3[2],
+                  f'第4.252版：「次の 成長の 1回 前に」→ {g1[0]}回（あと 1回で 育つ）→ PUSH の 抽選が 終わってから「{g2[2]}」・「次の 色の 子の 1回 前に」→ 449回（{g3[2]!r}）')
             # 設定の「テスト版の道具」から：トレーニングセンターを 開いて 道具箱を 出す
             pg.locator('#tcOv [data-tc="back"]').click(); pg.wait_for_timeout(500)
             pg.evaluate("() => { document.querySelector('.tabbar [data-tab=set]').click(); }"); pg.wait_for_timeout(600)
