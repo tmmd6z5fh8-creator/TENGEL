@@ -212,6 +212,15 @@ ok = o.get("has") is True and o.get("opts") == 11 and o.get("v0") == "15" and o.
 print("opts %s first %s select %sx%s time %sx%s set %s saved %s back %s in-card %s -> %s" % (o.get("opts"), o.get("v0"), s[2], s[3], t[2], t[3], o.get("tv"), o.get("ls"), o.get("back"), inside,
       "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
 '
+# 第4.254版：単勝5連勝の「レースを入れる」→ 単勝5連勝の ページの 上に 入力の 欄（判定画面は 出ない）→「入力を終える」で 判定画面へ もどる。写真は shots/<端末>-1-w5-edit.jpg
+W5EPY='
+import json, sys
+r = json.load(open(sys.argv[1])); o = r.get("w5Edit") or {}; k = o.get("back") or {}
+ok = o.get("btn") is True and o.get("label") == "レースを入れる" and o.get("ed") is True and o.get("col") is True and o.get("body") is True and o.get("judge") is True \
+     and o.get("ban") == "単勝5連勝の①レース目を入力中" and o.get("tab") == "true" and o.get("n") == 1 \
+     and k.get("ed") is True and k.get("col") is True and k.get("body") is True and k.get("form") is True and k.get("edit") in (None, "null")
+print("banner %s input-in-page %s judge-hidden %s back %s -> %s" % (o.get("ban"), o.get("col"), o.get("judge"), k, "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:400]))
+'
 # 第4.242版：ポイントの お知らせ（開く・説明書と 同じ 見た目・3つの 欄・買う ボタン 7こ・閉じる）と「やりたいレースを予約！」の テロップ（作戦会議の 下・着せ替えに 重ならない・帯の 中）
 # 第4.243版：使い方（判定の「！」は「オッズ画像から読み取る」の すぐ 右・高さの まん中が そろう〈読み取りの 行が ない 端末は なし〉・判定 4つの 欄と 絵 9まい・作戦会議 2つの 欄と 絵 5まい・
 #   お世話チャレンジ 3つの 欄と 色 8つ・いちばん 上〈z 96〉・横に はみ出さない・閉じる）
@@ -314,7 +323,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -466,6 +475,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio quiet: $(python3 -c "$AUDPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 notify time: $(python3 -c "$NTFPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   w5 edit in page: $(python3 -c "$W5EPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab hide: $(python3 -c "$FABPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   pt note: $(python3 -c "$PTNPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   help: $(python3 -c "$HELPPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -537,6 +547,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio quiet (ipad): $(python3 -c "$AUDPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 notify time (ipad): $(python3 -c "$NTFPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   w5 edit in page (ipad): $(python3 -c "$W5EPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab hide (ipad): $(python3 -c "$FABPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   pt note (ipad): $(python3 -c "$PTNPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   help (ipad): $(python3 -c "$HELPPY" "$OUT/ipad-report-1.json" 2>&1)"
@@ -603,7 +614,7 @@ if [ -n "$IPHONE" ] && [ -n "$IPAD" ]; then
     sleep 8
     xcrun simctl launch "$IPAD" "$BID" -tengelSelfTest >> "$OUT/room-launch.txt" 2>&1
     sleep 14; shot "$IPHONE" "room-iphone-wait" 700; shot "$IPAD" "room-ipad-wait" 1000      # つなぐ とちゅう（確認の 窓が 出て いれば ここに 写る）
-    waitfile "$DH/Documents/report-6.json" 480 && cp "$DH/Documents/report-6.json" "$OUT/room-iphone-report-6.json"      # 第4.190版：つながる まで 4分 まで 待つ（selftest.js）＋ 対戦 2分半
+    waitfile "$DH/Documents/report-6.json" 600 && cp "$DH/Documents/report-6.json" "$OUT/room-iphone-report-6.json"      # 第4.190版：つながる まで 4分 まで 待つ（selftest.js）＋ 対戦 2分半・第4.254版：6分 まで 待つ（run 233）
     waitfile "$DG/Documents/report-7.json" 240 && cp "$DG/Documents/report-7.json" "$OUT/room-ipad-report-7.json"
     sleep 1; shot "$IPHONE" "room-iphone-end" 700; shot "$IPAD" "room-ipad-end" 1000
     say "== room (iPhone hosts $ROOM, iPad joins): $(( $(date +%s) - T0 ))s"

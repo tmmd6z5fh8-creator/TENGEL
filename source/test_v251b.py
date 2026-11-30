@@ -104,7 +104,7 @@ if os.path.isfile(os.path.join(FXM, X4)):
 else:
     print('  （もとの フォルダに 音が ない ので とばす）')
 check(BF.SFX['sdp'] == X4 and B['sfx']['sdp'] == X4 and nocom(tcfx).count("se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0)") == 3
-      and "'sfx_big.m4a', 'sfx_sdp4.m4a', 'tc_se_doon.m4a', 'tc_se_boom.m4a'" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp4.m4a']);" in ap
+      and "'sfx_big.m4a', 'sfx_sdp4.m4a', 'tc_se_doon.m4a', 'tc_se_boom.m4a'" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp4.m4a'" in ap
       and not any(w in nocom(fx) + nocom(tcfx) + nocom(ap) for w in ("'sfx_sdp.m4a'", "'sfx_sdp2.m4a'", "'sfx_sdp3.m4a'")),
       '極ど的中（build_fx.py の SFX.sdp）・トレーニングセンター（プチュン・チケットの 扉・ルーレットの 高い 方 の 3か所・先に 読む 音 2か所）は ぜんぶ X')
 

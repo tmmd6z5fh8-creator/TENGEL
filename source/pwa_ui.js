@@ -1413,8 +1413,17 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   let autoT = null, autoHold = true, autoChain = Promise.resolve(), lastAuto = null;
   function paintAuto() { const a = $('#sbAuto'); if (a) a.textContent = lastAuto && lastAuto.at ? `${when(lastAuto.at)}（記録${lastAuto.n}件）` : 'まだだよ'; }
   function scheduleAuto(ms) { if (!NATIVE) return; clearTimeout(autoT); autoT = setTimeout(runAuto, ms == null ? 1500 : ms); }
-  function runAuto() {
+  // 第4.254版（まさちゃん 2026/11/30 14:34「トレーニングセンター抽選中にポイントをゲットしたタイミングで抽選のタップをすると、重くなることがあるから改善して！」）：
+  //   トレーニングセンターで 遊んで いる 間（開いて いて、さいごに さわってから 6秒 たって いない）は 自動バックアップを 書かない。全部の 記録と ポイントの 台帳を 1つに まとめて
+  //   アプリへ わたすので 重い（ポイントが 当たって 台帳を 保存した 1.5秒 あと＝つづけて PUSH を 押して いる 最中に 画面が 止まって いた）。
+  //   手が 止まったら（2秒ごとに 見る）・閉じたら（'tengel:tc'）すぐ 書く。アプリを 裏に 回す ときは いつも どおり 待たずに 書く（now）
+  let tapAt = 0;
+  document.addEventListener('pointerdown', () => { tapAt = performance.now(); }, true);
+  const tcBusy = () => !!document.querySelector('#tcOv.on') && performance.now() - tapAt < 6000;
+  document.addEventListener('tengel:tc', () => { if (autoT) scheduleAuto(800); });
+  function runAuto(now) {
     autoT = null;
+    if (now !== true && tcBusy()) { autoT = setTimeout(runAuto, 2000); return autoChain; }
     autoChain = autoChain.then(async () => {
       if (autoHold || TengelLocal.memOnly()) return;
       if (window.TengelWallet) await window.TengelWallet.ready;
@@ -1457,7 +1466,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     if (!NATIVE) return;
     window.__tengelWrote = () => scheduleAuto();
     // アプリを閉じる（裏に回る）ときは、待たずにすぐ書く
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && autoT) { clearTimeout(autoT); runAuto(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && autoT) { clearTimeout(autoT); runAuto(true); } });
     TengelLocal.ready.then(() => {
       if (TengelLocal.memOnly()) return;
       return window.TengelNative.loadBackup().then(async saved => {

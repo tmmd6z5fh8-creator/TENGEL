@@ -10,7 +10,7 @@
 #   出す もの：help/img/hp_*.webp（リポジトリに 入れる：まさちゃんの 絵は 入って いない）→ build_pwa.py が App Store版の manual/ に 入れる（アプリの Resources）
 #     hp_odds（単勝の 画面）・hp_tri（3連単の 人気順）・hp_ocr（読み込んだ あとの 入力）・hp_buy（買い目）・hp_rsv（記録タブの 結果待ち）・hp_res（1〜3着）・
 #     hp_pay（購入額 → 払戻）・hp_rec（記録に 残った 行）・hp_stat（実測・回収の 札）・hp_card（出馬表）・hp_pform（作戦会議の 予約の 欄）・hp_plan（やりたい レースの ボード）・hp_oshi（推し馬）
-#   第4.251版：単勝5連勝の 使い方（pt_note.js の hW5）＝ hp_w5top（予算と 点数）・hp_w5race（1着ゾーンと 買う 馬）・hp_w5rsv（買い目を予約）・hp_w5ban（判定画面の 入力中の 印）・
+#   第4.251版：単勝5連勝の 使い方（pt_note.js の hW5）＝ hp_w5top（予算と 点数）・hp_w5race（1着ゾーンと 買う 馬）・hp_w5rsv（買い目を予約）・hp_w5edit（第4.254版：単勝5連勝の ページの 入力の 欄。前は hp_w5ban＝判定画面の 入力中の 印）・
 #     hp_w5res（1着を 入れて 結果を決める：買い目は 非表示）・hp_w5amt（記録する／後で入れる）・hp_w5mem（思い出）。架空の 5レース（青空・星空）・演出は オフで 撮る
 #   python3 help/help_art.py   → 作り直したら pt_note.js の HPI（絵の 大きさ）を 合わせる（さいごに 出る 1行：test_v243.py が 見くらべる）
 import json, os, re, shutil, subprocess, sys, time
@@ -258,10 +258,11 @@ try:
         shot(pg, 'hp_w5race', '#w5Races .w5race[data-i="0"]')
         assert pg.locator('#w5ResCard [data-w5act=reserve]:not([disabled])').count() == 1, '「買い目を予約」が 押せない'
         shot(pg, 'hp_w5rsv', '#w5ResCard')
-        pg.locator('#w5Races [data-w5act=edit][data-i="0"]').click(); pg.wait_for_timeout(900)      # ① 判定画面で 入れる（入力中の 印）→ 戻る
+        pg.locator('#w5Races [data-w5act=edit][data-i="0"]').click(); pg.wait_for_timeout(900)      # ① レースを 入れる（第4.254版：単勝5連勝の ページの 上の 入力の 欄）→ 入力を終える
+        assert pg.evaluate("() => !document.querySelector('#v-win5').hidden && document.querySelector('#v-judge').hidden && !!document.querySelector('#w5Edit .input-col')"), '単勝5連勝の ページで 入力に ならない'
         pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(200)
-        shot(pg, 'hp_w5ban', '#w5Banner', pad=6)
-        pg.locator('[data-w5back]').first.click(); pg.wait_for_timeout(900)
+        shot_range(pg, 'hp_w5edit', '#w5Edit', '.w5banner', '#ocrRow', pad=6)      # 上の 帯〜オッズ画像の 読み込みの ボタン まで
+        pg.locator('#w5Edit [data-w5back]').first.click(); pg.wait_for_timeout(900)
         pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1400)      # ③ 予約 → ④ 結果の 欄（買い目は 非表示から）
         wb = pg.evaluate("() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind === 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? { id: b.id, picks: b.races.map(r => r.picks) } : null; }")
         assert wb and all(wb['picks']), wb

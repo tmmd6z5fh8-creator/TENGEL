@@ -46,6 +46,13 @@
   //   paid の 1件＝{ pid, at, date, venue, r, rname, start, dist, last, ck（ミッションに 数えた レース：1回の 読み込みで 数える のは 1レースだけ：第4.139版）,
   //                  fp（読んだ 単勝の 表 '馬番:単勝,…'：読み直しが 同じ レースかを 中身で 見る）, nk（1＝別の レースと して 読んだ：レースが まだ わからない）：第4.140版 }
   let W = null, saving = Promise.resolve();
+  // 第4.254版（まさちゃん 2026/11/30 14:34「トレーニングセンター抽選中にポイントをゲットしたタイミングで抽選のタップをすると、重くなることがあるから改善して！」）：
+  //   トレーニングセンターの 当たりの ポイント（grant の quiet）は、台帳に 入れて 保存する だけ（saveQuiet）。画面の 書き直し（paintAll・'tengel:wallet' の 知らせ）は
+  //   あとで 1回に まとめる（uiLater）＝トレーニングセンターを 閉じた とき（'tengel:tc'）か、ほかの 保存（save）の とき。
+  //   前は 当たる たびに、トレーニングセンターの 下に かくれて いる 画面（設定の ポイント・ミッション・上の 帯・判定の 結果 …）を 2回ずつ ぜんぶ 書き直して いた
+  //   （台帳の 行が 多いほど 重い：当たりは 1回ごとに 1行）。その 間は 画面が 止まる ので、すぐ 次の PUSH を 押すと 重く 感じた。
+  //   qPut＝まだ 書いて いない 保存（つづけて 当たった ときは 1回に まとめて、その ときの 台帳を 書く）
+  let uiLater = false, qPut = null;
   const newId = () => Math.random().toString(36).slice(2, 10);
   const blank = () => ({ id: 'wallet', v: 1, device: newId(), events: [], paid: [], counted: {}, gift: null, at: '', board: { reads: 0, selHit: '', selMiss: '', streak: 0, mstreak: 0, res: [] }, pack: { reads: 0 }, hold: [] });
   // 思い出フィギュア（第4.134版・fig/fig_app.js）：作った フィギュア（ボードの 文は 作った ときの まま）と ブースの 置き場所（5ブース × 8 ＝ 40）
@@ -92,9 +99,17 @@
     W.at = new Date().toISOString();
     const snap = JSON.parse(JSON.stringify(W));
     saving = saving.then(() => TL.putMeta(snap)).catch(() => { /* 次の保存で書く */ });
-    emit(); paintAll();
+    uiLater = false; emit(); paintAll();
     return saving;
   }
+  // 第4.254版：保存 だけ（画面は あとで：flushUI）。書く 中身は 書く ときの 台帳（前に 待って いる 書きこみが あれば それに 入る）
+  function saveQuiet() {
+    P.stamp(W.events);
+    W.at = new Date().toISOString(); uiLater = true;
+    if (!qPut) qPut = saving = saving.then(() => { qPut = null; return TL.putMeta(JSON.parse(JSON.stringify(W))); }).catch(() => { qPut = null; /* 次の保存で書く */ });
+    return qPut;
+  }
+  function flushUI() { if (!uiLater || !W) return false; uiLater = false; emit(); paintAll(); return true; }
   const B = () => P.balance(W ? W.events : [], NOW());
   const total = () => B().total;
   const device = () => (W && W.device) || 'x';
@@ -1322,14 +1337,17 @@
     readCharge, readWill, countRace, unlocked, typeLocked, slotUnlocked, unlock, claim, goSettings, lockZoom, gateOpen, gateClose, openMissions, closeMissions, openPoints, closePoints,
     // 第4.130版：トレーニングセンターの 当たり（お世話の ポイント・ルーレット）→ 獲得ポイント（無償）。id は 1回だけ
     //   第4.139版：上限（99,999P）を こえる ぶんは 消さずに あずかる（ミッションの 窓の「あずかりポイント」→ 使って あきが できたら 補充）
-    grant: async (id, n, what) => {
+    //   第4.254版：quiet（true か、true を 返す 関数＝トレーニングセンターが 開いて いる）＝保存 だけ・画面の 書き直しは あとで 1回（flush・トレーニングセンターを 閉じた とき）
+    grant: async (id, n, what, quiet) => {
       await walletReady; if (!W || !id || !(n > 0) || P.has(W.events, id) || P.merged(W.events, id) || W.hold.some(h => h.id === String(id))) return false;      // 第4.212版：merged＝まとめた 行に 入った ログインボーナスの 日付
-      const c = credit(P.rowEvent({ id: String(id), reward: Math.round(n), label: String(what || 'トレーニングセンター') }, NOW())); await save(); paintAll();
+      const c = credit(P.rowEvent({ id: String(id), reward: Math.round(n), label: String(what || 'トレーニングセンター') }, NOW()));
+      if (typeof quiet === 'function' ? quiet() : quiet) await saveQuiet(); else { await save(); paintAll(); }
       if (c.held) toast(`上限 ${pts(P.CAP)} なので、${pts(c.added + c.held)} の うち ${pts(c.held)} は 預かったよ（ミッションの 窓で 補充できるよ）`, 5200);
       return true;
     },
     // 第4.139版：あずかりポイント（上限を こえて 届いた ぶん）。hold＝{ total, paid_sub, paid_pack, free }・avail＝財布＋あずかり（上限まで：使えるかを 見る ときは これ）・refill＝補充
     hold: () => holdSum(), avail, refill,
+    flush: flushUI,      // 第4.254版：あとに まわした 画面の 書き直しを いま する（返り値：書き直したか）
     goneBack,      // 第4.147版：外した 壁紙の ポイント・チケットを 返す（起動の ときに 自分で よぶ・もう 返した ものは 何も しない）
     goneFigBack,   // 第4.176版：なくした フィギュアの デザイン（番号 2・6・7）の フィギュアを 外して ポイントを 返す（同じく 起動の ときに 自分で よぶ）
     // 結果ボードカスタム（第4.91版・bcx.js が 使う）
@@ -1386,7 +1404,7 @@
     isEmpty: () => !W || (!W.events.some(e => !/^gift-(first|test)/.test(e.id)) && !W.paid.length && !Object.keys(W.counted).length && !W.hold.length)
   };
   document.addEventListener('tengel:slots', () => { if (W) { paintCustom(); } });
-  document.addEventListener('tengel:tc', () => { if (W) paintAll(); });      // 第4.130版：トレーニングセンターを 閉じた（お世話の 合計 → ミッション）
+  document.addEventListener('tengel:tc', () => { if (W) { if (uiLater) { uiLater = false; emit(); } paintAll(); } });      // 第4.130版：トレーニングセンターを 閉じた（お世話の 合計 → ミッション）・第4.254版：あとに まわした 知らせも
   document.addEventListener('tengel:fig', () => { if (W) paintAll(); });     // 第4.138版：思い出フィギュアを 作った・ブースを 閉じた（作った 数 → ミッション・上の 帯の ポイント）
   document.addEventListener('tengel:tab', e => { if (e.detail === 'set' && W) { paintAll(); aboutGate(); testCard(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

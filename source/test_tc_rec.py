@@ -88,7 +88,7 @@ try:
           'お世話の 札：描く 命令を 書きとめる 役（REC）・同じ コマは 流さない・使えない ときは じかに 描く 作りに もどる・1秒に 1回は 描き直す')
     check("Math.sin(tq(t, 7.5) * 2.2)" in care and "const uq = tq(t, 30) - Pn.t0;" in care and "const uq = tq(t, 15) - B.showT, bob = 4 * Math.sin(TAU * uq / 3.4)" in care and 'const tq = (t, hz) => Math.floor(t * hz) / hz;' in care,
           'ゆっくり した ゆれ（おそうじの「！」7.5回／秒・PUSH 30回／秒・降臨の バナー 15回／秒）は 同じ 時計を きざむ')
-    check('let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers());' in app and 'if (!hid) field.render(t, ZV);' in app and 'dry: hid });' in app and 'TCCare.post(t, hid);' in app and 'mustDraw = 3;' in app
+    check('let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers());' in app and 'if (!hid) field.render(t, ZV);' in app and 'dry: hid, sign });' in app and 'TCCare.post(t, hid);' in app and 'mustDraw = 3;' in app
           and 'if (mustDraw > 0) { mustDraw--; hid = false; }' in app and 'if (view.dry) return;' in horse,
           'アプリ：台が おおって いる 間は フィールド・馬・お世話の 札を 描かない（紙の 大きさが かわった・裏から もどった あとの 3コマは 描く）')
     check("const covers = () => !!S && !S.hold && S.op === 1 && S.t >= 0.34;" in drop and "g.globalCompositeOperation = 'copy'; g.drawImage(stillCv, 0, 0); g.globalCompositeOperation = 'source-over';" in drop

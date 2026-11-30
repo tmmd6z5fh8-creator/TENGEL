@@ -1055,6 +1055,8 @@
     V = M.mul(M.sc(s / view.W * 2, s / view.H * 2, 0.4), V);
     h.last = { mats, V, cx, cy, view, s, R3 };                // お世話の 絵を 置く ため（where）
     if (view.dry) return;                                     // 第4.177版：かくれて いる 間（お世話チャレンジの 台の 下）は 場所の 計算 だけ（描く 命令は 出さない）
+    const sg = view.sign && view.sign.tex ? view.sign : null, sgBack = !!sg && sg.base <= st.y;      // 第4.254版：馬の 名前の 看板（足もとが 馬より 奥 ＝ 先に 描く・手前 ＝ 馬の あと）
+    if (sgBack) drawSign(h, sg, view);
     if (st.trash && st.trash.length && h.trashTex.length) drawTrash(h, st, t, view, lt);      // ゴミは 地面に ねて いる：馬と かげの 下
     // かげ（足もと・時間帯で こさ と のび）
     gl.useProgram(h.S); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -1124,6 +1126,21 @@
     gl.disable(gl.DEPTH_TEST);
     if (gk > 0) drawEyeGlow(h, mats, V, R3, cx, cy, s, view, gk);
     if (st.poops && st.poops.length && h.poopTex.length) drawPoops(h, st, t, view, lt, s, true);
+    if (sg && !sgBack) drawSign(h, sg, view);
+  }
+  // 第4.254版（まさちゃん 2026/11/30 13:40「馬の名前一枚目のように、二枚目の看板をおいて、そこで名前が表示、変更できるようにして！」）：馬の 名前の 看板。
+  //   tc_app.js が 作る 絵（フィールドごとの 色の 看板に 名前の 字：view.sign.tex）を フィールドの 絵と 同じ 所（x・y・w・h：フィールドの px）に 立てる。
+  //   うんちと 同じ 立てた 絵（PFS）・色は 絵の まま（uTint 1）。足もと（base）が 馬より 奥なら 馬より 先に、手前なら 馬の あとに 描く（draw）
+  function drawSign(h, sg, view) {
+    const gl = h.gl;
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, h.B.quad);
+    gl.useProgram(h.PS); gl.enableVertexAttribArray(h.loc.pp); gl.vertexAttribPointer(h.loc.pp, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sg.tex); gl.uniform1i(h.loc.pT, 5); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform3f(h.loc.pTint, 1, 1, 1);
+    const cx = (sg.x + sg.w / 2) * view.k + view.ox, cy = (sg.y + sg.h / 2) * view.k + view.oy;
+    gl.uniform4f(h.loc.pE, cx / view.W * 2 - 1, 1 - cy / view.H * 2, sg.w * view.k / view.W, sg.h * view.k / view.H);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(h.loc.pp);
   }
   // ゴミ（第4.152版：11/11 10:13 まさちゃん「15分に一回、ゴミがフィールドに散乱する仕組みにして！」「ゴミは落ちる場所は5箇所」「画像をゴミの絵として、使用して！散々に混ぜていいよ！」）
   //   st.trash＝山の ならび [{ x, y（フィールドの px）, items: [{ k（絵の 番号）, dx, dy（山の まん中から・体の 高さ 1＝1・dy は 奥行き）, r（向き）, w（幅）, d（出て くる 順）}],

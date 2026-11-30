@@ -23,11 +23,11 @@ def check(c, label):
 rd = lambda p: open(p, encoding='utf8').read()
 src, note, tgt, man, bm, sa = rd('src.html'), rd('pt_note.js'), rd('app_target.py'), rd('manual/content_app.html'), rd('manual/build_manual.py'), rd('manual/tools/shots_app.py')
 print('■ ファイル')
-check('const W5NTF_M = [5, 10, 15, 20, 30, 45, 60, 90, 120], W5NTF_DEF = 15;' in src and 'function w5NtfAt(date, start, ntf)' in src and 'function w5NtfChanged(save)' in src
+check('const W5NTF_M = [5, 10, 15, 20, 30, 45, 60, 90, 120], W5NTF_DEF = 15;' in src and 'function w5NtfAt(date, start, ntf)' in src and 'function w5NtfChanged(save, el)' in src
       and "ntf: w5NtfNorm(w.ntf) } };" in src and src.count('+ w5NtfHTML(') == 2, '単勝5連勝の 予約（src.html）：お知らせの 時刻の 欄（予約の 前と 予約済み）・記録の rsv.ntf')
 check("at: w5FireAt(b), title: '結果を確認しよう！'" in src and "fa = w5FireAt(b), off = w5NtfNorm(b.rsv && b.rsv.ntf).off" in src and 'n5 = w5Pending().filter(b => w5FireAt(b)).length' in src,
       'お知らせ（syncNotify）・結果待ちの 一覧・設定の 数は 選んだ 時刻')
-check("('WIN5', '単勝5連勝', 58)" in tgt, 'App Store版の 言いかえの 数（WIN5 58）')
+check(re.search(r"\('WIN5', '単勝5連勝', \d+\)", tgt) is not None, 'App Store版の 言いかえの 数（WIN5：第4.252版 58 → 第4.254版 61 …）')
 check('「<b>🔔 結果確認のお知らせ</b>」で お知らせの 時刻を 選べるよ' in note and "t: '1着に <b>大穴 以上</b>（7番人気〜）が 1つでも（中穴が 何個 あっても こっち）'" in note and '発走の 15分後に お知らせ）' not in note,
       '使い方（pt_note.js）：お知らせの 時刻を 選べる・神様極的中は 大穴 以上')
 check('<span class="ui alt">🔔 結果確認のお知らせ</span>で選べるよ' in man and '<td>大穴以上（7番人気〜）が1つでも（中穴がいくつあってもこっち）</td>' in man and '<b>結果確認のお知らせ</b><span>' in man
@@ -101,11 +101,11 @@ try:
         def tab(name):
             calm(); pg.locator(f'.tabbar button[data-tab={name}]').click(); pg.wait_for_timeout(700)
 
-        def pick(v, wait=900):
-            pg.locator('#w5Ntf').select_option(v); pg.wait_for_timeout(wait)
+        def pick(v, wait=900, k='w5Ntf'):
+            pg.locator('#' + k).select_option(v); pg.wait_for_timeout(wait)
 
-        def settime(v, wait=1400):
-            pg.locator('#w5NtfT').fill(v); pg.locator('#w5NtfT').dispatch_event('change'); pg.wait_for_timeout(wait)
+        def settime(v, wait=1400, k='w5Ntf'):
+            pg.locator(f'#{k}T').fill(v); pg.locator(f'#{k}T').dispatch_event('change'); pg.wait_for_timeout(wait)
 
         print('■ ① 予約の 欄の「🔔 結果確認のお知らせ」')
         tab('win5')
@@ -133,52 +133,60 @@ try:
         check(len(it) == 1 and it[0]['at'] == ms(D1, '16:10') and it[0]['body'].startswith('単勝5連勝（'), f'お知らせは 16:10（日本時間：{it}）')
         check('🔔 16:10にお知らせするよ' in tt, f'知らせ「🔔 16:10にお知らせするよ」（{tt!r}）')
 
-        print('■ ③ 予約した 後も 変えられる')
-        check('予約済み' in (T('#w5ResCard') or '') and N('#w5ResCard .w5ntf') == 1 and pg.evaluate("document.querySelector('#w5Ntf').value") == '30',
-              '予約済みの 欄にも お知らせの 時刻（30分後）')
-        pick('t', 1300)
-        check(not pg.evaluate("document.querySelector('#w5NtfT').hidden") and pg.evaluate("document.querySelector('#w5NtfT').value") == '16:10' and REC(rid)['rsv']['ntf'] == {'t': '16:10'} and ITEMS(rid)[0]['at'] == ms(D1, '16:10'),
+        print('■ ③ 予約した 後も 変えられる（第4.254版：予約すると 予約の 欄は 新しく なる → 下の「WIN5の記録」の「結果を入れる」の 欄で）')
+        # 第4.254版（まさちゃん 2026/11/30 13:40「一度単勝5連勝の買い目を予約したら単勝5連勝は、新しくなるようにして！」）：ページの 予約の 欄は 新しい 単勝5連勝（選び方 30分後は 引きつぐ）
+        check('予約済み' not in (T('#w5ResCard') or '') and N('#w5ResCard .w5ntf') == 1 and pg.evaluate("document.querySelector('#w5Ntf').value") == '30' and LS().get('id') is None,
+              '予約すると 予約の 欄は 新しい 単勝5連勝（お知らせの 選び方 30分後は 引きつぐ）')
+        RK = 'w5RNtf'
+        calm(); pg.locator(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)
+        rf = f'#w5ListCard .w5f[data-id="{rid}"]'
+        check(N(rf + f' .w5ntf[data-rid="{rid}"] #{RK}') == 1 and pg.evaluate(f"document.querySelector('#{RK}').value") == '30' and '15:40 → 16:10にお知らせするよ' in (T(f'#{RK}Note') or ''),
+              '「WIN5の記録」の「結果を入れる」の 欄にも お知らせの 時刻（30分後・16:10）')
+        pick('t', 1300, RK)
+        check(not pg.evaluate(f"document.querySelector('#{RK}T').hidden") and pg.evaluate(f"document.querySelector('#{RK}T').value") == '16:10' and REC(rid)['rsv']['ntf'] == {'t': '16:10'} and ITEMS(rid)[0]['at'] == ms(D1, '16:10'),
               f'「時刻を指定する」→ 時計の 欄（前の 時刻 16:10 から）・記録も {REC(rid)["rsv"].get("ntf")}')
-        settime('17:05')
+        settime('17:05', 1400, RK)
         tt = TOAST()
-        check(REC(rid)['rsv']['ntf'] == {'t': '17:05'} and ITEMS(rid)[0]['at'] == ms(D1, '17:05') and '🔔 お知らせを17:05にしたよ' in tt and (T('#w5NtfNote') or '') == '17:05にお知らせするよ（最後の発走 15:40）',
+        check(REC(rid)['rsv']['ntf'] == {'t': '17:05'} and ITEMS(rid)[0]['at'] == ms(D1, '17:05') and '🔔 お知らせを17:05にしたよ' in tt and (T(f'#{RK}Note') or '') == '17:05にお知らせするよ（最後の発走 15:40）',
               f'時刻を 17:05 に → すぐ 記録と お知らせ（{tt!r}）')
-        pg.evaluate("() => { const t = document.querySelector('#w5NtfT'); t.value = '17:20'; t.dispatchEvent(new Event('input', { bubbles: true })); }"); pg.wait_for_timeout(300)      # 打って いる 途中（input だけ）
+        pg.evaluate(f"() => {{ const t = document.querySelector('#{RK}T'); t.value = '17:20'; t.dispatchEvent(new Event('input', {{ bubbles: true }})); }}"); pg.wait_for_timeout(300)      # 打って いる 途中（input だけ）
         mid = REC(rid)['rsv']['ntf']; pg.wait_for_timeout(1300)
         check(mid == {'t': '17:05'} and REC(rid)['rsv']['ntf'] == {'t': '17:20'} and ITEMS(rid)[0]['at'] == ms(D1, '17:20'), f'時計の 欄に 打って いる 間は 少し 待って 書く（{mid} → {REC(rid)["rsv"]["ntf"]}）')
-        pick('off', 1300)
+        calm(); pick('off', 1300, RK)
         tt = TOAST()
-        check(REC(rid)['rsv']['ntf'] == {'off': True} and not ITEMS(rid) and '🔕 この単勝5連勝のお知らせはしないよ' in tt and 'お知らせはしないよ' in (T('#w5NtfNote') or '') and (T('#rsvBtn .rvn') or '') == '1',
+        check(REC(rid)['rsv']['ntf'] == {'off': True} and not ITEMS(rid) and '🔕 この単勝5連勝のお知らせはしないよ' in tt and 'お知らせはしないよ' in (T(f'#{RK}Note') or '') and (T('#rsvBtn .rvn') or '') == '1',
               f'「お知らせしない」→ お知らせを 消す・結果待ちには 残る（{tt!r}）')
         pg.locator('#rsvBtn').click(); pg.wait_for_timeout(500)
         cd = f'#rsvOv [data-w5id="{rid}"]'
         check('最後の発走 15:40（お知らせなし）' in (T(cd + ' .rvm') or ''), f'結果待ちの 一覧：「（お知らせなし）」（{T(cd + " .rvm")!r}）')
         pg.locator('#rsvOv [data-rv=close]').click(); pg.wait_for_timeout(300)
-        pick('120', 1300)
-        check(REC(rid)['rsv']['ntf'] == {'m': 120} and ITEMS(rid)[0]['at'] == ms(D1, '17:40') and pg.evaluate("document.querySelector('#w5NtfT').hidden"), '「2時間後」→ 17:40')
+        pick('120', 1300, RK)
+        check(REC(rid)['rsv']['ntf'] == {'m': 120} and ITEMS(rid)[0]['at'] == ms(D1, '17:40') and pg.evaluate(f"document.querySelector('#{RK}T').hidden"), '「2時間後」→ 17:40')
         pg.locator('#rsvBtn').click(); pg.wait_for_timeout(500)
         check('最後の発走 15:40（お知らせ 17:40）' in (T(cd + ' .rvm') or ''), f'結果待ちの 一覧：「（お知らせ 17:40）」（{T(cd + " .rvm")!r}）')
         pg.locator('#rsvOv [data-rv=close]').click(); pg.wait_for_timeout(300)
+        check(LS().get('ntf') == {'m': 30} and pg.evaluate("document.querySelector('#w5Ntf').value") == '30', '記録の 欄で 変えても 新しい 単勝5連勝の 選び方（30分後）は そのまま')
         tab('set')
         sn = T('#setNotify') or ''
         check('（単勝5連勝は予約の欄で選んだ時刻）' in sn and 'お知らせを待っている単勝5連勝：1件' in sn, f'設定の「結果確認のお知らせ」（{sn[:160]!r}）')
         tab('win5')
-        check(pg.evaluate("document.querySelector('#w5Ntf').value") == '120', 'タブを 行き来しても 2時間後の まま')
+        if not N(f'#{RK}'): calm(); pg.locator(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)
+        check(pg.evaluate(f"document.querySelector('#{RK}').value") == '120', 'タブを 行き来しても 2時間後の まま')
 
         print('■ ④ 結果を 決めたら 欄は 出さない')
-        pg.locator(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)
         fb = f'#w5ListCard .w5f[data-id="{rid}"]'
+        if not N(fb): pg.locator(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)      # 第4.254版：③で もう 開いて いる（もう 1回 押すと 閉じる）
         picks = [x['picks'] for x in REC(rid)['races']]
         for i in range(5): pg.locator(fb + f' [data-w5w="{i}"]').fill(str(picks[i][0]))
         calm(); pg.locator(fb + ' [data-w5act=decide]').click(); pg.wait_for_timeout(1400)
         if N('#fxOv'): pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(400)
-        check(REC(rid)['rsv']['state'] == 'done' and not ITEMS(rid) and N('#w5ResCard .w5ntf') == 0 and REC(rid)['rsv']['ntf'] == {'m': 120},
-              '結果を 決めた → お知らせは 消える・欄は 出さない（記録の ntf は のこる）')
+        check(REC(rid)['rsv']['state'] == 'done' and not ITEMS(rid) and N('#w5ListCard .w5ntf') == 0 and REC(rid)['rsv']['ntf'] == {'m': 120},
+              '結果を 決めた → お知らせは 消える・記録の 欄に お知らせの 欄は 出さない（記録の ntf は のこる）')
 
         print('■ ⑤ 新しい WIN5・発走時刻が ない・前の 版の 予約・0時を こえる・過ぎた 時刻')
         b1 = pg.locator('#w5ResCard [data-w5act=new]'); calm(); b1.click(); pg.wait_for_timeout(200); pg.locator('#w5ResCard [data-w5act=new]').click(); pg.wait_for_timeout(700)
-        check(LS().get('ntf') == {'m': 120} and LS().get('id') is None and pg.evaluate("document.querySelector('#w5Ntf').value") == '120'
-              and '5レースに発走時刻が入っていないので' in (T('#w5NtfNote') or ''), f'新しい WIN5 にも 2時間後を 引きつぐ・5レースが ない ときは 知らせる（{T("#w5NtfNote")!r}）')
+        check(LS().get('ntf') == {'m': 30} and LS().get('id') is None and pg.evaluate("document.querySelector('#w5Ntf').value") == '30'
+              and '5レースに発走時刻が入っていないので' in (T('#w5NtfNote') or ''), f'新しい WIN5 にも 30分後を 引きつぐ・5レースが ない ときは 知らせる（{T("#w5NtfNote")!r}）')
         def scene(w5, wait=900):
             """作業中の 単勝5連勝（tengel.win5）を 入れて 開き直す（アプリの 中身には さわらない）"""
             pg.evaluate("(w) => localStorage.setItem('tengel.win5', w)", json.dumps(w5, ensure_ascii=False))

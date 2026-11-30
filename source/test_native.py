@@ -1340,7 +1340,7 @@ try:
         bn = pg.locator('#ksBnr')
         bb = bn.bounding_box()
         check(bn.count() == 1 and not bn.evaluate('e => e.hidden') and bn.locator('.ssw').count() == 1 and bn.locator('img.bnr').get_attribute('src') == 'ks_5f93d2cbb5295e4148858bf5daf03c5a.webp' and abs(bb['height'] - 160) < 1 and abs(bb['width'] - 390) < 1
-              and pg.evaluate("document.querySelector('#ksBnr').getAnimations({ subtree: true }).length") > 10 and bn.evaluate("e => e.previousElementSibling") is None and bn.evaluate("e => e.nextElementSibling.id") == 'w5Banner',
+              and pg.evaluate("document.querySelector('#ksBnr').getAnimations({ subtree: true }).length") > 10 and bn.evaluate("e => e.previousElementSibling") is None and bn.evaluate("e => e.nextElementSibling.classList.contains('judge-grid')"),      # 第4.254版：単勝5連勝の 入力中の 帯（#w5Banner）は 判定画面に ない
               f'判定タブの一番上に 夕焼けの上の絵（390×160・夕日と馬と鳥の動き・{pg.evaluate("document.querySelector(\'#ksBnr\').getAnimations({ subtree: true }).length")}の動き）')
         check(pg.evaluate("document.documentElement.scrollWidth") <= 390 and pg.evaluate("document.querySelector('#fxCss') !== null && document.querySelector('#ksTheme').textContent.includes('.fxs .rb.t-sunset')"), '横にはみ出さない・テーマのボードの CSS が入っている')
         # 「演出を控えめにする」→ 壁紙も止まった絵（.calm）。もどすと動く。アプリが裏（判定タブ以外）では .pause
@@ -2875,14 +2875,17 @@ try:
         pS.evaluate("TengelWallet.grant('sec-w5-1', 3000, 'テスト')"); pS.wait_for_timeout(200)
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=win5]').click()"); pS.wait_for_timeout(500)
         pS.locator('#v-win5 [data-w5act=edit][data-i="0"]').click(); pS.wait_for_timeout(600)
-        w5b = pS.evaluate("({ edit: (JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n, banner: !document.querySelector('#w5Banner').hidden, tab: document.querySelector('.tabbar button[data-tab=judge]').getAttribute('aria-selected') })")
+        # 第4.254版（まさちゃん 11/30 13:40「三枚目単勝5連勝は、単勝5連勝のページでのみ表示されるようにして！通常判定のページには表示しないで！読み込みも、単勝5連勝と通常の判定は別にして！」）：
+        #   判定画面へ 行かない ＝ 単勝5連勝の ページの 上（#w5Edit）に 入力の 欄（判定と 同じ 欄を 借りる）。判定の 入力（tengel.form）は かわらない
+        f0 = pS.evaluate("JSON.parse(localStorage.getItem('tengel.form'))")
+        w5b = pS.evaluate("({ edit: (JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n, ed: !document.querySelector('#w5Edit').hidden && !!document.querySelector('#w5Edit .input-col #ocrFile'), body: document.querySelector('#w5Body').hidden, judge: !document.querySelector('#v-judge').hidden, tab: document.querySelector('.tabbar button[data-tab=win5]').getAttribute('aria-selected') })")
         v0 = pS.evaluate('TengelWallet.total()')
         wtag = "() => TengelWallet.snapshot().paid.filter(e => e.ws).map(e => e.ws.replace(/^w5:[^:]*:/, '') + ':' + e.r).sort()"
         x1 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 1)); tg1 = pS.evaluate(wtag)
         x1b = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 1))
-        check(w5b == {'edit': 1, 'banner': True, 'tab': 'true'} and x1['total'] == v0 - 800 and '800P 使ったよ' in x1['msg'] and x1['r'] == '1' and tg1 == ['1:1'] and x1b['total'] == v0 - 800 and '同じレースの読み直しなので 0P' in x1b['msg'],
+        check(w5b == {'edit': 1, 'ed': True, 'body': True, 'judge': False, 'tab': 'true'} and x1['total'] == v0 - 800 and '800P 使ったよ' in x1['msg'] and x1['r'] == '1' and tg1 == ['1:1'] and x1b['total'] == v0 - 800 and '同じレースの読み直しなので 0P' in x1b['msg'],
               f'5連の 1レース目に 1R を 読む → 800P（{v0} → {x1["total"]}）・読み込みに 5連の 1レース目の しるし（{tg1}）・読み直しは 0P')
-        pS.locator('#w5Banner [data-w5go="2"]').click(); pS.wait_for_timeout(500)
+        pS.locator('#w5Edit [data-w5go="2"]').click(); pS.wait_for_timeout(500)
         x2 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 2)); tg2 = pS.evaluate(wtag)
         check(pS.evaluate("(JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n") == 2 and x2['total'] == v0 - 1600 and '800P 使ったよ' in x2['msg'] and x2['r'] == '2' and tg2 == ['1:1', '2:2'],
               f'5連の 2レース目に 2R を 読む → また 800P（前の 版は 同じ 予想の 中は 0P）（{x1["total"]} → {x2["total"]}・しるし {tg2}）')
@@ -2901,8 +2904,11 @@ try:
           return { out: [a, b, c, d].map(x => [x.ok, !!x.charged, x.free || ''].join()), spent: t0 - W.total(), what: ev && ev.what, cost: [W.COST.read, W.COST.w5] }; }""")
         check(w5api['out'] == ['true,true,', 'true,false,session', 'true,false,same', 'true,true,'] and w5api['spent'] == 1600 and w5api['cost'] == [800, 800] and '5連の予想の読み込み' in str(w5api['what']),
               f'5連の 読み込み（財布の 口）：1レース目 800P・読み直し 0P・ふつうの 判定で 同じ レース 0P・同じ 枠に 別の レース 800P（履歴は「5連の予想の読み込み …」）（{w5api}）')
-        pS.locator('#w5Banner [data-w5back]').click(); pS.wait_for_timeout(500)
-        check(pS.evaluate("(JSON.parse(localStorage.getItem('tengel.w5edit') || 'null') || {}).n || 0") == 0 and pS.evaluate("document.querySelector('#w5Banner').hidden"), '「5連に戻る」で 5連の 入力を 終わる')
+        f1 = pS.evaluate("JSON.parse(localStorage.getItem('tengel.form'))")
+        check(f1 == f0, f'第4.254版：5連の 入力の 中で 読んでも 判定の 入力（tengel.form）は かわらない（{f0.get("r")}R の まま）')
+        pS.locator('#w5Edit .w5eh [data-w5back]').click(); pS.wait_for_timeout(500)
+        endw = pS.evaluate("({ n: (JSON.parse(localStorage.getItem('tengel.w5edit') || 'null') || {}).n || 0, ed: document.querySelector('#w5Edit').hidden, body: document.querySelector('#w5Body').hidden, col: !!document.querySelector('#v-judge .judge-grid > .input-col'), r: document.querySelector('#fR').value })")
+        check(endw == {'n': 0, 'ed': True, 'body': False, 'col': True, 'r': str(f0.get('r'))}, f'「入力を終える」で 5連の 入力を 終わる → 入力の 欄は 判定画面に もどって 判定の 入力（{endw["r"]}R）に もどる（{endw}）')
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=judge]').click()"); pS.wait_for_timeout(300)
         # ⑦ マザーデータの 枠（第4.140版・11/10 14:28 まさちゃん「…マザーデータの解放…この上記の解放するための抜け穴があるか確認して！」）：
         #    解放して いない 枠（②・③＝3つ目・4つ目）は「レースが 入って いれば 解放ずみ」と 見る ので、記録に その 枠の 番号（mslot）が 残って いると

@@ -1,5 +1,6 @@
 # WIN5タブのテスト（iPhoneアプリ版）
-#  ①〜⑤を判定画面で入れる（入れた内容はそのままWIN5に入る・WIN5に戻ると前の入力に戻る）／判定画面の「WIN5に入れる」
+#  ①〜⑤を入れる（入れた内容はそのままWIN5に入る・入力を終えると判定画面は前の入力に戻る）／判定画面の「WIN5に入れる」（Web版だけ）
+#  第4.254版：入れるのは WIN5タブの 上（#w5Edit：判定と 同じ 入力の 欄を 借りる）。判定画面へは 行かない
 #  1着ゾーン（馬単ゾーンの1着側）・予算の中で頭数を決める・自分で選ぶ／ランダム・予算が足りないとき
 #  1着の馬番 → ○×・的中／不的中、保存（bets に kind:'win5'・ふつうの記録には出ない）、開き直し・開く・上書き・消す
 import json, os, re, shutil, subprocess, sys, time
@@ -50,23 +51,25 @@ try:
         before_r, before_venue = pg.input_value('#fR'), pg.input_value('#fVenue')
         pg.click('.tabbar button[data-tab=win5]'); pg.wait_for_timeout(300)
         check(pg.locator('#w5Races .w5race').count() == 5 and pg.locator('#w5Races').inner_text().count('まだ入っていないよ') == 5, 'WIN5タブ：①〜⑤が空で並ぶ')
-        # ①〜④は「判定画面で入れる」から
+        # ①〜④は「レースを入れる」から（第4.254版：WIN5タブの 上で 入れる。2つ目からは 上の ①〜⑤で 切りかえ）
         for i, (v, r, d, n, baba, t1, s1, k) in enumerate(RACES[:4]):
-            pg.click('.tabbar button[data-tab=win5]'); pg.wait_for_timeout(200)
-            pg.locator(f'#w5Races [data-w5act=edit][data-i="{i}"]').click(); pg.wait_for_timeout(400)
+            if i == 0: pg.locator(f'#w5Races [data-w5act=edit][data-i="{i}"]').click()
+            else: pg.locator(f'#w5Edit [data-w5go="{i + 1}"]').click()
+            pg.wait_for_timeout(400)
             if i == 0:
-                bn = pg.locator('#w5Banner').inner_text().replace('\n', ' '); print('[1] 入力中の案内:', bn[:90])
-                check(pg.locator('#w5Banner').is_visible() and 'WIN5の①レース目を入力中' in bn, '判定画面にWIN5入力中の案内が出る')
+                bn = pg.locator('#w5Edit .w5banner').inner_text().replace('\n', ' '); print('[1] 入力中の案内:', bn[:90])
+                check(pg.locator('#w5Edit .w5banner').is_visible() and 'WIN5の①レース目を入力中' in bn and pg.locator('#v-win5').is_visible() and not pg.locator('#v-judge').is_visible()
+                      and pg.locator('#w5Edit #fVenue').count() == 1 and not pg.locator('#w5Body').is_visible(), 'WIN5タブの 上に 入力中の 案内と 入力の 欄が 出る（判定画面へは 行かない）')
                 check(not pg.locator('#recCard').is_visible(), 'WIN5の入力中は「結果・収支の記録」を出さない')
             fill_race(pg, v, r, d, n, baba, t1, s1)
             kub = pg.locator('#result .vkubun').inner_text()
             print(f'    {"①②③④"[i]} {v}{r}R →', kub.replace('\n', ' '))
         st = w5state(pg); print('    WIN5に入ったレース:', [(x['form'] or {}).get('venue', '') + str((x['form'] or {}).get('r', '')) for x in st['races']])
         check([bool(x['form']) for x in st['races']] == [True, True, True, True, False], '①〜④に入った（入れた内容がそのままWIN5に入る）')
-        pg.locator('#w5Banner [data-w5back]').click(); pg.wait_for_timeout(400)
+        pg.locator('#w5Edit .w5eh [data-w5back]').click(); pg.wait_for_timeout(400)
         print('    戻ったあとの判定画面:', pg.input_value('#fVenue'), pg.input_value('#fR'), '| 前:', before_venue, before_r)
         check(pg.input_value('#fR') == before_r and pg.input_value('#fVenue') == before_venue, 'WIN5に戻ると、判定画面は前の入力に戻る')
-        check(not pg.locator('#w5Banner').is_visible() and pg.locator('#v-win5').is_visible(), 'WIN5タブに戻った')
+        check(not pg.locator('#w5Edit').is_visible() and pg.locator('#v-win5').is_visible() and pg.locator('#w5Body').is_visible() and pg.locator('#v-judge .judge-grid > .input-col #fVenue').count() == 1, 'WIN5タブの 5レースに 戻った（入力の 欄は 判定画面へ もどる）')
         # ⑤は判定画面でふつうに入れて「WIN5に入れる ⑤」
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(200); pg.click('#clearBtn'); pg.wait_for_timeout(200)
         v, r, d, n, baba, t1, s1, k = RACES[4]; fill_race(pg, v, r, d, n, baba, t1, s1)

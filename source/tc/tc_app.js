@@ -130,7 +130,9 @@ const TCApp = (() => {
   //   変わる様にしてね！・呼ぶ ・撫でる ・お世話 ・抽選時など操作中は変更できなくして！」）：
   //   ・名前＝st.hn（空なら HN_DEF）。HN_MAX 文字まで（牧場の 名前と 同じ 12文字）。窓は 牧場の 名前と 同じ（#tcnmd：nmKind＝'horse'）
   //   ・馬が 切り替わる（次の 色の 子・幻の馬／神様馬が 来る・帰る）と 空に もどす。幻の馬・神様馬が いる 間は VNAME（決まった 名前・変えられない）
-  //   ・頭の 上に 名前の 字 だけ（.tcun：DOM。白い 字に こげ茶の ふち・10:14 に 札から 字 だけに。コマごとに 頭〈poll〉の 上へ 動かす ＝ 紙の 絵〈2D〉は 描き直さない）。変えられる 時だけ 押す 所（.tcub）
+  //   ・第4.254版（まさちゃん 2026/11/30 13:40「馬の名前一枚目のように、二枚目の看板をおいて、そこで名前が表示、変更できるようにして！
+  //     二枚目の看板は、フィールドの時間、神様馬、幻の馬の色に合わせて！馬の頭の上の名前は消して！」）：名前は 厩舎の 右（さくの 前）の 看板に 書く（下の「馬の 名前の 看板」）。
+  //     頭の 上の 名前（.tcun・.tcub：第4.252版）は なくした
   const HN_DEF = 'テンゲルのお馬さん', HN_MAX = 12, VNAME = { kamisama: '神様馬', maboroshi: '幻の馬' };
   const hnClean = v => farmClean(v, true, HN_MAX);
   const horseName = () => (st && st.visit ? VNAME[st.visit.kind] || HN_DEF : (st && st.hn) || HN_DEF);
@@ -332,12 +334,7 @@ const TCApp = (() => {
 #tcnmd .nb:disabled{opacity:.5}
 #tcOv .tcst{position:relative;flex:none;overflow:hidden;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 24px rgba(0,0,0,.35)}
 #tcOv .tcst canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-#tcOv .tcun{position:absolute;left:0;top:0;display:block;box-sizing:border-box;padding:2px 3px;color:#fffaf0;font:800 11px/1.25 "Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic",sans-serif;letter-spacing:.03em;white-space:nowrap;pointer-events:none;will-change:transform}
-#tcOv .tcun .tcunt{position:relative;display:block}
-#tcOv .tcun .tcunt::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:#4a250c;-webkit-text-stroke:3.5px #4a250c;-webkit-text-stroke-color:#4a250c}
-#tcOv .tcun[data-vk=kamisama]{color:#ffe17a}#tcOv .tcun[data-vk=kamisama] .tcunt::before{color:#5a3606;-webkit-text-stroke-color:#5a3606}
-#tcOv .tcun[data-vk=maboroshi]{color:#ecdfff}#tcOv .tcun[data-vk=maboroshi] .tcunt::before{color:#2e1957;-webkit-text-stroke-color:#2e1957}
-#tcOv .tcub{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:12px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation}
+#tcOv .tchs{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:10px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation;transform-origin:0 0}
 #tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}
 #tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:80%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
 #tcOv .tcmsg.on{opacity:1}
@@ -351,17 +348,17 @@ const TCApp = (() => {
       + `<span class="tcsp"></span>`
       + (testOn() ? TCTest.head() : '')          // テスト版だけ：道具箱の 入口（ボタンの 絵と 字は tc_test.js）
       + `<span class="tctk" hidden></span><button type="button" class="tcsd" data-tc="snd" aria-label="音"></button></div>`
-      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><div class="tcun" aria-hidden="true" style="display:none"><span class="tcunt" data-t=""></span></div><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
-      + `<button type="button" class="tcub" data-tc="hname" aria-label="馬の 名前" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
+      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
+      + `<button type="button" class="tchs" data-tc="hname" aria-label="馬の 名前の 看板" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
     stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvFx = ov.querySelector('.tcfx');
-    hnEl = ov.querySelector('.tcun'); hnTx = hnEl.querySelector('.tcunt'); hnBtn = ov.querySelector('.tcub');      // 第4.252版：馬の 名前の 札
+    hsBtn = ov.querySelector('.tchs');      // 第4.254版：馬の 名前の 看板（押す 所）
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
       if (b.dataset.tc === 'back') close();
       else if (b.dataset.tc === 'plan') { if (window.TCPlan) { SND.se('tc_se_button.m4a'); window.TCPlan.open(ov); } }
       else if (b.dataset.tc === 'name') { SND.se('tc_se_button.m4a'); nameOpen(); }
-      else if (b.dataset.tc === 'hname') { if (hnCan()) { SND.se('tc_se_button.m4a'); nameOpen('horse'); } }      // 第4.252版：馬の 名前（押した その 場で 窓を 開く ＝ キーボードが 出る）
+      else if (b.dataset.tc === 'hname') { if (hnCan()) { SND.se('tc_se_button.m4a'); nameOpen('horse'); } }      // 第4.252版：馬の 名前（押した その 場で 窓を 開く ＝ キーボードが 出る）・第4.254版：看板を 押す
       else if (b.dataset.tc === 'snd') { st.snd = !st.snd; touch(); SND.setOn(st.snd); paintHead(); }
       else if (b.dataset.tc === 'test' && testOn()) { SND.se('tc_se_button.m4a'); if (TCTest.isOpen()) TCTest.close(); else TCTest.open(stage, TEST); }
     });
@@ -391,7 +388,7 @@ const TCApp = (() => {
     const sw = Math.round(Math.min(SIGN.max, vw * SIGN.vw)), sh = Math.round(sw / SIGN.ar * 10) / 10, SB = sh + SIGN.pad;
     const w = Math.max(200, Math.min(vw, (avail - SB) * W / H)), h = w * H / W;
     const mt = Math.max(0, 2 * SB - (avail - h)), gap = (avail - h + mt) / 2;
-    stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.marginTop = mt ? mt + 'px' : ''; stW = w; hnKey = '';
+    stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.marginTop = mt ? mt + 'px' : ''; stW = w; hsPos = '';
     const nm = ov.querySelector('.tcnm');
     if (nm) { nm.style.width = sw + 'px'; nm.style.height = sh + 'px'; nm.style.top = Math.max(0, (gap - sh) / 2).toFixed(1) + 'px'; fitName(); }
     // 第4.150版（まさちゃん 2026/11/11 02:43「トレーニングセンターも馬の画質は高く！」）：画面の 細かさ いっぱい（3倍まで）で 描く。
@@ -422,7 +419,7 @@ const TCApp = (() => {
   // 第4.252版：同じ 窓で 牧場の 名前（farm）と 馬の 名前（horse）。開く ときに 見出し・説明・はじめの 名前を 入れかえる
   const NMK = {
     farm: { head: '🪧 牧場の名前', aria: '牧場の名前', hint: `看板に 書く 名前を 入れてね（${FARM_MAX}文字まで）`, def: FARM_DEF, max: FARM_MAX, cur: () => farmName() },
-    horse: { head: '🐴 馬の名前', aria: '馬の名前', hint: `馬の 頭の 上に 出す 名前を 入れてね（${HN_MAX}文字まで）`, def: HN_DEF, max: HN_MAX, cur: () => horseName() },
+    horse: { head: '🐴 馬の名前', aria: '馬の名前', hint: `厩舎の 右の 看板に 書く 名前を 入れてね（${HN_MAX}文字まで）`, def: HN_DEF, max: HN_MAX, cur: () => horseName() },
   };
   function nameCount() {
     const K = NMK[nmKind], inp = nmd.querySelector('.nin'), v = farmClean(inp.value, false), n = Array.from(v).length, c = nmd.querySelector('.ncnt'), over = n > K.max;
@@ -448,7 +445,7 @@ const TCApp = (() => {
   function hnSet(raw) {
     const v = hnClean(raw); if (!st) load();
     if (st.visit) return;
-    st.hn = v === HN_DEF ? '' : v; touch(); save(); hnKey = '';
+    st.hn = v === HN_DEF ? '' : v; touch(); save();
     SND.se('tc_se_button.m4a'); msg(`馬の 名前を「${horseName()}」に したよ`, 2.4);
   }
   function nameDialog(kind) {
@@ -491,36 +488,99 @@ const TCApp = (() => {
     if (Array.from(v).length > NMK[nmKind].max) { nameCount(); return; }
     nameClose(); if (nmKind === 'horse') hnSet(v); else nameSet(v);
   }
-  // ---------- 馬の 名前の 札（第4.252版）----------
-  //   頭（poll）の 上に 名前の 字（.tcun）。フィールドの 絵（tcgl）と お世話の 札の 紙（tco）の 間 ＝ 馬より 手前・ボタンや 札より うしろ。
-  //   10:14（まさちゃん「ちょっと名前デカイな！できたら名前の文字だけ頭の上に、表示する感じでできないかな？文字は、文字の線と文字の色分けて視認しやすくしてもらう感じで！」）：
-  //   紙の 札・✏️ は なし ＝ 字 だけ（11px・白い 字に こげ茶の ふち：ふちは うしろの 層〈::before の -webkit-text-stroke〉＝ 字の 中は 細く ならない）。神様馬は 金の 字・幻の馬は むらさきの 字。
-  //   コマごとに 場所だけ 動かす（transform）。字が かわった ときだけ 大きさを 読み直す。変えられる 時だけ 押す 所（.tcub：字より 10px 大きい・演出の 紙より 下）
-  let hnEl = null, hnBtn = null, hnTx = null, hnKey = '', hnPos = '', hnW = 0, hnH = 0, stW = 0, hnX = null, hnY = 0;      // hnX・hnY：札の 場所（なめらかに 追う：首の 小さな ゆれで ぷるぷる しない）
+  // ---------- 馬の 名前の 看板（第4.254版）----------
+  //   まさちゃん 2026/11/30 13:40「馬の名前一枚目のように、二枚目の看板をおいて、そこで名前が表示、変更できるようにして！二枚目の看板は、フィールドの時間、
+  //   神様馬、幻の馬の色に合わせて！馬の頭の上の名前は消して！」：
+  //   ・看板は 厩舎の 右（干し草の 前・さくの 前の 草の 上）。まさちゃんの 絵（kisekae/tc/hsign_asset.py：tc_hsign_<フィールド>.webp）を フィールドの 絵と 同じ 所に 置く
+  //     （HS：フィールドの px。ズームでも いっしょに 動く）。色は フィールドごとの 絵（朝・夕方・夜・神様馬〈divine〉・幻の馬〈abyss〉）＝ いま 出て いる フィールド（field.field）に 合わせる
+  //   ・名前の 字は キャンバスに 書く（HS.box：板の 中・蹄鉄の 下）。5字 までは 1行・6字 から 2行（まん中で 分ける：「テンゲルの／お馬さん」）。字の 色は フィールドごと（HS_TXT）
+  //   ・絵は GL の 絵（tcgl）に 馬と いっしょに 描く（tc_horse.js の drawSign：看板の 足もとより 奥に 馬が いる ときは 看板が 手前）＝ 馬・うんちと 重なっても 自然
+  //   ・押す 所（.tchs：看板の 大きさ）は 変えられる 時（hnCan）だけ 出す。押すと 名前の 窓（nameOpen('horse')）
+  const HS = { x: 737, y: 428, w: 213, h: 170.3, base: 591, box: { l: .155867, w: .683012, t: .261774, h: .438116 } };      // h＝w ÷ 1.2508（絵の たてよこ）・base＝柱の 足もと（奥行き）
+  const HS_TXT = { morning: ['#4a2810', 'rgba(255,240,210,.7)'], evening: ['#48200a', 'rgba(255,214,160,.6)'], night: ['#26202c', 'rgba(215,222,255,.35)'],
+    divine: ['#6a4410', 'rgba(255,250,236,.8)'], abyss: ['#2e1438', 'rgba(236,222,255,.45)'] };
+  const HS_FONT = '"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans CJK JP",sans-serif';
+  let hsBtn = null, hsPos = '', hsEd = null, hsNm = '', stW = 0, hsKey = '', hsTex = null, hsCv = null;
+  const hsImgs = {};                                   // フィールド → 読んだ 絵（null＝読んで いる 途中・false＝読めなかった）
+  function hsImg(f) {
+    if (hsImgs[f] === undefined) {
+      hsImgs[f] = null; const im = new Image(); im.decoding = 'async';
+      im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { hsImgs[f] = im; hsKey = ''; }); };
+      im.onerror = () => { hsImgs[f] = false; };
+      im.src = AP(`tc_hsign_${f}.webp`);
+    }
+    return hsImgs[f] || null;
+  }
+  // 名前の 行：5字 までは 1行・6字 から 2行（字の 数で まん中：テンゲルの／お馬さん）
+  const hsLines = nm => { const a = Array.from(nm || ''); if (a.length <= 5) return [a.join('')]; const k = Math.ceil(a.length / 2); return [a.slice(0, k).join(''), a.slice(k).join('')]; };
+  // 看板の 絵（字 入り）を キャンバスに 描く（tw：幅 px）
+  function hsDraw(cv, img, f, nm, tw) {
+    const th = Math.round(tw * img.height / img.width); cv.width = tw; cv.height = th;
+    const c = cv.getContext('2d'); c.clearRect(0, 0, tw, th); c.drawImage(img, 0, 0, tw, th);
+    const B = HS.box, bx = B.l * tw, by = B.t * th, bw = B.w * tw, bh = B.h * th, L = hsLines(nm), col = HS_TXT[f] || HS_TXT.morning;
+    let fs = bh / (L.length * 1.18);
+    c.font = `800 ${fs.toFixed(1)}px ${HS_FONT}`;
+    const mw = Math.max(1, ...L.map(l => c.measureText(l).width)); if (mw > bw * .96) fs *= bw * .96 / mw;
+    c.font = `800 ${fs.toFixed(1)}px ${HS_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const lh = fs * 1.18, y0 = by + bh / 2 - lh * (L.length - 1) / 2, x = bx + bw / 2;
+    L.forEach((l, i) => {
+      const y = y0 + i * lh;
+      c.fillStyle = col[1]; c.fillText(l, x, y + fs * .05);                                       // 下の 明るい ふち（板に 彫った ような）
+      c.lineWidth = Math.max(1, fs * .07); c.strokeStyle = col[0]; c.strokeText(l, x, y); c.fillStyle = col[0]; c.fillText(l, x, y);      // 太く（丸ゴシックの 太さ）
+    });
+    return cv;
+  }
+  // 看板の 絵を GL へ（フィールド・名前・大きさが かわった ときだけ 描き直す）。view.sign に わたす もの
+  // GPU に わたした 看板の 絵（key＝フィールド|名前|幅 → テクスチャ）：さいごに 使った 3まいを とって おく（神様馬・幻の馬が 帰る・時間で フィールドが かわる ときに
+  //   絵を 描き直して わたさない ＝ 馬の 入れかえの コマに GPU の 仕事を 足さない：test_v251b）。神様馬・幻の馬が いる 間に いつもの 看板も 先に 作る（hsWarm：preloadNormal）
+  const HS_KEEP = 3, hsTexs = new Map();
+  const hsTw = () => Math.max(160, Math.min(640, Math.ceil(HS.w * (gl.canvas.width / W) * 1.6 / 32) * 32));
+  function hsMake(f, nm, tw, key) {                    // その 看板の 絵（とって おいた もの か 新しく わたす）
+    let tex = hsTexs.get(key);
+    if (tex) { hsTexs.delete(key); hsTexs.set(key, tex); return tex; }
+    const img = hsImg(f); if (!img) return null;
+    if (hsTexs.size >= HS_KEEP) { const [k0, t0] = hsTexs.entries().next().value; hsTexs.delete(k0); tex = t0; } else tex = gl.createTexture();      // いちばん 前に 使った 絵の 入れ物を 使い回す
+    hsCv = hsCv || document.createElement('canvas'); hsDraw(hsCv, img, f, nm, tw);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, hsCv);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
+    hsTexs.set(key, tex); return tex;
+  }
+  function hsPrep(f) {
+    if (!gl) return null;
+    const nm = horseName(), tw = hsTw(), key = f + '|' + nm + '|' + tw;
+    if (key !== hsKey) { const tex = hsMake(f, nm, tw, key); if (tex) { hsKey = key; hsTex = tex; } }
+    return hsTex ? { tex: hsTex, x: HS.x, y: HS.y, w: HS.w, h: HS.h, base: HS.base } : null;      // 絵を 読んで いる 間は 前の 看板（はじめは なし）
+  }
+  function hsWarm(f, n) {                              // いつもの 馬の 看板（名前は いつもの 名前）を 先に 作って おく（いまの 看板は かえない・絵を 読む 間は 0.3秒ごとに 見る）
+    if (!gl || !st || !st.visit) return;
+    const nm = st.hn || HN_DEF, tw = hsTw(), key = f + '|' + nm + '|' + tw;
+    if (key === hsKey || hsTexs.has(key)) return;
+    if (!hsImg(f)) { if (hsImgs[f] !== false && (n || 0) < 20) setTimeout(() => hsWarm(f, (n || 0) + 1), 300); return; }
+    hsMake(f, nm, tw, key);
+  }
   //   変えられる 時：いつもの 馬・お世話（撫でる・呼ぶ・ごはん・おそうじ）の 途中で ない・PUSH・抽選（PUSH の 結果・ルーレット・チケット・仲良しハート）・
   //   お世話チャレンジ・馬の 入れかえ・育つ 途中 で ない・窓や 説明書が 開いて いない・演出の 紙（.tcfx：ルーレット・チケット など）が 出て いない
-  //   押す 所（.tcub）は 演出の 紙より 下（DOM の 順）＝ 演出の 間に 押した 指が 名前の 窓を 開かない
+  //   押す 所（.tchs）は 演出の 紙より 下（DOM の 順）＝ 演出の 間に 押した 指が 名前の 窓を 開かない
   const hnCan = () => !!st && !st.visit && running && !busy && !resetting && !buying && !dropping && !growing && careFree() && !(cvFx && cvFx.classList.contains('on'))
     && !(TCCare.on && (TCCare.S.push || TCCare.S.fxHold || TCCare.S.lot || TCCare.S.demo || TCCare.S.ask)) && !lotFx() && !st.pend && !panelOpen() && !nameIsOpen() && !growWant();
-  function hnFrame(Z, ZX, ZY, hid, dt) {
-    if (!hnEl || !stW) return;
-    const p = !hid && HO && BR ? TCHorse.where(HO, 'poll') : null;
-    const ed = !!p && hnCan(), nm = horseName(), vk = st.visit ? st.visit.kind : '', key = (p ? 1 : 0) + '|' + (ed ? 1 : 0) + '|' + vk + '|' + nm;
-    if (key !== hnKey) {
-      hnKey = key; hnPos = '';
-      hnEl.style.display = p ? '' : 'none'; hnTx.textContent = nm; hnTx.dataset.t = nm; hnEl.classList.toggle('ed', ed); hnEl.dataset.vk = vk;
-      hnBtn.style.display = ed ? '' : 'none'; hnBtn.setAttribute('aria-label', `馬の 名前「${nm}」（押すと 名前を 変えられるよ）`);
-      if (p) { hnW = hnEl.offsetWidth; hnH = hnEl.offsetHeight; hnBtn.style.width = (hnW + 20) + 'px'; hnBtn.style.height = (hnH + 20) + 'px'; }      // 押す 所は 字より 10px ずつ 大きく
-    }
-    if (!p) return;
-    const k = stW / W, stH = stW * H / W, up = 0.3 * TCHorse.scaleAt(HO, BR.y) * Z + 12;      // 耳の 先より 少し 上（馬の 大きさ・ズームに 合わせる）
-    const cx = ((p[0] - ZX) * Z + W / 2) * k, by = ((p[1] - ZY) * Z + H / 2 - up) * k;
-    const tx = Math.max(4, Math.min(stW - hnW - 4, cx - hnW / 2)), ty = Math.max(4, Math.min(stH - hnH - 4, by - hnH));
-    if (hnX == null || !hnPos || Math.hypot(tx - hnX, ty - hnY) > 60) { hnX = tx; hnY = ty; }      // はじめ・ズームが かわった など 大きく とぶ ときは すぐ
-    else { const a = 1 - Math.exp(-(dt || 1 / 60) / 0.07); hnX += (tx - hnX) * a; hnY += (ty - hnY) * a; }
-    const x = Math.round(hnX * 2) / 2, y = Math.round(hnY * 2) / 2;
-    const pos = x + ',' + y; if (pos === hnPos) return; hnPos = pos;
-    hnEl.style.transform = `translate(${x}px,${y}px)`; hnBtn.style.transform = `translate(${x - 10}px,${y - 10}px)`;
+  function hsTest(f, nm, tw) {      // テスト 用：その フィールドの 看板を 描いた 絵（data URL）
+    return new Promise((ok, ng) => {
+      const t0 = Date.now(), go = () => { const im = hsImg(f); if (im) return ok(hsDraw(document.createElement('canvas'), im, f, nm || horseName(), tw || 480).toDataURL('image/png'));
+        if (hsImgs[f] === false || Date.now() - t0 > 8000) return ng(new Error('no sign ' + f)); setTimeout(go, 50); };
+      go();
+    });
+  }
+  // 押す 所（.tchs）：看板の 場所（ズームに 合わせる）・変えられる 時 だけ
+  function hsFrame(Z, ZX, ZY, hid) {
+    if (!hsBtn || !stW) return;
+    const ed = !hid && hnCan(), nm = horseName();
+    if (ed !== hsEd) { hsEd = ed; hsBtn.style.display = ed ? '' : 'none'; hsPos = ''; }
+    if (nm !== hsNm) { hsNm = nm; hsBtn.setAttribute('aria-label', `馬の 名前の 看板「${nm}」（押すと 名前を 変えられるよ）`); }
+    if (!ed) return;
+    const k = stW / W, x = ((HS.x - ZX) * Z + W / 2) * k, y = ((HS.y - ZY) * Z + H / 2) * k, w = HS.w * Z * k, h = HS.h * Z * k;
+    const pos = [x, y, w, h].map(v => v.toFixed(1)).join(','); if (pos === hsPos) return; hsPos = pos;
+    hsBtn.style.width = w.toFixed(1) + 'px'; hsBtn.style.height = h.toFixed(1) + 'px'; hsBtn.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
   function msg(txt, sec) {
     const m = ov.querySelector('.tcmsg'); m.textContent = txt; m.classList.add('on');
@@ -594,7 +654,8 @@ const TCApp = (() => {
     preT = setTimeout(() => {
       if (!st.visit || !built || !gl) return;
       if (!careFree() || busy || resetting) { preloadNormal(2); return; }
-      loadHorse(horseSpec(null)).then(() => gap()).then(() => { if (st.visit && field && field.prefetch) return field.prefetch(tod()); }).catch(() => { });
+      hsImg(tod());      // 第4.254版：いつもの 看板の 絵も 読み始める（馬を 作る 間に 読める）→ 馬の あと・背景の 前に GPU へ（小さい 絵）
+      loadHorse(horseSpec(null)).then(() => gap()).then(() => hsWarm(tod())).then(() => gap()).then(() => { if (st.visit && field && field.prefetch) return field.prefetch(tod()); }).catch(() => { });
     }, (wait == null ? 3 : wait) * 1000);
   }
   async function useHorse(first, grow) {               // grow＝育って 大きさ・色が かわった だけ（来て いる 馬は 同じ：降臨の バナーは 出し直さない）
@@ -816,9 +877,15 @@ const TCApp = (() => {
   function ptSync() { try { const w = window.TengelWallet; ptTotal = w && typeof w.total === 'function' ? Math.max(0, Math.round(+w.total() || 0)) : null; } catch (e) { ptTotal = null; } return ptTotal; }
   const walletTotal = () => ptTotal;
   document.addEventListener('tengel:wallet', ptSync);
+  // 第4.254版（まさちゃん 2026/11/30 14:34「トレーニングセンター抽選中にポイントをゲットしたタイミングで抽選のタップをすると、重くなることがあるから改善して！」）：
+  //   トレーニングセンターが 開いて いる 間の 当たりは quiet（台帳に 入れて 保存する だけ：下に かくれて いる 画面は 閉じた ときに 1回 書き直す＝points_ui.js）。
+  //   右上の 合計ポイント（ptTotal）は ここで 読み直す（ptSoon：つづけて 当たっても 1コマに 1回）。閉じて いる とき（開いた すぐの 前の 当たり など）は いままで どおり
+  const tcOpen = () => !!(ov && ov.classList.contains('on'));
+  let ptT = 0;
+  function ptSoon() { if (!ptT) ptT = setTimeout(() => { ptT = 0; ptSync(); }, 0); }
   function grant(v, what, id) {
     const w = window.TengelWallet;
-    if (w && typeof w.grant === 'function' && v > 0) w.grant(id || ('tc-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36)), v, what).catch(() => { });
+    if (w && typeof w.grant === 'function' && v > 0) w.grant(id || ('tc-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36)), v, what, tcOpen).then(ptSoon).catch(() => { });
   }
 
   // ---------- お世話チャレンジ（第4.173版・まさちゃん 2026/11/14 23:34「トレーニングセンターの抽選を、今のボタンと、もう一つボール落としができるようにしたい！…
@@ -1141,9 +1208,10 @@ const TCApp = (() => {
     const cvv = gl.canvas, kk = cvv.width / W, Z = ZV ? ZV.z : 1, ZX = ZV ? ZV.cx : W / 2, ZY = ZV ? ZV.cy : H / 2;
     if (TCCare.on) TCCare.pre(t, dt);
     TCHorse.step(HO, BR, t, dt, BR.rnd);
-    TCHorse.draw(HO, BR, t, { W: cvv.width, H: cvv.height, k: kk * Z, ox: cvv.width / 2 - ZX * kk * Z, oy: cvv.height / 2 - ZY * kk * Z, dry: hid });      // dry：場所の 計算 だけ（描かない）
+    const sign = hid ? null : hsPrep(field.field || fieldName());      // 第4.254版：馬の 名前の 看板（いま 出て いる フィールドの 色）
+    TCHorse.draw(HO, BR, t, { W: cvv.width, H: cvv.height, k: kk * Z, ox: cvv.width / 2 - ZX * kk * Z, oy: cvv.height / 2 - ZY * kk * Z, dry: hid, sign });      // dry：場所の 計算 だけ（描かない）
     if (TCCare.on) TCCare.post(t, hid);
-    hnFrame(Z, ZX, ZY, hid, dt);      // 第4.252版：馬の 名前の 札（頭の 上）
+    hsFrame(Z, ZX, ZY, hid);      // 第4.254版：馬の 名前の 看板の 押す 所（第4.252版の 頭の 上の 名前は なくした）
     // 保存する もの（トレセンの 紙の 絵が かえた 数）
     const S = TCCare.S;
     if (S.stock !== st.stock) { st.stock = S.stock; touch(); }
@@ -1155,7 +1223,7 @@ const TCApp = (() => {
   }
   function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      // 第4.251版：いつもの 馬の 先読みも 止める
   function resume() {
-    if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hnKey = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
+    if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) TCCare.REC.dirty();      // 第4.177版：もどって きた すぐ あとは かならず 描く（裏に いた 間に 紙の 中身が 消えて いる ことが ある）
   }
 
@@ -1225,5 +1293,5 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
 })();

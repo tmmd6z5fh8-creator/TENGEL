@@ -33,14 +33,14 @@ check('function ocrCheck(pk, d)' in src and 'function ocrAsk(ck, cost)' in src a
       '判定画面（src.html）：読む 前の 確認・別の レースは 引きつがない')
 check("const W5R = () => NATIVE_APP && !!Reserve();" in src and 'async function w5Reserve(btn)' in src and 'async function w5Decide(box, btn)' in src and 'function w5FxKind(b)' in src
       and "return big ? 'gk' : mid >= 2 ? 'sgd' : mid === 1 ? 'sd' : 'big';" in src and 'function w5MemOpen(b)' in src, '単勝5連勝（src.html）：予約・結果・演出の 決め方・思い出')
-check('w5Unfix(); w5Save(); w5Banner();' in src and src.count("t.id === 'w5RandAll'") == 1, '「推奨以外のゾーンもまぜる」の しかけは 1回 だけ（入力の たびに 足さない）')
+check('w5Unfix(); w5Save(); w5BannerTop();' in src and src.count("t.id === 'w5RandAll'") == 1, '「推奨以外のゾーンもまぜる」の しかけは 1回 だけ（入力の たびに 足さない・第4.254版：入力中の 上の 帯は 字 だけ 書きかえる）')
 check("w5: ['単勝5連勝の 使い方', hW5]" in note and "closest('#w5Help')" in note, '使い方（pt_note.js）：単勝5連勝の「!」')
-check("('WIN5', '単勝5連勝', 58)" in tgt and "('renderWin5', 'renderW5', 8)" in tgt, 'App Store版の 言いかえの 数（WIN5 58〈第4.252版：予約の お知らせの 時刻 ＋3〉・renderWin5 8）')
+check("('WIN5', '単勝5連勝', 61)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 61〈第4.252版：予約の お知らせの 時刻 ＋3・第4.254版：単勝5連勝の ページで 入力 ＋3〉・renderWin5 9〈第4.254版 ＋1〉）')
 check('function w5RowsHTML(spec, kind)' in fxj and "if (spec && Array.isArray(spec.w5)) return w5RowsHTML(spec, kind);" in fxj and 'if (Array.isArray(info.w5))' in fxj,
       '演出（fx.js）：ボードと 思い出ボードに 5レースの 行')
 HPI = json.loads('{' + re.sub(r'(\w+):', r'"\1":', re.search(r'const HPI = \{(.*?)\};', note).group(1)) + '}')
 from PIL import Image
-W5PICS = ['hp_w5ban', 'hp_w5top', 'hp_w5race', 'hp_w5rsv', 'hp_w5res', 'hp_w5amt', 'hp_w5mem']
+W5PICS = ['hp_w5edit', 'hp_w5top', 'hp_w5race', 'hp_w5rsv', 'hp_w5res', 'hp_w5amt', 'hp_w5mem']      # 第4.254版：hp_w5ban（判定画面の 入力中の 印）→ hp_w5edit（単勝5連勝の ページの 入力の 欄）
 dims = {n: (list(Image.open(f'help/img/{n}.webp').size) if os.path.exists(f'help/img/{n}.webp') else None) for n in W5PICS}
 check(all(dims[n] and HPI.get(n) == dims[n] for n in W5PICS), f'使い方の 絵 7まい（help/img）と 大きさ（HPI）が 合う（{[(n, dims[n], HPI.get(n)) for n in W5PICS if not dims[n] or HPI.get(n) != dims[n]]}）')
 check(all(f"pic('{n}.webp'" in note for n in W5PICS), '使い方の 中で 7まい ぜんぶ 使う')
@@ -242,7 +242,11 @@ try:
         check((T('#rsvBtn .rvn') or '') == '1', f'上の「結果待ち」に 数える（{T("#rsvBtn .rvn")}）')
         ni = pg.evaluate("(window.__notify.items || []).filter(x => x.id === %s)" % json.dumps(rid))
         check(len(ni) == 1 and ni[0]['body'].startswith('単勝5連勝（') and ni[0]['at'], f'発走の 15分後に お知らせ（{ni}）')
-        check('予約済み' in (T('#w5ResCard') or '') and N('#w5ResCard [data-w5act=res]') == 1, '予約の 欄は「予約済み」と「結果を入れる」')
+        # 第4.254版（まさちゃん 2026/11/30 13:40「一度単勝5連勝の買い目を予約したら単勝5連勝は、新しくなるようにして！」）：予約すると 単勝5連勝は 新しく（5レース 空）・
+        #   予約は 下の 記録の 一覧（と 上の「結果待ち」）から「結果を入れる」
+        w5n = pg.evaluate("() => { const w = JSON.parse(localStorage.getItem('tengel.win5')); return { empty: w.races.every(x => !x.form), id: w.id, list: document.querySelectorAll('#w5ListCard .w5rec [data-w5act=res]').length }; }")
+        check('予約済み' not in (T('#w5ResCard') or '') and N('#w5ResCard [data-w5act=res]') == 0 and w5n['empty'] and w5n['id'] is None and w5n['list'] >= 1,
+              f'予約すると 単勝5連勝は 新しく（5レース 空・予約済みの 欄は なし）・予約は 下の 記録の 一覧に「結果を入れる」（{w5n}）')
         pg.locator('#rsvBtn').click(); pg.wait_for_timeout(500)
         cd = f'#rsvOv [data-w5id="{rid}"]'
         check(N(cd) == 1 and N(cd + ' .rvleg') == 5 and (T(cd + ' .lb.w5k') or '') == '5連' and '最後の発走 15:40' in (T(cd) or '') and '単勝5連勝' in (T(cd) or ''),
