@@ -3585,8 +3585,8 @@ const TCGuide = (() => {
     ['看', '#a0612a', '牧場の看板', `<p>・上の<b>看板</b>を押すと、<b>牧場の名前</b>を決められるよ（<b>12文字</b>まで・何回でも変えられる）</p><p>・はじめは<b>「テンゲル牧場」</b></p>
       <p class="note">名前は この端末の中だけに残るよ</p>`],
     
-    ['名', '#c2456f', '馬の名前', `<p>・馬の<b>頭の上の札</b>を押すと、<b>馬の名前</b>を決められるよ（<b>12文字</b>まで）</p><p>・初めは<b>「テンゲルのお馬さん」</b></p>
-      <p>・札に<b>✏️</b>が出ている時だけ変えられるよ（呼ぶ・撫でる・お世話・PUSH・抽選・お世話チャレンジの間は変えられない）</p>
+    ['名', '#c2456f', '馬の名前', `<p>・馬の<b>頭の上の名前</b>を押すと、<b>馬の名前</b>を決められるよ（<b>12文字</b>まで）</p><p>・初めは<b>「テンゲルのお馬さん」</b></p>
+      <p>・呼ぶ・撫でる・お世話・PUSH・抽選・お世話チャレンジの間は変えられないよ（押しても窓は出ない）</p>
       <p>・馬が切り替わると（次の色の子・幻の馬／神様馬が来る・帰る）<b>「テンゲルのお馬さん」</b>に戻るよ</p>
       <p>・幻の馬・神様馬がいる間は<b>「幻の馬」「神様馬」</b>（変えられない）</p>
       <p class="note">名前は この端末の中だけに残るよ</p>`],
@@ -6416,12 +6416,11 @@ const TCApp = (() => {
 #tcnmd .nb:disabled{opacity:.5}
 #tcOv .tcst{position:relative;flex:none;overflow:hidden;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 24px rgba(0,0,0,.35)}
 #tcOv .tcst canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-#tcOv .tcun{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;max-width:70%;box-sizing:border-box;padding:3px 9px 4px;border-radius:8px;background:#fff8ec;border:1.5px solid #e2c48e;box-shadow:0 2px 5px rgba(40,20,5,.3);color:#6b3f1d;font:700 12.5px/1.25 "Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic",sans-serif;letter-spacing:.02em;white-space:nowrap;pointer-events:none;will-change:transform}
-#tcOv .tcun::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top:6px solid #e2c48e}
-#tcOv .tcun .tcunt{overflow:hidden;text-overflow:ellipsis}
-#tcOv .tcun .tcunp{display:none;flex:none;width:13px;height:13px;margin-right:-2px}#tcOv .tcun.ed .tcunp{display:block}
-#tcOv .tcun[data-vk=kamisama]{background:#fff3cf;border-color:#e0b24a;color:#7a5410}#tcOv .tcun[data-vk=kamisama]::after{border-top-color:#e0b24a}
-#tcOv .tcun[data-vk=maboroshi]{background:#f1ebff;border-color:#a68ad8;color:#4a2f7a}#tcOv .tcun[data-vk=maboroshi]::after{border-top-color:#a68ad8}
+#tcOv .tcun{position:absolute;left:0;top:0;display:block;box-sizing:border-box;padding:2px 3px;color:#fffaf0;font:800 11px/1.25 "Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic",sans-serif;letter-spacing:.03em;white-space:nowrap;pointer-events:none;will-change:transform}
+#tcOv .tcun .tcunt{position:relative;display:block}
+#tcOv .tcun .tcunt::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:#4a250c;-webkit-text-stroke:3.5px #4a250c;-webkit-text-stroke-color:#4a250c}
+#tcOv .tcun[data-vk=kamisama]{color:#ffe17a}#tcOv .tcun[data-vk=kamisama] .tcunt::before{color:#5a3606;-webkit-text-stroke-color:#5a3606}
+#tcOv .tcun[data-vk=maboroshi]{color:#ecdfff}#tcOv .tcun[data-vk=maboroshi] .tcunt::before{color:#2e1957;-webkit-text-stroke-color:#2e1957}
 #tcOv .tcub{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:12px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation}
 #tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}
 #tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:80%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
@@ -6436,8 +6435,8 @@ const TCApp = (() => {
       + `<span class="tcsp"></span>`
       + (testOn() ? TCTest.head() : '')          
       + `<span class="tctk" hidden></span><button type="button" class="tcsd" data-tc="snd" aria-label="音"></button></div>`
-      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><div class="tcun" aria-hidden="true" style="display:none"><span class="tcunt"></span><svg class="tcunp" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 13.4l.8-3.1 7.7-7.7 2.3 2.3-7.7 7.7z" fill="#f6c24a" stroke="#8a5a2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M9.6 4.1l2.3 2.3" stroke="#8a5a2a" stroke-width="1.3"/></svg></div><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
-      + `<canvas class="tcfx"></canvas><button type="button" class="tcub" data-tc="hname" aria-label="馬の 名前" style="display:none"></button><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
+      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><div class="tcun" aria-hidden="true" style="display:none"><span class="tcunt" data-t=""></span></div><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
+      + `<button type="button" class="tcub" data-tc="hname" aria-label="馬の 名前" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
     stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvFx = ov.querySelector('.tcfx');
     hnEl = ov.querySelector('.tcun'); hnTx = hnEl.querySelector('.tcunt'); hnBtn = ov.querySelector('.tcub');      
@@ -6579,10 +6578,13 @@ const TCApp = (() => {
   
   
   
+  
+  
   let hnEl = null, hnBtn = null, hnTx = null, hnKey = '', hnPos = '', hnW = 0, hnH = 0, stW = 0, hnX = null, hnY = 0;      
   
   
-  const hnCan = () => !!st && !st.visit && running && !busy && !resetting && !buying && !dropping && !growing && careFree()
+  
+  const hnCan = () => !!st && !st.visit && running && !busy && !resetting && !buying && !dropping && !growing && careFree() && !(cvFx && cvFx.classList.contains('on'))
     && !(TCCare.on && (TCCare.S.push || TCCare.S.fxHold || TCCare.S.lot || TCCare.S.demo || TCCare.S.ask)) && !lotFx() && !st.pend && !panelOpen() && !nameIsOpen() && !growWant();
   function hnFrame(Z, ZX, ZY, hid, dt) {
     if (!hnEl || !stW) return;
@@ -6590,9 +6592,9 @@ const TCApp = (() => {
     const ed = !!p && hnCan(), nm = horseName(), vk = st.visit ? st.visit.kind : '', key = (p ? 1 : 0) + '|' + (ed ? 1 : 0) + '|' + vk + '|' + nm;
     if (key !== hnKey) {
       hnKey = key; hnPos = '';
-      hnEl.style.display = p ? '' : 'none'; hnTx.textContent = nm; hnEl.classList.toggle('ed', ed); hnEl.dataset.vk = vk;
+      hnEl.style.display = p ? '' : 'none'; hnTx.textContent = nm; hnTx.dataset.t = nm; hnEl.classList.toggle('ed', ed); hnEl.dataset.vk = vk;
       hnBtn.style.display = ed ? '' : 'none'; hnBtn.setAttribute('aria-label', `馬の 名前「${nm}」（押すと 名前を 変えられるよ）`);
-      if (p) { hnW = hnEl.offsetWidth; hnH = hnEl.offsetHeight; hnBtn.style.width = (hnW + 16) + 'px'; hnBtn.style.height = (hnH + 16) + 'px'; }
+      if (p) { hnW = hnEl.offsetWidth; hnH = hnEl.offsetHeight; hnBtn.style.width = (hnW + 20) + 'px'; hnBtn.style.height = (hnH + 20) + 'px'; }      
     }
     if (!p) return;
     const k = stW / W, stH = stW * H / W, up = 0.3 * TCHorse.scaleAt(HO, BR.y) * Z + 12;      
@@ -6602,7 +6604,7 @@ const TCApp = (() => {
     else { const a = 1 - Math.exp(-(dt || 1 / 60) / 0.07); hnX += (tx - hnX) * a; hnY += (ty - hnY) * a; }
     const x = Math.round(hnX * 2) / 2, y = Math.round(hnY * 2) / 2;
     const pos = x + ',' + y; if (pos === hnPos) return; hnPos = pos;
-    hnEl.style.transform = `translate(${x}px,${y}px)`; hnBtn.style.transform = `translate(${x - 8}px,${y - 8}px)`;
+    hnEl.style.transform = `translate(${x}px,${y}px)`; hnBtn.style.transform = `translate(${x - 10}px,${y - 10}px)`;
   }
   function msg(txt, sec) {
     const m = ov.querySelector('.tcmsg'); m.textContent = txt; m.classList.add('on');
