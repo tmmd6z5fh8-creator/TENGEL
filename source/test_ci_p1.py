@@ -2,7 +2,7 @@
 #   run 229（第4.251版）：単勝5連勝タブの #w5Win0 が なくなった（App Store版は 予約した 記録の「結果を入れる」の 中に 1着の 欄）ので、
 #     テンキーの 手順が 印（numpad）を 出さずに 終わり、Mac は その 印を 90秒 待って 1回目を とちゅうで やめた（iPhone・iPad とも。そのあとの 手順と report-1 の 行が ぜんぶ 出なかった）
 #   ① 印と 報告が run.sh の P1 と 同じ 順で ぜんぶ 出る（多くても 少なくても Mac は 止まる）・とちゅうで こわれない（report-crash が ない）
-#   ② テンキー（run.sh の NUMPY）・丸い ボタンの 列（FABPY）・使い方（HELPPY）の 行が OK
+#   ② テンキー（run.sh の NUMPY）・丸い ボタンの 列（FABPY）・使い方（HELPPY）・第4.252版：単勝5連勝の 予約の お知らせの 時刻（NTFPY）の 行が OK
 #   ③ ためしの 単勝5連勝の 予約は 最後に 消える（記録の 数は 前と 同じ）
 #   ④ 前の selftest.js（run 229 の 形）だと ①で numpad が 出ない ことを この なぞり方で 見つけられる
 #   python3 test_ci_p1.py
@@ -121,8 +121,8 @@ try:
               f'{len(got)}/{len(P1)}こ・{secs}秒・{why}（足りない {miss[:5]}・多い {extra[:5]}・順が ちがう 所 {bad if bad is None else (bad, got[bad], P1[bad])}）')
         r1 = json.loads(N.files.get('report-1.json') or '{}')
         os.makedirs(os.path.join(SRV, 'ci'), exist_ok=True); f1 = os.path.join(SRV, 'ci', 'r1.json'); json.dump(r1, open(f1, 'w'), ensure_ascii=False)
-        print('■ ② run.sh の 行（テンキー・丸い ボタンの 列・使い方）')
-        for nm in ('NUMPY', 'FABPY', 'HELPPY'):
+        print('■ ② run.sh の 行（テンキー・丸い ボタンの 列・使い方・お知らせの 時刻）')
+        for nm in ('NUMPY', 'FABPY', 'HELPPY', 'NTFPY'):      # 第4.252版：単勝5連勝の 予約の お知らせの 時刻（NTFPY）
             o = subprocess.run(['python3', '-c', snippet(nm), f1], capture_output=True, text=True); out = (o.stdout + o.stderr).strip()
             check(o.returncode == 0 and out.endswith('-> OK'), f'{nm}：{out[:260]}')
         np, cl = r1.get('numpad') or {}, r1.get('w5Clean') or {}

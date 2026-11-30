@@ -401,6 +401,14 @@ ol.steps li+li{margin-top:2px}
 .w5push{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .w5push .lab{font-size:12.5px;color:var(--muted);font-weight:700}
 .w5top .fields{margin-top:12px}
+/* 第4.252版：WIN5の 予約の お知らせの 時刻 */
+.w5ntf{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.w5ntf>.lab{font-size:12.5px;color:var(--muted);font-weight:700}
+.w5ntfr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.w5ntfr select{flex:1 1 210px;width:auto}
+.w5ntfr input[type=time]{flex:0 0 7.2em;min-width:0;-webkit-appearance:none;appearance:none;min-height:2.75em;line-height:1.4;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;font-family:var(--font-mono)}
+.w5ntfr input[hidden]{display:none}
+#w5NtfNote{margin:0}
 /* 第4.251版（まさちゃん 2026/11/29 23:03「単勝5連勝の一番上の単勝5連勝の文字もっと濃くして！その横にビックリマークつけて」）：見出しを 濃く 大きく・横に「！」（使い方：pt_note.js） */
 .lb.w5k{background:var(--primary);color:var(--primary-ink);font-size:11px;letter-spacing:0}
 #w5Body .w5top>h2.w5hd{display:flex;align-items:center;gap:10px;font-size:19px;line-height:1.3;letter-spacing:.06em;font-weight:900;color:var(--ink);margin:0 0 10px}
@@ -752,7 +760,7 @@ st.other = NATIVE_APP ? storeGet('tengel.other') : null; st.viewing = NATIVE_APP
 const W5N = 5, W5MARK = '①②③④⑤';
 const w5Race0 = () => ({ form: null, sel: null, win: '', picks: null, man: null });   // man＝自分で選んだ馬（null＝予算に合わせて自動）
 const w5Blank = keep => ({ id: null, fixed: false, date: todayJST(), budget: keep?.budget ?? '3000', mode: keep?.mode ?? 'pick', randAll: !!keep?.randAll,
-  races: Array.from({ length: W5N }, w5Race0), stake: '', payout: '', other: '', note: '' });
+  races: Array.from({ length: W5N }, w5Race0), stake: '', payout: '', other: '', note: '', ntf: keep?.ntf ?? null });      // 第4.252版：ntf＝お知らせの 時刻（予約の 欄）
 function w5Norm(w) {
   const o = Object.assign(w5Blank(), w && typeof w === 'object' ? w : {});
   o.races = Array.from({ length: W5N }, (_, i) => Object.assign(w5Race0(), (w && Array.isArray(w.races) && w.races[i]) || {}));
@@ -993,6 +1001,7 @@ function w5PaintList() {
 //     同じようにして！結果入力の時も最初は買い目非表示からスタートね！」
 //   ・WIN5タブの「買い目を予約」＝ 5レースと 買う 馬を 記録（bets・kind:'win5'）に rsv：{ state:'reserved', at, start（5レースの いちばん 遅い 発走） } で 入れる
 //     → 上の「結果待ち」（一覧の いちばん 下）と WIN5の 記録に「結果待ち」で 並ぶ・発走の 15分後に お知らせ（ふつうの 予約と 同じ）
+//     第4.252版：お知らせの 時刻は 予約の 欄で 選ぶ（rsv.ntf：最後の 発走の ○分後・時刻を 指定・お知らせしない。初めは 15分後）
 //   ・記録の「結果を入れる」→ 結果の 欄（買い目は 非表示から スタート・「買い目を表示」の オン／オフ）：①〜⑤の 1着の 馬番 →「結果を決める」
 //     （1つでも 外れが あれば その とき 決まる・全部 当たりは 5つ 全部 入れて）→ 演出 → 金額の 欄（購入額・払戻）→「記録する」か「後で入れる」。決めた 後は 全部の 欄（直す 形）
 //   ・演出（23:17：5レース 全部 的中の とき。1着の 馬の 人気＝その レースの 単勝の 表の 順）：大穴（7〜9番人気）・超大穴（10〜12）・13番人気 より 下が 1つでも → 神様極的中（gk）／
@@ -1005,6 +1014,71 @@ const w5State = b => b.rsv && b.rsv.state ? b.rsv.state : (w5StatusOf(b.races, b
 const w5Pending = () => W5R() ? [...st.win5.values()].filter(b => w5State(b) === 'reserved' && b.other !== '未購入').sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.id.localeCompare(b.id)) : [];
 const w5Mode = b => w5State(b) !== 'done' ? 'result' : st.w5Amt === b.id ? 'amount' : 'edit';
 const w5LastStart = forms => (forms || []).map(f => String((f && f.start) || '')).filter(t => /^\d{2}:\d{2}$/.test(t)).sort().pop() || '';
+// 第4.252版（まさちゃん 2026/11/30 07:57「単勝5連勝の予約のお知らせは、いちばん遅い発走の15分後に来るよ。ここは、通知が来る時間を自分で選べる様にして！」）：
+//   予約の 欄に「🔔 結果確認のお知らせ」：最後の 発走の 5分〜2時間後（初めは 15分後）・時刻を 指定する（時計の 欄）・お知らせしない
+//   作業中は st.w5.ntf（新しい WIN5 にも 引きつぐ）。予約した 記録は rsv.ntf：{ m:分 }／{ t:'HH:MM'（その 日の 日本時間）}／{ off:true }。ない＝前の 版の 予約（15分後）
+//   予約した 後も この 欄で 変えられる（すぐ 記録に 書いて お知らせを 入れ直す）。結果を 決めたら 欄は 出さない（お知らせも 消える）
+const W5NTF_M = [5, 10, 15, 20, 30, 45, 60, 90, 120], W5NTF_DEF = 15;
+const w5NtfNorm = n => !n || typeof n !== 'object' ? { m: W5NTF_DEF } : n.off ? { off: true } : /^\d{2}:\d{2}$/.test(n.t || '') ? { t: n.t } : { m: W5NTF_M.includes(+n.m) ? +n.m : W5NTF_DEF };
+function w5NtfAt(date, start, ntf) {
+  const n = w5NtfNorm(ntf), hm = n.t || start;
+  if (n.off || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(hm || '')) return null;
+  const t = Date.parse(`${date}T${hm}:00+09:00`); return isFinite(t) ? t + (n.t ? 0 : n.m * 60000) : null;
+}
+const w5FireAt = b => w5NtfAt(b.date, (b.rsv && b.rsv.start) || '', b.rsv && b.rsv.ntf);
+const w5HM = ms => new Date(ms + 9 * 3600e3).toISOString().slice(11, 16);      // 日本時間の HH:MM
+const w5MinTxt = m => m < 60 ? `${m}分` : m % 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : `${m / 60}時間`;
+// お知らせの 時刻（WIN5の 日と ちがう 日に なる ときは 日付も：最後の 発走の 2時間後が 0時を こえた とき など）
+const w5AtTxt = (ms, date) => { const d = new Date(ms + 9 * 3600e3).toISOString().slice(0, 10); return (d !== date ? `${mdj(d)} ` : '') + w5HM(ms); };
+function w5NtfNote(date, start, ntf) {
+  if (ntf && typeof ntf === 'object' && 't' in ntf && !ntf.off && !/^\d{2}:\d{2}$/.test(ntf.t || '')) return 'お知らせの時刻を選んでね';      // 「時刻を指定する」で まだ 時刻が ない
+  const n = w5NtfNorm(ntf);
+  if (n.off) return 'お知らせはしないよ（「結果待ち」には入るよ）';
+  const at = w5NtfAt(date, start, n);
+  if (!at) return n.t ? 'お知らせの時刻を選んでね' : '5レースに発走時刻が入っていないので、このままだとお知らせは出ないよ。「時刻を指定する」で選べるよ';
+  const when = `<b>${esc(w5AtTxt(at, date))}</b>にお知らせするよ`;      // 時刻を 指定した ときは「→」を 使わない（最後の 発走は うしろに）
+  let s = n.t ? when + (start ? (n.t < start ? `（最後の発走 ${esc(start)} より前の時刻だよ）` : `（最後の発走 ${esc(start)}）`) : '') : `${start ? `最後の発走 ${esc(start)} → ` : ''}${when}`;
+  if (at <= Date.now()) s += '（もう過ぎた時刻なので、お知らせは出ないよ）';
+  else if (st.notifyOn === false) s += '（設定の「結果確認のお知らせ」がオフなので、今は出ないよ）';
+  return s;
+}
+function w5NtfHTML(date, start, ntf) {
+  const n = w5NtfNorm(ntf), v = n.off ? 'off' : n.t ? 't' : String(n.m), at0 = w5NtfAt(date, start, n.off ? { m: W5NTF_DEF } : n);      // 時計の 欄は 今の お知らせの 時刻（なければ 15分後）
+  const opts = W5NTF_M.map(m => `<option value="${m}"${v === String(m) ? ' selected' : ''}>最後の発走の${w5MinTxt(m)}後</option>`).join('')
+    + `<option value="t"${v === 't' ? ' selected' : ''}>時刻を指定する</option><option value="off"${v === 'off' ? ' selected' : ''}>お知らせしない</option>`;
+  return `<div class="w5ntf"><label class="lab" for="w5Ntf">🔔 結果確認のお知らせ</label><div class="w5ntfr"><select id="w5Ntf">${opts}</select>`
+    + `<input type="time" id="w5NtfT" value="${esc(n.t || (at0 ? w5HM(at0) : ''))}" aria-label="お知らせの時刻"${v === 't' ? '' : ' hidden'}></div><p class="small muted" id="w5NtfNote">${w5NtfNote(date, start, n)}</p></div>`;
+}
+// 欄を かえた とき：作業中（st.w5.ntf）と、予約した 記録なら 記録の rsv.ntf（save＝すぐ 書く。時計の 欄に 打って いる 間は 少し 待って 書く）
+//   時計の 欄は いつも 今の お知らせの 時刻に そろえる（「時刻を指定する」に した とき、前に 選んで いた 時刻から 始まる）
+let w5NtfTimer = null;
+function w5NtfChanged(save) {
+  const s = $('#w5Ntf'), t = $('#w5NtfT'); if (!s) return;
+  const w = st.w5, b = w.id ? st.win5.get(w.id) : null, live = !!(b && w5State(b) === 'reserved');
+  const date = live ? b.date : w.date, start = live ? (b.rsv && b.rsv.start) || '' : w5LastStart(w.races.map(R => R.form)), note = $('#w5NtfNote');
+  const v = s.value, n = v === 'off' ? { off: true } : v === 't' ? { t: '' } : { m: +v };
+  if (t) {
+    if (v === 't') { if (!/^\d{2}:\d{2}$/.test(t.value)) { const a0 = w5NtfAt(date, start, { m: W5NTF_DEF }); t.value = a0 ? w5HM(a0) : ''; } n.t = /^\d{2}:\d{2}$/.test(t.value) ? t.value : ''; }
+    else if (v !== 'off') { const a = w5NtfAt(date, start, n); if (a) t.value = w5HM(a); }
+    t.hidden = v !== 't';
+  }
+  if (note) note.innerHTML = w5NtfNote(date, start, n);
+  if (n.t === '') return;      // 時刻が まだ ない（選んだら 入れる）
+  w.ntf = n; w5Save();
+  if (!live) return;
+  clearTimeout(w5NtfTimer);
+  const go = async () => {
+    const b1 = st.win5.get(b.id); if (!b1 || w5State(b1) !== 'reserved' || !st.db) return;
+    if (b1.rsv && b1.rsv.ntf && JSON.stringify(w5NtfNorm(b1.rsv.ntf)) === JSON.stringify(w5NtfNorm(n))) return;
+    try {
+      await writeBet(b1.id, { rsv: Object.assign({}, b1.rsv || {}, { ntf: w5NtfNorm(n) }), updatedAt: new Date().toISOString() }, false);
+      try { await ensureNotifyPermission(); await syncNotify(); } catch {}
+      const at = w5NtfAt(b1.date, (b1.rsv && b1.rsv.start) || '', n);
+      toast(n.off ? '🔕 このWIN5のお知らせはしないよ' : at && at > Date.now() ? `🔔 お知らせを${w5AtTxt(at, b1.date)}にしたよ` : '🔔 お知らせの時刻を変えたよ（もう過ぎた時刻なので、お知らせは出ないよ）', 3200);
+    } catch (e) { writeErr(e); }
+  };
+  if (save) go(); else w5NtfTimer = setTimeout(go, 900);
+}
 function w5NewId(date) {
   const base = String(date || todayJST()).replace(/-/g, '') + '-win5';
   if (!st.win5.has(base) && !st.bets.has(base)) return base;
@@ -1043,6 +1117,7 @@ function w5PaintRsv() {
   let h = '<h2>買い目を予約</h2>';
   if (b && stt === 'reserved') {
     h += `<div class="banner info">このWIN5は<b>予約済み</b>だよ（${esc(mdj(b.date))}・${esc(b.points ?? '?')}点・${yen(toNum(b.stake) ?? (b.points || 0) * 100)}円）。レースが終わったら、下の「WIN5の記録」の「結果を入れる」から5レースの1着を入れてね。</div>`
+      + w5NtfHTML(b.date, (b.rsv && b.rsv.start) || '', b.rsv && b.rsv.ntf)      // 第4.252版：予約した 後も お知らせの 時刻を 変えられる
       + `<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-w5act="res" data-id="${esc(b.id)}">結果を入れる</button>${!plan.fixed && plan.all && plan.maxPts >= 1 && !plan.over ? '<button class="btn" type="button" data-w5act="reserve">予約し直す（上書き）</button>' : ''}<button class="btn ghost" type="button" data-w5act="new">新しいWIN5にする</button></div>`;
   } else if (b && stt === 'done') {
     const s = w5StatusOf(b.races, b.other);
@@ -1051,6 +1126,7 @@ function w5PaintRsv() {
   } else {
     const ok = plan.all && plan.maxPts >= 1 && !plan.over;
     h += '<p class="hint" style="margin:0">5レースと買う馬が決まったら「<b>買い目を予約</b>」。上の「結果待ち」と下の「WIN5の記録」に入るよ。レースが終わったら「結果を入れる」から5レースの1着を入れてね（通常のレースと同じ流れ）。</p>'
+      + w5NtfHTML(w.date, w5LastStart(w.races.map(R => R.form)), w.ntf)      // 第4.252版：お知らせの 時刻
       + `<div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-w5act="reserve"${ok ? '' : ' disabled'}>買い目を予約</button><button class="btn ghost" type="button" data-w5act="new">新しいWIN5にする</button></div>`
       + (ok ? '' : `<p class="small muted" style="margin:6px 0 0">${!plan.all ? '5レース全部入れると予約できるよ' : plan.over ? '予算をこえているよ（馬を外すか予算を上げてね）' : '予算を100円以上で入れてね'}</p>`);
   }
@@ -1068,13 +1144,14 @@ async function w5Reserve(btn) {
   const id = old ? old.id : w5NewId(w.date), now = new Date().toISOString();
   const doc = { kind: 'win5', date: w.date, budget: toNum(w.budget), mode: w.mode, points: plan.points, stake: plan.cost, payout: null, other: '', note: old ? old.note || '' : '', updatedAt: now,
     races: plan.races.map(r => ({ form: w5CleanForm(r.R.form), sel: r.sel, picks: r.picks || [], win: '', label: w5Label(r.R.form), L: r.J.c.L, kubun: r.J.c.kubun })),
-    rsv: { state: 'reserved', at: now, start: w5LastStart(plan.races.map(r => r.R.form)) } };
+    rsv: { state: 'reserved', at: now, start: w5LastStart(plan.races.map(r => r.R.form)), ntf: w5NtfNorm(w.ntf) } };      // 第4.252版：ntf＝お知らせの 時刻
   if (btn) btn.disabled = true;
   try {
     await writeBet(id, old ? doc : { ...doc, createdAt: now }, !old);
     w.id = id; w.fixed = true; w.races.forEach((R, i) => { R.picks = doc.races[i].picks; }); w5Save();
     try { await ensureNotifyPermission(); await syncNotify(); } catch {}
-    toast(`✅ WIN5の買い目を予約したよ（${plan.points}点・${yen(plan.cost)}円）。レースが終わったら「結果を入れる」から入れてね`, 4200);
+    const fa = w5NtfAt(doc.date, doc.rsv.start, doc.rsv.ntf);
+    toast(`✅ WIN5の買い目を予約したよ（${plan.points}点・${yen(plan.cost)}円）。${fa && fa > Date.now() ? `🔔 ${w5AtTxt(fa, doc.date)}にお知らせするよ` : 'レースが終わったら「結果を入れる」から入れてね'}`, 4200);
     if (st.tab === 'win5') renderWin5();
   } catch (e) { writeErr(e); }
   finally { if (btn) btn.disabled = false; }
@@ -1186,7 +1263,7 @@ async function w5MemToggle(b) {
   if (!st.db) { toast('まだデータに接続中だよ。数秒待ってもう一度押してね', 3600); return; }
   try {
     if (b.mem) { const d = Object.assign({}, b); delete d.mem; await st.db.collection('bets').doc(b.id).set(cleanDoc(d)); toast('思い出から外したよ', 3200); }
-    else { await writeBet(b.id, { mem: { at: new Date().toISOString() } }, false); toast('✅ 思い出のレースに記録したよ（記録タブの「思い出のレース」）', 3600); }
+    else { await writeBet(b.id, { mem: { at: new Date().toISOString() } }, false); toast('✅ 思い出のレースに記録したよ（記録タブの「思い出のレース」）', 3600); memPing(true); }
   } catch (e) { writeErr(e); }
 }
 // 結果待ちから WIN5タブの その 記録の 結果の 欄へ
@@ -1288,7 +1365,7 @@ function w5Open(id) {
   if (st.w5edit) w5EndEdit(false);
   st.w5 = w5Norm({ id, fixed: true, date: b.date, budget: b.budget == null ? '' : String(b.budget), mode: b.mode || 'pick', randAll: st.w5.randAll,
     races: (b.races || []).map(r => ({ form: r.form || null, sel: r.sel || null, win: r.win == null ? '' : String(r.win), picks: Array.isArray(r.picks) ? r.picks : null })),
-    stake: b.stake == null ? '' : String(b.stake), payout: b.payout == null ? '' : String(b.payout), other: b.other || '', note: b.note || '' });
+    stake: b.stake == null ? '' : String(b.stake), payout: b.payout == null ? '' : String(b.payout), other: b.other || '', note: b.note || '', ntf: (b.rsv && b.rsv.ntf) || null });
   w5Save(); renderWin5(); window.scrollTo(0, 0); toast(`${dlabel(b.date)}のWIN5を開いたよ`);
 }
 // WIN5タブの操作（押す・入れる）
@@ -1327,6 +1404,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'w5Note') { st.w5.note = t.value; w5Save(); }
   else if (t.dataset.w5win != null) { st.w5.races[+t.dataset.w5win].win = z2h(t.value).replace(/[^\d]/g, ''); w5Save(); w5PaintRes(false); }
   else if (t.dataset.w5w != null || t.dataset.w5k) { const fb = t.closest('.w5f'); if (fb) w5FormPaint(fb); }      // 第4.251版：結果の 欄（○×・収支）
+  else if (t.id === 'w5NtfT') w5NtfChanged(false);      // 第4.252版：お知らせの 時刻（打って いる 間は 少し 待って 記録に 書く）
 });
 // 第4.251版：WIN5の 予約・結果の 操作（App Store版）。true＝ここで おしまい
 function w5Act(act, a, row) {
@@ -1355,7 +1433,7 @@ function w5Act(act, a, row) {
   }
   return false;
 }
-document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'w5RandAll') { st.w5.randAll = t.checked; w5Save(); } });
+document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'w5RandAll') { st.w5.randAll = t.checked; w5Save(); } else if (t && (t.id === 'w5Ntf' || t.id === 'w5NtfT')) w5NtfChanged(true); });      // 第4.252版：お知らせの 時刻
 w5Banner();
 
 
@@ -2942,7 +3020,7 @@ async function syncNotify() {
   const N = Native(); if (!N) return;
   const on = await notifyOn(); st.notifyOn = on;
   const items0 = on ? betList().filter(b => b.rsv && b.rsv.state === 'reserved').map(b => ({ id: b.id, at: fireAt(b.date, b.rsv.start || b.start), title: '結果を確認しよう！', body: `${(b.venue || '').trim()} ${b.r}R${b.rname ? ' ' + b.rname : ''}`.trim(), race: b.id })).filter(x => x.at)
-    .concat(w5Pending().map(b => ({ id: b.id, at: fireAt(b.date, (b.rsv && b.rsv.start) || ''), title: '結果を確認しよう！', body: `WIN5（${mdj(b.date)}）`, race: b.id })).filter(x => x.at)) : [];      // 第4.251版：WIN5の 予約も
+    .concat(w5Pending().map(b => ({ id: b.id, at: w5FireAt(b), title: '結果を確認しよう！', body: `WIN5（${mdj(b.date)}）`, race: b.id })).filter(x => x.at)) : [];      // 第4.251版：WIN5の 予約も（第4.252版：予約の 欄で 選んだ 時刻）
   // 第4.130版：トレーニングセンターの 作戦会議（発走の 20・15・10・8・5分前：tc_launch.js の TCPlanNotify）も いっしょに（結果確認の お知らせの オン／オフ とは 別）
   let items = items0; try { if (typeof window.TCPlanNotify === 'function') items = items0.concat(window.TCPlanNotify()); } catch {}
   try { const r = await N.notify('sync', { items }); if (r && r.auth) st.notifyAuth = r.auth; st.notifyN = r ? r.scheduled : 0; } catch {}
@@ -3030,12 +3108,12 @@ function paintRsvList() {
       + (legs ? `<details class="full rvd"><summary>組を見る</summary>${betListHTML(rs.bets || {}, types)}</details>` : betListHTML(rs.bets || {}, types))
       + `<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-rv="result" data-id="${esc(b.id)}">結果を入れる（記録タブ）</button><button class="btn ghost" type="button" data-rv="open" data-id="${esc(b.id)}">判定画面で開く</button></div></div>`;
   });
-  // 第4.251版：WIN5の 予約（5レースと 買う 馬・発走の 15分後に お知らせ）
+  // 第4.251版：WIN5の 予約（5レースと 買う 馬・発走の 15分後に お知らせ）。第4.252版：お知らせは 予約の 欄で 選んだ 時刻（お知らせしない も）
   w5s.forEach(b => {
-    const start = (b.rsv && b.rsv.start) || '', fa = fireAt(b.date, start);
+    const start = (b.rsv && b.rsv.start) || '', fa = w5FireAt(b), off = w5NtfNorm(b.rsv && b.rsv.ntf).off, ntxt = off ? '（お知らせなし）' : fa ? `（お知らせ ${w5AtTxt(fa, b.date)}）` : '';
     const legs = (b.races || []).map((r, i) => `<div class="rvleg"><span class="rvl">${W5MARK[i]}　${esc(r.label || w5Label(r.form))}</span><span class="rvz"><span class="rvs"><span class="rvsl">1着</span>${(r.picks || []).map(no => `<span class="num ${wakuCls(no, +((r.form || {}).n) || 0)}">${esc(no)}</span>`).join('')}</span></span></div>`).join('');
     h += `<div class="card rvcard" data-w5id="${esc(b.id)}"><div class="rvh"><span class="lb w5k">5連</span><b>${esc(dlabel(b.date))} WIN5</b></div>`
-      + `<div class="rvm">${start ? `最後の発走 ${esc(start)}${fa ? `（お知らせ ${fmtTime(fa)}）` : ''}` : '発走時刻なし'}</div>`
+      + `<div class="rvm">${start ? `最後の発走 ${esc(start)}${esc(ntxt)}` : `発走時刻なし${esc(ntxt)}`}</div>`
       + `<div class="rvlegs">${legs}</div><div class="rvt"><b>WIN5 ${esc(b.points ?? '?')}点</b>　${yen(toNum(b.stake) ?? (b.points || 0) * 100)}円</div>`
       + `<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-rv="w5result" data-id="${esc(b.id)}">結果を入れる（WIN5タブ）</button></div></div>`;
   });
@@ -3056,7 +3134,7 @@ function notifyCard() {
   if (!(NATIVE_APP && Reserve()) || $('#setNotify')) return;
   const set = $('#v-set'); if (!set) return;
   const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setNotify'; c.style.marginBottom = 'var(--gap)';
-  c.innerHTML = `<h2>結果確認のお知らせ</h2><p class="hint">予約したレースの<b>発走15分後</b>に「結果を確認しよう！」とお知らせするよ。この端末の中から出すお知らせで、どこにも送らないよ。</p>
+  c.innerHTML = `<h2>結果確認のお知らせ</h2><p class="hint">予約したレースの<b>発走15分後</b>に「結果を確認しよう！」とお知らせするよ（WIN5は予約の欄で選んだ時刻）。この端末の中から出すお知らせで、どこにも送らないよ。</p>
     <div class="seg" id="notifySeg" style="max-width:240px"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div><p class="small muted" id="notifyState" style="margin:8px 0 0"></p>`;
   const after = $('#setMission'); if (after && after.nextSibling) set.insertBefore(c, after.nextSibling); else if (after) set.appendChild(c); else set.insertBefore(c, set.firstChild);
   c.addEventListener('click', async e => {
@@ -3075,9 +3153,9 @@ async function paintNotifyCard() {
   const c = $('#setNotify'); if (!c) return;
   const on = await notifyOn();
   $$('#notifySeg button', c).forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on)));
-  const n = betList().filter(b => b.rsv && b.rsv.state === 'reserved' && fireAt(b.date, b.rsv.start || b.start)).length;
+  const n = betList().filter(b => b.rsv && b.rsv.state === 'reserved' && fireAt(b.date, b.rsv.start || b.start)).length, n5 = w5Pending().filter(b => w5FireAt(b)).length;      // 第4.252版：WIN5も
   const auth = st.notifyAuth === 'denied' ? 'iPhoneの設定で通知が許可されていないよ（設定アプリ → テンゲル → 通知）' : st.notifyAuth === 'authorized' || st.notifyAuth === 'provisional' ? '通知は許可されているよ' : '最初の予約のときに「通知を許可しますか？」と聞くよ';
-  $('#notifyState', c).textContent = `${auth}。予約中で発走時刻のあるレース：${n}件${on ? '' : '（オフなのでお知らせは出ないよ）'}`;
+  $('#notifyState', c).textContent = `${auth}。予約中で発走時刻のあるレース：${n}件${n5 ? `・お知らせを待っているWIN5：${n5}件` : ''}${on ? '' : '（オフなのでお知らせは出ないよ）'}`;
 }
 document.addEventListener('tengel:wallet', notifyCard);
 document.addEventListener('tengel:tab', e => { if (e.detail === 'set') { notifyCard(); paintNotifyCard(); } });
@@ -3406,9 +3484,11 @@ function memOpen(b) {
     heads: +b.n > 0 ? +b.n : 0, course: memCourseText(b),      // 第4.170版：出馬数・コース（思い出ボードの「レース」の 行と「コース」の 行）
     types: (b.rsv.types && b.rsv.types.length) ? b.rsv.types : typesOf(b), bets: b.rsv.bets || {}, result: `${memResultText(b)}　${s.s}`, money });
 }
+// 第4.252版：思い出の レースを 記録した（set）・記録を 読んだ（boot）→ 思い出フィギュアの 鍵（fig/fig_launch.js：はじめの 1回で 解放）
+function memPing(set) { try { document.dispatchEvent(new CustomEvent('tengel:mem', { detail: set ? { set: true } : { boot: true } })); } catch (e) { /* なし */ } }
 async function memSet(b, v) {   // v＝'a'／'b'（ど的中の わく）・null＝わくは 種類で 決まる
   if (!st.db) { toast('まだデータに接続中だよ。数秒待ってもう一度押してね', 3600); return; }
-  try { await writeBet(b.id, { mem: Object.assign({ at: new Date().toISOString() }, v ? { v } : {}) }, false); st.memChoose = null; toast('✅ 思い出のレースに記録したよ', 3200); renderRec(); }
+  try { await writeBet(b.id, { mem: Object.assign({ at: new Date().toISOString() }, v ? { v } : {}) }, false); st.memChoose = null; toast('✅ 思い出のレースに記録したよ', 3200); renderRec(); memPing(true); }
   catch (e) { writeErr(e); }
 }
 async function memClear(b) {
@@ -3957,7 +4037,7 @@ async function setupDB() {
   subscribeAll(db, 'races', st.recs, recompute, () => { st.dbState = 'on'; }, () => { st.dbState = 'off'; setPill(); });
   // 買ったレースの記録
   const betRouter = { set(id, v) { if (v && v.kind === 'win5') { st.win5.set(id, v); st.bets.delete(id); } else { st.bets.set(id, v); st.win5.delete(id); } }, delete(id) { st.bets.delete(id); st.win5.delete(id); } };
-  subscribeAll(db, 'bets', betRouter, recomputeBets, () => { st.betState = 'on'; rsvBoot(); }, () => { st.betState = 'off'; setPill(); });
+  subscribeAll(db, 'bets', betRouter, recomputeBets, () => { st.betState = 'on'; rsvBoot(); if (NATIVE_APP) memPing(false); }, () => { st.betState = 'off'; setPill(); });      // 第4.252版：記録を 読んだ → 思い出フィギュアの 鍵を 見る
 }
 async function setupDownloads() { st.downloads = await window.claude?.use?.('downloads').catch?.(() => null) ?? null; }
 

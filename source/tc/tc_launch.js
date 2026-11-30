@@ -745,24 +745,96 @@
   var olT = 0;
   function oshiPaint() {
     clearTimeout(olT); olT = 0; if (!oshiB) return;
-    var r = planAlert();
+    var lk = !fHas('oshi'), r = lk ? { on: false, wait: 0 } : planAlert();      // 第4.252版：鍵の 間は 🔔 なし
+    fLock(oshiB, lk);
     fabMark(oshiB, 'fabb', r.on ? '🔔' : null);
-    var a = r.on ? '推し馬（🔔 まもなく 発走の レースが あるよ。押すと 作戦会議の レースを 開くよ）' : '推し馬（押すと 作戦会議の 推し馬の 欄を 開くよ）';
+    var a = lk ? '推し馬（まだ 使えないよ：作戦会議で やりたいレースを 1回 予約すると 解放。押すと 説明）' : r.on ? '推し馬（🔔 まもなく 発走の レースが あるよ。押すと 作戦会議の レースを 開くよ）' : '推し馬（押すと 作戦会議の 推し馬の 欄を 開くよ）';
     if (oshiB.getAttribute('aria-label') !== a) oshiB.setAttribute('aria-label', a);
     if (r.wait > 0) olT = setTimeout(oshiPaint, Math.min(r.wait + 400, WAIT_MAX));
   }
+  // ---------- 第4.252版：推し馬・思い出フィギュアの 鍵（はじめの 1回で 解放・その あとは ずっと）----------
+  //   まさちゃん 2026/11/30 08:40「推し馬と思い出フィギュアのアイコンにもアプリの最初は、鍵を付けて！ ①推し馬は、作戦会議でやりたいレースを最初の1回予約すると解放にして！
+  //     タップするとその説明も出してあげて！ ②思い出フィギュアは、思い出レースを最初の1回記録すると解放にして！タップするとその説明も出してあげて！
+  //     ・タップすると説明がでるのは、未解放時のみね。・最初の1回解放したらあとは、ずっと解放ね！アプリを消したりしたらリセットする。」
+  //   ・しるし：localStorage 'tengel.first'（{ oshi: 解放した 時刻, fig: 解放した 時刻 }）＝ この アプリの 中 だけ（アプリを 消すと 消える。キーチェーンの しるし〈marker〉・バックアップには 入れない。
+  //     テスト版の「全部 リセット」でも 消える）。いちど 解放したら もどさない（レースを 消しても・思い出から 外しても）
+  //   ・解放する とき：推し馬＝作戦会議に やりたい レースが 入った（作戦会議の 保存の 'tengel:plan'）／思い出フィギュア＝思い出の レースを 記録した（src.html の 'tengel:mem'：fig/fig_launch.js）
+  //     →「🔓 ○○が 解放されたよ！」（下の 黒い 札・作戦会議・記録の 知らせの 後に）
+  //   ・前の 版から 使って いる 人（この 版を はじめて 開いた とき）：推し馬を 登録して いる・作戦会議に レースが ある → 推し馬は 解放／思い出の レースが ある・フィギュアを 作った →
+  //     思い出フィギュアは 解放（知らせは 出さない：fig は fig_launch.js が 記録を 読んだ 後に 見る）
+  //   ・鍵の 間：丸の 右上に 🔒（TENGERカードバトルの 鍵と 同じ 形）・押すと 説明の 窓（fAsk：「やりたいレースを予約する」／「記録タブを開く」・「閉じる」）。
+  //     作戦会議の 中の 推し馬の 欄も 鍵（tc_plan.js の oBoardHtml・行き先の 札）。説明が 出るのは 鍵の 間 だけ（解放した 後は いつもどおり 開く）
+  var FK = 'tengel.first', FIRST = { oshi: '推し馬', fig: '思い出フィギュア' }, fBtn = {};
+  function fGet() { var d = jget(FK); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; }
+  function fHas(k) { return !!fGet()[k]; }
+  function fSet(k, quiet) {
+    if (!FIRST[k] || fHas(k)) return false;
+    var d = fGet(); d[k] = new Date().toISOString(); jset(FK, d);
+    if (!fHas(k)) return false;                                             // 書けなかった（ふつうは ない）
+    try { document.dispatchEvent(new CustomEvent('tengel:first', { detail: { k: k } })); } catch (e) { /* なし */ }
+    if (!quiet) setTimeout(function () {      // 作戦会議を 開いて いる 間は 出さない（下の 黒い 札は 作戦会議の 下に かくれる：作戦会議の 中の 推し馬の 欄に「🔓 解放されたよ」を 出す）
+      if (k === 'oshi' && window.TCPlan && window.TCPlan.isOpen && window.TCPlan.isOpen()) return;
+      note(k === 'oshi' ? '🔓 推し馬が 解放されたよ！ 下の「推し馬」から 使えるよ' : '🔓 思い出フィギュアが 解放されたよ！ 下の「思い出フィギュア」から 作れるよ');
+    }, 1800);
+    return true;
+  }
+  function fCss() {
+    if (!document.getElementById('fabLkCss')) {
+      var st = document.createElement('style'); st.id = 'fabLkCss';
+      st.textContent = '#fabCol>button.lk::before{content:"🔒";position:absolute;right:-1px;top:-5px;z-index:2;font-size:15px;line-height:1;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6));pointer-events:none}'
+        + '#fabCol.rw>button.lk::before{right:calc(50% - var(--fd) / 2);top:0;font-size:max(15px,calc(var(--fd) * .25))}'
+        + '#firstOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat,0px) + 16px) 16px calc(var(--sab,0px) + 16px);background:rgba(10,14,24,.55)}'
+        + '#firstOv .fbox{width:100%;max-width:340px;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#1b2333);border:1px solid var(--line,#d8d2c0);border-radius:14px;padding:18px 16px 16px;font-family:var(--font-body);font-size:14px;line-height:1.6;box-shadow:0 10px 30px rgba(0,0,0,.35)}'
+        + '#firstOv h2{margin:0 0 8px;font-size:17px;line-height:1.4}#firstOv p{margin:0 0 8px}#firstOv .fsub{font-size:12.5px;color:var(--muted,#667)}'
+        + '#firstOv .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#firstOv .row .btn{flex:1 1 auto}';
+      document.head.appendChild(st);
+    }
+  }
+  function fLock(b, on) { if (!b) return; fCss(); if (b.classList.contains('lk') !== !!on) b.classList.toggle('lk', !!on); }
+  // 鍵の 間に 押した とき：説明の 窓（外を 押す・「閉じる」で 閉じる）。go＝説明の 下の 大きい ボタン（推し馬：作戦会議の「やりたいレースを予約」・思い出フィギュア：記録タブ）
+  function fAsk(k) {
+    if (!FIRST[k]) return;
+    var old = document.getElementById('firstOv'); if (old) old.remove();
+    fCss();
+    var ov = document.createElement('div'); ov.id = 'firstOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', FIRST[k] + 'の解放');
+    ov.dataset.k = k;
+    var body = k === 'oshi'
+      ? '<p>作戦会議で<b>やりたいレースを1回予約</b>すると、推し馬が解放されるよ。</p><p class="fsub">推し馬は、好きな馬を25頭まで登録できるよ（名前・血統・備考）。作戦会議のお知らせの時刻が来ると、推し馬のボタンに🔔が出るよ。</p>'
+        + '<div class="row"><button class="btn primary" type="button" data-first="go">やりたいレースを予約する</button><button class="btn ghost" type="button" data-first="no">閉じる</button></div>'
+      : '<p><b>思い出のレースを1回記録</b>すると、思い出フィギュアが解放されるよ。</p><p class="fsub">結果を決めたレースの記録を開いて「思い出のレースに記録する」を押してね（単勝5連勝の記録からもできるよ）。思い出のレースをフィギュアにして、フィギュアブースに飾れるよ（作るときはポイントを使うよ）。</p>'
+        + '<div class="row"><button class="btn primary" type="button" data-first="go">記録タブを開く</button><button class="btn ghost" type="button" data-first="no">閉じる</button></div>';
+    ov.innerHTML = '<div class="fbox"><h2>🔒 ' + FIRST[k] + '</h2>' + body + '</div>';
+    var prev = document.activeElement;
+    var close = function () { ov.remove(); try { if (prev && prev.focus) prev.focus({ preventScroll: true }); } catch (e) { /* なし */ } };
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-first]');
+      if (!b) { if (e.target === ov) close(); return; }
+      close();
+      if (b.dataset.first !== 'go') return;
+      if (k === 'oshi') planOpen({ add: true });
+      else { var t = document.querySelector('.tabbar button[data-tab=rec]'); if (t) t.click(); try { window.scrollTo(0, 0); } catch (e2) { /* なし */ } }
+    });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    document.body.appendChild(ov);
+    try { var f = ov.querySelector('[data-first=go]'); if (f) f.focus({ preventScroll: true }); } catch (e) { /* なし */ }
+  }
+  function planHas() { var P = jget(PK); return !!(P && Array.isArray(P.races) && P.races.some(function (r) { return r && r.id; })); }
+  // 作戦会議が かわった：やりたい レースが 入って いれば 推し馬を 解放（はじめての とき だけ 知らせる）
+  function planFirst() { if (!fHas('oshi') && planHas()) fSet('oshi', false); oshiPaint(); }
+  window.TengelFirst = { has: fHas, set: fSet, ask: fAsk, lock: fLock };
   function marks() { tcPaint(); oshiPaint(); }
   function boot() {
     if (document.getElementById('tcFab')) return;
     // 第4.165版：推し馬 → 作戦会議の「推し馬」の 欄を すぐ 開く。順（order）：第4.176版から トレーニングセンター 0 → 推し馬 1 → カードバトル 2 → 思い出フィギュア 3
     //   第4.221版：🔔 が 出て いる ときは 作戦会議の 上（予約した レース）から 開く
-    oshiB = fabAdd({ id: 'oshiFab', order: 1, name: ['推し馬'], aria: '推し馬（押すと 作戦会議の 推し馬の 欄を 開くよ）', img: 'tc_icon_oshi.webp', fb: ['推し馬', '#BFE6C4', '#E2B33C', '#5B3412'], tap: function () { planOpen(planAlert().on ? null : { oshi: true }); } });
+    oshiB = fabAdd({ id: 'oshiFab', order: 1, name: ['推し馬'], aria: '推し馬（押すと 作戦会議の 推し馬の 欄を 開くよ）', img: 'tc_icon_oshi.webp', fb: ['推し馬', '#BFE6C4', '#E2B33C', '#5B3412'], tap: function () { if (!fHas('oshi')) { fAsk('oshi'); return; } planOpen(planAlert().on ? null : { oshi: true }); } });      // 第4.252版：鍵の 間は 説明
     fab = fabAdd({ id: 'tcFab', order: 0, name: ['トレーニング', 'センター'], aria: 'トレーニングセンター（押すと 開くよ）', img: 'tc_icon_tc.webp', fb: ['トレセン', '#1F5A2E', '#E2B33C', '#FFF3C4'], tap: function () { open(); } });
     planBoot();
+    if (!fHas('oshi') && (planHas() || oshiLoad().length)) fSet('oshi', true);      // 第4.252版：前の 版から 使って いる 人（推し馬が いる・作戦会議に レースが ある）
     marks();
     document.addEventListener('tengel:tc', tcPaint);
     document.addEventListener('tengel:clock', tcPaint);
-    document.addEventListener('tengel:plan', oshiPaint);
+    document.addEventListener('tengel:plan', planFirst);      // 第4.252版：やりたい レースが 入ったら 推し馬を 解放（→ oshiPaint）
     document.addEventListener('visibilitychange', function () { if (!document.hidden) marks(); });
     window.addEventListener('pageshow', marks);
   }

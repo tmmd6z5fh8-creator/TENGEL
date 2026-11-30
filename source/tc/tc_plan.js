@@ -87,6 +87,8 @@ const TCPlan = (() => {
 #tcPlan .sb.del{border-color:#e7a3b4;color:#b0445f}
 #tcPlan .add{display:block;width:100%;height:46px;margin:12px 0 0;border-radius:23px;border:0;background:#c2456f;color:#fff;font:700 16px/1 var(--tcpf);box-shadow:0 3px 0 #8f2f4f}
 #tcPlan .empty{text-align:center;color:#8a6a48;font-size:13.5px;padding:18px 6px 8px;line-height:1.6}
+#tcPlan .olk .bdt{color:#8a6a48}
+#tcPlan .onew{margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:#fff3c4;border:1.5px solid #e2b33c;color:#5b3412;font:700 13.5px/1.5 var(--tcpf);text-align:center}
 #tcPlan .nt{display:flex;align-items:center;gap:10px;background:#fffdf7;border:1.5px solid #ead7b2;border-radius:12px;padding:10px 12px;margin:0 0 12px}
 #tcPlan .nt .tx{flex:1;font-size:13px;line-height:1.5}
 #tcPlan .nt .tx b{display:block;font-size:15px;color:#5b3412}
@@ -211,7 +213,7 @@ const TCPlan = (() => {
     const os = OS(), show = !!(on && os);
     if (pj.hidden !== !show) pj.hidden = !show;
     if (!show) return;
-    pj.innerHTML = `<button type="button" data-p="jr" aria-pressed="false">📋 作戦会議<span class="jb" hidden> 🔔</span></button><button type="button" data-p="jo" aria-pressed="false">🐴 推し馬 ${OL.length}/${os.MAX}</button>`;
+    pj.innerHTML = `<button type="button" data-p="jr" aria-pressed="false">📋 作戦会議<span class="jb" hidden> 🔔</span></button><button type="button" data-p="jo" aria-pressed="false">${oLocked() ? '🔒 推し馬' : `🐴 推し馬 ${OL.length}/${os.MAX}`}</button>`;      // 第4.252版：鍵の 間
     pjMark();
   }
   // いま 見て いる 方の 札：推し馬の 欄が 中身の 上の 方（見える 高さの 35％・120px まで）に 来て いれば「🐴 推し馬」、ほかは「📋 作戦会議」
@@ -240,9 +242,16 @@ const TCPlan = (() => {
     for (let k = 0; k < 8; k++) h += cell(6 + k, 1 + k, 1, 3);
     return h + '</div>';
   }
+  // 第4.252版（まさちゃん 2026/11/30 08:40「①推し馬は、作戦会議でやりたいレースを最初の1回予約すると解放にして！」）：鍵の 間（tc_launch.js の TengelFirst）は 推し馬の 欄も 鍵
+  //   （登録・直す は 出さない・解放の しかたを 書く）。やりたい レースを 予約すると その 場で 解放（保存 → 'tengel:plan' → tc_launch.js → 描き直し）
+  const oLocked = () => { const F = window.TengelFirst; return !!F && !F.has('oshi'); };
+  let oNew = false;      // この 作戦会議で 解放した（推し馬の 欄の 上に「🔓 解放されたよ」：下の 黒い 札は 作戦会議の 下に かくれる ので ここに 出す）
   function oBoardHtml() {
     const os = OS(); if (!os) return '';
+    if (oLocked()) return `<div class="board oboard olk"><div class="cork"><div class="bdt">🔒 推し馬</div><div class="bsub">まだ 使えないよ</div>`
+      + `<div class="empty">上の「＋ レースを予約」で やりたいレースを 1回 予約すると、推し馬が 解放されるよ<br>推し馬は ${os.MAX}頭まで 登録できるよ（名前・血統・備考）</div></div></div>`;
     let h = `<div class="board oboard"><div class="cork"><div class="bdt">推し馬</div><div class="bsub">${OL.length}頭（${os.MAX}頭まで 登録できるよ）</div>`;
+    if (oNew) h += '<div class="onew">🔓 推し馬が 解放されたよ！ 好きな馬を 登録してね</div>';
     if (!OL.length) h += '<div class="empty">まだ 推し馬は いないよ<br>下の「＋ 推し馬を登録」から 入れてね</div>';
     OL.forEach(o => {
       const open = !!openO[o.id], sum = [o.ped[0] ? '父：' + esc(o.ped[0]) : '', o.ped[1] ? '母：' + esc(o.ped[1]) : ''].filter(Boolean).join('　');
@@ -399,7 +408,8 @@ const TCPlan = (() => {
       if (r.date < today()) { r._msg = '今日より 前の 日は 入れられないよ'; paint(); return; }
       const out = { id: r.id, date: r.date, time: r.time, name: r.name, n: r.n || '', dist: r.dist || '', venue: r.venue || '', r: r.r || '', memo: memoClean(r.memo || '').trim(), notify: r.notify || [] };
       const i = P.races.findIndex(x => x.id === r.id); if (i >= 0) P.races[i] = out; else P.races.push(out);
-      edit = null; save(); paint(); return;
+      const lk0 = oLocked();
+      edit = null; save(); if (lk0 && !oLocked()) oNew = true; paint(); return;      // 第4.252版：はじめての 予約で 推し馬が 解放（save → 'tengel:plan' → tc_launch.js）
     }
   }
   function addNew() { edit = { _new: true, id: 'p' + Date.now().toString(36), date: today(), time: '', name: '', n: '', dist: '', memo: '', notify: [] }; paint(); root.querySelector('.pb').scrollTop = 0; }      // やりたい レースを 予約の 入力
@@ -422,7 +432,7 @@ const TCPlan = (() => {
   function close() {
     try { const f = document.activeElement; if (root && f && root.contains(f) && f.blur) f.blur(); } catch (e) { /* なし */ }      // 書いて いる 欄から ぬける（キーボードを しまう）
     const was = isOpen();
-    if (root) root.style.display = 'none'; edit = null; delAsk = null; editO = null; delAskO = null; oshiMode = false;
+    if (root) root.style.display = 'none'; edit = null; delAsk = null; editO = null; delAskO = null; oshiMode = false; oNew = false;
     clearInterval(snT); snT = 0;
     if (was) seen();      // 第4.221版：開いて いた 間に 来た お知らせも 見た ことに する
   }

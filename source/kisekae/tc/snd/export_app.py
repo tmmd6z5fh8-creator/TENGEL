@@ -78,7 +78,7 @@ for _nm, _key in [('bgm_' + _k, _k) for _k in _bt.SONGS if _k.startswith('tengel
 KINDS = ['button', 'unfold', 'fold', 'rub', 'heart', 'nod', 'swish', 'nuzzle', 'stretch', 'sneeze', 'tilt', 'calm', 'frisk', 'yawn', 'lie', 'nope', 'wait', 'ready', 'zoomin',
          'max', 'gather', 'hop', 'flop', 'goron', 'unlock', 'stock', 'call', 'turn', 'amae', 'heartpop', 'paper', 'chooser', 'pick', 'token', 'bucket', 'munch', 'lick',
          'yummy', 'beg', 'gold', 'sweep', 'inpan', 'kira', 'luck', 'piron', 'sniff', 'nibble', 'banout',
-         'pfo', 'dedeen', 'kyuin', 'doon']      # 第4.159版：お世話の あとの PUSH の 音（sfx_push.py：プフォ・デデーン・キュインキュイーン）・ルーレットの 高い 方の テロップ（ドーン！！）
+         'pfo', 'dedeen', 'kyuin', 'doon', 'grow']      # 第4.159版：お世話の あとの PUSH の 音（sfx_push.py：プフォ・デデーン・キュインキュイーン）・ルーレットの 高い 方の テロップ（ドーン！！）
 VAR = [('slot_%d' % n, {'k': 'slot', 'n': n}) for n in range(1, 11)] + [('bite_apple', {'k': 'bite', 'kind': 'apple'}), ('bite_carrot', {'k': 'bite', 'kind': 'carrot'}),
        ('banin_kamisama', {'k': 'banin', 'kind': 'kamisama'}), ('banin_maboroshi', {'k': 'banin', 'kind': 'maboroshi'})]
 for nm, e in [(k, {'k': k}) for k in KINDS] + VAR:

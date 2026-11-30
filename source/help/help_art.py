@@ -223,7 +223,10 @@ try:
         tab(pg, 'rec')
         shot(pg, 'hp_rsv', f'#recList .lrow[data-id="{bid}"]', pad=6)
         # ---- ③ 結果（1〜3着）----
-        pg.locator(f'#recList .lrow[data-id="{bid}"] .lmain').click(); pg.wait_for_timeout(600)
+        # 第4.252版：上の「結果待ち」から 開く（記録タブを その レースの 月に する）。あしたが 次の 月の 日（11/30 → 12/1）は、今の 月の 一覧で 開くと、
+        #   結果を 決めた あと レースが 次の 月に うつって 行が 見えなく なり、金額の 欄が 出なかった（アプリの 決まりの とおり：お知らせ・結果待ちから 開けば その 月）
+        pg.locator('#rsvBtn').click(); pg.wait_for_timeout(500)
+        pg.locator(f'#rsvOv .rvcard[data-id="{bid}"] [data-rv=result]').click(); pg.wait_for_timeout(900)
         f = pg.locator('#recList .rsvf')
         for k, v in (('p1', '6'), ('p2', '2'), ('p3', '10')): f.locator(f'[data-k={k}]').fill(v)
         f.locator('[data-k=p3]').dispatch_event('input'); pg.wait_for_timeout(400); nopad(pg)

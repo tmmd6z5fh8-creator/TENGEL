@@ -2637,7 +2637,7 @@ try:
               f'上限の とき：ポイントの 窓の「買う」4つ・「始める」3つは 押せない（わけを 出す）・App Store は よばない（{len(buys)}回）')
         pC.evaluate("TengelWallet.closePoints()"); pC.wait_for_timeout(200)
         # ミッション：入らない あいだは 受け取りを 待つ（消えない）
-        pC.evaluate("() => { localStorage.setItem('tengel.tc', JSON.stringify({ v: 1, total: 60 })); document.dispatchEvent(new CustomEvent('tengel:tc')); }"); pC.wait_for_timeout(300)
+        pC.evaluate("() => { localStorage.setItem('tengel.tc', JSON.stringify({ v: 1, total: 80 })); document.dispatchEvent(new CustomEvent('tengel:tc')); }"); pC.wait_for_timeout(300)
         pC.evaluate("TengelWallet.claim('mission-tc-50')"); pC.wait_for_timeout(500)
         c3 = pC.evaluate(CI)
         check(c3['total'] == 99999 and c3['badge'] == '1' and '超えるよ' in c3['toast'] and 'ミッションは 消えないよ' in c3['toast'] and not pC.evaluate("TengelWallet.events().some(e => e.id === 'mission-tc-50')"),

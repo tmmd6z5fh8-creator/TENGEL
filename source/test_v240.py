@@ -99,6 +99,7 @@ try:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True)
         ctx.add_init_script(FAKE); ctx.add_init_script(SEED % json.dumps(json.dumps(form, ensure_ascii=False)))
+        ctx.add_init_script("try { if (!localStorage.getItem('tengel.first')) localStorage.setItem('tengel.first', JSON.stringify({ oshi: '2026-11-30T00:00:00.000Z', fig: '2026-11-30T00:00:00.000Z' })); } catch (e) {}")      # 第4.252版：推し馬・思い出フィギュアの 鍵は 開けて おく
         pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(600)
         pg.wait_for_function("() => document.querySelectorAll('#fabCol > button').length >= 2 && document.querySelector('#recCard [data-rsv=reserve]') && window.TengelFab && !TengelFab.busy()", timeout=30000)

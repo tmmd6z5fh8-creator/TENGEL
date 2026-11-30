@@ -848,6 +848,26 @@
     });
     // 第4.251版：ためしの 単勝5連勝の 予約（w5Try）を 閉じて 消す（この あとの 手順・2回目からの 起動の 記録の 数は 前の 版と 同じ）
     await step(R, 'w5Clean', w5Clean);
+    // 第4.252版（まさちゃん 2026/11/30 07:57「単勝5連勝の予約のお知らせは…通知が来る時間を自分で選べる様にして！」）：単勝5連勝の 予約の 欄の「🔔 結果確認のお知らせ」
+    //   （選ぶ 欄・時計の 欄〈iOS の 時計〉）を 本物の WebKit で：11の 選び方・初めは 15分後・「時刻を指定する」で 時計の 欄・17:05 を 入れると 覚える → 15分後に もどす。印は 出さない（P1 は 前の まま）
+    await step(R, 'w5Ntf', async function () {
+      tab('win5'); await sleep(800);
+      var card = document.getElementById('w5ResCard'), box = card && card.querySelector('.w5ntf'), sl = document.getElementById('w5Ntf'), t = document.getElementById('w5NtfT'), note = document.getElementById('w5NtfNote');
+      var out = { has: !!(box && sl && t && note) }; if (!out.has) { tab('judge'); await sleep(500); return out; }
+      var R2 = function (e) { var r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
+      var ntf = function () { try { return (JSON.parse(localStorage.getItem('tengel.win5') || '{}') || {}).ntf || null; } catch (e) { return 'err'; } };
+      box.scrollIntoView({ block: 'center' }); await sleep(300);
+      out.opts = sl.options.length; out.v0 = sl.value; out.hidden0 = t.hidden; out.card = R2(card); out.box = R2(box); out.sel = R2(sl);
+      sl.value = 't'; sl.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300);
+      out.tShown = !t.hidden; out.time = R2(t);
+      t.value = '17:05'; t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300);
+      out.tv = t.value; out.note = note.textContent; out.ls = ntf();
+      sl.value = '15'; sl.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300);
+      out.back = ntf(); out.hidden1 = t.hidden;
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      window.scrollTo(0, 0); tab('judge'); await sleep(500);
+      return out;
+    });
     // 第4.242版（まさちゃん 2026/11/29 00:09・00:43・00:49・00:52）：ポイントの お知らせ（pt_note.js：2,500P 未満で 上の 帯の ポイントの 札に「！」→ 押すと 開く・説明書と 同じ 見た目・
     //   いちばん 下に「ポイントを 購入」）と 作戦会議の 下の「やりたいレースを予約！」の テロップ（#rvBtn：着せ替えの 名前の 札と 同じ 形）を 本物の WebKit で。絵は CI に ない（字と 絵文字）
     await step(R, 'ptNote', async function () {

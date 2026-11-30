@@ -209,6 +209,16 @@ def luck_snd(rng):                                   # 運がついた！（高�
     return out
 
 
+def grow_snd(rng):                                   # 第4.252版：大きく 育ったよ！（ぽんっ → タ・タ・ターン ＋ 上に きらきら）
+    out = np.zeros(int(2.4 * SR))
+    put(out, 0.5 * pop_snd(480, 980), 0.0)                                                   # ぽんっ（大きく なる）
+    for at, f, tau in ((0.16, 784.0, 0.16), (0.30, 784.0, 0.16), (0.44, 1046.5, 0.7)):      # タ・タ・ターン（ソ・ソ・ド）
+        put(out, 0.42 * bell(f, tau, 1.3), at)
+        put(out, 0.14 * bell(f * 2, tau * 0.7, 1.0), at)
+    for k, f in enumerate((1318.5, 1568.0, 2093.0)): put(out, 0.2 * chime(f, 0.5, 1.2), 0.52 + 0.06 * k)      # 上に きらきら（ミ・ソ・ド）
+    return out
+
+
 # ---------- 降臨の バナー（幻の馬・神様馬の フィールド）----------
 def harp_up(fs, gap=0.07, tau=0.7):                 # ポロロロン（上って いく）
     out = np.zeros(int((gap * len(fs) + 1.6) * SR))
@@ -295,6 +305,7 @@ def render(T, evs, t0, seed=11):
         elif k == 'inpan': add(inpan_snd(rng), 0.1, t)
         elif k == 'kira': add(kira_snd(rng), 0.09, t)
         elif k == 'luck': add(luck_snd(rng), 0.12, t)
+        elif k == 'grow': add(grow_snd(rng), 0.24, t)                       # 第4.252版：トレーニングセンターの 馬が 大きく 育った（抽選が おわってから）
         elif k == 'piron': add(piron_snd(), 0.3, t)
         elif k == 'pfo': add(pfo_snd(rng), G_PFO, t)                      # 第4.159版：PUSH を 押した（ハズレ：プフォ）
         elif k == 'dedeen': add(dedeen_snd(rng), G_DEDEEN, t)             #   200〜300P：デデーン！

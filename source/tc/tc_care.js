@@ -676,7 +676,7 @@ const TCCare = (() => {
     const Pn = S.push; if (!Pn || Pn.hideT != null || t < Pn.lock || S.fxHold) return false;
     if (S.stock < 1) { pushClose(t); return false; }
     if (O.drawLeft && O.drawLeft() < 1) { pushClose(t); return false; }      // 第4.168版：抽選の 上限（幻の馬 10回・神様馬 5回）を こえては 押せない
-    S.stock -= 1; S.stockDrop = t; Pn.n++; Pn.hitT = t; ev(t, 'token');
+    S.stock -= 1; S.stockDrop = t; Pn.n++; Pn.hitT = t; S.lotT = t; ev(t, 'token');      // lotT（第4.252版）：さいごに 抽選した 時刻（アプリは 少しの 間 育てない）
     const z = careLottery(), pz = z == null ? null : typeof z === 'object' ? z : { k: 'pt', v: z };
     Pn.res = pz ? (pz.k === 'pt' ? pz.v : pz.k) : 0;
     S.fx = S.fx.filter(f => f.k !== 'pointpop' && f.k !== 'rtcue');      // 前の 結果の 札は 消す（つづけて 押した とき：すぐ 次の 結果）
@@ -689,7 +689,7 @@ const TCCare = (() => {
   }
   // 第4.173版：お世話チャレンジ（tc_drop.js）から。dropUse＝玉 1こ ぶんの トークンを 使う（PUSH を 1回 押したのと 同じ 数え方：ev 'token'＝お世話 1回）・
   //   pushDone＝チャレンジで 1こ 以上 落として もどった → PUSH は 消える（お世話の あとの 抽選は すんだ）
-  function dropUse(t) { if (S.stock < 1) return false; S.stock -= 1; S.stockDrop = t; if (S.push) S.push.n++; ev(t, 'token', { mute: true }); return true; }      // mute：トークンの 音は 鳴らさない（玉が 出る 音が ある）
+  function dropUse(t) { if (S.stock < 1) return false; S.stock -= 1; S.stockDrop = t; S.lotT = t; if (S.push) S.push.n++; ev(t, 'token', { mute: true }); return true; }      // mute：トークンの 音は 鳴らさない（玉が 出る 音が ある）
   function pushDone(t) { if (pushLive()) pushClose(t); }
   function pushMode(t, bulk) { const Pn = S.push; if (!pushLive() || S.bulk === !!bulk) return; S.bulk = !!bulk; Pn.modeT = t; ev(t, 'button'); if (O.onBulk) O.onBulk(S.bulk); }
   function pushEnd(t) { const Pn = S.push; if (!pushLive() || !S.bulk || Pn.n < 1) return; ev(t, 'fold'); pushClose(t); }      // おわる（まとめてで 1回 以上 押した あと）
@@ -1964,5 +1964,10 @@ const TCCare = (() => {
   }
   return { init, pre: (t, dt) => { if (S.lastT != null && t - S.lastT > 3) S.wakeT = t; S.lastT = t; pre(t, dt); }, post, input, pointer, press, pressPet, pressCall, get _hb() { return [HO, BR]; }, special, roulette, setHorse,
     dropUse, pushDone, BTN, BTN_R, BUYG, PTG, CHBACK, ASKG, CLEAN, GRAB, grabAt: (x, y) => (S.clean && S.clean.pan ? grabAt(S.lastT || 0, x, y) : null), PUSHG, pushPress, pushShow: t => { if (!pushLive() && S.stock >= 1) { S.push = { t0: t, n: 0, hitT: -9, hideT: null, lock: t + 0.1, res: null, modeT: -9, waitT: -9 }; ev(t, 'pushin'); } },      // pushShow：アプリを 開き直した とき（前の PUSH が まだ）
+    // 第4.252版（まさちゃん 2026/11/30 08:50「抽選中は75回を超えても成長のテロップや演出は入れず、その抽選が終わったら出るようにして！(音付きで)」・08:51「馬の切り替わるタイミングも抽選のあとね！」）：
+    //   lotFx＝抽選の 演出の 途中（ルーレット・チケット〈fxHold〉・PUSH の 結果の 札〈pointpop〉・キュインの 合図〈rtcue〉・抽選して すぐ 1.4秒〈lotT：PUSH・お世話チャレンジの 玉〉）。アプリは この 間 育てない・馬を 入れかえない
+    //   cheer＝育った ときの きらきら（ハートと 星が ふわっと 広がる〈burst〉＋ キラッ〈kira〉：頭の 上）
+    lotFx: () => { const t = S.lastT || 0; return !!S.fxHold || (S.lotT != null && t - S.lotT < 1.4) || S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue') && t - f.t0 < (f.dur || 0) + 0.2); },
+    cheer: () => { const t = S.lastT || 0, w = (HO && P('withers')) || (BR ? [BR.x, BR.y - 160] : [W / 2, H / 2]), q = (HO && P('poll')) || w; fx({ k: 'burst', t0: t, w: [w[0], w[1]] }); fx({ k: 'kira', t0: t + 0.15, w: [q[0], q[1] - 30] }); },
     view: () => S.zoom, get on() { return S.on; }, S, DEMOS, RULE, REC, vinfoRows, vinfoBox: () => { const im = BANNER; if (!S.ban || !S.vinfo || !im || !im.naturalWidth || !bannerVisible()) return null; return Object.assign(vinfoRect(), { banTop: BAN_TOP, banH: BAN_W * im.naturalHeight / im.naturalWidth, banW: BAN_W, gauge: [26, 34, 600, 126] }); } };
 })();

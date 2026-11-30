@@ -79,11 +79,12 @@ def w5odds(n, tan1):
 
 
 V1, V2 = 'ひがし', 'にし'
-RACES = [(V1, 9, 1600, 12, '良', 1.8, 12.0), (V2, 10, 1800, 14, '良', 2.0, 30.0), (V1, 10, 1400, 12, '稍重', 3.0, 70.0), (V2, 11, 2000, 16, '良', 3.2, 80.0), (V1, 11, 1600, 12, '良', 1.5, 9.0)]
+# 第4.252版：発走時刻も（予約の 欄の お知らせの 時刻：最後の 発走 15:40 の 15分後）
+RACES = [(V1, 9, 1600, 12, '良', 1.8, 12.0, '14:25'), (V2, 10, 1800, 14, '良', 2.0, 30.0, '14:50'), (V1, 10, 1400, 12, '稍重', 3.0, 70.0, '15:05'), (V2, 11, 2000, 16, '良', 3.2, 80.0, '15:25'), (V1, 11, 1600, 12, '良', 1.5, 9.0, '15:40')]
 W5 = {"id": None, "fixed": False, "date": "2026-11-15", "budget": "3000", "mode": "pick", "randAll": False, "stake": "", "payout": "", "other": "", "note": "",
       "races": [{"form": {"venue": v, "date": "2026-11-15", "r": str(r), "dist": str(d), "surface": "芝", "baba": b, "n": str(n), "rows": w5odds(n, t1), "tan1": "",
-                          "s1": str(s1), "s1combo": "", "s5": "", "s5combo": "", "s10": "", "s10combo": ""}, "sel": None, "win": "", "picks": None, "man": None}
-                for v, r, d, n, b, t1, s1 in RACES]}
+                          "s1": str(s1), "s1combo": "", "s5": "", "s5combo": "", "s10": "", "s10combo": "", "start": stt}, "sel": None, "win": "", "picks": None, "man": None}
+                for v, r, d, n, b, t1, s1, stt in RACES]}
 
 # マザーデータ①に 入れる 架空の レース（40走・アプリに 入っている データとは 関係ない 数字）
 rnd = random.Random(20261104)
@@ -258,7 +259,13 @@ try:
         shot(pg, 'w5_race', '#w5Races .w5race[data-i="0"]', ['.w5h', '.w5zones', '.w5picks', '.zref', '[data-w5act=edit]', '[data-w5act=clear]'])
         # 第4.251版：App Store版は 買い目予約 → 記録の「結果を入れる」（買い目は 非表示から）→ 結果を決める → 金額（記録する／後で入れる）。前の「結果・記録」の 欄（w5_res）は ない
         if pg.locator('#w5ResCard [data-w5act=reserve]:not([disabled])').count():
-            shot(pg, 'w5_rsv', '#w5ResCard', ['[data-w5act=reserve]'])
+            # 第4.252版：お知らせの 時刻。日付は あした に して 撮る（過ぎた 日だと「もう過ぎた時刻」の 知らせが 出る：欄に 日付は 出ない）→ 撮ったら もどす（予約は 11/15 の まま）
+            #   （日付の 欄に 入れて、予算の 欄の「入力」で 欄を かき直す：アプリの 中身には さわらない）
+            d1 = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 9 * 3600 + 86400))
+            setd = "(d) => { const x = document.querySelector('#w5Date'), b = document.querySelector('#w5Budget'); x.value = d; x.dispatchEvent(new Event('input', { bubbles: true })); b.dispatchEvent(new Event('input', { bubbles: true })); }"
+            pg.evaluate(setd, d1); pg.wait_for_timeout(400)
+            shot(pg, 'w5_rsv', '#w5ResCard', ['.w5ntf', '[data-w5act=reserve]'])
+            pg.evaluate(setd, '2026-11-15'); pg.wait_for_timeout(400)
             pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1500)
             w5r = pg.evaluate("() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind === 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? { id: b.id, picks: b.races.map(r => r.picks) } : null; }")
             pg.locator(f'#w5ListCard .w5rec[data-id="{w5r["id"]}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)

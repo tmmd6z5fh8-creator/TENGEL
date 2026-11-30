@@ -114,6 +114,7 @@ try:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 402, 'height': 874}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo')
         ctx.add_init_script(FAKE)
+        ctx.add_init_script("try { if (!localStorage.getItem('tengel.first')) localStorage.setItem('tengel.first', JSON.stringify({ oshi: '2026-11-30T00:00:00.000Z', fig: '2026-11-30T00:00:00.000Z' })); } catch (e) {}")      # 第4.252版：推し馬・思い出フィギュアの 鍵は 開けて おく
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.goto(APP); pg.wait_for_function("() => window.TengelWallet && TengelWallet.on && window.TengelFab && document.querySelector('#cbFab')", timeout=60000)
@@ -257,6 +258,7 @@ try:
         print('■ 小さい 画面（iPhone SE：第4.230版も 横 1列）')
         ctx2 = b.new_context(viewport={'width': 375, 'height': 667}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo')
         ctx2.add_init_script(FAKE)
+        ctx2.add_init_script("try { if (!localStorage.getItem('tengel.first')) localStorage.setItem('tengel.first', JSON.stringify({ oshi: '2026-11-30T00:00:00.000Z', fig: '2026-11-30T00:00:00.000Z' })); } catch (e) {}")      # 第4.252版：推し馬・思い出フィギュアの 鍵は 開けて おく
         p2_ = ctx2.new_page(); errs2 = []; p2_.on('pageerror', lambda e: errs2.append(str(e)[:200]))
         p2_.goto(APP); p2_.wait_for_function("() => window.TengelWallet && TengelWallet.on && document.querySelector('#cbFab')", timeout=60000); p2_.wait_for_timeout(800); gate(p2_); p2_.wait_for_timeout(600)
         p2_.evaluate("() => { const o = document.querySelector('#lgOv [data-lg=ok]'); if (o) o.click(); }"); open_toys(p2_, ('cb',)); p2_.wait_for_timeout(300)

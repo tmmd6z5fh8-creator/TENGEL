@@ -105,7 +105,11 @@ const TCTest = (() => {
     + `<div class="ttr">${Object.keys(CALL).map(k => btn(CALL[k], 'flag', { k: 'call', v: k })).join('')}</div>`
     + `<div class="ttg">チャンス・トークン</div>`
     + `<div class="ttr">${btn('高確ゾーン（お世話 5回）', 'high')}${btn('お世話トークンを 25個に', 'tokens')}${btn('お世話トークンを 19個に', 'tokens', { n: 19 })}${btn('お世話トークンを 0個に', 'tokens', { n: 0 })}${btn('トークンの 時計を 8分 進める（＋5）', 'ahead')}</div>`
-    + `<p>お世話トークンの 購入は、下の 列の 1番 右の「お世話トークン購入」から（テスト版の ポイントで 買えるよ。ポイントは 設定の「テスト版の道具」で 足せるよ）。</p></div>`
+    + `<p>お世話トークンの 購入は、下の 列の 1番 右の「お世話トークン購入」から（テスト版の ポイントで 買えるよ。ポイントは 設定の「テスト版の道具」で 足せるよ）。</p>`
+    // 第4.252版：育つ（75回ごと・450回で 次の 色の 子）。抽選の 間は 育たない（抽選が おわってから テロップと 音）
+    + `<div class="ttg">育つ（75回ごと）</div>`
+    + `<div class="ttr">${btn('次の 成長の 1回 前に', 'grow', { k: 'next' })}${btn('次の 色の 子の 1回 前に（449回）', 'grow', { k: 'switch' })}</div>`
+    + `<p>あと 1回 お世話（PUSH・お世話チャレンジの 玉）を すると 育つよ。抽選の 間は 育たないで、抽選が 全部 終わってから「大きく 育ったよ」（音つき）。</p></div>`
     // 第4.173版：お世話チャレンジ（玉を 落とす 台：tc_drop.js）。お世話を とばして 台を すぐ 開く・玉ごとの 馬バレの 色を えらぶ（中身は 本番の 当たり：tc_app.js の TEST.drop）
     + `<div class="tts" data-sec="drop"><h3>④ お世話チャレンジ（玉を 落とす 台）</h3>`
     + `<p>お世話を とばして 台を すぐ 開くよ。選んだ 色の 馬バレが 玉の 順に 出る（中身は 本番の 当たり：「保留結果を見る」で 本番と 同じ ように 受け取る）。選んで いない 玉は いつもの くじ。お世話トークンが 5個 ない ときは 25個に するよ。</p>`
@@ -176,6 +180,7 @@ const TCTest = (() => {
       } else if (a === 'high') { close(); api.high(); m = '高確ゾーン\n（お世話 5回）を\n付けたよ'; }
       else if (a === 'tokens') { close(); api.tokens(o.n); m = `お世話トークンを\n${o.n == null ? 25 : o.n}個に したよ`; }
       else if (a === 'push') { close(); const r = api.info().push ? 'have' : api.push(); m = r === 'busy' ? busyMsg() : r === 'have' ? 'PUSH は もう\n出て いるよ' : 'PUSH を 出したよ\n（お世話を とばした）'; }
+      else if (a === 'grow') { close(); const r = api.grow(o.k); m = r === 'busy' ? busyMsg() : r && r.cares != null ? `お世話を\n${r.cares}回に したよ\n（あと 1回で ${o.k === 'switch' ? '次の 色の 子' : '育つ'}）` : null; }      // 第4.252版
       else if (a === 'ahead') { close(); const r = api.ahead(8); m = r === 'max' ? 'お世話トークンは\nもう 最大だよ' : 'トークンの 時計を\n8分 進めたよ\n（＋5）'; }
       else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が 入って いないよ' : null; }      // 第4.173版：台を すぐ 開く
       if (m) api.msg('🧪 ' + m, 3.6);

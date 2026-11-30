@@ -26,9 +26,37 @@
     make: function (opt) { return go('make', opt); }
   };
   // ---------- 右上の 丸い ボタン（トレーニングセンターの 下・絵＋下に 名前「思い出フィギュア」）：列と ボタンの 形は tc/tc_launch.js の TengelFab（先に 読まれる）----------
+  // 第4.252版（まさちゃん 2026/11/30 08:40「②思い出フィギュアは、思い出レースを最初の1回記録すると解放にして！タップするとその説明も出してあげて！」）：
+  //   鍵の しくみは tc/tc_launch.js の TengelFirst（しるし localStorage 'tengel.first'）。鍵の 間は 丸の 右上に 🔒・押すと 説明（記録タブを開く／閉じる）。
+  //   解放：思い出の レースを 記録した（src.html の 'tengel:mem' の set）→ 知らせ つき／記録を 読んだ（'tengel:mem' の boot）・ポイントの 台帳を 読んだ（'tengel:wallet'）ときに
+  //   思い出の レースが ある・フィギュアを 作った ことが ある → 知らせ なし（前の 版から 使って いる 人）
+  var FT = function () { return window.TengelFirst || null; };
+  function locked() { var F = FT(); return !!F && !F.has('fig'); }
+  function paint() {
+    if (!fab) return; var F = FT(), lk = locked(); if (F) F.lock(fab, lk);
+    var a = lk ? '思い出フィギュア（まだ 使えないよ：思い出の レースを 1回 記録すると 解放。押すと 説明）' : '思い出フィギュア（押すと フィギュアブースを 開くよ）';
+    if (fab.getAttribute('aria-label') !== a) fab.setAttribute('aria-label', a);
+  }
+  function had() {      // 前から 使って いる：思い出の レースが ある・フィギュアを 作った ことが ある
+    try { if (window.TengelMem && window.TengelMem.list().length) return true; } catch (e) { /* なし */ }
+    try { var W = window.TengelWallet; if (W && W.fig && W.fig.items().length) return true; } catch (e) { /* なし */ }
+    return false;
+  }
+  function first(e) {
+    var F = FT(); if (!F || F.has('fig')) { paint(); return; }
+    var d = (e && e.detail) || {};
+    if (d.set) F.set('fig', false); else if (had()) F.set('fig', true);
+    paint();
+  }
   function boot() {
     if (document.getElementById('figFab') || !window.TengelFab) return;
-    fab = window.TengelFab.add({ id: 'figFab', order: 3, name: ['思い出', 'フィギュア'], aria: '思い出フィギュア（押すと フィギュアブースを 開くよ）', img: 'fg_icon.webp', fb: ['思い出', '#1B1F4A', '#E2B33C', '#FFE6A0'], tap: function () { window.TengelFig.booth(); } });
+    fab = window.TengelFab.add({ id: 'figFab', order: 3, name: ['思い出', 'フィギュア'], aria: '思い出フィギュア（押すと フィギュアブースを 開くよ）', img: 'fg_icon.webp', fb: ['思い出', '#1B1F4A', '#E2B33C', '#FFE6A0'],
+      tap: function () { if (locked()) { FT().ask('fig'); return; } window.TengelFig.booth(); } });      // 第4.252版：鍵の 間は 説明
+    first();
+    document.addEventListener('tengel:mem', first);          // 思い出の レースを 記録した（set）・記録を 読んだ（boot）
+    document.addEventListener('tengel:wallet', first);       // ポイントの 台帳を 読んだ（作った フィギュア）
+    document.addEventListener('tengel:first', paint);
+    try { Promise.resolve(window.TengelWallet && window.TengelWallet.ready).then(function () { first(); }, function () { /* なし */ }); } catch (e) { /* なし */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

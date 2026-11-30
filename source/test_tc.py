@@ -643,7 +643,7 @@ try:
               f"説明書：上乗せの 回数ごとの ％と 合計（0回 40% → 1,000P … 12回 約0.22% → 25,000P（MAX））・％を 足すと 100%・平均 {gz and gz['avg']:.1f}P（抽選の 決まりから 数えた 数と 同じ）")
         #   第4.144版（11/10 18:19 まさちゃん「この仕組みもトレーニングセンターの説明書に記載して！」）：「馬のリセット（次の馬の抽選）」の 項目・2分ごとの チャンスは 高確ゾーン だけ
         g2 = pg.evaluate("() => { const s = [...document.querySelectorAll('#tcg .sec')].map(x => [x.querySelector('h3').textContent, x.textContent]); const f = k => (s.find(x => x[0].includes(k)) || [0, ''])[1]; return { tick: f('2分ごとのチャンス'), reset: f('馬のリセット'), visit: f('幻の馬・神様馬がいる間'), heads: s.map(x => x[0]) }; }")
-        check('幻の馬' not in g2['tick'] and '神様馬' not in g2['tick'] and '高確ゾーン' in g2['tick'] and '幻の馬' in g2['reset'] and '神様馬' in g2['reset'] and '10分' not in g2['visit'] and len(g2['heads']) == 17 + HAVE_DP and g2['heads'][-1] == '看牧場の看板'      # 第4.234版：＋1こ（いちばん 下に「牧場の看板」）
+        check('幻の馬' not in g2['tick'] and '神様馬' not in g2['tick'] and '高確ゾーン' in g2['tick'] and '幻の馬' in g2['reset'] and '神様馬' in g2['reset'] and '10分' not in g2['visit'] and len(g2['heads']) == 18 + HAVE_DP and g2['heads'][-2] == '看牧場の看板' and g2['heads'][-1] == '名馬の名前'      # 第4.234版：＋1こ（下に「牧場の看板」）・第4.252版：＋1こ（いちばん 下に「馬の名前」）
               and (not HAVE_DP or g2['heads'].index('玉お世話チャレンジ') == g2['heads'].index('押お世話の後のPUSH') + 1)      # 第4.173版：台の 絵が ある ときは 項目が 15こ（「お世話チャレンジ」が PUSH の すぐ 下）
               and g2['heads'].index('選抽選をする／しない') == g2['heads'].index('押お世話の後のPUSH') - 1 and g2['heads'].index('激激馬熱馬') == g2['heads'].index('虹ポイント特化ゾーン') + 1      # 第4.175版：＋2こ（「抽選をする／しない」は PUSH の すぐ 上・「激馬熱馬」は 特化ゾーンの すぐ 下）
               and g2['heads'].index('替馬のリセット（次の馬の抽選）') == g2['heads'].index('★2分ごとのチャンス') + 1,
@@ -1502,13 +1502,13 @@ try:
         check(n4['v'] < 40000 and n4['fix'] is None and n4['slim'] is None and n4['skin'] is None and not n4['fx'] and n4['err'] == 0,
               f'いつもの 馬：直しの 印は ない（前と 同じ 描き方）・描く ときの エラー なし（頂点 {n4["v"]}）')
         # 第4.168版（まさちゃん 2026/11/14 01:26「幻の馬と神様馬の大きさを、いつもの馬と同じ大きさに合わせる。※足の形、動き方も全て一緒にして！あくまで、外見が違うだけにして！」）：
-        #   大きさ＝いつもの 馬の いまの 大きさ（お世話 0回＝0.6倍・260回＝1.0倍。前は いつも 1.7倍）・神様馬の 立ち方を 広げない・立った ままに しない（歩く・走る・うんちも 同じ）
+        #   大きさ＝いつもの 馬の いまの 大きさ（お世話 0回＝0.6倍・375回〜＝1.0倍〈第4.252版〉。前は いつも 1.7倍）・神様馬の 立ち方を 広げない・立った ままに しない（歩く・走る・うんちも 同じ）
         s4 = {}
         for kind4 in ('maboroshi', 'kamisama'):
             p4.evaluate("(k) => TCApp._t.startVisit(k)", kind4)
             p4.wait_for_function("(k) => TCApp.state.visit && TCApp.state.visit.kind === k && window.__HO && window.__HO.meta.v > 80000", arg=kind4, timeout=120000); p4.wait_for_timeout(600)
             s4[kind4] = p4.evaluate(HI)
-        p4.evaluate("() => { TCApp.state.cares = 260; }")      # いちばん 大きい とき（1.0倍）で 形の 直しを はかる（前は 1.7倍で はかって いた ＝ 画素の 数は 約 1/3）
+        p4.evaluate("() => { TCApp.state.cares = 400; TCApp.state.lv = 5; }")      # いちばん 大きい とき（1.0倍：第4.252版から 375回〜・見えて いる 段 lv＝5）で 形の 直しを はかる（前は 1.7倍で はかって いた ＝ 画素の 数は 約 1/3）
         r4 = {}
         for kind4 in ('maboroshi', 'kamisama'):
             p4.evaluate("(k) => TCApp._t.startVisit(k)", kind4)
@@ -1517,7 +1517,7 @@ try:
             r4[kind4]['m'] = [p4.evaluate("(deg) => window.__tcMetric(deg)", deg4) for deg4 in (180, 0)]
         mb, km = r4['maboroshi'], r4['kamisama']
         check(n4['stage'] == 0.6 and all(s4[k]['stage'] == 0.6 and s4[k]['stance'] == 0 and not s4[k]['stand'] for k in s4) and all(r4[k]['stage'] == 1 and r4[k]['stance'] == 0 and not r4[k]['stand'] for k in r4),
-              f'第4.168版：幻の馬・神様馬の 大きさは いつもの 馬と 同じ（お世話 0回＝{n4["stage"]}倍：{[s4[k]["stage"] for k in s4]}／260回＝1倍：{[r4[k]["stage"] for k in r4]}。前は いつも 1.7倍）・神様馬の 立ち方は 形の まま・立った ままに しない')
+              f'第4.168版：幻の馬・神様馬の 大きさは いつもの 馬と 同じ（お世話 0回＝{n4["stage"]}倍：{[s4[k]["stage"] for k in s4]}／375回〜＝1倍：{[r4[k]["stage"] for k in r4]}。前は いつも 1.7倍）・神様馬の 立ち方は 形の まま・立った ままに しない')
         check(sorted(set(got4)) == ['tc_horse_bk_kamisama2.bin', 'tc_horse_bk_kamisama2.json', 'tc_horse_bk_maboroshi2.bin', 'tc_horse_bk_maboroshi2.json'],
               f'アプリが 読むのは 直した 形 だけ（{sorted(set(got4))}）')
         check(mb['fix'] is not None and mb['fix'].get('two') == 1 and mb['fix'].get('nfix') == 1 and mb['fx'] and mb['slim'] is not None and mb['slim']['w'] == [0.779, 0.62] and mb['err'] == 0,

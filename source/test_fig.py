@@ -88,6 +88,7 @@ try:
         b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo')
         ctx.add_init_script(FAKE)
+        ctx.add_init_script("try { if (!localStorage.getItem('tengel.first')) localStorage.setItem('tengel.first', JSON.stringify({ oshi: '2026-11-30T00:00:00.000Z', fig: '2026-11-30T00:00:00.000Z' })); } catch (e) {}")      # 第4.252版：推し馬・思い出フィギュアの 鍵は 開けて おく
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         reqs = []; pg.on('request', lambda r: reqs.append(r.url.split('/')[-1].split('?')[0]))      # 読みに いった ファイルの 名前（第4.153版：棚の 形と 絵）
