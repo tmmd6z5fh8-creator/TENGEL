@@ -35,7 +35,7 @@ check("const W5R = () => NATIVE_APP && !!Reserve();" in src and 'async function 
       and "return big ? 'gk' : mid >= 2 ? 'sgd' : mid === 1 ? 'sd' : 'big';" in src and 'function w5MemOpen(b)' in src, '単勝5連勝（src.html）：予約・結果・演出の 決め方・思い出')
 check('w5Unfix(); w5Save(); w5BannerTop();' in src and src.count("t.id === 'w5RandAll'") == 1, '「推奨以外のゾーンもまぜる」の しかけは 1回 だけ（入力の たびに 足さない・第4.254版：入力中の 上の 帯は 字 だけ 書きかえる）')
 check("w5: ['単勝5連勝の 使い方', hW5]" in note and "closest('#w5Help')" in note, '使い方（pt_note.js）：単勝5連勝の「!」')
-check("('WIN5', '単勝5連勝', 61)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 61〈第4.252版：予約の お知らせの 時刻 ＋3・第4.254版：単勝5連勝の ページで 入力 ＋3〉・renderWin5 9〈第4.254版 ＋1〉）')
+check("('WIN5', '単勝5連勝', 69)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 69〈第4.252版：予約の お知らせの 時刻 ＋3・第4.254版：単勝5連勝の ページで 入力 ＋3・第4.255版：記録タブ ＋8〉・renderWin5 9〈第4.254版 ＋1〉）')
 check('function w5RowsHTML(spec, kind)' in fxj and "if (spec && Array.isArray(spec.w5)) return w5RowsHTML(spec, kind);" in fxj and 'if (Array.isArray(info.w5))' in fxj,
       '演出（fx.js）：ボードと 思い出ボードに 5レースの 行')
 HPI = json.loads('{' + re.sub(r'(\w+):', r'"\1":', re.search(r'const HPI = \{(.*?)\};', note).group(1)) + '}')

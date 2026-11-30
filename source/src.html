@@ -412,6 +412,7 @@ ol.steps li+li{margin-top:2px}
 #w5NtfNote,#w5RNtfNote{margin:0}
 /* 第4.251版（まさちゃん 2026/11/29 23:03「単勝5連勝の一番上の単勝5連勝の文字もっと濃くして！その横にビックリマークつけて」）：見出しを 濃く 大きく・横に「！」（使い方：pt_note.js） */
 .lb.w5k{background:var(--primary);color:var(--primary-ink);font-size:11px;letter-spacing:0}
+.lb.w5b{background:var(--primary);color:var(--primary-ink)}.lb.w5b svg{width:1.05em;height:1.05em}
 #w5Body .w5top>h2.w5hd{display:flex;align-items:center;gap:10px;font-size:19px;line-height:1.3;letter-spacing:.06em;font-weight:900;color:var(--ink);margin:0 0 10px}
 /* 第4.251版：単勝5連勝の 予約・結果の 欄（ふつうの レースの 結果の 欄と 同じ 形） */
 .w5f{margin-top:-2px;border:1px solid var(--primary);border-top:0;border-radius:0 0 10px 10px;padding:12px;background:var(--surface)}
@@ -879,7 +880,7 @@ function renderWin5() {
       <li>下の①〜⑤の「レースを入れる」を押す → このページの上でそのレースを入れる（オッズ画像の読み込みもOK）。入れた内容はそのままWIN5に入るよ（判定タブの入力はそのまま）。「入力を終える」で戻るよ${NATIVE_APP ? '' : '。判定画面の「WIN5に入れる ①〜⑤」からも入れられるよ'}</li>
       <li>予算（円）を入れる → 5レースの点数が予算に収まるように、各レースで買う馬が出るよ</li>
       <li>ゾーンは「自分で選ぶ」（ゾーンを押して選ぶ）か「ランダム」（推奨の1着ゾーンから1つずつ選ぶ）</li>
-      ${W5R() ? '<li>5レースと買う馬が決まったら「買い目を予約」（予約すると、ここは次のWIN5を入れられるように新しくなるよ）→ レースが終わったら、下の「WIN5の記録」の「結果を入れる」から各レースの1着の馬番を入れて「結果を決める」→ 購入額と払戻を入れて「記録する」（「後で入れる」もできるよ）</li>' : '<li>レースが終わったら、いちばん下の「結果・記録」に各レースの1着の馬番と払戻を入れて保存</li>'}
+      ${W5R() ? '<li>5レースと買う馬が決まったら「買い目を予約」（予約すると、ここは次のWIN5を入れられるように新しくなるよ）→ レースが終わったら、下の「WIN5の記録」の「結果を入れる」から各レースの1着の馬番を入れて「結果を決める」→ 購入額と払戻を入れて「記録する」（「後で入れる」もできるよ）。WIN5の記録は、記録タブにも日付ごとに並ぶよ</li>' : '<li>レースが終わったら、いちばん下の「結果・記録」に各レースの1着の馬番と払戻を入れて保存</li>'}
     </ol>
     <p class="small muted" style="margin:6px 0 0">1着ゾーン：人気＝1〜3番人気・中穴＝4〜6・大穴＝7〜9・超大穴＝10〜12。<b>推奨</b>はテンゲルの馬単ゾーンの1着側（A層→人気、B層→中穴・人気、C層・第1／第2段階→人気・中穴・大穴）。JRAのレースは【参考判定】（${esc(motherName())}のデータでの目安）だよ。</p></details>
     ${w.id ? `<div class="banner info">保存した記録（${esc(mdj(w.date))}）を開いているよ。「WIN5の記録を保存」で上書きするよ。</div>` : ''}
@@ -3271,10 +3272,11 @@ function rsvTopHTML() {
   const all = betList(), res = all.filter(b => b.rsv && b.rsv.state === 'reserved').sort((a, b) => a.date.localeCompare(b.date) || (a.rsv.start || '').localeCompare(b.rsv.start || '') || a.r - b.r);
   const given = all.filter(b => b.rsv && b.rsv.state === 'given').sort((a, b) => b.date.localeCompare(a.date) || b.r - a.r).slice(0, 20);
   const closed = all.filter(b => b.rsv && b.rsv.state === 'closed').sort((a, b) => b.date.localeCompare(a.date) || b.r - a.r).slice(0, 30);   // 第4.116版
-  if (!res.length && !given.length && !closed.length) return '';
+  const w5p = w5Pending();      // 第4.255版：予約した WIN5 も ここに（ふつうの 予約の 下）
+  if (!res.length && !w5p.length && !given.length && !closed.length) return '';
   let h = '<div class="rsvtop">';
-  h += `<h3>予約レース<span class="muted">結果待ち ${res.length}件${st.notifyOn === false ? '・お知らせはオフ' : st.notifyN ? `・お知らせ ${st.notifyN}件` : ''}</span></h3>`;
-  h += res.length ? `<div class="lrows">${res.map(b => recRow(b)).join('')}</div>` : '<p class="small muted">予約中のレースはないよ。判定画面の「買い目を予約」で、ここに並ぶよ。</p>';
+  h += `<h3>予約レース<span class="muted">結果待ち ${res.length + w5p.length}件${st.notifyOn === false ? '・お知らせはオフ' : st.notifyN ? `・お知らせ ${st.notifyN}件` : ''}</span></h3>`;
+  h += res.length || w5p.length ? `<div class="lrows">${res.map(b => recRow(b)).join('')}${w5p.map(w5RecRow).join('')}</div>` : '<p class="small muted">予約中のレースはないよ。判定画面の「買い目を予約」で、ここに並ぶよ。</p>';
   if (given.length) h += `<details class="given"><summary>諦めたレース（${given.length}件）</summary><div class="lrows">${given.map(b => `<div class="lrow" data-id="${esc(b.id)}"><div class="lgiven"><span class="lr-r">${esc(b.r)}R</span><span class="lb L${esc((b.snap || {}).L || '?')}">${esc((b.snap || {}).L || '?')}</span><span class="lmid"><span class="k">${esc(dlabel(b.date))} ${esc((b.venue || '').trim())}${b.rname ? ' ' + esc(b.rname) : ''}</span><span class="s">諦めたレース（${esc(dlabel(b.rsv.at ? b.rsv.at.slice(0, 10) : b.date))}）</span></span><span class="lend"><button class="btn" type="button" data-act="load">やっぱり予約する</button><button class="btn ghost" type="button" data-act="rdel">消す</button></span></div></div>`).join('')}</div></details>`;
   if (closed.length) h += `<details class="given closed" data-k="closed"><summary>締切済みレース（${closed.length}件）</summary><p class="small muted" style="margin:0 0 8px">${CLOSED_NOTE}判定だけ残しているよ。</p><div class="lrows">${closed.map(b => { const sn = b.snap || {}; return `<div class="lrow" data-id="${esc(b.id)}"><div class="lgiven"><span class="lr-r">${esc(b.r)}R</span><span class="lb L${esc(sn.L || '?')}">${esc(sn.L || '?')}</span><span class="lmid"><span class="k">${esc(dlabel(b.date))} ${esc((b.venue || '').trim())}${b.rname ? ' ' + esc(b.rname) : ''}</span><span class="s">締切済み（${esc(closedWhy(b.rsv))}）${sn.zones && sn.zones.length ? '・' + esc(sn.zones.map(z => z.label).join('・')) : ''}</span></span><span class="lend"><button class="btn" type="button" data-act="load">判定を見る</button><button class="btn ghost" type="button" data-act="rdel">消す</button></span></div></div>`; }).join('')}</div></details>`;
   return h + '</div>';
@@ -3624,8 +3626,8 @@ function yearsAvail() {
   if (NATIVE_APP) { for (let y = YEAR_FROM; y <= YEAR_TO; y++) ys.add(y); return [...ys].sort((a, b) => a - b); }
   return [...ys].sort((a, b) => b - a);
 }
-function ymHTML() {
-  const has = new Set(betList().filter(b => inYM(b, st.ym.y, 0)).map(b => +b.date.slice(5, 7)));
+function ymHTML(w5) {
+  const has = new Set(betList().concat(w5 && W5R() ? [...st.win5.values()] : []).filter(b => inYM(b, st.ym.y, 0)).map(b => +b.date.slice(5, 7)));      // 第4.255版：記録タブは WIN5 の 月にも しるし
   return `<div class="ym-top"><select data-ym="y" aria-label="年">${yearsAvail().map(y => `<option value="${y}"${y === st.ym.y ? ' selected' : ''}>${y}年</option>`).join('')}</select><span class="ttl">${st.ym.y}年${st.ym.m ? st.ym.m + '月' : ' 年間'}</span></div>
     <div class="months">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => `<button type="button" data-ym="m" data-v="${m}" aria-pressed="${st.ym.m === m}" class="${m && has.has(m) ? 'has' : ''}">${m ? m + '月' : '年間'}</button>`).join('')}</div>`;
 }
@@ -3639,25 +3641,68 @@ for (const id of ['#ymRec', '#ymStats']) { $(id).addEventListener('click', onYM)
 
 // ---- 記録タブ ----
 const statusFilter = { all: () => true, wait: s => s === '結果待ち', hit: s => s === '的中', miss: s => s === '不的中', other: s => s === '未購入' || s === '払い戻し', mem: () => true };   // mem＝思い出の しるし（第4.115版：betStatus では なく b.mem で しぼる）
+// 第4.255版（まさちゃん 2026/11/30 20:42「記録は、単勝5連勝も分けずに記録に一緒に入れて！」）：記録タブに WIN5 の 記録も 並べる（App Store版：W5R）
+//   結果を 決めた 記録（予約中 でない もの）＝ その 日の 欄（ふつうの レースの 後・日の 見出しの 的中と 収支にも 入る）。予約中（w5Pending）＝ 上の「予約レース」（ふつうの 予約の 下）
+//   月の まとめの 行は ふつうの レースと WIN5 を 分けて 書いて、両方 ある ときは 合計も。絞り込み（結果待ち・的中・不的中・その他・思い出）も 同じ 決まり。書き出しにも 入れる
+//   押すと WIN5タブの その 記録（結果の 欄）を 開く（w5OpenResult）。実測・回収（テンゲルの 回収率）には 入れない（今まで どおり）
+const W5ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.5"/></svg>';
+function w5RecInYM() {
+  if (!W5R()) return [];
+  const pend = new Set(w5Pending().map(b => b.id));
+  return [...st.win5.values()].filter(b => !pend.has(b.id) && inYM(b, st.ym.y, st.ym.m)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
+}
+// WIN5ページの「WIN5の記録」と 同じ 数え方（未購入は 数えない・購入額が 空は 0円）
+function w5Agg(list) {
+  const A = { n: 0, hit: 0, miss: 0, wait: 0, refund: 0, skip: 0, stake: 0, pay: 0 };
+  for (const b of list) {
+    const s = w5StatusOf(b.races, b.other).s; if (s === '未購入') { A.skip++; continue; }
+    A.n++; if (s === '的中') A.hit++; else if (s === '不的中') A.miss++; else if (s === '結果待ち') A.wait++; else A.refund++;
+    A.stake += toNum(b.stake) || 0; A.pay += toNum(b.payout) || 0;
+  }
+  A.bal = A.pay - A.stake; return A;
+}
+function w5RecRow(b) {
+  const s = w5StatusOf(b.races, b.other), pend = w5State(b) === 'reserved' && b.other !== '未購入', stake = toNum(b.stake), pay = toNum(b.payout) || 0, bal = pay - (stake || 0);
+  const names = (b.races || []).map((r, i) => `${W5MARK[i]}${r.label || ''}${s.marks[i] && s.marks[i] !== '—' ? ' ' + s.marks[i] : ''}`).join('　');
+  const money = s.s === '未購入' ? '' : stake == null ? '<span class="flag">購入額未入力</span>' : pend ? `<span class="lmoney">${yen(stake)}→—</span>` : `<span class="lmoney ${bal > 0 ? 'plus' : bal < 0 ? 'minus' : ''}">${yen(stake)}→${yen(pay)}</span>`;
+  return `<div class="lrow w5lrow" data-w5rid="${esc(b.id)}"><button class="lmain" type="button" data-act="w5rec" aria-label="${esc(dlabel(b.date))}のWIN5の記録を開く"><span class="lr-r">5連</span><span class="lb w5b" aria-hidden="true">${W5ICON}</span>`
+    + `<span class="lmid"><span class="k">WIN5<span class="muted" style="font-weight:400"> ${esc(b.points ?? '?')}点</span></span><span class="s">${esc(names)}</span></span>`
+    + `<span class="lend"><span class="stc ${s.cls}">${s.s}</span>${money}${b.mem ? '<span class="chip memchip">思い出</span>' : ''}</span></button></div>`;
+}
+// 書き出しの 1行（列は REC_HEAD と 同じ：開催場＝5レースの 開催場・買ったゾーン＝①〜⑤の 買う 馬・着順＝①〜⑤の 1着の 馬番）
+function w5ExportRow(b) {
+  const s = w5StatusOf(b.races, b.other), ok = s.s !== '未購入', stake = toNum(b.stake), pay = toNum(b.payout) || 0, rs = b.races || [];
+  const vs = [...new Set(rs.map(r => (r.form && r.form.venue) || '').filter(Boolean))];
+  return [b.date.replace(/-/g, '/'), vs.join('・'), '', '', 'WIN5', '', rs.map((r, i) => `${W5MARK[i]}${r.label || ''}：${(r.picks || []).join('・') || '—'}`).join('／'), 'WIN5',
+    `WIN5 ${b.points ?? '?'}点 ${stake ?? '—'}→${ok && b.payout != null ? toNum(b.payout) : '—'}`, rs.map((r, i) => { const ws = w5Nos(r.win); return W5MARK[i] + (ws.length ? ws.join('・') + '番' : '—'); }).join(' '),
+    s.s, ok ? stake ?? '' : '', ok ? pay : '', ok && stake != null ? pay - stake : '', b.note || ''].concat(NATIVE_APP ? [b.rsv ? (w5State(b) === 'reserved' ? '予約（結果待ち）' : '予約') : ''] : []).map(x => String(x ?? ''));
+}
 function renderRec() {
   if (st.betShow && st.betShow !== st.open) st.betShow = null;   // 第4.241版：行を 閉じた・ほかの 行を 開いた → 買い目は また 非表示から
-  $('#ymRec').innerHTML = ymHTML();
+  $('#ymRec').innerHTML = ymHTML(true);
   const list = $('#recList');
   if (st.betState !== 'on') { list.innerHTML = `<div class="card empty" style="margin-top:var(--gap)"><div class="big">${st.betState === 'connecting' ? '記録を読み込み中…' : '記録に接続できません'}</div><p>${st.betState === 'connecting' ? '少し待ってね。' : 'Claudeの画面でこのアプリを開くと、買ったレースの記録が使えるよ。'}</p></div>`; $('#recSummary').textContent = ''; return; }
   const all = betsInYM().filter(b => !isPendingRsv(b));
   const A = betAgg(all);
+  const w5all = w5RecInYM(), W = w5Agg(w5all);      // 第4.255版：WIN5 の 記録（予約中は 上の「予約レース」）
   const top = rsvTopHTML() + memTopHTML();   // 第4.115版：予約レースの 下に 思い出のレース
-  $('#recSummary').textContent = all.length ? `${st.ym.m ? st.ym.m + '月' : st.ym.y + '年'}：購入${A.n}走（的中${A.hit}・不的中${A.miss}・結果待ち${A.wait}・払い戻し${A.refund}）・未購入${A.skip}走　購入${yen(A.stake)}円 → 回収${yen(A.pay)}円（${signYen(A.bal)}円）` : '';
+  const sumR = all.length ? `購入${A.n}走（的中${A.hit}・不的中${A.miss}・結果待ち${A.wait}・払い戻し${A.refund}）・未購入${A.skip}走　購入${yen(A.stake)}円 → 回収${yen(A.pay)}円（${signYen(A.bal)}円）` : '';
+  const sumW = w5all.length ? `WIN5 ${W.n}回（的中${W.hit}・不的中${W.miss}${W.wait ? '・結果待ち' + W.wait : ''}${W.refund ? '・払い戻し' + W.refund : ''}）${W.skip ? '・未購入' + W.skip + '回' : ''}　購入${yen(W.stake)}円 → 回収${yen(W.pay)}円（${signYen(W.bal)}円）` : '';
+  $('#recSummary').textContent = sumR || sumW ? `${st.ym.m ? st.ym.m + '月' : st.ym.y + '年'}：${[sumR, sumW].filter(Boolean).join('／')}${sumR && sumW ? `／合計 購入${yen(A.stake + W.stake)}円 → 回収${yen(A.pay + W.pay)}円（${signYen(A.bal + W.bal)}円）` : ''}` : '';
   const rows = all.filter(b => (st.rf === 'mem' ? !!b.mem : statusFilter[st.rf](betStatus(b).s))).sort((a, b) => b.date.localeCompare(a.date) || (a.venue || '').localeCompare(b.venue || '', 'ja') || a.r - b.r);
+  const w5rows = w5all.filter(b => (st.rf === 'mem' ? !!b.mem : statusFilter[st.rf](w5StatusOf(b.races, b.other).s)));
   const emptyMsg = NATIVE_APP && Reserve() ? '予約したレースの結果を決めると、ここに並ぶよ。' : '判定画面の下にある「結果・収支の記録」から保存すると、ここに並ぶよ。';
-  if (!all.length) { list.innerHTML = top + `<div class="card empty" style="margin-top:var(--gap)"><div class="big">この${st.ym.m ? '月' : '年'}の記録はまだないよ</div><p>${emptyMsg}</p></div>`; for (const box of $$('.rsvf', list)) updateRsvPreview(box); return; }
-  if (!rows.length) { list.innerHTML = top + `<div class="card empty" style="margin-top:var(--gap)"><p>条件に合う記録はないよ。</p></div>`; for (const box of $$('.rsvf', list)) updateRsvPreview(box); return; }
-  const groups = new Map(); for (const b of rows) { if (!groups.has(b.date)) groups.set(b.date, []); groups.get(b.date).push(b); }
+  if (!all.length && !w5all.length) { list.innerHTML = top + `<div class="card empty" style="margin-top:var(--gap)"><div class="big">この${st.ym.m ? '月' : '年'}の記録はまだないよ</div><p>${emptyMsg}</p></div>`; for (const box of $$('.rsvf', list)) updateRsvPreview(box); return; }
+  if (!rows.length && !w5rows.length) { list.innerHTML = top + `<div class="card empty" style="margin-top:var(--gap)"><p>条件に合う記録はないよ。</p></div>`; for (const box of $$('.rsvf', list)) updateRsvPreview(box); return; }
+  const groups = new Map(), grp = d => { if (!groups.has(d)) groups.set(d, { bs: [], w5: [] }); return groups.get(d); };
+  for (const b of rows) grp(b.date).bs.push(b);
+  for (const b of w5rows) grp(b.date).w5.push(b);      // 第4.255版：同じ 日の ふつうの レースの 後
   let h = top;
-  for (const [d, bs] of groups) {
-    const g = betAgg(bs);
-    h += `<div class="dgroup"><h3>${dlabel(d)}<span class="muted">購入${g.n}走・的中${g.hit}・<span class="${g.bal > 0 ? 'plus' : g.bal < 0 ? 'minus' : ''}">${signYen(g.bal)}円</span></span></h3><div class="lrows">`;
+  for (const d of [...groups.keys()].sort((a, b) => b.localeCompare(a))) {
+    const { bs, w5 } = groups.get(d), g = betAgg(bs), gw = w5Agg(w5), bal = g.bal + gw.bal;
+    h += `<div class="dgroup"><h3>${dlabel(d)}<span class="muted">${bs.length || !w5.length ? `購入${g.n}走・` : ''}${w5.length ? `WIN5 ${gw.n}回・` : ''}的中${g.hit + gw.hit}・<span class="${bal > 0 ? 'plus' : bal < 0 ? 'minus' : ''}">${signYen(bal)}円</span></span></h3><div class="lrows">`;
     for (const b of bs) h += recRow(b);
+    for (const b of w5) h += w5RecRow(b);
     h += '</div></div>';
   }
   list.innerHTML = h;
@@ -3699,6 +3744,7 @@ $('#recList').addEventListener('click', e => {
   if (a === 'del0') { st.confirmDel = null; renderRec(); }
   if (a === 'del2') deleteBet(id);
 });
+$('#recList').addEventListener('click', e => { const t = e.target.closest('[data-act=w5rec]'); if (!t) return; const bx = t.closest('[data-w5rid]'); if (bx) w5OpenResult(bx.dataset.w5rid); });      // 第4.255版：記録タブの WIN5 の 行
 $('#rFilters').addEventListener('click', e => { const b = e.target.closest('.fchip'); if (!b) return; st.rf = b.dataset.f; $$('#rFilters .fchip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderRec(); });
 const dlabel = d => { const [y, m, dd] = d.split('-'); const wd = '日月火水木金土'[new Date(+y, +m - 1, +dd).getDay()]; return `${+m}/${+dd}（${wd}）`; };
 function loadBetToForm(b) {
@@ -3712,8 +3758,11 @@ function loadBetToForm(b) {
 // 書き出し
 $('#recExportBtn').addEventListener('click', () => { const p = $('#recExportPanel'); p.hidden = !p.hidden; if (!p.hidden) buildRecExport(); });
 function recExportRows() {
-  return betsInYM().sort((a, b) => a.date.localeCompare(b.date) || a.r - b.r).map(b => { const s = betStatus(b), sn = b.snap || {};
+  const rows = betsInYM().sort((a, b) => a.date.localeCompare(b.date) || a.r - b.r).map(b => { const s = betStatus(b), sn = b.snap || {};
     return [b.date.replace(/-/g, '/'), b.venue || '大井', b.r, sn.L ? sn.L + '層' : '', (T.KUBUN_LABEL[sn.kubun] || ''), (sn.zones || []).map(z => z.label).join('・'), buyLabels(b).join('・'), typesOf(b).join('・'), typesOf(b).map(t => { const a = amtOf(b, t); return a ? `${t} ${a.stake ?? '—'}→${a.payout ?? '—'}${b.other ? '' : '（' + betStatus(b).per[t] + '）'}` : t; }).join('／'), b.p1 != null ? [b.p1, b.p2, b.p3].filter(v => v != null).join('-') : '', s.s, s.s === '未購入' || s.given ? '' : stakeOf(b), s.s === '未購入' || s.given ? '' : payoutOf(b), s.s === '未購入' || s.given ? '' : payoutOf(b) - stakeOf(b), b.note || ''].concat(NATIVE_APP ? [rsvColText(b)] : []).map(x => String(x ?? '')); });
+  if (!W5R()) return rows;
+  // 第4.255版：WIN5 の 記録も（日付の 順に まぜる：同じ 日は ふつうの レースの 後）
+  return rows.concat([...st.win5.values()].filter(b => inYM(b, st.ym.y, st.ym.m)).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).map(w5ExportRow)).sort((a, b) => a[0].localeCompare(b[0]));
 }
 const REC_HEAD = ['日付', '開催場', 'R', '層', '区分', '推奨ゾーン', '買ったゾーン', '券種', '券種ごとの金額（購入→回収）', '着順（人気）', '結果', '購入額', '回収額', '収支', 'メモ'].concat(NATIVE_APP ? ['予約'] : []);
 const rsvColText = b => !b.rsv ? '' : b.rsv.state === 'given' ? '諦めた' : b.rsv.state === 'closed' ? '締切済み' : `予約（${Object.keys(b.rsv.bets || {}).map(t => `${t} ${(b.rsv.bets[t] || []).map(c => Reserve() ? Reserve().label(t, c) : c.join('-')).join(' ')}`).join('／')}）`;

@@ -648,6 +648,26 @@
       out.fixT = { s1: pick(fm.s1), s5: pick(fm.s5), re: fm._re && fm._re.fix || null, tri: fm._tri || null };
       return out;
     });
+    // 第4.255版（まさちゃん 11/30 20:49「これの3連単のオッズが読めない理由ってなに？必ず改善して」）：南関東の 公式アプリの 人気順の 画面に 似せた 架空の 画面
+    //   （testdata/ocr/make_mock.py の n_spat_top：見出し・n_spat_tan：単勝の 表・n_spat_tri：三連単の 表〈馬番は 枠の 色の 四角・あいだは 細い 矢印〉・n_spat_trx：三連複の 表の 下に 三連単）
+    //   を 本物の Vision で 読む → 3連単 1位 10-2-1（48.4）・5位 1-2-10（66.1）・10位 10-2-7（82.5）・三連複の 表は 使わない／3枚 いっしょに 大井 12R・重・12頭・単勝 12頭。
+    //   三連単の 表の 所の 読めた 字（lines）も 返す（矢印・四角の 枠線を どう 読むか）
+    await step(R, 'ocrspat', async function () {
+      var get = async function (nm) { var res = await fetch('__selftest/' + nm + '.jpg', { cache: 'no-store' }); return res.ok ? new File([await res.blob()], nm + '.jpg', { type: 'image/jpeg' }) : null; };
+      var nms = ['n_spat_top', 'n_spat_tan', 'n_spat_tri', 'n_spat_trx'], f = {};
+      for (var i = 0; i < nms.length; i++) { f[nms[i]] = await get(nms[i]); if (!f[nms[i]]) return { skipped: nms[i] }; }
+      var S = await window.claude.use('sample');
+      var pick = function (x) { return x ? { combo: x.combo, odds: x.odds } : null; };
+      var at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000, Math.round(l.w * 1000) / 1000, Math.round(l.h * 1000) / 1000]; };
+      var b64 = function (x) { return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(x); }); };
+      var rt = await TengelNative.readText(await b64(f.n_spat_tri));
+      var dt = await S.json('', { images: [f.n_spat_tri] }), dx = await S.json('', { images: [f.n_spat_trx] }), da = await S.json('', { images: [f.n_spat_top, f.n_spat_tan, f.n_spat_tri] });
+      var hs = da.horses || [], tan = function (n) { var h = hs.find(function (x) { return x.no === n; }); return h ? h.tan : null; };
+      return { tri: { s1: pick(dt.s1), s5: pick(dt.s5), s10: pick(dt.s10), tri: dt._tri || null, re: dt._re && dt._re.fix || null },
+        trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10) },
+        all: { venue: da.venue, r: da.r, date: da.date, start: da.start, dist: da.dist, surface: da.surface, n: da.n, baba: da.baba, closed: da.closed || null, horses: hs.length, t2: tan(2), t11: tan(11), s1: pick(da.s1) },
+        lines: (rt && rt.lines || []).filter(function (l) { return l.y > 0.24 && l.y < 0.76; }).map(at).slice(0, 90) };
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     await step(R, 'bgm', async function () {

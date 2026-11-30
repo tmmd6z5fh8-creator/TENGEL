@@ -11,7 +11,7 @@
   function norm(s) {
     s = String(s == null ? '' : s).normalize('NFKC');
     s = s.replace(/[①-⑱]/g, function (c) { return ' ' + (CIRCLED.indexOf(c) + 1) + ' '; });
-    s = s.replace(/[‐‑‒–—―−－→⇒➡▶►＞>]/g, '-').replace(/(\d)\s*ー\s*(?=\d)/g, '$1-').replace(/[〜～~]/g, '~').replace(/[：]/g, ':').replace(/倍/g, ' ');
+    s = s.replace(/[‐‑‒–—―−－→⇒➡▶►＞>⟶⟹⇨➔➙➛➜➝➞➟➠➢➣➤⭢⇾⇢↠↣↦⟼▸▹▻⊳─━⎯⁃﹣]/g, '-').replace(/(\d)\s*[ー一]\s*(?=\d)/g, '$1-').replace(/(\d)\s*-(?:\s*-)+\s*(?=\d)/g, '$1-').replace(/[〜～~]/g, '~').replace(/[：]/g, ':').replace(/倍/g, ' ');
     return s.replace(/\s+/g, ' ').trim();
   }
   var RE = {
@@ -324,7 +324,7 @@
   // 行の形：[人気] [枠] 馬番 馬名… 単勝 複勝（1.1-1.3 ／ 1.1 1.3 ／ 1.1）[人気]
   function horses(rs) {
     // 見出し（単勝・複勝の位置）
-    var colTan = null, colFuku = null;
+    var colTan = null, colFuku = null, sec = secs(rs), hasTan = sec.indexOf('単勝') >= 0 || sec.indexOf('複勝') >= 0;      // 第4.255版：券種の 見出し
     rs.forEach(function (r) {
       r.toks.forEach(function (t) {
         if (t.t === '単勝' && colTan == null) colTan = (t.x + t.xe) / 2;
@@ -332,9 +332,10 @@
       });
     });
     var cand = [], fukuOnly = {};
-    rs.forEach(function (r) {
+    rs.forEach(function (r, ri) {
       var tk = r.toks, lead = [], i = 0;
       if (hasCombo(tk)) return;   // 3連単などの組番の行
+      if (hasTan && sec[ri] && sec[ri] !== '単勝' && sec[ri] !== '複勝') return;   // 第4.255版：組の 券種の 表（枠複・三連単 など）の 行
       while (i < tk.length && tk[i].k === 'int') { lead.push(+tk[i].t); i++; }
       if (!lead.length) return;
       var i0 = i;
@@ -465,6 +466,23 @@
     return out;
   }
 
+  // ---- 券種の 見出し（第4.255版）----
+  //   まさちゃん 2026/11/30 20:49「これの3連単のオッズが読めない理由ってなに？必ず改善して」（南関東の 公式アプリの 人気順の 画面）：
+  //   その 画面の 三連単の 表は 馬番が 枠の 色の 四角・あいだが 細い「→」。端末の 文字認識が 矢印を 字に しない（「1 10 2 1 48.4」）・白い 四角の 枠線を「|」「[」などに
+  //   読む と、区切りの ある 組番（「10-2-1」）に ならず、1位から 全部 読めなかった。
+  //   ・券種の 見出し（「三連単オッズ」「三連複オッズ詳細へ」「単勝オッズ」…：組番・オッズの ない 短い 行で 券種の 名前が 1つ だけ）で 表を 区切る（secs）。
+  //     切りかえの ボタンの 並び（「単勝 複勝 枠複」…）は 名前が 2つ 以上 なので 見出しに しない
+  //   ・3連単の 見出しが ある 画像は その 下の 行 だけを 3連単に する（同じ 画面の 三連複の 表を 3連単に しない）。ない 画像は 今まで どおり（3連複の 見出しの 下は 使わない）
+  //   ・単勝・複勝の 見出しが ある 画像は、組の 券種（枠複・馬単・三連単 など）の 見出しの 下の 行を 馬の 行に しない
+  var SEC_RE = /単勝|複勝|枠複|枠連|枠単|馬複|馬連|馬単|ワイド|[3三]連複|[3三]連単/g;
+  function secOf(r) {
+    if (r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo' || t.k === 'range'; })) return null;
+    var tx = r.text.replace(/\s/g, ''); if (tx.length > 24) return null;
+    var m = tx.match(SEC_RE); if (!m || m.length !== 1) return null;
+    return m[0].replace(/^三/, '3').replace('馬連', '馬複').replace('枠連', '枠複');
+  }
+  function secs(rs) { var cur = null; return rs.map(function (r) { var s = secOf(r); if (s) cur = s; return cur; }); }
+
   function hasCombo(tk) {
     for (var i = 0; i < tk.length; i++) {
       if (tk[i].k === 'combo') return true;
@@ -509,15 +527,39 @@
     }
     return { combo: combo, rank: rank, odds: odds, at: at };
   }
+  // 第4.255版：3連単の 見出しの 下の 行は、区切り（矢印・ハイフン）が 読めなくても「[順位] 馬番 馬番 馬番 … オッズ」で 読む。
+  //   あいだの 区切り・四角の 枠線・順位の「位」の 字は とばす。ほかの 字（馬の 名前 など）が ある 行・数が 3つか 4つで ない 行は 読まない
+  var TRI_JUNK = /^(?:[-~|｜Il\[\]【】()（）「」口□■◻◼一ー]+)$/;
+  function triLoose(tk) {
+    var ints = [], odds = null;
+    for (var i = 0; i < tk.length; i++) {
+      var t = tk[i];
+      if (t.k === 'dec') { odds = num(t.t); break; }
+      if (/^\d{1,4},\d$/.test(t.t)) { odds = +t.t.replace(',', '.'); break; }
+      if (t.k === 'int') { ints.push({ v: +t.t, x: t.x }); continue; }
+      if (/^-?\d{1,2}(?:-\d{1,2})+-?$/.test(t.t)) { t.t.split('-').filter(Boolean).forEach(function (q) { ints.push({ v: +q, x: t.x }); }); continue; }   // 「10-2」（2つ だけ つながった）
+      if (t.k === 'dash' || RANK_SFX.test(t.t) || TRI_JUNK.test(t.t)) continue;
+      return null;
+    }
+    if (odds == null || ints.length < 3 || ints.length > 4) return null;
+    var n = ints.length;
+    return { combo: ints.slice(n - 3).map(function (q) { return q.v; }), rank: n === 4 ? ints[0].v : null, odds: odds, x0: ints[0].x, n: n };
+  }
   function triList(rs) {
-    var list = [];
+    var list = [], sec = secs(rs), has3 = sec.indexOf('3連単') >= 0;
     rs.forEach(function (r, ri) {
-      var x = triRow(r.toks); if (!x) return;
+      if (has3 ? sec[ri] !== '3連単' : sec[ri] === '3連複') return;      // 第4.255版：3連単の 見出しの 下 だけ（なければ 3連複の 見出しの 下を 使わない）
+      var x = triRow(r.toks);
+      if (!x && sec[ri] === '3連単') x = triLoose(r.toks);
+      if (!x) return;
       if (x.combo.some(function (v) { return v < 1 || v > 18; }) || new Set(x.combo).size !== 3) return;
       if (x.odds == null || !(x.odds >= 1)) return;
       var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null;
-      list.push({ rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: ri, yc: r.yc, h: r.h });
+      list.push({ rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n });
     });
+    // 区切りなしで 読んだ 3つの 数の 行の 1つ目が 順位の 列（4つの 数の 行の 1つ目の 位置）に ある → 馬番が 1つ 読めて いない ので 使わない
+    var rx = list.filter(function (x) { return x.n === 4; }).map(function (x) { return x.x0; });
+    if (rx.length) { var cx = med(rx); list = list.filter(function (x) { return x.n !== 3 || Math.abs(x.x0 - cx) > 0.05; }); }
     return list;
   }
   // 順位の たしかめと うめ（list は 上から 順）：

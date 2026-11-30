@@ -88,7 +88,7 @@ check('<div id="w5Banner"' not in src and '<section class="view" id="v-win5" hid
       and "st.w5 = w5Blank(w); w5Save();" in src and "function loadBetToForm(b) {\n  if (st.w5edit) w5EndEdit(false);" in src
       and "(() => { const e = storeGet('tengel.w5edit'); if (e && e.back) { st.form = Object.assign(blankForm(), e.back);" in src,
       'src.html：入力の 場所は 単勝5連勝の ページの 上（判定画面の 帯は なし）・ほかの タブで おわる・入力中は 判定の 保存を 書かない・「単勝5連勝に入れる」は Web版 だけ・予約したら 新しく・前の 版の 入力中は もどす')
-check("('WIN5', '単勝5連勝', 61)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 61・renderWin5 9）')
+check("('WIN5', '単勝5連勝', 69)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 69〈第4.255版：記録タブ ＋8〉・renderWin5 9）')
 check("pic('hp_w5edit.webp'" in note and 'hp_w5ban' not in note and "hp_w5edit: [716, 904]" in note and os.path.exists('help/img/hp_w5edit.webp') and not os.path.exists('help/img/hp_w5ban.webp')
       and list(Image.open('help/img/hp_w5edit.webp').size) == [716, 904] and "'hp_w5edit', '#w5Edit', '.w5banner', '#ocrRow'" in hart
       and '予約すると、単勝5連勝は <b>新しく</b> なるよ' in note,

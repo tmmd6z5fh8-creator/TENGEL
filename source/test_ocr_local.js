@@ -412,8 +412,8 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
   // ② 3連単の 人気順（12行：順位・組番・オッズ）
   const TRI = [['6-2-10', '18.5'], ['6-10-2', '22.1'], ['2-6-10', '25.0'], ['6-2-7', '31.2'], ['2-10-6', '41.3'], ['10-6-2', '44.0'], ['6-7-2', '52.8'], ['2-6-7', '60.1'], ['6-10-7', '66.6'], ['7-6-2', '84.0'], ['6-2-1', '90.2'], ['1-6-2', '101.5']];
   // ed[k]：{ rank：順位の 字（null＝読めない）, combo：[[字, x, w]…], odds：字, skip：行が ない }
-  const T3 = ed => {
-    const out = [W('3連単 人気順', 0.05, 0.22, 0.4)];
+  const T3 = (ed, head) => {
+    const out = [W(head || '3連単 人気順', 0.05, 0.22, 0.4)];
     TRI.forEach(([c, o], k) => {
       const e = Object.assign({ rank: String(k + 1), combo: [[c, 0.2, 0.25]], odds: o }, (ed || {})[k] || {}); if (e.skip) return;
       const y = 0.30 + k * 0.04;
@@ -447,9 +447,12 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
   check(std(pS), `3連単：組番が すき間で 分かれて 読めた（「6-2」「-10」・「2-1」「0-6」・「7」「-6-2」）→ つなぐ（${S(pS, 's1')}・${S(pS, 's5')}・${S(pS, 's10')}）`);
   const pT = O.parse([T3({ 9: { rank: '9', odds: '66.6' } })]);
   check(S(pT, 's1') === '6-2-10/18.5' && pT.s10 && pT.s10.odds === 66.6, `3連単：同じ オッズで 順位が とんだ（9・9・11）→ 10位は 同じ オッズの 行（${S(pT, 's10')}）`);
-  const pNot = O.parse([T3({ 0: { combo: [['6', 0.2, 0.03], ['2', 0.25, 0.03], ['10', 0.3, 0.04]] } })]);
-  check(pNot.s1 === null && S(pNot, 's5') === '2-10-6/41.3' && O.triSpots(T3({ 0: { combo: [['6', 0.2, 0.03], ['2', 0.25, 0.03], ['10', 0.3, 0.04]] } })).length === 1,
-    `3連単：「-」の ない 数字の ならび（「6」「2」「10」）は 組番に しない → 1位は 作らない（${S(pNot, 's1')}）・読み直しの 所に なる`);
+  const NOD = { 0: { combo: [['6', 0.2, 0.03], ['2', 0.25, 0.03], ['10', 0.3, 0.04]] } };
+  const pNot = O.parse([T3(NOD, '人気順')]);
+  check(pNot.s1 === null && S(pNot, 's5') === '2-10-6/41.3' && O.triSpots(T3(NOD, '人気順')).length === 1,
+    `3連単の 見出しが ない 表：「-」の ない 数字の ならび（「6」「2」「10」）は 組番に しない → 1位は 作らない（${S(pNot, 's1')}）・読み直しの 所に なる`);
+  const pYes = O.parse([T3(NOD)]);
+  check(std(pYes), `第4.255版：「3連単」の 見出しの 下の 表なら 区切りの ない「6」「2」「10」も 組番（${S(pYes, 's1')}）`);
   // ④ 読み直しの 所：1位の 行が ぜんぶ 読めなかった（2位から）
   const L2 = T3({ 0: { skip: 1 } }), sp = O.triSpots(L2);
   check(sp.length === 1 && sp[0].rank === 1 && Math.abs(sp[0].yc - 0.31) < 0.004 && Math.abs(sp[0].pitch - 0.04) < 0.002 && sp[0].crop[1] < 0.30 && sp[0].crop[1] + sp[0].crop[3] > 0.32 && sp[0].crop[0] < 0.05 && sp[0].crop[0] + sp[0].crop[2] > 0.82,
@@ -498,6 +501,63 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
     check(O.parse([Mt]).s1 && O.parse([Mt]).s1.combo !== '6-2-10' || O.parse([Mt]).s1 === null, 'm_tri：1位の 行を 消すと 1位は 6-2-10 で ない（2位を 1位に しない ことは 上で 見た）');
     check(sp.length === 1 && Math.abs(sp[0].yc - top.yc) < top.h && mended && S(O.parse([mended]).s1) === '6-2-10/18.5',
       `m_tri：1位の 行が ない → その 所（${sp.length ? sp[0].yc.toFixed(3) : '—'}・本当は ${top.yc.toFixed(3)}）を 読み直す → 1位 ${mended ? S(O.parse([mended]).s1) : '—'}`);
+  }
+}
+// 第4.255版（まさちゃん 2026/11/30 20:49「これの3連単のオッズが読めない理由ってなに？必ず改善して」）：南関東の 公式アプリの 人気順の 画面（make_mock.py の n_spat_*：架空）
+//   三連単の 表は 馬番が 枠の 色の 四角・あいだが 細い 矢印（線：DOM の 字には ない ＝ 文字認識が 矢印を 読まない とき）。
+//   矢印が「→」「⟶」「一」「->」に 読めた・1行に まとまった・白い 四角の 枠線が「|」「[」に 読めた・順位が 読めない・四角の 数が 1つ 読めない・上に 三連複の 表
+{
+  const need = ['n_spat_top', 'n_spat_tan', 'n_spat_tri', 'n_spat_trx'];
+  if (!need.every(n => fs.existsSync(path.join(DIR, n + '.json')))) check(false, 'n_spat_*.json が ない');
+  else {
+    const S = x => x ? x.combo + '/' + x.odds : null, want = d => S(d.s1) === '10-2-1/48.4' && S(d.s5) === '1-2-10/66.1' && S(d.s10) === '10-2-7/82.5';
+    const TRI = load('n_spat_tri'), OLDP = process.env.OCR_OLD || '', old = OLDP && fs.existsSync(OLDP) ? require(path.resolve(OLDP)) : null;      // OCR_OLD＝前の 版の ocr_local.js（くらべる とき だけ）
+    const t0 = O.parse([TRI]);
+    check(want(t0), `三連単（矢印が 字に ならない）→ 1位 ${S(t0.s1)}・5位 ${S(t0.s5)}・10位 ${S(t0.s10)}`);
+    // 組番の 四角（1〜18 の 数の 字で 表の まん中）
+    const isBox = l => /^\d{1,2}$/.test(l.text) && l.x > 0.15 && l.x < 0.75;
+    const byRow = L => { const m = new Map(); L.forEach(l => { const k = Math.round((l.y + l.h / 2) * 300); if (!m.has(k)) m.set(k, []); m.get(k).push(l); }); return [...m.values()].map(r => r.sort((a, b) => a.x - b.x)); };
+    const arrows = (L, t) => { const out = []; byRow(L).forEach(r => r.forEach((l, i) => { out.push(l); const nx = r[i + 1]; if (nx && isBox(l) && isBox(nx)) out.push({ text: t, x: l.x + l.w + 0.008, y: l.y, w: Math.max(0.01, nx.x - l.x - l.w - 0.016), h: l.h }); })); return out; };
+    for (const t of ['→', '⟶', '一', '->', '—', '─', 'ー']) { const d = O.parse([arrows(TRI, t)]); check(want(d), `三連単：矢印が「${t}」に 読めた → ${S(d.s1)}・${S(d.s5)}・${S(d.s10)}`); }
+    // 1行に まとまった（「10 → 2 → 1」「10→2→1」「10 2 1」）
+    const merged = (L, sep) => { const out = []; byRow(L).forEach(r => { const bx = r.filter(isBox), rest = r.filter(l => !isBox(l)); if (bx.length !== 3) { out.push(...r); return; }
+      out.push(...rest, { text: bx.map(l => l.text).join(sep), x: bx[0].x, y: bx[0].y, w: bx[2].x + bx[2].w - bx[0].x, h: bx[0].h }); }); return out; };
+    for (const sep of [' → ', '→', ' ', ' ⟶ ', '一']) { const d = O.parse([merged(TRI, sep)]); check(want(d), `三連単：組番が 1つの 字に まとまった（「10${sep}2${sep}1」）→ ${S(d.s1)}・${S(d.s5)}`); }
+    // 白い 四角（1番）の 枠線が 字に 読めた
+    for (const f of [x => '|' + x + '|', x => '[' + x + ']', x => x + ']', x => 'I' + x + 'I', x => '【' + x + '】']) {
+      const L = TRI.map(l => isBox(l) && l.text === '1' ? Object.assign({}, l, { text: f(l.text) }) : l), d = O.parse([L]);
+      check(want(d), `三連単：白い 四角の 枠線が「${f('1')}」に 読めた → ${S(d.s1)}・${S(d.s5)}・${S(d.s10)}`);
+    }
+    // 順位が 読めない 行
+    const rk = n => l => !(l.text === String(n) && l.x < 0.12);
+    const dR = O.parse([TRI.filter(rk(1))]);
+    check(want(dR), `三連単：1位の「1」が 読めない → 表の 並びで 1位（${S(dR.s1)}・${JSON.stringify(dR._tri)}）`);
+    // 四角の 数が 1つ 読めない（1位の 行の 白い「1」）→ その 行は 使わない（「1-10-2」の ように まちがえて 読まない）
+    const r1 = byRow(TRI).filter(r => r.some(l => l.text === '48.4'))[0], miss = r1.filter(isBox).pop();
+    const L1 = TRI.filter(l => l !== miss), d1 = O.parse([L1]);
+    check(d1.s1 === null && S(d1.s5) === '1-2-10/66.1' && O.triSpots(L1).length === 1,
+      `三連単：1位の 行の 四角が 1つ 読めない → その 行は 使わない（1位 ${S(d1.s1)}・5位 ${S(d1.s5)}）・読み直しの 所に なる（${O.triSpots(L1).length}）`);
+    // 三連複の 表が 上に ある 画面
+    const dx = O.parse([load('n_spat_trx')]);
+    check(want(dx), `三連複の 表の 下に 三連単 → 三連単の 表 だけ（${S(dx.s1)}・${S(dx.s5)}・${S(dx.s10)}）`);
+    const trioOnly = load('n_spat_trx').filter(l => l.y < 0.5), dq = O.parse([trioOnly]);
+    check(dq.s1 === null, `三連複の 表 だけ（見出し「三連複オッズ」）→ 3連単に しない（${S(dq.s1)}）`);
+    // 3枚（見出し・単勝・三連単）を いっしょに
+    const da = O.parse([load('n_spat_top'), load('n_spat_tan'), TRI]);
+    check(da.venue === '大井' && da.r === 12 && da.date === '2026-11-30' && da.start === '20:50' && da.dist === 2000 && da.surface === 'ダ' && da.n === 12 && da.baba === '重' && !da.closed
+      && (da.horses || []).length === 12 && da.horses.find(h => h.no === 2).tan === 3.1 && da.horses.find(h => h.no === 11).tan === 242.7 && want(da),
+      `3枚 いっしょ：${da.venue}${da.r}R ${da.date} 発走${da.start} ${da.surface}${da.dist}m ${da.n}頭 馬場${da.baba} 締切${da.closed}・単勝 ${(da.horses || []).length}頭・3連単 1位 ${S(da.s1)}`);
+    // 単勝の 表と 組の 券種の 表（枠複）が 同じ 画像：枠複の 行を 馬の 行に しない（同じ 馬番が 2つ に なって 単勝の 表を 捨てない）
+    const TAN = load('n_spat_tan'), y0 = Math.max(...TAN.map(l => l.y + l.h)) + 0.02, Wt = (t, x, y, w) => ({ text: t, x, y, w, h: 0.014 });
+    const waku = [Wt('枠複オッズ', 0.1, y0, 0.3)].concat([[1, '1', '2', '5.6'], [2, '2', '7', '8.9'], [3, '1', '7', '11.2']].flatMap(([k, a, b, o], i) => [Wt(String(k), 0.06, y0 + 0.03 * (i + 1), 0.02),
+      Wt(a, 0.38, y0 + 0.03 * (i + 1), 0.02), Wt('-', 0.42, y0 + 0.03 * (i + 1), 0.01), Wt(b, 0.45, y0 + 0.03 * (i + 1), 0.02), Wt(o, 0.82, y0 + 0.03 * (i + 1), 0.06)]));
+    const dw = O.parse([TAN.concat(waku)]);
+    check((dw.horses || []).length === 12 && dw.horses.find(h => h.no === 1).tan === 5.1, `単勝と 枠複の 表が 同じ 画像 → 単勝 ${(dw.horses || []).length}頭（1番 ${dw.horses && dw.horses.find(h => h.no === 1) && dw.horses.find(h => h.no === 1).tan}）`);
+    // 前の 版の 読み方では 読めなかった（まさちゃんの 画面と 同じ：矢印が 字に ならない）・三連複を 3連単に して いた
+    if (old) {
+      const o0 = old.parse([TRI]), ox = old.parse([load('n_spat_trx')]);
+      check(o0.s1 === null && S(ox.s1) === '1-2-10/9.6', `（前の 版の 読み方：三連単 ${S(o0.s1)}・三連複の 下の 三連単 ${S(ox.s1)} ＝ 三連複の 1位を 3連単に して いた）`);
+    }
   }
 }
 console.log('FAILS', fails.length, fails);

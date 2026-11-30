@@ -56,6 +56,27 @@ CSS = '''<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,
 .j .task{display:flex;justify-content:flex-end;align-items:center;height:44px;background:#1f2a36;color:#fff;padding:0 18px}.j .task span{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:16px}
 .j .r3{display:grid;grid-template-columns:52px 1fr 110px;border:1px solid #bbb;font-size:16px}.j .r3 div{padding:7px 6px;text-align:center}.j .r3 .cb{letter-spacing:1px}.j .r3 .od{text-align:right;font-weight:700}
 .j .r3.h{background:#dcdcb0;font-weight:700;font-size:13px}.j .sort{display:flex;justify-content:flex-end;gap:8px;padding:6px 10px;font-size:13px;color:#555}
+.n{font-size:15px;background:#fff;color:#222}
+.n .sb{display:flex;justify-content:space-between;align-items:center;height:47px;padding:0 30px 0 38px;font-weight:700;font-size:17px;background:#1d4c97;color:#fff}.n .sb i{font-style:normal;font-size:14px}
+.n .ab{display:flex;align-items:center;height:50px;padding:0 16px;background:#1d4c97;color:#fff}.n .ab .bk{font-size:30px;width:40px}.n .ab .lg{width:66px;height:30px;border-radius:6px;background:#e9eef7;margin:0 auto 0 54px}
+.n .ab .pl{background:#ececec;color:#555;border-radius:18px;padding:6px 18px;font-weight:700;font-size:13px;margin-right:22px}.n .ab .bl{width:18px;height:20px;border-radius:9px 9px 3px 3px;border:2px solid #fff}
+.n .nav{display:flex;align-items:center;gap:30px;padding:14px 16px;border-bottom:1px solid #ccc}.n .pill{border:1px solid #999;border-radius:22px;padding:6px 20px;font-weight:700;font-size:17px;background:#f2f2f2;white-space:nowrap}.n .pill s{text-decoration:none;color:#555;margin-left:16px}
+.n .tb{color:#1d4c97;font-weight:700;font-size:16px;padding:4px 6px}.n .tb.on{border-bottom:3px solid #1d4c97}
+.n .hd{display:flex;gap:14px;padding:16px 16px 10px 26px}.n .big{color:#1d4c97;font-size:19px;font-weight:700;border-right:3px solid #1d4c97;padding:4px 12px 0 0}
+.n .tx{display:flex;flex-direction:column;gap:6px;font-size:14px}.n .tx b{font-size:18px}.n .tx .red{color:#e02020;font-weight:700}
+.n .wx{display:flex;align-items:center;padding:10px 12px 14px;font-weight:700;font-size:14px}.n .wx .bt{margin-left:auto;display:flex;gap:10px}.n .wx .bt span{border:1px solid #aaa;border-radius:18px;padding:7px 20px;background:#f4f4f4}
+.n .menu{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 8px;background:#dfe9f6}.n .menu span{background:#fff;border-radius:10px;padding:14px 0;text-align:center;font-weight:700;font-size:13px}.n .menu span.on{box-shadow:inset 0 0 0 2px #1d4c97}
+.n .tabs{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 16px 0;border-bottom:1px solid #ccc}.n .tabs span{text-align:center;font-weight:700;font-size:16px;padding:10px 0;border:1px solid #ccc;border-bottom:0}.n .tabs span.on{box-shadow:inset 0 -3px 0 #1d4c97}
+.n .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:16px 10px}.n .kinds span{border:1px solid #aaa;border-radius:20px;background:#eee;text-align:center;padding:10px 0;font-weight:700;font-size:13px;color:#555}
+.n .sh{display:flex;align-items:center;gap:10px;padding:14px 12px}.n .sh .ic{width:24px;height:24px;position:relative;flex:none}.n .sh .ic:before{content:"";position:absolute;left:0;top:0;width:12px;height:12px;background:#0b3a8c}.n .sh .ic:after{content:"";position:absolute;right:0;bottom:0;width:12px;height:12px;background:#2a9fdc}
+.n .sh b{font-size:20px}.n .sh .top{margin-left:auto;color:#1d4c97;font-size:13px}
+.n table{width:calc(100% - 20px);margin:0 10px;border-collapse:collapse}.n th{background:#ededed;font-size:12px;padding:8px 2px;border:1px solid #ccc;font-weight:700}.n td{border:1px solid #ccc;padding:0 4px;height:38px;text-align:center;font-size:15px}
+.n td.no{color:#fff;padding:0;width:26px}.n td.no.k1{color:#111}.n td.nm{text-align:left;color:#1d4c97;font-weight:700;position:relative}.n td.nm i{position:absolute;right:6px;top:6px;width:24px;height:24px;border:1px solid #999;border-radius:12px;font-style:normal;font-size:12px;color:#888;line-height:22px;text-align:center}
+.n td.od.r{color:#e02020}.n td.cb{white-space:nowrap}
+.n .bx{display:inline-block;width:22px;height:22px;line-height:22px;font-size:16px;color:#fff;vertical-align:middle}.n .ar{display:inline-block;margin:0 10px;vertical-align:middle;line-height:0}.n .ar svg{display:block}.n .ar.t{width:auto;height:auto;font-size:13px;color:#222}.n .ar.t:before,.n .ar.t:after{display:none}
+.n .k1{background:#fff;color:#111}.n .bx.k1{box-shadow:inset 0 0 0 1px #111}.n .k2{background:#222}.n .k3{background:#e53935}.n .k4{background:#2f6fe0}.n .k5{background:#fdd835}.n .k6{background:#43a047}.n .k7{background:#f39230}.n .k8{background:#ea67c8}
+.n .more{margin:22px auto;width:244px;border:2px solid #1d4c97;border-radius:22px;color:#1d4c97;text-align:center;font-weight:700;font-size:15px;padding:8px 0}
+.n .ft{display:grid;grid-template-columns:repeat(5,1fr);border-top:3px solid #1d4c97;padding:8px 0 30px;font-size:12px;color:#777;text-align:center}.n .ft span:first-child{color:#1d4c97;font-weight:700}.n .gap{height:40px;background:#f2f2f2}
 </style>'''
 
 
@@ -153,6 +174,61 @@ def page_m(r=8, when='13:30現在オッズ'):
            f'<div class="nv"><span>ホーム</span><span>調教・レース</span><span>馬券購入</span><span>レースライブ</span><span>アプリ設定</span></div></div>'
 
 
+# 第4.255版（まさちゃん 2026/11/30 20:49「これの3連単のオッズが読めない理由ってなに？必ず改善して」：南関東の 公式アプリの 人気順の 画面）：その 形の 架空の 画面
+#   （レース名・馬の 名前は 架空・アプリの 名前と 絵は 入れない。オッズの 数と 並びは まさちゃんの 画面と 同じ）
+#   n_spat_top＝上の 見出し（大井 9R〜12R の 切りかえ・12R・発走 20:50・ダート2000m 12頭・締切6分前・天候：晴 馬場状態：重・券種の ボタン・単勝の 表の 2行）
+#   n_spat_tan＝単勝の 表（12頭：馬番は 枠の 色の 欄・名前の 右に ☆）・n_spat_tri＝三連単の 表（馬番は 枠の 色の 四角・あいだは 細い「→」）・n_spat_trx＝三連複の 表の 下に 三連単の 表
+SPAT_TAN = [(2, 'ブルーフェザー', 3.1), (10, 'ミントキャンディ', 4.2), (1, 'サンライトベル', 5.1), (5, 'ミラクルステップ', 6.9), (7, 'ウィンドアップル', 10.4), (3, 'スターダスター', 14.2),
+            (8, 'メイプルタビビト', 14.8), (6, 'ポップルリズム', 22.7), (9, 'アレグロソング', 29.2), (4, 'サウスウインダー', 29.8), (12, 'イチバンボシ', 99.1), (11, 'スミレノハナ', 242.7)]
+SPAT_WAKU = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 5, 7: 6, 8: 6, 9: 7, 10: 7, 11: 8, 12: 8}
+SPAT_TRI = [((10, 2, 1), 48.4), ((10, 1, 2), 57.5), ((2, 10, 1), 64.7), ((2, 1, 10), 65.8), ((1, 2, 10), 66.1), ((1, 2, 3), 68.4), ((2, 1, 3), 71.2), ((10, 2, 5), 72.1), ((1, 10, 2), 82.4), ((10, 2, 7), 82.5)]
+SPAT_TRIO = [((1, 2, 10), 9.6), ((1, 2, 3), 14.1), ((2, 3, 10), 18.8), ((1, 3, 10), 19.5), ((1, 2, 5), 21.3), ((2, 5, 10), 23.0), ((1, 2, 7), 24.4), ((2, 7, 10), 26.9), ((1, 5, 10), 29.7), ((1, 7, 10), 31.2)]
+SPAT_FT = '<div class="ft"><span>HOME</span><span>レース</span><span>ポイント</span><span>動画</span><span>マイページ</span></div>'
+SPAT_TH = '<tr><th style="width:28px">人<br>気</th><th style="width:28px">馬<br>番</th><th style="width:28px">印</th><th>馬名</th><th style="width:74px">オッズ</th></tr>'
+
+
+def spat_head(clock='20:43'):
+    return f'<div class="sb"><span>{clock}</span><i>5G ▮▮</i></div><div class="ab"><span class="bk">‹</span><span class="lg"></span><span class="pl">入金</span><span class="bl"></span></div>'
+
+
+def spat_sec(title):
+    return f'<div class="sh"><span class="ic"></span><b>{title}</b><span class="top">ページTOPへ ︿</span></div>'
+
+
+def spat_tan_rows(k=12):
+    return ''.join(f'<tr><td>{i + 1}</td><td class="no k{SPAT_WAKU[n]}">{n}</td><td></td><td class="nm">{nm}<i>★</i></td><td class="od{" r" if t < 10 else ""}">{t}</td></tr>'
+                   for i, (n, nm, t) in enumerate(SPAT_TAN[:k]))
+
+
+def spat_combo(L, sep):
+    head = '<tr><th style="width:44px">人気</th><th>組み合わせ</th><th style="width:90px">オッズ</th></tr>'
+    sp = ('<span class="ar"><svg width="17" height="7" viewBox="0 0 51 21"><path d="M0 10.5H49M41 3.5L49 10.5L41 17.5" stroke="#222" stroke-width="2" fill="none"/></svg></span>'
+          if sep == '→' else f'<span class="ar t">{sep}</span>')
+    return '<table>' + head + ''.join(f'<tr><td>{i + 1}</td><td class="cb">{sp.join(f"<span class=\"bx k{SPAT_WAKU[n]}\">{n}</span>" for n in c)}</td><td>{o}</td></tr>'
+                                      for i, (c, o) in enumerate(L)) + '</table>'
+
+
+def page_n_top():
+    tabs = ''.join(f'<span class="tb{" on" if r == 12 else ""}">{r}R</span>' for r in range(9, 13))
+    kinds = ''.join(f'<span>{k}</span>' for k in ['単勝', '複勝', '枠複', '枠単', '馬複', '馬単', 'ワイド', '三連複', '三連単'])
+    return f'<div class="n">{spat_head()}<div class="nav"><span class="pill">大井<s>⌄</s></span>{tabs}</div>' \
+           f'<div class="hd"><span class="big">12R</span><span class="tx"><span>2026年11月30日(月)</span><b>テンゲル賞 B2(二) 選抜特別</b><span>発走予定時刻：20:50　ダート2000m　12頭</span><span class="red">締切6分前</span></span></div>' \
+           f'<div class="wx"><span>天候：晴　馬場状態：重</span><span class="bt"><span>LIVE</span><span>更新</span></span></div>' \
+           f'<div class="menu"><span>出走表</span><span class="on">オッズ</span><span>投票</span><span>結果/払戻</span></div>' \
+           f'<div class="tabs"><span class="on">人気順</span><span>オッズ詳細</span><span>オッズ検索</span></div><div class="kinds">{kinds}</div>' \
+           f'{spat_sec("単勝オッズ")}<table>{SPAT_TH}{spat_tan_rows(2)}</table>{SPAT_FT}</div>'
+
+
+def page_n_tan():
+    return f'<div class="n">{spat_head()}{spat_sec("単勝オッズ")}<table>{SPAT_TH}{spat_tan_rows()}</table><div class="more">単勝オッズ詳細へ</div>{spat_sec("複勝オッズ")}{SPAT_FT}</div>'
+
+
+def page_n_tri(trio=False):
+    pre = f'{spat_sec("三連複オッズ")}{spat_combo(SPAT_TRIO, "-")}' if trio else ''
+    return f'<div class="n">{spat_head()}{pre}<div class="more" style="margin-top:6px">三連複オッズ詳細へ</div>{spat_sec("三連単オッズ")}{spat_combo(SPAT_TRI, "→")}' \
+           f'<div class="more">三連単オッズ詳細へ</div><div class="gap"></div>{SPAT_FT}</div>'
+
+
 PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan': page_c(), 'd_sanrentan_arrow': page_c(arrow=True, rank=False), 'e_soon': page_e(), 'f_tabs': page_f(),
          'g_card': page_g(), 'g_card_t': page_g('東京', 12, '3歳以上 1勝クラス', '(混合)[指定] 定量', 'コース 2400m 芝・左 発走16:01', '本賞金(万円):820、330、210、120、82'),
          'h_card': page_g('京都', 11, 'テンゲルステークス', '3歳以上 オープン (混合)(特指) 別定', 'コース 1600m 芝・右 発走15:35', '本賞金(万円):2300、920、580、350、230'),
@@ -161,7 +237,7 @@ PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan':
          'j_odds': page_j(), 'j_odds_fin': page_j(clock='15:39', when='最終オッズ'), 'j_odds_a': page_j('android'), 'j_odds_pc': page_j('pc'),
          'k_card': page_g('東京', 7, '2歳 未勝利', '(混合)[指定] 馬齢', 'コース 1400m ダート・左 発走12:50', '本賞金(万円):560、220、140、84、56',
                           day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='11:02', wx='天候:晴 ダート:良'),
-         'm_tri': page_m()}
+         'm_tri': page_m(), 'n_spat_top': page_n_top(), 'n_spat_tan': page_n_tan(), 'n_spat_tri': page_n_tri(), 'n_spat_trx': page_n_tri(trio=True)}
 VIEW = {'j_odds_a': (412, 915, 2.625), 'j_odds_pc': (1280, 800, 1)}      # 第4.247版：Android（412×915・2.625倍）・パソコン（1280×800・1倍）。ほかは iPhone（390×844・3倍）
 ONLY = sys.argv[2:]      # 第4.227版：作る 画面を しぼる（python3 make_mock.py <出力フォルダ> e_soon）。前の 画面の 見本は 作り直さない
 LEAF_JS = '''() => {
