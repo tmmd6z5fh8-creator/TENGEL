@@ -290,6 +290,20 @@ ok = k.get("baba") == "良" and k.get("r") == 7 and k.get("venue") == "東京" a
 st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK " + json.dumps(o, ensure_ascii=False)[:700])
 print("k_card baba %s %s%sR / m_tri s1 %s s5 %s s10 %s / reread baba %s %s / reread top %s %s -> %s" % (k.get("baba"), k.get("venue"), k.get("r"), s1(m), m.get("s5"), m.get("s10"), fb.get("baba"), json.dumps(fb.get("re")), s1(ft), json.dumps(ft.get("re")), st))
 '
+# 第4.255版（まさちゃん 11/30 20:49：南関東の 公式アプリの 人気順の 画面で 三連単が 読めない）：その 形の 架空の 画面（n_spat_*）を 本物の Vision で 読んだ 結果
+#   → 三連単 1位 10-2-1（48.4）・5位 1-2-10（66.1）・10位 10-2-7（82.5）／三連複の 表の 下でも 同じ／3枚 いっしょに 大井 12R・重・12頭・ダート2000m・発走 20:50・単勝 12頭（2番 3.1・11番 242.7）
+SPATPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("ocrspat") or {}
+t, x, a = o.get("tri") or {}, o.get("trx") or {}, o.get("all") or {}
+w1, w5, w10 = {"combo": "10-2-1", "odds": 48.4}, {"combo": "1-2-10", "odds": 66.1}, {"combo": "10-2-7", "odds": 82.5}
+ok = t.get("s1") == w1 and t.get("s5") == w5 and t.get("s10") == w10 and x.get("s1") == w1 and x.get("s5") == w5 and x.get("s10") == w10 \
+     and a.get("venue") == "大井" and a.get("r") == 12 and a.get("baba") == "重" and a.get("n") == 12 and a.get("dist") == 2000 and a.get("start") == "20:50" and not a.get("closed") \
+     and a.get("horses") == 12 and a.get("t2") == 3.1 and a.get("t11") == 242.7 and a.get("s1") == w1
+st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK " + json.dumps({"tri": t, "trx": x, "all": a}, ensure_ascii=False)[:700])
+L = o.get("lines") or []
+print("tri s1 %s s5 %s s10 %s re %s / trx s1 %s / all %s%sR %s %s頭 %s%sm %s 単勝%s頭 / lines %d: %s -> %s" % (t.get("s1"), t.get("s5"), t.get("s10"), json.dumps(t.get("re")), x.get("s1"), a.get("venue"), a.get("r"), a.get("baba"), a.get("n"), a.get("surface"), a.get("dist"), a.get("start"), a.get("horses"), len(L), " | ".join(l[0] for l in L[:24]), st))
+'
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
   local u="$1" name="$2" w="${3:-700}"
@@ -365,6 +379,7 @@ print("r %s venue %s date %s dist %s n %s baba %s start %s rname %s horses %s to
     say "   ocr next day: $(python3 -c "$NEXTPY" "$OUT/iphone-report-1.json" 2>&1)"
     say "   ocr odds note: $(python3 -c "$ODDSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.247版：注意書きでは 締切済みに しない・端末の 時計を 発走に しない
     say "   ocr jra: $(python3 -c "$JRAPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.251版：馬場・3連単1位（読み直しも）
+    say "   ocr spat: $(python3 -c "$SPATPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.255版：南関東の 公式アプリの 人気順の 画面（三連単：枠の 色の 四角と 細い 矢印）
     # 第4.172版：テンゲルBGM は なくした → 本物の WebKit で しかけ（window.TengelBgm）と 設定の 札が 入って いない・爆発の 動画の 形（H.264：第4.171版）を 読める
     say "   bgm: $(python3 -c '
 import json, sys
