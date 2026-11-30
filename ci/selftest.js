@@ -482,6 +482,32 @@
         res.newsTk = { first: n0, anim: an0, font: document.fonts.check('800 12px "Kaisei Tokumin"', '0123456789'), ff: getComputedStyle(nq.querySelector('.nsn')).fontFamily,
           changes: tks.length - 1, bad: tkb, pauseSame: kp1 === kp2, w: Math.round(nq.getBoundingClientRect().width) };
       } else { res.newsTk = null; await mark('ks-news'); }      // 第4.235版：合図は いつも 1回（run.sh の P1 に ks-news：前は P1 に なくて 60秒 待って いた）
+      // 第4.253版（まさちゃん 2026/11/30 12:14「デカ的中以降の結果ボードの名前出てこないから直して！」・12:38 iPad の 写真：競馬新聞の デカ的中の ボードの 見出しが 黒い 四角）：
+      //   競馬新聞の まま デカ的中の ボード（見出しは 黒い 題字の 箱の 中に 虹の 字：背景 2まい〈虹＝字の 形に 切る・箱の 色〉）。写真 ks-news-big で 本物の WebKit の 見た目も 見る
+      var FN = window.TengelFx;
+      if (FN && document.documentElement.dataset.ks === 'news') {
+        FN.show({ r: 9, n: 14, rows: [{ t: '3連単', state: '的中', hits: [[11, 8, 2]], n: 18 }, { t: '馬単', state: '的中', hits: [[11, 8]], n: 9 }], ranks: { 11: 7, 8: 2, 2: 1 }, force: 'big' }); await sleep(600);
+        FN.tap(); await waitFor(function () { var c = document.querySelector('#fxOv .close'); return c && getComputedStyle(c).visibility === 'visible'; }, 6000); await sleep(500);
+        var nbh = document.querySelector('#fxOv .rb .bh'), ncs = nbh && getComputedStyle(nbh), nr = nbh && nbh.getBoundingClientRect();
+        res.newsBig = nbh ? { t: nbh.innerText, rb: nbh.closest('.rb').className, clip: ncs.webkitBackgroundClip || ncs.backgroundClip, col: ncs.color, fill: ncs.webkitTextFillColor, img: ncs.backgroundImage.slice(0, 40), bgc: ncs.backgroundColor,
+          op: ncs.opacity, r: [Math.round(nr.left), Math.round(nr.top), Math.round(nr.width), Math.round(nr.height)] } : null;
+        await mark('ks-news-big');
+        FN.close(); await sleep(200);
+      } else { res.newsBig = null; await mark('ks-news-big'); }
+      // 第4.253版：メリーゴーランドの 極ど的中の ボード（白い 札の 中に 虹の 字・字体 Cherry Bomb One は 全角の「！」が 細い ので「！！！」を つめない：前は 重なって 1本に 見えた）。
+      //   控えめ（さいごの 1まい）で すぐ ボード。写真 ks-car-sd
+      await K.apply('carousel'); await sleep(900);
+      if (FN && document.documentElement.dataset.ks === 'carousel') {
+        try { await document.fonts.load('400 30px "Cherry Bomb One"', 'ど！'); } catch (e) { }
+        FN.set({ calm: true });
+        FN.preview({ r: 9, n: 14, rows: [{ t: '3連単', state: '的中', hits: [[11, 8, 2]], n: 18 }, { t: '馬単', state: '的中', hits: [[11, 8]], n: 9 }], ranks: { 11: 7, 8: 2, 2: 1 } }, 'sd', {});
+        await waitFor(function () { var h = document.querySelector('#fxOv .rb .bh'); return h && +getComputedStyle(h.closest('.hb') || h).opacity > .95; }, 5000); await sleep(400);
+        var cbh = document.querySelector('#fxOv .rb .bh'), ccs = cbh && getComputedStyle(cbh), cbx = cbh && cbh.querySelector('.bx3'), cbz = cbh && cbh.querySelector('.bz');
+        res.carSd = cbh ? { t: cbh.innerText, rb: cbh.closest('.rb').className, clip: ccs.webkitBackgroundClip || ccs.backgroundClip, col: ccs.color, fs: parseFloat(ccs.fontSize), ff: ccs.fontFamily.slice(0, 30),
+          font: document.fonts.check('400 30px "Cherry Bomb One"', 'ど！'), bx: cbx ? Math.round(cbx.getBoundingClientRect().width) : -1, ls: cbx ? getComputedStyle(cbx).letterSpacing : '', mr: cbz ? getComputedStyle(cbz).marginRight : '' } : null;
+        await mark('ks-car-sd');
+        FN.close(); FN.set({ calm: null }); await sleep(200);
+      } else { res.carSd = null; await mark('ks-car-sd'); }
       await K.apply('default'); await sleep(400);
       res.back = { ks: document.documentElement.dataset.ks || null, bnrHidden: (document.querySelector('#ksBnr') || {}).hidden };
       res.sb.back = await sbar();
