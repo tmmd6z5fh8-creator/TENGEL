@@ -1657,11 +1657,12 @@ if (window.__NATIVE) (function () {
     });
   }
   
+  
   function toJpeg(file, max, q) {
     return loadImage(file).then(function (im) {
       var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
       if (!w || !h) throw { code: 'image_rejected' };
-      var k = Math.min(1, (max || 2000) / Math.max(w, h)), c = document.createElement('canvas');
+      var k = typeof max === 'function' ? max(w, h) : Math.min(1, (max || 2000) / Math.max(w, h)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
       var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
       return c.toDataURL('image/jpeg', q || 0.9).split(',')[1];
@@ -1671,9 +1672,13 @@ if (window.__NATIVE) (function () {
   
   
   
+  
+  
+  
+  function ocrScale(w, h) { var L = Math.max(w, h), S = Math.min(w, h); return Math.min(1, Math.max(2600 / L, Math.min(1600 / S, 4000 / L))); }
   function readAllLocal(files, log) {
     if (!window.TengelOCR) return Promise.reject({ code: 'ocr_failed', message: 'no parser' });
-    return Promise.all(files.map(function (f) { return toJpeg(f, 2600, 0.92); })).then(function (imgs) {
+    return Promise.all(files.map(function (f) { return toJpeg(f, ocrScale, 0.92); })).then(function (imgs) {
       var one = function (i) {
         if (i >= imgs.length) return Promise.resolve([]);
         return window.TengelNative.readText(imgs[i]).then(function (r) {
