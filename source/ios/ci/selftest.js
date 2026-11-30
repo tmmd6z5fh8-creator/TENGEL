@@ -938,6 +938,8 @@
       out.open = !!n; out.z = cs ? +cs.zIndex : null; out.ff = cs ? cs.fontFamily.slice(0, 40) : null; out.h2 = n ? (n.querySelector('h2') || {}).textContent : null;
       out.secs = n ? [].map.call(n.querySelectorAll('.pnsec'), function (e) { return e.textContent; }) : [];
       out.buys = n ? n.querySelectorAll('.pnshop [data-pt=buy]').length : 0;
+      // 第4.254版：ルーレットの 絵（CI は 絵なし ＝ 読めない → 絵文字の 札）は 読み終わる まで 5秒 待つ（run 234 の iPad は 1.5秒で まだ 読んで いた：rt ''）
+      for (var ri = 0; ri < 20 && cv && !cv.dataset.ok && !cv.closest('.pnt').classList.contains('pnnone'); ri++) await sleep(250);
       out.rt = cv ? (cv.dataset.ok || (cv.closest('.pnt').classList.contains('pnnone') ? 'none' : '')) : null;
       await mark('pt-note');
       var sh = n ? n.querySelector('.pnshop') : null; if (bd && sh) { bd.scrollTop = sh.offsetTop - 60; await sleep(500); }
