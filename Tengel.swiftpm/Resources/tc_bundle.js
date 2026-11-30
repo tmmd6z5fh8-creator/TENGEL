@@ -2127,7 +2127,7 @@ const TCCare = (() => {
     const Pn = S.push; if (!Pn || Pn.hideT != null || t < Pn.lock || S.fxHold) return false;
     if (S.stock < 1) { pushClose(t); return false; }
     if (O.drawLeft && O.drawLeft() < 1) { pushClose(t); return false; }      
-    S.stock -= 1; S.stockDrop = t; Pn.n++; Pn.hitT = t; ev(t, 'token');
+    S.stock -= 1; S.stockDrop = t; Pn.n++; Pn.hitT = t; S.lotT = t; ev(t, 'token');      
     const z = careLottery(), pz = z == null ? null : typeof z === 'object' ? z : { k: 'pt', v: z };
     Pn.res = pz ? (pz.k === 'pt' ? pz.v : pz.k) : 0;
     S.fx = S.fx.filter(f => f.k !== 'pointpop' && f.k !== 'rtcue');      
@@ -2140,7 +2140,7 @@ const TCCare = (() => {
   }
   
   
-  function dropUse(t) { if (S.stock < 1) return false; S.stock -= 1; S.stockDrop = t; if (S.push) S.push.n++; ev(t, 'token', { mute: true }); return true; }      
+  function dropUse(t) { if (S.stock < 1) return false; S.stock -= 1; S.stockDrop = t; S.lotT = t; if (S.push) S.push.n++; ev(t, 'token', { mute: true }); return true; }      
   function pushDone(t) { if (pushLive()) pushClose(t); }
   function pushMode(t, bulk) { const Pn = S.push; if (!pushLive() || S.bulk === !!bulk) return; S.bulk = !!bulk; Pn.modeT = t; ev(t, 'button'); if (O.onBulk) O.onBulk(S.bulk); }
   function pushEnd(t) { const Pn = S.push; if (!pushLive() || !S.bulk || Pn.n < 1) return; ev(t, 'fold'); pushClose(t); }      
@@ -3415,6 +3415,11 @@ const TCCare = (() => {
   }
   return { init, pre: (t, dt) => { if (S.lastT != null && t - S.lastT > 3) S.wakeT = t; S.lastT = t; pre(t, dt); }, post, input, pointer, press, pressPet, pressCall, get _hb() { return [HO, BR]; }, special, roulette, setHorse,
     dropUse, pushDone, BTN, BTN_R, BUYG, PTG, CHBACK, ASKG, CLEAN, GRAB, grabAt: (x, y) => (S.clean && S.clean.pan ? grabAt(S.lastT || 0, x, y) : null), PUSHG, pushPress, pushShow: t => { if (!pushLive() && S.stock >= 1) { S.push = { t0: t, n: 0, hitT: -9, hideT: null, lock: t + 0.1, res: null, modeT: -9, waitT: -9 }; ev(t, 'pushin'); } },      
+    
+    
+    
+    lotFx: () => { const t = S.lastT || 0; return !!S.fxHold || (S.lotT != null && t - S.lotT < 1.4) || S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue') && t - f.t0 < (f.dur || 0) + 0.2); },
+    cheer: () => { const t = S.lastT || 0, w = (HO && P('withers')) || (BR ? [BR.x, BR.y - 160] : [W / 2, H / 2]), q = (HO && P('poll')) || w; fx({ k: 'burst', t0: t, w: [w[0], w[1]] }); fx({ k: 'kira', t0: t + 0.15, w: [q[0], q[1] - 30] }); },
     view: () => S.zoom, get on() { return S.on; }, S, DEMOS, RULE, REC, vinfoRows, vinfoBox: () => { const im = BANNER; if (!S.ban || !S.vinfo || !im || !im.naturalWidth || !bannerVisible()) return null; return Object.assign(vinfoRect(), { banTop: BAN_TOP, banH: BAN_W * im.naturalHeight / im.naturalWidth, banW: BAN_W, gauge: [26, 34, 600, 126] }); } };
 })();
 
@@ -3560,7 +3565,8 @@ const TCGuide = (() => {
       <p>・タイマーが<b>${RS.min}分</b>たつとリセット → 次の馬を抽選</p>
       <p>・<b>幻の馬</b> ${pc(245)}（1/245）・<b>神様馬</b> ${pc(399)}（1/399）がやってくる（それ以外は いつもの馬のまま）</p>
       <p class="note">お世話をしないと 馬は変わらないよ（開いているだけでは 抽選しないよ）</p>
-      <p class="note">お世話の途中は リセットしないよ（終わってから）</p>`],
+      <p class="note">お世話の途中は リセットしないよ（終わってから）</p>
+      <p class="note">抽選の演出の間も 切り替わらないよ（終わってから）</p>`],
     ['降', '#7a4ab0', '幻の馬・神様馬がいる間', `<p>やってくると フィールドが変わって、お世話の当たりが 変わるよ</p>
       <p data-n="draws">・抽選（お世話の後のPUSH）は、<b>幻の馬 最大${RS.draws.maboroshi}回</b>・<b>神様馬 最大${RS.draws.kamisama}回</b>まで。使い切ると帰るよ</p>
       <p>・帰るのは、<b>抽選を使い切ったとき</b>・<b>お世話${RS.cares}回のあと${RS.min}分</b>（リセット）・<b>来てから${RS.limit}分</b>（タイムリミット）の 一番早いとき</p>
@@ -3570,10 +3576,19 @@ const TCGuide = (() => {
       <p class="hh">✨ 神様馬</p>
       <table data-tab="kamisama">${R(8, RT(2000, 4000))}${R(16, RT(5000, 10000))}${R(32, RT(10000, 20000))}${ZROW}${GROW}</table>
       <p class="note">いる間は この表だけ（いつものポイント・チケットは出ないよ）</p>`],
-    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話 <b>50・100・150・200・250回</b>で大きく育つ</p><p>・<b>300回</b>で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>`],
+    
+    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話 <b>75・150・225・300・375回</b>で大きく育つ</p><p>・<b>450回</b>で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
+      <p>・PUSH・お世話チャレンジの<b>抽選の間は育たない</b>よ。抽選が全部終わってから「大きく育ったよ」（音つき）</p>
+      <p class="note">次の色の子に変わるのも、抽選が終わってから</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],
     
     ['看', '#a0612a', '牧場の看板', `<p>・上の<b>看板</b>を押すと、<b>牧場の名前</b>を決められるよ（<b>12文字</b>まで・何回でも変えられる）</p><p>・はじめは<b>「テンゲル牧場」</b></p>
+      <p class="note">名前は この端末の中だけに残るよ</p>`],
+    
+    ['名', '#c2456f', '馬の名前', `<p>・馬の<b>頭の上の札</b>を押すと、<b>馬の名前</b>を決められるよ（<b>12文字</b>まで）</p><p>・初めは<b>「テンゲルのお馬さん」</b></p>
+      <p>・札に<b>✏️</b>が出ている時だけ変えられるよ（呼ぶ・撫でる・お世話・PUSH・抽選・お世話チャレンジの間は変えられない）</p>
+      <p>・馬が切り替わると（次の色の子・幻の馬／神様馬が来る・帰る）<b>「テンゲルのお馬さん」</b>に戻るよ</p>
+      <p>・幻の馬・神様馬がいる間は<b>「幻の馬」「神様馬」</b>（変えられない）</p>
       <p class="note">名前は この端末の中だけに残るよ</p>`],
   ];
   let root = null, inner = null, body = null, t0 = null, withDrop = false;
@@ -4778,6 +4793,8 @@ const TCPlan = (() => {
 #tcPlan .sb.del{border-color:#e7a3b4;color:#b0445f}
 #tcPlan .add{display:block;width:100%;height:46px;margin:12px 0 0;border-radius:23px;border:0;background:#c2456f;color:#fff;font:700 16px/1 var(--tcpf);box-shadow:0 3px 0 #8f2f4f}
 #tcPlan .empty{text-align:center;color:#8a6a48;font-size:13.5px;padding:18px 6px 8px;line-height:1.6}
+#tcPlan .olk .bdt{color:#8a6a48}
+#tcPlan .onew{margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:#fff3c4;border:1.5px solid #e2b33c;color:#5b3412;font:700 13.5px/1.5 var(--tcpf);text-align:center}
 #tcPlan .nt{display:flex;align-items:center;gap:10px;background:#fffdf7;border:1.5px solid #ead7b2;border-radius:12px;padding:10px 12px;margin:0 0 12px}
 #tcPlan .nt .tx{flex:1;font-size:13px;line-height:1.5}
 #tcPlan .nt .tx b{display:block;font-size:15px;color:#5b3412}
@@ -4902,7 +4919,7 @@ const TCPlan = (() => {
     const os = OS(), show = !!(on && os);
     if (pj.hidden !== !show) pj.hidden = !show;
     if (!show) return;
-    pj.innerHTML = `<button type="button" data-p="jr" aria-pressed="false">📋 作戦会議<span class="jb" hidden> 🔔</span></button><button type="button" data-p="jo" aria-pressed="false">🐴 推し馬 ${OL.length}/${os.MAX}</button>`;
+    pj.innerHTML = `<button type="button" data-p="jr" aria-pressed="false">📋 作戦会議<span class="jb" hidden> 🔔</span></button><button type="button" data-p="jo" aria-pressed="false">${oLocked() ? '🔒 推し馬' : `🐴 推し馬 ${OL.length}/${os.MAX}`}</button>`;      
     pjMark();
   }
   
@@ -4931,9 +4948,16 @@ const TCPlan = (() => {
     for (let k = 0; k < 8; k++) h += cell(6 + k, 1 + k, 1, 3);
     return h + '</div>';
   }
+  
+  
+  const oLocked = () => { const F = window.TengelFirst; return !!F && !F.has('oshi'); };
+  let oNew = false;      
   function oBoardHtml() {
     const os = OS(); if (!os) return '';
+    if (oLocked()) return `<div class="board oboard olk"><div class="cork"><div class="bdt">🔒 推し馬</div><div class="bsub">まだ 使えないよ</div>`
+      + `<div class="empty">上の「＋ レースを予約」で やりたいレースを 1回 予約すると、推し馬が 解放されるよ<br>推し馬は ${os.MAX}頭まで 登録できるよ（名前・血統・備考）</div></div></div>`;
     let h = `<div class="board oboard"><div class="cork"><div class="bdt">推し馬</div><div class="bsub">${OL.length}頭（${os.MAX}頭まで 登録できるよ）</div>`;
+    if (oNew) h += '<div class="onew">🔓 推し馬が 解放されたよ！ 好きな馬を 登録してね</div>';
     if (!OL.length) h += '<div class="empty">まだ 推し馬は いないよ<br>下の「＋ 推し馬を登録」から 入れてね</div>';
     OL.forEach(o => {
       const open = !!openO[o.id], sum = [o.ped[0] ? '父：' + esc(o.ped[0]) : '', o.ped[1] ? '母：' + esc(o.ped[1]) : ''].filter(Boolean).join('　');
@@ -5090,7 +5114,8 @@ const TCPlan = (() => {
       if (r.date < today()) { r._msg = '今日より 前の 日は 入れられないよ'; paint(); return; }
       const out = { id: r.id, date: r.date, time: r.time, name: r.name, n: r.n || '', dist: r.dist || '', venue: r.venue || '', r: r.r || '', memo: memoClean(r.memo || '').trim(), notify: r.notify || [] };
       const i = P.races.findIndex(x => x.id === r.id); if (i >= 0) P.races[i] = out; else P.races.push(out);
-      edit = null; save(); paint(); return;
+      const lk0 = oLocked();
+      edit = null; save(); if (lk0 && !oLocked()) oNew = true; paint(); return;      
     }
   }
   function addNew() { edit = { _new: true, id: 'p' + Date.now().toString(36), date: today(), time: '', name: '', n: '', dist: '', memo: '', notify: [] }; paint(); root.querySelector('.pb').scrollTop = 0; }      
@@ -5113,7 +5138,7 @@ const TCPlan = (() => {
   function close() {
     try { const f = document.activeElement; if (root && f && root.contains(f) && f.blur) f.blur(); } catch (e) {   }      
     const was = isOpen();
-    if (root) root.style.display = 'none'; edit = null; delAsk = null; editO = null; delAskO = null; oshiMode = false;
+    if (root) root.style.display = 'none'; edit = null; delAsk = null; editO = null; delAskO = null; oshiMode = false; oNew = false;
     clearInterval(snT); snT = 0;
     if (was) seen();      
   }
@@ -6147,14 +6172,20 @@ const TCApp = (() => {
   
   
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) {   } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '' });      
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      
   let st = null, dirty = false, saveAt = 0;
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(SK) || 'null'); st = Object.assign(DEF(), s && s.v === 1 ? s : {}); } catch (e) { st = DEF(); }
+    let raw = null;
+    try { const s = JSON.parse(localStorage.getItem(SK) || 'null'); raw = s && s.v === 1 ? s : null; st = Object.assign(DEF(), raw || {}); } catch (e) { st = DEF(); }
+    if (!raw) raw = { lv: 0 };      
     const r = st.rs; st.rs = r && typeof r === 'object' ? { n: Math.max(0, Math.round(+r.n || 0)), at: Math.max(0, +r.at || 0), el: Math.max(0, +r.el || 0) } : { n: 0, at: 0, el: 0 };
     st.trash = (Array.isArray(st.trash) ? st.trash : []).filter(q => q && isFinite(q.x) && isFinite(q.y)).slice(0, 8).map(q => ({ x: Math.round(q.x), y: Math.round(q.y), sd: (+q.sd || 0) >>> 0 }));
     st.trashAt = Math.max(0, +st.trashAt || 0);
     st.farm = farmClean(st.farm);
+    
+    if (!('lv' in (raw || {}))) { st.cares = Math.min(SWITCH_AT - 1, Math.round(Math.max(0, +st.cares || 0) * 1.5)); st.lv = lvOf(st.cares); dirty = true; }
+    st.cares = Math.max(0, Math.round(+st.cares || 0)); st.lv = Math.max(0, Math.min(lvOf(st.cares), Math.round(+st.lv || 0)));
+    st.hn = hnClean(st.hn);
   }
   function save() { dirty = false; try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) { } }
   const touch = () => { dirty = true; };
@@ -6170,18 +6201,35 @@ const TCApp = (() => {
   
   const FARM_DEF = 'テンゲル牧場', FARM_MAX = 12;
   const SIGN = { ar: 2036 / 334, max: 280, vw: 0.7, pad: 6, fs: 0.56 };      
-  function farmClean(v, cut) {
-    let t = String(v == null ? '' : v);
+  function farmClean(v, cut, max) {
+    let t = String(v == null ? '' : v); max = max || FARM_MAX;
     try { t = t.normalize('NFC'); } catch (e) {   }
     t = t.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim();      
-    if (cut !== false) { const a = Array.from(t); if (a.length > FARM_MAX) t = a.slice(0, FARM_MAX).join('').trim(); }
+    if (cut !== false) { const a = Array.from(t); if (a.length > max) t = a.slice(0, max).join('').trim(); }
     return t;
   }
   const farmName = () => (st && st.farm) || FARM_DEF;
+  
+  
+  
+  
+  
+  
+  const HN_DEF = 'テンゲルのお馬さん', HN_MAX = 12, VNAME = { kamisama: '神様馬', maboroshi: '幻の馬' };
+  const hnClean = v => farmClean(v, true, HN_MAX);
+  const horseName = () => (st && st.visit ? VNAME[st.visit.kind] || HN_DEF : (st && st.hn) || HN_DEF);
   const TKP = () => ((window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000).toLocaleString('ja-JP');      
   const note = m => { try { const t = document.getElementById('toast'); if (t) { t.textContent = m; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (e) {   } };      
-  function stageOf(c) { return c < 50 ? 1 : c < 100 ? 2 : c < 150 ? 3 : c < 200 ? 4 : 5; }
-  function scaleOf(c) { return c < 50 ? 0.6 : c < 100 ? 0.7 : c < 150 ? 0.8 : c < 200 ? 0.88 : c < 250 ? 0.94 : 1.0; }      
+  
+  
+  
+  
+  
+  
+  const GROW = 75, LV_N = 6, SWITCH_AT = GROW * LV_N, SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
+  const lvOf = c => Math.max(0, Math.min(LV_N - 1, Math.floor((+c || 0) / GROW)));      
+  const stageL = l => Math.min(Math.max(0, l | 0), 4) + 1;                                
+  const scaleL = l => SCALES[Math.max(0, Math.min(LV_N - 1, l | 0))];                      
   function tod(d) { const h = (d || new Date()).getHours(); return h >= 7 && h < 16 ? 'morning' : h >= 16 && h < 19 ? 'evening' : 'night'; }
   function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   
@@ -6307,7 +6355,7 @@ const TCApp = (() => {
   function onCareEvent(e) {
     
     
-    if (e.k === 'token') { st.cares += 1; st.total = (st.total || 0) + 1; st.rs.n = (st.rs.n || 0) + 1; if (TCCare.on) st.stock = TCCare.S.stock; touch(); save(); later.push(() => growCheck()); }      
+    if (e.k === 'token') { st.cares += 1; st.total = (st.total || 0) + 1; st.rs.n = (st.rs.n || 0) + 1; if (TCCare.on) st.stock = TCCare.S.stock; touch(); save(); }      
     if (e.mute) return;                                
     let nm = SE_VAR[e.k] ? SE_VAR[e.k](e) : (e.k in SE_SKIP ? SE_SKIP[e.k] : e.k);
     if (!nm) return;
@@ -6368,6 +6416,13 @@ const TCApp = (() => {
 #tcnmd .nb:disabled{opacity:.5}
 #tcOv .tcst{position:relative;flex:none;overflow:hidden;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 24px rgba(0,0,0,.35)}
 #tcOv .tcst canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#tcOv .tcun{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;max-width:70%;box-sizing:border-box;padding:3px 9px 4px;border-radius:8px;background:#fff8ec;border:1.5px solid #e2c48e;box-shadow:0 2px 5px rgba(40,20,5,.3);color:#6b3f1d;font:700 12.5px/1.25 "Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic",sans-serif;letter-spacing:.02em;white-space:nowrap;pointer-events:none;will-change:transform}
+#tcOv .tcun::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top:6px solid #e2c48e}
+#tcOv .tcun .tcunt{overflow:hidden;text-overflow:ellipsis}
+#tcOv .tcun .tcunp{display:none;flex:none;width:13px;height:13px;margin-right:-2px}#tcOv .tcun.ed .tcunp{display:block}
+#tcOv .tcun[data-vk=kamisama]{background:#fff3cf;border-color:#e0b24a;color:#7a5410}#tcOv .tcun[data-vk=kamisama]::after{border-top-color:#e0b24a}
+#tcOv .tcun[data-vk=maboroshi]{background:#f1ebff;border-color:#a68ad8;color:#4a2f7a}#tcOv .tcun[data-vk=maboroshi]::after{border-top-color:#a68ad8}
+#tcOv .tcub{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:12px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation}
 #tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}
 #tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:80%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
 #tcOv .tcmsg.on{opacity:1}
@@ -6381,15 +6436,17 @@ const TCApp = (() => {
       + `<span class="tcsp"></span>`
       + (testOn() ? TCTest.head() : '')          
       + `<span class="tctk" hidden></span><button type="button" class="tcsd" data-tc="snd" aria-label="音"></button></div>`
-      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
-      + `<canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
+      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><div class="tcun" aria-hidden="true" style="display:none"><span class="tcunt"></span><svg class="tcunp" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 13.4l.8-3.1 7.7-7.7 2.3 2.3-7.7 7.7z" fill="#f6c24a" stroke="#8a5a2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M9.6 4.1l2.3 2.3" stroke="#8a5a2a" stroke-width="1.3"/></svg></div><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
+      + `<canvas class="tcfx"></canvas><button type="button" class="tcub" data-tc="hname" aria-label="馬の 名前" style="display:none"></button><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
     stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvFx = ov.querySelector('.tcfx');
+    hnEl = ov.querySelector('.tcun'); hnTx = hnEl.querySelector('.tcunt'); hnBtn = ov.querySelector('.tcub');      
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
       if (b.dataset.tc === 'back') close();
       else if (b.dataset.tc === 'plan') { if (window.TCPlan) { SND.se('tc_se_button.m4a'); window.TCPlan.open(ov); } }
       else if (b.dataset.tc === 'name') { SND.se('tc_se_button.m4a'); nameOpen(); }
+      else if (b.dataset.tc === 'hname') { if (hnCan()) { SND.se('tc_se_button.m4a'); nameOpen('horse'); } }      
       else if (b.dataset.tc === 'snd') { st.snd = !st.snd; touch(); SND.setOn(st.snd); paintHead(); }
       else if (b.dataset.tc === 'test' && testOn()) { SND.se('tc_se_button.m4a'); if (TCTest.isOpen()) TCTest.close(); else TCTest.open(stage, TEST); }
     });
@@ -6419,7 +6476,7 @@ const TCApp = (() => {
     const sw = Math.round(Math.min(SIGN.max, vw * SIGN.vw)), sh = Math.round(sw / SIGN.ar * 10) / 10, SB = sh + SIGN.pad;
     const w = Math.max(200, Math.min(vw, (avail - SB) * W / H)), h = w * H / W;
     const mt = Math.max(0, 2 * SB - (avail - h)), gap = (avail - h + mt) / 2;
-    stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.marginTop = mt ? mt + 'px' : '';
+    stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.marginTop = mt ? mt + 'px' : ''; stW = w; hnKey = '';
     const nm = ov.querySelector('.tcnm');
     if (nm) { nm.style.width = sw + 'px'; nm.style.height = sh + 'px'; nm.style.top = Math.max(0, (gap - sh) / 2).toFixed(1) + 'px'; fitName(); }
     
@@ -6445,21 +6502,26 @@ const TCApp = (() => {
     b.setAttribute('aria-label', `牧場の 看板「${nm}」（押すと 名前を かえられるよ）`);
     fitName();
   }
-  let nmd = null, nmAt = -1e9;
+  let nmd = null, nmAt = -1e9, nmKind = 'farm';
   const nameIsOpen = () => !!nmd && nmd.classList.contains('on');
+  
+  const NMK = {
+    farm: { head: '🪧 牧場の名前', aria: '牧場の名前', hint: `看板に 書く 名前を 入れてね（${FARM_MAX}文字まで）`, def: FARM_DEF, max: FARM_MAX, cur: () => farmName() },
+    horse: { head: '🐴 馬の名前', aria: '馬の名前', hint: `馬の 頭の 上に 出す 名前を 入れてね（${HN_MAX}文字まで）`, def: HN_DEF, max: HN_MAX, cur: () => horseName() },
+  };
   function nameCount() {
-    const inp = nmd.querySelector('.nin'), v = farmClean(inp.value, false), n = Array.from(v).length, c = nmd.querySelector('.ncnt'), over = n > FARM_MAX;
+    const K = NMK[nmKind], inp = nmd.querySelector('.nin'), v = farmClean(inp.value, false), n = Array.from(v).length, c = nmd.querySelector('.ncnt'), over = n > K.max;
     c.classList.toggle('ng', over);
-    c.textContent = over ? `${n}/${FARM_MAX}文字（${FARM_MAX}文字までだよ）` : n ? `${n}/${FARM_MAX}文字` : `空なら「${FARM_DEF}」になるよ`;
+    c.textContent = over ? `${n}/${K.max}文字（${K.max}文字までだよ）` : n ? `${n}/${K.max}文字` : `空なら「${K.def}」になるよ`;
     nmd.querySelector('[data-nm=ok]').disabled = over;
   }
   
   
   
   
-  function nameOpen() {
+  function nameOpen(kind) {
     if (!ov) return;
-    nameDialog();
+    nameDialog(kind);
   }
   
   function nameSet(raw) {
@@ -6467,14 +6529,23 @@ const TCApp = (() => {
     st.farm = v === FARM_DEF ? '' : v; touch(); save(); paintName();
     SND.se('tc_se_button.m4a'); msg(`看板の 名前を「${farmName()}」に したよ`, 2.4);
   }
-  function nameDialog() {
+  
+  function hnSet(raw) {
+    const v = hnClean(raw); if (!st) load();
+    if (st.visit) return;
+    st.hn = v === HN_DEF ? '' : v; touch(); save(); hnKey = '';
+    SND.se('tc_se_button.m4a'); msg(`馬の 名前を「${horseName()}」に したよ`, 2.4);
+  }
+  function nameDialog(kind) {
     if (!ov) return;
+    nmKind = kind === 'horse' ? 'horse' : 'farm';
+    const K = NMK[nmKind];
     if (!nmd) {
-      nmd = document.createElement('div'); nmd.id = 'tcnmd'; nmd.setAttribute('role', 'dialog'); nmd.setAttribute('aria-modal', 'true'); nmd.setAttribute('aria-label', '牧場の名前');
-      nmd.innerHTML = `<div class="nbk" data-nm="no"></div><div class="nsh"><div class="nhd"><b>🪧 牧場の名前</b><button type="button" class="nx" data-nm="no" aria-label="閉じる">✕</button></div>`
-        + `<div class="nbd"><p class="nhint">看板に 書く 名前を 入れてね（${FARM_MAX}文字まで）</p>`
-        + `<input class="nin" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${FARM_MAX * 4}" placeholder="${FARM_DEF}" aria-label="牧場の名前">`
-        + `<div class="ncnt" aria-live="polite"></div><div class="nrw"><button type="button" class="ndef" data-nm="def">「${FARM_DEF}」に もどす</button></div>`
+      nmd = document.createElement('div'); nmd.id = 'tcnmd'; nmd.setAttribute('role', 'dialog'); nmd.setAttribute('aria-modal', 'true');
+      nmd.innerHTML = `<div class="nbk" data-nm="no"></div><div class="nsh"><div class="nhd"><b class="nhb"></b><button type="button" class="nx" data-nm="no" aria-label="閉じる">✕</button></div>`
+        + `<div class="nbd"><p class="nhint"></p>`
+        + `<input class="nin" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="${Math.max(FARM_MAX, HN_MAX) * 4}">`
+        + `<div class="ncnt" aria-live="polite"></div><div class="nrw"><button type="button" class="ndef" data-nm="def"></button></div>`
         + `<div class="nbtn"><button type="button" class="nb no" data-nm="no">やめる</button><button type="button" class="nb go" data-nm="ok">決める</button></div></div></div>`;
       ov.appendChild(nmd);
       const inp = nmd.querySelector('.nin');
@@ -6484,10 +6555,13 @@ const TCApp = (() => {
         const b = e.target.closest('[data-nm]'); if (!b || performance.now() - nmAt < 350) return;      
         const k = b.dataset.nm;
         if (k === 'no') nameClose(); else if (k === 'ok') nameOk();
-        else if (k === 'def') { inp.value = FARM_DEF; nameCount(); try { inp.focus(); } catch (x) {   } }
+        else if (k === 'def') { inp.value = NMK[nmKind].def; nameCount(); try { inp.focus(); } catch (x) {   } }
       });
     }
-    const inp = nmd.querySelector('.nin'); inp.value = farmName(); nameCount();
+    nmd.dataset.kind = nmKind; nmd.setAttribute('aria-label', K.aria);
+    nmd.querySelector('.nhb').textContent = K.head; nmd.querySelector('.nhint').textContent = K.hint; nmd.querySelector('.ndef').textContent = `「${K.def}」に もどす`;
+    const inp = nmd.querySelector('.nin'); inp.placeholder = K.def; inp.setAttribute('aria-label', K.aria);
+    inp.value = K.cur(); nameCount();
     nmd.classList.add('on'); nmAt = performance.now();
     try { inp.focus(); inp.select(); } catch (e) {   }      
   }
@@ -6499,8 +6573,36 @@ const TCApp = (() => {
   function nameOk() {
     if (!nameIsOpen()) return;
     const v = farmClean(nmd.querySelector('.nin').value, false);
-    if (Array.from(v).length > FARM_MAX) { nameCount(); return; }
-    nameClose(); nameSet(v);
+    if (Array.from(v).length > NMK[nmKind].max) { nameCount(); return; }
+    nameClose(); if (nmKind === 'horse') hnSet(v); else nameSet(v);
+  }
+  
+  
+  
+  let hnEl = null, hnBtn = null, hnTx = null, hnKey = '', hnPos = '', hnW = 0, hnH = 0, stW = 0, hnX = null, hnY = 0;      
+  
+  
+  const hnCan = () => !!st && !st.visit && running && !busy && !resetting && !buying && !dropping && !growing && careFree()
+    && !(TCCare.on && (TCCare.S.push || TCCare.S.fxHold || TCCare.S.lot || TCCare.S.demo || TCCare.S.ask)) && !lotFx() && !st.pend && !panelOpen() && !nameIsOpen() && !growWant();
+  function hnFrame(Z, ZX, ZY, hid, dt) {
+    if (!hnEl || !stW) return;
+    const p = !hid && HO && BR ? TCHorse.where(HO, 'poll') : null;
+    const ed = !!p && hnCan(), nm = horseName(), vk = st.visit ? st.visit.kind : '', key = (p ? 1 : 0) + '|' + (ed ? 1 : 0) + '|' + vk + '|' + nm;
+    if (key !== hnKey) {
+      hnKey = key; hnPos = '';
+      hnEl.style.display = p ? '' : 'none'; hnTx.textContent = nm; hnEl.classList.toggle('ed', ed); hnEl.dataset.vk = vk;
+      hnBtn.style.display = ed ? '' : 'none'; hnBtn.setAttribute('aria-label', `馬の 名前「${nm}」（押すと 名前を 変えられるよ）`);
+      if (p) { hnW = hnEl.offsetWidth; hnH = hnEl.offsetHeight; hnBtn.style.width = (hnW + 16) + 'px'; hnBtn.style.height = (hnH + 16) + 'px'; }
+    }
+    if (!p) return;
+    const k = stW / W, stH = stW * H / W, up = 0.3 * TCHorse.scaleAt(HO, BR.y) * Z + 12;      
+    const cx = ((p[0] - ZX) * Z + W / 2) * k, by = ((p[1] - ZY) * Z + H / 2 - up) * k;
+    const tx = Math.max(4, Math.min(stW - hnW - 4, cx - hnW / 2)), ty = Math.max(4, Math.min(stH - hnH - 4, by - hnH));
+    if (hnX == null || !hnPos || Math.hypot(tx - hnX, ty - hnY) > 60) { hnX = tx; hnY = ty; }      
+    else { const a = 1 - Math.exp(-(dt || 1 / 60) / 0.07); hnX += (tx - hnX) * a; hnY += (ty - hnY) * a; }
+    const x = Math.round(hnX * 2) / 2, y = Math.round(hnY * 2) / 2;
+    const pos = x + ',' + y; if (pos === hnPos) return; hnPos = pos;
+    hnEl.style.transform = `translate(${x}px,${y}px)`; hnBtn.style.transform = `translate(${x - 8}px,${y - 8}px)`;
   }
   function msg(txt, sec) {
     const m = ov.querySelector('.tcmsg'); m.textContent = txt; m.classList.add('on');
@@ -6517,13 +6619,13 @@ const TCApp = (() => {
   function horseSpec(v) {                              
     if (v === undefined) v = st.visit;
     if (v) {
-      const k = scaleOf(st.cares);
+      const k = scaleL(st.lv);
       return v.kind === 'kamisama'
         ? { key: 'kamisama:' + k, name: 'tc_horse_bk_kamisama2', stage: k, eyeGlow: 'gold', lift: 0.14, glowK: 0.45, glowR: 0.7, light: 'divine' }
         : { key: 'maboroshi:' + k, name: 'tc_horse_bk_maboroshi2', stage: k, eyeGlow: 'purple', light: 'abyss' };      
     }
-    const c = COLORS[st.color % COLORS.length], s = stageOf(st.cares);
-    return { key: c + s + ':' + scaleOf(st.cares), name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`, old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null, stage: scaleOf(st.cares) };
+    const c = COLORS[st.color % COLORS.length], s = stageL(st.lv), k = scaleL(st.lv);      
+    return { key: c + s + ':' + k, name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`, old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null, stage: k };
   }
   
   
@@ -6590,14 +6692,30 @@ const TCApp = (() => {
     if (!first && !grow && TCCare.on) TCCare.special(st.visit ? st.visit.kind : null);
     tidyHorses(); preloadNormal();      
   }
-  function growCheck() {                               
-    const s0 = stageOf(st.cares - 1), s1 = stageOf(st.cares), k0 = scaleOf(st.cares - 1), k1 = scaleOf(st.cares);
-    if (st.cares >= 300) {
-      st.color = (st.color + 1) % COLORS.length; st.cares = 0; st.gen = (st.gen || 1) + 1; touch();
-      msg(`🎉 お世話 300回！\n${COLOR_JA[COLORS[st.color]]}の 子が やってきたよ`, 3.6); useHorse(false, true);      
-      return;
+  
+  
+  
+  
+  let growing = false, growT = 0;      
+  const growWant = () => !!st && (st.cares >= SWITCH_AT || lvOf(st.cares) > st.lv);
+  const lotFx = () => !!(TCCare.on && TCCare.lotFx && TCCare.lotFx());      
+  const growFree = () => !growing && !busy && !resetting && !buying && !dropping && careFree() && !(TCCare.on && TCCare.S.push) && !lotFx() && !st.pend && !panelOpen() && !nameIsOpen();
+  function growStep() {
+    if (!HO || clock() < growT || !growWant() || !growFree()) return;
+    growing = true;
+    let txt;
+    if (st.cares >= SWITCH_AT) {
+      st.color = (st.color + 1) % COLORS.length; st.cares = Math.max(0, st.cares - SWITCH_AT); st.lv = lvOf(st.cares); st.gen = (st.gen || 1) + 1; st.hn = '';
+      txt = `🎉 お世話 ${SWITCH_AT}回！\n${COLOR_JA[COLORS[st.color]]}の 子が やってきたよ`;      
+    } else {
+      st.lv = lvOf(st.cares); txt = `🎉 お世話 ${st.lv * GROW}回！ 大きく 育ったよ`;      
     }
-    if (s1 !== s0 || k1 !== k0) { msg(`🎉 お世話 ${st.cares}回！ 大きく 育ったよ`, 3.2); useHorse(false, true); }      
+    touch(); save();
+    useHorse(false, true).catch(() => { }).then(() => {
+      growing = false; if (!running) return;
+      msg(txt, txt.includes('\n') ? 3.6 : 3.2); SND.se('tc_se_grow.m4a');
+      setTimeout(() => { if (TCCare.on && TCCare.cheer) TCCare.cheer(); }, 60);      
+    });
   }
 
   
@@ -6646,12 +6764,12 @@ const TCApp = (() => {
     void now;
   }
   async function startVisit(kind) {
-    st.visit = { kind, until: tnow() + VISIT_MIN * 60000, el: 0 }; st.rs = { n: 0, at: 0, el: 0 }; touch(); save();
+    st.visit = { kind, until: tnow() + VISIT_MIN * 60000, el: 0 }; st.rs = { n: 0, at: 0, el: 0 }; st.hn = ''; touch(); save();      
     await useHorse(); await syncField();
     msg(kind === 'kamisama' ? '✨ 神様馬が やってきた！' : '🌙 幻の馬が やってきた！', 3.0);
   }
   async function endVisit() {
-    st.visit = null; st.rs = { n: 0, at: 0, el: 0 }; touch(); save();
+    st.visit = null; st.rs = { n: 0, at: 0, el: 0 }; st.hn = ''; touch(); save();      
     await useHorse(); await syncField();
     msg('また 来てね… と 帰って いったよ', 2.6);
   }
@@ -6677,7 +6795,7 @@ const TCApp = (() => {
     const capped = drawLeft() < 1;
     if (!capped) capT = null; else if (capT == null) capT = t;
     const capGo = capped && t - capT >= CAP_WAIT && !(TCCare.on && TCCare.S.push);
-    if ((capGo || (rs.at && rsLeft(gms) <= 0)) && t > 3 && careFree() && !st.pend && !busy && !panelOpen() && !resetting) { resetting = true; capT = null; doReset().catch(() => { }).finally(() => { resetting = false; }); }
+    if ((capGo || (rs.at && rsLeft(gms) <= 0)) && t > 3 && careFree() && !st.pend && !busy && !panelOpen() && !resetting && !lotFx() && !growing) { resetting = true; capT = null; doReset().catch(() => { }).finally(() => { resetting = false; }); }      
   }
   let forceNext;                               
   function nextHorse() {                       
@@ -6981,6 +7099,15 @@ const TCApp = (() => {
       const S = TCCare.S; st.stock = n == null ? Math.max(st.stock, TOKEN_MAX) : Math.max(0, Math.min(TOKEN_MAX, Math.round(n))); st.stockAt = tnow(); S.stock = st.stock; S.stockBump = clock(); touch(); save(); return 'ok';
     },
     
+    
+    grow(k) {
+      if (!testOn()) return 'off';
+      if (!testFree() || growing || growWant()) return 'busy';
+      if (k === 'switch' || st.lv >= LV_N - 1) { st.cares = SWITCH_AT - 1; st.lv = LV_N - 1; } else st.cares = (st.lv + 1) * GROW - 1;
+      touch(); save(); useHorse(false, true);
+      return { cares: st.cares, at: st.cares + 1 };
+    },
+    
     ahead(min) {
       if (!testOn()) return 'off';
       stockNow(); if (st.stock >= TOKEN_MAX) return 'max';
@@ -7080,12 +7207,13 @@ const TCApp = (() => {
     if (!resetting) trashStep(gms, t);
     if (BR && !st.visit) BR.tod = tod();
     if (st.visit) st.visit.el = (+st.visit.el || 0) + dt;                                       
-    if (st.visit && visitLeft(gms) <= 0 && !busy && careFree() && !st.pend && !panelOpen() && !resetting) { resetting = true; endVisit().catch(() => { }).finally(() => { resetting = false; }); }      
+    if (st.visit && visitLeft(gms) <= 0 && !busy && careFree() && !st.pend && !panelOpen() && !resetting && !lotFx() && !growing) { resetting = true; endVisit().catch(() => { }).finally(() => { resetting = false; }); }      
     else if (!resetting) resetStep(gms, dt, t);
     if (TCCare.on) TCCare.S.vinfo = st.visit ? { kind: st.visit.kind, left: visitLeft(gms), n: Math.min(st.rs.n || 0, RESET_CARES), need: RESET_CARES, timer: rsLeft(gms), draws: Math.min(st.rs.n || 0, drawMax() || 0), max: drawMax() } : null;      
     if (resetting) {   }
     else if (!busy && field.field && field.field !== fieldName() && !frame._sw) { frame._sw = true; syncField().finally(() => { frame._sw = false; }); }
     while (later.length) { try { later.shift()(); } catch (e) { } }
+    if (!resetting) growStep();      
     if (!HO || !BR) return;
     const ZV = TCCare.on ? TCCare.view() : null;
     let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers());      
@@ -7097,6 +7225,7 @@ const TCApp = (() => {
     TCHorse.step(HO, BR, t, dt, BR.rnd);
     TCHorse.draw(HO, BR, t, { W: cvv.width, H: cvv.height, k: kk * Z, ox: cvv.width / 2 - ZX * kk * Z, oy: cvv.height / 2 - ZY * kk * Z, dry: hid });      
     if (TCCare.on) TCCare.post(t, hid);
+    hnFrame(Z, ZX, ZY, hid, dt);      
     
     const S = TCCare.S;
     if (S.stock !== st.stock) { st.stock = S.stock; touch(); }
@@ -7108,7 +7237,7 @@ const TCApp = (() => {
   }
   function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      
   function resume() {
-    if (running) return; running = true; lastT = null; lastDraw = 0; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
+    if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hnKey = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) TCCare.REC.dirty();      
   }
 
@@ -7128,7 +7257,7 @@ const TCApp = (() => {
     accrue(tnow());
     if (window.TCDrop) TCDrop.load().catch(() => { });      
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
-    await TCCare.init({ horse: HO, brain: BR, canvas: cvOv, cs, tod: tod(), bg: st.visit ? fieldName() : '', stageNo: stageOf(st.cares),
+    await TCCare.init({ horse: HO, brain: BR, canvas: cvOv, cs, tod: tod(), bg: st.visit ? fieldName() : '', stageNo: stageL(st.lv),
       lottery, onPrize, onEvent: onCareEvent, banTop: 290, dropX: 726, hiX: 580, hiY: 204, points: walletTotal, onHelp: () => { if (window.TCGuide) TCGuide.open(stage, { anim: true }); },
       onBuy: () => { if (!window.TCBuy || !buyShow()) return false; TCBuy.open(stage, BUY); return true; },      
       stockMax: TOKEN_MAX, bulk: !!st.bulk, onBulk: v => { st.bulk = !!v; touch(); save(); }, onPush: on => { st.push = !!on; touch(); save(); },
@@ -7139,12 +7268,12 @@ const TCApp = (() => {
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      
     nextTick = clock() + TICK;
     recoverBuy().catch(() => { });                     
-    SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp4.m4a']);      
+    SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp4.m4a', 'tc_se_grow.m4a']);      
   }
   async function open(opt) {
     SND.unlock();
     try {
-      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); }
+      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      
       await ready;
     } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを 開けなかったよ（' + (e && e.message || e) + '）'); return; }      
     const ld = ov.querySelector('.tcld'); if (ld) ld.remove();
@@ -7178,7 +7307,7 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
 })();
 
 ;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCApp = TCApp;

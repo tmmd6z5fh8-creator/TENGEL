@@ -201,6 +201,17 @@ ok = o.get("field") is True and o.get("n") == 5 and o.get("shown") is True and b
 print("field %s n %s shown %s target %s value %s closed %s / try record removed %s bets %s->%s -> %s" % (o.get("field"), o.get("n"), o.get("shown"), "same" if o.get("id") and o.get("target") == o.get("id") else o.get("target"),
       o.get("value"), o.get("closed"), c.get("gone"), c.get("before"), c.get("bets"), "OK" if ok else "CHECK " + json.dumps({"numpad": o, "w5Clean": c}, ensure_ascii=False)[:500]))
 '
+# 第4.252版：単勝5連勝の 予約の 欄の「🔔 結果確認のお知らせ」（選ぶ 欄 11こ・初めは 15分後・「時刻を指定する」で 時計の 欄・17:05 を 覚える・15分後に もどす・欄は カードの 中）
+NTFPY='
+import json, sys
+r = json.load(open(sys.argv[1])); o = r.get("w5Ntf") or {}
+c, b, s, t = o.get("card") or [0, 0, 0, 0], o.get("box") or [0, 0, 0, 0], o.get("sel") or [0, 0, 0, 0], o.get("time") or [0, 0, 0, 0]
+inside = b[2] > 0 and b[0] >= c[0] and b[0] + b[2] <= c[0] + c[2] + 1
+ok = o.get("has") is True and o.get("opts") == 11 and o.get("v0") == "15" and o.get("hidden0") is True and o.get("tShown") is True and t[2] >= 60 and t[3] >= 30 and s[2] >= 150 and s[3] >= 30 \
+     and o.get("tv") == "17:05" and "17:05にお知らせするよ" in (o.get("note") or "") and o.get("ls") == {"t": "17:05"} and o.get("back") == {"m": 15} and o.get("hidden1") is True and inside
+print("opts %s first %s select %sx%s time %sx%s set %s saved %s back %s in-card %s -> %s" % (o.get("opts"), o.get("v0"), s[2], s[3], t[2], t[3], o.get("tv"), o.get("ls"), o.get("back"), inside,
+      "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
+'
 # 第4.242版：ポイントの お知らせ（開く・説明書と 同じ 見た目・3つの 欄・買う ボタン 7こ・閉じる）と「やりたいレースを予約！」の テロップ（作戦会議の 下・着せ替えに 重ならない・帯の 中）
 # 第4.243版：使い方（判定の「！」は「オッズ画像から読み取る」の すぐ 右・高さの まん中が そろう〈読み取りの 行が ない 端末は なし〉・判定 4つの 欄と 絵 9まい・作戦会議 2つの 欄と 絵 5まい・
 #   お世話チャレンジ 3つの 欄と 色 8つ・いちばん 上〈z 96〉・横に はみ出さない・閉じる）
@@ -436,6 +447,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder: $(python3 -c "$RECPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio quiet: $(python3 -c "$AUDPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   w5 notify time: $(python3 -c "$NTFPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab hide: $(python3 -c "$FABPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   pt note: $(python3 -c "$PTNPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   help: $(python3 -c "$HELPPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -506,6 +518,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   care recorder (ipad): $(python3 -c "$RECPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio quiet (ipad): $(python3 -c "$AUDPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   w5 notify time (ipad): $(python3 -c "$NTFPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab hide (ipad): $(python3 -c "$FABPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   pt note (ipad): $(python3 -c "$PTNPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   help (ipad): $(python3 -c "$HELPPY" "$OUT/ipad-report-1.json" 2>&1)"
