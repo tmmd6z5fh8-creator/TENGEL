@@ -499,11 +499,12 @@ if (window.__NATIVE) (function () {
     });
   }
   // 長い辺を max px（ふつう2000）までに縮めてJPEGにする（文字は読めるまま、送る量と料金をおさえる）
+  //   第4.255版（2回目）：max に 関数（はば, 高さ → 倍率）も わたせる（アプリ版の 読み取り：ocrScale）
   function toJpeg(file, max, q) {
     return loadImage(file).then(function (im) {
       var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
       if (!w || !h) throw { code: 'image_rejected' };
-      var k = Math.min(1, (max || 2000) / Math.max(w, h)), c = document.createElement('canvas');
+      var k = typeof max === 'function' ? max(w, h) : Math.min(1, (max || 2000) / Math.max(w, h)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
       var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
       return c.toDataURL('image/jpeg', q || 0.9).split(',')[1];
@@ -575,9 +576,13 @@ if (window.__NATIVE) (function () {
   // アプリ版：画像の文字はこの端末の中で読む（AppleのVision。APIキーも料金もいらない・どこにも送らない）。表の組み立ては ocr_local.js
   // 画像（1〜3枚）→ 読めた文字と位置（画像ごと）
   //   log（第4.228版・オッズの 画面 だけ）：あれば 読めなかった 馬番の 所を 読み直す（fixGaps）。log に 数を 入れる
+  // 第4.255版（2回目）：読み取りの 画像の 大きさ。長い 辺 2600 まで（今まで どおり）。ただし はば 1600・高さ 4000 までの 縦に 長い 画像
+  //   （三連複と 三連単が 1まいに 入った 画面・大きい iPhone の スクショ など）は 元の 大きさの まま
+  //   （GitHub の Mac run 236：1170×3879 の 画面を 784×2600 に 小さく したら、三連単の 表の 色の 四角の 数字を 3つ 読まなかった）
+  function ocrScale(w, h) { var L = Math.max(w, h), S = Math.min(w, h); return Math.min(1, Math.max(2600 / L, Math.min(1600 / S, 4000 / L))); }
   function readAllLocal(files, log) {
     if (!window.TengelOCR) return Promise.reject({ code: 'ocr_failed', message: 'no parser' });
-    return Promise.all(files.map(function (f) { return toJpeg(f, 2600, 0.92); })).then(function (imgs) {
+    return Promise.all(files.map(function (f) { return toJpeg(f, ocrScale, 0.92); })).then(function (imgs) {
       var one = function (i) {
         if (i >= imgs.length) return Promise.resolve([]);
         return window.TengelNative.readText(imgs[i]).then(function (r) {

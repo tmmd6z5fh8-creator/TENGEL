@@ -660,14 +660,15 @@
       var pick = function (x) { return x ? { combo: x.combo, odds: x.odds } : null; };
       var at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000, Math.round(l.w * 1000) / 1000, Math.round(l.h * 1000) / 1000]; };
       var b64 = function (x) { return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(x); }); };
-      var rt = await TengelNative.readText(await b64(f.n_spat_tri));
+      var rt = await TengelNative.readText(await b64(f.n_spat_tri)), rx = await TengelNative.readText(await b64(f.n_spat_trx));      // 第4.255版・2回目：三連複の 下の 三連単の 表の 字も
       var dt = await S.json('', { images: [f.n_spat_tri] }), dx = await S.json('', { images: [f.n_spat_trx] }), da = await S.json('', { images: [f.n_spat_top, f.n_spat_tan, f.n_spat_tri] });
       var hs = da.horses || [], tan = function (n) { var h = hs.find(function (x) { return x.no === n; }); return h ? h.tan : null; };
       return { tri: { s1: pick(dt.s1), s5: pick(dt.s5), s10: pick(dt.s10), tri: dt._tri || null, re: dt._re && dt._re.fix || null },
         trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10), re: dx._re && dx._re.fix || null },
         all: { venue: da.venue, r: da.r, date: da.date, start: da.start, dist: da.dist, surface: da.surface, n: da.n, baba: da.baba, closed: da.closed || null, horses: hs.length, t2: tan(2), t11: tan(11),
                s1: pick(da.s1), s5: pick(da.s5), s10: pick(da.s10), re: da._re && da._re.fix || null },      // 第4.255版・2回目：白い 四角（re.box）
-        lines: (rt && rt.lines || []).filter(function (l) { return l.y > 0.24 && l.y < 0.76; }).map(at).slice(0, 90) };
+        lines: (rt && rt.lines || []).filter(function (l) { return l.y > 0.24 && l.y < 0.76; }).map(at).slice(0, 90),
+        xlines: (rx && rx.lines || []).filter(function (l) { return l.y > 0.53 && l.y < 0.86; }).map(at).slice(0, 90), xsize: rx ? [rx.w, rx.h] : null };
     });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る

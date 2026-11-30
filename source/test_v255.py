@@ -68,7 +68,7 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True
                env=dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, HIST='hist_280.json', DROP='', TARGET='app'))
 pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read()
 os.makedirs(os.path.join(SRV, 'APP', '__t'))
-for _n in ('n_spat_top', 'n_spat_tan', 'n_spat_tri'): shutil.copy(f'testdata/ocr/{_n}.jpg', os.path.join(SRV, 'APP', '__t', _n + '.jpg'))      # ③ の 画像（架空の 見本）
+for _n in ('n_spat_top', 'n_spat_tan', 'n_spat_tri', 'n_spat_trx'): shutil.copy(f'testdata/ocr/{_n}.jpg', os.path.join(SRV, 'APP', '__t', _n + '.jpg'))      # ③ の 画像（架空の 見本）
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
@@ -247,6 +247,24 @@ try:
         o4 = pg.evaluate(SJ, [['n_spat_tri'], [LA]])
         check((o4['box'] or {}).get('why') == 'n' and (o4['box'] or {}).get('set') == 0,
               f'頭数が わからず「2」の 色の 四角も ない → 15頭 までか わからない ので 直さない（{o4["box"]}・1位 {o4["s1"]}）')
+        # 縦に 長い 画像（1170×3879）は 小さく しないで 読む（GitHub の Mac run 236：784×2600 に 小さく したら 三連単の 色の 四角の 数字を 3つ 読まなかった）。
+        #   ふつうの スクショは そのまま・大きい 写真（4032×3024）は 今まで どおり 長い 辺 2600
+        SZ = """async () => { const T = window.TengelNative, orig = T.readText, got = [];
+          T.readText = function (b64, opt) { if (!opt) got.push(b64); return orig.apply(this, arguments); };
+          try {
+            const S = await window.claude.use('sample'), fs = [];
+            for (const n of ['n_spat_trx', 'n_spat_tri']) { const r = await fetch('__t/' + n + '.jpg', { cache: 'no-store' }); fs.push(new File([await r.blob()], n + '.jpg', { type: 'image/jpeg' })); }
+            const c = document.createElement('canvas'); c.width = 4032; c.height = 3024; const g = c.getContext('2d'); g.fillStyle = '#eee'; g.fillRect(0, 0, 4032, 3024);
+            fs.push(new File([await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8))], 'photo.jpg', { type: 'image/jpeg' }));
+            window.__ocrLines = [[], [], []]; window.__ocrCrop = null; await S.json('', { images: fs }).catch(() => null);
+          } finally { T.readText = orig; }
+          const dim = b => new Promise(ok => { const im = new Image(); im.onload = () => ok([im.naturalWidth, im.naturalHeight]); im.onerror = () => ok(null); im.src = 'data:image/jpeg;base64,' + b; });
+          return Promise.all(got.map(dim)); }"""
+        sz = pg.evaluate(SZ)
+        check(sz == [[1170, 3879], [1170, 2532], [2600, 1950]], f'読む 画像の 大きさ：縦に 長い 画像（1170×3879）は 小さく しない・ふつうの スクショは そのまま・大きい 写真は 長い 辺 2600（{sz}）')
+        check("function ocrScale(w, h) { var L = Math.max(w, h), S = Math.min(w, h); return Math.min(1, Math.max(2600 / L, Math.min(1600 / S, 4000 / L))); }" in shim
+              and 'return toJpeg(f, ocrScale, 0.92);' in shim and "var k = typeof max === 'function' ? max(w, h) : Math.min(1, (max || 2000) / Math.max(w, h))" in shim,
+              'pwa_shim.js：ocrScale（はば 1600・高さ 4000 までは 元の 大きさ）・Web版の 読み取り（toJpeg(f)：長い 辺 2000）は かわらない')
         # 画面：「読めなかった：3連単5位の組番」
         tab(pg, 'judge'); pg.wait_for_timeout(400)
         pg.evaluate("(L) => { window.__ocrLines = [L]; window.__ocrRe = []; window.__ocrCrop = null; document.getElementById('ocrMsg').textContent = ''; }", L16)
