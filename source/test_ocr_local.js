@@ -532,11 +532,43 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
     const rk = n => l => !(l.text === String(n) && l.x < 0.12);
     const dR = O.parse([TRI.filter(rk(1))]);
     check(want(dR), `三連単：1位の「1」が 読めない → 表の 並びで 1位（${S(dR.s1)}・${JSON.stringify(dR._tri)}）`);
-    // 四角の 数が 1つ 読めない（1位の 行の 白い「1」）→ その 行は 使わない（「1-10-2」の ように まちがえて 読まない）
+    // 四角の 数が 1つ 読めない（1位の 行の 白い「1」）→ 組番は 出さない（「1-10-2」の ように まちがえて 読まない）。第4.255版・2回目：列の 位置で 読むので 1位の オッズは 使う
     const r1 = byRow(TRI).filter(r => r.some(l => l.text === '48.4'))[0], miss = r1.filter(isBox).pop();
     const L1 = TRI.filter(l => l !== miss), d1 = O.parse([L1]);
-    check(d1.s1 === null && S(d1.s5) === '1-2-10/66.1' && O.triSpots(L1).length === 1,
-      `三連単：1位の 行の 四角が 1つ 読めない → その 行は 使わない（1位 ${S(d1.s1)}・5位 ${S(d1.s5)}）・読み直しの 所に なる（${O.triSpots(L1).length}）`);
+    check(S(d1.s1) === 'null/48.4' && S(d1.s5) === '1-2-10/66.1' && S(d1.s10) === '10-2-7/82.5' && O.triSpots(L1).length === 0,
+      `三連単：1位の 行の 四角が 1つ 読めない → 1位は オッズ だけ（組番なし：${S(d1.s1)}）・5位 ${S(d1.s5)}・1位の 行は ある ので 読み直さない（${O.triSpots(L1).length}）`);
+    // 第4.255版・2回目：GitHub の Mac（CI run 235）で 本物の Vision が この 見本の 表を 読んだ 字（n_spat_tri_vision.json）
+    //   矢印は「→」に 読めた。白い 四角の「1」を 4つ 読まなかった（3位・5位・6位・7位）・4位の 白い「1」を 枠線ごと「11」と 読んだ・2位 6位 7位の 順位を 読まなかった
+    //   前の 読み方：5位の 行（「5 → 2 → 10」）を 5-2-10 と 読み かけて 5位が 読めなかった
+    {
+      const V = load('n_spat_tri_vision'), dv = O.parse([V]), ov = O.parseOne(V);
+      check(S(dv.s1) === '10-2-1/48.4' && S(dv.s5) === 'null/66.1' && S(dv.s10) === '10-2-7/82.5' && ov.tri.grid === 'arrow' && ov.tri.holes === 4,
+        `本物の Vision の 字：列の 位置で 読む（${ov.tri.grid}）→ 1位 ${S(dv.s1)}・5位 ${S(dv.s5)}（1着の 白い 四角が 読めない → 組番なし・5-2-10 に しない）・10位 ${S(dv.s10)}・組番なし ${ov.tri.holes}行`);
+      const T = O.triCells(V), cell = (rank, j) => { const r = T.rows.find(r => Math.abs(r.y - [0, 0.329, 0.374, 0.419, 0.465, 0.508, 0.555, 0.600, 0.644, 0.689, 0.734][rank]) < 0.01); return r ? r.cells[j] : null; };
+      const holes = [[3, 2], [5, 0], [6, 0], [7, 1]].every(([r, j]) => cell(r, j) && cell(r, j).v === null && cell(r, j).li === -1);
+      const c11 = cell(4, 1), xs = [0, 1, 2].map(j => cell(5, j).x);
+      check(T && T.rows.length === 10 && T.by === 'arrow' && Math.abs(T.g - 0.017) < 0.002 && holes && c11 && c11.v === 11 && c11.li >= 0 && V[c11.li].text === '11'
+        && Math.abs(xs[0] - 0.289) < 0.01 && Math.abs(xs[1] - 0.439) < 0.01 && Math.abs(xs[2] - 0.591) < 0.01,
+        `白い 四角を 見る 所（triCells）：10行・字の 高さ ${T && T.g}・読めなかった 四角 4つ（列の まん中 ${xs.map(v => v.toFixed(3))}）・4位の「11」（${V[c11.li].text}）`);
+      const fx = [[3, 2], [4, 1], [5, 0], [6, 0], [7, 1]].map(([r, j]) => { const c = cell(r, j), row = T.rows.find(x => x.cells[j] === c); return c.v == null ? { li: -1, x: c.x, y: row.y, h: row.h, v: 1 } : { li: c.li, v: 1 }; });
+      const VF = O.triFix(V, fx), df = O.parse([VF]), of = O.parseOne(VF);
+      check(want(df) && of.tri.holes === 0 && VF.length === V.length + 4, `白い 四角を「1」に（読めなかった 4つを 足す・「11」を 直す）→ 1位 ${S(df.s1)}・5位 ${S(df.s5)}・10位 ${S(df.s10)}・組番なし ${of.tri.holes}行`);
+      const dc = O.parse([O.triFix(V, [{ li: cell(1, 2).li, v: null }])]);
+      check(S(dc.s1) === 'null/48.4' && S(dc.s10) === '10-2-7/82.5', `色の 四角なのに「1」と 読んだ 所を 消す → その 行は 組番なし（1位 ${S(dc.s1)}）`);
+      // 矢印が 読めない（数の 位置の かたまりで 列を 決める）＋ 白い「1」が 読めない
+      const NA = V.filter(l => l.text !== '→'), dn = O.parse([NA]), on = O.parseOne(NA);
+      check(S(dn.s1) === '10-2-1/48.4' && S(dn.s5) === 'null/66.1' && S(dn.s10) === '10-2-7/82.5' && on.tri.grid === 'num',
+        `本物の Vision の 字から 矢印を ぬく → 数の 位置で 列（${on.tri.grid}）→ 1位 ${S(dn.s1)}・5位 ${S(dn.s5)}・10位 ${S(dn.s10)}`);
+      const tn = O.triCells(NA);
+      check(tn && tn.rows.length === 10 && [0, 1, 2].every(j => Math.abs(tn.rows[4].cells[j].x - xs[j]) < 0.012), `矢印なしでも 四角の 所は 同じ（${tn && tn.rows[4].cells.map(c => c.x.toFixed(3))}）`);
+    }
+    // 馬単の 表（矢印 1つ）・見出し なし → 3連単に しない
+    {
+      const Wm = (t, x, y, w) => ({ text: t, x, y, w, h: 0.016 });
+      const U = [Wm('馬単オッズ', 0.1, 0.2, 0.3)].concat([[1, 2, 10, '12.3'], [2, 10, 2, '15.0'], [3, 2, 1, '18.8'], [4, 1, 2, '20.1']].flatMap(([k, a, b, o], i) => {
+        const y = 0.25 + 0.04 * i; return [Wm(String(k), 0.07, y, 0.02), Wm(String(a), 0.3, y, 0.03), Wm('→', 0.36, y, 0.05), Wm(String(b), 0.45, y, 0.03), Wm(o, 0.82, y, 0.06)]; }));
+      check(O.parse([U]).s1 === null && O.parse([U.slice(1)]).s1 === null, `馬単の 表（「1 | 2 → 10 | 12.3」）→ 3連単に しない（見出しあり ${S(O.parse([U]).s1)}・なし ${S(O.parse([U.slice(1)]).s1)}）`);
+    }
     // 三連複の 表が 上に ある 画面
     const dx = O.parse([load('n_spat_trx')]);
     check(want(dx), `三連複の 表の 下に 三連単 → 三連単の 表 だけ（${S(dx.s1)}・${S(dx.s5)}・${S(dx.s10)}）`);

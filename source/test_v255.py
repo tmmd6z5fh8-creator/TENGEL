@@ -38,10 +38,18 @@ check("('WIN5', '単勝5連勝', 69)" in tgt, 'app_target.py：WIN5 → 単勝5�
 
 print('■ ② 南関東の 公式アプリの 三連単（コード）')
 check("var SEC_RE = /単勝|複勝|枠複|枠連|枠単|馬複|馬連|馬単|ワイド|[3三]連複|[3三]連単/g;" in ocr and 'function secs(rs)' in ocr and 'function triLoose(tk)' in ocr
-      and "if (has3 ? sec[ri] !== '3連単' : sec[ri] === '3連複') return;" in ocr and "if (!x && sec[ri] === '3連単') x = triLoose(r.toks);" in ocr
+      and "if (has3 ? sec[ri] !== '3連単' : sec[ri] === '3連複') return;" in ocr and "if (!x && !G && sec[ri] === '3連単') x = triLoose(r.toks);" in ocr
       and "list = list.filter(function (x) { return x.n !== 3 || Math.abs(x.x0 - cx) > 0.05; });" in ocr
       and "if (hasTan && sec[ri] && sec[ri] !== '単勝' && sec[ri] !== '複勝') return;" in ocr and '⟶' in ocr and "[ー一]" in ocr,
       'ocr_local.js：券種の 見出しで 表を 区切る・3連単の 見出しの 下は 区切りなしでも 読む（順位の 列で 数が 足りない 行は 使わない）・長い 矢印／罫線／漢字の「一」・単勝の 表に 組の 表を まぜない')
+shim = rd('pwa_shim.js')
+check('function triGrid(rs, sec, nmax) {' in ocr and 'function gridCols(G, arrowsOnly) {' in ocr and "return { b: [a - d, a, b, b + d], by: 'arrow' };" in ocr and "return { b: [cs[0] - p, cs[0] + p, cs[1] + q, cs[2] + q], by: 'num' };" in ocr
+      and 'var x = gm[ri] || triRow(r.toks);' in ocr and 'function triCells(lines) {' in ocr and 'function triFix(lines, fixes) {' in ocr and 'triCells: triCells, triFix: triFix' in ocr,
+      'ocr_local.js（2回目）：3連単の 表を 列の 位置で 読む（矢印の 列 2つ・なければ 数の 位置の かたまり）・欠けた 行は 組番なし・白い 四角を 見る 所（triCells）と 直し（triFix）')
+check('function boxKind(P, x, y, g) {' in shim and 'function boxFix(all, d, log) {' in shim and 'var p = boxFix(all, d, log);' in shim and "if (!(n >= 2) && c2 < 2) { B.why = 'n'; return d; }" in shim
+      and "if (!O.triCells || !O.triFix || n > 15 || nh > 15) return Promise.resolve(d);" in shim and "{ B.why = 'kind'; return d; }" in shim and '.catch(function () { return d; });' in shim,
+      'pwa_shim.js：画像の 四角の 色（白い 四角＝1番：15頭 まで・枠の 色の 表 だけ）で 読めなかった「1」を 入れる・「11」を 直す（3連単1位の 読み直しの 前）')
+check("if (NATIVE_APP && !o.combo) miss.push(`${lab}の組番`);" in src, 'src.html：オッズは 読めて 組番が 読めない →「読めなかった：3連単5位の組番」（App Store版）')
 check(all(f"'{n}'" in mock for n in ('n_spat_top', 'n_spat_tan', 'n_spat_tri', 'n_spat_trx')) and all(os.path.exists(f'testdata/ocr/{n}.{e}') and os.path.exists(f'ios/ci/ocr/{n}.jpg')
       for n in ('n_spat_top', 'n_spat_tan', 'n_spat_tri', 'n_spat_trx') for e in ('jpg', 'json')) and '大井' in mock and 'SPAT' not in mock.upper().replace('N_SPAT', '').replace('SPAT_', ''),
       '架空の 画面 n_spat_*（make_mock.py → testdata/ocr・ios/ci/ocr）：アプリの 名前は 入れない')
@@ -49,7 +57,7 @@ check("await step(R, 'ocrspat', async function () {" in st and "\nSPATPY='" in r
 r = subprocess.run(['node', 'test_ocr_local.js'], capture_output=True, text=True, timeout=900)
 nok = r.stdout.count('✅'); nng = r.stdout.count('❌')
 check(r.returncode == 0 and nng == 0 and '三連単（矢印が 字に ならない）→ 1位 10-2-1/48.4' in r.stdout and '三連複の 表の 下に 三連単 → 三連単の 表 だけ' in r.stdout,
-      f'test_ocr_local.js：{nok} ✅・{nng} ❌（南関東の 公式アプリの 三連単・矢印の 字・枠線・三連複の 表）')
+      f'test_ocr_local.js：{nok} OK・{nng} NG（南関東の 公式アプリの 三連単・矢印の 字・枠線・三連複の 表）')
 
 print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
 from playwright.sync_api import sync_playwright
@@ -59,6 +67,8 @@ subprocess.run(['node', 'build.js'], check=True, stdout=subprocess.DEVNULL)
 subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True, stdout=subprocess.DEVNULL,
                env=dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, HIST='hist_280.json', DROP='', TARGET='app'))
 pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read()
+os.makedirs(os.path.join(SRV, 'APP', '__t'))
+for _n in ('n_spat_top', 'n_spat_tan', 'n_spat_tri'): shutil.copy(f'testdata/ocr/{_n}.jpg', os.path.join(SRV, 'APP', '__t', _n + '.jpg'))      # ③ の 画像（架空の 見本）
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
@@ -209,6 +219,50 @@ try:
         # 狭い 画面
         pg.set_viewport_size({'width': 320, 'height': 700}); pg.wait_for_timeout(300); rn = pg.evaluate(RECS)
         check(rn['sw'] <= rn['iw'], f'幅 320：横に はみ出さない（{rn["sw"]}/{rn["iw"]}）')
+        pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(300)
+
+        print('■ ③ 三連単の 表の 白い 四角（第4.255版・2回目：GitHub の Mac で 本物の Vision が 読んだ 字 ＋ 架空の 見本の 画像）')
+        # 本物の Vision の 字（n_spat_tri_vision.json）：白い「1」を 4つ 読まない・4位の 白い「1」を「11」・順位 3つ 読まない → 画像の 四角の 色で 1番を 入れる
+        LV = json.load(open('testdata/ocr/n_spat_tri_vision.json', encoding='utf8'))['lines']
+        LTOP, LTAN = [json.load(open(f'testdata/ocr/{n}.json', encoding='utf8'))['lines'] for n in ('n_spat_top', 'n_spat_tan')]
+        SJ = """async ([names, lines]) => { const S = await window.claude.use('sample'), fs = [];
+          for (const n of names) { const r = await fetch('__t/' + n + '.jpg', { cache: 'no-store' }); fs.push(new File([await r.blob()], n + '.jpg', { type: 'image/jpeg' })); }
+          window.__ocrLines = lines; window.__ocrRe = []; window.__ocrCrop = null;
+          const d = await S.json('', { images: fs }); const P = x => x ? (x.combo || '') + '/' + x.odds : null;
+          return { s1: P(d.s1), s5: P(d.s5), s10: P(d.s10), n: d.n, box: d._re && d._re.fix && d._re.fix.box || null, crops: window.__ocrRe.length }; }"""
+        o1 = pg.evaluate(SJ, [['n_spat_tri'], [LV]])
+        print('   ', o1)
+        bx = o1['box'] or {}
+        check(o1['s1'] == '10-2-1/48.4' and o1['s5'] == '1-2-10/66.1' and o1['s10'] == '10-2-7/82.5' and bx.get('set') == 5 and bx.get('cut') == 0
+              and bx.get('n') == 30 and bx.get('color') == 22 and bx.get('white') == 1 and bx.get('one') == 3,
+              f'三連単の 画像 だけ（頭数なし：「2」の 色の 四角で 15頭 までと わかる）→ 白い 四角 5つを 1番に（読めなかった 4つ・「11」1つ）→ 5位 {o1["s5"]}（{bx}）')
+        o2 = pg.evaluate(SJ, [['n_spat_top', 'n_spat_tan', 'n_spat_tri'], [LTOP, LTAN, LV]])
+        check(o2['s1'] == '10-2-1/48.4' and o2['s5'] == '1-2-10/66.1' and o2['s10'] == '10-2-7/82.5' and o2['n'] == 12 and (o2['box'] or {}).get('set') == 5,
+              f'3枚 いっしょ（12頭）→ 5位 {o2["s5"]}（{o2["box"]}）')
+        L16 = LV + [{'text': 'ダート2000m 16頭', 'x': 0.3, 'y': 0.05, 'w': 0.4, 'h': 0.016}]
+        o3 = pg.evaluate(SJ, [['n_spat_tri'], [L16]])
+        check(o3['n'] == 16 and o3['s5'] == '/66.1' and o3['s1'] == '10-2-1/48.4' and o3['s10'] == '10-2-7/82.5' and not o3['box'],
+              f'16頭（1枠に 2頭：白い 四角が 1番とは 決まらない）→ 四角の 色は 見ない・5位は オッズ だけ（{o3["s5"]}・{o3["box"]}）')
+        LA = [l for l in LV if l['text'] != '2' or l['x'] < 0.15]       # 順位 以外の「2」（黒い 四角）を ぜんぶ 読めなかった ことに する（頭数も わからない）
+        o4 = pg.evaluate(SJ, [['n_spat_tri'], [LA]])
+        check((o4['box'] or {}).get('why') == 'n' and (o4['box'] or {}).get('set') == 0,
+              f'頭数が わからず「2」の 色の 四角も ない → 15頭 までか わからない ので 直さない（{o4["box"]}・1位 {o4["s1"]}）')
+        # 画面：「読めなかった：3連単5位の組番」
+        tab(pg, 'judge'); pg.wait_for_timeout(400)
+        pg.evaluate("(L) => { window.__ocrLines = [L]; window.__ocrRe = []; window.__ocrCrop = null; document.getElementById('ocrMsg').textContent = ''; }", L16)
+        pg.set_input_files('#ocrFile', [os.path.join('testdata', 'ocr', 'n_spat_tri.jpg')])
+        pg.wait_for_function("() => (document.getElementById('ocrMsg').innerText || '').includes('読み取った')", timeout=20000); pg.wait_for_timeout(1200)
+        m16 = pg.evaluate("() => ({ msg: document.getElementById('ocrMsg').innerText, f: JSON.parse(localStorage.getItem('tengel.form') || '{}') })")
+        f16 = m16['f']
+        check('読めなかった：' in m16['msg'] and '3連単5位の組番' in m16['msg'] and '3連単1位の組番' not in m16['msg'] and f16.get('s5') == '66.1' and f16.get('s5combo') == ''
+              and f16.get('s1combo') == '10-2-1' and f16.get('s10combo') == '10-2-7',
+              f'オッズは 読めて 組番が 読めない → 5位の オッズは 入れて「読めなかった：…3連単5位の組番」（{m16["msg"][:90]!r}）')
+        pg.evaluate("(L) => { window.__ocrLines = [L]; document.getElementById('ocrMsg').textContent = ''; }", LV)
+        pg.set_input_files('#ocrFile', [os.path.join('testdata', 'ocr', 'n_spat_tri.jpg')])
+        pg.wait_for_function("() => (document.getElementById('ocrMsg').innerText || '').includes('読み取った')", timeout=20000); pg.wait_for_timeout(1200)
+        mv = pg.evaluate("() => ({ msg: document.getElementById('ocrMsg').innerText, f: JSON.parse(localStorage.getItem('tengel.form') || '{}') })")
+        check('組番' not in mv['msg'] and mv['f'].get('s5') == '66.1' and mv['f'].get('s5combo') == '1-2-10' and mv['f'].get('s1') == '48.4' and mv['f'].get('s10combo') == '10-2-7',
+              f'白い 四角を 1番に → 入力欄 3連単5位 {mv["f"].get("s5")}（{mv["f"].get("s5combo")}）・「読めなかった」に 組番なし')
         check(not errs, f'ページの エラー なし（{errs[:2]}）')
         b.close()
 finally:

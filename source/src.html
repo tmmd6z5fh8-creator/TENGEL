@@ -2211,8 +2211,9 @@ function ocrPick(d) {
   }
   for (const [k, lab] of [['s1', '3連単1位'], ['s5', '3連単5位'], ['s10', '3連単10位']]) {
     const o = d[k]; const v = o && N(o.odds);
-    if (v) { f[k] = String(v); f[k + 'combo'] = o.combo ? String(o.combo) : ''; got.push(lab); } else miss.push(lab);
+    if (v) { f[k] = String(v); f[k + 'combo'] = o.combo ? String(o.combo) : ''; got.push(lab); if (NATIVE_APP && !o.combo) miss.push(`${lab}の組番`); } else miss.push(lab);
   }
+  // ↑ 第4.255版（App Store版）：オッズは 読めたが 組番が 読めなかった（3連単の 表の 四角が 1つ 読めなかった など）→「読めなかった：3連単5位の組番」（手で 入れて もらう。組番は 記録 だけに 使う）
   // 第4.170版（まさちゃん 2026/11/14「名前は読み込んだ画像から割り出せる？」）：画像に 写って いた 馬の 名前（馬番ごと）を 入力と いっしょに 持つ（App Store版 だけ・この 端末の 中 だけ）。
   //   前の 名前を 引きつぐ（重ねる）のは、前の 名前が いまの 入力の もの（namesFit）で、この 読み取りで 単勝の 表が 入れかわって いない とき：
   //     同じ レースの 2まい目（3連単の 人気順 など 単勝の 表の ない 写真。見出しで R が はじめて 入っても 同じ レース）・同じ オッズの 読み直し

@@ -39,10 +39,12 @@
   }
   // 行（同じ高さに並んでいる文字）にまとめる
   function rows(lines) {
-    var items = (lines || []).filter(function (l) { return l && l.text != null && norm(l.text); }).map(function (l) {
+    // li＝lines の 何番目か（第4.255版：3連単の 表の 白い 四角の 読み直し〈triCells・triFix〉で 使う）
+    var items = (lines || []).map(function (l, li) {
+      if (!(l && l.text != null && norm(l.text))) return null;
       var h = +l.h || 0.01;
-      return { text: norm(l.text), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: h, yc: (+l.y || 0) + h / 2 };
-    }).sort(function (a, b) { return a.yc - b.yc; });
+      return { text: norm(l.text), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: h, yc: (+l.y || 0) + h / 2, li: li };
+    }).filter(Boolean).sort(function (a, b) { return a.yc - b.yc; });
     var out = [];
     items.forEach(function (it) {
       var r = out.length ? out[out.length - 1] : null;
@@ -57,7 +59,7 @@
         var ts = tokens(i.text), joined = ts.join(' '), len = Math.max(1, joined.length), off = 0;
         ts.forEach(function (t) {
           var x = i.x + i.w * off / len, xe = i.x + i.w * (off + t.length) / len;
-          r.toks.push({ t: t, k: kind(t), x: x, xe: xe }); off += t.length + 1;
+          r.toks.push({ t: t, k: kind(t), x: x, xe: xe, li: i.li, one: ts.length === 1, h: i.h, yc: i.yc }); off += t.length + 1;
         });
       });
     });
@@ -545,21 +547,95 @@
     var n = ints.length;
     return { combo: ints.slice(n - 3).map(function (q) { return q.v; }), rank: n === 4 ? ints[0].v : null, odds: odds, x0: ints[0].x, n: n };
   }
-  function triList(rs) {
-    var list = [], sec = secs(rs), has3 = sec.indexOf('3連単') >= 0;
+  // ---- 3連単の 表を 列の 位置で 読む（第4.255版・2回目：triGrid）----
+  //   GitHub の Mac（Apple の 文字認識）で 南関東の 公式アプリの 形の 三連単の 表（架空の 見本）を 読んで わかった こと：
+  //   ・あいだの「→」は 読める。白い 四角（1枠＝1番）の「1」は 読まない ことが ある・四角の 枠線ごと「11」と 読む ことが ある。細い 順位の 数も 読まない ことが ある
+  //   ・数の 並び だけで 読むと、1着が 欠けた 行（「5 → 2 → 10」）の 順位が 組番に まざる（5-2-10 に なる）
+  //   → 表の 列（順位・1着・2着・3着）の 位置を 表 全体から 決めて、数を 列に 分ける。欠けた 列が ある 行は 組番を 出さない（順位と オッズは 使う）
+  //     列の 位置：矢印の 列が 2つ あれば その 位置（1着＝1つ目の 矢印の 左・2着＝あいだ・3着＝2つ目の 右・順位＝その もっと 左）。
+  //     なければ 数の 位置の かたまり（4つ＝順位＋同じ 間かくの 3つ・3つ＝同じ 間かくの 3つ）。わからない ときは 使わない（今まで どおり）
+  //   使う 行：3連単の 見出しの 下の「[順位] 数 [→] 数 [→] 数 オッズ」の 行（組番が 1つの 字〈6-2-10〉の 行・名前の ある 行は 今まで どおり）。
+  //   見出しの ない 画像は、矢印の 列が 2つ ある 表 だけ
+  function gridRow(r) {
+    var ints = [], dashes = [], odds = null, bad = false;
+    r.toks.forEach(function (t) {
+      if (bad) return;
+      if (odds != null) { if (t.k === 'int' || t.k === 'dec') bad = true; return; }      // オッズの 右に 数 → この 表の 行では ない
+      var c = (t.x + t.xe) / 2;
+      if (t.k === 'dec') { odds = num(t.t); return; }
+      if (/^\d{1,4},\d$/.test(t.t)) { odds = +t.t.replace(',', '.'); return; }
+      if (t.k === 'int') { ints.push({ v: +t.t, c: c, t: t }); return; }
+      if (t.k === 'dash' || /^[-~一ー]+$/.test(t.t)) { dashes.push(c); return; }
+      if (RANK_SFX.test(t.t) || TRI_JUNK.test(t.t)) return;
+      bad = true;
+    });
+    if (bad || odds == null || !(odds >= 1) || !ints.length || ints.length > 5) return null;
+    return { ints: ints, dashes: dashes, odds: odds };
+  }
+  // 1つの 向きの かたまり（並べて、間が gap より 大きい 所で 切る）→ [{ c: まん中, n: 数 }]
+  function clus(vs, gap) {
+    var s = vs.slice().sort(function (a, b) { return a - b; }), out = [];
+    s.forEach(function (v) { var g = out[out.length - 1]; if (g && v - g.e <= gap) { g.v.push(v); g.e = v; } else out.push({ v: [v], e: v }); });
+    return out.map(function (g) { return { c: med(g.v), n: g.v.length }; });
+  }
+  // 列の さかい：b＝[1着の 左, 1着と 2着, 2着と 3着, 3着の 右]（順位は b[0] より 左）
+  function gridCols(G, arrowsOnly) {
+    var need = Math.max(2, Math.ceil(0.3 * G.length)), D = [], I = [];
+    G.forEach(function (g) { D = D.concat(g.dashes); g.ints.forEach(function (q) { I.push(q.c); }); });
+    var dc = clus(D, 0.03).filter(function (k) { return k.n >= need; });
+    if (dc.length === 2 && dc[1].c - dc[0].c >= 0.04) { var a = dc[0].c, b = dc[1].c, d = b - a; return { b: [a - d, a, b, b + d], by: 'arrow' }; }
+    if (arrowsOnly) return null;
+    var cs = clus(I, 0.035).filter(function (k) { return k.n >= need; }).map(function (k) { return k.c; });
+    var even = function (c) { var p = c[1] - c[0], q = c[2] - c[1]; return p >= 0.04 && q >= 0.04 && p / q > 0.7 && p / q < 1.43; };
+    if (cs.length === 4 && even(cs.slice(1))) cs = cs.slice(1);
+    else if (!(cs.length === 3 && even(cs))) return null;
+    var p = (cs[1] - cs[0]) / 2, q = (cs[2] - cs[1]) / 2;
+    return { b: [cs[0] - p, cs[0] + p, cs[1] + q, cs[2] + q], by: 'num' };
+  }
+  function gridFit(g, B, nmax) {
+    var rk = [], sl = [[], [], []], out = false;
+    g.ints.forEach(function (q) {
+      if (q.c < B[0]) { rk.push(q); return; }
+      for (var j = 0; j < 3; j++) if (q.c < B[j + 1]) { sl[j].push(q); return; }
+      out = true;
+    });
+    if (out) return null;                              // 3着の 列より 右に 数 → この 表の 行では ない
+    var vals = sl.map(function (a) { return a.length === 1 && a[0].v >= 1 && a[0].v <= nmax ? a[0].v : null; });
+    var full = vals.every(function (v) { return v != null; }) && new Set(vals).size === 3;
+    return { rank: rk.length === 1 ? rk[0].v : null, combo: full ? vals : null, odds: g.odds, vals: vals, slots: sl, grid: true };
+  }
+  function triGrid(rs, sec, nmax) {
+    var has3 = sec.indexOf('3連単') >= 0, any = sec.some(Boolean), G = [];
+    rs.forEach(function (r, ri) {
+      if (has3 ? sec[ri] !== '3連単' : any) return;
+      var g = gridRow(r); if (g) { g.ri = ri; G.push(g); }
+    });
+    if (G.length < 3) return null;
+    var C = gridCols(G, !has3); if (!C) return null;
+    var out = [];
+    G.forEach(function (g) { var f = gridFit(g, C.b, nmax || 18); if (f) { f.ri = g.ri; out.push(f); } });
+    var cnt = function (f) { return f.vals.filter(function (v) { return v != null; }).length; };
+    if (out.filter(function (f) { return cnt(f) >= 2; }).length < 3) return null;
+    return { rows: out, b: C.b, by: C.by };
+  }
+  function triList(rs, nmax) {
+    var list = [], sec = secs(rs), has3 = sec.indexOf('3連単') >= 0, G = triGrid(rs, sec, nmax), gm = {};
+    if (G) G.rows.forEach(function (f) { gm[f.ri] = f; });
     rs.forEach(function (r, ri) {
       if (has3 ? sec[ri] !== '3連単' : sec[ri] === '3連複') return;      // 第4.255版：3連単の 見出しの 下 だけ（なければ 3連複の 見出しの 下を 使わない）
-      var x = triRow(r.toks);
-      if (!x && sec[ri] === '3連単') x = triLoose(r.toks);
+      var x = gm[ri] || triRow(r.toks);
+      if (!x && !G && sec[ri] === '3連単') x = triLoose(r.toks);
       if (!x) return;
-      if (x.combo.some(function (v) { return v < 1 || v > 18; }) || new Set(x.combo).size !== 3) return;
+      if (x.combo && (x.combo.some(function (v) { return v < 1 || v > 18; }) || new Set(x.combo).size !== 3)) return;
+      if (!x.combo && !x.grid) return;
       if (x.odds == null || !(x.odds >= 1)) return;
       var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null;
-      list.push({ rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n });
+      list.push({ rank: rk, read: rk, combo: x.combo ? x.combo.join('-') : null, odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n, grid: !!x.grid });
     });
     // 区切りなしで 読んだ 3つの 数の 行の 1つ目が 順位の 列（4つの 数の 行の 1つ目の 位置）に ある → 馬番が 1つ 読めて いない ので 使わない
     var rx = list.filter(function (x) { return x.n === 4; }).map(function (x) { return x.x0; });
     if (rx.length) { var cx = med(rx); list = list.filter(function (x) { return x.n !== 3 || Math.abs(x.x0 - cx) > 0.05; }); }
+    if (G) list.grid = G.by;
     return list;
   }
   // 順位の たしかめと うめ（list は 上から 順）：
@@ -603,14 +679,15 @@
     });
     return best;
   }
-  function trifecta(rs) {
-    var list = triList(rs);
+  function trifecta(rs, nmax) {
+    var list = triList(rs, nmax);
     if (!list.length) return null;
     var nr = list.filter(function (x) { return x.rank != null; }).length, byRank = {};
     if (nr >= 3) { rankFix(list); list.forEach(function (x) { if (x.rank != null && !byRank[x.rank]) byRank[x.rank] = x; }); }
     else { list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; }); }
     var pick = function (k) { var x = byRank[k] || (nr >= 3 ? tieCover(list, k) : null); return x ? { combo: x.combo, odds: x.odds } : null; };
-    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3,
+    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3, grid: list.grid || null,
+      holes: list.filter(function (x) { return !x.combo; }).length,
       fixed: list.filter(function (x) { return x.fill || x.bad; }).map(function (x) { return { row: x.row, read: x.read, rank: x.rank }; }) };
   }
 
@@ -832,8 +909,43 @@
     var hit = list.filter(function (x) { return x.rank === 1; })[0];
     return hit && Math.abs(hit.yc - spot.yc) <= band ? out : null;
   }
+  // ---- 3連単の 表の 白い 四角（第4.255版・2回目：pwa_shim.js の boxFix）----
+  //   白い 四角は 1枠（15頭 までは 1番 だけ）。文字認識が 読まない／「11」と 読む ことが ある → 画像の 四角の 色を 見て 決める（pwa_shim.js）
+  //   triCells(lines) → { g, rows:[{ y, h, row, cells:[{ x, v, li, multi } ×3] }] }：列の 位置で 読んだ 表の 1着〜3着の 四角の まん中（画像の 0〜1）と 読めた 数
+  //     x＝読めた 数の まん中（なければ 列の まん中）・y＝その 行の 数の 高さの まん中・v＝読めた 数（なければ null）
+  //     li＝その 数 だけの 字の 行（lines の 何番目・ほかの 字と いっしょなら -1）・multi＝その 列に 数が 2つ 以上（使わない）
+  //     g＝数の 字の 高さ（表の まん中の 値・画像の 高さに 対する 割合）
+  //   triFix(lines, fixes) → fixes（[{ li, x, y, h, v }]：v＝入れる 数・null＝消す）を 入れた lines（読めなかった 所は 字を 足す・読みまちがいは 置きかえる）
+  function triCells(lines) {
+    var rs = rows(lines), sec = secs(rs), G = triGrid(rs, sec, 18);
+    if (!G) return null;
+    var B = G.b, cx = [0, 1, 2].map(function (j) { return (B[j] + B[j + 1]) / 2; }), hs = [];
+    [0, 1, 2].forEach(function (j) {
+      var a = []; G.rows.forEach(function (f) { if (f.slots[j].length === 1) a.push(f.slots[j][0].c); });
+      if (a.length >= 2) cx[j] = med(a);
+    });
+    G.rows.forEach(function (f) { f.slots.forEach(function (a) { if (a.length === 1 && a[0].t.one) hs.push(a[0].t.h); }); });
+    if (hs.length < 3) return null;
+    var out = G.rows.map(function (f) {
+      var r = rs[f.ri], ys = [];
+      f.slots.forEach(function (a) { if (a.length === 1) ys.push(a[0].t.yc); });
+      return { y: ys.length ? med(ys) : r.yc, h: r.h, row: f.ri, cells: f.slots.map(function (a, j) {
+        var t = a.length === 1 ? a[0].t : null;
+        return { x: t ? a[0].c : cx[j], v: t ? +t.t : null, li: t && t.one ? t.li : -1, multi: a.length > 1 };
+      }) };
+    });
+    return { g: med(hs), rows: out, by: G.by };
+  }
+  function triFix(lines, fixes) {
+    var out = (lines || []).slice(), add = [];
+    (fixes || []).forEach(function (f) {
+      if (f.li >= 0 && out[f.li]) { var l = out[f.li]; out[f.li] = f.v == null ? null : { text: String(f.v), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }; }
+      else if (f.li < 0 && f.v != null) add.push({ text: String(f.v), x: f.x - 0.01, y: f.y - f.h / 2, w: 0.02, h: f.h });
+    });
+    return out.filter(Boolean).concat(add);
+  }
   var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className,
-    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend };
+    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix };
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

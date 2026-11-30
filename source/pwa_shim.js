@@ -614,12 +614,129 @@ if (window.__NATIVE) (function () {
     };
     return next();
   }
+  // 第4.255版（2回目）：3連単の 表の 白い 四角（1枠＝1番）
+  //   GitHub の Mac で 本物の Vision が、南関東の 公式アプリの 形の 三連単の 表（架空の 見本）で 白い 四角の「1」を 読まなかった・枠線ごと「11」と 読んだ。
+  //   → 表の 1着〜3着の 四角（ocr_local.js の triCells）の 色を 画像で 見る。白い 四角（中が 白・上下 左右に 濃い 枠線〈四角の 形〉）は 1番（15頭 までは 1枠は 1番 だけ）。
+  //     読めなかった 所に「1」を 入れる・読みまちがい（「11」など）を「1」に 直す。色の 四角なのに「1」と 読んだ 所は 消す（組番は 手で 入れて もらう）
+  //   まちがえない ための しばり：
+  //   ・頭数が 15頭 まで（16頭 からは 1枠に 2頭）。頭数が わからない ときは「2」と 読めた 色の 四角が 2つ 以上（2番が 1枠で ない＝15頭 まで）
+  //   ・枠の 色の 表で ある こと：「2」〜 と 読めた 四角の 6割 以上が 色の 四角（白い 四角は 2割5分 まで）・「1」と 読めた 四角は 白い ほうが 多い
+  //   log.fix.box＝{ n：見た 四角・color・white（「2」〜 と 読めた 四角の 色・白）・one（「1」と 読めた 四角）・set（1に した）・cut（消した）・why（使わなかった わけ）}
+  function pixels(b64, y0, y1) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, a = Math.max(0, Math.floor(y0 * H)), b = Math.min(H, Math.ceil(y1 * H));
+          if (!W || !H || b - a < 4) return res(null);
+          var c = document.createElement('canvas'); c.width = W; c.height = b - a;
+          var g = c.getContext('2d'); g.drawImage(im, 0, -a);
+          res({ W: W, H: H, y0: a, w: W, h: b - a, d: g.getImageData(0, 0, W, b - a).data });
+        } catch (e) { res(null); }
+      };
+      im.onerror = function () { res(null); };
+      im.src = 'data:image/jpeg;base64,' + b64;
+    });
+  }
+  function isWhite(c) { return !!c && c[0] > 200 && c[1] > 200 && c[2] > 200; }
+  function isNear(a, b, t) { return Math.abs(a[0] - b[0]) <= t && Math.abs(a[1] - b[1]) <= t && Math.abs(a[2] - b[2]) <= t; }
+  function lum(c) { return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; }
+  // 四角の 形（まん中の 見当 (x, y)・数の 字の 高さ g：画素）→ 'white'（白い 四角）｜'color'（色の 四角）｜null（どちらでも ない・わからない）
+  //   まわりの 窓（まん中から 字の 高さの 1.3倍）の 中で、列ごと・行ごとに 色の 画素を 数えて 四角の はばと 高さを はかる（まん中の 見当が 少し ずれても よい）
+  //   ・白い 四角：左右に 濃い 縦の 線（字の 高さ 以上の 長さ・字の まん中から 0.35g より 外）・その あいだの 上下に 濃い 横の 線。
+  //     はば・高さが 字の 高さの 1.1〜2.6倍で ほぼ 同じ（正方形）・中の 4すみが 白い
+  //   ・色の 四角：字に かからない 8か所の うち 5か所 以上が 同じ 白くない 色。その 色の 列・行の つながりが 窓の 中で おわる（四角の はば）・正方形
+  function boxKind(P, x, y, g) {
+    var R = Math.round(1.3 * g), cx = Math.round(x), cy = Math.round(y), N = 2 * R + 1, i, j, c;
+    if (!(g >= 6) || cx - R < 0 || cx + R >= P.w || cy - R < P.y0 || cy + R >= P.y0 + P.h) return null;
+    var px = function (a, b) { var k = ((cy - R + b - P.y0) * P.w + (cx - R + a)) * 4; return [P.d[k], P.d[k + 1], P.d[k + 2]]; };   // (a, b)＝窓の 中の 位置
+    var sq = function (w, h) { return w >= 1.1 * g && w <= 2.6 * g && Math.abs(w - h) <= 0.25 * Math.max(w, h); };
+    // ① 白い 四角
+    var D = new Uint8Array(N * N), colD = new Array(N).fill(0), lo = Math.round(0.35 * g);
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) if (lum(px(i, j)) < 140) { D[j * N + i] = 1; colD[i]++; }
+    var L = -1, Rt = -1, T = -1, B = -1;
+    for (i = R - lo; i >= 0; i--) if (colD[i] >= g) { L = i; break; }
+    for (i = R + lo; i < N; i++) if (colD[i] >= g) { Rt = i; break; }
+    if (L >= 0 && Rt >= 0) {
+      var w = Rt - L, rowD = [];
+      for (j = 0; j < N; j++) { c = 0; for (i = L; i <= Rt; i++) c += D[j * N + i]; rowD.push(c); }
+      for (j = R - lo; j >= 0; j--) if (rowD[j] >= 0.6 * w) { T = j; break; }
+      for (j = R + lo; j < N; j++) if (rowD[j] >= 0.6 * w) { B = j; break; }
+      if (T >= 0 && B >= 0 && sq(w, B - T)) {
+        var mx = (L + Rt) / 2, my = (T + B) / 2, h = B - T;
+        if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(function (s) { return isWhite(px(Math.round(mx + s[0] * 0.3 * w), Math.round(my + s[1] * 0.3 * h))); })) return 'white';
+      }
+    }
+    // ② 色の 四角：窓の 中で いちばん 多い 白くない 色（それに 近い 色が 窓の 12% 以上）→ その 色の 列・行の つながりで いちばん 大きい もの
+    var hist = {}, top = null;
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+      var q = px(i, j); if (isWhite(q)) continue;
+      var key = (q[0] >> 5) * 64 + (q[1] >> 5) * 8 + (q[2] >> 5), e = hist[key] || (hist[key] = { n: 0, r: 0, g: 0, b: 0 });
+      e.n++; e.r += q[0]; e.g += q[1]; e.b += q[2]; if (!top || e.n > top.n) top = e;
+    }
+    if (!top) return null;
+    var f = [top.r / top.n, top.g / top.n, top.b / top.n], F = new Uint8Array(N * N), colF = new Array(N).fill(0), nf = 0;
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) if (isNear(px(i, j), f, 70)) { F[j * N + i] = 1; colF[i]++; nf++; }
+    if (nf < 0.12 * N * N) return null;
+    var run = function (arr, need) {        // need 以上が つづく ところで 合計が いちばん 大きい [はじめ, おわり]（窓の はしに ついたら null）
+      var bestR = null, st = -1, sum = 0;
+      for (var t = 0; t <= arr.length; t++) {
+        if (t < arr.length && arr[t] >= need) { if (st < 0) { st = t; sum = 0; } sum += arr[t]; continue; }
+        if (st >= 0 && (!bestR || sum > bestR.s)) bestR = { a: st, b: t - 1, s: sum };
+        st = -1;
+      }
+      return bestR && bestR.a > 0 && bestR.b < arr.length - 1 ? bestR : null;
+    };
+    var cr = run(colF, 0.5 * g); if (!cr) return null;
+    var wc = cr.b - cr.a + 1, rowF = [];
+    for (j = 0; j < N; j++) { c = 0; for (i = cr.a; i <= cr.b; i++) c += F[j * N + i]; rowF.push(c); }
+    var rr = run(rowF, 0.5 * wc); if (!rr) return null;
+    if (Math.abs((cr.a + cr.b) / 2 - R) > 0.5 * g || Math.abs((rr.a + rr.b) / 2 - R) > 0.5 * g) return null;
+    return sq(wc, rr.b - rr.a + 1) ? 'color' : null;
+  }
+  function boxFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], k = -1, T = null;
+    var n = +d.n || 0, nh = d.horses ? d.horses.length : 0;
+    try {
+      if (!O.triCells || !O.triFix || n > 15 || nh > 15) return Promise.resolve(d);      // 16頭 からは 1枠に 2頭
+      var best = 2; (d._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
+      if (k < 0 || !imgs[k]) return Promise.resolve(d);
+      T = O.triCells(all[k]); if (!T || T.rows.length < 3) return Promise.resolve(d);
+    } catch (e) { return Promise.resolve(d); }
+    var ys = T.rows.map(function (r) { return r.y; });
+    return pixels(imgs[k], Math.min.apply(null, ys) - 2 * T.g, Math.max.apply(null, ys) + 2 * T.g).then(function (P) {
+      if (!P) return d;
+      var g = T.g * P.H, cells = [];
+      T.rows.forEach(function (r) { r.cells.forEach(function (c) { if (!c.multi) cells.push({ r: r, c: c, k: boxKind(P, c.x * P.W, r.y * P.H, g) }); }); });
+      var is = function (k) { return function (q) { return q.k === k; }; };
+      var two = cells.filter(function (q) { return q.c.v != null && q.c.v !== 1; }), o1 = cells.filter(function (q) { return q.c.v === 1; });
+      var col = two.filter(is('color')).length, wh = two.filter(is('white')).length;
+      var c2 = cells.filter(function (q) { return q.c.v === 2 && q.k === 'color'; }).length;
+      var B = log.fix.box = { n: cells.length, color: col, white: wh, one: o1.length, set: 0, cut: 0 };
+      if (!(n >= 2) && c2 < 2) { B.why = 'n'; return d; }
+      if (col < 3 || col < 0.6 * two.length || wh > 0.25 * two.length || o1.filter(is('color')).length > o1.filter(is('white')).length) { B.why = 'kind'; return d; }
+      var fx = [];
+      cells.forEach(function (q) {
+        var c = q.c;
+        if (q.k === 'white' && c.v !== 1) {
+          if (c.v == null) fx.push({ li: -1, x: c.x, y: q.r.y, h: q.r.h, v: 1 });
+          else if (c.li >= 0) fx.push({ li: c.li, v: 1 });
+          else return;
+          B.set++;
+        } else if (q.k === 'color' && c.v === 1 && c.li >= 0) { fx.push({ li: c.li, v: null }); B.cut++; }
+      });
+      if (!fx.length) return d;
+      var nl = O.triFix(all[k], fx), d1 = O.parse(all.map(function (l, i) { return i === k ? nl : l; }));
+      all[k] = nl; if (d.baba && !d1.baba) d1.baba = d.baba; return d1;
+    }).catch(function () { return d; });
+  }
   function fixMiss(all, d, log) {
     var O = window.TengelOCR, imgs = all.imgs || [];
     if (!O || !O.triSpots || !imgs.length) return Promise.resolve(d);
     log.fix = log.fix || {};
-    var p = Promise.resolve(d);
-    if (!d.s1) p = p.then(function (d0) {
+    var p = boxFix(all, d, log);
+    p = p.then(function (d0) {
+      if (d0.s1) return d0;
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
       if (k < 0 || !imgs[k]) return d0;
       var spots = O.triSpots(all[k]); if (!spots.length) return d0;

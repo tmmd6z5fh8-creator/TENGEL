@@ -299,10 +299,10 @@ t, x, a = o.get("tri") or {}, o.get("trx") or {}, o.get("all") or {}
 w1, w5, w10 = {"combo": "10-2-1", "odds": 48.4}, {"combo": "1-2-10", "odds": 66.1}, {"combo": "10-2-7", "odds": 82.5}
 ok = t.get("s1") == w1 and t.get("s5") == w5 and t.get("s10") == w10 and x.get("s1") == w1 and x.get("s5") == w5 and x.get("s10") == w10 \
      and a.get("venue") == "大井" and a.get("r") == 12 and a.get("baba") == "重" and a.get("n") == 12 and a.get("dist") == 2000 and a.get("start") == "20:50" and not a.get("closed") \
-     and a.get("horses") == 12 and a.get("t2") == 3.1 and a.get("t11") == 242.7 and a.get("s1") == w1
-st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK " + json.dumps({"tri": t, "trx": x, "all": a}, ensure_ascii=False)[:700])
+     and a.get("horses") == 12 and a.get("t2") == 3.1 and a.get("t11") == 242.7 and a.get("s1") == w1 and a.get("s5") == w5 and a.get("s10") == w10
+st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK " + json.dumps({"tri": t, "trx": x, "all": a}, ensure_ascii=False)[:900])
 L = o.get("lines") or []
-print("tri s1 %s s5 %s s10 %s re %s / trx s1 %s / all %s%sR %s %s頭 %s%sm %s 単勝%s頭 / lines %d: %s -> %s" % (t.get("s1"), t.get("s5"), t.get("s10"), json.dumps(t.get("re")), x.get("s1"), a.get("venue"), a.get("r"), a.get("baba"), a.get("n"), a.get("surface"), a.get("dist"), a.get("start"), a.get("horses"), len(L), " | ".join(l[0] for l in L[:24]), st))
+print("tri s1 %s s5 %s s10 %s re %s / trx s1 %s s5 %s re %s / all %s%sR %s %s頭 %s%sm %s 単勝%s頭 s5 %s re %s / lines %d: %s -> %s" % (t.get("s1"), t.get("s5"), t.get("s10"), json.dumps(t.get("re")), x.get("s1"), x.get("s5"), json.dumps(x.get("re")), a.get("venue"), a.get("r"), a.get("baba"), a.get("n"), a.get("surface"), a.get("dist"), a.get("start"), a.get("horses"), a.get("s5"), json.dumps(a.get("re")), len(L), " | ".join(l[0] for l in L[:24]), st))
 '
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
