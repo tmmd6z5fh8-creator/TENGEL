@@ -664,8 +664,9 @@
       var dt = await S.json('', { images: [f.n_spat_tri] }), dx = await S.json('', { images: [f.n_spat_trx] }), da = await S.json('', { images: [f.n_spat_top, f.n_spat_tan, f.n_spat_tri] });
       var hs = da.horses || [], tan = function (n) { var h = hs.find(function (x) { return x.no === n; }); return h ? h.tan : null; };
       return { tri: { s1: pick(dt.s1), s5: pick(dt.s5), s10: pick(dt.s10), tri: dt._tri || null, re: dt._re && dt._re.fix || null },
-        trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10) },
-        all: { venue: da.venue, r: da.r, date: da.date, start: da.start, dist: da.dist, surface: da.surface, n: da.n, baba: da.baba, closed: da.closed || null, horses: hs.length, t2: tan(2), t11: tan(11), s1: pick(da.s1) },
+        trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10), re: dx._re && dx._re.fix || null },
+        all: { venue: da.venue, r: da.r, date: da.date, start: da.start, dist: da.dist, surface: da.surface, n: da.n, baba: da.baba, closed: da.closed || null, horses: hs.length, t2: tan(2), t11: tan(11),
+               s1: pick(da.s1), s5: pick(da.s5), s10: pick(da.s10), re: da._re && da._re.fix || null },      // 第4.255版・2回目：白い 四角（re.box）
         lines: (rt && rt.lines || []).filter(function (l) { return l.y > 0.24 && l.y < 0.76; }).map(at).slice(0, 90) };
     });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。

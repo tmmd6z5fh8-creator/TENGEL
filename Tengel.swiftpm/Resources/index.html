@@ -50,10 +50,12 @@
   }
   
   function rows(lines) {
-    var items = (lines || []).filter(function (l) { return l && l.text != null && norm(l.text); }).map(function (l) {
+    
+    var items = (lines || []).map(function (l, li) {
+      if (!(l && l.text != null && norm(l.text))) return null;
       var h = +l.h || 0.01;
-      return { text: norm(l.text), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: h, yc: (+l.y || 0) + h / 2 };
-    }).sort(function (a, b) { return a.yc - b.yc; });
+      return { text: norm(l.text), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: h, yc: (+l.y || 0) + h / 2, li: li };
+    }).filter(Boolean).sort(function (a, b) { return a.yc - b.yc; });
     var out = [];
     items.forEach(function (it) {
       var r = out.length ? out[out.length - 1] : null;
@@ -68,7 +70,7 @@
         var ts = tokens(i.text), joined = ts.join(' '), len = Math.max(1, joined.length), off = 0;
         ts.forEach(function (t) {
           var x = i.x + i.w * off / len, xe = i.x + i.w * (off + t.length) / len;
-          r.toks.push({ t: t, k: kind(t), x: x, xe: xe }); off += t.length + 1;
+          r.toks.push({ t: t, k: kind(t), x: x, xe: xe, li: i.li, one: ts.length === 1, h: i.h, yc: i.yc }); off += t.length + 1;
         });
       });
     });
@@ -556,21 +558,95 @@
     var n = ints.length;
     return { combo: ints.slice(n - 3).map(function (q) { return q.v; }), rank: n === 4 ? ints[0].v : null, odds: odds, x0: ints[0].x, n: n };
   }
-  function triList(rs) {
-    var list = [], sec = secs(rs), has3 = sec.indexOf('3連単') >= 0;
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  function gridRow(r) {
+    var ints = [], dashes = [], odds = null, bad = false;
+    r.toks.forEach(function (t) {
+      if (bad) return;
+      if (odds != null) { if (t.k === 'int' || t.k === 'dec') bad = true; return; }      
+      var c = (t.x + t.xe) / 2;
+      if (t.k === 'dec') { odds = num(t.t); return; }
+      if (/^\d{1,4},\d$/.test(t.t)) { odds = +t.t.replace(',', '.'); return; }
+      if (t.k === 'int') { ints.push({ v: +t.t, c: c, t: t }); return; }
+      if (t.k === 'dash' || /^[-~一ー]+$/.test(t.t)) { dashes.push(c); return; }
+      if (RANK_SFX.test(t.t) || TRI_JUNK.test(t.t)) return;
+      bad = true;
+    });
+    if (bad || odds == null || !(odds >= 1) || !ints.length || ints.length > 5) return null;
+    return { ints: ints, dashes: dashes, odds: odds };
+  }
+  
+  function clus(vs, gap) {
+    var s = vs.slice().sort(function (a, b) { return a - b; }), out = [];
+    s.forEach(function (v) { var g = out[out.length - 1]; if (g && v - g.e <= gap) { g.v.push(v); g.e = v; } else out.push({ v: [v], e: v }); });
+    return out.map(function (g) { return { c: med(g.v), n: g.v.length }; });
+  }
+  
+  function gridCols(G, arrowsOnly) {
+    var need = Math.max(2, Math.ceil(0.3 * G.length)), D = [], I = [];
+    G.forEach(function (g) { D = D.concat(g.dashes); g.ints.forEach(function (q) { I.push(q.c); }); });
+    var dc = clus(D, 0.03).filter(function (k) { return k.n >= need; });
+    if (dc.length === 2 && dc[1].c - dc[0].c >= 0.04) { var a = dc[0].c, b = dc[1].c, d = b - a; return { b: [a - d, a, b, b + d], by: 'arrow' }; }
+    if (arrowsOnly) return null;
+    var cs = clus(I, 0.035).filter(function (k) { return k.n >= need; }).map(function (k) { return k.c; });
+    var even = function (c) { var p = c[1] - c[0], q = c[2] - c[1]; return p >= 0.04 && q >= 0.04 && p / q > 0.7 && p / q < 1.43; };
+    if (cs.length === 4 && even(cs.slice(1))) cs = cs.slice(1);
+    else if (!(cs.length === 3 && even(cs))) return null;
+    var p = (cs[1] - cs[0]) / 2, q = (cs[2] - cs[1]) / 2;
+    return { b: [cs[0] - p, cs[0] + p, cs[1] + q, cs[2] + q], by: 'num' };
+  }
+  function gridFit(g, B, nmax) {
+    var rk = [], sl = [[], [], []], out = false;
+    g.ints.forEach(function (q) {
+      if (q.c < B[0]) { rk.push(q); return; }
+      for (var j = 0; j < 3; j++) if (q.c < B[j + 1]) { sl[j].push(q); return; }
+      out = true;
+    });
+    if (out) return null;                              
+    var vals = sl.map(function (a) { return a.length === 1 && a[0].v >= 1 && a[0].v <= nmax ? a[0].v : null; });
+    var full = vals.every(function (v) { return v != null; }) && new Set(vals).size === 3;
+    return { rank: rk.length === 1 ? rk[0].v : null, combo: full ? vals : null, odds: g.odds, vals: vals, slots: sl, grid: true };
+  }
+  function triGrid(rs, sec, nmax) {
+    var has3 = sec.indexOf('3連単') >= 0, any = sec.some(Boolean), G = [];
+    rs.forEach(function (r, ri) {
+      if (has3 ? sec[ri] !== '3連単' : any) return;
+      var g = gridRow(r); if (g) { g.ri = ri; G.push(g); }
+    });
+    if (G.length < 3) return null;
+    var C = gridCols(G, !has3); if (!C) return null;
+    var out = [];
+    G.forEach(function (g) { var f = gridFit(g, C.b, nmax || 18); if (f) { f.ri = g.ri; out.push(f); } });
+    var cnt = function (f) { return f.vals.filter(function (v) { return v != null; }).length; };
+    if (out.filter(function (f) { return cnt(f) >= 2; }).length < 3) return null;
+    return { rows: out, b: C.b, by: C.by };
+  }
+  function triList(rs, nmax) {
+    var list = [], sec = secs(rs), has3 = sec.indexOf('3連単') >= 0, G = triGrid(rs, sec, nmax), gm = {};
+    if (G) G.rows.forEach(function (f) { gm[f.ri] = f; });
     rs.forEach(function (r, ri) {
       if (has3 ? sec[ri] !== '3連単' : sec[ri] === '3連複') return;      
-      var x = triRow(r.toks);
-      if (!x && sec[ri] === '3連単') x = triLoose(r.toks);
+      var x = gm[ri] || triRow(r.toks);
+      if (!x && !G && sec[ri] === '3連単') x = triLoose(r.toks);
       if (!x) return;
-      if (x.combo.some(function (v) { return v < 1 || v > 18; }) || new Set(x.combo).size !== 3) return;
+      if (x.combo && (x.combo.some(function (v) { return v < 1 || v > 18; }) || new Set(x.combo).size !== 3)) return;
+      if (!x.combo && !x.grid) return;
       if (x.odds == null || !(x.odds >= 1)) return;
       var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null;
-      list.push({ rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n });
+      list.push({ rank: rk, read: rk, combo: x.combo ? x.combo.join('-') : null, odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n, grid: !!x.grid });
     });
     
     var rx = list.filter(function (x) { return x.n === 4; }).map(function (x) { return x.x0; });
     if (rx.length) { var cx = med(rx); list = list.filter(function (x) { return x.n !== 3 || Math.abs(x.x0 - cx) > 0.05; }); }
+    if (G) list.grid = G.by;
     return list;
   }
   
@@ -614,14 +690,15 @@
     });
     return best;
   }
-  function trifecta(rs) {
-    var list = triList(rs);
+  function trifecta(rs, nmax) {
+    var list = triList(rs, nmax);
     if (!list.length) return null;
     var nr = list.filter(function (x) { return x.rank != null; }).length, byRank = {};
     if (nr >= 3) { rankFix(list); list.forEach(function (x) { if (x.rank != null && !byRank[x.rank]) byRank[x.rank] = x; }); }
     else { list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; }); }
     var pick = function (k) { var x = byRank[k] || (nr >= 3 ? tieCover(list, k) : null); return x ? { combo: x.combo, odds: x.odds } : null; };
-    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3,
+    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3, grid: list.grid || null,
+      holes: list.filter(function (x) { return !x.combo; }).length,
       fixed: list.filter(function (x) { return x.fill || x.bad; }).map(function (x) { return { row: x.row, read: x.read, rank: x.rank }; }) };
   }
 
@@ -843,8 +920,43 @@
     var hit = list.filter(function (x) { return x.rank === 1; })[0];
     return hit && Math.abs(hit.yc - spot.yc) <= band ? out : null;
   }
+  
+  
+  
+  
+  
+  
+  
+  function triCells(lines) {
+    var rs = rows(lines), sec = secs(rs), G = triGrid(rs, sec, 18);
+    if (!G) return null;
+    var B = G.b, cx = [0, 1, 2].map(function (j) { return (B[j] + B[j + 1]) / 2; }), hs = [];
+    [0, 1, 2].forEach(function (j) {
+      var a = []; G.rows.forEach(function (f) { if (f.slots[j].length === 1) a.push(f.slots[j][0].c); });
+      if (a.length >= 2) cx[j] = med(a);
+    });
+    G.rows.forEach(function (f) { f.slots.forEach(function (a) { if (a.length === 1 && a[0].t.one) hs.push(a[0].t.h); }); });
+    if (hs.length < 3) return null;
+    var out = G.rows.map(function (f) {
+      var r = rs[f.ri], ys = [];
+      f.slots.forEach(function (a) { if (a.length === 1) ys.push(a[0].t.yc); });
+      return { y: ys.length ? med(ys) : r.yc, h: r.h, row: f.ri, cells: f.slots.map(function (a, j) {
+        var t = a.length === 1 ? a[0].t : null;
+        return { x: t ? a[0].c : cx[j], v: t ? +t.t : null, li: t && t.one ? t.li : -1, multi: a.length > 1 };
+      }) };
+    });
+    return { g: med(hs), rows: out, by: G.by };
+  }
+  function triFix(lines, fixes) {
+    var out = (lines || []).slice(), add = [];
+    (fixes || []).forEach(function (f) {
+      if (f.li >= 0 && out[f.li]) { var l = out[f.li]; out[f.li] = f.v == null ? null : { text: String(f.v), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }; }
+      else if (f.li < 0 && f.v != null) add.push({ text: String(f.v), x: f.x - 0.01, y: f.y - f.h / 2, w: 0.02, h: f.h });
+    });
+    return out.filter(Boolean).concat(add);
+  }
   var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className,
-    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend };
+    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix };
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1598,12 +1710,129 @@ if (window.__NATIVE) (function () {
     };
     return next();
   }
+  
+  
+  
+  
+  
+  
+  
+  
+  function pixels(b64, y0, y1) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, a = Math.max(0, Math.floor(y0 * H)), b = Math.min(H, Math.ceil(y1 * H));
+          if (!W || !H || b - a < 4) return res(null);
+          var c = document.createElement('canvas'); c.width = W; c.height = b - a;
+          var g = c.getContext('2d'); g.drawImage(im, 0, -a);
+          res({ W: W, H: H, y0: a, w: W, h: b - a, d: g.getImageData(0, 0, W, b - a).data });
+        } catch (e) { res(null); }
+      };
+      im.onerror = function () { res(null); };
+      im.src = 'data:image/jpeg;base64,' + b64;
+    });
+  }
+  function isWhite(c) { return !!c && c[0] > 200 && c[1] > 200 && c[2] > 200; }
+  function isNear(a, b, t) { return Math.abs(a[0] - b[0]) <= t && Math.abs(a[1] - b[1]) <= t && Math.abs(a[2] - b[2]) <= t; }
+  function lum(c) { return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; }
+  
+  
+  
+  
+  
+  function boxKind(P, x, y, g) {
+    var R = Math.round(1.3 * g), cx = Math.round(x), cy = Math.round(y), N = 2 * R + 1, i, j, c;
+    if (!(g >= 6) || cx - R < 0 || cx + R >= P.w || cy - R < P.y0 || cy + R >= P.y0 + P.h) return null;
+    var px = function (a, b) { var k = ((cy - R + b - P.y0) * P.w + (cx - R + a)) * 4; return [P.d[k], P.d[k + 1], P.d[k + 2]]; };   
+    var sq = function (w, h) { return w >= 1.1 * g && w <= 2.6 * g && Math.abs(w - h) <= 0.25 * Math.max(w, h); };
+    
+    var D = new Uint8Array(N * N), colD = new Array(N).fill(0), lo = Math.round(0.35 * g);
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) if (lum(px(i, j)) < 140) { D[j * N + i] = 1; colD[i]++; }
+    var L = -1, Rt = -1, T = -1, B = -1;
+    for (i = R - lo; i >= 0; i--) if (colD[i] >= g) { L = i; break; }
+    for (i = R + lo; i < N; i++) if (colD[i] >= g) { Rt = i; break; }
+    if (L >= 0 && Rt >= 0) {
+      var w = Rt - L, rowD = [];
+      for (j = 0; j < N; j++) { c = 0; for (i = L; i <= Rt; i++) c += D[j * N + i]; rowD.push(c); }
+      for (j = R - lo; j >= 0; j--) if (rowD[j] >= 0.6 * w) { T = j; break; }
+      for (j = R + lo; j < N; j++) if (rowD[j] >= 0.6 * w) { B = j; break; }
+      if (T >= 0 && B >= 0 && sq(w, B - T)) {
+        var mx = (L + Rt) / 2, my = (T + B) / 2, h = B - T;
+        if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(function (s) { return isWhite(px(Math.round(mx + s[0] * 0.3 * w), Math.round(my + s[1] * 0.3 * h))); })) return 'white';
+      }
+    }
+    
+    var hist = {}, top = null;
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+      var q = px(i, j); if (isWhite(q)) continue;
+      var key = (q[0] >> 5) * 64 + (q[1] >> 5) * 8 + (q[2] >> 5), e = hist[key] || (hist[key] = { n: 0, r: 0, g: 0, b: 0 });
+      e.n++; e.r += q[0]; e.g += q[1]; e.b += q[2]; if (!top || e.n > top.n) top = e;
+    }
+    if (!top) return null;
+    var f = [top.r / top.n, top.g / top.n, top.b / top.n], F = new Uint8Array(N * N), colF = new Array(N).fill(0), nf = 0;
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) if (isNear(px(i, j), f, 70)) { F[j * N + i] = 1; colF[i]++; nf++; }
+    if (nf < 0.12 * N * N) return null;
+    var run = function (arr, need) {        
+      var bestR = null, st = -1, sum = 0;
+      for (var t = 0; t <= arr.length; t++) {
+        if (t < arr.length && arr[t] >= need) { if (st < 0) { st = t; sum = 0; } sum += arr[t]; continue; }
+        if (st >= 0 && (!bestR || sum > bestR.s)) bestR = { a: st, b: t - 1, s: sum };
+        st = -1;
+      }
+      return bestR && bestR.a > 0 && bestR.b < arr.length - 1 ? bestR : null;
+    };
+    var cr = run(colF, 0.5 * g); if (!cr) return null;
+    var wc = cr.b - cr.a + 1, rowF = [];
+    for (j = 0; j < N; j++) { c = 0; for (i = cr.a; i <= cr.b; i++) c += F[j * N + i]; rowF.push(c); }
+    var rr = run(rowF, 0.5 * wc); if (!rr) return null;
+    if (Math.abs((cr.a + cr.b) / 2 - R) > 0.5 * g || Math.abs((rr.a + rr.b) / 2 - R) > 0.5 * g) return null;
+    return sq(wc, rr.b - rr.a + 1) ? 'color' : null;
+  }
+  function boxFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], k = -1, T = null;
+    var n = +d.n || 0, nh = d.horses ? d.horses.length : 0;
+    try {
+      if (!O.triCells || !O.triFix || n > 15 || nh > 15) return Promise.resolve(d);      
+      var best = 2; (d._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
+      if (k < 0 || !imgs[k]) return Promise.resolve(d);
+      T = O.triCells(all[k]); if (!T || T.rows.length < 3) return Promise.resolve(d);
+    } catch (e) { return Promise.resolve(d); }
+    var ys = T.rows.map(function (r) { return r.y; });
+    return pixels(imgs[k], Math.min.apply(null, ys) - 2 * T.g, Math.max.apply(null, ys) + 2 * T.g).then(function (P) {
+      if (!P) return d;
+      var g = T.g * P.H, cells = [];
+      T.rows.forEach(function (r) { r.cells.forEach(function (c) { if (!c.multi) cells.push({ r: r, c: c, k: boxKind(P, c.x * P.W, r.y * P.H, g) }); }); });
+      var is = function (k) { return function (q) { return q.k === k; }; };
+      var two = cells.filter(function (q) { return q.c.v != null && q.c.v !== 1; }), o1 = cells.filter(function (q) { return q.c.v === 1; });
+      var col = two.filter(is('color')).length, wh = two.filter(is('white')).length;
+      var c2 = cells.filter(function (q) { return q.c.v === 2 && q.k === 'color'; }).length;
+      var B = log.fix.box = { n: cells.length, color: col, white: wh, one: o1.length, set: 0, cut: 0 };
+      if (!(n >= 2) && c2 < 2) { B.why = 'n'; return d; }
+      if (col < 3 || col < 0.6 * two.length || wh > 0.25 * two.length || o1.filter(is('color')).length > o1.filter(is('white')).length) { B.why = 'kind'; return d; }
+      var fx = [];
+      cells.forEach(function (q) {
+        var c = q.c;
+        if (q.k === 'white' && c.v !== 1) {
+          if (c.v == null) fx.push({ li: -1, x: c.x, y: q.r.y, h: q.r.h, v: 1 });
+          else if (c.li >= 0) fx.push({ li: c.li, v: 1 });
+          else return;
+          B.set++;
+        } else if (q.k === 'color' && c.v === 1 && c.li >= 0) { fx.push({ li: c.li, v: null }); B.cut++; }
+      });
+      if (!fx.length) return d;
+      var nl = O.triFix(all[k], fx), d1 = O.parse(all.map(function (l, i) { return i === k ? nl : l; }));
+      all[k] = nl; if (d.baba && !d1.baba) d1.baba = d.baba; return d1;
+    }).catch(function () { return d; });
+  }
   function fixMiss(all, d, log) {
     var O = window.TengelOCR, imgs = all.imgs || [];
     if (!O || !O.triSpots || !imgs.length) return Promise.resolve(d);
     log.fix = log.fix || {};
-    var p = Promise.resolve(d);
-    if (!d.s1) p = p.then(function (d0) {
+    var p = boxFix(all, d, log);
+    p = p.then(function (d0) {
+      if (d0.s1) return d0;
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
       if (k < 0 || !imgs[k]) return d0;
       var spots = O.triSpots(all[k]); if (!spots.length) return d0;
@@ -4220,8 +4449,9 @@ function ocrPick(d) {
   }
   for (const [k, lab] of [['s1', '3連単1位'], ['s5', '3連単5位'], ['s10', '3連単10位']]) {
     const o = d[k]; const v = o && N(o.odds);
-    if (v) { f[k] = String(v); f[k + 'combo'] = o.combo ? String(o.combo) : ''; got.push(lab); } else miss.push(lab);
+    if (v) { f[k] = String(v); f[k + 'combo'] = o.combo ? String(o.combo) : ''; got.push(lab); if (NATIVE_APP && !o.combo) miss.push(`${lab}の組番`); } else miss.push(lab);
   }
+  
   
   
   
