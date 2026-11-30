@@ -775,10 +775,10 @@ try:
         print('■ 当たりの 抽選（幻の馬・神様馬が いる 間は その 表だけ）')
         lot = pg.evaluate("""() => { const T = TCApp._t, st = TCApp.state, S = TCCare.S, n = 20000, cnt = (kind) => { st.visit = kind ? { kind, until: Date.now() + 6e5 } : null; S.high = 0; const c = {}; for (let i = 0; i < n; i++) { const z = T.draw(); const k = z ? z.k + ':' + (Array.isArray(z.v) ? z.v.join('/') : z.k === 'pt' ? z.v : (z.tier || '')) : '-'; c[k] = (c[k] || 0) + 1; } return c; };
           const r = { normal: cnt(null), mab: cnt('maboroshi'), kami: cnt('kamisama') }; st.visit = null; return r; }""")
-        ks = lambda c: set(k for k in c if k != '-')
-        check(ks(lot['mab']) <= {'rt:800/1600', 'rt:1600/3200', 'rt:3200/6400', 'zn:'} and abs(lot['mab'].get('rt:800/1600', 0) / 20000 - 1 / 15) < 0.008 and abs(lot['mab'].get('rt:1600/3200', 0) / 20000 - 1 / 30) < 0.006 and abs(lot['mab'].get('rt:3200/6400', 0) / 20000 - 1 / 60) < 0.004,
+        ks = lambda c: set(k for k in c if k != '-')      # 第4.175版から 激馬熱馬（gk：1/299999）は どの 表にも ある（2万回で 6%ほど 出る）
+        check(ks(lot['mab']) <= {'rt:800/1600', 'rt:1600/3200', 'rt:3200/6400', 'zn:', 'gk:'} and abs(lot['mab'].get('rt:800/1600', 0) / 20000 - 1 / 15) < 0.008 and abs(lot['mab'].get('rt:1600/3200', 0) / 20000 - 1 / 30) < 0.006 and abs(lot['mab'].get('rt:3200/6400', 0) / 20000 - 1 / 60) < 0.004,
               f"幻の馬：ルーレット（1/15・1/30・1/60：第4.142版）と ポイント特化ゾーン（第4.165版）だけ {lot['mab']}")
-        check(ks(lot['kami']) <= {'rt:2000/4000', 'rt:5000/10000', 'rt:10000/20000', 'zn:'} and abs(lot['kami'].get('rt:2000/4000', 0) / 20000 - 1 / 8) < 0.012 and abs(lot['kami'].get('rt:5000/10000', 0) / 20000 - 1 / 16) < 0.008 and abs(lot['kami'].get('rt:10000/20000', 0) / 20000 - 1 / 32) < 0.006,
+        check(ks(lot['kami']) <= {'rt:2000/4000', 'rt:5000/10000', 'rt:10000/20000', 'zn:', 'gk:'} and abs(lot['kami'].get('rt:2000/4000', 0) / 20000 - 1 / 8) < 0.012 and abs(lot['kami'].get('rt:5000/10000', 0) / 20000 - 1 / 16) < 0.008 and abs(lot['kami'].get('rt:10000/20000', 0) / 20000 - 1 / 32) < 0.006,
               f"神様馬：ルーレット（1/8・1/16・1/32：第4.142版）と ポイント特化ゾーン（第4.165版）だけ {lot['kami']}")
         check(any(k.startswith('pt:') or k == 'pt:' for k in lot['normal']) or any(k.startswith('pt') for k in lot['normal']), f"いつもは ポイント {lot['normal']}")
         # 第4.140版（11/10 14:14 まさちゃん「足す：10P 1/10・20P 1/20・50P 1/50 これだけ足して！」）：小さい 当たり 3つを 足した（ほかは そのまま）
@@ -1167,10 +1167,12 @@ try:
             if tb is not None:
                 win = lambda a_, b_: [f for f in fr if tb + a_ <= f['t'] < tb + b_]; w2 = win(1300, 2000)
                 gone = next((f['t'] - tb for f in fr if f['t'] > tb and not f['el']), None); w1 = win((gone or 0) + 20, BO['telop'] * 1000 - 5) if gone is not None else []
-                check(gone is not None and BO['wait'] * 1000 - 220 <= gone <= BO['wait'] * 1000 + 150 and all(f['corner'] == 255 and f['panel'][3] == 255 and max(f['panel'][:3]) < 40 for f in w1)
+                okv_ = (gone is not None and BO['wait'] * 1000 - 220 <= gone <= BO['wait'] * 1000 + 150 and all(f['corner'] == 255 and f['panel'][3] == 255 and max(f['panel'][:3]) < 40 for f in w1)
                       and all(f['corner'] == 255 for f in win((gone or 0) + 20, 2500))
-                      and len(w2) >= 2 and all(f['corner'] == 255 and f['panel'][3] >= 250 for f in w2) and sorted(f['panel'][0] for f in w2)[len(w2) // 2] > 200 and len(dn_) == 1 and abs(dn_[0][2] - BO['telop']) < 1e-9 and R['left'] == 0,
-                      f'動画が 動かない とき：{(gone or 0) / 1000:.2f}秒で 幕を 外して 暗い 舞台（すけない：ルーレットは 見えない）→ テロップと ポイントは 出る（音は 爆発 → ドーン！！）')
+                      and len(w2) >= 2 and all(f['corner'] == 255 and f['panel'][3] >= 250 for f in w2) and sorted(f['panel'][0] for f in w2)[len(w2) // 2] > 200 and len(dn_) == 1 and abs(dn_[0][2] - BO['telop']) < 1e-9 and R['left'] == 0)
+                check(okv_,
+                      f'動画が 動かない とき：{(gone or 0) / 1000:.2f}秒で 幕を 外して 暗い 舞台（すけない：ルーレットは 見えない）→ テロップと ポイントは 出る（音は 爆発 → ドーン！！）'
+                      + ('' if okv_ else f' 【wait {BO["wait"]}・telop {BO["telop"]}・w1 {len(w1)}こ・w1の ずれ {[(round(f["t"] - tb), f["corner"], f["panel"]) for f in w1 if not (f["corner"] == 255 and f["panel"][3] == 255 and max(f["panel"][:3]) < 40)][:4]}・後の すけ {[(round(f["t"] - tb), f["corner"]) for f in win((gone or 0) + 20, 2500) if f["corner"] != 255][:4]}・w2 {[(round(f["t"] - tb), f["corner"], f["panel"]) for f in w2][:4]}・ドーン {dn_}・幕 {R["left"]}】'))
             else: check(False, '動画が 動かない とき：爆発の 音が 鳴らなかった')
             # ---- 動画の ファイルが ない とき（読めない）：いままでの 場面（爆発の 音なし・ドーン！！は すぐ）
             bm_go('nai_boom.webm'); R = bm_end(2000); se_ = R['se']; dn_ = [x for x in se_ if x[0] == 'doon']
