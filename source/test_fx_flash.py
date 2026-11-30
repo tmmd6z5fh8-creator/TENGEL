@@ -112,11 +112,12 @@ try:
             else:
                 tap = 0
             lead = int(round(PK['LEAD'][kind] * 60)) if kind != 'miss' and PK else 0      # 第4.250版：神様極的中は 動画の 0.5秒の 所から 見える
+            skip = int(round((pg.evaluate('TengelFx.T.SDK') or 0) * 60)) if kind == 'sd' else 0      # 第4.253版：極ど的中の 動画は はじめの 1.1秒を とばして 流す（go の 0秒＝動画の 1.1秒）
             frames = int(AFTER[kind] * 60) - lead
             for i in range(frames):
                 n = pg.evaluate(STEP, (lead + i) / 60)
                 if kind in ('sd', 'gk', 'sgd') and sdf:   # 幕の 背景に その 時刻の 動画の コマ（おわった あとは さいごの コマ）
-                    pg.evaluate(SDBG, [f'_sdf/g{min(lead + i, sdf - 1):04d}.png', kind])
+                    pg.evaluate(SDBG, [f'_sdf/g{min(lead + skip + i, sdf - 1):04d}.png', kind])
                 if kind != 'miss' and PK:   # プチュンの 黒い 幕が 消えて いく（0.12秒）
                     pg.evaluate("(a) => { const o = document.getElementById('pkO'); if (o) o.style.opacity = String(Math.max(0, 1 - a)); }", (i / 60) / PK['FADE'])
                 pg.screenshot(path=os.path.join(d, f'f{idx:04d}.png'), clip={'x': 0, 'y': 0, 'width': 390, 'height': 844}); idx += 1

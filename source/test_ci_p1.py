@@ -15,6 +15,8 @@ RUN_SH = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
 ST_JS = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read()
 OLD_JS = subprocess.run(['git', 'show', '0dd5132c:source/ios/ci/selftest.js'], capture_output=True, text=True).stdout      # 第4.251版の はじめ（run 229 で 動いた 形）
 P1 = re.search(r'^P1="([^"]+)"', RUN_SH, re.M).group(1).split()
+ADDED = ('ks-news-big', 'ks-car-sd')      # 第4.253版で 足した 印（前の selftest.js は 出さない：④ は これを ぬいた 順で 見る）
+P1_OLD = [x for x in P1 if x not in ADDED]
 fails = []
 
 
@@ -80,7 +82,8 @@ def names(order):
     return [f[5:-4] if f.startswith('mark-') else f[:-5] for f in order]
 
 
-def run_p1(b, st_js, dev, stop_bad=False, limit=1800):
+def run_p1(b, st_js, dev, stop_bad=False, limit=1800, exp=None):
+    exp = exp or P1
     N = Native()
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo')
     ctx.expose_binding('__py', N.handle)
@@ -101,7 +104,7 @@ def run_p1(b, st_js, dev, stop_bad=False, limit=1800):
         if 'report-back.json' in N.files: why = 'done'; break
         if [f for f in N.files if f.startswith('report-crash')]: why = 'crash'; break
         got = names(N.order)
-        if stop_bad and got != P1[:len(got)]: why = 'order'; break
+        if stop_bad and got != exp[:len(got)]: why = 'order'; break
         if time.time() - last > 150: why = 'stalled'; break
     secs = round(time.time() - t0)
     bets = pg.evaluate("() => window.TengelLocal ? TengelLocal.mem.bets.size : null") if why != 'crash' else None
@@ -137,9 +140,9 @@ try:
 
         print('■ ④ 前の selftest.js（run 229 の 形）：この なぞり方で numpad が 出ない ことが わかる')
         check('#w5Win0' in OLD_JS and 'w5Try' not in OLD_JS, '前の selftest.js を 読めた（#w5Win0 を 使う 形）')
-        N0, why0, secs0, _, _ = run_p1(b, OLD_JS, 'iphone', stop_bad=True)
-        g0 = names(N0.order); i0 = P1.index('numpad')
-        check(why0 == 'order' and g0[:i0] == P1[:i0] and len(g0) > i0 and g0[i0] != 'numpad',
+        N0, why0, secs0, _, _ = run_p1(b, OLD_JS, 'iphone', stop_bad=True, exp=P1_OLD)
+        g0 = names(N0.order); i0 = P1_OLD.index('numpad')
+        check(why0 == 'order' and g0[:i0] == P1_OLD[:i0] and len(g0) > i0 and g0[i0] != 'numpad' and all(x in P1 for x in ADDED),
               f'{i0}こ目（numpad）の かわりに「{g0[i0] if len(g0) > i0 else "—"}」が 来る（{secs0}秒・{why0}）＝Mac は numpad を 待って 止まる（run 229 と 同じ）')
         b.close()
 finally:

@@ -231,6 +231,33 @@ BOARD_EXTRA = dict(sea='{root} .hd{{border-radius:var(--radius) var(--radius) 0 
                    kirie='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 17) 14px}}')
 
 
+RBOW = 'linear-gradient(90deg,#FF3B3B,#FF9F1A,#FFD21A,#2DBB55,#1FA8E0,#4C6BFF,#B34CFF,#FF3BB8,#FF3B3B)'      # デカ的中〜の 見出しの 虹（BOARD_CSS の .rb.big .bh と 同じ）
+# 第4.253版：全角の「！」が 半角の「!」と 同じ 細い はばの 見出しの 字体（メリーゴーランドの Cherry Bomb One：「！」の はば 0.33字。ほかの 着せ替えの 字体は 1字の はばの まん中に 細く 書いて ある）。
+#   見出しの「！」を つめる きまり（.bx3：字の 間 −0.42字・.bzx：右の あき −0.35字）は 1字の はばの「！」の ための もの なので、この 字体では「ど的中！！！」の「！」が 重なって 1本に 見え、
+#   「的中！」の「！」は 札の ふちに かかって いた（デカ的中〜は 見出しが 出て いなかった ので 見えなかった）→ この 字体の 着せ替えは つめない（test_v253 で ぜんぶの 着せ替えの「！」の はばを 計る）
+NARROW_EX = {'Cherry Bomb One'}
+
+
+def logo_box(t):
+    """見出し（.logo）を 色の 箱に 入れる テーマ（競馬新聞＝黒い 題字の 箱・メリーゴーランド＝白い 札）の 箱の 色。ない ときは None
+       （字を 色で ぬる テーマ〈背景を 字の 形に 切る：background-clip:text〉や 字の 色・大きさ だけの テーマは 箱では ない）"""
+    for sel, decl in t['rules'] or ():
+        if '.logo' in [s.strip() for s in sel.split(',')] and 'clip:text' not in decl:
+            m = re.search(r'(?:^|;)\s*background\s*:\s*([^;]+)', decl)
+            if m:
+                return m.group(1).strip()
+    return None
+
+
+def lum(c):
+    """#RRGGBB の 明るさ（0〜1）"""
+    m = re.fullmatch(r'#([0-9a-fA-F]{6})', c.strip())
+    if not m:
+        return 0.5
+    r, g, b = (int(m.group(1)[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
 def board_theme_css(tid):
     """1テーマ分の ボードの CSS（変数・飾り・ボードだけの 直し）。root は .rb.t-<id>"""
     t = BY_ID[tid]
@@ -240,6 +267,18 @@ def board_theme_css(tid):
         css += '\n' + scoped(t['rules'], root)
     if tid in BOARD_EXTRA:
         css += '\n' + BOARD_EXTRA[tid].format(root=root)
+    # 第4.253版（まさちゃん 2026/11/30 12:14「デカ的中以降の結果ボードの名前出てこないから直して！」・12:38 iPad の 写真：競馬新聞の デカ的中の ボードの 見出しが 黒い 四角）：
+    #   見出しを 色の 箱に 入れる テーマ（.logo の background：競馬新聞＝黒・メリーゴーランド＝白）は、テーマの きまりが デカ的中〜の 虹の 字（.rb.big .bh・.rb.fz .bh の
+    #   background-clip:text）の あとに 効いて、background の まとめ書きで 字の 形に 切る 所（background-clip）まで もとに もどし ＝ 箱だけ ぬって 字は すきとおった まま
+    #   （名前が 出ない：iPad だけで なく どこでも）。→ その テーマの デカ的中〜は 背景を 2まい（上＝虹〈字の 形に 切る〉・下＝テーマの 箱の 色）に して、
+    #   箱の 中に 虹の 字（ふちの 影〈filter〉は 箱ごと かかる ので やめる・明るい 箱は 字に こい ふち）。的中の 見出しは 今までどおり（箱に テーマの 字の 色）
+    box = logo_box(t)
+    if box:
+        stroke = '-webkit-text-stroke:.9px #1E1030' if lum(box) > .5 else '-webkit-text-stroke:0'
+        css += (f'\n{root}.big .bh,{root}.fz .bh{{background:{RBOW} 0 0/200% 100%,{box};-webkit-background-clip:text,border-box;background-clip:text,border-box;'
+                f'color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:none;{stroke}}}')
+    if t['v'].get('dfont', '').strip('"') in NARROW_EX:
+        css += f'\n{root}:not(.bcp) .bh .bx3{{margin-left:0;letter-spacing:0}}{root}:not(.bcp) .bh .bzx{{margin-right:0}}'      # 結果ボードカスタム（.bcp）は 見出しの 字体が Dela Gothic One（bcx.js）なので 前の まま
     return css
 
 

@@ -52,7 +52,7 @@ check("const NEED = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: [
       '読む 音：極ど的中は PUSH・プチュン（sdp）・動画の 音 だけ・超神様と 神様極的中は 激馬熱馬の プチュンの 音（gkp）')
 B = BF.bundle()
 check(sorted(B['reveal']) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'sd', 'sgd'] and sorted(B['films']) == ['gk_film', 'sd_film', 'sgd_film'] and sorted(B['art']) == ['gk', 'sd', 'sgd']
-      and sorted(B['sfx']) == ['big', 'big_push', 'fz_push', 'gk', 'gkp', 'hit', 'hit_push', 'sd', 'sdp', 'sgd'] and sorted(B['t']) == ['GK', 'GKB', 'GKS', 'PK', 'R', 'SD', 'SDS', 'SG']
+      and sorted(B['sfx']) == ['big', 'big_push', 'fz_push', 'gk', 'gkp', 'hit', 'hit_push', 'sd', 'sdp', 'sgd'] and sorted(B['t']) == ['GK', 'GKB', 'GKS', 'PK', 'R', 'SD', 'SDK', 'SDS', 'SG']
       and '.ov.fz.nd' not in B['css'] and 'ndt' not in B['css'] and 'ndt' not in B['reveal']['gk'] and '{{PZ}}' not in B['reveal']['gk'] and 'nd_film' not in json.dumps(B),
       f'束（window.__FX）：ノーマルど的中の 幕・CSS・動画・音（nd・ndt）・入りの 時刻（ND・NDS・SDUP）は ない（{sorted(B["sfx"])}）')
 check(len(BF.ASSET_FILES) == 20 and not [f for f in BF.ASSET_FILES if f.startswith(('nd_', 'sfx_nd'))] and BF.ND_OFF == {'nd_film': 'nd_film4.mp4', 'nd': 'sfx_nd.m4a', 'ndt': 'sfx_ndt.m4a'}
@@ -136,7 +136,7 @@ for k, d in DUR.items():
     with wave.open(os.path.join(SRV, 'APP', B['sfx'][k]), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b'\x00\x00' * int(round(d * 8000)))
 NAME = {v: k for k, v in DUR.items()}
-srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
+srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)      # 第4.253版：アプリと 同じく Range に 答える（極ど的中の 動画は はじめの 1.1秒を とばして 流す）
 FAKE = re.search(r'\nFAKE = """(.*?)"""', open(os.path.join(W, 'test_native.py'), encoding='utf8').read(), re.S).group(1)
 SNDLOG = """(() => { window.__snd = []; const P = AudioBufferSourceNode.prototype, st = P.start, sp = P.stop;
   const d = s => Math.round((s.buffer ? s.buffer.duration : 0) * 100) / 100, t = () => Math.round(performance.now() - (window.__t0 || 0));

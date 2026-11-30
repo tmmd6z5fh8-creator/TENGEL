@@ -117,7 +117,15 @@ STILL_WAIT = 1.0
 STILL_FROM = round(SD_T['RES'] - .1, 2)
 STILL_BOARD = round(STILL_WAIT + (SD_T['RES'] + .2 - STILL_FROM), 2)      # 1.3秒
 STILL_T0 = round(STILL_WAIT + (SD_T['RES'] + .45 - STILL_FROM), 2)        # 1.55秒（買い目の はじまり）
-BOARD = round(SD_T['RES'] + .15, 2)                                       # ボードが 出る（動画の とき）
+BOARD = round(SD_T['RES'] + .15, 2)                                       # ボードが 出る（動画の とき：動画の 時刻）
+# 第4.253版（まさちゃん 2026/11/30 12:14「極ど的中のプチュン音のあとの間があって、違和感あるから間をなくして！」）：
+#   動画の はじめの 1.8秒は 黒（プチュン 約1.0秒 ＋ 真っ暗 0.8秒）・音（sfx_sd）は 1.8秒に ドンッ ＝ 押した 瞬間の プチュンの 音（sfx_sdp4：約0.8秒で 消える）と
+#   ドンッ・目が 光る 所の あいだに 約1秒の 間（真っ暗で ほぼ 音なし）が あった。→ アプリは 動画を はじめの SKIP 秒 とばして 流す（fx.js の sdGo：A.t.SDK）
+#   ＝ ドンッは 動画が 動きだして 0.7秒（プチュンの 音が 消える 所）・目は 0.82秒（プチュンの 線が 消える 所）。動画の 音も 同じ 所から（動きだした 時の currentTime）。
+#   動きだした 時（go）からの ボード・行の 時刻も SKIP だけ 早く（GO_BOARD・GO_T0）。動画と 音の ファイル・さいごの 1まい（still）は かわらない
+SKIP = 1.1
+GO_BOARD = round(BOARD - SKIP, 2)                                         # ボードが 出る（動画の とき：動きだした 時から）＝ 8.95秒
+GO_T0 = round(SD_T['RES'] + .45 - SKIP, 2)                                # 行が 出はじめる（動きだした 時から）
 
 
 def sec(v):
@@ -143,18 +151,18 @@ def sd_css():
     T = SD_T
     return f'''
 /* ---------- ど的中・紫電（sd）：shiden.py（第4.71版：押した 瞬間に プチュン（ど的中と 同じ .pc）→ 動画 sd_film.mp4＝flat/shiden_film.py・ど！！！的中は flat/shiden_logo.py の 3D） ---------- */
-/* 押してから 動画が 動きだす まで（読みこみ）は 黒。動きだしたら（go）幕は すきとおって 動画（video.sgv）が 見える → {sec(BOARD)} ボード。
-   プチュン（.pc）だけは 動画を 待たずに 押した 瞬間から 動く */
-.ov.fz.sd{{--t0:{sec(T['RES'] + .45)};--tc:.3s;z-index:31;background:#000}}
+/* 押してから 動画が 動きだす まで（読みこみ）は 黒。動きだしたら（go）幕は すきとおって 動画（video.sgv）が 見える → {sec(GO_BOARD)} ボード。
+   プチュン（.pc）だけは 動画を 待たずに 押した 瞬間から 動く。第4.253版：動画は はじめの {sec(SKIP)} を とばして 流す（go の 時刻は その ぶん 早い） */
+.ov.fz.sd{{--t0:{sec(GO_T0)};--tc:.3s;z-index:31;background:#000}}
 .ov.fz.sd.go{{background:transparent}}
 .ov.fz.sd:not(.go):not(.still) *:not(.pc):not(.pc *){{animation-play-state:paused!important}}
 .ov.fz.sd .sds{{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:none}}
 .ov.fz.sd.still .sds{{display:block}}
 .ov.fz.sd.still .pc{{display:none}}
 .ov.fz.sd .sdk{{position:absolute;inset:0;background:rgba(6,2,12,.55);opacity:0;pointer-events:none}}
-.ov.fz.sd.go .sdk{{animation:fadeIn .5s ease-out {sec(BOARD - .05)} both}}
+.ov.fz.sd.go .sdk{{animation:fadeIn .5s ease-out {sec(GO_BOARD - .05)} both}}
 .ov.fz.sd .hb{{z-index:10;visibility:hidden}}
-.ov.fz.sd.go .hb{{visibility:visible;animation:sdBoard .5s cubic-bezier(.2,.9,.3,1.1) {sec(BOARD)} both}}
+.ov.fz.sd.go .hb{{visibility:visible;animation:sdBoard .5s cubic-bezier(.2,.9,.3,1.1) {sec(GO_BOARD)} both}}
 @keyframes sdBoard{{0%{{opacity:0;transform:translateY(40px) scale(.7)}}55%{{opacity:1;transform:translateY(-8px) scale(1.04)}}100%{{opacity:1;transform:none}}}}
 /* 動画が 動かない・読めない・視差効果を減らす／控えめ（still）：プチュンは 出さず 動画の さいごの 1まい → {sec(STILL_BOARD)} から ボードを ふわっと（音の ポンッと 同じ 時）。
    ど的中の ボードの 見出し（.fz .bh）・帯（.zrib）は ど的中の 時刻を 待たず ボードと いっしょに（{sec(STILL_BOARD + .3)}・{sec(STILL_BOARD + .4)}） */

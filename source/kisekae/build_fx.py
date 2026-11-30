@@ -569,6 +569,7 @@ def bundle():
                 reveal=dict(hit=reveal_hit(G), hit_t=reveal_hit_t(G), big=reveal_big(G), miss=REVEAL_MISS, **fx5),
                 board=board_parts(), sfx=dict(SFX, gkp=pk_snd), assets=dict(ASSETS), art=dict(ART), films=dict(FILMS),
                 t=dict(R=G.FZ_T['R'], SD=G.SD.SD_T['RES'], SDS=dict(FROM=G.SD.STILL_FROM, WAIT=G.SD.STILL_WAIT),
+                       SDK=G.SD.SKIP,                                                                # 第4.253版：極ど的中の 動画は はじめの SKIP 秒を とばして 流す（プチュンの あとの 間を なくす）
                        PK=pk,                                                                        # 第4.250版：激馬熱馬の プチュン（tc/tc_fx.js の GK・GKL）
                        GK=KK.RES, GKS=dict(FROM=KK.STILL_FROM, WAIT=KK.STILL_WAIT), GKB=KK.BOARD,   # 第4.117版：神様極的中（ボードの 音・さいごの 1まいの 時・ボードが 出る 時）
                        SG=dict(FILM=round(SG.FILM, 4), RES=round(SG.RES, 4), STILL_FROM=round(SG.STILL_FROM, 4), STILL_WAIT=SG.STILL_WAIT, STILL_BOARD=round(SG.STILL_BOARD, 4),

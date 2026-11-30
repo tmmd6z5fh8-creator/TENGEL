@@ -314,7 +314,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news points unlock-conf fab-marks plan-soon settings backup about rec numpad rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -396,6 +396,24 @@ k = json.load(open(sys.argv[1])).get("kisekae") or {}; n = k.get("newsTk") or {}
 ok = bool(n) and re.fullmatch(r"([1-9]|1[0-6])( ([1-9]|1[0-6])){4}", n.get("first") or "") is not None and bool(an) and an[0][0] == "kbnsTk" and an[0][2] == 7000 \
      and n.get("font") is True and "Kaisei Tokumin" in (n.get("ff") or "") and (n.get("changes") or 0) >= 4 and not n.get("bad") and n.get("pauseSame") is True
 print("first %s anim %s font %s changes %s bad %s pause-same %s -> %s" % (n.get("first"), an[:1], n.get("font"), n.get("changes"), (n.get("bad") or [])[:2], n.get("pauseSame"), "OK" if ok else "CHECK"))
+' "$OUT/iphone-report-1.json" 2>&1)"
+  # 第4.253版：競馬新聞の デカ的中の ボードの 見出し（黒い 題字の 箱の 中に 虹の 字：前は 箱だけ ぬって 字が すきとおって いた）。写真は shots/iphone-1-ks-news-big.jpg
+  [ -f "$OUT/iphone-report-1.json" ] && say "   news big title: $(python3 -c '
+import json, sys
+k = json.load(open(sys.argv[1])).get("kisekae") or {}; n = k.get("newsBig") or {}
+clip = (n.get("clip") or "").replace(" ", "")
+ok = bool(n) and n.get("t") == "デカ的中!!" and "t-news" in (n.get("rb") or "") and clip.startswith("text,") and "gradient" in (n.get("img") or "") and n.get("col") == "rgba(0, 0, 0, 0)" and str(n.get("op")) == "1" and (n.get("r") or [0, 0, 0, 0])[2] > 60
+print("title %s clip %s img %s bg %s rect %s -> %s" % (n.get("t"), n.get("clip"), (n.get("img") or "")[:24], n.get("bgc"), n.get("r"), "OK" if ok else "CHECK"))
+' "$OUT/iphone-report-1.json" 2>&1)"
+  # 第4.253版：メリーゴーランドの 極ど的中の ボードの 見出し（白い 札の 中に 虹の 字・全角の「！」が 細い 字体〈Cherry Bomb One〉なので「！！！」を つめない：前は 重なって いた）。写真は shots/iphone-1-ks-car-sd.jpg
+  [ -f "$OUT/iphone-report-1.json" ] && say "   carousel sd title: $(python3 -c '
+import json, sys
+k = json.load(open(sys.argv[1])).get("kisekae") or {}; c = k.get("carSd") or {}
+clip = (c.get("clip") or "").replace(" ", "")
+fs = c.get("fs") or 0
+ok = bool(c) and c.get("t") == "ど的中！！！" and "t-carousel" in (c.get("rb") or "") and clip.startswith("text,") and c.get("col") == "rgba(0, 0, 0, 0)" \
+     and c.get("font") is True and "Cherry Bomb One" in (c.get("ff") or "") and c.get("ls") in ("0px", "normal") and c.get("mr") == "0px" and fs > 0 and (c.get("bx") or 0) >= 0.5 * fs
+print("title %s clip %s font %s marks %spx/%spx spacing %s right %s -> %s" % (c.get("t"), c.get("clip"), c.get("font"), c.get("bx"), fs, c.get("ls"), c.get("mr"), "OK" if ok else "CHECK"))
 ' "$OUT/iphone-report-1.json" 2>&1)"
   # 第4.225版：ダブルタップで 拡大しない・字の 選択を 出さない（ぜんぶの 所が manipulation・字は 選べない・長押しの 吹き出し なし・入力欄と pre は 選べる）
   [ -f "$OUT/iphone-report-1.json" ] && say "   touch: $(python3 -c '

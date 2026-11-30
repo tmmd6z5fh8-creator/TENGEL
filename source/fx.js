@@ -49,6 +49,9 @@
 //     ・超神様的中・神様極的中：押した 瞬間に 激馬熱馬と 同じ 赤と 金の プチュン（PK：線の 形・時刻・音〈第4.251版：tc_se_gk_pchun3.m4a〉は tc/tc_fx.js の GK・GKL を build_fx.py が 束に 入れる）。第4.251版：神様極的中は 線の あと 一拍で 顔へ（END・SFADE）
 //       → 真っ暗の まま 1.67秒（音が プツンと 切れる 時）→ 動画。超神様は プツンで 金の 爆発から・神様極的中は 動画の はじめの 真っ暗（0.5秒）を プチュンの 真っ暗に 重ねて、プツンと 同時に 顔が 暗闇から。
 //       神様極的中の 押した 画面（.ndt：ボタンが へこむ 画面）は この プチュンに 置きかえた。控えめ・視差効果を減らす ときは プチュンなしで 今までどおり（さいごの 1まい → 1.3秒 ボード）
+//   第4.253版（まさちゃん 2026/11/30 12:14「極ど的中のプチュン音のあとの間があって、違和感あるから間をなくして！」）：極ど的中の 動画は はじめの 1.1秒（黒）を とばして 流す
+//     ＝ プチュンの 音が 消える 所で ドンッ・線が 消える 所で 暗闇に 目（前は その あと 約1秒 真っ暗で ほぼ 音なし）。ボードは 動きだして 8.95秒（前は 10.05秒）。
+//     とばせない ときは とばさずに 流す（ボードは 動画に 合わせて おくらせる：さいごの 1まいには しない）
 (function () {
   'use strict';
   if (!window.__NATIVE || !window.__FX) return;
@@ -406,11 +409,33 @@
   // ど的中・紫電（第4.71版）：押した 瞬間に プチュン（CSS と 音 sdp）・動画（sd_film）を 再生 → 動きだした 時（playing）を 0秒に して 音（sd：プチュンの 音に 重ねる）と ボード（go）。
   // 4秒 たっても 動かない・読めない・控えめ → 動画の さいごの 1まい（still：プチュンは 出さない）→ 1.3秒 ボード
   // 第4.250版：極ど的中は いつも この 形（前の 入り：ノーマルど的中の 押した 画面・幕・動画 → ブラックアウト は 消した）
+  // 第4.253版（まさちゃん 2026/11/30 12:14「極ど的中のプチュン音のあとの間があって、違和感あるから間をなくして！」）：動画は はじめの A.t.SDK（1.1）秒を とばして 流す
+  //   （動画の はじめの 1.8秒は 黒・1.8秒に ドンッと 目 → プチュンの 音が 消える 所で ドンッ・線が 消える 所で 目：kisekae/shiden.py の SKIP）。
+  //   動画の 音は 動きだした 時の currentTime から（onPlaying）・ボードの 時刻は CSS（go から：shiden.py の GO_BOARD）
+  //   動画の 形（長さ）が まだ 読めて いない（readyState 0：PUSH が 出て すぐ 押した）ときは 読めた 時に とばす（sdSeek）。
+  //   とばす 前に 動きだした（playing）ときは とばして から（seeked）動画の 音と ボードの 時計を そろえる（onPlaying）。
+  //   とばせない（ファイルの 一部分 読み〈Range〉に 答えない 所 など：動画の とばせる 所〈seekable〉が とばす 所まで ない）ときは とばさずに 流す
+  //   （動画の 音は その 時の currentTime から・ボードの 時計〈go〉は とばせなかった 分 おくらせて 動画に 合わせる ＝ 前の 版と 同じ 間。さいごの 1まいには しない）。
+  //   とばす 所へ 動いて いる 間に 動きだした ときは とばし おわる（seeked）まで 待つ。1.2秒 たっても おわらない ときは 待たずに 流す（sdWait）
+  const sdSkip = () => +A.t.SDK || 0;
+  const sdCan = (v, k) => { try { const r = v.seekable; return !(r && r.length > 0 && r.end(r.length - 1) < k - .05); } catch (e) { return true; } };      // とばせる 所が わかって いて とどかない ときだけ だめ（まだ わからない ときは とばして みる）
+  function sdSeek(v) { const k = sdSkip(); if (k > 0 && v.currentTime < k - .05 && sdCan(v, k)) { try { v.currentTime = k; } catch (e) { /* なし */ } } }
+  function sdWait(v) {
+    const me = cur;
+    if (!me.sdW) {
+      me.sdW = 1; const t0 = Date.now();
+      v.addEventListener('seeked', () => { if (cur === me) onPlaying('sd_film', v); }, { once: true });
+      const chk = () => { if (cur !== me || me.on) return; if (v.seeking && Date.now() - t0 < 1200) { later(chk, 300); return; } me.sdNo = 1; onPlaying('sd_film', v); };
+      later(chk, 300);
+    }
+    sdSeek(v);
+  }
   function sdGo() {
     const v = video('sd_film'); cur.v = v; cur.on = 0;
     if (!v || v.error || calm()) { sdStill(); return; }
     cur.stage.appendChild(v); v.className = 'sgv';
-    try { v.currentTime = 0; } catch (e) { /* なし */ }
+    if (v.readyState >= 1) sdSeek(v);      // 形が 読めて いる（ふつう：PUSH が 出た 時に 読みはじめる）→ すぐ とばす
+    else { const me = cur; v.addEventListener('loadedmetadata', () => { if (cur === me && cur.v === v && !cur.on) sdSeek(v); }, { once: true }); }
     tryPlay(v, sdStill);
     later(() => { if (cur && !cur.on) sdStill(); }, A.t.SG.WAIT_MAX * 1000);
   }
@@ -549,9 +574,12 @@
       v.classList.add('on'); const ov = sgdOv(); if (ov) ov.classList.add('go');
       emit('film');
     } else if (cur.kind === 'sd' && name === 'sd_film') {
+      const k = sdSkip();
+      if (k > 0 && v.currentTime < k - .05 && !cur.sdNo && sdCan(v, k)) { sdWait(v); return; }   // 第4.253版：まだ とばす 前 → とばして から（とばせない ときは とばさずに）
       cur.on = 1; clearTimers();
       sfx('sd', v.currentTime || 0, 0, true);                    // 押した 瞬間の プチュンの 音（sdp）を 止めずに 重ねる
-      v.classList.add('on'); const ov = sdOv(); if (ov) ov.classList.add('go');
+      const ov = sdOv(), lag = Math.max(0, k - (v.currentTime || 0));   // とばせなかった 分（ふだんは 0）
+      v.classList.add('on'); if (ov) { if (lag > .05) later(() => ov.classList.add('go'), lag * 1000); else ov.classList.add('go'); }
       emit('film');
     } else if (cur.kind === 'gk' && name === 'gk_film') {        // 第4.117版：神様極的中
       cur.on = 1; clearTimers();
