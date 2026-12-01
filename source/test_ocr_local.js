@@ -592,5 +592,39 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
     }
   }
 }
+// ---- 第4.256版：3連単の 欠けた 組番・判定に いる 項目の 読み直しで 使う 道具（pwa_shim.js の holeFix・bandFix）----
+{
+  console.log('■ 第4.256版：読み直しの 道具（wakuOf・lineAdd・triPick・triCells の 順位）');
+  const WK = n => Array.from({ length: n }, (_, i) => O.wakuOf(i + 1, n)).join(',');
+  check(WK(8) === '1,2,3,4,5,6,7,8' && WK(12) === '1,2,3,4,5,5,6,6,7,7,8,8' && WK(9) === '1,2,3,4,5,6,7,8,8' && WK(10) === '1,2,3,4,5,6,7,7,8,8'
+    && WK(16) === '1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8' && WK(17) === '1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,8' && WK(18) === '1,1,2,2,3,3,4,4,5,5,6,6,7,7,7,8,8,8'
+    && O.wakuOf(0, 12) === null && O.wakuOf(13, 12) === null && O.wakuOf(5, 19) === null && O.wakuOf(1.5, 12) === null && O.wakuOf('3', '12') === 3,
+    `枠番（wakuOf）：12頭 ${WK(12)}・18頭 ${WK(18)}・1〜頭数の 外は null`);
+  const Wl = (t, x, y, w, h) => ({ text: t, x, y, w, h: h || 0.016 });
+  const base = [Wl('12R', 0.1, 0.1, 0.1, 0.02)], ex = [Wl('12R', 0.105, 0.101, 0.1, 0.02), Wl('ダート2000m', 0.3, 0.1, 0.3, 0.02), Wl('', 0.6, 0.3, 0.1), Wl('良', 0.3, 0.2, 0.05, 0.02), Wl('良', 0.31, 0.2, 0.05, 0.02)];
+  const la = O.lineAdd(base, ex);
+  check(la.added === 2 && la.length === 3 && base.length === 1 && la.map(l => l.text).join('|') === '12R|ダート2000m|良',
+    `lineAdd：もとの 字と 重なる 字・空の 字・足した 字どうしで 重なる 字は 足さない（${la.added}つ 足す：${la.map(l => l.text).join('|')}）・もとの 並びは かえない`);
+  const sp = { y: 0.5, h: 0.016, b: [0.25, 0.375, 0.525, 0.675] }, P = L => JSON.stringify(O.triPick(L, sp));
+  check(P([Wl('1', 0.29, 0.492, 0.02), Wl('2', 0.44, 0.492, 0.02), Wl('10', 0.585, 0.492, 0.03)]) === '[1,2,10]' && P([Wl('10-2-1', 0.27, 0.492, 0.38)]) === '[10,2,1]'
+    && P([Wl('1 2 10', 0.28, 0.492, 0.36)]) === '[1,2,10]'
+    && P([Wl('1', 0.29, 0.492, 0.02), Wl('7', 0.33, 0.492, 0.02), Wl('2', 0.44, 0.492, 0.02), Wl('25', 0.585, 0.492, 0.03), Wl('3', 0.44, 0.55, 0.02)]) === '[null,2,null]',
+    'triPick：列ごとに 数を 1つ（つながった「10-2-1」・空白で 区切った「1 2 10」も 字の 位置で 分ける）・2つ ある 列／1〜18 の 外は null・ほかの 行の 字は 見ない');
+  const LV = load('n_spat_tri_vision'), LX = load('n_spat_trx_vision');
+  const TV = O.triCells(LV), TX = O.triCells(LX), RW = T => T.rows.map(r => (r.rank || '?') + ':' + r.cells.map(c => c.v == null ? '_' : c.v).join('-')).join(' ');
+  check(TV && RW(TV) === '1:10-2-1 2:10-1-2 3:2-10-_ 4:2-11-10 5:_-2-10 ?:_-2-3 ?:2-_-3 8:10-2-5 9:1-10-2 10:10-2-7', `triCells の 順位（本物の Vision・三連単の 画像）：${TV && RW(TV)}`);
+  const dX = O.parse([LX]);
+  check(TX && RW(TX) === '1:10-2-1 2:10-_-2 3:2-_-_ 4:2-_-10 5:1-_-10 6:_-_-3 7:2-_-3 8:10-2-5 9:1-0-2 10:10-2-7' && dX.s5 && dX.s5.combo === null && dX.s5.odds === 66.1
+    && dX.s1.combo === '10-2-1' && dX.s10.combo === '10-2-7',
+    `本物の Vision（GitHub の Mac run 237・縦に 長い 画像 n_spat_trx）：5位の 黒い 四角の「2」など 8つ 読まない・9位の「10」を「0」→ 5位 ${dX.s5 && dX.s5.combo}/${dX.s5 && dX.s5.odds}（${TX && RW(TX)}）`);
+  const d0 = O.parse([load('n_spat_top')]), d1 = O.parse([LX]);
+  const LT = load('n_spat_tan'), dT = O.parse([LT]), dT4 = O.parse([LT.filter(l => Math.abs(l.y - 0.383) > 0.004)]), dT1 = O.parse([LT.filter(l => Math.abs(l.y - 0.249) > 0.004)]);
+  const dEV = O.parse([load('e_soon_vision')]);
+  check(dT._tanGap === false && dT4.horses.length === 11 && dT4._tanGap === true && dT1._tanGap === false && dEV._tanGap === true && dEV.horses.length === 11 && O.parse([a])._tanGap === false && O.parse([b])._tanGap === false,
+    `単勝の 表の 中で 抜けた 行（_tanGap）：12頭 ぜんぶ ${dT._tanGap}・4行目を 読めない ${dT4._tanGap}・1行目（はし：わからない）${dT1._tanGap}・本物の Vision（e_soon：11番の 行）${dEV._tanGap}・取消の 行は 抜けに しない ${O.parse([b])._tanGap}`);
+  const dB = O.parse([b]);
+  check(d0._nHead === 12 && d0._docs[0].head === true && d1._nHead === null && d1._docs[0].head === false && O.parse([load('n_spat_tan')])._nHead === null && dB.n === 12 && dB._nHead === 13,
+    `_nHead（画面の「○頭」：単勝の 表の 馬の 数 ${O.parse([load('n_spat_tan')]).n}頭・取消を 引いた ${dB.n}頭 では ない ${dB._nHead}頭）・_docs の head（見出しが 読めた 画像）`);
+}
 console.log('FAILS', fails.length, fails);
 process.exit(fails.length ? 1 : 0);

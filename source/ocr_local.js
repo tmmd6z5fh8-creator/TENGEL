@@ -355,10 +355,10 @@
         }
         else if (/取消|除外|中止/.test(t.t)) scratched = true;
       }
-      if (scratched) { cand.push({ no: no, scratched: true }); return; }
+      if (scratched) { cand.push({ no: no, scratched: true, y: r.yc }); return; }
       if (!vals.length) return;
       if (vals.length === 1 && vals[0].k === 'range') { fukuOnly[no] = fukuOnly[no] || vals[0].v; return; }   // 複勝だけの行（別の表）
-      cand.push({ no: no, vals: vals, lead: lead.length, lx: tk[i0 - 1].x, lxe: tk[i0 - 1].xe });
+      cand.push({ no: no, vals: vals, lead: lead.length, lx: tk[i0 - 1].x, lxe: tk[i0 - 1].xe, y: r.yc });
     });
     // 第4.228版：馬番が 読めず、前の 整数（枠・人気）を 馬番と まちがえた 行は 外す（先頭の 整数が ほかの 行より 少なく、いちばん 右の 整数が 馬番の 列まで とどいて いない）。
     //   外さないと 同じ 馬番が 2つに なって 表 ぜんぶを 使えなく なる。外した 馬は 入力で「読めなかった：単勝の○番」と 出る（gaps で 読み直しも する）。
@@ -370,7 +370,7 @@
     // 斤量（55.0 など）が単勝の前に写っているときは外す（半数以上の行で、最初の数が 49〜63 の .0/.5）
     var wt = live.filter(function (c) { var v = c.vals[0]; return v.k === 'dec' && v.v >= 49 && v.v <= 63 && (v.v * 2) % 1 === 0 && c.vals.length >= 2; }).length;
     if (wt >= Math.ceil(live.length * 0.6)) live.forEach(function (c) { var v = c.vals[0]; if (v.k === 'dec' && v.v >= 49 && v.v <= 63 && c.vals.length >= 2) c.vals.shift(); });
-    var out = [];
+    var out = [], ys = cand.filter(function (c) { return c.scratched; }).map(function (c) { return c.y; });
     live.forEach(function (c) {
       var vals = c.vals, tan = null, fuku = '';
       if (colTan != null && colFuku != null && vals.length >= 2) {
@@ -393,7 +393,7 @@
       }
       if (tan == null || !(tan >= 1) || tan > 9999) return;
       if (!fuku && fukuOnly[c.no]) fuku = fukuOnly[c.no];
-      out.push({ no: c.no, tan: tan, fuku: fuku });
+      out.push({ no: c.no, tan: tan, fuku: fuku }); ys.push(c.y);
     });
     // 同じ馬番が2つ以上あったら、その表は信用しない（別の表を読んでいる）
     var seen = {}, dup = false;
@@ -402,6 +402,11 @@
     out.sort(function (a, b) { return a.no - b.no; });
     if (out.length < 2) return null;
     out.scratched = cand.filter(function (c) { return c.scratched; }).length;   // 取消・除外の馬の数（出走頭数は取消を除いた数）
+    // 第4.256版：表の 中で 行が 抜けて いる（読めた 行〈取消の 行も〉の 間が 行の 間かくの 1.7倍 より 広い）→ 読み直す（pwa_shim.js の bandFix）
+    ys.sort(function (a, b) { return a - b; });
+    var dy = []; for (var q = 1; q < ys.length; q++) dy.push(ys[q] - ys[q - 1]);
+    var pm = dy.length >= 3 ? med(dy) : 0;
+    out.gap = pm > 0 && dy.some(function (v) { return v > 1.7 * pm; });
     return out;
   }
 
@@ -688,6 +693,7 @@
     var pick = function (k) { var x = byRank[k] || (nr >= 3 ? tieCover(list, k) : null); return x ? { combo: x.combo, odds: x.odds } : null; };
     return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3, grid: list.grid || null,
       holes: list.filter(function (x) { return !x.combo; }).length,
+      rk: Object.keys(byRank).map(function (k) { return [byRank[k].row, +k]; }),      // 第4.256版：[行, 順位]（読み直しで 1位・5位・10位の 行を 知る）
       fixed: list.filter(function (x) { return x.fill || x.bad; }).map(function (x) { return { row: x.row, read: x.read, rank: x.rank }; }) };
   }
 
@@ -715,10 +721,12 @@
     var docs = (images || []).map(parseOne);
     var D = { venue: null, date: null, r: null, dist: null, surface: null, baba: null, n: null, start: null, rname: null, closed: null, horses: null, s1: null, s5: null, s10: null, names: null };
     ['venue', 'date', 'r', 'dist', 'surface', 'baba', 'n', 'start', 'rname', 'closed'].forEach(function (k) { docs.forEach(function (d) { if (D[k] == null && d[k] != null) D[k] = d[k]; }); });
+    var nHead = D.n;      // 第4.256版：画面の「○頭」（取消の 馬も 入れた 頭数＝枠番の 決め方に 使う）
     // 第4.227版：どれかの 画像に 締切の 前の 表示（「まもなく締切」など）が あれば、ほかの 画像の 言葉でも 締切済みに しない（同じ レースを つづけて 撮った 写真）
     D.soon = docs.some(function (d) { return d.soon; });
     if (D.soon) D.closed = null;
     var best = null; docs.forEach(function (d) { if (d.horses && (!best || d.horses.length > best.length)) best = d.horses; });
+    D._tanGap = !!(best && best.gap);      // 第4.256版：単勝の 表の 中で 行が 抜けて いる（読み直す）
     if (best) {
       D.horses = best.map(function (h) { return { no: h.no, tan: h.tan, fuku: h.fuku || null }; });
       // 取消・除外の馬があって、表が全部写っている（残り＋取消＝画面の「○頭」）ときの出走頭数は、表に残っている馬の数
@@ -726,9 +734,10 @@
     }
     var bt = null; docs.forEach(function (d) { if (d.tri && (!bt || d.tri.count > bt.count)) bt = d.tri; });
     if (bt) { D.s1 = bt.s1; D.s5 = bt.s5; D.s10 = bt.s10; }
+    D._nHead = nHead;      // 第4.256版：画面の「○頭」から 読めた 頭数（枠番の 決め方に 使う：単勝の 表の 馬の 数・取消を 引いた 数では ない）
     if (D.n == null && D.horses && D.horses.length >= 4) D.n = D.horses.length;
     D.names = mergeNames(docs.map(function (d) { return d.names; }));
-    D._docs = docs.map(function (d) { return { lines: d.lines, horses: d.horses ? d.horses.length : 0, tri: d.tri ? d.tri.count : 0 }; });
+    D._docs = docs.map(function (d) { return { lines: d.lines, horses: d.horses ? d.horses.length : 0, tri: d.tri ? d.tri.count : 0, head: !!(d.venue || d.r != null || d.dist || d.n || d.date) }; });
     D._mix = mixOf(docs);
     var tf = bt && bt.fixed && bt.fixed.length ? bt.fixed : null; if (tf) D._tri = tf;      // 第4.251版：表の 並びで 決めた 順位（テストで 見る）
     return D;
@@ -919,6 +928,7 @@
   function triCells(lines) {
     var rs = rows(lines), sec = secs(rs), G = triGrid(rs, sec, 18);
     if (!G) return null;
+    var tf = trifecta(rs), rk = {}; ((tf && tf.rk) || []).forEach(function (p) { rk[p[0]] = p[1]; });      // 第4.256版：行の 順位（rankFix の あと）
     var B = G.b, cx = [0, 1, 2].map(function (j) { return (B[j] + B[j + 1]) / 2; }), hs = [];
     [0, 1, 2].forEach(function (j) {
       var a = []; G.rows.forEach(function (f) { if (f.slots[j].length === 1) a.push(f.slots[j][0].c); });
@@ -929,12 +939,58 @@
     var out = G.rows.map(function (f) {
       var r = rs[f.ri], ys = [];
       f.slots.forEach(function (a) { if (a.length === 1) ys.push(a[0].t.yc); });
-      return { y: ys.length ? med(ys) : r.yc, h: r.h, row: f.ri, cells: f.slots.map(function (a, j) {
+      return { y: ys.length ? med(ys) : r.yc, h: r.h, row: f.ri, rank: rk[f.ri] || null, cells: f.slots.map(function (a, j) {
         var t = a.length === 1 ? a[0].t : null;
         return { x: t ? a[0].c : cx[j], v: t ? +t.t : null, li: t && t.one ? t.li : -1, multi: a.length > 1 };
       }) };
     });
     return { g: med(hs), rows: out, by: G.by };
+  }
+  // ---- 第4.256版：読み落としの 読み直しで 使う 道具（pwa_shim.js の holeFix・bandFix）----
+  // 枠番（JRA・地方 共通の 決め方）：8頭 までは 馬番＝枠。9〜16頭は 前から「16−頭数」の 枠が 1頭・のこりは 2頭ずつ。17頭は 8枠が 3頭・18頭は 7枠と 8枠が 3頭
+  function wakuOf(v, n) {
+    v = +v; n = +n;
+    if (!(v >= 1 && n >= 1 && v <= n && n <= 18 && v === Math.floor(v) && n === Math.floor(n))) return null;
+    if (n <= 8) return v;
+    if (n <= 16) { var s = 16 - n; return v <= s ? v : s + Math.ceil((v - s) / 2); }
+    if (n === 17) return v <= 14 ? Math.ceil(v / 2) : 8;
+    return v <= 12 ? Math.ceil(v / 2) : v <= 15 ? 7 : 8;
+  }
+  // 読み直しで 読めた 字（extra）を もとの 字（base）に 足す。もとの 字と 場所が 重なる 字は 足さない（同じ 字を 2回 数えない・もとの 字を かえない）。足した 字どうしも 重ねない
+  //   重なる＝重なりが 小さい ほうの 面積の 3割 以上・または まん中が もう 一方の 中。返す 字の 並びの added＝足した 数
+  function lineAdd(base, extra) {
+    var out = (base || []).slice();
+    var box = function (l) { var x = +l.x || 0, y = +l.y || 0; return [x, y, x + (+l.w || 0), y + (+l.h || 0)]; };
+    var inside = function (a, b) { var cx = (a[0] + a[2]) / 2, cy = (a[1] + a[3]) / 2; return cx >= b[0] && cx <= b[2] && cy >= b[1] && cy <= b[3]; };
+    var hit = function (a, b) {
+      var ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])), iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+      var m = Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]));
+      return (m > 0 && ix * iy >= 0.3 * m) || inside(a, b) || inside(b, a);
+    };
+    var bs = out.filter(Boolean).map(box), added = 0;
+    (extra || []).forEach(function (l) {
+      if (!l || l.text == null || !norm(l.text)) return;
+      var b = box(l); if (bs.some(function (q) { return hit(b, q); })) return;
+      out.push({ text: String(l.text), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }); bs.push(b); added++;
+    });
+    out.added = added;
+    return out;
+  }
+  // 3連単の 1つの 行の 1着〜3着に 入る 数（読み直しで 読めた 字 lines から）
+  //   spec＝{ y：行の まん中の 高さ, h：行の 高さ, b：[1着の 左, 1・2着の さかい, 2・3着の さかい, 3着の 右] }（画像の 0〜1）
+  //   → [数｜null ×3]：その 列に 数が ちょうど 1つ（1〜18）の とき だけ。「10-2」の ように つながって 読めた 字は 字の 位置で 分ける
+  function triPick(lines, spec) {
+    var out = [null, null, null], cnt = [0, 0, 0], tol = Math.max(0.6 * (+spec.h || 0.01), 0.004);
+    rows(lines).forEach(function (r) {
+      r.toks.forEach(function (t) {
+        if (Math.abs(t.yc - spec.y) > tol) return;
+        var ps = [];
+        if (t.k === 'int') ps.push({ v: +t.t, c: (t.x + t.xe) / 2 });
+        else if (/^\d{1,2}(?:-\d{1,2}){1,2}$/.test(t.t)) { var off = 0, L = t.t.length; t.t.split('-').forEach(function (q) { ps.push({ v: +q, c: t.x + (t.xe - t.x) * (off + q.length / 2) / L }); off += q.length + 1; }); }
+        ps.forEach(function (p) { for (var j = 0; j < 3; j++) if (p.c >= spec.b[j] && p.c < spec.b[j + 1]) { cnt[j]++; out[j] = p.v >= 1 && p.v <= 18 ? p.v : null; } });
+      });
+    });
+    return out.map(function (v, j) { return cnt[j] === 1 ? v : null; });
   }
   function triFix(lines, fixes) {
     var out = (lines || []).slice(), add = [];
@@ -945,7 +1001,7 @@
     return out.filter(Boolean).concat(add);
   }
   var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className,
-    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix };
+    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick };
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

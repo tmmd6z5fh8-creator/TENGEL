@@ -651,7 +651,9 @@ if (window.__NATIVE) (function () {
   //   ・白い 四角：左右に 濃い 縦の 線（字の 高さ 以上の 長さ・字の まん中から 0.35g より 外）・その あいだの 上下に 濃い 横の 線。
   //     はば・高さが 字の 高さの 1.1〜2.6倍で ほぼ 同じ（正方形）・中の 4すみが 白い
   //   ・色の 四角：字に かからない 8か所の うち 5か所 以上が 同じ 白くない 色。その 色の 列・行の つながりが 窓の 中で おわる（四角の はば）・正方形
-  function boxKind(P, x, y, g) {
+  //   第4.256版：boxGeo は 四角の 場所も 返す（{ kind, x0, x1, y0, y1：画素〈白い 四角は 枠線の 内がわ〉, fill：色の 四角の 色 }）→ 読み直しの きれいな 画像（holeFix）
+  function boxKind(P, x, y, g) { var q = boxGeo(P, x, y, g); return q ? q.kind : null; }
+  function boxGeo(P, x, y, g) {
     var R = Math.round(1.3 * g), cx = Math.round(x), cy = Math.round(y), N = 2 * R + 1, i, j, c;
     if (!(g >= 6) || cx - R < 0 || cx + R >= P.w || cy - R < P.y0 || cy + R >= P.y0 + P.h) return null;
     var px = function (a, b) { var k = ((cy - R + b - P.y0) * P.w + (cx - R + a)) * 4; return [P.d[k], P.d[k + 1], P.d[k + 2]]; };   // (a, b)＝窓の 中の 位置
@@ -669,7 +671,7 @@ if (window.__NATIVE) (function () {
       for (j = R + lo; j < N; j++) if (rowD[j] >= 0.6 * w) { B = j; break; }
       if (T >= 0 && B >= 0 && sq(w, B - T)) {
         var mx = (L + Rt) / 2, my = (T + B) / 2, h = B - T;
-        if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(function (s) { return isWhite(px(Math.round(mx + s[0] * 0.3 * w), Math.round(my + s[1] * 0.3 * h))); })) return 'white';
+        if ([[-1, -1], [1, -1], [-1, 1], [1, 1]].every(function (s) { return isWhite(px(Math.round(mx + s[0] * 0.3 * w), Math.round(my + s[1] * 0.3 * h))); })) return { kind: 'white', x0: cx - R + L, x1: cx - R + Rt, y0: cy - R + T, y1: cy - R + B };
       }
     }
     // ② 色の 四角：窓の 中で いちばん 多い 白くない 色（それに 近い 色が 窓の 12% 以上）→ その 色の 列・行の つながりで いちばん 大きい もの
@@ -697,7 +699,7 @@ if (window.__NATIVE) (function () {
     for (j = 0; j < N; j++) { c = 0; for (i = cr.a; i <= cr.b; i++) c += F[j * N + i]; rowF.push(c); }
     var rr = run(rowF, 0.5 * wc); if (!rr) return null;
     if (Math.abs((cr.a + cr.b) / 2 - R) > 0.5 * g || Math.abs((rr.a + rr.b) / 2 - R) > 0.5 * g) return null;
-    return sq(wc, rr.b - rr.a + 1) ? 'color' : null;
+    return sq(wc, rr.b - rr.a + 1) ? { kind: 'color', x0: cx - R + cr.a, x1: cx - R + cr.b, y0: cy - R + rr.a, y1: cy - R + rr.b, fill: f } : null;
   }
   function boxFix(all, d, log) {
     var O = window.TengelOCR, imgs = all.imgs || [], k = -1, T = null;
@@ -735,11 +737,239 @@ if (window.__NATIVE) (function () {
       all[k] = nl; if (d.baba && !d1.baba) d1.baba = d.baba; return d1;
     }).catch(function () { return d; });
   }
+  // 第4.256版（まさちゃん 12/01 08:41「やって！」「web版で読み取れなかったことが一度も無いのにアプリ版からいきなり何度も起きてる。無くして」）：
+  //   3連単の 表で 組番が 欠けた 行（四角の 数字を 読まなかった）・枠の 色と 合わない 数を 読んだ 四角を 読み直して うめる
+  //   ① きれいに した 画像で 読む（1回）：欠けた 行の 1着〜3着の 四角を 画像で 見て（boxGeo）、四角の 中の 数字 だけを「白地に 黒い 字」に 描き直して
+  //      ふつうの 字の 行の ように つめて 並べた 画像を 読む（色の 四角の 白い 字・白い 四角の 枠線で 読み落とさない・読みまちがえない）
+  //   ② まだ 欠けて いる 1位・5位・10位の 行は、その 行を 切り取って 大きく して 読む（HOLE_TRIES）
+  //   入れるのは 欠けた 四角 だけ（読めた 数は かえない）。入れる 数の しばり：1〜頭数・行の ほかの 数と ちがう・四角の 色と 枠が 合う
+  //   （白い 四角＝1枠・色の 四角＝1枠 では ない。画面の「○頭」が わかる ときは 枠番〈wakuOf〉の 色が 表の ほかの 四角と 同じ）
+  //   枠の 色と 合わない 数（白い 四角なのに 1枠で ない 数 など）は、読み直して 合う 数が なければ 消す（まちがった 数は 入れない・組番は 手で 入れて もらう）
+  //   枠の 色で しばるのは 枠の 色の 表（boxFix と 同じ）だけ。頭数で 枠の 色まで 見るのは、読めた 数の 枠と 四角が ほぼ 合う とき だけ（頭数が この 表と ちがう 画面の ことが ある）
+  //   log.fix.hole＝{ rows：欠けた 行, cells：欠けた 四角, clean：①で 入れた 数, crop：②で 入れた 数, cut：消した 数, left：のこった 行, calls：読んだ 回数,
+  //     waku：'n'（頭数と 枠の 色で 見た）・'kind'（白い 四角＝1枠 だけ 見た）・''（枠の 色の 表で ない）}
+  var HOLE_TRIES = [{ scale: 2 }, { scale: 3, fast: true, langs: ['en-US'] }];
+  function holeFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], k = -1, T = null, n = +d._nHead || 0;
+    try {
+      if (!O.triCells || !O.triFix || !O.triPick || !O.wakuOf) return Promise.resolve(d);
+      var best = 2; (d._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
+      if (k < 0 || !imgs[k]) return Promise.resolve(d);
+      T = O.triCells(all[k]); if (!T || T.rows.length < 3) return Promise.resolve(d);
+    } catch (e) { return Promise.resolve(d); }
+    var ys = T.rows.map(function (r) { return r.y; }).sort(function (a, b) { return a - b; }), gs = [];
+    for (var q = 1; q < ys.length; q++) gs.push(ys[q] - ys[q - 1]);
+    gs.sort(function (a, b) { return a - b; });
+    var pitch = gs.length ? gs[gs.length >> 1] : 3 * T.g;
+    return pixels(imgs[k], ys[0] - 2 * T.g, ys[ys.length - 1] + 2 * T.g).then(function (P) {
+      if (!P) return d;
+      var g = T.g * P.H;
+      T.rows.forEach(function (r) {
+        var xs = r.cells.map(function (c) { return c.x; });
+        r.b = [xs[0] - (xs[1] - xs[0]) / 2, (xs[0] + xs[1]) / 2, (xs[1] + xs[2]) / 2, xs[2] + (xs[2] - xs[1]) / 2];
+        r.cells.forEach(function (c) { c.geo = c.multi ? null : boxGeo(P, c.x * P.W, r.y * P.H, g); });
+      });
+      // 枠の 色の 表か（boxFix と 同じ：「2」〜 と 読めた 四角の 6割 以上が 色の 四角・白い 四角は 2割5分 まで）。ちがう 表（四角が ぜんぶ 白い など）は 四角の 色で 数を しばらない
+      var all3 = [];
+      T.rows.forEach(function (r) { r.cells.forEach(function (c) { if (c.geo && c.v != null) all3.push(c); }); });
+      var two = all3.filter(function (c) { return c.v !== 1; }), nCol = two.filter(function (c) { return c.geo.kind === 'color'; }).length;
+      var wakuT = nCol >= 3 && nCol >= 0.6 * two.length && two.length - nCol <= 0.25 * two.length;
+      // 枠の 色：画面の「○頭」が わかる ときに、読めた 数の 色の 四角を 枠ごとに まとめる。
+      //   使わない とき（頭数が この 表と 合わない）：読めた 数の 枠（白い 四角＝1枠）が 四角と 合わない 数が 多い・同じ 枠で 色が ちがう・ちがう 枠で 色が 同じ
+      var pal = null;
+      if (wakuT && n >= 2 && n <= 18) {
+        var grp = {}, ok = true, agree = 0, dis = 0;
+        all3.forEach(function (c) {
+          if (c.v > n && c.v <= 18) { dis++; return; }        // 頭数より 大きい 数（読みまちがい・頭数が この 表と ちがう）
+          if (!(c.v >= 1 && c.v <= n)) return;
+          var w = O.wakuOf(c.v, n); if ((c.geo.kind === 'white') === (w === 1)) agree++; else dis++;
+          if (c.geo.kind === 'color' && w !== 1) (grp[w] = grp[w] || []).push(c.geo.fill);
+        });
+        if (agree < 4 || dis > Math.max(1, 0.15 * agree)) ok = false;
+        var mid = function (a) { return [0, 1, 2].map(function (t) { var v = a.map(function (f) { return f[t]; }).sort(function (x, y) { return x - y; }); return v[v.length >> 1]; }); };
+        pal = {};
+        Object.keys(grp).forEach(function (w) { var m = mid(grp[w]); if (grp[w].filter(function (f) { return !isNear(f, m, 60); }).length * 3 > grp[w].length) ok = false; pal[w] = m; });
+        var ws = Object.keys(pal);
+        ws.forEach(function (a) { ws.forEach(function (b) { if (+a < +b && isNear(pal[a], pal[b], 30)) ok = false; }); });
+        if (!ok) pal = null;
+      }
+      var fits = function (c, v) {        // 四角 c に 数 v は 合うか
+        if (!(v >= 1 && v <= (pal ? n : 18))) return false;
+        var q = c.geo; if (!q || !wakuT) return true;
+        if (pal) {
+          var w = O.wakuOf(v, n); if (!w) return false;
+          if (q.kind === 'white') return w === 1;
+          if (w === 1) return false;
+          if (pal[w]) return isNear(q.fill, pal[w], 60);
+          return !Object.keys(pal).some(function (w2) { return isNear(q.fill, pal[w2], 40); });
+        }
+        return q.kind === 'white' ? v <= 2 : v !== 1;
+      };
+      var rowsH = [], cells = 0;
+      T.rows.forEach(function (r) {
+        var vs = r.cells.map(function (c) { return c.v; });
+        r.cells.forEach(function (c) {
+          if (c.multi) return;
+          var bad = !(c.v >= 1 && c.v <= (pal ? n : 18)), dup = !bad && vs.filter(function (v) { return v === c.v; }).length > 1;
+          c.cf = !bad && !dup && !!c.geo && !fits(c, c.v);
+          c.bv = bad && c.v != null;        // 読めたが 1〜頭数（わからなければ 18）の 外の 数
+          c.need = bad || dup || c.cf; if (c.need) cells++;
+        });
+        if (r.cells.some(function (c) { return c.need; })) rowsH.push(r);
+      });
+      var H = log.fix.hole = { rows: rowsH.length, cells: cells, clean: 0, crop: 0, cut: 0, left: 0, calls: 0, waku: pal ? 'n' : wakuT ? 'kind' : '' };
+      if (!rowsH.length) return d;
+      var fx = [];
+      var setRow = function (r, got, how) {        // 読み直しで 読めた 数（got）を 欠けた 四角に 入れる
+        var cur = r.cells.map(function (c) { return c.need ? null : c.v; });
+        r.cells.forEach(function (c, j) {
+          var v = got[j]; if (!c.need || v == null || !fits(c, v)) return;
+          if (cur.some(function (u, t) { return t !== j && u === v; })) return;
+          if (c.v != null && c.li < 0) return;        // ほかの 字と いっしょに 読めた 字は 置きかえられない
+          cur[j] = v;
+          fx.push(c.v == null ? { li: -1, x: c.x, y: r.y, h: r.h, v: v } : { li: c.li, v: v });
+          c.need = false; c.cf = false; c.v = v; H[how]++;
+        });
+      };
+      var clean = function () {
+        // きれいな 画像：欠けた 行を 上から 順に、1着〜3着の 四角の 中の 数字 だけを 白地に 黒い 字で 並べる（ふつうの 字の 行の ように つめる：1つの 字 だけ 離れて いると 読み落としやすい）
+        //   多くて 12行（1位・5位・10位の 行が 先）
+        var key = function (r) { return r.rank === 1 || r.rank === 5 || r.rank === 10; };
+        var rowsC = rowsH.filter(key).concat(rowsH.filter(function (r) { return !key(r); })).slice(0, 12).sort(function (a, b) { return a.y - b.y; });
+        var cs = [], bw = 0, bh = 0;
+        rowsC.forEach(function (r, i) { r.cells.forEach(function (c, j) { var q = c.geo; if (!q) return; cs.push({ i: i, j: j, q: q }); bw = Math.max(bw, q.x1 - q.x0 + 1); bh = Math.max(bh, q.y1 - q.y0 + 1); }); });
+        if (!cs.length || !(bw >= 4 && bh >= 4)) return Promise.resolve();
+        var gx = Math.round(0.5 * bw), m = Math.round(0.8 * bh), px = bw + gx, py = Math.round(1.8 * bh);
+        var cw = 2 * m + 3 * bw + 2 * gx, ch = 2 * m + (rowsC.length - 1) * py + bh, b64;
+        try {
+          var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          var cx = cv.getContext('2d'), id = cx.createImageData(cw, ch), o = id.data;
+          for (var t = 0; t < o.length; t++) o[t] = 255;
+          cs.forEach(function (e) {
+            var q = e.q, mx = Math.max(2, Math.round(0.11 * (q.x1 - q.x0))), my = Math.max(2, Math.round(0.11 * (q.y1 - q.y0)));
+            var ox = m + e.j * px + Math.round((bw - (q.x1 - q.x0 + 1)) / 2) - q.x0, oy = m + e.i * py + Math.round((bh - (q.y1 - q.y0 + 1)) / 2) - q.y0;
+            for (var y = q.y0 + my; y <= q.y1 - my; y++) for (var x = q.x0 + mx; x <= q.x1 - mx; x++) {
+              var i4 = ((y - P.y0) * P.w + x) * 4, p = [P.d[i4], P.d[i4 + 1], P.d[i4 + 2]];
+              if (q.kind === 'white' ? lum(p) < 160 : !isNear(p, q.fill, 80)) { var o4 = ((y + oy) * cw + (x + ox)) * 4; o[o4] = o[o4 + 1] = o[o4 + 2] = 0; }
+            }
+          });
+          cx.putImageData(id, 0, 0);
+          var sc = Math.min(3, Math.max(1, 80 / bh));
+          var out = document.createElement('canvas'); out.width = Math.round(cw * sc); out.height = Math.round(ch * sc);
+          var og = out.getContext('2d'); og.fillStyle = '#fff'; og.fillRect(0, 0, out.width, out.height); og.imageSmoothingEnabled = true; og.drawImage(cv, 0, 0, out.width, out.height);
+          b64 = out.toDataURL('image/png').split(',')[1];
+        } catch (e) { return Promise.resolve(); }
+        H.calls++;
+        if (log.keepClean) log.cleanImg = b64;      // テスト だけ：きれいに した 画像を 見る
+        // 読めた 字の 位置は きれいな 画像の 中（0〜1）。行 i の 1着〜3着の 列の さかい
+        var bx = [m - gx / 2, m + px - gx / 2, m + 2 * px - gx / 2, m + 3 * px - gx / 2].map(function (v) { return v / cw; });
+        return window.TengelNative.readText(b64, { clean: true }).then(function (r) {
+          if (!r || !r.ok) return;
+          var ls = r.lines || [];
+          if (log.keepClean) log.cleanLines = ls.map(function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000]; });      // テスト だけ
+          rowsC.forEach(function (row, i) { setRow(row, O.triPick(ls, { y: (m + i * py + bh / 2) / ch, h: bh / ch, b: bx }), 'clean'); });
+        }, function () {});
+      };
+      var crop = function () {
+        var want = rowsH.filter(function (r) { return r.rank === 1 || r.rank === 5 || r.rank === 10; }), i = 0;
+        var next = function () {
+          if (i >= want.length) return Promise.resolve();
+          var r = want[i++], t = 0, x0 = Math.max(0, r.b[0] - 0.02), x1 = Math.min(1, r.b[3] + 0.02), y0 = Math.max(0, r.y - 0.55 * pitch);
+          var cr = [x0, y0, x1 - x0, Math.min(1 - y0, 1.1 * pitch)];
+          var one = function () {
+            if (t >= HOLE_TRIES.length || !r.cells.some(function (c) { return c.need; })) return next();
+            H.calls++;
+            return readCrop(imgs[k], cr, HOLE_TRIES[t++]).then(function (ls) { if (ls) setRow(r, O.triPick(ls, { y: r.y, h: r.h, b: r.b }), 'crop'); return one(); });
+          };
+          return one();
+        };
+        return next();
+      };
+      return clean().then(crop).then(function () {
+        H.left = T.rows.filter(function (r) { return r.cells.some(function (c) { return c.need; }); }).length;
+        T.rows.forEach(function (r) { r.cells.forEach(function (c) { if (c.need && (c.cf || c.bv) && c.li >= 0) { fx.push({ li: c.li, v: null }); c.need = false; H.cut++; } }); });
+        if (!fx.length) return d;
+        var nl = O.triFix(all[k], fx), d1 = O.parse(all.map(function (l, i) { return i === k ? nl : l; }));
+        all[k] = nl; if (d.baba && !d1.baba) d1.baba = d.baba; return d1;
+      });
+    }).catch(function () { return d; });
+  }
+  // 第4.256版：判定に いる 項目が まだ 欠けて いる ときは、画像を 上・中・下に 分けて 細かく 読み直す
+  //   （GitHub の Mac run 237：Vision は 大きい 画像の 小さい 字を 読み落とす。分けて 1.5倍に して 読むと 1つの 字が 大きく 写る）
+  //   読めた 字は、もとの 字と 場所が 重ならない もの だけ 足す（ocr_local.js の lineAdd）→ もう一度 まとめて、欠けて いた 項目 だけ 入れる（読めて いた 項目は かえない）
+  //   欠けた 項目：R・距離・頭数・馬場（画面の 見出しの どれかが 読めて いる とき）／単勝の 表の 中で 抜けた 行（tan：単勝1位が ちがう かも しれない）／
+  //     3連単の 1位の オッズ（3連単の 表が ある とき）・5位・10位（表に 6行・11行 以上 ある とき）
+  //   読む 画像：見出しが 欠けた ときは 見出しの ある 画像・3連単が 欠けた ときは 3連単の 表の ある 画像（どれでも ない ときは ぜんぶ）。1まい 3回
+  //   3連単の 行が 読み直しで 読めたが 組番が 欠けて いる ときは、その 字で 白い 四角（boxFix）・欠けた 組番（holeFix）も 読み直す
+  //   log.fix.band＝{ want：欠けて いた 項目, imgs：読み直した 画像, calls：読んだ 回数, add：足した 字, got：うまった 項目（box・hole：その あとの 読み直し）}
+  var BANDS = [[0, 0.4], [0.3, 0.7], [0.6, 1]];
+  function bandWant(d, log) {
+    var docs = d._docs || [], w = [];
+    var head = docs.some(function (x) { return x.head; });      // 見出し（開催場・R・距離・○頭・日付）の どれかが 読めた 画像が ある
+    if (head) ['r', 'dist', 'n', 'baba'].forEach(function (key) { if (d[key] == null) w.push(key); });
+    // 単勝の 表の 中で 行が 抜けて いる（単勝1位が ちがう かも しれない）。馬番 だけ 読めなかった 行は fixGaps が 2〜3倍で 読み直した ので しない（行 まるごと 読めなかった とき）
+    if (d._tanGap && d.horses && d.horses.length >= 4 && !(log && log.gaps > 0)) w.push('tan');
+    var tc = Math.max.apply(null, [0].concat(docs.map(function (x) { return x.tri || 0; })));
+    if (tc > 0) {
+      if (!d.s1 || d.s1.odds == null) w.push('s1');
+      if (tc >= 6 && (!d.s5 || d.s5.odds == null)) w.push('s5');
+      if (tc >= 11 && (!d.s10 || d.s10.odds == null)) w.push('s10');
+    }
+    return w;
+  }
+  function bandFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], want = bandWant(d, log);
+    if (!want.length || !O.lineAdd) return Promise.resolve(d);
+    var docs = d._docs || [], needH = want.some(function (x) { return /^(r|dist|n|baba)$/.test(x); }), needT = want.some(function (x) { return /^s/.test(x); }), needN = want.indexOf('tan') >= 0;
+    var pick = imgs.map(function (b, i) { var x = docs[i] || {}; return !!b && ((needH && x.head) || (needT && x.tri > 0) || (needN && x.horses >= 4)); });
+    if (!pick.some(Boolean)) pick = imgs.map(function (b) { return !!b; });
+    var B = log.fix.band = { want: want.slice(), imgs: 0, calls: 0, add: 0, got: [] }, add = all.slice(), i = 0;
+    var next = function () {
+      if (i >= imgs.length) return Promise.resolve();
+      var k = i++, j = 0; if (!pick[k]) return next();
+      B.imgs++;
+      var one = function () {
+        if (j >= BANDS.length) return next();
+        var b = BANDS[j++]; B.calls++;
+        return readCrop(imgs[k], [0, b[0], 1, b[1] - b[0]], { scale: 1.5 }).then(function (ls) {
+          if (ls && ls.length) { var m = O.lineAdd(add[k], ls); B.add += m.added; add[k] = m; }
+          return one();
+        });
+      };
+      return one();
+    };
+    var hasS = function (x) { return !!x && x.odds != null; }, hasV = function (x) { return x != null; };
+    return next().then(function () {
+      if (!B.add) return d;
+      add.imgs = imgs;
+      var d2 = O.parse(add);
+      // 読み直しで 3連単の 行が 読めたが 組番が 欠けて いる → その 字で 白い 四角・欠けた 組番も 読み直す（boxFix・holeFix：記録は band.box・band.hole）
+      var fixS = want.some(function (key) { return /^s/.test(key) && !hasS(d[key]) && hasS(d2[key]) && !d2[key].combo; });
+      var sub = { fix: {}, keepClean: log.keepClean };
+      var p = fixS ? boxFix(add, d2, sub).then(function (x) { return holeFix(add, x, sub); }).then(function (x) { B.box = sub.fix.box || null; B.hole = sub.fix.hole || null; return x; }) : Promise.resolve(d2);
+      return p.then(function (d3) {
+        want.forEach(function (key) {
+          if (key === 'tan') {      // 読めて いた 馬は 同じ オッズの まま・馬が ふえた とき だけ
+            var h0 = d.horses || [], h3 = d3.horses || [];
+            if (h3.length > h0.length && h0.every(function (h) { return h3.some(function (g) { return g.no === h.no && g.tan === h.tan; }); })) {
+              if (d._nHead == null && d3.n != null && d.n === h0.length) d.n = d3.n;      // 頭数を 単勝の 表の 馬の 数から 決めて いた とき
+              d.horses = h3; d._tanGap = !!d3._tanGap; B.got.push('tan');
+            }
+            return;
+          }
+          var has = /^s/.test(key) ? hasS : hasV;
+          if (!has(d[key]) && has(d3[key])) { d[key] = d3[key]; B.got.push(key); }
+        });
+        return d;
+      });
+    }).catch(function () { return d; });
+  }
   function fixMiss(all, d, log) {
     var O = window.TengelOCR, imgs = all.imgs || [];
     if (!O || !O.triSpots || !imgs.length) return Promise.resolve(d);
     log.fix = log.fix || {};
     var p = boxFix(all, d, log);
+    p = p.then(function (d0) { return holeFix(all, d0, log); });      // 第4.256版：3連単の 欠けた 組番
     p = p.then(function (d0) {
       if (d0.s1) return d0;
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
@@ -769,6 +999,7 @@ if (window.__NATIVE) (function () {
       };
       return next();
     });
+    p = p.then(function (d0) { return bandFix(all, d0, log); });      // 第4.256版：まだ 欠けて いる 判定の 項目
     return p;
   }
   // 第4.228版：単勝の 表で 馬番 だけ 読めなかった 行（細い「11」を Vision が 読まない ことが ある）は、その 所を 切り取り 大きく して 読み直す。
@@ -802,6 +1033,7 @@ if (window.__NATIVE) (function () {
     limits: function () { return Promise.resolve({ images: { maxCount: 3, mediaTypes: ['image/*'] } }); },
     json: function (prompt, opt) {
       var log = { gaps: 0, hits: [], miss: 0 };
+      if (opt && opt.keepClean) log.keepClean = true;      // 第4.256版：テスト だけ：3連単の 読み直しで 作った きれいな 画像を 返す（log.cleanImg）
       return readAllLocal(((opt && opt.images) || []).slice(0, 3), log).then(function (all) {
         if (opt && typeof opt.mutate === 'function') opt.mutate(all);      // 第4.251版：テスト（ios/ci/selftest.js の ocrfix）だけ：読めた 字を わざと 欠けさせて 読み直しを 見る
         return fixMiss(all, window.TengelOCR.parse(all), log).then(function (d) {

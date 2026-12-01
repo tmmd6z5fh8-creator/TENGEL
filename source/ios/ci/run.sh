@@ -304,6 +304,23 @@ st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "
 L = o.get("lines") or []; X = o.get("xlines") or []
 print("tri s1 %s s5 %s s10 %s re %s / trx s1 %s s5 %s re %s / all %s%sR %s %s頭 %s%sm %s 単勝%s頭 s5 %s re %s / lines %d: %s / trx %s lines %d: %s -> %s" % (t.get("s1"), t.get("s5"), t.get("s10"), json.dumps(t.get("re")), x.get("s1"), x.get("s5"), json.dumps(x.get("re")), a.get("venue"), a.get("r"), a.get("baba"), a.get("n"), a.get("surface"), a.get("dist"), a.get("start"), a.get("horses"), a.get("s5"), json.dumps(a.get("re")), len(L), " | ".join(l[0] for l in L[:24]), o.get("xsize"), len(X), " | ".join(l[0] for l in X[:70]), st))
 '
+# 第4.256版：3連単の 欠けた 組番（ocrhole：わざと 消した 1位・5位の 数／枠の 色が ちがう「9」・縦に 長い 画像）・判定に いる 項目（ocrband：R・距離・頭数・馬場の 字を 消す）
+HOLEPY='
+import json, sys
+R = json.load(open(sys.argv[1])); o = R.get("ocrhole") or {}; b = R.get("ocrband") or {}
+h, x = o.get("hole") or {}, o.get("trx") or {}
+w1, w5, w10 = {"combo": "10-2-1", "odds": 48.4}, {"combo": "1-2-10", "odds": 66.1}, {"combo": "10-2-7", "odds": 82.5}
+hf = (h.get("re") or {}).get("hole") or {}; xf = (x.get("re") or {}).get("hole") or {}; bf = (b.get("re") or {}).get("band") or {}
+ok_h = h.get("s1") == w1 and h.get("s5") == w5 and h.get("s10") == w10 and h.get("n") == 12 and hf.get("waku") == "n" and hf.get("cut") == 0
+ok_x = x.get("s1") == w1 and x.get("s5") == w5 and x.get("s10") == w10
+ok_b = b.get("r") == 12 and b.get("dist") == 2000 and b.get("n") == 12 and b.get("baba") == "重" and len(b.get("cut") or []) >= 3
+ok = ok_h and ok_x and ok_b
+st = "OK" if ok else ("SKIP " + str(o.get("skipped") or b.get("skipped")) if (o.get("skipped") or b.get("skipped")) else "CHECK hole %s trx %s band %s" % (ok_h, ok_x, ok_b))
+print("hole s1 %s s5 %s s10 %s n %s fix %s info %s clean %s img %s / trx s5 %s fix %s clean %s / band %sR %sm %s頭 %s cut %s fix %s -> %s" % (
+  h.get("s1"), h.get("s5"), h.get("s10"), h.get("n"), json.dumps(h.get("re"), ensure_ascii=False), json.dumps(h.get("info")), json.dumps(h.get("clean"), ensure_ascii=False)[:300], h.get("img"),
+  x.get("s5"), json.dumps(x.get("re"), ensure_ascii=False), json.dumps(x.get("clean"), ensure_ascii=False)[:300],
+  b.get("r"), b.get("dist"), b.get("n"), b.get("baba"), json.dumps(b.get("cut"), ensure_ascii=False), json.dumps(b.get("re"), ensure_ascii=False), st))
+'
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
   local u="$1" name="$2" w="${3:-700}"
@@ -380,6 +397,7 @@ print("r %s venue %s date %s dist %s n %s baba %s start %s rname %s horses %s to
     say "   ocr odds note: $(python3 -c "$ODDSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.247版：注意書きでは 締切済みに しない・端末の 時計を 発走に しない
     say "   ocr jra: $(python3 -c "$JRAPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.251版：馬場・3連単1位（読み直しも）
     say "   ocr spat: $(python3 -c "$SPATPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.255版：南関東の 公式アプリの 人気順の 画面（三連単：枠の 色の 四角と 細い 矢印）
+    say "   ocr hole: $(python3 -c "$HOLEPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.256版：3連単の 欠けた 組番（きれいな 画像で 読み直す）・判定に いる 項目（上・中・下で 読み直す）
     # 第4.172版：テンゲルBGM は なくした → 本物の WebKit で しかけ（window.TengelBgm）と 設定の 札が 入って いない・爆発の 動画の 形（H.264：第4.171版）を 読める
     say "   bgm: $(python3 -c '
 import json, sys
