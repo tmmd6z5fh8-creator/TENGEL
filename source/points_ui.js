@@ -494,6 +494,10 @@
       + '.ptitem.cf{grid-template-columns:minmax(0,1fr)}.ptitem.cf>.row .btn{flex:1 1 auto}.ptitem.cf>.row [data-pt=unlock2]{display:block;white-space:normal;line-height:1.4;text-align:center}.ptitem .ptnow{display:inline-block}'
       + '.pthist{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px}.pthist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:5px 0;border-top:1px solid var(--line)}.pthist .plus{color:var(--ok);font-weight:700}.pthist .minus{color:var(--bad)}'
       + '.ptnote{font-size:12px;color:var(--muted);margin:6px 0 0}'
+      + '.ptlegal a,.ptlegal .ptlink{display:inline-block;padding:5px 0;color:var(--A);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}'      // 第4.257版：利用規約・プライバシーポリシー
+      + '.ptlegal .ptlink{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;cursor:pointer;line-height:inherit}'
+      + '#ptLegal{z-index:90}'      // ポイントの お知らせ（#ptNote：72）・その 上の 知らせ（80）より 上
+      + '.ptlegalbox{font-size:13px;line-height:1.75}.ptlegalbox h3{font-size:13.5px;margin:12px 0 4px}.ptlegalbox p{margin:0 0 8px}.ptlegalbox ul{margin:6px 0 8px;padding-left:1.2em}.ptlegalbox li{margin:3px 0}.ptlegalbox a{color:var(--A)}'
       + '.msrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.msrow:first-child{border-top:0}.msrow .mn{font-weight:700}.msrow .md{font-size:12px;color:var(--muted)}.msrow .bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:4px}.msrow .bar i{display:block;height:100%;background:var(--lamp)}'
       + '.tabbar button{position:relative}.tabbar button .tbdg{position:absolute;top:6px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px var(--surface)}'
       + '.bettypes button.lock{opacity:.55;background:var(--surface-2)}.bettypes button.lock::after{content:"🔒";font-size:11px;margin-left:3px}'
@@ -550,8 +554,36 @@
     let h = `<div class="ptlist">${P.SUBS.map(id => { const Pd = P.PRODUCTS[id], on = active.find(x => x.product === id); return `<div class="ptitem${on ? ' on' : ''}"><div><div class="pn">${esc(Pd.name)}${on ? '　<span class="chip">加入中</span>' : ''}</div><div class="pd">毎月 ${yen(Pd.points)}P${Pd.bonus ? `（うち ${yen(Pd.bonus)}P おまけ）` : ''}・届いた日から30日 使えるよ${on && on.expires ? `・次の更新 ${dayOf(on.expires)}${on.willRenew === false ? '（更新しない）' : ''}` : ''}</div></div><div class="row"><span class="pp">月 ${esc(price(id))}</span>${on ? '' : `<button class="btn primary" type="button" data-pt="buy" data-id="${id}"${overCap(Pd.points) ? ' disabled title="上限を超えるので 始められないよ"' : ''}>始める</button>`}</div></div>`; }).join('')}</div>`;
     if (P.SUBS.some(id => !active.find(x => x.product === id) && overCap(P.PRODUCTS[id].points))) h += `<p class="ptnote">⚠️ ポイントは 合計 ${pts(P.CAP)} まで。足すと 超える プランは 始められないよ（今 ${pts(total())}・あと ${pts(P.room(total()))}）。加入中の プランの ポイントは、上限でも 届くよ</p>`;
     h += `<p class="ptnote">無料トライアルはないよ。プランの変更・解約は、端末の「設定」→ Apple ID → サブスクリプション。解約しても、届いたPは期限（30日）まで使えるよ。</p>`;
+    const L = legalLinks();
+    h += `<p class="ptnote ptlegal">サブスクは1か月ごとに自動で更新されるよ（今の期間が終わる24時間前までに解約すれば、次の月は払わないよ）。<br>${L.eula ? `<a href="${esc(L.eula)}" target="_blank" rel="noopener">利用規約（EULA）</a>・` : ''}<button type="button" class="ptlink" data-pt="privacy">プライバシーポリシー</button></p>`;
     h += prodErr ? `<p class="ptnote">⚠️ ${esc(prodErr)}</p>` : '';
     return h;
+  }
+  // 第4.257版（まさちゃん 2026/12/01 23:43「やって！」＝サブスクの 所に「利用規約」と「プライバシーポリシー」の リンクを 足す）：
+  //   自動更新の サブスクが ある アプリは、アプリの 中に 利用規約（EULA）と プライバシーポリシーへの 使える リンクが いる（App Store の 審査 3.1.2）。
+  //   ・サブスクの 一覧（subsHtml：ポイントの 窓・設定タブの ポイント・ポイントの お知らせ）の 下に 自動更新の 説明と 2つの リンク
+  //   ・利用規約：Apple の 標準の 利用規約（EULA）の ページ（legal/build_legal.py の links.eula：Safari で 開く＝TengelWebView.swift が 外の ページを 外で 開く）
+  //   ・プライバシーポリシー：設定タブの「このアプリについて」と 同じ 文（window.__ABOUT.privacy）を その場で 重ねて 開く（電波が なくても 読める・公開ページが あれば「Webで見る」も）
+  function legalLinks() { return (window.__ABOUT && window.__ABOUT.links) || {}; }
+  let lgPrev = null;
+  function privacyOpen() {
+    if ($('#ptLegal')) return;
+    const A = window.__ABOUT || {}, L = legalLinks();
+    const ov = document.createElement('div'); ov.id = 'ptLegal'; ov.className = 'tgov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'プライバシーポリシー');
+    ov.innerHTML = '<div class="msh"><h2>プライバシーポリシー</h2><span class="msn"></span><button class="btn" type="button" data-lg="close">閉じる</button></div>'
+      + `<div class="msb"><div class="card setsec ptlegalbox">${A.privacy || '<p>設定タブの「このアプリについて」で見られるよ。</p>'}`
+      + `${L.privacy ? `<p><a href="${esc(L.privacy)}" target="_blank" rel="noopener">Webで見る</a></p>` : ''}${L.eula ? `<p><a href="${esc(L.eula)}" target="_blank" rel="noopener">利用規約（EULA）</a></p>` : ''}</div></div>`;
+    ov.addEventListener('click', e => { const c = e.target.closest('[data-lg]'); if (c && c.dataset.lg === 'close') privacyClose(); });
+    lgPrev = document.activeElement;
+    document.documentElement.classList.add('mson'); document.body.appendChild(ov);
+    document.addEventListener('keydown', lgKey, true);
+    try { $('[data-lg=close]', ov).focus({ preventScroll: true }); } catch (e) { /* なし */ }
+  }
+  function lgKey(e) { if (e.key === 'Escape' && $('#ptLegal')) { e.preventDefault(); e.stopPropagation(); privacyClose(); } }      // 下の 窓（ポイントの 窓・お知らせ）は 閉じない
+  function privacyClose() {
+    const ov = $('#ptLegal'); if (!ov) return;
+    ov.remove(); document.removeEventListener('keydown', lgKey, true); if (!$('.tgov')) document.documentElement.classList.remove('mson');
+    const f = lgPrev; lgPrev = null; if (f && f.isConnected && f.focus) { try { f.focus({ preventScroll: true }); } catch (e) { /* なし */ } }
   }
   function paintPoints() {
     const box = $('#setPoints .ptbody'); if (!box || !W) return;
@@ -856,6 +888,7 @@
   async function onClick(e) {
     const b = e.target.closest('[data-pt]'); if (!b) return;
     const act = b.dataset.pt;
+    if (act === 'privacy') { e.preventDefault(); privacyOpen(); return; }      // 第4.257版：サブスクの 所の プライバシーポリシー
     if (act === 'show') { const ui = paintPoints.ui || (paintPoints.ui = {}); ui.show = ui.show === b.dataset.v ? '' : b.dataset.v; paintPoints(); if (ui.show === 'buy' || ui.show === 'sub') { await loadProducts(false); if (ui.show === 'sub') await refreshSubStatus(); paintPoints(); } return; }
     if (act === 'buy') return buy(b.dataset.id, b);
     if (act === 'restore') return restore(b);
@@ -1331,6 +1364,7 @@
     on: true, ready: walletReady, COST: P.COST, LOW: LOW_PT,
     // 第4.242版：ポイントの お知らせ（pt_note.js）の「ポイントを 購入」の 欄＝ポイントの 窓と 同じ パック・サブスクの 一覧と 買う 動き（data-pt の ボタン → onClick → buy）
     shop: { packs: () => packsHtml(), subs: () => subsHtml(), click: e => onClick(e), load: () => loadProducts(false), status: () => refreshSubStatus() },
+    legal: { open: privacyOpen, close: privacyClose, links: legalLinks },      // 第4.257版：サブスクの 所の 利用規約・プライバシーポリシー
     toy: { has: id => unlocked('toy:' + id), ask: toyAsk, list: () => P.TOYS.map(t => ({ id: t[0], name: t[1], on: unlocked('toy:' + t[0]) })), cost: P.COST.toy },      // 第4.212版：おもちゃ
     old: OLD,                                                                                                                                                            // 第4.212版：古い 履歴を まとめる
     balance: () => B(), total, events: () => (W ? W.events.slice() : []), countedN,

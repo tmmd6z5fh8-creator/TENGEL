@@ -1008,7 +1008,7 @@
     if (st.nextReset == null) st.nextReset = t + 120;
     if (t >= st.nextReset) { st.nextReset += 120; if (rnd() < 1 / 7) st.poopReq = true; }
     if (st.stand) st.poopReq = false;          // 立った ままの 馬（stand：いまは 使って いない）は うんち しない
-    if (st.poopReq && st.poopT == null && !(st.sl > 0.001) && st.mode !== 'run' && st.mode !== 'gallop') {
+    if (st.poopReq && st.poopT == null && !st.poopHold && !(st.sl > 0.001) && st.mode !== 'run' && st.mode !== 'gallop') {      // poopHold：おそうじの おしまいの 間は 待つ（tc_care.js・第4.257版）
       st.poopT = t; st.poopReq = false; st.mode = 'idle'; st.until = Math.max(st.until, t + POOP_DUR + 0.3); st.want.graze = 0; st.want.look = [0, 0];
       st.poopImg = Math.floor(rnd() * 3) % 3; st.poopDone = false;
     }
@@ -1019,7 +1019,7 @@
         st.poopDone = true; st.poops = st.poops || [];
         const back = 1.08 * s;                                       // しっぽの 下（体の 長さ で 1.08 うしろ）
         st.poops.push({ x: st.x - Math.cos(st.dir) * back, y: st.y - Math.sin(st.dir) * back * 0.5, img: st.poopImg, t0: t, h0: 1.05, w: [0.3, 0.5, 0.42][st.poopImg] * (h.opt.stage || 1) });
-        if (st.poops.length > 3) st.poops.shift();
+        const live = st.poops.filter(q => !q.sw); if (live.length > 3) st.poops.splice(st.poops.indexOf(live[0]), 1);      // 3こ まで。第4.257版：おそうじで はいて いる うんち（sw）は 数えない・消さない（前は 古い 順に 消して いた＝はいて いる 途中の 山が 見えなく なった）
       }
       if (pu >= 1) { st.poopT = null; st.poopE = 0; }
     }

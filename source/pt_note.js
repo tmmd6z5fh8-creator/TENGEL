@@ -124,6 +124,7 @@
     + '#ptNote .pnshop .btn:disabled{opacity:.45;cursor:default}#ptNote .pnshop .btn:focus-visible{outline:2px solid #d9b45a;outline-offset:2px}'
     + '#ptNote .pnshop .chip{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid rgba(127,216,170,.6);color:#7fd8aa;white-space:nowrap}'
     + '#ptNote .pnshop .ptnote{margin:8px 0 0;font-size:12px;line-height:1.6;color:#a6bec3}'
+    + '#ptNote .pnshop .ptlegal a,#ptNote .pnshop .ptlegal .ptlink{color:#f4dc96}'      // 第4.257版：利用規約・プライバシーポリシー（暗い 地でも 読める 色）
     + '#ptNote .pnshop .pngh{display:block;width:100%;margin-top:14px;flex:none}'
     + '@media (min-width:600px){#ptNote .pnart{grid-template-columns:repeat(3,minmax(0,1fr))}#ptNote .pnt.pnwide{grid-column:auto}#ptNote .pnt.pnwide .pnpic{aspect-ratio:4/5}#ptNote .pnzone .pnzb{height:auto;width:96%}}'
     + '@media (prefers-reduced-motion:reduce){#ptNote{animation:none}}';

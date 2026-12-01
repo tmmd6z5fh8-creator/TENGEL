@@ -492,6 +492,42 @@ const TCCare = (() => {
   const gdist = (ax, ay, bx, by) => Math.hypot(ax - bx, (ay - by) * 2);      // 地面の 上の 長さ（縦は 画面の 2倍）
   const cleanTargets = () => [...(BR.trash || []).filter(q => q.items && q.out == null).map(o => ({ o })), ...(BR.poops || []).filter(q => !q.sw).map(o => ({ o, poop: true }))];
   const canClean = () => cleanTargets().length > 0;
+  // 第4.257版（まさちゃん 2026/12/01 23:43「トレーニングセンターの馬がうんち掃除お世話中にうんちをすると、そのうんちが取れないバグがある。直して！」）：
+  //   前は おそうじを 始めた ときの 山（C.tg）だけを ほうきで 押せた ＝ おそうじの 途中で 馬が した うんちは ほうきが 通りぬけて ちりとりへ 入らず、「きれい！」の あとも のこって いた
+  //   ・おそうじの 途中（ズーム・はく 間）に 落ちた うんちは、その 回の 山に 足す（cleanAdopt：sw を つけて C.tg へ。金のうんちなら「金のうんち！」→ おわったら 運がついた）
+  //   ・馬が うんちを して いる 途中（しっぽを 上げて まだ 落ちて いない）は おしまいに しない（落ちたら 足して、はいて から おしまい）
+  //   ・おしまいの 間（「きれい！」→ 道具を たたむ → ズームが もどる）は 新しい うんちを 始めない（BR.poopHold：tc_horse.js が 待つ。おわったら する）
+  //   ・足した うんちが 画面の 外（寄って いる とき）なら、指を はなして いる 間に カメラを ひいて 見せる（cleanFrame：のこりの 山と 道具が ぜんぶ 入る ように）
+  function cleanView(xs, ys) {           // おそうじの カメラ：ぜんぶの 山と 道具が 入る ように（1つ だけ なら 寄る）
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const z = BR.stand ? 1 : clamp(Math.min(W / (x1 - x0 + 520), H * 0.62 / (y1 - y0 + 430)), 1, 1.7), hw = W / (2 * z), hh = H / (2 * z);
+    return { z, cx: clamp((x0 + x1) / 2 - 20, hw, W - hw), cy: clamp((y0 + y1) / 2 - 70, hh, H - hh) };
+  }
+  const poopComing = () => !!(BR && BR.poopT != null && !BR.poopDone);      // 馬が うんちを して いる 途中（まだ 落ちて いない）
+  function cleanAdopt(t) {               // おそうじの 途中で 落ちた うんちを この 回の 山に 足す（足した 数）
+    const C = S.clean; if (!C || (S.phase !== 'zoomin' && S.phase !== 'clean')) return 0;
+    let n = 0;
+    for (const o of (BR.poops || [])) {
+      if (o.sw || C.tg.some(T => T.o === o)) continue;
+      o.sw = true; C.tg.push({ o, poop: true, late: t }); n++;
+      if (!C.sniff) C.sniff = [o.x, o.y];          // ゴミ だけの おそうじでも、うんちを 片付けたら くんくん しに 来る
+      if (o.gold) { C.gold = true; if (S.phase === 'clean') at(t + 0.2, tt => { tagW([o.x, o.y], '金のうんち！', tt, { off: [0, -120], size: 36, dur: 1.8, col: '#b07a10' }); ev(tt, 'gold'); }); }      // ズームの 間に 足した ときは cleanStart が 出す
+    }
+    if (n) { C.frame = true; if (S.phase === 'clean' && C.pan && !S.demo) panAim(t); }      // ちりとりの 口も のこりの 山の 方へ
+    return n;
+  }
+  function cleanFrame(t) {               // 足した うんちが 画面の 外：指を はなして いる 間に カメラを ひいて 見せる
+    const C = S.clean; if (!C || !C.frame || C.down || (S.phase !== 'zoomin' && S.phase !== 'clean')) return;
+    if (S.phase === 'clean' && S.zB) return;          // カメラが 動いて いる 途中：おわって から
+    C.frame = false;
+    const v = S.zB || S.zoom, left = C.tg.filter(T => !T.done);
+    const off = T => { const sx = (T.o.x - v.cx) * v.z + W / 2, sy = (T.o.y - v.cy) * v.z + H / 2; return sx < 70 || sx > W - 70 || sy < 240 || sy > 1400; };      // 上の ゲージ・下の ボタンに かからない 所
+    if (!left.some(T => T.late != null && off(T))) return;
+    const pts = left.map(T => [T.o.x, T.o.y]); if (C.bro) pts.push([C.bro.x, C.bro.y]); if (C.pan) { const pn = panNow(t); pts.push([pn.x, pn.y]); }
+    let nv = cleanView(pts.map(p => p[0]), pts.map(p => p[1])); if (nv.z <= 1.02) nv = { z: 1, cx: W / 2, cy: H / 2 };
+    if (Math.abs(nv.z - v.z) < 0.01 && Math.abs(nv.cx - v.cx) < 2 && Math.abs(nv.cy - v.cy) < 2) return;
+    setZoom(t, nv, ZOOM_IN);
+  }
   function pressClean(t) {
     if (pushLive()) { pushWait(t); return; }
     if (drawOut()) { drawOutTag(t); return; }
@@ -515,12 +551,10 @@ const TCCare = (() => {
     for (const T of tg) { if (T.poop) T.o.sw = true; else delete T.o.t0; }
     const lp = tg.filter(T => T.poop).pop(), xs = tg.map(T => T.o.x), ys = tg.map(T => T.o.y);
     S.clean = { t0: t, tg, got: 0, sw: 0, gold: tg.some(T => T.poop && T.o.gold), sniff: lp ? [lp.o.x, lp.o.y] : null, pan: null, bro: null, side: -1, pg: [], actT: t, grab: null, goff: [0, 0] };      // grab＝つかんで いる 道具（'broom'・'pan'）・goff＝つかんだ ときの ずれ（道具 − 指）
-    // カメラ：ぜんぶの 山と 道具が 入る ように（1つ だけ なら 寄る）
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const z = BR.stand ? 1 : clamp(Math.min(W / (x1 - x0 + 520), H * 0.62 / (y1 - y0 + 430)), 1, 1.7), hw = W / (2 * z), hh = H / (2 * z);
-    if (z > 1.02) { S.phase = 'zoomin'; setZoom(t, { z, cx: clamp((x0 + x1) / 2 - 20, hw, W - hw), cy: clamp((y0 + y1) / 2 - 70, hh, H - hh) }, ZOOM_IN); ev(t, 'zoomin'); }
+    const v = cleanView(xs, ys);          // カメラ：ぜんぶの 山と 道具が 入る ように（1つ だけ なら 寄る）
+    if (v.z > 1.02) { S.phase = 'zoomin'; setZoom(t, v, ZOOM_IN); ev(t, 'zoomin'); }
     else cleanStart(t);
-    if (!BR.stand) { const side = sideToward((x0 + x1) / 2, (y0 + y1) / 2); BR.want.look = [side * 0.6, -0.1]; }
+    if (!BR.stand) { const side = sideToward((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2); BR.want.look = [side * 0.6, -0.1]; }
   }
   function cleanStart(t) {
     const C = S.clean; S.phase = 'clean'; mark('C', t); C.toolT = t; C.actT = t; ev(t, 'unfold'); at(t + 0.2, tt => ev(tt, 'unfold'));
@@ -598,7 +632,9 @@ const TCCare = (() => {
     if (!C.nibbled && !BR.stand && C.got === 2 && nose && br && Math.hypot(nose[0] - br[0], nose[1] - br[1]) < 300 && (S.demo && S.demo.nibble != null ? S.demo.nibble : T1('nibble', () => rnd() < 1 / 4))) {
       C.nibbled = true; at(t + 0.1, tt => { react('nibble', 1.6, tt, { side: sideToward(br[0], br[1]) }); ev(tt, 'nibble'); tagW(P('nose'), 'もぐっ？', tt + 0.3, { off: [0, -100], size: 34, dur: 1.3 }); });
     }
-    if (C.tg.every(q => q.done)) {       // ぜんぶ 片付いた
+    cleanAdopt(t);                       // 第4.257版：この コマで 落ちた うんちも この 回の 山に 入れて から「ぜんぶ」を 見る
+    if (C.tg.every(q => q.done) && !poopComing()) {       // ぜんぶ 片付いた（馬が うんちを して いる 途中は まだ：落ちたら 足して、はいて から）
+      C.end = t;
       at(t + 0.45, tt => { C.foldT = tt; ev(tt, 'fold'); });
       at(t + 0.75, tt => { ev(tt, 'kira'); tagW([pn.x, pn.y], 'きれい！', tt, { off: [0, -130], size: 38, dur: 1.6 }); });      // 第4.151版：地面の キラッ と お花は 出さない（札 だけ）
       if (C.gold) at(t + 1.9, tt => { S.high = 5; S.highBump = tt; fx({ k: 'luck', t0: tt, dur: 2.6 }); ev(tt, 'luck'); });
@@ -606,7 +642,10 @@ const TCCare = (() => {
     }
   }
   function cleanStep(t) {                // 1コマ：ちりとりに 入る 山を 動かす・さわらない まま なら のこりを 片付ける
-    const C = S.clean; if (!C) return;
+    const C = S.clean;
+    if (BR) BR.poopHold = !!(C && C.end != null && S.mode === 'clean');      // 第4.257版：おしまいの 間は 新しい うんちを 始めない（tc_horse.js が 待つ）
+    if (!C) return;
+    cleanAdopt(t); cleanFrame(t);          // 第4.257版：おそうじの 途中で 落ちた うんちを 足す・画面の 外なら カメラを ひく
     if (BR.trash && BR.trash.length) {
       for (const o of BR.trash) if (o.out != null) { const u = clamp((t - o.out) / 0.3, 0, 1), e = easeOut(u); o.x = lerp(o.from[0], o.to[0], e); o.y = lerp(o.from[1], o.to[1], e); o.sp = lerp(o.from[2], 0.2, e); o.a = 1 - sm((u - 0.45) / 0.55); }
       if (BR.trash.some(o => o.out != null && t - o.out >= 0.3)) BR.trash = BR.trash.filter(o => !(o.out != null && t - o.out >= 0.3));

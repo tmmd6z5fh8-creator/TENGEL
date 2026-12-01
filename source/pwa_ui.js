@@ -1606,6 +1606,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
 
   // ---- このアプリについて：ご利用にあたって（免責・20歳・相談先）・非公式と商標・プライバシーポリシー・特定商取引法に基づく表記・フォントのライセンス ----
   // 中身は legal/build_legal.py（build_pwa.py が window.__ABOUT に入れる）。App Store版とWeb版で少しちがう
+  // 第4.257版：App Store版は「利用規約」（Apple の 標準の 利用規約〈EULA〉への リンク：links.eula）も（サブスクの 所にも 同じ リンク：points_ui.js）
   function aboutEntry() {
     const A = window.__ABOUT; if (!A || $('#setAbout')) return;
     if (!document.getElementById('aboutCss')) {
@@ -1631,6 +1632,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   <div class="aboutimp"><b>ご利用にあたって</b>${A.disclaimer || ''}</div>
   <details id="abNotice"><summary>非公式のアプリです・商標について</summary><div>${A.notices || ''}</div></details>
   <details id="abPrivacy"><summary>プライバシーポリシー</summary><div>${A.privacy || ''}${lk(L.privacy, 'Webで見る')}</div></details>
+  ${L.eula ? `<details id="abEula"><summary>利用規約</summary><div><p>本アプリの利用規約は、Appleの標準の利用規約（EULA）です。</p>${lk(L.eula, '利用規約（EULA）を見る')}</div></details>` : ''}
   ${A.tokushoho ? `<details id="abTokusho"><summary>特定商取引法に基づく表記</summary><div>${A.tokushoho}</div></details>` : ''}
   ${A.fonts ? `<details id="abFonts"><summary>フォントのライセンス</summary><div>${A.fonts}</div></details>` : ''}
   ${A.email ? `<p class="small" style="margin:10px 0 0">お問い合わせ：<a href="mailto:${esc(A.email)}">${esc(A.email)}</a>${L.support ? `・<a href="${esc(L.support)}" target="_blank" rel="noopener">サポートのページ</a>` : ''}</p>` : ''}`;

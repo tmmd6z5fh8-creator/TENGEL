@@ -149,9 +149,16 @@ def fonts_html():
             + f'<pre class="ofl">{esc(body)}</pre>')
 
 
+# 第4.257版：Apple の 標準の 利用規約（EULA）。App Store版の アプリの 中の リンク（サブスクの 所・このアプリについて）に 使う（自動更新の サブスクが ある アプリは アプリの 中に 利用規約と プライバシーポリシーの リンクが いる：審査 3.1.2）。
+#   自分の 規約を 作ったら 差しかえる（store/listing7.py の 掲載文の EULA も 同じ URL）
+EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
+
+
 def about(target):
     c = cfg(); app = target == 'app'; base = c.get('web') or ''
     links = {k: (base + k + '.html' if app and base and ready(c, k) else None) for k in ('privacy', 'tokushoho', 'support')}
+    if app:
+        links['eula'] = EULA
     return {
         'target': target, 'appName': c.get('app_name') or 'テンゲル',
         'disclaimer': DISCLAIMER, 'notices': notices(target), 'privacy': privacy(c, target),

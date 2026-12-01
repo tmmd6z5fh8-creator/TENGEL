@@ -321,6 +321,14 @@ print("hole s1 %s s5 %s s10 %s n %s fix %s info %s clean %s img %s / trx s5 %s f
   x.get("s5"), json.dumps(x.get("re"), ensure_ascii=False), json.dumps(x.get("clean"), ensure_ascii=False)[:300],
   b.get("r"), b.get("dist"), b.get("n"), b.get("baba"), json.dumps(b.get("cut"), ensure_ascii=False), json.dumps(b.get("re"), ensure_ascii=False), json.dumps(o.get("ms")), b.get("ms"), st))
 '
+# 第4.257版：サブスクの 所の 利用規約（Apple の 標準の EULA・Safari で 開く）・プライバシーポリシー（アプリの 中で 重ねて 開く）・このアプリについて の 利用規約
+LEGALPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("legal") or {}
+ok = o.get("win") and o.get("legal") and o.get("href") == "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" and o.get("target") == "_blank" and o.get("auto") and o.get("about") \
+     and o.get("open") and o.get("top") and o.get("txt") and o.get("closed")
+print("eula %s target %s auto %s about %s privacy open %s top %s text %s closed %s -> %s" % (o.get("href"), o.get("target"), o.get("auto"), o.get("about"), o.get("open"), o.get("top"), o.get("txt"), o.get("closed"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:300]))
+'
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
   local u="$1" name="$2" w="${3:-700}"
@@ -400,6 +408,7 @@ print("r %s venue %s date %s dist %s n %s baba %s start %s rname %s horses %s to
     say "   ocr jra: $(python3 -c "$JRAPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.251版：馬場・3連単1位（読み直しも）
     say "   ocr spat: $(python3 -c "$SPATPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.255版：南関東の 公式アプリの 人気順の 画面（三連単：枠の 色の 四角と 細い 矢印）
     say "   ocr hole: $(python3 -c "$HOLEPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.256版：3連単の 欠けた 組番（きれいな 画像で 読み直す）・判定に いる 項目（上・中・下で 読み直す）
+    say "   legal: $(python3 -c "$LEGALPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.257版：サブスクの 所の 利用規約・プライバシーポリシー
     # 第4.172版：テンゲルBGM は なくした → 本物の WebKit で しかけ（window.TengelBgm）と 設定の 札が 入って いない・爆発の 動画の 形（H.264：第4.171版）を 読める
     say "   bgm: $(python3 -c '
 import json, sys

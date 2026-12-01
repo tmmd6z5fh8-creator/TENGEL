@@ -592,5 +592,79 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
     run(2.0); S.stock = S.stockShow = 3; BR.trash = [{ x: 300, y: 1000, sd: 0, items: [{ k: 0, dx: 0, dy: 0, r: 0, w: 0.4, d: 0 }] }]; tap(B.clean[0], B.clean[1]); tap(W / 2 - A.dx, A.y);
     until(() => S.phase === 'clean', 5); until(() => S.phase === 'idle' && !S.mode, 40); run(0.4);
     check(pushLive() && S.stock === 3 && S.withLot === true, '「抽選を する」おそうじ：おわったら PUSH（抽選を しない お世話の あとでも いつもどおり）'); clearPush(); }
+  // 第4.257版（まさちゃん 2026/12/01 23:43「トレーニングセンターの馬がうんち掃除お世話中にうんちをすると、そのうんちが取れないバグがある。直して！」）
+  console.log('第4.257版：おそうじの 途中で 馬が した うんちも ほうきで 片付く');
+  {
+    const HSRC = fs.readFileSync(path.join(__dirname, 'tc', 'tc_horse.js'), 'utf8');
+    const ready = () => { until(() => S.phase === 'idle' && !S.mode, 40); clearPush(); run(0.3); BR.trash = []; BR.trashDone = false; BR.poopT = null; BR.poopDone = false; S.stock = S.stockShow = 9; S.high = 0; };
+    const drop = (x, y, o) => { const q = Object.assign({ x, y, img: 1, t0: T, h0: 1.05, w: 0.5 }, o || {}); BR.poops.push(q); return q; };      // tc_horse.js と 同じ：馬の うんちが 落ちる（BR.poops へ 足す）
+    const start = () => { cleanY(); until(() => S.phase === 'clean', 5); return S.clean; };
+    const inView = (o, v) => { v = v || S.zoom; const sx = (o.x - v.cx) * v.z + 1052 / 2, sy = (o.y - v.cy) * v.z + 1657 / 2; return sx >= 70 && sx <= 1052 - 70 && sy >= 240 && sy <= 1400; };
+    // ① はいて いる 途中で 馬が うんちを する → この 回の 山に 入る（ほうきで 押せる）
+    ready(); BR.poops = [{ x: 600, y: 1200, img: 0, w: 0.42 }]; let tk = T; const C1 = start();
+    const n1 = drop(640, 1150); run(1 / 30);
+    check(C1.tg.length === 2 && n1.sw === true && C1.tg[1].o === n1 && C1.tg[1].poop === true && C1.tg[1].late != null && !S.zB && inView(n1),
+      'おそうじの 途中で 落ちた うんち → 次の コマで この 回の 山に 入る（画面の 中なら カメラは そのまま）');
+    sweepTo(C1.tg[0]);
+    check(C1.tg[0].done && !C1.tg[1].done && S.phase === 'clean' && C1.foldT == null && C1.end == null, '前から ある うんちを ちりとりへ → まだ おしまいに ならない（落ちた うんちが のこって いる）');
+    sweepTo(C1.tg[1]);
+    check(C1.tg[1].done && S.phase === 'cleanwait' && C1.end != null && BR.poops.length === 0 && evs('inpan', tk).length === 2, '落ちた うんちも ほうきで ちりとりへ → おしまい（「きれい！」）・うんちは 1つも のこらない');
+    run(1 / 30); const h1 = BR.poopHold === true;
+    until(() => S.phase === 'after' || S.phase === 'idle', 12); run(1 / 30);
+    check(h1 && BR.poopHold === false, 'おしまいの 間は 新しい うんちを 始めない（poopHold）→ おそうじが おわったら もどる');
+    // ② 馬が うんちを して いる 途中に ぜんぶ 片付けた → おしまいに しない → 落ちたら 足して はく
+    ready(); BR.poops = [{ x: 600, y: 1200, img: 0, w: 0.42 }]; const C2 = start();
+    BR.poopT = T; BR.poopDone = false; sweepTo(C2.tg[0]); run(0.4);
+    check(C2.tg[0].done && S.phase === 'clean' && C2.end == null && C2.foldT == null, '馬が うんちを して いる 途中（まだ 落ちて いない）→ ぜんぶ 入っても おしまいに しない');
+    BR.poopDone = true; const n2 = drop(560, 1170); run(1 / 30); BR.poopT = null; BR.poopDone = false;
+    check(C2.tg.length === 2 && n2.sw === true && S.phase === 'clean', '落ちた → この 回の 山に 入る');
+    sweepTo(C2.tg[1]);
+    check(C2.tg[1].done && S.phase === 'cleanwait' && BR.poops.length === 0, 'はいたら おしまい（うんちは のこらない）');
+    // ③ 金のうんちが 落ちた →「金のうんち！」・おわったら 運がついた（高確ゾーン 5回）
+    ready(); BR.poops = [{ x: 600, y: 1200, img: 0, w: 0.42 }]; tk = T; const C3 = start();
+    const g3 = drop(560, 1180, { gold: true }); run(0.5);
+    check(C3.gold === true && S.fx.some(f => f.k === 'tag' && f.txt === '金のうんち！') && evs('gold', tk).length === 1, '金のうんちが 落ちた →「金のうんち！」（音も）');
+    sweepTo(C3.tg[0]); sweepTo(C3.tg[1]); until(() => S.phase === 'after' || S.phase === 'idle', 12);
+    check(g3.sw && S.high === 5 && evs('luck', tk).length === 1, 'おわったら 運がついた（高確ゾーン 5回）');
+    // ④ 寄って いる とき 画面の 外に 落ちた → 指を はなすまで 待って → カメラを ひいて 見せる
+    ready(); BR.poops = [{ x: 300, y: 1250, img: 0, w: 0.42 }]; const C4 = start(); const z4 = S.zoom.z, far = { x: 930, y: 860 };
+    check(z4 > 1.3 && !inView(far), `はじめは うんちに 寄って いる（${z4.toFixed(2)}倍・落ちる 所は 画面の 外）`);
+    const b4 = [C4.bro.x, C4.bro.y]; TCCare.input('down', b4[0], b4[1], T); const n4 = drop(far.x, far.y); run(0.2);
+    const wait4 = C4.grab === 'broom' && C4.tg.length === 2 && !S.zB && Math.abs(S.zoom.z - z4) < 1e-9;
+    TCCare.input('up', b4[0], b4[1], T); run(1 / 30); const zb4 = S.zB ? S.zB.z : null; run(0.7);
+    check(wait4 && zb4 != null && zb4 < z4 && !S.zB && inView(n4) && inView(C4.tg[0].o) && S.phase === 'clean', `ほうきを 持って いる 間は 待つ → はなしたら カメラを ひく（${z4.toFixed(2)} → ${S.zoom.z.toFixed(2)}倍）→ 落ちた うんちも 前の うんちも 画面の 中`);
+    sweepTo(C4.tg[0]); sweepTo(C4.tg[1]); check(S.phase === 'cleanwait' && BR.poops.length === 0, '2つとも 片付く');
+    // ⑤ ズームの 途中（道具が 出る 前）に 画面の 外へ 落ちた → カメラの 行き先を かえる → 道具が 出たら 2つとも 画面の 中
+    ready(); BR.poops = [{ x: 300, y: 1250, img: 0, w: 0.42 }]; cleanY(); run(0.1);
+    const z5 = S.zB ? S.zB.z : 0, n5 = drop(930, 860); run(1 / 30); const zb5 = S.zB ? S.zB.z : 9;
+    until(() => S.phase === 'clean', 5);
+    check(S.phase === 'clean' && z5 > 1.3 && zb5 < z5 && S.clean.tg.length === 2 && inView(n5) && inView(S.clean.tg[0].o), `ズームの 途中に 落ちた → 行き先を かえる（${z5.toFixed(2)} → ${zb5.toFixed(2)}倍）→ 2つとも 画面の 中`);
+    sweepTo(S.clean.tg[0]); sweepTo(S.clean.tg[1]); check(S.phase === 'cleanwait' && BR.poops.length === 0, '2つとも 片付く');
+    // ⑥ ゴミ だけの おそうじ でも 落ちた うんちは 片付く・くんくん しに 来る
+    ready(); BR.poops = []; BR.trash = [pile(400, 1100, 0)]; const C6 = start(); drop(520, 1180); run(1 / 30);
+    sweepTo(C6.tg[0]); sweepTo(C6.tg[1]);
+    check(C6.tg.length === 2 && C6.sniff && C6.sniff[0] === 520 && S.phase === 'cleanwait' && BR.poops.length === 0 && BR.trash.length === 0, 'ゴミ だけの おそうじ でも 落ちた うんちを 足す → 片付く（くんくん しに 来る 所も その うんち）');
+    until(() => S.phase === 'after' || S.phase === 'idle', 12); run(0.1);
+    check(S.phase === 'after' && BR.mode === 'walk', '片付けた うんちの 所へ くんくん しに 行く');
+    // ⑦ 25秒 さわらない → 落ちた うんちも ちりとりへ（とまった まま に ならない）
+    ready(); BR.poops = [{ x: 600, y: 1200, img: 0, w: 0.42 }]; const C7 = start(); drop(500, 1150); run(1 / 30);
+    run(26); check(C7.tg.length === 2 && C7.tg.every(q => q.done) && C7.end != null && BR.poops.length === 0, '25秒 さわらない → 落ちた うんちも ちりとりへ（とまった まま に ならない）');
+    // ⑧ おそうじを して いない ときの うんちは そのまま → 次の おそうじで 片付く
+    ready(); BR.poops = []; const n8 = drop(600, 1200); run(0.2);
+    check(!n8.sw && S.phase === 'idle' && BR.poops.length === 1, 'おそうじを して いない ときの うんちは そのまま');
+    const C8 = start(); check(C8.tg.length === 1 && C8.tg[0].o === n8, '→ その うんちで おそうじ できる'); sweepTo(C8.tg[0]);
+    // ⑨ おしまいの あとに 落ちた うんち（tc_horse.js は おしまいの 間は 始めない。ここは 念のため）→ この 回には 足さない → 次の おそうじで 片付く
+    ready(); BR.poops = [{ x: 600, y: 1200, img: 0, w: 0.42 }]; const C9 = start(); sweepTo(C9.tg[0]); const n9 = drop(560, 1180); run(1 / 30);
+    check(S.phase === 'cleanwait' && C9.tg.length === 1 && !n9.sw, 'おしまいの あとに 落ちた うんちは この 回には 足さない');
+    ready(); check(BR.poops.length === 1 && BR.poops[0] === n9 && !n9.sw, '→ のこって いる（消えない）');
+    const C9b = start(); check(C9b.tg.length === 1 && C9b.tg[0].o === n9, '→ 次の おそうじで 片付けられる'); sweepTo(C9b.tg[0]); check(S.phase === 'cleanwait' && BR.poops.length === 0, '→ 片付く');
+    // ⑩ 落ちた うんちを 足した あとで 馬が かわる（育つ）→ その 回の うんちは のこらない
+    ready(); BR.poops = [{ x: 600, y: 1200, img: 0, w: 0.42 }]; start(); drop(560, 1180); run(1 / 30);
+    TCCare.setHorse(HO, BR); check(S.phase === 'idle' && !S.clean && BR.poops.length === 0, '足した あとで 馬が かわる → その 回の うんちは のこらない');
+    // tc_horse.js：おしまいの 間は うんちを 始めない・3こまでは はいて いる うんちを 数えない（消さない）
+    check(/st\.poopReq && st\.poopT == null && !st\.poopHold/.test(HSRC) && HSRC.includes('const live = st.poops.filter(q => !q.sw); if (live.length > 3) st.poops.splice(st.poops.indexOf(live[0]), 1);') && !HSRC.includes('if (st.poops.length > 3) st.poops.shift();'),
+      'tc_horse.js：おしまいの 間は うんちを 始めない（poopHold）・3こまでは はいて いる うんち（sw）を 数えない・消さない');
+    S.stock = S.stockShow = 9; BR.poops = []; BR.trash = [];
+  }
   console.log(`\n${ok} OK / ${ng} NG`); process.exit(ng ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
