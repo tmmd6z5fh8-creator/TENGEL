@@ -4,7 +4,7 @@
 #   ① legal.json に 販売者名と お問い合わせの メール → 公開ページ 3つ（プライバシーポリシー・特定商取引法に基づく表記・サポート：gh-pages の legal/）
 #   ② App Store版の「このアプリについて」：お問い合わせ（メール・サポートの ページ）・特商法の 表記・プライバシーポリシーの お問い合わせと「Webで見る」
 #   ③ テーマの しぼった 字に 20字（特商法の 表・販売者名）を 足した（前からの 字の 形・幅は 同じ・字が ふえない 24書体は 前の ファイルの まま）
-#   ④ 掲載キット（store/listing7.py）：著作権＝2026 販売者名・プライバシーポリシーURL は 左の メニューの「Appのプライバシー」・
+#   ④ 掲載キット（store/listing7.py）：著作権＝2026 販売者名・プライバシーポリシーURL は 左の メニューの「App Store」→「信頼と安全」→「アプリのプライバシー」・
 #     キーワード 12こ（03:19 まさちゃんが 4つ 足した）・プロモーション用テキストは 記号の【】と→を 使わない（03:21「無効な文字」の エラー）
 import importlib.util, json, os, re, shutil, subprocess, sys, tempfile, time
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
@@ -82,9 +82,9 @@ check(len(NEW20) == 20 and set(miss) == {'Murecho-500.woff2', 'Murecho-700.woff2
 print('■ 掲載キット（store/listing7.py）')
 L7 = load('l7', 'store/listing7.py')
 rows = {(f[0], f[1]): f[2] for f in L7.FIELDS}
-check(L7.COPYRIGHT == f'2026 {SELLER}' and rows.get(('バージョン 1.0', '著作権')) == f'2026 {SELLER}' and rows.get(('Appのプライバシー', 'プライバシーポリシーURL')) == PRIV
+check(L7.COPYRIGHT == f'2026 {SELLER}' and rows.get(('バージョン 1.0', '著作権')) == f'2026 {SELLER}' and rows.get(('アプリのプライバシー', 'プライバシーポリシーURL')) == PRIV
       and rows.get(('バージョン 1.0', 'サポートURL')) == SUPP and f'プライバシーポリシー：{PRIV}' in L7.DESCRIPTION and f'利用規約：{EULA}' in L7.DESCRIPTION,
-      '著作権＝「2026 本名」・プライバシーポリシーURL（Appのプライバシー）・サポートURL・概要の 利用規約と プライバシーポリシー')
+      '著作権＝「2026 本名」・プライバシーポリシーURL（App Store → 信頼と安全 → アプリのプライバシー）・サポートURL・概要の 利用規約と プライバシーポリシー')
 KW = L7.KEYWORDS.split(',')
 check(KW == ['3連単', '三連単', '万馬券', '回収率', 'オッズ分析', 'データ分析', '競馬アプリ', '穴狙い', '牧場', '育成', '馬', 'カードゲーム'] and len(L7.KEYWORDS) <= 100
       and [f[4] for f in L7.FIELDS if f[1] == 'キーワード'] == ['chars'] and rows.get(('バージョン 1.0', 'キーワード')) == L7.KEYWORDS,
