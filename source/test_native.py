@@ -289,7 +289,18 @@ try:
         fo = pg.locator('#abFonts').inner_text()
         check('Kaisei Opti' in fo and 'Kaisei Decol' not in fo and 'M PLUS Rounded 1c' in fo and 'Rounded M+' in fo and '画面で使う文字だけを残した版' in fo and fo.count('Copyright') >= 30, 'フォントのライセンス：着せ替えの字 29ファミリー（使う字だけの版・著作権の表示）も並ぶ（第4弾）')
         check('BIZ UDPGothic' in fo and 'Dela Gothic One' in fo and 'IBM Plex Mono' in fo and 'SIL OPEN FONT LICENSE' in fo and 'Reserved Font Name "Plex"' in fo, 'フォントのライセンス（3つ・OFLの全文）')
-        check(pg.locator('#abTokusho').count() == 0 and 'お問い合わせ' not in at, '販売する人の欄が空のうちは、特商法の表記・お問い合わせは出さない')
+        _lg = json.load(open(os.path.join(W, 'legal', 'legal.json'), encoding='utf8'))
+        if _lg.get('seller') and _lg.get('email'):      # 第4.258版：販売者名と お問い合わせの メールが 入った
+            pg.locator('#abTokusho summary').click(); pg.wait_for_timeout(100)
+            tk = pg.locator('#abTokusho').inner_text()
+            ml = pg.locator(f'#setAbout a[href="mailto:{_lg["email"]}"]')
+            sp = pg.locator(f'#setAbout a[href="{_lg["web"]}support.html"][target=_blank]')
+            wv = pg.locator(f'#abPrivacy a[href="{_lg["web"]}privacy.html"][target=_blank]')
+            check('販売事業者' in tk and _lg['seller'] in tk and tk.count('請求があった場合は、遅滞なく開示します。') == 2 and _lg['email'] in tk
+                  and 'お問い合わせ' in at and ml.count() == 1 and sp.count() == 1 and wv.count() == 1 and '8. お問い合わせ' in pv and _lg['seller'] in pv and _lg['email'] in pv,
+                  '販売する人の欄が入った：特商法の表記（販売事業者・所在地と電話番号は「請求があった場合は、遅滞なく開示します。」）・お問い合わせ（メール・サポートのページ）・プライバシーポリシーの お問い合わせと「Webで見る」')
+        else:
+            check(pg.locator('#abTokusho').count() == 0 and 'お問い合わせ' not in at, '販売する人の欄が空のうちは、特商法の表記・お問い合わせは出さない')
         # ---- 画像の読み取り：App Store版はAPIキーなし（端末の中の文字認識） ----
         oc = pg.locator('#setOcr')
         check(oc.count() == 1 and pg.locator('#soKey').count() == 0 and 'この端末の中' in oc.inner_text() and '料金もかからない' in oc.inner_text() and 'APIキー' not in oc.inner_text(),

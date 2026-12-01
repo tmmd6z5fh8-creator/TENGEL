@@ -32,6 +32,7 @@ check(f"EULA = '{EULA}'" in bl and "    if app:\n        links['eula'] = EULA" i
 import importlib.util
 _s = importlib.util.spec_from_file_location('bl', os.path.join(W, 'legal', 'build_legal.py')); BL = importlib.util.module_from_spec(_s); _s.loader.exec_module(BL)
 check(BL.about('app')['links'].get('eula') == EULA and 'eula' not in BL.about('web')['links'], 'about()：App Store版 だけ eula（Web版は なし）')
+PV = BL.about('app')['links'].get('privacy')      # 第4.258版：販売者名と メールが 入ると 公開ページの URL（プライバシーポリシーの 窓に「Webで見る」）
 check('function cleanAdopt(t) {' in care and 'function cleanFrame(t) {' in care and 'function cleanView(xs, ys) {' in care and 'const poopComing = () => !!(BR && BR.poopT != null && !BR.poopDone);' in care
       and "if (BR) BR.poopHold = !!(C && C.end != null && S.mode === 'clean');" in care and 'cleanAdopt(t); cleanFrame(t);' in care
       and care.index('cleanAdopt(t);                       // 第4.257版') < care.index('if (C.tg.every(q => q.done) && !poopComing()) {'),
@@ -116,7 +117,7 @@ try:
         pg.locator('#setPoints .ptlegal [data-pt=privacy]').click(); pg.wait_for_timeout(400)
         L1 = pg.evaluate(LEGAL)
         check(L1 is not None and L1['z'] == '90' and L1['top'] and '1. 基本の考え方' in L1['txt'] and '3. 外部に送る情報' in L1['txt'] and 'App内課金' in L1['txt'] and '本アプリは20歳以上の方を対象' in L1['txt']
-              and 'Webで見る' not in L1['txt'] and L1['eula'] == [['利用規約（EULA）', EULA, '_blank']] and L1['mson'] and L1['focus'] == 'close',
+              and ('Webで見る' in L1['txt']) == bool(PV) and L1['eula'] == ([['Webで見る', PV, '_blank']] if PV else []) + [['利用規約（EULA）', EULA, '_blank']] and L1['mson'] and L1['focus'] == 'close',
               'プライバシーポリシーを 押す → その場で 重ねて 開く（設定タブの「このアプリについて」と 同じ 文・電波が なくても 読める・利用規約も）')
         pg.screenshot(path=os.path.join(SHOT, 'v257_privacy.png'))
         pg.locator('#ptLegal [data-lg=close]').click(); pg.wait_for_timeout(300)

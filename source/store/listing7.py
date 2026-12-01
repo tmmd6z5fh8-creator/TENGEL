@@ -102,7 +102,7 @@ iOS 16以降のiPhone（iPadOS 16以降のiPadでも、iPhoneと同じ画面で�
 KEYWORDS = '3連単,三連単,万馬券,回収率,オッズ分析,データ分析,競馬アプリ,穴狙い'
 SUPPORT_URL = WEB + 'support.html'
 PRIVACY_URL = WEB + 'privacy.html'
-COPYRIGHT = '2026 （Apple Developerに登録した名前）'
+COPYRIGHT = '2026 ' + (LEGAL.get('seller') or '（Apple Developerに登録した名前）')   # 第4.258版：販売者名（legal.json の seller）
 REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads from their own screenshots on the device) and shows suggested popularity "zones" for exacta and trifecta tickets, based on past race statistics stored on the device.
 
 No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. For adults (18+); the first-launch notice (confirmed with 「はじめる」) says betting is 20+ in Japan, play responsibly, nothing is sold, no profit is promised.
@@ -136,9 +136,9 @@ FIELDS = [  # (区分, 項目, 値, 上限, 単位, メモ)
     ('バージョン 1.0', 'プロモーション用テキスト', PROMO, 170, 'chars', '審査なしで、あとからいつでも変えられる（キャンペーンはここに書く）'),
     ('バージョン 1.0', '概要', DESCRIPTION, 4000, 'chars', 'ポイントの値段・サブスクの説明・利用規約とプライバシーのリンクはサブスクがあるアプリに必要（審査 3.1.2）'),
     ('バージョン 1.0', 'キーワード', KEYWORDS, 100, 'bytes', '名前・サブタイトルの言葉は入れなくても検索される'),
-    ('バージョン 1.0', 'サポートURL', SUPPORT_URL, None, None, '販売者名とメールを入れて公開してから使える'),
-    ('App情報', 'プライバシーポリシーURL', PRIVACY_URL, None, None, 'ポイント・サブスクのことを書き足してから使う'),
-    ('バージョン 1.0', '著作権', COPYRIGHT, None, None, '「©」は自動で付く。名前はApple Developerに登録した名前（販売者名）'),
+    ('バージョン 1.0', 'サポートURL', SUPPORT_URL, None, None, '公開ずみ（第4.258版：販売者名とお問い合わせのメールを入れた）'),
+    ('Appのプライバシー', 'プライバシーポリシーURL', PRIVACY_URL, None, None, '左のメニューの「Appのプライバシー」→ プライバシーポリシーの横の「編集」（公開ずみ）'),
+    ('バージョン 1.0', '著作権', COPYRIGHT, None, None, '「©」は自動で付く。名前は販売者名（legal.json の seller＝Apple Developerに登録した名前）'),
     ('バージョン 1.0', 'App Reviewへのメモ（英語）', REVIEW_NOTES, 4000, 'bytes', 'ポイントの仕組みをアプリで作ったあと、本物と同じか確かめる'),
 ]
 # 紹介特典（アプリで作ったら、プロモーション用テキストに入れる候補。審査 3.1.1 に合うかを先に確かめる）
