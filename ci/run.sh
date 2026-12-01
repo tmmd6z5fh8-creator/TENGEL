@@ -302,7 +302,7 @@ ok = t.get("s1") == w1 and t.get("s5") == w5 and t.get("s10") == w10 and x.get("
      and a.get("horses") == 12 and a.get("t2") == 3.1 and a.get("t11") == 242.7 and a.get("s1") == w1 and a.get("s5") == w5 and a.get("s10") == w10
 st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK " + json.dumps({"tri": t, "trx": x, "all": a}, ensure_ascii=False)[:900])
 L = o.get("lines") or []; X = o.get("xlines") or []
-print("tri s1 %s s5 %s s10 %s re %s / trx s1 %s s5 %s re %s / all %s%sR %s %s頭 %s%sm %s 単勝%s頭 s5 %s re %s / lines %d: %s / trx %s lines %d: %s -> %s" % (t.get("s1"), t.get("s5"), t.get("s10"), json.dumps(t.get("re")), x.get("s1"), x.get("s5"), json.dumps(x.get("re")), a.get("venue"), a.get("r"), a.get("baba"), a.get("n"), a.get("surface"), a.get("dist"), a.get("start"), a.get("horses"), a.get("s5"), json.dumps(a.get("re")), len(L), " | ".join(l[0] for l in L[:24]), o.get("xsize"), len(X), " | ".join(l[0] for l in X[:70]), st))
+print("tri s1 %s s5 %s s10 %s re %s / trx s1 %s s5 %s re %s / all %s%sR %s %s頭 %s%sm %s 単勝%s頭 s5 %s re %s / ms %s / lines %d: %s / trx %s lines %d: %s -> %s" % (t.get("s1"), t.get("s5"), t.get("s10"), json.dumps(t.get("re")), x.get("s1"), x.get("s5"), json.dumps(x.get("re")), a.get("venue"), a.get("r"), a.get("baba"), a.get("n"), a.get("surface"), a.get("dist"), a.get("start"), a.get("horses"), a.get("s5"), json.dumps(a.get("re")), json.dumps(o.get("ms")), len(L), " | ".join(l[0] for l in L[:24]), o.get("xsize"), len(X), " | ".join(l[0] for l in X[:70]), st))
 '
 # 第4.256版：3連単の 欠けた 組番（ocrhole：わざと 消した 1位・5位の 数／枠の 色が ちがう「9」・縦に 長い 画像）・判定に いる 項目（ocrband：R・距離・頭数・馬場の 字を 消す）
 HOLEPY='
@@ -316,10 +316,10 @@ ok_x = x.get("s1") == w1 and x.get("s5") == w5 and x.get("s10") == w10
 ok_b = b.get("r") == 12 and b.get("dist") == 2000 and b.get("n") == 12 and b.get("baba") == "重" and len(b.get("cut") or []) >= 3
 ok = ok_h and ok_x and ok_b
 st = "OK" if ok else ("SKIP " + str(o.get("skipped") or b.get("skipped")) if (o.get("skipped") or b.get("skipped")) else "CHECK hole %s trx %s band %s" % (ok_h, ok_x, ok_b))
-print("hole s1 %s s5 %s s10 %s n %s fix %s info %s clean %s img %s / trx s5 %s fix %s clean %s / band %sR %sm %s頭 %s cut %s fix %s -> %s" % (
+print("hole s1 %s s5 %s s10 %s n %s fix %s info %s clean %s img %s / trx s5 %s fix %s clean %s / band %sR %sm %s頭 %s cut %s fix %s / ms %s %s -> %s" % (
   h.get("s1"), h.get("s5"), h.get("s10"), h.get("n"), json.dumps(h.get("re"), ensure_ascii=False), json.dumps(h.get("info")), json.dumps(h.get("clean"), ensure_ascii=False)[:300], h.get("img"),
   x.get("s5"), json.dumps(x.get("re"), ensure_ascii=False), json.dumps(x.get("clean"), ensure_ascii=False)[:300],
-  b.get("r"), b.get("dist"), b.get("n"), b.get("baba"), json.dumps(b.get("cut"), ensure_ascii=False), json.dumps(b.get("re"), ensure_ascii=False), st))
+  b.get("r"), b.get("dist"), b.get("n"), b.get("baba"), json.dumps(b.get("cut"), ensure_ascii=False), json.dumps(b.get("re"), ensure_ascii=False), json.dumps(o.get("ms")), b.get("ms"), st))
 '
 waitfile() { local f="$1" t="${2:-60}" i=0; while [ $i -lt $((t * 4)) ]; do [ -f "$f" ] && return 0; sleep 0.25; i=$((i + 1)); done; return 1; }
 shot() {
@@ -343,7 +343,9 @@ phase() {
         if waitfile "$D/Documents/$m.json" 90; then cp "$D/Documents/$m.json" "$OUT/$DEV-$m.json"; say "   $DEV $PH: $m"
         else say "   $DEV $PH: $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
       *)
-        if waitfile "$D/Documents/mark-$m.txt" 90; then sleep 0.8; shot "$U" "$DEV-$PH-$m" "$W"; echo ok > "$D/Documents/ack-$m.txt"
+        # 第4.256版：points の 前は 画像の 読み取りの 段が 続く（本物の Vision・読み直し：run 238 で 90秒を こえた）→ 7分 待つ
+        local tw=90; [ "$m" = "points" ] && tw=420
+        if waitfile "$D/Documents/mark-$m.txt" $tw; then sleep 0.8; shot "$U" "$DEV-$PH-$m" "$W"; echo ok > "$D/Documents/ack-$m.txt"
         else say "   $DEV $PH: mark $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
     esac
   done

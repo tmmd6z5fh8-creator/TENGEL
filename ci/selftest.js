@@ -660,15 +660,19 @@
       var pick = function (x) { return x ? { combo: x.combo, odds: x.odds } : null; };
       var at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000, Math.round(l.w * 1000) / 1000, Math.round(l.h * 1000) / 1000]; };
       var b64 = function (x) { return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(x); }); };
+      var t0 = Date.now(), ms = {};      // 第4.256版：かかった 時間（GitHub の Mac は 遅い）
       var rt = await TengelNative.readText(await b64(f.n_spat_tri)), rx = await TengelNative.readText(await b64(f.n_spat_trx));      // 第4.255版・2回目：三連複の 下の 三連単の 表の 字も
-      var dt = await S.json('', { images: [f.n_spat_tri] }), dx = await S.json('', { images: [f.n_spat_trx] }), da = await S.json('', { images: [f.n_spat_top, f.n_spat_tan, f.n_spat_tri] });
+      ms.read2 = Date.now() - t0; t0 = Date.now();
+      var dt = await S.json('', { images: [f.n_spat_tri] }); ms.tri = Date.now() - t0; t0 = Date.now();
+      var dx = await S.json('', { images: [f.n_spat_trx] }); ms.trx = Date.now() - t0; t0 = Date.now();
+      var da = await S.json('', { images: [f.n_spat_top, f.n_spat_tan, f.n_spat_tri] }); ms.all = Date.now() - t0;
       var hs = da.horses || [], tan = function (n) { var h = hs.find(function (x) { return x.no === n; }); return h ? h.tan : null; };
       return { tri: { s1: pick(dt.s1), s5: pick(dt.s5), s10: pick(dt.s10), tri: dt._tri || null, re: dt._re && dt._re.fix || null },
         trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10), re: dx._re && dx._re.fix || null },
         all: { venue: da.venue, r: da.r, date: da.date, start: da.start, dist: da.dist, surface: da.surface, n: da.n, baba: da.baba, closed: da.closed || null, horses: hs.length, t2: tan(2), t11: tan(11),
                s1: pick(da.s1), s5: pick(da.s5), s10: pick(da.s10), re: da._re && da._re.fix || null },      // 第4.255版・2回目：白い 四角（re.box）
         lines: (rt && rt.lines || []).filter(function (l) { return l.y > 0.24 && l.y < 0.76; }).map(at).slice(0, 90),
-        xlines: (rx && rx.lines || []).filter(function (l) { return l.y > 0.53 && l.y < 0.86; }).map(at).slice(0, 90), xsize: rx ? [rx.w, rx.h] : null };
+        xlines: (rx && rx.lines || []).filter(function (l) { return l.y > 0.53 && l.y < 0.86; }).map(at).slice(0, 90), xsize: rx ? [rx.w, rx.h] : null, ms: ms };
     });
     // 第4.256版（まさちゃん 12/01 08:41「web版で読み取れなかったことが一度も無いのにアプリ版からいきなり何度も起きてる。無くして」）：3連単の 組番が 欠けた 行の 読み直し（pwa_shim.js の holeFix）
     //   ① 見出し（12頭）＋ 三連単の 画像：読めた 字から わざと 1位の 1着（橙の「10」）・5位の 2着（黒い「2」）を 消し、10位の 3着（緑の「7」）を「9」に する（枠の 色が ちがう）→
@@ -687,10 +691,12 @@
         if (c1 && c1.li >= 0) drop[c1.li] = 1; if (c5 && c5.li >= 0) drop[c5.li] = 1; if (c10 && c10.li >= 0) swap[c10.li] = '9';
         all[k] = L.map(function (l, i) { return drop[i] ? null : swap[i] ? Object.assign({}, l, { text: swap[i] }) : l; }).filter(Boolean);
       };
-      var dh = await S.json('', { images: [top, tri], mutate: hole, keepClean: true }), rh = dh._re || {};
-      var dx = await S.json('', { images: [trx], keepClean: true }), rx = dx._re || {};
-      return { hole: { s1: pick(dh.s1), s5: pick(dh.s5), s10: pick(dh.s10), n: dh.n, re: rh.fix || null, info: info, clean: rh.cleanLines || null, img: rh.cleanImg ? rh.cleanImg.length : 0 },
-        trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10), re: rx.fix || null, clean: rx.cleanLines || null } };
+      var lim = function (p) { return Promise.race([p, sleep(150000).then(function () { return { _timeout: true }; })]); };      // 止まらない（2分半）
+      var t0 = Date.now(), ms = {};
+      var dh = await lim(S.json('', { images: [top, tri], mutate: hole, keepClean: true })), rh = dh._re || {}; ms.hole = Date.now() - t0; t0 = Date.now();
+      var dx = await lim(S.json('', { images: [trx], keepClean: true })), rx = dx._re || {}; ms.trx = Date.now() - t0;
+      return { hole: { s1: pick(dh.s1), s5: pick(dh.s5), s10: pick(dh.s10), n: dh.n, re: rh.fix || null, info: info, clean: rh.cleanLines || null, img: rh.cleanImg ? rh.cleanImg.length : 0, timeout: !!dh._timeout },
+        trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10), re: rx.fix || null, clean: rx.cleanLines || null, timeout: !!dx._timeout }, ms: ms };
     });
     // 第4.256版（08:43「レース判定が問題なく動くために必要なことを(単勝5連勝も含めて)入れて！」）：判定に いる 項目の 読み直し（bandFix）
     //   見出しの 画像から R・距離・頭数・馬場の 字を わざと 消して、画像を 上・中・下に 分けて 1.5倍で 本物の Vision で 読み直すと もどるか
@@ -703,8 +709,8 @@
           if (x) cut.push(t); return !x;
         });
       };
-      var d = await S.json('', { images: [top], mutate: noHead }), re = d._re || {};
-      return { r: d.r, dist: d.dist, n: d.n, baba: d.baba, surface: d.surface, venue: d.venue, cut: cut, re: re.fix || null };
+      var t0 = Date.now(), d = await Promise.race([S.json('', { images: [top], mutate: noHead }), sleep(150000).then(function () { return { _timeout: true }; })]), re = d._re || {};
+      return { r: d.r, dist: d.dist, n: d.n, baba: d.baba, surface: d.surface, venue: d.venue, cut: cut, re: re.fix || null, timeout: !!d._timeout, ms: Date.now() - t0 };
     });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
