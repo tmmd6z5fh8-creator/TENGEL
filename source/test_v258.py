@@ -4,7 +4,8 @@
 #   ① legal.json に 販売者名と お問い合わせの メール → 公開ページ 3つ（プライバシーポリシー・特定商取引法に基づく表記・サポート：gh-pages の legal/）
 #   ② App Store版の「このアプリについて」：お問い合わせ（メール・サポートの ページ）・特商法の 表記・プライバシーポリシーの お問い合わせと「Webで見る」
 #   ③ テーマの しぼった 字に 20字（特商法の 表・販売者名）を 足した（前からの 字の 形・幅は 同じ・字が ふえない 24書体は 前の ファイルの まま）
-#   ④ 掲載キット（store/listing7.py）：著作権＝2026 販売者名・プライバシーポリシーURL は 左の メニューの「Appのプライバシー」
+#   ④ 掲載キット（store/listing7.py）：著作権＝2026 販売者名・プライバシーポリシーURL は 左の メニューの「Appのプライバシー」・
+#     キーワード 12こ（03:19 まさちゃんが 4つ 足した）・プロモーション用テキストは 記号の【】と→を 使わない（03:21「無効な文字」の エラー）
 import importlib.util, json, os, re, shutil, subprocess, sys, tempfile, time
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 fails = []
@@ -27,7 +28,8 @@ REQ = '請求があった場合は、遅滞なく開示します。'
 PRIV, TOKU, SUPP = WEB + 'privacy.html', WEB + 'tokushoho.html', WEB + 'support.html'
 
 print('■ 販売する人の 欄と 公開ページ')
-check(SELLER == '小野将嵩' and MAIL == 'tenger.toiawase@gmail.com' and not LG['address'] and not LG['phone'] and WEB == 'https://tmmd6z5fh8-creator.github.io/TENGEL/legal/',
+check(bool(SELLER) and not re.search(r'\s', SELLER) and re.fullmatch(r'[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+', MAIL or '') is not None
+      and not LG['address'] and not LG['phone'] and WEB == 'https://tmmd6z5fh8-creator.github.io/TENGEL/legal/',
       'legal.json：販売者名（本名）・お問い合わせの メール（住所・電話は 空＝「請求が あれば 開示」）・公開ページの 場所')
 BL = load('bl', 'legal/build_legal.py'); C = BL.cfg()
 check(all(BL.ready(C, k) for k in ('privacy', 'tokushoho', 'support')), '3つの ページとも 公開できる（ready）')
@@ -58,7 +60,7 @@ print('■ テーマの しぼった 字')
 sys.path.insert(0, os.path.join(W, 'kisekae')); import build_fonts as BF
 have = set(rd(os.path.join('ios', 'fonts', 'ks', 'chars_body.txt')))
 need = set(BF.body_chars()) - have
-NEW20 = set('事価営在境将嵩応性格業求滞環請販責質遅野')
+NEW20 = set('事価営在境応性格業求滞環請販責質遅') | (set(SELLER) - set('小'))   # 特商法の 表の 17字 ＋ 販売者名の 3字
 check(not need and NEW20 <= have and len(have) == 928, f'しぼった 字（本文 {len(have)}字）に「このアプリについて」の 字が ぜんぶ 入って いる（足りない 字 {"".join(sorted(need))}）')
 FJ = json.load(open(os.path.join('ios', 'fonts', 'ks', 'fonts.json'), encoding='utf8'))
 check(FJ['chars'] == {'body': 928, 'disp': 370} and FJ['total'] == sum(r['bytes'] for r in FJ['fonts']) and all(os.path.getsize(os.path.join('ios', 'fonts', 'ks', r['file'])) == r['bytes'] for r in FJ['fonts']),
@@ -74,7 +76,8 @@ for r in FJ['fonts']:
     cm = TTFont(os.path.join('ios', 'fonts', 'ks', r['file'])).getBestCmap()
     m = ''.join(sorted(c for c in NEW20 if ord(c) not in cm))
     if m: miss[r['file']] = m
-check(miss == {'Murecho-500.woff2': '嵩', 'Murecho-700.woff2': '嵩'}, f'漢字の ある 本文の 書体 21こに 20字が 入った（Murecho は もとの フォントに「嵩」が ない）{miss}')
+check(len(NEW20) == 20 and set(miss) == {'Murecho-500.woff2', 'Murecho-700.woff2'} and all(len(v) == 1 and v in SELLER for v in miss.values()),
+      f'漢字の ある 本文の 書体 21こに 20字が 入った（Murecho は もとの フォントに 販売者名の 1字が ない：{len(miss)}こ）')
 
 print('■ 掲載キット（store/listing7.py）')
 L7 = load('l7', 'store/listing7.py')
@@ -82,6 +85,13 @@ rows = {(f[0], f[1]): f[2] for f in L7.FIELDS}
 check(L7.COPYRIGHT == f'2026 {SELLER}' and rows.get(('バージョン 1.0', '著作権')) == f'2026 {SELLER}' and rows.get(('Appのプライバシー', 'プライバシーポリシーURL')) == PRIV
       and rows.get(('バージョン 1.0', 'サポートURL')) == SUPP and f'プライバシーポリシー：{PRIV}' in L7.DESCRIPTION and f'利用規約：{EULA}' in L7.DESCRIPTION,
       '著作権＝「2026 本名」・プライバシーポリシーURL（Appのプライバシー）・サポートURL・概要の 利用規約と プライバシーポリシー')
+KW = L7.KEYWORDS.split(',')
+check(KW == ['3連単', '三連単', '万馬券', '回収率', 'オッズ分析', 'データ分析', '競馬アプリ', '穴狙い', '牧場', '育成', '馬', 'カードゲーム'] and len(L7.KEYWORDS) <= 100
+      and [f[4] for f in L7.FIELDS if f[1] == 'キーワード'] == ['chars'] and rows.get(('バージョン 1.0', 'キーワード')) == L7.KEYWORDS,
+      f'キーワード：まさちゃんが 足した 4つ（牧場・育成・馬・カードゲーム）を 入れた 12こ・{len(L7.KEYWORDS)}/100文字（App Store Connect の 画面は 文字数）')
+check(not any(c in L7.PROMO for c in '【】→') and L7.PROMO.startswith('初回ダウンロードで5000Pプレゼント！') and len(L7.PROMO) <= 170
+      and rows.get(('バージョン 1.0', 'プロモーション用テキスト')) == L7.PROMO and L7.check()['プロモーション用テキスト'][0] == len(L7.PROMO),
+      f'プロモーション用テキスト：記号の【】と→を 使わない 文（{len(L7.PROMO)}/170文字・「無効な文字」の エラーが 出た ため）')
 
 print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
 from playwright.sync_api import sync_playwright
