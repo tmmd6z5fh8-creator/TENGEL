@@ -670,6 +670,42 @@
         lines: (rt && rt.lines || []).filter(function (l) { return l.y > 0.24 && l.y < 0.76; }).map(at).slice(0, 90),
         xlines: (rx && rx.lines || []).filter(function (l) { return l.y > 0.53 && l.y < 0.86; }).map(at).slice(0, 90), xsize: rx ? [rx.w, rx.h] : null };
     });
+    // 第4.256版（まさちゃん 12/01 08:41「web版で読み取れなかったことが一度も無いのにアプリ版からいきなり何度も起きてる。無くして」）：3連単の 組番が 欠けた 行の 読み直し（pwa_shim.js の holeFix）
+    //   ① 見出し（12頭）＋ 三連単の 画像：読めた 字から わざと 1位の 1着（橙の「10」）・5位の 2着（黒い「2」）を 消し、10位の 3着（緑の「7」）を「9」に する（枠の 色が ちがう）→
+    //      四角の 中の 数字 だけを 白地に 黒い 字で 並べた きれいな 画像を 本物の Vision で 読んで もどるか（clean：その 画像で 読めた 字）
+    //   ② 縦に 長い 画像（三連複の 下に 三連単）を そのまま（run 237：5位の 組番が 欠けた）
+    await step(R, 'ocrhole', async function () {
+      var get = async function (nm) { var res = await fetch('__selftest/' + nm + '.jpg', { cache: 'no-store' }); return res.ok ? new File([await res.blob()], nm + '.jpg', { type: 'image/jpeg' }) : null; };
+      var top = await get('n_spat_top'), tri = await get('n_spat_tri'), trx = await get('n_spat_trx'); if (!top || !tri || !trx) return { skipped: !top ? 'n_spat_top' : !tri ? 'n_spat_tri' : 'n_spat_trx' };
+      var S = await window.claude.use('sample'), O = window.TengelOCR, info = {};
+      var pick = function (x) { return x ? { combo: x.combo, odds: x.odds } : null; };
+      var hole = function (all) {
+        var k = all.length - 1, L = all[k], T = O.triCells(L); if (!T) { info.err = 'no cells'; return; }
+        var by = {}; T.rows.forEach(function (r) { if (r.rank) by[r.rank] = r; });
+        var c1 = by[1] && by[1].cells[0], c5 = by[5] && by[5].cells[1], c10 = by[10] && by[10].cells[2], drop = {}, swap = {};
+        info.before = [c1 ? [c1.v, c1.li] : null, c5 ? [c5.v, c5.li] : null, c10 ? [c10.v, c10.li] : null];
+        if (c1 && c1.li >= 0) drop[c1.li] = 1; if (c5 && c5.li >= 0) drop[c5.li] = 1; if (c10 && c10.li >= 0) swap[c10.li] = '9';
+        all[k] = L.map(function (l, i) { return drop[i] ? null : swap[i] ? Object.assign({}, l, { text: swap[i] }) : l; }).filter(Boolean);
+      };
+      var dh = await S.json('', { images: [top, tri], mutate: hole, keepClean: true }), rh = dh._re || {};
+      var dx = await S.json('', { images: [trx], keepClean: true }), rx = dx._re || {};
+      return { hole: { s1: pick(dh.s1), s5: pick(dh.s5), s10: pick(dh.s10), n: dh.n, re: rh.fix || null, info: info, clean: rh.cleanLines || null, img: rh.cleanImg ? rh.cleanImg.length : 0 },
+        trx: { s1: pick(dx.s1), s5: pick(dx.s5), s10: pick(dx.s10), re: rx.fix || null, clean: rx.cleanLines || null } };
+    });
+    // 第4.256版（08:43「レース判定が問題なく動くために必要なことを(単勝5連勝も含めて)入れて！」）：判定に いる 項目の 読み直し（bandFix）
+    //   見出しの 画像から R・距離・頭数・馬場の 字を わざと 消して、画像を 上・中・下に 分けて 1.5倍で 本物の Vision で 読み直すと もどるか
+    await step(R, 'ocrband', async function () {
+      var res = await fetch('__selftest/n_spat_top.jpg', { cache: 'no-store' }); if (!res.ok) return { skipped: 'n_spat_top' };
+      var top = new File([await res.blob()], 'n_spat_top.jpg', { type: 'image/jpeg' }), S = await window.claude.use('sample'), cut = [];
+      var noHead = function (all) {
+        all[0] = all[0].filter(function (l) {
+          var t = String(l.text), x = /ダ\s*[ーｰ一\-~]?\s*[トド卜]|\d+\s*頭|発\s*走|天\s*[候侯]|馬\s*場/.test(t) || (/^\s*1\s*2\s*R\s*$/i.test(t) && l.y > 0.18);
+          if (x) cut.push(t); return !x;
+        });
+      };
+      var d = await S.json('', { images: [top], mutate: noHead }), re = d._re || {};
+      return { r: d.r, dist: d.dist, n: d.n, baba: d.baba, surface: d.surface, venue: d.venue, cut: cut, re: re.fix || null };
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     await step(R, 'bgm', async function () {
