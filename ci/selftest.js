@@ -883,6 +883,26 @@
     await sleep(600);
     R.about = ab ? { text: ab.innerText.slice(0, 1500), fonts: !!ab.querySelector('#abFonts'), tokusho: !!ab.querySelector('#abTokusho') } : null;
     await mark('about');
+    // 第4.257版：サブスクの 所の 利用規約・プライバシーポリシー（本物の WebKit で：プライバシーポリシーの 窓が いちばん 上に 開いて 閉じる）。
+    //   利用規約は 押さない（押すと Safari が 開いて アプリが うしろへ 行く）＝リンクの 先と target だけ 見る。印（mark）は ふやさない
+    await step(R, 'legal', async function () {
+      var W0 = window.TengelWallet; if (!W0 || !W0.openPoints) return { none: true };
+      W0.openPoints(); await sleep(900);
+      var ov = document.querySelector('#ptOv'), lg = ov && ov.querySelector('#ptSub .ptlegal'), a = lg && lg.querySelector('a[href]'), b = lg && lg.querySelector('[data-pt=privacy]');
+      var out = { win: !!ov, legal: !!lg, href: a ? a.getAttribute('href') : null, target: a ? a.target : null, auto: lg ? /1か月ごとに自動で更新/.test(lg.textContent) : false, about: !!document.querySelector('#setAbout #abEula') };
+      if (b) {
+        b.click(); await sleep(700);
+        var o = document.querySelector('#ptLegal');
+        if (o) {
+          var r = o.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          out.open = true; out.top = !!(at && o.contains(at)); out.txt = /基本の考え方/.test(o.textContent) && /外部に送る情報/.test(o.textContent);
+          var c = o.querySelector('[data-lg=close]'); if (c) c.click(); await sleep(400);
+          out.closed = !document.querySelector('#ptLegal') && !!document.querySelector('#ptOv');
+        }
+      }
+      if (W0.closePoints) W0.closePoints(); await sleep(300);
+      return out;
+    });
     // CM の カードは App Store版の 設定には ない（2026/10/25）
     R.cm = { card: !!document.querySelector('#setCM'), modal: !!document.querySelector('#cmModal') };
     // 記録タブ

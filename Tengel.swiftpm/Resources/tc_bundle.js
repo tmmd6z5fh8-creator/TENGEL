@@ -1008,7 +1008,7 @@
     if (st.nextReset == null) st.nextReset = t + 120;
     if (t >= st.nextReset) { st.nextReset += 120; if (rnd() < 1 / 7) st.poopReq = true; }
     if (st.stand) st.poopReq = false;          
-    if (st.poopReq && st.poopT == null && !(st.sl > 0.001) && st.mode !== 'run' && st.mode !== 'gallop') {
+    if (st.poopReq && st.poopT == null && !st.poopHold && !(st.sl > 0.001) && st.mode !== 'run' && st.mode !== 'gallop') {      
       st.poopT = t; st.poopReq = false; st.mode = 'idle'; st.until = Math.max(st.until, t + POOP_DUR + 0.3); st.want.graze = 0; st.want.look = [0, 0];
       st.poopImg = Math.floor(rnd() * 3) % 3; st.poopDone = false;
     }
@@ -1019,7 +1019,7 @@
         st.poopDone = true; st.poops = st.poops || [];
         const back = 1.08 * s;                                       
         st.poops.push({ x: st.x - Math.cos(st.dir) * back, y: st.y - Math.sin(st.dir) * back * 0.5, img: st.poopImg, t0: t, h0: 1.05, w: [0.3, 0.5, 0.42][st.poopImg] * (h.opt.stage || 1) });
-        if (st.poops.length > 3) st.poops.shift();
+        const live = st.poops.filter(q => !q.sw); if (live.length > 3) st.poops.splice(st.poops.indexOf(live[0]), 1);      
       }
       if (pu >= 1) { st.poopT = null; st.poopE = 0; }
     }
@@ -1960,6 +1960,42 @@ const TCCare = (() => {
   const gdist = (ax, ay, bx, by) => Math.hypot(ax - bx, (ay - by) * 2);      
   const cleanTargets = () => [...(BR.trash || []).filter(q => q.items && q.out == null).map(o => ({ o })), ...(BR.poops || []).filter(q => !q.sw).map(o => ({ o, poop: true }))];
   const canClean = () => cleanTargets().length > 0;
+  
+  
+  
+  
+  
+  
+  function cleanView(xs, ys) {           
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const z = BR.stand ? 1 : clamp(Math.min(W / (x1 - x0 + 520), H * 0.62 / (y1 - y0 + 430)), 1, 1.7), hw = W / (2 * z), hh = H / (2 * z);
+    return { z, cx: clamp((x0 + x1) / 2 - 20, hw, W - hw), cy: clamp((y0 + y1) / 2 - 70, hh, H - hh) };
+  }
+  const poopComing = () => !!(BR && BR.poopT != null && !BR.poopDone);      
+  function cleanAdopt(t) {               
+    const C = S.clean; if (!C || (S.phase !== 'zoomin' && S.phase !== 'clean')) return 0;
+    let n = 0;
+    for (const o of (BR.poops || [])) {
+      if (o.sw || C.tg.some(T => T.o === o)) continue;
+      o.sw = true; C.tg.push({ o, poop: true, late: t }); n++;
+      if (!C.sniff) C.sniff = [o.x, o.y];          
+      if (o.gold) { C.gold = true; if (S.phase === 'clean') at(t + 0.2, tt => { tagW([o.x, o.y], '金のうんち！', tt, { off: [0, -120], size: 36, dur: 1.8, col: '#b07a10' }); ev(tt, 'gold'); }); }      
+    }
+    if (n) { C.frame = true; if (S.phase === 'clean' && C.pan && !S.demo) panAim(t); }      
+    return n;
+  }
+  function cleanFrame(t) {               
+    const C = S.clean; if (!C || !C.frame || C.down || (S.phase !== 'zoomin' && S.phase !== 'clean')) return;
+    if (S.phase === 'clean' && S.zB) return;          
+    C.frame = false;
+    const v = S.zB || S.zoom, left = C.tg.filter(T => !T.done);
+    const off = T => { const sx = (T.o.x - v.cx) * v.z + W / 2, sy = (T.o.y - v.cy) * v.z + H / 2; return sx < 70 || sx > W - 70 || sy < 240 || sy > 1400; };      
+    if (!left.some(T => T.late != null && off(T))) return;
+    const pts = left.map(T => [T.o.x, T.o.y]); if (C.bro) pts.push([C.bro.x, C.bro.y]); if (C.pan) { const pn = panNow(t); pts.push([pn.x, pn.y]); }
+    let nv = cleanView(pts.map(p => p[0]), pts.map(p => p[1])); if (nv.z <= 1.02) nv = { z: 1, cx: W / 2, cy: H / 2 };
+    if (Math.abs(nv.z - v.z) < 0.01 && Math.abs(nv.cx - v.cx) < 2 && Math.abs(nv.cy - v.cy) < 2) return;
+    setZoom(t, nv, ZOOM_IN);
+  }
   function pressClean(t) {
     if (pushLive()) { pushWait(t); return; }
     if (drawOut()) { drawOutTag(t); return; }
@@ -1983,12 +2019,10 @@ const TCCare = (() => {
     for (const T of tg) { if (T.poop) T.o.sw = true; else delete T.o.t0; }
     const lp = tg.filter(T => T.poop).pop(), xs = tg.map(T => T.o.x), ys = tg.map(T => T.o.y);
     S.clean = { t0: t, tg, got: 0, sw: 0, gold: tg.some(T => T.poop && T.o.gold), sniff: lp ? [lp.o.x, lp.o.y] : null, pan: null, bro: null, side: -1, pg: [], actT: t, grab: null, goff: [0, 0] };      
-    
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const z = BR.stand ? 1 : clamp(Math.min(W / (x1 - x0 + 520), H * 0.62 / (y1 - y0 + 430)), 1, 1.7), hw = W / (2 * z), hh = H / (2 * z);
-    if (z > 1.02) { S.phase = 'zoomin'; setZoom(t, { z, cx: clamp((x0 + x1) / 2 - 20, hw, W - hw), cy: clamp((y0 + y1) / 2 - 70, hh, H - hh) }, ZOOM_IN); ev(t, 'zoomin'); }
+    const v = cleanView(xs, ys);          
+    if (v.z > 1.02) { S.phase = 'zoomin'; setZoom(t, v, ZOOM_IN); ev(t, 'zoomin'); }
     else cleanStart(t);
-    if (!BR.stand) { const side = sideToward((x0 + x1) / 2, (y0 + y1) / 2); BR.want.look = [side * 0.6, -0.1]; }
+    if (!BR.stand) { const side = sideToward((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2); BR.want.look = [side * 0.6, -0.1]; }
   }
   function cleanStart(t) {
     const C = S.clean; S.phase = 'clean'; mark('C', t); C.toolT = t; C.actT = t; ev(t, 'unfold'); at(t + 0.2, tt => ev(tt, 'unfold'));
@@ -2066,7 +2100,9 @@ const TCCare = (() => {
     if (!C.nibbled && !BR.stand && C.got === 2 && nose && br && Math.hypot(nose[0] - br[0], nose[1] - br[1]) < 300 && (S.demo && S.demo.nibble != null ? S.demo.nibble : T1('nibble', () => rnd() < 1 / 4))) {
       C.nibbled = true; at(t + 0.1, tt => { react('nibble', 1.6, tt, { side: sideToward(br[0], br[1]) }); ev(tt, 'nibble'); tagW(P('nose'), 'もぐっ？', tt + 0.3, { off: [0, -100], size: 34, dur: 1.3 }); });
     }
-    if (C.tg.every(q => q.done)) {       
+    cleanAdopt(t);                       
+    if (C.tg.every(q => q.done) && !poopComing()) {       
+      C.end = t;
       at(t + 0.45, tt => { C.foldT = tt; ev(tt, 'fold'); });
       at(t + 0.75, tt => { ev(tt, 'kira'); tagW([pn.x, pn.y], 'きれい！', tt, { off: [0, -130], size: 38, dur: 1.6 }); });      
       if (C.gold) at(t + 1.9, tt => { S.high = 5; S.highBump = tt; fx({ k: 'luck', t0: tt, dur: 2.6 }); ev(tt, 'luck'); });
@@ -2074,7 +2110,10 @@ const TCCare = (() => {
     }
   }
   function cleanStep(t) {                
-    const C = S.clean; if (!C) return;
+    const C = S.clean;
+    if (BR) BR.poopHold = !!(C && C.end != null && S.mode === 'clean');      
+    if (!C) return;
+    cleanAdopt(t); cleanFrame(t);          
     if (BR.trash && BR.trash.length) {
       for (const o of BR.trash) if (o.out != null) { const u = clamp((t - o.out) / 0.3, 0, 1), e = easeOut(u); o.x = lerp(o.from[0], o.to[0], e); o.y = lerp(o.from[1], o.to[1], e); o.sp = lerp(o.from[2], 0.2, e); o.a = 1 - sm((u - 0.45) / 0.55); }
       if (BR.trash.some(o => o.out != null && t - o.out >= 0.3)) BR.trash = BR.trash.filter(o => !(o.out != null && t - o.out >= 0.3));
