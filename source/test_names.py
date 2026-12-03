@@ -192,7 +192,7 @@ try:
         check(f1b['r'] == '9' and f1b['names'] == SNAMES and f1b['nkey'] == f1['nkey'] and '馬名' not in f1b['msg'] and '3連単1位' in f1b['msg'],
               f'2まい目（3連単の 人気順）で R が 9 に 入っても 名前は のこる（単勝の 表が そのまま＝同じ レース。はじめて 使う ときの 流れ）（R={f1b["r"]}）')
         p1 = pg.evaluate('TengelWallet.total()')
-        check(p0 - p1 == 800 and '0P' in f1b['msg'], f'第4.251版：R の ない 1まい目で 800P・2まい目（見出しに 9R）は 同じ レースの 読み直しで 0P（使った ポイント {p0 - p1}P。前の 版は 入力例の 8R と 9R で 2回 使って いた）')
+        check(p0 - p1 == 1000 and '0P' in f1b['msg'], f'第4.251版：R の ない 1まい目で 1,000P（第4.261版）・2まい目（見出しに 9R）は 同じ レースの 読み直しで 0P（使った ポイント {p0 - p1}P。前の 版は 入力例の 8R と 9R で 2回 使って いた）')
         reserve()
         b9 = pg.evaluate(REC, 9)
         check(b9 is not None and b9['rsv']['state'] == 'reserved' and b9.get('names') == SNAMES and 'pn' not in b9 and 'nkey' not in b9 and 'nsig' not in b9,

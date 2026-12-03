@@ -78,6 +78,10 @@ const TCDrop = (() => {
   const NAME = ['白', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'];
   const RB = c => c >= 6;                             // 虹の 作りの 光（虹・激馬熱馬）
   const FLY = 0.36;                                   // 保留が ますへ とぶ 長さ（秒）
+  // 第4.261版（まさちゃん 2026/12/03 21:40「玉落とし抽選の玉の落下速度早くして！動きが不自然じゃない程度に！」）：玉の 落ち方（tc_dp.json の 16とおり：1秒 60コマ）を
+  //   1.4倍の 速さで 進める。形（釘に 当たる 所・はねる 向き・入る コップ）は そのまま で、時間だけ 縮める ＝ 重さ（重力）が 約2倍に なった のと 同じ 動き（はねる 高さと 速さの 釣り合いは かわらない）。
+  //   コップに 入る まで 1.25〜2.67秒 → 0.89〜1.90秒。釘に 当たる 音・回る 絵も 同じ 速さで 進む。入った あとの 光・音・保留の 時間（秒）は 前と 同じ
+  const RATE = 1.4, FPS = 60 * RATE;                  // 1秒に 進む 落ち方の コマ（前は 60）
   const BEAT = 0.1, LONG_GAP = 0.3;                   // 音の 拍：ピと ピの 間（秒）・虹の 長い 拍（ピィーン）と 長い 拍の 間（kisekae/tc/snd/sfx_drop.py の BEAT・LONG_GAP と 同じ）
   const BEAT_ON = 0.06, WEAK = 0.1;                   // 拍の 中で ランプが 強い 長さ（60コマ／秒で 4コマ 強く・2コマ 弱く）・弱い ときの 明るさ
   const WIN_AT = 0.05, LEAD = 0.1;                    // 当たり：コップに 入って から 音まで・音から 馬バレ（ランプと オーラ）まで（まさちゃん 12:29：音の ずらしは 0.1秒）
@@ -396,7 +400,7 @@ const TCDrop = (() => {
 
   // ---------- 玉 ----------
   function ballAt(b, u) {                              // u 秒 たった ときの 玉（絵の 画素・回る 角度）。おわって いれば null
-    const p = b.p, f = u * 60, i = Math.floor(f);
+    const p = b.p, f = u * FPS, i = Math.floor(f);
     if (i >= p.n - 1) return null;
     const q = f - i, a = p.f, j = 3 * i;
     return { x: lerp(a[j], a[j + 3], q) / 10, y: lerp(a[j + 1], a[j + 4], q) / 10, r: lerp(a[j + 2], a[j + 5], q), f };
@@ -631,7 +635,7 @@ const TCDrop = (() => {
     }
     const b = S.ball;
     if (b) {
-      const u = S.t - b.t0, f = u * 60, p = b.p;
+      const u = S.t - b.t0, f = u * FPS, p = b.p;
       while (b.hi < p.h.length && p.h[b.hi][0] <= f) {                              // 当たった 音（釘＝強さで 大きさ・コップの ふち／輪／かべ＝小さく）
         const hh = p.h[b.hi++], gain = clamp(0.22 + hh[3] / 95, 0.22, 1);
         if (hh[1] === 0) { se('dp_peg' + (1 + hh[2] % 3), gain); S.fx.push({ k: 'peg', t0: S.t, i: hh[2], a: gain }); }
@@ -640,7 +644,7 @@ const TCDrop = (() => {
       if (b.inT == null && f >= p.tin) ballIn(b);
       if (f >= p.n - 1) S.ball = null;
     }
-    S.old = S.old.filter(q => (S.t - q.t0) * 60 < q.p.n - 1);
+    S.old = S.old.filter(q => (S.t - q.t0) * FPS < q.p.n - 1);
     S.fx = S.fx.filter(q => S.t - q.t0 < 0.7);
     if (S.lcd && S.lcd.off != null && S.t - S.lcd.off > 0.4) S.lcd = null;
   }
@@ -699,7 +703,7 @@ const TCDrop = (() => {
     for (const b of S.old.concat(S.ball ? [S.ball] : [])) {
       const q = ballAt(b, t - b.t0);
       if (q) {
-        const u = t - b.t0, hop = 1 + 0.1 * Math.sin(Math.PI * clamp(u / 0.34, 0, 1));      // 出だし：受け皿の ふちを こえて 手前へ とび出す
+        const u = t - b.t0, hop = 1 + 0.1 * Math.sin(Math.PI * clamp(u * RATE / 0.34, 0, 1));      // 出だし：受け皿の ふちを こえて 手前へ とび出す（第4.261版：落ち方と 同じ 速さ）
         drawBall(q.x, q.y, q.r, hop, 1); drawFront(q.x, q.y, D.ball.r * hop + 8);
       }
     }
@@ -808,7 +812,7 @@ const TCDrop = (() => {
   }
   T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      // テスト・見本 用：dt 秒 進めて 1コマ 描く
 
-  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
+  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, RATE, FPS, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
     _t: T, get state() { return S; }, get data() { return D; },
     tap: what => !!act(what),                          // テスト・見本 用：'go'・'see'・'more'・'end'・'quit'・'help'（押せた ときは true）
     // テスト 用：押す 所の まん中（舞台の 座標 1052×1657）と 馬バレの 丸（まん中・黄色い 縁の 半径）

@@ -274,19 +274,19 @@ try:
 
         print('■ おもちゃの 解放（第4.212版：TENGERカードバトルは 3,000P で 解放）')
         tl0 = pg.evaluate("() => ({ lock: document.querySelector('#cbFab').classList.contains('lock'), cbl: TengelCB.locked(), al: document.querySelector('#cbFab').getAttribute('aria-label'), mark: getComputedStyle(document.querySelector('#cbFab'), '::before').content, total: TengelWallet.total(), has: TengelWallet.toy.has('cb') })")
-        check(tl0['lock'] and tl0['cbl'] and not tl0['has'] and '🔒' in tl0['mark'] and 'おもちゃ' in tl0['al'] and tl0['total'] == 5000, f'まだ 解放して いない：丸い ボタンに 🔒・読み上げは「おもちゃ：ポイントで 解放すると 遊べるよ」（{tl0}）')
+        check(tl0['lock'] and tl0['cbl'] and not tl0['has'] and '🔒' in tl0['mark'] and 'おもちゃ' in tl0['al'] and tl0['total'] == 8000, f'まだ 解放して いない：丸い ボタンに 🔒・読み上げは「おもちゃ：ポイントで 解放すると 遊べるよ」（{tl0}）')
         qt0 = pg.evaluate("() => [...document.querySelectorAll('#cbFab .fabc')].filter(e => !e.hidden).length")
         check(qt0 == 0, f'第4.221版：まだ 解放して いない ときは 調査隊切符の 枚数を 出さない（🔒 だけ：{qt0}）')
         pg.locator('#cbFab .fabi').click(); pg.wait_for_selector('#toyOv', timeout=10000); pg.wait_for_timeout(200)
         td0 = pg.evaluate("() => { const o = document.querySelector('#toyOv'), b = o.querySelector('.toybox').getBoundingClientRect(), cs = getComputedStyle(o); return { t: o.innerText.replace(/\\s+/g, ' '), role: o.getAttribute('role'), modal: o.getAttribute('aria-modal'), z: +cs.zIndex, inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, btn: [...o.querySelectorAll('[data-toy]')].map(x => x.dataset.toy + ':' + x.textContent), cb: !!document.querySelector('#cbOv.on'), bundle: !!window.CBApp, fab: document.querySelector('#cbFab').disabled }; }")
-        check('TENGERカードバトル' in td0['t'] and '3,000Pで解放すると、ずっと遊べるよ' in td0['t'] and '今 5,000P' in td0['t'] and td0['btn'] == ['go:3,000Pを使って解放する', 'no:やめる'] and td0['role'] == 'dialog' and td0['modal'] == 'true' and td0['z'] >= 100 and td0['inside'] and not td0['cb'] and not td0['bundle'],
+        check('TENGERカードバトル' in td0['t'] and '3,000Pで解放すると、ずっと遊べるよ' in td0['t'] and '今 8,000P' in td0['t'] and td0['btn'] == ['go:3,000Pを使って解放する', 'no:やめる'] and td0['role'] == 'dialog' and td0['modal'] == 'true' and td0['z'] >= 100 and td0['inside'] and not td0['cb'] and not td0['bundle'],
               f'押すと 解放の 窓（「3,000Pを使って解放する」「やめる」・今の ポイント）：カードバトルは まだ 開かない・本体も まだ 読まない（{td0["t"][:60]}…・{td0["btn"]}）')
         shot(pg, 'cb_toy_ask')
         pg.locator('#toyOv [data-toy=no]').click(); pg.wait_for_timeout(300)
         td1 = pg.evaluate("() => ({ ov: !!document.querySelector('#toyOv'), cb: !!document.querySelector('#cbOv.on'), total: TengelWallet.total(), has: TengelWallet.toy.has('cb'), fab: document.querySelector('#cbFab').disabled, lock: document.querySelector('#cbFab').classList.contains('lock') })")
-        check(td1 == {'ov': False, 'cb': False, 'total': 5000, 'has': False, 'fab': False, 'lock': True}, f'「やめる」→ 何も 減らない・開かない・ボタンは また 押せる（{td1}）')
+        check(td1 == {'ov': False, 'cb': False, 'total': 8000, 'has': False, 'fab': False, 'lock': True}, f'「やめる」→ 何も 減らない・開かない・ボタンは また 押せる（{td1}）')
         # 足りない とき（2,900P）：「ポイントを買う」
-        pg.evaluate("async () => { const s = TengelWallet.snapshot(); s.events.push({ id: 'spend-test-cb', kind: 'spend', bucket: '', amount: -2100, at: new Date().toISOString(), what: 'テスト', device: 'test', use: { paid_sub: 0, paid_pack: 0, free: 2100 }, n: 99 }); await TengelWallet.restore(s); }"); pg.wait_for_timeout(200)
+        pg.evaluate("async () => { const s = TengelWallet.snapshot(); s.events.push({ id: 'spend-test-cb', kind: 'spend', bucket: '', amount: -5100, at: new Date().toISOString(), what: 'テスト', device: 'test', use: { paid_sub: 0, paid_pack: 0, free: 5100 }, n: 99 }); await TengelWallet.restore(s); }"); pg.wait_for_timeout(200)
         pg.locator('#cbFab .fabi').click(); pg.wait_for_selector('#toyOv', timeout=10000); pg.wait_for_timeout(200)
         td2 = pg.evaluate("() => { const o = document.querySelector('#toyOv'); return { t: o.innerText.replace(/\\s+/g, ' '), btn: [...o.querySelectorAll('[data-toy]')].map(x => x.dataset.toy + ':' + x.textContent), total: TengelWallet.total() }; }")
         check(td2['total'] == 2900 and 'ポイントが足りないよ（あと 100P）' in td2['t'] and td2['btn'] == ['buy:ポイントを買う', 'no:やめる'], f'足りない とき（今 2,900P）：「ポイントが足りないよ（あと 100P）」・「ポイントを買う」「やめる」（解放する は 出ない）（{td2["btn"]}）')
@@ -295,13 +295,13 @@ try:
         check(not td3['toy'] and td3['pt'] and td3['z'] >= 100 and not td3['cb'], f'「ポイントを買う」→ 解放の 窓は 閉じて ポイントの 窓が 出る（{td3}）')
         pg.evaluate("() => TengelWallet.closePoints()"); pg.wait_for_timeout(300)
         pg.evaluate("async () => { const s = TengelWallet.snapshot(); s.events = s.events.filter(e => e.id !== 'spend-test-cb'); await TengelWallet.restore(s); }"); pg.wait_for_timeout(200)
-        # 解放する（本物の 流れ：5,000 → 2,000P）→ そのまま 開く
+        # 解放する（本物の 流れ：8,000 → 5,000P：第4.261版）→ そのまま 開く
         pg.locator('#cbFab .fabi').click(); pg.wait_for_selector('#toyOv', timeout=10000); pg.wait_for_timeout(200)
         pg.locator('#toyOv [data-toy=go]').click()
         pg.wait_for_function("() => !!window.CBApp && !!document.querySelector('#cbOv.on')", timeout=30000); pg.wait_for_timeout(300)
         td4 = pg.evaluate("() => ({ toy: !!document.querySelector('#toyOv'), total: TengelWallet.total(), has: TengelWallet.toy.has('cb'), drop: TengelWallet.toy.has('drop'), lock: document.querySelector('#cbFab').classList.contains('lock'), ev: TengelWallet.events().filter(e => e.id === 'unlock-toy:cb').map(e => e.amount + ':' + e.what).join(), al: document.querySelector('#cbFab').getAttribute('aria-label'), scr: CBApp._t.screen })")
-        check(td4 == {'toy': False, 'total': 2000, 'has': True, 'drop': False, 'lock': False, 'ev': '-3000:toy:cb', 'al': 'TENGERカードバトル（調査隊切符 15枚・押すと 開くよ）', 'scr': 'menu'},
-              f'「3,000Pを使って解放する」→ 5,000 → 2,000P・台帳に 1件・🔒 が 消えて、そのまま カードバトルが 開く（お世話チャレンジは べつ：まだ）（{td4}）')
+        check(td4 == {'toy': False, 'total': 5000, 'has': True, 'drop': False, 'lock': False, 'ev': '-3000:toy:cb', 'al': 'TENGERカードバトル（調査隊切符 15枚・押すと 開くよ）', 'scr': 'menu'},
+              f'「3,000Pを使って解放する」→ 8,000 → 5,000P・台帳に 1件・🔒 が 消えて、そのまま カードバトルが 開く（お世話チャレンジは べつ：まだ）（{td4}）')
         pg.evaluate("() => CBApp.close()"); pg.wait_for_timeout(300)
         qt1 = pg.evaluate("() => { const e = document.querySelector('#cbFab .fabc.qt'), r = e && e.getBoundingClientRect(), f = document.querySelector('#cbFab .fabi').getBoundingClientRect(); return e ? { t: e.textContent, hid: e.hidden, ah: e.getAttribute('aria-hidden'), in: r.right <= innerWidth && r.top >= f.top - 8 && r.right <= f.right + 8 && r.width > 15 } : null; }")
         check(qt1 == {'t': '15', 'hid': False, 'ah': 'true', 'in': True}, f'第4.221版（まさちゃん 11/25 12:07「調査隊切符も同じようにしてほしい！」）：解放 したら 丸の 右上に 今の 調査隊切符の 枚数（はじめは 15枚・画面から はみ出さない：{qt1}）')

@@ -157,8 +157,8 @@ try:
                   f'① [{tag}] 「！」→ 判定の 使い方（① 読み込む 画像 ② 買い目予約 ③ 結果入力 ④ 結果記録）・いちばん 上（z 96）')
             check(i1['imgs'] == ['manual/hp_odds.webp', 'manual/hp_tri.webp', 'manual/hp_ocr.webp', 'manual/hp_buy.webp', 'manual/hp_rsv.webp', 'manual/hp_res.webp', 'manual/hp_pay.webp', 'manual/hp_rec.webp', 'manual/hp_stat.webp']
                   and i1['ok'] == 9 and all(i1['ar']), f'① [{tag}] 絵 9まい（単勝の 画面・3連単の 人気順・読み込んだ あと・買い目・結果待ち・1〜3着・金額・記録・実測回収）が 出る・形の まま {i1["ok"]}')
-            check('同じ レースの スクショを 1〜3枚' in i1['txt'] and '買い目を予約' in i1['txt'] and '結果を決める' in i1['txt'] and '記録する' in i1['txt'] and '1レース 800P' in i1['txt'] and '実測・回収' in i1['txt'],
-                  f'① [{tag}] 中身：1〜3枚・「買い目を予約」・「結果を決める」・「記録する」・読み込みは 800P・実測・回収')
+            check('同じ レースの スクショを 1〜3枚' in i1['txt'] and '買い目を予約' in i1['txt'] and '結果を決める' in i1['txt'] and '記録する' in i1['txt'] and '1レース 1,000P' in i1['txt'] and '実測・回収' in i1['txt'],
+                  f'① [{tag}] 中身：1〜3枚・「買い目を予約」・「結果を決める」・「記録する」・読み込みは 1,000P・実測・回収')
             check(i1['wide'] and i1['g2'] == [True], f'① [{tag}] 横に はみ出さない・見本の 画面 2まいは 横に 並ぶ（{vw}px）')
             if tag == 'ipad': check(i1['pin'] == 560, f'① [iPad] 中身の 幅 560px（説明書と 同じ）{i1["pin"]}')
             shot(pg, f'v243_judge_{tag}')

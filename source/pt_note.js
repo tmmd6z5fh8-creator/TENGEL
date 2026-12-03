@@ -286,7 +286,7 @@
 
   // ===================== 使い方（第4.243版）=====================
   // 絵の 大きさ（help/img/hp_*.webp：横・たて。help/help_art.py で 作り直したら 合わせる：test_v243.py が 見くらべる）
-  const HPI = { hp_buy: [716, 1154], hp_card: [720, 1292], hp_ocr: [716, 1254], hp_odds: [720, 1108], hp_oshi: [700, 1026], hp_pay: [664, 558], hp_pform: [700, 888], hp_plan: [720, 1384], hp_rec: [720, 153], hp_res: [664, 598], hp_rsv: [720, 153], hp_stat: [720, 605], hp_tri: [720, 1108], hp_w5amt: [648, 1394], hp_w5edit: [716, 904], hp_w5mem: [648, 1058], hp_w5race: [716, 640], hp_w5res: [648, 1422], hp_w5rsv: [716, 606], hp_w5top: [716, 966] };
+  const HPI = { hp_buy: [716, 1154], hp_card: [720, 1292], hp_ocr: [716, 1292], hp_odds: [720, 1108], hp_oshi: [700, 1026], hp_pay: [664, 558], hp_pform: [700, 888], hp_plan: [720, 1384], hp_rec: [720, 153], hp_res: [664, 598], hp_rsv: [720, 153], hp_stat: [720, 605], hp_tri: [720, 1108], hp_w5amt: [648, 1394], hp_w5edit: [716, 904], hp_w5mem: [648, 1058], hp_w5race: [716, 640], hp_w5res: [648, 1422], hp_w5rsv: [716, 606], hp_w5top: [716, 966] };
   // お世話チャレンジの 台の 置き方（tc_dp.json と 同じ 数：絵 1120×1830 の 中の 場所。test_v243.py が 見くらべる）
   const DPG = { img: [1120, 1830], lcd: [559.5, 1166, 91, 118], hold: { x: [369, 506.6, 644.2, 781.9, 919.5], y: 1322.5, w: 98 }, go: [205, 1414, 914, 1559], see: [195, 1575, 925, 1712] };
   // 色ごとの 当たり（tc/tc_app.js の PRIZES・PRIZES_VISIT・RT・ZONE・GEKI と 同じ 数：test_v243.py が 見くらべる）。光の 色＝tc_drop.js の TONE
@@ -385,7 +385,7 @@
   const hold = (slot, c) => { const H = DPG.hold, w = H.w; return `<img src="tc_dp_hold${c}.webp" alt="" style="${bp([H.x[slot] - w / 2, H.y - w / 2, w, w])}"${drop}>`; };
   const mk = (n, x, y) => `<span class="hpmk" style="left:${pc(x, DPG.img[0])};top:${pc(y, DPG.img[1])}">${n}</span>`;
   function hJudge() {
-    const w = window.TengelWallet, cost = (w && w.COST && w.COST.read) || 800;
+    const w = window.TengelWallet, cost = (w && w.COST && w.COST.read) || 1000;
     return '<p class="pney">判定の 使い方</p>'
       + '<h2 class="pngold">画像を 読み込んで 判定 → 予約 → 記録！</h2>'
       + '<p class="pnlead">オッズの スクショを 読み込むと、判定に 使う 数字が 入るよ。そのまま 買い目を 予約して、レースの あとに 結果を 入れると 記録タブに 残るよ。</p>'
@@ -487,7 +487,7 @@
   const W5FX = [{ k: '神様極的中', c: 'rb', t: '1着に <b>大穴 以上</b>（7番人気〜）が 1つでも（中穴が 何個 あっても こっち）' }, { k: '超神様的中', c: '255,196,48', t: '1着に <b>中穴</b>（4〜6番人気）が <b>2つ 以上</b>' },
     { k: '極ど的中', c: '180,95,255', t: '1着に <b>中穴</b>が <b>1つ</b>' }, { k: 'デカ的中（デカPUSH）', c: '60,150,255', t: '1着が <b>ぜんぶ 人気</b>（1〜3番人気）' }];
   function hW5() {
-    const w = window.TengelWallet, cost = (w && w.COST && (w.COST.w5 || w.COST.read)) || 800;
+    const w = window.TengelWallet, cost = (w && w.COST && (w.COST.w5 || w.COST.read)) || 1000;
     const fx = '<div class="hpw5fx">' + W5FX.map((x, i) => `<div data-i="${i}"><i class="${x.c === 'rb' ? 'rb' : ''}"${x.c === 'rb' ? '' : ` style="--c:${x.c}"`} aria-hidden="true"></i><span><b>${x.k}</b><em>${x.t}</em></span></div>`).join('') + '</div>';
     return '<p class="pney">単勝5連勝の 使い方</p>'
       + '<h2 class="pngold">5レースの 1着を 全部 当てよう！</h2>'

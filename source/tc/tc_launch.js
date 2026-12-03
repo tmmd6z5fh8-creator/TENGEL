@@ -533,6 +533,14 @@
         px(tt, 'left', a.brand.left - hr.left); px(tt, 'top', t0 - hr.top); bottom = Math.max(bottom, t0 + th);
       }
     }
+    // 第4.261版：上の 帯の お知らせ（App Store に 新しい版・新しい データ：pwa_ui.js の showNBar が .top-in の 中に 入れる .updbar）は 3段目の 下へ
+    //   （前は 2段目の すぐ 下に 出て、3段目に 置いた フレンド・作戦会議・着せ替えが お知らせの 字と ボタンに 重なった。説明書の 写真を 撮り直して 見つけた）
+    var bars = [].filter.call(ti.children, function (e) { return e.classList.contains('updbar') && !e.hidden; });
+    [].forEach.call(ti.querySelectorAll(':scope > .updbar'), function (e) { if (bars.indexOf(e) !== 0 && e.style.marginTop) e.style.marginTop = ''; });
+    if (bars.length) {
+      var b0 = bars[0], m0 = parseFloat(b0.style.marginTop) || 0, top0 = b0.getBoundingClientRect().top - m0, mt = Math.max(0, Math.ceil(bottom + DOCK_GAP - top0)) + 'px';
+      if (b0.style.marginTop !== mt) b0.style.marginTop = mt;
+    }
     // 3段目の ぶん 下の 余白を 広げる（中身の 下＝2段目の 下：3段目の ものは 帯の 中に 重ねて 置く）
     var cs = getComputedStyle(ti), tr = ti.getBoundingClientRect(), cb = tr.bottom - (parseFloat(cs.paddingBottom) || 0), pad = (ti._pb0 == null ? (ti._pb0 = parseFloat(cs.paddingBottom) || 0) : ti._pb0);
     var pb = Math.max(pad, Math.ceil(bottom - cb + pad)) + 'px'; if (ti.style.paddingBottom !== pb) ti.style.paddingBottom = pb;
@@ -543,6 +551,7 @@
     [planB, kiseB, rvB].forEach(function (e) { if (!e || !e.classList.contains('dk')) return; e.classList.remove('dk'); e.style.removeProperty('--dk'); e.style.removeProperty('--pk'); e.style.left = ''; document.body.appendChild(e); });
     var ti = document.querySelector('header.top .top-in'); if (!ti || !ti.classList.contains('dk3')) return;
     ti.classList.remove('dk3'); ti.style.paddingBottom = '';
+    [].forEach.call(ti.querySelectorAll(':scope > .updbar'), function (e) { e.style.marginTop = ''; });      // 第4.261版：お知らせを 3段目の 下へ 下げた ぶんを もどす
     ['dbpill', 'testTag', 'frBtn'].forEach(function (id) { var e = document.getElementById(id); if (e) { e.style.left = ''; e.style.top = ''; e.style.width = ''; e.style.minHeight = ''; } });
     var fq = document.getElementById('frTel'); if (fq && fq.classList.contains('dk')) { fq.classList.remove('dk'); fq.style.removeProperty('--dk'); fq.style.left = ''; fq.style.top = ''; fq.style.maxWidth = ''; document.body.appendChild(fq); }      // 第4.260版：フレンドの テロップ（friend.js が 札の 下に 置く）
   }

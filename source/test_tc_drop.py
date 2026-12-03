@@ -132,12 +132,15 @@ def seq_for(pg, want):
 def drop_ball(pg, want):
     """玉を 1個 落として、コップに 入って 馬バレ（か 外れ）が 出て、次を 押せる ように なる まで 進める → (押した 直後, 入る 直前, 出た 直後, 音, 終わった あと)"""
     ok = pg.evaluate(GO, [seq_for(pg, want)]); a = pg.evaluate(INFO); sa = pg.evaluate(ST)
-    pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * 60 >= TCDrop.state.ball.p.tin - 2"]); b = pg.evaluate(INFO); pg.evaluate(SES)
+    fb = pg.evaluate("() => { const b = TCDrop.state.ball; return b ? [b.t0, b.p.tin] : null; }")      # 第4.261版：落とした 時刻と コップに 入る コマ
+    pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * TCDrop.FPS >= TCDrop.state.ball.p.tin - 2 * TCDrop.RATE"]); b = pg.evaluate(INFO); pg.evaluate(SES)
     pg.evaluate(TICK, [8 / 60, None]); m1 = pg.evaluate(LAMP)    # 入って 0.1秒：当たりは 音 だけ 先に 鳴って いる（馬バレは まだ）
+    inT = pg.evaluate("() => { const S = TCDrop.state, b = S.ball || S.old[S.old.length - 1]; return b ? b.inT : null; }")
+    fall = [round(inT - fb[0], 4), round(fb[1] / pg.evaluate('TCDrop.FPS'), 4), fb[1]] if fb and inT is not None else None      # 入るまでの 秒（はかった・コマ ÷ FPS）・コマ
     pg.evaluate(TICK, [10 / 60, None]); m = pg.evaluate(LAMP)    # 入って 0.27秒：はずれは 音と いっしょに 白い 光
     pg.evaluate(TICK, [0.3, None]); c = pg.evaluate(INFO); lp = pg.evaluate(LAMP); snd = pg.evaluate(SES)
     pg.evaluate(TICK, [6, "TCDrop.state.phase !== 'fall'"]); pg.evaluate(TICK, [0.2, None]); d = pg.evaluate(INFO)
-    return dict(ok=ok, a=a, sa=sa, b=b, m1=m1, m=m, c=c, lp=lp, snd=snd, d=d)
+    return dict(ok=ok, a=a, sa=sa, b=b, m1=m1, m=m, c=c, lp=lp, snd=snd, d=d, fall=fall)
 
 
 def tap_see(pg):
@@ -259,17 +262,17 @@ try:
             lk1 = pg.evaluate("""() => { const o = document.querySelector('#toyOv'), nb = o.querySelector('[data-toy=no]').getBoundingClientRect(), e = document.elementFromPoint(nb.left + nb.width / 2, nb.top + nb.height / 2), bx = o.querySelector('.toybox').getBoundingClientRect();
               return { t: o.innerText.replace(/\\s+/g, ' '), btn: [...o.querySelectorAll('[data-toy]')].map(x => x.dataset.toy), open: TCDrop.isOpen(), push: !!(TCCare.S.push && TCCare.S.push.hideT == null), z: +getComputedStyle(o).zIndex, tcz: +getComputedStyle(document.querySelector('#tcOv')).zIndex,
                 top: !!e && o.contains(e), inside: bx.left >= 0 && bx.right <= innerWidth && bx.top >= 0 && bx.bottom <= innerHeight }; }""")
-            check(lk0 == {'locked': True, 'has': False, 'total': 5000, 'lab': 3000} and 'お世話チャレンジ' in lk1['t'] and '3,000Pで解放すると、ずっと遊べるよ' in lk1['t'] and '今 5,000P' in lk1['t'] and lk1['btn'] == ['go', 'no'] and not lk1['open'] and lk1['push'] and lk1['z'] > lk1['tcz'] and lk1['top'] and lk1['inside'],
+            check(lk0 == {'locked': True, 'has': False, 'total': 8000, 'lab': 3000} and 'お世話チャレンジ' in lk1['t'] and '3,000Pで解放すると、ずっと遊べるよ' in lk1['t'] and '今 8,000P' in lk1['t'] and lk1['btn'] == ['go', 'no'] and not lk1['open'] and lk1['push'] and lk1['z'] > lk1['tcz'] and lk1['top'] and lk1['inside'],
                   f'まだ 解放して いない：入口の 札に 値段（3,000P）・押すと 解放の 窓（トレーニングセンターの 上に 出る・台は 開かない・PUSH は そのまま）（{lk1["t"][:50]}…）')
             shot(pg, 'dp_toy_ask')
             pg.locator('#toyOv [data-toy=no]').click(); pg.wait_for_timeout(400)
             lk2 = pg.evaluate("() => ({ ov: !!document.querySelector('#toyOv'), open: TCDrop.isOpen(), push: !!(TCCare.S.push && TCCare.S.push.hideT == null), total: TengelWallet.total(), stock: TCCare.S.stock, locked: TCApp._t.dropLocked() })")
-            check(lk2 == {'ov': False, 'open': False, 'push': True, 'total': 5000, 'stock': 12, 'locked': True}, f'「やめる」→ 何も 減らない・台は 開かない・PUSH の まま（PUSH の 抽選は 解放しなくても できる）（{lk2}）')
+            check(lk2 == {'ov': False, 'open': False, 'push': True, 'total': 8000, 'stock': 12, 'locked': True}, f'「やめる」→ 何も 減らない・台は 開かない・PUSH の まま（PUSH の 抽選は 解放しなくても できる）（{lk2}）')
             stage_click(pg, *G['dp']); pg.wait_for_selector('#toyOv', timeout=8000); pg.wait_for_timeout(250)
             pg.locator('#toyOv [data-toy=go]').click(); pg.wait_for_function("() => TCDrop.isOpen()", timeout=8000); pg.wait_for_timeout(900)
             lk3 = pg.evaluate("() => ({ ov: !!document.querySelector('#toyOv'), locked: TCApp._t.dropLocked(), total: TengelWallet.total(), ev: TengelWallet.events().filter(e => e.id === 'unlock-toy:drop').map(e => e.amount + ':' + e.what).join(), cb: TengelWallet.toy.has('cb'), pt: (document.querySelector('#tcOv .tcpt') || {}).textContent || '' })")
-            check(lk3['ov'] is False and lk3['locked'] is False and lk3['total'] == 2000 and lk3['ev'] == '-3000:toy:drop' and lk3['cb'] is False,
-                  f'「3,000Pを使って解放する」→ 5,000 → 2,000P・台帳に 1件・そのまま 台が 開く（TENGERカードバトルは べつ：まだ）（{lk3}）')
+            check(lk3['ov'] is False and lk3['locked'] is False and lk3['total'] == 5000 and lk3['ev'] == '-3000:toy:drop' and lk3['cb'] is False,
+                  f'「3,000Pを使って解放する」→ 8,000 → 5,000P・台帳に 1件・そのまま 台が 開く（TENGERカードバトルは べつ：まだ）（{lk3}）')
             i0 = pg.evaluate(INFO); s1 = pg.evaluate(ST)
             order = pg.evaluate("() => [...document.querySelector('#tcOv .tcst').children].map(e => e.className.split(' ')[0])")
             # 第4.177版：台は 1まいの 紙の まま（見え方は 前と 同じ）。動かない 所（幕 ＋ 台の 絵）は 重ねた 絵を 1回 だけ 作って、毎コマ そのまま 写す
@@ -297,7 +300,7 @@ try:
                 if i == 0:      # 1こめは 本物の 指で
                     pressed = pg.evaluate(GO_PTR, [seq_for(pg, wnt)])
                     a_ = pg.evaluate(INFO); sa_ = pg.evaluate(ST); again = pg.evaluate("() => TCDrop.tap('go')")
-                    pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * 60 >= TCDrop.state.ball.p.tin - 2"]); b_ = pg.evaluate(INFO); pre = pg.evaluate(SES)
+                    pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * TCDrop.FPS >= TCDrop.state.ball.p.tin - 2 * TCDrop.RATE"]); b_ = pg.evaluate(INFO); pre = pg.evaluate(SES)
                     pg.evaluate(TICK, [8 / 60, None]); m1_ = pg.evaluate(LAMP)
                     pg.evaluate(TICK, [10 / 60, None]); m_ = pg.evaluate(LAMP)
                     pg.evaluate(TICK, [0.3, None]); c_ = pg.evaluate(INFO); lp_ = pg.evaluate(LAMP); snd_ = pg.evaluate(SES)
@@ -314,6 +317,10 @@ try:
                   f'玉を 5個 落としても 保留が 4つ（外れ 1個）なら まだ 続けて 落とせる（保留結果は まだ 押せない）（{mid5["phase"]}・保留 {len(mid5["holds"])}）')
             ok_cnt = all(r['ok'] and r['sa']['stock'] == 12 - (i + 1) and r['sa']['sstock'] == 12 - (i + 1) and r['sa']['cares'] == w0['cares'] + i + 1 and r['sa']['total'] == w0['total'] + i + 1 and r['sa']['rs'] == w0['rs'] + i + 1 for i, r in enumerate(res))
             check(ok_cnt, f'玉 1個 ごとに：お世話トークン −1（すぐ 保存）・お世話の 数 ＋1（育ち・ミッション・リセットの 数え）（{[r["sa"]["stock"] for r in res]}）')
+            # 第4.261版（まさちゃん 2026/12/03 21:40「玉落とし抽選の玉の落下速度早くして！動きが不自然じゃない程度に！」）：落ち方（1秒 60コマ）を 1.4倍の 速さで 進める
+            falls = [r['fall'] for r in res if r.get('fall')]
+            check(pg.evaluate('[TCDrop.RATE, TCDrop.FPS]') == [1.4, 84] and len(falls) >= 4 and all(abs(f[0] - f[1]) <= 1 / 60 + 1e-6 and f[0] < f[2] / 60 * 0.75 for f in falls) and max(f[0] for f in falls) < 2.0,
+                  f'第4.261版：玉は 1.4倍の 速さで 落ちる（コップに 入る まで ＝ 落ち方の コマ ÷ 84：{[f[0] for f in falls]}秒・前の 速さなら {[round(f[2] / 60, 2) for f in falls]}秒）')
             held = [len(r['sa']['sdp']) for r in res]
             check(held == [1, 1, 2, 3, 4, 5] and [q[1] for q in res[5]['sa']['sdp']] == [1, 2, 5, 6, 1], f'当たりは 玉を 落とした 瞬間に 保存（コップに 入る 前に 閉じても なくならない）（{held}・色 {[q[1] for q in res[5]["sa"]["sdp"]]}）')
             check(all(r['b']['lcd'] == 0 for r in res) and all(r['a']['lcd'] == 0 or r['a']['lcdOff'] for r in res),

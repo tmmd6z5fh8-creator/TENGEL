@@ -183,7 +183,7 @@ try:
             FAM = """() => { const fam = e => getComputedStyle(e).fontFamily.split(',')[0].trim().replace(/"/g, ''), pr = document.createElement('span'); pr.style.fontFamily = 'var(--font-display)'; document.body.appendChild(pr);
               const r = { body: fam(document.querySelector('.card') || document.body), disp: fam(pr), cur: TengelKisekae.current() }; pr.remove(); return r; }"""
             f0 = pg.evaluate(FAM)
-            #   第4.230版：ポイントで 解放する 壁紙は ぜんぶ ＋2,000P（02:23 に さらに ＋2,000P：いちばん 安い のが 8,500P）＝ 今の ポイントより 高い ときは、足りない ぶんを テスト用に 足して から 解放する
+            #   第4.230版：ポイントで 解放する 壁紙は ぜんぶ ＋2,000P（02:23 に さらに ＋2,000P・第4.261版：さらに ＋2,000P：いちばん 安い のが 10,500P）＝ 今の ポイントより 高い ときは、足りない ぶんを テスト用に 足して から 解放する
             th = pg.evaluate("""async () => { const ts = TengelKisekae.list().filter(t => t.id !== 'default' && t.price).sort((a, b) => a.price - b.price), fam = e => getComputedStyle(e).fontFamily.split(',')[0].trim().replace(/"/g, '');
               if (ts.length && TengelWallet.total() < ts[0].price) await TengelWallet.grant('test-login-wall', ts[0].price - TengelWallet.total(), 'テストの 当たり');
               for (const t of ts.slice(0, 6)) { if (!(TengelKisekae.usable(t.id) || await TengelWallet.unlock('theme:' + t.id, t.price))) continue; await TengelKisekae.apply(t.id, false); await new Promise(r => setTimeout(r, 500));
@@ -322,10 +322,10 @@ try:
         p2.goto(STORE); p2.wait_for_timeout(1500); s0 = p2.evaluate("() => TengelWallet.total()"); gate(p2)
         p2.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p2.wait_for_timeout(600); s1 = p2.evaluate(INFO)
         st_btn = p2.evaluate("() => !!document.querySelector('#lgOv [data-lg=next]')")
-        check(s1['line'] == LINE(0) and s1['total'] == s0 + 500 == 5500 and tiles_ok(s1['tiles'], 0) and not st_btn and s1['gift'] == {'v': 1, 'list': [{'id': f'login-{s1["today"]}', 'c': 2}]},
-              f'App Store版（はじめの 5,000P）：スタートの 画面の あと「{s1["line"]}」→ {s1["total"]:,}P・テスト版の ボタンは 出ない')
+        check(s1['line'] == LINE(0) and s1['total'] == s0 + 500 == 8500 and tiles_ok(s1['tiles'], 0) and not st_btn and s1['gift'] == {'v': 1, 'list': [{'id': f'login-{s1["today"]}', 'c': 2}]},
+              f'App Store版（はじめの 8,000P）：スタートの 画面の あと「{s1["line"]}」→ {s1["total"]:,}P・テスト版の ボタンは 出ない')
         r6 = p2.evaluate("async () => { const a = await TengelLogin.next(); const s = JSON.parse(localStorage.getItem('tengel.login')); s.off = 5; localStorage.setItem('tengel.login', JSON.stringify(s)); const b = await TengelLogin.check(); return [a, b, TengelLogin.state().off, TengelWallet.total()]; }")
-        check(r6 == [-1, -1, 0, 5500] and p2.evaluate(INFO)['gift'] == s1['gift'], f'App Store版：日付を ずらす しかけ（つぎの 日を ためす・おぼえの 中の ずれ）は 効かない（バトルコインも ふえない）{r6}')
+        check(r6 == [-1, -1, 0, 8500] and p2.evaluate(INFO)['gift'] == s1['gift'], f'App Store版：日付を ずらす しかけ（つぎの 日を ためす・おぼえの 中の ずれ）は 効かない（バトルコインも ふえない）{r6}')
         p2.evaluate("() => TengelLogin.close()")
         check(not e2, f'エラー なし {e2[:3]}')
         c2.close()

@@ -575,15 +575,16 @@ console.log('読み直しの 見分け：読んだ 単勝の 表を くらべる
 }
 // ---- 第4.212版：値段・おもちゃ・古い 履歴を まとめる（compact） ----
 {
-  check(P.COST.gift === 5000 && P.COST.read === 800 && P.COST.w5 === 800 && P.COST.slot === 23000 && P.COST.toy === 3000 && P.COST.type === 500,
-    '第4.212版の 値段：初回 5,000P・読み込み 800P・5連 1レース 800P（第4.230版：400 → 800P）・マザーデータ 23,000P・おもちゃ 3,000P（券種 500P は そのまま）');
+  check(P.COST.gift === 8000 && P.COST.read === 1000 && P.COST.w5 === 1000 && P.COST.slot === 23000 && P.COST.toy === 3000 && P.COST.type === 500,
+    '第4.261版の 値段：初回 8,000P（前は 5,000P）・読み込み 1,000P・5連 1レース 1,000P（第4.230版：400 → 800P・第4.261版：800 → 1,000P）・マザーデータ 23,000P・おもちゃ 3,000P（券種 500P は そのまま）');
   const g = P.giftEvent(D('2026-11-23'));
-  check(g.amount === 5000 && g.id === 'gift-first' && P.balance([g], D('2026-11-23')).free === 5000, '初回プレゼントは 5,000P（無償の 枠）');
+  check(g.amount === 8000 && g.id === 'gift-first' && P.balance([g], D('2026-11-23')).free === 8000, '初回プレゼントは 8,000P（無償の 枠・第4.261版）');
   check(P.TOYS.length === 2 && P.TOYS[0][0] === 'drop' && P.TOYS[1][0] === 'cb' && P.toyName('cb') === 'TENGERカードバトル' && P.toyName('drop') === 'お世話チャレンジ' && P.toyName('x') === '',
     'おもちゃ：お世話チャレンジ（drop）・TENGERカードバトル（cb）');
   let ev = [g]; ev = P.unlock(ev, 'toy:cb', P.COST.toy, 'dev1', D('2026-11-23'));
-  check(!!ev && P.unlocked(ev, 'toy:cb') && !P.unlocked(ev, 'toy:drop') && P.balance(ev, D('2026-11-23')).total === 2000 && P.unlock(ev, 'toy:drop', P.COST.toy, 'dev1', D('2026-11-23')) === null,
-    'おもちゃの 解放：1つ 3,000P・足りなければ 解放 できない（5,000P では 1つ）');
+  const ev2 = P.spend(ev, 2100, '読み込み', 'dev1', D('2026-11-23'));      // 第4.261版：初回が 8,000P に なった ので、のこり 2,900P に して から 足りない ときを 見る
+  check(!!ev && P.unlocked(ev, 'toy:cb') && !P.unlocked(ev, 'toy:drop') && P.balance(ev, D('2026-11-23')).total === 5000 && !!ev2 && P.balance(ev2, D('2026-11-23')).total === 2900 && P.unlock(ev2, 'toy:drop', P.COST.toy, 'dev1', D('2026-11-23')) === null,
+    'おもちゃの 解放：1つ 3,000P（8,000 → 5,000P）・足りなければ 解放 できない（2,900P では できない）');
 }
 {
   // 決めた 流れ：3年より 前の できごと（読み込み・当たり・ログインボーナス・解放・ミッション・買った 取引・サブスク）を まとめる

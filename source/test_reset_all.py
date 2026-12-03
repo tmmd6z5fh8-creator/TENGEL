@@ -179,7 +179,7 @@ try:
         print('■ 使った 後の 形を 作る（テスト版）')
         boot(pg, APP, 10000); s0 = pg.evaluate(STATE)
         check(s0['first'] and s0['total'] == 10000 and s0['ev'] == ['gift-first', 'gift-test'] and s0['did'] is None and s0['hasReset'] and s0['bets'] == 0 and 'gift-first' in N.markers,
-              f'初めて 開いた：「始める」の 画面・10,000P（初回 5,000P＋テスト版 5,000P：第4.212版）・キーチェーンに 初回の 印・リセットは まだ 動いて いない（{s0["ev"]}）')
+              f'初めて 開いた：「始める」の 画面・10,000P（初回 8,000P＋テスト版 2,000P：第4.261版）・キーチェーンに 初回の 印・リセットは まだ 動いて いない（{s0["ev"]}）')
         gate(pg); l0 = login_close(pg)
         nchk(pg); F0 = pg.evaluate(FORMVALS); K0 = pg.evaluate("() => Object.keys(localStorage).sort()")      # はじめて 開いた ときの 判定タブの 入力・端末の おぼえの 名前（消した あとと くらべる）
         pg.evaluate(SEED); pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(300)
@@ -245,7 +245,7 @@ try:
               f'開き直した ページが アプリへ 初めに 送る 4つ：印 2つを 消す → 自動バックアップを 空に → お知らせを 消す（番号 0・この 後に 普通の お願い {len(msgs) - 4}個）')
         check(bool(nt) and nt['txt'] == '🧪 全部 リセットしたよ' and nt['inside'] and nt['z'] and nt['pe'] == 'none', f'上に 小さな 札「🧪 全部 リセットしたよ」（開いた ときの 画面より 上・押す じゃまに ならない）{nt}')
         check(s5['first'] and s5['gate'] and s5['total'] == 10000 and s5['ev'] == ['gift-first', 'gift-test'] and s5['gift'] and s5['gift'] != gift0 and N.markers.get('gift-first') == s5['gift'] and 'granted-sub' not in N.markers,
-              f'初めて 入れた ときと 同じ：「始める」の 画面・ちょうど 10,000P（初回の 5,000P を もう一度 もらう＋テスト版 5,000P）・キーチェーンの 印は 新しい 日時・サブスクの 印は なし（{s5["ev"]}）')
+              f'初めて 入れた ときと 同じ：「始める」の 画面・ちょうど 10,000P（初回の 8,000P を もう一度 もらう＋テスト版 2,000P）・キーチェーンの 印は 新しい 日時・サブスクの 印は なし（{s5["ev"]}）')
         check(s5['bets'] == 0 and s5['notify'] is None and s5['names'].get('2') != '試しの データ' and s5['names'] == s0['names'] and s5['active'] == s0['active'] and s5['races'] == s0['races'] and s5['memOnly'] == '' and s5['dbs'] in (None, ['tengel3']),
               f'保存場所（IndexedDB）：記録 0件・設定は なし・マザーデータは 初めの 形（{s5["races"]}走・名前 {s5["names"]}）・保存場所は 普通に 開けて いる')
         check('tengel.wipe' not in s5['ls'] and not [k for k in s5['ls'] if k in ('tengel.gateSeen', 'tengel.login', 'tengel.tc', 'tengel.oshi', 'tengel.form', 'tengel.kisekae')] and s5['ss'] == [] and s5['tickets'] == 0 and s5['theme'] == 'default'
@@ -346,12 +346,12 @@ try:
         print('■ App Store版：消す しかけが ない')
         N2 = Native(); ctx2 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo'); N2.attach(ctx2)
         p2 = ctx2.new_page(); e2 = []; p2.on('pageerror', lambda e: e2.append(str(e)))
-        boot(p2, STORE, 5000); gate(p2); login_close(p2); p2.evaluate(SEED); p2.wait_for_timeout(2400)
+        boot(p2, STORE, 8000); gate(p2); login_close(p2); p2.evaluate(SEED); p2.wait_for_timeout(2400)      # 第4.261版：初回 8,000P（前は 5,000P）
         p2.evaluate("() => { localStorage.setItem('tengel.wipe', '1'); sessionStorage.setItem('tengel.wipe', '1'); }")
-        n_log = len(N2.log); boot(p2, STORE, 5500); t1 = p2.evaluate(STATE); p2.click('.tabbar button[data-tab=set]'); p2.wait_for_timeout(300); t2 = p2.evaluate(STATE)
-        check(not t1['hasReset'] and t1['did'] is None and t1['total'] == 5500 and t1['bets'] == 2 and t1['notify'] is False and t1['tickets'] == 2 and 'tengel.wipe' in t1['ls'] and 'tengel.gateSeen' in t1['ls'] and not t1['first']
+        n_log = len(N2.log); boot(p2, STORE, 8500); t1 = p2.evaluate(STATE); p2.click('.tabbar button[data-tab=set]'); p2.wait_for_timeout(300); t2 = p2.evaluate(STATE)
+        check(not t1['hasReset'] and t1['did'] is None and t1['total'] == 8500 and t1['bets'] == 2 and t1['notify'] is False and t1['tickets'] == 2 and 'tengel.wipe' in t1['ls'] and 'tengel.gateSeen' in t1['ls'] and not t1['first']
               and not [x for x in N2.log[n_log:] if x[0] == 0 or (x[1] == 'marker' and x[2].get('op') == 'del')] and len(json.loads(N2.backup)['bets']) == 2,
-              f'印を 置いて 開き直しても 何も 消えない（5,500P・記録 2件・設定・チケット そのまま・アプリへ 消す お願いも 出さない）')
+              f'印を 置いて 開き直しても 何も 消えない（8,500P・記録 2件・設定・チケット そのまま・アプリへ 消す お願いも 出さない）')
         check(not t2['card'] and t2['wipeBtn'] == 0 and not p2.locator('#testWipe').count() and not e2, '設定に「テスト版の道具」も「全部 リセット」も 出ない')
         ctx2.close(); b.close()
 finally:

@@ -2,7 +2,7 @@
 // 台帳の計算は points.js（TengelPoints）。ここは保存（アプリの中＝IndexedDB の meta 'wallet'・自動バックアップにも入る）と画面。
 //  ・アプリを消すと台帳も消える（5章）。キーチェーンには「しるし」だけ：初回プレゼント（gift-first）・サブスクのPを足した取引（granted-sub）
 //  ・App内課金（StoreKit 2）はアプリ（Store.swift）。台帳に書けたら finish をお願いする
-//  ・読み込み（画像の読み取り）1レース 800P（第4.212版：200P → 400P・第4.230版：400P → 800P）。同じレースの読み直しは 0P（11.4）。5連の予想も 1レースごとに 800P（第4.212版：前は 5レースまとめて 200P・第4.230版：400P → 800P）
+//  ・読み込み（画像の読み取り）1レース 1,000P（第4.212版：200P → 400P・第4.230版：400P → 800P・第4.261版：800P → 1,000P）。同じレースの読み直しは 0P（11.4）。5連の予想も 1レースごとに 1,000P（第4.212版：前は 5レースまとめて 200P・第4.230版：400P → 800P）
 //  ・第4.212版（まさちゃん 2026/11/23）：値段は ぜんぶ points.js の COST から 出す（画面の 文も）・おもちゃ（お世話チャレンジ・TENGERカードバトル）の 解放（toy）・
 //    古い 履歴を まとめる（points.js の compact：3年より 前は 自動・「古い台帳をリセットする」は old_reset.js から）
 //  ・第4.91版：結果ボードカスタム（買い切り 2,200円・非消耗型）。買ったら 台帳に tx-<取引> の unlock（what＝board）。買った あとに 読み込んだ レースの 数（board.reads）で
@@ -537,7 +537,7 @@
     if (hd) h += `<p class="ptnote pthold">預かりポイント：<b>${pts(hd)}</b>（上限を 超えて 届いた 分。使って 減ったら、画面の上の「ミッション」で 補充できるよ）</p>`;
     if (lots.length) h += `<p class="ptnote">サブスクポイント：${lots.map(L => `${yen(L.remain)}P は ${dayOf(L.expires)}まで`).join('・')}（届いた日から30日。次の月のPが届いても、期限までは使えるよ）</p>`;
     if (b.lost) h += `<p class="ptnote">期限が切れて消えたサブスクポイント：${yen(b.lost)}P</p>`;
-    if (W.gift && W.gift.state === 'already') h += `<p class="ptnote">初めてのプレゼント（${pts(P.COST.gift)}）は、前にこのアプリを入れたときに受け取り済みだよ。</p>`;
+    if (W.gift && W.gift.state === 'already') h += `<p class="ptnote">初めてのプレゼントは、前にこのアプリを入れたときに受け取り済みだよ。</p>`;      // 第4.261版：金額は 書かない（前の 版で もらった 人は 5,000P）
     return h;
   }
   const price = id => { const p = (products || []).find(x => x.id === id); return p ? p.price : `${yen(P.PRODUCTS[id].yen)}円`; };
@@ -1099,7 +1099,7 @@
   const TEST_GIFT = 10000;
   async function testGift() {
     if (!window.__TEST || !W || P.has(W.events, 'gift-test')) return;
-    const need = TEST_GIFT - total(); if (need <= 0) return;   // 初回の 5,000P と 合わせて ちょうど 10,000P に（しるしが あって 5,000P が 出ない 端末では 10,000P）。はじめから 10,000P は テスト版 だけ（販売版は 0P から 初回の 5,000P だけ：まさちゃん 2026-11-25）
+    const need = TEST_GIFT - total(); if (need <= 0) return;   // 初回の 8,000P（第4.261版：前は 5,000P）と 合わせて ちょうど 10,000P に（しるしが あって 8,000P が 出ない 端末では 10,000P）。はじめから 10,000P は テスト版 だけ（販売版は 0P から 初回の 8,000P だけ：まさちゃん 2026-11-25・2026-12-03）
     W.events.push(P.giftEvent(Date.now(), need, 'gift-test', 'テスト版のポイント'));
     await save(); paintAll();
     toast(`🧪 テスト版：初めから ${pts(TEST_GIFT)} 入って いるよ`, 3200);

@@ -95,7 +95,7 @@ try:
         check(len(r1) == 2 and r1[0].get('scale') == 2 and not r1[0].get('fast') and r1[1].get('fast') is True and r1[1].get('scale') == 3 and r1[1].get('langs') == ['en-US']
               and all(inside(o, 0.03, 0.679) and o['crop'][0] + o['crop'][2] < 0.097 for o in r1),
               f'①読み直しは 2回（その 行の 馬番の 所 2倍 → 速い 読み方 3倍・英数字）・所は 11番の 行の 馬番の 列（名前に かからない） {[o.get("crop") and [round(v, 3) for v in o["crop"]] for o in r1]}')
-        check(c1['total'] == t0 - 800, f'①読み込みの ポイントは 1回 だけ（800P・読み直しで ふえない：{t0} → {c1["total"]}）')
+        check(c1['total'] == t0 - 1000, f'①読み込みの ポイントは 1回 だけ（1,000P・読み直しで ふえない：{t0} → {c1["total"]}）')
         # ② 3回とも 読めない
         c2 = read(V, "(o) => ({ ok: true, lines: [], w: 1170, h: 2532, ms: 60 })")
         print('   ②', c2['re'], c2['msg'][:160].replace('\n', ' / '))

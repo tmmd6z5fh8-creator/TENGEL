@@ -298,7 +298,7 @@ try:
             return pg.evaluate(CL)
         bet = lambda c, r: [x for x in c['bets'] if x['r'] == r]
         c0 = pg.evaluate(CL)
-        check(c0['note'].startswith('※ 買い目の予約は、発走時刻の1分後までだよ。') and '発走時刻の1分後を過ぎている' in c0['note'] and '800P' in c0['note'],
+        check(c0['note'].startswith('※ 買い目の予約は、発走時刻の1分後までだよ。') and '発走時刻の1分後を過ぎている' in c0['note'] and '1,000P' in c0['note'],
               f'読み取りの ボタンの 下の 注意書き（{c0["note"][:44]}…）')
         # ⓐ 発走 12:00 の レースを 12:00:30 に 読む → 締切済みに しない → 予約できる（前は 締切済み）
         ca = read(9, '12:00', 30)

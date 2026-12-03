@@ -229,18 +229,18 @@ try:
         check(pg.locator('#setData h2').inner_text() == 'データの更新', '「データの更新」のカードがある')
         check('アプリを削除すると' in up.inner_text() and 'ホーム画面のアイコン' not in up.inner_text(), 'アプリを削除すると記録が消える注意')
         check(pg.locator('#sbAuto').count() == 1 and '自動でバックアップ' in pg.locator('#setBackup').inner_text(), 'バックアップに「自動バックアップ」の欄')
-        # ---- ポイント（4〜8章）：初回プレゼント 5,000P（第4.212版：1,500 → 5,000P）・カードの並び・Pカスタム・ミッション ----
+        # ---- ポイント（4〜8章）：初回プレゼント 8,000P（第4.212版：1,500 → 5,000P・第4.261版：5,000 → 8,000P）・カードの並び・Pカスタム・ミッション ----
         pg.wait_for_timeout(400)
         order = pg.evaluate("[...document.querySelectorAll('#v-set > .card')].slice(0, 3).map(c => c.id)")
         check(order == ['setPoints', 'setCustom', 'setMission'], f'設定タブの上に ポイント・Pカスタム・ミッション（{order}）')
         pt = pg.locator('#setPoints').inner_text()
-        check(pg.evaluate('TengelWallet.total()') == 5000 and '5,000P' in pt and pg.evaluate("[...document.querySelectorAll('#setPoints .ptbk b')].map(x => x.innerText)") == ['0P', '0P', '5,000P'] and store['markers'].get('gift-first'), f'初めてのプレゼント 5,000P（獲得ポイント・第4.212版）・キーチェーンに印（{list(store["markers"])}）')
+        check(pg.evaluate('TengelWallet.total()') == 8000 and '8,000P' in pt and pg.evaluate("[...document.querySelectorAll('#setPoints .ptbk b')].map(x => x.innerText)") == ['0P', '0P', '8,000P'] and store['markers'].get('gift-first'), f'初めてのプレゼント 8,000P（獲得ポイント・第4.212版 5,000P → 第4.261版 8,000P）・キーチェーンに印（{list(store["markers"])}）')
         # 第4.59版：上の帯の 所有ポイントと 説明書の 置き場・テスト版の 印は ない
         #   第4.139版（まさちゃん 11/10 11:46「上のところに表示されてる時は、合計のポイントだけ表示するようにして！」）：札は 合計だけ「ポイント 1,500P」（前は「購入 ○P・サブスク ○P」）。内わけは 札の title と、押すと 出る「ポイントの詳細」
         hb = pg.evaluate("(() => { const p = document.querySelector('#ptsPill'), m = document.querySelector('#manBtn'), d = document.querySelector('#dbpill'), b = document.querySelector('header.top .brand'); if (!p || !m || !d) return null; const r = x => x.getBoundingClientRect(); return { txt: p.innerText.replace(/\\s+/g, ' '), afterBrand: b.nextElementSibling === p, order: m.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0, mRight: r(m).right, dLeft: r(d).left, dRight: r(d).right, mTop: r(m).top, dTop: r(d).top, w: innerWidth, tag: !!document.querySelector('#testTag'), gopt: p.dataset.gopt, title: p.title, al: p.getAttribute('aria-label'), segs: p.querySelectorAll('.pp').length }; })()")
-        check(hb and hb['txt'] == 'ポイント 5,000P' and hb['segs'] == 1 and '購入' not in hb['txt'] and 'サブスク' not in hb['txt'] and hb['afterBrand'] and hb['gopt'] == 'points' and not hb['tag']
-              and all(w in hb['title'] for w in ('合計 5,000P', '購入ポイント 0', 'サブスクポイント 0', '獲得ポイント 5,000', '上限 99,999P')) and 'ポイントの詳細' in hb['al'],
-              f'上の帯：ロゴの 右に 所有ポイント「ポイント 5,000P」（合計だけ・1つの 札。内わけは title と 押した 先）・テスト版の 印は ない（{hb}）')
+        check(hb and hb['txt'] == 'ポイント 8,000P' and hb['segs'] == 1 and '購入' not in hb['txt'] and 'サブスク' not in hb['txt'] and hb['afterBrand'] and hb['gopt'] == 'points' and not hb['tag']
+              and all(w in hb['title'] for w in ('合計 8,000P', '購入ポイント 0', 'サブスクポイント 0', '獲得ポイント 8,000', '上限 99,999P')) and 'ポイントの詳細' in hb['al'],
+              f'上の帯：ロゴの 右に 所有ポイント「ポイント 8,000P」（合計だけ・1つの 札。内わけは title と 押した 先）・テスト版の 印は ない（{hb}）')
         # 第4.83版（まさちゃん「説明書をポイントの横に配置できない？ その下にミッション、その下にマザーデータ」）：説明書は 所有ポイントの すぐ 右（1段目）・ミッションは 2段目・マザーデータの 札は 3段目（右よせ）
         pg.wait_for_timeout(300)
         hb2 = pg.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const p = r('#ptsPill'), m = r('#manBtn'), d = r('#dbpill'), ms = r('#msBtn'), rv = r('#rsvBtn'), br = r('header.top .brand'); return { pm: Math.abs(p.top - m.top) < 8 && m.left > p.right && m.left - p.right < 20, msBelow: ms.top > m.bottom, dUnder: Math.abs(d.left - br.left) < 1.5 && d.top >= br.bottom && Math.abs((d.top + d.bottom) / 2 - (rv.top + rv.bottom) / 2) < 1.5 && d.right <= rv.left - 6, right: ms.right >= innerWidth - 24, ptsH: Math.round(p.height), order: [...document.querySelector('header.top .top-in').children].map(e => e.id || e.className).join(','),"
@@ -251,8 +251,8 @@ try:
         #   説明書は 画面の 右はし（ミッション・マザーデータの 札と 同じ）・ポイントの 札は ロゴの すぐ 右から 説明書まで のびる・結果待ちの 左はしは ポイントの 札の 左はしと 同じ 線
         check(abs(hb2['manR'] - 16) <= 1 and abs(hb2['msR'] - 16) <= 1 and 4 <= hb2['pL'] - hb2['brR'] <= 12 and abs(hb2['rvL'] - hb2['pL']) <= 1 and hb2['rvRow'] and hb2['pw'] >= 130,
               f'第4.139版：説明書・ミッションは 画面の 右はし（右から {hb2["manR"]}・{hb2["msR"]}px）・ポイントの 札は ロゴの すぐ 右（{hb2["brR"]} → {hb2["pL"]}）から のびる（はば {hb2["pw"]}px）・結果待ちの 左はし {hb2["rvL"]} は 札の 左はしと 同じ 線')
-        check('アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません' in pt and '800P' in pt and '400P' not in pt and '200P' not in pt and '買ったポイントから先に使う' in pt and 'サブスクポイント → 購入ポイント → 獲得ポイント' in pt
-              and all(w in pt for w in ('購入ポイント', 'サブスクポイント', '獲得ポイント', 'ポイントは 合計 99,999P まで 持てるよ', 'あと 94,999P 入るよ')), 'ポイントのカード：消えることの注意・1レース800P（第4.230版）・使う順・内わけ 3つ（購入ポイント・サブスクポイント・獲得ポイント）・上限 99,999P（あと 94,999P）')
+        check('アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません' in pt and '1レースの読み込み（画像の読み取りから判定まで）に 1,000P 使うよ' in pt.replace('\n', '') and '400P' not in pt and '200P' not in pt and '買ったポイントから先に使う' in pt and 'サブスクポイント → 購入ポイント → 獲得ポイント' in pt
+              and all(w in pt for w in ('購入ポイント', 'サブスクポイント', '獲得ポイント', 'ポイントは 合計 99,999P まで 持てるよ', 'あと 91,999P 入るよ')), 'ポイントのカード：消えることの注意・1レース1,000P（第4.261版）・使う順・内わけ 3つ（購入ポイント・サブスクポイント・獲得ポイント）・上限 99,999P（あと 91,999P）')
         cu = pg.locator('#setCustom').inner_text()
         check('Pカスタムで、自分だけのテンゲルを育てよう！' in cu and '初めから：単勝・馬単・3連単' in cu and cu.count('500P') >= 6 and '23,000P' in cu and '15,000P' not in cu and pg.locator('#setCustom [data-pt=unlock1]').count() == 10
               and 'おもちゃを購入' in cu and 'お世話チャレンジ' in cu and 'TENGERカードバトル' in cu and cu.count('1つ 3,000P') == 2 and cu.count('1つ 23,000P') == 2 and pg.locator('#setCustom .ptitem[data-key^="toy:"]').count() == 2,
@@ -376,29 +376,32 @@ try:
         pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'c_sanrentan.jpg')]); pg.wait_for_timeout(1500)
         check('見つからなかった' in pg.locator('#ocrMsg').inner_text() and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).rows.length") == 12 and pg.locator('#fR').input_value() == '9', '表のない画像：案内を出して、今の入力はそのまま')
         pg.screenshot(path=os.path.join(W, 't4', 'native_ocr.png'), full_page=False)
-        # ---- 読み込みで 800P を使う（第4.212版：200 → 400P・第4.230版：400 → 800P）・同じレースの読み直しは 0P・券種の🔒・マザーデータの🔒 ----
-        check(pg.evaluate('TengelWallet.total()') == 4200 and '800P 使ったよ' in got['msg'] and '1レース 800P' in pg.locator('#ocrHint').inner_text(), f'読み込みで800P使った（残り {pg.evaluate("TengelWallet.total()")}P）・ボタンの横に残りのP')
+        # ---- 読み込みで 1,000P を使う（第4.212版：200 → 400P・第4.230版：400 → 800P・第4.261版：800 → 1,000P）・同じレースの読み直しは 0P・券種の🔒・マザーデータの🔒 ----
+        check(pg.evaluate('TengelWallet.total()') == 7000 and '1,000P 使ったよ' in got['msg'] and '1レース 1,000P' in pg.locator('#ocrHint').inner_text(), f'読み込みで1,000P使った（残り {pg.evaluate("TengelWallet.total()")}P・第4.261版：使った 数も「1,000P」と 3けたごとに「,」）・ボタンの横に残りのP')
         pid = pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).pid")
         check(bool(pid) and pg.evaluate("TengelWallet.events().filter(e => e.kind === 'spend').length") == 1, '読み込んだしるし（pid）が入力に残る')
         pg.evaluate("window.__ocrLines = %s" % json.dumps([OCR_LINES['a_tanfuku_waku']], ensure_ascii=False))
         pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')]); pg.wait_for_timeout(1800)
-        check(pg.evaluate('TengelWallet.total()') == 4200 and '0P' in pg.locator('#ocrMsg').inner_text() and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).pid") == pid, '同じレースをもう一度読んでも 0P（同じ pid）')
+        check(pg.evaluate('TengelWallet.total()') == 7000 and '0P' in pg.locator('#ocrMsg').inner_text() and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).pid") == pid, '同じレースをもう一度読んでも 0P（同じ pid）')
         check(pg.locator('#fRname').is_visible() and pg.locator('#fStart').input_value() == '18:05', '発走時刻（18:05）が入る・レース名の欄がある')
-        # 別のレース（10R）を読む → また800P
+        # 別のレース（10R）を読む → また1,000P
         def lines_r(src, r):
             return [dict(l, text=l['text'].replace('第9競走', f'第{r}競走').replace('9R', f'{r}R')) for l in src]
         #   第4.251版：別の レースを 読む ときは 前の レースの オッズ（3連単1位）を 引きつがない → 3連単の 画像も いっしょに 読む（前の 版は 9R の 3連単1位が 10R に のこって いた）
         pg.evaluate("window.__ocrLines = %s" % json.dumps([lines_r(OCR_LINES['a_tanfuku_waku'], 10), lines_r(OCR_LINES['c_sanrentan'], 10)], ensure_ascii=False))
         pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg'), os.path.join(OCR_DIR, 'c_sanrentan.jpg')]); pg.wait_for_timeout(1800)
-        check(pg.evaluate('TengelWallet.total()') == 3400 and pg.locator('#fR').input_value() == '10' and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).pid") != pid, '別のレース（10R）を読むと また800P・新しい pid')
+        check(pg.evaluate('TengelWallet.total()') == 6000 and pg.locator('#fR').input_value() == '10' and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).pid") != pid, '別のレース（10R）を読むと また1,000P・新しい pid')
         # 9Rに戻して記録 → ミッションに数える（200Pを使ったレース）
         pg.evaluate("window.__ocrLines = %s" % json.dumps([OCR_LINES['a_tanfuku_waku'], OCR_LINES['c_sanrentan']], ensure_ascii=False))
         pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg'), os.path.join(OCR_DIR, 'c_sanrentan.jpg')]); pg.wait_for_timeout(1800)
-        check(pg.evaluate('TengelWallet.total()') == 3400 and pg.locator('#fR').input_value() == '9', '9Rに戻しても 0P（払ったレース）')
+        check(pg.evaluate('TengelWallet.total()') == 6000 and pg.locator('#fR').input_value() == '9', '9Rに戻しても 0P（払ったレース）')
         # 第4.230版（まさちゃん 2026/11/27 01:18「1レース読み込み800Pにして！」・答え「5連も800P」）：読み込みが 400 → 800P に なった ぶん（2レースで ＋800P）を テスト用に 足して、
         #   この あとの 数（Pカスタム・おもちゃ・買う・サブスク・ミッション・壁紙）を 前の 版と 同じに する（4,200P から）
-        check(pg.evaluate("TengelWallet.grant('test-read800', 800, 'テストの 足し')") is True and pg.evaluate('TengelWallet.total()') == 4200 and pg.evaluate('TengelWallet.balance().free') == 4200,
-              'テスト用に 800P 足す → 4,200P（獲得ポイント 4,200P：この あとは 前の 版と 同じ 数）')
+        # 第4.261版（まさちゃん 2026/12/03 21:15「1レース読み込み1000Pに変更して！」・「初回プレゼントは5000Pから8000Pに変更して！」）：初回 8,000P・読み込み 1,000P で 9R・10R の あと 6,000P
+        #   → 財布の 口で 架空の 2レース（2020年1月1日 テスト 1R・2R）を 読んだ ことに して（−2,000P）、テスト用に 200P 足す → 4,200P（この あとの 数は 前の 版と 同じ）
+        rf = pg.evaluate("async () => { const a = await TengelWallet.readCharge({ form: {}, ocr: { date: '2020-01-01', venue: 'テスト', r: 1 } }); const b = await TengelWallet.readCharge({ form: {}, ocr: { date: '2020-01-01', venue: 'テスト', r: 2 } }); return [a.charged, b.charged, TengelWallet.total()]; }")
+        check(rf == [True, True, 4000] and pg.evaluate("TengelWallet.grant('test-read1000', 200, 'テストの 足し')") is True and pg.evaluate('TengelWallet.total()') == 4200 and pg.evaluate('TengelWallet.balance().free') == 4200,
+              f'テスト用に 架空の 2レースを 読んで（−2,000P）200P 足す → 4,200P（獲得ポイント 4,200P：この あとは 前の 版と 同じ 数）（{rf}）')
         check(pg.locator('#result .rnav').count() == 1 and '前のレース（大井10R）' in pg.locator('#result .rnav').inner_text() and pg.locator('#result [data-rnav=next]').is_disabled(), '1つ前のレース（10R）に戻る矢印が出る')
         card = pg.locator('#recCard')
         tb = card.locator('[data-k=radd] button')
@@ -1067,7 +1070,7 @@ try:
         pg.locator(f'#recList .lrow[data-id="{b8id}"] .lmain').click(); pg.wait_for_timeout(300)
         pg.locator(f'#recList .lrow[data-id="{b8id}"] [data-act=load]').click(); pg.wait_for_timeout(600)
         check(pg.locator('#fR').input_value() == '8' and '予約済み' in pg.locator('#recCard').inner_text(), '予約中の8Rを判定画面で開く')
-        # 足りないとき：Pカスタムで2つ解放（500P×2）→ 3,200P → おもちゃ 1つ（3,000P・第4.212版）→ 200P → 新しいレース（800P）は読めない → ポイントを買う
+        # 足りないとき：Pカスタムで2つ解放（500P×2）→ 3,200P → おもちゃ 1つ（3,000P・第4.212版）→ 200P → 新しいレース（1,000P）は読めない → ポイントを買う
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
         for tp in ('複勝', '枠複'):
             pg.locator(f'#setCustom [data-pt=unlock1][data-key="type:{tp}"]').click(); pg.wait_for_timeout(150)
@@ -1125,7 +1128,7 @@ try:
         pg.evaluate("window.__ocrLines = %s" % json.dumps([lines_r(OCR_LINES['a_tanfuku_waku'], 11)], ensure_ascii=False))
         pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')]); pg.wait_for_timeout(1800)
         om = pg.locator('#ocrMsg').inner_text()
-        check('ポイントが足りないよ' in om and '800P' in om and pg.locator('#ocrMsg [data-gopt=points]').count() == 1 and pg.locator('#fR').input_value() == '8' and pg.evaluate('TengelWallet.total()') == 200, '200Pでは新しいレース（800P）を読めない（入力はそのまま＝8R・「ポイントを買う」）')
+        check('ポイントが足りないよ' in om and '1,000P' in om and pg.locator('#ocrMsg [data-gopt=points]').count() == 1 and pg.locator('#fR').input_value() == '8' and pg.evaluate('TengelWallet.total()') == 200, '200Pでは新しいレース（1,000P）を読めない（入力はそのまま＝8R・「ポイントを買う」）')
         pg.locator('#ocrMsg [data-gopt=points]').click(); pg.wait_for_timeout(600)
         # 第4.84版（まさちゃん「このポイントの欄タップしたら、所持ポイントの確認と、ポイント&サブスクの購入選択画面が出てくるようにして！」）：「ポイントを買う」も 上の帯の 所有ポイントも ポイントの 窓
         po = pg.locator('#ptOv')
@@ -1174,8 +1177,8 @@ try:
         check(pg.evaluate("[...document.querySelectorAll('#setPoints .ptbk b')].map(x => x.innerText)") == ['1,600P', '7,600P', '200P'] and 'サブスクポイント：7,600P は' in pt and 'まで' in pt and pg.locator('#ptsPill').inner_text().replace('\n', ' ') == 'ポイント 9,400P', f'ポイントのカード：内わけ（購入ポイント 2,000・サブスクポイント 4,400・獲得ポイント 200）と サブスクの期限・上の帯は 合計「ポイント 6,600P」（{pt[:120]}…）')
         pg.locator('#setPoints [data-pt=show][data-v=hist]').click(); pg.wait_for_timeout(300)
         hist = pg.locator('#setPoints .pthist').inner_text()
-        check('初回プレゼント' in hist and '+5,000P' in hist and '800ポイントを買った' in hist and '+800P' in hist and '-1,600P' in hist and '解放' in hist and '-3,000P' in hist and 'おもちゃ「お世話チャレンジ」' in hist and '月7,600Pプラン' in hist and '3年より前の分を自動で1行にまとめる' in pg.locator('#setPoints').inner_text() and pg.locator('#setPoints [data-pt=restore]').count() == 1,
-              f'詳しく：履歴（プレゼント +5,000P・買った・使った −1,600P〈読み込み 800P×2〉・解放・おもちゃ −3,000P・サブスク）と「購入を復元」・3年より 前は 1行に まとめる 注意（第4.212版）（{hist[:160]}）')
+        check('初回プレゼント' in hist and '+8,000P' in hist and '800ポイントを買った' in hist and '+800P' in hist and '-4,000P' in hist and '解放' in hist and '-3,000P' in hist and 'おもちゃ「お世話チャレンジ」' in hist and '月7,600Pプラン' in hist and '3年より前の分を自動で1行にまとめる' in pg.locator('#setPoints').inner_text() and pg.locator('#setPoints [data-pt=restore]').count() == 1,
+              f'詳しく：履歴（プレゼント +8,000P・買った・使った −4,000P〈読み込み 1,000P×4：架空の 2レースも〉・解放・おもちゃ −3,000P・サブスク）と「購入を復元」・3年より 前は 1行に まとめる 注意（第4.212版）（{hist[:160]}）')
         # ミッション：8レース数えた状態にして受け取る（数え方は test_points.js。ここは画面）
         pg.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); for (let i = 1; i <= 8; i++) w.counted['2026-10-0' + i + '||1'] = new Date().toISOString(); await TengelLocal.putMeta(w); })()""")
         pg.reload(); pg.wait_for_timeout(800); gate(pg); pg.wait_for_timeout(1200)
@@ -1228,30 +1231,31 @@ try:
               f'9.1 の名前と並び（ポイント壁紙カスタム 17：いつもの・牧場 … 星座〔第4.160版：ネオンを 外した・第4.221版：組を 1つに〕・帯3）：{names[:7]}…')
         locks = ks.locator('.kst .kslock').all_inner_texts()
         check(locks.count('🔒 1,000P') == 0 and locks.count('🔒 2,000P') == 0 and locks.count('🔒 3,000P') == 0 and locks.count('🔒 4,000P') == 0 and locks.count('🔒 7,000P') == 0
-              and locks.count('🔒 8,500P') == 6 and locks.count('🔒 9,500P') == 3 and locks.count('🔒 10,500P') == 4 and locks.count('🔒 13,500P') == 3 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 11,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚あつめると') == 1 and locks.count('🔒 壁紙を10枚あつめると') == 1 and locks.count('🔒 壁紙を15枚あつめると') == 1 and locks.count('🔒 壁紙を16枚あつめると') == 0 and locks.count('🔒 壁紙パック') == NPK
+              and locks.count('🔒 10,500P') == 6 and locks.count('🔒 11,500P') == 3 and locks.count('🔒 12,500P') == 4 and locks.count('🔒 15,500P') == 3 and locks.count('🔒 8,500P') == 0 and locks.count('🔒 9,500P') == 0 and locks.count('🔒 13,500P') == 0 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚あつめると') == 1 and locks.count('🔒 壁紙を10枚あつめると') == 1 and locks.count('🔒 壁紙を15枚あつめると') == 1 and locks.count('🔒 壁紙を16枚あつめると') == 0 and locks.count('🔒 壁紙パック') == NPK
               and '0/26枚（ポイント・壁紙パック。5・10・15枚で 帯の壁紙がミッションでもらえるよ）' in ks.inner_text(),
-              '値段（9.1・第4.230版：ぜんぶ ＋2,000P〈まさちゃん 11/27 00:18「壁紙もポイントで購入するタイプはそれぞれ2000P増やして！」〉・さらに ＋2,000P〈02:23「更に2000P高くして！」〉）：8,500P×6・9,500P×3・10,500P×4・13,500P×3（前の 4,500・5,500・6,500・7,500・11,500P の 札は ない）・帯は 5・10・15枚・壁紙パック（買い切り）・解放した壁紙 0/26枚')
+              '値段（9.1・第4.230版：ぜんぶ ＋2,000P〈まさちゃん 11/27 00:18「壁紙もポイントで購入するタイプはそれぞれ2000P増やして！」〉・さらに ＋2,000P〈02:23「更に2000P高くして！」〉・第4.261版：さらに ＋2,000P〈12/03 21:15「あと壁紙もそれぞれ2000Pずつ増やして！」〉）：10,500P×6・11,500P×3・12,500P×4・15,500P×3（前の 4,500〜9,500・13,500P の 札は ない）・帯は 5・10・15枚・壁紙パック（買い切り）・解放した壁紙 0/26枚')
         check(ks.locator('.kst[data-ks=sunset] .ksth').get_attribute('src') == 'ks_5f93d2cbb5295e4148858bf5daf03c5a.webp' and ks.locator('.kst[data-ks=ranch] .ksth').get_attribute('src') == 'ks_banner_ranch.svg' and ks.locator('.kst[data-ks=default] .ksth').get_attribute('src') == 'ks_1a751ea1ce289886fc010bcfa4df9bf7.webp',
               '小さな絵：新しいテーマは止まった上の絵（WebP）・定番は SVG・いつものは見本と同じ')
-        # 招き馬（13,500P・いま 13,500P）→ タップした タイルの 中（カギの 下）に 確認が出る（第4.64版：前は 一覧の 上の 帯）→ やめる。
+        # 招き馬（15,500P・いま 15,500P）→ タップした タイルの 中（カギの 下）に 確認が出る（第4.64版：前は 一覧の 上の 帯）→ やめる。
         #   第4.212版：壁紙は ぜんぶ ＋2,500P → 第4.230版：さらに ＋2,000P を 2回（招き馬 9,500 → 13,500P・夕焼け 4,500 → 8,500P）。いま 9,900P（第4.230版：ポイントの 数）なので、先に 足りない ときの 確認（「Pが足りないよ」「ポイントを買う」）を 見てから、
         #   3,600P を 足して（トレーニングセンターの 当たりと 同じ 口）ちょうど 13,500P に する（このあとの 合計は 前の 版と 同じ 数に なる：夕焼けの あと 5,000P）
+        #   第4.261版：さらに ＋2,000P（招き馬 15,500P・夕焼け 10,500P）→ 5,600P を 足して ちょうど 15,500P（夕焼けの あとは 前と 同じ 5,000P）
         ks.locator('.kst[data-ks=lucky]').click(); pg.wait_for_timeout(300)
         cf0 = ks.locator('.ksconf')
-        check(cf0.count() == 1 and '13,500P' in cf0.inner_text() and '今 9,900P' in cf0.inner_text() and cf0.locator('[data-ksact=unlock]').count() == 0 and 'ポイントを買う' in cf0.inner_text() and pg.evaluate('TengelWallet.total()') == 9900,
-              f'足りない とき（招き馬 13,500P・今 9,900P）：「解放する」は 出ない・「ポイントを買う」（{cf0.inner_text()[:60]!r}）')
+        check(cf0.count() == 1 and '15,500P' in cf0.inner_text() and '今 9,900P' in cf0.inner_text() and cf0.locator('[data-ksact=unlock]').count() == 0 and 'ポイントを買う' in cf0.inner_text() and pg.evaluate('TengelWallet.total()') == 9900,
+              f'足りない とき（招き馬 15,500P・今 9,900P）：「解放する」は 出ない・「ポイントを買う」（{cf0.inner_text()[:60]!r}）')
         ks.locator('.kst[data-ks=lucky]').click(position={'x': 10, 'y': 10}); pg.wait_for_timeout(200)
-        check(pg.evaluate("TengelWallet.grant('tc-test-212', 3600, 'テストの 当たり')") is True and pg.evaluate('TengelWallet.total()') == 13500 and pg.evaluate('TengelWallet.balance().free') == 4300, 'テスト用に 3,600P を 足す → 13,500P（獲得ポイント 4,300P）')
+        check(pg.evaluate("TengelWallet.grant('tc-test-212', 5600, 'テストの 当たり')") is True and pg.evaluate('TengelWallet.total()') == 15500 and pg.evaluate('TengelWallet.balance().free') == 6300, 'テスト用に 5,600P を 足す → 15,500P（獲得ポイント 6,300P）')
         pg.wait_for_timeout(200)
         check(ks.locator('.kst').first.evaluate("e => e.tagName + '/' + e.getAttribute('role') + '/' + e.tabIndex") == 'DIV/button/0', '壁紙の タイルは <div role=button tabindex=0>（中に 本物の ボタンを 置くため）')
         ks.locator('.kst[data-ks=lucky]').click(); pg.wait_for_timeout(300)
         cf = ks.locator('.ksconf')
         check(cf.count() == 1 and ks.locator('.kst[data-ks=lucky].cf .ksconf').count() == 1 and ks.locator('.kst[data-ks=lucky]').get_attribute('aria-expanded') == 'true'
-              and '13,500Pを使って解放する？' in cf.inner_text() and '今 13,500P' in cf.inner_text() and cf.locator('[data-ksact=unlock]').count() == 1 and cf.locator('[data-ksact=cancel]').count() == 1,
+              and '15,500Pを使って解放する？' in cf.inner_text() and '今 15,500P' in cf.inner_text() and cf.locator('[data-ksact=unlock]').count() == 1 and cf.locator('[data-ksact=cancel]').count() == 1,
               f'カギの壁紙をタップ → その タイルの 中に 「○○Pを使って解放する？ 今 △△P」「解放する」「やめる」（{cf.inner_text()[:50]!r}）')
         cfb = ks.locator('.kst[data-ks=lucky]').bounding_box(); unb = cf.locator('[data-ksact=unlock]').bounding_box(); lkb = ks.locator('.kst[data-ks=lucky] .kslock').bounding_box()
         check(cfb and unb and lkb and unb['y'] > lkb['y'] + lkb['height'] - 1 and unb['x'] >= cfb['x'] and unb['x'] + unb['width'] <= cfb['x'] + cfb['width'] + 1 and unb['y'] + unb['height'] <= cfb['y'] + cfb['height'] + 1,
-              '「解放する」は カギ（🔒 13,500P）の 下・タイルの 中')
+              '「解放する」は カギ（🔒 15,500P）の 下・タイルの 中')
         check(ks.locator('.ksbody > .ksconf').count() == 0 and ks.locator('.ksbody > div.ksconf').count() == 0, '一覧の 上の 確認の 帯は ない')
         # 第4.89版：選ぶ画面の 壁紙は ふだん 止まった 絵。タップして 選んだ タイル（解放前＝確認を 開いた タイル）だけ、判定タブと 同じ 動く 壁紙を 小さく 重ねて 動かす
         pg.wait_for_timeout(900)
@@ -1294,7 +1298,7 @@ try:
         check(not pv0['p'] and pv0['n'] == 0 and pv0['pv'] == '' and pv0['css'] == '', f'第4.218版：もう一度 タップ → 見本も 閉じる（見本の CSS も 消える）（{pv0}）')
         ks.locator('.kst[data-ks=lucky]').click(); pg.wait_for_timeout(300)
         ks.locator('.ksconf [data-ksact=cancel]').click(); pg.wait_for_timeout(200)
-        check(ks.locator('.ksconf').count() == 0 and pg.evaluate('TengelWallet.total()') == 13500 and pg.evaluate("TengelKisekae.current()") == 'default', 'やめると何も変わらない')
+        check(ks.locator('.ksconf').count() == 0 and pg.evaluate('TengelWallet.total()') == 15500 and pg.evaluate("TengelKisekae.current()") == 'default', 'やめると何も変わらない')
         check(ks.locator('.kspv').count() == 0 and pg.evaluate("TengelKisekae.pv()") == '', '第4.218版：「やめる」で 見本も 閉じる')
         # 第4.218版：行の まん中の タイル（定番の 1行目：いつもの・牧場・かわいいお馬さん の 牧場）でも、見本は その 行の 下（行は 欠けない：grid の dense）
         ks.locator('.kst[data-ks=ranch]').click(); pg.wait_for_timeout(1400)
@@ -1322,12 +1326,12 @@ try:
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
         check(pvt == [0, '', 0] and ks.locator('.kspv').count() == 0 and ks.locator('.ksconf').count() == 1, f'第4.218版：ほかの タブへ 行くと 見本は 閉じる（もどっても 閉じた まま・解放の 確認は 前と 同じく のこる）（{pvt}）')
         ks.locator('.ksconf [data-ksact=cancel]').click(); pg.wait_for_timeout(200)
-        # 夕焼け（8,500P：第4.230版）を解放 → 着せ替わる（第4.147版：桜を 外した ので、のこった「季節・行事」の 夕焼けで）
+        # 夕焼け（10,500P：第4.261版）を解放 → 着せ替わる（第4.147版：桜を 外した ので、のこった「季節・行事」の 夕焼けで）
         ks.locator('.kst[data-ks=sunset]').click(); pg.wait_for_timeout(300)
         ks.locator('.ksconf [data-ksact=unlock]').click(); pg.wait_for_timeout(1200)
         check(pg.evaluate('TengelWallet.total()') == 5000 and pg.evaluate("TengelWallet.unlocked('theme:sunset')") and pg.evaluate("document.documentElement.dataset.ks") == 'sunset' and pg.evaluate("TengelKisekae.current()") == 'sunset' and pg.evaluate("TengelKisekae.loaded()")
               and ks.locator('.kst.on').get_attribute('data-ks') == 'sunset' and ks.locator('.kst[data-ks=sunset] .kslock').count() == 0 and ks.locator('.kst[data-ks=sunset] .ksbadge').inner_text() == '使用中' and '壁紙：1/26枚' in ks.inner_text() and pg.evaluate("localStorage.getItem('tengel.kisekae')") == 'sunset',
-              f'解放する → 8,500P 使って（13,500 → 5,000P）夕焼けに着せ替わる（台帳 unlock-theme:sunset・使用中・1/26枚（ポイントの 16枚＋壁紙パックの 10枚）・端末に覚える）')
+              f'解放する → 10,500P 使って（15,500 → 5,000P）夕焼けに着せ替わる（台帳 unlock-theme:sunset・使用中・1/26枚（ポイントの 16枚＋壁紙パックの 10枚）・端末に覚える）')
         check(pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(255, 243, 234)' and 'Zen Kaku Gothic New' in pg.evaluate("getComputedStyle(document.body).fontFamily") and 'Kaisei Opti' in pg.evaluate("getComputedStyle(document.querySelector('.brand h1')).fontFamily")
               and pg.evaluate("getComputedStyle(document.querySelector('.tabbar button[aria-selected=true]')).backgroundColor") == 'rgba(255, 154, 92, 0.16)',
               '夕焼けの色と字：背景・本文（Zen Kaku Gothic New）・見出し（Kaisei Opti）・タブ')
@@ -1343,7 +1347,7 @@ try:
         ks.locator('.kst[data-ks=silver]').click(); pg.wait_for_timeout(300)
         check('壁紙を5枚あつめて、ミッションで受け取ると使えるよ（今 1枚）' in pg.locator('#toast').inner_text() and pg.evaluate("TengelKisekae.current()") == 'sunset', '帯の壁紙をタップ → ミッションの案内（5枚・今 1枚）')
         pg.locator('#setPoints [data-pt=show][data-v=hist]').click(); pg.wait_for_timeout(300)
-        check('解放：壁紙「夕焼け」' in pg.locator('#setPoints .pthist').inner_text() and '-8,500P' in pg.locator('#setPoints .pthist').inner_text() and '-6,500P' not in pg.locator('#setPoints .pthist').inner_text() and '-4,500P' not in pg.locator('#setPoints .pthist').inner_text(), 'ポイントの履歴に「解放：壁紙「夕焼け」」（−8,500P）')
+        check('解放：壁紙「夕焼け」' in pg.locator('#setPoints .pthist').inner_text() and '-10,500P' in pg.locator('#setPoints .pthist').inner_text() and '-8,500P' not in pg.locator('#setPoints .pthist').inner_text() and '-6,500P' not in pg.locator('#setPoints .pthist').inner_text(), 'ポイントの履歴に「解放：壁紙「夕焼け」」（−10,500P）')
         pg.locator('#setPoints [data-pt=show][data-v=hist]').click(); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(W, 't4', 'native_kisekae_set.png'), full_page=False)
         # 判定タブ：上の帯 → 夕焼けの上の絵（動く壁紙・390×160）→ レース情報
@@ -1482,7 +1486,7 @@ try:
         check(pg.evaluate("() => TCOshi.load().length") == 0, '推し馬の 置き場が 消えた（0頭）')
         box = pg.locator('#nativeRestore')
         check(box.count() == 1 and '3件' in box.inner_text() and 'ポイントの台帳が' in box.inner_text(), f'記録0件で自動バックアップに記録 → 「戻す？」（{box.inner_text()[:60] if box.count() else "なし"}）')
-        check(pg.evaluate('TengelWallet.total()') == 0 and pg.evaluate('TengelWallet.isEmpty()'), '保存場所が消えても、初回の5,000Pはもう一度は出ない（キーチェーンの印）')
+        check(pg.evaluate('TengelWallet.total()') == 0 and pg.evaluate('TengelWallet.isEmpty()'), '保存場所が消えても、初回の8,000Pはもう一度は出ない（キーチェーンの印）')
         pg.screenshot(path=os.path.join(W, 't4', 'native_restore.png'))
         pg.wait_for_timeout(2200)
         check(store['backup'] == before, '聞いている間は自動バックアップを書かない（前の記録を守る）')
@@ -1632,9 +1636,9 @@ try:
         p6.locator('#setBoard [data-bcact=buy]').click(); p6.wait_for_timeout(900)
         fin6 = [x for x in p6.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload']['op'] == 'finish']
         bi = p6.evaluate(BCI)
-        check(p6.evaluate("TengelWallet.board.info().owned") and p6.evaluate('TengelWallet.total()') == 5000 and len(fin6) == 1 and fin6[0]['payload']['id'] == '7001' and '買ったよ' in p6.locator('#toast').inner_text() and not bi['buy'] and not bi['bun'] and not p6.evaluate("TengelWallet.bundle.offer()") and p6.locator('#setKisekae .kspk [data-ksact=bundle]').count() == 0
+        check(p6.evaluate("TengelWallet.board.info().owned") and p6.evaluate('TengelWallet.total()') == 8000 and len(fin6) == 1 and fin6[0]['payload']['id'] == '7001' and '買ったよ' in p6.locator('#toast').inner_text() and not bi['buy'] and not bi['bun'] and not p6.evaluate("TengelWallet.bundle.offer()") and p6.locator('#setKisekae .kspk [data-ksact=bundle]').count() == 0
               and '解放 0/12' in bi['prog'] and '次の「馬達の祝杯」まで あと 6レース' in bi['prog'] and bi['slots'] == ['hit:なし（いつもの ボード）', 'miss:なし（いつもの ボード）'] and not bi['picks'],
-              f'¥1,500で買う → 持って いる（ポイントは 5,000P の まま）・取引を 終わらせる・カードは 進み具合（解放 0/12・次の「馬達の祝杯」まで あと 6レース）と 的中の とき／ハズレの とき（どちらも なし）・お得パックは 2つの 買う 所から 消える（{bi["prog"]!r}・{bi["slots"]}）')
+              f'¥1,500で買う → 持って いる（ポイントは 8,000P の まま）・取引を 終わらせる・カードは 進み具合（解放 0/12・次の「馬達の祝杯」まで あと 6レース）と 的中の とき／ハズレの とき（どちらも なし）・お得パックは 2つの 買う 所から 消える（{bi["prog"]!r}・{bi["slots"]}）')
         RD = "(r) => TengelWallet.readCharge({ form: { date: '2026-10-20', venue: '大井', r: r }, ocr: {} })"
         for r in range(1, 6): p6.evaluate(RD, r)
         p6.wait_for_timeout(200)
@@ -1659,7 +1663,7 @@ try:
               and bi['slots'] == ['hit:馬達の祝杯', 'miss:なし（いつもの ボード）'] and bi['picks'] == ['toast:hit:true'],
               f'第4.121版：6レース目 → 1「馬達の祝杯」（第4.214版）が 解放：お知らせ・まだ 選んで いない 的中の とき に そのまま 使う（ハズレの とき には つかない）（{bi["prog"]!r}・{bi["slots"]}・{bi["picks"]}）')
         rr = p6.evaluate(RD, 6)
-        check(not rr['charged'] and p6.evaluate("TengelWallet.board.info().reads") == 6 and p6.evaluate('TengelWallet.total()') == 200, '同じ レースの 読み直し（0P）は 数えない（6レース 読んで 5,000 − 800×6 ＝ 200P：第4.230版）')
+        check(not rr['charged'] and p6.evaluate("TengelWallet.board.info().reads") == 6 and p6.evaluate('TengelWallet.total()') == 2000, '同じ レースの 読み直し（0P）は 数えない（6レース 読んで 8,000 − 1,000×6 ＝ 2,000P：第4.261版）')
         # 解放の 順番：66レース（11こ：1〜11 の 絵の ボード）→ 12「ボードを持つ馬」は あと 6レース → 72レース目で 解放（第4.214版。前は 84レースで 14こ・90レース目）
         p6.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); w.board.reads = 66; w.events.push({ id: 'gift-test6', kind: 'gift', bucket: 'free', amount: 20000, at: new Date().toISOString(), what: 'テスト' }); await TengelLocal.putMeta(w); })()""")
         reopen6()
@@ -1877,9 +1881,9 @@ try:
         p7.locator('#setKisekae .kst.cf [data-ksact=pkbuy]').click(); p7.wait_for_timeout(900)
         fin7 = [x for x in p7.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload']['op'] == 'finish']
         k1 = p7.evaluate(PKI)
-        check(k1['owned'] and k1['n'] == 0 and p7.evaluate('TengelWallet.total()') == 5000 and len(fin7) == 1 and fin7[0]['payload']['id'] == '8001' and '買ったよ' in p7.locator('#toast').inner_text()
+        check(k1['owned'] and k1['n'] == 0 and p7.evaluate('TengelWallet.total()') == 8000 and len(fin7) == 1 and fin7[0]['payload']['id'] == '8001' and '買ったよ' in p7.locator('#toast').inner_text()
               and '解放 0/10' in k1['box'] and 'あと 5レース' in k1['box'] and not k1['buy'] and not k1['bun'] and k1['locks'][0] == '🔒 あと5レース' and not p7.evaluate("TengelWallet.bundle.offer()") and p7.locator('#setBoard [data-bcact=bundle]').count() == 0 and p7.locator('#setBoard [data-bcact=buy]').inner_text() == '¥1,500で買う',
-              f'¥1,500で買う → 持って いる（ポイントは 5,000P の まま）・取引を 終わらせる・箱は 進み具合（解放 0/10・次の「海賊」まで あと 5レース）・お得パックは 消えて 結果ボードカスタムの 単品だけ（{k1["box"]!r}）')
+              f'¥1,500で買う → 持って いる（ポイントは 8,000P の まま）・取引を 終わらせる・箱は 進み具合（解放 0/10・次の「海賊」まで あと 5レース）・お得パックは 消えて 結果ボードカスタムの 単品だけ（{k1["box"]!r}）')
         p7.locator('#setKisekae .kst[data-ks=pirate]').click(); p7.wait_for_timeout(300)
         check('あと 5レース' in p7.locator('#toast').inner_text(), f'買った あと・解放 前に 押す → あと 何レースか（{p7.locator("#toast").inner_text()}）')
         RD7 = "(r) => TengelWallet.readCharge({ form: { date: '2026-10-21', venue: '大井', r: r }, ocr: {} })"
@@ -1899,7 +1903,7 @@ try:
         rr7 = p7.evaluate(RD7, 5)
         check(not rr7['charged'] and p7.evaluate("TengelKisekae.pack().reads") == 5, '同じ レースの 読み直し（0P）は 数えない')
         rw7 = p7.evaluate("() => TengelWallet.readCharge({ form: { date: '2026-10-21', venue: '大井', r: 9 }, ocr: {}, w5: { date: '2026-10-21', n: 1 } })")
-        check(rw7['charged'] and p7.evaluate("TengelKisekae.pack().reads") == 5 and p7.evaluate('TengelWallet.total()') == 5000 - 800 * 6, '第4.212版：5連の 入力の 中の 読み込み（800P：第4.230版）は 壁紙パックの 数に 数えない（今まで どおり）')
+        check(rw7['charged'] and p7.evaluate("TengelKisekae.pack().reads") == 5 and p7.evaluate('TengelWallet.total()') == 8000 - 1000 * 6, '第4.212版：5連の 入力の 中の 読み込み（1,000P：第4.261版）は 壁紙パックの 数に 数えない（今まで どおり）')
         p7.locator('#setKisekae .kst[data-ks=pirate]').click(); p7.wait_for_timeout(1500)
         check(p7.evaluate("TengelKisekae.current()") == 'pirate' and p7.evaluate("document.documentElement.dataset.ks") == 'pirate' and p7.evaluate("!!document.querySelector('#ksBnr .prw')"), '解放した「海賊」に 着せ替えられる（上の 絵も）')
         # 35レース（7枚）＋ ポイントで 1枚 ＝ 8枚 → シルバー帯（5枚）の ミッションが 受け取れる・ゴールド帯（10枚）は まだ（第4.147版：帯は 5・10・16枚・第4.160版：5・10・15枚）
@@ -1990,14 +1994,14 @@ try:
             wall: TengelPoints.wallMissions(TengelPoints.wallCount(ev, W.pack.info().n), ev).map(m => [m.id, m.n, m.done, m.claimed, m.claimable]), n: ev.length, countAll: TengelPoints.wallCountAll(ev, W.pack.info().n) }; })()"""
         pW.goto(APPURL); pW.wait_for_timeout(1500); gate(pW); pW.wait_for_timeout(900)
         g0 = pW.evaluate(GST)
-        check(g0['total'] == 5000 and not g0['back'] and g0['n'] == 1 and g0['cur'] == 'default', f'外した 壁紙を 解放して いない 人：開いても 何も 返さない（初回プレゼントの 5,000P だけ）（{g0["total"]}・{g0["n"]}件）')
+        check(g0['total'] == 8000 and not g0['back'] and g0['n'] == 1 and g0['cur'] == 'default', f'外した 壁紙を 解放して いない 人：開いても 何も 返さない（初回プレゼントの 8,000P だけ）（{g0["total"]}・{g0["n"]}件）')
         # 1) 前の 版の 台帳：8レースの ミッション（ここでは 10,000P に して おく）・桜 1,000P・クリスマス 4,000P・ハロウィン（チケットで 解放＝0P）・ぷりけつのお馬 2,000P（のこる 壁紙）・
         #    シルバー帯を 前の id（mission-wall-8）で 受け取りずみ・使用中は ネオン・チケットは 2枚
         #    第4.160版（まさちゃん 2026/11/12 14:31「壁紙のネオン消して！」）：ネオン 3,000P も 解放して いて、使用中は ネオン
         pW.evaluate(GINJ, {'ev': [['ms', 'mission-rec-8', 10000, '8レース記録'], ['un', 'sakura', 1000], ['un', 'xmas', 4000], ['un', 'halloween', 0], ['un', 'neon', 3000], ['un', 'gold', 2000], ['ms', 'mission-wall-8', 0, 'シルバー帯の壁紙'], ['un', 'silver', 0]], 'ks': 'neon', 'tc': 2})
         ksw0 = reopenW('back-theme:neon')
         g1 = pW.evaluate(GST)
-        check(g1['total'] == 5000 + 10000 - 1000 - 4000 - 3000 - 2000 + 8000 and g1['free'] == g1['total'] and g1['hold'] == 0
+        check(g1['total'] == 8000 + 10000 - 1000 - 4000 - 3000 - 2000 + 8000 and g1['free'] == g1['total'] and g1['hold'] == 0
               and g1['back'] == [['back-theme:sakura', 'mission', 'free', 1000, 0, 'なくなった壁紙「桜」のポイントを返した'], ['back-theme:xmas', 'mission', 'free', 4000, 0, 'なくなった壁紙「クリスマス」のポイントを返した'], ['back-theme:halloween', 'mission', 'free', 0, 0, 'なくなった壁紙「ハロウィン」のチケットを返した'],
                                  ['back-theme:neon', 'mission', 'free', 3000, 0, 'なくなった壁紙「ネオン」のポイントを返した']]
               and g1['toast'] == 'なくなった壁紙（桜・クリスマス・ハロウィン・ネオン）の 8,000P と チケット 1枚 を返したよ',
@@ -2024,7 +2028,7 @@ try:
         check(g2['total'] == g1['total'] and g2['n'] == g1['n'] and g2['back'] == g1['back'] and g2['tk'] == 3 and 'なくなった壁紙' not in g2['toast'] and pW.evaluate("TengelWallet.goneBack()") is None and pW.evaluate("TengelWallet.total()") == g1['total'],
               f'もう一度 開いても 2回は 返さない（合計 {g2["total"]:,}P・チケット {g2["tk"]}枚・台帳 {g2["n"]}件 の まま・自分で よんでも 何も しない）')
         # 2) 上限の 近く（あきが 499P）で ホワイトデー（4,000P）を 返す → 入る ぶん だけ 入れて、のこりは あずかる（2回は 返さない）。使用中は のこった 壁紙（ぷりけつのお馬）→ そのまま
-        pW.evaluate(GINJ, {'ev': [['un', 'whiteday', 4000], ['ms', 'mission-rec-15', 90500, '15レース記録']], 'ks': 'gold'})      # 第4.212版：初回が 5,000P に なった ので 94,000 → 90,500P（13,000 − 4,000 ＋ 90,500 ＝ 99,500P ＝ あき 499P）
+        pW.evaluate(GINJ, {'ev': [['un', 'whiteday', 4000], ['ms', 'mission-rec-15', 87500, '15レース記録']], 'ks': 'gold'})      # 第4.261版：初回が 8,000P に なった ので 90,500 → 87,500P（16,000 − 4,000 ＋ 87,500 ＝ 99,500P ＝ あき 499P）
         reopenW('back-theme:whiteday')
         g3 = pW.evaluate(GST)
         check(g3['total'] == 99999 and g3['hold'] == 3501 and ['back-theme:whiteday', 'mission', 'free', 499, 3501, 'なくなった壁紙「ホワイトデー」のポイントを返した'] in g3['back'] and pW.evaluate("TengelWallet.avail()") == 99999
@@ -2093,16 +2097,16 @@ try:
         p8.locator('#setBoard [data-bcact=bundle]').click(); p8.wait_for_timeout(1000)
         fin8 = [x for x in p8.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload']['op'] == 'finish']
         u1 = p8.evaluate(BUN); t8 = p8.locator('#toast').inner_text()
-        check(u1['owned'] and u1['bOwn'] and u1['pOwn'] and not u1['offer'] and u1['total'] == 5000 and len(fin8) == 1 and fin8[0]['payload']['id'] == '9001' and 'お得パック' in t8 and '買ったよ' in t8
+        check(u1['owned'] and u1['bOwn'] and u1['pOwn'] and not u1['offer'] and u1['total'] == 8000 and len(fin8) == 1 and fin8[0]['payload']['id'] == '9001' and 'お得パック' in t8 and '買ったよ' in t8
               and not u1['bBuy'] and not u1['bBun'] and not u1['pBuy'] and not u1['pBun'] and '解放 0/12' in u1['bProg'] and '解放 0/10' in u1['pBox'],
-              f'「お得パック ¥2,200で買う」→ 壁紙パックも 結果ボードカスタムも 持って いる（ポイントは 5,000P の まま・取引を 終わらせる）・2つとも 進み具合の 表示に（買うの ボタンは 消える）（{t8}）')
+              f'「お得パック ¥2,200で買う」→ 壁紙パックも 結果ボードカスタムも 持って いる（ポイントは 8,000P の まま・取引を 終わらせる）・2つとも 進み具合の 表示に（買うの ボタンは 消える）（{t8}）')
         p8.locator('#setPoints [data-pt=show][data-v=hist]').click(); p8.wait_for_timeout(300)
         check('お得パック' in p8.locator('#setPoints .pthist').inner_text(), 'ポイントの 履歴に「解放：お得パック（壁紙パックと 結果ボードカスタム・買い切り）」')
         RD8 = "(r) => TengelWallet.readCharge({ form: { date: '2026-10-22', venue: '大井', r: r }, ocr: {} })"
         for r in range(1, 7): p8.evaluate(RD8, r)
         p8.wait_for_timeout(500)
         u2 = p8.evaluate(BUN)
-        check(u2['bR'] == 6 and u2['bN'] == 1 and u2['pR'] == 6 and u2['pN'] == 1 and p8.evaluate("TengelKisekae.usable('pirate')") and u2['total'] == 200,
+        check(u2['bR'] == 6 and u2['bN'] == 1 and u2['pR'] == 6 and u2['pN'] == 1 and p8.evaluate("TengelKisekae.usable('pirate')") and u2['total'] == 2000,
               f'6レース 読み込む → 壁紙パック 1枚（5レース目）も 結果ボードカスタム 1こ（6レース目）も 進む（{ {k: u2[k] for k in ("bR", "bN", "pR", "pN")} }）')
         # 第4.214版：結果ボードカスタムは 12こ（72レースで 全部）→ 84レースで 12こ・「15こ解放」の 行は ない（前は 14こ・15こ は まだ）
         # ミッション：結果ボードカスタム 12こ（84レース）・壁紙パック 10枚（50レース以上）→ 結果ボードカスタム 3・6・9・12（4つ）・壁紙の 枚数 3・6・9（3つ）・帯の シルバー（5枚）と ゴールド（10枚）（2つ）＝9つ（第4.120版：全部で 15こ・第4.147版：壁紙パック 10枚・帯は 5・10・16枚・第4.160版：5・10・15枚）
@@ -2177,9 +2181,9 @@ try:
         p9 = ctx9.new_page(); p9.on('pageerror', lambda e: errs.append('CLOSED ' + str(e)))
         p9.goto(APPURL); p9.wait_for_timeout(1500); gate(p9); p9.wait_for_timeout(700)
         note9 = p9.locator('#ocrNote')
-        check(note9.count() == 1 and note9.is_visible() and note9.inner_text().startswith('※') and '締切済み' in note9.inner_text() and '買い目の予約と結果の記録はできない' in note9.inner_text() and '800P' in note9.inner_text() and '400P' not in note9.inner_text() and '200P' not in note9.inner_text()
+        check(note9.count() == 1 and note9.is_visible() and note9.inner_text().startswith('※') and '締切済み' in note9.inner_text() and '買い目の予約と結果の記録はできない' in note9.inner_text() and '1,000P' in note9.inner_text() and '800P' not in note9.inner_text() and '400P' not in note9.inner_text() and '200P' not in note9.inner_text()
               and p9.evaluate("(() => { const n = document.querySelector('#ocrNote'), r = document.querySelector('#ocrRow'); return n.getBoundingClientRect().top >= r.getBoundingClientRect().bottom - 1; })()"),
-              f'読み取りの ボタンの 下に ※の 注意（締切済みは 予約と 記録が できない・800P は 使う：第4.230版）（{note9.inner_text()[:50]}…）')
+              f'読み取りの ボタンの 下に ※の 注意（締切済みは 予約と 記録が できない・1,000P は 使う：第4.261版）（{note9.inner_text()[:50]}…）')
 
         def lines9(r, date=None, start=None, extra=None):
             L = [dict(l, text=l['text'].replace('第9競走', f'第{r}競走').replace('9R', f'{r}R')) for l in OCR_LINES['a_tanfuku_waku']]
@@ -2199,8 +2203,8 @@ try:
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2600)
         c1 = p9.evaluate(CL9)
         print('   締切済み①:', {k: c1[k] for k in ('total', 'counted', 'chips', 'hp', 'reserve', 'closed', 'date', 'start', 'bets')})
-        check(c1['total'] == 4200 and '800P 使ったよ' in c1['msg'] and c1['date'] == '2026-10-01' and c1['start'] == '09:00' and c1['r'] == '9', f'発走 09:00 の レース（10月1日）を 読む → 読み込みの 800P は 使う（残り {c1["total"]}P）・日付と 発走時刻が 入る')
-        check('締切済みのレース' in c1['msg'] and '発走 09:00 を過ぎている' in c1['msg'] and '買い目の予約と結果の記録はできないよ' in c1['msg'] and '800P は使うよ' in c1['msg'], f'読み取りの お知らせに「締切済みのレースだよ（発走 09:00 を過ぎている）」と ※の 注意（{c1["msg"][-90:]}）')
+        check(c1['total'] == 7000 and '1,000P 使ったよ' in c1['msg'] and c1['date'] == '2026-10-01' and c1['start'] == '09:00' and c1['r'] == '9', f'発走 09:00 の レース（10月1日）を 読む → 読み込みの 1,000P は 使う（残り {c1["total"]}P）・日付と 発走時刻が 入る')
+        check('締切済みのレース' in c1['msg'] and '発走 09:00 を過ぎている' in c1['msg'] and '買い目の予約と結果の記録はできないよ' in c1['msg'] and '1,000P は使うよ' in c1['msg'], f'読み取りの お知らせに「締切済みのレースだよ（発走 09:00 を過ぎている）」と ※の 注意（{c1["msg"][-90:]}）')
         check(bool(c1['closed']) and c1['closed']['by'] == 'time' and c1['closed']['start'] == '09:00' and '締切済み' in c1['chips'] and c1['hp'] == 0 and c1['reserve'] == 0 and '締切済み' in c1['card'] and '発走 09:00 を過ぎている' in c1['card'] and '判定は見られるよ' in c1['card'],
               f'判定は 出る（「締切済み」の 印）・馬を 選ぶ 行と お任せ・「買い目を予約」「諦める」は 出ない・買い目の カードは「締切済み」と ※の 注意（{c1["chips"]}／hp {c1["hp"]}／ボタン {c1["reserve"]}）')
         check(len(c1['bets']) == 1 and c1['bets'][0]['state'] == 'closed' and c1['bets'][0]['by'] == 'time' and c1['bets'][0]['r'] == 9 and c1['bets'][0]['types'] == [] and c1['bets'][0]['stake'] is None and c1['bets'][0]['p1'] is None and c1['counted'] == 0
@@ -2224,7 +2228,7 @@ try:
               f'行は 9R・締切済み（発走 09:00 を過ぎている）・「判定を見る」「消す」だけ（結果の 欄は ない）・欄の 上に ※の 注意（{rt9[:60]}）')
         row9.locator('[data-act=load]').click(); p9.wait_for_timeout(800)
         c2 = p9.evaluate(CL9)
-        check(p9.evaluate("document.querySelector('.tabbar button[data-tab=judge]').getAttribute('aria-selected')") == 'true' and c2['r'] == '9' and '締切済み' in c2['chips'] and c2['reserve'] == 0 and '「締切済みレース」に入っているよ' in c2['card'] and c2['total'] == 4200,
+        check(p9.evaluate("document.querySelector('.tabbar button[data-tab=judge]').getAttribute('aria-selected')") == 'true' and c2['r'] == '9' and '締切済み' in c2['chips'] and c2['reserve'] == 0 and '「締切済みレース」に入っているよ' in c2['card'] and c2['total'] == 7000,
               '「判定を見る」→ 判定画面に 戻る（締切済みの 印・予約の ボタンは ない・ポイントは 使わない）')
         p9.click('.tabbar button[data-tab=rec]'); p9.wait_for_timeout(600)
         top9 = p9.locator('#recList .rsvtop details[data-k=closed]'); top9.locator('summary').click(); p9.wait_for_timeout(200)
@@ -2244,14 +2248,14 @@ try:
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2600)
         c5 = p9.evaluate(CL9)
         print('   締切済み②:', {k: c5[k] for k in ('total', 'counted', 'chips', 'reserve', 'closed', 'date', 'start', 'bets')})
-        check(c5['total'] == 3400 and c5['r'] == '10' and c5['date'] == '2026-10-01' and bool(c5['closed']) and c5['closed']['by'] == 'kw' and c5['closed']['word'] == '発売締切' and '画面に「発売締切」' in c5['msg'] and '締切済み' in c5['chips'] and c5['reserve'] == 0
+        check(c5['total'] == 6000 and c5['r'] == '10' and c5['date'] == '2026-10-01' and bool(c5['closed']) and c5['closed']['by'] == 'kw' and c5['closed']['word'] == '発売締切' and '画面に「発売締切」' in c5['msg'] and '締切済み' in c5['chips'] and c5['reserve'] == 0
               and len(c5['bets']) == 1 and c5['bets'][0]['state'] == 'closed' and c5['bets'][0]['by'] == 'kw' and c5['bets'][0]['word'] == '発売締切' and c5['bets'][0]['r'] == 10 and c5['counted'] == 0,
-              f'画面に「発売締切」の ある 10R（10月1日・発走 18:05 の 前）→ 800P は 使う（残り {c5["total"]}P）・「画面に「発売締切」」で 締切済み → 締切済みレースに 入る（{c5["closed"]}）')
+              f'画面に「発売締切」の ある 10R（10月1日・発走 18:05 の 前）→ 1,000P は 使う（残り {c5["total"]}P）・「画面に「発売締切」」で 締切済み → 締切済みレースに 入る（{c5["closed"]}）')
         # ③「締切 18:03」（締切の 時刻の 表示）は 締切済みに しない → ふつうに 予約できる・ミッションに 数える
         p9.evaluate("window.__ocrLines = %s" % json.dumps([lines9(11, date='10月1日(木)', extra='締切 18:03'), tri9(11)], ensure_ascii=False))
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2600)
         c6 = p9.evaluate(CL9)
-        check(c6['total'] == 2600 and c6['r'] == '11' and c6['closed'] is None and '締切済み' not in c6['chips'] and '締切済み' not in c6['msg'] and c6['hp'] >= 1 and p9.locator('#recCard [data-rsv=reserve]').count() == 1 and len(c6['bets']) == 1,
+        check(c6['total'] == 5000 and c6['r'] == '11' and c6['closed'] is None and '締切済み' not in c6['chips'] and '締切済み' not in c6['msg'] and c6['hp'] >= 1 and p9.locator('#recCard [data-rsv=reserve]').count() == 1 and len(c6['bets']) == 1,
               f'「締切 18:03」（締切の 時刻）の 11R は 締切済みに しない（馬を 選ぶ 行と「買い目を予約」が 出る・残り {c6["total"]}P）')
         p9.locator('#recCard [data-k=radd] button[data-v=馬単]').click(); p9.wait_for_timeout(200)
         p9.locator('#recCard [data-rsv=reserve]').click(); p9.wait_for_timeout(1000)
@@ -2267,7 +2271,7 @@ try:
         p9.evaluate("window.__ocrLines = %s" % json.dumps([lines9(10, date='10月1日(木)', extra='発売締切'), tri9(10)], ensure_ascii=False))
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2200)
         c8 = p9.evaluate(CL9)
-        check(c8['total'] == 2600 and c8['r'] == '10' and '0P' in c8['msg'] and '締切済み' in c8['chips'] and len(c8['bets']) == 2, '締切済みの 10R を 読み直しても 0P（同じ レース）・締切済みの まま')
+        check(c8['total'] == 5000 and c8['r'] == '10' and '0P' in c8['msg'] and '締切済み' in c8['chips'] and len(c8['bets']) == 2, '締切済みの 10R を 読み直しても 0P（同じ レース）・締切済みの まま')
         p9.screenshot(path=os.path.join(W, 't4', 'native_closed_judge.png'), full_page=False)
         ctx9.close()
         # Web版（ブラウザ）には ※の 注意を 出さない（締切済みの 仕組みは App Store版だけ）→ 下の ctx2 で 見る
@@ -2378,9 +2382,9 @@ try:
         p5 = ctx5.new_page(); p5.on('pageerror', lambda e: errs.append('TEST ' + str(e)))
         p5.goto(TESTURL); p5.wait_for_timeout(1500); gate(p5); p5.wait_for_timeout(700)
         tb = p5.evaluate("(() => ({ total: TengelWallet.total(), tag: (document.querySelector('#testTag') || {}).innerText, pill: document.querySelector('#ptsPill').innerText.replace(/\\s+/g, ' '), first: document.querySelector('#v-set > .card').id, btns: [...document.querySelectorAll('#setTest [data-test=fx]')].map(x => x.innerText), kinds: [...document.querySelectorAll('#setTest [data-test=fx]')].map(x => x.dataset.kind), ev: TengelWallet.events().map(e => e.id + ':' + e.amount) }))()")
-        check(tb['total'] == 10000 and tb['tag'] == 'テスト版' and tb['pill'] == 'ポイント 10,000P' and tb['first'] == 'setTest' and tb['btns'] == ['的中', 'デカ的中', '極ど的中', 'ハズレ', '超神様的中', '神様極的中'] and tb['kinds'] == ['hit', 'big', 'sd', 'miss', 'sgd', 'gk'] and tb['ev'] == ['gift-first:5000', 'gift-test:5000']
+        check(tb['total'] == 10000 and tb['tag'] == 'テスト版' and tb['pill'] == 'ポイント 10,000P' and tb['first'] == 'setTest' and tb['btns'] == ['的中', 'デカ的中', '極ど的中', 'ハズレ', '超神様的中', '神様極的中'] and tb['kinds'] == ['hit', 'big', 'sd', 'miss', 'sgd', 'gk'] and tb['ev'] == ['gift-first:8000', 'gift-test:2000']
               and p5.locator('#setTest [data-test=tcopen]').count() == 1 and 'トレーニングセンター' in p5.locator('#setTest [data-test=tcopen]').inner_text(),
-              f'テスト版：初めから ちょうど 10,000P（初回の 5,000P＋テスト版の 5,000P）・上の帯に「テスト版」の 印・設定の 一番上に「テスト版の道具」（的中ボタン 6こ：第4.86版 隠れど的中・超プレミアムど的中・神様的中は なし・第4.117版 神様極的中・第4.162版 プレミアムど的中・超プレミアム神様的中は なし・第4.165版 ノーマルど的中は なし）・「トレーニングセンターの テスト道具を 開く」（{tb}）')
+              f'テスト版：初めから ちょうど 10,000P（初回の 8,000P＋テスト版の 2,000P：第4.261版）・上の帯に「テスト版」の 印・設定の 一番上に「テスト版の道具」（的中ボタン 6こ：第4.86版 隠れど的中・超プレミアムど的中・神様的中は なし・第4.117版 神様極的中・第4.162版 プレミアムど的中・超プレミアム神様的中は なし・第4.165版 ノーマルど的中は なし）・「トレーニングセンターの テスト道具を 開く」（{tb}）')
         p5.click('.tabbar button[data-tab=set]'); p5.wait_for_timeout(300)
         p5.locator('#setTest [data-test=pts]').click(); p5.wait_for_timeout(400)
         check(p5.evaluate('TengelWallet.total()') == 20000 and p5.locator('#ptsPill').inner_text().replace('\n', ' ') == 'ポイント 20,000P', 'テスト版：「10,000P 足す」で 20,000P（上の帯の 合計も 変わる）')
@@ -2746,7 +2750,7 @@ try:
         fi = pS.evaluate("""() => ({ total: TengelWallet.total(), ev: TengelWallet.events().map(e => e.id), bets: TengelLocal.mem.bets.size, info: document.querySelector('#pwaBkInfo').textContent,
           bad: [...TengelLocal.mem.bets.values()].filter(b => [b.r, b.venue, b.rname, b.n, (b.types || []).join(), Object.keys(b.rsv.bets).join(), (b.snap || {}).L].some(v => /[<>"'`]/.test(String(v)))).length,
           r: String([...TengelLocal.mem.bets.values()].map(b => b.r)[0]) })""")
-        check(emp and t0 == 5000 and fi['total'] == 5000 and fi['ev'] == ['gift-first'] and fi['bets'] == 3 and '記録3件を戻したよ' in fi['info'] and 'ポイント' not in fi['info'],
+        check(emp and t0 == 8000 and fi['total'] == 8000 and fi['ev'] == ['gift-first'] and fi['bets'] == 3 and '記録3件を戻したよ' in fi['info'] and 'ポイント' not in fi['info'],
               f'抜け穴①：書きかえた バックアップ（ポイントの 台帳 99,999P と auto の 印）を「バックアップから戻す」で 読ませても ポイントは 増えない（記録だけ 戻る）（{fi["total"]}P・{fi["info"][:40]}）')
         check(fi['bad'] == 0 and '＜' in fi['r'] and '”' in fi['r'], f'ファイルから 読んだ 字は < > " \' ` を 全角に 変えてから 入れる（数の 欄・券種の 名前・見出しの 名前も）（{fi["r"][:24]}…）')
         XN = "() => document.querySelectorAll('[data-xss]').length"
@@ -2812,8 +2816,8 @@ try:
           const b = await W.readCharge({ form: { date: '2026-10-20', venue: 'あ', r: 9 }, ocr: { date: '2026-10-20', venue: 'あ', r: 9 } });
           const c6 = await W.countRace({ date: '2026-10-20', venue: 'あ', r: 9, pid: b.pid });
           return { a: [a.ok, a.charged], b: [b.ok, b.charged], c: [c1, c2, c3, c4, c5, c6], n: [n0, n1, W.countedN()], spent: t0 - W.total() }; }""")
-        check(rc['a'] == [True, True] and rc['b'] == [True, True] and rc['c'] == [True, False, False, False, False, True] and rc['n'] == [0, 1, 2] and rc['spent'] == 1600,
-              f'抜け穴③：1回の 読み込み（800P）で 数える のは 1レースだけ。同じ 読み込みの 印で R・日付・開催場を 変えた 記録は 数えない（別の 読み込みを した レースは 数える）（{rc}）')
+        check(rc['a'] == [True, True] and rc['b'] == [True, True] and rc['c'] == [True, False, False, False, False, True] and rc['n'] == [0, 1, 2] and rc['spent'] == 2000,
+              f'抜け穴③：1回の 読み込み（1,000P）で 数える のは 1レースだけ。同じ 読み込みの 印で R・日付・開催場を 変えた 記録は 数えない（別の 読み込みを した レースは 数える）（{rc}）')
         # ④ 年：2026〜2036年を いつも 選べる（まさちゃん 11/10 12:47「年号2036年までできるようにして！」）
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=rec]').click()"); pS.wait_for_timeout(500)
         ys = pS.evaluate("[...document.querySelectorAll('#v-rec select[data-ym=y] option')].map(o => o.textContent)")
@@ -2826,21 +2830,21 @@ try:
         # ⑤ 台帳の ならび（第4.139版）：その日 1回 使った あとに ポイントが 届いても、そのあと 使った ぶんは へる（前は その日の のこりが 0P で 読めた）
         so = pS.evaluate("""async () => {
           const W = TengelWallet, rd = r => W.readCharge({ form: { date: '2026-10-22', venue: 'う', r }, ocr: { date: '2026-10-22', venue: 'う', r } });
-          let r = 1; while (W.total() >= 800 && r < 40) await rd(r++);                 // のこりが 800P より 少なく なるまで 読む（第4.230版：読み込み 800P）
+          let r = 1; while (W.total() >= 1000 && r < 40) await rd(r++);                // のこりが 1,000P より 少なく なるまで 読む（第4.261版：読み込み 1,000P）
           const low = W.total();
-          await W.grant('sec-order-1', 900, 'テスト');                                   // そのあとで 900P が 届く（第4.230版：前は 500P・読み込み 800P が かならず 1回は できる 数）
+          await W.grant('sec-order-1', 1100, 'テスト');                                  // そのあとで 1,100P が 届く（第4.261版：前は 900P・読み込み 1,000P が かならず 1回は できる 数）
           const t1 = W.total(), got = [];
           for (let i = 0; i < 5; i++) { const x = await rd(50 + i); got.push(x.ok && x.charged ? 1 : 0); }
           const ev = W.events();
           return { low, t1, got, total: W.total(), sp: ev.filter(e => e.kind === 'spend').map(e => e.amount), ns: ev.map(e => e.n) }; }""")
-        kS = so['t1'] // 800
-        check(so['low'] < 800 and so['t1'] == so['low'] + 900 and kS >= 1 and so['got'] == [1] * kS + [0] * (5 - kS) and so['total'] == so['t1'] - 800 * kS and len(so['sp']) >= 2 and so['sp'][-1] == -800 * kS
+        kS = so['t1'] // 1000
+        check(so['low'] < 1000 and so['t1'] == so['low'] + 1100 and kS >= 1 and so['got'] == [1] * kS + [0] * (5 - kS) and so['total'] == so['t1'] - 1000 * kS and len(so['sp']) >= 2 and so['sp'][-1] == -1000 * kS
               and sorted(so['ns']) == list(range(1, len(so['ns']) + 1)),
-              f'抜け穴⑤：使った 後に 届いた 900P も、使えば 減る（{so["t1"]}P → 読めるのは {kS}回だけ → {so["total"]}P）・届いた 後の「使った」は 新しい 1件・できごとに 書いた 順の 番号（{so}）')
+              f'抜け穴⑤：使った 後に 届いた 1,100P も、使えば 減る（{so["t1"]}P → 読めるのは {kS}回だけ → {so["total"]}P）・届いた 後の「使った」は 新しい 1件・できごとに 書いた 順の 番号（{so}）')
         # ⑥ 読み直しの 見分け（第4.140版・11/10 14:22 まさちゃん「きびしくする（人気の並びが前とぜんぜん違ったら200P。同じレースの読み直しは0Pのまま）これで！」）：
         #    切り取った 画像（日付・R が 写って いない）で 別の レースを 読むと、前は 入力の 日付・R で 同じ レースと 見て 0P だった → 読んだ 単勝の 表が ぜんぜん ちがえば 200P
         fpq = pS.evaluate("""async () => {
-          const W = TengelWallet; await W.grant('sec-fp-1', 4800, 'テスト'); const t0 = W.total(), out = [];      // 第4.230版：読み込み 800P × 4回 ＝ 3,200P（前は 3,000P 足した）
+          const W = TengelWallet; await W.grant('sec-fp-1', 6000, 'テスト'); const t0 = W.total(), out = [];      // 第4.261版：読み込み 1,000P × 4回 ＝ 4,000P ＋ この あとの 画面で 2回 ＝ 2,000P（前は 4,800P 足した）
           const rows = a => a.map((t, i) => ({ no: i + 1, tan: String(t) }));
           const A = rows([12.4, 4.1, 31.5, 9.8, 18.2, 2.4, 7.6, 54.0, 25.9, 6.3, 14.7, 88.6]), A2 = rows([13.1, 3.8, 35.2, 10.4, 16.9, 2.6, 7.1, 61.3, 24.0, 6.8, 15.5, 97.4]);
           const B = rows([3.3, 45.2, 5.8, 120.4, 2.2, 66.1, 15.5, 8.9, 4.7, 30.3, 99.9, 11.1]), C = rows([31, 77, 12.8, 5.4, 190, 15, 9.1, 6.7, 21.5, 44, 2.2, 3.9]);      // A・A2・B の どれとも 人気の 順が ぜんぜん ちがう（相関 −0.39〜−0.46）
@@ -2860,8 +2864,8 @@ try:
           await rd({ date: '2026-10-25', venue: 'え', r: 7 }, {}, C);    // 11) 7R を しるし なしで：0P
           return { out, spent: t0 - W.total(), counted: [c1, W.countedN() - n0] }; }""")
         check(fpq['out'] == ['true,true,,false', 'true,false,session,false', 'true,true,,true', 'true,false,session,false', 'true,false,session,false', 'true,false,same,false', 'true,false,same,false',
-                             'true,true,,true', 'true,true,,true', 'true,false,same,false', 'true,false,same,false'] and fpq['spent'] == 3200 and fpq['counted'] == [True, 1],
-              f'抜け穴⑥：読み直しは 中身も 見る。同じ レース（オッズが 動いた だけ）は 0P・切り取った 別の レースは 200P・その 読み直しは 0P・入力の R を 直して 読み直しても 0P・記録を 保存すると その レースの 読み込みに なる（{fpq}）')
+                             'true,true,,true', 'true,true,,true', 'true,false,same,false', 'true,false,same,false'] and fpq['spent'] == 4000 and fpq['counted'] == [True, 1],
+              f'抜け穴⑥：読み直しは 中身も 見る。同じ レース（オッズが 動いた だけ）は 0P・切り取った 別の レースは 1,000P・その 読み直しは 0P・入力の R を 直して 読み直しても 0P・記録を 保存すると その レースの 読み込みに なる（{fpq}）')
         # 画面でも：9R を 読む（200P）→ 日付・R の 写って いない 別の レースの 表（200P・わけを 出す）→ もう一度（0P）→ 9R（0P）
         def lines_other(src, head=True):      # 別の レース：単勝の 数を ぜんぶ かえる（head=False＝いちばん 上の 2行＝開催場・R・日付を 切り取る）
             alt = iter(['3.3', '45.2', '5.8', '120.4', '2.2', '66.1', '15.5', '8.9', '4.7', '30.3', '99.9', '11.1'])
@@ -2877,13 +2881,13 @@ try:
             return pS.evaluate("({ total: TengelWallet.total(), msg: document.querySelector('#ocrMsg').innerText, r: document.querySelector('#fR').value, tan6: (JSON.parse(localStorage.getItem('tengel.form')).rows.find(x => x.no === 6) || {}).tan })")
         u0 = pS.evaluate('TengelWallet.total()')
         u1 = readS(OCR_LINES['a_tanfuku_waku']); u2 = readS(lines_other(OCR_LINES['a_tanfuku_waku'], head=False)); u3 = readS(lines_other(OCR_LINES['a_tanfuku_waku'], head=False)); u4 = readS(OCR_LINES['a_tanfuku_waku'])
-        check(u1['total'] == u0 - 800 and u1['tan6'] == '2.4' and '別のレース' not in u1['msg'], f'画面：9R を 読む → 800P（{u0} → {u1["total"]}）')
-        check(u2['total'] == u0 - 1600 and u2['tan6'] == '66.1' and u2['r'] == '9' and '人気の並びが全然違うので、別のレースとして 800P 使ったよ' in u2['msg'],
-              f'画面：日付・R の 写って いない 別の レースの 表 → 800P・わけを 出す（{u2["msg"][-70:]}）')
-        check(u3['total'] == u0 - 1600 and '同じレースの読み直しなので 0P' in u3['msg'] and u4['total'] == u0 - 1600 and u4['tan6'] == '2.4' and '0P' in u4['msg'], f'画面：その 表を もう一度 → 0P・9R の 表を もう一度 → 0P（{u3["total"]}・{u4["total"]}）')
+        check(u1['total'] == u0 - 1000 and u1['tan6'] == '2.4' and '別のレース' not in u1['msg'], f'画面：9R を 読む → 1,000P（{u0} → {u1["total"]}）')
+        check(u2['total'] == u0 - 2000 and u2['tan6'] == '66.1' and u2['r'] == '9' and '人気の並びが全然違うので、別のレースとして 1,000P 使ったよ' in u2['msg'],
+              f'画面：日付・R の 写って いない 別の レースの 表 → 1,000P・わけを 出す（{u2["msg"][-70:]}）')
+        check(u3['total'] == u0 - 2000 and '同じレースの読み直しなので 0P' in u3['msg'] and u4['total'] == u0 - 2000 and u4['tan6'] == '2.4' and '0P' in u4['msg'], f'画面：その 表を もう一度 → 0P・9R の 表を もう一度 → 0P（{u3["total"]}・{u4["total"]}）')
         # ⑥の2 第4.212版（まさちゃん 11/23 10:12「⑦単勝5連勝も、1レースごとに400P消費するようにして！」）：5連の 入力の 中の 読み込みも 1レースごとに 400P（第4.230版：800P）
         #    （前は 1つの 予想で 200P ＝ 5連の 入力の 中なら その 日は 何レース 読んでも 0P だった）。同じ レースの 読み直しは 0P・ふつうの 判定で 読んだ レースを 入れても 0P
-        pS.evaluate("TengelWallet.grant('sec-w5-1', 3000, 'テスト')"); pS.wait_for_timeout(200)
+        pS.evaluate("TengelWallet.grant('sec-w5-1', 4000, 'テスト')"); pS.wait_for_timeout(200)      # 第4.261版：読み込み 1,000P × 4回（前は 3,000P）
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=win5]').click()"); pS.wait_for_timeout(500)
         pS.locator('#v-win5 [data-w5act=edit][data-i="0"]').click(); pS.wait_for_timeout(600)
         # 第4.254版（まさちゃん 11/30 13:40「三枚目単勝5連勝は、単勝5連勝のページでのみ表示されるようにして！通常判定のページには表示しないで！読み込みも、単勝5連勝と通常の判定は別にして！」）：
@@ -2894,27 +2898,27 @@ try:
         wtag = "() => TengelWallet.snapshot().paid.filter(e => e.ws).map(e => e.ws.replace(/^w5:[^:]*:/, '') + ':' + e.r).sort()"
         x1 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 1)); tg1 = pS.evaluate(wtag)
         x1b = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 1))
-        check(w5b == {'edit': 1, 'ed': True, 'body': True, 'judge': False, 'tab': 'true'} and x1['total'] == v0 - 800 and '800P 使ったよ' in x1['msg'] and x1['r'] == '1' and tg1 == ['1:1'] and x1b['total'] == v0 - 800 and '同じレースの読み直しなので 0P' in x1b['msg'],
-              f'5連の 1レース目に 1R を 読む → 800P（{v0} → {x1["total"]}）・読み込みに 5連の 1レース目の しるし（{tg1}）・読み直しは 0P')
+        check(w5b == {'edit': 1, 'ed': True, 'body': True, 'judge': False, 'tab': 'true'} and x1['total'] == v0 - 1000 and '1,000P 使ったよ' in x1['msg'] and x1['r'] == '1' and tg1 == ['1:1'] and x1b['total'] == v0 - 1000 and '同じレースの読み直しなので 0P' in x1b['msg'],
+              f'5連の 1レース目に 1R を 読む → 1,000P（{v0} → {x1["total"]}）・読み込みに 5連の 1レース目の しるし（{tg1}）・読み直しは 0P')
         pS.locator('#w5Edit [data-w5go="2"]').click(); pS.wait_for_timeout(500)
         x2 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 2)); tg2 = pS.evaluate(wtag)
-        check(pS.evaluate("(JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n") == 2 and x2['total'] == v0 - 1600 and '800P 使ったよ' in x2['msg'] and x2['r'] == '2' and tg2 == ['1:1', '2:2'],
-              f'5連の 2レース目に 2R を 読む → また 800P（前の 版は 同じ 予想の 中は 0P）（{x1["total"]} → {x2["total"]}・しるし {tg2}）')
+        check(pS.evaluate("(JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n") == 2 and x2['total'] == v0 - 2000 and '1,000P 使ったよ' in x2['msg'] and x2['r'] == '2' and tg2 == ['1:1', '2:2'],
+              f'5連の 2レース目に 2R を 読む → また 1,000P（前の 版は 同じ 予想の 中は 0P）（{x1["total"]} → {x2["total"]}・しるし {tg2}）')
         x3 = readS(OCR_LINES['a_tanfuku_waku']); tg3 = pS.evaluate(wtag)
-        check(x3['total'] == v0 - 1600 and x3['r'] == '9' and '同じレースの読み直しなので 0P' in x3['msg'] and tg3 == ['1:1', '2:9'],
+        check(x3['total'] == v0 - 2000 and x3['r'] == '9' and '同じレースの読み直しなので 0P' in x3['msg'] and tg3 == ['1:1', '2:9'],
               f'ふつうの 判定で 読んだ 9R を 5連の 2レース目に 入れる → 0P（同じ レースは どちらで 読んでも 1回 だけ）・2レース目の しるしは 9R の 読み込みへ（{tg3}）')
         x4 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 2)); tg4 = pS.evaluate(wtag)
-        check(x4['total'] == v0 - 1600 and x4['r'] == '2' and '0P' in x4['msg'] and tg4 == ['1:1', '2:2'], f'もう 1回 2R に もどす → 0P（もう 読んだ レース）（{x4["total"]}・{tg4}）')
+        check(x4['total'] == v0 - 2000 and x4['r'] == '2' and '0P' in x4['msg'] and tg4 == ['1:1', '2:2'], f'もう 1回 2R に もどす → 0P（もう 読んだ レース）（{x4["total"]}・{tg4}）')
         w5api = pS.evaluate("""async () => {
           const W = TengelWallet, t0 = W.total(), D = '2026-11-01';
-          const a = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: { date: D, venue: 'か', r: 1 }, w5: { date: D, n: 3 } });            // 5連の 3レース目：800P
+          const a = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: { date: D, venue: 'か', r: 1 }, w5: { date: D, n: 3 } });            // 5連の 3レース目：1,000P
           const b = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: {}, w5: { date: D, n: 3 } });                                   // 画像に R が 写って いない 読み直し：0P
           const c = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: { date: D, venue: 'か', r: 1 } });                               // ふつうの 判定で 同じ レース：0P
-          const d = await W.readCharge({ form: { date: D, venue: 'か', r: 2 }, ocr: { date: D, venue: 'か', r: 2 }, w5: { date: D, n: 3 } });            // 3レース目に 別の レース：800P
+          const d = await W.readCharge({ form: { date: D, venue: 'か', r: 2 }, ocr: { date: D, venue: 'か', r: 2 }, w5: { date: D, n: 3 } });            // 3レース目に 別の レース：1,000P
           const s = W.snapshot(), ev = s.events.filter(e => e.kind === 'spend').slice(-1)[0];
           return { out: [a, b, c, d].map(x => [x.ok, !!x.charged, x.free || ''].join()), spent: t0 - W.total(), what: ev && ev.what, cost: [W.COST.read, W.COST.w5] }; }""")
-        check(w5api['out'] == ['true,true,', 'true,false,session', 'true,false,same', 'true,true,'] and w5api['spent'] == 1600 and w5api['cost'] == [800, 800] and '5連の予想の読み込み' in str(w5api['what']),
-              f'5連の 読み込み（財布の 口）：1レース目 800P・読み直し 0P・ふつうの 判定で 同じ レース 0P・同じ 枠に 別の レース 800P（履歴は「5連の予想の読み込み …」）（{w5api}）')
+        check(w5api['out'] == ['true,true,', 'true,false,session', 'true,false,same', 'true,true,'] and w5api['spent'] == 2000 and w5api['cost'] == [1000, 1000] and '5連の予想の読み込み' in str(w5api['what']),
+              f'5連の 読み込み（財布の 口）：1レース目 1,000P・読み直し 0P・ふつうの 判定で 同じ レース 0P・同じ 枠に 別の レース 1,000P（履歴は「5連の予想の読み込み …」）（{w5api}）')
         f1 = pS.evaluate("JSON.parse(localStorage.getItem('tengel.form'))")
         check(f1 == f0, f'第4.254版：5連の 入力の 中で 読んでも 判定の 入力（tengel.form）は かわらない（{f0.get("r")}R の まま）')
         pS.locator('#w5Edit .w5eh [data-w5back]').click(); pS.wait_for_timeout(500)

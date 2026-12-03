@@ -139,7 +139,7 @@ try:
             stage_click(pg, *pg.evaluate("() => TCCare.PUSHG.dp")); pg.wait_for_function("() => TCDrop.isOpen()", timeout=8000)
             pg.evaluate("() => { TCDrop._t.manual = true; TCDrop._t.rec = []; TCDrop._t.path = 5; }"); pg.evaluate(TICK, [0.8, None])
             pg.evaluate(GO, [seq_for(pg, wnt)])
-            pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * 60 >= TCDrop.state.ball.p.tin - 30"])      # コップに 入る 0.5秒 前から
+            pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * TCDrop.FPS >= TCDrop.state.ball.p.tin - 30 * TCDrop.RATE"])      # コップに 入る 0.5秒 前から
             pg.evaluate(HIDE, True); pg.wait_for_timeout(200)
             n = 0; N = int(round((0.5 + LEAD + (PCD[1 if calm else 0] if c == 7 else 0) + LEN[c] + 1.6) * 60)); lamp = []      # 入る →（激馬熱馬：プチュンと 真っ暗の 丸）→ 音 → 0.1秒 → 馬バレ（はげしい 間）→ 落ちつく（0.7秒）→ その あと 0.9秒
             for i in range(N):

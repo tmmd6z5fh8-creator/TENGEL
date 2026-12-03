@@ -10,12 +10,12 @@ WEB = LEGAL['web']
 EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'   # Appleの標準の利用規約（自分の規約を作ったら差しかえる）
 
 # ---- ポイントとApp内課金（まさちゃんの指定。第4.230版〈まさちゃん 2026/11/27 01:07〉から 値段は 税込で 持つ＝App Store の 日本の 値段・お客さんに 出る 値段） ----
-GIFT = 5000
-READ = 800      # 1レースの 読み込み（points.js の COST.read・COST.w5：第4.230版 400 → 800P）
-USE = [('レースの判定（画像の読み取りから記録まで）', '1レース800P'), ('単勝5連勝', '1レースごとに800P'),
+GIFT = 8000     # 第4.261版（まさちゃん 2026/12/03 21:15「初回プレゼントは5000Pから8000Pに変更して！」）：5,000 → 8,000P
+READ = 1000     # 1レースの 読み込み（points.js の COST.read・COST.w5：第4.230版 400 → 800P・第4.261版 800 → 1,000P）
+USE = [('レースの判定（画像の読み取りから記録まで）', '1レース1,000P'), ('単勝5連勝', '1レースごとに1,000P'),
        ('Pカスタム：記録できる券種を増やす', '1つ500P'), ('自分だけのマザーデータを作る', '1つ23,000P'),
        ('おもちゃの解放（お世話チャレンジ・TENGERカードバトル）', '1つ3,000P'),
-       ('着せ替え（壁紙）の解放', '1枚8,500〜13,500P'), ('トレーニングセンターのお世話トークン', '1個100P'),
+       ('着せ替え（壁紙）の解放', '1枚10,500〜15,500P'), ('トレーニングセンターのお世話トークン', '1個100P'),
        ('思い出フィギュア', '1体22,000P（幻の馬＆神様馬は36,000P）')]      # 第4.212版：アプリの 中の 値段と 同じ（points.js の COST・TOKEN_PACKS・kisekae/build_kisekae.py の PRICE・fig_app.js の PRICE）
 PACKS = [  # 製品ID（前の まま：App Store Connect の ID は かえられない）・参照名・表示名・説明・ポイント・税込（第4.230版：400・800・1,600・3,200P）
     ('jp.tengel.app.points500', 'ポイント400', '400ポイント', 'レースの判定などに使える400P', 400, 180),
@@ -35,7 +35,7 @@ yen = lambda y: f'{y:,}円'
 NAME = 'テンゲル｜競馬予想・オッズ判定'
 SUBTITLE = 'スクショで即判定。買い目と収支を記録'
 # 第4.258版：前の 文（【初回ダウンロードで5000Pプレゼント】… 1着→2着の …）で App Store Connect に「無効な文字」と 言われた → 記号（【】・→）を 使わない 文に した
-PROMO = ('初回ダウンロードで5000Pプレゼント！オッズ・距離・馬場のスクショを入れるだけで、レースを3つの層に判定。'
+PROMO = ('初回ダウンロードで8000Pプレゼント！オッズ・距離・馬場のスクショを入れるだけで、レースを3つの層に判定。'
          '1着・2着のゾーンと馬番、3着まで一発で。単勝5連勝や収支の記録も、このアプリひとつで。')
 PROMO_NG = '【】→'   # プロモーション用テキストに 入れない 記号
 DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！】
@@ -110,7 +110,7 @@ REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or r
 No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. For adults (18+); the first-launch notice (confirmed with 「はじめる」) says betting is 20+ in Japan, play responsibly, nothing is sold, no profit is promised.
 
 Points (in-app currency, never convertible to money):
-- 5,000 on first launch. Reading a race (5-race picks: per race): 800. Unlocks: record bet types 500, data slots 23,000, themes 8,500-13,500, the two mini games 3,000 each, care tokens 100 each, 3D memory figures 22,000/36,000. The built-in reference data shows percentages only.
+- 8,000 on first launch. Reading a race (5-race picks: per race): 1,000. Unlocks: record bet types 500, data slots 23,000, themes 10,500-15,500, the two mini games 3,000 each, care tokens 100 each, 3D memory figures 22,000/36,000. The built-in reference data shows percentages only.
 - Sold as consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks give points.
 - Points, unlocks and records stay on the device (the app warns that deleting it erases them). Keychain markers, the system uptime and the Date header of an App Store lookup stop gifts and bonuses being re-granted.
 - Non-consumables: 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; offered only while the user owns neither). 「購入を復元」 restores them.
@@ -209,6 +209,7 @@ ANSWERS = {
     '先に決めること': [
         'App Storeで選べる価格：日本の 値段は 50円から 2,000円までは 10円きざみ・100円から 1万5,000円は 100円きざみ → 第4.230版（まさちゃん 11/27 01:17「確実な単価にしていいよ！」）で 選べる 値段に した（176・352・704・1,408円 → 180・350・700・1,400円・3,150円 → 3,200円）。アプリの 画面は App Store の 値段を そのまま 出す',
         '第4.230版（まさちゃん 11/27 01:07・01:17・01:18）：パック 180・350・700・1,400円で 400・800・1,600・3,200P／サブスク 1,250・1,950・3,200円で 3,800・7,600・12,500P／読み込みは 1レース 800P（単勝5連勝も 1レースごとに 800P）。紹介の 動画（CM第7弾：「初回 1500P」「1レース200P」「5レースまとめて200P」「通常購入：500P 176円（税込）から」「サブスクはボーナスつき」）と 画面写真の 値段は 前の まま → 出す 前に 作り直す',
+        '第4.261版（まさちゃん 12/03 21:15）：初回プレゼント 8,000P・読み込みは 1レース 1,000P（単勝5連勝も 1レースごとに 1,000P）・ポイントで 解放する 壁紙 10,500〜15,500P（16枚 ぜんぶ ＋2,000P）。プロモーション用テキスト・説明文・審査への メモの 値段も 新しく した（App Store Connect の 文も 貼り直す）',
         'ポイントの期限：審査3.1.1で「買ったポイントは期限切れにできない」。説明文は「購入したポイントは期限なし・サブスクで届いたポイントは30日」にしてある',
         '紹介特典：作り方（サーバー／Appleのオファーコード）と審査3.1.1に合うかを確かめてから、プロモーション用テキストに入れる',
         '結果確認のお知らせ：ローカル通知だけ（プッシュ通知の権限・サーバーは使わない）。App Store Connect の「アプリのプライバシー」はデータ収集なしのまま',

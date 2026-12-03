@@ -89,7 +89,7 @@ KW = L7.KEYWORDS.split(',')
 check(KW == ['3連単', '三連単', '万馬券', '回収率', 'オッズ分析', 'データ分析', '競馬アプリ', '穴狙い', '牧場', '育成', '馬', 'カードゲーム'] and len(L7.KEYWORDS) <= 100
       and [f[4] for f in L7.FIELDS if f[1] == 'キーワード'] == ['chars'] and rows.get(('バージョン 1.0', 'キーワード')) == L7.KEYWORDS,
       f'キーワード：まさちゃんが 足した 4つ（牧場・育成・馬・カードゲーム）を 入れた 12こ・{len(L7.KEYWORDS)}/100文字（App Store Connect の 画面は 文字数）')
-check(not any(c in L7.PROMO for c in '【】→') and L7.PROMO.startswith('初回ダウンロードで5000Pプレゼント！') and len(L7.PROMO) <= 170
+check(not any(c in L7.PROMO for c in '【】→') and L7.PROMO.startswith('初回ダウンロードで8000Pプレゼント！') and len(L7.PROMO) <= 170
       and rows.get(('バージョン 1.0', 'プロモーション用テキスト')) == L7.PROMO and L7.check()['プロモーション用テキスト'][0] == len(L7.PROMO),
       f'プロモーション用テキスト：記号の【】と→を 使わない 文（{len(L7.PROMO)}/170文字・「無効な文字」の エラーが 出た ため）')
 

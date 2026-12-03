@@ -167,7 +167,7 @@ def load_form(pg, f):
     pg.reload(); pg.wait_for_timeout(1800); gate(pg); pg.wait_for_timeout(600); hide(pg, True)
 
 
-def new_ctx(b):
+def new_ctx(b, hide_fab=None):
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, color_scheme='light', locale='ja-JP', timezone_id='Asia/Tokyo')
     mk = {}
 
@@ -180,7 +180,7 @@ def new_ctx(b):
     ctx.add_init_script(FAKE)
     # 第4.170版：右の 丸い ボタン（推し馬・トレーニングセンター・思い出フィギュア＝#fabCol）と 作戦会議・着せ替え（#planBtn・#kiseBtn）は 画面に 止まって いる（第4.168版）ので、
     #   カードの 写真に 重なる。HIDE_FAB=1 で かくして 撮る（下の 帯・タブの 写真 など ボタンも 見せたい ときは つけない）
-    if os.environ.get('HIDE_FAB') == '1':
+    if (os.environ.get('HIDE_FAB') == '1') if hide_fab is None else hide_fab:
         ctx.add_init_script("document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#fabCol,#planBtn,#kiseBtn{display:none!important}'; document.head.appendChild(s); });")
     ctx.route('**/__native/autobackup.json', lambda route: route.fulfill(status=404, body='not found'))
     return ctx
@@ -220,6 +220,11 @@ try:
         f.locator('[data-k=p3]').dispatch_event('input'); pg.wait_for_timeout(300)
         f.locator('[data-act=rsave]').click(); pg.wait_for_timeout(1500)
         if pg.locator('#fxOv').count(): pg.evaluate("TengelFx.close()"); pg.wait_for_timeout(500)
+        # 第4.261版：記録タブの 一覧は「今の 月」。撮る 日が レースの 月（11月）より 後だと、結果を 決めた 記録が 一覧に 出ない ので、レースの 年・月に して から 行を 開く
+        if not pg.locator('#recList .rsvf').count():
+            pg.select_option('#v-rec select[data-ym=y]', F9['date'][:4]); pg.wait_for_timeout(400)
+            pg.locator(f'#v-rec button[data-ym=m][data-v="{int(F9["date"][5:7])}"]').click(); pg.wait_for_timeout(600)
+            pg.locator(f'#recList .lrow[data-id="{bid}"] .lmain').click(); pg.wait_for_timeout(600)
         f = pg.locator('#recList .rsvf')
         f.locator('[data-k=payout][data-t="馬単"]').fill('2280'); f.locator('[data-k=payout][data-t="馬単"]').dispatch_event('input'); pg.wait_for_timeout(200)
         if f.locator('[data-k=payout][data-t="3連単"]').count():   # 3連単も 当たり（6→7→2）：回収額を 入れて おく（実測・回収の 写真が 「的中なのに 回収 0」に ならない ように）
@@ -345,7 +350,8 @@ try:
         pg.evaluate("() => { try { localStorage.removeItem('tengel.bulkgrid'); } catch (e) {} }")
         ctx.close()
         # ---- アップデート：App Storeに 新しい版（1.1）・新しい データが ある とき ----
-        ctx2 = new_ctx(b)
+        #   第4.261版：上の 帯は 本物の とおり（3段目の フレンド・作戦会議・着せ替えも 見せる：HIDE_FAB でも かくさない。お知らせは その 下）
+        ctx2 = new_ctx(b, hide_fab=False)
         p2 = ctx2.new_page(); p2.on('pageerror', lambda e: errs.append('UPD ' + str(e)))
         p2.add_init_script("if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('tengel.form', %s); }" % json.dumps(json.dumps(F9, ensure_ascii=False)))
         p2.goto(BASE + '/OLDAPP/'); p2.wait_for_timeout(1800); gate(p2); p2.wait_for_timeout(4200); hide(p2, True)
