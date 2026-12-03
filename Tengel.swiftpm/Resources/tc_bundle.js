@@ -1524,7 +1524,7 @@ const TCCare = (() => {
   
   
 
-  let g = null, G0 = null, HO = null, BR = null, O = {}, rnd = Math.random, apple = null, carrot = null, carrotG = null, bucket = null, BANNER = null, PROPS = null, appleG = null, PROPG = null;      
+  let g = null, G0 = null, G1 = null, HO = null, BR = null, O = {}, rnd = Math.random, apple = null, carrot = null, carrotG = null, bucket = null, BANNER = null, PROPS = null, appleG = null, PROPG = null;      
   const FRONT = { x: 526, y: 1372 };          
   function front() {                          
     let y = FRONT.y; while (y > 960 && TCHorse.scaleAt(HO, y) * 1.8 > 0.47 * W) y -= 8; return { x: FRONT.x, y, big: y < FRONT.y };      
@@ -2928,7 +2928,7 @@ const TCCare = (() => {
   
   
   
-  const REC = (() => {
+  function mkRec() {
     const C2 = typeof CanvasRenderingContext2D !== 'undefined' ? CanvasRenderingContext2D.prototype : null;
     const out = { ok: false, off: false, stat: { frames: 0, drawn: 0, same: 0, hidden: 0, forced: 0, bad: 0, notes: [] }, begin: null, end: null, dirty: () => { }, resync: () => { }, check: () => { }, last: () => null };
     if (!C2 || typeof document === 'undefined') return out;
@@ -3044,31 +3044,53 @@ const TCCare = (() => {
     Object.defineProperty(out, 'checks', { get() { return chk ? chk.cmp : 0; } });
     out.ok = FN.length > 20 && iFont >= 0;
     return out;
-  })();
+  }
+  
+  
+  
+  
+  const REC = mkRec(), REC2 = mkRec();
+  
   function post(t, hide) {
+    if (!G1 || ONE.on) { if (ONE.on && G1 && !ONE.clr) { ONE.clr = true; try { G1.setTransform(1, 0, 0, 1, 0, 0); G1.clearRect(0, 0, G1.canvas.width, G1.canvas.height); } catch (e) {   } REC2.dirty(); } layer(REC, G0, 0, t, hide); return; }
+    ONE.clr = false; TOPC = coolTop();
+    layer(REC, G0, 1, t, hide);
+    layer(REC2, G1, 2, t, hide);
+  }
+  const ONE = { on: false, clr: false };             
+  
+  
+  let TOPC = false;
+  const coolTop = () => !!G1 && !ONE.on && !(S.push || S.chooser || S.ask || S.askOut);
+  function layer(R, G, part, t, hide) {
     let rec = null;
-    if (REC.ok && !REC.off && G0) { try { rec = REC.begin(G0, hide); } catch (e) { REC.ok = false; rec = null; } }
-    if (!rec) { g = G0; REC.resync(); paint(t); return; }      
+    if (R.ok && !R.off && !REC.off && G) { try { rec = R.begin(G, hide); } catch (e) { R.ok = false; rec = null; } }      
+    if (!rec) { g = G; R.resync(); try { paint(t, part); } finally { g = G0; } return; }      
     let bad = false;
     g = rec;
-    try { paint(t); REC.end(); } catch (e) { bad = true; }
+    try { paint(t, part); R.end(); } catch (e) { bad = true; }
     g = G0;
     if (bad) {                                         
-      REC.ok = false;
-      try { for (let i = 0; i < 64; i++) G0.restore(); } catch (e) {   }      
-      paint(t);
+      R.ok = false;
+      try { for (let i = 0; i < 64; i++) G.restore(); } catch (e) {   }      
+      g = G; try { paint(t, part); } finally { g = G0; }
     }
   }
-  function paint(t) {
+  
+  function paint(t, part) {
     const cs = S.cs || O.cs || 1; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(cs, 0, 0, cs, 0, 0);      
     g.lineJoin = 'round'; g.lineCap = 'round';
-    drawBanner(t);
-    drawCare(t);
-    drawUI(t);
-    drawPush(t);
-    drawVInfo(t);
-    drawChooser(t);
-    drawAsk(t);
+    if (part !== 2) {
+      drawBanner(t);
+      drawCare(t);
+      drawUI(t, part === 1 && TOPC);
+      drawPush(t);
+      drawVInfo(t);
+      drawChooser(t);
+      drawAsk(t);
+    }
+    if (part === 1) return;
+    if (part === 2 && TOPC) drawCools(t);
     
     if (S.hand) {
       const hs = S.hand, f = toS(S.finger || [W / 2, H / 2]);
@@ -3219,7 +3241,7 @@ const TCCare = (() => {
       label(txt, W / 2, cy0 + 38, 40, '#fff8ea'); g.restore();
     }
   }
-  function drawUI(t) {
+  function drawUI(t, noCool) {      
     
     const gx = 26, gy = 34, gw = 600, gh = 126;
     panel(gx, gy, gw, gh, 24);
@@ -3290,24 +3312,14 @@ const TCCare = (() => {
       g.restore();
       label(txt, x, y + r + 34, 30, '#fff8ea', 'rgba(60,35,15,0.85)', 7);
       
-      if (k === 'pet' && t < S.coolUntil) {
-        const rem = (S.coolUntil - t) / RULE.cool;
-        g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.closePath(); g.fill();
-        g.strokeStyle = '#ff9cbc'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.stroke(); g.restore();
-        label(String(Math.ceil(S.coolUntil - t)), x, y + 2, 54, '#ffffff', 'rgba(60,35,15,0.9)', 8);
-      }
+      if (k === 'pet' && t < S.coolUntil && !noCool) coolRing(t, x, y, r, S.coolUntil, '#ff9cbc');
       if (k === 'clean' && S.phase === 'idle' && !S.demo) {          
         if (!canClean()) {
           g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore();
           if (S.trashIn > 0) label(`あと${Math.ceil(S.trashIn / 60)}分`, x, y + 2, 34, '#ffffff', 'rgba(60,35,15,0.9)', 7);
         } else { const bs = 1 + 0.07 * Math.sin(tq(t, 7.5) * 2.2); g.save(); g.translate(x + 48, y - 48); g.scale(bs, bs); g.fillStyle = '#e5484d'; g.beginPath(); g.arc(0, 0, 19, 0, TAU); g.fill(); g.strokeStyle = '#fff8ec'; g.lineWidth = 4; g.stroke(); g.restore(); label('！', x + 48, y - 47, 28, '#ffffff'); }
       }
-      if (k === 'call' && t < S.callCoolUntil) {
-        const rem = (S.callCoolUntil - t) / RULE.cool;
-        g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.closePath(); g.fill();
-        g.strokeStyle = '#8fd0ff'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.stroke(); g.restore();
-        label(String(Math.ceil(S.callCoolUntil - t)), x, y + 2, 54, '#ffffff', 'rgba(60,35,15,0.9)', 8);
-      }
+      if (k === 'call' && t < S.callCoolUntil && !noCool) coolRing(t, x, y, r, S.callCoolUntil, '#8fd0ff');      
       if (k === 'pet' && S.readyPop != null) { const q = (t - S.readyPop) / 0.6; if (q < 1) { g.save(); g.strokeStyle = `rgba(255,156,188,${0.7 * (1 - q)})`; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r + 8 + 26 * easeOut(q), 0, TAU); g.stroke(); g.restore(); } }
     });
     
@@ -3324,6 +3336,21 @@ const TCCare = (() => {
       g.restore();
       label(B.name, B.x, B.y + r + 34, 30, '#fff8ea', 'rgba(60,35,15,0.85)', 7);
     }
+    g.restore();
+  }
+  
+  function coolRing(t, x, y, r, until, col) {
+    const rem = (until - t) / RULE.cool;
+    g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.closePath(); g.fill();
+    g.strokeStyle = col; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.stroke(); g.restore();
+    label(String(Math.ceil(until - t)), x, y + 2, 54, '#ffffff', 'rgba(60,35,15,0.9)', 8);
+  }
+  
+  function drawCools(t) {
+    const pk = pushK(t); if (pk > 0.99) return;
+    g.save(); g.globalAlpha *= 1 - pk;
+    if (t < S.coolUntil) coolRing(t, BTN.pet[0], BTN.pet[1], BTN_R, S.coolUntil, '#ff9cbc');
+    if (t < S.callCoolUntil) coolRing(t, BTN.call[0], BTN.call[1], BTN_R, S.callCoolUntil, '#8fd0ff');
     g.restore();
   }
   function drawFx(t) {
@@ -3429,7 +3456,7 @@ const TCCare = (() => {
   async function init(o) {
     O = Object.assign({ cs: 1, tod: 'morning', stageNo: 5 }, o); HO = o.horse; BR = o.brain; rnd = o.rnd || Math.random;
     if (O.banTop) BAN_TOP = O.banTop;
-    g = G0 = o.canvas.getContext('2d'); S.on = true;      
+    g = G0 = o.canvas.getContext('2d'); G1 = o.top ? o.top.getContext('2d') : null; S.on = true;      
     apple = new Image(); apple.src = AP('tc_items/tc_item_apple.webp'); try { await apple.decode(); } catch (e) { }
     bucket = new Image(); bucket.src = AP('tc_items/tc_item_bucket.webp'); try { await bucket.decode(); } catch (e) { }      
     PROPG = null; appleG = null;      
@@ -3476,7 +3503,7 @@ const TCCare = (() => {
     
     lotFx: () => { const t = S.lastT || 0; return !!S.fxHold || (S.lotT != null && t - S.lotT < 1.4) || S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue') && t - f.t0 < (f.dur || 0) + 0.2); },
     cheer: () => { const t = S.lastT || 0, w = (HO && P('withers')) || (BR ? [BR.x, BR.y - 160] : [W / 2, H / 2]), q = (HO && P('poll')) || w; fx({ k: 'burst', t0: t, w: [w[0], w[1]] }); fx({ k: 'kira', t0: t + 0.15, w: [q[0], q[1] - 30] }); },
-    view: () => S.zoom, get on() { return S.on; }, S, DEMOS, RULE, REC, vinfoRows, vinfoBox: () => { const im = BANNER; if (!S.ban || !S.vinfo || !im || !im.naturalWidth || !bannerVisible()) return null; return Object.assign(vinfoRect(), { banTop: BAN_TOP, banH: BAN_W * im.naturalHeight / im.naturalWidth, banW: BAN_W, gauge: [26, 34, 600, 126] }); } };
+    view: () => S.zoom, get on() { return S.on; }, S, DEMOS, RULE, REC, REC2, ONE, get layers() { return !!G1; }, _topc: () => TOPC, vinfoRows, vinfoBox: () => { const im = BANNER; if (!S.ban || !S.vinfo || !im || !im.naturalWidth || !bannerVisible()) return null; return Object.assign(vinfoRect(), { banTop: BAN_TOP, banH: BAN_W * im.naturalHeight / im.naturalWidth, banW: BAN_W, gauge: [26, 34, 600, 126] }); } };
 })();
 
 ;
@@ -6424,7 +6451,7 @@ const TCApp = (() => {
   }
 
   
-  let ov = null, stage = null, cvGL = null, cvOv = null, cvFx = null, field = null, gl = null, built = false;
+  let ov = null, stage = null, cvGL = null, cvOv = null, cvTop = null, cvFx = null, field = null, gl = null, built = false;
   let HO = null, BR = null, horseKey = '', raf = 0, running = false, tBase = 0, lastT = null, lastDraw = 0, nextTick = 0, later = [], busy = false;
   let buying = false;                                 
   
@@ -6477,7 +6504,7 @@ const TCApp = (() => {
 #tcOv .tcst{position:relative;flex:none;overflow:hidden;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 24px rgba(0,0,0,.35)}
 #tcOv .tcst canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #tcOv .tchs{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:10px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation;transform-origin:0 0}
-#tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}
+#tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}#tcOv .tcst .tcup{pointer-events:none}
 #tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:80%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
 #tcOv .tcmsg.on{opacity:1}
 #tcOv .tcld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff8ec;font:700 16px "BIZ UDPGothic",sans-serif;background:#2a1d12;z-index:40}
@@ -6490,10 +6517,10 @@ const TCApp = (() => {
       + `<span class="tcsp"></span>`
       + (testOn() ? TCTest.head() : '')          
       + `<span class="tctk" hidden></span><button type="button" class="tcsd" data-tc="snd" aria-label="音"></button></div>`
-      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
+      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><canvas class="tcup"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
       + `<button type="button" class="tchs" data-tc="hname" aria-label="馬の 名前の 看板" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
-    stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvFx = ov.querySelector('.tcfx');
+    stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvTop = ov.querySelector('.tcst .tcup'); cvFx = ov.querySelector('.tcfx');      
     hsBtn = ov.querySelector('.tchs');      
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
@@ -6538,7 +6565,7 @@ const TCApp = (() => {
     
     const dpr = Math.min(window.devicePixelRatio || 1, 3) * GOV.q;
     const pw = Math.round(w * dpr), ph = Math.round(pw * H / W);
-    for (const c of [cvGL, cvOv, cvFx]) if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; mustDraw = 3; }      
+    for (const c of [cvGL, cvOv, cvTop, cvFx]) if (c && (c.width !== pw || c.height !== ph)) { c.width = pw; c.height = ph; mustDraw = 3; }      
     if (window.TCCare && TCCare.S) TCCare.S.cs = pw / W;
     return pw / W;
   }
@@ -7366,7 +7393,7 @@ const TCApp = (() => {
   function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      
   function resume() {
     if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
-    mustDraw = 3; if (window.TCCare && TCCare.REC) TCCare.REC.dirty();      
+    mustDraw = 3; if (window.TCCare && TCCare.REC) { TCCare.REC.dirty(); if (TCCare.REC2) TCCare.REC2.dirty(); }      
   }
 
   
@@ -7385,7 +7412,7 @@ const TCApp = (() => {
     accrue(tnow());
     if (window.TCDrop) TCDrop.load().catch(() => { });      
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
-    await TCCare.init({ horse: HO, brain: BR, canvas: cvOv, cs, tod: tod(), bg: st.visit ? fieldName() : '', stageNo: stageL(st.lv),
+    await TCCare.init({ horse: HO, brain: BR, canvas: cvOv, top: cvTop, cs, tod: tod(), bg: st.visit ? fieldName() : '', stageNo: stageL(st.lv),
       lottery, onPrize, onEvent: onCareEvent, banTop: 290, dropX: 726, hiX: 580, hiY: 204, points: walletTotal, onHelp: () => { if (window.TCGuide) TCGuide.open(stage, { anim: true }); },
       onBuy: () => { if (!window.TCBuy || !buyShow()) return false; TCBuy.open(stage, BUY); return true; },      
       stockMax: TOKEN_MAX, bulk: !!st.bulk, onBulk: v => { st.bulk = !!v; touch(); save(); }, onPush: on => { st.push = !!on; touch(); save(); },
