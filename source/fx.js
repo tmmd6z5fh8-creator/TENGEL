@@ -366,7 +366,9 @@
       if (c.state !== 'running' && c.resume) { try { const p = c.resume(); if (p && p.catch) p.catch(() => { }); } catch (e) { /* なし */ } }
       const t0 = c.currentTime;
       setTimeout(() => {
-        if (document.hidden || get(w) !== c || !used(w) || c.state === 'closed') return;
+        // 第4.259版：止めて いる 間（hushed：さわって すぐ アプリが うしろへ・画面が かくれた・pagehide）は、止まって いるのは わざと → 作り直さない
+        //   （前は さわった 0.7秒 以内に 止めると、ここで「出口が 動かない」と 見て 新しい 出口を 作り、止めた はずの 出口が 動いて いた）
+        if (hushed || document.hidden || get(w) !== c || !used(w) || c.state === 'closed') return;
         if (c.state === 'running' && c.currentTime > t0 + 0.2) return;      // 動いて いる
         const n = Date.now(); w.fix = w.fix.filter(t => n - t < 60000);
         if (w.fix.length >= 3) return;

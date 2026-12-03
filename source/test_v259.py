@@ -31,6 +31,8 @@ check("if (tapTo(c, 0, SHUT)) w.qt = setTimeout(stop, HOLD); else stop();" in fx
       and "function unhush() { hushed = false; L.forEach(w => { clearTimeout(w.qt); w.qt = 0; const c = get(w); if (c && c.state !== 'closed') tapTo(c, 1, OPEN); }); }" in fx
       and "function wake() { if (document.hidden) return; unhush();" in fx and "if (hushed && !document.hidden) { unhush(); backT = -1e9; L.forEach(probe); return; }" in fx,
       'fx.js：止める（quiet）＝ 元栓を 0.012秒で しめて 0.15秒 あとに 止める・止める 前に もどれば 止めない・もどったら 元栓を 0.15秒で 開ける')
+check("if (hushed || document.hidden || get(w) !== c || !used(w) || c.state === 'closed') return;" in fx,
+      'fx.js：止めて いる 間（さわって 0.7秒 以内に アプリが うしろへ・pagehide）は 出口を 作り直さない（止まって いるのは わざと：test_v238 の ③ で 0.4秒 あとも 止まった まま）')
 for f in ('tc/tc_app.js', 'cb/cb_app.js'):
     s = open(f, encoding='utf8').read()
     check('window.AudioContext || window.webkitAudioContext' in s and 'TengelAudioWake.watch(' in s, f'{f}：出口は window.AudioContext で 作る（＝元栓つき）・TengelAudioWake に 知らせて いる')
