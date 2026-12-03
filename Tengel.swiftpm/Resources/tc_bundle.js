@@ -5427,6 +5427,10 @@ const TCDrop = (() => {
   const NAME = ['白', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'];
   const RB = c => c >= 6;                             
   const FLY = 0.36;                                   
+  
+  
+  
+  const RATE = 1.4, FPS = 60 * RATE;                  
   const BEAT = 0.1, LONG_GAP = 0.3;                   
   const BEAT_ON = 0.06, WEAK = 0.1;                   
   const WIN_AT = 0.05, LEAD = 0.1;                    
@@ -5745,7 +5749,7 @@ const TCDrop = (() => {
 
   
   function ballAt(b, u) {                              
-    const p = b.p, f = u * 60, i = Math.floor(f);
+    const p = b.p, f = u * FPS, i = Math.floor(f);
     if (i >= p.n - 1) return null;
     const q = f - i, a = p.f, j = 3 * i;
     return { x: lerp(a[j], a[j + 3], q) / 10, y: lerp(a[j + 1], a[j + 4], q) / 10, r: lerp(a[j + 2], a[j + 5], q), f };
@@ -5980,7 +5984,7 @@ const TCDrop = (() => {
     }
     const b = S.ball;
     if (b) {
-      const u = S.t - b.t0, f = u * 60, p = b.p;
+      const u = S.t - b.t0, f = u * FPS, p = b.p;
       while (b.hi < p.h.length && p.h[b.hi][0] <= f) {                              
         const hh = p.h[b.hi++], gain = clamp(0.22 + hh[3] / 95, 0.22, 1);
         if (hh[1] === 0) { se('dp_peg' + (1 + hh[2] % 3), gain); S.fx.push({ k: 'peg', t0: S.t, i: hh[2], a: gain }); }
@@ -5989,7 +5993,7 @@ const TCDrop = (() => {
       if (b.inT == null && f >= p.tin) ballIn(b);
       if (f >= p.n - 1) S.ball = null;
     }
-    S.old = S.old.filter(q => (S.t - q.t0) * 60 < q.p.n - 1);
+    S.old = S.old.filter(q => (S.t - q.t0) * FPS < q.p.n - 1);
     S.fx = S.fx.filter(q => S.t - q.t0 < 0.7);
     if (S.lcd && S.lcd.off != null && S.t - S.lcd.off > 0.4) S.lcd = null;
   }
@@ -6048,7 +6052,7 @@ const TCDrop = (() => {
     for (const b of S.old.concat(S.ball ? [S.ball] : [])) {
       const q = ballAt(b, t - b.t0);
       if (q) {
-        const u = t - b.t0, hop = 1 + 0.1 * Math.sin(Math.PI * clamp(u / 0.34, 0, 1));      
+        const u = t - b.t0, hop = 1 + 0.1 * Math.sin(Math.PI * clamp(u * RATE / 0.34, 0, 1));      
         drawBall(q.x, q.y, q.r, hop, 1); drawFront(q.x, q.y, D.ball.r * hop + 8);
       }
     }
@@ -6157,7 +6161,7 @@ const TCDrop = (() => {
   }
   T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      
 
-  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
+  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, RATE, FPS, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
     _t: T, get state() { return S; }, get data() { return D; },
     tap: what => !!act(what),                          
     
