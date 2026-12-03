@@ -590,7 +590,7 @@ button.num:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
           <input type="file" id="ocrFile" accept="image/*" multiple hidden>
           <span class="small muted" id="ocrHint">単勝・複勝と3連単人気順のスクショを1〜3枚</span>
         </div>
-        <p class="small muted ocrnote" id="ocrNote" hidden>※ 締切済みのレース（発走時刻をすぎている・画面に「締切」などがある）は、買い目の予約と結果の記録はできないよ。読み込みの 200P は使うよ（「締切済みレース」として記録タブに残るよ）</p>
+        <p class="small muted ocrnote" id="ocrNote" hidden>※ 買い目の予約は、発走時刻の1分後までだよ。締切済みのレース（発走時刻の1分後をすぎている・画面に「締切」などがある）は、買い目の予約と結果の記録はできないよ。読み込みの 200P は使うよ（「締切済みレース」として記録タブに残るよ）</p>
         <div id="ocrMsg"></div>
         <div class="fields" style="margin-top:12px">
           <div class="f s3"><label for="fVenue">開催場</label><input id="fVenue" list="venues" value="大井" autocomplete="off"></div>
@@ -734,7 +734,9 @@ const CRate = () => (NATIVE_APP && window.TengelCustomRate) || null;
 const Native = () => (NATIVE_APP && window.TengelNative) || null;
 // App Store版（第3弾）：的中ボタン（fx.js）
 const Fx = () => (NATIVE_APP && window.TengelFx) || null;
-function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms); }
+// 第4.259版：知らせ（#toast）を 消す 時計は 1つ（要素に 持つ：t._tm）。前は 知らせを 出す 関数ごとに 時計が あって（src.html・points_ui.js・pwa_ui.js・kisekae.js・bcx.js・old_reset.js）、
+//   前の 知らせの 時計が あとから 出た 知らせを 早く 消して いた（予約の あとの「ミッション：記録 ○レース目」の 時計が、すぐ あとの 知らせを 0.7秒で 消した）
+function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(() => { t.hidden = true; }, ms); }
 
 
 // ===== state =====
@@ -2105,8 +2107,22 @@ function closedOf(f, d) {
   // レースの 時刻は 日本時間（端末の 時間帯に よらない。お知らせの fireAt と 同じ +09:00）。発走時刻が ないときは その日の 終わりまで 締切前と みなす
   const when = t ? Date.parse(`${day}T${t}:00+09:00`) : Date.parse(`${day}T23:59:59+09:00`) + 1000;
   if (!isFinite(when)) return null;
-  return now.getTime() >= when ? { by: 'time', id, at: now.toISOString(), start: t || '' } : null;
+  // 第4.259版：発走時刻の 1分後 まで（RSV_GRACE）は 締切済みに しない（予約できる）
+  return now.getTime() >= when + (t ? RSV_GRACE : 0) ? { by: 'time', id, at: now.toISOString(), start: t || '' } : null;
 }
+// 第4.259版（まさちゃん 2026/12/03 12:43「読み込んで出走時間を超えたら買い目予約できなくなってる？ なってた場合は、出走時間の1分後までは買い目予約できるようにして！
+//   あと、買い目予約の注意書きにも載せて！」）：買い目の 予約は 発走時刻の 1分後 まで。前は 読み込んだ ときに 発走時刻を すぎて いたら 締切済み だった。
+//   読み込んだ とき（closedOf）だけ で なく、予約を 押した とき（lateOf）も 見る：先に 読み込んで おいた きょうの レースも、発走時刻の 1分後を すぎたら 予約・予約し直しは できない
+//   （前は 発走の 前に 読み込んで おけば、レースの あとでも 予約できた）。見るのは 日付が きょうの レース だけ（入力に 前の 日の 日付が 残って いる 読み込みを まちがえない）
+const RSV_GRACE = 60 * 1000;
+function lateOf(f) {
+  const id = formRaceId(f); if (!id || f.date !== todayJST() || !/^\d{2}:\d{2}$/.test(f.start || '')) return null;
+  const now = new Date(), when = Date.parse(`${f.date}T${f.start}:00+09:00`);
+  return isFinite(when) && now.getTime() >= when + RSV_GRACE ? { by: 'time', id, at: now.toISOString(), start: f.start, late: true } : null;
+}
+// 予約できる 時刻（発走の 1分後）。発走時刻が ない ときは ''
+const rsvUntil = start => { const m = /^(\d{2}):(\d{2})$/.exec(start || ''); if (!m) return ''; const v = (+m[1] * 60 + +m[2] + 1) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
+const rsvLimitLine = start => (rsvUntil(start) ? `予約できるのは発走 ${esc(start)} の1分後（${rsvUntil(start)}）までだよ` : '予約できるのは発走時刻の1分後までだよ');
 const closedWhy = c => !c ? '' : c.by === 'kw' ? `画面に「${c.word}」` : c.start ? `発走 ${c.start} をすぎている` : '前の日のレース';
 const formClosed = () => NATIVE_APP && st.form.closed && st.form.closed.id && st.form.closed.id === formRaceId(st.form) ? st.form.closed : null;
 // 締切済みの レースを 記録タブの「締切済みレース」に 入れる（判定が 出た ときに 1回だけ。予約・記録ずみの レースには 何も しない）
@@ -2118,7 +2134,7 @@ async function saveClosedRace(J) {
   const now = new Date().toISOString(), f = st.form;
   const rsv = { state: 'closed', at: now, by: c.by, word: c.word || '', key: [f.date, (f.rname || '').trim(), f.dist, f.start].join('|'), start: f.start || '' };
   const doc = { ...raceBase(J), judgeText: buildText(J), types: [], amt: {}, stake: null, payout: null, other: '', buyZ: [], p1: null, p2: null, p3: null, n1: null, n2: null, n3: null, rsv, note: '', createdAt: now, updatedAt: now };
-  try { await writeBet(J.id, doc, true); toast(`${J.venue}${J.x.r}R は締切済みのレースなので「締切済みレース」に入れたよ`, 3600); renderResult(); }
+  try { await writeBet(J.id, doc, true); toast(c.late ? `発走 ${c.start} の1分後を過ぎたので予約できないよ。${J.venue}${J.x.r}R は「締切済みレース」に入れたよ` : `${J.venue}${J.x.r}R は締切済みのレースなので「締切済みレース」に入れたよ`, c.late ? 4200 : 3600); renderResult(); }
   catch (e) { closedSaving = null; writeErr(e); }
 }
 // 馬の 名前（第4.170版）：見えない 制御の 字と 改行を とる・前後の 空白を とる・18字まで（絵文字の 途中では 切らない）
@@ -2944,7 +2960,7 @@ function renderRsvCard(J, force) {
     h += `<div class="rsvst"><span class="stc ${done ? (jd && jd.state === '的中' ? 'hit' : 'skip') : 'wait'}">${done ? '結果を記録ずみ' + (jd ? '（' + jd.state + '）' : '') : '予約ずみ（結果待ち）'}</span><span>${done ? '' : notifyLine(rs.start)}</span></div>`;
     h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認（${esc((rs.types || []).join('・'))}）</summary>${betListHTML(rs.bets, rs.types, jd)}</details>`;
     h += `<div class="row" style="margin-top:10px">${done ? '<button class="btn" type="button" data-rsv="result">記録を見る（記録タブ）</button>' : '<button class="btn primary" type="button" data-rsv="result">結果を入れる（記録タブ）</button>' + (cl ? '' : '<button class="btn" type="button" data-rsv="redo">選び直して予約し直す</button>') + '<button class="btn ghost" type="button" data-rsv="cancel">予約を消す</button>'}</div>`;
-    if (!done) h += cl ? `<p class="rsvnote">締切済みのレース（${esc(closedWhy(formClosed()))}）だから、予約し直しはできないよ。予約した買い目のまま、結果は記録タブで入れてね。</p>` : `<p class="rsvnote">読み直して馬を選び直したら「予約し直す」で上書きするよ（同じレースは1つ・ポイントは使わないよ）。</p>`;
+    if (!done) h += cl ? `<p class="rsvnote">締切済みのレース（${esc(closedWhy(formClosed()))}）だから、予約し直しはできないよ。予約した買い目のまま、結果は記録タブで入れてね。</p>` : `<p class="rsvnote">読み直して馬を選び直したら「予約し直す」で上書きするよ（同じレースは1つ・ポイントは使わないよ）。予約し直しも発走時刻の1分後までだよ。</p>`;
     card.innerHTML = h; return;
   }
   if (formClosed() && !(rs && (rs.state === 'reserved' || rs.state === 'done'))) {   // 第4.116版：締切済み（予約ずみ・記録ずみの レースは そのまま）
@@ -2961,7 +2977,7 @@ function renderRsvCard(J, force) {
   h += d.lines.length ? `<div class="rlines">${d.lines.map((l, i) => rsvLineHTML(J, d, l, i, labs[i])).join('')}</div>`
     : `<p class="rempty">＋で 券種の 行を 足してね。足した 行は、推奨（${esc(J.set.map((z, i) => `第${i + 1} ${z.label}`).join('・'))}）の 順に、推奨ゾーンの 馬が 全部 選ばれた 形で 出るよ。</p>`;
   h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認${total ? `（${esc(built.types.join('・'))}）` : ''}</summary>${total ? betListHTML(built.bets, built.types) : '<p class="small muted">行を 足して 馬を 選ぶと、ここに組が出るよ。</p>'}</details>`;
-  h += `<div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-rsv="reserve"${total ? '' : ' disabled'}>買い目を予約</button><button class="btn ghost" type="button" data-rsv="give">このレースを諦める</button>${st.rsvEdit ? '<button class="btn ghost" type="button" data-rsv="back">やめる</button>' : ''}</div><p class="rsvnote">${notifyLine(st.form.start)}。予約・諦めるにポイントは使わないよ。</p>`;
+  h += `<div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-rsv="reserve"${total ? '' : ' disabled'}>買い目を予約</button><button class="btn ghost" type="button" data-rsv="give">このレースを諦める</button>${st.rsvEdit ? '<button class="btn ghost" type="button" data-rsv="back">やめる</button>' : ''}</div><p class="rsvnote">${notifyLine(st.form.start)}。予約・諦めるにポイントは使わないよ。<br>※ ${rsvLimitLine(st.form.start)}（過ぎると締切済みになるよ）。</p>`;
   card.innerHTML = h;
 }
 $('#recCard').addEventListener('click', e => {
@@ -3013,6 +3029,14 @@ async function reserveRace(J, giveUp) {
     fields = { types: [], amt: {}, stake: null, payout: null, other: '', buyZ: [], p1: null, p2: null, p3: null, n1: null, n2: null, n3: null };
   } else {
     if (!J.horses.length) return toast('買い目を作るには馬番（オッズの一覧）が必要だよ', 3200);
+    // 第4.259版：予約・予約し直しは 発走時刻の 1分後 まで（先に 読み込んで おいた レースも）。すぎたら 締切済みに する（予約して いない レースは「締切済みレース」へ・予約ずみは そのまま）
+    const late = lateOf(f);
+    if (late) {
+      const re = !!(prev && prev.rsv && prev.rsv.state === 'reserved');
+      st.form.closed = late; storeSet('tengel.form', st.form); st.rsvEdit = false;
+      if (prev) toast(re ? `発走 ${f.start} の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）` : `発走 ${f.start} の1分後を過ぎたので、予約できないよ`, 4200);   // 記録が ない ときは「締切済みレース」に 入れる 所（saveClosedRace）で 知らせる
+      renderResult(); return;
+    }
     const built = rsvBuild(J, d), total = R.count(built.bets);
     if (!total) return toast('買い目が1つもないよ。＋で 券種の 行を 足して、馬を 選んでね', 3200);
     // 第4.233版：券種ごとの 行（rsv.lines）・行ごとの 馬（rsv.legs：結果待ちの 一覧で 一目で 見る）。推奨の 外の 馬が ある 行は rsv.zones に「自己入力」

@@ -58,6 +58,7 @@ HID = "(h) => { Object.defineProperty(document, 'hidden', { configurable: true, 
 FXS = "() => { const W = window.TengelAudioWake, i = W.list.findIndex(q => q.name === 'fx'), c = i >= 0 ? W._ctx(i) : null; return { st: c ? c.state : null, h: W.hushed }; }"
 TCS = "() => { const S = TCApp._snd; return { st: S.ac ? S.ac.state : null, bed: S.bed, h: TengelAudioWake.hushed }; }"
 NAT = "(w) => window.__nativeEvent('audio', { why: w })"
+QW = 400      # 第4.259版：止める のは 元栓を しめた（0.012秒）0.15秒 あと（fx.js の TAP・HOLD）→ 0.06秒 では なく 0.4秒 待って 見る（前は すぐ 止めて いた）
 
 
 def boot(pg):
@@ -78,21 +79,21 @@ try:
         boot(pg)
         pg.mouse.click(5, 420); pg.evaluate("() => TengelFx.prime()"); pg.wait_for_timeout(600)
         a0 = pg.evaluate(FXS)
-        pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(60); a1 = pg.evaluate(FXS)
+        pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(QW); a1 = pg.evaluate(FXS)
         pg.evaluate(NAT, 'interruption'); pg.wait_for_timeout(1200); a2 = pg.evaluate(FXS)
         pg.evaluate(NAT, 'active'); pg.wait_for_timeout(1200); a3 = pg.evaluate(FXS)
         check(a0['st'] == 'running' and a1 == {'st': 'suspended', 'h': True} and a2 == {'st': 'suspended', 'h': True} and a3 == {'st': 'running', 'h': False},
-              f'③ アプリの 知らせ resign → 出口を すぐ 止める（0.06秒で {a1["st"]}）・interruption では 起こさない（{a2["st"]}）・active で 起こす（{a3["st"]}）')
-        pg.evaluate(HID, True); pg.wait_for_timeout(60); b1 = pg.evaluate(FXS)
+              f'③ アプリの 知らせ resign → 出口を 止める（第4.259版：元栓を しめて から 0.15秒 あと：0.4秒で {a1["st"]}）・interruption では 起こさない（{a2["st"]}）・active で 起こす（{a3["st"]}）')
+        pg.evaluate(HID, True); pg.wait_for_timeout(QW); b1 = pg.evaluate(FXS)
         pg.evaluate(HID, False); pg.wait_for_timeout(1200); b2 = pg.evaluate(FXS)
-        pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(60); b3 = pg.evaluate(FXS)
+        pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(QW); b3 = pg.evaluate(FXS)
         pg.mouse.click(5, 420); pg.wait_for_timeout(500); b4 = pg.evaluate(FXS)
-        pg.evaluate("() => window.dispatchEvent(new Event('pagehide'))"); pg.wait_for_timeout(60); b5 = pg.evaluate(FXS)
+        pg.evaluate("() => window.dispatchEvent(new Event('pagehide'))"); pg.wait_for_timeout(QW); b5 = pg.evaluate(FXS)
         pg.evaluate(NAT, 'active'); pg.wait_for_timeout(1200); b6 = pg.evaluate(FXS)
         pg.evaluate("() => { delete document.hidden; }")
         check(b1['st'] == 'suspended' and b1['h'] and b2 == {'st': 'running', 'h': False} and b3['st'] == 'suspended' and b4 == {'st': 'running', 'h': False}
               and b5['st'] == 'suspended' and b6 == {'st': 'running', 'h': False},
-              '③ 画面が かくれた → すぐ 止める・見えたら 起こす／止めた まま 画面に さわった（アプリは 前に いる）→ 起こす／pagehide → 止める')
+              '③ 画面が かくれた → 止める（第4.259版：元栓を しめて から）・見えたら 起こす／止めた まま 画面に さわった（アプリは 前に いる）→ 起こす／pagehide → 止める')
         check(not errs, f'③ エラー なし {errs[:2]}')
         ctx.close(); br.close()
         if not HAVE_TC:
@@ -109,15 +110,15 @@ try:
                     # ---- ③ トレーニングセンターの 音
                     pg.wait_for_function("() => TCApp._snd.bed && TCApp._snd.ac && TCApp._snd.ac.state === 'running'", timeout=15000)
                     t0 = pg.evaluate(TCS)
-                    pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(60); t1 = pg.evaluate(TCS)
+                    pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(QW); t1 = pg.evaluate(TCS)
                     pg.evaluate(NAT, 'active'); pg.wait_for_timeout(1200); t2 = pg.evaluate(TCS)
                     check(t0['st'] == 'running' and bool(t0['bed']) and t1['st'] == 'suspended' and t1['bed'] == t0['bed'] and t2['st'] == 'running' and t2['bed'] == t0['bed'] and not t2['h'],
-                          f'③ トレーニングセンター：resign → フィールドの 音（{t0["bed"]}）の 出口が すぐ 止まる（0.06秒で {t1["st"]}）・active で 同じ 音の まま つづく（{t2["st"]}）')
-                    pg.evaluate(HID, True); pg.wait_for_timeout(60); t3 = pg.evaluate(TCS)
+                          f'③ トレーニングセンター：resign → フィールドの 音（{t0["bed"]}）の 出口が 止まる（第4.259版：元栓を しめて から：0.4秒で {t1["st"]}）・active で 同じ 音の まま つづく（{t2["st"]}）')
+                    pg.evaluate(HID, True); pg.wait_for_timeout(QW); t3 = pg.evaluate(TCS)
                     pg.evaluate(HID, False); pg.wait_for_timeout(1500); t4 = pg.evaluate(TCS)
                     pg.evaluate("() => { delete document.hidden; }")
                     check(t3['st'] == 'suspended' and t3['bed'] is None and t4['st'] == 'running' and bool(t4['bed']),
-                          f'③ トレーニングセンター：画面が かくれたら 0.06秒で 止まる（{t3["st"]}：前は 0.3秒 あと）・見えたら また 鳴る（{t4["bed"]}）')
+                          f'③ トレーニングセンター：画面が かくれたら 止まる（0.4秒で {t3["st"]}）・見えたら また 鳴る（{t4["bed"]}）')
                 check(not e2, f'③ {tag}：エラー なし {e2[:2]}')
                 c2.close()
             b2r.close()

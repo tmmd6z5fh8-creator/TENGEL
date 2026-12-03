@@ -171,6 +171,14 @@ ok = o.get("have") is True and o.get("ok0") is True and o.get("ok1") is True and
      and (o.get("px") or 0) > 0.05 and len(rd) == 3 and rd[0] == 2 and rd[1] == 0.375 and rd[2] == 32
 print("have %s ok %s/%s frames %s drawn %s same %s hidden %s forced %s different %s (compared %s) ref-diff %s filled %s reads %s names %s -> %s" % (o.get("have"), o.get("ok0"), o.get("ok1"), s.get("frames"), s.get("drawn"), s.get("same"), s.get("hidden"), s.get("forced"), s.get("bad"), o.get("checks"), o.get("diff"), o.get("px"), rd, o.get("names"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:400]))
 '
+# 第4.259版：書きとめ役の 2つ目（上の 紙：手・きらきら・7秒の 輪っか）：7コマ（描く 4〈はじめの 2コマ・場面が かわった 2コマ〉・同じ 3）・じかに 描いた 紙と 1画素も ちがわない（くらべた 7コマ）・
+#   1つ目（下の 紙）と まざらない（同じ コマで 交互に 描いた 3コマ：下の 紙は はじめの 2コマ だけ 描く）
+REC2PY='
+import json, sys
+o = (json.load(open(sys.argv[1])).get("hudrec") or {}).get("rec2") or {}
+ok = o.get("have") is True and o.get("ok") is True and o.get("stat") == {"frames": 7, "drawn": 4, "same": 3, "bad": 0} and o.get("checks") == 7 and o.get("lo") == {"frames": 3, "drawn": 2}
+print("have %s ok %s stat %s compared %s lower %s notes %s -> %s" % (o.get("have"), o.get("ok"), o.get("stat"), o.get("checks"), o.get("lo"), o.get("notes"), "OK" if ok else "CHECK"))
+'
 # 第4.238版：アプリが うしろに 行く ときの 音（電源を 切ると「ビヨーン」）：resign で 鳴って いる 出口を すぐ 止める・interruption では 起こさない・active で 起こす
 AUDPY='
 import json, sys
@@ -180,6 +188,17 @@ f = lambda s: " ".join("%s:%s%s" % (q.get("name"), q.get("state"), "" if q.get("
 ok = o.get("api") is True and any(q.get("on") and q.get("state") == "running" for q in s0) and s1 and all(q.get("state") != "running" for q in s1) and o.get("h1") is True \
      and all(q.get("state") != "running" for q in s2) and o.get("h2") is True and all(q.get("state") == "running" for q in s3 if q.get("on")) and o.get("h3") is False
 print("before %s / resign %s / interruption %s / active %s -> %s" % (f(s0), f(s1), f(s2), f(s3), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
+'
+# 第4.259版：音の 出口の 元栓（fx.js の TAP）：resign で 元栓を しめて（g1）から 止める（止めた ときの 元栓 gs が 0）・active で 開く（g3）。
+#   WebKit で AudioParam の value が 動きに ついて こない ときの ために、ためしの 音（r0：鳴って いる・r1：止めた あと 出口に のこった 音・r3：もどった）でも 見る
+TAPPY='
+import json, sys
+o = (json.load(open(sys.argv[1])).get("audioQuiet") or {}).get("tap") or {}
+n = lambda k: o.get(k) if isinstance(o.get(k), (int, float)) else None
+by_g = n("g1") is not None and n("g1") <= 0.05 and n("gs") is not None and n("gs") <= 0.02 and n("g3") is not None and n("g3") >= 0.9
+by_r = n("r0") is not None and n("r0") >= 0.02 and n("r1") is not None and n("r1") <= 0.005 and n("r3") is not None and n("r3") >= 0.02
+ok = o.get("has") is True and (by_g or by_r)
+print("tap %s g0 %s g1 %s gs %s g3 %s / r0 %s r1 %s r3 %s -> %s" % (o.get("has"), n("g0"), n("g1"), n("gs"), n("g3"), n("r0"), n("r1"), n("r3"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:400]))
 '
 # 第4.240版：字・数字の 欄に 入って いる あいだ・記録タブで 記録を 開いて いる あいだは 丸い ボタンの 列を 消す（html.fabhide：tc/tc_launch.js）。
 #   s0 はじめ（見える）→ s1 単勝5連勝の 欄に 入る（消える）→ s2 となりの 欄（消えた まま）→ s3 欄から 出る（もどる）→ s4 記録を 開いた 形（消える）→ s5 閉じた（もどる）→ s6 また 開く（消える）→ s7 ほかの タブ（もどる）
@@ -516,7 +535,9 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
 ' "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab marks: $(python3 -c "$V221PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder: $(python3 -c "$RECPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder 2: $(python3 -c "$REC2PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio quiet: $(python3 -c "$AUDPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   audio tap: $(python3 -c "$TAPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 notify time: $(python3 -c "$NTFPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 edit in page: $(python3 -c "$W5EPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -588,7 +609,9 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] || say "   ipad 1: no report-1 (stopped before the end) -> CHECK"
   [ -f "$OUT/ipad-report-1.json" ] && say "   card battle (ipad): $(python3 -c "$CBPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   care recorder (ipad): $(python3 -c "$RECPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   care recorder 2 (ipad): $(python3 -c "$REC2PY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio quiet (ipad): $(python3 -c "$AUDPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   audio tap (ipad): $(python3 -c "$TAPPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 notify time (ipad): $(python3 -c "$NTFPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 edit in page (ipad): $(python3 -c "$W5EPY" "$OUT/ipad-report-1.json" 2>&1)"

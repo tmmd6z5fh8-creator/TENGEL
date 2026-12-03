@@ -282,7 +282,7 @@ const TCApp = (() => {
   }
 
   // ---------- 画面 ----------
-  let ov = null, stage = null, cvGL = null, cvOv = null, cvFx = null, field = null, gl = null, built = false;
+  let ov = null, stage = null, cvGL = null, cvOv = null, cvTop = null, cvFx = null, field = null, gl = null, built = false;
   let HO = null, BR = null, horseKey = '', raf = 0, running = false, tBase = 0, lastT = null, lastDraw = 0, nextTick = 0, later = [], busy = false;
   let buying = false;                                 // 第4.165版：お世話トークンを 買って いる 途中（ボタンは 下の 列の 1番 右：tc_care.js が 描く）
   // 第4.177版（まさちゃん 2026/11/16 10:40「トレーニングセンターがカクカク重くなっている、原因を見つけて改善して！」）：お世話チャレンジの 台が 画面を おおって いる 間（TCDrop.covers：幕の こさ 88〜96%）は、
@@ -335,7 +335,7 @@ const TCApp = (() => {
 #tcOv .tcst{position:relative;flex:none;overflow:hidden;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 24px rgba(0,0,0,.35)}
 #tcOv .tcst canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #tcOv .tchs{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:10px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation;transform-origin:0 0}
-#tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}
+#tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}#tcOv .tcst .tcup{pointer-events:none}
 #tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:80%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
 #tcOv .tcmsg.on{opacity:1}
 #tcOv .tcld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff8ec;font:700 16px "BIZ UDPGothic",sans-serif;background:#2a1d12;z-index:40}
@@ -348,10 +348,10 @@ const TCApp = (() => {
       + `<span class="tcsp"></span>`
       + (testOn() ? TCTest.head() : '')          // テスト版だけ：道具箱の 入口（ボタンの 絵と 字は tc_test.js）
       + `<span class="tctk" hidden></span><button type="button" class="tcsd" data-tc="snd" aria-label="音"></button></div>`
-      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
+      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><canvas class="tcup"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
       + `<button type="button" class="tchs" data-tc="hname" aria-label="馬の 名前の 看板" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
-    stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvFx = ov.querySelector('.tcfx');
+    stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvTop = ov.querySelector('.tcst .tcup'); cvFx = ov.querySelector('.tcfx');
     hsBtn = ov.querySelector('.tchs');      // 第4.254版：馬の 名前の 看板（押す 所）
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
@@ -396,7 +396,7 @@ const TCApp = (() => {
     //   背景の 絵は 同じ 絵を ひきのばす（前と 同じ 見え方）。GOV.q＝なめらかさを 守る ための 細かさの 倍（ふだんは 1：下の govern）
     const dpr = Math.min(window.devicePixelRatio || 1, 3) * GOV.q;
     const pw = Math.round(w * dpr), ph = Math.round(pw * H / W);
-    for (const c of [cvGL, cvOv, cvFx]) if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; mustDraw = 3; }      // 大きさを かえると 紙の 中身が 消える → 台の 下でも 描き直す（下の frame）
+    for (const c of [cvGL, cvOv, cvTop, cvFx]) if (c && (c.width !== pw || c.height !== ph)) { c.width = pw; c.height = ph; mustDraw = 3; }      // 大きさを かえると 紙の 中身が 消える → 台の 下でも 描き直す（下の frame）
     if (window.TCCare && TCCare.S) TCCare.S.cs = pw / W;
     return pw / W;
   }
@@ -1224,7 +1224,7 @@ const TCApp = (() => {
   function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      // 第4.251版：いつもの 馬の 先読みも 止める
   function resume() {
     if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
-    mustDraw = 3; if (window.TCCare && TCCare.REC) TCCare.REC.dirty();      // 第4.177版：もどって きた すぐ あとは かならず 描く（裏に いた 間に 紙の 中身が 消えて いる ことが ある）
+    mustDraw = 3; if (window.TCCare && TCCare.REC) { TCCare.REC.dirty(); if (TCCare.REC2) TCCare.REC2.dirty(); }      // 第4.177版：もどって きた すぐ あとは かならず 描く（裏に いた 間に 紙の 中身が 消えて いる ことが ある）
   }
 
   // ---------- 開く・閉じる ----------
@@ -1243,7 +1243,7 @@ const TCApp = (() => {
     accrue(tnow());
     if (window.TCDrop) TCDrop.load().catch(() => { });      // 第4.173版：お世話チャレンジの 絵と データ（読めたら 入口が 出る・待たない）
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
-    await TCCare.init({ horse: HO, brain: BR, canvas: cvOv, cs, tod: tod(), bg: st.visit ? fieldName() : '', stageNo: stageL(st.lv),
+    await TCCare.init({ horse: HO, brain: BR, canvas: cvOv, top: cvTop, cs, tod: tod(), bg: st.visit ? fieldName() : '', stageNo: stageL(st.lv),
       lottery, onPrize, onEvent: onCareEvent, banTop: 290, dropX: 726, hiX: 580, hiY: 204, points: walletTotal, onHelp: () => { if (window.TCGuide) TCGuide.open(stage, { anim: true }); },
       onBuy: () => { if (!window.TCBuy || !buyShow()) return false; TCBuy.open(stage, BUY); return true; },      // 第4.165版：下の 列の「お世話トークン購入」（tc_care.js が 描く）→ 購入の 窓
       stockMax: TOKEN_MAX, bulk: !!st.bulk, onBulk: v => { st.bulk = !!v; touch(); save(); }, onPush: on => { st.push = !!on; touch(); save(); },

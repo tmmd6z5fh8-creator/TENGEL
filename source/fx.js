@@ -330,6 +330,33 @@
   //     もどった とき（画面が かくれて から 見えた・pageshow・アプリからの 知らせ audio：TengelWebView.swift）と、その あと 2分 以内に はじめて 画面に さわった とき に、
   //     使って いる 出口を resume() し直して、0.7秒 あとに 動いて いるか 見る（running で 時計が 進んで いる）。動いて いない ときは 作り直す
   //     （その 所が 新しい 出口を 作って、鳴らして いた BGM を つづける）。作り直しは 1つの 出口で 1分に 3回 まで
+  // ---------- 第4.259版：音の 出口の「元栓」（TAP）----------
+  //   まさちゃん 2026/12/03 12:43（画面の 録画）「前から言ってるスクロールするとピィーンて音がなるやつ、動画で確認して改善して！」
+  //   録画（トレーニングセンター：ホームバーを 上に すべらせて アプリを 切りかえる）の 音を しらべた：すべらせ はじめた しゅんかん（アプリが うしろに 行く 知らせ resign）に、
+  //   鳴って いた 牧場の 音が 切れて、375Hz と その 倍音が ならぶ「ビィーン」が 約0.5秒 鳴って いた（2回 / 3回。もう 1回は きれいに 止まって いた）。
+  //   375Hz ＝ 48000 ÷ 128 ＝ 音の 出口が 1回に 作る 音の かけら（128 サンプル）。音が 出て いる とちゅうで 出口を 止める（suspend：第4.238版から すぐ 止めて いた）と、
+  //   さいごの かけらが くり返し 鳴る ことが ある（「ビヨーン」〈第4.238版〉も 同じ もの）。
+  //   → 出口ごとに いちばん 最後に 元栓（音の 大きさ）を 1つ つける。止める ときは 先に 元栓を 0.012秒で しめて 音を 0 に して から、0.15秒 あとに 出口を 止める
+  //     （くり返されても 無音）。もどった ときは 元栓を 0.15秒で 開ける。元栓は 出口を 作る ときに つける（AudioContext を 包む：効果音・牧場・カードバトル の 出口 どれも。
+  //     その 所の コードは かえない：c.destination が 元栓に なる）
+  const TAP = new WeakMap(), SHUT = 0.012, HOLD = 150, OPEN = 0.15;
+  (() => {
+    const N = window.AudioContext || window.webkitAudioContext;
+    if (!N || N.__tgTap) return;
+    function T(o) {
+      const c = o === undefined ? new N() : new N(o);
+      try { const d = c.destination, m = c.createGain(); m.gain.value = 1; m.connect(d); Object.defineProperty(c, 'destination', { value: m, configurable: true }); TAP.set(c, m); } catch (e) { /* 元栓なし（そのまま 使える） */ }
+      return c;
+    }
+    T.prototype = N.prototype; T.__tgTap = true;
+    try { if (window.AudioContext) window.AudioContext = T; if (window.webkitAudioContext) window.webkitAudioContext = T; } catch (e) { /* なし */ }
+  })();
+  // 元栓を しめる（0.012秒で 0 へ）・開ける（0.15秒で 1 へ）。元栓が ない 出口は false
+  function tapTo(c, v, sec) {
+    const m = c ? TAP.get(c) : null; if (!m) return false;
+    try { const n = c.currentTime, g = m.gain; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(v, n + sec); } catch (e) { try { m.gain.value = v; } catch (x) { /* なし */ } }
+    return true;
+  }
   const Wake = (() => {
     const L = []; let hid = !!document.hidden, backT = -1e9, wakeT = 0, hushed = false;
     const get = w => { try { return w.get(); } catch (e) { return null; } };
@@ -351,11 +378,24 @@
     //   鳴って いる 出口を すぐ 止める（quiet：suspend）。前は 画面が かくれて から 0.15秒で 小さく して いた ので、その あいだに iPhone が 音を 止めると
     //   音が ゆがんで「ビヨーン」と 鳴る ことが あった。止める のは アプリ（iOS）の 知らせ audio（why: resign＝電源ボタン・ホーム・コントロールセンター・購入の 窓：
     //   TengelWebView.swift の willResignActive）・画面が かくれた とき・pagehide。もどる（active・画面が 見えた）まで は、とぎれが おわった 知らせ（interruption）でも 起こさない
+    //   第4.259版：すぐ 止めずに、先に 元栓を しめて（0.012秒）から 0.15秒 あとに 止める（音が 出て いる とちゅうで 止めると、さいごの 音の かけらが くり返し 鳴る：上の TAP）。
+    //     止める 前に もどった（wake）ときは 止めない。元栓が ない 出口は 前と 同じ（すぐ 止める）
     function quiet() {
       hushed = true;
-      L.forEach(w => { const c = get(w); if (c && c.state === 'running' && c.suspend) { try { const p = c.suspend(); if (p && p.catch) p.catch(() => { }); } catch (e) { /* なし */ } } });
+      L.forEach(w => {
+        const c = get(w); if (!c || c.state !== 'running' || !c.suspend) return;
+        const stop = () => {
+          w.qt = 0; if (!hushed || get(w) !== c || c.state !== 'running') return;
+          const m = TAP.get(c); w.gs = m ? +m.gain.value : null;      // 止めた ときの 元栓（テスト・GitHub の Mac 用）
+          try { const p = c.suspend(); if (p && p.catch) p.catch(() => { }); } catch (e) { /* なし */ }
+        };
+        clearTimeout(w.qt); w.qt = 0;
+        if (tapTo(c, 0, SHUT)) w.qt = setTimeout(stop, HOLD); else stop();
+      });
     }
-    function wake() { if (document.hidden) return; hushed = false; const n = Date.now(); if (n - wakeT < 400) return; wakeT = n; backT = n; setTimeout(() => L.forEach(probe), 80); }
+    // もどった：止めて いない 出口も、しめた 元栓を 開ける（止める 前に もどった ときは 止めない）
+    function unhush() { hushed = false; L.forEach(w => { clearTimeout(w.qt); w.qt = 0; const c = get(w); if (c && c.state !== 'closed') tapTo(c, 1, OPEN); }); }
+    function wake() { if (document.hidden) return; unhush(); const n = Date.now(); if (n - wakeT < 400) return; wakeT = n; backT = n; setTimeout(() => L.forEach(probe), 80); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = true; quiet(); return; } if (hid) { hid = false; wake(); } });
     window.addEventListener('pageshow', e => { if (e.persisted) wake(); });
     window.addEventListener('pagehide', quiet);
@@ -364,7 +404,7 @@
       if (why === 'resign') quiet(); else if (why === 'interruption' && hushed) return; else wake();
     });
     const touch = () => {      // もどって はじめて さわった とき（指の 操作の 中で resume）。第4.238版：止めた（quiet）まま さわられた ＝ アプリは 前に いる → 起こす
-      if (hushed && !document.hidden) { hushed = false; backT = -1e9; L.forEach(probe); return; }
+      if (hushed && !document.hidden) { unhush(); backT = -1e9; L.forEach(probe); return; }
       if (Date.now() - backT > 120000) return; backT = -1e9; L.forEach(probe);
     };
     document.addEventListener('pointerdown', touch, true); document.addEventListener('touchend', touch, true);
@@ -373,7 +413,11 @@
       wake, quiet,
       get hushed() { return hushed; },
       get list() { return L.map(w => { const c = get(w); return { name: w.name, n: w.n, state: c ? c.state : null, on: used(w) }; }); },      // n＝作り直した 回数
+      // 第4.259版：元栓（tap＝元栓が ある・g＝いまの 元栓・gs＝さいごに 止めた ときの 元栓：0 なら 無音で 止めた）
+      get taps() { return L.map(w => { const c = get(w), m = c ? TAP.get(c) : null; return { name: w.name, tap: !!m, g: m ? +m.gain.value : null, gs: w.gs == null ? null : w.gs }; }); },
+      SHUT, HOLD, OPEN,
       _ctx: i => (L[i] ? get(L[i]) : null),      // テスト 用：i ばんめの 出口
+      _tap: c => TAP.get(c) || null,             // テスト 用：出口の 元栓
     };
   })();
   window.TengelAudioWake = Wake;

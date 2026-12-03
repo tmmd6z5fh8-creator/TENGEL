@@ -1198,6 +1198,21 @@
       for (i = 0; i < a.length; i += 4) { if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) df++; if (a[i + 3] > 0) px++; }
       out.diff = df; out.px = +(px / (a.length / 4)).toFixed(3);
       out.names = Object.getOwnPropertyNames(CanvasRenderingContext2D.prototype).length;
+      // 第4.259版：書きとめ役を 2つ（下の 紙 REC・上の 紙 REC2：手・きらきら・7秒の 輪っか）。2つ目も 本物の WebKit で 同じ ように 動く か・1つ目と まざらない か
+      var R2 = window.TCCare.REC2; out.rec2 = { have: !!R2 && R2 !== REC };
+      if (out.rec2.have) {
+        var sl0 = JSON.parse(JSON.stringify(REC.stat)), s20 = JSON.parse(JSON.stringify(R2.stat));
+        var cv2 = document.createElement('canvas'); cv2.width = 240; cv2.height = 160; var g2 = cv2.getContext('2d');
+        R2.check(true);
+        var seq2 = [0, 0, 1, 1];
+        for (i = 0; i < seq2.length; i++) { g = R2.begin(g2, false); scene(g, seq2[i]); R2.end(); }
+        for (i = 0; i < 3; i++) { g = REC.begin(g0, false); scene(g, 2); REC.end(); g = R2.begin(g2, false); scene(g, 2); R2.end(); }      // 同じ コマで 2まい（下の 紙 → 上の 紙）
+        var s21 = R2.stat;
+        out.rec2.stat = { frames: s21.frames - s20.frames, drawn: s21.drawn - s20.drawn, same: s21.same - s20.same, bad: s21.bad - s20.bad };
+        out.rec2.lo = { frames: REC.stat.frames - sl0.frames, drawn: REC.stat.drawn - sl0.drawn };
+        out.rec2.checks = R2.checks; out.rec2.ok = R2.ok; out.rec2.notes = s21.notes.slice(0, 3);
+        R2.check(false); R2.resync(); REC.resync();
+      }
       return out;
     });
     // 第4.242版：かなキーボードの たしかめ（第4.237版）は やめた：かなキーボードは アプリから 外した（まさちゃん 11/29 00:03「牧場の名前普通に打てるからキーボード消して！」）
@@ -1211,13 +1226,24 @@
       await sleep(400);
       var st = function () { return W.list.map(function (q, i) { var c = W._ctx(i); return { name: q.name, state: c ? c.state : null, on: q.on }; }); };
       var out = { api: true, s0: st() };
+      // 第4.259版：元栓（fx.js の TAP）：アプリが うしろに 行く とき、出口を 止める 前に 元栓を しめて 音を 0 に して いるか（本物の iOS の WebKit で）。
+      //   効果音の 出口に 小さな ためしの 音（330Hz）を 鳴らして、元栓（g）・止めた ときの 元栓（gs）・出口の さいごの 音（analyser に のこる 音：r）を 見る
+      var fi = W.list.findIndex(function (q) { return q.name === 'fx'; }), fc = fi >= 0 ? W._ctx(fi) : null, tp = fc && W._tap ? W._tap(fc) : null, an = null, osc = null, og = null;
+      var rms = function () { if (!an) return null; var a = new Float32Array(an.fftSize); an.getFloatTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * a[i]; return +Math.sqrt(s / a.length).toFixed(5); };
+      var tg = function (k) { var q = W.taps ? W.taps[fi] : null; return q ? q[k] : null; };
+      if (fc && tp) { try { an = fc.createAnalyser(); an.fftSize = 2048; tp.connect(an); osc = fc.createOscillator(); og = fc.createGain(); og.gain.value = 0.2; osc.frequency.value = 330; osc.connect(og); og.connect(fc.destination); osc.start(); } catch (e) { an = null; } }
+      await sleep(400);
+      out.tap = { has: !!tp, st0: fc ? fc.state : null, r0: rms(), g0: tg('g') };
       // 第4.243版：止まる・動き出す のは あとから（suspend・resume は 待つ もの）→ 決まった 時間で 1回 見る のでは なく、なる まで 見る（2.5秒・3.5秒 まで）。かかった 時間（t1〜t3）も のこす
       //   （run 218 の iPhone で、止まる のに 0.4秒 より かかって「resign fx:running」→ CHECK に なった：iPad・前の run は OK）
       var waitSt = async function (ok, ms) { var t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok(st())) break; await sleep(100); } return Date.now() - t0; };
       var off = function (s) { return s.every(function (q) { return q.state !== 'running'; }); };
-      window.__nativeEvent('audio', { why: 'resign' }); out.t1 = await waitSt(off, 2500); out.s1 = st(); out.h1 = W.hushed;
+      window.__nativeEvent('audio', { why: 'resign' }); await sleep(60); out.tap.g1 = tg('g'); out.tap.st1 = fc ? fc.state : null;
+      out.t1 = await waitSt(off, 2500); out.s1 = st(); out.h1 = W.hushed; await sleep(200); out.tap.r1 = rms(); out.tap.gs = tg('gs');
       window.__nativeEvent('audio', { why: 'interruption' }); await sleep(400); out.t2 = await waitSt(off, 2500); out.s2 = st(); out.h2 = W.hushed;
       window.__nativeEvent('audio', { why: 'active' }); out.t3 = await waitSt(function (s) { return s.every(function (q) { return !q.on || q.state === 'running'; }); }, 3500); await sleep(300); out.s3 = st(); out.h3 = W.hushed;
+      out.tap.g3 = tg('g'); out.tap.r3 = rms();
+      try { if (osc) osc.stop(); if (og) og.disconnect(); if (tp && an) tp.disconnect(an); } catch (e) { /* なし */ }
       return out;
     });
     // 外への通信（Google のフォントなどがないか）

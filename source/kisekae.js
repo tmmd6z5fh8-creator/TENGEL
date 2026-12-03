@@ -28,7 +28,7 @@
   const byId = {}; A.themes.forEach(t => { byId[t.id] = t; });
   let curId = 'default', payload = null, loading = null, conf = '';
   const cache = {}, pcache = {};
-  function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms || 2600); }
+  function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(() => { t.hidden = true; }, ms || 2600); }
   function emit(phase) { try { document.dispatchEvent(new CustomEvent('tengel:kisekae', { detail: { phase: phase, id: curId } })); } catch (e) { /* なし */ } }
 
   // ---------- CSS（全テーマの変数・共通の形・@font-face） ----------

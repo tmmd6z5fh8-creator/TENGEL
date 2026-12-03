@@ -830,7 +830,7 @@
     F.preview(sample(k), k, { item: it && it.ready ? id : 'none' });
     return k;
   }
-  function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms || 3000); }
+  function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(() => { t.hidden = true; }, ms || 3000); }
   async function onClick(e) {
     const a = e.target.closest('[data-bcact]'), w = WL();
     if (a) {

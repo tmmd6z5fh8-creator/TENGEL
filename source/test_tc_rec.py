@@ -66,7 +66,7 @@ def stage_click(pg, x, y):
 
 
 SETTOK = "n => { const S = TCCare.S, s = TCApp.state; S.stock = n; S.stockShow = n; s.stock = n; s.stockAt = Date.now(); S.high = 0; s.high = 0; }"
-STAT = "() => { const R = TCCare.REC, s = R.stat; return { ok: R.ok, off: R.off, frames: s.frames, drawn: s.drawn, same: s.same, hidden: s.hidden, forced: s.forced, bad: s.bad, notes: s.notes.slice(), checks: R.checks, hid: TCApp._t.hidN, gl: Object.assign({}, window.__gl) }; }"
+STAT = "() => { const R = TCCare.REC, s = R.stat, U = TCCare.REC2, u = U ? U.stat : { drawn: 0, bad: 0 }; return { ok: R.ok, off: R.off, frames: s.frames, drawn: s.drawn, same: s.same, hidden: s.hidden, forced: s.forced, bad: s.bad, notes: s.notes.slice(), checks: R.checks, hid: TCApp._t.hidN, gl: Object.assign({}, window.__gl), up: u.drawn, upbad: u.bad }; }"
 FRAMES = "async n => { for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(r)); }"
 
 
@@ -83,8 +83,10 @@ try:
     care = open(os.path.join(W, 'tc', 'tc_care.js'), encoding='utf8').read(); app = open(os.path.join(W, 'tc', 'tc_app.js'), encoding='utf8').read()
     drop = open(os.path.join(W, 'tc', 'tc_drop.js'), encoding='utf8').read(); field = open(os.path.join(W, 'tc', 'tc_field.js'), encoding='utf8').read(); horse = open(os.path.join(W, 'tc', 'tc_horse.js'), encoding='utf8').read()
     bundle = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
-    check('const REC = (() => {' in care and 'function post(t, hide) {' in care and 'rec = REC.begin(G0, hide)' in care and 'if (!rec) { g = G0; REC.resync(); paint(t); return; }' in care and 'try { paint(t); REC.end(); } catch (e) { bad = true; }' in care and 'function paint(t) {' in care
-          and 'REC.ok = false' in care and 'const KEEP = 60;' in care and 'if (!hide && mutable(src)) flush();' in care and 'c._fix = true;' in care,
+    # 第4.259版：書きとめ役を 2つ（下の 紙 REC・上の 紙 REC2：test_v259_tc.py）。1まいずつ 同じ 形で 描く（layer）
+    check('function mkRec() {' in care and 'const REC = mkRec(), REC2 = mkRec();' in care and 'function post(t, hide) {' in care and 'rec = R.begin(G, hide)' in care and 'if (!rec) { g = G; R.resync(); try { paint(t, part); } finally { g = G0; } return; }' in care
+          and 'try { paint(t, part); R.end(); } catch (e) { bad = true; }' in care and 'function paint(t, part) {' in care
+          and 'R.ok = false' in care and 'const KEEP = 60;' in care and 'if (!hide && mutable(src)) flush();' in care and 'c._fix = true;' in care,
           'お世話の 札：描く 命令を 書きとめる 役（REC）・同じ コマは 流さない・使えない ときは じかに 描く 作りに もどる・1秒に 1回は 描き直す')
     check("Math.sin(tq(t, 7.5) * 2.2)" in care and "const uq = tq(t, 30) - Pn.t0;" in care and "const uq = tq(t, 15) - B.showT, bob = 4 * Math.sin(TAU * uq / 3.4)" in care and 'const tq = (t, hz) => Math.floor(t * hz) / hz;' in care,
           'ゆっくり した ゆれ（おそうじの「！」7.5回／秒・PUSH 30回／秒・降臨の バナー 15回／秒）は 同じ 時計を きざむ')
@@ -96,7 +98,7 @@ try:
           'お世話チャレンジの 台：動かない 所（幕 ＋ 台の 絵）は 重ねた 絵を 1回 だけ 作って 毎コマ 写す（消す・幕・台の 3回 ぬりを やめた）・すっかり 消えて いる 間は 描かない・おおって いる か を 知らせる（covers）')
     check('UL[n] = gl.getUniformLocation(PR, n)' in field and 'new Float32Array(all.slice(0, 18 * 16))' not in horse and 'h.ub || (h.ub = {' in horse,
           'WebGL：値の 場所は 1回 だけ 聞く・骨の 行列の 配列は 使い回す（毎コマ 新しく 作らない）')
-    check('const REC = (() => {' in bundle and 'TCDrop.covers()' in bundle and 'g.drawImage(stillCv, 0, 0)' in bundle, 'アプリの 束（tc_bundle.js）に 入って いる')
+    check('const REC = mkRec(), REC2 = mkRec();' in bundle and 'TCDrop.covers()' in bundle and 'g.drawImage(stillCv, 0, 0)' in bundle, 'アプリの 束（tc_bundle.js）に 入って いる')
 
     if HAVE:
         with sync_playwright() as p:
@@ -137,7 +139,8 @@ try:
             hd = pg.evaluate("() => !!TCCare.S.hand")
             pg.wait_for_function("() => TCCare.S.phase === 'idle'", timeout=40000); pg.wait_for_timeout(800)
             a1 = pg.evaluate(STAT)
-            check(a1['bad'] == 0 and a1['drawn'] - a0['drawn'] > 30 and a1['checks'] - a0['checks'] > 60, f'撫でる（ズーム・手・ハート・札）：動いて いる 間は 描く（{a1["drawn"] - a0["drawn"]}コマ）・じかに 描いた 絵と 同じ（ちがい {a1["bad"]}）{a1["notes"][:2]}')
+            check(a1['bad'] == 0 and a1['drawn'] - a0['drawn'] + a1['up'] - a0['up'] > 30 and a1['up'] - a0['up'] > 20 and a1['checks'] - a0['checks'] > 60,
+                  f'撫でる（ズーム・手・ハート・札）：動いて いる 間は 描く（下の 紙 {a1["drawn"] - a0["drawn"]}コマ・上の 紙〈手・ハート〉{a1["up"] - a0["up"]}コマ）・じかに 描いた 絵と 同じ（ちがい {a1["bad"]}）{a1["notes"][:2]}')
             pg.evaluate("() => { const S = TCCare.S; S.callCoolUntil = -1e9; TCCare.press(S.lastT, 'call'); }"); pg.wait_for_timeout(1500)
             pg.wait_for_function("() => TCCare.S.phase === 'idle'", timeout=40000); pg.wait_for_timeout(500)
             a2 = pg.evaluate(STAT)

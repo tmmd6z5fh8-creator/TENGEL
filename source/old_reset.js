@@ -28,7 +28,7 @@
   var S = null, checking = null, ui = { pick: false };
   var $ = function (s, el) { return (el || document).querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function toast(m, ms) { var t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, ms || 3600); }
+  function toast(m, ms) { var t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(function () { t.hidden = true; }, ms || 3600); }
   function num(n) { return Math.round(+n || 0).toLocaleString('ja-JP'); }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(ms) { var d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }

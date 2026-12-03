@@ -12,7 +12,7 @@
   const APP_VER = window.__APP_VER || '';
   // アプリ版（iPhone・iPadのアプリの中）。Web版では false
   const NATIVE = !!(window.__NATIVE && window.TengelNative);
-  function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms || 3000); }
+  function toast(m, ms) { const t = $('#toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(() => { t.hidden = true; }, ms || 3000); }
   function when(iso) {
     if (!iso) return '';
     const d = new Date(iso), now = new Date();

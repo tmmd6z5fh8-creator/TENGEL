@@ -68,7 +68,8 @@ check("await step(R, 'ocrodds', async function () {" in sj and "list = ['j_odds'
 print('■ ④ 時刻での 締切（src.html の closedOf）は 前と 同じ')
 src = open('src.html', encoding='utf8').read()
 co = src[src.index('function closedOf(f, d) {'):src.index('const closedWhy')]
-check("const now = new Date(), today = todayJST();" in co and "return now.getTime() >= when ? { by: 'time', id, at: now.toISOString(), start: t || '' } : null;" in co
+check("const now = new Date(), today = todayJST();" in co and ("return now.getTime() >= when ? { by: 'time', id, at: now.toISOString(), start: t || '' } : null;" in co
+      or "return now.getTime() >= when + (t ? RSV_GRACE : 0) ? { by: 'time', id, at: now.toISOString(), start: t || '' } : null;" in co)      # 第4.259版：発走時刻の 1分後 まで は 締切済みに しない
       and "if (d && d.closed) return { by: 'kw', word: String(d.closed).slice(0, 12), id, at: now.toISOString() };" in co,
       '読み込んだ ときの 時刻（端末の 時計）と 発走を くらべる（スクショの 時計では 決めない）・画面の 言葉で 決める しくみも 前と 同じ')
 

@@ -56,7 +56,7 @@ const TCCare = (() => {
   //   第4.151版：急ぎ足（歩く・向きを かえる 速さの 倍）・ズームの 秒（前は 0.95）・呼ぶで 来る 所（いちばん 手前まで 歩かない：いまの 所から STEP_Y だけ 手前・NEAR_Y より 奥なら NEAR_Y まで）
   //   ズームの 上限：いちばん 手前まで 来た とき（2.2倍）と 同じ 大きさに 見える 倍率（奥に 立って いる ぶん 大きく 寄る・2.7倍まで）
 
-  let g = null, G0 = null, HO = null, BR = null, O = {}, rnd = Math.random, apple = null, carrot = null, carrotG = null, bucket = null, BANNER = null, PROPS = null, appleG = null, PROPG = null;      // appleG・PROPG：金の リンゴ・金の バケツと エサ（第4.230版：はじめて 出た ときに 作る）
+  let g = null, G0 = null, G1 = null, HO = null, BR = null, O = {}, rnd = Math.random, apple = null, carrot = null, carrotG = null, bucket = null, BANNER = null, PROPS = null, appleG = null, PROPG = null;      // appleG・PROPG：金の リンゴ・金の バケツと エサ（第4.230版：はじめて 出た ときに 作る）
   const FRONT = { x: 526, y: 1372 };          // 画面の いちばん 手前（撫でる・呼ぶで 来る 所）
   function front() {                          // 大きな 馬（幻の馬・神様馬：5段階の 1.7倍）は 横向きで 画面に 収まる 所まで 下がる（11/09 11:38 まさちゃん「他の馬と同じ動きにして！」）
     let y = FRONT.y; while (y > 960 && TCHorse.scaleAt(HO, y) * 1.8 > 0.47 * W) y -= 8; return { x: FRONT.x, y, big: y < FRONT.y };      // 大きな 馬は まん中（頭も しっぽも 画面に 入る）
@@ -1460,7 +1460,7 @@ const TCCare = (() => {
   //   ・同じ でも 1秒に 1回は 描き直す（KEEP：字の 形が あとから 読めた・アプリが 裏から もどって 紙の 中身が 消えた、などに そなえる）。紙の 大きさが かわったら はじめから
   //   ・hide（お世話チャレンジの 台が 上を おおって いる）：書きとめる だけで 紙へ 流さない（計算は いつも どおり）
   //   ・書きとめ役が 使えない・途中で 失敗した ときは、前の 作り（本物の 紙へ じかに 描く）に もどる（REC.ok＝false）
-  const REC = (() => {
+  function mkRec() {
     const C2 = typeof CanvasRenderingContext2D !== 'undefined' ? CanvasRenderingContext2D.prototype : null;
     const out = { ok: false, off: false, stat: { frames: 0, drawn: 0, same: 0, hidden: 0, forced: 0, bad: 0, notes: [] }, begin: null, end: null, dirty: () => { }, resync: () => { }, check: () => { }, last: () => null };
     if (!C2 || typeof document === 'undefined') return out;
@@ -1576,31 +1576,53 @@ const TCCare = (() => {
     Object.defineProperty(out, 'checks', { get() { return chk ? chk.cmp : 0; } });
     out.ok = FN.length > 20 && iFont >= 0;
     return out;
-  })();
+  }
+  // 第4.259版（まさちゃん 2026/12/03 13:07「トレーニングセンターの撫でるを連続でタップした時に、画面が重くなることがあった」）：紙を 2まいに 分けた。
+  //   前は 撫でて いる 間（手が 指に ついて 動く）・7秒の 輪っかが 減って いく 間は、札・ボタン・ゲージ（1コマ 約1,000この 命令）も 毎コマ はじめから 描き直して いた（iPhone は 1170×1843 画素の 紙に CPU で 描く）。
+  //   → 毎コマ かわる もの（手・きらきら〈fx〉・字幕・7秒の 輪っか）は 上の 紙（.tcup）に 描く。下の 紙（.tco：札・ボタン・ゲージ）は かわらない 間 さわらない（REC）。
+  //   描く 順は 前と 同じ（下の 紙の 上に 上の 紙）＝ 見た目は 同じ（テスト test_v259_tc.py が 1枚の 紙に 描いた 絵と くらべる）。REC＝下の 紙・REC2＝上の 紙
+  const REC = mkRec(), REC2 = mkRec();
+  // 第4.259版：下の 紙（REC・G0）と 上の 紙（REC2・G1）を 1まいずつ 描く。上の 紙が ない（テストの 1まい 描き・前の 作り）ときは 1まいに ぜんぶ
   function post(t, hide) {
+    if (!G1 || ONE.on) { if (ONE.on && G1 && !ONE.clr) { ONE.clr = true; try { G1.setTransform(1, 0, 0, 1, 0, 0); G1.clearRect(0, 0, G1.canvas.width, G1.canvas.height); } catch (e) { /* なし */ } REC2.dirty(); } layer(REC, G0, 0, t, hide); return; }
+    ONE.clr = false; TOPC = coolTop();
+    layer(REC, G0, 1, t, hide);
+    layer(REC2, G1, 2, t, hide);
+  }
+  const ONE = { on: false, clr: false };             // テスト用：1まいの 紙に ぜんぶ 描く（前の 作り：上の 紙と 見た目が 同じ か くらべる）
+  // 7秒の 輪っか（撫でる・呼ぶ：毎コマ 減って いく）を 上の 紙に 描いて よい か：輪っかの 上に 重なる 札（PUSH・ごはんの 札・抽選の 札）が ない とき
+  //   （輪っかより あとに 下の 紙へ 描く ものは、ほかの ボタン・トークン購入・降臨の 案内〈上の 方〉だけ ＝ 重ならない → 見た目は 1まいに 描いた ときと 同じ）
+  let TOPC = false;
+  const coolTop = () => !!G1 && !ONE.on && !(S.push || S.chooser || S.ask || S.askOut);
+  function layer(R, G, part, t, hide) {
     let rec = null;
-    if (REC.ok && !REC.off && G0) { try { rec = REC.begin(G0, hide); } catch (e) { REC.ok = false; rec = null; } }
-    if (!rec) { g = G0; REC.resync(); paint(t); return; }      // じかに 描く（前の 作り）
+    if (R.ok && !R.off && !REC.off && G) { try { rec = R.begin(G, hide); } catch (e) { R.ok = false; rec = null; } }      // REC.off（テスト用）：2まいとも じかに 描く
+    if (!rec) { g = G; R.resync(); try { paint(t, part); } finally { g = G0; } return; }      // じかに 描く（前の 作り）
     let bad = false;
     g = rec;
-    try { paint(t); REC.end(); } catch (e) { bad = true; }
+    try { paint(t, part); R.end(); } catch (e) { bad = true; }
     g = G0;
     if (bad) {                                         // 書きとめ役で つまずいた（この 端末の ブラウザと 合わない など）：もう 使わない。この コマから じかに 描く（前の 作り）
-      REC.ok = false;
-      try { for (let i = 0; i < 64; i++) G0.restore(); } catch (e) { /* なし */ }      // 途中まで 流した 分の save を もどす（紙の ようすを コマの はじめの 形に）
-      paint(t);
+      R.ok = false;
+      try { for (let i = 0; i < 64; i++) G.restore(); } catch (e) { /* なし */ }      // 途中まで 流した 分の save を もどす（紙の ようすを コマの はじめの 形に）
+      g = G; try { paint(t, part); } finally { g = G0; }
     }
   }
-  function paint(t) {
+  // part：0＝1まいの 紙に ぜんぶ・1＝下の 紙（降臨の バナー・お世話の 絵・ゲージ・ボタン・PUSH・ごはんの 札・抽選の 札）・2＝上の 紙（7秒の 輪っか・手・きらきら・字幕）
+  function paint(t, part) {
     const cs = S.cs || O.cs || 1; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(cs, 0, 0, cs, 0, 0);      // S.cs：アプリ（画面の 大きさが かわった とき）
     g.lineJoin = 'round'; g.lineCap = 'round';
-    drawBanner(t);
-    drawCare(t);
-    drawUI(t);
-    drawPush(t);
-    drawVInfo(t);
-    drawChooser(t);
-    drawAsk(t);
+    if (part !== 2) {
+      drawBanner(t);
+      drawCare(t);
+      drawUI(t, part === 1 && TOPC);
+      drawPush(t);
+      drawVInfo(t);
+      drawChooser(t);
+      drawAsk(t);
+    }
+    if (part === 1) return;
+    if (part === 2 && TOPC) drawCools(t);
     // 手（画面の 上で いつも 同じ 大きさ）
     if (S.hand) {
       const hs = S.hand, f = toS(S.finger || [W / 2, H / 2]);
@@ -1751,7 +1773,7 @@ const TCCare = (() => {
       label(txt, W / 2, cy0 + 38, 40, '#fff8ea'); g.restore();
     }
   }
-  function drawUI(t) {
+  function drawUI(t, noCool) {      // noCool（第4.259版）：7秒の 輪っかは 上の 紙に 描く（下の drawCools）
     // なかよしゲージ（左上）
     const gx = 26, gy = 34, gw = 600, gh = 126;
     panel(gx, gy, gw, gh, 24);
@@ -1822,24 +1844,14 @@ const TCCare = (() => {
       g.restore();
       label(txt, x, y + r + 34, 30, '#fff8ea', 'rgba(60,35,15,0.85)', 7);
       // 撫でた あとの 7秒（輪っかが 減って いく）
-      if (k === 'pet' && t < S.coolUntil) {
-        const rem = (S.coolUntil - t) / RULE.cool;
-        g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.closePath(); g.fill();
-        g.strokeStyle = '#ff9cbc'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.stroke(); g.restore();
-        label(String(Math.ceil(S.coolUntil - t)), x, y + 2, 54, '#ffffff', 'rgba(60,35,15,0.9)', 8);
-      }
+      if (k === 'pet' && t < S.coolUntil && !noCool) coolRing(t, x, y, r, S.coolUntil, '#ff9cbc');
       if (k === 'clean' && S.phase === 'idle' && !S.demo) {          // おそうじ：片付ける ものが ない → 暗く して「あと N分」／ある → 赤い「！」（ゆっくり ふくらむ）
         if (!canClean()) {
           g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore();
           if (S.trashIn > 0) label(`あと${Math.ceil(S.trashIn / 60)}分`, x, y + 2, 34, '#ffffff', 'rgba(60,35,15,0.9)', 7);
         } else { const bs = 1 + 0.07 * Math.sin(tq(t, 7.5) * 2.2); g.save(); g.translate(x + 48, y - 48); g.scale(bs, bs); g.fillStyle = '#e5484d'; g.beginPath(); g.arc(0, 0, 19, 0, TAU); g.fill(); g.strokeStyle = '#fff8ec'; g.lineWidth = 4; g.stroke(); g.restore(); label('！', x + 48, y - 47, 28, '#ffffff'); }
       }
-      if (k === 'call' && t < S.callCoolUntil) {
-        const rem = (S.callCoolUntil - t) / RULE.cool;
-        g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.closePath(); g.fill();
-        g.strokeStyle = '#8fd0ff'; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.stroke(); g.restore();
-        label(String(Math.ceil(S.callCoolUntil - t)), x, y + 2, 54, '#ffffff', 'rgba(60,35,15,0.9)', 8);
-      }
+      if (k === 'call' && t < S.callCoolUntil && !noCool) coolRing(t, x, y, r, S.callCoolUntil, '#8fd0ff');      // 呼んだ あとの 7秒
       if (k === 'pet' && S.readyPop != null) { const q = (t - S.readyPop) / 0.6; if (q < 1) { g.save(); g.strokeStyle = `rgba(255,156,188,${0.7 * (1 - q)})`; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r + 8 + 26 * easeOut(q), 0, TAU); g.stroke(); g.restore(); } }
     });
     // 第4.165版：5つめ「お世話トークン購入」（まさちゃんの 丸い 絵：下の 列の 1番 右）。ほかの ボタンと 同じ 大きさ・同じ 高さ・下に 名前。押すと 少し へこむ・PUSH の 間は いっしょに かくれる
@@ -1856,6 +1868,21 @@ const TCCare = (() => {
       g.restore();
       label(B.name, B.x, B.y + r + 34, 30, '#fff8ea', 'rgba(60,35,15,0.85)', 7);
     }
+    g.restore();
+  }
+  // 7秒の 輪っか（撫でる：ピンク・呼ぶ：水色）と のこりの 秒（第4.259版：前は drawUI の 中に 2か所 同じ 形で 書いて いた。描く 命令は 前と 同じ）
+  function coolRing(t, x, y, r, until, col) {
+    const rem = (until - t) / RULE.cool;
+    g.save(); g.fillStyle = 'rgba(60,40,25,0.45)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.closePath(); g.fill();
+    g.strokeStyle = col; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * rem); g.stroke(); g.restore();
+    label(String(Math.ceil(until - t)), x, y + 2, 54, '#ffffff', 'rgba(60,35,15,0.9)', 8);
+  }
+  // 上の 紙に 描く ときの 7秒の 輪っか（drawUI の ボタンと 同じ 場所・同じ こさ〈PUSH が 出る ときは うすく〉）
+  function drawCools(t) {
+    const pk = pushK(t); if (pk > 0.99) return;
+    g.save(); g.globalAlpha *= 1 - pk;
+    if (t < S.coolUntil) coolRing(t, BTN.pet[0], BTN.pet[1], BTN_R, S.coolUntil, '#ff9cbc');
+    if (t < S.callCoolUntil) coolRing(t, BTN.call[0], BTN.call[1], BTN_R, S.callCoolUntil, '#8fd0ff');
     g.restore();
   }
   function drawFx(t) {
@@ -1961,7 +1988,7 @@ const TCCare = (() => {
   async function init(o) {
     O = Object.assign({ cs: 1, tod: 'morning', stageNo: 5 }, o); HO = o.horse; BR = o.brain; rnd = o.rnd || Math.random;
     if (O.banTop) BAN_TOP = O.banTop;
-    g = G0 = o.canvas.getContext('2d'); S.on = true;      // G0＝本物の 紙（g は 描く 間 だけ 書きとめ役 REC に かわる：下の post）
+    g = G0 = o.canvas.getContext('2d'); G1 = o.top ? o.top.getContext('2d') : null; S.on = true;      // G0＝本物の 紙（g は 描く 間 だけ 書きとめ役 REC に かわる：下の post）
     apple = new Image(); apple.src = AP('tc_items/tc_item_apple.webp'); try { await apple.decode(); } catch (e) { }
     bucket = new Image(); bucket.src = AP('tc_items/tc_item_bucket.webp'); try { await bucket.decode(); } catch (e) { }      // まさちゃんの エサの バケツの 絵（11/09 13:21：ごはんの ボタン）
     PROPG = null; appleG = null;      // 金の バケツ・エサ／リンゴ（第4.230版）：GL の 入れものが かわる ので 作り直す
@@ -2008,5 +2035,5 @@ const TCCare = (() => {
     //   cheer＝育った ときの きらきら（ハートと 星が ふわっと 広がる〈burst〉＋ キラッ〈kira〉：頭の 上）
     lotFx: () => { const t = S.lastT || 0; return !!S.fxHold || (S.lotT != null && t - S.lotT < 1.4) || S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue') && t - f.t0 < (f.dur || 0) + 0.2); },
     cheer: () => { const t = S.lastT || 0, w = (HO && P('withers')) || (BR ? [BR.x, BR.y - 160] : [W / 2, H / 2]), q = (HO && P('poll')) || w; fx({ k: 'burst', t0: t, w: [w[0], w[1]] }); fx({ k: 'kira', t0: t + 0.15, w: [q[0], q[1] - 30] }); },
-    view: () => S.zoom, get on() { return S.on; }, S, DEMOS, RULE, REC, vinfoRows, vinfoBox: () => { const im = BANNER; if (!S.ban || !S.vinfo || !im || !im.naturalWidth || !bannerVisible()) return null; return Object.assign(vinfoRect(), { banTop: BAN_TOP, banH: BAN_W * im.naturalHeight / im.naturalWidth, banW: BAN_W, gauge: [26, 34, 600, 126] }); } };
+    view: () => S.zoom, get on() { return S.on; }, S, DEMOS, RULE, REC, REC2, ONE, get layers() { return !!G1; }, _topc: () => TOPC, vinfoRows, vinfoBox: () => { const im = BANNER; if (!S.ban || !S.vinfo || !im || !im.naturalWidth || !bannerVisible()) return null; return Object.assign(vinfoRect(), { banTop: BAN_TOP, banH: BAN_W * im.naturalHeight / im.naturalWidth, banW: BAN_W, gauge: [26, 34, 600, 126] }); } };
 })();
