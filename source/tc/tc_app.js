@@ -351,7 +351,7 @@ const TCApp = (() => {
       + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><canvas class="tcup"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
       + `<button type="button" class="tchs" data-tc="hname" aria-label="馬の 名前の 看板" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
-    stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvTop = ov.querySelector('.tcst .tcup'); cvFx = ov.querySelector('.tcfx');
+    stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvTop = ov.querySelector('.tcst .tcup'); cvFx = ov.querySelector('.tcfx');      // 第4.259版：.tcup＝お世話の 上の 紙（手・きらきら・字幕・7秒の 輪っか：tc_care.js の post。指は 下の 紙 .tco へ 通す）
     hsBtn = ov.querySelector('.tchs');      // 第4.254版：馬の 名前の 看板（押す 所）
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
