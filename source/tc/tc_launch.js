@@ -491,11 +491,11 @@
     // 作戦会議：結果待ちの 下（見える 札の まん中を 結果待ちの まん中に）・壁紙&ボード着せ替え：ミッションの 下（まん中を そろえる）
     px(b, 'left', (a.rsv.left + a.rsv.right) / 2 - inkW / 2 - PLAN_INK[0] * PLAN_W * pk - hr.left); pxf(b, 'top', inkT - PLAN_INK[1] * PLAN_H * pk - hr.top);
     if (k) { px(k, 'left', (a.ms.left + a.ms.right) / 2 - KISE_BOX * s / 2 - hr.left); px(k, 'top', yk - hr.top); }
-    var bottom = Math.max(yk + kh, inkT + inkH);
+    var bottom = Math.max(yk + kh, inkT + inkH), rvTop = null;
     if (rvB) {                                                                                               // 第4.242版：やりたいレースを予約！（作戦会議の 見える 札の すぐ 下）
       // 第4.244版：着せ替えの 名前の 札と 同じ 高さ（上と 下が そろう：同じ 字・同じ 余白）。名前の 札が ない ときは 見える 札の 2px 下
       var rq = rvB.getBoundingClientRect(), kl = k && k.querySelector('.kisel'), lr = kl ? kl.getBoundingClientRect() : null, rt = lr && lr.height > 0 ? lr.top : inkT + inkH + 2 * s;
-      px(rvB, 'left', (a.rsv.left + a.rsv.right) / 2 - rq.width / 2 - hr.left); pxf(rvB, 'top', rt - hr.top); bottom = Math.max(bottom, rt + rq.height);
+      px(rvB, 'left', (a.rsv.left + a.rsv.right) / 2 - rq.width / 2 - hr.left); pxf(rvB, 'top', rt - hr.top); bottom = Math.max(bottom, rt + rq.height); rvTop = rt;
     }
     // テンゲルデータの 札：ロゴの 下（左は ロゴと そろえる・幅は ロゴと 同じ＝結果待ちの 手前まで）・2段目の 高さの まん中（2行に なる ときは 2段目の 上から）
     var dp = document.getElementById('dbpill'), tt = document.getElementById('testTag'), w = Math.floor(a.rsv.left - DOCK_GAP - a.brand.left);
@@ -505,8 +505,31 @@
       px(dp, 'left', a.brand.left - hr.left);
       var dh = dp.getBoundingClientRect().height, dt = dh <= r2b - r2t + 2 ? (r2t + r2b) / 2 - dh / 2 : r2t;
       px(dp, 'top', dt - hr.top); bottom = Math.max(bottom, dt + dh);
-      if (tt && tt.parentNode === ti) {                                      // テスト版の 印：テンゲルデータの 札の 下（ロゴと 左を そろえる）
-        var th = tt.getBoundingClientRect().height, t0 = Math.max(dt + dh + 6, y0);
+      var below = dt + dh;      // 第4.260版：テンゲルデータの 札の 下に 置いた ものの 下（テスト版の 印は その 下）
+      // 第4.260版（フレンド：まさちゃん 2026/12/03 15:06「ここの赤丸のあたりにフレンドの項目配置して！周りとのバランス見て、変にならないようによろしく！」）：
+      //   フレンドの 札（#frBtn：friend.js）＝ テンゲルデータの 札の 下（3段目の 左）。左と 幅は テンゲルデータの 札と 同じ・高さも 同じ（2段目の 高さ）・
+      //   高さの まん中は 作戦会議の 見える 札の まん中（3段目の 左と 右で そろう）。近くに フレンドが いる ときの テロップ（#frTel）は 札の すぐ 下
+      //   （作戦会議の「やりたいレースを予約！」と 同じ 高さ・札の まん中に そろえる：入らない ときは 左を ロゴに そろえる）
+      var fb = document.getElementById('frBtn'), fq = document.getElementById('frTel');
+      if (fb && fb.parentNode === ti) {
+        if (fb.style.width !== w + 'px') fb.style.width = w + 'px';
+        if (fb.style.minHeight !== mh) fb.style.minHeight = mh;
+        px(fb, 'left', a.brand.left - hr.left);
+        var fh = fb.getBoundingClientRect().height, ftop = Math.max(below + 4, inkT + inkH / 2 - fh / 2);
+        pxf(fb, 'top', ftop - hr.top); below = ftop + fh; bottom = Math.max(bottom, below);
+        if (fq) {
+          if (fq.parentNode !== hd) hd.appendChild(fq);
+          if (!fq.classList.contains('dk')) fq.classList.add('dk');
+          if (fq.style.getPropertyValue('--dk') !== String(s)) fq.style.setProperty('--dk', String(s));
+          var fmw = Math.floor(a.rsv.left - 4 - a.brand.left) + 'px'; if (fq.style.maxWidth !== fmw) fq.style.maxWidth = fmw;      // 作戦会議の テロップに かからない（入らない 字は …）
+          if (!fq.hidden) {
+            var tq = fq.getBoundingClientRect(), tl = Math.max(a.brand.left, Math.min(a.brand.left + w / 2 - tq.width / 2, a.rsv.left - 4 - tq.width)), tt0 = Math.max(rvTop != null ? rvTop : 0, ftop + fh - 2 * s);
+            px(fq, 'left', tl - hr.left); pxf(fq, 'top', tt0 - hr.top); below = Math.max(below, tt0 + tq.height); bottom = Math.max(bottom, below);
+          }
+        }
+      }
+      if (tt && tt.parentNode === ti) {                                      // テスト版の 印：テンゲルデータの 札の 下（ロゴと 左を そろえる）・第4.260版：フレンドの 札が ある ときは その 下
+        var th = tt.getBoundingClientRect().height, t0 = Math.max(below + 6, y0);
         px(tt, 'left', a.brand.left - hr.left); px(tt, 'top', t0 - hr.top); bottom = Math.max(bottom, t0 + th);
       }
     }
@@ -520,7 +543,8 @@
     [planB, kiseB, rvB].forEach(function (e) { if (!e || !e.classList.contains('dk')) return; e.classList.remove('dk'); e.style.removeProperty('--dk'); e.style.removeProperty('--pk'); e.style.left = ''; document.body.appendChild(e); });
     var ti = document.querySelector('header.top .top-in'); if (!ti || !ti.classList.contains('dk3')) return;
     ti.classList.remove('dk3'); ti.style.paddingBottom = '';
-    ['dbpill', 'testTag'].forEach(function (id) { var e = document.getElementById(id); if (e) { e.style.left = ''; e.style.top = ''; e.style.width = ''; e.style.minHeight = ''; } });
+    ['dbpill', 'testTag', 'frBtn'].forEach(function (id) { var e = document.getElementById(id); if (e) { e.style.left = ''; e.style.top = ''; e.style.width = ''; e.style.minHeight = ''; } });
+    var fq = document.getElementById('frTel'); if (fq && fq.classList.contains('dk')) { fq.classList.remove('dk'); fq.style.removeProperty('--dk'); fq.style.left = ''; fq.style.top = ''; fq.style.maxWidth = ''; document.body.appendChild(fq); }      // 第4.260版：フレンドの テロップ（friend.js が 札の 下に 置く）
   }
   // データの 行の すきまの 部品・右の あきを 外す（上の 帯の 中に 置いた ときは ボタンが カードに かからない）
   function slotReset(card) {
@@ -646,6 +670,8 @@
     }).catch(function () { note('作戦会議を 読みこめなかったよ。もう一度 押してね'); }).then(function () { lock(false); });
   }
   window.TCPlanOpen = planOpen;
+  // 第4.260版：上の 帯の 中の ものを 置き直す（friend.js：フレンドの テロップを 出した・消した）。上の 帯の 中に ない ときは false
+  window.TengelDock = { soon: function () { planSoon(); }, on: function () { return !!(planB && planB.classList.contains('dk')); } };
   function planBoot() {
     if (document.getElementById('planBtn')) return;
     var card = document.querySelector('#v-judge .card'), h = card && card.querySelector('h2'); if (!card || !h) return;

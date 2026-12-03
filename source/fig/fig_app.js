@@ -341,6 +341,22 @@ const FigApp = (() => {
     footRoom(it); layout();
     await enterRoom(it.n, it.info, { it });
   }
+  // 第4.260版（フレンド：まさちゃん 2026/12/03 14:50「もし可能なら思い出フィギュアもフレンドが登録しているものは見れるようにしたい」）：
+  //   フレンドの フィギュアを 3D で 見る だけ（飾る・しまう・場所を かえるは 出さない）。opt＝{ n：デザイン, info：ボードの 字, who：フレンドの 名前 }
+  //   「← 戻る」で 閉じる（フレンドの 画面に もどる）。形と 絵は みんなの アプリに ある もの（届くのは デザインの 番号と ボードの 字 だけ）
+  let peek = null;
+  async function peekView(opt) {
+    if (!opt || LIST.indexOf(+opt.n) < 0) return;
+    try { await start(); } catch (e) { return openFail(e); }
+    closeSheet(); pick = null; ov.classList.remove('pick');
+    peek = { n: +opt.n, info: opt.info && typeof opt.info === 'object' ? opt.info : {}, who: String(opt.who || '') };
+    mode = 'room'; pn.hidden = true; slEl.hidden = true; stg.classList.add('room');
+    head(`${circ(peek.n)} ${NAMES[peek.n]}`, peek.info.race || '', '← 戻る', '');
+    ft.innerHTML = `<div class="fginfo">${peek.who ? `<span class="k">${esc(peek.who)}さんの フィギュア</span>` : ''}<b>${esc(peek.info.race || '')}</b><small>${esc(peek.info.date || '')}</small></div>`
+      + '<div class="fghint">指で 回せるよ・2本指で 大きく</div>';
+    layout();
+    await enterRoom(peek.n, peek.info, { peek: true });
+  }
   function footRoom(it) {
     const at = it.at ? new Date(it.at) : null, made = at ? `${at.getFullYear()}/${at.getMonth() + 1}/${at.getDate()}` : '';
     const placed = slotOf(it.id) >= 0;
@@ -453,6 +469,7 @@ const FigApp = (() => {
   }
   function back() {
     if (sh && sh.classList.contains('on')) return closeSheet();
+    if (peek) return close();      // 第4.260版：フレンドの フィギュアは 見る だけ → 閉じる
     if (mode === 'booth') { if (pick) { pick = null; footBooth(); need(); return; } return close(); }
     if (mode === 'over' || mode === 'room') return showBooth(page);
     if (mode === 'make') {
@@ -532,6 +549,7 @@ const FigApp = (() => {
   }
   async function booth(opt) {
     try { await start(); } catch (e) { return openFail(e); }
+    peek = null;      // 第4.260版：フレンドの フィギュアを 見て いた あと
     let p = 0; try { p = +(localStorage.getItem(PK) || 0) || 0; } catch (e) { /* なし */ }
     pick = null;
     if (opt && opt.id) { const g = slotOf(opt.id); if (g >= 0) p = Math.floor(g / PER); }
@@ -539,6 +557,7 @@ const FigApp = (() => {
   }
   async function make(opt) {
     try { await start(); } catch (e) { return openFail(e); }
+    peek = null;
     mk.back = 'close'; mk.fixed = false; mk.race = null;
     if (opt && opt.race) { const r = MEM() && MEM().get(opt.race); if (r) { mk.race = r; mk.fixed = true; return showMake('design'); } }
     showMake('race');
@@ -547,13 +566,13 @@ const FigApp = (() => {
     if (ov) ov.classList.remove('on');
     try { const t = document.getElementById('toast'); if (t) { t.textContent = '思い出フィギュアを 開けなかったよ（' + (e && e.message || e) + '）'; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (x) { /* なし */ }
   }
-  function reload() { if (mode === 'booth') showBooth(page); else if (mode === 'over') showOver(); else if (mode === 'room' && room && room.it) openRoom(room.it); else if (mode === 'make') showMake(mk.step); }
+  function reload() { if (peek) { peekView(peek); return; } if (mode === 'booth') showBooth(page); else if (mode === 'over') showOver(); else if (mode === 'room' && room && room.it) openRoom(room.it); else if (mode === 'make') showMake(mk.step); }
   function close() {
-    closeSheet(); exitRoom(); pick = null; mode = '';
+    closeSheet(); exitRoom(); pick = null; mode = ''; peek = null;
     if (ov) ov.classList.remove('on', 'pick');
     try { if (window.TengelWallet && window.TengelWallet.lockZoom) window.TengelWallet.lockZoom(false); } catch (e) { /* なし */ }
     try { document.dispatchEvent(new CustomEvent('tengel:fig')); } catch (e) { /* なし */ }
   }
-  return { booth, make, close, LIST, NAMES, KIND, PRICE, _t: { get mode() { return mode; }, get page() { return page; }, get slots() { return slots.slice(); }, get items() { return items.slice(); }, tapSlot, goPage, showOver, get mk() { return mk; }, get room() { return room; }, need,
+  return { booth, make, view: peekView, close, LIST, NAMES, KIND, PRICE, _t: { get peek() { return peek; }, get mode() { return mode; }, get page() { return page; }, get slots() { return slots.slice(); }, get items() { return items.slice(); }, tapSlot, goPage, showOver, get mk() { return mk; }, get room() { return room; }, need,
     get view() { return view; }, hold: v => { hold = !!v; }, draw: () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } frame(performance.now()); } } };      // _t：テスト・見本の 動画 用
 })();

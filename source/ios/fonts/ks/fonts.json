@@ -1,6 +1,6 @@
 {
  "chars": {
-  "body": 928,
+  "body": 941,
   "disp": 370
  },
  "fonts": [
@@ -9,8 +9,8 @@
    "weight": 400,
    "file": "BIZUDPMincho-400.woff2",
    "role": "body",
-   "glyphs": 932,
-   "bytes": 137944,
+   "glyphs": 945,
+   "bytes": 140060,
    "src": "bizudpmincho/BIZUDPMincho-Regular.ttf"
   },
   {
@@ -18,8 +18,8 @@
    "weight": 700,
    "file": "BIZUDPMincho-700.woff2",
    "role": "body",
-   "glyphs": 932,
-   "bytes": 185368,
+   "glyphs": 945,
+   "bytes": 188368,
    "src": "bizudpmincho/BIZUDPMincho-Bold.ttf"
   },
   {
@@ -36,8 +36,8 @@
    "weight": 400,
    "file": "DotGothic16-400.woff2",
    "role": "body",
-   "glyphs": 928,
-   "bytes": 46868,
+   "glyphs": 941,
+   "bytes": 47648,
    "src": "dotgothic16/DotGothic16-Regular.ttf"
   },
   {
@@ -90,8 +90,8 @@
    "weight": 600,
    "file": "KleeOne-600.woff2",
    "role": "body",
-   "glyphs": 933,
-   "bytes": 201832,
+   "glyphs": 946,
+   "bytes": 205304,
    "src": "kleeone/KleeOne-SemiBold.ttf"
   },
   {
@@ -99,8 +99,8 @@
    "weight": 500,
    "file": "MPLUS1-500.woff2",
    "role": "body",
-   "glyphs": 916,
-   "bytes": 87624,
+   "glyphs": 929,
+   "bytes": 89008,
    "src": "mplus1/MPLUS1[wght].ttf"
   },
   {
@@ -108,8 +108,8 @@
    "weight": 700,
    "file": "MPLUS1-700.woff2",
    "role": "body",
-   "glyphs": 916,
-   "bytes": 91540,
+   "glyphs": 929,
+   "bytes": 92940,
    "src": "mplus1/MPLUS1[wght].ttf"
   },
   {
@@ -126,8 +126,8 @@
    "weight": 500,
    "file": "MPLUS1p-500.woff2",
    "role": "body",
-   "glyphs": 934,
-   "bytes": 84960,
+   "glyphs": 947,
+   "bytes": 86352,
    "src": "mplus1p/MPLUS1p-Medium.ttf"
   },
   {
@@ -135,8 +135,8 @@
    "weight": 700,
    "file": "MPLUS1p-700.woff2",
    "role": "body",
-   "glyphs": 934,
-   "bytes": 88128,
+   "glyphs": 947,
+   "bytes": 89620,
    "src": "mplus1p/MPLUS1p-Bold.ttf"
   },
   {
@@ -144,8 +144,8 @@
    "weight": 500,
    "file": "MPLUSRounded1c-500.woff2",
    "role": "body",
-   "glyphs": 934,
-   "bytes": 130164,
+   "glyphs": 947,
+   "bytes": 132444,
    "src": "mplusrounded1c/MPLUSRounded1c-Medium.ttf"
   },
   {
@@ -153,8 +153,8 @@
    "weight": 700,
    "file": "MPLUSRounded1c-700.woff2",
    "role": "body",
-   "glyphs": 934,
-   "bytes": 138396,
+   "glyphs": 947,
+   "bytes": 140652,
    "src": "mplusrounded1c/MPLUSRounded1c-Bold.ttf"
   },
   {
@@ -180,8 +180,8 @@
    "weight": 500,
    "file": "Murecho-500.woff2",
    "role": "body",
-   "glyphs": 930,
-   "bytes": 89752,
+   "glyphs": 943,
+   "bytes": 91112,
    "src": "murecho/Murecho[wght].ttf"
   },
   {
@@ -189,8 +189,8 @@
    "weight": 700,
    "file": "Murecho-700.woff2",
    "role": "body",
-   "glyphs": 930,
-   "bytes": 90396,
+   "glyphs": 943,
+   "bytes": 91864,
    "src": "murecho/Murecho[wght].ttf"
   },
   {
@@ -225,8 +225,8 @@
    "weight": 500,
    "file": "ShipporiMincho-500.woff2",
    "role": "body",
-   "glyphs": 928,
-   "bytes": 146784,
+   "glyphs": 941,
+   "bytes": 148960,
    "src": "shipporimincho/ShipporiMincho-Medium.ttf"
   },
   {
@@ -234,8 +234,8 @@
    "weight": 700,
    "file": "ShipporiMincho-700.woff2",
    "role": "body",
-   "glyphs": 928,
-   "bytes": 150624,
+   "glyphs": 941,
+   "bytes": 152876,
    "src": "shipporimincho/ShipporiMincho-Bold.ttf"
   },
   {
@@ -333,8 +333,8 @@
    "weight": 400,
    "file": "ZenKakuGothicNew-400.woff2",
    "role": "body",
-   "glyphs": 922,
-   "bytes": 102008,
+   "glyphs": 935,
+   "bytes": 103688,
    "src": "zenkakugothicnew/ZenKakuGothicNew-Regular.ttf"
   },
   {
@@ -342,8 +342,8 @@
    "weight": 500,
    "file": "ZenKakuGothicNew-500.woff2",
    "role": "body",
-   "glyphs": 922,
-   "bytes": 102744,
+   "glyphs": 935,
+   "bytes": 104428,
    "src": "zenkakugothicnew/ZenKakuGothicNew-Medium.ttf"
   },
   {
@@ -351,8 +351,8 @@
    "weight": 700,
    "file": "ZenKakuGothicNew-700.woff2",
    "role": "body",
-   "glyphs": 922,
-   "bytes": 103216,
+   "glyphs": 935,
+   "bytes": 105028,
    "src": "zenkakugothicnew/ZenKakuGothicNew-Bold.ttf"
   },
   {
@@ -369,8 +369,8 @@
    "weight": 500,
    "file": "ZenMaruGothic-500.woff2",
    "role": "body",
-   "glyphs": 922,
-   "bytes": 142772,
+   "glyphs": 935,
+   "bytes": 145308,
    "src": "zenmarugothic/ZenMaruGothic-Medium.ttf"
   },
   {
@@ -378,8 +378,8 @@
    "weight": 700,
    "file": "ZenMaruGothic-700.woff2",
    "role": "body",
-   "glyphs": 922,
-   "bytes": 145024,
+   "glyphs": 935,
+   "bytes": 147748,
    "src": "zenmarugothic/ZenMaruGothic-Bold.ttf"
   },
   {
@@ -396,8 +396,8 @@
    "weight": 600,
    "file": "ZenOldMincho-600.woff2",
    "role": "body",
-   "glyphs": 923,
-   "bytes": 201268,
+   "glyphs": 936,
+   "bytes": 204616,
    "src": "zenoldmincho/ZenOldMincho-SemiBold.ttf"
   },
   {
@@ -405,11 +405,11 @@
    "weight": 700,
    "file": "ZenOldMincho-700.woff2",
    "role": "body",
-   "glyphs": 923,
-   "bytes": 202980,
+   "glyphs": 936,
+   "bytes": 206344,
    "src": "zenoldmincho/ZenOldMincho-Bold.ttf"
   }
  ],
- "total": 3819360,
+ "total": 3863336,
  "source": "github.com/google/fonts (ofl)"
 }

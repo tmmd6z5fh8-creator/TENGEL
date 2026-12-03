@@ -1,0 +1,219 @@
+// フレンド（第4.260版）：画面に よらない 部分（node でも 動く：test_friend.js）
+//   まさちゃん 2026/12/03 14:50「フレンド機能追加 フレンドに表示のオン、オフあり ①フレンド内ランキング・友達の高額的中・友達の連続的中数・戦績、
+//   何レース読み込んで、何レース的中か（それぞれの順位、戦績は10レース以内は最下位扱い）②決戦調査のレベル ③トレーニングセンター・農場の名前・馬の名前・推し馬
+//   フレンド同士ならローカル通信を行うごとに更新されるようにできる？」・「もし可能なら思い出フィギュアもフレンドが登録しているものは見れるようにしたい」
+//   15:04「1.円 2.最高記録 3.的中率 4.オフから 5.みせる！」
+//   ・SHA-256・HMAC（字で 書いた：アプリの 画面では crypto.subtle が 使えない ことが ある）
+//   ・近くの フレンドに だけ わかる 合図（10分ごとに かわる 16字）：token(自分の 合図の 鍵, 時間の 区切り)。知らない 人には 毎回 ちがう 字に 見える（追いかけられない）
+//   ・近況を 更新する ときの 申しこみ：up（自分の 番号・時間の 区切り・2人の 鍵で 作った しるし）。フレンドで ない 人は 作れない
+//   ・届いた 近況は ここで 形と 長さを たしかめてから 使う（cleanSnap：字は 長さを 切る・見えない 字は 消す・数は 範囲の 中）
+const FriendCore = (() => {
+  'use strict';
+  const MAX = 50;                 // フレンドの 人数（姫が 決めた：12/03 17:5x に 伝えた）
+  const NAME_MAX = 12;            // フレンドに 見せる 名前（牧場の 名前と 同じ 12文字）
+  const SLOT_MS = 600000;         // 合図が かわる 間（10分）
+  const LOW = 10;                 // 戦績：読み込んだ レースが この 数 以下は 最下位あつかい（まさちゃん 14:50「10レース以内は最下位扱い」）
+  const SHOW = ['pay', 'streak', 'rec', 'quest', 'farm', 'horse', 'oshi', 'fig'];      // フレンドに 見せる 項目（はじめは ぜんぶ オフ：15:04「4.オフから」）
+  const FIG_N = [1, 3, 4, 5, 8];
+
+  // ---------- SHA-256・HMAC ----------
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  function utf8(s) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(String(s));
+    const b = [], t = unescape(encodeURIComponent(String(s))); for (let i = 0; i < t.length; i++) b.push(t.charCodeAt(i)); return new Uint8Array(b);
+  }
+  function sha256(bytes) {
+    if (!(bytes instanceof Uint8Array)) bytes = utf8(bytes);
+    const l = bytes.length, total = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(total);
+    m.set(bytes); m[l] = 0x80;
+    const bits = l * 8, hi = Math.floor(bits / 0x100000000), lo = bits >>> 0;
+    m[total - 8] = hi >>> 24; m[total - 7] = (hi >>> 16) & 255; m[total - 6] = (hi >>> 8) & 255; m[total - 5] = hi & 255;
+    m[total - 4] = lo >>> 24; m[total - 3] = (lo >>> 16) & 255; m[total - 2] = (lo >>> 8) & 255; m[total - 1] = lo & 255;
+    const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]), w = new Uint32Array(64);
+    for (let i = 0; i < total; i += 64) {
+      for (let t = 0; t < 16; t++) w[t] = (m[i + 4 * t] << 24) | (m[i + 4 * t + 1] << 16) | (m[i + 4 * t + 2] << 8) | m[i + 4 * t + 3];
+      for (let t = 16; t < 64; t++) {
+        const a = w[t - 15], b = w[t - 2];
+        w[t] = (w[t - 16] + (rotr(a, 7) ^ rotr(a, 18) ^ (a >>> 3)) + w[t - 7] + (rotr(b, 17) ^ rotr(b, 19) ^ (b >>> 10))) | 0;
+      }
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (let t = 0; t < 64; t++) {
+        const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + w[t]) | 0;
+        const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    const out = new Uint8Array(32);
+    for (let i = 0; i < 8; i++) { out[4 * i] = H[i] >>> 24; out[4 * i + 1] = (H[i] >>> 16) & 255; out[4 * i + 2] = (H[i] >>> 8) & 255; out[4 * i + 3] = H[i] & 255; }
+    return out;
+  }
+  const hex = b => Array.from(b, x => (x < 16 ? '0' : '') + x.toString(16)).join('');
+  function unhex(s) { s = String(s || ''); const o = new Uint8Array(s.length >> 1); for (let i = 0; i < o.length; i++) o[i] = parseInt(s.substr(2 * i, 2), 16) || 0; return o; }
+  function hmac(key, msg) {
+    let k = key instanceof Uint8Array ? key : utf8(key); if (k.length > 64) k = sha256(k);
+    const kk = new Uint8Array(64); kk.set(k);
+    const mb = msg instanceof Uint8Array ? msg : utf8(msg), inner = new Uint8Array(64 + mb.length), outer = new Uint8Array(96);
+    for (let i = 0; i < 64; i++) { inner[i] = kk[i] ^ 0x36; outer[i] = kk[i] ^ 0x5c; }
+    inner.set(mb, 64); outer.set(sha256(inner), 64);
+    return sha256(outer);
+  }
+  const mac = (keyHex, msg, n) => hex(hmac(unhex(keyHex), msg)).slice(0, n || 64);
+  function rand(n) {      // n バイトの でたらめ（16進）
+    const b = new Uint8Array(n);
+    try { (typeof crypto !== 'undefined' && crypto.getRandomValues ? crypto : require('crypto').webcrypto).getRandomValues(b); } catch (e) { for (let i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256); }
+    return hex(b);
+  }
+  // 時間の 等しさを 見ない くらべ方（しるしを 1字ずつ 当てる ことが できない ように）
+  function same(a, b) { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+
+  // ---------- 字を きれいに ----------
+  function clean(v, max) {
+    let t = String(v == null ? '' : v);
+    try { t = t.normalize('NFC'); } catch (e) { /* なし */ }
+    t = t.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2069\ufeff\ufff0-\uffff]/g, '').replace(/\s+/g, ' ').trim();      // 見えない 字・向きを かえる 字・改行は 入れない
+    const a = Array.from(t); if (a.length > max) t = a.slice(0, max).join('').trim();
+    return t;
+  }
+  const int = (v, lo, hi) => { const n = Math.floor(+v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
+  const isFid = v => typeof v === 'string' && /^f[0-9a-f]{16}$/.test(v);
+  const isHex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
+
+  // ---------- 合図・申しこみ ----------
+  const slotOf = t => Math.floor((+t || 0) / SLOT_MS);
+  const token = (bk, slot) => mac(bk, 'b' + slot, 16);
+  // 見つけた 合図 → どの フレンドか（いまの 区切りと 前後 1つ：時計の ずれ）
+  function matchToken(friends, t, slot) {
+    if (!isHex(t, 16)) return null;
+    for (const f of friends || []) for (const s of [slot, slot - 1, slot + 1]) if (same(token(f.bk, s), t)) return f;
+    return null;
+  }
+  const upMac = (pk, fid, slot) => mac(pk, 'u' + fid + ':' + slot, 24);
+  const upCtx = (me, f, slot) => ({ t: 'up', v: 1, f: me.fid, s: slot, h: upMac(f.pk, me.fid, slot) });
+  function parseCtx(txt) {
+    let o = null; try { o = JSON.parse(String(txt || '')); } catch (e) { return null; }
+    if (!o || typeof o !== 'object' || o.v !== 1) return null;
+    if (o.t === 'up' && isFid(o.f) && int(o.s, 0, 1e12) != null && isHex(o.h, 24)) return { t: 'up', f: o.f, s: int(o.s, 0, 1e12), h: o.h };
+    if (o.t === 'req' && isFid(o.f)) { const n = clean(o.n, NAME_MAX); return n ? { t: 'req', f: o.f, n } : null; }
+    return null;
+  }
+  // up の 申しこみが 本物の フレンドからか（区切りは 前後 1つ まで）
+  function checkUp(c, friends, slot) {
+    if (!c || c.t !== 'up' || Math.abs(c.s - slot) > 1) return null;
+    const f = (friends || []).find(x => x.fid === c.f); if (!f) return null;
+    return same(upMac(f.pk, c.f, c.s), c.h) ? f : null;
+  }
+  // 2人の 半分ずつ の でたらめ → 2人だけの 鍵（どちらの 順でも 同じ）
+  const pairKey = (a, b) => hex(sha256(a < b ? a + b : b + a)).slice(0, 32);
+
+  // ---------- 保存（localStorage 'tengel.friend'）----------
+  function newMe() { return { fid: 'f' + rand(8), bk: rand(16), name: '' }; }
+  function normStore(o) {
+    o = o && typeof o === 'object' ? o : {};
+    const me = o.me && typeof o.me === 'object' && isFid(o.me.fid) && isHex(o.me.bk, 32) ? { fid: o.me.fid, bk: o.me.bk, name: clean(o.me.name, NAME_MAX) } : newMe();
+    const show = {}; SHOW.forEach(k => { show[k] = !!(o.show && o.show[k] === true); });
+    const seen = new Set(), friends = [];
+    for (const f of Array.isArray(o.friends) ? o.friends : []) {
+      if (!f || !isFid(f.fid) || !isHex(f.bk, 32) || !isHex(f.pk, 32) || f.fid === me.fid || seen.has(f.fid)) continue;
+      seen.add(f.fid);
+      friends.push({ fid: f.fid, bk: f.bk, pk: f.pk, name: clean(f.name, NAME_MAX) || '？', at: int(f.at, 0, 9e15) || 0, up: int(f.up, 0, 9e15) || 0, snap: f.snap ? cleanSnap(f.snap, f.fid) : null });
+      if (friends.length >= MAX) break;
+    }
+    return { v: 1, me, show, near: o.near !== false, friends };
+  }
+
+  // ---------- 近況（交換する 中身）----------
+  // 自分の 近況：src＝アプリから 集めた 数（friend.js の collect）・show で オンの 項目 だけ 入れる（オフの 項目は 入れない＝相手の 画面からも 消える）
+  function buildSnap(me, show, src, now) {
+    const s = { v: 1, fid: me.fid, name: me.name, at: Math.floor(+now || Date.now()) };
+    src = src || {};
+    if (show.pay && src.pay && src.pay.yen > 0) s.pay = { yen: Math.round(src.pay.yen), race: clean(src.pay.race, 40) };
+    if (show.streak && src.streak != null) s.streak = Math.max(0, Math.round(src.streak));
+    if (show.rec && src.rec) s.rec = { reads: Math.max(0, Math.round(src.rec.reads || 0)), hits: Math.max(0, Math.round(src.rec.hits || 0)), dec: Math.max(0, Math.round(src.rec.dec || 0)) };
+    if (show.quest && src.quest) s.quest = { m: String(src.quest.m || ''), clr: Math.max(0, Math.round(src.quest.clr || 0)) };
+    if (show.farm && src.farm) s.farm = clean(src.farm, NAME_MAX);
+    if (show.horse && src.horse) s.horse = clean(src.horse, NAME_MAX);
+    if (show.oshi && Array.isArray(src.oshi)) s.oshi = src.oshi.map(x => clean(x, 30)).filter(Boolean).slice(0, 25);
+    if (show.fig && Array.isArray(src.fig)) s.fig = src.fig.map(cleanFig).filter(Boolean).slice(0, 40);
+    return cleanSnap(s, me.fid);
+  }
+  function cleanFig(x) {
+    if (!x || FIG_N.indexOf(+x.n) < 0) return null;
+    const i = x.info && typeof x.info === 'object' ? x.info : {}, info = { v: 2 };
+    ['race', 'date', 'sub', 'money', 'kind'].forEach(k => { const t = clean(i[k], k === 'date' ? 24 : 48); if (t) info[k] = t; });
+    if (Array.isArray(i.lines)) info.lines = i.lines.map(l => clean(l, 48)).filter(Boolean).slice(0, 6);
+    if (i.result != null && typeof i.result === 'string') { const r = clean(i.result, 48); if (r) info.result = r; }
+    return { n: +x.n, info, at: int(x.at, 0, 9e15) || 0 };
+  }
+  // 届いた 近況：形・長さ・範囲を たしかめて 作り直す（だめなら null）
+  function cleanSnap(o, fid) {
+    if (!o || typeof o !== 'object' || o.v !== 1 || !isFid(o.fid) || (fid && o.fid !== fid)) return null;
+    const s = { v: 1, fid: o.fid, name: clean(o.name, NAME_MAX), at: int(o.at, 0, 9e15) || 0 };
+    if (o.pay && typeof o.pay === 'object') { const y = int(o.pay.yen, 1, 1e11); if (y != null) s.pay = { yen: y, race: clean(o.pay.race, 40) }; }
+    if (o.streak != null) { const n = int(o.streak, 0, 1e6); if (n != null) s.streak = n; }
+    if (o.rec && typeof o.rec === 'object') {
+      const r = int(o.rec.reads, 0, 1e7), h = int(o.rec.hits, 0, 1e7), d = int(o.rec.dec, 0, 1e7);
+      if (r != null && h != null && d != null && h <= d) s.rec = { reads: r, hits: h, dec: d };
+    }
+    if (o.quest && typeof o.quest === 'object' && /^\d{4}-\d{2}$/.test(String(o.quest.m))) { const c = int(o.quest.clr, 0, 12); if (c != null) s.quest = { m: String(o.quest.m), clr: c }; }
+    if (o.farm != null) { const t = clean(o.farm, NAME_MAX); if (t) s.farm = t; }
+    if (o.horse != null) { const t = clean(o.horse, NAME_MAX); if (t) s.horse = t; }
+    if (Array.isArray(o.oshi)) s.oshi = o.oshi.slice(0, 25).map(x => clean(x, 30)).filter(Boolean);
+    if (Array.isArray(o.fig)) s.fig = o.fig.slice(0, 40).map(cleanFig).filter(Boolean);
+    return s;
+  }
+
+  // ---------- 戦績の 数（記録から）----------
+  // list＝[{ date:'YYYY-MM-DD', r, s:'的中'|'不的中'|ほか, pay:円, race:'見出し' }]（friend.js が アプリの 記録から 作る）
+  function stats(list) {
+    const rows = (list || []).filter(x => x && typeof x === 'object');
+    let hits = 0, dec = 0, best = null;
+    for (const x of rows) {
+      if (x.s === '的中') { hits++; dec++; if ((+x.pay || 0) > 0 && (!best || +x.pay > best.yen)) best = { yen: Math.round(+x.pay), race: x.race || '' }; }
+      else if (x.s === '不的中') dec++;
+    }
+    // 連続的中の 最高記録：結果が 出た 購入レースを 日付・R の 順に（同じ 日の 同じ R は 入れた 順）
+    const seq = rows.filter(x => x.s === '的中' || x.s === '不的中').map((x, i) => ({ x, i }))
+      .sort((a, b) => String(a.x.date || '').localeCompare(String(b.x.date || '')) || (+a.x.r || 0) - (+b.x.r || 0) || a.i - b.i);
+    let run = 0, streak = 0; for (const { x } of seq) { if (x.s === '的中') { run++; if (run > streak) streak = run; } else run = 0; }
+    return { reads: rows.length, hits, dec, streak, pay: best };
+  }
+
+  // ---------- ランキング ----------
+  // rows＝[{ fid, name, me, snap }]。返り値：[{ ...row, rank, v, low }]（v＝くらべる 値・同じ 値は 同じ 順位）
+  function ranking(rows, key) {
+    const val = r => { const s = r.snap || {}; if (key === 'pay') return s.pay ? s.pay.yen : null; if (key === 'streak') return s.streak != null ? s.streak : null; if (key === 'rec') return s.rec ? (s.rec.dec ? s.rec.hits / s.rec.dec : 0) : null; return null; };
+    const list = rows.map(r => ({ r, v: val(r) })).filter(e => e.v != null).map(e => Object.assign({}, e.r, { v: e.v, low: key === 'rec' && e.r.snap.rec.reads <= LOW }));
+    const cmp = (a, b) => (a.low === b.low ? 0 : a.low ? 1 : -1) || (a.low ? 0 : b.v - a.v) || (key === 'rec' ? b.snap.rec.hits - a.snap.rec.hits : 0) || (a.me ? -1 : b.me ? 1 : 0) || String(a.name).localeCompare(String(b.name));
+    list.sort(cmp);
+    let prev = null;
+    list.forEach((e, i) => {
+      const tie = prev && prev.low === e.low && (e.low || (prev.v === e.v && (key !== 'rec' || prev.snap.rec.hits === e.snap.rec.hits)));
+      e.rank = tie ? prev.rank : i + 1; prev = e;
+    });
+    return list;
+  }
+
+  // ---------- やりとりの 字 ----------
+  const MSG_MAX = 60000;
+  function parseMsg(txt) {
+    const s = String(txt || ''); if (s.length > MSG_MAX) return null;
+    let o = null; try { o = JSON.parse(s); } catch (e) { return null; }
+    if (!o || typeof o !== 'object' || typeof o.t !== 'string') return null;
+    if (o.t === 'hi') { const n = clean(o.name, NAME_MAX); return isFid(o.fid) && isHex(o.bk, 32) && isHex(o.ph, 32) && n ? { t: 'hi', fid: o.fid, name: n, bk: o.bk, ph: o.ph } : null; }
+    if (o.t === 'snap') { const sn = cleanSnap(o.snap); return sn ? { t: 'snap', snap: sn } : null; }
+    if (o.t === 'end') return { t: 'end' };
+    if (o.t === 'no') return { t: 'no', why: clean(o.why, 16) };
+    return null;
+  }
+
+  return { MAX, NAME_MAX, SLOT_MS, LOW, SHOW, FIG_N, sha256, hmac, hex, unhex, mac, rand, same, clean, slotOf, token, matchToken, upMac, upCtx, parseCtx, checkUp, pairKey,
+    newMe, normStore, buildSnap, cleanSnap, cleanFig, stats, ranking, parseMsg, MSG_MAX };
+})();
+if (typeof window !== 'undefined') window.FriendCore = FriendCore;      // const は window に のらない（friend.js が 使う）
+if (typeof module !== 'undefined' && module.exports) module.exports = FriendCore;

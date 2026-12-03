@@ -23,7 +23,9 @@
   }
   window.TengelFig = {
     booth: function (opt) { return go('booth', opt); },
-    make: function (opt) { return go('make', opt); }
+    make: function (opt) { return go('make', opt); },
+    // 第4.260版：フレンドの フィギュアを 3D で 見る だけ（friend.js から：{ n, info, who }）
+    view: function (opt) { return go('view', opt); }
   };
   // ---------- 右上の 丸い ボタン（トレーニングセンターの 下・絵＋下に 名前「思い出フィギュア」）：列と ボタンの 形は tc/tc_launch.js の TengelFab（先に 読まれる）----------
   // 第4.252版（まさちゃん 2026/11/30 08:40「②思い出フィギュアは、思い出レースを最初の1回記録すると解放にして！タップするとその説明も出してあげて！」）：
