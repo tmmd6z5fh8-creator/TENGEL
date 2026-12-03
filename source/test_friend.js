@@ -105,5 +105,27 @@ check(sm && sm.snap.fid === A.fid && sm.snap.pay.yen === 15230, '近況（snap�
 check(C.parseMsg('x'.repeat(70000)) === null && C.parseMsg('{"t":"zzz"}') === null && C.parseMsg('{"t":"end"}').t === 'end', '長すぎる・知らない 字は 読まない');
 check(JSON.stringify({ t: 'snap', snap: C.buildSnap(A, allOn, Object.assign({}, src, { fig: Array(40).fill(src.fig[0]), oshi: Array(25).fill('ああああああああああああああああああああああああああああああ') }), 1) }).length < C.MSG_MAX, 'いちばん 大きい 近況（フィギュア 40・推し馬 25）でも 1回で 送れる 大きさ');
 
+// ---- 第4.262版：ネットの フレンド（サーバー）の 部品 ----
+const U1 = 'AbCdEfGhIjKlMnOpQrStUvWxYz12', U2 = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa98';
+const codes = new Set(); for (let i = 0; i < 300; i++) codes.add(C.newCode());
+check([...codes].every(c => /^[A-HJ-NP-Z2-9]{8}$/.test(c)) && codes.size > 295, 'フレンドコード：8字（0・O・1・I なし）・毎回 ちがう');
+check(C.normCode(' abcd-efgh ') === 'ABCDEFGH' && C.normCode('ＡＢＣＤ－ＥＦＧＨ') === 'ABCDEFGH' && C.normCode('ABCDーEFGH') === 'ABCDEFGH' && C.normCode('ABCDEFG0') === '' && C.normCode('ABCDEFG') === '' && C.fmtCode('ABCDEFGH') === 'ABCD-EFGH',
+  'コードの 入力：小文字・全角・区切りは なおす／0 や 足りない ときは だめ・表示は ABCD-EFGH');
+check(C.isUid(U1) && !C.isUid('short') && !C.isUid(U1 + '<') && !C.isUid(null), 'サーバーの 番号の 形');
+const sU = C.buildSnap(A, allOn, src, 5, U1), cU = C.cleanSnap(JSON.parse(JSON.stringify(Object.assign({}, sU, { lp: { 'deadbeef': '0123456789abcdef', 'zz': 'x', '12345678': 'short' } }))));
+check(sU.u === U1 && cU.u === U1 && J(cU.lp) === J({ deadbeef: '0123456789abcdef' }) && C.buildSnap(A, allOn, src, 5, 'bad').u === undefined, '近況に 自分の サーバーの 番号（u）・つなぐ しるし（lp：形が ちがう ものは 捨てる）');
+check(C.snapHash(sU) === C.snapHash(Object.assign({}, sU, { at: 99 })) && C.snapHash(sU) !== C.snapHash(Object.assign({}, sU, { name: 'x' })), '近況の しるし：時刻は 見ない・中身が かわれば かわる');
+const pk1 = C.rand(16);
+check(C.linkProof(pk1, U1) !== C.linkProof(pk1, U2) && C.linkProof(pk1, U1) !== C.linkProof(C.rand(16), U1) && /^[0-9a-f]{8}$/.test(C.linkKey(pk1)), 'つなぐ しるし：2人の 鍵と 番号で きまる（鍵を 知らない 人は 作れない）');
+const stN = C.normStore({ me: A, friends: [{ fid: B.fid, u: U2, name: 'ネット' }, { fid: 'f' + 'c'.repeat(16), name: '鍵も 番号も ない' }, { fid: 'f' + 'd'.repeat(16), bk: A.bk, pk: pk1, name: '近く', lu: U2 }],
+  net: { on: true, u: U1, code: 'abcd-efgh', inbox: [{ f: U2, n: '<b>x</b>', i: 'f' + 'e'.repeat(16), at: 5 }, { f: U1, n: '自分' }, { f: 'bad' }], outbox: [{ t: U2, c: 'zz' }], blocks: [{ u: U2, n: 'b' }, { u: U2 }] } });
+check(stN.friends.length === 2 && stN.friends[0].bk === '' && stN.friends[0].u === U2 && stN.friends[1].lu === U2 && stN.net.code === 'ABCDEFGH' && stN.net.inbox.length === 1 && stN.net.inbox[0].n === '<b>x</b>' && stN.net.outbox[0].c === '' && stN.net.blocks.length === 1,
+  '保存の 形：ネット だけの フレンド（鍵なし）・近くの フレンドの 番号（lu）・申請・ブロック（形が ちがう ものは 捨てる）');
+check(C.checkUp(C.parseCtx(JSON.stringify(C.upCtx(B, { pk: '' }, 7))), stN.friends, 7) === null && C.matchToken(stN.friends.slice(0, 1), C.token('', 7), 7) === null,
+  'ネット だけの フレンド（近くの 鍵なし）の 名前で 近くの 申しこみ・合図を 作っても 受けない');
+check(J(C.normNet({ on: true, u: 'bad' })) === J(C.normNet(null)) && C.normNet(null).on === false, 'ネットの 状態：番号が ない ときは 始めて いない あつかい');
+const doc = C.fsDoc({ name: 'projects/p/databases/(default)/documents/reqs/' + U1 + '_' + U2, fields: { t: { stringValue: U1 }, n: { stringValue: 'x' }, at: { timestampValue: '2026-12-04T00:00:00Z' }, z: { mapValue: {} } } });
+check(doc._id === U1 + '_' + U2 && doc.t === U1 && doc.at === Date.parse('2026-12-04T00:00:00Z') && doc.z === null && C.fsDoc(null) === null, 'Firestore の 値（REST）を 読む');
+
 console.log(fails.length ? `\n❌ ${fails.length} NG` : '\n✅ ぜんぶ OK');
 process.exit(fails.length ? 1 : 0);

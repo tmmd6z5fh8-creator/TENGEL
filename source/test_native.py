@@ -283,8 +283,8 @@ try:
               '非公式のアプリ・商標の表記（iPhone・Excel。App Store版は競馬の団体・商標の名前を出さない・Claudeも使わない）')
         pg.locator('#abPrivacy summary').click(); pg.wait_for_timeout(100)
         pv = pg.locator('#abPrivacy').inner_text()
-        check('CM（紹介動画）' not in pv and '開発者が集めることも、受け取ることもありません' in pv and 'GitHub Pages' in pv and 'Google' not in pv and '自動バックアップ' in pv and 'Anthropic' not in pv and 'APIキー' not in pv and '端末の中（iOS・iPadOS の文字認識の機能）で読み取ります' in pv,
-              'プライバシーポリシー（App Store版：Googleなし・自動バックアップ・CMの 項目なし・画像の読み取りは端末の中でAPIキーなし）')
+        check('CM（紹介動画）' not in pv and '開発者が集めることも、受け取ることもありません' in pv and 'GitHub Pages' in pv and 'Google Fonts' not in pv and pv.count('Google') == pv.count('Google LLC') >= 1 and 'Firebase' in pv and '自動バックアップ' in pv and 'Anthropic' not in pv and 'APIキー' not in pv and '端末の中（iOS・iPadOS の文字認識の機能）で読み取ります' in pv,
+              'プライバシーポリシー（App Store版：Google は ネットのフレンドの Firebase〈Google LLC〉だけ〈第4.262版〉・Google Fonts なし・自動バックアップ・CMの 項目なし・画像の読み取りは端末の中でAPIキーなし）')
         pg.locator('#abFonts summary').click(); pg.wait_for_timeout(100)
         fo = pg.locator('#abFonts').inner_text()
         check('Kaisei Opti' in fo and 'Kaisei Decol' not in fo and 'M PLUS Rounded 1c' in fo and 'Rounded M+' in fo and '画面で使う文字だけを残した版' in fo and fo.count('Copyright') >= 30, 'フォントのライセンス：着せ替えの字 29ファミリー（使う字だけの版・著作権の表示）も並ぶ（第4弾）')

@@ -15,6 +15,7 @@
 //       つながったら 2人とも あいさつ（hi：番号・名前・合図の 鍵・2人の 鍵の 半分）と 近況（snap）→ 2人とも 受けとったら 切る
 //     近況の 更新（up）：近くの フレンドに だけ わかる 合図（k:'fb'・10分ごとに かわる 字）→ 見つけたら テロップ → 押す（または 設定の 更新・カードバトルの 部屋）→
 //       申しこみ（up：2人の 鍵の しるし）→ 相手の アプリが たしかめて 受ける（相手は 押さなくて いい・お知らせも 出さない）→ 2人とも 近況（snap）→ 切る
+//   第4.262版：ネットの フレンド（friend_net.js：サーバーを 通して 申請・許可・近況）。近くで 交換する 近況にも サーバーの 番号（u）を 入れる（2人とも 始めて いれば ネットでも つながる）
 (function () {
   'use strict';
   if (!window.__NATIVE || !window.FriendCore) return;
@@ -65,7 +66,17 @@
     colAt = Date.now(); colV = out;
     return out;
   }
-  const mySnap = () => C.buildSnap(S.me, S.show, collect(), Date.now());
+  function mySnap() {
+    const u = S.net && S.net.on ? S.net.u : '', s = C.buildSnap(S.me, S.show, collect(), Date.now(), u);
+    if (u) { const lp = {}; S.friends.forEach(f => { if (f.pk) lp[C.linkKey(f.pk)] = C.linkProof(f.pk, u); }); if (Object.keys(lp).length) s.lp = lp; }      // 第4.262版：近くの フレンドに「同じ 人」の しるし
+    return s;
+  }
+  // 第4.262版：ネットの フレンド（サーバー）
+  const NET = window.FriendNetMake ? window.FriendNetMake({
+    S: () => S, save: () => save(), mySnap: () => mySnap(), paint: () => paintAll(), note: m => note(m),
+    canAdd: n => S.friends.length + (n || 0) <= C.MAX,
+    removeLocal: fid => { S.friends = S.friends.filter(x => x.fid !== fid); P.near.delete(fid); if (openFid === fid) openFid = ''; save(); }
+  }) : null;
 
   // ---------- アプリ（Friend.swift）----------
   const nat = (op, p) => { const N = window.TengelNative; if (!N || typeof N.call !== 'function') return Promise.resolve({ ok: false, why: 'none' }); return Promise.resolve(N.call('friend', Object.assign({ op }, p || {}))).catch(() => ({ ok: false, why: 'call' })); };
@@ -75,7 +86,7 @@
     clearTimeout(P.slotT); P.slotT = 0;
     let info = null;
     if (vis() && P.look && S.me.name) info = { k: 'fl', n: S.me.name, v: '1' };
-    else if (vis() && S.friends.length && (S.near || P.sweepTo > Date.now())) info = { k: 'fb', t: C.token(S.me.bk, slotNow()), v: '1' };
+    else if (vis() && S.friends.some(f => f.bk) && (S.near || P.sweepTo > Date.now())) info = { k: 'fb', t: C.token(S.me.bk, slotNow()), v: '1' };      // ネット だけの フレンドしか いない ときは 知らせない
     if (!info) {
       if (P.on) { P.on = false; P.key = null; P.peers.clear(); P.near.clear(); nat('stop'); paintNear(); paintLook(); }
       return;
@@ -202,7 +213,9 @@
     } else if (m.t === 'snap') {
       const want = c.kind === 'reg' ? c.hi && c.hi.fid : c.fid, f = want && friendOf(want);
       if (!f || m.snap.fid !== want || c.gotSnap) return;
-      c.gotSnap = true; f.snap = m.snap; f.up = Date.now(); if (m.snap.name) f.name = m.snap.name; save();
+      c.gotSnap = true; f.snap = m.snap; f.up = Date.now(); if (m.snap.name) f.name = m.snap.name;
+      if (m.snap.u && m.snap.u !== f.u) { f.lu = m.snap.u; f.lx = 0; if (NET) NET.linkSoon(); }      // 第4.262版：相手が ネットの フレンドを 始めて いる → ネットでも つなぐ
+      save();
       sendMsg({ t: 'end' });
       if (c.gotEnd) finish(c);
     } else if (m.t === 'end') { c.gotEnd = true; if (c.gotSnap) finish(c); }
@@ -284,7 +297,13 @@
       + '#frOv .frask{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.45)}#frOv .frask[hidden]{display:none}'
       + '#frOv .frbox{width:100%;max-width:340px;padding:18px 16px;border-radius:14px;background:var(--surface,#fff);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.35)}#frOv .frbox p{margin:0 0 6px;font-size:15px;line-height:1.5}'
       + '#frOv ul.frnote{margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--muted)}'
-      + '#setFriend .frseg{max-width:240px}';
+      + '#setFriend .frseg{max-width:240px}'
+      + '#frOv .frcode{display:flex;align-items:center;gap:10px;margin:2px 0 0}#frOv .frcode b{font-size:22px;letter-spacing:.06em;font-variant-numeric:tabular-nums}#frOv #frNet .btn{white-space:normal;text-align:center}'
+      + '#frOv .frcode .btn{padding:6px 12px;font-size:13px}#frOv .frh3{margin:12px 0 4px;font-size:14px}#frOv .frh3 small{font-weight:400;color:var(--muted)}'
+      + '#frOv .frreq{padding:8px 2px;border-top:1px solid var(--line)}#frOv .frreq>div:first-child{display:flex;align-items:baseline;gap:8px}#frOv .frreq b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '#frOv .frreq small{flex:none;font-size:11px;color:var(--muted)}#frOv .frreq .frbtns{margin-top:6px}#frOv .frreq .frbtns .btn{flex:0 1 auto;padding:6px 10px;font-size:13px}'
+      + '#frOv .frmore{display:block;margin:10px 0 0;padding:6px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;-webkit-tap-highlight-color:transparent;cursor:pointer}'
+      + '#frOv .frrow .nt{flex:none;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid currentColor;color:var(--muted)}';
     document.head.appendChild(st);
   }
 
@@ -309,18 +328,19 @@
   const nearList = () => [...P.near.keys()].map(friendOf).filter(f => f && !(Date.now() - (P.done.get(f.fid) || 0) < UP_GAP));
   function paintNear() {
     if (!pill) return;
-    const list = S.near ? nearList() : [], dot = $('.frdot', pill);
-    if (dot) dot.hidden = !list.length;
-    let txt = '';
+    const list = S.near ? nearList() : [], dot = $('.frdot', pill), reqN = NET ? NET.reqN() : 0;
+    if (dot) dot.hidden = !list.length && !reqN;
+    let txt = ''; P.telReq = false;
     if (P.tel) txt = P.tel;
     else if (P.telWant && P.telWant.size) txt = '近況を 更新中…';
     else if (list.length === 1) txt = `近況を更新：${list[0].name}さん`;      // 列に 入らない ときは 名前の 方を …（tc_launch.js が 幅を きめる）
     else if (list.length > 1) txt = `近況を更新：${list.length}人`;
+    else if (reqN && !ov) { txt = `フレンド申請：${reqN}件`; P.telReq = true; }      // 第4.262版：ネットの フレンドの 申請が 届いて いる（押すと フレンドの 画面）
     const show = !!txt && vis();
     if (tel) {
       if (tel.textContent !== txt) tel.textContent = txt;
       tel.disabled = !!(P.tel || (P.telWant && P.telWant.size));
-      tel.setAttribute('aria-label', !txt ? '' : list.length && !P.tel && !(P.telWant && P.telWant.size) ? `${list.map(f => f.name + 'さん').join('・')}が 近くに いるよ（押すと 近況を 交換するよ）` : txt);
+      tel.setAttribute('aria-label', !txt ? '' : P.telReq ? `フレンド申請が ${reqN}件 届いて いるよ（押すと フレンドの 画面を 開くよ）` : list.length && !P.tel && !(P.telWant && P.telWant.size) ? `${list.map(f => f.name + 'さん').join('・')}が 近くに いるよ（押すと 近況を 交換するよ）` : txt);
       if (tel.hidden !== !show) tel.hidden = !show;
       placeTel();
     }
@@ -336,6 +356,7 @@
   }
   window.addEventListener('resize', placeTel); window.addEventListener('scroll', placeTel, { passive: true });
   function telTap() {
+    if (P.telReq) { open(); return; }
     const list = nearList(); if (!list.length || P.telWant && P.telWant.size) return;
     P.telWant = new Set(list.map(f => f.fid)); P.telOk = 0; P.tel = '';
     list.forEach(f => enqueue(f.fid));
@@ -353,16 +374,21 @@
       + '<div class="msb" id="frBody"></div><div class="frask" hidden id="frAsk"></div>';
     ov.addEventListener('click', onClick);
     ov.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);      // 絵が ない（CI など）：かくす
-    ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'frName') { e.preventDefault(); saveName(); } });
+    ov.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target && e.target.id === 'frName') { e.preventDefault(); saveName(); }
+      if (e.key === 'Enter' && e.target && e.target.id === 'frCode' && NET) { e.preventDefault(); NET.input(e.target.value); const b = $('[data-fn=send]', ov); if (b && !b.disabled) NET.click(b); }
+    });
+    ov.addEventListener('input', e => { if (e.target && e.target.id === 'frCode' && NET) NET.input(e.target.value); });
     prevFocus = document.activeElement;
     document.documentElement.classList.add('mson'); document.body.appendChild(ov);
-    paintOv();
+    paintOv(); paintNear();
+    if (NET) NET.opened();      // 第4.262版：ネットの フレンド（1分に 1回 まで）
     try { $('[data-fr=close]', ov).focus({ preventScroll: true }); } catch (e) { /* なし */ }
   }
   function close() {
     if (!ov) return;
     if (P.look) { P.look = false; P.addMsg = ''; if (P.ask) { nat('answer', { id: P.ask.id, ok: false }); P.ask = null; } radio(); }
-    ov.remove(); ov = null; if (!$('.tgov')) document.documentElement.classList.remove('mson');
+    ov.remove(); ov = null; if (!$('.tgov')) document.documentElement.classList.remove('mson'); paintNear();
     const b = $('#frBtn'); if (b && b.focus) b.focus({ preventScroll: true }); else if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
     prevFocus = null;
   }
@@ -400,13 +426,13 @@
       + `<dt>思い出フィギュア</dt><dd>${s.fig ? (s.fig.length ? `${s.fig.length}体` : 'まだ ないよ') : no}</dd></dl>`;
     if (s.fig && s.fig.length) h += s.fig.map((g, i) => `<div class="frfg"><img src="fg${g.n}_t.webp" alt=""><span><b>${esc(g.info.race || '')}</b>${esc(g.info.date || '')}${g.info.money ? `<br>${esc(g.info.money)}` : ''}</span><button class="btn" type="button" data-fr="fig" data-fid="${esc(f.fid)}" data-i="${i}">3Dで見る</button></div>`).join('');
     h += `<p class="small muted" style="margin:10px 0 6px">${f.up ? `${when(f.up)} に 更新` : 'まだ 近況を 受けとって いないよ'}・フレンドに なった 日 ${f.at ? when(f.at).split(' ')[0] : ''}</p>`
-      + `<div class="frbtns"><button class="btn" type="button" data-fr="del" data-fid="${esc(f.fid)}">フレンドを外す</button></div></div>`;
+      + `<div class="frbtns"><button class="btn" type="button" data-fr="del" data-fid="${esc(f.fid)}">フレンドを外す</button></div>${NET ? NET.detHtml(f) : ''}</div>`;
     return h;
   }
   function paintOv() {
     if (!ov) return;
     const b = $('#frBody', ov); if (!b) return;
-    const keep = b.scrollTop, nm = $('#frName', ov), typing = nm && document.activeElement === nm ? nm.value : null;
+    const keep = b.scrollTop, nm = $('#frName', ov), typing = nm && document.activeElement === nm ? nm.value : null, cdFocus = !!($('#frCode', ov) && document.activeElement === $('#frCode', ov));
     $('.msn', ov).textContent = `フレンド ${S.friends.length}人`;
     const nearN = nearList().length, sweeping = P.sweepTo > Date.now() && P.sweepWhy === 'btn';
     let h = '';
@@ -421,6 +447,7 @@
       + `<p class="small muted" style="margin:6px 0 0">フレンドに 見せる 名前だよ（本名は 入れないでね）。</p>`
       + `<div class="frbtns"><button class="btn primary" type="button" data-fr="add"${P.look ? ' disabled' : ''}>フレンドを追加</button><button class="btn primary" type="button" data-fr="sweep"${!S.friends.length || sweeping ? ' disabled' : ''}>近くのフレンドの近況を更新する</button></div>`
       + `<p class="frmsg" id="frSweepMsg">${esc(sweeping || P.sweepMsg ? P.sweepMsg : nearN ? `近くに フレンドが ${nearN}人 いるよ` : '')}</p></div>`;
+    if (NET) h += NET.cardHtml();      // 第4.262版：ネットの フレンド
     h += `<div class="card setsec"><h2>近くのフレンドの近況更新のお知らせ</h2><div class="seg frseg" style="max-width:240px"><button type="button" data-fr="near" data-v="1" aria-pressed="${S.near}">オン</button><button type="button" data-fr="near" data-v="0" aria-pressed="${!S.near}">オフ</button></div>`
       + '<p class="small muted" style="margin:8px 0 0">オンの とき、アプリを 開いて いる 間 だけ 近くの フレンドを さがすよ。見つけたら 上の「フレンド」の 下に お知らせが 出るよ（押すと 近況を 交換）。フレンドから 更新が 来ても、アプリを 開いて いる 間は お知らせを 出さないよ。設定タブの「フレンド」と 同じ スイッチだよ。</p></div>';
     h += `<div class="card setsec"><h2>フレンド内ランキング</h2>${rankHtml()}</div>`;
@@ -428,20 +455,22 @@
     if (!S.friends.length) h += '<p class="hint" style="margin:0">まだ フレンドが いないよ。会った ときに 2人で「フレンドを追加」を 押してね。</p>';
     else h += S.friends.map(f => {
       const on = openFid === f.fid, nz = P.near.has(f.fid);
-      return `<button type="button" class="frrow" data-fr="open" data-fid="${esc(f.fid)}" aria-expanded="${on}"><b>${esc(f.name)}</b>${nz ? '<span class="nz">近く</span>' : ''}<small>${f.up ? `${when(f.up)} 更新` : 'まだ 更新して いない'}</small><i>${on ? '▲' : '▼'}</i></button>${on ? detHtml(f) : ''}`;
+      return `<button type="button" class="frrow" data-fr="open" data-fid="${esc(f.fid)}" aria-expanded="${on}"><b>${esc(f.name)}</b>${nz ? '<span class="nz">近く</span>' : ''}${f.u ? '<span class="nt">ネット</span>' : ''}<small>${f.up ? `${when(f.up)} 更新` : 'まだ 更新して いない'}</small><i>${on ? '▲' : '▼'}</i></button>${on ? detHtml(f) : ''}`;
     }).join('');
     h += '</div>';
     h += `<div class="card setsec"><h2>フレンドに見せる項目 <small>はじめは ぜんぶ オフ</small></h2><div class="frsws">${C.SHOW.map(k => `<button type="button" class="frsw" data-fr="show" data-k="${k}" aria-pressed="${!!S.show[k]}"><span>${LABEL[k]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`
       + '<p class="small muted" style="margin:8px 0 0">オンに した 項目 だけ フレンドに 送るよ。オフに した 項目は、次に 更新した ときに 相手の 画面からも 消えるよ。</p></div>';
     h += '<div class="card setsec"><h2>知っておいてね</h2><ul class="frnote">'
-      + '<li>近況の 交換は、近くに いる フレンドの iPhone と 直接（サーバーを 通さずに）だよ。開発者には 届かないよ。</li>'
+      + '<li>近くの フレンドとの 交換は、iPhone どうしで 直接（サーバーを 通さずに）だよ。開発者には 届かないよ。</li>'
       + '<li>近くに いるのが わかるのは、2人とも アプリを 開いて いる とき だけだよ（iPhone の 決まり）。</li>'
-      + '<li>離れて いる フレンドとは 更新できないよ（さいごに 更新した ときの まま）。</li>'
+      + (NET && NET.N.avail ? '<li>離れて いる フレンドとは「ネットのフレンド」で つながると 更新できるよ。ネットの フレンドは、名前・見せる 項目の 近況・フレンドの つながりを サーバー（Google の Firebase・日本）に 保存するよ。開発者は 通報の 確かめ など 運営に 必要な とき だけ 見るよ。</li>'
+        : '<li>離れて いる フレンドとは 更新できないよ（最後に 更新した ときの まま）。</li>')
       + '<li>一度 見せた 情報は、相手の iPhone に 残るよ。</li>'
       + '<li>的中・払戻は 自分で 入れる 数字だよ。ランキングに ごほうびは ないよ（楽しむ だけ）。</li>'
       + '<li>カードバトルの 部屋で フレンドと つながった ときも、近況を 交換するよ。</li></ul></div>';
     b.innerHTML = h; b.scrollTop = keep;
     if (typing != null) { const n2 = $('#frName', ov); if (n2) { n2.focus({ preventScroll: true }); try { n2.setSelectionRange(n2.value.length, n2.value.length); } catch (e) { /* なし */ } } }
+    if (cdFocus) { const c2 = $('#frCode', ov); if (c2) { c2.focus({ preventScroll: true }); try { c2.setSelectionRange(c2.value.length, c2.value.length); } catch (e) { /* なし */ } } }
     paintAsk();
   }
   function paintAsk() {
@@ -459,10 +488,11 @@
     const i = $('#frName', ov); if (!i) return;
     const n = C.clean(i.value, C.NAME_MAX);
     if (!n) { note('名前を 入れてね（12文字まで）'); return; }
-    S.me.name = n; save(); i.blur(); note('名前を 保存したよ'); radio(); paintOv();
+    S.me.name = n; save(); i.blur(); note('名前を 保存したよ'); radio(); paintOv(); if (NET) NET.changed();
   }
   function setNear(on) { S.near = !!on; save(); radio(); paintAll(); note(on ? '近くの フレンドの お知らせを オンに したよ' : '近くの フレンドの お知らせを オフに したよ（近くの フレンドを さがさないよ）'); }
   function onClick(e) {
+    const n = e.target.closest('[data-fn]'); if (n) { if (!n.disabled && NET) NET.click(n); return; }      // 第4.262版：ネットの フレンド
     const t = e.target.closest('[data-fr]'); if (!t || t.disabled) return;
     const a = t.dataset.fr;
     if (a === 'close') return close();
@@ -481,7 +511,7 @@
     if (a === 'near') return setNear(t.dataset.v === '1');
     if (a === 'rk') { rkTab = t.dataset.k; return paintOv(); }
     if (a === 'open') { openFid = openFid === t.dataset.fid ? '' : t.dataset.fid; return paintOv(); }
-    if (a === 'show') { const k = t.dataset.k; if (C.SHOW.indexOf(k) < 0) return; S.show[k] = !S.show[k]; save(); return paintOv(); }
+    if (a === 'show') { const k = t.dataset.k; if (C.SHOW.indexOf(k) < 0) return; S.show[k] = !S.show[k]; save(); if (NET) NET.changed(); return paintOv(); }
     if (a === 'fig') {
       const f = friendOf(t.dataset.fid), g = f && f.snap && f.snap.fig && f.snap.fig[+t.dataset.i];
       if (g && window.TengelFig && window.TengelFig.view) window.TengelFig.view({ n: g.n, info: g.info, who: f.name });
@@ -490,7 +520,9 @@
     if (a === 'del') {
       const f = friendOf(t.dataset.fid); if (!f) return;
       if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = `本当に ${f.name}さんを 外す？（もう一度 押すと 外すよ）`; return; }
-      S.friends = S.friends.filter(x => x.fid !== f.fid); P.near.delete(f.fid); openFid = ''; save(); radio(); paintAll(); note(`${f.name}さんを フレンドから 外したよ`);
+      const drop = () => { S.friends = S.friends.filter(x => x.fid !== f.fid); P.near.delete(f.fid); openFid = ''; save(); radio(); paintAll(); note(`${f.name}さんを フレンドから 外したよ`); };
+      if (f.u && NET) { t.disabled = true; NET.unfriend(f).then(ok => { if (ok) drop(); else paintAll(); }); return; }      // 第4.262版：ネットの つながりも 2人分 消す
+      drop();
     }
   }
 
@@ -499,7 +531,7 @@
     const set = $('#v-set'); if (!set || $('#setFriend')) return !!$('#setFriend');
     css();
     const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setFriend'; c.style.marginBottom = 'var(--gap)';
-    c.innerHTML = '<h2>フレンド</h2><p class="hint">近くに いる フレンドと、直接（サーバーを 通さずに）近況を 交換するよ。フレンドの 追加・ランキング・見せる 項目は 上の 帯の「フレンド」から。</p>'
+    c.innerHTML = '<h2>フレンド</h2><p class="hint">近くに いる フレンドとは 直接（サーバーを 通さずに）、離れて いる フレンドとは「ネットのフレンド」で 近況を 交換するよ。フレンドの 追加・ランキング・見せる 項目は 上の 帯の「フレンド」から。</p>'
       + '<div class="f"><span class="lab">近くのフレンドの近況更新のお知らせ</span><div class="seg frseg" id="frNearSeg"><button type="button" data-v="1">オン</button><button type="button" data-v="0">オフ</button></div></div>'
       + '<p class="small muted" style="margin:8px 0 0">オンの とき、アプリを 開いて いる 間 だけ 近くの フレンドを さがすよ（フレンドが いる とき だけ）。</p>'
       + '<div class="row" style="margin-top:10px"><button class="btn" type="button" data-frs="open">フレンドを開く</button></div>';
@@ -520,16 +552,17 @@
   function paintSet() { $$('#frNearSeg button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === S.near))); }
 
   // ---------- はじめ ----------
-  document.addEventListener('visibilitychange', () => { if (!vis() && P.conn) { nat('bye'); connEnd(P.conn, 'cut'); } radio(); paintNear(); });
+  document.addEventListener('visibilitychange', () => { if (!vis() && P.conn) { nat('bye'); connEnd(P.conn, 'cut'); } radio(); paintNear(); if (vis() && NET) NET.light('vis'); });
   window.addEventListener('pagehide', () => { if (P.on) { P.on = false; P.key = null; nat('stop'); } });
   let tries = 0;
   function boot() {
     const a = mountPill(), b = setCard();
     if ((!a || !b) && ++tries < 40) { setTimeout(boot, 250); return; }
     radio();
+    if (NET) NET.boot();      // 第4.262版：サーバーが 使えるか（アプリに つなぐ 先が 入って いるか）→ 始めて いれば 申請と 自分の 近況
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0)); else setTimeout(boot, 0);
   // 第4.260版：テスト・ほかの 画面から
   window.TengelFriend = { open, close, sweep: () => startSweep('btn', SWEEP_BTN),
-    _t: { get S() { return S; }, get P() { return P; }, reload: () => { S = load(); radio(); paintAll(); }, collect, mySnap, radio, slotNow, SWEEP_CB, T_CONN } };
+    _t: { get S() { return S; }, get P() { return P; }, reload: () => { S = load(); radio(); paintAll(); }, collect, mySnap, radio, slotNow, SWEEP_CB, T_CONN, net: NET } };
 })();

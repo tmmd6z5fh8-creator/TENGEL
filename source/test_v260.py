@@ -37,18 +37,19 @@ fj = open('friend/friend.js', encoding='utf8').read(); fc = open('friend/friend_
 check(not re.search(r'\son[a-z]+=', fj) and not re.search(r'\son[a-z]+=', fc), 'friend.js・friend_core.js：字の 中に onclick= など なし（CSP）')
 check("if (!window.__NATIVE || !window.FriendCore) return;" in fj and "if (typeof window !== 'undefined') window.FriendCore = FriendCore;" in fc, 'App Store版 だけ 動く・FriendCore を window に')
 bp = open('build_pwa.py', encoding='utf8').read()
-check("for _f in ('friend_core.js', 'friend.js'):" in bp and bp.index("for _f in ('friend_core.js', 'friend.js'):") > bp.index("if TARGET == 'app':"), 'build_pwa.py：App Store版 だけ 入れる')
+_fl = next((x for x in ("for _f in ('friend_core.js', 'friend.js'):", "for _f in ('friend_core.js', 'friend_net.js', 'friend.js'):") if x in bp), None)   # 第4.262版：ネットの フレンド（friend_net.js）も
+check(_fl is not None and bp.index(_fl) > bp.index("if TARGET == 'app':"), 'build_pwa.py：App Store版 だけ 入れる')
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa, pw = BL.privacy(LG, 'app'), BL.privacy(LG, 'web')
 check('<li><b>フレンド：</b>利用者が「フレンドを追加」を押したときと' in pa and '開発者のサーバーは使わず、開発者には届きません。一度送った情報は、相手の端末に残ります。</li>' in pa and 'フレンドの一覧（フレンドの名前・受け取った近況・つながるための鍵）' in pa
-      and '改定：2026年12月3日' in pa and 'フレンド' not in pw, 'プライバシーポリシー：フレンド（送る もの・合図・開発者に 届かない・相手に 残る）・端末に 保存する もの・改定日（Web版には 出さない）')
+      and '改定：2026年12月4日' in pa and 'フレンド' not in pw, 'プライバシーポリシー：フレンド（送る もの・合図・開発者に 届かない・相手に 残る）・端末に 保存する もの・改定日（Web版には 出さない）')
 mb = open('manual/build_manual.py', encoding='utf8').read(); ma = open('manual/content_app.html', encoding='utf8').read()
 check("dict(id='friend', g='set', t='フレンド'" in mb and "'friend')" in mb.split('WEB_SKIP = ')[1].split('\n')[0] and '<!--@friend-->' in ma and '<h3>フレンドを追加する</h3>' in ma and '・結果確認のお知らせ・フレンド・的中の演出' in ma,
       '説明書：「フレンド」の 項目（App Store版 だけ）・設定の 一覧に フレンド')
 st = open('ios/ci/selftest.js', encoding='utf8').read(); rs = open('ios/ci/run.sh', encoding='utf8').read(); yml = open('ios/ci/ios.yml', encoding='utf8').read()
-check('async function phaseFriend(host) {' in st and 'return phaseRoom(true).then(function () { return phaseFriend(true); });' in st and 'return phaseRoom(false).then(function () { return phaseFriend(false); });' in st
-      and 'waitfile "$DH/Documents/report-6f.json" 300' in rs and 'say "   friend: $(python3 -c' in rs and 'timeout-minutes: 120' in yml,
+check('async function phaseFriend(host) {' in st and 'return phaseRoom(true).then(function () { return phaseFriend(true); })' in st and 'return phaseRoom(false).then(function () { return phaseFriend(false); })' in st
+      and 'waitfile "$DH/Documents/report-6f.json" 300' in rs and 'say "   friend: $(python3 -c' in rs and ('timeout-minutes: 120' in yml or 'timeout-minutes: 130' in yml),   # 第4.262版：ネットの フレンドの ぶん 130分
       'GitHub の Mac：部屋の あと 同じ 2台で フレンド（追加 → 近況 → 更新：report-6f／7f）・run.sh の friend の 行・時間の 上限 120分')
 fa = open('fig/fig_app.js', encoding='utf8').read(); fl = open('fig/fig_launch.js', encoding='utf8').read()
 check('async function peekView(opt) {' in fa and 'if (peek) return close();' in fa and 'return { booth, make, view: peekView, close,' in fa and "view: function (opt) { return go('view', opt); }" in fl,
@@ -58,7 +59,7 @@ check("var fb = document.getElementById('frBtn'), fq = document.getElementById('
       'tc_launch.js：上の 帯の 3段目の 左に フレンドの 札・テロップ（テスト版の 印は その 下）')
 sys.path.insert(0, 'kisekae'); import build_fonts as BF
 have = set(open(os.path.join('ios', 'fonts', 'ks', 'chars_body.txt'), encoding='utf8').read()); need = set(BF.body_chars()) - have
-check("'reset_all.js', 'friend/friend.js'):" in open('kisekae/build_fonts.py', encoding='utf8').read() and not need and all(c in have for c in '近況を更新：フレンド交換申しこむ戦績鍵調査討伐挑戦中▲▼'),
+check(any(x in open('kisekae/build_fonts.py', encoding='utf8').read() for x in ("'reset_all.js', 'friend/friend.js'):", "'reset_all.js', 'friend/friend.js', 'friend/friend_net.js'):")) and not need and all(c in have for c in '近況を更新：フレンド交換申しこむ戦績鍵調査討伐挑戦中▲▼'),
       f'テーマの しぼった 字：フレンドの 文（friend.js）と プライバシーポリシーの フレンドも 入る（足りない 字 {len(need)}）・札「フレンド」・テロップ「近況を更新」は テーマの 字で 出る')
 
 # ---------- アプリの 形で 動かす ----------

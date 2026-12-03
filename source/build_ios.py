@@ -101,6 +101,20 @@ for name, src in files.items():
 # → 写真を 選ぶ 窓（フォトライブラリ・写真を撮る・ファイルを選択）など iOS の 部品が 日本語に なる（まさちゃん「画像読み込みの案内、日本語にして！」）。中身は 使わない
 os.makedirs(os.path.join(res, 'ja.lproj'))
 open(os.path.join(res, 'ja.lproj', 'Localizable.strings'), 'w', encoding='utf8').write('/* テンゲル：日本語 */\n"tengel" = "テンゲル";\n')
+# 第4.262版：ネットの フレンド（Server.swift）の つなぐ 先（Google の Firebase：API キー・プロジェクト ID・バンドル ID → Resources/srv.json）。
+#   手元の xt/GoogleService-Info.plist を SRV_PLIST=<ファイル> で わたす。公開の リポジトリには 入れない（チーム ID と 同じ：作る ときに 外から わたす）。
+#   CI の ビルドには 入れない（GitHub の Mac の run.sh が 秘密〈TENGEL_SRV〉が ある ときだけ 入れる）。ない ときは アプリに「ネットのフレンド」を 出さない
+SRV_PLIST = os.environ.get('SRV_PLIST', '').strip()
+if SRV_PLIST:
+    import json as _json, plistlib as _pl
+    with open(SRV_PLIST, 'rb') as _fh:
+        _g = _pl.load(_fh)
+    _srv = {'k': str(_g.get('API_KEY', '')), 'p': str(_g.get('PROJECT_ID', '')), 'b': str(_g.get('BUNDLE_ID', ''))}
+    if not (re.fullmatch(r'[A-Za-z0-9_-]{20,80}', _srv['k']) and re.fullmatch(r'[a-z0-9-]{1,64}', _srv['p']) and _srv['b'] == 'jp.tengel.app'):
+        sys.exit('GoogleService-Info.plist の 形が ちがうよ（API_KEY・PROJECT_ID・BUNDLE_ID）')
+    assert 'srv.json' not in names
+    open(os.path.join(res, 'srv.json'), 'w', encoding='utf8').write(_json.dumps(_srv, separators=(',', ':')))
+    files['srv.json'] = 'srv.json'
 # 的中ボタンの絵と音（第3弾）：手元で作ったもの（kisekae/build_fx_assets.py → ios/fx_assets/ か FX_ASSETS=<フォルダ>）を入れる。
 # リポジトリには入れない（1章の11）ので、ないときは入れずに作る（CIはこの形。アプリは音なし・ネオンの線画なしで動く）
 sys.path.insert(0, os.path.join(W, 'kisekae'))

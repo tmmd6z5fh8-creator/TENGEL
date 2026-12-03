@@ -1488,6 +1488,54 @@
     report(PH + 'f', F);
     try { TF.close(); } catch (e) { /* なし */ }
   }
-  var run = isManual ? manualPage : PH === 2 ? phase2 : PH === 3 ? phase3 : PH === 4 ? phase4 : PH === 5 ? phase5 : PH === 6 ? function () { return phaseRoom(true).then(function () { return phaseFriend(true); }); } : PH === 7 ? function () { return phaseRoom(false).then(function () { return phaseFriend(false); }); } : phase1;
+  // 第4.262版：ネットの フレンド（Server.swift：本物の Firebase）。フレンドの あと、同じ 2台で：2台とも「ネットのフレンドを始める」→ iPad が iPhone の フレンドコード
+  //   （run.sh が 決めた window.__ST_CODE：iPhone は この コードで 作る）で 申請 → iPhone が「フレンドになる」→ 2台とも 近くの フレンドに ネットでも つながる（2人の 鍵の しるし）→
+  //   近況が サーバーから 届く → 2台とも「ネットのフレンドを やめる」（サーバーの データと アカウントを 消す：本物の サーバーに テストの データを 残さない）。報告は report-6s／7s
+  //   つなぐ 先（srv.json）が ない ビルド（GitHub の 秘密 TENGEL_SRV が ない）は skip。報告に 番号・コードは 書かない（結果は 公開の ブランチ）
+  async function phaseServer(host) {
+    var R = { phase: PH, device: DEV, host: host, t0: Date.now() };
+    var TF = window.TengelFriend, NET = TF && TF._t.net;
+    R.api = !!NET;
+    if (!NET) { report(PH + 's', R); return; }
+    await waitFor(function () { return NET.N.avail !== null ? true : null; }, 15000);
+    R.avail = NET.N.avail === true;
+    if (!R.avail) { R.skip = 'no srv.json'; report(PH + 's', R); return; }
+    var code = String(window.__ST_CODE || '');
+    if (host && code) window.FriendCore.newCode = function () { return code; };
+    TF.open(); await sleep(500);
+    var st = document.querySelector('#frOv [data-fn=start]'); R.startBtn = !!st; if (st) st.click();
+    R.on = !!(await waitFor(function () { var n = TF._t.S.net; return n.on && n.code ? true : null; }, 60000));
+    R.code = host ? TF._t.S.net.code === code : !!TF._t.S.net.code; R.msStart = Date.now() - R.t0;
+    if (!R.on) { R.why = NET.N.msg; report(PH + 's', R); return; }
+    var dl = Date.now() + 240000;
+    if (!host) {
+      R.tries = 0;
+      while (Date.now() < dl && !TF._t.S.net.outbox.length) {
+        R.tries++; NET.input(code); var sb = document.querySelector('#frOv [data-fn=send]'); if (sb && !sb.disabled) sb.click();
+        await sleep(300); await waitFor(function () { return !NET.N.busy ? true : null; }, 30000);
+        if (TF._t.S.net.outbox.length) break;
+        R.lastMsg = NET.N.msg; await sleep(3000);
+      }
+      R.sent = TF._t.S.net.outbox.length === 1; R.msSent = Date.now() - R.t0;
+    } else {
+      var q = null;
+      while (Date.now() < dl && !q) { await NET.full('btn'); q = TF._t.S.net.inbox[0] || null; if (!q) await sleep(4000); }
+      R.got = !!q; R.msGot = Date.now() - R.t0;
+      if (q) { await sleep(300); var ok = document.querySelector('#frOv [data-fn=ok][data-u="' + q.f + '"]'); R.okBtn = !!ok; if (ok) ok.click(); }
+    }
+    R.linked = !!(await waitFor(function () { var f = TF._t.S.friends[0]; return f && f.u ? true : null; }, 6000));
+    while (Date.now() < dl && !R.linked) { await NET.full('btn'); await sleep(4000); R.linked = !!(TF._t.S.friends[0] && TF._t.S.friends[0].u); }
+    var f0 = TF._t.S.friends[0] || null;
+    R.friends = TF._t.S.friends.length; R.keys = !!(f0 && f0.bk); R.snapKeys = f0 && f0.snap ? Object.keys(f0.snap).filter(function (k) { return k !== 'u' && k !== 'lp'; }).sort() : [];
+    R.msLink = Date.now() - R.t0;
+    if (R.linked) { await sleep(2500); await NET.full('btn'); R.syncMsg = NET.N.msg; R.netFriends = TF._t.S.friends.filter(function (f) { return f.u; }).length; }
+    await sleep(host ? 25000 : 35000);      // 相手も つながる まで 待ってから 片づける
+    NET.click({ dataset: { fn: 'quit2' } });
+    R.quit = !!(await waitFor(function () { return !TF._t.S.net.on ? true : null; }, 60000));
+    R.quitMsg = NET.N.msg; R.after = TF._t.S.friends.length; R.ms = Date.now() - R.t0;
+    report(PH + 's', R);
+    try { TF.close(); } catch (e) { /* なし */ }
+  }
+  var run = isManual ? manualPage : PH === 2 ? phase2 : PH === 3 ? phase3 : PH === 4 ? phase4 : PH === 5 ? phase5 : PH === 6 ? function () { return phaseRoom(true).then(function () { return phaseFriend(true); }).then(function () { return phaseServer(true); }); } : PH === 7 ? function () { return phaseRoom(false).then(function () { return phaseFriend(false); }).then(function () { return phaseServer(false); }); } : phase1;
   run().catch(function (e) { report('crash-' + (isManual ? 'manual' : PH), { phase: PH, device: DEV, exception: String(e && (e.stack || e.message || e)) }); });
 })();

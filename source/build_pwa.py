@@ -140,7 +140,8 @@ if TARGET == 'app':
     html += '<script>\n' + open('old_reset.js', encoding='utf8').read() + '\n</script>\n'
     # 第4.260版（まさちゃん 2026/12/03 14:50〜15:08）：フレンド（friend/friend_core.js：形と 計算・friend/friend.js：上の 帯の「フレンド」の 札・フレンドの 画面・
     #   設定の カード・近くの フレンドの テロップ・近くの iPhone との やりとり〈Friend.swift〉）。App Store版 だけ
-    for _f in ('friend_core.js', 'friend.js'):
+    #   第4.262版：ネットの フレンド（friend/friend_net.js：サーバーを 通して 申請・許可・近況〈Server.swift〉）を friend.js の 前に
+    for _f in ('friend_core.js', 'friend_net.js', 'friend.js'):
         html += '<script>\n' + open(os.path.join('friend', _f), encoding='utf8').read() + '\n</script>\n'
     # 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM（bgm.js：第4.171版）は アプリに 入れない。設定の 札（src.html の bgmCard）と 説明書の 行も 消した。
     #   bgm.js と 曲を 作る 道具（kisekae/tc/snd/bgm_tengel.py）は リポジトリに 残して ある。もどす とき：ここで bgm.js を 足す ＋ src.html の bgmCard と 説明書の 行（コミット 8bec612）＋ assets_dir.py の きまり

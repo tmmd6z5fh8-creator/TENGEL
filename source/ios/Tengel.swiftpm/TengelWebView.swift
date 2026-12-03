@@ -347,6 +347,13 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         case "friend":
             // フレンド（第4.260版）：知らせる・さがす・つなぐ・答える・字を 送る・切る（Friend.swift。近くの iPhone と 直接：サーバーなし）
             reply(id, ok: true, value: Friend.shared.handle(payload as? [String: Any] ?? [:]))
+        case "server":
+            // ネットの フレンド（第4.262版）：名前なしの ログイン・Firestore を 読む／書く（Server.swift。サーバーは Google の Firebase：つなぐ 先が アプリに ない ときは 使わない）
+            let p = payload as? [String: Any] ?? [:]
+            Task { [weak self] in
+                let r = await Server.shared.handle(p)
+                self?.reply(id, ok: true, value: r)
+            }
         case "clock":
             // 時計の 番人（第4.191版）：いまの 時刻と、設定で かえられない 時計（電源を 入れてからの 時間・起動の 番号：Clock.swift）。どこにも 送らない
             // 第4.212版：net が ついて いたら、正しい 時刻を Apple の サーバーに 聞いて から 返す（電源を 入れ直した あと など：Clock.net）

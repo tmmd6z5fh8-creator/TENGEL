@@ -62,6 +62,9 @@ say "== scheme: $SCHEME"
 
 issues() { grep -E "(error|warning):" "$1" | grep -v "^ld: warning" | sed -E 's#^/[^ ]*/(Tengel[^/]*\.swiftpm|pkg[0-9])/##' | sort -u > "$2"; say "   errors: $(grep -c 'error:' "$2")  warnings: $(grep -c 'warning:' "$2")"; }
 
+# 第4.262版：ネットの フレンド（Server.swift）の つなぐ 先（Firebase）：GitHub の 秘密 TENGEL_SRV が ある ときだけ アプリに 入れる（中身は 結果に 書かない：公開の ブランチ）
+if [ -n "${TENGEL_SRV:-}" ] && [ -d "$PKG/Resources" ]; then printf '%s' "$TENGEL_SRV" > "$PKG/Resources/srv.json"; say "== srv: yes (ネットの フレンドを 本物の サーバーで 見る)"; else say "== srv: none (ネットの フレンドは 見ない)"; fi
+
 # 1) Swift 5（いまの形）・シミュレーター
 T0=$(date +%s)
 xcodebuild -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$IPHONE" -derivedDataPath "$ROOT/dd" -configuration Debug CODE_SIGNING_ALLOWED=NO build > "$OUT/build.log" 2>&1
@@ -663,6 +666,7 @@ fi
 # 8) 馬カードバトルの 部屋（第4.176版）：iPhone（部屋を 作る）と iPad（部屋に 入る）を 同時に 動かす
 if [ -n "$IPHONE" ] && [ -n "$IPAD" ]; then
   ROOM=$(( 1000 + RANDOM % 9000 ))
+  SCODE=$(LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' < /dev/urandom | head -c 8)      # 第4.262版：iPhone の フレンドコード（毎回 ちがう）
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
   xcrun simctl boot "$IPAD" > /dev/null 2>&1; xcrun simctl bootstatus "$IPAD" -b > /dev/null 2>&1
   xcrun simctl ui "$IPHONE" appearance light > /dev/null 2>&1; xcrun simctl ui "$IPAD" appearance light > /dev/null 2>&1
@@ -671,7 +675,7 @@ if [ -n "$IPHONE" ] && [ -n "$IPAD" ]; then
     local U="$1" DEV="$2" PH="$3" D
     D=$(xcrun simctl get_app_container "$U" "$BID" data 2> /dev/null); [ -z "$D" ] && return 1
     mkdir -p "$D/Documents"; rm -f "$D/Documents"/mark-* "$D/Documents"/report-* "$D/Documents"/ack-*
-    { echo "window.__ST_PHASE = $PH; window.__ST_DEVICE = '$DEV'; window.__ST_ROOM = '$ROOM';"; cat "$ROOT/ci/selftest.js"; } > "$D/Documents/selftest.js"
+    { echo "window.__ST_PHASE = $PH; window.__ST_DEVICE = '$DEV'; window.__ST_ROOM = '$ROOM'; window.__ST_CODE = '$SCODE';"; cat "$ROOT/ci/selftest.js"; } > "$D/Documents/selftest.js"
     echo "$D"
   }
   DH=$(roomprep "$IPHONE" iphone 6); DG=$(roomprep "$IPAD" ipad 7)
@@ -722,6 +726,29 @@ import time
 print("%ss iphone reg %s %s %sms upd %s %sms / ipad reg %s %s %sms upd %s %sms keys %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]), h.get("reg"), fh.get("name"), h.get("msReg"), h.get("upd"), h.get("msUpd"), g.get("reg"), fg.get("name"), g.get("msReg"), g.get("upd"), g.get("msUpd"),
       ",".join(fh.get("keys") or []), len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + str(h.get("evs"))[:160] + " / " + str(g.get("evs"))[:160]))
 ' "$OUT/friend-iphone-report.json" "$OUT/friend-ipad-report.json" "$T1" 2>&1)"
+    # 第4.262版：ネットの フレンド（Server.swift：本物の Firebase）：フレンドの あと 同じ 2台で 始める → コードで 申請 → 許可 → つながる → 近況 → やめる（selftest.js の phaseServer：6分 まで）
+    T2=$(date +%s)
+    waitfile "$DH/Documents/report-6s.json" 420 && cp "$DH/Documents/report-6s.json" "$OUT/server-iphone-report.json"
+    waitfile "$DG/Documents/report-7s.json" 120 && cp "$DG/Documents/report-7s.json" "$OUT/server-ipad-report.json"
+    shot "$IPHONE" "server-iphone-end" 700; shot "$IPAD" "server-ipad-end" 1000
+    say "   server: $(python3 -c '
+import json, sys, time
+def rd(p):
+    try: return json.load(open(p))
+    except Exception: return None
+h, g = rd(sys.argv[1]), rd(sys.argv[2])
+if h is None or g is None:
+    print("report iphone %s ipad %s -> CHECK" % ("yes" if h else "NO", "yes" if g else "NO")); sys.exit(0)
+if h.get("skip") or g.get("skip"):
+    print("skip (%s) -> SKIP" % (h.get("skip") or g.get("skip"))); sys.exit(0)
+bad = lambda r: [e for e in (r.get("errors") or []) if "ResizeObserver loop" not in str(e)]
+ok = (h.get("on") is True and g.get("on") is True and h.get("code") is True and g.get("sent") is True and h.get("got") is True and h.get("linked") is True and g.get("linked") is True
+      and h.get("friends") == 1 and g.get("friends") == 1 and h.get("keys") is True and g.get("keys") is True and "name" in (h.get("snapKeys") or []) and "rec" in (g.get("snapKeys") or [])
+      and h.get("quit") is True and g.get("quit") is True and not bad(h) and not bad(g))
+print("%ss iphone on %s code %s got %s(%sms) linked %s(%sms) quit %s / ipad on %s sent %s(%s tries %sms) linked %s(%sms) quit %s snap %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]),
+      h.get("on"), h.get("code"), h.get("got"), h.get("msGot"), h.get("linked"), h.get("msLink"), h.get("quit"), g.get("on"), g.get("sent"), g.get("tries"), g.get("msSent"), g.get("linked"), g.get("msLink"), g.get("quit"),
+      ",".join(g.get("snapKeys") or []), len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + str(h.get("why") or h.get("syncMsg") or "")[:80] + " / " + str(g.get("lastMsg") or g.get("why") or "")[:80]))
+' "$OUT/server-iphone-report.json" "$OUT/server-ipad-report.json" "$T2" 2>&1)"
     for f in "$DH/Documents"/report-crash-*.json "$DG/Documents"/report-crash-*.json; do [ -f "$f" ] && cp "$f" "$OUT/room-$(basename "$f")" && say "   room: CRASH $(basename "$f")"; done
     applog "$IPHONE" room-iphone; applog "$IPAD" room-ipad
     xcrun simctl spawn "$IPHONE" log show --last 8m --style compact --predicate 'subsystem CONTAINS "MultipeerConnectivity" OR eventMessage CONTAINS[c] "MCNearby" OR eventMessage CONTAINS[c] "local network" OR eventMessage CONTAINS[c] "tengel-cb"' 2>/dev/null | tail -150 > "$OUT/room-iphone-mc-log.txt"
@@ -732,5 +759,7 @@ print("%ss iphone reg %s %s %sms upd %s %sms / ipad reg %s %s %sms upd %s %sms k
   xcrun simctl shutdown "$IPHONE" > /dev/null 2>&1; xcrun simctl shutdown "$IPAD" > /dev/null 2>&1
 fi
 find "$HOME/Library/Logs/DiagnosticReports" -name "*.ips" -newer "$S" 2> /dev/null | while read -r f; do grep -q "テンゲル\|AppModule" "$f" && cp "$f" "$OUT/crash-$(basename "$f")"; done
+# 第4.262版：結果は 公開の ブランチに 置く → API キーの 形の 字が あれば 消す（アプリの 記録に 道〈URL〉が 出た とき など）
+grep -rlE 'AIza[0-9A-Za-z_-]{20,}' "$OUT" 2> /dev/null | while read -r f; do sed -i '' -E 's/AIza[0-9A-Za-z_-]{20,}/AIza(hidden)/g' "$f"; say "   scrub: $(basename "$f")"; done
 say "== done"
 exit 0

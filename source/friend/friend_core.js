@@ -7,6 +7,8 @@
 //   ・近くの フレンドに だけ わかる 合図（10分ごとに かわる 16字）：token(自分の 合図の 鍵, 時間の 区切り)。知らない 人には 毎回 ちがう 字に 見える（追いかけられない）
 //   ・近況を 更新する ときの 申しこみ：up（自分の 番号・時間の 区切り・2人の 鍵で 作った しるし）。フレンドで ない 人は 作れない
 //   ・届いた 近況は ここで 形と 長さを たしかめてから 使う（cleanSnap：字は 長さを 切る・見えない 字は 消す・数は 範囲の 中）
+//   第4.262版：ネットの フレンド（サーバー）の 部品：フレンドコード（8文字）・サーバーの 番号（uid）・Firestore の 値の 形・申請の たしかめ・保存の net
+//     ・サーバーだけで つながった フレンドは 近くの 鍵（bk・pk）が ない → 近くの 合図・申しこみには 使わない（鍵が 空の しるしを 作れて しまう ため）
 const FriendCore = (() => {
   'use strict';
   const MAX = 50;                 // フレンドの 人数（姫が 決めた：12/03 17:5x に 伝えた）
@@ -83,6 +85,7 @@ const FriendCore = (() => {
   const int = (v, lo, hi) => { const n = Math.floor(+v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
   const isFid = v => typeof v === 'string' && /^f[0-9a-f]{16}$/.test(v);
   const isHex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
+  const isUid = v => typeof v === 'string' && /^[A-Za-z0-9]{20,40}$/.test(v);      // サーバーの 番号（Firebase の 名前なしの アカウント）
 
   // ---------- 合図・申しこみ ----------
   const slotOf = t => Math.floor((+t || 0) / SLOT_MS);
@@ -90,7 +93,7 @@ const FriendCore = (() => {
   // 見つけた 合図 → どの フレンドか（いまの 区切りと 前後 1つ：時計の ずれ）
   function matchToken(friends, t, slot) {
     if (!isHex(t, 16)) return null;
-    for (const f of friends || []) for (const s of [slot, slot - 1, slot + 1]) if (same(token(f.bk, s), t)) return f;
+    for (const f of friends || []) { if (!isHex(f.bk, 32)) continue; for (const s of [slot, slot - 1, slot + 1]) if (same(token(f.bk, s), t)) return f; }
     return null;
   }
   const upMac = (pk, fid, slot) => mac(pk, 'u' + fid + ':' + slot, 24);
@@ -105,11 +108,15 @@ const FriendCore = (() => {
   // up の 申しこみが 本物の フレンドからか（区切りは 前後 1つ まで）
   function checkUp(c, friends, slot) {
     if (!c || c.t !== 'up' || Math.abs(c.s - slot) > 1) return null;
-    const f = (friends || []).find(x => x.fid === c.f); if (!f) return null;
+    const f = (friends || []).find(x => x.fid === c.f); if (!f || !isHex(f.pk, 32)) return null;      // ネット だけの フレンド（鍵なし）は 近くでは 受けない
     return same(upMac(f.pk, c.f, c.s), c.h) ? f : null;
   }
   // 2人の 半分ずつ の でたらめ → 2人だけの 鍵（どちらの 順でも 同じ）
   const pairKey = (a, b) => hex(sha256(a < b ? a + b : b + a)).slice(0, 32);
+  // 第4.262版：近くで フレンドに なった 人が、あとから ネット（コード）でも つながった とき「同じ 人」と わかる しるし（2人の 鍵 pk を 知って いる 人 だけ 作れる）。
+  //   近況に { linkKey(pk): linkProof(pk, 自分の サーバーの 番号) } を 入れる（どの フレンドか は 外から わからない）
+  const linkKey = pk => mac(pk, 'k', 8);
+  const linkProof = (pk, u) => mac(pk, 'l' + u, 16);
 
   // ---------- 保存（localStorage 'tengel.friend'）----------
   function newMe() { return { fid: 'f' + rand(8), bk: rand(16), name: '' }; }
@@ -119,18 +126,24 @@ const FriendCore = (() => {
     const show = {}; SHOW.forEach(k => { show[k] = !!(o.show && o.show[k] === true); });
     const seen = new Set(), friends = [];
     for (const f of Array.isArray(o.friends) ? o.friends : []) {
-      if (!f || !isFid(f.fid) || !isHex(f.bk, 32) || !isHex(f.pk, 32) || f.fid === me.fid || seen.has(f.fid)) continue;
+      if (!f || !isFid(f.fid) || f.fid === me.fid || seen.has(f.fid)) continue;
+      const near = isHex(f.bk, 32) && isHex(f.pk, 32), u = isUid(f.u) ? f.u : '';      // 近くの 鍵 か サーバーの 番号の どちらかが いる
+      if (!near && !u) continue;
       seen.add(f.fid);
-      friends.push({ fid: f.fid, bk: f.bk, pk: f.pk, name: clean(f.name, NAME_MAX) || '？', at: int(f.at, 0, 9e15) || 0, up: int(f.up, 0, 9e15) || 0, snap: f.snap ? cleanSnap(f.snap, f.fid) : null });
+      const e = { fid: f.fid, bk: near ? f.bk : '', pk: near ? f.pk : '', name: clean(f.name, NAME_MAX) || '？', at: int(f.at, 0, 9e15) || 0, up: int(f.up, 0, 9e15) || 0, snap: f.snap ? cleanSnap(f.snap, f.fid) : null };
+      if (u) e.u = u;
+      if (near && isUid(f.lu) && f.lu !== u) { e.lu = f.lu; e.lx = int(f.lx, 0, 9e15) || 0; }      // 近くで 受けとった 相手の サーバーの 番号（まだ ネットで つないで いない）
+      friends.push(e);
       if (friends.length >= MAX) break;
     }
-    return { v: 1, me, show, near: o.near !== false, friends };
+    return { v: 1, me, show, near: o.near !== false, friends, net: normNet(o.net) };
   }
 
   // ---------- 近況（交換する 中身）----------
   // 自分の 近況：src＝アプリから 集めた 数（friend.js の collect）・show で オンの 項目 だけ 入れる（オフの 項目は 入れない＝相手の 画面からも 消える）
-  function buildSnap(me, show, src, now) {
+  function buildSnap(me, show, src, now, u) {
     const s = { v: 1, fid: me.fid, name: me.name, at: Math.floor(+now || Date.now()) };
+    if (isUid(u)) s.u = u;      // 第4.262版：ネットの フレンドを 始めて いる とき：近くで 交換した 相手が ネットでも つなげる ように
     src = src || {};
     if (show.pay && src.pay && src.pay.yen > 0) s.pay = { yen: Math.round(src.pay.yen), race: clean(src.pay.race, 40) };
     if (show.streak && src.streak != null) s.streak = Math.max(0, Math.round(src.streak));
@@ -154,6 +167,8 @@ const FriendCore = (() => {
   function cleanSnap(o, fid) {
     if (!o || typeof o !== 'object' || o.v !== 1 || !isFid(o.fid) || (fid && o.fid !== fid)) return null;
     const s = { v: 1, fid: o.fid, name: clean(o.name, NAME_MAX), at: int(o.at, 0, 9e15) || 0 };
+    if (isUid(o.u)) s.u = o.u;
+    if (o.lp && typeof o.lp === 'object' && !Array.isArray(o.lp)) { const lp = {}; let n = 0; for (const k of Object.keys(o.lp)) { if (n >= MAX + 10) break; if (isHex(k, 8) && isHex(o.lp[k], 16)) { lp[k] = o.lp[k]; n++; } } if (n) s.lp = lp; }
     if (o.pay && typeof o.pay === 'object') { const y = int(o.pay.yen, 1, 1e11); if (y != null) s.pay = { yen: y, race: clean(o.pay.race, 40) }; }
     if (o.streak != null) { const n = int(o.streak, 0, 1e6); if (n != null) s.streak = n; }
     if (o.rec && typeof o.rec === 'object') {
@@ -199,6 +214,51 @@ const FriendCore = (() => {
     return list;
   }
 
+  // ---------- ネットの フレンド（第4.262版：サーバー）----------
+  const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // 0・O・1・I は 使わない（見まちがえ）：32字
+  function newCode() { const b = unhex(rand(8)); let s = ''; for (let i = 0; i < 8; i++) s += CODE_ABC[b[i] & 31]; return s; }
+  // 打った コード → 8字（全角・小文字・区切りの 字は なおす）。形が ちがえば ''
+  function normCode(t) {
+    let s = String(t == null ? '' : t); try { s = s.normalize('NFKC'); } catch (e) { /* なし */ }
+    s = s.toUpperCase().replace(/[\s\-‐‑–—―ー_・.,]/g, '');
+    return /^[A-HJ-NP-Z2-9]{8}$/.test(s) ? s : '';
+  }
+  const fmtCode = c => (c && c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : '');
+  // 近況の しるし（時刻を のぞく）：同じ 中身なら サーバーへ 書き直さない
+  const snapHash = s => hex(sha256(JSON.stringify(Object.assign({}, s || {}, { at: 0 })))).slice(0, 16);
+  // Firestore の 値（REST）
+  const fsStr = v => ({ stringValue: String(v) });
+  function fsVal(v) {
+    if (!v || typeof v !== 'object') return null;
+    if ('stringValue' in v) return String(v.stringValue);
+    if ('timestampValue' in v) { const t = Date.parse(v.timestampValue); return isFinite(t) ? t : null; }
+    if ('integerValue' in v) { const n = +v.integerValue; return isFinite(n) ? n : null; }
+    if ('booleanValue' in v) return !!v.booleanValue;
+    return null;
+  }
+  function fsDoc(d) {
+    if (!d || typeof d !== 'object' || typeof d.name !== 'string') return null;
+    const o = { _id: d.name.split('/').pop() }, f = d.fields && typeof d.fields === 'object' ? d.fields : {};
+    for (const k of Object.keys(f)) o[k] = fsVal(f[k]);
+    return o;
+  }
+  // 届いた 申請（サーバーの reqs・保存した 形）：{ f:相手の 番号, n:名前, i:相手の フレンド番号, at }
+  function cleanReq(o) {
+    if (!o || typeof o !== 'object' || !isUid(o.f)) return null;
+    return { f: o.f, n: clean(o.n, NAME_MAX) || '？', i: isFid(o.i) ? o.i : '', at: int(o.at, 0, 9e15) || 0 };
+  }
+  // 保存の net：{ on, u:自分の 番号, code, upH・upAt:近況を 送った しるし・時刻, syncAt, inbox:[届いた 申請], outbox:[{ t:相手, c:コード, n:名前, at }], blocks:[{ u, n, at }] }
+  function normNet(o) {
+    o = o && typeof o === 'object' ? o : {};
+    const on = o.on === true && isUid(o.u), at = v => int(v, 0, 9e15) || 0;
+    if (!on) return { on: false, u: '', code: '', upH: '', upAt: 0, syncAt: 0, inbox: [], outbox: [], blocks: [] };
+    const inbox = [], outbox = [], blocks = [], si = new Set(), so = new Set(), sb = new Set();
+    for (const x of Array.isArray(o.inbox) ? o.inbox : []) { const q = cleanReq(x); if (q && !si.has(q.f) && q.f !== o.u) { si.add(q.f); inbox.push(q); } if (inbox.length >= 100) break; }
+    for (const x of Array.isArray(o.outbox) ? o.outbox : []) { if (!x || !isUid(x.t) || so.has(x.t) || x.t === o.u) continue; so.add(x.t); outbox.push({ t: x.t, c: normCode(x.c), n: clean(x.n, NAME_MAX), at: at(x.at) }); if (outbox.length >= 100) break; }
+    for (const x of Array.isArray(o.blocks) ? o.blocks : []) { if (!x || !isUid(x.u) || sb.has(x.u)) continue; sb.add(x.u); blocks.push({ u: x.u, n: clean(x.n, NAME_MAX) || '？', at: at(x.at) }); if (blocks.length >= 200) break; }
+    return { on: true, u: o.u, code: normCode(o.code), upH: isHex(o.upH, 16) ? o.upH : '', upAt: at(o.upAt), syncAt: at(o.syncAt), inbox, outbox, blocks };
+  }
+
   // ---------- やりとりの 字 ----------
   const MSG_MAX = 60000;
   function parseMsg(txt) {
@@ -213,7 +273,8 @@ const FriendCore = (() => {
   }
 
   return { MAX, NAME_MAX, SLOT_MS, LOW, SHOW, FIG_N, sha256, hmac, hex, unhex, mac, rand, same, clean, slotOf, token, matchToken, upMac, upCtx, parseCtx, checkUp, pairKey,
-    newMe, normStore, buildSnap, cleanSnap, cleanFig, stats, ranking, parseMsg, MSG_MAX };
+    newMe, normStore, buildSnap, cleanSnap, cleanFig, stats, ranking, parseMsg, MSG_MAX,
+    isFid, isUid, linkKey, linkProof, CODE_ABC, newCode, normCode, fmtCode, snapHash, fsStr, fsVal, fsDoc, cleanReq, normNet };
 })();
 if (typeof window !== 'undefined') window.FriendCore = FriendCore;      // const は window に のらない（friend.js が 使う）
 if (typeof module !== 'undefined' && module.exports) module.exports = FriendCore;

@@ -73,7 +73,7 @@ def body_chars():
     txt = ''
     # 第4.251版：テスト版の「全部 リセット」（reset_all.js）の 文も（第4.249版で 表の 欄の 文が かわって「途」が しぼった 字から 落ちて いた：test_reset_all）
     # 第4.260版：フレンド（friend/friend.js：上の 帯の 札・テロップ・フレンドの 画面・設定の カード）の 文も（「近況」「申」「績」「鍵」「▲▼」など 13字が しぼった 字に なかった：プライバシーポリシーの フレンドの 文も）
-    for f in ('src.html', 'pwa_ui.js', 'points_ui.js', 'points.js', 'reserve.js', 'custom_rate.js', 'fx.js', 'kisekae.js', 'pwa_shim.js', 'bcx.js', 'bcx_art.js', 'login_bonus.js', 'old_reset.js', 'reset_all.js', 'friend/friend.js'):   # 第4.91版：結果ボードカスタム（設定の カード）・第4.168版：ログインボーナスの 窓
+    for f in ('src.html', 'pwa_ui.js', 'points_ui.js', 'points.js', 'reserve.js', 'custom_rate.js', 'fx.js', 'kisekae.js', 'pwa_shim.js', 'bcx.js', 'bcx_art.js', 'login_bonus.js', 'old_reset.js', 'reset_all.js', 'friend/friend.js', 'friend/friend_net.js'):   # 第4.262版：ネットの フレンドの 文（friend_net.js）も・第4.91版：結果ボードカスタム（設定の カード）・第4.168版：ログインボーナスの 窓
         p = os.path.join(SRC, f)
         if os.path.exists(p):
             txt += strip_text(p)
