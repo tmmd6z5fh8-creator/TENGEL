@@ -170,6 +170,8 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         Notify.shared.onOpen = { [weak self] p in self?.event("notify", p) }
         // 馬カードバトルの 部屋（第4.176版：近くの iPhone と 直接 つながる）：つながりの ようす・届いた 手を Webの 画面に 知らせる
         Room.shared.onEvent = { [weak self] p in self?.event("room", p) }
+        // フレンド（第4.260版：近くの フレンドの iPhone と 直接 つながる）：見つけた・申しこみ・つながりの ようす・届いた 字を Webの 画面に 知らせる
+        Friend.shared.onEvent = { [weak self] p in self?.event("friend", p) }
         // キーボードが 出た／しまった を Webの 画面に 知らせる（数字の 欄で キーボードが 出なければ アプリの 中の テンキーを 出す：第4.62版）
         for (name, open) in [(UIResponder.keyboardWillShowNotification, true), (UIResponder.keyboardWillHideNotification, false)] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] n in
@@ -342,6 +344,9 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         case "room":
             // 馬カードバトルの 部屋（第4.176版）：部屋を 作る・入る・手を 送る・やめる（Room.swift。近くの iPhone と 直接：サーバーなし）
             reply(id, ok: true, value: Room.shared.handle(payload as? [String: Any] ?? [:]))
+        case "friend":
+            // フレンド（第4.260版）：知らせる・さがす・つなぐ・答える・字を 送る・切る（Friend.swift。近くの iPhone と 直接：サーバーなし）
+            reply(id, ok: true, value: Friend.shared.handle(payload as? [String: Any] ?? [:]))
         case "clock":
             // 時計の 番人（第4.191版）：いまの 時刻と、設定で かえられない 時計（電源を 入れてからの 時間・起動の 番号：Clock.swift）。どこにも 送らない
             // 第4.212版：net が ついて いたら、正しい 時刻を Apple の サーバーに 聞いて から 返す（電源を 入れ直した あと など：Clock.net）

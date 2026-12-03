@@ -1452,6 +1452,42 @@
     R.evs = R.evs.filter(function (x) { return x !== 'data'; }).concat(['data×' + R.evs.filter(function (x) { return x === 'data'; }).length]);
     report(String(PH), R);
   }
-  var run = isManual ? manualPage : PH === 2 ? phase2 : PH === 3 ? phase3 : PH === 4 ? phase4 : PH === 5 ? phase5 : PH === 6 ? function () { return phaseRoom(true); } : PH === 7 ? function () { return phaseRoom(false); } : phase1;
+  // 第4.260版：フレンド（Friend.swift：近くの iPhone と 直接）。カードバトルの 部屋の あと、同じ 2台で「フレンドを追加」→ 申しこみ → 「フレンドになる」→
+  //   近況（見せる 項目を ぜんぶ オン）が 2人とも 届く → 2人とも「近くのフレンドの近況を更新する」→ もう一度 届く。報告は report-6f／7f（4分 まで）
+  async function phaseFriend(host) {
+    var F = { phase: PH, device: DEV, host: host, evs: [], t0: Date.now() };
+    document.addEventListener('tengel:native', function (e) { var d = e.detail || {}; if (d.name !== 'friend') return; var p = d.payload || {}; if (F.evs.length < 80) F.evs.push(p.ev === 'data' ? 'data' : p.ev + ':' + (p.state || p.why || (p.info && p.info.k) || '')); });
+    try { if (window.CBApp && window.CBApp.close) window.CBApp.close(); } catch (e) { /* なし */ }
+    await sleep(800);
+    var TF = window.TengelFriend; F.api = typeof TF;
+    if (!TF) { report(PH + 'f', F); return; }
+    var S = TF._t.S; S.me.name = host ? 'あいふぉん' : 'あいぱっど'; Object.keys(S.show).forEach(function (k) { S.show[k] = true; });
+    try { localStorage.setItem('tengel.friend', JSON.stringify(S)); } catch (e) { /* なし */ }
+    F.pill = !!document.getElementById('frBtn');
+    TF.open(); await sleep(400);
+    F.ov = !!document.getElementById('frOv');
+    var add = document.querySelector('#frOv [data-fr=add]'); if (add) add.click(); await sleep(300);
+    F.look = !!TF._t.P.look;
+    var dl = Date.now() + 150000;
+    if (host) { var rq = await waitFor(function () { return document.querySelector('#frOv [data-fr=req]:not([disabled])'); }, 120000); F.found = !!rq; if (rq) rq.click(); }
+    else { var ok = await waitFor(function () { return document.querySelector('#frOv [data-fr=askok]'); }, 120000); F.asked = !!ok; if (ok) ok.click(); }
+    F.reg = !!(await waitFor(function () { var s = TF._t.S; return s.friends.length === 1 && s.friends[0].snap ? true : null; }, Math.max(5000, dl - Date.now())));
+    var f0 = TF._t.S.friends[0] || null;
+    F.friend = f0 ? { name: f0.name, keys: f0.snap ? Object.keys(f0.snap).sort() : [], up1: f0.up } : null;
+    F.msReg = Date.now() - F.t0;
+    var off = document.querySelector('#frOv [data-fr=addoff]'); if (off) off.click(); await sleep(500);
+    if (F.reg && f0) {
+      var up0 = f0.up;
+      await sleep(host ? 300 : 1500);
+      var sw = document.querySelector('#frOv [data-fr=sweep]'); F.sweepBtn = !!(sw && !sw.disabled); if (sw) sw.click();
+      F.upd = !!(await waitFor(function () { var f = TF._t.S.friends[0]; return f && f.up > up0 ? true : null; }, 80000));
+      F.msUpd = Date.now() - F.t0; F.near = TF._t.P.near.size;
+    }
+    F.text = ((document.querySelector('#frSweepMsg') || {}).textContent || '').slice(0, 120);
+    F.evs = F.evs.slice(0, 60);
+    report(PH + 'f', F);
+    try { TF.close(); } catch (e) { /* なし */ }
+  }
+  var run = isManual ? manualPage : PH === 2 ? phase2 : PH === 3 ? phase3 : PH === 4 ? phase4 : PH === 5 ? phase5 : PH === 6 ? function () { return phaseRoom(true).then(function () { return phaseFriend(true); }); } : PH === 7 ? function () { return phaseRoom(false).then(function () { return phaseFriend(false); }); } : phase1;
   run().catch(function (e) { report('crash-' + (isManual ? 'manual' : PH), { phase: PH, device: DEV, exception: String(e && (e.stack || e.message || e)) }); });
 })();
