@@ -7,6 +7,8 @@ import MultipeerConnectivity
 //    （部屋の 知らせは「room」・フレンドは「k」＝ "fl"〈フレンドを 追加する 画面：名前〉・"fb"〈近くの フレンドに だけ わかる 合図：10分ごとに かわる 字〉）
 //  ・何を 知らせる か・だれと つなぐ か・届いた 字を どう 使うか は Webの 画面（friend.js）が 決める。ここは 知らせる・さがす・つなぐ・字を 送る だけ
 //  ・通信は 暗号化（encryptionPreference: .required）。相手に 見える 名前（MCPeerID）は でたらめな 字（端末の 名前・持ち主の 名前は 使わない）
+//  ・知らせる 中身を かえる たびに 名前（MCPeerID）も 新しく する（さがし役も 新しい 名前で さがし直す）。MultipeerConnectivity は 同じ 名前の 相手が
+//    知らせる 中身を かえても、もう 一度は 知らせて くれない（GitHub の Mac の 2台で 見つけた：追加の 名前〈fl〉→ フレンドの 合図〈fb〉に かえても 相手に 届かなかった）
 //  ・Webの 画面からの お願い（window.webkit.messageHandlers.tengel の name: "friend"）：
 //      { op: "start", info: { k: …, … } または null }（知らせる 中身を かえる・さがすのは いつも）・{ op: "stop" }
 //      { op: "call", id: "p3", ctx: "…" }（見つけた 相手に つなぐ）・{ op: "answer", id: "p3", ok: true/false }（来た 申しこみに 答える）
@@ -116,7 +118,7 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
     private let id: Int
     private let emit: @Sendable (FriendEvent) -> Void
     private let lock = NSLock()
-    private let me: MCPeerID
+    private var me: MCPeerID              // 知らせる・さがす ときの 自分の 名前（知らせる 中身を かえる たびに 新しく）
     private var advertiser: MCNearbyServiceAdvertiser?
     private var browser: MCNearbyServiceBrowser?
     private var session: MCSession?       // いまの つながり（1対1）
@@ -126,22 +128,44 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
     private var handles: [MCPeerID: String] = [:]
     private var peers: [String: MCPeerID] = [:]
     private var seq = 0
-    private var invites: [String: (Bool, MCSession?) -> Void] = [:]      // まだ 答えて いない 申しこみ（Webの 画面が 決める）
+    private var invites: [String: ((Bool, MCSession?) -> Void, MCPeerID)] = [:]      // まだ 答えて いない 申しこみ（Webの 画面が 決める）と、それを 受けた 自分の 名前
 
     init(id: Int, emit: @escaping @Sendable (FriendEvent) -> Void) {
         self.id = id
         self.emit = emit
-        // 相手に 見える 名前：でたらめな 字（端末の 名前・持ち主の 名前は 使わない）
-        me = MCPeerID(displayName: "tengel-" + String(UInt32.random(in: 0...UInt32.max), radix: 16))
+        me = FriendLink.freshPeer()
         super.init()
     }
 
+    /// 相手に 見える 名前：でたらめな 字（端末の 名前・持ち主の 名前は 使わない）
+    private static func freshPeer() -> MCPeerID {
+        MCPeerID(displayName: "tengel-" + String(UInt32.random(in: 0...UInt32.max), radix: 16))
+    }
+
     func start() {
-        let made = MCNearbyServiceBrowser(peer: me, serviceType: friendService)
+        browse(me)
+    }
+
+    /// さがし役を（新しい 名前で）はじめる。前の さがし役が 見つけて いた 相手は いったん「いなくなった」と 知らせる（新しい さがし役が また 見つける）
+    private func browse(_ peer: MCPeerID) {
+        let made = MCNearbyServiceBrowser(peer: peer, serviceType: friendService)
         made.delegate = self
         lock.lock()
+        if stopped {
+            lock.unlock()
+            return
+        }
+        let old = browser
         browser = made
+        let gone = old == nil ? [] : Array(handles.values)
         lock.unlock()
+        if let old {
+            old.stopBrowsingForPeers()
+            old.delegate = nil
+        }
+        for h in gone {
+            say("lost", h)
+        }
         made.startBrowsingForPeers()
     }
 
@@ -154,11 +178,16 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
         }
         let old = advertiser
         advertiser = nil
+        let fresh = info == nil ? nil : FriendLink.freshPeer()
+        if let fresh {
+            me = fresh
+        }
         lock.unlock()
         old?.stopAdvertisingPeer()
         old?.delegate = nil
-        guard let info else { return }
-        let made = MCNearbyServiceAdvertiser(peer: me, discoveryInfo: info, serviceType: friendService)
+        guard let info, let fresh else { return }
+        browse(fresh)          // 新しい 名前で さがし直す（自分の 知らせを 自分で 見つけない・相手の 今の 知らせを 読み直す）
+        let made = MCNearbyServiceAdvertiser(peer: fresh, discoveryInfo: info, serviceType: friendService)
         made.delegate = self
         lock.lock()
         if stopped {
@@ -185,7 +214,7 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
             lock.unlock()
             return "busy"
         }
-        let s = MCSession(peer: me, securityIdentity: nil, encryptionPreference: .required)
+        let s = MCSession(peer: b.myPeerID, securityIdentity: nil, encryptionPreference: .required)      // さがし役と 同じ 名前
         s.delegate = self
         session = s
         other = peer
@@ -199,10 +228,12 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
     /// 来た 申しこみに 答える。返り値：空＝答えた・ほか＝できない わけ
     func answer(_ h: String, _ ok: Bool) -> String {
         lock.lock()
-        guard let handler = invites.removeValue(forKey: h) else {
+        guard let entry = invites.removeValue(forKey: h) else {
             lock.unlock()
             return "gone"
         }
+        let handler = entry.0
+        let mine = entry.1
         guard ok, !stopped, let peer = peers[h] else {
             lock.unlock()
             handler(false, nil)
@@ -214,7 +245,7 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
             return "busy"
         }
         let old = session            // こちらから つなぎ中 だった：それは やめて、来た 方を 受ける（2人が 同時に 押した とき）
-        let s = MCSession(peer: me, securityIdentity: nil, encryptionPreference: .required)
+        let s = MCSession(peer: mine, securityIdentity: nil, encryptionPreference: .required)      // 申しこみを 受けた ときの 自分の 名前（そのあと 名前が かわって いても）
         s.delegate = self
         session = s
         other = peer
@@ -268,7 +299,7 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
         let a = advertiser
         let b = browser
         let s = session
-        let waiting = Array(invites.values)
+        let waiting = invites.values.map { $0.0 }
         advertiser = nil
         browser = nil
         session = nil
@@ -353,11 +384,10 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
             return
         }
         let h = handleOf(peerID)
-        if let prev = invites.removeValue(forKey: h) {
-            prev(false, nil)
-        }
-        invites[h] = invitationHandler
+        let prev = invites.removeValue(forKey: h)
+        invites[h] = (invitationHandler, advertiser.myPeerID)
         lock.unlock()
+        prev?.0(false, nil)
         say("invite", h, ctx)
         // 答えが ない まま 25秒 たったら ことわる
         DispatchQueue.global().asyncAfter(deadline: .now() + 25) { [weak self] in
@@ -369,7 +399,7 @@ final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDe
         lock.lock()
         let w = invites.removeValue(forKey: h)
         lock.unlock()
-        w?(false, nil)
+        w?.0(false, nil)
     }
 
     func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: Error) {
