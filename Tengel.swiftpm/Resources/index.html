@@ -11038,7 +11038,9 @@ window.__FX={"css":"\n#fxOv{position:fixed;inset:0;z-index:80;background:var(--f
       if (c.state !== 'running' && c.resume) { try { const p = c.resume(); if (p && p.catch) p.catch(() => { }); } catch (e) {   } }
       const t0 = c.currentTime;
       setTimeout(() => {
-        if (document.hidden || get(w) !== c || !used(w) || c.state === 'closed') return;
+        
+        
+        if (hushed || document.hidden || get(w) !== c || !used(w) || c.state === 'closed') return;
         if (c.state === 'running' && c.currentTime > t0 + 0.2) return;      
         const n = Date.now(); w.fix = w.fix.filter(t => n - t < 60000);
         if (w.fix.length >= 3) return;
