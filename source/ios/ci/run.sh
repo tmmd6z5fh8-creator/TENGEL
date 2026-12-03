@@ -666,7 +666,8 @@ fi
 # 8) 馬カードバトルの 部屋（第4.176版）：iPhone（部屋を 作る）と iPad（部屋に 入る）を 同時に 動かす
 if [ -n "$IPHONE" ] && [ -n "$IPAD" ]; then
   ROOM=$(( 1000 + RANDOM % 9000 ))
-  SCODE=$(LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' < /dev/urandom | head -c 8)      # 第4.262版：iPhone の フレンドコード（毎回 ちがう）
+  # 第4.262版：iPhone の フレンドコード（毎回 ちがう）。bash だけで 作る（run 247：`tr … < /dev/urandom | head -c 8` は GitHub の Mac で `tr` が 終わらず、ここで 75分 止まった）
+  SA=ABCDEFGHJKLMNPQRSTUVWXYZ23456789; SCODE=""; for _i in 1 2 3 4 5 6 7 8; do SCODE="$SCODE${SA:$(( RANDOM % 32 )):1}"; done
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
   xcrun simctl boot "$IPAD" > /dev/null 2>&1; xcrun simctl bootstatus "$IPAD" -b > /dev/null 2>&1
   xcrun simctl ui "$IPHONE" appearance light > /dev/null 2>&1; xcrun simctl ui "$IPAD" appearance light > /dev/null 2>&1
