@@ -21,8 +21,12 @@ def check(c, label):
 print('■ ① コード')
 sw = open('ios/Tengel.swiftpm/Friend.swift', encoding='utf8').read()
 check('import MultipeerConnectivity' in sw and 'encryptionPreference: .required' in sw and 'private let friendService = "tengel-cb"' in sw and 'guard let info, info["k"] != nil else { return }' in sw
-      and 'me = MCPeerID(displayName: "tengel-" + String(UInt32.random(in: 0...UInt32.max), radix: 16))' in sw and 'data.count <= 65536' in sw,
+      and 'MCPeerID(displayName: "tengel-" + String(UInt32.random(in: 0...UInt32.max), radix: 16))' in sw and 'data.count <= 65536' in sw,
       'Friend.swift：近くの iPhone と 直接（MultipeerConnectivity・暗号化）・Bonjour の 名前は 部屋と 同じ（tengel-cb：Package.swift を かえない）・フレンドの 知らせ（k）だけ 見る・名前は でたらめ・64KB まで')
+check('let fresh = info == nil ? nil : FriendLink.freshPeer()' in sw and 'browse(fresh)' in sw and 'let gone = old == nil ? [] : Array(handles.values)' in sw
+      and 'MCSession(peer: b.myPeerID, securityIdentity: nil, encryptionPreference: .required)' in sw and 'invites[h] = (invitationHandler, advertiser.myPeerID)' in sw and 'MCSession(peer: mine, securityIdentity: nil, encryptionPreference: .required)' in sw,
+      'Friend.swift：知らせる 中身を かえる たびに 名前（MCPeerID）も 新しく・さがし役も 新しい 名前で さがし直す（前に 見つけた 相手は いったん「いなくなった」）・'
+      'つなぐ ときは さがし役と 同じ 名前・受ける ときは 申しこみを 受けた ときの 名前（GitHub の Mac で 見つけた：同じ 名前の まま 中身を かえても 相手に 届かない）')
 check('DispatchQueue.global().asyncAfter(deadline: .now() + 25)' in sw and 'if let old {\n            old.delegate = nil\n            old.disconnect()\n        }' in sw and 'final class FriendLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDelegate, MCNearbyServiceBrowserDelegate, @unchecked Sendable' in sw,
       'Friend.swift：答えが ない 申しこみは 25秒で ことわる・2人が 同時に 押した とき 受ける 方は 自分の 申しこみを やめる・Room.swift と 同じ 形（lock・Sendable）')
 wv = open('ios/Tengel.swiftpm/TengelWebView.swift', encoding='utf8').read()
@@ -78,40 +82,51 @@ FAKE = re.search(r'\nFAKE = """(.*?)"""', NT, re.S).group(1)
 # にせの Friend.swift：知らせる（adv）・さがす・申しこむ（invite）・答える（accept／decline）・字（data）・切る（bye）。外へ 出す 字は window.__frOut に ためる → Python が 相手の __frIn へ
 FRSIM = r"""
 (function () {
-  var me = 'D' + Math.random().toString(36).slice(2, 8);
-  window.__frOut = []; window.__frLog = []; window.__frAns = [];
+  // 第4.260版（GitHub の Mac で 見つけた）：本物の MultipeerConnectivity と 同じ ように ①同じ 名前の 相手が 知らせる 中身を かえても、もう 一度は 知らせない
+  //   ②Friend.swift は 知らせる 中身を かえる たびに 新しい 名前（前の 名前は「いなくなった」）・さがし役も 新しく（前に 見つけた 相手は いったん 消えて、また 見つける）
+  //   ③つないだ あとは つないだ ときの 名前の まま（名前が かわっても 切れない）
+  var mk = function () { return 'D' + Math.random().toString(36).slice(2, 8); };
+  var me = mk(), ids = {}; ids[me] = 1;
+  window.__frOut = []; window.__frLog = []; window.__frAns = []; window.__frIds = 1;
   var S = { on: false, info: null, peers: {}, pend: {}, sess: null };
   function ev(p) { window.__frLog.push(p.ev + ':' + (p.state || (p.info && p.info.k) || '')); setTimeout(function () { if (window.__nativeEvent) window.__nativeEvent('friend', p); }, 5); }
-  function out(m) { m.from = me; window.__frOut.push(m); }
+  function out(m, from) { m.from = from || me; window.__frOut.push(m); }
   window.__frIn = function (m) {
-    if (m.to && m.to !== me) return;
+    if (m.to && !ids[m.to]) return;
     var id = 'p' + m.from;
-    if (m.type === 'adv') { if (!S.on) return; if (m.info) { S.peers[id] = m.info; ev({ ev: 'peer', id: id, info: m.info }); } else if (S.peers[id]) { delete S.peers[id]; ev({ ev: 'lost', id: id }); } }
+    if (m.type === 'adv') { if (!S.on) return; if (m.info) { if (S.peers[id]) return; S.peers[id] = m.info; ev({ ev: 'peer', id: id, info: m.info }); } else if (S.peers[id]) { delete S.peers[id]; ev({ ev: 'lost', id: id }); } }
     else if (m.type === 'hello') { if (S.on && S.info) out({ type: 'adv', info: S.info, to: m.from }); }
-    else if (m.type === 'invite') { if (!S.on || !S.info) { out({ type: 'decline', to: m.from }); return; } S.pend[id] = 1; ev({ ev: 'invite', id: id, ctx: m.ctx }); }
-    else if (m.type === 'accept') { if (S.sess && S.sess.peer === id && S.sess.state === 'connecting') { S.sess.state = 'connected'; ev({ ev: 'state', state: 'connected', id: id }); } }
-    else if (m.type === 'decline') { if (S.sess && S.sess.peer === id && S.sess.state === 'connecting') { S.sess = null; ev({ ev: 'state', state: 'failed', id: id }); } }
-    else if (m.type === 'data') { if (S.sess && S.sess.peer === id && S.sess.state === 'connected') ev({ ev: 'data', data: m.data }); }
-    else if (m.type === 'bye') { if (S.sess && S.sess.peer === id) { var st = S.sess.state; S.sess = null; ev({ ev: 'state', state: st === 'connected' ? 'idle' : 'failed', id: id }); } }
+    else if (m.type === 'invite') { if (!S.on || !S.info || m.to !== me) { out({ type: 'decline', to: m.from }, m.to); return; } S.pend[id] = m.to; ev({ ev: 'invite', id: id, ctx: m.ctx }); }
+    else if (m.type === 'accept') { if (S.sess && S.sess.peer === id && S.sess.state === 'connecting' && m.to === S.sess.me) { S.sess.state = 'connected'; ev({ ev: 'state', state: 'connected', id: id }); } }
+    else if (m.type === 'decline') { if (S.sess && S.sess.peer === id && S.sess.state === 'connecting' && m.to === S.sess.me) { S.sess = null; ev({ ev: 'state', state: 'failed', id: id }); } }
+    else if (m.type === 'data') { if (S.sess && S.sess.peer === id && S.sess.state === 'connected' && m.to === S.sess.me) ev({ ev: 'data', data: m.data }); }
+    else if (m.type === 'bye') { if (S.sess && S.sess.peer === id && m.to === S.sess.me) { var st = S.sess.state; S.sess = null; ev({ ev: 'state', state: st === 'connected' ? 'idle' : 'failed', id: id }); } }
   };
   function handle(P) {
     var op = P.op;
-    if (op === 'start') { var first = !S.on; S.on = true; S.info = P.info || null; out({ type: 'adv', info: S.info }); if (first) out({ type: 'hello' }); return { ok: true }; }
-    if (op === 'stop') { if (S.on) out({ type: 'adv', info: null }); if (S.sess) out({ type: 'bye', to: S.sess.peer.slice(1) }); S = { on: false, info: null, peers: {}, pend: {}, sess: null }; return { ok: true }; }
+    if (op === 'start') {
+      var first = !S.on; S.on = true;
+      if (!first && S.info) out({ type: 'adv', info: null });      // 前の 名前の 知らせは 消える
+      var gone = Object.keys(S.peers); S.peers = {}; gone.forEach(function (id) { ev({ ev: 'lost', id: id }); });      // さがし役も 新しく
+      me = mk(); ids[me] = 1; window.__frIds++;
+      S.info = P.info || null; if (S.info) out({ type: 'adv', info: S.info });
+      out({ type: 'hello' }); return { ok: true };
+    }
+    if (op === 'stop') { if (S.on && S.info) out({ type: 'adv', info: null }); if (S.sess) out({ type: 'bye', to: S.sess.peer.slice(1) }, S.sess.me); S = { on: false, info: null, peers: {}, pend: {}, sess: null }; return { ok: true }; }
     if (op === 'call') { if (!S.on) return { ok: false, why: 'off' }; if (!S.peers[P.id]) return { ok: false, why: 'peer' }; if (S.sess) return { ok: false, why: 'busy' };
-      S.sess = { peer: P.id, state: 'connecting' }; out({ type: 'invite', to: P.id.slice(1), ctx: P.ctx }); ev({ ev: 'state', state: 'connecting', id: P.id }); return { ok: true }; }
-    if (op === 'answer') { window.__frAns.push(!!P.ok); if (!S.pend[P.id]) return { ok: false, why: 'gone' }; delete S.pend[P.id];
-      if (!P.ok) { out({ type: 'decline', to: P.id.slice(1) }); return { ok: true }; }
-      if (S.sess && S.sess.state === 'connected') { out({ type: 'decline', to: P.id.slice(1) }); return { ok: false, why: 'busy' }; }
-      if (S.sess) out({ type: 'bye', to: S.sess.peer.slice(1) });
-      S.sess = { peer: P.id, state: 'connected' }; out({ type: 'accept', to: P.id.slice(1) }); ev({ ev: 'state', state: 'connecting', id: P.id });
+      S.sess = { peer: P.id, state: 'connecting', me: me }; out({ type: 'invite', to: P.id.slice(1), ctx: P.ctx }); ev({ ev: 'state', state: 'connecting', id: P.id }); return { ok: true }; }
+    if (op === 'answer') { window.__frAns.push(!!P.ok); var at = S.pend[P.id]; if (!at) return { ok: false, why: 'gone' }; delete S.pend[P.id];
+      if (!P.ok) { out({ type: 'decline', to: P.id.slice(1) }, at); return { ok: true }; }
+      if (S.sess && S.sess.state === 'connected') { out({ type: 'decline', to: P.id.slice(1) }, at); return { ok: false, why: 'busy' }; }
+      if (S.sess) out({ type: 'bye', to: S.sess.peer.slice(1) }, S.sess.me);
+      S.sess = { peer: P.id, state: 'connected', me: at }; out({ type: 'accept', to: P.id.slice(1) }, at); ev({ ev: 'state', state: 'connecting', id: P.id });
       setTimeout(function () { if (S.sess && S.sess.peer === P.id) ev({ ev: 'state', state: 'connected', id: P.id }); }, 40); return { ok: true }; }
-    if (op === 'send') { if (!S.sess || S.sess.state !== 'connected') return { ok: false }; out({ type: 'data', to: S.sess.peer.slice(1), data: P.data }); return { ok: true }; }
-    if (op === 'bye') { if (S.sess) { var pid = S.sess.peer; out({ type: 'bye', to: pid.slice(1) }); S.sess = null; ev({ ev: 'state', state: 'idle', id: pid }); } return { ok: true }; }
+    if (op === 'send') { if (!S.sess || S.sess.state !== 'connected') return { ok: false }; out({ type: 'data', to: S.sess.peer.slice(1), data: P.data }, S.sess.me); return { ok: true }; }
+    if (op === 'bye') { if (S.sess) { var pid = S.sess.peer; out({ type: 'bye', to: pid.slice(1) }, S.sess.me); S.sess = null; ev({ ev: 'state', state: 'idle', id: pid }); } return { ok: true }; }
     if (op === 'state') return { ok: true, on: S.on };
     return { ok: false, why: 'op' };
   }
-  window.__frSim = { get S() { return S; }, me: me, inject: function (ctx) { var id = 'pZZ' + Math.random().toString(36).slice(2, 5); S.pend[id] = 1; ev({ ev: 'invite', id: id, ctx: ctx }); return id; } };
+  window.__frSim = { get S() { return S; }, get me() { return me; }, inject: function (ctx) { var id = 'pZZ' + Math.random().toString(36).slice(2, 5); S.pend[id] = me; ev({ ev: 'invite', id: id, ctx: ctx }); return id; } };
   var tg = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tengel, pm = tg && tg.postMessage;
   if (tg) tg.postMessage = function (m) {
     if (m && m.name === 'friend') { var r = handle(m.payload || {}); (window.__frOps = window.__frOps || []).push((m.payload || {}).op); setTimeout(function () { window.__nativeReply(m.id, true, r); }, 10); return; }
@@ -251,10 +266,10 @@ try:
         check('フレンドに なったよ' in A.evaluate("() => document.querySelector('#frOv .frmsg').innerText"), '申しこんだ 方に「ゆうきさんと フレンドに なったよ！」')
         # テロップ：画面を 閉じる → 近くの 合図（fb）→ 見つけた → テロップ（追加した すぐ あとは 10分 出さない ので、ここでは その 記録を 消す）
         for pg in (A, B): pg.evaluate("() => window.TengelFriend._t.P.done.clear()"); pg.click('#frOv [data-fr=close]'); pg.wait_for_timeout(100)
-        ok = pump_until(pgs, "() => { const t = document.querySelector('#frTel'); return t && !t.hidden && t.textContent.includes('近くに！'); }", 5000, A)
+        ok = pump_until(pgs, "() => { const t = document.querySelector('#frTel'); return t && !t.hidden && t.textContent.startsWith('近況を更新：'); }", 8000, A)
         tA = A.evaluate(RECT, '#frTel'); fA = A.evaluate(RECT, '#frBtn')
-        check(ok and A.evaluate("() => document.querySelector('#frTel').textContent") == '近況を更新：ゆうきさん' and A.evaluate(RECT, '#frTel')['r'] <= A.evaluate(RECT, '#rvBtn')['l'] - 2 and tA['t'] >= fA['b'] - 3 and tA['t'] <= fA['b'] + 6 and abs((tA['l'] + tA['w'] / 2) - (fA['l'] + fA['w'] / 2)) < 2 or tA['l'] >= fA['l'] - 1,
-              f'近くに フレンド → 札の すぐ 下に「近況を更新：ゆうきさん」（作戦会議の テロップに かからない）{tA} / 札 {fA}')
+        check(ok and A.evaluate("() => document.querySelector('#frTel').textContent") == '近況を更新：ゆうきさん' and A.evaluate(RECT, '#frTel')['r'] <= A.evaluate(RECT, '#rvBtn')['l'] - 2 and tA['t'] >= fA['b'] - 3 and tA['t'] <= fA['b'] + 6 and (abs((tA['l'] + tA['w'] / 2) - (fA['l'] + fA['w'] / 2)) < 2 or tA['l'] >= fA['l'] - 1) and A.evaluate('() => window.__frIds') >= 3 and B.evaluate('() => window.__frIds') >= 3,
+              f'近くに フレンド → 札の すぐ 下に「近況を更新：ゆうきさん」（作戦会議の テロップに かからない）・知らせる 中身を かえる たびに 新しい 名前（{A.evaluate("() => window.__frIds")}こ 目）でも 見つける {tA} / 札 {fA}')
         A.screenshot(path=os.path.join(SHOT, 'tel_390.png'), clip={'x': 0, 'y': 0, 'width': 390, 'height': 230})
         upA0, upB0 = A.evaluate("() => window.TengelFriend._t.S.friends[0].up"), B.evaluate("() => window.TengelFriend._t.S.friends[0].up")
         B.evaluate("() => { window.__toasts = []; const t = document.getElementById('toast'); new MutationObserver(() => { if (!t.hidden) window.__toasts.push(t.textContent); }).observe(t, { attributes: true, childList: true, characterData: true, subtree: true }); }")

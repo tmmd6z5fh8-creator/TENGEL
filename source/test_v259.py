@@ -220,6 +220,8 @@ try:
                 bed0 = pg.evaluate("() => TCApp._snd.bed")
                 t5 = pg.evaluate("() => { const t = performance.now(); window.__nativeEvent('audio', { why: 'resign' }); return t; }")
                 pg.wait_for_timeout(700)
+                # 第4.260版：重い とき（夜の 牧場・CPU 2つ）は 止まるのが 0.57秒 あとに なり、0.7秒 では 止まった あとの 音を 読めなかった（n 0）→ 止まるのを 待って、あと 0.4秒 見る
+                pg.wait_for_function("() => TCApp._snd.ac.state !== 'running'", timeout=5000); pg.wait_for_timeout(400)
                 lg5 = pg.evaluate("() => __ts.log.splice(0)")
                 j5 = judge(lg5, t5, 'トレーニングセンター resign')
                 check(bool(bed0) and j5['pre'] is not None and j5['pre'] > 1e-4 and j5['ms'] is not None and j5['ms'] >= 120 and j5['left'] is not None and j5['left'] < j5['pre'] / 100,
