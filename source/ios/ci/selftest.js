@@ -1518,9 +1518,10 @@
       }
       R.sent = TF._t.S.net.outbox.length === 1; R.msSent = Date.now() - R.t0;
     } else {
-      var q = null;
-      while (Date.now() < dl && !q) { await NET.full('btn'); q = TF._t.S.net.inbox[0] || null; if (!q) await sleep(4000); }
-      R.got = !!q; R.msGot = Date.now() - R.t0;
+      // 第4.262版（run 248）：2台は phaseFriend で 近くの フレンドに なって いる → 近くで 番号（u）を 受けとって いれば 申請は 自動で 許可される（auto：届いた 申請には 出ない）
+      var q = null, lk = function () { var f = TF._t.S.friends[0]; return !!(f && f.u); };
+      while (Date.now() < dl && !q && !lk()) { await NET.full('btn'); q = TF._t.S.net.inbox[0] || null; if (!q && !lk()) await sleep(4000); }
+      R.got = !!q; R.auto = !q && lk(); R.msGot = Date.now() - R.t0;
       if (q) { await sleep(300); var ok = document.querySelector('#frOv [data-fn=ok][data-u="' + q.f + '"]'); R.okBtn = !!ok; if (ok) ok.click(); }
     }
     R.linked = !!(await waitFor(function () { var f = TF._t.S.friends[0]; return f && f.u ? true : null; }, 6000));
@@ -1528,7 +1529,12 @@
     var f0 = TF._t.S.friends[0] || null;
     R.friends = TF._t.S.friends.length; R.keys = !!(f0 && f0.bk); R.snapKeys = f0 && f0.snap ? Object.keys(f0.snap).filter(function (k) { return k !== 'u' && k !== 'lp'; }).sort() : [];
     R.msLink = Date.now() - R.t0;
-    if (R.linked) { await sleep(2500); await NET.full('btn'); R.syncMsg = NET.N.msg; R.netFriends = TF._t.S.friends.filter(function (f) { return f.u; }).length; }
+    if (R.linked) {
+      // 相手の 近況（pub）を 本物の サーバーから 読めたか（pubN：読めた 人数。更新中で 読めない ときは もう一度）
+      R.pubN = -1;
+      for (var k = 0; k < 4 && R.pubN < 1; k++) { await sleep(2500); var rs = await NET.full('btn'); if (rs) R.pubN = rs.n; }
+      R.syncMsg = NET.N.msg; R.netFriends = TF._t.S.friends.filter(function (f) { return f.u; }).length;
+    }
     await sleep(host ? 25000 : 35000);      // 相手も つながる まで 待ってから 片づける
     NET.click({ dataset: { fn: 'quit2' } });
     R.quit = !!(await waitFor(function () { return !TF._t.S.net.on ? true : null; }, 60000));

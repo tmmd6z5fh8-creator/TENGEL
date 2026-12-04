@@ -128,6 +128,7 @@ CBPY='
 # 第4.212版：勝っても お世話トークンは もらえない（トレーニングセンターの 部品を 読まない＝tokens は None・state に owe は ない）・
 #   TENGERカードバトルは おもちゃ（3,000P で 解放）：解放の 前は 丸い ボタンに 🔒・押すと 解放の 窓（カードバトルは 開かない・本体も 読まない）→「やめる」→ 解放ずみに して 開く
 # 第4.230版：丸い ボタンは 下の タブの すぐ 上に 横 1列（row）・丸は 44〜80px・作戦会議と 着せ替えは 上の 帯の 中（dock：記録 だけ）
+# 第4.262版（run 248）：テストの 途中で 日付が かわる（0時〈UTC〉を またぐ）と ログインボーナスの バトルコインが 2日分（gifts 2）→ 2まで よい
 import json, sys
 o = json.load(open(sys.argv[1])).get("cb") or {}
 rm = o.get("room") or {}; rb = o.get("roomBad") or {}; st = o.get("start") or {}; au = o.get("auto") or {}; s = o.get("state") or {}
@@ -136,7 +137,7 @@ ok = (o.get("fab") or [])[:4] == ["tcFab", "oshiFab", "cbFab", "figFab"] and (o.
      and o.get("open") is True and len(o.get("menu") or []) == 9 and o.get("roomBtn") == [True, True] and st.get("hand") == 7 and st.get("op") in (6, 7) and st.get("deck") == 16 and st.get("turn") == 1 and st.get("turns") == 5 and au.get("ended") is True \
      and o.get("res") in ("win", "lose", "draw") and (o.get("discard") or 0) >= 2 * ((o.get("early") or 0) or 5) and bool(o.get("gift")) and (s.get("win", 0) + s.get("lose", 0) + s.get("draw", 0)) == 1 and o.get("closed") is True \
      and o.get("tokens") is None and "owe" not in s and ("バトルコイン %d" % (2 * (o.get("gift0") or 0))) in (o.get("coinl") or "") and o.get("coin0") == 2 * (o.get("gift0") or 0) \
-     and s.get("coin") == (2 if o.get("res") == "win" else 0) + 2 * len(s.get("gifts") or []) and len(s.get("gifts") or []) <= 1
+     and s.get("coin") == (2 if o.get("res") == "win" else 0) + 2 * len(s.get("gifts") or []) and len(s.get("gifts") or []) <= 2
 se = o.get("sets") or {}; bg = o.get("bgm") or {}; fire = o.get("fire") or []
 ok2 = se.get("fx") is False and isinstance(se.get("se"), bool) and isinstance(se.get("bgm"), bool) and bg.get("on") is False and abs((bg.get("len") or 0) - 80.53) < 0.02 and len(fire) == 2 and all(f.startswith("cbfire ") for f in fire) \
       and o.get("gear") == "bgm,se" and o.get("fxBtn") is False and o.get("board") == ["cb_board.webp", False] and not o.get("setsErr")
@@ -743,11 +744,11 @@ if h is None or g is None:
 if h.get("skip") or g.get("skip"):
     print("skip (%s) -> SKIP" % (h.get("skip") or g.get("skip"))); sys.exit(0)
 bad = lambda r: [e for e in (r.get("errors") or []) if "ResizeObserver loop" not in str(e)]
-ok = (h.get("on") is True and g.get("on") is True and h.get("code") is True and g.get("sent") is True and h.get("got") is True and h.get("linked") is True and g.get("linked") is True
+ok = (h.get("on") is True and g.get("on") is True and h.get("code") is True and g.get("sent") is True and (h.get("got") is True or h.get("auto") is True) and h.get("linked") is True and g.get("linked") is True and h.get("pubN") == 1 and g.get("pubN") == 1
       and h.get("friends") == 1 and g.get("friends") == 1 and h.get("keys") is True and g.get("keys") is True and "name" in (h.get("snapKeys") or []) and "rec" in (g.get("snapKeys") or [])
       and h.get("quit") is True and g.get("quit") is True and not bad(h) and not bad(g))
-print("%ss iphone on %s code %s got %s(%sms) linked %s(%sms) quit %s / ipad on %s sent %s(%s tries %sms) linked %s(%sms) quit %s snap %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]),
-      h.get("on"), h.get("code"), h.get("got"), h.get("msGot"), h.get("linked"), h.get("msLink"), h.get("quit"), g.get("on"), g.get("sent"), g.get("tries"), g.get("msSent"), g.get("linked"), g.get("msLink"), g.get("quit"),
+print("%ss iphone on %s code %s got %s auto %s(%sms) linked %s(%sms) pub %s quit %s / ipad on %s sent %s(%s tries %sms) linked %s(%sms) pub %s quit %s snap %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]),
+      h.get("on"), h.get("code"), h.get("got"), h.get("auto"), h.get("msGot"), h.get("linked"), h.get("msLink"), h.get("pubN"), h.get("quit"), g.get("on"), g.get("sent"), g.get("tries"), g.get("msSent"), g.get("linked"), g.get("msLink"), g.get("pubN"), g.get("quit"),
       ",".join(g.get("snapKeys") or []), len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + str(h.get("why") or h.get("syncMsg") or "")[:80] + " / " + str(g.get("lastMsg") or g.get("why") or "")[:80]))
 ' "$OUT/server-iphone-report.json" "$OUT/server-ipad-report.json" "$T2" 2>&1)"
     for f in "$DH/Documents"/report-crash-*.json "$DG/Documents"/report-crash-*.json; do [ -f "$f" ] && cp "$f" "$OUT/room-$(basename "$f")" && say "   room: CRASH $(basename "$f")"; done
