@@ -250,10 +250,17 @@ const TCCare = (() => {
     const sc = TCHorse.scaleAt(HO, y), z = clamp(Math.min(0.8 * W / (2.75 * sc), 0.56 * H / (1.8 * sc)), 1, zCap(y)), hw = W / (2 * z), hh = H / (2 * z);
     return { z, cx: clamp(x, hw, W - hw), cy: clamp(y - 0.83 * sc + 0.01 * H / z, hh, H - hh) };
   }
-  function approach(t) {               // 呼ぶ（近づく・甘える）：近くへ 急ぎ足で 来て、着いたら その場で 横向きに なる（顔と 体が よく 見える）
+  function approach(t) {               // 呼ぶ（近づく・甘える）：近くへ 急ぎ足で 来て、着いたら その まま の 向きで 動き（演出）へ
     //   第4.151版（まさちゃん「ボタンを押してから行われるまでが遅すぎる」）：いちばん 手前まで 歩かない（いまの 所から STEP_Y だけ 手前。NEAR_Y より 奥なら NEAR_Y まで）。大きな 馬（幻の馬・神様馬の 歩く 形）は 前と 同じ 所へ
+    //   第4.263版（まさちゃん 12/05 01:03「呼ぶをした後に、馬が強制的に横向きになるのやめて！ 呼んだら近づいて、そのまま演出に変えて！」）：
+    //     着いた あと 横向きに 回らない（前は turnAfter で 横向き）。首は こちら（カメラ）の 方へ（camYaw：正面を 向いて 来たら まっすぐ）
     const fr = front(), ex = fr.big ? fr.x : lerp(fr.x, clamp(BR.x, fr.x - 170, fr.x + 170), 0.45), ey = fr.big ? fr.y : clamp(BR.y + STEP_Y, NEAR_Y, fr.y);
-    S.route = [[ex, ey]]; S.turnAfter = true; S.phase = 'approach'; nextLeg(t);
+    S.route = [[ex, ey]]; S.turnAfter = false; S.phase = 'approach'; nextLeg(t);
+  }
+  // 首を こちら（カメラ）の 方へ 向ける 向き：−1〜＋1（＋は 鼻が 体の −z へ）。横向き＝±1・正面＝0・後ろ向きでも ±1（ふり返る）。体の 向きは 見る 向きの 座標（R3）で 見る
+  function camYaw() {
+    const L = HO.last; if (!L) return 0;
+    return clamp(Math.atan2(-L.R3[8], L.R3[2]) / (Math.PI / 2), -1, 1);      // R3：体の x（前）＝0〜2・z＝6〜8／見る 向きの z ＝ 手前
   }
   // 横向きに なる ときの 向き：はしの 方に いる ときは 顔を まん中へ（顔・バケツ・手が 画面から はみ出さない）・まん中 あたりは いまの 向きに 近い 方
   const sideDir = () => (BR.x > FRONT.x + 170 ? Math.PI - 0.12 : BR.x < FRONT.x - 170 ? 0.12 : Math.cos(BR.dir) >= 0 ? 0.12 : Math.PI - 0.12);
@@ -862,15 +869,15 @@ const TCCare = (() => {
         S.holdUntil = t + 4.0; }
       return;
     }
-    if (S.callKind === 'come') {       // 近づいて くる：着いたら ぶるるっと うなずく
-      at(t + 0.05, tt => { react('nod', 1.6, tt); react('swish', 2.0, tt + 0.3); ev(tt, 'nod'); tagW(P('poll'), 'ぶるるっ', tt + 0.2, { off: [30, -90] }); BR.want.look = [side * 0.5, 0.15]; });
+    if (S.callKind === 'come') {       // 近づいて くる：着いたら ぶるるっと うなずく（第4.263版：着いた 向きの まま・首は こちらへ）
+      at(t + 0.05, tt => { react('nod', 1.6, tt); react('swish', 2.0, tt + 0.3); ev(tt, 'nod'); tagW(P('poll'), 'ぶるるっ', tt + 0.2, { off: [30, -90] }); BR.want.look = [camYaw() * 0.5, 0.15]; });
       S.holdUntil = t + 2.6;
     } else if (S.callKind === 'turn') {  // 振り向く：首を こちらへ ぐっと 向けて 見つめる
       at(t, tt => { BR.want.look = [side * 1.0, 0.32]; ev(tt, 'turn'); });
       at(t + 0.7, tt => { tagW(P('poll'), '！', tt, { off: [20, -96], size: 44 }); react('swish', 1.8, tt); });
       S.holdUntil = t + 3.4;
-    } else {                           // 甘える：近くで 頭を すりすり・ハートが ぽわっ
-      at(t + 0.05, tt => { react('nuzzle', 3.4, tt, { side }); react('happy', 3.4, tt); BR.want.look = [side * 0.55, 0.05]; ev(tt, 'amae'); tagW(P('poll'), 'すりすり', tt + 0.4, { off: [30, -96], dur: 2.0 }); });
+    } else {                           // 甘える：近くで 頭を すりすり・ハートが ぽわっ（第4.263版：着いた 向きの まま・首は こちらへ）
+      at(t + 0.05, tt => { react('nuzzle', 3.4, tt, { side }); react('happy', 3.4, tt); BR.want.look = [camYaw() * 0.55, 0.05]; ev(tt, 'amae'); tagW(P('poll'), 'すりすり', tt + 0.4, { off: [30, -96], dur: 2.0 }); });
       for (let k = 0; k < 4; k++) at(t + 0.5 + k * 0.62, tt => { const p = P('poll'); if (p) fx({ k: 'mini', t0: tt, w: [p[0] + (hash(tt * 3) - 0.5) * 60, p[1] - 20], r: 22, dx: (hash(tt * 7) - 0.5) * 60 }); ev(tt, 'heartpop'); });
       S.holdUntil = t + 4.0;
     }

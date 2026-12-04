@@ -300,8 +300,9 @@ try:
             okf = wait_for(pg, "() => TCApp.horse.can()", 20000); pg.wait_for_timeout(200)
             check(okf and pg.evaluate(SG)['on'], '呼ぶが おわると また 押せる')
             # 奥行き：馬が 看板の 足もとより 奥 → 看板が 手前（板の まん中は 看板の 色）／手前 → 馬が 看板の 前
+            #   第4.263版：向きも 決める（横向き 0.12）。前は「呼ぶ」の あと 横向きに 回った 向きの まま 測って いた → 呼ぶの あと 回らなく なって 正面向き（体が 細く 見える）で 測って いた
             def at(y):
-                pg.evaluate("([y]) => { const B = TCCare._hb[1]; B.careHold = true; B.forcedWalk = false; B.x = 843; B.y = y; B.vx = 0; B.vy = 0; }", [y]); pg.wait_for_timeout(600)
+                pg.evaluate("([y]) => { const B = TCCare._hb[1]; B.careHold = true; B.forcedWalk = false; B.x = 843; B.y = y; B.vx = 0; B.vy = 0; B.dir = 0.12; }", [y]); pg.wait_for_timeout(600)
                 im = np.asarray(Image.open(io.BytesIO(pg.screenshot(clip={'x': exp[0], 'y': exp[1], 'width': exp[2], 'height': exp[3]}))).convert('RGB')).astype(int)
                 return float(np.abs(im[mask][:, :3] - sga[mask][:, :3]).mean())
             back_d, front_d = at(560), at(640)

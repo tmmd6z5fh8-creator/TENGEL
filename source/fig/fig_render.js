@@ -21,10 +21,11 @@ const FigGL = (() => {
 
   // ---------- シェーダー：棚（絵の まま）・かげ・フィギュア（光）・ボード（平らな 金属の 板） ----------
   //   位置と UV は 16bit の まま 送って、ここで もどす（uQo＋aP×uQs）。かげ・ボード・床は 小数の まま（uQo=0・uQs=1）
-  const VS = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uVP;uniform mat4 uM;uniform vec3 uQo,uQs;varying vec2 vU;varying vec3 vW;'
-    + 'void main(){vec4 w=uM*vec4(uQo+aP*uQs,1.0);vW=w.xyz;vU=aU;gl_Position=uVP*w;}';
-  const FS = 'precision highp float;varying vec2 vU;varying vec3 vW;'
-    + 'uniform sampler2D uC,uNm,uMr;uniform float uMode,uEnvSpot;uniform vec4 uTint;uniform vec3 uEye,uLp,uLc,uLd1,uLc1,uLd2,uLc2,uEnvLo,uEnvHi,uAmbLo,uAmbHi,uMRc;uniform float uLk,uTone;'
+  //   第4.263版：頂点の 法線 aN（金の 所を 頂点の 法線で 光らせる 形 だけ：fgN.json の layout.nrm）。uM は 同じ 倍率と 移動 だけ なので 法線は そのまま
+  const VS = 'attribute vec3 aP;attribute vec2 aU;attribute vec3 aN;uniform mat4 uVP;uniform mat4 uM;uniform vec3 uQo,uQs;varying vec2 vU;varying vec3 vW;varying vec3 vN;'
+    + 'void main(){vec4 w=uM*vec4(uQo+aP*uQs,1.0);vW=w.xyz;vU=aU;vN=aN;gl_Position=uVP*w;}';
+  const FS = 'precision highp float;varying vec2 vU;varying vec3 vW;varying vec3 vN;'
+    + 'uniform sampler2D uC,uNm,uMr;uniform float uMode,uEnvSpot,uVN;uniform vec4 uTint;uniform vec3 uEye,uLp,uLc,uLd1,uLc1,uLd2,uLc2,uEnvLo,uEnvHi,uAmbLo,uAmbHi,uMRc;uniform float uLk,uTone;'
     + 'vec3 toLin(vec3 c){return pow(c,vec3(2.2));}'
     + 'void main(){vec4 t=texture2D(uC,vU);'
     + 'if(uMode>2.5){float a=t.a*uTint.a;gl_FragColor=vec4(t.rgb*uTint.rgb*a,a);return;}'      // 3：床の あかり（光なし・すける：色は アルファを かけた 形）
@@ -33,6 +34,7 @@ const FigGL = (() => {
     + 'bool bd=uMode<-0.5;if(bd&&t.a<0.5)discard;'                                          // -1：ボード（板の 前の 平らな 面）
     + 'vec3 base=toLin(t.rgb);vec3 n=bd?vec3(0.0,0.0,1.0):normalize(texture2D(uNm,vU).xyz*2.0-1.0);'
     + 'vec3 mr=bd?vec3(1.0,uMRc.y,uMRc.z*smoothstep(0.25,0.6,dot(t.rgb,vec3(0.33)))):texture2D(uMr,vU).rgb;float rough=clamp(mr.g,0.08,1.0),metal=clamp(mr.b,0.0,1.0);'
+    + 'if(!bd&&uVN>0.5){n=normalize(mix(n,normalize(vN),clamp(1.0-mr.r,0.0,1.0)));}'      // 第4.263版：金属／あらさ の 赤が 0 の 所は 頂点の 法線（金の わく・台の ふち）
     + 'vec3 V=normalize(uEye-vW);vec3 Ls=uLp-vW;float ds=length(Ls);Ls/=ds;float att=uLk>0.0?1.0/(1.0+ds*ds*uLk):1.0;'
     + 'vec3 dif=base*(1.0-metal);vec3 F0=mix(vec3(0.04),base,metal);float sh=2.0/(rough*rough*rough*rough+0.002)-2.0;vec3 col=vec3(0.0);'
     + 'for(int i=0;i<3;i++){vec3 L=i==0?Ls:(i==1?uLd1:uLd2);vec3 C=i==0?uLc*att:(i==1?uLc1:uLc2);'
@@ -102,8 +104,8 @@ const FigGL = (() => {
     function init() {
       prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
-      gl.useProgram(prog); U = {}; A = { aP: gl.getAttribLocation(prog, 'aP'), aU: gl.getAttribLocation(prog, 'aU') };
-      ['uVP', 'uM', 'uQo', 'uQs', 'uC', 'uNm', 'uMr', 'uMode', 'uEnvSpot', 'uTint', 'uEye', 'uLp', 'uLc', 'uLd1', 'uLc1', 'uLd2', 'uLc2', 'uEnvLo', 'uEnvHi', 'uAmbLo', 'uAmbHi', 'uMRc', 'uLk', 'uTone'].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+      gl.useProgram(prog); U = {}; A = { aP: gl.getAttribLocation(prog, 'aP'), aU: gl.getAttribLocation(prog, 'aU'), aN: gl.getAttribLocation(prog, 'aN') };
+      ['uVP', 'uM', 'uQo', 'uQs', 'uC', 'uNm', 'uMr', 'uMode', 'uEnvSpot', 'uVN', 'uTint', 'uEye', 'uLp', 'uLc', 'uLd1', 'uLc1', 'uLd2', 'uLc2', 'uEnvLo', 'uEnvHi', 'uAmbLo', 'uAmbHi', 'uMRc', 'uLk', 'uTone'].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
       gl.uniform1i(U.uC, 0); gl.uniform1i(U.uNm, 1); gl.uniform1i(U.uMr, 2);
       Q.quad = buf(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0])); Q.uv = buf(new Float32Array([0, 1, 1, 1, 1, 0, 0, 0])); Q.idx = buf(new Uint16Array([0, 1, 2, 0, 2, 3]), gl.ELEMENT_ARRAY_BUFFER);
       Q.shadow = texOf(radial([[0, 'rgba(255,255,255,1)'], [1, 'rgba(255,255,255,0)']]));
@@ -152,7 +154,7 @@ const FigGL = (() => {
         if (lost) throw new Error('lost');
         if (meta.idx32 && !ext32) throw new Error('idx32');
         const L = meta.layout;
-        return { meta, pos: buf(new Uint16Array(bin, L.pos[0], meta.v * 3)), uv: buf(new Uint16Array(bin, L.uv[0], meta.v * 2)),
+        return { meta, pos: buf(new Uint16Array(bin, L.pos[0], meta.v * 3)), uv: buf(new Uint16Array(bin, L.uv[0], meta.v * 2)), nrm: L.nrm ? buf(new Int8Array(bin, L.nrm[0], meta.v * 3)) : null,
           idx: buf(meta.idx32 ? new Uint32Array(bin, L.idx[0], meta.i) : new Uint16Array(bin, L.idx[0], meta.i), gl.ELEMENT_ARRAY_BUFFER), n: meta.i, i32: !!meta.idx32 };
       })();
       cache.mesh[name] = p; p.catch(() => { if (cache.mesh[name] === p) delete cache.mesh[name]; });
@@ -161,12 +163,18 @@ const FigGL = (() => {
     function attrQ(m) {
       gl.bindBuffer(gl.ARRAY_BUFFER, m.pos); gl.enableVertexAttribArray(A.aP); gl.vertexAttribPointer(A.aP, 3, gl.UNSIGNED_SHORT, true, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, m.uv); gl.enableVertexAttribArray(A.aU); gl.vertexAttribPointer(A.aU, 2, gl.UNSIGNED_SHORT, true, 0, 0);
-      gl.uniform3fv(U.uQo, m.meta.qo); gl.uniform3fv(U.uQs, m.meta.qs); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
+      gl.uniform3fv(U.uQo, m.meta.qo); gl.uniform3fv(U.uQs, m.meta.qs);
+      nrmOn(m.nrm); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idx);
+    }
+    function nrmOn(b) {          // 第4.263版：頂点の 法線（ない 形・板・棚は 使わない）
+      if (A.aN < 0) return;
+      if (b) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(A.aN); gl.vertexAttribPointer(A.aN, 3, gl.BYTE, true, 0, 0); gl.uniform1f(U.uVN, 1); }
+      else { gl.disableVertexAttribArray(A.aN); gl.vertexAttrib3f(A.aN, 0, 0, 1); gl.uniform1f(U.uVN, 0); }
     }
     function attrF(p, u) {
       gl.bindBuffer(gl.ARRAY_BUFFER, p); gl.enableVertexAttribArray(A.aP); gl.vertexAttribPointer(A.aP, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, u); gl.enableVertexAttribArray(A.aU); gl.vertexAttribPointer(A.aU, 2, gl.FLOAT, false, 0, 0);
-      gl.uniform3f(U.uQo, 0, 0, 0); gl.uniform3f(U.uQs, 1, 1, 1);
+      gl.uniform3f(U.uQo, 0, 0, 0); gl.uniform3f(U.uQs, 1, 1, 1); nrmOn(null);
     }
     function bindTex(c, n, m) {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c);

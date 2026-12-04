@@ -41,6 +41,23 @@ shelf/shelf_1.png … shelf_7.png  棚の 色ちがいの 正面の 写真（ブ
 5. アプリに 入れる：`python3 kisekae/fig/collect_assets.py <作業フォルダ>` → `ios/fig_assets/`（`build_ios.py` が Resources/ に 入れる。CI は `FIG_ASSETS=/nonexistent`）
    （棚の `fg_shelf.*` は 第4.153版から アプリに 入らない：上の `shelf_reuv.py` の `fg_shelf2.*` を 使う。`collect_assets.py` を やり直しても `fg_shelf2.*` は かわらない）
    ブース用の 半分の 絵（`fgN_cs`・`ns`・`ms`）も 島を またがずに 小さく する・金属／あらさ は 劣化なし
+6. **第4.263版：③（fig3＝アプリの ② フローラルゴールド）だけ 作り直す**（まさちゃん 12/05 01:03「赤丸のところ一部欠けてるから直して！」「ビスなのに、ビスの模様になってない！シルバーのビスにして！」「ボードの枠がガタガタで汚い、他のフィギュアの枠みたいに綺麗に直して！」）
+   ```
+   FIG_GOLD_EPS=0.0008 python3 kisekae/fig/fig_prep.py src/fig3.glb out263/fig3 120000      # 三角 7705442 → 147850（前は 139624）
+   python3 kisekae/fig/board_find.py out263/fig3.npz                                       # ボードの 板（前と 同じ 場所）
+   mkdir out263c && cp out263/fig3.npz out263/fig3_board.json out263c/
+   FIG_VN=1 python3 kisekae/fig/fig_prep.py src/fig3.glb out263c/fig3 120000 --keep           # 形は そのまま・絵と 頂点の 法線
+   python3 kisekae/fig/fig_screw.py out263c/fig3                                            # うらの びょう → シルバーの ビス
+   python3 kisekae/fig/collect_assets.py <作業フォルダ> ios/fig_assets --only 3 --sub out263c   # fg3.* だけ
+   python3 kisekae/lite_assets.py                                                             # アプリに 入る 軽い 版
+   ```
+   - **台の 丸い 角が 欠けて いた・わくが ガタガタ**：元が 770万 三角（いちばん 大きい）で、へらすと 金の 所の 丸い 形が 平らな 面に なって いた（上から 見た 台の 角が 切り落とした 形）。
+     `FIG_GOLD_EPS`＝金属の 所（金の わく・台の ふち・びょう）は この ずれ（高さ 2.15 の 中の 長さ）より 大きく 動かさない（`qem.c` の `pmax`：まわりの 面からの ずれ を その 場所の まわりの 面積 で くらべる・0 は 決まりなし）
+   - `FIG_VN=1`：元の 細かい 形の 頂点の 法線（へらした あとも 元の 頂点の まま）を アプリへ（`fgN.bin` の `nrm`：−127〜127 の 3バイト・`collect_assets.py` が 入れる）。
+     金属／あらさ の 絵の 赤（いままで いつも 1）を 0 に した 所（金：絵の 9.2%）は 法線の 絵で なく 頂点の 法線で 光らせる（`fig/fig_render.js` の `aN`・`uVN`）。元の 絵は 金の わくに 使う 点が 少なく（わくの 幅に 13点 くらい）光り方が まだらに なって いた。`nrm` の ない 形（ほかの 4体）は 前と 同じ 絵
+   - `fig_screw.py`：ボードの うらの びょう 4こ（金の まるい 頭）を シルバーの ビス（十字の みぞ・まん中の くぼみ）に。絵に あいた 所が ない ので、ボードの 板（アプリでは 文字の 板が かぶさる）の 島を 1点の 金に まとめて、あいた 所に ビスの 絵（60点の 四角 1つ・4こ とも 同じ 絵）を 描く。ビスの まわりの 金の ふちは 板の 黒に
+   - `collect_assets.py --only N [--sub <フォルダ>]`：fgN.*（形・絵 7まい）だけ 書きかえる（フォルダを 消さない・ほかの フィギュア・棚・アイコン・`fg_meta.json` は さわらない）
+   - テスト：`test_v263.py`（上から 見た 台の ふちの 角が まるい・うらの ビスが 銀色 4こ・金の 面に ひびの ような 光が ない・`nrm` の ない 形は 前の 版と 同じ 絵）
 
 - `qem.c`：形を へらす（QEM）・UV の 上に 塗る・画面の 深さ（`fig_prep.py` が gcc で 作って ctypes で 使う）
 - アプリの 中：`fig/fig_render.js`（WebGL）・`fig/fig_app.js`（ブース・一覧・部屋・作る 画面）・`fig/fig_launch.js`（入口：記録タブの ボタン と 右下の 丸い ボタン（第4.138版：トレーニングセンターの 下・第4.139版で 列ごと 右下へ・押すと フィギュアブース・絵は `icons/icon_memory_figure.png` → `kisekae/fab_icon.py` → `fg_icon.webp`））

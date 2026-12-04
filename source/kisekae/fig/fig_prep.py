@@ -30,7 +30,7 @@ def lib():
     L.uv_raster.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
     L.uv_raster_v.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
     L.qem_decimate2.restype = ctypes.c_int
-    L.qem_decimate2.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_double, ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p]
+    L.qem_decimate2.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_double, ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p, ctypes.c_void_p]
     return L
 
 
@@ -48,7 +48,8 @@ def uv_raster(L, UV, F, A, W, H):
     return out, cov.astype(bool)
 
 
-def decimate2(L, V, F, target, maxcos=0.2, UV=None, uvtol=0.0):       # 継ぎ目ごと（同じ 場所の 頂点を いっしょに）へらす・UV：うら返し／島の ふちの ずれ を 見る
+def decimate2(L, V, F, target, maxcos=0.2, UV=None, uvtol=0.0, vmax=None):       # 継ぎ目ごと（同じ 場所の 頂点を いっしょに）へらす・UV：うら返し／島の ふちの ずれ を 見る
+    # vmax：頂点ごとの「動かして よい ずれ」の 2乗（0＝決まりなし）。同じ 場所の 頂点の いちばん 大きい 値（第4.263版：金の 所を へらし すぎない）
     P, pid = np.unique(V, axis=0, return_inverse=True); pid = pid.astype(np.int32).ravel()
     a_ = np.concatenate([pid[F[:, 0]], pid[F[:, 1]], pid[F[:, 2]]]).astype(np.int64); b_ = np.concatenate([pid[F[:, 1]], pid[F[:, 2]], pid[F[:, 0]]]).astype(np.int64)
     key = np.minimum(a_, b_) * len(P) + np.maximum(a_, b_); del a_, b_
@@ -58,8 +59,12 @@ def decimate2(L, V, F, target, maxcos=0.2, UV=None, uvtol=0.0):       # 継ぎ�
     print('場所', len(P), '（分かれた 頂点', len(V), '）・ほんとうの ふち', int(plock.sum()), flush=True)
     P = np.ascontiguousarray(P, np.float64); F = np.ascontiguousarray(F, np.int32); out = np.zeros_like(F)
     U = None if UV is None else np.ascontiguousarray(UV, np.float64)
+    PM = None
+    if vmax is not None:
+        PM = np.zeros(len(P), np.float64); np.maximum.at(PM, pid, np.asarray(vmax, np.float64)); PM = np.ascontiguousarray(PM)
+        print('ずれを 小さく する 場所', int((PM > 0).sum()), flush=True)
     n = L.qem_decimate2(len(V), pid.ctypes.data, len(P), P.ctypes.data, len(F), F.ctypes.data, plock.ctypes.data, int(target), float(maxcos),
-                        None if U is None else U.ctypes.data, float(uvtol), out.ctypes.data)
+                        None if U is None else U.ctypes.data, float(uvtol), None if PM is None else PM.ctypes.data, out.ctypes.data)
     return out[:n]
 
 
@@ -220,15 +225,22 @@ def main():
         if p.mat not in mats: mats.append(p.mat)
     nm = len(mats); cols = int(np.ceil(np.sqrt(nm))); rows = int(np.ceil(nm / cols))
     def tile(mi): return (mi % cols, mi // cols)
-    V, N, UV, T, F, base = [], [], [], [], [], 0
+    V, N, UV, T, F, MT, base = [], [], [], [], [], [], 0
     for p in prims:
         mi = mats.index(p.mat); cx, cy = tile(mi)
         uv = p.uv if p.uv is not None else np.zeros((len(p.pos), 2), np.float32)
-        uv = np.clip(np.asarray(uv, np.float64), 0, 1); uv = np.stack([(cx + uv[:, 0]) / cols, (cy + uv[:, 1]) / rows], 1)
+        uv = np.clip(np.asarray(uv, np.float64), 0, 1)
+        # 頂点ごとの 金属の 強さ（金属／あらさ の 絵の 青 × 係数・第4.263版：金の 所を へらし すぎない ため）
+        mr_ = p.mat.mr_tex.tex.img if p.mat.mr_tex is not None else None
+        if mr_ is None: MT.append(np.full(len(p.pos), float(p.mat.metallic), np.float32))
+        else:
+            hh, ww = mr_.shape[:2]
+            MT.append((mr_[np.clip((uv[:, 1] * hh).astype(int), 0, hh - 1), np.clip((uv[:, 0] * ww).astype(int), 0, ww - 1), 2] * p.mat.metallic).astype(np.float32))
+        uv = np.stack([(cx + uv[:, 0]) / cols, (cy + uv[:, 1]) / rows], 1)
         V.append(p.pos.astype(np.float64)); N.append(p.nrm.astype(np.float64)); UV.append(uv)
         T.append(p.tangent.astype(np.float64) if p.tangent is not None else np.tile([1.0, 0, 0, 1], (len(p.pos), 1)))
         F.append((np.asarray(p.idx, np.int64).reshape(-1, 3) + base).astype(np.int32)); base += len(p.pos)
-    V = np.concatenate(V); N = np.concatenate(N).astype(np.float32); UV = np.concatenate(UV); T = np.concatenate(T).astype(np.float32); F = np.concatenate(F)
+    V = np.concatenate(V); N = np.concatenate(N).astype(np.float32); UV = np.concatenate(UV); T = np.concatenate(T).astype(np.float32); F = np.concatenate(F); MT = np.concatenate(MT)
     del prims
     # 高さ 2.15・地面 y=0・x／z まん中（向きは そのまま：fig_bake.py の PROP と 同じ）
     lo, hi = V.min(0), V.max(0); s = 2.15 / (hi[1] - lo[1]); off = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
@@ -239,7 +251,12 @@ def main():
         print('形は 前の まま（', outp + '.npz', '）三角', len(T2), '頂点', len(V2), flush=True)
     else:
         UVTOL = float(os.environ.get('FIG_UVTOL', '1.0'))      # 島の ふちが 動いて よい はば（色の 絵の 点の 数）
-        F2 = decimate2(L, V, F, TARGET, UV=UV, uvtol=UVTOL / CS) if len(F) > TARGET else F.astype(np.int32)
+        # 第4.263版：FIG_GOLD_EPS＝金属の 所（金の わく・台の ふち・びょう）を 動かして よい ずれ（高さ 2.15 の 中の 長さ）。
+        #   fig3（README の ③・アプリの ②）は 元が 770万 三角で、へらすと 金の わくが ガタガタ・台の 丸い 角が とがって 欠けて 見えた（まさちゃん 12/05 01:03）→ 金の 所は この ずれ より 大きく へらさない
+        GE = float(os.environ.get('FIG_GOLD_EPS', '0') or 0)
+        VM = np.where(MT > 0.5, GE * GE, 0.0) if GE > 0 else None
+        if VM is not None: print('金の 所の ずれ', GE, '・金の 頂点', int((MT > 0.5).sum()), flush=True)
+        F2 = decimate2(L, V, F, TARGET, UV=UV, uvtol=UVTOL / CS, vmax=VM) if len(F) > TARGET else F.astype(np.int32)
         used = np.unique(F2); remap = -np.ones(len(V), np.int64); remap[used] = np.arange(len(used))
         V2 = V[used].astype(np.float32); T2 = remap[F2].astype(np.int32); UVc = UV[used][T2].astype(np.float32)
         print('へらした 三角', len(F), '→', len(T2), '頂点', len(V2), flush=True)
@@ -279,9 +296,20 @@ def main():
         if nm_ == 'n': n = chart_down(n, Ph, ch, Pl, cl)
         else: mr = chart_down(mr, Ph, ch, Pl, cl)
     n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-9)
+    # 第4.263版：FIG_VN=1 ＝ 金の 所は 頂点の 法線で 光らせる（fig3＝アプリの ② フローラルゴールド：まさちゃん 12/05 01:03「ボードの枠がガタガタで汚い」）
+    #   元の 絵の 中で 金の わく・台の ふちに 使われて いる 点が 少ない（わくの 幅に 色の 絵の 点が 13こ くらい）→ 法線の 絵では 光り方が まだらに なる。
+    #   元の 細かい 形の 頂点の 法線（へらした あとも 元の 頂点の まま）を アプリに 送って、金属／あらさ の 絵の 赤（いままで いつも 1）を 0 に した 所は その 法線で 光らせる（fig_render.js の uVN）
+    N2 = None
+    if os.environ.get('FIG_VN') == '1':
+        from scipy.spatial import cKDTree
+        dist, j = cKDTree(V).query(np.asarray(V2, np.float64), workers=-1)
+        assert float(dist.max()) < 1e-5, ('頂点が 元の 形に ない', float(dist.max()))
+        N2 = np.asarray(N, np.float32)[j]; N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9)
+        mr[..., 0] = np.where(mr[..., 2] > 0.5, 0.0, 1.0)
+        print('頂点の 法線で 光らせる 所（金属／あらさ の 赤 0）の 割合 %.3f' % float((mr[..., 0] < 0.5).mean()), flush=True)
     print('絵の 大きさ：色 %d・法線 %d・金属／あらさ %d' % (col.shape[0], n.shape[0], mr.shape[0]), flush=True)
     os.makedirs(os.path.dirname(os.path.abspath(outp)), exist_ok=True)
-    np.savez_compressed(outp + '.npz', V=V2, T=T2, UVc=UVc)
+    np.savez_compressed(outp + '.npz', V=V2, T=T2, UVc=UVc, **({'N': N2} if N2 is not None else {}))
     sv = lambda a, nm_: Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(outp + nm_, 'WEBP', lossless=True, method=4)
     sv(col, '_c.webp'); sv(n * 0.5 + 0.5, '_n.webp'); sv(mr, '_m.webp')
     print('できた', outp, flush=True)

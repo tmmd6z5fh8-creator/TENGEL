@@ -150,11 +150,13 @@ void uv_raster_v(int nf, const double *UV, const int *F, const float *A, int K, 
 //   F0：三角（分かれた 頂点の 番号）→ outF：残った 三角。返り値＝残った 三角の 数
 //   UV：分かれた 頂点の UV（ns×2・NULL なら 見ない）→ UV の 上で 面が うら返る／つぶれる たたみ方・島の ふちの 線が uvtol より 動く たたみ方は しない
 //     （島の 外に はみ出た 三角や 重なった 三角は、絵の 別の 場所を 塗って「破片」に 見える：まさちゃん 11/09 23:01）
-int qem_decimate2(int ns, const int *pid, int np, const double *P, int nf, const int *F0, const unsigned char *plock, int target, double maxcos, const double *UV, double uvtol, int *outF) {
+//   pmax：場所ごとの「動かして よい ずれ」（NULL なら 見ない・0 は 決まりなし）→ その 場所を 動かす たたみ方は、まわりの 面からの ずれ（面積で ならした 2乗）が
+//     pmax より 大きければ しない（第4.263版：fig3＝アプリの ② フローラルゴールドの 金の わく・台の ふち・びょうが へらし すぎで ガタガタ・欠けて 見えた：まさちゃん 12/05 01:03）
+int qem_decimate2(int ns, const int *pid, int np, const double *P, int nf, const int *F0, const unsigned char *plock, int target, double maxcos, const double *UV, double uvtol, const double *pmax, int *outF) {
   int *F = (int *)malloc(sizeof(int) * 3 * (size_t)nf); memcpy(F, F0, sizeof(int) * 3 * (size_t)nf);
   unsigned char *fdead = (unsigned char *)calloc(nf, 1), *sdead = (unsigned char *)calloc(ns, 1), *pdead = (unsigned char *)calloc(np, 1);
   int *stamp = (int *)calloc(np, sizeof(int)), *mark = (int *)calloc(np, sizeof(int)); int mk = 0;
-  double *Q = (double *)calloc((size_t)np * 10, sizeof(double));
+  double *Q = (double *)calloc((size_t)np * 10, sizeof(double)), *Ar = pmax ? (double *)calloc(np, sizeof(double)) : NULL;      // Ar：場所ごとの まわりの 面積（pmax の とき）
   List *vf = (List *)calloc(ns, sizeof(List));
   // 場所ごとの 分かれた 頂点（CSR）
   int *cst = (int *)calloc(np + 1, sizeof(int)), *cid = (int *)malloc(sizeof(int) * (size_t)ns), *cpos = (int *)calloc(np, sizeof(int));
@@ -166,11 +168,12 @@ int qem_decimate2(int ns, const int *pid, int np, const double *P, int nf, const
     double d = -(n[0] * P[3 * a] + n[1] * P[3 * a + 1] + n[2] * P[3 * a + 2]);
     double q[10] = {n[0] * n[0], n[0] * n[1], n[0] * n[2], n[0] * d, n[1] * n[1], n[1] * n[2], n[1] * d, n[2] * n[2], n[2] * d, d * d};
     int pp[3] = {a, b, c};
-    for (int k = 0; k < 3; k++) { for (int j = 0; j < 10; j++) Q[10 * pp[k] + j] += q[j] * ar; ladd(&vf[F[3 * f + k]], f); }
+    for (int k = 0; k < 3; k++) { for (int j = 0; j < 10; j++) Q[10 * pp[k] + j] += q[j] * ar; if (Ar) Ar[pp[k]] += ar; ladd(&vf[F[3 * f + k]], f); }
   }
   Heap H = {0};
   #define PUSH2(u_, v_) do { if (!plock[u_] && (u_) != (v_)) { double qq[10]; for (int j = 0; j < 10; j++) qq[j] = Q[10 * (u_) + j] + Q[10 * (v_) + j]; \
-    Ent e = {(float)qcost(qq, P + 3 * (v_)), (u_), (v_), stamp[u_], stamp[v_]}; hpush(&H, e); } } while (0)
+    double cc = qcost(qq, P + 3 * (v_)); \
+    if (!(Ar && pmax[u_] > 0 && cc > pmax[u_] * (Ar[u_] + Ar[v_]))) { Ent e = {(float)cc, (u_), (v_), stamp[u_], stamp[v_]}; hpush(&H, e); } } } while (0)
   for (int f = 0; f < nf; f++) for (int k = 0; k < 3; k++) { int a = pid[F[3 * f + k]], b = pid[F[3 * f + (k + 1) % 3]]; PUSH2(a, b); PUSH2(b, a); }
   int alive = nf;
   int *tgt = (int *)malloc(sizeof(int) * 64);
@@ -246,12 +249,13 @@ int qem_decimate2(int ns, const int *pid, int np, const double *P, int nf, const
     }
     pdead[pu] = 1; stamp[pu]++; stamp[pv]++;
     for (int j = 0; j < 10; j++) Q[10 * pv + j] += Q[10 * pu + j];
+    if (Ar) Ar[pv] += Ar[pu];
     // 死んだ 三角を 一覧から のぞく（たたむ たびに 長く なって 遅く なる のを ふせぐ）
     for (int i = 0; i < nv2; i++) { int s = cid[cst[pv] + i]; if (sdead[s]) continue; List *l = &vf[s]; int k2 = 0; for (int j = 0; j < l->n; j++) if (!fdead[l->f[j]]) l->f[k2++] = l->f[j]; l->n = k2; }
     for (int i = 0; i < nv2; i++) { int s = cid[cst[pv] + i]; if (sdead[s]) continue; for (int j = 0; j < vf[s].n; j++) { int f = vf[s].f[j]; if (fdead[f]) continue; for (int k = 0; k < 3; k++) { int w = pid[F[3 * f + k]]; if (w != pv) { PUSH2(pv, w); PUSH2(w, pv); } } } }
   }
   int n = 0; for (int f = 0; f < nf; f++) if (!fdead[f]) { memcpy(outF + 3 * n, F + 3 * f, sizeof(int) * 3); n++; }
   for (int i = 0; i < ns; i++) free(vf[i].f);
-  free(vf); free(Q); free(F); free(fdead); free(sdead); free(pdead); free(stamp); free(mark); free(H.a); free(cst); free(cid); free(cpos); free(tgt);
+  free(vf); free(Q); free(F); free(fdead); free(sdead); free(pdead); free(stamp); free(mark); free(H.a); free(cst); free(cid); free(cpos); free(tgt); free(Ar);
   return n;
 }

@@ -7,6 +7,7 @@
 //   ・呼ぶ：つづけて 5回まで → 5回目が おわったら 7秒 できない
 //   ・早く 始まる：撫でる・ごはんは 歩かないで その場で 横向きに（急ぎ足 hurry）・カメラは 押した ときから 寄る・仕上げの ズームは 待たない
 //     呼ぶ（近づく・甘える）は いちばん 手前まで 歩かない・着いたら 急ぎ足を もどす
+//     第4.263版（まさちゃん 12/05 01:03）：呼ぶ（近づく・甘える）は 着いた あと 横向きに 回らない（歩いて 来た 向きの まま すぐ 動き）
 //   ・おそうじ（第4.152版）：ゴミ（BR.trash）か うんちが ある とき だけ・1回で ぜんぶ・ほうきで 山を 押して ちりとりの 口へ・さわらない まま 25秒で のこりも 片付く
 //     第4.165版（まさちゃん 2026/11/13 12:59「ほうきと、ちりとりも自由に動かして、ゴミのところまで持っていってほうきで片付けられるようにして！今は、触れると瞬間移動しちゃう！」）：
 //       ほうきも ちりとりも つかんで 運ぶ（つかんだ 瞬間に 動かない・道具の ない 所を さわっても 飛ばない）・ちりとりは 置いた 所に いる（口 だけ 山の 方へ 向く）・ちりとりを かぶせる だけでは 片付かない
@@ -104,6 +105,19 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   { const w = evs('wait').length; TCCare.pressCall(T, 'turn'); check(S.phase === 'idle' && S.mode == null && evs('wait').length === w + 1, '7秒の 間は 呼べない（「あと N秒」）'); }
   until(() => T >= S.callCoolUntil + 0.1, 10); TCCare.pressCall(T, 'come'); check(S.mode === 'call' && BR.hurry === 2.8, '7秒 たったら また 呼べる（近づく ときは 急ぎ足）'); idle(20);
   run(7.5); TCCare.pressCall(T, 'turn'); idle(20); check(S.callN === 1, '7秒 あけたら 数え直し');
+  // 第4.263版（まさちゃん 12/05 01:03「呼ぶをした後に、馬が強制的に横向きになるのやめて！ 呼んだら近づいて、そのまま演出に変えて！」）：
+  //   近づいて くる・甘える は 着いた あと 横向きに 回らない（歩いて 来た 向きの まま・すぐ 動き）
+  for (const k of ['come', 'amae']) {
+    run(7.5); Object.assign(BR, { x: 300, y: 820, dir: -Math.PI / 2, mode: 'idle', until: T + 30 });      // 奥で むこう向き
+    const e0 = EV.length; let turned = false, sideways = false; TCCare.pressCall(T, k);
+    until(() => { if (BR.mode === 'turn') turned = true; return S.phase === 'callact'; }, 10);
+    const d = BR.dir, sideA = Math.abs(Math.sin(d)) < 0.4;
+    sideways = sideA && !(Math.abs(BR.y - 820) > 1 && Math.abs(Math.atan2((BR.y - 820) / 0.5, BR.x - 300) - d) < 0.3);
+    check(S.phase === 'callact' && !turned && !sideways && BR.y > 820 + 50 && Math.sin(d) > 0.4,
+      `呼ぶ（${k}）：手前へ 歩いて 来て、横向きに 回らずに そのまま 動きへ（向き ${(d * 180 / Math.PI).toFixed(0)}°・手前へ ${(BR.y - 820).toFixed(0)}px）`);
+    check(EV.slice(e0).some(e => e.k === (k === 'come' ? 'nod' : 'amae')) || until(() => EV.slice(e0).some(e => e.k === (k === 'come' ? 'nod' : 'amae')), 1), `呼ぶ（${k}）：着いたら すぐ ${k === 'come' ? 'ぶるるっ（うなずく）' : 'すりすり'}`);
+    idle(20);
+  }
   console.log('おそうじ（第4.152版：ゴミか うんちが ある とき だけ・ほうきで ちりとりへ）');
   const SRC = fs.readFileSync(path.join(__dirname, 'tc', 'tc_care.js'), 'utf8');
   // 第4.165版：道具は つかんで 運ぶ。指を from から to へ n コマで 動かす（stop が 真に なったら そこで 止める）→ さいごの 指の 場所
