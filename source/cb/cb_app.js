@@ -1944,6 +1944,9 @@ const CBApp = (() => {
   let fin = false, ends = [];
   // 第4.211版：この 対戦で 自分が カードを セットした 数（配り直したら 0 から：下の onEv）。相手が とちゅうで やめた ときの 獲得コインは、ここまで 進んだ 対戦 だけ（下の onNet）
   let mySets = 0;
+  // 第4.266版：結果が 決まった（'end' を 受けて 数えた：fin）あとに 相手が 部屋を 出た・つながりが 切れた → 結果の 画面まで そのまま 見せて、下に 一言（gone）。
+  //   前は 最後の 動きの とちゅうで「対戦は ここまで」に なって、結果の 画面が 出なかった（GitHub の Mac の run 254：部屋を 作った 方が 先に 結果を 見て 閉じた）
+  let gone = '';
   function onEv(u) {
     if (qRun && u && u.view && u.view.my && u.view.my.gem) qRun.gu = u.view.my.gem.used.slice();      // 第4.197版（20:20）：この 調査で もう 使った 決戦宝石（次の 戦へ もちこす）
     (u && u.ev || []).forEach(x => {
@@ -1954,7 +1957,7 @@ const CBApp = (() => {
   }
   const WHO = () => (match && match.kind === 'cpu' ? (qRun ? QUEST[qRun.lv - 1].s : 'コンピュータ') : '友達');      // 第4.196版：決戦調査は 敵の 名前
   function startMatch(m) {
-    GEN += 1; match = m; V = null; queue = []; pumping = false; mode = { k: 'idle' }; busy = false; lock = false; ended = false; dealHold = false; fin = false; ends = [];
+    GEN += 1; match = m; V = null; queue = []; pumping = false; mode = { k: 'idle' }; busy = false; lock = false; ended = false; dealHold = false; fin = false; ends = []; gone = '';
     FL.clear();      // 第4.225版：前の 対戦の 光る しるしは 持ちこさない（カードの 番号は 対戦ごとに 同じ 数から）
     tlStart();       // 第4.226版：友達バトルの セットの 時間（コンピュータ・決戦調査は 何も しない）
     m.onUpdate = u => { if (match === m) onEv(u); queue.push(u); pump(); };
@@ -1987,8 +1990,13 @@ const CBApp = (() => {
     if (s === 'ready') { opPre(); return; }            // 第4.183版：友だちの デザインが 届いた → 絵を 先に 読む
     if (s === 'joined') return;
     if (s === 'stake') return joinAsk();
+    if ((s === 'bye' || s === 'lost') && fin && match.kind !== 'cpu' && !qRun) {      // 第4.266版：結果は もう 決まって いる → 結果の 画面まで 見せる（もう 1回は できない）
+      gone = s === 'bye' ? WHO() + 'が 部屋を 出たよ' : 'つながりが 切れたよ';
+      if (ended) goneNote();
+      return;
+    }
     const playing = !ended && !fin && !!V;      // 第4.191版：結果を もう 数えた（fin）ときは「数えないよ」と 言わない
-    const why = s === 'bye' ? WHO() + 'が 部屋を 出たよ' : s === 'ver' ? 'アプリの 版が 違うので 対戦できないよ。\n2人とも 新しい 版に してね' : s === 'bad' ? '相手から 正しくない 知らせが 届いた ので、\n対戦を 終わったよ' : 'つながりが 切れたよ';      // 第4.211版：'bad'（cb_net.js：形の おかしい 知らせ・セットして いない のに「終わった」）
+    const why = s === 'bye' ? WHO() + 'が 部屋を 出たよ' : s === 'ver' ? 'アプリの 版が 違うので 対戦できないよ。\n2人とも 新しい 版に してね' : s === 'bad' ? '相手から 正しくない 知らせが 届いた ので、\n対戦を 終わったよ' : 'つながりが 切れたよ。\n2人が 同じ Wi‑Fi に つないで いると 切れにくいよ';      // 第4.266版：同じ Wi‑Fi（家・お店）なら 直接の つながりより 切れにくい      // 第4.211版：'bad'（cb_net.js：形の おかしい 知らせ・セットして いない のに「終わった」）
     // 参加コイン（第4.179版）：相手が とちゅうで やめた → 勝者の 獲得コインを もらう／つながりが 切れた → 参加コインが もどる
     //   第4.211版（抜け穴を ふさぐ）：獲得コインを もらえる のは、自分が 3回 セットした あと（CBNet.MIN_SETS：勝ち負けが つく ところまで 進んだ 対戦）に 相手が やめた とき だけ。
     //     その 前に やめられた ときは 参加コインが もどる だけ（やめた 人の 参加コインは 今まで どおり もどらない）。
@@ -2877,6 +2885,7 @@ const CBApp = (() => {
     se(x.res === 'win' ? 'fanfare' : x.res === 'lose' ? 'over' : 'even');
     modal(`<h3 class="gold">${head}</h3><div class="sc">${x.wins[0]} － ${x.wins[1]}<small>あなた － ${esc(WHO())}（勝った 数）${x.early ? `<br>${x.early}ターン目で 決着！` : ''}</small></div><div class="gift"></div><div class="gift2" style="min-height:20px;font-size:12.5px;color:#d9c08c"></div>`
       + '<div class="col"><button type="button" class="cbb" data-cb="again">もう 1回</button><button type="button" class="cbb dk" data-cb="menu">メニューへ</button></div>', 'cbend');
+    goneNote();      // 第4.266版
     const no = gameNo, r = await (ends.shift() || settle(x.res)), g = $('.cbend .gift');      // 第4.191版：届いた ときに 数えた 結果
     if (!g || no !== gameNo) return;
     // 第4.212版：お世話トークンの 札（第4.177版「お世話トークン ＋○こ GET！」）は なくした。勝ったら 連勝の 数と、コンピュータ戦は 次の 調査隊切符 までの 数
@@ -2906,9 +2915,17 @@ const CBApp = (() => {
     // 部屋の「もう 1回」：参加コインが 足りなければ できない
     const k = match && match.stake;
     if (k && k.e > 0 && st.coin < k.e) { const ab = $('.cbend [data-cb=again]'), g2 = $('.cbend .gift2'); if (ab) ab.disabled = true; if (g2) g2.textContent = `バトルコインが 足りない ので、もう 1回は できないよ`; }
+    goneNote();      // 第4.266版
+  }
+  // 第4.266版：結果の 画面で、相手が 部屋を 出た・つながりが 切れた ことを 知らせる（もう 1回は できない）
+  function goneNote() {
+    if (!gone) return;
+    const g2 = $('.cbend .gift2'), b = $('.cbend [data-cb=again]');
+    if (b) b.disabled = true;
+    if (g2) g2.textContent = gone + '（もう 1回は できないよ）';
   }
   function again() {
-    if (!match || !ended) return;
+    if (!match || !ended || gone) return;
     if (match.stake && match.stake.e > 0 && st.coin < match.stake.e) return;      // 参加コインが 足りない（第4.179版）
     const g2 = $('.cbend .gift2'), b = $('.cbend [data-cb=again]');
     if (match.kind !== 'cpu') { if (b) b.disabled = true; if (g2) g2.textContent = `${WHO()}を 待って いるよ…`; }
@@ -2918,7 +2935,7 @@ const CBApp = (() => {
   function leave(count) {
     const m = match; match = null; queue = []; GEN += 1;      // 第4.190版：世代を かえる（この 対戦の 動きの つづきは 止まる）
     if (m) { if (count && !ended && !fin && V && !qRun) { st.lose += 1; st.streak = 0; if (m.kind === 'cpu') st.cps = 0; msRoll(); st.ms[msKind(m)] = 0; save(); } try { m.leave(); } catch (e) { /* なし */ } }      // 第4.209版：決戦調査は 数えない（いつもの 負けにも ミッションにも）      // 第4.183版：ミッションの 連勝も 0（第4.191版：結果を もう 数えた〈fin〉 ときは 足さない）
-    fin = false; ends = [];
+    fin = false; ends = []; gone = '';
     if (st && st.stake) { st.stake = null; save(); }      // 第4.179版：とちゅうで やめた → 出した 参加コインは もどらない
     if (st && st.ms && st.ms.live) { st.ms.live = ''; save(); }      // 第4.183版：対戦 ちゅうの しるしを 消す
     V = null; ended = false; closeMod();

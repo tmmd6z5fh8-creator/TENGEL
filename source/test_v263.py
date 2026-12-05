@@ -79,9 +79,10 @@ def load(d, n):
 print('■ ② 形の データ（fg3）')
 m, raw, P, N, I = load(FULL, 3)
 L = m['layout']
-check(list(L) == ['pos', 'uv', 'nrm', 'idx'] and m['v'] == 163402 and m['i'] == 443550 and m['idx32'] and L['nrm'] == [L['uv'][0] + L['uv'][1], m['v'] * 3]
-      and L['idx'][0] % 4 == 0 and L['idx'][0] + L['idx'][1] == len(raw) == 3898428 and m['board'] == {'c': [0.0011, 1.2071, -0.1695], 'w': 1.3, 'h': 0.87},
-      f"fg3.json：pos・uv・nrm・idx（頂点 {m['v']}・三角 {m['i'] // 3}〈前は 139624〉）・ボードの 板は 前と 同じ 場所")
+# 第4.265版：わくを 新しい 形に 入れかえた（三角 147850 → 149731・頂点 163402 → 162502：kisekae/fig/fig3_fix.py の ④）
+check(list(L) == ['pos', 'uv', 'nrm', 'idx'] and m['v'] == 162502 and m['i'] == 449193 and m['idx32'] and L['nrm'] == [L['uv'][0] + L['uv'][1], m['v'] * 3]
+      and L['idx'][0] % 4 == 0 and L['idx'][0] + L['idx'][1] == len(raw) == 3909300 and m['board'] == {'c': [0.0011, 1.2071, -0.1695], 'w': 1.3, 'h': 0.87},
+      f"fg3.json：pos・uv・nrm・idx（頂点 {m['v']}・三角 {m['i'] // 3}〈第4.263版は 147850・前は 139624・第4.265版で わくを 入れかえ〉）・ボードの 板は 前と 同じ 場所")
 if N is None:
     check(False, '頂点の 法線（nrm）が ない')
 else:

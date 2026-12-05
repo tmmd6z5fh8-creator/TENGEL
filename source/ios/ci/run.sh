@@ -704,8 +704,9 @@ if h is None or g is None:
 flip = {"win": "lose", "lose": "win", "draw": "draw"}
 bad = lambda r: [e for e in (r.get("errors") or []) if "ResizeObserver loop" not in str(e)]      # 第4.192版：WebKit の「ResizeObserver loop …」の 知らせは 数えない（画面の 大きさの 知らせが 1コマ おくれた だけ：run 160）
 ok = (h.get("connected") is True and g.get("connected") is True and h.get("kind") == "host" and g.get("kind") == "guest" and h.get("res") in flip and flip[h["res"]] == g.get("res")
-      and h.get("wins") == list(reversed(g.get("wins") or [])) and (h.get("discard") or 0) >= 2 * ((h.get("early") or 0) or 5) and h.get("discard") == g.get("discard") and h.get("early") == g.get("early") and not bad(h) and not bad(g))      # 第4.178版：5ターン ＝ 捨て札は 10まい 以上（第4.202版：決着で おわったら その ターンの 数 × 2 以上・2人とも 同じ ターン）
-print("host connected %s res %s wins %s discard %s early %s evs %s / guest connected %s res %s wins %s evs %s errors %d -> %s" % (h.get("connected"), h.get("res"), h.get("wins"), h.get("discard"), h.get("early"), h.get("evs"), g.get("connected"), g.get("res"), g.get("wins"), g.get("evs"),
+      and h.get("wins") == list(reversed(g.get("wins") or [])) and (h.get("discard") or 0) >= 2 * ((h.get("early") or 0) or 5) and h.get("discard") == g.get("discard") and h.get("early") == g.get("early") and not bad(h) and not bad(g)
+      and isinstance(h.get("alive"), int) and isinstance(g.get("alive"), int) and h["alive"] >= 3 and g["alive"] >= 3)      # 第4.266版：つながって いる 間の 合図（1秒ごと）が 2台とも 3回 以上 届いた（Room.swift）      # 第4.178版：5ターン ＝ 捨て札は 10まい 以上（第4.202版：決着で おわったら その ターンの 数 × 2 以上・2人とも 同じ ターン）
+print("host connected %s res %s wins %s discard %s early %s alive %s evs %s / guest connected %s res %s wins %s alive %s gone %s evs %s errors %d -> %s" % (h.get("connected"), h.get("res"), h.get("wins"), h.get("discard"), h.get("early"), h.get("alive"), h.get("evs"), g.get("connected"), g.get("res"), g.get("wins"), g.get("alive"), g.get("gone") or "-", g.get("evs"),
       len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + (h.get("text") or "")[:80] + " / " + (g.get("text") or "")[:80]))
 ' "$OUT/room-iphone-report-6.json" "$OUT/room-ipad-report-7.json" 2>&1)"
     # 第4.260版：フレンド（Friend.swift）：部屋の あと 同じ 2台で 追加 → 近況の 交換 → もう一度 更新（selftest.js の phaseFriend：4分 まで）

@@ -1466,6 +1466,8 @@
     R.auto = await cbAuto(150000);
     var v = window.CBApp._t.view; R.res = v ? v.res : null; R.wins = v ? [v.my.wins, v.op.wins] : null; R.discard = v ? v.discard.length : null; R.early = v ? v.early || 0 : null;
     R.gift = await waitFor(function () { var e = document.querySelector('#cbOv .cbend .gift'); return e && e.textContent.length > 3 ? e.textContent : null; }, 15000);
+    R.gone = (document.querySelector('#cbOv .cbend .gift2') || {}).textContent || '';      // 第4.266版：相手が 先に 部屋を 出た ときの 一言（結果の 画面は 出る）
+    try { var rs = await TengelNative.call('room', { op: 'state' }); R.alive = rs && typeof rs.alive === 'number' ? rs.alive : null; } catch (e) { R.alive = 'err'; }      // 第4.266版：つながって いる 間の 合図（1秒ごと）が 届いた 数（Room.swift）
     R.evs = R.evs.filter(function (x) { return x !== 'data'; }).concat(['data×' + R.evs.filter(function (x) { return x === 'data'; }).length]);
     report(String(PH), R);
   }

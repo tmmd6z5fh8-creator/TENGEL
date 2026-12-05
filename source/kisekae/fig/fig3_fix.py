@@ -8,7 +8,12 @@
 #   python3 kisekae/fig/fig3_fix.py <作業フォルダ> [もと out263c] [出す out264]
 #     もと：<作業フォルダ>/<もと>/fig3.*（第4.263版：README の 6）→ 出す：<作業フォルダ>/<出す>/fig3.*
 #     → python3 kisekae/fig/collect_assets.py <作業フォルダ> ios/fig_assets --only 3 --sub <出す> → python3 kisekae/lite_assets.py
-import json, os, shutil, sys
+#   ④ 第4.265版（まさちゃん 2026/12/06 00:04「一枚目、赤線のところやっぱりガタガタしてる！フラットに綺麗にして！」）：
+#      わくの 皮の 三角は 7割が 金属で ない（金色の 絵・法線の 絵の でこぼこ・へらした 三角の 折れ）→ わくを 新しい 形に 入れかえる。
+#      角の 丸い 四角（角 32 こまに 分ける）× 断面（内の かべ・内の 丸み 10・上の 面・外の 丸み 10・外の かべ）・頂点の 法線は 形から・金の 色は 絵の あいた 所の 48×48
+#      （赤 0＝頂点の 法線・あらさ・金属は わくの 金属の 所の まん中）。もとの わくの 皮（形から 0.008 の 中・金色）は 消す・ふれて いた 花や 葉の 頂点は 形の 内へ 0.002
+#   python3 kisekae/fig/fig3_fix.py <作業フォルダ> out264 out265 --shell     # ④ だけ（第4.264版の 出来上がりから）
+import colorsys, json, os, shutil, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -166,11 +171,99 @@ def albedo(base):
     FPa.save(base, D, col, nrm, mr)
 
 
+# ---------- ④ わくを 新しい 形に 入れかえる（第4.265版）----------
+SH = dict(V0=-0.004, V1=0.020, EPS=0.0003, MB=0.008, IN=0.002, K=32, B=48)      # 内の かべの 下（板の 下へ）・外の かべの 下・形の 外へ・皮の はば・内へ・角の こま・金の 場所
+
+
+def solid(u, v):
+    """わくの 断面の 中（上の 2つの 角は 丸い）"""
+    VT_, WT_ = VT, WT
+    ins = (u > 0) & (u < WT_) & (v > SH['V0']) & (v < VT_)
+    c1 = (u < R1) & (v > VT_ - R1) & (np.hypot(u - R1, v - (VT_ - R1)) > R1)
+    c2 = (u > WT_ - R2) & (v > VT_ - R2) & (np.hypot(u - (WT_ - R2), v - (VT_ - R2)) > R2)
+    return ins & ~(c1 | c2)
+
+
+def frame_mesh():
+    """新しい わく：頂点（NP×NQ×3）・頂点の 法線・三角（外から 見て 左回り：面の 向きが 法線と 同じ）と 三角の 角ごとの (i, j)"""
+    prof = [(0.0, SH['V0'], -1.0, 0.0)]
+    for a in np.linspace(np.pi, np.pi / 2, 11): prof.append((R1 + R1 * np.cos(a), VT - R1 + R1 * np.sin(a), np.cos(a), np.sin(a)))
+    for a in np.linspace(np.pi / 2, 0, 11): prof.append((WT - R2 + R2 * np.cos(a), VT - R2 + R2 * np.sin(a), np.cos(a), np.sin(a)))
+    prof.append((WT, SH['V1'], 1.0, 0.0)); prof = np.array(prof)
+    prof[:, 0] += SH['EPS'] * prof[:, 2]; prof[:, 1] += SH['EPS'] * prof[:, 3]
+    path = [(cxs * BD['AX'], cys * BD['AY'], np.cos(a), np.sin(a))
+            for cxs, cys, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for a in np.radians(np.linspace(a0, a0 + 90, SH['K'] + 1))]
+    path = np.array(path); NP, NQ = len(path), len(prof)
+    r = RP + prof[:, 0]
+    Vn = np.stack([BD['cxb'] + path[:, None, 0] + r[None] * path[:, None, 2], BD['cyb'] + path[:, None, 1] + r[None] * path[:, None, 3], np.broadcast_to(BD['czb'] + prof[None, :, 1], (NP, NQ))], -1)
+    Nn = np.stack([prof[None, :, 2] * path[:, None, 2], prof[None, :, 2] * path[:, None, 3], np.broadcast_to(prof[None, :, 3], (NP, NQ))], -1)
+    ij = []
+    for i in range(NP):
+        for j in range(NQ - 1):
+            ij += [((i, j), (i + 1, j + 1), (i + 1, j)), ((i, j), (i, j + 1), (i + 1, j + 1))]
+    ij = np.array(ij)                                                     # 三角 × 角 × (i, j)：i は NP まで（まわりの さいごは 0 に もどる）
+    tris = (ij[..., 0] % NP) * NQ + ij[..., 1]
+    P = Vn.reshape(-1, 3)[tris]; fnn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    flip = (fnn * Nn.reshape(-1, 3)[tris[:, 0]]).sum(1) < 0
+    tris[flip] = tris[flip][:, [0, 2, 1]]; ij[flip] = ij[flip][:, [0, 2, 1]]
+    return Vn.reshape(-1, 3), Nn.reshape(-1, 3), tris, ij, NP, NQ
+
+
+def shell(base):
+    D, col, nrm, mr = FPa.load(base)
+    V = D['V'].astype(np.float64); T = D['T']; UVc = D['UVc'].astype(np.float64); N = D['N'].astype(np.float64)
+    S, S2 = mr.shape[0], col.shape[0]; uc = UVc.mean(1)
+    mrt = mr[np.clip((uc[:, 1] * S).astype(int), 0, S - 1), np.clip((uc[:, 0] * S).astype(int), 0, S - 1)]
+    colt = col[np.clip((uc[:, 1] * S2).astype(int), 0, S2 - 1), np.clip((uc[:, 0] * S2).astype(int), 0, S2 - 1)]
+    metal_t = mrt[:, 2] > 0.5
+    up, g = sdf(V); vz = V[:, 2] - BD['czb']
+    pu, pv, nu, nv, dist = nearest_prof(up, vz)
+    box = (np.abs(V[:, 0] - BD['cxb']) < BD['hw'] + 0.25) & (np.abs(V[:, 1] - BD['cyb']) < BD['hh'] + 0.25)
+    band = box & (vz > -0.003) & (solid(up, vz) | (dist < SH['MB']))        # わくの 皮（形から 0.008 の 中）と 中
+    plate = (np.abs(FPa.face_normals(D)[:, 2]) > 0.9) & (vz[T].mean(1) < 0.01)  # ボードの 板（平らな 面）は のこす
+    hsv = np.array([colorsys.rgb_to_hsv(*c_) for c_ in colt]); h = hsv[:, 0] * 360; sa = hsv[:, 1]
+    leaf = ((h >= 60) & (h < 170) & (sa > 0.2)) | (((h >= 290) | (h < 15)) & (sa > 0.15))   # 葉の みどり・花の ピンク
+    triband = band[T].all(1) & ~plate
+    dele = triband & (metal_t | ~leaf)                                      # わくの 皮（金色）は 消す
+    keep = ~dele
+    used = np.zeros(len(V), bool); used[T[keep].ravel()] = True
+    mv = used & band & (vz > 0.002)                                         # のこす 三角（ふれて いた 花・葉）の 頂点 → 形の 内へ
+    tu, tv = pu[mv] - SH['IN'] * nu[mv], pv[mv] - SH['IN'] * nv[mv]
+    V[mv, 0] += (tu - up[mv]) * g[mv, 0]; V[mv, 1] += (tu - up[mv]) * g[mv, 1]; V[mv, 2] = BD['czb'] + tv
+    Vn, Nn, tris, ij, NP, NQ = frame_mesh()
+    T2, UV2 = T[keep], UVc[keep]
+    # 金の 色の 場所：のこる 三角の 絵の あいた 所（4点 はなして）の まん中 48×48
+    _, cov = FPa.FP.mesh_pos(FPa.FP.lib(), V, T2, UV2, S2)
+    dt = nd.distance_transform_cdt(~nd.binary_dilation(cov, iterations=4), metric='chessboard'); B = SH['B']
+    assert dt.max() >= B // 2 + 2, ('金の 場所が ない', int(dt.max()))
+    cy, cx = np.unravel_index(dt.argmax(), dt.shape); cy, cx = int(cy) // 2 * 2, int(cx) // 2 * 2
+    gm = metal_t & triband
+    gcol = np.median(colt[gm], 0); gmr = np.median(mrt[gm], 0)
+    col[cy - B // 2:cy + B // 2, cx - B // 2:cx + B // 2] = gcol
+    f = S2 // S
+    mr[(cy - B // 2) // f:(cy + B // 2) // f, (cx - B // 2) // f:(cx + B // 2) // f] = (0.0, gmr[1], gmr[2])     # 赤 0＝頂点の 法線
+    nrm[(cy - B // 2) // f:(cy + B // 2) // f, (cx - B // 2) // f:(cx + B // 2) // f] = (0.5, 0.5, 1.0)
+    # 新しい わくの UV：金の 場所の 中の 8割（三角に 広さが ある ＝ 半分の 絵を 作る とき「塗れた 所」）
+    x0, y0 = cx - B // 2, cy - B // 2
+    UVn = np.stack([(x0 + (0.1 + 0.8 * ij[..., 0] / NP) * B) / S2, (y0 + (0.1 + 0.8 * ij[..., 1] / (NQ - 1)) * B) / S2], -1)
+    nb = len(V)
+    D['V'] = np.concatenate([V, Vn]).astype(np.float32); D['N'] = np.concatenate([N, Nn]).astype(np.float32)
+    D['T'] = np.concatenate([T2, tris + nb]).astype(np.int32); D['UVc'] = np.concatenate([UV2, UVn]).astype(np.float32)
+    FPa.save(base, D, col, nrm, mr)
+    info = dict(deleted=int(dele.sum()), kept_leaf=int((triband & ~dele).sum()), pushed=int(mv.sum()), new_v=int(len(Vn)), new_t=int(len(tris)), tris=int(len(D['T'])),
+                block=[cy, cx, B], col=np.round(gcol, 4).tolist(), mr=[0.0, round(float(gmr[1]), 4), round(float(gmr[2]), 4)])
+    json.dump(info, open(base + '_shell.json', 'w')); print('わく', info)
+
+
 if __name__ == '__main__':
-    WORK = os.path.abspath(sys.argv[1]); SRCD = sys.argv[2] if len(sys.argv) > 2 else 'out263c'; OUTD = sys.argv[3] if len(sys.argv) > 3 else 'out264'
+    AV = [a for a in sys.argv[1:] if not a.startswith('--')]
+    WORK = os.path.abspath(AV[0]); SRCD = AV[1] if len(AV) > 1 else 'out263c'; OUTD = AV[2] if len(AV) > 2 else 'out264'
     os.makedirs(os.path.join(WORK, OUTD), exist_ok=True)
     for s_ in ('.npz', '_c.webp', '_n.webp', '_m.webp', '_board.json'):
         shutil.copy(os.path.join(WORK, SRCD, 'fig3' + s_), os.path.join(WORK, OUTD, 'fig3' + s_))
     BASE = os.path.join(WORK, OUTD, 'fig3')
-    marble(BASE); board(BASE); snap(BASE); albedo(BASE)
+    if '--shell' in sys.argv:                 # ④ だけ（第4.265版：第4.264版の 出来上がり out264 から）
+        board(BASE); shell(BASE)
+    else:
+        marble(BASE); board(BASE); snap(BASE); albedo(BASE)
     print('できた', BASE)

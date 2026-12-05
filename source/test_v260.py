@@ -290,13 +290,16 @@ try:
         msg = A.evaluate("() => document.querySelector('#frSweepMsg').textContent")
         check(ok and 'ゆうきさんと 近況を 更新したよ' in msg, f'2人とも「近くのフレンドの近況を更新する」→ 更新（{msg}）')
         for pg in (A, B): pg.click('#frOv [data-fr=close]')
-        # 見せる 項目を オフ → 次の 更新で 相手の 画面から 消える（カードバトルの 部屋で つながった とき）
+        # 見せる 項目を オフ → 次の 更新で 相手の 画面から 消える（カードバトルの 部屋：第4.266版から 対戦中は 交換しない → 部屋が 終わったら 交換）
         A.click('#frBtn'); A.click('#frOv [data-fr=show][data-k=pay]'); A.click('#frOv [data-fr=show][data-k=streak]'); A.click('#frOv [data-fr=close]')
         up2 = B.evaluate("() => window.TengelFriend._t.S.friends[0].up")
         for pg in (A, B): pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'connected' })")
+        pump(pgs, 3000)
+        check(B.evaluate(f"() => window.TengelFriend._t.S.friends[0].up === {up2} && !window.TengelFriend._t.P.conn && window.TengelFriend._t.P.room"), '第4.266版：カードバトルの 部屋で つながって いる 間は 近況を 交換しない（2つめの つながりを 作らない）')
+        for pg in (A, B): pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'closed' })")
         ok = pump_until(pgs, f"() => window.TengelFriend._t.S.friends[0].up > {up2} && !window.TengelFriend._t.P.conn", 15000, B)
         snA = B.evaluate("() => window.TengelFriend._t.S.friends[0].snap")
-        check(ok and 'streak' not in snA and 'rec' in snA, f'カードバトルの 部屋で つながった → 近況を 交換・オフに した 項目（連続的中）は 相手の 画面から 消えた {sorted(snA.keys())}')
+        check(ok and 'streak' not in snA and 'rec' in snA, f'カードバトルの 部屋が 終わった → 近況を 交換・オフに した 項目（連続的中）は 相手の 画面から 消えた {sorted(snA.keys())}')
         # にせの 申しこみ（フレンドで ない・しるしが ちがう・古い）は ことわる
         fidA = A.evaluate("() => window.TengelFriend._t.S.me.fid")
         B.evaluate("() => { window.__frAns.length = 0; }")

@@ -107,7 +107,7 @@ def texpos(P, UV, I, S):
 
 print('■ ② fig3（② フローラルゴールド：アプリに 入る 軽い 版）')
 m3, P3, UV3, N3, I3 = load(LITE, 3)
-check(m3['v'] == 163402 and m3['i'] == 443550 and N3 is not None, f"fg3：頂点 {m3['v']}・三角 {m3['i'] // 3}（数は 第4.263版と 同じ：わくの 頂点を 形に のせた だけ）・頂点の 法線 あり")
+check(m3['v'] == 162502 and m3['i'] == 449193 and N3 is not None, f"fg3：頂点 {m3['v']}・三角 {m3['i'] // 3}（第4.264版は 第4.263版と 同じ 147850：わくの 頂点を 形に のせた だけ → 第4.265版で わくを 新しい 形に 入れかえ）・頂点の 法線 あり")
 # わく：金の 頂点（金属／あらさ の 青）で、ボードの まわり・形の 近く・外を 向く もの → 形からの ずれ
 bd = m3['board']; F3.BD.update(cxb=bd['c'][0], cyb=bd['c'][1], czb=bd['c'][2], hw=bd['w'] / 2, hh=bd['h'] / 2)
 F3.BD['AX'], F3.BD['AY'] = F3.BD['hw'] + F3.UIN - F3.RP, F3.BD['hh'] + F3.UIN - F3.RP
@@ -144,7 +144,8 @@ from scipy import ndimage as nd
 frm = ((df < 0.003) & boxf & (vzf > 0.003)).reshape(2048, 2048) & cov3 & (mrF[..., 2] > 0.5)
 frm = nd.binary_erosion(frm, iterations=2)
 lf = cF[frm] @ LW
-check(frm.sum() > 20000 and lf.std() < 0.03, f'ボードの わくの 金の 色が ひとつ（絵の 点 {int(frm.sum()):,}こ・明るさの ばらつき {lf.std():.3f}：前は 0.098）')
+# 第4.265版：わくは 新しい 形（金の 色は 絵の あいた 所の 48×48 だけ：test_v265）→ 形の 上の 金の 点は その 場所の 点
+check(frm.sum() > 1000 and lf.std() < 0.03, f'ボードの わくの 金の 色が ひとつ（絵の 点 {int(frm.sum()):,}こ・明るさの ばらつき {lf.std():.3f}：前は 0.098）')
 
 print('■ ③ fig1（① ロイヤルポニー）')
 m1, P1, UV1, N1, I1 = load(LITE, 1)

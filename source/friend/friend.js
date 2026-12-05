@@ -28,7 +28,9 @@
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = n => Math.round(+n || 0).toLocaleString('ja-JP');
-  const note = m => { try { if (typeof toast === 'function') { toast(m); return; } const t = document.getElementById('toast'); if (t) { t.textContent = m; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (e) { /* なし */ } };
+  // 第4.266版：フレンドの 画面が 開いて いる ときは、画面の 中（.frtoast）に 出す（前は アプリの 下の 知らせ〈#toast〉に 出して、フレンドの 画面の 後ろに かくれて 見えなかった）
+  const note = m => { try { const fo = document.getElementById('frOv'), ft = fo && fo.querySelector('.frtoast'); if (ft) { ft.textContent = m; ft.hidden = false; ft.style.animation = 'none'; void ft.offsetWidth; ft.style.animation = ''; clearTimeout(ft._tm); ft._tm = setTimeout(() => { ft.hidden = true; }, 2600); return; }
+    if (typeof toast === 'function') { toast(m); return; } const t = document.getElementById('toast'); if (t) { t.textContent = m; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (e) { /* なし */ } };
   const clockNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) { /* なし */ } return Date.now(); };
   const slotNow = () => C.slotOf(clockNow());
   const vis = () => document.visibilityState !== 'hidden';
@@ -80,9 +82,10 @@
 
   // ---------- アプリ（Friend.swift）----------
   const nat = (op, p) => { const N = window.TengelNative; if (!N || typeof N.call !== 'function') return Promise.resolve({ ok: false, why: 'none' }); return Promise.resolve(N.call('friend', Object.assign({ op }, p || {}))).catch(() => ({ ok: false, why: 'call' })); };
-  const P = { on: false, key: null, peers: new Map(), near: new Map(), look: false, sweepTo: 0, sweepWhy: '', sweepDone: new Set(), sweepMsg: '', conn: null, queue: [], done: new Map(), ask: null, slotT: 0, sweepT: 0, tel: '', telT: 0, addMsg: '' };
+  const P = { on: false, key: null, peers: new Map(), near: new Map(), look: false, sweepTo: 0, sweepWhy: '', sweepDone: new Set(), sweepMsg: '', conn: null, queue: [], done: new Map(), ask: null, slotT: 0, sweepT: 0, tel: '', telT: 0, addMsg: '', room: false };      // room（第4.266版）：カードバトルの 部屋で つながって いる 間
   // 知らせる 中身を 決める（見える 間 だけ）：追加の 画面＝名前（fl）／フレンドが いて お知らせが オン（または 更新中）＝合図（fb）／ほか＝止める
   function radio() {
+    if (P.room) return;      // 第4.266版：カードバトルの 部屋で つながって いる 間は 知らせる・さがすを かえない（部屋が 終わったら roomState が また 呼ぶ）
     clearTimeout(P.slotT); P.slotT = 0;
     let info = null;
     if (vis() && P.look && S.me.name) info = { k: 'fl', n: S.me.name, v: '1' };
@@ -98,9 +101,19 @@
   document.addEventListener('tengel:native', e => {
     const d = e.detail || {};
     if (d.name === 'friend') onNative(d.payload || {});
-    // 15:01「・近況のお知らせ・カードバトル この二つのローカル通信で、常に更新できたらベスト！」：カードバトルの 部屋で つながったら、しばらく 近くの フレンドと 近況を 交換
-    else if (d.name === 'room' && d.payload && d.payload.ev === 'state' && d.payload.state === 'connected' && S.friends.length) startSweep('cb', SWEEP_CB);
+    // 15:01「・近況のお知らせ・カードバトル この二つのローカル通信で、常に更新できたらベスト！」：カードバトルの 部屋が 終わったら、しばらく 近くの フレンドと 近況を 交換
+    else if (d.name === 'room' && d.payload && d.payload.ev === 'state') roomState(String(d.payload.state || ''));
   });
+  // 第4.266版（まさちゃん 2026/12/06 01:57「カードバトル部屋作ってやると、部屋は入れるのにすぐに接続切れちゃう」）：前は 部屋で つながった とたんに、同じ 2台の 間で
+  //   フレンドの つながり（2つめ）を 作って 近況を 交換 → 切る、を して いた（知らせる・さがすも 入れかえ）。これで 部屋の つながりが 切れる ことが ある ので、
+  //   部屋で つながって いる 間（P.room）は フレンドの 知らせ・さがす・つなぐを しない。部屋が 終わったら（自分で 閉じた 'closed'・切れた 'idle'）近況を 交換
+  function roomState(s) {
+    if (s === 'connected') { P.room = true; return; }
+    if ((s === 'closed' || s === 'idle') && P.room) {
+      P.room = false;
+      if (S.friends.length) startSweep('cb', SWEEP_CB); else radio();
+    }
+  }
   function onNative(p) {
     if (p.ev === 'peer') onPeer(String(p.id || ''), p.info);
     else if (p.ev === 'lost') onLost(String(p.id || ''));
@@ -139,7 +152,7 @@
   function sendMsg(o) { return nat('send', { data: JSON.stringify(o) }); }
   async function callUp(fid, cb) {
     const f = friendOf(fid), nz = P.near.get(fid);
-    if (!f || !nz || P.conn) return false;
+    if (!f || !nz || P.conn || P.room) return false;
     const c = { kind: 'up', role: 'out', id: nz.id, fid, cb };
     connStart(c, T_CONN);
     const r = await nat('call', { id: nz.id, ctx: JSON.stringify(C.upCtx(S.me, f, slotNow())) });
@@ -147,7 +160,7 @@
     return true;
   }
   async function callReg(id) {
-    const p = P.peers.get(id); if (!p || P.conn || !S.me.name) return;
+    const p = P.peers.get(id); if (!p || P.conn || P.room || !S.me.name) return;
     if (S.friends.length >= C.MAX) { P.addMsg = `フレンドは ${C.MAX}人まで だよ`; paintLook(); return; }
     const c = { kind: 'reg', role: 'out', id, name: C.clean(p.info.n, C.NAME_MAX), ph: C.rand(16) };
     P.addMsg = `${c.name}さんに 申しこんで いるよ…（相手が「フレンドになる」を 押すと 登録）`;
@@ -160,7 +173,7 @@
     if (!q) { nat('answer', { id, ok: false }); return; }
     if (q.t === 'up') {
       const f = C.checkUp(q, S.friends, slotNow());
-      if (!f || !vis() || !(S.near || P.sweepTo > Date.now())) { nat('answer', { id, ok: false }); return; }
+      if (!f || !vis() || P.room || !(S.near || P.sweepTo > Date.now())) { nat('answer', { id, ok: false }); return; }      // 第4.266版：部屋で 対戦中は 受けない
       let keep = null;
       if (P.conn) {
         const c = P.conn;
@@ -246,7 +259,7 @@
   }
   function enqueue(fid) { if (!P.queue.includes(fid)) P.queue.push(fid); nextInQueue(); }
   function nextInQueue() {
-    if (P.conn) return;
+    if (P.conn || P.room) return;      // 第4.266版：部屋で 対戦中は つながない（部屋が 終わったら startSweep から）
     while (P.queue.length) {
       const fid = P.queue.shift();
       if (!P.near.has(fid) || P.sweepDone.has(fid) && P.sweepTo > Date.now()) continue;
@@ -303,7 +316,16 @@
       + '#frOv .frreq{padding:8px 2px;border-top:1px solid var(--line)}#frOv .frreq>div:first-child{display:flex;align-items:baseline;gap:8px}#frOv .frreq b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
       + '#frOv .frreq small{flex:none;font-size:11px;color:var(--muted)}#frOv .frreq .frbtns{margin-top:6px}#frOv .frreq .frbtns .btn{flex:0 1 auto;padding:6px 10px;font-size:13px}'
       + '#frOv .frmore{display:block;margin:10px 0 0;padding:6px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;-webkit-tap-highlight-color:transparent;cursor:pointer}'
-      + '#frOv .frrow .nt{flex:none;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid currentColor;color:var(--muted)}';
+      + '#frOv .frrow .nt{flex:none;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid currentColor;color:var(--muted)}'
+      // 第4.266版：名前の 保存（ボタン：保存 → 保存したよ ✓〈はねる〉→ 保存ずみ ✓・名前の 枠が 緑に 光る・下の 一言）と 画面の 中の 知らせ
+      + '#frOv .frme input#frName{flex:1 1 104px}#frOv .frme .btn.frsave{flex:none;box-sizing:border-box;min-width:7.6em;padding-left:10px;padding-right:10px;font-size:14px;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}#frOv .frme .btn.frsave.ok{background:var(--ok,#17784A);border-color:var(--ok,#17784A);color:var(--ok-bg,#fff)}'
+      + '#frOv .frme .btn.frsave.done{color:var(--ok,#17784A);border-color:var(--ok,#17784A)}#frOv .frme .btn.frsave.pop{animation:frPop .55s cubic-bezier(.2,1.5,.4,1)}@keyframes frPop{0%{transform:scale(.88)}55%{transform:scale(1.1)}100%{transform:scale(1)}}'
+      + '#frOv .frme input.ok{border-color:var(--ok,#17784A)}#frOv .frme input.glow{animation:frGlow 1.5s ease-out}@keyframes frGlow{0%{box-shadow:0 0 0 0 rgba(46,170,98,.6)}100%{box-shadow:0 0 0 12px rgba(46,170,98,0)}}'
+      + '#frOv .frnmh{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}#frOv .frnmh.ok{color:var(--ok,#17784A);font-weight:700}#frOv .frnmh.todo{color:var(--warn,#A14E06);font-weight:700}'
+      + '#frOv .frtoast{position:fixed;left:50%;bottom:calc(28px + var(--sab,0px));z-index:7;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:9px 16px;border-radius:18px;'
+      + 'background:var(--night);color:var(--night-ink);font-size:13.5px;box-shadow:0 6px 24px rgba(0,0,0,.25);pointer-events:none;animation:frToast .25s ease-out}#frOv .frtoast[hidden]{display:none}'
+      + '@keyframes frToast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}'
+      + '@media (prefers-reduced-motion:reduce){#frOv .frme .btn.frsave.pop,#frOv .frme input.glow,#frOv .frtoast{animation:none}}';
     document.head.appendChild(st);
   }
 
@@ -371,14 +393,14 @@
     css();
     ov = document.createElement('div'); ov.id = 'frOv'; ov.className = 'tgov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'フレンド');
     ov.innerHTML = `<div class="msh"><h2>${ICON}フレンド</h2><span class="msn"></span><button class="btn" type="button" data-fr="close">閉じる</button></div>`
-      + '<div class="msb" id="frBody"></div><div class="frask" hidden id="frAsk"></div>';
+      + '<div class="msb" id="frBody"></div><div class="frask" hidden id="frAsk"></div><div class="frtoast" role="status" aria-live="polite" hidden></div>';
     ov.addEventListener('click', onClick);
     ov.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);      // 絵が ない（CI など）：かくす
     ov.addEventListener('keydown', e => {
       if (e.key === 'Enter' && e.target && e.target.id === 'frName') { e.preventDefault(); saveName(); }
       if (e.key === 'Enter' && e.target && e.target.id === 'frCode' && NET) { e.preventDefault(); NET.input(e.target.value); const b = $('[data-fn=send]', ov); if (b && !b.disabled) NET.click(b); }
     });
-    ov.addEventListener('input', e => { if (e.target && e.target.id === 'frCode' && NET) NET.input(e.target.value); });
+    ov.addEventListener('input', e => { if (e.target && e.target.id === 'frCode' && NET) NET.input(e.target.value); if (e.target && e.target.id === 'frName') { P.nameDraft = e.target.value; nameUi(false); } });
     prevFocus = document.activeElement;
     document.documentElement.classList.add('mson'); document.body.appendChild(ov);
     paintOv(); paintNear();
@@ -388,7 +410,7 @@
   function close() {
     if (!ov) return;
     if (P.look) { P.look = false; P.addMsg = ''; if (P.ask) { nat('answer', { id: P.ask.id, ok: false }); P.ask = null; } radio(); }
-    ov.remove(); ov = null; if (!$('.tgov')) document.documentElement.classList.remove('mson'); paintNear();
+    ov.remove(); ov = null; P.nameDraft = null; clearTimeout(P.nameT); if (!$('.tgov')) document.documentElement.classList.remove('mson'); paintNear();
     const b = $('#frBtn'); if (b && b.focus) b.focus({ preventScroll: true }); else if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
     prevFocus = null;
   }
@@ -443,8 +465,8 @@
         + `<p class="frmsg">${esc(P.addMsg)}</p><div class="frbtns"><button class="btn" type="button" data-fr="addoff">追加を おわる</button></div></div>`;
     }
     h += '<div class="card setsec"><h2>あなた</h2>'
-      + `<div class="frme"><input id="frName" type="text" maxlength="24" autocomplete="off" placeholder="名前（12文字まで）" value="${esc(typing != null ? typing : S.me.name)}"><button class="btn" type="button" data-fr="name">保存</button></div>`
-      + `<p class="small muted" style="margin:6px 0 0">フレンドに 見せる 名前だよ（本名は 入れないでね）。</p>`
+      + `<div class="frme"><input id="frName" type="text" maxlength="24" autocomplete="off" placeholder="名前（12文字まで）" value="${esc(typing != null ? typing : P.nameDraft != null ? P.nameDraft : S.me.name)}"><button class="btn frsave" type="button" data-fr="name">保存</button></div>`
+      + `<p class="frnmh" id="frNameHint" aria-live="polite">フレンドに 見せる 名前だよ（本名は 入れないでね）。</p>`
       + `<div class="frbtns"><button class="btn primary" type="button" data-fr="add"${P.look ? ' disabled' : ''}>フレンドを追加</button><button class="btn primary" type="button" data-fr="sweep"${!S.friends.length || sweeping ? ' disabled' : ''}>近くのフレンドの近況を更新する</button></div>`
       + `<p class="frmsg" id="frSweepMsg">${esc(sweeping || P.sweepMsg ? P.sweepMsg : nearN ? `近くに フレンドが ${nearN}人 いるよ` : '')}</p></div>`;
     if (NET) h += NET.cardHtml();      // 第4.262版：ネットの フレンド
@@ -467,8 +489,9 @@
         : '<li>離れて いる フレンドとは 更新できないよ（最後に 更新した ときの まま）。</li>')
       + '<li>一度 見せた 情報は、相手の iPhone に 残るよ。</li>'
       + '<li>的中・払戻は 自分で 入れる 数字だよ。ランキングに ごほうびは ないよ（楽しむ だけ）。</li>'
-      + '<li>カードバトルの 部屋で フレンドと つながった ときも、近況を 交換するよ。</li></ul></div>';
+      + '<li>カードバトルの 部屋で フレンドと 対戦した 後も、近況を 交換するよ（対戦中は 交換しないよ）。</li></ul></div>';
     b.innerHTML = h; b.scrollTop = keep;
+    nameUi(false);      // 第4.266版：名前の ボタン・一言（保存ずみ か まだ か）
     if (typing != null) { const n2 = $('#frName', ov); if (n2) { n2.focus({ preventScroll: true }); try { n2.setSelectionRange(n2.value.length, n2.value.length); } catch (e) { /* なし */ } } }
     if (cdFocus) { const c2 = $('#frCode', ov); if (c2) { c2.focus({ preventScroll: true }); try { c2.setSelectionRange(c2.value.length, c2.value.length); } catch (e) { /* なし */ } } }
     paintAsk();
@@ -488,7 +511,25 @@
     const i = $('#frName', ov); if (!i) return;
     const n = C.clean(i.value, C.NAME_MAX);
     if (!n) { note('名前を 入れてね（12文字まで）'); return; }
-    S.me.name = n; save(); i.blur(); note('名前を 保存したよ'); radio(); paintOv(); if (NET) NET.changed();
+    S.me.name = n; P.nameDraft = null; P.nameAt = Date.now(); save(); i.blur(); note('✓ 名前を 保存したよ'); radio(); paintOv(); nameUi(true); if (NET) NET.changed();
+    clearTimeout(P.nameT); P.nameT = setTimeout(() => nameUi(false), NAME_FX_MS + 50);
+  }
+  // 第4.266版（まさちゃん 2026/12/06 01:59「自分の名前の保存ができているのか分かりにくいから、分かりやすく演出出して！」）：
+  //   保存した → ボタンが 緑の「保存したよ ✓」（ぽんと はねる）・名前の 枠が 緑に 光る・下に「「名前」で 保存したよ！…」・画面の 中に「✓ 名前を 保存したよ」（2.6秒）→「保存ずみ ✓」。
+  //   保存した 名前と ちがう 字を 入れて いる 間は「保存」（目立つ 色）と「まだ 保存して いないよ」。書きかけは 画面を 書き直しても 消さない（P.nameDraft）
+  const NAME_FX_MS = 2600;
+  function nameUi(fx) {
+    if (!ov) return;
+    const i = $('#frName', ov), b = $('[data-fr=name]', ov), h = $('#frNameHint', ov); if (!i || !b || !h) return;
+    const v = C.clean(i.value, C.NAME_MAX), same = !!v && v === S.me.name, just = same && P.nameAt && Date.now() - P.nameAt < NAME_FX_MS;
+    const k = just ? 'ok' : same ? 'done' : 'todo', draft = !same && !!v;
+    b.textContent = k === 'ok' ? '保存したよ ✓' : k === 'done' ? '保存ずみ ✓' : '保存';
+    b.className = 'btn frsave ' + (k === 'todo' ? 'primary' : k) + (fx ? ' pop' : '');
+    b.setAttribute('aria-label', k === 'todo' ? '名前を 保存する' : `名前「${S.me.name}」は 保存ずみ`);
+    i.classList.toggle('ok', same);
+    if (fx) { i.classList.remove('glow'); void i.offsetWidth; i.classList.add('glow'); }
+    h.className = 'frnmh' + (k === 'ok' ? ' ok' : draft ? ' todo' : '');
+    h.textContent = k === 'ok' ? `「${S.me.name}」で 保存したよ！ フレンドには この 名前で 見えるよ` : draft ? 'まだ 保存して いないよ（「保存」を 押してね）' : 'フレンドに 見せる 名前だよ（本名は 入れないでね）。';
   }
   function setNear(on) { S.near = !!on; save(); radio(); paintAll(); note(on ? '近くの フレンドの お知らせを オンに したよ' : '近くの フレンドの お知らせを オフに したよ（近くの フレンドを さがさないよ）'); }
   function onClick(e) {

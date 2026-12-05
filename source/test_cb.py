@@ -1550,7 +1550,9 @@ try:
         shot(gp, 'cb_room_coin_lose')
         gp.locator('#cbOv .cbend [data-cb=menu]').click(); gp.wait_for_timeout(200)
         pg.wait_for_function("() => CBApp._t.modOn() && /部屋を 出たよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000)
-        check(pg.evaluate(COINS) == [13, None] and 'バトルコイン' not in pg.locator('#cbOv .cbmod').inner_text(), '終わった 後に 相手が 出ても、コインは 変わらない')
+        lv = pg.evaluate("() => ({ end: !!document.querySelector('#cbOv .cbend'), g: (document.querySelector('#cbOv .cbend .gift') || {}).textContent, g2: (document.querySelector('#cbOv .cbend .gift2') || {}).textContent, again: (document.querySelector('#cbOv .cbend [data-cb=again]') || {}).disabled, t: document.querySelector('#cbOv .cbmod').innerText })")
+        check(pg.evaluate(COINS) == [13, None] and lv['end'] and lv['g'] == eh['g'] and lv['g2'] == '友達が 部屋を 出たよ（もう 1回は できないよ）' and lv['again'] and 'もらったよ' not in lv['t'] and '戻ったよ' not in lv['t'],
+              f'終わった 後に 相手が 出ても、コインは 変わらない（第4.266版：結果の 画面の まま 下に「{lv["g2"]}」・もう 1回は 押せない）')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
         # とちゅうで やめた 人の 参加コインは もどらない・相手は 獲得コインを もらう
         gp.evaluate("() => { CBApp._t.state.coin = 4; }")
