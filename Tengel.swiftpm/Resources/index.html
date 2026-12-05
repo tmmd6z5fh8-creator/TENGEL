@@ -15245,7 +15245,7 @@ window.__BCP={"items":{"toast":{"k":"hit","st":[[1,"toast1"],[2,"toast2"],[3,"to
   function take() {
     close();
     return receive().then(function (day) {
-      if (day >= 0) toast('🎁 ' + NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚 を 受け取ったよ');
+      if (day >= 0) toast(NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚 を 受け取ったよ');      
       return day;
     });
   }
