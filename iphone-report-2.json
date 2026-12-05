@@ -1,0 +1,125 @@
+{
+ "phase": 2,
+ "device": "iphone",
+ "basic": {
+  "href": "tengel://localhost/index.html",
+  "secure": true,
+  "native": true,
+  "info": {
+   "version": "1.0",
+   "build": "20261205.2",
+   "device": "phone"
+  },
+  "bridge": true,
+  "memOnly": "",
+  "races": 290,
+  "bets": 1,
+  "sw": false,
+  "ls": true,
+  "clipboard": true,
+  "ver": "",
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+  "w": 402,
+  "h": 812,
+  "dpr": 3,
+  "dark": false,
+  "safeTop": "0px",
+  "safeBottom": "34px"
+ },
+ "persist": {
+  "bets": 1,
+  "ids": [
+   "20261010-v-08"
+  ],
+  "form": true
+ },
+ "wallet": {
+  "total": 8500,
+  "balance": {
+   "total": 8500,
+   "paid_sub": 0,
+   "paid_pack": 0,
+   "free": 8500,
+   "lots": [],
+   "lost": 0,
+   "nextExpire": null,
+   "paidIn": 0,
+   "freeIn": 8500,
+   "used": {
+    "paid_sub": 0,
+    "paid_pack": 0,
+    "free": 0
+   }
+  },
+  "events": [
+   "gift-first:8000",
+   "unlock-theme:sunset:0",
+   "login-2026-12-05:500",
+   "unlock-toy:cb:0"
+  ],
+  "counted": 0,
+  "gift": {
+   "ok": false,
+   "error": "error:-34018"
+  },
+  "zoom": {
+   "zoom": 1,
+   "pinch": true
+  },
+  "viewport": "width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=3",
+  "gate": "splash"
+ },
+ "clock": {
+  "a": {
+   "proc": "10B156AF-8B26-48C3-A3E0-F0A18372E43A",
+   "dev": "",
+   "wall": 1796454294183.372,
+   "mono": 1953484.9279583332,
+   "boot": "D7854CC9-3E20-4893-AB55-3D05D3E35A3A"
+  },
+  "b": {
+   "proc": "10B156AF-8B26-48C3-A3E0-F0A18372E43A",
+   "dev": "",
+   "wall": 1796454294588.648,
+   "mono": 1953890.203625,
+   "boot": "D7854CC9-3E20-4893-AB55-3D05D3E35A3A"
+  },
+  "js": [
+   1796454294183,
+   1796454294183
+  ],
+  "has": true,
+  "how": "ok",
+  "st": {
+   "v": 1,
+   "dev": "",
+   "boot": "D7854CC9-3E20-4893-AB55-3D05D3E35A3A",
+   "proc": "10B156AF-8B26-48C3-A3E0-F0A18372E43A",
+   "mono": 1954296.1353333332,
+   "t": 1796454294811.5771,
+   "tB": 1796453067514.4287,
+   "mB": 726998.9869583333,
+   "hi": 1796454294811.5771,
+   "u": 0,
+   "nv": 1796453067514.4287
+  },
+  "diff": -183,
+  "net": {
+   "rt": 399.6955833332613,
+   "why": "",
+   "mono": 1954091.0067916666,
+   "ok": true,
+   "t": 1796454295500
+  },
+  "netDiff": 507,
+  "netTries": 1,
+  "sure": true
+ },
+ "autobackup": {
+  "n": 1,
+  "at": "2026-12-05T07:04:53.323Z"
+ },
+ "deleteDB": "ok",
+ "errors": [],
+ "at": "2026-12-05T07:04:57.514Z"
+}

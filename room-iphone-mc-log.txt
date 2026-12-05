@@ -1,0 +1,100 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-05 07:48:53.308 Df テンゲル[86271:3c082] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Start advertising peer [tengel-cc74e1f6,0C026144] type [_tengel-cb._tcp].
+2026-12-05 07:50:07.629 Df テンゲル[86271:3c312] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Received dict [{
+    MCNearbyServiceInviteContextKey = {length = 4, bytes = 0x32363630};
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 1;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x9a44bb8f0c0261440f74656e67656c2d6363373465316636};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0xb97def9ff93066e80f74656e67656c2d3666356338366361};
+}] from peer [tengel-6f5c86ca,793066E8].
+2026-12-05 07:50:07.791 Df テンゲル[86271:3ca6a] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Sending dictionary {
+    MCNearbyServiceAcceptInviteKey = 1;
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... a55a0000 00801240 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 2;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0xb97def9ff93066e80f74656e67656c2d3666356338366361};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0x9a44bb8f0c0261440f74656e67656c2d6363373465316636};
+} to peer tengel-6f5c86ca,793066E8.
+2026-12-05 07:50:08.124 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Received dict [{
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... b55a0000 00801140 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 3;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x9a44bb8f0c0261440f74656e67656c2d6363373465316636};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0xb97def9ff93066e80f74656e67656c2d3666356338366361};
+}] from peer [tengel-6f5c86ca,793066E8].
+2026-12-05 07:50:08.126 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Got invite connect [{
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... b55a0000 00801140 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 3;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x9a44bb8f0c0261440f74656e67656c2d6363373465316636};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0xb97def9ff93066e80f74656e67656c2d3666356338366361};
+}] from peer [tengel-6f5c86ca,793066E8].
+2026-12-05 07:50:09.402 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Stop advertising peer [tengel-cc74e1f6,0C026144] type [_tengel-cb._tcp].
+2026-12-05 07:50:20.866 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Start discovering services of type [_tengel-cb._tcp].
+2026-12-05 07:50:20.866 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Stop discovering services of type [_tengel-cb._tcp].
+2026-12-05 07:50:20.888 Df テンゲル[86271:3ca27] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Start discovering services of type [_tengel-cb._tcp].
+2026-12-05 07:50:20.908 Df テンゲル[86271:3ca6a] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Start advertising peer [tengel-fb7269e8,6762C58A] type [_tengel-cb._tcp].
+2026-12-05 07:50:22.454 Df テンゲル[86271:3ca6a] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Sending dictionary {
+    MCNearbyServiceInviteContextKey = {length = 63, bytes = 0x7b227422 3a227265 71222c22 76223a31 ... 39343139 3361227d };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 1;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0xc9da17172f1c9e170f74656e67656c2d6438346235316362};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0x1f920e4de762c58a0f74656e67656c2d6662373236396538};
+} to peer tengel-d84b51cb,2F1C9E17.
+2026-12-05 07:50:22.581 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Received dictionary [{
+    MCNearbyServiceAcceptInviteKey = 1;
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... 675a0000 00801240 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 2;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x1f920e4de762c58a0f74656e67656c2d6662373236396538};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0xc9da17172f1c9e170f74656e67656c2d6438346235316362};
+}] from peer [tengel-d84b51cb,2F1C9E17].
+2026-12-05 07:50:22.581 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Got invite response [{
+    MCNearbyServiceAcceptInviteKey = 1;
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... 675a0000 00801240 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 2;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x1f920e4de762c58a0f74656e67656c2d6662373236396538};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0xc9da17172f1c9e170f74656e67656c2d6438346235316362};
+}] from peer [tengel-d84b51cb,2F1C9E17].
+2026-12-05 07:50:22.587 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Sending dictionary {
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... 455a0000 00801140 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 3;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0xc9da17172f1c9e170f74656e67656c2d6438346235316362};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0x1f920e4de762c58a0f74656e67656c2d6662373236396538};
+} to peer tengel-d84b51cb,2F1C9E17.
+2026-12-05 07:50:22.767 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Stop advertising peer [tengel-fb7269e8,6762C58A] type [_tengel-cb._tcp].
+2026-12-05 07:50:22.768 Df テンゲル[86271:3c312] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Stop discovering services of type [_tengel-cb._tcp].
+2026-12-05 07:50:22.788 Df テンゲル[86271:3ca69] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Start discovering services of type [_tengel-cb._tcp].
+2026-12-05 07:50:22.805 Df テンゲル[86271:3ca27] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Start advertising peer [tengel-cf6de88b,4A593DD8] type [_tengel-cb._tcp].
+2026-12-05 07:50:24.882 Df テンゲル[86271:3ca6a] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Received dict [{
+    MCNearbyServiceInviteContextKey = {length = 83, bytes = 0x7b227422 3a227570 222c2276 223a312c ... 36346463 3036227d };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 1;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x67174c0cca593dd80f74656e67656c2d6366366465383862};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0x46e6035100c8d4ab0f74656e67656c2d6130353837663964};
+}] from peer [tengel-a0587f9d,00C8D4AB].
+2026-12-05 07:50:24.903 Df テンゲル[86271:3ca6a] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Sending dictionary {
+    MCNearbyServiceAcceptInviteKey = 1;
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... 875a0000 00801240 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 2;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x46e6035100c8d4ab0f74656e67656c2d6130353837663964};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0x67174c0cca593dd80f74656e67656c2d6366366465383862};
+} to peer tengel-a0587f9d,00C8D4AB.
+2026-12-05 07:50:24.916 Df テンゲル[86271:3ca6a] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Received dict [{
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... 715a0000 00801140 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 3;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x67174c0cca593dd80f74656e67656c2d6366366465383862};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0x46e6035100c8d4ab0f74656e67656c2d6130353837663964};
+}] from peer [tengel-a0587f9d,00C8D4AB].
+2026-12-05 07:50:24.917 Df テンゲル[86271:3ca6a] [com.apple.multipeerconnectivity:MCNearbyServiceAdvertiser] Got invite connect [{
+    MCNearbyServiceConnectionDataKey = {length = 57, bytes = 0x80010039 110940a8 c0fe8000 00000000 ... 715a0000 00801140 };
+    MCNearbyServiceInviteIDKey = 0;
+    MCNearbyServiceMessageIDKey = 3;
+    MCNearbyServiceRecipientPeerIDKey = {length = 24, bytes = 0x67174c0cca593dd80f74656e67656c2d6366366465383862};
+    MCNearbyServiceSenderPeerIDKey = {length = 24, bytes = 0x46e6035100c8d4ab0f74656e67656c2d6130353837663964};
+}] from peer [tengel-a0587f9d,00C8D4AB].
+2026-12-05 07:52:10.752 Df log[89923:0] [com.apple.log:] log run noninteractively, parent: 69510 (launchd_sim), args: 'log' 'show' '--last' '8m' '--style' 'compact' '--predicate' 'subsystem CONTAINS "MultipeerConnectivity" OR eventMessage CONTAINS[c] "MCNearby" OR eventMessage CONTAINS[c] "local network" OR eve

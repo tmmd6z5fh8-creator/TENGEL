@@ -1,0 +1,51 @@
+{
+ "phase": 7,
+ "device": "ipad",
+ "host": false,
+ "evs": [
+  "peer:fl",
+  "invite:",
+  "state:connecting",
+  "state:connected",
+  "data",
+  "data",
+  "data",
+  "lost:",
+  "state:idle",
+  "peer:fb",
+  "state:connecting",
+  "state:connected",
+  "data",
+  "data"
+ ],
+ "t0": 1796457020248,
+ "api": "object",
+ "pill": true,
+ "ov": true,
+ "look": true,
+ "asked": true,
+ "reg": true,
+ "friend": {
+  "name": "あいふぉん",
+  "keys": [
+   "at",
+   "fid",
+   "fig",
+   "name",
+   "oshi",
+   "quest",
+   "rec",
+   "streak",
+   "v"
+  ],
+  "up1": 1796457022655
+ },
+ "msReg": 2476,
+ "sweepBtn": true,
+ "upd": true,
+ "msUpd": 5756,
+ "near": 1,
+ "text": "近くの フレンドを さがして いるよ…（相手も「近くのフレンドの近況を更新する」を 押してね）",
+ "errors": [],
+ "at": "2026-12-05T07:50:26.005Z"
+}
