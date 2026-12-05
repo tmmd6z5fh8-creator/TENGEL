@@ -2983,6 +2983,9 @@ const CBApp = (() => {
   let fin = false, ends = [];
   
   let mySets = 0;
+  
+  
+  let gone = '';
   function onEv(u) {
     if (qRun && u && u.view && u.view.my && u.view.my.gem) qRun.gu = u.view.my.gem.used.slice();      
     (u && u.ev || []).forEach(x => {
@@ -2993,7 +2996,7 @@ const CBApp = (() => {
   }
   const WHO = () => (match && match.kind === 'cpu' ? (qRun ? QUEST[qRun.lv - 1].s : 'コンピュータ') : '友達');      
   function startMatch(m) {
-    GEN += 1; match = m; V = null; queue = []; pumping = false; mode = { k: 'idle' }; busy = false; lock = false; ended = false; dealHold = false; fin = false; ends = [];
+    GEN += 1; match = m; V = null; queue = []; pumping = false; mode = { k: 'idle' }; busy = false; lock = false; ended = false; dealHold = false; fin = false; ends = []; gone = '';
     FL.clear();      
     tlStart();       
     m.onUpdate = u => { if (match === m) onEv(u); queue.push(u); pump(); };
@@ -3026,8 +3029,13 @@ const CBApp = (() => {
     if (s === 'ready') { opPre(); return; }            
     if (s === 'joined') return;
     if (s === 'stake') return joinAsk();
+    if ((s === 'bye' || s === 'lost') && fin && match.kind !== 'cpu' && !qRun) {      
+      gone = s === 'bye' ? WHO() + 'が 部屋を 出たよ' : 'つながりが 切れたよ';
+      if (ended) goneNote();
+      return;
+    }
     const playing = !ended && !fin && !!V;      
-    const why = s === 'bye' ? WHO() + 'が 部屋を 出たよ' : s === 'ver' ? 'アプリの 版が 違うので 対戦できないよ。\n2人とも 新しい 版に してね' : s === 'bad' ? '相手から 正しくない 知らせが 届いた ので、\n対戦を 終わったよ' : 'つながりが 切れたよ';      
+    const why = s === 'bye' ? WHO() + 'が 部屋を 出たよ' : s === 'ver' ? 'アプリの 版が 違うので 対戦できないよ。\n2人とも 新しい 版に してね' : s === 'bad' ? '相手から 正しくない 知らせが 届いた ので、\n対戦を 終わったよ' : 'つながりが 切れたよ。\n2人が 同じ Wi‑Fi に つないで いると 切れにくいよ';      
     
     
     
@@ -3916,6 +3924,7 @@ const CBApp = (() => {
     se(x.res === 'win' ? 'fanfare' : x.res === 'lose' ? 'over' : 'even');
     modal(`<h3 class="gold">${head}</h3><div class="sc">${x.wins[0]} － ${x.wins[1]}<small>あなた － ${esc(WHO())}（勝った 数）${x.early ? `<br>${x.early}ターン目で 決着！` : ''}</small></div><div class="gift"></div><div class="gift2" style="min-height:20px;font-size:12.5px;color:#d9c08c"></div>`
       + '<div class="col"><button type="button" class="cbb" data-cb="again">もう 1回</button><button type="button" class="cbb dk" data-cb="menu">メニューへ</button></div>', 'cbend');
+    goneNote();      
     const no = gameNo, r = await (ends.shift() || settle(x.res)), g = $('.cbend .gift');      
     if (!g || no !== gameNo) return;
     
@@ -3945,9 +3954,17 @@ const CBApp = (() => {
     
     const k = match && match.stake;
     if (k && k.e > 0 && st.coin < k.e) { const ab = $('.cbend [data-cb=again]'), g2 = $('.cbend .gift2'); if (ab) ab.disabled = true; if (g2) g2.textContent = `バトルコインが 足りない ので、もう 1回は できないよ`; }
+    goneNote();      
+  }
+  
+  function goneNote() {
+    if (!gone) return;
+    const g2 = $('.cbend .gift2'), b = $('.cbend [data-cb=again]');
+    if (b) b.disabled = true;
+    if (g2) g2.textContent = gone + '（もう 1回は できないよ）';
   }
   function again() {
-    if (!match || !ended) return;
+    if (!match || !ended || gone) return;
     if (match.stake && match.stake.e > 0 && st.coin < match.stake.e) return;      
     const g2 = $('.cbend .gift2'), b = $('.cbend [data-cb=again]');
     if (match.kind !== 'cpu') { if (b) b.disabled = true; if (g2) g2.textContent = `${WHO()}を 待って いるよ…`; }
@@ -3957,7 +3974,7 @@ const CBApp = (() => {
   function leave(count) {
     const m = match; match = null; queue = []; GEN += 1;      
     if (m) { if (count && !ended && !fin && V && !qRun) { st.lose += 1; st.streak = 0; if (m.kind === 'cpu') st.cps = 0; msRoll(); st.ms[msKind(m)] = 0; save(); } try { m.leave(); } catch (e) {   } }      
-    fin = false; ends = [];
+    fin = false; ends = []; gone = '';
     if (st && st.stake) { st.stake = null; save(); }      
     if (st && st.ms && st.ms.live) { st.ms.live = ''; save(); }      
     V = null; ended = false; closeMod();

@@ -1,5 +1,6 @@
 import Foundation
 import MultipeerConnectivity
+import UIKit
 
 // 馬カードバトルの「部屋」（第4.176版・まさちゃん 2026/11/15 21:54「部屋を作成して、友達と対戦」）
 //  ・近くに いる iPhone どうしが 直接 つながる（Apple の MultipeerConnectivity：Wi‑Fi・Bluetooth）。サーバーは 使わない・インターネットにも 出ない
@@ -12,9 +13,19 @@ import MultipeerConnectivity
 //  ・Package.swift の capabilities に .localNetwork（説明の 文と Bonjour の 名前 _tengel-cb._tcp／_udp）が いる（はじめて 使う ときに iOS が「ローカルネットワーク」の 確認を 出す）
 //  ・MultipeerConnectivity の 返事は いろいろな スレッドに 来る → つなぎ役（RoomLink）が 自分の 鍵（NSLock）で 守って、
 //    アプリ（メイン）には 文字と 数だけ の できごと（RoomEvent：Sendable）を 渡す（Swift 6 の 厳しい チェックでも 通る 形）
+//  ・第4.266版（まさちゃん 2026/12/06 01:57「友達テストで、カードバトル部屋作ってやると、部屋は入れるのにすぐに接続切れちゃう…原因を見つけて改善して！」）：
+//    iPhone どうしが 直接（同じ Wi‑Fi で なく）つながって いる とき、字が 流れない 間（カードを 選んで いる 間・参加コインを 見て いる 間）に
+//    iOS が つながりを 切る ことが ある（iOS 15 から：Apple の 開発者フォーラム「1秒ごとに 合図を 送ると 切れない」）→
+//    ①つながって いる 間は 1秒ごとに 小さな 合図（1バイトの 0：ALIVE）を 送る。届いた 合図は Webの 画面に 渡さない（前の 版の アプリには 字の 形で ない ので 読まれない）
+//    ②つながっても 部屋を 知らせる・さがす のは 止めない（部屋を 閉じる まで：止めた とたんに 直接の つながりの 道〈AWDL〉が 閉じる ことが ある・2人目は 前と 同じく ことわる）
+//    ③自分で 部屋を 閉じた ときも 知らせる（{ ev: "state", state: "closed" }：フレンドの 近況の 交換は 部屋が 終わって から〈friend.js〉）
+//    ④つながって いる 間は 画面を 自動で 消さない（isIdleTimerDisabled：相手の 番を 待って いる 間に 画面が 消えると アプリが うしろに 行って つながりが 切れる）。部屋が 終わったら もどす
 
 /// Bonjour の サービスの 名前（15字まで・小文字と 数字と ハイフン）
 private let roomService = "tengel-cb"
+
+/// 第4.266版：つながって いる 間の 合図（1秒ごと）。対戦の 字（JSON）は「{」で はじまる ので まざらない
+private let roomAlive = Data([0])
 
 /// つなぎ役から アプリ（メイン）へ 渡す できごと
 struct RoomEvent: Sendable {
@@ -34,6 +45,7 @@ final class Room {
     private var link: RoomLink?
     private var serial = 0
     private var state = "idle"
+    private var lastAlive = 0      // 第4.266版：前の 部屋で 届いた 合図の 数（GitHub の Mac の たしかめ：{ op: "state" } の alive）
 
     func handle(_ p: [String: Any]) -> [String: Any] {
         let op = p["op"] as? String ?? ""
@@ -60,16 +72,31 @@ final class Room {
             stop()
             return ["ok": true]
         case "state":
-            return ["ok": true, "state": state]
+            return ["ok": true, "state": state, "alive": link?.aliveHeard ?? lastAlive]
         default:
             return ["ok": false, "why": "op"]
         }
     }
 
     private func stop() {
+        let was = link != nil && state == "connected"
+        if let link {
+            lastAlive = link.aliveHeard
+        }
         link?.stop()
         link = nil
         state = "idle"
+        awake(false)
+        if was {
+            onEvent?(["ev": "state", "state": "closed"])      // 第4.266版：つながって いた 部屋を 自分で 閉じた
+        }
+    }
+
+    /// 第4.266版：部屋で つながって いる 間は 画面を 自動で 消さない
+    private func awake(_ on: Bool) {
+        if UIApplication.shared.isIdleTimerDisabled != on {
+            UIApplication.shared.isIdleTimerDisabled = on
+        }
     }
 
     private func deliver(_ ev: RoomEvent) {
@@ -77,9 +104,16 @@ final class Room {
         switch ev.kind {
         case "state":
             state = ev.text
+            if ev.text == "connected" {
+                awake(true)
+            }
             if ev.text == "idle" {
+                if let link {
+                    lastAlive = link.aliveHeard
+                }
                 link?.stop()
                 link = nil
+                awake(false)
             }
             onEvent?(["ev": "state", "state": ev.text])
         case "data":
@@ -106,6 +140,14 @@ final class RoomLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDele
     private var connected = false
     private var stopped = false
     private var tries = 0
+    private var beat: DispatchSourceTimer?      // 第4.266版：つながって いる 間、1秒ごとに 合図を 送る 時計
+    private var heard = 0                       // 第4.266版：届いた 合図の 数（たしかめ 用）
+
+    var aliveHeard: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return heard
+    }
 
     init(id: Int, room: String, host: Bool, emit: @escaping @Sendable (RoomEvent) -> Void) {
         self.id = id
@@ -159,9 +201,12 @@ final class RoomLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDele
         stopped = true
         let a = advertiser
         let b = browser
+        let t = beat
         advertiser = nil
         browser = nil
+        beat = nil
         lock.unlock()
+        t?.cancel()
         a?.stopAdvertisingPeer()
         a?.delegate = nil
         b?.stopBrowsingForPeers()
@@ -177,6 +222,34 @@ final class RoomLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDele
         if !off {
             emit(RoomEvent(link: id, kind: kind, text: text))
         }
+    }
+
+    // MARK: 第4.266版：つながって いる 間の 合図（1秒ごと）
+
+    private func beatOn() {
+        let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        t.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))
+        t.setEventHandler { [weak self] in
+            self?.pulse()
+        }
+        lock.lock()
+        let use = !stopped && connected && beat == nil
+        if use {
+            beat = t
+        }
+        lock.unlock()
+        t.resume()      // 時計は 動かして から 止める（動かさない まま 手ばなすと アプリが 落ちる）
+        if !use {
+            t.cancel()
+        }
+    }
+
+    private func pulse() {
+        lock.lock()
+        let to = connected && !stopped ? other : nil
+        lock.unlock()
+        guard let to else { return }
+        try? session.send(roomAlive, toPeers: [to], with: .reliable)
     }
 
     // MARK: ホスト（部屋を 作った 人）：入りたい 人が 来た
@@ -228,19 +301,20 @@ final class RoomLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDele
         var out: String?
         var failed = false
         var again: MCNearbyServiceBrowser?
-        var quietA: MCNearbyServiceAdvertiser?
-        var quietB: MCNearbyServiceBrowser?
+        var beatGo = false
+        var beatEnd: DispatchSourceTimer?
         lock.lock()
         if !stopped && other == peerID {
             if state == .connected {
                 connected = true
                 out = "connected"
-                quietA = advertiser      // つながったら もう 知らせない・さがさない
-                quietB = browser
+                beatGo = true            // 第4.266版：合図を 送りはじめる。知らせる・さがすは 部屋を 閉じる まで 止めない（前は ここで 止めて いた）
             } else if state == .notConnected {
                 if connected {
                     connected = false
                     other = nil
+                    beatEnd = beat
+                    beat = nil
                     out = "idle"         // つながって いた のが 切れた
                 } else {
                     other = nil          // つなぐ とちゅうで だめだった：ホストは 次の 人を 待つ・ゲストは もう一度 さがす（5回まで）
@@ -256,8 +330,10 @@ final class RoomLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDele
             }
         }
         lock.unlock()
-        quietA?.stopAdvertisingPeer()
-        quietB?.stopBrowsingForPeers()
+        beatEnd?.cancel()
+        if beatGo {
+            beatOn()
+        }
         if let again {
             again.stopBrowsingForPeers()
             again.startBrowsingForPeers()
@@ -271,6 +347,12 @@ final class RoomLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDele
     }
 
     func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        if data == roomAlive {
+            lock.lock()
+            heard += 1
+            lock.unlock()
+            return      // 第4.266版：つながって いる 間の 合図（Webの 画面には 渡さない）
+        }
         lock.lock()
         let mine = connected && other == peerID
         lock.unlock()
