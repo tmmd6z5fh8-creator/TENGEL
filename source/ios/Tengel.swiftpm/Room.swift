@@ -227,7 +227,7 @@ final class RoomLink: NSObject, MCSessionDelegate, MCNearbyServiceAdvertiserDele
     // MARK: 第4.266版：つながって いる 間の 合図（1秒ごと）
 
     private func beatOn() {
-        let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .userInitiated))      // 混んで いても おくれない 優先度（GitHub の Mac の run 255：低い 優先度では 6秒で 2回 だけ 届いた）
         t.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))
         t.setEventHandler { [weak self] in
             self?.pulse()

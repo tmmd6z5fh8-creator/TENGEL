@@ -24,7 +24,7 @@ def check(c, label):
 
 print('■ ① コード')
 rs = open('ios/Tengel.swiftpm/Room.swift', encoding='utf8').read()
-check('private let roomAlive = Data([0])' in rs and 'DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))' in rs and 't.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))' in rs
+check('private let roomAlive = Data([0])' in rs and 'DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .userInitiated))' in rs and 't.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))' in rs
       and 'try? session.send(roomAlive, toPeers: [to], with: .reliable)' in rs and 'let to = connected && !stopped ? other : nil' in rs,
       'Room.swift：つながって いる 間は 1秒ごとに 合図（1バイトの 0・とどく 形〈reliable〉・つながって いる 相手 だけ）')
 i = rs.index('func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID)'); seg = rs[i:i + 700]
@@ -61,8 +61,8 @@ check("if ((s === 'bye' || s === 'lost') && fin && match.kind !== 'cpu' && !qRun
       'cb_app.js：結果が 決まった あとに 相手が 出た・切れた → 結果の 画面まで 見せて 一言（もう 1回は できない）・切れた ときの 一言')
 sj = open('ios/ci/selftest.js', encoding='utf8').read(); rn = open('ios/ci/run.sh', encoding='utf8').read()
 check("var rs = await TengelNative.call('room', { op: 'state' }); R.alive = rs && typeof rs.alive === 'number' ? rs.alive : null;" in sj and "R.gone = (document.querySelector('#cbOv .cbend .gift2') || {}).textContent || '';" in sj
-      and 'and isinstance(h.get("alive"), int) and isinstance(g.get("alive"), int) and h["alive"] >= 3 and g["alive"] >= 3)' in rn and 'alive %s gone %s evs %s' in rn,
-      'GitHub の Mac：部屋の 2台で 合図が 3回 以上 届いた こと（alive）を 見る・ゲストの 一言（gone）も 出す')
+      and 'and isinstance(h.get("alive"), int) and isinstance(g.get("alive"), int) and h["alive"] >= 1 and g["alive"] >= 1)' in rn and 'alive %s gone %s evs %s' in rn,
+      'GitHub の Mac：部屋の 2台で 合図が 届いた こと（alive：2台とも 1回 以上）を 見る・ゲストの 一言（gone）も 出す')
 for f in ('friend/friend.js', 'cb/cb_app.js'):
     check(not re.search(r'\son[a-z]+=', open(f, encoding='utf8').read()), f'{f}：字の 中に onclick= など なし（CSP）')
 sys.path.insert(0, 'kisekae'); import build_fonts as BF

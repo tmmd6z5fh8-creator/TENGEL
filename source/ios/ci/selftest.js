@@ -491,7 +491,7 @@
           await sleep(40); var kk = nq.dataset.tkn;
           if (kk !== tks[tks.length - 1]) { tks.push(kk); var vv = rdn().split(' '); if (vv.length !== 5 || vv[0] !== vv[2] || vv[1] !== vv[3] || vv.some(function (x) { return !/^([1-9]|1[0-6])$/.test(x); })) tkb.push(vv.join(' ')); }
         }
-        nb.classList.add('pause'); await sleep(150); var kp1 = nq.dataset.tkn; await sleep(1200); var kp2 = nq.dataset.tkn; nb.classList.remove('pause');
+        nb.classList.add('pause'); await sleep(450); var kp1 = nq.dataset.tkn; await sleep(1200); var kp2 = nq.dataset.tkn; nb.classList.remove('pause');      // 第4.266版：止めてから 450ms 待つ（0.3秒の 1回りの さかい目の 知らせが 止める 前に 出て いた 分を 待つ：run 255 の シミュレーターが 遅い とき）
         await mark('ks-news');
         fst.remove();
         res.newsTk = { first: n0, anim: an0, font: document.fonts.check('800 12px "Kaisei Tokumin"', '0123456789'), ff: getComputedStyle(nq.querySelector('.nsn')).fontFamily,
