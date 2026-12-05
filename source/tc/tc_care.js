@@ -21,6 +21,13 @@
 //       10こで 1/66 の 抽選 → 当たり：ぴょん ＋ お世話 5回 解放／ハズレ：ふぅ〜（どちらも 少し しゃがんで ためてから）
 //       第4.230版（まさちゃん 2026/11/27 00:29「撫でるのハート10個でお世話トークン抽選の確率を1/22に変更して！」）：1/66 → 1/22（RULE.win）。お世話トークンが たまる のは 8分ごとに 5つ（RULE.stockEvery 480秒：tc_app.js の TOKEN_MIN）
 //       第4.156版（まさちゃん 2026/11/12 04:20「トレーニングセンターの馬の寝転ぶ演出は全部消して！」）：ハズレの ごろん・夜の ねむる を なくした（横に なる 動きは どこにも 出ない）
+//       第4.264版（まさちゃん 2026/12/05 09:34「仲良しハート10個貯まったらお世話トークン抽選するやつ、1/6にして！ あと撫でるは、一回に貯められるハートを3つまでにして、
+//         インターバルを5分から3分に変更して！ あと、今までは撫でた回数でハートが溜まっていたけど、1回ハートが出たらその1回でハートが3個貯まる仕組みにして！」）：
+//         ・抽選 1/22 → 1/6（RULE.win）
+//         ・前は 撫でる 1回（3回 なでる）ごとに ハート ＋1（1分に 5こまで）→ ハートが 出る ときは 1回で ＋3（RULE.heartGive）・つぎに 出るのは 3分 あと（RULE.heartEvery 180秒）
+//           ＝ 3分に 3こまで。3分の あいだに 撫でても ハートは 出ない（お知らせ「ハートは 3分に 3個まで（あと …）」：反応は いつも どおり）
+//         ・3分は 本当の 時刻（アプリの もどらない 時計 O.now ＝ tc_app.js の tnow）で 数えて、さいごに ハートが 出た 時刻（S.heartAt）を おぼえる（st.heartAt：とじて 開き直しても 数える）
+//         ・10この 手前（8こ・9こ）で 出た ときは 10こまで（あまりは 入らない）
 //       ※ぴょんは 当たりの 合図 なので、ほかの 場面では とばない（小さい 子の はしゃぎも とばない）
 //   ・お世話の ストック（お世話トークン）：8分ごとに +5・最高 25（第4.230版：5分 → 8分・第4.165版：10分 → 5分。数えるのは tc_app.js。下の 列の 1番 右の「お世話トークン購入」から ポイントで 買える：tc_buy.js）
 //   ・ちかちか しない（光らせない・ふくらむ ものは ゆっくり）
@@ -51,7 +58,7 @@ const TCCare = (() => {
   const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      // 絵の 場所（アプリは 名前だけ）
-  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, perMin: 5, max: 10, win: 1 / 22, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20 };      // 第4.230版：stockEvery 300 → 480秒（8分ごとに 5つ：tc_app.js の TOKEN_MIN と 同じ）・win 1/66 → 1/22／第4.165版：600 → 300秒／第4.159版（まさちゃん 11/12 10:37「お世話の最大トークン25回にして！」）：stockMax 20 → 25
+  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 6, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20 };      // 第4.264版：perMin 5（1分に 5こ）→ heartEvery 180秒・heartGive 3（3分に 1回 ＋3）・win 1/22 → 1/6      // 第4.230版：stockEvery 300 → 480秒（8分ごとに 5つ：tc_app.js の TOKEN_MIN と 同じ）・win 1/66 → 1/22／第4.165版：600 → 300秒／第4.159版（まさちゃん 11/12 10:37「お世話の最大トークン25回にして！」）：stockMax 20 → 25
   const HURRY = 2.8, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
   //   第4.151版：急ぎ足（歩く・向きを かえる 速さの 倍）・ズームの 秒（前は 0.95）・呼ぶで 来る 所（いちばん 手前まで 歩かない：いまの 所から STEP_Y だけ 手前・NEAR_Y より 奥なら NEAR_Y まで）
   //   ズームの 上限：いちばん 手前まで 来た とき（2.2倍）と 同じ 大きさに 見える 倍率（奥に 立って いる ぶん 大きく 寄る・2.7倍まで）
@@ -68,7 +75,7 @@ const TCCare = (() => {
   //   はしと すきまは 58〜59）で ならべ、下に ほかと 同じ 字で 名前「トークン購入」（はじめは 直径 216 で 名前なし＝ほかより 大きく、列が かたよって 見えた）
   const BTN_X5 = { pet: 128, feed: 327, clean: 526, call: 725 }, BUYG = { x: 924, y: 1494, d: 142, name: 'トークン購入' };      // d：絵の 幅（まわりに 少し 余白が ある ので 輪は 140）
   let buyIm = null;
-  const S = { on: false, heart: 0, heartShow: 0, stock: 3, stockShow: 3, got: [], coolUntil: -1e9, coolFrom: -1e9, ses: null, hand: null, fx: [], ev: [], sched: [],
+  const S = { on: false, heart: 0, heartShow: 0, stock: 3, stockShow: 3, heartAt: 0, coolUntil: -1e9, coolFrom: -1e9, ses: null, hand: null, fx: [], ev: [], sched: [],
     greeted: false, busy: false, lot: null, holdUntil: -1, drainT: null, demo: null, t0: null, finger: null, readyT: null, stockBump: null,
     petN: 0, petLast: -1e9, petGen: 0, callN: 0, callLast: -1e9, callCoolUntil: -1e9, callCoolFrom: -1e9,
     phase: 'idle', mode: null, route: null, zoom: { z: 1, cx: W / 2, cy: H / 2 }, zA: null, zB: null, zT0: 0, zDur: 1, marks: {}, press: { pet: -9, call: -9, feed: -9, clean: -9 }, petIdle: 0, callKind: null,
@@ -331,6 +338,9 @@ const TCCare = (() => {
   //   トークンが 20こを 切ったら（PUSH を 押して へった あと・何も して いない とき）ひとりでに 抽選を 始める（馬が こちらを 向いて → ためて → ぴょん！／ふぅ〜：いつもの 抽選と 同じ 動き）。
   //   ＝当たりの ＋5 が 上限（25）で むだに ならない。待って いる 間に「撫でる」を 押した・なでた ときは お知らせ（3秒に 1回 まで）
   const lotOK = () => S.stock < RULE.lotStock;
+  // 第4.264版：本当の 時刻（ミリ秒：アプリの もどらない 時計 O.now ＝ tc_app.js の tnow。見本・テストで ない ときは Date.now）・のこりの 時間の 字（「2分30秒」「45秒」）
+  const wallMs = () => { try { const v = O && typeof O.now === 'function' ? +O.now() : NaN; if (isFinite(v) && v > 0) return v; } catch (e) { /* なし */ } return Date.now(); };
+  const waitTxt = ms => { const sec = Math.max(1, Math.ceil(ms / 1000)), m = Math.floor(sec / 60), r = sec % 60; return m ? (r ? `${m}分${r}秒` : `${m}分`) : `${r}秒`; };
   const lotWaiting = () => S.heart >= RULE.max && !S.lot && !S.busy && S.drainT == null;      // ハート 10こ・抽選は まだ（待って いる）
   function lotNote(t) { if (t - (S.lotNoteT || -9) < 3) return; S.lotNoteT = t; fx({ k: 'note', t0: t, txt: `トークンが ${RULE.lotStock}個を 切ったら 抽選だよ`, dur: 3.0 }); ev(t, 'wait'); }
   function petStart(t) {                 // 撫でる 見え方に する（馬が 横向きに なって カメラが 寄る）
@@ -907,9 +917,10 @@ const TCCare = (() => {
     rd *= slow;
     const gen = ++S.petGen, live = fn => tt => { if (S.petGen === gen) fn(tt); };      // 次に 撫でたら、この 回の あとの 動きは とり消す
     cutReacts(t);
-    S.got = S.got.filter(q => t - q < 60);
     // 第4.159版：もう 10こ（full＝抽選を 待って いる）なら ハートは ふえない。抽選（ぴょん／ふぅ〜）は トークンが 20こ未満の とき だけ（lotOK）
-    const full = S.heart >= RULE.max, getHeart = !full && S.got.length < RULE.perMin, willLot = (full || getHeart && S.heart + 1 >= RULE.max) && lotOK();
+    //   第4.264版：ハートは 3分に 1回（本当の 時刻：さいごに 出た 時刻 S.heartAt から RULE.heartEvery 秒）・1回で ＋3（10こまで）
+    const now = wallMs(), wait = Math.max(0, (+S.heartAt || 0) + RULE.heartEvery * 1000 - now);
+    const full = S.heart >= RULE.max, getHeart = !full && wait <= 0, give = Math.min(RULE.heartGive, RULE.max - S.heart), willLot = (full || getHeart && S.heart + give >= RULE.max) && lotOK();
     at(t + 0.25, live(tt => {
       react(rk, rd, tt, { side }); ev(tt, rk);
       const hp = rk === 'sneeze' ? P('nose') : rk === 'swish' ? P('rump') : rk === 'stretch' ? P('withers') : P('poll');
@@ -925,18 +936,22 @@ const TCCare = (() => {
         end += 1.8;                      // 第4.156版：あくび だけ（前は この あと 横に なって ねむった：寝転ぶ 演出は ぜんぶ なくした）
       }
     }
-    // なかよしハート（1分に 5こまで）
+    // なかよしハート（第4.264版：3分に 1回・1回で ＋3）
     if (full) {                          // もう 10こ：トークンが 20こ未満なら 抽選・20こ以上なら 待ち（お知らせ）
       if (willLot) { S.busy = true; at(Math.max(t + 1.45, end - 0.15), lottery); } else at(t + 0.5, lotNote);
-    } else if (!getHeart) { at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt: 'ハートは 1分に 5個まで', dur: 2.6 }); ev(tt, 'nope'); }); }
+    } else if (!getHeart) { at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt: `ハートは 3分に 3個まで（あと ${waitTxt(wait)}）`, dur: 2.6 }); ev(tt, 'nope'); }); }
     else {
-      S.got.push(t); const i = Math.min(S.heart, RULE.max - 1), q = toS([x, y - 24]);
-      fx({ k: 'fly', t0: t + 0.15, x: q[0], y: q[1], i, dur: 0.8 }); ev(t + 0.15, 'heart');
-      S.heart = Math.min(RULE.max, S.heart + 1);
-      at(t + 0.95, tt => { S.heartShow = Math.max(S.heartShow, i + 1); ev(tt, 'slot', { n: i + 1 }); fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
+      S.heartAt = now; const q = toS([x, y - 24]), gap = 0.22;
+      for (let k = 0; k < give; k++) {   // ハートが 1こずつ とんで ゲージへ（0.22秒 ずつ）
+        const i = Math.min(S.heart + k, RULE.max - 1);
+        fx({ k: 'fly', t0: t + 0.15 + gap * k, x: q[0] + (k - (give - 1) / 2) * 46, y: q[1] - (k % 2) * 18, i, dur: 0.8 }); ev(t + 0.15 + gap * k, 'heart');
+        at(t + 0.95 + gap * k, tt => { S.heartShow = Math.max(S.heartShow, i + 1); ev(tt, 'slot', { n: i + 1 }); fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
+      }
+      S.heart = Math.min(RULE.max, S.heart + give);
       if (S.heart >= RULE.max) {         // 10こ たまった
-        if (willLot) { S.busy = true; at(Math.max(t + 1.45, end - 0.15), lottery); }      // 抽選は 反応が おわって から（前は 1.45秒後＝のび などの 途中で ためる 動きが 重なった）
-        else at(t + 1.3, lotNote);       // トークンが 20こ以上：抽選は 待ち（10こめの ハートが ゲージに 入って から お知らせ）
+        const last = gap * (give - 1);   // さいごの ハートが ゲージに 入って から
+        if (willLot) { S.busy = true; at(Math.max(t + 1.45 + last, end - 0.15), lottery); }      // 抽選は 反応が おわって から（前は 1.45秒後＝のび などの 途中で ためる 動きが 重なった）
+        else at(t + 1.3 + last, lotNote);       // トークンが 20こ以上：抽選は 待ち（10こめの ハートが ゲージに 入って から お知らせ）
       }
     }
     // つづけて 5回まで → 7秒 できない（7秒 あけたら 数え直し）
@@ -946,7 +961,7 @@ const TCCare = (() => {
     S.hand.hideT = t + 0.55; at(t + 0.55, tt => ev(tt, 'fold'));
     S.holdUntil = end + 0.5; S.ses.done = true;
   }
-  // なかよしハート 10こ：1/22 の 抽選（第4.230版：1/66 → 1/22。当たり：ぴょん ＋ お世話 5回 解放／ハズレ：ふぅ〜〈第4.155版までは ごろん〉）
+  // なかよしハート 10こ：1/6 の 抽選（第4.264版：1/22 → 1/6・第4.230版：1/66 → 1/22。当たり：ぴょん ＋ お世話 5回 解放／ハズレ：ふぅ〜〈第4.155版までは ごろん〉）
   function lottery(t) {
     const win = S.demo && S.demo.win != null ? S.demo.win : T1('win', () => rnd() < RULE.win);
     S.lot = { t0: t, win }; ev(t, 'max'); S.holdUntil = Infinity; S.petGen++; cutReacts(t);
@@ -1035,19 +1050,19 @@ const TCCare = (() => {
     pet_a: { press: [[1.0, 'pet'], ['Z+1.4', 'pet']], cap: [[0.2, 'A+0.3', '「撫でる」を押すと その場で 横向きに なるよ'], ['A+0.3', 'R+3.0', '近くで ズーム → 指で なぞってね'], ['R+3.0', 'Z-0.2', '3回 撫でると 仲良しハート +1'], ['Z-0.2', 'Z+4.4', '続けて 5回まで → 5回 撫でたら 7秒 お休み']],
       path: [[0.25, 0.95, 'awayR', 'neckA', false], [0.95, 2.3, 'neckA', 'neckA', true], ...strokes(2.3, 'neckA', 'neckB', 3, 0.6, 0.34), [4.3, 5.3, 'neckB', 'awayR', false]], greeted: false, end: 'Z+4.6' },
     // ② 体の 場所（はじめから 手前・ズーム）
-    pet_b: { front: 1, heart: 1, got: [-20], greeted: true, cap: [[0.2, 'R+5.6', '頭を 撫でると → すりすり']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.8' },
-    pet_d: { front: 1, heart: 2, got: [-25, -14], greeted: true, cap: [[0.2, 'R+8.0', '背中を 撫でると → ぐーっと 伸び']], path: PET3('backA', 'backB', 0.6, 0.34), end: 'R+8.2' },
-    pet_e: { front: 1, heart: 3, got: [-30, -20, -10], greeted: true, cap: [[0.2, 'R+5.0', '鼻を 撫でると → ぷしゅっ']], path: PET3('noseA', 'noseB', 0.5, 0.3), end: 'R+5.2' },
-    // ハートは 1分に 5こまで
-    pet_f: { front: 1, heart: 5, got: [-50, -41, -30, -19, -8], greeted: true, cap: [[0.2, 'R+6.0', 'ハートは 1分に 5個まで']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
+    pet_b: { front: 1, heart: 1, ago: 999, greeted: true, cap: [[0.2, 'R+5.6', '頭を 撫でると → すりすり']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.8' },
+    pet_d: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+8.0', '背中を 撫でると → ぐーっと 伸び']], path: PET3('backA', 'backB', 0.6, 0.34), end: 'R+8.2' },
+    pet_e: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+5.0', '鼻を 撫でると → ぷしゅっ']], path: PET3('noseA', 'noseB', 0.5, 0.3), end: 'R+5.2' },
+    // ハートは 3分に 3こまで（第4.264版：前は 1分に 5こまで）
+    pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', 'ハートは 3分に 3個まで']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
     // なかよしハート 10こ → 抽選
-    pet_g: { front: 1, heart: 9, got: [], greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが 10個に なると…'], ['R+3.4', 'R+9.6', '抽選（1/22）→ ハズレは ふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
-    pet_h: { front: 1, heart: 9, got: [], greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが 10個に なると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！ お世話 5回 解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
+    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが 10個に なると…'], ['R+3.4', 'R+9.6', '抽選（1/6）→ ハズレは ふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
+    pet_h: { front: 1, heart: 9, ago: 999, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが 10個に なると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！ お世話 5回 解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
     // ④ 時間帯・⑤ 育ち・たまに
-    pet_i: { front: 1, heart: 2, got: [-30, -15], greeted: true, cap: [[0.2, 'R+9.6', '夕方は ゆったり 寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },
-    pet_j: { front: 1, heart: 3, got: [-30, -15], greeted: true, cap: [[0.2, 'R+8.2', '夜は あくび']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+8.4' },
-    pet_k: { front: 1, heart: 2, got: [-30, -15], greeted: true, cap: [[0.2, 'R+7.2', '小さい 頃は はしゃぐ']], path: PET3('neckA', 'neckB', 0.5, 0.3), end: 'R+7.4' },
-    pet_l: { front: 1, heart: 2, got: [-30, -15], greeted: true, rare: true, cap: [[0.2, 'R+5.4', 'たまに（1/20）首を かしげる']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.6' },
+    pet_i: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+9.6', '夕方は ゆったり 寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },
+    pet_j: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+8.2', '夜は あくび']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+8.4' },
+    pet_k: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+7.2', '小さい 頃は はしゃぐ']], path: PET3('neckA', 'neckB', 0.5, 0.3), end: 'R+7.4' },
+    pet_l: { front: 1, heart: 2, ago: 999, greeted: true, rare: true, cap: [[0.2, 'R+5.4', 'たまに（1/20）首を かしげる']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.6' },
     // 呼ぶ
     call_a: { press: [[0.9, 'call', 'come']], cap: [[0.2, 'Z+0.4', '呼ぶ：近づいて くる']], end: 'Z+0.6' },
     call_b: { press: [[0.9, 'call', 'turn']], cap: [[0.2, 'Z+0.4', '呼ぶ：振り向く']], end: 'Z+0.6' },
@@ -1055,7 +1070,7 @@ const TCCare = (() => {
     // ごはん（エサ・リンゴ・ニンジン）
     feed_a: { press: [[0.8, 'feed'], [2.3, 'pick', 'esa']], pt: null, beg: false, cap: [[0.2, 2.7, 'ご飯：エサ・リンゴ・ニンジンから 選ぶ'], [2.7, 'Z-0.2', 'エサ → バケツから もぐもぐ（3回で 空っぽ）']], end: 'Z+0.6' },
     feed_b: { press: [[0.6, 'feed'], [1.9, 'pick', 'apple'], ['Z+1.3', 'push']], pt: 100, beg: false, cap: [[0.2, 'F+0.2', 'リンゴ・ニンジン → 手から 3口'], ['F+0.2', 'F+3.8', 'シャクッ・シャクッ・シャクッ'], ['F+3.8', 'Z+0.1', '今日の 好物だと 大喜び'], ['Z+0.1', 'Z+1.3', 'お世話の 後に PUSH！'], ['Z+1.3', 'Z+3.5', '押すと 抽選 → 当たり → ピロン']], end: 'Z+3.6' },      // 第4.159版：当たりは PUSH を 押した とき
-    feed_c: { heart: 2, got: [], press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: true, pt: null, beg: true,      // 第4.168版：おかわりの目は 見た目 だけ（なでる 手の 見本は なくした）
+    feed_c: { heart: 2, ago: 999, press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: true, pt: null, beg: true,      // 第4.168版：おかわりの目は 見た目 だけ（なでる 手の 見本は なくした）
       cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは 1/30で 金色'], ['F+0.4', 'B-0.2', '金の ごはん → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々 おかわりの目（こっちを 見つめる）']], end: 'Z+1.6' },
     feed_d: { press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: false, pt: null, beg: false, cap: [[0.2, 'F+0.2', 'ニンジン → 手から 3口'], ['F+0.2', 'Z+0.2', '先から シャクッ・シャクッ・シャクッ']], end: 'Z+0.6' },
     ban_k: { rt: [6.4, 6.7], cap: [], end: 10.6 },          // 神様馬の フィールド：降臨の バナー → 当選で ルーレット → 消える → もどる
@@ -2016,7 +2031,7 @@ const TCCare = (() => {
     try { await document.fonts.load(`700 40px ${FONT}`); } catch (e) { }
     if (o.demo && DEMOS[o.demo]) {
       const D = DEMOS[o.demo]; S.demo = D;
-      S.heart = S.heartShow = D.heart || 0; S.got = (D.got || []).map(q => q + 1.5); S.greeted = !!D.greeted; S.stock = S.stockShow = D.stock != null ? D.stock : 3;
+      S.heart = S.heartShow = D.heart || 0; S.heartAt = D.ago != null ? wallMs() - D.ago * 1000 : 0; S.greeted = !!D.greeted; S.stock = S.stockShow = D.stock != null ? D.stock : 3;      // 第4.264版：ago＝さいごに ハートが 出てから の 秒
       if (D.month) O.month = D.month;
       if (D.poop) { const [px, py, im, gold] = D.poop; BR.poops = [{ x: px, y: py, img: im, t0: -10, h0: 1.05, w: [0.3, 0.5, 0.42][im] * (HO.opt.stage || 1), gold: !!gold }]; }
       if (D.trash) BR.trash = D.trash.map(([x, y], i) => ({ x, y, sd: i, items: [0, 1, 2].map(j => ({ k: (i + j) % 4, dx: 0.2 * Math.cos(i + j * 2.1), dy: 0.2 * Math.sin(i + j * 2.1), r: i + j, w: 0.36, d: 0 })) }));

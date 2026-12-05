@@ -195,6 +195,7 @@ print("before %s / resign %s / interruption %s / active %s -> %s" % (f(s0), f(s1
 '
 # 第4.259版：音の 出口の 元栓（fx.js の TAP）：resign で 元栓を しめて（g1）から 止める（止めた ときの 元栓 gs が 0）・active で 開く（g3）。
 #   WebKit で AudioParam の value が 動きに ついて こない ときの ために、ためしの 音（r0：鳴って いる・r1：止めた あと 出口に のこった 音・r3：もどった）でも 見る
+#   第4.264版：r0 は ためしの 音が 出口に とどく まで 待って から（2.5秒 まで・r0ms）。run 252 の iPhone は 0.4秒で まだ 0 だった
 TAPPY='
 import json, sys
 o = (json.load(open(sys.argv[1])).get("audioQuiet") or {}).get("tap") or {}
@@ -202,7 +203,7 @@ n = lambda k: o.get(k) if isinstance(o.get(k), (int, float)) else None
 by_g = n("g1") is not None and n("g1") <= 0.05 and n("gs") is not None and n("gs") <= 0.02 and n("g3") is not None and n("g3") >= 0.9
 by_r = n("r0") is not None and n("r0") >= 0.02 and n("r1") is not None and n("r1") <= 0.005 and n("r3") is not None and n("r3") >= 0.02
 ok = o.get("has") is True and (by_g or by_r)
-print("tap %s g0 %s g1 %s gs %s g3 %s / r0 %s r1 %s r3 %s -> %s" % (o.get("has"), n("g0"), n("g1"), n("gs"), n("g3"), n("r0"), n("r1"), n("r3"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:400]))
+print("tap %s g0 %s g1 %s gs %s g3 %s / r0 %s (%sms) r1 %s r3 %s -> %s" % (o.get("has"), n("g0"), n("g1"), n("gs"), n("g3"), n("r0"), o.get("r0ms"), n("r1"), n("r3"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:400]))
 '
 # 第4.240版：字・数字の 欄に 入って いる あいだ・記録タブで 記録を 開いて いる あいだは 丸い ボタンの 列を 消す（html.fabhide：tc/tc_launch.js）。
 #   s0 はじめ（見える）→ s1 単勝5連勝の 欄に 入る（消える）→ s2 となりの 欄（消えた まま）→ s3 欄から 出る（もどる）→ s4 記録を 開いた 形（消える）→ s5 閉じた（もどる）→ s6 また 開く（消える）→ s7 ほかの タブ（もどる）
@@ -460,9 +461,10 @@ n = t.get("run") or 0
 ok = n > 0 and t.get("pause") is False and d.get("pause") is True and d.get("run") == 0 and (d.get("bottom") or 0) < 0 and b.get("pause") is False and b.get("run") == n \
      and c.get("pause") is True and c.get("run") == 0 and o.get("pause") is False and o.get("run") == n and (o.get("ms") or 9999) < 1500
 # ログインボーナスの 窓（出た ときだけ）：窓の 下では 止まる → OK で 閉じると すぐ 動く
+# 第4.264版：受け取る を タップした とき ポイントが 入る（tengel:wallet）→ 夕焼けの まま（selftest.js が 0P で 解放ずみに して おく：ks）
 lg = k.get("lg"); l0 = (lg or {}).get("before") or {}; l1 = (lg or {}).get("after") or {}
-lgok = not lg or lg.get("skip") is True or (l0.get("pause") is True and l0.get("run") == 0 and l1.get("pause") is False and (l1.get("run") or 0) > 0 and (l1.get("ms") or 9999) < 1500 and l1.get("gone") is True)
-lgs = "none" if not lg else "skip" if lg.get("skip") else "pause %s run %s / OK tap run %s %sms" % (l0.get("pause"), l0.get("run"), l1.get("run"), l1.get("ms"))
+lgok = not lg or lg.get("skip") is True or (l0.get("pause") is True and l0.get("run") == 0 and l1.get("pause") is False and (l1.get("run") or 0) > 0 and (l1.get("ms") or 9999) < 1500 and l1.get("gone") is True and l1.get("ks", "sunset") == "sunset")
+lgs = "none" if not lg else "skip" if lg.get("skip") else "pause %s run %s / OK tap run %s %sms ks %s" % (l0.get("pause"), l0.get("run"), l1.get("run"), l1.get("ms"), l1.get("ks"))
 print("top run %s / down pause %s run %s / back run %s / cover pause %s run %s / tap-close run %s %sms / login-bonus %s -> %s" % (n, d.get("pause"), d.get("run"), b.get("run"), c.get("pause"), c.get("run"), o.get("run"), o.get("ms"), lgs, "OK" if ok and lgok else "CHECK " + json.dumps({"seen": s, "lg": lg}, ensure_ascii=False)[:360]))
 ' "$OUT/iphone-report-1.json" 2>&1)"
   # 第4.234版：競馬新聞の 上の絵の 馬券の 数字（本物の WebKit で：字は Kaisei Tokumin・数字の 層の 動きの 1回りごとに かわる・止めて いる 間は かわらない）

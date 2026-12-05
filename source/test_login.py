@@ -18,6 +18,9 @@
 #   ・ボーナスは 500・500・1,000・1,000・1,500・1,500・3,000P（1週間で 9,000P）
 #   ・電源を 入れ直した あとは iPhone の 時計を 信じない（前に 見た 時刻 ＋ 電源を 入れてからの 時間）→ 日付を 進めて 入れ直しても もらえない。
 #     インターネットの 時刻（アプリの お願い「clock」に net:1）が 届いたら 本当の 時刻に 合わせる（切れて いた あいだの ぶんは つながったら 追いつく）
+#   第4.264版（まさちゃん 2026/12/05 09:34「ログインボーナスは、タップしてからポイント加算されるようにして！分かりにくい！」）：
+#   ・窓は「とどいたよ」＋「受け取る」→ タップ（ボタン・窓の 外）で 入る・窓は すぐ とじて 下に「受け取ったよ」の お知らせ。受け取る 前は 財布・バトルコイン・おぼえは かわらない
+#   ・受け取らずに 開き直すと また 窓（その 日の ぶん は なくならない）・同じ 日に 2回は 入らない
 #   python3 test_login.py
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -49,12 +52,14 @@ CLOCK = "(() => { const R = Date.now.bind(Date); window.__realNow = R; window.__
 AUTO = 'window.__LOGIN_AUTO = true;'      # テストの ブラウザ（navigator.webdriver）でも、アプリと 同じ ように 自分から 出す
 BONUS = [500, 500, 1000, 1000, 1500, 1500, 3000]      # 第4.212版（前は 200・300・400・500・600・1,000・1,300P）
 CB = [2, 2, 2, 2, 2, 2, 12]      # 第4.188版：バトルコイン（毎日 2枚・7日目は ＋10枚）
-LINE = lambda d: f'{d + 1}日目 の ボーナス+{BONUS[d]:,}Pとバトルコイン+{CB[d]}枚を もらったよ'
+LINE = lambda d: f'{d + 1}日目 の ボーナス+{BONUS[d]:,}Pとバトルコイン+{CB[d]}枚が とどいたよ'      # 第4.264版：「を もらったよ」→「が とどいたよ」（受け取るのは タップ）
 INFO = """() => { const o = document.getElementById('lgOv'), s = window.TengelLogin ? TengelLogin.state() : null, d = new Date(Date.now()), p2 = n => (n < 10 ? '0' : '') + n;
   return { open: !!o, title: o ? o.querySelector('.lgh').textContent : null, line: o ? o.querySelector('.lgs').textContent : null, tiles: o ? [...o.querySelectorAll('.lgd li')].map(e => (e.className || '-') + ':' + e.textContent) : null,
     ck: o ? o.querySelectorAll('.lgd .ck').length : 0, n: s && s.n, last: s && s.last, off: s && s.off, total: TengelWallet.total(), today: d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()),
     ev: TengelWallet.events().filter(e => /^login-/.test(e.id)).map(e => [e.id, e.amount, e.what, e.kind]), shown: window.TengelLogin ? TengelLogin.shown() : null,
-    gift: JSON.parse(localStorage.getItem('tengel.cbgift') || 'null') }; }"""
+    gift: JSON.parse(localStorage.getItem('tengel.cbgift') || 'null'), pend: window.TengelLogin && TengelLogin.pending ? TengelLogin.pending() : null,
+    btn: o && o.querySelector('[data-lg=ok]') ? o.querySelector('[data-lg=ok]').textContent : null, toast: (t => t && !t.hidden ? t.textContent : null)(document.getElementById('toast')) }; }"""
+TOAST = lambda d: f'ログインボーナス +{BONUS[d]:,}P・バトルコイン +{CB[d]}枚 を 受け取ったよ'      # 第4.264版
 
 
 def gate(pg):
@@ -118,13 +123,12 @@ try:
         check(gon and not g0['open'] and g0['ev'] == [] and g0['n'] == 0 and g0['last'] == '', f'開いた ときの 画面（スタートの 画面）が 出て いる 間は まだ もらわない・窓も 出ない（{g0["ev"]}）')
         t0 = g0['total']; gate(pg)
         pg.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); pg.wait_for_timeout(700); a = pg.evaluate(INFO); shot(pg, 'login_day1')
-        check(a['open'] and a['title'] == 'ログインボーナス' and a['line'] == LINE(0) and tiles_ok(a['tiles'], 0) and a['ck'] == 1 and a['shown'] == 0,
-              f'スタートの 画面が 消えると 窓「ログインボーナス」：「{a["line"]}」・7日ぶんの 札（今日＝1日目に しるし）{a["tiles"]}')
-        check(a['ev'] == [[f'login-{a["today"]}', 500, 'ログインボーナス（1日目）', 'mission']] and a['total'] == t0 + 500 and a['n'] == 1 and a['last'] == a['today'],
-              f'獲得ポイントに 500P 入る（{t0:,} → {a["total"]:,}P）・台帳に 1件（login-<今日>）・おぼえ（1回・今日）{a["ev"]}')
+        check(a['open'] and a['title'] == 'ログインボーナス' and a['line'] == LINE(0) and tiles_ok(a['tiles'], 0) and a['ck'] == 0 and a['shown'] == 0 and a['btn'] == '受け取る' and a['pend'] == {'t': a['today'], 'day': 0},
+              f'スタートの 画面が 消えると 窓「ログインボーナス」：「{a["line"]}」・7日ぶんの 札（今日＝1日目：しるしは 受け取って から）・ボタン「{a["btn"]}」{a["tiles"]}')
+        check(a['ev'] == [] and a['total'] == t0 and a['n'] == 0 and a['last'] == '' and a['gift'] is None,
+              f'第4.264版：窓が 出ても まだ 入って いない（{a["total"]:,}P の まま・台帳 {a["ev"]}・バトルコイン {a["gift"]}・おぼえ {a["n"]}回）')
         ci = pg.evaluate("() => { const o = document.getElementById('lgOv'); return [...o.querySelectorAll('img.lgci')].map(i => [i.getAttribute('src'), i.complete && i.naturalWidth > 0, Math.round(i.getBoundingClientRect().width)]); }")
-        check(a['gift'] == {'v': 1, 'list': [{'id': f'login-{a["today"]}', 'c': 2}]} and len(ci) == 8 and all(x[0] == 'cb_coin.webp' and x[1] and x[2] >= 14 for x in ci),
-              f'バトルコイン 2枚を ためる（tengel.cbgift：カードバトルが 受け取る）・窓の 字と 7日ぶんの 札に コインの 絵（{len(ci)}こ）{a["gift"]}')
+        check(len(ci) == 8 and all(x[0] == 'cb_coin.webp' and x[1] and x[2] >= 14 for x in ci), f'窓の 字と 7日ぶんの 札に コインの 絵（{len(ci)}こ）')
         lay = pg.evaluate("""() => { const o = document.getElementById('lgOv'), c = o.querySelector('.lgc').getBoundingClientRect(), bt = o.querySelector('.lgb').getBoundingClientRect(), cs = getComputedStyle(o), t = document.elementFromPoint(c.left + c.width / 2, c.top + 20);
           const li = [...o.querySelectorAll('.lgd li')], lr = li.map(e => e.getBoundingClientRect()), fam = e => getComputedStyle(e).fontFamily.split(',')[0].trim().replace(/"/g, ''), tb = document.elementFromPoint(8, innerHeight - 8);
           return { z: +cs.zIndex, pos: cs.position, inside: c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight, top: !!t && o.contains(t), bh: bt.height, role: o.getAttribute('role'), modal: o.getAttribute('aria-modal'), label: o.getAttribute('aria-label'),
@@ -135,9 +139,17 @@ try:
               and lay['rows'] == 2 and lay['wide7'] and not lay['over'],
               f'窓：画面の まん中（{lay["w"]:.0f}×{lay["h"]:.0f}・画面の 中に おさまる）・下の タブより 上（うしろは 押せない）・札は 4つ＋3つの 2段（7日目は 広い）・字は はみ出さない・「OK」の 高さ {lay["bh"]:.0f}px {"" if lay["cover"] and lay["top"] and not lay["over"] and lay["rows"] == 2 and lay["wide7"] else lay}')
         check(lay['font'] == lay['bodyFont'] == 'BIZ UDPGothic' and lay['hfont'] == 'Dela Gothic One' and lay['test'], f'字は いまの 壁紙の 字（本文 {lay["font"]}・見出し {lay["hfont"]}）・テスト版 だけ「つぎの 日を ためす」が ある')
+        pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); pg.wait_for_timeout(500); a2 = pg.evaluate(INFO)
+        check(a2['open'] and a2['line'] == LINE(0) and a2['ev'] == [] and a2['total'] == t0 and a2['pend'] == a['pend'], '受け取らずに 開き直すと また 同じ 窓（その 日の ぶんは なくならない）')
         pg.locator('#lgOv [data-lg=ok]').click(); pg.wait_for_timeout(300)
-        c1 = pg.evaluate(INFO); r1 = pg.evaluate("() => TengelLogin.check()"); pg.wait_for_timeout(400); c2 = pg.evaluate(INFO)
-        check(not c1['open'] and c1['shown'] is None and r1 == -1 and not c2['open'] and len(c2['ev']) == 1 and c2['total'] == a['total'] and c2['gift'] == a['gift'], f'「OK」で とじる・同じ 日に もう 1回 確かめても もらえない（{r1}・{c2["total"]:,}P の まま・バトルコインも ふえない）')
+        c1 = pg.evaluate(INFO)
+        check(not c1['open'] and c1['shown'] is None and c1['pend'] is None and c1['ev'] == [[f'login-{a["today"]}', 500, 'ログインボーナス（1日目）', 'mission']] and c1['total'] == t0 + 500 and c1['n'] == 1 and c1['last'] == a['today']
+              and c1['gift'] == {'v': 1, 'list': [{'id': f'login-{a["today"]}', 'c': 2}]} and c1['toast'] == TOAST(0),
+              f'「受け取る」を タップ → 窓は すぐ とじて 500P 入る（{t0:,} → {c1["total"]:,}P）・台帳に 1件（login-<今日>）・バトルコイン 2枚（tengel.cbgift）・おぼえ（1回・今日）・お知らせ「{c1["toast"]}」')
+        shot(pg, 'login_got')
+        r1 = pg.evaluate("() => TengelLogin.check()"); pg.wait_for_timeout(400); c2 = pg.evaluate(INFO)
+        check(r1 == -1 and not c2['open'] and len(c2['ev']) == 1 and c2['total'] == c1['total'] and c2['gift'] == c1['gift'], f'同じ 日に もう 1回 確かめても もらえない（{r1}・{c2["total"]:,}P の まま・バトルコインも ふえない）')
+        a = c1
 
         print('■ 開き直し・時計を もどす・おぼえを 消す')
         pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(2800); d1 = pg.evaluate(INFO)
@@ -151,11 +163,11 @@ try:
         seq = []; tot = a['total']
         for k in range(1, 9):               # 2日目 … 7日目 → 1日目 → 2日目
             pg.evaluate("(k) => { window.__dayOff = k; }", k); r = pg.evaluate("() => TengelLogin.check()")
-            pg.wait_for_function("() => !!document.getElementById('lgOv')", timeout=10000); pg.wait_for_timeout(250); q = pg.evaluate(INFO); tot += BONUS[k % 7]
-            seq.append((r, q['line'], tiles_ok(q['tiles'], k % 7), q['ck'] == k % 7 + 1, q['total'] == tot, q['n'] == k + 1, q['last'] == q['today'], q['ev'][-1][:3] == [f'login-{q["today"]}', BONUS[k % 7], f'ログインボーナス（{k % 7 + 1}日目）'],
-                        q['gift']['list'][-1] == {'id': f'login-{q["today"]}', 'c': CB[k % 7]}))
+            pg.wait_for_function("() => !!document.getElementById('lgOv')", timeout=10000); pg.wait_for_timeout(250); q0 = pg.evaluate(INFO)
             if k in (3, 6): shot(pg, f'login_day{k + 1}')
-            pg.evaluate("() => TengelLogin.close()")
+            pg.evaluate("() => TengelLogin.receive()"); pg.wait_for_timeout(150); q = pg.evaluate(INFO); tot += BONUS[k % 7]      # 第4.264版：受け取る（タップ）で 入る
+            seq.append((r, q0['line'], tiles_ok(q0['tiles'], k % 7), q0['ck'] == k % 7, q0['total'] == tot - BONUS[k % 7], q['total'] == tot, q['n'] == k + 1, q['last'] == q['today'], q['ev'][-1][:3] == [f'login-{q["today"]}', BONUS[k % 7], f'ログインボーナス（{k % 7 + 1}日目）'],
+                        q['gift']['list'][-1] == {'id': f'login-{q["today"]}', 'c': CB[k % 7]}, not q['open'], q['toast'] == TOAST(k % 7)))
         check([x[0] for x in seq] == [1, 2, 3, 4, 5, 6, 0, 1] and [x[1] for x in seq] == [LINE(d) for d in (1, 2, 3, 4, 5, 6, 0, 1)] and all(all(x[2:]) for x in seq),
               f'日付が かわる たびに 1回：2日目 500P → … → 7日目 3,000P → また 1日目 500P → 2日目 500P（札の しるし・ポイント・台帳の 名前・バトルコイン 2枚〈7日目 12枚〉も 合って いる）{[x[0] + 1 for x in seq]}')
         e9 = pg.evaluate(INFO)
@@ -163,20 +175,20 @@ try:
               f'バトルコイン 9日ぶん：2・2・2・2・2・2・12（7日目は 2枚 ＋10枚）・2・2 ＝ {sum(x["c"] for x in e9["gift"]["list"])}枚（日付は ぜんぶ ちがう）')
         check(len(e9['ev']) == 9 and len({x[0] for x in e9['ev']}) == 9 and sum(x[1] for x in e9['ev']) == 9000 + 500 + 500 and e9['total'] == t0 + 10000, f'9日ぶん：台帳に 9件（日付は ぜんぶ ちがう）・合わせて {sum(x[1] for x in e9["ev"]):,}P（1週間 9,000P＋500＋500）')
         pg.evaluate("() => { window.__dayOff = 20; }"); r5 = pg.evaluate("() => TengelLogin.check()"); pg.wait_for_function("() => !!document.getElementById('lgOv')", timeout=10000); pg.wait_for_timeout(250); f1 = pg.evaluate(INFO)
-        check(r5 == 2 and f1['line'] == LINE(2) and f1['n'] == 10, f'開かない 日が あっても（11日 あいた）つづきから：「{f1["line"]}」（1日目に もどさない）')
-        # 外（暗い 所）を 押すと とじる・窓の 中を 押しても とじない
+        check(r5 == 2 and f1['line'] == LINE(2) and f1['n'] == 9, f'開かない 日が あっても（11日 あいた）つづきから：「{f1["line"]}」（1日目に もどさない）')
+        # 外（暗い 所）を 押すと とじる（第4.264版：受け取る）・窓の 中を 押しても とじない
         cc = pg.evaluate("() => { const c = document.querySelector('#lgOv .lgc').getBoundingClientRect(); return [c.left + c.width / 2, c.top + 30]; }")
         pg.touchscreen.tap(*cc); pg.wait_for_timeout(250); k1 = pg.evaluate("() => !!document.getElementById('lgOv')")
-        pg.touchscreen.tap(12, 60); pg.wait_for_timeout(300); k2 = pg.evaluate("() => !!document.getElementById('lgOv')")
-        check(k1 and not k2, '窓の 中を 押しても とじない・外（暗い 所）を 押すと とじる')
+        pg.touchscreen.tap(12, 60); pg.wait_for_timeout(300); k2 = pg.evaluate("() => !!document.getElementById('lgOv')"); f2 = pg.evaluate(INFO)
+        check(k1 and not k2 and f2['n'] == 10 and f2['total'] == f1['total'] + 1000 and f2['toast'] == TOAST(2), f'窓の 中を 押しても とじない・外（暗い 所）を 押すと 受け取って とじる（{f1["total"]:,} → {f2["total"]:,}P）')
 
         print('■ 開いた まま 日付が かわった とき・テスト版の ボタン')
         pg.evaluate("() => { window.__dayOff = 21; document.dispatchEvent(new Event('visibilitychange')); }")
         pg.wait_for_function("() => !!document.getElementById('lgOv')", timeout=10000); pg.wait_for_timeout(250); v1 = pg.evaluate(INFO)
-        check(v1['line'] == LINE(3) and v1['n'] == 11 and v1['last'] == v1['today'], f'アプリに もどって きた とき（日付が かわって いた）にも もらえる：「{v1["line"]}」')
+        check(v1['line'] == LINE(3) and v1['n'] == 10 and v1['pend'] == {'t': v1['today'], 'day': 3} and v1['last'] < v1['today'], f'アプリに もどって きた とき（日付が かわって いた）にも 窓：「{v1["line"]}」')
         pg.locator('#lgOv [data-lg=next]').click(); pg.wait_for_timeout(900); v2 = pg.evaluate(INFO)
-        check(v2['open'] and v2['line'] == LINE(4) and v2['n'] == 12 and v2['off'] == 1 and v2['last'] > v1['last'] and len(v2['ev']) == 12,
-              f'テスト版の「つぎの 日を ためす」→ 日付を 1日 先に 進めた ことに して つぎの ボーナス：「{v2["line"]}」（ずらした 日数 {v2["off"]}）')
+        check(v2['open'] and v2['line'] == LINE(4) and v2['n'] == 11 and v2['off'] == 1 and v2['last'] == v1['today'] and len(v2['ev']) == 11 and v2['pend']['day'] == 4,
+              f'テスト版の「つぎの 日を ためす」→ 窓の 日を 受け取って から、日付を 1日 先に 進めた ことに して つぎの 窓：「{v2["line"]}」（ずらした 日数 {v2["off"]}）')
         pg.evaluate("() => TengelLogin.close()")
         # 壁紙を かえると 窓の 字も かわる（ポイントで 解放した 壁紙で：持って いない 壁紙は 財布が かわった ときに 標準へ もどる）
         if pg.evaluate("() => !!(window.TengelKisekae && TengelKisekae.on)"):
@@ -231,7 +243,7 @@ try:
         c5 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo'); c5.add_init_script(FAKE2); c5.add_init_script(CLK2 + AUTO)
         p5 = c5.new_page(); e5 = []; p5.on('pageerror', lambda e: e5.append(str(e)))
         p5.goto(APP); p5.wait_for_timeout(1500); p5.wait_for_function("() => window.TengelWallet && TengelWallet.on && TengelWallet.total() >= 10000", timeout=20000); p5.wait_for_timeout(1100); gate(p5)
-        p5.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p5.wait_for_timeout(400); k0 = p5.evaluate(CLKI); p5.evaluate("() => TengelLogin.close()")
+        p5.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p5.wait_for_timeout(400); p5.evaluate("() => TengelLogin.receive()"); k0 = p5.evaluate(CLKI)
         check(k0['how'] in ('first', 'ok') and k0['ev'] == [f'login-{k0["wall"]}'] and k0['trusted'] == k0['wall'] and k0['st']['boot'] == 'B1' and k0['st']['dev'] == 'D1' and k0['gift'] == k0['ev']
               and k0['st']['u'] == 1 and k0['st']['nv'] == 0 and not k0['sure'] and k0['nets'] >= 1,
               f'アプリの 時計で たしかめて 今日の ボーナス（{k0["how"]}・{k0["ev"]}）・おぼえ（tengel.clock）に 起動の 番号と 端末の 番号・インターネットの 時刻は 聞いた が まだ 届いて いない（つながって いない：u=1・聞いた {k0["nets"]}回）')
@@ -242,7 +254,7 @@ try:
         check(not k2['open'] and k2['ev'] == k0['ev'] and k2['hows'] and set(k2['hows']) == {'ahead'} and k2['trusted'] == k0['wall'] and k2['st']['proc'] != k1['st']['proc'] and k2['st']['hi'] < k2['st']['t'] + 600000,
               f'進めた まま アプリを 開き直しても もらえない（{k2["hows"]}：起動の 番号が 同じ ＝ 電源を 入れ直して いない・開いた すぐ あとの iPhone の 時計は おぼえない）')
         p5.evaluate("() => __pass(86400000)"); r3 = p5.evaluate("() => TengelLogin.check()")
-        p5.wait_for_function("() => !!document.getElementById('lgOv')", timeout=10000); p5.wait_for_timeout(300); k3 = p5.evaluate(CLKI); p5.evaluate("() => TengelLogin.close()")
+        p5.wait_for_function("() => !!document.getElementById('lgOv')", timeout=10000); p5.wait_for_timeout(300); p5.evaluate("() => TengelLogin.receive()"); k3 = p5.evaluate(CLKI)
         check(r3 == 1 and k3['ev'] == k0['ev'] + [f'login-{k3["trusted"]}'] and k3['trusted'] > k0['wall'] and k3['trusted'] < k3['wall'],
               f'本当に 1日 たつと 本当の 日付（{k3["trusted"]}）の 2日目の ボーナス（iPhone は {k3["wall"]}：進めた ぶんは 先どり できない）')
         p5.evaluate("() => __setDay(0)"); r4 = p5.evaluate("() => TengelLogin.check()"); p5.wait_for_timeout(400); k4 = p5.evaluate(CLKI)
@@ -276,7 +288,7 @@ try:
         p5.evaluate("() => TengelLogin.close()")
         # 第4.212版：電源を 入れ直した（日付を 進めた まま・つながって いない）→ iPhone の 時計は 信じない：前に 見た 時刻 ＋ 電源を 入れてからの 時間（1分）→ もらえない
         #   （前の 版：わからない ので iPhone の 時計を 信じた ＝ 日付を 進めて 入れ直す たびに 1日ぶん もらえた）
-        p5.evaluate("async () => { await TengelLogin.check(); TengelLogin.close(); }"); p5.wait_for_timeout(300); k6 = p5.evaluate(CLKI)
+        p5.evaluate("async () => { await TengelLogin.check(); await TengelLogin.receive(); }"); p5.wait_for_timeout(300); k6 = p5.evaluate(CLKI)
         p5.evaluate("() => { __setDay(1); __reboot(0); }"); p5.goto(APP); p5.wait_for_timeout(1500); gate(p5); p5.wait_for_timeout(3200); k7 = p5.evaluate(CLKI)
         check(k7['hows'][:1] == ['boot'] and k7['st']['boot'] not in ('', 'B1') and k7['st']['u'] == 1 and not k7['sure'] and not k7['open'] and k7['ev'] == k6['ev'] and k7['trusted'] == k6['trusted'] and k7['wall'] > k7['trusted'],
               f'日付を 1日 進めた まま 電源を 入れ直す（つながって いない）→ iPhone の 時計は 信じない（{k7["hows"][:3]}・iPhone {k7["wall"]}・番人 {k7["trusted"]}）→ ボーナスは もらえない（前の 版は もらえた）')
@@ -295,7 +307,7 @@ try:
         check(k10['hows'][:1] == ['boot'] and k10['st']['u'] == 1 and not k10['sure'] and not k10['open'] and k10['ev'] == k6['ev'] and k10['trusted'] == k6['trusted'] and k10['real'] > k10['trusted'] and k10['lag'] > 86400,
               f'電源を 切って いる あいだに 2日 たった（つながって いない）：切れて いた あいだの 時間は まだ 足さない（番人 {k10["trusted"]}・本当 {k10["real"]}・おくれ {k10["lag"] // 3600}時間）→ まだ もらえない')
         p5.evaluate("() => __netOn(1)"); p5.goto(APP); p5.wait_for_timeout(1500); gate(p5)
-        p5.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p5.wait_for_timeout(400); k11 = p5.evaluate(CLKI); p5.evaluate("() => TengelLogin.close()")
+        p5.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p5.wait_for_timeout(400); p5.evaluate("() => TengelLogin.receive()"); k11 = p5.evaluate(CLKI)
         t11 = p5.evaluate(TKN, True)
         check('net' in k11['hows'] and k11['sure'] and k11['trusted'] == k11['real'] == k11['wall'] and k11['ev'] == k6['ev'] + [f'login-{k11["real"]}'] and abs(k11['lag']) <= 3 and t11[0] == 25,
               f'つながると 追いつく（{k11["hows"][:4]}）→ 本当の 日付（{k11["real"]}）の ボーナスが もらえる・お世話トークンも たまって いる（{t11}）')
@@ -304,7 +316,7 @@ try:
         c6.add_init_script(CLK2 + AUTO + "if (!sessionStorage.getItem('__d5')) { sessionStorage.setItem('__d5', '1'); window.__setDay(5); }")      # はじめて 入れた とき iPhone の 日付が 5日 進んで いた
         p6 = c6.new_page(); e6 = []; p6.on('pageerror', lambda e: e6.append(str(e)))
         p6.goto(APP); p6.wait_for_timeout(1500); p6.wait_for_function("() => window.TengelWallet && TengelWallet.on && TengelWallet.total() >= 10000", timeout=20000); p6.wait_for_timeout(1100); gate(p6)
-        p6.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p6.wait_for_timeout(400); m0 = p6.evaluate(CLKI); p6.evaluate("() => TengelLogin.close()")
+        p6.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p6.wait_for_timeout(400); p6.evaluate("() => TengelLogin.receive()"); m0 = p6.evaluate(CLKI)
         p6.evaluate("() => __netOn(1)"); p6.goto(APP); p6.wait_for_timeout(1500); gate(p6); p6.wait_for_timeout(3200); m1 = p6.evaluate(CLKI)
         check(m0['hows'][:1] == ['first'] and m0['how'] in ('first', 'ok') and m0['trusted'] == m0['wall'] > m0['real'] and m0['ev'] == [f'login-{m0["wall"]}'] and 'net' in m1['hows'] and m1['trusted'] == m1['real'] < m1['wall'] and abs(m1['lag']) <= 3 and m1['sure']
               and not m1['open'] and m1['ev'] == m0['ev'],
@@ -320,8 +332,9 @@ try:
         c2 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo'); c2.add_init_script(FAKE); c2.add_init_script(CLOCK + AUTO)
         p2 = c2.new_page(); e2 = []; p2.on('pageerror', lambda e: e2.append(str(e)))
         p2.goto(STORE); p2.wait_for_timeout(1500); s0 = p2.evaluate("() => TengelWallet.total()"); gate(p2)
-        p2.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p2.wait_for_timeout(600); s1 = p2.evaluate(INFO)
-        st_btn = p2.evaluate("() => !!document.querySelector('#lgOv [data-lg=next]')")
+        p2.wait_for_function("() => !!document.getElementById('lgOv')", timeout=20000); p2.wait_for_timeout(600); s0i = p2.evaluate(INFO)
+        st_btn = p2.evaluate("() => !!document.querySelector('#lgOv [data-lg=next]')"); p2.locator('#lgOv [data-lg=ok]').click(); p2.wait_for_timeout(300); s1 = p2.evaluate(INFO)
+        s1['line'], s1['tiles'] = s0i['line'], s0i['tiles']
         check(s1['line'] == LINE(0) and s1['total'] == s0 + 500 == 8500 and tiles_ok(s1['tiles'], 0) and not st_btn and s1['gift'] == {'v': 1, 'list': [{'id': f'login-{s1["today"]}', 'c': 2}]},
               f'App Store版（はじめの 8,000P）：スタートの 画面の あと「{s1["line"]}」→ {s1["total"]:,}P・テスト版の ボタンは 出ない')
         r6 = p2.evaluate("async () => { const a = await TengelLogin.next(); const s = JSON.parse(localStorage.getItem('tengel.login')); s.off = 5; localStorage.setItem('tengel.login', JSON.stringify(s)); const b = await TengelLogin.check(); return [a, b, TengelLogin.state().off, TengelWallet.total()]; }")
@@ -335,7 +348,8 @@ try:
         p3 = c3.new_page(); p3.goto(STORE); p3.wait_for_timeout(1500); gate(p3); p3.wait_for_timeout(3000)
         n1 = p3.evaluate(INFO); wd = p3.evaluate("() => navigator.webdriver")
         r7 = p3.evaluate("() => TengelLogin.check()"); p3.wait_for_timeout(500); n2 = p3.evaluate(INFO)
-        check(wd is True and not n1['open'] and n1['ev'] == [] and r7 == 0 and n2['open'] and len(n2['ev']) == 1,
+        p3.evaluate("() => TengelLogin.receive()"); p3.wait_for_timeout(200); n3 = p3.evaluate(INFO)
+        check(wd is True and not n1['open'] and n1['ev'] == [] and r7 == 0 and n2['open'] and len(n2['ev']) == 0 and len(n3['ev']) == 1 and not n3['open'],
               f'テストの 道具の ブラウザ（navigator.webdriver）では 自分からは 出さない（ほかの テストの 画面を ふさがない）・よべば もらえる（{r7}）')
         c3.close()
         c4 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo'); c4.add_init_script(AUTO)

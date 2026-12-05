@@ -2118,9 +2118,9 @@ try:
         lg1 = pg.evaluate("""() => { const o = document.getElementById('lgOv'), c = o.querySelector('.lgc').getBoundingClientRect(), q = o.querySelector('.lgq').getBoundingClientRect();
           return { line: o.querySelector('.lgs').textContent, img: o.querySelectorAll('img.lgci[src="cb_coin.webp"]').length, tiles: [...o.querySelectorAll('.lgd li')].map(e => e.textContent), cb: TengelLogin.CB,
             inside: c.top >= 0 && c.bottom <= innerHeight && c.left >= 0 && c.right <= innerWidth, q: q.left >= c.left && q.right <= c.right, z: +getComputedStyle(o).zIndex, cbz: +getComputedStyle(document.getElementById('cbOv')).zIndex }; }""")
-        pg.evaluate("() => TengelLogin.close()"); pg.wait_for_timeout(150)
+        g0 = pg.evaluate(GIFT); pg.evaluate("() => TengelLogin.receive()"); pg.wait_for_timeout(150)      # 第4.264版：窓の「受け取る」（タップ）で 入る
         g1 = pg.evaluate(GIFT); tt = TS(); c1 = pg.evaluate(COINS4)
-        check(d0 == 0 and lg1['line'] == '1日目 の ボーナス+500Pとバトルコイン+2枚を もらったよ' and lg1['img'] == 8 and lg1['tiles'][0] == '1日目500P2枚' and lg1['tiles'][6] == '7日目3,000P12枚' and lg1['cb'] == [2, 2, 2, 2, 2, 2, 12] and lg1['inside'] and lg1['q']
+        check(g0 is None and d0 == 0 and lg1['line'] == '1日目 の ボーナス+500Pとバトルコイン+2枚が とどいたよ' and lg1['img'] == 8 and lg1['tiles'][0] == '1日目500P2枚' and lg1['tiles'][6] == '7日目3,000P12枚' and lg1['cb'] == [2, 2, 2, 2, 2, 2, 12] and lg1['inside'] and lg1['q']
               and g1 == {'v': 1, 'list': [{'id': f'login-{today}', 'c': 2}]} and c1 == [7, [f'login-{today}'], 7, '7'] and tt == ['🎁 ログインボーナスの バトルコイン\n2枚を 受け取ったよ'],
               f'カードバトルの メニューを 開いて いる ときに ログインボーナス（1日目）→ 窓に「バトルコイン +2枚」（7日ぶんの 札にも：1〜6日目 2枚・7日目 12枚）・すぐ 受け取る（5 → {c1[0]}枚）・メニューで 知らせる（{tt!r}）')
         pg.evaluate("() => { CBApp._t.load(); CBApp._t.menu(); }"); pg.wait_for_timeout(150); c2 = pg.evaluate(COINS4); r2 = pg.evaluate("() => TengelLogin.check()"); pg.wait_for_timeout(300); c3 = pg.evaluate(COINS4)

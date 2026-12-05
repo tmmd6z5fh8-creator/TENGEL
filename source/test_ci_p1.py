@@ -30,6 +30,11 @@ def snippet(name):
     return RUN_SH.split(name + "='\n")[1].split("\n'\n")[0]
 
 
+def inline(label, rep='iphone-report-1.json'):
+    """run.sh の 中の 1行 まとめの Python（say "   <label>: $(python3 -c '…' "$OUT/<rep>" 2>&1)"：第4.264版）"""
+    return RUN_SH.split('say "   ' + label + ": $(python3 -c '\n")[1].split("\n' \"$OUT/" + rep + '"')[0]
+
+
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
 subprocess.run(['node', 'build.js'], check=True, stdout=subprocess.DEVNULL)
 subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'STORE')], check=True, stdout=subprocess.DEVNULL, env=dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, TARGET='app'))
@@ -128,6 +133,12 @@ try:
         for nm in ('NUMPY', 'FABPY', 'HELPPY', 'NTFPY', 'W5EPY', 'LEGALPY'):      # 第4.252版：単勝5連勝の 予約の お知らせの 時刻（NTFPY）・第4.254版：単勝5連勝の ページで 入力（W5EPY）・第4.257版：サブスクの 所の 利用規約・プライバシーポリシー（LEGALPY）
             o = subprocess.run(['python3', '-c', snippet(nm), f1], capture_output=True, text=True); out = (o.stdout + o.stderr).strip()
             check(o.returncode == 0 and out.endswith('-> OK'), f'{nm}：{out[:260]}')
+        # 第4.264版：ログインボーナスは 窓の「受け取る」を タップした ときに 入る（ポイントの 知らせ）→ 上の絵は 夕焼けの まま すぐ 動く
+        #   （run 251：買って いない 夕焼けを 着せた まま 受け取る → 着せ替えが いつもの に もどして 動き 0 ＝ CHECK。selftest.js が 夕焼けを 0P で 解放ずみに する）
+        o = subprocess.run(['python3', '-c', inline('kisekae seen'), f1], capture_output=True, text=True); out = (o.stdout + o.stderr).strip()
+        ks1 = r1.get('kisekae') or {}
+        check(o.returncode == 0 and 'login-bonus pause True run 0 / OK tap run' in out and ' ks sunset' in out and out.endswith('-> OK') and ks1.get('openSunset') is True,
+              f'kisekae seen（ログインボーナスの 受け取る の あとも 夕焼けの 上の絵が 動く）：{out[:300]}・夕焼けの 解放 {ks1.get("openSunset")}')
         np, cl = r1.get('numpad') or {}, r1.get('w5Clean') or {}
         print('■ ③ ためしの 単勝5連勝の 予約は 消える')
         check(cl.get('had') is True and cl.get('gone') is True and cl.get('row') is False and np.get('n') == 5 and str(np.get('id', '')).startswith('w5w-'),

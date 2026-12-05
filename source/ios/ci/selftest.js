@@ -137,6 +137,20 @@
     if (add) { await W.restore(s); document.dispatchEvent(new CustomEvent('tengel:wallet')); }
     return ids.map(function (id) { return W.toy.has(id); });
   }
+  // 第4.264版：壁紙も 0P で 解放した ことに する（openToys と 同じ 入れ方）。ログインボーナスは 窓の「受け取る」を タップした ときに 入る ように なり、
+  //   その とき ポイントの 知らせ（tengel:wallet）が 出る → 着せ替えは 使えない 壁紙を いつもの に もどす（本物の アプリでは 使えない 壁紙は 着られない）。
+  //   run 251 は 買って いない 夕焼けを 着せた まま 受け取る を タップして、上の絵が いつもの に もどった（動き 0 ＝ CHECK）
+  async function openTheme(id) {
+    var W = window.TengelWallet, K = window.TengelKisekae; if (!W || !W.snapshot || !K) return null;
+    await W.ready;
+    var key = 'theme:' + id, s = W.snapshot(); if (!s) return null;
+    if (!s.events.some(function (ev) { return ev && ev.id === 'unlock-' + key; })) {
+      var n = 0; s.events.forEach(function (ev) { if (ev && +ev.n > n) n = +ev.n; });
+      s.events.push({ id: 'unlock-' + key, kind: 'unlock', bucket: '', amount: 0, at: new Date().toISOString(), what: key, device: 'selftest', use: { paid_sub: 0, paid_pack: 0, free: 0 }, n: n + 1 });
+      await W.restore(s); document.dispatchEvent(new CustomEvent('tengel:wallet'));
+    }
+    return K.usable(id);
+  }
   // ポイント（App Store版）：残高・できごと・キーチェーンのしるし・拡大の状態
   async function wallet() {
     var W = window.TengelWallet; if (!W) return null;
@@ -356,6 +370,7 @@
       };
       res.sb = { first: await sbar() };
       for (var k of ['ks_sunset.json', 'ks_banner_ranch.svg', 'fonts/KaiseiOpti-700.woff2', 'ks_5f93d2cbb5295e4148858bf5daf03c5a.webp', 'ks_sakura.json']) { try { var r = await fetch(k, { cache: 'no-store' }); res.files[k] = r.status; } catch (e) { res.files[k] = String(e); } }
+      res.openSunset = await openTheme('sunset').catch(function (e) { return String(e && (e.message || e)); });      // 第4.264版：夕焼けを 解放ずみに（受け取る で ポイントが 入っても いつもの に もどらない）
       await K.apply('sunset'); await sleep(900);
       document.querySelector('.tabbar [data-tab=judge]').click(); await sleep(400);
       // 第4.219版：ログインボーナスの 窓（うしろが 暗く なる）が 出て いる 間は 上の絵は 止まる → OK で 閉じると すぐ 動く（本物の アプリと 同じ 流れ）。
@@ -366,7 +381,7 @@
         await waitFor(function () { return b0P(); }, 2500);
         var lg0 = { pause: b0P(), run: b0Run() }, lt0 = Date.now();
         lgb.click(); await waitFor(function () { return !b0P(); }, 3000);
-        res.lg = { before: lg0, after: { pause: b0P(), run: b0Run(), ms: Date.now() - lt0, gone: !document.querySelector('#lgOv') } };
+        res.lg = { before: lg0, after: { pause: b0P(), run: b0Run(), ms: Date.now() - lt0, gone: !document.querySelector('#lgOv'), ks: document.documentElement.dataset.ks || 'default' } };
         await sleep(300);
       } else res.lg = lgb ? { skip: true } : null;
       var bn = document.querySelector('#ksBnr');
@@ -1233,7 +1248,9 @@
       var tg = function (k) { var q = W.taps ? W.taps[fi] : null; return q ? q[k] : null; };
       if (fc && tp) { try { an = fc.createAnalyser(); an.fftSize = 2048; tp.connect(an); osc = fc.createOscillator(); og = fc.createGain(); og.gain.value = 0.2; osc.frequency.value = 330; osc.connect(og); og.connect(fc.destination); osc.start(); } catch (e) { an = null; } }
       await sleep(400);
-      out.tap = { has: !!tp, st0: fc ? fc.state : null, r0: rms(), g0: tg('g') };
+      // 第4.264版：ためしの 音が 出口に とどく まで 待つ（2.5秒 まで・かかった 時間 r0ms）。run 252 の iPhone は 0.4秒では まだ 音が 0（r0 0：iPad・run 251 は 0.14）
+      var r0t = Date.now(); while (an && Date.now() - r0t < 2500 && !(rms() >= 0.02)) await sleep(100);
+      out.tap = { has: !!tp, st0: fc ? fc.state : null, r0: rms(), g0: tg('g'), r0ms: Date.now() - r0t + 400 };
       // 第4.243版：止まる・動き出す のは あとから（suspend・resume は 待つ もの）→ 決まった 時間で 1回 見る のでは なく、なる まで 見る（2.5秒・3.5秒 まで）。かかった 時間（t1〜t3）も のこす
       //   （run 218 の iPhone で、止まる のに 0.4秒 より かかって「resign fx:running」→ CHECK に なった：iPad・前の run は OK）
       var waitSt = async function (ok, ms) { var t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok(st())) break; await sleep(100); } return Date.now() - t0; };

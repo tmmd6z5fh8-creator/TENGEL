@@ -21,6 +21,11 @@
 //   ・日付は 時計の 番人（clock_guard.js の TengelClock.now）の 本当の 時刻で 決める：iPhone の 日付を 先に 進めても、つぎの 日の ボーナス（ポイント・バトルコイン）は
 //     もらえない（本当の 日付に なったら もらえる）。もどしても もらえない（前と 同じ）。もらうか 決める 前に アプリの 時計で たしかめる（TengelClock.sync）
 //   ・アプリが 時計を わたさない とき（テストの にせもの）は iPhone の 時計（前と 同じ）
+// 第4.264版（まさちゃん 2026/12/05 09:34「ログインボーナスは、タップしてからポイント加算されるようにして！分かりにくい！」）：
+//   ・前は 窓を 出す 前に ポイント・バトルコインを 入れて いた（窓は「もらったよ」の お知らせ だけ）。→ 窓は「とどいたよ」＋「受け取る」の ボタン。
+//     ボタン（か 窓の 外）を タップした ときに 入れる（財布の 台帳・バトルコイン・何日目 まで もらったか）→ 窓を とじて 下に「受け取ったよ」の お知らせ
+//   ・受け取る 前に アプリを とじた ときは 入らない（つぎに 開いた ときに また 窓が 出る：その 日の ぶん は なくならない）
+//   ・窓が 出て いる 間は 1分ごとの たしかめで 2つめの 窓を 出さない。受け取る 前に 日付が かわっても、窓の 日の ぶん を 入れる（つぎの 日の ぶん は そのあと）
 (function () {
   'use strict';
   if (!window.__NATIVE) return;
@@ -37,7 +42,7 @@
     try { localStorage.setItem(CBK, JSON.stringify({ v: 1, list: list.slice(-30) })); } catch (e) { /* なし */ }
     try { document.dispatchEvent(new CustomEvent('tengel:cbgift', { detail: { id: id, coins: cbCoins(day) } })); } catch (e) { /* なし */ }
   }
-  var busy = false, shown = null;
+  var busy = false, shown = null, pend = null;      // pend（第4.264版）：窓に 出して いて まだ 受け取って いない 日 { t:'年-月-日', day }
   function jget() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
   function jset(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* なし */ } }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -76,14 +81,36 @@
     }).then(function () {
       var s = state(), t = today(s);
       if (s.last && t <= s.last) return -1;                                  // 今日は もう もらった／時計が もどって いる
-      var day = s.n % DAYS;
-      return w.grant('login-' + t, BONUS[day], NAME + '（' + (day + 1) + '日目）').then(function (ok) {
-        if (!ok) { var f = fromWallet(); if (f.last >= t) { s.last = f.last; s.n = Math.max(s.n, f.n); jset(s); } return -1; }      // 財布には もう 入って いた
-        s.n += 1; s.last = t; jset(s);
-        cbGift(t, day);                                                       // 第4.188版：バトルコイン
-        return day;
+      if (pend && document.getElementById('lgOv')) return -1;                // 第4.264版：もう 窓に 出して いる（受け取る の 待ち）
+      pend = { t: t, day: s.n % DAYS };                                      // 第4.264版：ここでは 入れない（窓の「受け取る」で 入れる）
+      return pend.day;
+    }).catch(function () { return -1; }).then(function (day) { busy = false; if (day >= 0) whenClear(function () { if (pend && pend.day === day) popup(day); }); return day; });
+  }
+  // 第4.264版：受け取る（窓の ボタン・窓の 外を タップ）→ 財布に 入れる（同じ 日付の id は 1回 だけ）・バトルコイン・何日目 まで → 入れた 日（0〜6）か −1
+  function receive() {
+    var w = wallet(), p = pend; if (!w || !p || busy) return Promise.resolve(-1);
+    busy = true;
+    return Promise.resolve(w.ready).then(function () {
+      var s = state();
+      if (s.last && p.t <= s.last) { pend = null; return -1; }               // もう 入って いる
+      return w.grant('login-' + p.t, BONUS[p.day], NAME + '（' + (p.day + 1) + '日目）').then(function (ok) {
+        pend = null;
+        if (!ok) { var f = fromWallet(); if (f.last >= p.t) { s.last = f.last; s.n = Math.max(s.n, f.n); jset(s); } return -1; }      // 財布には もう 入って いた
+        s.n += 1; s.last = p.t; jset(s);
+        cbGift(p.t, p.day);                                                   // 第4.188版：バトルコイン
+        try { document.dispatchEvent(new CustomEvent('tengel:login', { detail: { day: p.day, points: BONUS[p.day], coins: cbCoins(p.day) } })); } catch (e) { /* なし */ }
+        return p.day;
       });
-    }).catch(function () { return -1; }).then(function (day) { busy = false; if (day >= 0) whenClear(function () { popup(day); }); return day; });
+    }).catch(function () { return -1; }).then(function (day) { busy = false; return day; });
+  }
+  function toast(m, ms) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(function () { t.hidden = true; }, ms || 3600); }
+  // 窓の「受け取る」：窓は すぐ とじる → 入れたら 下に お知らせ（入れられなかった ときは つぎに また 窓）
+  function take() {
+    close();
+    return receive().then(function (day) {
+      if (day >= 0) toast(NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚 を 受け取ったよ');      // 絵文字は 使わない（しぼった 字に ない）
+      return day;
+    });
   }
   // アプリを 開いた ときの 画面（#gate：html.gateon）が 出て いる あいだは 待つ（2分 たっても 出て いたら 待たない）
   function whenClear(fn) {
@@ -133,32 +160,34 @@
     for (var i = 0; i < DAYS; i++) {
       var cls = i < day ? 'got' : i === day ? 'now' : '';
       li += '<li' + (cls ? ' class="' + cls + '"' : '') + '><span class="d">' + (i + 1) + '日目</span><span class="p">' + comma(BONUS[i]) + 'P</span>'
-        + '<span class="c">' + COINI + cbCoins(i) + '枚</span>' + (i <= day ? '<i class="ck" aria-hidden="true"></i>' : '') + '</li>';
+        + '<span class="c">' + COINI + cbCoins(i) + '枚</span>' + (i < day ? '<i class="ck" aria-hidden="true"></i>' : '') + '</li>';      // 第4.264版：今日の しるしは 受け取って から（窓は すぐ とじる）
     }
     o.innerHTML = '<div class="lgc"><h2 class="lgh">' + NAME + '</h2>'
       + '<p class="lgs"><b>' + (day + 1) + '日目</b> の ボーナス<span class="lgp">+' + comma(BONUS[day]) + 'P</span>と<br>'
-      + '<span class="lgq">' + COINI + 'バトルコイン<b>+' + cbCoins(day) + '枚</b></span>を もらったよ</p>'
+      + '<span class="lgq">' + COINI + 'バトルコイン<b>+' + cbCoins(day) + '枚</b></span>が とどいたよ</p>'
       + '<ol class="lgd">' + li + '</ol>'
       + '<p class="lgn">毎日、最初に 開いた ときに 1回 もらえるよ。<br>7日目の 次は、また 1日目から。<br>バトルコインは カードバトルで 使えるよ。<br>（7日目は ' + CBDAY + '枚＋' + CB7 + '枚）</p>'
-      + '<button type="button" class="lgb" data-lg="ok">OK</button>'
+      + '<button type="button" class="lgb" data-lg="ok">受け取る</button>'
       + (testOn() ? '<button type="button" class="lgt" data-lg="next">テスト版：次の 日を 試す</button>' : '')
       + '</div>';
     o.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-lg]') : null;
       if (b && b.getAttribute('data-lg') === 'next') { e.preventDefault(); testNext(); return; }
-      if (b || e.target === o) { e.preventDefault(); close(); }
+      if (b || e.target === o) { e.preventDefault(); take(); }      // 第4.264版：タップで 受け取る（窓の 外も）
     });
     [].forEach.call(o.querySelectorAll('img.lgci'), function (im) { im.addEventListener('error', function () { im.style.display = 'none'; }); });      // コインの 絵が 読めない ときは 絵 だけ かくす
     document.body.appendChild(o); shown = day;
-    try { document.dispatchEvent(new CustomEvent('tengel:login', { detail: { day: day, points: BONUS[day], coins: cbCoins(day) } })); } catch (e) { /* なし */ }
   }
   // テスト版 だけ：日付を 1日 先に 進めた ことに して、つぎの 日の ぶんを もらう
   function testNext() {
     if (!testOn() || busy) return Promise.resolve(-1);
-    var s = state(), t = ymd(clk() + s.off * 86400000);
-    while (ymd(clk() + s.off * 86400000) <= (s.last > t ? s.last : t) && s.off < 4000) s.off += 1;
-    jset(s);
-    return check();
+    close();
+    return (pend ? receive() : Promise.resolve(-1)).then(function () {      // 第4.264版：窓の 日の ぶんを 受け取って から つぎの 日へ
+      var s = state(), t = ymd(clk() + s.off * 86400000);
+      while (ymd(clk() + s.off * 86400000) <= (s.last > t ? s.last : t) && s.off < 4000) s.off += 1;
+      jset(s);
+      return check();
+    });
   }
   // 自動で 動かす ブラウザ（テストの 道具：navigator.webdriver）の 中では、自分からは 出さない（ほかの テストの 画面を 窓で ふさがない）。
   //   ログインボーナスの テスト（test_login.py）は window.__LOGIN_AUTO を 立てて、アプリと 同じ 動き（開いた とき・もどって きた とき）を ためす
@@ -170,5 +199,6 @@
     document.addEventListener('tengel:clock', function (e) { if (e && e.detail && e.detail.how === 'net' && !document.hidden) whenClear(check); });      // 第4.212版：インターネットの 時刻で たしかめた（電源を 入れ直した あと など）→ 日が かわって いたら もらえる。アプリを 開いた ときの 画面が 出て いる あいだは 待つ（はじめて 開いた ときも「始める」の あとに もらう：前の 版と 同じ 順）
     setInterval(function () { if (!document.hidden) check(); }, 60000);
   }
-  window.TengelLogin = { BONUS: BONUS.slice(), CB: BONUS.map(function (x, i) { return cbCoins(i); }), check: check, state: state, close: close, shown: function () { return shown; }, next: testNext };
+  window.TengelLogin = { BONUS: BONUS.slice(), CB: BONUS.map(function (x, i) { return cbCoins(i); }), check: check, state: state, close: close, shown: function () { return shown; }, next: testNext,
+    receive: take, pending: function () { return pend ? { t: pend.t, day: pend.day } : null; } };      // 第4.264版：receive（受け取る：窓を とじて 入れる）・pending（窓に 出して まだ 受け取って いない 日）
 })();

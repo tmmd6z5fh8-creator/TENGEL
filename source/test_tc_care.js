@@ -17,6 +17,8 @@
 //     （ハズレ＝プフォの 音 だけ／10〜100P＝ピロン／200〜300P＝デデーン／ルーレット＝キュインキュイーン → 1秒 あとに 演出／チケット＝すぐ 演出）・
 //     1個 使う＝1回で 消える／まとめて 使う＝トークンが ある 間 つづけて 押せる（押した 回数ぶん 減る）・おわる は 1回 押した あと・PUSH の 間は ほかの お世話は できない
 //   ・第4.159版（11/12 12:48・13:27）：トークンが 25（最大）の ときに「撫でる」→ 札／ハートの 抽選は トークンが 20こ未満の とき だけ（20こ以上は 待つ → 20こを 切ったら ひとりでに 抽選）
+//   ・第4.264版（まさちゃん 2026/12/05 09:34）：仲良しハートは 1回で ＋3・3分に 1回（本当の 時刻 O.now：ここでは にせの 時計 NOWF・とじても 数える S.heartAt）・
+//     3分の 間に 撫でても ふえない（お知らせ「ハートは 3分に 3個まで（あと …）」）・8こ／9こ からは 10こまで・抽選 1/6
 // 馬（TCHorse）と 馬の 動き（step）は にせもの：場所と 向き だけ
 const fs = require('fs'), path = require('path');
 const ctx = new Proxy({}, { get: (t, k) => k === 'canvas' ? { width: 1052, height: 1657, parentNode: null } : (k in t ? t[k] : () => ({ addColorStop() { } })), set: (t, k, v) => { t[k] = v; return true; } });
@@ -31,6 +33,7 @@ global.TCHorse = {
 };
 const TCCare = new Function(fs.readFileSync(path.join(__dirname, 'tc', 'tc_care.js'), 'utf8') + '; return TCCare;')();
 let T = 100, ok = 0, ng = 0; const EV = [];
+let NOWOFF = 0; const NOWF = () => 1.7e12 + T * 1000 + NOWOFF;      // 第4.264版：本当の 時刻の にせもの（T と いっしょに 進む・NOWOFF で 先へ）
 const check = (c, msg) => { if (c) { ok++; console.log('  ✅', msg); } else { ng++; console.log('  ❌', msg); } };
 function stepBrain(t, dt) {
   if (BR.mode === 'walk' && BR.tgt) {
@@ -60,33 +63,33 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
 }
 (async () => {
   let RND = 0.5;
-  await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e) });
+  await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e), now: NOWF });
   S.stock = S.stockShow = 9; run(0.5);
   console.log('撫でる');
   let t0 = T; TCCare.pressPet(T);      // 馬は 奥（y 900）で 右向き（横向き）
   check(S.phase === 'zoomin' && S.zDur === 0.5 && BR.mode === 'idle' && BR.y === 900 && BR.x === 526, '撫でる を 押す：横向きで 立って いる → 歩かないで すぐ ズーム（0.5秒・奥に いても その場）');
   check(until(() => S.phase === 'pet', 5) && T - t0 < 0.6, `押して から 撫でられる まで ${(T - t0).toFixed(2)}秒`);
-  const h0 = S.heart;
+  const h0 = S.heart, n0 = evs('nope').length;
   for (let i = 0; i < 4; i++) { pet(); if (i === 0) run(0.3); }
-  check(S.heart === h0 + 4 && T >= S.coolUntil && S.petN === 4 && !evs('wait').length, 'つづけて 4回：まだ 止まらない（ハート ＋4）');
+  check(S.heart === h0 + 3 && T >= S.coolUntil && S.petN === 4 && !evs('wait').length && evs('nope').length >= n0 + 2, 'つづけて 4回：まだ 止まらない（第4.264版：ハートは はじめの 1回で ＋3・あとの 3回は 3分の 間 なので ふえない：お知らせは 0.5秒 あと）');
   check(BR.reacts.filter(r => r.cut != null).length >= 3 && BR.reacts.filter(r => r.cut == null && T < r.t0 + r.dur).length <= 1 && evs('frisk').length === 0, 'つづけて 撫でた：前の 反応は 止める・前の 回の「はしゃぐ」は 出ない');
   pet(); const t5 = T;
-  check(S.heart === h0 + 5 && Math.abs(S.coolUntil - t5 - 7) < 0.4 && S.petN === 0, `5回目 → 7秒 できない（あと ${(S.coolUntil - T).toFixed(1)}秒）`);
+  check(S.heart === h0 + 3 && Math.abs(S.coolUntil - t5 - 7) < 0.4 && S.petN === 0, `5回目 → 7秒 できない（あと ${(S.coolUntil - T).toFixed(1)}秒）`);
   run(0.3); const sesBefore = S.ses; { const a = TCHorse.where(HO, 'poll'); TCCare.input('down', a[0], a[1], T); TCCare.input('up', a[0], a[1], T); }
-  check(S.ses === sesBefore && evs('wait', t5).length === 1 && S.heart === h0 + 5, '7秒の 間に さわっても 撫でられない（「あと N秒」）');
+  check(S.ses === sesBefore && evs('wait', t5).length === 1 && S.heart === h0 + 3, '7秒の 間に さわっても 撫でられない（「あと N秒」）');
   idle(15);
   if (T < S.coolUntil) { const w = evs('wait').length; TCCare.pressPet(T); check(S.phase === 'idle' && evs('wait').length === w + 1, '7秒の 間に ボタンを 押しても 始まらない（「あと N秒」）'); }
   else check(false, `7秒の 間に 画面が もどらない（もどった 時刻 ${(T - t5).toFixed(1)}秒後）`);
   until(() => T >= S.coolUntil + 0.1, 10); check(evs('ready', t5).length === 1, '7秒 たったら 知らせる（ready）');
   TCCare.pressPet(T); check(until(() => S.phase === 'pet', 6), '7秒 たったら また 撫でられる');
-  S.got = []; S.heart = S.heartShow = 0; pet(); pet(); check(S.petN === 2 && T >= S.coolUntil, '2回 撫でて やめる');      // ハートは 0 から（10こで 抽選に ならない ように）
+  S.heartAt = 0; S.heart = S.heartShow = 0; pet(); pet(); check(S.petN === 2 && T >= S.coolUntil, '2回 撫でて やめる');      // ハートは 0 から（10こで 抽選に ならない ように）
   idle(20); run(7.5); TCCare.pressPet(T); until(() => S.phase === 'pet', 6);
   for (let i = 0; i < 4; i++) pet();
   check(S.petN === 4 && T >= S.coolUntil, `7秒 あけたら 数え直し（2回 → 休み → 4回 でも 止まらない）［petN ${S.petN}・phase ${S.phase}・あと ${(S.coolUntil - T).toFixed(1)}］`);
   pet(); check(T < S.coolUntil, 'そこから 5回目で 止まる');
   idle(20); until(() => T >= S.coolUntil + 0.2, 10);
   console.log('ハート 10こ → 抽選（ハズレ：ふぅ〜）');
-  S.got = []; S.heart = S.heartShow = 9; TCCare.pressPet(T); until(() => S.phase === 'pet', 6);
+  S.heartAt = 0; S.heart = S.heartShow = 9; TCCare.pressPet(T); until(() => S.phase === 'pet', 6);
   pet('back'); const tc = T, f0 = evs('frisk').length;
   check(S.busy && S.heart === 10, '10こ目の ハート → 抽選を 予約');
   until(() => evs('max', tc).length > 0, 12); const tm = T;
@@ -200,7 +203,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   TCCare.setHorse(HO, BR); check(S.phase === 'idle' && !S.clean && BR.trash.length === 0 && BR.poops.length === 0, 'おそうじの 途中で 馬が かわる（育つ）→ その 回の ゴミ・うんちは のこらない');
   BR.trashDone = false; S.stock = S.stockShow = 9;
   console.log('早く 始まる（歩かない）');
-  until(() => T >= S.coolUntil + 0.2, 10); S.got = []; S.heart = S.heartShow = 0;
+  until(() => T >= S.coolUntil + 0.2, 10); S.heartAt = 0; S.heart = S.heartShow = 0;
   const z0 = evs('zoomin').length;
   Object.assign(BR, { x: 560, y: 820, dir: -Math.PI / 2, mode: 'walk', tgt: [560, 700] }); const tn = T; TCCare.pressPet(T);
   check(S.phase === 'approach' && BR.mode === 'idle' && BR.hurry === 2.8 && !!S.zB && S.zB.z > 1.5 && evs('zoomin').length === z0 + 1, '奥で むこう向きに 歩いて いる → 歩くのを やめて その場で 横向きに（急ぎ足 2.8倍）・カメラは 押した ときから 寄る');
@@ -255,19 +258,19 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   idle(30); check(!evs('beg', tq0).length, '決めて いない → おかわりの目は 出ない');
   // 第4.230版（まさちゃん 2026/11/27 00:37「りんごとバケツのエサも金色作れる？効果は金のニンジンと同じでいいから！」）：gold は 次の ごはん（エサ・リンゴ・ニンジン どれでも）
   const goldTags = from => S.fx.filter(f => f.k === 'tag' && f.t0 >= from - 1e-6 && /^金の/.test(f.txt)).map(f => f.txt);
-  S.test = { gold: true, beg: true }; let hA = S.heart = S.heartShow = 2; S.got = [];
+  S.test = { gold: true, beg: true }; let hA = S.heart = S.heartShow = 2; S.heartAt = 0;
   feedY(); TCCare.press(T, 'pick:apple'); until(() => S.phase === 'feed', 10); const ta0 = T;
   check(S.feed.gold === true && !('gold' in S.test), 'gold：リンゴでも 使う → 金のリンゴ（第4.230版・使ったら 消える）');
   { const tq = T; check(until(() => evs('beg', tq).length > 0, 20) && !('beg' in S.test), 'beg：ごはんの あと おかわりの目（使ったら 消える）'); }
   idle(30);
   check(S.heart === hA + 3 && goldTags(ta0).join() === '金のリンゴ！' && evs('gold', ta0).length === 1, `金のリンゴ → なかよし ＋3（${hA} → ${S.heart}）・札「金のリンゴ！」・キラーン（金のニンジンと 同じ）`);
-  S.test = { gold: true }; S.heart = S.heartShow = hA; S.got = [];
+  S.test = { gold: true }; S.heart = S.heartShow = hA; S.heartAt = 0;
   feedY(); TCCare.press(T, 'pick:esa'); until(() => S.phase === 'feed', 10); const te0 = T;
   check(S.feed.gold === true && !('gold' in S.test), 'gold：エサでも 使う → 金のエサ（第4.230版）');
   idle(30);
   check(S.heart === hA + 3 && goldTags(te0).join() === '金のエサ！' && evs('gold', te0).length === 1, `金のエサ → なかよし ＋3（${hA} → ${S.heart}）・札「金のエサ！」・キラーン`);
-  S.test = { gold: true }; S.heart = S.heartShow = hA; S.got = [];
-  let h1 = S.heart; S.got = [];
+  S.test = { gold: true }; S.heart = S.heartShow = hA; S.heartAt = 0;
+  let h1 = S.heart; S.heartAt = 0;
   feedY(); TCCare.press(T, 'pick:carrot'); until(() => S.phase === 'feed', 10);
   check(S.feed.gold === true && !('gold' in S.test), 'gold：次の ニンジンは 金のニンジン（使ったら 消える）');
   idle(30); check(S.heart === Math.min(10, h1 + 3) && !evs('beg', T - 8).length, '金のニンジン → なかよし ＋3・おかわりの目は もう 出ない（1回 だけ）');
@@ -279,17 +282,17 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   run(7.5); TCCare.pressCall(T); check(S.callKind === 'amae', '決めて いない → 呼ぶは いつもの くじ（0.99 → 甘える）'); idle(20);
   for (const k of ['come', 'turn']) { run(7.5); S.test = Object.assign(S.test || {}, { call: k }); TCCare.pressCall(T); check(S.callKind === k && !('call' in S.test), `call：次の 呼ぶは「${k}」（使ったら 消える）`); idle(20); }
   // 撫でる：首を かしげる・ハートの 抽選（当たり）
-  until(() => T >= S.coolUntil + 0.2, 10); S.got = []; S.heart = S.heartShow = 0;
+  until(() => T >= S.coolUntil + 0.2, 10); S.heartAt = 0; S.heart = S.heartShow = 0;
   S.test = { rare: true }; let tt0 = T; TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet(); run(0.5);
   check(evs('tilt', tt0).length === 1 && !('rare' in S.test), 'rare：次に なでると 首を かしげる（使ったら 消える）');
   pet(); run(0.5); check(evs('tilt', tt0).length === 1, 'その 次は いつもの 反応');
   idle(30); until(() => T >= S.coolUntil + 0.2, 10);
-  S.got = []; S.heart = S.heartShow = 9; S.test = { win: true }; const st1 = S.stock; tt0 = T;
+  S.heartAt = 0; S.heart = S.heartShow = 9; S.test = { win: true }; const st1 = S.stock; tt0 = T;
   TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet();
   check(until(() => S.lot && S.lot.win === true, 12) && !('win' in S.test), 'win：ハート 10こ の 抽選は 当たり（使ったら 消える）');
   until(() => S.phase === 'idle' && !S.busy, 30);
   check(S.stock === st1 + 5 && evs('unlock', tt0).length === 1 && S.heart === 0, '当たり → ぴょん！・お世話トークン ＋5・ハートは 0 から');
-  until(() => T >= S.coolUntil + 0.2, 10); S.got = []; S.heart = S.heartShow = 9; S.test = { win: false }; tt0 = T;
+  until(() => T >= S.coolUntil + 0.2, 10); S.heartAt = 0; S.heart = S.heartShow = 9; S.test = { win: false }; tt0 = T;
   TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet();
   check(until(() => S.lot && S.lot.win === false, 12), 'win＝false：ハズレ（ふぅ〜）も えらべる');
   until(() => S.phase === 'idle' && !S.busy, 30);
@@ -314,8 +317,8 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   // 第4.156版：夜に 撫でても ねない（あくび だけ）
   console.log('夜に 撫でる（あくび だけ・ねない）');
   until(() => S.phase === 'idle' && !S.busy, 30); until(() => T >= S.coolUntil + 0.2, 10);
-  await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'night', stageNo: 5, props: false, onEvent: e => EV.push(e) });
-  Object.assign(BR, { x: 526, y: 900, dir: 0, mode: 'idle', reacts: [] }); S.stock = S.stockShow = 9; S.got = []; S.heart = S.heartShow = 0; S.petN = 0; run(0.5);
+  await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'night', stageNo: 5, props: false, onEvent: e => EV.push(e), now: NOWF });
+  Object.assign(BR, { x: 526, y: 900, dir: 0, mode: 'idle', reacts: [] }); S.stock = S.stockShow = 9; S.heartAt = 0; S.heart = S.heartShow = 0; S.petN = 0; run(0.5);
   const tnt = T; TCCare.pressPet(T); check(until(() => S.phase === 'pet', 6), '夜でも 撫でられる');
   pet(); until(() => evs('yawn', tnt).length > 0, 8);
   check(evs('yawn', tnt).length === 1, '夜に 撫でた あと：あくび');
@@ -326,7 +329,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   console.log('お世話の あとの PUSH（第4.159版）');
   idle(30); until(() => !S.busy, 10);
   let NEXT = null, LOTFREE = true; const PR = [], BK = [], PU = [];      // 次の 抽選の 結果・待って いた ハートの 抽選を 始めて よいか・わたした 当たり・スイッチ・PUSH が 出た／消えた
-  await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 5, props: false, onEvent: e => EV.push(e),
+  await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 5, props: false, onEvent: e => EV.push(e), now: NOWF,
     lottery: () => (NEXT ? JSON.parse(JSON.stringify(NEXT)) : null), onPrize: z => PR.push(z), onBulk: v => BK.push(v), onPush: v => PU.push(v), bulk: false, stockMax: 25, lotFree: () => LOTFREE });
   check(TCCare.RULE.stockMax === 25 && S.bulk === false, 'きまり：お世話トークンの 上限は 25・はじめは「1個 使う」');
   const evn = (k, i) => EV.slice(i).filter(e => e.k === k).length;      // i 番目 から あとの 音の 数（音の 時刻は 小数 4けたに 丸めて ある ので、時刻では なく 番号で 数える）
@@ -419,7 +422,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   const tagsNow = () => S.fx.filter(f => f.k === 'tagUI' && f.txt === MAXT).length, notes = txt => S.fx.filter(f => f.k === 'note' && f.txt === txt).length;
   const settle = () => { until(() => S.phase === 'idle' && !S.busy && !S.mode, 30); run(0.8); clearPush(); until(() => T >= S.coolUntil + 0.2, 10); };
   const prep = (n, h) => {          // トークン n こ・ハート h こに して、前の 札を 片付ける
-    settle(); S.petN = 0; S.got = []; S.heart = S.heartShow = h; S.drainT = null; S.test = { win: true }; S.stock = S.stockShow = n;
+    settle(); S.petN = 0; S.heartAt = 0; S.heart = S.heartShow = h; S.drainT = null; S.test = { win: true }; S.stock = S.stockShow = n;
     S.fx = S.fx.filter(f => !['plus', 'unlock', 'tagUI', 'note', 'pointpop'].includes(f.k)); S.maxTagT = -9; S.lotNoteT = -9; S.lotIdleT = null;
   };
   const res = i0 => ({ stock: S.stock, plus: S.fx.filter(f => f.k === 'plus').map(f => f.txt).join(), sign: S.fx.filter(f => f.k === 'unlock').map(f => f.n).join(), unlock: evn('unlock', i0), stockEv: evn('stock', i0), wait: evn('wait', i0), max: evn('max', i0), heart: S.heart });
@@ -480,7 +483,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   prep(10, 10); S.test = { win: false }; i0 = EV.length; const l1 = until(() => S.lot && S.lot.win === false, 6); done();
   check(l1 && S.stock === 10 && S.heart === 0 && evn('calm', i0) === 1 && evn('unlock', i0) === 0, 'ひとりでに 始まった 抽選が ハズレ：ふぅ〜・トークンは そのまま・ハートは 0に');
   // 「撫でる」を 押した ときの 札
-  settle(); S.petN = 0; S.got = []; S.heart = S.heartShow = 0; S.fx = S.fx.filter(f => f.k !== 'tagUI' && f.k !== 'note'); S.maxTagT = -9;
+  settle(); S.petN = 0; S.heartAt = 0; S.heart = S.heartShow = 0; S.fx = S.fx.filter(f => f.k !== 'tagUI' && f.k !== 'note'); S.maxTagT = -9;
   S.stock = S.stockShow = 24; TCCare.pressPet(T); const mt0 = tagsNow(); idle(30);
   until(() => T >= S.coolUntil + 0.2, 10); S.stock = S.stockShow = 25; S.maxTagT = -9; TCCare.pressPet(T); const mt1 = tagsNow(); TCCare.pressPet(T); const mt2 = tagsNow(); idle(30);
   S.coolUntil = T + 5; S.maxTagT = -9; S.fx = S.fx.filter(f => f.k !== 'tagUI'); TCCare.pressPet(T); const mt3 = tagsNow(), cool = S.fx.some(f => f.k === 'tagUI' && /^あと/.test(f.txt)); S.coolUntil = -1e9;
@@ -496,7 +499,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   { const B0 = JSON.parse(JSON.stringify(TCCare.BTN)); check(B0.pet[0] === 170 && B0.call[0] === 881 && TCCare.pointer && S.press.buy == null, 'onBuy を わたさない とき（見本）：お世話の 4つは 前の 所（170・407・644・881）・購入の ボタンは ない');
     until(() => S.phase === 'idle' && !S.busy && !S.mode, 30); run(0.8); clearPush(); run(0.8); S.fx = S.fx.filter(f => f.k !== 'tagUI');
     let BUYS = 0, BUYOK = true;
-    await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e),
+    await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e), now: NOWF,
       lottery: () => null, onPrize: z => PR.push(z), stockMax: 25, lotFree: () => true, onBuy: () => { BUYS++; return BUYOK; } });
     const B = TCCare.BTN, Q = TCCare.BUYG, xs = [B.pet[0], B.feed[0], B.clean[0], B.call[0], Q.x], gaps = xs.slice(1).map((x, i) => x - xs[i]);
     check(JSON.stringify(xs) === '[128,327,526,725,924]' && gaps.every(g => g === 199) && xs[0] - 70 === 58 && 1052 - (Q.x + 70) === 58 && Q.y === B.pet[1] && Math.abs(Q.d - 140) <= 4 && Q.name === 'トークン購入' && TCCare.BTN_R === 70,
@@ -530,7 +533,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   console.log('抽選の 上限（drawLeft：第4.168版）');
   { clearPush(); until(() => S.phase === 'idle' && !S.mode && !S.push, 30); run(0.6);
     let LEFT = 2; const PR2 = [];
-    await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e),
+    await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e), now: NOWF,
       lottery: () => null, onPrize: z => PR2.push(z), stockMax: 25, lotFree: () => true, drawLeft: () => LEFT });
     S.stock = S.stockShow = 9; S.bulk = true; Object.assign(BR, { x: 526, y: 1100, dir: 0, mode: 'idle' }); run(0.3);
     feedY(); run(0.3); TCCare.press(T, 'pick:apple'); until(pushLive, 30); run(0.3);
@@ -552,7 +555,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
   console.log('抽選を する／しない の 札（第4.175版）');
   { clearPush(); until(() => S.phase === 'idle' && !S.mode && !S.push, 30); run(0.6);
     let NX = null; const PR3 = [];
-    await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e),
+    await TCCare.init({ canvas: { getContext: () => ctx }, horse: HO, brain: BR, rnd: () => RND, tod: 'morning', stageNo: 1, props: false, onEvent: e => EV.push(e), now: NOWF,
       lottery: () => (NX ? JSON.parse(JSON.stringify(NX)) : null), onPrize: z => PR3.push(z), stockMax: 25, lotFree: () => true });
     const W = 1052, A = TCCare.ASKG, B = TCCare.BTN, evk = (k, from) => EV.slice(from).filter(e => e.k === k).length, tap = (x, y) => { TCCare.pointer('down', x, y, T); TCCare.pointer('up', x, y, T); };
     const home = () => { Object.assign(BR, { x: 526, y: 1100, dir: 0, mode: 'idle' }); BR.trash = []; BR.poops = []; };
@@ -679,6 +682,46 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
     check(/st\.poopReq && st\.poopT == null && !st\.poopHold/.test(HSRC) && HSRC.includes('const live = st.poops.filter(q => !q.sw); if (live.length > 3) st.poops.splice(st.poops.indexOf(live[0]), 1);') && !HSRC.includes('if (st.poops.length > 3) st.poops.shift();'),
       'tc_horse.js：おしまいの 間は うんちを 始めない（poopHold）・3こまでは はいて いる うんち（sw）を 数えない・消さない');
     S.stock = S.stockShow = 9; BR.poops = []; BR.trash = [];
+  }
+  {
+    // 第4.264版（まさちゃん 2026/12/05 09:34「仲良しハート10個貯まったらお世話トークン抽選するやつ、1/6にして！ あと撫でるは、一回に貯められるハートを3つまでにして、
+    //   インターバルを5分から3分に変更して！ あと、今までは撫でた回数でハートが溜まっていたけど、1回ハートが出たらその1回でハートが3個貯まる仕組みにして！」）
+    console.log('仲良しハート（第4.264版：1回で ＋3・3分に 1回・抽選 1/6）');
+    const R = TCCare.RULE, SRC = fs.readFileSync(path.join(__dirname, 'tc', 'tc_care.js'), 'utf8');
+    check(R.win === 1 / 6 && R.heartGive === 3 && R.heartEvery === 180 && R.max === 10 && !('perMin' in R) && !SRC.includes('1分に 5個まで'), 'きまり：抽選 1/6（前は 1/22）・ハートは 1回で 3こ・3分に 1回（前の「1分に 5こ」は ない）');
+    const calm = () => { until(() => S.phase === 'idle' && !S.busy && !S.mode, 30); run(0.8); clearPush(); until(() => T >= S.coolUntil + 0.2, 10); S.petN = 0; };
+    const notes = () => S.fx.filter(f => f.k === 'note').map(f => f.txt);
+    calm(); S.stock = S.stockShow = 9; S.heart = S.heartShow = 0; S.heartAt = 0; S.fx = S.fx.filter(f => f.k !== 'note'); let i0 = EV.length;
+    TCCare.pressPet(T); until(() => S.phase === 'pet', 6); const tA = NOWF(); pet(); run(1.8);
+    const a1 = { heart: S.heart, show: S.heartShow, at: S.heartAt, hearts: EV.slice(i0).filter(e => e.k === 'heart').length, slots: EV.slice(i0).filter(e => e.k === 'slot').map(e => e.n), flies: S.fx.filter(f => f.k === 'fly').length };
+    check(a1.heart === 3 && a1.show === 3 && Math.abs(a1.at - tA) < 1500 && a1.hearts === 3 && a1.slots.join() === '1,2,3',
+      `撫でて ハートが 出る：1回で ＋3（0 → ${a1.heart}・ハートが 3つ 飛んで ゲージの 1・2・3 へ：${a1.slots}）・出た 時刻を おぼえる`);
+    calm(); i0 = EV.length; S.fx = S.fx.filter(f => f.k !== 'note'); NOWOFF += 60 * 1000;      // 1分 あと
+    TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet(); run(1.0);
+    const a2 = { heart: S.heart, nope: EV.slice(i0).filter(e => e.k === 'nope').length, hearts: EV.slice(i0).filter(e => e.k === 'heart').length, note: notes() };
+    check(a2.heart === 3 && a2.nope === 1 && a2.hearts === 0 && a2.note.length === 1 && /^ハートは 3分に 3個まで（あと (1分5\d秒|2分(\d+秒)?)）$/.test(a2.note[0]),
+      `1分 あとに 撫でても ふえない（${a2.heart}こ の まま）・お知らせ「${a2.note[0]}」・反応は いつも どおり`);
+    calm(); i0 = EV.length; S.fx = S.fx.filter(f => f.k !== 'note'); NOWOFF += 125 * 1000;      // 3分 たった（はじめから 3分5秒〜）
+    TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet(); run(1.8);
+    check(S.heart === 6 && EV.slice(i0).filter(e => e.k === 'heart').length === 3 && !notes().length, `3分 たったら また ＋3（3 → ${S.heart}）`);
+    // 9こ → ＋1 で 10こ（あまりは 入らない）→ 抽選（トークン 20こ未満）
+    calm(); i0 = EV.length; S.heart = S.heartShow = 9; NOWOFF += 181 * 1000; S.test = { win: false };
+    TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet(); const t9 = T; run(1.5);
+    check(S.heart === 10 && EV.slice(i0).filter(e => e.k === 'heart').length === 1 && S.busy, `9こ から は 10こまで（＋1・あまりは 入らない）→ 抽選を 予約`);
+    until(() => evs('max', t9).length > 0, 12); until(() => S.phase === 'idle' && !S.busy, 30);
+    check(S.heart === 0 && evs('calm', t9).length === 1, '抽選（ハズレ：ふぅ〜）→ ハートは 0 から');
+    // 8こ → ＋2 で 10こ（ハートは 2つ 飛ぶ）
+    calm(); i0 = EV.length; S.heart = S.heartShow = 8; NOWOFF += 181 * 1000; S.test = { win: true }; const stW = S.stock;
+    TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet(); const t8 = T; run(1.8);
+    check(S.heart === 10 && EV.slice(i0).filter(e => e.k === 'heart').length === 2, `8こ から は ＋2（ハートは 2つ 飛ぶ）で 10こ`);
+    until(() => evs('unlock', t8).length > 0, 14); until(() => S.phase === 'idle' && !S.busy, 30);
+    check(S.stock === stW + 5 && S.heart === 0, `当たり → ぴょん！・お世話トークン ＋5（${stW} → ${S.stock}）・ハートは 0 から`);
+    // 3分の 数えは とじて 開き直しても つづく（S.heartAt を アプリが おぼえる：tc_app.js の st.heartAt）
+    const APP = fs.readFileSync(path.join(__dirname, 'tc', 'tc_app.js'), 'utf8');
+    check(APP.includes('drawLeft, now: tnow });') && APP.includes("if ((+S.heartAt || 0) !== (+st.heartAt || 0)) { st.heartAt = +S.heartAt || 0; touch(); }") && APP.includes('S.heartAt = +st.heartAt || 0;')
+      && APP.includes('st.heartAt = Math.max(0, +st.heartAt || 0);') && APP.includes('heart: 0, heartAt: 0, high: 0,'),
+      'tc_app.js：本当の 時刻（tnow：もどらない）を わたす・さいごに ハートが 出た 時刻を おぼえる（st.heartAt）→ とじて 開き直しても 3分を 数える');
+    calm(); S.heart = S.heartShow = 0; S.heartAt = 0; S.test = null; S.stock = S.stockShow = 9;
   }
   console.log(`\n${ok} OK / ${ng} NG`); process.exit(ng ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -363,7 +363,7 @@ try:
         #   ハートが 10こ・トークン 25こ／20こ → 抽選は 待つ。19こ（20こを 切った）でも 説明書が 開いて いる 間は 始まらない（アプリが 止める）→ 閉じたら ひとりでに 抽選（ここでは ハズレ：ふぅ〜）→ ハートは 0に
         lh = pg.evaluate("""async () => { const S = TCCare.S, s0 = S.stock, wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, stage = document.querySelector('#tcOv .tcst');
           const idle = async ms => { const w = performance.now(); while (performance.now() - w < ms && !(S.phase === 'idle' && !S.busy && !S.mode)) await wait(50); };
-          await idle(20000); S.coolUntil = -1e9; S.petN = 0; S.got = []; S.test = Object.assign(S.test || {}, { win: false }); S.fx = S.fx.filter(f => f.k !== 'note');
+          await idle(20000); S.coolUntil = -1e9; S.petN = 0; S.heartAt = 0; S.test = Object.assign(S.test || {}, { win: false }); S.fx = S.fx.filter(f => f.k !== 'note');
           S.heart = S.heartShow = 10; S.stock = S.stockShow = 25; await wait(2600); out.hold = [!!S.lot, S.mode, S.heart, S.stock];
           S.stock = S.stockShow = 20; await wait(2600); out.hold20 = [!!S.lot, S.mode, S.heart, S.stock];
           TCGuide.open(stage, {}); S.stock = S.stockShow = 19; await wait(2600); out.guide = [!!S.lot, S.mode, S.heart, TCGuide.isOpen()];
@@ -620,7 +620,7 @@ try:
         wantTx = ['全部 合わせて 約16.4%',      # 第4.230版：約17.1% → 約16.6%（ルーレット・チケット・ポイント特化ゾーンの 分母 ＋100）・第4.236版：約16.4%（ルーレット ＋50・チケットと ゾーン ＋70）
                    'ルーレットは どちらも 50%', '3枚 12.5%・2枚 約33.3%・1枚 約54.2%', 'チケット（壁紙 or 7,000P・1〜3枚）', 'チケット1枚で、カギの壁紙を1つ解放するか、7,000Pに変えるか、選べるよ', 'お世話（ご飯・お掃除）を5回すると、リセットのタイマーがスタート', 'タイマーが5分たつとリセット → 次の馬を抽選', 'それ以外は いつもの馬のまま', 'お世話をしないと 馬は変わらないよ（開いているだけでは 抽選しないよ）', 'お世話の途中は リセットしないよ',
                   '抽選（お世話の後のPUSH）は、幻の馬 最大10回・神様馬 最大5回まで。使い切ると帰るよ',      # 第4.168版（まさちゃん 11/14 01:26「幻の馬は、抽選最大10回まで 神様馬は、抽選最大5回まで」）
-                  '帰るのは、抽選を使い切ったとき・お世話5回のあと5分（リセット）・来てから30分（タイムリミット）の 一番早いとき', '左上の「仲良し」の下に「タイムリミット・抽選の回数・切り替わりタイマー」が出るよ', '約4.55%・1/22', '約33.3%ずつ・1/3', '金のエサ・金のリンゴ・金のニンジン（それぞれ約3.33%・1/30）',      # 第4.230版（まさちゃん 11/27 00:37）：金の リンゴ・金の エサも
+                  '帰るのは、抽選を使い切ったとき・お世話5回のあと5分（リセット）・来てから30分（タイムリミット）の 一番早いとき', '左上の「仲良し」の下に「タイムリミット・抽選の回数・切り替わりタイマー」が出るよ', '約16.7%・1/6', '3回なでるとハートが出る（1回でハート＋3）', 'ハートが出るのは3分に1回（3分に3個まで）', '約33.3%ずつ・1/3', '金のエサ・金のリンゴ・金のニンジン（それぞれ約3.33%・1/30）',      # 第4.230版（まさちゃん 11/27 00:37）：金の リンゴ・金の エサも
                   '金のエサ・金のリンゴ・金のニンジンも出ないよ',
                   f'{pc(D("poop"))}（1/{D("poop")}）', f'うんちの{pc(D("gold"))}・1/{D("gold")}', f'高確ゾーン {pc(D("high"))}（1/{D("high")}', f'幻の馬 {pc(D("mab"))}（1/{D("mab")}）', f'神様馬 {pc(D("kami"))}（1/{D("kami")}）']
         check(all(x in gd['text'] for x in wantTx) and gd['fit'] and [D(k) for k in ('poop', 'gold', 'high', 'mab', 'kami')] == [7, 20, 50, 245, 399] and od['visitDraws'] == {'maboroshi': 10, 'kamisama': 5},
