@@ -346,6 +346,17 @@ print("hole s1 %s s5 %s s10 %s n %s fix %s info %s clean %s img %s / trx s5 %s f
   x.get("s5"), json.dumps(x.get("re"), ensure_ascii=False), json.dumps(x.get("clean"), ensure_ascii=False)[:300],
   b.get("r"), b.get("dist"), b.get("n"), b.get("baba"), json.dumps(b.get("cut"), ensure_ascii=False), json.dumps(b.get("re"), ensure_ascii=False), json.dumps(o.get("ms")), b.get("ms"), st))
 '
+# 第4.269版：中央の 出馬表・オッズの 画面（架空：o_win・o_odds・o_odds_x）を 本物の Vision で 読む → どれも 10R（見出しの「① 10R」・「1OR」・切りかえの 暗い 札）
+WINPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("ocrwin") or {}
+w, q, x, n = (o.get(k) or {} for k in ("o_win", "o_odds", "o_odds_x", "o_win_noR"))
+tab = ((x.get("fix") or {}).get("tab") or {})
+ok = w.get("r") == 10 and w.get("rname") == "テンゲルステークス" and q.get("r") == 10 and x.get("r") == 10 and tab.get("pick") == 10 and n.get("r") == 10 and len(o.get("cut") or []) >= 1
+f = lambda d: "%sR %s %s %sm %s fix %s %sms" % (d.get("r"), d.get("rname"), d.get("venue"), d.get("dist"), d.get("start"), json.dumps(d.get("fix"), ensure_ascii=False)[:260], d.get("ms"))
+st = "OK" if ok else ("SKIP" if w.get("skipped") else "CHECK")
+print("o_win %s / o_odds %s / o_odds_x %s / noR %s cut %s / raw win %s / raw odds %s -> %s" % (f(w), f(q), f(x), f(n), json.dumps(o.get("cut"), ensure_ascii=False), json.dumps(w.get("raw"), ensure_ascii=False)[:700], json.dumps(q.get("raw"), ensure_ascii=False)[:500], st))
+'
 # 第4.257版：サブスクの 所の 利用規約（Apple の 標準の EULA・Safari で 開く）・プライバシーポリシー（アプリの 中で 重ねて 開く）・このアプリについて の 利用規約
 LEGALPY='
 import json, sys
@@ -433,6 +444,7 @@ print("r %s venue %s date %s dist %s n %s baba %s start %s rname %s horses %s to
     say "   ocr jra: $(python3 -c "$JRAPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.251版：馬場・3連単1位（読み直しも）
     say "   ocr spat: $(python3 -c "$SPATPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.255版：南関東の 公式アプリの 人気順の 画面（三連単：枠の 色の 四角と 細い 矢印）
     say "   ocr hole: $(python3 -c "$HOLEPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.256版：3連単の 欠けた 組番（きれいな 画像で 読み直す）・判定に いる 項目（上・中・下で 読み直す）
+    say "   ocr win: $(python3 -c "$WINPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.269版：中央の 出馬表・オッズの 画面の 10R（丸数字・「1OR」・切りかえの 暗い 札）
     say "   legal: $(python3 -c "$LEGALPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.257版：サブスクの 所の 利用規約・プライバシーポリシー
     # 第4.172版：テンゲルBGM は なくした → 本物の WebKit で しかけ（window.TengelBgm）と 設定の 札が 入って いない・爆発の 動画の 形（H.264：第4.171版）を 読める
     say "   bgm: $(python3 -c '
