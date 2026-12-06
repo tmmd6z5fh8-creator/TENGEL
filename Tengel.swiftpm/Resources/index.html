@@ -3473,6 +3473,8 @@ const mdj = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
 
 
 function w5Cands(J) { const out = []; J.set.forEach(z => { if (!out.includes(z.a)) out.push(z.a); }); return out; }
+
+const w5Zs = cands => T.ZA.filter(z => T.ZN.includes(z) || cands.includes(z));
 function w5Race(i) {
   const R = st.w5.races[i];
   if (!R.form) return { i, R, empty: true };
@@ -3482,10 +3484,10 @@ function w5Race(i) {
   if (!J.horses.length) return { i, R, J, bad: '単勝5連勝は馬番が必要だから、単勝オッズの一覧を入れてね' };
   const cands = w5Cands(J);
   const has = z => J.horses.some(h => h.zone === z);
-  let sel = (Array.isArray(R.sel) && R.sel.length ? R.sel : cands).filter(z => T.ZN.includes(z) && has(z));
+  let sel = (Array.isArray(R.sel) && R.sel.length ? R.sel : cands).filter(z => w5Zs(cands).includes(z) && has(z));
   if (!sel.length) sel = cands.filter(has).slice(0, 1);
   const qsum = J.horses.reduce((a, h) => a + 1 / h.tan, 0), pOf = h => (1 / h.tan) / qsum;
-  const order = [...cands.filter(z => sel.includes(z)), ...T.ZN.filter(z => sel.includes(z) && !cands.includes(z))];
+  const order = [...cands.filter(z => sel.includes(z)), ...T.ZA.filter(z => sel.includes(z) && !cands.includes(z))];
   const list = [];
   for (const z of order) J.horses.filter(h => h.zone === z).forEach(h => list.push({ no: h.no, tan: h.tan, zone: z, p: pOf(h) }));
   return { i, R, J, cands, sel, order, list, has, pOf };
@@ -3510,11 +3512,11 @@ function w5Alloc(lists, maxPts) {
 
 function w5Rates(kubun) {
   const rs = st.derived.filter(r => r.inStats && r.kubun === kubun), c = {};
-  for (const z of T.ZN) c[z] = rs.filter(r => r.z1 === z).length;
+  for (const z of T.ZA) c[z] = rs.filter(r => r.z1 === z).length;
   return { n: rs.length, c };
 }
 function w5Plan() {
-  if (st.w5.mode === 'rand') st.w5.races.forEach((R, i) => { if (R.form && R.sel == null) { const r = w5Race(i); if (r.list) { const pool = st.w5.randAll ? T.ZN.filter(z => r.has(z)) : r.cands.filter(z => r.has(z)); if (pool.length) { R.sel = [pool[Math.floor(Math.random() * pool.length)]]; w5Save(); } } } });
+  if (st.w5.mode === 'rand') st.w5.races.forEach((R, i) => { if (R.form && R.sel == null) { const r = w5Race(i); if (r.list) { const pool = st.w5.randAll ? w5Zs(r.cands).filter(z => r.has(z)) : r.cands.filter(z => r.has(z)); if (pool.length) { R.sel = [pool[Math.floor(Math.random() * pool.length)]]; w5Save(); } } } });
   const races = Array.from({ length: W5N }, (_, i) => w5Race(i));
   const budget = toNum(st.w5.budget), maxPts = budget ? Math.floor(budget / 100) : 0;
   const ready = races.filter(r => r.list && r.list.length);
@@ -3537,7 +3539,7 @@ function w5Plan() {
     const M = w5Rates(r.J.c.kubun), pick = new Set(r.picks), zp = z => r.J.horses.filter(h => h.zone === z).reduce((a, h) => a + r.pOf(h), 0);
     const zpk = z => r.J.horses.filter(h => h.zone === z && pick.has(h.no)).reduce((a, h) => a + r.pOf(h), 0);
     r.M = M;
-    r.cover = M.n >= 5 ? T.ZN.reduce((a, z) => a + (zp(z) > 0 ? (M.c[z] / M.n) * (zpk(z) / zp(z)) : 0), 0) : r.J.horses.filter(h => pick.has(h.no)).reduce((a, h) => a + r.pOf(h), 0);
+    r.cover = M.n >= 5 ? T.ZA.reduce((a, z) => a + (zp(z) > 0 ? (M.c[z] / M.n) * (zpk(z) / zp(z)) : 0), 0) : r.J.horses.filter(h => pick.has(h.no)).reduce((a, h) => a + r.pOf(h), 0);
     r.coverBy = M.n >= 5 ? 'jissoku' : 'odds';
     all *= r.cover;
   });
@@ -3617,10 +3619,10 @@ function w5Paint() {
     const f = r.R.form, J = r.J, clear = `<button class="btn ghost" type="button" data-w5act="clear" data-i="${r.i}">外す</button>`;
     if (r.bad) return `<div class="card w5race"><div class="w5h"><span class="w5no">${mk}</span><span class="w5ttl">${esc(w5Label(f))}</span></div><div class="banner warn">${esc(r.bad)}</div><div class="row" style="margin-top:10px">${edit}${clear}</div></div>`;
     const c = J.c, x = J.x, pick = new Set(r.picks || []);
-    const chips = T.ZN.map(z => `<button type="button" data-w5z="${z}" data-i="${r.i}" aria-pressed="${r.sel.includes(z)}"${r.has(z) ? '' : ' disabled'}>${z}${r.cands.includes(z) ? '<small>推奨</small>' : ''}</button>`).join('');
+    const chips = w5Zs(r.cands).map(z => `<button type="button" data-w5z="${z}" data-i="${r.i}" aria-pressed="${r.sel.includes(z)}"${r.has(z) ? '' : ' disabled'}>${z}${r.cands.includes(z) ? '<small>推奨</small>' : ''}</button>`).join('');
     const nums = r.list.map(h => `<button type="button" class="num ${wakuCls(h.no, J.maxNo)}${pick.has(h.no) ? '' : ' off'}" data-w5h="${h.no}" data-i="${r.i}" aria-pressed="${pick.has(h.no)}" aria-label="${h.no}番（${h.zone}・単勝${fmt(h.tan)}）を${pick.has(h.no) ? '外す' : '選ぶ'}">${h.no}</button>`).join('');
     const dropped = r.list.filter(h => !pick.has(h.no)).map(h => h.no);
-    const M = r.M, rateTxt = M && M.n >= 5 ? `${esc(motherName())}の実測（${T.KUBUN_LABEL[c.kubun].replace('（固定）', '')}${nPart(J, `・n=${M.n}`)}）：1着が ${T.ZN.map(z => `${z} ${pct(M.c[z], M.n)}`).join('・')}` : `${esc(motherName())}の実測が少ないので${nPart(J, `（n=${M ? M.n : 0}）`)}、単勝オッズだけの目安だよ`;
+    const M = r.M, rateTxt = M && M.n >= 5 ? `${esc(motherName())}の実測（${T.KUBUN_LABEL[c.kubun].replace('（固定）', '')}${nPart(J, `・n=${M.n}`)}）：1着が ${w5Zs(r.cands).map(z => `${z} ${pct(M.c[z], M.n)}`).join('・')}` : `${esc(motherName())}の実測が少ないので${nPart(J, `（n=${M ? M.n : 0}）`)}、単勝オッズだけの目安だよ`;
     return `<div class="card w5race" data-i="${r.i}">
       <div class="w5h"><span class="w5no">${mk}</span><span class="w5ttl">${esc(J.venue)} ${x.r}R</span><span class="lb L${c.L}">${c.L}</span><span class="small"><b>${T.KUBUN_LABEL[c.kubun]}</b>・比${c.hi.toFixed(1)}</span>${J.isOi ? '' : '<span class="chip ref">参考判定</span>'}
         <span class="w5meta">${x.dist}m ${esc(J.surface)}・${esc(x.baba)}・${x.n}頭　推奨の1着ゾーン：${r.cands.join('・')}（${J.set.map(z => z.label).join('／')}の1着側）</span></div>
@@ -3983,7 +3985,7 @@ function w5Changed(full) { w5Save(); if (st.tab !== 'win5') return; if (full) re
 function w5Roll() {
   st.w5.races.forEach((R, i) => {
     const r = w5Race(i); if (!r.list) return;
-    const pool = st.w5.randAll ? T.ZN.filter(z => r.has(z)) : r.cands.filter(z => r.has(z));
+    const pool = st.w5.randAll ? w5Zs(r.cands).filter(z => r.has(z)) : r.cands.filter(z => r.has(z));
     if (pool.length) R.sel = [pool[Math.floor(Math.random() * pool.length)]];
   });
   st.w5.races.forEach(R => { R.man = null; });
