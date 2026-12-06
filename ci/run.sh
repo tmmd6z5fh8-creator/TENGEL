@@ -709,7 +709,7 @@ ok = (h.get("connected") is True and g.get("connected") is True and h.get("kind"
 print("host connected %s res %s wins %s discard %s early %s alive %s evs %s / guest connected %s res %s wins %s alive %s gone %s evs %s errors %d -> %s" % (h.get("connected"), h.get("res"), h.get("wins"), h.get("discard"), h.get("early"), h.get("alive"), h.get("evs"), g.get("connected"), g.get("res"), g.get("wins"), g.get("alive"), g.get("gone") or "-", g.get("evs"),
       len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + (h.get("text") or "")[:80] + " / " + (g.get("text") or "")[:80]))
 ' "$OUT/room-iphone-report-6.json" "$OUT/room-ipad-report-7.json" 2>&1)"
-    # 第4.260版：フレンド（Friend.swift）：部屋の あと 同じ 2台で 追加 → 近況の 交換 → もう一度 更新（selftest.js の phaseFriend：4分 まで）
+    # 第4.260版：フレンド（Friend.swift）：部屋の あと 同じ 2台で 追加 → 近況の 交換（selftest.js の phaseFriend：4分 まで）。第4.267版：近くの 近況の 更新は なくした → 追加を おわったら 無線を 止める（off）
     T1=$(date +%s)
     waitfile "$DH/Documents/report-6f.json" 300 && cp "$DH/Documents/report-6f.json" "$OUT/friend-iphone-report.json"
     waitfile "$DG/Documents/report-7f.json" 90 && cp "$DG/Documents/report-7f.json" "$OUT/friend-ipad-report.json"
@@ -726,9 +726,10 @@ need = {"at", "fid", "name", "rec", "streak", "v"}
 bad = lambda r: [e for e in (r.get("errors") or []) if "ResizeObserver loop" not in str(e)]
 fh, fg = h.get("friend") or {}, g.get("friend") or {}
 ok = (h.get("pill") is True and g.get("pill") is True and h.get("reg") is True and g.get("reg") is True and fh.get("name") == "あいぱっど" and fg.get("name") == "あいふぉん"
-      and need <= set(fh.get("keys") or []) and need <= set(fg.get("keys") or []) and h.get("upd") is True and g.get("upd") is True and not bad(h) and not bad(g))
+      and need <= set(fh.get("keys") or []) and need <= set(fg.get("keys") or []) and h.get("off") is True and g.get("off") is True and h.get("off2") is True and g.get("off2") is True
+      and h.get("sweepBtn") is False and g.get("sweepBtn") is False and not bad(h) and not bad(g))
 import time
-print("%ss iphone reg %s %s %sms upd %s %sms / ipad reg %s %s %sms upd %s %sms keys %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]), h.get("reg"), fh.get("name"), h.get("msReg"), h.get("upd"), h.get("msUpd"), g.get("reg"), fg.get("name"), g.get("msReg"), g.get("upd"), g.get("msUpd"),
+print("%ss iphone reg %s %s %sms off %s/%s / ipad reg %s %s %sms off %s/%s keys %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]), h.get("reg"), fh.get("name"), h.get("msReg"), h.get("off"), h.get("off2"), g.get("reg"), fg.get("name"), g.get("msReg"), g.get("off"), g.get("off2"),
       ",".join(fh.get("keys") or []), len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + str(h.get("evs"))[:160] + " / " + str(g.get("evs"))[:160]))
 ' "$OUT/friend-iphone-report.json" "$OUT/friend-ipad-report.json" "$T1" 2>&1)"
     # 第4.262版：ネットの フレンド（Server.swift：本物の Firebase）：フレンドの あと 同じ 2台で 始める → コードで 申請 → 許可 → つながる → 近況 → やめる（selftest.js の phaseServer：6分 まで）

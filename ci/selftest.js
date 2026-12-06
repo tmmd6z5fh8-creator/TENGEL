@@ -1495,14 +1495,10 @@
     F.friend = f0 ? { name: f0.name, keys: f0.snap ? Object.keys(f0.snap).sort() : [], up1: f0.up } : null;
     F.msReg = Date.now() - F.t0;
     var off = document.querySelector('#frOv [data-fr=addoff]'); if (off) off.click(); await sleep(500);
-    if (F.reg && f0) {
-      var up0 = f0.up;
-      await sleep(host ? 300 : 1500);
-      var sw = document.querySelector('#frOv [data-fr=sweep]'); F.sweepBtn = !!(sw && !sw.disabled); if (sw) sw.click();
-      F.upd = !!(await waitFor(function () { var f = TF._t.S.friends[0]; return f && f.up > up0 ? true : null; }, 80000));
-      F.msUpd = Date.now() - F.t0; F.near = TF._t.P.near.size;
-    }
-    F.text = ((document.querySelector('#frSweepMsg') || {}).textContent || '').slice(0, 120);
+    // 第4.267版：近くの 近況の 更新（「近くのフレンドの近況を更新する」・合図）は なくした → 追加を おわったら 無線を 止める（知らせない・さがさない）・ボタンも ない
+    F.off = TF._t.P.on === false; F.sweepBtn = !!document.querySelector('#frOv [data-fr=sweep]');
+    await sleep(3000); F.off2 = TF._t.P.on === false && !F.evs.slice(-6).some(function (x) { return x === 'peer:fb'; });
+    F.text = ((document.querySelector('#frOv .frmsg') || {}).textContent || '').slice(0, 120);
     F.evs = F.evs.slice(0, 60);
     report(PH + 'f', F);
     try { TF.close(); } catch (e) { /* なし */ }
