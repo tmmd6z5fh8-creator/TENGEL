@@ -4,16 +4,16 @@
 //   フレンド同士ならローカル通信を行うごとに更新されるようにできる？」・「もし可能なら思い出フィギュアもフレンドが登録しているものは見れるようにしたい」
 //   15:04「1.円 2.最高記録 3.的中率 4.オフから 5.みせる！」
 //   ・SHA-256・HMAC（字で 書いた：アプリの 画面では crypto.subtle が 使えない ことが ある）
-//   ・近くの フレンドに だけ わかる 合図（10分ごとに かわる 16字）：token(自分の 合図の 鍵, 時間の 区切り)。知らない 人には 毎回 ちがう 字に 見える（追いかけられない）
-//   ・近況を 更新する ときの 申しこみ：up（自分の 番号・時間の 区切り・2人の 鍵で 作った しるし）。フレンドで ない 人は 作れない
+//   ・近くで フレンドに なる ときの 申しこみ：req（自分の 番号・名前）→ あいさつ hi で 2人の 鍵（pairKey：半分ずつの でたらめ）
+//   第4.267版（まさちゃん 2026/12/06 11:30「サーバーあるなら、常に更新されるからフレンドの近況更新いらないよね？」）：近くの 近況の 更新を なくした →
+//     近くの フレンドに だけ わかる 合図（10分ごとに かわる 16字）・近況の 更新の 申しこみ・お知らせの オン／オフ（保存の 中の 印）を 消した
 //   ・届いた 近況は ここで 形と 長さを たしかめてから 使う（cleanSnap：字は 長さを 切る・見えない 字は 消す・数は 範囲の 中）
 //   第4.262版：ネットの フレンド（サーバー）の 部品：フレンドコード（8文字）・サーバーの 番号（uid）・Firestore の 値の 形・申請の たしかめ・保存の net
-//     ・サーバーだけで つながった フレンドは 近くの 鍵（bk・pk）が ない → 近くの 合図・申しこみには 使わない（鍵が 空の しるしを 作れて しまう ため）
+//     ・サーバーだけで つながった フレンドは 近くの 鍵（bk・pk）が ない → 「同じ 人」の しるし（linkProof）には 使わない（鍵が 空の しるしを 作れて しまう ため）
 const FriendCore = (() => {
   'use strict';
   const MAX = 50;                 // フレンドの 人数（姫が 決めた：12/03 17:5x に 伝えた）
   const NAME_MAX = 12;            // フレンドに 見せる 名前（牧場の 名前と 同じ 12文字）
-  const SLOT_MS = 600000;         // 合図が かわる 間（10分）
   const LOW = 10;                 // 戦績：読み込んだ レースが この 数 以下は 最下位あつかい（まさちゃん 14:50「10レース以内は最下位扱い」）
   const SHOW = ['pay', 'streak', 'rec', 'quest', 'farm', 'horse', 'oshi', 'fig'];      // フレンドに 見せる 項目（はじめは ぜんぶ オフ：15:04「4.オフから」）
   const FIG_N = [1, 3, 4, 5, 8];
@@ -87,29 +87,12 @@ const FriendCore = (() => {
   const isHex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
   const isUid = v => typeof v === 'string' && /^[A-Za-z0-9]{20,40}$/.test(v);      // サーバーの 番号（Firebase の 名前なしの アカウント）
 
-  // ---------- 合図・申しこみ ----------
-  const slotOf = t => Math.floor((+t || 0) / SLOT_MS);
-  const token = (bk, slot) => mac(bk, 'b' + slot, 16);
-  // 見つけた 合図 → どの フレンドか（いまの 区切りと 前後 1つ：時計の ずれ）
-  function matchToken(friends, t, slot) {
-    if (!isHex(t, 16)) return null;
-    for (const f of friends || []) { if (!isHex(f.bk, 32)) continue; for (const s of [slot, slot - 1, slot + 1]) if (same(token(f.bk, s), t)) return f; }
-    return null;
-  }
-  const upMac = (pk, fid, slot) => mac(pk, 'u' + fid + ':' + slot, 24);
-  const upCtx = (me, f, slot) => ({ t: 'up', v: 1, f: me.fid, s: slot, h: upMac(f.pk, me.fid, slot) });
+  // ---------- 申しこみ（近くで フレンドに なる：req だけ。第4.267版：近況の 更新〈up〉は なくした → 読まない）----------
   function parseCtx(txt) {
     let o = null; try { o = JSON.parse(String(txt || '')); } catch (e) { return null; }
     if (!o || typeof o !== 'object' || o.v !== 1) return null;
-    if (o.t === 'up' && isFid(o.f) && int(o.s, 0, 1e12) != null && isHex(o.h, 24)) return { t: 'up', f: o.f, s: int(o.s, 0, 1e12), h: o.h };
     if (o.t === 'req' && isFid(o.f)) { const n = clean(o.n, NAME_MAX); return n ? { t: 'req', f: o.f, n } : null; }
     return null;
-  }
-  // up の 申しこみが 本物の フレンドからか（区切りは 前後 1つ まで）
-  function checkUp(c, friends, slot) {
-    if (!c || c.t !== 'up' || Math.abs(c.s - slot) > 1) return null;
-    const f = (friends || []).find(x => x.fid === c.f); if (!f || !isHex(f.pk, 32)) return null;      // ネット だけの フレンド（鍵なし）は 近くでは 受けない
-    return same(upMac(f.pk, c.f, c.s), c.h) ? f : null;
   }
   // 2人の 半分ずつ の でたらめ → 2人だけの 鍵（どちらの 順でも 同じ）
   const pairKey = (a, b) => hex(sha256(a < b ? a + b : b + a)).slice(0, 32);
@@ -136,7 +119,7 @@ const FriendCore = (() => {
       friends.push(e);
       if (friends.length >= MAX) break;
     }
-    return { v: 1, me, show, near: o.near !== false, friends, net: normNet(o.net) };
+    return { v: 1, me, show, friends, net: normNet(o.net) };      // 第4.267版：near（近くの お知らせの オン／オフ）は なくした（前の 保存に あっても 捨てる）
   }
 
   // ---------- 近況（交換する 中身）----------
@@ -272,7 +255,7 @@ const FriendCore = (() => {
     return null;
   }
 
-  return { MAX, NAME_MAX, SLOT_MS, LOW, SHOW, FIG_N, sha256, hmac, hex, unhex, mac, rand, same, clean, slotOf, token, matchToken, upMac, upCtx, parseCtx, checkUp, pairKey,
+  return { MAX, NAME_MAX, LOW, SHOW, FIG_N, sha256, hmac, hex, unhex, mac, rand, same, clean, parseCtx, pairKey,
     newMe, normStore, buildSnap, cleanSnap, cleanFig, stats, ranking, parseMsg, MSG_MAX,
     isFid, isUid, linkKey, linkProof, CODE_ABC, newCode, normCode, fmtCode, snapHash, fsStr, fsVal, fsDoc, cleanReq, normNet };
 })();

@@ -64,7 +64,7 @@ if os.path.exists(os.path.join(CM_SRC, 'tengel3_cm.mp4')):
     if os.path.exists(os.path.join(CM_SRC, 'tengel3_cm_app.mp4')):
         CM['srcApp'] = 'cm/tengel3_cm_app.mp4?v=' + _h('tengel3_cm_app.mp4')
 # App Store版だけ：アプリを開いた時の画面（19章）の入れ物を最初から出しておく（画面が一瞬見えないように。中身は points_ui.js）・
-# 2本指の拡大はOK・ダブルタップでは拡大しない（touch-action: manipulation）
+# 2本指の拡大はOK・ダブルタップでは拡大しない（touch-action: manipulation）。第4.267版：2本指も 止めた（viewport の user-scalable=no：下の VIEWPORT）
 # 第4.225版（まさちゃん 2026/11/26 13:57「②ダブルタップすると拡大される時がある。」「③タップが重なると、web版のようにコピーみたいな字が出てくることがある。」）：
 #   前は body だけ（スクロールする 箱の 中では 効かない：WebKit は スクロールする 箱で 決まりを 切る）→ すべての 要素に（_bm.APP_TOUCH）。
 #   字を 選ぶ・コピーの 吹き出しも 止める（入力欄は 今までどおり 選べる）。説明書（manual.html）も 同じ
@@ -81,9 +81,12 @@ APP_BODY = '<div id="gate" role="dialog" aria-modal="true" aria-label="初めに
 # テスト版だけ（第4.169版：まさちゃん 11/14「テスト版のみに全てをリセットできる機能つけて！」）：ぜんぶ リセット（reset_all.js）。
 #   <head> の どの スクリプトより 先に 入れる（開き直した ときに、ほかの コードが 保存場所を 読む 前に 消す）。App Store版・Web版には 1文字も 入らない
 RESET_HEAD = ('<script>\n' + open('reset_all.js', encoding='utf8').read() + '\n</script>\n') if TEST else ''
+# 第4.267版（まさちゃん 2026/12/06 11:44「ダブルタップして一部ズームされる機能が…その機能は無くして！」）：App Store版は はじめから 拡大しない
+#   （user-scalable=no：アプリの WebView は 守る。2本指も ダブルタップも 拡大しない。points_ui.js の lockZoom も 同じ 形）。Web版は 今までどおり
+VIEWPORT = 'width=device-width,initial-scale=1,viewport-fit=cover' + (',maximum-scale=1,user-scalable=no' if TARGET == 'app' else '')
 head = f'''<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="{VIEWPORT}">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="テンゲルⅢ">
 <meta name="theme-color" content="#16203D"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon3-180.png"><link rel="icon" href="icon3-192.png">

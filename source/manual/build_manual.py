@@ -66,7 +66,7 @@ ITEMS = [
     dict(id='racedata', g='data', t='レースのデータを入れる', d='判定＋着順でマザーデータに1行・一覧で直す', ic='plusbox', kw='マザーデータ 入れる 着順 払戻 一覧 直す 消す 手で入れる CSV 書き出す 足す 入れ替える'),
     dict(id='dataupdate', g='data', t='大井のデータを新しくする', d='分析シートと分析表を姫に送るだけ', ic='sync', kw='更新 分析シート 分析表 姫 突き合わせ'),
     dict(id='points', g='set', t='ポイント・Pカスタム・ミッション', d='1レース1,000P・買う・解放・記録でもらう', ic='yen', kw='ポイント 1,000P 800P 買う サブスク Pカスタム 解放 券種 おもちゃ お世話チャレンジ カードバトル ミッション 壁紙の枚数 結果ボードカスタムの解放 消える 復元 ログインボーナス 時刻'),
-    dict(id='friend', g='set', t='フレンド', d='近くのフレンド・ネットのフレンドと近況を交換・ランキング・見せる項目', ic='users', kw='フレンド 友達 追加 申しこみ 近況 更新 近く お知らせ ランキング 高額的中 連続的中 戦績 的中率 決戦調査 牧場 馬の名前 推し馬 思い出フィギュア 見せる 外す ネットのフレンド フレンドコード 申請 ブロック 通報 サーバー'),      # 第4.262版：ネットの フレンド      # 第4.260版（App Store版 だけ）
+    dict(id='friend', g='set', t='フレンド', d='近くのフレンド・ネットのフレンド（近況は自動で更新）・ランキング・見せる項目', ic='users', kw='フレンド 友達 追加 申しこみ 近況 更新 自動 近く ランキング 高額的中 連続的中 戦績 的中率 決戦調査 牧場 馬の名前 推し馬 思い出フィギュア 見せる 外す ネットのフレンド フレンドコード 申請 ブロック 通報 サーバー'),      # 第4.267版：近くの 近況の 更新（お知らせ）を なくした      # 第4.262版：ネットの フレンド      # 第4.260版（App Store版 だけ）
     dict(id='kisekae', g='set', t='着せ替え（壁紙）', d='30のテーマ・ポイントで解放・帯の壁紙・壁紙パック・結果ボードカスタム', ic='palette', kw='壁紙パック 海賊 競馬場 宇宙 パドック 深海 恐竜時代 切り絵 浮世絵風 スチームパンク 近未来都市 結果ボードカスタム ボードの飾り 的中のとき ハズレのとき ボードを持つ馬 買い切り お得パック セット 着せ替え 壁紙 テーマ 解放 帯 シルバー帯 ゴールド帯 マスター帯 色 字 上の絵 的中ボタン ボード'),
     dict(id='zones', g='set', t='買い目編集', d='区分ごとの馬単と3着を変える', ic='sliders', kw='カスタム 買い目 編集 初期'),
     dict(id='apikey', g='set', t='画像の読み取り（APIキー）', d='キーの作り方と料金', ic='key', kw='APIキー Anthropic 料金 モデル'),
@@ -141,6 +141,7 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel
 #   IBM Plex Mono は 予約名「Plex」が ある ので もとの TTF の まま（OFL 1.1：形式を かえるのは 改変）
 APP_FONT_FILES = ['BIZUDPGothic-Regular.woff2', 'BIZUDPGothic-Bold.woff2', 'DelaGothicOne-Regular.woff2', 'IBMPlexMono-Medium.ttf', 'IBMPlexMono-SemiBold.ttf']
 # 第4.225版：App Store版（アプリの 中の 画面・説明書）だけ：ダブルタップで 拡大しない（すべての 要素：スクロールする 箱の 中でも）・字を 選ぶ／コピーの 吹き出しを 出さない（入力欄は 選べる）
+#   第4.267版：位置を 決めた 要素の 上では WebKit が touch-action を 見ない ことが ある ので、App Store版の 説明書の viewport も user-scalable=no（拡大しない）
 APP_TOUCH = ('*{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'
              'input,textarea,select,pre,pre *,[contenteditable],[contenteditable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}')      # pre：判定の 全文・ライセンスの 文（長押しで コピーできる まま）
 APP_FONTS = ('<style>'
@@ -374,7 +375,7 @@ def build(mode, out, app_ver='2026.10.12-4', mother=None):
     elif app:
         page = f'''<!DOCTYPE html>
 <html lang="ja" data-app="1" data-hint="単勝5連勝、読み取り、的中"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <title>テンゲル 説明書</title>
 {APP_FONTS}
 <style>:root{{--sat:max(env(safe-area-inset-top,0px),var(--top-inset,0px));--sab:max(env(safe-area-inset-bottom,0px),var(--bottom-inset,0px));padding-top:var(--sat);padding-bottom:var(--sab)}}body{{margin:0}}[hidden]{{display:none!important}}{APP_TOUCH}

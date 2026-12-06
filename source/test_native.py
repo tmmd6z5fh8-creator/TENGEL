@@ -209,8 +209,8 @@ try:
         pg.screenshot(path=os.path.join(W, 't4', 'native_gate.png'))
         gate(pg); pg.wait_for_timeout(500)
         vp1 = pg.evaluate("document.querySelector('meta[name=viewport]').content")
-        check(pg.evaluate("document.querySelector('#gate').hidden") and 'maximum-scale=3' in vp1 and 'user-scalable=no' not in vp1 and pg.evaluate('window.__zoom').pop().get('lock') is False and pg.evaluate("getComputedStyle(document.body).touchAction") == 'manipulation',
-              f'「始める」→ 画面が開く・2本指で3倍まで拡大できる・ダブルタップでは拡大しない（{vp1}）')
+        check(pg.evaluate("document.querySelector('#gate').hidden") and 'maximum-scale=1' in vp1 and 'user-scalable=no' in vp1 and len(pg.evaluate('window.__zoom')) == 1 and all(z.get('lock') and z.get('reset') for z in pg.evaluate('window.__zoom')) and pg.evaluate("getComputedStyle(document.body).touchAction") == 'manipulation',
+              f'「始める」→ 画面が開く・第4.267版：拡大は いつも 止めた まま（2本指も ダブルタップも：viewport の user-scalable=no・アプリへの お願いは 1回 だけ）（{vp1}）')
         pg.reload(); pg.wait_for_timeout(600)
         g = pg.locator('#gate')
         check(g.count() == 1 and g.is_visible() and pg.locator('#gateGo').count() == 0 and '20歳' in g.inner_text(), '2回目から：短い注意だけ（タップでとばせる）')
@@ -505,8 +505,8 @@ try:
         check(pg.evaluate('window.__fxEv') == ['push:hit', 'reveal:hit'], f'合図：push → reveal（{pg.evaluate("window.__fxEv")}）')
         ov.locator('.close').click(force=True); pg.wait_for_timeout(400)
         b9e = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9)")
-        check(pg.locator('#fxOv').count() == 0 and pg.evaluate('TengelFx.current()') is None and not pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__zoom').pop().get('lock') is False and b9e['rsv'].get('fx') == 'hit',
-              f'「閉じる」→ 記録の画面に戻る・拡大できる・記録に出した印（rsv.fx）（{b9e["rsv"].get("fx")}）')
+        check(pg.locator('#fxOv').count() == 0 and pg.evaluate('TengelFx.current()') is None and not pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__zoom').pop().get('lock') is True and 'user-scalable=no' in pg.evaluate("document.querySelector('meta[name=viewport]').content") and b9e['rsv'].get('fx') == 'hit',
+              f'「閉じる」→ 記録の画面に戻る・第4.267版：拡大は 止めた まま・記録に出した印（rsv.fx）（{b9e["rsv"].get("fx")}）')
         # 第4.65版：演出の あとは 金額の 欄（結果の 欄は ない）。払戻は 結果の 画像から（単勝 240・馬単 1120）・購入額は 点数×100円・「金額の入力は後からでもできるよ」
         f9 = pg.locator('#recList .rsvf')
         check(f9.count() == 1 and f9.get_attribute('data-mode') == 'amount' and f9.locator('[data-k=p1]').count() == 0 and f9.locator('[data-k=stake][data-t="単勝"]').input_value() == '300' and f9.locator('[data-k=stake][data-t="馬単"]').input_value() == '1500'
@@ -569,8 +569,8 @@ try:
         ov.locator('.close').click(force=True); pg.wait_for_timeout(400)
         f9 = pg.locator('#recList .rsvf')
         check(pg.locator('#fxOv').count() == 0 and pg.evaluate('TengelFx.current()') is None and pg.evaluate('TengelFx.memInfo()') is None and not pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__fxEv') == ['memory:hit', 'close:hit']
-              and pg.evaluate('window.__zoom').pop().get('lock') is False and f9.count() == 1 and f9.get_attribute('data-mode') == 'edit',
-              '「閉じる」→ 記録タブに 戻る（行は 開いた まま・拡大できる・合図 close）')
+              and pg.evaluate('window.__zoom').pop().get('lock') is True and 'user-scalable=no' in pg.evaluate("document.querySelector('meta[name=viewport]').content") and f9.count() == 1 and f9.get_attribute('data-mode') == 'edit',
+              '「閉じる」→ 記録タブに 戻る（行は 開いた まま・第4.267版：拡大は 止めた まま・合図 close）')
         pg.click('#rFilters [data-f=mem]'); pg.wait_for_timeout(400)
         fl = pg.locator('#recList .dgroup .lrow')
         check(fl.count() == 1 and fl.get_attribute('data-id') == b9c['id'] and pg.locator('#recList .memtop').count() == 1 and pg.locator('#rFilters [data-f=mem]').get_attribute('aria-pressed') == 'true',

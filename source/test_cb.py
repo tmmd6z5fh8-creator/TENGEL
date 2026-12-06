@@ -311,9 +311,11 @@ try:
         m = pg.evaluate("() => ({ scr: CBApp._t.screen, h1: document.querySelector('#cbOv .cbmenu h1').textContent, rec: document.querySelector('#cbOv .cbmenu .rec').textContent, btn: [...document.querySelectorAll('#cbOv .cbmenu .cbb')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()), dis: [...document.querySelectorAll('#cbOv .cbmenu .cbb')].map(b => b.disabled), lg: document.querySelector('#cbOv .cbmenu .lg').naturalWidth })")
         check(m['scr'] == 'menu' and m['h1'].replace('\n', '').replace(' ', '') == 'TENGERカードバトル' and m['btn'] == ['← 戻る', 'コンピュータと 対戦', '⚔️ 決戦調査今月 0／12 討伐・次は レベル1', '部屋を 作る友達と 対戦', '部屋に 入る友達と 対戦', '遊び方', '設定BGM・効果音', '🎯ミッション今月 0／23 達成', 'デザインカスタムカードパック・裏・ボード'] and not any(m['dis']),
               f'メニュー：コンピュータと 対戦・⚔️ 決戦調査（第4.196版）・部屋を 作る・部屋に 入る・遊び方・設定（第4.178版）・ミッション（第4.183版）・デザインカスタム（第4.182版）（{m["btn"]}）')
-        check(m['rec'] == 'コンピュータに 3連勝 ごとに 調査隊切符 1枚・5連勝 ごとに 調査隊切符 2枚コンピュータに 4連勝で 400P・6連勝で 800P・7連勝から 1勝ごとに 300P' and 'お世話トークン' not in m['rec'] and (not HAVE or m['lg'] == 720), f'ご褒美の 説明（第4.212版：お世話トークンは なし・連勝で 調査隊切符）（{m["rec"]}）')
+        # 第4.267版（まさちゃん 2026/12/06 11:25「最初の画面の何勝したら何が貰えるとか、ログインボーナスの説明は、ミッションのページに同じように説明文で入れて！」）：
+        #   メニューは 勝ち負けの 数（まだ 0戦なら 出さない）と バトルコインの 数 だけ。もらえる ものの 説明は ミッションの 画面（下の「■ ミッション」で 確かめる）
+        check(m['rec'] == '' and pg.evaluate("() => getComputedStyle(document.querySelector('#cbOv .cbmenu .rec')).display") == 'none' and (not HAVE or m['lg'] == 720), f'第4.267版：メニューに ご褒美の 説明は 出さない（まだ 0戦：勝ち負けの 行も 出さない）（{m["rec"]!r}）')
         cl = pg.evaluate("() => { const e = document.querySelector('#cbOv .cbmenu .cbcoinl'); return e ? [e.textContent, e.querySelectorAll('img[src=\"cb_coin.webp\"]').length] : null; }")
-        check(cl == ['バトルコイン 0枚コンピュータに 勝つと 2枚（3連勝 ＋6枚・5連勝 ＋10枚）毎日の ログインボーナスで 2枚（7日目 ＋10枚）', 1], f'メニューに バトルコイン（第4.179版：コインの 絵・持って いる 数・もらい方 → 第4.188版：勝つと 2枚・3連勝 ＋6・5連勝 ＋10・ログインボーナス）（{cl}）')
+        check(cl == ['バトルコイン 0枚', 1], f'メニューに バトルコイン（第4.179版：コインの 絵・持って いる 数。第4.267版：もらい方の 説明は ミッションの 画面へ）（{cl}）')
         check(reqs.count('cb_bundle.js') == 1 and 'cb_bundle.js' not in reqs[:reqs.index('cb_bundle.js')][:5], '本体（cb_bundle.js）は ボタンを 押した ときに 1回 だけ 読む')
         shot(pg, 'cb_menu')
         pg.locator('#cbOv .cbmenu [data-cb=help]').click(); pg.wait_for_timeout(200)
@@ -1307,7 +1309,7 @@ try:
         pg.locator('#cbOv .cbend [data-cb=menu]').click(); pg.wait_for_timeout(120)
         rec = pg.locator('#cbOv .cbmenu .rec').inner_text()
         check(pg.evaluate("() => CBApp._t.screen") == 'menu' and '10勝 1敗 0分' in rec.replace('\n', ' '), f'メニューに 勝ち負けの 数（{rec!r}）')
-        check('コンピュータに 4連勝で 400P・6連勝で 800P・7連勝から 1勝ごとに 300P' in rec.replace('\n', ''), f'第4.230版：メニューに ポイントの 決まり（{rec!r}）')
+        check('連勝で 400P' not in rec and '調査隊切符' not in rec and rec.replace('\n', ' ').strip() == '10勝 1敗 0分', f'第4.267版：メニューは 勝ち負けの 数 だけ（ポイントの 決まりは ミッションの 画面へ）（{rec!r}）')
         check(e['st']['coin'] == 1008 and 'バトルコイン' not in e['g'] and 'バトルコイン 1008枚' in pg.locator('#cbOv .cbmenu .cbcoinl').inner_text() and e['st']['ms']['cpu'] == 0 and e['st']['ms']['got']['cpu'] == [3, 5, 6, 7, 8, 9, 10],
               '負け：バトルコインは 変わらない（減らない）・メニューに 今の 数（1008枚）・ミッションの 連勝は 0（達成した ものは 残る）')
 
@@ -2007,17 +2009,18 @@ try:
 
         print('■ ミッション（第4.183版・まさちゃん 20:51「TENGERカードバトルミッション追加 1ヶ月に一回リセットされる CPUに連続勝利 3連勝達成30枚 … 10連勝達成で300枚 お友達バトルで連続勝利 3連勝20枚 … 10連勝140枚」）')
         MSS = """() => { const s = document.querySelector('#cbOv .cbms'); if (!s || !s.classList.contains('on')) return null; const t = e => e.textContent.replace(/\\s+/g, ' ').trim();
-          return { coin: t(s.querySelector('.cbcoinl')), m: t(s.querySelector('.msm')), tab: [...s.querySelectorAll('.tabs button')].map(b => t(b) + (b.classList.contains('on') ? '*' : '')), h4: t(s.querySelector('h4')), cur: t(s.querySelector('.cur')),
+          return { coin: t(s.querySelector('.cbcoinl span')), how: t(s.querySelector('.cbcoinl small')), rule: t(s.querySelector('.msrule')), m: t(s.querySelector('.msm')), tab: [...s.querySelectorAll('.tabs button')].map(b => t(b) + (b.classList.contains('on') ? '*' : '')), h4: t(s.querySelector('h4')), cur: t(s.querySelector('.cur')),
             rows: [...s.querySelectorAll('.msr')].map(r => t(r) + (r.classList.contains('done') ? '*' : r.classList.contains('next') ? '>' : '')), note: t(s.querySelector('.note')), tool: !!s.querySelector('.cbtst') }; }"""
         MSB = "() => document.querySelector('#cbOv .cbmenu [data-cb=ms]').textContent"
         MST = "() => JSON.parse(JSON.stringify(CBApp._t.state.ms))"
         pg.evaluate("() => { CBApp._now = () => new Date(2026, 10, 16, 20, 51); const T = CBApp._t; T.state.coin = 0; T.state.ms = { m: '2026-11', cpu: 0, fr: 0, got: { cpu: [], fr: [] }, live: '' }; T.save(); T.menu(); }"); pg.wait_for_timeout(150)
         check(pg.evaluate(MSB) == '🎯ミッション今月 0／23 達成', f'メニューの「ミッション」：今月 0／23 達成（第4.209版：決戦調査ミッション 9つ を 足した）（{pg.evaluate(MSB)}）')
         pg.locator('#cbOv .cbmenu [data-cb=ms]').click(); pg.wait_for_timeout(200); m0 = pg.evaluate(MSS)
-        check(m0 and pg.evaluate("() => CBApp._t.screen") == 'ms' and m0['coin'] == 'バトルコイン 0枚' and m0['m'] == '11月の ミッション12月1日に リセット（あと 15日）' and m0['tab'] == ['コンピュータ0／7 達成*', '友達バトル0／7 達成', '決戦調査0／9 達成'] and m0['h4'] == 'コンピュータに 連続勝利'
+        check(m0 and pg.evaluate("() => CBApp._t.screen") == 'ms' and m0['coin'] == 'バトルコイン 0枚' and m0['how'] == 'コンピュータに 勝つと 2枚（3連勝 ＋6枚・5連勝 ＋10枚）毎日の ログインボーナスで 2枚（7日目 ＋10枚）'
+              and m0['rule'] == 'コンピュータに 3連勝 ごとに 調査隊切符 1枚・5連勝 ごとに 調査隊切符 2枚コンピュータに 4連勝で 400P・6連勝で 800P・7連勝から 1勝ごとに 300P' and m0['m'] == '11月の ミッション12月1日に リセット（あと 15日）' and m0['tab'] == ['コンピュータ0／7 達成*', '友達バトル0／7 達成', '決戦調査0／9 達成'] and m0['h4'] == 'コンピュータに 連続勝利'
               and m0['cur'] == '今0連勝次は 3連勝で 30枚（あと 3勝）' and m0['rows'] == ['3連勝30枚あと 3勝>', '5連勝60枚', '6連勝90枚', '7連勝120枚', '8連勝150枚', '9連勝200枚', '10連勝300枚'] and not m0['tool']
               and '毎月 1日に リセット' in m0['note'] and '同点は そのまま' in m0['note'] and '部屋を 出た' not in m0['note'],
-              f'ミッションの 画面：11月の ミッション（12月1日に リセット・あと 15日）・コンピュータに 連続勝利 7つ（3・5・6・7・8・9・10連勝 → 30〜300枚）・今 0連勝（{m0 and m0["rows"]}）')
+              f'ミッションの 画面：第4.267版：バトルコインの もらい方・ログインボーナス・調査隊切符・ポイントの 決まり（前は メニュー）・11月の ミッション（12月1日に リセット・あと 15日）・コンピュータに 連続勝利 7つ（3・5・6・7・8・9・10連勝 → 30〜300枚）・今 0連勝（{m0 and [m0["coin"], m0["how"], m0["rule"], m0["rows"]]}）')
         shot(pg, 'cb_ms_cpu')
         pg.locator('#cbOv .cbms [data-cb=mstab][data-t=fr]').click(); pg.wait_for_timeout(150); m1 = pg.evaluate(MSS)
         check(m1['tab'] == ['コンピュータ0／7 達成', '友達バトル0／7 達成*', '決戦調査0／9 達成'] and m1['h4'] == '友達バトルで 連続勝利' and m1['rows'] == ['3連勝20枚あと 3勝>', '5連勝40枚', '6連勝60枚', '7連勝80枚', '8連勝100枚', '9連勝120枚', '10連勝140枚'] and '部屋を 出た・つながりが 切れた ときは 数えないよ' in m1['note'],

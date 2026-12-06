@@ -157,7 +157,9 @@ try:
             pg.locator('#tcFab').click()
             pg.wait_for_function("() => window.TCApp && document.querySelector('#tcOv.on') && !document.querySelector('#tcOv .tcld')", timeout=90000)
             pg.wait_for_timeout(2600)
-            S0 = pg.evaluate("() => { const S = TCApp._snd, M = window.__gains.find(g => g.context === S.ac); window.__tcM = M; window.__tcAC = S.ac; return { bed: S.bed, st: S.ac && S.ac.state, g: M && M.gain.value }; }")
+            # 第4.267版：出口ごとの 元栓（fx.js の TAP：出口を 作る ときに いちばん 先に 作る 音の 大きさ・c.destination に なる）は のぞく → トレーニングセンターの 音の 大きさ（master）
+            #   （前は 1つめの 音の 大きさ＝元栓を 見て いて、元栓が 入った 版から ①の 3つが 合わなく なって いた：アプリの 動きは 前と 同じ）
+            S0 = pg.evaluate("() => { const S = TCApp._snd, M = window.__gains.find(g => g.context === S.ac && g !== S.ac.destination); window.__tcM = M; window.__tcAC = S.ac; return { bed: S.bed, st: S.ac && S.ac.state, g: M && M.gain.value }; }")
             check(S0['bed'] and S0['st'] == 'running' and S0['g'] == 1, f'開いた：フィールドの 音が 鳴って いる（{S0}）')
             pg.evaluate("() => { window.__t0 = performance.now(); window.__c0 = TCApp._snd.ac.currentTime; window.__nsus = window.__sus.length; window.__nst = window.__stops.length; window.__nr = window.__ramps.length; }")
             pg.locator('#tcOv [data-tc=back]').click()

@@ -45,17 +45,17 @@ check("rules_version = '2';" in rl and 'match /codes/{code}' in rl and 'match /p
 srvsim.selftest()
 fn = open('friend/friend_net.js', encoding='utf8').read(); fj = open('friend/friend.js', encoding='utf8').read(); fc = open('friend/friend_core.js', encoding='utf8').read()
 check(not re.search(r'\son[a-z]+=', fn) and "if (!window.__NATIVE || !window.FriendCore) return;" in fn and 'window.FriendNetMake = function (H) {' in fn, 'friend_net.js：字の 中に onclick= など なし（CSP）・App Store版 だけ')
-check("if (!f || !isHex(f.pk, 32)) return null;" in fc and "if (!isHex(f.bk, 32)) continue;" in fc and 'const isUid = v =>' in fc,
-      'friend_core.js：ネット だけの フレンド（近くの 鍵なし）は 近くの 合図・申しこみに 使わない（空の 鍵の しるしを 作れない）')
+check("S.friends.forEach(f => { if (f.pk) lp[C.linkKey(f.pk)] = C.linkProof(f.pk, u); });" in fj and "const near = isHex(f.bk, 32) && isHex(f.pk, 32)" in fc and 'const isUid = v =>' in fc and 'checkUp' not in fc and 'matchToken' not in fc,
+      'friend_core.js・friend.js：ネット だけの フレンド（近くの 鍵なし）は「同じ 人」の しるしに 使わない（空の 鍵の しるしを 作れない）・第4.267版：近くの 合図・更新の 申しこみは なくした')
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa, pw = BL.privacy(LG, 'app'), BL.privacy(LG, 'web')
 check('<li><b>ネットのフレンド：</b>利用者がフレンドの画面で「ネットのフレンドを始める」を押したときだけ' in pa and 'Google LLC の Firebase（Firebase Authentication・Cloud Firestore）' in pa and '保存した近況は、フレンドになった相手だけが読めます' in pa
       and 'サーバーは日本国内のデータセンターにあります。' in pa and '「ネットのフレンドをやめる」で削除できます' in pa and '法令にもとづく場合を除き、第三者に提供しません' in pa and '利用者が「ネットのフレンド」を始めたときだけ' in pa
-      and '改定：2026年12月4日' in pa and 'ネットのフレンド' not in pw and '開発者が集めることも、受け取ることもありません。本アプリには、広告' in pw,
-      'プライバシーポリシー（アプリ版）：ネットのフレンド（保存する もの・読める 人・場所・開発者が 見る とき・消し方・第三者）・改定 12月4日（Web版は そのまま）')
+      and '改定：2026年12月6日' in pa and 'ネットのフレンド' not in pw and '開発者が集めることも、受け取ることもありません。本アプリには、広告' in pw,
+      'プライバシーポリシー（アプリ版）：ネットのフレンド（保存する もの・読める 人・場所・開発者が 見る とき・消し方・第三者）・改定 12月6日（第4.267版。Web版は そのまま）')
 ma = open('manual/content_app.html', encoding='utf8').read(); mb = open('manual/build_manual.py', encoding='utf8').read()
-check('<h3>ネットのフレンド（離れている友達と）</h3>' in ma and '近くにいるフレンドと、iPhoneどうしで直接' in ma and 'ネットのフレンド フレンドコード 申請 ブロック 通報 サーバー' in mb, '説明書（アプリ版）：ネットのフレンド・検索の 言葉')
+check('<h3>ネットのフレンド（離れている友達と）</h3>' in ma and '近くにいる友達とはiPhoneどうしで直接' in ma and 'ネットのフレンド フレンドコード 申請 ブロック 通報 サーバー' in mb, '説明書（アプリ版）：ネットのフレンド・検索の 言葉')
 st = open('ios/ci/selftest.js', encoding='utf8').read(); rs = open('ios/ci/run.sh', encoding='utf8').read(); yml = open('ios/ci/ios.yml', encoding='utf8').read()
 check('async function phaseServer(host) {' in st and '.then(function () { return phaseServer(true); })' in st and '.then(function () { return phaseServer(false); })' in st and "NET.click({ dataset: { fn: 'quit2' } });" in st
       and 'printf \'%s\' "$TENGEL_SRV" > "$PKG/Resources/srv.json"' in rs and "window.__ST_CODE = '$SCODE';" in rs and 'waitfile "$DH/Documents/report-6s.json" 420' in rs and "s/AIza[0-9A-Za-z_-]{20,}/AIza(hidden)/g" in rs
@@ -173,8 +173,8 @@ try:
         c0.add_init_script(FAKE); c0.add_init_script(FRSIM)
         p0 = c0.new_page(); p0.on('pageerror', lambda e: errs.append(str(e))); boot(p0)
         p0.click('#frBtn'); p0.wait_for_timeout(500)
-        check(p0.evaluate("() => !document.querySelector('#frNet') && !!document.querySelector('#frOv')") and '最後に 更新した ときの まま' in p0.evaluate("() => document.querySelector('#frOv .frnote:last-of-type').innerText"),
-              'つなぐ 先が ない（CI の ビルド・Web版の 形）：「ネットのフレンド」の カードは 出ない・知っておいてね は 前の 形')
+        check(p0.evaluate("() => !document.querySelector('#frNet') && !!document.querySelector('#frOv')") and '近況は、近くで 交換した ときの ままだよ' in p0.evaluate("() => document.querySelector('#frOv .frnote:last-of-type').innerText"),
+              'つなぐ 先が ない（CI の ビルド・Web版の 形）：「ネットのフレンド」の カードは 出ない・知っておいてね は ネットの ない 形（第4.267版：近況は 近くで 交換した ときの まま）')
         c0.close()
 
         print('■ ③ 2台：始める・申請・許可・近況')
@@ -227,18 +227,18 @@ try:
         check(ok and fa and fa[0]['name'] == 'ゆうき' and fa[0]['fid'] == S_(B)['me']['fid'] and not fa[0]['bk'] and f"users/{na['u']}/friends/{nb['u']}" in ST.docs and f"users/{nb['u']}/friends/{na['u']}" in ST.docs
               and not docs('reqs/') and 'フレンドに なったよ' in A.evaluate(MSG) and A.evaluate("() => !!document.querySelector('#frOv .frrow .nt')"),
               '「フレンドになる」→ 2人分の つながり（1回で）・申請は 消える・フレンドの 一覧に「ネット」')
-        B.click('#frOv [data-fn=sync]')
+        B.evaluate("() => { window.TengelFriend._t.net.full('btn'); }")
         ok = until(B, f"() => window.TengelFriend._t.S.friends.some(f => f.u === '{na['u']}' && f.snap) && window.TengelFriend._t.S.net.outbox.length === 0 && ({MSG})().includes('更新したよ')", 9000)
         if not (ok and 'ネットの フレンド 1人の 近況を 更新したよ' in B.evaluate(MSG)):
             B.wait_for_timeout(1500)
             print('   DEBUG B', B.evaluate(MSG), json.dumps({'fr': [{k: v for k, v in f.items() if k != 'snap'} for f in S_(B)['friends']], 'net': NETS(B), 'ops': B.evaluate('() => window.__srvOps.slice(-14)')}, ensure_ascii=False)[:1500])
-        check(ok and 'ネットの フレンド 1人の 近況を 更新したよ' in B.evaluate(MSG), '申請した 方：「ネットで近況を更新する」→ あきらさんが フレンドに（近況 つき）・送った 申請は 消える')
+        check(ok and 'ネットの フレンド 1人の 近況を 更新したよ' in B.evaluate(MSG), '申請した 方：ネットの 更新（第4.267版から 自動：テストでは すぐ 呼ぶ）→ あきらさんが フレンドに（近況 つき）・送った 申請は 消える')
         # 見せる 項目を オン → 少し 待って サーバーへ → 相手が 更新すると 届く
         A.click('#frOv [data-fr=show][data-k=rec]')
         time.sleep(3.2)
         s2 = json.loads(fval('pub/' + na['u'], 's') or '{}')
         check('rec' in s2, '見せる 項目を オン → 少し 待って サーバーの 近況にも（戦績）')
-        B.click('#frOv [data-fn=sync]'); until(B, f"() => (window.TengelFriend._t.S.friends.find(f => f.u === '{na['u']}') || {{}}).snap && 'rec' in window.TengelFriend._t.S.friends.find(f => f.u === '{na['u']}').snap")
+        B.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); until(B, f"() => (window.TengelFriend._t.S.friends.find(f => f.u === '{na['u']}') || {{}}).snap && 'rec' in window.TengelFriend._t.S.friends.find(f => f.u === '{na['u']}').snap")
         fb_ = [f for f in S_(B)['friends'] if f.get('u') == na['u']]
         check(fb_ and 'rec' in (fb_[0]['snap'] or {}), '相手が 更新 → 戦績が 届く（離れて いても）')
         B.click("#frOv [data-fr=rk][data-k=rec]"); B.wait_for_timeout(150)
@@ -250,14 +250,14 @@ try:
         B.click('#frOv .frdet [data-fr=del]'); B.click('#frOv .frdet [data-fr=del]')
         ok = until(B, "() => window.TengelFriend._t.S.friends.length === 0")
         check(ok and not docs('users/'), '「フレンドを外す」→ サーバーの つながりも 2人分 消える')
-        A.click('#frOv [data-fn=sync]'); ok = until(A, "() => window.TengelFriend._t.S.friends.length === 0")
+        A.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); ok = until(A, "() => window.TengelFriend._t.S.friends.length === 0")
         check(ok, '外された 方：更新すると ネット だけの フレンドは 外れる')
         A.fill('#frCode', nb['code']); A.click('#frOv [data-fn=send]'); until(A, "() => window.TengelFriend._t.S.net.outbox.length === 1")
-        B.click('#frOv [data-fn=sync]'); until(B, "() => window.TengelFriend._t.S.net.inbox.length === 1")
+        B.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); until(B, "() => window.TengelFriend._t.S.net.inbox.length === 1")
         B.click(f"#frOv [data-fn=blk][data-u='{na['u']}']")
         ok = until(B, "() => window.TengelFriend._t.S.net.blocks.length === 1")
         check(ok and f"users/{nb['u']}/blocks/{na['u']}" in ST.docs and not docs('reqs/') and 'ブロックしたよ' in B.evaluate(MSG), '届いた 申請を「ブロック」→ 申請は 消える・ブロックの 一覧に')
-        A.click('#frOv [data-fn=sync]'); until(A, "() => window.TengelFriend._t.S.net.outbox.length === 0")
+        A.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); until(A, "() => window.TengelFriend._t.S.net.outbox.length === 0")
         n0 = len([x for x in ST.log if not x[3]])
         A.fill('#frCode', nb['code']); A.click('#frOv [data-fn=send]'); until(A, "() => !document.querySelector('#frOv [data-fn=send]').disabled")
         check('申請できなかったよ' in A.evaluate(MSG) and len([x for x in ST.log if not x[3]]) > n0 and not docs('reqs/'), 'ブロックされた 人は もう 申請できない（サーバーの ルールが ことわる）')
@@ -266,7 +266,7 @@ try:
         B.click(f"#frOv [data-fn=unblk][data-u='{na['u']}']"); ok = until(B, "() => window.TengelFriend._t.S.net.blocks.length === 0")
         check(ok and not docs(f"users/{nb['u']}/blocks/"), '「解除」→ ブロックが 消える')
         A.fill('#frCode', nb['code']); A.click('#frOv [data-fn=send]'); until(A, "() => window.TengelFriend._t.S.net.outbox.length === 1")
-        B.click('#frOv [data-fn=sync]'); until(B, "() => window.TengelFriend._t.S.net.inbox.length === 1")
+        B.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); until(B, "() => window.TengelFriend._t.S.net.inbox.length === 1")
         B.click(f"#frOv [data-fn=ok][data-u='{na['u']}']"); ok = until(B, f"() => window.TengelFriend._t.S.friends.some(f => f.u === '{na['u']}')")
         check(ok, '解除の あと：もう一度 申請 → フレンドに')
         fidA = S_(A)['me']['fid']
@@ -278,7 +278,7 @@ try:
         # 名前の 字：タグに ならない
         bad = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAA'
         ST.docs[f"reqs/{na['u']}_{bad}"] = {'fields': {'t': {'stringValue': na['u']}, 'f': {'stringValue': bad}, 'n': {'stringValue': '<img src=x id=xss>あ'}, 'i': {'stringValue': 'f00000000000000aa'}, 'at': {'timestampValue': srvsim._now()}}, 'c': srvsim._now(), 'u': srvsim._now()}
-        A.click('#frOv [data-fn=sync]'); until(A, "() => window.TengelFriend._t.S.net.inbox.length === 1")
+        A.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); until(A, "() => window.TengelFriend._t.S.net.inbox.length === 1")
         check(A.evaluate("() => !document.querySelector('#xss') && !document.querySelector('#frNet img') && document.querySelector('#frNet').innerText.includes('<img src=x')"), '申請の 名前は 字の まま 出る（タグに ならない・12字まで）')
         A.click(f"#frOv [data-fn=no][data-u='{bad}']"); until(A, "() => window.TengelFriend._t.S.net.inbox.length === 0")
         check(f"reqs/{na['u']}_{bad}" not in ST.docs and 'ことわったよ' in A.evaluate(MSG), '「ことわる」→ 申請が 消える')
@@ -286,7 +286,7 @@ try:
         evil = 'EEEEEEEEEEEEEEEEEEEEEEEEEEEE'
         ST.docs[f"users/{na['u']}/friends/{evil}"] = {'fields': {'at': {'timestampValue': srvsim._now()}}, 'c': srvsim._now(), 'u': srvsim._now()}
         ST.docs[f'pub/{evil}'] = {'fields': {'s': {'stringValue': json.dumps({'v': 1, 'fid': S_(B)['me']['fid'], 'name': 'にせもの', 'at': 1})}, 'at': {'timestampValue': srvsim._now()}}, 'c': srvsim._now(), 'u': srvsim._now()}
-        A.click('#frOv [data-fn=sync]'); A.wait_for_timeout(1500); until(A, "() => !window.TengelFriend._t.net.N.syncing")
+        A.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); A.wait_for_timeout(1500); until(A, "() => !window.TengelFriend._t.net.N.syncing")
         fl = S_(A)['friends']
         check(len(fl) == 1 and fl[0]['u'] == nb['u'] and fl[0]['name'] == 'ゆうき', f'にせの 近況（ゆうきさんの フレンド番号を 名乗る 人）→ つながない・ゆうきさんの まま（{[(f["name"], f.get("u", "")[:4]) for f in fl]}）')
         ST.docs.pop(f"users/{na['u']}/friends/{evil}", None); ST.docs.pop(f'pub/{evil}', None)
@@ -342,9 +342,9 @@ try:
         for pg in (E, F): pg.click('#frOv [data-fr=addoff]'); pg.wait_for_timeout(100); pg.click('#frOv [data-fn=start]')
         until(E, "() => window.TengelFriend._t.S.net.code"); until(F, "() => window.TengelFriend._t.S.net.code")
         E.fill('#frCode', NETS(F)['code']); E.click('#frOv [data-fn=send]'); until(E, "() => window.TengelFriend._t.S.net.outbox.length === 1")
-        F.click('#frOv [data-fn=sync]'); until(F, "() => window.TengelFriend._t.S.net.inbox.length === 1")
+        F.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); until(F, "() => window.TengelFriend._t.S.net.inbox.length === 1")
         F.click(f"#frOv [data-fn=ok][data-u='{NETS(E)['u']}']"); until(F, "() => window.TengelFriend._t.S.friends[0].u")
-        E.click('#frOv [data-fn=sync]'); until(E, "() => window.TengelFriend._t.S.friends[0].u && !window.TengelFriend._t.net.N.syncing")
+        E.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); until(E, "() => window.TengelFriend._t.S.friends[0].u && !window.TengelFriend._t.net.N.syncing")
         se, sf = S_(E), S_(F)
         check(len(se['friends']) == 1 and len(sf['friends']) == 1 and se['friends'][0].get('u') == sf['net']['u'] and sf['friends'][0].get('u') == se['net']['u'] and se['friends'][0]['bk'] and sf['friends'][0]['bk'],
               f'近くで フレンドに なった 2人が あとから コードで 申請・許可 → 同じ フレンドに つながる（2人の 鍵の しるし・ふえない）{[len(se["friends"]), len(sf["friends"])]}')
@@ -360,7 +360,7 @@ try:
         left = [k for k in ST.docs if not k.startswith('reports/') and (ua in k or fval(k, 'u') == ua or fval(k, 'f') == ua or fval(k, 't') == ua)]      # 通報は 通報した 人の もの（消さない）
         check(ok and not left and ua not in ST.users and S_(A)['friends'] == [] and 'やめたよ' in A.evaluate(MSG) and A.evaluate("() => document.querySelector('#frNet').innerText.includes('ネットのフレンドを始める')"),
               f'やめる → サーバーの データ（コード・近況・つながり 2人分・申請）と アカウントを 消す・ネット だけの フレンドは 外れる（残り {left}）')
-        B.click('#frOv [data-fn=sync]'); ok = until(B, "() => window.TengelFriend._t.S.friends.length === 0")
+        B.evaluate("() => { window.TengelFriend._t.net.full('btn'); }"); ok = until(B, "() => window.TengelFriend._t.S.friends.length === 0")
         check(ok, '相手：更新すると ネットの フレンドから 外れる')
         A.evaluate("() => { window.__srvNet = true; }"); A.click('#frOv [data-fn=start]'); until(A, "() => !document.querySelector('#frOv [data-fn=start]').disabled")
         check('つながらなかった' in A.evaluate(MSG) and not NETS(A)['on'], '通信 できない → 「サーバーに つながらなかったよ」（始めない）')

@@ -929,16 +929,22 @@
     d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goSettings('mother'); } });
   }
 
-  // ---------- 拡大（2本指）：ふだんは3倍まで。演出・アプリを開いた時の画面では1倍にもどして止める ----------
-  const VP = 'width=device-width,initial-scale=1,viewport-fit=cover';
-  function viewport(c) { let m = $('meta[name=viewport]'); if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); } m.setAttribute('content', c); }
+  // ---------- 拡大：いつも 止める（2本指も ダブルタップも）----------
+  //   第4.267版（まさちゃん 2026/12/06 11:44「iPhoneの機能なのか、ダブルタップして一部ズームされる機能がテンゲルに入ってしまってるから、その機能は無くして！」）：
+  //   前は ふだん 2本指で 3倍まで 拡大できて（演出・アプリを開いた時の画面だけ 止める）、ダブルタップの 拡大は touch-action:manipulation（第4.225版）で 止めて いた。
+  //   けれど iPhone の WebKit は 位置を 決めた 要素（窓・演出・カードバトル など）の 上では touch-action を 見ない ことが あり（WebKit の バグ 218015）、ダブルタップで 一部が 拡大された。
+  //   アプリの WebView は viewport の user-scalable=no を 守る（WKWebView の ignoresViewportScaleLimits は ふつう false）→ 拡大の 動きが ぜんぶ なくなる。
+  //   アプリ側も 1倍に もどして 2本指を 切る（zoom:{reset,lock}）。lockZoom(true／false) は 前の 呼び方の まま（どちらでも 止める）
+  const VP = 'width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no';
+  function viewport(c) { let m = $('meta[name=viewport]'); if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); } if (m.getAttribute('content') !== c) m.setAttribute('content', c); }
   let zoomLocked = false;
-  function lockZoom(lock) {
-    zoomLocked = !!lock;
-    viewport(lock ? VP + ',maximum-scale=1,user-scalable=no' : VP + ',maximum-scale=3');
-    N.zoom(lock ? { reset: true, lock: true } : { lock: false }).catch(() => { /* 前の版のアプリ */ });
+  function lockZoom() {
+    viewport(VP);
+    if (zoomLocked) return;      // アプリ側へは 1回 だけ（アプリを 開いた ときに 止めたら そのまま）
+    zoomLocked = true;
+    N.zoom({ reset: true, lock: true }).catch(() => { zoomLocked = false; /* 前の版のアプリ */ });
   }
-  lockZoom(false);
+  lockZoom();
 
   // ---------- アプリを開いた時の画面（19章）：はじめては全部＋「はじめる」、2回目からは短く約2秒 ----------
   const GATE = {

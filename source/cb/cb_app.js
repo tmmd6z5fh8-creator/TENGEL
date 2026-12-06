@@ -170,8 +170,12 @@ const CBApp = (() => {
   const ptBonus = n => (n >= PT_EACH[0] ? PT_EACH[1] : (PT_STREAK.find(t => t[0] === n) || [0, 0])[1]);
   const ptNext = n => { const t = PT_STREAK.find(x => x[0] > n); return t ? [t[0] - n, t[1]] : [1, PT_EACH[1]]; };      // 次の ポイント：[あと 何勝, 何P]
   const ptRule = () => `コンピュータに ${PT_STREAK.map(t => `<b>${t[0]}</b>連勝で <b>${t[1]}P</b>`).join('・')}・<b>${PT_EACH[0]}</b>連勝から 1勝ごとに <b>${PT_EACH[1]}P</b>`;
-  const coinHow = () => `コンピュータに 勝つと ${COIN.win}枚（${COIN.bonus.map(t => `${t[0]}連勝 ＋${t[1]}枚`).join('・')}）`;      // メニューの 小さい 字
-  const coinDay = () => `毎日の ログインボーナスで ${COIN.day}枚（7日目 ＋${COIN.day7}枚）`;
+  // 第4.267版：ミッションの 画面の 説明（前は メニュー）。字は 前と 同じ。区切り（・）の 所 だけで 次の 行へ（ことばの とちゅうで 切らない：.nw）
+  const nwJoin = a => a.map(x => `<span class="nw">${x}</span>`).join('・');
+  const tkRule = () => nwJoin(TK_BONUS.map((t, i) => `${i ? '' : 'コンピュータに '}<b>${t[0]}</b>連勝 ごとに 調査隊切符 <b>${t[1]}</b>枚`));
+  const ptRuleMs = () => nwJoin(PT_STREAK.map((t, i) => `${i ? '' : 'コンピュータに '}<b>${t[0]}</b>連勝で <b>${t[1]}P</b>`).concat(`<b>${PT_EACH[0]}</b>連勝から 1勝ごとに <b>${PT_EACH[1]}P</b>`));
+  const coinMs = () => `<span class="nw">コンピュータに 勝つと ${COIN.win}枚</span><span class="nw">（${COIN.bonus.map(t => `${t[0]}連勝 ＋${t[1]}枚`).join('・')}）</span><br>`
+    + `<span class="nw">毎日の ログインボーナスで ${COIN.day}枚</span><span class="nw">（7日目 ＋${COIN.day7}枚）</span>`;
   const GK = 'tengel.cbgift';                         // 第4.188版：ログインボーナスの バトルコイン（login_bonus.js が ためる）
   // ミッション（第4.183版・まさちゃん 20:51）：[連勝, バトルコイン]。毎月 1日に リセット（達成も 連勝も 0）
   const MS = { cpu: [[3, 30], [5, 60], [6, 90], [7, 120], [8, 150], [9, 200], [10, 300]], fr: [[3, 20], [5, 40], [6, 60], [7, 80], [8, 100], [9, 120], [10, 140]] };
@@ -546,11 +550,12 @@ const CBApp = (() => {
 #cbOv .cbb:disabled{opacity:.45}
 #cbOv .cbb small{display:block;font-weight:400;font-size:11.5px;opacity:.85}
 
-#cbOv .cbmenu{align-items:center;justify-content:center;gap:10px;padding-left:22px;padding-right:22px;text-align:center}
+#cbOv .cbmenu{align-items:center;justify-content:flex-start;gap:10px;padding-left:22px;padding-right:22px;text-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:calc(var(--sat,env(safe-area-inset-top)) + 50px);padding-bottom:calc(var(--sab,env(safe-area-inset-bottom)) + 14px)}
+#cbOv .cbmenu>.lg{flex:none;margin-top:auto}#cbOv .cbmenu>.btns{flex:none;margin-bottom:auto}#cbOv .cbmenu>h1,#cbOv .cbmenu>.rec,#cbOv .cbmenu>.cbcoinl{flex:none}      /* 第4.267版：前は まん中に そろえて いて、入りきらない 分が 上と 下に はみ出して ロゴの 上が 切れて いた → 入りきる ときは まん中（上と 下の margin:auto）・入りきらない ときは 上から 並べて スクロール。上の 50px は「← 戻る」の 段（ロゴと 重ならない）*/
 #cbOv .cbmenu .lg{width:min(58vw,230px);height:auto;aspect-ratio:1;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
 #cbOv .cbmenu h1{margin:0;font-size:30px;line-height:1.15;letter-spacing:.04em}
 #cbOv .cbmenu h1 small{display:block;font-size:13px;letter-spacing:.3em;margin-bottom:2px}
-#cbOv .cbmenu .rec{font-size:12.5px;color:#d9c08c;line-height:1.6;margin:0 0 4px}
+#cbOv .cbmenu .rec{font-size:12.5px;color:#d9c08c;line-height:1.6;margin:0 0 4px}#cbOv .cbmenu .rec:empty{display:none}
 #cbOv .cbmenu .rec b{color:#ffe2a0}
 #cbOv .cbmenu .btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
 #cbOv .cbmenu .row{display:flex;gap:10px}#cbOv .cbmenu .row .cbb{flex:1 1 0;padding-left:6px;padding-right:6px}
@@ -992,7 +997,8 @@ const CBApp = (() => {
 #cbOv .cbms{padding-left:0;padding-right:0}
 #cbOv .cbms .hd{flex:none;height:48px;display:flex;align-items:center;gap:8px;padding:0 12px}
 #cbOv .cbms .hd b{flex:1;text-align:center;font-size:17px;color:#ffe9a8;margin-right:64px}
-#cbOv .cbms>.cbcoinl{flex:none;margin:0 0 4px}
+#cbOv .cbms>.cbcoinl{flex:none;margin:0 14px 4px;text-align:center}#cbOv .cbms>.cbcoinl small{line-height:1.5}
+#cbOv .cbms .msrule{flex:none;margin:0 14px 8px;text-align:center;font-size:12px;line-height:1.5;color:#d9c08c}#cbOv .cbms .msrule b{color:#ffe2a0}#cbOv .cbms .nw{white-space:nowrap}      /* 第4.267版 */
 #cbOv .cbms .msm{flex:none;margin:0 0 6px;text-align:center;font-size:14px;font-weight:700;line-height:1.35;color:#ffe2a0}
 #cbOv .cbms .msm small{display:block;font-size:11.5px;font-weight:400;color:#d9c08c}
 #cbOv .cbms .tabs{flex:none;display:flex;gap:4px;margin:0 14px 4px;padding:3px;border-radius:24px;border:1.5px solid #c9a35a;background:#1b1209}
@@ -1356,9 +1362,10 @@ const CBApp = (() => {
     qaStop(0.15, true);      // 第4.210版：決戦調査の フィールドの 効果音（タップで 止まらない 音も）は 止める
     closeMod(); show('menu'); msRoll();
     const tot = st.win + st.lose + st.draw;
-    $('.rec', scr.menu).innerHTML = (tot ? `<b>${st.win}</b>勝 <b>${st.lose}</b>敗 <b>${st.draw}</b>分` + (st.streak > 0 ? `　今 <b>${st.streak}</b>連勝！` : '') + '<br>' : '')
-      + `コンピュータに ${TK_BONUS.map(t => `<b>${t[0]}</b>連勝 ごとに 調査隊切符 <b>${t[1]}</b>枚`).join('・')}<br>${ptRule()}`;      // 第4.230版：ポイント
-    $('.cbcoinl', scr.menu).innerHTML = `${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span><small>${coinHow()}<br>${coinDay()}</small>`;
+    // 第4.267版（まさちゃん 2026/12/06 11:25「最初の画面の何勝したら何が貰えるとか、ログインボーナスの説明は、ミッションのページに同じように説明文で入れて！」・「最初の画面のテンゲルアイコンの上の方が切れてるから切れないように調整して！」→ CSS の .cbmenu）：
+    //   メニューは 勝ち負けの 数 と バトルコインの 数 だけ。もらえる ものの 説明（調査隊切符・ポイント・バトルコイン・ログインボーナス）は ミッションの 画面（showMs）
+    $('.rec', scr.menu).innerHTML = tot ? `<b>${st.win}</b>勝 <b>${st.lose}</b>敗 <b>${st.draw}</b>分` + (st.streak > 0 ? `　今 <b>${st.streak}</b>連勝！` : '') : '';
+    $('.cbcoinl', scr.menu).innerHTML = `${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span>`;
     $('[data-cb=ms] .msn', scr.menu).textContent = `今月 ${msDone()}／${MS_ALL} 達成`;      // 第4.183版：ミッション
     qRoll(); $('[data-cb=quest] .qsn', scr.menu).textContent = st.q.clr >= QN ? `今月は 全部 討伐！（${QN}／${QN}）` : `今月 ${st.q.clr}／${QN} 討伐・次は レベル${qOpen()}`;      // 第4.196版：決戦調査
     bgmTrack('main');
@@ -1818,7 +1825,8 @@ const CBApp = (() => {
       return `<div class="msr${done ? ' done' : nxt ? ' next' : ''}" data-n="${t[0]}"><b class="n">${t[0]}連勝</b><span class="c">${COINI}${t[1]}枚</span><em>${done ? '✓ 達成' : nxt ? `あと ${Math.max(1, t[0] - cur)}勝` : ''}</em></div>`;
     }).join('');
     scr.ms.innerHTML = '<div class="hd"><button type="button" class="cbb dk sm" data-cb="msx">← 戻る</button><b>ミッション</b></div>'
-      + `<p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span></p>`
+      + `<p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span><small>${coinMs()}</small></p>`
+      + `<p class="msrule">${tkRule()}<br>${ptRuleMs()}</p>`      // 第4.267版：メニューに あった 説明（もらえる もの）を ここへ
       + `<p class="msm">${mM}月の ミッション<small>${nx.getMonth() + 1}月1日に リセット（あと ${left}日）</small></p>`
       + `<div class="tabs" role="tablist">${MS_TABS.map(k => `<button type="button" role="tab" data-cb="mstab" data-t="${k}" class="${kd === k ? 'on' : ''}" aria-selected="${kd === k}">${MS_WHO[k]}<small>${k === 'q' ? msQ().length : s.got[k].length}／${k === 'q' ? QMS_K.length : MS[k].length} 達成</small></button>`).join('')}</div>`
       + (kd === 'q' ? qmsBody() : `<div class="bd"><h4>${kd === 'cpu' ? 'コンピュータに 連続勝利' : '友達バトルで 連続勝利'}</h4>`

@@ -2,8 +2,8 @@
 #   まさちゃん 2026/12/06 01:57「友達テストで、カードバトル部屋作ってやると、部屋は入れるのにすぐに接続切れちゃう… 原因を見つけて改善して！」
 #   まさちゃん 2026/12/06 01:59「自分の名前の保存ができているのか分かりにくいから、分かりやすく演出出して！」
 #   ① コード：Room.swift（つながって いる 間 1秒ごとの 合図・合図は Webの 画面に 渡さない・つながっても 知らせる／さがすを 止めない・自分で 閉じた 'closed'・合図の 数・画面を 自動で 消さない）・
-#      friend.js（部屋で 対戦中は フレンドの 知らせ・さがす・つなぐ を しない）・cb_app.js・GitHub の Mac（selftest.js の alive・gone・run.sh の 判定）
-#   ② フレンド（1つの 画面・にせの Friend.swift）：部屋で つながって いる 間は 何も しない → 部屋が 終わったら（closed・idle）近況の 交換を はじめる（2台の 交換は test_v260.py）
+#      friend.js（部屋で 対戦中は フレンドの 知らせ・さがす・つなぐ を しない：第4.267版で 部屋の あとの 交換ごと なくした）・cb_app.js・GitHub の Mac（selftest.js の alive・gone・run.sh の 判定）
+#   ② フレンド（1つの 画面・にせの Friend.swift）：部屋で つながって いる 間は 何も しない（第4.267版：部屋が 終わっても 何も しない：近くの 近況の 更新を なくした）
 #   ③ 名前の 保存の 演出：保存 → 緑の「保存したよ ✓」（はねる）・名前の 枠が 光る・下の 一言・画面の 中の 知らせ（前は フレンドの 画面の 後ろで 見えなかった）→「保存ずみ ✓」・
 #      ちがう 字を 入れて いる 間は「保存」と「まだ 保存して いないよ」・書きかけは 画面を 書き直しても 消えない（写真 v266_name_*.png）
 #   ④ カードバトルの 部屋（2つの 画面・にせの Room.swift）：部屋を 作った 方が 結果を 見て すぐ 閉じた（ゲストは まだ 最後の 動きの とちゅう）→ ゲストも 結果の 画面まで 出る・
@@ -48,13 +48,9 @@ check('import UIKit' in rs and 'UIApplication.shared.isIdleTimerDisabled = on' i
       and 'state = "idle"\n        awake(false)' in rs and 'UIDevice' not in rs,
       'Room.swift：部屋で つながって いる 間は 画面を 自動で 消さない（相手を 待つ 間に 画面が 消えると つながりが 切れる）・切れた／閉じたら もどす')
 fj = open('friend/friend.js', encoding='utf8').read()
-check("else if (d.name === 'room' && d.payload && d.payload.ev === 'state') roomState(String(d.payload.state || ''));" in fj and "if (s === 'connected') { P.room = true; return; }" in fj
-      and "if ((s === 'closed' || s === 'idle') && P.room) {" in fj and "if (S.friends.length) startSweep('cb', SWEEP_CB); else radio();" in fj
-      and "state === 'connected' && S.friends.length) startSweep" not in fj,
-      'friend.js：部屋で つながった とたんの 近況の 交換を やめた → 部屋が 終わったら（closed・idle）交換')
-check("    if (P.room) return;      // 第4.266版" in fj and "if (P.conn || P.room) return;      // 第4.266版" in fj and "if (!f || !nz || P.conn || P.room) return false;" in fj
-      and "if (!p || P.conn || P.room || !S.me.name) return;" in fj and "if (!f || !vis() || P.room || !(S.near || P.sweepTo > Date.now()))" in fj,
-      'friend.js：部屋で 対戦中は 知らせる・さがすを かえない・つながない・来た 申しこみも 受けない')
+# 第4.267版（まさちゃん 2026/12/06 11:30「サーバーあるなら…近況更新いらないよね？」→「近くの更新も全部なくす」）：部屋の 間・あとの フレンドの 動き（交換）ごと なくした
+check("d.name === 'room'" not in fj and 'roomState' not in fj and 'P.room' not in fj and 'startSweep' not in fj and 'SWEEP_CB' not in fj and "if (d.name === 'friend') onNative(d.payload || {});" in fj,
+      'friend.js：第4.267版から カードバトルの 部屋では フレンドは 何も しない（部屋の あとの 近況の 交換も なくした：近くの 近況の 更新を なくした ため）')
 ca = open('cb/cb_app.js', encoding='utf8').read()
 check("if ((s === 'bye' || s === 'lost') && fin && match.kind !== 'cpu' && !qRun) {" in ca and ca.count('goneNote();') == 3 and "if (!match || !ended || gone) return;" in ca
       and "2人が 同じ Wi‑Fi に つないで いると 切れにくいよ" in ca and ca.count("gone = '';") == 3,
@@ -80,7 +76,7 @@ pth = os.path.join(SRV, 'APP', 'index.html'); page = open(pth, encoding='utf8').
 assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 man = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('友達バトルの部屋でフレンドと対戦した後にも交換するよ（対戦中は交換しないよ）' in man and 'フレンドとつながったときも交換するよ' not in man, 'アプリの 説明書：カードバトルの 部屋で フレンドと 対戦した 後にも 交換（対戦中は しない）')
+check('友達バトルの部屋でフレンドと対戦した後にも交換するよ' not in man and 'フレンドとつながったときも交換するよ' not in man and '近況は<b>自動で更新</b>されるよ' in man, 'アプリの 説明書：第4.267版から カードバトルの 部屋の あとの 交換は なくした（ネットの フレンドは 自動で 更新）')
 cbb = open(os.path.join(SRV, 'APP', 'cb_bundle.js'), encoding='utf8').read()
 check('まだ 保存して いないよ（「保存」を 押してね）' in page and '第4.266版' not in page and '2人が 同じ Wi‑Fi に つないで いると 切れにくいよ' in cbb and 'goneNote' in cbb and '第4.266版' not in cbb,
       'アプリの index.html（フレンド）・cb_bundle.js（カードバトル）に 新しい 文（コメントは 外れる）')
@@ -135,7 +131,7 @@ srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory'
 try:
     with sync_playwright() as p:
         br = p.chromium.launch()
-        print('■ ② フレンド：部屋で 対戦中は 何も しない → 部屋が 終わったら 近況の 交換')
+        print('■ ② フレンド：部屋で 対戦中も・終わっても 何も しない（第4.267版：部屋の あとの 交換も なくした）')
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo')
         ctx.add_init_script(FAKE_N); ctx.add_init_script(FRSIM)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('friend: ' + str(e)))
@@ -144,26 +140,17 @@ try:
           S.friends.push({ fid: 'f' + 'a'.repeat(16), bk: 'b'.repeat(32), pk: 'c'.repeat(64), name: 'ゆうき', at: Date.now(), up: 0, snap: null });
           window.TengelFriend._t.radio(); window.__frOps = []; }""")
         ops = lambda: pg.evaluate("() => (window.__frOps || []).slice()")
-        P = lambda: pg.evaluate("() => { const P = window.TengelFriend._t.P; return { room: P.room, on: P.on, sweepTo: P.sweepTo > Date.now(), why: P.sweepWhy, conn: !!P.conn }; }")
+        P = lambda: pg.evaluate("() => { const P = window.TengelFriend._t.P; return { on: P.on, conn: !!P.conn, peers: P.peers.size }; }")
         pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'connected' })"); pg.wait_for_timeout(300)
-        p1, o1 = P(), ops()
-        pg.evaluate("() => window.TengelFriend.sweep()"); pg.wait_for_timeout(400)
         pg.evaluate("() => window.__nativeEvent('friend', { ev: 'peer', id: 'pX1', info: { k: 'fb', t: 'zz', v: '1' } })"); pg.wait_for_timeout(200)
         p2, o2 = P(), ops()
-        check(p1['room'] and not p1['on'] and o1 == [] and p2['room'] and not p2['on'] and o2 == [] and not p2['conn'],
-              f'部屋で つながった：フレンドの 知らせる・さがすを はじめない（ボタンの 更新も 部屋の 間は 待つ）・つながない（{o2}）')
-        pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'closed' })"); pg.wait_for_timeout(400)
-        p3, o3 = P(), ops()
-        check(not p3['room'] and p3['on'] and p3['sweepTo'] and p3['why'] == 'cb' and o3[:1] == ['start'],
-              f'自分で 部屋を 閉じた（closed）→ 近くの フレンドと 近況の 交換を はじめる（{p3}・{o3}）')
-        pg.evaluate("() => { const P = window.TengelFriend._t.P; P.sweepTo = 0; P.sweepWhy = ''; window.TengelFriend._t.radio(); window.__frOps = []; }"); pg.wait_for_timeout(200)
-        pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'connected' })"); pg.wait_for_timeout(200)
-        pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'idle' })"); pg.wait_for_timeout(400)
+        check(p2 == {'on': False, 'conn': False, 'peers': 0} and o2 == [] and pg.evaluate("() => typeof window.TengelFriend.sweep") == 'undefined',
+              f'部屋で つながった：フレンドは 無線を 使わない・前の 版の 合図（fb）も 見ない・近くの 更新の 入口（sweep）も ない（{p2}・{o2}）')
+        for st_ in ('closed', 'idle'):
+            pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'connected' })"); pg.wait_for_timeout(100)
+            pg.evaluate(f"() => window.__nativeEvent('room', {{ ev: 'state', state: '{st_}' }})"); pg.wait_for_timeout(400)
         p4, o4 = P(), ops()
-        check(not p4['room'] and p4['on'] and p4['why'] == 'cb' and 'start' in o4,
-              f'部屋の つながりが 切れた（idle）→ 近況の 交換を はじめる（{o4}）')
-        pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'closed' })"); pg.wait_for_timeout(200)
-        check(P()['why'] == 'cb', 'つながって いない 部屋の closed は 何も しない')
+        check(p4 == {'on': False, 'conn': False, 'peers': 0} and o4 == [], f'部屋が 終わった（closed・idle）：近況の 交換も しない（第4.267版）（{o4}）')
 
         print('■ ③ 名前の 保存の 演出')
         pg.click('#frBtn'); pg.wait_for_selector('#frOv #frName')

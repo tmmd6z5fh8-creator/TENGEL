@@ -6,7 +6,8 @@
 //     reqs/{相手_自分}＝{t:相手, f:自分, n:名前, i:フレンド番号, at}・reports/{でたらめ}＝{f, t, w, at}（開発者が Firebase の 画面で 見る）
 //   ・フレンドに なる：コードで 申請 → 相手が「フレンドになる」→ 相手が 2人分の つながりを 作って 申請を 消す（1回の 書きこみ）
 //   ・近くで フレンドに なった 人：近況に サーバーの 番号（u）を 入れて 交換 → 2人とも 始めて いれば 自動で 申請・自動で 許可
-//   ・使う：始めた とき・アプリを 開いた とき（10分に 1回 まで：申請と 自分の 近況）・フレンドの 画面を 開いた とき（1分に 1回 まで：ぜんぶ）・「ネットで近況を更新する」
+//   ・使う：始めた とき・アプリを 開いた とき（10分に 1回 まで：申請と 自分の 近況）・フレンドの 画面を 開いた とき と 開いて いる 間（1分に 1回 まで：ぜんぶ）
+//     第4.267版（まさちゃん 2026/12/06 11:30「サーバーあるなら、常に更新されるからフレンドの近況更新いらないよね？」）：「ネットで近況を更新する」の ボタンは なくした（自動で 更新）
 //   ・friend.js が 作る（FriendNetMake(H)）：H＝{ S, save, mySnap, paint, note, canAdd, removeLocal }
 (function () {
   'use strict';
@@ -255,7 +256,7 @@
         if (e.err) { N.msg = errOf(e.err); net().on = false; H.save(); return; }
         const c = await ensureCode();
         await upload(true);
-        N.msg = c ? 'ネットの フレンドを 始めたよ！ フレンドコードを 友達に 教えてね' : 'フレンドコードを 作れなかったよ（「ネットで近況を更新する」で もう一度 作るよ）';
+        N.msg = c ? 'ネットの フレンドを 始めたよ！ フレンドコードを 友達に 教えてね' : 'フレンドコードを 作れなかったよ（少し たってから フレンドの 画面を 開き直すと もう一度 作るよ）';
       } finally { N.busy = ''; H.save(); H.paint(); }
       full('start');
     }
@@ -399,8 +400,7 @@
         h += `<h3 class="frh3">送った 申請 <small>${s.outbox.length}件</small></h3>` + s.outbox.map(o => `<div class="frreq"><div><b>${o.n ? esc(o.n) + 'さん' : o.c ? 'コード ' + esc(C.fmtCode(o.c)) : '申請中'}</b><small>${o.at ? esc(when(o.at)) + ' に 申請' : ''}</small></div>`
           + `<div class="frbtns"><button class="btn" type="button" data-fn="cancel" data-u="${esc(o.t)}"${dis}>取り消す</button></div></div>`).join('');
       }
-      h += `<div class="frbtns"><button class="btn primary" type="button" data-fn="sync"${dis || (N.syncing ? ' disabled' : '')}>ネットで近況を更新する</button></div>`
-        + `<p class="small muted" style="margin:6px 0 0">${s.syncAt ? `${esc(when(s.syncAt))} に 更新・` : ''}フレンドの 画面を 開いた ときも 更新するよ。</p>`
+      h += `<p class="small muted" id="frNetAuto" style="margin:8px 0 0">${N.syncing ? '更新して いるよ…・' : s.syncAt ? `${esc(when(s.syncAt))} に 更新・` : ''}近況は 自動で 更新するよ（アプリを 開いた とき・この 画面を 開いて いる 間は 1分ごと）。</p>`      // 第4.267版：ボタンは なくした
         + `<button type="button" class="frmore" data-fn="more" aria-expanded="${N.more}">その他 ${N.more ? '▲' : '▼'}</button>`;
       if (N.more) {
         h += '<div class="frbtns">' + (N.sure === 'code' ? '<button class="btn" type="button" data-fn="code2">本当に かえる？（もう一度 押すと かえるよ）</button>' : `<button class="btn" type="button" data-fn="code"${dis}>フレンドコードを かえる</button>`) + '</div>';
@@ -429,7 +429,6 @@
       if (a === 'unblk') return unblock(u);
       if (a === 'rep') { N.rep = N.rep === u ? '' : u; return H.paint(); }
       if (a === 'rep2') return report(u, t.dataset.w);
-      if (a === 'sync') return full('btn');
       if (a === 'more') { N.more = !N.more; N.sure = ''; return H.paint(); }
       if (a === 'code') { N.sure = 'code'; return H.paint(); }
       if (a === 'code2') return changeCode();

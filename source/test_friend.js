@@ -20,37 +20,28 @@ const big = nodeCrypto.randomBytes(70000);
 check(C.hex(C.sha256(new Uint8Array(big))) === nodeCrypto.createHash('sha256').update(big).digest('hex'), '70,000 バイトでも 同じ');
 check(/^[0-9a-f]{32}$/.test(C.rand(16)) && C.rand(16) !== C.rand(16), 'でたらめ（16 バイト ＝ 32字）は 毎回 ちがう');
 
-// ---- 合図（10分ごとに かわる 16字）----
+// ---- 自分の 番号・2人の 鍵 ----
 const A = C.newMe(), B = C.newMe(); A.name = 'あきら'; B.name = 'ゆうき';
-check(/^f[0-9a-f]{16}$/.test(A.fid) && /^[0-9a-f]{32}$/.test(A.bk) && A.fid !== B.fid, '自分の 番号（f＋16字）と 合図の 鍵（32字）');
-const slot = C.slotOf(Date.UTC(2026, 11, 3, 9, 0, 0));
-check(C.slotOf(Date.UTC(2026, 11, 3, 9, 9, 59)) === slot && C.slotOf(Date.UTC(2026, 11, 3, 9, 10, 0)) === slot + 1, '区切りは 10分');
-const tA = C.token(A.bk, slot);
-check(/^[0-9a-f]{16}$/.test(tA) && tA !== C.token(A.bk, slot + 1) && tA !== C.token(B.bk, slot), '合図は 16字・区切りが かわると ちがう 字・人ごとに ちがう 字');
+check(/^f[0-9a-f]{16}$/.test(A.fid) && /^[0-9a-f]{32}$/.test(A.bk) && A.fid !== B.fid, '自分の 番号（f＋16字）と 近くの 鍵（32字）');
 const pk = C.pairKey(C.rand(16), C.rand(16));
 const fA = { fid: A.fid, bk: A.bk, pk, name: 'あきら' }, fB = { fid: B.fid, bk: B.bk, pk, name: 'ゆうき' };
-check(C.matchToken([fB, fA], tA, slot) === fA && C.matchToken([fA], C.token(A.bk, slot - 1), slot) === fA && C.matchToken([fA], C.token(A.bk, slot + 1), slot) === fA, '合図から フレンドが わかる（前後 1つの 区切りも：時計の ずれ）');
-check(C.matchToken([fA], C.token(A.bk, slot - 2), slot) === null && C.matchToken([fB], tA, slot) === null && C.matchToken([fA], 'xyz', slot) === null, '2つ 前の 区切り・ほかの 人・形の ちがう 字は わからない');
 const ph1 = C.rand(16), ph2 = C.rand(16);
 check(C.pairKey(ph1, ph2) === C.pairKey(ph2, ph1) && /^[0-9a-f]{32}$/.test(C.pairKey(ph1, ph2)), '2人の 鍵は どちらの 順でも 同じ（32字）');
 
-// ---- 更新の 申しこみ（up）----
-const ctx = JSON.stringify(C.upCtx(A, fB, slot));      // A が B に 申しこむ（B の 側の A の 記録 fA で たしかめる）
-const pc = C.parseCtx(ctx);
-check(pc && pc.t === 'up' && pc.f === A.fid && C.checkUp(pc, [fA], slot) === fA, 'フレンドの 申しこみは 通る');
-check(C.checkUp(pc, [fA], slot + 1) === fA && C.checkUp(pc, [fA], slot + 2) === null, '区切りが 2つ ずれると 通らない（あとから 同じ 申しこみを 使いまわせない）');
-check(C.checkUp(pc, [Object.assign({}, fA, { pk: C.rand(16) })], slot) === null, '鍵が ちがう（フレンドを 外した あと 作り直した 人・にせもの）は 通らない');
-check(C.checkUp(pc, [], slot) === null && C.checkUp(C.parseCtx(JSON.stringify(Object.assign(C.upCtx(A, fB, slot), { h: '0'.repeat(24) }))), [fA], slot) === null, 'フレンドで ない・しるしが ちがう は 通らない');
+// ---- 申しこみ（第4.267版：近くの 近況の 更新〈up〉・合図〈token〉は なくした → 追加の req だけ 読む）----
+check(['slotOf', 'token', 'matchToken', 'upMac', 'upCtx', 'checkUp', 'SLOT_MS'].every(k => !(k in C)), '第4.267版：近くの 合図・更新の 申しこみの 部品は ない（slotOf・token・matchToken・upMac・upCtx・checkUp・SLOT_MS）');
+const upOld = JSON.stringify({ t: 'up', v: 1, f: A.fid, s: 2943900, h: C.mac(pk, 'u' + A.fid + ':2943900', 24) });      // 前の 版の アプリの 本物の 形の 更新の 申しこみ
+check(C.parseCtx(upOld) === null, '第4.267版：前の 版の アプリから 来た 更新の 申しこみ（up：しるしも 本物）も 読まない（ことわる）');
 check(C.parseCtx('{"t":"up","v":1,"f":"fx","s":1,"h":"aa"}') === null && C.parseCtx('nope') === null && C.parseCtx('{"t":"req","v":1,"f":"' + A.fid + '","n":"  "}') === null, '形の ちがう 申しこみは 読まない');
 const rq = C.parseCtx(JSON.stringify({ t: 'req', v: 1, n: 'あき\u202eら<b>12345678901', f: A.fid }));
 check(rq && rq.t === 'req' && rq.n === 'あきら<b>123456' && rq.f === A.fid, '追加の 申しこみ：名前は 向きを かえる 字を 消して 12字まで（タグの 字は 字の まま：画面は 字で 出す）');
 
 // ---- 保存 ----
 const st = C.normStore({ me: C.newMe(), show: { pay: true, fig: 'yes' }, near: false, friends: [fA, fA, fB, { fid: 'bad' }, Object.assign({}, fB, { fid: A.fid })] });
-check(/^f[0-9a-f]{16}$/.test(st.me.fid) && st.show.pay === true && st.show.fig === false && st.show.rec === false && st.near === false, '保存：見せる 項目は true だけ オン（はじめは ぜんぶ オフ）・お知らせの オン／オフ');
+check(/^f[0-9a-f]{16}$/.test(st.me.fid) && st.show.pay === true && st.show.fig === false && st.show.rec === false && !('near' in st), '保存：見せる 項目は true だけ オン（はじめは ぜんぶ オフ）・第4.267版：お知らせの オン／オフ（near）は 前の 保存に あっても 捨てる');
 check(st.friends.length === 2 && st.friends[0].fid === A.fid && st.friends[1].fid === B.fid, '保存：同じ フレンドは 1人・形の ちがう もの は 入れない');
 const st2 = C.normStore(null);
-check(/^f[0-9a-f]{16}$/.test(st2.me.fid) && st2.friends.length === 0 && st2.near === true && C.SHOW.every(k => st2.show[k] === false), 'はじめて：自分の 番号を 作る・フレンド 0人・お知らせは オン・見せる 項目は ぜんぶ オフ');
+check(/^f[0-9a-f]{16}$/.test(st2.me.fid) && st2.friends.length === 0 && !('near' in st2) && C.SHOW.every(k => st2.show[k] === false), 'はじめて：自分の 番号を 作る・フレンド 0人・見せる 項目は ぜんぶ オフ');
 const many = []; for (let i = 0; i < 70; i++) many.push({ fid: 'f' + (1e15 + i).toString(16).padStart(16, '0'), bk: C.rand(16), pk: C.rand(16), name: 'n' + i });
 check(C.normStore({ friends: many }).friends.length === C.MAX && C.MAX === 50, 'フレンドは 50人まで');
 
@@ -121,8 +112,8 @@ const stN = C.normStore({ me: A, friends: [{ fid: B.fid, u: U2, name: 'ネット
   net: { on: true, u: U1, code: 'abcd-efgh', inbox: [{ f: U2, n: '<b>x</b>', i: 'f' + 'e'.repeat(16), at: 5 }, { f: U1, n: '自分' }, { f: 'bad' }], outbox: [{ t: U2, c: 'zz' }], blocks: [{ u: U2, n: 'b' }, { u: U2 }] } });
 check(stN.friends.length === 2 && stN.friends[0].bk === '' && stN.friends[0].u === U2 && stN.friends[1].lu === U2 && stN.net.code === 'ABCDEFGH' && stN.net.inbox.length === 1 && stN.net.inbox[0].n === '<b>x</b>' && stN.net.outbox[0].c === '' && stN.net.blocks.length === 1,
   '保存の 形：ネット だけの フレンド（鍵なし）・近くの フレンドの 番号（lu）・申請・ブロック（形が ちがう ものは 捨てる）');
-check(C.checkUp(C.parseCtx(JSON.stringify(C.upCtx(B, { pk: '' }, 7))), stN.friends, 7) === null && C.matchToken(stN.friends.slice(0, 1), C.token('', 7), 7) === null,
-  'ネット だけの フレンド（近くの 鍵なし）の 名前で 近くの 申しこみ・合図を 作っても 受けない');
+check(stN.friends[0].pk === '' && C.linkProof(stN.friends[1].pk, U1) !== C.linkProof('', U1),
+  'ネット だけの フレンドは 近くの 鍵が 空（「同じ 人」の しるしは 近くの 鍵を 知って いる 人 だけ 作れる）');
 check(J(C.normNet({ on: true, u: 'bad' })) === J(C.normNet(null)) && C.normNet(null).on === false, 'ネットの 状態：番号が ない ときは 始めて いない あつかい');
 const doc = C.fsDoc({ name: 'projects/p/databases/(default)/documents/reqs/' + U1 + '_' + U2, fields: { t: { stringValue: U1 }, n: { stringValue: 'x' }, at: { timestampValue: '2026-12-04T00:00:00Z' }, z: { mapValue: {} } } });
 check(doc._id === U1 + '_' + U2 && doc.t === U1 && doc.at === Date.parse('2026-12-04T00:00:00Z') && doc.z === null && C.fsDoc(null) === null, 'Firestore の 値（REST）を 読む');

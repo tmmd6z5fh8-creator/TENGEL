@@ -3,8 +3,10 @@
 #      プライバシーポリシー・説明書・GitHub の Mac の 2台の たしかめ（selftest.js の phaseFriend・run.sh・ios.yml）
 #   ② 1台：上の 帯の「フレンド」の 札（テンゲルデータの 下＝3段目の 左：幅・左・高さ・作戦会議と まん中を そろえる）・フレンドの 画面・設定の カード（同じ スイッチ）・
 #      見せる 項目（はじめは オフ）・名前・ランキング（高額的中・連続的中・戦績：10レース以下は 最下位）・フレンドの 中身・3Dで見る・外す
-#   ③ 2台（2つの ブラウザ：localStorage も 別）：にせの Friend.swift（下の FRSIM）を Python が つなぐ。追加 → 近況 → テロップ → 押した ときだけ 交換（相手は 押さない・
-#      お知らせ なし）→ 2人とも「近くのフレンドの近況を更新する」→ カードバトルの 部屋で つながった → 見せる 項目を オフ → 相手の 画面から 消える・にせの 申しこみは ことわる
+#   ③ 2台（2つの ブラウザ：localStorage も 別）：にせの Friend.swift（下の FRSIM）を Python が つなぐ。追加 → 近況 → 画面を 閉じたら 無線を 止める →
+#      見せる 項目を オフ → もう一度「フレンドを追加」で 近況を 交換（相手の 画面から 消える）→ カードバトルの 部屋では 何も しない・にせの 申しこみは ことわる
+#   第4.267版（まさちゃん 2026/12/06 11:30「サーバーあるなら、常に更新されるからフレンドの近況更新いらないよね？」→「近くの更新も全部なくす」）：
+#      近くの 近況の 更新（合図 fb・テロップ・「近くのフレンドの近況を更新する」・お知らせの スイッチ・カードバトルの 部屋の あと）を なくした → この テストも その 形に
 #   python3 test_v260.py
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -42,8 +44,9 @@ check(_fl is not None and bp.index(_fl) > bp.index("if TARGET == 'app':"), 'buil
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa, pw = BL.privacy(LG, 'app'), BL.privacy(LG, 'web')
-check('<li><b>フレンド：</b>利用者が「フレンドを追加」を押したときと' in pa and '開発者のサーバーは使わず、開発者には届きません。一度送った情報は、相手の端末に残ります。</li>' in pa and 'フレンドの一覧（フレンドの名前・受け取った近況・つながるための鍵）' in pa
-      and '改定：2026年12月4日' in pa and 'フレンド' not in pw, 'プライバシーポリシー：フレンド（送る もの・合図・開発者に 届かない・相手に 残る）・端末に 保存する もの・改定日（Web版には 出さない）')
+check('<li><b>フレンド：</b>利用者が「フレンドを追加」を押したときだけ（もうフレンドの相手ともう一度押したときは、近況を交換します）' in pa and '開発者のサーバーは使わず、開発者には届きません。一度送った情報は、相手の端末に残ります。</li>' in pa
+      and 'フレンドの一覧（フレンドの名前・受け取った近況・つながるための鍵）' in pa and '合図' not in pa and '近況更新のお知らせ' not in pa and '改定：2026年12月6日' in pa and 'フレンド' not in pw,
+      'プライバシーポリシー：フレンド（送る もの・開発者に 届かない・相手に 残る）・端末に 保存する もの・改定日（Web版には 出さない）・第4.267版：近くの 合図・お知らせは なくした')
 mb = open('manual/build_manual.py', encoding='utf8').read(); ma = open('manual/content_app.html', encoding='utf8').read()
 check("dict(id='friend', g='set', t='フレンド'" in mb and "'friend')" in mb.split('WEB_SKIP = ')[1].split('\n')[0] and '<!--@friend-->' in ma and '<h3>フレンドを追加する</h3>' in ma and '・結果確認のお知らせ・フレンド・的中の演出' in ma,
       '説明書：「フレンド」の 項目（App Store版 だけ）・設定の 一覧に フレンド')
@@ -74,7 +77,7 @@ assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 check(page.count('window.TengelFriend = {') == 1 and 'まさちゃん' not in page.split('window.FriendCore')[0][-20000:], 'アプリの index.html に フレンド（コメントは 外れる）')
 man = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('近くにいるフレンドと、iPhoneどうしで直接' in man and 'フレンドを追加する' in man, 'アプリの 説明書に フレンドの 項目')
+check('近くにいる友達とはiPhoneどうしで直接' in man and 'フレンドを追加する' in man and '近くのフレンドの近況更新のお知らせ' not in man, 'アプリの 説明書に フレンドの 項目（第4.267版：近くの お知らせは なくした）')
 subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'WEB')], check=True, stdout=subprocess.DEVNULL, env=dict(env0, HIST='hist_280.json', DROP=''))
 wp = open(os.path.join(SRV, 'WEB', 'index.html'), encoding='utf8').read(); wm = open(os.path.join(SRV, 'WEB', 'manual.html'), encoding='utf8').read()
 check('TengelFriend' not in wp and 'FriendCore' not in wp and 'フレンドを追加する' not in wm, 'Web版には 入らない（画面・説明書とも）')
@@ -184,7 +187,7 @@ try:
             if vw == 390:
                 pg.screenshot(path=os.path.join(SHOT, 'head_390.png'), clip={'x': 0, 'y': 0, 'width': 390, 'height': 230})
                 s0 = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.friend'))")
-                check(s0 and s0['near'] is True and all(v is False for v in s0['show'].values()) and re.match(r'^f[0-9a-f]{16}$', s0['me']['fid']) and s0['friends'] == [], 'はじめ：お知らせ オン・見せる 項目は ぜんぶ オフ・自分の 番号・フレンド 0人')
+                check(s0 and 'near' not in s0 and all(v is False for v in s0['show'].values()) and re.match(r'^f[0-9a-f]{16}$', s0['me']['fid']) and s0['friends'] == [], 'はじめ：見せる 項目は ぜんぶ オフ・自分の 番号・フレンド 0人（第4.267版：お知らせの オン／オフは なくした）')
                 check(pg.evaluate("() => (window.__frOps || []).length") == 0, 'フレンドが いない 間は 無線を 使わない（知らせない・さがさない）')
                 pg.click('#frBtn'); pg.wait_for_timeout(400)
                 check(pg.evaluate("() => !!document.querySelector('#frOv.tgov') && document.documentElement.classList.contains('mson')"), '札を 押すと フレンドの 画面')
@@ -196,12 +199,12 @@ try:
                 pg.click('#frOv [data-fr=show][data-k=pay]'); pg.click('#frOv [data-fr=show][data-k=fig]'); pg.wait_for_timeout(200)
                 s1 = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.friend')).show")
                 check(s1['pay'] is True and s1['fig'] is True and s1['rec'] is False, '見せる 項目を オンに → 保存')
-                pg.click('#frOv [data-fr=near][data-v="0"]'); pg.wait_for_timeout(200)
-                check(pg.evaluate("() => [...document.querySelectorAll('#frNearSeg button')].map(b => b.getAttribute('aria-pressed')).join()") == 'false,true' and not pg.evaluate("() => window.TengelFriend._t.S.near"),
-                      'お知らせの スイッチ：フレンドの 画面で オフ → 設定タブの カードも オフ（同じ スイッチ）')
+                ui = pg.evaluate("() => ({ near: document.querySelectorAll('#frOv [data-fr=near]').length, sweep: document.querySelectorAll('#frOv [data-fr=sweep]').length, seg: document.querySelectorAll('#frNearSeg').length, h2: [...document.querySelectorAll('#frOv h2')].map(h => h.textContent).join('|'), set: document.querySelector('#setFriend').innerText })")
+                check(ui['near'] == 0 and ui['sweep'] == 0 and ui['seg'] == 0 and 'お知らせ' not in ui['h2'] and 'お知らせ' not in ui['set'] and 'フレンドを開く' in ui['set'],
+                      f'第4.267版：近くの お知らせの スイッチ（フレンドの 画面・設定タブ）・「近くのフレンドの近況を更新する」は ない・設定タブは「フレンドを開く」だけ {ui}')
                 pg.click('#frOv [data-fr=close]'); pg.wait_for_timeout(200)
-                pg.evaluate("() => { const b = document.querySelector('#frNearSeg button[data-v=\"1\"]'); b.click(); }"); pg.wait_for_timeout(200)
-                check(pg.evaluate("() => window.TengelFriend._t.S.near") is True, '設定タブの カードで オン → フレンドの 画面も オン')
+                pg.evaluate("() => document.querySelector('#setFriend [data-frs=open]').click()"); pg.wait_for_timeout(200)
+                check(pg.evaluate("() => !!document.querySelector('#frOv')"), '設定タブの「フレンドを開く」→ フレンドの 画面'); pg.click('#frOv [data-fr=close]'); pg.wait_for_timeout(150)
                 order = pg.evaluate("() => [...document.querySelectorAll('#v-set > .card')].map(c => c.id).filter(Boolean)")
                 check('setFriend' in order and (('setNotify' not in order) or order.index('setFriend') == order.index('setNotify') + 1), f'設定タブ：「フレンド」は「結果確認のお知らせ」の 下 {order[:6]}')
                 # ランキング（フレンドを 入れて）
@@ -233,12 +236,14 @@ try:
                 n2 = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.friend')).friends.length")
                 check(n1 == 3 and n2 == 2, f'フレンドを外す：1回目は 確かめ・2回目で 外す（{n1} → {n2}）')
                 pg.screenshot(path=os.path.join(SHOT, 'ov_390.png'))
-                check(pg.evaluate("() => (window.__frOps || []).includes('start')"), 'フレンドが いて お知らせ オン → 近くを さがす（start）')
+                check(not pg.evaluate("() => (window.__frOps || []).includes('start')"), '第4.267版：フレンドが いても 無線は 使わない（近くの 合図で さがさない：知らせる・さがすは「フレンドを追加」の 間 だけ）')
+                pg.click('#frOv [data-fr=add]'); pg.wait_for_timeout(200)
+                check(pg.evaluate("() => window.__frOps[window.__frOps.length - 1]") == 'start' and pg.evaluate("() => window.__frSim.S.info && window.__frSim.S.info.k") == 'fl', '「フレンドを追加」→ 名前を 知らせる（start・fl）')
                 pg.evaluate("() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }"); pg.wait_for_timeout(150)
                 check(pg.evaluate("() => window.__frOps[window.__frOps.length - 1]") == 'stop', 'アプリが うしろへ → 止める（stop）')
             ctx.close()
 
-        print('■ ③ 2台：追加・近況・テロップ・更新・カードバトル・見せる 項目・にせの 申しこみ')
+        print('■ ③ 2台：追加・近況・無線を 止める・もう一度 追加で 交換・カードバトル・にせの 申しこみ')
         cx = [br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo') for _ in range(2)]
         pgs = []
         for c in cx:
@@ -265,54 +270,51 @@ try:
         check('rec' in fb['snap'] and 'streak' in fb['snap'] and 'farm' not in fb['snap'] and sorted(fa['snap'].keys()) == ['at', 'fid', 'name', 'v'],
               f'近況：あきらは 見せる 項目（戦績・連続的中…：牧場は トレーニングセンターを 開いて いない ので なし）・ゆうきは 名前 だけ（ぜんぶ オフ）{sorted(fb["snap"].keys())}')
         check('フレンドに なったよ' in A.evaluate("() => document.querySelector('#frOv .frmsg').innerText"), '申しこんだ 方に「ゆうきさんと フレンドに なったよ！」')
-        # テロップ：画面を 閉じる → 近くの 合図（fb）→ 見つけた → テロップ（追加した すぐ あとは 10分 出さない ので、ここでは その 記録を 消す）
-        for pg in (A, B): pg.evaluate("() => window.TengelFriend._t.P.done.clear()"); pg.click('#frOv [data-fr=close]'); pg.wait_for_timeout(100)
-        ok = pump_until(pgs, "() => { const t = document.querySelector('#frTel'); return t && !t.hidden && t.textContent.startsWith('近況を更新：'); }", 8000, A)
-        tA = A.evaluate(RECT, '#frTel'); fA = A.evaluate(RECT, '#frBtn')
-        check(ok and A.evaluate("() => document.querySelector('#frTel').textContent") == '近況を更新：ゆうきさん' and A.evaluate(RECT, '#frTel')['r'] <= A.evaluate(RECT, '#rvBtn')['l'] - 2 and tA['t'] >= fA['b'] - 3 and tA['t'] <= fA['b'] + 6 and (abs((tA['l'] + tA['w'] / 2) - (fA['l'] + fA['w'] / 2)) < 2 or tA['l'] >= fA['l'] - 1) and A.evaluate('() => window.__frIds') >= 3 and B.evaluate('() => window.__frIds') >= 3,
-              f'近くに フレンド → 札の すぐ 下に「近況を更新：ゆうきさん」（作戦会議の テロップに かからない）・知らせる 中身を かえる たびに 新しい 名前（{A.evaluate("() => window.__frIds")}こ 目）でも 見つける {tA} / 札 {fA}')
-        A.screenshot(path=os.path.join(SHOT, 'tel_390.png'), clip={'x': 0, 'y': 0, 'width': 390, 'height': 230})
-        upA0, upB0 = A.evaluate("() => window.TengelFriend._t.S.friends[0].up"), B.evaluate("() => window.TengelFriend._t.S.friends[0].up")
-        B.evaluate("() => { window.__toasts = []; const t = document.getElementById('toast'); new MutationObserver(() => { if (!t.hidden) window.__toasts.push(t.textContent); }).observe(t, { attributes: true, childList: true, characterData: true, subtree: true }); }")
-        A.wait_for_timeout(20); A.click('#frTel')
-        ok = pump_until(pgs, f"() => window.TengelFriend._t.S.friends[0].up > {upA0} && !window.TengelFriend._t.P.conn", 6000, A) and pump_until(pgs, f"() => window.TengelFriend._t.S.friends[0].up > {upB0}", 6000, B)
-        check(ok, 'テロップを 押す → その ときだけ つないで 2人とも 近況を 更新（相手は 押して いない）')
-        check(not any('フレンド' in t or '近況' in t for t in B.evaluate("() => window.__toasts")), '更新された 方（アプリを 開いて いる）には お知らせを 出さない')
+        # 第4.267版：画面を 閉じたら 無線を 止める（近くの 合図〈fb〉で さがさない）・テロップ「近況を更新：」は 出ない
+        for pg in (A, B): pg.click('#frOv [data-fr=close]'); pg.wait_for_timeout(100)
+        pump(pgs, 2500)
+        st_ = [pg.evaluate("() => ({ on: window.TengelFriend._t.P.on, last: window.__frOps[window.__frOps.length - 1], tel: document.querySelector('#frTel').hidden, dot: document.querySelector('#frBtn .frdot').hidden, peers: window.TengelFriend._t.P.peers.size })") for pg in (A, B)]
+        check(all(x == {'on': False, 'last': 'stop', 'tel': True, 'dot': True, 'peers': 0} for x in st_), f'第4.267版：画面を 閉じたら 無線を 止める・近くの フレンドを さがさない・テロップも 点も 出ない {st_}')
+        A.click('#frBtn'); A.wait_for_timeout(200)
+        ui = A.evaluate("() => ({ sweep: !!document.querySelector('#frOv [data-fr=sweep]'), msg: !!document.querySelector('#frSweepMsg'), near: !!document.querySelector('#frOv [data-fr=near]'), h2: [...document.querySelectorAll('#frOv h2')].map(h => h.textContent).join('|'), badge: !!document.querySelector('#frOv .frrow .nz') })")
+        check(not ui['sweep'] and not ui['msg'] and not ui['near'] and 'お知らせ' not in ui['h2'] and not ui['badge'], f'第4.267版：フレンドの 画面に「近くのフレンドの近況を更新する」・お知らせの カード・「近く」の しるしは ない {ui}')
+        A.click(f"#frOv [data-fr=open][data-fid='{fa['fid']}']"); A.wait_for_timeout(150)
+        det = A.evaluate("() => document.querySelector('#frOv .frdet').innerText")
+        check('近況は 近くで 交換した ときの ままだよ（近くで もう一度「フレンドを追加」すると 交換するよ）' in det, 'ネットで つながって いない フレンド（サーバーの ない アプリ）：近況は 近くで 交換した ときの まま・もう一度 追加すると 交換')
+        A.click(f"#frOv [data-fr=open][data-fid='{fa['fid']}']"); A.wait_for_timeout(100)
+        # 見せる 項目を オフ → もう一度「フレンドを追加」で 近況を 交換 → 相手の 画面から 消える（フレンドは ふえない）
+        A.click('#frOv [data-fr=show][data-k=pay]'); A.click('#frOv [data-fr=show][data-k=streak]'); A.wait_for_timeout(100)
+        up2 = B.evaluate("() => window.TengelFriend._t.S.friends[0].up"); B.wait_for_timeout(30)
+        B.click('#frBtn'); B.wait_for_timeout(150)
+        for pg in (A, B): pg.click('#frOv [data-fr=add]')
+        ok = pump_until(pgs, "() => !!document.querySelector('#frOv [data-fr=req]')", 4000, A)
+        A.click('#frOv [data-fr=req]')
+        ok = pump_until(pgs, "() => !!document.querySelector('#frOv [data-fr=askok]')", 4000, B) and ok
+        B.click('#frOv [data-fr=askok]')
+        ok = pump_until(pgs, f"() => window.TengelFriend._t.S.friends[0].up > {up2} && !window.TengelFriend._t.P.conn", 6000, B) and pump_until(pgs, "() => !window.TengelFriend._t.P.conn", 4000, A) and ok
+        snA = B.evaluate("() => window.TengelFriend._t.S.friends[0].snap"); nn = [pg.evaluate("() => window.TengelFriend._t.S.friends.length") for pg in (A, B)]
+        msgA = A.evaluate("() => document.querySelector('#frOv .frmsg').innerText")
+        check(ok and 'streak' not in snA and 'pay' not in snA and 'rec' in snA and nn == [1, 1] and 'ゆうきさんと 近況を 交換したよ' in msgA,
+              f'もう フレンドの 人と もう一度「フレンドを追加」→ 近況を 交換（フレンドは ふえない）・オフに した 項目（連続的中）は 相手の 画面から 消えた {sorted(snA.keys())} {nn}「{msgA}」')
+        for pg in (A, B): pg.click('#frOv [data-fr=addoff]'); pg.wait_for_timeout(50); pg.click('#frOv [data-fr=close]')
         pump(pgs, 300)
-        check(A.evaluate("() => document.querySelector('#frTel').hidden || document.querySelector('#frTel').textContent === '更新したよ！'"), 'テロップ：「更新したよ！」→ 消える（10分は 同じ フレンドで 出さない）')
-        A.wait_for_timeout(2800); pump(pgs, 200)
-        check(A.evaluate("() => document.querySelector('#frTel').hidden"), 'テロップは 消えた')
-        # 2人とも「近くのフレンドの近況を更新する」
-        up1 = A.evaluate("() => window.TengelFriend._t.S.friends[0].up")
-        for pg in (A, B): pg.click('#frBtn'); pg.wait_for_timeout(150)
-        A.click('#frOv [data-fr=sweep]'); B.click('#frOv [data-fr=sweep]')
-        ok = pump_until(pgs, f"() => window.TengelFriend._t.S.friends[0].up > {up1} && !window.TengelFriend._t.P.conn", 12000, A)
-        msg = A.evaluate("() => document.querySelector('#frSweepMsg').textContent")
-        check(ok and 'ゆうきさんと 近況を 更新したよ' in msg, f'2人とも「近くのフレンドの近況を更新する」→ 更新（{msg}）')
-        for pg in (A, B): pg.click('#frOv [data-fr=close]')
-        # 見せる 項目を オフ → 次の 更新で 相手の 画面から 消える（カードバトルの 部屋：第4.266版から 対戦中は 交換しない → 部屋が 終わったら 交換）
-        A.click('#frBtn'); A.click('#frOv [data-fr=show][data-k=pay]'); A.click('#frOv [data-fr=show][data-k=streak]'); A.click('#frOv [data-fr=close]')
-        up2 = B.evaluate("() => window.TengelFriend._t.S.friends[0].up")
-        for pg in (A, B): pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'connected' })")
-        pump(pgs, 3000)
-        check(B.evaluate(f"() => window.TengelFriend._t.S.friends[0].up === {up2} && !window.TengelFriend._t.P.conn && window.TengelFriend._t.P.room"), '第4.266版：カードバトルの 部屋で つながって いる 間は 近況を 交換しない（2つめの つながりを 作らない）')
+        # 第4.267版：カードバトルの 部屋で つながっても・終わっても フレンドは 何も しない（第4.266版の 部屋の あとの 交換も なくした）
+        for pg in (A, B): pg.evaluate("() => { window.__frOps.length = 0; window.__nativeEvent('room', { ev: 'state', state: 'connected' }); }")
+        pump(pgs, 600)
         for pg in (A, B): pg.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'closed' })")
-        ok = pump_until(pgs, f"() => window.TengelFriend._t.S.friends[0].up > {up2} && !window.TengelFriend._t.P.conn", 15000, B)
-        snA = B.evaluate("() => window.TengelFriend._t.S.friends[0].snap")
-        check(ok and 'streak' not in snA and 'rec' in snA, f'カードバトルの 部屋が 終わった → 近況を 交換・オフに した 項目（連続的中）は 相手の 画面から 消えた {sorted(snA.keys())}')
-        # にせの 申しこみ（フレンドで ない・しるしが ちがう・古い）は ことわる
+        pump(pgs, 2500)
+        check(all(pg.evaluate("() => window.__frOps.length === 0 && !window.TengelFriend._t.P.conn && window.TengelFriend._t.P.on === false") for pg in (A, B)),
+              '第4.267版：カードバトルの 部屋で つながっても・終わっても フレンドは 何も しない（無線を 使わない・交換しない）')
+        # にせの 申しこみ・近況の 更新の 申しこみ（up：前の 版の アプリの 本物の 形でも）・追加の 画面で ない ときの 追加は ことわる
         fidA = A.evaluate("() => window.TengelFriend._t.S.me.fid")
         B.evaluate("() => { window.__frAns.length = 0; }")
-        bad = [json.dumps({'t': 'up', 'v': 1, 'f': fidA, 's': 1, 'h': '0' * 24}), json.dumps({'t': 'up', 'v': 1, 'f': 'f' + '0' * 16, 's': 1, 'h': '0' * 24}), 'zzz', json.dumps({'t': 'req', 'v': 1, 'f': fidA, 'n': 'x'})]
+        good = A.evaluate("() => { const C = window.FriendCore, S = window.TengelFriend._t.S, sl = Math.floor(Date.now() / 600000); return JSON.stringify({ t: 'up', v: 1, f: S.me.fid, s: sl, h: C.mac(S.friends[0].pk, 'u' + S.me.fid + ':' + sl, 24) }); }")
+        bad = [json.dumps({'t': 'up', 'v': 1, 'f': fidA, 's': 1, 'h': '0' * 24}), json.dumps({'t': 'up', 'v': 1, 'f': 'f' + '0' * 16, 's': 1, 'h': '0' * 24}), 'zzz', json.dumps({'t': 'req', 'v': 1, 'f': fidA, 'n': 'x'}), good]
         for c in bad: B.evaluate('(c) => window.__frSim.inject(c)', c)
         B.wait_for_timeout(300)
-        old = A.evaluate("() => { const C = window.FriendCore, S = window.TengelFriend._t.S; return JSON.stringify(C.upCtx(S.me, S.friends[0], window.TengelFriend._t.slotNow() - 3)); }")
-        B.evaluate('(c) => window.__frSim.inject(c)', old); B.wait_for_timeout(200)
-        good = A.evaluate("() => { const C = window.FriendCore, S = window.TengelFriend._t.S; return JSON.stringify(C.upCtx(S.me, S.friends[0], window.TengelFriend._t.slotNow())); }")
-        B.evaluate('(c) => window.__frSim.inject(c)', good); B.wait_for_timeout(200)
         ans = B.evaluate("() => window.__frAns.slice()")
-        check(ans == [False, False, False, False, False, True], f'にせの 申しこみ（しるしが ちがう・フレンドで ない・形が ちがう・追加の 画面で ない とき の 追加・30分 前の 申しこみ）は ことわる・本物は 受ける {ans}')
-        B.evaluate("() => { const c = window.TengelFriend._t.P.conn; if (c) { clearTimeout(c.timer); window.TengelFriend._t.P.conn = null; } }")
+        check(ans == [False] * 5 and not B.evaluate("() => !!window.TengelFriend._t.P.conn"),
+              f'第4.267版：にせの 申しこみ（しるしが ちがう・フレンドで ない・形が ちがう・追加の 画面で ない とき の 追加）も、近況の 更新の 申しこみ（前の 版の 本物の 形）も ことわる {ans}')
         for c in cx: c.close()
         br.close()
 finally:
