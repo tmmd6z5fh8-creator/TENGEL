@@ -51,7 +51,7 @@ sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa, pw = BL.privacy(LG, 'app'), BL.privacy(LG, 'web')
 check('<li><b>ネットのフレンド：</b>利用者がフレンドの画面で「ネットのフレンドを始める」を押したときだけ' in pa and 'Google LLC の Firebase（Firebase Authentication・Cloud Firestore）' in pa and '保存した近況は、フレンドになった相手だけが読めます' in pa
-      and 'サーバーは日本国内のデータセンターにあります。' in pa and '「ネットのフレンドをやめる」で削除できます' in pa and '法令にもとづく場合を除き、第三者に提供しません' in pa and '利用者が「ネットのフレンド」を始めたときだけ' in pa
+      and 'サーバーは日本国内のデータセンターにあります。' in pa and '「ネットのフレンドをやめる」で削除できます' in pa and '法令にもとづく場合を除き、第三者に提供しません' in pa and '利用者が「ネットのフレンド」を始めたときと、TENGERカードバトルの「通信対戦」を使ったときだけ' in pa
       and '改定：2026年12月6日' in pa and 'ネットのフレンド' not in pw and '開発者が集めることも、受け取ることもありません。本アプリには、広告' in pw,
       'プライバシーポリシー（アプリ版）：ネットのフレンド（保存する もの・読める 人・場所・開発者が 見る とき・消し方・第三者）・改定 12月6日（第4.267版。Web版は そのまま）')
 ma = open('manual/content_app.html', encoding='utf8').read(); mb = open('manual/build_manual.py', encoding='utf8').read()

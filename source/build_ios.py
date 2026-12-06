@@ -109,9 +109,10 @@ if SRV_PLIST:
     import json as _json, plistlib as _pl
     with open(SRV_PLIST, 'rb') as _fh:
         _g = _pl.load(_fh)
-    _srv = {'k': str(_g.get('API_KEY', '')), 'p': str(_g.get('PROJECT_ID', '')), 'b': str(_g.get('BUNDLE_ID', ''))}
-    if not (re.fullmatch(r'[A-Za-z0-9_-]{20,80}', _srv['k']) and re.fullmatch(r'[a-z0-9-]{1,64}', _srv['p']) and _srv['b'] == 'jp.tengel.app'):
-        sys.exit('GoogleService-Info.plist の 形が ちがうよ（API_KEY・PROJECT_ID・BUNDLE_ID）')
+    _srv = {'k': str(_g.get('API_KEY', '')), 'p': str(_g.get('PROJECT_ID', '')), 'b': str(_g.get('BUNDLE_ID', '')), 'n': str(_g.get('GCM_SENDER_ID', ''))}
+    # 第4.268版：n＝プロジェクトの 番号（GCM_SENDER_ID と 同じ）→ アプリが ネット対戦の サーバー（https://tengel-battle-<n>.asia-northeast1.run.app）を 決める
+    if not (re.fullmatch(r'[A-Za-z0-9_-]{20,80}', _srv['k']) and re.fullmatch(r'[a-z0-9-]{1,64}', _srv['p']) and _srv['b'] == 'jp.tengel.app' and re.fullmatch(r'[0-9]{6,16}', _srv['n'])):
+        sys.exit('GoogleService-Info.plist の 形が ちがうよ（API_KEY・PROJECT_ID・BUNDLE_ID・GCM_SENDER_ID）')
     assert 'srv.json' not in names
     open(os.path.join(res, 'srv.json'), 'w', encoding='utf8').write(_json.dumps(_srv, separators=(',', ':')))
     files['srv.json'] = 'srv.json'

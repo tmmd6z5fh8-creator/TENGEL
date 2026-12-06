@@ -308,7 +308,7 @@ try:
               f'④ 効果 9つ：カードの 絵・使える とき・いる カードの 絵（1 は 3枚・6 は 2枚 など）（{H["ef"]}）')
         check(H['where'] == ['ok:⚔️ 決戦調査', 'ok:🤝 友達バトル', 'no:コンピュータとの 対戦'] and H['caseN'] == 6 and H['gems'] == ['幻影のアメジスト|cb_stm.webp', '日輪の黄金石|cb_stk.webp', '双炎のルビー|cb_st1.webp', '双葉のエメラルド|cb_st3.webp', '三峰の翡翠|cb_st7.webp'],
               f'⑤ 決戦宝石：使える 所（決戦調査・友達バトル ○／コンピュータ ×）・ケースの 絵（宝石 5つ）・宝石 → トークンの カード（{H["gems"]}）')
-        check(H['dt'] == 9 and H['big'] >= 9 + 9 + 5 and not H['bad'], f'⑥ そのほか：開いて 読む 9つ・カードの 絵は タップで 大きく（{H["big"]}こ）・読めない 絵 なし（{H["bad"]}）')
+        check(H['dt'] == 10 and H['big'] >= 9 + 9 + 5 and not H['bad'], f'⑥ そのほか：開いて 読む 10こ（第4.268版：🌐 通信対戦を 足した）・カードの 絵は タップで 大きく（{H["big"]}こ）・読めない 絵 なし（{H["bad"]}）')
         shot(pg, 'v225_help_top')
         # もくじ → その 章へ
         pg.locator('#cbOv .cbhelp .htoc [data-h=gem]').click(); pg.wait_for_timeout(300)

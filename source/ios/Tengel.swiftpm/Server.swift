@@ -5,6 +5,8 @@ import Security
 ///  ・つなぐ 先（srv.json：API キー・プロジェクト ID・バンドル ID）は アプリを 作る ときに 入れる（公開の リポジトリには 入れない）。ない ときは 使わない
 ///  ・ログインの しるし（更新用の トークン）は キーチェーン（この 端末 だけ）。アプリを 消して 入れ直したら 新しい アカウント（UserDefaults の 印で 見る）
 ///  ・何を 読む・書くかは Webの 画面（friend_net.js）が 決める。ここは ログインと 通信 だけ（だれが 何を 読めるかは サーバーの ルール：source/server/firestore.rules）
+///  ・第4.268版：カードバトルの ネット対戦（{ op: "battle", b: {…} }）：ログインの しるしを つけて テンゲルの 対戦サーバー（Cloud Run・日本：source/server/battle）へ そのまま 送る。
+///    行き先は srv.json の n（プロジェクトの 番号）から 決まる https://tengel-battle-<n>.asia-northeast1.run.app（n が ない ビルドでは 使わない）
 @MainActor
 final class Server {
     static let shared = Server()
@@ -13,6 +15,7 @@ final class Server {
         let key: String
         let project: String
         let bundle: String
+        let battle: String?      // 第4.268版：ネット対戦の サーバー（なければ 使わない）
     }
 
     struct Fail: Error {
@@ -54,10 +57,14 @@ final class Server {
               k.count >= 20, k.count <= 80, !p.isEmpty, p.count <= 64, !b.isEmpty, b.count <= 128,
               k.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil,
               p.range(of: "^[a-z0-9-]+$", options: .regularExpression) != nil else { return nil }
-        return Config(key: k, project: p, bundle: b)
+        var battle: String?
+        if let n = o["n"] as? String, n.range(of: "^[0-9]{6,16}$", options: .regularExpression) != nil {
+            battle = "https://tengel-battle-" + n + ".asia-northeast1.run.app"
+        }
+        return Config(key: k, project: p, bundle: b, battle: battle)
     }
 
-    /// Webの 画面からの お願い：{ op: 'info'|'signin'|'fs'|'drop'|'forget', ... }
+    /// Webの 画面からの お願い：{ op: 'info'|'signin'|'fs'|'drop'|'forget'|'battle', ... }
     func handle(_ p: [String: Any]) async -> [String: Any] {
         let op = p["op"] as? String ?? ""
         guard let config else { return ["ok": false, "why": "off"] }
@@ -65,7 +72,9 @@ final class Server {
             switch op {
             case "info":
                 load()
-                return ["ok": true, "on": true, "uid": uid ?? "", "p": config.project]
+                return ["ok": true, "on": true, "uid": uid ?? "", "p": config.project, "bt": config.battle != nil]
+            case "battle":
+                return try await battle(p)
             case "signin":
                 let u = try await ensureUser()
                 return ["ok": true, "uid": u, "p": config.project]
@@ -283,6 +292,28 @@ final class Server {
             let (status, out) = try await send(req)
             if status == 401 && attempt == 0 { continue }      // しるしが 古かった：新しく して もう 1回
             return ["ok": (200..<300).contains(status), "status": status, "body": out]
+        }
+        throw Fail(why: "auth", status: 401, msg: "token")
+    }
+
+    // MARK: - ネット対戦（第4.268版）
+
+    /// { b: {op, …} } を 対戦サーバーへ（POST /api・ログインの しるし つき）→ { ok, status, r: サーバーの 返事 }
+    private func battle(_ p: [String: Any]) async throws -> [String: Any] {
+        guard let config, let base = config.battle, let url = URL(string: base + "/api") else { throw Fail(why: "nobattle") }
+        guard let b = p["b"] as? [String: Any], JSONSerialization.isValidJSONObject(b) else { throw Fail(why: "bad", msg: "body") }
+        let body = try JSONSerialization.data(withJSONObject: b)
+        guard body.count <= 32_000 else { throw Fail(why: "bad", msg: "size") }
+        for attempt in 0..<2 {
+            let tok = try await token(force: attempt == 1)
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
+            req.httpMethod = "POST"
+            req.setValue("Bearer " + tok, forHTTPHeaderField: "Authorization")
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = body
+            let (status, out) = try await send(req)
+            if status == 401 && attempt == 0 { continue }      // しるしが 古かった：新しく して もう 1回
+            return ["ok": status == 200, "status": status, "r": out]
         }
         throw Fail(why: "auth", status: 401, msg: "token")
     }

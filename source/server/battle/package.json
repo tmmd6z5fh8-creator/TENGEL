@@ -1,0 +1,10 @@
+{
+  "name": "tengel-battle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TENGER card battle net match server (Cloud Run)",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": "22" },
+  "dependencies": { "firebase-admin": "^12.7.0" }
+}

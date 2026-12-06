@@ -201,11 +201,14 @@ const CBNet = (() => {
   }
 
   // 部屋の ゲスト：親（ホスト）に 手を 送って、見せて もらった ものを 受ける。dz＝自分が えらんだ デザイン（第4.183版）
-  function guest(link, dz) {
+  //   第4.268版：opt.net＝ネット対戦（親は テンゲルの サーバー：server/battle/core.js）。サーバーは 信じる ので「配った」「終わった」の 数の 確かめは しない
+  //     （つなぎ直した あとは 自分の セットの 数が 0 から）・サーバーが 決めた 終わり（{ t:'fin', res, why }：相手が やめた・切れた・2人とも 切れた・打たない）は onFin へ
+  function guest(link, dz, opt) {
+    const net = !!(opt && opt.net);
     let alive = true, id = 0, hello = false, sets = 0;      // sets（第4.211版）：この 対戦で 自分が セットを 送った 数（画面で カードを 出した 数）
     let joined = false, over = false, again = false;      // 第4.211版：「参加する」と 答えた・対戦が 1つ 終わった・「もう 1回」を 押した
     const wait = new Map(), myDz = dzOf(dz);
-    const m = { kind: 'guest', me: 1, onUpdate: null, onState: null, stake: null, opDz: null, gm: null };      // gm：部屋の 決戦宝石の 決まり（第4.197版）
+    const m = { kind: net ? 'net' : 'guest', me: 1, onUpdate: null, onState: null, onFin: null, stake: null, opDz: null, gm: null };      // gm：部屋の 決戦宝石の 決まり（第4.197版）・kind 'net'（第4.268版：ネット対戦）
     const send = o => { if (alive) link.send(JSON.stringify(o)); };
     const end = why => { if (!alive) return; alive = false; const fs = Array.from(wait.values()); wait.clear(); fs.forEach(f => f({ ok: false, why: 'off' })); try { link.close(); } catch (e) { /* なし */ } say(m, 'onState', why); };
     link.onText = txt => {
@@ -213,15 +216,17 @@ const CBNet = (() => {
       let o; try { o = JSON.parse(txt); } catch (e) { return; }
       if (!o || typeof o !== 'object') return;
       if (o.t === 'hello') { if (o.v !== PROTO) end('ver'); else if (!hello) { hello = true; m.stake = stakeOf(o.stake); m.opDz = dzOf(o.dz); m.gm = gmOf(o.gm); say(m, 'onState', 'ready'); say(m, 'onState', 'stake'); } }      // stake：部屋の 決まり（参加コイン・勝者の 獲得コイン）が 届いた → 画面が 聞いて match.join()
+      else if (o.t === 'fin' && net) { const r = o.res === 'win' || o.res === 'lose' || o.res === 'void' ? o.res : null; if (r) { over = true; say(m, 'onFin', { res: r, why: typeof o.why === 'string' && SAFE.test(o.why) ? o.why : '' }); } }      // 第4.268版
       else if (o.t === 'up') {
         // 第4.211版：届いた 知らせは 形を たしかめて から 画面へ。おかしければ 対戦を 終える（'bad'：数えない）
         const ev = clean(o.ev, 0), view = clean(o.view, 0);
+        if (net && (!hello || !joined)) return;      // 第4.268版：つなぎ直した とき、「参加する」の 前に 届いた 前の 知らせは すてる（参加すると サーバーが いまの 場を 送る）
         if (!hello || !joined || ev === BAD || view === BAD || !evOk(ev) || !viewOk(view)) return end('bad');      // joined：「参加する」と 答える 前の 知らせは 受けとらない
         // 「配った」（deal）は、はじめの 1回 か、前の 対戦が 終わって 自分が「もう 1回」を 押した あと だけ。
         // 「対戦が 終わった」（end）は、自分が MIN_SETS 回 セットした あと だけ（配り直したら 0 から・受けとったら 0 に）
         for (let i = 0; i < ev.length; i++) {
-          if (ev[i].e === 'deal') { if (over && !again) return end('bad'); over = false; again = false; sets = 0; }
-          else if (ev[i].e === 'end') { if (over || sets < minSets) return end('bad'); over = true; sets = 0; }
+          if (ev[i].e === 'deal') { if (over && !again && !net) return end('bad'); over = false; again = false; sets = 0; }
+          else if (ev[i].e === 'end') { if (!net && (over || sets < minSets)) return end('bad'); over = true; sets = 0; }
         }
         say(m, 'onUpdate', { n: typeof o.n === 'number' && isFinite(o.n) ? o.n : 0, ev: ev, view: view });
       } else if (o.t === 'ack') { const f = wait.get(o.id); if (f) { wait.delete(o.id); f({ ok: o.ok === true, why: typeof o.why === 'string' && SAFE.test(o.why) ? o.why : '' }); } }
@@ -241,6 +246,40 @@ const CBNet = (() => {
     m.again = () => { if (over) again = true; send({ t: 'again' }); };
     m.leave = () => { if (!alive) return; send({ t: 'bye' }); alive = false; setTimeout(() => { try { link.close(); } catch (e) { /* なし */ } }, 250); };
     return m;
+  }
+
+  // ---------- 第4.268版：ネット対戦の サーバーと つなぐ（CBNet.guest(link, dz, { net:true }) に わたす link）----------
+  //   call(body)＝サーバーへ（アプリ：TengelNative.call('server', { op:'battle', b }) → { ok, m:[［番号, 字］], k, gone, done }）。
+  //   every ミリ秒ごとに 見に 行く（op 'p'）・送る ときは 順に（op 's'：返事に その 場の 知らせ）。前に 受けとった 番号（k）より あとの 字 だけ 渡す（2回 渡さない）。
+  //   つながらない 時間が lost ミリ秒 つづいたら onLost（サーバーは 60秒で 決める：画面は「つながりが 切れたよ」→ 結果は あとで op 'r'）
+  //   onGone(秒)＝相手が いない 秒（サーバーが 数える：0 なら いる）
+  function serverLink(call, mid, opt) {
+    opt = opt || {};
+    const every = opt.every || 900, lostMs = opt.lost || 30000, now = opt.now || (() => Date.now());
+    let k = 0, closed = false, tm = 0, failAt = 0, chain = Promise.resolve();
+    const link = { onText: null, onLost: null, onGone: null, onDone: null, slow: false, mid, send: txt => { if (closed) return; chain = chain.then(() => go({ op: 's', mid, m: String(txt) })); },
+      close: () => { closed = true; clearTimeout(tm); }, get k() { return k; } };
+    async function go(body) {
+      let r = null;
+      try { r = await call(Object.assign({}, body, { k })); } catch (e) { r = null; }
+      if (closed) return;
+      if (!r || r.ok !== true) {
+        if (r && (r.why === 'none' || r.why === 'mid')) { closed = true; clearTimeout(tm); if (link.onLost) link.onLost(); return; }      // 試合が ない（消えた）
+        if (!failAt) failAt = now();
+        else if (now() - failAt > lostMs) { closed = true; clearTimeout(tm); if (link.onLost) link.onLost(); }
+        return;
+      }
+      failAt = 0;
+      (Array.isArray(r.m) ? r.m : []).forEach(x => {
+        if (closed || !Array.isArray(x) || typeof x[0] !== 'number' || typeof x[1] !== 'string' || x[0] <= k) return;
+        k = x[0]; if (link.onText) link.onText(x[1]);
+      });
+      if (!closed && link.onGone) link.onGone(Math.max(0, Math.floor(+r.gone || 0)));
+      if (!closed && r.done && link.onDone) link.onDone(String(r.done));      // サーバーの 試合が 終わった（知らせが ない まま：画面が 結果を 聞く）
+    }
+    async function loop() { if (closed) return; chain = chain.then(() => go({ op: 'p', mid })); await chain; if (!closed) tm = setTimeout(loop, link.slow ? every * 3 : every); }      // slow：結果の 画面（「もう 1回」を 待つ あいだ）は 3倍
+    tm = setTimeout(loop, 0);
+    return link;
   }
 
   // ---------- 近くの 友だちと つなぐ（アプリ：Swift の Room.swift）----------
@@ -275,7 +314,7 @@ const CBNet = (() => {
     };
   }
 
-  return { PROTO, STAKE_MAX, MIN_SETS, stakeOf, dzOf, gmOf, clean: v => { const x = clean(v, 0); return x === BAD ? undefined : x; }, cpu, host, guest, nativeRoom,
+  return { PROTO, STAKE_MAX, MIN_SETS, stakeOf, dzOf, gmOf, clean: v => { const x = clean(v, 0); return x === BAD ? undefined : x; }, cpu, host, guest, nativeRoom, serverLink,
     _t: { get minSets() { return minSets; }, set minSets(n) { minSets = Math.max(0, Math.floor(+n || 0)); } } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CBNet;
