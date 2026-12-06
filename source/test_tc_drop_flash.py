@@ -23,7 +23,7 @@ for d in ('APP',):
     open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
     if HAVE:
         for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, d, f))
-if not HAVE: print('※ お世話チャレンジの 絵と 音（ios/tc_assets の tc_dp.json）が ない ので、数えない'); sys.exit(0)
+if not HAVE: print('※ お世話チャレンジの 絵と 音（ios/tc_assets の tc_dp.json）が ないので、数えない'); sys.exit(0)
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
 
@@ -111,7 +111,7 @@ FX_ON = "() => !!document.querySelector('#tcOv .tcfx.on')"
 
 
 def seq_for(pg, want):
-    """その 当たりを 出す くじの 列（はずれ＝None）"""
+    """その当たりを 出す くじの 列（はずれ＝None）"""
     if want is None: return [0.995]
     r = pg.evaluate(RND_FOR, want); assert r is not None, want
     if want['k'] == 'tk': return [r, 0.9, 0.3]          # 枚数（1枚）・番号
@@ -141,7 +141,7 @@ try:
             pg.evaluate(GO, [seq_for(pg, wnt)])
             pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * TCDrop.FPS >= TCDrop.state.ball.p.tin - 30 * TCDrop.RATE"])      # コップに 入る 0.5秒 前から
             pg.evaluate(HIDE, True); pg.wait_for_timeout(200)
-            n = 0; N = int(round((0.5 + LEAD + (PCD[1 if calm else 0] if c == 7 else 0) + LEN[c] + 1.6) * 60)); lamp = []      # 入る →（激馬熱馬：プチュンと 真っ暗の 丸）→ 音 → 0.1秒 → 馬バレ（はげしい 間）→ 落ちつく（0.7秒）→ その あと 0.9秒
+            n = 0; N = int(round((0.5 + LEAD + (PCD[1 if calm else 0] if c == 7 else 0) + LEN[c] + 1.6) * 60)); lamp = []      # 入る →（激馬熱馬：プチュンと 真っ暗の 丸）→ 音 → 0.1秒 → 馬バレ（はげしい 間）→ 落ちつく（0.7秒）→ その あと0.9秒
             for i in range(N):
                 pg.evaluate(TICK, [1 / 60, None]); pg.screenshot(path=os.path.join(d, f'f{n:04d}.png')); n += 1
                 if calm: lamp.append(pg.evaluate("() => TCDrop.info().lamp"))

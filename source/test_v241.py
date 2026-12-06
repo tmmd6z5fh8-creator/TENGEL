@@ -63,7 +63,7 @@ def icard(r=2, kd=KD, start='9:55'):
 
 
 def odds(extra=(), first=None, second='ダ1400m　12頭　馬場:稍重'):
-    """2枚目：架空の オッズの 画面（A）。上の 2行（開催場と R・距離〜日付）を かえる（はじめは 日付も 発走も なし）・下に 言葉"""
+    """2枚目：架空の オッズの画面（A）。上の 2行（開催場と R・距離〜日付）を かえる（はじめは 日付も 発走も なし）・下に 言葉"""
     out = []
     for k, ln in enumerate(A):
         t = ln['text']
@@ -102,7 +102,7 @@ def gate(pg):
 
 
 def rsv_lines(pg):
-    """買い目の 行が ない ときは、推奨ごとに 馬単（3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す（test_v227.py と 同じ）"""
+    """買い目の 行がないときは、推奨ごとに 馬単（3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す（test_v227.py と同じ）"""
     card = pg.locator('#recCard')
     if card.locator('.rline').count() or not card.locator('[data-k=radd]').count(): return
     nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
@@ -130,7 +130,7 @@ try:
     check("if (d && /^\\d{4}-\\d{2}-\\d{2}$/.test(d.date || '') && d.date > today) return null;" in src and 'const betShowOn = id => !!id && st.betShow === id && st.open === id;' in src
           and '<span class="seg" data-k="betshow" role="group" aria-label="買い目を表示">' in src and "if (grp === 'betshow') { setBetShow(box.dataset.id, b.dataset.v === '1'); return; }" in src
           and "if (st.betShow && st.betShow !== st.open) st.betShow = null;" in src and 'tengel.betshow' not in src,
-          '中身：closedOf（画像の 日付が あした 以降 → 締切済みに しない）・結果の 欄の 買い目（非表示から スタート・オンは その 行を 開いて いる あいだ だけ・この 端末には 覚えない）')
+          '中身：closedOf（画像の 日付が あした 以降 → 締切済みに しない）・結果の 欄の 買い目（非表示からスタート・オンはその 行を開いている あいだ だけ・この端末には 覚えない）')
 
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -148,7 +148,7 @@ try:
         pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(700)
         check(pg.evaluate("() => new Date().toISOString()").startswith('2026-11-28T12:5'), 'ページの いまは 2026/11/28 21:55（日本）')
         g0 = pg.evaluate('TengelWallet.total()')
-        check(pg.evaluate("TengelWallet.grant('test-v241-read', 4000, 'テストの 足し')") is True, f'テスト用に 4,000P 足す（7レース 読む ぶん：{g0} → {g0 + 4000}P）')
+        check(pg.evaluate("TengelWallet.grant('test-v241-read', 4000, 'テストの 足し')") is True, f'テスト用に4,000P足す（7レース 読む ぶん：{g0} → {g0 + 4000}P）')
 
         def read(ims, wait=2600, r=None):
             #   第4.251版：別の レースを 読む ときは 前の レースの 3連単1位を 引きつがない → r を わたすと 同じ レースの 3連単の 人気順も いっしょに 読む（判定まで 出す）
@@ -165,13 +165,13 @@ try:
         c1 = read([icard(2), odds()], r=2)
         print('   ①', {k: c1[k] for k in ('closed', 'date', 'start', 'r', 'venue', 'reserve', 'chips')})
         check(c1['date'] == '2026-11-29' and c1['start'] == '09:55' and c1['r'] == '2' and open_ok(c1),
-              f'① あすの レース（11/29 2R 発走 9:55・いまは 11/28 21:55）→ 締切済みに しない・「買い目を予約」が 出る')
+              f'① あすの レース（11/29 2R 発走 9:55・いまは 11/28 21:55）→ 締切済みに しない・「買い目を予約」が出る')
         shot(pg, 'v241_1_tomorrow')
         # 予約 → 記録タブ（⑥〜⑨ で 使う）
         card = pg.locator('#recCard')
         rsv_lines(pg); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
         rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")
-        check(bool(rid) and pg.locator('#recCard details[data-k=betsee]').count() == 1, f'① 予約できる（{rid}）・⑨ 判定タブの「買い目を確認」は 前の まま（たたみ）')
+        check(bool(rid) and pg.locator('#recCard details[data-k=betsee]').count() == 1, f'① 予約できる（{rid}）・⑨ 判定タブの「買い目を確認」は 前のまま（たたみ）')
 
         print('■ ②〜⑤ 締切済みの 言葉と 時刻')
         c2 = read([icard(3), odds(['前日最終オッズ'])], r=3)
@@ -180,7 +180,7 @@ try:
         check(c3['date'] == '2026-11-29' and c3['r'] == '4' and open_ok(c3), f'③ 2枚目に「最終オッズ」でも 日付が あす → 締切済みに しない（{c3["closed"]}）')
         c4 = read([icard(5, '2026年11月28日(土曜) 5回東京7日'), odds()], r=5)
         check(c4['date'] == '2026-11-28' and c4['r'] == '5' and bool(c4['closed']) and c4['closed'].get('by') == 'time' and c4['closed'].get('start') == '09:55' and c4['reserve'] == 0
-              and '発走 09:55 を過ぎている' in c4['msg'], f'④ 日付が きょう（11/28）・発走 9:55 → 締切済み（時刻：前と 同じ）')
+              and '発走 09:55を過ぎている' in c4['msg'], f'④ 日付が きょう（11/28）・発走 9:55 → 締切済み（時刻：前と 同じ）')
         c4b = read([icard(6, '2026年11月28日(土曜) 5回東京7日', '22:30'), odds(['最終オッズ'])], r=6)
         check(c4b['r'] == '6' and c4b['start'] == '22:30' and bool(c4b['closed']) and c4b['closed'].get('by') == 'kw' and c4b['closed'].get('word') == '最終オッズ' and c4b['reserve'] == 0,
               f'④ 日付が きょう・発走 22:30・「最終オッズ」→ 締切済み（言葉：前と 同じ）')
@@ -197,20 +197,20 @@ try:
         x1 = pg.evaluate(BOX, rid)
         check(x1 and x1['mode'] == 'result' and x1['has'] and x1['det'] == 0 and not x1['shown'] and x1['rows'] >= 1 and x1['on'] == OFF
               and x1['head'].startswith('買い目（') and '買い目を表示' in x1['head'],
-              f'⑥ 結果の 欄：買い目は 非表示から スタート・「買い目を表示 オン／オフ」は オフ・「買い目を確認」の たたみは ない（{x1 and x1["head"]}）')
+              f'⑥ 結果の 欄：買い目は非表示からスタート・「買い目を表示 オン／オフ」は オフ・「買い目を確認」の たたみは ない（{x1 and x1["head"]}）')
         shot(pg, 'v241_2_bets_off')
         row.locator('.rsvf [data-k=p1]').fill('6'); pg.evaluate("(id) => { document.querySelector(`#recList .lrow[data-id=\"${id}\"] .rsvf [data-k=p1]`).__v241 = 1; }", rid)
         row.locator('.rsvf [data-k=betshow] button[data-v="1"]').click(); pg.wait_for_timeout(250)
         x2 = pg.evaluate(BOX, rid)
         check(x2['on'] == ON and x2['shown'] and x2['p1'] == '6' and x2['mark'] and x2['store'] is None,
-              f'⑦「オン」→ 買い目が 出る（{x2["rows"]}行）・打った 着順（{x2["p1"]}）は そのまま（欄を 書き直さない）・この 端末には 覚えない')
+              f'⑦「オン」→ 買い目が 出る（{x2["rows"]}行）・打った 着順（{x2["p1"]}）はそのまま（欄を 書き直さない）・この端末には 覚えない')
         shot(pg, 'v241_3_bets_on')
         row.locator('.rsvf [data-k=betshow] button[data-v="0"]').click(); pg.wait_for_timeout(250); x3 = pg.evaluate(BOX, rid)
         row.locator('.rsvf [data-k=betshow] button[data-v="1"]').click(); pg.wait_for_timeout(250); x4 = pg.evaluate(BOX, rid)
         check(x3['on'] == OFF and not x3['shown'] and x4['on'] == ON and x4['shown'] and x4['p1'] == '6', '⑦「オフ」→ かくれる →「オン」→ 出る')
         row.locator('.lmain').click(); pg.wait_for_timeout(400); row.locator('.lmain').click(); pg.wait_for_timeout(500)
         x5 = pg.evaluate(BOX, rid)
-        check(x5['on'] == OFF and not x5['shown'], '⑧ 行を 閉じて 開き直す → また 非表示から スタート')
+        check(x5['on'] == OFF and not x5['shown'], '⑧ 行を 閉じて 開き直す → また 非表示からスタート')
         # オンで 結果を 決める → 金額の 欄（書き直し）でも オンの まま
         row.locator('.rsvf [data-k=betshow] button[data-v="1"]').click(); pg.wait_for_timeout(200)
         f = row.locator('.rsvf')
@@ -220,7 +220,7 @@ try:
         pg.evaluate("window.TengelFx && TengelFx.close()"); pg.wait_for_timeout(400)
         x6 = pg.evaluate(BOX, rid)
         check(bool(x6) and x6['mode'] == 'amount' and x6['on'] == ON and x6['shown'],
-              f'⑧ オンで「結果を決める」→ 金額の 欄（{x6 and x6["mode"]}）でも オンの まま（買い目が 出て いる）')
+              f'⑧ オンで「結果を決める」→ 金額の 欄（{x6 and x6["mode"]}）でも オンの まま（買い目が 出ている）')
         pg.reload(); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(700)
         pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(600)
         row = pg.locator(f'#recList .lrow[data-id="{rid}"]')

@@ -30,7 +30,7 @@ C = json.load(open(os.path.join(OCR_DIR, 'c_sanrentan.json'), encoding='utf-8'))
 
 
 def tri(r):
-    """第4.251版：同じ レースの 3連単の 人気順（C・見出しは「○R　3連単」）。別の レースを 読む ときは 前の レースの 3連単1位を 引きつがない ので、判定まで 出す ときは いっしょに 読む"""
+    """第4.251版：同じレースの 3連単の人気順（C・見出しは「○R　3連単」）。別の レースを 読む ときは 前の レースの 3連単1位を 引きつがないので、判定まで 出すときは いっしょに 読む"""
     return [dict(l, text=l['text'].replace('大井競馬場 9R', f'{r}R')) for l in C]
 fails, errs = [], []
 
@@ -42,7 +42,7 @@ def check(c, label):
 
 
 def lines(r, date='10月14日(水)', start='18:05', extra=(), clock=None):
-    """架空の オッズ画面（A：枠つき）の 読めた 文字。R・日付（'' で なし）・発走（None で なし）を かえる・下に 言葉・上に iPhone の 時計"""
+    """架空の オッズ画面（A：枠つき）の 読めた 文字。R・日付（'' で なし）・発走（None で なし）を かえる・下に 言葉・上に iPhoneの時計"""
     out = []
     for ln in A:
         t = ln['text'].replace('第9競走', f'第{r}競走').replace('9R', f'{r}R').replace('10月14日(水)', date).replace('発走 18:05', f'発走 {start}' if start else '')
@@ -76,7 +76,7 @@ def gate(pg):
 
 
 def rsv_lines(pg):
-    """第4.233版：買い目の 行が ない ときは、前の 版の はじめの 形（推奨ごとに 馬単・3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す"""
+    """第4.233版：買い目の 行がないときは、前の 版の はじめの 形（推奨ごとに 馬単・3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す"""
     card = pg.locator('#recCard')
     if card.locator('.rline').count() or not card.locator('[data-k=radd]').count(): return
     nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
@@ -112,25 +112,25 @@ try:
             return c['closed'] is None and '締切済み' not in c['chips'] and '締切済み' not in c['msg'] and c['reserve'] == 1
         # 第4.230版（まさちゃん 2026/11/27 01:18「1レース読み込み800Pにして！」・答え「5連も800P」）：この テストは 9レース 読む（800P × 9 ＝ 7,200P）→ はじめの 5,000P では 足りない ので テスト用に 4,000P 足す（第4.261版：1,000P × 9 ＝ 9,000P・はじめは 8,000P → 足して 12,000P）
         g0 = pg.evaluate('TengelWallet.total()')
-        check(pg.evaluate("TengelWallet.grant('test-v227-read', 4000, 'テストの 足し')") is True and pg.evaluate('TengelWallet.total()') == g0 + 4000, f'テスト用に 4,000P 足す（9レース 読む ぶん：{g0} → {g0 + 4000}P）')
+        check(pg.evaluate("TengelWallet.grant('test-v227-read', 4000, 'テストの 足し')") is True and pg.evaluate('TengelWallet.total()') == g0 + 4000, f'テスト用に4,000P足す（9レース 読む ぶん：{g0} → {g0 + 4000}P）')
         t0 = pg.evaluate('TengelWallet.total()')
         # ① 画面に「まもなく締切」
         c1 = read(lines(9, extra=['まもなく締切']))
         print('   ①', {k: c1[k] for k in ('total', 'closed', 'date', 'start', 'r', 'reserve', 'chips')})
         check(c1['r'] == '9' and c1['date'] == '2026-10-14' and c1['start'] == '18:05' and open_ok(c1) and c1['total'] == t0 - 1000,
-              f'①「まもなく締切」の ある 9R（10月14日 18:05）→ 締切済みに しない・「買い目を予約」が 出る・読み込みは 1,000P（残り {c1["total"]}P）')
-        c1b = read(lines(9, extra=['締切まで あと2分', '間もなく締め切ります']))
-        check(c1b['total'] == c1['total'] and open_ok(c1b) and '0P' in c1b['msg'], '①「締切まで あと2分」「間もなく締め切ります」で 読み直しても 締切済みに しない（同じ レース 0P）')
+              f'①「まもなく締切」の ある 9R（10月14日 18:05）→ 締切済みに しない・「買い目を予約」が出る・読み込みは1,000P（残り {c1["total"]}P）')
+        c1b = read(lines(9, extra=['締切まであと2分', '間もなく締め切ります']))
+        check(c1b['total'] == c1['total'] and open_ok(c1b) and '0P' in c1b['msg'], '①「締切まであと2分」「間もなく締め切ります」で 読み直しても 締切済みに しない（同じレース 0P）')
         # ② 前の 日の 日付が 入力に 残って いる・画像に 日付なし・発走 18:05
         c2 = read(lines(10, date=''), date='2026-09-20')
         print('   ②', {k: c2[k] for k in ('total', 'closed', 'date', 'start', 'r', 'reserve', 'chips')})
         check(c2['r'] == '10' and c2['date'] == '2026-09-20' and c2['start'] == '18:05' and open_ok(c2),
-              '②入力に 前の 日の 日付（09/20）・画像に 日付なし・発走 18:05 → きょう（10/01）の 18:05 と くらべて 締切済みに しない（前は「発走 18:05 を過ぎている」）')
+              '②入力に 前の 日の 日付（09/20）・画像に 日付なし・発走 18:05 → きょう（10/01）の18:05と くらべて 締切済みに しない（前は「発走 18:05を過ぎている」）')
         # ③ 同じで 発走 09:00 → 締切済み（時刻）
         c3 = read(lines(11, date='', start='09:00'), date='2026-09-20')
         print('   ③', {k: c3[k] for k in ('total', 'closed', 'date', 'start', 'r', 'reserve', 'chips')})
-        check(bool(c3['closed']) and c3['closed'].get('by') == 'time' and c3['closed'].get('start') == '09:00' and '締切済み' in c3['chips'] and c3['reserve'] == 0 and '発走 09:00 を過ぎている' in c3['msg'],
-              '③画像に 日付なし・発走 09:00（いまは 12:00）→ きょうの 09:00 を すぎて いる ので 締切済み（時刻）')
+        check(bool(c3['closed']) and c3['closed'].get('by') == 'time' and c3['closed'].get('start') == '09:00' and '締切済み' in c3['chips'] and c3['reserve'] == 0 and '発走 09:00を過ぎている' in c3['msg'],
+              '③画像に 日付なし・発走 09:00（いまは 12:00）→ きょうの 09:00を すぎて いる ので 締切済み（時刻）')
         # ④ 入力が 先の 日付・画像に 日付なし・発走 09:00 → 締切済みに しない
         c4 = read(lines(12, date='', start='09:00'), date='2026-10-05')
         check(c4['r'] == '12' and c4['date'] == '2026-10-05' and c4['start'] == '09:00' and open_ok(c4), '④入力が 先の 日付（10/05）・画像に 日付なし・発走 09:00 → 締切済みに しない（前売りの オッズ）')
@@ -139,7 +139,7 @@ try:
         print('   ⑤', {k: c5[k] for k in ('total', 'closed', 'date', 'start', 'r', 'reserve', 'chips')})
         got5 = (c5['msg'].split('読み取った：') + [''])[1].split('\n')[0]
         check(c5['r'] == '8' and c5['date'] == '2026-10-01' and c5['start'] == '' and open_ok(c5) and '単勝' in got5 and '発走' not in got5,
-              '⑤画像の 上に iPhone の 時計（11:58）・発走の 時刻なし → 時計を 発走に しない（発走は 空）・締切済みに しない（前は 11:58 を 発走に して 締切済み）')
+              '⑤画像の 上に iPhoneの時計（11:58）・発走の 時刻なし → 時計を 発走に しない（発走は 空）・締切済みに しない（前は 11:58を 発走に して 締切済み）')
         c5b = read(lines(7, date='', start=None, clock='11:58', extra=['発走時刻 18:40']), date='2026-10-01')
         check(c5b['start'] == '18:40' and open_ok(c5b), '⑤時計＋「発走時刻 18:40」→ 発走は 18:40（前は 時刻が 2つで 読めなかった）・締切済みに しない')
         # ⑥ 前と 同じ
@@ -153,12 +153,12 @@ try:
         # ⑦ 締切済みに なった 5R を「まもなく締切」の 画面で 読み直す
         tb = c6c['total']
         c7 = read(lines(5, date='10月1日(木)', extra=['まもなく締切']))
-        check(c7['r'] == '5' and c7['total'] == tb and open_ok(c7), f'⑦「発売締切」で 締切済みに なった 5R を「まもなく締切」で 読み直す（0P）→ 締切済みでは なくなる・「買い目を予約」が 出る（{c7["card"][:40]}…）')
+        check(c7['r'] == '5' and c7['total'] == tb and open_ok(c7), f'⑦「発売締切」で 締切済みになった 5Rを「まもなく締切」で 読み直す（0P）→ 締切済みでは なくなる・「買い目を予約」が出る（{c7["card"][:40]}…）')
         rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
         pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1000)
         c7b = pg.evaluate(CL)
         b5 = [x for x in c7b['bets'] if x['r'] == 5]
-        check(len(b5) == 1 and b5[0]['state'] == 'reserved', f'⑦ 予約できる（締切済みレースの 記録が 予約に かわる：{b5}）')
+        check(len(b5) == 1 and b5[0]['state'] == 'reserved', f'⑦ 予約できる（締切済みレースの記録が 予約に かわる：{b5}）')
         # ⑧ まもなく 締切の 架空の 画面（make_mock.py の e_soon：上に 時計「17:58」・2段の 札「まもなく／締切」・発走と 日付なし）を そのまま 読む（入力は 前の 日の 日付）
         E = json.load(open(os.path.join(OCR_DIR, 'e_soon.json'), encoding='utf-8'))['lines']
         pg.fill('#fDate', '2026-09-20'); pg.wait_for_timeout(400)

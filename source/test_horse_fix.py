@@ -38,12 +38,12 @@ check("name: 'tc_horse_bk_kamisama2'" in spec and "name: 'tc_horse_bk_maboroshi2
 # 第4.168版：2段目の 大きさ（s2）は たてがみを 直した 絵を 指す 名前（…_s2v2）を 読む・ない ときは 前の 名前
 check("const HFIX = { 2: 'v2' };" in app and "name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`" in spec and "old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null" in spec
       and "getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); })" in app,
-      '第4.168版：s2 の 馬は tc_horse_bk_<色>_s2v2.json（たてがみの さいごの ふさを 直した 絵）を 読む・ない ときは 前の 名前（old）')
+      '第4.168版：s2 の 馬は tc_horse_bk_<色>_s2v2.json（たてがみの さいごの ふさを 直した 絵）を 読む・ないときは 前の 名前（old）')
 fs_ = hs.split("const FS = [")[1].split("].join('\\n');")[0]; vs_ = hs.split("const VS = [")[1].split("].join('\\n');")[0]
 check("'uniform vec3 uFix;'" in fs_ and 'bool bk=!gl_FrontFacing;float fx=uFix.z*vC.a;' in fs_ and 'uFix.y*(1.0-smoothstep(-0.5,-0.2,dn))' in fs_
       and 'if(uFix.x>0.5&&bk&&n.z<0.0){n=-n;av=max(av,0.72);cv=-cv;}' in fs_ and 'mix(texture2D(uTex,vUV).rgb,vC.rgb,fx)' in fs_ and 'attribute vec4 aCol,aNrm;' in vs_ and 'varying vec4 vC;' in vs_ and 'varying vec4 vC;' in fs_
       and "else if(bk)n=-n;" in fs_,
-      '描く 側（シェーダー）：裏から 見えて 法線が むこう向きの 面は 向きを 直して 光らせる（x）・焼いた 法線が 面と 逆向きの 点は なめらかな 法線（y）・印つきの 頂点は 絵の かわりに 頂点の 色（z）＝どれも uFix が 0 なら 前と 同じ 式')
+      '描く 側（シェーダー）：裏から 見えて 法線が むこう向きの 面は 向きを 直して 光らせる（x）・焼いた 法線が 面と 逆向きの 点は なめらかな 法線（y）・印つきの 頂点は 絵の かわりに 頂点の 色（z）＝どれも uFix が0 なら 前と 同じ 式')
 check("gl.uniform3f(h.loc.uFix, fix.two ? 1 : 0, fix.nfix ? 1 : 0, h.B.fx ? 1 : 0)" in hs and 'const fix = h.meta.fix || {};' in hs and hs.count('gl.uniform3f(h.loc.uFix, 0, 0, 0)') == 2
       and "if (h.B.fx) at(h.B.fx, h.loc.aCol, 4, gl.UNSIGNED_BYTE, true); else { gl.disableVertexAttribArray(h.loc.aCol); gl.vertexAttrib4f(h.loc.aCol, 1, 1, 1, 0); }" in hs
       and 'const fxb = fmt2 && lay.fx ? new Uint8Array(bin, lay.fx[0], nv * 4) : null;' in hs and "uFix: U('uFix')" in hs and hs.count('gl.vertexAttrib4f(h.loc.aCol, 1, 1, 1, 0)') == 2 and 'gl.vertexAttrib3f(h.loc.aCol' not in hs,
@@ -51,22 +51,22 @@ check("gl.uniform3f(h.loc.uFix, fix.two ? 1 : 0, fix.nfix ? 1 : 0, h.B.fx ? 1 : 
 fa = {f'tc_horse_bk_{h}{s}.{e}' for h in ('kamisama', 'maboroshi', 'brown_s1') for s in ('', '2') for e in ('json', 'bin')} - {'tc_horse_bk_brown_s12.json', 'tc_horse_bk_brown_s12.bin'}
 s1 = assets_dir.superseded('tc_assets', fa); s2 = assets_dir.superseded('tc_assets', fa - {'tc_horse_bk_kamisama2.bin'}); s3 = assets_dir.superseded('tc_assets', {f for f in fa if '2.' not in f})
 check(s1 == set(OLD) and s2 == {'tc_horse_bk_maboroshi.bin', 'tc_horse_bk_maboroshi.json'} and s3 == set() and assets_dir.superseded('fig_assets', fa) == set(),
-      '前の 形（4つ）は アプリにも 軽い 版にも 入れない（新しい 形の json と bin が そろって いる 馬 だけ。そろって いなければ 前の 形は 外さない。アプリに 新しい 形が 入って いるかは test_iphone_only.py が 見る）')
+      '前の 形（4つ）は アプリにも 軽い 版にも 入れない（新しい 形の json と bin が そろっている 馬 だけ。そろっていなければ 前の 形は 外さない。アプリに 新しい 形が 入っているかは test_iphone_only.py が 見る）')
 check('BODY_W = 0.62' in tool and 'STRETCH = (0.56, 0.46)' in tool and 'ISLAND = 0.5' in tool and 'BW_RING = (112, 76, 43, 19, 5)' in tool and '上書きしない' in tool
       and "extra = dict(fix=dict(two=1, nfix=1" in tool and 'kisekae/lite_assets.py' in tool,
       '道具（kisekae/tc/horse_fix.py）：肩幅 0.62・引きのばしの しきい値・島の しきい値・まぜ方の 表・もう ある ファイルは 上書きしない')
 tracked = subprocess.run(['git', 'ls-files', 'ios/tc_assets', 'ios/lite'], cwd=W, capture_output=True, text=True).stdout.split()
-check(tracked == [], '形・絵（ios/tc_assets・ios/lite）は リポジトリに 入って いない')
+check(tracked == [], '形・絵（ios/tc_assets・ios/lite）は リポジトリに 入っていない')
 
 M = assets_dir.master('tc_assets')
 if not all(os.path.isfile(os.path.join(M, f)) for f in list(OLD) + NEW + ['tc_c_maboroshi.webp']):
-    print('（形の 確かめは 飛ばす：ios/tc_assets/ に 神様馬・幻の馬の 形が ない）')
+    print('（形の 確かめは 飛ばす：ios/tc_assets/ に神様馬・幻の馬の 形が ない）')
 else:
     import numpy as np
     from PIL import Image
     import horse_fix as HF
     print('■ もとの 形（マスター）')
-    check(all(md5(os.path.join(M, f)) == h for f, h in OLD.items()), '前の 形 4つ（神様馬・幻の馬の json と bin）は 消して いない・1バイトも かわって いない')
+    check(all(md5(os.path.join(M, f)) == h for f, h in OLD.items()), '前の 形 4つ（神様馬・幻の馬の json と bin）は 消していない・1バイトも かわっていない')
     tmp = tempfile.mkdtemp(prefix='hfix_')
     try:
         quiet = lambda *a, **k: None
@@ -94,7 +94,7 @@ else:
         return out
     i0, i2 = islands(k0), islands(k2)
     check(sorted(i0) == sorted([('HR_u', 207), ('HR_u', 8), ('tail2', 166), ('tail2', 13), ('tail2', 4), ('body', 85), ('body', 20), ('body', 8), ('body', 4)]) and i2 == [],
-          f'骨の「島」（同じ 骨の 頂点の かたまりの うち いちばん 大きい もの 以外）：前は {len(i0)}こ（後ろ足の 骨に 207・しっぽの 先の 骨に 166 など）→ 0こ')
+          f'骨の「島」（同じ 骨の 頂点の かたまりの うち いちばん大きい もの 以外）：前は {len(i0)}こ（後ろ足の 骨に 207・しっぽの 先の 骨に 166 など）→ 0こ')
     t2 = chg & (k0['bone'] == bi['tail2']); hr = chg & (k0['bone'] == bi['HR_u']); bd = chg & (k0['bone'] == bi['body'])
     check(int(t2.sum()) == 329 and int(hr.sum()) == 440 and (k2['bone'][t2] == bi['body']).all() and (k2['bone'][hr] == bi['body']).all() and set(names[b] for b in np.unique(k2['bone'][bd])) == {'tail', 'FL_u'}
           and ((k2['bw'] > 0) == (k2['bone2'] != k2['bone'])).all() and int(k2['bw'].max()) <= 127,
@@ -102,7 +102,7 @@ else:
     P = k0['pos'].astype(np.float64)
 
     def swing(d, bone, ang):
-        """骨 bone だけを 回る 中心の まわりに（横の 軸で）ang 回した ときの 頂点の 動き（アプリと 同じ まぜ方：bone と bone2 を bw で）"""
+        """骨 bone だけを 回る 中心の まわりに（横の 軸で）ang 回したときの 頂点の 動き（アプリと 同じ まぜ方：bone と bone2 を bw で）"""
         h = np.array(d['meta']['bones'][bi[bone]]['head']); c, s = np.cos(ang), np.sin(ang); R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
         q = (P - h) @ R.T + h; w = d['bw'].astype(np.float64) / 255.0
         p1 = np.where((d['bone'] == bi[bone])[:, None], q, P); p2 = np.where((d['bone2'] == bi[bone])[:, None], q, P)
@@ -110,7 +110,7 @@ else:
     a_t, b_t = swing(k0, 'tail2', 0.6)[t2], swing(k2, 'tail2', 0.6)[t2]; a_h, b_h = swing(k0, 'HR_u', 0.5)[hr], swing(k2, 'HR_u', 0.5)[hr]
     near = (~chg) & ((k0['bone2'] != k2['bone2']) | (k0['bw'] != k2['bw'])); a_n, b_n = swing(k0, 'tail2', 0.6)[near], swing(k2, 'tail2', 0.6)[near]
     check(a_t.mean() > 0.1 and a_t.max() > 0.18 and b_t.max() < 0.002 and a_h.mean() > 0.05 and a_h.max() > 0.12 and b_h.max() < 0.005 and b_n.mean() < a_n.mean() * 0.2,
-          f'しっぽの 先を ふる：マントの 先（左）は 前は 平均 {a_t.mean():.3f}（体の 高さ 2.15 に 対して・いちばん 大きい 所 {a_t.max():.3f}）動いて 飛び出して いた → {b_t.max():.4f}／'
+          f'しっぽの 先を ふる：マントの 先（左）は 前は 平均 {a_t.mean():.3f}（体の 高さ 2.15に 対して・いちばん大きい 所 {a_t.max():.3f}）動いて 飛び出して いた → {b_t.max():.4f}／'
           f'右の 後ろ足を ふる：マントの 先（右）は 前は 平均 {a_h.mean():.3f}（{a_h.max():.3f}）→ {b_h.max():.4f}／まわりの 体も つられて 動かない（{a_n.mean():.4f} → {b_n.mean():.4f}）')
 
     print('■ 幻の馬：肩幅・にじむ 膜・裏返しの 面')
@@ -119,7 +119,7 @@ else:
     fixm = m2['meta'].get('fix') or {}; slim = m2['meta'].get('slim') or {}
     check(fixm.get('two') == 1 and fixm.get('nfix') == 1 and 'fx' in m2['meta']['layout'] and m2['fx'] is not None and m2['meta']['i'] == m0['meta']['i'] and len(m2['pos']) == m2['meta']['v'] >= nv0
           and m2['meta']['tex'] == m0['meta']['tex'] and m2['meta']['ntex'] == m0['meta']['ntex'] and m2['meta']['eyes'] == m0['meta']['eyes'] and 'bin' not in m2['meta'],
-          f'印：裏から 見える 面を 直す・こわれた 法線の 点を 直す・頂点の 色の 列（fx）あり／絵 2まい（色・法線）は 前と 同じ ファイル（作り直して いない＝画質は 落ちない）・頂点 {nv0} → {len(m2["pos"])}・三角は 同じ 数')
+          f'印：裏から 見える 面を 直す・こわれた 法線の 点を 直す・頂点の 色の 列（fx）あり／絵 2まい（色・法線）は 前と 同じ ファイル（作り直していない＝画質は 落ちない）・頂点 {nv0} → {len(m2["pos"])}・三角は 同じ数')
     p0, p2 = m0['pos'].astype(np.float64)[idx0], m2['pos'].astype(np.float64)[idx2]
     same_tri = np.array_equal(p0[..., :2], p2[..., :2]) and np.array_equal(m0['uv'][idx0], m2['uv'][idx2]) and all(np.array_equal(m0[k][idx0], m2[k][idx2]) for k in ('bone', 'bone2', 'bw')) and np.array_equal(m0['nrm'][idx0][..., 3], m2['nrm'][idx2][..., 3])
     w0, w2 = HF.body_width(m0), HF.body_width(m2); kk = w2 / w0
@@ -152,7 +152,7 @@ else:
     print('■ 軽い 版（アプリに 入る 形）')
     L = assets_dir.lite('tc_assets')
     if not os.path.isdir(L):
-        print('（飛ばす：ios/lite/tc_assets が ない）')
+        print('（飛ばす：ios/lite/tc_assets がない）')
     else:
         import lite_assets as LA
         lf = set(os.listdir(L)); man = assets_dir.manifest('tc_assets') or {'files': {}}

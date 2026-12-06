@@ -95,7 +95,7 @@ try:
         check(len(r1) == 2 and r1[0].get('scale') == 2 and not r1[0].get('fast') and r1[1].get('fast') is True and r1[1].get('scale') == 3 and r1[1].get('langs') == ['en-US']
               and all(inside(o, 0.03, 0.679) and o['crop'][0] + o['crop'][2] < 0.097 for o in r1),
               f'①読み直しは 2回（その 行の 馬番の 所 2倍 → 速い 読み方 3倍・英数字）・所は 11番の 行の 馬番の 列（名前に かからない） {[o.get("crop") and [round(v, 3) for v in o["crop"]] for o in r1]}')
-        check(c1['total'] == t0 - 1000, f'①読み込みの ポイントは 1回 だけ（1,000P・読み直しで ふえない：{t0} → {c1["total"]}）')
+        check(c1['total'] == t0 - 1000, f'①読み込みの ポイントは 1回だけ（1,000P・読み直しで ふえない：{t0} → {c1["total"]}）')
         # ② 3回とも 読めない
         c2 = read(V, "(o) => ({ ok: true, lines: [], w: 1170, h: 2532, ms: 60 })")
         print('   ②', c2['re'], c2['msg'][:160].replace('\n', ' / '))
@@ -103,7 +103,7 @@ try:
         check(len(c2['rows']) == 11 and 11 not in [x[0] for x in c2['rows']] and '読めなかった：単勝の11番' in c2['msg'] and '手で入れてね' in c2['msg'],
               '②読み直しでも 読めない → 11頭のまま・「読めなかった：単勝の11番 → 手で入れてね」')
         check(len(r2) == 3 and r2[2].get('scale') == 2 and r2[2].get('langs') == ['en-US'] and inside(r2[2], 0.03, 0.632) and inside(r2[2], 0.03, 0.723),
-              '②読み直しは 3回（3回目は 上と 下の 行〈10・12〉の 馬番も 入れた 所）')
+              '②読み直しは 3回（3回目は 上と下の 行〈10・12〉の 馬番も 入れた 所）')
         # ③ もう ある 馬番・順に 合わない 数 だけ
         c3 = read(V, "(o) => ({ ok: true, lines: o.fast ? [{ text: '10', x: 0.022, y: 0.669, w: 0.04, h: 0.016 }] : [{ text: '13', x: 0.022, y: 0.669, w: 0.04, h: 0.016 }, { text: '1', x: 0.6, y: 0.669, w: 0.02, h: 0.016 }], w: 1170, h: 2532, ms: 60 })")
         check(len(c3['rows']) == 11 and '読めなかった：単勝の11番' in c3['msg'] and len(c3['re']) == 3, '③読み直しで もう ある 馬番（10）・順に 合わない 数（13）・馬番の 列で ない 所の 数 しか 読めない → 使わない（11頭・読めなかった：単勝の11番）')
@@ -112,7 +112,7 @@ try:
         rows4 = dict((no, t) for no, t in c4['rows'])
         print('   ④', c4['re'], c4['msg'][:120].replace('\n', ' / '))
         check(len(c4['rows']) == 12 and rows4.get(11) == '14.7' and rows4.get(6) == '2.4' and len(c4['re']) == 1 and '単勝の' not in c4['msg'],
-              '④人気順の 表（[人気] [枠] 馬番）で 11番の 馬番 だけ ない → 枠の「6」を 馬番に しない・読み直し 1回で 12頭（前は 表 ぜんぶ 読めなかった）')
+              '④人気順の 表（[人気] [枠] 馬番）で11番の 馬番 だけ ない → 枠の「6」を 馬番に しない・読み直し 1回で12頭（前は 表 ぜんぶ 読めなかった）')
         # ⑤ ぜんぶ 読めた 画面
         c5 = read(A, "(o) => ({ ok: true, lines: [], w: 1170, h: 2532, ms: 60 })", jpg='a_tanfuku_waku.jpg')
         check(len(c5['rows']) == 12 and not c5['re'] and '単勝の' not in c5['msg'] and '頭ぶん' not in c5['msg'], '⑤馬番が ぜんぶ 読めた 画面 → 読み直さない・「読めなかった」に 単勝なし')

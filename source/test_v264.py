@@ -32,23 +32,23 @@ print('■ ① コード')
 lb = open('login_bonus.js', encoding='utf8').read()
 chk = lb[lb.index('function check('):lb.index('function receive(')] if 'function check(' in lb else ''
 check("pend = { t: t, day: s.n % DAYS };" in chk and 'grant(' not in chk and "if (pend && document.getElementById('lgOv')) return -1;" in chk,
-      'login_bonus.js：日付が かわったら 窓に 出す 日を おぼえる だけ（pend）・ここでは 入れない（前は 窓を 出す 前に 入れて いた）')
-check('function take() {' in lb and "toast(NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚 を 受け取ったよ');" in lb and '🎁' not in lb
-      and '<button type="button" class="lgb" data-lg="ok">受け取る</button>' in lb and "'枚</b></span>が とどいたよ</p>'" in lb and 'receive: take' in lb,
+      'login_bonus.js：日付が かわったら 窓に 出す 日を おぼえる だけ（pend）・ここでは 入れない（前は 窓を 出す 前に 入れていた）')
+check('function take() {' in lb and "toast(NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚を受け取ったよ');" in lb and '🎁' not in lb
+      and '<button type="button" class="lgb" data-lg="ok">受け取る</button>' in lb and "'枚</b></span>がとどいたよ</p>'" in lb and 'receive: take' in lb,
       'login_bonus.js：窓は「とどいたよ」＋「受け取る」→ タップ（窓の 外も）で 入れて 下に「受け取ったよ」')
-check("if (s.last && p.t <= s.last) { pend = null; return -1; }" in lb, 'login_bonus.js：同じ 日は 1回 だけ（受け取る 前に 日付が かわっても 窓の 日の ぶん）')
+check("if (s.last && p.t <= s.last) { pend = null; return -1; }" in lb, 'login_bonus.js：同じ 日は 1回だけ（受け取る 前に 日付が かわっても 窓の 日の ぶん）')
 tl = open('test_login.py', encoding='utf8').read()
 check('TengelLogin.receive()' in tl and 'pending' in tl, 'test_login.py：受け取る 前は 入らない・受け取ると 入る')
 mc = open('manual/content_app.html', encoding='utf8').read()
-check('出てきた窓の<span class="ui">受け取る</span>をタップすると入るよ' in mc, '説明書：ログインボーナスは 窓の「受け取る」を タップすると 入る')
+check('出てきた窓の<span class="ui">受け取る</span>をタップすると入るよ' in mc, '説明書：ログインボーナスは 窓の「受け取る」をタップすると 入る')
 tc = open('tc/tc_care.js', encoding='utf8').read()
 check('heartEvery: 180, heartGive: 3, max: 10, win: 1 / 6,' in tc and 'perMin' not in tc.split('const RULE = ')[1].split(';')[0],
-      'tc_care.js：抽選 1/6（前は 1/22）・ハートは 3分に 1回・1回で ＋3（前は 撫でる ごとに ＋1・1分に 5こ）')
+      'tc_care.js：抽選 1/6（前は 1/22）・ハートは3分に 1回・1回で ＋3（前は 撫でる ごとに ＋1・1分に 5こ）')
 check("const now = wallMs(), wait = Math.max(0, (+S.heartAt || 0) + RULE.heartEvery * 1000 - now);" in tc
-      and 'ハートは 3分に 3個まで（あと ${waitTxt(wait)}）' in tc and 'for (let k = 0; k < give; k++) {' in tc,
+      and 'ハートは3分に3個まで（あと${waitTxt(wait)}）' in tc and 'for (let k = 0; k < give; k++) {' in tc,
       'tc_care.js：本当の 時刻で 3分（さいごに 出た 時刻 S.heartAt）・待ちの お知らせ・ハートが 1こずつ とぶ')
 check("S.heartAt = D.ago != null ? wallMs() - D.ago * 1000 : 0; S.greeted = !!D.greeted; S.stock = S.stockShow = D.stock != null ? D.stock : 3;" in tc,
-      'tc_care.js：見本（デモ）の よみこみ：ハートの 時刻と トークン（S.stock が コメントに 入って いない）')
+      'tc_care.js：見本（デモ）の よみこみ：ハートの 時刻と トークン（S.stock が コメントに 入っていない）')
 ta = open('tc/tc_app.js', encoding='utf8').read()
 check('heart: 0, heartAt: 0,' in ta and 'st.heartAt = Math.max(0, +st.heartAt || 0);' in ta and 'drawLeft, now: tnow });' in ta
       and "if ((+S.heartAt || 0) !== (+st.heartAt || 0)) { st.heartAt = +S.heartAt || 0; touch(); }" in ta,
@@ -67,7 +67,7 @@ check('7. **第4.264版：③（fig3＝アプリの ② フローラルゴール
 from assets_dir import adir
 FULL = os.path.join(W, 'ios', 'fig_assets')
 if not os.path.isfile(os.path.join(FULL, 'fg1.json')):
-    print('※ 思い出フィギュアの 形と 絵（ios/fig_assets）が ない ので ① だけ'); done()
+    print('※ 思い出フィギュアの 形と 絵（ios/fig_assets）が ないので ① だけ'); done()
 LITE = adir('fig_assets')
 import lite_assets as LA
 import fig_prep as FP
@@ -107,7 +107,7 @@ def texpos(P, UV, I, S):
 
 print('■ ② fig3（② フローラルゴールド：アプリに 入る 軽い 版）')
 m3, P3, UV3, N3, I3 = load(LITE, 3)
-check(m3['v'] == 162502 and m3['i'] == 449193 and N3 is not None, f"fg3：頂点 {m3['v']}・三角 {m3['i'] // 3}（第4.264版は 第4.263版と 同じ 147850：わくの 頂点を 形に のせた だけ → 第4.265版で わくを 新しい 形に 入れかえ）・頂点の 法線 あり")
+check(m3['v'] == 162502 and m3['i'] == 449193 and N3 is not None, f"fg3：頂点 {m3['v']}・三角 {m3['i'] // 3}（第4.264版は 第4.263版と同じ 147850：わくの 頂点を 形に のせた だけ → 第4.265版で わくを 新しい 形に 入れかえ）・頂点の 法線 あり")
 # わく：金の 頂点（金属／あらさ の 青）で、ボードの まわり・形の 近く・外を 向く もの → 形からの ずれ
 bd = m3['board']; F3.BD.update(cxb=bd['c'][0], cyb=bd['c'][1], czb=bd['c'][2], hw=bd['w'] / 2, hh=bd['h'] / 2)
 F3.BD['AX'], F3.BD['AY'] = F3.BD['hw'] + F3.UIN - F3.RP, F3.BD['hh'] + F3.UIN - F3.RP
@@ -121,7 +121,7 @@ agree = (N3 * n3).sum(1) / np.maximum(np.linalg.norm(N3, axis=1), 1e-12)
 box = (np.abs(P3[:, 0] - F3.BD['cxb']) < F3.BD['hw'] + 0.25) & (np.abs(P3[:, 1] - F3.BD['cyb']) < F3.BD['hh'] + 0.25)
 fr = vm & box & (dist < 0.02) & (agree > 0.9) & (vz > 0.003)
 on = dist[fr] < 4e-4
-check(fr.sum() > 1500 and on.mean() > 0.97, f'ボードの わく：外を 向く 金の 頂点 {int(fr.sum())}こ の {on.mean() * 100:.1f}% が 角の 丸い 四角の 形の 上（ずれ 0.0004 より 小さい・まん中 {np.median(dist[fr]):.5f}：前は 43.7%・0.00049）')
+check(fr.sum() > 1500 and on.mean() > 0.97, f'ボードの わく：外を 向く 金の 頂点 {int(fr.sum())}こ の {on.mean() * 100:.1f}% が 角の 丸い 四角の 形の 上（ずれ 0.0004より 小さい・まん中 {np.median(dist[fr]):.5f}：前は 43.7%・0.00049）')
 # 大理石の 角：台の 4つの 角（角の 丸みの まん中から 0.07・高さ 0.10〜0.345・台の まわりの 線から 0.03）の 絵の 点に 金の 色が ない
 pos3, cov3, tid3 = texpos(P3, UV3, I3, 2048)
 c3 = img(LITE, 'fg3_c.webp')
@@ -179,7 +179,7 @@ for k, nm in (('b', '茶色い 子'), ('w', '白い 子')):
     if k == 'w': tm_ &= ~((L1 > 0.55) & (sa < 0.22))
     cc = c1[tm_]; med = np.median(cc, 0); off = np.abs(cc - MANE[k]).max(1) > 0.16
     check(tm_.sum() > 15000 and np.abs(med - MANE[k]).max() < 0.035 and off.mean() < 0.02,
-          f'{nm}の しっぽ：絵の 点 {int(tm_.sum()):,}こ の 色の まん中 {np.round(med * 255).astype(int).tolist()}＝たてがみ {np.round(MANE[k] * 255).astype(int).tolist()}・大きく ちがう 色 {off.mean() * 100:.2f}%（前は だいだい・茶色の まだら）')
+          f'{nm}の しっぽ：絵の 点 {int(tm_.sum()):,}こ の色の まん中 {np.round(med * 255).astype(int).tolist()}＝たてがみ {np.round(MANE[k] * 255).astype(int).tolist()}・大きく ちがう 色 {off.mean() * 100:.2f}%（前は だいだい・茶色の まだら）')
 sp = cov1 & (ISL[np.maximum(tid1, 0)] == ISL[12340]) & (np.linalg.norm(pos1 - np.array([-0.903, 0.565, -0.082]), axis=2) < 0.026)
 blue = sp & (c1[..., 2] > c1[..., 0] + 0.02)
 check(sp.sum() > 300 and blue.sum() == 0, f'茶色い 子の 背中の 横（しっぽの つけ根の 近く）の 青い しみ：絵の 点 {int(sp.sum())}こ に 青 {int(blue.sum())}こ')
@@ -199,11 +199,11 @@ for k, hc, nm, lim, prev in (('b', HB, '茶色い 子', 0.25, 0.46), ('w', HW, '
         skin = np.percentile(L[ring], 50); ink = np.percentile(L[q], 10)
         rel = np.clip((skin - L[zone]) / max(skin - ink, 0.05), 0, 1)
         mids += int(((rel > 0.2) & (rel < 0.8)).sum()); cores += int((rel >= 0.8).sum()); ns += 1
-    check(ns >= 4 and cores > 300 and mids < lim * cores, f'{nm}の 顔の 線 {ns}本：線の 点 {cores}こ に 対して にじみ（線と 肌の あいだの 色）{mids}こ（{mids / max(cores, 1):.2f}：前は {prev}・線の ふちの 1点 だけ に なった）')
+    check(ns >= 4 and cores > 300 and mids < lim * cores, f'{nm}の顔の 線 {ns}本：線の 点 {cores}こ に 対して にじみ（線と 肌の あいだの 色）{mids}こ（{mids / max(cores, 1):.2f}：前は {prev}・線の ふちの 1点 だけ になった）')
 # 白い 子の 体：頂点の 法線の 所（＝体）の 絵の 点で 白で ない 色（しみ）が 少ない（首から 下・ハーネスや ひづめとの さかい〈3点〉は のぞく）
 from scipy import ndimage as nd
 r0f = np.kron(r0, np.ones((2, 2), bool)) & cov1
 body = nd.binary_erosion(r0f, iterations=3) & cov1 & (pos1[..., 0] > 0.5) & (pos1[..., 1] < 0.78)
 nonw = body & ((sa > 0.16) | (L1 < 0.6))
-check(body.sum() > 50000 and nonw.sum() < 0.015 * body.sum(), f'白い 子の 体（首から 下）：絵の 点 {int(body.sum()):,}こ の うち 白で ない 色 {nonw.sum() / body.sum() * 100:.2f}%（前は 11% くらい：しみ・だいだい・ピンクの まだら・青い すじ）')
+check(body.sum() > 50000 and nonw.sum() < 0.015 * body.sum(), f'白い 子の 体（首から 下）：絵の 点 {int(body.sum()):,}こ のうち 白で ない 色 {nonw.sum() / body.sum() * 100:.2f}%（前は 11% くらい：しみ・だいだい・ピンクの まだら・青い すじ）')
 done()

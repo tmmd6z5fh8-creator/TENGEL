@@ -81,8 +81,8 @@ try:
         pl.locator('[data-p=add]').click(); pg.wait_for_timeout(400)
         fin = pl.locator('input[data-p=file]')
         hint = pg.evaluate("() => ({ h: document.querySelector('#tcPlan .ocrh').innerText, ph: document.querySelector('#tcPlan [data-f=name]').placeholder })")
-        check('開催場・R・レース名・出走頭数・距離・発走時間を 読み取るよ' in hint['h'] and hint['ph'] == '例）〇〇11R 〇〇特別',
-              f'② 説明「…開催場・R・レース名・出走頭数・距離・発走時間を 読み取るよ」・レース名の 欄の 例「{hint["ph"]}」')
+        check('開催場・R・レース名・出走頭数・距離・発走時間を読み取るよ' in hint['h'] and hint['ph'] == '例）〇〇11R 〇〇特別',
+              f'② 説明「…開催場・R・レース名・出走頭数・距離・発走時間を読み取るよ」・レース名の 欄の 例「{hint["ph"]}」')
 
         def read(lines, img='g_card'):
             pg.evaluate("(L) => { window.__ocrLines = L; }", [lines])
@@ -92,15 +92,15 @@ try:
         q1 = read(load('g_card'))
         check(q1['left'] == 0 and q1['name'] == '京都12R 3歳以上2勝クラス' and q1['dist'] == '1200' and q1['time'] == '16:15'
               and '読み取ったよ（開催場・R・レース名・距離・発走時間）' in q1['msg'] and '読めなかった：頭数' in q1['msg'],
-              f'② 出馬表（特別で ない レース）→ レース名の 欄「{q1["name"]}」（開催場＋R＋クラス）・{q1["dist"]}m・{q1["time"]}・案内「{q1["msg"][:40]}…」')
+              f'② 出馬表（特別で ないレース）→ レース名の 欄「{q1["name"]}」（開催場＋R＋クラス）・{q1["dist"]}m・{q1["time"]}・案内「{q1["msg"][:40]}…」')
         pg.screenshot(path=os.path.join(SHOT, 'v239_plan.png'))
         q2 = read(load('h_card'), 'h_card')
         check(q2['name'] == '京都11R テンゲルステークス' and q2['dist'] == '1600' and q2['time'] == '15:35', f'② 出馬表（特別の レース）→「{q2["name"]}」（名前は そのまま・前に 開催場と R）')
         q3 = read([Wd('テンゲル特別 A1', 0.05, 0.05, 0.4), Wd('ダート1400m', 0.05, 0.10, 0.3)])
-        check(q3['name'] == 'テンゲル特別 A1' and '読めなかった：開催場・R・頭数・発走時間' in q3['msg'], f'② 名前だけ 読めた → 名前の まま「{q3["name"]}」・案内に「読めなかった：開催場・R…」')
+        check(q3['name'] == 'テンゲル特別 A1' and '読めなかった：開催場・R・頭数・発走時間' in q3['msg'], f'② 名前だけ 読めた → 名前のまま「{q3["name"]}」・案内に「読めなかった：開催場・R…」')
         q4 = read([Wd('東京 京都', 0.05, 0.10, 0.6), Wd('2026年11月28日(土曜) 5回東京7日', 0.05, 0.40, 0.8), Wd('12R', 0.05, 0.45, 0.1), Wd('コース 2400m 芝・左 発走16:01', 0.05, 0.5, 0.7)])
         check(q4['name'] == '東京12R' and '読み取ったよ（開催場・R・距離・発走時間）' in q4['msg'] and '読めなかった：レース名・頭数' in q4['msg'],
-              f'② 名前が 読めない → 開催場と R だけ「{q4["name"]}」')
+              f'② 名前が 読めない → 開催場とR だけ「{q4["name"]}」')
         # 保存 → 札
         read(load('g_card')); pl.locator('[data-p=save]').click(); pg.wait_for_timeout(500)
         pg.evaluate("""() => { const P = JSON.parse(localStorage.getItem('tengel.plan')); P.on = true;
@@ -113,7 +113,7 @@ try:
         nts = pg.evaluate("() => window.TCPlanNotify().map(x => x.body)")
         c1 = next((c for c in cards if c['nm'].startswith('京都12R 3歳以上')), None); c2 = next((c for c in cards if c['nm'] == '京都12R'), None)
         check(bool(c1) and c1['mt'] == '1200m' and bool(c2) and c2['mt'] == '1400m',
-              f'③ 札：「{c1 and c1["nm"]}」の 下の 行は「{c1 and c1["mt"]}」（開催場と R を もう 書かない）・名前が ない 札は「{c2 and c2["nm"]}」（下の 行「{c2 and c2["mt"]}」）')
+              f'③ 札：「{c1 and c1["nm"]}」の 下の 行は「{c1 and c1["mt"]}」（開催場と Rをもう 書かない）・名前が ない 札は「{c2 and c2["nm"]}」（下の 行「{c2 and c2["mt"]}」）')
         check(any(b.startswith('京都12R 3歳以上2勝クラス　16:15 発走') for b in nts) and any(b.startswith('京都12R　16:40 発走') for b in nts),
               f'③ お知らせの 字：{nts}')
         check(not errs, f'②③ エラー なし {errs[:2]}')
@@ -126,7 +126,7 @@ shutil.rmtree(SRV, ignore_errors=True)
 st = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read(); rs = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
 same_img = all(open(os.path.join(W, 'ios', 'ci', 'ocr', n), 'rb').read() == open(os.path.join(D, n), 'rb').read() for n in ('g_card.jpg', 'h_card.jpg'))
 check("step(R, 'ocrcard'" in st and "list = ['g_card', 'h_card']" in st and 'CARDPY=' in rs and 'ocr card: $(python3 -c "$CARDPY"' in rs and same_img,
-      '④ GitHub の Mac：架空の 出馬表 2枚（ci/ocr：testdata と 同じ）を 本物の Vision で 読む（selftest.js の ocrcard・run.sh の ocr card の 行）')
+      '④ GitHub の Mac：架空の 出馬表 2枚（ci/ocr：testdata と同じ）を 本物の Vision で 読む（selftest.js の ocrcard・run.sh の ocr card の 行）')
 pyc = re.search(r"\nCARDPY='\n(.*?)\n'\n", rs, re.S).group(1)
 good = {'ocrcard': {'g_card': {'venue': '京都', 'r': 12, 'rname': '3歳以上2勝クラス', 'date': '2026-11-28', 'dist': 1200, 'start': '16:15'},
                     'h_card': {'venue': '京都', 'r': 11, 'rname': 'テンゲルステークス', 'date': '2026-11-28', 'dist': 1600, 'start': '15:35'}}}

@@ -129,7 +129,7 @@ try:
               f'{len(got)}/{len(P1)}こ・{secs}秒・{why}（足りない {miss[:5]}・多い {extra[:5]}・順が ちがう 所 {bad if bad is None else (bad, got[bad], P1[bad])}）')
         r1 = json.loads(N.files.get('report-1.json') or '{}')
         os.makedirs(os.path.join(SRV, 'ci'), exist_ok=True); f1 = os.path.join(SRV, 'ci', 'r1.json'); json.dump(r1, open(f1, 'w'), ensure_ascii=False)
-        print('■ ② run.sh の 行（テンキー・丸い ボタンの 列・使い方・お知らせの 時刻）')
+        print('■ ② run.sh の 行（テンキー・丸い ボタンの 列・使い方・お知らせの時刻）')
         for nm in ('NUMPY', 'FABPY', 'HELPPY', 'NTFPY', 'W5EPY', 'LEGALPY'):      # 第4.252版：単勝5連勝の 予約の お知らせの 時刻（NTFPY）・第4.254版：単勝5連勝の ページで 入力（W5EPY）・第4.257版：サブスクの 所の 利用規約・プライバシーポリシー（LEGALPY）
             o = subprocess.run(['python3', '-c', snippet(nm), f1], capture_output=True, text=True); out = (o.stdout + o.stderr).strip()
             check(o.returncode == 0 and out.endswith('-> OK'), f'{nm}：{out[:260]}')
@@ -138,23 +138,23 @@ try:
         o = subprocess.run(['python3', '-c', inline('kisekae seen'), f1], capture_output=True, text=True); out = (o.stdout + o.stderr).strip()
         ks1 = r1.get('kisekae') or {}
         check(o.returncode == 0 and 'login-bonus pause True run 0 / OK tap run' in out and ' ks sunset' in out and out.endswith('-> OK') and ks1.get('openSunset') is True,
-              f'kisekae seen（ログインボーナスの 受け取る の あとも 夕焼けの 上の絵が 動く）：{out[:300]}・夕焼けの 解放 {ks1.get("openSunset")}')
+              f'kisekae seen（ログインボーナスの 受け取る のあとも 夕焼けの 上の絵が 動く）：{out[:300]}・夕焼けの 解放 {ks1.get("openSunset")}')
         np, cl = r1.get('numpad') or {}, r1.get('w5Clean') or {}
         print('■ ③ ためしの 単勝5連勝の 予約は 消える')
         check(cl.get('had') is True and cl.get('gone') is True and cl.get('row') is False and np.get('n') == 5 and str(np.get('id', '')).startswith('w5w-'),
-              f'1着の 欄 {np.get("n")}こ（{np.get("id")}）→ 消した あと 記録に ない・一覧にも ない（{cl}）・最後の 記録の 数 {bets}')
+              f'1着の 欄 {np.get("n")}こ（{np.get("id")}）→ 消したあと 記録に ない・一覧にも ない（{cl}）・最後の 記録の 数 {bets}')
         # 消した あとに 記録の 数が もどる（ためしの 予約を 入れる 前と 同じ）
         check(isinstance(cl.get('before'), int) and cl.get('bets') == cl.get('before') and (r1.get('save') or {}).get('bets', 0) >= 1,
-              f'記録の 数：ためしの 予約の 前 {cl.get("before")} → 消した あと {cl.get("bets")}（判定画面で 予約した 記録 {(r1.get("save") or {}).get("bets")}）')
+              f'記録の 数：ためしの 予約の 前 {cl.get("before")} → 消したあと {cl.get("bets")}（判定画面で 予約した 記録 {(r1.get("save") or {}).get("bets")}）')
         b5 = [e for e in errs if 'w5' in e.lower() or 'win5' in e.lower()]
         check(not b5, f'ページの エラーに 単勝5連勝の ものが ない（{b5[:2]}）')
 
-        print('■ ④ 前の selftest.js（run 229 の 形）：この なぞり方で numpad が 出ない ことが わかる')
-        check('#w5Win0' in OLD_JS and 'w5Try' not in OLD_JS, '前の selftest.js を 読めた（#w5Win0 を 使う 形）')
+        print('■ ④ 前の selftest.js（run 229の形）：この なぞり方で numpad が出ない ことが わかる')
+        check('#w5Win0' in OLD_JS and 'w5Try' not in OLD_JS, '前の selftest.js を 読めた（#w5Win0 を使う 形）')
         N0, why0, secs0, _, _ = run_p1(b, OLD_JS, 'iphone', stop_bad=True, exp=P1_OLD)
         g0 = names(N0.order); i0 = P1_OLD.index('numpad')
         check(why0 == 'order' and g0[:i0] == P1_OLD[:i0] and len(g0) > i0 and g0[i0] != 'numpad' and all(x in P1 for x in ADDED),
-              f'{i0}こ目（numpad）の かわりに「{g0[i0] if len(g0) > i0 else "—"}」が 来る（{secs0}秒・{why0}）＝Mac は numpad を 待って 止まる（run 229 と 同じ）')
+              f'{i0}こ目（numpad）の かわりに「{g0[i0] if len(g0) > i0 else "—"}」が 来る（{secs0}秒・{why0}）＝Mac はnumpad を待って 止まる（run 229 と同じ）')
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(SRV, ignore_errors=True)

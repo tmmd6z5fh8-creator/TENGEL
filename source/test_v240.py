@@ -75,7 +75,7 @@ SAME = lambda a, b: a['box'] == b['box'] and a['fd'] == b['fd'] and a['fabt'] ==
 
 
 def rsv_lines(pg):
-    """買い目の 行が ない ときは、推奨ごとに 馬単（3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す（test_dataentry.py と 同じ）"""
+    """買い目の 行がないときは、推奨ごとに 馬単（3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す（test_dataentry.py と同じ）"""
     card = pg.locator('#recCard')
     if card.locator('.rline').count() or not card.locator('[data-k=radd]').count(): return
     nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
@@ -84,13 +84,13 @@ def rsv_lines(pg):
 
 
 try:
-    print('■ 中身（App Store版の index.html）')
+    print('■ 中身（App Store版のindex.html）')
     code = open(os.path.join(W, 'tc', 'tc_launch.js'), encoding='utf8').read()
     check("html.fabhide #fabCol{opacity:0;visibility:hidden}" in html and 'function fabHideNow() {' in html and 'hidden: fabHideNow' in html
           and "document.addEventListener('focusout', function () { fabHideAsk(80); }, true);" in html and 'hideP = setInterval(function () { if (!hideT) fabHideNow(); }, 400);' in html
           and "var e = v.querySelector('.ledit'); return !!(e && e.getClientRects().length);" in html and 'まさちゃん' not in html,
-          'App Store版：丸い ボタンの 列を 消す しかけ（字の 欄・記録を 開いて いる あいだ・0.08秒 待つ・0.4秒ごとの 見直し）が 入って いる')
-    check('fabhide' not in web and 'fabHideNow' not in web, 'Web版には 入らない（丸い ボタンの 列は App Store版 だけ）')
+          'App Store版：丸い ボタンの 列を 消す しかけ（字の 欄・記録を開いている あいだ・0.08秒 待つ・0.4秒ごとの 見直し）が 入っている')
+    check('fabhide' not in web and 'fabHideNow' not in web, 'Web版には入らない（丸い ボタンの 列は App Store版 だけ）')
     st_js = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read(); run_sh = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
     check("await step(R, 'fabHide', async function () {" in st_js and run_sh.count('python3 -c "$FABPY"') == 2 and "FABPY='" in run_sh,
           'GitHub の Mac（本物の WebKit）でも たしかめる（selftest の fabHide・run.sh の fab hide：iPhone・iPad）')
@@ -106,16 +106,16 @@ try:
         pg.wait_for_timeout(2600)                                                     # はじめの 2秒（fitHold）が すぎて 列の 大きさが 落ち着く まで
         pg.evaluate(WATCH)
 
-        print('■ ① 判定タブ：字・数字の 欄に 入る → 消える・出る → もどる')
+        print('■ ① 判定タブ：字・数字の 欄に入る → 消える・出る → もどる')
         s0 = pg.evaluate(ST)
         check(SHOWN(s0) and pg.locator('#tcFab').is_visible(), f'はじめは 見える・押せる（{s0["vis"]}・{s0["op"]}・押すと 列に とどく {s0["hit"]}）')
         pg.evaluate("() => document.querySelector('#fDist').focus()"); pg.wait_for_timeout(350); s1 = pg.evaluate(ST)
-        check(GONE(s1) and not pg.locator('#tcFab').is_visible() and s1['act'] == 'fDist', f'距離の 欄に 入る → 消える（{s1["vis"]}・{s1["op"]}・押すと うしろに とどく）')
-        check(SAME(s0, s1), f'④ 消えても 列の 場所・大きさ・まわりは 同じ（列 {s1["box"]}・丸 {s1["fd"]}・--fabt {s1["fabt"]}・main の 下 {s1["pb"]}・判定の 帯 {s1["mini"]}）')
+        check(GONE(s1) and not pg.locator('#tcFab').is_visible() and s1['act'] == 'fDist', f'距離の 欄に入る → 消える（{s1["vis"]}・{s1["op"]}・押すと うしろに とどく）')
+        check(SAME(s0, s1), f'④ 消えても 列の 場所・大きさ・まわりは 同じ（列 {s1["box"]}・丸 {s1["fd"]}・--fabt {s1["fabt"]}・main の下 {s1["pb"]}・判定の 帯 {s1["mini"]}）')
         shot(pg, 'v240_1_typing')
         pg.evaluate("() => document.querySelector('#fN').focus()"); pg.wait_for_timeout(300); s2 = pg.evaluate(ST)
         pg.locator('#fRname').click(); pg.wait_for_timeout(300); s3 = pg.evaluate(ST)
-        check(GONE(s2) and GONE(s3) and pg.evaluate('window.__fh') == [False, True], f'② となりの 欄（頭数・レース名を 押す）へ → 消えた まま（出たり 消えたり しない：{pg.evaluate("window.__fh")}）')
+        check(GONE(s2) and GONE(s3) and pg.evaluate('window.__fh') == [False, True], f'② となりの 欄（頭数・レース名を 押す）へ → 消えたまま（出たり 消えたり しない：{pg.evaluate("window.__fh")}）')
         # 出た すぐ と 0.03秒 あと（ページの 中の 時計で 測る：0.08秒 待って から もどる）
         s4a = pg.evaluate("() => new Promise(res => { const C = () => document.documentElement.classList.contains('fabhide'); document.activeElement.blur(); const a = C(); setTimeout(() => res([a, C()]), 30); })")
         pg.wait_for_timeout(300); s4 = pg.evaluate(ST)
@@ -128,7 +128,7 @@ try:
         print('■ ⑤ 選ぶ だけの 欄・ボタンでは 消えない')
         pg.evaluate("() => document.querySelector('#fR').focus()"); pg.wait_for_timeout(300); s6 = pg.evaluate(ST)
         pg.evaluate("() => document.querySelector('#planBtn') && document.querySelector('#planBtn').focus()"); pg.wait_for_timeout(300); s7 = pg.evaluate(ST)
-        check(SHOWN(s6) and s6['act'] == 'fR' and SHOWN(s7), f'R の 選ぶ 欄（select）・作戦会議の 札（ボタン）では 消えない（{s6["act"]} {s6["h"]}・{s7["act"]} {s7["h"]}）')
+        check(SHOWN(s6) and s6['act'] == 'fR' and SHOWN(s7), f'Rの 選ぶ 欄（select）・作戦会議の 札（ボタン）では 消えない（{s6["act"]} {s6["h"]}・{s7["act"]} {s7["h"]}）')
         pg.evaluate("() => document.activeElement.blur()"); pg.wait_for_timeout(200)
 
         print('■ ① 単勝5連勝タブ：1着の 欄（テンキー）')
@@ -145,11 +145,11 @@ try:
         pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }"); pg.wait_for_timeout(300); w0 = pg.evaluate(ST)
         pg.evaluate("(id) => { const f = document.getElementById(id); f.scrollIntoView({ block: 'center' }); f.focus(); }", WI[0]); pg.wait_for_timeout(1000)
         np = pg.evaluate("() => window.TengelNumpad ? TengelNumpad.state() : null"); w1 = pg.evaluate(ST)
-        check(SHOWN(w0) and np and np['open'] and np['target'] == WI[0] and GONE(w1), f'1着の 欄に 入る → テンキーが 出る・列は 消える（テンキー {np and np["open"]}・{w1["vis"]}）')
+        check(SHOWN(w0) and np and np['open'] and np['target'] == WI[0] and GONE(w1), f'1着の 欄に入る → テンキーが 出る・列は 消える（テンキー {np and np["open"]}・{w1["vis"]}）')
         shot(pg, 'v240_2_numpad')
         fh0 = len(pg.evaluate('window.__fh'))
         pg.locator('#numPad button[data-k=next]').click(); pg.wait_for_timeout(300); np2 = pg.evaluate("() => TengelNumpad.state()"); w2 = pg.evaluate(ST)
-        check(np2['open'] and np2['target'] == WI[1] and GONE(w2) and len(pg.evaluate('window.__fh')) == fh0, f'② テンキーの「次へ」→ つぎの 欄（{np2["target"]}）・消えた まま（出たり 消えたり しない）')
+        check(np2['open'] and np2['target'] == WI[1] and GONE(w2) and len(pg.evaluate('window.__fh')) == fh0, f'② テンキーの「次へ」→ つぎの 欄（{np2["target"]}）・消えたまま（出たり 消えたり しない）')
         pg.locator('#numPad button[data-k=done]').click(); pg.wait_for_timeout(400); np3 = pg.evaluate("() => TengelNumpad.state()"); w3 = pg.evaluate(ST)
         check(not np3['open'] and SHOWN(w3) and w3['box'] == w0['box'], f'「完了」→ テンキーを しまう → もどる（{w3["vis"]}・押せる {w3["hit"]}）')
         pg.evaluate("() => { const f = document.querySelector('#w5Budget'); f.scrollIntoView({ block: 'center' }); f.focus(); }"); pg.wait_for_timeout(300); w4 = pg.evaluate(ST)
@@ -160,10 +160,10 @@ try:
         pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(600)
         pg.locator('#recExportBtn').click(); pg.wait_for_timeout(300)
         pg.evaluate("() => document.querySelector('#recExportText').focus()"); pg.wait_for_timeout(300); r0 = pg.evaluate(ST)
-        check(SHOWN(r0) and r0['act'] == 'recExportText', f'書き出しの 字（readonly）に 入っても 消えない（{r0["act"]} {r0["h"]}）')
+        check(SHOWN(r0) and r0['act'] == 'recExportText', f'書き出しの 字（readonly）に 入っても消えない（{r0["act"]} {r0["h"]}）')
         pg.locator('#recExportBtn').click(); pg.wait_for_timeout(200); pg.evaluate("() => document.activeElement.blur()")
 
-        print('■ ③ 記録を 開いて いる あいだ（予約した レースの 結果の 欄）')
+        print('■ ③ 記録を開いている あいだ（予約したレースの 結果の 欄）')
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(500)
         card = pg.locator('#recCard')
         if card.locator('[data-rsv=redo]').count(): card.locator('[data-rsv=redo]').click(); pg.wait_for_timeout(200)
@@ -177,12 +177,12 @@ try:
         check(row.count() == 1 and not row.locator('.ledit').count() and SHOWN(e0), f'記録タブ：予約レースの 行（閉じて いる）→ 見える（{e0["h"]}）')
         row.locator('.lmain').click(); pg.wait_for_timeout(500); e1 = pg.evaluate(ST)
         has = row.locator('.ledit .rsvf').count() == 1
-        check(has and GONE(e1) and e1['act'] in ('BUTTON', 'BODY') and SAME(e0, e1), f'行を 開く（結果の 欄）→ 欄に 入って いなくても 消える（{e1["act"]}・{e1["vis"]}・場所 同じ {SAME(e0, e1)}）')
+        check(has and GONE(e1) and e1['act'] in ('BUTTON', 'BODY') and SAME(e0, e1), f'行を 開く（結果の 欄）→ 欄に 入っていなくても消える（{e1["act"]}・{e1["vis"]}・場所 同じ {SAME(e0, e1)}）')
         shot(pg, 'v240_3_record')
         fh1 = len(pg.evaluate('window.__fh'))
         f1 = row.locator('.rsvf [data-k=p1]'); f1.click(); pg.wait_for_timeout(250); e2 = pg.evaluate(ST)
         pg.evaluate("() => document.activeElement.blur()"); pg.wait_for_timeout(400); e3 = pg.evaluate(ST)
-        check(GONE(e2) and GONE(e3) and len(pg.evaluate('window.__fh')) == fh1, f'開いた まま 1着の 欄に 入る・出る → 消えた まま（出たり 消えたり しない）')
+        check(GONE(e2) and GONE(e3) and len(pg.evaluate('window.__fh')) == fh1, f'開いた まま 1着の 欄に入る・出る → 消えたまま（出たり 消えたり しない）')
         row.locator('.lmain').click(); pg.wait_for_timeout(500); e4 = pg.evaluate(ST)
         check(not row.locator('.ledit').count() and SHOWN(e4) and SAME(e0, e4), f'行を 閉じる → もどる（{e4["vis"]}・押せる {e4["hit"]}）')
         row.locator('.lmain').click(); pg.wait_for_timeout(500); e5 = pg.evaluate(ST)
@@ -198,7 +198,7 @@ try:
         pg.wait_for_timeout(300); g1 = pg.evaluate(ST)
         pg.evaluate("() => { document.querySelector('#v240box').style.display = 'none'; }"); pg.wait_for_timeout(700); g2 = pg.evaluate(ST)
         pg.evaluate("() => document.querySelector('#v240box').remove()")
-        check(GONE(g1) and SHOWN(g2), f'欄に 入る → 消える・欄の 窓を かくす（フォーカスの 知らせが なくても）→ 0.7秒の うちに もどる（{g1["h"]} → {g2["h"]}・{g2["act"]}）')
+        check(GONE(g1) and SHOWN(g2), f'欄に入る → 消える・欄の 窓を かくす（フォーカスの 知らせが なくても）→ 0.7秒の うちに もどる（{g1["h"]} → {g2["h"]}・{g2["act"]}）')
 
         print('■ ⑦ もどった あとは ふつうに 押せる：推し馬 → 作戦会議（字を 打って 閉じる）')
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(500)

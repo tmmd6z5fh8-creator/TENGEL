@@ -29,7 +29,7 @@ check("id=\"bgOpenBtn\">📝 まとめてデータを作成</button><button clas
 check("${NATIVE ? '<div id=\"smPreview\"></div>' : `" in ui and "if ($('#smPick')) $('#smPick').onclick" in ui and "if ($('#smFile')) $('#smFile').onchange" in ui
       and "if ($('#smParse')) $('#smParse').onclick" in ui and "id=\"smTpl\"" not in ui and 'mother_template.xlsx' not in ui,
       'App Store版は Excel・CSV・貼り付けの 入れ方を 出さない（Web版 だけ）・ひな形の ボタンは なし')
-check("bulk: ['まとめてデータの 作り方', hBulk]" in note and '<b>馬の 人気順</b> で 入れる（馬番じゃ ないよ' in note, '説明（pt_note.js）：まとめてデータの 作り方（着順は 人気順）')
+check("bulk: ['まとめてデータの作り方', hBulk]" in note and '<b>馬の人気順</b>で入れる（馬番じゃないよ' in note, '説明（pt_note.js）：まとめてデータの作り方（着順は 人気順）')
 bp = open('build_pwa.py', encoding='utf8').read(); bi = open('build_ios.py', encoding='utf8').read()
 check("shutil.copy(os.path.join(HERE, 'templates', 'mother_template.xlsx')" not in bp and "files['mother_template.xlsx']" not in bi and os.path.exists('templates/mother_template.xlsx'),
       '入力用の Excel の ひな形は アプリに 入れない（templates/ の ファイルは 残す）')
@@ -37,7 +37,7 @@ check(src.count('HIDEN(J)') >= 14 and "if (HIDEN(J)) return '';      // 第4.249
       and "${noData || fxd ? '' : `<div class=\"zsum\">" in src and "plan.races.some(r => r.J && HIDEN(r.J))" in src,
       'テンゲルデータの ときは ％・数を 出さない（判定・全文・買い目の 行・買い目編集・単勝5連勝：src.html）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v249'); PORT = 8883; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -55,7 +55,7 @@ TODAY = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).strftime('%Y-
 
 
 def infer(m, d):
-    """年の ない 日付（「1018」）の 年：今年。1か月より 先なら 前の 年（pwa_ui.js の bgDate と 同じ）"""
+    """年の ない 日付（「1018」）の 年：今年。1か月より 先なら 前の 年（pwa_ui.js の bgDate と同じ）"""
     t = datetime.date.fromisoformat(TODAY); y = t.year
     if (datetime.date(y, m, d) - t).days > 31: y -= 1
     return f'{y}-{m:02d}-{d:02d}'
@@ -131,17 +131,17 @@ try:
         check(pg.evaluate("TengelLocal.slots.active()") == 1 and N('#result ol.zones > li') == 2, f'テンゲルデータで 判定（推奨 {N("#result ol.zones > li")}本）')
         rt = T('#result') or ''
         check('参考的中率' not in rt and '%' not in rt and '人気→人気率' not in rt and '3連単ゾーン的中' not in rt and 'n=' not in rt,
-              f'判定に ％・参考的中率・人気→人気率・3連単ゾーン的中・n が 出ない（{[w for w in ("参考的中率", "%", "人気→人気率", "3連単ゾーン的中", "n=") if w in rt]}）')
+              f'判定に ％・参考的中率・人気→人気率・3連単ゾーン的中・n が出ない（{[w for w in ("参考的中率", "%", "人気→人気率", "3連単ゾーン的中", "n=") if w in rt]}）')
         check('推奨' in rt and '→' in rt and 'レース判定：A層' in rt and '※人気は配当低めになりやすい' in rt, '推奨ゾーン・レース判定の 区分・3着の 注意（文字）は 出る')
         jt = pg.evaluate("window.__judgeText()") or ''
         check('参考的中率' not in jt and '%' not in jt and '人気→人気率' not in jt and '3連単ゾーン的中' not in jt and '■STEP4' in jt and '理由：' in jt,
               '全文コピーにも ％・参考的中率が ない（理由・区分は ある）')
         pg.locator('#recCard [data-k=radd] button[data-v="馬単"]').click(); pg.wait_for_timeout(300)
-        check(N('#recCard .rline') == 1 and N('#recCard .rline.open') == 1 and N('#recCard .rlpct') == 0, '買い目の 行を 開いても「選んだ馬で ○%」が 出ない')
+        check(N('#recCard .rline') == 1 and N('#recCard .rline.open') == 1 and N('#recCard .rlpct') == 0, '買い目の 行を開いても「選んだ馬で ○%」が 出ない')
         tab(pg, 'win5')
         w5 = T('#w5Races') or ''; ws = T('#w5Sum') or ''
         check(N('#w5Races .w5race[data-i]') == 5 and '1着が入る目安' not in w5 and '%' not in w5 and '当たる目安' not in ws and '点' in ws,
-              f'単勝5連勝：1着が 入る 目安・5レース 全部 当たる 目安（％）が 出ない（{N("#w5Races .w5race[data-i]")}レース・合計「{ws[:30]}」）')
+              f'単勝5連勝：1着が 入る 目安・5レース全部 当たる 目安（％）が 出ない（{N("#w5Races .w5race[data-i]")}レース・合計「{ws[:30]}」）')
         tab(pg, 'set')
         check(N('#zoneCard') == 1 and N('#zoneCard .zr-stat') == 0 and N('#zoneCard .zsum') == 0, '買い目編集：的中の 数・％（zr-stat・zsum）が 出ない')
         # マザーデータ①（60走）を 使う → 前と 同じ（％・数が 出る）
@@ -165,7 +165,7 @@ try:
         pg.evaluate("TengelLocal.slots.setActive(1)"); pg.wait_for_timeout(800); tab(pg, 'judge'); tab(pg, 'set')
 
         # ---- ③ Excel・CSV・貼り付けは なし ----
-        print('■ ③ Excel から 入れる 形は なし')
+        print('■ ③ Excel から入れる 形は なし')
         sm = T('#setMother') or ''
         check(N('#smPick') + N('#smFile') + N('#smText') + N('#smParse') + N('#smTpl') == 0 and 'Excel・CSVファイルを選ぶ' not in sm and 'ひな形' not in sm and '貼り付け' not in sm,
               '設定の マザーデータに Excel・CSV・貼り付け・ひな形の 入れ方が ない')
@@ -177,16 +177,16 @@ try:
               and pg.evaluate("document.querySelector('#bgOpenBtn').nextElementSibling.id") == 'bgHelpBtn', '「📝 まとめてデータを作成」の 隣に「!」')
         pg.locator('#bgHelpBtn').click(); pg.wait_for_timeout(400)
         ht = T('#tgHelp') or ''
-        check(N('#tgHelp[data-kind=bulk]') == 1 and 'まとめてデータの 作り方' in ht and '人気順' in ht and '200レース' in ht and 'テンゲルデータには 入れられないよ' in ht,
-              '「!」→ まとめてデータの 作り方（人気順・200レース・テンゲルデータには 入れられない）')
+        check(N('#tgHelp[data-kind=bulk]') == 1 and 'まとめてデータの作り方' in ht and '人気順' in ht and '200レース' in ht and 'テンゲルデータには入れられないよ' in ht,
+              '「!」→ まとめてデータの作り方（人気順・200レース・テンゲルデータには入れられない）')
         pg.locator('#tgHelp .pnx').click(); pg.wait_for_timeout(300)
         check(N('#tgHelp') == 0, '説明を 閉じる')
 
         # ---- ① 表 ----
         print('■ ① まとめてデータを作成（表）')
         pg.locator('#bgOpenBtn').click(); pg.wait_for_timeout(500)
-        check(N('#bgSheet') == 1 and '着順は 馬番じゃなく、馬の 人気順で 打ち込んでね！' in (T('#bgSheet .bgnote') or '') and N('#bgBody tr.bgrow') == 10 and (T('#bgPgl') or '') == '1／1ページ',
-              '開く → 上に「着順は 馬番じゃなく、馬の 人気順で 打ち込んでね！」・1ページ 10行')
+        check(N('#bgSheet') == 1 and '着順は馬番じゃなく、馬の人気順で打ち込んでね！' in (T('#bgSheet .bgnote') or '') and N('#bgBody tr.bgrow') == 10 and (T('#bgPgl') or '') == '1／1ページ',
+              '開く → 上に「着順は馬番じゃなく、馬の人気順で打ち込んでね！」・1ページ 10行')
         cols = pg.evaluate("[...document.querySelectorAll('#bgBody thead th')].map(t => t.innerText.replace(/\\s+/g, ''))")
         check(cols[:11] == ['No.', '日付', 'R', '馬場', '距離', '頭数', '単勝1位', '3連単1位', '1着（人気）', '2着（人気）', '3着（人気）'], f'列：日付・R・馬場・距離・頭数・単勝1位・3連単1位・着順（人気）…（{cols[:11]}）')
         hs = pg.evaluate("[...document.querySelectorAll('#bgBody input, #bgBody select')].slice(0, 15).map(e => Math.round(e.getBoundingClientRect().height))")
@@ -218,15 +218,15 @@ try:
         ph2 = pg.evaluate("[3, 4].map(i => ['d', 'r'].map(k => document.querySelector(`#bgBody [data-i=\"${i}\"][data-k=${k}]`).placeholder).concat(document.querySelector(`#bgBody [data-i=\"${i}\"][data-k=b] option`).textContent))")
         check(ph2 == [['↑' + SHOW18, '↑4', '↑良'], ['', '', '—']], f'うすい 字は 次に 打つ 空の 行 まで（その 下の 空の 行は 何も 出さない：{ph2}）')
         er = T('#bgErr') or ''
-        check('3行目：着順（1〜頭数の 人気）' in er and N('#bgBody tr.bgrow[data-i="2"] .bad') == 1 and N('#bgBody tr.bgrow[data-i="2"] [data-k=p1].bad') == 1, f'赤い 行の わけ（{er.strip()[:40]}）')
-        check('まとめてデータをこれで作成する（2レース）' in (T('#bgFoot [data-bg=make]') or '') and '赤い 行 1つ' in (T('#bgSum') or ''), '「まとめてデータをこれで作成する（2レース）」・赤い 行 1つ')
+        check('3行目：着順（1〜頭数の人気）' in er and N('#bgBody tr.bgrow[data-i="2"] .bad') == 1 and N('#bgBody tr.bgrow[data-i="2"] [data-k=p1].bad') == 1, f'赤い 行の わけ（{er.strip()[:40]}）')
+        check('まとめてデータをこれで作成する（2レース）' in (T('#bgFoot [data-bg=make]') or '') and '赤い行 1つ' in (T('#bgSum') or ''), '「まとめてデータをこれで作成する（2レース）」・赤い行 1つ')
         # ページ：➕で 20ページまで（DOM は 10行 だけ）
         for _ in range(19): pg.locator('#bgBody [data-bg=add]').click(); pg.wait_for_timeout(60)
         check((T('#bgPgl') or '') == '20／20ページ' and N('#bgBody tr.bgrow') == 10 and pg.evaluate("document.querySelector('#bgBody tr.bgrow').dataset.i") == '190'
               and pg.evaluate("document.querySelector('#bgBody [data-bg=add]').disabled") and '20ページまで' in (T('#bgBody [data-bg=add]') or ''),
-              f'➕で 20ページ（200レース）まで・見せるのは 今の ページの 10行 だけ（{T("#bgPgl")}）')
+              f'➕で20ページ（200レース）まで・見せるのは 今の ページの 10行 だけ（{T("#bgPgl")}）')
         pg.locator('#bgBody [data-bg=prev]').click(); pg.wait_for_timeout(100)
-        check((T('#bgPgl') or '') == '19／20ページ', '◀ で 前の ページ')
+        check((T('#bgPgl') or '') == '19／20ページ', '◀ で 前のページ')
         # 下書き：閉じて 開いても 残る（空の ページは 1ページに）
         pg.locator('#bgSheet .mdx').click(); pg.wait_for_timeout(300)
         check(N('#bgSheet') == 0 and '（下書き 3レース）' in (T('#bgOpenBtn') or '') and '（下書き 3レース）' in (T('#mdBulkBtn') or ''), f'閉じると ボタンに「（下書き 3レース）」（{T("#bgOpenBtn")}）')
@@ -236,7 +236,7 @@ try:
         # 作成 → 入れる 先
         pg.locator('#bgFoot [data-bg=make]').click(); pg.wait_for_timeout(300)
         pk = pg.evaluate("[...document.querySelectorAll('#bgPickBox .bgpl .btn')].map(b => [b.disabled, b.dataset.bgn || '', b.innerText.replace(/\\s+/g, ' ').trim()])")
-        check(len(pk) == 4 and pk[0][0] and 'テンゲルデータには 入れられないよ' in pk[0][2] and not pk[1][0] and pk[1][1] == '2' and pk[2][0] and '🔒' in pk[2][2] and pk[3][0] and '🔒' in pk[3][2],
+        check(len(pk) == 4 and pk[0][0] and 'テンゲルデータには入れられないよ' in pk[0][2] and not pk[1][0] and pk[1][1] == '2' and pk[2][0] and '🔒' in pk[2][2] and pk[3][0] and '🔒' in pk[3][2],
               f'入れる 先：テンゲルデータは だめ・マザーデータ①・②③は 🔒（{[x[2][:16] for x in pk]}）')
         pg.locator('#bgPickBox [data-bgn="2"]').click(); pg.wait_for_timeout(800)
         r2 = pg.evaluate("TengelLocal.slots.rows(2).filter(r => r.date === " + json.dumps(D18) + ").sort((a, b) => a.r - b.r).map(r => [r.r, r.baba, r.dist, r.n, r.tan1, r.s1, r.p1, r.p2, r.p3, r.umatanPay, r.src, r.cnt])")
@@ -244,11 +244,11 @@ try:
               f'マザーデータ①に 2レース（R・馬場の 引きつぎ・着順（人気）・払戻：{r2}）')
         left = pg.evaluate("JSON.parse(localStorage.getItem('tengel.bulkgrid')).rows")
         check(N('#bgSheet') == 1 and len(left) == 1 and left[0]['d'] == SHOW18 and left[0]['r'] == '3' and left[0]['b'] == '良' and left[0]['p1'] == '15',
-              f'入れた 行は 下書きから 外す・赤い 行は 残る（引きついで いた 日付・R・馬場を 書く：{[left[0][k] for k in ("d", "r", "b", "p1")]}）')
+              f'入れた行は 下書きから 外す・赤い行は 残る（引きついで いた 日付・R・馬場を 書く：{[left[0][k] for k in ("d", "r", "b", "p1")]}）')
         # 赤い 行を 直して 入れる → 空に なったら 閉じる
         cell(0, 'p1').fill('5'); pg.wait_for_timeout(150)
         pg.locator('#bgFoot [data-bg=make]').click(); pg.wait_for_timeout(300)      # 欄に いる まま 押す（欄を 離れた 時の 書きかえで ボタンが 入れかわらない）
-        check(N('#bgPickBox .bgpl') == 1, '打った すぐ あとに「まとめてデータをこれで作成する」を 押しても 1回で 開く')
+        check(N('#bgPickBox .bgpl') == 1, '打った すぐ あとに「まとめてデータをこれで作成する」を押しても 1回で 開く')
         press('#bgPickBox [data-bgn="2"]'); pg.wait_for_timeout(800)
         check(N('#bgSheet') == 0 and pg.evaluate("TengelLocal.slots.rows(2).filter(r => r.date === " + json.dumps(D18) + ").length") == 3 and pg.evaluate("localStorage.getItem('tengel.bulkgrid')") is None
               and (T('#bgOpenBtn') or '').strip() == '📝 まとめてデータを作成', '直して 入れると 下書きは 空・表は 閉じる')
@@ -262,18 +262,18 @@ try:
             press(f'#bgPickBox [data-bgdo={mode}]'); pg.wait_for_timeout(800)
             return a, pg.evaluate("TengelLocal.slots.rows(2).filter(r => r.date === " + json.dumps(D18) + ").sort((a, b) => a.r - b.r).map(r => [r.r, r.s1, r.p3])")
         a1, x1 = again('99.9', 'skip')
-        check('同じ 日付・R の レースが 1走 もう 入って いるよ' in a1 and x1 == [[1, 15.2, 2], [2, 33.8, 5], [3, 61.0, None], [9, 41.0, 1]] and N('#bgSheet') == 0,
-              f'もう ある レース → 「とばす」：前の まま・新しい レースだけ 入る（{x1}）')
+        check('同じ日付・Rのレースが 1走 もう入っているよ' in a1 and x1 == [[1, 15.2, 2], [2, 33.8, 5], [3, 61.0, None], [9, 41.0, 1]] and N('#bgSheet') == 0,
+              f'もう ある レース → 「とばす」：前のまま・新しい レースだけ 入る（{x1}）')
         a2, x2 = again('20.5', 'over')
-        check('2走' in a2 and x2 == [[1, 20.5, None], [2, 33.8, 5], [3, 61.0, None], [9, 41.0, 1]], f'「上書きする」：同じ 日付・R の レースを 入れ替える（{x2}）')
+        check('2走' in a2 and x2 == [[1, 20.5, None], [2, 33.8, 5], [3, 61.0, None], [9, 41.0, 1]], f'「上書きする」：同じ日付・Rのレースを入れ替える（{x2}）')
         # 下書きを 消す
         pg.locator('#bgOpenBtn').click(); pg.wait_for_timeout(400); put(0, {'d': '1101', 'r': '16'}); put(1, {'dist': '1000'}); pg.wait_for_timeout(200)
         r16 = pg.evaluate("[document.querySelector('#bgBody [data-i=\"1\"][data-k=r]').placeholder, (document.querySelector('#bgErr') || {}).innerText || '']")
-        check(r16[0] == '' and '2行目：' in r16[1] and 'R（1〜16）' in r16[1], f'16R の 次の 行は R を 引きつがない（R を 打ってね：{r16[0]!r}・{r16[1][:40]}）')
+        check(r16[0] == '' and '2行目：' in r16[1] and 'R（1〜16）' in r16[1], f'16Rの 次の 行は Rを 引きつがない（R を 打ってね：{r16[0]!r}・{r16[1][:40]}）')
         pg.locator('#bgFoot [data-bg=reset]').click(); pg.locator('#bgFoot [data-bg=reset]').click(); pg.wait_for_timeout(300)
         check(pg.evaluate("localStorage.getItem('tengel.bulkgrid')") is None and pg.evaluate("document.querySelector('#bgBody [data-i=\"0\"][data-k=d]').value") == '', '「下書きを消す」（2回 押す）')
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
-        check(N('#bgSheet') == 0, 'Esc で 閉じる')
+        check(N('#bgSheet') == 0, 'Esc で閉じる')
         # マザーデータ①の 編集の「まとめてデータを作成（表）」からも 開く（入れる 先の 候補は その 枠）
         pg.locator('#mdBulkBtn').click(); pg.wait_for_timeout(400); put(0, {'d': '1101', 'r': '1', 'b': '良', 'dist': '1000', 'n': '9', 't1': '1.5', 's1': '9.9', 'p1': '1', 'p2': '2'})
         pg.locator('#bgFoot [data-bg=make]').click(); pg.wait_for_timeout(300)

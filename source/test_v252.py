@@ -24,16 +24,16 @@ rd = lambda p: open(p, encoding='utf8').read()
 src, note, tgt, man, bm, sa = rd('src.html'), rd('pt_note.js'), rd('app_target.py'), rd('manual/content_app.html'), rd('manual/build_manual.py'), rd('manual/tools/shots_app.py')
 print('■ ファイル')
 check('const W5NTF_M = [5, 10, 15, 20, 30, 45, 60, 90, 120], W5NTF_DEF = 15;' in src and 'function w5NtfAt(date, start, ntf)' in src and 'function w5NtfChanged(save, el)' in src
-      and "ntf: w5NtfNorm(w.ntf) } };" in src and src.count('+ w5NtfHTML(') == 2, '単勝5連勝の 予約（src.html）：お知らせの 時刻の 欄（予約の 前と 予約済み）・記録の rsv.ntf')
+      and "ntf: w5NtfNorm(w.ntf) } };" in src and src.count('+ w5NtfHTML(') == 2, '単勝5連勝の 予約（src.html）：お知らせの時刻の 欄（予約の 前と 予約済み）・記録の rsv.ntf')
 check("at: w5FireAt(b), title: '結果を確認しよう！'" in src and "fa = w5FireAt(b), off = w5NtfNorm(b.rsv && b.rsv.ntf).off" in src and 'n5 = w5Pending().filter(b => w5FireAt(b)).length' in src,
       'お知らせ（syncNotify）・結果待ちの 一覧・設定の 数は 選んだ 時刻')
 check(re.search(r"\('WIN5', '単勝5連勝', \d+\)", tgt) is not None, 'App Store版の 言いかえの 数（WIN5：第4.252版 58 → 第4.254版 61 …）')
-check('「<b>🔔 結果確認のお知らせ</b>」で お知らせの 時刻を 選べるよ' in note and "t: '1着に <b>大穴 以上</b>（7番人気〜）が 1つでも（中穴が 何個 あっても こっち）'" in note and '発走の 15分後に お知らせ）' not in note,
-      '使い方（pt_note.js）：お知らせの 時刻を 選べる・神様極的中は 大穴 以上')
+check('「<b>🔔 結果確認のお知らせ</b>」でお知らせの時刻を選べるよ' in note and "t: '1着に<b>大穴以上</b>（7番人気〜）が1つでも（中穴が何個あってもこっち）'" in note and '発走の15分後に お知らせ）' not in note,
+      '使い方（pt_note.js）：お知らせの時刻を選べる・神様極的中は 大穴以上')
 check('<span class="ui alt">🔔 結果確認のお知らせ</span>で選べるよ' in man and '<td>大穴以上（7番人気〜）が1つでも（中穴がいくつあってもこっち）</td>' in man and '<b>結果確認のお知らせ</b><span>' in man
-      and "[('.w5ntf',), ('[data-w5act=reserve]',)]" in bm and "['.w5ntf', '[data-w5act=reserve]']" in sa, '説明書：お知らせの 時刻・神様極的中は 大穴以上・写真の 印（.w5ntf）')
+      and "[('.w5ntf',), ('[data-w5act=reserve]',)]" in bm and "['.w5ntf', '[data-w5act=reserve]']" in sa, '説明書：お知らせの時刻・神様極的中は 大穴以上・写真の 印（.w5ntf）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v252'); PORT = 8893; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -112,10 +112,10 @@ try:
         opts = pg.evaluate("[...document.querySelectorAll('#w5ResCard #w5Ntf option')].map(o => [o.value, o.textContent])")
         check(N('#w5ResCard .w5ntf') == 1 and [o[0] for o in opts] == ['5', '10', '15', '20', '30', '45', '60', '90', '120', 't', 'off']
               and [o[1] for o in opts][:9] == [f'最後の発走の{x}後' for x in ('5分', '10分', '15分', '20分', '30分', '45分', '1時間', '1時間30分', '2時間')] and opts[9][1] == '時刻を指定する' and opts[10][1] == 'お知らせしない',
-              f'予約の 欄に「🔔 結果確認のお知らせ」（最後の 発走の 5分〜2時間後・時刻を指定する・お知らせしない：{[o[1] for o in opts]}）')
+              f'予約の欄に「🔔 結果確認のお知らせ」（最後の発走の5分〜2時間後・時刻を指定する・お知らせしない：{[o[1] for o in opts]}）')
         nt = T('#w5NtfNote') or ''
         check(pg.evaluate("document.querySelector('#w5Ntf').value") == '15' and pg.evaluate("document.querySelector('#w5NtfT').hidden") and '最後の発走 15:40 → 15:55にお知らせするよ' in nt,
-              f'初めは 最後の 発走の 15分後（{nt!r}）・時計の 欄は かくれて いる')
+              f'初めは最後の発走の15分後（{nt!r}）・時計の 欄は かくれている')
         lab = pg.evaluate("(() => { const r = document.querySelector('.w5ntf').getBoundingClientRect(), c = document.querySelector('#w5ResCard').getBoundingClientRect(), s = document.querySelector('#w5Ntf').getBoundingClientRect(), bt = document.querySelector('#w5ResCard [data-w5act=reserve]').getBoundingClientRect(); return { inCard: r.left >= c.left && r.right <= c.right + 0.5, sel: s.width, above: r.bottom <= bt.top, h: s.height }; })()")
         check(lab['inCard'] and lab['sel'] >= 200 and lab['above'] and lab['h'] >= 36, f'欄は カードの 中・選ぶ 欄は 広く・「買い目を予約」の 上（{lab}）')
         pick('30')
@@ -133,7 +133,7 @@ try:
         check(len(it) == 1 and it[0]['at'] == ms(D1, '16:10') and it[0]['body'].startswith('単勝5連勝（'), f'お知らせは 16:10（日本時間：{it}）')
         check('🔔 16:10にお知らせするよ' in tt, f'知らせ「🔔 16:10にお知らせするよ」（{tt!r}）')
 
-        print('■ ③ 予約した 後も 変えられる（第4.254版：予約すると 予約の 欄は 新しく なる → 下の「WIN5の記録」の「結果を入れる」の 欄で）')
+        print('■ ③ 予約した 後も 変えられる（第4.254版：予約すると 予約の 欄は 新しく なる → 下の「WIN5の記録」の「結果を入れる」の欄で）')
         # 第4.254版（まさちゃん 2026/11/30 13:40「一度単勝5連勝の買い目を予約したら単勝5連勝は、新しくなるようにして！」）：ページの 予約の 欄は 新しい 単勝5連勝（選び方 30分後は 引きつぐ）
         check('予約済み' not in (T('#w5ResCard') or '') and N('#w5ResCard .w5ntf') == 1 and pg.evaluate("document.querySelector('#w5Ntf').value") == '30' and LS().get('id') is None,
               '予約すると 予約の 欄は 新しい 単勝5連勝（お知らせの 選び方 30分後は 引きつぐ）')
@@ -141,17 +141,17 @@ try:
         calm(); pg.locator(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)
         rf = f'#w5ListCard .w5f[data-id="{rid}"]'
         check(N(rf + f' .w5ntf[data-rid="{rid}"] #{RK}') == 1 and pg.evaluate(f"document.querySelector('#{RK}').value") == '30' and '15:40 → 16:10にお知らせするよ' in (T(f'#{RK}Note') or ''),
-              '「WIN5の記録」の「結果を入れる」の 欄にも お知らせの 時刻（30分後・16:10）')
+              '「WIN5の記録」の「結果を入れる」の 欄にも お知らせの時刻（30分後・16:10）')
         pick('t', 1300, RK)
         check(not pg.evaluate(f"document.querySelector('#{RK}T').hidden") and pg.evaluate(f"document.querySelector('#{RK}T').value") == '16:10' and REC(rid)['rsv']['ntf'] == {'t': '16:10'} and ITEMS(rid)[0]['at'] == ms(D1, '16:10'),
-              f'「時刻を指定する」→ 時計の 欄（前の 時刻 16:10 から）・記録も {REC(rid)["rsv"].get("ntf")}')
+              f'「時刻を指定する」→ 時計の 欄（前の 時刻 16:10から）・記録も {REC(rid)["rsv"].get("ntf")}')
         settime('17:05', 1400, RK)
         tt = TOAST()
         check(REC(rid)['rsv']['ntf'] == {'t': '17:05'} and ITEMS(rid)[0]['at'] == ms(D1, '17:05') and '🔔 お知らせを17:05にしたよ' in tt and (T(f'#{RK}Note') or '') == '17:05にお知らせするよ（最後の発走 15:40）',
-              f'時刻を 17:05 に → すぐ 記録と お知らせ（{tt!r}）')
+              f'時刻を 17:05に → すぐ 記録と お知らせ（{tt!r}）')
         pg.evaluate(f"() => {{ const t = document.querySelector('#{RK}T'); t.value = '17:20'; t.dispatchEvent(new Event('input', {{ bubbles: true }})); }}"); pg.wait_for_timeout(300)      # 打って いる 途中（input だけ）
         mid = REC(rid)['rsv']['ntf']; pg.wait_for_timeout(1300)
-        check(mid == {'t': '17:05'} and REC(rid)['rsv']['ntf'] == {'t': '17:20'} and ITEMS(rid)[0]['at'] == ms(D1, '17:20'), f'時計の 欄に 打って いる 間は 少し 待って 書く（{mid} → {REC(rid)["rsv"]["ntf"]}）')
+        check(mid == {'t': '17:05'} and REC(rid)['rsv']['ntf'] == {'t': '17:20'} and ITEMS(rid)[0]['at'] == ms(D1, '17:20'), f'時計の 欄に 打っている間は 少し 待って 書く（{mid} → {REC(rid)["rsv"]["ntf"]}）')
         calm(); pick('off', 1300, RK)
         tt = TOAST()
         check(REC(rid)['rsv']['ntf'] == {'off': True} and not ITEMS(rid) and '🔕 この単勝5連勝のお知らせはしないよ' in tt and 'お知らせはしないよ' in (T(f'#{RK}Note') or '') and (T('#rsvBtn .rvn') or '') == '1',
@@ -165,7 +165,7 @@ try:
         pg.locator('#rsvBtn').click(); pg.wait_for_timeout(500)
         check('最後の発走 15:40（お知らせ 17:40）' in (T(cd + ' .rvm') or ''), f'結果待ちの 一覧：「（お知らせ 17:40）」（{T(cd + " .rvm")!r}）')
         pg.locator('#rsvOv [data-rv=close]').click(); pg.wait_for_timeout(300)
-        check(LS().get('ntf') == {'m': 30} and pg.evaluate("document.querySelector('#w5Ntf').value") == '30', '記録の 欄で 変えても 新しい 単勝5連勝の 選び方（30分後）は そのまま')
+        check(LS().get('ntf') == {'m': 30} and pg.evaluate("document.querySelector('#w5Ntf').value") == '30', '記録の 欄で 変えても 新しい 単勝5連勝の 選び方（30分後）はそのまま')
         tab('set')
         sn = T('#setNotify') or ''
         check('（単勝5連勝は予約の欄で選んだ時刻）' in sn and 'お知らせを待っている単勝5連勝：1件' in sn, f'設定の「結果確認のお知らせ」（{sn[:160]!r}）')
@@ -173,7 +173,7 @@ try:
         if not N(f'#{RK}'): calm(); pg.locator(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)
         check(pg.evaluate(f"document.querySelector('#{RK}').value") == '120', 'タブを 行き来しても 2時間後の まま')
 
-        print('■ ④ 結果を 決めたら 欄は 出さない')
+        print('■ ④ 結果を決めたら 欄は 出さない')
         fb = f'#w5ListCard .w5f[data-id="{rid}"]'
         if not N(fb): pg.locator(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)      # 第4.254版：③で もう 開いて いる（もう 1回 押すと 閉じる）
         picks = [x['picks'] for x in REC(rid)['races']]
@@ -181,14 +181,14 @@ try:
         calm(); pg.locator(fb + ' [data-w5act=decide]').click(); pg.wait_for_timeout(1400)
         if N('#fxOv'): pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(400)
         check(REC(rid)['rsv']['state'] == 'done' and not ITEMS(rid) and N('#w5ListCard .w5ntf') == 0 and REC(rid)['rsv']['ntf'] == {'m': 120},
-              '結果を 決めた → お知らせは 消える・記録の 欄に お知らせの 欄は 出さない（記録の ntf は のこる）')
+              '結果を決めた → お知らせは 消える・記録の 欄に お知らせの 欄は 出さない（記録の ntf は のこる）')
 
         print('■ ⑤ 新しい WIN5・発走時刻が ない・前の 版の 予約・0時を こえる・過ぎた 時刻')
         b1 = pg.locator('#w5ResCard [data-w5act=new]'); calm(); b1.click(); pg.wait_for_timeout(200); pg.locator('#w5ResCard [data-w5act=new]').click(); pg.wait_for_timeout(700)
         check(LS().get('ntf') == {'m': 30} and LS().get('id') is None and pg.evaluate("document.querySelector('#w5Ntf').value") == '30'
-              and '5レースに発走時刻が入っていないので' in (T('#w5NtfNote') or ''), f'新しい WIN5 にも 30分後を 引きつぐ・5レースが ない ときは 知らせる（{T("#w5NtfNote")!r}）')
+              and '5レースに発走時刻が入っていないので' in (T('#w5NtfNote') or ''), f'新しい WIN5 にも 30分後を 引きつぐ・5レースが ないときは 知らせる（{T("#w5NtfNote")!r}）')
         def scene(w5, wait=900):
-            """作業中の 単勝5連勝（tengel.win5）を 入れて 開き直す（アプリの 中身には さわらない）"""
+            """作業中の 単勝5連勝（tengel.win5）を入れて 開き直す（アプリの 中身には さわらない）"""
             pg.evaluate("(w) => localStorage.setItem('tengel.win5', w)", json.dumps(w5, ensure_ascii=False))
             pg.reload(); pg.wait_for_timeout(1800); gate(pg); pg.wait_for_timeout(500); pg.evaluate("TengelFx.set({ effects: false })"); tab('win5'); pg.wait_for_timeout(wait)
         W5NS = dict(W5, ntf={'m': 120}, races=[{"form": f, "sel": None, "win": "", "picks": None, "man": None} for f in NOSTART])
@@ -197,7 +197,7 @@ try:
               '5レースに 発走時刻が ない → 「時刻を指定する」で 選べる')
         pick('t', 400)
         check(not pg.evaluate("document.querySelector('#w5NtfT').hidden") and pg.evaluate("document.querySelector('#w5NtfT').value") == '' and 'お知らせの時刻を選んでね' in (T('#w5NtfNote') or '') and LS().get('ntf') == {'m': 120},
-              '時刻を 選ぶ まで「お知らせの時刻を選んでね」（覚えて いる 選び方は そのまま）')
+              '時刻を 選ぶ まで「お知らせの時刻を選んでね」（覚えている 選び方は そのまま）')
         settime('18:30', 500)
         check(LS().get('ntf') == {'t': '18:30'} and (T('#w5NtfNote') or '').startswith('18:30にお知らせするよ'), f'18:30 → 覚える（{T("#w5NtfNote")!r}）')
         calm(); pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1300)
@@ -214,7 +214,7 @@ try:
                'rsv': {'state': 'reserved', 'at': '2026-11-29T00:00:00.000Z', 'start': '15:40'}, 'createdAt': '2026-11-29T00:00:00.000Z', 'updatedAt': '2026-11-29T00:00:00.000Z'}
         pg.evaluate("(d) => TengelLocal.putBets([d])", old); pg.wait_for_timeout(900)
         pg.evaluate("window.syncNotify()"); pg.wait_for_timeout(500)
-        check(ITEMS(old['id']) and ITEMS(old['id'])[0]['at'] == ms(D2, '15:55'), f'前の 版の 予約（ntf なし）は 15分後（{ITEMS(old["id"])}）')
+        check(ITEMS(old['id']) and ITEMS(old['id'])[0]['at'] == ms(D2, '15:55'), f'前の 版の 予約（ntf なし）は15分後（{ITEMS(old["id"])}）')
         pg.locator('#rsvBtn').click(); pg.wait_for_timeout(500)
         check('最後の発走 15:40（お知らせ 15:55）' in (T(f'#rsvOv [data-w5id="{old["id"]}"] .rvm') or ''), '結果待ちの 一覧も 15:55')
         pg.locator('#rsvOv [data-rv=close]').click(); pg.wait_for_timeout(300)
@@ -231,14 +231,14 @@ try:
         check(f'最後の発走 23:30 → {d2.month}/{d2.day} 00:30にお知らせするよ' in nt, f'0時を こえる 時刻は 日付つき（{nt!r}）')
         # おかしな 値は 15分後
         scene(dict(W5, ntf={'m': 7}))
-        check(pg.evaluate("document.querySelector('#w5Ntf').value") == '15' and '15:40 → 15:55にお知らせするよ' in (T('#w5NtfNote') or ''), 'おかしな 値（7分）は 15分後')
+        check(pg.evaluate("document.querySelector('#w5Ntf').value") == '15' and '15:40 → 15:55にお知らせするよ' in (T('#w5NtfNote') or ''), 'おかしな 値（7分）は15分後')
         # 過ぎた 日・最後の 発走より 前の 時刻
         scene(dict(W5, date='2020-01-05', ntf={'t': '12:00'}))
         nt = T('#w5NtfNote') or ''
         check(pg.evaluate("document.querySelector('#w5Ntf').value") == 't' and pg.evaluate("document.querySelector('#w5NtfT').value") == '12:00' and not pg.evaluate("document.querySelector('#w5NtfT').hidden")
-              and nt.startswith('12:00にお知らせするよ（最後の発走 15:40 より前の時刻だよ）') and 'もう過ぎた時刻なので、お知らせは出ないよ' in nt, f'過ぎた 日・最後の 発走より 前の 時刻の 知らせ（{nt!r}）')
+              and nt.startswith('12:00にお知らせするよ（最後の発走 15:40より前の時刻だよ）') and 'もう過ぎた時刻なので、お知らせは出ないよ' in nt, f'過ぎた 日・最後の発走より前の 時刻の 知らせ（{nt!r}）')
 
-        print('■ ⑥ 演出：大穴 以上が いちばん 強い')
+        print('■ ⑥ 演出：大穴以上が いちばん強い')
         pg.evaluate("""(() => { const F = window.TengelFx; window.__fxs = []; F.set({ effects: true }); F.show = s => { window.__fxs.push(JSON.parse(JSON.stringify(s))); return s.force; }; })()""")
         now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
         CASES = [('中穴 4つ ＋ 超大穴', [4, 5, 6, 4, 11], 'gk'), ('中穴 2つ ＋ 大穴', [4, 5, 7, 1, 2], 'gk'), ('中穴 4つ ＋ 13番人気（16頭の ④）', [4, 5, 6, 13, 4], 'gk'),
@@ -262,8 +262,8 @@ try:
         print('■ ⑦ 使い方（「!」）')
         calm(); pg.locator('#w5Help').click(); pg.wait_for_timeout(500)
         ht = T('#tgHelp') or ''
-        check('「🔔 結果確認のお知らせ」で お知らせの 時刻を 選べるよ' in ht and '時刻を指定する' in ht and 'お知らせしない' in ht and '大穴 以上（7番人気〜）が 1つでも（中穴が 何個 あっても こっち）' in ht,
-              '「!」の 使い方：お知らせの 時刻を 選べる・神様極的中は 大穴 以上')
+        check('「🔔 結果確認のお知らせ」でお知らせの時刻を選べるよ' in ht and '時刻を指定する' in ht and 'お知らせしない' in ht and '大穴以上（7番人気〜）が1つでも（中穴が何個あってもこっち）' in ht,
+              '「!」の 使い方：お知らせの時刻を選べる・神様極的中は 大穴以上')
         pg.locator('#tgHelp .pnx').click(); pg.wait_for_timeout(300)
 
         print('■ ⑧ 推し馬・思い出フィギュアの 鍵（はじめの 1回で 解放）')
@@ -279,7 +279,7 @@ try:
         TQ = lambda: q.evaluate("(() => { const t = document.querySelector('#toast'); return t && !t.hidden ? t.textContent : ''; })()")
         OV = "(() => { const o = document.getElementById('firstOv'); return o ? { k: o.dataset.k, t: o.innerText, plan: !!(window.TCPlan && TCPlan.isOpen()), fig: !!window.FigApp } : null; })()"
         o0, f0 = q.evaluate(LK, 'oshiFab'), q.evaluate(LK, 'figFab')
-        check(o0['lk'] and f0['lk'] and o0['c'] == '"🔒"' and f0['c'] == '"🔒"' and 'まだ 使えないよ' in o0['aria'] and 'まだ 使えないよ' in f0['aria'] and not o0['bell'] and FST() is None,
+        check(o0['lk'] and f0['lk'] and o0['c'] == '"🔒"' and f0['c'] == '"🔒"' and 'まだ使えないよ' in o0['aria'] and 'まだ使えないよ' in f0['aria'] and not o0['bell'] and FST() is None,
               f'初めは 推し馬・思い出フィギュアに 🔒（{o0["c"]}・{f0["c"]}・しるし {FST()}）')
         lkpos = q.evaluate("(() => { const b = document.getElementById('oshiFab'), i = b.querySelector('.fabi').getBoundingClientRect(), r = b.getBoundingClientRect(), s = getComputedStyle(b, '::before'); return { right: r.right - parseFloat(s.right), iright: i.right, fs: parseFloat(s.fontSize), fd: i.width }; })()")
         check(abs(lkpos['right'] - lkpos['iright']) <= 1.5 and lkpos['fs'] >= 15, f'🔒 は 丸の 右上（TENGERカードバトルの 鍵と 同じ 形：{lkpos}）')
@@ -303,23 +303,23 @@ try:
         check(q.evaluate("!!document.querySelector('#tcPlan .fm [data-f=name]')"), '「やりたいレースを予約する」→ 作戦会議の 予約の 入力')
         q.locator('#tcPlan [data-p=cancel]').click(); q.wait_for_timeout(500)
         pl = q.evaluate("(() => { const r = document.querySelector('#tcPlan'); return { ob: (r.querySelector('.oboard') || {}).innerText || '', lk: !!r.querySelector('.oboard.olk'), add: !!r.querySelector('.oboard [data-p=oadd]'), pj: [...r.querySelectorAll('.pj button')].map(b => b.innerText) }; })()")
-        check(pl['lk'] and not pl['add'] and '🔒 推し馬' in pl['ob'] and '1回 予約すると、推し馬が 解放されるよ' in pl['ob'] and any('🔒 推し馬' in x for x in pl['pj']),
+        check(pl['lk'] and not pl['add'] and '🔒 推し馬' in pl['ob'] and '1回予約すると、推し馬が解放されるよ' in pl['ob'] and any('🔒 推し馬' in x for x in pl['pj']),
               f'作戦会議の 中の 推し馬の 欄も 鍵（登録は 出ない・行き先の 札 {pl["pj"]}）')
         q.locator('#tcPlan [data-p=add]').click(); q.wait_for_timeout(400)
         q.locator('#tcPlan [data-f=name]').fill('テンゲル特別'); q.locator('#tcPlan [data-f=time]').fill('20:15')
         q.locator('#tcPlan [data-p=save]').click(); q.wait_for_timeout(800)
         pl2 = q.evaluate("(() => { const r = document.querySelector('#tcPlan'); return { ob: (r.querySelector('.oboard') || {}).innerText || '', lk: !!r.querySelector('.oboard.olk'), add: !!r.querySelector('.oboard [data-p=oadd]'), pj: [...r.querySelectorAll('.pj button')].map(b => b.innerText) }; })()")
-        check(not pl2['lk'] and pl2['add'] and '🔓 推し馬が 解放されたよ！' in pl2['ob'] and any('🐴 推し馬 0/25' in x for x in pl2['pj']) and bool(FST()) and bool(FST().get('oshi')),
-              f'やりたい レースを 予約 → その 場で 推し馬が 解放（「🔓 解放されたよ」・しるし {FST()}）')
+        check(not pl2['lk'] and pl2['add'] and '🔓 推し馬が解放されたよ！' in pl2['ob'] and any('🐴 推し馬 0/25' in x for x in pl2['pj']) and bool(FST()) and bool(FST().get('oshi')),
+              f'やりたいレースを予約 → その 場で 推し馬が解放（「🔓 解放されたよ」・しるし {FST()}）')
         check(not q.evaluate(LK, 'oshiFab')['lk'], '推し馬の 丸の 🔒 が 消える')
         q.wait_for_timeout(2200)
-        check('解放' not in TQ(), f'作戦会議を 開いて いる 間は 下の 黒い 札（作戦会議の 下に かくれる）を 出さない（{TQ()!r}）')
+        check('解放' not in TQ(), f'作戦会議を 開いている間は 下の 黒い 札（作戦会議の 下に かくれる）を 出さない（{TQ()!r}）')
         q.locator('#tcPlan [data-p=del]').click(); q.wait_for_timeout(200); q.locator('#tcPlan [data-p=del]').click(); q.wait_for_timeout(500)
         q.locator('#tcPlan [data-p=close]').click(); q.wait_for_timeout(500)
         check(q.evaluate("(JSON.parse(localStorage.getItem('tengel.plan') || '{}').races || []).length") == 0 and not q.evaluate(LK, 'oshiFab')['lk'], 'レースを 消しても 解放の まま（ずっと）')
         q.locator('#oshiFab .fabi').click(); q.wait_for_function("() => window.TCPlan && TCPlan.isOpen()", timeout=30000); q.wait_for_timeout(600)
         pl3 = q.evaluate("(() => { const r = document.querySelector('#tcPlan'); return { ov: !!document.getElementById('firstOv'), lk: !!r.querySelector('.oboard.olk'), nw: !!r.querySelector('.onew') }; })()")
-        check(not pl3['ov'] and not pl3['lk'] and not pl3['nw'], f'解放した 後は 押すと 作戦会議（説明は 出ない・「解放されたよ」も もう 出ない：{pl3}）')
+        check(not pl3['ov'] and not pl3['lk'] and not pl3['nw'], f'解放した後は 押すと作戦会議（説明は 出ない・「解放されたよ」も もう 出ない：{pl3}）')
         q.locator('#tcPlan [data-p=close]').click(); q.wait_for_timeout(400)
         # 思い出の レースを 記録 → 思い出フィギュアが 解放
         D0 = NOW.strftime('%Y-%m-%d')
@@ -329,29 +329,29 @@ try:
         q.evaluate("(d) => TengelLocal.putBets([d])", mrec); q.wait_for_timeout(900)
         q.locator('.tabbar button[data-tab=rec]').click(); q.wait_for_timeout(700)
         q.locator('#recList .lrow[data-id="firstm1"] .lmain').click(); q.wait_for_timeout(600)
-        check(q.evaluate(LK, 'figFab')['lk'], 'まだ 思い出の レースが ない → 鍵の まま')
+        check(q.evaluate(LK, 'figFab')['lk'], 'まだ 思い出のレースが ない → 鍵の まま')
         q.locator('#recList [data-act=memtog]').first.click(); q.wait_for_timeout(2400)
         tt = TQ()
-        check(bool(FST().get('fig')) and not q.evaluate(LK, 'figFab')['lk'] and '🔓 思い出フィギュアが 解放されたよ！' in tt, f'「思い出のレースに記録する」→ 思い出フィギュアが 解放（{tt!r}）')
+        check(bool(FST().get('fig')) and not q.evaluate(LK, 'figFab')['lk'] and '🔓 思い出フィギュアが解放されたよ！' in tt, f'「思い出のレースに記録する」→ 思い出フィギュアが解放（{tt!r}）')
         q.locator('#recList .lrow[data-id="firstm1"] .lmain').click(); q.wait_for_timeout(500)
         if not q.locator('#recList .rsvf [data-act=memtog]').count(): q.locator('#recList .lrow[data-id="firstm1"] .lmain').click(); q.wait_for_timeout(500)
         q.locator('#recList .rsvf [data-act=memtog]').first.click(); q.wait_for_timeout(800)
-        check(not q.evaluate("!!TengelLocal.mem.bets.get('firstm1').mem") and not q.evaluate(LK, 'figFab')['lk'], '思い出から 外しても 解放の まま（ずっと）')
+        check(not q.evaluate("!!TengelLocal.mem.bets.get('firstm1').mem") and not q.evaluate(LK, 'figFab')['lk'], '思い出から外しても 解放の まま（ずっと）')
         q.evaluate("() => { window.__booth = 0; window.TengelFig.booth = () => { window.__booth++; }; }")      # ブース（3D）は 開かない：押した ときに よぶ かだけ 見る
         q.locator('.tabbar button[data-tab=judge]').click(); q.wait_for_timeout(700)      # 記録を 開いて いる 間は 丸い ボタンの 列が 消える（html.fabhide）→ 判定タブへ
         q.locator('#figFab .fabi').click(); q.wait_for_timeout(600)
-        check(q.evaluate(OV) is None and q.evaluate('window.__booth') == 1, '解放した 後は 押すと フィギュアブース（説明は 出ない）')
+        check(q.evaluate(OV) is None and q.evaluate('window.__booth') == 1, '解放した後は 押すとフィギュアブース（説明は 出ない）')
         # 前の 版から 使って いる 人（この 版を はじめて 開いた）：推し馬が いる → 推し馬は 解放・思い出の レースが ある → 思い出フィギュアは 解放（知らせ なし）
         q.evaluate("(d) => TengelLocal.putBets([Object.assign({}, d, { mem: { at: '2026-11-30T00:00:00.000Z' } })])", mrec); q.wait_for_timeout(600)
         q.evaluate("() => { localStorage.removeItem('tengel.first'); localStorage.setItem('tengel.oshi', JSON.stringify({ v: 1, list: [{ id: 'o1', name: 'テンゲルいち', ped: Array(14).fill(''), memo: '', at: '' }] })); }")
         q.reload(); q.wait_for_timeout(1800); gate(q); q.wait_for_timeout(1500)
         mig = {'st': FST(), 'oshi': q.evaluate(LK, 'oshiFab'), 'fig': q.evaluate(LK, 'figFab'), 'mem': q.evaluate("window.TengelMem ? TengelMem.list().length : -1"), 'toast': TQ()}
-        check(bool(mig['st']) and bool(mig['st'].get('oshi')) and not mig['oshi']['lk'] and '解放' not in mig['toast'], f'推し馬が いる → 推し馬は 解放（知らせ なし：{mig["st"]}）')
-        check((mig['mem'] < 1) or (bool(mig['st'].get('fig')) and not mig['fig']['lk']), f'思い出の レースが ある → 思い出フィギュアも 解放（記録 {mig["mem"]}件）')
+        check(bool(mig['st']) and bool(mig['st'].get('oshi')) and not mig['oshi']['lk'] and '解放' not in mig['toast'], f'推し馬がいる → 推し馬は 解放（知らせ なし：{mig["st"]}）')
+        check((mig['mem'] < 1) or (bool(mig['st'].get('fig')) and not mig['fig']['lk']), f'思い出のレースがある → 思い出フィギュアも 解放（記録 {mig["mem"]}件）')
         q.evaluate("(d) => TengelLocal.putBets([Object.assign({}, d, { mem: null })])", mrec); q.wait_for_timeout(600)      # アプリを 消すと 記録（思い出の レース）も 消える
         q.evaluate("() => { localStorage.clear(); }"); q.reload(); q.wait_for_timeout(1800); gate(q); q.wait_for_timeout(1200)
         rs = {'st': FST(), 'oshi': q.evaluate(LK, 'oshiFab'), 'fig': q.evaluate(LK, 'figFab'), 'mem': q.evaluate("window.TengelMem ? TengelMem.list().length : -1")}
-        check(rs['st'] is None and rs['oshi']['lk'] and rs['fig']['lk'] and rs['mem'] == 0, f'アプリを 消した ときと 同じ（この アプリの 中の しるし・思い出の レースが ない）→ 推し馬・思い出フィギュアは また 🔒（{rs}）')
+        check(rs['st'] is None and rs['oshi']['lk'] and rs['fig']['lk'] and rs['mem'] == 0, f'アプリを 消したときと 同じ（このアプリの 中の しるし・思い出のレースが ない）→ 推し馬・思い出フィギュアは また 🔒（{rs}）')
         ctx2.close()
         b.close()
 finally:

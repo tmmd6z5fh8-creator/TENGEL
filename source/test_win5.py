@@ -59,7 +59,7 @@ try:
             if i == 0:
                 bn = pg.locator('#w5Edit .w5banner').inner_text().replace('\n', ' '); print('[1] 入力中の案内:', bn[:90])
                 check(pg.locator('#w5Edit .w5banner').is_visible() and 'WIN5の①レース目を入力中' in bn and pg.locator('#v-win5').is_visible() and not pg.locator('#v-judge').is_visible()
-                      and pg.locator('#w5Edit #fVenue').count() == 1 and not pg.locator('#w5Body').is_visible(), 'WIN5タブの 上に 入力中の 案内と 入力の 欄が 出る（判定画面へは 行かない）')
+                      and pg.locator('#w5Edit #fVenue').count() == 1 and not pg.locator('#w5Body').is_visible(), 'WIN5タブの 上に入力中の 案内と 入力の欄が出る（判定画面へは 行かない）')
                 check(not pg.locator('#recCard').is_visible(), 'WIN5の入力中は「結果・収支の記録」を出さない')
             fill_race(pg, v, r, d, n, baba, t1, s1)
             kub = pg.locator('#result .vkubun').inner_text()

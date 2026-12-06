@@ -215,7 +215,7 @@
   var WEB_OCR_CARD = `<div class="card setsec ocrset" id="setOcr">
   <h2>画像の読み取り（オッズのスクショ）</h2>
   <p class="hint" style="margin:0">判定タブの<b>「オッズ画像から読み取る」</b>で、スクショ（1〜3枚）から開催場・R・距離・馬場・頭数・単勝・複勝・3連単の人気順を読み取って、入力欄に入れるよ。読み取りはClaude（Anthropic）にしてもらうから、<b>AnthropicのAPIキー</b>を1回だけ入れてね。</p>
-  <dl class="kvs"><dt>APIキー</dt><dd id="soState">まだ入っていないよ</dd><dt>料金のめやす</dt><dd>標準：1回 約1〜4円／節約：1回 1円未満<br><span class="small muted">Anthropicへの支払い。スクショの枚数で変わるよ</span></dd></dl>
+  <dl class="kvs"><dt>APIキー</dt><dd id="soState">まだ入っていないよ</dd><dt>料金のめやす</dt><dd>標準：1回約1〜4円／節約：1回 1円未満<br><span class="small muted">Anthropicへの支払い。スクショの枚数で変わるよ</span></dd></dl>
   <label for="soKey" class="small muted" style="font-weight:700">APIキー（sk-ant- ではじまる文字）</label>
   <div class="namerow" style="margin-top:4px"><input id="soKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-ant-…"><button class="btn primary" type="button" id="soSave">保存して試す</button></div>
   <div style="margin-top:10px"><span class="small muted" style="font-weight:700">読み取りのモデル</span><div class="seg" id="soModel" style="margin-top:4px"><button type="button" data-v="std" aria-pressed="true">標準（正確）</button><button type="button" data-v="eco" aria-pressed="false">節約（安い）</button></div></div>
@@ -223,9 +223,9 @@
   <p class="small" id="soMsg" style="margin:8px 0 0"></p>
   <details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:700">APIキーの作り方（5分くらい）</summary>
     <ol class="small steps">
-      <li>Safariで <b>platform.claude.com</b> を開いてログイン（はじめてならアカウントを作る）</li>
-      <li>Settings の <b>Billing</b> で、クレジットカードを登録してクレジット（残高）を入れる。5ドルあれば、標準でも200回以上読めるよ</li>
-      <li>Settings の <b>API keys</b> →「Create key」でキーを作って、出てきた <b>sk-ant-…</b> をコピー（1回しか表示されないよ）</li>
+      <li>Safariで<b>platform.claude.com</b>を開いてログイン（はじめてならアカウントを作る）</li>
+      <li>Settingsの<b>Billing</b>で、クレジットカードを登録してクレジット（残高）を入れる。5ドルあれば、標準でも200回以上読めるよ</li>
+      <li>Settingsの<b>API keys</b> →「Create key」でキーを作って、出てきた <b>sk-ant-…</b> をコピー（1回しか表示されないよ）</li>
       <li>この上の欄に貼り付けて「保存して試す」</li>
     </ol>
   </details>
@@ -241,7 +241,7 @@
       $('#soTest').hidden = !s; const d = $('#soDel'); d.hidden = !s; delete d.dataset.ok; d.textContent = 'キーを消す';
       $$('#soModel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === model)));
     }
-    const MSG = { bad_key: 'このキーは使えないみたい。コピーし直して、もう一度貼ってね', no_credit: 'クレジット（残高）が足りないみたい。platform.claude.com の Billing で入れてね', network: '通信できなかったよ。電波がいいところでもう一度試してね', busy: 'Anthropicが混み合ってるみたい。少し待ってから試してね', rate_limited: '少し混み合ってるみたい。時間をおいてから試してね', bad_model: 'モデルが見つからなかったよ。「標準」にして試してね' };
+    const MSG = { bad_key: 'このキーは使えないみたい。コピーし直して、もう一度貼ってね', no_credit: 'クレジット（残高）が足りないみたい。platform.claude.comのBillingで入れてね', network: '通信できなかったよ。電波がいいところでもう一度試してね', busy: 'Anthropicが混み合ってるみたい。少し待ってから試してね', rate_limited: '少し混み合ってるみたい。時間をおいてから試してね', bad_model: 'モデルが見つからなかったよ。「標準」にして試してね' };
     const msgOf = e => MSG[e && e.code] || ('うまくいかなかったよ：' + (e && (e.message || e.code) || e));
     async function tryKey(key, m, saveIt) {
       const msg = $('#soMsg'); msg.innerHTML = '<span class="spin"></span> 試しているよ…（数秒）';
@@ -253,7 +253,7 @@
         if (saveIt) $('#soKey').value = '';
       } catch (e) {
         // キーは正しそう（残高・電波・混雑）なら、保存だけはしておく
-        if (saveIt && e && /^(no_credit|network|busy|rate_limited)$/.test(e.code)) { await O.save(key, m).catch(() => {}); $('#soKey').value = ''; msg.textContent = '⚠️ キーは保存したよ。でも ' + msgOf(e); }
+        if (saveIt && e && /^(no_credit|network|busy|rate_limited)$/.test(e.code)) { await O.save(key, m).catch(() => {}); $('#soKey').value = ''; msg.textContent = '⚠️ キーは保存したよ。でも' + msgOf(e); }
         else msg.textContent = '❌ ' + msgOf(e);
       } finally { $('#soSave').disabled = false; paint(); }
     }
@@ -283,7 +283,7 @@
 <div class="card setsec" id="setMother" style="margin-top:var(--gap)">
   ${NATIVE ? `<h2>テンゲルデータ・マザーデータ</h2>
   <p class="hint" style="margin:0">「使う」を押したデータで判定するよ（参考的中率などの%は、マザーデータ①〜③を使っているときに出るよ）。判定タブと実測タブの上でも切り替えられるよ。<b>テンゲルデータ</b>（アプリに入っているデータ）は、中身や%を見たり、レースを足したりはできないよ。<b>マザーデータ①〜③</b>には、判定して着順を入れたレースや、「まとめてデータを作成」の表に打ちこんだレースを入れて使えるよ（②・③はPカスタムで解放）。買ったレースの記録と買い目の設定は、どれを使っても共通だよ。</p>
-  <div class="bgentry"><button class="btn primary" type="button" id="bgOpenBtn">📝 まとめてデータを作成</button><button class="bgq" type="button" id="bgHelpBtn" aria-label="まとめてデータの 説明" title="説明">!</button></div>
+  <div class="bgentry"><button class="btn primary" type="button" id="bgOpenBtn">📝 まとめてデータを作成</button><button class="bgq" type="button" id="bgHelpBtn" aria-label="まとめてデータの説明" title="説明">!</button></div>
   <p class="hint" style="margin:4px 0 10px">判定していないレースも、表に1行＝1レースで打ちこんで、まとめて自分のマザーデータに入れられるよ（着順は馬の人気順）。</p>` : `<h2>マザーデータ（3つ）</h2>
   <p class="hint" style="margin:0">「使う」を押したマザーデータで、判定の参考的中率と実測（①〜⑦）を計算するよ。判定タブと実測タブの上でも切り替えられるよ。買ったレースの記録と買い目の設定は、3つとも共通だよ。</p>`}
   <div class="slotlist" id="slotList"></div>
@@ -465,7 +465,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const d = diff(res.recs, n), box = $('#smPreview'), nm = L().info().find(x => x.n === n).name, empty = !L().rows(n).length, noUse = !usable(res.recs);
     pending = { n, recs: res.recs, info };
     const same = !d.add && !d.chg && !d.del;
-    box.innerHTML = `<div class="banner info">${esc(label)}から <b>${res.recs.length}走</b>（${span(res.recs)}）を読み取ったよ。集計対象 ${usable(res.recs)}走。${dupNote}<br>${empty ? `「${esc(nm)}」は空だから、このデータがそのまま入るよ。` : `いまの「${esc(nm)}」と比べて：新しいレース <b>${d.add}</b>走・中身が変わったレース <b>${d.chg}</b>走・なくなるレース <b>${d.del}</b>走${same ? '<br>（いまと同じ内容だよ）' : ''}`}</div>
+    box.innerHTML = `<div class="banner info">${esc(label)}から<b>${res.recs.length}走</b>（${span(res.recs)}）を読み取ったよ。集計対象 ${usable(res.recs)}走。${dupNote}<br>${empty ? `「${esc(nm)}」は空だから、このデータがそのまま入るよ。` : `いまの「${esc(nm)}」と比べて：新しいレース <b>${d.add}</b>走・中身が変わったレース <b>${d.chg}</b>走・なくなるレース <b>${d.del}</b>走${same ? '<br>（いまと同じ内容だよ）' : ''}`}</div>
       ${d.del && !empty ? `<div class="banner warn">いまの「${esc(nm)}」にあって、このファイルにないレースが${d.del}走あるよ。入れ替えると、そのレースは消えるよ（買ったレースの記録は消えないよ）。</div>` : ''}
       ${res.bad ? `<p class="small muted" style="margin:6px 0 0">日付はあるのにRや馬場が読めなかった行が${res.bad}行あったよ（飛ばしたよ）。</p>` : ''}
       ${noUse ? `<div class="banner warn">集計対象（P列）が全部0だから、このままだと判定の参考値や実測（①〜⑦）には使われないよ。</div>` : ''}
@@ -516,7 +516,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     // 第4.249版：設定の「📝 まとめてデータを作成」と 横の「!」（App Store版）。入れる 先の 候補は 編集して いる 枠（テンゲルデータ・🔒 の ときは なし）
     const bo = $('#bgOpenBtn'), bh = $('#bgHelpBtn');
     if (bo) { bgCss(); bgLabels(); bo.onclick = () => { const e = curEdit(); bgOpen(isFixed(e) || slotLocked(e) ? 0 : e); }; }
-    if (bh) bh.onclick = () => { if (window.TengelHelp && window.TengelHelp.open('bulk', bh)) return; toast('表に 1行＝1レースで 打ちこんで「まとめてデータをこれで作成する」を 押してね', 4200); };
+    if (bh) bh.onclick = () => { if (window.TengelHelp && window.TengelHelp.open('bulk', bh)) return; toast('表に1行＝1レースで打ちこんで「まとめてデータをこれで作成する」を押してね', 4200); };
     TengelLocal.ready.then(() => paintSlots(true)).catch(() => {});
   }
 
@@ -645,7 +645,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     return `<div class="mdrow" data-id="${esc(r.id)}"><button class="mdmain" type="button" aria-expanded="${open}"><span class="lr-r">${esc(r.r)}R</span><span class="lb L${Ly}">${Ly}</span>
       <span class="lmid"><span class="k">${esc(r.baba || '—')}・${r.dist ? esc(r.dist) + 'm' : '—'}・${r.n ? esc(r.n) + '頭' : '—'}</span>
       <span class="mdo">単勝1位 ${esc(fmtO(r.tan1))}・3連単1位 ${esc(fmtO(r.s1))}</span>
-      <span class="mdo">${esc(resOf(r))}${dv && dv.has12 ? '（' + esc(dv.pair) + '）' : ''}${r.umatanPay != null || r.sanrenPay != null ? `<br>払戻 馬単 ${esc(fmtY(r.umatanPay))}・3連単 ${esc(fmtY(r.sanrenPay))}` : ''}</span></span>
+      <span class="mdo">${esc(resOf(r))}${dv && dv.has12 ? '（' + esc(dv.pair) + '）' : ''}${r.umatanPay != null || r.sanrenPay != null ? `<br>払戻：馬単 ${esc(fmtY(r.umatanPay))}・3連単 ${esc(fmtY(r.sanrenPay))}` : ''}</span></span>
       <span class="lend">${hit ? `<span class="stc ${dv.hit ? 'hit' : 'miss'}">${hit}</span>` : ''}${r.src ? '<span class="chip mdsrc">自分で入力</span>' : ''}${Number(r.cnt == null ? 1 : r.cnt) !== 1 ? '<span class="chip">集計外</span>' : ''}</span></button>
       ${open ? `<div class="mdf">${mdFormHTML(r, false)}</div>` : ''}</div>`;
   }
@@ -737,13 +737,13 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     if (errs.length) { mdPreview(fm); toast('入れてね：' + errs.join('・'), 3600); return; }
     const t = tagOf(n), id = idOf(n, row.date, row.r), rows = L().rows(n);
     const exist = rows.find(x => x.id === id), old = oldId ? rows.find(x => x.id === oldId) : null;
-    if (exist && id !== oldId && !b.dataset.ok) { b.dataset.ok = '1'; b.textContent = `${dlab(row.date)} ${row.r}R はもう入っているよ。上書きする？（もう一度押してね）`; return; }
+    if (exist && id !== oldId && !b.dataset.ok) { b.dataset.ok = '1'; b.textContent = `${dlab(row.date)} ${row.r}Rはもう入っているよ。上書きする？（もう一度押してね）`; return; }
     const rec = Object.assign({}, old || exist || {}, row, { id, venue: t.venue, surface: (old && old.surface) || 'ダ', src: 'input', at: new Date().toISOString() });
     b.disabled = true;
     try {
       await L().upsert(n, [rec]);
       if (oldId && oldId !== id) await L().remove(n, [oldId]);
-      toast(`${dlab(row.date)} ${row.r}R を${old ? '直した' : '入れた'}よ`);
+      toast(`${dlab(row.date)} ${row.r}Rを${old ? '直した' : '入れた'}よ`);
       Object.assign(mdS, { open: null, add: false, ym: row.date.slice(0, 7), flash: id });
       mdRender();
     } catch (err) { b.disabled = false; toast('保存できなかったよ：' + (err && err.message || err), 4200); }
@@ -821,7 +821,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (bgIsEmpty(c)) { out.push({ i, empty: true, inh, errs: [] }); return; }
       const errs = [], E = (k, m) => { if (!errs.some(e => e[0] === k)) errs.push([k, m]); };
       let date = g('d') ? bgDate(g('d'), prev && prev.date) : (prev ? prev.date : null);
-      if (date === 'bad') { E('d', '日付（1129・11.29・11/29 の 形）'); date = null; } else if (!date) E('d', '日付');
+      if (date === 'bad') { E('d', '日付（1129・11.29・11/29の形）'); date = null; } else if (!date) E('d', '日付');
       const r = g('r') ? num(g('r')) : (prev && prev.r < 16 ? prev.r + 1 : null);
       if (!(r >= 1 && r <= 16 && r % 1 === 0)) E('r', 'R（1〜16）');
       const baba = g('b') || (prev ? prev.baba : '');
@@ -836,15 +836,15 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (ps.some(x => x != null)) {
         const badAt = ps.findIndex((x, j) => g(PK[j]) !== '' && !(x >= 1 && x % 1 === 0 && (!(n >= 2) || x <= n)));
         const xs = ps.filter(x => x != null);
-        if (badAt >= 0) E(PK[badAt], '着順（1〜頭数の 人気）');
-        else if (ps[0] == null || ps[1] == null) E(ps[0] == null ? 'p1' : 'p2', '着順（1着と 2着は 入れてね）');
-        else if (new Set(xs).size !== xs.length) E(ps[2] != null && (ps[2] === ps[0] || ps[2] === ps[1]) ? 'p3' : 'p2', '着順（同じ 人気が 重なって いるよ）');
+        if (badAt >= 0) E(PK[badAt], '着順（1〜頭数の人気）');
+        else if (ps[0] == null || ps[1] == null) E(ps[0] == null ? 'p1' : 'p2', '着順（1着と2着は入れてね）');
+        else if (new Set(xs).size !== xs.length) E(ps[2] != null && (ps[2] === ps[0] || ps[2] === ps[1]) ? 'p3' : 'p2', '着順（同じ人気が重なっているよ）');
         else p = ps;
       } else warn = '着順なし';
       const opt = k => { const v = g(k); if (v === '') return null; const x = num(v); if (x == null || x < 0) { E(k, BG_NAME[k]); return null; } return x; };
       const rec = { date, r, baba, dist, n, tan1, s1, p1: p[0], p2: p[1], p3: p[2], s5: opt('s5'), s10: opt('s10'), umatanPay: opt('um'), sanrenPay: opt('sp'), note: g('note').slice(0, 200), cnt: 1 };
       const key = date && r >= 1 ? date + '|' + r : '';
-      if (key && seen[key] != null) E('r', `同じ 日付・R が ${seen[key] + 1}行目に あるよ`);
+      if (key && seen[key] != null) E('r', `同じ日付・Rが${seen[key] + 1}行目にあるよ`);
       else if (key) seen[key] = i;
       out.push({ i, empty: false, rec, errs, warn, inh });
       if (date && r >= 1 && r % 1 === 0) prev = { date, r, baba: BABA.indexOf(baba) >= 0 ? baba : (prev ? prev.baba : '') };
@@ -896,7 +896,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     let sh = $('#bgSheet');
     if (!sh) {
       sh = document.createElement('div'); sh.id = 'bgSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'bgTitle');
-      sh.innerHTML = '<div class="mdbox"><div class="mdhead"><h3 id="bgTitle">まとめてデータを作成</h3><button class="bgq" type="button" data-bg="help" aria-label="まとめてデータの 説明">!</button><span class="sp"></span>'
+      sh.innerHTML = '<div class="mdbox"><div class="mdhead"><h3 id="bgTitle">まとめてデータを作成</h3><button class="bgq" type="button" data-bg="help" aria-label="まとめてデータの説明">!</button><span class="sp"></span>'
         + '<button class="mdx" type="button" data-bg="close" aria-label="閉じる">×</button></div><div class="mdbody" id="bgBody"></div><div class="bgfoot" id="bgFoot"></div><div id="bgPickBox"></div></div>';
       document.body.appendChild(sh);
       bgS = { back: document.activeElement, ov: document.documentElement.style.overflow };
@@ -928,7 +928,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   const bgPages = () => bgS.rows.length / BG_ROWS;
   function bgCell(c, row, gi) {
     const [k, , im, w, ex] = c, v = bgStr(row[k]), first = gi === 0, pc = /^p[123]$/.test(k) ? ' pcol' : '';
-    const lab = `${gi + 1}行目の ${BG_NAME[k]}`;
+    const lab = `${gi + 1}行目の${BG_NAME[k]}`;
     if (im === 'sel') return `<td class="c-${k}${pc}"><select data-k="${k}" data-i="${gi}" aria-label="${esc(lab)}" style="width:${w}px"><option value="">—</option>${BABA.map(b => `<option value="${b}"${v === b ? ' selected' : ''}>${b}</option>`).join('')}</select></td>`;
     const type = im === 'text' ? 'text' : 'text', mode = im === 'text' ? '' : ` inputmode="${im}"`;
     return `<td class="c-${k}${pc}"><input type="${type}"${mode} data-k="${k}" data-i="${gi}" value="${esc(v)}" aria-label="${esc(lab)}" autocomplete="off" autocorrect="off" spellcheck="false"${k === 'note' ? ' maxlength="200"' : ''}${first && ex ? ` placeholder="${esc(ex)}"` : ''} style="width:${w}px"></td>`;
@@ -936,10 +936,10 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   function bgRender(top) {
     const body = $('#bgBody'); if (!body || !bgS) return;
     const P = bgPages(), pg = bgS.page, from = pg * BG_ROWS;
-    let h = '<p class="bgnote">📝 <b>着順は 馬番じゃなく、馬の 人気順で 打ち込んでね！</b><br>（例：1着が 3番人気・2着が 1番人気 なら、1着「3」・2着「1」）</p>'
-      + '<p class="bgsub">1行＝1レース。<b>日付</b>は「1129」や「11.29」で OK。<b>日付・馬場</b>は 空けると 上の 行と 同じ、<b>R</b>は 空けると 上の 行の ＋1 だよ（うすい 字）。3連単5位・10位・払戻・備考は 右に スクロールすると あるよ（なくても OK）。</p>';
-    h += `<div class="bgpg"><button class="btn" type="button" data-bg="prev"${pg <= 0 ? ' disabled' : ''} aria-label="前の ページ">◀</button><span class="pgl" id="bgPgl">${pg + 1}／${P}ページ</span>`
-      + `<button class="btn" type="button" data-bg="next"${pg >= P - 1 ? ' disabled' : ''} aria-label="次の ページ">▶</button>`
+    let h = '<p class="bgnote">📝 <b>着順は馬番じゃなく、馬の人気順で打ち込んでね！</b><br>（例：1着が3番人気・2着が1番人気なら、1着「3」・2着「1」）</p>'
+      + '<p class="bgsub">1行＝1レース。<b>日付</b>は「1129」や「11.29」でOK。<b>日付・馬場</b>は空けると上の行と同じ、<b>R</b>は空けると上の行の ＋1だよ（うすい字）。3連単5位・10位・払戻・備考は右にスクロールするとあるよ（なくてもOK）。</p>';
+    h += `<div class="bgpg"><button class="btn" type="button" data-bg="prev"${pg <= 0 ? ' disabled' : ''} aria-label="前のページ">◀</button><span class="pgl" id="bgPgl">${pg + 1}／${P}ページ</span>`
+      + `<button class="btn" type="button" data-bg="next"${pg >= P - 1 ? ' disabled' : ''} aria-label="次のページ">▶</button>`
       + `<button class="btn bgadd" type="button" data-bg="add"${P >= BG_MAXP ? ' disabled' : ''}>${P >= BG_MAXP ? `${BG_MAXP}ページまで` : '➕ ページを足す'}</button></div>`;
     h += '<div class="bgwrap" id="bgWrap"><table class="bgt"><thead><tr><th>No.</th>' + BG_COLS.map(c => `<th class="${/^p[123]$/.test(c[0]) ? 'pcol' : ''}">${c[1]}${/^p[123]$/.test(c[0]) ? '<br><small>（人気）</small>' : ''}</th>`).join('') + '</tr></thead><tbody>';
     for (let j = 0; j < BG_ROWS; j++) {
@@ -970,14 +970,14 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const okN = Pz.filter(x => !x.empty && !x.errs.length).length, errAll = Pz.filter(x => !x.empty && x.errs.length);
     const other = errAll.filter(x => x.i < from || x.i >= from + BG_ROWS), noRes = Pz.filter(x => !x.empty && !x.errs.length && x.warn).length;
     let e = here.map(x => `<div class="e">${x.i + 1}行目：${esc(x.errs.map(q => q[1]).join('・'))}</div>`).join('');
-    if (other.length) e += `<div class="e">ほかの ページにも 赤い 行が ${other.length}つ あるよ（${[...new Set(other.map(x => Math.floor(x.i / BG_ROWS) + 1))].slice(0, 6).join('・')}ページ目）</div>`;
-    if (noRes) e += `<div class="w">着順が ない 行（${noRes}つ）は、入れても 集計（参考的中率・実測）には 入らないよ</div>`;
+    if (other.length) e += `<div class="e">ほかのページにも赤い行が${other.length}つあるよ（${[...new Set(other.map(x => Math.floor(x.i / BG_ROWS) + 1))].slice(0, 6).join('・')}ページ目）</div>`;
+    if (noRes) e += `<div class="w">着順がない行（${noRes}つ）は、入れても集計（参考的中率・実測）には入らないよ</div>`;
     const er = $('#bgErr'); if (er) er.innerHTML = e;
     // 下の ボタンは 作り直さない（字と 押せるか だけ 直す）：欄を 打った すぐ あとに「作成する」を 押すと、欄を 離れた 時の 書きかえで ボタンが 入れかわって 押した のが 消えない ように
     const foot = $('#bgFoot');
     if (foot) {
       if (!foot.querySelector('[data-bg=make]')) foot.innerHTML = '<div class="bgsum" id="bgSum"></div><button class="btn primary" type="button" data-bg="make"></button><button class="btn ghost" type="button" data-bg="reset">下書きを消す</button>';
-      const sum = `入力 ${okN}レース${errAll.length ? `・赤い 行 ${errAll.length}つ（直すまで 入らないよ）` : ''}`, mk = foot.querySelector('[data-bg=make]'), rs = foot.querySelector('[data-bg=reset]');
+      const sum = `入力 ${okN}レース${errAll.length ? `・赤い行 ${errAll.length}つ（直すまで入らないよ）` : ''}`, mk = foot.querySelector('[data-bg=make]'), rs = foot.querySelector('[data-bg=reset]');
       foot.querySelector('#bgSum').textContent = sum;
       mk.disabled = !okN; mk.textContent = 'まとめてデータをこれで作成する' + (okN ? `（${okN}レース）` : '');
       rs.hidden = !bgUsed(bgS.rows); if (rs.hidden) { delete rs.dataset.ok; rs.textContent = '下書きを消す'; }
@@ -991,13 +991,13 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const Pz = bgParse(bgS.rows), okN = Pz.filter(x => !x.empty && !x.errs.length).length, W = window.TengelWallet;
     const open = n => { try { return !W || typeof W.slotUnlocked !== 'function' || W.slotUnlocked(+n); } catch (_) { return true; } };
     const list = L().info().map(s => {
-      if (s.fixed) return `<button class="btn" type="button" disabled>${esc(s.name)}<small>テンゲルデータには 入れられないよ</small></button>`;
-      if (!open(s.n)) return `<button class="btn" type="button" disabled>🔒 ${esc(s.name)}<small>設定タブの「Pカスタム」で 解放すると 使えるよ</small></button>`;
-      return `<button class="btn${+bgS.pre === s.n ? ' pre' : ''}" type="button" data-bgn="${s.n}">${esc(s.name)}<small>いま ${s.count}走${s.active ? '・判定で 使って いる データ' : ''}</small></button>`;
+      if (s.fixed) return `<button class="btn" type="button" disabled>${esc(s.name)}<small>テンゲルデータには入れられないよ</small></button>`;
+      if (!open(s.n)) return `<button class="btn" type="button" disabled>🔒 ${esc(s.name)}<small>設定タブの「Pカスタム」で解放すると使えるよ</small></button>`;
+      return `<button class="btn${+bgS.pre === s.n ? ' pre' : ''}" type="button" data-bgn="${s.n}">${esc(s.name)}<small>いま ${s.count}走${s.active ? '・判定で使っているデータ' : ''}</small></button>`;
     }).join('');
     const A = bgS.ask, nm = A ? ((L().info().find(x => x.n === A.n) || {}).name || '') : '';
-    const ask = A ? `<div class="bgask">「${esc(nm)}」には、同じ 日付・R の レースが <b>${A.dup}走</b> もう 入って いるよ。<div class="row"><button class="btn primary" type="button" data-bgdo="over">上書きする</button><button class="btn" type="button" data-bgdo="skip">とばす（前の まま）</button></div></div>` : '';
-    box.innerHTML = `<div class="bgpick" data-bg="pickbg"><div class="bgpbox" role="dialog" aria-label="入れる マザーデータを 選ぶ"><h4>どの マザーデータに 入れる？</h4><p class="small muted" style="margin:0">${okN}レースを 入れるよ。</p>`
+    const ask = A ? `<div class="bgask">「${esc(nm)}」には、同じ日付・Rのレースが<b>${A.dup}走</b>もう入っているよ。<div class="row"><button class="btn primary" type="button" data-bgdo="over">上書きする</button><button class="btn" type="button" data-bgdo="skip">とばす（前のまま）</button></div></div>` : '';
+    box.innerHTML = `<div class="bgpick" data-bg="pickbg"><div class="bgpbox" role="dialog" aria-label="入れるマザーデータを選ぶ"><h4>どのマザーデータに入れる？</h4><p class="small muted" style="margin:0">${okN}レースを入れるよ。</p>`
       + `<div class="bgpl">${list}</div>${ask}<button class="btn ghost" type="button" data-bg="pickx">やめる</button></div></div>`;
   }
   function bgInput(e) {
@@ -1022,13 +1022,13 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return;
     const act = b.dataset.bg;
     if (act === 'pickbg') { if (e.target === b) { bgS.pick = false; bgS.ask = null; bgPickPaint(); } return; }
-    if (act === 'help') { if (window.TengelHelp && window.TengelHelp.open('bulk', b)) return; toast('表に 1行＝1レースで 打ちこんで「まとめてデータをこれで作成する」を 押してね', 4200); return; }
+    if (act === 'help') { if (window.TengelHelp && window.TengelHelp.open('bulk', b)) return; toast('表に1行＝1レースで打ちこんで「まとめてデータをこれで作成する」を押してね', 4200); return; }
     if (act === 'prev' || act === 'next') { bgS.page = Math.max(0, Math.min(bgPages() - 1, bgS.page + (act === 'next' ? 1 : -1))); bgSaveNow(); bgRender(true); return; }
     if (act === 'add') {
-      if (bgPages() >= BG_MAXP) { toast(`${BG_MAXP}ページ（${BG_MAXP * BG_ROWS}レース）までだよ。いったん 作成してから 続けてね`, 4200); return; }
+      if (bgPages() >= BG_MAXP) { toast(`${BG_MAXP}ページ（${BG_MAXP * BG_ROWS}レース）までだよ。いったん作成してから続けてね`, 4200); return; }
       for (let j = 0; j < BG_ROWS; j++) bgS.rows.push(bgBlank());
       bgS.page = bgPages() - 1; bgSaveNow(); bgRender(true);
-      toast(`${bgS.page + 1}ページ目を 足したよ（${BG_MAXP}ページまで）`); return;
+      toast(`${bgS.page + 1}ページ目を足したよ（${BG_MAXP}ページまで）`); return;
     }
     if (act === 'reset') {
       if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = 'ほんとに消す？（もう一度押してね）'; return; }
@@ -1040,7 +1040,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   // 入れる：ちゃんと 入って いる 行（赤く ない 行）を その マザーデータへ（mode：over＝上書き・skip＝もう ある レースは とばす）
   async function bgApply(n, mode) {
     const Pz = bgParse(bgS.rows), okR = Pz.filter(x => !x.empty && !x.errs.length);
-    if (!okR.length) { toast('入れられる 行が ないよ'); return; }
+    if (!okR.length) { toast('入れられる行がないよ'); return; }
     const t = tagOf(n), have = new Map(L().rows(n).map(r => [r.id, r])), now = new Date().toISOString();
     const recs = okR.map(x => { const id = idOf(n, x.rec.date, x.rec.r), ex = have.get(id); return { x, ex, rec: Object.assign({}, ex || {}, x.rec, { id, venue: t.venue, surface: (ex && ex.surface) || 'ダ', src: 'input', at: now }) }; });
     const dup = recs.filter(q => q.ex).length;
@@ -1056,7 +1056,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     bgS.rows = bgPad(bgS.rows.filter((r, i) => !done.has(i) && !bgIsEmpty(r)));
     bgS.page = 0; bgS.pick = false; bgS.ask = null; bgSaveNow();
     const nm = (L().info().find(x => x.n === n) || {}).name || '';
-    toast(`「${nm}」に ${put.length}走 入れたよ${mode === 'skip' && dup ? `（もう あった ${dup}走は とばしたよ）` : dup ? `（上書き ${dup}走）` : ''}`, 4000);
+    toast(`「${nm}」に${put.length}走入れたよ${mode === 'skip' && dup ? `（もうあった${dup}走はとばしたよ）` : dup ? `（上書き ${dup}走）` : ''}`, 4000);
     if (typeof paintSlots === 'function') { try { paintSlots(); } catch (_) { /* 設定の 表示は 次に 開いた とき */ } }
     if (!bgUsed(bgS.rows)) bgClose(); else bgRender(true);
   }
@@ -1206,7 +1206,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
         if (manual && msg) msg.textContent = s && s.error ? '確かめられなかったよ。電波がいいところでもう一度押してね' : 'App Storeでは、まだ見つからなかったよ（公開されると、ここで確かめられるよ）';
       } else if (verCmp(s.version, cur) > 0) {
         storeNew = s;
-        if (st) st.innerHTML = `<b>新しい版 ${esc(s.version)}</b> があるよ`;
+        if (st) st.innerHTML = `<b>新しい版 ${esc(s.version)}</b>があるよ`;
         if (manual && msg) msg.textContent = `App Storeに新しい版（${s.version}）があるよ。「App Storeで更新する」を押してね`;
       } else {
         storeNew = null;

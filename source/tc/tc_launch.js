@@ -355,7 +355,7 @@
   }
   function open(opt) {
     if (fab) fab.disabled = true;
-    return clockReady().then(load).then(function () { return window.TCApp.open(opt); }).catch(function () { note('トレーニングセンターを 読みこめなかったよ。もう一度 押してね'); }).then(function () { if (fab) fab.disabled = false; });
+    return clockReady().then(load).then(function () { return window.TCApp.open(opt); }).catch(function () { note('トレーニングセンターを読みこめなかったよ。もう一度押してね'); }).then(function () { if (fab) fab.disabled = false; });
   }
   window.TCOpen = open;
   // 第4.212版：馬カードバトルの ごほうびの お世話トークン（第4.176版の window.TCGift）は なくした（まさちゃん 2026/11/23 10:19：勝った ときの お世話トークンは 廃止）
@@ -676,7 +676,7 @@
         }, { passive: false });
       }
       return window.TCPlan.open(planHost, opt && opt.oshi ? { oshi: true } : opt && opt.add ? { add: true } : null);      // 第4.242版：add＝やりたい レースを 予約の 入力から
-    }).catch(function () { note('作戦会議を 読みこめなかったよ。もう一度 押してね'); }).then(function () { lock(false); });
+    }).catch(function () { note('作戦会議を読みこめなかったよ。もう一度押してね'); }).then(function () { lock(false); });
   }
   window.TCPlanOpen = planOpen;
   // 第4.260版：上の 帯の 中の ものを 置き直す（friend.js：フレンドの テロップを 出した・消した）。上の 帯の 中に ない ときは false
@@ -685,14 +685,14 @@
     if (document.getElementById('planBtn')) return;
     var card = document.querySelector('#v-judge .card'), h = card && card.querySelector('h2'); if (!card || !h) return;
     planCss(); card.classList.add('planc');
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'planBtn'; b.setAttribute('aria-label', '作戦会議（押すと 開くよ）');
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'planBtn'; b.setAttribute('aria-label', '作戦会議（押すと開くよ）');
     var im = new Image(); im.alt = '';
     im.onerror = function () { var t = document.createElement('span'); t.className = 'plt'; t.textContent = '作戦会議'; im.replaceWith(t); };      // 絵が ない（CI など）：字の 札
     im.src = 'tc_icon_plan.webp'; b.appendChild(im);
     b.addEventListener('click', function () { if (!b.disabled) planOpen(null); });
     planCard = card; document.body.appendChild(b); planB = b;                                                // 第4.168版：body の 下（画面に 止める）
     // 第4.165版：「壁紙&ボード着せ替え」の ボタン（作戦会議の 札の すぐ 下：カプセルの 絵 ＋ 名前の 札）→ 設定タブの「着せ替え」へ
-    var k = document.createElement('button'); k.type = 'button'; k.id = 'kiseBtn'; k.setAttribute('aria-label', KISE_NAME + '（押すと 設定の 着せ替え・結果ボードカスタムを 開くよ）');
+    var k = document.createElement('button'); k.type = 'button'; k.id = 'kiseBtn'; k.setAttribute('aria-label', KISE_NAME + '（押すと設定の着せ替え・結果ボードカスタムを開くよ）');
     var km = new Image(); km.alt = '';
     km.onerror = function () { var t = document.createElement('span'); t.className = 'kft'; km.replaceWith(t); };      // 絵が ない（CI など）：色の カプセル（名前は 下の 札に ある）
     km.src = 'tc_icon_kise2.webp'; k.appendChild(km);
@@ -700,7 +700,7 @@
     k.addEventListener('click', kiseGo);
     document.body.appendChild(k); kiseB = k;
     // 第4.242版：「やりたいレースを予約！」の テロップ（作戦会議の 札の すぐ 下）
-    var rv = document.createElement('button'); rv.type = 'button'; rv.id = 'rvBtn'; rv.textContent = RV_NAME; rv.setAttribute('aria-label', RV_NAME + '（押すと 作戦会議の レースの 予約を 開くよ）');
+    var rv = document.createElement('button'); rv.type = 'button'; rv.id = 'rvBtn'; rv.textContent = RV_NAME; rv.setAttribute('aria-label', RV_NAME + '（押すと作戦会議のレースの予約を開くよ）');
     rv.addEventListener('click', function () { if (!rv.disabled) planOpen({ add: true }); });
     document.body.appendChild(rv); rvB = rv;
     dockSync(); window.addEventListener('resize', planPlace); setTimeout(planPlace, 400); setTimeout(planPlace, 1500);
@@ -758,7 +758,7 @@
     clearTimeout(tkT); tkT = 0; if (!fab) return;
     var r = tokens();
     fabMark(fab, 'fabc tk' + (r.n ? '' : ' z'), String(r.n));
-    var a = 'トレーニングセンター（お世話トークン ' + r.n + '個・押すと 開くよ）'; if (fab.getAttribute('aria-label') !== a) fab.setAttribute('aria-label', a);
+    var a = 'トレーニングセンター（お世話トークン ' + r.n + '個・押すと開くよ）'; if (fab.getAttribute('aria-label') !== a) fab.setAttribute('aria-label', a);
     if (r.wait > 0) tkT = setTimeout(tcPaint, Math.min(r.wait + 400, WAIT_MAX));
   }
   // ---------- 第4.221版（12:07「時間がやりたいレースの通知時間が来たら、推し馬のアイコンのところにも、通知が来てることが分かるようにして！」）----------
@@ -783,7 +783,7 @@
     var lk = !fHas('oshi'), r = lk ? { on: false, wait: 0 } : planAlert();      // 第4.252版：鍵の 間は 🔔 なし
     fLock(oshiB, lk);
     fabMark(oshiB, 'fabb', r.on ? '🔔' : null);
-    var a = lk ? '推し馬（まだ 使えないよ：作戦会議で やりたいレースを 1回 予約すると 解放。押すと 説明）' : r.on ? '推し馬（🔔 まもなく 発走の レースが あるよ。押すと 作戦会議の レースを 開くよ）' : '推し馬（押すと 作戦会議の 推し馬の 欄を 開くよ）';
+    var a = lk ? '推し馬（まだ使えないよ：作戦会議でやりたいレースを1回予約すると解放。押すと説明）' : r.on ? '推し馬（🔔 まもなく発走のレースがあるよ。押すと作戦会議のレースを開くよ）' : '推し馬（押すと作戦会議の推し馬の欄を開くよ）';
     if (oshiB.getAttribute('aria-label') !== a) oshiB.setAttribute('aria-label', a);
     if (r.wait > 0) olT = setTimeout(oshiPaint, Math.min(r.wait + 400, WAIT_MAX));
   }
@@ -809,7 +809,7 @@
     try { document.dispatchEvent(new CustomEvent('tengel:first', { detail: { k: k } })); } catch (e) { /* なし */ }
     if (!quiet) setTimeout(function () {      // 作戦会議を 開いて いる 間は 出さない（下の 黒い 札は 作戦会議の 下に かくれる：作戦会議の 中の 推し馬の 欄に「🔓 解放されたよ」を 出す）
       if (k === 'oshi' && window.TCPlan && window.TCPlan.isOpen && window.TCPlan.isOpen()) return;
-      note(k === 'oshi' ? '🔓 推し馬が 解放されたよ！ 下の「推し馬」から 使えるよ' : '🔓 思い出フィギュアが 解放されたよ！ 下の「思い出フィギュア」から 作れるよ');
+      note(k === 'oshi' ? '🔓 推し馬が解放されたよ！下の「推し馬」から使えるよ' : '🔓 思い出フィギュアが解放されたよ！下の「思い出フィギュア」から作れるよ');
     }, 1800);
     return true;
   }
@@ -862,8 +862,8 @@
     if (document.getElementById('tcFab')) return;
     // 第4.165版：推し馬 → 作戦会議の「推し馬」の 欄を すぐ 開く。順（order）：第4.176版から トレーニングセンター 0 → 推し馬 1 → カードバトル 2 → 思い出フィギュア 3
     //   第4.221版：🔔 が 出て いる ときは 作戦会議の 上（予約した レース）から 開く
-    oshiB = fabAdd({ id: 'oshiFab', order: 1, name: ['推し馬'], aria: '推し馬（押すと 作戦会議の 推し馬の 欄を 開くよ）', img: 'tc_icon_oshi.webp', fb: ['推し馬', '#BFE6C4', '#E2B33C', '#5B3412'], tap: function () { if (!fHas('oshi')) { fAsk('oshi'); return; } planOpen(planAlert().on ? null : { oshi: true }); } });      // 第4.252版：鍵の 間は 説明
-    fab = fabAdd({ id: 'tcFab', order: 0, name: ['トレーニング', 'センター'], aria: 'トレーニングセンター（押すと 開くよ）', img: 'tc_icon_tc.webp', fb: ['トレセン', '#1F5A2E', '#E2B33C', '#FFF3C4'], tap: function () { open(); } });
+    oshiB = fabAdd({ id: 'oshiFab', order: 1, name: ['推し馬'], aria: '推し馬（押すと作戦会議の推し馬の欄を開くよ）', img: 'tc_icon_oshi.webp', fb: ['推し馬', '#BFE6C4', '#E2B33C', '#5B3412'], tap: function () { if (!fHas('oshi')) { fAsk('oshi'); return; } planOpen(planAlert().on ? null : { oshi: true }); } });      // 第4.252版：鍵の 間は 説明
+    fab = fabAdd({ id: 'tcFab', order: 0, name: ['トレーニング', 'センター'], aria: 'トレーニングセンター（押すと開くよ）', img: 'tc_icon_tc.webp', fb: ['トレセン', '#1F5A2E', '#E2B33C', '#FFF3C4'], tap: function () { open(); } });
     planBoot();
     if (!fHas('oshi') && (planHas() || oshiLoad().length)) fSet('oshi', true);      // 第4.252版：前の 版から 使って いる 人（推し馬が いる・作戦会議に レースが ある）
     marks();

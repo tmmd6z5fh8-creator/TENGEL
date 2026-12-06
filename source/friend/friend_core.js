@@ -83,6 +83,52 @@ const FriendCore = (() => {
     return t;
   }
   const int = (v, lo, hi) => { const n = Math.floor(+v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
+
+  // ---------- 名前の 禁止ワード（第4.271版）----------
+  //   まさちゃん 2026/12/06 23:19「フレンドの名前、禁止ワードや性的な内容が入力できてしまうからフィルターかけて、そういった名前は使用できないようにして！」
+  //   性的な 言葉・ひどい 言葉・なりすまし（運営・公式）・薬物・連絡先（URL・メール・長い 番号）。一覧は 字の まま 書かない（NGB：base64 の JSON [[種類, 字], …]）
+  //   形を そろえて から 見る：NFKC・小文字・空白と 記号を とる・伏せ字（○●×＊ など）は「どの 字でも」（3字 以上の 言葉に 1字 まで）
+  //     n＝カタカナ→ひらがな・小さい 字→大きい 字・ー を とった 形／k＝カタカナの まま／r＝カタカナの ままに 正規表現（フェラーリ は 通す）／l＝英字（0→o 1→i 3→e 4→a 5→s 7→t）／d＝英数字の まま（3p）
+  //   自分の 名前：保存の ときに 止める（前に 保存した 名前に 入って いたら 消す）。フレンドの 名前・牧場・馬・推し馬：届いた とき・保存から 読む ときに「***」
+  const NGB = 'W1sibiIsIuOBoeOCk+OBkyJdLFsibiIsIuOBoeOCk+OBvSJdLFsibiIsIuOBoeOCk+OBoeOCkyJdLFsibiIsIuOBoeOCk+OBi+OBmSJdLFsibiIsIuOBvuOCk+OBkyJdLFsibiIsIuOBvuOCk+OBmOOCiyJdLFsibiIsIuOBvuOCk+OBmeOBmCJdLFsibiIsIuOBuuOBq+OBmSJdLFsibiIsIuOBsOOBjuOBqiJdLFsibiIsIuOBj+OCiuOBqOOCiuOBmSJdLFsibiIsIuOBjeOCk+OBn+OBviJdLFsibiIsIuOBn+OBvuOBjeOCkyJdLFsibiIsIuOBiuOBpOOBseOBhCJdLFsibiIsIuOBiuOBpOOBseOBtiJdLFsibiIsIuOBseOBhOOBmuOCiiJdLFsibiIsIuOBteOBiOOCieOBoeOBiiJdLFsibiIsIuOBj+OCk+OBqyJdLFsibiIsIuOBpuOBvuOCkyJdLFsibiIsIuOBiuOBquOBqyJdLFsibiIsIuOBiuOBquOBuyJdLFsibiIsIuOBm+OCk+OBmuOCiiJdLFsibiIsIuOBquOBi+OBoOOBlyJdLFsibiIsIuOBjOOCk+OBl+OChCJdLFsibiIsIuOBr+OCgeOBqeOCiiJdLFsibiIsIuOBseOBk+OBseOBkyJdLFsibiIsIuOBiuOBteOBseOBkyJdLFsibiIsIuOChOOCiuOBvuOCkyJdLFsibiIsIuOChOOCiuOBoeOCkyJdLFsibiIsIuOBs+OBpOOBoSJdLFsibiIsIuOBguOBsOOBmuOCjCJdLFsibiIsIuOCjeOCiuOBk+OCkyJdLFsibiIsIuOBl+OCiOOBn+OBk+OCkyJdLFsibiIsIuOBm+OBpOOBj+OBmSJdLFsibiIsIuOBiOOBpOOBoSJdLFsibiIsIuOBiOOCjeOBhCJdLFsibiIsIuOBguOBuOOBjOOBiiJdLFsibiIsIuOBoeOBj+OBsyJdLFsibiIsIuOBveOCi+OBriJdLFsibiIsIuOBp+OBhOOCi+OBqSJdLFsibiIsIuOBp+OCiuOBuOOCiyJdLFsibiIsIuOCjOOBhOOBtyJdLFsibiIsIuOBm+OBteOCjCJdLFsibiIsIuOBseOBseOBi+OBpCJdLFsibiIsIuOBseOBsea0uyJdLFsibiIsIuOBguOBquOCiyJdLFsibiIsIuOBteOBhuOBnuOBjyJdLFsibiIsIuaAp+S6pCJdLFsibiIsIuaAp+WZqCJdLFsibiIsIumZsOiMjiJdLFsibiIsIumZsOmDqCJdLFsibiIsIumZsOavmyJdLFsibiIsIuiGoyJdLFsibiIsIuiCieajkiJdLFsibiIsIuiCieS+v+WZqCJdLFsibiIsIuWjsuaYpSJdLFsibiIsIuWjsuWlsyJdLFsibiIsIua3q+S5sSJdLFsibiIsIueXtOWlsyJdLFsibiIsIueXtOa8oiJdLFsibiIsIuS5seS6pCJdLFsibiIsIui8quWnpiJdLFsibiIsIuW8t+WnpiJdLFsibiIsIuaPtOS6pCJdLFsibiIsIuaPtOWKqeS6pOmamyJdLFsibiIsIumiqOS/lyJdLFsibiIsIuWkieaFiyJdLFsibiIsIuerpeiyniJdLFsibiIsIuWHpuWlsyJdLFsibiIsIuWLg+i1tyJdLFsibiIsIuWwhOeyviJdLFsibiIsIueyvuWtkCJdLFsibiIsIueyvua2siJdLFsibiIsIuaEm+a2siJdLFsibiIsIuiHquaFsCJdLFsibiIsIuWknOmAmeOBhCJdLFsibiIsIuS5s+mmliJdLFsibiIsIuW3qOS5syJdLFsibiIsIueIhuS5syJdLFsibiIsIuiyp+S5syJdLFsibiIsIuaXqea8jyJdLFsibiIsIuWMheiMjiJdLFsibiIsIuS4reWHuuOBlyJdLFsibiIsIumhlOWwhCJdLFsibiIsIuaJi+OBk+OBjSJdLFsibiIsIui2s+OBk+OBjSJdLFsibiIsIuatu+OBrSJdLFsibiIsIuawj+OBrSJdLFsibiIsIuauuuOBmSJdLFsibiIsIuauuuWusyJdLFsibiIsIuiHquauuiJdLFsibiIsIuOBmOOBleOBpCJdLFsibiIsIuOBjeOBoeOBjOOBhCJdLFsibiIsIuWfuuWcsOWkliJdLFsibiIsIuawl+mBleOBhCJdLFsibiIsIuaxoOayvCJdLFsibiIsIuOBjOOBhOOBmCJdLFsibiIsIuOBpOOCk+OBvCJdLFsibiIsIuOBoeOChOOCk+OBk+OCjSJdLFsibiIsIuOBj+OCjeOCk+OBvCJdLFsibiIsIumBi+WWtiJdLFsibiIsIuWFrOW8jyJdLFsibiIsIueuoeeQhuS6uiJdLFsibiIsIueuoeeQhuiAhSJdLFsibiIsIuimmumGkuWJpCJdLFsibiIsIuimmuOBm+OBhOWJpCJdLFsibiIsIuWkp+m6uyJdLFsibiIsIum6u+iWrCJdLFsibiIsIuOBvuOCiuOBteOBguOBqiJdLFsibiIsIuOBuOOCjeOBhOOCkyJdLFsibiIsIuOBk+OBi+OBhOOCkyJdLFsiayIsIuOCqOODrSJdLFsiayIsIuODnOODg+OCrSJdLFsiciIsIuODleOCp+ODqSg/IeODqikiXSxbImwiLCJmdWNrIl0sWyJsIiwic2hpdCJdLFsibCIsInBvcm4iXSxbImwiLCJwdXNzeSJdLFsibCIsInBlbmlzIl0sWyJsIiwidmFnaW5hIl0sWyJsIiwic2V4Il0sWyJsIiwiYm9vYiJdLFsibCIsInNsdXQiXSxbImwiLCJ3aG9yZSJdLFsibCIsImJpdGNoIl0sWyJsIiwiY3VudCJdLFsibCIsIm5pZ2dlciJdLFsibCIsIm5pZ2dhIl0sWyJsIiwiZmFnZ290Il0sWyJsIiwiaGVudGFpIl0sWyJsIiwiZWNjaGkiXSxbImwiLCJtaWxmIl0sWyJsIiwieHZpZGVvIl0sWyJsIiwiZGlsZG8iXSxbImwiLCJibG93am9iIl0sWyJsIiwiaGFuZGpvYiJdLFsibCIsImN1bXNob3QiXSxbImwiLCJvcmdhc20iXSxbImwiLCJtYXN0dXJiYXQiXSxbImwiLCJoaXRsZXIiXSxbImwiLCJvZmZpY2lhbCJdLFsiZCIsIjNwIl0sWyJkIiwiNHAiXV0=';
+  const NG_MASK = '***';
+  let NGL = null;
+  function ngList() {
+    if (NGL) return NGL;
+    try {
+      const b = typeof atob === 'function' ? atob(NGB) : Buffer.from(NGB, 'base64').toString('binary'), u = new Uint8Array(b.length);
+      for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      NGL = JSON.parse(new TextDecoder().decode(u)).map(([t, w]) => [t, t === 'r' ? new RegExp(w) : w]);
+    } catch (e) { NGL = []; }
+    return NGL;
+  }
+  const SMALL = { 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お', 'っ': 'つ', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'ゎ': 'わ', 'ゕ': 'か', 'ゖ': 'け' };
+  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
+  function ngForms(v) {
+    let raw = String(v == null ? '' : v); try { raw = raw.normalize('NFKC'); } catch (e) { /* なし */ }
+    raw = raw.toLowerCase();
+    const keep = raw.replace(/[○〇●◯◎＊*×✕☓□■◇◆]/g, '?').replace(/[ーｰ〜～~]/g, '').replace(/[^\p{L}\p{N}?]/gu, '');
+    const hira = keep.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[ぁぃぅぇぉっゃゅょゎゕゖ]/g, c => SMALL[c]);
+    const lat = keep.replace(/[^a-z0-9?]/g, '').replace(/[013457]/g, d => LEET[d]);
+    return { raw, keep, hira, lat };
+  }
+  function hasW(h, w) {      // h の 中に w（h の ? は どの 字でも：1語に 1字 まで・3字 以上の 言葉 だけ）
+    const n = h.length, m = w.length;
+    for (let i = 0; i + m <= n; i++) {
+      let wild = 0, j = 0;
+      for (; j < m; j++) { const c = h[i + j]; if (c === w[j]) continue; if (c === '?' && m >= 3 && !wild) { wild = 1; continue; } break; }
+      if (m && j === m) return true;
+    }
+    return false;
+  }
+  function ngName(v) {
+    const f = ngForms(v); if (!f.keep) return false;
+    if (/https?:|www\.|line\.me|\.(com|net|org|info|jp|me|ly)\b|[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]/.test(f.raw.replace(/\s+/g, ''))) return true;      // 連絡先（URL・メール）
+    if (/\d{10,}/.test(f.keep.replace(/[^0-9]/g, ''))) return true;      // 電話番号の ような 長い 数
+    return ngList().some(([t, w]) => t === 'n' ? hasW(f.hira, w) : t === 'k' ? hasW(f.keep, w) : t === 'r' ? w.test(f.keep) : t === 'l' ? hasW(f.lat, w) : t === 'd' ? hasW(f.keep, w) : false);
+  }
+  // フレンドの 名前など（届いた・保存から 読んだ）：禁止ワードが あれば「***」
+  const safe = (v, max) => { const c = clean(v, max); return c && ngName(c) ? NG_MASK : c; };
   const isFid = v => typeof v === 'string' && /^f[0-9a-f]{16}$/.test(v);
   const isHex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
   const isUid = v => typeof v === 'string' && /^[A-Za-z0-9]{20,40}$/.test(v);      // サーバーの 番号（Firebase の 名前なしの アカウント）
@@ -91,7 +137,7 @@ const FriendCore = (() => {
   function parseCtx(txt) {
     let o = null; try { o = JSON.parse(String(txt || '')); } catch (e) { return null; }
     if (!o || typeof o !== 'object' || o.v !== 1) return null;
-    if (o.t === 'req' && isFid(o.f)) { const n = clean(o.n, NAME_MAX); return n ? { t: 'req', f: o.f, n } : null; }
+    if (o.t === 'req' && isFid(o.f)) { const n = safe(o.n, NAME_MAX); return n ? { t: 'req', f: o.f, n } : null; }
     return null;
   }
   // 2人の 半分ずつ の でたらめ → 2人だけの 鍵（どちらの 順でも 同じ）
@@ -106,6 +152,7 @@ const FriendCore = (() => {
   function normStore(o) {
     o = o && typeof o === 'object' ? o : {};
     const me = o.me && typeof o.me === 'object' && isFid(o.me.fid) && isHex(o.me.bk, 32) ? { fid: o.me.fid, bk: o.me.bk, name: clean(o.me.name, NAME_MAX) } : newMe();
+    if (me.name && ngName(me.name)) me.name = '';      // 第4.271版：前に 保存した 名前に 禁止ワード → 消す（入れ直して もらう）
     const show = {}; SHOW.forEach(k => { show[k] = !!(o.show && o.show[k] === true); });
     const seen = new Set(), friends = [];
     for (const f of Array.isArray(o.friends) ? o.friends : []) {
@@ -113,7 +160,7 @@ const FriendCore = (() => {
       const near = isHex(f.bk, 32) && isHex(f.pk, 32), u = isUid(f.u) ? f.u : '';      // 近くの 鍵 か サーバーの 番号の どちらかが いる
       if (!near && !u) continue;
       seen.add(f.fid);
-      const e = { fid: f.fid, bk: near ? f.bk : '', pk: near ? f.pk : '', name: clean(f.name, NAME_MAX) || '？', at: int(f.at, 0, 9e15) || 0, up: int(f.up, 0, 9e15) || 0, snap: f.snap ? cleanSnap(f.snap, f.fid) : null };
+      const e = { fid: f.fid, bk: near ? f.bk : '', pk: near ? f.pk : '', name: safe(f.name, NAME_MAX) || '？', at: int(f.at, 0, 9e15) || 0, up: int(f.up, 0, 9e15) || 0, snap: f.snap ? cleanSnap(f.snap, f.fid) : null };
       if (u) e.u = u;
       if (near && isUid(f.lu) && f.lu !== u) { e.lu = f.lu; e.lx = int(f.lx, 0, 9e15) || 0; }      // 近くで 受けとった 相手の サーバーの 番号（まだ ネットで つないで いない）
       friends.push(e);
@@ -126,7 +173,8 @@ const FriendCore = (() => {
   // 自分の 近況：src＝アプリから 集めた 数（friend.js の collect）・show で オンの 項目 だけ 入れる（オフの 項目は 入れない＝相手の 画面からも 消える）
   function buildSnap(me, show, src, now, u) {
     const s = { v: 1, fid: me.fid, name: me.name, at: Math.floor(+now || Date.now()) };
-    if (isUid(u)) s.u = u;      // 第4.262版：ネットの フレンドを 始めて いる とき：近くで 交換した 相手が ネットでも つなげる ように
+    if (isUid(u)) s.u = u;
+    const sh = SHOW.filter(k => show[k]); if (sh.length) s.sh = sh;      // 第4.271版：見せて いる 項目（中身が まだ ない ときは 相手の 画面で「まだないよ」：前は「見せていないよ」に なった）      // 第4.262版：ネットの フレンドを 始めて いる とき：近くで 交換した 相手が ネットでも つなげる ように
     src = src || {};
     if (show.pay && src.pay && src.pay.yen > 0) s.pay = { yen: Math.round(src.pay.yen), race: clean(src.pay.race, 40) };
     if (show.streak && src.streak != null) s.streak = Math.max(0, Math.round(src.streak));
@@ -149,8 +197,9 @@ const FriendCore = (() => {
   // 届いた 近況：形・長さ・範囲を たしかめて 作り直す（だめなら null）
   function cleanSnap(o, fid) {
     if (!o || typeof o !== 'object' || o.v !== 1 || !isFid(o.fid) || (fid && o.fid !== fid)) return null;
-    const s = { v: 1, fid: o.fid, name: clean(o.name, NAME_MAX), at: int(o.at, 0, 9e15) || 0 };
+    const s = { v: 1, fid: o.fid, name: safe(o.name, NAME_MAX), at: int(o.at, 0, 9e15) || 0 };
     if (isUid(o.u)) s.u = o.u;
+    if (Array.isArray(o.sh)) { const sh = SHOW.filter(k => o.sh.indexOf(k) >= 0); if (sh.length) s.sh = sh; }
     if (o.lp && typeof o.lp === 'object' && !Array.isArray(o.lp)) { const lp = {}; let n = 0; for (const k of Object.keys(o.lp)) { if (n >= MAX + 10) break; if (isHex(k, 8) && isHex(o.lp[k], 16)) { lp[k] = o.lp[k]; n++; } } if (n) s.lp = lp; }
     if (o.pay && typeof o.pay === 'object') { const y = int(o.pay.yen, 1, 1e11); if (y != null) s.pay = { yen: y, race: clean(o.pay.race, 40) }; }
     if (o.streak != null) { const n = int(o.streak, 0, 1e6); if (n != null) s.streak = n; }
@@ -159,9 +208,9 @@ const FriendCore = (() => {
       if (r != null && h != null && d != null && h <= d) s.rec = { reads: r, hits: h, dec: d };
     }
     if (o.quest && typeof o.quest === 'object' && /^\d{4}-\d{2}$/.test(String(o.quest.m))) { const c = int(o.quest.clr, 0, 12); if (c != null) s.quest = { m: String(o.quest.m), clr: c }; }
-    if (o.farm != null) { const t = clean(o.farm, NAME_MAX); if (t) s.farm = t; }
-    if (o.horse != null) { const t = clean(o.horse, NAME_MAX); if (t) s.horse = t; }
-    if (Array.isArray(o.oshi)) s.oshi = o.oshi.slice(0, 25).map(x => clean(x, 30)).filter(Boolean);
+    if (o.farm != null) { const t = safe(o.farm, NAME_MAX); if (t) s.farm = t; }
+    if (o.horse != null) { const t = safe(o.horse, NAME_MAX); if (t) s.horse = t; }
+    if (Array.isArray(o.oshi)) s.oshi = o.oshi.slice(0, 25).map(x => safe(x, 30)).filter(Boolean);
     if (Array.isArray(o.fig)) s.fig = o.fig.slice(0, 40).map(cleanFig).filter(Boolean);
     return s;
   }
@@ -228,7 +277,7 @@ const FriendCore = (() => {
   // 届いた 申請（サーバーの reqs・保存した 形）：{ f:相手の 番号, n:名前, i:相手の フレンド番号, at }
   function cleanReq(o) {
     if (!o || typeof o !== 'object' || !isUid(o.f)) return null;
-    return { f: o.f, n: clean(o.n, NAME_MAX) || '？', i: isFid(o.i) ? o.i : '', at: int(o.at, 0, 9e15) || 0 };
+    return { f: o.f, n: safe(o.n, NAME_MAX) || '？', i: isFid(o.i) ? o.i : '', at: int(o.at, 0, 9e15) || 0 };
   }
   // 保存の net：{ on, u:自分の 番号, code, upH・upAt:近況を 送った しるし・時刻, syncAt, inbox:[届いた 申請], outbox:[{ t:相手, c:コード, n:名前, at }], blocks:[{ u, n, at }] }
   function normNet(o) {
@@ -237,8 +286,8 @@ const FriendCore = (() => {
     if (!on) return { on: false, u: '', code: '', upH: '', upAt: 0, syncAt: 0, inbox: [], outbox: [], blocks: [] };
     const inbox = [], outbox = [], blocks = [], si = new Set(), so = new Set(), sb = new Set();
     for (const x of Array.isArray(o.inbox) ? o.inbox : []) { const q = cleanReq(x); if (q && !si.has(q.f) && q.f !== o.u) { si.add(q.f); inbox.push(q); } if (inbox.length >= 100) break; }
-    for (const x of Array.isArray(o.outbox) ? o.outbox : []) { if (!x || !isUid(x.t) || so.has(x.t) || x.t === o.u) continue; so.add(x.t); outbox.push({ t: x.t, c: normCode(x.c), n: clean(x.n, NAME_MAX), at: at(x.at) }); if (outbox.length >= 100) break; }
-    for (const x of Array.isArray(o.blocks) ? o.blocks : []) { if (!x || !isUid(x.u) || sb.has(x.u)) continue; sb.add(x.u); blocks.push({ u: x.u, n: clean(x.n, NAME_MAX) || '？', at: at(x.at) }); if (blocks.length >= 200) break; }
+    for (const x of Array.isArray(o.outbox) ? o.outbox : []) { if (!x || !isUid(x.t) || so.has(x.t) || x.t === o.u) continue; so.add(x.t); outbox.push({ t: x.t, c: normCode(x.c), n: safe(x.n, NAME_MAX), at: at(x.at) }); if (outbox.length >= 100) break; }
+    for (const x of Array.isArray(o.blocks) ? o.blocks : []) { if (!x || !isUid(x.u) || sb.has(x.u)) continue; sb.add(x.u); blocks.push({ u: x.u, n: safe(x.n, NAME_MAX) || '？', at: at(x.at) }); if (blocks.length >= 200) break; }
     return { on: true, u: o.u, code: normCode(o.code), upH: isHex(o.upH, 16) ? o.upH : '', upAt: at(o.upAt), syncAt: at(o.syncAt), inbox, outbox, blocks };
   }
 
@@ -248,7 +297,7 @@ const FriendCore = (() => {
     const s = String(txt || ''); if (s.length > MSG_MAX) return null;
     let o = null; try { o = JSON.parse(s); } catch (e) { return null; }
     if (!o || typeof o !== 'object' || typeof o.t !== 'string') return null;
-    if (o.t === 'hi') { const n = clean(o.name, NAME_MAX); return isFid(o.fid) && isHex(o.bk, 32) && isHex(o.ph, 32) && n ? { t: 'hi', fid: o.fid, name: n, bk: o.bk, ph: o.ph } : null; }
+    if (o.t === 'hi') { const n = safe(o.name, NAME_MAX); return isFid(o.fid) && isHex(o.bk, 32) && isHex(o.ph, 32) && n ? { t: 'hi', fid: o.fid, name: n, bk: o.bk, ph: o.ph } : null; }
     if (o.t === 'snap') { const sn = cleanSnap(o.snap); return sn ? { t: 'snap', snap: sn } : null; }
     if (o.t === 'end') return { t: 'end' };
     if (o.t === 'no') return { t: 'no', why: clean(o.why, 16) };
@@ -257,7 +306,7 @@ const FriendCore = (() => {
 
   return { MAX, NAME_MAX, LOW, SHOW, FIG_N, sha256, hmac, hex, unhex, mac, rand, same, clean, parseCtx, pairKey,
     newMe, normStore, buildSnap, cleanSnap, cleanFig, stats, ranking, parseMsg, MSG_MAX,
-    isFid, isUid, linkKey, linkProof, CODE_ABC, newCode, normCode, fmtCode, snapHash, fsStr, fsVal, fsDoc, cleanReq, normNet };
+    isFid, isUid, linkKey, linkProof, CODE_ABC, newCode, normCode, fmtCode, snapHash, fsStr, fsVal, fsDoc, cleanReq, normNet, ngName, NG_MASK, safe };
 })();
 if (typeof window !== 'undefined') window.FriendCore = FriendCore;      // const は window に のらない（friend.js が 使う）
 if (typeof module !== 'undefined' && module.exports) module.exports = FriendCore;

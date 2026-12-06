@@ -101,7 +101,7 @@ for i in range(40):
                  'surface': 'ダ', 'n': n, 'tan1': tan1, 's1': s1, 's5': round(s1 * 2.4, 1), 's10': round(s1 * 4.1, 1), 'p1': picks[0], 'p2': picks[1], 'p3': picks[2],
                  'umatanPay': None, 'sanrenPay': None, 'note': '', 'cnt': 1})
 
-HIDE = ".tabbar,.minibar,#toast{display:none!important}.top{position:static!important}"
+HIDE = ".tabbar,.minibar,#toast,#fabCol{display:none!important}.top{position:static!important}"      # 第4.271版：右下の 丸い ボタンの 列（#fabCol）も かくす（実測の 写真の 下に 重なった）
 META, errs = {}, []
 BOX_JS = """([root, sels]) => { const re = document.querySelector(root); if (!re) return null; const R = re.getBoundingClientRect(); const out = {};
  for (const s of sels) { const el = re.querySelector(s) || document.querySelector(s); if (!el) { out[s] = null; continue; }
@@ -250,6 +250,9 @@ try:
         shot(pg, 'ocr_done', '.input-col > .card:nth-child(1)', ['#ocrRow', '#ocrMsg'])
         load_form(pg, F9)
         # ---- 実測・回収（テンゲルデータの ときは 実測を 出さない → マザーデータ①で 撮る） ----
+        # 第4.271版：実測・回収の 月は 記録タブと 同じ「今の 月」。撮る 日が レースの 月（11月）より 後だと 0走に なる ので、記録タブで レースの 年・月に して から
+        tab(pg, 'rec'); pg.select_option('#v-rec select[data-ym=y]', F9['date'][:4]); pg.wait_for_timeout(400)
+        pg.locator(f'#v-rec button[data-ym=m][data-v="{int(F9["date"][5:7])}"]').click(); pg.wait_for_timeout(600)
         tab(pg, 'stats')
         shot(pg, 'stats_money', '#moneyBody .money-tiles')
         shot(pg, 'stats_type', '#moneyBody .stat-grid > .card:nth-child(2)')
@@ -288,7 +291,7 @@ try:
         pg.evaluate("() => { const s = document.getElementById('w5shotcss'); if (s) s.remove(); }")
         # ---- 設定 ----
         tab(pg, 'set')
-        shot_top(pg, 'set_zone', '#zoneCard', 640, ['.zk-tabs', '.zk-head', 'ol.zedit > li:nth-child(1)', '.zr-line', '.zr-stat'])
+        shot_top(pg, 'set_zone', '#zoneCard', 760, ['.zk-tabs', '.zk-head', 'ol.zedit > li:nth-child(1)', '.zr-line', '.zr-stat'])
         shot(pg, 'set_zone_save', '#zoneCard .zsave')
         pg.evaluate("TengelLocal.slots.setActive(1)"); pg.wait_for_timeout(1000); tab(pg, 'judge'); tab(pg, 'set')
         shot(pg, 'set_mother', '#setMother', ['#bgOpenBtn', '#slotList', '#slotEdit', '#slotEdit .mdtools'])

@@ -31,9 +31,9 @@ news_th = th[th.index("dict(id='news'"):th.index("dict(id='news'") + 4000]
 check(news_wall.TK_S == 7 and news_wall.TK_FADE == 0.4 and '7秒ごと' in news_wall.ALT and '15秒' not in news_wall.ALT
       and f'aria-label="{news_wall.ALT}"' in html and 'animation:nsTk 7s linear infinite' in css
       and '@keyframes nsTk{0%{opacity:0}5.7143%{opacity:1}94.2857%{opacity:1}100%{opacity:0}}' in css and '15s' not in css,
-      f'① 数字が かわるのは 7秒ごと（TK_S {news_wall.TK_S}・うすく なるのは 0.4秒）・説明「{news_wall.ALT[-14:]}」・CSS：7秒で 1回り（5.7143%〜94.2857% が こい）')
+      f'① 数字が かわるのは 7秒ごと（TK_S {news_wall.TK_S}・うすく なるのは0.4秒）・説明「{news_wall.ALT[-14:]}」・CSS：7秒で 1回り（5.7143%〜94.2857% が こい）')
 check("馬券の数字は7秒ごとにかわる" in news_th and '数字は7秒ごとに25組からランダム' in news_th and '馬券の数字は15秒' not in news_th,
-      '① 着せ替えの 一覧の 説明（themes20.py の alt と 説明の 絵の 字）も 7秒')
+      '① 着せ替えの 一覧の 説明（themes20.pyの alt と説明の 絵の 字）も 7秒')
 
 # ---- ②〜③ アプリ
 SRV = os.path.join(W, 'srv_v235'); PORT = 8862; APP = f'http://localhost:{PORT}/APP/'
@@ -91,8 +91,8 @@ P1 = re.search(r'\nP1="([^"]+)"', rs).group(1).split()
 marks = set(re.findall(r"mark\('([a-z0-9-]+)'\)", st)) | {'gate-first'}
 nomark = [m for m in P1 if not m.startswith('report-') and m not in marks]
 check(not nomark and P1.index('ks-pack-wall') + 1 == P1.index('ks-news') and "else { res.newsTk = null; await mark('ks-news'); }" in st,
-      f'⑧ GitHub の Mac：P1 の 合図の 順（ks-pack-wall → ks-news）・どの 合図も selftest.js に ある（ない もの：{nomark or "なし"}）・ks-news の 合図は どの 道でも 1回')
-check('an[0][2] == 7000' in rs, '⑧ run.sh：news tickets は 7000ms')
+      f'⑧ GitHub の Mac：P1 の 合図の 順（ks-pack-wall → ks-news）・どの 合図も selftest.js にある（ないもの：{nomark or "なし"}）・ks-news の 合図は どの 道でも 1回')
+check('an[0][2] == 7000' in rs, '⑧ run.sh：news tickets は7000ms')
 
 print('合計', len(fails), 'NG' if fails else 'OK')
 sys.exit(1 if fails else 0)

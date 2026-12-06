@@ -71,7 +71,7 @@ for nm, s in SET.items():
     check(f'{s["el"]}{{width:{n * cw}px;height:{ch}px;background:url(/_blob/{ID[nm]}) 0 0/{n * cw}px {ch}px no-repeat;' in css and f'steps({n})' in css and f'translateX(-{n * cw}px)' in css
           and f'left:{x0}px;top:{y0}px;width:{cw}px;height:{ch}px;overflow:hidden' in css and s['old'] not in css + html
           and (nm not in N15 or bool(re.search(r'animation:%s 0?\.5s steps\(15\) infinite' % s['anim'], css))),
-          f'ページ（{s["jp"]}）：窓は 左 {x0}・上 {y0}・{cw}×{ch}pt・シートは {n * cw}×{ch}pt（pt の まま）・絵は 新しい id' + ('・0.5秒で 15コマ（1コマ 1/30秒）' if nm in N15 else ''))
+          f'ページ（{s["jp"]}）：窓は 左 {x0}・上 {y0}・{cw}×{ch}pt・シートは {n * cw}×{ch}pt（pt のまま）・絵は 新しい id' + ('・0.5秒で 15コマ（1コマ 1/30秒）' if nm in N15 else ''))
 
 # ---- 花火（第4.157版）：馬の 足す光 だけ 別の 絵（8組を 横に・画面の 3倍）。花火 4つの 絵は 前の 絵から 馬の 段を 切り落とした もの
 FW_OLD = '64be0e0e3c35a9c3c4f2656f72b1144a'; NG = 8
@@ -86,7 +86,7 @@ check(f'.hqw .hqc i{{display:block;background:url(/_blob/{FWB["scatter"]}) 0 0/{
       and f'.hqw .hq4{{left:{fx // 2}px;top:{fy // 2}px;width:{fw // 2}px;height:{fhh // 2}px}}' in fcss
       and all(f'<i style="background-position:-{g * fw // 2}px 0;' in fhtml for g in range(NG)) and fhtml.count('px 0;animation-duration') == NG
       and all(f'<i style="background-position:-{g * fsw // 2}px -{e["sheet_y"] // 2}px;' in fhtml for e in FWL['layers'][:4] for g in range(NG)) and FW_OLD not in fcss + fhtml,
-      f'ページ（花火）：馬は 左 {fx // 2}・上 {fy // 2}・{fw // 2}×{fhh // 2}pt の まま・馬の 8組は 馬 だけの 絵（{NG * fw // 2}×{fhh // 2}pt）から・花火 4つは {NG * fsw // 2}×{fsy // 2}pt の 絵から（場所は 前と 同じ）')
+      f'ページ（花火）：馬は 左 {fx // 2}・上 {fy // 2}・{fw // 2}×{fhh // 2}pt のまま・馬の 8組は 馬 だけの 絵（{NG * fw // 2}×{fhh // 2}pt）から・花火 4つは {NG * fsw // 2}×{fsy // 2}pt の 絵から（場所は 前と 同じ）')
 h0, c0 = fireworks_wall.inline({'base': '/_blob/' + 'a' * 32, 'scatter': '/_blob/' + 'b' * 32}, FWL)
 check(f') 0 0/{NG * fsw / 2:g}px {fsh / 2:g}px no-repeat;' in c0 and '.hq4 .hqc i{' not in c0 and f'<i style="background-position:-{7 * fsw // 2}px -{fsy // 2}px;' in h0 and fhtml.count('<i style=') == h0.count('<i style=')
       and re.sub(r'background-position:[^;]*;', '', fhtml.replace(FWB['scatter'], 'b' * 32).replace(FWB['base'], 'a' * 32)) == re.sub(r'background-position:[^;]*;', '', h0),
@@ -131,11 +131,11 @@ gi = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, cwd=W).
 tools = ['hq_news.py', 'hq_silks.py', 'hq_sunset.py', 'hq_ink.py', 'hq_neon.py', 'hq_fireworks.py', 'hq_night.py', 'hq_install.py']
 check(not any(f.startswith('ios/kisekae_blobs/') for f in gi) and all(os.path.exists(os.path.join(K, 'flat', f)) and ('kisekae/flat/' + f) in gi for f in tools)
       and all('/home/claude' not in open(os.path.join(K, 'flat', f), encoding='utf8').read() for f in tools),
-      '壁紙の 絵は リポジトリに 入って いない・作る 道具（flat/hq_news.py・hq_silks.py・hq_sunset.py・hq_ink.py・hq_neon.py・hq_fireworks.py・hq_night.py）と 入れる 道具（flat/hq_install.py）が ある')
+      '壁紙の 絵は リポジトリに 入っていない・作る 道具（flat/hq_news.py・hq_silks.py・hq_sunset.py・hq_ink.py・hq_neon.py・hq_fireworks.py・hq_night.py）と 入れる 道具（flat/hq_install.py）が ある')
 ALL_NEW = list(ID.values()) + [FWB['scatter'], FWB['scatter_h']] + [NTB[k] for k in NTB if k not in NT_KEEP]
 have = os.path.isdir(BL) and all(os.path.exists(os.path.join(BL, i + '.webp')) for i in ALL_NEW)
 if not have:
-    print('※ 壁紙の 絵（ios/kisekae_blobs）が ない ので、絵と アプリの 画面の 確かめは しない')
+    print('※ 壁紙の 絵（ios/kisekae_blobs）が ないので、絵と アプリの 画面の 確かめは しない')
     print('結果：', 'NG ' + str(len(fails)) if fails else 'OK'); sys.exit(1 if fails else 0)
 import numpy as np
 from PIL import Image
@@ -145,7 +145,7 @@ LOSSLESS = lambda i: open(P(i), 'rb').read()[12:16] == b'VP8L'
 
 
 def load(p):
-    """0〜1 の 数。すき通しの ある 絵は 色×濃さ（＋濃さ）で くらべる"""
+    """0〜1 の 数。すき通しの ある 絵は 色×濃さ（＋濃さ）でくらべる"""
     im = Image.open(p); im = im.convert('RGBA') if im.mode == 'RGBA' else im.convert('RGB')
     a = np.asarray(im).astype(np.float32) / 255
     return np.dstack([a[..., :3] * a[..., 3:], a[..., 3]]) if a.shape[2] == 4 else a
@@ -167,7 +167,7 @@ def resize(a, size, how):
 
 
 def same_pic(A, O, cols=1, rows=1, alpha=True):
-    """新しい 絵 A（1.5倍）と 前の 絵 O：(2/3 に 小さく した ときの PSNR, 前の 絵を のばした ものより どれだけ 細かいか, コマごとの 重心の ずれ pt)"""
+    """新しい 絵 A（1.5倍）と 前の 絵 O：(2/3 に 小さく したときの PSNR, 前の 絵を のばしたものより どれだけ 細かいか, コマごとの 重心の ずれ pt)"""
     small = resize(A, (O.shape[1], O.shape[0]), Image.LANCZOS); up = resize(O, (A.shape[1], A.shape[0]), Image.BILINEAR)
     off = 0.0
     if alpha and A.shape[2] == 4:          # 馬の 場所（コマごとの 濃さの 重心：pt）
@@ -182,8 +182,8 @@ def same_pic(A, O, cols=1, rows=1, alpha=True):
 
 
 def common(A, O, cn, co, k=5):
-    """第4.166版：同じ 位相の コマ（新しい 15コマの 0・3・6・9・12 と 前の 10コマの 0・2・4・6・8）を、2つの 切りぬきが 重なる 所 だけ ならべる → (新しい 絵, 前の 絵)。
-       cn・co：新しい・前の 切りぬく 場所 [左, 上, 幅, 高さ]（壁紙の 絵 780×320 の 画素）。A は その 1.5倍・O は 1倍"""
+    """第4.166版：同じ 位相の コマ（新しい 15コマの 0・3・6・9・12と 前の 10コマの 0・2・4・6・8）を、2つの 切りぬきが 重なる 所 だけ ならべる → (新しい 絵, 前の 絵)。
+       cn・co：新しい・前の 切りぬく 場所 [左, 上, 幅, 高さ]（壁紙の 絵 780×320の 画素）。A はその1.5倍・O は1倍"""
     X0, Y0 = max(cn[0], co[0]), max(cn[1], co[1]); X1, Y1 = min(cn[0] + cn[2], co[0] + co[2]), min(cn[1] + cn[3], co[1] + co[3])
     wa, wo = int(cn[2] * SC), co[2]
     pa = [A[int((Y0 - cn[1]) * SC):int((Y1 - cn[1]) * SC), 3 * i * wa + int((X0 - cn[0]) * SC):3 * i * wa + int((X1 - cn[0]) * SC)] for i in range(k)]
@@ -199,18 +199,18 @@ for nm, s in SET.items():
     oko = os.path.exists(po) and Image.open(po).size == (ocw * N, och)        # 前の 絵（キャンバスの id の まま：名前は md5 では ない・10コマ）
     tot_new += szn; tot_old += os.path.getsize(po) if oko else 0
     check(okf and oko and s['kb'][0] * 1000 < szn < s['kb'][1] * 1000,
-          f'絵（{s["jp"]}）：名前は 中身の md5・1コマ {int(cw * SC)}×{int(ch * SC)}px（{cw // 2}×{ch // 2}pt の 3倍）・{szn / 1e3:.0f}KB（前 {os.path.getsize(po) / 1e3 if oko else 0:.0f}KB）・前の 絵（2倍）も 手元に のこって いる')
+          f'絵（{s["jp"]}）：名前は 中身の md5・1コマ {int(cw * SC)}×{int(ch * SC)}px（{cw // 2}×{ch // 2}pt の3倍）・{szn / 1e3:.0f}KB（前 {os.path.getsize(po) / 1e3 if oko else 0:.0f}KB）・前の 絵（2倍）も 手元に のこっている')
     if not (okf and oko):
         continue
     if nm in N15:                                                             # 同じ 位相の 5コマ（重なる 所）で くらべる
         ps, dr, off = same_pic(*common(load(pn), load(po), CELL[nm], s['cell']), 5)
         check(ps > 25 and dr > s['dmin'] and off < 0.3,
               f'絵（{s["jp"]}）：同じ 位相の 5コマ（新しい 0・3・6・9・12 ＝ 前の 0・2・4・6・8）は 同じ 絵（2/3 に 小さく すると 前の 絵と 同じ：PSNR {ps:.1f}dB'
-              + (f'・馬の 場所の ずれ {off:.2f}pt' if s['mode'] == 'RGBA' else '') + f'）＝上下の 動きは 前の まま・前の 絵を のばした ものより 細かい（細かさ {dr:.2f}倍）')
+              + (f'・馬の 場所の ずれ {off:.2f}pt' if s['mode'] == 'RGBA' else '') + f'）＝上下の 動きは 前のまま・前の 絵を のばしたものより 細かい（細かさ {dr:.2f}倍）')
         continue
     ps, dr, off = same_pic(load(pn), load(po), N)
     check(ps > 25 and dr > s['dmin'] and off < 0.3,
-          f'絵（{s["jp"]}）：同じ 絵（2/3 に 小さく すると 前の 絵と 同じ：PSNR {ps:.1f}dB' + (f'・馬の 場所の ずれ {off:.2f}pt' if s['mode'] == 'RGBA' else '') + f'）・前の 絵を のばした ものより 細かい（細かさ {dr:.2f}倍）')
+          f'絵（{s["jp"]}）：同じ 絵（2/3 に 小さく すると 前の 絵と 同じ：PSNR {ps:.1f}dB' + (f'・馬の 場所の ずれ {off:.2f}pt' if s['mode'] == 'RGBA' else '') + f'）・前の 絵を のばしたものより 細かい（細かさ {dr:.2f}倍）')
 check(750000 < tot_new - tot_old < 1250000, f'走る コマ 5まい（競馬新聞・勝負服・夕焼け・水墨画〈15コマ〉・ネオン〈10コマ〉）で ＋{(tot_new - tot_old) / 1e3:.0f}KB（前の 2倍・10コマの 絵 {tot_old / 1e3:.0f}KB → {tot_new / 1e3:.0f}KB）')
 
 # 花火の 絵
@@ -220,8 +220,8 @@ okf = (MD5(FWB['scatter']) and MD5(FWB['scatter_h']) and LOSSLESS(FWB['scatter']
        and fB.shape == (fsy, fsw * NG, 3) and bool((fB == fO[:fsy]).all()) and fH.shape == (h15, w15 * NG, 3) and (w15, h15) == (3 * (fw // 2), 3 * (fhh // 2)))
 fsz = os.path.getsize(P(FWB['scatter'])) + os.path.getsize(P(FWB['scatter_h'])); fso = os.path.getsize(P(FW_OLD))
 check(okf and 60_000 < fsz - fso < 140_000,
-      f'絵（花火）：花火 4つは 前の 絵と 1画素も ちがわない（馬の 段を 切り落とした だけ）・馬は {NG}組 × {w15}×{h15}px（{fw // 2}×{fhh // 2}pt の 3倍）・どちらも ロスなし・'
-      f'2まいで {fsz / 1e3:.0f}KB（前 {fso / 1e3:.0f}KB＝＋{(fsz - fso) / 1e3:.0f}KB）・前の 絵も 手元に のこって いる')
+      f'絵（花火）：花火 4つは 前の 絵と 1画素も ちがわない（馬の 段を 切り落とした だけ）・馬は {NG}組 × {w15}×{h15}px（{fw // 2}×{fhh // 2}pt の3倍）・どちらも ロスなし・'
+      f'2まいで {fsz / 1e3:.0f}KB（前 {fso / 1e3:.0f}KB＝＋{(fsz - fso) / 1e3:.0f}KB）・前の 絵も 手元に のこっている')
 if okf:
     gn = [fH[:, g * w15:(g + 1) * w15].astype(np.float32) / 255 for g in range(NG)]; go = [fO[fsy:fsy + fhh, g * fsw:g * fsw + fw].astype(np.float32) / 255 for g in range(NG)]
     sn, so = np.clip(sum(gn), 0, 1), np.clip(sum(go), 0, 1)
@@ -229,7 +229,7 @@ if okf:
     shn, sho = np.array([g.sum() for g in gn]), np.array([g.sum() for g in go]); shd = float(np.abs(shn / shn.sum() - sho / sho.sum()).max())
     lit = float(np.abs(sn.mean() - so.mean()) / so.mean())
     check(ps > 30 and dr > 1.3 and shd < 0.01 and lit < 0.03,
-          f'絵（花火の 馬）：{NG}組を 足すと 前と 同じ 絵（2/3 に 小さく して PSNR {ps:.1f}dB・明るさの ちがい {lit * 100:.1f}%）・前の 絵を のばした ものより 細かい（{dr:.2f}倍）・'
+          f'絵（花火の 馬）：{NG}組を 足すと 前と 同じ 絵（2/3 に 小さく して PSNR {ps:.1f}dB・明るさの ちがい {lit * 100:.1f}%）・前の 絵を のばしたものより 細かい（{dr:.2f}倍）・'
           f'組ごとの 光の 割合は 前と 同じ（ずれ {shd * 100:.2f}%＝散り方は かわらない）')
 
 # ナイターの 絵（第4.167版）
@@ -277,18 +277,18 @@ for n, c in NT_CELL.items():
     nt_new += sum(os.path.getsize(P(NTB[k + n])) for k in 'htsa'); nt_165 += sum(os.path.getsize(P(i)) for i in (NT_165['h' + n], NT_165['t' + n], NT_AW['a' + n]))
 rr = [r for r in rows_ if r[0][0] == 'h']
 check(all(r[1] and r[2] > 28 and r[3] > 1.25 and r[4] < 0.3 for r in rr),
-      '絵（ナイターの 走る コマ 3まい・15コマ）：名前は 中身の md5・ロスなし・pt の 3倍（' + '・'.join(f'{r[0]} {r[5][0]}×{r[5][1]}px {r[6] / 1e3:.0f}KB' for r in rr)
-      + '）・同じ 位相の 5コマは 前の 絵と 同じ（PSNR ' + '・'.join(f'{r[2]:.1f}' for r in rr) + 'dB・馬の 場所の ずれ ' + '・'.join(f'{r[4]:.2f}' for r in rr) + 'pt）＝上下の 動きは 前の まま・前より 細かい（'
+      '絵（ナイターの 走る コマ 3まい・15コマ）：名前は 中身の md5・ロスなし・pt の3倍（' + '・'.join(f'{r[0]} {r[5][0]}×{r[5][1]}px {r[6] / 1e3:.0f}KB' for r in rr)
+      + '）・同じ 位相の 5コマは 前の 絵と 同じ（PSNR ' + '・'.join(f'{r[2]:.1f}' for r in rr) + 'dB・馬の 場所の ずれ ' + '・'.join(f'{r[4]:.2f}' for r in rr) + 'pt）＝上下の 動きは 前のまま・前より 細かい（'
       + '・'.join(f'{r[3]:.2f}' for r in rr) + '倍）')
 rr = [r for r in rows_ if r[0][0] == 't']
 check(all(r[1] and r[2] > 27 and r[3] > 27 for r in rr),
-      '絵（ナイターの 止まる／走りだす コマ 3まい・72コマ）：pt の 2倍・ロスあり（' + '・'.join(f'{r[0]} {r[5][0]}×{r[5][1]}px {r[6] / 1e3:.0f}KB' for r in rr)
-      + '）・つなぎ目：ゴールの しゅんかんの コマは 走る コマの 0番と 同じ 形（PSNR ' + '・'.join(f'{r[2]:.1f}' for r in rr) + 'dB）・走りだしの さいごの コマは 走る コマの 14番と 同じ 形（'
+      '絵（ナイターの 止まる／走りだす コマ 3まい・72コマ）：pt の2倍・ロスあり（' + '・'.join(f'{r[0]} {r[5][0]}×{r[5][1]}px {r[6] / 1e3:.0f}KB' for r in rr)
+      + '）・つなぎ目：ゴールの しゅんかんの コマは 走る コマの 0番と同じ 形（PSNR ' + '・'.join(f'{r[2]:.1f}' for r in rr) + 'dB）・走りだしの さいごの コマは 走る コマの 14番と同じ 形（'
       + '・'.join(f'{r[3]:.1f}' for r in rr) + 'dB）')
 rr = [r for r in rows_ if r[0][0] == 's']
 check(all(r[1] and r[2] > 40 for r in rr),
-      '絵（ナイターの 立つ 絵 3まい）：pt の 3倍・ロスなし（' + '・'.join(f'{r[0]} {r[5][0]}×{r[5][1]}px {r[6] / 1e3:.0f}KB' for r in rr) + '）・前の シートの 立つ コマと 同じ 絵（PSNR '
-      + '・'.join(f'{r[2]:.1f}' for r in rr) + 'dB）＝止まって いる 間は 前と 同じ 細かさ')
+      '絵（ナイターの 立つ 絵 3まい）：pt の3倍・ロスなし（' + '・'.join(f'{r[0]} {r[5][0]}×{r[5][1]}px {r[6] / 1e3:.0f}KB' for r in rr) + '）・前の シートの 立つ コマと 同じ 絵（PSNR '
+      + '・'.join(f'{r[2]:.1f}' for r in rr) + 'dB）＝止まっている間は 前と 同じ 細かさ')
 rr = [r for r in rows_ if r[0][0] == 'a']
 check(all(r[1] and r[2] > 30 and r[3] > 1.1 for r in rr), '絵（ナイターの 表彰の 絵 3まい）：第4.157版の まま（1170×480px・PSNR ' + '・'.join(f'{r[2]:.1f}' for r in rr) + 'dB）')
 check(0 < nt_new - nt_165 < 2_500_000, f'ナイターの 馬の 絵（走る・止まる／走りだす・立つ・表彰）で ＋{(nt_new - nt_165) / 1e3:.0f}KB（第4.166版 {nt_165 / 1e3:.0f}KB → {nt_new / 1e3:.0f}KB：コマは 1頭 28 → 88コマ）')
@@ -304,13 +304,13 @@ open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.p
 for f in os.listdir(BL):
     shutil.copy(os.path.join(BL, f), os.path.join(SRV, 'APP', 'ks_' + f))
 check(not os.path.exists(os.path.join(SRV, 'APP', 'ks_neon.json')) and all(os.path.exists(os.path.join(SRV, 'APP', f'ks_{nm}.json')) for nm in IN_APP) and os.path.exists(os.path.join(BL, ID['neon'] + '.webp')),
-      f'第4.160版：ネオンの ファイル（ks_neon.json）は アプリに 入って いない（ほかの {len(IN_APP)}つは ある）・ネオンの 絵は 手元に のこって いる')
+      f'第4.160版：ネオンの ファイル（ks_neon.json）は アプリに 入っていない（ほかの {len(IN_APP)}つは ある）・ネオンの 絵は 手元に のこっている')
 _kn = json.load(open(os.path.join(SRV, 'APP', 'ks_news.json'), encoding='utf8'))
 check(ID['news'] not in json.dumps(_kn) and SET['news']['old'] not in json.dumps(_kn) and 'nsRun' not in json.dumps(_kn) and os.path.exists(os.path.join(BL, ID['news'] + '.webp')),
-      '第4.234版：競馬新聞の ファイル（ks_news.json）は 走る コマ（3倍・前の 2倍とも）を さして いない（上の絵は 馬券）・走る コマの 絵は 手元に のこって いる')
+      '第4.234版：競馬新聞の ファイル（ks_news.json）は 走る コマ（3倍・前の 2倍とも）を さしていない（上の絵は 馬券）・走る コマの 絵は 手元に のこっている')
 for nm, jp, new, old in ([(nm, SET[nm]['jp'], [ID[nm]], [SET[nm]['old']]) for nm in IN_APP] + [('fireworks', '花火', [FWB['scatter'], FWB['scatter_h']], [FW_OLD]), ('night', 'ナイター', [NTB[k] for k in NTB if k not in NT_KEEP], list(NT_OLD.values()) + list(NT_165.values()))]):
     kj = json.load(open(os.path.join(SRV, 'APP', f'ks_{nm}.json'), encoding='utf8')); txt = kj['bnr']['html'] + kj['bnr']['css']
-    check(all(f'ks_{i}.webp' in txt for i in new) and not any(o in json.dumps(kj) for o in old), f'{jp}の ファイル（ks_{nm}.json）：新しい 絵（{len(new)}まい）・前の 絵は 入って いない')
+    check(all(f'ks_{i}.webp' in txt for i in new) and not any(o in json.dumps(kj) for o in old), f'{jp}の ファイル（ks_{nm}.json）：新しい 絵（{len(new)}まい）・前の 絵は 入っていない')
 # 第4.168版（まさちゃん 2026/11/14 01:26「勝負服の馬の動く黒い線おかしいから消して！」）：勝負服の 壁紙の 走る 絵は 馬の 腹帯（鞍を とめる 黒い 帯：コマごとに 少し 動いて 見えた）を 描かない。
 #   道具：flat/comic_rider.py は look の girth が False なら 腹帯を 描かない・勝負服（flat/silks_banner.py・flat/hq_silks.py）だけ girth=False を わたす（ほかの 壁紙は 今までどおり）
 #   絵：前の 絵（第4.166〜4.167版：a1fc4438…）と くらべて、形（すき通し）は 1点も ちがわない・大きく かわった 点は どの コマも おなかの 細い たての 帯の 中 だけ（前は 暗い → いまは 馬の 体の 色）
@@ -318,7 +318,7 @@ _cr = open(os.path.join(K, 'flat', 'comic_rider.py'), encoding='utf8').read(); _
 G167 = 'a1fc44386dd7e4989af9150869ab10a6'
 G168 = '5f20ad4af56628b329d702f6ae89162b'      # 第4.168版〜第4.214版の 絵（腹帯を 描かない）。第4.215版：体の 中の 線も 消した 絵（いまの ID['silks']）
 check("if look.get('girth', True):" in _cr and 'girth=False' in _sbn and 'girth=False' in _hqs and ID['silks'] not in (G167, G168) and G167 not in json.dumps(json.load(open(os.path.join(K, 'silks_blobs.json'), encoding='utf8'))),
-      '第4.168版：勝負服の 走る 絵は 腹帯を 描かない（comic_rider.py の girth・勝負服 だけ girth=False）・台帳は 新しい 絵を さす（前の 絵 a1fc4438… は さして いない）')
+      '第4.168版：勝負服の 走る 絵は 腹帯を 描かない（comic_rider.pyの girth・勝負服 だけ girth=False）・台帳は 新しい 絵を さす（前の 絵 a1fc4438… は さしていない）')
 if os.path.exists(P(G167)) and os.path.exists(P(G168)):
     _ga = np.asarray(Image.open(P(G167)).convert('RGBA')).astype(int); _gb = np.asarray(Image.open(P(G168)).convert('RGBA')).astype(int)
     _ok = _ga.shape == _gb.shape == (441, 13860, 4) and bool((_ga[..., 3] == _gb[..., 3]).all())
@@ -346,7 +346,7 @@ if os.path.exists(P(G167)) and os.path.exists(P(G168)):
     else:
         check(False, f'勝負服の 走る 絵：前の 絵と 大きさ・形（すき通し）が ちがう（{_ga.shape}・{_gb.shape}）')
 else:
-    print('  （前の 絵 a1fc4438… が 手元に ない ので、前の 絵との くらべは しない）')
+    print('  （前の 絵 a1fc4438… が 手元に ないので、前の 絵との くらべは しない）')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 ST = """async ([el, win]) => { const bn = document.querySelector('#ksBnr'), e = bn && bn.querySelector(el), w = bn && bn.querySelector(win); if (!e || !w) return null;
   const b = bn.getBoundingClientRect(), r = w.getBoundingClientRect(), c = getComputedStyle(e), u = (c.backgroundImage.match(/url\\("?([^")]+)"?\\)/) || [])[1];
@@ -415,7 +415,7 @@ try:
                    and q['nat'] == [3 * n * cw, 3 * ch] and q['nat'][0] / q['w'] == 3.0 and any(a[0].endswith(s['anim']) and a[1] == 'running' for a in q['an']) and q['tf'].replace(' ', '') in (f'steps({n})', f'steps({n},end)') and q['sw'] <= 390
                    and abs(dur - n / 30) < 1e-6)
             if not okq: print('    ', json.dumps(q, ensure_ascii=False)[:900])
-            check(okq, f'アプリ（{s["jp"]}・iPhone の 3倍の 画面）：窓 {[x0, y0, cw, ch]}pt・シート {q and q["nat"]}px＝**絵の 3px を 1pt に**・走る 動き（{n}コマ・1回り {dur:g}秒＝1コマ 1/30秒）・横に はみ出さない' + ('' if okq else f'（{q}）'))
+            check(okq, f'アプリ（{s["jp"]}・iPhoneの 3倍の 画面）：窓 {[x0, y0, cw, ch]}pt・シート {q and q["nat"]}px＝**絵の 3px を 1pt に**・走る 動き（{n}コマ・1回り {dur:g}秒＝1コマ 1/30秒）・横に はみ出さない' + ('' if okq else f'（{q}）'))
             # くっきり：いまの 絵 と、同じ 所に 前の 絵（2倍・10コマ）を さしかえた とき を くらべる。1コマめ（どちらも 同じ 形）で 止めて、2つの 切りぬきが 重なる 所 だけ 写す
             ox0, oy0, ocw, och = (v // 2 for v in s['cell'])
             X0, Y0, X1, Y1 = max(x0, ox0), max(y0, oy0), min(x0 + cw, ox0 + ocw), min(y0 + ch, oy0 + och); box = [X0, Y0, X1 - X0, Y1 - Y0]
@@ -432,11 +432,11 @@ try:
                and q['b']['url'] == f'ks_{FWB["scatter"]}.webp' and q['b']['nat'] == [NG * fsw, fsy] and q['b']['bs'] == f'{NG * fsw // 2}px {fsy // 2}px'
                and all(q[f'g{g}'] and q[f'g{g}']['bp'] == f'{-g * (fw // 2)}px 0px' and q[f'g{g}']['url'] == q['h']['url'] for g in range(NG)) and q['sw'] <= 390)
         if not okq: print('    ', json.dumps(q, ensure_ascii=False)[:1500])
-        check(okq, f'アプリ（花火・iPhone の 3倍の 画面）：馬は {[fx // 2, fy // 2, fw // 2, fhh // 2]}pt の まま・馬の {NG}組は 馬 だけの 絵 {q and q["h"] and q["h"]["nat"]}px＝**絵の 3px を 1pt に**・花火 4つは 前と 同じ 絵（{NG * fsw}×{fsy}px）')
+        check(okq, f'アプリ（花火・iPhoneの 3倍の 画面）：馬は {[fx // 2, fy // 2, fw // 2, fhh // 2]}pt のまま・馬の {NG}組は 馬 だけの 絵 {q and q["h"] and q["h"]["nat"]}px＝**絵の 3px を 1pt に**・花火 4つは 前と 同じ 絵（{NG * fsw}×{fsy}px）')
         an = pg.evaluate("() => document.querySelector('#ksBnr').getAnimations({ subtree: true }).filter(a => a.playState === 'running').length")
         same, dr, a0 = versus(pg, '.hqw .hq4', 0.0, f'#ksBnr .hqw .hq4 .hqc i{{background-image:url(ks_{FW_OLD}.webp) !important;background-size:{NG * fsw // 2}px {fsh // 2}px !important;background-position-y:-{fsy // 2}px !important}}')
         check(a0.shape == (3 * (fhh // 2), 3 * (fw // 2), 3) and same > 26 and dr > 1.1 and an > 40 and float(a0.mean()) > 0.05,
-              f'アプリ（花火）：咲ききった ところで、前の 絵（2倍）に さしかえた ときと 同じ 絵（PSNR {same:.1f}dB）・画面の 上でも 馬が くっきり（細かさ {dr:.2f}倍）・動いて いる（{an}こ）')
+              f'アプリ（花火）：咲ききった ところで、前の 絵（2倍）に さしかえた ときと 同じ 絵（PSNR {same:.1f}dB）・画面の 上でも 馬が くっきり（細かさ {dr:.2f}倍）・動いている（{an}こ）')
 
         # ナイター：走る コマ・止まる／走りだす コマ・表彰の 絵
         use(pg, 'night')
@@ -452,13 +452,13 @@ try:
                    and q['z' + n]['url'] == f'ks_{NTB["a" + n]}.webp' and q['z' + n]['nat'] == [1170, 480] and q['z' + n]['bs'] == '390px 160px'
                    and q['c' + n]['box'][2:] == [cw, ch] and q['k' + n]['box'][2:] == [tw, th] and q['o' + n]['box'][2:] == [tw, th])
         if not okq: print('    ', json.dumps(q, ensure_ascii=False)[:2500])
-        check(okq, 'アプリ（ナイター・iPhone の 3倍の 画面）：3頭の 走る シート ' + '・'.join(f'{q["s" + n]["nat"][0]}×{q["s" + n]["nat"][1]}' for n in NT_CELL if q.get('s' + n) and q['s' + n]['nat'])
-              + 'px と 立つ 絵・表彰の 絵 1170×480px＝**絵の 3px を 1pt に**・止まる／走りだす シートは 絵の 2px を 1pt に（動いて いる 間 だけ）・窓の 大きさは pt')
+        check(okq, 'アプリ（ナイター・iPhoneの 3倍の 画面）：3頭の 走る シート ' + '・'.join(f'{q["s" + n]["nat"][0]}×{q["s" + n]["nat"][1]}' for n in NT_CELL if q.get('s' + n) and q['s' + n]['nat'])
+              + 'px と 立つ 絵・表彰の 絵 1170×480px＝**絵の 3px を 1pt に**・止まる／走りだす シートは 絵の 2px を 1pt に（動いている間 だけ）・窓の 大きさは pt')
         OPEN_U, T_GOAL, T_AWARD, T_START, BLOCK = night_wall.OPEN_U, night_wall.T_GOAL, night_wall.T_AWARD, night_wall.T_START, night_wall.BLOCK
         # 時刻ごとに どの 重ねが 見えるか：走って いる（走る シート）→ ゴールの あと（止まる コマ）→ 立つ 絵 → つぎの レースの 走りだし（走りだす コマ）→ 走る シート
         VIS = "(n) => ['.ntc', '.ntk', '.nto'].map(s => getComputedStyle(document.querySelector('#ksBnr ' + s + n)).visibility === 'visible' ? 1 : 0).join('')"
         seq = []
-        for jp, t, want in (('走って いる', 1.01, '100'), ('ゴールの すぐ あと', T_GOAL - OPEN_U + 0.51, '010'), ('止まる とちゅう', T_GOAL - OPEN_U + 1.81, '010'), ('止まった あと', T_GOAL - OPEN_U + 2.51, '001'),
+        for jp, t, want in (('走っている', 1.01, '100'), ('ゴールの すぐ あと', T_GOAL - OPEN_U + 0.51, '010'), ('止まる とちゅう', T_GOAL - OPEN_U + 1.81, '010'), ('止まった あと', T_GOAL - OPEN_U + 2.51, '001'),
                             ('つぎの レースの 走りだす 前', BLOCK - OPEN_U + T_START - 0.2, '001'), ('走りだし', BLOCK - OPEN_U + T_START + 0.51, '010'), ('走りだして 1秒', BLOCK - OPEN_U + T_START + 1.01, '100')):
             pg.evaluate(SEEK, t); pg.wait_for_timeout(120)
             v = [pg.evaluate(VIS, n) for n in NT_CELL]
@@ -481,13 +481,13 @@ try:
         s = SET['silks']; x0, y0, cw, ch = (v // 2 for v in CELL['silks'])
         q = pg2.evaluate(ST, [s['el'], s['win']])
         check(bool(q) and q['bn'] == [390, 160] and q['win'] == [x0, y0, cw, ch] and q['nat'] == [3 * NF['silks'] * cw, 3 * ch] and (q['k'] or '1') in ('1', '1.0000') and not errs2 and not bad2,
-              f'iPad の「iPhone の 大きさ」（390×844・2倍の 画面）：壁紙は 引きのばさない（--ksk {q and q["k"]}）・走る コマは 同じ 場所 {q and q["win"]}')
+              f'iPad の「iPhoneの 大きさ」（390×844・2倍の 画面）：壁紙は 引きのばさない（--ksk {q and q["k"]}）・走る コマは 同じ 場所 {q and q["win"]}')
         use(pg2, 'night'); q = pg2.evaluate(PIC, [['s7', '.nts7'], ['z7', '.ntz7']])
         use(pg2, 'fireworks'); q2 = pg2.evaluate(PIC, [['k', '.hqw .hq4'], ['h', '.hqw .hq4 .hqc i']])
         c7w, c7h = NTC['7'][0][0] // 2, NTC['7'][0][1] // 2
         check(bool(q) and q['bn'] == [390, 160] and q['s7']['nat'] == [3 * NTN * c7w, 3 * c7h] and q['s7']['bs'] == f'{NTN * c7w}px {c7h}px' and q['z7']['nat'] == [1170, 480]
               and bool(q2) and q2['k']['box'] == [fx // 2, fy // 2, fw // 2, fhh // 2] and q2['h']['nat'] == [3 * NG * (fw // 2), 3 * (fhh // 2)] and not errs2 and not bad2,
-              'iPad の「iPhone の 大きさ」：ナイターと 花火も 同じ 場所・同じ 大きさ（絵は 3倍の まま 小さく 出す）')
+              'iPad の「iPhoneの 大きさ」：ナイターと 花火も 同じ 場所・同じ 大きさ（絵は 3倍の まま 小さく 出す）')
         ctx2.close(); b.close()
 finally:
     srv.terminate()

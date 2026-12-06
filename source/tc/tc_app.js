@@ -349,8 +349,8 @@ const TCApp = (() => {
       + `<span class="tcsp"></span>`
       + (testOn() ? TCTest.head() : '')          // テスト版だけ：道具箱の 入口（ボタンの 絵と 字は tc_test.js）
       + `<span class="tctk" hidden></span><button type="button" class="tcsd" data-tc="snd" aria-label="音"></button></div>`
-      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の 看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><canvas class="tcup"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
-      + `<button type="button" class="tchs" data-tc="hname" aria-label="馬の 名前の 看板" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
+      + `<div class="tcwr"><div class="tcbg"></div><button type="button" class="tcnm" data-tc="name" aria-label="牧場の看板"><img src="${AP('tc_sign.webp')}" alt=""><span class="tcnmt"><span class="tcnmi"></span></span></button><div class="tcst"><canvas class="tcgl"></canvas><canvas class="tco"></canvas><canvas class="tcup"></canvas><button type="button" class="tcpl" data-tc="plan" aria-label="作戦会議"><img src="${AP('tc_icon_plan.webp')}" alt="作戦会議"></button>`
+      + `<button type="button" class="tchs" data-tc="hname" aria-label="馬の名前の看板" style="display:none"></button><canvas class="tcfx"></canvas><div class="tcmsg" aria-live="polite"></div><div class="tcld">トレーニングセンター…</div></div></div>`;
     document.body.appendChild(ov);
     stage = ov.querySelector('.tcst'); cvGL = ov.querySelector('.tcgl'); cvOv = ov.querySelector('.tco'); cvTop = ov.querySelector('.tcst .tcup'); cvFx = ov.querySelector('.tcfx');      // 第4.259版：.tcup＝お世話の 上の 紙（手・きらきら・字幕・7秒の 輪っか：tc_care.js の post。指は 下の 紙 .tco へ 通す）
     hsBtn = ov.querySelector('.tchs');      // 第4.254版：馬の 名前の 看板（押す 所）
@@ -376,9 +376,9 @@ const TCApp = (() => {
     document.addEventListener('visibilitychange', () => { if (!ov.classList.contains('on')) return; if (document.hidden) pause(); else resume(); });
   }
   function paintHead() {
-    const b = ov.querySelector('.tcsd'); b.textContent = st.snd ? '🔊' : '🔇'; b.setAttribute('aria-label', st.snd ? '音：オン（押すと 消す）' : '音：オフ（押すと 出す）');
+    const b = ov.querySelector('.tcsd'); b.textContent = st.snd ? '🔊' : '🔇'; b.setAttribute('aria-label', st.snd ? '音：オン（押すと消す）' : '音：オフ（押すと出す）');
     const tk = ov.querySelector('.tctk'); tk.hidden = !(st.tickets > 0); tk.textContent = `🎫 ${st.tickets}`;
-    tk.setAttribute('aria-label', `チケット ${st.tickets}枚（設定の 着せ替えで、壁紙の 解放か ${TKP()}P に 変えるか 選べるよ）`);
+    tk.setAttribute('aria-label', `チケット ${st.tickets}枚（設定の着せ替えで、壁紙の解放か${TKP()}Pに変えるか選べるよ）`);
   }
   function layout() {
     const vw = window.innerWidth, r = ov.getBoundingClientRect(), head = 58;
@@ -412,15 +412,15 @@ const TCApp = (() => {
   function paintName() {
     const b = ov && ov.querySelector('.tcnm'); if (!b) return;
     const nm = farmName(); b.querySelector('.tcnmi').textContent = nm;
-    b.setAttribute('aria-label', `牧場の 看板「${nm}」（押すと 名前を かえられるよ）`);
+    b.setAttribute('aria-label', `牧場の看板「${nm}」（押すと名前をかえられるよ）`);
     fitName();
   }
   let nmd = null, nmAt = -1e9, nmKind = 'farm';
   const nameIsOpen = () => !!nmd && nmd.classList.contains('on');
   // 第4.252版：同じ 窓で 牧場の 名前（farm）と 馬の 名前（horse）。開く ときに 見出し・説明・はじめの 名前を 入れかえる
   const NMK = {
-    farm: { head: '🪧 牧場の名前', aria: '牧場の名前', hint: `看板に 書く 名前を 入れてね（${FARM_MAX}文字まで）`, def: FARM_DEF, max: FARM_MAX, cur: () => farmName() },
-    horse: { head: '🐴 馬の名前', aria: '馬の名前', hint: `厩舎の 右の 看板に 書く 名前を 入れてね（${HN_MAX}文字まで）`, def: HN_DEF, max: HN_MAX, cur: () => horseName() },
+    farm: { head: '🪧 牧場の名前', aria: '牧場の名前', hint: `看板に書く名前を入れてね（${FARM_MAX}文字まで）`, def: FARM_DEF, max: FARM_MAX, cur: () => farmName() },
+    horse: { head: '🐴 馬の名前', aria: '馬の名前', hint: `厩舎の右の看板に書く名前を入れてね（${HN_MAX}文字まで）`, def: HN_DEF, max: HN_MAX, cur: () => horseName() },
   };
   function nameCount() {
     const K = NMK[nmKind], inp = nmd.querySelector('.nin'), v = farmClean(inp.value, false), n = Array.from(v).length, c = nmd.querySelector('.ncnt'), over = n > K.max;
@@ -440,14 +440,14 @@ const TCApp = (() => {
   function nameSet(raw) {
     const v = farmClean(raw); if (!st) load();
     st.farm = v === FARM_DEF ? '' : v; touch(); save(); paintName();
-    SND.se('tc_se_button.m4a'); msg(`看板の 名前を「${farmName()}」に したよ`, 2.4);
+    SND.se('tc_se_button.m4a'); msg(`看板の名前を「${farmName()}」にしたよ`, 2.4);
   }
   // 第4.252版：馬の 名前を 決める（空・はじめの 名前 → 空＝「テンゲルのお馬さん」）。窓を 開いて いる 間に 変えられなく なった（馬が 切り替わった など）ときは 入れない
   function hnSet(raw) {
     const v = hnClean(raw); if (!st) load();
     if (st.visit) return;
     st.hn = v === HN_DEF ? '' : v; touch(); save();
-    SND.se('tc_se_button.m4a'); msg(`馬の 名前を「${horseName()}」に したよ`, 2.4);
+    SND.se('tc_se_button.m4a'); msg(`馬の名前を「${horseName()}」にしたよ`, 2.4);
   }
   function nameDialog(kind) {
     if (!ov) return;
@@ -472,7 +472,7 @@ const TCApp = (() => {
       });
     }
     nmd.dataset.kind = nmKind; nmd.setAttribute('aria-label', K.aria);
-    nmd.querySelector('.nhb').textContent = K.head; nmd.querySelector('.nhint').textContent = K.hint; nmd.querySelector('.ndef').textContent = `「${K.def}」に もどす`;
+    nmd.querySelector('.nhb').textContent = K.head; nmd.querySelector('.nhint').textContent = K.hint; nmd.querySelector('.ndef').textContent = `「${K.def}」にもどす`;
     const inp = nmd.querySelector('.nin'); inp.placeholder = K.def; inp.setAttribute('aria-label', K.aria);
     inp.value = K.cur(); nameCount();
     nmd.classList.add('on'); nmAt = performance.now();
@@ -577,7 +577,7 @@ const TCApp = (() => {
     if (!hsBtn || !stW) return;
     const ed = !hid && hnCan(), nm = horseName();
     if (ed !== hsEd) { hsEd = ed; hsBtn.style.display = ed ? '' : 'none'; hsPos = ''; }
-    if (nm !== hsNm) { hsNm = nm; hsBtn.setAttribute('aria-label', `馬の 名前の 看板「${nm}」（押すと 名前を 変えられるよ）`); }
+    if (nm !== hsNm) { hsNm = nm; hsBtn.setAttribute('aria-label', `馬の名前の看板「${nm}」（押すと名前を変えられるよ）`); }
     if (!ed) return;
     const k = stW / W, x = ((HS.x - ZX) * Z + W / 2) * k, y = ((HS.y - ZY) * Z + H / 2) * k, w = HS.w * Z * k, h = HS.h * Z * k;
     const pos = [x, y, w, h].map(v => v.toFixed(1)).join(','); if (pos === hsPos) return; hsPos = pos;
@@ -686,9 +686,9 @@ const TCApp = (() => {
     let txt;
     if (st.cares >= SWITCH_AT) {
       st.color = (st.color + 1) % COLORS.length; st.cares = Math.max(0, st.cares - SWITCH_AT); st.lv = lvOf(st.cares); st.gen = (st.gen || 1) + 1; st.hn = '';
-      txt = `🎉 お世話 ${SWITCH_AT}回！\n${COLOR_JA[COLORS[st.color]]}の 子が やってきたよ`;      // 第4.168版：幻の馬・神様馬が 来て いる 間は、その 馬の 大きさが 新しい 子の 大きさに なる
+      txt = `🎉 お世話 ${SWITCH_AT}回！\n${COLOR_JA[COLORS[st.color]]}の子がやってきたよ`;      // 第4.168版：幻の馬・神様馬が 来て いる 間は、その 馬の 大きさが 新しい 子の 大きさに なる
     } else {
-      st.lv = lvOf(st.cares); txt = `🎉 お世話 ${st.lv * GROW}回！ 大きく 育ったよ`;      // 第4.168版：幻の馬・神様馬が 来て いる 間も（大きさは いつもの 馬と 同じ）
+      st.lv = lvOf(st.cares); txt = `🎉 お世話 ${st.lv * GROW}回！大きく育ったよ`;      // 第4.168版：幻の馬・神様馬が 来て いる 間も（大きさは いつもの 馬と 同じ）
     }
     touch(); save();
     useHorse(false, true).catch(() => { }).then(() => {
@@ -718,7 +718,7 @@ const TCApp = (() => {
   function spawnTrash(t, quiet) {                       // 散らばる（開いて いる ときは ひらひら 落ちて くる）
     st.trash = trashSpots(Math.random, BR && BR.x, BR && BR.y); touch(); save();
     if (BR) BR.trash = st.trash.map((q, i) => trashLive(q, quiet ? null : t + i * 0.16));
-    if (!quiet) { SND.se('tc_se_paper.m4a', 0.7); msg('🍂 ゴミが 出たよ！\nお掃除 しよう', 2.8); }
+    if (!quiet) { SND.se('tc_se_paper.m4a', 0.7); msg('🍂 ゴミが出たよ！\nお掃除しよう', 2.8); }
   }
   function trashStep(gms, t) {                          // 1コマ：片付いた → 次の 時刻／時刻が 来た → 散らばる／お世話の 画面へ「あと 何秒」
     if (BR && BR.trashDone) { BR.trashDone = false; st.trash = []; st.trashAt = gms + TRASH_MIN * 60000; touch(); save(); }
@@ -746,12 +746,12 @@ const TCApp = (() => {
   async function startVisit(kind) {
     st.visit = { kind, until: tnow() + VISIT_MIN * 60000, el: 0 }; st.rs = { n: 0, at: 0, el: 0 }; st.hn = ''; touch(); save();      // 第4.252版：馬が 切り替わる → 名前は もどす（いる 間は「神様馬」「幻の馬」）
     await useHorse(); await syncField();
-    msg(kind === 'kamisama' ? '✨ 神様馬が やってきた！' : '🌙 幻の馬が やってきた！', 3.0);
+    msg(kind === 'kamisama' ? '✨ 神様馬がやってきた！' : '🌙 幻の馬がやってきた！', 3.0);
   }
   async function endVisit() {
     st.visit = null; st.rs = { n: 0, at: 0, el: 0 }; st.hn = ''; touch(); save();      // 第4.252版：いつもの 馬に もどる →「テンゲルのお馬さん」
     await useHorse(); await syncField();
-    msg('また 来てね… と 帰って いったよ', 2.6);
+    msg('また来てね… と帰っていったよ', 2.6);
   }
   // ---------- 馬の リセット（第4.144版）----------
   const careFree = () => !TCCare.on || (TCCare.S.phase === 'idle' && !TCCare.S.mode && !TCCare.S.busy && !TCCare.S.chooser);      // お世話（撫でる・呼ぶも）の 動きの 途中で ない
@@ -822,10 +822,10 @@ const TCApp = (() => {
   function give(z) {
     if (!z) return 0;
     let v = 0;
-    if (z.k === 'pt') { v = +z.v || 0; grant(v, 'トレーニングセンターの お世話', z.id); }
-    else if (z.k === 'rt') { const ab = z.a != null ? [z.a, z.b] : (z.v || RT[z.tier] || RT.normal); v = ab[z.win ? 1 : 0]; grant(v, 'トレーニングセンターの ルーレット', z.id); }
-    else if (z.k === 'zn') { v = +z.v > 0 ? +z.v : zoneV(z.n); grant(v, 'トレーニングセンターの ポイント特化ゾーン', z.id); }
-    else if (z.k === 'gk') { v = GEKI.v; grant(v, 'トレーニングセンターの 激馬熱馬', z.id); }
+    if (z.k === 'pt') { v = +z.v || 0; grant(v, 'トレーニングセンターのお世話', z.id); }
+    else if (z.k === 'rt') { const ab = z.a != null ? [z.a, z.b] : (z.v || RT[z.tier] || RT.normal); v = ab[z.win ? 1 : 0]; grant(v, 'トレーニングセンターのルーレット', z.id); }
+    else if (z.k === 'zn') { v = +z.v > 0 ? +z.v : zoneV(z.n); grant(v, 'トレーニングセンターのポイント特化ゾーン', z.id); }
+    else if (z.k === 'gk') { v = GEKI.v; grant(v, 'トレーニングセンターの激馬熱馬', z.id); }
     else if (z.k === 'tk') st.tickets = (st.tickets || 0) + (z.n || 1);
     if (st.pend && (!z.id || st.pend.id === z.id)) st.pend = null;
     if (z.id && st.dp && Array.isArray(st.dp.holds)) st.dp.holds = st.dp.holds.filter(q => q.id !== z.id);      // 第4.173版：お世話チャレンジの 保留（わたすのと 消すのを 1回の 保存で ＝ 2回 わたさない）
@@ -867,7 +867,7 @@ const TCApp = (() => {
         // 第4.159版（まさちゃん 11/12「プチュンしてから今の演出」・11:56「プチュンは、極ど的中と超プレミアム神様的中で使用してたプチュンの演出入れてね！プチュンしたらすぐに扉が落ちてくる演出にして！」）：
         //   押した 瞬間に プチュン（的中の 演出と 同じ 部品）→ 真っ暗に なったら すぐ 扉が 落ちて くる（tc_fx.js の ticket の puchun）
         try { await TCFX.ticket(cvFx, { n, bg: fieldName(), se: SND.se, puchun: true }); } finally { give(z); paintHead(); }
-        msg(`🎫 チケット ${n}枚 GET！\n設定の「着せ替え」で\n壁紙か ${TKP()}P を\n選べるよ`, 4.4);      // 第4.141版（11/10 15:52 まさちゃん「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）
+        msg(`🎫 チケット ${n}枚 GET！\n設定の「着せ替え」で\n壁紙か${TKP()}Pを\n選べるよ`, 4.4);      // 第4.141版（11/10 15:52 まさちゃん「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）
       }
     }
     return got;
@@ -978,7 +978,7 @@ const TCApp = (() => {
     let v = 0, tk = 0;
     for (const z of dropHolds().slice()) { if (z.k === 'tk') tk += z.n || 1; v += give(z); }
     if (ov) paintHead();
-    later.push(() => msg(`🎁 前の 当たり（${[v > 0 ? v.toLocaleString('ja-JP') + 'P' : '', tk > 0 ? 'チケット ' + tk + '枚' : ''].filter(Boolean).join('・')}）を 受け取ったよ`, 3.6));
+    later.push(() => msg(`🎁 前の当たり（${[v > 0 ? v.toLocaleString('ja-JP') + 'P' : '', tk > 0 ? 'チケット ' + tk + '枚' : ''].filter(Boolean).join('・')}）を受け取ったよ`, 3.6));
   }
 
   // ---------- お世話トークンの 購入（第4.165版・まさちゃん 2026/11/13 11:46「お世話トークンは、購入できるようにする。①1個を80Pで購入 ②5個を400Pで購入 ③10個を800Pで購入
@@ -1038,7 +1038,7 @@ const TCApp = (() => {
     if (!w || !w.tc) return;                           // 台帳が まだ 読めない → 次に 開いた とき
     try { await w.ready; } catch (e) { return; }
     if (buying || !st.buy || st.buy.id !== b.id) return;
-    if (w.tc.paid(b.id)) { st.buy = null; stockSet(stockNow() + n, n); save(); later.push(() => msg(`🎟 前に 買った\nお世話トークン ${n}個を\n受け取ったよ`, 3.6)); }
+    if (w.tc.paid(b.id)) { st.buy = null; stockSet(stockNow() + n, n); save(); later.push(() => msg(`🎟 前に買った\nお世話トークン${n}個を\n受け取ったよ`, 3.6)); }
     else { st.buy = null; touch(); save(); }
   }
 
@@ -1240,7 +1240,7 @@ const TCApp = (() => {
     if (st.visit && (tnow() > st.visit.until || (+st.visit.el || 0) >= VISIT_MIN * 60)) st.visit = null;
     if (st.pend) {      // 第4.140版：前に アプリを 閉じた ときに わたせなかった 当たりを わたす
       const z = st.pend, v = give(z);
-      later.push(() => msg(z.k === 'tk' ? `🎫 前の 当たり（チケット ${z.n || 1}枚）を 受け取ったよ` : `🎁 前の 当たり（${v.toLocaleString('ja-JP')}P）を 受け取ったよ`, 3.6));
+      later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
     }
     accrue(tnow());
     if (window.TCDrop) TCDrop.load().catch(() => { });      // 第4.173版：お世話チャレンジの 絵と データ（読めたら 入口が 出る・待たない）
@@ -1263,7 +1263,7 @@ const TCApp = (() => {
     try {
       if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      // 第4.252版：読み直した 段（st.lv）と 見えて いる 馬が ちがう とき（前の 版から の 1.5倍 など）は 馬を 合わせる
       await ready;
-    } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを 開けなかったよ（' + (e && e.message || e) + '）'); return; }      // 第4.140版：alert() は アプリの 中で 出ない → 画面の お知らせ
+    } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを開けなかったよ（' + (e && e.message || e) + '）'); return; }      // 第4.140版：alert() は アプリの 中で 出ない → 画面の お知らせ
     const ld = ov.querySelector('.tcld'); if (ld) ld.remove();
     paintHead(); paintName(); layout(); accrue(tnow()); ptSync();      // ptSync（第4.168版）：開く たびに 合計ポイントを 読み直す
     if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.ptShow = null; }

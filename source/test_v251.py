@@ -33,9 +33,9 @@ check('function ocrCheck(pk, d)' in src and 'function ocrAsk(ck, cost)' in src a
       '判定画面（src.html）：読む 前の 確認・別の レースは 引きつがない')
 check("const W5R = () => NATIVE_APP && !!Reserve();" in src and 'async function w5Reserve(btn)' in src and 'async function w5Decide(box, btn)' in src and 'function w5FxKind(b)' in src
       and "return big ? 'gk' : mid >= 2 ? 'sgd' : mid === 1 ? 'sd' : 'big';" in src and 'function w5MemOpen(b)' in src, '単勝5連勝（src.html）：予約・結果・演出の 決め方・思い出')
-check('w5Unfix(); w5Save(); w5BannerTop();' in src and src.count("t.id === 'w5RandAll'") == 1, '「推奨以外のゾーンもまぜる」の しかけは 1回 だけ（入力の たびに 足さない・第4.254版：入力中の 上の 帯は 字 だけ 書きかえる）')
-check("w5: ['単勝5連勝の 使い方', hW5]" in note and "closest('#w5Help')" in note, '使い方（pt_note.js）：単勝5連勝の「!」')
-check("('WIN5', '単勝5連勝', 69)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 69〈第4.252版：予約の お知らせの 時刻 ＋3・第4.254版：単勝5連勝の ページで 入力 ＋3・第4.255版：記録タブ ＋8〉・renderWin5 9〈第4.254版 ＋1〉）')
+check('w5Unfix(); w5Save(); w5BannerTop();' in src and src.count("t.id === 'w5RandAll'") == 1, '「推奨以外のゾーンもまぜる」の しかけは 1回だけ（入力の たびに 足さない・第4.254版：入力中の 上の 帯は 字 だけ 書きかえる）')
+check("w5: ['単勝5連勝の使い方', hW5]" in note and "closest('#w5Help')" in note, '使い方（pt_note.js）：単勝5連勝の「!」')
+check("('WIN5', '単勝5連勝', 69)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 69〈第4.252版：予約の お知らせの時刻 ＋3・第4.254版：単勝5連勝のページで入力 ＋3・第4.255版：記録タブ ＋8〉・renderWin5 9〈第4.254版 ＋1〉）')
 check('function w5RowsHTML(spec, kind)' in fxj and "if (spec && Array.isArray(spec.w5)) return w5RowsHTML(spec, kind);" in fxj and 'if (Array.isArray(info.w5))' in fxj,
       '演出（fx.js）：ボードと 思い出ボードに 5レースの 行')
 HPI = json.loads('{' + re.sub(r'(\w+):', r'"\1":', re.search(r'const HPI = \{(.*?)\};', note).group(1)) + '}')
@@ -45,7 +45,7 @@ dims = {n: (list(Image.open(f'help/img/{n}.webp').size) if os.path.exists(f'help
 check(all(dims[n] and HPI.get(n) == dims[n] for n in W5PICS), f'使い方の 絵 7まい（help/img）と 大きさ（HPI）が 合う（{[(n, dims[n], HPI.get(n)) for n in W5PICS if not dims[n] or HPI.get(n) != dims[n]]}）')
 check(all(f"pic('{n}.webp'" in note for n in W5PICS), '使い方の 中で 7まい ぜんぶ 使う')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v251'); PORT = 8886; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -54,7 +54,7 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True
                env=dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, HIST='hist_280.json', DROP='', TARGET='app'))
 pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read()
 check('WIN5' not in html and html.count('単勝5連勝') >= 55, 'App Store版の 中は「単勝5連勝」（WIN5 の 字は ない）')
-check(all(os.path.exists(os.path.join(SRV, 'APP', 'manual', n + '.webp')) for n in W5PICS), '使い方の 絵は アプリの manual/ に 入る')
+check(all(os.path.exists(os.path.join(SRV, 'APP', 'manual', n + '.webp')) for n in W5PICS), '使い方の 絵は アプリの manual/ に入る')
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
@@ -66,7 +66,7 @@ A, C = OL('a_tanfuku_waku'), OL('c_sanrentan')
 
 
 def rr(L, r):
-    """R を かえる（単勝の「第9競走」・3連単の「9R」）"""
+    """Rをかえる（単勝の「第9競走」・3連単の「9R」）"""
     return [dict(l, text=l['text'].replace('第9競走', f'第{r}競走').replace('9R', f'{r}R')) for l in L]
 
 
@@ -99,7 +99,7 @@ W5 = {"id": None, "fixed": False, "date": D1, "budget": "3000", "mode": "pick", 
 
 
 def zone(n, no):
-    """1着の 馬の ゾーン（w5odds の 人気順：(i*5)%n+1）"""
+    """1着の馬の ゾーン（w5odds の人気順：(i*5)%n+1）"""
     k = [(i * 5) % n + 1 for i in range(n)].index(no) + 1
     return '人気' if k <= 3 else '中穴' if k <= 6 else '大穴' if k <= 9 else '超大穴' if k <= 12 else '対象外'
 
@@ -186,31 +186,31 @@ try:
         p0 = P(); read([nobaba(rr(A, 12)), rr(C, 12)])
         t = ask() or ''
         check('判定に必要な項目が読めなかったよ' in t and '馬場' in t and f'{COST:,}P使って入れる' in t and 'やめる' in t and P() == p0,
-              f'12R（馬場が 写って いない）→ 使う 前に 聞く「{COST:,}P使って入れる／やめる」（まだ 使って いない：{t[:60]!r}）')
+              f'12R（馬場が 写っていない）→ 使う 前に 聞く「{COST:,}P使って入れる／やめる」（まだ 使っていない：{t[:60]!r}）')
         click('#ocrMsg [data-ocrask=stop]'); pg.wait_for_timeout(500)
         f = FORM()
         check('ポイントは使っていないよ' in (T('#ocrMsg') or '') and P() == p0 and f.get('r') == '11' and f.get('baba') == '良',
-              f'「やめる」→ ポイントは 使わない・入力は 前の まま（{f.get("r")}R・{P()}P）')
+              f'「やめる」→ ポイントは使わない・入力は 前のまま（{f.get("r")}R・{P()}P）')
         read([nobaba(rr(A, 12)), rr(C, 12)]); ask()
         click('#ocrMsg [data-ocrask=go]'); pg.wait_for_timeout(1500)
         f = FORM()
         check(P() == p0 - COST and f.get('r') == '12' and f.get('baba') == '' and f.get('s1') == '18.5' and len(f.get('rows') or []) == 12,
-              f'「{COST:,}P使って入れる」→ 使って 入れる・馬場は 前の レース（11R の 良）を 引きつがない（空：{f.get("baba")!r}）')
-        check('馬場' in (T('#ocrMsg') or ''), '読めなかった 項目（馬場）を 知らせる')
+              f'「{COST:,}P使って入れる」→ 使って 入れる・馬場は 前の レース（11Rの 良）を 引きつがない（空：{f.get("baba")!r}）')
+        check('馬場' in (T('#ocrMsg') or ''), '読めなかった項目（馬場）を 知らせる')
         p0 = P(); read([nobaba(rr(A, 12)), rr(C, 12)], wait=2200)
-        check(N('#ocrMsg [data-k=ocrask]') == 0 and P() == p0 and '0P' in (T('#ocrMsg') or ''), '同じ レースの 読み直し（0P）なら 聞かない')
+        check(N('#ocrMsg [data-k=ocrask]') == 0 and P() == p0 and '0P' in (T('#ocrMsg') or ''), '同じレースの読み直し（0P）なら 聞かない')
         # ちがう レースの 画像（9R の 単勝 ＋ 12R の 3連単）
         p0 = P(); read([A, rr(C, 12)])
         t = ask() or ''
         check('画像のレースが違うみたい' in t and '9Rと12R（1枚目と2枚目）' in t and 'このまま入れる' in t,
-              f'ちがう レースの 画像が まざった → 聞く（0P の 読み直しでも：{t[:60]!r}）')
+              f'ちがう レースの画像が まざった → 聞く（0Pの読み直しでも：{t[:60]!r}）')
         click('#ocrMsg [data-ocrask=stop]'); pg.wait_for_timeout(400)
         check(P() == p0 and FORM().get('r') == '12', 'やめる → そのまま')
         # 別の レースを 読む → 前の レースの 距離・馬場・頭数・単勝を 引きつがない（3連単の 画像 だけ）
         p0 = P(); read([rr(C, 7)])
         t = ask() or ''
         check('判定に必要な項目が読めなかったよ' in t and all(w in t for w in ('距離', '馬場', '頭数', '単勝')) and P() == p0,
-              f'3連単の 画像 だけで 別の レース（7R）→ 距離・馬場・頭数・単勝が ない と 聞く（前の 12R の 値で 判定しない：{t[:70]!r}）')
+              f'3連単の 画像 だけで 別の レース（7R）→ 距離・馬場・頭数・単勝が ないと 聞く（前の 12Rの 値で 判定しない：{t[:70]!r}）')
         click('#ocrMsg [data-ocrask=go]'); pg.wait_for_timeout(1300)
         f = FORM()
         check(f.get('r') == '7' and f.get('dist') == '' and f.get('n') == '' and not f.get('rows') and f.get('baba') == '' and f.get('s1') == '18.5' and P() == p0 - COST,
@@ -225,8 +225,8 @@ try:
               '「使い方」の 文も 予約の 流れ')
         pg.locator('#w5Help').click(); pg.wait_for_timeout(500)
         ht = T('#tgHelp') or ''
-        need = ['① 5レースを 入れる', '② 予算と 買う 馬', '③ 買い目予約', '④ 結果入力', '⑤ 結果記録', '全部 的中の 演出', '神様極的中', '超神様的中', '極ど的中', 'デカ的中（デカPUSH）', '思い出のレース・思い出フィギュア', '非表示']
-        check(N('#tgHelp[data-kind=w5]') == 1 and all(w in ht for w in need), f'「!」→ 単勝5連勝の 使い方（{[w for w in need if w not in ht]}）')
+        need = ['① 5レースを入れる', '② 予算と買う馬', '③ 買い目予約', '④ 結果入力', '⑤ 結果記録', '全部的中の演出', '神様極的中', '超神様的中', '極ど的中', 'デカ的中（デカPUSH）', '思い出のレース・思い出フィギュア', '非表示']
+        check(N('#tgHelp[data-kind=w5]') == 1 and all(w in ht for w in need), f'「!」→ 単勝5連勝の使い方（{[w for w in need if w not in ht]}）')
         imgs = pg.evaluate("Promise.all([...document.querySelectorAll('#tgHelp img')].map(i => fetch(i.src).then(r => [i.src.split('/').pop().split('?')[0], r.status])))")
         check(sorted(n for n, s in imgs if s == 200) == sorted(n + '.webp' for n in W5PICS), f'使い方の 絵 7まい（読める：{imgs}）')
         pg.locator('#tgHelp .pnx').click(); pg.wait_for_timeout(300)
@@ -238,10 +238,10 @@ try:
         r0 = recs[0] if len(recs) == 1 else {}
         rid = r0.get('id', '')
         check(len(recs) == 1 and r0['rsv']['state'] == 'reserved' and r0['rsv']['start'] == '15:40' and r0['points'] == pts and r0['stake'] == pts * 100 and all(x['picks'] for x in r0['races'])
-              and [x['label'] for x in r0['races']] == LABELS, f'「買い目を予約」→ 記録に 結果待ちで 入る（{pts}点・最後の 発走 15:40・5レースの 買う 馬）')
-        check((T('#rsvBtn .rvn') or '') == '1', f'上の「結果待ち」に 数える（{T("#rsvBtn .rvn")}）')
+              and [x['label'] for x in r0['races']] == LABELS, f'「買い目を予約」→ 記録に 結果待ちで 入る（{pts}点・最後の発走 15:40・5レースの 買う 馬）')
+        check((T('#rsvBtn .rvn') or '') == '1', f'上の「結果待ち」に数える（{T("#rsvBtn .rvn")}）')
         ni = pg.evaluate("(window.__notify.items || []).filter(x => x.id === %s)" % json.dumps(rid))
-        check(len(ni) == 1 and ni[0]['body'].startswith('単勝5連勝（') and ni[0]['at'], f'発走の 15分後に お知らせ（{ni}）')
+        check(len(ni) == 1 and ni[0]['body'].startswith('単勝5連勝（') and ni[0]['at'], f'発走の15分後に お知らせ（{ni}）')
         # 第4.254版（まさちゃん 2026/11/30 13:40「一度単勝5連勝の買い目を予約したら単勝5連勝は、新しくなるようにして！」）：予約すると 単勝5連勝は 新しく（5レース 空）・
         #   予約は 下の 記録の 一覧（と 上の「結果待ち」）から「結果を入れる」
         w5n = pg.evaluate("() => { const w = JSON.parse(localStorage.getItem('tengel.win5')); return { empty: w.races.every(x => !x.form), id: w.id, list: document.querySelectorAll('#w5ListCard .w5rec [data-w5act=res]').length }; }")
@@ -250,12 +250,12 @@ try:
         pg.locator('#rsvBtn').click(); pg.wait_for_timeout(500)
         cd = f'#rsvOv [data-w5id="{rid}"]'
         check(N(cd) == 1 and N(cd + ' .rvleg') == 5 and (T(cd + ' .lb.w5k') or '') == '5連' and '最後の発走 15:40' in (T(cd) or '') and '単勝5連勝' in (T(cd) or ''),
-              '結果待ちの 一覧に 単勝5連勝（5レースの 買う 馬・最後の 発走）')
+              '結果待ちの 一覧に 単勝5連勝（5レースの 買う 馬・最後の発走）')
         pg.locator(cd + ' [data-rv=w5result]').click(); pg.wait_for_timeout(900)
         fb = f'#w5ListCard .w5f[data-id="{rid}"]'
         check(N('#rsvOv') == 0 and N(fb + '[data-mode=result]') == 1 and pg.evaluate(f"document.querySelector('{fb} [data-k=w5blist]').hidden")
               and pg.evaluate(f"document.querySelector('{fb} [data-k=w5show] button[data-v=\"0\"]').getAttribute('aria-pressed')") == 'true',
-              '「結果を入れる」→ 単勝5連勝の 記録の 結果の 欄（買い目は 非表示から スタート）')
+              '「結果を入れる」→ 単勝5連勝の 記録の 結果の 欄（買い目は非表示からスタート）')
         click(fb + ' [data-k=w5show] button[data-v="1"]'); pg.wait_for_timeout(200)
         on = pg.evaluate(f"!document.querySelector('{fb} [data-k=w5blist]').hidden && document.querySelectorAll('{fb} .w5bl').length")
         click(fb + ' [data-k=w5show] button[data-v="0"]'); pg.wait_for_timeout(200)
@@ -271,7 +271,7 @@ try:
         for i in range(5): pg.locator(fb + f' [data-w5w="{i}"]').fill(str(picks[i][0]))
         pg.wait_for_timeout(200)
         want = kind_of([zone(NS[i], picks[i][0]) for i in range(5)])
-        check('的中' in (T(fb + ' [data-k=w5st]') or '') and N(fb + ' .w5mk.o') == 5, '5レース 全部 当たり → ○ が 5つ・「的中」')
+        check('的中' in (T(fb + ' [data-k=w5st]') or '') and N(fb + ' .w5mk.o') == 5, '5レース全部 当たり → ○ が5つ・「的中」')
         click(fb + ' [data-w5act=decide]'); pg.wait_for_timeout(1200)
         fx = pg.evaluate('window.__fxs')
         r1 = pg.evaluate("TengelLocal.mem.bets.get(%s)" % json.dumps(rid))
@@ -289,7 +289,7 @@ try:
         check(r1['payout'] == 128600 and r1['stake'] == pts * 100 and N(fb) == 0 and '128,600' in (T(f'#w5ListCard .w5rec[data-id="{rid}"]') or ''), '「記録する」→ 金額を 記録・欄を 閉じる')
         click(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]'); pg.wait_for_timeout(500)
         check(N(fb + '[data-mode=edit]') == 1 and N(fb + ' [data-w5w]') == 5 and N(fb + ' [data-w5k=payout]') == 1 and N(fb + ' [data-w5act=esave]') == 1 and N(fb + ' [data-w5act=memtog]') == 1,
-              '決めた 記録を 開く → 全部の 欄（直す 形）・「思い出のレースに記録する」')
+              '決めた記録を 開く → 全部の 欄（直す 形）・「思い出のレースに記録する」')
 
         print('■ ④ 思い出（思い出のレース・思い出ボード・フィギュア）')
         click(fb + ' [data-w5act=memtog]'); pg.wait_for_timeout(900)
@@ -301,7 +301,7 @@ try:
               f'思い出フィギュアに わたす 思い出のレースに 入る（{ml[0]["info"] if ml else None}）')
         click(fb + ' [data-w5act=memopen]'); pg.wait_for_timeout(900)
         mb = T('#fxOv') or ''
-        check(N('#fxOv.mem') == 1 and '単勝5連勝の 5レースの結果' in mb and N('#fxOv .brows > li') == 5 and f'単勝5連勝 {pts}点' in mb and all(l in mb for l in LABELS),
+        check(N('#fxOv.mem') == 1 and '単勝5連勝の5レースの結果' in mb and N('#fxOv .brows > li') == 5 and f'単勝5連勝 {pts}点' in mb and all(l in mb for l in LABELS),
               '思い出ボード：5レースの 行・買い目（単勝5連勝 ○点・レースごとの 馬）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(400)
         tab(pg, 'rec')
@@ -314,17 +314,17 @@ try:
 
         print('■ ④ 直す（記録を保存）')
         if not N(fb): click(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]'); pg.wait_for_timeout(500)
-        check(N(fb + '[data-mode=edit]') == 1, 'タブを 行き来しても 開いて いた 記録は 開いた まま')
+        check(N(fb + '[data-mode=edit]') == 1, 'タブを 行き来しても 開いていた 記録は 開いた まま')
         bad = next(x['no'] for x in FORMS[0]['rows'] if x['no'] not in picks[0])
         pg.locator(fb + ' [data-w5w="0"]').fill(str(bad)); pg.wait_for_timeout(200)
         click(fb + ' [data-w5act=esave]'); pg.wait_for_timeout(900)
         r1 = pg.evaluate("TengelLocal.mem.bets.get(%s)" % json.dumps(rid))
         check(r1['rsv']['judged']['state'] == '不的中' and r1['rsv']['judged']['marks'][0] == '×' and r1['rsv']['fx'] == want and len(pg.evaluate('window.__fxs')) == 1,
-              '1着を 直して「記録を保存」→ 不的中に・演出は もう 出さない（1つの 記録に 1回）')
-        check(N(fb) == 1, '直した あとも 欄は 開いた まま')
+              '1着を 直して「記録を保存」→ 不的中に・演出は もう 出さない（1つの記録に1回）')
+        check(N(fb) == 1, '直したあとも 欄は 開いた まま')
         click(f'#w5ListCard .w5rec[data-id="{rid}"] [data-w5act=res]'); pg.wait_for_timeout(300)
 
-        print('■ ④ 演出の 決まり（5レース 全部 的中 の とき）')
+        print('■ ④ 演出の 決まり（5レース全部的中 のとき）')
         now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
 
         def doc(i, wins_picks, start='15:40'):
@@ -369,7 +369,7 @@ try:
         pg.locator(fbx + ' [data-w5act=decide]').click(); pg.wait_for_timeout(900)
         rk = pg.evaluate("TengelLocal.mem.bets.get(%s)" % json.dumps(kid)); fx = pg.evaluate('window.__fxs')
         check(len(fx) == n0 + 1 and fx[-1]['force'] == 'sd' and rk['rsv']['state'] == 'done' and [r['win'] for r in rk['races']] == ['4', '1', '1', '1', '1'],
-              f'打って いる 間に 記録の かき直しが 来ても、打った 1着は のこる →「結果を決める」で 決まる（{fx[-1]["force"] if len(fx) > n0 else None}・{rk["rsv"]["state"]}）')
+              f'打っている間に 記録の かき直しが 来ても、打った 1着は のこる →「結果を決める」で 決まる（{fx[-1]["force"] if len(fx) > n0 else None}・{rk["rsv"]["state"]}）')
         if N(fbx + ' [data-w5act=later]'): click(fbx + ' [data-w5act=later]'); pg.wait_for_timeout(500)
         # 外れ（1つでも × なら その とき 決まる）
         mdoc = doc(90, [('', [1]), ('', [1]), ('', [1]), ('', [1]), ('', [1])]); mid = mdoc['id']
@@ -381,10 +381,10 @@ try:
         click(fbx + ' [data-w5act=decide]'); pg.wait_for_timeout(900)
         rm = pg.evaluate("TengelLocal.mem.bets.get(%s)" % json.dumps(mid)); fx = pg.evaluate('window.__fxs')
         check(len(fx) == n0 + 1 and fx[-1]['force'] == 'miss' and rm['rsv']['judged']['state'] == '不的中' and rm['payout'] == 0,
-              f'外れ：③だけ 外れを 入れて「結果を決める」→ その とき 決まる・ハズレの ボード（miss）・払戻 0（{fx[-1]["force"] if len(fx) > n0 else None}・{rm["payout"]}）')
+              f'外れ：③だけ 外れを 入れて「結果を決める」→ そのとき決まる・ハズレのボード（miss）・払戻 0（{fx[-1]["force"] if len(fx) > n0 else None}・{rm["payout"]}）')
         # 「後で入れる」
         r_later = pg.evaluate("TengelLocal.mem.bets.get(%s)" % json.dumps(f'{D1.replace("-", "")}-win5-t0'))
-        check(r_later['rsv']['state'] == 'done' and r_later['payout'] is None and r_later['stake'] == 100, '「後で入れる」→ 結果は 記録・金額は 後から（払戻は 空）')
+        check(r_later['rsv']['state'] == 'done' and r_later['payout'] is None and r_later['stake'] == 100, '「後で入れる」→ 結果は 記録・金額は後から（払戻は 空）')
         click(f'#w5ListCard .w5rec[data-id="{D1.replace("-", "")}-win5-t0"] [data-w5act=res]'); pg.wait_for_timeout(400)
         check(N(f'#w5ListCard .w5f[data-id="{D1.replace("-", "")}-win5-t0"][data-mode=edit]') == 1, '後から 開くと 直す 形（金額の 欄も ある）')
         click(f'#w5ListCard .w5rec[data-id="{D1.replace("-", "")}-win5-t0"] [data-w5act=res]'); pg.wait_for_timeout(300)
@@ -409,13 +409,13 @@ try:
                 'races': [{'form': FORMS[k], 'sel': ['人気'], 'picks': [1], 'win': None, 'label': LABELS[k]} for k in range(5)], 'createdAt': now, 'updatedAt': now}]
         pg.evaluate("(L) => TengelLocal.putBets(L)", old); pg.wait_for_timeout(800)
         check('開く' in (T('#w5ListCard .w5rec[data-id="w5-old-done"] [data-w5act=res]') or '') and '結果を入れる' in (T('#w5ListCard .w5rec[data-id="w5-old-wait"] [data-w5act=res]') or '')
-              and (T('#rsvBtn .rvn') or '') == '1', '前の 版の 記録：1着が 入って いれば 決めた 記録・入って いなければ 結果待ち（予約と 同じ）')
+              and (T('#rsvBtn .rvn') or '') == '1', '前の 版の 記録：1着が 入っていれば 決めた記録・入っていなければ 結果待ち（予約と 同じ）')
         click('#w5ListCard .w5rec[data-id="w5-old-wait"] [data-w5act=res]'); pg.wait_for_timeout(400)
         dl = '#w5ListCard .w5f[data-id="w5-old-wait"] [data-w5act=rdel]'
         click(dl); pg.wait_for_timeout(300)
         check('本当に消す？' in (T(dl) or ''), '「予約を消す」→「本当に消す？」')
         click(dl); pg.wait_for_timeout(800)
-        check(not pg.evaluate("TengelLocal.mem.bets.has('w5-old-wait')") and (T('#rsvBtn .rvn') or '') == '0', 'もう一度 押すと 消える・結果待ちから 外れる')
+        check(not pg.evaluate("TengelLocal.mem.bets.has('w5-old-wait')") and (T('#rsvBtn .rvn') or '') == '0', 'もう一度押すと 消える・結果待ちから 外れる')
         # 予約の 欄：新しい 単勝5連勝
         click('#w5ResCard [data-w5act=new]'); click('#w5ResCard [data-w5act=new]'); pg.wait_for_timeout(600)
         check(N('#w5Races .w5race .w5empty') == 5 and N('#w5ResCard [data-w5act=reserve][disabled]') == 1, '「新しい単勝5連勝にする」→ 5レースは 空・予約は まだ 押せない')

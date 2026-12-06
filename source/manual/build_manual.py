@@ -170,7 +170,7 @@ APP_ITEM = {'backup': {'t': 'バックアップ', 'd': '記録を守る・機種
 APP_SHOT = {'set_mother': ('テンゲルデータ・マザーデータ', '設定 → テンゲルデータ・マザーデータ'),
             'md_tools': ('マザーデータの編集の中の、レースのデータのボタン', '設定 → マザーデータ①〜③ → 編集'),
             'md_record': ('結果の記録の「マザーデータにも入れる」の欄', '「マザーデータにも入れる」（画面は例・架空のレース）')}
-APP_MARKS = {'result_a2': [('.numbers', .14), ('.vfoot', .045), ('.oldline',), ('.w5push',), ('#copyAll',), ('.rankbox', .06)],   # App Store版：「全STEPを表示」の かわりに 人気順位の 表
+APP_MARKS = {'result_a2': [('.numbers', .14), ('.vfoot', .045), ('.oldline',), ('#copyAll',), ('.rankbox', .06)],   # App Store版：「全STEPを表示」の かわりに 人気順位の 表・第4.271版：「単勝5連勝に入れる」の 行は アプリに ない
              'set_mother': [('#bgOpenBtn',), ('#slotList', .075), ('#slotList', .31), ('#slotEdit', .075)],   # 第4.249版：上に「📝 まとめてデータを作成」（テンゲルデータの 行・マザーデータ①の 行の まん中）
              'md_tools': [('#mdOpenBtn',), ('#mdAddBtn',), ('#mdBulkBtn',), ('#mdExpBtn',)]}                  # 第4.249版：「まとめてデータを作成（表）」
 SHOT_CSS = ('\n.ring{position:absolute;border:2.5px solid var(--gold);border-radius:9px;box-shadow:0 0 0 2px rgba(10,27,34,.55),0 0 14px rgba(217,180,90,.55);pointer-events:none}'

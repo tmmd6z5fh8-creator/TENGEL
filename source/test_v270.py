@@ -24,13 +24,13 @@ print('■ コード')
 check("const ZX = ['超超大穴', '超超超大穴'];" in eng and 'const ZA = ZN.concat(ZX);' in eng and "const SYM = 'ABCDEFGHIJKLMNOPQR';" in eng and "if (rank <= 15) return '超超大穴';" in eng
       and "if (rank <= 18) return '超超超大穴';" in eng and 'const ordZ = arr => ZA.filter(' in eng and 'const i = ZA.indexOf(z); if (i < 0) return 0;' in eng
       and "const ZN = ['人気', '中穴', '大穴', '超大穴'];" in eng and "return { VERSION, ZN, ZX, ZA, ZR, SETS," in eng,
-      'engine.js：超超大穴（13〜15）・超超超大穴（16〜18）・記号 M〜R・買い目編集と 点数に 使える・ZN（ふつうの 4つ）は そのまま')
+      'engine.js：超超大穴（13〜15）・超超超大穴（16〜18）・記号 M〜R・買い目編集と 点数に 使える・ZN（ふつうの 4つ）はそのまま')
 check("'超超大穴': [13, 14, 15], '超超超大穴': [16, 17, 18]" in cr and "z === '超超大穴' || z === '超超超大穴'" in fx,
       'custom_rate.js（選んだ馬で ○%）・fx.js（単勝5連勝の 帯）')
 check("const zpick = (f, lab, sel) => `<div class=\"zr-line\"><span class=\"zr-lab\">${lab}</span><div class=\"zpick\" data-f=\"${f}\" role=\"group\" aria-label=\"${lab}\">${T.ZA.map(" in src
       and 'r[f] = T.ZA.filter(x => s.has(x));' in src and '.zpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;' in src
       and 'const t3show = k => T.ZA.filter(' in src and "const rows = T.ZA.filter(z => T.ZN.includes(z) || (J.nums[z] || []).length || rec.includes(z))" in src,
-      'src.html：買い目編集（6つ）・3着の 番号・買い目の カードの 段')
+      'src.html：買い目編集（6つ）・3着の 番号・買い目のカードの段')
 check("const Z6 = T.ZN.concat([...T.ZX, '対象外'].filter(z => [0, 1, 2].some(i => S.ninki[i][z])));" in src and "const ZZ = T.ZN.concat([...T.ZX, '対象外'].filter(z => sub.some(r => r.z1 === z || r.z2 === z)" in src,
       'src.html：実測の ⑥・⑤の 表（13〜18番人気は 超超大穴・超超超大穴の 列：出た ときだけ）')
 check('超超大穴</b>＝13〜15番人気・<b>超超超大穴</b>＝16〜18番人気の段も' in man and '<b>超超大穴</b>（13〜15番人気）・<b>超超超大穴</b>（16〜18番人気）も選べるよ。初期の買い目には入っていない' in man,
@@ -82,7 +82,7 @@ check(o['zsize'] == [0, 3, 6, 9, 9, 0, 3, 9], f'点数（人気→超超大穴�
 check([r['b'] for r in o['cfg']] == [['大穴', '超大穴', '超超大穴'], ['人気'], ['人気', '超超超大穴']] and o['cfg'][1]['a'] == '超超大穴' and o['cfg'][0]['t'] == ['人気', '中穴', '超超超大穴'] and not o['def'],
       f'買い目編集の 行に 超超大穴・超超超大穴（1着・2着・3着：順は 人気〜超超超大穴に そろう）：{[(r["a"], r["b"], r["t"]) for r in o["cfg"]]}')
 check(o['d0']['kubun'] == 'C2' and o['d0']['z2'] == '超超大穴' and o['d0']['z3'] == '超超超大穴' and o['d0']['hit'] == 0 and o['d0']['ana'] is False and o['d0']['pair'] == '人気→超超大穴',
-      f'初期の 買い目：人気→13番人気（超超大穴）は 当たらない・穴決着にも 数えない（参考の 数え方は 前と 同じ）：{o["d0"]}')
+      f'初期の 買い目：人気→13番人気（超超大穴）は 当たらない・穴決着にも数えない（参考の 数え方は 前と 同じ）：{o["d0"]}')
 check(o['d1']['hit'] == 1 and o['d1']['hit3'] is True and o['d1']['tri'] and o['d1']['anaHit13'] and o['d1']['hitLabel'] == '人気→大穴／超大穴／超超大穴' and o['d1']['inv13'] == (27 + 9 + 12) * 100
       and o['d2']['hit'] == 2 and o['d2']['z1'] == '超超大穴' and o['d2']['hit3'] is None and o['d3']['hit'] == 3 and o['d3']['z2'] == '超超超大穴' and o['d3']['hit3'] is True and o['custom'] and not o['back'],
       f'カスタム（2着に 超超大穴・3着に 超超超大穴 ほか）：的中 第{o["d1"]["hit"]}・3連単 {o["d1"]["tri"]}・穴ゾーン {o["d1"]["anaHit13"]}・投資 {o["d1"]["inv13"]}円（16頭：27＋9＋12点）／超超大穴→人気 第{o["d2"]["hit"]}／中穴→超超超大穴 第{o["d3"]["hit"]}')
@@ -108,9 +108,9 @@ const a = pick(A), b = pick(B);
 console.log(JSON.stringify({ same: JSON.stringify(a) === JSON.stringify(b), n: b.n, diff: Object.keys(a.k).filter(k => JSON.stringify(a.k[k]) !== JSON.stringify(b.k[k])) }));
 """
 c = json.loads(subprocess.run(['node', '-e', CMP, OLD], capture_output=True, text=True, check=True).stdout)
-check(c['same'] and c['n'] >= 268, f'大井 {c["n"]}走：初期の 買い目の 的中・3連単・穴決着・人気→人気・1着超大穴・投資・区分ごとの 3着（13番人気〜は まとめて）が 第4.269版と 同じ（ちがう 区分 {c["diff"]}）')
+check(c['same'] and c['n'] >= 268, f'大井 {c["n"]}走：初期の 買い目の 的中・3連単・穴決着・人気→人気・1着超大穴・投資・区分ごとの3着（13番人気〜は まとめて）が 第4.269版と同じ（ちがう 区分 {c["diff"]}）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v270'); PORT = 8898; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -186,7 +186,7 @@ try:
         print('   ', c0[0]['z'] if c0 else None, c0[0]['n'] if c0 else None, [(r['z'], r['nos'], r['rec']) for r in rows])
         check(c0 and [r['z'] for r in rows] == ['人気', '中穴', '大穴', '超大穴', '超超大穴', '超超超大穴'] and next(r for r in rows if r['z'] == '超超大穴')['nos'] == [14, 11, 15]
               and not next(r for r in rows if r['z'] == '超超大穴')['rec'] and not next(r for r in rows if r['z'] == '超超大穴')['on'] and c0[0]['n'] == '18点',
-              f'買い目の カード：馬単①（第1 人気→大穴／超大穴・18点）の 2着に 超超大穴（14・11・15）・超超超大穴（16）の 段（推奨 では ない・選ばれて いない）')
+              f'買い目のカード：馬単①（第1 人気→大穴／超大穴・18点）の2着に 超超大穴（14・11・15）・超超超大穴（16）の 段（推奨 ではない・選ばれて いない）')
         pg.locator('#recCard .rline').first.locator('.rpos[data-side=b] .rzr[data-z=超超大穴] button.rzl').click(); pg.wait_for_timeout(300)
         c1 = pg.evaluate(CARD)
         check(c1[0]['n'] == '27点' and '✏️' in (c1[0]['z'] or ''), f'超超大穴の 段を まとめて 入れる → 27点・推奨の 外の 馬（✏️）：{c1[0]["z"]}・{c1[0]["n"]}')
@@ -204,7 +204,7 @@ try:
         print('   ', ed['hint'], ed['cols'], r0[1] if len(r0) > 1 else None)
         check(ed['hint'] and len(ed['rows']) == 3 and all(len(p['b']) == 6 for r in ed['rows'] for p in r) and [b[0] for b in r0[1]['b']] == ['人気', '中穴', '大穴', '超大穴', '超超大穴', '超超超大穴']
               and [b[1] for b in r0[1]['b']] == ['1〜3', '4〜6', '7〜9', '10〜12', '13〜15', '16〜18'] and [b[2] for b in r0[1]['b']] == ['false', 'false', 'true', 'true', 'false', 'false'] and ed['cols'] == 3 and ed['w'],
-              f'C層・第2段階の 第1〜第3：1着・2着・3着とも 6つ（人気の 範囲つき・3つ ずつ 2段・字が はみ出ない）・初期は 超超大穴・超超超大穴 なし・説明の 1行')
+              f'C層・第2段階の 第1〜第3：1着・2着・3着とも6つ（人気の 範囲つき・3つ ずつ 2段・字が はみ出ない）・初期は 超超大穴・超超超大穴 なし・説明の 1行')
         pg.locator('#zoneCard .zrow').nth(0).screenshot(path=os.path.join(SHOT, 'v270_zedit_row.png'))
         row0 = pg.locator('#zoneCard .zrow').nth(0)
         row0.locator('.zpick[data-f=b] button[data-z="超超大穴"]').click(); pg.wait_for_timeout(200)
@@ -216,7 +216,7 @@ try:
         print('   ', lab, z['c2'])
         check(lab == '人気→大穴／超大穴／超超大穴' and z['c2']['b'] == ['大穴', '超大穴', '超超大穴'] and z['c2']['t'] == ['人気', '中穴', '超超超大穴'] and z['custom']
               and z['saved'] and z['saved']['C2'][0]['b'] == ['大穴', '超大穴', '超超大穴'],
-              f'2着に 超超大穴・3着に 超超超大穴 を 足して 保存（{lab}・3着 {z["c2"]["t"]}）')
+              f'2着に 超超大穴・3着に 超超超大穴 を足して 保存（{lab}・3着 {z["c2"]["t"]}）')
         pg.locator('#zoneCard').screenshot(path=os.path.join(SHOT, 'v270_zedit.png'))
 
         print('■ ③ カスタムの 判定')
@@ -234,7 +234,7 @@ try:
         rows = c2[0]['pos'][1] if c2 and len(c2[0]['pos']) > 1 else []
         zz = next((r for r in rows if r['z'] == '超超大穴'), {})
         check(c2 and c2[0]['n'] == '27点' and zz.get('rec') and sorted(zz.get('on') or []) == [11, 14, 15] and '✏️' not in (c2[0]['z'] or ''),
-              f'買い目の カード：馬単①（第1）の 2着の 超超大穴が 推奨（色つき・ぜんぶ 選ばれて いる）・27点・✏️ なし')
+              f'買い目のカード：馬単①（第1）の2着の 超超大穴が 推奨（色つき・ぜんぶ 選ばれている）・27点・✏️ なし')
         pg.locator('#result').screenshot(path=os.path.join(SHOT, 'v270_judge.png'))
         for _ in range(4):
             if not pg.locator('#recCard .rline [data-k=rldel]').count(): break
@@ -248,7 +248,7 @@ try:
         w0 = pg.evaluate(W5C) or {}
         print('   ', w0)
         check(w0 and [c[0] for c in w0['chips']] == ['人気', '中穴', '大穴', '超大穴'] and [c[0] for c in w0['chips'] if c[2]] == ['人気', '中穴', '大穴'],
-              f'1着ゾーンの ボタンは ふだんの 4つ（推奨 人気・中穴・大穴：買い目編集で 1着に 超超大穴を 入れて いない ので 足さない）')
+              f'1着ゾーンの ボタンは ふだんの 4つ（推奨 人気・中穴・大穴：買い目編集で 1着に 超超大穴を 入れて いないので 足さない）')
         tab(pg, 'set'); pg.locator('#zoneCard [data-zk=C2]').click(); pg.wait_for_timeout(300)
         pg.locator('#zoneCard .zrow').nth(2).locator('.zpick[data-f=a] button[data-z="超超大穴"]').click(); pg.wait_for_timeout(200)
         pg.click('#zoneCard [data-zact=save]'); pg.wait_for_timeout(600)
@@ -260,7 +260,7 @@ try:
         ch = {c[0]: c for c in w1.get('chips', [])}
         check([c[0] for c in w1.get('chips', [])] == ['人気', '中穴', '大穴', '超大穴', '超超大穴'] and ch['超超大穴'][1:] == ['true', True, False] and '超超超大穴' not in ch
               and sorted(w1['picks']) == sorted([2, 6, 1, 4, 9, 3, 11, 14, 15]),
-              f'1着ゾーンの ボタンに 超超大穴（推奨・選ばれて いる）・買う馬に 13〜15番人気（11・14・15）・超超超大穴の ボタンは 出ない（{w1.get("picks")}）')
+              f'1着ゾーンの ボタンに 超超大穴（推奨・選ばれている）・買う馬に 13〜15番人気（11・14・15）・超超超大穴の ボタンは 出ない（{w1.get("picks")}）')
         pg.locator('#w5Races .w5race[data-i="0"] .w5zones button[data-w5z="超超大穴"]').click(); pg.wait_for_timeout(400)
         w2 = pg.evaluate(W5C) or {}
         check(w2 and dict((c[0], c[1]) for c in w2['chips']).get('超超大穴') == 'false' and not {11, 14, 15} & set(w2['picks']) and sorted(w2['picks']) == [1, 2, 3, 4, 6, 9],
@@ -268,11 +268,11 @@ try:
         pg.locator('#w5Races .w5race[data-i="0"] .w5zones button[data-w5z="超超大穴"]').click(); pg.wait_for_timeout(400)
         w3 = pg.evaluate(W5C) or {}
         check(w3 and {11, 14, 15} <= set(w3['picks']) and ('超超大穴 ' in w3['ref'] or not w3['ref']),
-              f'もう一度 押す → 入る（目安の 文：{w3.get("ref", "")[:80] or "アプリの テンゲルデータ では 出さない"}）')
+              f'もう一度押す → 入る（目安の 文：{w3.get("ref", "")[:80] or "アプリの テンゲルデータ では 出さない"}）')
         pg.locator('#w5Races .w5race[data-i="0"]').screenshot(path=os.path.join(SHOT, 'v270_w5.png'))
         check(not errs, f'単勝5連勝で エラー なし（{errs[:1]}）')
 
-        print('■ ④ 実測（アプリに 入って いる テンゲルデータ では 表を 出さない：表の 列は コードで 見る）')
+        print('■ ④ 実測（アプリに 入っている テンゲルデータ では 表を 出さない：表の 列は コードで 見る）')
         tab(pg, 'stats'); pg.wait_for_timeout(800)
         check(not errs, f'実測タブを 開いても エラー なし（{errs[:1]}）')
 

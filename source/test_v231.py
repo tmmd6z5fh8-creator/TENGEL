@@ -32,7 +32,7 @@ for f in ('cb_icon.webp',):
 BL = os.environ.get('KISEKAE_ASSETS') or os.path.join(W, 'ios', 'kisekae_blobs'); WALL = os.path.isdir(BL) and len(os.listdir(BL)) > 50
 if WALL:
     for f in os.listdir(BL): shutil.copy(os.path.join(BL, f), os.path.join(A, 'ks_' + f))
-else: print('※ 壁紙の 絵（ios/kisekae_blobs）が ない ので、標準の 見た目 だけ')
+else: print('※ 壁紙の 絵（ios/kisekae_blobs）が ないので、標準の 見た目 だけ')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = open(os.path.join(W, 'test_tc.py'), encoding='utf8').read().split('FAKE = """')[1].split('"""')[0]      # アプリの 窓口の にせもの（test_tc.py と 同じ）
 # ブラウザが 出す エラー（window の error）の うち ResizeObserver の もの（どこで 出たか の 印 つき）
@@ -99,13 +99,13 @@ try:
             r, ev = r0 + pg.evaluate('() => window.__ro'), e0 + pg.evaluate('() => window.__ev')
             q2 = pg.evaluate(DOCK)
             print(f'■ {vw}×{vh}{"（広い 画面）" if wide else ""}')
-            check(not r and not ev, f'開く・最初の 画面・ログインボーナス・5つの タブ・上下・壁紙 {nw}こ・開き直す の あいだ ResizeObserver の エラー {len(r)} 回（{r[:3]}）・ほかの エラー {len(ev)} 回（{ev[:2]}）')
+            check(not r and not ev, f'開く・最初の 画面・ログインボーナス・5つの タブ・上下・壁紙 {nw}こ・開き直す のあいだ ResizeObserver の エラー {len(r)} 回（{r[:3]}）・ほかの エラー {len(ev)} 回（{ev[:2]}）')
             if not wide:
                 okd = all(x == [True, True] for x in tabs) and q['dk'] == [True, True] and q['par'] == [True, True] and q['vis'] == [True, True] and q['dk3'] and q2['dk'] == [True, True] and q2['dk3']
                 cb, ck = (q['b'][0] + q['b'][2]) / 2, (q['k'][0] + q['k'][2]) / 2
                 below = q['b'][1] >= q['rs'][3] - 12 and q['k'][1] >= q['ms'][3] - 0.5 and q['k'][3] <= q['hd'][3] + 0.5 and (q['b'][1] + q['b'][3]) / 2 < q['hd'][3]
                 check(okd and below and q['pb'] not in ('', '0px') and q2['pb'] == q['pb'],
-                      f'作戦会議・着せ替えは 5つの タブで 上の 帯の 3段目（結果待ち・ミッションの 下・帯の 中：作戦会議 {q["b"]}・着せ替え {q["k"]}・帯の 下 {q["hd"][3]}）・帯の 下の 余白 {q["pb"]}（開き直しても {q2["pb"]}）')
+                      f'作戦会議・着せ替えは 5つの タブで 上の帯の 3段目（結果待ち・ミッションの 下・帯の 中：作戦会議 {q["b"]}・着せ替え {q["k"]}・帯の 下 {q["hd"][3]}）・帯の 下の 余白 {q["pb"]}（開き直しても {q2["pb"]}）')
             else:
                 check(q['dk'] == [False, False] and not q['dk3'] and q['tab'] in ('judge', None) and q['vis'] == [True, True] and q2['dk'] == [False, False],
                       f'広い 画面は 前の 場所（上の 帯に 入れない：{q["dk"]}・判定タブで 出る {q["vis"]}）')

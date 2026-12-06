@@ -49,7 +49,7 @@ in_box = lambda r, b: all(b[0] <= x <= b[2] and b[1] <= y <= b[3] for x, y in pt
 check(RUN['size'] == [780, 320] and all(len(RUN[n]['spark']) == 4 and len(RUN[n]['glint']) == 10 and len(RUN[n]['dots']) == 26 for n in ('silver', 'gold', 'tengel'))
       and sh['floor'] == 261 and 120 <= sh['box'][0] <= 160 and 620 <= sh['box'][2] <= 660 and sh['box'][3] in (sh['floor'], sh['floor'] + 1) and sh['ring'] == [390.0, 135.7, 150] and in_box(RUN['silver'], sh['box']) and in_box(RUN['gold'], sh['box'])
       and 'shape' not in RUN['silver'] and len(sh['d']) > 1500,
-      f'metal_run.json：シルバー帯・ゴールド帯は 同じ 形（3D の 馬：箱 {sh["box"]}・床 261・光の 輪は 前と 同じ）・きらめき 4＋またたく 10＋光の 粒 26 は 像の 中')
+      f'metal_run.json：シルバー帯・ゴールド帯は 同じ 形（3D の馬：箱 {sh["box"]}・床 261・光の 輪は 前と 同じ）・きらめき 4＋またたく 10＋光の 粒 26は 像の 中')
 HW = (ts['box'][2] - ts['box'][0]) / (sh['box'][2] - sh['box'][0])      # マスター帯の 馬の 幅 ÷ シルバー帯・ゴールド帯の 馬の 幅
 # 第4.158版：騎手の 乗った 像（背が 高い）＝馬は シルバー帯・ゴールド帯の 86%（第4.150〜4.157版の 像は 同じ 大きさ）。馬は 台の まん中に いない（しっぽが 右へ 長い）ので、箱の まん中は 絵の まん中より 少し 右・
 #   光の 輪は 台の まん中（＝絵の まん中）・輪の 上は 絵の 中
@@ -62,9 +62,9 @@ have = os.path.isdir(BL) and all(os.path.exists(os.path.join(BL, MB[k] + '.webp'
 gi = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, cwd=W).stdout.split('\n')
 src = open(os.path.join(K, 'flat', 'metal_glb.py'), encoding='utf8').read()
 check(not any(f.lower().endswith(('.glb', '.gltf')) for f in gi) and not any(f.startswith('ios/kisekae_blobs/') for f in gi) and 'METAL_HORSE_GLB' in src and 'TENGEL_STATUE_GLB' in src,
-      '3D（GLB）と 壁紙の 絵は リポジトリに 入って いない（flat/metal_glb.py は 場所（METAL_HORSE_GLB・TENGEL_STATUE_GLB）だけ）')
+      '3D（GLB）と 壁紙の 絵は リポジトリに 入っていない（flat/metal_glb.py は 場所（METAL_HORSE_GLB・TENGEL_STATUE_GLB）だけ）')
 if not have:
-    print('※ 壁紙の 絵（ios/kisekae_blobs）が ない ので、アプリの 画面の 確かめは しない')
+    print('※ 壁紙の 絵（ios/kisekae_blobs）が ないので、アプリの 画面の 確かめは しない')
     print('結果：', 'NG ' + str(len(fails)) if fails else 'OK'); sys.exit(1 if fails else 0)
 from PIL import Image
 ok_img = []
@@ -72,7 +72,7 @@ for k in KEYS:
     pth = os.path.join(BL, MB[k] + '.webp'); im = Image.open(pth)
     ok_img.append(im.size == (780, 320) and im.format == 'WEBP' and hashlib.md5(open(pth, 'rb').read()).hexdigest() == MB[k] and 8_000 < os.path.getsize(pth) < 60_000)
 check(all(ok_img) and all(os.path.exists(os.path.join(BL, o + '.webp')) for o in OLD),
-      f'絵 6まい：780×320 の WebP・名前は 中身の md5・1まい 8〜60KB（ぜんぶで {sum(os.path.getsize(os.path.join(BL, MB[k] + ".webp")) for k in KEYS) / 1e3:.0f}KB）・前の 絵 {len(OLD)}まいも 手元に のこって いる（消して いない）')
+      f'絵 6まい：780×320の WebP・名前は 中身の md5・1まい 8〜60KB（ぜんぶで {sum(os.path.getsize(os.path.join(BL, MB[k] + ".webp")) for k in KEYS) / 1e3:.0f}KB）・前の 絵 {len(OLD)}まいも 手元に のこっている（消していない）')
 import numpy as np
 hero_ok, hero_note = [], []
 for nm in ('silver', 'gold', 'tengel'):
@@ -114,7 +114,7 @@ tcols = [c for c in np.nonzero(gold_[f0_:f1_].sum(0) > 4)[0] if face.min() + 60 
 tcen = sx_ + (min(tcols) + max(tcols) + 1) / 4 if tcols else -99
 check(len(cen) >= 5 and max(cen) - min(cen) <= 2 and max(abs(c - 390) for c in cen) <= 3 and min(tops) > 0 and abs(tops[0] - tops[1]) <= 2 and min(trims) > 0 and abs(trims[0] - trims[1]) <= 2
       and min(wid) > 300 and ta[-1].sum() / 2 > 300 and abs(tcen - 390) <= 6 and len(tcols) > 300,      # まん中が どの 行でも 同じ＝左右 対称（正面）
-      f'マスター帯の 台：正面から まっすぐ（台の 上の ふちは 左と 右で 同じ 高さ：{tops}・金の ふちの 線も：{trims}・前の 面の まん中 x={min(cen):.1f}〜{max(cen):.1f}＝絵の まん中・幅 {min(wid):.0f}〜{max(wid):.0f}px・'
+      f'マスター帯の 台：正面から まっすぐ（台の 上の ふちは 左と 右で 同じ 高さ：{tops}・金のふちの 線も：{trims}・前の 面の まん中 x={min(cen):.1f}〜{max(cen):.1f}＝絵の まん中・幅 {min(wid):.0f}〜{max(wid):.0f}px・'
       f'絵の いちばん 下まで 台＝{ta[-1].sum() / 2:.0f}px）・台の 字 TENGER も まん中（x={tcen:.1f}）')
 # 第4.158版：色の 深みと 背景の 光（まさちゃん 11/12 09:18「色合いとかは深みつけて、背景の光とかもリアルにカッコよくして！」）
 #   金（像の 上の 金色の 所）：明るい 所は 白に 近い 金・暗い 所も 金色（こはく色：赤 > 緑 > 青）で、明るさの 差が 大きい。背景：まわりは 暗い・像の うしろは 金の 光・床に 光が うつる
@@ -144,7 +144,7 @@ def is_gold(x, y):                                     # その 点の まわり
     return tim[r_, c_, 3] > 128 and len(w_) > 60 and w_[:, 0].mean() > w_[:, 2].mean() + 30 and w_[:, 0].mean() >= w_[:, 1].mean() - 6
 offg = [(x, y) for x, y in pts(T) if not is_gold(x, y)]
 check(not offg, f'マスター帯の きらめき・またたく 所・光の 粒（40こ）は ぜんぶ 金の 上（騎手の 白い ズボン・緑の 服の 上には 出さない）{offg[:4] if offg else ""}')
-check(np.abs(bn - bs).max() > 60 and (np.abs(bn - bs).max(-1) > 24).mean() < 0.02, 'マスター帯の きらめきを ぬいた 絵は、いまの 絵から きらめき（4つの 小さな 光）だけ ぬいた もの（ちがう 所は 2% より 少ない）')
+check(np.abs(bn - bs).max() > 60 and (np.abs(bn - bs).max(-1) > 24).mean() < 0.02, 'マスター帯の きらめきを ぬいた 絵は、いまの 絵から きらめき（4つの 小さな 光）だけ ぬいた もの（ちがう 所は 2% より少ない）')
 
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_band'); PORT = 8799; APP = f'http://localhost:{PORT}/APP/'
@@ -159,12 +159,12 @@ for f in os.listdir(BL):
 kj = json.load(open(os.path.join(SRV, 'APP', 'ks_tengel.json'), encoding='utf8'))
 check('mxtw' in kj['bnr']['html'] and 'tqw' not in json.dumps(kj['bnr']) and not re.search(r'[." ]tq[A-Za-z0-9]', kj['bnr']['html'] + kj['bnr']['css']) and f"ks_{MB['tengel_banner']}.webp" in kj['bnr']['html'] and f"ks_{MB['tengel_base']}.webp" in kj['bnr']['html']
       and 'ks_0f58da915ffceb4dc05ffccb4b103100' not in json.dumps(kj),
-      'マスター帯の ファイル（ks_tengel.json）：上の 絵は 新しい 像（mxt）・前の 壁紙（エンブレムの 絵・動く 数字・緑の 雷）は 入って いない')
+      'マスター帯の ファイル（ks_tengel.json）：上の 絵は 新しい 像（mxt）・前の 壁紙（エンブレムの 絵・動く 数字・緑の 雷）は 入っていない')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 ST = """async (p) => { const bn = document.querySelector('#ksBnr'), w = bn && bn.querySelector('.bnr'); if (!w) return null; const r = bn.getBoundingClientRect();
   const hrefs = [...w.querySelectorAll('image')].map(i => i.getAttribute('href'));
   const ok = await Promise.all(hrefs.map(h => new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res(null); im.src = h; })));
-  const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\\n'); const m = css.match(new RegExp('@keyframes \\\\w*' + p + 'P0\\\\{[^@]*'));      // アプリの 中では @keyframes の 名前の 前に しるしが つく
+  const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\\n'); const m = css.match(new RegExp('@keyframes \\\\w*' + p + 'P0\\\\{[^@]*'));      // アプリの 中では @keyframes の名前の 前に しるしが つく
   const an = w.getAnimations({ subtree: true });
   const he = w.querySelector('.' + p + 'H'), hb = he ? he.getBoundingClientRect() : null, sv = w.querySelector('svg').getBoundingClientRect();
   const kids = [...w.querySelector('svg').children].map(e => e.tagName + (e.getAttribute('class') ? '.' + e.getAttribute('class') : ''));

@@ -73,7 +73,7 @@ SEED = r"""async (XS) => {
   // 作戦会議（お気に入りレース・推し馬）
   localStorage.setItem('tengel.plan', JSON.stringify({ v: 1, on: true, races: [0, 1].map(i => ({ id: P('p' + i), date: ym + '-2' + i, time: P('12:0' + i), name: P('予約レース'), venue: P('V'), r: P('8'), n: P('14'), dist: P('1200'), memo: P('さくせん'), notify: [20] })) }));
   localStorage.setItem('tengel.oshi', JSON.stringify([0, 1].map(i => ({ id: P('o' + i), name: P('推し馬'), ped: Array(14).fill(0).map((_, k) => P('血' + k)), memo: P('びこう'), at: now }))));
-  // 判定の 入力の とちゅう（画像から 読んだ 字が 入る 所）
+  // 判定の 入力の とちゅう（画像から 読んだ 字が入る 所）
   try { const f = JSON.parse(localStorage.getItem('tengel.form') || '{}'); Object.assign(f, { venue: P('V'), rname: P('レース名'), start: P('12:30'), s1combo: P('1-2-3'), s5combo: P('1-2-4'), s10combo: P('1-2-5'), names: names, baba: P('良'), surface: P('ダ'), hp: P('hp') }); localStorage.setItem('tengel.form', JSON.stringify(f)); } catch (e) { }
   // マザーデータの 枠の 名前・読んだ ファイルの 名前
   const out = { slots: null, mother: null, charge: null };
@@ -112,7 +112,7 @@ MONKEY = """(arg) => {
   const [seen, skip, root] = arg;
   const shown = e => { const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; const cs = getComputedStyle(e); return !(cs.visibility === 'hidden' || cs.display === 'none'); };
   const vis = e => { if (!shown(e) || getComputedStyle(e).pointerEvents === 'none') return false; const r = e.getBoundingClientRect(); const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)); const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t) || t.contains(e)); };
-  // いちばん 上に 開いて いる 窓（あれば その 中 だけ を 押す）
+  // いちばん 上に 開いている 窓（あればその 中 だけ を押す）
   const ovs = [...document.querySelectorAll('.tgov, #tcPlan, #fgOv, #fxOv, #ptOv, #msOv, #mdSheet, #lgOv, #nativeRestore, #cbOv, [role=dialog], .modal, .sheet')].filter(e => e.id !== 'gate' && e.id !== 'manOv' && shown(e) && !e.hidden);
   const ov = ovs.length ? ovs[ovs.length - 1] : null;
   const base = ov || (root ? document.querySelector(root) : document.body) || document.body;
@@ -130,7 +130,7 @@ MONKEY = """(arg) => {
     try { if (e.tagName === 'SELECT') { const o = [...e.options]; if (o.length > 1) { e.selectedIndex = (e.selectedIndex + 1) % o.length; e.dispatchEvent(new Event('change', { bubbles: true })); } } else e.click(); } catch (x) { }
     return { key: key, seen: seen, ov: ov ? (ov.id || ov.className) : '' };
   }
-  // この 窓の 中は ぜんぶ 押した → 窓を 閉じる
+  // この 窓の中は ぜんぶ 押した → 窓を 閉じる
   if (ov) {
     const c = [...ov.querySelectorAll('button, [data-ms=close], [data-p=close]')].filter(e => /閉じる|とじる|×|✕|キャンセル|やめる|もどる|戻る|OK|はい|いいえ/.test((e.getAttribute('aria-label') || '') + e.textContent) && shown(e));
     if (c.length) c[0].click(); else ov.remove();
@@ -187,7 +187,7 @@ try:
         check(seedr.get('slots') == 'ok' and seedr.get('mother') == 'ok' and seedr.get('charge') is True and nb >= 8, f'タグに なる 字を じかに 入れた（記録 {nb}件・作戦会議・推し馬・枠の 名前・ファイルの 名前・台帳に 残る 字）')
         check(tot >= 150, f'画面を 回って 押せる ものを 押した（{tot}回）')
         need = ['tab judge', 'tab rec', 'tab set', 'open #rsvBtn', 'open #oshiFab', 'open 作戦会議']
-        check(all(shown.get(k, 0) > 0 for k in need), f'入れた 字は 字と して 画面に 出て いる（判定・記録・設定・予約済みの 窓・推し馬・作戦会議：{ {k: shown.get(k, 0) for k in need} }・ほか {sorted(k for k in shown if k not in need)}）')
+        check(all(shown.get(k, 0) > 0 for k in need), f'入れた 字は 字として 画面に 出ている（判定・記録・設定・予約済みの 窓・推し馬・作戦会議：{ {k: shown.get(k, 0) for k in need} }・ほか {sorted(k for k in shown if k not in need)}）')
         check(not found, f'どの 画面でも タグは できない（できた 所 {len(found)}：{[k[0][:60] + " | " + k[1][:80] for (k, w) in found][:4]}）')
         check(not errs, f'ページの エラー なし {errs[:3]}')
         b.close()

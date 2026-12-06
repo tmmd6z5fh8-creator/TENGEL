@@ -32,7 +32,7 @@ def bad_words(text):
 # ---- 作ったファイル ----
 app_html = open(os.path.join(SRV, 'APP', 'index.html'), encoding='utf8').read()
 man_html = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check(not bad_words(app_html), f'App Store版の index.html に出さない言葉がない（{bad_words(app_html)}）')
+check(not bad_words(app_html), f'App Store版のindex.html に出さない言葉がない（{bad_words(app_html)}）')
 check(not bad_words(man_html), f'App Store版の説明書に出さない言葉がない（{bad_words(man_html)}）')
 check('/*' not in re.sub(r'"[^"\n]*"|\'[^\'\n]*\'', '', app_html.split('<script>', 2)[2][:3000]), 'プログラムのメモ（コメント）は消してある')
 home = re.search(r'window\.__MOTHER_HOME=(\[[^\]]*\]);', app_html)
@@ -41,7 +41,7 @@ check(home and json.loads(home.group(1)) == [AT.fnv('大井')] and all(r['venue'
       f'アプリに入れるデータ：開催場の名前なし・しるしだけ（{home.group(1) if home else None}・{len(mom)}走）')
 check('5重勝' not in man_html and '探す（例：単勝5連勝、読み取り、的中率）' in man_html, 'App Store版の 説明書に「5重勝」が 残らない（さがすの 例も 単勝5連勝）')
 web_html = open(os.path.join(SRV, 'TENGEL', 'index.html'), encoding='utf8').read()
-check('大井 第13改訂版' in web_html and '>WIN5<' in web_html and 'window.__MOTHER_HOME=[' not in web_html and 'window.__DATA_URL=' not in web_html, 'Web版は今までどおり（大井 第13改訂版・WIN5・開催場のしるしやデータの更新先は入れない）')
+check('大井 第13改訂版' in web_html and '>WIN5<' in web_html and 'window.__MOTHER_HOME=[' not in web_html and 'window.__DATA_URL=' not in web_html, 'Web版は今までどおり（大井第13改訂版・WIN5・開催場のしるしやデータの更新先は入れない）')
 for f in ('index.html', 'manual.html'):
     pth = os.path.join(SRV, 'APP', f); h = open(pth, encoding='utf8').read()
     if f == 'index.html':
@@ -70,7 +70,7 @@ RES = """(() => { const refs = [...document.querySelectorAll('#result .chip.ref'
     chips: [...document.querySelectorAll('#result .vhead .chip')].map(c => c.textContent).join('|') }; })()"""
 
 def rsv_lines(pg):
-    """第4.233版：買い目の 行が ない ときは、前の 版の はじめの 形（推奨ごとに 馬単・3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す"""
+    """第4.233版：買い目の 行がないときは、前の 版の はじめの 形（推奨ごとに 馬単・3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す"""
     card = pg.locator('#recCard')
     if card.locator('.rline').count() or not card.locator('[data-k=radd]').count(): return
     nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
@@ -143,7 +143,7 @@ try:
         ZR = "[...document.querySelectorAll('#result ol.zones .zref')].map(e => e.textContent).join('|')"
         zrT = pg.evaluate(ZR)
         check(bool(zrT) and '%' not in zrT and '参考的中率' not in zrT and '自己参照の除外' not in ex['full'] and '開催場：—' in ex['full'],
-              f'アプリに入っているレース（{r0["date"]} {r0["r"]}R・開催場は空）→ テンゲルデータは 文字だけ（第4.249版：％・参考的中率なし・テンゲルデータに 入って いる ことも 書かない）（{zrT[:60]}）')
+              f'アプリに入っているレース（{r0["date"]} {r0["r"]}R・開催場は空）→ テンゲルデータは 文字だけ（第4.249版：％・参考的中率なし・テンゲルデータに 入っている ことも 書かない）（{zrT[:60]}）')
         # 自己参照の 除外は、テンゲルデータと 同じ レースを 入れた マザーデータ①（％が 出る）で 確かめる：同じ オッズで、データに ない 日付 → そのレースも 入った ままの 参考値。%が ちがえば、さっきは そのレース自身を 外して いた
         pg.evaluate("""async () => { const L = TengelLocal.slots; const rows = L.rows(1).map(r => Object.assign({}, r, { id: r.id.replace('-m1-', '-m2-') })); await L.replace(2, rows, { source: 'input' }); await L.setActive(2); }""")
         pg.wait_for_timeout(800); pg.reload(); pg.wait_for_timeout(1500)
@@ -151,7 +151,7 @@ try:
         pg.evaluate("(f) => { localStorage.setItem('tengel.form', f); }", json.dumps(dict(f0, date='2027-01-05'), ensure_ascii=False)); pg.reload(); pg.wait_for_timeout(1500)
         zr1 = pg.evaluate(ZR)
         exj = {'ex': bool(zr0) and '%' in zr0 and zr0 != zr1, 'zr0': zr0[:80], 'zr1': zr1[:80]}
-        check(exj['ex'], f'同じ レースの マザーデータ①では、日付とRで見つけて そのレースを外して参考値（％が ちがう：{exj}）')
+        check(exj['ex'], f'同じレースの マザーデータ①では、日付とRで見つけて そのレースを外して参考値（％が ちがう：{exj}）')
         pg.evaluate("async () => { await TengelLocal.slots.setActive(1); }"); pg.wait_for_timeout(800)
         # ---- 自分で入れたマザーデータ：名前に開催場が入っていればふつうの判定・切り替えの案内 ----
         pg.evaluate("""async () => { const L = TengelLocal.slots; const rows = L.rows(1).slice(0, 60).map(r => Object.assign({}, r, { id: r.id.replace('-m1-', '-m2-') }));

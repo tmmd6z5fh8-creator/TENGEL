@@ -258,9 +258,9 @@ w = o.get("w5") or {}
 side = (q is None and b is None) or (bool(q and b) and 0 <= q[0] - b[2] <= 14 and abs((q[1] + q[3]) / 2 - (b[1] + b[3]) / 2) <= 3)
 good = lambda x, secs, n, rows: x.get("open") is True and x.get("z") == 96 and x.get("secs") == secs and x.get("imgs") == n and x.get("ok") == n and x.get("rows") == rows and x.get("wide") is True
 ok = o.get("api") is True and o.get("qTxt") == "!" and side and o.get("closed") is True \
-     and good(j, ["① 読み込む 画像", "② 買い目予約", "③ 結果入力", "④ 結果記録"], 9, 0) and good(p, ["読み込む 画像", "作戦会議で できること"], 5, 0) \
-     and good(d, ["遊び方", "色と 当たり", "激馬熱馬の 瞬間"], 0, 8) \
-     and good(w, ["① 5レースを 入れる", "② 予算と 買う 馬", "③ 買い目予約", "④ 結果入力", "⑤ 結果記録", "全部 的中の 演出", "思い出"], 7, 0)
+     and good(j, ["① 読み込む画像", "② 買い目予約", "③ 結果入力", "④ 結果記録"], 9, 0) and good(p, ["読み込む画像", "作戦会議でできること"], 5, 0) \
+     and good(d, ["遊び方", "色と当たり", "激馬熱馬の瞬間"], 0, 8) \
+     and good(w, ["① 5レースを入れる", "② 予算と買う馬", "③ 買い目予約", "④ 結果入力", "⑤ 結果記録", "全部的中の演出", "思い出"], 7, 0)
 print("judge %s/%s plan %s/%s drop %s rows w5 %s/%s / ! %s btn %s closed %s -> %s" % (j.get("ok"), j.get("imgs"), p.get("ok"), p.get("imgs"), d.get("rows"), w.get("ok"), w.get("imgs"), q, b, o.get("closed"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
 '
 PTNPY='
@@ -270,8 +270,8 @@ rv, pl, ks, hd, kl = o.get("rv"), o.get("plan"), o.get("kise"), o.get("hd"), o.g
 lap = lambda a, b: bool(a and b) and a[2] > b[0] and a[0] < b[2] and a[3] > b[1] and a[1] < b[3]
 line = bool(rv and kl) and abs(rv[1] - kl[1]) <= 1 and abs(rv[3] - kl[3]) <= 1
 place = bool(rv and pl and ks) and rv[1] > pl[1] and not lap(rv, ks) and ((o.get("rvDk") is True and bool(hd) and rv[3] <= hd[3] and line and bool(o.get("pk"))) or (o.get("rvDk") is False and ks[1] >= rv[3]))
-ok = o.get("api") is True and o.get("open") is True and o.get("z") == 72 and "Hiragino" in (o.get("ff") or "") and o.get("h2") == "お世話をして ポイント大量ゲットを 目指そう！" \
-     and o.get("secs") == ["トレーニングセンター", "TENGERカードバトル", "ポイントを 購入"] and o.get("buys") == 7 and o.get("rt") in ("none", "1") and o.get("closed") is True \
+ok = o.get("api") is True and o.get("open") is True and o.get("z") == 72 and "Hiragino" in (o.get("ff") or "") and o.get("h2") == "お世話をしてポイント大量ゲットを目指そう！" \
+     and o.get("secs") == ["トレーニングセンター", "TENGERカードバトル", "ポイントを購入"] and o.get("buys") == 7 and o.get("rt") in ("none", "1") and o.get("closed") is True \
      and o.get("rvTxt") == "やりたいレースを予約！" and o.get("rvSame") is True and place
 print("note open %s z %s secs %d buys %s roulette %s closed %s / rv %s dock %s plan %s kise %s label %s line %s pk %s -> %s" % (o.get("open"), o.get("z"), len(o.get("secs") or []), o.get("buys"), o.get("rt"), o.get("closed"), rv, o.get("rvDk"), pl, ks, kl, line, o.get("pk"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
 '

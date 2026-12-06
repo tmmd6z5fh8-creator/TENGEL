@@ -35,10 +35,10 @@ assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 if HAVE:
     for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, 'APP', f))
-else: print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ない ので、絵なしの 札（字）で 確かめる')
+else: print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ないので、絵なしの 札（字）で 確かめる')
 if WALL:
     for f in os.listdir(BL): shutil.copy(os.path.join(BL, f), os.path.join(SRV, 'APP', 'ks_' + f))
-else: print('※ 壁紙の 絵（ios/kisekae_blobs）が ない ので、標準の 見た目 だけ')
+else: print('※ 壁紙の 絵（ios/kisekae_blobs）が ないので、標準の 見た目 だけ')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
 
@@ -53,7 +53,7 @@ PW, PH, INK = 118, 47, (16 / 500, 30 / 200, 483 / 500, 170 / 200)      # 絵の 
 PLAN_PK = (1 - 2 * 4 / 163) * 36 / ((INK[3] - INK[1]) * PH)      # 第4.244版：上の 帯の 中の 作戦会議の 絵の 大きさ ＝ --dk × これ（tc/tc_launch.js の PLAN_PK）
 UP, OVER, EDGE, CLEAR = 5, 11, 5, 6                                    # 札：上へ はみ出す 長さ・右へ はみ出す 長さ・画面の 右はしから あける 長さ・すぐ 上の ものから あける 長さ（tc/tc_launch.js と 同じ）
 KBOX, KW, KH, KUNDER, KLAP, KGAP = 110, 100, 36, 3, 3, 4               # 「壁紙&ボード着せ替え」の ボタン：幅（作戦会議の 見える 札と 同じ）・カプセルの 幅と 高さ・札の 下から あける 長さ・名前の 札が 重なる 長さ・チップから あける 長さ
-KNAME = '壁紙&ボード着せ替え'; KLABEL = KNAME + '（押すと 設定の 着せ替え・結果ボードカスタムを 開くよ）'
+KNAME = '壁紙&ボード着せ替え'; KLABEL = KNAME + '（押すと設定の着せ替え・結果ボードカスタムを開くよ）'
 
 
 def gate(pg):
@@ -107,7 +107,7 @@ def olap(a, r, mx, my):   # a と r が 重なる（よこ mx・たて my の �
 
 
 def geo_ok(q):         # 札は 上の 帯の 3段目・結果待ちの 下（まん中を そろえる・大きさ k＝ min(1, 結果待ちの 幅 ÷ 110, ミッションの 幅 ÷ 110)）・帯の ほかの もの から よこ 4px・たて 2px 以上 はなれる・帯の 中・押せる
-    if not q: return False, 'ボタンが ない'
+    if not q: return False, 'ボタンがない'
     k = q['sc']; kd = dict(q['kids']); rv, ms = kd.get('rsvBtn'), kd.get('msBtn')
     if not (k == k and 0.6 <= k <= 1) or not rv or not ms: return False, f'大きさ {k}・結果待ち {rv}・ミッション {ms}'
     p = plate(q); w = [round(q['btn'][2] - q['btn'][0], 1), round(q['btn'][3] - q['btn'][1], 1)]
@@ -122,7 +122,7 @@ def geo_ok(q):         # 札は 上の 帯の 3段目・結果待ちの 下（�
 
 
 def kise_ok(q):        # 「壁紙&ボード着せ替え」の ボタン：上の 帯の 3段目・ミッションの 下（8px・まん中を そろえる）・カプセルの まん中の 高さ＝作戦会議の 見える 札の まん中・カプセル 100×36 × k・その 下に 名前の 札・帯の ほかの ものに 重ならない・帯の 中・押せる・データの チップは ずらさない
-    if not q or not q.get('kise') or not q.get('kcap') or not q.get('klab') or not (q.get('sc') and q['sc'] == q['sc']): return False, 'ボタンが ない'
+    if not q or not q.get('kise') or not q.get('kcap') or not q.get('klab') or not (q.get('sc') and q['sc'] == q['sc']): return False, 'ボタンがない'
     k = q['sc']; p = plate(q); c = q['kcap']; l = q['klab']; kk = q['kise']
     box = [min(kk[0], c[0], l[0]), min(kk[1], c[1]), max(kk[2], c[2], l[2]), max(kk[3], c[3], l[3])]            # ボタン ぜんぶ（カプセル ＋ 名前の 札）
     hits = [n for n, r in q['kids'] if olap(box, r, 4, 2)] + (['ロゴ'] if olap(box, q['brand'], 0, 0) else [])
@@ -160,17 +160,17 @@ try:
     print('■ 中身')
     app = open(os.path.join(SRV, 'APP', 'index.html'), encoding='utf8').read(); web = open(os.path.join(SRV, 'TENGEL', 'index.html'), encoding='utf8').read()
     tb = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
-    check("'planBtn'" in app and 'TCPlanOpen' in app and "'planHost'" in app and 'tc_icon_plan.webp' in app, 'App Store版：判定タブの 作戦会議の 札と 入れ物（planBtn・planHost・TCPlanOpen）が 入って いる')
+    check("'planBtn'" in app and 'TCPlanOpen' in app and "'planHost'" in app and 'tc_icon_plan.webp' in app, 'App Store版：判定タブの 作戦会議の 札と 入れ物（planBtn・planHost・TCPlanOpen）が 入っている')
     check("'kiseBtn'" in app and "'kiseJump'" in app and 'tc_icon_kise2.webp' in app and "'tc_icon_kise.webp'" not in app and 'KiseGo' in app and KNAME in app,
-          'App Store版：「壁紙&ボード着せ替え」の ボタンと「結果ボードカスタムへ↓」の 札（kiseBtn・kiseJump・tc_icon_kise2.webp）が 入って いる')
+          'App Store版：「壁紙&ボード着せ替え」の ボタンと「結果ボードカスタムへ↓」の 札（kiseBtn・kiseJump・tc_icon_kise2.webp）が 入っている')
     check('planBtn' not in web and 'TCPlanOpen' not in web and 'planHost' not in web and 'tc_bundle' not in web and 'kiseBtn' not in web and 'kiseJump' not in web and 'KiseGo' not in web and 'kisesp' not in web and KNAME not in web,
-          'Web版：札も「壁紙&ボード着せ替え」の ボタンも 入って いない（かわらない）')
+          'Web版：札も「壁紙&ボード着せ替え」の ボタンも 入っていない（かわらない）')
     if HAVE:
         from PIL import Image as _Im
         _k = _Im.open(os.path.join(TCA, 'tc_icon_kise2.webp')); _a = _k.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
         check(_k.size[0] == 440 and abs((_a[2] - _a[0]) / (_a[3] - _a[1]) - 2047 / 736) < 0.03 and abs(KW / KH - 2047 / 736) < 0.03 and not os.path.exists(os.path.join(TCA, 'tc_icon_kise.webp')),
               f'ボタンの 絵（tc_icon_kise2.webp：{_k.size}）の カプセルは よこ÷たて {(_a[2] - _a[0]) / (_a[3] - _a[1]):.3f}（画面では {KW}×{KH}）・はじめの 丸い 絵（tc_icon_kise.webp）は アプリに 入れない')
-    check('window.TCPlan = TCPlan' in tb and 'planBtn' not in tb, '作戦会議の 本体は 押した ときに 読む 束（tc_bundle.js）の 中')
+    check('window.TCPlan = TCPlan' in tb and 'planBtn' not in tb, '作戦会議の 本体は 押したときに 読む 束（tc_bundle.js）の 中')
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
@@ -180,10 +180,10 @@ try:
         pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(600)
         pg.evaluate("() => { const t = document.getElementById('toast'); if (t) t.hidden = true; }")
         cdp = ctx.new_cdp_session(pg)
-        print('■ 判定タブ：上の 帯の 3段目に 作戦会議の 札（結果待ちの 下）と「壁紙&ボード着せ替え」の ボタン（ミッションの 下）（第4.230版）')
+        print('■ 判定タブ：上の帯の 3段目に 作戦会議の 札（結果待ちの 下）と「壁紙&ボード着せ替え」の ボタン（ミッションの 下）（第4.230版）')
         q = pg.evaluate(GEO); ok, d = geo_ok(q)
-        check(ok and q['label'] == '作戦会議（押すと 開くよ）',
-              f'上の 帯の 3段目・結果待ちの 下に 作戦会議の 札（大きさ {d["k"]} 倍＝{d["want"]}：絵 {d["size"]}）：結果待ちと まん中の ずれ {d["mid"]}・結果待ちの 下から {d["under"]}・右の もの（着せ替え）まで {d["room"]}・'
+        check(ok and q['label'] == '作戦会議（押すと開くよ）',
+              f'上の帯の 3段目・結果待ちの 下に 作戦会議の 札（大きさ {d["k"]} 倍＝{d["want"]}：絵 {d["size"]}）：結果待ちと まん中の ずれ {d["mid"]}・結果待ちの 下から {d["under"]}・右の もの（着せ替え）まで {d["room"]}・'
               f'帯の 下の はしまで {d["hdr"]}・ほかの ものに 重ならない（{d["hits"]}）・押せる')
         kok, kd = kise_ok(q)
         check(kok, f'ミッションの 下に「壁紙&ボード着せ替え」の ボタン：カプセル {kd["cap"]}（{kd["k"]} 倍）・ミッションの 下から {kd["under"]}・まん中の ずれ {kd["mid"]}・作戦会議の 札と 高さの まん中の ずれ {kd["cy"]}・'
@@ -193,9 +193,9 @@ try:
         check(kok and kd['pad'] == '' and kd['sp'] == 0 and kd['rows'] >= 1,
               f'データの チップは ずらさない（すきまの 部品 {kd["sp"]}こ・行の 右の あき「{kd["pad"]}」・{kd["rows"]}行：カードの 幅 いっぱいで 折り返す）')
         if HAVE: check(q['kimg'] == [440, 163] and not q['kft'], f'ボタンの 絵は まさちゃんの カプセルの アイコン（tc_icon_kise2.webp：{q["kimg"]}）')
-        else: check(q['kimg'] is None and q['kft'] and q['kname'] == KNAME, f'絵が ない とき：色の カプセル ＋ 名前の 札「{q["kname"]}」')
+        else: check(q['kimg'] is None and q['kft'] and q['kname'] == KNAME, f'絵が ないとき：色の カプセル ＋ 名前の 札「{q["kname"]}」')
         check(pg.evaluate("() => typeof window.TCApp === 'undefined' && typeof window.TCPlan === 'undefined' && !document.getElementById('tcOv') && !document.getElementById('planHost')")
-              and 'tc_bundle.js' not in reqs, '押す 前：トレーニングセンターの 束は まだ 読んで いない（判定タブを 開く だけでは 重く ならない）')
+              and 'tc_bundle.js' not in reqs, '押す 前：トレーニングセンターの 束は まだ 読んでいない（判定タブを 開く だけでは 重く ならない）')
         shot(pg, 'plan_btn')
         # ほかの タブでは 出ない
         vis = {}; where = {}
@@ -205,7 +205,7 @@ try:
             where[tab] = pg.evaluate("() => { window.scrollTo(0, 0); return ['planBtn', 'kiseBtn'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10); }); }")
         check(all(v == [True, True] for v in vis.values()) and len({str(w) for w in where.values()}) == 1,
               f'第4.230版（まさちゃん 11/26 23:21「判定のところ以外、単勝5連勝、記録、実測・回収、設定のところでも表示されるようにして！」）：札と「壁紙&ボード着せ替え」の ボタンは 5つの タブ どれでも 出る・同じ 場所（{vis}）')
-        print('■ 第4.168版：画面を 上下に 動かしても ボタン（作戦会議・壁紙&ボード着せ替え〈第4.230版：上の 帯の 中〉・トレーニングセンター・推し馬・カードバトル・思い出フィギュア〈下の 横 1列〉）は 同じ 所')
+        print('■ 第4.168版：画面を 上下に 動かしても ボタン（作戦会議・壁紙&ボード着せ替え〈第4.230版：上の帯の 中〉・トレーニングセンター・推し馬・カードバトル・思い出フィギュア〈下の 横 1列〉）は 同じ 所')
         POS5 = "() => ['planBtn', 'kiseBtn', 'cbFab', 'oshiFab', 'tcFab', 'figFab'].map(i => { const e = document.getElementById(i); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(v => Math.round(v * 10) / 10); })"
         HIT5 = "() => ['planBtn', 'kiseBtn', 'cbFab', 'oshiFab', 'tcFab', 'figFab'].map(i => { const e = document.getElementById(i); if (!e) return null; const q = e.querySelector('img, .plt, .kft, .fabi') || e, r = q.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === e || e.contains(t)); })"
         pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(400); p0 = pg.evaluate(POS5); h0 = pg.evaluate(HIT5)
@@ -220,12 +220,12 @@ try:
         pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(350); p1 = pg.evaluate(POS5)
         need = [p0[0], p0[1], p0[2], p0[4]]      # 作戦会議・壁紙&ボード着せ替え・カードバトル・トレーニングセンター は いつも ある（推し馬・思い出フィギュアは 絵が ある とき）
         check(maxY > 200 and all(q is not None for q in need) and all(sc[1] == p0 for sc in seen) and seen[-1][0] >= maxY - 2 and seen[1][0] == 180 and pf[0] > 100 and pf[1] == p0 and p1 == p0,
-              f'ページを 40・180・{maxY // 2}・{maxY}（いちばん 下）まで 送っても、指で なぞって 送っても（{pf[0]}）、6つとも 画面の 同じ 所（1つも 動かない）{[q and q[:2] for q in p0]}')
+              f'ページを 40・180・{maxY // 2}・{maxY}（いちばん 下）まで 送っても、指でなぞって 送っても（{pf[0]}）、6つとも 画面の 同じ 所（1つも 動かない）{[q and q[:2] for q in p0]}')
         check(all(v for v in h0 if v is not None) and all(all(v for v in sc[2] if v is not None) for sc in seen) and lay['pos'] == ['absolute', 'absolute', 'fixed'] and lay['body'] == [True, True]
               and lay['z'][0] == 2 and lay['z'][1] == 2 and lay['z'][2] == 29 and lay['z'][4] > 29 and all(q[1] + q[3] <= lay['hd'] + 0.5 for q in p0[:2]) and all(q is None or (q[1] > lay['hd'] + 300 and q[1] + q[3] <= lay['tb'] + 0.5) for q in p0[2:]),
-              f'どこまで 送っても 6つとも 押せる（上に 何も かぶらない）・作戦会議と 着せ替えは 上の 帯の 中（帯と いっしょに 上に くっつく）・丸い ボタンは 画面に 止める（position:fixed）・下の タブ（{lay["z"][4]}）より 下')
+              f'どこまで 送っても 6つとも 押せる（上に 何も かぶらない）・作戦会議と 着せ替えは 上の帯の 中（帯と いっしょに 上に くっつく）・丸い ボタンは 画面に 止める（position:fixed）・下の タブ（{lay["z"][4]}）より下')
         if WALL:
-            print('■ どの 壁紙でも')
+            print('■ どの壁紙でも')
             ids = pg.evaluate("() => TengelKisekae.list().map(t => t.id || t)"); bad = []; worst = dict(logo=99, room=99, hdr=99, khdr=99, kmin=9, kmax=0, lw=0); fonts = set()
             for tid in ids:
                 pg.evaluate("(id) => TengelKisekae.apply(id, false)", tid)
@@ -239,7 +239,7 @@ try:
                     worst = dict(logo=min(worst['logo'], d['under']), room=min(worst['room'], d['room']), hdr=min(worst['hdr'], d['hdr']), khdr=min(worst['khdr'], kd['hdr']),
                                  kmin=min(worst['kmin'], d['k']), kmax=max(worst['kmax'], d['k']), lw=max(worst['lw'], kd['lw']))
                     fonts.add(qq['kfont'][0])
-            check(not bad and len(ids) >= 25, f'{len(ids)}この 壁紙 ぜんぶで 札は 上の 帯の 3段目・結果待ちの 下（大きさ {worst["kmin"]}〜{worst["kmax"]} 倍・いちばん せまい 所：結果待ちから {worst["logo"]}・右の もの まで {worst["room"]}・帯の 下まで {worst["hdr"]}）{bad[:4]}')
+            check(not bad and len(ids) >= 25, f'{len(ids)}この 壁紙 ぜんぶで 札は 上の帯の 3段目・結果待ちの 下（大きさ {worst["kmin"]}〜{worst["kmax"]} 倍・いちばん せまい 所：結果待ちから {worst["logo"]}・右の もの まで {worst["room"]}・帯の 下まで {worst["hdr"]}）{bad[:4]}')
             check(not bad and len(fonts) >= 8, f'{len(ids)}この 壁紙 ぜんぶで「壁紙&ボード着せ替え」の ボタンは ミッションの 下・帯の ほかの ものに 重ならない（帯の 下まで いちばん せまい {worst["khdr"]}）・'
                   f'名前の 札の 幅 いちばん 広い {worst["lw"]}・字は その 壁紙の 本文の 字（{len(fonts)}種）・色は 上の 帯と 同じ')
             # 第4.176版：右下の 丸い ボタンが 4つに なった（カードバトル）。本物の iPhone では アプリの 画面は「iPhone の 高さ − 上の 時計の 帯」で、下は ホームバーの ぶん あける
@@ -247,7 +247,7 @@ try:
             #   まさちゃん 11/16 00:34「丸のアイコン組を少し小さくして！ピッタリ収まるようにできない？」・01:15「この青四角下の空間気になる。大きさ調整して空間があかないようにして！」
             #   ＝ たてに 4つの まま、「壁紙&ボード着せ替え」の すぐ 下 〜 下の タブの すぐ 上 を ぴったり うめる 大きさ（壁紙ごとに 着せ替えの ボタンの 場所が ちがう ので、丸の 大きさも 少し かわる）。
             #   iPhone SE（たてに 入らない）だけ 2列 × 2段（判定の 帯の 上）。どの 壁紙でも、ボタンの 列は「壁紙&ボード着せ替え」の 下に ある（重ならない）・着せ替えの ボタンは どこを 押しても 届く・丸い ボタンは 4つとも 押せる
-            print('■ 本物の iPhone の 画面の 大きさで（第4.230版：下の 丸い ボタン 横 1列 と 上の 帯の 中の 作戦会議・着せ替え）')
+            print('■ 本物の iPhoneの画面の 大きさで（第4.230版：下の 丸い ボタン 横 1列 と上の帯の 中の 作戦会議・着せ替え）')
             GRIDQ = """() => { const R = e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
               const k = document.getElementById('kiseBtn'), c = k.getBoundingClientRect(), who = e => e ? (e.id || (e.closest('[id]') || {}).id || '') : '';
               const pts = [[.5, .3], [.5, .85], [.15, .5], [.85, .5], [.85, .9], [.15, .9]].map(p => who(document.elementFromPoint(c.left + c.width * p[0], c.top + c.height * p[1])));
@@ -279,9 +279,9 @@ try:
                 if not HAVE: lay_ok = len(r0) >= 2
                 else: lay_ok = len(r0) == 4 and q0['ids'] == ['tcFab', 'oshiFab', 'cbFab', 'figFab'] and all(r0[i][2] <= r0[i + 1][0] + 1 for i in range(3))      # 第4.230版：左から 順に
                 dmin, dmax = (min(ds.values()), max(ds.values())) if ds else (0, 0)
-                check(not ng and tight is not None and lay_ok, f'{dname}（アプリの 画面 {vw}×{vh}・下の あき {sab}）：{len(ids)}この 壁紙 ぜんぶで 下の ボタン（丸 {dmin}〜{dmax}px・'
-                      + '横 1列：左から トレーニングセンター → 推し馬 → カードバトル → 思い出フィギュア。下の タブの すぐ 上' +
-                      f'）は 上の 帯の 中の「壁紙&ボード着せ替え」から はなれて いる（すきま：いちばん せまい {tight}・いちばん 広い {loose}）・着せ替えの ボタンは どこを 押しても 届く・4つとも 押せる {ng[:3]}')
+                check(not ng and tight is not None and lay_ok, f'{dname}（アプリの 画面 {vw}×{vh}・下の あき {sab}）：{len(ids)}この 壁紙 ぜんぶで 下のボタン（丸 {dmin}〜{dmax}px・'
+                      + '横 1列：左から トレーニングセンター → 推し馬 → カードバトル → 思い出フィギュア。下の タブの すぐ上' +
+                      f'）は 上の帯の 中の「壁紙&ボード着せ替え」から はなれている（すきま：いちばん せまい {tight}・いちばん 広い {loose}）・着せ替えの ボタンは どこを 押しても 届く・4つとも 押せる {ng[:3]}')
                 cx.close()
             pg.evaluate("(id) => TengelKisekae.apply(id, false)", 'default'); pg.wait_for_timeout(1500)
             # 第4.176版（まさちゃん 2026/11/16 01:26「いつもの(デフォルト)壁紙これにして！ バージョン2.1完全自動分析エンジンの文字だけ消して！」）：いつもの にも 上の絵（まさちゃんの TENGER の 絵・動かない 1まい）
@@ -290,38 +290,38 @@ try:
               return { hidden: !b || b.hidden, src: im ? im.getAttribute('src') : null, nat: im ? [im.naturalWidth, im.naturalHeight] : null, box: r ? [Math.round(r.width), Math.round(r.height)] : null, anim: b ? b.getAnimations({ subtree: true }).length : -1,
                 thumb: d && d.thumb, bnr: d && d.bnr, ks: document.documentElement.dataset.ks || null, fx: TengelKisekae.fx() }; }""")
             check(dfw['hidden'] is False and dfw['src'] == f'ks_{_bk.DEFAULT_WALL}.webp' and dfw['nat'] == [1170, 480] and dfw['box'] == [390, 160] and dfw['anim'] == 0 and dfw['thumb'] == dfw['bnr'] == dfw['src'] and dfw['ks'] is None and dfw['fx'] is None,
-                  f'いつもの の 上の絵：まさちゃんの TENGER の 絵（{dfw["src"]}・1170×480 を 390×160 で・動かない）・選ぶ 画面の 小さな絵も 同じ 絵・色と PUSH は 前の まま（data-ks なし）')
-            check((not os.path.isfile(_dw.SRC) or _dw.blob_id() == _bk.DEFAULT_WALL) and os.path.isfile(os.path.join(BL, _bk.DEFAULT_WALL + '.webp')), f'その 絵は もとの 絵（ios/wall_src/default_tenger.jpg）から 今の 決めごとで 作った もの（kisekae/default_wall.py：小さい 字 だけ 消す・上下を 切る）')
+                  f'いつもの の上の絵：まさちゃんの TENGER の 絵（{dfw["src"]}・1170×480を390×160 で・動かない）・選ぶ 画面の 小さな絵も 同じ 絵・色と PUSHは 前のまま（data-ks なし）')
+            check((not os.path.isfile(_dw.SRC) or _dw.blob_id() == _bk.DEFAULT_WALL) and os.path.isfile(os.path.join(BL, _bk.DEFAULT_WALL + '.webp')), f'その 絵は もとの 絵（ios/wall_src/default_tenger.jpg）から 今の 決めごとで 作った もの（kisekae/default_wall.py：小さい字 だけ 消す・上下を 切る）')
         q0 = pg.evaluate(GEO)
         check(geo_ok(q0)[0] and kise_ok(q0)[0] and q0['kfont'][0] == 'BIZ UDPGothic', 'いつもの 壁紙に もどすと 札も ボタンも もとどおり')
-        print('■ データの 行を 作り直した とき・長く なった とき（第4.230版：ボタンは 上の 帯の 中 ＝ データの 行は さわらない）')
+        print('■ データの 行を 作り直したとき・長く なったとき（第4.230版：ボタンは 上の帯の 中 ＝ データの 行は さわらない）')
         pg.evaluate("() => { const sj = document.getElementById('slotJudge'), t = document.createElement('div'); t.innerHTML = sj.innerHTML; sj.innerHTML = t.innerHTML; }")      # アプリが 中身を 入れかえる のと 同じ
         pg.wait_for_timeout(300)
         qr = pg.evaluate(GEO); kok, kd = kise_ok(qr)
-        check(kok and kd['sp'] == 0 and kd['pad'] == '' and qr['kise'] == q0['kise'] and qr['btn'] == q0['btn'], f'データの 行を 作り直しても すきまの 部品は 入らない（{kd["sp"]}こ）・札と ボタンは 動かない')
+        check(kok and kd['sp'] == 0 and kd['pad'] == '' and qr['kise'] == q0['kise'] and qr['btn'] == q0['btn'], f'データの 行を 作り直しても すきまの 部品は 入らない（{kd["sp"]}こ）・札と ボタンは動かない')
         ticks = pg.evaluate("() => new Promise(done => { let n = 0; const mo = new MutationObserver(() => { n++; }); mo.observe(document.getElementById('slotJudge'), { childList: true, subtree: true, attributes: true }); setTimeout(() => { mo.disconnect(); done(n); }, 700); })")
         check(ticks == 0, f'データの 行を さわり続けない（0.7秒の 間の 書きかえ {ticks}回）')
         pg.evaluate("() => { const s = document.querySelectorAll('#slotJudge .slotchip span')[0]; s.dataset.was = s.textContent; s.textContent = '1234走'; }"); pg.wait_for_timeout(400)
         qw = pg.evaluate(GEO); wok, wd = geo_ok(qw); kok, kd = kise_ok(qw)
-        check(wok and kok and kd['sp'] == 0 and qw['btn'] == q0['btn'] and qw['kise'] == q0['kise'], f'チップが 長く なっても（走数が 入った）札と ボタンは 動かない・すきまの 部品は 入らない')
+        check(wok and kok and kd['sp'] == 0 and qw['btn'] == q0['btn'] and qw['kise'] == q0['kise'], f'チップが 長く なっても（走数が 入った）札と ボタンは動かない・すきまの 部品は 入らない')
         pg.evaluate("() => { const s = document.querySelectorAll('#slotJudge .slotchip span')[0]; s.textContent = s.dataset.was; }"); pg.wait_for_timeout(400)
         print('■「壁紙&ボード着せ替え」の ボタンを 指で 押す → 設定タブの「着せ替え」→「結果ボードカスタムへ↓」')
         pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(300)
         tap_btn(pg, '#kiseBtn'); pg.wait_for_timeout(900)
         g1 = pg.evaluate(SEC, 'setKisekae')
         check(g1['tab'] == 'set' and g1['gap'] is not None and abs(g1['gap'] - 8) <= 2 and g1['head'] == '着せ替え' and g1['next'] == 'setBoard',
-              f'設定タブへ 移って「{g1["head"]}」が 上の 帯の すぐ 下（すきま {g1["gap"] and round(g1["gap"], 1)}）・すぐ 下の 欄は 結果ボードカスタム（#{g1["next"]}）')
+              f'設定タブへ 移って「{g1["head"]}」が 上の帯の すぐ 下（すきま {g1["gap"] and round(g1["gap"], 1)}）・すぐ 下の 欄は 結果ボードカスタム（#{g1["next"]}）')
         jok = bool(g1['jump']) and g1['jtxt'] == '結果ボードカスタムへ↓' and g1['jhit'] and g1['jpar'] and g1['jump'][0] - g1['h2'][2] >= 8 and g1['jump'][2] <= g1['card'][2] - 6 and g1['jump'][1] >= g1['card'][1] + 4 and g1['jump'][3] - g1['jump'][1] >= 28
         check(jok, f'「着せ替え」の カードの 右上に「{g1["jtxt"]}」の 札（見出しの 字から {g1["jump"] and round(g1["jump"][0] - g1["h2"][2], 1)}・高さ {g1["jump"] and round(g1["jump"][3] - g1["jump"][1], 1)}・押せる）')
         shot(pg, 'kise_go')
         tap_btn(pg, '#kiseJump'); pg.wait_for_timeout(500)
         g2 = pg.evaluate(SEC, 'setBoard')
-        check(g2['tab'] == 'set' and g2['gap'] is not None and abs(g2['gap'] - 8) <= 2 and g2['head'] == '結果ボードカスタム' and g2['sy'] > g1['sy'] + 300, f'札を 押すと「{g2["head"]}」が 上の 帯の すぐ 下（すきま {g2["gap"] and round(g2["gap"], 1)}・{round(g1["sy"])} → {round(g2["sy"])}）')
+        check(g2['tab'] == 'set' and g2['gap'] is not None and abs(g2['gap'] - 8) <= 2 and g2['head'] == '結果ボードカスタム' and g2['sy'] > g1['sy'] + 300, f'札を 押すと「{g2["head"]}」が 上の帯の すぐ 下（すきま {g2["gap"] and round(g2["gap"], 1)}・{round(g1["sy"])} → {round(g2["sy"])}）')
         shot(pg, 'kise_board')
         check(pg.evaluate("() => document.querySelectorAll('#kiseJump').length === 1 && document.querySelectorAll('#kiseBtn').length === 1"), '札も ボタンも 1つずつ（何度 開いても ふえない）')
         pg.locator('.tabbar button[data-tab="judge"]').click(); pg.wait_for_timeout(500)
         qq = pg.evaluate(GEO); kok, kd = kise_ok(qq)
-        check(geo_ok(qq)[0] and kok and qq['kise'] == q0['kise'] and qq['btn'] == q0['btn'] and qq['chips'] == q0['chips'], '判定タブに もどると 札と ボタン（上の 帯の 中）と データの 行は もとの 場所')
+        check(geo_ok(qq)[0] and kok and qq['kise'] == q0['kise'] and qq['btn'] == q0['btn'] and qq['chips'] == q0['chips'], '判定タブに もどると 札と ボタン（上の帯の 中）と データの 行は もとの 場所')
         # 名前の 札を 押しても 同じ（ボタンの 一部）
         r = pg.evaluate("() => { window.scrollTo(0, 0); const r = document.querySelector('#kiseBtn .kisel').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); pg.wait_for_timeout(200); pg.touchscreen.tap(*r); pg.wait_for_timeout(900)
         g1b = pg.evaluate(SEC, 'setKisekae')
@@ -348,17 +348,17 @@ try:
         swipe(cdp, pg, 120, 640, 260); mv['中身'] = pg.evaluate('() => window.scrollY')
         swipe(cdp, pg, 120, 40, 420); mv['見出し'] = pg.evaluate('() => window.scrollY')
         swipe(cdp, pg, 3, 700, 300); mv['まわりの 幕'] = pg.evaluate('() => window.scrollY')
-        check(all(v == sy0 for v in mv.values()) and pg.evaluate('() => TCPlan.isOpen()'), f'中身（短くて スクロール しない）・見出し・まわりの 幕を 指で なぞっても うしろの ページは 動かない（{sy0} の まま）{mv}・作戦会議は 開いた まま')
+        check(all(v == sy0 for v in mv.values()) and pg.evaluate('() => TCPlan.isOpen()'), f'中身（短くて スクロール しない）・見出し・まわりの 幕を 指でなぞっても うしろの ページは 動かない（{sy0} のまま）{mv}・作戦会議は 開いた まま')
         print('■ 予約・通知（トレーニングセンターを 開かなくても 使える）')
         pg.locator('#tcPlan [data-p=on]').click(); pg.wait_for_timeout(500)
-        check(pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.plan')).on === true && window.__notify.auth === 'authorized'"), '通知を オン（iPhone の 許可）')
+        check(pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.plan')).on === true && window.__notify.auth === 'authorized'"), '通知を オン（iPhoneの 許可）')
         later = td + _dt.timedelta(days=1)
         pg.locator('#tcPlan [data-p=add]').click(); pg.wait_for_timeout(300)
         pg.fill('#tcPlan [data-f=name]', 'はなまる特別'); pg.fill('#tcPlan [data-f=time]', '15:40'); pg.fill('#tcPlan [data-f=date]', later.strftime('%Y-%m-%d'))
         pg.fill('#tcPlan [data-f=n]', '14'); pg.fill('#tcPlan [data-f=dist]', '1600'); pg.fill('#tcPlan [data-f=memo]', '本命は 5番')
         pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500)
         P = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.plan'))")
-        check(len(P['races']) == 1 and P['races'][0]['name'] == 'はなまる特別' and P['races'][0]['n'] == 14 and P['races'][0]['dist'] == 1600 and P['races'][0]['memo'] == '本命は 5番', f'レースを 予約（メモも）{P["races"]}')
+        check(len(P['races']) == 1 and P['races'][0]['name'] == 'はなまる特別' and P['races'][0]['n'] == 14 and P['races'][0]['dist'] == 1600 and P['races'][0]['memo'] == '本命は 5番', f'レースを予約（メモも）{P["races"]}')
         pg.locator('#tcPlan [data-p=nt][data-m="20"]').click(); pg.wait_for_timeout(200)
         pg.locator('#tcPlan [data-p=nt][data-m="5"]').click(); pg.wait_for_timeout(800)
         items = pg.evaluate("() => window.__notify.items.filter(i => /^plan-/.test(i.id)).map(i => [i.id.split('-').pop(), i.title, i.body])")
@@ -379,7 +379,7 @@ try:
         for _ in range(6): swipe(cdp, pg, 120, 640, 200)       # いちばん 下まで 送って、さらに なぞる
         n10 = pg.evaluate("() => { const pb = document.querySelector('#tcPlan .pb'); return [Math.round(pb.scrollTop), pb.scrollHeight - pb.clientHeight, window.scrollY]; }")
         check(n8[0] == 8 and n8[1] and n9[0] > 50 and n9[1] == sy0 and abs(n10[0] - n10[1]) <= 2 and n10[2] == sy0,
-              f'もう一度 開く（レース {n8[0]}こ：中身が 長い）→ 中身は 指で 送れる（{n8[2]} → {n9[0]:.0f}）・いちばん 下で さらに なぞっても うしろは 動かない（{sy0} の まま）')
+              f'もう一度 開く（レース {n8[0]}こ：中身が 長い）→ 中身は 指で 送れる（{n8[2]} → {n9[0]:.0f}）・いちばん 下で さらに なぞっても うしろは 動かない（{sy0} のまま）')
         # まわりの 幕を 押すと 閉じる
         pg.touchscreen.tap(3, 420); pg.wait_for_timeout(400)
         check(not pg.evaluate('() => TCPlan.isOpen()'), 'まわりの 幕を 押すと 閉じる')
@@ -394,11 +394,11 @@ try:
             pg.locator('#tcOv [data-tc=back]').click(); pg.wait_for_timeout(600)
             tap_btn(pg); pg.wait_for_function("() => TCPlan.isOpen()", timeout=10000); pg.wait_for_timeout(600)
             t2 = pg.evaluate("() => { const e = document.getElementById('tcPlan'); return { open: TCPlan.isOpen(), host: e.parentNode.id, n: e.querySelectorAll('.rc').length, tc: !!document.querySelector('#tcOv.on'), names: Array.from(e.querySelectorAll('.rc .nm')).map(x => x.textContent).includes('はなまる特別') }; }")
-            check(t2['open'] and t2['host'] == 'planHost' and t2['n'] == 8 and not t2['tc'] and t2['names'], f'トレーニングセンターを 閉じて、また 判定タブの 札 → 判定タブの 上に 開く（入れ物 #{t2["host"]}・予約した レースも ある）')
+            check(t2['open'] and t2['host'] == 'planHost' and t2['n'] == 8 and not t2['tc'] and t2['names'], f'トレーニングセンターを 閉じて、また 判定タブの 札 → 判定タブの 上に 開く（入れ物 #{t2["host"]}・予約したレースも ある）')
             pg.locator('#tcPlan [data-p=close]').click(); pg.wait_for_timeout(300)
         check(not errs, f'エラー なし {errs[:3]}')
         if HAVE:
-            print('■ 絵が 読めない とき')
+            print('■ 絵が 読めないとき')
             pg2 = ctx.new_page(); e2 = []; pg2.on('pageerror', lambda e: e2.append(str(e)))
             pg2.route('**/tc_icon_plan.webp', lambda r: r.abort()); pg2.route('**/tc_icon_kise2.webp', lambda r: r.abort())
             pg2.goto(APP); pg2.wait_for_timeout(1500); gate(pg2); pg2.wait_for_timeout(800)
@@ -406,7 +406,7 @@ try:
             check(k2ok and q2['kimg'] is None and q2['kft'] and q2['kname'] == KNAME, f'絵が 読めない → 色の カプセル ＋ 名前の 札「{q2["kname"]}」（同じ 場所・同じ 大きさ {k2d["cap"] if isinstance(k2d, dict) else k2d}）')
             p2 = q2.get('pk') or q2['sc']      # 第4.244版：上の 帯の 中は 絵と 同じ --pk 倍（見える 札の 箱に 入る）
             check(ok2 and q2['img'] is None and q2['txt'] and q2['txt'][0] == '作戦会議' and abs((q2['txt'][3] - q2['txt'][1]) - 110 * p2) <= 1 and abs((q2['txt'][4] - q2['txt'][2]) - 33 * p2) <= 1,
-                  f'絵が 読めない → 字の 札「作戦会議」（110×33 の {p2} 倍・同じ 場所）{d2}')
+                  f'絵が 読めない → 字の 札「作戦会議」（110×33の {p2} 倍・同じ 場所）{d2}')
             tap_btn(pg2); pg2.wait_for_function("() => window.TCPlan && TCPlan.isOpen()", timeout=30000)
             check(pg2.evaluate("() => document.getElementById('tcPlan').parentNode.id === 'planHost'") and not e2, f'字の 札でも 開く・エラー なし {e2[:3]}')
             pg2.locator('#tcPlan [data-p=close]').click(); pg2.wait_for_timeout(300)

@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(W, 'kisekae', 'bcp')); import bcp_app as _bcp
 from assets_dir import adir, master
 BCP_DIR = adir('bcp_assets')   # アプリに 入れる フォルダ（軽い 版 ios/lite/… が あれば そちら：assets_dir.py）
 if not all(os.path.exists(os.path.join(BCP_DIR, f)) for f in _bcp.files()):
-    print('※ 結果ボードカスタムの 絵（ios/bcp_assets）が ない ので、この テストは しない'); print('結果： OK'); sys.exit(0)
+    print('※ 結果ボードカスタムの 絵（ios/bcp_assets）が ないので、この テストは しない'); print('結果： OK'); sys.exit(0)
 SRV = os.path.join(W, 'srv_bcpp'); PORT = 8796
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
 subprocess.run(['node', 'build.js'], check=True, stdout=subprocess.DEVNULL)
@@ -75,8 +75,8 @@ tot = sum(os.path.getsize(os.path.join(BCP_DIR, f)) for f in fl)
 check(len(fl) == len(set(fl)) == 86 and len(STAGES) == 44 and sum(1 for f in fl if f.startswith('bcp_t_')) == 11 and all(BG(nm) in fl for _i, _k, _n, nm in STAGES) and sum(1 for f in fl if f.endswith(('_b2.webp', '_b3.webp'))) == 44 and sum(1 for f in fl if f.endswith('_b3.webp')) == 11 and not [f for f in fl if f.endswith(('_bl.webp', '_fg.webp', '_b.webp'))] and not any(f'bcp_{nm}.webp' in fl for _i, _k, _n, nm in STAGES if _bcp.blank(nm)) and len(fgs) == 31 and not (set(fl) & MOVING) and len(MOVING) > 300
       and not [f for f in fl if f.startswith(('bcp_ring', 'bcp_shusse', 'bcp_miss3', 'bcp_t_ring', 'bcp_t_climb', 'bcp_t_cover'))] and not (set(nm for _i, _k, _n, nm in STAGES) & set(_bcp.GONE))
       and _bcp.stills_out() == [] and all('mo' not in d for d in _bcp.data()['d'].values()) and same and sizes == {(1170, 2532)} and fg_ok,
-      f'アプリに 入れる 絵は 86まい（見本 11・止まった 絵 44〈どれも ボードの 中を ぬり直した 絵：第4.215版 …_b2.webp・第4.216版 描き直した 11まいは …_b3.webp〉・前の 絵 31〈…_f2.webp・花束①・④は …_f3.webp〉：{tot / 1e6:.2f}MB）・消した 3こ（結果ボードを廻る・出世馬・隠蔽作戦）の 絵は 入れない・動く 絵の 部品（{len(MOVING)}まい）と 動きの データは 入れない・'
-      f'中身は もとの 絵（ios/bcp_assets）と 同じ＝軽く して いない・止まった 絵と 前の 絵は 1170×2532（{sizes}）')
+      f'アプリに 入れる 絵は 86まい（見本 11・止まった 絵 44〈どれも ボードの 中を ぬり直した 絵：第4.215版 …_b2.webp・第4.216版 描き直した11まいは …_b3.webp〉・前の 絵 31〈…_f2.webp・花束①・④は …_f3.webp〉：{tot / 1e6:.2f}MB）・消した 3こ（結果ボードを廻る・出世馬・隠蔽作戦）の 絵は 入れない・動く 絵の 部品（{len(MOVING)}まい）と 動きの データは 入れない・'
+      f'中身は もとの 絵（ios/bcp_assets）と 同じ＝軽く していない・止まった 絵と 前の 絵は 1170×2532（{sizes}）')
 
 try:
     with sync_playwright() as p:
@@ -123,7 +123,7 @@ try:
                 if not ok: ng.append((name, 'calm' if calm else 'go', s and {k: v for k, v in s.items() if k != 'srcs'}, pr))
                 close(pg)
         check(not ng and not errs and not bad and not (set(req) & MOVING) and set(req) <= set(fl),
-              f'{len(STAGES)}段 × 控えめ／通常：止まった 絵（と 前の 絵）だけで 出る・いつも 止まった 形（.bcst）・キャラの 入れもの／光と 雲／動きの CSS は ない・絵に 動きが ついて いない・'
+              f'{len(STAGES)}段 × 控えめ／通常：止まった 絵（と 前の 絵）だけで 出る・いつも 止まった 形（.bcst）・キャラの 入れもの／光と 雲／動きの CSS はない・絵に 動きが ついて いない・'
               f'ボードが 出はじめる 前には 絵が 見えない・エラーなし（{time.time() - t0:.0f}秒・読んだ 絵 {len(set(req))}こ・だめ {ng[:3]}・{errs[:2]}・{bad[:3]}）')
 
         # ---- 2) 出た あとの 画面は かわらない（通常の 演出・1秒 おいて 2まい）：絵の ボード 8こ と ボードを持つ馬 ----
@@ -158,7 +158,7 @@ try:
             d = np.abs(shot - src).max(-1)
             res3.append((name, shot.shape[:2] == src.shape[:2], int(d[keep].max()), round(float(keep.mean()), 2)))
         check(all(ok and mx <= 2 and part > 0.25 for _n, ok, mx, part in res3) and not errs3,
-              f'画質：3倍の 画面（1170×2532）で、出た 絵は もとの 絵と 同じ 画素（色の 差 2 まで・くらべた 所は 画面の {min(r[3] for r in res3) * 100:.0f}% 以上）（{res3}）')
+              f'画質：3倍の 画面（1170×2532）で、出た 絵は もとの 絵と 同じ 画素（色の 差 2まで・くらべた 所は 画面の {min(r[3] for r in res3) * 100:.0f}% 以上）（{res3}）')
         ctx.close()
 
         # ---- 4) 絵が おそい（背景を 1.2秒 おくらせる）：読める まで 出さない → そろったら いっしょに 出る ----
@@ -171,7 +171,7 @@ try:
         s2 = ready(pg); pr = pg.evaluate(PROBE_END)
         check(len(held) >= 1 and s1 and s1['w'] == 1 and s1['pic'] and s1['ld'] and s1['vis'] == 'hidden' and not s1['done'] and s1['rb']
               and s2 and not s2['ld'] and s2['vis'] == 'visible' and s2['done'] and s2['ok'] and pr['hide'] == 0 and pr['early'] == 0 and pr['first'] >= 1100 and not errs,
-              f'絵が おそい：読める まで 絵を 出さない（前の 絵 だけ 先に 出ない・ほかの 絵も かくさない・字の ボードは 出て いる）→ そろったら いっしょに 出る'
+              f'絵が おそい：読める まで 絵を 出さない（前の 絵 だけ 先に 出ない・ほかの 絵も かくさない・字の ボードは 出ている）→ そろったら いっしょに 出る'
               f'（待つ 間 {s1 and {k: s1[k] for k in ("ld", "vis", "done")}}・出た あと {s2 and {k: s2[k] for k in ("ld", "vis", "done")}}・絵が 見えた のは {pr["first"]}ms）')
         close(pg); pg.unroute('**/' + late)
 
@@ -183,7 +183,7 @@ try:
         show(pg, fgn, False); s_fg = ready(pg); close(pg); pg.unroute('**/' + FG(fgn))
         check(s_bg and s_bg['w'] == 0 and not s_bg['pic'] and s_bg['name'] == '' and s_bg['rb'] and not s_bg['bcp']
               and s_fg and s_fg['w'] == 1 and s_fg['pic'] and s_fg['done'] and not s_fg['ld'] and s_fg['srcs'] == [BG(fgn)] and not errs,
-              f'背景の 絵が 読めない → いつもの ボードに もどる／前の 絵 だけ 読めない（{fgn}）→ 背景 だけで 出る（{s_bg}・{s_fg and s_fg["srcs"]}）')
+              f'背景の 絵が 読めない → いつものボードに もどる／前の 絵 だけ 読めない（{fgn}）→ 背景 だけで 出る（{s_bg}・{s_fg and s_fg["srcs"]}）')
         held4 = []
         pg.route('**/' + BG('miss4'), lambda route: held4.append(route))
         show(pg, 'miss4', False); pg.wait_for_timeout(6500); s1 = pg.evaluate(STATE); pg.wait_for_timeout(2300); s2 = pg.evaluate(STATE)
@@ -193,7 +193,7 @@ try:
         pg.wait_for_timeout(800); s3 = pg.evaluate(STATE)
         check(len(held4) >= 1 and s1 and s1['w'] == 1 and s1['ld'] and s1['vis'] == 'hidden' and not s1['done'] and s2 and s2['w'] == 0 and not s2['pic'] and s2['rb'] and not s2['bcp']
               and s3 and s3['w'] == 0 and not s3['pic'] and not errs,
-              f'絵が いつまでも こない：6.5秒は 待つ → 8秒で いつもの ボード → あとから 届いても そのまま（{s1 and {k: s1[k] for k in ("ld", "vis", "done")}} → {s2} → {s3}）')
+              f'絵が いつまでも こない：6.5秒は 待つ → 8秒で いつものボード → あとから 届いても そのまま（{s1 and {k: s1[k] for k in ("ld", "vis", "done")}} → {s2} → {s3}）')
         close(pg); pg.unroute('**/' + BG('miss4'))
 
         # ---- 6) 読んで いる 間に とじる → エラーなし・つぎは ふつうに 出る ----
@@ -209,7 +209,7 @@ try:
         pg.wait_for_timeout(8200)      # 前の 待つ 時計（8秒）が あとで 何か こわさない
         show(pg, 'miss5_2', True); s3 = ready(pg)
         check(s1 and s1['ld'] and gone and s2 and not s2['ld'] and s2['done'] and s3 and not s3['ld'] and s3['pic'] and s3['name'] == 'miss5_2' and not errs,
-              f'読んで いる 間に とじる → エラーなし・つぎは ふつうに 出る・前の 待つ 時計（8秒）の あとも こわれない（{s1 and s1["ld"]}・{gone}・{s2 and s2["done"]}・{s3 and s3["name"]}・{errs[:2]}）')
+              f'読んでいる間に とじる → エラーなし・つぎは ふつうに 出る・前の 待つ 時計（8秒）の あとも こわれない（{s1 and s1["ld"]}・{gone}・{s2 and s2["done"]}・{s3 and s3["name"]}・{errs[:2]}）')
         close(pg); ctx.close()
 
         # ---- 7) つぎつぎ 出して とじる（40回）----

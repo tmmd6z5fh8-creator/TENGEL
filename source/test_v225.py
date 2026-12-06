@@ -26,7 +26,7 @@ if HAVE_CB:
 TCA = adir('tc_assets'); HAVE_TC = os.path.isdir(TCA) and len(os.listdir(TCA)) > 100
 if HAVE_TC:
     for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, 'APP', f))
-if not (HAVE_CB and HAVE_TC): print('※ 絵と 音（ios/cb_assets・tc_assets）が ない ので、絵と 音の 確かめは とばす')
+if not (HAVE_CB and HAVE_TC): print('※ 絵と 音（ios/cb_assets・tc_assets）が ないので、絵と 音の 確かめは とばす')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
 
@@ -81,7 +81,7 @@ def idle(pg, t=30000):
 
 
 def start(pg, h0, h1, deck='', turns=3):
-    """手札を 決めて コンピュータと 対戦（コンピュータは 自分では 動かない：opp() で 相手の 手を 打つ）"""
+    """手札を 決めて コンピュータと対戦（コンピュータは 自分では 動かない：opp() で 相手の 手を 打つ）"""
     pg.evaluate("""([h0, h1, dk, tn]) => { CBApp._think = () => 1e9; CBApp._opt = { hands: [h0.split(''), h1.split('')], deck: dk ? dk.split('') : undefined, turns: tn, full: true }; }""", [h0, h1, deck, turns])
     if pg.evaluate("() => CBApp._t.screen") != 'menu': pg.evaluate("() => CBApp._t.menu()")
     pg.locator('#cbOv .cbmenu [data-cb=cpu]').click(); idle(pg)
@@ -146,7 +146,7 @@ try:
               'アプリの 画面（index.html）と 説明書（manual.html）に 1つずつ（入力欄・判定の 全文〈pre〉は 選べる）')
         tcsrc = {f: re.sub(r'//[^\n]*', '', open(os.path.join('tc', f), encoding='utf8').read()) for f in ('tc_buy.js', 'tc_test.js')}      # 説明の 行（//）は のぞく
         check(all('touch-action:auto' not in s for s in tcsrc.values()) and all('touch-action:manipulation' in s for s in tcsrc.values()),
-              'トレーニングセンターの 買う 窓・テスト版の 道具箱：touch-action:auto（ダブルタップで 拡大する）→ manipulation')
+              'トレーニングセンターの 買う 窓・テスト版の道具箱：touch-action:auto（ダブルタップで 拡大する）→ manipulation')
         pm = ctx.new_page(); pm.goto(APP + 'manual.html'); pm.wait_for_timeout(800)
         mt = pm.evaluate("() => { const cs = getComputedStyle(document.body), h = document.querySelector('h1,h2,p'); return [cs.touchAction, cs.webkitUserSelect || cs.userSelect, h ? getComputedStyle(h).touchAction : '']; }")
         check(mt == ['manipulation', 'none', 'manipulation'], f'説明書（manual.html）も 同じ（{mt}）')
@@ -160,16 +160,16 @@ try:
             # 第4.267版：出口ごとの 元栓（fx.js の TAP：出口を 作る ときに いちばん 先に 作る 音の 大きさ・c.destination に なる）は のぞく → トレーニングセンターの 音の 大きさ（master）
             #   （前は 1つめの 音の 大きさ＝元栓を 見て いて、元栓が 入った 版から ①の 3つが 合わなく なって いた：アプリの 動きは 前と 同じ）
             S0 = pg.evaluate("() => { const S = TCApp._snd, M = window.__gains.find(g => g.context === S.ac && g !== S.ac.destination); window.__tcM = M; window.__tcAC = S.ac; return { bed: S.bed, st: S.ac && S.ac.state, g: M && M.gain.value }; }")
-            check(S0['bed'] and S0['st'] == 'running' and S0['g'] == 1, f'開いた：フィールドの 音が 鳴って いる（{S0}）')
+            check(S0['bed'] and S0['st'] == 'running' and S0['g'] == 1, f'開いた：フィールドの 音が 鳴っている（{S0}）')
             pg.evaluate("() => { window.__t0 = performance.now(); window.__c0 = TCApp._snd.ac.currentTime; window.__nsus = window.__sus.length; window.__nst = window.__stops.length; window.__nr = window.__ramps.length; }")
             pg.locator('#tcOv [data-tc=back]').click()
             c1 = pg.evaluate("""() => { const S = TCApp._snd, M = window.__tcM, ac = S.ac, rs = window.__ramps.slice(window.__nr).filter(r => r.p === M.gain); window.__fade = rs.length ? rs[rs.length - 1].at : 0; const _ = 0, st = window.__stops.slice(window.__nst).filter(s => s.ac === ac && s.loop);
               return { st: ac.state, sus: window.__sus.length - window.__nsus, ramp: rs.length ? [rs[rs.length - 1].v, +(rs[rs.length - 1].t - rs[rs.length - 1].ct).toFixed(3)] : null, stop: st.map(s => s.w == null ? null : +(s.w - s.ct).toFixed(3)), bed: S.bed, on: document.querySelector('#tcOv').classList.contains('on') }; }""")
             check(not c1['on'] and c1['st'] == 'running' and c1['sus'] == 0 and c1['ramp'] and c1['ramp'][0] == 0 and 0.12 <= c1['ramp'][1] <= 0.3 and c1['stop'] and all(w is not None and 0.15 <= w <= 0.3 for w in c1['stop']) and c1['bed'] is None,
-                  f'「← 戻る」の すぐ あと：音を 0.15秒で 小さく する（いきなり 止めない）・鳴って いた 音は 小さく なって から 止まる・音の 出口は まだ 休ませない（{c1}）')
+                  f'「← 戻る」の すぐ あと：音を 0.15秒で 小さく する（いきなり 止めない）・鳴っていた 音は 小さく なって から 止まる・音の 出口は まだ 休ませない（{c1}）')
             pg.wait_for_timeout(650)
             c2 = pg.evaluate("() => { const S = TCApp._snd, sus = window.__sus.slice(window.__nsus).filter(s => s.ac === S.ac); return { st: S.ac.state, sus: sus.map(s => Math.round(s.at - window.__fade)), g: +window.__tcM.gain.value.toFixed(3) }; }")
-            check(c2['st'] == 'suspended' and len(c2['sus']) == 1 and 280 <= c2['sus'][0] <= 600 and c2['g'] == 0, f'小さく しはじめて 0.3秒 あとに 音の 出口を 休ませる（{c2["sus"]}ms あと・音の 大きさ {c2["g"]}）')
+            check(c2['st'] == 'suspended' and len(c2['sus']) == 1 and 280 <= c2['sus'][0] <= 600 and c2['g'] == 0, f'小さく しはじめて0.3秒 あとに 音の 出口を 休ませる（{c2["sus"]}ms あと・音の 大きさ {c2["g"]}）')
             pg.locator('#tcFab').click(); pg.wait_for_function("() => document.querySelector('#tcOv.on')", timeout=30000); pg.wait_for_timeout(2600)
             c3 = pg.evaluate("() => { const S = TCApp._snd; return { st: S.ac.state, g: window.__tcM.gain.value, bed: S.bed }; }")
             check(c3['st'] == 'running' and c3['g'] == 1 and c3['bed'], f'また 開く：音の 大きさは 元に もどって、フィールドの 音が 鳴る（{c3}）')
@@ -189,7 +189,7 @@ try:
         else:
             print('  ⚠️ トレーニングセンターの 絵と 音が ない（音の 確かめは とばす）')
 
-        print('■ ④ TENGERカードバトル：効果の ときに 対象の カードが 光る')
+        print('■ ④ TENGERカードバトル：効果のときに 対象の カードが 光る')
         open_toys(pg, ('cb',))
         pg.locator('#cbFab .fabi').click()
         pg.wait_for_function("() => !!window.CBApp && !!document.querySelector('#cbOv.on')", timeout=30000)
@@ -197,74 +197,74 @@ try:
         pg.evaluate(FLW)
         css = pg.evaluate("() => document.getElementById('cbCss').textContent")
         check(all(x in css for x in ('#cbOv .cbc.tg::after', '#cbOv .cbc.src::after', '#cbOv .cbc.fl::after', '@keyframes cbtg', '@keyframes cbfl', '@keyframes cbusg', '#cbOv .cbuse.on .cd')) and re.search(r'prefers-reduced-motion:reduce\)\{#cbOv \.cbc\.tg::after', css),
-              '光り方の 形：tg（金色に ゆっくり 明るく なる）・src（金の ふち）・fl（1.6秒 強く 光る）・効果の 札の カードも 光る（動きを へらす 設定では 点めつ しない）')
+              '光り方の 形：tg（金色に ゆっくり 明るく なる）・src（金のふち）・fl（1.6秒 強く光る）・効果の 札のカードも 光る（動きを へらす 設定では 点めつ しない）')
         start(pg, '12345', '12346')
         g = pg.evaluate(GL)
-        check(g == NONE, f'効果が ない とき：どの カードも 光らない（{g}）')
+        check(g == NONE, f'効果が ないとき：どのカードも 光らない（{g}）')
 
         # 5 の 効果：場の 5 が 金の ふち → 使う → 手札が 光る（捨てる カードを えらぶ）→ 山札から 来た 場の カードが 光る
         start(pg, '51234', '12346', '6'); play(pg, '5'); opp(pg, {'t': 'set', 'k': 2})
         g1 = pg.evaluate(GL)
-        check(g1 == gl(pg, smy='b'), f'効果タイム「5 の 効果を 使う？」：セットした 5（伏せた カード）に 金の ふち（{g1}）')
+        check(g1 == gl(pg, smy='b'), f'効果タイム「5 の効果を使う？」：セットした 5（伏せたカード）に 金のふち（{g1}）')
         shot(pg, 'v225_5ask')
         pg.locator('#cbOv [data-cb=effyes]').click(); pg.wait_for_timeout(150)
         g2 = pg.evaluate(GL)
-        check(g2 == gl(pg, htg='1234', smy='b'), f'「使う」→ 一緒に 捨てる カードを えらぶ：手札が 全部 光る（えらべる）・場の 5 は 金の ふち（{g2}）')
+        check(g2 == gl(pg, htg='1234', smy='b'), f'「使う」→ 一緒に捨てるカードを えらぶ：手札が 全部 光る（えらべる）・場の 5は 金のふち（{g2}）')
         shot(pg, 'v225_5drop')
         pg.evaluate(FLS); tap(pg, '4'); pg.locator('#cbOv .cbmod [data-cb=drop5]').click(); idle(pg)
         f2 = pg.evaluate(FLS)
-        check('slotmy:b' in f2, f'山札から 伏せて セットした カードが 光る（{f2}）')
+        check('slotmy:b' in f2, f'山札から伏せてセットしたカードが 光る（{f2}）')
 
         # 4 の 効果（相手）：自分が 交換する → 手札が 光る・場の 2枚に 金の ふち → 交換 → 場の カードと 手札に もどった カードが 光る
         start(pg, '15677', '41236'); play(pg, '1'); opp(pg, {'t': 'set', 'k': 4}); pg.evaluate(FLS)
         opp(pg, {'t': 'eff', 'use': {'u4': True}})
         g3 = pg.evaluate(GL); f3 = pg.evaluate(FLS)
         check(g3['htg'] == '5677' and g3['smy'] == 'b' and g3['sop'] == '4' and g3['hsrc'] == '' and 'slotop:4' in f3,
-              f'相手が 4 の 効果：見せた 4 が 光る（{f3}）→ 交換する 手札が 全部 光る・場の 2枚（自分の 伏せた カード・相手の 4）に 金の ふち（{g3}）')
+              f'相手が 4の効果：見せた 4が 光る（{f3}）→ 交換する手札が 全部 光る・場の2枚（自分の 伏せたカード・相手の 4）に 金のふち（{g3}）')
         shot(pg, 'v225_swap')
         tap(pg, '5'); pg.locator('#cbOv .cbmod [data-cb=swap]').click(); idle(pg)
         f4 = pg.evaluate(FLS); g4 = pg.evaluate(GL)
         check('slotmy:b' in f4 and 'hand:1' in f4 and g4['smy'] == 'b' and g4['htg'] == '',
-              f'交換した：場に 出した カードと 手札に もどった 1 が 光る（{f4}）→ 交換で 出した 5 の 効果を 聞く ときは 場の 5 に 金の ふち（{g4}）')
+              f'交換した：場に 出したカードと 手札に もどった 1が 光る（{f4}）→ 交換で 出した 5の効果を聞く ときは 場の5に 金のふち（{g4}）')
         pg.locator('#cbOv .cbmod.cbask [data-cb=u5no]').click(); idle(pg)
 
         # 4 の 効果（自分）：見せた 4 が 光る・相手が 交換する 間は 場の 2枚に 金の ふち
         start(pg, '41236', '15677'); opp(pg, {'t': 'set', 'k': 1}); play(pg, '4')
         g5 = pg.evaluate(GL)
-        check(g5 == gl(pg, smy='b'), f'「4 の 効果を 使う？」：セットした 4 に 金の ふち（{g5}）')
+        check(g5 == gl(pg, smy='b'), f'「4 の効果を使う？」：セットした 4に 金のふち（{g5}）')
         pg.evaluate(FLS); pg.locator('#cbOv [data-cb=effyes]').click(); idle(pg)
         f6 = pg.evaluate(FLS); g6 = pg.evaluate(GL)
-        check('slotmy:4' in f6 and g6['smy'] == '4' and g6['sop'] == 'b' and g6['htg'] == '', f'「使う」：見せた 4 が 光る（{f6}）・相手が 交換する 間は 場の 2枚に 金の ふち（{g6}）')
+        check('slotmy:4' in f6 and g6['smy'] == '4' and g6['sop'] == 'b' and g6['htg'] == '', f'「使う」：見せた 4が 光る（{f6}）・相手が 交換する 間は 場の2枚に 金のふち（{g6}）')
         opp(pg, {'t': 'swap', 'k': 5}); opp(pg, {'t': 'u5', 'drop': None})
 
         # 6 の 効果（自分）：6 の 2枚 と まだ 見て いない 相手の 手札に 金の ふち → 使う → えらぶ 窓の カードが 光る → 見た カードが 光る
         start(pg, '66123', '12345')
         g7 = pg.evaluate(GL)
-        check(g7 == gl(pg, hsrc='66', osrc='bbbbb'), f'ターンの 始め「6 の 効果を 使う？」：手札の 6 の 2枚と、見られる 相手の 手札（裏の 5枚）に 金の ふち（{g7}）')
+        check(g7 == gl(pg, hsrc='66', osrc='bbbbb'), f'ターンの始め「6の効果を使う？」：手札の6の2枚と、見られる 相手の手札（裏の 5枚）に 金のふち（{g7}）')
         pg.locator('#cbOv [data-cb=sixyes]').click(); pg.wait_for_timeout(120)
         g8 = pg.evaluate(GL)
-        check(g8['mtg'] == 'bbbbb', f'「使う」→ えらぶ 窓：えらべる 相手の カード 5枚が 光る（{g8["mtg"]}）')
+        check(g8['mtg'] == 'bbbbb', f'「使う」→ えらぶ 窓：えらべる 相手のカード 5枚が 光る（{g8["mtg"]}）')
         shot(pg, 'v225_6pick')
         pg.evaluate(FLS); pg.locator('#cbOv .cbmod .pick .cbc').nth(2).click(); idle(pg)
         f8 = pg.evaluate(FLS); kn = [c['k'] for c in pg.evaluate("() => CBApp._t.view.op.hand") if c['k']]
-        check(len(kn) == 1 and f'ohand:{kn[0]}' in f8, f'見た 相手の カード（{kn}）が 光る（{f8}）')
+        check(len(kn) == 1 and f'ohand:{kn[0]}' in f8, f'見た相手のカード（{kn}）が 光る（{f8}）')
         # 6 の 効果（相手）：見られた 自分の カードが 光る
         start(pg, '12367', '66123'); pg.evaluate(FLS); opp(pg, {'t': 'p6', 'pickk': 2})
         f9 = pg.evaluate(FLS)
-        check('hand:2' in f9, f'相手が 6 の 効果：見られた 自分の 2 が 光る（{f9}）')
+        check('hand:2' in f9, f'相手が 6の効果：見られた自分の 2が 光る（{f9}）')
 
         # 7 の 効果：手札の 7 に 金の ふち → 使う → 引いた 3枚が 光る
         start(pg, '57771', '12346', '2346')
         g10 = pg.evaluate(GL)
-        check(g10 == gl(pg, hsrc='777'), f'「7 の 効果を 使う？」：手札の 7 の 3枚に 金の ふち（{g10}）')
+        check(g10 == gl(pg, hsrc='777'), f'「7 の効果を使う？」：手札の7の3枚に 金のふち（{g10}）')
         pg.evaluate(FLS); pg.locator('#cbOv .cbmod.cbask [data-cb=p7yes]').click(); idle(pg)
         f10 = pg.evaluate(FLS)
-        check(sorted(set(x for x in f10 if x.startswith('hand:'))) == ['hand:2', 'hand:3', 'hand:4'] and not [x for x in f10 if not x.startswith('hand:')], f'7 を 3枚 戻して 引いた 3枚（2・3・4）が 光る（{f10}）')
+        check(sorted(set(x for x in f10 if x.startswith('hand:'))) == ['hand:2', 'hand:3', 'hand:4'] and not [x for x in f10 if not x.startswith('hand:')], f'7を3枚戻して 引いた 3枚（2・3・4）が 光る（{f10}）')
 
         # 3 の 効果：手札の 3 と 相手の 裏の カードに 金の ふち → 使う → えらぶ 窓の 裏の カードが 光る → もらった カードが 光る
         start(pg, '33312', '4567k')
         g11 = pg.evaluate(GL)
-        check(g11 == gl(pg, hsrc='333', osrc='bbbbb'), f'「3 の 効果を 使う？」：手札の 3 の 3枚と、交換できる 相手の 手札（裏の 5枚）に 金の ふち（{g11}）')
+        check(g11 == gl(pg, hsrc='333', osrc='bbbbb'), f'「3 の効果を使う？」：手札の3の3枚と、交換できる 相手の手札（裏の 5枚）に 金のふち（{g11}）')
         pg.locator('#cbOv .cbmod.cbask [data-cb=p3yes]').click(); pg.wait_for_timeout(150)
         g12 = pg.evaluate(GL)
         check(g12['mtg'] == 'bbbbb', f'「使う」→ えらぶ 窓：裏の 5枚が 光る（{g12["mtg"]}）')
@@ -275,10 +275,10 @@ try:
         # 幻の馬：手札に 金の ふち → 使う → 捨てる 2枚を えらぶ 間は 手札が 光る（えらんだ カードは 光らない：上がる）→ 引いた 2枚が 光る
         start(pg, 'm6712', '12345', '13'); play(pg, 'm'); opp(pg, {'t': 'set', 'k': 1})
         g13 = pg.evaluate(GL)
-        check(g13 == gl(pg, hsrc='1267'), f'「幻の馬の 効果を 使う？」：手札（捨てる 2枚を えらぶ）に 金の ふち（{g13}）')
+        check(g13 == gl(pg, hsrc='1267'), f'「幻の馬の効果を使う？」：手札（捨てる 2枚をえらぶ）に 金のふち（{g13}）')
         pg.locator('#cbOv [data-cb=mpick]').click(); pg.wait_for_timeout(100); tap(pg, '6')
         g14 = pg.evaluate(GL)
-        check(g14 == gl(pg, htg='127'), f'捨てる 2枚を えらぶ：まだ えらべる 手札が 光る（えらんだ 6 は 光らない：{g14}）')
+        check(g14 == gl(pg, htg='127'), f'捨てる 2枚をえらぶ：まだ えらべる 手札が 光る（えらんだ6は 光らない：{g14}）')
         shot(pg, 'v225_dropm')
         tap(pg, '7'); pg.evaluate(FLS); pg.locator('#cbOv .cbact [data-cb=mgo]').click(); idle(pg)
         f14 = pg.evaluate(FLS)
@@ -298,16 +298,16 @@ try:
             gems: [...bd.querySelectorAll('.hgm')].map(e => e.querySelector('b').textContent + '|' + src(e.querySelector('.hcd img'))), dt: bd.querySelectorAll('details.hdt').length,
             big: bd.querySelectorAll('[data-cb=hbig]').length, imgs: [...bd.querySelectorAll('img')].length, bad: [...bd.querySelectorAll('img')].filter(i => i.complete && !i.naturalWidth).map(src) }; }""")
         check(H['scr'] == 'help' and [s.split(':')[0] for s in H['secs']] == ['st', 'rule', 'flow', 'ef', 'gem', 'etc'] and H['toc'] == ['st', 'rule', 'flow', 'ef', 'gem', 'etc'],
-              f'6つの 章（① カードの 強さ ② 勝負の 仕方 ③ 1ターンの 流れ ④ カードの 効果 ⑤ 決戦宝石 ⑥ そのほか）と もくじ（{H["secs"]}）')
-        check('5ターン' in H['hero'] and '手札 7枚' in H['hero'] and '強い 方の 勝ち' in H['hero'] and H['pips'] == 5 and H['fan'] == 7,
-              f'上の 3つの ポイント：5ターン（丸 5つ）・手札 7枚（カード 7枚の 絵）・強い 方の 勝ち（{H["hero"]}）')
-        check(H['rank0'] == ['cb_sk.webp', 'cb_sm.webp'] and H['rank'] == [f'cb_s{k}.webp' for k in '1234567'] and H['crown'] == 'いちばん 強い！',
-              f'① 強さの 順位表：いちばん 上に 神様馬＝幻の馬（いちばん 強い！）→ 1＞2＞3＞4 → 5＞6＞7（カードの 絵：{H["rank0"]}・{H["rank"]}）')
-        check(H['ef'] == ['cb_sk.webp|勝った 次の ターンの 始め|1', 'cb_sm.webp|勝った 次の ターンの 始め|1', 'cb_s1.webp|オープンの 後|3', 'cb_s2.webp|オープンの 後|3', 'cb_s3.webp|セットの 前|3',
-                          'cb_s4.webp|効果タイム（いちばん 後）|1', 'cb_s5.webp|効果タイム|1', 'cb_s6.webp|ターンの 始め|2', 'cb_s7.webp|セットの 前|3'],
-              f'④ 効果 9つ：カードの 絵・使える とき・いる カードの 絵（1 は 3枚・6 は 2枚 など）（{H["ef"]}）')
-        check(H['where'] == ['ok:⚔️ 決戦調査', 'ok:🤝 友達バトル', 'no:コンピュータとの 対戦'] and H['caseN'] == 6 and H['gems'] == ['幻影のアメジスト|cb_stm.webp', '日輪の黄金石|cb_stk.webp', '双炎のルビー|cb_st1.webp', '双葉のエメラルド|cb_st3.webp', '三峰の翡翠|cb_st7.webp'],
-              f'⑤ 決戦宝石：使える 所（決戦調査・友達バトル ○／コンピュータ ×）・ケースの 絵（宝石 5つ）・宝石 → トークンの カード（{H["gems"]}）')
+              f'6つの 章（① カードの強さ ② 勝負の仕方 ③ 1ターンの流れ ④ カードの効果 ⑤ 決戦宝石 ⑥ そのほか）と もくじ（{H["secs"]}）')
+        check('5ターン' in H['hero'] and '手札 7枚' in H['hero'] and '強い方の勝ち' in H['hero'] and H['pips'] == 5 and H['fan'] == 7,
+              f'上の 3つの ポイント：5ターン（丸 5つ）・手札 7枚（カード 7枚の 絵）・強い方の勝ち（{H["hero"]}）')
+        check(H['rank0'] == ['cb_sk.webp', 'cb_sm.webp'] and H['rank'] == [f'cb_s{k}.webp' for k in '1234567'] and H['crown'] == 'いちばん強い！',
+              f'① 強さの 順位表：いちばん 上に 神様馬＝幻の馬（いちばん強い！）→ 1＞2＞3＞4 → 5＞6＞7（カードの 絵：{H["rank0"]}・{H["rank"]}）')
+        check(H['ef'] == ['cb_sk.webp|勝った次のターンの始め|1', 'cb_sm.webp|勝った次のターンの始め|1', 'cb_s1.webp|オープンの後|3', 'cb_s2.webp|オープンの後|3', 'cb_s3.webp|セットの前|3',
+                          'cb_s4.webp|効果タイム（いちばん後）|1', 'cb_s5.webp|効果タイム|1', 'cb_s6.webp|ターンの始め|2', 'cb_s7.webp|セットの前|3'],
+              f'④ 効果 9つ：カードの 絵・使えるとき・いるカードの 絵（1 は3枚・6は2枚 など）（{H["ef"]}）')
+        check(H['where'] == ['ok:⚔️ 決戦調査', 'ok:🤝 友達バトル', 'no:コンピュータとの対戦'] and H['caseN'] == 6 and H['gems'] == ['幻影のアメジスト|cb_stm.webp', '日輪の黄金石|cb_stk.webp', '双炎のルビー|cb_st1.webp', '双葉のエメラルド|cb_st3.webp', '三峰の翡翠|cb_st7.webp'],
+              f'⑤ 決戦宝石：使える 所（決戦調査・友達バトル ○／コンピュータ ×）・ケースの 絵（宝石 5つ）・宝石 → トークンのカード（{H["gems"]}）')
         check(H['dt'] == 10 and H['big'] >= 9 + 9 + 5 and not H['bad'], f'⑥ そのほか：開いて 読む 10こ（第4.268版：🌐 通信対戦を 足した）・カードの 絵は タップで 大きく（{H["big"]}こ）・読めない 絵 なし（{H["bad"]}）')
         shot(pg, 'v225_help_top')
         # もくじ → その 章へ
@@ -319,12 +319,12 @@ try:
         # カードの 絵を タップ → 大きく 見る → 戻る（遊び方の まま）
         pg.locator('#cbOv .cbhelp .hrank [data-cb=hbig][data-k="1"]').click(); pg.wait_for_timeout(250)
         bg = pg.evaluate("() => { const m = document.querySelector('#cbOv .cbmod.on'); return m ? { img: m.querySelector('img') && m.querySelector('img').getAttribute('src'), scr: CBApp._t.screen } : null; }")
-        check(bg is not None and bg['img'] == 'cb_c1.webp' and bg['scr'] == 'help', f'カードの 絵を タップ → 大きい カード（{bg}）')
+        check(bg is not None and bg['img'] == 'cb_c1.webp' and bg['scr'] == 'help', f'カードの絵をタップ → 大きい カード（{bg}）')
         pg.locator('#cbOv .cbmod [data-cb=modx]').click(); pg.wait_for_timeout(200)
         check(pg.evaluate("() => CBApp._t.screen") == 'help' and not pg.evaluate("() => CBApp._t.modOn()"), '戻る → 遊び方の まま')
         pg.locator('#cbOv .cbhelp .hgm [data-cb=hbig]').first.click(); pg.wait_for_timeout(250)
         tk = pg.evaluate("() => { const m = document.querySelector('#cbOv .cbmod.on'); return m ? m.querySelector('img').getAttribute('src') : null; }")
-        check(tk == 'cb_ctm.webp', f'トークンの カードも 大きく 見られる（{tk}）')
+        check(tk == 'cb_ctm.webp', f'トークンのカードも 大きく見られる（{tk}）')
         pg.locator('#cbOv .cbmod [data-cb=modx]').click(); pg.wait_for_timeout(200)
         # 横に はみ出さない（390・375・320）
         for vw in (390, 375, 320):
@@ -339,7 +339,7 @@ try:
         # 対戦の とちゅうの「？」→ 遊び方 → 戻る → 対戦
         start(pg, '12345', '12346'); pg.locator('#cbOv .cbtop [data-cb=help]').click(); pg.wait_for_timeout(250)
         s1 = pg.evaluate("() => CBApp._t.screen"); pg.locator('#cbOv [data-cb=helpx]').click(); pg.wait_for_timeout(150)
-        check(s1 == 'help' and pg.evaluate("() => CBApp._t.screen") == 'game', '対戦の とちゅうの「？」→ 遊び方 → 戻る → 対戦に もどる')
+        check(s1 == 'help' and pg.evaluate("() => CBApp._t.screen") == 'game', '対戦のとちゅうの「？」→ 遊び方 → 戻る → 対戦にもどる')
 
         check(not errs, f'エラー なし {errs[:3]}')
 finally:

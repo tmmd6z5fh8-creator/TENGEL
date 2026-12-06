@@ -82,7 +82,7 @@ try:
             rr = subprocess.run(['python3', os.path.join(W, 'kisekae', 'flash_px.py'), OUT, '0'], capture_output=True, text=True, env=dict(os.environ, AREA='.1'))
             out = rr.stdout.strip().split('\n'); worst = out[-1] if out else ''; bad = out[0] if out else ''
             ok = rr.returncode == 0 and '窓 0個' in bad
-            print(('  ✅ ' if ok else '  ❌ ') + f'ボードを持つ馬（いつもの ボードの 出方・馬は 止まった まま）：{n + 1}コマ（{time.time() - t0:.0f}秒）… {bad}／{worst}')
+            print(('  ✅ ' if ok else '  ❌ ') + f'ボードを持つ馬（いつものボードの 出方・馬は 止まった まま）：{n + 1}コマ（{time.time() - t0:.0f}秒）… {bad}／{worst}')
             if not ok: fails.append('carry flash: ' + (rr.stderr[-300:] if rr.returncode else bad))
         if 'pic' in CASES:
             MISS = dict(SPEC, rows=[dict(x, state='不的中', hits=[]) for x in SPEC['rows']])
@@ -100,7 +100,7 @@ try:
                 rr = subprocess.run(['python3', os.path.join(W, 'kisekae', 'flash_px.py'), OUT, '0'], capture_output=True, text=True, env=dict(os.environ, AREA='.1'))
                 out = rr.stdout.strip().split('\n'); worst = out[-1] if out else ''; bad = out[0] if out else ''
                 ok = rr.returncode == 0 and '窓 0個' in bad and st and (st[1] and st[2] if os.path.isdir(BCP_DIR) else not st[1])
-                print(('  ✅ ' if ok else '  ❌ ') + f'絵の ボード（{kind}・{iid} {n_}・{st}）：{n + 1}コマ（{time.time() - t0:.0f}秒）… {bad}　{worst}')
+                print(('  ✅ ' if ok else '  ❌ ') + f'絵のボード（{kind}・{iid} {n_}・{st}）：{n + 1}コマ（{time.time() - t0:.0f}秒）… {bad}　{worst}')
                 if not ok: fails.append(f'pic {kind}: ' + (rr.stderr[-300:] if rr.returncode else bad))
         if errs: print('  ⚠️ ページのエラー:', errs[:5]); fails.append('pageerror')
         b.close()

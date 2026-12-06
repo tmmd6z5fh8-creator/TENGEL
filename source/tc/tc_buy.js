@@ -66,25 +66,25 @@ const TCBuy = (() => {
     //   → 開いて から GUARD 秒は 中の ボタンも 受けつけない（幕・✕ と 同じ）
     root.addEventListener('click', e => { if (performance.now() - openedAt < GUARD * 1000) return; const b = e.target.closest('[data-b]'); if (b && !b.disabled) act(b.dataset.b, +b.dataset.n || 0); });
   }
-  const WHY = (r, i) => r.why === 'full' ? `今は あと ${r.room != null ? r.room : i.room}個 まで 買えるよ（持てるのは ${i.max}個 まで）`
-    : r.why === 'short' ? `ポイントが 足りないよ${r.need > 0 ? `（あと ${P(r.need)}）` : ''}`
-    : r.why === 'busy' ? 'ちょっと 待ってね' : 'うまく 買えなかったよ。もう一度 試してね';
+  const WHY = (r, i) => r.why === 'full' ? `今はあと${r.room != null ? r.room : i.room}個まで買えるよ（持てるのは${i.max}個まで）`
+    : r.why === 'short' ? `ポイントが足りないよ${r.need > 0 ? `（あと${P(r.need)}）` : ''}`
+    : r.why === 'busy' ? 'ちょっと待ってね' : 'うまく買えなかったよ。もう一度試してね';
   function paint() {
     if (!root || !api) return;
     const i = api.info(); last = JSON.stringify(i);
-    let h = `<div class="bnow"><div><small>今の お世話トークン</small><b class="tk" data-v="stock">${i.stock}<i> / ${i.max}個</i></b></div><div><small>使える ポイント</small><b class="pt" data-v="points">${P(i.points)}</b></div></div>`
+    let h = `<div class="bnow"><div><small>今のお世話トークン</small><b class="tk" data-v="stock">${i.stock}<i> / ${i.max}個</i></b></div><div><small>使えるポイント</small><b class="pt" data-v="points">${P(i.points)}</b></div></div>`
       + `<p class="bmsg${note && note.ng ? ' ng' : ''}" aria-live="polite">${note ? esc(note.t) : ''}</p>`;
     i.packs.forEach(pk => {
       const ok = pk.state === 'ok', head = `<span class="bn">${pk.n}<i>こ</i></span><span class="bc">${P(pk.cost)}</span>`;
-      if (ok && conf === pk.n) h += `<div class="brow cf" data-n="${pk.n}" data-s="confirm">${head}<button type="button" class="bb no" data-b="no"${busy ? ' disabled' : ''}>やめる</button><button type="button" class="bb go" data-b="go" data-n="${pk.n}"${busy ? ' disabled' : ''}>${busy ? '…' : P(pk.cost) + 'で 買う'}</button></div>`;
+      if (ok && conf === pk.n) h += `<div class="brow cf" data-n="${pk.n}" data-s="confirm">${head}<button type="button" class="bb no" data-b="no"${busy ? ' disabled' : ''}>やめる</button><button type="button" class="bb go" data-b="go" data-n="${pk.n}"${busy ? ' disabled' : ''}>${busy ? '…' : P(pk.cost) + 'で買う'}</button></div>`;
       else if (ok) h += `<div class="brow" data-n="${pk.n}" data-s="ok">${head}<button type="button" class="bb" data-b="ask" data-n="${pk.n}"${busy ? ' disabled' : ''}>買う</button></div>`;
-      else h += `<div class="brow off" data-n="${pk.n}" data-s="${pk.state}">${head}<span class="bwhy">${pk.state === 'full' ? `${i.max}個を 超える` : 'ポイントが 足りない'}</span></div>`;
+      else h += `<div class="brow off" data-n="${pk.n}" data-s="${pk.state}">${head}<span class="bwhy">${pk.state === 'full' ? `${i.max}個を超える` : 'ポイントが足りない'}</span></div>`;
     });
-    h += `<p class="bnote">・持てるのは <b>${i.max}個</b>まで。今は あと <b>${i.room}個</b> 買えるよ</p>`
-      + `<p class="bnote">・時間でも たまるよ（<b>${i.every}分ごとに ${i.step}つ</b>）</p>`
-      + `<p class="bnote">・ご飯・お掃除の 後の <b>PUSH</b> で 使うよ</p>`
-      + `<p class="bnote">・買った トークンは ポイントに 戻せないよ</p>`
-      + `<button type="button" class="bg" data-b="guide">説明書を 見る（当たりの 確率）</button>`;
+    h += `<p class="bnote">・持てるのは<b>${i.max}個</b>まで。今はあと<b>${i.room}個</b>買えるよ</p>`
+      + `<p class="bnote">・時間でもたまるよ（<b>${i.every}分ごとに${i.step}つ</b>）</p>`
+      + `<p class="bnote">・ご飯・お掃除の後の<b>PUSH</b>で使うよ</p>`
+      + `<p class="bnote">・買ったトークンはポイントに戻せないよ</p>`
+      + `<button type="button" class="bg" data-b="guide">説明書を見る（当たりの確率）</button>`;
     root.querySelector('.bbd').innerHTML = h;
   }
   async function act(a, n) {
@@ -97,7 +97,7 @@ const TCBuy = (() => {
     let r;
     try { r = await api.buy(n); } catch (e) { r = { ok: false, why: 'err' }; }
     busy = false; conf = 0;
-    note = r && r.ok ? { t: `✅ お世話トークン ${r.n}個 買ったよ！（${P(r.cost)}）` } : { ng: true, t: WHY(r || {}, api.info()) };
+    note = r && r.ok ? { t: `✅ お世話トークン ${r.n}個買ったよ！（${P(r.cost)}）` } : { ng: true, t: WHY(r || {}, api.info()) };
     paint();
   }
   function open(el, a) {

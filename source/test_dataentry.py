@@ -87,13 +87,13 @@ def save_result(pg, res, upay='', spay='', other=None):
 
 
 def rec_month(pg, m=10):
-    """記録タブの 月を その レースの 月（10月）に（記録タブは はじめ 今月 → 11月に なると 10/14 の 行が 見えない）"""
+    """記録タブの 月を そのレースの 月（10月）に（記録タブは はじめ 今月 → 11月に なると10/14の 行が 見えない）"""
     b = pg.locator(f'#ymRec button[data-ym=m][data-v="{m}"]')
     if b.count() and b.get_attribute('aria-pressed') != 'true': b.click(); pg.wait_for_timeout(300)
 
 
 def rsv_lines(pg):
-    """第4.233版：買い目の 行が ない ときは、前の 版の はじめの 形（推奨ごとに 馬単・3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す"""
+    """第4.233版：買い目の 行がないときは、前の 版の はじめの 形（推奨ごとに 馬単・3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す"""
     card = pg.locator('#recCard')
     if card.locator('.rline').count() or not card.locator('[data-k=radd]').count(): return
     nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
@@ -267,7 +267,7 @@ try:
         # ================= C. App Store版（にせもののアプリ） =================
         print('[C] App Store版：App Storeの新しい版・データの更新')
         check(_scr_ok, f'第4.155版：データの更新の ファイル（data/mother_app2.json）は AES-GCM で 封じて ある（sc:2・nonce 12バイト・暗号文＋しるし 16バイト・16進・{len(_rm)}文字・中身の 文字が 見えない）・前の 形（mother_app.json）は 作らない')
-        check(_seal_ok, '封じる 道具（dataseal.py）：鍵で 開くと もとの 290走・同じ 中身は 同じ ファイル・予備の 計算（cryptography が ない とき）も 同じ 結果・ちがう 鍵では 開かない')
+        check(_seal_ok, '封じる 道具（dataseal.py）：鍵で 開くと もとの290走・同じ 中身は 同じ ファイル・予備の 計算（cryptography がないとき）も 同じ 結果・ちがう 鍵では 開かない')
         check(_no_own and _swift_ok, 'アプリは 自分の 暗号の 計算を 持たない（画面の コードに 前の スクランブルの 計算が ない・開く のは アプリの 中の Apple CryptoKit の AES-GCM に お願いする）')
         FAKE = """
 window.__NATIVE_INFO = { version: '1.0', build: '3', device: 'phone' };
@@ -276,7 +276,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
   window.__bridge.push(m.name);
   if (m.name === 'share') (window.__shares = window.__shares || []).push(m.payload);   // 第4.123版：ひな形の 中身を 確かめる
   var val = true;
-  if (m.name === 'unseal') {   // 第4.155版：にせものの アプリは ブラウザの AES-GCM で 開く（本物は Apple CryptoKit：DataSeal.swift）＝ dataseal.py とは 別の 道具で 開ける ことの 確かめにも なる
+  if (m.name === 'unseal') {   // 第4.155版：にせものの アプリは ブラウザの AES-GCM で開く（本物は Apple CryptoKit：DataSeal.swift）＝ dataseal.py とは 別の 道具で 開ける ことの 確かめにも なる
     var hx = function (h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; };
     (window.__unseals = window.__unseals || []).push([m.payload.key.length, m.payload.iv.length, m.payload.data.length]);
     crypto.subtle.importKey('raw', hx(m.payload.key), 'AES-GCM', false, ['decrypt'])
@@ -303,7 +303,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
         # 判定したレースを入れる（開催場は空）。App Store版は 予約 → 記録タブで結果（第2弾）→ 金額の 欄で「マザーデータ①に記録する」（第4.123版）
         save_result_app(pg, '6.2.10', '1230', '')
         check(count(pg, 1) == 280 and count(pg, 2) == 1 and row(pg, 2, '20261014-m2-08') and row(pg, 2, '20261014-m2-08')['venue'] == '' and row(pg, 2, '20261014-m2-08')['umatanPay'] == 1230,
-              f'テンゲルデータには 入らない・マザーデータ①（2つ目）に 入る（id 20261014-m2-08・開催場は空・馬単払戻 1230：{count(pg, 1)}走／{count(pg, 2)}走）')
+              f'テンゲルデータには入らない・マザーデータ①（2つ目）に 入る（id 20261014-m2-08・開催場は空・馬単払戻 1230：{count(pg, 1)}走／{count(pg, 2)}走）')
         open_set(pg)
         up = pg.locator('#setUpdate')
         check(up.locator('h2').inner_text() == 'アプリの更新' and '1.0（3）' in up.inner_text(), '設定：「アプリの更新」にいまの版')
@@ -341,7 +341,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
         for _body in (_old_doc, _wrong_doc, json.dumps(_tam)):
             ctx.route(RM, (lambda _b: lambda route: route.fulfill(status=200, content_type='application/json', body=_b))(_body))
             pg.click('#sdCheck'); pg.wait_for_timeout(700); _msgs.append(pg.locator('#sdMsg').inner_text()); ctx.unroute(RM)
-        check(all('形が違う' in m for m in _msgs) and not pg.locator('#sdApply').is_visible(), f'前の 形（スクランブル）・ちがう 鍵で 封じた もの・1字 かえた もの は 読まない（{_msgs}）')
+        check(all('形が違う' in m for m in _msgs) and not pg.locator('#sdApply').is_visible(), f'前の 形（スクランブル）・ちがう 鍵で 封じた もの・1字 かえた ものは 読まない（{_msgs}）')
         ctx.route(RM, lambda route: route.fulfill(status=200, content_type='application/json', body=_plain))
         pg.click('#sdCheck'); pg.wait_for_timeout(700)
         check('最新' in pg.locator('#sdMsg').inner_text(), f'封じて いない ふつうの JSON（同じ 版）は 読める（{pg.locator("#sdMsg").inner_text()}）')
@@ -402,7 +402,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
         press('#bgFoot [data-bg=make]'); pg.wait_for_timeout(300); press('#bgPickBox [data-bgn="2"]'); pg.wait_for_timeout(900)
         t = toast(pg); r5 = row(pg, 2, '20260921-m2-05'); r6 = row(pg, 2, '20260921-m2-06')
         check(count(pg, 2) == 3 and r5 and r5['src'] == 'input' and r5['dist'] == 1600 and [r5['p1'], r5['p2'], r5['p3']] == [1, 3, 2] and r6 and r6['tan1'] == 3.5 and r6['baba'] == '良'
-              and pg.locator('#bgSheet').count() == 0 and '「マザーデータ①」に 2走 入れたよ' in t and pg.evaluate("localStorage.getItem('tengel.bulkgrid')") is None,
+              and pg.locator('#bgSheet').count() == 0 and '「マザーデータ①」に2走入れたよ' in t and pg.evaluate("localStorage.getItem('tengel.bulkgrid')") is None,
               f'作成 → マザーデータ①を 選ぶ → 2走（自分で入力・R と 馬場は 上の 行から）・下書きは 空・表は 閉じる（{count(pg, 2)}走・{t}）')
         # もう 入って いる レース → 上書きする
         press('#mdBulkBtn'); pg.wait_for_timeout(400)
@@ -410,7 +410,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
         press('#bgFoot [data-bg=make]'); pg.wait_for_timeout(300); press('#bgPickBox [data-bgn="2"]'); pg.wait_for_timeout(300)
         t2 = pg.locator('#bgPickBox .bgask').inner_text()
         press('#bgPickBox [data-bgdo=over]'); pg.wait_for_timeout(900)
-        check('もう 入って いるよ' in t2 and count(pg, 2) == 3 and row(pg, 2, '20260921-m2-05')['baba'] == '重', f'もう 入って いる レースは「上書きする／とばす」を 選んでから（{t2.strip()[:40]}）')
+        check('もう入っているよ' in t2 and count(pg, 2) == 3 and row(pg, 2, '20260921-m2-05')['baba'] == '重', f'もう入っている レースは「上書きする／とばす」を選んでから（{t2.strip()[:40]}）')
         txt = pg.evaluate('document.body.innerText')
         check(not [w for w in AT.FORBIDDEN if w in txt], 'まとめてデータの あとも 出さない言葉が ない')
         b.close()

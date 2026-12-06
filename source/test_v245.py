@@ -37,9 +37,9 @@ fx = nocom(open('tc/tc_fx.js', encoding='utf8').read()); dr = nocom(open('tc/tc_
 gk = re.search(r"const GK = \{[^}]*dark: ([0-9.]+)", fx); pcd = re.search(r'PC_DARK = ([0-9.]+)', dr)
 check("APP = dict(a='tc_se_gk_pchun2.m4a', c='tc_se_gk_pchun3.m4a')" in sa and re.search(r'^L = 1\.67\b', sa, re.M) and gk and pcd and float(gk.group(1)) == float(pcd.group(1)) == 1.67
       and "return chop(out, L, 0.04, True)" in sa and "out = chop(out, L, 0.04, True)" in sa and "if k in ('a', 'c'):" in sa and 'np.exp(-np.maximum(0, tg - g0) / 0.035)' in sa,
-      f'A（電撃ブラックアウト）を 作れる まま（第4.251版から アプリは C：test_v251）・切れる 時は 1.67秒（tc_fx.js の GK.dark・tc_drop.js の PC_DARK と 同じ）・切れる 所は 0.04秒 cos・切れた あとの こだまは 0.035秒で 消す')
+      f'A（電撃ブラックアウト）を 作れる まま（第4.251版から アプリは C：test_v251）・切れる 時は 1.67秒（tc_fx.js の GK.dark・tc_drop.js の PC_DARK と同じ）・切れる 所は 0.04秒 cos・切れた あとの こだまは 0.035秒で 消す')
 check('見本も 測った 数字も 使わず' in sa and 'f0_main' not in sa and '7224' not in sa and '0.355' not in sa and 'import sfx_geki' not in sa and 'from sfx_geki' not in sa,
-      'オリジナル：見本を 測った 形（sfx_geki.py の f0_main・7.2kHz の チュ・0.355秒の こだま）は 使って いない')
+      'オリジナル：見本を 測った 形（sfx_geki.pyの f0_main・7.2kHz の チュ・0.355秒の こだま）は 使っていない')
 try: TCA = AD.adir('tc_assets')
 except Exception: TCA = None
 MAS = os.path.join(W, 'ios', 'tc_assets')
@@ -53,7 +53,7 @@ if HAVE:
     check(not os.path.exists(os.path.join(lite, NEW)) and not os.path.exists(os.path.join(lite, OLD)) and os.path.isfile(os.path.join(MAS, OLD)) and os.path.isfile(os.path.join(MAS, NEW)),
           f'A（{NEW}）も 前の 音（{OLD}）も 軽い 版から 外れた（第4.251版から C）・もとの フォルダには 残る（消さない）')
     fs = os.listdir(MAS)
-    check({OLD, NEW} <= AD.superseded('tc_assets', fs) and 'tc_se_gk_pchun3.m4a' not in AD.superseded('tc_assets', fs), f'assets_dir.superseded：{OLD}・{NEW} は アプリに 入れない（C の tc_se_gk_pchun3.m4a は 入れる）')
+    check({OLD, NEW} <= AD.superseded('tc_assets', fs) and 'tc_se_gk_pchun3.m4a' not in AD.superseded('tc_assets', fs), f'assets_dir.superseded：{OLD}・{NEW} は アプリに 入れない（C の tc_se_gk_pchun3.m4a は入れる）')
 
     print('■ ① 音の 中身（m4a を ほどいて 測る）')
     y = loud.read(os.path.join(MAS, NEW)); m = loud.mono(y); n = y.shape[1]
@@ -62,7 +62,7 @@ if HAVE:
     top = max(lev(i * 0.01, i * 0.01 + 0.125) for i in range(150))
     pk = float(np.abs(y).max())
     check(1.85 <= n / SR <= 2.0 and abs(loud.dba(y, SR) - (-17.6)) <= 0.7 and pk <= 0.75,
-          f'長さ {n / SR:.2f}秒・聞こえる 大きさ {loud.dba(y, SR):.1f} dBA（前の 音と 同じ −17.6）・山 {pk:.2f}（m4a に しても 0.75 まで）')
+          f'長さ {n / SR:.2f}秒・聞こえる 大きさ {loud.dba(y, SR):.1f} dBA（前の 音と 同じ −17.6）・山 {pk:.2f}（m4a にしても 0.75まで）')
     old = loud.read(os.path.join(MAS, OLD))
     check(abs(loud.dba(old, SR) - loud.dba(y, SR)) <= 0.7, f'前の 音と 大きさが そろう（{loud.dba(old, SR):.1f} ↔ {loud.dba(y, SR):.1f} dBA）')
     pre, cut, after = lev(1.50, 1.62), lev(1.68, 1.72), lev(1.74, 1.90)
@@ -71,22 +71,22 @@ if HAVE:
     # 切れる 所に デジタルの ブチッが ない（2kHz より 上の 音が 1.66〜1.69秒で とび出さない：プツンは 0.6ms で 立ち上がる 小さな 音）
     import amb
     hi = amb.hp(amb.hp(m, 2000, 2), 2000, 2); hl = lambda a, b: 10 * np.log10(np.mean(hi[int(a * SR):int(b * SR)] ** 2) + 1e-12)
-    check(hl(1.66, 1.69) <= hl(1.40, 1.60) + 3, f'切れる 所の 高い 音（2kHz〜）{hl(1.66, 1.69):.1f} dB ≦ その 前 {hl(1.40, 1.60):.1f} dB ＋3（ブチッと 鳴らない）')
+    check(hl(1.66, 1.69) <= hl(1.40, 1.60) + 3, f'切れる 所の 高い 音（2kHz〜）{hl(1.66, 1.69):.1f} dB ≦ その前 {hl(1.40, 1.60):.1f} dB ＋3（ブチッと 鳴らない）')
     # 電話の スピーカーでも 聞こえる（250Hz より 下を 切っても 大きさが ほぼ 同じ）
     ph = amb.hp(amb.hp(m, 250, 2), 250, 2)
     check(loud.dba(ph, SR) >= loud.dba(m, SR) - 1.5, f'電話の スピーカー（250Hz より 下を 切る）でも {loud.dba(ph, SR):.1f} dBA（全体 {loud.dba(m, SR):.1f}）')
 else:
-    print('  （もとの フォルダに 音が ない ので とばす）')
+    print('  （もとの フォルダに 音が ないので とばす）')
 
-print('■ ③ 青白い プチュン（sfx_sdp_alt.py の Q ＝ sfx_sdp2.m4a）')
+print('■ ③ 青白い プチュン（sfx_sdp_alt.pyの Q ＝ sfx_sdp2.m4a）')
 sd = open('kisekae/tc/snd/sfx_sdp_alt.py', encoding='utf8').read(); gf = open('kisekae/gen_fx.py', encoding='utf8').read(); bf = open('kisekae/build_fx.py', encoding='utf8').read()
 fzt = re.search(r'^FZ_T = dict\(B=([0-9.]+), W=([0-9.]+), Z=([0-9.]+)', gf, re.M); pch = re.search(r'const PCH = \{ dark: ([0-9.]+), len: ([0-9.]+)', fx)
 tt_ = re.search(r'^T_B, T_S, T_W, T_Z, T_D = ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)', sd, re.M)
 check("APP = dict(q='sfx_sdp2.m4a'" in sd and fzt and pch and tt_ and float(tt_.group(2)) == float(fzt.group(1)) and float(tt_.group(3)) == float(fzt.group(2)) and float(tt_.group(4)) == float(fzt.group(3))
       and float(tt_.group(5)) == 0.8 and float(pch.group(1)) == 0.82 and "return ending(out, T_D, 0.03)" in sd[sd.index('def cand_q'):sd.index('def cand_r')],
-      f'Q（ガガガ振動）を アプリの 音に・絵の 時刻（gen_fx.py の FZ_T：青い 画面 {fzt.group(1) if fzt else None}・線 {fzt.group(2) if fzt else None}・ちぢむ {fzt.group(3) if fzt else None}）と 同じ・0.8秒で cos で 切る（真っ暗 0.82秒の すぐ 前）')
+      f'Q（ガガガ振動）を アプリの 音に・絵の 時刻（gen_fx.pyの FZ_T：青い 画面 {fzt.group(1) if fzt else None}・線 {fzt.group(2) if fzt else None}・ちぢむ {fzt.group(3) if fzt else None}）と 同じ・0.8秒で cos で 切る（真っ暗 0.82秒の すぐ 前）')
 check("sd='sfx_sd.m4a', sdp='sfx_sdp4.m4a'," in bf and 'sfx_sdp.m4a' not in nocom(fx) + ap and "'sfx_sdp2.m4a'" not in nocom(fx) + ap,
-      '的中の 演出（build_fx.py の SFX.sdp：極ど的中）・トレーニングセンター（チケットの 扉・ルーレットの 高い 方・先に 読む 音）に 前の sfx_sdp.m4a は ない（第4.246版から P ＝ sfx_sdp3.m4a：test_v246・第4.251版から X ＝ sfx_sdp4.m4a：test_v251）')
+      '的中の演出（build_fx.pyの SFX.sdp：極ど的中）・トレーニングセンター（チケットの 扉・ルーレットの 高い 方・先に 読む 音）に 前の sfx_sdp.m4a はない（第4.246版から P ＝ sfx_sdp3.m4a：test_v246・第4.251版から X ＝ sfx_sdp4.m4a：test_v251）')
 FXM = os.path.join(W, 'ios', 'fx_assets')
 if os.path.isfile(os.path.join(FXM, 'sfx_sdp2.m4a')):
     tmp = tempfile.mkdtemp()
@@ -96,16 +96,16 @@ if os.path.isfile(os.path.join(FXM, 'sfx_sdp2.m4a')):
     lfx = os.path.join(W, 'ios', 'lite', 'fx_assets'); ffs = os.listdir(FXM)
     check(not os.path.exists(os.path.join(lfx, 'sfx_sdp2.m4a')) and not os.path.exists(os.path.join(lfx, 'sfx_sdp.m4a')) and os.path.isfile(os.path.join(FXM, 'sfx_sdp.m4a'))
           and {'sfx_sdp.m4a', 'sfx_sdp2.m4a'} <= AD.superseded('fx_assets', ffs),
-          '前の sfx_sdp.m4a も Q の sfx_sdp2.m4a も アプリ・軽い 版に 入らない（第4.246版から P）・もとの フォルダには 残す（assets_dir の FX_NEW）')
+          '前の sfx_sdp.m4a も Q の sfx_sdp2.m4a もアプリ・軽い 版に 入らない（第4.246版から P）・もとの フォルダには 残す（assets_dir の FX_NEW）')
     import amb
     from scipy.signal import hilbert
     q = loud.read(os.path.join(FXM, 'sfx_sdp2.m4a')); qm = loud.mono(q); prev = loud.read(os.path.join(FXM, 'sfx_sdp.m4a'))
     phone = lambda v: loud.dba(amb.hp(amb.hp(loud.mono(v), 250, 2), 250, 2), SR)
     check(0.95 <= q.shape[1] / SR <= 1.1 and abs(phone(q) - phone(prev)) <= 0.7 and float(np.abs(q).max()) <= 0.62,
-          f'長さ {q.shape[1] / SR:.2f}秒・電話の スピーカーで 聞こえる 大きさ {phone(q):.1f} dBA（前の 音 {phone(prev):.1f}）・山 {float(np.abs(q).max()):.2f}（m4a で 0.62 まで）')
+          f'長さ {q.shape[1] / SR:.2f}秒・電話の スピーカーで 聞こえる 大きさ {phone(q):.1f} dBA（前の 音 {phone(prev):.1f}）・山 {float(np.abs(q).max()):.2f}（m4a で0.62まで）')
     sp = np.abs(np.fft.rfft(qm)) ** 2; fr = np.fft.rfftfreq(len(qm), 1 / SR); low = sp[fr < 150].sum() / sp.sum()
     sp0 = np.abs(np.fft.rfft(loud.mono(prev))) ** 2; fr0 = np.fft.rfftfreq(len(loud.mono(prev)), 1 / SR); low0 = sp0[fr0 < 150].sum() / sp0.sum()
-    check(low >= 0.6 and low > low0 + 0.2, f'低音が 入って いる：150Hz より 下の 音の 割合 {low:.0%}（前の 音 {low0:.0%}）')
+    check(low >= 0.6 and low > low0 + 0.2, f'低音が 入っている：150Hz より 下の 音の 割合 {low:.0%}（前の 音 {low0:.0%}）')
     seg = amb.bp(qm[:int(0.42 * SR)], 250, 1600, 2); env = np.abs(hilbert(seg)); env = env - env.mean()
     es = np.abs(np.fft.rfft(env * np.hanning(len(env)))); ef = np.fft.rfftfreq(len(env), 1 / SR)
     band = (ef >= 20) & (ef <= 36); rest = (ef >= 4) & (ef <= 120) & ~band
@@ -115,7 +115,7 @@ if os.path.isfile(os.path.join(FXM, 'sfx_sdp2.m4a')):
     topq = max(lv(i * 0.01, i * 0.01 + 0.06) for i in range(80))
     check(lv(0.70, 0.78) - topq >= -14 and lv(0.84, 0.98) - topq <= -38, f'0.8秒で きれいに 切れる：切れる 前（0.70〜0.78）{lv(0.70, 0.78) - topq:.1f} dB → あと（0.84〜0.98）{lv(0.84, 0.98) - topq:.1f} dB')
 else:
-    print('  （もとの フォルダに 音が ない ので とばす）')
+    print('  （もとの フォルダに 音が ないので とばす）')
 
 print('■ ② アプリの コード')
 check("sePc: 'tc_se_gk_pchun3.m4a'" in fx and "if (!cm) se('gk_pchun3');" in dr and "const GEKI_SE = ['tc_se_gk_pchun3.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];" in ap
@@ -123,7 +123,7 @@ check("sePc: 'tc_se_gk_pchun3.m4a'" in fx and "if (!cm) se('gk_pchun3');" in dr 
       'PUSH（tc_fx.js の GK.sePc）・お世話チャレンジの 馬バレ（tc_drop.js）・先に 読む 音（tc_app.js の GEKI_SE）は ぜんぶ 新しい 音（第4.251版から C ＝ tc_se_gk_pchun3.m4a・A も 前の 音も 鳴らない）')
 src = subprocess.run(['git', 'grep', '-l', "tc_se_gk_pchun\\.m4a", '--', '*.js', '*.html', '*.swift'], capture_output=True, text=True).stdout.split()
 left = [f for f in src if not f.startswith(('test', 'kisekae/')) and 'tc_se_gk_pchun.m4a' in nocom(open(f, encoding='utf8').read())]
-check(not left, f'アプリの コードに 前の 音の 名前は 残って いない（コメントの 記録 だけ：{src}・コード {left}）')
+check(not left, f'アプリの コードに 前の 音の 名前は 残っていない（コメントの 記録 だけ：{src}・コード {left}）')
 
 print()
 print('結果：', 'OK' if not fails else f'NG {len(fails)}')

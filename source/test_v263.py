@@ -31,19 +31,19 @@ print('■ ① コード')
 fr = open('fig/fig_render.js', encoding='utf8').read()
 check('attribute vec3 aN;' in fr and 'varying vec3 vN;' in fr and 'vN=aN;' in fr and 'uniform float uMode,uEnvSpot,uVN;' in fr
       and "'if(!bd&&uVN>0.5){n=normalize(mix(n,normalize(vN),clamp(1.0-mr.r,0.0,1.0)));}'" in fr,
-      'fig_render.js：頂点の 法線（aN）・金属／あらさ の 赤が 0 の 所は 頂点の 法線で 光らせる（uVN：nrm の ある 形 だけ・ボードの 板は 使わない）')
+      'fig_render.js：頂点の 法線（aN）・金属／あらさ の 赤が 0の 所は 頂点の 法線で 光らせる（uVN：nrm の ある 形 だけ・ボードの 板は 使わない）')
 check("nrm: L.nrm ? buf(new Int8Array(bin, L.nrm[0], meta.v * 3)) : null" in fr and 'function nrmOn(b) {' in fr and 'nrmOn(m.nrm);' in fr and 'nrmOn(null);' in fr
       and 'gl.vertexAttribPointer(A.aN, 3, gl.BYTE, true, 0, 0)' in fr and 'gl.vertexAttrib3f(A.aN, 0, 0, 1)' in fr and "aN: gl.getAttribLocation(prog, 'aN')" in fr,
-      'fig_render.js：形の layout.nrm（−127〜127 の 3バイト）を 読む・ない 形と 板・床・かげ は 使わない（uVN＝0）')
+      'fig_render.js：形の layout.nrm（−127〜127の 3バイト）を 読む・ない 形と 板・床・かげ は使わない（uVN＝0）')
 tc = open('tc/tc_care.js', encoding='utf8').read()
 ap = tc[tc.index('function approach(t) {'):tc.index('function camYaw() {')]
 check("S.route = [[ex, ey]]; S.turnAfter = false; S.phase = 'approach'; nextLeg(t);" in ap and 'turnAfter = true' not in ap,
-      'tc_care.js：呼ぶ（近づく・甘える）は 着いた あと 横向きに 回らない（前は turnAfter で 横向き）')
+      'tc_care.js：呼ぶ（近づく・甘える）は 着いた あと 横向きに 回らない（前は turnAfter で横向き）')
 check("BR.want.look = [camYaw() * 0.5, 0.15];" in tc and "BR.want.look = [camYaw() * 0.55, 0.05];" in tc and 'return clamp(Math.atan2(-L.R3[8], L.R3[2]) / (Math.PI / 2), -1, 1);' in tc
       and "BR.want.look = [side * 1.0, 0.32]; ev(tt, 'turn');" in tc,
-      'tc_care.js：着いたら その 向きの まま 首を こちら（カメラ）へ（camYaw）・振り向く は 前の まま')
+      'tc_care.js：着いたらその 向きのまま 首を こちら（カメラ）へ（camYaw）・振り向く は 前のまま')
 tt = open('test_tc_care.js', encoding='utf8').read()
-check("for (const k of ['come', 'amae']) {" in tt and '横向きに 回らずに そのまま 動きへ' in tt and "if (BR.mode === 'turn') turned = true;" in tt,
+check("for (const k of ['come', 'amae']) {" in tt and '横向きに 回らずにそのまま 動きへ' in tt and "if (BR.mode === 'turn') turned = true;" in tt,
       'test_tc_care.js：呼ぶ（近づく・甘える）＝ 奥で むこう向き → 手前へ 歩いて 来て 横向きに 回らずに うなずく／すりすり')
 q = open('kisekae/fig/qem.c', encoding='utf8').read(); fp = open('kisekae/fig/fig_prep.py', encoding='utf8').read()
 ca = open('kisekae/fig/collect_assets.py', encoding='utf8').read(); fs = open('kisekae/fig/fig_screw.py', encoding='utf8').read()
@@ -53,7 +53,7 @@ check('const double *UV, double uvtol, const double *pmax,' in q and 'cc > pmax[
 check("if os.environ.get('FIG_VN') == '1':" in fp and "mr[..., 0] = np.where(mr[..., 2] > 0.5, 0.0, 1.0)" in fp and "**({'N': N2} if N2 is not None else {})" in fp
       and "parts.append(('nrm', np.clip(np.round(Nn * 127), -127, 127).astype(np.int8).tobytes()))" in ca and "ONLY = int(_opt('--only'))" in ca
       and 'def find_screws(D, mr, col):' in fs and 'def paint_screw(col, nrm, mr, spot, B):' in fs,
-      '道具：頂点の 法線（FIG_VN・collect_assets.py の nrm）・1体 だけ 集める（--only・--sub）・うらの ビス（fig_screw.py）')
+      '道具：頂点の 法線（FIG_VN・collect_assets.pyの nrm）・1体 だけ 集める（--only・--sub）・うらの ビス（fig_screw.py）')
 rd = open('kisekae/fig/README.md', encoding='utf8').read()
 check('6. **第4.263版：③（fig3＝アプリの ② フローラルゴールド）だけ 作り直す**' in rd and 'python3 kisekae/fig/fig_screw.py out263c/fig3' in rd and '--only 3 --sub out263c' in rd,
       'kisekae/fig/README.md：作り直しの 手順')
@@ -61,7 +61,7 @@ check('6. **第4.263版：③（fig3＝アプリの ② フローラルゴール
 from assets_dir import adir
 FULL = os.path.join(W, 'ios', 'fig_assets')
 if not os.path.isfile(os.path.join(FULL, 'fg3.json')):
-    print('※ 思い出フィギュアの 形と 絵（ios/fig_assets）が ない ので ① だけ'); done()
+    print('※ 思い出フィギュアの 形と 絵（ios/fig_assets）が ないので ① だけ'); done()
 LITE = adir('fig_assets')
 import lite_assets as LA
 from PIL import Image
@@ -100,12 +100,12 @@ oth = {}
 for n in (4, 5, 8):          # 第4.264版から fg1 は nrm あり（test_v264）
     mm = json.load(open(os.path.join(FULL, f'fg{n}.json'), encoding='utf8'))
     oth[n] = 'nrm' not in mm['layout'] and int(np.asarray(Image.open(os.path.join(FULL, f'fg{n}_m.webp')).convert('RGB'))[..., 0].min()) == 255
-check(all(oth.values()), f'ほかの フィギュア（fg4・fg5・fg8）は nrm なし・金属／あらさ の 赤は 1 の まま（{oth}）')
+check(all(oth.values()), f'ほかの フィギュア（fg4・fg5・fg8）は nrm なし・金属／あらさ の 赤は 1のまま（{oth}）')
 ml, rl, _, _, _ = load(LITE, 3)
 lraw = open(os.path.join(LITE, 'fg3.bin'), 'rb').read()
 check(LITE != FULL and ml == m and lraw[:4] == b'TGIZ' and rl == raw and len(lraw) < len(raw)
       and open(os.path.join(LITE, 'fg3_m.webp'), 'rb').read() == open(os.path.join(FULL, 'fg3_m.webp'), 'rb').read(),
-      f'軽い 版（アプリに 入る）：fg3.json は 同じ・形は 三角の 番号を 詰めた もの（{len(lraw):,} バイト）→ もどすと 同じ・金属／あらさ は 同じ')
+      f'軽い 版（アプリに 入る）：fg3.json は同じ・形は 三角の 番号を 詰めた もの（{len(lraw):,} バイト）→ もどすと 同じ・金属／あらさ は同じ')
 
 print('■ ③ 上から 見た 台の ふち（角が まるい ＝ 欠けて いない）')
 from PIL import ImageDraw
@@ -190,11 +190,11 @@ try:
         plate = Path(c0 + (Cz - c0) * 0.85).contains_points(np.c_[xx.ravel() + 0.5, yy.ravel() + 0.5]).reshape(700, 900) & goldz
         hf = np.abs(lz - nd.gaussian_filter(lz, 1.5))[plate]
         check(plate.sum() > 100000 and hf.mean() < 0.2 and np.percentile(hf, 99) < 2,
-              f'金の 板（ボードの 下・字の ない とき）に ひびの ような 光の すじが ない（こまかい ゆれ 平均 {hf.mean():.2f}・99% {np.percentile(hf, 99):.1f}：前は 0.37・6.1）')
+              f'金の 板（ボードの 下・字の ないとき）に ひびの ような 光の すじが ない（こまかい ゆれ 平均 {hf.mean():.2f}・99% {np.percentile(hf, 99):.1f}：前は 0.37・6.1）')
         V1 = [(0, 8, 1), (-35, 4, 1), (180, 8, 1)]
         new1 = shots(pw, 4, V1, 600, 800); old1 = shots(pw, 4, V1, 600, 800, 'old')
         dmax = max(float(np.abs(x[0] - y[0]).max()) for x, y in zip(new1, old1)); fill = min(float((x[0][..., 3] == 255).mean()) for x in new1)
-        check(dmax == 0 and fill > 0.1, f'nrm の ない fg4（③ ロイヤルゴールデン）は 第4.262版の fig_render.js と 同じ 絵（3方向・いちばん 大きい ちがい {dmax:.0f}）')
+        check(dmax == 0 and fill > 0.1, f'nrm の ない fg4（③ ロイヤルゴールデン）は 第4.262版の fig_render.js と同じ 絵（3方向・いちばん大きい ちがい {dmax:.0f}）')
 finally:
     srv.terminate()
 check(not errs, f'ページの エラー なし（{errs[:2]}）')

@@ -20,7 +20,7 @@ from assets_dir import adir
 TCA = adir('tc_assets'); HAVE = os.path.isfile(os.path.join(TCA, 'tc_gk_film2.mp4')) and os.path.isfile(os.path.join(TCA, 'tc_dp.json')) and len(os.listdir(TCA)) > 100
 pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read()
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
-if not HAVE: print('※ 激馬熱馬の 動画（ios/tc_assets の tc_gk_film2.mp4）が ない ので、数えない'); sys.exit(0)
+if not HAVE: print('※ 激馬熱馬の 動画（ios/tc_assets の tc_gk_film2.mp4）が ないので、数えない'); sys.exit(0)
 for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, 'APP', f))
 
 

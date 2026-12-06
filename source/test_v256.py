@@ -31,15 +31,15 @@ check('function holeFix(all, d, log) {' in shim and 'function bandFix(all, d, lo
       and "var HOLE_TRIES = [{ scale: 2 }, { scale: 3, fast: true, langs: ['en-US'] }];" in shim and 'var BANDS = [[0, 0.4], [0.3, 0.7], [0.6, 1]];' in shim
       and "window.TengelNative.readText(b64, { clean: true })" in shim and 'if (opt && opt.keepClean) log.keepClean = true;' in shim
       and "var wakuT = nCol >= 3 && nCol >= 0.6 * two.length && two.length - nCol <= 0.25 * two.length;" in shim and 'if (agree < 4 || dis > Math.max(1, 0.15 * agree)) ok = false;' in shim,
-      'pwa_shim.js：読み直しの 順（白い 四角 → 欠けた 組番 → 3連単1位 → 馬場 → 上・中・下）・きれいな 画像は 1回・枠の 色の 表 だけ 色で しばる・頭数が 表と 合う とき だけ 枠の 色')
+      'pwa_shim.js：読み直しの 順（白い 四角 → 欠けた 組番 → 3連単1位 → 馬場 → 上・中・下）・きれいな 画像は 1回・枠の 色の 表 だけ 色で しばる・頭数が 表と 合う ときだけ 枠の 色')
 r = subprocess.run(['node', 'test_ocr_local.js'], capture_output=True, text=True, timeout=900)
 nok = r.stdout.count('✅'); nng = r.stdout.count('❌')
 check(r.returncode == 0 and nng == 0 and '枠番（wakuOf）：12頭 1,2,3,4,5,5,6,6,7,7,8,8' in r.stdout and 'triPick：列ごとに 数を 1つ' in r.stdout and '縦に 長い 画像 n_spat_trx）：5位の 黒い 四角の「2」' in r.stdout,
       f'test_ocr_local.js：{nok} OK・{nng} NG（読み直しの 道具・本物の Vision の 縦に 長い 画像）')
 check("await step(R, 'ocrhole', async function () {" in st and "await step(R, 'ocrband', async function () {" in st and "\nHOLEPY='" in run and 'say "   ocr hole: $(python3 -c "$HOLEPY"' in run,
-      'GitHub の Mac：selftest.js の ocrhole・ocrband・run.sh の HOLEPY（本物の Vision で わざと 字を 消して もどるか）')
+      'GitHub の Mac：selftest.js の ocrhole・ocrband・run.sh の HOLEPY（本物の Vision で わざと 字を消して もどるか）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v256'); PORT = 8896; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -131,7 +131,7 @@ try:
         pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_function(GATE_GONE, timeout=10000); pg.wait_for_timeout(400)
         pg.evaluate("TengelFx.set({ effects: false })"); pg.evaluate(SETUP)
 
-        print('■ ① 3連単の 欠けた 組番（縦に 長い 画像：GitHub の Mac run 237 の 本物の Vision の 字）')
+        print('■ ① 3連単の 欠けた 組番（縦に 長い 画像：GitHub の Mac run 237の 本物の Vision の 字）')
         pg.evaluate(CROP, ['none', LX, TRUE, None])
         o1 = pg.evaluate(SJ, [['n_spat_trx'], [LX], HX]); print('   ', {k: o1[k] for k in ('s1', 's5', 's10', 'box', 'hole', 'calls', 'seen', 'px')})
         h1 = o1['hole'] or {}
@@ -145,7 +145,7 @@ try:
         pg.evaluate(CROP, ['rows', LX, TRUE, None])
         o2 = pg.evaluate(SJ, [['n_spat_trx'], [LX], []]); h2 = o2['hole'] or {}
         check(o2['s5'] == '1-2-10/66.1' and h2.get('clean') == 0 and h2.get('crop') == 1 and h2.get('left') == 3 and h2.get('calls') == 2 and o2['calls'] == ['clean', 'crop'] and h2.get('cut') == 1,
-              f'きれいな 画像で 読めない → 5位の 行を 切り取って 読む（1回）→ 5位 {o2["s5"]}・ほかの 欠けた 行（3位・6位・9位）は そのまま・9位の「0」は 消す（{h2}）')
+              f'きれいな 画像で 読めない → 5位の 行を 切り取って 読む（1回）→ 5位 {o2["s5"]}・ほかの 欠けた 行（3位・6位・9位）はそのまま・9位の「0」は 消す（{h2}）')
         pg.evaluate(CROP, ['none', LX, TRUE, None])
         o3 = pg.evaluate(SJ, [['n_spat_trx'], [LX], []]); h3 = o3['hole'] or {}
         check(o3['s5'] == '/66.1' and o3['s1'] == '10-2-1/48.4' and h3.get('calls') == 3 and o3['calls'] == ['clean', 'crop', 'crop'] and h3.get('left') == 4,
@@ -165,11 +165,11 @@ try:
         HW2 = [TRUE[2], TRUE[4], TRUE[5], [10, 2, 13], TRUE[8], [10, 2, 9]]
         o5 = pg.evaluate(SJ, [['n_spat_top', 'n_spat_trx'], [LTOP, LXw], HW2]); h5 = o5['hole'] or {}
         check(o5['s10'] == '/82.5' and h5.get('cut') == 2 and h5.get('waku') == 'n' and o5['s5'] == '1-2-10/66.1' and o5['s1'] == '10-2-1/48.4',
-              f'読み直しても「9」「13」→ 枠の 色と 合わない 数は 入れない（消す：{h5.get("cut")}つ）→ 10位は オッズ だけ（{o5["s10"]}：まちがった 組番を 入れない）')
+              f'読み直しても「9」「13」→ 枠の 色と 合わない 数は 入れない（消す：{h5.get("cut")}つ）→ 10位は オッズ だけ（{o5["s10"]}：まちがった 組番を入れない）')
         # 頭数なし：色の 四角どうしの まちがい（「7」→「9」）は わからない（白い 四角と 色の 四角 だけ 見る）
         o6 = pg.evaluate(SJ, [['n_spat_trx'], [LXw], HX]); h6 = o6['hole'] or {}
         check(h6.get('waku') == 'kind' and o6['s10'] == '10-2-9/82.5' and h6.get('rows') == 4 and o6['s5'] == '1-2-10/66.1',
-              f'頭数が わからない ときは 色の 四角どうしの 読みまちがいは 見つけられない（10位 {o6["s10"]}・{h6.get("waku")}）※「13」は 18 まで なので 直さない')
+              f'頭数が わからないときは 色の 四角どうしの 読みまちがいは 見つけられない（10位 {o6["s10"]}・{h6.get("waku")}）※「13」は18までなので 直さない')
         # 画面の 頭数が この 表と 合わない（16頭：1枠に 2頭）→ 頭数の 枠の 色は 使わない（白い 四角と 色の 四角 だけ）
         L16 = LV + [{'text': 'ダート2000m 16頭', 'x': 0.3, 'y': 0.05, 'w': 0.4, 'h': 0.016}]
         H16 = [TRUE[2], TRUE[3], TRUE[4], TRUE[5], TRUE[6]]
@@ -193,7 +193,7 @@ try:
               and b9.get('calls') == 3 and b9.get('add') == 3 and o9['calls'] == ['crop'] * 3,
               f'R・距離・頭数・馬場の 字を 読めなかった → 上・中・下を 1.5倍で 読み直す（3回）→ {o9["r"]}R・{o9["dist"]}m・{o9["n"]}頭・{o9["baba"]}（足した 字 {b9.get("add")}：重なる 字は 足さない）')
         re_ = pg.evaluate("() => window.__ocrRe.map(o => [o.crop.map(v => Math.round(v * 100) / 100), o.scale])")
-        check(re_ == [[[0, 0, 1, 0.4], 1.5], [[0, 0.3, 1, 0.4], 1.5], [[0, 0.6, 1, 0.4], 1.5]], f'読み直す 所：上（0〜0.4）・中（0.3〜0.7）・下（0.6〜1）を 1.5倍（{re_}）')
+        check(re_ == [[[0, 0, 1, 0.4], 1.5], [[0, 0.3, 1, 0.4], 1.5], [[0, 0.6, 1, 0.4], 1.5]], f'読み直す 所：上（0〜0.4）・中（0.3〜0.7）・下（0.6〜1）を1.5倍（{re_}）')
         pg.evaluate(CROP, ['none', LV, TRUE, None])
         o10 = pg.evaluate(SJ, [['n_spat_top'], [LT2], []]); b10 = o10['band'] or {}
         check(o10['r'] is None and o10['dist'] is None and b10.get('got') == [] and b10.get('calls') == 3, f'読み直しでも 読めない → 入れない（R {o10["r"]}・距離 {o10["dist"]}：「読めなかった」で 知らせる）')
@@ -209,7 +209,7 @@ try:
         pg.evaluate("(L) => { window.__bandSrc = L; }", LTAN); pg.evaluate(CROP, ['band', LV, TRUE, None])
         o13 = pg.evaluate(SJ, [['n_spat_top', 'n_spat_tan'], [LTOP, LTAN4], []]); b13 = o13['band'] or {}
         check(b13.get('want') == ['tan'] and b13.get('got') == ['tan'] and b13.get('imgs') == 1 and b13.get('calls') == 3 and o13['n'] == 12 and o13['hs'] == 12 and o13['t5'] == 6.9,
-              f'単勝の 表の 中で 1行 まるごと 読めない（11頭・行の すき間）→ 単勝の 表の 画像を 上・中・下で 読み直す → {o13["hs"]}頭（5番 {o13["t5"]}・{b13}）')
+              f'単勝の 表の 中で 1行 まるごと 読めない（11頭・行の すき間）→ 単勝の 表の画像を 上・中・下で 読み直す → {o13["hs"]}頭（5番 {o13["t5"]}・{b13}）')
         pg.evaluate(CROP, ['none', LV, TRUE, None])
         o14 = pg.evaluate(SJ, [['n_spat_tan'], [LTAN4], []]); b14 = o14['band'] or {}
         check(b14.get('want') == ['tan'] and b14.get('got') == [] and o14['hs'] == 11 and o14['n'] == 11,
@@ -218,7 +218,7 @@ try:
         pg.evaluate(CROP, ['none', LV, TRUE, None])
         o12 = pg.evaluate(SJ, [['n_spat_top', 'n_spat_tan', 'n_spat_tri'], [LTOP, LTAN, LV], []]); h12 = o12['hole'] or {}
         check(o12['s5'] == '1-2-10/66.1' and o12['calls'] == [] and o12['crops'] == 0 and h12.get('rows') == 0 and not o12['band'] and o12['n'] == 12 and o12['baba'] == '重',
-              f'3枚 いっしょ（白い 四角を 1番に した あと 欠けて いない）→ 読み直さない（{o12["calls"]}・{h12}）')
+              f'3枚 いっしょ（白い 四角を 1番に したあと 欠けて いない）→ 読み直さない（{o12["calls"]}・{h12}）')
 
         print('■ ③ 判定画面・単勝5連勝の 入力で 読み込む')
         def load_files(names, lines, truth, mode='none', src=None):

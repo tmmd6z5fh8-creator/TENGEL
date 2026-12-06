@@ -40,7 +40,7 @@
   function build() {
     css();
     pad = document.createElement('div'); pad.id = 'numPad'; pad.hidden = true; pad.setAttribute('role', 'group'); pad.setAttribute('aria-label', 'テンキー');
-    pad.innerHTML = '<div class="nph"><span>テンキー（キーボードが 出ない ときに）</span><b class="npf"></b></div><div class="npg">'
+    pad.innerHTML = '<div class="nph"><span>テンキー（キーボードが出ないときに）</span><b class="npf"></b></div><div class="npg">'
       + KEYS.map(row => row.map(k => `<button type="button" tabindex="-1" data-k="${k}" class="${k === 'bs' ? 'fn' : k === 'next' ? 'fn next' : k === 'done' ? 'fn done' : ''}" aria-label="${LABEL[k] || k}">${LABEL[k] || k}</button>`).join('')).join('') + '</div>';
     pad.addEventListener('pointerdown', e => e.preventDefault());   // 欄から フォーカスが 外れない ように（押しても blur しない）
     pad.addEventListener('mousedown', e => e.preventDefault());

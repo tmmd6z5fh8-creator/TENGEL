@@ -29,22 +29,22 @@ nocom = lambda s: re.sub(r'(?m)^\s*//.*$', '', s)
 # ---------- 静かな たしかめ ----------
 bp = open('build_pwa.py', encoding='utf8').read()
 check("open('kanapad.js'" not in bp and "open('pt_note.js', encoding='utf8')" in bp and bp.index("os.path.join('cb', 'cb_launch.js')") < bp.index("open('pt_note.js'") < bp.index("open('login_bonus.js'"),
-      '① build_pwa.py：かなキーボード（kanapad.js）は 入れない・ポイントの お知らせ（pt_note.js）は カードバトルの 入口の あと（App Store版 だけ）')
+      '① build_pwa.py：かなキーボード（kanapad.js）は 入れない・ポイントのお知らせ（pt_note.js）は カードバトルの 入口の あと（App Store版 だけ）')
 tca = nocom(open('tc/tc_app.js', encoding='utf8').read())
 check('data-kana' not in tca and 'nkb' not in tca and 'nnote' not in tca and 'kanapadon' not in tca and 'TengelKana' not in tca and '<input class="nin" type="text" enterkeyhint="done"' in tca,
       '① tc_app.js：牧場の 名前の 欄は ふつうの 文字の 欄（data-kana・⌨️ ボタン・注意の 字 なし）')
 check("if (!ac || !on || !live() || nameIsOpen()) return;" in tca and "const live = () => !!ac && (ac.state === 'running' || performance.now() - askAt < 700);" in tca
       and "askAt = performance.now(); const q = ac.resume();" in tca and 'watchState(ac);' in tca and 'master.gain.linearRampToValueAtTime(on ? 1 : 0, n + 0.4)' in tca,
-      '② tc_app.js：出口が 動いて いない 間・名前の 窓の 間は 効果音を 鳴らさない・動き出したら 0.4秒で 大きく')
+      '② tc_app.js：出口が 動いて いない 間・名前の 窓の 間は 効果音を 鳴らさない・動き出したら0.4秒で 大きく')
 tl = nocom(open('tc/tc_launch.js', encoding='utf8').read())
 check("var RV_NAME = 'やりたいレースを予約！'" in tl and "planOpen({ add: true })" in tl and "opt && opt.add ? { add: true } : null" in tl and '[b, k, rvB].forEach' in tl and '[planB, kiseB, rvB].forEach' in tl,
-      '④ tc_launch.js：「やりたいレースを予約！」の テロップ（上の 帯の 中・カードの 右上・見せる／かくす）→ 作戦会議の add')
+      '④ tc_launch.js：「やりたいレースを予約！」の テロップ（上の帯の 中・カードの 右上・見せる／かくす）→ 作戦会議の add')
 tp = nocom(open('tc/tc_plan.js', encoding='utf8').read())
 check("if (!oshi && opt && opt.add) addNew();" in tp and "if (k === 'add') { addNew(); return; }" in tp, '④ tc_plan.js：open の add ＝「レースを予約」の 入力（＋ ボタンと 同じ）')
 have = set(open(os.path.join('ios', 'fonts', 'ks', 'chars_body.txt'), encoding='utf8').read())
-check(all(c in have for c in 'やりたいレースを予約！'), '④ テロップの 字は テーマの しぼった 字に ある（着せ替えの 名前の 札と 同じ 字で 出る）')
+check(all(c in have for c in 'やりたいレースを予約！'), '④ テロップの 字は テーマの しぼった 字に ある（着せ替えの 名前の 札と 同じ 字で出る）')
 pn = open('pt_note.js', encoding='utf8').read()
-check('切ったよ' not in pn and 'pnmeta' not in pn and 'お知らせは ${' not in pn and '今 ${yen(' not in pn, '③ お知らせ：「ポイントが 2,500P を 切ったよ。」・今の ポイント・「お知らせは …」の 札は ない（00:50）')
+check('切ったよ' not in pn and 'pnmeta' not in pn and 'お知らせは ${' not in pn and '今 ${yen(' not in pn, '③ お知らせ：「ポイントが2,500Pを切ったよ。」・今の ポイント・「お知らせは …」の 札は ない（00:50）')
 
 # ---------- アプリを 作る（App Store版・テスト版・Web版）----------
 SRV = os.path.join(W, 'srv_v242'); PORT = 8873; URL = f'http://localhost:{PORT}/'
@@ -57,7 +57,7 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'WEB')], check=True
 app = open(os.path.join(SRV, 'APP', 'index.html'), encoding='utf8').read(); web = open(os.path.join(SRV, 'WEB', 'index.html'), encoding='utf8').read()
 tcb = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
 check('TengelKana' not in app and 'kanaPad' not in app and 'TengelPtNote' in app and 'id="ptNoteCss"' not in app and 'TengelPtNote' not in web and 'rvBtn' not in web and 'ptsPill' not in web,
-      '①③ App Store版の index.html：かなキーボード なし・ポイントの お知らせ あり／Web版には 入らない（お知らせ・テロップ・ポイントの 札）')
+      '①③ App Store版のindex.html：かなキーボード なし・ポイントのお知らせ あり／Web版には入らない（お知らせ・テロップ・ポイントの 札）')
 check('data-kana' not in tcb and 'kanapadon' not in tcb and '.nkb' not in tcb and 'nameIsOpen()) return;' in tcb, '①② tc_bundle.js：かなキーボードの しかけ なし・名前の 窓の 間は 効果音 なし')
 for d in ('APP', 'TEST'):
     p = os.path.join(SRV, d, 'index.html'); h = open(p, encoding='utf8').read()
@@ -104,14 +104,14 @@ try:
         pg.click('#ptsPill'); pg.wait_for_timeout(500); o0 = pg.evaluate(OV)
         pg.evaluate("() => TengelWallet.closePoints()"); pg.wait_for_timeout(200)
         check(not a0['low'] and a0['badge'] is None and a0['tot'] >= 2500 and o0['pts'] and not o0['note'],
-              f'③ {a0["tot"]:,}P（2,500P 以上）：札に「！」なし → 押すと ポイントの 窓（前と 同じ）')
+              f'③ {a0["tot"]:,}P（2,500P 以上）：札に「！」なし → 押すとポイントの 窓（前と 同じ）')
         pg.evaluate("() => document.querySelector('.tabbar button[data-tab=set]').click()"); pg.wait_for_timeout(500)
         tb = pg.evaluate("() => [...document.querySelectorAll('#setTest [data-test=ptnote],#setTest [data-test=ptlow]')].map(b => b.textContent)")
         pg.evaluate("() => document.querySelector('#setTest [data-test=ptlow]').click()"); pg.wait_for_timeout(800)
         pg.evaluate("() => document.querySelector('.tabbar button[data-tab=judge]').click()"); pg.wait_for_timeout(500)
         a1 = pg.evaluate(PILL)
-        check(tb == ['お知らせを 見る', '1,000P に する（「！」を 試す）'] and a1['tot'] == 1000 and a1['low'] and a1['badge'] == '!' and 'お知らせ' in a1['al'],
-              f'③ テスト版の 道具「1,000P に する」→ 札に 赤い 丸の「！」・読み上げも「ポイントの お知らせ」（{a1["tot"]:,}P）')
+        check(tb == ['お知らせを見る', '1,000Pにする（「！」を試す）'] and a1['tot'] == 1000 and a1['low'] and a1['badge'] == '!' and 'お知らせ' in a1['al'],
+              f'③ テスト版の道具「1,000P にする」→ 札に 赤い 丸の「！」・読み上げも「ポイントのお知らせ」（{a1["tot"]:,}P）')
         bx = pg.evaluate("() => { const p = document.querySelector('#ptsPill'), b = p.querySelector('.pwn'), r = b.getBoundingClientRect(), q = p.getBoundingClientRect(), cs = getComputedStyle(b); return { inside: r.left >= q.left - 1.5 && r.right <= q.right + 1.5 && r.top >= q.top - 1.5 && r.bottom <= q.bottom + 1.5, w: b.offsetWidth, bg: cs.backgroundColor, br: getComputedStyle(p).borderColor }; }")
         check(bx['inside'] and bx['w'] == 16 and bx['bg'] == 'rgb(229, 72, 77)', f'③ 「！」は 札の 中（はみ出さない：ゆっくり 大きく なる 動きの ぶん 1.5px まで）・16px の 赤い 丸 {bx}')
         shot(pg, 'v242_pill')
@@ -124,23 +124,23 @@ try:
             buys: [...n.querySelectorAll('.pnshop [data-pt=buy]')].map(b => b.dataset.id), pat: getComputedStyle(n.querySelector('.pnbd'), '::before').backgroundImage,
             cb: !!n.querySelector('.pncb .pnptn'), go: t('.pngo'), close: t('[data-pn=close]') }; }""")
         P_ = pg.evaluate("() => ({ packs: TengelPoints.PACKS, subs: TengelPoints.SUBS })")
-        check(o1['note'] and not o1['pts'] and o1['mson'] and o1['on'] and info['z'] == 72, f'③ 「！」の 札を 押す → ポイントの お知らせ（ポイントの 窓では ない・後ろは 動かない）{o1}')
-        check(info['h2'] == ['お世話をして ポイント大量ゲットを 目指そう！'] and 'TENGERカードバトルの 連続勝利でも ポイントは 貰えるぞ！' in info['h3'] and info['sec'] == ['トレーニングセンター', 'TENGERカードバトル', 'ポイントを 購入']
-              and info['go'] == ['🐴 トレーニングセンターを 開く', '🃏 TENGERカードバトルを 開く'] and 'ルーレットチャンス' in info['txt'] and 'チケット扉' in info['txt'] and 'ポイント特化ゾーン' in info['txt']
-              and '最大 20,000P' in info['txt'] and '最大 25,000P' in info['txt'] and '壁紙チケット か 7,000P' in info['txt'] and '4連勝で 400P' in info['txt'] and '7連勝から 1勝ごとに 300P' in info['txt'],
-              f'③ お知らせの 中身：見出し・トレーニングセンター（ルーレット・チケット扉・特化ゾーン）・カードバトル（連勝の ポイント）・ポイントを 購入 {info["h3"]}')
-        check('切ったよ' not in info['txt'] and 'お知らせは' not in info['txt'] and '今 1,000P' not in info['txt'], '③ 00:50 の 赤四角の 文（2,500P を 切ったよ・今の ポイント・お知らせは …）は 出ない')
+        check(o1['note'] and not o1['pts'] and o1['mson'] and o1['on'] and info['z'] == 72, f'③ 「！」の 札を 押す → ポイントのお知らせ（ポイントの 窓ではない・後ろは 動かない）{o1}')
+        check(info['h2'] == ['お世話をしてポイント大量ゲットを目指そう！'] and 'TENGERカードバトルの連続勝利でもポイントは貰えるぞ！' in info['h3'] and info['sec'] == ['トレーニングセンター', 'TENGERカードバトル', 'ポイントを購入']
+              and info['go'] == ['🐴 トレーニングセンターを開く', '🃏 TENGERカードバトルを開く'] and 'ルーレットチャンス' in info['txt'] and 'チケット扉' in info['txt'] and 'ポイント特化ゾーン' in info['txt']
+              and '最大 20,000P' in info['txt'] and '最大 25,000P' in info['txt'] and '壁紙チケットか7,000P' in info['txt'] and '4連勝で400P' in info['txt'] and '7連勝から1勝ごとに300P' in info['txt'],
+              f'③ お知らせの 中身：見出し・トレーニングセンター（ルーレット・チケット扉・特化ゾーン）・カードバトル（連勝のポイント）・ポイントを購入 {info["h3"]}')
+        check('切ったよ' not in info['txt'] and 'お知らせは' not in info['txt'] and '今 1,000P' not in info['txt'], '③ 00:50の 赤四角の 文（2,500Pを切ったよ・今の ポイント・お知らせは …）は 出ない')
         check('Hiragino Sans' in info['ff'] and info['bg'] == 'rgb(10, 27, 34)' and 'repeating-linear-gradient' in info['pat'] and 'radial-gradient' in info['pat'],
               f'③ 説明書と 同じ 色と 模様（濃い 青緑の 台紙 #0a1b22・青緑の 光と 金の 細い たての 線）・字は 端末の 字 {info["ff"][:40]} {info["bg"]} {info["pat"][:30]}')
-        check(info['buys'] == P_['packs'] + P_['subs'], f'③ ポイントを 購入：パック {len(P_["packs"])}・サブスク {len(P_["subs"])} の 買う ボタン（ポイントの 窓と 同じ 商品）')
+        check(info['buys'] == P_['packs'] + P_['subs'], f'③ ポイントを購入：パック {len(P_["packs"])}・サブスク {len(P_["subs"])} の 買う ボタン（ポイントの 窓と 同じ 商品）')
         if HAVE_TC: check(info['rt'] == '1' and all(info['imgs']), f'③ 絵：ルーレット（神様馬の 台紙に 盤を 描く）・チケット扉・特化ゾーンの 絵が 出る {info["rt"]} {info["imgs"]}')
-        else: check(info['rt'] in ('none', '1'), '③ 絵が ない（CI と 同じ）ときも 開ける（絵文字と 字）')
-        check(info['cb'] and 'nx' in (info['act'] or ''), f'③ カードバトルの 勝ちの 絵（「あなたの 勝ち！」・連勝の ポイントの 札）・開いたら ✕ に フォーカス {info["act"]}')
+        else: check(info['rt'] in ('none', '1'), '③ 絵が ない（CI と同じ）ときも 開ける（絵文字と 字）')
+        check(info['cb'] and 'nx' in (info['act'] or ''), f'③ カードバトルの 勝ちの 絵（「あなたの勝ち！」・連勝のポイントの 札）・開いたら ✕ に フォーカス {info["act"]}')
         shot(pg, 'v242_note'); shot(pg, 'v242_note_full', True)
         # 盤の 数（10000P・20000P）：盤の まん中あたりの 字の 色（白っぽい 字が ある）
         if HAVE_TC:
             px = pg.evaluate("""() => { const cv = document.querySelector('#ptNote .pnrt canvas'), g = cv.getContext('2d'), d = g.getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) n++; return n / (cv.width * cv.height); }""")
-            check(px > 0.5, f'③ ルーレットの 絵は 描けて いる（色の ある 所 {px:.2f}）')
+            check(px > 0.5, f'③ ルーレットの 絵は 描けている（色の ある 所 {px:.2f}）')
         # 買う → アプリへ iap の buy・知らせ（toast）は お知らせの 上
         pg.evaluate("() => { window.__pm.length = 0; }")
         pg.locator('#ptNote .pnshop [data-pt=buy]').first.click(); pg.wait_for_timeout(900)
@@ -150,7 +150,7 @@ try:
         # 閉じる（✕ でも 下の ボタンでも）→ 札に フォーカス・後ろが 動く
         pg.locator('#ptNote .pnfoot [data-pn=close]').click(); pg.wait_for_timeout(300); o2 = pg.evaluate(OV); f2 = pg.evaluate("() => document.activeElement && document.activeElement.id")
         pg.click('#ptsPill'); pg.wait_for_timeout(400); pg.keyboard.press('Escape'); pg.wait_for_timeout(300); o3 = pg.evaluate(OV)
-        check(not o2['note'] and not o2['mson'] and not o2['on'] and f2 == 'ptsPill' and not o3['note'], f'③ 「閉じる」・Esc で 閉じる・札に フォーカスが もどる・後ろが 動く {o2} {f2}')
+        check(not o2['note'] and not o2['mson'] and not o2['on'] and f2 == 'ptsPill' and not o3['note'], f'③ 「閉じる」・Esc で閉じる・札に フォーカスが もどる・後ろが 動く {o2} {f2}')
         # ポイントの 詳細・履歴 → ポイントの 窓
         pg.click('#ptsPill'); pg.wait_for_timeout(400); pg.locator('#ptNote [data-pn=pts]').click(); pg.wait_for_timeout(500); o4 = pg.evaluate(OV)
         pg.evaluate("() => TengelWallet.closePoints()"); pg.wait_for_timeout(200)
@@ -160,7 +160,7 @@ try:
         pg.click('#ptsPill'); pg.wait_for_timeout(400); pg.locator('#ptNote [data-pn=cb]').click(); pg.wait_for_timeout(300); o6 = pg.evaluate(OV)
         go = pg.evaluate("() => { window.TCOpen = window.__orig[0]; TengelCB.open = window.__orig[1]; return window.__go; }")
         check(o4['pts'] and not o4['note'] and not o5['note'] and not o6['note'] and go == ['tc', 'cb'],
-              f'③ 下の ボタン：ポイントの 詳細・履歴 → ポイントの 窓・トレーニングセンター／カードバトルを 開く（お知らせは 閉じる）{go}')
+              f'③ 下のボタン：ポイントの詳細・履歴 → ポイントの 窓・トレーニングセンター／カードバトルを開く（お知らせは 閉じる）{go}')
         # ほかの「ポイントを買う」（data-gopt=points）は「！」が あっても ポイントの 窓
         pg.evaluate("() => { const b = document.createElement('button'); b.id = 'xbuy'; b.setAttribute('data-gopt', 'points'); b.textContent = 'ポイントを買う'; b.style.cssText = 'position:fixed;left:10px;top:300px;z-index:40'; document.body.appendChild(b); }")
         pg.click('#xbuy'); pg.wait_for_timeout(400); o7 = pg.evaluate(OV); pg.evaluate("() => { TengelWallet.closePoints(); document.getElementById('xbuy').remove(); }")
@@ -207,7 +207,7 @@ try:
                 # 第4.244版：テロップは 着せ替えの 名前の 札と 同じ 高さ（上と 下が そろう）・作戦会議の 札の 下の ふちに 少し 重なる（名前の 札が カプセルに 重なるのと 同じ）
                 check(L['txt'] == 'やりたいレースを予約！' and L['dk'] and L['par'] and not L['hid'] and all(L['same']) and abs(mid) <= 1 and abs(L['rv'][1] - L['kl'][1]) <= 0.6 and abs(L['rv'][3] - L['kl'][3]) <= 0.6
                       and 0 < ink[3] - L['rv'][1] <= 3 and not lap(L['rv'], L['kise']) and L['rv'][3] <= L['hd'][3] - 1 and h1 - h0 <= 1,
-                      f'④ iPhone：上の 帯の 中・作戦会議の 札の すぐ 下（まん中 ずれ {mid:.1f}・札に 重なる {ink[3] - L["rv"][1]:.1f}px）・着せ替えの 名前の 札と 同じ 高さ（上 {L["rv"][1] - L["kl"][1]:+.1f}・下 {L["rv"][3] - L["kl"][3]:+.1f}）・同じ 字・色・帯の 高さ ＋{h1 - h0:.1f}px {L["rv"]}')
+                      f'④ iPhone：上の帯の 中・作戦会議の 札の すぐ 下（まん中 ずれ {mid:.1f}・札に 重なる {ink[3] - L["rv"][1]:.1f}px）・着せ替えの 名前の 札と 同じ 高さ（上 {L["rv"][1] - L["kl"][1]:+.1f}・下 {L["rv"][3] - L["kl"][3]:+.1f}）・同じ 字・色・帯の 高さ ＋{h1 - h0:.1f}px {L["rv"]}')
             else:
                 fc = pg.evaluate("() => { const c = document.getElementById('fabCol'); return c && !c.classList.contains('rw') ? c.getBoundingClientRect().top : null; }")
                 check(not L['dk'] and not L['hid'] and L['rv'][1] >= ink[3] + 1 and L['kise'][1] >= L['rv'][3] + 2 and abs((L['rv'][0] + L['rv'][2]) / 2 - (ink[0] + ink[2]) / 2) <= 1
@@ -216,14 +216,14 @@ try:
             shot(pg, f'v242_rv_{tag}')
             pg.click('#rvBtn'); pg.wait_for_function("() => { const p = document.querySelector('#tcPlan'); return p && getComputedStyle(p).display !== 'none'; }", timeout=60000); pg.wait_for_timeout(800)
             pl = pg.evaluate("() => { const p = document.querySelector('#tcPlan'); return { t: p.innerText.slice(0, 80), file: !!p.querySelector('[data-p=file]'), save: !!p.querySelector('[data-a=save],[data-k=save]') }; }")
-            check('レースを予約' in pl['t'] and pl['file'], f'④ {tag}：押すと 作戦会議の「レースを予約」の 入力が すぐ 開く {pl["t"][:30]!r}')
+            check('レースを予約' in pl['t'] and pl['file'], f'④ {tag}：押すと作戦会議の「レースを予約」の 入力が すぐ開く {pl["t"][:30]!r}')
             shot(pg, f'v242_rv_{tag}_plan')
             check(not e4, f'④ {tag}：エラー なし {e4[:2]}')
             c.close()
 
         # ===== ①② トレーニングセンター：牧場の 名前・音 =====
         if not HAVE_TC:
-            print('※ トレーニングセンターの 絵が ない ので、トレーニングセンターの 確かめは しない')
+            print('※ トレーニングセンターの 絵が ないので、トレーニングセンターの 確かめは しない')
         else:
             c = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True)
             c.add_init_script(FAKE); c.add_init_script(HOOK)
@@ -240,8 +240,8 @@ try:
             pg.evaluate("() => TCApp._snd.ac.resume()"); pg.wait_for_timeout(700)
             r3 = pg.evaluate("(n0) => { const rs = window.__ramps.slice(n0); return rs.map(r => [Math.round(r[1] * 100) / 100, Math.round((r[2] - TCApp._snd.ac.currentTime) * 100) / 100]); }", n0)
             s3 = pg.evaluate("() => window.__starts")
-            check(s1 == 1 and s2 == 0 and st2 == 'suspended', f'② 出口が 動いて いる → 効果音 鳴る（{s1}）・止まって いる（{st2}）→ 鳴らさない（{s2}：あとで まとめて 鳴らない）')
-            check(any(v == 1 for v, _ in r3), f'② 止まって いた 出口が 動き出したら 大きさ 0 → 1（0.4秒）{r3[:3]}')
+            check(s1 == 1 and s2 == 0 and st2 == 'suspended', f'② 出口が 動いている → 効果音 鳴る（{s1}）・止まっている（{st2}）→ 鳴らさない（{s2}：あとで まとめて 鳴らない）')
+            check(any(v == 1 for v, _ in r3), f'② 止まっていた 出口が 動き出したら 大きさ 0 → 1（0.4秒）{r3[:3]}')
             # 牧場の 名前の 窓：看板を 押した 音は 鳴る・窓の 間は 鳴らさない・閉じたら 鳴る
             k0 = pg.evaluate("() => window.__starts")
             pg.locator('#tcOv .tcnm').click(); pg.wait_for_timeout(700)
@@ -265,10 +265,10 @@ st = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read(); 
 check("step(R, 'ptNote'" in st and st.index("step(R, 'fabHide'") < st.index("step(R, 'ptNote'") < st.index("step(R, 'manualOv'") and "await mark('rv-btn');" in st and "await mark('pt-note');" in st and "await mark('pt-note-shop');" in st
       and ' rec numpad w5-edit rv-btn pt-note pt-note-shop ' in rs and rs.index(' pt-note-shop ') < rs.index(' manual-ov ')      # 第4.243版：あいだに 使い方の 印（help-judge・help-plan・help-drop）
       and 'pt note: $(python3 -c "$PTNPY"' in rs and 'pt note (ipad): $(python3 -c "$PTNPY"' in rs,
-      '⑤ selftest.js の ptNote（fabHide と 説明書の あいだ・印 rv-btn → pt-note → pt-note-shop）・run.sh の PTNPY の 行（iPhone・iPad）・P1 の 印の 順')
+      '⑤ selftest.js の ptNote（fabHide と説明書の あいだ・印 rv-btn → pt-note → pt-note-shop）・run.sh の PTNPY の 行（iPhone・iPad）・P1 の 印の 順')
 pya = re.search(r"\nPTNPY='\n(.*?)\n'\n", rs, re.S).group(1)
 good = {'ptNote': {'api': True, 'rv': [138, 125, 255, 143], 'plan': [133, 85, 256, 134], 'kise': [263, 92, 373, 143], 'kl': [266, 125, 370, 143], 'pk': '1.041', 'hd': [0, 0, 402, 157], 'rvTxt': 'やりたいレースを予約！', 'rvDk': True, 'rvSame': True,
-                   'open': True, 'z': 72, 'ff': '"Hiragino Sans", "Hiragino Kaku Gothic', 'h2': 'お世話をして ポイント大量ゲットを 目指そう！', 'secs': ['トレーニングセンター', 'TENGERカードバトル', 'ポイントを 購入'],
+                   'open': True, 'z': 72, 'ff': '"Hiragino Sans", "Hiragino Kaku Gothic', 'h2': 'お世話をしてポイント大量ゲットを目指そう！', 'secs': ['トレーニングセンター', 'TENGERカードバトル', 'ポイントを購入'],
                    'buys': 7, 'rt': 'none', 'closed': True}}
 tmp = os.path.join(W, 't4', '_ptnpy.json'); os.makedirs(os.path.dirname(tmp), exist_ok=True)
 def runpy(d):

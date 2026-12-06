@@ -3,7 +3,7 @@
 #   壁紙：判定タブの画面ぜんぶ（390×844）を写す（16.6 の「画面の10%」と同じ物差し。上の絵は画面の約19%）。KS_CLIP=bnr なら上の絵（390×160）だけを写す（上の絵の中の割合＝きびしめ）。
 #        動きは CSS のアニメーションだけなので Web Animations API で止めて 1/60秒ずつ進める。
 #        「ときどき」の動き（花火の一斉・ナイターのゴール・夕焼けの日没 など）も拾えるように、0秒・8秒・19秒から 2秒ずつ（3つの窓）
-#   的中ボタン：PUSHの画面 1秒 → タップ → 押したあと 1.5秒（はじけるかけら・光の筋・ボード）。画面ぜんぶを写す
+#   的中ボタン：PUSHの画面 1秒 → タップ → 押したあと1.5秒（はじけるかけら・光の筋・ボード）。画面ぜんぶを写す
 #   絵（ios/kisekae_blobs/）が手元にあれば入れて数える（なければ絵なしで数える）
 #   第4.148版：PUSHボタンの 絵（ios/push_assets/pb_<id>.webp）が 手元に あれば 入れて 数える（絵の PUSH：うしろの 光は 2.2秒で 1回り・光の すじは 3.2秒に 1回 なので、PUSH の 画面を 4秒ぶん 写す。「いつもの」も 絵が ある ので 数える）
 import os, shutil, subprocess, sys, time
@@ -96,7 +96,7 @@ try:
                 if not ok: fails.append(tid + ' push: ' + (err if err else bad))
                 if PIC:      # 第4.148版：PUSH の 画面（押す 前の 4秒：絵の うしろの 光・光の すじ・テーマの ゆれ）も 数える
                     ok0, bad0, worst0, err0 = count(d, 0, 0, tap - 1)
-                    print(('  ✅ ' if ok0 else '  ❌ ') + f'{tid} 絵の PUSH の 画面（押す 前 {tap}コマ）… {bad0}／{worst0}')
+                    print(('  ✅ ' if ok0 else '  ❌ ') + f'{tid} 絵の PUSHの画面（押す 前 {tap}コマ）… {bad0}／{worst0}')
                     if not ok0: fails.append(tid + ' push screen: ' + (err0 if err0 else bad0))
         if errs: print('  ⚠️ ページのエラー:', errs[:5]); fails.append('pageerror')
         b.close()

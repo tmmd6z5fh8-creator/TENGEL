@@ -125,11 +125,11 @@ def row_ok(q):
 
 
 def dock_ok(q):
-    """⑥ 上の 帯の 3段目：作戦会議は 結果待ちの 下・着せ替えは ミッションの 下（まん中を そろえる・大きさ k＝ min(1, 結果待ち・ミッションの 幅 ÷ 110)）・
-       テンゲルデータの 札は ロゴの 下（左と 幅を ロゴに そろえる・2段目の 高さの まん中）・ほかの ものに 重ならない・帯の 中・押せる：(ok, くわしく)"""
+    """⑥ 上の帯の 3段目：作戦会議は 結果待ちの 下・着せ替えは ミッションの 下（まん中を そろえる・大きさ k＝ min(1, 結果待ち・ミッションの 幅 ÷ 110)）・
+       テンゲルデータの札は ロゴの 下（左と 幅を ロゴに そろえる・2段目の 高さの まん中）・ほかの ものに 重ならない・帯の 中・押せる：(ok, くわしく)"""
     if not q or not q['btn'] or not q['kise']: return False, 'ない'
     kd = dict(q['kids']); rv, ms, dp = kd.get('rsvBtn'), kd.get('msBtn'), kd.get('dbpill')
-    if not rv or not ms or not dp: return False, f'結果待ち {rv}・ミッション {ms}・データの 札 {dp}'
+    if not rv or not ms or not dp: return False, f'結果待ち {rv}・ミッション {ms}・データの札 {dp}'
     k = q['sc'][0]; l, t = q['btn'][0], q['btn'][1]; pk = q.get('pk') or k      # 第4.244版：作戦会議の 絵は --pk 倍
     p = [l + PW * pk * INK[0], t + PH * pk * INK[1], l + PW * pk * INK[2], t + PH * pk * INK[3]]
     c, kl = q['kise']; box = [min(c[0], kl[0]), c[1], max(c[2], kl[2]), max(c[3], kl[3])]
@@ -159,7 +159,7 @@ try:
         print('■ 丸い ボタン：下の タブの すぐ 上に 横 1列（①②③）')
         q = pg.evaluate(ROW); ok, d = row_ok(q)
         check(ok, f'幅 402：左から トレーニングセンター → 推し馬 → TENGERカードバトル → 思い出フィギュア・4つで 等分・丸 {d["fd"]}px（1つ ぶんの 幅の 80%）・下の タブから {d["low"]}px・'
-                  f'名前の 札は 4つとも 同じ 大きさ（幅 {d["lab"]}）・推し馬は 字を 大きく（{q["lfs"][1]}px・ほかは {q["lfs"][0]}px）・うしろの 地 なし（{q["before"]}）')
+                  f'名前の 札は 4つとも同じ 大きさ（幅 {d["lab"]}）・推し馬は 字を 大きく（{q["lfs"][1]}px・ほかは {q["lfs"][0]}px）・うしろの 地 なし（{q["before"]}）')
         shot(pg, 'v230_judge_top')
         # ② すきまを 押すと うしろの 中身に 届く・丸と 名前の 札は ボタン
         th = pg.evaluate("""() => { const col = document.getElementById('fabCol'), ks = [...col.children].sort((a, b) => getComputedStyle(a).order - getComputedStyle(b).order), out = [];
@@ -180,14 +180,14 @@ try:
         ok4 = q['mini'] is not None and abs(q['mini'][3] - (q['col'][1] - 6)) <= 1 and q['miniOver'] == 0 and all(m[1] >= q['mini'][3] - 0.5 for m in q['marks'])
         check(ok4, f'判定の 帯（判定へ↓）は 列の すぐ 上（帯の 下 {q["mini"] and q["mini"][3]}・列の 上 {q["col"][1]}・--fabt {q["fabt"]}）・字は 全部 見える（はみ出し {q["miniOver"]}）・丸の 右上の 札にも かからない')
         want_pb = q['vh'] - q['col'][1] + 6 + 2 + 40 + 6
-        check(abs(q['pb'] - want_pb) <= 1.5, f'main の 下の 余白 {q["pb"]}px ＝ 列の 上から 下まで ＋ 判定の 帯（{round(want_pb, 1)}）')
+        check(abs(q['pb'] - want_pb) <= 1.5, f'main の下の 余白 {q["pb"]}px ＝ 列の 上から 下まで ＋ 判定の 帯（{round(want_pb, 1)}）')
         pg.evaluate("() => window.scrollTo(0, 1e7)"); pg.wait_for_timeout(700)
         end = pg.evaluate("""() => { const v = [...document.querySelectorAll('main > .view')].find(x => !x.hidden), kids = [...v.children].filter(e => e.getBoundingClientRect().height > 0), m = document.getElementById('minibar'), h = m.hidden;
           m.hidden = false; const mt = m.getBoundingClientRect().top; m.hidden = h; return { last: kids[kids.length - 1].getBoundingClientRect().bottom, mt, atEnd: Math.abs(scrollY + innerHeight - document.documentElement.scrollHeight) < 2 }; }""")
         check(end['atEnd'] and end['last'] <= end['mt'] + 0.5, f'いちばん 下まで 動かすと 最後の 中身（下 {round(end["last"], 1)}）は 判定の 帯（上 {round(end["mt"], 1)}）の 上まで 上がる')
         shot(pg, 'v230_judge_bottom')
         pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(400)
-        pg.evaluate("() => { const t = document.getElementById('toast'); t.textContent = 'テストの お知らせ'; t.hidden = false; }"); pg.wait_for_timeout(300)
+        pg.evaluate("() => { const t = document.getElementById('toast'); t.textContent = 'テストのお知らせ'; t.hidden = false; }"); pg.wait_for_timeout(300)
         ts = pg.evaluate("() => { const t = document.getElementById('toast').getBoundingClientRect(), c = document.getElementById('fabCol').getBoundingClientRect(), m = document.getElementById('minibar'); return [t.bottom, c.top, m.hidden ? null : m.getBoundingClientRect().top]; }")
         pg.evaluate("() => { document.getElementById('toast').hidden = true; }")
         check(ts[0] <= ts[1] - 6 - 40, f'お知らせ（下 {round(ts[0], 1)}）は 列（上 {round(ts[1], 1)}）と 判定の 帯の 上')
@@ -197,7 +197,7 @@ try:
         check(ok, f'3段目：作戦会議（結果待ちと まん中の ずれ {d6.get("pmid") if isinstance(d6, dict) else d6}）・着せ替え（ミッションと まん中の ずれ {d6.get("kmid") if isinstance(d6, dict) else "-"}・'
                   f'2段目の 下から {d6.get("under") if isinstance(d6, dict) else "-"}）・大きさ {d6.get("k") if isinstance(d6, dict) else "-"} 倍（＝{d6.get("want") if isinstance(d6, dict) else "-"}）・'
                   f'高さの まん中の ずれ {d6.get("cy") if isinstance(d6, dict) else "-"}・帯の 下まで {d6.get("hdr") if isinstance(d6, dict) else "-"}・ほかの ものに 重ならない（{d6.get("hits") if isinstance(d6, dict) else "-"}）・押せる')
-        check(ok and d6['db'][3] < 30, f'テンゲルデータの 札は ロゴの 下（左の ずれ {d6["db"][0]}・右は 結果待ちの 8px 手前（ずれ {d6["db"][1]}）・2段目と 高さの まん中の ずれ {d6["db"][2]}・1行：高さ {d6["db"][3]}）')
+        check(ok and d6['db'][3] < 30, f'テンゲルデータの札は ロゴの 下（左の ずれ {d6["db"][0]}・右は 結果待ちの 8px 手前（ずれ {d6["db"][1]}）・2段目と 高さの まん中の ずれ {d6["db"][2]}・1行：高さ {d6["db"][3]}）')
         base = (dq['btn'], dq['kise']); per = {}
         for tab in ('win5', 'rec', 'stats', 'set', 'judge'):
             pg.locator(f'.tabbar button[data-tab="{tab}"]').click(); pg.wait_for_timeout(450); pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(200)
@@ -213,7 +213,7 @@ try:
         r = pg.evaluate("() => { const r = document.querySelector('#kiseBtn .kisel').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); pg.touchscreen.tap(*r); pg.wait_for_timeout(900)
         ko = pg.evaluate("() => { const s = document.getElementById('setKisekae'), hd = document.querySelector('header').getBoundingClientRect(); return { tab: document.querySelector('.tabbar button[aria-selected=\"true\"]').dataset.tab, gap: s ? Math.round(s.getBoundingClientRect().top - hd.bottom) : null }; }")
         check(po == {'open': True, 'host': 'planHost', 'tab': 'rec'} and ko['tab'] == 'set' and ko['gap'] is not None and abs(ko['gap'] - 8) <= 2,
-              f'記録タブで 作戦会議を 押す → 記録タブの 上に 作戦会議（{po}）・着せ替えを 押す → 設定の「着せ替え」が 上の 帯の すぐ 下（{ko}）')
+              f'記録タブで 作戦会議を 押す → 記録タブの 上に 作戦会議（{po}）・着せ替えを 押す → 設定の「着せ替え」が 上の帯の すぐ 下（{ko}）')
         pg.locator('.tabbar button[data-tab="judge"]').click(); pg.wait_for_timeout(500)
         # ⑤ ページを 動かしても 同じ 所
         pos0 = pg.evaluate("() => { window.scrollTo(0, 0); return ['planBtn', 'kiseBtn', 'tcFab', 'figFab'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.top].map(v => Math.round(v * 10) / 10); }); }")
@@ -235,7 +235,7 @@ try:
                 if tid == 'news': shot(pg, 'v230_wall_news')
             check(all(isinstance(v, tuple) and v[0] for v in res.values()), f'ロゴの 大きさが ちがう 壁紙でも 置き直す（作戦会議は 結果待ちの 下・着せ替えは ミッションの 下・テンゲルデータは ロゴの 下）・重ならない（{res}）')
         else:
-            print('  （壁紙の 絵が ない ので とばす）')
+            print('  （壁紙の 絵が ないので とばす）')
 
         print('■ 画面の 幅（⑤）')
         sz = {}
@@ -262,7 +262,7 @@ try:
                 px.evaluate("() => { const b = [...document.querySelectorAll('.tabbar button[data-tab=rec], .tabs-top button[data-tab=rec]')].find(x => x.offsetParent); if (b) b.click(); }"); px.wait_for_timeout(500)
                 hid = px.evaluate("() => ['planBtn', 'kiseBtn'].map(i => document.getElementById(i).getBoundingClientRect().height === 0)")
                 o3 = fb['fixed'] and fb['corner'] and fb['kvis'] and hid == [True, True]; mode = f'前の 場所（判定タブ だけ：{fb}・{hid}）'
-            else: mode = f'上の 帯の 中（{d3["k"]} 倍）'
+            else: mode = f'上の帯の 中（{d3["k"]} 倍）'
             mid = (q3['col'][0] + q3['col'][2]) / 2
             low = (q3['tab'] - q3['col'][3]) if q3['tab'] is not None else (q3['vh'] - q3['col'][3])
             wide[vw] = (o3, mode, round(q3['col'][2] - q3['col'][0], 1), round(mid, 1), q3['fd'], round(low, 1))
@@ -271,7 +271,7 @@ try:
             if SHOT: px.screenshot(path=os.path.join(SHOT, f'v230_wide_{vw}.png'))
             cx.close()
         check(all(v[0] and v[6] and v[7] for v in wide.values()),
-              f'広い 画面：丸い ボタンの 列は まん中・幅 480px まで（下の タブが ない ときは 画面の 下から 10px）・作戦会議と 着せ替えは 上の 帯に 入れば 帯の 中／入らなければ 前の 場所（{wide}）')
+              f'広い 画面：丸い ボタンの 列は まん中・幅 480px まで（下の タブが ないときは 画面の 下から10px）・作戦会議と 着せ替えは 上の 帯に 入れば 帯の 中／入らなければ 前の 場所（{wide}）')
         b.close()
 finally:
     srv.terminate()

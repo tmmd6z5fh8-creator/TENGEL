@@ -19,7 +19,7 @@
   }
   function go(fn, opt) {
     if (fab) fab.disabled = true;
-    return load().then(function () { return window.FigApp[fn](opt || {}); }).catch(function () { note('思い出フィギュアを 読みこめなかったよ。もう一度 押してね'); }).then(function (r) { if (fab) fab.disabled = false; return r; });
+    return load().then(function () { return window.FigApp[fn](opt || {}); }).catch(function () { note('思い出フィギュアを読みこめなかったよ。もう一度押してね'); }).then(function (r) { if (fab) fab.disabled = false; return r; });
   }
   window.TengelFig = {
     booth: function (opt) { return go('booth', opt); },
@@ -36,7 +36,7 @@
   function locked() { var F = FT(); return !!F && !F.has('fig'); }
   function paint() {
     if (!fab) return; var F = FT(), lk = locked(); if (F) F.lock(fab, lk);
-    var a = lk ? '思い出フィギュア（まだ 使えないよ：思い出の レースを 1回 記録すると 解放。押すと 説明）' : '思い出フィギュア（押すと フィギュアブースを 開くよ）';
+    var a = lk ? '思い出フィギュア（まだ使えないよ：思い出のレースを1回記録すると解放。押すと説明）' : '思い出フィギュア（押すとフィギュアブースを開くよ）';
     if (fab.getAttribute('aria-label') !== a) fab.setAttribute('aria-label', a);
   }
   function had() {      // 前から 使って いる：思い出の レースが ある・フィギュアを 作った ことが ある
@@ -52,7 +52,7 @@
   }
   function boot() {
     if (document.getElementById('figFab') || !window.TengelFab) return;
-    fab = window.TengelFab.add({ id: 'figFab', order: 3, name: ['思い出', 'フィギュア'], aria: '思い出フィギュア（押すと フィギュアブースを 開くよ）', img: 'fg_icon.webp', fb: ['思い出', '#1B1F4A', '#E2B33C', '#FFE6A0'],
+    fab = window.TengelFab.add({ id: 'figFab', order: 3, name: ['思い出', 'フィギュア'], aria: '思い出フィギュア（押すとフィギュアブースを開くよ）', img: 'fg_icon.webp', fb: ['思い出', '#1B1F4A', '#E2B33C', '#FFE6A0'],
       tap: function () { if (locked()) { FT().ask('fig'); return; } window.TengelFig.booth(); } });      // 第4.252版：鍵の 間は 説明
     first();
     document.addEventListener('tengel:mem', first);          // 思い出の レースを 記録した（set）・記録を 読んだ（boot）

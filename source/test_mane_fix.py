@@ -35,19 +35,19 @@ spec = re.search(r"function horseSpec\(v?\) \{.*?\n  \}", app, re.S).group(0)   
 check("const HFIX = { 2: 'v2' };" in app and "name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`" in spec and "old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null" in spec
       and "const getMeta = n => fetch(AP(n + '.json')).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.json(); });" in app
       and "const meta = await getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); });" in app,
-      'アプリ：2段目の 大きさ（s2）だけ tc_horse_bk_<色>_s2v2.json を 読む（ほかの 大きさは 今までの 名前）・新しい 名前が ない ときは 前の 名前を 読む（馬が 出ない ことは ない）')
+      'アプリ：2段目の 大きさ（s2）だけ tc_horse_bk_<色>_s2v2.json を 読む（ほかの 大きさは 今までの 名前）・新しい 名前が ないときは 前の 名前を 読む（馬が 出ない ことは ない）')
 fa = set(GONE) | set(NEW) | {'tc_horse_bk_brown_s2.bin', 'tc_n_brown_s2.webp', 'tc_c_brown_s1.webp', 'tc_horse_bk_brown_s1.json', 'tc_c_madara_s3.webp', 'tc_horse_bk_madara_s3.json'}
 s1 = assets_dir.superseded('tc_assets', fa)
 s2 = assets_dir.superseded('tc_assets', fa - {'tc_c_madara_s2v2.webp'}); s3 = assets_dir.superseded('tc_assets', fa - {'tc_horse_bk_white_s2v2.json'}); s4 = assets_dir.superseded('tc_assets', fa - set(NEW))
 check(s1 == set(GONE) and s2 == set(GONE) - {'tc_c_madara_s2.webp', 'tc_horse_bk_madara_s2.json'} and s3 == set(GONE) - {'tc_c_white_s2.webp', 'tc_horse_bk_white_s2.json'} and s4 == set()
       and assets_dir.superseded('fig_assets', fa) == set(),
-      '前の 絵と 前の 名前（色ごとに 2つ・ぜんぶで 10こ）は アプリにも 軽い 版にも 入れない（新しい 絵と 名前が 2つ そろって いる 色 だけ。そろって いなければ 前の ものは 外さない）・形 .bin／法線の 絵／ほかの 大きさは 外さない')
+      '前の 絵と 前の 名前（色ごとに 2つ・ぜんぶで 10こ）は アプリにも 軽い 版にも 入れない（新しい 絵と 名前が 2つ そろっている 色 だけ。そろっていなければ 前の ものは 外さない）・形 .bin／法線の 絵／ほかの 大きさは 外さない')
 check("STAGE = 2" in tool and "COLORS = ('brown', 'black', 'white', 'hada', 'madara')" in tool and "SUF = 'v2'" in tool and 'BOX = ((0.05, 1.615, -0.21), (0.34, 1.85, 0.10))' in tool
       and 'WANT = dict(islands=112, tris=679)' in tool and 'T0, R0, RH, GROW, PAD = 0.15, 48.0, 70.0, 1, 3' in tool and "with open(p, 'xb') as fh:" in tool and "'wb'" not in tool
       and "lossless=True" in tool and "assert got == WANT" in tool and "'ふさの 面の そとが かわった'" in tool and 'kisekae/lite_assets.py' in tool,
       '道具（kisekae/tc/mane_fix.py）：2段目の 大きさ・5色・さいごの ふさの 箱と 数（島 112・三角 679：形が かわったら 止まる）・ふさの 面の そとが かわったら 止まる・にごらない 形で 書く・もう ある ファイルは 上書きしない（xb）')
 tracked = subprocess.run(['git', 'ls-files', 'ios/tc_assets', 'ios/lite'], cwd=W, capture_output=True, text=True).stdout.split()
-check(not tracked, '絵・形（ios/tc_assets・ios/lite）は リポジトリに 入って いない')
+check(not tracked, '絵・形（ios/tc_assets・ios/lite）は リポジトリに 入っていない')
 
 M = assets_dir.master('tc_assets')
 if not all(os.path.isfile(os.path.join(M, f)) for f in list(OLD) + NEW):
@@ -57,18 +57,18 @@ else:
     from PIL import Image
     import mane_fix as MF
     print('■ もとの 絵（マスター）')
-    check(all(md5(os.path.join(M, f)) == h for f, h in OLD.items()), '前の 11こ（色の 絵 5・名前 5・形 1）は 消して いない・1バイトも かわって いない')
+    check(all(md5(os.path.join(M, f)) == h for f, h in OLD.items()), '前の 11こ（色の 絵 5・名前 5・形 1）は 消していない・1バイトも かわっていない')
     ok = True
     for c in COLORS:
         a = json.load(open(os.path.join(M, f'tc_horse_bk_{c}_s2.json'), encoding='utf8')); b = json.load(open(os.path.join(M, f'tc_horse_bk_{c}_s2v2.json'), encoding='utf8'))
         a2 = dict(a); a2['tex'] = f'tc_c_{c}_s2v2.webp'; a2['bin'] = a.get('bin') or f'tc_horse_bk_{c}_s2.bin'
         ok = ok and b == a2 and b['bin'] == 'tc_horse_bk_brown_s2.bin' and b['ntex'] == a['ntex'] and a['tex'] == f'tc_c_{c}_s2.webp'
-    check(ok, '新しい 名前（tc_horse_bk_<色>_s2v2.json）は 絵の 名前 だけ ちがう（形は 5色とも 同じ tc_horse_bk_brown_s2.bin・法線の 絵・骨・ならびは 前と 同じ）')
+    check(ok, '新しい 名前（tc_horse_bk_<色>_s2v2.json）は 絵の 名前だけ ちがう（形は 5色とも同じ tc_horse_bk_brown_s2.bin・法線の 絵・骨・ならびは 前と 同じ）')
 
     print('■ 絵')
     P = MF.plan(M); info = P['info']
     check(info['islands'] == 112 and info['tris'] == 679 and 20000 < info['body'] < info['texels'] < 30000 and int(P['mask'].sum()) < 2048 * 2048 * 0.013,
-          f'さいごの ふさ：絵の 島 {info["islands"]}こ・三角 {info["tris"]}まい・絵の 上で {info["texels"]:,}点（うち 体の 色で ぬられて いた {info["body"]:,}点）＝絵 ぜんぶの {int(P["mask"].sum()) / 2048 / 2048 * 100:.1f}% だけ')
+          f'さいごの ふさ：絵の 島 {info["islands"]}こ・三角 {info["tris"]}まい・絵の 上で {info["texels"]:,}点（うち 体の 色で ぬられていた {info["body"]:,}点）＝絵 ぜんぶの {int(P["mask"].sum()) / 2048 / 2048 * 100:.1f}% だけ')
     same = True; inside = True; tone = True; rep = []
     for c in COLORS:
         old = np.asarray(Image.open(os.path.join(M, f'tc_c_{c}_s2.webp')).convert('RGB')); new = np.asarray(Image.open(os.path.join(M, f'tc_c_{c}_s2v2.webp')).convert('RGB'))
@@ -80,7 +80,7 @@ else:
         tone = tone and int(big.sum()) > 4000 and float(np.abs(after - mane).max()) < 6 and float(np.abs(before - mane).max()) > 24
         rep.append(f'{c} {int(ch.sum()):,}点')
     check(same, '道具で 作り直した 絵と 新しい 絵（tc_c_<色>_s2v2.webp）は 5色とも 1点も ちがわない（にごらない 形）')
-    check(inside, 'かわった 点は ぜんぶ さいごの ふさの 面の 中（ほかの 所は 1点も かわって いない）：' + '・'.join(rep))
+    check(inside, 'かわった 点は ぜんぶ さいごの ふさの 面の 中（ほかの 所は 1点も かわっていない）：' + '・'.join(rep))
     md_o = np.asarray(Image.open(os.path.join(M, 'tc_c_madara_s2.webp')).convert('RGB')).astype(int); md_n = np.asarray(Image.open(os.path.join(M, 'tc_c_madara_s2v2.webp')).convert('RGB')).astype(int)
     bigm = np.abs(md_o - md_n).max(2) > 24; vo, vn = float(md_o[bigm].max(1).mean()), float(md_n[bigm].max(1).mean())
     check(tone and vo > 150 and vn < 90, f'かわった 所の 色は その 色の 馬の たてがみの 色（ぶち：明るさ {vo:.0f} の 白・オレンジ → {vn:.0f} の こい 茶）')
@@ -88,13 +88,13 @@ else:
     print('■ 軽い 版（アプリに 入る もの）')
     L = assets_dir.lite('tc_assets')
     if not os.path.isdir(L):
-        print('（飛ばす：ios/lite/tc_assets が ない）')
+        print('（飛ばす：ios/lite/tc_assets がない）')
     else:
         lf = set(os.listdir(L))
         ok = all(f in lf for f in NEW) and not any(f in lf for f in GONE) and 'tc_horse_bk_brown_s2.bin' in lf and 'tc_n_brown_s2.webp' in lf and not assets_dir.stale('tc_assets')
         ok = ok and all(open(os.path.join(L, f), 'rb').read() == open(os.path.join(M, f), 'rb').read() for f in NEW if f.endswith('.json'))
         ok = ok and all(Image.open(os.path.join(L, f)).size == (2048, 2048) for f in NEW if f.endswith('.webp'))
-        check(ok, '新しい 絵と 名前（10こ）だけ（前の 10こは ない）・名前は もとと 同じ 中身・絵は 2048×2048 の まま・形と 法線の 絵は 今までの もの')
+        check(ok, '新しい 絵と 名前（10こ）だけ（前の 10こは ない）・名前は もとと 同じ 中身・絵は 2048×2048 のまま・形と 法線の 絵は 今までの もの')
 
 print('✅ ぜんぶ OK' if not fails else f'❌ {len(fails)}こ 失敗')
 sys.exit(1 if fails else 0)

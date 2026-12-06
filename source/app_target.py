@@ -18,13 +18,13 @@ FORBIDDEN = ['大井', '船橋', '川崎', '浦和', '門別', '盛岡', '水沢
 
 
 def norm_venue(s):
-    """開催場の名前をそろえる（全角・半角・空白・「競馬場」「競馬」をそろえる）。JSの T.vnorm() と同じ"""
+    """開催場の名前をそろえる（全角・半角・空白・「競馬場」「競馬」をそろえる）。JSのT.vnorm() と同じ"""
     s = re.sub(r'\s', '', unicodedata.normalize('NFKC', str(s or '')))
     return re.sub(r'(競馬場|競馬)$', '', s)
 
 
 def fnv(s):
-    """開催場の名前の「しるし」（名前そのものはアプリに入れない）。JSの T.vhash() と同じ（FNV-1a 32bit・文字ごと）"""
+    """開催場の名前の「しるし」（名前そのものはアプリに入れない）。JSのT.vhash() と同じ（FNV-1a 32bit・文字ごと）"""
     h = 0x811c9dc5
     for ch in norm_venue(s):
         h ^= ord(ch); h = (h * 0x01000193) & 0xffffffff
@@ -32,7 +32,7 @@ def fnv(s):
 
 
 def mother(rows):
-    """アプリに入れるマザーデータ（1つ目）：開催場の名前を消して、id の 'oi' を 'm1' に。開催場は「しるし」だけ返す"""
+    """アプリに入れるマザーデータ（1つ目）：開催場の名前を消して、idの 'oi' を 'm1' に。開催場は「しるし」だけ返す"""
     venues = sorted({r.get('venue') or '' for r in rows} - {''})
     out = []
     for r in rows:
@@ -53,7 +53,7 @@ def strip_js_comments(src):
 
 
 def _scan(src, i, in_expr):
-    """src[i:] を読んで、コメントを除いた部分を返す。in_expr＝テンプレートの ${ } の中（対応する } で止まる）"""
+    """src[i:] を読んで、コメントを除いた部分を返す。in_expr＝テンプレートの${ }の中（対応する }で止まる）"""
     out, n, depth, last, word = [], len(src), 0, '', ''
     while i < n:
         c = src[i]
@@ -127,12 +127,12 @@ def _scan(src, i, in_expr):
 
 
 def strip_web_only(text):
-    """Web版だけの部分（/*@web-only*/ 〜 /*@/web-only*/：APIキーで Claude に読ませる画像の読み取りなど）を、App Store版からまるごと消す"""
+    """Web版だけの部分（/*@web-only*/ 〜 /*@/web-only*/：APIキーでClaudeに読ませる画像の読み取りなど）を、App Store版からまるごと消す"""
     out, n = re.subn(r'/\*@web-only\*/[\s\S]*?/\*@/web-only\*/', '', text)
     if n != WEB_ONLY_BLOCKS:
         raise SystemExit(f'App Store版：Web版だけの部分（@web-only）の数がちがうよ（{WEB_ONLY_BLOCKS}のはずが{n}）')
     if '@web-only' in out:
-        raise SystemExit('App Store版：@web-only の印が閉じていないよ')
+        raise SystemExit('App Store版：@web-onlyの印が閉じていないよ')
     return out
 
 
@@ -140,7 +140,7 @@ WEB_ONLY_BLOCKS = 4   # pwa_shim.js（Claude での読み取り）・pwa_ui.js�
 
 
 def strip_page_comments(html):
-    """ページの <script> と <style> と HTML のコメントを消す（script・style の中の文字はHTMLのコメントとして扱わない）"""
+    """ページの <script> と <style> とHTMLのコメントを消す（script・styleの中の文字はHTMLのコメントとして扱わない）"""
     parts, pos = [], 0
     for m in re.finditer(r'(<(script|style)[^>]*>)([\s\S]*?)(</\2>)', html):
         parts.append(re.sub(r'<!--[\s\S]*?-->', '', html[pos:m.start()]))
@@ -157,12 +157,12 @@ def check_clean(text, what):
         for m in re.finditer(re.escape(w), text):
             bad.append(f'「{w}」… {text[max(0, m.start() - 50):m.end() + 40]!r}')
     if bad:
-        raise SystemExit(f'App Store版の{what}に、出さない言葉が {len(bad)} か所残っているよ：\n' + '\n'.join(bad[:80]))
+        raise SystemExit(f'App Store版の{what}に、出さない言葉が{len(bad)}か所残っているよ：\n' + '\n'.join(bad[:80]))
 
 
 def apply(text, table, what):
     """(前, 後, 数) の表で置きかえる。数＝前の文字がちょうどいくつあるはずか（ちがったら止める＝元のプログラムが変わったら気づく）。
-    前が re.compile されたものなら正規表現で置きかえる。APP_TARGET_REPORT=1 のときは、止めずに全部の食い違いを出す（直すとき用）"""
+    前がre.compileされたものなら正規表現で置きかえる。APP_TARGET_REPORT=1のときは、止めずに全部の食い違いを出す（直すとき用）"""
     report = os.environ.get('APP_TARGET_REPORT') == '1'; bad = []
     for a, b, k in table:
         if hasattr(a, 'sub'):
@@ -233,7 +233,7 @@ INDEX = [
     # 記録・収支：開催場は入れたものだけ。【参考判定】は保存したときの判定で決める
     ("${(b.venue && b.venue !== '大井') ? esc(b.venue) + '（参考）' : ''}", "${(b.venue && (b.snap || {}).isOi === false) ? esc(b.venue) + '（参考）' : ''}", 1),
     ("venue: b.venue || '大井', date: b.date", "venue: b.venue || '', date: b.date", 1),
-    ("${dlabel(b.date)} ${b.venue || '大井'}${b.r}R を開いたよ", "${dlabel(b.date)} ${b.venue ? b.venue + ' ' : ''}${b.r}R を開いたよ", 1),
+    ("${dlabel(b.date)} ${b.venue || '大井'}${b.r}Rを開いたよ", "${dlabel(b.date)} ${b.venue ? b.venue + ' ' : ''}${b.r}Rを開いたよ", 1),
     ("b.date.replace(/-/g, '/'), b.venue || '大井', b.r,", "b.date.replace(/-/g, '/'), b.venue || '', b.r,", 1),
     ("const others = list.filter(b => b.venue && b.venue !== '大井');\n  if (others.length) h += row('うち大井以外（参考）', others);",
      "const others = list.filter(b => (b.snap || {}).isOi === false);\n  if (others.length) h += row('うち参考判定のレース', others);", 1),
@@ -307,7 +307,7 @@ KANJI_INDEX = [      # 長い 言い回しから 順に かける
     ('sion}（いまの版が最', 'sion}（今の版が最', 1),
     ('のデータは「ひとつ前のデ', 'のデータは「1つ前のデ', 1),
     ('（発走時刻の1分後をすぎている', '（発走時刻の1分後を過ぎている', 1),      # 第4.259版：発走時刻の 1分後 まで 予約できる（src.html の ocrNote）
-    ('art} をすぎている', 'art} を過ぎている', 1),
+    ('art}をすぎている', 'art}を過ぎている', 1),
     ('><dt>いまの版</', '><dt>今の版</', 2),
     ('><dt>いまのデータ', '><dt>今のデータ', 1),
     ('データの形がちがうよ', 'データの形が違うよ', 5),
@@ -354,7 +354,7 @@ KANJI_INDEX = [      # 長い 言い回しから 順に かける
     ('気のならびがぜんぜんちがうので', '気の並びが全然違うので', 1),
     ('まちがいがないか', '間違いがないか', 1),
     ('（あとから変え', '（後から変え', 1),
-    ('金額は あとから', '金額は 後から', 1),
+    ('金額はあとから', '金額は後から', 1),
     ('入れたあとの金額', '入れた後の金額', 1),
     ('（いまと同じ内容', '（今と同じ内容', 1),
     ('入れたあとでも「1', '入れた後でも「1', 1),
@@ -388,10 +388,10 @@ SAFE_INDEX = [
 #   ・5連の 予想の 読み込み：何レース目か（n）を わたす（points_ui.js の readCharge が 1レースごとに 数える）
 #   ・記録を まとめて 消す 窓口 TengelLocal.delBets（古い 台帳の リセット：old_reset.js。1回の 書きこみで 消して、画面には 1回 だけ 知らせる）
 V212_INDEX = [
-    ('読み込みの 200P は使うよ', '読み込みの 1,000P は使うよ', 2),      # 第4.230版（まさちゃん 2026/11/27 01:18「1レース読み込み800Pにして！」・答え「5連も800P」）→ 第4.261版（12/03 21:15「1レース読み込み1000Pに変更して！」）：1,000P
+    ('読み込みの200Pは使うよ', '読み込みの1,000Pは使うよ', 2),      # 第4.230版（まさちゃん 2026/11/27 01:18「1レース読み込み800Pにして！」・答え「5連も800P」）→ 第4.261版（12/03 21:15「1レース読み込み1000Pに変更して！」）：1,000P
     # 第4.261版：読み込みの 値段が 4けたに なった ので、使った・足りない ときの 知らせも 3けたごとに「,」（1,000P：ほかの 所と 同じ 書き方）
-    ('${W.COST.read}P 使ったよ', "${W.COST.read.toLocaleString('ja-JP')}P 使ったよ", 2),
-    ('読み込みに <b>${paid.need}P</b>・今 ${paid.have}P', "読み込みに <b>${(+paid.need).toLocaleString('ja-JP')}P</b>・今 ${(+paid.have).toLocaleString('ja-JP')}P", 1),      # 「いま」→「今」は 前の 表（297行）
+    ('${W.COST.read}P使ったよ', "${W.COST.read.toLocaleString('ja-JP')}P使ったよ", 2),
+    ('読み込みに<b>${paid.need}P</b>・今 ${paid.have}P', "読み込みに<b>${(+paid.need).toLocaleString('ja-JP')}P</b>・今 ${(+paid.have).toLocaleString('ja-JP')}P", 1),      # 「いま」→「今」は 前の 表（297行）
     ('（15,000P）', '（23,000P）', 3),
     ('w5: st.w5edit ? { date: st.w5.date } : null', 'w5: st.w5edit ? { date: st.w5.date, n: st.w5edit } : null', 1),
     ('putBets: function (list) {',
@@ -411,14 +411,14 @@ V221_INDEX = [
 
 
 def app_index(html):
-    """App Store版の index.html：コメントを消して、名前を置きかえて、残っていないか確かめる"""
+    """App Store版のindex.html：コメントを消して、名前を置きかえて、残っていないか確かめる"""
     html = strip_web_only(html)
     html = strip_page_comments(html)
     html = apply(html, INDEX, 'index.html')
-    html = apply(html, KANJI_INDEX, 'index.html（漢字に そろえる）')
-    html = apply(html, SAFE_INDEX, 'index.html（字と して 出す）')      # 第4.211版
-    html = apply(html, V212_INDEX, 'index.html（第4.212版：値段・5連・記録を まとめて 消す）')
-    html = apply(html, V221_INDEX, 'index.html（第4.221版：テンゲルデータの 札は 名前 だけ）')
+    html = apply(html, KANJI_INDEX, 'index.html（漢字にそろえる）')
+    html = apply(html, SAFE_INDEX, 'index.html（字として出す）')      # 第4.211版
+    html = apply(html, V212_INDEX, 'index.html（第4.212版：値段・5連・記録をまとめて消す）')
+    html = apply(html, V221_INDEX, 'index.html（第4.221版：テンゲルデータの札は名前だけ）')
     check_clean(html, 'index.html')
     return html
 
@@ -430,7 +430,7 @@ MANUAL_SEC = [
     ('開催場は「大井」のように入れる', '開催場は空でもOK（空なら、今使っているマザーデータの開催場として判定）', 1),
     ('使っているマザーデータと開催場が違うと【参考判定】になるよ（大井のデータなら、大井以外のレース）。', '入れた開催場が、使っているマザーデータの開催場と違うと【参考判定】になるよ。', 1),
     ('第12改訂版のゾーン。比べるための記録用で、買い目じゃないよ', '前の版のゾーン。比べるための記録用で、買い目じゃないよ', 1),
-    ('JRAのWIN5対象レースのとき、①〜⑤に入れる', '単勝5連勝の対象レースのとき、①〜⑤に入れる', 1),
+    # 第4.271版：JRAのWIN5対象レースのとき、①〜⑤に入れる（判定の 下の 行）は アプリに ない → 下で 行ごと 外す
     ('第13改訂版のはじめの設定だよ。', '初めの設定だよ。', 1),
     ('WIN5は、JRAが指定する5レースの1着を全部当てる馬券。', '単勝5連勝は、主催者が指定する5レースの1着を全部当てる馬券。', 1),
     ('層・区分・比。JRAのレースは【参考判定】', '層・区分・比。マザーデータと違う開催場のレースは【参考判定】', 1),
@@ -447,7 +447,7 @@ MANUAL_SEC = [
     ('<p>上半分は自分の収支、下半分はマザーデータの実測①〜⑦だよ。2つは別のデータ。</p>', '<p>上半分は自分の収支、下半分はマザーデータ①〜③の実測①〜⑦だよ（テンゲルデータの実測は見られないよ）。2つは別のデータ。</p>', 1),
     ('<h3>テンゲル基盤データ ①〜⑦</h3>', '<h3>実測 ①〜⑦（マザーデータ①〜③）</h3>', 1),
     ('<p>マザーデータと期間を選ぶと、そのデータで計算した表が出るよ。', '<p>マザーデータ①〜③と期間を選ぶと、そのデータで計算した表が出るよ（テンゲルデータを使っているときは、実測と見直し基準は出ないよ）。', 1),
-    ('<span>その区分で、そのゾーンが実際に出た割合（マザーデータの実測）</span>', '<span>理由は、そのゾーンを推す わけ。参考的中率（その区分で、そのゾーンが実際に出た割合）は、マザーデータ①〜③を使っているときに出るよ（テンゲルデータのときは出さないよ）</span>', 1),      # 第4.249版
+    ('<span>その区分で、そのゾーンが実際に出た割合（マザーデータの実測）</span>', '<span>理由は、そのゾーンを推すわけ。参考的中率（その区分で、そのゾーンが実際に出た割合）は、マザーデータ①〜③を使っているときに出るよ（テンゲルデータのときは出さないよ）</span>', 1),      # 第4.249版
     ('<li><div><b>レース判定</b><span>その区分の人気→人気率・穴絡み率と、3連単の参考値</span></div></li>', '<li><div><b>レース判定</b><span>その区分。マザーデータ①〜③のときは、人気→人気率・穴絡み率と、3連単の参考値も</span></div></li>', 1),
     ('<li><div><b>1着が入る目安</b><span>この買い方で1着が入る見込み</span></div></li>', '<li><div><b>1着が入る目安</b><span>この買い方で1着が入る見込み（マザーデータ①〜③を使っているとき。テンゲルデータのときは出さないよ）</span></div></li>', 1),
     ('<li><div><b>合計</b><span>点数・金額・残り・かけ算・当たる目安</span></div></li>', '<li><div><b>合計</b><span>点数・金額・残り・かけ算・当たる目安（目安は、マザーデータ①〜③を使っているとき）</span></div></li>', 1),
@@ -456,6 +456,14 @@ MANUAL_SEC = [
     # 第4.233版：判定の ゾーンの 番号は 推奨の 提示 だけ（買う 馬は 下の「買い目」で 券種の 行ごとに 選ぶ）
     ('<li><div><b>そのゾーンの馬番</b><span>押すと買う馬を選べる（「買う馬を選ぶ」）</span></div></li>', '<li><div><b>そのゾーンの馬番</b><span>推奨のゾーンの馬（買う馬は、下の「買い目」で券種の行ごとに選ぶよ：「買う馬を選ぶ」）</span></div></li>', 1),
     ('<dt>マザーデータ</dt><dd>参考的中率と実測①〜⑦を計算する、もとのデータ（3つまで）。基盤データともいう</dd>', '<dt>テンゲルデータ</dt><dd>アプリに入っているデータ。判定に使うよ（%・中身・レースの数は見られない・レースは足せない）</dd><dt>マザーデータ</dt><dd>自分で入れる、参考的中率と実測①〜⑦の元のデータ（①〜③）。①は初めから・②③はPカスタムで解放。「まとめてデータを作成」の表でまとめて入れられるよ</dd>', 1),
+    # 第4.271版：判定の 画面の 下の「単勝5連勝に入れる」の 行は アプリには ない（第4.254版から：単勝5連勝の ページで 入れる）→ 写真の 番号と 説明から 外す。
+    #   第4.270版の ゾーン（超超大穴 13〜15番人気・超超超大穴 16〜18番人気・対象外は 19番人気より 下）を 番号の 一覧・ゾーンの 図にも
+    ('<li><div><b>WIN5に入れる</b><span>JRAのWIN5対象レースのとき、①〜⑤に入れる</span></div></li>\n', '', 1),
+    ('<p class="small">判定画面の下の「WIN5に入れる ①〜⑤」からも入れられるよ。</p>\n', '', 1),
+    ('<li><div><b>番号の一覧</b><span>人気・中穴・大穴・超大穴の馬番。13番人気より下は対象外</span></div></li>', '<li><div><b>番号の一覧</b><span>人気・中穴・大穴・超大穴の馬番（13〜18番人気の馬がいるときは、超超大穴・超超超大穴の段も）。19番人気より下は対象外</span></div></li>', 1),
+    ('aria-label="人気は1〜3番人気、中穴は4〜6、大穴は7〜9、超大穴は10〜12、13番人気より下は対象外"', 'aria-label="人気は1〜3番人気、中穴は4〜6、大穴は7〜9、超大穴は10〜12、超超大穴は13〜15、超超超大穴は16〜18、19番人気より下は対象外"', 1),
+    ('<span class="zl z5" style="grid-column:13/14;font-size:11px">対象外</span>', '<span class="zl z5" style="grid-column:13/14;font-size:10px">超超大穴〜</span>', 1),
+    ('<p class="small">数字は単勝の人気順（オッズの低い順）。13番人気より下は対象外で、判定にも番号にも出ないよ。</p>', '<p class="small">数字は単勝の人気順（オッズの低い順）。13〜15番人気は<b>超超大穴</b>、16〜18番人気は<b>超超超大穴</b>（初期の買い目には入らないよ。設定の「買い目編集」で選べる）。19番人気より下は対象外で、判定にも番号にも出ないよ。</p>', 1),
 ]
 MANUAL_PAGE = [
     ('WIN5', '単勝5連勝', None),   # 数は説明書の中身で変わるので数えない（最後に check_clean で確かめる）
@@ -476,8 +484,8 @@ def app_manual_sections(sec):
 
 
 def kanji_manual(page):
-    """第4.192版：説明書（アプリ）の 文を 漢字に そろえる（kanji_app.py の 決まり。<style> の 中は さわらない）。
-    説明書の 中身（content.html）は Web版と 同じ なので、アプリを 作る ときに かける（content_app.html は 書きかえ ずみ）"""
+    """第4.192版：説明書（アプリ）の文を漢字にそろえる（kanji_app.pyの決まり。<style>の中はさわらない）。
+    説明書の中身（content.html）はWeb版と同じなので、アプリを作るときにかける（content_app.htmlは書きかえずみ）"""
     import importlib.util
     spec = importlib.util.spec_from_file_location('kanji_app', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kanji_app.py'))
     K = importlib.util.module_from_spec(spec); spec.loader.exec_module(K)

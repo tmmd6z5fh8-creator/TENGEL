@@ -48,7 +48,7 @@ shutil.rmtree(tmp, ignore_errors=True)
 tk, sp, pv = (rd(os.path.join(PUB, f)) for f in ('tokushoho.html', 'support.html', 'privacy.html'))
 check(f'<th scope="row">販売事業者</th><td>{SELLER}</td>' in tk and tk.count(REQ) == 2 and f'<td>{MAIL}</td>' in tk and f'© {SELLER}' in tk, '特定商取引法に基づく表記：本名・所在地と 電話番号は「請求があった場合は、遅滞なく開示します。」・メール・© 本名')
 check(f'メール：{MAIL}' in sp and 'href="support.html"' in sp and 'href="privacy.html"' in sp and 'href="tokushoho.html"' in sp, 'サポート：お問い合わせの メール・3つの ページの 行き来')
-check('<h3>8. お問い合わせ</h3>' in pv and f'メール：{MAIL}' in pv and '制定：2026年10月13日／改定：' + LG['revised'] in pv and LG['revised'] in ('2026年11月23日', '2026年12月3日', '2026年12月4日') and '<meta name="robots" content="noindex">' in pv, f'プライバシーポリシー：お問い合わせ・制定と 改定の 日（改定：{LG["revised"]}：第4.260版で フレンドを 足して 改定）・検索に 出さない')
+check('<h3>8. お問い合わせ</h3>' in pv and f'メール：{MAIL}' in pv and '制定：2026年10月13日／改定：' + LG['revised'] in pv and LG['revised'] in ('2026年11月23日', '2026年12月3日', '2026年12月4日', '2026年12月6日') and '<meta name="robots" content="noindex">' in pv, f'プライバシーポリシー：お問い合わせ・制定と 改定の 日（改定：{LG["revised"]}：第4.260版で フレンドを 足して 改定）・検索に 出さない')
 tel = sorted({t for f in (tk, sp, pv) for t in re.findall(r'\d{2,4}-\d{2,4}-\d{3,4}', f)})
 check(tel == ['0120-683-705'], f'電話番号は 相談窓口（サポートコール）だけ＝販売する人の 電話・住所は 出ない {tel}')
 AT = load('at', 'app_target.py')
@@ -61,7 +61,7 @@ sys.path.insert(0, os.path.join(W, 'kisekae')); import build_fonts as BF
 have = set(rd(os.path.join('ios', 'fonts', 'ks', 'chars_body.txt')))
 need = set(BF.body_chars()) - have
 NEW20 = set('事価営在境応性格業求滞環請販責質遅') | (set(SELLER) - set('小'))   # 特商法の 表の 17字 ＋ 販売者名の 3字
-check(not need and NEW20 <= have and len(have) >= 928, f'しぼった 字（本文 {len(have)}字：第4.260版で フレンドの 13字を 足して 941字）に「このアプリについて」の 字が ぜんぶ 入って いる（足りない 字 {"".join(sorted(need))}）')
+check(not need and NEW20 <= have and len(have) >= 928, f'しぼった 字（本文 {len(have)}字：第4.260版で フレンドの 13字を 足して941字）に「このアプリについて」の 字が ぜんぶ 入っている（足りない 字 {"".join(sorted(need))}）')
 FJ = json.load(open(os.path.join('ios', 'fonts', 'ks', 'fonts.json'), encoding='utf8'))
 check(FJ['chars']['body'] == len(have) >= 928 and FJ['chars']['disp'] == 370 and FJ['total'] == sum(r['bytes'] for r in FJ['fonts']) and all(os.path.getsize(os.path.join('ios', 'fonts', 'ks', r['file'])) == r['bytes'] for r in FJ['fonts']),
       f'fonts.json と ファイルの 大きさが 合う（{len(FJ["fonts"])}こ・{FJ["total"]:,} B）')
@@ -88,12 +88,12 @@ check(L7.COPYRIGHT == f'2026 {SELLER}' and rows.get(('バージョン 1.0', '著
 KW = L7.KEYWORDS.split(',')
 check(KW == ['3連単', '三連単', '万馬券', '回収率', 'オッズ分析', 'データ分析', '競馬アプリ', '穴狙い', '牧場', '育成', '馬', 'カードゲーム'] and len(L7.KEYWORDS) <= 100
       and [f[4] for f in L7.FIELDS if f[1] == 'キーワード'] == ['chars'] and rows.get(('バージョン 1.0', 'キーワード')) == L7.KEYWORDS,
-      f'キーワード：まさちゃんが 足した 4つ（牧場・育成・馬・カードゲーム）を 入れた 12こ・{len(L7.KEYWORDS)}/100文字（App Store Connect の 画面は 文字数）')
+      f'キーワード：まさちゃんが 足した 4つ（牧場・育成・馬・カードゲーム）を入れた 12こ・{len(L7.KEYWORDS)}/100文字（App Store Connect の画面は 文字数）')
 check(not any(c in L7.PROMO for c in '【】→') and L7.PROMO.startswith('初回ダウンロードで8000Pプレゼント！') and len(L7.PROMO) <= 170
       and rows.get(('バージョン 1.0', 'プロモーション用テキスト')) == L7.PROMO and L7.check()['プロモーション用テキスト'][0] == len(L7.PROMO),
       f'プロモーション用テキスト：記号の【】と→を 使わない 文（{len(L7.PROMO)}/170文字・「無効な文字」の エラーが 出た ため）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v258'); PORT = 8898; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -104,7 +104,7 @@ pth = os.path.join(SRV, 'APP', 'index.html'); html = rd(pth)
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 check(f'"support": "{SUPP}"' in html and f'"email": "{MAIL}"' in html and f'"eula": "{EULA}"' in html and not os.path.exists(os.path.join(SRV, 'APP', 'legal')),
-      'App Store版の index.html：ページの リンク・メール（公開ページは アプリに 入らない）')
+      'App Store版のindex.html：ページの リンク・メール（公開ページは アプリに 入らない）')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = re.search(r'\nFAKE = """(.*?)"""', rd(os.path.join(W, 'test_native.py')), re.S).group(1)
 SHOT = os.path.join(W, 't4'); os.makedirs(SHOT, exist_ok=True)
@@ -138,7 +138,7 @@ try:
             su = pg.locator(f'#setAbout a[href="{SUPP}"][target=_blank][rel=noopener]')
             at = ab.inner_text()
             check(f'お問い合わせ：{MAIL}・サポートのページ' in at and ml.count() == 1 and ml.inner_text() == MAIL and su.count() == 1 and su.inner_text() == 'サポートのページ',
-                  'いちばん 下に「お問い合わせ：メール・サポートのページ」（メールは メールの アプリ・サポートは Safari で 開く）')
+                  'いちばん 下に「お問い合わせ：メール・サポートのページ」（メールは メールの アプリ・サポートは Safari で開く）')
             pg.evaluate(CLICKWATCH); ml.click(); su.click(); pg.wait_for_timeout(200)
             ck = pg.evaluate('() => window.__clk')
             check(ck == [{'href': f'mailto:{MAIL}', 'target': '', 'prevented': False}, {'href': SUPP, 'target': '_blank', 'prevented': False}],
@@ -153,7 +153,7 @@ try:
             ptx = pvs.inner_text(); wv = pg.locator(f'#abPrivacy a[href="{PRIV}"][target=_blank]')
             check('8. お問い合わせ' in ptx and SELLER in ptx and f'メール：{MAIL}' in ptx and wv.count() == 1 and wv.inner_text() == 'Webで見る',
                   'プライバシーポリシーの 欄：「8. お問い合わせ」（本名・メール）と「Webで見る」（公開ページ）')
-            check(pg.locator(f'#setAbout #abEula a[href="{EULA}"]').count() == 1, '利用規約（EULA）の 欄も 前の まま')
+            check(pg.locator(f'#setAbout #abEula a[href="{EULA}"]').count() == 1, '利用規約（EULA）の 欄も 前のまま')
             sw = pg.evaluate('() => document.documentElement.scrollWidth')
             check(sw <= vw, f'開いても 画面から はみ出さない（{sw}px）')
             tks.scroll_into_view_if_needed(); pg.wait_for_timeout(150)

@@ -43,7 +43,7 @@ ST = """(sel) => { const e = document.querySelector(sel); if (!e) return null; c
 
 
 def wait_cls(pg, sel, want, ms=1600):
-    """sel の .pause が want に なるまで 待つ（なった ときの ms・ならなければ None）"""
+    """sel の .pause が want になるまで 待つ（なったときの ms・ならなければ None）"""
     t0 = time.time()
     while (time.time() - t0) * 1000 < ms:
         if pg.evaluate(PAUSED, sel) == want: return round((time.time() - t0) * 1000)
@@ -82,16 +82,16 @@ try:
         pg.evaluate(f"window.scrollTo(0, {y_out})")
         ms_out = wait_cls(pg, B, True)
         bot = pg.evaluate(f"document.querySelector('{B}').getBoundingClientRect().bottom")
-        check(ms_out is not None and bot < 0 and pg.evaluate(RUN, B) == 0, f'下へ スクロール して 上の絵が 画面の 外（下の はし {bot:.0f}px）：止まる（.pause・動いて いる 動き 0・{ms_out}ms）')
+        check(ms_out is not None and bot < 0 and pg.evaluate(RUN, B) == 0, f'下へ スクロール して 上の絵が 画面の 外（下の はし {bot:.0f}px）：止まる（.pause・動いている 動き 0・{ms_out}ms）')
         t_out = task()
-        check(t_out[0] < max(0.03, t_run[0] * 0.1), f'止まって いる 間の 画面の 仕事は 動いて いる ときの 1割 より 少ない（2秒で {t_run[0]}秒・スタイル {t_run[1]}回 → {t_out[0]}秒・{t_out[1]}回）')
+        check(t_out[0] < max(0.03, t_run[0] * 0.1), f'止まっている間の 画面の 仕事は 動いている ときの 1割 より少ない（2秒で {t_run[0]}秒・スタイル {t_run[1]}回 → {t_out[0]}秒・{t_out[1]}回）')
         # ---- 少し だけ 見えて いる（上の 帯の 下に 24px）→ 動く
         hd = pg.evaluate("(() => { const h = document.querySelector('header.top'); if (!h) return 0; const s = getComputedStyle(h); return (s.position === 'fixed' || s.position === 'sticky') ? Math.max(0, h.getBoundingClientRect().bottom) : 0; })()")
         y_peek = pg.evaluate(f"(() => {{ const r = document.querySelector('{B}').getBoundingClientRect(); return Math.floor(r.bottom + scrollY - {hd} - 24); }})()")
         pg.evaluate(f"window.scrollTo(0, {y_peek})")
         ms_peek = wait_cls(pg, B, False)
         vis = pg.evaluate(f"(() => {{ const r = document.querySelector('{B}').getBoundingClientRect(); return Math.round(r.bottom - Math.max(r.top, {hd})); }})()")
-        check(ms_peek is not None and 0 < vis <= 40 and pg.evaluate(RUN, B) == n_all, f'上の 帯の 下に 少し だけ（{vis}px）見えて いる：動く（{ms_peek}ms）')
+        check(ms_peek is not None and 0 < vis <= 40 and pg.evaluate(RUN, B) == n_all, f'上の帯の 下に 少し だけ（{vis}px）見えている：動く（{ms_peek}ms）')
         # ---- 一番 上に もどす → 動く・コマの さかい目を 合わせ直す
         pg.evaluate(f"window.scrollTo(0, {y_out})"); wait_cls(pg, B, True)
         pg.evaluate("window.scrollTo(0, 0)")
@@ -110,7 +110,7 @@ try:
         # ---- 左 半分 だけ おおう 窓 → 動く
         pg.evaluate("""() => { const d = document.createElement('div'); d.id = 'tsHalf'; d.style.cssText = 'position:fixed;left:0;top:0;bottom:0;width:50%;z-index:99999;background:#203040'; document.body.appendChild(d); }""")
         pg.wait_for_timeout(1500)
-        check(pg.evaluate(PAUSED, B) is False and pg.evaluate(RUN, B) == n_all, '左 半分 だけ おおう 窓：見えて いる 所が ある ので 動く')
+        check(pg.evaluate(PAUSED, B) is False and pg.evaluate(RUN, B) == n_all, '左 半分 だけ おおう 窓：見えている 所が ある ので 動く')
         pg.evaluate("document.getElementById('tsHalf').remove()")
         # ---- うすく なって いる 途中の 窓（すき通し 50%：消える・出る とき）→ 動く
         pg.evaluate("""() => { const d = document.createElement('div'); d.id = 'tsThin'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#203040;opacity:.5'; document.body.appendChild(d); }""")
@@ -118,7 +118,7 @@ try:
         th = pg.evaluate(PAUSED, B)
         pg.evaluate("document.getElementById('tsThin').style.opacity = '1'"); ms_th = wait_cls(pg, B, True, 1800)
         pg.evaluate("document.getElementById('tsThin').remove()"); ms_th2 = wait_cls(pg, B, False, 1800)
-        check(th is False and ms_th is not None and ms_th2 is not None and ms_th2 <= 400, f'うすく なって いる 途中の 窓（50%）の 下：動く・すき通らなく なる → 止まる（{ms_th}ms）・窓を 消す（タップ なし）→ すぐ 動く（{ms_th2}ms：body の 子の 出入りを 見る）')
+        check(th is False and ms_th is not None and ms_th2 is not None and ms_th2 <= 400, f'うすく なっている 途中の 窓（50%）の 下：動く・すき通らなくなる → 止まる（{ms_th}ms）・窓を 消す（タップ なし）→ すぐ 動く（{ms_th2}ms：body の子の 出入りを 見る）')
         # ---- 作戦会議（本物の 窓）→ 止まる → 「閉じる」→ 動く
         if pg.locator('#planBtn').count():
             pg.click('#planBtn'); ms_pl = wait_cls(pg, B, True, 2500)
@@ -131,7 +131,7 @@ try:
         # ---- 的中の 演出（PUSH）→ 止まる → 閉じる（タップ なし）→ 1秒ごとの 見直しで 動く
         pg.evaluate("""() => TengelFx.show({ r: '9R', n: 12, rows: [{ t: '馬単', rs: 'hit', c: ['1→2'] }], ranks: [1, 2, 3], force: 'hit' })""")
         ms_fx = wait_cls(pg, B, True, 2500)
-        check(ms_fx is not None and pg.evaluate(RUN, B) == 0 and pg.locator('#fxOv').count() == 1, f'的中の 演出（PUSH）の 窓の 下：止まる（{ms_fx}ms）')
+        check(ms_fx is not None and pg.evaluate(RUN, B) == 0 and pg.locator('#fxOv').count() == 1, f'的中の演出（PUSH）の 窓の 下：止まる（{ms_fx}ms）')
         pg.evaluate("TengelFx.close()")
         ms_fc = wait_cls(pg, B, False, 1800)
         check(ms_fc is not None and pg.evaluate(RUN, B) == n_all, f'演出を 閉じる → 動く（{ms_fc}ms）')
@@ -146,12 +146,12 @@ try:
         check(dlg == 0 and ms_lg is not None and pg.evaluate(RUN, B) == 0, f'ログインボーナスの 窓（{dlg + 1}日目）の 下：止まる（{ms_lg}ms：出る ときの うすい 間は 動く）')
         pg.click('#lgOv [data-lg=ok]')
         ms_lgo = wait_cls(pg, B, False, 1600)
-        check(ms_lgo is not None and ms_lgo <= 400 and pg.evaluate(RUN, B) == n_all and pg.locator('#lgOv').count() == 0, f'OK で 閉じる → すぐ 動く（{ms_lgo}ms）')
+        check(ms_lgo is not None and ms_lgo <= 400 and pg.evaluate(RUN, B) == n_all and pg.locator('#lgOv').count() == 0, f'OK で閉じる → すぐ 動く（{ms_lgo}ms）')
         # ---- テストが 手で つけた .pause は さわらない（変わった ときだけ さわる）
         pg.evaluate(f"document.querySelector('{B}').classList.add('pause')"); pg.wait_for_timeout(2600)
         keep = pg.evaluate(PAUSED, B)
         pg.evaluate(f"document.querySelector('{B}').classList.remove('pause')"); pg.wait_for_timeout(1300)
-        check(keep is True and pg.evaluate(PAUSED, B) is False and pg.evaluate(RUN, B) == n_all, '手で つけた .pause は 2.6秒 たっても そのまま・はずすと 動く（1秒ごとの 見直しは 変わった ときだけ）')
+        check(keep is True and pg.evaluate(PAUSED, B) is False and pg.evaluate(RUN, B) == n_all, '手で つけた .pause は2.6秒 たっても そのまま・はずすと 動く（1秒ごとの 見直しは 変わったときだけ）')
         # ---- 控えめ（.calm）・ほかの タブ（前と 同じ）
         pg.evaluate("TengelFx.set({ calm: true })"); pg.wait_for_timeout(150)
         cm = pg.evaluate(f"document.querySelector('{B}').classList.contains('calm')")
@@ -198,13 +198,13 @@ try:
         V = '#setKisekae .kspv'
         pg.evaluate(f"document.querySelector('{V}').scrollIntoView({{ block: 'center' }})")
         ms_v = wait_cls(pg, V, False, 1600); sv = pg.evaluate(ST, V)
-        check(ms_v is not None and sv['running'] > 0 and sv['paused'] == 0, f'見本が 画面に ある → 動く（{sv}：一度 きりの 動きは 終わって いる）')
+        check(ms_v is not None and sv['running'] > 0 and sv['paused'] == 0, f'見本が 画面に ある → 動く（{sv}：一度 きりの 動きは 終わっている）')
         pg.evaluate("window.scrollTo(0, 0)")
         ms_v0 = wait_cls(pg, V, True, 1600); sv0 = pg.evaluate(ST, V)
-        check(ms_v0 is not None and sv0['running'] == 0 and sv0['pseudoRun'] == 0, f'見本が 画面の 外：止まる（PUSH の 光の ::before も・{sv0}・{ms_v0}ms）')
+        check(ms_v0 is not None and sv0['running'] == 0 and sv0['pseudoRun'] == 0, f'見本が 画面の 外：止まる（PUSHの 光の ::before も・{sv0}・{ms_v0}ms）')
         pg.evaluate(f"document.querySelector('{V}').scrollIntoView({{ block: 'center' }})")
         ms_v1 = wait_cls(pg, V, False, 1600); sv1 = pg.evaluate(ST, V)
-        check(ms_v1 is not None and sv1['running'] > 0 and sv1['paused'] == 0 and sv1['running'] + sv1['finished'] == sv['running'] + sv['finished'], f'見本に もどる → 動く（{sv1}・{ms_v1}ms：回数の 決まった 動きは 見て いる 間に 終わる ことが ある）')
+        check(ms_v1 is not None and sv1['running'] > 0 and sv1['paused'] == 0 and sv1['running'] + sv1['finished'] == sv['running'] + sv['finished'], f'見本に もどる → 動く（{sv1}・{ms_v1}ms：回数の 決まった 動きは 見て いる間に 終わる ことが ある）')
         # ---- 判定タブに もどる：上の絵は 動く・設定タブの タイルは 止まる（前と 同じ）
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(300); pg.evaluate("window.scrollTo(0, 0)")
         ms_j2 = wait_cls(pg, B, False, 1600)
@@ -221,7 +221,7 @@ try:
         while (time.time() - t0) < 1.5 and pg3.evaluate(PAUSED, B): pg3.wait_for_timeout(30)
         ms_g = round((time.time() - t0) * 1000)
         check(g0 is not None and (g0 < 0.99 or p0 is True) and pg3.evaluate(PAUSED, B) is False and ms_g <= 400 and pg3.evaluate(RUN, B) == n_all,
-              f'2回目の 起動：はじめの 画面（すき通し {g0}）の 下では 止まる（{p0}）→ 消えたら すぐ 動く（{ms_g}ms・動き {pg3.evaluate(RUN, B)}）')
+              f'2回目の 起動：はじめの 画面（すき通し {g0}）の 下では 止まる（{p0}）→ 消えたらすぐ 動く（{ms_g}ms・動き {pg3.evaluate(RUN, B)}）')
         pg3.close()
         check(not errs, f'エラー なし {errs[:3]}')
         ctx.close(); b.close()

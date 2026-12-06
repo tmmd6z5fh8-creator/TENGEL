@@ -28,8 +28,8 @@
     //   （変換は できない：変換の 辞書は 大きい〈数MB〉・iPhone の 変換は キーボードの 中 ＝ Swift Playgrounds では キーボードが 出ない）
     j: ['牧場農園厩舎畑柵小屋', '馬駒仔母種名愛若蹄鞍', '草原野丘高平地田里村', '山川森林谷沢泉湖木花', '大空風星月日北南東西'].map(row)
   };
-  const MODES = [['h', 'あ', 'ひらがな'], ['k', 'ア', 'カタカナ'], ['a', 'A', '英数'], ['j', '漢', '牧場の 漢字']];
-  const HEAD = { h: 'かなキーボード（キーボードが 出ない ときに）', k: 'かなキーボード（キーボードが 出ない ときに）', a: '英数（小 で 小文字・大文字）', j: '牧場の 漢字（変換は できないよ）' };
+  const MODES = [['h', 'あ', 'ひらがな'], ['k', 'ア', 'カタカナ'], ['a', 'A', '英数'], ['j', '漢', '牧場の漢字']];
+  const HEAD = { h: 'かなキーボード（キーボードが出ないときに）', k: 'かなキーボード（キーボードが出ないときに）', a: '英数（小で小文字・大文字）', j: '牧場の漢字（変換はできないよ）' };
   // ゛ ゜ 小 の 表（ひらがな と カタカナ）：もう 1回 押すと もどる。ぱ に ゛ → ば・ば に ゜ → ぱ
   const DK = {}, HD = {}, SM = {};
   const both = s => s + Array.from(s).map(kata).join('');
@@ -73,9 +73,9 @@
   function paint() {
     if (!pad) return;
     let h = MODES.map(([m, l, a]) => key('m:' + m, l, 'fn' + (m === mode ? ' on' : ''), a)).join('')
-      + key('f:left', '◀', 'fn', '前へ') + key('f:right', '▶', 'fn', '次へ') + key('f:bs', '⌫', 'fn s2', '1字 消す') + key('f:clr', 'クリア', 'fn s2', 'ぜんぶ 消す');
+      + key('f:left', '◀', 'fn', '前へ') + key('f:right', '▶', 'fn', '次へ') + key('f:bs', '⌫', 'fn s2', '1字消す') + key('f:clr', 'クリア', 'fn s2', 'ぜんぶ消す');
     for (const r of TABLE[mode]) h += r.map(c => (c ? key('c:' + c, c) : '<span class="kpe"></span>')).join('');
-    h += key('f:dk', '゛', 'fn mk', '濁点') + key('f:hd', '゜', 'fn mk', '半濁点') + key('f:sm', '小', 'fn', mode === 'a' ? '大文字と 小文字' : '小さい 字')
+    h += key('f:dk', '゛', 'fn mk', '濁点') + key('f:hd', '゜', 'fn mk', '半濁点') + key('f:sm', '小', 'fn', mode === 'a' ? '大文字と小文字' : '小さい字')
       + key('c:ー', 'ー') + key('c:・', '・') + key('c:！', '！') + key('c:？', '？') + key('c: ', '空白', 'fn', '空白') + key('f:done', '完了', 'fn s2 done');
     $('.kpg', pad).innerHTML = h;
     $('.kpt', pad).textContent = HEAD[mode];

@@ -96,19 +96,19 @@ def judge_page(b, url, marks):
 
 
 def room(pg, on):
-    """ページの 下に あきを 足す（判定の 下の はしを 画面の 上の ほうまで 動かせる ように：テスト用）"""
+    """ページの 下に あきを 足す（判定の下の はしを 画面の 上の ほうまで 動かせる ように：テスト用）"""
     pg.evaluate("(on) => { const e = document.getElementById('__sp'); if (on && !e) document.querySelector('main').insertAdjacentHTML('beforeend', '<div id=\"__sp\" style=\"height:1400px\"></div>'); if (!on && e) e.remove(); }", on)
     pg.wait_for_timeout(300)
 
 
 def put_result_bottom(pg, y):
-    """判定の 下の はしが 画面の 上から y px に 来る ように ページを 動かす"""
+    """判定の下の はしが 画面の 上から y px に来る ように ページを 動かす"""
     pg.evaluate("(y) => { const r = document.getElementById('result').getBoundingClientRect(); window.scrollTo(0, window.scrollY + r.bottom - y); }", y); pg.wait_for_timeout(450)
 
 
 def pull(pg, px, over=False):
-    """さらに 引っぱった ときの ように、ページの 中身を px だけ 上へ ずらして もどす（帯が かわった 回数・書いた 回数）。
-       over＝iPhone の はね返りと 同じ ように scrollY も いちばん 下より px 先に する"""
+    """さらに 引っぱったときの ように、ページの 中身を px だけ 上へ ずらして もどす（帯が かわった 回数・書いた 回数）。
+       over＝iPhoneの はね返りと 同じように scrollY も いちばん 下より px 先に する"""
     pg.evaluate(FLIPS)
     pg.evaluate("([px, over]) => { if (over) { const max = document.documentElement.scrollHeight - innerHeight; window.__syd = Object.getOwnPropertyDescriptor(window, 'scrollY'); Object.defineProperty(window, 'scrollY', { configurable: true, get: () => max + px }); } document.querySelector('main').style.transform = 'translateY(-' + px + 'px)'; }", [px, over]); pg.wait_for_timeout(400)
     mid = pg.evaluate(BAR)
@@ -122,42 +122,42 @@ try:
         print('■ 判定タブの 下の 帯（判定へ）：締切済みの 短い カードで いちばん 下（まさちゃん 11/26 22:27）')
         ctx, pg = judge_page(b, APP, {})
         st0 = pg.evaluate("() => ({ chips: [...document.querySelectorAll('#result .chip')].map(c => c.innerText), card: (document.querySelector('#recCard') || {}).innerText || '' })")
-        check(any('締切済み' in c for c in st0['chips']) and '締切済み' in st0['card'], f'（締切済みの レース：6R・10月1日 発走 09:00・いまは 12:00 → 下の カードは「締切済み」）')
+        check(any('締切済み' in c for c in st0['chips']) and '締切済み' in st0['card'], f'（締切済みのレース：6R・10月1日 発走 09:00・いまは 12:00 → 下の カードは「締切済み」）')
         # ① 判定の 下の はしが 上の 帯の 下（画面の 上から 40px）
         room(pg, True); put_result_bottom(pg, 40); a = pg.evaluate(BAR)
         check(a['rb'] < a['hb'] and a['rb'] > 0 and a['on'] and a['go'] == '判定へ↑',
-              f'①判定の 下の はしが 上の 帯の 下に かくれて いる（{round(a["rb"])}px ＜ 帯の 下 {round(a["hb"])}px）→ 見えて いない ので 帯が 出る・字は「判定へ↑」（{a["go"]}）')
+              f'①判定の下の はしが 上の帯の 下に かくれている（{round(a["rb"])}px ＜ 帯の 下 {round(a["hb"])}px）→ 見えて いないので 帯が 出る・字は「判定へ↑」（{a["go"]}）')
         shot(pg, 'v229_bar_up')
         # ② 引っぱって もどす
         mid, aft, n, w = pull(pg, 80)
         check(mid['on'] and aft['on'] and mid['go'] == aft['go'] == '判定へ↑' and n == 0 and w == 0, f'②さらに 80px 引っぱって もどしても 帯は 出た まま（かわった 回数 {n}・書いた 回数 {w}・字 {mid["go"]} → {aft["go"]}）')
         # ③ はね返りの とちゅう（scrollY が いちばん 下より 先）は 数え直さない → 止まって から 見直す
         put_result_bottom(pg, 500); c = pg.evaluate(BAR)
-        check(not c['on'], f'（判定が 見えて いる ＝ 帯は 出ない：判定の 下の はし {round(c["rb"])}px）')
+        check(not c['on'], f'（判定が 見えている ＝ 帯は 出ない：判定の下の はし {round(c["rb"])}px）')
         pg.evaluate(FLIPS)
         pg.evaluate("() => { const max = document.documentElement.scrollHeight - innerHeight; window.__syd = Object.getOwnPropertyDescriptor(window, 'scrollY'); Object.defineProperty(window, 'scrollY', { configurable: true, get: () => max + 60 }); document.querySelector('main').style.transform = 'translateY(-1500px)'; }")
         pg.wait_for_timeout(700); o1 = pg.evaluate(BAR); n1 = pg.evaluate("() => window.__flips.n"); w1 = pg.evaluate("() => window.__flips.w")
         pg.evaluate("() => { document.querySelector('main').style.transform = ''; if (window.__syd) Object.defineProperty(window, 'scrollY', window.__syd); else delete window.scrollY; }"); pg.wait_for_timeout(700)
         o2 = pg.evaluate(BAR); n2 = pg.evaluate("() => window.__flips.n")
         check(not o1['on'] and n1 == 0 and w1 == 0 and not o2['on'] and n2 == 0,
-              f'③はね返りの とちゅう（scrollY が いちばん 下より 60px 先）に 判定が 画面の 外へ 出ても 帯は 出さない → もどったら 見直す（判定は 見えて いる ＝ 出ない：かわった 回数 {n1}・{n2}）')
+              f'③はね返りの とちゅう（scrollY が いちばん 下より 60px 先）に 判定が 画面の 外へ 出ても 帯は 出さない → もどったら 見直す（判定は 見えている ＝ 出ない：かわった 回数 {n1}・{n2}）')
         # ④ ページの 上（入力）・判定が 見えて いる・帯を 押す
         pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(450); t = pg.evaluate(BAR)
         check(t['on'] and t['go'] == '判定へ↓' and t['rt'] > t['tt'], f'④ページの 上（入力）：判定は 下（{round(t["rt"])}px）→ 帯は「判定へ↓」')
         shot(pg, 'v229_bar_down')
         pg.locator('#miniBtn').click(); pg.wait_for_timeout(600); k = pg.evaluate(BAR)
-        check(not k['on'] and 4 <= k['rt'] - k['hb'] <= 12, f'④帯を 押す → 判定の 上の はしが 上の 帯の すぐ 下（{round(k["rt"] - k["hb"], 1)}px）・帯は 消える')
+        check(not k['on'] and 4 <= k['rt'] - k['hb'] <= 12, f'④帯を 押す → 判定の 上の はしが 上の帯の すぐ 下（{round(k["rt"] - k["hb"], 1)}px）・帯は 消える')
         put_result_bottom(pg, 40); pg.locator('#miniBtn').click(); pg.wait_for_timeout(600); k2 = pg.evaluate(BAR)
-        check(not k2['on'] and 4 <= k2['rt'] - k2['hb'] <= 12, f'④「判定へ↑」を 押す → 上へ もどって 判定の 上の はしが 上の 帯の すぐ 下（{round(k2["rt"] - k2["hb"], 1)}px）')
+        check(not k2['on'] and 4 <= k2['rt'] - k2['hb'] <= 12, f'④「判定へ↑」を押す → 上へ もどって 判定の 上の はしが 上の帯の すぐ 下（{round(k2["rt"] - k2["hb"], 1)}px）')
         # いちばん 下（本当の 下）：見えて いる 所が 16px より 少なければ「判定へ↑」・48px 以上なら 出ない
         room(pg, False); pg.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)"); pg.wait_for_timeout(500); z = pg.evaluate(BAR)
         vis = max(0, min(z['rb'], z['tt']) - max(z['rt'], z['hb']))
         check((vis < 16 and z['on'] and z['go'] == '判定へ↑') or (vis >= 48 and not z['on']) or (16 <= vis < 48),
-              f'いちばん 下：判定の 見えて いる 所 {round(vis)}px → 帯 {"出る（" + z["go"] + "）" if z["on"] else "出ない"}')
+              f'いちばん 下：判定の 見えている 所 {round(vis)}px → 帯 {"出る（" + z["go"] + "）" if z["on"] else "出ない"}')
         mid, aft, n, w = pull(pg, 80, over=True)
-        check(n == 0 and w == 0 and mid['on'] == aft['on'] == z['on'], f'いちばん 下から さらに 80px 引っぱって（iPhone の はね返り：scrollY が いちばん 下より 80px 先）もどす：帯は かわらない（かわった 回数 {n}・書いた 回数 {w}）')
+        check(n == 0 and w == 0 and mid['on'] == aft['on'] == z['on'], f'いちばん 下から さらに 80px 引っぱって（iPhoneの はね返り：scrollY が いちばん 下より 80px 先）もどす：帯は かわらない（かわった 回数 {n}・書いた 回数 {w}）')
         ctx.close()
-        print('■ TENGERカードバトルの 3 の 効果：見えて いる カードも 選べる（まさちゃん 11/26 22:19）')
+        print('■ TENGERカードバトルの 3の効果：見えているカードも選べる（まさちゃん 11/26 22:19）')
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo')
         ctx.add_init_script(CFAKE)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -180,27 +180,27 @@ try:
         pg.evaluate("() => { const S = CBApp._t.match._.state(); S.p[1].hand.forEach(c => S.p[0].known.push(c.u)); CBApp._t.match._.apply(1, { t: 'set', u: S.p[1].hand.find(c => c.k === '6').u }); }")
         idle(); pg.wait_for_timeout(200)
         v = pg.evaluate("() => CBApp._t.view")
-        check(v['can']['x3'] and len(v['can']['x3p']) == 4 and all(c['k'] for c in v['op']['hand']), f'⑤相手の 手札が ぜんぶ 見えて いる（4枚）でも「3 の 効果」を 使える（前は 使えなかった）')
+        check(v['can']['x3'] and len(v['can']['x3p']) == 4 and all(c['k'] for c in v['op']['hand']), f'⑤相手の手札が ぜんぶ 見えている（4枚）でも「3 の効果」を使える（前は 使えなかった）')
         pg.locator('#cbOv [data-cb=p3yes]').first.click(); pg.wait_for_timeout(200); pk = pg.evaluate(PK)
         check(pk and len(pk['cards']) == 4 and all(c['pick'] and not c['dis'] and not c['knw'] and c['tg'] for c in pk['cards']) and sorted(c['src'] for c in pk['cards']) == ['cb_s4.webp', 'cb_s5.webp', 'cb_s7.webp', 'cb_sk.webp']
-              and '見えて いる カードも 選べるよ' in pk['t'] and 'もう 見た カードは 選べないよ' not in pk['t'],
-              f'⑤選ぶ 窓：見えて いる 4枚（4・5・7・神様馬）が ぜんぶ 押せる（暗く しない・光る）・「見えて いる カードも 選べるよ」')
+              and '見えているカードも選べるよ' in pk['t'] and 'もう見たカードは選べないよ' not in pk['t'],
+              f'⑤選ぶ 窓：見えている 4枚（4・5・7・神様馬）が ぜんぶ 押せる（暗く しない・光る）・「見えているカードも選べるよ」')
         shot(pg, 'v229_pick3_all_seen')
         pg.locator('#cbOv .cbmod.cbx3 .pick .cbc[data-cb=pick]:has(img[src="cb_sk.webp"])').click(); idle()
         hand = pg.evaluate("() => CBApp._t.view.my.hand.map(c => c.k).sort().join('')")
-        check(hand == '1233k', f'⑤神様馬を 選ぶ → 神様馬が 来る（手札 {hand}）')
+        check(hand == '1233k', f'⑤神様馬を選ぶ → 神様馬が来る（手札 {hand}）')
         # ⑥ 見えて いる トークン（友達バトルの 決戦宝石）は 押せない
         start('33312', '4567k')
         pg.evaluate("() => { const S = CBApp._t.match._.state(), u = ++S.uid; S.p[1].hand.push({ u: u, k: 'm', tok: 1 }); S.p[0].known.push(u); S.p[0].known.push(S.p[1].hand.find(c => c.k === '4').u); CBApp._t.match._.apply(1, { t: 'set', u: S.p[1].hand.find(c => c.k === '6').u }); }")
         idle(); pg.wait_for_timeout(200)
         pg.locator('#cbOv [data-cb=p3yes]').first.click(); pg.wait_for_timeout(200); pk = pg.evaluate(PK)
         tk = [c for c in (pk or {}).get('cards', []) if c['tok']]
-        check(pk and len(pk['cards']) == 5 and len(tk) == 1 and tk[0]['dis'] and tk[0]['knw'] and not tk[0]['tg'] and not tk[0]['pick'] and sum(1 for c in pk['cards'] if c['pick']) == 4 and 'トークンは 選べないよ' in pk['t'],
-              f'⑥見えて いる 幻の馬トークンは 押せない（暗い・光らない）・ほかの 4枚（見えて いる 4 も）は 押せる・「トークンは 選べないよ」')
+        check(pk and len(pk['cards']) == 5 and len(tk) == 1 and tk[0]['dis'] and tk[0]['knw'] and not tk[0]['tg'] and not tk[0]['pick'] and sum(1 for c in pk['cards'] if c['pick']) == 4 and 'トークンは選べないよ' in pk['t'],
+              f'⑥見えている 幻の馬トークンは 押せない（暗い・光らない）・ほかの 4枚（見えている 4 も）は 押せる・「トークンは選べないよ」')
         shot(pg, 'v229_pick3_token')
         pg.locator('#cbOv .cbmod.cbx3 .pick .cbc[data-cb=pick]:has(img[src="cb_s4.webp"])').click(); idle()
         hand = pg.evaluate("() => CBApp._t.view.my.hand.map(c => c.k).sort().join('')")
-        check(hand == '12334', f'⑥見えて いる 4 を 選ぶ → 4 が 来る（手札 {hand}）')
+        check(hand == '12334', f'⑥見えている 4を選ぶ → 4 が来る（手札 {hand}）')
         ctx.close()
         b.close()
 finally:

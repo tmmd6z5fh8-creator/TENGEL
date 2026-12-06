@@ -31,7 +31,7 @@ MOVE = SHEETS[1:]                                                # 動いて い
 OLD = ['5cae4afa07fcb5c9cb03488bcbb2ccd6', 'cd9f3399720ce0156c55c5f96547cfd1', '47b2ab94ddf449f59d099e0893dd1ecc', '0ca6e971340fe017bde2d8c3f29822d3', '3927e32f4d8c38ce7e306801bb86933f',
        '9cc18173b049394f27d1858335b8b319', 'de4ed1833e1832eedb77aa3ddbc2487e', '7ffc7c4e9e720537c2fea449145eb12f', '32a47b55d2330c01c10ba42edbeeb671']      # 前の 絵（sdfr の 像：第4.154版まで）
 check(list(MB) == KEYS and len(set(MB.values())) == 10 and all(re.fullmatch(r'[0-9a-f]{32}', v) for v in MB.values()) and not (set(MB.values()) & set(OLD)) and B20['marble'] == MB['base'],
-      '台帳：marble_blobs.json に 10まい（止まった 絵・止まった 像の シート・動く コマの シート 5・すべる 絵 2・背景 だけの 絵）・前の 絵とは ちがう・選ぶ 画面の 小さい 絵（blobs20.json）は 止まった 絵')
+      '台帳：marble_blobs.json に10まい（止まった 絵・止まった 像の シート・動く コマの シート 5・すべる 絵 2・背景 だけの 絵）・前の 絵とは ちがう・選ぶ 画面の 小さい 絵（blobs20.json）は 止まった 絵')
 SC = RUN.get('scale')
 x0, y0, x1, y1 = RUN['crop']; fw, fh = RUN['frame']
 sys.path.insert(0, K)
@@ -51,7 +51,7 @@ check(RUN['size'] == [780, 320] and SC == 1.5 and RUN.get('src') == 'glb' and al
       and sp['spR'] == sp['spL'] and sp['spR']['box'][0] <= x0 and sp['spR']['box'][2] >= x1 and sp['spR']['box'][1] == 0 and sp['spR']['box'][3] == 320
       and x0 < sp['spR']['base'][0] < sp['spR']['foot'][0] < sp['spR']['base'][1] < x1 and y1 - 16 < sp['spR']['foot'][1] < y1
       and pl[0] <= x0 and pl[1] <= y0 and pl[2] >= x1 and pl[3] >= y1 and pl[3] == 320,
-      f'marble_run.json：コマ 350（1/30秒ごとの 時刻の 形：止まった 像 2・ふり向き 76・体が 回る 59＋59・ヒヒィーン 77＋77）・切りぬく 場所 {RUN["crop"]}（pt の 境目・前の 296×310 より 小さい）・'
+      f'marble_run.json：コマ 350（1/30秒ごとの 時刻の 形：止まった 像 2・ふり向き 76・体が 回る 59＋59・ヒヒィーン 77＋77）・切りぬく 場所 {RUN["crop"]}（pt の 境目・前の 296×310より 小さい）・'
       f'止まった 像と すべる 絵の 細かさ {SC}倍（画面の 3倍）・動く コマは 1倍（画面の 2倍）・像は 3D・すべる 絵と 背景 だけの 絵は コマの 四角を おおう')
 html, css = MW.inline(MW.load_blobs(os.path.join(K, 'marble_blobs.json')), RUN)
 plan = MW.schedule(RUN)
@@ -66,7 +66,7 @@ check(len(plan) == 11 and [(k, sd) for _, k, sd in plan] == [(k, sd) for _, k, s
       and all(abs(t * 30 - round(t * 30)) < 0.02 for t, _, _ in plan) and plan[0] == (6.167, 'neigh', 'R')      # plan は 小数 3けたに まるめて ある（きざみの 0.015 まで ずれる）
       and MW.SIDE_S == 8.0 and MW.T_TURN == (3.0, 5.0) and MW.T_SLOW == (1.0, 2.0) and MW.T_BACK == (2.1, 2.3) and MW.T_SNAP == (74 / 30, 78 / 30, 82 / 30) and MW.FPS == 30
       and (MW.OUT_S, MW.AWAY_S, MW.BACK_S) == (9.5, 5.0, 9.5) and MW.OUT_X[-1] == 292,
-      '出来事の 予定は 前と 同じ 順（8秒ごとに ふり向いて くるっと・ヒヒィーン 9回・ずっ！ずっ！ 2回／192秒）・はじめの 時刻は 1/30秒の きざみ（前の 予定から 0.017秒 まで）・2度見の 時刻も きざみの 上')
+      '出来事の 予定は 前と 同じ 順（8秒ごとに ふり向いてくるっと・ヒヒィーン 9回・ずっ！ずっ！ 2回／192秒）・はじめの 時刻は 1/30秒の きざみ（前の 予定から0.017秒まで）・2度見の 時刻も きざみの 上')
 check('.mww i{display:none}.mww .mwS{display:block;animation:none}}' in css and '岩' not in MW.ALT and '後ろ足で立ち上がる白い大理石の馬の像' in MW.ALT,
       '視差効果を 減らす：重ねる 絵は 出さない・さいしょの コマ（左向きの 像・高画質）だけ 動かさずに 出す／絵の 説明（前の 像の「岩」は ない）')
 have = os.path.isdir(BL) and all(os.path.exists(os.path.join(BL, MB[k] + '.webp')) for k in KEYS)
@@ -74,9 +74,9 @@ gi = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, cwd=W).
 src = open(os.path.join(K, 'flat', 'marble_glb.py'), encoding='utf8').read()
 check(not any(f.lower().endswith(('.glb', '.gltf', '.npy')) for f in gi) and not any(f.startswith('ios/kisekae_blobs/') for f in gi) and 'MARBLE_HORSE_GLB' in src
       and os.path.exists(os.path.join(K, 'flat', 'marble_glb_run.py')),
-      '3D（GLB）・場（npy）・壁紙の 絵は リポジトリに 入って いない（flat/marble_glb.py は 場所（MARBLE_HORSE_GLB）だけ）')
+      '3D（GLB）・場（npy）・壁紙の 絵は リポジトリに 入っていない（flat/marble_glb.py は 場所（MARBLE_HORSE_GLB）だけ）')
 if not have:
-    print('※ 壁紙の 絵（ios/kisekae_blobs）が ない ので、絵と アプリの 画面の 確かめは しない')
+    print('※ 壁紙の 絵（ios/kisekae_blobs）が ないので、絵と アプリの 画面の 確かめは しない')
     print('結果：', 'NG ' + str(len(fails)) if fails else 'OK'); sys.exit(1 if fails else 0)
 import numpy as np
 from PIL import Image
@@ -92,8 +92,8 @@ OLD165 = ['eae469c6', 'dca48b70', '842ffc1f', 'c67b494e', 'c14dbb38']           
 check(ok and cw == 3 * (fw // 2) and ch == 3 * (fh // 2) and 1_000_000 < tot < 2_900_000 and      # 第4.215版：背景を 深い 緑の 大理石に（こい 色と 石の すじは 圧縮で 大きく なる：1,644 → 2,581KB）
       all(os.path.exists(os.path.join(BL, o + '.webp')) for o in OLD)
       and all(any(f.startswith(o) for f in os.listdir(BL)) for o in OLD165),
-      f'絵 10まい：名前は 中身の md5・止まった 像の 1コマは {cw}×{ch}px（{fw // 2}×{fh // 2}pt の 3倍）・動く コマは {fw}×{fh}px（2倍）・すべる 絵は 3倍・止まった 絵と 背景 だけの 絵は 780×320 の まま・'
-      f'ぜんぶで {tot / 1e3:.0f}KB（第4.166版は 1325KB・第4.167〜4.214版は 1644KB・第4.215版：深い 緑の 背景）・前の 絵も 手元に のこって いる')
+      f'絵 10まい：名前は 中身の md5・止まった 像の 1コマは {cw}×{ch}px（{fw // 2}×{fh // 2}pt の3倍）・動く コマは {fw}×{fh}px（2倍）・すべる 絵は 3倍・止まった 絵と 背景 だけの 絵は 780×320 のまま・'
+      f'ぜんぶで {tot / 1e3:.0f}KB（第4.166版は 1325KB・第4.167〜4.214版は 1644KB・第4.215版：深い 緑の 背景）・前の 絵も 手元に のこっている')
 A = {k: np.asarray(IM[k].convert('RGBA' if IM[k].mode == 'RGBA' else 'RGB')).astype(np.float32) for k in KEYS}
 
 
@@ -148,7 +148,7 @@ _stat = np.asarray(IM['base'].convert('RGB')).astype(np.float32)[y0:y1, x0:x1]; 
 check(max(rd) < 2.0 and same == 0 and (pin[..., 3] == 255).all() and float(_pd.mean()) < 2.0 and float(_pd.max()) < 14 and np.abs(pin[..., :3].mean((0, 1)) - A['base'][y0:y1, x0 - 14:x0 - 2].mean((0, 1))).max() < 8
       and _bgf.shape[:2] == (320, 780) and float(_lum(_bgf).mean()) < 95 and float(np.percentile(_lum(_stat), 90)) - float(np.percentile(_lum(_bgf[y0:y1, x0:x1]), 90)) > 90      # 像（白い 大理石）は 背景より ずっと 明るい ＝ 見分けやすい
       and set(np.unique(pa)) <= {0, 255},
-      f'350コマ：像は ふちの ぼかしに かからない（ふちの 帯は どの コマも 背景 だけ：差の 平均 いちばん 大きい コマで {max(rd):.2f}）・となりの コマは ぜんぶ ちがう 絵（同じ 絵 {same}組）／背景 だけの 絵の 四角の 中に 像は ない（背景の 関数との 差 平均 {_pd.mean():.2f}・最大 {_pd.max():.0f}）・'
+      f'350コマ：像は ふちの ぼかしに かからない（ふちの 帯は どの コマも 背景 だけ：差の 平均 いちばん大きい コマで {max(rd):.2f}）・となりの コマは ぜんぶ ちがう 絵（同じ 絵 {same}組）／背景 だけの 絵の 四角の 中に 像は ない（背景の 関数との 差 平均 {_pd.mean():.2f}・最大 {_pd.max():.0f}）・'
       f'第4.215版：背景は 深い 緑（明るさ {_lum(_bgf).mean():.0f}）・白い 像の 明るい 所は 背景より {np.percentile(_lum(_stat), 90) - np.percentile(_lum(_bgf[y0:y1, x0:x1]), 90):.0f} 明るい')
 
 from playwright.sync_api import sync_playwright
@@ -163,7 +163,7 @@ for f in os.listdir(BL):
     shutil.copy(os.path.join(BL, f), os.path.join(SRV, 'APP', 'ks_' + f))
 kj = json.load(open(os.path.join(SRV, 'APP', 'ks_marble.json'), encoding='utf8'))
 check(all(f'ks_{MB[k]}.webp' in kj['bnr']['html'] + kj['bnr']['css'] for k in KEYS) and not any(o in json.dumps(kj) for o in OLD) and '#ksBnr.calm .mww .mwS{display:block;animation:none}' in kj['bnr']['css'],
-      '大理石の ファイル（ks_marble.json）：新しい 絵 10まい・前の 絵は 入って いない・「演出を 控えめに」でも 像は 高画質の まま 止まる')
+      '大理石の ファイル（ks_marble.json）：新しい 絵 10まい・前の 絵は 入っていない・「演出を 控えめに」でも 像は 高画質の まま 止まる')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 ST = """async () => { const bn = document.querySelector('#ksBnr'), w = bn && bn.querySelector('.mww'); if (!w) return null; const b = bn.getBoundingClientRect();
   const q = (s) => { const e = w.querySelector(s), r = e.getBoundingClientRect(), c = getComputedStyle(e); return { box: [r.left - b.left, r.top - b.top, r.width, r.height].map(v => +v.toFixed(2)), disp: c.display, an: c.animationName, bp: c.backgroundPosition, bi: c.backgroundImage }; };
@@ -206,7 +206,7 @@ try:
                and s['nat']['S'][0] / (2 * fw / 2) == 3.0 and s['nat']['M'][0] / (10 * fw / 2) == 2.0 and s['nat']['R'][0] / s['el']['R']['box'][2] == 3.0
                and s['el']['P']['box'] == [pl[0] / 2, pl[1] / 2, (pl[2] - pl[0]) / 2, (pl[3] - pl[1]) / 2]
                and s['anims'] == 16 and s['run'] == 16 and s['sw'] <= 390 and '大理石の馬の像' in s['aria'])
-        check(okS and not errs, f'アプリ：上の 絵は 大理石（mww）・コマ 6まいは {cb}pt に 置く・止まった 像は **絵の 3px を 1pt に**（シート {s and s["nat"]["S"]}px）・動く コマは 絵の 2px を 1pt に・すべる 絵も 3倍・動き 16こ・横に はみ出さない' + ('' if okS else f'（{s}）'))
+        check(okS and not errs, f'アプリ：上の 絵は 大理石（mww）・コマ 6まいは {cb}pt に置く・止まった 像は **絵の 3px を 1pt に**（シート {s and s["nat"]["S"]}px）・動く コマは 絵の 2px を 1pt に・すべる 絵も 3倍・動き 16こ・横に はみ出さない' + ('' if okS else f'（{s}）'))
         X0, Y0, X1, Y1 = [int(v * 1.5) for v in RUN['crop']]
         inc = np.zeros((480, 1170), bool); inc[Y0:Y1, X0:X1] = True
         n05 = shot(pg, 0.5)
@@ -225,7 +225,7 @@ try:
         gone = np.abs(f330 - up(bg2, (1170, 480))).max(2)                           # いない 間：四角の 中は 背景 だけ（止まった 絵の 像が 見えない）
         check(dt[inc].mean() > 3 and dt[~inc].max() <= 2 and dn[inc].mean() > 2 and dn[~inc].max() <= 2
               and np.abs(f240 - n05).max(2)[right].mean() > 4 and gone[inc].max() < 16 and gone[inc].mean() < 2.0 and np.abs(f330 - n05).max(2)[inc].mean() > 8,
-              f'動き：くるっと（4.0秒）・ヒヒィーン（6.9秒）は 四角の 中だけ かわる／ずっ！ずっ！（24.0秒）は 台ごと 右へ／いない 間（33.0秒）は 背景 だけ（四角の 中の 差：いちばん 大きくて {gone[inc].max():.0f}・平均 {gone[inc].mean():.2f}）')
+              f'動き：くるっと（4.0秒）・ヒヒィーン（6.9秒）は 四角の 中だけ かわる／ずっ！ずっ！（24.0秒）は 台ごと 右へ／いない 間（33.0秒）は 背景 だけ（四角の 中の 差：いちばん大きくて {gone[inc].max():.0f}・平均 {gone[inc].mean():.2f}）')
         j = [np.abs(shot(pg, a) - shot(pg, c)).max(2) for a, c in ((21.05, 21.50), (45.10, 45.80))]
         check(all(v.mean() < 1.2 and (v > 30).sum() < 60 for v in j),
               f'ずっ！ずっ！の はじめと おわりの 入れかえ：コマ と すべる 絵は 同じ 絵に 見える（はじめ：差の 平均 {j[0].mean():.2f}・大きな 差 {int((j[0] > 30).sum())}画素／おわり：{j[1].mean():.2f}・{int((j[1] > 30).sum())}画素）')

@@ -20,7 +20,7 @@ if ZIP:
     with zipfile.ZipFile(ZIP) as z:
         n = next(i for i in z.namelist() if i.endswith('/Resources/index.html'))
         open(pth, 'wb').write(z.read(n))
-    print('■ zip の index.html：', os.path.basename(ZIP))
+    print('■ zip のindex.html：', os.path.basename(ZIP))
 html = open(pth, encoding='utf8').read()
 web = open(os.path.join(SRV, 'WEB', 'index.html'), encoding='utf8').read()
 fails = []
@@ -32,8 +32,8 @@ def check(c, label):
 
 
 print('■ 作った index.html')
-check("call('statusBar', p)" in html and 'sbMeasure' in html, 'App Store版：上の 帯の 色を アプリに 知らせる（kisekae.js）')
-check('statusBar' not in web and 'sbMeasure' not in web, 'Web版には 入らない')
+check("call('statusBar', p)" in html and 'sbMeasure' in html, 'App Store版：上の帯の 色を アプリに 知らせる（kisekae.js）')
+check('statusBar' not in web and 'sbMeasure' not in web, 'Web版には入らない')
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 
 # ---- テーマの CSS から、上の 帯の いちばん 上の 色を べつに 計算する（kisekae.js とは べつの 書き方） ----
@@ -93,7 +93,7 @@ def want_light(bg, ink):
 
 
 hexs = lambda c: '#' + ''.join(f'{round(v):02X}' for v in c[:3])
-print(f'■ テーマ {len(THEMES)}こ（上の 帯の CSS）')
+print(f'■ テーマ {len(THEMES)}こ（上の帯の CSS）')
 check(len(THEMES) == 30, f'着せ替えは 30テーマ（{len(THEMES)}）')
 
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
@@ -128,7 +128,7 @@ try:
             pg.goto(APP); pg.wait_for_function('window.TengelKisekae && window.__sb && window.__sb.length > 0', timeout=20000)
             first = pg.evaluate('window.__sb.slice()')
             base = '#16203D' if scheme == 'light' else '#090E1C'
-            check(len(first) == 1 and first[0] == {'color': base, 'light': True}, f'起動の 瞬間に 1回：いつもの 上の 帯の 色 {base}・白い 字（{first}）')
+            check(len(first) == 1 and first[0] == {'color': base, 'light': True}, f'起動の 瞬間に 1回：いつもの 上の帯の 色 {base}・白い 字（{first}）')
             gate(pg); pg.wait_for_timeout(600)
             check(len(pg.evaluate('window.__sb')) == 1, '入口の 画面を 閉じても 同じ 色は 送り直さない')
             bad = []
@@ -156,11 +156,11 @@ try:
             sb, now, last = pg.evaluate('[window.TengelKisekae.statusBar(), window.TengelKisekae.statusBarNow(), window.__sb[window.__sb.length - 1]]')
             check(sb == now == last == {'color': '#24123A', 'light': True}, f"着せ替え（夕焼け）：送った 色・はかり直した 色・アプリに 届いた 色が 同じ（{sb}）")
             pg.evaluate("() => window.TengelKisekae.apply('default')"); pg.wait_for_timeout(400)
-            check(pg.evaluate('window.__sb[window.__sb.length - 1]') == {'color': base, 'light': True}, 'いつもの に もどすと 元の 色')
+            check(pg.evaluate('window.__sb[window.__sb.length - 1]') == {'color': base, 'light': True}, 'いつもの にもどすと 元の 色')
             # ダークモードを かえる → 送り直す
             other = 'dark' if scheme == 'light' else 'light'; ob = '#090E1C' if other == 'dark' else '#16203D'
             pg.emulate_media(color_scheme=other); pg.wait_for_timeout(300)
-            check(pg.evaluate('window.__sb[window.__sb.length - 1]') == {'color': ob, 'light': True}, f'{other} に かえたら 送り直す（{ob}）')
+            check(pg.evaluate('window.__sb[window.__sb.length - 1]') == {'color': ob, 'light': True}, f'{other} にかえたら 送り直す（{ob}）')
             pg.emulate_media(color_scheme=scheme); pg.wait_for_timeout(300)
             # グラデーションの 向き・すき通る 色（上の 帯に 直接 書いて ためす）
             cases = [('linear-gradient(to top, rgb(255, 0, 0), rgb(0, 0, 255))', '#0000FF'), ('linear-gradient(0deg, rgb(255, 0, 0), rgb(0, 0, 255))', '#0000FF'),

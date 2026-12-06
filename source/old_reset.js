@@ -78,7 +78,7 @@
           st.f = null; changed = true;
           if (ids.length) p = TL.delBets(ids).then(function (n) {
             st.last = { at: now, n: n, line: line };
-            if (n > 0) whenClear(function () { toast('3年たった記録 ' + num(n) + '件を消したよ（思い出のレースは残っているよ）', 5200); });      // アプリを 開いた ときの 画面が 出て いる あいだは 待つ（知らせが その うしろで 消えない ように）
+            if (n > 0) whenClear(function () { toast('3年たった記録' + num(n) + '件を消したよ（思い出のレースは残っているよ）', 5200); });      // アプリを 開いた ときの 画面が 出て いる あいだは 待つ（知らせが その うしろで 消えない ように）
           });
         }
         else if (list.length !== st.f.n) { st.f.n = list.length; changed = true; }       // 減った（消した・直した・思い出に した）
@@ -178,7 +178,7 @@
   function autoText() {
     var f = S && S.f, n = f ? pending(S).length : 0, ok = sure();
     if (!f || !n) return ok ? '今は、消える記録はないよ' : 'インターネットで時刻を確かめた後に動くよ';
-    return jp(f.line) + 'より前の記録 ' + num(n) + '件が、' + md(f.at + WARN) + 'ごろに消えるよ' + (ok ? '' : '（インターネットで時刻を確かめた後に消すよ）');
+    return jp(f.line) + 'より前の記録' + num(n) + '件が、' + md(f.at + WARN) + 'ごろに消えるよ' + (ok ? '' : '（インターネットで時刻を確かめた後に消すよ）');
   }
   function paint() {
     var c = card(), w = wallet();
@@ -209,7 +209,7 @@
       else {
         if (!nb) { nb = document.createElement('div'); nb.id = 'oldNote'; nb.className = 'banner warn'; nb.style.marginBottom = 'var(--gap)'; rec.insertBefore(nb, rec.firstChild); }
         var left = Math.ceil((S.f.at + WARN - clock()) / DAY), when = left >= 1 ? 'あと' + left + '日（' + esc(md(S.f.at + WARN)) + 'ごろ）で' : 'もうすぐ';
-        nb.innerHTML = '⚠️ <b>古い記録のお知らせ</b>：' + esc(jp(S.f.line)) + 'より前のレースの記録 <b>' + num(pend.length) + '件</b>が、' + when + '自動で消えるよ。思い出のレースは残るよ。残したいときは、設定の「バックアップ」でファイルに保存してね。';
+        nb.innerHTML = '⚠️ <b>古い記録のお知らせ</b>：' + esc(jp(S.f.line)) + 'より前のレースの記録<b>' + num(pend.length) + '件</b>が、' + when + '自動で消えるよ。思い出のレースは残るよ。残したいときは、設定の「バックアップ」でファイルに保存してね。';
       }
     }
   }

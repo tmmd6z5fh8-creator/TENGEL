@@ -25,10 +25,10 @@ print('■ コード')
 check(AUTO in pu and '<button type="button" class="ptlink" data-pt="privacy">プライバシーポリシー</button>' in pu and '<a href="${esc(L.eula)}" target="_blank" rel="noopener">利用規約（EULA）</a>' in pu
       and "if (act === 'privacy') { e.preventDefault(); privacyOpen(); return; }" in pu and 'function privacyOpen() {' in pu and 'function privacyClose() {' in pu
       and "legal: { open: privacyOpen, close: privacyClose, links: legalLinks }," in pu and "'#ptLegal{z-index:90}'" in pu and 'onclick' not in pu.lower().split('function privacyopen')[1][:3000],
-      'points_ui.js：サブスクの 一覧の 下に 自動更新の 説明・利用規約（EULA）・プライバシーポリシー（その場で 重ねて 開く：お知らせ〈72〉の 上の 90）・インラインの on〜 なし')
+      'points_ui.js：サブスクの 一覧の 下に 自動更新の 説明・利用規約（EULA）・プライバシーポリシー（その場で 重ねて 開く：お知らせ〈72〉の 上の90）・インラインの on〜 なし')
 check('<details id="abEula"><summary>利用規約</summary>' in pwa and "lk(L.eula, '利用規約（EULA）を見る')" in pwa, 'pwa_ui.js：このアプリについて に「利用規約」（App Store版 だけ：links.eula）')
 check("#ptNote .pnshop .ptlegal a,#ptNote .pnshop .ptlegal .ptlink{color:#f4dc96}" in pn, 'pt_note.js：お知らせの 暗い 地でも リンクの 色が 読める')
-check(f"EULA = '{EULA}'" in bl and "    if app:\n        links['eula'] = EULA" in bl and f"EULA = '{EULA}'" in lst, 'build_legal.py：links.eula（App Store版 だけ）＝掲載文（store/listing7.py）と 同じ Apple の 標準の 利用規約')
+check(f"EULA = '{EULA}'" in bl and "    if app:\n        links['eula'] = EULA" in bl and f"EULA = '{EULA}'" in lst, 'build_legal.py：links.eula（App Store版 だけ）＝掲載文（store/listing7.py）と 同じ Appleの 標準の 利用規約')
 import importlib.util
 _s = importlib.util.spec_from_file_location('bl', os.path.join(W, 'legal', 'build_legal.py')); BL = importlib.util.module_from_spec(_s); _s.loader.exec_module(BL)
 check(BL.about('app')['links'].get('eula') == EULA and 'eula' not in BL.about('web')['links'], 'about()：App Store版 だけ eula（Web版は なし）')
@@ -36,9 +36,9 @@ PV = BL.about('app')['links'].get('privacy')      # 第4.258版：販売者名�
 check('function cleanAdopt(t) {' in care and 'function cleanFrame(t) {' in care and 'function cleanView(xs, ys) {' in care and 'const poopComing = () => !!(BR && BR.poopT != null && !BR.poopDone);' in care
       and "if (BR) BR.poopHold = !!(C && C.end != null && S.mode === 'clean');" in care and 'cleanAdopt(t); cleanFrame(t);' in care
       and care.index('cleanAdopt(t);                       // 第4.257版') < care.index('if (C.tg.every(q => q.done) && !poopComing()) {'),
-      'tc_care.js：おそうじの 途中で 落ちた うんちを 足す（cleanAdopt）・画面の 外なら カメラを ひく（cleanFrame）・うんちを して いる 途中は おしまいに しない・おしまいの 間は poopHold')
+      'tc_care.js：おそうじの 途中で 落ちた うんちを 足す（cleanAdopt）・画面の 外なら カメラを ひく（cleanFrame）・うんちを している 途中は おしまいに しない・おしまいの 間は poopHold')
 check('st.poopReq && st.poopT == null && !st.poopHold' in horse and 'const live = st.poops.filter(q => !q.sw); if (live.length > 3) st.poops.splice(st.poops.indexOf(live[0]), 1);' in horse
-      and 'if (st.poops.length > 3) st.poops.shift();' not in horse, 'tc_horse.js：おしまいの 間は うんちを 始めない・3こまでは はいて いる うんちを 数えない（消さない）')
+      and 'if (st.poops.length > 3) st.poops.shift();' not in horse, 'tc_horse.js：おしまいの 間は うんちを 始めない・3こまでは はいている うんちを 数えない（消さない）')
 st_js, run_sh, cip1 = rd('ios/ci/selftest.js'), rd('ios/ci/run.sh'), rd('test_ci_p1.py')
 check("await step(R, 'legal', async function () {" in st_js and "\nLEGALPY='" in run_sh and 'say "   legal: $(python3 -c "$LEGALPY"' in run_sh and st_js.index("await mark('about');") < st_js.index("await step(R, 'legal'")
       and "mark('legal')" not in st_js and "'W5EPY', 'LEGALPY'" in cip1,
@@ -46,13 +46,13 @@ check("await step(R, 'legal', async function () {" in st_js and "\nLEGALPY='" in
 body = set(rd(os.path.join('ios', 'fonts', 'ks', 'chars_body.txt')))
 NEWTX = [AUTO, '利用規約（EULA）', 'プライバシーポリシー', '閉じる', '設定タブの「このアプリについて」で見られるよ。', 'Webで見る', '利用規約', '本アプリの利用規約は、Appleの標準の利用規約（EULA）です。', '利用規約（EULA）を見る']
 lack = sorted({c for t in NEWTX for c in t if ord(c) > 0x20 and c not in body})
-check(not lack, f'足した 言葉は テーマの しぼった 字（本文 {len(body)}字）に 入って いる 字 だけ（足りない 字 {lack}）')
+check(not lack, f'足した 言葉は テーマの しぼった 字（本文 {len(body)}字）に 入っている 字 だけ（足りない 字 {lack}）')
 r = subprocess.run(['node', 'test_tc_care.js'], capture_output=True, text=True, timeout=1200)
 nok, nng = r.stdout.count('✅'), r.stdout.count('❌')
-check(r.returncode == 0 and nng == 0 and '第4.257版：おそうじの 途中で 馬が した うんちも ほうきで 片付く' in r.stdout and 'ほうきを 持って いる 間は 待つ → はなしたら カメラを ひく' in r.stdout,
-      f'test_tc_care.js：{nok} OK・{nng} NG（おそうじの 途中で 落ちた うんち：足す・カメラ・うんちを して いる 途中・おしまいの 間・金のうんち・25秒・馬が かわる）')
+check(r.returncode == 0 and nng == 0 and '第4.257版：おそうじの 途中で 馬が した うんちも ほうきで 片付く' in r.stdout and 'ほうきを 持っている間は 待つ → はなしたら カメラを ひく' in r.stdout,
+      f'test_tc_care.js：{nok} OK・{nng} NG（おそうじの 途中で 落ちた うんち：足す・カメラ・うんちを している 途中・おしまいの 間・金のうんち・25秒・馬が かわる）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 from assets_dir import adir
 SRV = os.path.join(W, 'srv_v257'); PORT = 8897; APP = f'http://localhost:{PORT}/APP/'
@@ -63,12 +63,12 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True
 pth = os.path.join(SRV, 'APP', 'index.html'); html = rd(pth)
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
-check(f'"eula": "{EULA}"' in html and AUTO in html, 'App Store版の index.html：links.eula・自動更新の 説明')
+check(f'"eula": "{EULA}"' in html and AUTO in html, 'App Store版のindex.html：links.eula・自動更新の 説明')
 TCA = adir('tc_assets'); HAVE = os.path.isdir(TCA) and len(os.listdir(TCA)) > 100
 if HAVE:
     for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, 'APP', f))
 else:
-    print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ない ので、② は node の テスト（test_tc_care.js）だけ')
+    print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ないので、② は node のテスト（test_tc_care.js）だけ')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = re.search(r'\nFAKE = """(.*?)"""', rd(os.path.join(W, 'test_native.py')), re.S).group(1)
 SHOT = os.path.join(W, 't4'); os.makedirs(SHOT, exist_ok=True)
@@ -113,7 +113,7 @@ try:
         lg.scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(SHOT, 'v257_sub_legal.png'))
         pg.evaluate(CLICKWATCH); ea.click(); pg.wait_for_timeout(200)
         ck = pg.evaluate('() => window.__clk')
-        check(ck == [{'href': EULA, 'target': '_blank', 'prevented': False}], f'「利用規約（EULA）」を 押す → アプリは 止めない（外の ページ＝アプリは Safari で 開く）{ck}')
+        check(ck == [{'href': EULA, 'target': '_blank', 'prevented': False}], f'「利用規約（EULA）」を押す → アプリは 止めない（外の ページ＝アプリは Safari で開く）{ck}')
         pg.locator('#setPoints .ptlegal [data-pt=privacy]').click(); pg.wait_for_timeout(400)
         L1 = pg.evaluate(LEGAL)
         check(L1 is not None and L1['z'] == '90' and L1['top'] and '1. 基本の考え方' in L1['txt'] and '3. 外部に送る情報' in L1['txt'] and 'App内課金' in L1['txt'] and '本アプリは20歳以上の方を対象' in L1['txt']
@@ -124,9 +124,9 @@ try:
         check(pg.locator('#ptLegal').count() == 0 and not pg.evaluate("() => document.documentElement.classList.contains('mson')"), '「閉じる」→ 消える（うしろの 画面は また 動かせる）')
         print('■ ① このアプリについて')
         ab = pg.locator('#setAbout #abEula')
-        check(ab.count() == 1 and ab.locator('summary').inner_text() == '利用規約' and ab.locator(f'a[href="{EULA}"][target=_blank]').count() == 1, 'このアプリについて に「利用規約」（Apple の 標準の 利用規約〈EULA〉へ）')
+        check(ab.count() == 1 and ab.locator('summary').inner_text() == '利用規約' and ab.locator(f'a[href="{EULA}"][target=_blank]').count() == 1, 'このアプリについて に「利用規約」（Appleの 標準の 利用規約〈EULA〉へ）')
         ab.locator('summary').click(); pg.wait_for_timeout(200)
-        check('本アプリの利用規約は、Appleの標準の利用規約（EULA）です。' in ab.inner_text() and pg.locator('#setAbout #abPrivacy').count() == 1, '開くと 説明と リンク・プライバシーポリシーの 欄も 前の まま')
+        check('本アプリの利用規約は、Appleの標準の利用規約（EULA）です。' in ab.inner_text() and pg.locator('#setAbout #abPrivacy').count() == 1, '開くと 説明と リンク・プライバシーポリシーの 欄も 前のまま')
         print('■ ① ポイントの 窓')
         pg.evaluate('() => TengelWallet.openPoints()'); pg.wait_for_timeout(700)
         check(pg.locator('#ptOv #ptSub .ptlegal').count() == 1 and pg.locator(f'#ptOv #ptSub .ptlegal a[href="{EULA}"]').count() == 1 and AUTO in pg.locator('#ptOv #ptSub').inner_text(), 'ポイントの 窓の「サブスク（毎月とどく）」にも 同じ 説明と 2つの リンク')
@@ -136,7 +136,7 @@ try:
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         check(pg.locator('#ptLegal').count() == 0 and pg.locator('#ptOv').count() == 1 and pg.evaluate("() => document.documentElement.classList.contains('mson')"), 'Esc → プライバシーポリシー だけ 閉じる（ポイントの 窓は のこる・うしろは 動かない まま）')
         pg.evaluate('() => TengelWallet.closePoints()'); pg.wait_for_timeout(300)
-        print('■ ① ポイントの お知らせ（暗い 画面）')
+        print('■ ① ポイントのお知らせ（暗い 画面）')
         pg.evaluate('() => TengelPtNote.open()'); pg.wait_for_timeout(900)
         nl = pg.locator('#ptNote .ptlegal')
         if nl.count():
@@ -144,7 +144,7 @@ try:
             nl.scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(SHOT, 'v257_note_legal.png'))
             pg.locator('#ptNote .ptlegal [data-pt=privacy]').click(); pg.wait_for_timeout(400)
             L3 = pg.evaluate(LEGAL)
-            check(col == 'rgb(244, 220, 150)' and L3 is not None and L3['top'] and pg.locator('#ptNote').count() == 1, f'お知らせの「ポイントを 購入」の サブスクにも 2つの リンク（金色 {col}）→ お知らせ（72）の 上に 開く')
+            check(col == 'rgb(244, 220, 150)' and L3 is not None and L3['top'] and pg.locator('#ptNote').count() == 1, f'お知らせの「ポイントを購入」の サブスクにも 2つの リンク（金色 {col}）→ お知らせ（72）の 上に 開く')
             pg.locator('#ptLegal [data-lg=close]').click(); pg.wait_for_timeout(300)
             check(pg.locator('#ptLegal').count() == 0 and pg.locator('#ptNote').count() == 1, '閉じる → お知らせは のこる')
         else:
@@ -190,7 +190,7 @@ try:
             try: pg.wait_for_function("() => { const S = TCCare.S, BR = TCCare._hb[1]; return !S.clean && (BR.poops || []).length === 1; }", timeout=30000); ok5 = True
             except Exception: ok5 = False
             i5 = pg.evaluate(INFO)
-            check(ok5 and not i5['hold'] and i5['sw'] == 0 and i5['saved'] == 1, f'おそうじが おわったら うんちを する（ふつうの うんち：保存も される）{i5}')
+            check(ok5 and not i5['hold'] and i5['sw'] == 0 and i5['saved'] == 1, f'おそうじが おわったら うんちをする（ふつうの うんち：保存も される）{i5}')
             pg.wait_for_function("() => TCCare.S.phase === 'idle' && !TCCare.S.mode", timeout=30000); pg.wait_for_timeout(400)
             ph = pg.evaluate(GO); i6 = pg.evaluate(INFO)
             check(ph == 'clean' and i6['tg'] == 1, f'→ 次の おそうじで 片付けられる（{i6}）')
@@ -200,7 +200,7 @@ try:
             try: pg.wait_for_function("() => TCCare.S.clean && TCCare.S.clean.tg.length === 4", timeout=15000); ok7 = True
             except Exception: ok7 = False
             i7 = pg.evaluate(INFO); kept = pg.evaluate("() => { const C = TCCare.S.clean, BR = TCCare._hb[1]; return C ? C.tg.every(T => BR.poops.includes(T.o)) : false; }")
-            check(ph == 'clean' and ok7 and kept and i7['poops'] == 4 and i7['sw'] == 4, f'うんち 3つを はいて いる 途中に 4つ目 → 3つは 消えない（はいて いる うんちは 数えない）・4つとも この 回の 山（{i7}）')
+            check(ph == 'clean' and ok7 and kept and i7['poops'] == 4 and i7['sw'] == 4, f'うんち 3つを はいている 途中に 4つ目 → 3つは 消えない（はいている うんちは 数えない）・4つとも この 回の 山（{i7}）')
             for k in range(4): pg.evaluate(SWEEP, k)
             pg.wait_for_timeout(200); i8 = pg.evaluate(INFO)
             check(i8['phase'] in ('cleanwait', 'cleandone') and i8['poops'] == 0, f'4つとも 片付く（{i8}）')

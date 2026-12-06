@@ -59,7 +59,7 @@ check(BF.FILMS == {'sgd_film': 'sgd_film2.mp4', 'sd_film': 'sd_film5.mp4', 'gk_f
       and BF.STILL == {'sgd_last': 'sgd_last2.webp', 'sd_last': 'sd_last4.webp', 'nd_last': 'nd_last4.webp', 'gk_last': 'gk_last3.webp'}
       and BF.ART == {'sd': ['sd_last4.webp'], 'sgd': ['sgd_last2.webp'], 'gk': ['gk_last3.webp']} and len(BF.ASSET_FILES) == 20 and not [f for f in BF.ASSET_FILES if f.startswith(('nd_', 'sfx_nd'))]
       and BF.SFX['gk'] == 'sfx_gk4.m4a' and not {'sfx_gk.m4a', 'sfx_gk2.m4a', 'sfx_gk3.m4a'} & set(BF.ASSET_FILES),
-      f'アプリに 入れる 動画と さいごの 1まい：極ど的中・ノーマルど的中は …4（第4.195版：極ど的中の 動画は 顔の 場面だけ 新しい 馬の …5）・神様極的中は …5（第4.251版：寄りを 1つ 0.5秒 に した 第17稿を 3倍に のばした もの・音は sfx_gk4.m4a・さいごの 1まいは …3 の まま）・超神様は いままで どおり（ぜんぶで {len(BF.ASSET_FILES)}こ：第4.175版から ノーマルど的中の さいごの 1まいは 入れない）')
+      f'アプリに 入れる 動画と さいごの 1まい：極ど的中・ノーマルど的中は …4（第4.195版：極ど的中の 動画は 顔の 場面だけ 新しい 馬の …5）・神様極的中は …5（第4.251版：寄りを 1つ 0.5秒 にした 第17稿を 3倍に のばしたもの・音は sfx_gk4.m4a・さいごの 1まいは …3 のまま）・超神様は いままで どおり（ぜんぶで {len(BF.ASSET_FILES)}こ：第4.175版から ノーマルど的中の さいごの 1まいは 入れない）')
 B = BF.bundle()
 import lite_assets as LA
 import normal_do as NDM
@@ -67,7 +67,7 @@ import normal_do as NDM
 check(B['films'] == BF.FILMS and all(BF.STILL[k + '_last'] in B['reveal'][k] for k in ('sd', 'gk', 'sgd')) and 'nd_last' not in json.dumps(B) and 'nd' not in B['reveal'] and 'nd_film' not in json.dumps(B)
       and not any(o in json.dumps(B['reveal']) for o in ('sd_last3.webp', 'nd_last3.webp', 'gk_last.webp', 'gk_last2.webp'))
       and B['t']['SD'] == 9.9 and 'ND' not in B['t'] and B['t']['GKB'] == 12.53 and B['t']['GK'] == 12.38 and B['t']['GKS'] == {'FROM': 12.28, 'WAIT': 1.0} and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0},
-      '演出の 束（window.__FX）：動画と さいごの 1まいは 新しい 名前・ボードが 出る 時刻は 極ど的中は 前と 同じ／神様極的中は 寄りを 1つ 0.5秒 に した 第17稿（12.53秒：動画と 音を いっしょに 作り直した ＝ ずれない）・第4.250版：ノーマルど的中は なし')
+      '演出の 束（window.__FX）：動画と さいごの 1まいは 新しい 名前・ボードが 出る 時刻は 極ど的中は 前と 同じ／神様極的中は 寄りを 1つ 0.5秒 にした 第17稿（12.53秒：動画と 音を いっしょに 作り直した ＝ ずれない）・第4.250版：ノーマルど的中は なし')
 fx = rd('fx.js')
 check("video('sd_film')" in fx and "video('nd_film')" not in fx and "video('gk_film')" in fx and 'film4' not in fx and 'film5' not in fx and 'gk_film2' not in fx, 'fx.js は 動画を 名前の 表（A.films）で 引く（ファイルの 名前は 書いて いない）・第4.250版：ノーマルど的中の 動画は 読まない')
 S = assets_dir.superseded
@@ -80,9 +80,9 @@ check(S('fx_assets', allf) == {'sd_film3.mp4', 'sd_last3.webp'} | NDA | GK_OLD a
       and S('fx_assets', allf - {'gk_film5.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp'} | NDA | GK_216 and S('fx_assets', allf - {'sfx_gk4.m4a'}) == S('fx_assets', allf - {'gk_film5.mp4'})
       and S('fx_assets', allf - {'gk_film5.mp4', 'gk_film4.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp'} | NDA | GK_215
       and S('fx_assets', allf - {'gk_film5.mp4', 'gk_film4.mp4', 'gk_film3.mp4'}) == {'sd_film3.mp4', 'sd_last3.webp', 'gk_film.mp4', 'gk_last.webp'} | NDA and len(assets_dir.FX_NEW) == 15,      # 第4.245版：青白い プチュン（sfx_sdp2.m4a）で 1つ ふえた・第4.246版：P（sfx_sdp3.m4a）で もう 1つ・第4.251版：第17稿（gk_film5・sfx_gk4）と X（sfx_sdp4.m4a）で 2つ
-      'アプリに 入れない もの（assets_dir.superseded）：3倍の 動画と さいごの 1まいが そろって いる 組 だけ、前の もの（…3・神様極的中の 前の もの）を 入れない（そろって いない 組は 前の ものを 使う）。'
-      '第4.215版：神様極的中は 新しい 動画・さいごの 1まい・音の 3つが そろって いる とき だけ 前の もの（…2・はじめの もの・前の 音 sfx_gk.m4a）を 入れない（そろわなければ …2 と 前の 音）。'
-      '第4.216版：…4 の 動画と 音 sfx_gk3 が そろえば …3 と sfx_gk2 も 入れない（そろわなければ …3 の 組）。第4.251版：…5 と sfx_gk4 が そろえば …4 と sfx_gk3 も 入れない（そろわなければ …4 の 組）')
+      'アプリに 入れないもの（assets_dir.superseded）：3倍の 動画と さいごの 1まいが そろっている 組 だけ、前の もの（…3・神様極的中の 前の もの）を入れない（そろっていない 組は 前の ものを 使う）。'
+      '第4.215版：神様極的中は 新しい 動画・さいごの 1まい・音の 3つが そろっている ときだけ 前の もの（…2・はじめの もの・前の 音 sfx_gk.m4a）を入れない（そろわなければ …2 と 前の 音）。'
+      '第4.216版：…4 の動画と 音 sfx_gk3 が そろえば …3 と sfx_gk2 も入れない（そろわなければ …3 の 組）。第4.251版：…5 と sfx_gk4 が そろえば …4 と sfx_gk3 も入れない（そろわなければ …4 の 組）')
 bf = rd('kisekae', 'build_fx_films.py'); nf = rd('kisekae', 'flat', 'normal_film.py'); sf = rd('kisekae', 'flat', 'shiden_film.py')
 check("GK_UP = 'scale=1170:2532:flags=lanczos+accurate_rnd+full_chroma_int,cas=0.5'" in bf and 'def gk_film_up():' in bf and "if float(os.environ.get('SCALE', '1')) != 1:\n        splice = False" in bf
       and "assert im is not None and im.shape[:2] == (H, W), 'さいごの コマが 読めない'" in nf and "assert im is not None and im.shape[:2] == (H, W), 'さいごの コマが 読めない'" in sf
@@ -96,7 +96,7 @@ if os.path.isdir(fxd) and all(os.path.isfile(os.path.join(fxd, f)) for f in NEWF
     import numpy as np
     print('■ もとの ファイル（ios/fx_assets）')
     check(all(os.path.isfile(os.path.join(fxd, f)) and md5(os.path.join(fxd, f)) == h for f, h in OLD.items()),
-          f'前の 動画・さいごの 1まい・音（{len(OLD)}つ：極ど的中・ノーマルど的中の …3・神様極的中〈はじめの もの・…2・前の 音〉・超神様）は もとの フォルダに ある・1バイトも かわって いない（上書きして いない）')
+          f'前の 動画・さいごの 1まい・音（{len(OLD)}つ：極ど的中・ノーマルど的中の …3・神様極的中〈はじめの もの・…2・前の 音〉・超神様）は もとの フォルダに ある・1バイトも かわっていない（上書きしていない）')
 
     def probe(p):
         r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,profile,width,height,pix_fmt,r_frame_rate,nb_frames', '-of', 'json', p], capture_output=True, text=True, check=True)
@@ -128,7 +128,7 @@ if os.path.isdir(fxd) and all(os.path.isfile(os.path.join(fxd, f)) for f in NEWF
         pn, po = os.path.join(fxd, film), os.path.join(fxd, ofilm); a, b_ = probe(pn), probe(po)
         no = N_OLD.get(nm, n)
         check(a == (1, 'h264', 'High', 1170, 2532, 'yuv420p', '30/1', n, True) and b_[3:5] == (780, 1688) and b_[7] == no,
-              f'{JP[nm]}の 新しい 動画（{film}）：H.264 High・1170×2532（前は 780×1688 ＝ たて よこ 1.5倍）・30コマ/秒・{n}コマ（' + ('前と 同じ' if no == n else f'前は {no}コマ：寄り 4つを 11 → {(CU_END - 155) // 4}コマに') + f'）・音なし・先読みできる 形（{os.path.getsize(pn) / 1e6:.1f}MB・前は {os.path.getsize(po) / 1e6:.1f}MB）')
+              f'{JP[nm]}の 新しい 動画（{film}）：H.264 High・1170×2532（前は 780×1688 ＝ たて よこ 1.5倍）・30コマ/秒・{n}コマ（' + ('前と 同じ' if no == n else f'前は {no}コマ：寄り 4つを11 → {(CU_END - 155) // 4}コマに') + f'）・音なし・先読みできる 形（{os.path.getsize(pn) / 1e6:.1f}MB・前は {os.path.getsize(po) / 1e6:.1f}MB）')
         tot_new += os.path.getsize(pn); tot_old += os.path.getsize(po)
         # 同じ 絵：新しい 動画の コマを 前の 大きさに 小さく して 前の 動画と くらべる（6コマ）／くっきり：前の コマを 3倍に のばした ものと 細かい 所の 量を くらべる
         ks = [k for k in (int(n * q) for q in ((0.2, 0.36, 0.5, 0.68, 0.84, 0.97) if no == n else (0.05, 0.33, 0.36, 0.38, 0.68, 0.84, 0.92, 0.97))) if old_of(nm, k) is not None]; ps, dr = [], []
@@ -137,8 +137,8 @@ if os.path.isdir(fxd) and all(os.path.isfile(os.path.join(fxd, f)) for f in NEWF
             if x is None or y is None: ps.append(0); continue
             ps.append(psnr(cv2.resize(x, (780, 1688), interpolation=cv2.INTER_AREA), y))
             d0 = detail(cv2.resize(y, (1170, 2532), interpolation=cv2.INTER_LINEAR)); dr.append(detail(x) / max(1e-6, d0))
-        if not redraw: check(len(ps) >= 6 and min(ps) > 30 and np.median(ps) > 33, f'{JP[nm]}：前の 動画と 同じ 絵（わざと 直して いない コマ {"・".join(str(k) for k in ks)} を 小さく して くらべた 近さ：{" ".join("%.1f" % v for v in ps)} dB）')
-        check(np.median(dr) > (1.25 if redraw else 1.08) and min(dr) > 0.95, f'{JP[nm]}：前の 動画を 画面の 大きさに のばした ものより くっきり（細かい 所の 量 {" ".join("%.2f" % v for v in dr)} 倍）')
+        if not redraw: check(len(ps) >= 6 and min(ps) > 30 and np.median(ps) > 33, f'{JP[nm]}：前の 動画と 同じ 絵（わざと 直していない コマ {"・".join(str(k) for k in ks)} を 小さく して くらべた 近さ：{" ".join("%.1f" % v for v in ps)} dB）')
+        check(np.median(dr) > (1.25 if redraw else 1.08) and min(dr) > 0.95, f'{JP[nm]}：前の 動画を 画面の 大きさに のばしたものより くっきり（細かい 所の 量 {" ".join("%.2f" % v for v in dr)} 倍）')
         # 明るさの 流れ（点めつ）：1コマごとの 画面 ぜんぶの 明るさ・大きい ます（3×4）の 明るさが 前の 動画と 同じ
         sa, sb = small(pn), small(po)
         if redraw:
@@ -192,18 +192,18 @@ if os.path.isdir(fxd) and all(os.path.isfile(os.path.join(fxd, f)) for f in NEWF
         check(LA.CUT == {} and LA.ACUT == {} and not ndl and not any(f in fl for f in ('nd_film4.mp4', 'sfx_nd.m4a', 'sfx_ndt.m4a', 'nd_last4.webp'))
               and all(os.path.isfile(os.path.join(fxd, f)) for f in ('nd_film4.mp4', 'sfx_nd.m4a', 'sfx_ndt.m4a', 'nd_last4.webp'))
               and 'sdBlack' not in fxj and 'SDUP' not in fxj and "function shown(kind, quiet) { return kind === 'pc' || kind === 'nd' ? 'sd' :" in fxj and "const kind = tier === 'g' ? 'sgd' : tier === 'd' ? 'sd' : tier === 'b' ? 'big' : 'hit';" in fxj,
-              f'第4.250版：極ど的中の 入りを 消した ので ノーマルど的中の 動画・さいごの 1まい・音・押した 画面の 音は 軽い 版（アプリ）に ない（はじめ だけ 入れる CUT・ACUT も 空）・もとの フォルダには 残す（{ndl}）')
+              f'第4.250版：極ど的中の 入りを 消した ので ノーマルど的中の 動画・さいごの 1まい・音・押した 画面の 音は 軽い 版（アプリ）に ない（はじめ だけ入れる CUT・ACUT も 空）・もとの フォルダには 残す（{ndl}）')
         check(md5(os.path.join(lt, 'sfx_sd.m4a')) == md5(os.path.join(fxd, 'sfx_sd.m4a')), 'ほかの 音は もとの まま（極ど的中の 音）')
     else:
-        print('  ※ 軽い 版（ios/lite/fx_assets）が ない ので、その 確かめは しない')
+        print('  ※ 軽い 版（ios/lite/fx_assets）が ないので、その 確かめは しない')
 else:
-    print('  ※ ios/fx_assets に 新しい 動画が ない ので、ファイルの 確かめは しない（CI）')
+    print('  ※ ios/fx_assets に新しい 動画が ないので、ファイルの 確かめは しない（CI）')
 
-print('■ リポジトリに 入れない もの')
+print('■ リポジトリに 入れないもの')
 gi = rd('.gitignore')
 tracked = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, cwd=W).stdout.split('\n')
 bad_t = [f for f in tracked if (f.endswith(('.mp4', '.mov', '.glb')) and not f.startswith('cm_media/')) or '/fx_assets/' in f or '/lite/' in f]      # cm_media/ の CM の 動画（前から ある）は べつ
-check('ios/fx_assets/' in gi and 'ios/lite/' in gi and not bad_t, f'的中の 演出の 動画・さいごの 1まい・まさちゃんの 3D・軽い 版は リポジトリに 入って いない{bad_t[:3] if bad_t else ""}')
+check('ios/fx_assets/' in gi and 'ios/lite/' in gi and not bad_t, f'的中の演出の 動画・さいごの 1まい・まさちゃんの 3D・軽い 版は リポジトリに 入っていない{bad_t[:3] if bad_t else ""}')
 print()
 print('結果：', 'ぜんぶ OK' if not fails else f'{len(fails)} こ ❌')
 for f in fails: print('  ❌', f)

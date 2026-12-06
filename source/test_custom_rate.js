@@ -24,7 +24,7 @@ const r1 = C.rate(list, 'A', { a: [1], b: [1, 2, 3], t: null });
 check(r1.n === S.k.A.n && r1.hit < S.k.A.hit[0] && r1.hit > 0, `A層 1着を 1番人気だけ：${r1.hit}/${r1.n}（全部 ${S.k.A.hit[0]}）`);
 // 2着側を 2・3番人気に しぼる＝1番人気→1番人気は 出ないので 同じ
 const r2 = C.rate(list, 'A', { a: [1], b: [2, 3], t: null });
-check(r2.hit === r1.hit, '1着が 1番人気 なら 2着側から 1番人気を 外しても 同じ 値');
+check(r2.hit === r1.hit, '1着が1番人気なら 2着側から 1番人気を 外しても 同じ 値');
 // 自己参照の 除外
 const ex = list.find(x => x.kubun === 'A' && x.hit === 1);
 const r3 = C.rate(list, 'A', { a: C.zoneRanks('人気'), b: C.zoneRanks('人気'), t: null }, ex.id);

@@ -18,7 +18,7 @@ open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.p
 import cb_art, cb_sfx
 CBA = os.path.join(W, 'ios', 'cb_assets'); CBF = cb_art.files() + cb_sfx.files()
 if not all(os.path.isfile(os.path.join(CBA, f)) for f in CBF):
-    print('※ 馬カードバトルの 絵（ios/cb_assets）が ない ので、数えない'); sys.exit(0)
+    print('※ 馬カードバトルの 絵（ios/cb_assets）が ないので、数えない'); sys.exit(0)
 for f in CBF: shutil.copy(os.path.join(CBA, f), os.path.join(SRV, 'APP', f))
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
@@ -64,7 +64,7 @@ def run(pg, name, sec, pre=None):
     for area in ('.1', '.03'):
         r = subprocess.run(['python3', os.path.join(W, 'kisekae', 'flash_px.py'), d, '0'], capture_output=True, text=True, env=dict(os.environ, AREA=area))
         o = r.stdout.strip().split('\n'); outs.append((r.returncode, o[-1] if o else r.stderr[-200:]))
-    check(outs[0][0] == 0, f'{name}（{sec:.1f}秒・{N}コマ・CSS の 動き {na}こ）：画面の 10% で 1秒に 3回 まで → {outs[0][1]}')
+    check(outs[0][0] == 0, f'{name}（{sec:.1f}秒・{N}コマ・CSS の動き {na}こ）：画面の 10% で 1秒に 3回 まで → {outs[0][1]}')
     check(outs[1][0] == 0, f'{name}：もっと きびしく（画面の 3%）→ {outs[1][1]}')
     print(f'    （{time.time() - t0:.0f}秒）', flush=True)
 
@@ -134,7 +134,7 @@ try:
             to_field(2); pg.locator('#cbOv .qfw').click()
             win_fight('q_hit', 9.0)
             hp = pg.evaluate("() => Math.round(document.querySelector('#cbOv .qhp .fill').getBoundingClientRect().width / document.querySelector('#cbOv .qhp .qbar').getBoundingClientRect().width * 100)")
-            check(hp == 50, f'場面の とおり：レベル2 の 1戦目に 勝って HP が 半分（{hp}%）')
+            check(hp == 50, f'場面の とおり：レベル2 の 1戦目に 勝って HPが 半分（{hp}%）')
             pg.locator('#cbOv .cbmod [data-cb=qmapgo]').click(); settle(pg, 0.5, 50)
             # ⑧ 2段階目（レベル6）・3段階目（レベル10）
             for lv, nf, name in ((6, 4, 'q_vic2'), (10, 6, 'q_vic3')):
@@ -145,7 +145,7 @@ try:
                     win_fight(name if n == nf else None, 12.0)
                     if n < nf: pg.locator('#cbOv .cbmod [data-cb=qnext]').click(); settle(pg, 0.3, 50)
                 v = pg.evaluate("() => [document.querySelector('#cbOv .qv') && document.querySelector('#cbOv .qv').className, CBApp._t.state.q.clr]")
-                check(v == [f'qv t{2 if lv == 6 else 3}', lv], f'場面の とおり：レベル{lv} を 討伐 → {v[0]}')
+                check(v == [f'qv t{2 if lv == 6 else 3}', lv], f'場面の とおり：レベル{lv} を討伐 → {v[0]}')
                 pg.locator('#cbOv .cbmod [data-cb=qmapgo]').click(); settle(pg, 0.5, 50)
             check(not errs, f'エラー なし {errs[:3]}')
             ctx.close()

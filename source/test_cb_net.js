@@ -68,7 +68,7 @@ async function playOut(pairs, rng, guard) {
     G.start(); await tick(); await tick(); await tick();
     check(w.log[0][0] === 'g' && JSON.parse(w.log[0][1]).t === 'hello' && JSON.parse(w.log[0][1]).v === N.PROTO && N.PROTO === 15 && JSON.parse(w.log[1][1]).t === 'hello' && hs.states.join() === 'ready' && gs.states.join() === 'ready,stake'
       && JSON.stringify(JSON.parse(w.log[1][1]).stake) === '{"e":0,"w":0}' && JSON.stringify(G.stake) === '{"e":0,"w":0}' && hs.ups.length === 0,
-      'はじめに おたがいに あいさつ（hello・版の 番号 11：第4.197版）・ホストの あいさつに 部屋の 決まり（参加コイン 0）→ ゲストに「決まりが 届いた」（まだ 配らない）');
+      'はじめに おたがいに あいさつ（hello・版の 番号 11：第4.197版）・ホストの あいさつに 部屋の決まり（参加コイン 0）→ ゲストに「決まりが 届いた」（まだ 配らない）');
     G.join(); await tick(); await tick(); await tick();
     check(JSON.parse(w.log[2][1]).t === 'join' && hs.states.join() === 'ready,joined', 'ゲストが「参加する」（join）→ ホストに 届く');
     check(hs.ups.length === 1 && gs.ups.length === 1 && hs.ups[0].ev[0].e === 'deal' && gs.ups[0].ev[0].e === 'deal' && hs.view.me === 0 && gs.view.me === 1, 'あいさつの あと 配る：2人に はじめの 形が 届く（ホスト＝席 0・ゲスト＝席 1）');
@@ -76,12 +76,12 @@ async function playOut(pairs, rng, guard) {
       'それぞれ 自分の 手札 だけ 見える');
     check(hs.ups[0].ev.map(e => e.e).join() === 'deal,sixt' && gs.ups[0].ev.map(e => e.e).join() === 'deal,sixt' && hs.ups[0].ev[1].mine === true && gs.ups[0].ev[1].mine === false && gs.ups[0].ev[1].other === true
       && hs.view.phase === 'six' && hs.view.can.six && gs.view.can.six === null && gs.view.wait === true && !hs.view.can.set && !gs.view.can.set,
-      '第4.190版：配った 知らせと いっしょに 1ターン目の はじめ：ホスト（6 が 2まい）が 6 の 効果を えらぶ 番・ゲストは 待つ（2人とも まだ セットできない）');
+      '第4.190版：配った 知らせと いっしょに 1ターン目のはじめ：ホスト（6 が 2まい）が 6の効果を えらぶ 番・ゲストは 待つ（2人とも まだ セットできない）');
     const up0 = JSON.parse(w.log.find(x => x[0] === 'h' && JSON.parse(x[1]).t === 'up')[1]);
-    check(!/"deck"/.test(JSON.stringify(up0)) && (JSON.stringify(up0).match(/"k":"[1-7km]"/g) || []).length === 5, 'ゲストに 送る 文字の 中の カードの 中身は ゲストの 手札の 5まい だけ（ホストの 手札・山札の 並びは 入って いない）');
+    check(!/"deck"/.test(JSON.stringify(up0)) && (JSON.stringify(up0).match(/"k":"[1-7km]"/g) || []).length === 5, 'ゲストに 送る 文字の 中の カードの 中身は ゲストの 手札の 5まい だけ（ホストの 手札・山札の 並びは 入っていない）');
     const early = await G.act({ t: 'set', u: gs.view.my.hand.find(c => c.k === '3').u }); await tick();
     const late1 = await G.act({ t: 'p6', pick: hs.view.my.hand[0].u }); await tick();
-    check(early.ok === false && late1.ok === false && hs.view.phase === 'six' && !gs.view.my.set, 'ゲストは まだ セットできない・6 の 効果も 使えない（ホストが ことわる）');
+    check(early.ok === false && late1.ok === false && hs.view.phase === 'six' && !gs.view.my.set, 'ゲストは まだ セットできない・6 の効果も使えない（ホストが ことわる）');
     // ホストが 6 の 効果（ゲストの 手札を 1まい 見る）→ 2人とも セットへ
     const pk = gs.view.my.hand[0].u, pkK = gs.view.my.hand[0].k;
     const before = w.log.length;
@@ -89,12 +89,12 @@ async function playOut(pairs, rng, guard) {
     const sent = w.log.slice(before).filter(x => x[0] === 'h').map(x => JSON.parse(x[1]));
     check(r2.ok && hs.view.op.hand.find(c => c.u === pk).k === pkK && gs.view.my.hand.find(c => c.u === pk).seen === true && gs.view.op.hand.filter(c => c.k === '6').length === 2
       && sent.length === 1 && sent[0].ev.map(e => e.e).join() === 'sixd,p6' && sent[0].ev[1].k === undefined && sent[0].ev[1].pick === pk && hs.view.phase === 'set' && hs.view.can.set && gs.view.can.set,
-      'ホストが 6 の 効果：ホストは 見た カードが 見える・ゲストには 見せた 6 の 2まいと「どれを 見られたか」→ 2人とも セットへ');
+      'ホストが 6の効果：ホストは 見たカードが 見える・ゲストには 見せた 6の 2まいと「どれを 見られたか」→ 2人ともセットへ');
     // ゲストが 出す → まだ オープン しない。ホストに 届くのは「相手が 出した」だけ
     const gu = gs.view.my.hand.find(c => c.k === '3').u;
     const r1 = await G.act({ t: 'set', u: gu }); await tick(); await tick();
     check(r1.ok && hs.view.op.set && hs.view.op.set.k === null && gs.view.my.set.k === '3' && hs.ups[hs.ups.length - 1].ev[0].e === 'set' && hs.ups[hs.ups.length - 1].ev[0].me === false && hs.ups[hs.ups.length - 1].ev[0].u === undefined,
-      'ゲストが 出した：ホストには「相手が 出した」だけ（どの カードかは 届かない）');
+      'ゲストが 出した：ホストには「相手が 出した」だけ（どのカードかは 届かない）');
     const bad = await G.act({ t: 'set', u: gu }); await tick();
     check(bad.ok === false, 'ゲストの まちがった 手（もう 出した）は ホストが ことわる（ack ok:false）');
     const fake = await G.act({ t: 'set', u: hs.view.my.hand[0].u }); await tick();
@@ -104,15 +104,15 @@ async function playOut(pairs, rng, guard) {
     const hu = hs.ups[hs.ups.length - 1], gu2 = gs.ups[gs.ups.length - 1];
     check(r3.ok && hu.ev.map(e => e.e).join() === 'set,open,clear,turn,sixt' && gu2.ev.map(e => e.e).join() === 'set,open,clear,turn,sixt' && hu.ev[1].res === 'win' && gu2.ev[1].res === 'lose' && hu.ev[1].my.k === 'k' && gu2.ev[1].my.k === '3' && gu2.ev[1].op.k === 'k'
       && hs.view.turn === 2 && gs.view.turn === 2 && hs.view.phase === 'six' && hs.view.can.six && !hs.view.pend && gs.view.wait === true && !hs.view.can.set && !gs.view.can.set,
-      'オープン：同じ できごとが 2人に 届く（ホスト＝勝ち・ゲスト＝負け）。2ターン目の はじめ：まず ホストの 6（神様馬の 効果は その あと）');
+      'オープン：同じ できごとが 2人に 届く（ホスト＝勝ち・ゲスト＝負け）。2ターン目のはじめ：まず ホストの 6（神様馬の効果は その あと）');
     const r5 = await H.act({ t: 'p6', pick: null }); await tick(); await tick();
     check(r5.ok && hs.ups[hs.ups.length - 1].ev.map(e => e.e).join() === 'sixd,p6skip,pre' && gs.ups[gs.ups.length - 1].ev.map(e => e.e).join() === 'sixd,p6skip,pre'
       && hs.view.phase === 'pre' && hs.view.pend.mine === true && hs.view.pend.type === 'k' && gs.view.pend.mine === false && gs.view.wait === true && !hs.view.can.set && !gs.view.can.set,
-      '6 を 使わない →（ゲストにも「使わなかった」）→ 神様馬の 効果は ホストが えらぶ・ゲストは 待つ');
+      '6を使わない →（ゲストにも「使わなかった」）→ 神様馬の効果は ホストが えらぶ・ゲストは 待つ');
     check(JSON.stringify(hs.view.discard) === '[{"k":"k","mine":true,"why":"t","turn":1},{"k":"3","mine":false,"why":"t","turn":1}]' && JSON.stringify(gs.view.discard) === '[{"k":"k","mine":false,"why":"t","turn":1},{"k":"3","mine":true,"why":"t","turn":1}]',
       '捨て札：2人に 同じ 中身が 届く（「だれの」だけ 自分から 見た 形）');
     const r4 = await H.act({ t: 'k', pick: null }); await tick(); await tick();
-    check(r4.ok && hs.view.turn === 2 && gs.view.turn === 2 && hs.view.phase === 'set' && hs.view.can.set && gs.view.can.set && hs.view.my.wins === 1 && gs.view.op.wins === 1, '効果を 使わない → 2人とも 2ターン目の セットへ');
+    check(r4.ok && hs.view.turn === 2 && gs.view.turn === 2 && hs.view.phase === 'set' && hs.view.can.set && gs.view.can.set && hs.view.my.wins === 1 && gs.view.op.wins === 1, '効果を使わない → 2人とも 2ターン目の セットへ');
     const end = await playOut([[H, hs], [G, gs]], rng);
     check(end === 'end' && hs.view.phase === 'end' && gs.view.phase === 'end' && ((hs.view.res === 'win' && gs.view.res === 'lose') || (hs.view.res === 'lose' && gs.view.res === 'win') || (hs.view.res === 'draw' && gs.view.res === 'draw'))
       && hs.view.my.wins === gs.view.op.wins && hs.view.op.wins === gs.view.my.wins,
@@ -126,12 +126,12 @@ async function playOut(pairs, rng, guard) {
       'ホストも「もう 1回」→ 配り直して 新しい 対戦');
     // やめる
     G.leave(); await sleep(320); await tick();
-    check(hs.states[hs.states.length - 1] === 'bye' && w.b.closed && w.a.closed, 'ゲストが やめる → ホストに「相手が やめた」・線は とじる');
+    check(hs.states[hs.states.length - 1] === 'bye' && w.b.closed && w.a.closed, 'ゲストが やめる → ホストに「相手がやめた」・線は とじる');
     const late = await H.act({ t: 'set', u: hs.view.my.hand[0].u });
     check(late.ok === false && late.why === 'off', 'やめた あとの 手は 通らない');
   }
 
-  console.log('■ 部屋：逆転勝利（第4.178版：ゲストが 1 を 3まい・ホストが 幻の馬）');
+  console.log('■ 部屋：逆転勝利（第4.178版：ゲストが1を 3まい・ホストが 幻の馬）');
   {
     const w = wire(), rng = rngOf(9);
     const H = N.host(w.a, rng, { hands: [['m', '4', '5', '6', '7'], ['1', '1', '1', '2', '3']], turns: 3 }), G = N.guest(w.b), hs = seat(H), gs = seat(G);
@@ -142,8 +142,8 @@ async function playOut(pairs, rng, guard) {
     const hu = hs.ups[hs.ups.length - 1], gu = gs.ups[gs.ups.length - 1], sent = w.log.slice(n0).filter(x => x[0] === 'h').map(x => x[1]).join('');
     check(hu.ev.map(e => e.e).join() === 'set,open' && gu.ev.map(e => e.e).join() === 'set,open' && hu.ev[1].rev === 'op' && gu.ev[1].rev === 'me' && hu.ev[1].res === 'win' && gu.ev[1].res === 'lose' && hu.ev[1].wins.join() === '0,0'
       && hs.view.phase === 'rev' && gs.view.phase === 'rev' && gs.view.pend.type === 'rev' && gs.view.pend.mine === true && hs.view.pend.mine === false && hs.view.wait === true && gs.view.wait === false && hs.view.op.hand.every(c => c.k === null),
-      'オープンした 所で 止まる：ゲスト（1 が 3まい）が「逆転勝利を 使う？」・ホスト（幻の馬）は 待つ（勝ちは まだ 数えない）');
-    check(!/"who"|"known"|"deck"/.test(sent) && (sent.match(/"k":"m"/g) || []).length >= 1 && !/"k":"[4567]"/.test(sent), 'ゲストに 送る 文字：場の 幻の馬は 見える・ホストの 手札（4・5・6・7）の 中身は 入って いない');
+      'オープンした 所で 止まる：ゲスト（1 が 3まい）が「逆転勝利を使う？」・ホスト（幻の馬）は 待つ（勝ちは まだ 数えない）');
+    check(!/"who"|"known"|"deck"/.test(sent) && (sent.match(/"k":"m"/g) || []).length >= 1 && !/"k":"[4567]"/.test(sent), 'ゲストに 送る 文字：場の 幻の馬は 見える・ホストの 手札（4・5・6・7）の 中身は 入っていない');
     const no = await H.act({ t: 'rev', use: true }); await tick();
     check(no.ok === false && hs.view.phase === 'rev' && hs.view.my.wins === 0, '聞かれて いない ホストが「使う」を 送っても 通らない');
     const yes = await G.act({ t: 'rev', use: true }); await tick(); await tick();
@@ -154,7 +154,7 @@ async function playOut(pairs, rng, guard) {
     check(hs.view.turn === 2 && gs.view.turn === 2 && hs.view.phase === 'set' && !hs.view.pend && gs.view.my.wins === 1 && hs.view.op.wins === 1 && hs.view.my.wins === 0 && gs.view.my.hand.length === 3
       && hs.view.op.hand.filter(c => c.k === '1').length === 1 && hs.view.op.hand.filter(c => c.k === null).length === 2 && gs.view.my.hand.filter(c => c.seen).map(c => c.k).join() === '1'
       && JSON.stringify(gs.view.discard.map(d => d.k + d.why + (d.mine ? 'me' : 'op'))) === '["11me","mtop","1tme"]',
-      '2ターン目へ（幻の馬の 効果は 出ない）：ゲストの 手札 3まい・見せて のこった 1 は ホストの 画面で 表・捨て札に「1 の 効果で 捨てた 1」');
+      '2ターン目へ（幻の馬の効果は 出ない）：ゲストの 手札 3まい・見せて のこった 1は ホストの 画面で 表・捨て札に「1 の効果で捨てた 1」');
     const end = await playOut([[H, hs], [G, gs]], rng);
     check(end === 'end' && hs.view.phase === 'end' && gs.view.phase === 'end', 'その あとも さいごまで あそべる');
   }
@@ -164,31 +164,31 @@ async function playOut(pairs, rng, guard) {
     const w = wire(), rng = rngOf(11);
     const H = N.host(w.a, rng, { hands: [['7', '7', '7', '7', '6'], ['1', '2', '3', '4', '5']], turns: 3 }), G = N.guest(w.b), hs = seat(H), gs = seat(G);
     H.start(); G.start(); await tick(); await tick(); await tick(); G.join(); await tick(); await tick(); await tick();
-    check(hs.view.can.x7r === true && gs.view.can.x7r === false && hs.view.phase === 'set', 'ホスト（7 が 4まい）は セットの 前に 4まい 公開を 使える・ゲストは 使えない');
+    check(hs.view.can.x7r === true && gs.view.can.x7r === false && hs.view.phase === 'set', 'ホスト（7 が 4まい）は セットの前に 4まい 公開を 使える・ゲストは 使えない');
     const no = await G.act({ t: 'x7r' }); await tick();
     const r = await H.act({ t: 'x7r' }); await tick(); await tick();
     const gu = gs.ups[gs.ups.length - 1];
     check(!no.ok && r.ok && gu.ev.map(e => e.e).join() === 'x7r' && gu.ev[0].me === false && gu.ev[0].show.length === 4 && gu.ev[0].drop.k === '7' && gs.view.rv === true && hs.view.rv === true
       && gs.view.op.hand.map(c => c.k).join(',') === '7,7,7,' && gs.view.phase === 'set' && hs.view.can.set && gs.view.can.set,
-      'ホストが 使う → ゲストにも 同じ できごと（見せた 4まい・捨てた 7）・2人とも 強さ 逆転・ゲストには のこりの 7 の 3まいが 見える・セットは これから');
+      'ホストが 使う → ゲストにも 同じ できごと（見せた 4まい・捨てた 7）・2人とも 強さ逆転・ゲストには のこりの 7の 3まいが 見える・セットは これから');
     const n0 = w.log.length;
     await H.act({ t: 'set', u: hs.view.my.hand.find(c => c.k === '7').u }); await tick(); await tick();
     const sent = w.log.slice(n0).filter(x => x[0] === 'h').map(x => JSON.parse(x[1])).filter(o => o.t === 'up');
     check(sent.length === 1 && gs.view.op.set && gs.view.op.set.k === null && sent[0].view.op.set.k === null && gs.view.op.hand.map(c => c.k).join(',') === '7,7,' && hs.view.my.set.k === '7',
-      'ホストが 7 を セット：ゲストの 画面では 場の カードは うら・手札は 本当の 手札（見た 7 が 1まい へる：第4.203版）');
+      'ホストが 7をセット：ゲストの 画面では 場の カードは うら・手札は 本当の手札（見た 7が 1まい へる：第4.203版）');
     await G.act({ t: 'set', u: gs.view.my.hand.find(c => c.k === '1').u }); await tick(); await tick();
     const op = gs.ups[gs.ups.length - 1].ev.find(e => e.e === 'open');
-    check(op && op.op.k === '7' && op.my.k === '1' && op.res === 'lose' && gs.view.op.hand.map(c => c.k).join(',') === '7,7,', 'オープン：逆転ちゅうの 7 が 1 に 勝つ・その あと ゲストの 画面の 手札は ほんとうの 形（7 が 2まい）');
+    check(op && op.op.k === '7' && op.my.k === '1' && op.res === 'lose' && gs.view.op.hand.map(c => c.k).join(',') === '7,7,', 'オープン：逆転ちゅうの 7が1に勝つ・その あと ゲストの 画面の 手札は ほんとうの 形（7 が 2まい）');
     const end = await playOut([[H, hs], [G, gs]], rng);
     check(end === 'end', 'その あとも さいごまで あそべる');
   }
 
-  console.log('■ 部屋：手札の 効果は セットの 前・決着したら 試合終了（第4.202版：まさちゃん 11/18 23:42「手札から使える効果は、カードセット前に使えるようにして！」・23:55「どちらかが３ターン勝利したら、試合終了にして！」）');
+  console.log('■ 部屋：手札の効果は セットの 前・決着したら 試合終了（第4.202版：まさちゃん 11/18 23:42「手札から使える効果は、カードセット前に使えるようにして！」・23:55「どちらかが３ターン勝利したら、試合終了にして！」）');
   {
     const w = wire(), rng = rngOf(13);
     const H = N.host(w.a, rng, { hands: [['3', '3', '3', '1', '2'], ['1', '6', '7', '7', '2']], turns: 3 }), G = N.guest(w.b), hs = seat(H), gs = seat(G);
     H.start(); G.start(); await tick(); await tick(); await tick(); G.join(); await tick(); await tick(); await tick();
-    check(hs.view.can.x3 === true && gs.view.can.x3 === false && hs.view.can.x7 === false && hs.view.phase === 'set' && !hs.view.my.set && !gs.view.my.set, 'ホスト（3 が 3まい）は セットの 前に 3 の 効果を 使える・ゲストは 使えない（まだ だれも セットして いない）');
+    check(hs.view.can.x3 === true && gs.view.can.x3 === false && hs.view.can.x7 === false && hs.view.phase === 'set' && !hs.view.my.set && !gs.view.my.set, 'ホスト（3 が 3まい）は セットの前に 3の効果を使える・ゲストは 使えない（まだだれも セットしていない）');
     const no = await G.act({ t: 'x3', pick: (gs.view.op.hand[0] || {}).u }); await tick();
     const nop = await H.act({ t: 'x3' }); await tick();      // えらばない → 使えない（くじで 自動は ない）
     const pk = hs.view.can.x3p[1], r = await H.act({ t: 'x3', pick: pk }); await tick(); await tick();
@@ -196,7 +196,7 @@ async function playOut(pairs, rng, guard) {
     const gk = gs.view.my.hand.map(c => c.k).sort().join(''), hk = hs.view.my.hand.map(c => c.k).sort().join('');
     check(!no.ok && !nop.ok && nop.why === 'pick' && r.ok && hx && hx.take.u === pk && hs.view.can.x3p.length === 0 && gx && hx && gx.me === false && hx.me === true && gx.three.length === 3 && gx.give.k === '3' && gx.take.k === hx.take.k && '1267'.indexOf(gx.take.k) >= 0
       && gs.view.my.hand.length === 5 && hs.view.my.hand.length === 5 && gk.split('3').length === 2 && hk.split('3').length === 3 && gs.view.phase === 'set' && hs.view.can.set && gs.view.can.set && hs.view.can.x3 === false && gs.view.op.hand.filter(c => c.k === '3').length === 2,
-      `ホストが うらの カードを 1まい えらんで 使う（えらばないと 使えない）→ ゲストにも 同じ できごと（見せた 3まい・わたした 3・えらんだ カード ${gx && gx.take.k}）・手札は 5まいずつ（ホスト ${hk}・ゲスト ${gk}）・ゲストには のこりの 3 が 2まい 見える・セットは これから・同じ ターンは もう 使えない`);
+      `ホストが うらの カードを 1まい えらんで 使う（えらばないと 使えない）→ ゲストにも 同じ できごと（見せた 3まい・わたした 3・えらんだ カード ${gx && gx.take.k}）・手札は 5まいずつ（ホスト ${hk}・ゲスト ${gk}）・ゲストには のこりの 3が 2まい 見える・セットは これから・同じ ターンは もう 使えない`);
     const strong = v => v.my.hand.filter(c => c.k === '1' || c.k === '2').sort((a, b) => a.k < b.k ? -1 : 1)[0], weak = v => v.my.hand.filter(c => c.k === '6' || c.k === '7').sort((a, b) => a.k > b.k ? -1 : 1)[0];
     for (let t = 1; t <= 2; t++) {
       await H.act({ t: 'set', u: strong(hs.view).u }); await tick(); await tick();
@@ -204,30 +204,30 @@ async function playOut(pairs, rng, guard) {
     }
     const ge = gs.ups[gs.ups.length - 1].ev.find(e => e.e === 'end'), he = hs.ups[hs.ups.length - 1].ev.find(e => e.e === 'end');
     check(hs.view.phase === 'end' && gs.view.phase === 'end' && hs.view.res === 'win' && gs.view.res === 'lose' && hs.view.early === 2 && gs.view.early === 2 && ge && he && ge.early === 2 && he.early === 2 && gs.view.turn === 2 && hs.view.my.wins === 2 && gs.view.op.wins === 2,
-      `2勝 0敗・のこり 1ターン → 2ターン目で 決着（2人とも できごと end に early 2・結果は うらおもて：${hs.view.res}／${gs.view.res}）`);
+      `2勝 0敗・のこり 1ターン → 2ターン目で決着（2人とも できごと end に early 2・結果は うらおもて：${hs.view.res}／${gs.view.res}）`);
   }
 
-  console.log('■ 部屋：3 の 交換で 見えて いる カードも えらべる（第4.229版：まさちゃん 11/26 22:19「3の効果は、相手の見えてるカードに対しても使用できるようにして！」）');
+  console.log('■ 部屋：3 の交換で 見えているカードも えらべる（第4.229版：まさちゃん 11/26 22:19「3の効果は、相手の見えてるカードに対しても使用できるようにして！」）');
   {
     const w = wire(), rng = rngOf(29);
     const H = N.host(w.a, rng, { hands: [['k', '1', '2', '4', '5'], ['3', '3', '3', '6', '6']], turns: 3 }), G = N.guest(w.b), hs = seat(H), gs = seat(G);
     H.start(); G.start(); await tick(); await tick(); await tick(); G.join(); await tick(); await tick(); await tick();
     const hk = hs.view.my.hand.find(c => c.k === 'k').u;
-    check(gs.view.phase === 'six' && gs.view.can.six && !hs.view.can.six, 'ゲスト（6 が 2まい）は ターンの はじめに 6 の 効果');
+    check(gs.view.phase === 'six' && gs.view.can.six && !hs.view.can.six, 'ゲスト（6 が 2まい）は ターンの はじめに 6の効果');
     await G.act({ t: 'p6', pick: hk }); await tick(); await tick();
     const seenK = gs.view.op.hand.find(c => c.u === hk);
     check(gs.view.phase === 'set' && seenK && seenK.k === 'k' && gs.view.can.x3 === true && gs.view.can.x3p.length === 5 && gs.view.can.x3p.indexOf(hk) >= 0,
-      `6 で ホストの 神様馬を 見た → 3 の 交換で えらべる カードに 見えて いる 神様馬も 入る（${gs.view.can.x3p.length}まい）`);
+      `6で ホストの 神様馬を 見た → 3の交換で えらべるカードに 見えている 神様馬も 入る（${gs.view.can.x3p.length}まい）`);
     const r = await G.act({ t: 'x3', pick: hk }); await tick(); await tick();
     const gx = gs.ups[gs.ups.length - 1].ev.find(e => e.e === 'x3'), hx = hs.ups[hs.ups.length - 1].ev.find(e => e.e === 'x3');
     check(r.ok && gx && hx && gx.take.u === hk && gx.take.k === 'k' && hx.take.k === 'k' && gs.view.my.hand.some(c => c.u === hk && c.k === 'k') && !hs.view.my.hand.some(c => c.u === hk)
       && hs.view.my.hand.filter(c => c.k === '3').length === 1 && gs.view.my.hand.length === 5 && hs.view.my.hand.length === 5 && gs.view.can.set && hs.view.can.set,
-      'ゲストが 見えて いる 神様馬を えらぶ → ホストの ルールが 受けつけて 神様馬が ゲストへ・ホストには 3 が 1まい（2人とも 5まい・これから セット）');
+      'ゲストが 見えている 神様馬を えらぶ → ホストの ルールが 受けつけて 神様馬が ゲストへ・ホストには 3が 1まい（2人とも 5まい・これからセット）');
     const end = await playOut([[H, hs], [G, gs]], rng);
     check(end === 'end', 'その あとも さいごまで あそべる');
   }
 
-  console.log('■ 部屋：4 は いちばん あと（第4.188版：ゲストの 5 の 効果 → 山札から ふせた カードを ホストの 4 で 交換）');
+  console.log('■ 部屋：4 は いちばん あと（第4.188版：ゲストの 5の効果 → 山札から ふせたカードを ホストの4 で交換）');
   {
     const w = wire(), rng = rngOf(12);
     const H = N.host(w.a, rng, { hands: [['4', '1', '2', '3', '6'], ['5', '6', '7', '1', '2']], deck: ['k'], turns: 3 }), G = N.guest(w.b), hs = seat(H), gs = seat(G);
@@ -238,13 +238,13 @@ async function playOut(pairs, rng, guard) {
     const hu1 = hs.ups[hs.ups.length - 1], gu1 = gs.ups[gs.ups.length - 1];
     check(gu1.ev.map(e => e.e).join() === 'effd,u5,efft' && hu1.ev.map(e => e.e).join() === 'effd,u5,efft' && hu1.ev[2].mine === true && hu1.ev[2].st === 'u4' && gu1.ev[2].mine === false && !('st' in gu1.ev[2])
       && hs.view.can.eff && hs.view.can.eff.e4 && gs.view.can.eff === null && gs.view.wait === true,
-      '第4.190版：ゲストの 5 の 効果を すぐ 行う → 次に ホストの 4（ゲストには どの 効果を 聞いて いるか 届かない）');
+      '第4.190版：ゲストの 5の効果を すぐ 行う → 次に ホストの 4（ゲストには どの効果を 聞いているか 届かない）');
     await H.act({ t: 'eff', use: { u4: true } }); await tick(); await tick();
     const hu = hs.ups[hs.ups.length - 1], gu = gs.ups[gs.ups.length - 1];
     check(gu.ev.map(e => e.e).join() === 'effd,first' && hu.ev.map(e => e.e).join() === 'effd,first' && hu1.ev[1].five.k === '5' && hu1.ev[1].drop.k === '7' && gs.view.phase === 'swap' && gs.view.pend.mine === true && gs.view.my.set.blind === true && gs.view.my.set.k === null && hs.view.op.set.k === null,
-      'ゲストの 5 の 効果（5 と 7 を 捨てて 山札から ふせて セット）→ ホストの 4 の 効果（いちばん あと）→ ゲストが 山札から 来た カードを 交換する 番（中身は まだ だれにも 見えない）');
+      'ゲストの 5の効果（5 と7を捨てて山札から ふせてセット）→ ホストの 4の効果（いちばん あと）→ ゲストが 山札から来たカードを交換する 番（中身は まだだれにも 見えない）');
     await G.act({ t: 'swap', u: gs.view.my.hand.find(c => c.k === '1').u }); await tick(); await tick();
-    check(gs.view.my.hand.some(c => c.k === 'k') && gs.view.turn === 2 && gs.view.my.wins === 1, '交換：山札から 来て いた 神様馬は ゲストの 手札に 入る・出した 1 が 4 に 勝つ');
+    check(gs.view.my.hand.some(c => c.k === 'k') && gs.view.turn === 2 && gs.view.my.wins === 1, '交換：山札から 来て いた 神様馬は ゲストの 手札に 入る・出した 1が4 に勝つ');
     const end = await playOut([[H, hs], [G, gs]], rng);
     check(end === 'end', 'その あとも さいごまで あそべる');
   }
@@ -274,7 +274,7 @@ async function playOut(pairs, rng, guard) {
     check(bad === 0 && leak === 0 && n === 300, `300回：ぜんぶ さいごまで・2人の 結果は うらおもて・山札の 並びは 送らない（ホスト 勝ち ${res.win}・負け ${res.lose}・同点 ${res.draw}）`);
   }
 
-  console.log('■ 部屋：切れた・版が ちがう・こわれた 文字');
+  console.log('■ 部屋：切れた・版がちがう・こわれた 文字');
   {
     const w = wire(), H = N.host(w.a, rngOf(1)), G = N.guest(w.b), hs = seat(H), gs = seat(G);
     H.start(); G.start(); await tick(); await tick(); await tick();
@@ -287,13 +287,13 @@ async function playOut(pairs, rng, guard) {
     H.start();
     w.b.onText = () => { };
     w.b.send(JSON.stringify({ t: 'hello', v: N.PROTO + 1 })); await tick(); await tick();
-    check(hs.states.join() === 'ver' && hs.ups.length === 0 && JSON.parse(w.a.sent[0]).t === 'hello', '版が ちがう 相手：対戦しない（ホストは 自分の 版を 返して「版が ちがう」）');
+    check(hs.states.join() === 'ver' && hs.ups.length === 0 && JSON.parse(w.a.sent[0]).t === 'hello', '版がちがう 相手：対戦しない（ホストは 自分の 版を 返して「版がちがう」）');
   }
   {
     const w = wire(), G = N.guest(w.b), gs = seat(G);
     G.start(); w.a.onText = () => { };
     w.a.send(JSON.stringify({ t: 'hello', v: 99 })); await tick(); await tick();
-    check(gs.states.join() === 'ver', 'ゲストも 版が ちがえば 対戦しない');
+    check(gs.states.join() === 'ver', 'ゲストも 版がちがえば 対戦しない');
   }
   {
     const w = wire(), H = N.host(w.a, rngOf(1)), G = N.guest(w.b), hs = seat(H), gs = seat(G);
@@ -313,18 +313,18 @@ async function playOut(pairs, rng, guard) {
     check(hs.ups.length === 0 && w.a.sent.length === 0, 'あいさつの 前の 手は 受けない');
   }
 
-  console.log('■ 部屋の 決まり：参加コイン・勝者の 獲得コイン（第4.179版・まさちゃん 16:18「バトルコインで参加枚数を指定する・勝者獲得コインは、参加枚数の2倍まで」）');
+  console.log('■ 部屋の決まり：参加コイン・勝者の獲得コイン（第4.179版・まさちゃん 16:18「バトルコインで参加枚数を指定する・勝者獲得コインは、参加枚数の2倍まで」）');
   {
     const S = N.stakeOf;
     check(JSON.stringify([S(null), S({}), S({ e: 3, w: 6 }), S({ e: 3, w: 9 }), S({ e: 3, w: 1 }), S({ e: -2, w: 5 }), S({ e: 2.7, w: 4.9 }), S({ e: '4', w: '7' }), S({ e: 'x', w: 3 }), S({ e: 5000, w: 1 }), S({ e: 0, w: 9 })])
       === JSON.stringify([{ e: 0, w: 0 }, { e: 0, w: 0 }, { e: 3, w: 6 }, { e: 3, w: 6 }, { e: 3, w: 3 }, { e: 0, w: 0 }, { e: 2, w: 4 }, { e: 4, w: 7 }, { e: 0, w: 0 }, { e: N.STAKE_MAX, w: N.STAKE_MAX }, { e: 0, w: 0 }]) && N.STAKE_MAX === 100
       && JSON.stringify([S({ e: 999, w: 1998 }), S({ e: 101, w: 0 }), S({ e: 100, w: 300 })]) === JSON.stringify([{ e: 100, w: 200 }, { e: 100, w: 100 }, { e: 100, w: 200 }]),
-      '数字の はんい：参加コインは 0〜100（第4.211版：画面で えらべる 数 まで・前は 999）・獲得コインは 参加コイン 〜 2倍（はみ出したら はじに よせる・数字で ない ものは 0）');
+      '数字の はんい：参加コインは 0〜100（第4.211版：画面で えらべる 数 まで・前は 999）・獲得コインは 参加コイン 〜 2倍（はみ出したら はじに よせる・数字で ないものは 0）');
     const w = wire(), rng = rngOf(21), H = N.host(w.a, rng, { hands: [['1', '2', '3', '6', '7'], ['2', '3', '6', '7', '7']], turns: 3 }, { e: 3, w: 9 }), G = N.guest(w.b), hs = seat(H), gs = seat(G);
     H.start(); G.start(); await tick(); await tick(); await tick();
     const hello = JSON.parse(w.log.find(x => x[0] === 'h' && JSON.parse(x[1]).t === 'hello')[1]);
     check(JSON.stringify(H.stake) === '{"e":3,"w":6}' && JSON.stringify(hello.stake) === '{"e":3,"w":6}' && JSON.stringify(G.stake) === '{"e":3,"w":6}' && gs.states.join() === 'ready,stake' && hs.ups.length === 0 && gs.ups.length === 0,
-      'ホストが 決めた 決まり（参加 3・勝者 9 → 2倍の 6 に なおす）が あいさつで ゲストに 届く・まだ 配らない');
+      'ホストが 決めた 決まり（参加 3・勝者 9 → 2倍の 6に なおす）が あいさつで ゲストに 届く・まだ 配らない');
     w.b.send(JSON.stringify({ t: 'join', stake: { e: 1, w: 2 } })); await tick(); await tick();
     w.b.send(JSON.stringify({ t: 'act', id: 1, a: { t: 'set', u: 1 } })); await tick(); await tick();
     check(hs.ups.length === 0 && hs.states.join() === 'ready' && !H._.state(), 'ちがう 決まりで「参加する」が 届いても 配らない・参加の 前の 手も 受けない');
@@ -333,13 +333,13 @@ async function playOut(pairs, rng, guard) {
     G.join(); await tick(); await tick();
     check(hs.ups.length === 1 && hs.states.join() === 'ready,joined', '2回目の「参加する」は 何も しない（配り直さない）');
     const end = await playOut([[H, hs], [G, gs]], rng);
-    check(end === 'end' && hs.view.res && gs.view.res && JSON.stringify(G.stake) === '{"e":3,"w":6}', `さいごまで あそべる（ホスト ${hs.view.res}）・決まりは 対戦の あいだ かわらない`);
+    check(end === 'end' && hs.view.res && gs.view.res && JSON.stringify(G.stake) === '{"e":3,"w":6}', `さいごまで あそべる（ホスト ${hs.view.res}）・決まりは 対戦のあいだ かわらない`);
     // 決まりが 0 の 部屋（前の 版と 同じ）・ゲストが 参加しないで 出る
     const w2 = wire(), H2 = N.host(w2.a, rngOf(2), undefined, { e: 0, w: 5 }), G2 = N.guest(w2.b), h2 = seat(H2), g2 = seat(G2);
     H2.start(); G2.start(); await tick(); await tick(); await tick();
-    check(JSON.stringify(G2.stake) === '{"e":0,"w":0}' && h2.ups.length === 0, '参加コイン 0 の 部屋：勝者の 獲得コインも 0（ゲストが「参加する」まで 配らない）');
+    check(JSON.stringify(G2.stake) === '{"e":0,"w":0}' && h2.ups.length === 0, '参加コイン 0の部屋：勝者の獲得コインも 0（ゲストが「参加する」まで 配らない）');
     G2.leave(); await sleep(300); await tick();
-    check(h2.states[h2.states.length - 1] === 'bye' && h2.ups.length === 0, '「参加する」の 前に ゲストが 出た → ホストに「相手が やめた」（配って いない）');
+    check(h2.states[h2.states.length - 1] === 'bye' && h2.ups.length === 0, '「参加する」の 前に ゲストが 出た → ホストに「相手がやめた」（配っていない）');
     const w3 = wire(), G3 = N.guest(w3.b), g3 = seat(G3); w3.a.onText = () => { };
     G3.join(); await tick();
     check(w3.log.length === 0 && G3.stake === null, 'あいさつが 届く 前の「参加する」は 送らない');
@@ -350,11 +350,11 @@ async function playOut(pairs, rng, guard) {
     const w = wire(), rng = rngOf(9);
     const H = N.host(w.a, rng, null, null, { b: 'sky', f: { k: 'ka', 6: '6a' } }), G = N.guest(w.b, { b: 'star', f: { m: 'mb', 3: '3b' } });
     const hs = seat(H), gs = seat(G);
-    check(H.opDz === null && G.opDz === null, 'はじめは 相手の デザインは まだ ない（opDz＝null）');
+    check(H.opDz === null && G.opDz === null, 'はじめは 相手の デザインは まだない（opDz＝null）');
     H.start(); G.start(); await tick(); await tick(); await tick();
     const gh = JSON.parse(w.log[0][1]), hh = JSON.parse(w.log[1][1]);
     check(w.log[0][0] === 'g' && gh.t === 'hello' && gh.v === 15 && JSON.stringify(gh.dz) === '{"b":"star","f":{"3":"3b","m":"mb"}}' && hh.t === 'hello' && JSON.stringify(hh.dz) === '{"b":"sky","f":{"6":"6a","k":"ka"}}' && N.PROTO === 15,
-      'あいさつ（hello）に 自分が えらんだ デザイン（dz：うら・おもて）・版の 番号 10（第4.190版：6 は ターンの はじめ・効果タイムは 1つずつ：ルールが かわった）');
+      'あいさつ（hello）に 自分が えらんだデザイン（dz：うら・おもて）・版の 番号 10（第4.190版：6 は ターンの はじめ・効果タイムは 1つずつ：ルールが かわった）');
     check(JSON.stringify(H.opDz) === '{"b":"star","f":{"3":"3b","m":"mb"}}' && JSON.stringify(G.opDz) === '{"b":"sky","f":{"6":"6a","k":"ka"}}' && hs.states.join() === 'ready' && gs.states.join() === 'ready,stake',
       'おたがいの デザインが 届く（match.opDz）・あいさつの 流れは 前と 同じ');
     G.join(); await tick(); await tick(); await tick();
@@ -370,26 +370,26 @@ async function playOut(pairs, rng, guard) {
       'dz の ない あいさつ → 相手の デザインは いつもの（ホストは 自分の デザインを 送る）');
     const w2 = wire(), G = N.guest(w2.b, null); seat(G);
     G.start(); w2.a.send(JSON.stringify({ t: 'hello', v: N.PROTO, stake: { e: 0, w: 0 } })); await tick(); await tick(); await tick();
-    check(JSON.stringify(G.opDz) === '{"b":"","f":{}}' && JSON.stringify(JSON.parse(w2.log[0][1]).dz) === '{"b":"","f":{}}', 'dz の ない ホストとも つながる・デザインを えらんで いない 人は 空の dz');
+    check(JSON.stringify(G.opDz) === '{"b":"","f":{}}' && JSON.stringify(JSON.parse(w2.log[0][1]).dz) === '{"b":"","f":{}}', 'dz の ない ホストともつながる・デザインを えらんでいない 人は 空の dz');
   }
   {
     const bad = N.dzOf({ b: '<img src=x>', f: { k: 'KA', m: 'ma', x: 'zz', 1: 12, 2: 'a'.repeat(13), 3: '3b', toString: 'x' } });
     check(JSON.stringify(bad) === '{"b":"","f":{"3":"3b","m":"ma"}}' && JSON.stringify(N.dzOf(null)) === '{"b":"","f":{}}' && JSON.stringify(N.dzOf('sky')) === '{"b":"","f":{}}' && JSON.stringify(N.dzOf({ b: 'ice', f: 'x' })) === '{"b":"ice","f":{}}',
-      'こわれた デザインは すてる（名前は 英小文字・数字 1〜12字・カードの 種類 だけ・文字で ない ものは すてる）');
+      'こわれた デザインは すてる（名前は 英小文字・数字 1〜12字・カードの 種類 だけ・文字で ないものは すてる）');
     const w = wire(), H = N.host(w.a, rngOf(4)); seat(H);
     H.start(); w.b.send(JSON.stringify({ t: 'hello', v: N.PROTO, dz: { b: '"><script>', f: { k: 'ka', '__proto__': { b: 1 } } } })); await tick(); await tick();
     check(JSON.stringify(H.opDz) === '{"b":"","f":{"k":"ka"}}' && ({}).b === undefined, 'ゲストから こわれた デザインが 届いても、形だけ のこす（あやしい 名前は すてる）');
   }
 
-  console.log('■ コンピュータと 対戦');
+  console.log('■ コンピュータと対戦');
   {
     const M = N.cpu(rngOf(7), () => 0), s = seat(M);
     M.start(); await tick();
-    check(M.kind === 'cpu' && s.ups.length === 1 && s.view.me === 0 && s.view.op.hand.length === 7 && s.view.turns === 5 && !s.view.op.set, 'はじまった とき：コンピュータは まだ 出して いない');
+    check(M.kind === 'cpu' && s.ups.length === 1 && s.view.me === 0 && s.view.op.hand.length === 7 && s.view.turns === 5 && !s.view.op.set, 'はじまったとき：コンピュータは まだ 出していない');
     await sleep(30);
-    check(!s.view.op.set, '画面の 動きが 終わる まで（idle を よぶ まで）コンピュータは 考えない');
+    check(!s.view.op.set, '画面の 動きが 終わるまで（idle を よぶ まで）コンピュータは 考えない');
     M.idle(); await sleep(30);
-    check(!!s.view.op.set && s.view.op.set.k === null, 'idle の あと コンピュータが 出した（中身は 見えない）');
+    check(!!s.view.op.set && s.view.op.set.k === null, 'idleのあと コンピュータが 出した（中身は 見えない）');
     let guard = 0;
     while (s.view.phase !== 'end' && guard++ < 60) {
       const a = C.decide(s.view, rngOf(guard)); if (a) await M.act(a);
@@ -402,7 +402,7 @@ async function playOut(pairs, rng, guard) {
     const r = await M.act({ t: 'set', u: s.view.my.hand[0].u });
     check(r.ok === false && !s.view.op.set, 'やめた あとは コンピュータも 動かない・手も 通らない');
   }
-  console.log('■ 第4.196版：決戦調査（戦ごとに 決まりを かえて 配り直す：m.setOpt → もう 1回）');
+  console.log('■ 第4.196版：決戦調査（戦ごとに決まりを かえて 配り直す：m.setOpt → もう 1回）');
   {
     const M = N.cpu(rngOf(11), () => 0, { rig: [[], []] }), s = seat(M);
     M.start(); await tick();
@@ -417,27 +417,27 @@ async function playOut(pairs, rng, guard) {
     check(s.view.phase === 'end', '1戦目は さいごまで（決まりを かえても いまの 戦は そのまま）');
     M.again(); await tick();
     const h1 = st().p[1].hand.map(c => c.k);
-    check(h1.filter(k => k === '1').length >= 3 && s.view.turn === 1 && s.view.my.hand.length === 7, `2戦目は 新しい 決まりで 配る（敵の 手札に 1 が 3まい 以上：${h1.join('')}・1戦目 ${h0.join('')}）`);
+    check(h1.filter(k => k === '1').length >= 3 && s.view.turn === 1 && s.view.my.hand.length === 7, `2戦目は 新しい 決まりで 配る（敵の手札に1が 3まい 以上：${h1.join('')}・1戦目 ${h0.join('')}）`);
     M.leave();
   }
   console.log('■ 第4.197版：部屋の 決戦宝石（まさちゃん 18:58「お友達バトルの設定で、決戦宝石ありにした場合のみ使用可能 … お互いに何の石を所有してるか見える」・20:21「お友達バトルは1試合で5個使える！」）');
   {
     check(JSON.stringify(N.gmOf({ on: true })) === '{"on":true}' && JSON.stringify(N.gmOf({ on: true, g: 'z' })) === '{"on":true}' && JSON.stringify(N.gmOf(null)) === '{"on":false}' && JSON.stringify(N.gmOf({ on: 1 })) === '{"on":false}' && N.gemOf === undefined,
-      '部屋の 決まりの 形を たしかめる（{ on } だけ・おかしい ものは「なし」・持ち込む 宝石は もう ない）');
+      '部屋の決まりの 形を たしかめる（{ on } だけ・おかしい ものは「なし」・持ち込む 宝石は もう ない）');
     const w = wire(), H = N.host(w.a, rngOf(9), { turns: 3, hands: [['1', '2', '3', '4', '7'], ['1', '2', '3', '6', '7']] }, { e: 0, w: 0 }, null, { on: true }), G = N.guest(w.b), hs = seat(H), gs = seat(G);      // 手札 5まい（1ターン目から 使える）
     H.start(); G.start(); await tick(); await tick(); await tick();
     const hh = JSON.parse(w.log[1][1]);
     check(hh.t === 'hello' && JSON.stringify(hh.gm) === '{"on":true}' && JSON.stringify(G.gm) === '{"on":true}' && gs.states.join() === 'ready,stake' && hs.ups.length === 0,
-      'ホストの あいさつに「決戦宝石 あり」→ ゲストに 届く（まだ 配らない）');
+      'ホストの あいさつに「決戦宝石あり」→ ゲストに 届く（まだ 配らない）');
     G.join(); await tick(); await tick(); await tick();
     const jj = JSON.parse(w.log[2][1]), S = H._.state();
     check(jj.t === 'join' && jj.g === undefined && hs.ups.length === 1 && gs.ups.length === 1, 'ゲストが 決まりを 見て 参加 → 配る（宝石を えらぶ 所は ない）');
     check(S.p[0].gems.join('') === R.GEMS.join('') && S.p[1].gems.join('') === R.GEMS.join('') && S.gpub === true && hs.view.my.gem.list.length === 5 && hs.view.op.gem.list.length === 5 && gs.view.my.gem.list.length === 5 && gs.view.op.gem.list.length === 5,
-      '2人とも 5つ（1試合で 1つ 1回ずつ）・おたがいの 宝石が 見える');
+      '2人とも5つ（1試合で1つ 1回ずつ）・おたがいの宝石が見える');
     const r1 = await H.act({ t: 'gem', g: '1' }); await tick(); await tick();
     const r2 = await G.act({ t: 'gem', g: '7' }); await tick(); await tick();
     check(r1.ok && r2.ok && gs.view.op.gem.used.join('') === '1' && hs.view.op.gem.used.join('') === '7' && hs.view.my.gem.can.length === 0 && gs.view.my.gem.can.length === 0,
-      `2人とも 同じ ターンに 1つずつ 使える・使った 宝石は 相手にも 見える（${r1.why || ''}${r2.why || ''}）`);
+      `2人とも同じ ターンに1つずつ使える・使った 宝石は 相手にも 見える（${r1.why || ''}${r2.why || ''}）`);
     H.leave();
   }
   {
@@ -446,7 +446,7 @@ async function playOut(pairs, rng, guard) {
     G.join(); await tick(); await tick(); await tick();
     const S = H._.state();
     check(JSON.stringify(G.gm) === '{"on":false}' && hs.ups.length === 1 && S.p[0].gems.length === 0 && S.p[1].gems.length === 0 && hs.view.my.gem === null && gs.view.op.gem === null,
-      '決戦宝石 なし の 部屋：宝石 なしで 配る');
+      '決戦宝石 なし の部屋：宝石 なしで 配る');
     H.leave();
   }
   console.log('■ 第4.211版：部屋の 相手が にせもの でも ズルが できない（まさちゃん 11/22 21:36「抜け穴は無いか全部細かく徹底的に確認して！」）');
@@ -457,13 +457,13 @@ async function playOut(pairs, rng, guard) {
     const VIEW = () => ({ v: 4, me: 1, turn: 1, turns: 5, phase: 'set', deckN: 20, rv: false, discard: [], my: { hand: [{ u: 1, k: '1', seen: false }, { u: 2, k: '2', seen: false }, { u: 3, k: '3', seen: false }], set: null, wins: 0, gem: null }, op: { hand: [{ u: 9, k: null }], set: null, wins: 0, gem: null },
       can: { set: true, x7r: false, x7: false, x3: false, x3p: [], gem: [], eff: null, six: null }, pend: null, wait: false, last: null, res: null, early: 0 });
     const WIN = { e: 'end', wins: [3, 0], res: 'win' };
-    check(N.MIN_SETS === 3 && N._t.minSets === 3 && R.TURNS === 5 && Math.floor(R.TURNS / 2) + 1 === N.MIN_SETS, `アプリの 対戦は ${R.TURNS}ターン ＝ どちらかが ${N.MIN_SETS}勝 する まで 終わらない ＝ 自分の セットは かならず ${N.MIN_SETS}回 以上`);
+    check(N.MIN_SETS === 3 && N._t.minSets === 3 && R.TURNS === 5 && Math.floor(R.TURNS / 2) + 1 === N.MIN_SETS, `アプリの 対戦は ${R.TURNS}ターン ＝ どちらかが ${N.MIN_SETS}勝 するまで 終わらない ＝ 自分の セットは かならず ${N.MIN_SETS}回 以上`);
     // ① 配った → すぐ「あなたの 勝ち」
     let f = fakeHost(); await tick(); await tick();
     f.say({ t: 'hello', v: N.PROTO, stake: { e: 0, w: 0 } }); await tick(); await tick();
     f.G.join(); await tick();
     f.say({ t: 'up', n: 1, ev: [{ e: 'deal' }, WIN], view: Object.assign(VIEW(), { phase: 'end', res: 'win' }) }); await tick(); await tick();
-    check(f.gs.ups.length === 0 && f.gs.states.join() === 'ready,stake,bad', `にせものの ホストが「配った → あなたの 勝ち」を 1つの 知らせで 送っても、画面には 何も 届かない（対戦は 'bad' で 終わる：${f.gs.states.join()}）`);
+    check(f.gs.ups.length === 0 && f.gs.states.join() === 'ready,stake,bad', `にせものの ホストが「配った → あなたの勝ち」を 1つの 知らせで 送っても、画面には 何も 届かない（対戦は 'bad' で終わる：${f.gs.states.join()}）`);
     const off = await f.G.act({ t: 'set', u: 1 });
     check(off.ok === false && off.why === 'off', '終わった あとは 手も 送らない');
     // ② 配る → 少し たって「あなたの 勝ち」（セットは 0回・2回）
@@ -473,7 +473,7 @@ async function playOut(pairs, rng, guard) {
       f.say({ t: 'up', n: 1, ev: [{ e: 'deal' }], view: VIEW() }); await tick(); await tick();
       for (let i = 0; i < n; i++) { const pr = f.G.act({ t: 'set', u: i + 1 }); await tick(); const a = f.got[f.got.length - 1]; f.say({ t: 'ack', id: a.id, ok: true }); await tick(); await pr; }
       f.say({ t: 'up', n: 2, ev: [WIN], view: Object.assign(VIEW(), { phase: 'end', res: 'win' }) }); await tick(); await tick();
-      check(f.gs.ups.length === 1 && f.gs.ups.every(u => !u.ev.some(e => e.e === 'end')) && f.gs.states[f.gs.states.length - 1] === 'bad', `自分の セットが ${n}回 の ときの「あなたの 勝ち」は 受けとらない（'bad'・画面に end は 届かない）`);
+      check(f.gs.ups.length === 1 && f.gs.ups.every(u => !u.ev.some(e => e.e === 'end')) && f.gs.states[f.gs.states.length - 1] === 'bad', `自分の セットが ${n}回 のときの「あなたの勝ち」は 受けとらない（'bad'・画面に end は届かない）`);
     }
     // ③ 3回 セットした あと なら 受けとる。でも つづけて 2つ目の「勝ち」は 受けとらない（配り直して から また 3回）
     f = fakeHost(); await tick(); await tick();
@@ -536,10 +536,10 @@ async function playOut(pairs, rng, guard) {
     };
     const qa = await full(true), qb = await full(false);
     check(qa.gs.ups.length === 3 && qa.gs.states.join() === 'ready,stake' && qa.got.some(x => x.t === 'again') && qb.gs.ups.length === 2 && qb.gs.states[qb.gs.states.length - 1] === 'bad',
-      '対戦が 終わった あとの 配り直し：自分が「もう 1回」を 押した あと なら 受けとる・押して いない のに 配られたら 受けとらない');
+      '対戦が終わった あとの 配り直し：自分が「もう 1回」を押したあと なら 受けとる・押していない のに 配られたら 受けとらない');
     for (let i = 0; i < 2; i++) { qa.G.act({ t: 'set', u: i + 1 }); await tick(); }
     qa.say({ t: 'up', n: 4, ev: [WIN], view: Object.assign(VIEW(), { phase: 'end', res: 'win' }) }); await tick(); await tick();
-    check(qa.gs.ups.length === 3 && qa.gs.states[qa.gs.states.length - 1] === 'bad', '配り直した あとは セットの 数も 0 から（2回 では「勝ち」を 受けとらない）');
+    check(qa.gs.ups.length === 3 && qa.gs.states[qa.gs.states.length - 1] === 'bad', '配り直したあとは セットの 数も 0から（2回 では「勝ち」を 受けとらない）');
     // ⑤ 返事（ack）の 字
     f = fakeHost(); await tick(); await tick();
     f.say({ t: 'hello', v: N.PROTO }); await tick(); await tick(); f.G.join(); await tick();
@@ -547,11 +547,11 @@ async function playOut(pairs, rng, guard) {
     let pr = f.G.act({ t: 'set', u: 1 }); await tick(); f.say({ t: 'ack', id: f.got[f.got.length - 1].id, ok: false, why: XS }); await tick(); const a1 = await pr;
     pr = f.G.act({ t: 'set', u: 1 }); await tick(); f.say({ t: 'ack', id: f.got[f.got.length - 1].id, ok: 'yes', why: 'card' }); await tick(); const a2 = await pr;
     f.say({ t: 'ack', id: 'constructor', ok: true }); f.say({ t: 'ack', id: '__proto__', ok: true }); await tick(); await tick();
-    check(a1.ok === false && a1.why === '' && a2.ok === false && a2.why === 'card' && f.gs.states.join() === 'ready,stake', `返事（ack）の わけは 短い 英数字 だけ（タグに なる 字は 空に）・ok は true の とき だけ・おかしな 番号の 返事では 何も おきない（${JSON.stringify([a1, a2])}）`);
+    check(a1.ok === false && a1.why === '' && a2.ok === false && a2.why === 'card' && f.gs.states.join() === 'ready,stake', `返事（ack）の わけは 短い 英数字 だけ（タグに なる 字は 空に）・ok は true のときだけ・おかしな 番号の 返事では 何も おきない（${JSON.stringify([a1, a2])}）`);
     // ⑥ そうじ（clean）の 形
     check(JSON.stringify(N.clean({ a: [1, 'x-_Z9', null, true, { b: '' }] })) === '{"a":[1,"x-_Z9",null,true,{"b":""}]}' && N.clean({ a: XS }) === undefined && N.clean('ひらがな') === undefined && N.clean(NaN) === undefined && N.clean(Infinity) === undefined
       && N.clean(undefined) === undefined && N.clean(() => 1) === undefined && N.clean(JSON.parse('{"constructor":1}')) === undefined && N.clean(JSON.parse('{"a":{"prototype":1}}')) === undefined,
-      'そうじ：数・はい いいえ・null・短い 英数字（- _ も）は そのまま／タグに なる 字・かな・NaN・∞・undefined・関数・constructor・prototype の 見出しは 使わない');
+      'そうじ：数・はい いいえ・null・短い 英数字（- _ も）はそのまま／タグに なる 字・かな・NaN・∞・undefined・関数・constructor・prototype の見出しは 使わない');
   }
   {
     // にせものの ゲスト（線の むこうで 好きな 文字を 送る）と 本物の ホスト：おかしな 手は ことわる（止まらない）
@@ -585,7 +585,7 @@ async function playOut(pairs, rng, guard) {
       let sets = 0; w.log.forEach(([tag, txt]) => { const o = JSON.parse(txt); if (tag === 'g' && o.t === 'act' && o.a.t === 'set') sets++; if (tag === 'h' && o.t === 'up' && (N.clean(o.ev) === undefined || N.clean(o.view) === undefined)) cleanAll = false; });
       minSets = Math.min(minSets, sets);
     }
-    check(endN === 30 && badN === 0 && minSets >= N.MIN_SETS && cleanAll, `本物どうしの 対戦 30回（5ターン・参加コイン・決戦宝石 あり／なし）：ぜんぶ さいごまで・ゲストの セットは いちばん 少ない 対戦でも ${minSets}回・どの 知らせも そうじを 通る`);
+    check(endN === 30 && badN === 0 && minSets >= N.MIN_SETS && cleanAll, `本物どうしの 対戦 30回（5ターン・参加コイン・決戦宝石あり／なし）：ぜんぶ さいごまで・ゲストの セットは いちばん 少ない 対戦でも ${minSets}回・どの 知らせも そうじを 通る`);
   }
   console.log('結果：', fails.length ? fails.length + '件おかしい' : 'OK');
   process.exit(fails.length ? 1 : 0);

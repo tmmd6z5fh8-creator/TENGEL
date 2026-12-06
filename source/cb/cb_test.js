@@ -10,10 +10,10 @@
 //     ＝ 何回も 対戦しなくても、達成 → バトルコインを もらう 流れと 月の リセットを ためせる。CBTest.msHtml()・CBTest.msAct(t, api)　api＝cb_app.js の msApi（win・lose・next）
 const CBTest = (() => {
   'use strict';
-  const B = [['add300', 'バトルコイン ＋300'], ['add1000', 'バトルコイン ＋1000'], ['zero', 'バトルコインを 0枚に'], ['reset', '解放・集めた カードを 全部 元に 戻す'],
-    ['pkr', '次の くじ：レア'], ['pkgr', '次の くじ：神様馬・幻の馬の レア'], ['pksr', '次の くじ：超レア'], ['pkgsr', '次の くじ：神様馬・幻の馬の 超レア']];
+  const B = [['add300', 'バトルコイン ＋300'], ['add1000', 'バトルコイン ＋1000'], ['zero', 'バトルコインを0枚に'], ['reset', '解放・集めたカードを全部元に戻す'],
+    ['pkr', '次のくじ：レア'], ['pkgr', '次のくじ：神様馬・幻の馬のレア'], ['pksr', '次のくじ：超レア'], ['pkgsr', '次のくじ：神様馬・幻の馬の超レア']];
   function html() {
-    return '<div class="cbtst"><b>🧪 テスト版の 道具</b><small>App Store版には ないよ（コインを 増やす・パックの くじを 決めて、レア・超レアの 演出を 試せる）</small><div class="r">'
+    return '<div class="cbtst"><b>🧪 テスト版の道具</b><small>App Store版にはないよ（コインを増やす・パックのくじを決めて、レア・超レアの演出を試せる）</small><div class="r">'
       + B.map(([t, l]) => `<button type="button" class="cbb dk sm" data-cb="tst" data-t="${t}">${l}</button>`).join('') + '</div></div>';
   }
   function act(t, api) {
@@ -24,9 +24,9 @@ const CBTest = (() => {
     else if (t === 'reset') api.reset();
     else if (/^pk(r|gr|sr|gsr)$/.test(t) && api.pk) api.pk(t.slice(2));
   }
-  const M = [['mcw', 'コンピュータで 1勝'], ['mcl', 'コンピュータで 負け'], ['mfw', '友達バトルで 1勝'], ['mfl', '友達バトルで 負け'], ['mnx', '月が 変わった ことに（リセット）'], ['mp3', 'コンピュータの 連勝を 3に（ポイント）'], ['mp5', 'コンピュータの 連勝を 5に（ポイント）'], ['mp6', 'コンピュータの 連勝を 6に（ポイント）']];      // 第4.230版：ポイント
+  const M = [['mcw', 'コンピュータで1勝'], ['mcl', 'コンピュータで負け'], ['mfw', '友達バトルで1勝'], ['mfl', '友達バトルで負け'], ['mnx', '月が変わったことに（リセット）'], ['mp3', 'コンピュータの連勝を3に（ポイント）'], ['mp5', 'コンピュータの連勝を5に（ポイント）'], ['mp6', 'コンピュータの連勝を6に（ポイント）']];      // 第4.230版：ポイント
   function msHtml() {
-    return '<div class="cbtst"><b>🧪 テスト版の 道具</b><small>App Store版には ないよ（対戦 しなくても、ミッションの 達成と リセットを 試せる）</small><div class="r">'
+    return '<div class="cbtst"><b>🧪 テスト版の道具</b><small>App Store版にはないよ（対戦しなくても、ミッションの達成とリセットを試せる）</small><div class="r">'
       + M.map(([t, l]) => `<button type="button" class="cbb dk sm" data-cb="tstm" data-t="${t}">${l}</button>`).join('') + '</div></div>';
   }
   function msAct(t, api) {
@@ -40,10 +40,10 @@ const CBTest = (() => {
   }
   // 第4.196版：決戦調査の マップの 右上「🧪」→ テスト版の 道具：次の エリアを 討伐済みに・全部 討伐済みに・討伐を 0 に・月が 変わった ことに・戦を「1ターンで 勝てる 手札」に（切りかえ）
   //   ＝ レベル 12 まで 52勝 しなくても、強い 敵・確定カード・勝利の 演出（3段階）を 試せる。CBTest.qHtml(easy)・CBTest.qAct(t, api)　api＝cb_app.js の qApi（clr・all・zero・next・easy）
-  const Q = [['qclr', '次の エリアを 討伐済みに'], ['qall', '全部 討伐済みに'], ['q0', '討伐を 0 に 戻す'], ['qnx', '月が 変わった ことに（リセット）'], ['qez', ''], ['qt0', '調査隊切符を 0枚に'], ['qtf', '調査隊切符を 15枚に']];      // 第4.203版：調査隊切符
+  const Q = [['qclr', '次のエリアを討伐済みに'], ['qall', '全部討伐済みに'], ['q0', '討伐を0に戻す'], ['qnx', '月が変わったことに（リセット）'], ['qez', ''], ['qt0', '調査隊切符を0枚に'], ['qtf', '調査隊切符を15枚に']];      // 第4.203版：調査隊切符
   function qHtml(easy) {
-    return '<div class="cbtst"><b>🧪 テスト版の 道具</b><small>App Store版には ないよ（たくさん 勝たなくても、強い 敵・確定カード・勝利の 演出を 試せる）</small><div class="r">'
-      + Q.map(([t, l]) => `<button type="button" class="cbb dk sm" data-cb="tstq" data-t="${t}">${t === 'qez' ? (easy ? '戦を いつもの 手札に 戻す' : '戦を「1ターンで 勝てる 手札」に') : l}</button>`).join('') + '</div></div>';
+    return '<div class="cbtst"><b>🧪 テスト版の道具</b><small>App Store版にはないよ（たくさん勝たなくても、強い敵・確定カード・勝利の演出を試せる）</small><div class="r">'
+      + Q.map(([t, l]) => `<button type="button" class="cbb dk sm" data-cb="tstq" data-t="${t}">${t === 'qez' ? (easy ? '戦をいつもの手札に戻す' : '戦を「1ターンで勝てる手札」に') : l}</button>`).join('') + '</div></div>';
   }
   function qAct(t, api) {
     if (!api) return;

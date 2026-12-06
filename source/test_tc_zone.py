@@ -24,7 +24,7 @@ assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 if HAVE:
     for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, 'STORE', f))
-else: print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ない ので、中身の 見くらべ と 数の 確かめ だけ')
+else: print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ないので、中身の 見くらべ と 数の 確かめ だけ')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
 
@@ -138,12 +138,12 @@ try:
     sb = open(os.path.join(SRV, 'STORE', 'tc_bundle.js'), encoding='utf8').read()
     check('const ZONE = { d: 869, start: 1000, add: 2000, rate: 0.6, max: 12 }' in sb and "[1 / ZONE.d, { k: 'zn' }]" in sb and sb.count("[1 / ZONE.d, { k: 'zn' }]") == 3 and "'tc_se_zn_up.m4a'" in sb and "'tc_se_zn_down.m4a'" in sb
           and 'tc_zn_geom.json' in sb and 'ポイント特化ゾーン' in sb and 'レバーを押し込め！' in sb,
-          'tc_bundle.js（App Store版）：きまり（1/869・スタート 1,000P・＋2,000P・60%・12回）・3つの 表（いつも・幻の馬・神様馬）・上乗せ／失敗の 音・レバーの 絵・説明書の 言葉が 入って いる')
+          'tc_bundle.js（App Store版）：きまり（1/869・スタート 1,000P・＋2,000P・60%・12回）・3つの 表（いつも・幻の馬・神様馬）・上乗せ／失敗の 音・レバーの 絵・説明書の 言葉が 入っている')
     E = sum(ZV(n) * ZP(n) for n in range(MAX + 1))
     check(abs(sum(ZP(n) for n in range(MAX + 1)) - 1) < 1e-12 and ZV(0) == 1000 and ZV(MAX) == 25000 and abs(E - 3993.47) < 0.01 and round(E / 100) * 100 == 4000 and abs(ZP(MAX) - 0.002177) < 1e-6,
-          f'数：スタート 1,000P・12回 つづけて 上乗せで MAX 25,000P（そう なるのは {ZP(MAX):.3%}）・ゾーン 1回の 平均 {E:,.1f}P（＝約4,000P）・確率を 足すと 1')
+          f'数：スタート 1,000P・12回 つづけて上乗せでMAX 25,000P（そう なるのは {ZP(MAX):.3%}）・ゾーン 1回の 平均 {E:,.1f}P（＝約4,000P）・確率を 足すと 1')
     per = E / D
-    check(abs(per - 4.595) < 0.01, f'1回の 抽選あたり ＋{per:.2f}P（1/869 × 平均 {E:,.0f}P）')
+    check(abs(per - 4.595) < 0.01, f'1回の抽選あたり ＋{per:.2f}P（1/869 × 平均 {E:,.0f}P）')
     src = open(os.path.join(W, 'tc', 'tc_fx.js'), encoding='utf8').read()
     zsrc = src.split('// ================= ポイント特化ゾーン')[1]
     check('confirm(' not in zsrc and 'alert(' not in zsrc and 'Date.now' not in zsrc.split('function znDraw')[1].split('const znZ')[0] and 'performance.now' not in zsrc.split('function znDraw')[1].split('const znZ')[0] and 'Math.random' not in zsrc,
@@ -151,7 +151,7 @@ try:
     lst = subprocess.run(['git', 'ls-files'], cwd=os.path.dirname(W), capture_output=True, text=True).stdout.split('\n')
     check(not any(f.endswith(('.glb', 'tc_zn_back.webp', 'tc_zn_ball.webp', 'tc_zn_arrow.webp', 'tc_zn_geom.json', 'tc_se_zn_up.m4a', 'tc_se_zn_down.m4a')) or '/tc_assets/' in f or '/work/lever/' in f for f in lst)
           and os.path.exists(os.path.join(W, 'kisekae', 'tc', 'zone_asset.py')) and os.path.exists(os.path.join(W, 'kisekae', 'tc', 'snd', 'sfx_zone.py')),
-          'まさちゃんの レバーの 3D・できた 絵と 音は リポジトリに 入って いない・作る 道具（kisekae/tc/zone_asset.py・kisekae/tc/snd/sfx_zone.py）は ある')
+          'まさちゃんの レバーの 3D・できた 絵と 音は リポジトリに 入っていない・作る 道具（kisekae/tc/zone_asset.py・kisekae/tc/snd/sfx_zone.py）は ある')
     if HAVE:
         from PIL import Image
         G = json.load(open(os.path.join(TCA, 'tc_zn_geom.json'), encoding='utf8')); sz = {k: Image.open(os.path.join(TCA, f'tc_zn_{k}.webp')).size for k in ('back', 'ball', 'arrow')}
@@ -176,12 +176,12 @@ try:
             tb = pg.evaluate("""() => { const T = TCApp._t, f = t => t.map(([p, z]) => [Math.round(1 / p), z.k]); return { n: f(T.PRIZES)[1], m: f(T.PRIZES_VISIT.maboroshi)[1], k: f(T.PRIZES_VISIT.kamisama)[1], g: [f(T.PRIZES)[0], f(T.PRIZES_VISIT.maboroshi)[0], f(T.PRIZES_VISIT.kamisama)[0]], zone: T.ZONE, odds: T.ODDS.zone, x: T.ODDS.highX,
               vs: Array.from({ length: 13 }, (_, n) => T.zoneV(n)), edge: [T.zoneV(-3), T.zoneV(99), T.zoneV('x'), T.zoneV(2.4)] }; }""")
             check(tb['n'] == [869, 'zn'] and tb['m'] == [869, 'zn'] and tb['k'] == [869, 'zn'] and tb['g'] == [[299999, 'gk']] * 3 and tb['zone'] == {'d': D, 'start': START, 'add': ADD, 'rate': RATE, 'max': MAX} and tb['vs'] == [ZV(n) for n in range(13)] and tb['edge'] == [1000, 25000, 1000, 5000],
-                  f'いつもの 表・幻の馬・神様馬の どの 表にも ポイント特化ゾーン 1/869（第4.236版。第4.175版：その 前の 行は 激馬熱馬 1/299,999）・合計は 1,000P ＋ 2,000P × 回数（0〜12回：{tb["vs"][0]:,}P 〜 {tb["vs"][12]:,}P・おかしな 数は 0〜12に まるめる）')
+                  f'いつもの 表・幻の馬・神様馬のどの 表にも ポイント特化ゾーン 1/869（第4.236版。第4.175版：その 前の 行は 激馬熱馬 1/299,999）・合計は 1,000P ＋ 2,000P × 回数（0〜12回：{tb["vs"][0]:,}P 〜 {tb["vs"][12]:,}P・おかしな 数は 0〜12に まるめる）')
             dr = pg.evaluate("""() => { const T = TCApp._t, st = TCApp.state, S = TCCare.S, R = Math.random, one = (r, kind, high) => { st.visit = kind ? { kind, until: Date.now() + 6e5 } : null; S.high = high ? 3 : 0; Math.random = () => r; let z; try { z = T.draw(); } finally { Math.random = R; } return z ? z.k : null; };
               const o = { in: one(0.0005, null), edge: one(0.00114, null), out: one(0.00127, null), mab: one(0.0005, 'maboroshi'), mabOut: one(0.00127, 'maboroshi'), kami: one(0.0005, 'kamisama'), kamiOut: one(0.00127, 'kamisama'),
                 hi: one(0.0045, null, true), hiOut: one(0.0051, null, true), hiMab: one(0.0045, 'maboroshi', true) }; st.visit = null; S.high = 0; st.high = 0; return o; }""")
             check(dr == {'in': 'zn', 'edge': 'zn', 'out': 'tk', 'mab': 'zn', 'mabOut': 'rt', 'kami': 'zn', 'kamiOut': 'rt', 'hi': 'zn', 'hiOut': 'tk', 'hiMab': 'zn'},
-                  f'くじの 数が 1/869 ＋ 1/299999（0.00115：第4.236版）より 小さいと 特化ゾーン（いつも・幻の馬・神様馬）・高確ゾーンの 間は ほかの 当たりと 同じ 4倍（0.00462 まで）{dr}')
+                  f'くじの 数が 1/869 ＋ 1/299999（0.00115：第4.236版）より 小さいと 特化ゾーン（いつも・幻の馬・神様馬）・高確ゾーンの 間は ほかの 当たりと 同じ 4倍（0.00462まで）{dr}')
             rl = pg.evaluate("""() => { const T = TCApp._t, c = new Array(14).fill(0); let sum = 0; for (let i = 0; i < 40000; i++) { const n = T.zoneRoll(); c[Math.min(13, n)]++; sum += T.zoneV(n); } return { c, avg: sum / 40000 }; }""")
             okr = all(abs(rl['c'][n] / 40000 - ZP(n)) < max(0.012 * ZP(n) ** 0.5 * 2, 0.0012) for n in range(13)) and rl['c'][13] == 0
             check(okr and abs(rl['avg'] - E) < 110 and 30 <= rl['c'][12] <= 160,
@@ -193,33 +193,33 @@ try:
               return { z: z && [z.k, z.n, z.v, typeof z.id, /^tc-/.test(z.id)], left: q.length, pend: st.pend && [st.pend.k, st.pend.n, st.pend.v, st.pend.id === z.id], saved: sv && [sv.k, sv.n, sv.v, sv.id === z.id] }; }""", [seq_for(2)])
             w1 = pg.evaluate(WAL)
             check(lt['z'] == ['zn', 2, 5000, 'string', True] and lt['left'] == 0 and lt['pend'] == ['zn', 2, 5000, True] and lt['saved'] == ['zn', 2, 5000, True] and w1 == w0,
-                  f'抽選で 入った ときに 上乗せの 回数と 合計を 決めて すぐ 保存（成功・成功・失敗 → 2回・5,000P）・ポイントは まだ（{w0} → {w1}）')
+                  f'抽選で 入ったときに 上乗せの 回数と 合計を 決めて すぐ 保存（成功・成功・失敗 → 2回・5,000P）・ポイントは まだ（{w0} → {w1}）')
             # ---------- 途中で 閉じても もらえる ----------
-            print('■ 演出の 途中で アプリを 閉じても もらえる（2回は もらえない）')
+            print('■ 演出の 途中でアプリを閉じても もらえる（2回は もらえない）')
             pg.reload(); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(600)
             w2 = pg.evaluate("() => TengelWallet.total() + TengelWallet.hold().total")
             pg.locator('#tcFab .fabi').click()
             pg.wait_for_function("() => window.TCApp && document.querySelector('#tcOv.on') && !document.querySelector('#tcOv .tcld')", timeout=120000); pg.wait_for_timeout(1500)
             w3 = pg.evaluate(WAL); ev = pg.evaluate(EVS); m = pg.evaluate("() => document.querySelector('#tcOv .tcmsg').textContent"); pd = pg.evaluate("() => [TCApp.state.pend, (JSON.parse(localStorage.getItem('tengel.tc')) || {}).pend || null]")
-            check(w2 == w1 and w3 - w2 == 5000 and ev and ev[-1] == [5000, 'トレーニングセンターの ポイント特化ゾーン'] and '5,000P' in m and '受け取ったよ' in m and pd == [None, None],
-                  f'アプリを 開き直して トレーニングセンターを 開く → 前の 特化ゾーンの 5,000P を 受け取る（{w2} → {w3}・台帳「{ev and ev[-1][1]}」・お知らせ「{m}」）')
+            check(w2 == w1 and w3 - w2 == 5000 and ev and ev[-1] == [5000, 'トレーニングセンターのポイント特化ゾーン'] and '5,000P' in m and '受け取ったよ' in m and pd == [None, None],
+                  f'アプリを 開き直して トレーニングセンターを開く → 前の 特化ゾーンの5,000Pを受け取る（{w2} → {w3}・台帳「{ev and ev[-1][1]}」・お知らせ「{m}」）')
             pg.evaluate("() => TCApp._t.govSet(0, true)")
             pg.locator('#tcOv [data-tc=back]').click(); pg.wait_for_timeout(700); pg.locator('#tcFab .fabi').click()
             pg.wait_for_function("() => document.querySelector('#tcOv.on') && !document.querySelector('#tcOv .tcld')", timeout=120000); pg.wait_for_timeout(1200)
             w4 = pg.evaluate(WAL)
             g2 = pg.evaluate("() => { const T = TCApp._t, w = TengelWallet.total() + TengelWallet.hold().total, id = 'tc-zz-test', a = T.give({ k: 'zn', n: 3, v: 7000, id }), b = T.give({ k: 'zn', n: 3, v: 7000, id }), c = T.give({ k: 'zn', n: 4, id: 'tc-zz-test2' }); return [a, b, c, w]; }"); pg.wait_for_timeout(500)
             w5 = pg.evaluate(WAL)
-            check(w4 == w3 and g2[:3] == [7000, 7000, 9000] and w5 - w4 == 16000, f'もう一度 開いても 足さない（{w3} → {w4}）・同じ 当たりを 2回 わたしても 台帳は 1回 だけ（7,000P ＋ べつの 当たり 9,000P ＝ +{w5 - w4:,}P）')
+            check(w4 == w3 and g2[:3] == [7000, 7000, 9000] and w5 - w4 == 16000, f'もう一度開いても 足さない（{w3} → {w4}）・同じ 当たりを 2回 わたしても 台帳は 1回だけ（7,000P ＋ べつの 当たり 9,000P ＝ +{w5 - w4:,}P）')
             pg.evaluate("() => { const st = TCApp.state, S = TCCare.S; st.stock = 20; S.stock = S.stockShow = 20; st.stockAt = Date.now() + 7200000; TCApp._t.govSet(0, true); }")
             # ---------- 演出：お世話 → PUSH → 特化ゾーン ----------
-            print('■ お世話 → PUSH → ポイント特化ゾーン（レバーを タップ）')
+            print('■ お世話 → PUSH → ポイント特化ゾーン（レバーをタップ）')
             pg.evaluate(SE_WRAP)
             feed(pg); w0 = pg.evaluate(WAL); s0 = pg.evaluate("() => TCCare.S.stock")
             pg.evaluate(SES); r = pg.evaluate(PRESS, [seq_for(2)]); pg.wait_for_timeout(350)
             cue = pg.evaluate("() => { const S = TCCare.S; return { tag: S.fx.filter(f => f.k === 'rtcue').map(f => f.txt), pend: TCApp.state.pend && [TCApp.state.pend.k, TCApp.state.pend.n, TCApp.state.pend.v], wal: TengelWallet.total() + TengelWallet.hold().total, fx: document.querySelector('#tcOv .tcfx').classList.contains('on') }; }")
             shot(pg, 'zn_cue')
             check(r == [1, 0] and cue['tag'] == ['特化ゾーン！'] and cue['pend'] == ['zn', 2, 5000] and cue['wal'] == w0 and not cue['fx'],
-                  f'PUSH を 押す → トークン −1・キュインキュイーンと「特化ゾーン！」の 札（ポイントは まだ・当たりは 保存 ずみ {cue["pend"]}）')
+                  f'PUSHを押す → トークン −1・キュインキュイーンと「特化ゾーン！」の 札（ポイントは まだ・当たりは 保存 ずみ {cue["pend"]}）')
             pg.wait_for_function(FX_ON, timeout=20000); t_on = time.time()
             pg.wait_for_timeout(500); tap_fx(pg); pg.wait_for_timeout(500)            # まだ 押せない（1.3秒 たって いない）：早すぎる タップは 数えない
             early = pg.evaluate(SES)
@@ -236,8 +236,8 @@ try:
             check('kyuin' in early and 'luck' in early and not any(x.startswith('rt_lever') or x.startswith('zn_') for x in early),
                   f'演出の はじまり：キュインキュイーン → 「運がついた」の 音（{early}）・押せる ように なる 前（1.3秒）の 早すぎる タップは 数えない')
             check(s1 == ['rt_lever×0.9', 'zn_up'] and s2 == ['rt_lever×0.9', 'zn_up'] and s3 == ['rt_lever×0.9', 'zn_down'] and len(s4) == 1 and s4[0].startswith('sfx_big') and mid == w0,
-                  f'レバーを タップ する たびに：カコン → 上乗せ（ドゥルルルン！ギュウィーンンン！）×2 → 3回めは 失敗（ピューン…）→ 合計の 札の 音（{s1}・{s2}・{s3}・{s4}）・とちゅうは まだ もらえない')
-            check(still and still2 and w1 - w0 == 5000 and ev[-1] == [5000, 'トレーニングセンターの ポイント特化ゾーン'] and st1 == [None, s0 - 1] and not any(x.startswith('zn_') for x in s5),
+                  f'レバーをタップ する たびに：カコン → 上乗せ（ドゥルルルン！ギュウィーンンン！）×2 → 3回めは 失敗（ピューン…）→ 合計の 札の 音（{s1}・{s2}・{s3}・{s4}）・とちゅうは まだ もらえない')
+            check(still and still2 and w1 - w0 == 5000 and ev[-1] == [5000, 'トレーニングセンターのポイント特化ゾーン'] and st1 == [None, s0 - 1] and not any(x.startswith('zn_') for x in s5),
                   f'合計の 札は 出て すぐの タップでは とじない → もう一度 タップで とじる → 5,000P（{w0} → {w1}・台帳「{ev[-1][1]}」・演出 {t_off - t_on:.1f}秒）・当たりの 保存は 消える')
             check(not miss, f'レバーの 絵と 音は ぜんぶ 読めた（読めなかった もの {miss}）')
             # 0回（1回めで 失敗）→ 1,000P ／ 押さなくても 進む
@@ -246,13 +246,13 @@ try:
             r, sec, _ = run_zone(pg, 0, taps=False, limit=60); pg.wait_for_timeout(700); w1 = pg.evaluate(WAL); sx = pg.evaluate(SES)
             auto_want = ZN['ready'] + ZN['auto'] + ZN['fail'] + ZN['hold'] + ZN['close'] + 0.52
             check(r == [1, 0] and w1 - w0 == 1000 and abs(sec - auto_want) < 3.0 and 'zn_down' in sx and 'zn_up' not in sx and sx.count('rt_lever×0.9') == 1,
-                  f'何も 押さなくても 進む：20秒で レバーが 自動で 入る → 1回めで 失敗 → 1,000P → 札も 自動で とじる（{sec:.1f}秒：きまりは {auto_want:.1f}秒・{w0} → {w1}）')
+                  f'何も 押さなくても 進む：20秒で レバーが 自動で入る → 1回めで 失敗 → 1,000P → 札も 自動で とじる（{sec:.1f}秒：きまりは {auto_want:.1f}秒・{w0} → {w1}）')
             # MAX（12回 つづけて 上乗せ）→ 25,000P・13回めは 押さない・ドーン！！
             pg.wait_for_function("() => TCCare.S.phase === 'idle' && !TCCare.S.push", timeout=60000)
             feed(pg); w0 = pg.evaluate(WAL)
             r, sec, _ = run_zone(pg, 12, name='zn_max'); pg.wait_for_timeout(700); w1 = pg.evaluate(WAL); sx = pg.evaluate(SES); ev = pg.evaluate(EVS)
-            check(r == [1, 0] and w1 - w0 == 25000 and sx.count('zn_up') == 12 and 'zn_down' not in sx and sx.count('rt_lever×0.9') == 12 and 'doon' in sx and not any(x.startswith('sfx_big') for x in sx) and ev[-1] == [25000, 'トレーニングセンターの ポイント特化ゾーン'],
-                  f'12回 つづけて 上乗せ → MAX 25,000P（{w0} → {w1}・上乗せの 音 {sx.count("zn_up")}回・失敗の 音 なし・13回めは 押さない・札の 音は ドーン！！・{sec:.0f}秒）')
+            check(r == [1, 0] and w1 - w0 == 25000 and sx.count('zn_up') == 12 and 'zn_down' not in sx and sx.count('rt_lever×0.9') == 12 and 'doon' in sx and not any(x.startswith('sfx_big') for x in sx) and ev[-1] == [25000, 'トレーニングセンターのポイント特化ゾーン'],
+                  f'12回 つづけて上乗せ → MAX 25,000P（{w0} → {w1}・上乗せの 音 {sx.count("zn_up")}回・失敗の 音 なし・13回めは 押さない・札の 音は ドーン！！・{sec:.0f}秒）')
             check(not errs, f'エラー なし {errs[:3]}')
             # ---------- 早めの タップを おぼえる・時間の きまり（演出 だけを 動かす）----------
             print('■ タップの 受け方（早めの タップは おぼえて おく・1.5秒に 1回）')
@@ -285,7 +285,7 @@ try:
             check(all(f['img'] for f in fr) and fr[0]['red'][2] > 2500 and abs(dy - want_dy) < 3.5 and abs(fr[1]['red'][0] - fr[0]['red'][0]) < 1.5 and all(abs(fr[i]['red'][1] - fr[0]['red'][1]) < 1.5 for i in (2, 3, 4)),
                   f'レバーの 絵（まさちゃんの 3D）：タップ すると 赤い 玉 だけ 下へ {dy:.1f}px（きまりは {want_dy:.1f}px）・よこには 動かない・上乗せの あとは もとの 高さに もどる（ずれ {max(abs(fr[i]["red"][1] - fr[0]["red"][1]) for i in (2, 3, 4)):.1f}px）')
             check([lit(f) for f in fr[:7]] == [0, 0, 1, 2, 3, 3, 3] and fr[6]['red'] is not None and abs(fr[6]['red'][1] - fr[5]['red'][1]) < 2.5 and abs(fr[5]['red'][1] - fr[1]['red'][1]) < 1.5,
-                  f'ランプ（上乗せ した 数）：{[lit(f) for f in fr[:7]]}（押す 前 0 → 1回めの あと 1 → 2 → 3・失敗しても 3の まま）・失敗の あとは 玉が 押しこまれた まま（暗く なる）')
+                  f'ランプ（上乗せ した 数）：{[lit(f) for f in fr[:7]]}（押す 前 0 → 1回めの あと1 → 2 → 3・失敗しても 3の まま）・失敗の あとは 玉が 押しこまれた まま（暗く なる）')
             check(all(c[3] >= 200 for f in fr for c in f['corner']) and all(max(c[:3]) < 90 for c in fr[0]['corner']),
                   f'うしろは 暗い 幕（すみの 点の こさ {min(c[3] for f in fr for c in f["corner"])}/255 以上）＝ フィールドの ボタンや ゲージが すけて 字の じゃまを しない')
             # 明るさ（相対輝度）：画面 ぜんぶ・大きい ます（3×4＝画面の 8%）・中の ます（6×10）・小さい ます（30pt）。向きがえ＝前の 山・谷から 0.1 以上 動いて 向きが かわった 回数（2回で 点めつ 1回）
@@ -343,7 +343,7 @@ try:
             LM = pg.evaluate(LUMJS, [O12, T12, nfr12, False, False, int((T12[-1] + ZN['maxEnd'] + 1.2) * 30)]); lm = lum_stat(LM)
             if SHOT: open(os.path.join(SHOT, 'zn_frame_max.png'), 'wb').write(_b64.b64decode(LM['snap'].split(',')[1]))
             check(lm['img'] and calm_ok(lm, 6),
-                  f'ちかちか しない（いちばん 速く 12回 つづけて 上乗せ → MAX の 札・{nfr12 / 30:.1f}秒）：画面 ぜんぶ {lm["g"]}回・大きい ます {max(lm["big"])}回 まで・中の ます {max(lm["mid"])}回 まで・'
+                  f'ちかちか しない（いちばん 速く 12回 つづけて上乗せ → MAX の 札・{nfr12 / 30:.1f}秒）：画面 ぜんぶ {lm["g"]}回・大きい ます {max(lm["big"])}回 まで・中の ます {max(lm["mid"])}回 まで・'
                   f'小さい ますで 7回 以上は {lm["n7"]}/273（{lm["n7"] / 273:.1%}：数字の 所 y={lm["hot"]}）・5回 以上は {lm["n5"]}/273')
             LC = pg.evaluate(LUMJS, [O3, T3, nfr, True, False, -1]); lc = lum_stat(LC)
             check(lc['img'] and lc['g'] <= 2 and max(lc['big']) <= 2 and max(lc['small']) <= 4 and lc['n5'] == 0 and sum(lc['small']) < sum(ln['small']) * 0.6,
@@ -352,11 +352,11 @@ try:
             ff = pg.evaluate(FR, [O3, T3, [1.2, 1.3 + 0.12, 4.3 + 1.2], False, True])
             if SHOT: open(os.path.join(SHOT, 'zn_frame_noimg.png'), 'wb').write(_b64.b64decode(LF['snap'].split(',')[1]))
             check(lf['img'] is False and not any(f['img'] for f in ff) and ff[0]['red'] and ff[0]['red'][2] > 1500 and ff[1]['red'][1] - ff[0]['red'][1] > 10 and [lit(f) for f in ff] == [0, 0, 3] and calm_ok(lf),
-                  f'絵が ない とき（手元に 素材が ない ビルド）：かんたんな 絵（金の 台・赤い 玉・リボン）で 同じ 流れ（玉は 下へ {ff[1]["red"][1] - ff[0]["red"][1]:.1f}px・ランプ {[lit(f) for f in ff]}・ちかちか しない）')
+                  f'絵が ないとき（手元に 素材が ない ビルド）：かんたんな 絵（金の 台・赤い 玉・リボン）で 同じ流れ（玉は 下へ {ff[1]["red"][1] - ff[0]["red"][1]:.1f}px・ランプ {[lit(f) for f in ff]}・ちかちか しない）')
             check(not errs, f'エラー なし（絵の 測り）{errs[:3]}')
             b.close()
     else:
-        print('※ 画面の テストは とばした（ios/tc_assets が ない）')
+        print('※ 画面の テストは とばした（ios/tc_assets がない）')
 finally:
     srv.terminate()
 print('NG' if fails else 'OK', len(fails), fails)

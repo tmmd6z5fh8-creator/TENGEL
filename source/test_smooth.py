@@ -28,7 +28,7 @@ def check(c, label):
 
 
 def wave(old, n, H=2):
-    """前の 上下（len(old) コマ）を くり返しの なめらかな 波（倍音 H こ）に 合わせて n コマで 読む（kisekae/pack/make/sheets.py・flat/sea_run.py の wave_dy と 同じ 計算）"""
+    """前の 上下（len(old) コマ）を くり返しの なめらかな 波（倍音 H こ）に 合わせて n コマで 読む（kisekae/pack/make/sheets.py・flat/sea_run.pyの wave_dy と同じ 計算）"""
     import numpy as np
     m = len(old); ph = 2 * np.pi * np.arange(m) / m
     A = np.stack([np.ones(m)] + [fn(h * ph) for h in range(1, H + 1) for fn in (np.cos, np.sin)], 1)
@@ -44,7 +44,7 @@ FR = lambda t, k: PB[t][k].get('frames')
 pk = PB['paddock']
 NEAR, FAR = ('n2', 'n5', 'n7'), ('f1', 'f4', 'f8')
 PK36 = pk['n2']['frames'] == 36        # パドックの 36コマ（第4.167版から）
-check(PK36, '台帳（パドック）：36コマに なって いる（第4.167版）')
+check(PK36, '台帳（パドック）：36コマに なっている（第4.167版）')
 check(FR('pirate', 'walk') == 36 and PB['pirate']['walk'].get('cols') == 12 and PB['pirate']['walk'].get('cycle') == 1.2 and FR('pirate', 'stand') == 25 and PB['pirate']['stand'].get('cols') == 13
       and [PB['pirate']['stand'].get(k) for k in ('ku', 'kd', 'kt')] == [8, 8, 8],
       '台帳（海賊）：歩く 36コマ（12×3段・1回り 1.2秒）・立つ 25コマ（正面 1＋見上げる 8＋見下ろす 8＋歩きとの つなぎ 8）')
@@ -81,9 +81,9 @@ if PK36:
     _z = [r for r in wait_rows if r[1] not in ('n', 'tot')]
     check(len(_z) == 5 and not other_k and all(r[2] == 0.0 and r[3] < 1e-6 and r[4] < 1e-6 for r in _z) and all(r[2] == 0 for r in wait_rows if r[1] == 'n')
           and all(r[2] < 1e-6 for r in wait_rows if r[1] == 'tot') and abs(_PD.WAIT - 1.2) < 1e-9,
-          f'パドック：早歩きの あと（{len(_z)}回）は 舞台を 出て 見えなく なって から 1.2秒 待つ（入れものは 止まった まま・待つ 間に 舞台へ 入る 幅 0px・1/30秒の きざみ）＝ゆっくり 歩き（1コマ 1/20秒）は ない・1回りの 道のりは 前と 同じ')
+          f'パドック：早歩きの あと（{len(_z)}回）は 舞台を 出て 見えなくなって から1.2秒 待つ（入れものは 止まった まま・待つ 間に 舞台へ 入る 幅 0px・1/30秒の きざみ）＝ゆっくり 歩き（1コマ 1/20秒）は ない・1回りの 道のりは 前と 同じ')
     wmax = max(pk[k]['cell'][0] * pk[k]['z'] / 2 * pk[k]['frames'] / pk[k].get('rows', 1) for k in pk if k != 'still')
-    check(wmax <= 10200, f'パドックの シートの 横は いちばん 長くて {wmax:.0f}画素（いままで 出して きた 絵の 長さ 10152画素 まで：36コマで それより 長く なる 手前の 馬は 段に 折って ある）')
+    check(wmax <= 10200, f'パドックの シートの 横は いちばん 長くて {wmax:.0f}画素（いままで 出して きた 絵の 長さ 10152画素 まで：36コマで それより 長く なる 手前の 馬は 段に 折ってある）')
 D165 = dict(dino_near=[0.49, -5.52, -4.63, -1.86, 5.22, 1.37, 0.98, -3.64, -5.27, -3.89], dino_far=[-0.94, -4.66, -4.0, -1.84, 4.89, 1.56, 1.13, -3.89, -5.91, -4.92],
             future_run=[0.42, -4.27, -3.47, -0.85, 7.09, 3.1, 2.6, -2.45, -4.49, -3.54], space_run=[-2.12, -7.21, -6.38, -3.67, 4.23, 0.2, -0.29, -5.25, -7.21, -6.17],
             ukiyoe_run=[-2.84, -6.54, -5.93, -3.95, 1.86, -1.09, -1.45, -6.3, -8.15, -6.99])
@@ -116,7 +116,7 @@ for n_, old in N165.items():
            and all(isinstance(k, int) for k in dec + acc) and max(b - a for a, b in zip(dec, dec[1:])) <= 3 and max(b - a for a, b in zip(acc, acc[1:])) <= 3
            and t_['stand']['kind'] == 'stand' and dec[-1] < t_['stand']['k'] <= dec[-1] + 3 and acc[-1] == 29 and dec[37] == 37)
 check(okn and worst < 0.011, f'台帳（ナイター）：走る 15コマ（上下は 第4.166版の 10コマの 波：ちがい {worst:.3f}画素 まで）・止まる／走りだすは 時刻（1/30秒の きざみ）で 決めた コマ'
-      f'（止まる {len(dec)}コマ：はじめの 38コマは 1/30秒ごと・動きが 小さく なったら 2〜3きざみ／走りだす {len(acc)}コマ／立つ 絵は べつの 1まい）')
+      f'（止まる {len(dec)}コマ：はじめの 38コマは 1/30秒ごと・動きが 小さく なったら2〜3きざみ／走りだす {len(acc)}コマ／立つ 絵は べつの 1まい）')
 MR_ = json.load(open(os.path.join(K, 'marble_run.json'), encoding='utf8'))
 check(MR_.get('FPS') == 30 and {k: (len(v['frames']), v.get('k')) for k, v in MR_['sheets'].items()} == dict(rest=(2, 1.5), look=(76, 1.0), turnB=(59, 1.0), turnD=(59, 1.0), neighL=(77, 1.0), neighR=(77, 1.0)),
       '台帳（大理石）：1/30秒ごとの 形の コマ（ふり向き 76・体が 回る 59＋59・ヒヒィーン 77＋77：画面の 2倍）・止まった 像 2コマは 画面の 3倍')
@@ -124,7 +124,7 @@ PR_ = json.load(open(os.path.join(K, 'pixel_run.json'), encoding='utf8'))
 check(PR_.get('rows') == [['run', 15], ['stop', 120], ['jump', 135], ['spin', 135]] and PR_.get('cols') == 135 and PR_.get('ev') == dict(stop=60, jump=75, spin=75, start=60),
       '台帳（ドット絵）：全速 15コマ・立ち止まる／ジャンプ／一回転 ＋ 走りだし の つづき（120・135・135コマ：どれも 1コマ 1/30秒）')
 WV_ = PB['ukiyoe']['wave']
-check(WV_.get('fps') == 30 and len(WV_['cells']) == 61 and WV_['t_end'] == 2.05, '台帳（浮世絵の 大波）：30コマ／秒・61コマ（出て きて から 水平に なる まで 2.05秒は 前と 同じ）')
+check(WV_.get('fps') == 30 and len(WV_['cells']) == 61 and WV_['t_end'] == 2.05, '台帳（浮世絵の 大波）：30コマ／秒・61コマ（出て きて から 水平に なる まで2.05秒は 前と 同じ）')
 
 # ---------------------------------------------------------------- アプリの 画面
 from playwright.sync_api import sync_playwright
@@ -141,7 +141,7 @@ if have:
         shutil.copy(os.path.join(BL, f), os.path.join(SRV, 'APP', 'ks_' + f))
 stj = json.load(open(os.path.join(SRV, 'APP', 'ks_stars.json'), encoding='utf8'))['bnr']['css']
 check(bool(re.search(r'@media \(-webkit-min-device-pixel-ratio:3\),\(min-resolution:3dppx\)\{[^}]*animation-timing-function:steps\(1170\)', stj)) and 'steps(780)' in stj,
-      '星空：画面が 3倍の iPhone では 流れを 1/3pt（＝画面の 1画素）ずつ（steps(1170)。前は どの 画面でも 0.5pt ずつ ＝ 3倍の 画面で 1.5画素ずつ に なって がたついた）')
+      '星空：画面が 3倍の iPhone では 流れを 1/3pt（＝画面の 1画素）ずつ（steps(1170)。前は どの 画面でも0.5pt ずつ ＝ 3倍の 画面で 1.5画素ずつ になって がたついた）')
 # ほかの 壁紙の ファイル（第4.165版の ks_<id>.json の md5）：絵が 手元に ある とき（絵の 名前が 入る）だけ くらべる
 SAME = dict(deepsea='b94d10960aff14f2eb8b188288455892', kirie='d874ec69837117d3dae9dd69809498ad', steam='c48013fe78ee67aaeefc4fa9feb5be9d',
             ranch='2fdfc69de72ad3fa177236943881ae62', kids='e737b853237cd0672e4199594218295b',
@@ -156,7 +156,7 @@ if have:
     md = {t: hashlib.md5(open(os.path.join(SRV, 'APP', f'ks_{t}.json'), 'rb').read()).hexdigest() for t in SAME}
     dif = [t for t in SAME if SAME[t] != md[t]]
     if dif: print('    ', {t: md[t] for t in dif})
-    check(not dif, f'なおして いない 壁紙 {len(SAME)}こ の ファイル（ks_<名前>.json）は 第4.165版と 1バイトも かわらない' + (f'（ちがう：{dif}）' if dif else ''))
+    check(not dif, f'なおしていない 壁紙 {len(SAME)}こ の ファイル（ks_<名前>.json）は 第4.165版と 1バイトも かわらない' + (f'（ちがう：{dif}）' if dif else ''))
 # コマ送りの アニメ（steps・step-end）で 値が かわる 時刻を ぜんぶ 出す
 SCAN = r'''() => {
   const root = document.querySelector('#ksBnr'); if (!root) return [];
@@ -201,7 +201,7 @@ def ONE(g):
 
 
 def gaps(a):
-    """動いて いる 間（次の コマまで 0.25秒 より 短い 所）の コマの 長さ（ms）"""
+    """動いている 間（次の コマまで0.25秒 より 短い 所）の コマの 長さ（ms）"""
     ch, dur = a['ch'], a['dur']
     if len(ch) < 2: return []
     g = [b - c for c, b in zip(ch, ch[1:])] + [ch[0] + dur - ch[-1]]
@@ -265,7 +265,7 @@ try:
                 else: slow.setdefault(tid, []).append((a['name'], round(1000 / sorted(g)[len(g) // 2], 1), round(max(g), 2)))
         if slow: print('    ', json.dumps(slow, ensure_ascii=False)[:1500])
         check(not slow and n_ok >= 70 and all(tid in res for tid in FIXED),
-              f'アプリ：なおした 壁紙 {len(FIXED)}こ（海賊・草競馬コース・宇宙・恐竜・未来・浮世絵・パドック・競馬新聞・勝負服・夕焼け・水墨画・ナイター・大理石・ドット絵）の コマ送り {n_ok}こ は どれも 1コマ 1/30秒（か 1/60秒）ちょうど')
+              f'アプリ：なおした壁紙 {len(FIXED)}こ（海賊・草競馬コース・宇宙・恐竜・未来・浮世絵・パドック・競馬新聞・勝負服・夕焼け・水墨画・ナイター・大理石・ドット絵）の コマ送り {n_ok}こ は どれも 1コマ 1/30秒（か 1/60秒）ちょうど')
         sl = [a for a in res.get('paddock', []) if re.search(r'^pk[nf]\dFsl$', a['name'])]
         pkf = [a for a in res.get('paddock', []) if re.search(r'^pk[nf]\dF', a['name'])]
         wv = [a for a in res.get('ukiyoe', []) if a['name'] == 'ukWv']
@@ -328,18 +328,18 @@ try:
             rows.append((tid, r1, r2, len(m1[0]), min(flat) if flat else 0, max(flat) if flat else 0, g))
         if any(not (r[1] and abs(r[1]['P'] - 1000 / 60) < 0.01 and r[1]['n'] == r[3] > 0 and r[2] and r[2]['moved'] == 0 and 5.6 <= r[4] and r[5] <= 11.1 and all(x == 1 for x in r[6])) for r in rows): print('    ', rows)
         check(all(r[1] and abs(r[1]['P'] - 1000 / 60) < 0.01 and r[1]['n'] == r[3] > 0 and r[2] and r[2]['moved'] == 0 and 5.6 <= r[4] and r[5] <= 11.1 and all(x == 1 for x in r[6]) for r in rows),
-              'コマの さかい目：合わせた あと、動いて いる アニメは どれも 描きかえと 描きかえの まん中（1/60秒＝16.7ms の きざみの 5.6〜11.1ms：' + '／'.join(f'{r[0]} {r[3]}こ {r[4]:.1f}〜{r[5]:.1f}' for r in rows)
+              'コマの さかい目：合わせた あと、動いている アニメは どれも 描きかえと 描きかえの まん中（1/60秒＝16.7ms の きざみの5.6〜11.1ms：' + '／'.join(f'{r[0]} {r[3]}こ {r[4]:.1f}〜{r[5]:.1f}' for r in rows)
               + '）・もう 1回 合わせても 動かない・同じ 部品（船長／馬 1頭ずつ）の 同じ おくれの 動きは 同じ はじまりの まま')
         pg2.evaluate("() => document.querySelector('#ksBnr').classList.add('pause')"); pg2.wait_for_timeout(250)
         r0 = pg2.evaluate("() => TengelKisekae.phase()"); ps = pg2.evaluate("() => [...new Set(document.querySelector('#ksBnr').getAnimations({ subtree: true }).map(a => a.playState))]")
         pg2.evaluate("() => document.querySelector('#ksBnr').classList.remove('pause')"); pg2.wait_for_timeout(250)
         ps2 = pg2.evaluate("() => [...new Set(document.querySelector('#ksBnr').getAnimations({ subtree: true }).map(a => a.playState))]")
-        check(r0 is None and ps == ['paused'] and ps2 == ['running'], f'コマの さかい目：止めて いる とき（.pause）は さわらない（{r0}）・合わせた あとも 止める／動かすは CSS の まま（{ps} → {ps2}）')
+        check(r0 is None and ps == ['paused'] and ps2 == ['running'], f'コマの さかい目：止めて いる とき（.pause）は さわらない（{r0}）・合わせた あとも 止める／動かすは CSS のまま（{ps} → {ps2}）')
         # 止めて いる ときに 1回 よばれた あとも、動きだしたら また 合わせられる（前は 終わった 約束が のこって、そのあと ずっと 何も しなかった）
         pg2.evaluate("() => document.querySelector('#ksBnr').getAnimations({ subtree: true }).forEach(a => { if (typeof a.startTime === 'number') a.startTime += 7; })")
         r3 = pg2.evaluate("() => TengelKisekae.phase()"); r4 = pg2.evaluate("() => TengelKisekae.phase()")
         check(bool(r3) and r3['n'] > 0 and r3['moved'] > 0 and bool(r4) and r4['moved'] == 0,
-              f'コマの さかい目：止めて いる ときに よばれた あとでも、動きだしたら また 合わせる（わざと 7ms ずらす → {r3} → もう 1回 {r4}）')
+              f'コマの さかい目：止めて いる ときに よばれた あとでも、動きだしたらまた 合わせる（わざと 7ms ずらす → {r3} → もう 1回 {r4}）')
         pg2.close()
         check(not errs and not bad, f'エラー なし・読めない 絵 なし {errs[:2]} {bad[:3]}')
         ctx.close(); b.close()

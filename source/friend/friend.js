@@ -39,8 +39,14 @@
   const when = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
   // ---------- 保存 ----------
+  let ngOld = false;      // 第4.271版：前に 保存した 自分の 名前に 禁止ワード（normStore が 消した）→ 名前の 下で 知らせる
   let S = load();
-  function load() { let raw = null; try { raw = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { raw = null; } const s = C.normStore(raw); if (!raw) saveNow(s); return s; }
+  function load() {
+    let raw = null; try { raw = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) { raw = null; }
+    const s = C.normStore(raw);
+    if (raw && raw.me && C.clean(raw.me.name, C.NAME_MAX) && !s.me.name) { ngOld = true; saveNow(s); }
+    if (!raw) saveNow(s); return s;
+  }
   function saveNow(s) { try { localStorage.setItem(SK, JSON.stringify(s || S)); } catch (e) { /* なし */ } }
   const save = () => saveNow(S);
   const friendOf = fid => S.friends.find(f => f.fid === fid) || null;
@@ -52,9 +58,14 @@
     if (colV && Date.now() - colAt < 1500) return colV;      // 画面を 書き直す たびに 記録を ぜんぶ 数えない
     const out = {};
     try {
-      const list = typeof betList === 'function' ? betList() : [];
-      const rows = list.map(b => { let s = '', pay = 0; try { s = betStatus(b).s; } catch (e) { /* なし */ } try { pay = payoutOf(b) || 0; } catch (e) { /* なし */ } return { date: b.date, r: b.r, s, pay, race: raceLabel(b) }; });
-      const st = C.stats(rows); out.rec = { reads: st.reads, hits: st.hits, dec: st.dec }; out.streak = st.streak; out.pay = st.pay;
+      // 第4.271版（まさちゃん 2026/12/06 23:15「公開にしているところが、見せていないになっていたり、読み込みも的中もあるのに、フレンドには0と表示されている！」）：
+      //   前は ここで betList()・betStatus()・payoutOf() を 呼んで いたが、それは src.html の 中（(() => { … })() の 中）に ある ので この script からは 見えず、
+      //   いつも 0件（読み込み 0・的中 0・連続 0・高額的中 なし＝相手の 画面で「見せていないよ」）だった → src.html が 出す window.TengelBets から 読む。記録を 読み終わる 前は 数えない
+      const TB = window.TengelBets;
+      if (TB && TB.ready()) {
+        const rows = TB.rows().map(b => ({ date: b.date, r: b.r, s: b.s, pay: b.pay, race: raceLabel(b) }));
+        const st = C.stats(rows); out.rec = { reads: st.reads, hits: st.hits, dec: st.dec }; out.streak = st.streak; out.pay = st.pay;
+      }
     } catch (e) { /* なし */ }
     try { const cb = JSON.parse(localStorage.getItem('tengel.cb') || 'null'); if (cb && cb.q && /^\d{4}-\d{2}$/.test(String(cb.q.m))) out.quest = { m: String(cb.q.m), clr: Math.max(0, Math.min(12, +cb.q.clr || 0)) }; } catch (e) { /* なし */ }
     try {
@@ -77,6 +88,7 @@
   // 第4.262版：ネットの フレンド（サーバー）
   const NET = window.FriendNetMake ? window.FriendNetMake({
     S: () => S, save: () => save(), mySnap: () => mySnap(), paint: () => paintAll(), note: m => note(m),
+    ready: () => { const TB = window.TengelBets; return !TB || TB.ready(); },      // 第4.271版：記録を 読み終わる 前の 近況（0件）を 送らない
     canAdd: n => S.friends.length + (n || 0) <= C.MAX,
     removeLocal: fid => { S.friends = S.friends.filter(x => x.fid !== fid); if (openFid === fid) openFid = ''; save(); }
   }) : null;
@@ -118,16 +130,16 @@
     if (P.conn !== c) return;
     clearTimeout(c.timer); clearTimeout(c.byeT); P.conn = null; c.res = res;
     // 第4.267版：もう フレンドの 人と もう一度「フレンドを追加」した（c.old）＝ 近況の 交換（近くで 近況を かえる ただ 1つの 道）
-    if (c.kind === 'reg' && res === 'ok') { P.addMsg = c.old ? `${c.hi.name}さんと 近況を 交換したよ！` : `${c.hi.name}さんと フレンドに なったよ！`; note(c.old ? `👥 ${c.hi.name}さんと 近況を 交換したよ！` : `👥 ${c.hi.name}さんと フレンドに なったよ！`); }
-    else if (c.kind === 'reg') P.addMsg = c.res === 'full' ? `フレンドは ${C.MAX}人まで だよ` : 'フレンドに なれなかったよ（相手が やめた・つながらなかった）';
+    if (c.kind === 'reg' && res === 'ok') { P.addMsg = c.old ? `${c.hi.name}さんと近況を交換したよ！` : `${c.hi.name}さんとフレンドになったよ！`; note(c.old ? `👥 ${c.hi.name}さんと近況を交換したよ！` : `👥 ${c.hi.name}さんとフレンドになったよ！`); }
+    else if (c.kind === 'reg') P.addMsg = c.res === 'full' ? `フレンドは${C.MAX}人までだよ` : 'フレンドになれなかったよ（相手がやめた・つながらなかった）';
     paintAll();
   }
   function sendMsg(o) { return nat('send', { data: JSON.stringify(o) }); }
   async function callReg(id) {
     const p = P.peers.get(id); if (!p || P.conn || !S.me.name) return;
-    if (S.friends.length >= C.MAX) { P.addMsg = `フレンドは ${C.MAX}人まで だよ`; paintLook(); return; }
-    const c = { kind: 'reg', role: 'out', id, name: C.clean(p.info.n, C.NAME_MAX), ph: C.rand(16) };
-    P.addMsg = `${c.name}さんに 申しこんで いるよ…（相手が「フレンドになる」を 押すと 登録）`;
+    if (S.friends.length >= C.MAX) { P.addMsg = `フレンドは${C.MAX}人までだよ`; paintLook(); return; }
+    const c = { kind: 'reg', role: 'out', id, name: C.safe(p.info.n, C.NAME_MAX), ph: C.rand(16) };
+    P.addMsg = `${c.name}さんに申しこんでいるよ…（相手が「フレンドになる」を押すと登録）`;
     connStart(c, T_REG);
     const r = await nat('call', { id, ctx: JSON.stringify({ t: 'req', v: 1, n: S.me.name, f: S.me.fid }) });
     if (P.conn === c && !(r && r.ok)) connEnd(c, 'fail');
@@ -136,15 +148,15 @@
   function onInvite(id, ctx) {
     const q = C.parseCtx(ctx);
     if (!q || q.t !== 'req' || !P.look || P.conn || P.ask || !S.me.name || q.f === S.me.fid) { nat('answer', { id, ok: false }); return; }
-    if (S.friends.length >= C.MAX && !friendOf(q.f)) { nat('answer', { id, ok: false }); P.addMsg = `${q.n}さんから 申しこみが 来たけど、フレンドは ${C.MAX}人まで だよ`; paintLook(); return; }
+    if (S.friends.length >= C.MAX && !friendOf(q.f)) { nat('answer', { id, ok: false }); P.addMsg = `${q.n}さんから申しこみが来たけど、フレンドは${C.MAX}人までだよ`; paintLook(); return; }
     P.ask = { id, name: q.n, fid: q.f, at: Date.now() };
     clearTimeout(P.askT); P.askT = setTimeout(() => { if (P.ask && P.ask.id === id) { P.ask = null; paintAsk(); } }, 23000);
     paintAsk();
   }
   function askReply(ok) {
     const a = P.ask; if (!a) return; P.ask = null; clearTimeout(P.askT); paintAsk();
-    if (!ok || P.conn) { nat('answer', { id: a.id, ok: false }); if (!ok) { P.addMsg = `${a.name}さんの 申しこみを やめたよ`; paintLook(); } return; }
-    P.addMsg = `${a.name}さんと つないで いるよ…`;
+    if (!ok || P.conn) { nat('answer', { id: a.id, ok: false }); if (!ok) { P.addMsg = `${a.name}さんの申しこみをやめたよ`; paintLook(); } return; }
+    P.addMsg = `${a.name}さんとつないでいるよ…`;
     connStart({ kind: 'reg', role: 'in', id: a.id, name: a.name, fidHint: a.fid, ph: C.rand(16) }, T_CONN);
     nat('answer', { id: a.id, ok: true });
   }
@@ -249,7 +261,7 @@
     css();
     pill = document.createElement('button'); pill.type = 'button'; pill.id = 'frBtn'; pill.className = 'dbpill frpill';
     pill.innerHTML = ICON + '<span>フレンド</span><span class="frdot" hidden></span>';
-    pill.setAttribute('aria-label', 'フレンド（押すと フレンドの 画面を 開くよ）');
+    pill.setAttribute('aria-label', 'フレンド（押すとフレンドの画面を開くよ）');
     pill.addEventListener('click', () => open());
     dp.insertAdjacentElement('afterend', pill);
     tel = document.createElement('button'); tel.type = 'button'; tel.id = 'frTel'; tel.hidden = true;
@@ -266,7 +278,7 @@
     const txt = reqN && !ov ? `フレンド申請：${reqN}件` : '', show = !!txt && vis();      // 押すと フレンドの 画面
     if (tel) {
       if (tel.textContent !== txt) tel.textContent = txt;
-      tel.setAttribute('aria-label', txt ? `フレンド申請が ${reqN}件 届いて いるよ（押すと フレンドの 画面を 開くよ）` : '');
+      tel.setAttribute('aria-label', txt ? `フレンド申請が${reqN}件届いているよ（押すとフレンドの画面を開くよ）` : '');
       if (tel.hidden !== !show) tel.hidden = !show;
       placeTel();
     }
@@ -329,27 +341,28 @@
       const r = s.rec; return `${r.dec ? (r.hits / r.dec * 100).toFixed(1) : '0.0'}%<small>的中 ${nf(r.hits)}／結果 ${nf(r.dec)}・読み込み ${nf(r.reads)}${e.low ? '（10レース以下）' : ''}</small>`;
     };
     const list = rk.length ? `<ol class="frrk">${rk.map(e => `<li class="${e.me ? 'me' : ''}"><span class="n">${e.rank}</span><span class="nm">${esc(e.name)}${e.me ? '（あなた）' : ''}</span><span class="v">${val(e)}</span></li>`).join('')}</ol>`
-      : '<p class="hint" style="margin:4px 0 0">まだ だれも いないよ</p>';
-    const hint = rkTab === 'pay' ? '1レースの 払戻の 金額（円）で くらべるよ' : rkTab === 'streak' ? '結果が 出た 購入レースを 日付・R の 順に 並べて、続けて 当たった いちばん 長い 数' : '的中率（的中 ÷ 結果が 出た 購入レース）で くらべるよ。読み込んだ レースが 10レース 以下の 人は 最下位';
-    return `<div class="frtabs" role="group" aria-label="ランキングの 種類">${tabs}</div><p class="small muted" style="margin:0 0 6px">${hint}・フレンドが 見せて いる 人 だけ</p>${list}`;
+      : '<p class="hint" style="margin:4px 0 0">まだだれもいないよ</p>';
+    const hint = rkTab === 'pay' ? '1レースの払戻の金額（円）でくらべるよ' : rkTab === 'streak' ? '結果が出た購入レースを日付・Rの順に並べて、続けて当たったいちばん長い数' : '的中率（的中 ÷ 結果が出た購入レース）でくらべるよ。読み込んだレースが10レース以下の人は最下位';
+    return `<div class="frtabs" role="group" aria-label="ランキングの種類">${tabs}</div><p class="small muted" style="margin:0 0 6px">${hint}・フレンドが見せている人だけ</p>${list}`;
   }
   function detHtml(f) {
-    const s = f.snap || {}, no = '<span class="no">見せて いないよ</span>';
-    const quest = s.quest ? `${+s.quest.m.slice(5)}月 討伐 ${s.quest.clr}／12${s.quest.clr >= 12 ? '（全エリア 討伐！）' : `（レベル${s.quest.clr + 1}に 挑戦中）`}` : no;
-    const rec = s.rec ? `読み込み ${nf(s.rec.reads)}・的中 ${nf(s.rec.hits)}（的中率 ${s.rec.dec ? (s.rec.hits / s.rec.dec * 100).toFixed(1) : '0.0'}%）` : no;
+    // 第4.271版：見せて いる 項目（近況の sh）で 中身が まだ ない もの は「まだないよ」（前は「見せていないよ」に なって いた：高額的中が まだ ない 人 など）。sh の ない 前の 近況は 前と 同じ
+    const s = f.snap || {}, sh = k => !!(s.sh && s.sh.indexOf(k) >= 0), no = (k, yet) => `<span class="no">${sh(k) ? (yet || 'まだないよ') : '見せていないよ'}</span>`;
+    const quest = s.quest ? `${+s.quest.m.slice(5)}月討伐 ${s.quest.clr}／12${s.quest.clr >= 12 ? '（全エリア討伐！）' : `（レベル${s.quest.clr + 1}に挑戦中）`}` : no('quest', 'まだ挑戦していないよ');
+    const rec = s.rec ? `読み込み ${nf(s.rec.reads)}・的中 ${nf(s.rec.hits)}（的中率 ${s.rec.dec ? (s.rec.hits / s.rec.dec * 100).toFixed(1) : '0.0'}%）` : no('rec');
     let h = '<div class="frdet"><dl class="frdl">'
-      + `<dt>高額的中</dt><dd>${s.pay ? `${nf(s.pay.yen)}円${s.pay.race ? `（${esc(s.pay.race)}）` : ''}` : no}</dd>`
-      + `<dt>連続的中</dt><dd>${s.streak != null ? `${nf(s.streak)}連続（最高記録）` : no}</dd>`
+      + `<dt>高額的中</dt><dd>${s.pay ? `${nf(s.pay.yen)}円${s.pay.race ? `（${esc(s.pay.race)}）` : ''}` : no('pay', 'まだ的中がないよ')}</dd>`
+      + `<dt>連続的中</dt><dd>${s.streak != null ? `${nf(s.streak)}連続（最高記録）` : no('streak')}</dd>`
       + `<dt>戦績</dt><dd>${rec}</dd>`
       + `<dt>決戦調査</dt><dd>${quest}</dd>`
-      + `<dt>牧場の名前</dt><dd>${s.farm ? esc(s.farm) : no}</dd>`
-      + `<dt>馬の名前</dt><dd>${s.horse ? esc(s.horse) : no}</dd>`
-      + `<dt>推し馬</dt><dd>${s.oshi ? (s.oshi.length ? s.oshi.map(n => `<span class="frchip">${esc(n)}</span>`).join('') : 'まだ いないよ') : no}</dd>`
-      + `<dt>思い出フィギュア</dt><dd>${s.fig ? (s.fig.length ? `${s.fig.length}体` : 'まだ ないよ') : no}</dd></dl>`;
+      + `<dt>牧場の名前</dt><dd>${s.farm ? esc(s.farm) : no('farm')}</dd>`
+      + `<dt>馬の名前</dt><dd>${s.horse ? esc(s.horse) : no('horse')}</dd>`
+      + `<dt>推し馬</dt><dd>${s.oshi ? (s.oshi.length ? s.oshi.map(n => `<span class="frchip">${esc(n)}</span>`).join('') : 'まだいないよ') : no('oshi', 'まだいないよ')}</dd>`
+      + `<dt>思い出フィギュア</dt><dd>${s.fig ? (s.fig.length ? `${s.fig.length}体` : 'まだないよ') : no('fig')}</dd></dl>`;
     if (s.fig && s.fig.length) h += s.fig.map((g, i) => `<div class="frfg"><img src="fg${g.n}_t.webp" alt=""><span><b>${esc(g.info.race || '')}</b>${esc(g.info.date || '')}${g.info.money ? `<br>${esc(g.info.money)}` : ''}</span><button class="btn" type="button" data-fr="fig" data-fid="${esc(f.fid)}" data-i="${i}">3Dで見る</button></div>`).join('');
-    h += `<p class="small muted" style="margin:10px 0 6px">${f.up ? `${when(f.up)} に 更新` : 'まだ 近況を 受けとって いないよ'}・フレンドに なった 日 ${f.at ? when(f.at).split(' ')[0] : ''}</p>`
-      + (f.u ? '' : `<p class="small muted" style="margin:0 0 6px">${NET && NET.N.avail ? 'ネットで つながって いないので、近況は 近くで 交換した ときの ままだよ。2人とも「ネットのフレンド」を 始めてから、フレンドコードで 申請するか 近くで もう一度「フレンドを追加」すると、ネットでも つながって 自動で 更新されるよ。' : '近況は 近くで 交換した ときの ままだよ（近くで もう一度「フレンドを追加」すると 交換するよ）。'}</p>`)      // 第4.267版
-      + `<div class="frbtns"><button class="btn" type="button" data-fr="del" data-fid="${esc(f.fid)}">${P.delSure === f.fid ? `本当に ${esc(f.name)}さんを 外す？（もう一度 押すと 外すよ）` : 'フレンドを外す'}</button></div>${NET ? NET.detHtml(f) : ''}</div>`;      // 第4.267版：確かめ中は P.delSure（1分ごとの 自動の 更新で 画面を 書き直しても 消えない）
+    h += `<p class="small muted" style="margin:10px 0 6px">${f.up ? `${when(f.up)}に更新` : 'まだ近況を受けとっていないよ'}・フレンドになった日 ${f.at ? when(f.at).split(' ')[0] : ''}</p>`
+      + (f.u ? '' : `<p class="small muted" style="margin:0 0 6px">${NET && NET.N.avail ? 'ネットでつながっていないので、近況は近くで交換したときのままだよ。2人とも「ネットのフレンド」を始めてから、フレンドコードで申請するか近くでもう一度「フレンドを追加」すると、ネットでもつながって自動で更新されるよ。' : '近況は近くで交換したときのままだよ（近くでもう一度「フレンドを追加」すると交換するよ）。'}</p>`)      // 第4.267版
+      + `<div class="frbtns"><button class="btn" type="button" data-fr="del" data-fid="${esc(f.fid)}">${P.delSure === f.fid ? `本当に${esc(f.name)}さんを外す？（もう一度押すと外すよ）` : 'フレンドを外す'}</button></div>${NET ? NET.detHtml(f) : ''}</div>`;      // 第4.267版：確かめ中は P.delSure（1分ごとの 自動の 更新で 画面を 書き直しても 消えない）
     return h;
   }
   function paintOv() {
@@ -359,34 +372,34 @@
     $('.msn', ov).textContent = `フレンド ${S.friends.length}人`;
     let h = '';
     if (P.look) {
-      const names = [...P.peers.entries()].filter(([, p]) => p.info && p.info.k === 'fl').map(([id, p]) => ({ id, n: C.clean(p.info.n, C.NAME_MAX) })).filter(x => x.n);
-      h += `<div class="card setsec" id="frAdd"><h2>フレンドを追加</h2><p class="hint" style="margin:0">相手も「フレンド」の 画面で「フレンドを追加」を 押してね。近くに いる 人の 名前が 出るよ（あなたの 名前は「${esc(S.me.name)}」で 出て いるよ）。</p>`
-        + `<div class="frlook">${names.length ? names.map(x => `<button class="btn" type="button" data-fr="req" data-id="${esc(x.id)}"${P.conn ? ' disabled' : ''}>${ICON} ${esc(x.n)}さんに 申しこむ</button>`).join('') : '<p class="small muted" style="margin:0">近くの 人を さがして いるよ…</p>'}</div>`
-        + `<p class="frmsg">${esc(P.addMsg)}</p><div class="frbtns"><button class="btn" type="button" data-fr="addoff">追加を おわる</button></div></div>`;
+      const names = [...P.peers.entries()].filter(([, p]) => p.info && p.info.k === 'fl').map(([id, p]) => ({ id, n: C.safe(p.info.n, C.NAME_MAX) })).filter(x => x.n);
+      h += `<div class="card setsec" id="frAdd"><h2>フレンドを追加</h2><p class="hint" style="margin:0">相手も「フレンド」の画面で「フレンドを追加」を押してね。近くにいる人の名前が出るよ（あなたの名前は「${esc(S.me.name)}」で出ているよ）。</p>`
+        + `<div class="frlook">${names.length ? names.map(x => `<button class="btn" type="button" data-fr="req" data-id="${esc(x.id)}"${P.conn ? ' disabled' : ''}>${ICON} ${esc(x.n)}さんに申しこむ</button>`).join('') : '<p class="small muted" style="margin:0">近くの人をさがしているよ…</p>'}</div>`
+        + `<p class="frmsg">${esc(P.addMsg)}</p><div class="frbtns"><button class="btn" type="button" data-fr="addoff">追加をおわる</button></div></div>`;
     }
     h += '<div class="card setsec"><h2>あなた</h2>'
       + `<div class="frme"><input id="frName" type="text" maxlength="24" autocomplete="off" placeholder="名前（12文字まで）" value="${esc(typing != null ? typing : P.nameDraft != null ? P.nameDraft : S.me.name)}"><button class="btn frsave" type="button" data-fr="name">保存</button></div>`
-      + `<p class="frnmh" id="frNameHint" aria-live="polite">フレンドに 見せる 名前だよ（本名は 入れないでね）。</p>`
+      + `<p class="frnmh" id="frNameHint" aria-live="polite">フレンドに見せる名前だよ（本名は入れないでね）。</p>`
       + `<div class="frbtns"><button class="btn primary" type="button" data-fr="add"${P.look ? ' disabled' : ''}>フレンドを追加</button></div></div>`;
     if (NET) h += NET.cardHtml();      // 第4.262版：ネットの フレンド
     h += `<div class="card setsec"><h2>フレンド内ランキング</h2>${rankHtml()}</div>`;
     h += `<div class="card setsec"><h2>フレンド <small>${S.friends.length}／${C.MAX}人</small></h2>`;
-    if (!S.friends.length) h += '<p class="hint" style="margin:0">まだ フレンドが いないよ。会った ときに 2人で「フレンドを追加」を 押してね。</p>';
+    if (!S.friends.length) h += '<p class="hint" style="margin:0">まだフレンドがいないよ。会ったときに2人で「フレンドを追加」を押してね。</p>';
     else h += S.friends.map(f => {
       const on = openFid === f.fid;
-      return `<button type="button" class="frrow" data-fr="open" data-fid="${esc(f.fid)}" aria-expanded="${on}"><b>${esc(f.name)}</b>${f.u ? '<span class="nt">ネット</span>' : ''}<small>${f.up ? `${when(f.up)} 更新` : 'まだ 更新して いない'}</small><i>${on ? '▲' : '▼'}</i></button>${on ? detHtml(f) : ''}`;
+      return `<button type="button" class="frrow" data-fr="open" data-fid="${esc(f.fid)}" aria-expanded="${on}"><b>${esc(f.name)}</b>${f.u ? '<span class="nt">ネット</span>' : ''}<small>${f.up ? `${when(f.up)} 更新` : 'まだ更新していない'}</small><i>${on ? '▲' : '▼'}</i></button>${on ? detHtml(f) : ''}`;
     }).join('');
     h += '</div>';
-    h += `<div class="card setsec"><h2>フレンドに見せる項目 <small>はじめは ぜんぶ オフ</small></h2><div class="frsws">${C.SHOW.map(k => `<button type="button" class="frsw" data-fr="show" data-k="${k}" aria-pressed="${!!S.show[k]}"><span>${LABEL[k]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`
-      + '<p class="small muted" style="margin:8px 0 0">オンに した 項目 だけ フレンドに 送るよ。オフに した 項目は、次に 更新した ときに 相手の 画面からも 消えるよ（ネットで つながって いない フレンドは、次に 近くで 交換した とき）。</p></div>';
+    h += `<div class="card setsec"><h2>フレンドに見せる項目<small>はじめはぜんぶオフ</small></h2><div class="frsws">${C.SHOW.map(k => `<button type="button" class="frsw" data-fr="show" data-k="${k}" aria-pressed="${!!S.show[k]}"><span>${LABEL[k]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`
+      + '<p class="small muted" style="margin:8px 0 0">オンにした項目だけフレンドに送るよ。オフにした項目は、次に更新したときに相手の画面からも消えるよ（ネットでつながっていないフレンドは、次に近くで交換したとき）。</p></div>';
     // 第4.267版：近くの 近況の 更新（お知らせ・カードバトルの 部屋の あと）は なくした → 近くで やりとり するのは「フレンドを追加」の とき だけ
     h += '<div class="card setsec"><h2>知っておいてね</h2><ul class="frnote">'
-      + '<li>近くで フレンドに なる ときは、iPhone どうしで 直接（サーバーを 通さずに）名前と 近況を 交換するよ。開発者には 届かないよ。2人とも アプリの フレンドの 画面で「フレンドを追加」を 押してね。</li>'
-      + (NET && NET.N.avail ? '<li>ネットの フレンドの 近況は、アプリを 開いた とき・フレンドの 画面を 開いて いる 間に 自動で 更新されるよ。ネットの フレンドは、名前・見せる 項目の 近況・フレンドの つながりを サーバー（Google の Firebase・日本）に 保存するよ。開発者は 通報の 確かめ など 運営に 必要な とき だけ 見るよ。</li>'
-        + '<li>ネットで つながって いない フレンドの 近況は、近くで 交換した ときの ままだよ。</li>'
-        : '<li>フレンドの 近況は、近くで 交換した ときの ままだよ（近くで もう一度「フレンドを追加」すると 交換するよ）。</li>')
-      + '<li>一度 見せた 情報は、相手の iPhone に 残るよ。</li>'
-      + '<li>的中・払戻は 自分で 入れる 数字だよ。ランキングに ごほうびは ないよ（楽しむ だけ）。</li></ul></div>';
+      + '<li>近くでフレンドになるときは、iPhoneどうしで直接（サーバーを通さずに）名前と近況を交換するよ。開発者には届かないよ。2人ともアプリのフレンドの画面で「フレンドを追加」を押してね。</li>'
+      + (NET && NET.N.avail ? '<li>ネットのフレンドの近況は、アプリを開いたとき・フレンドの画面を開いている間に自動で更新されるよ。ネットのフレンドは、名前・見せる項目の近況・フレンドのつながりをサーバー（GoogleのFirebase・日本）に保存するよ。開発者は通報の確かめなど運営に必要なときだけ見るよ。</li>'
+        + '<li>ネットでつながっていないフレンドの近況は、近くで交換したときのままだよ。</li>'
+        : '<li>フレンドの近況は、近くで交換したときのままだよ（近くでもう一度「フレンドを追加」すると交換するよ）。</li>')
+      + '<li>一度見せた情報は、相手のiPhoneに残るよ。</li>'
+      + '<li>的中・払戻は自分で入れる数字だよ。ランキングにごほうびはないよ（楽しむだけ）。</li></ul></div>';
     b.innerHTML = h; b.scrollTop = keep;
     nameUi(false);      // 第4.266版：名前の ボタン・一言（保存ずみ か まだ か）
     if (typing != null) { const n2 = $('#frName', ov); if (n2) { n2.focus({ preventScroll: true }); try { n2.setSelectionRange(n2.value.length, n2.value.length); } catch (e) { /* なし */ } } }
@@ -397,7 +410,7 @@
     if (!ov) return;
     const a = $('#frAsk', ov); if (!a) return;
     if (!P.ask) { if (!a.hidden) { a.hidden = true; a.innerHTML = ''; } return; }
-    a.innerHTML = `<div class="frbox" role="alertdialog" aria-label="フレンド申請"><p><b>${esc(P.ask.name)}さん</b>から フレンドの 申しこみが 来たよ</p><p class="small muted">フレンドに なると、見せる 項目を オンに した ものが おたがいに 届くよ。</p>`
+    a.innerHTML = `<div class="frbox" role="alertdialog" aria-label="フレンド申請"><p><b>${esc(P.ask.name)}さん</b>からフレンドの申しこみが来たよ</p><p class="small muted">フレンドになると、見せる項目をオンにしたものがおたがいに届くよ。</p>`
       + '<div class="frbtns"><button class="btn primary" type="button" data-fr="askok">フレンドになる</button><button class="btn" type="button" data-fr="askno">やめる</button></div></div>';
     a.hidden = false;
     try { $('[data-fr=askok]', a).focus({ preventScroll: true }); } catch (e) { /* なし */ }
@@ -407,8 +420,9 @@
   function saveName() {
     const i = $('#frName', ov); if (!i) return;
     const n = C.clean(i.value, C.NAME_MAX);
-    if (!n) { note('名前を 入れてね（12文字まで）'); return; }
-    S.me.name = n; P.nameDraft = null; P.nameAt = Date.now(); save(); i.blur(); note('✓ 名前を 保存したよ'); radio(); paintOv(); nameUi(true); if (NET) NET.changed();
+    if (!n) { note('名前を入れてね（12文字まで）'); return; }
+    if (C.ngName(n)) { note('この名前は使えないよ。他の名前にしてね'); nameUi(false); return; }      // 第4.271版：禁止ワード（性的な 言葉 など）
+    ngOld = false; S.me.name = n; P.nameDraft = null; P.nameAt = Date.now(); save(); i.blur(); note('✓ 名前を保存したよ'); radio(); paintOv(); nameUi(true); if (NET) NET.changed();
     clearTimeout(P.nameT); P.nameT = setTimeout(() => nameUi(false), NAME_FX_MS + 50);
   }
   // 第4.266版（まさちゃん 2026/12/06 01:59「自分の名前の保存ができているのか分かりにくいから、分かりやすく演出出して！」）：
@@ -422,11 +436,13 @@
     const k = just ? 'ok' : same ? 'done' : 'todo', draft = !same && !!v;
     b.textContent = k === 'ok' ? '保存したよ ✓' : k === 'done' ? '保存ずみ ✓' : '保存';
     b.className = 'btn frsave ' + (k === 'todo' ? 'primary' : k) + (fx ? ' pop' : '');
-    b.setAttribute('aria-label', k === 'todo' ? '名前を 保存する' : `名前「${S.me.name}」は 保存ずみ`);
+    b.setAttribute('aria-label', k === 'todo' ? '名前を保存する' : `名前「${S.me.name}」は保存ずみ`);
     i.classList.toggle('ok', same);
     if (fx) { i.classList.remove('glow'); void i.offsetWidth; i.classList.add('glow'); }
+    const ng = draft && C.ngName(v);      // 第4.271版：禁止ワード（打って いる 間に 知らせる・保存は できない）
     h.className = 'frnmh' + (k === 'ok' ? ' ok' : draft ? ' todo' : '');
-    h.textContent = k === 'ok' ? `「${S.me.name}」で 保存したよ！ フレンドには この 名前で 見えるよ` : draft ? 'まだ 保存して いないよ（「保存」を 押してね）' : 'フレンドに 見せる 名前だよ（本名は 入れないでね）。';
+    h.textContent = k === 'ok' ? `「${S.me.name}」で保存したよ！フレンドにはこの名前で見えるよ` : ng ? 'この名前は使えないよ。他の名前にしてね' : draft ? 'まだ保存していないよ（「保存」を押してね）'
+      : ngOld && !S.me.name ? '前の名前は使えないので消したよ。新しい名前を入れてね' : 'フレンドに見せる名前だよ（本名は入れないでね）。';
   }
   function onClick(e) {
     const n = e.target.closest('[data-fn]'); if (n) { if (!n.disabled && NET) NET.click(n); return; }      // 第4.262版：ネットの フレンド
@@ -436,8 +452,8 @@
     if (a === 'name') return saveName();
     if (a === 'add') {
       const nm = $('#frName', ov); if (nm && C.clean(nm.value, C.NAME_MAX) && C.clean(nm.value, C.NAME_MAX) !== S.me.name) saveName();
-      if (!S.me.name) { note('先に フレンドに 見せる 名前を 入れてね'); if (nm) nm.focus(); return; }
-      if (S.friends.length >= C.MAX) { note(`フレンドは ${C.MAX}人まで だよ`); return; }
+      if (!S.me.name) { note('先にフレンドに見せる名前を入れてね'); if (nm) nm.focus(); return; }
+      if (S.friends.length >= C.MAX) { note(`フレンドは${C.MAX}人までだよ`); return; }
       P.look = true; P.addMsg = ''; radio(); paintOv(); const b = $('#frBody', ov); if (b) b.scrollTop = 0; return;
     }
     if (a === 'addoff') { P.look = false; P.addMsg = ''; if (P.ask) { nat('answer', { id: P.ask.id, ok: false }); P.ask = null; } radio(); return paintOv(); }
@@ -456,7 +472,7 @@
       const f = friendOf(t.dataset.fid); if (!f) return;
       if (P.delSure !== f.fid) { P.delSure = f.fid; return paintOv(); }
       P.delSure = '';
-      const drop = () => { S.friends = S.friends.filter(x => x.fid !== f.fid); openFid = ''; save(); paintAll(); note(`${f.name}さんを フレンドから 外したよ`); };
+      const drop = () => { S.friends = S.friends.filter(x => x.fid !== f.fid); openFid = ''; save(); paintAll(); note(`${f.name}さんをフレンドから外したよ`); };
       if (f.u && NET) { t.disabled = true; NET.unfriend(f).then(ok => { if (ok) drop(); else paintAll(); }); return; }      // 第4.262版：ネットの つながりも 2人分 消す
       drop();
     }
@@ -468,7 +484,7 @@
     const set = $('#v-set'); if (!set || $('#setFriend')) return !!$('#setFriend');
     css();
     const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setFriend'; c.style.marginBottom = 'var(--gap)';
-    c.innerHTML = '<h2>フレンド</h2><p class="hint">近くに いる 友達とは 直接（サーバーを 通さずに）、離れて いる 友達とは「ネットのフレンド」で フレンドに なれるよ。ネットの フレンドの 近況は 自動で 更新されるよ。フレンドの 追加・ランキング・見せる 項目は 上の 帯の「フレンド」から。</p>'
+    c.innerHTML = '<h2>フレンド</h2><p class="hint">近くにいる友達とは直接（サーバーを通さずに）、離れている友達とは「ネットのフレンド」でフレンドになれるよ。ネットのフレンドの近況は自動で更新されるよ。フレンドの追加・ランキング・見せる項目は上の帯の「フレンド」から。</p>'
       + '<div class="row" style="margin-top:10px"><button class="btn" type="button" data-frs="open">フレンドを開く</button></div>';
     set.appendChild(c); placeSet();
     try { new MutationObserver(placeSet).observe(set, { childList: true }); } catch (e) { /* なし */ }      // 結果確認のお知らせ（#setNotify）などが あとから 入る
@@ -483,6 +499,8 @@
   }
 
   // ---------- はじめ ----------
+  // 第4.271版：アプリの 記録が かわった（読み終わった・結果を 入れた など：src.html の recomputeBets が 知らせる）→ 自分の 近況を 数え直す・ネットへ（少し 待って・同じ 中身なら 送らない）
+  document.addEventListener('tengel:bets', () => { colV = null; if (ov) paintOv(); if (NET) NET.changed(); });
   document.addEventListener('visibilitychange', () => { if (!vis() && P.conn) { nat('bye'); connEnd(P.conn, 'cut'); } radio(); paintPill(); if (vis() && NET) { if (ov) NET.opened(); else NET.light('vis'); } });      // 第4.267版：画面を 開いて いる ときは ぜんぶ 更新
   window.addEventListener('pagehide', () => { if (P.on) { P.on = false; P.key = null; nat('stop'); } });
   let tries = 0;

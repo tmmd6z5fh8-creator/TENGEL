@@ -26,7 +26,7 @@ nocom = lambda s: re.sub(r'(?m)^\s*//.*$', '', s)
 fx = open('fx.js', encoding='utf8').read(); fxc = nocom(fx)
 check('function quiet() {' in fxc and "if (document.hidden) { hid = true; quiet(); return; }" in fxc and "window.addEventListener('pagehide', quiet);" in fxc
       and "if (why === 'resign') quiet(); else if (why === 'interruption' && hushed) return; else wake();" in fxc and 'wake, quiet,' in fxc,
-      '③ fx.js：resign・画面が かくれた・pagehide で すぐ 止める・止めて いる 間の interruption は 起こさない')
+      '③ fx.js：resign・画面が かくれた・pagehide で すぐ 止める・止めて いる間の interruption は 起こさない')
 sw = open(os.path.join('ios', 'Tengel.swiftpm', 'TengelWebView.swift'), encoding='utf8').read()
 blk = sw[sw.index('AVAudioSession.interruptionNotification'):sw.index('webView.load(URLRequest(url: AppSchemeHandler.startURL))')]
 check(re.search(r'forName: UIApplication\.willResignActiveNotification, object: nil, queue: \.main\) \{ \[weak self\] _ in\n\s+Task \{ @MainActor in self\?\.event\("audio", \["why": "resign"\]\) \}', sw)
@@ -83,7 +83,7 @@ try:
         pg.evaluate(NAT, 'interruption'); pg.wait_for_timeout(1200); a2 = pg.evaluate(FXS)
         pg.evaluate(NAT, 'active'); pg.wait_for_timeout(1200); a3 = pg.evaluate(FXS)
         check(a0['st'] == 'running' and a1 == {'st': 'suspended', 'h': True} and a2 == {'st': 'suspended', 'h': True} and a3 == {'st': 'running', 'h': False},
-              f'③ アプリの 知らせ resign → 出口を 止める（第4.259版：元栓を しめて から 0.15秒 あと：0.4秒で {a1["st"]}）・interruption では 起こさない（{a2["st"]}）・active で 起こす（{a3["st"]}）')
+              f'③ アプリの 知らせ resign → 出口を 止める（第4.259版：元栓を しめてから0.15秒 あと：0.4秒で {a1["st"]}）・interruption では 起こさない（{a2["st"]}）・active で 起こす（{a3["st"]}）')
         pg.evaluate(HID, True); pg.wait_for_timeout(QW); b1 = pg.evaluate(FXS)
         pg.evaluate(HID, False); pg.wait_for_timeout(1200); b2 = pg.evaluate(FXS)
         pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(QW); b3 = pg.evaluate(FXS)
@@ -93,11 +93,11 @@ try:
         pg.evaluate("() => { delete document.hidden; }")
         check(b1['st'] == 'suspended' and b1['h'] and b2 == {'st': 'running', 'h': False} and b3['st'] == 'suspended' and b4 == {'st': 'running', 'h': False}
               and b5['st'] == 'suspended' and b6 == {'st': 'running', 'h': False},
-              '③ 画面が かくれた → 止める（第4.259版：元栓を しめて から）・見えたら 起こす／止めた まま 画面に さわった（アプリは 前に いる）→ 起こす／pagehide → 止める')
+              '③ 画面が かくれた → 止める（第4.259版：元栓を しめてから）・見えたら 起こす／止めた まま 画面に さわった（アプリは 前に いる）→ 起こす／pagehide → 止める')
         check(not errs, f'③ エラー なし {errs[:2]}')
         ctx.close(); br.close()
         if not HAVE_TC:
-            print('※ トレーニングセンターの 絵（ios/tc_assets・tc_sign.webp）が ない ので、トレーニングセンターの 確かめは しない')
+            print('※ トレーニングセンターの 絵（ios/tc_assets・tc_sign.webp）が ないので、トレーニングセンターの 確かめは しない')
         else:
             b2r = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])
             for (vw, vh, tag) in ((390, 844, 'iphone'), (375, 667, 'se')):
@@ -113,12 +113,12 @@ try:
                     pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(QW); t1 = pg.evaluate(TCS)
                     pg.evaluate(NAT, 'active'); pg.wait_for_timeout(1200); t2 = pg.evaluate(TCS)
                     check(t0['st'] == 'running' and bool(t0['bed']) and t1['st'] == 'suspended' and t1['bed'] == t0['bed'] and t2['st'] == 'running' and t2['bed'] == t0['bed'] and not t2['h'],
-                          f'③ トレーニングセンター：resign → フィールドの 音（{t0["bed"]}）の 出口が 止まる（第4.259版：元栓を しめて から：0.4秒で {t1["st"]}）・active で 同じ 音の まま つづく（{t2["st"]}）')
+                          f'③ トレーニングセンター：resign → フィールドの 音（{t0["bed"]}）の 出口が 止まる（第4.259版：元栓を しめてから：0.4秒で {t1["st"]}）・active で 同じ 音の まま つづく（{t2["st"]}）')
                     pg.evaluate(HID, True); pg.wait_for_timeout(QW); t3 = pg.evaluate(TCS)
                     pg.evaluate(HID, False); pg.wait_for_timeout(1500); t4 = pg.evaluate(TCS)
                     pg.evaluate("() => { delete document.hidden; }")
                     check(t3['st'] == 'suspended' and t3['bed'] is None and t4['st'] == 'running' and bool(t4['bed']),
-                          f'③ トレーニングセンター：画面が かくれたら 止まる（0.4秒で {t3["st"]}）・見えたら また 鳴る（{t4["bed"]}）')
+                          f'③ トレーニングセンター：画面が かくれたら 止まる（0.4秒で {t3["st"]}）・見えたらまた 鳴る（{t4["bed"]}）')
                 check(not e2, f'③ {tag}：エラー なし {e2[:2]}')
                 c2.close()
             b2r.close()
@@ -130,7 +130,7 @@ shutil.rmtree(SRV, ignore_errors=True)
 st = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read(); rs = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
 check("step(R, 'audioQuiet'" in st and "window.__nativeEvent('audio', { why: 'resign' })" in st and "window.__nativeEvent('audio', { why: 'interruption' })" in st and "window.__nativeEvent('audio', { why: 'active' })" in st
       and st.index("step(R, 'audioQuiet'") < st.index("report('1', R);"),
-      '⑤ selftest.js：audioQuiet（resign → interruption → active：本物の iOS の WebKit の 出口で）・report-1 の 前')
+      '⑤ selftest.js：audioQuiet（resign → interruption → active：本物の iOS の WebKit の 出口で）・report-1 の前')
 check('AUDPY=' in rs and 'audio quiet: $(python3 -c "$AUDPY"' in rs and 'audio quiet (ipad): $(python3 -c "$AUDPY"' in rs, '⑤ run.sh：audio quiet の 行（iPhone・iPad）')
 pya = re.search(r"\nAUDPY='\n(.*?)\n'\n", rs, re.S).group(1)
 q = lambda st, on=True, name='fx': {'name': name, 'state': st, 'on': on}

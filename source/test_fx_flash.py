@@ -58,13 +58,13 @@ try:
         if pg.locator('#gateGo').count(): pg.click('#gateGo'); pg.wait_for_timeout(600)
         for kind in KINDS:
             if kind == 'nd':   # 第4.165版：ノーマルど的中の 演出は なくした（極ど的中 sd に なる）
-                print('  ※ nd（ノーマルど的中）の 演出は 第4.165版で なくした → 数えない（極ど的中は sd・動画は film で 数える）'); continue
+                print('  ※ nd（ノーマルど的中）の 演出は 第4.165版で なくした → 数えない（極ど的中は sd・動画は film で数える）'); continue
             d = os.path.join(OUT, kind); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
             if kind == 'film':   # 動画：1コマずつ 描いた 絵（30コマ/秒）→ 60コマ/秒の 絵に して 数える（タップは 0コマ目）
                 for f in ('sgd_film', 'sd_film', 'gk_film'):      # 第4.250版：ノーマルど的中の 動画は アプリに ない
                     mp4 = os.path.join(FX_DIR, FX_FILMS[f])
                     if not os.path.exists(mp4) or not shutil.which('ffmpeg'):
-                        print(f'  ⚠️ {FX_FILMS[f]} が ない（ios/fx_assets/）か ffmpeg が ない'); continue
+                        print(f'  ⚠️ {FX_FILMS[f]} がない（ios/fx_assets/）か ffmpeg がない'); continue
                     fd = os.path.join(d, f); os.makedirs(fd); t0 = time.time()
                     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', mp4, '-vf', 'scale=390:844,fps=60', '-start_number', '0', os.path.join(fd, 'f%04d.png')], check=True)
                     nfr = len(os.listdir(fd))
@@ -83,7 +83,7 @@ try:
                     sdf = len(os.listdir(fd))
                     print(f'  {kind}：動画の コマ {sdf}（60コマ/秒）を 幕の 背景に して 写す')
                 else:
-                    print(f'  ⚠️ {FX_FILMS[kind + "_film"]} が ない（CSS と ボードだけ 数える）')
+                    print(f'  ⚠️ {FX_FILMS[kind + "_film"]} がない（CSS とボードだけ 数える）')
             pg.evaluate("(s) => TengelFx.show(Object.assign({ force: %r }, s))" % kind, SPEC); pg.wait_for_timeout(400)
             idx = 0; t0 = time.time()
             if kind != 'miss':

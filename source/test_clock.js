@@ -50,7 +50,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 5 : tol);
 (async () => {
   console.log('■ はじめて・同じ 起動の 中（オフライン・boot が 読める）');
   let E = world(); await E.load();
-  check(E.C.how() === 'first' && near(E.C.now(), E.wall()) && !E.C.sure() && E.C.state().u === 1, `はじめて：iPhone の 時計から 始める（まだ たしかめて いない：${E.C.how()}）`);
+  check(E.C.how() === 'first' && near(E.C.now(), E.wall()) && !E.C.sure() && E.C.state().u === 1, `はじめて：iPhoneの時計から 始める（まだ たしかめて いない：${E.C.how()}）`);
   E.pass(HOUR); await E.C.sync();
   check(E.C.how() === 'ok' && near(E.C.now(), E.real), `1時間 たった：そのまま（${E.C.how()}）`);
   E.off = DAY; E.pass(MIN);
@@ -65,27 +65,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 5 : tol);
   check(E.C.how() === 'back' && near(E.C.now(), E.real, 5), `日付を 1日 もどした → 本当の 時刻（もどらない）（${E.C.how()}）`);
   E.off = 0; await E.C.sync();
   E.off = DAY; await E.reopen();
-  check(E.C.how() === 'ahead' && near(E.C.now(), E.real, 5), `アプリを 閉じて 日付を 進めて 開き直す（boot が 同じ）→ 本当の 時刻（${E.C.how()}）`);
+  check(E.C.how() === 'ahead' && near(E.C.now(), E.real, 5), `アプリを閉じて 日付を 進めて 開き直す（boot が同じ）→ 本当の 時刻（${E.C.how()}）`);
   E.off = 3 * DAY; E.pass(2 * MIN); E.hide(); E.ls = []; const pre = E.load();
-  check(E.C.now() <= E.real + 5 && E.C.now() >= E.real - 2 * MIN - 5, `開いた すぐ あと（まだ たしかめる 前）も iPhone の 時計は 使わない（前に 出した 時刻から：${Math.round((E.C.now() - E.real) / 1000)}秒）`); await pre;
+  check(E.C.now() <= E.real + 5 && E.C.now() >= E.real - 2 * MIN - 5, `開いた すぐ あと（まだ たしかめる 前）も iPhoneの時計は 使わない（前に 出した 時刻から：${Math.round((E.C.now() - E.real) / 1000)}秒）`); await pre;
   check(E.C.how() === 'ahead' && near(E.C.now(), E.real, 5) && JSON.parse(E.store['tengel.clock']).hi < E.real + 5, `たしかめたら 本当の 時刻（${E.C.how()}）`);
   E.off = 9 * MIN; E.pass(MIN); await E.C.sync();
-  check(E.C.how() === 'ok' && near(E.C.now(), E.real, 5), `9分 進めた（10分 までの 小さな ずれ）でも ついて 行かない（本当の 時刻：${(E.C.now() - E.real) / 1000}秒）`);
+  check(E.C.how() === 'ok' && near(E.C.now(), E.real, 5), `9分進めた（10分までの 小さな ずれ）でも ついて 行かない（本当の 時刻：${(E.C.now() - E.real) / 1000}秒）`);
   check(E.calls >= 1 && E.netCalls >= 1, 'アプリの 時計に たずねた・インターネットの 時刻も たずねた（オフライン なので 届かない）');
 
   console.log('■ 電源を 入れ直した（オフライン）：日付を 進めても 先に 行かない');
   E = world(); await E.load(); E.pass(HOUR); await E.C.sync(); const tA = E.C.now();
   E.reboot(8 * HOUR, 3 * MIN); await E.load();
   check(E.C.how() === 'boot' && near(E.C.now(), tA + 3 * MIN) && E.C.now() < E.real && E.C.state().u === 1 && !E.C.sure(),
-    `電源を 入れ直した（8時間 切って いた）→「前に 見た 時刻 ＋ 電源の 時間」から（切れて いた あいだは まだ 足さない：${E.C.how()}・本当より ${Math.round((E.real - E.C.now()) / HOUR)}時間 前）`);
+    `電源を 入れ直した（8時間 切っていた）→「前に 見た 時刻 ＋ 電源の 時間」から（切れていた あいだは まだ 足さない：${E.C.how()}・本当より ${Math.round((E.real - E.C.now()) / HOUR)}時間 前）`);
   E.pass(30 * MIN); await E.C.sync();
-  check(E.C.how() === 'ahead' && near(E.C.now(), tA + 33 * MIN), `その あとは 本当の 速さで 進む（30分 たって 30分 進む。iPhone の 時計は 8時間 先に 見える：${E.C.how()}）`);
+  check(E.C.how() === 'ahead' && near(E.C.now(), tA + 33 * MIN), `その あとは 本当の 速さで 進む（30分たって 30分 進む。iPhoneの時計は 8時間 先に 見える：${E.C.how()}）`);
   const tB0 = E.C.now(); E.off = DAY; E.reboot(HOUR, 2 * MIN); await E.load();
   check(E.C.how() === 'boot' && near(E.C.now(), tB0 + 2 * MIN) && E.C.now() < E.real, `日付を 1日 進めて 電源を 入れ直す → 進まない（前は ここで 1日 先どり できた：${E.C.how()}）`);
   let gain = 0; for (let i = 0; i < 20; i++) { const b = E.C.now(); E.off += DAY; E.reboot(MIN, MIN); await E.load(); gain = Math.max(gain, E.C.now() - b - MIN); }
-  check(gain <= 5 && E.C.now() < E.real, `日付を 1日ずつ 進めて 20回 入れ直す → 1回も 先に 進まない（電源の 時間の ぶん だけ：よぶんに 進んだ ${gain}ms）`);
+  check(gain <= 5 && E.C.now() < E.real, `日付を 1日ずつ 進めて20回 入れ直す → 1回も 先に 進まない（電源の 時間の ぶん だけ：よぶんに 進んだ ${gain}ms）`);
   E.off = -3 * DAY; const tC = E.C.now(); E.reboot(HOUR, 2 * MIN); await E.load();
-  check(E.C.how() === 'boot' && E.C.now() >= tC + 2 * MIN - 5, `入れ直したら 時計が 3日 おくれて いた → さがらない（${E.C.how()}）`);
+  check(E.C.how() === 'boot' && E.C.now() >= tC + 2 * MIN - 5, `入れ直したら 時計が 3日 おくれていた → さがらない（${E.C.how()}）`);
 
   console.log('■ インターネットの 時刻（オンライン）');
   E.off = 0; E.online = true; E.pass(2 * MIN); await E.settle();
@@ -93,38 +93,38 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 5 : tol);
   E.off = DAY; E.pass(MIN); await E.settle();
   check(E.C.how() === 'ahead' && near(E.C.now(), E.real), `たしかめた あとに 日付を 進めた → 本当の 時刻（${E.C.how()}）`);
   E.reboot(5 * HOUR, 2 * MIN); await E.load(); await E.settle();
-  check(near(E.C.now(), E.real) && E.C.sure() && E.C.state().nv > T0, `日付を 進めた まま 電源を 入れ直す（オンライン）→ 本当の 時刻（切れて いた 5時間も 足す：${E.C.how()}）`);
+  check(near(E.C.now(), E.real) && E.C.sure() && E.C.state().nv > T0, `日付を 進めた まま 電源を 入れ直す（オンライン）→ 本当の 時刻（切れていた 5時間も 足す：${E.C.how()}）`);
   E = world({ online: true }); E.off = 40 * DAY; await E.load(); await E.settle();
-  check(near(E.C.now(), E.real) && E.C.sure(), `はじめて 開いた ときに iPhone の 時計が 40日 先 だった（オンライン）→ 本当の 時刻（${Math.round((E.C.now() - E.real) / 1000)}秒）`);
+  check(near(E.C.now(), E.real) && E.C.sure(), `はじめて開いたときに iPhoneの時計が 40日 先 だった（オンライン）→ 本当の 時刻（${Math.round((E.C.now() - E.real) / 1000)}秒）`);
   E = world(); E.off = 40 * DAY; await E.load();
-  check(E.C.how() === 'first' && near(E.C.now(), E.wall()), 'はじめて 開いた ときに 40日 先（オフライン）→ その 時計から（まだ たしかめて いない）');
+  check(E.C.how() === 'first' && near(E.C.now(), E.wall()), 'はじめて開いたときに40日 先（オフライン）→ その 時計から（まだ たしかめて いない）');
   E.online = true; E.off = 0; E.pass(2 * MIN); await E.settle();
   check(E.C.how() === 'net' && near(E.C.now(), E.real) && near(E.C.state().hi, E.real), `あとで つながった → 進んで いた 時計を 本当の 時刻へ もどす（${Math.round((E.C.now() - E.real) / 1000)}秒）`);
   { const W = world({ online: true }); await W.load(); await W.settle(); const t0 = W.C.now(); W.netAns = e => ({ ok: true, t: e.real - 5 * MIN, mono: e.mono, rt: 40 }); W.pass(8 * DAY); await W.settle();
-    check(W.C.how() === 'net' && W.C.now() >= t0 + 8 * DAY - 5, `インターネットの 時刻が 5分 おくれて いた（10分 まで）→ さがらない（出した 時刻の まま）`); }
+    check(W.C.how() === 'net' && W.C.now() >= t0 + 8 * DAY - 5, `インターネットの 時刻が 5分 おくれていた（10分まで）→ さがらない（出した 時刻の まま）`); }
   { const W = world({ online: true }); await W.load(); await W.settle(); const c0 = W.netCalls; for (let i = 0; i < 20; i++) { W.pass(HOUR); await W.settle(); }
     const c1 = W.netCalls; W.pass(8 * DAY); await W.settle();
-    check(c1 === c0 && W.netCalls === c1 + 1, `たしかめて ある あいだは たずねない（20回 たしかめて 0回）・7日 たったら もう 1回（${W.netCalls - c1}回）`); }
+    check(c1 === c0 && W.netCalls === c1 + 1, `たしかめて ある あいだは たずねない（20回 たしかめて 0回）・7日 たったらもう 1回（${W.netCalls - c1}回）`); }
   { const W = world(); await W.load(); const c0 = W.netCalls; for (let i = 0; i < 30; i++) { W.pass(1000); await W.settle(); }
     const c1 = W.netCalls; for (let i = 0; i < 10; i++) { W.pass(MIN + 1000); await W.settle(); }
-    check(c1 - c0 <= 1 && W.netCalls - c1 >= 2 && W.netCalls - c1 <= 10, `つながらない ときは あいだを あける（30秒で ${c1 - c0}回・その あと 10分で ${W.netCalls - c1}回）`); }
-  for (const [nm, ans] of [['時刻が 2026年11月より 前', e => ({ ok: true, t: Date.UTC(2020, 0, 1), mono: e.mono, rt: 40 })], ['行って 帰る のに 9秒', e => ({ ok: true, t: e.real, mono: e.mono, rt: 9000 })],
-    ['電源の 時間が 先', e => ({ ok: true, t: e.real, mono: e.mono + 5000, rt: 40 })], ['電源の 時間が 30秒 前', e => ({ ok: true, t: e.real, mono: e.mono - 30000, rt: 40 })], ['ok が ない', e => ({ t: e.real, mono: e.mono, rt: 40 })],
+    check(c1 - c0 <= 1 && W.netCalls - c1 >= 2 && W.netCalls - c1 <= 10, `つながらないときは あいだを あける（30秒で ${c1 - c0}回・その あと10分で ${W.netCalls - c1}回）`); }
+  for (const [nm, ans] of [['時刻が 2026年11月より前', e => ({ ok: true, t: Date.UTC(2020, 0, 1), mono: e.mono, rt: 40 })], ['行って 帰る のに 9秒', e => ({ ok: true, t: e.real, mono: e.mono, rt: 9000 })],
+    ['電源の 時間が 先', e => ({ ok: true, t: e.real, mono: e.mono + 5000, rt: 40 })], ['電源の 時間が 30秒 前', e => ({ ok: true, t: e.real, mono: e.mono - 30000, rt: 40 })], ['ok がない', e => ({ t: e.real, mono: e.mono, rt: 40 })],
     ['数で ない', e => ({ ok: true, t: 'x', mono: e.mono, rt: 40 })], ['返事なし', () => null]]) {
     const W = world({ online: true }); W.netAns = ans; W.off = DAY; await W.load(); await W.settle();
     check(W.C.how() !== 'net' && !W.C.sure() && W.C.state().nv === 0 && W.C.state().u === 1 && W.netCalls >= 1, `おかしな 返事は 使わない（${nm}）`);
   }
 
-  console.log('■ boot が 読めない（iOS が 見せて くれない）とき（オフライン）');
+  console.log('■ boot が 読めない（iOS が見せて くれない）とき（オフライン）');
   E = world({ boot: '' }); await E.load(); E.pass(HOUR); await E.C.sync();
   E.off = DAY; E.pass(MIN); await E.C.sync();
-  check(E.C.how() === 'ahead' && near(E.C.now(), E.real, 5), `アプリを 開いた まま 日付を 進めた（同じ アプリ）→ 本当の 時刻（${E.C.how()}）`);
+  check(E.C.how() === 'ahead' && near(E.C.now(), E.real, 5), `アプリを開いた まま 日付を 進めた（同じ アプリ）→ 本当の 時刻（${E.C.how()}）`);
   E.pass(MIN); await E.reopen();
   check(E.C.how() === 'maybe' && near(E.C.now(), E.real, 5), `アプリを 開き直した（入れ直したか わからない）→ 同じ 起動と して 進める ＝ 本当の 時刻（${E.C.how()}）`);
   E.off = 0; await E.C.sync(); const tD = E.C.now(); E.reboot(8 * HOUR, 2 * MIN); await E.load();
   check(E.C.how() === 'boot' && near(E.C.now(), tD + 2 * MIN), `電源を 入れ直した（電源の 時間が へった）→ 前に 見た 時刻 ＋ 電源の 時間（${E.C.how()}）`);
   E = world({ boot: '', mono: 2 * HOUR }); await E.load(); const tE = E.C.now(); E.off = DAY; E.reboot(10 * HOUR, 3 * HOUR); await E.reopen();
-  check(E.C.how() === 'maybe' && E.C.now() <= E.real - 10 * HOUR + 5 && E.C.now() >= tE, `入れ直して 前（2時間）より 長く（3時間）入れて いた（見分けられない）→ 日付を 進めて いても 先に 行かない（${E.C.how()}）`);
+  check(E.C.how() === 'maybe' && E.C.now() <= E.real - 10 * HOUR + 5 && E.C.now() >= tE, `入れ直して 前（2時間）より 長く（3時間）入れていた（見分けられない）→ 日付を 進めて いても 先に 行かない（${E.C.how()}）`);
   E.online = true; E.pass(2 * MIN); await E.settle();
   check(E.C.how() === 'net' && near(E.C.now(), E.real), 'つながったら 本当の 時刻');
 
@@ -133,14 +133,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 5 : tol);
   E.dev = 'D2'; E.reboot(DAY, 10 * DAY); await E.load();
   check(E.C.how() === 'first' && near(E.C.now(), E.wall()) && st0.dev === 'D1', `バックアップを べつの 端末に もどした（電源は 10日 入れっぱなし）→ はじめから（${E.C.how()}）`);
   E = world({ store: { 'tengel.clock': '{こわれた' } }); await E.load();
-  check(E.C.how() === 'first', `おぼえが こわれて いる → はじめから（${E.C.how()}）`);
+  check(E.C.how() === 'first', `おぼえが こわれている → はじめから（${E.C.how()}）`);
   E = world({ store: { 'tengel.clock': JSON.stringify({ v: 1, mono: 'x', t: 1 }) } }); await E.load();
   check(E.C.how() === 'first', `おぼえの 形が おかしい → はじめから（${E.C.how()}）`);
   E = world({ native: false }); await E.load();
-  check(E.C.how() === '' && E.C.now() === E.wall() && E.C.state() === null && !E.store['tengel.clock'] && !E.C.sure(), 'アプリの 時計が ない（テストの にせもの）→ iPhone の 時計の まま・何も おぼえない');
-  E.off = DAY; check(E.C.now() === E.wall(), 'アプリの 時計が ない ときは 進めても そのまま（前の 版と 同じ）');
+  check(E.C.how() === '' && E.C.now() === E.wall() && E.C.state() === null && !E.store['tengel.clock'] && !E.C.sure(), 'アプリの 時計が ない（テストの にせもの）→ iPhoneの時計の まま・何も おぼえない');
+  E.off = DAY; check(E.C.now() === E.wall(), 'アプリの 時計が ないときは 進めても そのまま（前の 版と同じ）');
   { const W = world(); await W.load(); W.pass(HOUR); await W.C.sync(); W.native = false; W.pass(HOUR); await W.reopen();
-    check(W.C.now() === W.wall() && W.netCalls >= 1, '前に おぼえた 時刻が あって、アプリが 時計を わたさなく なった → iPhone の 時計で 進む（止まらない）'); }
+    check(W.C.now() === W.wall() && W.netCalls >= 1, '前に おぼえた 時刻が あって、アプリが 時計を わたさなくなった → iPhoneの時計で 進む（止まらない）'); }
   { const old = { v: 1, dev: 'D1', boot: 'B1', proc: 'P0', mono: 5 * DAY - HOUR, t: T0 - HOUR, tB: T0 - HOUR, mB: 5 * DAY - HOUR, hi: T0 - HOUR, u: 0 };      // 前の 版（第4.211版 まで）の おぼえ：nv が ない
     const W = world({ store: { 'tengel.clock': JSON.stringify(old) }, online: true }); await W.load(); await W.settle();
     check(near(W.C.now(), W.real) && W.C.sure() && W.netCalls === 1, '前の 版の おぼえ（たしかめた しるしが ない）→ 開いたら インターネットの 時刻で たしかめる（1回）'); }
@@ -151,7 +151,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 5 : tol);
   check(near(E.C.now(), E.real, 5), `1分 ごとに 9分ずつ 進めた（30回・4時間半）→ 本当の 時刻の まま（${Math.round((E.C.now() - E.real) / 1000)}秒）`);
   E = world({ online: true }); await E.load(); await E.settle(); let maxd = 0;
   for (let i = 0; i < 400; i++) { E.pass(6 * HOUR); E.off += 1500; await E.settle(); maxd = Math.max(maxd, Math.abs(E.C.now() - E.real)); }
-  check(maxd <= 60000, `時計の 石が 1日 6秒ずつ ずれる（100日）→ 本当の 時刻から 1分 より ずれない（いちばん ずれた ${Math.round(maxd / 1000)}秒）`);
+  check(maxd <= 60000, `時計の 石が 1日 6秒ずつ ずれる（100日）→ 本当の 時刻から1分 より ずれない（いちばん ずれた ${Math.round(maxd / 1000)}秒）`);
 
   console.log('■ でたらめに（時計を とばす・もどす・少しずつ・アプリを 開き直す・電源を 入れ直す・つながる／切れる）');
   let rnd = 12345; const R = () => (rnd = (rnd * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -171,7 +171,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 5 : tol);
       if (t < prev) ok1 = false; prev = t;
       worst = Math.max(worst, Math.abs(d)); if (Math.abs(d) > 2005) ok2 = false;      // たしかめる 前に iPhone の 時計が 2秒 より 小さく 動いた ぶん だけ は ついて 行く（とんだ か どうかの 見分け：前と 同じ）
     }
-    check(ok1 && ok2 && !hows.boot && !hows.net, `オフライン・電源を 入れ直さない（boot ${boot ? 'あり' : 'なし'}・1万回）：iPhone の 時計を 300日 動かしても 本当の 時刻から 2秒 より ずれない・さがらない（いちばん ずれた ${worst}ms）`);
+    check(ok1 && ok2 && !hows.boot && !hows.net, `オフライン・電源を 入れ直さない（boot ${boot ? 'あり' : 'なし'}・1万回）：iPhoneの時計を300日 動かしても 本当の 時刻から 2秒 より ずれない・さがらない（いちばん ずれた ${worst}ms）`);
     console.log('     ', JSON.stringify(hows));
   }
   // ② オフライン・電源の 入れ直しも まぜる：本当の 時刻より 先に 行かない・さがらない。つながって たしかめたら 本当の 時刻
@@ -193,7 +193,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 5 : tol);
     }
     check(ok1 && ok2 && hows.boot > 50, `オフライン・入れ直しも まぜる（boot ${boot ? 'あり' : 'なし'}・1万回・入れ直し ${hows.boot}回）：本当の 時刻より 先に 行かない・さがらない（いちばん 先 ${most}ms）`);
     E.online = true; E.off = 0; E.pass(6 * MIN); await E.settle();
-    check(E.C.how() === 'net' && near(E.C.now(), E.real, 2005) && E.C.sure(), `…その あと つながったら 本当の 時刻（おくれて いた ぶんを 追いつく）`);
+    check(E.C.how() === 'net' && near(E.C.now(), E.real, 2005) && E.C.sure(), `…その あと つながったら 本当の 時刻（おくれていた ぶんを 追いつく）`);
     console.log('     ', JSON.stringify(hows));
   }
   // ③ つながったり 切れたり：たしかめた（sure）あいだは 本当の 時刻と 同じ・いつでも 先に 行かない・さがらない

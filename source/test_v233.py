@@ -93,13 +93,13 @@ try:
         j = pg.evaluate(JUDGE)
         print('   判定:', j)
         check(j['zones'] == ['中穴→人気', '人気→大穴'] and j['hp'] == 0 and not j['omk'] and j['pct'] == 0 and j['nums'] >= 12 and '下の「買い目」' in j['note'],
-              f'①判定の ゾーン（B層：第1 中穴→人気・第2 人気→大穴）は 推奨の 提示だけ：押せる 番号 0・お任せなし・「選んだ馬で ○%」なし・番号は 出る（{j["nums"]}こ）・「買う 馬は 下の「買い目」で」')
+              f'①判定の ゾーン（B層：第1 中穴→人気・第2 人気→大穴）は 推奨の 提示だけ：押せる 番号 0・お任せなし・「選んだ馬で ○%」なし・番号は 出る（{j["nums"]}こ）・「買う馬は下の「買い目」で」')
         # ② はじめの カード
         c0 = pg.evaluate(CARD)
         print('   カード:', c0['add'], c0['empty'][:50])
         check(len(c0['add']) == 9 and sum(1 for _, lk in c0['add'] if lk) == 6 and [t for t, lk in c0['add'] if not lk] == ['単勝', '馬単', '3連単'] and c0['add'][0][0] == '単勝'
-              and not c0['lines'] and '＋で 券種の 行を 足してね' in c0['empty'] and '第1 中穴→人気・第2 人気→大穴' in c0['empty'] and c0['reserveOff'] and c0['omk'],
-              '②買い目の カード：「＋券種」9つ（🔒6つ：単勝・馬単・3連単の ほか）・はじめは 行なし（案内）・「買い目を予約」は 押せない・お任せは カードの 中')
+              and not c0['lines'] and '＋で券種の行を足してね' in c0['empty'] and '第1 中穴→人気・第2 人気→大穴' in c0['empty'] and c0['reserveOff'] and c0['omk'],
+              '②買い目のカード：「＋券種」9つ（🔒6つ：単勝・馬単・3連単の ほか）・はじめは 行なし（案内）・「買い目を予約」は 押せない・お任せは カードの 中')
         card.locator('[data-k=radd] button[data-v=複勝]').click(); pg.wait_for_timeout(200)
         check(not pg.evaluate(CARD)['lines'] and 'Pカスタム' in pg.locator('#toast').inner_text(), '🔒の 券種（複勝）は 足せない（Pカスタムの 案内）')
         # ③ ＋馬単 → 馬単①
@@ -109,13 +109,13 @@ try:
         pos = L1.get('pos') or []
         rows1 = {r['z']: r for r in (pos[0]['rows'] if pos else [])}; rows2 = {r['z']: r for r in (pos[1]['rows'] if len(pos) > 1 else [])}
         check(len(c1['lines']) == 1 and L1['t'] == '馬単①' and L1['z'].startswith('第1 中穴→人気') and L1['open'] and L1['n'] == '9点' and [x['lab'] for x in pos] == ['1着', '2着'],
-              f'③＋馬単 → 馬単①（第1 中穴→人気）：開いて いる・1着／2着・9点（{L1.get("z")}・{L1.get("n")}）')
+              f'③＋馬単 → 馬単①（第1 中穴→人気）：開いている・1着／2着・9点（{L1.get("z")}・{L1.get("n")}）')
         check(list(rows1) == ['人気', '中穴', '大穴', '超大穴', '超超大穴'] and rows1['中穴']['rec'] and not rows1['人気']['rec'] and rows1['中穴']['nos'] == [7, 4, 1] and sorted(rows1['中穴']['on']) == [1, 4, 7]
               and not rows1['人気']['on'] and not rows1['大穴']['on'] and sorted(rows1['超超大穴']['nos']) == [12, 14] and rows2['人気']['rec'] and sorted(rows2['人気']['on']) == [2, 6, 10] and not rows2['中穴']['on'],
-              '③着ごとに 全部の ゾーンの 段（人気・中穴・大穴・超大穴・超超大穴〈第4.270版：13〜14番人気＝前の 対象外〉）：推奨の 段（1着 中穴・2着 人気）は 色つきで ぜんぶ 選ばれて いる・ほかは 選ばれて いない')
+              '③着ごとに 全部の ゾーンの 段（人気・中穴・大穴・超大穴・超超大穴〈第4.270版：13〜14番人気＝前の 対象外〉）：推奨の 段（1着 中穴・2着 人気）は 色つきで ぜんぶ 選ばれている・ほかは 選ばれて いない')
         check(pos and pos[0]['note'] == '推奨 中穴' and pos[1]['note'] == '推奨 人気' and L1['tpl'] == [['第1 中穴→人気', 'true'], ['第2 人気→大穴', 'false']] and L1['sum'] == '1着 1・4・7　2着 2・6・10',
-              f'③着の 見出しに「推奨 中穴」・推奨を えらぶ ボタン（第1 が おされて いる）・まとめの 行「1着 1・4・7　2着 2・6・10」（{L1.get("sum")}）')
-        check(L1['pct'] == '' and not c1['reserveOff'], f'③ テンゲルデータの ときは「選んだ馬で ○%」を 出さない（第4.249版：テンゲルデータは 文字だけ・自分の マザーデータは test_v249：{L1.get("pct")!r}）・予約が 押せる')
+              f'③着の 見出しに「推奨 中穴」・推奨を えらぶ ボタン（第1 が おされている）・まとめの 行「1着 1・4・7　2着 2・6・10」（{L1.get("sum")}）')
+        check(L1['pct'] == '' and not c1['reserveOff'], f'③ テンゲルデータの ときは「選んだ馬で ○%」を 出さない（第4.249版：テンゲルデータは 文字だけ・自分のマザーデータは test_v249：{L1.get("pct")!r}）・予約が 押せる')
         card.screenshot(path=os.path.join(SHOT, 'v233_line1.png'))
         # ④ ＋馬単 → 馬単②（第2）・＋3連単 → 3連単①（第1）
         card.locator('[data-k=radd] button[data-v=馬単]').click(); pg.wait_for_timeout(250)
@@ -127,26 +127,26 @@ try:
         check([(l['t'], l['z'][:9], l['n']) for l in Ls] == [('馬単①', '第1 中穴→人気', '9点'), ('馬単②', '第2 人気→大穴', '9点'), ('3連単①', '第1 中穴→人気', '45点')] and [l['open'] for l in Ls] == [False, False, True],
               f'④＋馬単 → 馬単②（第2 人気→大穴・9点）・＋3連単 → 3連単①（第1・45点）。足した 行だけ 開く（{[(l["t"], l["n"]) for l in Ls]}）')
         check(L3 and [x['lab'] for x in L3['pos']] == ['1着', '2着', '3着'] and L3['pos'][2]['note'] == '推奨 人気・大穴' and r3['人気']['rec'] and r3['大穴']['rec'] and sorted(r3['人気']['on'] + r3['大穴']['on']) == [2, 5, 6, 9, 10, 11]
-              and L3['pct'] == '', '④3連単①：1着・2着・3着の 段・3着は 推奨 人気・大穴（色つき・ぜんぶ 選ばれて いる）・テンゲルデータは「選んだ馬で ○%」なし（第4.249版）')
+              and L3['pct'] == '', '④3連単①：1着・2着・3着の 段・3着は 推奨 人気・大穴（色つき・ぜんぶ 選ばれている）・テンゲルデータは「選んだ馬で ○%」なし（第4.249版）')
         check(c2['sumT'] == '買い目を確認（馬単・3連単）', f'④「買い目を確認（馬単・3連単）」（{c2["sumT"]}）')
         card.locator('.rline[data-i="0"] [data-k=rlsum]').click(); pg.wait_for_timeout(200)
-        check([l['open'] for l in pg.evaluate(CARD)['lines']] == [True, False, False], '④まとめの 行（1着 …　2着 …）を 押しても 開く（ほかは 閉じる）')
+        check([l['open'] for l in pg.evaluate(CARD)['lines']] == [True, False, False], '④まとめの 行（1着 …　2着 …）を押しても 開く（ほかは 閉じる）')
         card.locator('.rline[data-i="2"] [data-k=rlopen]').click(); pg.wait_for_timeout(200)
         # ⑤ 番号・ゾーンの 名前・推奨・消す
         L3loc = card.locator('.rline[data-i="2"]')
         L3loc.locator('.rpos[data-side=b] button.num[data-no="6"]').click(); pg.wait_for_timeout(200)
         c3 = pg.evaluate(CARD); L3b = c3['lines'][2]
-        check(L3b['n'] == '30点' and '✏️' not in L3b['z'] and '2着 2・10' in L3b['sum'], f'⑤3連単① の 2着から 6番を 外す → 30点（推奨の 中 だけ ＝ ✏️ なし：{L3b["n"]}・{L3b["sum"]}）')
+        check(L3b['n'] == '30点' and '✏️' not in L3b['z'] and '2着 2・10' in L3b['sum'], f'⑤3連単① の2着から 6番を 外す → 30点（推奨の 中 だけ ＝ ✏️ なし：{L3b["n"]}・{L3b["sum"]}）')
         L3loc.locator('.rpos[data-side=a] .rzr[data-z=大穴] [data-k=rzall]').click(); pg.wait_for_timeout(200)
         c4 = pg.evaluate(CARD); L3c = c4['lines'][2]
-        check('✏️' in L3c['z'] and L3c['sum'].startswith('1着 1・4・5・7・9・11') and L3c['n'] == '54点', f'⑤1着の「大穴」を 押す → 大穴の 3頭を まとめて 入れる・推奨の 外 ＝ ✏️（{L3c["z"]}・{L3c["n"]}）')
+        check('✏️' in L3c['z'] and L3c['sum'].startswith('1着 1・4・5・7・9・11') and L3c['n'] == '54点', f'⑤1着の「大穴」を押す → 大穴の 3頭を まとめて 入れる・推奨の 外 ＝ ✏️（{L3c["z"]}・{L3c["n"]}）')
         L3loc.locator('.rpos[data-side=a] .rzr[data-z=大穴] [data-k=rzall]').click(); pg.wait_for_timeout(200)
-        check(pg.evaluate(CARD)['lines'][2]['sum'].startswith('1着 1・4・7　'), '⑤もう一度 押す → まとめて 外す')
+        check(pg.evaluate(CARD)['lines'][2]['sum'].startswith('1着 1・4・7　'), '⑤もう一度押す → まとめて 外す')
         L3loc.locator('[data-k=rltpl] button[data-v="1"]').click(); pg.wait_for_timeout(200)
         c5 = pg.evaluate(CARD); L3d = c5['lines'][2]
-        check(L3d['z'].startswith('第2 人気→大穴') and L3d['sum'] == '1着 2・6・10　2着 5・9・11　3着 2・5・6・9・10・11' and L3d['n'] == '36点', f'⑤推奨の「第2」を 押す → 第2 の 馬 ぜんぶ に そろう（{L3d["sum"]}・{L3d["n"]}）')
+        check(L3d['z'].startswith('第2 人気→大穴') and L3d['sum'] == '1着 2・6・10　2着 5・9・11　3着 2・5・6・9・10・11' and L3d['n'] == '36点', f'⑤推奨の「第2」を押す → 第2 の馬 ぜんぶ にそろう（{L3d["sum"]}・{L3d["n"]}）')
         L3loc.locator('[data-k=rltpl] button[data-v="0"]').click(); pg.wait_for_timeout(200)
-        check(pg.evaluate(CARD)['lines'][2]['n'] == '45点', '⑤「第1」に もどす → 45点')
+        check(pg.evaluate(CARD)['lines'][2]['n'] == '45点', '⑤「第1」にもどす → 45点')
         # 開き直しても 下書きが のこる
         rl0 = pg.evaluate(LINES)
         pg.reload(); pg.wait_for_timeout(900); gate(pg); pg.wait_for_timeout(1000)
@@ -161,13 +161,13 @@ try:
         check([l['t'] for l in pg.evaluate(CARD)['lines']] == ['馬単①', '馬単②', '3連単①'], '⑤✕ で 行を 消す')
         card.locator('[data-k=radd] button[data-v=馬単]').click(); pg.wait_for_timeout(200)
         c8 = pg.evaluate(CARD); L5 = c8['lines'][2]
-        check([l['t'] for l in c8['lines']] == ['馬単①', '馬単②', '馬単③', '3連単①'] and L5['open'] and L5['t'] == '馬単③' and L5['z'] == '推奨なし' and L5['n'] == '0点' and not any(r['on'] for x in L5['pos'] for r in x['rows']) and '1着を 選んでね' in L5['warn'],
+        check([l['t'] for l in c8['lines']] == ['馬単①', '馬単②', '馬単③', '3連単①'] and L5['open'] and L5['t'] == '馬単③' and L5['z'] == '推奨なし' and L5['n'] == '0点' and not any(r['on'] for x in L5['pos'] for r in x['rows']) and '1着を選んでね' in L5['warn'],
               f'⑤推奨を ぜんぶ 使った あとの ＋馬単 → 馬単③（推奨なし・空・0点・「1着を 選んでね」：{L5["z"]}）')
         L5loc = card.locator('.rline[data-i="2"]')
         for side, no in (('a', 3), ('a', 9), ('b', 1), ('b', 6), ('b', 12)):
             L5loc.locator(f'.rpos[data-side={side}] button.num[data-no="{no}"]').click(); pg.wait_for_timeout(120)
         c9 = pg.evaluate(CARD)
-        check(c9['lines'][2]['n'] == '6点' and c9['lines'][2]['sum'] == '1着 3・9　2着 1・6・12', f'⑤推奨なしの 行で 好きな 馬を 選ぶ（超大穴 3・大穴 9 → 中穴 1・人気 6・対象外 12）→ 6点（{c9["lines"][2]["sum"]}）')
+        check(c9['lines'][2]['n'] == '6点' and c9['lines'][2]['sum'] == '1着 3・9　2着 1・6・12', f'⑤推奨なしの 行で 好きな 馬を選ぶ（超大穴 3・大穴 9 → 中穴 1・人気 6・対象外 12）→ 6点（{c9["lines"][2]["sum"]}）')
         card.screenshot(path=os.path.join(SHOT, 'v233_lines.png'))
         # ⑥ 予約
         card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1200)
@@ -179,7 +179,7 @@ try:
               f'⑥予約：券種ごとに 行の 組を あわせる（馬単 9＋9＋6＝24点・3連単 45点・合計 69点・6,900円：{rs.get("points")}）')
         check([(l['ty'], l['k'], l['pts'], l['own']) for l in rs.get('lines', [])] == [('馬単', '中穴→人気', 9, False), ('馬単', '人気→大穴', 9, False), ('馬単', None, 6, True), ('3連単', '中穴→人気', 45, False)]
               and rs['zones'] == ['中穴→人気', '人気→大穴', '自己入力'] and b8['buyZ'] == rs['zones'] and 'hp' not in rs and 'self' not in rs,
-              f'⑥rsv.lines（行ごと：券種・推奨の ゾーン・点数・推奨の 外）・rsv.zones に「自己入力」（推奨なしの 行が ある ＝ 収支の 層別では 自己入力の 行）（{rs.get("zones")}）')
+              f'⑥rsv.lines（行ごと：券種・推奨のゾーン・点数・推奨の 外）・rsv.zones に「自己入力」（推奨なしの 行が ある ＝ 収支の 層別では 自己入力の 行）（{rs.get("zones")}）')
         lg = rs.get('legs') or []
         check([(x['l'], x['ty'], x['z']) for x in lg] == [('馬単①', '馬単', '第1 中穴→人気'), ('馬単②', '馬単', '第2 人気→大穴'), ('馬単③', '馬単', '推奨なし'), ('3連単①', '3連単', '第1 中穴→人気')] and lg[2]['a'] == [3, 9] and lg[2]['b'] == [1, 6, 12],
               f'⑥rsv.legs（結果待ちの 一覧）：行の 名前・券種・推奨・馬（{[(x["l"], x["z"]) for x in lg]}）')
@@ -231,7 +231,7 @@ try:
         o = pg.evaluate("(() => { const f = JSON.parse(localStorage.getItem('tengel.form')); return { r: document.querySelector('#fR').value, venue: document.querySelector('#fVenue').value, date: f.date, dist: f.dist, n: f.n, baba: f.baba, start: f.start, rl: f.rl || null, msg: document.querySelector('#ocrMsg').innerText }; })()")
         print('   読み取り:', {k: o[k] for k in ('r', 'venue', 'date', 'dist', 'n', 'baba', 'start')})
         check(o['r'] == '11' and o['venue'] == '名古屋' and o['date'] == '2026-10-14' and o['dist'] == '1700' and o['n'] == '12' and o['baba'] == '稍重' and o['start'] == '20:15' and '開催場' in o['msg'],
-              f'⑨上に「名古屋 9R 10R 11R 12R」・見出しに「11R」の 画面 → 11R（9R に しない）・開催場 名古屋・1700m・12頭・稍重・発走 20:15（{o["r"]}R {o["venue"]}）')
+              f'⑨上に「名古屋 9R 10R 11R 12R」・見出しに「11R」の画面 → 11R（9R に しない）・開催場 名古屋・1700m・12頭・稍重・発走 20:15（{o["r"]}R {o["venue"]}）')
         c13 = pg.evaluate(CARD)
         check(not c13['lines'] and not (o['rl'] and o['rl'].get('lines')), '⑨べつの レースを 読む → 買い目の 行は 空から（前の レースの 行は 持って こない）')
         # ⑩ 作戦会議の レースの 予約：画像は 3枚まで（21:48）・頭数と レース名を 読みやすく
@@ -245,9 +245,9 @@ try:
         oh = pg.evaluate("""() => { const b0 = document.querySelector('#tcPlan [data-p=ocr]'), b = b0 && (b0.closest('.ocw') || b0), h = b && b.nextElementSibling; if (!h) return null; const rb = b.getBoundingClientRect(), rh = h.getBoundingClientRect(), cs = getComputedStyle(h);
           return { cls: h.className, disp: cs.display, txt: h.innerText, fs: parseFloat(cs.fontSize), gap: rh.top - rb.bottom, inside: rh.left >= rb.left - 1 && rh.right <= rb.right + 1, next: (h.nextElementSibling || {}).className || '', bold: (h.querySelector('b') || {}).textContent || '' }; }""")
         print('   作戦会議の 説明:', oh)
-        check(oh is not None and oh['cls'] == 'ocrh' and oh['disp'] == 'block' and oh['bold'] == '📸 レースの 画像を 送ってね！' and all(x in oh['txt'] for x in ('スクショを 1〜3枚', 'レース名・出走頭数・距離・発走時間を 読み取るよ', 'ポイントは 使わないよ'))
+        check(oh is not None and oh['cls'] == 'ocrh' and oh['disp'] == 'block' and oh['bold'] == '📸 レースの画像を送ってね！' and all(x in oh['txt'] for x in ('スクショを1〜3枚', 'レース名・出走頭数・距離・発走時間を読み取るよ', 'ポイントは使わないよ'))
               and oh['fs'] >= 12 and 0 <= oh['gap'] <= 14 and oh['inside'] and oh['next'] == 'om',
-              f'⑪「📷 画像から読み取る（3枚まで）」の すぐ 下に 説明「📸 レースの 画像を 送ってね！ …」（字 {oh and oh["fs"]}px・ボタンとの 間 {oh and round(oh["gap"], 1)}px・その 下に 読み取りの 案内）')
+              f'⑪「📷 画像から読み取る（3枚まで）」の すぐ 下に 説明「📸 レースの画像を送ってね！ …」（字 {oh and oh["fs"]}px・ボタンとの 間 {oh and round(oh["gap"], 1)}px・その 下に 読み取りの 案内）')
         pl.locator('.fm').screenshot(path=os.path.join(SHOT, 'v233_planhint.png'))
         I1 = [Wd('名古屋', 0.08, 0.145, 0.16, 0.016), Wd('9R', 0.42, 0.146, 0.05), Wd('10R', 0.55, 0.146, 0.07), Wd('11R', 0.70, 0.146, 0.07), Wd('12R', 0.84, 0.146, 0.07),
               Wd('11R', 0.07, 0.203, 0.08, 0.018), Wd('2026年10月14日(水)', 0.21, 0.200, 0.32), Wd('テンゲルの日特別 A(1 a)', 0.21, 0.240, 0.52, 0.016), Wd('発走予定時刻:20:15 ダート1700m', 0.21, 0.275, 0.6)]
@@ -269,12 +269,12 @@ try:
         pl.locator('[data-f=name]').fill(''); pl.locator('[data-f=n]').fill('')
         q2 = plan_read([names])
         print('   作戦会議②:', q2)
-        check(q2['n'] == '10' and '頭数（写って いた 馬の 数）' in q2['msg'] and '読めなかった：開催場・レース名・距離・発走時間' in q2['msg'] and q2['name'] == '11R',      # 第4.239版：R だけ 読めた ときも 名前に
-              f'⑩頭数の 字が ない 出馬表（馬番と 名前 1〜10）→ 頭数は 写って いた 馬の 数（10頭）と 書いて 入る・読めなかった 項目も 出す（{q2["msg"][:60]}）')
+        check(q2['n'] == '10' and '頭数（写っていた馬の数）' in q2['msg'] and '読めなかった：開催場・レース名・距離・発走時間' in q2['msg'] and q2['name'] == '11R',      # 第4.239版：R だけ 読めた ときも 名前に
+              f'⑩頭数の 字が ない 出馬表（馬番と 名前 1〜10）→ 頭数は 写っていた馬の 数（10頭）と 書いて 入る・読めなかった項目も 出す（{q2["msg"][:60]}）')
         pl.locator('[data-f=n]').fill('')
         gap = [Wd('11R', 0.05, 0.03, 0.1)] + [Wd(f'{k} {nm}', 0.05, 0.08 + k * 0.04, 0.6) for k, nm in ((1, 'サンライズゴールド'), (2, 'テンゲルクイーン'), (4, 'ブルーハーバー'), (5, 'コスモスカイ'), (6, 'ミラクルアロー'))]
         q3 = plan_read([gap])
-        check(q3['n'] == '' and ('読み取れなかったよ' in q3['msg'] or ('読めなかった：' in q3['msg'] and '頭数' in q3['msg'].split('読めなかった：')[1])), f'⑩馬番が とぎれて いる（3番が ない）ときは 頭数を 決めない（{q3["msg"][:50]}）')
+        check(q3['n'] == '' and ('読み取れなかったよ' in q3['msg'] or ('読めなかった：' in q3['msg'] and '頭数' in q3['msg'].split('読めなかった：')[1])), f'⑩馬番が とぎれている（3番が ない）ときは 頭数を 決めない（{q3["msg"][:50]}）')
         pl.locator('[data-p=cancel]').click(); pg.wait_for_timeout(300)
         # ⑫ 22:48「アプリ開いてる状態で、一度下げて他のアプリ開くと音出なくなるからそれも改善して！」：音の 出口を 起こす（fx.js の TengelAudioWake）
         HID = "(h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }"
@@ -300,7 +300,7 @@ try:
             pg.evaluate("() => { delete document.hidden; }")
             print('   出口の 作り直し:', w1, w2, w3)
             ok0 = w1['n'] == 1 and not w1['same'] and w1['st'] == 'running' and w1['sx'] and w2['n'] == 2 and not w2['same'] and w2['st'] == 'running' and w3['n'] == 2
-        check(ok0, '⑫アプリを 下げて ほかの アプリを 開いて もどった とき：音の 出口が「interrupted」の まま・時計が 止まった まま なら 作り直す（もどった とき・アプリからの 知らせ audio）・動いて いる 出口は そのまま')
+        check(ok0, '⑫アプリを 下げて ほかの アプリを開いて もどったとき：音の 出口が「interrupted」の まま・時計が止まった まま なら 作り直す（もどったとき・アプリからの 知らせ audio）・動いている 出口は そのまま')
         check(not errs, f'画面の エラー なし（{errs[:2]}）')
         ctx.close(); br.close()
 finally:

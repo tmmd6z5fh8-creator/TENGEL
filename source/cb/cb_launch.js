@@ -54,20 +54,20 @@
     var on = locked(); fab.classList.toggle('lock', on);
     var t = toy(), show = !on && !!t && t.has('cb'), r = show ? tickets() : null, F = window.TengelFab;      // 財布が まだ 読めて いない あいだは 出さない（🔒 が あとから つく ときに 一瞬 出ない ように）
     if (F && F.mark) F.mark(fab, 'fabc qt' + (r && !r.n ? ' z' : ''), r ? String(r.n) : null);
-    fab.setAttribute('aria-label', on ? 'TENGERカードバトル（おもちゃ：ポイントで 解放すると 遊べるよ）' : r ? 'TENGERカードバトル（調査隊切符 ' + r.n + '枚・押すと 開くよ）' : 'TENGERカードバトル（押すと 開くよ）');
+    fab.setAttribute('aria-label', on ? 'TENGERカードバトル（おもちゃ：ポイントで解放すると遊べるよ）' : r ? 'TENGERカードバトル（調査隊切符 ' + r.n + '枚・押すと開くよ）' : 'TENGERカードバトル（押すと開くよ）');
     if (r && r.wait > 0) qtT = setTimeout(paintLock, Math.min(r.wait + 400, WAIT_MAX));
   }
   function open() {
     if (fab) fab.disabled = true;
     return gate().then(function (ok) {
       if (!ok) return null;
-      return load().then(function () { return window.CBApp.open(); }).catch(function () { note('TENGERカードバトルを 読みこめなかったよ。もう一度 押してね'); });
+      return load().then(function () { return window.CBApp.open(); }).catch(function () { note('TENGERカードバトルを読みこめなかったよ。もう一度押してね'); });
     }).catch(function () { /* 解放の 窓が 出せなかった：何も しない */ }).then(function () { if (fab) fab.disabled = false; paintLock(); });
   }
   window.TengelCB = { open: open, locked: locked };
   function boot() {
     if (document.getElementById('cbFab') || !window.TengelFab) return;
-    fab = window.TengelFab.add({ id: 'cbFab', order: 2, name: ['TENGER', 'カードバトル'], aria: 'TENGERカードバトル（押すと 開くよ）', img: 'cb_icon.webp', fb: ['バトル', '#0F3A1E', '#E2B33C', '#FFE6A0'], tap: open });
+    fab = window.TengelFab.add({ id: 'cbFab', order: 2, name: ['TENGER', 'カードバトル'], aria: 'TENGERカードバトル（押すと開くよ）', img: 'cb_icon.webp', fb: ['バトル', '#0F3A1E', '#E2B33C', '#FFE6A0'], tap: open });
     paintLock();
     try { Promise.resolve(window.TengelWallet && window.TengelWallet.ready).then(paintLock, function () { }); } catch (e) { /* なし */ }
     document.addEventListener('tengel:wallet', paintLock);      // 解放した（Pカスタムの カードから でも）→ 🔒 を 消す

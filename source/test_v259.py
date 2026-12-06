@@ -26,20 +26,20 @@ print('■ ① 音の 出口の 元栓（コード）')
 fx = open('fx.js', encoding='utf8').read()
 check("const TAP = new WeakMap(), SHUT = 0.012, HOLD = 150, OPEN = 0.15;" in fx and "Object.defineProperty(c, 'destination', { value: m, configurable: true }); TAP.set(c, m);" in fx
       and "if (window.AudioContext) window.AudioContext = T; if (window.webkitAudioContext) window.webkitAudioContext = T;" in fx and 'T.prototype = N.prototype; T.__tgTap = true;' in fx,
-      'fx.js：出口を 作る ときに 元栓（いちばん 最後の GainNode）を つける・c.destination が 元栓（効果音・牧場・カードバトルの コードは かえない）')
+      'fx.js：出口を 作るときに 元栓（いちばん 最後の GainNode）を つける・c.destination が 元栓（効果音・牧場・カードバトルの コードは かえない）')
 check("if (tapTo(c, 0, SHUT)) w.qt = setTimeout(stop, HOLD); else stop();" in fx and "w.qt = 0; if (!hushed || get(w) !== c || c.state !== 'running') return;" in fx
       and "function unhush() { hushed = false; L.forEach(w => { clearTimeout(w.qt); w.qt = 0; const c = get(w); if (c && c.state !== 'closed') tapTo(c, 1, OPEN); }); }" in fx
       and "function wake() { if (document.hidden) return; unhush();" in fx and "if (hushed && !document.hidden) { unhush(); backT = -1e9; L.forEach(probe); return; }" in fx,
-      'fx.js：止める（quiet）＝ 元栓を 0.012秒で しめて 0.15秒 あとに 止める・止める 前に もどれば 止めない・もどったら 元栓を 0.15秒で 開ける')
+      'fx.js：止める（quiet）＝ 元栓を 0.012秒で しめて0.15秒 あとに 止める・止める 前に もどれば 止めない・もどったら 元栓を 0.15秒で 開ける')
 check("if (hushed || document.hidden || get(w) !== c || !used(w) || c.state === 'closed') return;" in fx,
-      'fx.js：止めて いる 間（さわって 0.7秒 以内に アプリが うしろへ・pagehide）は 出口を 作り直さない（止まって いるのは わざと：test_v238 の ③ で 0.4秒 あとも 止まった まま）')
+      'fx.js：止めて いる 間（さわって 0.7秒以内に アプリが うしろへ・pagehide）は 出口を 作り直さない（止まっているのは わざと：test_v238の ③ で0.4秒 あとも 止まった まま）')
 for f in ('tc/tc_app.js', 'cb/cb_app.js'):
     s = open(f, encoding='utf8').read()
-    check('window.AudioContext || window.webkitAudioContext' in s and 'TengelAudioWake.watch(' in s, f'{f}：出口は window.AudioContext で 作る（＝元栓つき）・TengelAudioWake に 知らせて いる')
+    check('window.AudioContext || window.webkitAudioContext' in s and 'TengelAudioWake.watch(' in s, f'{f}：出口は window.AudioContext で 作る（＝元栓つき）・TengelAudioWake に知らせている')
 st = open('ios/ci/selftest.js', encoding='utf8').read(); rs = open('ios/ci/run.sh', encoding='utf8').read()
-check("out.tap = { has: !!tp, st0: fc ? fc.state : null, r0: rms(), g0: tg('g') };" in st and "out.tap.g1 = tg('g')" in st and "out.tap.gs = tg('gs');" in st and "out.tap.g3 = tg('g'); out.tap.r3 = rms();" in st
+check("out.tap = { has: !!tp, st0: fc ? fc.state : null, r0: rms(), g0: tg('g')" in st and "out.tap.g1 = tg('g')" in st and "out.tap.gs = tg('gs');" in st and "out.tap.g3 = tg('g'); out.tap.r3 = rms();" in st
       and "TAPPY='" in rs and 'audio tap: $(python3 -c "$TAPPY"' in rs and 'audio tap (ipad): $(python3 -c "$TAPPY"' in rs,
-      'GitHub の Mac：audioQuiet で 元栓も 見る（本物の iOS の WebKit：しめた 元栓 g1・止めた ときの 元栓 gs・ためしの 音 r）・run.sh の audio tap の 行（iPhone・iPad）')
+      'GitHub の Mac：audioQuiet で 元栓も 見る（本物の iOS の WebKit：しめた 元栓 g1・止めたときの 元栓 gs・ためしの 音 r）・run.sh の audio tap の 行（iPhone・iPad）')
 pyt = re.search(r"\nTAPPY='\n(.*?)\n'\n", rs, re.S).group(1)
 TMP = os.path.join(W, '_tappy.json')
 
@@ -54,9 +54,9 @@ g_ok = {'has': True, 'g0': 1, 'g1': 0.0, 'gs': 0.0, 'g3': 1, 'r0': 0.14, 'r1': 0
 r_only = dict(g_ok, g1=1, gs=1, g3=1)                    # WebKit で value が 動きに ついて こない とき：音で 見る
 bad = dict(g_ok, gs=1, r1=0.12)                          # 鳴った まま 止めた（前の 形）
 check(tappy(g_ok).endswith('-> OK') and tappy(r_only).endswith('-> OK') and '-> CHECK' in tappy(bad) and '-> CHECK' in tappy(dict(g_ok, has=False)),
-      'TAPPY：元栓で 0 に して から 止めた → OK・元栓の 値が 読めなくても 音が 0 → OK・鳴った まま 止めた → CHECK・元栓が ない → CHECK')
+      'TAPPY：元栓で 0にして から 止めた → OK・元栓の 値が 読めなくても 音が 0 → OK・鳴った まま 止めた → CHECK・元栓が ない → CHECK')
 
-print('■ ② 予約は 発走時刻の 1分後 まで（コード・注意書き）')
+print('■ ② 予約は 発走時刻の1分後 まで（コード・注意書き）')
 TO = {f: open(f, encoding='utf8').read() for f in ('src.html', 'points_ui.js', 'pwa_ui.js', 'kisekae.js', 'bcx.js', 'old_reset.js')}
 check(all(s.count('clearTimeout(t._tm); t._tm = setTimeout(') == 1 and 'toast._t' not in s for s in TO.values()),
       '知らせ（#toast）を 消す 時計は 要素に 1つ（6つの ファイル：前は 関数ごとに 時計が あって、前の 知らせの 時計が あとの 知らせを 早く 消した）')
@@ -64,23 +64,23 @@ src = open('src.html', encoding='utf8').read()
 co = src[src.index('function closedOf(f, d) {'):src.index('const closedWhy')]
 check("return now.getTime() >= when + (t ? RSV_GRACE : 0) ? { by: 'time', id, at: now.toISOString(), start: t || '' } : null;" in co and 'const RSV_GRACE = 60 * 1000;' in co
       and "if (d && d.closed) return { by: 'kw'" in co,
-      'closedOf：読み込んだ とき、発走時刻の 1分後 まで は 締切済みに しない（画面の「締切」などの 言葉は 前と 同じ）')
+      'closedOf：読み込んだ とき、発走時刻の1分後 まで は 締切済みに しない（画面の「締切」などの 言葉は 前と 同じ）')
 check("function lateOf(f) {" in co and "f.date !== todayJST()" in co and "now.getTime() >= when + RSV_GRACE ? { by: 'time', id, at: now.toISOString(), start: f.start, late: true } : null;" in co,
-      'lateOf：予約を 押した とき、きょうの レースで 発走時刻の 1分後を すぎて いれば 締切済み')
+      'lateOf：予約を 押したとき、きょうの レースで 発走時刻の1分後を すぎて いれば 締切済み')
 rr = src[src.index('async function reserveRace(J, giveUp) {'):src.index('async function cancelReserve(')]
 check("const late = lateOf(f);" in rr and "st.form.closed = late; storeSet('tengel.form', st.form); st.rsvEdit = false;" in rr and rr.index('const late = lateOf(f);') < rr.index('await writeBet(')
       and rr.index('if (giveUp) {') < rr.index('const late = lateOf(f);'),
       'reserveRace：予約・予約し直しの 前に lateOf（すぎて いたら 書かない）・諦める は 前と 同じ')
 check('※ 買い目の予約は、発走時刻の1分後までだよ。締切済みのレース（発走時刻の1分後をすぎている・画面に「締切」などがある）' in src
       and '予約・諦めるにポイントは使わないよ。<br>※ ${rsvLimitLine(st.form.start)}（過ぎると締切済みになるよ）。' in src and '予約し直しも発走時刻の1分後までだよ。' in src,
-      '注意書き：読み取りの ボタンの 下（ocrNote）・買い目の カード（予約できる 時刻）・予約ずみの カード（予約し直しも）')
+      '注意書き：読み取りの ボタンの 下（ocrNote）・買い目のカード（予約できる 時刻）・予約ずみの カード（予約し直しも）')
 at = open('app_target.py', encoding='utf8').read()
 check("('（発走時刻の1分後をすぎている', '（発走時刻の1分後を過ぎている', 1)," in at and "('（発走時刻をすぎている'," not in at, 'app_target.py：アプリの 字（過ぎて いる）を 新しい 注意書きに 合わせた')
 pn = open('pt_note.js', encoding='utf8').read()
-check('※ 買い目の 予約は <b>発走時刻の 1分後</b> まで（予約し直しも 同じ）。過ぎると 締切済みに なって 予約できないよ。' in pn, '使い方（！）の ② 買い目予約 に 注意書き')
+check('※ 買い目の予約は<b>発走時刻の1分後</b>まで（予約し直しも同じ）。過ぎると締切済みになって予約できないよ。' in pn, '使い方（！）の ② 買い目予約 に 注意書き')
 mc = open('manual/content_app.html', encoding='utf8').read()
 check('<li>買い目の予約は<b>発走時刻の1分後まで</b>だよ。' in mc and '（発走時刻の1分後を過ぎている／画面に「締切」「確定オッズ」などがある）' in mc and '（予約できるのは発走時刻の1分後まで）</li>' in mc,
-      '説明書：締切済みの レース・買い目の カード')
+      '説明書：締切済みのレース・買い目のカード')
 
 # ---------- アプリの 形で 動かす ----------
 SRV = os.path.join(W, 'srv_v259'); PORT = 8899; APP = f'http://localhost:{PORT}/APP/'
@@ -91,10 +91,10 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True
 pth = os.path.join(SRV, 'APP', 'index.html'); page = open(pth, encoding='utf8').read()
 assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
-check('※ 買い目の予約は、発走時刻の1分後までだよ。締切済みのレース（発走時刻の1分後を過ぎている・' in page and '※ 買い目の 予約は <b>発走時刻の 1分後</b> まで' in page and 'T.__tgTap = true' in page,
+check('※ 買い目の予約は、発走時刻の1分後までだよ。締切済みのレース（発走時刻の1分後を過ぎている・' in page and '※ 買い目の予約は<b>発走時刻の1分後</b>まで' in page and 'T.__tgTap = true' in page,
       'アプリの index.html：注意書き（アプリの 字：過ぎている）・使い方の 注意書き・元栓')
 man = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('買い目の予約は<b>発走時刻の1分後まで</b>だよ' in man and '（予約できるのは発走時刻の1分後まで）' in man, 'アプリの 説明書（manual.html）に 入って いる')
+check('買い目の予約は<b>発走時刻の1分後まで</b>だよ' in man and '（予約できるのは発走時刻の1分後まで）' in man, 'アプリの 説明書（manual.html）に 入っている')
 BL = os.environ.get('KISEKAE_ASSETS') or os.path.join(W, 'ios', 'kisekae_blobs')
 if os.path.isdir(BL):
     for f in os.listdir(BL):
@@ -123,7 +123,7 @@ def boot(pg):
 
 
 def judge(log, t0, label):
-    """resign の あと：止まる まで の 時間・止まる 直前の 音・止まった あとに のこった 音（くり返される かけら）"""
+    """resign のあと：止まるまで の時間・止まる 直前の 音・止まった あとに のこった 音（くり返される かけら）"""
     pre = [x['r'] for x in log if x['t'] < t0 - 20]
     sus = [x for x in log if x['t'] >= t0 and x['st'] != 'running']
     ts = sus[0]['t'] if sus else None
@@ -157,7 +157,7 @@ try:
             lg = pg.evaluate("() => { __s0.stop(); const l = __s0.log; __c0.close(); return l; }")
             j0 = judge(lg, t0, 'いきなり 止める（前の 形）')
             check(j0['pre'] and j0['pre'] > 0.1 and j0['left'] is not None and j0['left'] > 0.05,
-                  f'ためし（前の 形）：鳴って いる 出口を いきなり 止めると、出口に 音の かけらが のこる（{j0["left"]}：鳴って いた {j0["pre"]}）＝ くり返し 鳴る 音')
+                  f'ためし（前の 形）：鳴っている 出口を いきなり 止めると、出口に 音の かけらが のこる（{j0["left"]}：鳴っていた {j0["pre"]}）＝ くり返し 鳴る 音')
             # 第4.259版：ここの 効果音の 出口（fx）で resign
             pg.mouse.click(5, 420); pg.evaluate("() => TengelFx.prime()"); pg.wait_for_timeout(600)
             pg.evaluate("""() => { const W = TengelAudioWake, i = W.list.findIndex(q => q.name === 'fx'), c = W._ctx(i); window.__fi = i; window.__fc = c;
@@ -175,7 +175,7 @@ try:
             j1 = judge(lg, t1, 'resign（第4.259版）')
             check(j1['pre'] > 0.1 and j1['ms'] is not None and j1['ms'] >= 120 and j1['mid'] is not None and j1['mid'] < 1e-3 and j1['left'] is not None and j1['left'] < 1e-3 and j1['n'] >= 5,
                   f'resign：先に 元栓を しめて 音を 0 に（止める 前 {j1["mid"]}）→ {j1["ms"]}ミリ秒 あとに 止める → 出口に のこった 音は 0（{j1["left"]}：前の 形 {j0["left"]}）')
-            check(tp1['tap'] is True and tp1['gs'] is not None and tp1['gs'] < 0.01 and tp1['g'] < 0.01, f'止めた ときの 元栓 gs＝{tp1["gs"]}（0 で 止めた）')
+            check(tp1['tap'] is True and tp1['gs'] is not None and tp1['gs'] < 0.01 and tp1['g'] < 0.01, f'止めたときの 元栓 gs＝{tp1["gs"]}（0 で 止めた）')
             pg.evaluate(NAT, 'active'); pg.wait_for_timeout(1000)
             a1 = pg.evaluate("() => ({ st: __fc.state, g: TengelAudioWake.taps[__fi].g, r: __fs.rms(), h: TengelAudioWake.hushed })")
             check(a1['st'] == 'running' and a1['g'] > 0.99 and a1['r'] > 0.1 and a1['h'] is False, f'active：出口が 動いて 元栓が 開く（{a1}）・音が もどる')
@@ -184,19 +184,19 @@ try:
             lg2, t2, tp2 = run("window.__nativeEvent('audio', { why: 'resign' }); setTimeout(() => window.__nativeEvent('audio', { why: 'active' }), 50)", None, 900)
             sus2 = [x for x in lg2 if x['st'] != 'running']
             g2 = pg.evaluate("() => TengelAudioWake.taps[__fi].g")
-            check(not sus2 and g2 > 0.99 and pg.evaluate("() => __fs.rms()") > 0.1, f'resign の 0.05秒 あとに もどった：出口は 止めない（止まった 記録 {len(sus2)}）・元栓は 開く（{g2}）')
+            check(not sus2 and g2 > 0.99 and pg.evaluate("() => __fs.rms()") > 0.1, f'resign の0.05秒 あとに もどった：出口は 止めない（止まった 記録 {len(sus2)}）・元栓は 開く（{g2}）')
             # 画面が かくれた・pagehide も 同じ
             lg3, t3, tp3 = run("(" + HID + ")(true)", "(" + HID + ")(false)")
             j3 = judge(lg3, t3, '画面が かくれた')
             pg.wait_for_timeout(1000)
             check(j3['ms'] is not None and j3['ms'] >= 120 and j3['left'] is not None and j3['left'] < 1e-3 and pg.evaluate("() => __fc.state") == 'running',
-                  f'画面が かくれた：元栓を しめて から 止める（のこった 音 {j3["left"]}）・見えたら もどる')
+                  f'画面が かくれた：元栓を しめてから 止める（のこった 音 {j3["left"]}）・見えたら もどる')
             pg.evaluate("() => { delete document.hidden; __fs.log.splice(0); }")
             lg4, t4, tp4 = run("window.dispatchEvent(new Event('pagehide'))", "window.__nativeEvent('audio', { why: 'active' })")
             j4 = judge(lg4, t4, 'pagehide')
             pg.wait_for_timeout(1000)
             check(j4['ms'] is not None and j4['ms'] >= 120 and j4['left'] is not None and j4['left'] < 1e-3 and pg.evaluate("() => __fc.state") == 'running',
-                  f'pagehide：元栓を しめて から 止める（のこった 音 {j4["left"]}）・もどる')
+                  f'pagehide：元栓を しめてから 止める（のこった 音 {j4["left"]}）・もどる')
             # 止めた まま 画面に さわった（アプリは 前に いる）→ 起こす・元栓も 開く
             pg.evaluate(NAT, 'resign'); pg.wait_for_timeout(400)
             s5 = pg.evaluate("() => __fc.state"); pg.mouse.click(5, 420); pg.wait_for_timeout(700)
@@ -206,7 +206,7 @@ try:
             check(not errs, f'① エラー なし {errs[:2]}')
             ctx.close(); br.close()
             if not HAVE_TC:
-                print('※ トレーニングセンターの 絵（ios/tc_assets）が ない ので、牧場の 音の 確かめは しない')
+                print('※ トレーニングセンターの 絵（ios/tc_assets）が ないので、牧場の 音の 確かめは しない')
             else:
                 b2r = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])
                 c2 = b2r.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True)
@@ -220,12 +220,12 @@ try:
                 bed0 = pg.evaluate("() => TCApp._snd.bed")
                 t5 = pg.evaluate("() => { const t = performance.now(); window.__nativeEvent('audio', { why: 'resign' }); return t; }")
                 pg.wait_for_timeout(700)
-                # 第4.260版：重い とき（夜の 牧場・CPU 2つ）は 止まるのが 0.57秒 あとに なり、0.7秒 では 止まった あとの 音を 読めなかった（n 0）→ 止まるのを 待って、あと 0.4秒 見る
+                # 第4.260版：重い とき（夜の 牧場・CPU 2つ）は 止まるのが 0.57秒 あとに なり、0.7秒 では 止まった あとの 音を 読めなかった（n 0）→ 止まるのを 待って、あと0.4秒 見る
                 pg.wait_for_function("() => TCApp._snd.ac.state !== 'running'", timeout=5000); pg.wait_for_timeout(400)
                 lg5 = pg.evaluate("() => __ts.log.splice(0)")
                 j5 = judge(lg5, t5, 'トレーニングセンター resign')
                 check(bool(bed0) and j5['pre'] is not None and j5['pre'] > 1e-4 and j5['ms'] is not None and j5['ms'] >= 120 and j5['left'] is not None and j5['left'] < j5['pre'] / 100,
-                      f'トレーニングセンター（{bed0}）：resign → 元栓を しめて から 止める（牧場の 音 {j5["pre"]} → 出口に のこった 音 {j5["left"]}）＝ 録画の「ビィーン」が 出ない')
+                      f'トレーニングセンター（{bed0}）：resign → 元栓を しめてから 止める（牧場の 音 {j5["pre"]} → 出口に のこった 音 {j5["left"]}）＝ 録画の「ビィーン」が 出ない')
                 pg.evaluate(NAT, 'active'); pg.wait_for_timeout(1500)
                 a6 = pg.evaluate("() => ({ st: TCApp._snd.ac.state, bed: TCApp._snd.bed, same: TCApp._snd.ac === __tc, g: TengelAudioWake._tap(TCApp._snd.ac).gain.value, r: __ts.rms() })")
                 check(a6['st'] == 'running' and a6['bed'] == bed0 and a6['g'] > 0.99 and a6['r'] > 1e-4, f'トレーニングセンター：active → 同じ 牧場の 音が もどる（{a6}）')
@@ -233,7 +233,7 @@ try:
                 check(not e2, f'トレーニングセンター：エラー なし {e2[:2]}')
                 c2.close(); b2r.close()
 
-        print('■ ② 予約は 発走時刻の 1分後 まで（アプリの 形：いまは 2026/10/01 12:00 ごろ〈日本〉）')
+        print('■ ② 予約は 発走時刻の1分後 まで（アプリの 形：いまは 2026/10/01 12:00 ごろ〈日本〉）')
         OCR_DIR = os.path.join(W, 'testdata', 'ocr'); JPG = os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')
         A = json.load(open(os.path.join(OCR_DIR, 'a_tanfuku_waku.json'), encoding='utf-8'))['lines']
         C = json.load(open(os.path.join(OCR_DIR, 'c_sanrentan.json'), encoding='utf-8'))['lines']; CJPG = os.path.join(OCR_DIR, 'c_sanrentan.jpg')
@@ -303,34 +303,34 @@ try:
         # ⓐ 発走 12:00 の レースを 12:00:30 に 読む → 締切済みに しない → 予約できる（前は 締切済み）
         ca = read(9, '12:00', 30)
         check(ca['r'] == '9' and ca['date'] == '2026-10-01' and ca['start'] == '12:00' and ca['closed'] is None and '締切済み' not in ca['chips'] and ca['reserve'] == 1,
-              f'ⓐ 発走 12:00 の 9R を 12:00:30 に 読む → 締切済みに しない・「買い目を予約」が 出る（前は 締切済み）')
-        check('予約できるのは発走 12:00 の1分後（12:01）までだよ（過ぎると締切済みになるよ）' in ca['card'], '買い目の カードに 予約できる 時刻（発走 12:00 の1分後＝12:01 まで）')
+              f'ⓐ 発走 12:00の 9Rを12:00:30に 読む → 締切済みに しない・「買い目を予約」が出る（前は 締切済み）')
+        check('予約できるのは発走 12:00の1分後（12:01）までだよ（過ぎると締切済みになるよ）' in ca['card'], '買い目のカードに 予約できる 時刻（発走 12:00の1分後＝12:01まで）')
         add_lines(); cb_ = press('reserve', 45)
         check([x['state'] for x in bet(cb_, 9)] == ['reserved'], f'ⓐ 12:00:45 に「買い目を予約」→ 予約できる（{bet(cb_, 9)}）')
         # ⓑ 発走 12:00 の レースを 12:01:05 に 読む → 締切済み（時刻）→ 締切済みレース
         cc = read(10, '12:00', 65)
         check(cc['closed'] is not None and cc['closed'].get('by') == 'time' and '締切済み' in cc['chips'] and cc['reserve'] == 0 and [x['state'] for x in bet(cc, 10)] == ['closed']
-              and '発走 12:00 を過ぎている' in cc['msg'], 'ⓑ 発走 12:00 の 10R を 12:01:05 に 読む → 締切済み（発走の 1分後を すぎた）・締切済みレースに 入る')
+              and '発走 12:00を過ぎている' in cc['msg'], 'ⓑ 発走 12:00の10Rを12:01:05に 読む → 締切済み（発走の1分後を すぎた）・締切済みレースに 入る')
         # ⓒ 12:00:50 に 読む（まだ 予約できる）→ 12:01:01 に「買い目を予約」→ 予約できない・締切済みレースに 入る（前は 予約できた）
         cd = read(11, '12:00', 50)
-        check(cd['closed'] is None and cd['reserve'] == 1, 'ⓒ 発走 12:00 の 11R を 12:00:50 に 読む → まだ 予約できる')
+        check(cd['closed'] is None and cd['reserve'] == 1, 'ⓒ 発走 12:00の11Rを12:00:50に 読む → まだ予約できる')
         add_lines(); ce = press('reserve', 61, 1400)
         check(not [x for x in bet(ce, 11) if x['state'] == 'reserved'] and [x['state'] for x in bet(ce, 11)] == ['closed'] and ce['closed'] and ce['closed'].get('late') is True
-              and ce['reserve'] == 0 and '締切済み' in ce['card'] and '発走 12:00 の1分後を過ぎたので予約できないよ' in ce['toast'],
+              and ce['reserve'] == 0 and '締切済み' in ce['card'] and '発走 12:00の1分後を過ぎたので予約できないよ' in ce['toast'],
               f'ⓒ 12:01:01 に「買い目を予約」→ 予約しない・締切済みレースに 入る（{bet(ce, 11)}・{ce["toast"][:40]}）')
         # ⓓ 発走 12:05 の 12R を 12:00 に 予約 → 12:05:30 に 予約し直す（できる）→ 12:06:01 に 予約し直す（できない・予約は そのまま）
         cf = read(12, '12:05', 0)
         add_lines(); cg = press('reserve', 10)
         g0 = bet(cg, 12)
-        check([x['state'] for x in g0] == ['reserved'] and '予約し直しも発走時刻の1分後までだよ。' in cg['card'], f'ⓓ 発走 12:05 の 12R を 12:00:10 に 予約（{g0}）・予約ずみの カードに「予約し直しも 発走時刻の 1分後 まで」')
+        check([x['state'] for x in g0] == ['reserved'] and '予約し直しも発走時刻の1分後までだよ。' in cg['card'], f'ⓓ 発走 12:05の12Rを12:00:10に 予約（{g0}）・予約ずみの カードに「予約し直しも 発走時刻の1分後 まで」')
         press('redo', 330, 500); add_lines(); ch = press('reserve', 335)
         g1 = bet(ch, 12)
-        check([x['state'] for x in g1] == ['reserved'] and g1[0]['at'] != g0[0]['at'], f'ⓓ 12:05:35 に 予約し直す → できる（発走の 1分後 まで）')
+        check([x['state'] for x in g1] == ['reserved'] and g1[0]['at'] != g0[0]['at'], f'ⓓ 12:05:35に 予約し直す → できる（発走の1分後 まで）')
         press('redo', 361, 500); add_lines(); ci = press('reserve', 362, 1200)
         g2 = bet(ci, 12)
         check([x['state'] for x in g2] == ['reserved'] and g2[0]['at'] == g1[0]['at'] and g2[0]['up'] == g1[0]['up'] and ci['redo'] == 0 and '予約し直しはできないよ' in ci['card']
-              and '発走 12:05 の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）' in ci['toast'],
-              f'ⓓ 12:06:02 に 予約し直す → できない（予約は そのまま・「選び直して予約し直す」は もう 出ない：{ci["toast"][:40]}）')
+              and '発走 12:05の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）' in ci['toast'],
+              f'ⓓ 12:06:02に 予約し直す → できない（予約は そのまま・「選び直して予約し直す」は もう 出ない：{ci["toast"][:40]}）')
         check(not e3, f'② エラー なし {e3[:2]}')
         ctx.close(); b3.close()
 finally:

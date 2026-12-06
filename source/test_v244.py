@@ -36,7 +36,7 @@ check("var PLAN_W = 118, PLAN_H = 47, PLAN_INK = [16 / 500, 30 / 200, 483 / 500,
 check("'#planBtn.dk{width:calc(' + PLAN_W + 'px * var(--pk,var(--dk,1)));height:calc(' + PLAN_H + 'px * var(--pk,var(--dk,1)))}'" in tlc
       and "'#planBtn.dk .plt{width:calc(110px * var(--pk,var(--dk,1)));height:calc(33px * var(--pk,var(--dk,1)));" in tlc
       and "#rvBtn.dk{position:absolute;right:auto;z-index:3}#rvBtn.dk::after{top:0}" in tlc and "#kiseBtn.dk img,#kiseBtn.dk .kft{width:calc(' + KISE_W + 'px * var(--dk,1));height:calc(' + KISE_H + 'px * var(--dk,1))}" in tlc,
-      '①② CSS：上の 帯の 中の 作戦会議は --pk 倍（絵が ない ときの 字の 札も）・着せ替えは 前の まま（--dk 倍）・テロップは 札の 上（z-index 3）・テロップの 押せる 所は 上へ 広げない')
+      '①② CSS：上の帯の 中の 作戦会議は --pk 倍（絵が ないときの 字の 札も）・着せ替えは 前のまま（--dk 倍）・テロップは 札の 上（z-index 3）・テロップの 押せる 所は 上へ 広げない')
 dp = tlc[tlc.index('function dockPut(a) {'):tlc.index('function dockOff() {')]
 check("pk = Math.round(s * PLAN_PK * 1000) / 1000" in dp and "b.style.setProperty('--pk', String(pk))" in dp and "inkT = k ? yk + capH / 2 - inkH / 2 : y0" in dp
       and "rt = lr && lr.height > 0 ? lr.top : inkT + inkH + 2 * s" in dp and "pxf(rvB, 'top', rt - hr.top)" in dp and "pxf(b, 'top', inkT - PLAN_INK[1] * PLAN_H * pk - hr.top)" in dp
@@ -57,7 +57,7 @@ if HAVE:
     check((pw_, ph_) == (500, 200) and abs(pb[0] - INK[0] * 500) <= 1 and abs(pb[1] - INK[1] * 200) <= 1 and abs(pb[2] - INK[2] * 500) <= 1 and abs(pb[3] - INK[3] * 200) <= 1,
           f'① 作戦会議の 絵 {pw_}×{ph_}・見える 札 {pb}（PLAN_INK と 1px 以内）')
 else:
-    print('  （トレーニングセンターの 絵が ない ので 絵の たしかめは とばす）')
+    print('  （トレーニングセンターの 絵が ないので 絵の たしかめは とばす）')
 st = open('ios/ci/selftest.js', encoding='utf8').read(); rs = open('ios/ci/run.sh', encoding='utf8').read()
 check("out.kl = R2(kl);" in st and 'line = bool(rv and kl) and abs(rv[1] - kl[1]) <= 1 and abs(rv[3] - kl[3]) <= 1' in rs and 'and line and bool(o.get("pk"))' in rs,
       '② GitHub の Mac（本物の WebKit）：テロップと 名前の 札の 上と 下が そろう ことも 見る（selftest.js の ptNote・run.sh の PTNPY）')
@@ -72,7 +72,7 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'TEST')], check=Tru
 subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'WEB')], check=True, stdout=subprocess.DEVNULL, env=dict(ENV, TARGET='web'))
 app = open(os.path.join(SRV, 'APP', 'index.html'), encoding='utf8').read(); web = open(os.path.join(SRV, 'WEB', 'index.html'), encoding='utf8').read()
 check('PLAN_PK' in app and 'KISE_PAD' in app and "var(--pk,var(--dk,1))" in app and 'PLAN_PK' not in web and 'planBtn' not in web,
-      '① App Store版の index.html に 入る／Web版には 作戦会議の 札 ごと 入らない')
+      '① App Store版のindex.html に入る／Web版には 作戦会議の 札 ごと 入らない')
 for d in ('APP', 'TEST'):
     p = os.path.join(SRV, d, 'index.html'); h = open(p, encoding='utf8').read()
     assert "window.__NATIVE = location.protocol === 'tengel:';" in h
@@ -157,7 +157,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         S = 3
-        print('■ iPhone の 幅ごと（①②③）')
+        print('■ iPhoneの 幅ごと（①②③）')
         res = {}
         for vw in (375, 390, 393, 402, 430, 440):
             c = br.new_context(viewport={'width': vw, 'height': 860}, device_scale_factor=S, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
@@ -171,8 +171,8 @@ try:
             res[vw] = (ok, g if not ok else None)
             if isinstance(g, dict):
                 lab = (f'[{vw}px] 見える 札と カプセル：上 {g["top"]:+.2f}・下 {g["bot"]:+.2f}／テロップと 名前の 札：上 {g["rvt"]:+.2f}・下 {g["rvb"]:+.2f}・重なり {g["lapP"]}・{g["lapK"]}／'
-                       f'まん中 {g["pmid"]}・{g["rmid"]}・{g["kmid"]}・すきま {g["gap"]}・帯の 下 {g["hdr"]}・k {q["dkv"]}・pk {q["pk"]}・札 {g["size"]}・押す 所 {q["hitRv"]}/{q["hitPlan"]}/{q["hitKise"]}・テロップの すぐ 上 {q["hitAbove"]}・すぐ 下 {q["hitBelow"]} {errs[:1]}')
-            else: lab = f'[{vw}px] 上の 帯の 中に ない {g} {errs[:1]}'
+                       f'まん中 {g["pmid"]}・{g["rmid"]}・{g["kmid"]}・すきま {g["gap"]}・帯の 下 {g["hdr"]}・k {q["dkv"]}・pk {q["pk"]}・札 {g["size"]}・押す 所 {q["hitRv"]}/{q["hitPlan"]}/{q["hitKise"]}・テロップのすぐ上 {q["hitAbove"]}・すぐ 下 {q["hitBelow"]} {errs[:1]}')
+            else: lab = f'[{vw}px] 上の帯の 中に ない {g} {errs[:1]}'
             check(ok and not errs, lab)
             if HAVE:
                 check(et[0] is not None and et[1] is not None and abs(et[0] - et[1]) <= 0.7, f'[{vw}px] 写した 画面でも 札と カプセルの 上の ふちが そろう（{et[0]:.2f}・{et[1]:.2f}）' if et[0] and et[1] else f'[{vw}px] 上の ふちが 見つからない {et}')
@@ -193,7 +193,7 @@ try:
                 if tid == 'news': shot(pg, 'v244_wall_news', {'x': 0, 'y': 0, 'width': 402, 'height': q['hd'][3] if q and q['hd'] else 200})
             check(all(isinstance(v, tuple) and v[0] for v in wr.values()), f'壁紙を かえても そろう（{wr}）')
         else:
-            print('  （壁紙の 絵が ない ので とばす）')
+            print('  （壁紙の 絵が ないので とばす）')
         pg.set_viewport_size({'width': 820, 'height': 1180}); pg.wait_for_timeout(1200)
         qi = pg.evaluate("""() => { const b = document.getElementById('planBtn'), rv = document.getElementById('rvBtn'), r = b.getBoundingClientRect(), v = rv.getBoundingClientRect(), k = document.getElementById('kiseBtn').getBoundingClientRect();
           return { dk: b.classList.contains('dk'), pk: b.style.getPropertyValue('--pk'), w: r.width, h: r.height, pos: getComputedStyle(b).position, rv: [v.top, v.bottom], ink: r.top + r.height * 170 / 200, k: k.top, z: getComputedStyle(rv).zIndex }; }""")
@@ -201,10 +201,10 @@ try:
               f'④ 広い 幅（820px）：前の 場所（カードの 右上・118×47・--pk なし・テロップは 札の 下・着せ替えは その 下）{qi}')
         pg.set_viewport_size({'width': 402, 'height': 874}); pg.wait_for_timeout(1200)
         q = pg.evaluate(M); o, g = dock_ok(q)
-        check(o, f'④ 402px に もどすと また 上の 帯の 中で そろう（{g if not o else "OK"}）')
+        check(o, f'④ 402px にもどすと また 上の帯の 中で そろう（{g if not o else "OK"}）')
         pg.click('#rvBtn'); pg.wait_for_function("() => { const p = document.querySelector('#tcPlan'); return p && getComputedStyle(p).display !== 'none'; }", timeout=60000); pg.wait_for_timeout(600)
         add = pg.evaluate("() => !!document.querySelector('#tcPlan [data-f=name]')")
-        check(add and not errs, f'③ テロップを 押すと 作戦会議の「やりたいレースを予約」の 入力（札の 上に 出しても 押せる）{errs[:1]}')
+        check(add and not errs, f'③ テロップを 押すと作戦会議の「やりたいレースを予約」の 入力（札の 上に 出しても 押せる）{errs[:1]}')
         c.close()
         c = br.new_context(viewport={'width': 402, 'height': 874}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
         c.add_init_script(FAKE)

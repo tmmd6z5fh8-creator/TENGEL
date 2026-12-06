@@ -24,22 +24,22 @@ ocr, shim, src, st, run = rd('ocr_local.js'), rd('pwa_shim.js'), rd('src.html'),
 print('■ コード')
 check("replace(/([①-⑳⓪⓵-⓾❶-➓])(?=\\s*[0-9０-９])/g, '$1 ').normalize('NFKC')" in ocr and 'function rFix(s) {' in ocr and 'function rSpots(lines) {' in ocr
       and 'var rtext = all.map(function (s) { s = rFix(s); return tabRow(s, rPat) ? \'\' : s; }).join(\'\\n\');' in ocr and 'rFix: rFix, rSpots: rSpots' in ocr and 'WIN5' not in ocr,
-      'ocr_local.js：丸数字の あとを あけて から NFKC・R の 読みまちがいの 直し（rFix）・R の 所（rSpots）・ロゴの 名前は 書かない（WIN5 の 字 なし）')
+      'ocr_local.js：丸数字の あとを あけて から NFKC・Rの読みまちがいの 直し（rFix）・Rの 所（rSpots）・ロゴの 名前は 書かない（WIN5 の字 なし）')
 check('function tabFix(all, d, log) {' in shim and 'function tabPick(P, row) {' in shim and "p = p.then(function (d0) { return tabFix(all, d0, log); });" in shim
       and shim.index('return bandFix(all, d0, log)') < shim.index('return tabFix(all, d0, log)') and "var wantR = want.indexOf('r') >= 0 && !!O.rSpots, rb = [];" in shim,
-      'pwa_shim.js：読み直しの 字で R（rb）→ まだ ない ときは 切りかえの 札の 色（tabFix・読み直しの あと）')
+      'pwa_shim.js：読み直しの 字で R（rb）→ まだないときは 切りかえの 札の 色（tabFix・読み直しの あと）')
 check("|| (d.r == null && !!d.start && !!f.start && hm(d.start) !== hm(f.start)) || (d.r == null && +d.dist > 0 && +f.dist > 0 && +d.dist !== +f.dist);" in src,
-      'src.html：R が 読めなくても 発走時刻・距離が ちがえば 別の レース（前の R を のこさない）')
+      'src.html：R が 読めなくても 発走時刻・距離が ちがえば 別の レース（前の Rを のこさない）')
 check('.tabbar button[aria-selected="true"]{background:var(--primary);color:var(--primary-ink)}' in src and '.tabbar button[aria-selected="true"]::before{content:"";' in src
       and 'html[data-ks] .tabbar button[aria-selected="true"]{box-shadow:inset 0 0 0 2px var(--ks-tabOnInk)}' in src and '.tabs-top button[aria-selected="true"]{opacity:1;background:var(--lamp);color:var(--night);box-shadow:none}' in src,
-      'src.html：下の タブの 選んで いる ページ（紺の 札・金の 線・着せ替えの ふち）・広い 画面の 上の タブ（金の 札）')
+      'src.html：下の タブの 選んでいる ページ（紺の 札・金の 線・着せ替えの ふち）・広い 画面の 上の タブ（金の 札）')
 check("await step(R, 'ocrwin', async function () {" in st and "\nWINPY='" in run and 'say "   ocr win: $(python3 -c "$WINPY"' in run and all(os.path.exists(f'ios/ci/ocr/{n}.jpg') and os.path.exists(f'testdata/ocr/{n}.json') for n in ('o_win', 'o_odds', 'o_odds_x')),
       'GitHub の Mac：架空の 出馬表・オッズ（o_win・o_odds・o_odds_x）を 本物の Vision で 読む（ocrwin）')
 r = subprocess.run(['node', 'test_ocr_local.js'], capture_output=True, text=True, timeout=900)
 nok = r.stdout.count('✅'); nng = r.stdout.count('❌')
 check(r.returncode == 0 and nng == 0 and '■ 第4.269版：見出しの R' in r.stdout, f'test_ocr_local.js：{nok} OK・{nng} NG（第4.269版の 見出し・rFix・rSpots・架空の 画面）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v269'); PORT = 8897; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -76,7 +76,7 @@ CROP = """([mode, ty]) => {
   window.__ocrCrop = function (opt) {
     const c = opt.crop;
     if (!c || mode === 'none') return { ok: true, lines: [], w: 1170, h: 3135, ms: 40 };
-    // edge1r：どの 読み直しでも 上の はしで 切れた 切りかえの 札が「1R」だけ 読めた ＋ 切りかえの 札と 同じ 高さに「1R」だけ（どちらも 使っては いけない）
+    // edge1r：どの 読み直しでも 上の はしで 切れた 切りかえの 札が「1R」だけ 読めた ＋ 切りかえの 札と 同じ 高さに「1R」だけ（どちらも使っては いけない）
     if (mode === 'edge1r') { const L = [{ text: '1R', x: 0.06, y: c[1] - 0.003, w: 0.05, h: 0.022 }]; if (ty >= c[1] && ty <= c[1] + c[3] - 0.03) L.push({ text: '1R', x: 0.5, y: ty, w: 0.05, h: 0.022 }); return { ok: true, lines: L, w: 1170, h: 3135, ms: 40 }; }
     return { ok: true, lines: (window.__bandSrc || []).filter(l => { const yc = l.y + l.h / 2; return yc >= c[1] && yc <= c[1] + c[3]; }), w: 1170, h: 3135, ms: 40 };
   };
@@ -105,12 +105,12 @@ try:
         o = pg.evaluate(SJ, [['o_odds'], [[dict(l, text=l['text'].replace('10R', '1OR')) if '現在オッズ' in l['text'] or l['text'] == '10R' and l['y'] > 0.2 else l for l in L['o_odds']]]])
         check(o['r'] == 10 and o['rname'] == 'テンゲルステークス', f'オッズの 見出し「5回東京8日 1OR 14:38現在オッズ」→ {o["r"]}R・名前 {o["rname"]}（右の［出馬表］は とる）')
 
-        print('■ ② 見出しの R が 読めない → 読み直しの 字（rb）')
+        print('■ ② 見出しの Rが 読めない → 読み直しの 字（rb）')
         pg.evaluate("(L) => { window.__bandSrc = L; }", L['o_win']); pg.evaluate(CROP, ['src', 0])
         o = pg.evaluate(SJ, [['o_win'], [noR(L['o_win'])]]); bd = o['band'] or {}
         print('   ', o)
         check(o['r'] == 10 and bd.get('rb') == 10 and 'r' in (bd.get('got') or []) and not o['tab'],
-              f'見出しの「10R」が 読めない → 上・中・下の 読み直しで 見出しの 10R（もとの 字と 重なって 足せなくても 使う：rb {bd.get("rb")}）→ {o["r"]}R（札の 色は 見ない）')
+              f'見出しの「10R」が 読めない → 上・中・下の 読み直しで 見出しの10R（もとの 字と 重なって 足せなくても 使う：rb {bd.get("rb")}）→ {o["r"]}R（札の 色は 見ない）')
         # 読み直した 所の はしで 切れた 切りかえの 札（「1R」だけ）・もとの 画像の 切りかえの 札と 同じ 高さの「1R」は 使わない
         pg.evaluate(CROP, ['edge1r', TABY[0]])
         o = pg.evaluate(SJ, [['o_win'], [noR(L['o_win'])]]); bd = o['band'] or {}; tb = o['tab'] or {}
@@ -118,22 +118,22 @@ try:
         check(o['r'] == 10 and bd.get('rb') is None and tb.get('pick') == 10,
               f'読み直しで「1R」だけ（はしで 切れた 所・切りかえの 札と 同じ 高さ）→ 使わない（rb {bd.get("rb")}）→ 切りかえの 暗い 札で {o["r"]}R（{tb.get("pick")}）')
 
-        print('■ ③ 切りかえの 並びで 選んで いる 札（色）')
+        print('■ ③ 切りかえの 並びで 選んでいる 札（色）')
         pg.evaluate(CROP, ['none', 0])
         o = pg.evaluate(SJ, [['o_odds_x'], [L['o_odds_x']]]); tb = o['tab'] or {}
         print('   ', o)
-        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('rows') == 1 and tb.get('tabs') == 6, f'オッズ（見出しに R なし）→ 上の 7R〜12R の 暗い 札 → {o["r"]}R（{tb}）')
+        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('rows') == 1 and tb.get('tabs') == 6, f'オッズ（見出しに R なし）→ 上の 7R〜12Rの 暗い 札 → {o["r"]}R（{tb}）')
         o = pg.evaluate(SJ, [['o_odds_x'], [[l for l in L['o_odds_x'] if l['text'] != '10R']]]); tb = o['tab'] or {}
-        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('tabs') == 5, f'暗い 札の「10R」が 読めない（9R と 11R の あいだ）→ その 所の 色で {o["r"]}R（{tb.get("v")}）')
+        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('tabs') == 5, f'暗い 札の「10R」が 読めない（9R と11R のあいだ）→ その 所の 色で {o["r"]}R（{tb.get("v")}）')
         o = pg.evaluate(SJ, [['o_win'], [noR(L['o_win'])]]); tb = o['tab'] or {}
-        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('rows') == 2, f'出馬表（見出しの R が 読めない・読み直しも なし）→ 2行の 切りかえの うち 暗い 札 → {o["r"]}R（{tb.get("v")}）')
+        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('rows') == 2, f'出馬表（見出しの Rが 読めない・読み直しも なし）→ 2行の 切りかえの うち 暗い 札 → {o["r"]}R（{tb.get("v")}）')
         row1 = [l for l in noR(L['o_win']) if not (re.fullmatch(r'(7|8|9|10|11|12)R', l['text']) and abs(l['y'] - TABY[1]) < 0.006)]
         o = pg.evaluate(SJ, [['o_win'], [row1]]); tb = o['tab'] or {}
-        check(o['r'] is None and tb.get('pick') is None and tb.get('why') == 'flat', f'1R〜6R の 札 だけ（どれも 同じ 色）→ 決めない（{o["r"]}・{tb.get("why")}）：1R に しない')
+        check(o['r'] is None and tb.get('pick') is None and tb.get('why') == 'flat', f'1R〜6R の札 だけ（どれも 同じ 色）→ 決めない（{o["r"]}・{tb.get("why")}）：1R に しない')
         o = pg.evaluate(SJ, [['o_win', 'o_odds_x'], [noR(L['o_win']), L['o_odds_x']]]); tb = o['tab'] or {}
-        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('rows') == 3, f'2枚（出馬表・オッズ）→ どちらも 暗い 札は 10R → {o["r"]}R（{tb.get("rows")}行）')
+        check(o['r'] == 10 and tb.get('pick') == 10 and tb.get('rows') == 3, f'2枚（出馬表・オッズ）→ どちらも 暗い 札は10R → {o["r"]}R（{tb.get("rows")}行）')
 
-        print('■ ④ 判定画面：R が 読めない ときに 前の レースの R（1R）を のこさない')
+        print('■ ④ 判定画面：R が 読めないときに 前の レースの R（1R）を のこさない')
         pg.evaluate("() => document.querySelector('.tabbar button[data-tab=judge]').click()"); pg.wait_for_timeout(400)
 
         def set_form(r, start, dist):
@@ -158,15 +158,15 @@ try:
         g1 = load_files(['o_win'], [noTabs(noR(L['o_win']))])
         print('   ', g1['r'], g1['f'].get('start'), g1['f'].get('dist'), g1['msg'][:90].replace('\n', ' '))
         check(g1['r'] == '' and g1['f'].get('r') == '' and g1['f'].get('start') == '14:45' and g1['f'].get('dist') == '1800' and '読めなかった' in g1['msg'] and 'R' in g1['msg'].split('読めなかった')[1][:40],
-              f'入力が 東京1R（発走 10:05・1200m）→ R の 読めない 画像（発走 14:45・1800m）→ 別の レース：R は 空（「{g1["r"]}」・「読めなかった：R」）')
+              f'入力が 東京1R（発走 10:05・1200m）→ Rの 読めない 画像（発走 14:45・1800m）→ 別の レース：R は 空（「{g1["r"]}」・「読めなかった：R」）')
         set_form('1', '10:05', '1200')
         g2 = load_files(['o_win'], [L['o_win']])
-        check(g2['r'] == '10' and g2['f'].get('rname') == 'テンゲルステークス', f'R の 読める 画像 → {g2["r"]}R {g2["f"].get("rname")}')
+        check(g2['r'] == '10' and g2['f'].get('rname') == 'テンゲルステークス', f'Rの 読める 画像 → {g2["r"]}R {g2["f"].get("rname")}')
         set_form('10', '14:45', '1800')
         g3 = load_files(['o_win'], [noTabs(noR(L['o_win']))])
-        check(g3['r'] == '10', f'同じ レース（発走・距離が 同じ）の 読み直しで R が 読めない → いまの 10R の まま（「{g3["r"]}」）')
+        check(g3['r'] == '10', f'同じレース（発走・距離が 同じ）の 読み直しで Rが 読めない → いまの 10R のまま（「{g3["r"]}」）')
 
-        print('■ ⑤ 下の タブ：選んで いる ページ')
+        print('■ ⑤ 下の タブ：選んでいる ページ')
         TB = """() => [...document.querySelectorAll('.tabbar button')].map(b => { const s = getComputedStyle(b), a = getComputedStyle(b, '::before'), r = b.getBoundingClientRect();
           return { tab: b.dataset.tab, on: b.getAttribute('aria-selected') === 'true', bg: s.backgroundColor, color: s.color, sh: s.boxShadow, bar: a.content !== 'none' && a.content !== 'normal' ? a.backgroundColor : null, top: Math.round(r.top), h: Math.round(r.height) }; })"""
         def tabs_ok(t, sel, bg, ink):
@@ -191,7 +191,7 @@ try:
         t = pg.evaluate(TB); on = [x for x in t if x['on']]
         print('   着せ替え', ks, on)
         if ks == 'sunset':
-            check(len(on) == 1 and on[0]['tab'] == 'win5' and 'inset' in on[0]['sh'] and on[0]['bar'], f'着せ替え（{ks}）：選んで いる タブに ふち（{on[0]["sh"][:40] if on else ""}）と 上の 線')
+            check(len(on) == 1 and on[0]['tab'] == 'win5' and 'inset' in on[0]['sh'] and on[0]['bar'], f'着せ替え（{ks}）：選んでいる タブに ふち（{on[0]["sh"][:40] if on else ""}）と 上の 線')
             pg.screenshot(path=os.path.join(SHOT, 'v269_tab_ks.png'), clip={'x': 0, 'y': 844 - th - 40, 'width': 390, 'height': th + 40})
             pg.evaluate("() => window.TengelKisekae.apply('default')"); pg.wait_for_timeout(400)
         else:

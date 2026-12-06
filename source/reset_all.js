@@ -40,8 +40,8 @@
     var done = function (s) {
       did.db = s;
       try { localStorage.removeItem(KEY); } catch (e) {}
-      if (s === 'ok') note('🧪 全部 リセットしたよ', 4200);
-      else note('保存場所を 消せなかったよ。もう一度「全部 リセット」を 押してね', 9000, true);      // 消せなかった：くり返しても 同じ かも しれない ので しるしは 外す（記録は のこって いる）
+      if (s === 'ok') note('🧪 全部リセットしたよ', 4200);
+      else note('保存場所を消せなかったよ。もう一度「全部リセット」を押してね', 9000, true);      // 消せなかった：くり返しても 同じ かも しれない ので しるしは 外す（記録は のこって いる）
     };
     try {
       var rq = indexedDB.deleteDatabase(DB);
@@ -57,7 +57,7 @@
     post('backup', { text: JSON.stringify({ reset: true, bets: [] }) });
     post('notify', { op: 'sync', items: [] });
     // 保存場所を 消すのが 終わらない とき（ほかの つながりが のこって いる）：アプリを 閉じて 開き直して もらう（しるしが のこって いる ので つぎに 開いた ときに 消える）
-    setTimeout(function () { if (did.db === 'pending' || did.db === 'blocked') note('リセットの 途中だよ。アプリを いちど 閉じて、もう一度 開いてね', 0, true); }, 5000);
+    setTimeout(function () { if (did.db === 'pending' || did.db === 'blocked') note('リセットの途中だよ。アプリをいちど閉じて、もう一度開いてね', 0, true); }, 5000);
   }
 
   var armed = false;
@@ -71,7 +71,7 @@
     var el = document.createElement('div');
     el.id = 'wipeCover'; el.setAttribute('role', 'alert');
     el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#16203D;color:#F3F0E6;display:flex;align-items:center;justify-content:center;font:700 18px/1.6 "Hiragino Sans",sans-serif;letter-spacing:.04em';
-    el.textContent = 'リセットして いるよ…';
+    el.textContent = 'リセットしているよ…';
     document.body.appendChild(el);
     try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
     try { localStorage.setItem(KEY, '1'); } catch (e) {}

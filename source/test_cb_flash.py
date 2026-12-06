@@ -17,7 +17,7 @@
 #     オープン（勝ち）→「ターン 2」→「6 の 効果」の 帯（open_win）・6 を 使わない →「神様馬の 効果」の 帯（six_pre）・相手の 5 で「効果タイム」の 帯（set_efft）→ 負け（open_lose）。
 #     前の efft・eff6_open（効果タイムの 6）は なくなった
 #   第4.197版：6つ目＝決戦宝石（gem_deal：ケースの 宝石が ゆっくり 光る・gem_ask：宝石の 窓・gem_use：宝石が はねる・トークンが 手札へ・帯・gem_tokgone：使わなかった トークンが 消える）
-#   第4.199版：7つ目＝7トークンで 7 の 効果（gem7_x7：効果の 札 → 7トークン 1枚を 見せる 窓 → 捨て札へ → 山札から 3枚：まさちゃん 22:01）
+#   第4.199版：7つ目＝7トークンで 7 の 効果（gem7_x7：効果の 札 → 7トークン1枚を 見せる 窓 → 捨て札へ → 山札から 3枚：まさちゃん 22:01）
 #   第4.202版（まさちゃん 11/18 23:42・23:55）：手札の 効果（7 の 3まい・3）は セットの 前：2つ目の 対戦は 配った すぐ あとに 聞く 窓（ask3）→ 交換（eff3）→ セット → オープン（eff3_open）・
 #     2勝 0敗で のこり 1ターン → 帯「決着！」→ 結果（end_win：2ターン目で おわり）。7つ目は 7トークンが 来たら すぐ 聞く（gem7_x7）
 #     00:38「CPUが勝手に選ぶ形にならないようにして！」：3 の 交換は 裏の カードを 自分で 選ぶ 窓（pick3）→ 選ぶ（eff3）
@@ -36,7 +36,7 @@ open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.p
 import cb_art, cb_sfx
 CBA = os.path.join(W, 'ios', 'cb_assets'); CBF = cb_art.files() + cb_sfx.files()
 if not all(os.path.isfile(os.path.join(CBA, f)) for f in CBF):
-    print('※ 馬カードバトルの 絵（ios/cb_assets）が ない ので、数えない'); sys.exit(0)
+    print('※ 馬カードバトルの 絵（ios/cb_assets）が ないので、数えない'); sys.exit(0)
 for f in CBF: shutil.copy(os.path.join(CBA, f), os.path.join(SRV, 'APP', f))
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
@@ -54,7 +54,7 @@ STEP = """async (dt) => {
   for (let i = 0; i < 40; i++) await null;
   const now = T.now, ov = document.getElementById('cbOv'), V = window.__cbv || (window.__cbv = { track: [], seen: new WeakSet() });
   ov.getAnimations({ subtree: true }).forEach(a => { if (V.seen.has(a)) return; V.seen.add(a); try { a.pause(); } catch (e) { } V.track.push({ a, at: now }); });
-  V.track = V.track.filter(o => { try { if (o.a.playState === 'idle') return false; o.a.currentTime = Math.max(0, now - o.at); return true; } catch (e) { return false; } });      // 第4.189版：CSS から 消えた 動き（animation: none・transition の とりけし）は 生きかえらせない
+  V.track = V.track.filter(o => { try { if (o.a.playState === 'idle') return false; o.a.currentTime = Math.max(0, now - o.at); return true; } catch (e) { return false; } });      // 第4.189版：CSS から消えた 動き（animation: none・transition の とりけし）は 生きかえらせない
   return V.track.length; }"""
 OPP = """a => { const m = CBApp._t.match, S = m._.state(), h = S.p[1].hand, b = Object.assign({}, a); if (b.k != null) { b.u = h.find(x => x.k === String(b.k)).u; delete b.k; } return m._.apply(1, b); }"""
 
@@ -88,7 +88,7 @@ def run(pg, name, sec, pre=None):
     for area in ('.1', '.03'):
         r = subprocess.run(['python3', os.path.join(W, 'kisekae', 'flash_px.py'), d, '0'], capture_output=True, text=True, env=dict(os.environ, AREA=area))
         o = r.stdout.strip().split('\n'); outs.append((r.returncode, o[-1] if o else r.stderr[-200:]))
-    check(outs[0][0] == 0, f'{name}（{sec:.1f}秒・{N}コマ・CSS の 動き {na}こ）：画面の 10% で 1秒に 3回 まで → {outs[0][1]}')
+    check(outs[0][0] == 0, f'{name}（{sec:.1f}秒・{N}コマ・CSS の動き {na}こ）：画面の 10% で 1秒に 3回 まで → {outs[0][1]}')
     check(outs[1][0] == 0, f'{name}：もっと きびしく（画面の 3%）→ {outs[1][1]}')
     print(f'    （{time.time() - t0:.0f}秒）', flush=True)
 
@@ -161,7 +161,7 @@ try:
                 v2 = pg.evaluate("() => { const v = CBApp._t.view, b = document.querySelector('#cbOv .cbend .cbget'); return v ? [v.phase, v.res, v.my.wins, v.op.wins, v.early, b ? b.querySelector('.n').textContent : null] : null; }")
                 # 第4.193版：GET の 札は 第4.192版の 漢字（＋1こ → ＋1個）に そろえた 文（test_cb.py と 同じ）・第4.202版：2勝 0敗で のこり 1ターン → 決着（2ターン目で おわり）
                 no_tok = pg.evaluate("() => { const e = document.querySelector('#cbOv .cbend'); return !!e && e.textContent.indexOf('お世話トークン') < 0; }")      # 第4.212版：勝った ときの お世話トークン（GET の 札）は なくした
-                check(a3 == '3 の 効果を 使う？' and h2 == '12334' and v2 == ['end', 'win', 2, 0, 2, None] and no_tok, f'2つ目の 対戦も 場面の とおり（聞く 窓「{a3}」・交換の あとの 手札 {h2}・2勝 0勝で 2ターン目に 決着・第4.212版：お世話トークンの GET の 札は 出ない）{v2}')
+                check(a3 == '3の効果を使う？' and h2 == '12334' and v2 == ['end', 'win', 2, 0, 2, None] and no_tok, f'2つ目の 対戦も 場面の とおり（聞く 窓「{a3}」・交換の あとの 手札 {h2}・2勝 0勝で 2ターン目に 決着・第4.212版：お世話トークンの GET の札は 出ない）{v2}')
             # ---- 3つ目の 対戦（第4.178版）：本番の 形（5ターン・手札 7まい）・夜の フィールド（火の あかりの ゆれ）・逆転勝利（自分 → 相手）----
             settle(pg, 1.0)
             pg.evaluate("() => { if (CBApp._t.screen !== 'menu') CBApp._t.menu(); CBApp._rng = () => 0.1; CBApp._opt = { hands: [['1', '1', '1', '2', '3', '6', '7'], ['m', '2', '2', '2', '4', '5', '6']] }; }"); pg.wait_for_timeout(100)
@@ -177,8 +177,8 @@ try:
             seg('rev_op_open', 5.0, lambda: pg.evaluate(OPP, {'t': 'set', 'k': '2'}))           # オープン：1 と 2（相手は 2 が 3まい）→「勝負は まだ！」→ 相手を 待つ
             seg('rev_op_use', 8.8, lambda: pg.evaluate(OPP, {'t': 'rev', 'use': True}))         # 相手が 2 を 3まい 見せる 窓 → 捨て札へ →「逆転負け…」→ 片付け →「ターン 3」
             r2 = pg.evaluate("() => { const v = CBApp._t.view; return [v.turn, v.my.wins, v.op.wins, v.op.hand.length, v.phase]; }")
-            check(d7 == [5, 7, 7, 16, 2, calm == 2] and ar == '逆転の チャンス！｜1 の 効果を 使う？' and r1 == [2, 1, 0, '12367'] and r2 == [3, 1, 1, 4, 'set'],
-                  f'3つ目の 対戦も 場面の とおり（5ターン・手札 7まい・山札 16・火の あかり 2つ・『白亜の宮殿』の とき だけ ボードが cust {d7}・聞く 窓「{ar}」・自分の 逆転勝利 {r1}・相手の 逆転勝利 {r2}）')
+            check(d7 == [5, 7, 7, 16, 2, calm == 2] and ar == '逆転のチャンス！｜1 の効果を使う？' and r1 == [2, 1, 0, '12367'] and r2 == [3, 1, 1, 4, 'set'],
+                  f'3つ目の 対戦も 場面の とおり（5ターン・手札 7まい・山札 16・火の あかり 2つ・『白亜の宮殿』の ときだけ ボードが cust {d7}・聞く 窓「{ar}」・自分の 逆転勝利 {r1}・相手の 逆転勝利 {r2}）')
             # ---- 4つ目の 対戦（第4.185版）：相手が 7 を 4まい 見せて 強さ 逆転 ----
             settle(pg, 1.0)
             pg.evaluate("() => { CBApp._t.menu(); CBApp._rng = () => 0.1; CBApp._opt = { hands: [['2', '3', '4', '5', '6', '1', 'k'], ['7', '7', '7', '7', '1', '2', '3']], turns: 3 }; }"); pg.wait_for_timeout(100)
@@ -186,8 +186,8 @@ try:
             seg('x7r', 8.0, lambda: pg.evaluate(OPP, {'t': 'x7r'}))      # 第4.187版：セットの 前に 相手が 使う：効果の 札 → 4まいの 窓 → 1まい 捨て札へ →「強さ 逆転！」
             tap_play(pg, '2'); settle(pg, 0.8)
             seg('x7r_open', 6.0, lambda: pg.evaluate(OPP, {'t': 'set', 'k': '1'}))      # 相手が ふせて セット → オープン（2 が 1 に 勝つ・強さ 逆転中）→「ターン 2」
-            r7 = pg.evaluate("() => { const v = CBApp._t.view; return v ? [v.rv, v.turn, v.my.wins, v.op.wins, v.op.hand.filter(c => c.k === '7').length, document.querySelector('#cbOv .cbturn').textContent.indexOf('強さ 逆転中') >= 0] : null; }")
-            check(r7 == [True, 2, 1, 0, 3, True], f'4つ目の 対戦も 場面の とおり（相手が セットの 前に 7 を 4まい 見せて 逆転 → 2 が 1 に 勝つ・相手の 7 が 3まい 見える・「強さ 逆転中」{r7}）')
+            r7 = pg.evaluate("() => { const v = CBApp._t.view; return v ? [v.rv, v.turn, v.my.wins, v.op.wins, v.op.hand.filter(c => c.k === '7').length, document.querySelector('#cbOv .cbturn').textContent.indexOf('強さ逆転中') >= 0] : null; }")
+            check(r7 == [True, 2, 1, 0, 3, True], f'4つ目の 対戦も 場面の とおり（相手がセットの前に 7を 4まい 見せて逆転 → 2が1に勝つ・相手の 7が 3まい 見える・「強さ逆転中」{r7}）')
             # ---- 6つ目（第4.197版）：決戦宝石：配る → ケース（使える 宝石が ゆっくり 光る）→ 宝石を タップ → 窓 → 使う（宝石が はねる・トークンが 手札へ・帯）→ 使わなかった トークンが ターンの 終わりに 消える ----
             settle(pg, 1.0)
             pg.evaluate("() => { const T = CBApp._t; if (T.screen !== 'menu') T.menu(); CBApp._rng = () => 0.1; CBApp._opt = { hands: [['1', '2', '3', '6', '7'], ['2', '3', '4', '5', '6']], turns: 3, gems: [['m', 'k', '1', '3', '7'], []] }; }"); pg.wait_for_timeout(100)
@@ -197,19 +197,19 @@ try:
             tap_play(pg, '2'); settle(pg, 0.8)
             seg('gem_tokgone', 7.0, lambda: pg.evaluate(OPP, {'t': 'set', 'k': 3}))      # オープン（負け）→ 片付け → 使わなかった トークンが 消える →「ターン 2」
             g6 = pg.evaluate("() => { const v = CBApp._t.view; return v ? [v.turn, v.my.hand.filter(c => c.tok).length, v.my.gem.used.join(''), document.querySelectorAll('#cbOv .cbgem .g').length] : null; }")
-            check(g6 == [2, 0, '1', 5], f'6つ目の 対戦（決戦宝石）も 場面の とおり（2ターン目・トークンは 消えた・使った 宝石 1・ケースに 5つ）{g6}')
+            check(g6 == [2, 0, '1', 5], f'6つ目の 対戦（決戦宝石）も 場面の とおり（2ターン目・トークンは消えた・使った 宝石 1・ケースに 5つ）{g6}')
             # ---- 7つ目（第4.199版・まさちゃん 22:01）：7トークンで 7 の 効果 ＝ 7トークンを 見せて 捨てる → 山札から 3枚 引く ----
             settle(pg, 1.0)
             pg.evaluate("() => { const T = CBApp._t; if (T.screen !== 'menu') T.menu(); CBApp._rng = () => 0.1; CBApp._opt = { hands: [['1', '2', '3', '4', '5'], ['2', '3', '4', '5', '6']], turns: 3, gems: [['7'], []] }; }"); pg.wait_for_timeout(100)
             pg.locator('#cbOv .cbmenu [data-cb=cpu]').click(); settle(pg, 4.6)
             pg.locator('#cbOv .cbgem .g[data-g="7"]').click(); settle(pg, 0.6)
             pg.locator('#cbOv .cbmod.cbgemm [data-cb=gemgo]').click(); settle(pg, 3.0)      # 第4.202版：7トークンが 来たら すぐ（セットの 前に）7 の 効果を 使う？
-            seg('gem7_x7', 6.0, lambda: pg.locator('#cbOv [data-cb=p7yes]').click())      # 使う → 効果の 札 → 7トークン 1枚を 見せる 窓 → 捨て札へ とぶ → 山札から 3枚
+            seg('gem7_x7', 6.0, lambda: pg.locator('#cbOv [data-cb=p7yes]').click())      # 使う → 効果の 札 → 7トークン1枚を 見せる 窓 → 捨て札へ とぶ → 山札から 3枚
             for _ in range(40):                                                              # 動きが 終わって 画面の 形（view）が 新しく なる まで（オープンの 窓 まで 進む）
                 if pg.evaluate("() => CBApp._t.idle"): break
                 settle(pg, 0.5)
             g7 = pg.evaluate("() => { const v = CBApp._t.view; return v ? [v.my.hand.filter(c => c.tok).length, v.discard.filter(d => d.tok && d.k === '7' && d.why === '7').length, v.my.gem.used.join('')] : null; }")
-            check(g7 == [0, 1, '7'], f'7つ目の 対戦（7トークンで 7 の 効果）も 場面の とおり（トークンは 捨て札へ・使った 宝石 7）{g7}')
+            check(g7 == [0, 1, '7'], f'7つ目の 対戦（7トークンで7の効果）も 場面の とおり（トークンは 捨て札へ・使った 宝石 7）{g7}')
             if calm < 2:
                 # ---- 5つ目（第4.189版）：カードパック ----
                 settle(pg, 1.0)
@@ -224,7 +224,7 @@ try:
                 pg.locator('#cbOv .cbpk .pkart.big').click(); settle(pg, 5.4)
                 seg('pk_rev_r', 3.0, lambda: pg.locator('#cbOv .cbpk [data-cb=pklast]').click())       # もう 1パック：レアの くじ
                 pk = pg.evaluate("() => { const s = CBApp._t.state, p = CBApp._t.pk; return [p && p.st, s.pkh.map(h => h.g + ':' + h.cards.join(',')), s.coin]; }")
-                check(pk == ['done', ['gsr:ka,mb,2a,3b,ksr', 'r:kb,1a,2b,4a,3r'], 776], f'カードパックも 場面の とおり（神様馬の 超レア → レア・コイン 1000 → 776）{pk}')
+                check(pk == ['done', ['gsr:ka,mb,2a,3b,ksr', 'r:kb,1a,2b,4a,3r'], 776], f'カードパックも 場面の とおり（神様馬の超レア → レア・コイン 1000 → 776）{pk}')
                 pg.evaluate("() => { CBApp._randInt = null; CBApp._t.menu(); }")
             check(not errs, f'エラー なし {errs[:3]}')
             ctx.close()

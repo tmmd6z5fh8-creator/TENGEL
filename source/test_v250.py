@@ -25,7 +25,7 @@ def check(c, label):
 
 
 def nocmt(s):
-    """JS の // の コメントを 消す（字の 中の // は この ファイルの くらべる 所には ない）"""
+    """JS の // の コメントを 消す（字の 中の // はこの ファイルの くらべる 所にはない）"""
     return re.sub(r'(?m)(^|[^:\'"])//[^\n]*', r'\1', s)
 
 
@@ -46,7 +46,7 @@ fxc = nocmt(fx)
 print('■ ① 極ど的中：プチュンの 前（入り）を 消した')
 check(all(w not in fxc for w in ('sdPre', 'sdWatch', 'sdBlack', 'sdUp', 'ndGo', 'ndStill', 'ndOv', "video('nd_film')", "'ndt'", 'SDUP', 'cur.pre', 'sdHtml', 'tapScr'))
       and "else if (k === 'sd') { if (!calm()) sfx('sdp'); sdGo(); }" in fx and "if (kind === 'sd') video('sd_film');" in fx,
-      'fx.js：入り（sdPre・sdBlack・sdUp）・ノーマルど的中（ndGo・nd_film・ndt）・押した 画面（tapScr）の コードは ない・極ど的中は 押した 瞬間に プチュン → 動画（第4.71版の 形）')
+      'fx.js：入り（sdPre・sdBlack・sdUp）・ノーマルど的中（ndGo・nd_film・ndt）・押した 画面（tapScr）の コードは ない・極ど的中は 押した 瞬間にプチュン → 動画（第4.71版の 形）')
 check("const NEED = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: ['fz_push', 'gkp', 'sgd'], sd: ['fz_push', 'sdp', 'sd'], gk: ['fz_push', 'gkp', 'gk'] };" in fx
       and "const SND = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: ['fz_push', 'sgd'], sd: ['fz_push', 'sd'], gk: ['fz_push', 'gk'] };" in fx,
       '読む 音：極ど的中は PUSH・プチュン（sdp）・動画の 音 だけ・超神様と 神様極的中は 激馬熱馬の プチュンの 音（gkp）')
@@ -57,13 +57,13 @@ check(sorted(B['reveal']) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'sd', 'sgd'] 
       f'束（window.__FX）：ノーマルど的中の 幕・CSS・動画・音（nd・ndt）・入りの 時刻（ND・NDS・SDUP）は ない（{sorted(B["sfx"])}）')
 check(len(BF.ASSET_FILES) == 20 and not [f for f in BF.ASSET_FILES if f.startswith(('nd_', 'sfx_nd'))] and BF.ND_OFF == {'nd_film': 'nd_film4.mp4', 'nd': 'sfx_nd.m4a', 'ndt': 'sfx_ndt.m4a'}
       and 'nd' not in BF.SFX and 'nd_film' not in BF.FILMS and 'nd' not in BF.ART and BF.STILL['nd_last'] == 'nd_last4.webp',
-      f'アプリに 入れる 的中ボタンの 素材（ASSET_FILES）は 20こ（ノーマルど的中の 動画・音・押した 画面の 音は なし：名前は 作る 道具の ために ND_OFF）')
+      f'アプリに 入れる 的中ボタンの 素材（ASSET_FILES）は20こ（ノーマルど的中の 動画・音・押した 画面の 音は なし：名前は 作る 道具の ために ND_OFF）')
 fxm = AD.master('fx_assets')
 if os.path.isdir(fxm):
     fl = os.listdir(fxm); sup = AD.superseded('fx_assets', fl)
     check({'nd_film4.mp4', 'nd_last4.webp', 'sfx_nd.m4a', 'sfx_ndt.m4a'} <= sup and all(os.path.exists(os.path.join(fxm, f)) for f in ('nd_film4.mp4', 'sfx_nd.m4a', 'sfx_ndt.m4a'))
           and set(AD.expected('fx_assets')) == set(BF.ASSET_FILES) and LA.CUT == {} and LA.ACUT == {},
-          '軽い 版にも 入れない（assets_dir.py の FX_GONE）・もとの ファイルは フォルダに 残す（消さない）・はじめ だけ 入れる しくみ（CUT・ACUT）は 空・軽い 版の fx_assets ＝ ASSET_FILES')
+          '軽い 版にも 入れない（assets_dir.pyの FX_GONE）・もとの ファイルは フォルダに 残す（消さない）・はじめ だけ入れる しくみ（CUT・ACUT）は 空・軽い 版の fx_assets ＝ ASSET_FILES')
     lt = AD.stale('fx_assets')
     if lt == '':
         man = AD.manifest('fx_assets')
@@ -71,7 +71,7 @@ if os.path.isdir(fxm):
     else:
         check(False, f'軽い 版が 新しく ない（{lt}）：python3 kisekae/lite_assets.py')
 else:
-    print('  ※ ios/fx_assets が ない（CI）：素材の フォルダの たしかめは しない')
+    print('  ※ ios/fx_assets がない（CI）：素材の フォルダの たしかめは しない')
 
 print('■ ② 超神様的中・神様極的中の はじめに 激馬熱馬の プチュン')
 gk = re.search(r'const GK = \{(.*?)\};', tcfx, re.S).group(1)
@@ -92,7 +92,7 @@ check("if (!cur.quiet && pkOn(cur.kind)) { pkTap(cur.kind); return; }" in fx and
       and "pkLater(() => { pkEnd(); pkFilm(k, false); }, dk * 1000);" in fx and "sfx('gkp', 0, 0, false, PKT.SFADE && PKT.SFADE[k]);" in fx and "(c.pkT || []).forEach(clearTimeout)" in fx
       and "const pkDark = k => (PKT.END && +PKT.END[k]) || PKT.DARK;" in fx and "const lead = (PKT.LEAD && +PKT.LEAD[k]) || 0, dk = pkDark(k);" in fx
       and "if (!cur || cur.phase !== 'reveal' || cur.on || cur.pk === 1) return;" in fx,
-      'fx.js：押した 瞬間に プチュン（pkTap）→ 0.043秒 真っ黒の 下で 幕 → 神様極的中は 0.05秒に 動画 → 0.55秒 黒い 幕を 消す・超神様は 1.67秒 黒い 幕を 消して 動画（pkFilm）・'
+      'fx.js：押した 瞬間にプチュン（pkTap）→ 0.043秒 真っ黒の 下で 幕 → 神様極的中は 0.05秒に 動画 → 0.55秒 黒い 幕を 消す・超神様は 1.67秒 黒い 幕を 消して 動画（pkFilm）・'
       'プチュンの 間は 動画の 知らせを 見ない・とじると 時計も 消す')
 gkl = KK.gk_layers('{{BOARD}}', 'gk_last3.webp'); gkc = KK.gk_css()
 check('プチュンと 画面が 消えて 真っ暗に なり、暗闇から' in B['reveal']['gk'] and 'プチュンと 画面が 消えて 真っ暗に なり、金色の 爆発から' in B['reveal']['sgd'] and '押した ボタンが 光って' not in B['reveal']['gk'],
@@ -110,13 +110,13 @@ check(BF.SFX['sdp'] == 'sfx_sdp4.m4a' and all(v == ['sfx_sdp4.m4a'] for v in sdp
       and len(re.findall(r"se\(o, 'sfx_sdp4\.m4a', PCH_GAIN, 0\)", code['tc/tc_fx.js'])) == 3,
       f'青白い プチュン（極ど的中・チケットの 扉・ルーレットの 高い 方・トレーニングセンターの プチュン）は ぜんぶ X「青い稲妻」sfx_sdp4.m4a（第4.251版：{sdp}）')
 check(all(set(v) <= {'tc_se_gk_pchun3.m4a', 'gk_pchun3'} for v in pch.values()) and "sePc: 'tc_se_gk_pchun3.m4a'" in tcfx and "se('gk_pchun3')" in code['tc/tc_drop.js'],
-      f'赤金の プチュン（激馬熱馬の PUSH・お世話チャレンジの 馬バレ・超神様と 神様極的中の はじめ）は ぜんぶ C「重低音インパクト」tc_se_gk_pchun3.m4a（第4.251版：{pch}）')
+      f'赤金のプチュン（激馬熱馬の PUSH・お世話チャレンジの 馬バレ・超神様と 神様極的中の はじめ）は ぜんぶ C「重低音インパクト」tc_se_gk_pchun3.m4a（第4.251版：{pch}）')
 old = [(f, w) for f, s in code.items() for w in ('sfx_sdp.m4a', 'sfx_sdp2.m4a', 'sfx_sdp3.m4a', 'tc_se_gk_pchun.m4a', 'tc_se_gk_pchun2.m4a') if w in s]
 check(not old and (not os.path.isdir(fxm) or {'sfx_sdp.m4a', 'sfx_sdp2.m4a', 'sfx_sdp3.m4a'} <= AD.superseded('fx_assets', os.listdir(fxm)))
       and (not os.path.isdir(AD.master('tc_assets')) or {'tc_se_gk_pchun.m4a', 'tc_se_gk_pchun2.m4a'} <= AD.superseded('tc_assets', os.listdir(AD.master('tc_assets')))),
       f'前の 音（sfx_sdp.m4a・Q の sfx_sdp2.m4a・P の sfx_sdp3.m4a・前の 赤金 tc_se_gk_pchun.m4a・A の tc_se_gk_pchun2.m4a）は コードにも アプリにも ない（{old}）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v250'); PORT = 8885; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -194,20 +194,20 @@ try:
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", SPEC_SD); pg.wait_for_timeout(700)
         pre = pg.evaluate("(() => ({ vids: [...document.querySelectorAll('#fxVh video')].map(v => v.getAttribute('data-film')).sort(), keys: TengelFx.sfxState().keys }))()")
         check(pre['vids'] == ['sd_film'] or set(pre['vids']) <= {'sd_film', 'sgd_film', 'gk_film'} and 'nd_film' not in pre['vids'], f'出る 前に 読む 動画は 極ど的中の 動画 だけ（ノーマルど的中の 動画は 作らない：{pre["vids"]}）')
-        check({'fz_push', 'sdp', 'sd'} <= set(pre['keys']) and not {'nd', 'ndt'} & set(pre['keys']), f'読む 音は PUSH・プチュン（sdp）・動画の 音（nd・ndt は ない：{pre["keys"]}）')
+        check({'fz_push', 'sdp', 'sd'} <= set(pre['keys']) and not {'nd', 'ndt'} & set(pre['keys']), f'読む 音は PUSH・プチュン（sdp）・動画の 音（nd・ndt はない：{pre["keys"]}）')
         s0 = pg.evaluate(TAP)
         pcrun = pg.evaluate("(() => { const p = document.querySelector('#fxOv .ov.sd .pc'); const a = p && p.getAnimations ? p.getAnimations({ subtree: true }) : []; return { vis: p ? getComputedStyle(p).visibility : '', run: a.length > 0 && a.some(x => x.playState === 'running') }; })()")
         check(s0['pk'] == 0 and s0['phase'] == 'reveal' and 'ov fz sd' in s0['ov'] and s0['pc'] == 1 and s0['nd'] == 0 and not s0['cv'] and not s0['push'] and pcrun['vis'] == 'visible' and pcrun['run'],
               f'押した 瞬間に 極ど的中の 幕で 青白い プチュン（CSS が 動く）・ノーマルど的中の 幕・押した 画面・赤金の キャンバスは なし（{s0["ov"]}・{pcrun}）')
         pg.wait_for_timeout(400)
         sdp_ = starts(pg, 'sdp')
-        check(len(sdp_) == 1 and sdp_[0]['t'] <= 250 and sdp_[0]['w'] <= 30 and not starts(pg, 'fz_push'), f'押した 瞬間に プチュンの 音（sdp：{sdp_}）')
+        check(len(sdp_) == 1 and sdp_[0]['t'] <= 250 and sdp_[0]['w'] <= 30 and not starts(pg, 'fz_push'), f'押した 瞬間にプチュンの 音（sdp：{sdp_}）')
         if HAVE['sd_film']:
             okf = wait_ev(pg, 'film', 6000); s1 = pg.evaluate('window.__look()'); sd_ = starts(pg, 'sd')
             check(okf and s1['film'] == 1 and s1['vid'] and s1['vid']['film'] == 'sd_film' and not s1['vid']['paused'] and 'go' in s1['ov'] and len(sd_) == 1 and not stops(pg, 'sdp'),
                   f'すぐ 動画（sd_film）が 動きだす → 動画の 音を プチュンの 音に 重ねる（止めない）（film {evt(pg, "film")}ms・音 {sd_}）')
         else:
-            print('  ⚠️ 極ど的中の 動画の webm が ない（test_native.py が 作る）')
+            print('  ⚠️ 極ど的中の 動画の webm がない（test_native.py が 作る）')
         pg.wait_for_timeout(1200)
         evs = [e[0] for e in pg.evaluate('window.__ev')]
         check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .pc')).visibility") == 'hidden' and not {'pre', 'blackout', 'up', 'pchun', 'dark'} & set(evs),
@@ -223,17 +223,17 @@ try:
             check({'fz_push', 'gkp', kind} <= set(keys) and 'ndt' not in keys and pg.locator(f'#fxVh video[data-film={fk}]').count() == 1, f'出る 前に 動画と 音（gkp・{kind}）を 読んで おく（{keys}）')
             a0 = pg.evaluate(TAP)
             check(a0['pk'] == 1 and a0['phase'] == 'reveal' and a0['cv'] and a0['push'] and a0['ov'] == 'ov fz' and a0['z'] == '90' and a0['w'] == 390 and a0['far'] == [0, 0, 0, 115] and a0['mid'][0] >= 250 and a0['mid'][1] >= 200 and a0['mid'][3] == 255,
-                  f'押した 瞬間：PUSH の 画面の 上に 黒い 幕（45%：うしろが うすく 見える）と まん中に 明るい 赤金の 線（{a0["far"]}・{a0["mid"]}）')
+                  f'押した 瞬間：PUSHの画面の 上に 黒い 幕（45%：うしろが うすく 見える）と まん中に 明るい 赤金の 線（{a0["far"]}・{a0["mid"]}）')
             pg.wait_for_timeout(110); a1 = pg.evaluate('window.__look()')
             if kind == 'gk':      # 第4.251版：動画は 0.05秒から 黒い 幕の 下で（キャンバスは z-index 90 で 動画 .sgv（30）より 上）
                 check(not a1['push'] and ('ov fz ' + kind) in a1['ov'] and a1['cv'] and a1['z'] == '90' and a1['far'] == [0, 0, 0, 255] and a1['mid'][0] >= 40 and a1['pk'] == (2 if HAVE[fk] else 1) and not a1['off'],
-                      f'{a1["t"]}ms：真っ黒の 下で 幕（ボードの 入れもの）に 入れかわる・線は まだ 光って いる（細く・暗く：{a1["mid"]}）・動画は もう 黒い 幕の 下で 流しはじめた（pk {a1["pk"]}）')
+                      f'{a1["t"]}ms：真っ黒の 下で 幕（ボードの 入れもの）に 入れかわる・線は まだ 光っている（細く・暗く：{a1["mid"]}）・動画は もう 黒い 幕の 下で 流しはじめた（pk {a1["pk"]}）')
                 pg.wait_for_timeout(190); a2 = pg.evaluate('window.__look()')
                 check(a2['mid'] == [0, 0, 0, 255] and a2['far'] == [0, 0, 0, 255] and a2['cv'] and not a2['off'] and a2['pk'] == (2 if HAVE[fk] else 1) and not evt(pg, 'dark'),
-                      f'{a2["t"]}ms：線は 消えて 真っ暗は 一拍だけ（黒い 幕を 消す {DK[kind]}秒 まで）')
+                      f'{a2["t"]}ms：線は 消えて 真っ暗は 一拍だけ（黒い 幕を 消す {DK[kind]}秒まで）')
             else:
                 check(not a1['push'] and ('ov fz ' + kind) in a1['ov'] and a1['cv'] and a1['top'] and a1['far'] == [0, 0, 0, 255] and a1['mid'][0] >= 40 and a1['film'] == 0 and a1['pk'] == 1,
-                      f'{a1["t"]}ms：真っ黒の 下で 幕（ボードの 入れもの）に 入れかわる・線は まだ 光って いる（細く・暗く：{a1["mid"]}）・キャンバスは いちばん 上')
+                      f'{a1["t"]}ms：真っ黒の 下で 幕（ボードの 入れもの）に 入れかわる・線は まだ 光っている（細く・暗く：{a1["mid"]}）・キャンバスは いちばん 上')
                 pg.wait_for_timeout(450); a2 = pg.evaluate('window.__look()')
                 check(a2['mid'] == [0, 0, 0, 255] and a2['far'] == [0, 0, 0, 255] and a2['pk'] == 1 and a2['film'] == 0 and not evt(pg, 'film') and not evt(pg, 'dark'),
                       f'{a2["t"]}ms：線は 消えて 真っ暗（音が プツンと 切れる まで）・動画は まだ 見えない')
@@ -241,7 +241,7 @@ try:
             fs0 = starts(pg, kind)      # 第4.251版：神様極的中は 動画（と その 音）が 0.05秒から（黒い 幕の 下）・超神様的中は 黒い 幕が 消えて から
             check(len(g0) == 1 and g0[0]['t'] <= 250 and g0[0]['w'] <= 30 and g0[0]['off'] == 0 and not starts(pg, 'fz_push')
                   and (all(x['t'] >= 40 for x in fs0) if kind == 'gk' else not fs0),
-                  f'押した 瞬間に 激馬熱馬の プチュンの 音（重低音インパクト：{g0}）・PUSH の 音は 止める・動画の 音は ' + ('動画と いっしょに 0.05秒 から' if kind == 'gk' else 'まだ') + f'（{fs0}）')
+                  f'押した 瞬間に 激馬熱馬の プチュンの 音（重低音インパクト：{g0}）・PUSHの 音は 止める・動画の 音は ' + ('動画と いっしょに 0.05秒 から' if kind == 'gk' else 'まだ') + f'（{fs0}）')
             gst = stops(pg, 'gkp')
             if kind == 'gk':      # 音の 0.5秒から 0.2秒で 消して 止める（止める 時を 鳴らした 時に 決める：fx.js の sfx の fade）
                 sf = PK['SFADE']['gk']
@@ -263,13 +263,13 @@ try:
                 fs = starts(pg, kind)
                 check(okf and not a5['cv'] and a5['film'] == 1 and a5['pk'] == 2 and a5['vid'] and a5['vid']['on'] and not a5['vid']['paused'] and 'go' in a5['ov'] and len(fs) == 1 and abs(fs[0]['t'] - tf) <= 120
                       and len(stops(pg, 'gkp')) == (1 if kind == 'gk' else 0),
-                      f'{name}：動画が 見えて 動いて いる・動画の 音は 動画が 動きだした 時に（{fs[0]["t"] if fs else None}ms・プチュンの 音は ' + ('はじめに 決めた 時に 消える' if kind == 'gk' else '止めない') + '）・黒い 幕は もう ない')
+                      f'{name}：動画が 見えて 動いている・動画の 音は 動画が 動きだした 時に（{fs[0]["t"] if fs else None}ms・プチュンの 音は ' + ('はじめに 決めた 時に 消える' if kind == 'gk' else '止めない') + '）・黒い 幕は もう ない')
                 if kind == 'sgd':
                     check(tf >= td - 20 and tf >= 1600, f'超神様的中：動画は プツンの あとに 流しはじめる（金の 爆発から：{tf}ms）')
                 else:
-                    check(a5['vid']['t'] >= .3 + .35 and a4['vid'] and a4['vid']['t'] >= .25, f'神様極的中：黒い 幕が 消える 時に 動画は もう 0.5秒の 所（顔が 暗闇から：消えた すぐ あと {a4["vid"]["t"] if a4["vid"] else None}秒・いま {a5["vid"]["t"]}秒）')
+                    check(a5['vid']['t'] >= .3 + .35 and a4['vid'] and a4['vid']['t'] >= .25, f'神様極的中：黒い 幕が 消える 時に 動画は もう0.5秒の 所（顔が 暗闇から：消えた すぐ あと {a4["vid"]["t"] if a4["vid"] else None}秒・いま {a5["vid"]["t"]}秒）')
             else:
-                print(f'  ⚠️ {name}の 動画の webm が ない')
+                print(f'  ⚠️ {name}の動画の webm がない')
             pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
             check(pg.locator('#fxOv').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0 && !v.className)"), f'{name}：「閉じる」→ 動画を 止めて 置き場へ')
 
@@ -280,9 +280,9 @@ try:
             pg.evaluate(TAP); pg.wait_for_timeout(int(DK[kind] * 1000 - 370)); m1 = pg.evaluate('window.__look()')
             okst = wait_ev(pg, 'still', 2500); ts = (evt(pg, 'still') or [0])[0]
             check(m1['pk'] == 1 and m1['film'] == 0 and m1['cv'] and okst and ts >= DK[kind] * 1000 - 30 and pg.locator(f'#fxOv .ov.{kind}.still').count() == 1 and len(stops(pg, 'gkp')) == (1 if kind == 'gk' else 0),
-                  f'{kind}：動画が 読めない ときも プチュンは そのまま（{m1["t"]}ms で まだ 真っ暗）→ 黒い 幕を 消す 時（{ts}ms）に さいごの 1まい（→ 1.3秒 ボード）')
+                  f'{kind}：動画が 読めないときも プチュンはそのまま（{m1["t"]}ms で まだ 真っ暗）→ 黒い 幕を 消す 時（{ts}ms）に さいごの 1まい（→ 1.3秒 ボード）')
             pg.wait_for_timeout(2100)      # さいごの 1まい → 1.3秒 から 0.5秒 で ふわっと
-            check(pg.evaluate(f"getComputedStyle(document.querySelector('#fxOv .ov.{kind} .hb')).opacity") == '1', f'{kind}：さいごの 1まいの あと 1.3秒で ボード')
+            check(pg.evaluate(f"getComputedStyle(document.querySelector('#fxOv .ov.{kind} .hb')).opacity") == '1', f'{kind}：さいごの 1まいの あと1.3秒で ボード')
             pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(150)
         pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'sd_film.webm', gk_film: 'gk_film.webm' }")
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'gk' }, s))", SPEC); pg.wait_for_timeout(500)
@@ -337,7 +337,7 @@ try:
                 check(r.returncode == 0 and '窓 0個' in bad, f'{kind}：PUSH 60コマ → プチュン {int(round(DK[kind] * 60))}コマ → 動画 {nf}コマ（{time.time() - t0:.0f}秒）… {bad}／{worst}')
                 shutil.rmtree(fd, ignore_errors=True)
         else:
-            print('  ⚠️ ios/fx_assets（動画）か ffmpeg が ない：点めつは 数えない')
+            print('  ⚠️ ios/fx_assets（動画）か ffmpeg がない：点めつは 数えない')
         check(not errs, f'ページの エラー なし（{errs[:3]}）')
         b.close()
 finally:

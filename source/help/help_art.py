@@ -95,7 +95,7 @@ HIDE = ".tabbar,.minibar,#toast{display:none!important}.top{position:static!impo
 # 読み込む 前の 入力は 空（日付は あした）
 EMPTY = {"id": None, "venue": "", "date": D1.strftime('%Y-%m-%d'), "r": "", "dist": "", "surface": "ダ", "baba": "良", "n": "", "tan1": "", "s1": "", "s1combo": "", "s5": "", "s5combo": "", "s10": "", "s10combo": "", "rows": [], "rname": "", "start": ""}
 PLAN = {'v': 1, 'on': True, 'races': [
-    {'id': 'p1', 'date': D1.strftime('%Y-%m-%d'), 'time': '15:35', 'name': '青空11R テンゲルステークス', 'n': 16, 'dist': 1600, 'venue': '青空', 'r': 11, 'memo': 'パドックを 見てから 決める', 'notify': [10, 5]},
+    {'id': 'p1', 'date': D1.strftime('%Y-%m-%d'), 'time': '15:35', 'name': '青空11R テンゲルステークス', 'n': 16, 'dist': 1600, 'venue': '青空', 'r': 11, 'memo': 'パドックを見てから決める', 'notify': [10, 5]},
     {'id': 'p2', 'date': D1.strftime('%Y-%m-%d'), 'time': '16:15', 'name': '青空12R 3歳以上2勝クラス', 'n': 14, 'dist': 1200, 'venue': '青空', 'r': 12, 'memo': '', 'notify': [15]}]}
 OSHI = {'v': 1, 'list': [
     {'id': 'o1', 'name': 'テンゲルクイーン', 'ped': ['テンゲルアサヒ', 'テンゲルヨゾラ', 'テンゲルミナト', 'テンゲルホシゾラ', 'テンゲルヒカリ', 'テンゲルハルカゼ'] + [''] * 8, 'memo': '左回りが 得意', 'at': '2026-11-01T00:00:00Z'},

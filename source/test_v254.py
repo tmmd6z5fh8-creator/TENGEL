@@ -33,7 +33,7 @@ from PIL import Image
 import numpy as np
 FIELDS = ('morning', 'evening', 'night', 'divine', 'abyss')
 
-print('■ ① 馬の 名前の 看板（絵・コード）')
+print('■ ① 馬の名前の看板（絵・コード）')
 TCA, TCM = adir('tc_assets'), master('tc_assets')
 HAVE_TC = all(os.path.exists(os.path.join(TCA, f'tc_hsign_{f}.webp')) for f in FIELDS)
 if HAVE_TC:
@@ -69,7 +69,7 @@ check("const HS = { x: 737, y: 428, w: 213, h: 170.3, base: 591, box: { l: .1558
       and "im.src = AP(`tc_hsign_${f}.webp`);" in app and "const sign = hid ? null : hsPrep(field.field || fieldName());" in app
       and "TCHorse.draw(HO, BR, t, { W: cvv.width, H: cvv.height, k: kk * Z, ox: cvv.width / 2 - ZX * kk * Z, oy: cvv.height / 2 - ZY * kk * Z, dry: hid, sign });" in app
       and "hsFrame(Z, ZX, ZY, hid);" in app and 'hnFrame' not in app and "'.tcun'" not in app and '.tcub' not in app.replace('（.tcun・.tcub：第4.252版）', '')
-      and '<button type="button" class="tchs" data-tc="hname" aria-label="馬の 名前の 看板" style="display:none"></button><canvas class="tcfx"></canvas>' in app,
+      and '<button type="button" class="tchs" data-tc="hname" aria-label="馬の名前の看板" style="display:none"></button><canvas class="tcfx"></canvas>' in app,
       'tc_app.js：看板の 場所（フィールドの px）・フィールドの 色の 絵・GL に わたす（view.sign）・押す 所（.tchs：演出の 紙より 下）・頭の 上の 名前は なし')
 check("const sg = view.sign && view.sign.tex ? view.sign : null, sgBack = !!sg && sg.base <= st.y;" in hor and "    if (sgBack) drawSign(h, sg, view);" in hor
       and "    if (sg && !sgBack) drawSign(h, sg, view);" in hor and 'function drawSign(h, sg, view) {' in hor
@@ -77,8 +77,8 @@ check("const sg = view.sign && view.sign.tex ? view.sign : null, sgBack = !!sg &
       'tc_horse.js：看板の 足もとが 馬より 奥 → 馬より 先に（ゴミ・かげ・うんちの 下）・手前 → 馬の あとに')
 check("厩舎の右（柵の前）の<b>看板</b>に、<b>馬の名前</b>が出るよ。看板を押すと、名前を決められるよ" in guide and '頭の上の名前' not in guide
       and '厩舎の右の<b>看板</b>に馬の名前が出て、看板を押すと馬の名前も決められるよ' in man and '頭の上の名前' not in man
-      and "hint: `厩舎の 右の 看板に 書く 名前を 入れてね（${HN_MAX}文字まで）`" in app,
-      '説明書（トレーニングセンター・アプリ）と 名前の 窓の 説明：看板（頭の 上 では ない）')
+      and "hint: `厩舎の右の看板に書く名前を入れてね（${HN_MAX}文字まで）`" in app,
+      '説明書（トレーニングセンター・アプリ）と 名前の 窓の 説明：看板（頭の 上 ではない）')
 
 print('■ ② 単勝5連勝の 入力（コード）')
 check('<div id="w5Banner"' not in src and '<section class="view" id="v-win5" hidden>\n  <div id="w5Edit" hidden></div>\n  <div id="w5Body"></div>' in src
@@ -87,33 +87,33 @@ check('<div id="w5Banner"' not in src and '<section class="view" id="v-win5" hid
       and "if (!NATIVE_APP && !st.w5edit && !st.form.example) h += `<div class=\"w5push\">" in src
       and "st.w5 = w5Blank(w); w5Save();" in src and "function loadBetToForm(b) {\n  if (st.w5edit) w5EndEdit(false);" in src
       and "(() => { const e = storeGet('tengel.w5edit'); if (e && e.back) { st.form = Object.assign(blankForm(), e.back);" in src,
-      'src.html：入力の 場所は 単勝5連勝の ページの 上（判定画面の 帯は なし）・ほかの タブで おわる・入力中は 判定の 保存を 書かない・「単勝5連勝に入れる」は Web版 だけ・予約したら 新しく・前の 版の 入力中は もどす')
+      'src.html：入力の 場所は 単勝5連勝のページの 上（判定画面の 帯は なし）・ほかの タブで おわる・入力中は 判定の 保存を 書かない・「単勝5連勝に入れる」は Web版 だけ・予約したら 新しく・前の 版の 入力中は もどす')
 check("('WIN5', '単勝5連勝', 69)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 69〈第4.255版：記録タブ ＋8〉・renderWin5 9）')
 check("pic('hp_w5edit.webp'" in note and 'hp_w5ban' not in note and "hp_w5edit: [716, 904]" in note and os.path.exists('help/img/hp_w5edit.webp') and not os.path.exists('help/img/hp_w5ban.webp')
       and list(Image.open('help/img/hp_w5edit.webp').size) == [716, 904] and "'hp_w5edit', '#w5Edit', '.w5banner', '#ocrRow'" in hart
-      and '予約すると、単勝5連勝は <b>新しく</b> なるよ' in note,
-      '使い方：hp_w5edit（単勝5連勝の ページの 入力の 欄：716×904）・前の hp_w5ban は 消した・予約すると 新しく')
+      and '予約すると、単勝5連勝は<b>新しく</b>なるよ' in note,
+      '使い方：hp_w5edit（単勝5連勝のページの 入力の 欄：716×904）・前の hp_w5ban は消した・予約すると 新しく')
 
 print('■ ③ トレーニングセンターの 当たり（コード）')
 check("grant: async (id, n, what, quiet) => {" in pui and "if (typeof quiet === 'function' ? quiet() : quiet) await saveQuiet(); else { await save(); paintAll(); }" in pui
       and 'function saveQuiet() {' in pui and 'function flushUI() { if (!uiLater || !W) return false; uiLater = false; emit(); paintAll(); return true; }' in pui
       and 'uiLater = false; emit(); paintAll();' in pui and "flush: flushUI," in pui and "if (W) { if (uiLater) { uiLater = false; emit(); } paintAll(); }" in pui
       and "if (!qPut) qPut = saving = saving.then(() => { qPut = null; return TL.putMeta(JSON.parse(JSON.stringify(W))); })" in pui,
-      'points_ui.js：当たりは 保存 だけ（quiet・saveQuiet：つづけて 当たっても 書くのは 1回に まとめる）・画面の 書き直しは 閉じた とき（flushUI）・ほかの 保存で 知らせる')
+      'points_ui.js：当たりは 保存 だけ（quiet・saveQuiet：つづけて当たっても 書くのは 1回に まとめる）・画面の 書き直しは 閉じたとき（flushUI）・ほかの 保存で 知らせる')
 check("const tcOpen = () => !!(ov && ov.classList.contains('on'));" in app and ", v, what, tcOpen).then(ptSoon).catch(() => { });" in app
       and "function ptSoon() { if (!ptT) ptT = setTimeout(() => { ptT = 0; ptSync(); }, 0); }" in app,
-      'tc_app.js：トレーニングセンターが 開いて いる 間の 当たりは quiet・右上の 合計は 自分で 読み直す（ptSoon）')
+      'tc_app.js：トレーニングセンターが 開いている間の 当たりは quiet・右上の 合計は 自分で 読み直す（ptSoon）')
 check("const tcBusy = () => !!document.querySelector('#tcOv.on') && performance.now() - tapAt < 6000;" in pwa and "if (now !== true && tcBusy()) { autoT = setTimeout(runAuto, 2000); return autoChain; }" in pwa
       and "document.addEventListener('tengel:tc', () => { if (autoT) scheduleAuto(800); });" in pwa and "clearTimeout(autoT); runAuto(true); }" in pwa,
-      'pwa_ui.js：トレーニングセンターで 遊んで いる 間（6秒）は 自動バックアップを 待つ・閉じたら すぐ・裏に 回す ときは いつも どおり すぐ')
-print('■ ④ 予約した 記録の お知らせの 時刻（コード）')
+      'pwa_ui.js：トレーニングセンターで 遊んでいる 間（6秒）は 自動バックアップを 待つ・閉じたらすぐ・裏に 回す ときはいつも どおり すぐ')
+print('■ ④ 予約した 記録の お知らせの時刻（コード）')
 check("function w5NtfHTML(date, start, ntf, rid) {" in src and "const k = rid ? 'w5RNtf' : 'w5Ntf';" in src and "function w5NtfChanged(save, el) {" in src
       and "if (!rec) { w.ntf = n; w5Save(); }" in src and "w5NtfHTML(b.date, (b.rsv && b.rsv.start) || '', b.rsv && b.rsv.ntf, b.id) : '';" in src and "<div class=\"row\">${buttons}</div>${ntf}" in src
       and "/^w5R?Ntf(T)?$/.test(t.id || '')" in src and "t.id === 'w5RNtfT') w5NtfChanged(false, t);" in src
-      and '予約した後は、下の<span class="ui alt">WIN5の記録</span>の<span class="ui">結果を入れる</span>で変えられるよ' in man and '予約した 後は、下の「<b>単勝5連勝の記録</b>」の「<b>結果を入れる</b>」で 変えられるよ' in note,
-      'src.html：予約した 記録の「結果を入れる」の 欄に お知らせの 時刻（w5RNtf：その 記録 だけ）・説明書と 使い方の 文')
+      and '予約した後は、下の<span class="ui alt">WIN5の記録</span>の<span class="ui">結果を入れる</span>で変えられるよ' in man and '予約した後は、下の「<b>単勝5連勝の記録</b>」の「<b>結果を入れる</b>」で変えられるよ' in note,
+      'src.html：予約した 記録の「結果を入れる」の 欄に お知らせの時刻（w5RNtf：その 記録 だけ）・説明書と 使い方の 文')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v254'); PORT = 8897; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -199,18 +199,18 @@ try:
           edit: (JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n, label: (document.querySelector('#w5Races [data-w5act=edit][data-i="1"]') || {}).textContent || '' })""")
         check(e1['tab'] == 'true' and not e1['judge'] and e1['ed'] and not e1['body'] and e1['col'] and e1['ban'] == '単勝5連勝の①レース目を入力中' and e1['r'] == '' and e1['btn'] == 2 and e1['edit'] == 1
               and e1['label'] == 'レースを入れる',
-              f'「レースを入れる」→ 単勝5連勝の ページの まま 上に 入力の 欄（判定と 同じ 欄・オッズ画像の 読み込み つき）・「{e1["ban"]}」・判定の 9R は 出ない（{e1}）')
+              f'「レースを入れる」→ 単勝5連勝のページの まま 上に入力の 欄（判定と同じ 欄・オッズ画像の読み込み つき）・「{e1["ban"]}」・判定の 9R は出ない（{e1}）')
         pg.screenshot(path=os.path.join(W, 't4', 'v254_w5edit.png'))
         fill_race(pg, *RACES[0])
         w1 = pg.evaluate("() => { const w = JSON.parse(localStorage.getItem('tengel.win5')); return { r: (w.races[0].form || {}).r, v: (w.races[0].form || {}).venue, form: JSON.parse(localStorage.getItem('tengel.form')).r, ban: document.querySelector('#w5Edit .w5banner b').textContent }; }")
         check(w1['r'] == '9' and w1['v'] == '東京' and w1['form'] == '9' and w1['ban'] == '単勝5連勝の①レース目を入力中（東京9R）' and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form'))") == f0,
-              f'入れた 内容は 単勝5連勝の ① に 入る（{w1["v"]}{w1["r"]}R）・判定の 入力（tengel.form）は かわらない・上の 帯の 字だけ かわる（{w1["ban"]}）')
+              f'入れた内容は 単勝5連勝の ① に入る（{w1["v"]}{w1["r"]}R）・判定の 入力（tengel.form）は かわらない・上の帯の 字だけ かわる（{w1["ban"]}）')
         for i in range(1, 5):
             pg.locator(f'#w5Edit [data-w5go="{i + 1}"]').click(); pg.wait_for_timeout(350)
             fill_race(pg, *RACES[i])
         w5 = pg.evaluate("JSON.parse(localStorage.getItem('tengel.win5'))")
         check([(x['form'] or {}).get('r') for x in w5['races']] == ['9', '10', '10', '11', '11'] and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form'))") == f0,
-              f'上の ①〜⑤で 切りかえて 5レース 入れる（{[(x["form"] or {}).get("venue", "") + str((x["form"] or {}).get("r", "")) for x in w5["races"]]}）・判定の 入力は そのまま')
+              f'上の ①〜⑤で 切りかえて 5レース 入れる（{[(x["form"] or {}).get("venue", "") + str((x["form"] or {}).get("r", "")) for x in w5["races"]]}）・判定の 入力はそのまま')
         # ほかの タブへ 行くと おわる（判定画面に 単勝5連勝の レースを 出さない）
         pg.evaluate("() => document.querySelector('.tabbar button[data-tab=judge]').click()"); pg.wait_for_timeout(400)
         j1 = pg.evaluate("""() => ({ r: document.querySelector('#fR').value, v: document.querySelector('#fVenue').value, ed: document.querySelector('#w5Edit').hidden, col: !!document.querySelector('#v-judge .judge-grid > .input-col'),
@@ -233,7 +233,7 @@ try:
           tab: document.querySelector('.tabbar button[data-tab=win5]').getAttribute('aria-selected'), r: document.querySelector('#fR').value, n: document.querySelectorAll('#w5Races .w5race[data-i]').length,
           label: (document.querySelector('#w5Races [data-w5act=edit][data-i="2"]') || {}).textContent || '' })""")
         check(lab == '単勝5連勝の③レース目を入力中（東京10R）' and e2 == {'ed': True, 'body': True, 'col': True, 'tab': 'true', 'r': '9', 'n': 5, 'label': 'レースを直す'},
-              f'③を 直す（「{lab}」）→ 下の「入力を終える」→ 単勝5連勝の 5レースに もどる（入力の 欄は 判定画面へ・判定の 入力は 9R）（{e2}）')
+              f'③を 直す（「{lab}」）→ 下の「入力を終える」→ 単勝5連勝の5レースに もどる（入力の 欄は 判定画面へ・判定の 入力は 9R）（{e2}）')
         # 予約すると 新しい 単勝5連勝
         pg.fill('#w5Budget', '3000'); pg.wait_for_timeout(400)
         ok_r = pg.locator('#w5ResCard [data-w5act=reserve]:not([disabled])').count() == 1
@@ -246,7 +246,7 @@ try:
               and '予約したよ' in rs['toast'] and '次の単勝5連勝を入れられるよ' in rs['toast'],
               f'「買い目を予約」→ 予約は 記録に 入って（{rs["n"]}こ・{rs["picks"]}頭）、単勝5連勝は 新しく（5レース 空・予算は そのまま）・「{rs["toast"][-40:]}」')
         # ---------------- ① トレーニングセンターの 看板 ----------------
-        print('■ ① 馬の 名前の 看板（アプリ）')
+        print('■ ① 馬の名前の看板（アプリ）')
         if not HAVE_TC:
             print('  ⚠️ トレーニングセンターの 絵が ない → 見ない')
         else:
@@ -257,7 +257,7 @@ try:
             exp = [s1['st'][0] + HS['x'] * k, s1['st'][1] + HS['y'] * k, HS['w'] * k, HS['h'] * k]
             check(ok and s1['txt'] == 'テンゲルのお馬さん' and s1['f'] == s1['field'] and s1['f'] in ('morning', 'evening', 'night') and s1['on'] and not s1['old'] and abs(s1['z'] - 1) < 1e-9
                   and all(abs(s1['r'][i] - exp[i]) < 1.2 for i in range(4)) and '「テンゲルのお馬さん」' in s1['aria'] and 160 <= s1['tw'] <= 640,
-                  f'看板：「{s1["txt"]}」（{s1["f"]} の 色・幅 {s1["tw"]}px の 絵）・押す 所は 看板の 場所（{[round(v) for v in s1["r"]]}）・頭の 上の 名前は ない')
+                  f'看板：「{s1["txt"]}」（{s1["f"]} の 色・幅 {s1["tw"]}px の絵）・押す 所は 看板の 場所（{[round(v) for v in s1["r"]]}）・頭の 上の 名前は ない')
             # 画面に 描けて いる（看板の 所が フィールドの 絵と ちがう・看板の 絵に 近い）。馬は 左下に 止めて おく（看板に 重ならない）
             pg.evaluate("() => { const B = TCCare._hb[1]; B.careHold = true; B.forcedWalk = false; B.x = 330; B.y = 1150; B.vx = 0; B.vy = 0; }"); pg.wait_for_timeout(700)
             shot = np.asarray(Image.open(io.BytesIO(pg.screenshot(clip={'x': exp[0], 'y': exp[1], 'width': exp[2], 'height': exp[3]}))).convert('RGB')).astype(int)
@@ -266,7 +266,7 @@ try:
             sg_img = Image.open(os.path.join(TCA, f'tc_hsign_{s1["f"]}.webp')).convert('RGBA').resize((shot.shape[1], shot.shape[0]))
             sga = np.asarray(sg_img).astype(int); mask = sga[..., 3] > 250
             near = float(np.abs(shot[mask][:, :3] - sga[mask][:, :3]).mean())
-            check(diff > 25 and near < 40, f'GL に 看板が 描けて いる（フィールドの 絵との ちがい {diff:.1f}・看板の 絵との ちがい {near:.1f}：字の 所と 馬を のぞけば 近い）')
+            check(diff > 25 and near < 40, f'GL に 看板が 描けている（フィールドの 絵との ちがい {diff:.1f}・看板の 絵との ちがい {near:.1f}：字の 所と 馬を のぞけば 近い）')
             pg.screenshot(path=os.path.join(W, 't4', 'v254_tc_sign.png'))
             pg.evaluate("() => { const B = TCCare._hb[1]; B.careHold = false; }")
             # 行の 分け方
@@ -285,7 +285,7 @@ try:
             before = np.asarray(Image.open(io.BytesIO(pg.screenshot(clip={'x': exp[0], 'y': exp[1], 'width': exp[2], 'height': exp[3]}))).convert('RGB')).astype(int)
             pg.locator('#tcOv .tchs').click(); pg.wait_for_timeout(450)
             dlg = pg.evaluate("() => { const d = document.querySelector('#tcnmd'); return d && d.classList.contains('on') ? { head: d.querySelector('.nhb').textContent, hint: d.querySelector('.nhint').textContent } : null; }")
-            check(dlg and dlg['head'] == '🐴 馬の名前' and '厩舎の 右の 看板に 書く 名前' in dlg['hint'], f'看板を 押すと 馬の 名前の 窓（{dlg}）')
+            check(dlg and dlg['head'] == '🐴 馬の名前' and '厩舎の右の看板に書く名前' in dlg['hint'], f'看板を 押すと 馬の名前の 窓（{dlg}）')
             pg.fill('#tcnmd .nin', 'マヤマヤ号'); pg.locator('#tcnmd [data-nm=ok]').click(); pg.wait_for_timeout(700)
             s2 = pg.evaluate(SG)
             after = np.asarray(Image.open(io.BytesIO(pg.screenshot(clip={'x': exp[0], 'y': exp[1], 'width': exp[2], 'height': exp[3]}))).convert('RGB')).astype(int)
@@ -296,7 +296,7 @@ try:
             pg.evaluate("() => TCCare.press(TCCare.S.lastT, 'call')"); pg.wait_for_timeout(200)
             s3 = pg.evaluate(SG)
             pg.mouse.click(exp[0] + exp[2] / 2, exp[1] + exp[3] / 2); pg.wait_for_timeout(350)
-            check(not s3['on'] and not pg.evaluate("document.querySelector('#tcnmd').classList.contains('on')") and s3['txt'] == 'マヤマヤ号', '「呼ぶ」の 間は 看板を 押しても 窓は 出ない（看板は 出て いる）')
+            check(not s3['on'] and not pg.evaluate("document.querySelector('#tcnmd').classList.contains('on')") and s3['txt'] == 'マヤマヤ号', '「呼ぶ」の 間は 看板を 押しても 窓は 出ない（看板は 出ている）')
             okf = wait_for(pg, "() => TCApp.horse.can()", 20000); pg.wait_for_timeout(200)
             check(okf and pg.evaluate(SG)['on'], '呼ぶが おわると また 押せる')
             # 奥行き：馬が 看板の 足もとより 奥 → 看板が 手前（板の まん中は 看板の 色）／手前 → 馬が 看板の 前
@@ -313,7 +313,7 @@ try:
                 pg.evaluate("([k]) => TCApp._t.startVisit(k)", [kind])
                 okv = wait_for(pg, "([k, f]) => TCApp.state.visit && TCApp.state.visit.kind === k && (TCApp.horse.sign.key() || '').startsWith(f + '|')", 120000, [kind, fn]); pg.wait_for_timeout(800)
                 sv = pg.evaluate(SG)
-                check(okv and sv['f'] == fn and sv['txt'] == nm and not sv['on'], f'{nm}が 来ると 看板は {fn} の 色で「{sv["txt"]}」（押せない）')
+                check(okv and sv['f'] == fn and sv['txt'] == nm and not sv['on'], f'{nm}が来ると 看板は {fn} の色で「{sv["txt"]}」（押せない）')
                 pg.screenshot(path=os.path.join(W, 't4', f'v254_tc_sign_{fn}.png'))
             pg.evaluate("() => TCApp._t.endVisit()")
             okv = wait_for(pg, "() => !TCApp.state.visit && TCApp.horse.can() && !/^(divine|abyss)/.test(TCApp.horse.sign.key() || '')", 120000); s4 = pg.evaluate(SG)
@@ -334,7 +334,7 @@ try:
             }""")
             okp = wait_for(pg, "(v) => TCCare.S.ptShow === v", 8000, r['t1'])
             check(r['open'] and r['t1'] == r['t0'] + 400 and r['n'] == 2 and r['wev'] == 0 and r['box'] and r['mut'] == 0 and r['p1'] == r['p0'] and okp,
-                  f'当たり 2回（100P・300P）：台帳に 2行・合計 {r["t0"]:,} → {r["t1"]:,}P／下に かくれて いる 画面は 書き直さない（知らせ {r["wev"]}回・ミッションの 欄の 書き直し {r["mut"]}）・右上の 合計は すぐ {r["t1"]:,}P')
+                  f'当たり 2回（100P・300P）：台帳に 2行・合計 {r["t0"]:,} → {r["t1"]:,}P／下に かくれている 画面は 書き直さない（知らせ {r["wev"]}回・ミッションの 欄の 書き直し {r["mut"]}）・右上の 合計は すぐ {r["t1"]:,}P')
             # 自動バックアップ：遊んで いる 間は 書かない → 手が 止まったら 書く
             pg.evaluate(TAP); n0 = len(BK); pg.evaluate("() => TCApp._t.onPrize({ k: 'pt', v: 100 })")
             for _ in range(6): pg.wait_for_timeout(1000); pg.evaluate(TAP)
@@ -343,7 +343,7 @@ try:
                 if len(BK) > n1: break
                 pg.wait_for_timeout(250)
             dt = (BK[n1] - t_stop) if len(BK) > n1 else None
-            check(n1 == n0 and dt is not None and 5.0 <= dt <= 10.5, f'自動バックアップ：さわって いる 6秒の 間は 書かない（{n1 - n0}回）→ 手を 止めて {dt if dt is None else round(dt, 1)}秒 で 書く')
+            check(n1 == n0 and dt is not None and 5.0 <= dt <= 10.5, f'自動バックアップ：さわっている 6秒の 間は 書かない（{n1 - n0}回）→ 手を 止めて {dt if dt is None else round(dt, 1)}秒 で 書く')
             # 閉じると：下の 画面を 1回 書き直す・待って いた 自動バックアップも すぐ
             pg.evaluate(TAP); pg.evaluate("() => TCApp._t.onPrize({ k: 'pt', v: 100 })"); pg.wait_for_timeout(2600); pg.evaluate(TAP)
             n2 = len(BK); w0 = pg.evaluate('window.__wev'); t_cl = time.time()
@@ -353,10 +353,10 @@ try:
                 if len(BK) > n2: break
                 pg.wait_for_timeout(200)
             dtc = (BK[n2] - t_cl) if len(BK) > n2 else None
-            check(w1 - w0 == 1 and f'{tot:,}' in pill and dtc is not None and dtc <= 3.0, f'閉じると 知らせ 1回・上の 帯は {tot:,}P（{pill.strip()[:30]!r}）・待って いた 自動バックアップも {dtc if dtc is None else round(dtc, 1)}秒で')
+            check(w1 - w0 == 1 and f'{tot:,}' in pill and dtc is not None and dtc <= 3.0, f'閉じると 知らせ 1回・上の 帯は {tot:,}P（{pill.strip()[:30]!r}）・待っていた 自動バックアップも {dtc if dtc is None else round(dtc, 1)}秒で')
             # 台帳が 長い（3000行）とき：当たり 1回で 止まる 時間（quiet）と 前の 書き方（画面も 書き直す）
             tm = pg.evaluate("""async (n) => { await TengelWallet.ready; const s = TengelWallet.snapshot(), base = Date.now() - (n + 10) * 90000, ev = [];
-              for (let i = 0; i < n; i++) { const at = new Date(base + i * 90000).toISOString(); ev.push({ id: 'tc-seed-' + i.toString(36), kind: 'mission', bucket: 'free', amount: 100, at, what: 'トレーニングセンターの お世話' });
+              for (let i = 0; i < n; i++) { const at = new Date(base + i * 90000).toISOString(); ev.push({ id: 'tc-seed-' + i.toString(36), kind: 'mission', bucket: 'free', amount: 100, at, what: 'トレーニングセンターのお世話' });
                 if (i % 40 === 39) ev.push({ id: 'spend-x-' + at.slice(0, 10) + '-' + i, kind: 'spend', bucket: '', amount: -3900, at, use: { paid_sub: 0, paid_pack: 0, free: 3900 }, what: ['read'], device: 'x' }); }
               s.events = s.events.concat(ev); await TengelWallet.restore(s);
               const blk = async (quiet, id) => { const t0 = performance.now(), p = TengelWallet.grant(id, 100, 'テスト', quiet); await new Promise(r => setTimeout(r, 0)); const t1 = performance.now(); await p; await new Promise(r => setTimeout(r, 60)); return t1 - t0; };

@@ -28,13 +28,13 @@ check("for (const b of w5rows) grp(b.date).w5.push(b);" in src and "${bs.length 
 check("const w5p = w5Pending();" in src and "結果待ち ${res.length + w5p.length}件" in src and "${w5p.map(w5RecRow).join('')}" in src, 'rsvTopHTML：予約中の 単勝5連勝も「予約レース」（結果待ちの 数にも）')
 check("$('#ymRec').innerHTML = ymHTML(true);" in src and 'function ymHTML(w5) {' in src and "w5 && W5R() ? [...st.win5.values()] : []" in src, '年・月：記録タブは 単勝5連勝の 月にも しるし（実測・回収は 今まで どおり）')
 check("if (bx) w5OpenResult(bx.dataset.w5rid);" in src and "if (!W5R()) return rows;" in src and '.map(w5ExportRow)).sort((a, b) => a[0].localeCompare(b[0]));' in src,
-      '押すと 単勝5連勝の ページの その 記録・書き出しにも（日付の 順）')
+      '押すと 単勝5連勝のページの その 記録・書き出しにも（日付の 順）')
 check('const list = betsInYM(), A = betAgg(list), decided = A.hit + A.miss;' in src, '実測・回収（renderMoney）は 今まで どおり（単勝5連勝を 入れない）')
 check('WIN5の記録は、記録タブにも日付ごとに並ぶよ（予約中は「予約レース」）。実測・回収（テンゲルの回収率）には混ぜないよ。' in man and '結果を保存したレース（WIN5も）が日付ごとに並ぶよ' in man
       and 'WIN5の記録も、日付ごとに一緒に並ぶよ（日の合計・月のまとめにも入るよ。押すとWIN5タブのその記録が開くよ）' in man and 'WIN5の記録はWIN5タブにあるよ' not in man
-      and '記録は <b>記録タブ</b>にも 日付ごとに 並ぶよ（予約中は「予約レース」・日の 合計にも 入るよ）' in note and 'WIN5の記録は、記録タブにも日付ごとに並ぶよ</li>' in src,
-      '説明書・使い方（！）・単勝5連勝の ページの 使い方に 1行')
-check("('WIN5', '単勝5連勝', 69)" in tgt, 'app_target.py：WIN5 → 単勝5連勝 の 数（61 → 69：記録タブの 行・見出し・まとめ・書き出し・使い方）')
+      and '記録は<b>記録タブ</b>にも日付ごとに並ぶよ（予約中は「予約レース」・日の合計にも入るよ）' in note and 'WIN5の記録は、記録タブにも日付ごとに並ぶよ</li>' in src,
+      '説明書・使い方（！）・単勝5連勝のページの 使い方に 1行')
+check("('WIN5', '単勝5連勝', 69)" in tgt, 'app_target.py：WIN5 → 単勝5連勝 の数（61 → 69：記録タブの 行・見出し・まとめ・書き出し・使い方）')
 
 print('■ ② 南関東の 公式アプリの 三連単（コード）')
 check("var SEC_RE = /単勝|複勝|枠複|枠連|枠単|馬複|馬連|馬単|ワイド|[3三]連複|[3三]連単/g;" in ocr and 'function secs(rs)' in ocr and 'function triLoose(tk)' in ocr
@@ -59,7 +59,7 @@ nok = r.stdout.count('✅'); nng = r.stdout.count('❌')
 check(r.returncode == 0 and nng == 0 and '三連単（矢印が 字に ならない）→ 1位 10-2-1/48.4' in r.stdout and '三連複の 表の 下に 三連単 → 三連単の 表 だけ' in r.stdout,
       f'test_ocr_local.js：{nok} OK・{nng} NG（南関東の 公式アプリの 三連単・矢印の 字・枠線・三連複の 表）')
 
-print('■ アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v255'); PORT = 8899; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -157,7 +157,7 @@ try:
         g30 = G.get(k30, {}); w30 = [x for x in g30.get('rows', []) if x['w5']]
         check(g30.get('h') == f'{k30} 単勝5連勝 1回・的中0・−24,300円' and len(w30) == 1 and w30[0]['w5'] == W1['id'] and '単勝5連勝' in w30[0]['t'] and '243点' in w30[0]['t']
               and '①東京7R ×' in w30[0]['t'] and '④東京4R ○' in w30[0]['t'] and '不的中' in w30[0]['t'] and '24,300→0' in w30[0]['t'] and 'WIN5' not in json.dumps(r1, ensure_ascii=False),
-              f'11/30：単勝5連勝 だけの 日 → 見出し「{g30.get("h")}」・行「{w30[0]["t"] if w30 else None}」')
+              f'11/30：単勝5連勝だけの 日 → 見出し「{g30.get("h")}」・行「{w30[0]["t"] if w30 else None}」')
         # 11/29：ふつうの レース 2つ ＋ 単勝5連勝（的中 800 → 12,500）
         h0 = g0.get(k29, {}).get('h', ''); m0 = re.search(r'購入(\d+)走・的中(\d+)・([+−±])([\d,]+)円', h0)
         n0, hit0, bal0 = (int(m0.group(1)), int(m0.group(2)), (-1 if m0.group(3) == '−' else 1) * int(m0.group(4).replace(',', ''))) if m0 else (None, None, None)
@@ -172,13 +172,13 @@ try:
               f'未購入（11/27）→ その 日の 欄に 未購入（金額なし：{g27.get("h")}）')
         s0 = r0['sum']; tot_s, tot_p = 6600 + 24300 + 800, 1500 + 0 + 12500
         want_sum = f'{s0}／単勝5連勝 2回（的中1・不的中1）・未購入1回 購入25,100円 → 回収12,500円（−12,600円）'      # 画面の 字は 空白を 1つに して 読む
-        check(r1['sum'].startswith(want_sum) and '／合計 購入' in r1['sum'] and r1['sum'].endswith('円）'), f'月の まとめ：「{r1["sum"]}」')
-        mt = re.search(r'合計 購入([\d,]+)円 → 回収([\d,]+)円（([+−±])([\d,]+)円）', r1['sum']); ms = re.search(r'購入([\d,]+)円 → 回収([\d,]+)円', s0)
+        check(r1['sum'].startswith(want_sum) and '／合計購入' in r1['sum'] and r1['sum'].endswith('円）'), f'月の まとめ：「{r1["sum"]}」')
+        mt = re.search(r'合計購入([\d,]+)円 → 回収([\d,]+)円（([+−±])([\d,]+)円）', r1['sum']); ms = re.search(r'購入([\d,]+)円 → 回収([\d,]+)円', s0)
         if mt and ms:
             a_s, a_p = int(ms.group(1).replace(',', '')) + 25100, int(ms.group(2).replace(',', '')) + 12500
             check(int(mt.group(1).replace(',', '')) == a_s and int(mt.group(2).replace(',', '')) == a_p, f'合計 ＝ ふつうの レース ＋ 単勝5連勝（購入 {a_s:,}・回収 {a_p:,}）')
         else: check(False, '合計の 字が 読めない')
-        check(10 in r1['has'] and 11 in r1['has'] and r1['sw'] <= r1['iw'], f'月の しるし：10月（単勝5連勝 だけ）にも（{r1["has"]}）・横に はみ出さない（{r1["sw"]}/{r1["iw"]}）')
+        check(10 in r1['has'] and 11 in r1['has'] and r1['sw'] <= r1['iw'], f'月の しるし：10月（単勝5連勝だけ）にも（{r1["has"]}）・横に はみ出さない（{r1["sw"]}/{r1["iw"]}）')
         # 絞り込み
         F = {}
         for f in ('hit', 'miss', 'other', 'mem', 'wait'):
@@ -188,7 +188,7 @@ try:
         # 10月
         ym(pg, 10); r10 = pg.evaluate(RECS)
         check(r10['sum'] == '10月：単勝5連勝 1回（的中0・不的中1） 購入300円 → 回収0円（−300円）' and [x['w5'] for g in r10['groups'] for x in g['rows']] == [W4['id']],
-              f'10月：単勝5連勝 だけの 月（{r10["sum"]}）')
+              f'10月：単勝5連勝だけの 月（{r10["sum"]}）')
         ym(pg, 11)
         # 書き出し
         pg.evaluate("() => document.querySelector('#recExportBtn').click()"); pg.wait_for_timeout(400)
@@ -206,7 +206,7 @@ try:
         pg.evaluate(f"() => document.querySelector('#recList .lrow[data-w5rid=\"{W1['id']}\"] .lmain').click()"); pg.wait_for_timeout(700)
         o1 = pg.evaluate(f"""() => ({{ tab: document.querySelector('.tabbar button[data-tab=win5]').getAttribute('aria-selected'), open: !!document.querySelector('#w5ListCard .w5rec.open[data-id="{W1['id']}"]'),
           form: !!document.querySelector('#w5ListCard .w5rec.open[data-id="{W1['id']}"] + .w5f, #w5ListCard .w5f[data-id="{W1['id']}"]') }})""")
-        check(o1['tab'] == 'true' and o1['open'] and o1['form'], f'記録タブの 単勝5連勝の 行を 押す → 単勝5連勝の ページの その 記録が 開く（{o1}）')
+        check(o1['tab'] == 'true' and o1['open'] and o1['form'], f'記録タブの 単勝5連勝の 行を 押す → 単勝5連勝のページの その 記録が 開く（{o1}）')
         tab(pg, 'rec'); pg.evaluate(f"() => document.querySelector('#recList .lrow[data-w5rid=\"{W3['id']}\"] .lmain').click()"); pg.wait_for_timeout(700)
         o3 = pg.evaluate(f"""() => ({{ tab: document.querySelector('.tabbar button[data-tab=win5]').getAttribute('aria-selected'), res: !!document.querySelector('#w5ListCard .w5f[data-id="{W3['id']}"][data-mode=result]') }})""")
         check(o3['tab'] == 'true' and o3['res'], f'予約レースの 単勝5連勝 → 結果の 欄（{o3}）')
@@ -215,7 +215,7 @@ try:
         pg.evaluate("(d) => TengelLocal.putBets([d])", W3d); pg.wait_for_timeout(800); tab(pg, 'rec'); ym(pg, 11)
         r2 = pg.evaluate(RECS); G2 = {g['h'].split(' ')[0]: g for g in r2['groups']}
         check(not r2['topRows'] and k28 in G2 and [x['w5'] for x in G2[k28]['rows']] == [W3['id']] and G2[k28]['h'] == f'{k28} 単勝5連勝 1回・的中0・−1,200円',
-              f'結果を 決めた → 予約レースから 11/28 の 欄へ（{G2.get(k28, {}).get("h")}）')
+              f'結果を決めた → 予約レースから11/28 の欄へ（{G2.get(k28, {}).get("h")}）')
         # 狭い 画面
         pg.set_viewport_size({'width': 320, 'height': 700}); pg.wait_for_timeout(300); rn = pg.evaluate(RECS)
         check(rn['sw'] <= rn['iw'], f'幅 320：横に はみ出さない（{rn["sw"]}/{rn["iw"]}）')
@@ -246,7 +246,7 @@ try:
         LA = [l for l in LV if l['text'] != '2' or l['x'] < 0.15]       # 順位 以外の「2」（黒い 四角）を ぜんぶ 読めなかった ことに する（頭数も わからない）
         o4 = pg.evaluate(SJ, [['n_spat_tri'], [LA]])
         check((o4['box'] or {}).get('why') == 'n' and (o4['box'] or {}).get('set') == 0,
-              f'頭数が わからず「2」の 色の 四角も ない → 15頭 までか わからない ので 直さない（{o4["box"]}・1位 {o4["s1"]}）')
+              f'頭数が わからず「2」の 色の 四角も ない → 15頭 までか わからないので 直さない（{o4["box"]}・1位 {o4["s1"]}）')
         # 縦に 長い 画像（1170×3879）は 小さく しないで 読む（GitHub の Mac run 236：784×2600 に 小さく したら 三連単の 色の 四角の 数字を 3つ 読まなかった）。
         #   ふつうの スクショは そのまま・大きい 写真（4032×3024）は 今まで どおり 長い 辺 2600
         SZ = """async () => { const T = window.TengelNative, orig = T.readText, got = [];
@@ -264,7 +264,7 @@ try:
         check(sz == [[1170, 3879], [1170, 2532], [2600, 1950]], f'読む 画像の 大きさ：縦に 長い 画像（1170×3879）は 小さく しない・ふつうの スクショは そのまま・大きい 写真は 長い 辺 2600（{sz}）')
         check("function ocrScale(w, h) { var L = Math.max(w, h), S = Math.min(w, h); return Math.min(1, Math.max(2600 / L, Math.min(1600 / S, 4000 / L))); }" in shim
               and 'return toJpeg(f, ocrScale, 0.92);' in shim and "var k = typeof max === 'function' ? max(w, h) : Math.min(1, (max || 2000) / Math.max(w, h))" in shim,
-              'pwa_shim.js：ocrScale（はば 1600・高さ 4000 までは 元の 大きさ）・Web版の 読み取り（toJpeg(f)：長い 辺 2000）は かわらない')
+              'pwa_shim.js：ocrScale（はば 1600・高さ 4000までは 元の 大きさ）・Web版の 読み取り（toJpeg(f)：長い 辺 2000）は かわらない')
         # 画面：「読めなかった：3連単5位の組番」
         tab(pg, 'judge'); pg.wait_for_timeout(400)
         pg.evaluate("(L) => { window.__ocrLines = [L]; window.__ocrRe = []; window.__ocrCrop = null; document.getElementById('ocrMsg').textContent = ''; }", L16)

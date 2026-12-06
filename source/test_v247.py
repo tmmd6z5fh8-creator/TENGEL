@@ -30,7 +30,7 @@ check("締\\s*め?\\s*切(?!\\s*り?\\s*(?:前|直前|直後|後|以\\s*[降後]
 print('■ ② ほかの 端末の 時計（ocr_local.js）')
 check("function clocky(t) {" in oc and "if (!jp) return true;" in oc      # 第4.248版：アイコンの 読みまちがいも 時計（test_v248）
       and "it.yc < 0.045 || (it.yc > 0.955 && ((it.x >= 0.75 && it.w <= 0.25) ||" in oc,
-      '上の はしの 時計（アイコン・午前／午後 つきも）・下の はしの パソコンの 時計（右の はしか 日付つき）')
+      '上の はしの 時計（アイコン・午前／午後 つきも）・下の はしの パソコンの時計（右の はしか 日付つき）')
 print('■ ① ② の ふるまい（node：まさちゃんの スクショと 同じ 形の 字）')
 JS = r'''
 const O = require('./ocr_local.js');
@@ -50,21 +50,21 @@ try: o = json.loads(r.stdout.strip().split('\n')[-1])
 except Exception: o = {}
 check(o.get('d3') == [None, False, '15:40', '東京', 12, '2026-11-29'], f'まさちゃんの スクショと 同じ 形（出馬表〈発走15:40〉＋ オッズ〈15:33現在・下に 注意書き〉・上に 時計 15:34）→ 締切済みに しない・発走 15:40（{o.get("d3")}）')
 check(o.get('fin') == '最終オッズ', f'締切の あと：見出しが「最終オッズ」→ 締切済み（{o.get("fin")}）')
-check(o.get('a') == [None, None] and o.get('pc') == [None, None], f'Android の 時計（アイコンつき）・パソコンの タスクバーの 時計 → 発走に しない・注意書きでは 締切済みに しない（{o.get("a")}・{o.get("pc")}）')
+check(o.get('a') == [None, None] and o.get('pc') == [None, None], f'Android の時計（アイコンつき）・パソコンの タスクバーの 時計 → 発走に しない・注意書きでは 締切済みに しない（{o.get("a")}・{o.get("pc")}）')
 r2 = subprocess.run(['node', 'test_ocr_local.js'], capture_output=True, text=True, cwd=W)
 tail = (r2.stdout.strip().split('\n') or [''])[-1]
-check(r2.returncode == 0 and tail.startswith('FAILS 0') and r2.stdout.count('✅') >= 200, f'画像の 読み取りの テスト（test_ocr_local.js：{r2.stdout.count("✅")}こ・{tail[:40]}）')
-print('■ ③ 架空の オッズの 画面・GitHub の Mac')
+check(r2.returncode == 0 and tail.startswith('FAILS 0') and r2.stdout.count('✅') >= 200, f'画像の読み取りの テスト（test_ocr_local.js：{r2.stdout.count("✅")}こ・{tail[:40]}）')
+print('■ ③ 架空の オッズの画面・GitHub の Mac')
 D = os.path.join(W, 'testdata', 'ocr'); C = os.path.join(W, 'ios', 'ci', 'ocr'); J = ['j_odds', 'j_odds_a', 'j_odds_pc', 'j_odds_fin']
 mm = open(os.path.join(D, 'make_mock.py'), encoding='utf8').read()
 check(all(os.path.isfile(os.path.join(D, n + '.jpg')) and os.path.isfile(os.path.join(D, n + '.json')) and os.path.isfile(os.path.join(C, n + '.jpg'))
           and open(os.path.join(D, n + '.jpg'), 'rb').read() == open(os.path.join(C, n + '.jpg'), 'rb').read() for n in J)
       and 'def page_j(' in mm and "VIEW = {'j_odds_a': (412, 915, 2.625), 'j_odds_pc': (1280, 800, 1)}" in mm and '発売締切直後に表示される最終オッズは、その後に競走除外が発生した場合、変動します。' in mm,
-      '架空の オッズの 画面 4つ（iPhone・Android・パソコン・締切の あと：make_mock.py の page_j）・ci/ocr の 画像は testdata と 同じ')
+      '架空の オッズの画面 4つ（iPhone・Android・パソコン・締切の あと：make_mock.pyの page_j）・ci/ocr の画像は testdata と同じ')
 sj = open('ios/ci/selftest.js', encoding='utf8').read(); rs = open('ios/ci/run.sh', encoding='utf8').read()
 check("await step(R, 'ocrodds', async function () {" in sj and "list = ['j_odds', 'j_odds_a', 'j_odds_pc', 'j_odds_fin']" in sj and "ODDSPY='" in rs
       and 'say "   ocr odds note: $(python3 -c "$ODDSPY" "$OUT/iphone-report-1.json" 2>&1)"' in rs and 'want = {"j_odds": None, "j_odds_a": None, "j_odds_pc": None, "j_odds_fin": "最終オッズ"}' in rs,
-      'GitHub の Mac：本物の Vision で 4つ 読む（selftest.js の ocrodds）→ 注意書きでは 締切済みに しない・時計を 発走に しない・「最終オッズ」は 締切済み（run.sh の ODDSPY）')
+      'GitHub の Mac：本物の Vision で4つ 読む（selftest.js の ocrodds）→ 注意書きでは 締切済みに しない・時計を 発走に しない・「最終オッズ」は 締切済み（run.sh の ODDSPY）')
 print('■ ④ 時刻での 締切（src.html の closedOf）は 前と 同じ')
 src = open('src.html', encoding='utf8').read()
 co = src[src.index('function closedOf(f, d) {'):src.index('const closedWhy')]
@@ -73,7 +73,7 @@ check("const now = new Date(), today = todayJST();" in co and ("return now.getTi
       and "if (d && d.closed) return { by: 'kw', word: String(d.closed).slice(0, 12), id, at: now.toISOString() };" in co,
       '読み込んだ ときの 時刻（端末の 時計）と 発走を くらべる（スクショの 時計では 決めない）・画面の 言葉で 決める しくみも 前と 同じ')
 
-print('■ ⑤ アプリで 読む（App Store版を localhost で アプリ版として 開く・Vision の かわりに 読めた 文字を わたす：test_native.py の FAKE）')
+print('■ ⑤ アプリで 読む（App Store版を localhost でアプリ版として 開く・Vision の かわりに 読めた 文字を わたす：test_native.pyの FAKE）')
 #   ページの いまは 2026/11/29 15:35（日本）＝ まさちゃんの スクショの すぐ あと（発走 15:40 の 前）。1枚目＝架空の 出馬表（g_card_t を 11/29 東京12R 発走15:40 に）・2枚目＝オッズの 画面（j_odds…）
 import shutil, time
 from playwright.sync_api import sync_playwright
@@ -91,7 +91,7 @@ ld = lambda n: json.load(open(os.path.join(D, n + '.json'), encoding='utf-8'))['
 
 
 def card(start='15:40'):
-    """1枚目：架空の 出馬表（g_card_t：東京 12R）の 見出しを 11/29・発走を 15:40 に"""
+    """1枚目：架空の 出馬表（g_card_t：東京 12R）の 見出しを 11/29・発走を 15:40に"""
     out = []
     for ln in ld('g_card_t'):
         t = ln['text']
@@ -147,19 +147,19 @@ try:
         check(pg.evaluate("() => new Date().toISOString()").startswith('2026-11-29T06:35'), 'ページの いまは 2026/11/29 15:35（日本）')
         c1 = read(pg, [card(), ld('j_odds'), TRI])
         check(c1['date'] == '2026-11-29' and c1['start'] == '15:40' and c1['r'] == '12' and ok_open(c1),
-              f'⑤ 出馬表（発走 15:40）＋ オッズ（下に 注意書き）を 15:35 に 読む → 締切済みに しない・「買い目を予約」が 出る（{c1["closed"]}・{c1["date"]} {c1["start"]} {c1["r"]}R）')
+              f'⑤ 出馬表（発走 15:40）＋ オッズ（下に 注意書き）を15:35に 読む → 締切済みに しない・「買い目を予約」が出る（{c1["closed"]}・{c1["date"]} {c1["start"]} {c1["r"]}R）')
         c2 = read(pg, [card(), ld('j_odds_a')])
-        check(c2['start'] == '15:40' and ok_open(c2), f'⑤ Android の オッズの 画面（上に「15:34 ✉ ⊙」）でも 締切済みに しない・発走は 出馬表の 15:40（{c2["closed"]}・{c2["start"]}）')
+        check(c2['start'] == '15:40' and ok_open(c2), f'⑤ Androidの オッズの画面（上に「15:34 ✉ ⊙」）でも 締切済みに しない・発走は 出馬表の 15:40（{c2["closed"]}・{c2["start"]}）')
         c3 = read(pg, [ld('j_odds_pc')])
         check(c3['r'] == '12' and c3['closed'] is None and '締切済み' not in c3['msg'] and c3['start'] in ('', '15:40'),
-              f'⑤ パソコンの オッズの 画面 だけ（下の タスクバーに「15:34」）→ 締切済みに しない・時計を 発走に しない（{c3["closed"]}・発走「{c3["start"]}」）')
+              f'⑤ パソコンの オッズの画面 だけ（下の タスクバーに「15:34」）→ 締切済みに しない・時計を 発走に しない（{c3["closed"]}・発走「{c3["start"]}」）')
         c4 = read(pg, [card(), ld('j_odds_fin')])
         check(bool(c4['closed']) and c4['closed'].get('by') == 'kw' and '最終オッズ' in (c4['closed'].get('word') or '') and '締切済みのレース' in c4['msg'] and c4['reserve'] == 0,
-              f'⑤ 締切の あとの オッズの 画面（見出し「最終オッズ」）→ 締切済み（前と 同じ：{c4["closed"] and c4["closed"].get("word")}）')
+              f'⑤ 締切の あとの オッズの画面（見出し「最終オッズ」）→ 締切済み（前と 同じ：{c4["closed"] and c4["closed"].get("word")}）')
         pg2 = page_at(15, 41)
         c5 = read(pg2, [card(), ld('j_odds'), TRI])
-        check(bool(c5['closed']) and c5['closed'].get('by') == 'time' and c5['closed'].get('start') == '15:40' and re.search(r'発走 15:40 を(?:す|過)ぎている', c5['msg']),
-              f'⑤ 発走 15:40 を すぎた 15:41 に 読む → 締切済み（時刻：前と 同じ・{c5["closed"] and c5["closed"].get("by")}・{c5["closed"] and c5["closed"].get("start")}）')
+        check(bool(c5['closed']) and c5['closed'].get('by') == 'time' and c5['closed'].get('start') == '15:40' and re.search(r'発走 15:40 ?を(?:す|過)ぎている', c5['msg']),
+              f'⑤ 発走 15:40を すぎた 15:41に 読む → 締切済み（時刻：前と 同じ・{c5["closed"] and c5["closed"].get("by")}・{c5["closed"] and c5["closed"].get("start")}）')
         b.close()
 finally:
     srv.terminate(); shutil.rmtree(SRV, ignore_errors=True)

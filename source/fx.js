@@ -254,7 +254,7 @@
   function boardHTML(kind, spec, supers, bigs, rows, trig, th) {
     const k = BOARD_OF[kind] || kind;
     const w5 = spec && Array.isArray(spec.w5);      // 第4.251版：単勝5連勝
-    const sub = w5 ? '単勝5連勝の 5レースの結果' : `${esc(spec && spec.r != null ? spec.r : '')}R の券種ごとの結果`;
+    const sub = w5 ? '単勝5連勝の5レースの結果' : `${esc(spec && spec.r != null ? spec.r : '')}Rの券種ごとの結果`;
     const rib = w5 ? w5Ribbon(kind, spec) : ribbonHTML(kind, spec, supers, bigs, trig);
     const ks = th === undefined ? KS() : th, tid = ks ? ks.tid : 'default', orn = ks ? ks.orn : A.board.orn;   // ボードはそのテーマの形（16.4）。CSS は kisekae.js が入れる
     return `<div class="rb ${k} t-${tid}"><div class="hd"><div class="bh${kind === 'miss' ? '' : ' logo'}">${titleHTML(kind)}</div><div class="bsub">${sub}</div>${rib}</div><div class="card">${orn}<ul class="brows">${rows}</ul></div></div>`;

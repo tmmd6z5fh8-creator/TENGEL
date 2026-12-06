@@ -221,17 +221,17 @@ const FigApp = (() => {
       const b = bs[i], q = rects[i], id = slots[page * PER + i], it = itemOf(id);
       b.style.left = q.x + 'px'; b.style.top = q.y + 'px'; b.style.width = q.w + 'px'; b.style.height = q.h + 'px';
       b.classList.toggle('has', !!it); b.classList.toggle('empty', !it); b.classList.toggle('sel', !!it && it.id === sel);
-      const lab = `${['上', '2段目', '3段目', '下'][i >> 1]}の ${i & 1 ? '右' : '左'}：` + (it ? `${NAMES[it.n]}（${it.info && it.info.race || ''}）` : pick ? 'ここに 飾る' : '空き（押すと 飾る フィギュアを 選ぶ）');
+      const lab = `${['上', '2段目', '3段目', '下'][i >> 1]}の${i & 1 ? '右' : '左'}：` + (it ? `${NAMES[it.n]}（${it.info && it.info.race || ''}）` : pick ? 'ここに飾る' : '空き（押すと飾るフィギュアを選ぶ）');
       if (b.getAttribute('aria-label') !== lab) b.setAttribute('aria-label', lab);
     }
   }
   function slotAt(x, y) { for (let i = 0; i < rects.length; i++) { const q = rects[i]; if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) return i; } return -1; }
   function footBooth() {
     const st = stored().length;
-    let h = `<div class="fgpg"><button type="button" data-fg="prev" aria-label="前の ブース"${page <= 0 ? ' disabled' : ''}>‹</button><div class="fgdots" aria-hidden="true">${Array.from({ length: PAGES }, (_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('')}</div><button type="button" data-fg="next" aria-label="次の ブース"${page >= PAGES - 1 ? ' disabled' : ''}>›</button></div>`;
+    let h = `<div class="fgpg"><button type="button" data-fg="prev" aria-label="前のブース"${page <= 0 ? ' disabled' : ''}>‹</button><div class="fgdots" aria-hidden="true">${Array.from({ length: PAGES }, (_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('')}</div><button type="button" data-fg="next" aria-label="次のブース"${page >= PAGES - 1 ? ' disabled' : ''}>›</button></div>`;
     if (pick) {
       const it = itemOf(pick.id);
-      h += `<div class="fgpick">${pick.from >= 0 ? '動かす 場所を 選んでね' : '飾る 場所を 選んでね'}<small>${esc(it ? `${NAMES[it.n]}・${it.info && it.info.race || ''}` : '')}　他の ブースは ‹ › で</small></div>`
+      h += `<div class="fgpick">${pick.from >= 0 ? '動かす場所を選んでね' : '飾る場所を選んでね'}<small>${esc(it ? `${NAMES[it.n]}・${it.info && it.info.race || ''}` : '')}　他のブースは ‹ › で</small></div>`
         + `<div class="fgrow">${pick.from >= 0 ? '<button type="button" class="dk" data-fg="unplace">しまう</button>' : ''}<button type="button" class="dk" data-fg="pickx">${pick.fresh ? '後で（しまっておく）' : 'やめる'}</button></div>`;
     } else {
       h += `<div class="fgrow"><button type="button" class="dk" data-fg="store">しまってある（${st}）</button><button type="button" class="pri" data-fg="make">＋ フィギュアを作る</button></div>`;
@@ -258,7 +258,7 @@ const FigApp = (() => {
     else { stg.style.transform = ''; stg.style.opacity = ''; }
   }
   const wait = ms => new Promise(ok => setTimeout(ok, ms));
-  function fail(e) { loading(false); console.warn('fig', e); msg('フィギュアの 絵を 読みこめなかったよ', 3.2); }
+  function fail(e) { loading(false); console.warn('fig', e); msg('フィギュアの絵を読みこめなかったよ', 3.2); }
   function goPage(d) { const np = clamp(page + d, 0, PAGES - 1); if (np === page) return; page = np; head('思い出フィギュアブース', `ブース ${page + 1} / ${PAGES}`, '← 戻る', '一覧'); footBooth(); slide(d, () => loadPage(page)).then(need); try { localStorage.setItem(PK, String(page)); } catch (e) { /* なし */ } }
 
   // 置き場所を 押した
@@ -272,7 +272,7 @@ const FigApp = (() => {
       if (from >= 0) next[from] = id || null; next[g] = pick.id;
       const moved = id && from < 0 ? itemOf(id) : null;
       pick = null; await saveSlots(next); await reloadScene(); footBooth(); need();
-      msg(moved ? `飾ったよ！\n（${NAMES[moved.n]}は しまったよ）` : '飾ったよ！', 2.0);
+      msg(moved ? `飾ったよ！\n（${NAMES[moved.n]}はしまったよ）` : '飾ったよ！', 2.0);
       return;
     }
     if (id) { const it = itemOf(id); if (it) openRoom(it); return; }
@@ -286,9 +286,9 @@ const FigApp = (() => {
   function openSheet(target) {
     sheetTarget = target == null ? -1 : target;
     const list = stored().slice().reverse();
-    let h = `<h3><span>${sheetTarget >= 0 ? 'ここに 飾る フィギュアを 選んでね' : 'しまってある フィギュア'}</span><button type="button" data-fg="shx">閉じる</button></h3><div class="fgsl2">`;
+    let h = `<h3><span>${sheetTarget >= 0 ? 'ここに飾るフィギュアを選んでね' : 'しまってあるフィギュア'}</span><button type="button" data-fg="shx">閉じる</button></h3><div class="fgsl2">`;
     if (!list.length) {
-      h += `<div class="fgempty">しまってある フィギュアは ないよ。${hasRaces() ? '<br>思い出のレースから 新しく 作れるよ' : '<br>記録タブで「思い出のレースに記録する」と、フィギュアに できるよ'}</div>`;
+      h += `<div class="fgempty">しまってあるフィギュアはないよ。${hasRaces() ? '<br>思い出のレースから新しく作れるよ' : '<br>記録タブで「思い出のレースに記録する」と、フィギュアにできるよ'}</div>`;
       if (hasRaces()) h += '<div class="fgrow"><button type="button" class="pri" data-fg="make">＋ フィギュアを作る</button></div>';
     } else list.forEach(it => { h += `<button type="button" class="fgsr" data-fg="sitem" data-id="${esc(it.id)}"><img src="fg${it.n}_t.webp" alt=""><span><b>${esc(it.info && it.info.race || '')}</b><small>${esc(circ(it.n) + ' ' + NAMES[it.n])}・${esc(it.info && it.info.date || '')}</small></span><em>${sheetTarget >= 0 ? '飾る' : '見る'}</em></button>`; });
     sh.innerHTML = h + '</div>'; sh.setAttribute('aria-hidden', 'false');
@@ -304,7 +304,7 @@ const FigApp = (() => {
     closeSheet(); exitRoom(); pick = null; ov.classList.remove('pick');
     mode = 'over'; slEl.hidden = true;
     const placed = slots.filter(Boolean).length;
-    head('ブース一覧', `飾っている フィギュア ${placed} / ${MAX}`, '← ブースへ', '');
+    head('ブース一覧', `飾っているフィギュア ${placed} / ${MAX}`, '← ブースへ', '');
     ft.innerHTML = '';
     let h = '<div class="fgov">';
     for (let p = 0; p < PAGES; p++) h += `<button type="button" class="fgoc${p === page ? ' cur' : ''}" data-fg="ovp" data-p="${p}" aria-label="ブース ${p + 1}（${onPage(p).length}個）"><canvas width="300" height="388"></canvas><b>ブース ${p + 1}</b><small>${onPage(p).length} / ${PER}</small></button>`;
@@ -352,8 +352,8 @@ const FigApp = (() => {
     peek = { n: +opt.n, info: opt.info && typeof opt.info === 'object' ? opt.info : {}, who: String(opt.who || '') };
     mode = 'room'; pn.hidden = true; slEl.hidden = true; stg.classList.add('room');
     head(`${circ(peek.n)} ${NAMES[peek.n]}`, peek.info.race || '', '← 戻る', '');
-    ft.innerHTML = `<div class="fginfo">${peek.who ? `<span class="k">${esc(peek.who)}さんの フィギュア</span>` : ''}<b>${esc(peek.info.race || '')}</b><small>${esc(peek.info.date || '')}</small></div>`
-      + '<div class="fghint">指で 回せるよ・2本指で 大きく</div>';
+    ft.innerHTML = `<div class="fginfo">${peek.who ? `<span class="k">${esc(peek.who)}さんのフィギュア</span>` : ''}<b>${esc(peek.info.race || '')}</b><small>${esc(peek.info.date || '')}</small></div>`
+      + '<div class="fghint">指で回せるよ・2本指で大きく</div>';
     layout();
     await enterRoom(peek.n, peek.info, { peek: true });
   }
@@ -362,7 +362,7 @@ const FigApp = (() => {
     const placed = slotOf(it.id) >= 0;
     ft.innerHTML = `<div class="fginfo">${it.info && it.info.kind ? `<span class="k">${esc(it.info.kind)}</span>` : ''}<b>${esc(it.info && it.info.race || '')}</b><small>${esc(it.info && it.info.date || '')}${made ? `　・　作った日 ${made}` : ''}</small></div>`
       + `<div class="fgrow">${placed ? '<button type="button" class="dk" data-fg="move">場所を変える</button><button type="button" class="dk" data-fg="unplace">しまう</button>' : '<button type="button" class="pri" data-fg="place">ブースに飾る</button>'}</div>`
-      + '<div class="fghint">指で 回せるよ・2本指で 大きく</div>';
+      + '<div class="fghint">指で回せるよ・2本指で大きく</div>';
   }
   async function enterRoom(n, info, extra) {
     exitRoom();
@@ -384,16 +384,16 @@ const FigApp = (() => {
     mode = 'make'; mk.step = step; mk.conf = false; slEl.hidden = true;
     if (step === 'race') {
       exitRoom(); stg.classList.remove('room');
-      head('フィギュアを作る', '1. 思い出のレースを 選ぶ', mk.back === 'booth' ? '← ブースへ' : '← 戻る', '');
+      head('フィギュアを作る', '1. 思い出のレースを選ぶ', mk.back === 'booth' ? '← ブースへ' : '← 戻る', '');
       const list = (MEM() && MEM().list()) || [];
-      let h = '<div class="fgmk"><p class="lead">思い出のレースを、ボードに 書いた フィギュアに できるよ。デザインは 5種類。作った フィギュアは フィギュアブースに 飾れるよ。</p>';
-      if (!list.length) h += '<div class="fgempty">思い出のレースが まだ ないよ。<br>記録タブで 結果を 決めた レースを 開いて「思い出のレースに記録する」を 押してね。</div>';
+      let h = '<div class="fgmk"><p class="lead">思い出のレースを、ボードに書いたフィギュアにできるよ。デザインは5種類。作ったフィギュアはフィギュアブースに飾れるよ。</p>';
+      if (!list.length) h += '<div class="fgempty">思い出のレースがまだないよ。<br>記録タブで結果を決めたレースを開いて「思い出のレースに記録する」を押してね。</div>';
       list.forEach(r => { h += `<button type="button" class="fgrace" data-fg="race" data-id="${esc(r.id)}">${r.kind ? `<span class="k">${esc(r.kind)}</span>` : ''}<b>${esc(r.day)}　${esc(r.race)}</b><small>${esc(r.result)}</small></button>`; });
       pn.innerHTML = h + '</div>'; pn.hidden = false; pn.scrollTop = 0; ft.innerHTML = '';
     } else if (step === 'design') {
       exitRoom(); stg.classList.remove('room');
       const r = mk.race;
-      head('フィギュアを作る', '2. デザインを 選ぶ', '← 戻る', '');
+      head('フィギュアを作る', '2. デザインを選ぶ', '← 戻る', '');
       let h = `<div class="fgmk"><div class="fgsel">${r.kind ? `${esc(r.kind)}　` : ''}<b>${esc(r.day)}　${esc(r.race)}</b><br>${esc(r.result)}</div><div class="fgdg">`;
       for (const n of LIST) {
         const k = KIND[n];
@@ -402,7 +402,7 @@ const FigApp = (() => {
       pn.innerHTML = h + '</div></div>'; pn.hidden = false; pn.scrollTop = 0; ft.innerHTML = '';
     } else if (step === 'prev') {
       pn.hidden = true; stg.classList.add('room');
-      head(`${circ(mk.n)} ${NAMES[mk.n]}`, '3. 3D で 見て 作る', '← デザイン', '');
+      head(`${circ(mk.n)} ${NAMES[mk.n]}`, '3. 3Dで見て作る', '← デザイン', '');
       footBuy(); layout();
       enterRoom(mk.n, mk.race.info, { prev: true });
     }
@@ -410,9 +410,9 @@ const FigApp = (() => {
   }
   function footBuy() {
     const w = WL(), have = w ? (typeof w.avail === 'function' ? w.avail() : w.total()) : 0, cost = priceOf(mk.n), ok = have >= cost;      // 第4.139版：あずかりポイントも 数える（足りなければ 作る ときに 補充される）
-    ft.innerHTML = `<div class="fgbuy"><b>${nf(cost)}P</b>　今 ${nf(have)}P${ok ? '' : `<br><span class="ng">あと ${nf(cost - have)}P 足りないよ</span>`}</div>`
+    ft.innerHTML = `<div class="fgbuy"><b>${nf(cost)}P</b>　今 ${nf(have)}P${ok ? '' : `<br><span class="ng">あと${nf(cost - have)}P足りないよ</span>`}</div>`
       + `<div class="fgrow">${mk.conf ? `<button type="button" class="dk" data-fg="buyx">やめる</button><button type="button" class="pri" data-fg="buy2">${nf(cost)}Pを使って作る</button>` : `<button type="button" class="pri" data-fg="buy1"${ok ? '' : ' disabled'}>このデザインで作る</button>`}</div>`
-      + '<div class="fghint">指で 回せるよ・2本指で 大きく</div>';
+      + '<div class="fghint">指で回せるよ・2本指で大きく</div>';
   }
   let buying = false;
   async function buy() {
@@ -421,13 +421,13 @@ const FigApp = (() => {
       const w = WL(); if (!w || !w.fig || !mk.race) return;
       const n = mk.n, it = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, bet: mk.race.id, info: mk.race.info };
       const r = await w.fig.buy(it, priceOf(n));
-      if (!r.ok) { mk.conf = false; footBuy(); msg(r.why === 'short' ? `ポイントが 足りないよ\n（あと ${nf(r.need)}P）` : 'フィギュアを 作れなかったよ', 3); return; }
+      if (!r.ok) { mk.conf = false; footBuy(); msg(r.why === 'short' ? `ポイントが足りないよ\n（あと${nf(r.need)}P）` : 'フィギュアを作れなかったよ', 3); return; }
       sync(); snaps = [];
       const free = slots.indexOf(null);
-      if (free < 0) { msg('🎉 思い出フィギュアが できたよ！\nブースが いっぱいなので しまっておくね', 3.6); await showBooth(page); return; }
+      if (free < 0) { msg('🎉 思い出フィギュアができたよ！\nブースがいっぱいなのでしまっておくね', 3.6); await showBooth(page); return; }
       pick = { id: r.item.id, from: -1, fresh: true };
       await showBooth(Math.floor(free / PER));
-      msg('🎉 思い出フィギュアが できたよ！\n飾る 場所を 選んでね', 3.2);
+      msg('🎉 思い出フィギュアができたよ！\n飾る場所を選んでね', 3.2);
       try { document.dispatchEvent(new CustomEvent('tengel:fig')); } catch (e) { /* なし */ }
     } finally { buying = false; }
   }
@@ -452,12 +452,12 @@ const FigApp = (() => {
     }
     if (a === 'pickx') { pick = null; footBooth(); need(); return; }
     if (a === 'move' && room && room.it) { const it = room.it; const g = slotOf(it.id); await showBooth(g >= 0 ? Math.floor(g / PER) : page); startPick(it.id, false); return; }
-    if (a === 'place' && room && room.it) { const it = room.it, free = slots.indexOf(null); if (free < 0) { msg('ブースが いっぱいだよ。\n他の フィギュアを しまってから 飾ってね', 3.2); return; } await showBooth(Math.floor(free / PER)); startPick(it.id, false); return; }
+    if (a === 'place' && room && room.it) { const it = room.it, free = slots.indexOf(null); if (free < 0) { msg('ブースがいっぱいだよ。\n他のフィギュアをしまってから飾ってね', 3.2); return; } await showBooth(Math.floor(free / PER)); startPick(it.id, false); return; }
     if (a === 'unplace') {
       const id = room && room.it ? room.it.id : pick ? pick.id : ''; if (!id) return;
       const next = slots.slice(), g = slotOf(id); if (g >= 0) next[g] = null;
       pick = null; await saveSlots(next); snaps = [];
-      if (mode === 'room') { footRoom(itemOf(id) || room.it); msg('しまったよ（「しまってある」から また 飾れるよ）', 3); }
+      if (mode === 'room') { footRoom(itemOf(id) || room.it); msg('しまったよ（「しまってある」からまた飾れるよ）', 3); }
       else { await reloadScene(); footBooth(); need(); msg('しまったよ', 1.8); }
       return;
     }
@@ -493,7 +493,7 @@ const FigApp = (() => {
       if (room) { room.vy = 0; room.intro = null; }
       if (mode === 'booth' && !pick) {
         const i = slotAt(p.x, p.y), id = i >= 0 ? slots[page * PER + i] : null;
-        clearTimeout(lp); if (id) lp = setTimeout(() => { if (drag && !drag.moved) { drag.lp = true; startPick(id, false); msg('動かす 場所を 選んでね', 1.8); } }, 520);
+        clearTimeout(lp); if (id) lp = setTimeout(() => { if (drag && !drag.moved) { drag.lp = true; startPick(id, false); msg('動かす場所を選んでね', 1.8); } }, 520);
       }
     } else if (ptrs.size === 2 && room) {
       clearTimeout(lp); const [a, b] = [...ptrs.values()]; drag = Object.assign(drag || {}, { pinch: Math.hypot(a.x - b.x, a.y - b.y), zoom0: room.zoom, moved: true });
@@ -564,7 +564,7 @@ const FigApp = (() => {
   }
   function openFail(e) {      // 第4.140版：alert() は アプリの 中で 出ない → 画面の お知らせ
     if (ov) ov.classList.remove('on');
-    try { const t = document.getElementById('toast'); if (t) { t.textContent = '思い出フィギュアを 開けなかったよ（' + (e && e.message || e) + '）'; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (x) { /* なし */ }
+    try { const t = document.getElementById('toast'); if (t) { t.textContent = '思い出フィギュアを開けなかったよ（' + (e && e.message || e) + '）'; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (x) { /* なし */ }
   }
   function reload() { if (peek) { peekView(peek); return; } if (mode === 'booth') showBooth(page); else if (mode === 'over') showOver(); else if (mode === 'room' && room && room.it) openRoom(room.it); else if (mode === 'make') showMake(mk.step); }
   function close() {

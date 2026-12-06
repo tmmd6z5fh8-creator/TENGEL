@@ -30,7 +30,7 @@ for d in ('APP', 'TEST'):
     open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
     if HAVE:
         for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, d, f))
-if not HAVE: print('※ 激馬熱馬の 素材（ios/tc_assets の tc_gk_film2.mp4 など）が ない ので、中身の 見くらべ だけ')
+if not HAVE: print('※ 激馬熱馬の 素材（ios/tc_assets の tc_gk_film2.mp4 など）が ないので、中身の 見くらべ だけ')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
 
@@ -78,7 +78,7 @@ def stage_click(pg, x, y):            # フィールドの 座標（1052×1657�
     pg.mouse.click(r[0] + x / 1052 * r[2], r[1] + y / 1657 * r[3])
 
 
-# 鳴らした 音と BGM の 切りかえを 時刻（秒）つきで おぼえる（アプリの 音の 口を 包む：開いた あと 1回）
+# 鳴らした 音と BGM の 切りかえを 時刻（秒）つきで おぼえる（アプリの 音の 口を 包む：開いた あと1回）
 REC = """() => { if (window.__rec) return; const S = TCApp._snd, se0 = S.se.bind(S), bgm0 = S.bgm.bind(S), R = window.__rec = [];
   S.se = (name, gain, at) => { R.push([performance.now() / 1000, name.replace('tc_se_', '').replace('.m4a', '')]); return se0(name, gain, at); };
   S.bgm = name => { R.push([performance.now() / 1000, 'bgm:' + (name === null ? 'null' : name)]); return bgm0(name); }; }"""
@@ -172,7 +172,7 @@ def at(rec, name, last=False):         # その 音が 鳴った 時刻（ない
 
 
 def geki_run(pg, tap=True, limit=40):
-    """PUSH の あと：激馬熱馬の 演出が 進むのを 見て おく → { hv, text, close, taps… }。tap＝False なら 押さずに 自分で とじるのを 待つ"""
+    """PUSHのあと：激馬熱馬の 演出が 進むのを 見て おく → { hv, text, close, taps… }。tap＝False なら 押さずに 自分で とじるのを 待つ"""
     out = {}
     pg.wait_for_function("() => { const k = TCFX.gkState; return !!(k && k.hv != null); }", timeout=20000); out['hv'] = pg.evaluate(GKST)
     pg.wait_for_timeout(350); out['hv2'] = pg.evaluate(GKST)
@@ -202,8 +202,8 @@ try:
     a, f, d = src['tc_app.js'], src['tc_fx.js'], src['tc_drop.js']
     check('const GEKI = { d: 299999, v: 40000 };' in a and a.count("[1 / GEKI.d, { k: 'gk' }]") == 3 and a.index("[1 / GEKI.d, { k: 'gk' }],") < a.index('[1 / ZONE.d,'),
           '激馬熱馬：確率 1/299999・40,000P。くじの 表（いつもの 馬・幻の馬・神様馬）の はじめの 行に 1つずつ')
-    check("if (z.k === 'gk') z.v = GEKI.v;" in a and "else if (z.k === 'gk') { v = GEKI.v; grant(v, 'トレーニングセンターの 激馬熱馬', z.id); }" in a,
-          'わたす ポイントは いつも 40,000P（保存の 中の 数字を 使わない）・台帳には「トレーニングセンターの 激馬熱馬」')
+    check("if (z.k === 'gk') z.v = GEKI.v;" in a and "else if (z.k === 'gk') { v = GEKI.v; grant(v, 'トレーニングセンターの激馬熱馬', z.id); }" in a,
+          'わたす ポイントは いつも 40,000P（保存の 中の 数字を 使わない）・台帳には「トレーニングセンターの激馬熱馬」')
     gk = re.search(r"const GK = \{[^}]*line: ([0-9.]+), dim: ([0-9.]+), dark: ([0-9.]+), darkNo: ([0-9.]+), calm: ([0-9.]+), fade: ([0-9.]+), len: ([0-9.]+), text: (\d+) / (\d+), land: ([0-9.]+)", f)
     pc = re.search(r'const PC_LINE = ([0-9.]+), PC_DARK = ([0-9.]+), PC_DIM = ([0-9.]+), PC_CALM = ([0-9.]+);', d)
     sx = open(os.path.join(W, 'kisekae', 'tc', 'snd', 'sfx_geki.py'), encoding='utf8').read(); fm = open(os.path.join(W, 'kisekae', 'tc', 'geki_film.py'), encoding='utf8').read()
@@ -215,26 +215,26 @@ try:
     if ok_all:
         G_ = [float(x) for x in gk.groups()]; P_ = [float(x) for x in pc.groups()]
         check(G_[0] == P_[0] == 0.243 and G_[1] == P_[2] == 0.043 and G_[2] == P_[1] == float(s_len.group(1)) == float(a_len.group(1)) == 1.67 and G_[4] == P_[3] == 0.4,
-              f'プチュン：線が 消える まで 0.243秒・はじめの 0.043秒 だけ 明るい・音が 切れる 1.67秒で 次へ（PUSH と 馬バレの 丸・音を 作る 道具が 同じ 数字：{G_[:3]}・{P_}・{s_len.group(1)}）')
+              f'プチュン：線が 消える まで0.243秒・はじめの 0.043秒 だけ 明るい・音が 切れる 1.67秒で 次へ（PUSHと 馬バレの 丸・音を 作る 道具が 同じ数字：{G_[:3]}・{P_}・{s_len.group(1)}）')
         check(G_[6] == float(s_film.group(5)) == float(f_len.group(2)) == 2.4 and int(f_len.group(1)) == 30 and (int(f_len.group(3)), int(f_len.group(4))) == (1170, 1842)
               and [int(x) for x in f_cut.groups()] == [int(x) for x in s_film.groups()[:3]] == [18, 32, 45] and int(gk.group(8)) == int(s_film.group(4)) == int(f_txt.group(1)) == 59 and int(gk.group(9)) == 30,
-              '天国の 動画：2.4秒・30コマ／秒・1170×1842。カット 0.6秒（「40」→「00」）・1.07秒（→「0P」）・1.5秒（→ ぜんぶ）・デカ文字 1.97秒（コード・音・動画を 作る 道具が 同じ 数字）')
+              '天国の動画：2.4秒・30コマ／秒・1170×1842。カット 0.6秒（「40」→「00」）・1.07秒（→「0P」）・1.5秒（→ ぜんぶ）・デカ文字 1.97秒（コード・音・動画を 作る 道具が 同じ数字）')
         gkl = eval(re.search(r'const GKL = (\[\[.*?\]\]);', f).group(1))
         check(gkl[0][:2] == [0, 48] and gkl[-1][0] == G_[0] and [q[0] for q in gkl] == sorted(q[0] for q in gkl) and all(gkl[i][1] >= gkl[i + 1][1] and gkl[i][3] >= gkl[i + 1][3] for i in range(len(gkl) - 1)) and gkl[3][1] == 9 and gkl[-1][3] == 0,
-              f'プチュンの 線（見本の 動画を 測った 形）：太さ 48 → 28 → 11 → 9（横幅 582 の とき）と 細く なって・明るさは 下がる だけ・0.243秒で 消える（{[q[:2] for q in gkl]}）')
+              f'プチュンの 線（見本の 動画を 測った 形）：太さ 48 → 28 → 11 → 9（横幅 582のとき）と 細く なって・明るさは 下がる だけ・0.243秒で 消える（{[q[:2] for q in gkl]}）')
     check("se('dp_umb' + Math.min(c, 6));" in d and "later(WIN_AT, () => (b.c === 7 ? gekiPc(b) : reveal(b)));" in d and "if (!cm) se('gk_pchun3');" in d and 'later(dark, () => reveal(b));' in d,
-          'お世話チャレンジ：激馬熱馬（7）は 馬バレの 丸が プチュン → 音が 切れたら 虹と 同じ 音（dp_umb6）で 激馬熱馬の 絵（まさちゃん 14:04）')
+          'お世話チャレンジ：激馬熱馬（7）は 馬バレの 丸が プチュン → 音が 切れたら 虹と同じ 音（dp_umb6）で 激馬熱馬の 絵（まさちゃん 14:04）')
     check('if (pcOn) se(o, GK.sePc, 1, 0);' in f and 'if (!calm) gkWake(gk);' in f and "if (mode === 'film' && !hvSe && gk.v.currentTime > 0) { hvSe = true; se(o, GK.seHv, 1, 0); }" in f
           and "if (mode === 'film' && mv == null && gk.v.currentTime > 0.02) { mv = u; R.mv = u; }" in f and "if (mode === 'film' && mv == null && (gk.dead || u > hv + GK.wait)) { mode = 'still'; gk.im.style.opacity = '1'; }" in f
           and "if (mode === 'film' && mv != null && textAt == null && u > mv + GK.text + GK.stall) { mode = 'still'; gk.im.style.opacity = '1'; }" in f and 'wait: 1.0, stall: 0.8' in f,
-          '動画：はじめに 起こして おく（PUSH は 指の 中・「保留結果を見る」からも）・流れはじめるのを 1.0秒まで 待つ・天国の 音は 動画が 動きはじめた 時・途中で 止まったら（動きはじめて から 字の 時刻 ＋ 0.8秒）さいごの コマの 絵に かえて 先へ')
+          '動画：はじめに 起こして おく（PUSHは 指の 中・「保留結果を見る」からも）・流れはじめるのを 1.0秒まで 待つ・天国の 音は 動画が 動きはじめた 時・途中で 止まったら（動きはじめてから 字の 時刻 ＋ 0.8秒）さいごの コマの 絵に かえて 先へ')
     check("z.k === 'gk' ? 7 :" in a and "const pc = !z.c;" in a and "TCFX.geki(cvFx, { v: GEKI.v, se: SND.se, puchun: pc })" in a and "finally { SND.bgm(null); got = give(z);" in a,
-          'PUSH＝プチュン あり・「保留結果を見る」から（色 z.c が ある）＝プチュン なし。演出が おわったら（途中で 止まっても）40,000P を わたす')
+          'PUSH＝プチュン あり・「保留結果を見る」から（色 z.c がある）＝プチュン なし。演出が おわったら（途中で 止まっても）40,000Pを わたす')
     check("const GEKI_SE = ['tc_se_gk_pchun3.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];" in a and all(n in f for n in ("sePc: 'tc_se_gk_pchun3.m4a'", "seHv: 'tc_se_gk_heaven.m4a'", "seTd: 'tc_se_gk_tedeen.m4a'", "film: 'tc_gk_film2.mp4'", "end: 'tc_gk_end2.webp'")),
           '音 3つ（プチュン・天国・テデーン）と 動画・さいごの コマの 絵の 名前')
-    check('tc_gk_film2.mp4' in bundle and '激馬熱馬' in bundle and 'window.TCFX = TCFX' in bundle and 'gkLine' in bundle, 'アプリの 束（tc_bundle.js）に 激馬熱馬の 演出が 入って いる')
-    check('激馬熱馬（PUSH で プチュン' in bundle_t and '激馬熱馬（PUSH で プチュン' not in bundle, 'テスト版の 道具箱の「激馬熱馬」の ボタンは テスト版 だけ')
-    check('tc_gk' not in web and '激馬熱馬' not in web and 'gkLine' not in web, 'Web版（tengel3.html）には 入らない')
+    check('tc_gk_film2.mp4' in bundle and '激馬熱馬' in bundle and 'window.TCFX = TCFX' in bundle and 'gkLine' in bundle, 'アプリの 束（tc_bundle.js）に 激馬熱馬の 演出が 入っている')
+    check('激馬熱馬（PUSHでプチュン' in bundle_t and '激馬熱馬（PUSHでプチュン' not in bundle, 'テスト版の道具箱の「激馬熱馬」の ボタンは テスト版 だけ')
+    check('tc_gk' not in web and '激馬熱馬' not in web and 'gkLine' not in web, 'Web版（tengel3.html）には入らない')
 
     if HAVE:
         with sync_playwright() as p:
@@ -259,7 +259,7 @@ try:
                 sum: tabs.map(t => t.reduce((s, q) => s + q[0], 0)), tone: T.dropTone({ k: 'gk' }), tone2: T.dropTone({ k: 'gk', vis: 'kamisama' }), se: T.GEKI_SE, prep: (z => [z.k, z.v, /^tc-/.test(z.id)])(T.prep({ k: 'gk' })),
                 name: TCDrop.NAME[7], art: TCDrop.gekiArt(), pcd: [TCDrop.PC_LINE, TCDrop.PC_DARK, TCDrop.PC_CALM], gk: [TCFX.GK.line, TCFX.GK.dark, TCFX.GK.len, TCFX.GK.text, TCFX.GK.v] }; }""")
             check(T['d'] == 299999 and T['v'] == 40000 and T['i'] == [0, 0, 0] and T['n'] == [1, 1, 1] and all(abs(x - 1) < 1e-9 for x in T['p']) and all(s < 1 for s in T['sum']),
-                  f'くじの 表：激馬熱馬は 1/299999（いつもの 馬・幻の馬・神様馬の どの 表にも 1行・表の 合計は 1 より 小さい：{[round(s, 4) for s in T["sum"]]}）')
+                  f'くじの 表：激馬熱馬は 1/299999（いつもの 馬・幻の馬・神様馬のどの 表にも 1行・表の 合計は 1より 小さい：{[round(s, 4) for s in T["sum"]]}）')
             check(T['tone'] == 7 and T['tone2'] == 7 and T['prep'] == ['gk', 40000, True] and T['name'] == '激馬熱馬' and T['art'] and T['pcd'] == [0.243, 1.67, 0.4] and T['gk'][:3] == [0.243, 1.67, 2.4] and abs(T['gk'][3] - 59 / 30) < 1e-9 and T['gk'][4] == 40000,
                   f'中身：40,000P・お世話チャレンジの 色は 7（激馬熱馬：どの 馬が いても）・絵（馬バレ・保留）が 読めて いる（{T["prep"]}・{T["name"]}）')
             # くじを 決めた 数で ひく：はじめの 1/299999 だけ 激馬熱馬。高確ゾーン（4倍）の 間は 4/299999 まで
@@ -267,7 +267,7 @@ try:
                 Math.random = () => { if (first) { first = false; return r; } return 0.3; }; try { const z = TCApp._t.draw(); out.push(z ? z.k : null); } finally { Math.random = R; } }
               TCCare.S.high = 0; TCApp.state.high = 0; return out; }""", [[0.0, 0], [0.99 / 299999, 0], [1.01 / 299999, 0], [3.99 / 299999, 1], [4.01 / 299999, 1], [0.999, 0]])
             check(dr[0] == 'gk' and dr[1] == 'gk' and dr[2] not in ('gk', None) and dr[3] == 'gk' and dr[4] not in ('gk', None) and dr[5] is None,
-                  f'くじ：0〜1/299999 の 数で 激馬熱馬・その すぐ 上は 次の 当たり（ポイント特化ゾーン）。高確ゾーンの 間は ほかの 当たりと 同じく 4倍（4/299999 まで）（{dr}）')
+                  f'くじ：0〜1/299999 の数で 激馬熱馬・その すぐ 上は 次の 当たり（ポイント特化ゾーン）。高確ゾーンの 間は ほかの 当たりと 同じく 4倍（4/299999まで）（{dr}）')
 
             # プチュンの 線（TCFX.gkLine：PUSH と 馬バレの 丸が 同じ 部品）を 黒い 紙（横幅 582）に 描いて 測る：太さ（明るさが 半分に なる 幅）・色（芯は 白っぽい 金 → 金 → 外は 赤）・0.243秒で 消える
             #   明るさ＝赤・緑・青の いちばん 大きい 数（線の 外がわは 赤：緑を 重く 見る 明るさ〈輝度〉で 測ると 赤い 所が 暗く 出て、見た目の 太さより 細く なる）
@@ -290,22 +290,22 @@ try:
               return { nolot: t(q('[data-n=nolot]')), gekiv: t(q('[data-n=gekiv]')), dp: t(q('[data-dp=geki]')), sec, gk, txt: r.textContent }; }""")
             pg.evaluate("() => TCGuide.close()"); pg.wait_for_timeout(600)
             check(gd['gekiv'] == '・40,000P GET' and gd['dp'] and 'プチュン' in gd['dp'] and '激馬熱馬' in gd['dp'] and '1/299999' in gd['txt'] and '約0.00033%' in gd['txt'] and len(gd['gk']) >= 3 and any('激馬熱馬' in h for h in gd['sec']),
-                  f'説明書：「激馬熱馬」の 項目（1/299999・約0.00033%・40,000P GET）・当たりの 表（いつもの 馬・幻の馬・神様馬）に 1行ずつ・お世話チャレンジの 説明に「馬バレが プチュン！」')
-            check(gd['nolot'] and '数えない' in gd['nolot'] and '抽選を する' in gd['txt'] and '抽選を しない' in gd['txt'], f'説明書：「抽選をする／しない」の 項目（しない＝トークンは へらない・お世話の 回数に 数えない：「{(gd["nolot"] or "")[:30]}…」）')
+                  f'説明書：「激馬熱馬」の 項目（1/299999・約0.00033%・40,000P GET）・当たりの 表（いつもの 馬・幻の馬・神様馬）に 1行ずつ・お世話チャレンジの 説明に「馬バレがプチュン！」')
+            check(gd['nolot'] and '数えない' in gd['nolot'] and '抽選をする' in gd['txt'] and '抽選をしない' in gd['txt'], f'説明書：「抽選をする／しない」の 項目（しない＝トークンは へらない・お世話の 回数に 数えない：「{(gd["nolot"] or "")[:30]}…」）')
 
             # ================= PUSH =================
-            print('■ App Store版：PUSH で 激馬熱馬（プチュン → 真っ暗 → 天国 → 40000P獲得）')
+            print('■ App Store版：PUSHで 激馬熱馬（プチュン → 真っ暗 → 天国 → 40000P獲得）')
             gkr = pg.evaluate(RND_FOR, {'k': 'gk'})
             pg.evaluate(SETTOK, 12); pg.evaluate(PUSH_ON); pg.wait_for_timeout(900); recs(pg)
             w0 = pg.evaluate(ST)
             pr = pg.evaluate(PUSHJS, [[gkr, 0.3, 0.3]])
             rc0 = [(round(t - pr['t'], 3), n) for t, n in pr['rec']]
             check(pr['res'] == 'gk' and pr['pend'] == ['gk', 40000] and pr['spend'] and pr['spend'][:2] == ['gk', 40000] and pr['stock'] == 11 and pr['sstock'] == 11,
-                  f'PUSH を 押した 瞬間：激馬熱馬・当たりは その場で 保存（演出の 途中で 閉じても なくならない）・お世話トークン −1（{pr["pend"]}・のこり {pr["stock"]}こ）')
+                  f'PUSHを押した 瞬間：激馬熱馬・当たりは その場で 保存（演出の 途中で 閉じても なくならない）・お世話トークン −1（{pr["pend"]}・のこり {pr["stock"]}こ）')
             check(pr['on'] and pr['gk'] == {'calm': False, 'puchun': True} and pr['el'] is not None and pr['el'][1] == 1 and pr['el'][2] == 'tcfx' and float(pr['el'][0]) == 0,
-                  f'押した その場で 演出が はじまる（待ち時間 なし：いきなり プチュン）。天国の 動画は 演出の キャンバスの 下に 用意（まだ 見せない）（{pr["el"]}）')
+                  f'押した その場で 演出が はじまる（待ち時間 なし：いきなり プチュン）。天国の動画は 演出の キャンバスの 下に 用意（まだ 見せない）（{pr["el"]}）')
             check(('gk_pchun3' in [n for _, n in rc0]) and ('bgm:' in [n for _, n in rc0]) and 'kyuin' not in [n for _, n in rc0] and all(t < 0.05 for t, _ in rc0),
-                  f'押した 瞬間に プチュンの 音・フィールドの 音楽は その場で 止まる（キュインキュイーンは なし）（{rc0}）')
+                  f'押した 瞬間にプチュンの 音・フィールドの 音楽は その場で 止まる（キュインキュイーンは なし）（{rc0}）')
             pg.wait_for_timeout(450); mid = pg.evaluate(GKST); mpx = pg.evaluate(FXPX, [0.0, 1.0]); shot(pg, 'gk_dark')
             um = mid['now'] - pr['t']
             if 0.26 < um < 1.6:
@@ -319,32 +319,32 @@ try:
                   f'真っ暗は プチュンの 音が 切れる まで（1.67秒）→ 天国の 場面（動画）・動画が 動きはじめたら 天国の 音（{hv:.2f}秒め・音 {at(rc, "gk_heaven")}秒め）')
             v1, v2 = R['hv']['v'], R['hv2']['v']
             check(v1 and v2 and (v1['w'], v1['h']) == (1170, 1842) and abs(v1['d'] - 2.4) < 0.06 and v1['muted'] and v1['inl'] and v1['err'] == 0 and v2['t'] > v1['t'] + 0.05 and R['hv2']['k']['mode'] == 'film',
-                  f'天国の 動画が 流れて いる（1170×1842・2.4秒・音なし・画面の 中で 再生：{v1["t"]:.2f} → {v2["t"]:.2f}秒）')
+                  f'天国の動画が 流れている（1170×1842・2.4秒・音なし・画面の 中で 再生：{v1["t"]:.2f} → {v2["t"]:.2f}秒）')
             check(R['early']['ok'] and R['early']['mode'] == 'film' and R['early']['vt'] is not None and R['early']['vt'] >= 59 / 30 - 0.03 and 1.9 <= tx - hv <= 3.4 and 'gk_tedeen' in names and abs(at(rc, 'gk_tedeen') - tx) < 0.25,
                   f'動画の 1.97秒め（ぜんぶが 見えた あと）に テデーン！と デカ文字（天国から {tx - hv:.2f}秒・動画の {R["early"]["vt"]:.2f}秒め・音 {at(rc, "gk_tedeen")}秒め）')
             px, pt = R['px'], R['px_top']
             check(px['gold'] > 0.035 and px['red'] > 0.004 and px['x0'] > 0.03 and px['x1'] < 0.97 and pt['red'] < 0.0005,
                   f'デカ文字「40000P」「獲得」：金の 字に 赤い ふち・画面の 下 1/3 に おさまる（金 {px["gold"]:.1%}・赤 {px["red"]:.1%}・左右 {px["x0"]:.2f}〜{px["x1"]:.2f}・上 2/3〈3D の「40000P」の 所〉には 字を 重ねない {pt["red"]:.2%}）')
-            check(R['text']['on'] and R['text']['el'] == 1 and R['before']['on'], 'デカ文字が 出た すぐ あとの タップでは とじない（着いて から 1.1秒 たつ まで）')
+            check(R['text']['on'] and R['text']['el'] == 1 and R['before']['on'], 'デカ文字が 出た すぐ あとの タップでは とじない（着いて から1.1秒 たつ まで）')
             check(R['closed'] - R['tapAt'] < 2.0 and not R['after']['on'] and R['after']['n'] == 0 and R['after']['v'] is None, f'その あとの タップで とじる（{R["closed"] - R["tapAt"]:.2f}秒）・幕と 動画は かたづける')
             s1 = pg.evaluate(ST)
-            check(s1['wal'] == w0['wal'] + 40000 and s1['pend'] is None and s1['spend'] is None and len(s1['ev']) == len(w0['ev']) + 1 and s1['ev'][-1][:2] == [40000, 'トレーニングセンターの 激馬熱馬'],
-                  f'40,000P を 受け取る（財布 ＋{s1["wal"] - w0["wal"]:,}P・台帳「{s1["ev"][-1][1] if s1["ev"] else ""}」・保存の 当たりは 消える）')
+            check(s1['wal'] == w0['wal'] + 40000 and s1['pend'] is None and s1['spend'] is None and len(s1['ev']) == len(w0['ev']) + 1 and s1['ev'][-1][:2] == [40000, 'トレーニングセンターの激馬熱馬'],
+                  f'40,000Pを受け取る（財布 ＋{s1["wal"] - w0["wal"]:,}P・台帳「{s1["ev"][-1][1] if s1["ev"] else ""}」・保存の 当たりは 消える）')
             check(all(n in names for n in ('bgm:', 'gk_pchun3', 'gk_heaven', 'gk_tedeen', 'bgm:null')) and names.index('bgm:') < names.index('gk_pchun3') < names.index('gk_heaven') < names.index('gk_tedeen') < len(names) - 1 - names[::-1].index('bgm:null')
                   and [names.count(n) for n in ('gk_pchun3', 'gk_heaven', 'gk_tedeen')] == [1, 1, 1],
                   f'音の 順：音楽 止まる・プチュン → 天国 → テデーン → おわったら フィールドの 音楽に もどる（どれも 1回ずつ：{[n for n in names if n.startswith("gk_") or n.startswith("bgm")]}）')
-            check(not s1['push'] and s1['stock'] == 11 and s1['cares'] == w0['cares'] + 1, f'お世話は 1回に 数える・PUSH は 消える（1個 使う）（お世話 {w0["cares"]} → {s1["cares"]}）')
+            check(not s1['push'] and s1['stock'] == 11 and s1['cares'] == w0['cares'] + 1, f'お世話は 1回に 数える・PUSHは消える（1個使う）（お世話 {w0["cares"]} → {s1["cares"]}）')
             check(pg.errs == [] and pg.bad == [], f'エラーなし・読めない ファイルなし（{pg.errs[:2]}・{pg.bad[:3]}）')
 
             # ================= 途中で 閉じた（PUSH）=================
-            print('■ App Store版：演出の 途中で アプリを 閉じた（PUSH）')
+            print('■ App Store版：演出の 途中でアプリを閉じた（PUSH）')
             pg.evaluate(SETTOK, 12); pg.evaluate(PUSH_ON); pg.wait_for_timeout(900)
             w1 = pg.evaluate(ST); pr2 = pg.evaluate(PUSHJS, [[gkr, 0.3, 0.3]]); pid = pr2['spend'][2] if pr2['spend'] else None
             pg.wait_for_timeout(500)                                   # 真っ暗の 間に 閉じる
             reopen(pg)
             s2 = pg.evaluate(ST); m2 = pg.evaluate("() => { const e = document.querySelector('#tcOv .tcmsg'); return [e.textContent, e.classList.contains('on')]; }")
-            check(pr2['res'] == 'gk' and pid and s2['wal'] == w1['wal'] + 40000 and s2['pend'] is None and s2['spend'] is None and [e for e in s2['ev'] if e[2] == pid] == [[40000, 'トレーニングセンターの 激馬熱馬', pid]] and '前の 当たり（40,000P）を 受け取ったよ' in m2[0],
-                  f'真っ暗の 間に 閉じても、開き直すと 40,000P を 受け取る（お知らせ「{m2[0].strip()[:24]}」・財布 ＋{s2["wal"] - w1["wal"]:,}P）')
+            check(pr2['res'] == 'gk' and pid and s2['wal'] == w1['wal'] + 40000 and s2['pend'] is None and s2['spend'] is None and [e for e in s2['ev'] if e[2] == pid] == [[40000, 'トレーニングセンターの激馬熱馬', pid]] and '前の当たり（40,000P）を受け取ったよ' in m2[0],
+                  f'真っ暗の 間に 閉じても、開き直すと 40,000Pを受け取る（お知らせ「{m2[0].strip()[:24]}」・財布 ＋{s2["wal"] - w1["wal"]:,}P）')
             reopen(pg); s3 = pg.evaluate(ST)
             check(s3['wal'] == s2['wal'] and len(s3['ev']) == len(s2['ev']), '2回は もらえない（もう一度 開き直しても ふえない）')
 
@@ -356,26 +356,26 @@ try:
             pg.evaluate("() => { const T = TCDrop._t; T.manual = true; T.rec = []; }"); pg.evaluate(TICK, [0.7, None]); recs(pg)
             C = pg.evaluate("() => ({ win: TCDrop.WIN_AT, lead: TCDrop.LEAD, lock7: TCDrop.TONE[7].lock, hold7: TCDrop.TONE[7].hold, t6: TCDrop.TONE[6], t7: TCDrop.TONE[7], beats: [TCDrop.beats(6), TCDrop.beats(7)] })")
             check(C['t7']['pip'] == C['t6']['pip'] and C['t7']['long'] == C['t6']['long'] and C['beats'][0] == C['beats'][1] and C['t7']['R'] > C['t6']['R'] and C['t7']['rgb'] == [255, 255, 255],
-                  f'激馬熱馬の 光：拍は 虹と 同じ（同じ 音に 合わせる：{C["t7"]["pip"]}拍）・オーラは 虹より 少し 大きい（{C["t6"]["R"]} → {C["t7"]["R"]}）')
+                  f'激馬熱馬の 光：拍は 虹と同じ（同じ 音に 合わせる：{C["t7"]["pip"]}拍）・オーラは 虹より 少し 大きい（{C["t6"]["R"]} → {C["t7"]["R"]}）')
             w4 = pg.evaluate(ST)
             ok = pg.evaluate(GO, [[gkr, 0.3, 0.3]]); i_a = pg.evaluate(INFO); s_a = pg.evaluate(ST)
             check(ok and i_a['phase'] == 'fall' and i_a['ball']['c'] == 7 and s_a['sdp'] == [['gk', 7]] and s_a['stock'] == 11 and s_a['sstock'] == 11,
-                  f'玉を 落とした 瞬間に 当たりを 保存（色 7＝激馬熱馬・お世話トークン −1）（{s_a["sdp"]}）')
+                  f'玉を落とした 瞬間に 当たりを 保存（色 7＝激馬熱馬・お世話トークン −1）（{s_a["sdp"]}）')
             pg.evaluate(TICK, [8, "TCDrop.state.ball && TCDrop.state.ball.inT != null"]); tin = pg.evaluate("() => TCDrop.state.ball.inT")
             pg.evaluate(TICK, [1, "!!TCDrop.state.pc"]); i_p = pg.evaluate(INFO); tpc = pg.evaluate("() => TCDrop.state.pc.t0"); dr0 = pg.evaluate(DREC); rq = [n for _, n in recs(pg)]
             check(abs(tpc - tin - C['win']) < 0.02 and i_p['quiet'] and ('gk_pchun3' in [n for _, n in dr0]) and not any(n.startswith('dp_um') for _, n in dr0) and 'bgm:' in rq and pg.evaluate(LAMP)['c'] == -1,
-                  f'コップに 入った 瞬間（{tpc - tin:.2f}秒）：プチュンの 音・フィールドの 音楽は 止まる・馬バレ音と 馬バレの 光は まだ（{[n for _, n in dr0 if not n.startswith("dp_peg")]}）')
+                  f'コップに入った瞬間（{tpc - tin:.2f}秒）：プチュンの 音・フィールドの 音楽は 止まる・馬バレ音と 馬バレの 光は まだ（{[n for _, n in dr0 if not n.startswith("dp_peg")]}）')
             pg.evaluate(TICK, [1 / 60, None]); l1 = pg.evaluate(LENS); shot(pg, 'gk_lens1')
             pg.evaluate(TICK, [0.1 - 2 / 60, None]); l2 = pg.evaluate(LENS); u2 = pg.evaluate(INFO)['pc']; shot(pg, 'gk_lens2')
             lum = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
             check(lum(l1['c']) > 200 and lum(l1['off']) > 60 and lum(l2['c']) > 150 and lum(l2['off']) < 30 and l2['on'][0] > 90 and l2['on'][0] >= l2['on'][2] + 12 and l2['mean'] < 60,
-                  f'馬バレの 丸：はじめは 明るい 中に 太い 線 → 真っ暗の 丸に 赤と 金の 細い 線（{u2:.2f}秒め：線の 上 {l2["on"]}・線の 外 {l2["off"]}・丸の 明るさ {l2["mean"]:.0f}）')
+                  f'馬バレの 丸：はじめは 明るい 中に 太い 線 → 真っ暗の 丸に 赤と金の 細い 線（{u2:.2f}秒め：線の 上 {l2["on"]}・線の 外 {l2["off"]}・丸の 明るさ {l2["mean"]:.0f}）')
             pg.evaluate(TICK, [0.5 - u2, None]); l3 = pg.evaluate(LENS); nogo = pg.evaluate("() => TCDrop.tap('go')"); noquit = pg.evaluate("() => TCDrop.tap('quit')"); shot(pg, 'gk_lens3')
             check(l3['mean'] < 20 and lum(l3['c']) < 20 and not nogo and not noquit and pg.evaluate(LAMP)['c'] == -1, f'線が 消えた あと（0.5秒め）：丸は 真っ暗の まま（明るさ {l3["mean"]:.1f}）・次の 玉は 落とせない・やめられない')
             pg.evaluate(TICK, [3, "TCDrop._t.rec.some(q => q[1] === 'dp_umb6')"]); dr1 = pg.evaluate(DREC); tum = [t for t, n in dr1 if n == 'dp_umb6'][0]; tp_ = [t for t, n in dr1 if n == 'gk_pchun3'][0]
             lp0 = pg.evaluate(LAMP); pg.evaluate(TICK, [C['lead'] + 2 / 60, None]); lp1 = pg.evaluate(LAMP)
             check(abs(tum - tp_ - 1.67) < 0.02 and lp0['c'] == -1 and lp1['c'] == 7 and abs(lp1['t0'] - tum - C['lead']) < 0.02 and not any(n.startswith('dp_um') and n != 'dp_umb6' for _, n in dr1),
-                  f'プチュンの 音が 切れる 1.67秒で 虹と 同じ 音（dp_umb6）→ 0.1秒 あとに 激馬熱馬の 馬バレが つく（{tum - tp_:.2f}秒・{lp1["t0"] - tum:.2f}秒）')
+                  f'プチュンの 音が 切れる 1.67秒で 虹と同じ 音（dp_umb6）→ 0.1秒 あとに 激馬熱馬の 馬バレが つく（{tum - tp_:.2f}秒・{lp1["t0"] - tum:.2f}秒）')
             pg.evaluate(TICK, [0.6, None]); l4 = pg.evaluate(LENS); i_l = pg.evaluate(INFO); shot(pg, 'gk_uma')
             check(l4['mean'] > 50 and i_l['lcd'] == 7 and i_l['lamp'] > 0.3 and i_l['quiet'], f'馬バレの 丸に 激馬熱馬の 絵（丸の 明るさ {l4["mean"]:.0f}）')
             pg.evaluate(TICK, [8, "TCDrop.state.phase !== 'fall'"]); t_end = pg.evaluate("() => TCDrop.state.t"); i_e = pg.evaluate(INFO); rq2 = [n for _, n in recs(pg)]
@@ -394,11 +394,11 @@ try:
             rc2 = [(round(t - t_see, 3), n) for t, n in recs(pg)]; n2 = [n for _, n in rc2]
             check(g0['k']['puchun'] is False and 0.3 <= g0['k']['hv'] <= 0.9 and 'gk_pchun3' not in n2 and 'bgm:none' in n2 and n2.count('gk_heaven') == 1 and n2.count('gk_tedeen') == 1 and hid,
                   f'「保留結果を見る」から：プチュンは なし（馬バレで もう 見せた）・すっと 暗く なって 0.3秒で 天国（{g0["k"]["hv"]:.2f}秒め）・台は かくれる（{[n for n in n2 if n.startswith("gk_") or n.startswith("bgm")]}）')
-            check(R2['early']['mode'] == 'film' and R2['early']['vt'] >= 59 / 30 - 0.03 and R2['px']['gold'] > 0.035, f'天国の 動画 → デカ文字（動画の {R2["early"]["vt"]:.2f}秒め）は PUSH と 同じ')
+            check(R2['early']['mode'] == 'film' and R2['early']['vt'] >= 59 / 30 - 0.03 and R2['px']['gold'] > 0.035, f'天国の動画 → デカ文字（動画の {R2["early"]["vt"]:.2f}秒め）は PUSHと同じ')
             pg.wait_for_function("() => TCDrop.info() && TCDrop.info().phase === 'end'", timeout=20000); pg.wait_for_timeout(700)
             i_f = pg.evaluate(INFO); s5 = pg.evaluate(ST); shot(pg, 'gk_end')
             check(i_f['sum'] == 40000 and s5['wal'] == w4['wal'] + 40000 and s5['sdp'] == [] and s5['dp'] == [] and len(s5['ev']) == len(w4['ev']) + 1 and [h[1] for h in i_f['holds']] == ['done'],
-                  f'40,000P を 受け取る（財布 ＋{s5["wal"] - w4["wal"]:,}P・おしまいの 札「今回の 当たり」＋{i_f["sum"]:,}P・保存の 保留は 空に）')
+                  f'40,000Pを受け取る（財布 ＋{s5["wal"] - w4["wal"]:,}P・おしまいの 札「今回の当たり」＋{i_f["sum"]:,}P・保存の 保留は 空に）')
             stage_click(pg, *(geo['end2'] if i_f['more'] else geo['end1'])); pg.wait_for_timeout(900)
             check(not pg.evaluate("() => TCDrop.isOpen()") and pg.errs == [] and pg.bad == [], f'「終わり」で 台を 閉じる・エラーなし（{pg.errs[:2]}・{pg.bad[:3]}）')
 
@@ -411,7 +411,7 @@ try:
             pg.evaluate(TICK, [8, "!!TCDrop.state.pc"]); pg.evaluate(TICK, [0.5, None]); q6 = pg.evaluate(INFO)['quiet']
             pg.evaluate("() => { TCDrop._t.manual = false; TCDrop.close(); }"); pg.wait_for_timeout(500); rq6 = [n for _, n in recs(pg)]; s6 = pg.evaluate(ST)
             check(q6 and 'bgm:null' in rq6 and not s6['open'] and s6['sdp'] == [['gk', 7]] and s6['wal'] == w6['wal'],
-                  f'真っ暗の 丸の 途中で 台を 閉じた：フィールドの 音楽は もどる・当たりは 保存に 残って いる（{s6["sdp"]}）')
+                  f'真っ暗の 丸の 途中で 台を 閉じた：フィールドの 音楽は もどる・当たりは 保存に 残っている（{s6["sdp"]}）')
             reopen(pg)
             pg.wait_for_function("() => TCDrop.isOpen() && TCDrop.info().phase === 'wait'", timeout=30000); pg.wait_for_timeout(900)
             i7 = pg.evaluate(INFO); geo = pg.evaluate("() => TCDrop.geo()")
@@ -419,12 +419,12 @@ try:
             stage_click(pg, *geo['see']); pg.wait_for_function("() => { const k = TCFX.gkState; return !!(k && k.hv != null) && !!document.querySelector('#tcOv .tcfx.on'); }", timeout=25000)
             R3 = geki_run(pg, tap=True)
             pg.wait_for_function("() => TCDrop.info() && TCDrop.info().phase === 'end'", timeout=20000); pg.wait_for_timeout(700); s7 = pg.evaluate(ST)
-            check(s7['wal'] == w6['wal'] + 40000 and s7['sdp'] == [] and len(s7['ev']) == len(w6['ev']) + 1, f'天国の 演出の あと 40,000P を 受け取る（1回 だけ：財布 ＋{s7["wal"] - w6["wal"]:,}P）')
+            check(s7['wal'] == w6['wal'] + 40000 and s7['sdp'] == [] and len(s7['ev']) == len(w6['ev']) + 1, f'天国の 演出のあと40,000Pを受け取る（1回だけ：財布 ＋{s7["wal"] - w6["wal"]:,}P）')
             stage_click(pg, *pg.evaluate("() => { const g = TCDrop.geo(), i = TCDrop.info(); return i.more ? g.end2 : g.end1; }")); pg.wait_for_timeout(900)
             check(not pg.evaluate("() => TCDrop.isOpen()") and pg.errs == [], f'台を 閉じる・エラーなし（{pg.errs[:2]}）')
 
             # ================= 動画が 途中で 止まった =================
-            print('■ App Store版：天国の 動画が 途中で 止まった とき（アプリが うしろに 回った など）')
+            print('■ App Store版：天国の動画が 途中で 止まったとき（アプリが うしろに 回った など）')
             pg.evaluate(SETTOK, 12); pg.evaluate(PUSH_ON); pg.wait_for_timeout(1000); recs(pg)
             wb = pg.evaluate(ST); prb = pg.evaluate(PUSHJS, [[gkr, 0.3, 0.3]])
             pg.wait_for_function("() => { const k = TCFX.gkState, v = document.querySelector('#tcOv .tcgk video'); return !!(k && k.mode === 'film' && v && v.currentTime > 0.15); }", timeout=20000)
@@ -432,7 +432,7 @@ try:
             Rb = geki_run(pg, tap=True); kb = Rb['text']['k']; sb = pg.evaluate(ST); nb = [n for _, n in recs(pg)]
             check(prb['res'] == 'gk' and stall < 1.6 and kb['mode'] == 'still' and 59 / 30 + 0.75 <= kb['textAt'] - kb['hv'] <= 59 / 30 + 1.5 and Rb['text']['im']['o'] == 1 and Rb['px']['gold'] > 0.035 and nb.count('gk_tedeen') == 1
                   and sb['wal'] == wb['wal'] + 40000 and sb['pend'] is None,
-                  f'動画が {stall:.2f}秒めで 止まっても、演出は 止まった ままに ならない：さいごの コマの 絵に かえて テデーンと 字（天国から {kb["textAt"] - kb["hv"]:.2f}秒）→ 40,000P を 受け取る')
+                  f'動画が {stall:.2f}秒めで 止まっても、演出は 止まった ままに ならない：さいごの コマの 絵に かえて テデーンと 字（天国から {kb["textAt"] - kb["hv"]:.2f}秒）→ 40,000Pを受け取る')
 
             # ================= 演出を控えめにする =================
             print('■ App Store版：「演出を控えめにする」')
@@ -443,11 +443,11 @@ try:
             rc8 = [(round(t - pr8['t'], 3), n) for t, n in recs(pg)]; n8 = [n for _, n in rc8]
             k8 = R8['text']['k']; s8 = pg.evaluate(ST)
             check(pr8['gk'] == {'calm': True, 'puchun': False} and 'gk_pchun3' not in n8 and 'gk_heaven' not in n8 and n8.count('gk_tedeen') == 1 and k8['mode'] == 'still' and 0.4 <= k8['hv'] <= 1.0 and 0.45 <= k8['textAt'] - k8['hv'] <= 1.0,
-                  f'控えめ：プチュンの 線と 音・天国の 動画と 音は なし。すっと 暗く なって（{k8["hv"]:.2f}秒）さいごの コマの 絵 → テデーンと 字（{[n for n in n8 if n.startswith("gk_")]}）')
+                  f'控えめ：プチュンの 線と 音・天国の動画と 音は なし。すっと 暗く なって（{k8["hv"]:.2f}秒）さいごの コマの 絵 → テデーンと 字（{[n for n in n8 if n.startswith("gk_")]}）')
             check(R8['text']['im'] and R8['text']['im']['o'] == 1 and R8['text']['im']['w'] == 1170 and (R8['text']['v'] is None or R8['text']['v']['paused']) and R8['px']['gold'] > 0.035,
                   f'絵（3D の「40000P」が ぜんぶ 見える さいごの コマ：{R8["text"]["im"]}）と デカ文字が 出る・動画は 流さない')
             tl = R8['closed'] - (pr8['t'] + k8['textAt'])
-            check(3.4 <= tl <= 7.5 and s8['wal'] == w8['wal'] + 40000 and s8['pend'] is None, f'タップ しなくても 自分で とじる（字が 出て から {tl:.1f}秒）・40,000P を 受け取る')
+            check(3.4 <= tl <= 7.5 and s8['wal'] == w8['wal'] + 40000 and s8['pend'] is None, f'タップ しなくても 自分で とじる（字が 出て から {tl:.1f}秒）・40,000Pを受け取る')
             # 台（控えめ）：線も プチュンの 音も なし・丸が 暗く なる だけ → 0.4秒で 虹と 同じ 音と 絵
             pg.evaluate(SETTOK, 12); pg.evaluate(PUSH_ON); pg.wait_for_timeout(1000)
             stage_click(pg, *G['dp']); pg.wait_for_function("() => TCDrop.isOpen()", timeout=8000)
@@ -457,7 +457,7 @@ try:
             pg.evaluate(TICK, [3, "TCDrop._t.rec.some(q => q[1] === 'dp_umb6')"]); dr9 = pg.evaluate(DREC); tu9 = [t for t, n in dr9 if n == 'dp_umb6']
             pg.evaluate(TICK, [0.3, None]); lp9 = pg.evaluate(LAMP)
             check('gk_pchun3' not in [n for _, n in dr9] and max(l9['c']) < 140 and max(l9['on']) < 140 and l9b['mean'] < 25 and tu9 and abs(tu9[0] - t9 - 0.4) < 0.02 and lp9['c'] == 7,
-                  f'台（控えめ）：線も プチュンの 音も なし（丸が 暗く なる だけ：まん中 {l9["c"]}）→ 0.4秒で 虹と 同じ 音と 激馬熱馬の 絵（{tu9[0] - t9 if tu9 else None}秒）')
+                  f'台（控えめ）：線も プチュンの 音も なし（丸が 暗く なる だけ：まん中 {l9["c"]}）→ 0.4秒で 虹と同じ音と 激馬熱馬の 絵（{tu9[0] - t9 if tu9 else None}秒）')
             pg.evaluate("() => { TCDrop._t.manual = false; TCDrop.close(); }"); pg.wait_for_timeout(400)
             pg.evaluate("() => { for (const z of (TCApp.state.dp && TCApp.state.dp.holds || []).slice()) TCApp._t.give(z); TCCare.pushDone(TCCare.S.lastT); }"); pg.wait_for_timeout(400)
             pg.evaluate(CALM, 0)
@@ -465,7 +465,7 @@ try:
             ctx.close()
 
             # ================= 動画・絵が ない =================
-            print('■ App Store版：動画が 読めない・絵も 読めない とき')
+            print('■ App Store版：動画が 読めない・絵も 読めないとき')
             for pats, nm in ((['**/tc_gk_film2.mp4'], '動画が ない'), (['**/tc_gk_film2.mp4', '**/tc_gk_end2.webp'], '動画も 絵も ない')):
                 ctx, pg = page(block=pats); open_tc(pg, APP)
                 gkr = pg.evaluate(RND_FOR, {'k': 'gk'})
@@ -476,7 +476,7 @@ try:
                 okim = (Ra['text']['im']['o'] == 1 and Ra['text']['im']['w'] == 1170) if len(pats) == 1 else (Ra['text']['im']['w'] == 0)
                 check(pra['res'] == 'gk' and ka['mode'] == 'still' and ka['textAt'] is not None and ka['textAt'] - ka['hv'] <= 1.6 and okim and Ra['px']['gold'] > 0.035 and 'gk_tedeen' in na and 'gk_pchun3' in na
                       and sa['wal'] == wa['wal'] + 40000 and sa['pend'] is None and pg.errs == [],
-                      f'{nm}：プチュン → 真っ暗 → {"さいごの コマの 絵" if len(pats) == 1 else "暗い 舞台"}に デカ文字（{ka["textAt"] - ka["hv"]:.2f}秒）・40,000P は 受け取る・エラーなし')
+                      f'{nm}：プチュン → 真っ暗 → {"さいごの コマの 絵" if len(pats) == 1 else "暗い 舞台"}に デカ文字（{ka["textAt"] - ka["hv"]:.2f}秒）・40,000Pは 受け取る・エラーなし')
                 shot(pg, 'gk_nofilm' + str(len(pats)))
                 ctx.close()
 
@@ -487,11 +487,11 @@ try:
             r_t = pg.evaluate("async () => await TCApp.test.drop([7], true)"); pg.wait_for_function("() => TCDrop.isOpen()", timeout=10000)
             pg.evaluate("() => { const T = TCDrop._t; T.manual = true; T.rec = []; }"); pg.evaluate(TICK, [0.7, None])
             okt = pg.evaluate("() => TCDrop.tap('go')"); pg.evaluate(TICK, [8, "!!TCDrop.state.pc"]); pg.evaluate(TICK, [1.67 + 0.1 + 0.3, None]); lt = pg.evaluate(LAMP); st_ = pg.evaluate(ST)
-            check(r_t == 'ok' and okt and lt['c'] == 7 and st_['sdp'] == [['gk', 7]], f'道具箱「④ お世話チャレンジ」で 7（激馬熱馬）を 決めて 落とす → 馬バレが プチュン → 激馬熱馬（{st_["sdp"]}）')
+            check(r_t == 'ok' and okt and lt['c'] == 7 and st_['sdp'] == [['gk', 7]], f'道具箱「④ お世話チャレンジ」で 7（激馬熱馬）を決めて 落とす → 馬バレがプチュン → 激馬熱馬（{st_["sdp"]}）')
             pg.evaluate("() => { TCDrop._t.manual = false; TCDrop.close(); }"); pg.wait_for_timeout(400)
             pg.evaluate("() => { for (const z of (TCApp.state.dp && TCApp.state.dp.holds || []).slice()) TCApp._t.give(z); TCCare.pushDone(TCCare.S.lastT); }"); pg.wait_for_timeout(500)
             s_t = pg.evaluate(ST)
-            check(s_t['wal'] == w_t['wal'] + 40000 and s_t['sdp'] == [] and pg.errs == [], f'その 当たりは 本番と 同じ 中身（40,000P）（財布 ＋{s_t["wal"] - w_t["wal"]:,}P）')
+            check(s_t['wal'] == w_t['wal'] + 40000 and s_t['sdp'] == [] and pg.errs == [], f'その当たりは 本番と同じ 中身（40,000P）（財布 ＋{s_t["wal"] - w_t["wal"]:,}P）')
             ctx.close(); b.close()
 finally:
     srv.terminate()

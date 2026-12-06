@@ -186,10 +186,10 @@ const TCPlan = (() => {
     const td = today(), list = P.races.slice().sort((a, c) => (a.date + a.time).localeCompare(c.date + c.time));
     const off = auth === 'denied';
     let h = '';      // 第4.221版：行き先の 札は 見出しの すぐ 下（.pj：pjPaint）
-    h += `<div class="nt"><div class="tx"><b>通知 ${P.on ? 'オン' : 'オフ'}</b>オンに すると、レースごとに 選んだ 時間（20・15・10・8・5分前）に お知らせするよ${off && P.on ? '<div class="warn">iPhone の 通知が オフに なってるよ。iPhone の「設定」→「通知」→「テンゲル」で 通知を 許可してね</div>' : ''}</div>`
+    h += `<div class="nt"><div class="tx"><b>通知 ${P.on ? 'オン' : 'オフ'}</b>オンにすると、レースごとに選んだ時間（20・15・10・8・5分前）にお知らせするよ${off && P.on ? '<div class="warn">iPhoneの通知がオフになってるよ。iPhoneの「設定」→「通知」→「テンゲル」で通知を許可してね</div>' : ''}</div>`
       + `<button type="button" class="sw" role="switch" aria-checked="${!!P.on}" aria-label="通知" data-p="on"></button></div>`;
     h += `<div class="board"><div class="cork"><div class="bdt">${jaDate(td)}（${wday(td)}）</div><div class="bsub">お気に入りレース一覧</div>`;
-    if (!list.length) h += '<div class="empty">まだ 予約した レースは ないよ<br>下の「＋ レースを予約」から 入れてね</div>';
+    if (!list.length) h += '<div class="empty">まだ予約したレースはないよ<br>下の「＋ レースを予約」から入れてね</div>';
     let cur = '';
     list.forEach(r => {
       if (r.date !== cur) { cur = r.date; if (r.date !== td) h += `<div class="dh">${jaDate(r.date)}（${wday(r.date)}）</div>`; }
@@ -197,7 +197,7 @@ const TCPlan = (() => {
       const hd = raceHead(r), ttl = r.name || hd || 'レース', dup = !!hd && String(ttl).replace(/\s/g, '').startsWith(hd);
       const meta = [!dup && r.venue ? esc(r.venue) : '', !dup && r.r ? esc(r.r) + 'R' : '', r.n ? esc(r.n) + '頭' : '', r.dist ? esc(r.dist) + 'm' : ''].filter(Boolean).join('・');
       h += `<div class="rc"><div class="rt"><span class="tm">${esc(r.time || '--:--')}</span><span class="nm">${esc(ttl)}</span><span class="sn" data-sn="${esc(r.id)}" hidden>🔔 まもなく発走</span></div>${meta ? `<div class="mt">${meta}</div>` : ''}${memoBox(r)}${chipRow(r)}`
-        + `<div class="ra"><button type="button" class="sb" data-p="edit" data-id="${esc(r.id)}">直す</button><button type="button" class="sb del${delAsk === r.id ? ' ask' : ''}" data-p="del" data-id="${esc(r.id)}">${delAsk === r.id ? '本当に 消す？' : '消す'}</button></div></div>`;
+        + `<div class="ra"><button type="button" class="sb" data-p="edit" data-id="${esc(r.id)}">直す</button><button type="button" class="sb del${delAsk === r.id ? ' ask' : ''}" data-p="del" data-id="${esc(r.id)}">${delAsk === r.id ? '本当に消す？' : '消す'}</button></div></div>`;
     });
     h += `<button type="button" class="add" data-p="add">＋ レースを予約</button></div></div>`;
     h += oBoardHtml();
@@ -248,29 +248,29 @@ const TCPlan = (() => {
   let oNew = false;      // この 作戦会議で 解放した（推し馬の 欄の 上に「🔓 解放されたよ」：下の 黒い 札は 作戦会議の 下に かくれる ので ここに 出す）
   function oBoardHtml() {
     const os = OS(); if (!os) return '';
-    if (oLocked()) return `<div class="board oboard olk"><div class="cork"><div class="bdt">🔒 推し馬</div><div class="bsub">まだ 使えないよ</div>`
-      + `<div class="empty">上の「＋ レースを予約」で やりたいレースを 1回 予約すると、推し馬が 解放されるよ<br>推し馬は ${os.MAX}頭まで 登録できるよ（名前・血統・備考）</div></div></div>`;
-    let h = `<div class="board oboard"><div class="cork"><div class="bdt">推し馬</div><div class="bsub">${OL.length}頭（${os.MAX}頭まで 登録できるよ）</div>`;
-    if (oNew) h += '<div class="onew">🔓 推し馬が 解放されたよ！ 好きな馬を 登録してね</div>';
-    if (!OL.length) h += '<div class="empty">まだ 推し馬は いないよ<br>下の「＋ 推し馬を登録」から 入れてね</div>';
+    if (oLocked()) return `<div class="board oboard olk"><div class="cork"><div class="bdt">🔒 推し馬</div><div class="bsub">まだ使えないよ</div>`
+      + `<div class="empty">上の「＋ レースを予約」でやりたいレースを1回予約すると、推し馬が解放されるよ<br>推し馬は${os.MAX}頭まで登録できるよ（名前・血統・備考）</div></div></div>`;
+    let h = `<div class="board oboard"><div class="cork"><div class="bdt">推し馬</div><div class="bsub">${OL.length}頭（${os.MAX}頭まで登録できるよ）</div>`;
+    if (oNew) h += '<div class="onew">🔓 推し馬が解放されたよ！好きな馬を登録してね</div>';
+    if (!OL.length) h += '<div class="empty">まだ推し馬はいないよ<br>下の「＋ 推し馬を登録」から入れてね</div>';
     OL.forEach(o => {
       const open = !!openO[o.id], sum = [o.ped[0] ? '父：' + esc(o.ped[0]) : '', o.ped[1] ? '母：' + esc(o.ped[1]) : ''].filter(Boolean).join('　');
       h += `<div class="oc" data-oid="${esc(o.id)}"><button type="button" class="oh" data-p="otog" data-id="${esc(o.id)}" aria-expanded="${open}"><span class="onm">🐴 ${esc(o.name)}</span><span class="otg">${open ? '閉じる ▲' : '血統を見る ▼'}</span></button>`
         + (open ? pedTable(o) : (sum ? `<div class="osum">${sum}</div>` : '')) + oMemoBox(o)
-        + `<div class="ra"><button type="button" class="sb" data-p="oedit" data-id="${esc(o.id)}">直す</button><button type="button" class="sb del${delAskO === o.id ? ' ask' : ''}" data-p="odel" data-id="${esc(o.id)}">${delAskO === o.id ? '本当に 消す？' : 'この推し馬を消す'}</button></div></div>`;
+        + `<div class="ra"><button type="button" class="sb" data-p="oedit" data-id="${esc(o.id)}">直す</button><button type="button" class="sb del${delAskO === o.id ? ' ask' : ''}" data-p="odel" data-id="${esc(o.id)}">${delAskO === o.id ? '本当に消す？' : 'この推し馬を消す'}</button></div></div>`;
     });
     const full = OL.length >= os.MAX;
-    return h + `<button type="button" class="add oadd" data-p="oadd"${full ? ' disabled' : ''}>${full ? `推し馬は ${os.MAX}頭まで（いっぱいだよ）` : '＋ 推し馬を登録'}</button></div></div>`;
+    return h + `<button type="button" class="add oadd" data-p="oadd"${full ? ' disabled' : ''}>${full ? `推し馬は${os.MAX}頭まで（いっぱいだよ）` : '＋ 推し馬を登録'}</button></div></div>`;
   }
   function oFormHtml() {
     const o = editO, os = OS();
     const inp = i => `<div><label>${PED_LB[i]}</label><input data-o="p${i}" type="text" maxlength="${os.NAME_MAX}" value="${esc(o.ped[i] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
     return `<div class="fm ofm"><h3>${o._new ? '推し馬を登録' : '推し馬を直す'}</h3><div class="om" aria-live="polite">${esc(o._msg || '')}</div>`
-      + `<label>名前</label><input data-o="name" type="text" maxlength="${os.NAME_MAX}" value="${esc(o.name || '')}" placeholder="推し馬の 名前" autocomplete="off" autocapitalize="off" spellcheck="false">`
+      + `<label>名前</label><input data-o="name" type="text" maxlength="${os.NAME_MAX}" value="${esc(o.name || '')}" placeholder="推し馬の名前" autocomplete="off" autocapitalize="off" spellcheck="false">`
       + `<h4>親（2頭）</h4><div class="row2">${inp(0)}${inp(1)}</div>`
       + `<h4>おじいちゃん（4頭）</h4><div class="row2">${inp(2)}${inp(3)}</div><div class="row2">${inp(4)}${inp(5)}</div>`
       + `<h4>ひいおじいちゃん（8頭）</h4>` + [6, 8, 10, 12].map(i => `<div class="row2">${inp(i)}${inp(i + 1)}</div>`).join('')
-      + `<label>備考</label><textarea data-o="memo" rows="2" maxlength="${os.MEMO_MAX}" placeholder="例）得意な 距離・気に なる ところ" aria-label="備考" autocomplete="off" autocapitalize="off" spellcheck="false">\n${esc(o.memo || '')}</textarea>`
+      + `<label>備考</label><textarea data-o="memo" rows="2" maxlength="${os.MEMO_MAX}" placeholder="例）得意な距離・気になるところ" aria-label="備考" autocomplete="off" autocapitalize="off" spellcheck="false">\n${esc(o.memo || '')}</textarea>`
       + `<div class="fa"><button type="button" class="ng" data-p="ocancel">やめる</button><button type="button" class="ok" data-p="osave">保存</button></div></div>`;
   }
   function oReadForm() {
@@ -300,9 +300,9 @@ const TCPlan = (() => {
     return `<div class="fm"><h3>${r._new ? 'レースを予約' : 'レースを直す'}</h3>`
       // 第4.243版（まさちゃん 2026/11/29 01:11「作戦会議の画像読み込みの横にもビックリマークをつけて、タップするとどんな画像を読み込めばいいか(画像つけて)どんなことができるか画像つきで説明が出てくるようにして！」）：
       //   ボタンの 横の「！」→ 使い方（pt_note.js の TengelHelp.open('plan')：読み込む 画像・作戦会議で できること）。使い方が ない（テストの 古い 形）ときは 出さない
-      + `<div class="ocw"><button type="button" class="ocr" data-p="ocr">📷 画像から読み取る（3枚まで）</button>${window.TengelHelp ? '<button type="button" class="ocq" data-p="help" aria-label="画像の 読み込みと 作戦会議の 使い方" title="使い方">!</button>' : ''}</div>`
+      + `<div class="ocw"><button type="button" class="ocr" data-p="ocr">📷 画像から読み取る（3枚まで）</button>${window.TengelHelp ? '<button type="button" class="ocq" data-p="help" aria-label="画像の読み込みと作戦会議の使い方" title="使い方">!</button>' : ''}</div>`
       // 第4.233版（11/27 22:11「作成会議のレース予約の画像読み取りのところ、いつもみたいにレースの画像を送ってね！みたいな感じでいい感じに説明を下に入れてほしい！」）：ボタンの すぐ 下に 説明
-      + `<div class="ocrh"><b>📸 レースの 画像を 送ってね！</b> 出走表や オッズの 画面の スクショを 1〜3枚 選ぶと、開催場・R・レース名・出走頭数・距離・発走時間を 読み取るよ（ポイントは 使わないよ）</div>`
+      + `<div class="ocrh"><b>📸 レースの画像を送ってね！</b>出走表やオッズの画面のスクショを1〜3枚選ぶと、開催場・R・レース名・出走頭数・距離・発走時間を読み取るよ（ポイントは使わないよ）</div>`
       + `<div class="om" aria-live="polite">${esc(r._msg || '')}</div>`
       + `<label>レース名</label><input data-f="name" type="text" maxlength="40" value="${esc(r.name || '')}" placeholder="例）〇〇11R 〇〇特別" autocomplete="off">`
       + `<div class="row2"><div><label>日付</label><input data-f="date" type="date" value="${esc(r.date || today())}"></div><div><label>発走時間</label><input data-f="time" type="time" value="${esc(r.time || '')}"></div></div>`
@@ -321,7 +321,7 @@ const TCPlan = (() => {
   //   読めなかった 項目は 案内に 出す（手で 入れて もらう）
   async function onFile(e) {
     const fs = Array.from((e.target.files) || []).slice(0, 3); e.target.value = ''; if (!fs.length || !edit) return;
-    readForm(); edit._msg = `${fs.length}枚の 画像を 読み取り中…`; paint();
+    readForm(); edit._msg = `${fs.length}枚の画像を読み取り中…`; paint();
     try {
       const s = window.claude && window.claude.use ? await window.claude.use('sample') : null;
       if (!s || !s.json) throw new Error('none');
@@ -337,15 +337,15 @@ const TCPlan = (() => {
       let n = +d.n || 0, nBy = '';
       if (!n && d.names && typeof d.names === 'object') {
         const ks = Object.keys(d.names).map(Number).filter(x => x >= 1 && x <= 18).sort((x, y) => x - y);
-        if (ks.length >= 4 && ks[ks.length - 1] === ks.length) { n = ks.length; nBy = '（写って いた 馬の 数）'; }
+        if (ks.length >= 4 && ks[ks.length - 1] === ks.length) { n = ks.length; nBy = '（写っていた馬の数）'; }
       }
       if (n >= 2 && n <= 18) { edit.n = n; got.push('頭数' + nBy); }
       if (d.dist) { edit.dist = +d.dist; got.push('距離'); }
       if (d.start) { edit.time = String(d.start).padStart(5, '0'); got.push('発走時間'); }
       if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.date >= today()) edit.date = d.date;
       const miss = ['開催場', 'R', 'レース名', '頭数', '距離', '発走時間'].filter(x => !got.some(g => g.startsWith(x)));
-      edit._msg = got.length ? `読み取ったよ（${got.join('・')}）。${miss.length ? `読めなかった：${miss.join('・')} → 手で 入れてね。` : ''}違う 所は 直してね` : '読み取れなかったよ。手で 入れてね';
-    } catch (er) { edit._msg = '読み取れなかったよ。手で 入れてね'; }
+      edit._msg = got.length ? `読み取ったよ（${got.join('・')}）。${miss.length ? `読めなかった：${miss.join('・')} → 手で入れてね。` : ''}違う所は直してね` : '読み取れなかったよ。手で入れてね';
+    } catch (er) { edit._msg = '読み取れなかったよ。手で入れてね'; }
     paint();
   }
   async function onClick(e) {
@@ -369,9 +369,9 @@ const TCPlan = (() => {
     if (k === 'ocancel') { editO = null; paint(); oJump(null); return; }
     if (k === 'osave') {
       oReadForm(); const o = editO, os = OS(); if (!os) return;
-      if (!o.name) { o._msg = '名前を 入れてね'; paint(); root.querySelector('.pb').scrollTop = 0; return; }
+      if (!o.name) { o._msg = '名前を入れてね'; paint(); root.querySelector('.pb').scrollTop = 0; return; }
       const i = OL.findIndex(x => x.id === o.id);
-      if (i < 0 && OL.length >= os.MAX) { o._msg = `推し馬は ${os.MAX}頭まで だよ`; paint(); root.querySelector('.pb').scrollTop = 0; return; }
+      if (i < 0 && OL.length >= os.MAX) { o._msg = `推し馬は${os.MAX}頭までだよ`; paint(); root.querySelector('.pb').scrollTop = 0; return; }
       const out = { id: o.id, name: o.name, ped: o.ped.slice(0, os.PED), memo: o.memo || '', at: o.at || new Date().toISOString() };
       if (i >= 0) OL[i] = out; else OL.push(out);
       oSave(); editO = null; paint(); oJump(out.id); return;
@@ -404,8 +404,8 @@ const TCPlan = (() => {
     if (k === 'help') { readForm(); if (window.TengelHelp) window.TengelHelp.open('plan', a); return; }      // 第4.243版：「！」→ 使い方（入力中の 中身は 残す）
     if (k === 'save') {
       readForm(); const r = edit;
-      if (!r.name && !r.time) { r._msg = 'レース名か 発走時間を 入れてね'; paint(); return; }
-      if (r.date < today()) { r._msg = '今日より 前の 日は 入れられないよ'; paint(); return; }
+      if (!r.name && !r.time) { r._msg = 'レース名か発走時間を入れてね'; paint(); return; }
+      if (r.date < today()) { r._msg = '今日より前の日は入れられないよ'; paint(); return; }
       const out = { id: r.id, date: r.date, time: r.time, name: r.name, n: r.n || '', dist: r.dist || '', venue: r.venue || '', r: r.r || '', memo: memoClean(r.memo || '').trim(), notify: r.notify || [] };
       const i = P.races.findIndex(x => x.id === r.id); if (i >= 0) P.races[i] = out; else P.races.push(out);
       const lk0 = oLocked();

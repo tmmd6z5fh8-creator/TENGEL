@@ -11,8 +11,8 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'TENGEL')], check=T
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails, errs = [], []
 def wait_app(page, sel):
-    """アプリの ページが 開き終わる まで 待つ（15秒 まで）。手元の 機械は 外へ つなげない ので、Web版の ページは 外の 字（Google Fonts）の 読みこみが 失敗する のを 待って から 開き終わる
-       （その 時間は 0.3〜2.3秒と まちまち）＝決まった 1.5秒 だけ 待つと 足りない 時が ある（2026/11/13）。確かめる 中身は かえない"""
+    """アプリの ページが 開き終わるまで 待つ（15秒まで）。手元の 機械は 外へ つなげないので、Web版の ページは 外の 字（Google Fonts）の 読みこみが 失敗する のを待って から 開き終わる
+       （その 時間は0.3〜2.3秒と まちまち）＝決まった 1.5秒 だけ 待つと 足りない 時が ある（2026/11/13）。確かめる 中身は かえない"""
     try: page.wait_for_function("(s) => /\\/TENGEL\\/?$/.test(location.pathname) && document.readyState === 'complete' && !!document.querySelector(s)", arg=sel, timeout=15000)
     except Exception: pass
     page.wait_for_timeout(400)

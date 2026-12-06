@@ -49,7 +49,7 @@ check('「極ど的中の演出、このファイルの3Dと入れ替えて！' 
       and "assert ok1 and np.array_equal(x, y), f'つないだ 動画の {n} コマ目が 前の 動画と ちがう'" in st and 'a0, a1 = int(round(BLACK * FPS)), int(round(FACE * FPS))' in st
       and "if film == 'sd_film5.mp4':" in bff and "T = os.path.join(FLAT, 'shiden_thunder.py')" in bff,
       '道具：顔の 場面（54〜113コマ）だけ 新しい 馬で 描いて、前の 動画（sd_film4.mp4）に つなぐ（顔の あとの キーフレームから うしろは 圧縮し直さず、1画素も 同じ ことを 確かめる）・'
-      '3D の 場所は SD_THUNDER_GLB・作る 道具（build_fx_films.py の sd_film）も この 流れ')
+      '3D の 場所は SD_THUNDER_GLB・作る 道具（build_fx_films.pyの sd_film）も この 流れ')
 rc, out, err = py('import math, numpy as np, shiden_thunder as T\n'
                   'ts = np.linspace(0, T.FACE_LEN, 241)\n'
                   'yaw = np.array([T.head_pose(t)[0] for t in ts]); pit = np.array([T.head_pose(t)[1] - T.base_pitch(t) for t in ts])\n'
@@ -75,7 +75,7 @@ check(v.get('bp', (0, 9))[0] <= -20 and v.get('bp', (0, 9))[1] == 0.0 and c0[:2]
       f'寄る（顔からの きょり {c0[2]} → {v.get("camE")}）')
 check(v.get('ear', 0) >= 14 and all(f > 0.95 for f in v.get('fl', [0])) and len(v.get('fl', [])) == 2 and 'y_now, y_lag = head_pose(t)[0], head_pose(t - 0.16)[0]' in st
       and 'rot_part(ii, rot_w((0, 1, 0), (lag + math.radians(2.2) * wave) * w), PIVOT)' in st,
-      f'生きて いる 動き：左耳が ぴくっと うしろへ（{v.get("ear")}°）・鼻息 2回の 前に 鼻の 穴が ふくらむ（{v.get("fl")}）・たてがみは 頭の 左右に 0.16秒 おくれて ついて くる ＋ 風で ゆらぐ')
+      f'生きて いる 動き：左耳が ぴくっと うしろへ（{v.get("ear")}°）・鼻息 2回の 前に 鼻の 穴が ふくらむ（{v.get("fl")}）・たてがみは 頭の 左右に 0.16秒 おくれて ついてくる ＋ 風で ゆらぐ')
 ge_ = v.get('ge', []); gn = {round(t, 2): (a, b) for t, a, b in ge_}
 jump = max((abs(ge_[i + 1][1] - ge_[i][1]) for i in range(len(ge_) - 1) if ge_[i][0] < 1.0), default=9)
 avg = [sum(x[1] for x in ge_[i:i + 6]) / 6 for i in range(0, 31)]                 # 0.2秒の 平均（ゆらぎを ならす）：だんだん 強く
@@ -91,7 +91,7 @@ check(all(c[2] > c[0] > c[1] for c in cl) and 'stx = ' not in st and '十字の 
 gl = v.get('glb', '')
 check(v.get('neck') == (-0.4, -0.6) and 'def neck_fade(B):' in st and 'BUF[f] = neck_fade(B)' in st and gl == '/nonexistent/thunder.glb'
       and '/home/claude/work/v195/glb/thunder.glb' in st and not os.path.abspath('/home/claude/work/v195/glb/thunder.glb').startswith(W + os.sep),
-      '首：モデルの 高さ −0.40 から −0.60 で 首と たてがみを 闇に とかす（胸像の 切れ目 −0.81 は 写らない）・3D の 場所は リポジトリの 外（SD_THUNDER_GLB で かえられる）')
+      '首：モデルの 高さ −0.40から −0.60で 首と たてがみを 闇に とかす（胸像の 切れ目 −0.81は 写らない）・3D の 場所は リポジトリの 外（SD_THUNDER_GLB で かえられる）')
 
 GLB = os.environ.get('SD_THUNDER_GLB', '/home/claude/work/v195/glb/thunder.glb')
 if os.path.isfile(GLB):
@@ -121,30 +121,30 @@ if os.path.isfile(GLB):
     check(len(inside) == 4 and all(fr[f]['ed'] >= 0.3 and fr[f]['cover'] >= 0.45 for f in inside),
           f'かなり アップ：目 2つが 画面の 中（目と 目の あいだは 画面の はばの {"・".join(str(fr[f]["ed"]) for f in inside)}）・馬が 画面の {"・".join(str(fr[f]["cover"]) for f in inside)} を うめる')
     check(g.get('ymin', 0) < -0.75 and all(fr[f]['low'] >= -0.6 for f in fr) and sum(fr[f]['neck'] for f in fr) > 0,
-          f'首：胸像の 切れ目（モデルの 高さ {g.get("ymin")}）は 画面に 写らない（見える 所の いちばん 下は {min((fr[f]["low"] for f in fr), default=0)}：−0.60 より 下は すき通す）・'
+          f'首：胸像の 切れ目（モデルの 高さ {g.get("ymin")}）は 画面に 写らない（見える 所の いちばん 下は {min((fr[f]["low"] for f in fr), default=0)}：−0.60より 下は すき通す）・'
           f'消さ なければ 写る 首の 点 {[fr[f]["neck"] for f in sorted(fr)]}')
     ve = {f: fr[f].get('ve', [0, 0]) for f in fr}
     check(ve.get(58, [0, 9])[0] > 0 and ve.get(58, [0, 9])[1] == 0 and ve.get(84, [0, 0])[0] > 0 and ve.get(84, [0, 0])[1] > 0 and ve.get(98, [0, 0])[1] > 0,
-          f'光る 目の 形（3D の 紫の 瞳：画面の 左の 目・右の 目の 点の 数）：はじめ（58コマ）は 左の 目 だけ 見える {ve.get(58)} → 顔を 上げると 両目 {ve.get(84)}・{ve.get(98)}'
+          f'光る 目の 形（3D の 紫の 瞳：画面の 左の 目・右の 目の 点の 数）：はじめ（58コマ）は 左の 目だけ 見える {ve.get(58)} → 顔を 上げると 両目 {ve.get(84)}・{ve.get(98)}'
           f'（{" ".join(f"{f}:{ve[f]}" for f in sorted(ve))}）')
 else:
-    print('  ※ まさちゃんの 3D（SD_THUNDER_GLB）が ない ので、3D の 確かめは しない（CI）')
+    print('  ※ まさちゃんの 3D（SD_THUNDER_GLB）が ないので、3D の確かめは しない（CI）')
 
 print('■ アプリ（極ど的中の 動画の 名前）')
 check(BF.FILMS['sd_film'] == NEW and BF.STILL['sd_last'] == 'sd_last4.webp' and BF.ART['sd'] == ['sd_last4.webp'] and BF.SFX['sd'] == 'sfx_sd.m4a' and BF.SFX['sdp'] == 'sfx_sdp4.m4a'
       and NEW in BF.ASSET_FILES and 'sd_film4.mp4' not in BF.ASSET_FILES and len(BF.ASSET_FILES) == 20,      # 第4.250版：ノーマルど的中の 動画・音（nd・ndt）を 外して 23 → 20こ
-      f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前の まま（sd_last4.webp・sfx_sd.m4a・プチュンは sfx_sdp4.m4a：第4.251版）（{len(BF.ASSET_FILES)}こ）')
+      f'アプリに 入れる：極ど的中の 動画は {NEW}（顔の 場面だけ 新しい 馬）・さいごの 1まいと 音は 前のまま（sd_last4.webp・sfx_sd.m4a・プチュンは sfx_sdp4.m4a：第4.251版）（{len(BF.ASSET_FILES)}こ）')
 B = BF.bundle()
 fx = rd('fx.js')
 check(B['films']['sd_film'] == NEW and 'sd_last4.webp' in B['reveal']['sd'] and B['t']['SD'] == 9.9 and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0} and 'SDUP' not in B['t']      # 第4.250版：極ど的中の 入り（SDUP）は なし
       and "video('sd_film')" in fx and not re.search(r'sd_(film|last)\d*\.(mp4|webp)', fx),
-      '演出の 束（window.__FX）：極ど的中の 動画は 新しい 名前・ボードが 出る 時刻・さいごの 1まいに かわる 時刻は 前と 同じ（fx.js は 名前の 表で 引く ＝ かえて いない）')
+      '演出の 束（window.__FX）：極ど的中の 動画は 新しい 名前・ボードが 出る 時刻・さいごの 1まいに かわる 時刻は 前と 同じ（fx.js は名前の 表で 引く ＝ かえて いない）')
 S = assets_dir.superseded
 allf = {'sd_film.mp4', 'sd_last.webp', 'sd_film2.mp4', 'sd_last2.webp', 'sd_film3.mp4', 'sd_last3.webp', 'sd_film4.mp4', 'sd_last4.webp', 'sfx_sd.m4a'}
 olds = allf - {'sd_film4.mp4', 'sd_last4.webp', 'sfx_sd.m4a'}
 check(S('fx_assets', allf | {NEW}) == olds | {'sd_film4.mp4'} and S('fx_assets', allf) == olds and S('fx_assets', (allf | {NEW}) - {'sd_last4.webp'}) == olds - {'sd_film3.mp4', 'sd_last3.webp'}
       and len(assets_dir.FX_NEW) == 15,      # 第4.216版：神様極的中の 第16稿（gk_film4.mp4・sfx_gk3.m4a）で 1つ ふえた・第4.245版：青白い プチュン（sfx_sdp2.m4a）で もう 1つ・第4.246版：P（sfx_sdp3.m4a）で もう 1つ
-      f'アプリに 入れない もの（assets_dir.superseded）：{NEW} と sd_last4.webp が そろって いる とき、前の 動画（…4 まで）と 前の さいごの 1まい（…3 まで）を 入れない（もとの フォルダには 残す）')
+      f'アプリに 入れないもの（assets_dir.superseded）：{NEW} と sd_last4.webp が そろっている とき、前の 動画（…4 まで）と 前の さいごの 1まい（…3 まで）を入れない（もとの フォルダには 残す）')
 import lite_assets as LA
 # 第4.216版：神様極的中の 第16稿（gk_film4.mp4）も さいごの 1まいは 前の まま（gk_last3.webp）
 check(LA.TAIL_LAST == {NEW: 'sd_last4.webp', 'gk_film4.mp4': 'gk_last3.webp', 'gk_film5.mp4': 'gk_last3.webp'} and LA.has_tail(os.path.join(assets_dir.master('fx_assets'), NEW)) == os.path.isfile(os.path.join(assets_dir.master('fx_assets'), 'sd_last4.webp')),
@@ -156,7 +156,7 @@ if os.path.isfile(os.path.join(fxd, NEW)) and all(os.path.isfile(os.path.join(fx
     import numpy as np
     print('■ もとの ファイル（ios/fx_assets）')
     check(all(md5(os.path.join(fxd, f)) == h for f, h in OLD.items()),
-          '前の 動画（sd_film4.mp4）・さいごの 1まい（sd_last4.webp）・音（sfx_sd.m4a・sfx_sdp.m4a）は もとの フォルダに ある・1バイトも かわって いない（上書きして いない）')
+          '前の 動画（sd_film4.mp4）・さいごの 1まい（sd_last4.webp）・音（sfx_sd.m4a・sfx_sdp.m4a）は もとの フォルダに ある・1バイトも かわっていない（上書きしていない）')
 
     def probe(p):
         r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,profile,width,height,pix_fmt,r_frame_rate,nb_frames', '-of', 'json', p], capture_output=True, text=True, check=True)
@@ -194,7 +194,7 @@ if os.path.isfile(os.path.join(fxd, NEW)) and all(os.path.isfile(os.path.join(fx
     check(float(ln_[A0:A0 + 3].max()) < 0.03 and float(ln_[A0 + 15:A0 + 42].min()) > 0.08 and float(ln_[A1 - 3:A1].min()) > 0.75 and abs(float(ln_[A1 - 1]) - float(lo_[A1 - 1])) < 0.08,
           f'明るさの 流れ：はじめは 闇（{ln_[A0:A0 + 3].max():.3f}）→ 顔が 見える（{ln_[A0 + 15:A0 + 42].min():.3f} 以上）→ さいごは 目の 光に つつまれて 白（{ln_[A1 - 3:A1].min():.3f}：前の 動画 {lo_[A1 - 1]:.3f}）→ 蹄の 場面へ（前と 同じ）')
     def eye_px(x8):
-        """あざやかな 紫の 明るい 点（目の 光の 色：色相 250〜300°）の 数と 場所（画面の はばの 割合）・だいだい色に 光る 点（前の 目の 火の 色）の 数"""
+        """あざやかな 紫の 明るい 点（目の 光の 色：色相 250〜300°）の 数と 場所（画面の はばの 割合）・だいだい色に光る 点（前の 目の 火の 色）の 数"""
         hsv = cv2.cvtColor(x8, cv2.COLOR_BGR2HSV); h = hsv[..., 0].astype(int) * 2; s_ = hsv[..., 1] / 255; v_ = hsv[..., 2] / 255
         pur = (s_ > 0.45) & (v_ > 0.55) & (h >= 250) & (h <= 300); ora = (s_ > 0.5) & (v_ > 0.6) & (h >= 15) & (h <= 50)
         xs = np.nonzero(pur)[1]
@@ -207,8 +207,8 @@ if os.path.isfile(os.path.join(fxd, NEW)) and all(os.path.isfile(os.path.join(fx
     capn.release()
     early = [ep.get(i, (0, 1, 0)) for i in (60, 62, 64)]
     check(len(ep) == A1 - A0 and all(n > 500 and cx < 0.4 for n, cx, _o in early) and all(o == 0 for _n, _c, o in ep.values()) and ep[A0][0] == 0,
-          f'目の 光：はじめは 闇（{A0}コマ：紫の 点 {ep.get(A0, (0,))[0]}）→ 画面の 左の 目 だけ 紫に 光る（60・62・64コマ：紫の 点 {[e[0] for e in early]}・場所 {[round(e[1], 2) for e in early]}〈画面の はばの 割合〉）・'
-          f'顔の 場面に だいだい色に 光る 点は ない（前の 目の 火の 色：{sum(e[2] for e in ep.values())}）')
+          f'目の 光：はじめは 闇（{A0}コマ：紫の 点 {ep.get(A0, (0,))[0]}）→ 画面の 左の 目だけ 紫に 光る（60・62・64コマ：紫の 点 {[e[0] for e in early]}・場所 {[round(e[1], 2) for e in early]}〈画面の はばの 割合〉）・'
+          f'顔の 場面に だいだい色に光る 点は ない（前の 目の 火の 色：{sum(e[2] for e in ep.values())}）')
     ship = os.path.join(assets_dir.adir('fx_assets'), NEW); ship = ship if os.path.isfile(ship) else pn; td = tempfile.mkdtemp(prefix='sdt_')
     try:
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', ship, '-vf', 'scale=390:844,fps=60', '-start_number', '0', os.path.join(td, 'f%04d.png')], check=True)
@@ -225,20 +225,20 @@ if os.path.isfile(os.path.join(fxd, NEW)) and all(os.path.isfile(os.path.join(fx
               and fl[NEW]['how'] == 'film' and fl[NEW]['p'] == 'crf24-slow-tail30:23/20:22/10:21' and probe(lp) == (1, 'h264', 'High', 1170, 2532, 'yuv420p', '30/1', NF, True)
               and os.path.getsize(lp) < os.path.getsize(pn) * 0.85 and md5(os.path.join(lt, 'sd_last4.webp')) == OLD['sd_last4.webp'])
         lq = [psnr(frame(lp, k), frame(pn, k)) for k in (60, 75, 90, 105, 200, NF - 1)] if ok else [0]
-        check(ok and min(lq) > 33, f'軽い 版：{NEW} だけ（sd_film4.mp4 は ない）・CRF 24（さいごの 30コマは 少しずつ きれいに）・形は もとと 同じ（{os.path.getsize(lp) / 1e6 if os.path.isfile(lp) else 0:.2f}MB・'
+        check(ok and min(lq) > 33, f'軽い 版：{NEW} だけ（sd_film4.mp4 はない）・CRF 24（さいごの 30コマは 少しずつ きれいに）・形は もとと 同じ（{os.path.getsize(lp) / 1e6 if os.path.isfile(lp) else 0:.2f}MB・'
                                f'もとは {os.path.getsize(pn) / 1e6:.2f}MB）・もとと 同じ 絵（顔・蹄・さいごの コマの 近さ {" ".join("%.1f" % q for q in lq)} dB）')
     else:
-        print('  ※ 軽い 版（ios/lite/fx_assets）が ない ので、その 確かめは しない')
+        print('  ※ 軽い 版（ios/lite/fx_assets）が ないので、その 確かめは しない')
 else:
-    print('  ※ ios/fx_assets に 新しい 動画が ない ので、ファイルの 確かめは しない（CI）')
+    print('  ※ ios/fx_assets に新しい 動画が ないので、ファイルの 確かめは しない（CI）')
 
-print('■ リポジトリに 入れない もの')
+print('■ リポジトリに 入れないもの')
 gi = rd('.gitignore')
 tracked = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, cwd=W).stdout.split('\n')
 bad = [f for f in tracked if f.lower().endswith(('.glb', '.npz')) or re.search(r'sd_(film|last)\d*\.(mp4|webp)$', f) or '/fx_assets/' in f or '/lite/' in f]
 ig = lambda p: subprocess.run(['git', 'check-ignore', '-q', p], cwd=os.path.dirname(W)).returncode == 0
 check('ios/fx_assets/' in gi and not bad and ig('source/ios/fx_assets/' + NEW) and ig('source/ios/lite/fx_assets/' + NEW) and not ig('source/kisekae/flat/shiden_thunder.py'),
-      f'まさちゃんの 3D（GLB）・G バッファ・動画は リポジトリに 入って いない・道具（shiden_thunder.py）は 入る{bad[:3] if bad else ""}')
+      f'まさちゃんの 3D（GLB）・G バッファ・動画は リポジトリに 入っていない・道具（shiden_thunder.py）は 入る{bad[:3] if bad else ""}')
 print()
 print('結果：', 'ぜんぶ OK' if not fails else f'{len(fails)} こ ❌')
 for f in fails:

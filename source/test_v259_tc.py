@@ -24,7 +24,7 @@ pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 if HAVE:
     for f in os.listdir(TCA): shutil.copy(os.path.join(TCA, f), os.path.join(SRV, 'APP', f))
-else: print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ない ので、中身の 見くらべ だけ')
+else: print('※ トレーニングセンターの 絵と 音（ios/tc_assets）が ないので、中身の 見くらべ だけ')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 fails = []
 
@@ -79,13 +79,13 @@ CMP = r"""async (scene) => {
     const t = S.lastT;
     if (scene.cool) { S.coolUntil = t + 3.35; S.callCoolUntil = t + 5.6; } else { S.coolUntil = -1e9; S.callCoolUntil = -1e9; }
     if (scene.hand) { S.finger = [210, 1430]; S.hand = { t0: t - 1, hideT: null, press: 1 }; S.ses = { t0: t - 1, n: 1, dist: 0, zone: 'neck', down: true, last: [210, 1430], upT: null, done: false }; }
-    if (scene.fx) S.fx.push({ k: 'tagUI', t0: t - 0.5, x: 170, y: 1494, txt: 'あと 3秒', size: 36, dur: 1.4 }, { k: 'tagUI', t0: t - 0.4, x: 881, y: 1470, txt: 'ハートは 1分に 5個まで', size: 30, dur: 2.6 },
+    if (scene.fx) S.fx.push({ k: 'tagUI', t0: t - 0.5, x: 170, y: 1494, txt: 'あと3秒', size: 36, dur: 1.4 }, { k: 'tagUI', t0: t - 0.4, x: 881, y: 1470, txt: 'ハートは1分に5個まで', size: 30, dur: 2.6 },
       { k: 'fly', t0: t - 0.45, x: 300, y: 900, i: 3, dur: 0.8 }, { k: 'plus', t0: t - 0.3, txt: '+5' });
     if (scene.push) C.pushShow(t - 1);
     if (scene.ask) { S.ask = { t0: t - 1, kind: 'feed', pick: null, pickT: null }; S.phase = 'ask'; }
     const N = 60;
     C.ONE.on = true; for (let i = 0; i < N; i++) P(t, false);
-    const w = lo.width, h = lo.height, BG = '#3d6b35';      // 紙の 下は フィールド（WebGL：すき間 なく ぬって ある）→ 同じ 緑の 地に 重ねて くらべる
+    const w = lo.width, h = lo.height, BG = '#3d6b35';      // 紙の 下は フィールド（WebGL：すき間 なく ぬってある）→ 同じ 緑の 地に 重ねて くらべる
     const oa = document.createElement('canvas'); oa.width = w; oa.height = h; const qa = oa.getContext('2d'); qa.fillStyle = BG; qa.fillRect(0, 0, w, h); qa.drawImage(lo, 0, 0);
     const A = qa.getImageData(0, 0, w, h).data;
     const e0 = up.getContext('2d').getImageData(0, 0, w, h).data; let upPx0 = 0; for (let i = 3; i < e0.length; i += 4) if (e0[i]) upPx0++;
@@ -97,7 +97,7 @@ CMP = r"""async (scene) => {
     let diff = 0, mx = 0, upPx = 0, any = 0;
     for (let i = 0; i < A.length; i += 4) {
       let d = 0; for (let c = 0; c < 4; c++) { const e = Math.abs(A[i + c] - B[i + c]); if (e > d) d = e; }
-      if (d) { any++; if (d > 6) diff++; if (d > mx) mx = d; }      // 6 まで：すき通った 色を 重ねる 順の 丸め（2まいに 分けると 重ねる 回数が 1回 ふえる）・目には 見えない
+      if (d) { any++; if (d > 6) diff++; if (d > mx) mx = d; }      // 6まで：すき通った 色を 重ねる 順の 丸め（2まいに 分けると 重ねる 回数が 1回 ふえる）・目には 見えない
       if (U[i + 3]) upPx++;
     }
     return { w, h, diff, any, mx, upPx: upPx / (w * h), upPx0, topc, topc0, n: w * h };
@@ -111,18 +111,18 @@ try:
     print('■ ① 中身')
     care = open(os.path.join(W, 'tc', 'tc_care.js'), encoding='utf8').read(); app = open(os.path.join(W, 'tc', 'tc_app.js'), encoding='utf8').read()
     bundle = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
-    check('  function mkRec() {' in care and 'const REC = mkRec(), REC2 = mkRec();' in care and 'const REC = (() => {' not in care, '書きとめ役（REC）を 2つ 作る：下の 紙（REC）・上の 紙（REC2）')
+    check('  function mkRec() {' in care and 'const REC = mkRec(), REC2 = mkRec();' in care and 'const REC = (() => {' not in care, '書きとめ役（REC）を2つ 作る：下の 紙（REC）・上の 紙（REC2）')
     check("    layer(REC, G0, 1, t, hide);\n    layer(REC2, G1, 2, t, hide);" in care and "function layer(R, G, part, t, hide) {" in care and "layer(REC, G0, 0, t, hide); return; }" in care
           and "    if (part === 1) return;\n    if (part === 2 && TOPC) drawCools(t);\n    // 手（画面の 上で いつも 同じ 大きさ）\n    if (S.hand) {" in care
           and "drawUI(t, part === 1 && TOPC);" in care and "G1 = o.top ? o.top.getContext('2d') : null;" in care,
-          '下の 紙：バナー・お世話の 絵・ゲージ・ボタン・PUSH・ごはんの 札・抽選の 札／上の 紙：7秒の 輪っか・手・きらきら・字幕（上の 紙が ない ときは 1まいに ぜんぶ）')
+          '下の 紙：バナー・お世話の 絵・ゲージ・ボタン・PUSH・ごはんの 札・抽選の 札／上の 紙：7秒の 輪っか・手・きらきら・字幕（上の 紙が ないときは 1まいに ぜんぶ）')
     check("const coolTop = () => !!G1 && !ONE.on && !(S.push || S.chooser || S.ask || S.askOut);" in care and "TOPC = coolTop();" in care and care.count('coolRing(t, ') == 5 and care.count('  function coolRing(t, x, y, r, until, col) {') == 1
           and "if (k === 'pet' && t < S.coolUntil && !noCool) coolRing(t, x, y, r, S.coolUntil, '#ff9cbc');" in care and "if (k === 'call' && t < S.callCoolUntil && !noCool) coolRing(t, x, y, r, S.callCoolUntil, '#8fd0ff');" in care,
-          '7秒の 輪っか：上に 札（PUSH・ごはんの 札・抽選の 札）が ない ときは 上の 紙（コマの はじめに 1回 決める）・描く 命令は 前と 同じ（coolRing）')
+          '7秒の 輪っか：上に 札（PUSH・ごはんの 札・抽選の 札）が ないときは 上の 紙（コマの はじめに 1回 決める）・描く 命令は 前と 同じ（coolRing）')
     check('<canvas class="tco"></canvas><canvas class="tcup"></canvas><button type="button" class="tcpl"' in app and '#tcOv .tcst .tcup{pointer-events:none}' in app
           and "cvTop = ov.querySelector('.tcst .tcup');" in app and 'for (const c of [cvGL, cvOv, cvTop, cvFx])' in app and 'canvas: cvOv, top: cvTop,' in app and 'if (TCCare.REC2) TCCare.REC2.dirty();' in app,
-          'アプリ：上の 紙（.tcup）は 下の 紙の すぐ 上・作戦会議と 看板の ボタンより 下・指は 下の 紙へ 通す・大きさは ほかの 紙と 同じ・もどった ときは 2まいとも 描き直す')
-    check('const REC = mkRec(), REC2 = mkRec();' in bundle and 'class="tcup"' in bundle and 'top: cvTop' in bundle, 'アプリの 束（tc_bundle.js）に 入って いる')
+          'アプリ：上の 紙（.tcup）は 下の 紙の すぐ上・作戦会議と 看板の ボタンより 下・指は 下の 紙へ 通す・大きさは ほかの 紙と 同じ・もどったときは 2まいとも 描き直す')
+    check('const REC = mkRec(), REC2 = mkRec();' in bundle and 'class="tcup"' in bundle and 'top: cvTop' in bundle, 'アプリの 束（tc_bundle.js）に 入っている')
 
     print('■ ⑤ GitHub の Mac の たしかめ（selftest.js の hudrec）を 手元で')
     ST = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read(); RUN = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
@@ -160,9 +160,9 @@ try:
               return { order: cs, w: [lo.width, up.width], h: [lo.height, up.height], pe: getComputedStyle(up).pointerEvents, hit: hit && hit.className, layers: TCCare.layers, head: !!document.querySelector('#tcOv > .tch .tcbk') }; }""")
             o = dom['order']
             check(dom['layers'] and o.index('tco') + 1 == o.index('tcup') and o.index('tcup') < o.index('tcpl') < o.index('tchs') < o.index('tcfx') and dom['w'][0] == dom['w'][1] and dom['h'][0] == dom['h'][1]
-                  and dom['pe'] == 'none' and dom['hit'] == 'tco' and dom['head'], f'上の 紙：下の 紙の すぐ 上（{o}）・同じ 大きさ（{dom["w"]}）・指は 下の 紙へ（{dom["hit"]}）・上の 帯（戻る）は そのまま')
+                  and dom['pe'] == 'none' and dom['hit'] == 'tco' and dom['head'], f'上の 紙：下の 紙の すぐ 上（{o}）・同じ 大きさ（{dom["w"]}）・指は 下の 紙へ（{dom["hit"]}）・上の 帯（戻る）はそのまま')
 
-            print('■ ② 撫でて いる 間')
+            print('■ ② 撫でて いる間')
             pg.evaluate("() => { TCCare.REC.check(true); TCCare.REC2.check(true); }"); pg.evaluate(FRAMES, 4)
             a0 = pg.evaluate(STAT)
             pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.got = []; TCCare.press(S.lastT, 'pet'); }")
@@ -178,9 +178,9 @@ try:
                 pg.mouse.up(); pg.wait_for_timeout(900)
             s2 = pg.evaluate(STAT); h1 = pg.evaluate("() => TCCare.S.heart")
             d = dd(s1, s2)
-            check(hd >= 3 and h1 >= h0 + 2 and d['lo']['frames'] >= 20, f'撫でる（指で なぞる）は 今までどおり 動く（手が 出る {hd}/4回・ハート {h0} → {h1}）')
+            check(hd >= 3 and h1 >= h0 + 2 and d['lo']['frames'] >= 20, f'撫でる（指でなぞる）は 今までどおり 動く（手が 出る {hd}/4回・ハート {h0} → {h1}）')
             check(d['up']['drawn'] >= d['up']['frames'] * 0.6 and d['lo']['drawn'] <= d['lo']['frames'] * 0.3 + 2,
-                  f'なぞって いる 間（{d["lo"]["frames"]}コマ）：上の 紙は {d["up"]["drawn"]}コマ 描く・下の 紙（ゲージ・ボタン）は {d["lo"]["drawn"]}コマ だけ（前は 手が 動く たびに 毎コマ ぜんぶ）')
+                  f'なぞっている 間（{d["lo"]["frames"]}コマ）：上の 紙は {d["up"]["drawn"]}コマ 描く・下の 紙（ゲージ・ボタン）は {d["lo"]["drawn"]}コマ だけ（前は 手が 動く たびに 毎コマ ぜんぶ）')
             pg.wait_for_function("() => TCCare.S.phase === 'idle'", timeout=40000); pg.wait_for_timeout(600)
 
             print('■ ③ 7秒の 輪っか')
@@ -190,12 +190,12 @@ try:
             tp = pg.evaluate("() => TCCare._topc()")
             d = dd(c1, c2)
             check(tp and d['up']['drawn'] >= d['up']['frames'] * 0.6 and d['lo']['drawn'] <= d['lo']['frames'] * 0.3 + 2,
-                  f'輪っかが 減って いる 間（{d["lo"]["frames"]}コマ）：上の 紙は {d["up"]["drawn"]}コマ 描く・下の 紙は {d["lo"]["drawn"]}コマ だけ')
+                  f'輪っかが 減っている 間（{d["lo"]["frames"]}コマ）：上の 紙は {d["up"]["drawn"]}コマ 描く・下の 紙は {d["lo"]["drawn"]}コマ だけ')
             # ごはんの 札（抽選を する／しない）が 出た：輪っかは 下の 紙（札の 下：前と 同じ 重なり）
             pg.evaluate("() => { const S = TCCare.S; S.coolUntil = S.lastT + 4; S.callCoolUntil = S.lastT + 4; S.stock = Math.max(S.stock, 3); TCCare.press(S.lastT, 'feed'); }")
             pg.wait_for_function("() => !!TCCare.S.ask || !!TCCare.S.chooser", timeout=20000); pg.evaluate(FRAMES, 3)
             tp2 = pg.evaluate("() => TCCare._topc()"); q0 = pg.evaluate(STAT); pg.wait_for_timeout(1000); q1 = pg.evaluate(STAT); d = dd(q0, q1)
-            check(not tp2 and d['lo']['drawn'] >= d['lo']['frames'] * 0.6, f'ごはんの 札が 出て いる 間：輪っかは 下の 紙（札の 下）に 描く（{d["lo"]["frames"]}コマ 中 {d["lo"]["drawn"]}コマ）')
+            check(not tp2 and d['lo']['drawn'] >= d['lo']['frames'] * 0.6, f'ごはんの 札が出ている 間：輪っかは 下の 紙（札の下）に 描く（{d["lo"]["frames"]}コマ 中 {d["lo"]["drawn"]}コマ）')
             if pg.evaluate("() => !!TCCare.S.ask"): pg.evaluate("() => TCCare.press(TCCare.S.lastT, 'askback')")
             pg.wait_for_timeout(300)
             if pg.evaluate("() => !!TCCare.S.chooser"): pg.evaluate("() => TCCare.press(TCCare.S.lastT, 'chback')")
@@ -206,8 +206,8 @@ try:
             pg.evaluate("() => { TCCare.REC.check(false); TCCare.REC2.check(false); }")
 
             print('■ ④ 見た目は 前（1まいの 紙）と 同じ')
-            for nm, sc in (('何も ない', {}), ('7秒の 輪っか＋手＋字・ハート（輪っかの 上に 手と 字）', {'cool': 1, 'hand': 1, 'fx': 1}), ('PUSH が 出て いる（輪っかは 下の 紙）', {'cool': 1, 'push': 1, 'fx': 1}),
-                           ('抽選の 札が 出て いる（輪っかは 下の 紙）', {'cool': 1, 'ask': 1, 'hand': 1})):
+            for nm, sc in (('何も ない', {}), ('7秒の 輪っか＋手＋字・ハート（輪っかの 上に 手と 字）', {'cool': 1, 'hand': 1, 'fx': 1}), ('PUSHが出ている（輪っかは 下の 紙）', {'cool': 1, 'push': 1, 'fx': 1}),
+                           ('抽選の 札が出ている（輪っかは 下の 紙）', {'cool': 1, 'ask': 1, 'hand': 1})):
                 r = pg.evaluate(CMP, sc)
                 want_top = not sc.get('push') and not sc.get('ask')
                 check(r['diff'] == 0 and r['mx'] <= 6 and r['any'] <= r['n'] * 0.01 and r['upPx0'] == 0 and r['topc'] == want_top and (r['upPx'] > 0.002 if (sc.get('hand') or sc.get('fx') or (want_top and sc.get('cool'))) else r['upPx'] == 0),

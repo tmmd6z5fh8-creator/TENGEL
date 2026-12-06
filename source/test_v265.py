@@ -32,7 +32,7 @@ check('def shell(base):' in f3 and 'def frame_mesh():' in f3 and "if '--shell' i
       'fig3_fix.py：④ わくを 新しい 形に 入れかえる（--shell：第4.264版の 出来上がりから）')
 check('def plane(pos, cov, col0, ST):' in fe and 'def mirror_alpha(P, ex, ey, SUB=4):' in fe and 'def harmonic(P, val, known, k=8):' in fe and 'def smooth_n(ty, tx, wt):' in fe
       and "RA, FW = 0.030, 0.008" in fe,
-      'fig1_eye.py：顔の まん中の 面・左目を うつす・まわりの 肌を ラプラスで・法線を 3D で ぼかす')
+      'fig1_eye.py：顔の まん中の 面・左目を うつす・まわりの 肌を ラプラスで・法線を 3Dで ぼかす')
 rd = open('kisekae/fig/README.md', encoding='utf8').read()
 check('8. **第4.265版：③ の わくを 新しい 形に・① の 茶色い 子の 右目**' in rd and 'python3 kisekae/fig/fig3_fix.py <作業フォルダ> out264 out265 --shell' in rd
       and 'python3 kisekae/fig/fig1_eye.py <作業フォルダ> out264 out265' in rd, 'kisekae/fig/README.md：作り直しの 手順（8）')
@@ -40,7 +40,7 @@ check('8. **第4.265版：③ の わくを 新しい 形に・① の 茶色い
 from assets_dir import adir
 FULL = os.path.join(W, 'ios', 'fig_assets')
 if not os.path.isfile(os.path.join(FULL, 'fg1.json')):
-    print('※ 思い出フィギュアの 形と 絵（ios/fig_assets）が ない ので ① だけ'); done()
+    print('※ 思い出フィギュアの 形と 絵（ios/fig_assets）が ないので ① だけ'); done()
 LITE = adir('fig_assets')
 import lite_assets as LA
 import fig_prep as FP
@@ -81,7 +81,7 @@ print('■ ② fig3（② フローラルゴールド）の わく')
 for tag, d in (('軽い 版', LITE), ('もとの 画質', FULL)):
     m3, P3, UV3, N3, I3 = load(d, 3)
     check(m3['v'] == 162502 and m3['i'] == 449193 and N3 is not None and m3['board'] == {'c': [0.0011, 1.2071, -0.1695], 'w': 1.3, 'h': 0.87},
-          f"{tag}：fg3 の 頂点 {m3['v']}・三角 {m3['i'] // 3}（前は 147850：もとの わくの 皮 4191 を 消して 新しい わく 6072）・ボードの 板は 前と 同じ 場所")
+          f"{tag}：fg3 の 頂点 {m3['v']}・三角 {m3['i'] // 3}（前は 147850：もとの わくの 皮 4191 を消して 新しい わく 6072）・ボードの 板は 前と 同じ 場所")
     bd = m3['board']; F3.BD.update(cxb=bd['c'][0], cyb=bd['c'][1], czb=bd['c'][2], hw=bd['w'] / 2, hh=bd['h'] / 2)
     F3.BD['AX'], F3.BD['AY'] = F3.BD['hw'] + F3.UIN - F3.RP, F3.BD['hh'] + F3.UIN - F3.RP
     c3, mr3 = img(d, 'fg3_c.webp'), img(d, 'fg3_m.webp'); S2 = c3.shape[0]
@@ -101,14 +101,14 @@ for tag, d in (('軽い 版', LITE), ('もとの 画質', FULL)):
     # わくの 面の 上（形から 0.0015 の 中）に ある 頂点は ぜんぶ 新しい わく（もとの わくの 皮・ふれて いた 花や 葉は 形の 内へ）
     surf = box & (dist < 0.0015) & (vz > 0.002) & (up > -0.002) & (up < F3.WT + 0.002)
     other = surf & ~sh
-    check(int(other.sum()) == 0, f'{tag}：わくの 面の 上に 新しい わく 以外の 頂点 {int(other.sum())}こ（もとの わくの 皮〈金色の でこぼこ〉が のこって いない）')
+    check(int(other.sum()) == 0, f'{tag}：わくの 面の 上に 新しい わく 以外の 頂点 {int(other.sum())}こ（もとの わくの 皮〈金色の でこぼこ〉が のこっていない）')
     # もとの わくの 皮 だった 所：わくの まわり 0.008 の 中で 形の 外に ある 金属の 三角 が ない
     uc = UV3[I3].mean(1); S1 = mr3.shape[0]
     met = mr3[np.clip((uc[:, 1] * S1).astype(int), 0, S1 - 1), np.clip((uc[:, 0] * S1).astype(int), 0, S1 - 1), 2] > 0.5
     shT = sh[I3].all(1)
     outside = (dist > 0.0015) & ~F3.solid(up, vz) & box & (vz > 0.002) & (up > -0.006) & (up < F3.WT + 0.008) & (vz < F3.VT + 0.008)
     bumps = met & ~shT & outside[I3].all(1)
-    check(int(bumps.sum()) <= 30, f'{tag}：わくの すぐ 外（0.008 の 中）の 金属の 三角 {int(bumps.sum())}こ（前は もとの わくの 皮の でこぼこ）')
+    check(int(bumps.sum()) <= 30, f'{tag}：わくの すぐ 外（0.008の 中）の 金属の 三角 {int(bumps.sum())}こ（前は もとの わくの 皮の でこぼこ）')
     # 金の 場所の 色・金属／あらさ（どの 大きさの 絵でも）
     for nm, S_ in (('c', 0), ('cs', 0), ('m', 1), ('ms', 1)):
         a = img(d, f'fg3_{nm}.webp'); SS = a.shape[0]

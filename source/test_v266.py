@@ -26,7 +26,7 @@ print('■ ① コード')
 rs = open('ios/Tengel.swiftpm/Room.swift', encoding='utf8').read()
 check('private let roomAlive = Data([0])' in rs and 'DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .userInitiated))' in rs and 't.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(200))' in rs
       and 'try? session.send(roomAlive, toPeers: [to], with: .reliable)' in rs and 'let to = connected && !stopped ? other : nil' in rs,
-      'Room.swift：つながって いる 間は 1秒ごとに 合図（1バイトの 0・とどく 形〈reliable〉・つながって いる 相手 だけ）')
+      'Room.swift：つながっている間は 1秒ごとに 合図（1バイトの 0・とどく 形〈reliable〉・つながっている 相手 だけ）')
 i = rs.index('func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID)'); seg = rs[i:i + 700]
 check(seg.index('if data == roomAlive {') < seg.index('say("data", text)') and 'heard += 1' in seg and seg.index('return      // 第4.266版') < seg.index('let mine = connected && other == peerID'),
       'Room.swift：届いた 合図は 数えて、Webの 画面には 渡さない（対戦の 字の 前で 返す）')
@@ -42,23 +42,23 @@ check(bo.index('t.resume()') < bo.index('t.cancel()') and 'let use = !stopped &&
       'Room.swift：合図の 時計は 1つ だけ・使わない 時計も 動かしてから 止める（動かさない まま 手ばなすと 落ちる）')
 check('let was = link != nil && state == "connected"' in rs and 'onEvent?(["ev": "state", "state": "closed"])' in rs and '"alive": link?.aliveHeard ?? lastAlive' in rs
       and rs.count('lastAlive = link.aliveHeard') == 2,
-      'Room.swift：つながって いた 部屋を 自分で 閉じたら { state: "closed" }・{ op: "state" } に 届いた 合図の 数（alive：閉じた あとも 前の 部屋の 数）')
+      'Room.swift：つながっていた 部屋を 自分で 閉じたら { state: "closed" }・{ op: "state" } に 届いた 合図の 数（alive：閉じた あとも 前の 部屋の 数）')
 dl = rs[rs.index('    private func deliver(_ ev: RoomEvent) {'):rs.index('/// つなぎ役：')]
 check('import UIKit' in rs and 'UIApplication.shared.isIdleTimerDisabled = on' in rs and 'if ev.text == "connected" {\n                awake(true)' in dl and dl.count('awake(false)') == 1
       and 'state = "idle"\n        awake(false)' in rs and 'UIDevice' not in rs,
-      'Room.swift：部屋で つながって いる 間は 画面を 自動で 消さない（相手を 待つ 間に 画面が 消えると つながりが 切れる）・切れた／閉じたら もどす')
+      'Room.swift：部屋で つながっている間は 画面を 自動で 消さない（相手を 待つ 間に 画面が 消えると つながりが切れる）・切れた／閉じたら もどす')
 fj = open('friend/friend.js', encoding='utf8').read()
 # 第4.267版（まさちゃん 2026/12/06 11:30「サーバーあるなら…近況更新いらないよね？」→「近くの更新も全部なくす」）：部屋の 間・あとの フレンドの 動き（交換）ごと なくした
 check("d.name === 'room'" not in fj and 'roomState' not in fj and 'P.room' not in fj and 'startSweep' not in fj and 'SWEEP_CB' not in fj and "if (d.name === 'friend') onNative(d.payload || {});" in fj,
-      'friend.js：第4.267版から カードバトルの 部屋では フレンドは 何も しない（部屋の あとの 近況の 交換も なくした：近くの 近況の 更新を なくした ため）')
+      'friend.js：第4.267版からカードバトルの 部屋では フレンドは 何も しない（部屋の あとの 近況の 交換も なくした：近くの 近況の 更新を なくした ため）')
 ca = open('cb/cb_app.js', encoding='utf8').read()
 check("if ((s === 'bye' || s === 'lost') && fin && match.kind !== 'cpu' && !qRun) {" in ca and ca.count('goneNote();') == 3 and "if (!match || !ended || gone) return;" in ca
-      and "2人が 同じ Wi‑Fi に つないで いると 切れにくいよ" in ca and ca.count("gone = '';") == 3,
-      'cb_app.js：結果が 決まった あとに 相手が 出た・切れた → 結果の 画面まで 見せて 一言（もう 1回は できない）・切れた ときの 一言')
+      and "2人が同じ Wi‑Fiにつないでいると切れにくいよ" in ca and ca.count("gone = '';") == 3,
+      'cb_app.js：結果が 決まった あとに 相手が 出た・切れた → 結果の 画面まで 見せて 一言（もう1回はできない）・切れたときの 一言')
 sj = open('ios/ci/selftest.js', encoding='utf8').read(); rn = open('ios/ci/run.sh', encoding='utf8').read()
 check("var rs = await TengelNative.call('room', { op: 'state' }); R.alive = rs && typeof rs.alive === 'number' ? rs.alive : null;" in sj and "R.gone = (document.querySelector('#cbOv .cbend .gift2') || {}).textContent || '';" in sj
       and 'and isinstance(h.get("alive"), int) and isinstance(g.get("alive"), int) and h["alive"] >= 1 and g["alive"] >= 1)' in rn and 'alive %s gone %s evs %s' in rn,
-      'GitHub の Mac：部屋の 2台で 合図が 届いた こと（alive：2台とも 1回 以上）を 見る・ゲストの 一言（gone）も 出す')
+      'GitHub の Mac：部屋の 2台で 合図が 届いたこと（alive：2台とも 1回 以上）を 見る・ゲストの 一言（gone）も 出す')
 for f in ('friend/friend.js', 'cb/cb_app.js'):
     check(not re.search(r'\son[a-z]+=', open(f, encoding='utf8').read()), f'{f}：字の 中に onclick= など なし（CSP）')
 sys.path.insert(0, 'kisekae'); import build_fonts as BF
@@ -76,9 +76,9 @@ pth = os.path.join(SRV, 'APP', 'index.html'); page = open(pth, encoding='utf8').
 assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 man = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('友達バトルの部屋でフレンドと対戦した後にも交換するよ' not in man and 'フレンドとつながったときも交換するよ' not in man and '近況は<b>自動で更新</b>されるよ' in man, 'アプリの 説明書：第4.267版から カードバトルの 部屋の あとの 交換は なくした（ネットの フレンドは 自動で 更新）')
+check('友達バトルの部屋でフレンドと対戦した後にも交換するよ' not in man and 'フレンドとつながったときも交換するよ' not in man and '近況は<b>自動で更新</b>されるよ' in man, 'アプリの 説明書：第4.267版からカードバトルの 部屋の あとの 交換は なくした（ネットのフレンドは 自動で更新）')
 cbb = open(os.path.join(SRV, 'APP', 'cb_bundle.js'), encoding='utf8').read()
-check('まだ 保存して いないよ（「保存」を 押してね）' in page and '第4.266版' not in page and '2人が 同じ Wi‑Fi に つないで いると 切れにくいよ' in cbb and 'goneNote' in cbb and '第4.266版' not in cbb,
+check('まだ保存していないよ（「保存」を押してね）' in page and '第4.266版' not in page and '2人が同じ Wi‑Fiにつないでいると切れにくいよ' in cbb and 'goneNote' in cbb and '第4.266版' not in cbb,
       'アプリの index.html（フレンド）・cb_bundle.js（カードバトル）に 新しい 文（コメントは 外れる）')
 FAKE_N = re.search(r'\nFAKE = """(.*?)"""', open('test_native.py', encoding='utf8').read(), re.S).group(1)
 FRSIM = re.search(r'\nFRSIM = r"""(.*?)"""', open('test_v260.py', encoding='utf8').read(), re.S).group(1)
@@ -160,31 +160,31 @@ try:
           if (t) t.style.pointerEvents = '';
           return { v: i.value, btn: b.textContent, cls: b.className, inCls: i.className, hint: h.textContent, hcls: h.className, toast: t && !t.hidden ? t.textContent : null, toastTop: !!(top && t.contains(top)) }; }"""
         n0 = pg.evaluate(NM)
-        check(n0['btn'] == '保存' and 'primary' in n0['cls'] and n0['hint'] == 'フレンドに 見せる 名前だよ（本名は 入れないでね）。' and n0['toast'] is None, f'まだ 名前が ない：「保存」（目立つ 色）・いつもの 一言（{n0}）')
+        check(n0['btn'] == '保存' and 'primary' in n0['cls'] and n0['hint'] == 'フレンドに見せる名前だよ（本名は入れないでね）。' and n0['toast'] is None, f'まだ 名前が ない：「保存」（目立つ 色）・いつもの 一言（{n0}）')
         pg.fill('#frOv #frName', 'ゆうき'); pg.wait_for_timeout(100); n1 = pg.evaluate(NM)
-        check(n1['btn'] == '保存' and 'primary' in n1['cls'] and 'todo' in n1['hcls'] and n1['hint'] == 'まだ 保存して いないよ（「保存」を 押してね）', f'名前を 入れた（まだ 保存して いない）：「まだ 保存して いないよ」（{n1["hint"]}）')
+        check(n1['btn'] == '保存' and 'primary' in n1['cls'] and 'todo' in n1['hcls'] and n1['hint'] == 'まだ保存していないよ（「保存」を押してね）', f'名前を入れた（まだ保存していない）：「まだ保存していないよ」（{n1["hint"]}）')
         pg.screenshot(path=os.path.join(SHOT, 'v266_name_1.png'))
         pg.click('#frOv [data-fr=name]'); pg.wait_for_timeout(250); n2 = pg.evaluate(NM)
         saved = pg.evaluate("() => window.TengelFriend._t.S.me.name")
         check(saved == 'ゆうき' and n2['btn'] == '保存したよ ✓' and ' ok' in n2['cls'] and 'pop' in n2['cls'] and 'ok' in n2['inCls'] and 'glow' in n2['inCls'] and 'ok' in n2['hcls']
-              and n2['hint'] == '「ゆうき」で 保存したよ！ フレンドには この 名前で 見えるよ' and n2['toast'] == '✓ 名前を 保存したよ' and n2['toastTop'],
-              f'保存を 押した：緑の「保存したよ ✓」（はねる）・名前の 枠が 光る・「「ゆうき」で 保存したよ！…」・画面の 中の 知らせが いちばん 上に 見える（{n2}）')
+              and n2['hint'] == '「ゆうき」で保存したよ！フレンドにはこの名前で見えるよ' and n2['toast'] == '✓ 名前を保存したよ' and n2['toastTop'],
+              f'保存を 押した：緑の「保存したよ ✓」（はねる）・名前の 枠が 光る・「「ゆうき」で保存したよ！…」・画面の 中の 知らせが いちばん 上に 見える（{n2}）')
         pg.screenshot(path=os.path.join(SHOT, 'v266_name_2.png'))
         g0 = pg.evaluate("() => { const t = document.getElementById('toast'); return t && !t.hidden ? t.textContent : ''; }")
-        check('名前を 保存' not in g0, f'アプリの 下の 知らせ（フレンドの 画面の 後ろ）には 出さない（{g0!r}）')
+        check('名前を保存' not in g0, f'アプリの 下の 知らせ（フレンドの画面の 後ろ）には 出さない（{g0!r}）')
         pg.evaluate("() => window.TengelFriend._t.reload()"); pg.wait_for_timeout(150); n2b = pg.evaluate(NM)
         check(n2b['btn'] == '保存したよ ✓' and 'pop' not in n2b['cls'], f'画面を 書き直しても 2.6秒は「保存したよ ✓」（はねるのは 1回）（{n2b["btn"]}）')
         pg.wait_for_timeout(2700); n3 = pg.evaluate(NM)
-        check(n3['btn'] == '保存ずみ ✓' and 'done' in n3['cls'] and n3['hint'] == 'フレンドに 見せる 名前だよ（本名は 入れないでね）。' and n3['toast'] is None and 'ok' in n3['inCls'],
+        check(n3['btn'] == '保存ずみ ✓' and 'done' in n3['cls'] and n3['hint'] == 'フレンドに見せる名前だよ（本名は入れないでね）。' and n3['toast'] is None and 'ok' in n3['inCls'],
               f'2.6秒 たつと「保存ずみ ✓」（緑の 字）・一言は いつもの 文（{n3["btn"]}・{n3["hint"]}）')
         pg.screenshot(path=os.path.join(SHOT, 'v266_name_3.png'))
         pg.fill('#frOv #frName', 'ゆうきち'); pg.wait_for_timeout(80); pg.evaluate("() => document.querySelector('#frOv #frName').blur()")
         pg.evaluate("() => window.TengelFriend._t.reload()"); pg.wait_for_timeout(150); n4 = pg.evaluate(NM)
-        check(n4['v'] == 'ゆうきち' and n4['btn'] == '保存' and 'todo' in n4['hcls'], f'書きかけ（保存して いない 名前）は 画面を 書き直しても 消えない・「まだ 保存して いないよ」（{n4["v"]}）')
+        check(n4['v'] == 'ゆうきち' and n4['btn'] == '保存' and 'todo' in n4['hcls'], f'書きかけ（保存していない 名前）は 画面を 書き直しても消えない・「まだ保存していないよ」（{n4["v"]}）')
         pg.press('#frOv #frName', 'Enter'); pg.wait_for_timeout(200); n5 = pg.evaluate(NM)
-        check(pg.evaluate("() => window.TengelFriend._t.S.me.name") == 'ゆうきち' and n5['btn'] == '保存したよ ✓' and n5['toast'] == '✓ 名前を 保存したよ', 'Enter でも 保存 → 同じ 演出')
+        check(pg.evaluate("() => window.TengelFriend._t.S.me.name") == 'ゆうきち' and n5['btn'] == '保存したよ ✓' and n5['toast'] == '✓ 名前を保存したよ', 'Enter でも 保存 → 同じ 演出')
         pg.fill('#frOv #frName', ''); pg.click('#frOv [data-fr=name]'); pg.wait_for_timeout(200); n6 = pg.evaluate(NM)
-        check(n6['toast'] == '名前を 入れてね（12文字まで）' and n6['toastTop'] and pg.evaluate("() => window.TengelFriend._t.S.me.name") == 'ゆうきち', f'空の まま 保存 → 画面の 中に「名前を 入れてね」（保存しない）（{n6["toast"]}）')
+        check(n6['toast'] == '名前を入れてね（12文字まで）' and n6['toastTop'] and pg.evaluate("() => window.TengelFriend._t.S.me.name") == 'ゆうきち', f'空の まま 保存 → 画面の 中に「名前を入れてね」（保存しない）（{n6["toast"]}）')
         pg.click('#frOv [data-fr=close]'); pg.wait_for_timeout(2700)
         pg.click('#frBtn'); pg.wait_for_selector('#frOv #frName'); n7 = pg.evaluate(NM)
         check(n7['v'] == 'ゆうきち' and n7['btn'] == '保存ずみ ✓', f'閉じて 開き直す：保存した 名前で「保存ずみ ✓」（書きかけは 捨てる）（{n7["v"]}・{n7["btn"]}）')
@@ -229,10 +229,10 @@ try:
         ha, ga, ge = H.evaluate("() => window.__autoRes"), G.evaluate("() => window.__autoRes"), G.evaluate(END)
         times = G.evaluate("() => [window.__byeAt, window.__endedAt]")
         rec1 = G.evaluate("() => { const s = CBApp._t.state; return s.win + s.lose + s.draw; }")
-        check(ha['ended'] and H.evaluate("() => !document.querySelector('#cbOv.on')"), f'部屋を 作った 方：結果を 見て すぐ 閉じた（{ha}）')
-        check(times[0] and times[1] and times[0] < times[1], f'ゲストは 相手が 出た（bye）とき まだ 最後の 動きの とちゅう（bye {times[0]} → 結果の 画面 {times[1]}）＝ 前の 版で 結果が 出なかった 形')
-        check(ga['ended'] and ga['res'] in ('win', 'lose', 'draw') and ge['end'] and ge['gift2'] == '友達が 部屋を 出たよ（もう 1回は できないよ）' and ge['again'] is True and '対戦は ここまで' not in ge['text'] and rec1 == rec0 + 1,
-              f'ゲスト：結果の 画面まで 出る（{ga["res"]}・{ge["head"]}）・「{ge["gift2"]}」・もう 1回は 押せない・勝ち負けは 1回 数えた（{rec0} → {rec1}）')
+        check(ha['ended'] and H.evaluate("() => !document.querySelector('#cbOv.on')"), f'部屋を作った 方：結果を 見て すぐ 閉じた（{ha}）')
+        check(times[0] and times[1] and times[0] < times[1], f'ゲストは 相手が 出た（bye）とき まだ 最後の 動きの とちゅう（bye {times[0]} → 結果の 画面 {times[1]}）＝ 前の 版で 結果が 出なかった形')
+        check(ga['ended'] and ga['res'] in ('win', 'lose', 'draw') and ge['end'] and ge['gift2'] == '友達が部屋を出たよ（もう1回はできないよ）' and ge['again'] is True and '対戦はここまで' not in ge['text'] and rec1 == rec0 + 1,
+              f'ゲスト：結果の 画面まで 出る（{ga["res"]}・{ge["head"]}）・「{ge["gift2"]}」・もう1回は 押せない・勝ち負けは 1回 数えた（{rec0} → {rec1}）')
         G.screenshot(path=os.path.join(SHOT, 'v266_cb_gone.png'))
         G.evaluate("() => { const b = document.querySelector('#cbOv .cbend [data-cb=again]'); if (b) { b.disabled = false; b.click(); } }"); G.wait_for_timeout(300)
         check(G.evaluate(END)['end'] and G.evaluate("() => CBApp._t.ended"), '「もう 1回」を むりに 押しても 何も おきない（相手は もう いない）')
@@ -242,17 +242,17 @@ try:
         room(0.03, 0.03)
         G.wait_for_function("() => CBApp._t.idle", timeout=30000, polling=200); G.wait_for_timeout(300)
         G.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'closed' })"); G.wait_for_timeout(200)
-        check(G.evaluate("() => !!CBApp._t.match") and '対戦は ここまで' not in G.evaluate(END)['text'], 'アプリの「closed」（自分で 閉じた 知らせ）は 対戦の 係は 気に しない')
+        check(G.evaluate("() => !!CBApp._t.match") and '対戦はここまで' not in G.evaluate(END)['text'], 'アプリの「closed」（自分で 閉じた 知らせ）は 対戦の 係は 気に しない')
         G.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'idle' })"); G.wait_for_timeout(500)
         gl = G.evaluate(END)
         for _ in range(50):
             hl = H.evaluate(END)
-            if '対戦は ここまで' in hl['text']: break
+            if '対戦はここまで' in hl['text']: break
             H.wait_for_timeout(200)
-        if '対戦は ここまで' not in hl['text']: print('   host:', H.evaluate("() => ({ m: !!CBApp._t.match, scr: CBApp._t.screen, calls: window.__room.calls.slice(-4), peer: window.__room.st.peer, mode: window.__room.st.mode, txt: (document.querySelector('#cbOv .cbmod') || {}).textContent })"), 'guest:', G.evaluate("() => ({ calls: window.__room.calls.slice(-4), peer: window.__room.st.peer, mode: window.__room.st.mode })"))
-        check('対戦は ここまで' in gl['text'] and 'つながりが 切れたよ。2人が 同じ Wi‑Fi に つないで いると 切れにくいよ' in gl['text'] and not gl['end'],
-              f'対戦の とちゅうで 切れた：「対戦は ここまで」「つながりが 切れたよ。2人が 同じ Wi‑Fi に つないで いると 切れにくいよ」（{gl["text"][:90]}）')
-        check('つながりが 切れたよ。' in hl['text'] or '友達が 部屋を 出たよ' in hl['text'], f'相手（部屋を 作った 方）も 対戦は ここまで（{hl["text"][:60]}）')
+        if '対戦はここまで' not in hl['text']: print('   host:', H.evaluate("() => ({ m: !!CBApp._t.match, scr: CBApp._t.screen, calls: window.__room.calls.slice(-4), peer: window.__room.st.peer, mode: window.__room.st.mode, txt: (document.querySelector('#cbOv .cbmod') || {}).textContent })"), 'guest:', G.evaluate("() => ({ calls: window.__room.calls.slice(-4), peer: window.__room.st.peer, mode: window.__room.st.mode })"))
+        check('対戦はここまで' in gl['text'] and 'つながりが切れたよ。2人が同じ Wi‑Fiにつないでいると切れにくいよ' in gl['text'] and not gl['end'],
+              f'対戦のとちゅうで 切れた：「対戦はここまで」「つながりが切れたよ。2人が同じ Wi‑Fiにつないでいると切れにくいよ」（{gl["text"][:90]}）')
+        check('つながりが切れたよ。' in hl['text'] or '友達が部屋を出たよ' in hl['text'], f'相手（部屋を作った 方）も 対戦はここまで（{hl["text"][:60]}）')
         G.screenshot(path=os.path.join(SHOT, 'v266_cb_lost.png'))
         ctx.close()
         br.close()

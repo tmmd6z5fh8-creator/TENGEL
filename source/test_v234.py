@@ -71,7 +71,7 @@ if have:
     md = all(hashlib.md5(rd(i)).hexdigest() == i for i in (PAPER, TICKETS, THUMB))
     ip, it, ih = (Image.open(io.BytesIO(rd(i))) for i in (PAPER, TICKETS, THUMB))
     check(md and ip.size == (780, 320) and ip.mode == 'RGB' and it.size == (525, 420) and it.mode == 'RGBA' and ih.size == (780, 320),
-          f'② 絵：名前は 中身の md5・新聞の 紙 780×320（いままでの 止まった 絵と 同じ 大きさ）・馬券 525×420（175×140pt の 3倍・すき通し）・止まった 絵 780×320（{len(rd(PAPER)) / 1e3:.1f}KB・{len(rd(TICKETS)) / 1e3:.1f}KB・{len(rd(THUMB)) / 1e3:.1f}KB）')
+          f'② 絵：名前は 中身の md5・新聞の 紙 780×320（いままでの 止まった 絵と 同じ 大きさ）・馬券 525×420（175×140pt の3倍・すき通し）・止まった 絵 780×320（{len(rd(PAPER)) / 1e3:.1f}KB・{len(rd(TICKETS)) / 1e3:.1f}KB・{len(rd(THUMB)) / 1e3:.1f}KB）')
     a_new = np.asarray(ip.convert('RGB')).astype(np.float32); a_old = np.asarray(Image.open(io.BytesIO(rd(OLD_STATIC))).convert('RGB')).astype(np.float32)
     d = np.abs(a_new - a_old).mean(2); horse = np.zeros_like(d, bool); horse[60:300, 200:585] = True
     hz = np.zeros_like(d, bool); hz[60:300, 240:585] = True      # 墨を 数える 所：左の 題字の 黒い 箱・二重線（x 236 まで）に かからない 所
@@ -85,7 +85,7 @@ if have:
     al = np.asarray(it)[..., 3]
     check(al.max() >= 250 and al.min() == 0 and 0.45 < float((al > 200).mean()) < 0.75, f'② 馬券：まわりは すき通し・馬券は すき通さない（{float((al > 200).mean()) * 100:.0f}%）')
 else:
-    print('※ 壁紙の 絵（ios/kisekae_blobs）が ない ので、絵の 確かめは しない')
+    print('※ 壁紙の 絵（ios/kisekae_blobs）が ないので、絵の 確かめは しない')
 
 # ---- ③ 25組
 C = news_wall.TK_COMBOS
@@ -110,7 +110,7 @@ check('.nsw .nst{position:absolute;left:117px;top:18px;width:175px;height:140px;
       and 'font-family:"Kaisei Tokumin",serif;font-weight:800' in css and css.count('transform:matrix(') == 5,
       f'④ ページの CSS：馬券は 左 117・上 18・175×140pt・数字の 層は {news_wall.TK_S}秒で 1回り（はじめと おわりに 0.4秒 うすく）・視差効果を減らす なら 動きなし・字は Kaisei Tokumin 800・枠ごとの かたむき（matrix）')
 h0, c0 = news_wall.inline_run(blobs, json.load(open(os.path.join(K, 'news_run.json'), encoding='utf8')))
-check(f'/_blob/{OLD_RUN}' in c0 and 'class="nsh"' in h0, '④ 前の 形（墨の 馬が 走る：inline_run）は のこして ある（テスト・見本 用。アプリには 入れない）')
+check(f'/_blob/{OLD_RUN}' in c0 and 'class="nsh"' in h0, '④ 前の 形（墨の 馬が 走る：inline_run）は のこして ある（テスト・見本 用。アプリには入れない）')
 
 # ---- ⑤〜⑩ アプリ
 SRV = os.path.join(W, 'srv_v234'); PORT = 8861; APP = f'http://localhost:{PORT}/APP/'
@@ -135,7 +135,7 @@ kj = json.load(open(os.path.join(SRV, 'APP', 'ks_news.json'), encoding='utf8'));
 check(f'ks_{PAPER}.webp' in kt and f'ks_{TICKETS}.webp' in kt and OLD_RUN not in json.dumps(kj) and OLD_STATIC not in json.dumps(kj)
       and '@keyframes kbnsTk{' in kj['bnr']['css'] and f'animation:kbnsTk {news_wall.TK_S}s linear infinite' in kj['bnr']['css'] and '#ksBnr.calm .nsw .nsq{animation:none}' in kj['bnr']['css']
       and '#ksBnr .nsw .nsn{' in kj['bnr']['css'],
-      '⑤ アプリの ks_news.json：紙と 馬券の 絵・数字の 層の 動き（kbnsTk）・演出を控えめにする（.calm）でも 動きなし・前の 走る コマと 止まった 絵は さして いない')
+      '⑤ アプリの ks_news.json：紙と 馬券の 絵・数字の 層の 動き（kbnsTk）・演出を控えめにする（.calm）でも 動きなし・前の 走る コマと 止まった 絵は さしていない')
 import build_kisekae as BK
 ids = set(BK.asset_ids())
 check({PAPER, TICKETS, THUMB} <= ids and OLD_RUN not in ids and OLD_STATIC not in ids,
@@ -179,7 +179,7 @@ def tc_checks(p):
           and abs(sx + sw / 2 - 195) < 0.6 and sy >= wy and sy + sh <= ty - 1 and abs(tw - 390) < 0.6 and ty + th <= wy + wh + 0.5 and q['need'] <= q['room'] and q['ih'] <= q['oh'] + 1
           and ('Mincho' in q['ff'] or 'Serif' in q['ff']),
           f'⑪ 看板：フィールドの すぐ 上（看板 {sy - wy:.1f}〜{sy - wy + sh:.1f}pt・フィールドは {ty - wy:.1f}pt から）・まさちゃんの 看板の 絵（840×138）・幅 {sw:.0f}pt・'
-          f'はじめは「テンゲル牧場」（字 {q["fs"]:.1f}px・板の 中）・フィールドは 前と 同じ 幅 390pt')
+          f'はじめは「テンゲル牧場」（字 {q["fs"]:.1f}px・板の 中）・フィールドは 前と 同じ幅 390pt')
     nm_box = pg.evaluate("() => { const b = document.querySelector('#tcOv .tcnm').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }")
     clip = dict(x=0, y=max(0, nm_box[1] - 30), width=390, height=nm_box[3] + 130)
     pg.screenshot(path=os.path.join(SHOT, 'v234_tc_sign.png'), clip=clip)
@@ -187,13 +187,13 @@ def tc_checks(p):
     pg.locator('#tcOv .tcnm').click(); pg.wait_for_timeout(450)
     d = pg.evaluate(DLG)
     check(bool(d) and d['on'] and d['val'] == 'テンゲル牧場' and d['cnt'] == '6/12文字' and d['ok'] and d['focus'] and d['us'] in ('text', 'auto') and d['fs'] >= 16,
-          f'⑫ 看板を 押すと 名前の 窓：いまの 名前・{d and d["cnt"]}・打ちこめる（キーボード：字の 大きさ {d and d["fs"]}px＝拡大 しない）')
+          f'⑫ 看板を 押すと名前の 窓：いまの 名前・{d and d["cnt"]}・打ちこめる（キーボード：字の 大きさ {d and d["fs"]}px＝拡大 しない）')
     pg.screenshot(path=os.path.join(SHOT, 'v234_tc_name.png'), clip=dict(x=0, y=0, width=390, height=420))
     pg.fill('#tcnmd .nin', 'まさちゃん牧場'); d = pg.evaluate(DLG)
     pg.locator('#tcnmd [data-nm=ok]').click(); pg.wait_for_timeout(300)
     q = pg.evaluate(SIGN); d2 = pg.evaluate(DLG); m = pg.evaluate("() => document.querySelector('#tcOv .tcmsg').textContent")
     check(d['cnt'] == '7/12文字' and not d2['on'] and q['txt'] == 'まさちゃん牧場' and q['saved'] == 'まさちゃん牧場' and q['need'] <= q['room'] and '「まさちゃん牧場」' in q['label']
-          and '看板の 名前を「まさちゃん牧場」に したよ' in m,
+          and '看板の名前を「まさちゃん牧場」にしたよ' in m,
           f'⑫ 打ちこんで「決める」→ 看板が「{q["txt"]}」・保存（tengel.tc の farm＝{q["saved"]}）・お知らせ「{m}」')
     pg.locator('#tcOv .tcnm').click(); pg.wait_for_timeout(450)
     pg.fill('#tcnmd .nin', 'テンゲル第2牧場'); pg.keyboard.press('Enter'); pg.wait_for_timeout(250)
@@ -215,7 +215,7 @@ def tc_checks(p):
     pg.fill('#tcnmd .nin', 'abc'); pg.locator('#tcnmd [data-nm=def]').click(); d3 = pg.evaluate(DLG)
     pg.locator('#tcnmd [data-nm=no]').last.click(); pg.wait_for_timeout(200)
     check(d['cnt'] == '空なら「テンゲル牧場」になるよ' and d['ok'] and q['txt'] == 'テンゲル牧場' and q['saved'] == '' and d3['val'] == 'テンゲル牧場' and d3['focus'],
-          '⑬ 空で「決める」→「テンゲル牧場」（保存は 空）・「「テンゲル牧場」に もどす」は 欄に 入れる だけ（決めるまで 保存しない）')
+          '⑬ 空で「決める」→「テンゲル牧場」（保存は 空）・「「テンゲル牧場」にもどす」は 欄に 入れる だけ（決めるまで 保存しない）')
     # ⑭ やめる・✕・幕・すぐの クリック・見えない 字・タグの 形
     res = []
     for how in ('no', 'x', 'bk'):
@@ -256,7 +256,7 @@ def tc_checks(p):
     tc_open(p3); q = p3.evaluate(SIGN)
     sx, sy, sw, sh = q['sign']; tx, ty, tw, th = q['stage']; wx, wy, ww, wh = q['wr']
     check(abs(sw - round(375 * 0.7 + 1e-9)) < 0.6 and sy >= wy - 0.5 and sy + sh <= ty - 1 and ty + th <= wy + wh + 0.5 and tw < 375 and abs(tw / th - 1052 / 1657) < 0.002 and not e3,
-          f'⑮ iPhone SE（375×667）：看板（{sw:.0f}×{sh:.1f}pt）は フィールドの 上・フィールドは 少し 小さく（{tw:.0f}×{th:.0f}pt）して 重ならない・はみ出さない')
+          f'⑮ iPhone SE（375×667）：看板（{sw:.0f}×{sh:.1f}pt）は フィールドの 上・フィールドは少し 小さく（{tw:.0f}×{th:.0f}pt）して 重ならない・はみ出さない')
     c3.close(); b2.close()
 
 
@@ -285,7 +285,7 @@ try:
         okim = q['im'] == [['bnr', 780, 320, f'ks_{PAPER}.webp'], ['nstk', 525, 420, f'ks_{TICKETS}.webp']] if have else len(q['im']) == 2
         check(not q['hidden'] and q['box'] == [390, 160] and okim and q['font'] and 'Kaisei Tokumin' in q['ff'] and q['fw'] == '800' and q['ks'] == 'news'
               and abs(q['st']['x'] - 117) < 0.01 and abs(q['st']['width'] - 175) < 0.01,
-              f'⑥ アプリ（iPhone の 3倍）：上の絵は 390×160pt・新聞の 紙と 馬券の 絵が 出る（{[i[1:3] for i in q["im"]]}）・数字の 字は Kaisei Tokumin 800（読めて いる）・馬券は 左 117pt・幅 175pt')
+              f'⑥ アプリ（iPhoneの 3倍）：上の絵は 390×160pt・新聞の 紙と 馬券の 絵が 出る（{[i[1:3] for i in q["im"]]}）・数字の 字は Kaisei Tokumin 800（読めて いる）・馬券は 左 117pt・幅 175pt')
         # 数字が 描かれて いる（数字を かくした ときと くらべる）・写真
         pg.evaluate("() => { const s = document.createElement('style'); s.id = 'tkStill'; s.textContent = '#ksBnr .nsw .nsq{animation:none!important}'; document.head.appendChild(s); }"); pg.wait_for_timeout(200)
         r = pg.evaluate("() => document.querySelector('#ksBnr .nsw').getBoundingClientRect().toJSON()")
@@ -298,7 +298,7 @@ try:
         a0 = np.asarray(Image.open(io.BytesIO(pg.screenshot(clip=clip))).convert('RGB')).astype(np.float32)
         pg.evaluate("() => document.getElementById('tkStill').remove()")
         dk = ((a1.mean(2) < 90) & (a0.mean(2) > 150)).sum()
-        check(a1.shape == (480, 1170, 3) and dk > 600, f'⑥ 数字が 描かれて いる（数字を かくした ときより 黒い 点が {dk}点 多い）・写真 t4/v234_news.png')
+        check(a1.shape == (480, 1170, 3) and dk > 600, f'⑥ 数字が 描かれている（数字を かくしたときより 黒い 点が {dk}点 多い）・写真 t4/v234_news.png')
         # 数字は 枠の 中：5つの 枠に 1〜16 を 書いて 写す → 数字の 黒い 点が ぜんぶ 枠の 内がわで、枠の 線から 1pt 以上 はなれて いる
         bx = TK['box']; quads = [[((bx[0] + x) * 3, (bx[1] + y) * 3) for x, y in c['quad']] for c in cells]
 
@@ -327,7 +327,7 @@ try:
                     (x0, y0), (x1, y1) = q[k], q[(k + 1) % 4]; ex, ey = x1 - x0, y1 - y0; L = (ex * ex + ey * ey) ** .5
                     worst = min(worst, min(-((px - x0) * ey - (py - y0) * ex) / L for px, py in pts) / 3)
         pg.evaluate("(o) => { document.querySelectorAll('#ksBnr .nsn').forEach((e, i) => { e.textContent = o[i]; }); document.getElementById('tkStill').remove(); }", orig)
-        check(not outs, f'⑥ 数字は 枠の 中：5つの 枠に 1〜16 を 書いて 写すと、数字の 黒い 点は ぜんぶ 枠の 内がわ・枠の 線から {worst:.1f}pt 以上 はなれて いる（1pt 以上）' + (f'（はみ出し：{outs[:4]}）' if outs else ''))
+        check(not outs, f'⑥ 数字は 枠の 中：5つの 枠に 1〜16を 書いて 写すと、数字の 黒い 点は ぜんぶ 枠の 内がわ・枠の 線から {worst:.1f}pt 以上 はなれている（1pt 以上）' + (f'（はみ出し：{outs[:4]}）' if outs else ''))
         pg.screenshot(path=os.path.join(SHOT, 'v234_news_top.png'), clip=dict(x=0, y=0, width=390, height=560))
         # ⑦ 数字が かわる
         c1 = pg.evaluate(CUR, '#ksBnr .nsq')
@@ -370,11 +370,11 @@ try:
         pg.evaluate("() => { const s = document.createElement('style'); s.textContent = '#setKisekae .kslv .nsw .nsq{animation-duration:.25s!important}'; document.head.appendChild(s); }")
         wt = pg.evaluate(WATCH, ['#setKisekae .kst[data-ks=news] .kslv .nsq', 2500])
         check(bool(tl) and tl['an'] and tl['an'][0][0] == 'kpkbnsTk' and len(tl['n']) == 5 and len(wt['seen']) >= 5 and not wt['bad'] and tsrc == f'ks_{THUMB}.webp',
-              f'⑨ 設定の 着せ替えの タイル（動く 壁紙 .kslv）でも 同じ：動き kpkbnsTk・数字が かわる（{len(wt["seen"]) - 1}回）・タイルの 絵は 新しい 止まった 絵')
+              f'⑨ 設定の着せ替えの タイル（動く 壁紙 .kslv）でも 同じ：動き kpkbnsTk・数字が かわる（{len(wt["seen"]) - 1}回）・タイルの 絵は 新しい 止まった 絵')
         check(not errs and not bad, f'エラー なし・読めない 絵 なし {errs[:2]} {bad[:3]}')
         ctx.close(); br.close()
         if not HAVE_TC:
-            print('※ トレーニングセンターの 絵（ios/tc_assets・tc_sign.webp）が ない ので、看板の 確かめは しない')
+            print('※ トレーニングセンターの 絵（ios/tc_assets・tc_sign.webp）が ないので、看板の 確かめは しない')
         else:
             tc_checks(p)
 finally:

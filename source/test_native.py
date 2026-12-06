@@ -56,7 +56,7 @@ if BCP_ON:
         if f not in BCP_OFF:
             shutil.copy(os.path.join(BCP_DIR, f), os.path.join(SRV, 'APP', f))
 else:
-    print('※ 結果ボードカスタムの 絵（ios/bcp_assets）が ない ので、絵の ボードの テストは 読めない 形だけ')
+    print('※ 結果ボードカスタムの 絵（ios/bcp_assets）が ないので、絵のボードの テストは 読めない 形だけ')
 # 第4.148版：PUSHボタンの 絵（ios/push_assets/：まさちゃんの 絵・リポジトリには 入れない）。手元に ある とき だけ 置く。
 #   ない とき（CI・PUSH_ASSETS=/nonexistent）は コードの PUSH（SVG の 面）の まま ＝ この テストは どちらの 形でも 動く（PIC で 分ける）
 sys.path.insert(0, os.path.join(W, 'kisekae')); import push_art as _pa
@@ -65,7 +65,7 @@ for _e in PB.values():
     for _d in ('APP', 'TEST'):
         shutil.copy(os.path.join(_pa.ROOT, _e['f']), os.path.join(SRV, _d, _e['f']))
 if not PIC:
-    print('※ PUSHボタンの 絵（ios/push_assets）が ない ので、PUSH は コードの 形（SVG の 面）で テスト')
+    print('※ PUSHボタンの 絵（ios/push_assets）が ないので、PUSHは コードの 形（SVG の 面）で テスト')
 FACE = '.pimg' if PIC else 'svg'      # PUSH の 面：絵（<img class="pimg">）／コードの 絵（<svg>）
 srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)      # 第4.253版：アプリと 同じく Range に 答える（極ど的中の 動画を 1.1秒 とばして 流せる）
 fails, errs = [], []
@@ -88,8 +88,8 @@ window.__bridge = [];
 window.__ocrLines = [];   // 画像の文字の読み取り（Vision）のかわり：順に返す「読めた文字と位置」
 window.__zoom = [];       // 拡大のお願い（{reset, lock}）
 window.__notify = { auth: 'notDetermined', items: [], calls: [], opened: null };   // お知らせ（第2弾）
-// 第4.251版：読み込みの 前の 確認（判定に いる 項目が 読めない・ちがう レースの 画像：「○P使って入れる／やめる」）は、テストでは すぐ「入れる」を 押す
-//   （前の 版と 同じ 流れで 読む。確認 その ものを 見る テストは window.__ocrAskManual = true：test_v251.py）
+// 第4.251版：読み込みの 前の 確認（判定に いる 項目が 読めない・ちがう レースの画像：「○P使って入れる／やめる」）は、テストでは すぐ「入れる」を押す
+//   （前の 版と同じ流れで 読む。確認 その ものを 見る テストは window.__ocrAskManual = true：test_v251.py）
 new MutationObserver(function () { if (window.__ocrAskManual) return; var b = document.querySelector('#ocrMsg [data-ocrask=go]'); if (b && !b.dataset.auto) { b.dataset.auto = '1'; window.__ocrAsked = (window.__ocrAsked || 0) + 1; setTimeout(function () { b.click(); }, 0); } }).observe(document, { childList: true, subtree: true });
 // App内課金のかわり：商品・買った結果・届いているのにまだ台帳に入れていない取引・終わらせた取引
 window.__iap = { products: [
@@ -104,7 +104,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
   var P = m.payload, val = true;
   if (m.name === 'backup') window.__saveBackup(P.text);
   if (m.name === 'share') val = !window.__shareCancel;
-  // 第4.228版：opt（読み直し：切り取った 所）は window.__ocrCrop（なければ 何も 読めない）。__ocrLines は 減らさない
+  // 第4.228版：opt（読み直し：切り取った 所）は window.__ocrCrop（なければ 何も 読めない）。__ocrLines は減らさない
   if (m.name === 'ocr' && P && P.opt) { (window.__ocrRe = window.__ocrRe || []).push(P.opt); val = typeof window.__ocrCrop === 'function' ? window.__ocrCrop(P.opt) : { ok: true, lines: [], w: 1170, h: 2532, ms: 40 }; }
   else if (m.name === 'ocr') { var L = window.__ocrLines.shift(); val = L ? { ok: true, lines: L, w: 1170, h: 2532, ms: 900 } : { ok: false, error: 'image_rejected' }; }
   if (m.name === 'zoom') { window.__zoom.push(P); val = { zoom: 1, pinch: !P.lock }; }
@@ -210,7 +210,7 @@ try:
         gate(pg); pg.wait_for_timeout(500)
         vp1 = pg.evaluate("document.querySelector('meta[name=viewport]').content")
         check(pg.evaluate("document.querySelector('#gate').hidden") and 'maximum-scale=1' in vp1 and 'user-scalable=no' in vp1 and len(pg.evaluate('window.__zoom')) == 1 and all(z.get('lock') and z.get('reset') for z in pg.evaluate('window.__zoom')) and pg.evaluate("getComputedStyle(document.body).touchAction") == 'manipulation',
-              f'「始める」→ 画面が開く・第4.267版：拡大は いつも 止めた まま（2本指も ダブルタップも：viewport の user-scalable=no・アプリへの お願いは 1回 だけ）（{vp1}）')
+              f'「始める」→ 画面が開く・第4.267版：拡大は いつも 止めた まま（2本指も ダブルタップも：viewport の user-scalable=no・アプリへの お願いは 1回だけ）（{vp1}）')
         pg.reload(); pg.wait_for_timeout(600)
         g = pg.locator('#gate')
         check(g.count() == 1 and g.is_visible() and pg.locator('#gateGo').count() == 0 and '20歳' in g.inner_text(), '2回目から：短い注意だけ（タップでとばせる）')
@@ -246,13 +246,13 @@ try:
         hb2 = pg.evaluate("(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const p = r('#ptsPill'), m = r('#manBtn'), d = r('#dbpill'), ms = r('#msBtn'), rv = r('#rsvBtn'), br = r('header.top .brand'); return { pm: Math.abs(p.top - m.top) < 8 && m.left > p.right && m.left - p.right < 20, msBelow: ms.top > m.bottom, dUnder: Math.abs(d.left - br.left) < 1.5 && d.top >= br.bottom && Math.abs((d.top + d.bottom) / 2 - (rv.top + rv.bottom) / 2) < 1.5 && d.right <= rv.left - 6, right: ms.right >= innerWidth - 24, ptsH: Math.round(p.height), order: [...document.querySelector('header.top .top-in').children].map(e => e.id || e.className).join(','),"
                            " manR: +(innerWidth - m.right).toFixed(1), msR: +(innerWidth - ms.right).toFixed(1), pL: +p.left.toFixed(1), brR: +br.right.toFixed(1), rvL: +rv.left.toFixed(1), rvRow: Math.abs(rv.top - ms.top) < 8 && rv.right < ms.left && ms.left - rv.right < 12, pv: +document.querySelector('#ptsPill .pv').getBoundingClientRect().width.toFixed(1), pw: +p.width.toFixed(1) }; })()")
         check(hb and hb['order'] == 1 and hb2['pm'] and hb2['msBelow'] and hb2['dUnder'] and hb2['right'] and hb2['ptsH'] <= 36 and hb2['order'].startswith('brand,ptsPill,manBtn,tbrk2,rsvBtn,msBtn,tbrk,dbpill'),
-              f'上の帯：説明書は 所有ポイントの すぐ 右 ／ 2段目に（第4.122版の「結果待ち」と）ミッション ／ データの 札は ロゴの 下（第4.230版：まさちゃん 11/26 23:23「テンゲルデータは、テンゲルⅢの文字の下に入れて！」・2段目の 高さ）（{hb2}）')
+              f'上の帯：説明書は 所有ポイントの すぐ 右 ／ 2段目に（第4.122版の「結果待ち」と）ミッション ／ データの札は ロゴの 下（第4.230版：まさちゃん 11/26 23:23「テンゲルデータは、テンゲルⅢの文字の下に入れて！」・2段目の 高さ）（{hb2}）')
         # 第4.139版（まさちゃん 11/10 11:32「ポイントと説明書→の方で、画面端に合わせて！」11:37「あと結果待ちと、ポイントの項目の端できるだけ合わせて！」11:38「この一枚目の赤線くらいに合わせて！」）：
         #   説明書は 画面の 右はし（ミッション・マザーデータの 札と 同じ）・ポイントの 札は ロゴの すぐ 右から 説明書まで のびる・結果待ちの 左はしは ポイントの 札の 左はしと 同じ 線
         check(abs(hb2['manR'] - 16) <= 1 and abs(hb2['msR'] - 16) <= 1 and 4 <= hb2['pL'] - hb2['brR'] <= 12 and abs(hb2['rvL'] - hb2['pL']) <= 1 and hb2['rvRow'] and hb2['pw'] >= 130,
               f'第4.139版：説明書・ミッションは 画面の 右はし（右から {hb2["manR"]}・{hb2["msR"]}px）・ポイントの 札は ロゴの すぐ 右（{hb2["brR"]} → {hb2["pL"]}）から のびる（はば {hb2["pw"]}px）・結果待ちの 左はし {hb2["rvL"]} は 札の 左はしと 同じ 線')
-        check('アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません' in pt and '1レースの読み込み（画像の読み取りから判定まで）に 1,000P 使うよ' in pt.replace('\n', '') and '400P' not in pt and '200P' not in pt and '買ったポイントから先に使う' in pt and 'サブスクポイント → 購入ポイント → 獲得ポイント' in pt
-              and all(w in pt for w in ('購入ポイント', 'サブスクポイント', '獲得ポイント', 'ポイントは 合計 99,999P まで 持てるよ', 'あと 91,999P 入るよ')), 'ポイントのカード：消えることの注意・1レース1,000P（第4.261版）・使う順・内わけ 3つ（購入ポイント・サブスクポイント・獲得ポイント）・上限 99,999P（あと 91,999P）')
+        check('アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません' in pt and '1レースの読み込み（画像の読み取りから判定まで）に1,000P使うよ' in pt.replace('\n', '') and '400P' not in pt and '200P' not in pt and '買ったポイントから先に使う' in pt and 'サブスクポイント → 購入ポイント → 獲得ポイント' in pt
+              and all(w in pt for w in ('購入ポイント', 'サブスクポイント', '獲得ポイント', 'ポイントは合計99,999Pまで持てるよ', 'あと91,999P入るよ')), 'ポイントのカード：消えることの注意・1レース1,000P（第4.261版）・使う順・内わけ 3つ（購入ポイント・サブスクポイント・獲得ポイント）・上限 99,999P（あと91,999P）')
         cu = pg.locator('#setCustom').inner_text()
         check('Pカスタムで、自分だけのテンゲルを育てよう！' in cu and '初めから：単勝・馬単・3連単' in cu and cu.count('500P') >= 6 and '23,000P' in cu and '15,000P' not in cu and pg.locator('#setCustom [data-pt=unlock1]').count() == 10
               and 'おもちゃを購入' in cu and 'お世話チャレンジ' in cu and 'TENGERカードバトル' in cu and cu.count('1つ 3,000P') == 2 and cu.count('1つ 23,000P') == 2 and pg.locator('#setCustom .ptitem[data-key^="toy:"]').count() == 2,
@@ -284,7 +284,7 @@ try:
         pg.locator('#abPrivacy summary').click(); pg.wait_for_timeout(100)
         pv = pg.locator('#abPrivacy').inner_text()
         check('CM（紹介動画）' not in pv and '開発者が集めることも、受け取ることもありません' in pv and 'GitHub Pages' in pv and 'Google Fonts' not in pv and pv.count('Google') == pv.count('Google LLC') >= 1 and 'Firebase' in pv and '自動バックアップ' in pv and 'Anthropic' not in pv and 'APIキー' not in pv and '端末の中（iOS・iPadOS の文字認識の機能）で読み取ります' in pv,
-              'プライバシーポリシー（App Store版：Google は ネットのフレンドの Firebase〈Google LLC〉だけ〈第4.262版〉・Google Fonts なし・自動バックアップ・CMの 項目なし・画像の読み取りは端末の中でAPIキーなし）')
+              'プライバシーポリシー（App Store版：Google はネットのフレンドの Firebase〈Google LLC〉だけ〈第4.262版〉・Google Fonts なし・自動バックアップ・CMの 項目なし・画像の読み取りは端末の中でAPIキーなし）')
         pg.locator('#abFonts summary').click(); pg.wait_for_timeout(100)
         fo = pg.locator('#abFonts').inner_text()
         check('Kaisei Opti' in fo and 'Kaisei Decol' not in fo and 'M PLUS Rounded 1c' in fo and 'Rounded M+' in fo and '画面で使う文字だけを残した版' in fo and fo.count('Copyright') >= 30, 'フォントのライセンス：着せ替えの字 29ファミリー（使う字だけの版・著作権の表示）も並ぶ（第4弾）')
@@ -314,12 +314,12 @@ try:
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(400)
         card = pg.locator('#recCard')
         ct = card.inner_text()
-        check(card.locator('h2').inner_text() == '買い目' and pg.locator('#saveJudge').count() == 0 and card.locator('[data-rsv=reserve]').count() == 1 and card.locator('[data-rsv=give]').count() == 1 and '発走 15:40 → 15:55 にお知らせ' in ct and card.locator('[data-k=radd] button').count() == 9 and card.locator('.rline').count() == 0 and card.locator('[data-rsv=reserve]').is_disabled(),
-              '判定画面の下は「買い目」のカード：「＋券種」9つ（第4.233版：券種ごとの 行を 足す・はじめは 行なし＝予約は まだ 押せない）・「買い目を予約」「このレースを諦める」・お知らせの時刻（「判定と結果を保存」はない）')
-        check(pg.locator('#result [data-k=zwaku]').count() == 0, '枠複・枠単が 🔒 の 間は、判定の ゾーンに 枠を 出さない（第4.122版：解放した 人だけ）')
+        check(card.locator('h2').inner_text() == '買い目' and pg.locator('#saveJudge').count() == 0 and card.locator('[data-rsv=reserve]').count() == 1 and card.locator('[data-rsv=give]').count() == 1 and '発走 15:40 → 15:55にお知らせ' in ct and card.locator('[data-k=radd] button').count() == 9 and card.locator('.rline').count() == 0 and card.locator('[data-rsv=reserve]').is_disabled(),
+              '判定画面の下は「買い目」のカード：「＋券種」9つ（第4.233版：券種ごとの 行を足す・はじめは 行なし＝予約は まだ 押せない）・「買い目を予約」「このレースを諦める」・お知らせの時刻（「判定と結果を保存」はない）')
+        check(pg.locator('#result [data-k=zwaku]').count() == 0, '枠複・枠単が 🔒 の間は、判定の ゾーンに 枠を 出さない（第4.122版：解放した 人だけ）')
         check(pg.locator('#result button.hp').count() == 0 and pg.locator('#result #omakaseBtn').count() == 0 and not [t for t in pg.locator('#result .zref').all_inner_texts() if '選んだ馬で' in t],
-              '第4.233版：判定の ゾーンは 推奨の 提示だけ（番号を 押して 選ばない・お任せと「選んだ馬で ○%」は 買い目の カードへ）')
-        check(card.locator('#omakaseBtn').count() == 1 and pg.locator('#result .rnav').count() == 0, '「テンゲルにお任せ」は 買い目の カードに ある・1つ前のレースはまだない（矢印なし）')
+              '第4.233版：判定の ゾーンは 推奨の 提示だけ（番号を 押して 選ばない・お任せと「選んだ馬で ○%」は 買い目のカードへ）')
+        check(card.locator('#omakaseBtn').count() == 1 and pg.locator('#result .rnav').count() == 0, '「テンゲルにお任せ」は 買い目のカードに ある・1つ前のレースはまだない（矢印なし）')
         for t in ('馬単', '馬単', '3連単', '3連単'):
             card.locator(f'[data-k=radd] button[data-v="{t}"]').click(); pg.wait_for_timeout(150)
 
@@ -328,7 +328,7 @@ try:
             x = card.locator(f'.rline[data-i="{i}"] .rlpct'); return x.inner_text() if x.count() else ''
         pct = [line_pct(i) for i in range(4)]
         check([card.locator('.rline .rlt').nth(i).inner_text() for i in range(4)] == ['馬単①', '馬単②', '3連単①', '3連単②'] and pct == ['', '', '', ''],
-              f'＋馬単 ×2・＋3連単 ×2 → 推奨（第1・第2）ごとの 行。テンゲルデータの ときは 開いても「選んだ馬で ○%」を 出さない（第4.249版：文字だけ・自分の マザーデータは test_v249：{pct}）')
+              f'＋馬単 ×2・＋3連単 ×2 → 推奨（第1・第2）ごとの 行。テンゲルデータの ときは 開いても「選んだ馬で ○%」を 出さない（第4.249版：文字だけ・自分のマザーデータは test_v249：{pct}）')
         card.locator('.rline[data-i="0"] [data-k=rlopen]').click(); pg.wait_for_timeout(150)
         card.locator('.rline[data-i="0"] .rpos[data-side=b] button.num[data-no="6"]').click(); pg.wait_for_timeout(250)
         check(card.locator('.rline[data-i="0"] .rlpct').count() == 0, '馬を 外しても ％は 出ない（テンゲルデータ）')
@@ -368,7 +368,7 @@ try:
         # 第4.170版：画像に 写って いた 馬の 名前（馬番ごと）も 入力と いっしょに 持つ（くわしくは test_names.py）
         nm0 = pg.evaluate("(() => { const f = JSON.parse(localStorage.getItem('tengel.form')); return { names: f.names || null, nkey: f.nkey || '' }; })()")
         check(bool(nm0['names']) and len(nm0['names']) == 12 and nm0['names'].get('6') == 'ミラクルアロー' and nm0['names'].get('10') == 'ロイヤルステップ' and bool(nm0['nkey']) and '馬名12頭' in got['msg'],
-              f'第4.170版：画像の 馬の 名前（馬番ごと 12頭）が 入力に 入る・お知らせに「馬名12頭」（{(nm0["names"] or {}).get("6")}）')
+              f'第4.170版：画像の 馬の名前（馬番ごと 12頭）が 入力に入る・お知らせに「馬名12頭」（{(nm0["names"] or {}).get("6")}）')
         check('単勝と3連単人気順のスクショを1〜3枚' in pg.locator('#ocrHint').inner_text() and '複勝' not in pg.locator('#ocrHint').inner_text(), 'ボタンの 横の 案内は「単勝と3連単人気順のスクショを1〜3枚」')
         check(len(outside) == n_out, '読み取りで外に通信しない')
         # 何も読めない画像（表がない）→ いまの入力はそのまま
@@ -377,7 +377,7 @@ try:
         check('見つからなかった' in pg.locator('#ocrMsg').inner_text() and pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).rows.length") == 12 and pg.locator('#fR').input_value() == '9', '表のない画像：案内を出して、今の入力はそのまま')
         pg.screenshot(path=os.path.join(W, 't4', 'native_ocr.png'), full_page=False)
         # ---- 読み込みで 1,000P を使う（第4.212版：200 → 400P・第4.230版：400 → 800P・第4.261版：800 → 1,000P）・同じレースの読み直しは 0P・券種の🔒・マザーデータの🔒 ----
-        check(pg.evaluate('TengelWallet.total()') == 7000 and '1,000P 使ったよ' in got['msg'] and '1レース 1,000P' in pg.locator('#ocrHint').inner_text(), f'読み込みで1,000P使った（残り {pg.evaluate("TengelWallet.total()")}P・第4.261版：使った 数も「1,000P」と 3けたごとに「,」）・ボタンの横に残りのP')
+        check(pg.evaluate('TengelWallet.total()') == 7000 and '1,000P使ったよ' in got['msg'] and '1レース 1,000P' in pg.locator('#ocrHint').inner_text(), f'読み込みで1,000P使った（残り {pg.evaluate("TengelWallet.total()")}P・第4.261版：使った 数も「1,000P」と 3けたごとに「,」）・ボタンの横に残りのP')
         pid = pg.evaluate("JSON.parse(localStorage.getItem('tengel.form')).pid")
         check(bool(pid) and pg.evaluate("TengelWallet.events().filter(e => e.kind === 'spend').length") == 1, '読み込んだしるし（pid）が入力に残る')
         pg.evaluate("window.__ocrLines = %s" % json.dumps([OCR_LINES['a_tanfuku_waku']], ensure_ascii=False))
@@ -397,11 +397,11 @@ try:
         check(pg.evaluate('TengelWallet.total()') == 6000 and pg.locator('#fR').input_value() == '9', '9Rに戻しても 0P（払ったレース）')
         # 第4.230版（まさちゃん 2026/11/27 01:18「1レース読み込み800Pにして！」・答え「5連も800P」）：読み込みが 400 → 800P に なった ぶん（2レースで ＋800P）を テスト用に 足して、
         #   この あとの 数（Pカスタム・おもちゃ・買う・サブスク・ミッション・壁紙）を 前の 版と 同じに する（4,200P から）
-        # 第4.261版（まさちゃん 2026/12/03 21:15「1レース読み込み1000Pに変更して！」・「初回プレゼントは5000Pから8000Pに変更して！」）：初回 8,000P・読み込み 1,000P で 9R・10R の あと 6,000P
+        # 第4.261版（まさちゃん 2026/12/03 21:15「1レース読み込み1000Pに変更して！」・「初回プレゼントは5000Pから8000Pに変更して！」）：初回 8,000P・読み込み 1,000P で 9R・10R の あと6,000P
         #   → 財布の 口で 架空の 2レース（2020年1月1日 テスト 1R・2R）を 読んだ ことに して（−2,000P）、テスト用に 200P 足す → 4,200P（この あとの 数は 前の 版と 同じ）
         rf = pg.evaluate("async () => { const a = await TengelWallet.readCharge({ form: {}, ocr: { date: '2020-01-01', venue: 'テスト', r: 1 } }); const b = await TengelWallet.readCharge({ form: {}, ocr: { date: '2020-01-01', venue: 'テスト', r: 2 } }); return [a.charged, b.charged, TengelWallet.total()]; }")
         check(rf == [True, True, 4000] and pg.evaluate("TengelWallet.grant('test-read1000', 200, 'テストの 足し')") is True and pg.evaluate('TengelWallet.total()') == 4200 and pg.evaluate('TengelWallet.balance().free') == 4200,
-              f'テスト用に 架空の 2レースを 読んで（−2,000P）200P 足す → 4,200P（獲得ポイント 4,200P：この あとは 前の 版と 同じ 数）（{rf}）')
+              f'テスト用に 架空の 2レースを 読んで（−2,000P）200P足す → 4,200P（獲得ポイント 4,200P：この あとは 前の 版と同じ 数）（{rf}）')
         check(pg.locator('#result .rnav').count() == 1 and '前のレース（大井10R）' in pg.locator('#result .rnav').inner_text() and pg.locator('#result [data-rnav=next]').is_disabled(), '1つ前のレース（10R）に戻る矢印が出る')
         card = pg.locator('#recCard')
         tb = card.locator('[data-k=radd] button')
@@ -421,7 +421,7 @@ try:
         check(b9 and b9.get('pid') == pid and b9.get('start') == '18:05' and b9['rsv']['types'] == ['単勝', '馬単'] and pg.evaluate('TengelWallet.countedN()') == 1, f'9Rを予約（単勝・馬単）：記録に pid・発走時刻が入る・ミッションに1レース数えた（{pg.evaluate("TengelWallet.countedN()")}）')
         b8 = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 8) || null")
         check(isinstance(b9.get('names'), dict) and len(b9['names']) == 12 and b9['names'].get('2') == 'テンゲルクイーン' and 'pn' not in b9 and 'names' not in b8,
-              '第4.170版：画像を 読んで 予約した 記録（9R）に 馬の 名前（names）が 入る・手で 入れた 8R には 入らない')
+              '第4.170版：画像を 読んで 予約した 記録（9R）に 馬の名前（names）が 入る・手で入れた 8R には入らない')
         check(pg.evaluate('TengelLocal.mem.bets.size') == 2 and len(pg.evaluate('window.__notify.items')) == 2, '最初の8R（200Pを使っていない）は数えない・お知らせは2件（8R・9R）')
         # ---- 一つ前のレース（11.3）：← で 10R に戻る・→ で 9R へ。ポイントは使わない ----
         pg.locator('#result [data-rnav=prev]').click(); pg.wait_for_timeout(400)
@@ -461,45 +461,45 @@ try:
         # 第4.65版：まず 結果だけ（mode=result）。金額の 欄は 結果を 決めた あと（演出の あと）に 出る
         check(f9.count() == 1 and f9.get_attribute('data-mode') == 'result' and f9.locator('[data-k=p1]').count() == 1 and f9.locator('[data-k=res]').count() == 0 and f9.locator('details[data-k=betsee]').count() == 0 and f9.locator('[data-k=betsee] [data-k=betshow] button[data-v="0"][aria-pressed=true]').count() == 1 and f9.locator('[data-k=betlist]').is_hidden() and f9.locator('[data-k=stake]').count() == 0 and f9.locator('[data-k=mslot]').count() == 0 and f9.locator('[data-k=note]').count() == 0
               and f9.locator('[data-act=rsave]').inner_text() == '結果を決める' and '金額は後からでも入れられるよ' in f9.inner_text() and '結果待ち' in f9.locator('[data-k=status]').inner_text(),
-              '結果入力の欄（第4.65版）：まず 結果だけ（1〜3着の馬番・取消・中止・発走・画像）。買い目は 非表示から（第4.241版：「買い目を表示」の オン／オフ は オフ）・金額・マザーデータ・メモの 欄は まだ ない・「結果を決める」・結果待ち')
+              '結果入力の欄（第4.65版）：まず 結果だけ（1〜3着の馬番・取消・中止・発走・画像）。買い目は非表示から（第4.241版：「買い目を表示」の オン／オフ は オフ）・金額・マザーデータ・メモの 欄は まだない・「結果を決める」・結果待ち')
         nmv = lambda box: [box.locator(f'[data-k=nm{i}]').input_value() for i in (1, 2, 3)]
-        check(f9.locator('.pln .pnr input').count() == 3 and nmv(f9) == ['', '', ''] and '1〜3着の 馬の 名前' in f9.inner_text(), '第4.170版：結果の 欄に「1〜3着の 馬の 名前」の 欄 3つ（初めは 空）')
+        check(f9.locator('.pln .pnr input').count() == 3 and nmv(f9) == ['', '', ''] and '1〜3着の馬の名前' in f9.inner_text(), '第4.170版：結果の 欄に「1〜3着の馬の名前」の欄 3つ（初めは 空）')
         check(f9.locator('[data-act=rdel]').count() == 1 and f9.locator('[data-act=load]').count() == 1 and pg.locator(f'#recList .lrow[data-id="{b9c["id"]}"]').inner_text().count('保存した判定') == 0 and '判定（' not in pg.locator(f'#recList .lrow[data-id="{b9c["id"]}"] .ledit').inner_text(),
               'App Store版：行の 下に「保存した判定（STEP0〜T3）」と 判定の 1行（層・比・ゾーン）は 出さない')
         pg.evaluate("window.__ocrLines = %s" % json.dumps([RESULT_LINES], ensure_ascii=False))
         f9.locator('[data-k=rimgfile]').set_input_files([os.path.join(OCR_DIR, 'c_sanrentan.jpg')]); pg.wait_for_timeout(1800)
         vals = {k: f9.locator(f'[data-k={k}]').input_value() for k in ('p1', 'p2', 'p3', 'cancel')}
         check(vals == {'p1': '6', 'p2': '2', 'p3': '10', 'cancel': ''} and '読み取った' in f9.locator('[data-k=hint]').inner_text() and '1着 6（1番人気）' in f9.locator('[data-k=plab]').inner_text(), f'結果の画像から 1〜3着の馬番が入る（{vals}）')
-        check(nmv(f9) == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'] and '馬の 名前' in f9.locator('[data-k=hint]').inner_text(),
-              f'第4.170版：結果の 画像を 読むと 1〜3着の 名前の 欄にも 入る（記録に ある オッズの 画像の 名前が 先：{nmv(f9)}）')
+        check(nmv(f9) == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'] and '馬の名前' in f9.locator('[data-k=hint]').inner_text(),
+              f'第4.170版：結果の 画像を 読むと 1〜3着の名前の 欄にも入る（記録に ある オッズの画像の 名前が 先：{nmv(f9)}）')
         b9pay = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9).rsv.result")
         check('的中' in f9.locator('[data-k=status]').inner_text() and f9.locator('.betlist .hitc').count() == 2 and f9.locator('[data-k=payout]').count() == 0 and '「結果を決める」を押してね' in f9.locator('[data-k=hint]').inner_text(),
-              '当たった組（単勝 6・馬単 6→2）に色・的中。払戻の 欄は まだ ない（画像の 払戻は 次の 金額の 欄に 入る）')
+              '当たった組（単勝 6・馬単 6→2）に色・的中。払戻の 欄は まだない（画像の 払戻は 次の 金額の 欄に入る）')
         pg.evaluate("window.__fxEv = []; document.addEventListener('tengel:fx', e => window.__fxEv.push(e.detail.phase + ':' + e.detail.kind))")
         f9.locator('[data-act=rsave]').click(); pg.wait_for_timeout(1200)
         b9d = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9)")
         check(b9d['rsv']['state'] == 'done' and b9d['rsv']['judged']['state'] == '的中' and b9d['rsv']['judged']['per'] == {'単勝': '的中', '馬単': '的中'} and [b9d['n1'], b9d['n2'], b9d['n3']] == [6, 2, 10] and [b9d['p1'], b9d['p2'], b9d['p3']] == [1, 2, 3] and b9d['payout'] is None and b9d['stake'] == 1800 and b9d['rsv']['result']['pay']['単勝'] == {'6': 240},
               f'「結果を決める」→ 券種ごとに的中・着順（馬番と人気）が記録に入る・購入額は 予約の 点数×100円・払戻は まだ 空（画像の 払戻の 表は 記録に）（payout={b9d["payout"]}）')
-        check(b9d.get('pn') == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'] and len(b9d.get('names') or {}) == 12 and b9d['names'].get('6') == 'ミラクルアロー', f'第4.170版：記録に 1〜3着の 名前（pn）が 入る・馬番ごとの 名前は 記録の まま（{b9d.get("pn")}）')
+        check(b9d.get('pn') == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'] and len(b9d.get('names') or {}) == 12 and b9d['names'].get('6') == 'ミラクルアロー', f'第4.170版：記録に 1〜3着の名前（pn）が 入る・馬番ごとの 名前は 記録の まま（{b9d.get("pn")}）')
         # ---- 的中ボタン（第3弾・10章）：単勝・馬単の当たり（3連単なし）→ 的中の PUSH → タップ → いつものボード（券種ごとの結果・お金なし）→ とじる ----
         ov = pg.locator('#fxOv')
         sx = pg.evaluate('TengelFx.sfxState()')
         check(ov.count() == 1 and ov.locator('.fxs .ov .push').count() == 1 and ov.locator('.push.big').count() == 0 and pg.evaluate('TengelFx.current()') == {'kind': 'hit', 'phase': 'push', 'quiet': False, 'theme': None, 'film': 0, 'pk': 0, 'pz': 1, 'art': 'pb_default.webp' if PIC else ''} and ov.locator('.push.pim .pimg').count() == (1 if PIC else 0) and pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__zoom').pop().get('lock') is True,
-              f'保存 → 的中の PUSH が出る（3連単なしの当たり＝的中・第4.148版：絵が あれば「いつもの」の 絵）・拡大は止める（{pg.evaluate("TengelFx.current()")}）')
+              f'保存 → 的中のPUSH が出る（3連単なしの当たり＝的中・第4.148版：絵が あれば「いつもの」の 絵）・拡大は止める（{pg.evaluate("TengelFx.current()")}）')
         check(sx['ctx'] and sx['fetched'] and 'sfx_hit_push.m4a' in pg.evaluate("performance.getEntriesByType('resource').map(e => e.name).join()"), f'「結果を保存」を押したときに音の準備（AudioContext・音のファイルを読む）（{sx}）')
         # 第4.109版：保存の たびに 音 15こ・動画 4本・絵 ぜんぶを 読むのを やめた → PUSH の 音 3こ ＋ 出す 演出（的中）の 音だけ・動画は 作らない
         res9 = pg.evaluate("performance.getEntriesByType('resource').map(e => e.name.split('/').pop())")
         check(sorted(sx['keys']) == ['big_push', 'fz_push', 'hit', 'hit_push'] and pg.locator('#fxVh video').count() == 0
               and not any(n.endswith('.mp4') or n.startswith(('sfx_sgd', 'sfx_spg', 'sfx_zp', 'sfx_pc', 'sfx_sd', 'sfx_nd', 'sfx_gk', 'sfx_fz.', 'fz_n', 'pm_', 'sgd_last', 'sd_last', 'nd_last', 'gk_last')) for n in res9),
-              f'保存の たびに 読むのは PUSH の 音 3こと 出す 演出（的中）の 音だけ・他の 演出の 音・動画・絵は 読まない（第4.109版）（{sorted(sx["keys"])}・動画 {pg.locator("#fxVh video").count()}）')
+              f'保存の たびに 読むのは PUSHの音 3こと 出す 演出（的中）の 音だけ・他の 演出の 音・動画・絵は 読まない（第4.109版）（{sorted(sx["keys"])}・動画 {pg.locator("#fxVh video").count()}）')
         check(pg.locator('#toast').is_hidden() or '保存できたよ' not in pg.locator('#toast').inner_text(), '演出が出るときは、お知らせの帯は出さない（ボードが結果を見せる）')
         f9 = pg.locator('#recList .rsvf')
         check(f9.get_attribute('data-mode') == 'amount' and '結果を記録したよ（的中）' in f9.locator('[data-k=savemsg]').inner_text() and '単勝 的中' in f9.locator('[data-k=savemsg]').inner_text(), '演出の うしろで 行は 金額の 欄（mode=amount）に 入れかわる・欄の下には 結果を記録したよ（券種ごとの結果）')
         ov.locator('.push').click(force=True); pg.wait_for_timeout(2300)
         rb = ov.locator('.rb')
         rows = ov.locator('.rb .brows li')
-        check(ov.locator('.fxs .ov.hit').count() == 1 and rb.count() == 1 and 'hit' in rb.get_attribute('class') and 't-default' in rb.get_attribute('class') and rb.locator('.bh').inner_text() == '的中！' and rb.locator('.bsub').inner_text() == '9R の券種ごとの結果',
-              f'タップ → 的中の演出 → いつものボード「的中！」「9R の券種ごとの結果」（{rb.locator(".bh").inner_text()}）')
+        check(ov.locator('.fxs .ov.hit').count() == 1 and rb.count() == 1 and 'hit' in rb.get_attribute('class') and 't-default' in rb.get_attribute('class') and rb.locator('.bh').inner_text() == '的中！' and rb.locator('.bsub').inner_text() == '9Rの券種ごとの結果',
+              f'タップ → 的中の演出 → いつものボード「的中！」「9Rの券種ごとの結果」（{rb.locator(".bh").inner_text()}）')
         check(rows.count() == 2 and rows.nth(0).locator('.bt').inner_text() == '単勝' and rows.nth(0).locator('.rs').inner_text() == '的中' and rows.nth(0).locator('.bc .n').all_inner_texts() == ['6'] and rows.nth(1).locator('.bt').inner_text() == '馬単' and rows.nth(1).locator('.bc .n').all_inner_texts() == ['6', '2'] and rows.nth(1).locator('.bc .ar').inner_text() == '→' and '円' not in rb.inner_text() and rb.locator('.btot').count() == 0,
               f'ボードの行は 券種ごと（単勝 的中 6・馬単 的中 6→2）・お金は出さない（{rb.inner_text()[:60]!r}）')
         check(pg.evaluate('window.__fxEv') == ['push:hit', 'reveal:hit'], f'合図：push → reveal（{pg.evaluate("window.__fxEv")}）')
@@ -512,14 +512,14 @@ try:
         check(f9.count() == 1 and f9.get_attribute('data-mode') == 'amount' and f9.locator('[data-k=p1]').count() == 0 and f9.locator('[data-k=stake][data-t="単勝"]').input_value() == '300' and f9.locator('[data-k=stake][data-t="馬単"]').input_value() == '1500'
               and f9.locator('[data-k=payout][data-t="単勝"]').input_value() == '240' and f9.locator('[data-k=payout][data-t="馬単"]').input_value() == '1120' and f9.locator('[data-k=mslot]').count() == 1 and f9.locator('[data-k=note]').count() == 1
               and '金額の入力は後からでもできるよ' in f9.inner_text() and f9.locator('[data-act=rsave]').inner_text() == '記録する' and f9.locator('[data-act=rlater]').inner_text() == '後で入れる' and '的中' in f9.locator('[data-k=status]').inner_text(),
-              '演出の あと：金額の 欄だけ（券種ごとの 購入額 → 払戻（画像の 払戻が 入っている）・マザーデータ・メモ）・「記録する」「後で入れる」・「金額の入力は後からでもできるよ！」')
+              '演出のあと：金額の 欄だけ（券種ごとの 購入額 → 払戻（画像の 払戻が 入っている）・マザーデータ・メモ）・「記録する」「後で入れる」・「金額の入力は後からでもできるよ！」')
         f9.locator('[data-act=rsave]').click(); pg.wait_for_timeout(900)
         b9f = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9)")
         f9 = pg.locator('#recList .rsvf')
         check(pg.locator('#fxOv').count() == 0 and b9f['payout'] == 1360 and b9f['stake'] == 1800 and b9f['amt']['単勝'] == {'stake': 300, 'payout': 240} and '金額を記録したよ（的中）' in f9.locator('[data-k=savemsg]').inner_text()
               and f9.get_attribute('data-mode') == 'edit' and f9.locator('[data-k=p1]').count() == 1 and f9.locator('[data-k=stake]').count() == 2 and f9.locator('[data-act=rsave]').inner_text() == '記録を保存' and f9.locator('[data-act=rdel]').inner_text() == '記録を消す',
-              f'「記録する」→ 払戻の 合計 1,360円が 記録に 入る・演出は 出ない・行は 全部の 欄（後から 直す 形・mode=edit）に（payout={b9f["payout"]}）')
-        check(b9f.get('pn') == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'] and nmv(f9) == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'], '第4.170版：金額を 記録しても 名前は そのまま・後から 直す 形の 欄に 保存した 名前が 出る')
+              f'「記録する」→ 払戻の 合計1,360円が 記録に 入る・演出は 出ない・行は 全部の 欄（後から 直す 形・mode=edit）に（payout={b9f["payout"]}）')
+        check(b9f.get('pn') == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'] and nmv(f9) == ['ミラクルアロー', 'テンゲルクイーン', 'ロイヤルステップ'], '第4.170版：金額を 記録しても 名前は そのまま・後から 直す 形の 欄に 保存した 名前が出る')
         # 同じ記録を保存し直しても、もう出さない（あとで記録を直したとき）
         f9.locator('[data-act=rsave]').click(); pg.wait_for_timeout(900)
         check(pg.locator('#fxOv').count() == 0 and '保存できたよ' in pg.locator('#toast').inner_text(), '結果を記録済みの記録を保存し直す → 演出は出ない（お知らせの帯だけ）')
@@ -556,7 +556,7 @@ try:
               and ov.locator('.rb.hit .bh').inner_text() == '的中！' and ov.locator('.rb .brows li').count() == 2 and ov.locator('.close').inner_text() == '閉じる'
               and pg.evaluate('TengelFx.current()') == {'kind': 'hit', 'phase': 'mem', 'quiet': True, 'theme': None, 'film': 0, 'pk': 0, 'pz': 1, 'art': ''} and pg.evaluate('TengelFx.memInfo()') == {'v': 'a', 'frame': 'hit'}
               and pg.evaluate('window.__fxEv') == ['memory:hit'] and pg.evaluate('document.documentElement.classList.contains("fxon")') and pg.evaluate('window.__zoom').pop().get('lock') is True,
-              f'思い出の 行を 押す → 思い出ボード：PUSH なし・的中の 形（光の筋・いつもの ボード「的中！」券種 2行）・上に「思い出のレース」と レース名・合図 memory・拡大は 止める（{pg.evaluate("TengelFx.current()")}）')
+              f'思い出の 行を 押す → 思い出ボード：PUSH なし・的中の 形（光の筋・いつものボード「的中！」券種 2行）・上に「思い出のレース」と レース名・合図 memory・拡大は 止める（{pg.evaluate("TengelFx.current()")}）')
         check(mx.count() == 1 and all(w in mxt for w in ('日付', ymd9, 'レース', '9R', '買い目', '18点', '単勝', '3点', '馬単', '15点', '結果', '1着 6（1番人気）', '2着 2（2番人気）', '3着 10（3番人気）', '的中', '金額', '購入 1,800円', '回収 1,360円', '−440円'))
               and mx.locator('.bc').count() == 18 and mx.locator('.bc.mh').count() == 2 and mx.locator('.bc.mh').nth(0).locator('.n').all_inner_texts() == ['6'] and mx.locator('.bc.mh').nth(1).locator('.n').all_inner_texts() == ['6', '2'] and mx.locator('b.minus').inner_text() == '−440円',
               f'ボードの 中の 記録の カード：日付・レース・買い目（単勝 3点・馬単 15点＝18点。当たった 単勝 6・馬単 6→2 に わく）・結果（1〜3着と 人気）・金額（購入 1,800円 → 回収 1,360円・−440円）（{mxt[:70]!r}）')
@@ -574,7 +574,7 @@ try:
         pg.click('#rFilters [data-f=mem]'); pg.wait_for_timeout(400)
         fl = pg.locator('#recList .dgroup .lrow')
         check(fl.count() == 1 and fl.get_attribute('data-id') == b9c['id'] and pg.locator('#recList .memtop').count() == 1 and pg.locator('#rFilters [data-f=mem]').get_attribute('aria-pressed') == 'true',
-              f'絞り込み「思い出」→ 月の 一覧は 思い出の レースだけ（{fl.count()}行）')
+              f'絞り込み「思い出」→ 月の 一覧は 思い出のレースだけ（{fl.count()}行）')
         pg.click('#rFilters [data-f=all]'); pg.wait_for_timeout(400)
         fr = pg.evaluate("['hit', 'big', 'nd', 'pc', 'fz', 'sd', 'sgd', 'gd', 'spg', 'gk', 'miss', 'zzz'].map(k => TengelFx.memFrame(k, 'a') + '/' + TengelFx.memFrame(k, 'b'))")
         check(fr == ['hit/hit', 'big/big', 'turf/cute', 'turf/cute', 'turf/cute', 'phantom/phantom', 'torii/torii', 'torii/torii', 'toriicute/toriicute', 'god/god', 'miss/miss', 'hit/hit'] and pg.evaluate("['fz', 'gd', 'nd', 'gk', 'zzz'].map(k => TengelFx.memKind(k))") == ['nd', 'sgd', 'nd', 'gk', 'hit'],
@@ -596,7 +596,7 @@ try:
         b9n = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9)")
         mt = pg.locator('#recList .memtop')
         check(b9n.get('mem', {}).get('v') == 'b' and pg.locator('#recList .rsvf .memchoose').count() == 0 and mt.count() == 1 and 'ど的中' in mt.locator('.memrow .s').inner_text(),
-              f'② を 選ぶ → 記録に mem.v＝b・思い出の 欄に ど的中の レース（{b9n.get("mem")}）')
+              f'② を選ぶ → 記録に mem.v＝b・思い出の 欄に ど的中の レース（{b9n.get("mem")}）')
         pg.locator('#recList .rsvf [data-act=memopen]').click(); pg.wait_for_timeout(1200)
         ov = pg.locator('#fxOv')
         check(ov.count() == 1 and 'k-nd' in ov.get_attribute('class') and ov.locator('.fxs.mem .ov.miss.quiet.mem.f-cute').count() == 1 and ov.locator('.mring').count() == 0 and ov.locator('.rb.fz .bh').text_content() == 'ど的中！！！' and ov.locator('.rb .zrib').count() == 0
@@ -606,19 +606,19 @@ try:
         pg.locator('#recList .rsvf [data-act=memtog]').click(); pg.wait_for_timeout(800)
         check('mem' not in pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9)") and pg.locator('#recList .memtop').count() == 0 and pg.locator('#recList .rsvf [data-act=memtog]').inner_text() == '思い出のレースに記録する' and '思い出から外したよ' in pg.locator('#toast').inner_text()
               and pg.locator(f'#recList .lrow:not(.memrow)[data-id="{b9c["id"]}"] .chip.memchip').count() == 0,
-              '「思い出から外す」→ 記録から mem が 消える・欄と 印も 消える（レースの 記録は そのまま）')
+              '「思い出から外す」→ 記録から mem が 消える・欄と 印も 消える（レースの記録は そのまま）')
         pg.locator('#recList .rsvf [data-act=memtog]').click(); pg.wait_for_timeout(400)
         pg.locator('#recList .rsvf .memchoose [data-act=memsave][data-v=a]').click(); pg.wait_for_timeout(800)
         pg.evaluate("TengelFx.set({ calm: true })")
         pg.locator('#recList .rsvf [data-act=memopen]').click(); pg.wait_for_timeout(1200)
         ov = pg.locator('#fxOv')
         check(pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9).mem.v") == 'a' and ov.locator('.fxs.mem.calm .ov.miss.quiet.mem.f-turf').count() == 1 and ov.locator('.mring').count() == 1 and pg.evaluate('TengelFx.memInfo()') == {'v': 'a', 'frame': 'turf'},
-              'もう一度 記録して ① を 選ぶ → 光の輪の 芝コースの わく（光の 輪）・控えめでも 同じ ボード（calm）')
+              'もう一度 記録して ① を選ぶ → 光の輪の 芝コースの わく（光の 輪）・控えめでも 同じ ボード（calm）')
         ov.locator('.close').click(force=True); pg.wait_for_timeout(300)
         pg.evaluate("TengelFx.set({ calm: null })")
         pg.evaluate("(async () => { const b = [...TengelLocal.mem.bets.values()].find(b => b.r === 9); const d = JSON.parse(JSON.stringify(b)); d.rsv.fx = 'hit'; await TengelLocal.putBets([d]); })()"); pg.wait_for_timeout(2400)
         bkm = json.loads(store['backup'] or '{}').get('bets', [])
-        check(any(isinstance(x.get('mem'), dict) and x['mem'].get('v') == 'a' for x in bkm if x.get('r') == 9), f'思い出（mem）は 自動バックアップにも 入る（{[x.get("mem") for x in bkm if x.get("r") == 9]}）')
+        check(any(isinstance(x.get('mem'), dict) and x['mem'].get('v') == 'a' for x in bkm if x.get('r') == 9), f'思い出（mem）は 自動バックアップにも入る（{[x.get("mem") for x in bkm if x.get("r") == 9]}）')
         pg.click('#rFilters [data-f=all]'); pg.wait_for_timeout(300)
         # どれが出るか（第4.118版・まさちゃんの 指定：決まった 条件）：当たった 組（どの 券種でも）ごとに 見る。G＝超大穴（10〜12）と ほかに 7〜12番人気・D＝超大穴（G で ない）・
         #   B＝大穴（7〜9）・H＝当たりは あるが 7〜12番人気が いない・M＝当たった 券種が 2つ以上。枠の 組は 枠番（人気を 見ない・M には 数える）・人気が わからない 馬と 13番人気より 下は 数えない
@@ -654,7 +654,7 @@ try:
             ('単勝 11＋複勝 11（M）', rsp([('単勝', '的中', [[11]]), ('複勝', '的中', [[11]])]), 'd|sd|M|単勝|11|'),
             ('枠単 8→7（枠番なので 人気を 見ない）', rsp([('枠単', '的中', [[8, 7]])]), 'h|hit||||'),
             ('枠複 8-7＋馬単 1→2', rsp([('枠複', '的中', [[8, 7]]), ('馬単', '的中', [[1, 2]])]), 'h|hit|M|||'),
-            ('3連単 11・6・2＋枠複 8-7（枠も M に 数える）', spec([11, 6, 2], [('枠複', '的中', [[8, 7]])]), 'd|sd|M|3連単|11|'),
+            ('3連単 11・6・2＋枠複 8-7（枠も M に数える）', spec([11, 6, 2], [('枠複', '的中', [[8, 7]])]), 'd|sd|M|3連単|11|'),
             ('3連単 11・8・2＋馬単 11→8', spec([11, 8, 2], [('馬単', '的中', [[11, 8]])]), 'g|sgd|M|3連単|11|8'),
             ('3連単 不的中・馬単 11→8＋ワイド 11-8', spec(None, [('馬単', '的中', [[11, 8]]), ('ワイド', '的中', [[11, 8]])]), 'g|sgd|M|馬単|11|8'),
             ('3連単 1・2・3＋馬単 11→8', spec([1, 2, 3], [('馬単', '的中', [[11, 8]])]), 'g|sgd|M|馬単|11|8'),
@@ -669,7 +669,7 @@ try:
         check(not dbad, f'どれが出るか（第4.118版・第4.162版：G は M でも 超神様的中）：G／D／B／H・M・段を 決めた 券種・帯の 超大穴と 大穴（馬単だけ・ワイド・単勝・複勝・枠は 人気を 見ない・13番人気と 人気の 分からない 馬は 数えない・超大穴 2頭は G・2券種で M）{len(DCASES)}こ（おかしい：{dbad}）')
         gdd = pg.evaluate("(s) => TengelFx.decide(s)", spec([11, 8, 2], [('馬単', '的中', [[11, 8]])]))
         check(gdd == {'kind': 'sgd', 'tier': 'g', 'multi': True, 'supers': [{'no': 11, 'rank': 11}], 'bigs': [{'no': 8, 'rank': 8}], 'trig': {'t': '3連単', 'c': [11, 8, 2]}},
-              f'decide の 中身：種類・段（tier）・M（multi）・帯の 超大穴と 大穴・段を 決めた 組（trig：券種と 組）（{gdd}）')
+              f'decide の中身：種類・段（tier）・M（multi）・帯の 超大穴と 大穴・段を 決めた 組（trig：券種と 組）（{gdd}）')
         # 第4.86版（まさちゃん「…赤い×が書いてある演出消して！」）：隠れど的中は なし（デカ的中は いつも デカ的中・数も 数えない）・超プレミアムど的中も なし（乱数 0 でも プレミアム）
         pg.evaluate("localStorage.removeItem('tengel.fxhidden'); TengelFx._rand = () => 0")
         seq = []
@@ -677,7 +677,7 @@ try:
             seq.append(pg.evaluate("(s) => TengelFx.show(s)", spec(tri))); pg.wait_for_timeout(150)
             pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         check(seq == ['big', 'big', 'sd', 'big', 'big'] and pg.evaluate("typeof TengelFx.lottery") == 'undefined' and pg.evaluate("localStorage.getItem('tengel.fxhidden')") is None and pg.evaluate("typeof TengelFx.hidden") == 'undefined',
-              f'第4.86版：隠れど的中は なし（デカ的中は いつも デカ的中・数も 数えない）・第4.162版：くじは ない（TengelFx.lottery も ない）・第4.165版：D は M で なくても 極ど的中（ノーマルど的中は なし）（{seq}）')
+              f'第4.86版：隠れど的中は なし（デカ的中はいつも デカ的中・数も 数えない）・第4.162版：くじは ない（TengelFx.lottery も ない）・第4.165版：D は M で なくても 極ど的中（ノーマルど的中は なし）（{seq}）')
         pg.evaluate("TengelFx._rand = () => 0.99")   # ここからは くじを 外す（第4.77版：くじの ど的中は ノーマルど的中（nd）なので、CSS の ど的中は force で 出す）
         pg.wait_for_timeout(1900)
         # ど的中：第4.109版から 前の CSS の ど的中（fz：フリーズ・ネオンの カット）は アプリに 入れない（くじで 出ない）→ force:'fz' は ノーマルど的中（nd）。
@@ -686,12 +686,12 @@ try:
         fo = pg.locator('#fxOv')
         check(kf == 'sd' and fo.locator('.ov.fz .pbox.pz .push').count() == 1 and fo.locator('.push.fz').count() == 0 and fo.locator('.pbox.rbw').count() == 0 and fo.locator('.aura, .prays, .edge, .frame').count() == 4 and fo.locator('.tap').inner_text() == 'タップ！' and 'k-sd' in fo.get_attribute('class') and pg.evaluate('TengelFx.current()')['pz'] == 1.4
               and pg.evaluate("window.__FX.reveal.fz") is None and pg.evaluate("window.__FX.push.fz") is None and pg.evaluate("window.__FX.push.big") is None and pg.evaluate("window.__FX.sfx.fz") is None and pg.evaluate("window.__FX.assets.nglow") is None,
-              f'ど的中（第4.109版・第4.165版）：force の fz は 極ど的中（sd：ノーマルど的中は なし）・そのテーマの PUSH を 1.4倍（虹色では ない）・前の ど的中の 押したあと・テーマの ない PUSH・音・ネオンの 絵は 入って いない（{kf}）')
+              f'ど的中（第4.109版・第4.165版）：force の fz は 極ど的中（sd：ノーマルど的中は なし）・そのテーマの PUSHを 1.4倍（虹色ではない）・前の ど的中の 押したあと・テーマの ない PUSH・音・ネオンの 絵は 入っていない（{kf}）')
         fo.locator('.push').click(force=True); pg.wait_for_function("() => document.querySelectorAll('#fxOv .ov.sd.still').length === 1", timeout=9000); pg.wait_for_timeout(2200)      # ボードは さいごの 1まいが 出て 1.3秒 → 0.5秒で 出おわる
         zx = fo.locator('.rb .brows li.top .n.zx')
         check(fo.locator('.fxs .ov.sd.still').count() == 1 and fo.locator('.fxs .ov.nd').count() == 0 and fo.locator('.nic').count() == 0 and fo.locator('.rb.fz .bh').text_content() == 'ど的中！！！' and '超大穴' in fo.locator('.rb .zrib').text_content() and '11番人気が3連単に！' in fo.locator('.rb .zrib').text_content() and zx.count() == 1 and zx.text_content() == '11' and fo.locator('.rb .brows li').nth(1).locator('.bc').count() == 2
               and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '1',
-              f'ど的中の ボード（動画が 読めない → 極ど的中の 最後の 1枚 → 1.3秒）：「ど的中！！！」・帯「超大穴 11 11番人気が3連単に！」・3連単の 11 に虹色の輪・馬単の当たり2つ（{fo.locator(".rb .zrib").text_content()}）')
+              f'ど的中の ボード（動画が 読めない → 極ど的中の 最後の1枚 → 1.3秒）：「ど的中！！！」・帯「超大穴 11 11番人気が3連単に！」・3連単の 11 に虹色の輪・馬単の当たり2つ（{fo.locator(".rb .zrib").text_content()}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         # 設定：的中エフェクト オフ → PUSH・演出なしでボードだけ静かに／演出を控えめにする → .calm／効果音
         pg.evaluate("TengelFx.set({ effects: false })"); pg.wait_for_timeout(100)
@@ -707,7 +707,7 @@ try:
         cfz = pg.evaluate('TengelFx.current()')
         cfz['pc'] = pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .pc')).display"); cfz['ndt'] = pg.locator('#fxOv .ndt').count()
         check(cfz['kind'] == 'sd' and cfz['film'] == 2 and pg.locator('#fxOv .ov.sd.still').count() == 1 and pg.locator('#fxOv .ov.nd').count() == 0 and pg.locator('#fxOv video.sgv').count() == 0 and cfz['pc'] == 'none' and cfz['ndt'] == 0,
-              f'控えめ：ど的中（force の fz ＝ 極ど的中）は 入りの 幕・押した 画面・プチュン・動画を 出さず 最後の 1枚（still）→ ボード（{cfz}）')
+              f'控えめ：ど的中（force の fz ＝ 極ど的中）は 入りの 幕・押した 画面・プチュン・動画を 出さず 最後の1枚（still）→ ボード（{cfz}）')
         pg.evaluate('TengelFx.close()')
         # ---- 第5弾（16.3）・第4.118版：特別な 演出は 決まった 条件（第4.162版：くじは ない）→ PUSH は ど的中と 同じ → 押したあと → ど的中の 形の ボード ----
         pg.evaluate("window.__seq = arr => { let i = 0; TengelFx._rand = () => arr[Math.min(i++, arr.length - 1)]; }")   # 乱数を 順に 決める
@@ -721,7 +721,7 @@ try:
         pg.evaluate("TengelFx._rand = () => 0.99")
         kk = pg.evaluate("(s) => TengelFx.show(s)", spec([11, 8, 2], [('馬単', '不的中', []), ('ワイド', '不的中', [])])); pg.wait_for_timeout(300)
         so = pg.locator('#fxOv')
-        check(kk == 'sgd' and so.locator('.ov.fz .pbox.rbw .push .rbf').count() == 1 and so.locator('.pbox .rba').count() == 1 and 'k-sgd' in so.get_attribute('class') and pg.evaluate('TengelFx.current()')['kind'] == 'sgd' and pg.evaluate('TengelFx.current()')['pz'] == 1.6, f'3連単 11・8・2 だけ（G・M で ない）→ 超神様的中（PUSH は そのテーマの PUSH を 1.6倍・虹色）（{kk}）')
+        check(kk == 'sgd' and so.locator('.ov.fz .pbox.rbw .push .rbf').count() == 1 and so.locator('.pbox .rba').count() == 1 and 'k-sgd' in so.get_attribute('class') and pg.evaluate('TengelFx.current()')['kind'] == 'sgd' and pg.evaluate('TengelFx.current()')['pz'] == 1.6, f'3連単 11・8・2 だけ（G・M で ない）→ 超神様的中（PUSHはそのテーマの PUSHを 1.6倍・虹色）（{kk}）')
         pg.evaluate('TengelFx.close()')
         # 第4.118版：帯と ボードの いちばん 上の 行は 段を 決めた 組の 券種（3連単で ない とき）・超大穴と 大穴の 輪も その 行
         RB = "(() => { const o = document.querySelector('#fxOv'); const z = o.querySelector('.rb .zrib'); return { rib: z ? z.textContent.replace(/\\s+/g, '') : '', rows: [...o.querySelectorAll('.rb .brows li')].map(li => li.querySelector('.bt').textContent + (li.classList.contains('top') ? '*' : '') + (li.querySelectorAll('.n.zx').length ? ':' + [...li.querySelectorAll('.n.zx')].map(n => n.textContent).join(',') : '')) }; })()"
@@ -771,14 +771,14 @@ try:
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sgd' }, s))", spec([11, 8, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(400)
         cst = pg.evaluate('TengelFx.current()')
         check(cst['film'] == 2 and pg.locator('#fxOv .ov.sgd.still').count() == 1 and pg.locator('#fxOv .ov.sgd.go').count() == 0 and pg.locator('#fxOv video.sgv').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .sgs')).display") == 'block' and pg.locator('#fxOv .rb.fz .bh').inner_text() == '超神様的中！！！',
-              f'控えめの 超神様的中：動画を 出さず 最後の 1枚（still）・見出し「超神様的中！！！」（{cst}）')
+              f'控えめの 超神様的中：動画を 出さず 最後の1枚（still）・見出し「超神様的中！！！」（{cst}）')
         pg.wait_for_timeout(1500)
         check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .hb')).opacity") == '1' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .hb')).visibility") == 'visible', '控えめの 超神様的中：1.3秒で ボードが ふわっと 出る')
         pg.evaluate('TengelFx.close()')
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(400)
         csd = pg.evaluate('TengelFx.current()')
         check(csd['film'] == 2 and pg.locator('#fxOv .ov.sd.still').count() == 1 and pg.locator('#fxOv video.sgv').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .sds')).display") == 'block' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .pc')).display") == 'none',
-              f'控えめの 紫電：プチュンも 動画も 出さず 動画の 最後の 1枚（still）（第4.71版）（{csd}）')
+              f'控えめの 紫電：プチュンも 動画も 出さず 動画の 最後の1枚（still）（第4.71版）（{csd}）')
         pg.wait_for_timeout(1500)
         check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '1' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .sdk')).opacity") == '1', '控えめの 紫電：1.3秒で ボードが ふわっと 出る（うしろは 少し 暗く）')
         pg.evaluate('TengelFx.close()')
@@ -799,22 +799,22 @@ try:
             check(v is not None and v['paused'] is False and pg.locator('#fxOv .ov.sgd.go').count() == 1 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd')).backgroundColor") == 'rgba(0, 0, 0, 0)' and 'film:sgd' in pg.evaluate('window.__fxEv')
                   and (lambda ev: all(x in ev for x in ('pchun:sgd', 'dark:sgd', 'film:sgd')) and ev.index('pchun:sgd') < ev.index('dark:sgd') < ev.index('film:sgd'))(pg.evaluate('window.__fxEv')),
                   f'超神様的中：プチュン（pchun）→ 音が 切れる 時（dark）→ 動画が 舞台で 動きだす（playing）→ go（幕が すきとおる・音と ボードの 時計は ここから）（{v}）')
-            check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .hb')).opacity") == '0', '動画の 間は ボードは まだ 見えない（12.93秒から：第4.162版）')
+            check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .hb')).opacity") == '0', '動画の 間は ボードはまだ 見えない（12.93秒から：第4.162版）')
             pg.wait_for_timeout(int((SGT.RES + 1.27) * 1000))   # ボード 12.93秒 →「とじる」13.38＋0.24＋0.3秒（第4.162版。前は 14.33秒・14.78秒）
             v2 = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv'); return { ended: v.ended || v.paused, t: Math.round(v.currentTime * 10) / 10 }; })()")
-            check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .hb')).opacity") == '1' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .close')).visibility") == 'visible' and v2['ended'] and SGT.FILM - .4 <= v2['t'] <= SGT.FILM + .2, f'12.93秒 ボード →「閉じる」・動画（12.83秒：球体の 場面なし）は 最後の 1枚で 止まる（{v2}）')
+            check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sgd .hb')).opacity") == '1' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .close')).visibility") == 'visible' and v2['ended'] and SGT.FILM - .4 <= v2['t'] <= SGT.FILM + .2, f'12.93秒 ボード →「閉じる」・動画（12.83秒：球体の 場面なし）は 最後の1枚で 止まる（{v2}）')
         else:
-            print('  ⚠️ 動画の webm が ない（ffmpeg で 作ると 動画の 流れも 確かめる）')
+            print('  ⚠️ 動画の webm がない（ffmpeg で 作ると 動画の 流れも 確かめる）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
-        check(pg.locator('#fxOv').count() == 0 and pg.locator('#fxVh video[data-film=sgd_film]').count() == 1 and pg.locator('#fxVh video[data-film=spg_up]').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0 && !v.className)"), '（第4.162版：昇格の 動画 spg_up は もう ない）「閉じる」→ 動画は 止めて 初めに 戻して 置き場へ（動画は 出す 演出の 分だけ 作る）')
+        check(pg.locator('#fxOv').count() == 0 and pg.locator('#fxVh video[data-film=sgd_film]').count() == 1 and pg.locator('#fxVh video[data-film=spg_up]').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0 && !v.className)"), '（第4.162版：昇格の 動画 spg_up はもう ない）「閉じる」→ 動画は 止めて 初めに 戻して 置き場へ（動画は 出す 演出の 分だけ 作る）')
         # 動画が 読めない 時（ファイルが ない）→ さいごの 1まい → 1.3秒 ボード
         pg.evaluate("window.__FX.films = { sgd_film: 'nai_sgd_film.webm' }")   # ない 名前 → error → still
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'spg' }, s))", spec([11, 8, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(2000)      # 第4.250版：プチュン（1.67秒）の あとに さいごの 1まい
         cst2 = pg.evaluate('TengelFx.current()')
-        check(cst2['kind'] == 'sgd' and cst2['film'] == 2 and pg.locator('#fxOv .ov.sgd.still').count() == 1 and pg.locator('#fxOv .ov.spz, #fxOv .ov.spg, #fxOv video.spu').count() == 0, f'動画が 読めない（force は 前の 超プレミアム神様的中 → 超神様的中に なる）→ 最後の 1枚 → ボード（{cst2}）')
+        check(cst2['kind'] == 'sgd' and cst2['film'] == 2 and pg.locator('#fxOv .ov.sgd.still').count() == 1 and pg.locator('#fxOv .ov.spz, #fxOv .ov.spg, #fxOv video.spu').count() == 0, f'動画が 読めない（force は 前の 超プレミアム神様的中 → 超神様的中に なる）→ 最後の1枚 → ボード（{cst2}）')
         pg.wait_for_timeout(1900)   # 押して 3.9秒（プチュン 1.67秒 → さいごの 1まい → 1.3秒 ボード → 1.6秒 見出し → 1.7秒 帯）
         bh2 = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.sgd .rb .bh'), z = document.querySelector('#fxOv .ov.sgd .rb .zrib'); const s = getComputedStyle(e); return { op: s.opacity, vis: s.visibility, t: e.innerText, rib: z ? getComputedStyle(z).opacity : null, ribt: z ? z.innerText.replace(/\\s+/g, '') : null }; })()")
-        check(bh2['op'] == '1' and bh2['vis'] == 'visible' and bh2['t'] == '超神様的中！！！' and bh2['rib'] == '1' and bh2['ribt'] == '超大穴11大穴8が3連単に！', f'最後の 1枚の ときの ボードの 見出し「超神様的中！！！」と 帯は ボードと 一緒に 出る（ど的中の 7.2秒を 待たない）（{bh2}）')
+        check(bh2['op'] == '1' and bh2['vis'] == 'visible' and bh2['t'] == '超神様的中！！！' and bh2['rib'] == '1' and bh2['ribt'] == '超大穴11大穴8が3連単に！', f'最後の1枚のときの ボードの 見出し「超神様的中！！！」と 帯は ボードと 一緒に出る（ど的中の 7.2秒を 待たない）（{bh2}）')
         pg.evaluate('TengelFx.close()')
         # 第4.71版：紫電は 押した 瞬間に プチュン（CSS・動画を 待たない）→ 動画（sd_film）が 動きだしたら go（幕が すきとおる）→ 10.05秒 ボード／読めない → さいごの 1まい（still）→ 1.3秒 ボード
         # 第4.77版〜第4.249版：極ど的中は ノーマルど的中の 幕と 動画（nd_film・音 nd）から 入って いた →
@@ -827,7 +827,7 @@ try:
         pg.evaluate("window.__fxEv = []"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(120)
         pr0 = pg.evaluate("(() => { const o = document.querySelector('#fxOv .ov.sd'); const h = o && o.querySelector('.hb'); const p = o && o.querySelector('.pc'); const a = p && p.getAnimations ? p.getAnimations({ subtree: true }) : []; return { sd: !!o, nd: document.querySelectorAll('#fxOv .ov.nd, #fxOv .ndt').length, pc: p ? getComputedStyle(p).visibility : '', run: a.some(x => x.playState === 'running'), hb: !h || getComputedStyle(h).visibility === 'hidden' || getComputedStyle(h).opacity === '0', pk: TengelFx.current().pk, push: document.querySelectorAll('#fxOv .pbox .push').length, cv: document.querySelectorAll('#fxOv canvas.fxpk').length }; })()")
         check(pr0['sd'] and pr0['nd'] == 0 and pr0['pc'] == 'visible' and pr0['run'] and pr0['hb'] and pr0['pk'] == 0 and pr0['push'] == 0 and pr0['cv'] == 0,
-              f'極ど的中（第4.250版）：押した 瞬間に 極ど的中の 幕で 青白い プチュン（ノーマルど的中の 幕・押した 画面・赤金の プチュンは なし・ボードは まだ）（{pr0}）')
+              f'極ど的中（第4.250版）：押した 瞬間に 極ど的中の 幕で 青白い プチュン（ノーマルど的中の 幕・押した 画面・赤金のプチュンは なし・ボードはまだ）（{pr0}）')
         if HAVE_SD:
             pg.wait_for_function("() => (TengelFx.current() || {}).film === 1", timeout=6000)
             v = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv.on'); return v ? { paused: v.paused, film: v.getAttribute('data-film'), t: v.currentTime } : null; })()")
@@ -835,30 +835,30 @@ try:
             check(v is not None and 1.05 <= v['t'] <= 1.6 and pg.evaluate("window.__FX.t.SDK") == 1.1, f'極ど的中（第4.253版）：動画は 1.1秒から 流れる（動きだした 時 {v and round(v["t"], 2)}秒）')
             check(v is not None and v['paused'] is False and v['film'] == 'sd_film' and pg.locator('#fxOv .ov.sd.go').count() == 1 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd')).backgroundColor") == 'rgba(0, 0, 0, 0)' and 'film:sd' in pg.evaluate('window.__fxEv')
                   and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '0' and pg.locator('#fxOv video').count() == 1 and not {'pre:sd', 'blackout:sd', 'up:sd'} & set(pg.evaluate('window.__fxEv')),
-                  f'極ど的中：すぐ 動画が 舞台で 動きだす（go・幕が すきとおる）・ボードは まだ 出ない・入りの 合図（pre・blackout・up）は ない（{v}）')
+                  f'極ど的中：すぐ 動画が 舞台で 動きだす（go・幕が すきとおる）・ボードはまだ 出ない・入りの 合図（pre・blackout・up）は ない（{v}）')
             pg.wait_for_timeout(1500)
             check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .pc')).visibility") == 'hidden', '紫電：プチュンは 約1秒で 終わる（あとは 動画）')
             pg.wait_for_timeout(6900)
-            check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '0', '紫電：8.4秒すぎ（ど！！！的中の 2.5秒）は まだ ボードを 出さない（第4.253版：動画を 1.1秒 とばす ので ボードは 8.95秒）')
+            check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '0', '紫電：8.4秒すぎ（ど！！！的中の 2.5秒）は まだ ボードを出さない（第4.253版：動画を 1.1秒 とばす ので ボードは8.95秒）')
             pg.wait_for_timeout(1700)      # ボード 8.95秒・「閉じる」 9.79秒（行の はじまり 9.25秒 ＋ 3行 ＋ 0.3秒）
             check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity") == '1' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .close')).visibility") == 'visible' and pg.locator('#fxOv .rb.fz .bh').inner_text() == 'ど的中！！！',
                   '紫電：8.95秒で ボード「ど的中！！！」→「閉じる」（第4.253版：前は 10.05秒）')
         else:
-            print('  ⚠️ 紫電の 動画の webm が ない（ffmpeg で 作ると 動画の 流れも 確かめる）')
+            print('  ⚠️ 紫電の 動画の webm がない（ffmpeg で 作ると 動画の 流れも 確かめる）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
         check(pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0)") and pg.locator('#fxOv').count() == 0, '極ど的中：「閉じる」→ 動画を 止めて 置き場へ')
         # プチュンの とちゅうで とじる → 動画と 時刻の しかけが のこらない
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(500)
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(2500)
-        check(pg.locator('#fxOv').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused)"), '極ど的中：プチュンの 途中で「閉じる」→ 後から 動画・ボードが 出て こない')
+        check(pg.locator('#fxOv').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused)"), '極ど的中：プチュンの 途中で「閉じる」→ 後から 動画・ボードが出て こない')
         pg.evaluate("window.__FX.films = { sgd_film: 'sgd_film.webm', sd_film: 'nai_sd_film.webm' }")   # ない 名前 → error → still
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(1600)
         cst3 = pg.evaluate('TengelFx.current()')
         check(cst3['kind'] == 'sd' and cst3['film'] == 2 and cst3['pk'] == 0 and pg.locator('#fxOv .ov.sd.still').count() == 1 and pg.locator('#fxOv .ov.sd.go').count() == 0 and pg.locator('#fxOv .ov.nd').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.sd .sds')).display") == 'block',
-              f'紫電で 動画が 読めない → 極ど的中の 最後の 1枚（still）（{cst3}）')
+              f'紫電で 動画が 読めない → 極ど的中の 最後の1枚（still）（{cst3}）')
         pg.wait_for_timeout(1400)
         bh3 = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.sd .rb .bh'); const s = getComputedStyle(e); return { op: s.opacity, vis: s.visibility, t: e.innerText, hb: getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity }; })()")
-        check(bh3['op'] == '1' and bh3['hb'] == '1' and bh3['t'] == 'ど的中！！！' and pg.evaluate("window.__FX.t.SDUP") is None, f'紫電の still：1.3秒で ボード・見出しも ボードと 一緒に（第4.250版：入りの 時刻 SDUP は ない）（{bh3}）')
+        check(bh3['op'] == '1' and bh3['hb'] == '1' and bh3['t'] == 'ど的中！！！' and pg.evaluate("window.__FX.t.SDUP") is None, f'紫電の still：1.3秒で ボード・見出しも ボードと 一緒に（第4.250版：入りの 時刻 SDUP はない）（{bh3}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         # 第4.165版（まさちゃん 2026/11/13 11:52「あと、ノーマル的中の演出消して！」）：D で M で ない レース（前は ノーマルど的中：くじは ない）→ 極ど的中。決めて 出す nd も 極ど的中（静かな ボードでも）
         #   第4.250版：極ど的中の 入り（ノーマルど的中の 幕と 動画）も なし
@@ -868,11 +868,11 @@ try:
         po = pg.locator('#fxOv')
         check(kn == 'sd' and pg.locator('#fxVh video[data-film=nd_film]').count() == 0 and pg.locator('#fxVh video[data-film=sd_film]').count() == 1
               and po.locator('.ov.fz .pbox.pz .push').count() == 1 and po.locator('.pbox.rbw').count() == 0 and 'k-sd' in po.get_attribute('class') and pg.evaluate('TengelFx.current()')['pz'] == 1.4,
-              f'第4.165版：D で M で ない（3連単 11・6・2 だけ：前は ノーマルど的中）→ 極ど的中（{kn}）・PUSH は ど的中の 形（1.4倍）・極ど的中の 動画（sd_film）を 出る 前に 読んでおく（第4.250版：入りの 動画は 読まない）')
+              f'第4.165版：D でM で ない（3連単 11・6・2 だけ：前は ノーマルど的中）→ 極ど的中（{kn}）・PUSHは ど的中の 形（1.4倍）・極ど的中の 動画（sd_film）を 出る 前に 読んでおく（第4.250版：入りの 動画は 読まない）')
         pg.evaluate("window.__fxEv = []"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(150)
         nd0 = pg.evaluate("(() => { const c = TengelFx.current(); return { nd: !!document.querySelector('#fxOv .ov.nd'), sd: !!document.querySelector('#fxOv .ov.sd'), kind: c.kind, pk: c.pk, ndt: document.querySelectorAll('#fxOv .ndt').length, pc: document.querySelectorAll('#fxOv .ov.sd .pc').length, push: document.querySelectorAll('#fxOv .pbox .push').length }; })()")
         check(not nd0['nd'] and nd0['sd'] and nd0['kind'] == 'sd' and nd0['pk'] == 0 and nd0['ndt'] == 0 and nd0['pc'] == 1 and nd0['push'] == 0 and pg.evaluate("window.__FX.sfx.ndt") is None,
-              f'押すと すぐ 極ど的中の プチュン（第4.250版：ノーマルど的中の 幕と 押した 画面の 入りは なし）（{nd0}）')
+              f'押すと すぐ 極ど的中の プチュン（第4.250版：ノーマルど的中の 幕と 押した 画面の 入りはなし）（{nd0}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
         NDK = []
         for fx_on in (True, False):
@@ -884,12 +884,12 @@ try:
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'nd' }, s))", spec([11, 6, 2])); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(1600)
         cst4 = pg.evaluate('TengelFx.current()')
         check(cst4['kind'] == 'sd' and cst4['film'] == 2 and pg.locator('#fxOv .ov.sd.still').count() == 1 and pg.locator('#fxOv .ov.nd').count() == 0 and pg.locator('#fxOv .ov.nd.still').count() == 0,
-              f'動画が 読めない とき：ノーマルど的中の 最後の 1枚は 出ない → 極ど的中の 最後の 1枚（still）（{cst4}）')
+              f'動画が 読めないとき：ノーマルど的中の 最後の1枚は 出ない → 極ど的中の 最後の1枚（still）（{cst4}）')
         pg.wait_for_timeout(1400)
         bh4 = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.sd .rb .bh'); const s = getComputedStyle(e); return { op: s.opacity, t: e.innerText, hb: getComputedStyle(document.querySelector('#fxOv .ov.sd .hb')).opacity }; })()")
         check(bh4['op'] == '1' and bh4['hb'] == '1' and bh4['t'] == 'ど的中！！！' and pg.evaluate("[window.__FX.art.nd, window.__FX.t.ND, window.__FX.t.NDS, window.__FX.sfx.nd, window.__FX.sfx.ndt, window.__FX.films.nd_film, window.__FX.reveal.nd].every(x => x === undefined)")
               and pg.evaluate("window.__FX.css.includes('fxsdBoard .5s cubic-bezier(.2,.9,.3,1.1) 8.95s both')") and not pg.evaluate("window.__FX.css.includes('.ov.fz.nd')"),
-              f'1.3秒で ボード「ど的中！！！」・第4.250版：ノーマルど的中の 幕／CSS／動画／音（極ど的中の 入りに 使って いた）と 押した 画面の 音は 束に ない（{bh4}）')
+              f'1.3秒で ボード「ど的中！！！」・第4.250版：ノーマルど的中の 幕／CSS／動画／音（極ど的中の 入りに 使っていた）と 押した 画面の 音は 束に ない（{bh4}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         # ---- 第4.117版：神様極的中（gk）----
         #   神様の 条件（decide の gd）で godN（結果を 決めた さいごの 30レースの 中の 神様の 数：src.html の godCount）が 2以上 → くじを ひかずに gk（超神様・超プレミアム神様より 先）。
@@ -907,7 +907,7 @@ try:
         pg.evaluate("TengelFx._rand = () => 0.99")
         gfz = [pg.evaluate("(s) => { const k = TengelFx.show(s); TengelFx.close(); return k; }", dict(sp_, godN=9)) for sp_ in (spec([11, 8, 2]), spec([11, 6, 2], [('馬単', '的中', [[11, 6]])]), spec([11, 6, 2]), spec([8, 5, 2], [('馬単', '的中', [[8, 5]])]))]
         check(gks == ['sgd', 'sgd', 'sgd', 'sgd', 'gk', 'gk', 'gk'] and gfz == ['sgd', 'sd', 'sd', 'big'],
-              f'神様極的中の 出かた（第4.118版）：G・M で godN 2以上 → 神様極的中（超神様より 先）・godN 0・1・なし → 超神様的中（第4.162版：超プレミアム神様的中は なし）・G で M で ない／D／B は godN が あっても その 種類（{gks}・{gfz}）')
+              f'神様極的中の 出かた（第4.118版）：G・M で godN 2以上 → 神様極的中（超神様より 先）・godN 0・1・なし → 超神様的中（第4.162版：超プレミアム神様的中は なし）・G でM で ない／D／B は godN が あっても その 種類（{gks}・{gfz}）')
         kg = pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=2)); pg.wait_for_timeout(300)
         PB = "(() => { const b = document.querySelector('#fxOv .pbox'), p = b && b.querySelector('.push'); return { box: b ? b.className : '', pz: b ? b.style.getPropertyValue('--pz') : '', push: p ? p.className : '', rbf: document.querySelectorAll('#fxOv .pbox .push .rbf').length, rba: document.querySelectorAll('#fxOv .pbox .rba').length, cur: TengelFx.current().pz, label: p ? p.getAttribute('aria-label') : '', fz: !!document.querySelector('#fxOv .ov.fz .pbox') }; })()"
         pbg = pg.evaluate(PB)
@@ -915,60 +915,60 @@ try:
         check(kg == 'gk' and 'k-gk' in pg.locator('#fxOv').get_attribute('class') and pbg['fz'] and 'rbw' in pbg['box'] and pbg['rbf'] == 1 and pbg['rba'] == 1 and pbg['cur'] == 1.6 and pbg['label'] == '神様極的中ボタン'
               and pg.locator('#fxVh video[data-film=gk_film]').count() == 1 and pg.evaluate("document.querySelector('#fxVh video[data-film=gk_film]').preload") == 'auto' and {'fz_push', 'gkp', 'gk'} <= set(gsx['keys']) and 'ndt' not in gsx['keys']
               and pg.evaluate("window.__FX.sfx.gk") == 'sfx_gk4.m4a' and pg.evaluate("window.__FX.sfx.fz_push") == 'sfx_fz_push.m4a',      # 第4.215版：寄りを ゆっくりに した 動画の 時刻の 音（sfx_gk2.m4a）→ 第4.216版：寄りを 1つ 0.6秒 に した 動画の 音（sfx_gk3.m4a）→ 第4.251版：0.5秒（sfx_gk4.m4a）
-              f'神様極的中の PUSH：超神様と 同じ 虹色の PUSH（1.6倍・まわる 虹・面に 流れる 虹）・名前「神様極的中ボタン」・音は ど的中の PUSH の 音（fz_push）・出る 前に 動画と 音（第4.250版：激馬熱馬の プチュン gkp・gk）を 読んでおく（{pbg}）')
+              f'神様極的中のPUSH：超神様と 同じ 虹色の PUSH（1.6倍・まわる 虹・面に 流れる 虹）・名前「神様極的中ボタン」・音は ど的中のPUSHの 音（fz_push）・出る 前に 動画と 音（第4.250版：激馬熱馬の プチュン gkp・gk）を 読んでおく（{pbg}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sgd' }, s))", GS); pg.wait_for_timeout(300)
         pbs = pg.evaluate(PB)
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         check({k: v for k, v in pbg.items() if k != 'label'} == {k: v for k, v in pbs.items() if k != 'label'} and pbs['label'] == '超神様的中ボタン',
-              f'第4.117版（まさちゃん「金のpushボタンはいらない！今まで通りでいいよ！」）：神様極的中の PUSH は 超神様的中と 同じ 形・大きさ・虹色（金の PUSH は なし）（{pbs}）')
+              f'第4.117版（まさちゃん「金のpushボタンはいらない！今まで通りでいいよ！」）：神様極的中のPUSHは 超神様的中と 同じ 形・大きさ・虹色（金の PUSHはなし）（{pbs}）')
         pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=3)); pg.wait_for_timeout(300)
         pg.evaluate("window.__fxEv = []"); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(150)
         gk0 = pg.evaluate("(() => { const o = document.querySelector('#fxOv .ov.gk'); const h = getComputedStyle(o.querySelector('.hb')); const cv = document.querySelector('#fxOv canvas.fxpk'); return { cls: o.className, bg: getComputedStyle(o).backgroundColor, hb: h.visibility === 'hidden' || h.opacity === '0', img: [...o.querySelectorAll('img')].map(i => i.src.split('/').pop()), ndt: document.querySelectorAll('#fxOv .ndt, #fxOv .pressed').length, cv: !!cv, cz: cv ? getComputedStyle(cv).zIndex : '', pk: TengelFx.current().pk, push: document.querySelectorAll('#fxOv .pbox .push').length, sr: (o.querySelector('.sr') || {}).textContent || '', oz: getComputedStyle(o).zIndex }; })()")
         # 第4.251版：動画は 押して 0.05秒から プチュンの 黒い 幕（キャンバス：z-index 90）の 下で 流しはじめる ＝ 0.15秒では もう pk 2・幕は すきとおって いる こと（go）が ある（黒は キャンバス）
         check('fz' in gk0['cls'] and (gk0['bg'] == 'rgb(0, 0, 0)' or (HAVE_GK and 'go' in gk0['cls'])) and gk0['hb'] and gk0['img'] == ['gk_last3.webp'] and gk0['ndt'] == 0 and gk0['cv'] and gk0['cz'] == '90'
               and gk0['pk'] == (2 if HAVE_GK else 1) and gk0['push'] == 0 and '神様極的中' in gk0['sr'] and gk0['oz'] == '31',
-              f'神様極的中（第4.250版）：押すと 激馬熱馬の プチュン（いちばん 上の 黒い 幕と 赤金の 線）・押した 画面（.ndt・押された PUSH）は なし・ボードは まだ・絵は 動画の 最後の 1枚 だけ・'
+              f'神様極的中（第4.250版）：押すと 激馬熱馬の プチュン（いちばん 上の 黒い 幕と 赤金の 線）・押した 画面（.ndt・押された PUSH）は なし・ボードはまだ・絵は 動画の 最後の1枚だけ・'
               f'第4.251版：動画は 0.05秒から 黒い 幕の 下で（pk {gk0["pk"]}）（{gk0}）')
         if HAVE_GK:
             pg.wait_for_function("() => (TengelFx.current() || {}).film === 1", timeout=6000)
             v = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv.on'); return v ? { paused: v.paused, film: v.getAttribute('data-film'), t: v.currentTime } : null; })()")
             check(v is not None and v['paused'] is False and v['film'] == 'gk_film' and pg.locator('#fxOv .ov.gk.go').count() == 1 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk')).backgroundColor") == 'rgba(0, 0, 0, 0)' and 'film:gk' in pg.evaluate('window.__fxEv')
                   and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')).opacity") == '0' and pg.locator('#fxOv video').count() == 1,
-                  f'神様極的中：動画が 舞台で 動きだす（go・幕が すきとおる）・ボードは まだ（{v}）')
+                  f'神様極的中：動画が 舞台で 動きだす（go・幕が すきとおる）・ボードはまだ（{v}）')
             pg.evaluate("window.__goT = performance.now()")
             pg.wait_for_function("() => !document.querySelector('#fxOv canvas.fxpk')", timeout=3000)
             tcv = pg.evaluate("performance.now() - window.__goT")
-            check(250 < tcv < 1300 and 'dark:gk' in pg.evaluate('window.__fxEv'), f'神様極的中：動画は プチュンの 黒い 幕の 下で 動きだし、約0.5秒 あと（第4.251版：押して 0.55秒）に 黒い 幕が 消える（{tcv:.0f}ms）')
+            check(250 < tcv < 1300 and 'dark:gk' in pg.evaluate('window.__fxEv'), f'神様極的中：動画は プチュンの 黒い 幕の 下で 動きだし、約0.5秒 あと（第4.251版：押して0.55秒）に 黒い 幕が 消える（{tcv:.0f}ms）')
             pg.wait_for_function("() => performance.now() - window.__goT > 12100", timeout=15000)      # 第4.215版：寄りを ゆっくりに した ぶん 1.73秒 おそい（ボードは 13.73秒）→ 第4.216版：寄り 1つ 0.6秒（ボードは 12.93秒）→ 第4.251版：0.5秒（12.53秒）
             hb114 = pg.evaluate("(() => { const h = getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')); return { op: h.opacity, k: getComputedStyle(document.querySelector('#fxOv .ov.gk .gkk')).opacity, t: Math.round(performance.now() - window.__goT) }; })()")
-            check(hb114['op'] == '0' and hb114['k'] == '0', f'神様極的中：12.1秒（最後の 場面：虹色の 極と 雷）は まだ ボードを 出さない（{hb114}）')
+            check(hb114['op'] == '0' and hb114['k'] == '0', f'神様極的中：12.1秒（最後の 場面：虹色の 極と 雷）は まだ ボードを出さない（{hb114}）')
             pg.wait_for_function("() => performance.now() - window.__goT > 14500", timeout=5000)
             gb = pg.evaluate("(() => { const z = document.querySelector('#fxOv .ov.gk .rb .zrib'); return { hb: getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')).opacity, close: getComputedStyle(document.querySelector('#fxOv .close')).visibility, t: document.querySelector('#fxOv .rb.fz .bh').innerText, rib: z ? z.innerText.replace(/\\s+/g, '') : '', zx: [...document.querySelectorAll('#fxOv .rb .brows li.top .n.zx')].map(n => n.innerText) }; })()")
             check(gb['hb'] == '1' and gb['close'] == 'visible' and gb['t'] == '神様極的中！！！' and gb['rib'] == '超大穴11大穴8が3連単に！' and gb['zx'] == ['11', '8'],
-                  f'神様極的中：12.53秒で ボード「神様極的中！！！」（帯は 超大穴 11 と 大穴 8・3連単の 11 と 8 に 虹色の 輪）→「閉じる」（{gb}）')
+                  f'神様極的中：12.53秒で ボード「神様極的中！！！」（帯は 超大穴11と 大穴 8・3連単の 11と8に 虹色の 輪）→「閉じる」（{gb}）')
         else:
-            print('  ⚠️ 神様極的中の 動画の webm が ない（ffmpeg で 作ると 動画の 流れも 確かめる）')
+            print('  ⚠️ 神様極的中の 動画の webm がない（ffmpeg で 作ると 動画の 流れも 確かめる）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
         check(pg.locator('#fxOv').count() == 0 and pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0 && !v.className)"), '神様極的中：「閉じる」→ 動画を 止めて 初めに 戻して 置き場へ')
         pg.evaluate("window.__FX.films = Object.assign({}, window.__FX.films, { gk_film: 'nai_gk_film.webm' })")   # ない 名前 → error → still
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'gk' }, s))", GS); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(1000)      # 第4.250版：プチュン（1.67秒）の あとに さいごの 1まい → 第4.251版：神様極的中の プチュンは 0.55秒（一拍で 顔へ）
         cg = pg.evaluate('TengelFx.current()')
         check(cg['kind'] == 'gk' and cg['film'] == 2 and pg.locator('#fxOv .ov.gk.still').count() == 1 and pg.locator('#fxOv .ov.gk.go').count() == 0 and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk .gks')).display") == 'block' and pg.evaluate("getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')).opacity") == '0',
-              f'神様極的中で 動画が 読めない → 動画の 最後の 1枚（still）・ボードは まだ（{cg}）')
+              f'神様極的中で 動画が 読めない → 動画の 最後の1枚（still）・ボードはまだ（{cg}）')
         pg.wait_for_timeout(1900)   # 押して 2.9秒（第4.251版：プチュン 0.55秒 → さいごの 1まい → 1.3秒 ボード → 1.6秒 見出し → 1.7秒 帯）
         bhg = pg.evaluate("(() => { const e = document.querySelector('#fxOv .ov.gk .rb .bh'), z = document.querySelector('#fxOv .ov.gk .rb .zrib'); const s = getComputedStyle(e); return { op: s.opacity, vis: s.visibility, t: e.innerText, rib: z ? getComputedStyle(z).opacity : null, ribt: z ? z.innerText.replace(/\\s+/g, '') : null, hb: getComputedStyle(document.querySelector('#fxOv .ov.gk .hb')).opacity, k: getComputedStyle(document.querySelector('#fxOv .ov.gk .gkk')).opacity }; })()")
         check(bhg['op'] == '1' and bhg['vis'] == 'visible' and bhg['hb'] == '1' and bhg['t'] == '神様極的中！！！' and bhg['rib'] == '1' and bhg['ribt'] == '超大穴11大穴8が3連単に！' and bhg['k'] == '1'
               and pg.evaluate("window.__FX.t.GKS") == {'FROM': 12.28, 'WAIT': 1.0} and pg.evaluate("window.__FX.t.GK") == 12.38 and pg.evaluate("window.__FX.t.GKB") == 12.53 and pg.evaluate("window.__FX.art.gk") == ['gk_last3.webp']
               and pg.evaluate("window.__FX.films.gk_film") is not None and pg.evaluate("window.__FX.css.includes('fxsdBoard .5s cubic-bezier(.2,.9,.3,1.1) 12.53s both')"),
-              f'神様極的中の still：1.3秒で ボード（うしろは 少し 暗く）・見出し「神様極的中！！！」と 帯（超大穴と 大穴）も 一緒に・音は sfx_gk4 の 12.28秒から・ボードは 動画の 12.53秒（第4.251版：寄りを 1つ 0.5秒）（{bhg}）')
+              f'神様極的中の still：1.3秒で ボード（うしろは 少し 暗く）・見出し「神様極的中！！！」と 帯（超大穴と 大穴）も 一緒に・音は sfx_gk4 の12.28秒から・ボードは 動画の 12.53秒（第4.251版：寄りを 1つ 0.5秒）（{bhg}）')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         pg.evaluate("TengelFx.set({ calm: true })")
         pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=2)); pg.wait_for_timeout(200); pg.evaluate('TengelFx.tap()'); pg.wait_for_timeout(300)
         cgc = pg.evaluate('TengelFx.current()')
         cgc['ndt'] = pg.locator('#fxOv .ndt').count(); cgc['cv'] = pg.locator('#fxOv canvas.fxpk').count()
         check(cgc['kind'] == 'gk' and cgc['film'] == 2 and pg.locator('#fxOv .fxs.calm .ov.gk.still').count() == 1 and pg.locator('#fxOv video.sgv').count() == 0 and cgc['ndt'] == 0 and cgc['cv'] == 0 and cgc['pk'] == 0,
-              f'控えめの 神様極的中：プチュンも 動画も 出さず 最後の 1枚（still）→ 1.3秒 ボード（{cgc}）')
+              f'控えめの 神様極的中：プチュンも 動画も 出さず 最後の1枚（still）→ 1.3秒 ボード（{cgc}）')
         pg.evaluate('TengelFx.close()'); pg.evaluate("TengelFx.set({ calm: null, effects: false })"); pg.wait_for_timeout(100)
         kq = [pg.evaluate("(s) => TengelFx.show(s)", dict(GS, godN=2))]; pg.wait_for_timeout(300)
         qg = pg.evaluate("(() => ({ push: document.querySelectorAll('#fxOv .push').length, quiet: document.querySelectorAll('#fxOv .fxs .ov.miss.quiet').length, t: document.querySelector('#fxOv .rb.fz .bh').textContent.replace(/\\s+/g, ''), rib: document.querySelector('#fxOv .rb .zrib').textContent.replace(/\\s+/g, '') }))()")   # 第4.118版：textContent（重い ときは 0.3秒で まだ 描かれて いない ことが ある）
@@ -981,7 +981,7 @@ try:
         # 紫電（CSS と SVG）：押したあとの 部品と ボード（第4.86版：超プレミアムど的中・神様的中は なし・第4.162版：プレミアムど的中・超プレミアム神様的中も なし）
         check(sorted(pg.evaluate("Object.keys(window.__FX.reveal)")) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'sd', 'sgd'] and pg.evaluate("window.__FX.art.gd") is None and pg.evaluate("window.__FX.sfx.gd") is None
               and pg.evaluate("['zp', 'pc', 'spg', 'spg_up'].filter(k => window.__FX.sfx[k]).length + (window.__FX.art.pm ? 1 : 0) + (window.__FX.films.spg_up ? 1 : 0)") == 0 and 'gd' not in pg.evaluate("Object.keys(window.__FX.board.titles)") and 'hidden' not in pg.evaluate("Object.keys(window.__FX.board.titles)"),
-              '第4.86版：隠れど的中・超プレミアムど的中・神様的中の 押したあと・神様の 絵と 音・見出しは 入って いない・第4.162版：プレミアムど的中・超プレミアム神様的中の 押したあと・音（pc・zp・spg・spg_up）・絵（pm）・昇格の 動画も 入って いない')
+              '第4.86版：隠れど的中・超プレミアムど的中・神様的中の 押したあと・神様の 絵と 音・見出しは 入っていない・第4.162版：プレミアムど的中・超プレミアム神様的中の 押したあと・音（pc・zp・spg・spg_up）・絵（pm）・昇格の 動画も 入っていない')
         for kind, cls, parts, title, ribs in (('sd', 'sd', ('.sds', '.sdk', '.pc'), 'ど的中！！！', '11番人気が3連単に！'),):
             pg.evaluate("(s) => TengelFx.show(Object.assign({ force: '%s' }, s))" % kind, spec([11, 6, 2], [('馬単', '的中', [[11, 6]])])); pg.wait_for_timeout(200)
             po = pg.locator('#fxOv')
@@ -992,14 +992,14 @@ try:
             have = {p_: po.locator(f'.ov.{cls} {p_}').count() for p_ in parts}
             imgs_bad = pg.evaluate("[...document.querySelectorAll('#fxOv img')].filter(i => i.complete && i.naturalWidth === 0 && !/sgd_last|pm_|gd_|sd_/.test(i.src)).length")
             check(okp and po.locator(f'.fxs .ov.fz.{cls}').count() == 1 and all(have.values()) and po.locator('.rb.fz .bh').text_content() == title and ribs in po.locator('.rb .zrib').text_content() and imgs_bad == 0 and po.locator('.rb .brows li.top .bt').text_content() == '3連単',   # ボードは まだ 見えない（text_content）
-                  f'{kind}：PUSH は ど的中と 同じ → 押した後の 部品（{"・".join(parts)}）→ ボード「{title}」・3連単の 行が 一番上（{have}）')
+                  f'{kind}：PUSHは ど的中と 同じ → 押した後の 部品（{"・".join(parts)}）→ ボード「{title}」・3連単の 行が 一番上（{have}）')
             if kind == 'sd':   # 第4.71版：紫電は 絵を 使わない（ど！！！的中も 動画の 中の 3D）。さいごの 1まいと プチュン（ど的中と 同じ 部品）・ボードは 10.05秒
                 srcs = pg.evaluate("[...new Set([...document.querySelectorAll('#fxOv .ov.sd img')].map(i => i.src.split('/').pop()))].sort()")
                 check(srcs == ['sd_last4.webp'] and po.locator('.ov.sd .pc .pcl').count() == 1 and po.locator('.ov.sd .pc .pca path').count() > 20
                       and po.locator('.ov.sd .sdC, .ov.sd .sdlogo, .ov.sd .sdbt, .ov.sd .sdar').count() == 0
                       and pg.evaluate("window.__FX.css.includes('fxsdBoard .5s cubic-bezier(.2,.9,.3,1.1) 8.95s both')") and pg.evaluate("window.__FX.t.SD") == 9.9
                       and pg.evaluate("window.__FX.art.sd") == ['sd_last4.webp'] and pg.evaluate("window.__FX.t.SDS") == {'FROM': 9.8, 'WAIT': 1.0} and pg.evaluate("window.__FX.sfx.sdp") == 'sfx_sdp4.m4a',      # 第4.245版：オリジナルの ガガガ振動（sfx_sdp2）→ 第4.246版：重低音フリーズ（sfx_sdp3）
-                      f'紫電（第4.71版）：絵は 最後の 1枚 だけ（{srcs}）・押した 瞬間の プチュンは ど的中と 同じ 部品・音は sfx_sdp4（第4.251版：青い稲妻）・ボードは 8.95秒（第4.253版）')
+                      f'紫電（第4.71版）：絵は 最後の1枚だけ（{srcs}）・押した 瞬間の プチュンは ど的中と 同じ 部品・音は sfx_sdp4（第4.251版：青い稲妻）・ボードは8.95秒（第4.253版）')
             pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(100)
         pg.evaluate("TengelFx._rand = null")
         # 着せ替えの テーマで：超神様的中（第4.162版：前は プレミアムど的中で ためして いた）の ボードは その テーマの ど的中の 形（第4弾・16.4）
@@ -1018,13 +1018,13 @@ try:
               svg: document.querySelectorAll('#fxOv .pbox.rbw .push svg').length, img: (document.querySelector('#fxOv .pbox.rbw .push.pim .pimg') || { getAttribute: () => '' }).getAttribute('src'), mask: cs ? (cs.webkitMaskImage || cs.maskImage || '') : '',
               bg: getComputedStyle(document.querySelector('#fxOv .pbox.rbw .push')).backgroundColor }; }""")
             check(rb['rbw'] == 1 and rb['rbf'] == 1 and rb['svg'] == 0 and rb['img'] == 'pb_pixel.webp' and 'pb_pixel.webp' in rb['mask'] and rb['bg'] in ('rgba(0, 0, 0, 0)', 'transparent'),
-                  f'第4.148版：ドットの 超神様的中の PUSH は 絵（ドットの 馬）・虹は 絵の 形で 切りぬく（四角い 虹に ならない）（{rb}）')
+                  f'第4.148版：ドットの 超神様的中のPUSHは 絵（ドットの 馬）・虹は 絵の 形で 切りぬく（四角い 虹に ならない）（{rb}）')
         else:
             rb = pg.evaluate("""() => ({ rbf: document.querySelectorAll('#fxOv .pbox.rbw .push .rbf').length, rbw: document.querySelectorAll('#fxOv .pbox.rbw').length, svg: document.querySelectorAll('#fxOv .pbox.rbw .push svg').length,
               o: document.querySelectorAll('#fxOv .pbox.rbw .push svg .rbwo').length, mask: document.querySelectorAll('#fxOv .pbox.rbw .push svg mask use').length, anim: document.querySelectorAll('#fxOv .pbox.rbw .push svg .rbwo animateTransform').length,
               blend: getComputedStyle(document.querySelector('#fxOv .pbox.rbw .push svg .rbwo')).mixBlendMode, bg: getComputedStyle(document.querySelector('#fxOv .pbox.rbw .push')).backgroundColor })""")
             check(rb['rbw'] == 1 and rb['rbf'] == 0 and rb['svg'] == 2 and rb['o'] == 1 and rb['mask'] == 1 and rb['anim'] == 1 and rb['blend'] == 'color' and rb['bg'] in ('rgba(0, 0, 0, 0)', 'transparent'),
-                  f'第4.89版：ドットの 超神様的中の PUSH は 四角い 虹（.rbf）なし・面の 絵（ドットの 馬）だけに 絵の 形の 虹（まわりの 飾りは そのまま）（{rb}）')
+                  f'第4.89版：ドットの 超神様的中のPUSHは 四角い 虹（.rbf）なし・面の 絵（ドットの 馬）だけに 絵の 形の 虹（まわりの 飾りは そのまま）（{rb}）')
         pg.evaluate('TengelFx.close()'); pg.evaluate("TengelKisekae.apply('default')"); pg.wait_for_timeout(400)
         pg.evaluate("TengelFx.set({ calm: null })")
         sv = pg.evaluate("TengelLocal.getSetting('fx')")
@@ -1049,7 +1049,7 @@ try:
         pg.locator(f'#recList .lrow[data-id="{b10["id"]}"] [data-act=load]').click(); pg.wait_for_timeout(600)
         check(pg.locator('#v-judge').is_visible() and pg.locator('#fR').input_value() == '10' and pg.locator('#recCard [data-rsv=redo]').inner_text() == 'やっぱり予約する', '諦めたレース →「やっぱり予約する」→ 判定画面で10R')
         pg.locator('#recCard [data-rsv=redo]').click(); pg.wait_for_timeout(300)
-        check(pg.locator('#recCard .rline').count() == 0 and pg.locator('#recCard [data-rsv=reserve]').is_disabled(), '第4.233版：諦めた レースの「やっぱり予約する」は 行なし から（＋で 足す）')
+        check(pg.locator('#recCard .rline').count() == 0 and pg.locator('#recCard [data-rsv=reserve]').is_disabled(), '第4.233版：諦めたレースの「やっぱり予約する」は 行なし から（＋で 足す）')
         pg.locator('#recCard [data-k=radd] button[data-v=馬単]').click(); pg.wait_for_timeout(200); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(900)
         check(pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 10).rsv.state") == 'reserved' and len(pg.evaluate('window.__notify.items')) == 2, '10Rを予約 → 予約中・お知らせ2件')
         # 結果を記録したレースは上書きしない
@@ -1080,10 +1080,10 @@ try:
         #   Pカスタムの カードの「おもちゃを購入」から お世話チャレンジを 解放（2回 押し：3,000P）→ 200P。カードバトルは まだ 🔒（丸い ボタンに しるし）
         ty0 = pg.evaluate("() => ({ list: TengelWallet.toy.list().map(t => t.id + ':' + t.name + ':' + t.on).join('|'), cost: TengelWallet.toy.cost, lock: document.querySelector('#cbFab').classList.contains('lock'), cbl: TengelCB.locked(), al: document.querySelector('#cbFab').getAttribute('aria-label') })")
         check(ty0['list'] == 'drop:お世話チャレンジ:false|cb:TENGERカードバトル:false' and ty0['cost'] == 3000 and ty0['lock'] and ty0['cbl'] and 'おもちゃ' in ty0['al'],
-              f'おもちゃは 2つ（お世話チャレンジ・TENGERカードバトル）・1つ 3,000P・まだ どちらも 解放して いない（カードバトルの 丸い ボタンに 🔒）（{ty0}）')
+              f'おもちゃは 2つ（お世話チャレンジ・TENGERカードバトル）・1つ 3,000P・まだ どちらも 解放していない（カードバトルの 丸い ボタンに 🔒）（{ty0}）')
         pg.locator('#setCustom [data-pt=unlock1][data-key="toy:drop"]').click(); pg.wait_for_timeout(150)
         ty1 = pg.locator('#setCustom [data-pt=unlock2][data-key="toy:drop"]')
-        check(ty1.count() == 1 and '3,000Pを使って解放する（今 3,200P）' in ty1.inner_text() and pg.evaluate('TengelWallet.total()') == 3200, f'おもちゃの「解放」を 押すと「3,000Pを使って解放する（今 3,200P）」（もう 1回 押す まで 何も 減らない）')
+        check(ty1.count() == 1 and '3,000Pを使って解放する（今 3,200P）' in ty1.inner_text() and pg.evaluate('TengelWallet.total()') == 3200, f'おもちゃの「解放」を押すと「3,000Pを使って解放する（今 3,200P）」（もう 1回 押す まで 何も 減らない）')
         # 第4.220版（まさちゃん 11/25 10:01「解放しようとすると、文字がおかしく表示される！改善して！」・iPad の 写真）：確認の あいだは 1列（名前・説明の 下に ボタン）。
         #   前は 右の ボタン（「○Pを使って解放する（今 △P）」は 折り返さない）が 広がって、名前・説明の はばが 0 に なり 1文字ずつ 縦に ならんで いた
         #   「（今 △P）」は ひとまとまり（せまい ときは その 前で 次の 行へ）・ボタンは 項目の 中・「やめる」も ある。券種（500P）・マザーデータ（23,000P：いちばん 長い）も 見る
@@ -1123,7 +1123,7 @@ try:
         check(card.locator('[data-k=radd] button.lock').count() == 4 and card.locator('[data-k=radd] button[data-v=複勝]:not(.lock)').count() == 1, '解放した複勝・枠複は🔒が取れる')
         zw = pg.locator('#result [data-k=zwaku]')
         check(zw.count() == pg.locator('#result .zone').count() and zw.count() >= 2 and zw.first.locator('[data-t=枠複]').count() == 1 and pg.locator('#result [data-k=zwaku] [data-t=枠単]').count() == 0 and '通り' not in zw.first.inner_text() and '点' not in pg.locator('#result').inner_text(),
-              f'第4.122版：枠複を 解放 → 判定の ゾーンごとに 枠と 枠複の 組（解放して いない 枠単は 出ない・通り数／点数は 判定の 画面に 出さない）（{zw.first.inner_text()[:60] if zw.count() else "なし"}）')
+              f'第4.122版：枠複を 解放 → 判定の ゾーンごとに 枠と 枠複の 組（解放していない 枠単は 出ない・通り数／点数は 判定の 画面に 出さない）（{zw.first.inner_text()[:60] if zw.count() else "なし"}）')
         card.locator('[data-rsv=back]').click(); pg.wait_for_timeout(200)
         pg.evaluate("window.__ocrLines = %s" % json.dumps([lines_r(OCR_LINES['a_tanfuku_waku'], 11)], ensure_ascii=False))
         pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')]); pg.wait_for_timeout(1800)
@@ -1133,16 +1133,16 @@ try:
         # 第4.84版（まさちゃん「このポイントの欄タップしたら、所持ポイントの確認と、ポイント&サブスクの購入選択画面が出てくるようにして！」）：「ポイントを買う」も 上の帯の 所有ポイントも ポイントの 窓
         po = pg.locator('#ptOv')
         pot = po.inner_text() if po.count() else ''
-        check(po.count() == 1 and po.get_attribute('role') == 'dialog' and '合計 200P' in pot and 'ポイントの詳細' in pot and po.locator('#ptDetail h2').inner_text() == 'ポイントの詳細' and pg.evaluate("[...document.querySelectorAll('#ptOv #ptDetail .ptbk > div > span')].map(x => x.firstChild.textContent)") == ['購入ポイント', 'サブスクポイント', '獲得ポイント'] and 'ポイントは 合計 99,999P まで 持てるよ' in pot and 'ポイントを買う' in pot and 'サブスク（毎月とどく）' in pot and po.locator('#ptBuy [data-pt=buy]').count() == 4 and po.locator('#ptSub [data-pt=buy]').count() == 3 and po.locator('[data-pt=buy][data-id="jp.tengel.app.points1000"]').count() == 1,
+        check(po.count() == 1 and po.get_attribute('role') == 'dialog' and '合計 200P' in pot and 'ポイントの詳細' in pot and po.locator('#ptDetail h2').inner_text() == 'ポイントの詳細' and pg.evaluate("[...document.querySelectorAll('#ptOv #ptDetail .ptbk > div > span')].map(x => x.firstChild.textContent)") == ['購入ポイント', 'サブスクポイント', '獲得ポイント'] and 'ポイントは合計99,999Pまで持てるよ' in pot and 'ポイントを買う' in pot and 'サブスク（毎月とどく）' in pot and po.locator('#ptBuy [data-pt=buy]').count() == 4 and po.locator('#ptSub [data-pt=buy]').count() == 3 and po.locator('[data-pt=buy][data-id="jp.tengel.app.points1000"]').count() == 1,
               f'「ポイントを買う」→ ポイントの窓（第4.139版：一番 上に「ポイントの詳細」＝合計 200P と 購入ポイント・サブスクポイント・獲得ポイントの 3つ・上限の 行 ／ パック 4つ・サブスク 3つ）')
         # 買う（App内課金のかわり）：1,000P → 届く → finish（窓の 中で）
         pg.evaluate("window.__txn = 500; window.__iap.buy['jp.tengel.app.points1000'] = () => ({ ok: true, state: 'ok', tx: { id: String(++window.__txn), originalId: 'o1', product: 'jp.tengel.app.points1000', kind: 'pack', date: new Date().toISOString(), revoked: false } }); 0")
         pg.evaluate("window.__bridge = []")
         po.locator('[data-pt=buy][data-id="jp.tengel.app.points1000"]').click(); pg.wait_for_timeout(700)
         fin = [x for x in pg.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload']['op'] == 'finish']
-        check(pg.evaluate('TengelWallet.total()') == 1000 and len(fin) == 1 and fin[0]['payload']['id'] == '501' and pg.evaluate("[...document.querySelectorAll('#ptOv .ptbk b')].map(x => x.innerText)") == ['800P', '0P', '200P'] and '合計 1,000P' in po.inner_text() and pg.evaluate(PILL_TXT) == 'ポイント 1,000P' and pg.locator('#ptsPill .pwn').count() == 1, '窓で 1,000Pのパックを買う → 1,200P（窓の 内わけ＝購入ポイント 1,000・獲得ポイント 200 と 上の帯の 合計も 変わる）・台帳に書いてから取引を終わらせる（finish）')
+        check(pg.evaluate('TengelWallet.total()') == 1000 and len(fin) == 1 and fin[0]['payload']['id'] == '501' and pg.evaluate("[...document.querySelectorAll('#ptOv .ptbk b')].map(x => x.innerText)") == ['800P', '0P', '200P'] and '合計 1,000P' in po.inner_text() and pg.evaluate(PILL_TXT) == 'ポイント 1,000P' and pg.locator('#ptsPill .pwn').count() == 1, '窓で 1,000Pのパックを買う → 1,200P（窓の 内わけ＝購入ポイント 1,000・獲得ポイント 200 と上の帯の 合計も 変わる）・台帳に書いてから取引を終わらせる（finish）')
         po.locator('[data-pt=buy][data-id="jp.tengel.app.points1000"]').click(); pg.wait_for_timeout(700)
-        check(pg.evaluate('TengelWallet.total()') == 1800, 'もう一度買う（別の取引）→ 1,800P（第4.230版：800P の パック）')
+        check(pg.evaluate('TengelWallet.total()') == 1800, 'もう一度買う（別の取引）→ 1,800P（第4.230版：800Pのパック）')
         pg.evaluate("window.__iap.buy['jp.tengel.app.points500'] = () => ({ ok: false, state: 'cancelled' }); 0")
         po.locator('[data-pt=buy][data-id="jp.tengel.app.points500"]').click(); pg.wait_for_timeout(500)
         check(pg.evaluate('TengelWallet.total()') == 1800, 'やめたら何も変わらない')
@@ -1155,14 +1155,14 @@ try:
         pd = pg.evaluate("() => { const o = document.querySelector('#ptOv'), d = o && o.querySelector('#ptDetail'), b = o && o.querySelector('.msb'); if (!d) return null; const r = d.getBoundingClientRect(), h = o.querySelector('.msh').getBoundingClientRect(); return { top: Math.round(r.top - h.bottom), first: b.firstElementChild === d, st: b.scrollTop, big: d.querySelector('.ptbig').innerText.replace(/\\s+/g, ''), rows: [...d.querySelectorAll('.ptbk > div')].map(x => x.innerText.replace(/\\s+/g, ' ')) }; }")
         check(note1 and pg.locator('#ptNote').count() == 0 and pg.locator('#ptOv').count() == 1 and '合計 1,800P' in pg.locator('#ptOv').inner_text() and bool(pd) and pd['first'] and pd['st'] == 0 and 0 <= pd['top'] <= 40 and pd['big'] == '1,800P'
               and pd['rows'] == ['購入ポイント パック・期限なし 1,600P', 'サブスクポイント 届いた日から30日 0P', '獲得ポイント 初めてのプレゼント・ミッション 200P'],
-              f'上の帯の 所有ポイントを 押すと（1,800P：2,500P より 少ない ので 第4.242版の ポイントの お知らせ →「ポイントの 詳細・履歴」）ポイントの窓（今 1,800P）。第4.139版（まさちゃん 11/10 11:46「ポイント欄を押すと、ポイントの詳細が分かる欄を作ってそこに飛ぶようにして！」）：開くと 一番 上が「ポイントの詳細」（購入ポイント 1,600P・サブスクポイント 0P・獲得ポイント 200P）（{pd}）')
+              f'上の帯の 所有ポイントを 押すと（1,800P：2,500Pより少ないので 第4.242版のポイントのお知らせ →「ポイントの詳細・履歴」）ポイントの窓（今 1,800P）。第4.139版（まさちゃん 11/10 11:46「ポイント欄を押すと、ポイントの詳細が分かる欄を作ってそこに飛ぶようにして！」）：開くと 一番 上が「ポイントの詳細」（購入ポイント 1,600P・サブスクポイント 0P・獲得ポイント 200P）（{pd}）')
         pg.locator('#ptOv [data-ms=hist]').click(); pg.wait_for_timeout(600)
         check(pg.locator('#ptOv').count() == 0 and pg.locator('#v-set').is_visible() and pg.locator('#setPoints [data-pt=restore]').count() == 1, '窓の「ポイントの履歴・購入を復元」→ 設定タブのポイント（詳しく）')
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(300)
         # 上の帯の マザーデータの 札 → 設定タブの マザーデータ（まさちゃん「マザーデータをタップしたら設定のマザーデータのところに飛ぶようにして！」）
         pg.click('#dbpill'); pg.wait_for_timeout(600)
         mo = pg.evaluate("() => { const m = document.querySelector('#setMother'), r = m.getBoundingClientRect(); return { set: !document.querySelector('#v-set').hidden, top: Math.round(r.top), gopt: document.querySelector('#dbpill').dataset.gopt, role: document.querySelector('#dbpill').getAttribute('role') }; }")
-        check(mo['set'] and mo['gopt'] == 'mother' and mo['role'] == 'button' and -40 <= mo['top'] <= 200, f'上の帯の マザーデータの札を 押すと 設定タブの マザーデータへ（{mo}）')
+        check(mo['set'] and mo['gopt'] == 'mother' and mo['role'] == 'button' and -40 <= mo['top'] <= 200, f'上の帯の マザーデータの札を 押すと設定タブの マザーデータへ（{mo}）')
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(300)
         # 届いているのにまだ台帳に入れていない取引（サブスク 7,600P：第4.230版の 製品ID sub4400）→ 開き直すと入る。同じ取引は2回入れない
         pg.evaluate("window.__iap.unfinished = [{ id: '900', originalId: 'o9', product: 'jp.tengel.app.sub4400', kind: 'sub', date: new Date().toISOString(), revoked: false }]")
@@ -1174,7 +1174,7 @@ try:
         check(pg.evaluate('TengelWallet.total()') == 9400, '同じ取引がまた届いても2回入れない')
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
         pt = pg.locator('#setPoints').inner_text()
-        check(pg.evaluate("[...document.querySelectorAll('#setPoints .ptbk b')].map(x => x.innerText)") == ['1,600P', '7,600P', '200P'] and 'サブスクポイント：7,600P は' in pt and 'まで' in pt and pg.locator('#ptsPill').inner_text().replace('\n', ' ') == 'ポイント 9,400P', f'ポイントのカード：内わけ（購入ポイント 2,000・サブスクポイント 4,400・獲得ポイント 200）と サブスクの期限・上の帯は 合計「ポイント 6,600P」（{pt[:120]}…）')
+        check(pg.evaluate("[...document.querySelectorAll('#setPoints .ptbk b')].map(x => x.innerText)") == ['1,600P', '7,600P', '200P'] and 'サブスクポイント：7,600Pは' in pt and 'まで' in pt and pg.locator('#ptsPill').inner_text().replace('\n', ' ') == 'ポイント 9,400P', f'ポイントのカード：内わけ（購入ポイント 2,000・サブスクポイント 4,400・獲得ポイント 200）と サブスクの期限・上の帯は 合計「ポイント 6,600P」（{pt[:120]}…）')
         pg.locator('#setPoints [data-pt=show][data-v=hist]').click(); pg.wait_for_timeout(300)
         hist = pg.locator('#setPoints .pthist').inner_text()
         check('初回プレゼント' in hist and '+8,000P' in hist and '800ポイントを買った' in hist and '+800P' in hist and '-4,000P' in hist and '解放' in hist and '-3,000P' in hist and 'おもちゃ「お世話チャレンジ」' in hist and '月7,600Pプラン' in hist and '3年より前の分を自動で1行にまとめる' in pg.locator('#setPoints').inner_text() and pg.locator('#setPoints [data-pt=restore]').count() == 1,
@@ -1189,25 +1189,25 @@ try:
         #   ◯/◯＝達成した 数／ミッションの 合計（前は 記録の 数／つぎの 記録ミッションの 数「10/15」）。合計は 表から 数える（記録 12・帯 3・壁紙の 枚数 8・結果ボード 5・トレーニングセンター 4・思い出フィギュア 3＝35。第4.147版：壁紙を 10枚 外して 枚数の 行が 10 → 8＝37 → 35。第4.214版：結果ボードカスタムが 12こに なって「15こ解放」の 行が ない：結果ボード 5 → 4＝34）
         mall = pg.evaluate("() => { const P = TengelPoints; return P.MISSIONS.length + P.WALL_MISSIONS.length + P.WALLP_MISSIONS.length + P.BOARD_MISSIONS.length + P.TC_MISSIONS.length + P.FIG_MISSIONS.length; }")
         check(mall == 34 and bool(mb) and mb['t'] == f'ミッション 1/{mall} 1' and mb['hot'] and mb['bd'] == '1' and mb['bdc'] == 'rgb(31, 58, 14)' and mb['bdbg'] == 'rgb(212, 245, 166)' and mb['bdsvg'] and mb['row1'] and mb['row2'] and mb['row3'] and mb['inTop'] and mb['hdr'] <= 175
-              and '達成 1／全部で 34' in mb['title'],
-              f'上の帯：ロゴ・所有ポイント・説明書が 1段目 ／ 2段目の 右に「ミッション」（達成 1／合計 {mall}・受け取れる 1 は 薄い 黄緑の 四角に ふきだしの 絵と 数）／ ロゴの 下に マザーデータの札（第4.230版：3段目は 作戦会議・着せ替え：上の帯の 高さ {mb["hdr"] if mb else "-"}）（{mb}）')
+              and '達成 1／全部で34' in mb['title'],
+              f'上の帯：ロゴ・所有ポイント・説明書が 1段目 ／ 2段目の 右に「ミッション」（達成 1／合計 {mall}・受け取れる 1は 薄い 黄緑の 四角に ふきだしの 絵と 数）／ ロゴの 下に マザーデータの札（第4.230版：3段目は 作戦会議・着せ替え：上の帯の 高さ {mb["hdr"] if mb else "-"}）（{mb}）')
         rb = pg.evaluate("() => { const b = document.querySelector('#rsvBtn'), m = document.querySelector('#msBtn'); if (!b || !m) return null; const r = b.getBoundingClientRect(), q = m.getBoundingClientRect(); return { t: b.innerText.replace(/\\s+/g, ''), n: [...TengelLocal.mem.bets.values()].filter(x => x.rsv && x.rsv.state === 'reserved').length, has: b.classList.contains('has'), row: Math.abs(r.top - q.top) < 6 && r.right <= q.left + 1 && r.left >= 8, next: (b.nextElementSibling || {}).id }; }")
-        check(bool(rb) and rb['n'] >= 1 and rb['t'] == f'結果待ち{rb["n"]}' and rb['has'] and rb['row'] and rb['next'] == 'msBtn', f'第4.122版：2段目の「ミッション」の 左に「結果待ち」と 予約済み・結果待ちの レースの 数（{rb}）')
+        check(bool(rb) and rb['n'] >= 1 and rb['t'] == f'結果待ち{rb["n"]}' and rb['has'] and rb['row'] and rb['next'] == 'msBtn', f'第4.122版：2段目の「ミッション」の 左に「結果待ち」と 予約済み・結果待ちのレースの 数（{rb}）')
         pg.click('#msBtn'); pg.wait_for_timeout(500)
         ov = pg.locator('#msOv')
         ovt = ov.inner_text() if ov.count() else ''
-        check(ov.count() == 1 and ov.get_attribute('role') == 'dialog' and '受け取れるのが 1つ' in ovt and ov.locator('.msn').inner_text().replace('\n', '・') == '達成 1/34・受け取れるのが 1つ！' and 'ポイントミッション' in ovt and '壁紙ミッション' in ovt and '見直し基準の進み具合' in ovt and ov.locator('#msRev .pi').count() == 0 and 'マザーデータ①〜③のレースで進む' in ov.locator('#msRev').inner_text() and '今 10レース' in ovt and ov.locator('#msPts [data-pt=claim]').count() == 1 and ov.locator('#msWall .msrow').count() == 3 and pg.evaluate("document.documentElement.classList.contains('mson')"),
+        check(ov.count() == 1 and ov.get_attribute('role') == 'dialog' and '受け取れるのが1つ' in ovt and ov.locator('.msn').inner_text().replace('\n', '・') == '達成 1/34・受け取れるのが1つ！' and 'ポイントミッション' in ovt and '壁紙ミッション' in ovt and '見直し基準の進み具合' in ovt and ov.locator('#msRev .pi').count() == 0 and 'マザーデータ①〜③のレースで進む' in ov.locator('#msRev').inner_text() and '今 10レース' in ovt and ov.locator('#msPts [data-pt=claim]').count() == 1 and ov.locator('#msWall .msrow').count() == 3 and pg.evaluate("document.documentElement.classList.contains('mson')"),
               '「ミッション」を押すと ミッションの窓：ポイントミッション（受け取る 1つ）・壁紙ミッション（3つ）・見直し基準の進み具合（テンゲルデータの ときは 数を 出さずに「マザーデータ①〜③のレースで進む」：第4.123版）')
         ov.locator('#msPts [data-pt=claim]').click(); pg.wait_for_timeout(700)
         mb2 = pg.evaluate("() => { const b = document.querySelector('#msBtn'); return { t: b.innerText.replace(/\\s+/g, ' '), hot: b.classList.contains('hot') }; }")
         check(pg.evaluate('TengelWallet.total()') == 9900 and pg.evaluate("TengelWallet.balance().free") == 700 and ov.locator('[data-pt=claim]').count() == 0 and '受け取り済み' in ov.inner_text() and pg.locator('.tabbar [data-tab=set] .tbdg').count() == 0 and mb2['t'] == 'ミッション 1/34' and not mb2['hot'] and ov.locator('.msn').inner_text().strip() == '達成 1/34',
-              f'窓で「受け取る」→ 500P（獲得ポイント）・窓の行は受け取り済み・上の「ミッション」の 印と設定タブの印が消える（達成の 数 1/34 は そのまま：第4.147版で 37 → 35・第4.214版で 34）（{mb2}）')
+              f'窓で「受け取る」→ 500P（獲得ポイント）・窓の行は受け取り済み・上の「ミッション」の 印と設定タブの印が消える（達成の 数 1/34 はそのまま：第4.147版で 37 → 35・第4.214版で 34）（{mb2}）')
         pg.screenshot(path=os.path.join(W, 't4', 'native_mission_ov.png'), full_page=False)
         ov.locator('[data-ms=close]').click(); pg.wait_for_timeout(300)
         check(pg.locator('#msOv').count() == 0 and not pg.evaluate("document.documentElement.classList.contains('mson')") and pg.evaluate("document.activeElement && document.activeElement.id") == 'msBtn', '「閉じる」で窓が閉じる（「ミッション」に戻る）')
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
         ms = pg.locator('#setMission')
-        check('今 10レース' in ms.inner_text() and ms.locator('[data-pt=claim]').count() == 0 and '次は 15レース' in ms.inner_text() and '画面の上の' in ms.inner_text(), '設定タブのミッションも 受け取り済み・次は15レース（上の「ミッション」の案内つき）')
+        check('今 10レース' in ms.inner_text() and ms.locator('[data-pt=claim]').count() == 0 and '次は15レース' in ms.inner_text() and '画面の上の' in ms.inner_text(), '設定タブのミッションも 受け取り済み・次は15レース（上の「ミッション」の案内つき）')
         pg.screenshot(path=os.path.join(W, 't4', 'native_mission.png'), full_page=False)
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(300)
         # ---- 着せ替え（第4弾・9章・16.1・16.1.1・16.2.1・16.4）：設定の「着せ替え」・30テーマ（第4.147版：壁紙を 10枚 外した・第4.160版：ネオンも 外した）・名前と値段（9.1）・解放（P）→ 着せ替わる・上の絵（動く壁紙）・テーマの的中PUSHとボード・帯のミッション（8.3） ----
@@ -1221,7 +1221,7 @@ try:
         check(not any(ks.locator(f'.kst[data-ks={t}]').count() for t in ('sakura', 'sea', 'autumn', 'snow', 'newyear', 'xmas', 'halloween', 'valentine', 'whiteday', 'tanabata', 'neon'))
               and not any(n in ks.inner_text() for n in ('桜', '紅葉', 'お正月', 'クリスマス', 'ハロウィン', 'バレンタイン', 'ホワイトデー', '七夕', 'ネオン')) and pg.evaluate("TengelKisekae.list().length") == 30
               and not pg.evaluate("TengelKisekae.usable('neon')"),
-              '第4.147版・第4.160版：外した 壁紙 11枚（桜・海・紅葉・雪・お正月・クリスマス・ハロウィン・バレンタイン・ホワイトデー・七夕・ネオン）は 一覧に ない（全部で 30テーマ）')
+              '第4.147版・第4.160版：外した壁紙 11枚（桜・海・紅葉・雪・お正月・クリスマス・ハロウィン・バレンタイン・ホワイトデー・七夕・ネオン）は 一覧に ない（全部で30テーマ）')
         names = ks.locator('.kst .ksn').all_inner_texts()
         PKN = ['海賊', '競馬場', '宇宙', 'パドック', '深海', '恐竜時代', '切り絵', '浮世絵風', 'スチームパンク', '近未来都市']
         check(names[:NPK] == [n for n, t in zip(PKN, ['pirate', 'course', 'space', 'paddock', 'deepsea', 'dino', 'kirie', 'ukiyoe', 'steam', 'future']) if t in pg.evaluate("TengelKisekae.pack().ids")] and len(names[:NPK]) == 10, f'壁紙パックの 名前と 並び（10枚：{names[:NPK]}）')
@@ -1232,20 +1232,20 @@ try:
         locks = ks.locator('.kst .kslock').all_inner_texts()
         check(locks.count('🔒 1,000P') == 0 and locks.count('🔒 2,000P') == 0 and locks.count('🔒 3,000P') == 0 and locks.count('🔒 4,000P') == 0 and locks.count('🔒 7,000P') == 0
               and locks.count('🔒 10,500P') == 6 and locks.count('🔒 11,500P') == 3 and locks.count('🔒 12,500P') == 4 and locks.count('🔒 15,500P') == 3 and locks.count('🔒 8,500P') == 0 and locks.count('🔒 9,500P') == 0 and locks.count('🔒 13,500P') == 0 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚あつめると') == 1 and locks.count('🔒 壁紙を10枚あつめると') == 1 and locks.count('🔒 壁紙を15枚あつめると') == 1 and locks.count('🔒 壁紙を16枚あつめると') == 0 and locks.count('🔒 壁紙パック') == NPK
-              and '0/26枚（ポイント・壁紙パック。5・10・15枚で 帯の壁紙がミッションでもらえるよ）' in ks.inner_text(),
-              '値段（9.1・第4.230版：ぜんぶ ＋2,000P〈まさちゃん 11/27 00:18「壁紙もポイントで購入するタイプはそれぞれ2000P増やして！」〉・さらに ＋2,000P〈02:23「更に2000P高くして！」〉・第4.261版：さらに ＋2,000P〈12/03 21:15「あと壁紙もそれぞれ2000Pずつ増やして！」〉）：10,500P×6・11,500P×3・12,500P×4・15,500P×3（前の 4,500〜9,500・13,500P の 札は ない）・帯は 5・10・15枚・壁紙パック（買い切り）・解放した壁紙 0/26枚')
+              and '0/26枚（ポイント・壁紙パック。5・10・15枚で帯の壁紙がミッションでもらえるよ）' in ks.inner_text(),
+              '値段（9.1・第4.230版：ぜんぶ ＋2,000P〈まさちゃん 11/27 00:18「壁紙もポイントで購入するタイプはそれぞれ2000P増やして！」〉・さらに ＋2,000P〈02:23「更に2000P高くして！」〉・第4.261版：さらに ＋2,000P〈12/03 21:15「あと壁紙もそれぞれ2000Pずつ増やして！」〉）：10,500P×6・11,500P×3・12,500P×4・15,500P×3（前の 4,500〜9,500・13,500Pの 札は ない）・帯は 5・10・15枚・壁紙パック（買い切り）・解放した壁紙 0/26枚')
         check(ks.locator('.kst[data-ks=sunset] .ksth').get_attribute('src') == 'ks_5f93d2cbb5295e4148858bf5daf03c5a.webp' and ks.locator('.kst[data-ks=ranch] .ksth').get_attribute('src') == 'ks_banner_ranch.svg' and ks.locator('.kst[data-ks=default] .ksth').get_attribute('src') == 'ks_1a751ea1ce289886fc010bcfa4df9bf7.webp',
               '小さな絵：新しいテーマは止まった上の絵（WebP）・定番は SVG・いつものは見本と同じ')
         # 招き馬（15,500P・いま 15,500P）→ タップした タイルの 中（カギの 下）に 確認が出る（第4.64版：前は 一覧の 上の 帯）→ やめる。
         #   第4.212版：壁紙は ぜんぶ ＋2,500P → 第4.230版：さらに ＋2,000P を 2回（招き馬 9,500 → 13,500P・夕焼け 4,500 → 8,500P）。いま 9,900P（第4.230版：ポイントの 数）なので、先に 足りない ときの 確認（「Pが足りないよ」「ポイントを買う」）を 見てから、
-        #   3,600P を 足して（トレーニングセンターの 当たりと 同じ 口）ちょうど 13,500P に する（このあとの 合計は 前の 版と 同じ 数に なる：夕焼けの あと 5,000P）
+        #   3,600P を 足して（トレーニングセンターの 当たりと 同じ 口）ちょうど 13,500P に する（このあとの 合計は 前の 版と 同じ 数に なる：夕焼けの あと5,000P）
         #   第4.261版：さらに ＋2,000P（招き馬 15,500P・夕焼け 10,500P）→ 5,600P を 足して ちょうど 15,500P（夕焼けの あとは 前と 同じ 5,000P）
         ks.locator('.kst[data-ks=lucky]').click(); pg.wait_for_timeout(300)
         cf0 = ks.locator('.ksconf')
         check(cf0.count() == 1 and '15,500P' in cf0.inner_text() and '今 9,900P' in cf0.inner_text() and cf0.locator('[data-ksact=unlock]').count() == 0 and 'ポイントを買う' in cf0.inner_text() and pg.evaluate('TengelWallet.total()') == 9900,
-              f'足りない とき（招き馬 15,500P・今 9,900P）：「解放する」は 出ない・「ポイントを買う」（{cf0.inner_text()[:60]!r}）')
+              f'足りないとき（招き馬 15,500P・今 9,900P）：「解放する」は 出ない・「ポイントを買う」（{cf0.inner_text()[:60]!r}）')
         ks.locator('.kst[data-ks=lucky]').click(position={'x': 10, 'y': 10}); pg.wait_for_timeout(200)
-        check(pg.evaluate("TengelWallet.grant('tc-test-212', 5600, 'テストの 当たり')") is True and pg.evaluate('TengelWallet.total()') == 15500 and pg.evaluate('TengelWallet.balance().free') == 6300, 'テスト用に 5,600P を 足す → 15,500P（獲得ポイント 6,300P）')
+        check(pg.evaluate("TengelWallet.grant('tc-test-212', 5600, 'テストの 当たり')") is True and pg.evaluate('TengelWallet.total()') == 15500 and pg.evaluate('TengelWallet.balance().free') == 6300, 'テスト用に5,600Pを足す → 15,500P（獲得ポイント 6,300P）')
         pg.wait_for_timeout(200)
         check(ks.locator('.kst').first.evaluate("e => e.tagName + '/' + e.getAttribute('role') + '/' + e.tabIndex") == 'DIV/button/0', '壁紙の タイルは <div role=button tabindex=0>（中に 本物の ボタンを 置くため）')
         ks.locator('.kst[data-ks=lucky]').click(); pg.wait_for_timeout(300)
@@ -1293,9 +1293,9 @@ try:
               f'第4.218版：カギの 壁紙（招き馬）を タップ → その 行の 下に 見本（招き馬の PUSH〈押せない〉と 結果ボード・架空の レース）・上の 帯と 下の タブに かくれない（{ {k: v for k, v in pvl.items() if k not in ("css", "text")} }）')
         ks.locator('.kst[data-ks=lucky]').click(position={'x': 10, 'y': 10}); pg.wait_for_timeout(200)
         check(ks.locator('.ksconf').count() == 0 and ks.locator('.kst.cf').count() == 0 and ks.locator('.kst.lv').count() == 0 and pg.evaluate("document.querySelector('#ksPrev').textContent") == '',
-              'もう一度 タイルを タップ → 閉じる（動く 壁紙も 消える：いつもの は 動く 絵が ないので どの タイルも 止まった まま）')
+              'もう一度 タイルを タップ → 閉じる（動く 壁紙も 消える：いつものは 動く 絵が ないので どの タイルも 止まった まま）')
         pv0 = pg.evaluate(PVQ, 'lucky')
-        check(not pv0['p'] and pv0['n'] == 0 and pv0['pv'] == '' and pv0['css'] == '', f'第4.218版：もう一度 タップ → 見本も 閉じる（見本の CSS も 消える）（{pv0}）')
+        check(not pv0['p'] and pv0['n'] == 0 and pv0['pv'] == '' and pv0['css'] == '', f'第4.218版：もう一度 タップ → 見本も 閉じる（見本の CSS も消える）（{pv0}）')
         ks.locator('.kst[data-ks=lucky]').click(); pg.wait_for_timeout(300)
         ks.locator('.ksconf [data-ksact=cancel]').click(); pg.wait_for_timeout(200)
         check(ks.locator('.ksconf').count() == 0 and pg.evaluate('TengelWallet.total()') == 15500 and pg.evaluate("TengelKisekae.current()") == 'default', 'やめると何も変わらない')
@@ -1305,18 +1305,18 @@ try:
         pvr = pg.evaluate(PVQ, 'ranch')
         check(pvr['p'] and pvr['prev'] == 'ranch' and pvr['row'] == ['default', 'ranch', 'cute'] and pvr['after'] == ['kids', 'gold'] and pvr['below'] and pvr['full'] and 'gr' in pvr['push'].split()
               and pvr['board'].split() == ['rb', 'hit', 't-ranch'] and '.fxs .rb.t-ranch' in pvr['css'] and '.fxs .rb.t-lucky' not in pvr['css'] and pvr['sx'] <= 390 and pvr['vis'],
-              f'第4.218版：牧場（行の まん中）を タップ → 見本は 1行目（いつもの・牧場・かわいいお馬さん）の 下・2行目（毛糸のお馬とロボット・ぷりけつのお馬）は その 下（{ {k: pvr[k] for k in ("row", "after", "prev", "push", "board", "vis")} }）')
+              f'第4.218版：牧場（行の まん中）を タップ → 見本は 1行目（いつもの・牧場・かわいいお馬さん）の 下・2行目（毛糸のお馬とロボット・ぷりけつのお馬）はその 下（{ {k: pvr[k] for k in ("row", "after", "prev", "push", "board", "vis")} }）')
         # 見本の「閉じる」→ 見本だけ 閉じる（解放の 確認は のこる）
         ks.locator('.kspv [data-ksact=pvx]').click(); pg.wait_for_timeout(300)
         check(ks.locator('.kspv').count() == 0 and ks.locator('.kst.cf[data-ks=ranch] .ksconf').count() == 1 and pg.evaluate("TengelKisekae.pv()") == '' and pg.evaluate("document.querySelector('#ksPvFx').textContent") == '',
-              '第4.218版：見本の「閉じる」で 見本だけ 閉じる（牧場の 解放の 確認は のこる・見本の CSS は 消える）')
+              '第4.218版：見本の「閉じる」で 見本だけ 閉じる（牧場の 解放の 確認は のこる・見本の CSS は消える）')
         ks.locator('.ksconf [data-ksact=cancel]').click(); pg.wait_for_timeout(200)
         # 使用中の タイル（いつもの）：前は 押しても 何も しなかった → 見本を 開く／もう一度で 閉じる。いつもの は 赤い PUSH（絵が あれば 絵）と いつもの ボード
         ks.locator('.kst[data-ks=default]').click(); pg.wait_for_timeout(1400)
         pvd = pg.evaluate(PVQ, 'default')
         check(pvd['p'] and pvd['prev'] == 'default' and pvd['pv'] == 'default' and pvd['board'].split() == ['rb', 'hit', 't-default'] and pvd['push'].split()[0] == 'push' and ('pim' in pvd['push'].split()) == PIC
               and pvd['css'] == '' and pg.evaluate("TengelKisekae.current()") == 'default' and '見本：いつもの' in pvd['text'],
-              f'第4.218版：使用中の いつもの を タップ → 見本（いつもの PUSH と ボード・テーマの CSS は 足さない）（{ {k: pvd[k] for k in ("push", "board", "pv")} }）')
+              f'第4.218版：使用中の いつもの をタップ → 見本（いつもの PUSHとボード・テーマの CSS は 足さない）（{ {k: pvd[k] for k in ("push", "board", "pv")} }）')
         ks.locator('.kst[data-ks=default]').click(); pg.wait_for_timeout(300)
         check(ks.locator('.kspv').count() == 0 and pg.evaluate("TengelKisekae.pv()") == '' and pg.evaluate("TengelKisekae.current()") == 'default', '第4.218版：使用中の タイルを もう一度 タップ → 見本を 閉じる（テーマは そのまま）')
         # ほかの タブへ 行くと 見本は 閉じる（もどった ときは 閉じた 形）
@@ -1331,7 +1331,7 @@ try:
         ks.locator('.ksconf [data-ksact=unlock]').click(); pg.wait_for_timeout(1200)
         check(pg.evaluate('TengelWallet.total()') == 5000 and pg.evaluate("TengelWallet.unlocked('theme:sunset')") and pg.evaluate("document.documentElement.dataset.ks") == 'sunset' and pg.evaluate("TengelKisekae.current()") == 'sunset' and pg.evaluate("TengelKisekae.loaded()")
               and ks.locator('.kst.on').get_attribute('data-ks') == 'sunset' and ks.locator('.kst[data-ks=sunset] .kslock').count() == 0 and ks.locator('.kst[data-ks=sunset] .ksbadge').inner_text() == '使用中' and '壁紙：1/26枚' in ks.inner_text() and pg.evaluate("localStorage.getItem('tengel.kisekae')") == 'sunset',
-              f'解放する → 10,500P 使って（15,500 → 5,000P）夕焼けに着せ替わる（台帳 unlock-theme:sunset・使用中・1/26枚（ポイントの 16枚＋壁紙パックの 10枚）・端末に覚える）')
+              f'解放する → 10,500P使って（15,500 → 5,000P）夕焼けに着せ替わる（台帳 unlock-theme:sunset・使用中・1/26枚（ポイントの16枚＋壁紙パックの10枚）・端末に覚える）')
         check(pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(255, 243, 234)' and 'Zen Kaku Gothic New' in pg.evaluate("getComputedStyle(document.body).fontFamily") and 'Kaisei Opti' in pg.evaluate("getComputedStyle(document.querySelector('.brand h1')).fontFamily")
               and pg.evaluate("getComputedStyle(document.querySelector('.tabbar button[aria-selected=true]')).backgroundColor") == 'rgba(255, 154, 92, 0.16)',
               '夕焼けの色と字：背景・本文（Zen Kaku Gothic New）・見出し（Kaisei Opti）・タブ')
@@ -1378,7 +1378,7 @@ try:
         pg.screenshot(path=os.path.join(W, 't4', 'native_kisekae_board.png'), full_page=False)
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
         pg.evaluate("(s) => TengelFx.show(s)", spec([8, 5, 2])); pg.wait_for_timeout(300)
-        check(fk.locator(f'.ov.big .pbox.pz .push.ss {FACE}').count() >= 1 and fk.locator('.push.big').count() == 0 and pg.evaluate('TengelFx.current()')['theme'] == 'sunset' and pg.evaluate('TengelFx.current()')['pz'] == 1.2 and fk.locator('.ov.big .spk').count() == 1, 'デカ的中の PUSH も 夕焼けの PUSH（1.2倍・まわりは デカ的中の きらめき・第4.60版）')
+        check(fk.locator(f'.ov.big .pbox.pz .push.ss {FACE}').count() >= 1 and fk.locator('.push.big').count() == 0 and pg.evaluate('TengelFx.current()')['theme'] == 'sunset' and pg.evaluate('TengelFx.current()')['pz'] == 1.2 and fk.locator('.ov.big .spk').count() == 1, 'デカ的中のPUSH も 夕焼けの PUSH（1.2倍・まわりは デカ的中の きらめき・第4.60版）')
         fk.locator('.push').click(force=True); pg.wait_for_timeout(800)
         check('t-sunset' in fk.locator('.rb').get_attribute('class') and fk.locator('.rb.big .bh').text_content() == 'デカ的中!!', 'デカ的中のボードは夕焼け')
         pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(200)
@@ -1394,18 +1394,18 @@ try:
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
         wm = pg.locator('#setMission')
         check('壁紙のミッション' in wm.inner_text() and '今 8枚' in wm.inner_text() and '壁紙を5枚あつめる' in wm.inner_text() and '壁紙を10枚あつめる' in wm.inner_text() and '壁紙を15枚あつめる' in wm.inner_text() and '壁紙を16枚あつめる' not in wm.inner_text() and '壁紙を8枚あつめる' not in wm.inner_text() and '壁紙を25枚あつめる' not in wm.inner_text()
-              and wm.locator('[data-pt=claim][data-id="mission-wall-silver"]').count() == 1 and wm.locator('[data-pt=claim][data-id="mission-wall-golden"]').count() == 0 and 'あと 2枚（8/10）' in wm.inner_text() and 'あと 7枚（8/15）' in wm.inner_text(),
+              and wm.locator('[data-pt=claim][data-id="mission-wall-silver"]').count() == 1 and wm.locator('[data-pt=claim][data-id="mission-wall-golden"]').count() == 0 and 'あと2枚（8/10）' in wm.inner_text() and 'あと7枚（8/15）' in wm.inner_text(),
               'ミッションに「壁紙のミッション」：5枚（シルバー帯）で「受け取る」・10枚（ゴールド帯）は あと2枚・15枚（マスター帯）は あと7枚')
         check(wm.locator('.msrow[data-mid^="mission-wallp-"]').count() == 8 and wm.locator('.msrow[data-mid="mission-wallp-29"]').count() == 1 and wm.locator('.msrow[data-mid="mission-wallp-30"]').count() == 0 and wm.locator('.msrow[data-mid="mission-wallp-35"]').count() == 0 and wm.locator('.msrow[data-mid="mission-wallp-40"]').count() == 0
-              and '壁紙 29枚解放' in wm.inner_text() and '壁紙 30枚解放' not in wm.inner_text() and '壁紙 35枚解放' not in wm.inner_text() and '壁紙 40枚解放' not in wm.inner_text(), '第4.147版・第4.160版：壁紙の 枚数の ミッションは 29枚まで（8こ：最後は 30 → 29枚・35枚・40枚の 行は ない）')
+              and '壁紙 29枚解放' in wm.inner_text() and '壁紙 30枚解放' not in wm.inner_text() and '壁紙 35枚解放' not in wm.inner_text() and '壁紙 40枚解放' not in wm.inner_text(), '第4.147版・第4.160版：壁紙の枚数の ミッションは29枚まで（8こ：最後は 30 → 29枚・35枚・40枚の 行は ない）')
         check(pg.evaluate("() => { const b = document.querySelector('#msBtn'); return b.classList.contains('hot') && b.querySelector('.mbd').innerText === '3'; }") and wm.locator('[data-pt=claim][data-id="mission-wallp-3"]').count() == 1 and wm.locator('[data-pt=claim][data-id="mission-wallp-6"]').count() == 1 and wm.locator('[data-pt=claim][data-id="mission-wallp-9"]').count() == 0,
               '上の「ミッション」にも 受け取れる 3 の印（シルバー帯・第4.114版の 壁紙 3枚と 6枚）')
         wm.locator('[data-pt=claim][data-id="mission-wall-silver"]').click(); pg.wait_for_timeout(700)
         check(pg.evaluate("TengelWallet.unlocked('theme:silver')") and pg.evaluate("TengelKisekae.usable('silver')") and pg.evaluate("TengelKisekae.count()") == 8 and pg.evaluate('TengelWallet.total()') == 5000 and wm.locator('[data-pt=claim]').count() == 3 and wm.locator('[data-pt=claim][data-id="mission-wall-golden"]').count() == 0 and 'シルバー帯の壁紙を受け取ったよ' in pg.locator('#toast').inner_text()
               and pg.evaluate("TengelWallet.events().some(e => e.id === 'mission-wall-silver' && e.kind === 'mission' && e.amount === 0)"),
-              '受け取る → シルバー帯が使える（0P・枚数は8のまま・残りは 第4.114版の 枚数の ミッション 3つ（帯の 1枚で 9枚に））')
+              '受け取る → シルバー帯が使える（0P・枚数は8のまま・残りは 第4.114版の 枚数の ミッション 3つ（帯の1枚で 9枚に））')
         # 第4.114版：壁紙の 枚数の ミッション（帯も 数える：8 ＋ シルバー 1 ＝ 9枚 → 3・6・9 が 受け取れる）
-        check(wm.locator('[data-pt=claim][data-id="mission-wallp-9"]').count() == 1 and '今 9枚' in wm.inner_text(), '帯の 1枚も 枚数に 数える → 9枚で「壁紙 9枚解放」も 受け取れる')
+        check(wm.locator('[data-pt=claim][data-id="mission-wallp-9"]').count() == 1 and '今 9枚' in wm.inner_text(), '帯の1枚も 枚数に 数える → 9枚で「壁紙 9枚解放」も 受け取れる')
         for mid, add in (('mission-wallp-3', 800), ('mission-wallp-6', 1200), ('mission-wallp-9', 1500)):
             t0 = pg.evaluate('TengelWallet.total()'); f0 = pg.evaluate('TengelWallet.balance().free')
             wm.locator(f'[data-pt=claim][data-id="{mid}"]').click(); pg.wait_for_timeout(700)
@@ -1447,7 +1447,7 @@ try:
         pg.wait_for_timeout(2600)
         bko = json.loads(store['backup']).get('oshi') or []
         check(osv['n'] == 1 and osv['max'] == 25 and osv['ped'] == 14 and osv['saved']['v'] == 1 and store['writes'] > n_o and len(bko) == 1 and bko[0]['name'] == 'はなまるスター' and bko[0]['ped'][13] == 'けっとう14' and bko[0]['memo'] == '先行が とくい\n左回り',
-              f'推し馬を 登録 → アプリの 中の 自動バックアップにも 入る（{[o["name"] for o in bko]}・親と 先祖 {len(bko[0]["ped"]) if bko else 0}頭・備考も）')
+              f'推し馬を登録 → アプリの 中の 自動バックアップにも入る（{[o["name"] for o in bko]}・親と 先祖 {len(bko[0]["ped"]) if bko else 0}頭・備考も）')
         # ---- バックアップを保存（共有シート） ----
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(300)
         pg.evaluate('window.__bridge = []')
@@ -1456,7 +1456,7 @@ try:
         check(len(sh) == 1 and sh[0]['payload']['name'].startswith('テンゲル記録_') and sh[0]['payload']['name'].endswith('.json'), 'バックアップを保存 → 共有シートにファイルを渡す')
         shared = json.loads(sh[0]['payload']['text']) if sh else {}
         check(len(shared.get('bets', [])) == 3 and 'sk-ant' not in sh[0]['payload']['text'] and 'wallet' not in shared, 'ファイルの中身（記録3件・APIキーなし・ポイントの台帳は入れない）')
-        check(len(shared.get('oshi', [])) == 1 and shared['oshi'][0]['name'] == 'はなまるスター' and shared['oshi'][0]['id'] == 'o1', '書き出す バックアップの ファイルにも 推し馬が 入る（第4.165版）')
+        check(len(shared.get('oshi', [])) == 1 and shared['oshi'][0]['name'] == 'はなまるスター' and shared['oshi'][0]['id'] == 'o1', '書き出す バックアップの ファイルにも 推し馬が入る（第4.165版）')
         check('wallet' in json.loads(store['backup']) and json.loads(store['backup'])['wallet']['events'], 'アプリの中の自動バックアップにはポイントの台帳が入る')
         check('記録3件' in pg.locator('#pwaBkInfo').inner_text() and pg.locator('#sbLast').inner_text() != 'まだしてないよ', f'保存したらお知らせ・最後のバックアップ（{pg.locator("#pwaBkInfo").inner_text()}）')
         pg.evaluate('window.__shareCancel = true; window.__bridge = []; document.querySelector("#pwaBkInfo").textContent = ""')
@@ -1491,12 +1491,12 @@ try:
         pg.wait_for_timeout(2200)
         check(store['backup'] == before, '聞いている間は自動バックアップを書かない（前の記録を守る）')
         box.locator('[data-nr=yes]').click(); pg.wait_for_timeout(1200); rs_toast = pg.locator('#toast').inner_text()
-        check(pg.locator('#nativeRestore').count() == 0 and pg.evaluate('TengelLocal.mem.bets.size') == 3 and '記録3件を戻したよ' in pg.locator('#toast').inner_text() and 'ポイント（8,500P）も戻したよ' in pg.locator('#toast').inner_text() and pg.evaluate('TengelWallet.total()') == 8500, '「記録を戻す」→ 記録とポイントの台帳が戻る（着せ替えで 4,500P 使って、第4.114版の 枚数の ミッションで 3,500P もらった 後）')
+        check(pg.locator('#nativeRestore').count() == 0 and pg.evaluate('TengelLocal.mem.bets.size') == 3 and '記録3件を戻したよ' in pg.locator('#toast').inner_text() and 'ポイント（8,500P）も戻したよ' in pg.locator('#toast').inner_text() and pg.evaluate('TengelWallet.total()') == 8500, '「記録を戻す」→ 記録とポイントの台帳が戻る（着せ替えで 4,500P使って、第4.114版の 枚数の ミッションで3,500Pもらった 後）')
         pg.wait_for_timeout(800)
         check(len(json.loads(store['backup'])['bets']) == 3 and json.loads(store['backup'])['wallet']['events'], '戻したあとも自動バックアップに記録と台帳')
         ors = pg.evaluate("() => { const l = TCOshi.load(); return { n: l.length, name: l[0] && l[0].name, ped: l[0] && l[0].ped.length, memo: l[0] && l[0].memo, again: TCOshi.merge(l), n2: TCOshi.load().length }; }")
         check('推し馬1頭も戻したよ' in rs_toast and ors == {'n': 1, 'name': 'はなまるスター', 'ped': 14, 'memo': '先行が とくい\n左回り', 'again': 0, 'n2': 1} and len(json.loads(store['backup']).get('oshi') or []) == 1,
-              f'「記録を戻す」で 推し馬も 戻る（お知らせ「推し馬1頭も戻したよ」・{ors["name"]}・もう いる 馬は 足さない {ors["again"]}）・戻した 後の 自動バックアップにも 入る')
+              f'「記録を戻す」で 推し馬も 戻る（お知らせ「推し馬1頭も戻したよ」・{ors["name"]}・もう いる 馬は 足さない {ors["again"]}）・戻した 後の 自動バックアップにも入る')
         # ---- もう一度消えた → 「戻さない」 ----
         pg.evaluate("new Promise(r => { const q = indexedDB.deleteDatabase('tengel3'); q.onsuccess = q.onerror = q.onblocked = () => r(); })")
         pg.reload(); pg.wait_for_timeout(800); gate(pg); pg.wait_for_timeout(900)
@@ -1506,7 +1506,7 @@ try:
         pg.reload(); pg.wait_for_timeout(800); gate(pg); pg.wait_for_timeout(900)
         check(pg.locator('#nativeRestore').count() == 0, 'もう聞かない')
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
-        check(pg.evaluate('TengelWallet.total()') == 0 and '受け取り済みだよ' in pg.locator('#setPoints').inner_text(), '戻さなかったので 0P・初めてのプレゼントは受け取り済みの案内')
+        check(pg.evaluate('TengelWallet.total()') == 0 and '受け取り済みだよ' in pg.locator('#setPoints').inner_text(), '戻さなかったので0P・初めてのプレゼントは受け取り済みの案内')
         check(pg.locator('#setAbout #abGate').count() == 1 and '競馬の注意' in pg.locator('#setAbout #abGate').inner_text(), '「このアプリについて」にも、初めの文（競馬の注意など）')
         # ---- Web版（ブラウザ）は今までどおり ----
         ctx2 = b.new_context(viewport={'width': 390, 'height': 844}, locale='ja-JP')
@@ -1545,12 +1545,12 @@ try:
         p4 = ctx4.new_page(); p4.on('pageerror', lambda e: errs.append('IPAD ' + str(e)))
         p4.goto(APPURL); p4.wait_for_timeout(1200); gate(p4); p4.wait_for_timeout(400)
         ip = p4.evaluate("(() => { const r = document.querySelector('header.top').getBoundingClientRect(); return { top: r.top, ti2: document.documentElement.style.getPropertyValue('--top-inset2'), pill: !!document.querySelector('#ptsPill') }; })()")
-        check(ip['ti2'] == '24px' and abs(ip['top'] - 24) < 1 and ip['pill'], f'iPad の 幅（820px）で 上の あきが 0 なら 24px あけて、上の帯が 時計と 重ならない（{ip}）')
+        check(ip['ti2'] == '24px' and abs(ip['top'] - 24) < 1 and ip['pill'], f'iPad の 幅（820px）で 上の あきが 0 なら24px あけて、上の帯が 時計と 重ならない（{ip}）')
         p4.evaluate("document.querySelector('#ptsPill').click()"); p4.wait_for_timeout(500)
         # 第4.242版：使える ポイントが 2,500P より 少ない ときは 札 → ポイントの お知らせ（いちばん 下の「ポイントの 詳細・履歴」→ ポイントの 窓）
         low4 = p4.evaluate("TengelWallet.avail() < TengelWallet.LOW"); n4 = p4.locator('#ptNote').count() == 1
         if low4 and n4: p4.locator('#ptNote [data-pn=pts]').click(); p4.wait_for_timeout(500)
-        check(p4.locator('#ptOv').count() == 1 and p4.locator('#ptOv #ptBuy [data-pt=buy]').count() == 4 and (n4 if low4 else True), f'所有ポイントを 押すと ポイントの窓（第4.84版：iPad でも・2,500P より 少ない ときは お知らせ から：{low4}）')
+        check(p4.locator('#ptOv').count() == 1 and p4.locator('#ptOv #ptBuy [data-pt=buy]').count() == 4 and (n4 if low4 else True), f'所有ポイントを 押すとポイントの窓（第4.84版：iPad でも・2,500Pより少ないときは お知らせ から：{low4}）')
         p4.evaluate("TengelWallet.closePoints()"); p4.wait_for_timeout(200)
         ctx4.close()
         # ---- 第4.91版：結果ボードカスタム（買い切り 2,200円・非消耗型）：設定の カード → ためす（▶ 見る）→ 買う → 読み込みで 番号の 順に 解放 → 選ぶ → 結果の ボードに つく ----
@@ -1597,13 +1597,13 @@ try:
               and bi['secs'] == ['hit:8:的中ボード（8種）', 'miss:5:ハズレボード（5種）']
               and bi['names'] == PIC_NAMES6[:7] + ['ボードを持つ馬'] + PIC_NAMES6[7:] + ['ボードを持つ馬'] and not (set(GONE6) & set(bi['names'])) and not bi['slots'] and not bi['picks'] and bi['pics'] == 11 and ((bi['thumbs'] == 10 and bi['bad'] == 1) if BCP_ON else bi['bad'] == 11)
               and p6.locator('#setBoard .bct[data-bc=ring], #setBoard .bct[data-bc=climb], #setBoard .bct[data-bc=cover], #setBoard [data-id=ring], #setBoard [data-id=climb], #setBoard [data-id=cover]').count() == 0,
-              f'第4.214版：設定の「結果ボードカスタム」は 着せ替えの 下・12こ（1〜11 は まさちゃんの 絵の ボード・12「ボードを持つ馬」・🔒）・消した 3こ（結果ボードを廻る・出世馬結果ボード・隠蔽作戦）は ない・¥1,500で買う（第4.114版）・お得パック ¥2,200で買う・購入を復元・▶ 見る・'
-              f'絵の ボードの 見本（たて 3:4 の 絵・読めない とき 名前だけ）（{bi and {k: bi[k] for k in ("after", "tiles", "locks", "prep", "buy", "see", "fit", "names", "pics", "bad", "thumbs")}}）')
+              f'第4.214版：設定の「結果ボードカスタム」は 着せ替えの 下・12こ（1〜11は まさちゃんの 絵のボード・12「ボードを持つ馬」・🔒）・消した 3こ（結果ボードを廻る・出世馬結果ボード・隠蔽作戦）は ない・¥1,500で買う（第4.114版）・お得パック ¥2,200で買う・購入を復元・▶ 見る・'
+              f'絵のボードの 見本（たて 3:4 の絵・読めないとき 名前だけ）（{bi and {k: bi[k] for k in ("after", "tiles", "locks", "prep", "buy", "see", "fit", "names", "pics", "bad", "thumbs")}}）')
         p6.locator('#setBoard .bct[data-bc=toast] .bcn').click(); p6.wait_for_timeout(300)
         t_prep = p6.locator('#toast').inner_text()
         p6.locator('#setBoard .bct[data-bc=carry][data-sec=miss] .bcn').click(); p6.wait_for_timeout(300)
         t_carry = p6.locator('#toast').inner_text()
-        check('買うと' in t_prep and '「馬達の祝杯」は 6レース' in t_prep and '買うと' in t_carry and '72レース' in t_carry, f'買う 前に タイルを 押す → 案内（「馬達の祝杯」は 6レース・「ボードを持つ馬」は 72レース）（{t_prep}・{t_carry}）')
+        check('買うと' in t_prep and '「馬達の祝杯」は6レース' in t_prep and '買うと' in t_carry and '72レース' in t_carry, f'買う前に タイルを 押す → 案内（「馬達の祝杯」は 6レース・「ボードを持つ馬」は72レース）（{t_prep}・{t_carry}）')
         # 第4.121版：絵の ボードの「▶ 見る」：押す たびに つぎの 段（的中＝1〜4連勝・ハズレ＝1〜4回目。第4.214版：7段 あった 出世馬は 消した）。絵が 読める（.bcpic）・読めない（pen）→ いつもの ボード
         SEEP = "() => { const hb = document.querySelector('#fxOv .hb'), c = TengelFx.current(); return hb && c ? [hb.dataset.bcx || '', hb.dataset.bcp || '', c.kind, hb.classList.contains('bcpic')] : null; }"
         def see_all(iid, n):
@@ -1619,7 +1619,7 @@ try:
         if not BCP_ON:
             exp_r, exp_m = [[(x[:2] + ['', x[3], False]) if isinstance(x, list) else x for x in e] for e in (exp_r, exp_m)]
         check(sr6 == exp_r and sm6 == exp_m and sp6 == [['▶ 見る（1回目）', 'pen', '', 'miss', False], '▶ 見る（2回目）'],
-              f'第4.121版：絵の ボードの「▶ 見る」は 押す たびに 次の 段（1〜4連勝〜・ハズレ 1〜4回目〜）・絵が 読めない とき（pen）は いつもの ボード（{sr6}・{sm6[-2:]}・{sp6}）')
+              f'第4.121版：絵のボードの「▶ 見る」は押すたびに次の 段（1〜4連勝〜・ハズレ 1〜4回目〜）・絵が 読めないとき（pen）は いつものボード（{sr6}・{sm6[-2:]}・{sp6}）')
         # 第4.125版：さいごの「ボードを持つ馬」（第4.214版：12）は 的中ボード・ハズレボードの 両方に 出る → その 一覧の 結果で ためす（見本の 絵も その 結果）
         p6.locator('#setBoard .bct[data-sec=hit] [data-bcact=see][data-id=carry]').click(); p6.wait_for_timeout(1600)
         sv1 = p6.evaluate(SEE6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
@@ -1630,19 +1630,19 @@ try:
         sv3 = p6.evaluate(SEE6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         thh = p6.evaluate("[...document.querySelectorAll('#setBoard .bct[data-bc=carry] .bcfake .fh')].map(e => e.innerText)")
         check(sv1 == {'bcx': 'carry', 'kind': 'hit', 'phase': 'reveal'} and sv2 == {'bcx': 'carry', 'kind': 'miss', 'phase': 'reveal'} and sv3 == sv2 and lab == '▶ 見る' and thh == ['的中！', 'ハズレ'],
-              f'買う 前でも「▶ 見る」で 試せる（PUSH なしで すぐ 結果の ボード）・「ボードを持つ馬」は 的中ボードの 所では 的中・ハズレボードの 所では ハズレ（見本の 絵も）（{sv1}・{sv2}・{lab}・{thh}）')
+              f'買う 前でも「▶ 見る」で 試せる（PUSH なしで すぐ 結果のボード）・「ボードを持つ馬」は 的中ボードの 所では 的中・ハズレボードの 所では ハズレ（見本の 絵も）（{sv1}・{sv2}・{lab}・{thh}）')
         # 買う（App内課金の かわり）→ 台帳に tx-7001（0P）→ 終わらせる（finish）
         p6.evaluate("window.__iap.buy['jp.tengel.app.boardcustom'] = () => ({ ok: true, state: 'ok', tx: { id: '7001', originalId: 'o7001', product: 'jp.tengel.app.boardcustom', kind: 'unlock', date: new Date().toISOString(), revoked: false } }); window.__bridge = []; 0")
         p6.locator('#setBoard [data-bcact=buy]').click(); p6.wait_for_timeout(900)
         fin6 = [x for x in p6.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload']['op'] == 'finish']
         bi = p6.evaluate(BCI)
         check(p6.evaluate("TengelWallet.board.info().owned") and p6.evaluate('TengelWallet.total()') == 8000 and len(fin6) == 1 and fin6[0]['payload']['id'] == '7001' and '買ったよ' in p6.locator('#toast').inner_text() and not bi['buy'] and not bi['bun'] and not p6.evaluate("TengelWallet.bundle.offer()") and p6.locator('#setKisekae .kspk [data-ksact=bundle]').count() == 0
-              and '解放 0/12' in bi['prog'] and '次の「馬達の祝杯」まで あと 6レース' in bi['prog'] and bi['slots'] == ['hit:なし（いつもの ボード）', 'miss:なし（いつもの ボード）'] and not bi['picks'],
-              f'¥1,500で買う → 持って いる（ポイントは 8,000P の まま）・取引を 終わらせる・カードは 進み具合（解放 0/12・次の「馬達の祝杯」まで あと 6レース）と 的中の とき／ハズレの とき（どちらも なし）・お得パックは 2つの 買う 所から 消える（{bi["prog"]!r}・{bi["slots"]}）')
+              and '解放 0/12' in bi['prog'] and '次の「馬達の祝杯」まであと6レース' in bi['prog'] and bi['slots'] == ['hit:なし（いつものボード）', 'miss:なし（いつものボード）'] and not bi['picks'],
+              f'¥1,500で買う → 持っている（ポイントは8,000Pのまま）・取引を 終わらせる・カードは 進み具合（解放 0/12・次の「馬達の祝杯」まであと6レース）と 的中のとき／ハズレの とき（どちらも なし）・お得パックは 2つの 買う 所から消える（{bi["prog"]!r}・{bi["slots"]}）')
         RD = "(r) => TengelWallet.readCharge({ form: { date: '2026-10-20', venue: '大井', r: r }, ocr: {} })"
         for r in range(1, 6): p6.evaluate(RD, r)
         p6.wait_for_timeout(200)
-        check(p6.evaluate("TengelWallet.board.info().reads") == 5 and p6.evaluate("TengelWallet.board.info().n") == 0 and p6.locator('#bcNote').count() == 0, '5レース 読み込む → まだ 解放 なし')
+        check(p6.evaluate("TengelWallet.board.info().reads") == 5 and p6.evaluate("TengelWallet.board.info().n") == 0 and p6.locator('#bcNote').count() == 0, '5レース読み込む → まだ解放 なし')
         # 結果の ボード：まだ 何も 選んで いない ときは 飾りなし（「とじる」の 場所の もと）
         SPEC6 = {'r': 9, 'n': 14, 'rows': [{'t': '3連単', 'state': '不的中', 'hits': [], 'n': 18}, {'t': '馬単', 'state': '的中', 'hits': [[6, 2]], 'n': 9}], 'ranks': {str(i): i for i in range(1, 15)}}
         MISS6 = {'r': 9, 'n': 14, 'rows': [{'t': '3連単', 'state': '不的中', 'hits': [], 'n': 18}, {'t': '馬単', 'state': '不的中', 'hits': [], 'n': 9}], 'ranks': {str(i): i for i in range(1, 15)}}
@@ -1651,53 +1651,53 @@ try:
         p6.evaluate(SHOW6, ['hit', SPEC6]); p6.wait_for_timeout(2600)
         h0 = p6.evaluate(HB6)
         p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
-        check(h0 and h0['bcx'] == '' and h0['parts'] == 0 and not h0['inHb'], f'まだ 選んで いない → 結果の ボードは いつもの 形（{h0}）')
+        check(h0 and h0['bcx'] == '' and h0['parts'] == 0 and not h0['inHb'], f'まだ 選んでいない → 結果のボードは いつもの 形（{h0}）')
         # 第4.168版（まさちゃん 2026/11/14 01:26「マザーボード解放の時に、文字がおかしくなる時がある」）：同じ 所に 出る お知らせ 2つ（結果ボードの 解放 #bcNote・壁紙パックの 解放 #ksNote）は 上下に ならべる
         #   （前は 同じ レースで 両方 解放されると 字が 重なった）。ここは 壁紙パックの お知らせが 先に 出て いる 形（にせもの）で、結果ボードの お知らせが その 下に 出るかを 見る
         p6.evaluate("() => { const d = document.createElement('div'); d.id = 'ksNote'; d.style.cssText = 'position:fixed;left:50%;top:14px;width:240px;height:52px;transform:translateX(-50%)'; document.body.appendChild(d); }")
         rr = p6.evaluate(RD, 6); p6.wait_for_timeout(500)
         st6 = p6.evaluate("() => { const k = document.getElementById('ksNote'), b = document.getElementById('bcNote'); if (!k || !b) return null; const a = k.getBoundingClientRect(), c = b.getBoundingClientRect(); k.remove(); return [a.bottom, c.top, b.style.top]; }")
-        check(st6 is not None and st6[1] >= st6[0] + 6 and st6[2] == '74px', f'第4.168版：壁紙パックの お知らせが 出て いる ときは、結果ボードの お知らせは その 下（{st6}）＝字が 重ならない')
+        check(st6 is not None and st6[1] >= st6[0] + 6 and st6[2] == '74px', f'第4.168版：壁紙パックの お知らせが 出ている ときは、結果ボードの お知らせは その 下（{st6}）＝字が 重ならない')
         bi = p6.evaluate(BCI)
         check(rr['charged'] and p6.evaluate(BSEL) == ['toast', '', 1, 'toast', ''] and p6.locator('#bcNote').count() == 1 and '馬達の祝杯' in p6.locator('#bcNote').inner_text() and bi['locks'] == 12 and '解放 1/12' in bi['prog'] and bi['on'] == ['toast']
-              and bi['slots'] == ['hit:馬達の祝杯', 'miss:なし（いつもの ボード）'] and bi['picks'] == ['toast:hit:true'],
-              f'第4.121版：6レース目 → 1「馬達の祝杯」（第4.214版）が 解放：お知らせ・まだ 選んで いない 的中の とき に そのまま 使う（ハズレの とき には つかない）（{bi["prog"]!r}・{bi["slots"]}・{bi["picks"]}）')
+              and bi['slots'] == ['hit:馬達の祝杯', 'miss:なし（いつものボード）'] and bi['picks'] == ['toast:hit:true'],
+              f'第4.121版：6レース目 → 1「馬達の祝杯」（第4.214版）が 解放：お知らせ・まだ 選んでいない 的中のとき にそのまま 使う（ハズレの とき には つかない）（{bi["prog"]!r}・{bi["slots"]}・{bi["picks"]}）')
         rr = p6.evaluate(RD, 6)
-        check(not rr['charged'] and p6.evaluate("TengelWallet.board.info().reads") == 6 and p6.evaluate('TengelWallet.total()') == 2000, '同じ レースの 読み直し（0P）は 数えない（6レース 読んで 8,000 − 1,000×6 ＝ 2,000P：第4.261版）')
-        # 解放の 順番：66レース（11こ：1〜11 の 絵の ボード）→ 12「ボードを持つ馬」は あと 6レース → 72レース目で 解放（第4.214版。前は 84レースで 14こ・90レース目）
+        check(not rr['charged'] and p6.evaluate("TengelWallet.board.info().reads") == 6 and p6.evaluate('TengelWallet.total()') == 2000, '同じレースの読み直し（0P）は 数えない（6レース 読んで 8,000 − 1,000×6 ＝ 2,000P：第4.261版）')
+        # 解放の 順番：66レース（11こ：1〜11 の 絵の ボード）→ 12「ボードを持つ馬」は あと6レース → 72レース目で 解放（第4.214版。前は 84レースで 14こ・90レース目）
         p6.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); w.board.reads = 66; w.events.push({ id: 'gift-test6', kind: 'gift', bucket: 'free', amount: 20000, at: new Date().toISOString(), what: 'テスト' }); await TengelLocal.putMeta(w); })()""")
         reopen6()
         p6.click('.tabbar button[data-tab=set]'); p6.wait_for_timeout(500)
         p6.locator('#setBoard .bct[data-bc=carry][data-sec=hit] .bcn').click(); p6.wait_for_timeout(300)
         bi = p6.evaluate(BCI)
         pk11 = ['toast:hit:true'] + [f'{x}:hit:false' for x in ('race', 'snap', 'seal', 'cup', 'hoist', 'bloom')] + [f'{x}:miss:false' for x in ('rain', 'next', 'wait', 'pen')]
-        check(p6.evaluate(BSEL) == ['toast', '', 11, 'toast', ''] and 'あと 6レース' in p6.locator('#toast').inner_text() and bi['locks'] == 2 and '次の「ボードを持つ馬」まで あと 6レース' in bi['prog'] and bi['picks'] == pk11,
-              f'66レース → 11個 解放（1〜7 は 的中の ボタン・8〜11 は ハズレの ボタン）・12「ボードを持つ馬」は あと 6レース（{p6.locator("#toast").inner_text()}・{bi["prog"]!r}・{bi["picks"]}）')
+        check(p6.evaluate(BSEL) == ['toast', '', 11, 'toast', ''] and 'あと6レース' in p6.locator('#toast').inner_text() and bi['locks'] == 2 and '次の「ボードを持つ馬」まであと6レース' in bi['prog'] and bi['picks'] == pk11,
+              f'66レース → 11個解放（1〜7 は 的中の ボタン・8〜11は ハズレの ボタン）・12「ボードを持つ馬」はあと6レース（{p6.locator("#toast").inner_text()}・{bi["prog"]!r}・{bi["picks"]}）')
         for r in range(7, 12): p6.evaluate(RD, r)
         p6.wait_for_timeout(200)
         check(p6.evaluate("TengelWallet.board.info().n") == 11 and p6.locator('#bcNote').count() == 0, '71レース → まだ（お知らせも なし）')
         p6.evaluate(RD, 12); p6.wait_for_timeout(600)
         bi = p6.evaluate(BCI)
         check(p6.evaluate(BSEL) == ['toast', 'carry', 12, 'toast', 'carry'] and p6.locator('#bcNote').count() == 1 and 'ボードを持つ馬' in p6.locator('#bcNote').inner_text() and bi['on'] == ['toast', 'carry'] and bi['news'] >= 1
-              and bi['slots'] == ['hit:馬達の祝杯', 'miss:ボードを持つ馬'] and bi['picks'] == pk11[:7] + ['carry:hit:false'] + pk11[7:] + ['carry:miss:true'] and '解放 12/12' in bi['prog'] and '全部 解放したよ' in bi['prog'],
-              f'72レース目 → 12「ボードを持つ馬」が 解放（画面の 上に お知らせ・まだ 選んで いない ハズレの とき に そのまま 使う・的中の とき は「馬達の祝杯」の まま）（{bi["slots"]}・{bi["picks"][-2:]}）')
+              and bi['slots'] == ['hit:馬達の祝杯', 'miss:ボードを持つ馬'] and bi['picks'] == pk11[:7] + ['carry:hit:false'] + pk11[7:] + ['carry:miss:true'] and '解放 12/12' in bi['prog'] and '全部解放したよ' in bi['prog'],
+              f'72レース目 → 12「ボードを持つ馬」が解放（画面の 上に お知らせ・まだ 選んでいない ハズレの とき にそのまま 使う・的中のとき は「馬達の祝杯」の まま）（{bi["slots"]}・{bi["picks"][-2:]}）')
         p6.evaluate("TengelWallet.board.select('carry', 'hit')"); p6.wait_for_timeout(300)
-        check(p6.evaluate(BSEL) == ['carry', 'carry', 12, 'carry', 'carry'], '的中の とき にも「ボードを持つ馬」を 選ぶ（ここから 下は 前の 版と 同じ 試し）')
+        check(p6.evaluate(BSEL) == ['carry', 'carry', 12, 'carry', 'carry'], '的中のとき にも「ボードを持つ馬」を 選ぶ（ここから 下は 前の 版と同じ 試し）')
         # 結果の ボードに つく：的中の 所は 的中・デカ的中（ハズレ いがい）・ハズレの 所は ハズレ。「とじる」は 動かない
         p6.evaluate(SHOW6, ['hit', SPEC6]); p6.wait_for_timeout(2600); h1 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         p6.evaluate(SHOW6, ['big', SPEC6]); p6.wait_for_timeout(3600); h3 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         p6.evaluate(SHOW6, ['miss', MISS6]); p6.wait_for_timeout(1800); h2 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         check(h1 and h1['bcx'] == 'carry' and 'bcgo' in h1['cls'] and h3 and h3['bcx'] == 'carry' and h2 and h2['bcx'] == 'carry' and h1['close'] == h0['close'] and not h1['inHb'],
-              f'結果の ボード：的中・デカ的中・ハズレに「ボードを持つ馬」・「閉じる」の 場所は 同じ（ボードの 外）（{h1 and h1["bcx"]}・{h3 and h3["bcx"]}・{h2 and h2["bcx"]}）')
+              f'結果のボード：的中・デカ的中・ハズレに「ボードを持つ馬」・「閉じる」の 場所は 同じ（ボードの 外）（{h1 and h1["bcx"]}・{h3 and h3["bcx"]}・{h2 and h2["bcx"]}）')
         # ハズレの とき →「なし」（カードの ボタン）：ハズレには つかない・的中には つく
         p6.locator('#setBoard [data-bcact=none][data-slot=miss]').click(); p6.wait_for_timeout(400)
         tn = p6.locator('#toast').inner_text()
         p6.evaluate(SHOW6, ['hit', SPEC6]); p6.wait_for_timeout(2600); h1 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         p6.evaluate(SHOW6, ['miss', MISS6]); p6.wait_for_timeout(1800); h2 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         bi = p6.evaluate(BCI)
-        check(p6.evaluate(BSEL) == ['carry', 'none', 12, 'carry', ''] and 'ハズレの ときは いつもの ボード' in tn and h1['bcx'] == 'carry' and h2['bcx'] == ''
-              and bi['slots'] == ['hit:ボードを持つ馬', 'miss:なし（いつもの ボード）'] and [x for x in bi['picks'] if x.startswith('carry:')] == ['carry:hit:true', 'carry:miss:false'],
-              f'ハズレの とき →「なし」：ハズレの ボードは いつもの 形・的中は そのまま（別々）（{tn}・{bi["slots"]}）')
+        check(p6.evaluate(BSEL) == ['carry', 'none', 12, 'carry', ''] and 'ハズレのときはいつものボード' in tn and h1['bcx'] == 'carry' and h2['bcx'] == ''
+              and bi['slots'] == ['hit:ボードを持つ馬', 'miss:なし（いつものボード）'] and [x for x in bi['picks'] if x.startswith('carry:')] == ['carry:hit:true', 'carry:miss:false'],
+              f'ハズレの とき →「なし」：ハズレのボードは いつもの 形・的中は そのまま（別々）（{tn}・{bi["slots"]}）')
         # タイルの「的中」を もう一度 押す → 的中も なし／「ハズレ」を 押す → ハズレだけ
         p6.locator('#setBoard [data-bcact=use][data-id=carry][data-slot=hit]').click(); p6.wait_for_timeout(400)
         p6.locator('#setBoard [data-bcact=use][data-id=carry][data-slot=miss]').click(); p6.wait_for_timeout(400)
@@ -1705,15 +1705,15 @@ try:
         p6.evaluate(SHOW6, ['hit', SPEC6]); p6.wait_for_timeout(2600); h1 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         p6.evaluate(SHOW6, ['miss', MISS6]); p6.wait_for_timeout(1800); h2 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         bi = p6.evaluate(BCI)
-        check(p6.evaluate(BSEL) == ['none', 'carry', 12, '', 'carry'] and 'ハズレの ときに「ボードを持つ馬」を 使うよ' in tm and h1['bcx'] == '' and h2['bcx'] == 'carry'
-              and [x for x in bi['picks'] if x.startswith('carry:')] == ['carry:hit:false', 'carry:miss:true'] and bi['on'] == ['carry'] and bi['slots'] == ['hit:なし（いつもの ボード）', 'miss:ボードを持つ馬'],
-              f'タイルの「的中」「ハズレ」：押すと その 所に 使う・もう一度 押すと なし（的中は いつもの 形・ハズレだけ「ボードを持つ馬」）（{tm}・{bi["picks"]}）')
+        check(p6.evaluate(BSEL) == ['none', 'carry', 12, '', 'carry'] and 'ハズレのときに「ボードを持つ馬」を使うよ' in tm and h1['bcx'] == '' and h2['bcx'] == 'carry'
+              and [x for x in bi['picks'] if x.startswith('carry:')] == ['carry:hit:false', 'carry:miss:true'] and bi['on'] == ['carry'] and bi['slots'] == ['hit:なし（いつものボード）', 'miss:ボードを持つ馬'],
+              f'タイルの「的中」「ハズレ」：押すとその 所に 使う・もう一度押すと なし（的中はいつもの 形・ハズレだけ「ボードを持つ馬」）（{tm}・{bi["picks"]}）')
         # 的中の とき／ハズレの とき の「▶ 見る」：選んで いる もの を その 結果の ボードで
         p6.locator('#setBoard [data-bcact=seeslot][data-slot=miss]').click(); p6.wait_for_timeout(1600); s1 = p6.evaluate(SEE6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         p6.locator('#setBoard [data-bcact=seeslot][data-slot=hit]').click(); p6.wait_for_timeout(1600); s2 = p6.evaluate(SEE6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         sk6 = [p6.evaluate("(a) => TengelWallet.board.select(a[0], a[1])", a) for a in (['prep3', 'hit'], ['orbit', 'miss'], ['carry', 'hit'], ['ring', 'hit'], ['climb', 'hit'], ['cover', 'miss'])]
         check(s1 == {'bcx': 'carry', 'kind': 'miss', 'phase': 'reveal'} and s2 == {'bcx': '', 'kind': 'hit', 'phase': 'reveal'} and sk6 == [False, False, True, False, False, False] and p6.evaluate(BSEL) == ['carry', 'carry', 12, 'carry', 'carry'],
-              f'的中の とき／ハズレの とき の「▶ 見る」は その 結果の ボードで（なし なら いつもの 形）・準備中と 消した 飾り（第4.214版の 3こも）は 選べない（{s1}・{s2}・{sk6}）')
+              f'的中のとき／ハズレの とき の「▶ 見る」は その結果のボードで（なし なら いつもの 形）・準備中と 消した 飾り（第4.214版の 3こも）は 選べない（{s1}・{s2}・{sk6}）')
         # さいごの「ボードを持つ馬」（第4.214版：12）：的中にも ハズレにも つく・頭と首・後ろ足・しっぽ・前足の 部品・「とじる」は 動かない。この テストは 絵（ios/fx_assets の bcx_hb_*.webp）を 置かないので SVG の 馬（.bchbv）
         #   第4.150版（まさちゃん 2026/11/11 02:36「結果カスタムボードの動き全部無くして！ボードを持つ馬も含めて！」）：いつも 動かない（.bcst）＝下から 出て こない（.bce-carry なし・
         #   いつもの ボードと 同じ 出方）・ぷるぷる しない・しっぽを ふらない・まばたき しない・ボードを 落としそうに ならない（bcHbSlip なし）。前は 控えめ だけ 止まった 形 だった
@@ -1733,15 +1733,15 @@ try:
         check(c1 and c1['bcx'] == 'carry' and 'bcst' in c1['cls'] and 'bce-carry' not in c1['cls'] and not c1['an'].startswith('bcECarry') and 'bcgo' in c1b['cls'] and 'bchbv' in c1b['cls'] and c1b['imgs'] == 5
               and c1b['head'] >= 1 and c1b['legs'] >= 1 and c1b['tail'] >= 1 and c2 and c2['bcx'] == 'carry' and 'bcst' in c2['cls'] and 'bcgo' in c2['cls'] and c1b['close'] == h0['close'] and c2['close'] == h0['close']
               and c3['bcx'] == 'carry' and 'bcst' in c3['cls'] and 'bce-carry' not in c3['cls'],
-              f'「ボードを持つ馬」（12）は 的中にも ハズレにも つく・頭と首・後ろ足・しっぽ（絵が ない ときは SVG の 馬）・「閉じる」は 動かない／第4.150版：いつも 止まった 形（.bcst）＝下から 出て こない（{c1 and c1["cls"]}・{c1b["cls"]}・{c3["cls"]}）')
+              f'「ボードを持つ馬」（12）は 的中にも ハズレにも つく・頭と首・後ろ足・しっぽ（絵が ないときは SVG の馬）・「閉じる」は 動かない／第4.150版：いつも 止まった 形（.bcst）＝下から 出て こない（{c1 and c1["cls"]}・{c1b["cls"]}・{c3["cls"]}）')
         check(all(x['moves'] == 0 and x['rbAn'] == 'none' for x in (c1, c1b, c1c, c2, c3)) and sl1 == 0 and c3s == 0 and c3a == 'none' and c1c['close'] == h0['close'],
-              f'第4.150版：「ボードを持つ馬」は 動かない（飾りの 部品と ボードの 板に 動きが 1つも ない：出はじめ・出おわり・その 1.8秒後・ハズレ・控えめ＝{[x["moves"] for x in (c1, c1b, c1c, c2, c3)]}）・'
+              f'第4.150版：「ボードを持つ馬」は 動かない（飾りの 部品と ボードの 板に 動きが 1つも ない：出はじめ・出おわり・その1.8秒後・ハズレ・控えめ＝{[x["moves"] for x in (c1, c1b, c1c, c2, c3)]}）・'
               f'ボードを 落としそうに ならない（{sl1}・{c3s}・{c3a}）')
         # 連続的中の 数（第4.113版）・続けて ハズレた 数（第4.121版：絵の ボードの 段）：同じ レースは 1回・的中で 連続的中 +1 と ハズレの 数 0・ハズレで ハズレの 数 +1 と 連続的中 0。
         #   返す 数は その 結果の 連続（的中 → 連続的中・ハズレ → 続けて ハズレた 数）
         sk = [p6.evaluate("(a) => TengelWallet.board.result(a[0], a[1])", a) for a in (['x1', True], ['x1', True], ['x2', True], ['x3', False], ['x4', True], ['x5', False], ['x6', False], ['x6', False], ['x7', True])]
         ski = p6.evaluate("(() => { const i = TengelWallet.board.info(); return [i.streak, i.mstreak]; })()")
-        check(sk == [1, 1, 2, 1, 1, 1, 2, 2, 1] and ski == [1, 0], f'第4.121版：連続的中の 数と 続けて ハズレた 数（的中 +1・ハズレで 0／ハズレ +1・的中で 0・同じ レースは 1回・返す 数は その 結果の 連続）（{sk}・{ski}）')
+        check(sk == [1, 1, 2, 1, 1, 1, 2, 2, 1] and ski == [1, 0], f'第4.121版：連続的中の 数と 続けてハズレた数（的中 +1・ハズレで 0／ハズレ +1・的中で 0・同じレースは 1回・返す 数は その結果の 連続）（{sk}・{ski}）')
         # 第4.121版：絵の ボードの 段は 結果の 連続の 数（spec.streak：src.html が board.result の 数を 渡す）で きまる。的中は 4連勝から 上は 4連勝・ハズレは 4回目から 上は 4回目
         #   第4.214版：7段（1・2・3・4・8・16・24連勝）の 出世馬は 消した → ここは「とじる」の 色を 持つ「馬が運ぶ結果ボード」（hoist：carry1〜4）で 見る
         #   的中エフェクト オフ（静かな ボード）・控えめ でも 同じ 絵（止まった 形）。「とじる」の 場所は 同じ（色だけ その 絵に 合わせる）。絵が 読めない（pen）→ いつもの ボード
@@ -1749,10 +1749,10 @@ try:
         BCP6 = """() => { const hb = document.querySelector('#fxOv .hb'), ov = hb && hb.parentNode, rb = hb && hb.querySelector('.rb'), bg = hb && hb.querySelector('.bcpbg'), c = document.querySelector('#fxOv .close'), r = c && c.getBoundingClientRect();
           return hb ? [hb.dataset.bcx || '', hb.dataset.bcp || '', hb.classList.contains('bcpic'), !!(ov && ov.classList.contains('bcpdone')), !!(bg && bg.naturalWidth), rb ? rb.style.transform.slice(0, 9) : '', hb.classList.contains('bcst'),
             r ? [Math.round(r.left + r.width / 2), Math.round(r.bottom)] : null, (document.getElementById('bcxDyn') || {}).textContent || '',
-            (() => { const w = hb.querySelector('.bcpw'), ch = w ? [...w.querySelectorAll('.chrw')] : [];      // 第4.129版：動く 絵の ボード
+            (() => { const w = hb.querySelector('.bcpw'), ch = w ? [...w.querySelectorAll('.chrw')] : [];      // 第4.129版：動く 絵のボード
               return { n: ch.length, go: !!(w && w.classList.contains('chrgo')), mo: (w && w.dataset.mo) || '', bg: bg ? (bg.getAttribute('src') || '').split('/').pop() : '',
                 an: ch.filter(e => e.getAnimations({ subtree: true }).length).length, oc: w ? w.querySelectorAll('.chroc').length : 0, ot: w ? w.querySelectorAll('.chrot').length : 0,
-                ld: !!(w && w.classList.contains('bcpld')), vis: bg ? getComputedStyle(bg).visibility : '',      // 第4.145版：部品が そろって 絵が 出て いる（.bcpld が 外れて いる）
+                ld: !!(w && w.classList.contains('bcpld')), vis: bg ? getComputedStyle(bg).visibility : '',      // 第4.145版：部品が そろって 絵が 出ている（.bcpld が 外れている）
                 srcs: w ? [...w.querySelectorAll('img')].map(i => (i.getAttribute('src') || '').split('/').pop()) : [], bad: w ? [...w.querySelectorAll('img')].filter(i => !(i.complete && i.naturalWidth > 0)).length : 0 }; })()] : null; }"""
         stg = []
         for kd, sp_, n_, setv in (('hit', SPEC6, 1, None), ('hit', SPEC6, 3, None), ('big', SPEC6, 5, None), ('hit', SPEC6, 16, None), ('hit', SPEC6, 40, None), ('miss', MISS6, 1, None), ('miss', MISS6, 2, None), ('miss', MISS6, 7, None),
@@ -1770,8 +1770,8 @@ try:
         else:
             ok6 = ok6 and all(x[1] == '' and not x[2] and not x[3] for x in stg)
         check(ok6 and stp and stp[0] == 'pen' and stp[1] == '' and not stp[2] and not stp[3] and stp[7] == h0['cb'],
-              f'第4.121版：絵の ボードの 段は 連続の 数（的中 1→1・3→3・5・16・40→4連勝〜／ハズレ 1・2・7→1・2・4回目）・オフと 控えめは 止まった 形・「閉じる」の 場所は 同じ（馬が運ぶ結果ボードは その 色・ハズレの 絵には つかない）・'
-              f'絵が 読めない → いつもの ボード（{[x and x[:8] for x in stg]}・{stp and stp[:4]}・{h0["cb"]}・{cl16 in stg[3][8]}・{cl16 in stg[5][8]}）')
+              f'第4.121版：絵のボードの 段は 連続の 数（的中 1→1・3→3・5・16・40→4連勝〜／ハズレ 1・2・7→1・2・4回目）・オフと 控えめは 止まった 形・「閉じる」の 場所は 同じ（馬が運ぶ結果ボードは その 色・ハズレの 絵には つかない）・'
+              f'絵が 読めない → いつものボード（{[x and x[:8] for x in stg]}・{stp and stp[:4]}・{h0["cb"]}・{cl16 in stg[3][8]}・{cl16 in stg[5][8]}）')
         # 第4.150版（まさちゃん 2026/11/11 02:36「結果カスタムボードの動き全部無くして！…その代わり、画質あげて！」）：絵の ボードは 動かない＝止まった 絵 1まい（bcp_<デザイン>.webp）と
         #   前の 絵（_fg.webp）だけ。キャラの 入れもの（.chrw）・動かない 物（.chroc・.chrot）・まわりの 光と 雲（canvas.chramb）・動きの CSS（style.bcmCss）は ない。
         #   （第4.129版〜第4.149版は キャラが 動いた：キャラなしの 背景＋キャラの 部品を 重ねて いた）
@@ -1789,7 +1789,7 @@ try:
         else:
             okm = all(m['n'] == 0 and not m['go'] for m in mo6)
         check(okm and stp[9]['n'] == 0 and not stp[9]['go'] and ex6 == {'cv': 0, 'css': 0},
-              f'第4.150版：絵の ボードは 動かない（キャラの 入れもの 0・動かない 物の 層 0・光と 雲 0・動きの CSS 0）・読む 絵は 止まった 絵と 前の 絵 だけ（{[dict(m, srcs=len(m["srcs"])) for m in mo6]}・{stp[9]}・{ex6}）')
+              f'第4.150版：絵のボードは 動かない（キャラの 入れもの 0・動かない 物の 層 0・光と 雲 0・動きの CSS 0）・読む 絵は 止まった 絵と 前の 絵 だけ（{[dict(m, srcs=len(m["srcs"])) for m in mo6]}・{stp[9]}・{ex6}）')
         # アプリに 入れる 絵（bcp_app.py の files）：見本 11＋止まった 絵 44＋前の 絵 31＝86（動く 絵の 部品は 入れない。第4.214版：3こ 消して 108 → 86）。bcx.js が 読む 絵（_picSrcs）と 44デザイン ぜんぶ 同じ・
         #   アプリの データ（window.__BCP）に 動きの データ（mo）は ない
         ps6 = p6.evaluate("(ns) => ns.map(n => TengelBoard._picSrcs(n))", ALLD6)
@@ -1803,7 +1803,7 @@ try:
               and sum(1 for f in fl6 if f.endswith(('_b2.webp', '_b3.webp'))) == 44 and sum(1 for f in fl6 if f.endswith('_b3.webp')) == len(_bcp.REDO3) == 11 and not [f for f in fl6 if f.endswith(('_bl.webp', '_fg.webp', '_b.webp'))] and not (set(fl6) & mf6) and mo_n == 0
               and gone6 == [] and gd6 == 0 and not (set(ALLD6) & set(_bcp.GONE)),
               f'第4.150版：アプリが 読む 絵は bcx.js と bcp_app.py で 同じ（44デザイン）・入れる 絵 {len(fl6)}（見本 11・止まった 絵 44・前の 絵 31）・動く 絵の 部品（{len(mf6)}枚）は 入れない・動きの データ なし（{mo_n}）・'
-              f'第4.214版：消した 3こ の 絵と データは 入って いない（{gone6}・{gd6}）')
+              f'第4.214版：消した 3こ の 絵と データは 入っていない（{gone6}・{gd6}）')
         # 先に 読む 絵（prime：「結果を保存」を 押した とき）：つぎの 的中（連続的中＋1）と ハズレ（続けて ハズレた 数＋1）の 部品 ぜんぶ。もう一度 よんでも ふえない・えらび直すと 前の ぶんは はなす
         p6.evaluate("TengelWallet.board.select('bloom', 'hit')"); p6.evaluate("TengelWallet.board.select('rain', 'miss')"); p6.wait_for_timeout(300)
         ski2 = p6.evaluate("(() => { const i = TengelWallet.board.info(); return [i.streak, i.mstreak]; })()")
@@ -1823,7 +1823,7 @@ try:
         lg2 = p6.evaluate(BSEL)
         p6.evaluate(SHOW6, ['hit', SPEC6]); p6.wait_for_timeout(2600); h1 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         check(lg1 == ['carry', 'carry', 12, 'carry', 'carry'] and lg2 == ['', '', 12, '', ''] and h1['bcx'] == '',
-              f'前の 版の 台帳：「ボードを持つ馬」を 選んで いた → 的中・ハズレの 両方に・消した 飾り（ボードを一周 など）→ なし（{lg1}・{lg2}）')
+              f'前の 版の 台帳：「ボードを持つ馬」を選んで いた → 的中・ハズレの 両方に・消した 飾り（ボードを一周 など）→ なし（{lg1}・{lg2}）')
         # 第4.214版：消した 3こ（ring・climb・cover）を 付けて いた 人 → いま 解放して いる 中で その 所に 使える はじめの 飾り（的中＝馬達の祝杯・ハズレ＝二人でしょんぼり）。
         #   まだ ハズレの 絵を 解放して いない（30レース＝5こ）→ ハズレは なし（つぎに 解放した ハズレの 飾りを そのまま 使う）。設定の カード・結果の ボードも その 形
         gl = []
@@ -1838,7 +1838,7 @@ try:
         p6.evaluate(SHOW6, ['miss', dict(MISS6, streak=1)]); p6.wait_for_timeout(1800); gm = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         check(gl == [['toast', 'rain', 12, 'toast', 'rain'], ['toast', 'rain', 12, 'toast', 'rain'], ['toast', '', 5, 'toast', ''], ['toast', 'none', 12, 'toast', '']]
               and big['slots'] == ['hit:馬達の祝杯', 'miss:二人でしょんぼり'] and big['on'] == ['toast', 'rain'] and gh and gh['bcx'] == 'toast' and gm and gm['bcx'] == 'rain',
-              f'第4.214版：消した 3こ を 付けて いた 人 → 的中は「馬達の祝杯」・ハズレは「二人でしょんぼり」（まだ ハズレの 絵が ない ときは なし・「なし」は そのまま）・設定の カードと 結果の ボードも その 形（{gl}・{big["slots"]}・{gh and gh["bcx"]}・{gm and gm["bcx"]}）')
+              f'第4.214版：消した 3こ を 付けて いた 人 → 的中は「馬達の祝杯」・ハズレは「二人でしょんぼり」（まだ ハズレの 絵が ないときは なし・「なし」は そのまま）・設定の カードと 結果のボードも その 形（{gl}・{big["slots"]}・{gh and gh["bcx"]}・{gm and gm["bcx"]}）')
         p6.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); w.board = Object.assign({}, w.board, { reads: 146, selHit: '', selMiss: '' }); await TengelLocal.putMeta(w); })()""")
         reopen6()
         # 返金 → 使えなくなる（飾りなし）・購入を復元 → もどる
@@ -1848,7 +1848,7 @@ try:
         check(not p6.evaluate("TengelWallet.board.info().owned") and h1['bcx'] == '' and '返金' in p6.locator('#toast').inner_text() and p6.locator('#setBoard [data-bcact=buy]').count() == 1, f'返金 → 使えなくなる（飾りなし・カードは また「買う」）（{p6.locator("#toast").inner_text()}）')
         p6.evaluate("window.__iap.current = [{ id: '7002', originalId: 'o7001', product: 'jp.tengel.app.boardcustom', kind: 'unlock', date: new Date().toISOString(), revoked: false }]; 0")
         p6.locator('#setBoard [data-bcact=restore]').click(); p6.wait_for_timeout(900)
-        check(p6.evaluate("TengelWallet.board.info().owned") and '戻したよ' in p6.locator('#toast').inner_text() and p6.evaluate(BSEL) == ['carry', '', 12, 'carry', ''], f'購入を復元 → 戻る（この 端末の 進み具合と 選んだ ものは そのまま）（{p6.locator("#toast").inner_text()}）')
+        check(p6.evaluate("TengelWallet.board.info().owned") and '戻したよ' in p6.locator('#toast').inner_text() and p6.evaluate(BSEL) == ['carry', '', 12, 'carry', ''], f'購入を復元 → 戻る（この端末の 進み具合と 選んだ ものは そのまま）（{p6.locator("#toast").inner_text()}）')
         p6.screenshot(path=os.path.join(W, 't4', 'native_board_custom.png'), full_page=False)
         ctx6.close()
         # ---- 第4.92版：壁紙パック（買い切り 1,500円・非消耗型 jp.tengel.app.wallpack1）：着せ替えの いちばん上の 組・買う／購入を復元・読み込み 5レースごとに 1枚ずつ 解放・
@@ -1873,35 +1873,35 @@ try:
         k0 = p7.evaluate(PKI)
         check(bool(k0) and k0['first'] == '壁紙パック' and k0['buy'] == '¥1,500で買う' and k0['bun'] == '¥2,200で買う' and k0['restore'] and k0['tiles'] == len(k0['ids']) >= 1 and all('壁紙パック' in x for x in k0['locks']) and len(k0['locks']) == len(k0['ids'])
               and k0['order'][:2] == ['pirate', 'course'] and k0['order'][-1] == 'future' and len(k0['order']) == 10 and 'tanabata' not in k0['order'] and not k0['owned'],
-              f'第4.92版：着せ替えの 一番上に「壁紙パック」の 組（¥1,500で買う・第4.114版：お得パック ¥2,200で買う・購入を復元・カギの 壁紙 {k0 and k0["tiles"]}枚・解放の 順は 海賊 → 競馬場 → … → 近未来都市 の 10枚：第4.147版で 七夕を 外した）（{k0 and {k: k0[k] for k in ("first", "buy", "bun", "tiles", "ids")}}）')
-        check(not p7.evaluate("TengelKisekae.usable('pirate')") and p7.evaluate("TengelKisekae.usable('default')"), '買う 前は 壁紙パックの 壁紙は 使えない（ポイントでも 解放 できない）')
+              f'第4.92版：着せ替えの 一番上に「壁紙パック」の 組（¥1,500で買う・第4.114版：お得パック ¥2,200で買う・購入を復元・カギの 壁紙 {k0 and k0["tiles"]}枚・解放の 順は 海賊 → 競馬場 → … → 近未来都市 の10枚：第4.147版で 七夕を 外した）（{k0 and {k: k0[k] for k in ("first", "buy", "bun", "tiles", "ids")}}）')
+        check(not p7.evaluate("TengelKisekae.usable('pirate')") and p7.evaluate("TengelKisekae.usable('default')"), '買う 前は 壁紙パックの壁紙は 使えない（ポイントでも 解放できない）')
         p7.locator('#setKisekae .kst[data-ks=pirate]').click(); p7.wait_for_timeout(400)
-        check(p7.locator('#setKisekae .kst.cf[data-ks=pirate] [data-ksact=pkbuy]').count() == 1, 'カギの 壁紙を 押すと その 下に「¥1,500で買う」')
+        check(p7.locator('#setKisekae .kst.cf[data-ks=pirate] [data-ksact=pkbuy]').count() == 1, 'カギの 壁紙を 押すとその 下に「¥1,500で買う」')
         p7.evaluate("window.__iap.buy['jp.tengel.app.wallpack1'] = () => ({ ok: true, state: 'ok', tx: { id: '8001', originalId: 'o8001', product: 'jp.tengel.app.wallpack1', kind: 'unlock', date: new Date().toISOString(), revoked: false } }); window.__bridge = []; 0")
         p7.locator('#setKisekae .kst.cf [data-ksact=pkbuy]').click(); p7.wait_for_timeout(900)
         fin7 = [x for x in p7.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload']['op'] == 'finish']
         k1 = p7.evaluate(PKI)
         check(k1['owned'] and k1['n'] == 0 and p7.evaluate('TengelWallet.total()') == 8000 and len(fin7) == 1 and fin7[0]['payload']['id'] == '8001' and '買ったよ' in p7.locator('#toast').inner_text()
-              and '解放 0/10' in k1['box'] and 'あと 5レース' in k1['box'] and not k1['buy'] and not k1['bun'] and k1['locks'][0] == '🔒 あと5レース' and not p7.evaluate("TengelWallet.bundle.offer()") and p7.locator('#setBoard [data-bcact=bundle]').count() == 0 and p7.locator('#setBoard [data-bcact=buy]').inner_text() == '¥1,500で買う',
-              f'¥1,500で買う → 持って いる（ポイントは 8,000P の まま）・取引を 終わらせる・箱は 進み具合（解放 0/10・次の「海賊」まで あと 5レース）・お得パックは 消えて 結果ボードカスタムの 単品だけ（{k1["box"]!r}）')
+              and '解放 0/10' in k1['box'] and 'あと5レース' in k1['box'] and not k1['buy'] and not k1['bun'] and k1['locks'][0] == '🔒 あと5レース' and not p7.evaluate("TengelWallet.bundle.offer()") and p7.locator('#setBoard [data-bcact=bundle]').count() == 0 and p7.locator('#setBoard [data-bcact=buy]').inner_text() == '¥1,500で買う',
+              f'¥1,500で買う → 持っている（ポイントは8,000Pのまま）・取引を 終わらせる・箱は 進み具合（解放 0/10・次の「海賊」まであと5レース）・お得パックは 消えて 結果ボードカスタムの 単品だけ（{k1["box"]!r}）')
         p7.locator('#setKisekae .kst[data-ks=pirate]').click(); p7.wait_for_timeout(300)
-        check('あと 5レース' in p7.locator('#toast').inner_text(), f'買った あと・解放 前に 押す → あと 何レースか（{p7.locator("#toast").inner_text()}）')
+        check('あと5レース' in p7.locator('#toast').inner_text(), f'買った あと・解放 前に 押す → あと 何レースか（{p7.locator("#toast").inner_text()}）')
         RD7 = "(r) => TengelWallet.readCharge({ form: { date: '2026-10-21', venue: '大井', r: r }, ocr: {} })"
         for r in range(1, 5): p7.evaluate(RD7, r)
         p7.wait_for_timeout(200)
-        check(p7.evaluate("TengelKisekae.pack().reads") == 4 and p7.evaluate("TengelKisekae.pack().n") == 0 and not p7.evaluate("TengelKisekae.usable('pirate')"), '4レース 読み込む → まだ 解放 なし')
+        check(p7.evaluate("TengelKisekae.pack().reads") == 4 and p7.evaluate("TengelKisekae.pack().n") == 0 and not p7.evaluate("TengelKisekae.usable('pirate')"), '4レース読み込む → まだ解放 なし')
         p7.evaluate("() => { const d = document.createElement('div'); d.id = 'bcNote'; d.style.cssText = 'position:fixed;left:50%;top:14px;width:240px;height:52px;transform:translateX(-50%)'; document.body.appendChild(d); }")      # 第4.168版：結果ボードの お知らせが 先に 出て いる 形（にせもの）
         p7.evaluate(RD7, 5); p7.wait_for_timeout(500)
         st7 = p7.evaluate("() => { const k = document.getElementById('ksNote'), b = document.getElementById('bcNote'); if (!k || !b) return null; const a = b.getBoundingClientRect(), c = k.getBoundingClientRect(); b.remove(); return [a.bottom, c.top, k.style.top]; }")
-        check(st7 is not None and st7[1] >= st7[0] + 6 and st7[2] == '74px', f'第4.168版：結果ボードの お知らせが 出て いる ときは、壁紙パックの お知らせは その 下（{st7}）＝字が 重ならない')
+        check(st7 is not None and st7[1] >= st7[0] + 6 and st7[2] == '74px', f'第4.168版：結果ボードの お知らせが 出ている ときは、壁紙パックの お知らせは その 下（{st7}）＝字が 重ならない')
         t7 = p7.locator('#ksNote').inner_text() if p7.locator('#ksNote').count() else ''
         check(p7.evaluate("TengelKisekae.pack().n") == 1 and p7.evaluate("TengelKisekae.usable('pirate')") and '「海賊」' in t7 and p7.locator('#ksNote [data-ksnote=pirate]').count() == 1 and p7.evaluate("TengelPoints.wallCount(TengelWallet.events(), TengelWallet.pack.info().n)") == 1,
-              f'5レース目 → 1枚目「海賊」が 解放（画面の 上に 小さな 絵と「着せ替える」の お知らせ・帯の ミッションの 枚数 1）（{t7!r}）')
+              f'5レース目 → 1枚目「海賊」が解放（画面の 上に 小さな 絵と「着せ替える」の お知らせ・帯の ミッションの枚数 1）（{t7!r}）')
         p7.locator('#ksNote [data-ksnote=pirate]').click(); p7.wait_for_timeout(1500)
         check(p7.evaluate("TengelKisekae.current()") == 'pirate' and p7.locator('#ksNote').count() == 0, 'お知らせの「着せ替える」→ すぐ「海賊」に 着せ替わる')
         p7.evaluate("TengelKisekae.apply('default')"); p7.wait_for_timeout(600)
         rr7 = p7.evaluate(RD7, 5)
-        check(not rr7['charged'] and p7.evaluate("TengelKisekae.pack().reads") == 5, '同じ レースの 読み直し（0P）は 数えない')
+        check(not rr7['charged'] and p7.evaluate("TengelKisekae.pack().reads") == 5, '同じレースの読み直し（0P）は 数えない')
         rw7 = p7.evaluate("() => TengelWallet.readCharge({ form: { date: '2026-10-21', venue: '大井', r: 9 }, ocr: {}, w5: { date: '2026-10-21', n: 1 } })")
         check(rw7['charged'] and p7.evaluate("TengelKisekae.pack().reads") == 5 and p7.evaluate('TengelWallet.total()') == 8000 - 1000 * 6, '第4.212版：5連の 入力の 中の 読み込み（1,000P：第4.261版）は 壁紙パックの 数に 数えない（今まで どおり）')
         p7.locator('#setKisekae .kst[data-ks=pirate]').click(); p7.wait_for_timeout(1500)
@@ -1915,7 +1915,7 @@ try:
             except Exception:
                 pass
         wm7 = p7.evaluate("(() => { const w = TengelWallet; return TengelPoints.wallMissions(TengelPoints.wallCount(w.events(), w.pack.info().n), w.events()).map(m => [m.n, m.claimable]); })()")
-        check(p7.evaluate("TengelKisekae.pack().n") == 7 and wm7[0] == [5, True] and wm7[1] == [10, False] and wm7[2] == [15, False], f'壁紙パックの 7枚 ＋ ポイントの 1枚 ＝ 8枚 → シルバー帯（5枚）の 壁紙が ミッションで 受け取れる・ゴールド帯（10枚）は まだ（{wm7}）')
+        check(p7.evaluate("TengelKisekae.pack().n") == 7 and wm7[0] == [5, True] and wm7[1] == [10, False] and wm7[2] == [15, False], f'壁紙パックの7枚 ＋ ポイントの 1枚 ＝ 8枚 → シルバー帯（5枚）の 壁紙が ミッションで 受け取れる・ゴールド帯（10枚）は まだ（{wm7}）')
         # 第4.147版：前の 版で 55レース 読み込んで 11枚 解放して いた 人（七夕が さいごの 1枚）→ 10枚 ぜんぶ 解放の まま（数は 10・つぎは ない・七夕は 使えない）
         p7.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); w.pack.reads = 55; await TengelLocal.putMeta(w); })()""")
         for _ in range(3):
@@ -1928,7 +1928,7 @@ try:
         k55 = p7.evaluate(PKI)
         check(k55['n'] == 10 and k55['reads'] == 55 and '解放 10/10' in k55['box'] and not k55['locks'] and p7.evaluate("TengelKisekae.usable('future')") and not p7.evaluate("TengelKisekae.usable('tanabata')")
               and p7.evaluate("TengelWallet.pack.info().next") is None and p7.evaluate("TengelPoints.wallCount(TengelWallet.events(), TengelWallet.pack.info().n)") == 11,
-              f'第4.147版：55レース 読み込んで いた 人 → 10枚 全部 解放（解放 10/10・カギなし・次は ない・七夕は もう ない）・帯の 枚数は 10＋ポイントの 1枚 ＝ 11（{k55["box"]!r}）')
+              f'第4.147版：55レース読み込んで いた 人 → 10枚全部解放（解放 10/10・カギなし・次は ない・七夕は もう ない）・帯の 枚数は 10＋ポイントの 1枚 ＝ 11（{k55["box"]!r}）')
         p7.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); w.pack.reads = 35; await TengelLocal.putMeta(w); })()""")
         for _ in range(3):
             p7.goto(APPURL); p7.wait_for_timeout(900); gate(p7)
@@ -1939,11 +1939,11 @@ try:
         # 返金 → 使えなくなる（いつもの に もどる）・購入を復元 → もどる（この 端末の 進み具合は そのまま）
         p7.evaluate("window.__nativeEvent('iap', { id: '8001', originalId: 'o8001', product: 'jp.tengel.app.wallpack1', kind: 'unlock', date: new Date().toISOString(), revoked: true, revokedAt: new Date().toISOString() })"); p7.wait_for_timeout(900)
         check(not p7.evaluate("TengelKisekae.pack().owned") and not p7.evaluate("TengelKisekae.usable('pirate')") and p7.evaluate("TengelKisekae.current()") == 'default' and '返金' in p7.locator('#toast').inner_text(),
-              f'返金 → 壁紙パックの 壁紙は 使えなくなる（いつもの に 戻る）（{p7.locator("#toast").inner_text()}）')
+              f'返金 → 壁紙パックの壁紙は 使えなくなる（いつもの に戻る）（{p7.locator("#toast").inner_text()}）')
         p7.click('.tabbar button[data-tab=set]'); p7.wait_for_timeout(500)
         p7.evaluate("window.__iap.current = [{ id: '8002', originalId: 'o8001', product: 'jp.tengel.app.wallpack1', kind: 'unlock', date: new Date().toISOString(), revoked: false }]; 0")
         p7.locator('#setKisekae .kspk [data-ksact=pkrestore]').click(); p7.wait_for_timeout(900)
-        check(p7.evaluate("TengelKisekae.pack().owned") and p7.evaluate("TengelKisekae.pack().n") == 7 and '戻したよ' in p7.locator('#toast').inner_text(), f'購入を復元 → 戻る（解放 7枚 の まま）（{p7.locator("#toast").inner_text()}）')
+        check(p7.evaluate("TengelKisekae.pack().owned") and p7.evaluate("TengelKisekae.pack().n") == 7 and '戻したよ' in p7.locator('#toast').inner_text(), f'購入を復元 → 戻る（解放 7枚 のまま）（{p7.locator("#toast").inner_text()}）')
         p7.screenshot(path=os.path.join(W, 't4', 'native_wall_pack.png'), full_page=False)
         ctx7.close()
         # ---- 第4.147版（まさちゃん 2026/11/10 22:12「壁紙 ホワイトデー・バレンタインデー・ハロウィン・正月・クリスマス・雪・紅葉・桜・海 これら全部消して！ミッションも減った分調整して！」「七夕も消して！」）：
@@ -1994,7 +1994,7 @@ try:
             wall: TengelPoints.wallMissions(TengelPoints.wallCount(ev, W.pack.info().n), ev).map(m => [m.id, m.n, m.done, m.claimed, m.claimable]), n: ev.length, countAll: TengelPoints.wallCountAll(ev, W.pack.info().n) }; })()"""
         pW.goto(APPURL); pW.wait_for_timeout(1500); gate(pW); pW.wait_for_timeout(900)
         g0 = pW.evaluate(GST)
-        check(g0['total'] == 8000 and not g0['back'] and g0['n'] == 1 and g0['cur'] == 'default', f'外した 壁紙を 解放して いない 人：開いても 何も 返さない（初回プレゼントの 8,000P だけ）（{g0["total"]}・{g0["n"]}件）')
+        check(g0['total'] == 8000 and not g0['back'] and g0['n'] == 1 and g0['cur'] == 'default', f'外した壁紙を 解放していない 人：開いても 何も 返さない（初回プレゼントの8,000P だけ）（{g0["total"]}・{g0["n"]}件）')
         # 1) 前の 版の 台帳：8レースの ミッション（ここでは 10,000P に して おく）・桜 1,000P・クリスマス 4,000P・ハロウィン（チケットで 解放＝0P）・ぷりけつのお馬 2,000P（のこる 壁紙）・
         #    シルバー帯を 前の id（mission-wall-8）で 受け取りずみ・使用中は ネオン・チケットは 2枚
         #    第4.160版（まさちゃん 2026/11/12 14:31「壁紙のネオン消して！」）：ネオン 3,000P も 解放して いて、使用中は ネオン
@@ -2004,64 +2004,64 @@ try:
         check(g1['total'] == 8000 + 10000 - 1000 - 4000 - 3000 - 2000 + 8000 and g1['free'] == g1['total'] and g1['hold'] == 0
               and g1['back'] == [['back-theme:sakura', 'mission', 'free', 1000, 0, 'なくなった壁紙「桜」のポイントを返した'], ['back-theme:xmas', 'mission', 'free', 4000, 0, 'なくなった壁紙「クリスマス」のポイントを返した'], ['back-theme:halloween', 'mission', 'free', 0, 0, 'なくなった壁紙「ハロウィン」のチケットを返した'],
                                  ['back-theme:neon', 'mission', 'free', 3000, 0, 'なくなった壁紙「ネオン」のポイントを返した']]
-              and g1['toast'] == 'なくなった壁紙（桜・クリスマス・ハロウィン・ネオン）の 8,000P と チケット 1枚 を返したよ',
-              f'第4.147版・第4.160版：桜（1,000P）・クリスマス（4,000P）・ネオン（3,000P）の ポイントが 返る（獲得ポイント +8,000P・合計 {g1["total"]:,}P）・ハロウィンは 0P の 印 だけ・お知らせ（{g1["toast"]!r}）')
-        check(g1['tk'] == 3, f'チケットで 解放して いた ハロウィン → チケットが 1枚 返る（2 → {g1["tk"]}枚）')
+              and g1['toast'] == 'なくなった壁紙（桜・クリスマス・ハロウィン・ネオン）の8,000Pとチケット 1枚を返したよ',
+              f'第4.147版・第4.160版：桜（1,000P）・クリスマス（4,000P）・ネオン（3,000P）の ポイントが 返る（獲得ポイント +8,000P・合計 {g1["total"]:,}P）・ハロウィンは 0Pの印 だけ・お知らせ（{g1["toast"]!r}）')
+        check(g1['tk'] == 3, f'チケットで解放して いた ハロウィン → チケットが 1枚 返る（2 → {g1["tk"]}枚）')
         check(ksw0 is None and g1['cur'] == 'default' and g1['ks'] is None and g1['ls'] == 'default' and g1['db'] == 'default' and pW.locator('#ksBnr').evaluate('e => e.hidden'),
-              f'使って いた ネオン → 開いた 瞬間から「いつもの」（端末の 覚え {g1["ls"]}・設定の DB {g1["db"]} も「いつもの」に 覚え直す）')
+              f'使っていた ネオン → 開いた 瞬間から「いつもの」（端末の 覚え {g1["ls"]}・設定の DB {g1["db"]} も「いつもの」に 覚え直す）')
         check(g1['count'] == 1 and g1['countAll'] == 2 and g1['wall'] == [['mission-wall-silver', 5, False, True, False], ['mission-wall-golden', 10, False, False, False], ['mission-wall-tengel', 15, False, False, False]]
               and pW.evaluate("TengelKisekae.usable('gold')") and pW.evaluate("TengelKisekae.usable('silver')") and not pW.evaluate("TengelKisekae.usable('sakura')") and not pW.evaluate("TengelKisekae.usable('neon')"),
-              f'枚数：外した 4枚は 数えない（残りは ぷりけつのお馬の 1枚・帯も 数えると 2枚）・前の 版で 受け取った シルバー帯は 受け取り済み の まま（もう一度は 受け取れない）・残った 壁紙は 使える（{g1["wall"][0]}）')
+              f'枚数：外した 4枚は 数えない（残りは ぷりけつのお馬の 1枚・帯も 数えると 2枚）・前の 版で 受け取った シルバー帯は 受け取り済み のまま（もう一度は 受け取れない）・残った 壁紙は 使える（{g1["wall"][0]}）')
         pW.click('.tabbar button[data-tab=set]'); pW.wait_for_timeout(500)
         pW.locator('#setPoints [data-pt=show][data-v=hist]').click(); pW.wait_for_timeout(300)
         hW = pW.locator('#setPoints .pthist').inner_text(); kW = pW.locator('#setKisekae').inner_text()
         check('解放：壁紙「ネオン」（なくなった壁紙）' in hW and 'なくなった壁紙「ネオン」のポイントを返した' in hW and '+3,000P' in hW and '壁紙 neon' not in hW,
-              'ポイントの 履歴（第4.160版）：ネオンの 解放は「壁紙「ネオン」（なくなった壁紙）」・返した 行は「なくなった壁紙「ネオン」のポイントを返した +3,000P」')
+              'ポイントの 履歴（第4.160版）：ネオンの 解放は「壁紙「ネオン」（なくなった壁紙）」・返した行は「なくなった壁紙「ネオン」のポイントを返した +3,000P」')
         check('解放：壁紙「桜」（なくなった壁紙）' in hW and '解放：壁紙「クリスマス」（なくなった壁紙）' in hW and 'なくなった壁紙「桜」のポイントを返した' in hW and 'なくなった壁紙「クリスマス」のポイントを返した' in hW and 'なくなった壁紙「ハロウィン」のチケットを返した' in hW
               and 'ミッション：なくなった壁紙' not in hW and '+1,000P' in hW and '+4,000P' in hW and '解放：壁紙「ぷりけつのお馬」' in hW and '壁紙 sakura' not in hW,
-              'ポイントの 履歴：前の 解放は「壁紙「桜」（なくなった壁紙）」・返した 行は「なくなった壁紙「桜」のポイントを返した +1,000P」（「ミッション：」は 付けない）')
+              'ポイントの 履歴：前の 解放は「壁紙「桜」（なくなった壁紙）」・返した行は「なくなった壁紙「桜」のポイントを返した +1,000P」（「ミッション：」は 付けない）')
         check('解放した壁紙：1/26枚' in kW and '桜' not in kW and 'クリスマス' not in kW and 'ネオン' not in kW and pW.locator('#setKisekae .kst.on').get_attribute('data-ks') == 'default' and pW.locator('#setKisekae .kst[data-ks=gold] .kslock').count() == 0 and pW.locator('#setKisekae .kst[data-ks=silver] .kslock').count() == 0,
-              '着せ替えの カード：解放した壁紙 1/26枚・外した 壁紙は ない・「いつもの」が 使用中・ぷりけつのお馬と シルバー帯は カギなし')
+              '着せ替えの カード：解放した壁紙 1/26枚・外した壁紙は ない・「いつもの」が 使用中・ぷりけつのお馬と シルバー帯は カギなし')
         pW.screenshot(path=os.path.join(W, 't4', 'native_wall_gone.png'), full_page=False)
         reopenW()
         g2 = pW.evaluate(GST)
         check(g2['total'] == g1['total'] and g2['n'] == g1['n'] and g2['back'] == g1['back'] and g2['tk'] == 3 and 'なくなった壁紙' not in g2['toast'] and pW.evaluate("TengelWallet.goneBack()") is None and pW.evaluate("TengelWallet.total()") == g1['total'],
-              f'もう一度 開いても 2回は 返さない（合計 {g2["total"]:,}P・チケット {g2["tk"]}枚・台帳 {g2["n"]}件 の まま・自分で よんでも 何も しない）')
+              f'もう一度開いても 2回は 返さない（合計 {g2["total"]:,}P・チケット {g2["tk"]}枚・台帳 {g2["n"]}件 のまま・自分で よんでも 何も しない）')
         # 2) 上限の 近く（あきが 499P）で ホワイトデー（4,000P）を 返す → 入る ぶん だけ 入れて、のこりは あずかる（2回は 返さない）。使用中は のこった 壁紙（ぷりけつのお馬）→ そのまま
         pW.evaluate(GINJ, {'ev': [['un', 'whiteday', 4000], ['ms', 'mission-rec-15', 87500, '15レース記録']], 'ks': 'gold'})      # 第4.261版：初回が 8,000P に なった ので 90,500 → 87,500P（16,000 − 4,000 ＋ 87,500 ＝ 99,500P ＝ あき 499P）
         reopenW('back-theme:whiteday')
         g3 = pW.evaluate(GST)
         check(g3['total'] == 99999 and g3['hold'] == 3501 and ['back-theme:whiteday', 'mission', 'free', 499, 3501, 'なくなった壁紙「ホワイトデー」のポイントを返した'] in g3['back'] and pW.evaluate("TengelWallet.avail()") == 99999
-              and g3['toast'] == 'なくなった壁紙（ホワイトデー）の 4,000P を返したよ（上限 99,999P なので、うち 3,501P は 預かったよ。ミッションの 窓で 補充できるよ）',
-              f'上限（99,999P）の 近く：499P だけ 入って 3,501P は 預かりポイントに（{g3["toast"]!r}）')
-        check(g3['cur'] == 'gold' and g3['ks'] == 'gold' and g3['ls'] == 'gold' and g3['db'] == 'gold', f'残った 壁紙（ぷりけつのお馬）を 使って いた 人は そのまま（{g3["cur"]}）')
+              and g3['toast'] == 'なくなった壁紙（ホワイトデー）の4,000Pを返したよ（上限99,999Pなので、うち3,501Pは預かったよ。ミッションの窓で補充できるよ）',
+              f'上限（99,999P）の 近く：499P だけ 入って 3,501P は預かりポイントに（{g3["toast"]!r}）')
+        check(g3['cur'] == 'gold' and g3['ks'] == 'gold' and g3['ls'] == 'gold' and g3['db'] == 'gold', f'残った 壁紙（ぷりけつのお馬）を 使っていた 人はそのまま（{g3["cur"]}）')
         reopenW()
         g4 = pW.evaluate(GST)
-        check(g4['total'] == 99999 and g4['hold'] == 3501 and g4['n'] == g3['n'] and 'なくなった壁紙' not in g4['toast'], f'預かった ぶんも「返した」に 数える（もう一度 開いても 2回は 返さない：合計 {g4["total"]:,}P・預かり {g4["hold"]:,}P）')
+        check(g4['total'] == 99999 and g4['hold'] == 3501 and g4['n'] == g3['n'] and 'なくなった壁紙' not in g4['toast'], f'預かった ぶんも「返した」に数える（もう一度開いても 2回は 返さない：合計 {g4["total"]:,}P・預かり {g4["hold"]:,}P）')
         r5 = pW.evaluate("(async () => { const ok = await TengelWallet.unlock('theme:news', 2000); const moved = await TengelWallet.refill(); return { ok, moved, total: TengelWallet.total(), hold: TengelWallet.hold().free, rel: TengelWallet.events().filter(e => /^rel-back-theme:/.test(e.id)).map(e => [e.id, e.amount, e.bucket]) }; })()")
-        check(r5['ok'] and r5['moved'] == 2000 and r5['total'] == 99999 and r5['hold'] == 1501 and r5['rel'] == [['rel-back-theme:whiteday-1', 2000, 'free']], f'使って あきが できたら、預かった 分を 補充できる（2,000P 使う → 2,000P 補充・預かり 残り 1,501P）（{r5}）')
+        check(r5['ok'] and r5['moved'] == 2000 and r5['total'] == 99999 and r5['hold'] == 1501 and r5['rel'] == [['rel-back-theme:whiteday-1', 2000, 'free']], f'使って あきが できたら、預かった 分を 補充できる（2,000P使う → 2,000P 補充・預かり残り 1,501P）（{r5}）')
         # 3) チケットで 解放して いた バレンタイン（0P）・トレーニングセンターの 記録が ない（チケットを 返せない）→ しるしを 書かない → 記録が できたら つぎに 開いた ときに 返る。
         #    壁紙パックの 七夕を 使って いた → 「いつもの」に もどる（七夕は 台帳に できごとが ない ので 返す ものは ない）
         pW.evaluate(GINJ, {'ev': [['un', 'valentine', 0]], 'ks': 'tanabata', 'tc': None})
         reopenW()
         g5 = pW.evaluate(GST)
         check(not any(x[0] == 'back-theme:valentine' for x in g5['back']) and g5['tk'] == 0 and 'なくなった壁紙' not in g5['toast'] and g5['total'] == r5['total'],
-              f'チケットを 返せない とき（トレーニングセンターの 記録が ない）：印を 書かない・ポイントも 変わらない（チケット {g5["tk"]}枚）')
-        check(g5['cur'] == 'default' and g5['ks'] is None and g5['ls'] == 'default' and g5['db'] == 'default' and not pW.evaluate("TengelKisekae.usable('tanabata')"), f'壁紙パックの 七夕を 使って いた → 「いつもの」に 戻る（{g5["ls"]}・{g5["db"]}）')
+              f'チケットを 返せないとき（トレーニングセンターの 記録が ない）：印を 書かない・ポイントも 変わらない（チケット {g5["tk"]}枚）')
+        check(g5['cur'] == 'default' and g5['ks'] is None and g5['ls'] == 'default' and g5['db'] == 'default' and not pW.evaluate("TengelKisekae.usable('tanabata')"), f'壁紙パックの 七夕を 使っていた → 「いつもの」に 戻る（{g5["ls"]}・{g5["db"]}）')
         pW.evaluate("localStorage.setItem('tengel.tc', JSON.stringify({ v: 1, tickets: 0 }))")
         reopenW('back-theme:valentine')
         g6 = pW.evaluate(GST)
-        check(['back-theme:valentine', 'mission', 'free', 0, 0, 'なくなった壁紙「バレンタイン」のチケットを返した'] in g6['back'] and g6['tk'] == 1 and g6['toast'] == 'なくなった壁紙（バレンタイン）の チケット 1枚 を返したよ' and g6['total'] == r5['total'],
+        check(['back-theme:valentine', 'mission', 'free', 0, 0, 'なくなった壁紙「バレンタイン」のチケットを返した'] in g6['back'] and g6['tk'] == 1 and g6['toast'] == 'なくなった壁紙（バレンタイン）のチケット 1枚を返したよ' and g6['total'] == r5['total'],
               f'トレーニングセンターの 記録が できた 後に 開く → チケットが 1枚 返る（{g6["toast"]!r}）')
         reopenW()
         g7 = pW.evaluate(GST)
-        check(g7['tk'] == 1 and g7['n'] == g6['n'] and len(g7['back']) == 6 and 'なくなった壁紙' not in g7['toast'], f'チケットも 1回 だけ（もう一度 開いても {g7["tk"]}枚 の まま・返した 印は 6つ：桜・クリスマス・ハロウィン・ネオン・ホワイトデー・バレンタイン）')
+        check(g7['tk'] == 1 and g7['n'] == g6['n'] and len(g7['back']) == 6 and 'なくなった壁紙' not in g7['toast'], f'チケットも 1回だけ（もう一度開いても {g7["tk"]}枚 のまま・返した 印は 6つ：桜・クリスマス・ハロウィン・ネオン・ホワイトデー・バレンタイン）')
         # 4) チケットを 返した すぐ あとに アプリが 閉じた（台帳の しるしが 保存される 前）→ つぎに 開いた とき：端末の 覚え（tengel.gonetk）が ある ので 2枚目は 返さない・しるし だけ 書く
-        check(pW.evaluate("JSON.parse(localStorage.getItem('tengel.gonetk') || '[]').join()") == 'halloween,valentine', 'チケットを 返した 壁紙は 端末にも 覚える（tengel.gonetk：halloween・valentine）')
+        check(pW.evaluate("JSON.parse(localStorage.getItem('tengel.gonetk') || '[]').join()") == 'halloween,valentine', 'チケットを 返した壁紙は 端末にも 覚える（tengel.gonetk：halloween・valentine）')
         pW.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); w.events = w.events.filter(e => e.id !== 'back-theme:valentine'); await TengelLocal.putMeta(w); })()""")
         reopenW('back-theme:valentine')
         g8 = pW.evaluate(GST)
-        check(g8['tk'] == 1 and any(x[0] == 'back-theme:valentine' for x in g8['back']) and g8['n'] == g7['n'] and g8['total'] == g7['total'] and 'なくなった壁紙' not in g8['toast'], f'台帳の 印が 保存される 前に 閉じても、チケットは 2枚目を 返さない（{g8["tk"]}枚 の まま・印は 書き直す・お知らせは 出さない）')
+        check(g8['tk'] == 1 and any(x[0] == 'back-theme:valentine' for x in g8['back']) and g8['n'] == g7['n'] and g8['total'] == g7['total'] and 'なくなった壁紙' not in g8['toast'], f'台帳の 印が 保存される 前に 閉じても、チケットは2枚目を 返さない（{g8["tk"]}枚 のまま・印は 書き直す・お知らせは 出さない）')
         ctxW.close()
         # ---- 第4.114版（まさちゃん 2026/11/01）：お得パック（jp.tengel.app.bundle1・2,200円＝壁紙パックと 結果ボードカスタムの セット）：単品を どちらも 持って いない ときだけ 2つの 買う 所に 出る・
         #      買うと 2つとも 持って いる・読み込みで 2つとも 進む・返金で 2つとも 使えなくなる・購入を復元で もどる。ミッション：結果ボードカスタムの 解放の 数（3〜16こ）・壁紙の 枚数（3〜45枚・帯も 数える）----
@@ -2091,23 +2091,23 @@ try:
             bProg: t('#setBoard .bcprog'), pBox: t('#setKisekae .kspk'), total: W.total(), free: W.balance().free, badge: t('#msBtn .mbd'), hot: !!(q('#msBtn') && q('#msBtn').classList.contains('hot')) }; }"""
         u0 = p8.evaluate(BUN)
         check(u0['offer'] and not u0['owned'] and not u0['bOwn'] and not u0['pOwn'] and u0['bBuy'] == '¥1,500で買う' and u0['bBun'] == '¥2,200で買う' and u0['pBuy'] == '¥1,500で買う' and u0['pBun'] == '¥2,200で買う'
-              and 'お得パック' in u0['bBunTxt'] and 'セット' in u0['bBunTxt'] and '壁紙パック（新しい 壁紙 10枚）' in u0['bBunTxt'] and 'お得パック' in u0['pBunTxt'] and 'セット' in u0['pBunTxt'],
-              f'第4.114版：どちらも 持って いない → 結果ボードカスタムの カード（¥1,500で買う）と 壁紙パックの 箱（¥1,500で買う）の 中に「お得パック」（2つの セット・¥2,200で買う）（{ {k: u0[k] for k in ("bBuy", "bBun", "pBuy", "pBun")} }）')
+              and 'お得パック' in u0['bBunTxt'] and 'セット' in u0['bBunTxt'] and '壁紙パック（新しい壁紙 10枚）' in u0['bBunTxt'] and 'お得パック' in u0['pBunTxt'] and 'セット' in u0['pBunTxt'],
+              f'第4.114版：どちらも 持っていない → 結果ボードカスタムの カード（¥1,500で買う）と 壁紙パックの 箱（¥1,500で買う）の 中に「お得パック」（2つの セット・¥2,200で買う）（{ {k: u0[k] for k in ("bBuy", "bBun", "pBuy", "pBun")} }）')
         p8.evaluate("window.__iap.buy['jp.tengel.app.bundle1'] = () => ({ ok: true, state: 'ok', tx: { id: '9001', originalId: 'o9001', product: 'jp.tengel.app.bundle1', kind: 'unlock', date: new Date().toISOString(), revoked: false } }); window.__bridge = []; 0")
         p8.locator('#setBoard [data-bcact=bundle]').click(); p8.wait_for_timeout(1000)
         fin8 = [x for x in p8.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload']['op'] == 'finish']
         u1 = p8.evaluate(BUN); t8 = p8.locator('#toast').inner_text()
         check(u1['owned'] and u1['bOwn'] and u1['pOwn'] and not u1['offer'] and u1['total'] == 8000 and len(fin8) == 1 and fin8[0]['payload']['id'] == '9001' and 'お得パック' in t8 and '買ったよ' in t8
               and not u1['bBuy'] and not u1['bBun'] and not u1['pBuy'] and not u1['pBun'] and '解放 0/12' in u1['bProg'] and '解放 0/10' in u1['pBox'],
-              f'「お得パック ¥2,200で買う」→ 壁紙パックも 結果ボードカスタムも 持って いる（ポイントは 8,000P の まま・取引を 終わらせる）・2つとも 進み具合の 表示に（買うの ボタンは 消える）（{t8}）')
+              f'「お得パック ¥2,200で買う」→ 壁紙パックも 結果ボードカスタムも 持っている（ポイントは8,000Pのまま・取引を 終わらせる）・2つとも 進み具合の 表示に（買うの ボタンは消える）（{t8}）')
         p8.locator('#setPoints [data-pt=show][data-v=hist]').click(); p8.wait_for_timeout(300)
-        check('お得パック' in p8.locator('#setPoints .pthist').inner_text(), 'ポイントの 履歴に「解放：お得パック（壁紙パックと 結果ボードカスタム・買い切り）」')
+        check('お得パック' in p8.locator('#setPoints .pthist').inner_text(), 'ポイントの 履歴に「解放：お得パック（壁紙パックと結果ボードカスタム・買い切り）」')
         RD8 = "(r) => TengelWallet.readCharge({ form: { date: '2026-10-22', venue: '大井', r: r }, ocr: {} })"
         for r in range(1, 7): p8.evaluate(RD8, r)
         p8.wait_for_timeout(500)
         u2 = p8.evaluate(BUN)
         check(u2['bR'] == 6 and u2['bN'] == 1 and u2['pR'] == 6 and u2['pN'] == 1 and p8.evaluate("TengelKisekae.usable('pirate')") and u2['total'] == 2000,
-              f'6レース 読み込む → 壁紙パック 1枚（5レース目）も 結果ボードカスタム 1こ（6レース目）も 進む（{ {k: u2[k] for k in ("bR", "bN", "pR", "pN")} }）')
+              f'6レース読み込む → 壁紙パック 1枚（5レース目）も 結果ボードカスタム 1こ（6レース目）も 進む（{ {k: u2[k] for k in ("bR", "bN", "pR", "pN")} }）')
         # 第4.214版：結果ボードカスタムは 12こ（72レースで 全部）→ 84レースで 12こ・「15こ解放」の 行は ない（前は 14こ・15こ は まだ）
         # ミッション：結果ボードカスタム 12こ（84レース）・壁紙パック 10枚（50レース以上）→ 結果ボードカスタム 3・6・9・12（4つ）・壁紙の 枚数 3・6・9（3つ）・帯の シルバー（5枚）と ゴールド（10枚）（2つ）＝9つ（第4.120版：全部で 15こ・第4.147版：壁紙パック 10枚・帯は 5・10・16枚・第4.160版：5・10・15枚）
         p8.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); w.board.reads = 84; w.pack.reads = 100; await TengelLocal.putMeta(w); })()""")
@@ -2115,7 +2115,7 @@ try:
         p8.click('.tabbar button[data-tab=set]'); p8.wait_for_timeout(600)   # 設定タブを 開く（App Store の 表示価格を 読む）
         u3 = p8.evaluate(BUN)
         check(u3['bN'] == 12 and u3['pN'] == 10 and u3['badge'] == '9' and u3['hot'] and p8.locator('.tabbar [data-tab=set] .tbdg').count() == 1,
-              f'結果ボードカスタム 12個・壁紙 10枚 → 上の「ミッション」に 受け取れる 9（結果ボードカスタム 4・壁紙の 枚数 3・シルバー帯 1・ゴールド帯 1）（{u3["badge"]}）')
+              f'結果ボードカスタム 12個・壁紙 10枚 → 上の「ミッション」に 受け取れる 9（結果ボードカスタム 4・壁紙の枚数 3・シルバー帯 1・ゴールド帯 1）（{u3["badge"]}）')
         p8.click('#msBtn'); p8.wait_for_timeout(600)
         ov8 = p8.locator('#msOv')
         MSI = """() => { const ov = document.querySelector('#msOv'); if (!ov) return null; const rows = s => [...ov.querySelectorAll(s + ' .msrow')].map(r => r.dataset.mid + (r.classList.contains('can') ? '*' : '')); const txt = s => (ov.querySelector(s) || {}).innerText || '';
@@ -2125,39 +2125,39 @@ try:
         # 第4.139版：壁紙の 枚数の 行は 40枚まで → 第4.147版（壁紙を 10枚 外した）：8こ（30枚まで・35枚・40枚・45枚の 行は ない）・帯は 5・10・16枚（id は 帯の 名前）・
         #   第4.160版（ネオンを 外した）：さいごの 行は 30 → 29枚・マスター帯は 16 → 15枚・
         #   窓の 上は「達成 n/34」（前は 37：枚数の 2行が へった → 35・第4.214版：結果ボードの 1行が へった → 34）と 受け取れる 数（上の「ミッション」の ◯/◯ と 同じ 数）
-        check(bool(mi) and re.fullmatch(r'達成 (\d+)/34\n受け取れるのが 9つ！', mi['n']) and mi['n'].split('\n')[0] == '達成 ' + mi['mp'] and int(mi['mp'].split('/')[0]) >= 9
+        check(bool(mi) and re.fullmatch(r'達成 (\d+)/34\n受け取れるのが9つ！', mi['n']) and mi['n'].split('\n')[0] == '達成 ' + mi['mp'] and int(mi['mp'].split('/')[0]) >= 9
               and mi['board'] == ['mission-board-3*', 'mission-board-6*', 'mission-board-9*', 'mission-board-12*'] and len(mi['wallp']) == 8 and mi['wallp'][:4] == ['mission-wallp-3*', 'mission-wallp-6*', 'mission-wallp-9*', 'mission-wallp-12']
               and mi['wallp'][-1] == 'mission-wallp-29' and not mi['has45']
               and mi['wall'] == ['mission-wall-silver*', 'mission-wall-golden*', 'mission-wall-tengel'] and '（10/29）' in mi['last'] and '結果ボードカスタム 3こ解放' in mi['b3'] and '500P' in mi['b3'] and '壁紙 3枚解放' in mi['w3'] and '800P' in mi['w3']
               and '今 12個' in mi['bhint'] and '今 10枚' in mi['whint'] and '29枚まで' in mi['whint'] and mi['claims'] == 9 and any('結果ボードカスタム' in h for h in mi['h2']),
-              f'ミッションの 窓：「結果ボードカスタムミッション」（3・6・9・12 受け取れる・第4.214版：15 の 行は ない）・壁紙ミッションの 下に 枚数の 8行（3・6・9 受け取れる・最後は 29枚・35枚より 上の 行は ない）・帯の 3行（シルバー 5枚・ゴールド 10枚が 受け取れる・マスター 15枚は まだ）・上は「達成 n/34」（{mi and {k: mi[k] for k in ("n", "mp", "board", "wall", "last", "claims")}}）')
+              f'ミッションの 窓：「結果ボードカスタムミッション」（3・6・9・12 受け取れる・第4.214版：15の行は ない）・壁紙ミッションの 下に 枚数の 8行（3・6・9 受け取れる・最後は 29枚・35枚より 上の 行は ない）・帯の 3行（シルバー 5枚・ゴールド 10枚が 受け取れる・マスター 15枚は まだ）・上は「達成 n/34」（{mi and {k: mi[k] for k in ("n", "mp", "board", "wall", "last", "claims")}}）')
         ov8.locator('#msBoard [data-pt=claim][data-id="mission-board-3"]').click(); p8.wait_for_timeout(800)
         t8b = p8.locator('#toast').inner_text(); u4 = p8.evaluate(BUN)
         ov8.locator('#msWallp [data-pt=claim][data-id="mission-wallp-9"]').click(); p8.wait_for_timeout(800)
         t8w = p8.locator('#toast').inner_text(); u5 = p8.evaluate(BUN); mi2 = p8.evaluate(MSI)
         check('結果ボードカスタム 3こ解放' in t8b and '500P' in t8b and u4['free'] == u3['free'] + 500 and u4['badge'] == '8' and '壁紙 9枚解放' in t8w and '1,500P' in t8w and u5['free'] == u3['free'] + 2000 and u5['total'] == u3['total'] + 2000 and u5['badge'] == '7'
-              and mi2['board'][0] == 'mission-board-3' and mi2['wallp'][2] == 'mission-wallp-9' and mi2['n'].endswith('受け取れるのが 7つ！') and mi2['mp'] == mi['mp'] and p8.evaluate("TengelWallet.events().filter(e => /^mission-(board|wallp)-/.test(e.id)).map(e => e.id + ':' + e.amount + ':' + e.bucket).join()") == 'mission-board-3:500:free,mission-wallp-9:1500:free',
+              and mi2['board'][0] == 'mission-board-3' and mi2['wallp'][2] == 'mission-wallp-9' and mi2['n'].endswith('受け取れるのが7つ！') and mi2['mp'] == mi['mp'] and p8.evaluate("TengelWallet.events().filter(e => /^mission-(board|wallp)-/.test(e.id)).map(e => e.id + ':' + e.amount + ':' + e.bucket).join()") == 'mission-board-3:500:free,mission-wallp-9:1500:free',
               f'窓で 受け取る → 結果ボードカスタム 3個 500P・壁紙 9枚 1,500P（獲得ポイント）・行は 受け取り済み・上の 数は 9 → 8 → 7（達成の 数は 受け取っても 同じ）（{t8b}／{t8w}）')
         # 帯の シルバーを 受け取る → 帯も 枚数に 数える（10 → 11枚：12枚は まだ・上の 数は 7 → 6）→ ゴールドも 受け取る（11 → 12枚）→ 壁紙 12枚が 受け取れる（6 − 1 ＋ 1 ＝ 6）
         ov8.locator('#msWall [data-pt=claim][data-id="mission-wall-silver"]').click(); p8.wait_for_timeout(800)
         mi3a = p8.evaluate(MSI); u6a = p8.evaluate(BUN)
         check(mi3a['wall'] == ['mission-wall-silver', 'mission-wall-golden*', 'mission-wall-tengel'] and mi3a['wallp'][3] == 'mission-wallp-12' and '今 11枚' in mi3a['whint'] and u6a['badge'] == '6' and p8.evaluate("TengelKisekae.usable('silver')") and not p8.evaluate("TengelKisekae.usable('golden')"),
-              f'シルバー帯を 受け取る → 帯の 1枚も 枚数に 数えて 11枚（壁紙 12枚は まだ・上の 数は 7 → 6）（{mi3a["whint"]}）')
+              f'シルバー帯を 受け取る → 帯の1枚も 枚数に 数えて 11枚（壁紙12枚は まだ・上の 数は 7 → 6）（{mi3a["whint"]}）')
         ov8.locator('#msWall [data-pt=claim][data-id="mission-wall-golden"]').click(); p8.wait_for_timeout(800)
         mi3 = p8.evaluate(MSI); u6 = p8.evaluate(BUN)
         check(mi3['wall'] == ['mission-wall-silver', 'mission-wall-golden', 'mission-wall-tengel'] and mi3['wallp'][3] == 'mission-wallp-12*' and '今 12枚' in mi3['whint'] and u6['badge'] == '6' and p8.evaluate("TengelKisekae.usable('golden')") and u6['total'] == u5['total']
               and p8.evaluate("TengelWallet.events().filter(e => /^mission-wall-/.test(e.id)).map(e => e.id + ':' + e.amount).join()") == 'mission-wall-silver:0,mission-wall-golden:0',
-              f'ゴールド帯（10枚）も 受け取る → 帯の 2枚も 枚数に 数えて 12枚 → 壁紙 12枚の ミッションが 受け取れる（上の 数は 6 の まま・ポイントは 変わらない）（{mi3["whint"]}）')
+              f'ゴールド帯（10枚）も 受け取る → 帯の2枚も 枚数に 数えて 12枚 → 壁紙12枚の ミッションが 受け取れる（上の 数は 6のまま・ポイントは 変わらない）（{mi3["whint"]}）')
         ov8.locator('[data-ms=close]').click(); p8.wait_for_timeout(300)
         ms8 = p8.locator('#setMission').inner_text()
         check('結果ボードカスタムのミッション' in ms8 and '壁紙 12枚解放' in ms8 and '結果ボードカスタム 6こ解放' in ms8 and p8.locator('#setMission [data-pt=claim][data-id="mission-wallp-12"]').count() == 1 and p8.locator('#setMission .msrow[data-mid="mission-board-3"] .md').inner_text() == '受け取り済み',
-              '設定タブの ミッションにも 壁紙の 枚数と 結果ボードカスタムの 行（受け取り済み・受け取る）')
+              '設定タブのミッションにも 壁紙の枚数と 結果ボードカスタムの 行（受け取り済み・受け取る）')
         # 返金 → 2つとも 使えなくなる（お得パックが また 出る・受け取った ミッションは そのまま）・購入を復元 → 2つとも もどる（進み具合は そのまま）
         p8.evaluate("window.__nativeEvent('iap', { id: '9001', originalId: 'o9001', product: 'jp.tengel.app.bundle1', kind: 'unlock', date: new Date().toISOString(), revoked: true, revokedAt: new Date().toISOString() })"); p8.wait_for_timeout(900)
         u7 = p8.evaluate(BUN); t8r = p8.locator('#toast').inner_text()
         check(not u7['owned'] and not u7['bOwn'] and not u7['pOwn'] and u7['offer'] and '返金' in t8r and 'お得パック' in t8r and u7['bBuy'] == '¥1,500で買う' and u7['bBun'] == '¥2,200で買う' and u7['pBuy'] == '¥1,500で買う' and u7['pBun'] == '¥2,200で買う'
               and not p8.evaluate("TengelKisekae.usable('pirate')") and u7['free'] == u6['free'] and p8.evaluate("TengelPoints.boardMissions(0, TengelWallet.events())[0].claimed") and u7["badge"] == "",
-              f'お得パックの 返金 → 壁紙パックも 結果ボードカスタムも 使えなくなる（買う 所に お得パックが また 出る・受け取った ポイントと ミッションは そのまま）（{t8r}）')
+              f'お得パックの 返金 → 壁紙パックも 結果ボードカスタムも 使えなくなる（買う 所に お得パックが また 出る・受け取った ポイントと ミッションはそのまま）（{t8r}）')
         p8.evaluate("window.__iap.current = [{ id: '9002', originalId: 'o9001', product: 'jp.tengel.app.bundle1', kind: 'unlock', date: new Date().toISOString(), revoked: false }]; 0")
         p8.locator('#setKisekae .kspk [data-ksact=pkrestore]').click(); p8.wait_for_timeout(1000)
         u8 = p8.evaluate(BUN); t8s = p8.locator('#toast').inner_text()
@@ -2183,7 +2183,7 @@ try:
         note9 = p9.locator('#ocrNote')
         check(note9.count() == 1 and note9.is_visible() and note9.inner_text().startswith('※') and '締切済み' in note9.inner_text() and '買い目の予約と結果の記録はできない' in note9.inner_text() and '1,000P' in note9.inner_text() and '800P' not in note9.inner_text() and '400P' not in note9.inner_text() and '200P' not in note9.inner_text()
               and p9.evaluate("(() => { const n = document.querySelector('#ocrNote'), r = document.querySelector('#ocrRow'); return n.getBoundingClientRect().top >= r.getBoundingClientRect().bottom - 1; })()"),
-              f'読み取りの ボタンの 下に ※の 注意（締切済みは 予約と 記録が できない・1,000P は 使う：第4.261版）（{note9.inner_text()[:50]}…）')
+              f'読み取りの ボタンの 下に ※の 注意（締切済みは 予約と 記録が できない・1,000Pは 使う：第4.261版）（{note9.inner_text()[:50]}…）')
 
         def lines9(r, date=None, start=None, extra=None):
             L = [dict(l, text=l['text'].replace('第9競走', f'第{r}競走').replace('9R', f'{r}R')) for l in OCR_LINES['a_tanfuku_waku']]
@@ -2203,13 +2203,13 @@ try:
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2600)
         c1 = p9.evaluate(CL9)
         print('   締切済み①:', {k: c1[k] for k in ('total', 'counted', 'chips', 'hp', 'reserve', 'closed', 'date', 'start', 'bets')})
-        check(c1['total'] == 7000 and '1,000P 使ったよ' in c1['msg'] and c1['date'] == '2026-10-01' and c1['start'] == '09:00' and c1['r'] == '9', f'発走 09:00 の レース（10月1日）を 読む → 読み込みの 1,000P は 使う（残り {c1["total"]}P）・日付と 発走時刻が 入る')
-        check('締切済みのレース' in c1['msg'] and '発走 09:00 を過ぎている' in c1['msg'] and '買い目の予約と結果の記録はできないよ' in c1['msg'] and '1,000P は使うよ' in c1['msg'], f'読み取りの お知らせに「締切済みのレースだよ（発走 09:00 を過ぎている）」と ※の 注意（{c1["msg"][-90:]}）')
-        check(bool(c1['closed']) and c1['closed']['by'] == 'time' and c1['closed']['start'] == '09:00' and '締切済み' in c1['chips'] and c1['hp'] == 0 and c1['reserve'] == 0 and '締切済み' in c1['card'] and '発走 09:00 を過ぎている' in c1['card'] and '判定は見られるよ' in c1['card'],
-              f'判定は 出る（「締切済み」の 印）・馬を 選ぶ 行と お任せ・「買い目を予約」「諦める」は 出ない・買い目の カードは「締切済み」と ※の 注意（{c1["chips"]}／hp {c1["hp"]}／ボタン {c1["reserve"]}）')
+        check(c1['total'] == 7000 and '1,000P使ったよ' in c1['msg'] and c1['date'] == '2026-10-01' and c1['start'] == '09:00' and c1['r'] == '9', f'発走 09:00 のレース（10月1日）を 読む → 読み込みの1,000Pは 使う（残り {c1["total"]}P）・日付と 発走時刻が 入る')
+        check('締切済みのレース' in c1['msg'] and '発走 09:00を過ぎている' in c1['msg'] and '買い目の予約と結果の記録はできないよ' in c1['msg'] and '1,000Pは使うよ' in c1['msg'], f'読み取りの お知らせに「締切済みのレースだよ（発走 09:00を過ぎている）」と ※の 注意（{c1["msg"][-90:]}）')
+        check(bool(c1['closed']) and c1['closed']['by'] == 'time' and c1['closed']['start'] == '09:00' and '締切済み' in c1['chips'] and c1['hp'] == 0 and c1['reserve'] == 0 and '締切済み' in c1['card'] and '発走 09:00を過ぎている' in c1['card'] and '判定は見られるよ' in c1['card'],
+              f'判定は出る（「締切済み」の 印）・馬を選ぶ 行と お任せ・「買い目を予約」「諦める」は 出ない・買い目のカードは「締切済み」と ※の 注意（{c1["chips"]}／hp {c1["hp"]}／ボタン {c1["reserve"]}）')
         check(len(c1['bets']) == 1 and c1['bets'][0]['state'] == 'closed' and c1['bets'][0]['by'] == 'time' and c1['bets'][0]['r'] == 9 and c1['bets'][0]['types'] == [] and c1['bets'][0]['stake'] is None and c1['bets'][0]['p1'] is None and c1['counted'] == 0
               and '締切済みレース' in c1['toast'] and '「締切済みレース」に入っているよ' in c1['card'],
-              f'「締切済みレース」として 記録に 入る（買い目・金額・結果は なし）・ミッションには 数えない（{c1["bets"]}／{c1["toast"]}）')
+              f'「締切済みレース」として 記録に 入る（買い目・金額・結果は なし）・ミッションには数えない（{c1["bets"]}／{c1["toast"]}）')
         id9 = c1['bets'][0]['id']
         bkj = json.loads(bk9['backup'] or '{}')
         check(any(x.get('id') == id9 and (x.get('rsv') or {}).get('state') == 'closed' for x in bkj.get('bets', [])), '締切済みレースも 自動バックアップに 入る')
@@ -2223,13 +2223,13 @@ try:
         tt9 = top9.inner_text()
         row9 = top9.locator(f'.lrow[data-id="{id9}"]')
         rt9 = row9.inner_text() if row9.count() else ''
-        check(row9.count() == 1 and '9R' in rt9 and '締切済み（発走 09:00 を過ぎている）' in rt9 and row9.locator('[data-act=load]').inner_text() == '判定を見る' and row9.locator('[data-act=rdel]').inner_text() == '消す' and row9.locator('.rsvf, .recf, input').count() == 0
+        check(row9.count() == 1 and '9R' in rt9 and '締切済み（発走 09:00を過ぎている）' in rt9 and row9.locator('[data-act=load]').inner_text() == '判定を見る' and row9.locator('[data-act=rdel]').inner_text() == '消す' and row9.locator('.rsvf, .recf, input').count() == 0
               and '買い目の予約と結果の記録はできないよ' in tt9 and '判定だけ残しているよ' in tt9,
-              f'行は 9R・締切済み（発走 09:00 を過ぎている）・「判定を見る」「消す」だけ（結果の 欄は ない）・欄の 上に ※の 注意（{rt9[:60]}）')
+              f'行は 9R・締切済み（発走 09:00を過ぎている）・「判定を見る」「消す」だけ（結果の 欄は ない）・欄の 上に ※の 注意（{rt9[:60]}）')
         row9.locator('[data-act=load]').click(); p9.wait_for_timeout(800)
         c2 = p9.evaluate(CL9)
         check(p9.evaluate("document.querySelector('.tabbar button[data-tab=judge]').getAttribute('aria-selected')") == 'true' and c2['r'] == '9' and '締切済み' in c2['chips'] and c2['reserve'] == 0 and '「締切済みレース」に入っているよ' in c2['card'] and c2['total'] == 7000,
-              '「判定を見る」→ 判定画面に 戻る（締切済みの 印・予約の ボタンは ない・ポイントは 使わない）')
+              '「判定を見る」→ 判定画面に 戻る（締切済みの 印・予約の ボタンは ない・ポイントは使わない）')
         p9.click('.tabbar button[data-tab=rec]'); p9.wait_for_timeout(600)
         top9 = p9.locator('#recList .rsvtop details[data-k=closed]'); top9.locator('summary').click(); p9.wait_for_timeout(200)
         row9 = top9.locator(f'.lrow[data-id="{id9}"]')
@@ -2237,7 +2237,7 @@ try:
         check(row9.locator('[data-act=rdel]').inner_text() == '本当に消す？', '「消す」→「本当に消す？」')
         row9.locator('[data-act=rdel]').click(); p9.wait_for_timeout(900)
         c3 = p9.evaluate(CL9)
-        check(len(c3['bets']) == 0 and '締切済みレースから消したよ' in c3['toast'] and p9.locator('#recList .rsvtop details[data-k=closed]').count() == 0, f'もう一度 押す → 締切済みレースから 消える（{c3["toast"]}）')
+        check(len(c3['bets']) == 0 and '締切済みレースから消したよ' in c3['toast'] and p9.locator('#recList .rsvtop details[data-k=closed]').count() == 0, f'もう一度押す → 締切済みレースから消える（{c3["toast"]}）')
         p9.click('.tabbar button[data-tab=judge]'); p9.wait_for_timeout(800)
         c4 = p9.evaluate(CL9)
         check(len(c4['bets']) == 0 and '締切済み' in c4['chips'] and c4['reserve'] == 0 and '締切済み' in c4['card'] and '入っているよ' not in c4['card'], '消した 後に 判定画面に 戻っても、入れ直さない（印と ※は そのまま・予約も できない）')
@@ -2250,18 +2250,18 @@ try:
         print('   締切済み②:', {k: c5[k] for k in ('total', 'counted', 'chips', 'reserve', 'closed', 'date', 'start', 'bets')})
         check(c5['total'] == 6000 and c5['r'] == '10' and c5['date'] == '2026-10-01' and bool(c5['closed']) and c5['closed']['by'] == 'kw' and c5['closed']['word'] == '発売締切' and '画面に「発売締切」' in c5['msg'] and '締切済み' in c5['chips'] and c5['reserve'] == 0
               and len(c5['bets']) == 1 and c5['bets'][0]['state'] == 'closed' and c5['bets'][0]['by'] == 'kw' and c5['bets'][0]['word'] == '発売締切' and c5['bets'][0]['r'] == 10 and c5['counted'] == 0,
-              f'画面に「発売締切」の ある 10R（10月1日・発走 18:05 の 前）→ 1,000P は 使う（残り {c5["total"]}P）・「画面に「発売締切」」で 締切済み → 締切済みレースに 入る（{c5["closed"]}）')
+              f'画面に「発売締切」の ある 10R（10月1日・発走 18:05の 前）→ 1,000Pは 使う（残り {c5["total"]}P）・「画面に「発売締切」」で 締切済み → 締切済みレースに 入る（{c5["closed"]}）')
         # ③「締切 18:03」（締切の 時刻の 表示）は 締切済みに しない → ふつうに 予約できる・ミッションに 数える
         p9.evaluate("window.__ocrLines = %s" % json.dumps([lines9(11, date='10月1日(木)', extra='締切 18:03'), tri9(11)], ensure_ascii=False))
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2600)
         c6 = p9.evaluate(CL9)
         check(c6['total'] == 5000 and c6['r'] == '11' and c6['closed'] is None and '締切済み' not in c6['chips'] and '締切済み' not in c6['msg'] and c6['hp'] >= 1 and p9.locator('#recCard [data-rsv=reserve]').count() == 1 and len(c6['bets']) == 1,
-              f'「締切 18:03」（締切の 時刻）の 11R は 締切済みに しない（馬を 選ぶ 行と「買い目を予約」が 出る・残り {c6["total"]}P）')
+              f'「締切 18:03」（締切の 時刻）の11Rは 締切済みに しない（馬を選ぶ 行と「買い目を予約」が出る・残り {c6["total"]}P）')
         p9.locator('#recCard [data-k=radd] button[data-v=馬単]').click(); p9.wait_for_timeout(200)
         p9.locator('#recCard [data-rsv=reserve]').click(); p9.wait_for_timeout(1000)
         c7 = p9.evaluate(CL9)
         b11 = [x for x in c7['bets'] if x['r'] == 11]
-        check(len(b11) == 1 and b11[0]['state'] == 'reserved' and c7['counted'] == 1 and len(c7['bets']) == 2, f'11R は 普通に 予約できる・ミッションに 1レース 数える（締切済みの 10R は 数えない）（{c7["counted"]}）')
+        check(len(b11) == 1 and b11[0]['state'] == 'reserved' and c7['counted'] == 1 and len(c7['bets']) == 2, f'11Rは 普通に 予約できる・ミッションに 1レース 数える（締切済みの10R は数えない）（{c7["counted"]}）')
         p9.click('.tabbar button[data-tab=rec]'); p9.wait_for_timeout(700)
         rt = p9.locator('#recList .rsvtop').inner_text()
         check('予約レース' in rt and '締切済みレース（1件）' in rt and p9.locator('#recList .rsvtop details[data-k=closed] .lrow').count() == 1 and p9.locator('#recList .dgroup').count() == 0, f'記録タブ：予約レース（11R）と 締切済みレース（10R）が 分かれて 出る（{rt[:60]}…）')
@@ -2271,7 +2271,7 @@ try:
         p9.evaluate("window.__ocrLines = %s" % json.dumps([lines9(10, date='10月1日(木)', extra='発売締切'), tri9(10)], ensure_ascii=False))
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2200)
         c8 = p9.evaluate(CL9)
-        check(c8['total'] == 5000 and c8['r'] == '10' and '0P' in c8['msg'] and '締切済み' in c8['chips'] and len(c8['bets']) == 2, '締切済みの 10R を 読み直しても 0P（同じ レース）・締切済みの まま')
+        check(c8['total'] == 5000 and c8['r'] == '10' and '0P' in c8['msg'] and '締切済み' in c8['chips'] and len(c8['bets']) == 2, '締切済みの10R を読み直しても 0P（同じレース）・締切済みの まま')
         p9.screenshot(path=os.path.join(W, 't4', 'native_closed_judge.png'), full_page=False)
         ctx9.close()
         # Web版（ブラウザ）には ※の 注意を 出さない（締切済みの 仕組みは App Store版だけ）→ 下の ctx2 で 見る
@@ -2297,7 +2297,7 @@ try:
         check(bool(h0) and h0['t'] == '結果待ち0' and not h0['has'] and h0['svg'] and h0['top'] and h0['next'] == 'msBtn' and h0['row'] and '0件' in h0['al'], f'上の帯の「ミッション」の 左に「結果待ち 0」（{h0}）')
         pR.click('#rsvBtn'); pR.wait_for_timeout(400)
         o0 = pR.locator('#rsvOv')
-        check(o0.count() == 1 and o0.get_attribute('role') == 'dialog' and '0件' in o0.inner_text() and '結果待ちの レースは ないよ' in o0.inner_text() and pR.evaluate("document.documentElement.classList.contains('mson')"), '押すと 窓「予約済み・結果待ち」（まだ 0件）')
+        check(o0.count() == 1 and o0.get_attribute('role') == 'dialog' and '0件' in o0.inner_text() and '結果待ちのレースはないよ' in o0.inner_text() and pR.evaluate("document.documentElement.classList.contains('mson')"), '押すと 窓「予約済み・結果待ち」（まだ 0件）')
         pR.keyboard.press('Escape'); pR.wait_for_timeout(250)
         check(pR.locator('#rsvOv').count() == 0 and not pR.evaluate("document.documentElement.classList.contains('mson')") and pR.evaluate("document.activeElement && document.activeElement.id") == 'rsvBtn', 'Esc で 窓を 閉じる（「結果待ち」に 戻る）')
         # 自己入力（第4.233版：推奨なしの 行）：判定の ゾーンと 関係なく どの 番号でも（B層の 8R：推奨は 中穴→人気・人気→大穴）
@@ -2310,8 +2310,8 @@ try:
               f'＋馬単 ×3・＋3連単 ×3 → 推奨（第1・第2）の 行と、推奨を 使いきった あとの「推奨なし」の 行（空・0点）（{lz}）')
         pk = cR.locator('.rline[data-i="5"]')
         check(pk.locator('.rpos').count() == 3 and [pk.locator('.rpos').nth(i).get_attribute('data-side') for i in range(3)] == ['a', 'b', 't'] and pk.locator('.rpos[data-side=a] button.num').count() == 14
-              and pk.locator('button.num[aria-pressed=true]').count() == 0 and pk.locator('.rzr.rec').count() == 0 and '1着を 選んでね' in pk.locator('.rlw').inner_text(),
-              '推奨なしの 3連単③：1着・2着・3着 × 14頭 全部の 番号（人気〜超大穴・対象外の 段）・はじめは 何も 選んで いない・推奨の 段は ない・「1着を 選んでね」')
+              and pk.locator('button.num[aria-pressed=true]').count() == 0 and pk.locator('.rzr.rec').count() == 0 and '1着を選んでね' in pk.locator('.rlw').inner_text(),
+              '推奨なしの3連単③：1着・2着・3着 × 14頭 全部の 番号（人気〜超大穴・対象外の 段）・はじめは 何も 選んでいない・推奨の 段は ない・「1着を 選んでね」')
         cR.locator('.rline[data-i="2"] [data-k=rlopen]').click(); pR.wait_for_timeout(150)
         for line, side, nos in ((2, 'a', [3, 9]), (2, 'b', [1, 6, 12])):
             for no in nos:
@@ -2320,11 +2320,11 @@ try:
         for side, nos in (('a', [3, 9]), ('b', [1, 6, 12])):
             for no in nos:
                 cR.locator(f'.rline[data-i="5"] .rpos[data-side={side}] button.num[data-no="{no}"]').click(); pR.wait_for_timeout(120)
-        check('3着を 選んでね' in cR.locator('.rline[data-i="5"] .rlw').inner_text() and pR.evaluate(LZ)[5][2] == '0点', '3連単③：1着・2着だけ → まだ 0点（「3着を 選んでね」）')
+        check('3着を選んでね' in cR.locator('.rline[data-i="5"] .rlw').inner_text() and pR.evaluate(LZ)[5][2] == '0点', '3連単③：1着・2着だけ → まだ 0点（「3着を 選んでね」）')
         cR.locator('.rline[data-i="5"] .rpos[data-side=t] button.num[data-no="13"]').click(); pR.wait_for_timeout(150)
         lz2 = pR.evaluate(LZ); sm = [x.inner_text() for x in cR.locator('.rline .rls').all()]
         check(lz2[2][2] == '6点' and lz2[5][2] == '6点' and cR.locator('.rline[data-i="5"] .rlw').count() == 0 and sm[2] == '1着 3・9　2着 1・6・12' and sm[5] == '1着 3・9　2着 1・6・12　3着 13',
-              f'ゾーンに ない 馬（3＝10番人気・9・12＝13番人気）も 選べる・行の まとめ（馬単③ 6点・3連単③ 6点：{sm[5]}）')
+              f'ゾーンに ない 馬（3＝10番人気・9・12＝13番人気）も選べる・行の まとめ（馬単③ 6点・3連単③ 6点：{sm[5]}）')
         pR.screenshot(path=os.path.join(W, 't4', 'native_self_pick.png'), full_page=True)
         cR.locator('details[data-k=betsee] summary').click(); pR.wait_for_timeout(250)
         blR = cR.locator('.betlist').inner_text()
@@ -2335,19 +2335,19 @@ try:
               and rR['legs'] == ['馬単①', '馬単②', '馬単③', '3連単①', '3連単②', '3連単③'] and rR['um'] == 24 and rR['sr'] == 87 and rR['pts'] == 111 and rR['stake'] == 11100 and rR['buyZ'] == rR['zones'],
               f'「買い目を予約」→ 記録に 行ごとの 馬（rsv.lines・rsv.legs）・推奨なしの 行が ある ので rsv.zones に「自己入力」・馬単 24点（推奨 18＋推奨なし 6）・3連単 87点（推奨 81＋推奨なし 6）（{rR}）')
         h1 = pR.evaluate(HB)
-        check(h1['t'] == '結果待ち1' and h1['has'] and '1件' in h1['al'], f'予約すると 上の帯が「結果待ち 1」（{h1["t"]}）')
+        check(h1['t'] == '結果待ち1' and h1['has'] and '1件' in h1['al'], f'予約すると上の帯が「結果待ち 1」（{h1["t"]}）')
         pR.click('#rsvBtn'); pR.wait_for_timeout(500)
         ovR = pR.locator('#rsvOv'); otR = ovR.inner_text(); lgR = ovR.locator('.rvleg')
         check(ovR.locator('.rvcard').count() == 1 and ovR.locator('.msn').inner_text() == '1件' and '8R' in otR and 'はなまる特別' in otR and '発走 15:40' in otR and lgR.count() == 6
               and lgR.nth(0).locator('.rvl').inner_text() == '馬単①\u3000第1 中穴→人気' and lgR.nth(5).locator('.rvl.self').inner_text().startswith('3連単③\u3000推奨なし')
               and [lgR.nth(3).locator('.rvs').nth(i).locator('.num').count() for i in range(3)] == [3, 3, 6] and [x.inner_text() for x in lgR.nth(5).locator('.rvs').nth(0).locator('.num').all()] == ['3', '9'] and lgR.nth(5).locator('.rvs').count() == 3 and lgR.nth(2).locator('.rvs').count() == 2
               and [x.inner_text() for x in lgR.nth(3).locator('.rvsl').all()] == ['1着', '2着', '3着'] and '馬単 24点・3連単 87点' in otR and '合計 111点' in otR and ovR.locator('details.rvd').count() == 1 and not ovR.locator('details.rvd').evaluate('d => d.open'),
-              f'「結果待ち」を 押すと 窓：レースごとに 行（馬単①…）の 1着・2着（・3着）の 馬（枠の 色）・点数の まとめ・「組を見る」（{otR[:150]}…）')
+              f'「結果待ち」を押すと 窓：レースごとに 行（馬単①…）の1着・2着（・3着）の 馬（枠の 色）・点数の まとめ・「組を見る」（{otR[:150]}…）')
         pR.screenshot(path=os.path.join(W, 't4', 'native_rsv_ov.png'), full_page=False)
         ovR.locator('details.rvd summary').click(); pR.wait_for_timeout(200)
         check('3→1' in ovR.locator('details.rvd .betlist').inner_text(), '「組を見る」で 券種ごとの 組（推奨なしの 行の 組も）')
         ovR.locator('[data-rv=result]').click(); pR.wait_for_timeout(900)
-        check(pR.locator('#rsvOv').count() == 0 and pR.locator('#v-rec').is_visible() and pR.locator(f'#recList .lrow[data-id="{rR["id"]}"] .rsvf').count() == 1, '「結果を入れる（記録タブ）」→ 窓が 閉じて 記録タブで その レースの 結果入力が 開く')
+        check(pR.locator('#rsvOv').count() == 0 and pR.locator('#v-rec').is_visible() and pR.locator(f'#recList .lrow[data-id="{rR["id"]}"] .rsvf').count() == 1, '「結果を入れる（記録タブ）」→ 窓が 閉じて 記録タブで そのレースの 結果入力が 開く')
         check('予約：馬単①（中穴→人気）・馬単②（人気→大穴）・馬単③（推奨なし）・3連単①' in pR.locator(f'#recList .lrow[data-id="{rR["id"]}"]').inner_text(), '記録の 行にも「予約：馬単①（中穴→人気）・…・馬単③（推奨なし）…」')
         # 層別の収支：自己入力を 含む レースは A・B・C に 入れずに「自己入力」の 行
         pR.click('.tabbar button[data-tab=stats]'); pR.wait_for_timeout(900)
@@ -2355,7 +2355,7 @@ try:
           const rows = [...c.querySelectorAll('tbody tr')].map(r => [...r.children].map(td => td.innerText.trim().replace(/\\s+/g, ' '))); return { rows, hint: (c.querySelector('.hint') || {}).innerText || '' }; }""")
         rowsR = {r[0]: r for r in (mo or {}).get('rows', [])}
         check(bool(mo) and rowsR.get('自 自己入力', [None, None])[1] == '1' and rowsR.get('B 警戒', [None, None])[1] == '0' and rowsR['自 自己入力'][4] == '11,100' and '自己入力' in mo['hint'],
-              f'層別の収支に「自己入力」の 行（購入 1・購入額 11,100）・B層の 行には 入らない・下に 説明（{mo and mo["rows"]}）')
+              f'層別の収支に「自己入力」の 行（購入 1・購入額 11,100）・B層の 行には入らない・下に 説明（{mo and mo["rows"]}）')
         # 枠：枠複・枠単を Pカスタムで 解放した 人だけ、判定の ゾーンごとに 枠と 組
         pR.click('.tabbar button[data-tab=judge]'); pR.wait_for_timeout(500)
         check(pR.locator('#result [data-k=zwaku]').count() == 0, '解放する 前は 判定の ゾーンに 枠が 出ない')
@@ -2370,7 +2370,7 @@ try:
         check(zwR.count() == 2 and z0.get('w') == [['5', '3', '1', '4', '2', '6']] and z0.get('fk') == '1-2・1-4・1-6・2-3・2-5・3-4・3-6・4-5・5-6' and z0.get('ft') == '1→2・1→4・1→6・3→2・3→4・3→6・5→2・5→4・5→6',
               f'設定タブで 解放して 判定タブに 戻ると ゾーンごとに 枠：第1 中穴→人気（7・4・1 → 6・2・10）＝ 枠 5・3・1 → 4・2・6・枠複 9つ・枠単 9つ（14頭の 枠）（{z0 or "なし"}）')
         check(z1.get('fk') == '2-4・2-6・2-7・4-4・4-6・4-7・6-6・6-7' and z1.get('ft') == '2→4・2→6・2→7・4→4・4→6・4→7・6→4・6→6・6→7' and zwR.count() and '通り' not in zwR.first.inner_text() and '点' not in pR.locator('#result').inner_text(),
-              f'第2 人気→大穴：同じ 枠の 2頭（6と5＝4枠・10と9＝6枠）は 4-4・6-6 も 入る・通り数／点数は 判定の 画面に 出さない（{z1.get("fk")}）')
+              f'第2 人気→大穴：同じ 枠の 2頭（6と5＝4枠・10と9＝6枠）は 4-4・6-6 も入る・通り数／点数は 判定の 画面に 出さない（{z1.get("fk")}）')
         if zwR.count():
             zwR.first.scroll_into_view_if_needed(); pR.wait_for_timeout(200)
             pR.locator('#result .zone').first.screenshot(path=os.path.join(W, 't4', 'native_zwaku.png'))
@@ -2384,26 +2384,26 @@ try:
         tb = p5.evaluate("(() => ({ total: TengelWallet.total(), tag: (document.querySelector('#testTag') || {}).innerText, pill: document.querySelector('#ptsPill').innerText.replace(/\\s+/g, ' '), first: document.querySelector('#v-set > .card').id, btns: [...document.querySelectorAll('#setTest [data-test=fx]')].map(x => x.innerText), kinds: [...document.querySelectorAll('#setTest [data-test=fx]')].map(x => x.dataset.kind), ev: TengelWallet.events().map(e => e.id + ':' + e.amount) }))()")
         check(tb['total'] == 10000 and tb['tag'] == 'テスト版' and tb['pill'] == 'ポイント 10,000P' and tb['first'] == 'setTest' and tb['btns'] == ['的中', 'デカ的中', '極ど的中', 'ハズレ', '超神様的中', '神様極的中'] and tb['kinds'] == ['hit', 'big', 'sd', 'miss', 'sgd', 'gk'] and tb['ev'] == ['gift-first:8000', 'gift-test:2000']
               and p5.locator('#setTest [data-test=tcopen]').count() == 1 and 'トレーニングセンター' in p5.locator('#setTest [data-test=tcopen]').inner_text(),
-              f'テスト版：初めから ちょうど 10,000P（初回の 8,000P＋テスト版の 2,000P：第4.261版）・上の帯に「テスト版」の 印・設定の 一番上に「テスト版の道具」（的中ボタン 6こ：第4.86版 隠れど的中・超プレミアムど的中・神様的中は なし・第4.117版 神様極的中・第4.162版 プレミアムど的中・超プレミアム神様的中は なし・第4.165版 ノーマルど的中は なし）・「トレーニングセンターの テスト道具を 開く」（{tb}）')
+              f'テスト版：初めから ちょうど 10,000P（初回の 8,000P＋テスト版の 2,000P：第4.261版）・上の帯に「テスト版」の 印・設定の 一番上に「テスト版の道具」（的中ボタン 6こ：第4.86版 隠れど的中・超プレミアムど的中・神様的中は なし・第4.117版 神様極的中・第4.162版 プレミアムど的中・超プレミアム神様的中は なし・第4.165版 ノーマルど的中は なし）・「トレーニングセンターのテスト道具を開く」（{tb}）')
         p5.click('.tabbar button[data-tab=set]'); p5.wait_for_timeout(300)
         p5.locator('#setTest [data-test=pts]').click(); p5.wait_for_timeout(400)
-        check(p5.evaluate('TengelWallet.total()') == 20000 and p5.locator('#ptsPill').inner_text().replace('\n', ' ') == 'ポイント 20,000P', 'テスト版：「10,000P 足す」で 20,000P（上の帯の 合計も 変わる）')
+        check(p5.evaluate('TengelWallet.total()') == 20000 and p5.locator('#ptsPill').inner_text().replace('\n', ' ') == 'ポイント 20,000P', 'テスト版：「10,000P足す」で 20,000P（上の帯の 合計も 変わる）')
         # 第4.114版：テスト版の 道具「お得パック：買ったことにする」→ 壁紙パックも 結果ボードカスタムも 持って いる（App Store の 買い物は しない）
         p5.locator('#setTest [data-test=uown]').click(); p5.wait_for_timeout(600)
         ub = p5.evaluate("({ own: TengelWallet.bundle.owned(), b: TengelWallet.board.info().owned, p: TengelKisekae.pack().owned, st: document.querySelector('#testBundle').innerText, toast: document.querySelector('#toast').innerText, buy: document.querySelectorAll('#setBoard [data-bcact=buy], #setBoard [data-bcact=bundle], #setKisekae .kspk [data-ksact=pkbuy], #setKisekae .kspk [data-ksact=bundle]').length })")
-        check(ub['own'] and ub['b'] and ub['p'] and ub['st'] == '買った' and 'お得パック' in ub['toast'] and ub['buy'] == 0 and p5.evaluate('TengelWallet.total()') == 20000, f'第4.114版：テスト版の「お得パック：買ったことにする」→ 2つとも 持って いる（買うの ボタンは 消える・ポイントは そのまま）（{ub}）')
+        check(ub['own'] and ub['b'] and ub['p'] and ub['st'] == '買った' and 'お得パック' in ub['toast'] and ub['buy'] == 0 and p5.evaluate('TengelWallet.total()') == 20000, f'第4.114版：テスト版の「お得パック：買ったことにする」→ 2つとも 持っている（買うの ボタンは消える・ポイントは そのまま）（{ub}）')
         p5.locator('#setTest [data-test=fx][data-kind=sgd]').click(); p5.wait_for_timeout(500)
-        check(p5.locator('#fxOv .ov.fz .pbox.rbw .push .rbf').count() == 1 and p5.evaluate("TengelFx.current().kind") == 'sgd', 'テスト版：「超神様的中」を 押すと 虹色の PUSH（超神様的中）が 出る（くじは 引かない）')
+        check(p5.locator('#fxOv .ov.fz .pbox.rbw .push .rbf').count() == 1 and p5.evaluate("TengelFx.current().kind") == 'sgd', 'テスト版：「超神様的中」を押すと 虹色の PUSH（超神様的中）が 出る（くじは引かない）')
         p5.evaluate('TengelFx.close()'); p5.wait_for_timeout(200)
         for kd, nm in (('sd', '極ど的中'), ('gk', '神様極的中')):   # 第4.81版：極ど的中の ボタン（くじは ひかない）・第4.117版：神様極的中（第4.165版：ノーマルど的中の ボタンは なし）
             p5.locator(f'#setTest [data-test=fx][data-kind={kd}]').click(); p5.wait_for_timeout(500)
             check(p5.evaluate("TengelFx.current() && TengelFx.current().kind") == kd and p5.locator('#fxOv .ov.fz .pbox .push').count() >= 1 and (kd != 'gk' or (p5.locator('#fxOv .ov.fz .pbox.rbw .push .rbf').count() == 1 and p5.evaluate('TengelFx.current().pz') == 1.6)),
-                  f'テスト版：「{nm}」を 押すと {nm}（{kd}）の PUSH が 出る（くじは 引かない{"・虹色の 1.6倍" if kd == "gk" else ""}）')
+                  f'テスト版：「{nm}」を押すと {nm}（{kd}）の PUSHが出る（くじは引かない{"・虹色の 1.6倍" if kd == "gk" else ""}）')
             p5.evaluate('TengelFx.close()'); p5.wait_for_timeout(200)
         p5.locator('#setTest [data-test=fx][data-kind=miss]').click(); p5.wait_for_timeout(600)
-        check(p5.locator('#fxOv .rb.miss').count() == 1 and p5.locator('#fxOv .rb .bh').inner_text() == 'ハズレ', 'テスト版：「ハズレ」で ハズレの ボード')
+        check(p5.locator('#fxOv .rb.miss').count() == 1 and p5.locator('#fxOv .rb .bh').inner_text() == 'ハズレ', 'テスト版：「ハズレ」で ハズレのボード')
         p5.evaluate('TengelFx.close()')
-        check(p5.evaluate("!!document.querySelector('#setTest')") and pg.evaluate("!document.querySelector('#setTest') && !window.__TEST"), 'App Store版（普通の 作り方）には テスト版の 道具も 印も ない')
+        check(p5.evaluate("!!document.querySelector('#setTest')") and pg.evaluate("!document.querySelector('#setTest') && !window.__TEST"), 'App Store版（普通の 作り方）には テスト版の道具も 印も ない')
         # ---- 第4.60版：iPad の テスト（2026/10/25）の 7つの 直し ----
         # ① 5重勝 → 単勝5連勝（タブ・画面・説明書）
         p5.click('.tabbar button[data-tab=win5]'); p5.wait_for_timeout(500)
@@ -2425,7 +2425,7 @@ try:
         np0 = p5.evaluate('TengelNumpad.state()')
         for k in ('7', '1'): p5.click(f'#numPad button[data-k="{k}"]'); p5.wait_for_timeout(80)
         np1 = p5.evaluate("({ active: document.activeElement.id, open: TengelNumpad.state().open, keys: [...document.querySelectorAll('#numPad button')].map(b => b.dataset.k) })"); np1['v'] = V(0)
-        check(np0['open'] and np0['target'] == WI[0] and np1['v'] == '71' and np1['active'] == WI[0] and np1['open'] and np1['keys'] == ['7', '8', '9', 'bs', '4', '5', '6', '-', '1', '2', '3', '.', 'next', '0', 'done'], f'第4.62版：数字の 欄に 入って キーボードが 出なければ テンキー（7 8 9 ⌫／4 5 6 -／1 2 3 .／次へ 0 完了）。押すと 欄に 入る（フォーカスは そのまま）（{np0}・{np1}）')
+        check(np0['open'] and np0['target'] == WI[0] and np1['v'] == '71' and np1['active'] == WI[0] and np1['open'] and np1['keys'] == ['7', '8', '9', 'bs', '4', '5', '6', '-', '1', '2', '3', '.', 'next', '0', 'done'], f'第4.62版：数字の 欄に 入って キーボードが出なければ テンキー（7 8 9 ⌫／4 5 6 -／1 2 3 .／次へ 0 完了）。押すと 欄に入る（フォーカスは そのまま）（{np0}・{np1}）')
         p5.click('#numPad button[data-k="bs"]'); p5.wait_for_timeout(60); p5.click('#numPad button[data-k="next"]'); p5.wait_for_timeout(200)
         np2 = p5.evaluate("({ active: document.activeElement.id, target: TengelNumpad.state().target })"); np2['v0'] = V(0)
         p5.click('#numPad button[data-k="done"]'); p5.wait_for_timeout(150)
@@ -2467,10 +2467,10 @@ try:
         p5.click('.tabbar button[data-tab=judge]'); p5.wait_for_timeout(300); p5.click('.tabbar button[data-tab=stats]'); p5.wait_for_timeout(1000)
         st46 = p5.evaluate("(() => { const cards = [...document.querySelectorAll('#statsBody .card')]; const f = m => cards.find(c => (c.querySelector('h2') || {}).textContent.includes(m)); const c4 = f('④'), c3 = f('③'), pr = f('見直し基準'); return { c4: c4 ? c4.innerText.includes('C層×非該当') : null, c4rows: c4 ? c4.querySelectorAll('tbody tr').length : 0, c3: c3 ? c3.innerText.includes('C層・非該当') : null, prog: [...pr.querySelectorAll('.prog .pl b')].map(b => b.textContent), hint: pr.querySelector('.hint').innerText }; })()")
         check(st46['c4'] is False and st46['c4rows'] == 4 and st46['c3'] is False, f'第4.60版：実測④（と ③）に C層×非該当の 行は 出さない（A層・B層・C層第1段階・C層第2段階の 4行）（{st46}）')
-        check(st46['prog'] == ['0/30', '0/10', '0/20', '0/30', '0/10', '0/10'] and 'アプリに入っているデータは数えない' in st46['hint'], f'第4.60版：見直し基準の 進み具合は 0 から（アプリに 入っている データは 数えない・使う人が 入れた レースで 進む）（{st46}）')
+        check(st46['prog'] == ['0/30', '0/10', '0/20', '0/30', '0/10', '0/10'] and 'アプリに入っているデータは数えない' in st46['hint'], f'第4.60版：見直し基準の 進み具合は0から（アプリに 入っているデータは 数えない・使う人が 入れたレースで 進む）（{st46}）')
         # ④「くわしく」→「詳しく」 ／ ⑦ 解放エフェクト（券種・マザーデータ・壁紙・ミッション）
         p5.click('.tabbar button[data-tab=set]'); p5.wait_for_timeout(500)
-        check(p5.locator('#setPoints button[data-v=hist]').inner_text().strip() == '詳しく' and p5.evaluate("typeof TengelFx.unlock === 'function'"), '第4.60版：ポイントの「詳しく」→「詳しく」・TengelFx.unlock が ある')
+        check(p5.locator('#setPoints button[data-v=hist]').inner_text().strip() == '詳しく' and p5.evaluate("typeof TengelFx.unlock === 'function'"), '第4.60版：ポイントの「詳しく」→「詳しく」・TengelFx.unlock がある')
         p5.locator('#setCustom .ptitem[data-key="type:複勝"] [data-pt=unlock1]').click(); p5.wait_for_timeout(200)
         p5.locator('#setCustom .ptitem[data-key="type:複勝"] [data-pt=unlock2]').click()
         p5.wait_for_function("() => !!document.querySelector('.unlkt')", timeout=5000); p5.wait_for_timeout(120)      # 第4.168版：項目が 止まって から 出る（0.26秒〜）
@@ -2584,33 +2584,33 @@ try:
             pG.evaluate('TengelFx.close()'); pG.wait_for_timeout(300)
             return (sp or {}).get('godN'), (cu or {}).get('kind'), (sv or {}).get('rsv', {}).get('state'), (sv or {}).get('rsv', {}).get('fx')
         r1 = gcycle(NS[:3] + [GX], rnd=0)
-        check(r1 == (1, 'sgd', 'done', 'sgd'), f'神様極的中の 数え方（第4.118版）：G・M は この レースだけ（他は 的中 3レースと G だけ（3連単だけ）の 09/15）→ godN 1 → 超神様的中（第4.162版：超プレミアム神様的中は なし・乱数 0 でも くじなし）（{r1}）')
+        check(r1 == (1, 'sgd', 'done', 'sgd'), f'神様極的中の 数え方（第4.118版）：G・M はこの レースだけ（他は 的中 3レースと G だけ（3連単だけ）の09/15）→ godN 1 → 超神様的中（第4.162版：超プレミアム神様的中は なし・乱数 0 でも くじなし）（{r1}）')
         r2 = gcycle([G1], rnd=0)
-        check(r2 == (2, 'gk', 'done', 'gk'), f'09/10 の G・M の レース＋この レース → godN 2 → 神様極的中・記録に 出した 印 gk（{r2}）')
+        check(r2 == (2, 'gk', 'done', 'gk'), f'09/10の G・M のレース＋この レース → godN 2 → 神様極的中・記録に 出した 印 gk（{r2}）')
         r3 = gcycle(NS[3:])
-        check(r3 == (1, 'sgd', 'done', 'sgd'), f'間に G・M で ない 49レース（的中 48・09/15 の G だけ）→ 09/10 の G・M の レースは 51レース目で 外れる → godN 1 → 超神様的中（{r3}）')
+        check(r3 == (1, 'sgd', 'done', 'sgd'), f'間に G・M で ない 49レース（的中 48・09/15の G だけ）→ 09/10の G・M のレースは 51レース目で 外れる → godN 1 → 超神様的中（{r3}）')
         RS_, GV_ = grec('2026-09-25', 1, '18:00', 'reserved'), grec('2026-09-25', 2, '18:30', 'given')
         r4 = gcycle([grec('2026-09-20', 1, '', 'closed'), RS_, GV_])
-        check(r4 == (2, 'gk', 'done', 'gk'), f'間の 1つを 締切済みに（他に 予約中・諦めた）→ 数えない ので 09/10 の G・M の レースが ちょうど 50レース目 → godN 2 → 神様極的中（{r4}）')
+        check(r4 == (2, 'gk', 'done', 'gk'), f'間の 1つを 締切済みに（他に 予約中・諦めた）→ 数えないので09/10の G・M のレースが ちょうど 50レース目 → godN 2 → 神様極的中（{r4}）')
         r4b = gcycle([NS[0], grec('2026-09-20', 2, '', 'done', tri=(1, 2, 3), abandoned=True)])
         check(r4b == (2, 'gk', 'done', 'gk'), f'締切済みを 戻して、他の 1つを 中止（全部 返還）に → 中止は 数えない → 50レース目 → godN 2 → 神様極的中（{r4b}）')
         r4c = gcycle([NS[1]])
         check(r4c == (1, 'sgd', 'done', 'sgd'), f'中止を 戻す → また 51レース目で 外れる → godN 1（{r4c}）')
         GF, GSL = grec('2026-10-01', 1, '10:00', 'done'), grec('2026-09-30', 12, '20:45', 'done')
         r5 = gcycle([grec('2026-09-10', 5, '15:00', 'given'), GF, GSL])
-        check(r5 == (1, 'sgd', 'done', 'sgd'), f'後の レース（10/01・同じ 日の 後の 発走 20:45）の G・M は 数えない → godN 1（{r5}）')
+        check(r5 == (1, 'sgd', 'done', 'sgd'), f'後の レース（10/01・同じ 日の 後の発走 20:45）の G・M は数えない → godN 1（{r5}）')
         pG.evaluate("TengelFx.set({ effects: false })")
         r6 = gcycle([], shown=False)
         check(r6 == (None, None, 'done', None) and pG.locator('#fxOv').count() == 0, f'的中エフェクト オフ：演出も ボードも 出さず（show は 呼ばない）・記録は 決まる（出した 印なし）（{r6}）')
         pG.evaluate("TengelFx.set({ effects: true })")
         CUR2 = grec('2026-09-30', 13, '21:20', 'reserved')
         r7 = gcycle([grec('2026-09-30', 12, '20:45', 'given')], cur=CUR2)
-        check(r7 == (2, 'gk', 'done', 'gk'), f'的中エフェクト オフで 決めた G・M の レース（出した 印なし）も 記録から 決め直して 数える → godN 2 → 神様極的中（{r7}）')
+        check(r7 == (2, 'gk', 'done', 'gk'), f'的中エフェクト オフで 決めた G・M のレース（出した 印なし）も 記録から 決め直して 数える → godN 2 → 神様極的中（{r7}）')
         pG.evaluate("(id) => { const d = JSON.parse(JSON.stringify(TengelLocal.mem.bets.get(id))); d.mem = { at: new Date().toISOString() }; return TengelLocal.putBets([d]); }", CUR2['id']); pG.wait_for_timeout(500)
         pG.click('#rFilters [data-f=all]'); pG.wait_for_timeout(500)
         mr = pG.locator(f'#recList .memtop .memrow[data-mid="{CUR2["id"]}"]')
         mrs = mr.locator('.s').inner_text() if mr.count() else ''
-        check(mr.count() == 1 and mrs.startswith('神様極的中'), f'思い出の レース：神様極的中の レースは「神様極的中」（{mrs[:30]}）')
+        check(mr.count() == 1 and mrs.startswith('神様極的中'), f'思い出のレース：神様極的中の レースは「神様極的中」（{mrs[:30]}）')
         mr.locator('.lmain').click(); pG.wait_for_timeout(1200)
         mo = pG.evaluate("(() => { const o = document.querySelector('#fxOv'); const z = o && o.querySelector('.rb .zrib'); return o ? { cls: o.className, frame: !!o.querySelector('.fxs.mem .ov.miss.quiet.mem.f-god'), t: o.querySelector('.rb.fz .bh').innerText, rib: z ? z.innerText.replace(/\\s+/g, '') : '', push: o.querySelectorAll('.push').length, vid: document.querySelectorAll('#fxOv video').length, dim: getComputedStyle(o.querySelector('.ov.mem .dim')).backgroundImage.slice(0, 15), info: TengelFx.memInfo() } : null; })()")
         check(mo is not None and 'k-gk' in mo['cls'] and mo['frame'] and mo['t'] == '神様極的中！！！' and mo['rib'] == '超大穴11大穴8が3連単に！' and mo['push'] == 0 and mo['vid'] == 0 and mo['dim'].startswith('radial-gradient') and mo['info'] == {'v': 'a', 'frame': 'god'},
@@ -2638,66 +2638,66 @@ try:
         hg = pC.evaluate("""() => { const R = s => document.querySelector(s).getBoundingClientRect(); const p = R('#ptsPill'), v = R('#ptsPill .pv'), l = R('#ptsPill .pl'), m = R('#manBtn'), br = R('header.top .brand'), rv = R('#rsvBtn');
           return { row: Math.abs(p.top - m.top) < 8 && Math.abs(p.top - br.top) < 12, inside: l.left >= p.left + 3 && v.right <= p.right - 3 && l.right <= v.left, manR: +(innerWidth - m.right).toFixed(1), pL: +p.left.toFixed(1), rvL: +rv.left.toFixed(1), cls: document.querySelector('#ptsPill').className, sw: document.documentElement.scrollWidth }; }""")
         check(c1['total'] == 99999 and c1['pill'] == 'ポイント 99,999P' and c1['hold']['total'] == 0 and '89,999P' in c1['toast'] and pC.evaluate('TengelPoints.CAP') == 99999,
-              f'テスト版：「上限（99,999P）まで 足す」→ ちょうど 99,999P（上の帯「ポイント 99,999P」）（{c1}）')
+              f'テスト版：「上限（99,999P）まで足す」→ ちょうど 99,999P（上の帯「ポイント 99,999P」）（{c1}）')
         check(hg['row'] and hg['inside'] and abs(hg['manR'] - 16) <= 1 and abs(hg['rvL'] - hg['pL']) <= 1 and hg['cls'] == '' and hg['sw'] <= 390,
               f'上の帯：99,999P でも 札の 中に 入る（「ポイント」と 数が 札の 中・つめない）・説明書は 同じ 段の 右はし・結果待ちの 左はしは 札と 同じ 線・横に はみ出さない（{hg}）')
         pC.locator('#setTest [data-test=pts]').click(); pC.wait_for_timeout(400)
         c2 = pC.evaluate(CI)
-        check(c2['total'] == 99999 and 'いっぱい' in c2['toast'], f'上限の ときは「10,000P 足す」を 押しても 増えない（「いっぱい」と 知らせる）（{c2["toast"]}）')
+        check(c2['total'] == 99999 and 'いっぱい' in c2['toast'], f'上限の ときは「10,000P足す」を押しても 増えない（「いっぱい」と 知らせる）（{c2["toast"]}）')
         # 買う：上限を こえる パック・サブスクは 買う 前に 止める（App Store を よばない）
         pC.evaluate("window.__bridge = []"); pC.click('#ptsPill'); pC.wait_for_timeout(600)
         pb = pC.evaluate("""() => { const o = document.querySelector('#ptOv'); const dis = s => [...o.querySelectorAll(s + ' [data-pt=buy]')].map(b => b.disabled); o.querySelectorAll('[data-pt=buy]').forEach(b => b.click());
           return { pack: dis('#ptBuy'), sub: dis('#ptSub'), tb: o.querySelector('#ptBuy').innerText, ts: o.querySelector('#ptSub').innerText, det: o.querySelector('#ptDetail').innerText }; }""")
         pC.wait_for_timeout(300)
         buys = [x for x in pC.evaluate('window.__bridge') if x['name'] == 'iap' and x['payload'].get('op') == 'buy']
-        check(pb['pack'] == [True] * 4 and pb['sub'] == [True] * 3 and '足すと 超える パックは 買えないよ' in pb['tb'] and 'プランは 始められないよ' in pb['ts'] and '今 いっぱい' in pb['det'] and not buys,
+        check(pb['pack'] == [True] * 4 and pb['sub'] == [True] * 3 and '足すと超えるパックは買えないよ' in pb['tb'] and 'プランは始められないよ' in pb['ts'] and '今いっぱい' in pb['det'] and not buys,
               f'上限の とき：ポイントの 窓の「買う」4つ・「始める」3つは 押せない（わけを 出す）・App Store は よばない（{len(buys)}回）')
         pC.evaluate("TengelWallet.closePoints()"); pC.wait_for_timeout(200)
         # ミッション：入らない あいだは 受け取りを 待つ（消えない）
         pC.evaluate("() => { localStorage.setItem('tengel.tc', JSON.stringify({ v: 1, total: 80 })); document.dispatchEvent(new CustomEvent('tengel:tc')); }"); pC.wait_for_timeout(300)
         pC.evaluate("TengelWallet.claim('mission-tc-50')"); pC.wait_for_timeout(500)
         c3 = pC.evaluate(CI)
-        check(c3['total'] == 99999 and c3['badge'] == '1' and '超えるよ' in c3['toast'] and 'ミッションは 消えないよ' in c3['toast'] and not pC.evaluate("TengelWallet.events().some(e => e.id === 'mission-tc-50')"),
-              f'上限の とき：ミッション（500P）は 受け取れない（後で 受け取れる・上の 数は 1 の まま）（{c3["toast"]}）')
+        check(c3['total'] == 99999 and c3['badge'] == '1' and '超えるよ' in c3['toast'] and 'ミッションは消えないよ' in c3['toast'] and not pC.evaluate("TengelWallet.events().some(e => e.id === 'mission-tc-50')"),
+              f'上限の とき：ミッション（500P）は 受け取れない（後で 受け取れる・上の 数は 1のまま）（{c3["toast"]}）')
         # サブスクの 更新が 届く（上限）→ こえた ぶんは あずかりポイント
         pC.locator('#setTest [data-test=ptsub]').click(); pC.wait_for_timeout(600)
         c4 = pC.evaluate(CI)
         check(c4['total'] == 99999 and c4['hold'] == {'total': 12500, 'paid_sub': 12500, 'paid_pack': 0, 'free': 0} and c4['avail'] == 99999 and '預かったよ' in c4['toast'] and '12,500P' in c4['toast'] and c4['badge'] == '1' and c4['pill'] == 'ポイント 99,999P',
-              f'上限の ときに サブスク 12,500P が 届く → 台帳は 99,999P の まま・12,500P は 預かりポイント（知らせる・上の 数は まだ 増えない）（{c4["hold"]}）')
+              f'上限の ときに サブスク12,500Pが 届く → 台帳は 99,999Pのまま・12,500Pは預かりポイント（知らせる・上の 数は まだ 増えない）（{c4["hold"]}）')
         pC.click('#msBtn'); pC.wait_for_timeout(600)
         HC = """() => { const c = document.querySelector('#msHoldCard'), b = c && c.querySelector('[data-pt=refill]'), r = c && c.querySelector('.msrow[data-mid=hold]');
           return c ? { hidden: c.hidden, first: document.querySelector('#msOv .msb').firstElementChild === c, h2: c.querySelector('h2').innerText, t: c.innerText.replace(/\\s+/g, ' '), dis: b ? b.disabled : null, can: r ? r.classList.contains('can') : null, msn: document.querySelector('#msOv .msn').innerText } : null; }"""
         h1 = pC.evaluate(HC)
-        check(bool(h1) and not h1['hidden'] and h1['first'] and h1['h2'] == '預かりポイント' and '預かり中 12,500P' in h1['t'] and 'サブスクポイント 12,500P' in h1['t'] and '今は いっぱい' in h1['t'] and h1['dis'] is True and h1['can'] is False
-              and '補充した 日から 30日' in h1['t'], f'ミッションの 窓の 一番 上に「預かりポイント」（預かり中 12,500P・サブスクポイント）。いっぱいの 間は「補充する」は 押せない（{h1 and h1["t"][-60:]}）')
+        check(bool(h1) and not h1['hidden'] and h1['first'] and h1['h2'] == '預かりポイント' and '預かり中 12,500P' in h1['t'] and 'サブスクポイント 12,500P' in h1['t'] and '今はいっぱい' in h1['t'] and h1['dis'] is True and h1['can'] is False
+              and '補充した日から30日' in h1['t'], f'ミッションの 窓の 一番 上に「預かりポイント」（預かり中 12,500P・サブスクポイント）。いっぱいの 間は「補充する」は 押せない（{h1 and h1["t"][-60:]}）')
         pC.evaluate("TengelWallet.closeMissions()"); pC.wait_for_timeout(200)
         # 使う（500P）→ あきが できる → 上の 数に 1つ ふえる → 補充する
         okU = pC.evaluate("TengelWallet.unlock('type:複勝', 500)"); pC.wait_for_timeout(500)
         c5 = pC.evaluate(CI)
-        check(okU and c5['total'] == 99499 and c5['hold']['total'] == 12500 and c5['avail'] == 99999 and c5['badge'] == '2' and c5['pill'] == 'ポイント 99,499P', f'500P 使う → 99,499P・上の「ミッション」の 数が 1 → 2（預かりを 補充できる）（{c5}）')
+        check(okU and c5['total'] == 99499 and c5['hold']['total'] == 12500 and c5['avail'] == 99999 and c5['badge'] == '2' and c5['pill'] == 'ポイント 99,499P', f'500P使う → 99,499P・上の「ミッション」の 数が 1 → 2（預かりを 補充できる）（{c5}）')
         pC.click('#msBtn'); pC.wait_for_timeout(600)
         h2 = pC.evaluate(HC)
-        check(h2['dis'] is False and h2['can'] is True and '今 補充できるのは 500P' in h2['t'] and h2['msn'].endswith('受け取れるのが 2つ！'), f'預かりポイント：「今 補充できるのは 500P」・「補充する」が 押せる（{h2["msn"]}）')
+        check(h2['dis'] is False and h2['can'] is True and '今補充できるのは500P' in h2['t'] and h2['msn'].endswith('受け取れるのが2つ！'), f'預かりポイント：「今 補充できるのは500P」・「補充する」が 押せる（{h2["msn"]}）')
         pC.locator('#msHoldCard [data-pt=refill]').click(); pC.wait_for_timeout(900)
         c6 = pC.evaluate(CI); h3 = pC.evaluate(HC)
         rel = pC.evaluate("TengelWallet.events().filter(e => e.from === 'hold').map(e => ({ id: e.id, kind: e.kind, bucket: e.bucket, amount: e.amount, days: Math.round((Date.parse(e.expires) - Date.parse(e.at)) / 86400000), product: e.product }))")
         check(c6['total'] == 99999 and c6['sub'] == 500 and c6['hold'] == {'total': 12000, 'paid_sub': 12000, 'paid_pack': 0, 'free': 0} and c6['badge'] == '1' and '補充したよ' in c6['toast'] and '500P' in c6['toast'] and '残り 12,000P' in c6['toast']
               and len(rel) == 1 and rel[0]['id'].startswith('rel-tx-test-') and rel[0]['id'].endswith('-1') and rel[0]['kind'] == 'sub' and rel[0]['bucket'] == 'paid_sub' and rel[0]['amount'] == 500 and rel[0]['days'] == 30 and rel[0]['product'] == 'jp.tengel.app.sub9200'      # 第4.230版：月12,500Pプランの 製品ID は 前の まま（sub9200）
               and '預かり中 12,000P' in h3['t'] and h3['dis'] is True,
-              f'「補充する」→ 500P が サブスクポイントに 入って 99,999P・預かり 12,000P（期限は 補充した 日から 30日・上の 数は 2 → 1）（{c6["toast"]}・{rel}）')
+              f'「補充する」→ 500Pが サブスクポイントに 入って 99,999P・預かり 12,000P（期限は 補充した日から30日・上の 数は 2 → 1）（{c6["toast"]}・{rel}）')
         pC.evaluate("TengelWallet.closeMissions()"); pC.wait_for_timeout(200)
         # ポイントの詳細・履歴に あずかりポイント
         pC.click('#ptsPill'); pC.wait_for_timeout(500)
         dt = pC.locator('#ptOv #ptDetail').inner_text().replace('\n', ' ')
-        check('預かりポイント：12,000P' in dt and '「ミッション」で 補充できるよ' in dt and '預かり 12,000P' in pC.evaluate("document.querySelector('#ptsPill').title"), 'ポイントの詳細に「預かりポイント：12,000P」（札の title にも）')
+        check('預かりポイント：12,000P' in dt and '「ミッション」で補充できるよ' in dt and '預かり 12,000P' in pC.evaluate("document.querySelector('#ptsPill').title"), 'ポイントの詳細に「預かりポイント：12,000P」（札の title にも）')
         pC.evaluate("TengelWallet.closePoints()"); pC.wait_for_timeout(200)
         pC.evaluate("() => { const b = document.querySelector('#setPoints [data-pt=show][data-v=hist]'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); }"); pC.wait_for_timeout(400)
         hs = pC.evaluate("[...document.querySelectorAll('#setPoints .pthist li')].map(x => x.innerText.replace(/\\s+/g, ' '))")
-        check(any('預かりポイントから 補充（月12,500Pプラン' in x and x.endswith('+500P') for x in hs) and any('月12,500Pプラン（12,500P は 預かり）' in x for x in hs),
-              f'履歴：「預かりポイントから 補充（月12,500Pプラン…）+500P」・届いた 行は「月12,500Pプラン（12,500P は 預かり）」（{hs[:3]}）')
+        check(any('預かりポイントから補充（月12,500Pプラン' in x and x.endswith('+500P') for x in hs) and any('月12,500Pプラン（12,500Pは預かり）' in x for x in hs),
+              f'履歴：「預かりポイントから補充（月12,500Pプラン…）+500P」・届いた 行は「月12,500Pプラン（12,500Pは預かり）」（{hs[:3]}）')
         # トレーニングセンターの 当たり（上限）→ あずかり（獲得ポイント）・同じ id は 2回 入らない
-        g1 = pC.evaluate("TengelWallet.grant('tc-cap-1', 300, 'トレーニングセンターの お世話')"); pC.wait_for_timeout(400)
-        c7 = pC.evaluate(CI); g2 = pC.evaluate("TengelWallet.grant('tc-cap-1', 300, 'トレーニングセンターの お世話')")
+        g1 = pC.evaluate("TengelWallet.grant('tc-cap-1', 300, 'トレーニングセンターのお世話')"); pC.wait_for_timeout(400)
+        c7 = pC.evaluate(CI); g2 = pC.evaluate("TengelWallet.grant('tc-cap-1', 300, 'トレーニングセンターのお世話')")
         check(g1 is True and g2 is False and c7['total'] == 99999 and c7['hold'] == {'total': 12300, 'paid_sub': 12000, 'paid_pack': 0, 'free': 300} and '預かったよ' in c7['toast'],
               f'上限の ときの トレーニングセンターの 当たり 300P → 消さずに 預かる（獲得ポイント）・同じ 当たりは 2回 入らない（{c7["hold"]}）')
         # あとから 届いた パック（上限）→ あずかり・台帳には 0P の できごと・取引は 終わらせる。返金 → あずかりも 消える
@@ -2705,24 +2705,24 @@ try:
         c8 = pC.evaluate(CI)
         e8 = pC.evaluate("(e => e && { amount: e.amount, held: e.held, kind: e.kind })(TengelWallet.events().find(e => e.id === 'tx-7001'))")
         check(c8['total'] == 99999 and c8['hold']['paid_pack'] == 800 and c8['hold']['total'] == 13100 and e8 == {'amount': 0, 'held': 800, 'kind': 'purchase'} and pC.evaluate("window.__iap.finished") == ['7001'] and '預かったよ' in c8['toast'],
-              f'上限の ときに 届いた パック 800P → 預かり（購入ポイント）・台帳には 0P の できごと（同じ 取引は 2回 入らない）・取引は 終わらせる（{e8}）')
+              f'上限の ときに 届いた パック 800P → 預かり（購入ポイント）・台帳には 0Pの できごと（同じ 取引は 2回 入らない）・取引は 終わらせる（{e8}）')
         pC.evaluate("window.__nativeEvent('iap', { id: '7001', originalId: 'o7', product: 'jp.tengel.app.points1000', kind: 'pack', date: new Date().toISOString(), revoked: true, revokedAt: new Date().toISOString() })"); pC.wait_for_timeout(700)
         c9 = pC.evaluate(CI)
-        check(c9['total'] == 99999 and c9['hold'] == {'total': 12300, 'paid_sub': 12000, 'paid_pack': 0, 'free': 300}, f'その パックが 返金 → 預かりの 800P も 消える（他の 預かりは そのまま）（{c9["hold"]}）')
+        check(c9['total'] == 99999 and c9['hold'] == {'total': 12300, 'paid_sub': 12000, 'paid_pack': 0, 'free': 300}, f'そのパックが 返金 → 預かりの 800Pも消える（他の 預かりは そのまま）（{c9["hold"]}）')
         # 足りなくて 使えない ときは、あずかりから 先に 補充してから 使う（「使えるか」は 財布＋あずかりで 見る）
         pC.evaluate("TengelWallet.unlock('test:big', 99600)"); pC.wait_for_timeout(400)
         c10 = pC.evaluate(CI)
         okA = pC.evaluate("TengelWallet.unlock('type:枠複', 500)"); pC.wait_for_timeout(500)
         c11 = pC.evaluate(CI)
         check(c10['total'] == 399 and c10['avail'] == 12699 and okA and c11['total'] == 399 + 12300 - 500 and c11['hold']['total'] == 0 and c11['badge'] == '1',
-              f'財布 399P・預かり 12,300P の ときに 500P の 解放 → 預かりから 先に 補充（12,300P）してから 使う → 12,199P・預かり 0（{c10["total"]}／{c10["avail"]} → {c11["total"]}）')
+              f'財布 399P・預かり12,300Pのときに500Pの解放 → 預かりから 先に 補充（12,300P）してから 使う → 12,199P・預かり 0（{c10["total"]}／{c10["avail"]} → {c11["total"]}）')
         # あきが できた ので ミッションを 受け取れる・開き直しても あずかりは 残る
         pC.evaluate("TengelWallet.claim('mission-tc-50')"); pC.wait_for_timeout(500)
-        check(pC.evaluate("TengelWallet.events().some(e => e.id === 'mission-tc-50')") and pC.evaluate('TengelWallet.total()') == 12199 + 500, 'あきが できたら 待って いた ミッション（500P）を 受け取れる')
+        check(pC.evaluate("TengelWallet.events().some(e => e.id === 'mission-tc-50')") and pC.evaluate('TengelWallet.total()') == 12199 + 500, 'あきが できたら 待っていた ミッション（500P）を受け取れる')
         pC.locator('#setTest [data-test=pts100]').click(); pC.wait_for_timeout(400); pC.locator('#setTest [data-test=ptsub]').click(); pC.wait_for_timeout(600)
         pC.reload(); pC.wait_for_timeout(1500); gate(pC); pC.wait_for_timeout(900)
         c12 = pC.evaluate(CI)
-        check(c12['total'] == 99999 and c12['hold']['total'] == 12500 and c12['hold']['paid_sub'] == 12500 and pC.evaluate("TengelWallet.snapshot().hold.length") == 1, f'開き直しても 預かりポイントは 残る（台帳と 一緒に 保存・自動バックアップにも 入る）（{c12["hold"]}）')
+        check(c12['total'] == 99999 and c12['hold']['total'] == 12500 and c12['hold']['paid_sub'] == 12500 and pC.evaluate("TengelWallet.snapshot().hold.length") == 1, f'開き直しても 預かりポイントは 残る（台帳と 一緒に 保存・自動バックアップにも入る）（{c12["hold"]}）')
         ctxC.close()
         # ---- 第4.139版：ポイントを 不正に ふやせる 抜け穴を ふさぐ（まさちゃん 11/10 12:27「販売版で、ポイントを不正に増やせる抜け穴みたいのって今のテンゲルに存在する？防ぐための仕組みが必要ならアイディアを出してから組み込んでみて！」）----
         mS = {}
@@ -2751,8 +2751,8 @@ try:
           bad: [...TengelLocal.mem.bets.values()].filter(b => [b.r, b.venue, b.rname, b.n, (b.types || []).join(), Object.keys(b.rsv.bets).join(), (b.snap || {}).L].some(v => /[<>"'`]/.test(String(v)))).length,
           r: String([...TengelLocal.mem.bets.values()].map(b => b.r)[0]) })""")
         check(emp and t0 == 8000 and fi['total'] == 8000 and fi['ev'] == ['gift-first'] and fi['bets'] == 3 and '記録3件を戻したよ' in fi['info'] and 'ポイント' not in fi['info'],
-              f'抜け穴①：書きかえた バックアップ（ポイントの 台帳 99,999P と auto の 印）を「バックアップから戻す」で 読ませても ポイントは 増えない（記録だけ 戻る）（{fi["total"]}P・{fi["info"][:40]}）')
-        check(fi['bad'] == 0 and '＜' in fi['r'] and '”' in fi['r'], f'ファイルから 読んだ 字は < > " \' ` を 全角に 変えてから 入れる（数の 欄・券種の 名前・見出しの 名前も）（{fi["r"][:24]}…）')
+              f'抜け穴①：書きかえた バックアップ（ポイントの 台帳 99,999P と auto の印）を「バックアップから戻す」で 読ませても ポイントは 増えない（記録だけ 戻る）（{fi["total"]}P・{fi["info"][:40]}）')
+        check(fi['bad'] == 0 and '＜' in fi['r'] and '”' in fi['r'], f'ファイルから 読んだ 字は < > " \' ` を 全角に 変えてから入れる（数の 欄・券種の 名前・見出しの 名前も）（{fi["r"][:24]}…）')
         XN = "() => document.querySelectorAll('[data-xss]').length"
         pS.click('.tabbar button[data-tab=rec]'); pS.wait_for_timeout(500)
         pS.evaluate("() => { const b = document.querySelector('button[data-ym=m][data-v=\"0\"]'); if (b) b.click(); }"); pS.wait_for_timeout(500)
@@ -2763,12 +2763,12 @@ try:
         pS.evaluate("() => { const b = document.querySelector('.tgov [data-ms=close], .tgov .btn'); if (b) b.click(); }"); pS.wait_for_timeout(300)
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=stats]').click()"); pS.wait_for_timeout(500); x4 = pS.evaluate(XN)
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=set]').click()"); pS.wait_for_timeout(500); x5 = pS.evaluate(XN)
-        check(seen1 >= 3 and [x1, x2, x3, x4, x5] == [0, 0, 0, 0, 0], f'読ませた 字は どの 画面でも タグに ならない（字と して 出る：記録の 一覧・開いた 行・結果待ちの 窓・実測・設定）（字 {seen1}個・タグ {[x1, x2, x3, x4, x5]}）')
+        check(seen1 >= 3 and [x1, x2, x3, x4, x5] == [0, 0, 0, 0, 0], f'読ませた 字は どの 画面でも タグに ならない（字として 出る：記録の 一覧・開いた 行・結果待ちの 窓・実測・設定）（字 {seen1}個・タグ {[x1, x2, x3, x4, x5]}）')
         # 台帳に じかに 入った おかしな 字（前の 版の データなど）でも、記録の 一覧の R・層の 札は タグに ならない
         pS.evaluate("""(C) => TengelLocal.putBets([{ id: 'xsraw', date: '2026-10-05', venue: 'V', r: '9' + C, rname: 'N', n: 14, types: ['馬単'], n1: 5, n2: 2, n3: 1, p1: 3, p2: 1, p3: 2, stake: '600', payout: '0', horses: [], snap: { L: 'B' + C, kubun: 'B' },
           rsv: { state: 'done', types: ['馬単'], bets: { '馬単': [[5, 2]] }, result: { p: [[5], [2], [1]] }, fx: 'miss', at: new Date().toISOString() }, mem: { at: new Date().toISOString(), v: 'a' } }])""", XS); pS.wait_for_timeout(400)
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=rec]').click()"); pS.wait_for_timeout(600)
-        check(pS.evaluate(XN) == 0 and pS.evaluate("() => (document.querySelector('#recList').innerText.match(/data-xss/g) || []).length") >= 2, '台帳に じかに 入った 字でも、記録の 一覧の R・層の 札は 字と して 出る（タグに ならない）')
+        check(pS.evaluate(XN) == 0 and pS.evaluate("() => (document.querySelector('#recList').innerText.match(/data-xss/g) || []).length") >= 2, '台帳に じかに 入った 字でも、記録の 一覧の R・層の 札は 字として 出る（タグに ならない）')
         # 第4.211版（まさちゃん 11/22 21:36「抜け穴は無いか全部細かく徹底的に確認して！」）：じかに 入った 字（層の 札・券種の 名前・組の 馬番・3連単の 組番）でも、
         #   予約済み・結果待ちの 窓／そこから 開いた 判定画面の 人気順位の 表／記録の 行の 組の 一覧で タグに ならない（前は この 4か所が 字を そのまま 画面に 入れて いた）
         XS2 = '"\'><i data-xss="1">X</i>'
@@ -2802,22 +2802,22 @@ try:
         inl = re.findall('[\\s"\'<]on[a-z]{3,14}\\s*=\\s*["\'\\\\]', html_app)
         check(csp == "script-src-attr 'none'; base-uri 'none'; object-src 'none'" and ran == 0 and not inl and html_app.index('Content-Security-Policy') < html_app.index('<script'),
               f'抜け穴②の 守り：App Store版の ページは タグに 書いた スクリプト（onerror・onclick）を 動かさない（{csp}・動いた {ran}・ページの 中の タグの スクリプト {len(inl)}個）')
-        check('Content-Security-Policy' not in open(os.path.join(SRV, 'TENGEL', 'index.html'), encoding='utf8').read(), 'Web版の ページには この 守りを 入れて いない（App Store版だけ）')
+        check('Content-Security-Policy' not in open(os.path.join(SRV, 'TENGEL', 'index.html'), encoding='utf8').read(), 'Web版の ページにはこの 守りを 入れて いない（App Store版だけ）')
         # ③ ミッション（記録の 数）：200P の 読み込み 1回で 数える のは 1レースだけ（日付・R を 手で かえて 何レースも 数えさせない）
         rc = pS.evaluate("""async () => {
           const W = TengelWallet, n0 = W.countedN(), t0 = W.total();
           const a = await W.readCharge({ form: { date: '2026-10-20', venue: 'あ', r: 8 }, ocr: { date: '2026-10-20', venue: 'あ', r: 8 } });
           const c1 = await W.countRace({ date: '2026-10-20', venue: 'あ', r: 8, pid: a.pid });
-          const c2 = await W.countRace({ date: '2026-10-20', venue: 'あ', r: 9, pid: a.pid });        // R を かえた
+          const c2 = await W.countRace({ date: '2026-10-20', venue: 'あ', r: 9, pid: a.pid });        // Rをかえた
           const c3 = await W.countRace({ date: '2026-10-21', venue: 'あ', r: 8, pid: a.pid });        // 日付を かえた
           const c4 = await W.countRace({ date: '2026-10-20', venue: 'い', r: 8, pid: a.pid });        // 開催場を かえた
-          const c5 = await W.countRace({ date: '2026-10-20', venue: 'あ', r: 8, pid: a.pid });        // 同じ レースを もう一度
+          const c5 = await W.countRace({ date: '2026-10-20', venue: 'あ', r: 8, pid: a.pid });        // 同じレースを もう一度
           const n1 = W.countedN();
           const b = await W.readCharge({ form: { date: '2026-10-20', venue: 'あ', r: 9 }, ocr: { date: '2026-10-20', venue: 'あ', r: 9 } });
           const c6 = await W.countRace({ date: '2026-10-20', venue: 'あ', r: 9, pid: b.pid });
           return { a: [a.ok, a.charged], b: [b.ok, b.charged], c: [c1, c2, c3, c4, c5, c6], n: [n0, n1, W.countedN()], spent: t0 - W.total() }; }""")
         check(rc['a'] == [True, True] and rc['b'] == [True, True] and rc['c'] == [True, False, False, False, False, True] and rc['n'] == [0, 1, 2] and rc['spent'] == 2000,
-              f'抜け穴③：1回の 読み込み（1,000P）で 数える のは 1レースだけ。同じ 読み込みの 印で R・日付・開催場を 変えた 記録は 数えない（別の 読み込みを した レースは 数える）（{rc}）')
+              f'抜け穴③：1回の 読み込み（1,000P）で 数える のは1レースだけ。同じ 読み込みの 印で R・日付・開催場を 変えた 記録は 数えない（別の 読み込みを したレースは 数える）（{rc}）')
         # ④ 年：2026〜2036年を いつも 選べる（まさちゃん 11/10 12:47「年号2036年までできるようにして！」）
         pS.evaluate("() => document.querySelector('.tabbar button[data-tab=rec]').click()"); pS.wait_for_timeout(500)
         ys = pS.evaluate("[...document.querySelectorAll('#v-rec select[data-ym=y] option')].map(o => o.textContent)")
@@ -2830,9 +2830,9 @@ try:
         # ⑤ 台帳の ならび（第4.139版）：その日 1回 使った あとに ポイントが 届いても、そのあと 使った ぶんは へる（前は その日の のこりが 0P で 読めた）
         so = pS.evaluate("""async () => {
           const W = TengelWallet, rd = r => W.readCharge({ form: { date: '2026-10-22', venue: 'う', r }, ocr: { date: '2026-10-22', venue: 'う', r } });
-          let r = 1; while (W.total() >= 1000 && r < 40) await rd(r++);                // のこりが 1,000P より 少なく なるまで 読む（第4.261版：読み込み 1,000P）
+          let r = 1; while (W.total() >= 1000 && r < 40) await rd(r++);                // のこりが1,000Pより少なくなるまで 読む（第4.261版：読み込み 1,000P）
           const low = W.total();
-          await W.grant('sec-order-1', 1100, 'テスト');                                  // そのあとで 1,100P が 届く（第4.261版：前は 900P・読み込み 1,000P が かならず 1回は できる 数）
+          await W.grant('sec-order-1', 1100, 'テスト');                                  // そのあとで 1,100Pが 届く（第4.261版：前は 900P・読み込み1,000Pが かならず 1回はできる 数）
           const t1 = W.total(), got = [];
           for (let i = 0; i < 5; i++) { const x = await rd(50 + i); got.push(x.ok && x.charged ? 1 : 0); }
           const ev = W.events();
@@ -2840,7 +2840,7 @@ try:
         kS = so['t1'] // 1000
         check(so['low'] < 1000 and so['t1'] == so['low'] + 1100 and kS >= 1 and so['got'] == [1] * kS + [0] * (5 - kS) and so['total'] == so['t1'] - 1000 * kS and len(so['sp']) >= 2 and so['sp'][-1] == -1000 * kS
               and sorted(so['ns']) == list(range(1, len(so['ns']) + 1)),
-              f'抜け穴⑤：使った 後に 届いた 1,100P も、使えば 減る（{so["t1"]}P → 読めるのは {kS}回だけ → {so["total"]}P）・届いた 後の「使った」は 新しい 1件・できごとに 書いた 順の 番号（{so}）')
+              f'抜け穴⑤：使った後に 届いた 1,100P も、使えば 減る（{so["t1"]}P → 読めるのは {kS}回だけ → {so["total"]}P）・届いた後の「使った」は 新しい 1件・できごとに 書いた 順の 番号（{so}）')
         # ⑥ 読み直しの 見分け（第4.140版・11/10 14:22 まさちゃん「きびしくする（人気の並びが前とぜんぜん違ったら200P。同じレースの読み直しは0Pのまま）これで！」）：
         #    切り取った 画像（日付・R が 写って いない）で 別の レースを 読むと、前は 入力の 日付・R で 同じ レースと 見て 0P だった → 読んだ 単勝の 表が ぜんぜん ちがえば 200P
         fpq = pS.evaluate("""async () => {
@@ -2850,22 +2850,22 @@ try:
           const B = rows([3.3, 45.2, 5.8, 120.4, 2.2, 66.1, 15.5, 8.9, 4.7, 30.3, 99.9, 11.1]), C = rows([31, 77, 12.8, 5.4, 190, 15, 9.1, 6.7, 21.5, 44, 2.2, 3.9]);      // A・A2・B の どれとも 人気の 順が ぜんぜん ちがう（相関 −0.39〜−0.46）
           const K = { date: '2026-10-25', venue: 'え', r: 3 }, K2 = { date: '2026-10-25', venue: 'え', r: 4 };
           const rd = async (form, ocr, r) => { const x = await W.readCharge({ form, ocr, rows: r }); out.push([x.ok, !!x.charged, x.free || '', !!x.diff].join()); return x; };
-          const a = await rd(K, K, A);                                   // 1) 3R を 読む：200P
-          await rd({ ...K, pid: a.pid }, {}, A2);                        // 2) 同じ レース（オッズが 動いた・画像に 日付や R なし）：0P
-          const b = await rd({ ...K, pid: a.pid }, {}, B);               // 3) 切り取った 別の レース（入力は 3R の まま）：200P（別の レースと して）
+          const a = await rd(K, K, A);                                   // 1) 3Rを 読む：200P
+          await rd({ ...K, pid: a.pid }, {}, A2);                        // 2) 同じレース（オッズが 動いた・画像に 日付や R なし）：0P
+          const b = await rd({ ...K, pid: a.pid }, {}, B);               // 3) 切り取った 別の レース（入力は 3R のまま）：200P（別の レースと して）
           await rd({ ...K, pid: b.pid }, {}, B);                         // 4) その 読み直し：0P
-          await rd({ ...K2, pid: b.pid }, {}, B);                        // 5) 入力の R を 4R に 直して 同じ 表：0P（その 読み込みが 4R の 読み込みに なる）
-          await rd(K, K, A2);                                            // 6) 3R を しるし なしで：0P
-          await rd(K2, K2, B);                                           // 7) 4R を しるし なしで：0P
+          await rd({ ...K2, pid: b.pid }, {}, B);                        // 5) 入力の Rを 4R に 直して 同じ 表：0P（その 読み込みが 4R の読み込みに なる）
+          await rd(K, K, A2);                                            // 6) 3Rを しるし なしで：0P
+          await rd(K2, K2, B);                                           // 7) 4Rを しるし なしで：0P
           const c = await rd(K, {}, C);                                  // 8) 入力は 3R・別の 表（しるし なし）：200P（別の レースと して）
-          await rd(K2, {}, C);                                           // 9) 入力は 4R・その 表（しるし なし）：8) の 読み込みは レースが わからない ので 出さない → 4R の 表と ちがう → 200P
+          await rd(K2, {}, C);                                           // 9) 入力は 4R・その 表（しるし なし）：8) の読み込みは レースが わからないので 出さない → 4Rの 表と ちがう → 200P
           await rd(K, {}, null);                                         // 10) 単勝の 表が ない 読み込み（3連単だけ）：くらべられない → 0P
-          const n0 = W.countedN(), c1 = await W.countRace({ date: '2026-10-25', venue: 'え', r: 7, pid: c.pid });   // 8) の 読み込みで 7R の 記録を 保存 → 7R の 読み込みに なる
-          await rd({ date: '2026-10-25', venue: 'え', r: 7 }, {}, C);    // 11) 7R を しるし なしで：0P
+          const n0 = W.countedN(), c1 = await W.countRace({ date: '2026-10-25', venue: 'え', r: 7, pid: c.pid });   // 8) の読み込みで 7R の記録を 保存 → 7R の読み込みに なる
+          await rd({ date: '2026-10-25', venue: 'え', r: 7 }, {}, C);    // 11) 7Rを しるし なしで：0P
           return { out, spent: t0 - W.total(), counted: [c1, W.countedN() - n0] }; }""")
         check(fpq['out'] == ['true,true,,false', 'true,false,session,false', 'true,true,,true', 'true,false,session,false', 'true,false,session,false', 'true,false,same,false', 'true,false,same,false',
                              'true,true,,true', 'true,true,,true', 'true,false,same,false', 'true,false,same,false'] and fpq['spent'] == 4000 and fpq['counted'] == [True, 1],
-              f'抜け穴⑥：読み直しは 中身も 見る。同じ レース（オッズが 動いた だけ）は 0P・切り取った 別の レースは 1,000P・その 読み直しは 0P・入力の R を 直して 読み直しても 0P・記録を 保存すると その レースの 読み込みに なる（{fpq}）')
+              f'抜け穴⑥：読み直しは 中身も 見る。同じレース（オッズが 動いた だけ）は 0P・切り取った 別の レースは 1,000P・その 読み直しは0P・入力の Rを 直して 読み直しても 0P・記録を 保存するとそのレースの読み込みに なる（{fpq}）')
         # 画面でも：9R を 読む（200P）→ 日付・R の 写って いない 別の レースの 表（200P・わけを 出す）→ もう一度（0P）→ 9R（0P）
         def lines_other(src, head=True):      # 別の レース：単勝の 数を ぜんぶ かえる（head=False＝いちばん 上の 2行＝開催場・R・日付を 切り取る）
             alt = iter(['3.3', '45.2', '5.8', '120.4', '2.2', '66.1', '15.5', '8.9', '4.7', '30.3', '99.9', '11.1'])
@@ -2881,10 +2881,10 @@ try:
             return pS.evaluate("({ total: TengelWallet.total(), msg: document.querySelector('#ocrMsg').innerText, r: document.querySelector('#fR').value, tan6: (JSON.parse(localStorage.getItem('tengel.form')).rows.find(x => x.no === 6) || {}).tan })")
         u0 = pS.evaluate('TengelWallet.total()')
         u1 = readS(OCR_LINES['a_tanfuku_waku']); u2 = readS(lines_other(OCR_LINES['a_tanfuku_waku'], head=False)); u3 = readS(lines_other(OCR_LINES['a_tanfuku_waku'], head=False)); u4 = readS(OCR_LINES['a_tanfuku_waku'])
-        check(u1['total'] == u0 - 1000 and u1['tan6'] == '2.4' and '別のレース' not in u1['msg'], f'画面：9R を 読む → 1,000P（{u0} → {u1["total"]}）')
-        check(u2['total'] == u0 - 2000 and u2['tan6'] == '66.1' and u2['r'] == '9' and '人気の並びが全然違うので、別のレースとして 1,000P 使ったよ' in u2['msg'],
-              f'画面：日付・R の 写って いない 別の レースの 表 → 1,000P・わけを 出す（{u2["msg"][-70:]}）')
-        check(u3['total'] == u0 - 2000 and '同じレースの読み直しなので 0P' in u3['msg'] and u4['total'] == u0 - 2000 and u4['tan6'] == '2.4' and '0P' in u4['msg'], f'画面：その 表を もう一度 → 0P・9R の 表を もう一度 → 0P（{u3["total"]}・{u4["total"]}）')
+        check(u1['total'] == u0 - 1000 and u1['tan6'] == '2.4' and '別のレース' not in u1['msg'], f'画面：9Rを 読む → 1,000P（{u0} → {u1["total"]}）')
+        check(u2['total'] == u0 - 2000 and u2['tan6'] == '66.1' and u2['r'] == '9' and '人気の並びが全然違うので、別のレースとして1,000P使ったよ' in u2['msg'],
+              f'画面：日付・Rの 写っていない 別の レースの 表 → 1,000P・わけを 出す（{u2["msg"][-70:]}）')
+        check(u3['total'] == u0 - 2000 and '同じレースの読み直しなので0P' in u3['msg'] and u4['total'] == u0 - 2000 and u4['tan6'] == '2.4' and '0P' in u4['msg'], f'画面：その 表を もう一度 → 0P・9Rの 表を もう一度 → 0P（{u3["total"]}・{u4["total"]}）')
         # ⑥の2 第4.212版（まさちゃん 11/23 10:12「⑦単勝5連勝も、1レースごとに400P消費するようにして！」）：5連の 入力の 中の 読み込みも 1レースごとに 400P（第4.230版：800P）
         #    （前は 1つの 予想で 200P ＝ 5連の 入力の 中なら その 日は 何レース 読んでも 0P だった）。同じ レースの 読み直しは 0P・ふつうの 判定で 読んだ レースを 入れても 0P
         pS.evaluate("TengelWallet.grant('sec-w5-1', 4000, 'テスト')"); pS.wait_for_timeout(200)      # 第4.261版：読み込み 1,000P × 4回（前は 3,000P）
@@ -2898,29 +2898,29 @@ try:
         wtag = "() => TengelWallet.snapshot().paid.filter(e => e.ws).map(e => e.ws.replace(/^w5:[^:]*:/, '') + ':' + e.r).sort()"
         x1 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 1)); tg1 = pS.evaluate(wtag)
         x1b = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 1))
-        check(w5b == {'edit': 1, 'ed': True, 'body': True, 'judge': False, 'tab': 'true'} and x1['total'] == v0 - 1000 and '1,000P 使ったよ' in x1['msg'] and x1['r'] == '1' and tg1 == ['1:1'] and x1b['total'] == v0 - 1000 and '同じレースの読み直しなので 0P' in x1b['msg'],
-              f'5連の 1レース目に 1R を 読む → 1,000P（{v0} → {x1["total"]}）・読み込みに 5連の 1レース目の しるし（{tg1}）・読み直しは 0P')
+        check(w5b == {'edit': 1, 'ed': True, 'body': True, 'judge': False, 'tab': 'true'} and x1['total'] == v0 - 1000 and '1,000P使ったよ' in x1['msg'] and x1['r'] == '1' and tg1 == ['1:1'] and x1b['total'] == v0 - 1000 and '同じレースの読み直しなので0P' in x1b['msg'],
+              f'5連の 1レース目に 1Rを 読む → 1,000P（{v0} → {x1["total"]}）・読み込みに 5連の 1レース目の しるし（{tg1}）・読み直しは0P')
         pS.locator('#w5Edit [data-w5go="2"]').click(); pS.wait_for_timeout(500)
         x2 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 2)); tg2 = pS.evaluate(wtag)
-        check(pS.evaluate("(JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n") == 2 and x2['total'] == v0 - 2000 and '1,000P 使ったよ' in x2['msg'] and x2['r'] == '2' and tg2 == ['1:1', '2:2'],
-              f'5連の 2レース目に 2R を 読む → また 1,000P（前の 版は 同じ 予想の 中は 0P）（{x1["total"]} → {x2["total"]}・しるし {tg2}）')
+        check(pS.evaluate("(JSON.parse(localStorage.getItem('tengel.w5edit')) || {}).n") == 2 and x2['total'] == v0 - 2000 and '1,000P使ったよ' in x2['msg'] and x2['r'] == '2' and tg2 == ['1:1', '2:2'],
+              f'5連の 2レース目に 2Rを 読む → また 1,000P（前の 版は 同じ 予想の 中は 0P）（{x1["total"]} → {x2["total"]}・しるし {tg2}）')
         x3 = readS(OCR_LINES['a_tanfuku_waku']); tg3 = pS.evaluate(wtag)
-        check(x3['total'] == v0 - 2000 and x3['r'] == '9' and '同じレースの読み直しなので 0P' in x3['msg'] and tg3 == ['1:1', '2:9'],
-              f'ふつうの 判定で 読んだ 9R を 5連の 2レース目に 入れる → 0P（同じ レースは どちらで 読んでも 1回 だけ）・2レース目の しるしは 9R の 読み込みへ（{tg3}）')
+        check(x3['total'] == v0 - 2000 and x3['r'] == '9' and '同じレースの読み直しなので0P' in x3['msg'] and tg3 == ['1:1', '2:9'],
+              f'ふつうの 判定で 読んだ 9Rを 5連の 2レース目に 入れる → 0P（同じレースは どちらで 読んでも 1回だけ）・2レース目の しるしは 9R の読み込みへ（{tg3}）')
         x4 = readS(lines_r(OCR_LINES['a_tanfuku_waku'], 2)); tg4 = pS.evaluate(wtag)
-        check(x4['total'] == v0 - 2000 and x4['r'] == '2' and '0P' in x4['msg'] and tg4 == ['1:1', '2:2'], f'もう 1回 2R に もどす → 0P（もう 読んだ レース）（{x4["total"]}・{tg4}）')
+        check(x4['total'] == v0 - 2000 and x4['r'] == '2' and '0P' in x4['msg'] and tg4 == ['1:1', '2:2'], f'もう 1回 2R にもどす → 0P（もう 読んだレース）（{x4["total"]}・{tg4}）')
         w5api = pS.evaluate("""async () => {
           const W = TengelWallet, t0 = W.total(), D = '2026-11-01';
           const a = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: { date: D, venue: 'か', r: 1 }, w5: { date: D, n: 3 } });            // 5連の 3レース目：1,000P
-          const b = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: {}, w5: { date: D, n: 3 } });                                   // 画像に R が 写って いない 読み直し：0P
-          const c = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: { date: D, venue: 'か', r: 1 } });                               // ふつうの 判定で 同じ レース：0P
+          const b = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: {}, w5: { date: D, n: 3 } });                                   // 画像に Rが 写っていない 読み直し：0P
+          const c = await W.readCharge({ form: { date: D, venue: 'か', r: 1 }, ocr: { date: D, venue: 'か', r: 1 } });                               // ふつうの 判定で 同じレース：0P
           const d = await W.readCharge({ form: { date: D, venue: 'か', r: 2 }, ocr: { date: D, venue: 'か', r: 2 }, w5: { date: D, n: 3 } });            // 3レース目に 別の レース：1,000P
           const s = W.snapshot(), ev = s.events.filter(e => e.kind === 'spend').slice(-1)[0];
           return { out: [a, b, c, d].map(x => [x.ok, !!x.charged, x.free || ''].join()), spent: t0 - W.total(), what: ev && ev.what, cost: [W.COST.read, W.COST.w5] }; }""")
         check(w5api['out'] == ['true,true,', 'true,false,session', 'true,false,same', 'true,true,'] and w5api['spent'] == 2000 and w5api['cost'] == [1000, 1000] and '5連の予想の読み込み' in str(w5api['what']),
-              f'5連の 読み込み（財布の 口）：1レース目 1,000P・読み直し 0P・ふつうの 判定で 同じ レース 0P・同じ 枠に 別の レース 1,000P（履歴は「5連の予想の読み込み …」）（{w5api}）')
+              f'5連の 読み込み（財布の 口）：1レース目 1,000P・読み直し 0P・ふつうの 判定で 同じレース 0P・同じ 枠に 別の レース 1,000P（履歴は「5連の予想の読み込み …」）（{w5api}）')
         f1 = pS.evaluate("JSON.parse(localStorage.getItem('tengel.form'))")
-        check(f1 == f0, f'第4.254版：5連の 入力の 中で 読んでも 判定の 入力（tengel.form）は かわらない（{f0.get("r")}R の まま）')
+        check(f1 == f0, f'第4.254版：5連の 入力の 中で 読んでも 判定の 入力（tengel.form）は かわらない（{f0.get("r")}Rのまま）')
         pS.locator('#w5Edit .w5eh [data-w5back]').click(); pS.wait_for_timeout(500)
         endw = pS.evaluate("({ n: (JSON.parse(localStorage.getItem('tengel.w5edit') || 'null') || {}).n || 0, ed: document.querySelector('#w5Edit').hidden, body: document.querySelector('#w5Body').hidden, col: !!document.querySelector('#v-judge .judge-grid > .input-col'), r: document.querySelector('#fR').value })")
         check(endw == {'n': 0, 'ed': True, 'body': False, 'col': True, 'r': str(f0.get('r'))}, f'「入力を終える」で 5連の 入力を 終わる → 入力の 欄は 判定画面に もどって 判定の 入力（{endw["r"]}R）に もどる（{endw}）')
@@ -2938,12 +2938,12 @@ try:
           out.rows = [L.rows(3).length, L.rows(4).length]; out.after = [W.slotUnlocked(3), W.slotUnlocked(4)];
           out.put2 = await tryIt(() => M.put(2, race)); out.rows2 = L.rows(2).length;
           await L.remove(2, L.rows(2).map(x => x.id));
-          // 記録に 3つ目の 枠の 番号が 残って いる とき：入れ先の えらぶ 欄は「入れない」に なる・3つ目は 出さない
+          // 記録に 3つ目の 枠の 番号が 残っている とき：入れ先の えらぶ 欄は「入れない」になる・3つ目は 出さない
           out.fld = typeof motherFieldHTML === 'function' ? (() => { const d = document.createElement('div'); d.innerHTML = motherFieldHTML({ mslot: 3, upay: '', spay: '' }, { defSlot: 0 }); const s = d.querySelector('select'); return s ? [s.value, [...s.options].map(o => o.value).join()] : null; })() : 'nofn';
           return out; }""")
         check(sl['locked'] == [True, True, False, False] and all('解放すると使えるよ' in sl[k] for k in ('put3', 'up3', 'rep4')) and sl['rows'] == [0, 0] and sl['after'] == [False, False] and sl['put2'] == 'ok' and sl['rows2'] == 1,
-              f'抜け穴⑦：解放して いない 枠（3つ目・4つ目）には、記録からも・足すのも・入れ替えも できない（枠は 空の まま＝解放されない）。解放済みの 枠（2つ目）には 入る（{sl}）')
-        check(sl['fld'] == 'nofn' or (sl['fld'] is not None and sl['fld'][0] == '0' and '3' not in sl['fld'][1].split(',')), f'記録に 解放して いない 枠の 番号が 残って いても、入れ先は「入れない」（{sl["fld"]}）')
+              f'抜け穴⑦：解放していない 枠（3つ目・4つ目）には、記録からも・足すのも・入れ替えも できない（枠は 空の まま＝解放されない）。解放済みの 枠（2つ目）には 入る（{sl}）')
+        check(sl['fld'] == 'nofn' or (sl['fld'] is not None and sl['fld'][0] == '0' and '3' not in sl['fld'][1].split(',')), f'記録に 解放していない 枠の 番号が 残って いても、入れ先は「入れない」（{sl["fld"]}）')
         ctxS.close()
         # ---- App Store版の説明書 ----
         p3 = ctx.new_page(); p3.on('pageerror', lambda e: errs.append('MANUAL ' + str(e)))

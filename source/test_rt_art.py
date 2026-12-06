@@ -36,7 +36,7 @@ eye_js = {m.group(1): [float(v) for v in m.group(2).split(',')] for m in re.find
 eye_py = {m.group(1): (float(m.group(2)), float(m.group(3)), m.group(4)) for m in re.finditer(r"'(\w+)': dict\(c=\(([\d.]+), ([\d.]+)\), kind='(\w+)'\)", tool)}
 check('I[p] = await img(`rt_${th}_${p}2.webp`) || await img(`rt_${th}_${p}.webp`)' in fx and fx.count('`rt_${th}_${p}.webp`') == 1 and sorted(eye_js) == ['kamisama', 'maboroshi'] and 'drawEye(r, u)' in fx
       and all(abs(eye_js[k][0] - eye_py[k][0]) < 0.01 and abs(eye_js[k][1] - eye_py[k][1]) < 0.01 for k in eye_js) and eye_py['kamisama'][2] == 'gold' and eye_py['maboroshi'][2] == 'purple',
-      f'アプリは 新しい 絵（rt_<絵>_<部品>2.webp）を 読む（ない とき だけ 前の 絵＝絵が 出ない ままに ならない）・目の 光は 神様馬と 幻の馬 だけ（ノーマルは なし）・目の 場所は 絵を 作る 道具と 同じ（{ {k: v[:2] for k, v in eye_js.items()} }）')
+      f'アプリは 新しい 絵（rt_<絵>_<部品>2.webp）を 読む（ないときだけ 前の 絵＝絵が 出ない ままに ならない）・目の 光は 神様馬と 幻の馬 だけ（ノーマルは なし）・目の 場所は 絵を 作る 道具と 同じ（{ {k: v[:2] for k, v in eye_js.items()} }）')
 gold, purple = eye_js.get('kamisama', [0] * 5)[2:], eye_js.get('maboroshi', [0] * 5)[2:]
 per = re.search(r'Math\.sin\(TAU \* u / ([\d.]+)', fx[fx.index('function drawEye'):fx.index('function drawEye') + 600])
 check(gold[0] >= 240 and gold[0] - gold[2] >= 120 and gold[1] - gold[2] >= 80 and purple[2] >= 240 and purple[2] - purple[1] >= 100 and purple[0] - purple[1] >= 40 and per and float(per.group(1)) >= 2.0,
@@ -45,20 +45,20 @@ fs = set(OLD) | set(NEW) | {'tc_bg_morning.webp', 'tc_se_flop.m4a'}
 sup = assets_dir.superseded('tc_assets', fs)
 check(set(OLD) <= sup and not (set(NEW) & sup) and 'tc_bg_morning.webp' not in sup and assets_dir.superseded('tc_assets', set(OLD)) == set()
       and assets_dir.superseded('tc_assets', {'rt_normal_plate.webp', 'rt_normal_plate2.webp', 'rt_normal_knob.webp'}) == {'rt_normal_plate.webp'},
-      '前の 絵は アプリにも 軽い 版にも 入れない（assets_dir.superseded）：新しい 絵が ある 部品 だけ（新しい 絵が ない 部品の 前の 絵は そのまま 入る＝絵が 消えない）')
+      '前の 絵は アプリにも 軽い 版にも 入れない（assets_dir.superseded）：新しい 絵が ある 部品 だけ（新しい 絵が ない 部品の 前の 絵は そのまま入る＝絵が 消えない）')
 gi = subprocess.run(['git', 'ls-files'], capture_output=True, text=True, cwd=W).stdout.split('\n')
 check('kisekae/tc/rt_clean.py' in gi and not any(re.search(r'(^|/)rt_[a-z]+(_[a-z]+2?)?\.(webp|png)$', f) for f in gi) and not any(f.startswith('ios/tc_assets/') or f.startswith('ios/lite/') for f in gi),
-      '絵を 作る 道具（kisekae/tc/rt_clean.py）は リポジトリに ある・絵（まさちゃんの もとの 絵・作った 絵）は 入って いない')
+      '絵を 作る 道具（kisekae/tc/rt_clean.py）は リポジトリに ある・絵（まさちゃんの もとの 絵・作った 絵）は 入っていない')
 M = assets_dir.master('tc_assets')
 if not os.path.isdir(M) or not all(os.path.isfile(os.path.join(M, f)) for f in NEW):
-    print('※ ルーレットの 絵（ios/tc_assets）が ない ので、絵の 確かめは しない')
+    print('※ ルーレットの 絵（ios/tc_assets）が ないので、絵の 確かめは しない')
     print('結果：', 'NG ' + str(len(fails)) if fails else 'OK'); sys.exit(1 if fails else 0)
 import numpy as np, cv2
 from PIL import Image
 md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
 print('■ もとの 絵（マスター）')
 bad = [f for f, h in OLD.items() if not os.path.isfile(os.path.join(M, f)) or md5(os.path.join(M, f)) != h]
-check(not bad, f'前の 絵 12まいは 消して いない・1バイトも かわって いない（新しい 絵は 別の 名前で 足した）{bad[:3] if bad else ""}')
+check(not bad, f'前の 絵 12まいは 消していない・1バイトも かわっていない（新しい 絵は 別の 名前で 足した）{bad[:3] if bad else ""}')
 load = lambda f, d=M: np.array(Image.open(os.path.join(d, f)).convert('RGBA'))
 rows, ok_shape, ok_clean, ok_fold, ok_col = [], [], [], [], []
 for th in THEMES:
@@ -82,10 +82,10 @@ for th in THEMES:
         ok_clean.append(fn / fo <= 0.5); ok_fold.append(keep >= 0.78); ok_col.append(shift < 2.0)
         rows.append((th, p, fn / fo, keep, shift))
 print('■ 新しい 絵（12まい）')
-check(len(ok_shape) == 12 and all(ok_shape), '大きさと 形（すき通し）は 前の 絵と 同じ（WebP・すき通しの ちがい 2/255 まで）')
+check(len(ok_shape) == 12 and all(ok_shape), '大きさと 形（すき通し）は 前の 絵と 同じ（WebP・すき通しの ちがい 2/255まで）')
 check(len(ok_clean) == 12 and all(ok_clean), f'**まだら（面の 中の こまかい 明るさの むら）が 半分より 小さい**：前の {min(r[2] for r in rows) * 100:.0f}〜{max(r[2] for r in rows) * 100:.0f}%（台紙：' + '・'.join(f'{r[0]} {r[2] * 100:.0f}%' for r in rows if r[1] == 'plate') + '）')
-check(all(ok_fold), f'折り目と ふちは のこって いる（強い 線の 強さ：前の {min(r[3] for r in rows) * 100:.0f}〜{max(r[3] for r in rows) * 100:.0f}%）')
-check(all(ok_col), f'面の 色は かわらない（大きく ならした 色の ずれ：平均 {max(r[4] for r in rows):.1f}/255 まで）')
+check(all(ok_fold), f'折り目と ふちは のこっている（強い 線の 強さ：前の {min(r[3] for r in rows) * 100:.0f}〜{max(r[3] for r in rows) * 100:.0f}%）')
+check(all(ok_col), f'面の 色は かわらない（大きく ならした 色の ずれ：平均 {max(r[4] for r in rows):.1f}/255まで）')
 print('■ 目')
 E = {}
 for th, (cx, cy, kind) in eye_py.items():
@@ -99,7 +99,7 @@ check(m0[0].max() < 110 and m2[0].min() > 200 and m2[1][2] - m2[1][1] > 60 and m
       f'幻の馬：ひとみ（前は 暗い 色 {m0[0].round(0).tolist()}）が 明るい 光の 玉（{m2[0].round(0).tolist()}）・まわりは **紫**（{m2[1].round(0).tolist()}）・はなれた 所は かわらない')
 no, nn = load('rt_normal_plate.webp').astype(np.float32), load('rt_normal_plate2.webp').astype(np.float32)
 dn = cv2.GaussianBlur(np.abs(no[..., :3] - nn[..., :3]).max(-1), (0, 0), 6)
-check(float(dn.max()) < 14, f'ノーマル：目の 光は 足して いない（前の 絵との ちがいは まだらを けした 分 だけ：ならした 差 {dn.max():.1f}/255 まで）')
+check(float(dn.max()) < 14, f'ノーマル：目の 光は 足していない（前の 絵との ちがいは まだらを けした 分 だけ：ならした 差 {dn.max():.1f}/255まで）')
 print('■ 軽い 版（アプリに 入る 絵）')
 L = assets_dir.lite('tc_assets')
 if os.path.isdir(L):
@@ -110,7 +110,7 @@ if os.path.isdir(L):
 else:
     print('  ※ 軽い 版（ios/lite/tc_assets）が ない')
 # 新しい 絵が ない とき だけ 前の 絵（アプリの 画面で：新しい 絵 4まいを 読めなく して ノーマルの ルーレットを 回す）＝絵が 出ない ままに ならない
-print('■ 新しい 絵が 読めない とき（前の 絵で 出る）')
+print('■ 新しい 絵が 読めないとき（前の 絵で 出る）')
 import shutil, time
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_rt'); PORT = 8801; APP = f'http://localhost:{PORT}/APP/'

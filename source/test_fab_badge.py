@@ -31,7 +31,7 @@ def check(c, label):
 
 print('■ 作った index.html（App Store版）')
 check("motherName() : 'テンゲルデータ'}${st.canWrite ? '' : '（閲覧のみ）'}`" in html and "'テンゲルデータ'}・記録" not in html and "走・記録 ${st.bets.size}件" in html,
-      'データの 札：テンゲルデータは 名前 だけ（「・記録 ○件」を 外す）・マザーデータは「○走・記録 ○件」の まま')
+      'データの 札：テンゲルデータは 名前だけ（「・記録 ○件」を 外す）・マザーデータは「○走・記録 ○件」の まま')
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 ICONS = [('tc_assets', ('tc_icon_tc.webp', 'tc_icon_oshi.webp', 'tc_icon_plan.webp', 'tc_icon_kise2.webp')), ('fig_assets', ('fg_icon.webp',))]
 for d, fs in ICONS:
@@ -83,7 +83,7 @@ PLAN = """() => { const r = document.querySelector('#tcPlan'); if (!r || r.style
   const pb = r.querySelector('.pb'), pj = r.querySelector('.pj'), q = pb.getBoundingClientRect(), ob = r.querySelector('.oboard'), sn = r.querySelector('.rc .sn');
   return { open: true, st: Math.round(pb.scrollTop), ob: ob ? Math.round(ob.getBoundingClientRect().top - q.top) : null, sn: sn ? !sn.hidden : null, snt: sn ? sn.textContent : null,
     pj: pj && !pj.hidden ? { see: pj.getBoundingClientRect().bottom <= q.top + 1 && pj.getBoundingClientRect().height > 20, on: [...pj.querySelectorAll('button')].map(b => b.getAttribute('aria-pressed')), t: [...pj.querySelectorAll('button')].map(b => b.innerText) } : null }; }"""
-OSHI0 = '推し馬（押すと 作戦会議の 推し馬の 欄を 開くよ）'
+OSHI0 = '推し馬（押すと作戦会議の推し馬の欄を開くよ）'
 # 第4.222版：丸の 右上の 札（数・🔔）が ほかの ボタンの 名前の 札に 重なる ところ ごとに、どちらが 前か（札を いっとき 押せる ように して、重なる 四角の 中の 7 × 4 点で
 #   elementsFromPoint：札と 名前の 札の 両方が ある 点で 札が 先なら 前・🔔 の ゆれは 止める）・名前の 字（Range の 四角）の 上に 札の 形が あるか。
 #   四角は 重なっても 形（丸）が 重ならない ときは 数えない。over＝[{ l：名前の 札の ボタン, h：重なる 高さ, n：両方 ある 点の 数, front, text }]
@@ -121,19 +121,19 @@ try:
         pg.wait_for_timeout(800); gate(pg); pg.wait_for_timeout(600)
         pg.evaluate("() => { const o = document.querySelector('#lgOv [data-lg=ok]'); if (o) o.click(); }"); pg.wait_for_timeout(300)
 
-        print('■ トレーニングセンターの 丸：お世話トークンの 数')
+        print('■ トレーニングセンターの 丸：お世話トークンの数')
         t0 = pg.evaluate(BADGE, 'tcFab')
-        check(t0['t'] == '5' and t0['cls'] == 'fabc tk' and t0['al'] == 'トレーニングセンター（お世話トークン 5個・押すと 開くよ）' and t0['ah'] == 'true' and t0['corner'] and t0['inView'] and t0['pe'] == 'none' and t0['fs'] >= 10.5 and t0['h'] >= 18,
-              f'まだ 開いた ことが ない：丸の 右上に はじめの 5（読み上げは「お世話トークン 5個」・押しても 丸が 押される）（{t0}）')
+        check(t0['t'] == '5' and t0['cls'] == 'fabc tk' and t0['al'] == 'トレーニングセンター（お世話トークン 5個・押すと開くよ）' and t0['ah'] == 'true' and t0['corner'] and t0['inView'] and t0['pe'] == 'none' and t0['fs'] >= 10.5 and t0['h'] >= 18,
+              f'まだ 開いたことが ない：丸の 右上に はじめの 5（読み上げは「お世話トークン 5個」・押しても 丸が 押される）（{t0}）')
         res = []
         for s, at, seen, want in (({'stock': 7}, -17, None, '17'), ({'stock': 25}, -1, None, '25'), ({'stock': 20}, -30, None, '25'), ({'stock': 0}, 0, None, '0'),
                                   ({'stock': 10}, -1, 16, '20'), ({'stock': 10}, 3, None, '10')):
             pg.evaluate(SETTC, {'s': s, 'at': at, 'seen': seen}); pg.wait_for_timeout(80); g = pg.evaluate(BADGE, 'tcFab'); res.append((g['t'], want, g['cls']))
         check(all(a == w for a, w, _ in res) and res[3][2] == 'fabc tk z' and res[0][2] == 'fabc tk',
-              f'たまる 数（8分ごとに 5個〈第4.230版〉・25個 まで・もどらない 時計・時計が 先の とき は ふえない）・0 は うすく：{[(a, w) for a, w, _ in res]}')
+              f'たまる 数（8分ごとに 5個〈第4.230版〉・25個まで・もどらない 時計・時計が 先の とき は ふえない）・0は うすく：{[(a, w) for a, w, _ in res]}')
         pg.evaluate(SETTC, {'s': {'stock': 10}, 'at': -8 + 2.5 / 60}); pg.wait_for_timeout(100); a1 = pg.evaluate(BADGE, 'tcFab')['t']
         pg.wait_for_timeout(3600); a2 = pg.evaluate(BADGE, 'tcFab')
-        check(a1 == '10' and a2['t'] == '15' and '15個' in a2['al'], f'8分 たった 時刻に 自分で 書き直す（何も しなくても 10 → 15・読み上げも：{a1} → {a2["t"]}）')
+        check(a1 == '10' and a2['t'] == '15' and '15個' in a2['al'], f'8分たった 時刻に 自分で 書き直す（何も しなくても 10 → 15・読み上げも：{a1} → {a2["t"]}）')
         # トレーニングセンターの 中の 数と 同じ（tc_bundle.js の TCApp.tokens.now：アプリの 中と 同じ 数え方）
         pg.evaluate(SETTC, {'s': {'stock': 3}, 'at': -25}); pg.wait_for_timeout(80); b1 = pg.evaluate(BADGE, 'tcFab')['t']
         tcn = pg.evaluate("async () => { await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'tc_bundle.js'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }); return TCApp.tokens.now().stock; }")
@@ -142,33 +142,33 @@ try:
 
         print('■ TENGERカードバトルの 丸：調査隊切符の 枚数')
         c0 = pg.evaluate(BADGE, 'cbFab')
-        check(c0['t'] is None and 'おもちゃ' in c0['al'], f'まだ 解放して いない：枚数は 出さない（🔒 だけ）（{c0}）')
+        check(c0['t'] is None and 'おもちゃ' in c0['al'], f'まだ解放していない：枚数は 出さない（🔒 だけ）（{c0}）')
         open_toys(pg, ('cb',)); pg.wait_for_timeout(300)
         c1 = pg.evaluate(BADGE, 'cbFab')
-        check(c1['t'] == '15' and c1['cls'] == 'fabc qt' and c1['al'] == 'TENGERカードバトル（調査隊切符 15枚・押すと 開くよ）' and c1['corner'] and c1['inView'] and c1['ah'] == 'true',
-              f'解放 したら 丸の 右上に 枚数（まだ 開いた ことが ない：はじめの 15枚）（{c1}）')
+        check(c1['t'] == '15' and c1['cls'] == 'fabc qt' and c1['al'] == 'TENGERカードバトル（調査隊切符 15枚・押すと開くよ）' and c1['corner'] and c1['inView'] and c1['ah'] == 'true',
+              f'解放 したら 丸の 右上に 枚数（まだ 開いたことが ない：はじめの 15枚）（{c1}）')
         res = []
         for n, at, want in ((4, -65, '6'), (0, 0, '0'), (15, -300, '15'), (14, -45, '15'), (7, 10, '7')):
             pg.evaluate(SETQT, {'n': n, 'at': at}); pg.wait_for_timeout(80); g = pg.evaluate(BADGE, 'cbFab'); res.append((g['t'], want, g['cls']))
-        check(all(a == w for a, w, _ in res) and res[1][2] == 'fabc qt z', f'たまる 枚数（30分で 1枚・15枚 まで・時計が もどった ときは ふえない）・0 は うすく：{[(a, w) for a, w, _ in res]}')
+        check(all(a == w for a, w, _ in res) and res[1][2] == 'fabc qt z', f'たまる 枚数（30分で1枚・15枚まで・時計が もどったときは ふえない）・0は うすく：{[(a, w) for a, w, _ in res]}')
         pg.evaluate(SETQT, {'n': 3, 'at': -30 + 2.5 / 60}); pg.wait_for_timeout(100); q1 = pg.evaluate(BADGE, 'cbFab')['t']
         pg.wait_for_timeout(3600); q2 = pg.evaluate(BADGE, 'cbFab')
-        check(q1 == '3' and q2['t'] == '4' and '4枚' in q2['al'], f'30分 たった 時刻に 自分で 書き直す（3 → 4：{q1} → {q2["t"]}）')
+        check(q1 == '3' and q2['t'] == '4' and '4枚' in q2['al'], f'30分たった 時刻に 自分で 書き直す（3 → 4：{q1} → {q2["t"]}）')
         pg.evaluate(SETQT, {'n': 9, 'at': -95}); pg.wait_for_timeout(80); d1 = pg.evaluate(BADGE, 'cbFab')['t']
         cbn = pg.evaluate("async () => { await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'cb_bundle.js'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }); CBApp._t.load(); return CBApp._t.qt.n; }")
         pg.evaluate("() => document.dispatchEvent(new CustomEvent('tengel:cb'))"); pg.wait_for_timeout(80); d2 = pg.evaluate(BADGE, 'cbFab')['t']
         check(d1 == '12' and cbn == 12 and d2 == '12', f'カードバトルの 中の 枚数（CBApp の qtNow {cbn}）と 同じ（読む 前 {d1}・読んだ あと {d2}）')
 
-        print('■ 推し馬の 丸：お知らせの 時刻が 来たら 🔔')
+        print('■ 推し馬の 丸：お知らせの時刻が 来たら 🔔')
         o0 = pg.evaluate(BADGE, 'oshiFab')
-        check(o0['t'] is None and o0['al'] == OSHI0, f'予約した レースが ない：🔔 なし（{o0}）')
+        check(o0['t'] is None and o0['al'] == OSHI0, f'予約したレースが ない：🔔 なし（{o0}）')
         cases = []
         for o, want in (({'start': 4, 'm': 5, 'seen': -10}, True), ({'start': 4, 'm': 5, 'seen': -10, 'on': False}, False), ({'start': 4, 'm': 5, 'seen': 0}, False),
                         ({'start': -1, 'm': 5, 'seen': -30}, False), ({'start': 30, 'm': 5, 'seen': -10}, False), ({'start': 4, 'm': 5, 'seen': -10}, True)):
             pg.evaluate(SETPLAN, o); pg.wait_for_timeout(80); g = pg.evaluate(BADGE, 'oshiFab'); cases.append(((g['t'] == '🔔'), want))
         g = pg.evaluate(BADGE, 'oshiFab')
-        check(all(a == w for a, w in cases) and g['cls'] == 'fabb' and g['al'].startswith('推し馬（🔔') and '作戦会議の レースを 開くよ' in g['al'] and g['corner'] and g['inView'] and g['ah'] == 'true',
-              f'🔔：通知 オン・お知らせの 時刻が 来た・発走 前・見た あとに 来た ときだけ（通知 オフ・もう 見た・発走 後・まだ 時刻 前 は 出ない：{cases}）・読み上げにも（{g["al"]}）')
+        check(all(a == w for a, w in cases) and g['cls'] == 'fabb' and g['al'].startswith('推し馬（🔔') and '作戦会議のレースを開くよ' in g['al'] and g['corner'] and g['inView'] and g['ah'] == 'true',
+              f'🔔：通知 オン・お知らせの時刻が 来た・発走 前・見た あとに 来た ときだけ（通知 オフ・もう見た・発走 後・まだ 時刻 前 は出ない：{cases}）・読み上げにも（{g["al"]}）')
         shot(pg, 'fab_badges', {'x': 402 - 110, 'y': 874 - 420, 'width': 110, 'height': 420})
 
         print('■ 丸の 右上の 札は ほかの ボタンの 名前の 札に かからない（第4.222版：前に 出す → 第4.230版：横 1列 ＝ かさならない）')
@@ -209,37 +209,37 @@ try:
         shot(pg, 'plan_soon')
         check(p1['open'] and p1['st'] == 0 and p1['sn'] is True and p1['snt'] == '🔔 まもなく発走' and jb is True and p1['pj'] and p1['pj']['see'] and p1['pj']['on'] == ['true', 'false'] and p1['pj']['t'][0] == '📋 作戦会議 🔔'
               and o1['t'] is None and o1['al'] == OSHI0,
-              f'🔔 の ときに 押す → 作戦会議の 上（予約した レース）が 開く・レースに「🔔 まもなく発走」・「📋 作戦会議 🔔」・開いたら 丸の 🔔 は 消える（{p1}・{o1["t"]}）')
+              f'🔔 のときに 押す → 作戦会議の 上（予約したレース）が 開く・レースに「🔔 まもなく発走」・「📋 作戦会議 🔔」・開いたら 丸の 🔔 は消える（{p1}・{o1["t"]}）')
         pg.locator('#tcPlan [data-p=jo]').click(); pg.wait_for_timeout(300); p2 = pg.evaluate(PLAN)
         shot(pg, 'plan_oshi')
         pg.locator('#tcPlan [data-p=jr]').click(); pg.wait_for_timeout(300); p3 = pg.evaluate(PLAN)
         check(p2['pj']['see'] and p2['pj']['on'] == ['false', 'true'] and p2['st'] > 0 and 0 <= p2['ob'] <= 12 and p3['st'] == 0 and p3['pj']['on'] == ['true', 'false'],
-              f'推し馬の 欄でも 行き先の 札は 見えた まま →「📋 作戦会議」で 予約した レースへ もどれる（{p2["pj"]} → {p3["pj"]["on"]}）')
+              f'推し馬の 欄でも 行き先の 札は 見えたまま →「📋 作戦会議」で予約したレースへ もどれる（{p2["pj"]} → {p3["pj"]["on"]}）')
         pg.locator('#tcPlan [data-p=close]').click(); pg.wait_for_timeout(300)
         o2 = pg.evaluate(BADGE, 'oshiFab')
         pg.locator('#oshiFab .fabi').click(); pg.wait_for_function("() => window.TCPlan && TCPlan.isOpen()", timeout=30000); pg.wait_for_timeout(700); p4 = pg.evaluate(PLAN)
-        check(o2['t'] is None and p4['st'] > 0 and 0 <= p4['ob'] <= 12 and p4['pj']['on'] == ['false', 'true'], f'閉じても 🔔 は 出ない（見た）・次に 押すと いつもの「推し馬」の 欄（{o2["t"]}・{p4["ob"]}px）')
+        check(o2['t'] is None and p4['st'] > 0 and 0 <= p4['ob'] <= 12 and p4['pj']['on'] == ['false', 'true'], f'閉じても 🔔 は出ない（見た）・次に 押すと いつもの「推し馬」の 欄（{o2["t"]}・{p4["ob"]}px）')
         # 開いて いる 間に 時刻が すぎて「まもなく発走」が 出る（15秒 ごとに 見直す：ここは 自分で 呼ぶ かわりに 時刻を 進めて 待つ）
         pg.locator('#tcPlan [data-p=close]').click(); pg.wait_for_timeout(200)
         pg.evaluate(SETPLAN, {'start': 30, 'm': 5, 'seen': -10}); pg.locator('#planBtn').click(); pg.wait_for_function("() => TCPlan.isOpen()"); pg.wait_for_timeout(400)
         p5 = pg.evaluate(PLAN); pg.locator('#tcPlan [data-p=close]').click(); pg.wait_for_timeout(200)
-        check(p5['sn'] is False and p5['pj']['t'][0] == '📋 作戦会議', f'まだ お知らせの 時刻 前の レースには「まもなく発走」なし（{p5["sn"]}・{p5["pj"]["t"]}）')
+        check(p5['sn'] is False and p5['pj']['t'][0] == '📋 作戦会議', f'まだ お知らせの時刻 前の レースには「まもなく発走」なし（{p5["sn"]}・{p5["pj"]["t"]}）')
         # 開いて いない 間に お知らせの 時刻が 来る（何も しなくても 🔔 が 出る）
         info = pg.evaluate(SETPLAN, {'start': 3, 'lead': 3, 'seen': -10}); pg.wait_for_timeout(100); e1 = pg.evaluate(BADGE, 'oshiFab')['t']
         pg.wait_for_timeout(3800); e2 = pg.evaluate(BADGE, 'oshiFab')['t']
-        check(e1 is None and e2 == '🔔', f'お知らせの 時刻（{info}）に 自分で 🔔 を 出す（{e1} → {e2}）')
+        check(e1 is None and e2 == '🔔', f'お知らせの時刻（{info}）に 自分で 🔔 を出す（{e1} → {e2}）')
         nt = pg.evaluate("() => TCPlanNotify().map(x => x.id)")
         check(nt == [], f'作戦会議の 通知の 予定（TCPlanNotify）は 前と 同じ（すぎた お知らせは 入れない：{nt}）')
         pg.evaluate("() => { localStorage.removeItem('tengel.plan'); document.dispatchEvent(new CustomEvent('tengel:plan')); }"); pg.wait_for_timeout(80)
 
-        print('■ 画面の 上の データの 札')
+        print('■ 画面の 上の データの札')
         d0 = pg.evaluate("() => document.querySelector('#dbpill').textContent")
         shot(pg, 'pill', {'x': 0, 'y': 0, 'width': 402, 'height': 150})
         pg.evaluate("(async () => { const L = TengelLocal.slots; const rows = L.rows(1).slice(0, 40).map(r => Object.assign({}, r, { id: r.id.replace('-m1-', '-m2-'), src: undefined })); await L.replace(2, rows, { source: 'excel', file: 'テスト.xlsx' }); await L.setActive(2); })()")
         pg.wait_for_timeout(1500); d1 = pg.evaluate("() => document.querySelector('#dbpill').textContent")
         pg.evaluate("TengelLocal.slots.setActive(1)"); pg.wait_for_timeout(1200); d2 = pg.evaluate("() => document.querySelector('#dbpill').textContent")
         check(d0 == 'テンゲルデータ' and re.fullmatch(r'マザーデータ① 40走・記録 \d+件', d1 or '') and d2 == 'テンゲルデータ',
-              f'テンゲルデータは 名前 だけ（{d0!r}）・マザーデータ①に すると「○走・記録 ○件」（{d1!r}）・もどすと また 名前 だけ（{d2!r}）')
+              f'テンゲルデータは 名前だけ（{d0!r}）・マザーデータ①に すると「○走・記録 ○件」（{d1!r}）・もどすと また 名前だけ（{d2!r}）')
 
         print('■ 着せ替え：壁紙の 組')
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(800)

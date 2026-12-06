@@ -597,7 +597,7 @@ button.num:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
           <input type="file" id="ocrFile" accept="image/*" multiple hidden>
           <span class="small muted" id="ocrHint">単勝・複勝と3連単人気順のスクショを1〜3枚</span>
         </div>
-        <p class="small muted ocrnote" id="ocrNote" hidden>※ 買い目の予約は、発走時刻の1分後までだよ。締切済みのレース（発走時刻の1分後をすぎている・画面に「締切」などがある）は、買い目の予約と結果の記録はできないよ。読み込みの 200P は使うよ（「締切済みレース」として記録タブに残るよ）</p>
+        <p class="small muted ocrnote" id="ocrNote" hidden>※ 買い目の予約は、発走時刻の1分後までだよ。締切済みのレース（発走時刻の1分後をすぎている・画面に「締切」などがある）は、買い目の予約と結果の記録はできないよ。読み込みの200Pは使うよ（「締切済みレース」として記録タブに残るよ）</p>
         <div id="ocrMsg"></div>
         <div class="fields" style="margin-top:12px">
           <div class="f s3"><label for="fVenue">開催場</label><input id="fVenue" list="venues" value="大井" autocomplete="off"></div>
@@ -924,7 +924,7 @@ function w5Paint() {
       const left = plan.budget - plan.cost;
       // 第4.249版：テンゲルデータの ときは「5レース全部当たる目安」（％）を 出さない（文字だけ）
       t = `<div class="w5sum${plan.over ? ' bad' : ''}"><span class="big">${plan.points}点</span><span>${yen(plan.cost)}円</span><span class="lite">予算 ${yen(plan.budget)}円${plan.over ? '（オーバー）' : `・残り ${yen(left)}円`}</span>
-        <span class="eq">${plan.races.map(r => r.picks ? r.picks.length : '?').join(' × ')} ＝ ${plan.points}点${plan.fixed ? '　（保存した買い目）' : ''}${plan.manual.length ? `　自分で選んだ馬：${plan.manual.map(i => W5MARK[i]).join('')}` : ''}</span>${plan.over ? `<span class="lite">予算を ${yen(plan.cost - plan.budget)}円こえているよ。馬を外すか予算を上げてね</span>` : ''}
+        <span class="eq">${plan.races.map(r => r.picks ? r.picks.length : '?').join(' × ')} ＝ ${plan.points}点${plan.fixed ? '　（保存した買い目）' : ''}${plan.manual.length ? `　自分で選んだ馬：${plan.manual.map(i => W5MARK[i]).join('')}` : ''}</span>${plan.over ? `<span class="lite">予算を${yen(plan.cost - plan.budget)}円こえているよ。馬を外すか予算を上げてね</span>` : ''}
         ${plan.races.some(r => r.J && HIDEN(r.J)) ? '' : `<span class="lite">5レース全部当たる目安：${w5PctTxt(plan.hitAll)}（${esc(motherName())}の1着ゾーンの実測と単勝オッズから。目安だよ）</span>`}</div>`;
     }
     sum.innerHTML = t;
@@ -940,7 +940,7 @@ function w5Paint() {
     const chips = w5Zs(r.cands).map(z => `<button type="button" data-w5z="${z}" data-i="${r.i}" aria-pressed="${r.sel.includes(z)}"${r.has(z) ? '' : ' disabled'}>${z}${r.cands.includes(z) ? '<small>推奨</small>' : ''}</button>`).join('');
     const nums = r.list.map(h => `<button type="button" class="num ${wakuCls(h.no, J.maxNo)}${pick.has(h.no) ? '' : ' off'}" data-w5h="${h.no}" data-i="${r.i}" aria-pressed="${pick.has(h.no)}" aria-label="${h.no}番（${h.zone}・単勝${fmt(h.tan)}）を${pick.has(h.no) ? '外す' : '選ぶ'}">${h.no}</button>`).join('');
     const dropped = r.list.filter(h => !pick.has(h.no)).map(h => h.no);
-    const M = r.M, rateTxt = M && M.n >= 5 ? `${esc(motherName())}の実測（${T.KUBUN_LABEL[c.kubun].replace('（固定）', '')}${nPart(J, `・n=${M.n}`)}）：1着が ${w5Zs(r.cands).map(z => `${z} ${pct(M.c[z], M.n)}`).join('・')}` : `${esc(motherName())}の実測が少ないので${nPart(J, `（n=${M ? M.n : 0}）`)}、単勝オッズだけの目安だよ`;
+    const M = r.M, rateTxt = M && M.n >= 5 ? `${esc(motherName())}の実測（${T.KUBUN_LABEL[c.kubun].replace('（固定）', '')}${nPart(J, `・n=${M.n}`)}）：1着が${w5Zs(r.cands).map(z => `${z} ${pct(M.c[z], M.n)}`).join('・')}` : `${esc(motherName())}の実測が少ないので${nPart(J, `（n=${M ? M.n : 0}）`)}、単勝オッズだけの目安だよ`;
     return `<div class="card w5race" data-i="${r.i}">
       <div class="w5h"><span class="w5no">${mk}</span><span class="w5ttl">${esc(J.venue)} ${x.r}R</span><span class="lb L${c.L}">${c.L}</span><span class="small"><b>${T.KUBUN_LABEL[c.kubun]}</b>・比${c.hi.toFixed(1)}</span>${J.isOi ? '' : '<span class="chip ref">参考判定</span>'}
         <span class="w5meta">${x.dist}m ${esc(J.surface)}・${esc(x.baba)}・${x.n}頭　推奨の1着ゾーン：${r.cands.join('・')}（${J.set.map(z => z.label).join('／')}の1着側）</span></div>
@@ -1054,7 +1054,7 @@ function w5NtfNote(date, start, ntf) {
   const at = w5NtfAt(date, start, n);
   if (!at) return n.t ? 'お知らせの時刻を選んでね' : '5レースに発走時刻が入っていないので、このままだとお知らせは出ないよ。「時刻を指定する」で選べるよ';
   const when = `<b>${esc(w5AtTxt(at, date))}</b>にお知らせするよ`;      // 時刻を 指定した ときは「→」を 使わない（最後の 発走は うしろに）
-  let s = n.t ? when + (start ? (n.t < start ? `（最後の発走 ${esc(start)} より前の時刻だよ）` : `（最後の発走 ${esc(start)}）`) : '') : `${start ? `最後の発走 ${esc(start)} → ` : ''}${when}`;
+  let s = n.t ? when + (start ? (n.t < start ? `（最後の発走 ${esc(start)}より前の時刻だよ）` : `（最後の発走 ${esc(start)}）`) : '') : `${start ? `最後の発走 ${esc(start)} → ` : ''}${when}`;
   if (at <= Date.now()) s += '（もう過ぎた時刻なので、お知らせは出ないよ）';
   else if (st.notifyOn === false) s += '（設定の「結果確認のお知らせ」がオフなので、今は出ないよ）';
   return s;
@@ -1186,7 +1186,7 @@ function w5FormHTML(b) {
     + `<div class="f s2"><label for="w5p-${sfx}">払戻（円）</label><input type="number" id="w5p-${sfx}" data-w5k="payout" inputmode="numeric" value="${esc(b.payout == null ? '' : String(b.payout))}" placeholder="外れは0"></div>`
     + `<div class="f s6"><label for="w5n-${sfx}">メモ</label><input id="w5n-${sfx}" data-w5k="note" value="${esc(b.note || '')}" placeholder="メモ"></div>`;
   const lead = mode === 'result' ? '<p class="hint" style="margin:10px 0 0">5レースの<b>1着の馬番</b>を入れてね。「結果を決める」を押すと、的中の演出の後に<b>金額</b>を入れる欄が出るよ（金額は後からでも入れられるよ）。</p>'
-    : mode === 'amount' ? '<div class="banner info" style="margin-top:10px">結果を記録したよ。続けて<b>金額</b>を入れてね。<b>金額の入力は後からでもできるよ！</b>（この記録を開けば いつでも直せるよ）</div>' : '';
+    : mode === 'amount' ? '<div class="banner info" style="margin-top:10px">結果を記録したよ。続けて<b>金額</b>を入れてね。<b>金額の入力は後からでもできるよ！</b>（この記録を開けばいつでも直せるよ）</div>' : '';
   const mem = b.mem ? `<button class="btn" type="button" data-w5act="memopen">思い出ボードを見る</button>${window.TengelFig ? '<button class="btn" type="button" data-w5act="figmake1">🏆 フィギュアにする</button>' : ''}<button class="btn ghost" type="button" data-w5act="memtog">思い出から外す</button>`
     : '<button class="btn" type="button" data-w5act="memtog">思い出のレースに記録する</button>';
   const del = st.w5rdel === b.id ? '<button class="btn danger" type="button" data-w5act="rdel">本当に消す？</button>' : `<button class="btn ghost" type="button" data-w5act="rdel">${mode === 'result' ? '予約を消す' : '記録を消す'}</button>`;
@@ -1465,7 +1465,7 @@ function w5Act(act, a, row) {
   if (act === 'decide') { w5Decide(fb, a); return true; }
   if (act === 'amt') { w5SaveForm(fb, a, 'amt'); return true; }
   if (act === 'esave') { w5SaveForm(fb, a, 'esave'); return true; }
-  if (act === 'later') { st.w5Amt = null; st.w5open = null; w5PaintList(); toast('金額は後からでも入れられるよ（記録を開けば いつでも直せるよ）', 3200); return true; }
+  if (act === 'later') { st.w5Amt = null; st.w5open = null; w5PaintList(); toast('金額は後からでも入れられるよ（記録を開けばいつでも直せるよ）', 3200); return true; }
   if (act === 'open') { w5Open(id); return true; }
   if (act === 'memopen') { w5MemOpen(b); return true; }
   if (act === 'memtog') { w5MemToggle(b); return true; }
@@ -1588,7 +1588,7 @@ function buildGrid() {
   let h = '';
   for (let no = 1; no <= cnt; no++) {
     const r = byNo.get(no) || {};
-    h += `<div class="orow"><span class="num ${wakuCls(no, m)}">${no}</span><input aria-label="${no}番 単勝" inputmode="decimal" data-no="${no}" data-k="tan" value="${esc(r.tan ?? '')}"><input aria-label="${no}番 複勝" inputmode="decimal" data-no="${no}" data-k="fuku" value="${esc(r.fuku ?? '')}"></div>`;
+    h += `<div class="orow"><span class="num ${wakuCls(no, m)}">${no}</span><input aria-label="${no}番単勝" inputmode="decimal" data-no="${no}" data-k="tan" value="${esc(r.tan ?? '')}"><input aria-label="${no}番複勝" inputmode="decimal" data-no="${no}" data-k="fuku" value="${esc(r.fuku ?? '')}"></div>`;
   }
   g.innerHTML = h || '<p class="small muted" style="grid-column:1/-1;margin:0">出走頭数を入れると馬番の欄が出るよ。</p>';
   $('#tan1Wrap').hidden = hasGrid();
@@ -1828,7 +1828,7 @@ function renderResult() {
   //   買う 馬は 下の「買い目」の カードで 券種ごとの 行に 選ぶ（rsvLineHTML）。Web版は 今までどおり
   const natPick = NATIVE_APP && !!Reserve();
   if (J.horses.length && !st.w5edit && !formClosed()) h += natPick
-    ? `<p class="hpnote">推奨の ゾーンだよ。買う 馬は 下の「買い目」で、券種ごとに 選んでね。</p>`
+    ? `<p class="hpnote">推奨のゾーンだよ。買う馬は下の「買い目」で、券種ごとに選んでね。</p>`
     : `<p class="hpnote">番号を押すと、買う馬を選べるよ（うすい番号＝買わない馬）。馬単・3連単の当たり外れは、買ったゾーンの選んだ馬で判定するよ。</p>`;
   h += '<ol class="zones">';
   J.set.forEach((z, i) => {
@@ -2078,12 +2078,12 @@ $('#ocrFile').addEventListener('change', async e => {
     }
     if (pay) {
       paid = await W.readCharge(rq);
-      if (!paid.ok) { msg.innerHTML = `<div class="banner bad">ポイントが足りないよ（読み込みに <b>${paid.need}P</b>・いま ${paid.have}P）。ポイントを買うと読み取れるよ。<div class="row" style="margin-top:8px"><button class="btn primary" type="button" data-gopt="points">ポイントを買う</button></div></div>`; return; }
+      if (!paid.ok) { msg.innerHTML = `<div class="banner bad">ポイントが足りないよ（読み込みに<b>${paid.need}P</b>・いま ${paid.have}P）。ポイントを買うと読み取れるよ。<div class="row" style="margin-top:8px"><button class="btn primary" type="button" data-gopt="points">ポイントを買う</button></div></div>`; return; }
     }
     const okRead = applyOCR(d || {});
     if (paid && paid.ok) {
       if (!st.w5edit) { st.form.pid = paid.pid; storeSet('tengel.form', st.form); }
-      const note = paid.charged ? (paid.diff ? `前に読んだレースと人気のならびがぜんぜんちがうので、別のレースとして ${W.COST.read}P 使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）` : `${W.COST.read}P 使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）`) : paid.free === 'w5' ? '同じ5連の予想の読み込みなので 0P だよ' : '同じレースの読み直しなので 0P だよ';
+      const note = paid.charged ? (paid.diff ? `前に読んだレースと人気のならびがぜんぜんちがうので、別のレースとして${W.COST.read}P使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）` : `${W.COST.read}P使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）`) : paid.free === 'w5' ? '同じ5連の予想の読み込みなので0Pだよ' : '同じレースの読み直しなので0Pだよ';
       const box = $('#ocrMsg .banner'); if (box) box.insertAdjacentHTML('beforeend', `<br><span class="small">${esc(note)}</span>`);
     }
     // 第4.116版（まさちゃん「画像読み取りで締切済みレースは締切済みレースに記録される。買い目予約と結果&記録ができない。ポイントは200p消費する」）：
@@ -2101,7 +2101,7 @@ $('#ocrFile').addEventListener('change', async e => {
 //   締切済み＝ ①読み取った 日付＋発走時刻が、読み取った ときに もう すぎて いる（発走時刻が 読めなかった ときは 日付が きのう 以前）
 //            ②画面に 発売が 終わった 言葉（「締切済」「発売締切」「確定オッズ」「最終オッズ」「結果確定」「払戻金」など。ocr_local.js の closed）
 //   しるしは 入力（form.closed）に レースの id と いっしょに 持つ（別の レースに 入力を 変えたら 効かない）。記録は rsv.state = 'closed'（予約と 同じ 入れもの・買い目なし）
-const CLOSED_NOTE = '※ 締切済みのレースは、買い目の予約と結果の記録はできないよ（読み込みの 200P は使うよ）。';
+const CLOSED_NOTE = '※ 締切済みのレースは、買い目の予約と結果の記録はできないよ（読み込みの200Pは使うよ）。';
 function closedOf(f, d) {
   const id = formRaceId(f); if (!id) return null;
   const now = new Date(), today = todayJST();
@@ -2134,8 +2134,8 @@ function lateOf(f) {
 }
 // 予約できる 時刻（発走の 1分後）。発走時刻が ない ときは ''
 const rsvUntil = start => { const m = /^(\d{2}):(\d{2})$/.exec(start || ''); if (!m) return ''; const v = (+m[1] * 60 + +m[2] + 1) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
-const rsvLimitLine = start => (rsvUntil(start) ? `予約できるのは発走 ${esc(start)} の1分後（${rsvUntil(start)}）までだよ` : '予約できるのは発走時刻の1分後までだよ');
-const closedWhy = c => !c ? '' : c.by === 'kw' ? `画面に「${c.word}」` : c.start ? `発走 ${c.start} をすぎている` : '前の日のレース';
+const rsvLimitLine = start => (rsvUntil(start) ? `予約できるのは発走 ${esc(start)}の1分後（${rsvUntil(start)}）までだよ` : '予約できるのは発走時刻の1分後までだよ');
+const closedWhy = c => !c ? '' : c.by === 'kw' ? `画面に「${c.word}」` : c.start ? `発走 ${c.start}をすぎている` : '前の日のレース';
 const formClosed = () => NATIVE_APP && st.form.closed && st.form.closed.id && st.form.closed.id === formRaceId(st.form) ? st.form.closed : null;
 // 締切済みの レースを 記録タブの「締切済みレース」に 入れる（判定が 出た ときに 1回だけ。予約・記録ずみの レースには 何も しない）
 let closedSaving = null;
@@ -2146,7 +2146,7 @@ async function saveClosedRace(J) {
   const now = new Date().toISOString(), f = st.form;
   const rsv = { state: 'closed', at: now, by: c.by, word: c.word || '', key: [f.date, (f.rname || '').trim(), f.dist, f.start].join('|'), start: f.start || '' };
   const doc = { ...raceBase(J), judgeText: buildText(J), types: [], amt: {}, stake: null, payout: null, other: '', buyZ: [], p1: null, p2: null, p3: null, n1: null, n2: null, n3: null, rsv, note: '', createdAt: now, updatedAt: now };
-  try { await writeBet(J.id, doc, true); toast(c.late ? `発走 ${c.start} の1分後を過ぎたので予約できないよ。${J.venue}${J.x.r}R は「締切済みレース」に入れたよ` : `${J.venue}${J.x.r}R は締切済みのレースなので「締切済みレース」に入れたよ`, c.late ? 4200 : 3600); renderResult(); }
+  try { await writeBet(J.id, doc, true); toast(c.late ? `発走 ${c.start}の1分後を過ぎたので予約できないよ。${J.venue}${J.x.r}Rは「締切済みレース」に入れたよ` : `${J.venue}${J.x.r}Rは締切済みのレースなので「締切済みレース」に入れたよ`, c.late ? 4200 : 3600); renderResult(); }
   catch (e) { closedSaving = null; writeErr(e); }
 }
 // 馬の 名前（第4.170版）：見えない 制御の 字と 改行を とる・前後の 空白を とる・18字まで（絵文字の 途中では 切らない）
@@ -2187,7 +2187,7 @@ function ocrAsk(ck, cost) {
     const box = $('#ocrMsg'); if (!box) { res(false); return; }
     const c = cost ? cost.toLocaleString('ja-JP') + 'P' : '';
     const head = [ck.mix.length ? `⚠️ 画像のレースが違うみたい：<b>${esc(ck.mix.join('・'))}</b>` : '', ck.lack.length ? `⚠️ 判定に必要な項目が読めなかったよ：<b>${esc(ck.lack.join('・'))}</b>` : ''].filter(Boolean).join('<br>');
-    const sub = ck.mix.length ? '同じレースの画像だけを選んで、もう一度読み込んでね。' : `${c ? `このまま入れると <b>${c}</b> 使うよ（読めなかった項目は手で入れてね）。` : ''}読めなかった項目が写った画像を足して読み直すなら「やめる」を押してね（ポイントは使わないよ）。`;
+    const sub = ck.mix.length ? '同じレースの画像だけを選んで、もう一度読み込んでね。' : `${c ? `このまま入れると<b>${c}</b>使うよ（読めなかった項目は手で入れてね）。` : ''}読めなかった項目が写った画像を足して読み直すなら「やめる」を押してね（ポイントは使わないよ）。`;
     box.innerHTML = `<div class="banner warn ocrask" data-k="ocrask">${head}<br><span class="small">${sub}</span><div class="row" style="margin-top:8px"><button class="btn primary" type="button" data-ocrask="go">${c ? `${c}使って入れる` : 'このまま入れる'}</button><button class="btn ghost" type="button" data-ocrask="stop">やめる</button></div></div>`;
     const el = $('[data-k=ocrask]', box);
     let done = false;
@@ -2394,6 +2394,8 @@ function betAgg(list) {
 }
 const signYen = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(Math.round(v)).toLocaleString('ja-JP');
 const betList = () => [...st.bets.values()];
+// 第4.271版：フレンドの 近況（friend/friend.js：別の script なので ここの betList などが 見えない）に わたす 記録の 数え方。記録を 読み終わる 前は ready が false
+if (NATIVE_APP) window.TengelBets = { ready: () => st.betState === 'on', rows: () => betList().map(b => { let s = '', pay = 0; try { s = betStatus(b).s; } catch (e) { /* なし */ } try { pay = payoutOf(b) || 0; } catch (e) { /* なし */ } return { date: b.date, r: b.r, venue: b.venue, rname: b.rname, s, pay }; }) };
 const inYM = (b, y, m) => b.date && b.date.startsWith(m ? `${y}-${pad2(m)}` : `${y}-`);
 const betsInYM = () => betList().filter(b => inYM(b, st.ym.y, st.ym.m));
 
@@ -2496,7 +2498,7 @@ function mSlotDefault(race) {
 function m1PromptHTML() {
   const fx = Slots.list.find(s => s.fixed), ok = Slots.list.filter(s => !s.fixed && !slotLocked(s.n));
   if (!fx || !ok.length) return '';
-  return `<div class="m1ask" data-k="m1ask"><b>「${esc(fx.name)}」には データを 追加できないよ。</b>${ok.length === 1 ? `「${esc(ok[0].name)}」に 記録する？` : `${ok.map(s => `「${esc(s.name)}」`).join('か')}に 記録する？`}<div class="row">${ok.map(s => `<button type="button" class="btn" data-mpick="${s.n}">「${esc(s.name)}」に記録する</button>`).join('')}</div></div>`;
+  return `<div class="m1ask" data-k="m1ask"><b>「${esc(fx.name)}」にはデータを追加できないよ。</b>${ok.length === 1 ? `「${esc(ok[0].name)}」に記録する？` : `${ok.map(s => `「${esc(s.name)}」`).join('か')}に記録する？`}<div class="row">${ok.map(s => `<button type="button" class="btn" data-mpick="${s.n}">「${esc(s.name)}」に記録する</button>`).join('')}</div></div>`;
 }
 function motherFieldHTML(v, ctx) {
   if (!motherOn()) return '';
@@ -2744,7 +2746,7 @@ async function saveJudgeOnly(btn) {
     if (st.bets.has(J.id)) await ref.update(base);
     else await ref.set({ ...base, types: ['馬単'], buyZ: [], stake: null, payout: null, other: '', p1: null, p2: null, p3: null, n1: null, n2: null, n3: null, note: '', createdAt: now });
     countMission({ ...base, id: J.id });
-    toast(`${J.venue}${J.x.r}R の判定を保存したよ`);
+    toast(`${J.venue}${J.x.r}Rの判定を保存したよ`);
   } catch (e) { writeErr(e); }
   finally { btn.disabled = false; }
 }
@@ -2918,18 +2920,18 @@ function linePctHTML(J, l) {
   const rk = s => { const zs = tplZones(J, l.tpl, s), all = zoneHorses(J, zs); return zs.length && all.length === l[s].length && all.every(no => l[s].includes(no)) ? C.zoneRanks(zs.join('・')) : C.ranksOf(J.horses, l[s]); };
   const r = C.rate(st.derived, J.c.kubun, { a: rk('a'), b: rk('b'), t: tri ? rk('t') : null }, J.excludedId);
   if (r.n < C.MIN_N) return `<div class="rlpct">選んだ馬で：データ不足${nPart(J, `（n=${r.n}）`)}</div>`;
-  return `<div class="rlpct">選んだ馬で ${l.ty} <span class="cpct">${tri ? C.pct(r.hit3, r.n3) : C.pct(r.hit, r.n)}</span><span class="muted">${nPart(J, `（n=${tri ? r.n3 : r.n}）`)}</span></div>`;
+  return `<div class="rlpct">選んだ馬で${l.ty} <span class="cpct">${tri ? C.pct(r.hit3, r.n3) : C.pct(r.hit, r.n)}</span><span class="muted">${nPart(J, `（n=${tri ? r.n3 : r.n}）`)}</span></div>`;
 }
 // 行の 中の 1つの 着：ゾーンの 段（左に ゾーンの 名前・右に 番号）。推奨の 段は 色つき。対象外（13番人気〜）も 選べる
 //   第4.270版：13〜15番人気＝超超大穴・16〜18番人気＝超超超大穴 の 段（馬が いる とき・買い目編集で 推奨に した とき）。対象外は 19番人気より 下
 function rsvPosHTML(J, l, side, lab) {
   const rec = l.tpl != null ? tplZones(J, l.tpl, side) : [], sel = new Set(l[side] || []);
   const rows = T.ZA.filter(z => T.ZN.includes(z) || (J.nums[z] || []).length || rec.includes(z)).map(z => ({ z, nos: J.nums[z] || [] })).concat(J.outside && J.outside.length ? [{ z: '対象外', nos: J.outside.slice() }] : []);
-  const note = l.tpl == null || !J.set[l.tpl] ? '' : rec.length ? `推奨 ${rec.join('・')}` : 'この 推奨は 3着 見送り（選ぶと 入るよ）';
+  const note = l.tpl == null || !J.set[l.tpl] ? '' : rec.length ? `推奨 ${rec.join('・')}` : 'この推奨は3着見送り（選ぶと入るよ）';
   return `<div class="rpos" data-side="${side}"><div class="rph"><b>${esc(lab)}</b>${note ? `<span>${esc(note)}</span>` : ''}</div>` + rows.map(({ z, nos }) => {
     const isRec = rec.includes(z), all = nos.length > 0 && nos.every(no => sel.has(no));
-    return `<div class="rzr${isRec ? ' rec' : ''}${z === '対象外' ? ' out' : ''}" data-z="${esc(z)}"><button type="button" class="rzl" data-k="rzall" data-side="${side}" data-z="${esc(z)}"${nos.length ? '' : ' disabled'} aria-label="${esc(lab)}の ${esc(z)}を まとめて ${all ? '外す' : '入れる'}">${esc(z)}${isRec ? '<span class="rrec">推奨</span>' : z === '対象外' ? '<span class="rsub">13番人気〜</span>' : ''}</button>`
-      + `<span class="rzn">${nos.length ? nos.map(no => { const on = sel.has(no); return `<button type="button" class="num ${wakuCls(no, J.maxNo)}${on ? '' : ' off'}" data-k="rpk" data-side="${side}" data-no="${no}" aria-pressed="${on}" aria-label="${esc(lab)}に ${no}番を ${on ? '入れない' : '入れる'}">${no}</button>`; }).join('') : '<span class="hidenote">該当なし</span>'}</span></div>`;
+    return `<div class="rzr${isRec ? ' rec' : ''}${z === '対象外' ? ' out' : ''}" data-z="${esc(z)}"><button type="button" class="rzl" data-k="rzall" data-side="${side}" data-z="${esc(z)}"${nos.length ? '' : ' disabled'} aria-label="${esc(lab)}の${esc(z)}をまとめて${all ? '外す' : '入れる'}">${esc(z)}${isRec ? '<span class="rrec">推奨</span>' : z === '対象外' ? '<span class="rsub">13番人気〜</span>' : ''}</button>`
+      + `<span class="rzn">${nos.length ? nos.map(no => { const on = sel.has(no); return `<button type="button" class="num ${wakuCls(no, J.maxNo)}${on ? '' : ' off'}" data-k="rpk" data-side="${side}" data-no="${no}" aria-pressed="${on}" aria-label="${esc(lab)}に${no}番を${on ? '入れない' : '入れる'}">${no}</button>`; }).join('') : '<span class="hidenote">該当なし</span>'}</span></div>`;
   }).join('') + '</div>';
 }
 function rsvLineHTML(J, d, l, i, lab) {
@@ -2938,11 +2940,11 @@ function rsvLineHTML(J, d, l, i, lab) {
   const sum = sides.map((s, k) => `${pl[k]} ${l[s].length ? l[s].join('・') : '—'}`).join('　');
   let h = `<div class="rline${open ? ' open' : ''}${pts ? '' : ' zero'}" data-i="${i}"><div class="rlh"><button type="button" class="rlhb" data-k="rlopen" aria-expanded="${open}">`
     + `<span class="rlt">${esc(lab)}</span><span class="rlz">${z ? `第${l.tpl + 1} ${esc(z.label)}` : '推奨なし'}${own ? ' ✏️' : ''}</span><span class="rln">${pts}点</span><span class="rlc" aria-hidden="true"></span></button>`
-    + `<button type="button" class="rldel" data-k="rldel" aria-label="${esc(lab)}を 消す">✕</button></div><div class="rls" data-k="rlsum">${esc(sum)}</div>`;
+    + `<button type="button" class="rldel" data-k="rldel" aria-label="${esc(lab)}を消す">✕</button></div><div class="rls" data-k="rlsum">${esc(sum)}</div>`;
   if (open) {
-    h += `<div class="rltpl"><span>推奨（押すと その 推奨の 馬 全部に 戻るよ）</span><div class="toggles" data-k="rltpl">${J.set.map((s, k) => `<button type="button" data-v="${k}" aria-pressed="${l.tpl === k}">第${k + 1} ${esc(s.label)}</button>`).join('')}</div></div>`;
+    h += `<div class="rltpl"><span>推奨（押すとその推奨の馬全部に戻るよ）</span><div class="toggles" data-k="rltpl">${J.set.map((s, k) => `<button type="button" data-v="${k}" aria-pressed="${l.tpl === k}">第${k + 1} ${esc(s.label)}</button>`).join('')}</div></div>`;
     sides.forEach((s, k) => { h += rsvPosHTML(J, l, s, pl[k]); });
-    if (!pts) { const k = sides.findIndex(s => !l[s].length); h += `<p class="rlw">${esc(k >= 0 ? `${pl[k]}を 選んでね（今は 0点）` : '組が できないよ（着ごとに 違う 馬を 選んでね）')}</p>`; }
+    if (!pts) { const k = sides.findIndex(s => !l[s].length); h += `<p class="rlw">${esc(k >= 0 ? `${pl[k]}を選んでね（今は0点）` : '組ができないよ（着ごとに違う馬を選んでね）')}</p>`; }
     h += linePctHTML(J, l);
   }
   return h + '</div>';
@@ -2955,7 +2957,7 @@ function betListHTML(bets, types, judged) {
     const cs = list.map(c => { const k = c.join('-'), hit = !!(per && per.hit.some(h => h.join('-') === k)), ref = !!(per && per.refund.some(h => h.join('-') === k)); return `<span class="${hit ? 'hitc' : ref ? 'refc' : ''}">${R.label(t, c)}</span>`; }).join('　');
     return `<div class="betrow"><span class="bt">${t}</span><span class="bc">${cs || '—'}</span><span class="bn">${list.length}点${per && per.state !== '—' ? '・' + per.state : ''}</span></div>`;
   }).join('');
-  return `<div class="betlist">${rows}</div><div class="rsvnote">合計 ${total}点${total ? `（1点100円なら ${yen(total * 100)}円）` : ''}</div>`;
+  return `<div class="betlist">${rows}</div><div class="rsvnote">合計 ${total}点${total ? `（1点100円なら${yen(total * 100)}円）` : ''}</div>`;
 }
 function renderRsvCard(J, force) {
   const card = $('#recCard');
@@ -2970,7 +2972,7 @@ function renderRsvCard(J, force) {
   let h = '<h2>買い目</h2>';
   if (st.form.example) { card.innerHTML = h + '<p class="small muted" style="margin:0">入力例（架空のレース）は予約できないよ。本番のレースを入れてね。</p>'; return; }
   if (!J.id) { card.innerHTML = h + '<p class="small muted" style="margin:0">日付とレース番号を入れると予約できるよ。</p>'; return; }
-  const notifyLine = start => !start ? '発走時刻を入れるとお知らせできるよ（レース情報の「発走時刻」）' : st.notifyOn === false ? '結果確認のお知らせは設定でオフになっているよ' : st.notifyAuth === 'denied' ? 'お知らせが許可されていないよ（設定アプリで通知をオンにすると届くよ）' : `発走 ${esc(start)} → ${fmtTime(fireAt(st.form.date, start))} にお知らせ`;
+  const notifyLine = start => !start ? '発走時刻を入れるとお知らせできるよ（レース情報の「発走時刻」）' : st.notifyOn === false ? '結果確認のお知らせは設定でオフになっているよ' : st.notifyAuth === 'denied' ? 'お知らせが許可されていないよ（設定アプリで通知をオンにすると届くよ）' : `発走 ${esc(start)} → ${fmtTime(fireAt(st.form.date, start))}にお知らせ`;
   if (rs && (rs.state === 'reserved' || rs.state === 'done') && !st.rsvEdit) {
     const done = rs.state === 'done', jd = done ? rsvJudge(b) : null, cl = !done && !!formClosed();
     h += `<div class="rsvst"><span class="stc ${done ? (jd && jd.state === '的中' ? 'hit' : 'skip') : 'wait'}">${done ? '結果を記録ずみ' + (jd ? '（' + jd.state + '）' : '') : '予約ずみ（結果待ち）'}</span><span>${done ? '' : notifyLine(rs.start)}</span></div>`;
@@ -2988,11 +2990,11 @@ function renderRsvCard(J, force) {
   if (rs && rs.state === 'given' && !st.rsvEdit) { card.innerHTML = h + `<div class="rsvst"><span class="stc skip">諦めたレース</span><span>このレースは「諦めたレース」に入っているよ</span></div><div class="row"><button class="btn primary" type="button" data-rsv="redo">やっぱり予約する</button></div>`; return; }
   if (!J.horses.length) { card.innerHTML = h + `<div class="banner warn">買い目を作るには馬番が必要だよ。単勝・複勝のオッズの一覧（馬番ごと）を入れてね。</div><div class="row" style="margin-top:10px"><button class="btn ghost" type="button" data-rsv="give">このレースを諦める</button></div>`; return; }
   const built = rsvBuild(J, d), total = Reserve().count(built.bets), labs = lineLabels(d.lines);
-  h += `<div class="radd"><span class="lab">券種の 行を 足す（🔒はPカスタムで解放）</span><div class="toggles bettypes" data-k="radd">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" data-v="${t}" class="${lk ? 'lock' : ''}"${lk ? ' data-locked="1"' : ''} aria-label="${t}の 行を 足す">＋${t}</button>`; }).join('')}</div>`
+  h += `<div class="radd"><span class="lab">券種の行を足す（🔒はPカスタムで解放）</span><div class="toggles bettypes" data-k="radd">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" data-v="${t}" class="${lk ? 'lock' : ''}"${lk ? ' data-locked="1"' : ''} aria-label="${t}の行を足す">＋${t}</button>`; }).join('')}</div>`
     + `<div class="row rtools"><button class="btn omakase" type="button" id="omakaseBtn" data-k="romk" aria-label="テンゲルにお任せ（推奨ゾーンの中からランダムに選ぶ）">🎲 テンゲルにお任せ</button></div></div>`;
   h += d.lines.length ? `<div class="rlines">${d.lines.map((l, i) => rsvLineHTML(J, d, l, i, labs[i])).join('')}</div>`
-    : `<p class="rempty">＋で 券種の 行を 足してね。足した 行は、推奨（${esc(J.set.map((z, i) => `第${i + 1} ${z.label}`).join('・'))}）の 順に、推奨ゾーンの 馬が 全部 選ばれた 形で 出るよ。</p>`;
-  h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認${total ? `（${esc(built.types.join('・'))}）` : ''}</summary>${total ? betListHTML(built.bets, built.types) : '<p class="small muted">行を 足して 馬を 選ぶと、ここに組が出るよ。</p>'}</details>`;
+    : `<p class="rempty">＋で券種の行を足してね。足した行は、推奨（${esc(J.set.map((z, i) => `第${i + 1} ${z.label}`).join('・'))}）の順に、推奨ゾーンの馬が全部選ばれた形で出るよ。</p>`;
+  h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認${total ? `（${esc(built.types.join('・'))}）` : ''}</summary>${total ? betListHTML(built.bets, built.types) : '<p class="small muted">行を足して馬を選ぶと、ここに組が出るよ。</p>'}</details>`;
   h += `<div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-rsv="reserve"${total ? '' : ' disabled'}>買い目を予約</button><button class="btn ghost" type="button" data-rsv="give">このレースを諦める</button>${st.rsvEdit ? '<button class="btn ghost" type="button" data-rsv="back">やめる</button>' : ''}</div><p class="rsvnote">${notifyLine(st.form.start)}。予約・諦めるにポイントは使わないよ。<br>※ ${rsvLimitLine(st.form.start)}（過ぎると締切済みになるよ）。</p>`;
   card.innerHTML = h;
 }
@@ -3005,7 +3007,7 @@ $('#recCard').addEventListener('click', e => {
   if (ab) {
     const t = ab.dataset.v;
     if (ab.dataset.locked) { toast(`${t}は、設定タブの「Pカスタム」で解放すると選べるよ（1つ500P）`, 3600); return; }
-    if (d.lines.length >= RSV_MAX) { toast(`行は ${RSV_MAX}個 までだよ`); return; }
+    if (d.lines.length >= RSV_MAX) { toast(`行は${RSV_MAX}個までだよ`); return; }
     // 券種ごとに まとめて 並べる（券種の 順：単勝 … 3連単。同じ 券種の 中は 足した 順）
     const ti = BET_TYPES.indexOf(t); let at = d.lines.findIndex(x => BET_TYPES.indexOf(x.ty) > ti); if (at < 0) at = d.lines.length;
     d.lines.splice(at, 0, newLine(J, t, d.lines)); d.open = at; redraw(); return;
@@ -3050,11 +3052,11 @@ async function reserveRace(J, giveUp) {
     if (late) {
       const re = !!(prev && prev.rsv && prev.rsv.state === 'reserved');
       st.form.closed = late; storeSet('tengel.form', st.form); st.rsvEdit = false;
-      if (prev) toast(re ? `発走 ${f.start} の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）` : `発走 ${f.start} の1分後を過ぎたので、予約できないよ`, 4200);   // 記録が ない ときは「締切済みレース」に 入れる 所（saveClosedRace）で 知らせる
+      if (prev) toast(re ? `発走 ${f.start}の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）` : `発走 ${f.start}の1分後を過ぎたので、予約できないよ`, 4200);   // 記録が ない ときは「締切済みレース」に 入れる 所（saveClosedRace）で 知らせる
       renderResult(); return;
     }
     const built = rsvBuild(J, d), total = R.count(built.bets);
-    if (!total) return toast('買い目が1つもないよ。＋で 券種の 行を 足して、馬を 選んでね', 3200);
+    if (!total) return toast('買い目が1つもないよ。＋で券種の行を足して、馬を選んでね', 3200);
     // 第4.233版：券種ごとの 行（rsv.lines）・行ごとの 馬（rsv.legs：結果待ちの 一覧で 一目で 見る）。推奨の 外の 馬が ある 行は rsv.zones に「自己入力」
     rsv = { state: 'reserved', at: now, key, start: f.start || '', types: built.types.slice(), zones: built.zones, bets: built.bets, points: total, lines: built.lines, legs: built.legs };
     const amt = {}; built.types.forEach(t => { amt[t] = { stake: (built.bets[t] || []).length * 100, payout: null }; });
@@ -3068,7 +3070,7 @@ async function reserveRace(J, giveUp) {
     await syncNotify();
     // 最初の予約で「通知を許可しますか？」（答えを待たずに画面は進める。許可されたら入れ直す）
     if (!giveUp && rsv.start && st.notifyAuth !== 'authorized') ensureNotifyPermission().then(syncNotify).then(() => { if (st.tab === 'judge') renderRsvCard(currentJudge(), true); }).catch(() => {});
-    toast(giveUp ? `${J.venue}${J.x.r}R を「諦めたレース」に入れたよ` : `✅ ${J.venue}${J.x.r}R の買い目を予約したよ。結果は記録タブで入れてね`, 3600);
+    toast(giveUp ? `${J.venue}${J.x.r}Rを「諦めたレース」に入れたよ` : `✅ ${J.venue}${J.x.r}Rの買い目を予約したよ。結果は記録タブで入れてね`, 3600);
     renderResult();
   } catch (e) { writeErr(e); }
 }
@@ -3125,7 +3127,7 @@ function rsvBtnPaint() {
   const n = st.betState === 'on' ? rsvPendingList().length + w5Pending().length : 0;      // 第4.251版：WIN5の 予約も 数える
   b.innerHTML = `${RSV_ICON}結果待ち<span class="rvn">${n}</span>`;
   b.classList.toggle('has', n > 0);
-  b.setAttribute('aria-label', `予約済み・結果待ちの レース ${n}件（押すと 買い目の 一覧）`);
+  b.setAttribute('aria-label', `予約済み・結果待ちのレース ${n}件（押すと買い目の一覧）`);
   if ($('#rsvOv')) paintRsvList();
 }
 let rsvPrev = null;
@@ -3157,8 +3159,8 @@ function paintRsvList() {
   if (st.betState !== 'on') { $('.msn', ov).textContent = ''; body.innerHTML = '<div class="card"><p class="small muted" style="margin:0">記録を読み込み中…</p></div>'; return; }
   const xs = rsvPendingList(), w5s = w5Pending();
   $('.msn', ov).textContent = `${xs.length + w5s.length}件`;
-  let h = '<p class="hint" style="margin:0 0 10px">予約した 買い目だよ。結果が 出たら「結果を入れる」で、記録タブの その レースへ。</p>';
-  if (!xs.length && !w5s.length) h += '<div class="card"><p class="small muted" style="margin:0">予約済みで 結果待ちの レースは ないよ。判定画面の「買い目を予約」で、ここに 並ぶよ。</p></div>';
+  let h = '<p class="hint" style="margin:0 0 10px">予約した買い目だよ。結果が出たら「結果を入れる」で、記録タブのそのレースへ。</p>';
+  if (!xs.length && !w5s.length) h += '<div class="card"><p class="small muted" style="margin:0">予約済みで結果待ちのレースはないよ。判定画面の「買い目を予約」で、ここに並ぶよ。</p></div>';
   const R = Reserve();
   xs.forEach(b => {
     const rs = b.rsv, sn = b.snap || {}, L = sn.L || '?', start = rs.start || b.start || '', fa = fireAt(b.date, start), n = +b.n || 0;
@@ -3180,7 +3182,7 @@ function paintRsvList() {
     h += `<div class="card rvcard" data-id="${esc(b.id)}"><div class="rvh"><span class="lb L${L}">${L}</span><b>${esc(dlabel(b.date))} ${esc((b.venue || '').trim())} ${esc(b.r)}R</b>${b.rname ? `<span class="muted">${esc(b.rname)}</span>` : ''}</div>`
       + `<div class="rvm">${start ? `発走 ${esc(start)}${fa ? `（お知らせ ${fmtTime(fa)}）` : ''}` : '発走時刻なし'}</div>`
       + (legs ? `<div class="rvlegs">${legs}</div>` : `<div class="rvm">${esc(buyRowText(b))}</div>`)
-      + `<div class="rvt"><b>${esc(sumT)}</b>　合計 ${tot}点${tot ? `（1点100円なら ${yen(tot * 100)}円）` : ''}</div>`
+      + `<div class="rvt"><b>${esc(sumT)}</b>　合計 ${tot}点${tot ? `（1点100円なら${yen(tot * 100)}円）` : ''}</div>`
       + (legs ? `<details class="full rvd"><summary>組を見る</summary>${betListHTML(rs.bets || {}, types)}</details>` : betListHTML(rs.bets || {}, types))
       + `<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-rv="result" data-id="${esc(b.id)}">結果を入れる（記録タブ）</button><button class="btn ghost" type="button" data-rv="open" data-id="${esc(b.id)}">判定画面で開く</button></div></div>`;
   });
@@ -3275,7 +3277,7 @@ function fxCard() {
   const set = $('#v-set'); if (!set) return;
   const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setFx'; c.style.marginBottom = 'var(--gap)';
   const seg = (k, lab, hint) => `<div class="fxrow"><div class="fxlab"><b>${lab}</b><span class="small muted">${hint}</span></div><div class="seg" data-fx="${k}"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div></div>`;
-  c.innerHTML = `<h2>的中の演出</h2><p class="hint">予約したレースの結果を決めると、当たりの大きさに合わせて PUSH ボタン・演出・結果のボード（券種ごとの結果）が出るよ。オフなら 出さずに そのまま 金額の 欄へ。</p>`
+  c.innerHTML = `<h2>的中の演出</h2><p class="hint">予約したレースの結果を決めると、当たりの大きさに合わせてPUSHボタン・演出・結果のボード（券種ごとの結果）が出るよ。オフなら出さずにそのまま金額の欄へ。</p>`
     + seg('effects', '的中エフェクト', 'オフにすると、PUSH・演出・効果音なしで、結果のボードだけを静かに出すよ')
     + seg('calm', '演出を控えめにする', 'まぶしい光や速い動きを減らすよ。この端末の「視差効果を減らす」がオンなら、いつも控えめ')
     + seg('sound', '効果音', 'PUSHが出たときと押したときの音。消音スイッチがオンのときは鳴らないよ');
@@ -3379,7 +3381,7 @@ function rsvFormHTML(b, mode) {
   const bs = betShowOn(b.id);   // 第4.241版：買い目を表示（はじめは オフ）
   const resultFields = `
       <div class="f s6"><span class="lab">着順（馬番）。同着は「6.2」のように2頭</span><div class="pl"><input data-k="p1" data-dash inputmode="decimal" autocomplete="off" placeholder="1着" aria-label="1着の馬番" value="${esc(g(0))}"><input data-k="p2" data-dash inputmode="decimal" autocomplete="off" placeholder="2着" aria-label="2着の馬番" value="${esc(g(1))}"><input data-k="p3" data-dash inputmode="decimal" autocomplete="off" placeholder="3着" aria-label="3着の馬番" value="${esc(g(2))}"></div><div class="plab" data-k="plab"></div></div>
-      <div class="f s6"><span class="lab">1〜3着の 馬の 名前（なくても OK。画像から 読めた ときは 自動で 入るよ・直せるよ）</span><div class="pln">${[0, 1, 2].map(i => `<label class="pnr"><span>${i + 1}着</span><input data-k="nm${i + 1}" data-nos="${esc(g(i))}" maxlength="18" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${i + 1}着の 名前" aria-label="${i + 1}着の 馬の 名前" value="${esc(pn[i] || '')}"></label>`).join('')}</div></div>
+      <div class="f s6"><span class="lab">1〜3着の馬の名前（なくてもOK。画像から読めたときは自動で入るよ・直せるよ）</span><div class="pln">${[0, 1, 2].map(i => `<label class="pnr"><span>${i + 1}着</span><input data-k="nm${i + 1}" data-nos="${esc(g(i))}" maxlength="18" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${i + 1}着の名前" aria-label="${i + 1}着の馬の名前" value="${esc(pn[i] || '')}"></label>`).join('')}</div></div>
       <div class="f s3"><label for="cancel-${sfx}">取消・除外の馬番（あれば）</label><input id="cancel-${sfx}" data-k="cancel" data-dash inputmode="decimal" autocomplete="off" placeholder="例 4.11" value="${esc((res.cancel || []).join('-'))}"></div>
       <div class="f s3"><span class="lab">レース</span><div class="seg" data-k="abandon"><button type="button" data-v="" aria-pressed="${!res.abandoned}">行われた</button><button type="button" data-v="1" aria-pressed="${!!res.abandoned}">中止（全部返還）</button></div></div>
       <div class="f s3"><label for="start-${sfx}">発走時刻（お知らせ用）</label><input type="time" id="start-${sfx}" data-k="start" value="${esc(rs.start || b.start || '')}"></div>
@@ -3390,7 +3392,7 @@ function rsvFormHTML(b, mode) {
       <div class="f s6"><label for="note-${sfx}">メモ</label><input id="note-${sfx}" data-k="note" value="${esc(b.note || '')}" placeholder="メモ"></div>`;
   const fields = mode === 'result' ? resultFields : mode === 'amount' ? amountFields : resultFields + amountFields;
   const lead = mode === 'result' ? '<p class="hint" style="margin:10px 0 0">まず<b>結果</b>を入れてね。「結果を決める」を押すと、的中の演出のあとに<b>金額</b>を入れる欄が出るよ（金額は後からでも入れられるよ）。</p>'
-    : mode === 'amount' ? '<div class="banner info" style="margin-top:10px">結果を記録したよ。つづけて<b>金額</b>を入れてね。<b>金額の入力は後からでもできるよ！</b>（この行を開けば いつでも 直せるよ）</div>' : '';
+    : mode === 'amount' ? '<div class="banner info" style="margin-top:10px">結果を記録したよ。つづけて<b>金額</b>を入れてね。<b>金額の入力は後からでもできるよ！</b>（この行を開けばいつでも直せるよ）</div>' : '';
   const buttons = mode === 'result' ? `<button class="btn primary" type="button" data-act="rsave">結果を決める</button><button class="btn" type="button" data-act="load">判定画面で開く</button><button class="btn ghost" type="button" data-act="rdel">予約を消す</button>`
     : mode === 'amount' ? `<button class="btn primary" type="button" data-act="rsave">記録する</button><button class="btn" type="button" data-act="rlater">あとで入れる</button>`
       : `<button class="btn primary" type="button" data-act="rsave">記録を保存</button><button class="btn" type="button" data-act="load">判定画面で開く</button>${memBtnsHTML(b)}<button class="btn ghost" type="button" data-act="rdel">記録を消す</button>`;
@@ -3459,7 +3461,7 @@ async function readResultImage(box, files) {
     (b.rsv.types || []).forEach(t => { const pi = $(`[data-k=payout][data-t="${t}"]`, box), pm = d.pay[t]; if (!pi || !pm || pi.value.trim() !== '') return; const per = j.per[t]; if (!per) return; const sum = per.hit.reduce((a, c) => a + (pm[c.join('-')] || 0), 0); if (per.state === '的中' && sum) pi.value = String(sum); else if (per.state === '不的中') pi.value = '0'; });
     updateRsvPreview(box); rsvNameFill(box, b, true);
     const nmGot = [1, 2, 3].some(i => { const x = $(`[data-k=nm${i}]`, box); return x && x.value.trim(); }) && nmN > 0;
-    hint.textContent = `読み取った：${d.got.join('・')}${nmGot ? '・馬の 名前' : ''}。${['1着', '2着', '3着'].filter(x => !d.got.includes(x)).length ? '読めなかった着順は手で入れてね。' : ''}まちがいがないか確かめて${box.dataset.mode === 'result' ? '「結果を決める」を押してね' : '保存してね'}`;
+    hint.textContent = `読み取った：${d.got.join('・')}${nmGot ? '・馬の名前' : ''}。${['1着', '2着', '3着'].filter(x => !d.got.includes(x)).length ? '読めなかった着順は手で入れてね。' : ''}まちがいがないか確かめて${box.dataset.mode === 'result' ? '「結果を決める」を押してね' : '保存してね'}`;
   } catch (e) { hint.textContent = OCR_ERR[e && e.code] || '読み取りに失敗したよ。もう一度試すか、手で入れてね'; }
 }
 async function saveRsvf(box, btn) {
@@ -3649,7 +3651,7 @@ $('#recList').addEventListener('click', e => {
   const a = b.dataset.act;
   if (a === 'rimg') { const fi = $('[data-k=rimgfile]', box); if (fi) fi.click(); }
   else if (a === 'rsave') { const F = Fx(); if (F) { try { F.prime(); } catch (fe) { /* 音なしでも保存はする */ } } saveRsvf(box, b); }
-  else if (a === 'rlater') { st.rsvAmt = null; st.open = null; toast('金額は あとから この行を 開いて 入れられるよ', 3600); renderRec(); }
+  else if (a === 'rlater') { st.rsvAmt = null; st.open = null; toast('金額はあとからこの行を開いて入れられるよ', 3600); renderRec(); }
 });
 $('#recList').addEventListener('change', e => {
   const t = e.target; if (!t.matches || !t.matches('.rsvf [data-k=rimgfile]')) return;
@@ -3669,7 +3671,7 @@ function yearsAvail() {
 }
 function ymHTML(w5) {
   const has = new Set(betList().concat(w5 && W5R() ? [...st.win5.values()] : []).filter(b => inYM(b, st.ym.y, 0)).map(b => +b.date.slice(5, 7)));      // 第4.255版：記録タブは WIN5 の 月にも しるし
-  return `<div class="ym-top"><select data-ym="y" aria-label="年">${yearsAvail().map(y => `<option value="${y}"${y === st.ym.y ? ' selected' : ''}>${y}年</option>`).join('')}</select><span class="ttl">${st.ym.y}年${st.ym.m ? st.ym.m + '月' : ' 年間'}</span></div>
+  return `<div class="ym-top"><select data-ym="y" aria-label="年">${yearsAvail().map(y => `<option value="${y}"${y === st.ym.y ? ' selected' : ''}>${y}年</option>`).join('')}</select><span class="ttl">${st.ym.y}年${st.ym.m ? st.ym.m + '月' : '（年間）'}</span></div>
     <div class="months">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => `<button type="button" data-ym="m" data-v="${m}" aria-pressed="${st.ym.m === m}" class="${m && has.has(m) ? 'has' : ''}">${m ? m + '月' : '年間'}</button>`).join('')}</div>`;
 }
 function onYM(e) {
@@ -3729,7 +3731,7 @@ function renderRec() {
   const top = rsvTopHTML() + memTopHTML();   // 第4.115版：予約レースの 下に 思い出のレース
   const sumR = all.length ? `購入${A.n}走（的中${A.hit}・不的中${A.miss}・結果待ち${A.wait}・払い戻し${A.refund}）・未購入${A.skip}走　購入${yen(A.stake)}円 → 回収${yen(A.pay)}円（${signYen(A.bal)}円）` : '';
   const sumW = w5all.length ? `WIN5 ${W.n}回（的中${W.hit}・不的中${W.miss}${W.wait ? '・結果待ち' + W.wait : ''}${W.refund ? '・払い戻し' + W.refund : ''}）${W.skip ? '・未購入' + W.skip + '回' : ''}　購入${yen(W.stake)}円 → 回収${yen(W.pay)}円（${signYen(W.bal)}円）` : '';
-  $('#recSummary').textContent = sumR || sumW ? `${st.ym.m ? st.ym.m + '月' : st.ym.y + '年'}：${[sumR, sumW].filter(Boolean).join('／')}${sumR && sumW ? `／合計 購入${yen(A.stake + W.stake)}円 → 回収${yen(A.pay + W.pay)}円（${signYen(A.bal + W.bal)}円）` : ''}` : '';
+  $('#recSummary').textContent = sumR || sumW ? `${st.ym.m ? st.ym.m + '月' : st.ym.y + '年'}：${[sumR, sumW].filter(Boolean).join('／')}${sumR && sumW ? `／合計購入${yen(A.stake + W.stake)}円 → 回収${yen(A.pay + W.pay)}円（${signYen(A.bal + W.bal)}円）` : ''}` : '';
   const rows = all.filter(b => (st.rf === 'mem' ? !!b.mem : statusFilter[st.rf](betStatus(b).s))).sort((a, b) => b.date.localeCompare(a.date) || (a.venue || '').localeCompare(b.venue || '', 'ja') || a.r - b.r);
   const w5rows = w5all.filter(b => (st.rf === 'mem' ? !!b.mem : statusFilter[st.rf](w5StatusOf(b.races, b.other).s)));
   const emptyMsg = NATIVE_APP && Reserve() ? '予約したレースの結果を決めると、ここに並ぶよ。' : '判定画面の下にある「結果・収支の記録」から保存すると、ここに並ぶよ。';
@@ -3794,7 +3796,7 @@ function loadBetToForm(b) {
     rows: (b.horses || []).map(h => ({ no: h.no, tan: String(h.tan), fuku: h.fuku || '' })), hp: b.hp || null, rname: b.rname || '', start: b.start || '', pid: b.pid || null, self: (b.rsv && b.rsv.self) ? clone(b.rsv.self) : null });
   if (NATIVE_APP && b.names && Object.keys(b.names).length) { st.form.names = clone(b.names); st.form.nkey = formRaceId(st.form) || ''; st.form.nsig = rowSig(st.form.rows); }   // 第4.170版：馬の 名前も 持って いく
   if (b.rsv && b.rsv.state === 'closed') st.form.closed = { by: b.rsv.by || 'time', word: b.rsv.word || '', id: b.id, at: b.rsv.at || '', start: b.rsv.start || '' };   // 第4.116版：締切済みの しるしも 持って いく
-  st.draft = null; formToUI(); storeSet('tengel.form', st.form); setTab('judge'); renderResult(); toast(`${dlabel(b.date)} ${b.venue || '大井'}${b.r}R を開いたよ`);
+  st.draft = null; formToUI(); storeSet('tengel.form', st.form); setTab('judge'); renderResult(); toast(`${dlabel(b.date)} ${b.venue || '大井'}${b.r}Rを開いたよ`);
 }
 // 書き出し
 $('#recExportBtn').addEventListener('click', () => { const p = $('#recExportPanel'); p.hidden = !p.hidden; if (!p.hidden) buildRecExport(); });
@@ -3823,7 +3825,7 @@ function renderMoney() {
   const body = $('#moneyBody');
   if (st.betState !== 'on') { body.innerHTML = `<div class="card empty" style="margin-top:var(--gap)"><p>${st.betState === 'connecting' ? '記録を読み込み中…' : '記録に接続できないため、収支は出せないよ。'}</p></div>`; return; }
   const list = betsInYM(), A = betAgg(list), decided = A.hit + A.miss;
-  const per = st.ym.m ? `${st.ym.y}年${st.ym.m}月` : `${st.ym.y}年 年間`;
+  const per = st.ym.m ? `${st.ym.y}年${st.ym.m}月` : `${st.ym.y}年（年間）`;
   let h = `<div class="money-tiles">
     <div class="tile"><div class="l">購入レース</div><div class="v">${A.n}<span class="small muted">走</span></div><div class="d">的中${A.hit}・不的中${A.miss}${A.wait ? '・結果待ち' + A.wait : ''}${A.refund ? '・払い戻し' + A.refund : ''}${A.noStake ? `<br><span class="minus">購入額未入力 ${A.noStake}走</span>` : ''}</div></div>
     <div class="tile"><div class="l">的中率</div><div class="v">${pct(A.hit, decided)}</div><div class="d">${A.hit}/${decided}（結果が出たレース）</div></div>
@@ -3841,7 +3843,7 @@ function renderMoney() {
   if (NATIVE_APP) h += row('<span class="lb LS">自</span> 自己入力', list.filter(isSelfBet));   // 第4.122版：自己入力を 含む レースは A・B・C に 入れない
   const others = list.filter(b => b.venue && b.venue !== '大井');
   if (others.length) h += row('うち大井以外（参考）', others);
-  h += `</tbody></table></div>${NATIVE_APP ? '<p class="hint">買い目に 自己入力（自分で 選んだ 馬）を 入れた レースは、A・B・C に 入れずに「自己入力」に 数えるよ。</p>' : ''}</div>`;
+  h += `</tbody></table></div>${NATIVE_APP ? '<p class="hint">買い目に自己入力（自分で選んだ馬）を入れたレースは、A・B・Cに入れずに「自己入力」に数えるよ。</p>' : ''}</div>`;
   h += `<div class="card"><h2>券種別の収支（${per}）</h2><div class="scroll"><table class="t">${head}<tbody>`;
   // 券種ごと：その券種の購入額・回収額で数える。前の記録で券種を2つ以上買って金額を分けていないものは、まとめて1行
   const rowA = (lab, a) => { const d = a.hit + a.miss; return `<tr><td>${lab}</td><td>${a.n}</td><td>${a.hit}</td><td>${pct(a.hit, d)}</td><td>${yen(a.stake)}</td><td>${yen(a.pay)}</td><td class="${a.stake && a.pay >= a.stake ? 'g' : ''}">${pct(a.pay, a.stake)}</td><td class="${a.pay - a.stake > 0 ? 'plus' : a.pay - a.stake < 0 ? 'minus' : ''}">${signYen(a.pay - a.stake)}</td></tr>`; };
@@ -3905,7 +3907,7 @@ function renderMother() {
   // 第4.270版：13〜18番人気は 超超大穴・超超超大穴（前は「対象外」）。出た ときだけ 列を 出す
   const Z6 = T.ZN.concat([...T.ZX, '対象外'].filter(z => [0, 1, 2].some(i => S.ninki[i][z])));
   h += `<div class="card"><h2>⑥ 1・2着の人気頭数と3着（T2の設計根拠）</h2><div class="scroll"><table class="t"><thead><tr><th>1・2着の人気</th><th>n</th>${Z6.map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>`;
-  for (const i of [0, 1, 2]) { const q = S.ninki[i]; h += `<tr><td>${i}頭${['（例 中穴→中穴）', '（例 中穴→人気）', '（人気→人気）'][i]}</td><td>${q.n}</td>${Z6.map(z => `<td>${pct(q[z], q.n)}</td>`).join('')}</tr>`; }
+  for (const i of [0, 1, 2]) { const q = S.ninki[i]; h += `<tr><td>${i}頭${['（例中穴→中穴）', '（例中穴→人気）', '（人気→人気）'][i]}</td><td>${q.n}</td>${Z6.map(z => `<td>${pct(q[z], q.n)}</td>`).join('')}</tr>`; }
   h += `</tbody></table></div><h3 style="margin-top:14px">区分ごとの3着分布</h3><div class="scroll"><table class="t"><thead><tr><th>区分</th><th>n</th><th>人気</th><th>中穴</th><th>大穴</th><th>超大穴</th></tr></thead><tbody>`;
   for (const k of ['A', 'B', 'C1', 'C2']) { const K = S.k[k]; h += `<tr><td>${T.KUBUN_LABEL[k]}</td><td>${K.n3}</td>${['人気', '中穴', '大穴', '超大穴'].map(z => `<td>${pct(K.t[z], K.n3)}</td>`).join('')}</tr>`; }
   h += `</tbody></table></div></div>`;
@@ -3938,7 +3940,7 @@ function pairCard(rs) {
 function recoveryCard(all) {
   const groups = [['A層', r => r.L === 'A'], ['B層', r => r.L === 'B'], ['C層', r => r.L === 'C'], ['合計', () => true]];
   const pers = [['全期間', () => true], ['第13新規', r => r.per === '第13新規']];
-  let h = `<div class="card wide" style="margin-top:var(--gap)"><h2>⑦ 本線（${T.isCustom() ? 'カスタム買い目' : '第13'}）と旧本線（第12）</h2><h3>馬単の的中（層×期）</h3><div class="scroll"><table class="t"><thead><tr><th>層</th><th>期</th><th>n</th><th>本線 的中</th><th>うち穴ゾーン</th><th>旧本線 的中</th><th>うち穴ゾーン</th></tr></thead><tbody>`;
+  let h = `<div class="card wide" style="margin-top:var(--gap)"><h2>⑦ 本線（${T.isCustom() ? 'カスタム買い目' : '第13'}）と旧本線（第12）</h2><h3>馬単の的中（層×期）</h3><div class="scroll"><table class="t"><thead><tr><th>層</th><th>期</th><th>n</th><th>本線的中</th><th>うち穴ゾーン</th><th>旧本線的中</th><th>うち穴ゾーン</th></tr></thead><tbody>`;
   for (const [gl, gf] of groups) for (const p of ['全期間', '前半', '後半', '新規', '第13新規']) {
     const x = all.filter(r => gf(r) && (p === '全期間' || r.per === p)); if (p !== '全期間' && !x.length && p !== '第13新規') continue;
     h += `<tr${p === '全期間' ? '' : ' class="sub"'}><td>${p === '全期間' ? gl : ''}</td><td>${p}</td><td>${x.length}</td><td>${x.filter(r => r.hit).length}（${pct(x.filter(r => r.hit).length, x.length)}）</td><td>${x.filter(r => r.anaHit13).length}</td><td>${x.filter(r => r.hit12).length}（${pct(x.filter(r => r.hit12).length, x.length)}）</td><td>${x.filter(r => r.anaHit12).length}</td></tr>`;
@@ -3947,7 +3949,7 @@ function recoveryCard(all) {
   const paid = all.filter(r => r.pay != null);
   if (!paid.length) h += `<div class="banner info">まだ馬単払戻が入ったレースがないよ。台帳で<b>当たり外れに関係なく毎レース</b>馬単払戻を入れると、ここに本線と旧本線の回収率が層別に出るよ。</div>`;
   else {
-    h += `<div class="scroll"><table class="t"><thead><tr><th>層</th><th>期</th><th>n</th><th>本線 投資</th><th>本線 回収</th><th>本線 回収率</th><th>旧本線 投資</th><th>旧本線 回収</th><th>旧本線 回収率</th></tr></thead><tbody>`;
+    h += `<div class="scroll"><table class="t"><thead><tr><th>層</th><th>期</th><th>n</th><th>本線投資</th><th>本線回収</th><th>本線回収率</th><th>旧本線投資</th><th>旧本線回収</th><th>旧本線回収率</th></tr></thead><tbody>`;
     for (const [gl, gf] of groups) for (const [pl, pf] of pers) {
       const x = paid.filter(r => gf(r) && pf(r)); const i13 = x.reduce((s, r) => s + r.inv13, 0), r13 = x.reduce((s, r) => s + r.ret13, 0), i12 = x.reduce((s, r) => s + r.inv12, 0), r12 = x.reduce((s, r) => s + r.ret12, 0);
       h += `<tr${pl === '全期間' ? '' : ' class="sub"'}><td>${pl === '全期間' ? gl : ''}</td><td>${pl}</td><td>${x.length}</td><td>${yen(i13)}</td><td>${yen(r13)}</td><td class="${r13 > i13 && i13 ? 'g' : ''}">${pct(r13, i13)}</td><td>${yen(i12)}</td><td>${yen(r12)}</td><td class="${r12 > i12 && i12 ? 'g' : ''}">${pct(r12, i12)}</td></tr>`;
@@ -4130,6 +4132,7 @@ let bT; function recomputeBets() {
     if (st.tab === 'rec' && !inputBusy('#recList')) renderRec();
     if (st.tab === 'stats') renderMoney();
     if (st.tab === 'win5') { if (inputBusy('#w5Body')) w5PaintList(); else renderWin5(); }
+    if (NATIVE_APP && st.betState === 'on') document.dispatchEvent(new Event('tengel:bets'));      // 第4.271版：フレンドの 近況を 数え直す
   }, 60);
 }
 // 1つの購読は最大1000件なので、四半期ごとに分けて購読する（2026年7月〜来四半期）
@@ -4168,7 +4171,7 @@ async function setupDB() {
   subscribeAll(db, 'races', st.recs, recompute, () => { st.dbState = 'on'; }, () => { st.dbState = 'off'; setPill(); });
   // 買ったレースの記録
   const betRouter = { set(id, v) { if (v && v.kind === 'win5') { st.win5.set(id, v); st.bets.delete(id); } else { st.bets.set(id, v); st.win5.delete(id); } }, delete(id) { st.bets.delete(id); st.win5.delete(id); } };
-  subscribeAll(db, 'bets', betRouter, recomputeBets, () => { st.betState = 'on'; rsvBoot(); if (NATIVE_APP) memPing(false); }, () => { st.betState = 'off'; setPill(); });      // 第4.252版：記録を 読んだ → 思い出フィギュアの 鍵を 見る
+  subscribeAll(db, 'bets', betRouter, recomputeBets, () => { st.betState = 'on'; rsvBoot(); if (NATIVE_APP) { memPing(false); document.dispatchEvent(new Event('tengel:bets')); } }, () => { st.betState = 'off'; setPill(); });      // 第4.252版：記録を 読んだ → 思い出フィギュアの 鍵を 見る
 }
 async function setupDownloads() { st.downloads = await window.claude?.use?.('downloads').catch?.(() => null) ?? null; }
 

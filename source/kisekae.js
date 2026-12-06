@@ -389,10 +389,10 @@
   function pvHTML(t) {
     const nm = esc(t.name);
     return `<div class="kspv" role="group" aria-label="${nm}の見本">`
-      + `<div class="kspvh"><span class="kspvt"><b>見本：${nm}</b><small>的中したときの PUSHボタンと 結果ボードだよ（架空のレース）</small></span>`
+      + `<div class="kspvh"><span class="kspvt"><b>見本：${nm}</b><small>的中したときのPUSHボタンと結果ボードだよ（架空のレース）</small></span>`
       + '<button class="btn ghost" type="button" data-ksact="pvx">閉じる</button></div><div class="kspvs">'
-      + `<figure class="kspvf"><div class="kspvw" data-pvk="push" role="img" aria-label="${nm}の PUSHボタン"></div><figcaption>PUSHボタン</figcaption></figure>`
-      + `<figure class="kspvf"><div class="kspvw" data-pvk="board" role="img" aria-label="${nm}の 結果ボード"></div><figcaption>結果ボード</figcaption></figure>`
+      + `<figure class="kspvf"><div class="kspvw" data-pvk="push" role="img" aria-label="${nm}のPUSHボタン"></div><figcaption>PUSHボタン</figcaption></figure>`
+      + `<figure class="kspvf"><div class="kspvw" data-pvk="board" role="img" aria-label="${nm}の結果ボード"></div><figcaption>結果ボード</figcaption></figure>`
       + '</div></div>';
   }
   function pvStyle() { let st = $('#ksPvFx'); if (!st) { st = document.createElement('style'); st.id = 'ksPvFx'; document.head.appendChild(st); } return st; }
@@ -419,7 +419,7 @@
     if (pv !== id || box !== $('#setKisekae .kspv')) return;            // 待つ 間に 変わった
     const F = FX(), t = byId[id];
     const th = p && p.push && p.push.pc ? { tid: id, pc: p.push.pc, push: p.push, orn: (p.board && p.board.orn) || '' } : null;
-    if (!F || !F.sample || (id !== 'default' && !th)) { const s = $('.kspvs', box); if (s) s.innerHTML = '<p class="ptnote" style="margin:0;grid-column:1/-1">見本を 出せなかったよ</p>'; return; }
+    if (!F || !F.sample || (id !== 'default' && !th)) { const s = $('.kspvs', box); if (s) s.innerHTML = '<p class="ptnote" style="margin:0;grid-column:1/-1">見本を出せなかったよ</p>'; return; }
     pvStyle().textContent = th ? [(p.push && p.push.css) || '', (p.board && p.board.css) || ''].join('\n') : '';
     const s = F.sample(th, pushArt(id)), cm = s.calm ? ' calm' : '';
     const bg = t && t.thumb ? `<img class="kspvbg" src="${esc(t.thumb)}" alt="" decoding="async">` : '';
@@ -476,8 +476,8 @@
   function ticketBox() {
     const n = tickets(); if (!(n > 0) || !wallet()) { tkAsk = false; return ''; }
     return `<div class="kstk" role="group" aria-label="チケット"><span class="kstx"><b>🎫 チケット ${n}枚</b><small>1枚で、<b>カギの壁紙を1つ解放</b>（壁紙を押してね）か、<b>${esc(pts(TKP()))}に変える</b>か、選べるよ</small></span>`
-      + (tkAsk ? `<span class="kstb"><button class="btn primary" type="button" data-ksact="tkpt2">1枚を ${esc(pts(TKP()))}に 変える</button><button class="btn ghost" type="button" data-ksact="tkpt0">やめる</button></span>`
-        : `<span class="kstb"><button class="btn" type="button" data-ksact="tkpt1">${esc(pts(TKP()))}に 変える</button></span>`) + '</div>';
+      + (tkAsk ? `<span class="kstb"><button class="btn primary" type="button" data-ksact="tkpt2">1枚を${esc(pts(TKP()))}に変える</button><button class="btn ghost" type="button" data-ksact="tkpt0">やめる</button></span>`
+        : `<span class="kstb"><button class="btn" type="button" data-ksact="tkpt1">${esc(pts(TKP()))}に変える</button></span>`) + '</div>';
   }
   // 第4.230版（まさちゃん 2026/11/27 02:16「チケットを7000Pに変えるときの音が無いと分からないから、音追加して！」）：
   //   チケットを ポイントに 変えた とき、コインの 音（cb_se_coin.m4a：カードバトルで コインを もらう「ジャラッ・チャリーン」＝ アプリに ある 音・ファイルは ふやさない）。
@@ -509,13 +509,13 @@
     const held0 = typeof w.hold === 'function' ? w.hold().total : 0;
     try {
       try { used = !!window.TCInfo.useTicket(); } catch (x) { used = false; }
-      if (used) { try { ok = await w.grant('tkp-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36), TKP(), 'チケットを ポイントに 変えた'); } catch (x) { ok = false; } }
+      if (used) { try { ok = await w.grant('tkp-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36), TKP(), 'チケットをポイントに変えた'); } catch (x) { ok = false; } }
       if (used && !ok) { try { window.TCInfo.backTicket(); } catch (x) { /* なし */ } }
     } finally { actBusy = false; }
     const held = (typeof w.hold === 'function' ? w.hold().total : 0) - held0;
     if (ok) tkSePlay(ac);      // 第4.230版：コインの 音（預かった ときも）
-    if (ok && !(held > 0)) toast(`🎫 チケット 1枚を ${pts(TKP())}に 変えたよ（合計 ${pts(w.total())}・チケット 残り ${tickets()}枚）`, 4200);      // あずかった ときは 財布の お知らせ（うち ○P は あずかったよ）が 出る
-    else if (!ok) toast('チケットを ポイントに 変えられなかったよ', 3000);
+    if (ok && !(held > 0)) toast(`🎫 チケット1枚を${pts(TKP())}に変えたよ（合計 ${pts(w.total())}・チケット残り ${tickets()}枚）`, 4200);      // あずかった ときは 財布の お知らせ（うち ○P は あずかったよ）が 出る
+    else if (!ok) toast('チケットをポイントに変えられなかったよ', 3000);
     return ok;
   }
   function confBox(t, total) {
@@ -536,20 +536,20 @@
   function packBox() {
     const i = packInfo(), all = PK.order.length;
     if (!i.owned) {
-      return '<div class="kspk"><div class="kspkt"><b>新しい壁紙 ' + all + '枚の パック</b><small>買い切り（1回 買えば ずっと）・ポイントでは 解放できないよ</small></div>'
+      return '<div class="kspk"><div class="kspkt"><b>新しい壁紙' + all + '枚のパック</b><small>買い切り（1回買えばずっと）・ポイントでは解放できないよ</small></div>'
         + `<button class="btn primary" type="button" data-ksact="pkbuy">${esc(packPrice())}で買う</button>`
-        + (bundleOffer() ? `<div class="kspku"><span><b>お得パック</b><small>壁紙パックと 結果ボードカスタムの 2つが セット。別々に 買うより お得だよ</small></span><button class="btn primary" type="button" data-ksact="bundle">${esc(bundlePrice())}で買う</button></div>` : '')
-        + `<p class="kspkn">買った 後に 読み込んだ レース ${PK.every}つごとに、上の 順に 1枚ずつ 使えるよ（${PK.every * all}レースで 全部）。帯の 壁紙の ミッションの 枚数にも 数えるよ。</p>`
+        + (bundleOffer() ? `<div class="kspku"><span><b>お得パック</b><small>壁紙パックと結果ボードカスタムの2つがセット。別々に買うよりお得だよ</small></span><button class="btn primary" type="button" data-ksact="bundle">${esc(bundlePrice())}で買う</button></div>` : '')
+        + `<p class="kspkn">買った後に読み込んだレース${PK.every}つごとに、上の順に1枚ずつ使えるよ（${PK.every * all}レースで全部）。帯の壁紙のミッションの枚数にも数えるよ。</p>`
         + '<div class="kspkr"><button class="btn ghost" type="button" data-ksact="pkrestore">購入を復元</button></div></div>';
     }
     const nx = i.next, w = Math.round(i.n / all * 100);
-    return `<div class="kspk on"><div class="kspkt"><b>壁紙パック　解放 ${i.n}/${all}</b><small>${nx ? `次の「${esc(packName(nx.no))}」まで あと ${nx.left}レース（読み込み ${i.reads}レース）` : `${all}枚 全部 解放したよ！`}</small></div>`
+    return `<div class="kspk on"><div class="kspkt"><b>壁紙パック　解放 ${i.n}/${all}</b><small>${nx ? `次の「${esc(packName(nx.no))}」まであと${nx.left}レース（読み込み ${i.reads}レース）` : `${all}枚全部解放したよ！`}</small></div>`
       + `<div class="kspkb" aria-hidden="true"><i style="width:${w}%"></i></div></div>`;
   }
   function packConf(t) {
     const i = packInfo();
     if (i.owned) return '';
-    return `<span class="ksconf" role="group" aria-label="壁紙パック"><span class="kscq">壁紙パックの 1枚だよ<small>${PK.order.length}枚 セット・${esc(packPrice())}（買い切り）</small></span>`
+    return `<span class="ksconf" role="group" aria-label="壁紙パック"><span class="kscq">壁紙パックの1枚だよ<small>${PK.order.length}枚セット・${esc(packPrice())}（買い切り）</small></span>`
       + `<button class="btn primary" type="button" data-ksact="pkbuy">${esc(packPrice())}で買う</button>`
       + '<button class="btn ghost" type="button" data-ksact="cancel">やめる</button></span>';
   }
@@ -559,7 +559,7 @@
     const box = $('#setKisekae .ksbody'); if (!box) return;
     const cur = byId[curId] || byId.default, n = count(), total = have();
     let h = `<p class="hint" style="margin:0 0 4px">今のテーマ：<b>${esc(cur.name)}</b>。見た目だけが変わるよ。判定・記録・ポイントはそのまま。</p>`;
-    h += `<p class="ptnote" style="margin:0">解放した壁紙：<b>${n}</b>/${A.paid.length + PK.order.length}枚（ポイント・壁紙パック。${[A.band.silver, A.band.golden, A.band.tengel].join('・')}枚で 帯の壁紙がミッションでもらえるよ）。解放した壁紙はずっと使えるよ（アプリを消すと消えるよ）。カギの壁紙をタップすると、その下に「解放する」が出るよ。壁紙をタップすると、的中したときのPUSHボタンと結果ボードの見本も出るよ。</p>`;
+    h += `<p class="ptnote" style="margin:0">解放した壁紙：<b>${n}</b>/${A.paid.length + PK.order.length}枚（ポイント・壁紙パック。${[A.band.silver, A.band.golden, A.band.tengel].join('・')}枚で帯の壁紙がミッションでもらえるよ）。解放した壁紙はずっと使えるよ（アプリを消すと消えるよ）。カギの壁紙をタップすると、その下に「解放する」が出るよ。壁紙をタップすると、的中したときのPUSHボタンと結果ボードの見本も出るよ。</p>`;
     h += ticketBox();
     const groups = [];
     A.themes.forEach(t => { let g = groups.find(x => x.name === t.group); if (!g) { g = { name: t.group, items: [] }; groups.push(g); } g.items.push(t); });
@@ -609,7 +609,7 @@
         } finally { actBusy = false; }
         conf = '';
         if (ok) { toast(`🎫 チケットで「${t.name}」を解放したよ（残り ${tickets()}枚）`, 3600); emit('unlock'); await apply(id, true); unlockFx(id); }
-        else { toast('チケットで 解放 できなかったよ', 3000); paint(); }
+        else { toast('チケットで解放できなかったよ', 3000); paint(); }
         return;
       }
       if (a.dataset.ksact === 'unlock') {
@@ -632,7 +632,7 @@
     if (usable(id)) { pv = id; await apply(id, true); toast(`「${t.name}」に着せ替えたよ`); pvScroll(); return; }
     if (t.pack) {
       const k = packLeft(t);
-      if (k >= 0) { toast(`あと ${k}レース 読み込むと「${t.name}」が使えるよ（${PK.every}レースごとに 1枚）`, 3600); pv = was ? '' : id; conf = ''; paint(); if (pv) pvScroll(); return; }
+      if (k >= 0) { toast(`あと${k}レース読み込むと「${t.name}」が使えるよ（${PK.every}レースごとに1枚）`, 3600); pv = was ? '' : id; conf = ''; paint(); if (pv) pvScroll(); return; }
       if (conf === id) { conf = ''; pv = ''; paint(); return; }
       conf = id; pv = id; paint();
       const c = $('#setKisekae .kst.cf'); if (c) c.scrollIntoView({ block: 'nearest' });
@@ -747,7 +747,7 @@
     const t = byId[id]; if (!t) return;
     const old = $('#ksNote'); if (old) old.remove();
     const n = document.createElement('div'); n.id = 'ksNote'; n.setAttribute('role', 'status');
-    n.innerHTML = (t.thumb ? `<img src="${esc(t.thumb)}" alt="">` : '') + `<span><b>🎉 新しい壁紙「${esc(t.name)}」</b>${many > 1 ? `壁紙パックの ${many}枚が 使えるように なったよ` : '壁紙パックの 壁紙が 使えるように なったよ'}</span>`
+    n.innerHTML = (t.thumb ? `<img src="${esc(t.thumb)}" alt="">` : '') + `<span><b>🎉 新しい壁紙「${esc(t.name)}」</b>${many > 1 ? `壁紙パックの${many}枚が使えるようになったよ` : '壁紙パックの壁紙が使えるようになったよ'}</span>`
       + `<button type="button" class="btn primary" data-ksnote="${esc(id)}">着せ替える</button>`;
     document.body.appendChild(n);
     // 第4.168版：結果ボードの 解放の お知らせ（#bcNote：同じ 所に 出る）が 出て いる ときは その 下に（同じ レースで 両方 解放された とき、字が 重なって いた）

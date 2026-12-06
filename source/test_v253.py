@@ -27,14 +27,14 @@ B = BF.bundle()
 fx = open('fx.js', encoding='utf8').read()
 css = B['css']
 check(SD.SKIP == 1.1 and SD.BOARD == 10.05 and SD.GO_BOARD == 8.95 and SD.GO_T0 == 9.25 and SD.SD_T['RES'] == 9.9 and SD.FILM['BLACK'] == 1.8,
-      f'shiden.py：動画は 1.1秒 とばす・ボードは 動きだして 8.95秒（動画の 時刻 10.05秒）・行は 9.25秒（SKIP {SD.SKIP}・GO_BOARD {SD.GO_BOARD}・GO_T0 {SD.GO_T0}）')
+      f'shiden.py：動画は 1.1秒 とばす・ボードは 動きだして8.95秒（動画の 時刻 10.05秒）・行は9.25秒（SKIP {SD.SKIP}・GO_BOARD {SD.GO_BOARD}・GO_T0 {SD.GO_T0}）')
 check(B['t'].get('SDK') == 1.1 and B['t']['SD'] == 9.9 and B['t']['SDS'] == {'FROM': 9.8, 'WAIT': 1.0},
-      f'束：t.SDK＝1.1（とばす 秒）・t.SD・t.SDS（さいごの 1まいの 音）は 前の まま（{B["t"].get("SDK")}・{B["t"]["SDS"]}）')
+      f'束：t.SDK＝1.1（とばす 秒）・t.SD・t.SDS（さいごの 1まいの 音）は 前のまま（{B["t"].get("SDK")}・{B["t"]["SDS"]}）')
 check('.ov.fz.sd{--t0:9.25s;--tc:.3s;z-index:31;background:#000}' in css and '.ov.fz.sd.go .sdk{animation:fxfadeIn .5s ease-out 8.9s both}' in css
       and '.ov.fz.sd.go .hb{visibility:visible;animation:fxsdBoard .5s cubic-bezier(.2,.9,.3,1.1) 8.95s both}' in css and '10.05s' not in re.sub(r'\.ov\.fz\.(?!sd)[^}]*\}', '', css.split('.ov.fz.sd{')[1].split('\n/*')[0] if '.ov.fz.sd{' in css else ''),
-      'CSS：動きだして 8.9秒で ボードの うしろを 暗く・8.95秒で ボード・行は 9.25秒から（前は 10.0・10.05・10.35秒）')
+      'CSS：動きだして8.9秒で ボードの うしろを 暗く・8.95秒で ボード・行は9.25秒から（前は 10.0・10.05・10.35秒）')
 check('.ov.fz.sd.still{--t0:1.55s}' in css and '.ov.fz.sd.still .hb{visibility:visible;animation:fxfadeIn .5s ease-out 1.3s both!important}' in css,
-      'CSS：控えめ・動画が 読めない（さいごの 1まい）は 前の まま（1.3秒で ボード）')
+      'CSS：控えめ・動画が 読めない（さいごの 1まい）は 前のまま（1.3秒で ボード）')
 check('const sdSkip = () => +A.t.SDK || 0;' in fx and fx.count('+A.t.SDK') == 1 and 'if (v.readyState >= 1) sdSeek(v);' in fx
       and "const sdCan = (v, k) => { try { const r = v.seekable; return !(r && r.length > 0 && r.end(r.length - 1) < k - .05); } catch (e) { return true; } };" in fx
       and "v.addEventListener('loadedmetadata', () => { if (cur === me && cur.v === v && !cur.on) sdSeek(v); }, { once: true });" in fx
@@ -43,10 +43,10 @@ check('const sdSkip = () => +A.t.SDK || 0;' in fx and fx.count('+A.t.SDK') == 1 
       and "if (v.seeking && Date.now() - t0 < 1200) { later(chk, 300); return; } me.sdNo = 1; onPlaying('sd_film', v); };" in fx
       and "if (lag > .05) later(() => ov.classList.add('go'), lag * 1000); else ov.classList.add('go');" in fx
       and "sfx('sd', v.currentTime || 0, 0, true);" in fx and "sfx('sd', A.t.SDS.FROM, A.t.SDS.WAIT);" in fx,
-      'fx.js：極ど的中の 動画は A.t.SDK 秒から 流す（形が まだ 読めて いない ときは 読めた 時に・とばす 前に 動きだしたら とばして から・とばせる 所〈seekable〉が とどかない ときは とばさずに 流し、'
-      'ボードは おくらせて 動画に 合わせる）・動画の 音は 動きだした 時の currentTime から・さいごの 1まいの 音は 前の まま')
+      'fx.js：極ど的中の 動画は A.t.SDK 秒から 流す（形が まだ 読めて いないときは 読めた 時に・とばす 前に 動きだしたら とばして から・とばせる 所〈seekable〉が とどかないときは とばさずに 流し、'
+      'ボードは おくらせて 動画に 合わせる）・動画の 音は 動きだした 時の currentTime から・さいごの 1まいの 音は 前のまま')
 check("v.currentTime = 0; } catch (e) { /* なし */ }\n    tryPlay(v, gkStill)" in fx and "v.currentTime = 0; } catch (e) { /* なし */ }\n    tryPlay(v, sgdStill)" in fx,
-      'fx.js：神様極的中・超神様的中の 動画は 前の まま（0秒から）')
+      'fx.js：神様極的中・超神様的中の 動画は 前のまま（0秒から）')
 
 print('■ ② 見出しを 色の 箱に 入れる 着せ替え（kisekae/boards.py）')
 import boards as BD
@@ -64,7 +64,7 @@ narrow = [t for t in BD.BY_ID if BD.BY_ID[t]['v'].get('dfont', '').strip('"') in
 check(BD.NARROW_EX == {'Cherry Bomb One'} and narrow == ['carousel'] and all('.bx3{' not in BD.board_theme_css(t) for t in BD.BY_ID if t != 'carousel')
       and '.rb .bh .bx3{margin-left:-.18em;letter-spacing:-.42em}' in BD.BOARD_CSS and '.rb .bh .bzx{margin-right:-.35em}' in BD.BOARD_CSS,
       f'boards.py：見出しの「！」を つめない のは「！」が 細い はばの 字体（Cherry Bomb One）の 着せ替え だけ（{narrow}）・ほかは 前と 同じ（−0.42字・−0.35字）')
-print('■ ① 音と 動画の 中身（ios/fx_assets が ある とき）')
+print('■ ① 音と 動画の 中身（ios/fx_assets があるとき）')
 fxm, lite = AD.master('fx_assets'), AD.adir('fx_assets')
 film = os.path.join(lite, BF.FILMS['sd_film'])
 sdp, sdm = os.path.join(fxm, BF.SFX['sdp']), os.path.join(fxm, BF.SFX['sd'])
@@ -88,9 +88,9 @@ if all(os.path.exists(f) for f in (film, sdp, sdm)) and shutil.which('ffmpeg'):
     check(g_old > .9 and -0.2 <= g_new <= .05 and 0.75 <= eye - SD.SKIP <= 1.0,
           f'間：前は プチュンの 音が 消えて から ドンッまで {g_old:.2f}秒（ほぼ 音なしで 真っ暗）→ 今は {g_new:+.2f}秒（動きだす までの 遅れ ぶん だけ）・目は 動きだして {eye - SD.SKIP:.2f}秒（プチュンの 線〈1.02秒〉が 消える ころ）')
 else:
-    print('  ※ 手元に 動画・音（ios/fx_assets）や ffmpeg が ない ので 中身の 確かめは しない')
+    print('  ※ 手元に 動画・音（ios/fx_assets）や ffmpeg がないので 中身の 確かめは しない')
 
-print('■ ① アプリ（App Store版を localhost で アプリ版として 開く）')
+print('■ ① アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
 SRV = os.path.join(W, 'srv_v253'); PORT = 8889; APP = f'http://127.0.0.1:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -157,7 +157,7 @@ try:
                 go = evt(pg, 'film'); v = pg.evaluate("(() => { const v = document.querySelector('#fxOv video.sgv.on'); return v ? { t: v.currentTime, paused: v.paused } : null; })()")
                 sdp_, sd_ = starts(pg, 'sdp'), starts(pg, 'sd')
                 check(v and not v['paused'] and 1.08 <= v['t'] <= 1.5 and len(sdp_) == 1 and sdp_[0]['off'] == 0 and len(sd_) == 1 and 1.08 <= sd_[0]['off'] <= 1.5 and go and go[0] < (1500 if rep < 2 else 3000),
-                      f'{rep + 1}回目：押した 瞬間に プチュンの 音（0秒から）→ 動画は 1.1秒から 動きだす（{go and go[0]}ms・{v and round(v["t"], 2)}秒）→ 動画の 音も 同じ 所から（{sd_ and sd_[0]["off"]}秒）')
+                      f'{rep + 1}回目：押した 瞬間にプチュンの 音（0秒から）→ 動画は 1.1秒から 動きだす（{go and go[0]}ms・{v and round(v["t"], 2)}秒）→ 動画の 音も 同じ 所から（{sd_ and sd_[0]["off"]}秒）')
                 t_go = go[0] / 1000
                 hit_at, eye_at = t_go + (1.8 - SD.SKIP), t_go + (1.97 - SD.SKIP)
                 check(rep == 2 or (hit_at - 0.8 <= .25 and eye_at <= 1.3), f'{rep + 1}回目：押して {hit_at:.2f}秒で ドンッ（プチュンの 音は 0.8秒で 消える）・{eye_at:.2f}秒で 目（前は {t_go + 1.8:.2f}秒・{t_go + 1.97:.2f}秒）')
@@ -169,9 +169,9 @@ try:
                 pg.wait_for_timeout(1000)
                 op2 = pg.evaluate(HB); cl = pg.evaluate("getComputedStyle(document.querySelector('#fxOv .close')).visibility")
                 bh = pg.evaluate("(document.querySelector('#fxOv .rb.fz .bh') || {}).innerText")
-                check(op1 == 0 and op2 == 1 and bh == 'ど的中！！！', f'{rep + 1}回目：動きだして 8.5秒は まだ ボードなし → 9.5秒で ボード「{bh}」（8.95秒・前は 10.05秒）（{op1}→{op2}）')
+                check(op1 == 0 and op2 == 1 and bh == 'ど的中！！！', f'{rep + 1}回目：動きだして8.5秒は まだ ボードなし → 9.5秒で ボード「{bh}」（8.95秒・前は 10.05秒）（{op1}→{op2}）')
                 pg.wait_for_timeout(1200)
-                check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .close')).visibility") == 'visible', f'{rep + 1}回目：「閉じる」が 出る')
+                check(pg.evaluate("getComputedStyle(document.querySelector('#fxOv .close')).visibility") == 'visible', f'{rep + 1}回目：「閉じる」が出る')
                 pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(300)
                 if rep == 2: pg.evaluate("window.__FX.films.sd_film = 'sd_film.webm'")
                 check(pg.evaluate("[...document.querySelectorAll('#fxVh video')].every(v => v.paused && v.currentTime === 0)") and pg.locator('#fxOv').count() == 0,
@@ -186,14 +186,14 @@ try:
               return { film: (TengelFx.current() || {}).film, t: v ? v.currentTime : null, go: !!(ov && ov.classList.contains('go')), still: !!(ov && ov.classList.contains('still')) }; })()""")
             go4, sd4 = evt(pg, 'film'), starts(pg, 'sd')
             check(st4['film'] == 1 and not st4['still'] and st4['t'] is not None and st4['t'] < 1.0 and len(sd4) == 1 and abs(sd4[0]['off'] - st4['t']) < .25 and not st4['go'] and go4 and go4[0] < 1500,
-                  f'4回目（とばせない：Range なし）：とばさずに すぐ 流す（さいごの 1まいに しない：{go4 and go4[0]}ms・動画 {st4["t"] is not None and round(st4["t"], 2)}秒・音 {sd4 and sd4[0]["off"]}秒・ボードの 時計 go は まだ）')
+                  f'4回目（とばせない：Range なし）：とばさずに すぐ 流す（さいごの 1まいに しない：{go4 and go4[0]}ms・動画 {st4["t"] is not None and round(st4["t"], 2)}秒・音 {sd4 and sd4[0]["off"]}秒・ボードの 時計 go はまだ）')
             pg.wait_for_function("() => { const h = document.querySelector('#fxOv .ov.sd .hb'); if (!h) return false; const c = getComputedStyle(h); return c.visibility === 'visible' && +c.opacity > 0; }", timeout=14000)      # go の 前は visibility:hidden（opacity は 1）
             vt = pg.evaluate("(document.querySelector('#fxOv video.sgv.on') || {}).currentTime")
             check(vt is not None and 9.85 <= vt <= 10.45, f'4回目：ボードは 動画の {vt and round(vt, 2)}秒で 出る（とばした 時と 同じ 所：10.05秒）')
             pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(300)
             pg.evaluate("window.__FX.films.sd_film = 'sd_film.webm'")
         else:
-            print('  ⚠️ 極ど的中の 動画の webm が ない（test_native.py が 作る）→ 動画の 流れは 見ない')
+            print('  ⚠️ 極ど的中の 動画の webm がない（test_native.py が 作る）→ 動画の 流れは 見ない')
         # 控えめ（さいごの 1まい）は 前の まま：押して 1秒後に 音の 9.8秒から・1.3秒で ボード
         pg.evaluate("TengelFx.set({ calm: true })")
         pg.evaluate("(s) => TengelFx.show(Object.assign({ force: 'sd' }, s))", SPEC_SD); pg.wait_for_timeout(600)
@@ -249,10 +249,10 @@ try:
                     exw.setdefault(tid, set()).add(info['ex'])
                     if not ex_ok: exbad.append((tid, kind, info['ff'], info['ex'], info['bx'], info['bxls'], info['bzmr']))
                 pg.evaluate('TengelFx.close()'); pg.wait_for_timeout(150)
-        check(len(TH) >= 25 and not bad, f'{len(TH)}この 着せ替え × 的中・デカ的中・極ど的中・神様極的中：見出しの 字が 見える（字の 点の 割合 6% 以上・すきとおった 字に 箱 だけ は ない）（だめ：{bad[:4]}）')
+        check(len(TH) >= 25 and not bad, f'{len(TH)}この 着せ替え × 的中・デカ的中・極ど的中・神様極的中：見出しの 字が 見える（字の 点の 割合 6% 以上・すきとおった 字に 箱 だけ はない）（だめ：{bad[:4]}）')
         thin_t = sorted(t for t, v in exw.items() if min(v) < 0.6)
         check(not exbad and thin_t == ['carousel'] and all((min(v) < 0.6) == (max(v) < 0.6) for v in exw.values()),
-              f'見出しの「！」：1字の はばの 字体は 前と 同じ ように つめる・細い「！」の 字体（{thin_t}：{sorted(exw.get("carousel", []))}字）は つめない・「ど的中！！！」の「！！」は 0.5字 以上（重ならない）（だめ：{exbad[:3]}）')
+              f'見出しの「！」：1字の はばの 字体は 前と 同じように つめる・細い「！」の 字体（{thin_t}：{sorted(exw.get("carousel", []))}字）は つめない・「ど的中！！！」の「！！」は0.5字 以上（重ならない）（だめ：{exbad[:3]}）')
         for tid, box in (('news', 'dark'), ('carousel', 'light')):
             if tid not in TH: check(False, f'{tid} が 着せ替えに ない'); continue
             hi, hpx = seen[(tid, 'hit')]
@@ -261,7 +261,7 @@ try:
             for kind in ('big', 'sd', 'gk'):
                 info, px = seen[(tid, kind)]
                 check(info and info['clip'].startswith('text,') and 'gradient' in info['img'] and info['col'] == 'rgba(0, 0, 0, 0)' and px['colorful'] >= 0.04 and (px['corner'] < 80 if box == 'dark' else px['corner'] > 150),      # 四すみ：白い 札の 丸い すみは まわりの もようと まざる（197〜226）
-                      f'{tid}：{info and info["t"]} は {"黒い 題字の 箱" if box == "dark" else "白い 札"}の 中に 虹の 字（背景 2まい：{info and info["clip"]}・虹の 点 {px and px["colorful"]}・四すみ {px and px["corner"]}）')
+                      f'{tid}：{info and info["t"]} は {"黒い 題字の 箱" if box == "dark" else "白い 札"}の中に 虹の 字（背景 2まい：{info and info["clip"]}・虹の 点 {px and px["colorful"]}・四すみ {px and px["corner"]}）')
         pg.evaluate("TengelKisekae.apply('news', false)"); pg.wait_for_timeout(700)
         pg.evaluate("([s, k]) => TengelFx.preview(s, k, {})", [SPEC_B, 'big']); pg.wait_for_timeout(2600)
         os.makedirs(os.path.join(W, 't4'), exist_ok=True); pg.screenshot(path=os.path.join(W, 't4', 'v253_news_big.png'))
@@ -272,7 +272,7 @@ try:
         bcp = pg.evaluate("""() => { const rb = document.querySelector('#fxOv .rb'), bx = rb && rb.querySelector('.bh .bx3'), bz = rb && rb.querySelector('.bh .bzx'); if (!bx || !bz) return null;
           const a = [getComputedStyle(bx).letterSpacing, getComputedStyle(bz).marginRight]; rb.classList.add('bcp'); const b = [getComputedStyle(bx).letterSpacing, getComputedStyle(bz).marginRight]; rb.classList.remove('bcp'); return { a, b }; }""")
         check(bcp and bcp['a'][0] in ('0px', 'normal') and bcp['a'][1] == '0px' and all(v.startswith('-') for v in bcp['b']),      # Chromium は letter-spacing:0 を normal と 返す
-              f'メリーゴーランドの 極ど的中：見出しの「！」は つめない・結果ボードカスタム（.bcp：字体は Dela Gothic One）の 時は 前と 同じ ように つめる（{bcp}）')
+              f'メリーゴーランドの 極ど的中：見出しの「！」は つめない・結果ボードカスタム（.bcp：字体は Dela Gothic One）の 時は 前と 同じように つめる（{bcp}）')
         pg.evaluate('TengelFx.close()'); pg.evaluate("TengelKisekae.apply('default', false)"); pg.evaluate("TengelFx.set({ calm: null })"); pg.wait_for_timeout(300)
         b.close()
 finally:

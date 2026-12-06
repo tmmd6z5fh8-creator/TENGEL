@@ -17,7 +17,7 @@ W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 sys.path.insert(0, os.path.join(W, 'kisekae')); import push_art as _pa
 PB = _pa.files()
 if not PB:
-    print('※ PUSHボタンの 絵（ios/push_assets）が ない ので、この テストは しない'); print('結果： OK'); sys.exit(0)
+    print('※ PUSHボタンの 絵（ios/push_assets）が ないので、この テストは しない'); print('結果： OK'); sys.exit(0)
 SRV = os.path.join(W, 'srv_pb'); PORT = 8798; APP = f'http://localhost:{PORT}/APP/'
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
 subprocess.run(['node', 'build.js'], check=True, stdout=subprocess.DEVNULL)
@@ -92,10 +92,10 @@ try:
         check(len(TH) == 30 and len(PB) == 30 and all(o for _i, o in okm) and _pa.stale() == '' and sz < 4_000_000
               and sorted(f for f in os.listdir(_pa.ROOT) if f.endswith('.webp') and f[len('pb_'):-len('.webp')] not in GONE_PB) == sorted(e['f'] for e in PB.values())
               and not any(f.endswith('.png') for f in os.listdir(os.path.join(SRV, 'APP')) if f.startswith('pb_')),
-              f'台帳：テーマ 30こ ぜんぶに 絵（pb_<id>.webp）・出す 大きさは 面積が そろう（幅 264／高さ 186 まで）・絵は いちばん 大きく 出す ときの 2.5倍 以上・ぜんぶで {sz / 1e6:.2f}MB・もとの 絵（src）は そのまま（{[i for i, o in okm if not o]}）')
+              f'台帳：テーマ 30こ ぜんぶに 絵（pb_<id>.webp）・出す 大きさは 面積が そろう（幅 264／高さ 186まで）・絵は いちばん大きく 出すときの 2.5倍 以上・ぜんぶで {sz / 1e6:.2f}MB・もとの 絵（src）はそのまま（{[i for i, o in okm if not o]}）')
         check('neon' in GONE_PB and 'neon' not in PB and not any(t['id'] == 'neon' for t in TH) and not os.path.exists(os.path.join(SRV, 'APP', 'pb_neon.webp'))
               and os.path.exists(os.path.join(_pa.IN, 'neon.png')) and os.path.exists(os.path.join(_pa.ROOT, 'pb_neon.webp')) and 'neon' in man,
-              '第4.160版：ネオンの PUSH の 絵は アプリに 入れない（一覧にも ない）・もとの 絵（src/neon.png）と できた 絵（pb_neon.webp）・台帳の 行は 手元に のこって いる')
+              '第4.160版：ネオンの PUSHの 絵は アプリに 入れない（一覧にも ない）・もとの 絵（src/neon.png）と できた 絵（pb_neon.webp）・台帳の 行は 手元に のこっている')
         # ---- 30テーマ × 的中：PUSH → 押す → ボード ----
         r1, r2, r3 = [], [], []
         for t in TH:
@@ -118,8 +118,8 @@ try:
             bd = pg.evaluate("() => { const rb = [...document.querySelectorAll('#fxOv .rb')].find(e => e.querySelector('.bh')); return rb ? [rb.className, rb.querySelector('.bh').textContent, getComputedStyle(document.querySelector('#fxOv .close') || rb).visibility] : null; }")
             okb = bool(bd) and bd[1] == '的中！' and ('t-' + tid in bd[0]) and bd[2] == 'visible'
             r3.append((tid, okb, None if okb else bd)); close(pg)
-        check(all(o for _i, o, _s in r1) and not errs, f'30テーマ × 的中：PUSH は その テーマの 絵（読めて いる・台帳の 大きさ・まん中・四角の 色／影／まわりの 輪は なし・字は 読み上げ用に のこる・うしろの 光と 光の すじ・影の 幅 8割）（{[(i, s) for i, o, s in r1 if not o][:2]}）')
-        check(all(o for _i, o, _s in r2), f'30テーマ：押すと 押された PUSH も 同じ 絵（テーマの へこむ 動き）・はじける かけらは テーマの もの（いつもの は なし）（{[(i, s) for i, o, s in r2 if not o][:2]}）')
+        check(all(o for _i, o, _s in r1) and not errs, f'30テーマ × 的中：PUSHはその テーマの 絵（読めて いる・台帳の 大きさ・まん中・四角の 色／影／まわりの 輪は なし・字は 読み上げ用に のこる・うしろの 光と 光の すじ・影の 幅 8割）（{[(i, s) for i, o, s in r1 if not o][:2]}）')
+        check(all(o for _i, o, _s in r2), f'30テーマ：押すと 押された PUSH も同じ 絵（テーマの へこむ 動き）・はじける かけらは テーマの もの（いつものはなし）（{[(i, s) for i, o, s in r2 if not o][:2]}）')
         check(all(o for _i, o, _s in r3) and not errs and not bad, f'30テーマ：そのあと その テーマの ボード（的中！・とじる）まで 出る・絵の 読みこみの 失敗なし（{[(i, s) for i, o, s in r3 if not o][:2]}・{bad[:3]}）')
         # ---- 大きさの 段（デカ 1.2・ど 1.4・虹色 1.6：幅 372／高さ 480 で 頭打ち）と 虹色 ----
         r4 = []
@@ -143,7 +143,7 @@ try:
         check(bool(qb) and qb['img'] == [e['f'], e['iw']] and qb['pw'] == f"{e['w']}px" and zb and abs(float(zb[0]) - 1.2) < 0.002 and zb[1] and zb[2] >= 8
               and qn == {'ndt': 0, 'cv': True, 'pk': 1} and not errs
               and bool(kn) and kn['kind'] == 'sd' and abs(kn['pz'] - 1.4) < 0.002,
-              f'デカ的中を 押した あと：押された PUSH は 同じ 絵（同じ 倍率の 箱の 中）・神様極的中は 押した 瞬間に 激馬熱馬の プチュン（押した 画面は なし：第4.250版）（{qb and qb["cls"]}・{qn}）・'
+              f'デカ的中を 押したあと：押された PUSHは同じ 絵（同じ 倍率の 箱の 中）・神様極的中は 押した 瞬間に 激馬熱馬の プチュン（押した 画面は なし：第4.250版）（{qb and qb["cls"]}・{qn}）・'
               f'前の 種類 nd で よんでも 極ど的中（{kn and kn["kind"]}・{kn and kn["pz"]}倍）')
         # ---- 控えめ ----
         pg.evaluate("TengelFx.set({ calm: true })"); pg.wait_for_timeout(100)
@@ -152,7 +152,7 @@ try:
         bc = pg.evaluate("() => { const rb = [...document.querySelectorAll('#fxOv .rb')].find(e => e.querySelector('.bh')); return rb ? rb.querySelector('.bh').textContent : null; }"); close(pg)
         pg.evaluate("TengelFx.set({ calm: false })"); pg.wait_for_timeout(100)
         check(bool(sc) and sc['img'] == [e['f'], e['iw'], e['ih']] and sc['glow'][1] == 'none' and sc['shn'][1] == 'none' and [sc['ow'], sc['oh']] == [e['w'], e['h']] and bc == '的中！' and not errs,
-              f'控えめ：絵の PUSH は 出る・うしろの 光は 動かない・光の すじは 出ない・押すと ボード（{sc and sc["glow"]}・{sc and sc["shn"]}）')
+              f'控えめ：絵の PUSHは 出る・うしろの 光は 動かない・光の すじは 出ない・押すと ボード（{sc and sc["glow"]}・{sc and sc["shn"]}）')
         # ---- テーマを かえた すぐ あと ----
         pg.evaluate("(async () => { await TengelKisekae.apply('pirate'); TengelKisekae.apply('ukiyoe'); })()")
         pg.wait_for_function("() => TengelKisekae.current() === 'ukiyoe' && TengelKisekae.loaded() && !!TengelKisekae.pushArt()", timeout=8000)
@@ -177,7 +177,7 @@ try:
             ok = (art is None and bool(s) and s['cls'] == 'push' and s['img'] is None and [s['ow'], s['oh']] == [200, 100] and s['span'] and s['span'][0] == 'PUSH' and s['span'][1] > 60 and float(s['span'][2]) == 1
                   and s['bg'] != 'none' and s['after'] != 'none' and s['cur']['art'] == '' and s['cur']['theme'] is None and bh == '的中！')
             res.append((tid, ok, None if ok else s))
-        check(all(o for _i, o, _s in res) and not e2, f'絵が 読めない とき（いつもの・夕焼け・海賊）：いつもの 赤い PUSH（200×100 の 四角に「PUSH」の 字・まわりの 輪）で 押せて ボードまで 出る・エラーなし（{[(i, s) for i, o, s in res if not o][:1]}・{e2[:2]}）')
+        check(all(o for _i, o, _s in res) and not e2, f'絵が 読めないとき（いつもの・夕焼け・海賊）：いつもの 赤い PUSH（200×100の 四角に「PUSH」の 字・まわりの 輪）で 押せて ボードまで 出る・エラーなし（{[(i, s) for i, o, s in res if not o][:1]}・{e2[:2]}）')
         ctx2.close()
         check(not errs, f'ページの エラーなし（{errs[:3]}）')
         b.close()

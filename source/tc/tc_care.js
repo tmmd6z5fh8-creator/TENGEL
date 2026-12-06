@@ -315,7 +315,7 @@ const TCCare = (() => {
     const m = S.mode; S.phase = 'idle'; S.mode = null; mark('Z', t); BR.careHold = false; BR.want.look = [0, 0]; BR.until = t + 2.5; BR.forcedWalk = false; BR.hurry = 1; S.grazeOK = false;
     if (m === 'call') { S.callLast = t; if (S.callN >= RULE.streak) { S.callN = 0; S.callCoolUntil = t + RULE.cool; S.callCoolFrom = t; ev(t, 'callcool'); } }      // 呼ぶ：5回目が おわったら 7秒 できない
     if ((m === 'feed' || m === 'clean') && S.withLot) pushOpen(t + 0.15);      // 第4.159版：お世話（ごはん・おそうじ）が おわった → PUSH（押した ときに 抽選と 結果）。前は ここで 当たりの 札を 出して いた
-    else if (m === 'feed' || m === 'clean') { fx({ k: 'tagUI', t0: t + 0.15, x: W / 2, y: PUSHG.y - 300, txt: '抽選なしの お世話（トークンは そのまま）', size: 32, dur: 2.0 }); ev(t, 'nolot'); }      // 第4.175版：抽選を しない お世話：PUSH は 出ない・トークンも 使わない
+    else if (m === 'feed' || m === 'clean') { fx({ k: 'tagUI', t0: t + 0.15, x: W / 2, y: PUSHG.y - 300, txt: '抽選なしのお世話（トークンはそのまま）', size: 32, dur: 2.0 }); ev(t, 'nolot'); }      // 第4.175版：抽選を しない お世話：PUSH は 出ない・トークンも 使わない
     if (m === 'clean' && S.clean && S.clean.sniff && !BR.stand) {          // うんちを 片付けた：きれいに なった 所へ 行って くんくん
       const c = { x: S.clean.sniff[0], y: S.clean.sniff[1] }; S.clean = null; BR.careHold = true; S.mode = 'after'; S.phase = 'after'; S.holdUntil = Infinity; S.afterT = t;
       const d = Math.atan2((c.y - BR.y) / 0.5, c.x - BR.x), sc = TCHorse.scaleAt(HO, c.y);
@@ -332,7 +332,7 @@ const TCCare = (() => {
   //   撫でて ためる ハートの 抽選の 当たり（トークン ＋5）は、上限の ときは ふえない から（下の lottery）
   const stockFull = () => S.stock >= (O.stockMax || RULE.stockMax);
   const LOT_WAIT = 1.0;                  // 待って いた 抽選を 始める までの 間（秒）
-  function maxTag(t) { if (t - (S.maxTagT || -9) < 3) return; S.maxTagT = t; fx({ k: 'tagUI', t0: t, x: 256, y: BTN.pet[1] - 150, txt: 'お世話トークンが 最大だよ！', size: 32, dur: 2.4 }); }
+  function maxTag(t) { if (t - (S.maxTagT || -9) < 3) return; S.maxTagT = t; fx({ k: 'tagUI', t0: t, x: 256, y: BTN.pet[1] - 150, txt: 'お世話トークンが最大だよ！', size: 32, dur: 2.4 }); }
   // 第4.159版（まさちゃん 11/12 13:27「お世話トークンが25MAXの場合、なかよしハートが10個溜まっても抽選せずに、お世話トークンが20個を切ってから、お世話トークンゲットできるか抽選するようにしてほしい！」）：
   //   なかよしハートの 抽選は お世話トークンが 20こ未満（RULE.lotStock）の とき だけ。20こ以上（25こ MAX も）で 10こ たまったら ハートは 10この まま 待つ（もう ふえない・ゲージに「抽選まち」）。
   //   トークンが 20こを 切ったら（PUSH を 押して へった あと・何も して いない とき）ひとりでに 抽選を 始める（馬が こちらを 向いて → ためて → ぴょん！／ふぅ〜：いつもの 抽選と 同じ 動き）。
@@ -342,17 +342,17 @@ const TCCare = (() => {
   const wallMs = () => { try { const v = O && typeof O.now === 'function' ? +O.now() : NaN; if (isFinite(v) && v > 0) return v; } catch (e) { /* なし */ } return Date.now(); };
   const waitTxt = ms => { const sec = Math.max(1, Math.ceil(ms / 1000)), m = Math.floor(sec / 60), r = sec % 60; return m ? (r ? `${m}分${r}秒` : `${m}分`) : `${r}秒`; };
   const lotWaiting = () => S.heart >= RULE.max && !S.lot && !S.busy && S.drainT == null;      // ハート 10こ・抽選は まだ（待って いる）
-  function lotNote(t) { if (t - (S.lotNoteT || -9) < 3) return; S.lotNoteT = t; fx({ k: 'note', t0: t, txt: `トークンが ${RULE.lotStock}個を 切ったら 抽選だよ`, dur: 3.0 }); ev(t, 'wait'); }
+  function lotNote(t) { if (t - (S.lotNoteT || -9) < 3) return; S.lotNoteT = t; fx({ k: 'note', t0: t, txt: `トークンが${RULE.lotStock}個を切ったら抽選だよ`, dur: 3.0 }); ev(t, 'wait'); }
   function petStart(t) {                 // 撫でる 見え方に する（馬が 横向きに なって カメラが 寄る）
     S.mode = 'pet'; BR.careHold = true; S.holdUntil = Infinity;
     if (BR.stand) { BR.reacts = []; S.phase = 'pet'; S.petIdle = t; mark('A', t); mark('R', t); ev(t, 'ready2'); return; }      // 幻の馬・神様馬：正面の まま その場で 撫でる（11/09 09:40 まさちゃん）
     comeNear(t);
   }
   function lotAuto(t) {                  // 待って いた 抽選を 始める（撫でる 見え方に なったら すぐ 抽選：下の pre）
-    S.lotGo = true; fx({ k: 'note', t0: t, txt: '仲良しハートの 抽選！', dur: 2.6 }); ev(t, 'ready'); petStart(t);
+    S.lotGo = true; fx({ k: 'note', t0: t, txt: '仲良しハートの抽選！', dur: 2.6 }); ev(t, 'ready'); petStart(t);
   }
   function haveToken(t, k) {
-    if (S.stock < 1) { fx({ k: 'tagUI', t0: t, x: BTN[k][0], y: BTN[k][1] - 150, txt: 'お世話トークンが たまるまで 待ってね', size: 30, dur: 1.8 }); ev(t, 'wait'); return false; }
+    if (S.stock < 1) { fx({ k: 'tagUI', t0: t, x: BTN[k][0], y: BTN[k][1] - 150, txt: 'お世話トークンがたまるまで待ってね', size: 30, dur: 1.8 }); ev(t, 'wait'); return false; }
     return true;
   }
   function careLottery() {               // お世話の 抽選（見本：ポイントだけ。アプリ：O.lottery() → { k: 'pt', v } ・{ k: 'rt', tier }・{ k: 'tk', n }）
@@ -365,7 +365,7 @@ const TCCare = (() => {
   // 第4.168版：幻の馬・神様馬の 抽選の 上限を つかい切った（O.drawLeft() が 0）→ 馬は すぐ 帰る（tc_app.js）。その 間は ごはん・おそうじを 始めない
   //   （「まとめて 使う」で つづけて 押した 指が、PUSH が 消えた あと 下の「おそうじ」に 当たって、帰る 前に おそうじが 始まる ことが ない ように）
   const drawOut = () => !!(O.drawLeft && O.drawLeft() < 1);
-  function drawOutTag(t) { if (t - (S.drawOutT == null ? -9 : S.drawOutT) < 1.2) return; S.drawOutT = t; fx({ k: 'tagUI', t0: t, x: W / 2, y: PUSHG.y - 300, txt: 'この 馬の 抽選は 終わったよ', size: 34, dur: 1.6 }); ev(t, 'wait'); }
+  function drawOutTag(t) { if (t - (S.drawOutT == null ? -9 : S.drawOutT) < 1.2) return; S.drawOutT = t; fx({ k: 'tagUI', t0: t, x: W / 2, y: PUSHG.y - 300, txt: 'この馬の抽選は終わったよ', size: 34, dur: 1.6 }); ev(t, 'wait'); }
   function pressFeed(t) {
     if (pushLive()) { pushWait(t); return; }
     if (drawOut()) { drawOutTag(t); return; }
@@ -392,7 +392,7 @@ const TCCare = (() => {
   function askBack(t) { const A = S.ask; if (!A) return; ev(t, 'fold'); askEnd(A, t, '-'); }
   function askPick(t, yes) {
     const A = S.ask; if (!A) return;
-    if (yes && S.stock < 1) { if (t - (A.noT == null ? -9 : A.noT) > 1.2) { A.noT = t; fx({ k: 'tagUI', t0: t, x: W / 2 - ASKG.dx, y: ASKG.y - ASKG.h / 2 - 46, txt: 'お世話トークンが ないよ', size: 32, dur: 1.8 }); ev(t, 'wait'); } return; }
+    if (yes && S.stock < 1) { if (t - (A.noT == null ? -9 : A.noT) > 1.2) { A.noT = t; fx({ k: 'tagUI', t0: t, x: W / 2 - ASKG.dx, y: ASKG.y - ASKG.h / 2 - 46, txt: 'お世話トークンがないよ', size: 32, dur: 1.8 }); ev(t, 'wait'); } return; }
     ev(t, 'pick'); askEnd(A, t, yes ? 'y' : 'n'); S.withLot = !!yes;
     if (A.kind === 'feed') feedOpen(t); else cleanGo(t);
   }
@@ -555,7 +555,7 @@ const TCCare = (() => {
     const tg = cleanTargets();
     if (!tg.length) {                    // 片付ける ものが ない：できない（トークンは 使わない）
       const m = S.trashIn > 0 ? Math.ceil(S.trashIn / 60) : 0;
-      fx({ k: 'tagUI', t0: t, x: BTN.clean[0] - 30, y: BTN.clean[1] - 150, txt: m ? `ゴミは あと ${m}分で 出るよ` : 'ゴミが 出たら お掃除 できるよ', size: 30, dur: 1.8 }); ev(t, 'wait'); return;
+      fx({ k: 'tagUI', t0: t, x: BTN.clean[0] - 30, y: BTN.clean[1] - 150, txt: m ? `ゴミはあと${m}分で出るよ` : 'ゴミが出たらお掃除できるよ', size: 30, dur: 1.8 }); ev(t, 'wait'); return;
     }
     if (askOn()) { askOpen(t, 'clean'); return; }      // 第4.175版：先に「抽選を する／しない」
     S.withLot = true; cleanGo(t);
@@ -578,7 +578,7 @@ const TCCare = (() => {
     const T0 = C.tg.reduce((a, b) => (b.o.y > a.o.y ? b : a)), ps = psAt(T0.o.y);      // はじめは いちばん 手前の 山：ほうきは 右・ちりとりは 左
     C.bro = { x: clamp(T0.o.x + 0.8 * ps, 80, W - 80), y: T0.o.y + 8 };
     aimPan(t, T0, [C.bro.x, C.bro.y], true);
-    if (!S.demo) at(t + 0.55, tt => { if (S.clean === C && !C.down && !C.got) tagW([(C.bro.x + C.pan.x) / 2, Math.min(C.bro.y, C.pan.y)], 'ほうきと ちりとりは 指で 運べるよ', tt, { off: [0, -170], size: 30, dur: 2.4, rot: 0 }); });      // 第4.165版：つかんで 運ぶ ことを 知らせる
+    if (!S.demo) at(t + 0.55, tt => { if (S.clean === C && !C.down && !C.got) tagW([(C.bro.x + C.pan.x) / 2, Math.min(C.bro.y, C.pan.y)], 'ほうきとちりとりは指で運べるよ', tt, { off: [0, -170], size: 30, dur: 2.4, rot: 0 }); });      // 第4.165版：つかんで 運ぶ ことを 知らせる
     const gp = C.tg.find(T => T.poop && T.o.gold);
     if (gp) at(t + 0.2, tt => { tagW([gp.o.x, gp.o.y], '金のうんち！', tt, { off: [0, -120], size: 36, dur: 1.8, col: '#b07a10' }); ev(tt, 'gold'); });
   }
@@ -749,7 +749,7 @@ const TCCare = (() => {
   function pushDone(t) { if (pushLive()) pushClose(t); }
   function pushMode(t, bulk) { const Pn = S.push; if (!pushLive() || S.bulk === !!bulk) return; S.bulk = !!bulk; Pn.modeT = t; ev(t, 'button'); if (O.onBulk) O.onBulk(S.bulk); }
   function pushEnd(t) { const Pn = S.push; if (!pushLive() || !S.bulk || Pn.n < 1) return; ev(t, 'fold'); pushClose(t); }      // おわる（まとめてで 1回 以上 押した あと）
-  function pushWait(t) { const Pn = S.push; if (t - Pn.waitT < 1.2) return; Pn.waitT = t; fx({ k: 'tagUI', t0: t, x: PUSHG.x, y: PUSHG.y - 300, txt: '先に PUSH を 押してね', size: 34, dur: 1.6 }); ev(t, 'wait'); }
+  function pushWait(t) { const Pn = S.push; if (t - Pn.waitT < 1.2) return; Pn.waitT = t; fx({ k: 'tagUI', t0: t, x: PUSHG.x, y: PUSHG.y - 300, txt: '先にPUSHを押してね', size: 34, dur: 1.6 }); ev(t, 'wait'); }
   function chip(c, w, h, txt, on, size, pop, btn) {      // 紙の 札の ボタン（on：えらんで いる＝金色・btn：ふつうの 押せる ボタン＝こい 字）
     g.save(); g.translate(c[0], c[1]); g.scale(pop, pop); g.lineWidth = 0.8; const k = 18;
     pf([[-w / 2 + 5, -h / 2 + 7], [w / 2 + 5, -h / 2 + 7], [w / 2 + 5, h / 2 + 7], [-w / 2 + 5, h / 2 + 7]], 'rgba(40,20,5,0.22)');
@@ -798,8 +798,8 @@ const TCCare = (() => {
       g.restore();
       // 右：1個 使う／まとめて 使う の スイッチ（えらんで いる 方が 金色）
       const mq = t - Pn.modeT, mp = mq >= 0 && mq < 0.3 ? 1 + 0.08 * Math.sin(Math.PI * mq / 0.3) : 1;
-      chip(G.m1, G.mw, G.mh, '1個 使う', !S.bulk, 36, pop * (!S.bulk ? mp : 1));
-      chip(G.mn, G.mw, G.mh, 'まとめて 使う', S.bulk, 36, pop * (S.bulk ? mp : 1));
+      chip(G.m1, G.mw, G.mh, '1個使う', !S.bulk, 36, pop * (!S.bulk ? mp : 1));
+      chip(G.mn, G.mw, G.mh, 'まとめて使う', S.bulk, 36, pop * (S.bulk ? mp : 1));
       // おわる（まとめてで 1回 以上 押した あと）
       if (S.bulk && Pn.n >= 1) chip(G.end, G.ew, G.eh, '終わる', false, 36, pop, true);
       // 左下：お世話チャレンジ（玉を 落とす 台）の 入口：台の 小さい 絵 ＋ 名前
@@ -813,7 +813,7 @@ const TCCare = (() => {
         g.strokeStyle = '#e0a21f'; g.lineWidth = 4; g.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
         if (dpIcon && dpIcon.naturalWidth) { const ih = h - 20, iw = ih * dpIcon.naturalWidth / dpIcon.naturalHeight; g.drawImage(dpIcon, -w / 2 + 12, -ih / 2, iw, ih); }
         label('お世話', 46, -44, 31, '#7a4520'); label('チャレンジ', 46, -6, 31, '#7a4520');
-        { const lk = O.dropLock ? +O.dropLock() || 0 : 0; S.dpLock = lk; label(lk ? `🔒 解放 ${lk.toLocaleString('ja-JP')}P` : '玉を 落とす', 46, 44, lk ? 22 : 24, '#c2362b'); }      // 第4.212版：解放して いない（おもちゃ）ときは 値段
+        { const lk = O.dropLock ? +O.dropLock() || 0 : 0; S.dpLock = lk; label(lk ? `🔒 解放 ${lk.toLocaleString('ja-JP')}P` : '玉を落とす', 46, 44, lk ? 22 : 24, '#c2362b'); }      // 第4.212版：解放して いない（おもちゃ）ときは 値段
         g.restore();
         if (O.onDropHelp) {      // 第4.243版：入口の 横の「！」（遊び方）
           const qq = t - (S.press.dpq == null ? -9 : S.press.dpq), qs = pop * (qq >= 0 && qq < 0.22 ? 0.9 : 1), r = G.dpqr;
@@ -843,7 +843,7 @@ const TCCare = (() => {
     cancelAfter(t);
     S.press.pet = t; ev(t, 'button');
     if (S.busy || S.phase !== 'idle') return;
-    if (t < S.coolUntil) { fx({ k: 'tagUI', t0: t, x: BTN.pet[0] + 40, y: BTN.pet[1] - 150, txt: `あと ${Math.ceil(S.coolUntil - t)}秒`, size: 36, dur: 1.4 }); ev(t, 'wait'); return; }
+    if (t < S.coolUntil) { fx({ k: 'tagUI', t0: t, x: BTN.pet[0] + 40, y: BTN.pet[1] - 150, txt: `あと${Math.ceil(S.coolUntil - t)}秒`, size: 36, dur: 1.4 }); ev(t, 'wait'); return; }
     if (stockFull()) maxTag(t);          // トークンが 最大：撫でても ハートの 抽選は 待ち（トークンは ふえない）ことを 知らせる
     else if (lotWaiting() && !lotOK()) lotNote(t);      // ハート 10こ・トークン 20〜24こ：抽選は 待ち
     if (lotWaiting() && lotOK()) S.lotGo = true;        // ハート 10こ・トークン 20こ未満：なでなくても すぐ 抽選
@@ -854,7 +854,7 @@ const TCCare = (() => {
     cancelAfter(t);
     S.press.call = t; ev(t, 'button');
     if (S.busy || S.phase !== 'idle' || BR.sl > 0.001) return;
-    if (t < S.callCoolUntil) { fx({ k: 'tagUI', t0: t, x: BTN.call[0] - 40, y: BTN.call[1] - 150, txt: `あと ${Math.ceil(S.callCoolUntil - t)}秒`, size: 36, dur: 1.4 }); ev(t, 'wait'); return; }
+    if (t < S.callCoolUntil) { fx({ k: 'tagUI', t0: t, x: BTN.call[0] - 40, y: BTN.call[1] - 150, txt: `あと${Math.ceil(S.callCoolUntil - t)}秒`, size: 36, dur: 1.4 }); ev(t, 'wait'); return; }
     if (t - S.callLast > RULE.cool) S.callN = 0;          // 7秒 あけたら 数え直し
     S.callN++;
     kind = kind || T1('call', () => ['come', 'turn', 'amae'][Math.floor(rnd() * 3) % 3]);
@@ -939,7 +939,7 @@ const TCCare = (() => {
     // なかよしハート（第4.264版：3分に 1回・1回で ＋3）
     if (full) {                          // もう 10こ：トークンが 20こ未満なら 抽選・20こ以上なら 待ち（お知らせ）
       if (willLot) { S.busy = true; at(Math.max(t + 1.45, end - 0.15), lottery); } else at(t + 0.5, lotNote);
-    } else if (!getHeart) { at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt: `ハートは 3分に 3個まで（あと ${waitTxt(wait)}）`, dur: 2.6 }); ev(tt, 'nope'); }); }
+    } else if (!getHeart) { at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt: `ハートは3分に3個まで（あと${waitTxt(wait)}）`, dur: 2.6 }); ev(tt, 'nope'); }); }
     else {
       S.heartAt = now; const q = toS([x, y - 24]), gap = 0.22;
       for (let k = 0; k < give; k++) {   // ハートが 1こずつ とんで ゲージへ（0.22秒 ずつ）
@@ -990,7 +990,7 @@ const TCCare = (() => {
         C.grab = grabAt(t, x, y); C.down = !!C.grab; C.last = [x, y]; C.moved = 0;
         if (C.grab === 'broom') { C.goff = [C.bro.x - x, C.bro.y - y]; ev(t, 'pick'); }
         else if (C.grab === 'pan') { const q = C.pan, pn = panNow(t); q.fx = q.x = pn.x; q.fy = q.y = pn.y; q.fyaw = q.yaw = pn.yaw; q.t0 = t - 1; C.goff = [pn.x - x, pn.y - y]; ev(t, 'pick'); }
-        else if (t - (C.hintT == null ? -9 : C.hintT) > 2.5) { C.hintT = t; tagW([x, y], 'ほうきか ちりとりを つかんでね', t, { off: [0, -90], size: 30, dur: 1.7, rot: 0 }); ev(t, 'wait'); }
+        else if (t - (C.hintT == null ? -9 : C.hintT) > 2.5) { C.hintT = t; tagW([x, y], 'ほうきかちりとりをつかんでね', t, { off: [0, -90], size: 30, dur: 1.7, rot: 0 }); ev(t, 'wait'); }
       } else if (kind === 'move' && C.grab === 'broom') {
         const nx = clamp(x + C.goff[0], GRAB.bx[0], GRAB.bx[1]), ny = clamp(y + C.goff[1], GRAB.by[0], GRAB.by[1]), dx = nx - C.bro.x, dy = ny - C.bro.y, d = Math.hypot(dx, dy * 2);
         C.bro.x = nx; C.bro.y = ny; C.last = [x, y]; C.moved += d; C.dist = (C.dist || 0) + d; if (Math.abs(dx) > 1.5) C.side = dx > 0 ? 1 : -1;
@@ -1011,7 +1011,7 @@ const TCCare = (() => {
       if (S.ses && !S.ses.done) { S.ses.down = true; S.ses.last = [x, y]; S.ses.dist = 0; S.ses.counted = false; S.ses.sdir = null; S.finger = [x, y]; return; }
       if (S.phase !== 'pet' || S.busy) return;
       if (t < S.coolUntil) {              // 5回 撫でた あとの 7秒
-        if (zoneAt(x, y) && t - (S.coolTagT || -9) > 1.2) { S.coolTagT = t; fx({ k: 'tagUI', t0: t, x: BTN.pet[0] + 40, y: BTN.pet[1] - 150, txt: `あと ${Math.ceil(S.coolUntil - t)}秒`, size: 36, dur: 1.4 }); ev(t, 'wait'); }
+        if (zoneAt(x, y) && t - (S.coolTagT || -9) > 1.2) { S.coolTagT = t; fx({ k: 'tagUI', t0: t, x: BTN.pet[0] + 40, y: BTN.pet[1] - 150, txt: `あと${Math.ceil(S.coolUntil - t)}秒`, size: 36, dur: 1.4 }); ev(t, 'wait'); }
         return;
       }
       const z = zoneAt(x, y); if (!z) return;
@@ -1047,42 +1047,42 @@ const TCCare = (() => {
   const PET3 = (A, B, ds, dr, u0) => { u0 = u0 || 0.25; const st = strokes(u0 + 0.7, A, B, 3, ds || 0.58, dr || 0.33), e = st[st.length - 1][1]; return [[u0, u0 + 0.7, 'awayR', A, false], ...st, [e + 0.1, e + 1.0, B, 'awayR', false]]; };
   const DEMOS = {
     // ① 撫でる の 流れ・④ 朝（ボタン → 手前へ → ズーム → 撫でる → もどる → 7秒）
-    pet_a: { press: [[1.0, 'pet'], ['Z+1.4', 'pet']], cap: [[0.2, 'A+0.3', '「撫でる」を押すと その場で 横向きに なるよ'], ['A+0.3', 'R+3.0', '近くで ズーム → 指で なぞってね'], ['R+3.0', 'Z-0.2', '3回 撫でると 仲良しハート +1'], ['Z-0.2', 'Z+4.4', '続けて 5回まで → 5回 撫でたら 7秒 お休み']],
+    pet_a: { press: [[1.0, 'pet'], ['Z+1.4', 'pet']], cap: [[0.2, 'A+0.3', '「撫でる」を押すとその場で横向きになるよ'], ['A+0.3', 'R+3.0', '近くでズーム → 指でなぞってね'], ['R+3.0', 'Z-0.2', '3回撫でると仲良しハート +1'], ['Z-0.2', 'Z+4.4', '続けて5回まで → 5回撫でたら7秒お休み']],
       path: [[0.25, 0.95, 'awayR', 'neckA', false], [0.95, 2.3, 'neckA', 'neckA', true], ...strokes(2.3, 'neckA', 'neckB', 3, 0.6, 0.34), [4.3, 5.3, 'neckB', 'awayR', false]], greeted: false, end: 'Z+4.6' },
     // ② 体の 場所（はじめから 手前・ズーム）
-    pet_b: { front: 1, heart: 1, ago: 999, greeted: true, cap: [[0.2, 'R+5.6', '頭を 撫でると → すりすり']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.8' },
-    pet_d: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+8.0', '背中を 撫でると → ぐーっと 伸び']], path: PET3('backA', 'backB', 0.6, 0.34), end: 'R+8.2' },
-    pet_e: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+5.0', '鼻を 撫でると → ぷしゅっ']], path: PET3('noseA', 'noseB', 0.5, 0.3), end: 'R+5.2' },
+    pet_b: { front: 1, heart: 1, ago: 999, greeted: true, cap: [[0.2, 'R+5.6', '頭を撫でると → すりすり']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.8' },
+    pet_d: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+8.0', '背中を撫でると → ぐーっと伸び']], path: PET3('backA', 'backB', 0.6, 0.34), end: 'R+8.2' },
+    pet_e: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+5.0', '鼻を撫でると → ぷしゅっ']], path: PET3('noseA', 'noseB', 0.5, 0.3), end: 'R+5.2' },
     // ハートは 3分に 3こまで（第4.264版：前は 1分に 5こまで）
-    pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', 'ハートは 3分に 3個まで']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
+    pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', 'ハートは3分に3個まで']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
     // なかよしハート 10こ → 抽選
-    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが 10個に なると…'], ['R+3.4', 'R+9.6', '抽選（1/6）→ ハズレは ふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
-    pet_h: { front: 1, heart: 9, ago: 999, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが 10個に なると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！ お世話 5回 解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
+    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/6）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
+    pet_h: { front: 1, heart: 9, ago: 999, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！お世話 5回解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
     // ④ 時間帯・⑤ 育ち・たまに
-    pet_i: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+9.6', '夕方は ゆったり 寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },
-    pet_j: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+8.2', '夜は あくび']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+8.4' },
-    pet_k: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+7.2', '小さい 頃は はしゃぐ']], path: PET3('neckA', 'neckB', 0.5, 0.3), end: 'R+7.4' },
-    pet_l: { front: 1, heart: 2, ago: 999, greeted: true, rare: true, cap: [[0.2, 'R+5.4', 'たまに（1/20）首を かしげる']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.6' },
+    pet_i: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+9.6', '夕方はゆったり寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },
+    pet_j: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+8.2', '夜はあくび']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+8.4' },
+    pet_k: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+7.2', '小さい頃ははしゃぐ']], path: PET3('neckA', 'neckB', 0.5, 0.3), end: 'R+7.4' },
+    pet_l: { front: 1, heart: 2, ago: 999, greeted: true, rare: true, cap: [[0.2, 'R+5.4', 'たまに（1/20）首をかしげる']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.6' },
     // 呼ぶ
-    call_a: { press: [[0.9, 'call', 'come']], cap: [[0.2, 'Z+0.4', '呼ぶ：近づいて くる']], end: 'Z+0.6' },
+    call_a: { press: [[0.9, 'call', 'come']], cap: [[0.2, 'Z+0.4', '呼ぶ：近づいてくる']], end: 'Z+0.6' },
     call_b: { press: [[0.9, 'call', 'turn']], cap: [[0.2, 'Z+0.4', '呼ぶ：振り向く']], end: 'Z+0.6' },
     call_c: { press: [[0.9, 'call', 'amae']], cap: [[0.2, 'Z+0.4', '呼ぶ：甘える']], end: 'Z+0.6' },
     // ごはん（エサ・リンゴ・ニンジン）
-    feed_a: { press: [[0.8, 'feed'], [2.3, 'pick', 'esa']], pt: null, beg: false, cap: [[0.2, 2.7, 'ご飯：エサ・リンゴ・ニンジンから 選ぶ'], [2.7, 'Z-0.2', 'エサ → バケツから もぐもぐ（3回で 空っぽ）']], end: 'Z+0.6' },
-    feed_b: { press: [[0.6, 'feed'], [1.9, 'pick', 'apple'], ['Z+1.3', 'push']], pt: 100, beg: false, cap: [[0.2, 'F+0.2', 'リンゴ・ニンジン → 手から 3口'], ['F+0.2', 'F+3.8', 'シャクッ・シャクッ・シャクッ'], ['F+3.8', 'Z+0.1', '今日の 好物だと 大喜び'], ['Z+0.1', 'Z+1.3', 'お世話の 後に PUSH！'], ['Z+1.3', 'Z+3.5', '押すと 抽選 → 当たり → ピロン']], end: 'Z+3.6' },      // 第4.159版：当たりは PUSH を 押した とき
+    feed_a: { press: [[0.8, 'feed'], [2.3, 'pick', 'esa']], pt: null, beg: false, cap: [[0.2, 2.7, 'ご飯：エサ・リンゴ・ニンジンから選ぶ'], [2.7, 'Z-0.2', 'エサ → バケツからもぐもぐ（3回で空っぽ）']], end: 'Z+0.6' },
+    feed_b: { press: [[0.6, 'feed'], [1.9, 'pick', 'apple'], ['Z+1.3', 'push']], pt: 100, beg: false, cap: [[0.2, 'F+0.2', 'リンゴ・ニンジン → 手から3口'], ['F+0.2', 'F+3.8', 'シャクッ・シャクッ・シャクッ'], ['F+3.8', 'Z+0.1', '今日の好物だと大喜び'], ['Z+0.1', 'Z+1.3', 'お世話の後にPUSH！'], ['Z+1.3', 'Z+3.5', '押すと抽選 → 当たり → ピロン']], end: 'Z+3.6' },      // 第4.159版：当たりは PUSH を 押した とき
     feed_c: { heart: 2, ago: 999, press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: true, pt: null, beg: true,      // 第4.168版：おかわりの目は 見た目 だけ（なでる 手の 見本は なくした）
-      cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは 1/30で 金色'], ['F+0.4', 'B-0.2', '金の ごはん → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々 おかわりの目（こっちを 見つめる）']], end: 'Z+1.6' },
-    feed_d: { press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: false, pt: null, beg: false, cap: [[0.2, 'F+0.2', 'ニンジン → 手から 3口'], ['F+0.2', 'Z+0.2', '先から シャクッ・シャクッ・シャクッ']], end: 'Z+0.6' },
+      cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは1/30で金色'], ['F+0.4', 'B-0.2', '金のごはん → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々おかわりの目（こっちを見つめる）']], end: 'Z+1.6' },
+    feed_d: { press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: false, pt: null, beg: false, cap: [[0.2, 'F+0.2', 'ニンジン → 手から3口'], ['F+0.2', 'Z+0.2', '先からシャクッ・シャクッ・シャクッ']], end: 'Z+0.6' },
     ban_k: { rt: [6.4, 6.7], cap: [], end: 10.6 },          // 神様馬の フィールド：降臨の バナー → 当選で ルーレット → 消える → もどる
     ban_m: { rt: [6.4, 6.7], cap: [], end: 10.6 },
     // おそうじ
     clean_a: { poop: [770, 1240, 0], nibble: true, pt: null, press: [[0.8, 'clean']], pathBase: 'C', path: [[0.15, 0.6, 'brA', 'brA', false], ...strokes(0.6, 'brA', 'brB', 3, 0.5, 0.36)],
-      cap: [[0.2, 'C+0.5', 'お掃除：うんちを ほうきで 掃く'], ['C+0.5', 'C+3.5', 'ちりとりへ 掃き入れる（時々 かじられる）'], ['C+3.5', 'Z2+0.2', 'きれいに なると くんくん しに 来る']], end: 'Z2+0.4' },
+      cap: [[0.2, 'C+0.5', 'お掃除：うんちをほうきで掃く'], ['C+0.5', 'C+3.5', 'ちりとりへ掃き入れる（時々かじられる）'], ['C+3.5', 'Z2+0.2', 'きれいになるとくんくんしに来る']], end: 'Z2+0.4' },
     clean_b: { pt: 200, trash: [[300, 1010], [760, 980], [520, 1160], [250, 1290], [800, 1300]], press: [[0.8, 'clean'], ['Z+1.3', 'push']], pathBase: 'C', path: [[0.15, 0.6, 'brA', 'brA', false], ...strokes(0.6, 'brA', 'brB', 5, 0.5, 0.36)],
-      cap: [[0.2, 'C+4.6', '15分ごとに ゴミが 5か所に 散らばる → ちりとりへ 掃き入れる'], ['C+4.6', 'Z+0.1', 'きれい！'], ['Z+0.1', 'Z+1.3', 'お世話の 後に PUSH！'], ['Z+1.3', 'Z+3.5', '押すと 抽選 → 当たり → デデーン']], end: 'Z+3.6' },
+      cap: [[0.2, 'C+4.6', '15分ごとにゴミが5か所に散らばる → ちりとりへ掃き入れる'], ['C+4.6', 'Z+0.1', 'きれい！'], ['Z+0.1', 'Z+1.3', 'お世話の後にPUSH！'], ['Z+1.3', 'Z+3.5', '押すと抽選 → 当たり → デデーン']], end: 'Z+3.6' },
     guide: { press: [[0.8, 'help']], guideEnd: 15.8, cap: [], end: 16.8 },
     clean_c: { poop: [700, 1250, 2, true], pt: null, press: [[0.8, 'clean']], pathBase: 'C', path: [[0.15, 0.6, 'brA', 'brA', false], ...strokes(0.6, 'brA', 'brB', 3, 0.5, 0.36)],
-      cap: [[0.2, 'C+3.4', '金のうんち（うんちの 1/20）'], ['C+3.4', 'Z2+0.2', '運がついた！ 高確ゾーン（お世話 5回）']], end: 'Z2+0.4' },
+      cap: [[0.2, 'C+3.4', '金のうんち（うんちの1/20）'], ['C+3.4', 'Z2+0.2', '運がついた！高確ゾーン（お世話 5回）']], end: 'Z2+0.4' },
   };
   function tu(v) {                     // 見本の 時間：数（はじめから）か 'R+1.2'（撫でられる ように なって から）・'A'（着いた）・'Z'（もとに もどった）
     if (typeof v === 'number') return v;
@@ -1353,7 +1353,7 @@ const TCCare = (() => {
       if (kd === S.fav) { heart(80, -96, 22, 0.1, 1); label('好物', 60, -60, 24, '#c2456f', '#fff8ec', 6); }
       g.restore();
     });
-    const v = (t - C.t0) / 0.3; if (v > 0 && !C.pick) { g.save(); g.globalAlpha *= sm(v); g.font = `700 34px ${FONT}`; const w = g.measureText('どれを あげる？').width + 50; g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.roundRect(W / 2 - w / 2, 1080, w, 58, 29); g.fill(); label('どれを あげる？', W / 2, 1110, 34, '#fff8ea');
+    const v = (t - C.t0) / 0.3; if (v > 0 && !C.pick) { g.save(); g.globalAlpha *= sm(v); g.font = `700 34px ${FONT}`; const w = g.measureText('どれをあげる？').width + 50; g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.roundRect(W / 2 - w / 2, 1080, w, 58, 29); g.fill(); label('どれをあげる？', W / 2, 1110, 34, '#fff8ea');
       // 第4.168版：「← もどる」（上の 帯の もどる と 同じ 色：クリーム色の 札・こげ茶の 字）。札の 左はしは 1まいめの 札（エサ）の 左はしと そろえる
       const B = CHBACK, dn = S.uiDown === 'chback' ? 0.95 : 1;
       g.translate(B.x, B.y); g.scale(dn, dn);
@@ -1370,7 +1370,7 @@ const TCCare = (() => {
     const pv = A.pickT != null ? (t - A.pickT) / 0.25 : 0;
     if (pv >= 1) { if (S.askOut === A) S.askOut = null; return; }
     const G = ASKG, none = S.stock < 1;
-    [['y', '抽選を する', none ? 'お世話トークンが ないよ' : `トークン 残り ${S.stock}個`, -1], ['n', '抽選を しない', 'お世話 だけ（トークン そのまま）', 1]].forEach(([kd, main, sub, sx], i) => {
+    [['y', '抽選をする', none ? 'お世話トークンがないよ' : `トークン残り ${S.stock}個`, -1], ['n', '抽選をしない', 'お世話だけ（トークンそのまま）', 1]].forEach(([kd, main, sub, sx], i) => {
       const v = (t - A.t0 - i * 0.06) / 0.3; if (v <= 0) return;
       const picked = A.pick === kd, s = backOut(v) * (picked ? 1 + 0.07 * Math.sin(Math.PI * clamp(pv, 0, 1)) : 1) * (S.uiDown === 'ask:' + kd ? 0.96 : 1), a = (A.pick ? 1 - sm(picked ? (pv - 0.35) / 0.65 : pv / 0.6) : 1) * (kd === 'y' && none ? 0.55 : 1);
       if (s <= 0.01 || a <= 0.01) return;
@@ -1386,7 +1386,7 @@ const TCCare = (() => {
       label(sub, 0, 48, 26, gold ? '#7a4a12' : '#9a7a55');
       g.restore();
     });
-    const v = (t - A.t0) / 0.3; if (v > 0 && !A.pick) { g.save(); g.globalAlpha *= sm(v); g.font = `700 34px ${FONT}`; const ttl = 'お世話の 後の 抽選は？', w = g.measureText(ttl).width + 50; g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.roundRect(W / 2 + 60 - w / 2, 1080, w, 58, 29); g.fill(); label(ttl, W / 2 + 60, 1110, 34, '#fff8ea');
+    const v = (t - A.t0) / 0.3; if (v > 0 && !A.pick) { g.save(); g.globalAlpha *= sm(v); g.font = `700 34px ${FONT}`; const ttl = 'お世話の後の抽選は？', w = g.measureText(ttl).width + 50; g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.roundRect(W / 2 + 60 - w / 2, 1080, w, 58, 29); g.fill(); label(ttl, W / 2 + 60, 1110, 34, '#fff8ea');
       const B = CHBACK, dn = S.uiDown === 'askback' ? 0.95 : 1;      // 「← もどる」（えらぶ 札と 同じ 所・同じ 形）
       g.translate(B.x, B.y); g.scale(dn, dn);
       g.fillStyle = 'rgba(40,20,5,0.25)'; g.beginPath(); g.roundRect(-B.w / 2 + 3, -B.h / 2 + 5, B.w, B.h, B.h / 2); g.fill();
@@ -1584,14 +1584,14 @@ const TCCare = (() => {
       chk = { cv, q: cv.getContext('2d'), n: 0, cmp: 0,
         size(ctx) { cv.width = ctx.canvas.width; cv.height = ctx.canvas.height; chk.q = cv.getContext('2d'); for (const p of PN) { try { chk.q[p] = ctx[p]; } catch (e) { /* なし */ } } },      // 紙の ようす（色・線の 太さ …）を 本物と そろえて から
         set(name, v) { chk.q[name] = v; },
-        get(name, v) { if (typeof v === 'number' && chk.q[name] !== v) bad('読んだ 値 ' + name + ' ' + v + ' ≠ ' + chk.q[name]); },
-        meas(txt, m) { const w = chk.q.measureText(txt).width; if (Math.abs(w - m.width) > 1e-6) bad('字の 幅 ' + txt + ' ' + m.width + ' ≠ ' + w + '（' + V[iFont] + ' / ' + chk.q.font + '）'); },
+        get(name, v) { if (typeof v === 'number' && chk.q[name] !== v) bad('読んだ値 ' + name + ' ' + v + ' ≠ ' + chk.q[name]); },
+        meas(txt, m) { const w = chk.q.measureText(txt).width; if (Math.abs(w - m.width) > 1e-6) bad('字の幅 ' + txt + ' ' + m.width + ' ≠ ' + w + '（' + V[iFont] + ' / ' + chk.q.font + '）'); },
         frame(ctx, drew, skip, hid) {
           chk.n++; if (hid) return;
           const w = cv.width, h = cv.height; if (!w || !h) return;
           const a = ctx.getImageData(0, 0, w, h).data, b = chk.q.getImageData(0, 0, w, h).data; let df = 0, mx = 0;
           for (let j = 0; j < a.length; j++) if (a[j] !== b[j]) { df++; const e = Math.abs(a[j] - b[j]); if (e > mx) mx = e; }
-          chk.cmp++; if (df) bad('絵が 違う（' + (skip ? '描かなかった コマ' : '描いた コマ') + '）：' + df + ' こ・一番 大きい 差 ' + mx + '・コマ ' + chk.n);
+          chk.cmp++; if (df) bad('絵が違う（' + (skip ? '描かなかったコマ' : '描いたコマ') + '）：' + df + ' こ・一番大きい差 ' + mx + '・コマ ' + chk.n);
         } };
       if (base) { chk.size(base); nA = -1; base = null; }      // つぎの コマで はじめから（2まいの 紙を そろえる）
     };
@@ -1704,7 +1704,7 @@ const TCCare = (() => {
   // 第4.165版：「お世話トークン購入」を 押した → アプリが 購入の 窓を 開く（O.onBuy）。開けない とき（お世話の 途中 など：false が 返る）は 札で 知らせる
   function pressBuy(t) {
     S.press.buy = t; ev(t, 'button');
-    if (O.onBuy && O.onBuy() === false) { fx({ k: 'tagUI', t0: t, x: 800, y: BUYG.y - 150, txt: 'お世話が 終わってから 買えるよ', size: 30, dur: 1.8 }); ev(t, 'wait'); }
+    if (O.onBuy && O.onBuy() === false) { fx({ k: 'tagUI', t0: t, x: 800, y: BUYG.y - 150, txt: 'お世話が終わってから買えるよ', size: 30, dur: 1.8 }); ev(t, 'wait'); }
   }
   function press(t, what) {
     if (what === 'pet') pressPet(t); else if (what === 'feed') pressFeed(t); else if (what === 'clean') pressClean(t); else if (what === 'call') pressCall(t);
@@ -1766,7 +1766,7 @@ const TCCare = (() => {
   function vinfoRows(V) {
     const rows = [['タイムリミット', mmss(V.left), V.left <= 60, VI.val]];
     if (V.max) rows.push(['抽選', `${V.draws}/${V.max}回`, V.draws >= V.max, VI.val]); else rows.push(['お世話', `${V.n}/${V.need}回`, false, VI.val]);
-    if (!V.max || V.max > V.need) rows.push(['切り替わりタイマー', V.timer == null ? `${V.need}回で スタート` : mmss(V.timer), V.timer != null && V.timer <= 60, V.timer == null ? VI.small : VI.val]);
+    if (!V.max || V.max > V.need) rows.push(['切り替わりタイマー', V.timer == null ? `${V.need}回でスタート` : mmss(V.timer), V.timer != null && V.timer <= 60, V.timer == null ? VI.small : VI.val]);
     return rows;
   }
   function vinfoRect() { const n = S.vinfo ? vinfoRows(S.vinfo).length : 3; return { x: VI.x, y: VI.y, w: VI.w, h: n * VI.row + 2 * VI.pad }; }
@@ -1824,7 +1824,7 @@ const TCCare = (() => {
     if (S.stockDrop != null) { const v = (t - S.stockDrop) / 1.2; if (v < 1) label('−1', O.dropX || sx + sw - 60, sy + shh + 26 + 30 * easeOut(v), 40, '#b0445f', '#fff8ec', 7); }
     if (S.high > 0) {                  // 高確ゾーン（のこり お世話 ○回）
       const hb = S.highBump != null ? (t - S.highBump) / 0.5 : 2, hs = hb < 1 ? 1 + 0.15 * Math.sin(Math.PI * hb) : 1;
-      g.save(); g.translate(O.hiX || sx + sw / 2, O.hiY || sy + shh + 44); g.scale(hs, hs); panel(-130, -30, 260, 60, 14); label(`高確ゾーン あと${S.high}回`, 0, 2, 28, '#c2456f'); g.restore();
+      g.save(); g.translate(O.hiX || sx + sw / 2, O.hiY || sy + shh + 44); g.scale(hs, hs); panel(-130, -30, 260, 60, 14); label(`高確ゾーンあと${S.high}回`, 0, 2, 28, '#c2456f'); g.restore();
     }
     // 第4.168版（まさちゃん 2026/11/14 01:26「トレーニングセンターでも、合計ポイントが見えるようにする。一枚目の青四角のところに、合計ポイント設置して！」）：
     //   作戦会議の ボタン（見える 板 771〜1017 × 167〜240）の すぐ 下に 合計ポイントの 札（アプリが O.points で 数を わたす：上の 帯の「ポイント」と 同じ 合計）。
