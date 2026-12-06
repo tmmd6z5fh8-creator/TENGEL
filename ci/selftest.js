@@ -1134,6 +1134,15 @@
       out.gift0 = ((window.CBApp._t.state || {}).gifts || []).length; out.coin0 = (window.CBApp._t.state || {}).coin;      // 第4.188版：開いた とき もう 受け取って いた ログインボーナスの バトルコイン（毎日 2枚）
       out.roomBtn = Array.prototype.map.call(document.querySelectorAll('#cbOv .cbmenu [data-cb=host],#cbOv .cbmenu [data-cb=join]'), function (b) { return !b.disabled; });
       await mark('cb-menu');
+      // 第4.268版：🌐 通信対戦（CI の ビルドには サーバーの 行き先〈srv.json〉が ない → Server.swift が 'off' → 画面は「準備中」・押せない）
+      try {
+        document.querySelector('#cbOv .cbmenu [data-cb=net]').click();
+        await waitFor(function () { var q = document.querySelector('#cbOv .cbnet'); return q && q.classList.contains('on') && /準備中/.test(q.textContent); }, 8000);
+        var ns = document.querySelector('#cbOv .cbnet'), nq = ns && ns.querySelector('[data-cb=netq]');
+        out.net = { on: !!(ns && ns.classList.contains('on')), off: /準備中/.test(ns ? ns.textContent : ''), q: !!(nq && nq.disabled), chips: ns ? ns.querySelectorAll('[data-cb=nete]').length : 0 };
+      } catch (e) { out.netErr = String(e && (e.message || e)); }
+      await mark('cb-net');
+      try { document.querySelector('#cbOv .cbnet [data-cb=netx]').click(); await waitFor(function () { return window.CBApp._t.screen === 'menu'; }, 4000); } catch (e) { window.CBApp._t.menu(); }
       window.CBApp._t.speed(0.2); window.CBApp._think = function () { return 200; };
       document.querySelector('#cbOv .cbmenu [data-cb=cpu]').click();
       await waitFor(function () { return window.CBApp._t.view && window.CBApp._t.idle; }, 20000);
