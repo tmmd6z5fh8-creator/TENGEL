@@ -1,0 +1,94 @@
+== runner: macOS 26.7.2 arm64 (macos-26)
+== xcode: Xcode 26.6 Build version 17F113 
+== iPhone: C231B9E7-0AAD-424B-AE62-E5FDB90E8C57|iPhone 17|iOS 26.5
+== iPad: EC361ABE-55A8-4DB5-ABC2-ECA9423CC4D6|iPad Pro 11-inch (M5)|iOS 26.5
+== scheme: テンゲル
+== srv: yes (ネットの フレンドを 本物の サーバーで 見る)
+== build Swift5 Debug simulator: exit 0 (28s)
+   errors: 0  warnings: 2
+== build Swift6 Debug simulator: exit 0
+   errors: 0  warnings: 2
+== build Swift5 Release device: exit 0
+   errors: 0  warnings: 2
+   release app:  21M  selftest in release: 0
+== app: テンゲル.app
+   bundle id: jp.tengel.app  version: 1.0 (20261206.6)
+   iphone-only: UIDeviceFamily=1, orientations(iphone)=1 orientations(ipad)=1 launchscreen=yes OK
+   web files: 57  index.html at: ./index.html 
+   language: CFBundleDevelopmentRegion=ja ja.lproj files=2 localizations= OK
+   local network: purpose=yes bonjour=2 OK
+== iPhone: installed
+   iphone 1: report-1
+   iphone 1: report-manual
+   iphone 1: report-back
+   names: read 12 same 12/12 -> OK
+   ocr soon: closed None soon True start None r 9 dist 1400 n 12 horses 12 missing [] reread gaps 1 hits [{"no": 11, "t": 0}] miss 0 tries [c1:11 c2:11 c3f:11 c3:11 w2:11 w2:11 w3f:-] -> OK
+   ocr tabs: r 11 venue 大井 date 2026-10-14 dist 1400 n 12 baba 良 start 20:15 rname テンゲル特別A1 horses 12 top [["20:10", 0.085, 0.017, 0.126, 0.022], ["5G 87", 0.833, 0.018, 0.105, 0.02], ["大井♥", 0.057, 0.08, 0.119, 0.021], ["8R", 0.258, 0.081, 0.057, 0.017], ["9R", 0.374, 0.081, 0.06, 0.017], ["1OR", 0.487, 0.081, 0.079, 0.017], ["11R", 0.613, 0.08, 0.079, 0.018], ["12R", 0.745, 0.08, 0.079, 0.019], ["11R", 0.025, 0.17, 0.094, 0.023], ["2026年10月14日（水）", 0.189, 0.144, 0.314, 0.019], ["テンゲル特別 A1", 0.192, 0.171, 0.286, 0.021], ["発走予定時刻：20:15", 0.189, 0.201, 0.327, 0.019], ["ダート1400m", 0.528, 0.203, 0.22, 0.015], ["12頭", 0.767, 0.203, 0.082, 0.016]] -> OK
+   ocr card: g_card 京都 12R 3歳以上2勝クラス 1200m 16:15 2026-11-28 / h_card 京都 11R テンゲルステークス 1600m 15:35 2026-11-28 -> OK
+   ocr next day: i_card 東京 2R 2歳未勝利 1400m 09:55 2026-11-29 closed None -> OK
+   ocr odds note: j_odds closed None start None 東京12R 2026-11-29 / j_odds_a closed None start None 東京12R 2026-11-29 / j_odds_pc closed None start None 東京12R 2026-11-29 / j_odds_fin closed 最終オッズ start None 東京12R 2026-11-29 / edge android [15:34 図 O 0.018 0.007] [Y/87% 0.84 0.007] [←オッズ 0.037 0.042] [ホーム 0.041 0.962] [調教・レース 0.201 0.962] [馬券購入レースライブ アプリ設定 0.439 0.962] / pc [←オッズ 0.011 0.021] [15:34 0.959 0.96] [2026/11/29 0.933 0.978] -> OK
+   ocr jra: k_card baba 良 東京7R / m_tri s1 {'combo': '6-2-10', 'odds': 18.5} s5 {'combo': '2-10-6', 'odds': 41.3} s10 {'combo': '6-10-7', 'odds': 84} / reread baba 良 {"baba": {"n": 2, "hit": 1}, "band": {"want": ["n"], "imgs": 1, "calls": 3, "add": 0, "got": []}} / reread top {'combo': '6-2-10', 'odds': 18.5} {"tri": {"n": 1, "hit": 1}, "band": {"want": ["dist", "n", "baba"], "imgs": 1, "calls": 3, "add": 0, "got": []}} -> OK
+   ocr spat: tri s1 {'combo': '10-2-1', 'odds': 48.4} s5 {'combo': '1-2-10', 'odds': 66.1} s10 {'combo': '10-2-7', 'odds': 82.5} re {"box": {"n": 30, "color": 22, "white": 2, "one": 3, "set": 5, "cut": 0}, "hole": {"rows": 0, "cells": 0, "clean": 0, "crop": 0, "cut": 0, "left": 0, "calls": 0, "waku": "kind"}, "tab": {"rows": 0, "tabs": 0, "pick": null, "why": "none", "v": []}} / trx s1 {'combo': '10-2-1', 'odds': 48.4} s5 {'combo': '1-2-10', 'odds': 66.1} re {"box": {"n": 30, "color": 19, "white": 0, "one": 3, "set": 5, "cut": 0}, "hole": {"rows": 5, "cells": 5, "clean": 5, "crop": 0, "cut": 0, "left": 0, "calls": 1, "waku": "kind"}, "tab": {"rows": 0, "tabs": 0, "pick": null, "why": "none", "v": []}} / all 大井12R 重 12頭 ダ2000m 20:50 単勝12頭 s5 {'combo': '1-2-10', 'odds': 66.1} re {"box": {"n": 30, "color": 22, "white": 2, "one": 3, "set": 5, "cut": 0}, "hole": {"rows": 0, "cells": 0, "clean": 0, "crop": 0, "cut": 0, "left": 0, "calls": 0, "waku": "n"}} / ms {"read2": 4592, "tri": 2765, "trx": 2551, "all": 5194} / lines 66: 人気 | 1 | 3 | 4 | 5 | 8 | 9 | 10 | 10 | 10 | 2 | 2 | 2 | 10 | 1 | 10 | 組み合わせ | → | → | → | → | → | → | → / trx [1170, 3879] lines 59: 人気 | 組み合わせ | 1 | 10 | → | 2 | → 1 | 2 | 10 | → | → | 2 | 3 | 2 | 4 | 2 | → | → | 10 | 5 | 1 | 10 | 6 | → | → | 3 | 7 | 2 | → | → | 3 | 8 | 10 | → | 2 | → | 5 | 9 | 1 | → | 0 | 2 | 10 | 10 | → | 2 | → | 7 | オッズ | 48.4 | 57.5 | 64.7 | 65.8 | 66.1 | 68.4 | 71.2 | 72.1 | 82.4 | 82.5 -> OK
+   ocr hole: hole s1 {'combo': '10-2-1', 'odds': 48.4} s5 {'combo': '1-2-10', 'odds': 66.1} s10 {'combo': '10-2-7', 'odds': 82.5} n 12 fix {"box": {"n": 30, "color": 20, "white": 2, "one": 3, "set": 5, "cut": 0}, "hole": {"rows": 3, "cells": 3, "clean": 3, "crop": 0, "cut": 0, "left": 0, "calls": 1, "waku": "n"}} info {"before": [[10, 14], [2, 37], [7, 62]]} clean [["10", 0.161, 0.165], ["1", 0.205, 0.462], ["10", 0.161, 0.747], ["2", 0.446, 0.173], ["2", 0.464, 0.462], ["2", 0.446, 0.751], ["1", 0.741, 0.173], ["10", 0.696, 0.454], ["7", 0.728, 0.751]] img 20060 / trx s5 {'combo': '1-2-10', 'odds': 66.1} fix {"box": {"n": 30, "color": 19, "white": 0, "one": 3, "set": 5, "cut": 0}, "hole": {"rows": 5, "cells": 5, "clean": 5, "crop": 0, "cut": 0, "left": 0, "calls": 1, "waku": "kind"}, "tab": {"rows": 0, "tabs": 0, "pick": null, "why": "none", "v": []}} clean [["10", 0.161, 0.104], ["2", 0.196, 0.29], ["1", 0.205, 0.476], ["1", 0.205, 0.659], ["1", 0.205, 0.842], ["1", 0.473, 0.109], ["10", 0.429, 0.288], ["2", 0.464, 0.476], ["2", 0.464, 0.659], ["10", 0.429, 0.837], ["2", 0.732, 0.107], ["1", 0.741, 0.293], ["10", 0.696, 0.471], ["3", 0.732, 0.659], [" / band 12R 2000m 12頭 重 cut ["12R", "発走予定時刻：20:50", "ダート2000m", "天候：晴馬場状態：重", "12頭"] fix {"band": {"want": ["r", "dist", "n", "baba"], "imgs": 1, "calls": 3, "add": 5, "got": ["r", "dist", "n", "baba"], "rb": 12}} / ms {"hole": 7058, "trx": 3998} 13111 -> OK
+   ocr win: o_win 10R テンゲルステークス 東京 1800m 14:45 fix {"band": {"want": ["n"], "imgs": 1, "calls": 3, "add": 0, "got": []}} 14964ms / o_odds 10R テンゲルステークス 東京 Nonem None fix {"band": {"want": ["dist", "baba"], "imgs": 1, "calls": 3, "add": 1, "got": []}} 10772ms / o_odds_x 10R テンゲルステークス 東京 Nonem None fix {"band": {"want": ["r", "dist", "baba"], "imgs": 1, "calls": 3, "add": 1, "got": []}, "tab": {"rows": 1, "tabs": 6, "pick": 10, "why": "", "v": [[[7, 238], [8, 239], [9, 239], [10, 103], [11, 238], [12, 234]]]}} 9335ms / noR 10R WIN5 テンゲルステークス 東京 1800m 14:45 fix {"band": {"want": ["r", "n"], "imgs": 1, "calls": 3, "add": 0, "got": ["r"], "rb": 10}} 9409ms cut ["10R テンゲルステークス"] / raw win [["1R", 0.054, 0.378, 0.066, 0.018], ["2R", 0.218, 0.378, 0.074, 0.018], ["3R", 0.381, 0.376, 0.078, 0.02], ["4R", 0.545, 0.378, 0.074, 0.018], ["5R", 0.712, 0.378, 0.07, 0.018], ["6R", 0.875, 0.378, 0.074, 0.019], ["7R", 0.054, 0.423, 0.07, 0.019], ["8R", 0.218, 0.423, 0.074, 0.019], ["9R", 0.381, 0.423, 0.074, 0.019], ["10R", 0.533, 0.423, 0.097, 0.019], ["11R", 0.704, 0.423, 0.086, 0.019], ["12R", 0.86, 0.422, 0.097, 0.02], ["WIN5", 0.031, 0.526, 0.14, 0.019], ["10R テンゲルステークス", 0.265, 0.526, 0.607, 0.02]] / raw odds [["←オッズ", 0.038, 0.059, 0.263, 0.02], ["7R", 0.054, 0.105, 0.071, 0.017], ["8R", 0.217, 0.105, 0.075, 0.017], ["9R", 0.379, 0.105, 0.079, 0.019], ["10R", 0.533, 0.105, 0.096, 0.017], ["11R", 0.704, 0.105, 0.088, 0.017], ["12R", 0.862, 0.105, 0.1, 0.019], ["5回東京8日 10R", 0.037, 0.271, 0.367, 0.02], ["14:38現在オッズ", 0.442, 0.271, 0.383, 0.02], ["テンゲルステークス", 0.033, 0.319, 0.479, 0.02]] -> OK
+   legal: eula https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ target _blank auto True about True privacy open True top True text True closed True -> OK
+   bgm: tengel-bgm api False card False (none expected) h264 probably -> OK
+   card battle: fab ['tcFab', 'oshiFab', 'cbFab', 'figFab'] row True dock True column False 2x2 False icon [78] clear-of-kise True (view [402, 812] kise [270, 91, 380, 142] fabs [[4, 610, 103, 713], [103, 610, 201, 713], [201, 610, 300, 713], [300, 610, 398, 713]]) room-api {'state': 'idle', 'alive': 0, 'ok': True} bad-room room open True start {'hand': 7, 'op': 6, 'deck': 16, 'turn': 1, 'turns': 5} played {'set': 4, 'm': 3, 'swap': 1, 'u5': 3} res lose wins [1, 3] discard 8 early 4 tokens None closed True coin 2->2 gifts 1 -> OK
+   card battle settings: sets {'bgm': True, 'se': True, 'fx': False, 'as': True} bgm {'on': False, 'want': True, 'gone': True, 'len': 80.53, 'ctx': 'running'} fire ['cbfire 5.6s', 'cbfire 4.3s'] gear bgm,se fx-button False board ['cb_board.webp', False] err None -> OK
+   card battle toy: locked True badge True points 8500 ask-buttons go,no opened-before-unlock False after-cancel {'ov': False, 'cb': False} unlocked [True] badge-after False err None -> OK
+   kisekae sample: pv lucky after lucky push push kb board rb hit t-lucky rows 3 size 156x224 k 0.4 inert True tab -1 closed True wait 2055ms -> OK
+   kisekae seen: top run 57 / down pause True run 0 / back run 57 / cover pause True run 0 / tap-close run 57 152ms / login-bonus pause True run 0 / OK tap run 20 156ms ks sunset -> OK
+   news tickets: first 7 2 7 2 10 anim [['kbnsTk', 'running', 7000]] font True changes 11 bad [] pause-same True -> OK
+   news big title: title デカ的中!! clip text, border-box img linear-gradient(90deg, r bg rgb(20, 20, 20) rect [108, 209, 186, 49] -> OK
+   carousel sd title: title ど的中！！！ clip text, border-box font True marks 19px/30px spacing normal right 0px -> OK
+   touch: {"ta": "manipulation", "btn": "manipulation", "us": "none", "tc": "none", "inp": "text", "pre": "text"} / OK
+   status bar: first #16203D W style 1 / sunset #24123A W style 1 / ranch #A9DA5E K style 3 / tengel #0A1B22 W style 1 / back #16203D W style 1 -> OK
+   v212: cost {'gift': 8000, 'read': 1000, 'w5': 1000, 'type': 500, 'slot': 23000, 'toy': 3000} toys ['drop', 'cb'] toy-items 2 old-card True after-backup True api object delBets function auto-line 2024-01-05 -> OK
+   unlock confirm: item [33, 325, 336, 162] name 310/310 1-line True go [46, 387, 310, 39] now [245, 397, 90, 19] text 23,000Pを使って解放する（今 8,500P） closed True points-same True -> OK
+   fab marks: pill テンゲルデータ groups ['壁紙パック/10', 'ポイント壁紙カスタム/17', '帯/3'] tokens 5 (font 16.8 size [28, 28] corner True in True) bell 🔔 -> open None -> after None plan top 0 soon True bar [['true', 'false'], ['false', 'true'], ['true', 'false']] tickets 15/15 (corner True in True) front [] z cbFab:3 figFab:4 oshiFab:2 tcFab:1 -> OK
+   care recorder: have True ok True/True frames 16 drawn 8 same 6 hidden 2 forced 2 different 0 (compared 14) ref-diff 0 filled 0.521 reads [2, 0.375, 32] names 77 -> OK
+   care recorder 2: have True ok True stat {'frames': 7, 'drawn': 4, 'same': 3, 'bad': 0} compared 7 lower {'frames': 3, 'drawn': 2} notes [] -> OK
+   audio quiet: before fx:running tc:None(off) cb:suspended(off) / resign fx:suspended tc:None(off) cb:suspended(off) / interruption fx:suspended tc:None(off) cb:suspended(off) / active fx:running tc:None(off) cb:suspended(off) -> OK
+   audio tap: tap True g0 1 g1 0 gs 0 g3 1 / r0 0.14177 (408ms) r1 0 r3 0.1412 -> OK
+   numpad: field True n 5 shown True target same value 7 closed True / try record removed True bets 1->1 -> OK
+   w5 notify time: opts 11 first 15 select 336x35 time 115x44 set 17:05 saved {'t': '17:05'} back {'m': 15} in-card True -> OK
+   w5 edit in page: banner 単勝5連勝の①レース目を入力中 input-in-page True judge-hidden True back {'ed': True, 'col': True, 'body': True, 'form': True, 'f0': 795, 'f1': 795, 'edit': 'null', 'diff': []} -> OK
+   fab hide: 0:visible/1 1:hidden/0(no tap) 2:hidden/0(no tap) 3:visible/1 4:hidden/0(no tap) 5:visible/1 6:hidden/0(no tap) 7:visible/1 -> OK
+   pt note: note open True z 72 secs 3 buys 7 roulette none closed True / rv [139, 124, 256, 142] dock True plan [136, 85, 259, 133] kise [270, 91, 380, 142] label [273, 124, 377, 142] line True pk 1.041 -> OK
+   help: judge 9/9 plan 5/5 drop 8 rows w5 7/7 / ! [245, 308, 279, 342] btn [33, 304, 237, 346] closed True -> OK
+   iphone 2: report-2
+   clock: wall True mono True(+402 ms, wall +0 ms) boot yes dev none (keychain -34018 in simulator) proc 47BB->AA88 web ok/ok diff 826 -> OK
+   clock net: ok True/True why / rt 45/442 ms diff 823/186 ms sure True/True tries 1/1 -> OK
+   iphone 3: report-3
+   iphone 3: report-link
+   iphone 5: report-5a
+   iphone 5: report-5
+   reset: before bets 2 setting x backup 2 -> after db ok native 4 first-gate True bets 0 setting None total 10000 offer False write 7 backup n 0 errors 0 -> OK
+== iPad: installed
+   ipad 1: report-1
+   ipad 1: report-manual
+   ipad 1: report-back
+   card battle (ipad): fab ['tcFab', 'oshiFab', 'cbFab', 'figFab'] row True dock True column False 2x2 False icon [73] clear-of-kise True (view [375, 647] kise [259, 90, 359, 136] fabs [[4, 461, 96, 557], [96, 461, 188, 557], [188, 461, 279, 557], [279, 461, 371, 557]]) room-api {'ok': True, 'state': 'idle', 'alive': 0} bad-room room open True start {'hand': 7, 'op': 7, 'deck': 16, 'turn': 1, 'turns': 5} played {'set': 4, 'eff': 4} res lose wins [0, 3] discard 9 early 4 tokens None closed True coin 2->2 gifts 1 -> OK
+   card battle settings: sets {'bgm': True, 'se': True, 'fx': False, 'as': True} bgm {'on': False, 'want': True, 'gone': True, 'len': 80.53, 'ctx': 'running'} fire ['cbfire 5.6s', 'cbfire 4.3s'] gear bgm,se fx-button False board ['cb_board.webp', False] err None -> OK
+   card battle toy: locked True badge True points 8500 ask-buttons go,no opened-before-unlock False after-cancel {'ov': False, 'cb': False} unlocked [True] badge-after False err None -> OK
+   care recorder (ipad): have True ok True/True frames 16 drawn 8 same 6 hidden 2 forced 2 different 0 (compared 14) ref-diff 0 filled 0.521 reads [2, 0.375, 32] names 77 -> OK
+   care recorder 2 (ipad): have True ok True stat {'frames': 7, 'drawn': 4, 'same': 3, 'bad': 0} compared 7 lower {'frames': 3, 'drawn': 2} notes [] -> OK
+   audio quiet (ipad): before fx:running tc:None(off) cb:suspended(off) / resign fx:suspended tc:None(off) cb:suspended(off) / interruption fx:suspended tc:None(off) cb:suspended(off) / active fx:running tc:None(off) cb:suspended(off) -> OK
+   audio tap (ipad): tap True g0 1 g1 0 gs 0 g3 1 / r0 0.14177 (404ms) r1 0 r3 0.14129 -> OK
+   numpad (ipad): field True n 5 shown True target same value 7 closed True / try record removed True bets 1->1 -> OK
+   w5 notify time (ipad): opts 11 first 15 select 309x35 time 115x44 set 17:05 saved {'t': '17:05'} back {'m': 15} in-card True -> OK
+   w5 edit in page (ipad): banner 単勝5連勝の①レース目を入力中 input-in-page True judge-hidden True back {'ed': True, 'col': True, 'body': True, 'form': True, 'f0': 795, 'f1': 795, 'edit': 'null', 'diff': []} -> OK
+   fab hide (ipad): 0:visible/1 1:hidden/0(no tap) 2:hidden/0(no tap) 3:visible/1 4:hidden/0(no tap) 5:visible/1 6:hidden/0(no tap) 7:visible/1 -> OK
+   pt note (ipad): note open True z 72 secs 3 buys 7 roulette none closed True / rv [142, 120, 248, 136] dock True plan [140, 84, 252, 129] kise [259, 90, 359, 136] label [261, 120, 357, 136] line True pk 0.947 -> OK
+   help (ipad): judge 9/9 plan 5/5 drop 8 rows w5 7/7 / ! [245, 303, 279, 337] btn [33, 299, 237, 341] closed True -> OK
+   fab marks (ipad): pill テンゲルデータ groups ['壁紙パック/10', 'ポイント壁紙カスタム/17', '帯/3'] tokens 5 (font 15.7 size [26, 26] corner True in True) bell 🔔 -> open None -> after None plan top 0 soon True bar [['true', 'false'], ['false', 'true'], ['true', 'false']] tickets 15/15 (corner True in True) front [] z cbFab:3 figFab:4 oshiFab:2 tcFab:1 -> OK
+== build wide (.pad added) Debug simulator: exit 0 (36s)
+   wide app: UIDeviceFamily=1,2,
+== iPad wide: installed
+   ipadwide 4: report-4
+   wide: web 390x844 dpr 2 framed True host 834 web@(222,183) 390x844 ksk 1.0000 errors 0 -> OK
+== room (iPhone hosts 1179, iPad joins): 270s
+   room: host connected True res lose wins [0, 3] discard 6 early 3 alive 9 evs ['state:connecting', 'state:connected', 'data×5'] / guest connected True res win wins [3, 0] alive 9 gone - evs ['state:connecting', 'state:connected', 'data×15'] errors 0 -> OK
+   friend: 1s iphone reg True あいぱっど 2605ms off True/True / ipad reg True あいふぉん 2610ms off True/True keys at,fid,fig,name,oshi,quest,rec,streak,v errors 0 -> OK
+   server: 65s iphone on True code True got True auto False(8804ms) linked True(9720ms) pub 1 quit True / ipad on True sent True(2 tries 6143ms) linked True(18221ms) pub 1 quit True snap at,fid,fig,name,oshi,quest,rec,streak,v errors 0 -> OK
+== done

@@ -1,0 +1,41 @@
+{
+ "phase": 7,
+ "device": "ipad",
+ "host": false,
+ "room": "1179",
+ "evs": [
+  "state:connecting",
+  "state:connected",
+  "data×15"
+ ],
+ "api": "object",
+ "toy": [
+  true
+ ],
+ "open": true,
+ "go": true,
+ "shown": "1179",
+ "connected": true,
+ "screen": "game",
+ "kind": "guest",
+ "auto": {
+  "clicks": 3,
+  "kinds": {
+   "set": 3
+  },
+  "ended": true,
+  "ms": 7322
+ },
+ "res": "win",
+ "wins": [
+  3,
+  0
+ ],
+ "discard": 6,
+ "early": 3,
+ "gift": "1連勝中！",
+ "gone": "",
+ "alive": 9,
+ "errors": [],
+ "at": "2026-12-06T15:04:32.800Z"
+}
