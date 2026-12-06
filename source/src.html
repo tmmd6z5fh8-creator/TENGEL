@@ -56,12 +56,17 @@ header.top{position:sticky;top:var(--sat,0px);z-index:20;background:var(--night)
 .tabs-top{display:none;gap:4px}
 .tabs-top button,.tabbar button{border:0;background:none;cursor:pointer}
 .tabs-top button{color:var(--night-ink);opacity:.7;padding:6px 14px;border-radius:8px;font-weight:700}
-.tabs-top button[aria-selected="true"]{opacity:1;background:rgba(243,240,230,.12);box-shadow:inset 0 -2px 0 var(--lamp)}
+.tabs-top button[aria-selected="true"]{opacity:1;background:var(--lamp);color:var(--night);box-shadow:none}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:var(--sab,0px)}
-.tabbar button{padding:9px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);font-weight:700}
+.tabbar button{padding:6px 2px 5px;margin:4px 3px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);font-weight:700;position:relative}
 .tabbar button svg{width:22px;height:22px}
-.tabbar button[aria-selected="true"]{color:var(--ink)}
-.tabbar button[aria-selected="true"] svg{color:var(--primary)}
+/* 第4.269版（まさちゃん 12/06 15:12「判定とか単勝5連勝とか、選んでいるページがどこなのか分かりにくいから、分かりやすくして！」）：
+   選んで いる ページの タブは 紺の 丸い 札（白い 字）＋ 上の ふちに 金の 線。着せ替えの ときも 札の ふちと 上の 線で 分かる（色は 着せ替えの 色） */
+.tabbar button[aria-selected="true"]{background:var(--primary);color:var(--primary-ink)}
+.tabbar button[aria-selected="true"] svg{color:var(--primary-ink)}
+.tabbar button[aria-selected="true"]::before{content:"";position:absolute;top:-5px;left:24%;right:24%;height:3px;border-radius:0 0 3px 3px;background:var(--lamp)}
+html[data-ks] .tabbar button[aria-selected="true"]{box-shadow:inset 0 0 0 2px var(--ks-tabOnInk)}
+html[data-ks] .tabbar button[aria-selected="true"]::before{background:var(--ks-tabOnInk)}
 @media (min-width:900px){.tabs-top{display:flex}.tabbar{display:none}}
 
 main{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:16px 96px}
@@ -2188,10 +2193,13 @@ function ocrAsk(ck, cost) {
 }
 // 別の レースを 読んだ か（R・年つきの 日付・開催場が いまの 入力と ちがう。入力例は いつも 別）
 //   いまの 入力に R が ない（R の 写って いない 画像を 先に 読んだ）ときは R では 見ない（あとの 画像の 見出しで R が はじめて 入る ＝ 同じ レース）
+//   第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」）：画像に R が 読めなかった ときも、
+//   発走時刻・距離が いまの 入力と ちがえば 別の レース（同じ 日・同じ 開催場の 前の レースの R〈1R など〉を のこさない →「読めなかった：R」で 手で 入れて もらう）
 function ocrNewRace(d) {
-  const f = st.form, v = x => String(x || '').normalize('NFKC').replace(/\s/g, '').replace(/(競馬場|競馬)$/, '');
+  const f = st.form, v = x => String(x || '').normalize('NFKC').replace(/\s/g, '').replace(/(競馬場|競馬)$/, ''), hm = x => String(x || '').padStart(5, '0');
   if (f.example) return true;
-  return (d.r != null && +d.r > 0 && +f.r > 0 && +d.r !== +f.r) || (!!d.date && !!f.date && d.date !== f.date) || (!!v(d.venue) && !!v(f.venue) && v(d.venue) !== v(f.venue));
+  return (d.r != null && +d.r > 0 && +f.r > 0 && +d.r !== +f.r) || (!!d.date && !!f.date && d.date !== f.date) || (!!v(d.venue) && !!v(f.venue) && v(d.venue) !== v(f.venue))
+    || (d.r == null && !!d.start && !!f.start && hm(d.start) !== hm(f.start)) || (d.r == null && +d.dist > 0 && +f.dist > 0 && +d.dist !== +f.dist);
 }
 // 読み取った中身を、いまの入力に重ねた形にする（まだ入力欄には入れない）。got＝読めた項目・miss＝読めなかった項目
 function ocrPick(d) {

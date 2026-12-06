@@ -924,15 +924,27 @@ if (window.__NATIVE) (function () {
     var pick = imgs.map(function (b, i) { var x = docs[i] || {}; return !!b && ((needH && x.head) || (needT && x.tri > 0) || (needN && x.horses >= 4)); });
     if (!pick.some(Boolean)) pick = imgs.map(function (b) { return !!b; });
     var B = log.fix.band = { want: want.slice(), imgs: 0, calls: 0, add: 0, got: [] }, add = all.slice(), i = 0;
+    // 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう」）：R は 読み直した 字 だけでも 見る（rb）。
+    //   lineAdd は もとの 字と 重なる 字を 足さない ので、もとの 見出しを 読みまちがえて いた（「…5110R」「1OR」）とき、読み直しで 正しく 読めても 使えなかった。
+    //   使う のは 切りかえの 並び（「1R 2R …」）で ない 行・読み直した 所の はしで 切れて いない 行・もとの 画像の 同じ 高さに 切りかえの 並びが ない 行 だけ
+    var wantR = want.indexOf('r') >= 0 && !!O.rSpots, rb = [];
     var next = function () {
       if (i >= imgs.length) return Promise.resolve();
       var k = i++, j = 0; if (!pick[k]) return next();
       B.imgs++;
+      var tabs0 = wantR ? O.rSpots(all[k]).tabs : [];
       var one = function () {
         if (j >= BANDS.length) return next();
         var b = BANDS[j++]; B.calls++;
         return readCrop(imgs[k], [0, b[0], 1, b[1] - b[0]], { scale: 1.5 }).then(function (ls) {
-          if (ls && ls.length) { var m = O.lineAdd(add[k], ls); B.add += m.added; add[k] = m; }
+          if (ls && ls.length) {
+            if (wantR) O.rSpots(ls).heads.forEach(function (h) {
+              var cut = h.yc - h.h < b[0] + 0.004 || h.yc + h.h > b[1] - 0.004;
+              var tab = tabs0.concat(O.rSpots(ls).tabs).some(function (t) { return Math.abs(t.yc - h.yc) <= Math.max(t.h, h.h); });
+              if (!cut && !tab) rb.push(h.r);
+            });
+            var m = O.lineAdd(add[k], ls); B.add += m.added; add[k] = m;
+          }
           return one();
         });
       };
@@ -940,6 +952,10 @@ if (window.__NATIVE) (function () {
     };
     var hasS = function (x) { return !!x && x.odds != null; }, hasV = function (x) { return x != null; };
     return next().then(function () {
+      if (wantR && d.r == null && rb.length) {
+        var u = rb.filter(function (v, x) { return rb.indexOf(v) === x; });
+        if (u.length === 1) { d.r = u[0]; B.got.push('r'); B.rb = u[0]; } else B.rb = u;
+      }
       if (!B.add) return d;
       add.imgs = imgs;
       var d2 = O.parse(add);
@@ -957,11 +973,71 @@ if (window.__NATIVE) (function () {
             }
             return;
           }
+          if (key === 'r') return;      // 第4.269版：R は 読み直した 字 だけで 見た rb（上）だけ（足した 字 まじりの 行の R は 使わない：切れた 切りかえの 札の「1R」に しない）
           var has = /^s/.test(key) ? hasS : hasV;
           if (!has(d[key]) && has(d3[key])) { d[key] = d3[key]; B.got.push(key); }
         });
         return d;
       });
+    }).catch(function () { return d; });
+  }
+  // 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」）：
+  //   見出しの R が どうしても 読めない ときは、レースの 切りかえの 並び（「1R 2R … 12R」：中央の 出馬表・オッズの 画面の 上）で 選んで いる 札を 色で 見る。
+  //   札の 字の まわり（字を 少し 広げた 四角）の 明るさ → 並びの 中で 1つ だけ 明るさが ちがう（暗い・色が ちがう）札が 選んで いる レース（ほかの 札は そろって いる こと）。
+  //   字が 読めなかった 札は、並びの 1つ ぬけ（「9R」「11R」の あいだ）の 所を 見る。ちがう 札が 0こ・2こ 以上・画像で ちがう R → 決めない（手で 入れて もらう）
+  //   log.fix.tab＝{ rows：見た 並び, tabs：見た 札, pick：決めた R, why：決めなかった わけ, v：札の 明るさ }
+  function tabPick(P, row) {
+    var at = function (x, y) {      // (x, y)（0〜1）の まわり 3×3 の 明るさ
+      var cx = Math.round(x * P.W), cy = Math.round(y * P.H), s = 0, n = 0;
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        var X = cx + a, Y = cy + b; if (X < 0 || X >= P.w || Y < P.y0 || Y >= P.y0 + P.h) continue;
+        var i4 = ((Y - P.y0) * P.w + X) * 4; s += lum([P.d[i4], P.d[i4 + 1], P.d[i4 + 2]]); n++;
+      }
+      return n ? s / n : null;
+    };
+    var bg = function (x, xe) {      // 字の まわり（字の はばの 4分の1・高さの 0.7倍 まで 広げた 四角：札の 中）の 7×5 の 所の 明るさの まん中（字の 色は 少ない ので 札の 色に なる）
+      var w = Math.max(xe - x, 0.01), x0 = x - 0.25 * w, x1 = xe + 0.25 * w, y0 = row.yc - 0.7 * row.h, y1 = row.yc + 0.7 * row.h, v = [];
+      for (var i = 0; i < 7; i++) for (var j = 0; j < 5; j++) { var z = at(x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * j / 4); if (z != null) v.push(z); }
+      v.sort(function (a, b) { return a - b; });
+      return v.length >= 12 ? v[Math.floor(v.length / 2)] : null;
+    };
+    var ts = row.tabs.map(function (t) { return { r: t.r, x: t.x, xe: t.xe, v: bg(t.x, t.xe) }; }).filter(function (t) { return t.v != null; });
+    var nums = ts.map(function (t) { return t.r; });
+    for (var i = 0; i + 1 < row.tabs.length; i++) {
+      var A = row.tabs[i], Z = row.tabs[i + 1];
+      if (Z.r !== A.r + 2 || nums.indexOf(A.r + 1) >= 0) continue;
+      var wv = ((A.xe - A.x) + (Z.xe - Z.x)) / 2, cx = ((A.x + A.xe) / 2 + (Z.x + Z.xe) / 2) / 2, v = bg(cx - wv / 2, cx + wv / 2);
+      if (v != null) ts.push({ r: A.r + 1, x: cx - wv / 2, xe: cx + wv / 2, v: v, gap: true });
+    }
+    if (ts.length < 3) return { why: 'few', v: ts.map(function (t) { return Math.round(t.v); }) };
+    var vs = ts.map(function (t) { return t.v; }).sort(function (a, b) { return a - b; }), med = vs[Math.floor(vs.length / 2)];
+    var out = ts.filter(function (t) { return Math.abs(t.v - med) > 70; }), ins = ts.filter(function (t) { return Math.abs(t.v - med) <= 70; });
+    var vv = ts.map(function (t) { return [t.r, Math.round(t.v)]; });
+    if (out.length !== 1 || ins.length < 2) return { why: out.length ? 'many' : 'flat', v: vv };
+    if (ins.some(function (t) { return Math.abs(t.v - med) > 40; })) return { why: 'uneven', v: vv };
+    return { r: out[0].r, gap: !!out[0].gap, v: vv };
+  }
+  function tabFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [];
+    if (d.r != null || !O || !O.rSpots || !imgs.length) return Promise.resolve(d);
+    var T = log.fix.tab = { rows: 0, tabs: 0, pick: null, why: '', v: [] }, jobs = [];
+    all.forEach(function (lines, i) { if (imgs[i]) O.rSpots(lines).tabs.forEach(function (row) { if (row.tabs.length >= 2) jobs.push({ i: i, row: row }); }); });
+    if (!jobs.length) { T.why = 'none'; return Promise.resolve(d); }
+    var picks = [], k = 0;
+    var next = function () {
+      if (k >= jobs.length) return Promise.resolve();
+      var jb = jobs[k++], row = jb.row; T.rows++; T.tabs += row.tabs.length;
+      return pixels(imgs[jb.i], Math.max(0, row.yc - 2.5 * row.h), Math.min(1, row.yc + 2.5 * row.h)).then(function (P) {
+        var p = P ? tabPick(P, row) : { why: 'px' };
+        T.v.push(p.v || p.why);
+        if (p.r) picks.push(p.r); else if (p.why) T.why = T.why || p.why;
+        return next();
+      });
+    };
+    return next().then(function () {
+      var u = picks.filter(function (v, x) { return picks.indexOf(v) === x; });
+      if (u.length === 1) { d.r = u[0]; T.pick = u[0]; T.why = ''; } else if (u.length > 1) T.why = 'mix';
+      return d;
     }).catch(function () { return d; });
   }
   function fixMiss(all, d, log) {
@@ -1000,6 +1076,7 @@ if (window.__NATIVE) (function () {
       return next();
     });
     p = p.then(function (d0) { return bandFix(all, d0, log); });      // 第4.256版：まだ 欠けて いる 判定の 項目
+    p = p.then(function (d0) { return tabFix(all, d0, log); });       // 第4.269版：まだ R が ない ときは 切りかえの 並びで 選んで いる 札
     return p;
   }
   // 第4.228版：単勝の 表で 馬番 だけ 読めなかった 行（細い「11」を Vision が 読まない ことが ある）は、その 所を 切り取り 大きく して 読み直す。

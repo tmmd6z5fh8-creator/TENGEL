@@ -77,6 +77,7 @@ CSS = '''<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,
 .n .k1{background:#fff;color:#111}.n .bx.k1{box-shadow:inset 0 0 0 1px #111}.n .k2{background:#222}.n .k3{background:#e53935}.n .k4{background:#2f6fe0}.n .k5{background:#fdd835}.n .k6{background:#43a047}.n .k7{background:#f39230}.n .k8{background:#ea67c8}
 .n .more{margin:22px auto;width:244px;border:2px solid #1d4c97;border-radius:22px;color:#1d4c97;text-align:center;font-weight:700;font-size:15px;padding:8px 0}
 .n .ft{display:grid;grid-template-columns:repeat(5,1fr);border-top:3px solid #1d4c97;padding:8px 0 30px;font-size:12px;color:#777;text-align:center}.n .ft span:first-child{color:#1d4c97;font-weight:700}.n .gap{height:40px;background:#f2f2f2}
+.o .rt{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:4px 4px}.o .rt span{border:1px solid #ccc;background:linear-gradient(#fafafa,#e8e8e8);text-align:center;font-size:20px;padding:9px 0}.o .rt span.on{background:linear-gradient(#a3aaa5,#202a22);color:#fff;border-color:#888}.o .w5l{font-style:italic;font-weight:900;font-size:17px;color:#2a8a2a;letter-spacing:-1px;margin-right:4px;font-family:Arial,sans-serif}.o .w5l em{font-style:italic;color:#5b2d8e;font-size:24px}.o .rn.w b,.o .rn.w span{font-size:21px;font-weight:700}.o .kinds{display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;padding:6px 4px}.o .kinds span{border:1px solid #ccc;background:linear-gradient(#fafafa,#e8e8e8);text-align:center;font-weight:700;font-size:16px;padding:9px 0}.o .kinds span.on{background:linear-gradient(#a3aaa5,#202a22);color:#fff}.o .kinds.b{grid-template-columns:1fr 1fr 1fr 1fr}
 </style>'''
 
 
@@ -126,17 +127,17 @@ def page_f():
 # 第4.241版（まさちゃん 11/28 21:58「一枚目の日付が翌日になってても、締め切り済みレースに登録されちゃう」）：i_card＝あすの レース（2つ目の 日の 開催場が 選ばれて いる・
 #   見出し「2026年11月29日(日曜) 5回東京8日」・朝の 発走 9:55・上の 時計は 夜の 21:55）。day＝選ばれて いる 日（0＝11/28・1＝11/29）・kd＝見出し・clock＝上の 時計・wx＝天候と 馬場の 行
 def page_g(venue='京都', r=12, band='3歳以上 2勝クラス', cond='(混合)(特指) 定量', course='コース 1200m 芝・右 発走16:15', prize='本賞金(万円):1190、480、300、180、119',
-           day=0, kd=None, clock='15:34', wx='天候:晴 芝:良'):
+           day=0, kd=None, clock='15:34', wx='天候:晴 芝:良', rn=None, cls='g'):
     btn = lambda vs, on: '<div class="vs">' + ''.join(f'<span class="{"on" if v == on else ""}">{v}</span>' for v in vs) + '</div>'
     tabs = ''.join(f'<span class="{"on" if k == r else ""}">{k}R</span>' for k in range(1, 13))
     hs = [(1, 1, 'サンライズゴールド', '38.7 (15番人気)', '牝4 / 鹿 434kg(0)', '(2,2,3,8)', 'テンゲル太郎(56.0) 星野一郎(栗東)'),
           (1, 2, 'テンゲルクイーン', '2.6 (1番人気)', '牡3 / 鹿 534kg(-2)', '(2,1,1,4)', '月夜次郎(57.0) 花田三郎(栗東)')]
     rows = ''.join(f'<div class="row"><div>{w}</div><div>{n}</div><div><span class="nm">{nm}</span><span class="od">{od}</span><br>{sx}<br>{rc}<br>{jk}</div></div>' for w, n, nm, od, sx, rc, jk in hs)
     kd = kd or f'2026年11月28日(土曜) 5回{venue}7日'
-    return f'<div class="g"><div class="sb"><span>{clock}</span><i>4G</i></div><div class="top"><span>←</span><span>出馬表</span></div>' \
+    return f'<div class="g {cls}"><div class="sb"><span>{clock}</span><i>4G</i></div><div class="top"><span>←</span><span>出馬表</span></div>' \
            f'<div class="day">11月28日(土曜)</div>{btn(["東京", "京都"], venue if day == 0 else None)}<div class="day">11月29日(日曜)</div>{btn(["東京", "京都"], venue if day == 1 else None)}' \
            f'<div class="day">11月30日(月曜)</div>{btn(["東京"], None)}<div class="lk">開催選択へ レース選択へ</div><div class="rt">{tabs}</div>' \
-           f'<div class="kd">{kd}</div><div class="rn"><b>{r}R</b><span>{band}</span></div>' \
+           f'<div class="kd">{kd}</div>' + (rn or f'<div class="rn"><b>{r}R</b><span>{band}</span></div>') + \
            f'<div class="cd">{cond}<br>{course}<br>{wx}<br>{prize}</div><div class="bt"><span>オッズ</span><span>詳細出馬表</span></div>' \
            f'<div class="row h"><div>枠</div><div>馬番</div><div>馬名 / 単勝オッズ(人気)<br>性齢 / 毛色 / 馬体重<br>戦績(1着, 2着, 3着, 4着以下)<br>騎手名(負担重量) / 調教師名</div></div>{rows}' \
            f'<div class="nv"><span>ホーム</span><span>調教・レース</span><span>馬券購入</span><span>レースライブ</span><span>アプリ設定</span></div></div>'
@@ -229,6 +230,25 @@ def page_n_tri(trio=False):
            f'<div class="more">三連単オッズ詳細へ</div><div class="gap"></div>{SPAT_FT}</div>'
 
 
+# 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」：中央の 出馬表・オッズの 画面で 10R が 1R に なった）：その 形の 架空の 画面
+#   （レース名・馬の 名前は 架空。開催場は ほかの 見本と 同じ 東京）
+#   o_win＝出馬表：1R〜12R の 切りかえ（10R が 暗い 札）・見出し「（斜めの ロゴ）① 10R テンゲルステークス」
+#   o_odds＝オッズ：上に 7R〜12R の 切りかえ（10R が 暗い 札）・券種の 札・見出し「5回東京8日 10R　14:38現在オッズ」／o_odds_x＝見出しに R が ない（切りかえの 札 だけ）
+def page_q(hdr_r=True):
+    hs = sorted(HORSES, key=lambda x: x[2])
+    rows = ''.join(f'<div class="row"><div>{i + 1}</div><div>{n}</div><div class="nm">{nm}</div><div class="{"red" if t < 10 else ""}">{t}</div><div>{f.replace("-", " - ")}</div></div>' for i, (n, nm, t, f) in enumerate(hs))
+    rt = ''.join(f'<span class="{"on" if k == 10 else ""}">{k}R</span>' for k in range(7, 13))
+    k1 = ''.join(f'<span class="{"on" if k == 0 else ""}">{t}</span>' for k, t in enumerate(['単勝・複勝', '枠連', '馬連']))
+    k2 = ''.join(f'<span>{t}</span>' for t in ['ワイド', '馬単', '3連複', '3連単'])
+    head = '5回東京8日 10R　14:38現在オッズ' if hdr_r else '5回東京8日　14:38現在オッズ'
+    return f'<div class="j o"><div class="sb"><span>14:40</span><i>5G</i></div><div class="top"><span>←</span><span>オッズ</span></div><div class="rt">{rt}</div>' \
+           f'<div class="kinds">{k1}</div><div class="kinds b">{k2}</div>' \
+           f'<div class="kd"><small>2026年11月29日(日曜)</small><b>{head}</b></div><div class="rn"><b>テンゲルステークス</b><span>出馬表</span></div>' \
+           f'<div class="buy"><span>買い方</span><span>人気順</span><b>移動</b></div>' \
+           f'<div class="row h"><div>人気</div><div>馬番</div><div>馬名</div><div>単勝</div><div>複勝(3着払い)</div></div>{rows}' \
+           f'<div class="nv"><span>ホーム</span><span>調教・レース</span><span>馬券購入</span><span>レースライブ</span><span>アプリ設定</span></div></div>'
+
+
 PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan': page_c(), 'd_sanrentan_arrow': page_c(arrow=True, rank=False), 'e_soon': page_e(), 'f_tabs': page_f(),
          'g_card': page_g(), 'g_card_t': page_g('東京', 12, '3歳以上 1勝クラス', '(混合)[指定] 定量', 'コース 2400m 芝・左 発走16:01', '本賞金(万円):820、330、210、120、82'),
          'h_card': page_g('京都', 11, 'テンゲルステークス', '3歳以上 オープン (混合)(特指) 別定', 'コース 1600m 芝・右 発走15:35', '本賞金(万円):2300、920、580、350、230'),
@@ -237,6 +257,10 @@ PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan':
          'j_odds': page_j(), 'j_odds_fin': page_j(clock='15:39', when='最終オッズ'), 'j_odds_a': page_j('android'), 'j_odds_pc': page_j('pc'),
          'k_card': page_g('東京', 7, '2歳 未勝利', '(混合)[指定] 馬齢', 'コース 1400m ダート・左 発走12:50', '本賞金(万円):560、220、140、84、56',
                           day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='11:02', wx='天候:晴 ダート:良'),
+         'o_win': page_g('東京', 10, '', '3歳以上 3勝クラス (混合)[指定] ハンデ', 'コース 1800m ダート・右 発走14:45', '本賞金(万円):1870、750、470、280、187',
+                         day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='14:39', wx='天候:曇 ダート:良', cls='o',
+                         rn='<div class="rn w"><span><span class="w5l">WIN<em>5</em></span><b>①</b></span><b>10R</b><span>テンゲルステークス</span></div>'),
+         'o_odds': page_q(), 'o_odds_x': page_q(False),
          'm_tri': page_m(), 'n_spat_top': page_n_top(), 'n_spat_tan': page_n_tan(), 'n_spat_tri': page_n_tri(), 'n_spat_trx': page_n_tri(trio=True)}
 VIEW = {'j_odds_a': (412, 915, 2.625), 'j_odds_pc': (1280, 800, 1)}      # 第4.247版：Android（412×915・2.625倍）・パソコン（1280×800・1倍）。ほかは iPhone（390×844・3倍）
 ONLY = sys.argv[2:]      # 第4.227版：作る 画面を しぼる（python3 make_mock.py <出力フォルダ> e_soon）。前の 画面の 見本は 作り直さない

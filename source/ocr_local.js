@@ -9,7 +9,10 @@
   // 全角→半角、記号のそろえ（ダッシュ・波線・丸数字）
   var CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱';
   function norm(s) {
-    s = String(s == null ? '' : s).normalize('NFKC');
+    // 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」）：
+    //   丸数字の すぐ あとに 数字（見出しの「…①10R」）→ 先に あいだを あける。NFKC で「①」が「1」に なる ので、あけないと「110R」に つながって R が 読めなかった
+    //   （下の 丸数字の 置きかえは NFKC の あとでは もう 丸数字が ない ため 働いて いなかった）
+    s = String(s == null ? '' : s).replace(/([①-⑳⓪⓵-⓾❶-➓])(?=\s*[0-9０-９])/g, '$1 ').normalize('NFKC');
     s = s.replace(/[①-⑱]/g, function (c) { return ' ' + (CIRCLED.indexOf(c) + 1) + ' '; });
     s = s.replace(/[‐‑‒–—―−－→⇒➡▶►＞>⟶⟹⇨➔➙➛➜➝➞➟➠➢➣➤⭢⇾⇢↠↣↦⟼▸▹▻⊳─━⎯⁃﹣]/g, '-').replace(/(\d)\s*[ー一]\s*(?=\d)/g, '$1-').replace(/(\d)\s*-(?:\s*-)+\s*(?=\d)/g, '$1-').replace(/[〜～~]/g, '~').replace(/[：]/g, ':').replace(/倍/g, ' ');
     return s.replace(/\s+/g, ' ').trim();
@@ -98,8 +101,9 @@
     //   第4.233版（まさちゃん 11/27 20:20「一枚目を送ってるのに二枚目になる理由を見つけて改善して！」＝11R の 画面が 9R に なった）：
     //   画面の 上の レースの 切りかえの 並び（「9R 10R 11R 12R」：1つの 行に ちがう R が 2つ 以上）は、どれが 選ばれて いるか 字では わからない
     //   （下線や 色 だけ）ので、R と レース名には 使わない。ほかの 行（見出し「11R 2026年11月27日(金)」など）の R を 使う。ほかに なければ null（手で 入れて もらう）
-    var rPat = [/第\s*(\d{1,2})\s*(?:競走|レース|R)/, /(?:^|[^\d.])(\d{1,2})\s*R(?![A-Za-z])/, /(?:^|[^\d.])(\d{1,2})\s*レース/];
-    var rtext = all.map(function (s) { return tabRow(s, rPat) ? '' : s; }).join('\n');
+    //   第4.269版：R の 読みまちがい（「1OR」・「…5110R」）を 直して から 見る（rFix）
+    var rPat = R_PAT;
+    var rtext = all.map(function (s) { s = rFix(s); return tabRow(s, rPat) ? '' : s; }).join('\n');
     for (var i = 0; i < rPat.length && H.r == null; i++) {
       var re = new RegExp(rPat[i].source, 'g');
       while ((m = re.exec(rtext))) { var r = +m[1]; if (r >= 1 && r <= 12) { H.r = r; break; } }
@@ -110,7 +114,7 @@
     //   ① 開催の 書き方「5回京都7日」「第8回大井競馬第3日」が あれば その 開催場（いちばん たしか）
     //   ② ない ときは 前の 形（R の 前の 短い 言葉）。リンクや ボタンの 言葉（選択・一覧・開催・「〜へ」）は 開催場に しない
     if ((m = /(?:^|[^\d])\d{1,2}\s*回\s*([一-龥]{2,3}?)(?:競馬場|競馬)?\s*(?:第\s*)?\d{1,2}\s*日/.exec(text)) && STOP.indexOf(m[1]) < 0) H.venue = m[1];
-    else if ((m = /([一-龥ぁ-んァ-ヶ]{2,5}?)(?:競馬場|競馬)?\s*(?:[^\s\d一-龥ぁ-んァ-ヶ]{1,2}\s*)?(?:第)?\s*\d{1,2}\s*(?:R(?![A-Za-z])|競走|レース)/.exec(text))) {
+    else if ((m = /([一-龥ぁ-んァ-ヶ]{2,5}?)(?:競馬場|競馬)?\s*(?:[^\s\d一-龥ぁ-んァ-ヶ]{1,2}\s*)?(?:第)?\s*\d{1,2}\s*(?:R(?![A-Za-z])|競走|レース)/.exec(rFix(text)))) {
       var v = m[1].replace(/^(第|ダート|ダ|芝)/, '');
       if (v.length >= 2 && STOP.indexOf(v) < 0 && !/(オッズ|人気|単勝|複勝|馬場|曜$|回$|日$|選択|一覧|開催|へ$)/.test(v)) H.venue = v;
     }
@@ -190,12 +194,15 @@
     var hdr = -1;
     for (var h = 0; h < rs.length && hdr < 0; h++) { var ht = rs[h].text; if (/馬\s*番|馬\s*名/.test(ht) || (/人気/.test(ht) && /オッズ|単勝/.test(ht))) hdr = h; }
     var lim = hdr >= 0 ? hdr : rs.length, ri = -1;
-    for (var k = 0; k < lim && ri < 0; k++) { if (!tabRow(rs[k].text, pats) && pats.some(function (p) { return new RegExp(p.source).test(rs[k].text); })) ri = k; }
+    var fx = rs.map(function (r) { return rFix(r.text); });      // 第4.269版：R の 読みまちがいを 直した 字
+    for (var k = 0; k < lim && ri < 0; k++) { if (!tabRow(fx[k], pats) && pats.some(function (p) { return new RegExp(p.source).test(fx[k]); })) ri = k; }
     var from = ri >= 0 ? ri : 0, to = ri >= 0 ? Math.min(lim, ri + 4) : lim;
     for (var j = from; j < to; j++) {
       var t = rs[j].text;
-      if (j === ri) t = t.replace(/第\s*\d{1,2}\s*(?:競走|レース|R)|\d{1,2}\s*R(?![A-Za-z])/g, ' ');      // R の 行は R を とった 残り
+      // R の 行は R を とった 残り。第4.269版：R の あとに 字が あれば あとの 字 だけ（「…5① 10R市川ステークス」→「市川ステークス」：前の ロゴの 字を 名前に 入れない）
+      if (j === ri) { t = fx[j]; var rm = /第\s*\d{1,2}\s*(?:競走|レース|R)|\d{1,2}\s*R(?![A-Za-z])/.exec(t); if (rm) { var aft = t.slice(rm.index + rm[0].length).trim(); t = aft ? aft.replace(/第\s*\d{1,2}\s*(?:競走|レース|R)|\d{1,2}\s*R(?![A-Za-z])/g, ' ') : t.slice(0, rm.index); } }
       t = t.replace(/\s+/g, ' ').trim();
+      t = t.replace(/\s*(?:詳細出馬表|出馬表|オッズ)$/, '').trim();      // 第4.269版：行の 右の ボタンの 字（オッズの 画面「テンゲルステークス［出馬表］」）は とる
       if (ri >= 0 && j <= ri + 2 && className(t)) return className(t);      // 第4.239版：R の 行か その 下 2行の クラス
       if (!t || /^\d/.test(t) || RN_NG.test(t) || BABA.indexOf(t) >= 0 || STOP.indexOf(t) >= 0) continue;
       var jp = (t.match(/[一-龥ぁ-んァ-ヶ]/g) || []).length;
@@ -209,6 +216,49 @@
     var seen = {}, k = 0, m;
     pats.forEach(function (p) { var re = new RegExp(p.source, 'g'); while ((m = re.exec(s))) { var v = +m[1]; if (v >= 1 && v <= 12 && !seen[v]) { seen[v] = 1; k++; } } });
     return k >= 2;
+  }
+  // ---- R の 読みまちがいの 直し（第4.269版：まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」）----
+  //   中央の 出馬表の 見出し「（ロゴ）① 10R ○○ステークス」・オッズの 見出し「5回○○2日 10R 14:38現在オッズ」で R が 読めなかった：
+  //   ① 丸数字（①）が NFKC で「1」に なり、すきま なしで 読めた とき「…5110R」に つながった（norm で あける・ここでは 丸数字が「1」と 読めた とき）
+  //   ② 端末の 文字認識（Vision）は「10R」の「0」を 英字の「O」に 読む ことが ある（GitHub の Mac：架空の 切りかえの 並びの「10R」→「1OR」）
+  //   → R が 読めない まま だと、入力に 前から 入って いた R（同じ 日・同じ 開催場：1R）が のこって いた（src.html の ocrNewRace でも 直した）
+  var R_PAT = [/第\s*(\d{1,2})\s*(?:競走|レース|R)/, /(?:^|[^\d.])(\d{1,2})\s*R(?![A-Za-z])/, /(?:^|[^\d.])(\d{1,2})\s*レース/];
+  function rFix(s) {
+    return String(s == null ? '' : s)
+      // ② 1〜12 に なる 2字（1・I・l・| ＋ 0・O・o／1・I・l・|／2）の あとに R：「1OR」「IOR」→「10R」・「1lR」→「11R」（前が 英数字の ときは しない）
+      .replace(/(^|[^A-Za-z0-9])([1Il|])([0Oo]|[1Il|]|2)\s*R(?![A-Za-z])/g, function (m0, a, b, c) { return a + '1' + (/[0Oo]/.test(c) ? '0' : c === '2' ? '2' : '1') + 'R'; })
+      // ① 英字の ロゴの あと・丸数字の 番号（1〜5）が すきま なしで R の 数に つながった（「…N5110R」→「…N51 10R」・「…NS110R」→「…NS1 10R」）
+      .replace(/([A-Za-z]{2,}\s*\d)([1-5])(1[0-2]|[1-9])\s*R(?![A-Za-z])/g, '$1$2 $3R')
+      .replace(/([A-Za-z]{3,})([1-5])(1[0-2])\s*R(?![A-Za-z])/g, '$1$2 $3R');
+  }
+  // R の 読める 所（第4.269版：pwa_shim.js の 読み直しで 使う）：画像の 行ごとに
+  //   tabs＝切りかえの 並び（ちがう R が 2つ 以上の 行）：[{ yc, h, tabs: [{ r, x, xe }] }]（R の 字の 左右：Vision の 行の 中の 字の 位置から 見当）
+  //   heads＝ほかの 行の R：[{ r, yc, h }]（行ごとに 最初の R）
+  function rSpots(lines) {
+    var tabs = [], heads = [];
+    rows(lines).forEach(function (row) {
+      var fx = rFix(row.text), m;
+      if (tabRow(fx, R_PAT)) {
+        var tb = [];
+        row.items.forEach(function (it) {
+          var t = rFix(it.text), len = Math.max(1, t.length), re = new RegExp(R_PAT[1].source, 'g');
+          while ((m = re.exec(t))) {
+            var v = +m[1]; if (!(v >= 1 && v <= 12)) continue;
+            var s0 = m.index + m[0].indexOf(m[1]), s1 = m.index + m[0].length;
+            tb.push({ r: v, x: it.x + it.w * s0 / len, xe: it.x + it.w * s1 / len });
+          }
+        });
+        tb.sort(function (a, b) { return a.x - b.x; });
+        if (tb.length) tabs.push({ yc: row.yc, h: row.h, tabs: tb });
+        return;
+      }
+      for (var i = 0; i < R_PAT.length; i++) {
+        var re2 = new RegExp(R_PAT[i].source, 'g'), hit = null;
+        while ((m = re2.exec(fx))) { var r = +m[1]; if (r >= 1 && r <= 12) { hit = r; break; } }
+        if (hit != null) { heads.push({ r: hit, yc: row.yc, h: row.h }); return; }
+      }
+    });
+    return { tabs: tabs, heads: heads };
   }
 
   // ---- iPhone の 上の 時計（第4.227版）：スクショの いちばん 上（画像の 上から 4.5% まで）の、英数字と 日付 だけの 字（「17:58」「17:58 5G 87」・iPad の「17:58 11月26日(水)」）の 時刻。
@@ -1001,7 +1051,7 @@
     return out.filter(Boolean).concat(add);
   }
   var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className,
-    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick };
+    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots };
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

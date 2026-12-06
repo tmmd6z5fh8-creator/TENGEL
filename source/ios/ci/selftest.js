@@ -727,6 +727,38 @@
       var t0 = Date.now(), d = await Promise.race([S.json('', { images: [top], mutate: noHead }), sleep(150000).then(function () { return { _timeout: true }; })]), re = d._re || {};
       return { r: d.r, dist: d.dist, n: d.n, baba: d.baba, surface: d.surface, venue: d.venue, cut: cut, re: re.fix || null, timeout: !!d._timeout, ms: Date.now() - t0 };
     });
+    // 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」：中央の 出馬表・オッズの 画面）：
+    //   架空の 画面（testdata/ocr/make_mock.py の o_win：1R〜12R の 切りかえ〈10R が 暗い 札〉と 見出し「（斜めの ロゴ）① 10R テンゲルステークス」／
+    //   o_odds：上に 7R〜12R の 切りかえ・見出し「5回東京8日 10R 14:38現在オッズ」／o_odds_x：見出しに R が ない）を 本物の Vision で 読む → どれも 10R。
+    //   o_win_noR：読めた 見出しから R の 字を わざと 消す（opt.mutate）→ 上・中・下の 読み直しの 字（rb）か 切りかえの 暗い 札（tab）で 10R。
+    //   raw＝見出しと 切りかえの 所で 本物の Vision が 読んだ 字（丸数字・「10R」の「0」を どう 読むか 見る）
+    await step(R, 'ocrwin', async function () {
+      var S = await window.claude.use('sample'), out = {}, at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000, Math.round(l.w * 1000) / 1000, Math.round(l.h * 1000) / 1000]; };
+      var file = async function (nm) { var res = await fetch('__selftest/' + nm + '.jpg', { cache: 'no-store' }); return res.ok ? new File([await res.blob()], nm + '.jpg', { type: 'image/jpeg' }) : null; };
+      var b64 = function (f) { return new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); }); };
+      var cutR = [];
+      var noR = function (all) {
+        all[0] = all[0].map(function (l) {
+          var t = String(l.text);
+          if (l.y > 0.47 && l.y < 0.6 && /[0-9IlO|]{1,2}\s*R(?![A-Za-z])/.test(t)) { cutR.push(t); var u = Object.assign({}, l); u.text = t.replace(/[0-9IlO|]{1,2}\s*R(?![A-Za-z])/g, ' '); return u; }
+          return l;
+        });
+      };
+      var jobs = [['o_win', null], ['o_odds', null], ['o_odds_x', null], ['o_win_noR', noR]];
+      for (var i = 0; i < jobs.length; i++) {
+        var nm = jobs[i][0], f = await file(nm.replace(/_noR$/, ''));
+        if (!f) { out[nm] = { skipped: true }; continue; }
+        var t0 = Date.now(), opt = { images: [f] }; if (jobs[i][1]) opt.mutate = jobs[i][1];
+        var d = await Promise.race([S.json('', opt), sleep(120000).then(function () { return { _timeout: true }; })]), re = d._re || {};
+        out[nm] = { r: d.r, rname: d.rname || null, venue: d.venue, date: d.date, dist: d.dist, start: d.start, horses: (d.horses || []).length, fix: re.fix || null, timeout: !!d._timeout, ms: Date.now() - t0 };
+        if (!jobs[i][1]) {
+          var raw = await TengelNative.readText(await b64(f));
+          out[nm].raw = (raw && raw.lines || []).filter(function (l) { return /[0-9IlO|]\s*R|R\s*[0-9]|[①-⑤]|[A-Za-z]{3}|ステークス|オッズ/.test(String(l.text)) && l.y < 0.62; }).map(at).slice(0, 24);
+        }
+      }
+      out.cut = cutR;
+      return out;
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     await step(R, 'bgm', async function () {

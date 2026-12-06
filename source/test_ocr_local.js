@@ -626,5 +626,42 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
   check(d0._nHead === 12 && d0._docs[0].head === true && d1._nHead === null && d1._docs[0].head === false && O.parse([load('n_spat_tan')])._nHead === null && dB.n === 12 && dB._nHead === 13,
     `_nHead（画面の「○頭」：単勝の 表の 馬の 数 ${O.parse([load('n_spat_tan')]).n}頭・取消を 引いた ${dB.n}頭 では ない ${dB._nHead}頭）・_docs の head（見出しが 読めた 画像）`);
 }
+// ---- 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」：中央の 出馬表・オッズの 画面）----
+//   原因：① 見出し「（ロゴ）① 10R ○○ステークス」の 丸数字が NFKC で「1」に なり、すきま なしで 読めると「…5110R」→ R なし
+//         ② Vision が「10R」の「0」を 英字の「O」に 読む（「1OR」）→ R なし → 入力に 前から 入って いた R（1R）が のこった
+{
+  console.log('■ 第4.269版：見出しの R（丸数字・「1OR」）・切りかえの 並び（rSpots）');
+  const one = (t, y) => [{ text: t, x: 0.03, y: y || 0.53, w: 0.7, h: 0.026 }];
+  const H = t => { const d = O.parse([one(t)]); return d.r + '|' + d.rname; };
+  const cases = [['WIN5① 10R 市川ステークス', '10|市川ステークス'], ['WIN5①10R 市川ステークス', '10|市川ステークス'], ['WIN5①10R市川ステークス', '10|市川ステークス'],
+    ['WIN5①1OR 市川ステークス', '10|市川ステークス'], ['WIN5① IOR 市川ステークス', '10|市川ステークス'], ['WIN5① lOR 市川ステークス', '10|市川ステークス'],
+    ['WIN5110R 市川ステークス', '10|市川ステークス'], ['WINS110R 市川ステークス', '10|市川ステークス'], ['WIN5②11R テンゲル特別', '11|テンゲル特別'],
+    ['WIN5③1lR テンゲルカップ', '11|テンゲルカップ'], ['WIN5④9R テンゲル賞', '9|テンゲル賞'], ['①10R', '10|null'], ['10R テンゲルステークス', '10|テンゲルステークス']];
+  const got = cases.map(c => [c[0], H(c[0])]), bad = got.filter((g, i) => g[1] !== cases[i][1]);
+  check(!bad.length, `見出し（丸数字・すきま なし・「0」→「O」・「1」→「I」「l」）→ R と レース名：${bad.length ? JSON.stringify(bad) : got.map(g => g[1]).join(' / ')}`);
+  check(O.norm('①10R') === '1 10R' && O.norm('①-②-③') === '1-2-3' && O.norm('⑩') === '10' && O.norm('①２.４') === '1 2.4',
+    `norm：丸数字の あとに 数字 → あける（「${O.norm('①10R')}」）・丸数字どうし／記号の あとは そのまま（「${O.norm('①-②-③')}」）`);
+  const FX = ['1OR', 'IOR', 'lOR', '|0R', '1lR', 'I1R', '12R', '10R', 'PRIOR', 'A1OR', '110R', '1OR3', 'IORX', '5回東京8日1OR'].map(t => O.rFix(t));
+  check(JSON.stringify(FX) === JSON.stringify(['10R', '10R', '10R', '10R', '11R', '11R', '12R', '10R', 'PRIOR', 'A1OR', '110R', '10R3', 'IORX', '5回東京8日10R']),
+    `rFix：「1OR」「IOR」→「10R」・「1lR」→「11R」・英数字の あと／R の あとに 英字は そのまま：${JSON.stringify(FX)}`);
+  // まちがえて 1R に しない：切りかえの 並び（「1OR」が まざって いても）・3けたの 数・英字の 単語
+  const tabs = [{ text: '1R', x: 0.03, y: 0.37, w: 0.06, h: 0.023 }, { text: '2R', x: 0.2, y: 0.37, w: 0.06, h: 0.023 }, { text: '3R', x: 0.37, y: 0.37, w: 0.06, h: 0.023 },
+    { text: '7R', x: 0.03, y: 0.42, w: 0.06, h: 0.023 }, { text: '9R', x: 0.37, y: 0.42, w: 0.06, h: 0.023 }, { text: '1OR', x: 0.54, y: 0.42, w: 0.08, h: 0.023 }, { text: '11R', x: 0.71, y: 0.42, w: 0.08, h: 0.023 }];
+  const dTab = O.parse([tabs.concat(one('WIN5① テンゲルステークス'))]), dTab2 = O.parse([tabs.concat(one('WIN5①1OR テンゲルステークス'))]);
+  check(dTab.r === null && dTab2.r === 10 && O.parse([one('110R テンゲル')]).r === null && O.parse([one('PRIOR 1ORX')]).r === null && O.parse([one('1OR3歳以上')]).r === 10,
+    `切りかえの 並び（「1R 2R 3R」「7R 9R 1OR 11R」）の R は 使わない → 見出しに R が ない とき null（1R に しない）・ある とき ${dTab2.r}R・「110R」「PRIOR 1ORX」も null（「1OR3歳以上」は 10R）`);
+  const sp = O.rSpots(tabs.concat(one('WIN5①1OR テンゲルステークス')));
+  check(sp.tabs.length === 2 && sp.tabs[1].tabs.map(t => t.r).join(',') === '7,9,10,11' && Math.abs(sp.tabs[1].tabs[2].x - 0.54) < 0.02 && sp.heads.length === 1 && sp.heads[0].r === 10,
+    `rSpots：切りかえの 並び 2行（2行目 ${sp.tabs[1] && sp.tabs[1].tabs.map(t => t.r).join(',')}：「1OR」も 10・字の 左 ${sp.tabs[1] && sp.tabs[1].tabs[2] && sp.tabs[1].tabs[2].x.toFixed(3)}）・見出しの R ${JSON.stringify(sp.heads.map(h => h.r))}`);
+  // 架空の 画面（make_mock.py の o_win・o_odds・o_odds_x：字は DOM の 位置）
+  const W1 = O.parse([load('o_win')]), Q1 = O.parse([load('o_odds')]), X1 = O.parse([load('o_odds_x')]);
+  check(W1.r === 10 && W1.rname === 'テンゲルステークス' && W1.venue === '東京' && W1.dist === 1800 && W1.start === '14:45' && W1.baba === '良' && Q1.r === 10 && Q1.rname === 'テンゲルステークス' && Q1.horses.length === 12
+    && X1.r === null && X1.rname === 'テンゲルステークス',
+    `架空の 出馬表 o_win：${W1.venue}${W1.r}R ${W1.rname} ${W1.dist}m 発走${W1.start}・オッズ o_odds：${Q1.r}R ${Q1.rname}（右の［出馬表］は とる）・o_odds_x（見出しに R なし）：${X1.r}（ここでは 決めない：切りかえの 札の 色は pwa_shim.js）`);
+  // 見出しの 行を 1つに まとめて 読んだ（Vision：ロゴ・丸数字・R・名前が すきま なし）
+  const wl = load('o_win'), hy = wl.find(l => l.text === '10R').y, rest = wl.filter(l => Math.abs(l.y - hy) > 0.02);
+  const W2 = O.parse([rest.concat([{ text: 'WIN5①10Rテンゲルステークス', x: 0.03, y: hy, w: 0.8, h: 0.026 }])]), W3 = O.parse([rest.concat([{ text: 'WIN5① 1OR テンゲルステークス', x: 0.03, y: hy, w: 0.8, h: 0.026 }])]);
+  check(W2.r === 10 && W2.rname === 'テンゲルステークス' && W3.r === 10 && W3.rname === 'テンゲルステークス', `o_win の 見出しが「WIN5①10Rテンゲルステークス」「WIN5① 1OR テンゲルステークス」→ ${W2.r}R ${W2.rname}・${W3.r}R ${W3.rname}`);
+}
 console.log('FAILS', fails.length, fails);
 process.exit(fails.length ? 1 : 0);
