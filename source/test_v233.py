@@ -110,9 +110,9 @@ try:
         rows1 = {r['z']: r for r in (pos[0]['rows'] if pos else [])}; rows2 = {r['z']: r for r in (pos[1]['rows'] if len(pos) > 1 else [])}
         check(len(c1['lines']) == 1 and L1['t'] == '馬単①' and L1['z'].startswith('第1 中穴→人気') and L1['open'] and L1['n'] == '9点' and [x['lab'] for x in pos] == ['1着', '2着'],
               f'③＋馬単 → 馬単①（第1 中穴→人気）：開いて いる・1着／2着・9点（{L1.get("z")}・{L1.get("n")}）')
-        check(list(rows1) == ['人気', '中穴', '大穴', '超大穴', '対象外'] and rows1['中穴']['rec'] and not rows1['人気']['rec'] and rows1['中穴']['nos'] == [7, 4, 1] and sorted(rows1['中穴']['on']) == [1, 4, 7]
-              and not rows1['人気']['on'] and not rows1['大穴']['on'] and rows1['対象外']['nos'] == [12, 14] and rows2['人気']['rec'] and sorted(rows2['人気']['on']) == [2, 6, 10] and not rows2['中穴']['on'],
-              '③着ごとに 全部の ゾーンの 段（人気・中穴・大穴・超大穴・対象外）：推奨の 段（1着 中穴・2着 人気）は 色つきで ぜんぶ 選ばれて いる・ほかは 選ばれて いない')
+        check(list(rows1) == ['人気', '中穴', '大穴', '超大穴', '超超大穴'] and rows1['中穴']['rec'] and not rows1['人気']['rec'] and rows1['中穴']['nos'] == [7, 4, 1] and sorted(rows1['中穴']['on']) == [1, 4, 7]
+              and not rows1['人気']['on'] and not rows1['大穴']['on'] and sorted(rows1['超超大穴']['nos']) == [12, 14] and rows2['人気']['rec'] and sorted(rows2['人気']['on']) == [2, 6, 10] and not rows2['中穴']['on'],
+              '③着ごとに 全部の ゾーンの 段（人気・中穴・大穴・超大穴・超超大穴〈第4.270版：13〜14番人気＝前の 対象外〉）：推奨の 段（1着 中穴・2着 人気）は 色つきで ぜんぶ 選ばれて いる・ほかは 選ばれて いない')
         check(pos and pos[0]['note'] == '推奨 中穴' and pos[1]['note'] == '推奨 人気' and L1['tpl'] == [['第1 中穴→人気', 'true'], ['第2 人気→大穴', 'false']] and L1['sum'] == '1着 1・4・7　2着 2・6・10',
               f'③着の 見出しに「推奨 中穴」・推奨を えらぶ ボタン（第1 が おされて いる）・まとめの 行「1着 1・4・7　2着 2・6・10」（{L1.get("sum")}）')
         check(L1['pct'] == '' and not c1['reserveOff'], f'③ テンゲルデータの ときは「選んだ馬で ○%」を 出さない（第4.249版：テンゲルデータは 文字だけ・自分の マザーデータは test_v249：{L1.get("pct")!r}）・予約が 押せる')

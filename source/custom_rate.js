@@ -8,7 +8,7 @@
   else root.TengelCustomRate = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var ZR = { '人気': [1, 2, 3], '中穴': [4, 5, 6], '大穴': [7, 8, 9], '超大穴': [10, 11, 12] };
+  var ZR = { '人気': [1, 2, 3], '中穴': [4, 5, 6], '大穴': [7, 8, 9], '超大穴': [10, 11, 12], '超超大穴': [13, 14, 15], '超超超大穴': [16, 17, 18] };      // 第4.270版：超超大穴・超超超大穴
   // ゾーンの 名前（「大穴／超大穴」の ように 2つ つながって いても よい）→ 人気順位の 一覧
   function zoneRanks(names) {
     var out = [];

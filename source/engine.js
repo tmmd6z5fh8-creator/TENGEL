@@ -2,7 +2,14 @@
 const T = (() => {
   const VERSION = '第13改訂版';
   const ZN = ['人気', '中穴', '大穴', '超大穴'];
-  const SYM = 'ABCDEFGHIJKL';
+  // 第4.270版（まさちゃん 2026/12/06 22:36「ゾーンのを販売用に増やしたい！超大穴の次、超超大穴13〜15番人気、超超超大穴16〜18番人気にして！
+  //   買い目ゾーンには、最初の段階では入れなくていいから！ユーザーがカスタムで買い目ゾーンを編集する場合に、超超大穴と超超超大穴ゾーンも選べるようにして！」）：
+  //   ZX＝足した ゾーン（13〜15番人気・16〜18番人気）・ZA＝ぜんぶ（買い目編集で 選べる ゾーン）。初期の 買い目（SETS・THIRD）と 判定の ルール・
+  //   参考の 数え方（穴決着＝1・2着に 大穴か 超大穴・1着超大穴）は かえない。19番人気より 下は 対象外
+  const ZX = ['超超大穴', '超超超大穴'];
+  const ZA = ZN.concat(ZX);
+  const ZR = { 人気: '1〜3', 中穴: '4〜6', 大穴: '7〜9', 超大穴: '10〜12', 超超大穴: '13〜15', 超超超大穴: '16〜18' };      // 単勝の 人気の 範囲
+  const SYM = 'ABCDEFGHIJKLMNOPQR';
   const P = { // 期間の区分
     kohan: '2026-08-31', shinki: '2026-10-04', dai13: '2026-10-08'
   };
@@ -15,6 +22,8 @@ const T = (() => {
     if (rank <= 6) return '中穴';
     if (rank <= 9) return '大穴';
     if (rank <= 12) return '超大穴';
+    if (rank <= 15) return '超超大穴';
+    if (rank <= 18) return '超超超大穴';
     return '対象外';
   };
   const period = d => !d ? '' : d < P.kohan ? '前半' : d < P.shinki ? '後半' : d < P.dai13 ? '新規' : '第13新規';
@@ -54,9 +63,9 @@ const T = (() => {
   const DEF_SETS = {}, DEF_PROV = {};
   for (const k of KEYS) { DEF_SETS[k] = SETS[k].map(z => ({ ...z, b: [...z.b] })); DEF_PROV[k] = THIRD_PROV[k] ? [...THIRD_PROV[k]] : null; }
   const CUSTOM = { A: false, B: false, C0: false, C1: false, C2: false };
-  const ordZ = arr => ZN.filter(z => (arr || []).includes(z));
+  const ordZ = arr => ZA.filter(z => (arr || []).includes(z));      // 第4.270版：買い目編集は 超超大穴・超超超大穴 も
   function normRow(r) {
-    if (!r || !ZN.includes(r.a)) return null;
+    if (!r || !ZA.includes(r.a)) return null;
     const b = ordZ(r.b); if (!b.length) return null;
     return { a: r.a, b, t: ordZ(r.t) };
   }
@@ -134,7 +143,7 @@ const T = (() => {
   }
   // 頭数ごとのゾーン頭数・通り数
   const zsize = (z, n) => {
-    const i = ZN.indexOf(z); if (i < 0) return 0;
+    const i = ZA.indexOf(z); if (i < 0) return 0;
     return Math.max(0, Math.min(3, n - i * 3));
   };
   const combos = (zone, n) => zone.b.reduce((s, b) => {
@@ -158,7 +167,7 @@ const T = (() => {
     const hit12 = has12 ? zoneHit(oset, z1, z2) : 0;
     const ana = has12 && ([z1, z2].includes('大穴') || [z1, z2].includes('超大穴'));
     const nn = z1 === '人気' && z2 === '人気';
-    const anaZone = z => z.a === '大穴' || z.a === '超大穴' || z.b.includes('大穴') || z.b.includes('超大穴');
+    const anaZone = z => [z.a].concat(z.b).some(x => x === '大穴' || x === '超大穴' || ZX.includes(x));      // 第4.270版：超超大穴・超超超大穴 も 穴ゾーン（カスタムの 買い目）
     const pay = num(rec.umatanPay);
     const inv13 = set.reduce((s, z) => s + combos(z, rec.n), 0) * 100;
     const inv12 = oset.reduce((s, z) => s + combos(z, rec.n), 0) * 100;
@@ -185,13 +194,13 @@ const T = (() => {
   // ===== 集計 =====
   function stats(list, excludeId) {
     const rs = list.filter(r => r.inStats && r.id !== excludeId);
-    const zarr = () => Array(MAXZ).fill(0), zsub = () => Array.from({ length: MAXZ }, () => ({ 人気: 0, 中穴: 0, 大穴: 0, 超大穴: 0 }));
+    const zarr = () => Array(MAXZ).fill(0), zsub = () => Array.from({ length: MAXZ }, () => ({ 人気: 0, 中穴: 0, 大穴: 0, 超大穴: 0, 超超大穴: 0, 超超超大穴: 0 }));
     const S = { n: rs.length, k: {}, layer: {}, band12: {}, early: { n: 0, nn: 0, nc: 0, pairs: {} }, c20: {}, ninki: {} };
-    for (const k of KEYS) S.k[k] = { n: 0, hit: zarr(), hitTot: 0, nn: 0, ana: 0, n3: 0, t: { 人気: 0, 中穴: 0, 大穴: 0, 超大穴: 0, 対象外: 0 }, hit3n: zarr(), tri3: zarr(), triTot: 0, hitIn3: 0, sub: zsub(), pairs: {} };
+    for (const k of KEYS) S.k[k] = { n: 0, hit: zarr(), hitTot: 0, nn: 0, ana: 0, n3: 0, t: { 人気: 0, 中穴: 0, 大穴: 0, 超大穴: 0, 超超大穴: 0, 超超超大穴: 0, 対象外: 0 }, hit3n: zarr(), tri3: zarr(), triTot: 0, hitIn3: 0, sub: zsub(), pairs: {} };
     for (const L of ['A', 'B', 'C']) S.layer[L] = { n: 0, ana: 0, nn: 0 };
     for (const b of ['非該当', '第1段階', '第2段階']) S.band12[b] = { n: 0, hit: zarr(), sub: zsub(), pairs: {} };
     for (const c of ['比20以上', '比20未満']) S.c20[c] = { n: 0, ana: 0, sup1: 0, nnnc: 0, hit: 0 };
-    for (const i of [0, 1, 2]) S.ninki[i] = { n: 0, 人気: 0, 中穴: 0, 大穴: 0, 超大穴: 0, 対象外: 0 };
+    for (const i of [0, 1, 2]) S.ninki[i] = { n: 0, 人気: 0, 中穴: 0, 大穴: 0, 超大穴: 0, 超超大穴: 0, 超超超大穴: 0, 対象外: 0 };
     const addPair = (o, r) => { const key = r.z1 + '|' + r.z2; o[key] = (o[key] || 0) + 1; };
     for (const r of rs) {
       const K = S.k[r.kubun];
@@ -232,7 +241,7 @@ const T = (() => {
     const horses = (inp.horses || []).filter(h => h && h.no && h.tan > 0)
       .map(h => ({ no: +h.no, tan: +h.tan, fuku: fukuLow(h.fuku), fukuRaw: h.fuku || '', fukuRange: /[-〜~]/.test(String(h.fuku || '')) }))
       .sort((a, b) => a.tan - b.tan || a.no - b.no);
-    horses.forEach((h, i) => { h.rank = i + 1; h.sym = i < 12 ? SYM[i] : 'M'; h.zone = zoneOf(i + 1); });
+    horses.forEach((h, i) => { h.rank = i + 1; h.sym = i < SYM.length ? SYM[i] : '—'; h.zone = zoneOf(i + 1); });
     const tan1 = horses.length ? horses[0].tan : num(inp.tan1);
     const x = { r: num(inp.r), dist: num(inp.dist), baba: inp.baba || '', n: num(inp.n), tan1, s1: num(inp.s1) };
     if (!x.r) out.missing.push('レース番号');
@@ -251,10 +260,10 @@ const T = (() => {
     const chuui = s5 == null ? '確認不可' : (hasJL && s5 >= 40 ? '該当' : '非該当');
     const oldSkip = (s5 != null && s5 >= 78) || (s10 != null && s10 >= 110) ? '該当' : '非該当';
     const set = SETS[c.kubun], third = THIRD[c.kubun];
-    const zoneNums = z => horses.filter(h => h.zone === z).sort(z === '大穴' || z === '超大穴' ? fukuSort : () => 0).map(h => h.no);
+    const zoneNums = z => horses.filter(h => h.zone === z).sort(z === '大穴' || z === '超大穴' || ZX.includes(z) ? fukuSort : () => 0).map(h => h.no);
     const fukuUsed = z => { const hs = horses.filter(h => h.zone === z); return hs.length && hs.every(h => h.fuku != null); };
-    const nums = {}; for (const z of ZN) nums[z] = zoneNums(z);
-    const outside = horses.filter(h => h.rank > 12).map(h => h.no);
+    const nums = {}; for (const z of ZA) nums[z] = zoneNums(z);
+    const outside = horses.filter(h => h.rank > 18).map(h => h.no);      // 第4.270版：13〜18番人気は 超超大穴・超超超大穴（19番人気より 下が 対象外）
     function fukuSort(a, b) {
       const all = horses.filter(h => h.zone === a.zone);
       if (all.every(h => h.fuku != null)) return a.fuku - b.fuku || a.no - b.no;
@@ -273,6 +282,6 @@ const T = (() => {
     return m ? Number(m[0]) : null;
   }
 
-  return { VERSION, ZN, SETS, THIRD, THIRD_PROV, OLD, KUBUN_LABEL, LAYER_LABEL, KEYS, MAXZ, DEFAULT_CFG, setZones, getZones, cleanCfg, isCustom, isDefaultRows, zoneCount, zoneHit, round1, ratio, zoneOf, period, classify, derive, stats, judge, hantei, pct, combos, zsize, num, P };
+  return { VERSION, ZN, ZX, ZA, ZR, SETS, THIRD, THIRD_PROV, OLD, KUBUN_LABEL, LAYER_LABEL, KEYS, MAXZ, DEFAULT_CFG, setZones, getZones, cleanCfg, isCustom, isDefaultRows, zoneCount, zoneHit, round1, ratio, zoneOf, period, classify, derive, stats, judge, hantei, pct, combos, zsize, num, P };
 })();
 if (typeof module !== 'undefined') module.exports = T;

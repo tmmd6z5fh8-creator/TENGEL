@@ -210,7 +210,8 @@
   function w5Ribbon(kind, spec) {
     if (!ribbonOn(kind)) return '';
     const L = (spec.w5 || []).filter(x => x.hit && x.no != null), n = spec.n;
-    const parts = [['超大穴', z => z === '超大穴' || z === '対象外'], ['大穴', z => z === '大穴'], ['中穴', z => z === '中穴']].map(([lab, f]) => {
+    // 第4.270版：超超大穴・超超超大穴（13〜18番人気）も 超大穴の 札に
+    const parts = [['超大穴', z => z === '超大穴' || z === '超超大穴' || z === '超超超大穴' || z === '対象外'], ['大穴', z => z === '大穴'], ['中穴', z => z === '中穴']].map(([lab, f]) => {
       const xs = L.filter(x => f(x.zone || '')); return xs.length ? `<b class="zt">${lab}</b>${xs.map(x => num(x.no, x.n || n, true)).join('')}` : '';
     }).filter(Boolean);
     return parts.length ? `<div class="zrib">${parts.join('')}<span>が単勝5連勝に！</span></div>` : '';

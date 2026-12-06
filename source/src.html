@@ -309,10 +309,12 @@ table.t tr.cur td{background:var(--surface-2);font-weight:700}
 .zr-act button:disabled{opacity:.35;cursor:default}
 .zr-line{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
 .zr-lab{font-size:12px;font-weight:700;color:var(--muted)}
-.zpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
-.zpick button{border:0;background:none;padding:7px 2px;cursor:pointer;font-size:13.5px;white-space:nowrap;min-height:36px}
-.zpick button+button{border-left:1px solid var(--line)}
+.zpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--line)}
+.zpick button{border:0;background:var(--surface);padding:5px 2px 4px;cursor:pointer;font-size:13.5px;white-space:nowrap;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;color:var(--ink)}
+.zpick button small{font-size:10.5px;color:var(--muted);font-weight:400}
+.zpick button.zx{background:var(--surface-2)}
 .zpick button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);font-weight:700}
+.zpick button[aria-pressed="true"] small{color:inherit;opacity:.85}
 .zr-stat{font-size:12.5px;color:var(--muted);margin-top:8px}
 .zr-stat b{color:var(--ink);font-family:var(--font-mono)}
 .zr-warn{font-size:12.5px;color:var(--warn);margin-top:6px}
@@ -531,7 +533,7 @@ button.num:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .rph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 4px 4px}
 .rph b{font-size:13.5px}
 .rph span{font-size:11.5px;color:var(--muted)}
-.rzr{display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:6px;align-items:center;padding:4px;border-radius:8px}
+.rzr{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:6px;align-items:center;padding:4px;border-radius:8px}
 .rzr.rec{background:rgba(226,162,59,.18);box-shadow:inset 3px 0 0 var(--lamp)}
 .rzl{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:13px;text-align:left;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.2;-webkit-tap-highlight-color:transparent}
 .rzl:disabled{cursor:default;opacity:.6}
@@ -789,6 +791,8 @@ const mdj = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
 
 // 1レース分：判定・1着ゾーン（推奨）・選んだゾーンの馬（ゾーンの順→単勝オッズの低い順）
 function w5Cands(J) { const out = []; J.set.forEach(z => { if (!out.includes(z.a)) out.push(z.a); }); return out; }
+// 第4.270版：1着ゾーンの ボタン＝人気・中穴・大穴・超大穴 ＋ 買い目編集で 1着に した 超超大穴・超超超大穴（推奨の とき だけ）
+const w5Zs = cands => T.ZA.filter(z => T.ZN.includes(z) || cands.includes(z));
 function w5Race(i) {
   const R = st.w5.races[i];
   if (!R.form) return { i, R, empty: true };
@@ -798,10 +802,10 @@ function w5Race(i) {
   if (!J.horses.length) return { i, R, J, bad: 'WIN5は馬番が必要だから、単勝オッズの一覧を入れてね' };
   const cands = w5Cands(J);
   const has = z => J.horses.some(h => h.zone === z);
-  let sel = (Array.isArray(R.sel) && R.sel.length ? R.sel : cands).filter(z => T.ZN.includes(z) && has(z));
+  let sel = (Array.isArray(R.sel) && R.sel.length ? R.sel : cands).filter(z => w5Zs(cands).includes(z) && has(z));
   if (!sel.length) sel = cands.filter(has).slice(0, 1);
   const qsum = J.horses.reduce((a, h) => a + 1 / h.tan, 0), pOf = h => (1 / h.tan) / qsum;
-  const order = [...cands.filter(z => sel.includes(z)), ...T.ZN.filter(z => sel.includes(z) && !cands.includes(z))];
+  const order = [...cands.filter(z => sel.includes(z)), ...T.ZA.filter(z => sel.includes(z) && !cands.includes(z))];
   const list = [];
   for (const z of order) J.horses.filter(h => h.zone === z).forEach(h => list.push({ no: h.no, tan: h.tan, zone: z, p: pOf(h) }));
   return { i, R, J, cands, sel, order, list, has, pOf };
@@ -826,11 +830,11 @@ function w5Alloc(lists, maxPts) {
 // 区分ごとの「1着ゾーン」の割合（いま使っているマザーデータの実測）
 function w5Rates(kubun) {
   const rs = st.derived.filter(r => r.inStats && r.kubun === kubun), c = {};
-  for (const z of T.ZN) c[z] = rs.filter(r => r.z1 === z).length;
+  for (const z of T.ZA) c[z] = rs.filter(r => r.z1 === z).length;
   return { n: rs.length, c };
 }
 function w5Plan() {
-  if (st.w5.mode === 'rand') st.w5.races.forEach((R, i) => { if (R.form && R.sel == null) { const r = w5Race(i); if (r.list) { const pool = st.w5.randAll ? T.ZN.filter(z => r.has(z)) : r.cands.filter(z => r.has(z)); if (pool.length) { R.sel = [pool[Math.floor(Math.random() * pool.length)]]; w5Save(); } } } });
+  if (st.w5.mode === 'rand') st.w5.races.forEach((R, i) => { if (R.form && R.sel == null) { const r = w5Race(i); if (r.list) { const pool = st.w5.randAll ? w5Zs(r.cands).filter(z => r.has(z)) : r.cands.filter(z => r.has(z)); if (pool.length) { R.sel = [pool[Math.floor(Math.random() * pool.length)]]; w5Save(); } } } });
   const races = Array.from({ length: W5N }, (_, i) => w5Race(i));
   const budget = toNum(st.w5.budget), maxPts = budget ? Math.floor(budget / 100) : 0;
   const ready = races.filter(r => r.list && r.list.length);
@@ -853,7 +857,7 @@ function w5Plan() {
     const M = w5Rates(r.J.c.kubun), pick = new Set(r.picks), zp = z => r.J.horses.filter(h => h.zone === z).reduce((a, h) => a + r.pOf(h), 0);
     const zpk = z => r.J.horses.filter(h => h.zone === z && pick.has(h.no)).reduce((a, h) => a + r.pOf(h), 0);
     r.M = M;
-    r.cover = M.n >= 5 ? T.ZN.reduce((a, z) => a + (zp(z) > 0 ? (M.c[z] / M.n) * (zpk(z) / zp(z)) : 0), 0) : r.J.horses.filter(h => pick.has(h.no)).reduce((a, h) => a + r.pOf(h), 0);
+    r.cover = M.n >= 5 ? T.ZA.reduce((a, z) => a + (zp(z) > 0 ? (M.c[z] / M.n) * (zpk(z) / zp(z)) : 0), 0) : r.J.horses.filter(h => pick.has(h.no)).reduce((a, h) => a + r.pOf(h), 0);
     r.coverBy = M.n >= 5 ? 'jissoku' : 'odds';
     all *= r.cover;
   });
@@ -933,10 +937,10 @@ function w5Paint() {
     const f = r.R.form, J = r.J, clear = `<button class="btn ghost" type="button" data-w5act="clear" data-i="${r.i}">外す</button>`;
     if (r.bad) return `<div class="card w5race"><div class="w5h"><span class="w5no">${mk}</span><span class="w5ttl">${esc(w5Label(f))}</span></div><div class="banner warn">${esc(r.bad)}</div><div class="row" style="margin-top:10px">${edit}${clear}</div></div>`;
     const c = J.c, x = J.x, pick = new Set(r.picks || []);
-    const chips = T.ZN.map(z => `<button type="button" data-w5z="${z}" data-i="${r.i}" aria-pressed="${r.sel.includes(z)}"${r.has(z) ? '' : ' disabled'}>${z}${r.cands.includes(z) ? '<small>推奨</small>' : ''}</button>`).join('');
+    const chips = w5Zs(r.cands).map(z => `<button type="button" data-w5z="${z}" data-i="${r.i}" aria-pressed="${r.sel.includes(z)}"${r.has(z) ? '' : ' disabled'}>${z}${r.cands.includes(z) ? '<small>推奨</small>' : ''}</button>`).join('');
     const nums = r.list.map(h => `<button type="button" class="num ${wakuCls(h.no, J.maxNo)}${pick.has(h.no) ? '' : ' off'}" data-w5h="${h.no}" data-i="${r.i}" aria-pressed="${pick.has(h.no)}" aria-label="${h.no}番（${h.zone}・単勝${fmt(h.tan)}）を${pick.has(h.no) ? '外す' : '選ぶ'}">${h.no}</button>`).join('');
     const dropped = r.list.filter(h => !pick.has(h.no)).map(h => h.no);
-    const M = r.M, rateTxt = M && M.n >= 5 ? `${esc(motherName())}の実測（${T.KUBUN_LABEL[c.kubun].replace('（固定）', '')}${nPart(J, `・n=${M.n}`)}）：1着が ${T.ZN.map(z => `${z} ${pct(M.c[z], M.n)}`).join('・')}` : `${esc(motherName())}の実測が少ないので${nPart(J, `（n=${M ? M.n : 0}）`)}、単勝オッズだけの目安だよ`;
+    const M = r.M, rateTxt = M && M.n >= 5 ? `${esc(motherName())}の実測（${T.KUBUN_LABEL[c.kubun].replace('（固定）', '')}${nPart(J, `・n=${M.n}`)}）：1着が ${w5Zs(r.cands).map(z => `${z} ${pct(M.c[z], M.n)}`).join('・')}` : `${esc(motherName())}の実測が少ないので${nPart(J, `（n=${M ? M.n : 0}）`)}、単勝オッズだけの目安だよ`;
     return `<div class="card w5race" data-i="${r.i}">
       <div class="w5h"><span class="w5no">${mk}</span><span class="w5ttl">${esc(J.venue)} ${x.r}R</span><span class="lb L${c.L}">${c.L}</span><span class="small"><b>${T.KUBUN_LABEL[c.kubun]}</b>・比${c.hi.toFixed(1)}</span>${J.isOi ? '' : '<span class="chip ref">参考判定</span>'}
         <span class="w5meta">${x.dist}m ${esc(J.surface)}・${esc(x.baba)}・${x.n}頭　推奨の1着ゾーン：${r.cands.join('・')}（${J.set.map(z => z.label).join('／')}の1着側）</span></div>
@@ -1105,13 +1109,13 @@ function w5WinInfo(r) {
   const ws = w5Nos(r.win), pk = r.picks || [];
   let hs = []; try { const J = r.form ? judgeOf(r.form) : null; hs = (J && J.horses) || []; } catch { hs = []; }
   const hit = ws.filter(w => pk.includes(w)), cand = hit.length ? hit : ws;
-  const lv = z => ({ 人気: 0, 中穴: 1, 大穴: 2, 超大穴: 3, 対象外: 4 })[z] ?? -1;
+  const lv = z => ({ 人気: 0, 中穴: 1, 大穴: 2, 超大穴: 3, 超超大穴: 4, 超超超大穴: 5, 対象外: 6 })[z] ?? -1;      // 第4.270版：超超大穴・超超超大穴
   const info = cand.map(no => { const h = hs.find(x => +x.no === no); return { no, rank: h ? h.rank : null, zone: h ? (h.zone || '対象外') : '' }; }).sort((a, b) => lv(b.zone) - lv(a.zone));
   return Object.assign({ hit: hit.length > 0 }, info[0] || { no: null, rank: null, zone: '' });
 }
 function w5FxKind(b) {
   let big = 0, mid = 0;
-  (b.races || []).forEach(r => { const z = w5WinInfo(r).zone; if (z === '大穴' || z === '超大穴' || z === '対象外') big++; else if (z === '中穴') mid++; });
+  (b.races || []).forEach(r => { const z = w5WinInfo(r).zone; if (z === '大穴' || z === '超大穴' || T.ZX.includes(z) || z === '対象外') big++; else if (z === '中穴') mid++; });
   return big ? 'gk' : mid >= 2 ? 'sgd' : mid === 1 ? 'sd' : 'big';
 }
 // 演出・思い出ボードに わたす 形（fx.js：spec.w5＝5レースの 行）
@@ -1299,7 +1303,7 @@ function w5Changed(full) { w5Save(); if (st.tab !== 'win5') return; if (full) re
 function w5Roll() {
   st.w5.races.forEach((R, i) => {
     const r = w5Race(i); if (!r.list) return;
-    const pool = st.w5.randAll ? T.ZN.filter(z => r.has(z)) : r.cands.filter(z => r.has(z));
+    const pool = st.w5.randAll ? w5Zs(r.cands).filter(z => r.has(z)) : r.cands.filter(z => r.has(z));
     if (pool.length) R.sel = [pool[Math.floor(Math.random() * pool.length)]];
   });
   st.w5.races.forEach(R => { R.man = null; });
@@ -1638,7 +1642,7 @@ const HIDE = {
   C1: { 超大穴: '第2段階未達のため非表示' }, C2: {}
 };
 // 3着の番号を出すゾーン（その区分の3着に使うゾーン）
-const t3show = k => T.ZN.filter(z => (T.THIRD[k] || []).some(t => t.includes(z)));
+const t3show = k => T.ZA.filter(z => (T.THIRD[k] || []).some(t => t.includes(z)));      // 第4.270版：超超大穴・超超超大穴 も（買い目編集）
 // 買い目に使わないゾーンの番号は出さない（初期の買い目なら指示書どおりの文言）
 function hideNote(J, z) {
   const k = J.c.kubun, used = new Set();
@@ -1847,7 +1851,8 @@ function renderResult() {
   h += '</ol>';
   if (!J.third) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : 'C層・非該当／' + c.c0reason}）</div>`;
   if (J.horses.length) {
-    h += '<div class="numbers">' + T.ZN.map(z => { const hn = hideNote(J, z); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（13番人気以降）</span>` : '') + '</div>';
+    // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は、買い目に 使う ときは ほかの ゾーンと 同じ・使わない ときは 馬が いれば うすい 字で（前の「対象外」の 段と 同じ）
+    h += '<div class="numbers">' + T.ZA.filter(z => T.ZN.includes(z) || J.nums[z].length || !hideNote(J, z)).map(z => { const hn = hideNote(J, z), xz = T.ZX.includes(z); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${xz && J.nums[z].length ? `${J.nums[z].join('・')}（${T.ZR[z]}番人気・買い目に使わない）` : hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（19番人気以降）</span>` : '') + '</div>';
   }
   const kubunN = K.n;
   h += `<div class="vfoot"><div class="small">レース判定：${c.L}層×${bandName(k)}${HIDEN(J) ? '' : `　${kubunN >= 5 ? `人気→人気率 ${pct(K.nn, kubunN)}・穴絡み率 ${pct(K.ana, kubunN)}${nPart(J, `（n=${kubunN}）`)}` : `データ不足${nPart(J, `（n=${kubunN}）`)}`}<span class="muted">　※払戻データ未取得のため、人気→人気の出現率を代理指標にしているよ</span>`}</div>`;
@@ -1876,7 +1881,7 @@ function rankTableHTML(J) {
   let h = `<div class="rankbox"><div class="rkh">人気順位</div><div class="small">開催場：${esc(J.venue || '—')}　レース：${esc(x.r)}R　／　出走頭数：${esc(x.n)}頭　／　距離：${esc(x.dist)}m（${esc(J.surface)}）　／　馬場状態：${esc(x.baba)}</div>`;
   if (J.horses.length) {
     h += `<div class="scroll"><table class="t rank"><thead><tr><th>人気</th><th>番号</th><th>記号</th><th>単勝</th>${fk ? '<th>複勝</th>' : ''}</tr></thead><tbody>`;
-    J.horses.forEach(hh => { h += `<tr class="${hh.sym === 'M' ? 'muted' : 'z' + ({ A: 1, B: 1, C: 1, D: 2, E: 2, F: 2, G: 3, H: 3, I: 3, J: 4, K: 4, L: 4 })[hh.sym]}"><td>${hh.rank}</td><td><span class="num ${wakuCls(hh.no, J.maxNo)}">${hh.no}</span></td><td>${hh.sym}</td><td>${fmt(hh.tan)}</td>${fk ? `<td>${hh.fuku == null ? '—' : esc(hh.fukuRaw || fmt(hh.fuku))}</td>` : ''}</tr>`; });
+    J.horses.forEach(hh => { h += `<tr class="${hh.rank > 12 ? 'muted' : 'z' + ({ A: 1, B: 1, C: 1, D: 2, E: 2, F: 2, G: 3, H: 3, I: 3, J: 4, K: 4, L: 4 })[hh.sym]}"><td>${hh.rank}</td><td><span class="num ${wakuCls(hh.no, J.maxNo)}">${hh.no}</span></td><td>${hh.sym}</td><td>${fmt(hh.tan)}</td>${fk ? `<td>${hh.fuku == null ? '—' : esc(hh.fukuRaw || fmt(hh.fuku))}</td>` : ''}</tr>`; });
     h += '</tbody></table></div>';
   } else h += `<div class="small">単勝1位：${fmt(x.tan1)}倍（全頭のオッズ一覧なし）</div>`;
   h += `<div class="small">3連単1位：${so(x.s1, J.s1combo)}　3連単5位：${so(J.s5, J.s5combo)}　3連単10位：${so(J.s10, J.s10combo)}</div></div>`;
@@ -1931,9 +1936,11 @@ function buildText(J) {
   o.push(`入口：${c.L === 'A' ? 'A層固定' : c.L === 'B' ? 'B層固定' : `C層（序盤R：${c.early ? 'ゲート閉' : '通過'}${c.early ? '' : ' → 大穴フィルター：' + bandName(k)}）`}`);
   if (c.early) o.push(`本来の帯：${c.honrai}　※記録用`);
   o.push('', '①役割ゾーンごとの番号');
-  const line = (z, lab) => { const hn = hideNote(J, z); if (hn) return `　${lab}＝${hn}`; if (!J.horses.length) return `　${lab}＝（オッズ一覧なし）`; const ns = J.nums[z]; return `　${lab}＝${ns.length ? ns.join('・') : '該当なし'}${(z === '大穴' || z === '超大穴') && ns.length ? (J.fukuUsed(z) ? '　※複勝オッズ昇順' + (J.horses.some(hh => hh.zone === z && hh.fukuRange) ? '（幅表示は下限で比較）' : '') : '　※単勝オッズ昇順（複勝なし）') : ''}`; };
+  const line = (z, lab) => { const hn = hideNote(J, z); if (hn) return `　${lab}＝${hn}`; if (!J.horses.length) return `　${lab}＝（オッズ一覧なし）`; const ns = J.nums[z]; return `　${lab}＝${ns.length ? ns.join('・') : '該当なし'}${(z === '大穴' || z === '超大穴' || T.ZX.includes(z)) && ns.length ? (J.fukuUsed(z) ? '　※複勝オッズ昇順' + (J.horses.some(hh => hh.zone === z && hh.fukuRange) ? '（幅表示は下限で比較）' : '') : '　※単勝オッズ昇順（複勝なし）') : ''}`; };
   o.push(line('人気', '人気(A.B.C)'), line('中穴', '中穴(D.E.F)'), line('大穴', '大穴(G.H.I)'), line('超大穴', '超大穴(J.K.L)'));
-  o.push(`　対象外：単勝13番人気以降${J.outside.length ? '（' + J.outside.join('・') + '）' : ''}`);
+  // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は 買い目に 使う ときか 馬が いる とき だけ
+  [['超超大穴', '超超大穴(M.N.O)'], ['超超超大穴', '超超超大穴(P.Q.R)']].forEach(([z, lab]) => { if (!hideNote(J, z) || (J.nums[z] || []).length) o.push(line(z, lab) + (hideNote(J, z) && J.nums[z].length ? `（${T.ZR[z]}番人気：${J.nums[z].join('・')}）` : '')); });
+  if (J.outside.length) o.push(`　対象外：単勝19番人気以降（${J.outside.join('・')}）`);
   o.push('', '②推奨買い目ゾーン');
   J.set.forEach((z, i) => { o.push(`　第${i + 1}　${z.label}${z.prov ? '　※暫定・同一ゾーン例外' : ''}`, `　　理由：${reasonOf(k, z)}`); if (!HIDEN(J)) o.push(`　　参考的中率：${refZone(J, i)}`); });
   if (!HIDEN(J)) o.push('　※参考的中率＝その区分でそのゾーンが実際に出た割合（掛け算はしていない）');
@@ -1952,8 +1959,8 @@ function buildText(J) {
     o.push(sep, '■STEP T3　テンゲルⅢ　3連単3着 最終判定');
     if (refL) o.push(HIDEN(J) ? refL : `【参考判定】${J.venue}${x.r}R／参考値はすべて${J.mother}${nPart(J, `${n3All}走`)}の実測`);
     o.push(`レース：${x.r}R（距離${x.dist}m／馬場${x.baba}／${x.n}頭）`, `区分：【${({ A: 'A層', B: 'B層', C0: 'C層・非該当', C1: 'C層・第1段階', C2: 'C層・第2段階' })[k]}】（比${c.hi.toFixed(1)}／${x.n}頭）`, '', '①3着ゾーンの番号');
-    const tl = { 人気: '人気(A.B.C)', 中穴: '中穴(D.E.F)', 大穴: '大穴(G.H.I)', 超大穴: '超大穴(J.K.L)' };
-    t3show(k).forEach(z => { const ns = J.horses.length ? (J.nums[z].join('・') || '該当なし') : '（オッズ一覧なし）'; o.push(`　${tl[z]}＝${ns}${z === '人気' ? '　※1・2着に使った人気馬は除いて読む' : ''}${(z === '大穴' || z === '超大穴') && J.horses.length ? (J.fukuUsed(z) ? '　※複勝オッズ昇順' : '　※単勝オッズ昇順') : ''}`); });
+    const tl = { 人気: '人気(A.B.C)', 中穴: '中穴(D.E.F)', 大穴: '大穴(G.H.I)', 超大穴: '超大穴(J.K.L)', 超超大穴: '超超大穴(M.N.O)', 超超超大穴: '超超超大穴(P.Q.R)' };
+    t3show(k).forEach(z => { const ns = J.horses.length ? (J.nums[z].join('・') || '該当なし') : '（オッズ一覧なし）'; o.push(`　${tl[z]}＝${ns}${z === '人気' ? '　※1・2着に使った人気馬は除いて読む' : ''}${(z === '大穴' || z === '超大穴' || T.ZX.includes(z)) && J.horses.length ? (J.fukuUsed(z) ? '　※複勝オッズ昇順' : '　※単勝オッズ昇順') : ''}`); });
     o.push('', cus ? '②馬単ゾーンごとの3着' : '②馬単ゾーンごとの3着2本');
     J.set.forEach((z, i) => {
       const tz = J.third[i] || [];
@@ -2914,9 +2921,10 @@ function linePctHTML(J, l) {
   return `<div class="rlpct">選んだ馬で ${l.ty} <span class="cpct">${tri ? C.pct(r.hit3, r.n3) : C.pct(r.hit, r.n)}</span><span class="muted">${nPart(J, `（n=${tri ? r.n3 : r.n}）`)}</span></div>`;
 }
 // 行の 中の 1つの 着：ゾーンの 段（左に ゾーンの 名前・右に 番号）。推奨の 段は 色つき。対象外（13番人気〜）も 選べる
+//   第4.270版：13〜15番人気＝超超大穴・16〜18番人気＝超超超大穴 の 段（馬が いる とき・買い目編集で 推奨に した とき）。対象外は 19番人気より 下
 function rsvPosHTML(J, l, side, lab) {
   const rec = l.tpl != null ? tplZones(J, l.tpl, side) : [], sel = new Set(l[side] || []);
-  const rows = T.ZN.map(z => ({ z, nos: J.nums[z] || [] })).concat(J.outside && J.outside.length ? [{ z: '対象外', nos: J.outside.slice() }] : []);
+  const rows = T.ZA.filter(z => T.ZN.includes(z) || (J.nums[z] || []).length || rec.includes(z)).map(z => ({ z, nos: J.nums[z] || [] })).concat(J.outside && J.outside.length ? [{ z: '対象外', nos: J.outside.slice() }] : []);
   const note = l.tpl == null || !J.set[l.tpl] ? '' : rec.length ? `推奨 ${rec.join('・')}` : 'この 推奨は 3着 見送り（選ぶと 入るよ）';
   return `<div class="rpos" data-side="${side}"><div class="rph"><b>${esc(lab)}</b>${note ? `<span>${esc(note)}</span>` : ''}</div>` + rows.map(({ z, nos }) => {
     const isRec = rec.includes(z), all = nos.length > 0 && nos.every(no => sel.has(no));
@@ -3894,8 +3902,10 @@ function renderMother() {
   // ⑤ 方向ペア分布
   h += pairCard(rs);
   // ⑥ 3着
-  h += `<div class="card"><h2>⑥ 1・2着の人気頭数と3着（T2の設計根拠）</h2><div class="scroll"><table class="t"><thead><tr><th>1・2着の人気</th><th>n</th><th>人気</th><th>中穴</th><th>大穴</th><th>超大穴</th><th>対象外</th></tr></thead><tbody>`;
-  for (const i of [0, 1, 2]) { const q = S.ninki[i]; h += `<tr><td>${i}頭${['（例 中穴→中穴）', '（例 中穴→人気）', '（人気→人気）'][i]}</td><td>${q.n}</td>${['人気', '中穴', '大穴', '超大穴', '対象外'].map(z => `<td>${pct(q[z], q.n)}</td>`).join('')}</tr>`; }
+  // 第4.270版：13〜18番人気は 超超大穴・超超超大穴（前は「対象外」）。出た ときだけ 列を 出す
+  const Z6 = T.ZN.concat([...T.ZX, '対象外'].filter(z => [0, 1, 2].some(i => S.ninki[i][z])));
+  h += `<div class="card"><h2>⑥ 1・2着の人気頭数と3着（T2の設計根拠）</h2><div class="scroll"><table class="t"><thead><tr><th>1・2着の人気</th><th>n</th>${Z6.map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>`;
+  for (const i of [0, 1, 2]) { const q = S.ninki[i]; h += `<tr><td>${i}頭${['（例 中穴→中穴）', '（例 中穴→人気）', '（人気→人気）'][i]}</td><td>${q.n}</td>${Z6.map(z => `<td>${pct(q[z], q.n)}</td>`).join('')}</tr>`; }
   h += `</tbody></table></div><h3 style="margin-top:14px">区分ごとの3着分布</h3><div class="scroll"><table class="t"><thead><tr><th>区分</th><th>n</th><th>人気</th><th>中穴</th><th>大穴</th><th>超大穴</th></tr></thead><tbody>`;
   for (const k of ['A', 'B', 'C1', 'C2']) { const K = S.k[k]; h += `<tr><td>${T.KUBUN_LABEL[k]}</td><td>${K.n3}</td>${['人気', '中穴', '大穴', '超大穴'].map(z => `<td>${pct(K.t[z], K.n3)}</td>`).join('')}</tr>`; }
   h += `</tbody></table></div></div>`;
@@ -3910,9 +3920,11 @@ function renderMother() {
   $('#pairSeg')?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.pairK = b.dataset.v; renderMother(); });
 }
 function pairCard(rs) {
-  const k = st.pairK; const ZZ = ['人気', '中穴', '大穴', '超大穴', '対象外'];
+  const k = st.pairK;
   const sub = k === 'all' ? rs : rs.filter(r => r.kubun === k);
   const m = {}; let max = 0; for (const r of sub) { const key = r.z1 + '|' + r.z2; m[key] = (m[key] || 0) + 1; max = Math.max(max, m[key]); }
+  // 第4.270版：超超大穴・超超超大穴（13〜18番人気：前は「対象外」）は 出た ときと、本線の 買い目に ある ときだけ 行と 列を 出す
+  const ZZ = T.ZN.concat([...T.ZX, '対象外'].filter(z => sub.some(r => r.z1 === z || r.z2 === z) || (k !== 'all' && T.SETS[k].some(x => x.a === z || x.b.includes(z)))));
   const on = new Set(k === 'all' ? [] : T.SETS[k].flatMap(z => z.b.map(b => z.a + '|' + b)));
   let h = `<div class="card wide"><h2>⑤ 方向ペア分布（1着ゾーン→2着ゾーン）</h2><div class="seg" id="pairSeg" style="margin-bottom:10px">${[['all', '全体'], ['A', 'A層'], ['B', 'B層'], ['C0', 'C非該当'], ['C1', 'C第1'], ['C2', 'C第2']].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>
     <div class="scroll"><table class="t heat"><thead><tr><th>1着＼2着</th>${ZZ.map(z => `<th style="text-align:center">${z}</th>`).join('')}<th>計</th></tr></thead><tbody>`;
@@ -4011,7 +4023,8 @@ function previewRows(k, rows) {
   }
   return { n: rs.length, n3, hit, tri, rows: out };
 }
-const zpick = (f, lab, sel) => `<div class="zr-line"><span class="zr-lab">${lab}</span><div class="zpick" data-f="${f}" role="group" aria-label="${lab}">${T.ZN.map(z => `<button type="button" data-z="${z}" aria-pressed="${sel.includes(z)}">${z}</button>`).join('')}</div></div>`;
+// 第4.270版（まさちゃん 12/06 22:36）：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）も 選べる（3つ ずつ 2段・ゾーンの 下に 人気の 範囲）
+const zpick = (f, lab, sel) => `<div class="zr-line"><span class="zr-lab">${lab}</span><div class="zpick" data-f="${f}" role="group" aria-label="${lab}">${T.ZA.map(z => `<button type="button" data-z="${z}" aria-pressed="${sel.includes(z)}"${T.ZX.includes(z) ? ' class="zx"' : ''}>${z}<small>${T.ZR[z]}</small></button>`).join('')}</div></div>`;
 function renderSet() {
   const box = $('#zoneCard'); if (!box) return;
   const d = zdraft(), k = st.zk, rows = d[k], meta = ZK.find(x => x[0] === k);
@@ -4022,6 +4035,7 @@ function renderSet() {
   const cnt = (a, b) => `<b>${a}/${b}</b>（${pct(a, b)}）`;      // 第4.249版：テンゲルデータ（fxd）では 数も ％も 出さない（下で 行ごと 出さない）
   let h = `<h2>買い目編集</h2>
   <p class="hint" style="margin:0 0 10px">区分ごとに、馬単の<b>1着→2着</b>と3連単の<b>3着</b>を決められるよ。保存すると、判定と実測（①〜⑦）がこの買い目で計算されるよ。保存済みの購入記録は、保存したときの買い目のままだよ。</p>
+  <p class="small muted" style="margin:-4px 0 10px">ゾーン（単勝の人気）：人気 1〜3・中穴 4〜6・大穴 7〜9・超大穴 10〜12・<b>超超大穴 13〜15・超超超大穴 16〜18</b>（超超大穴・超超超大穴は初期の買い目には入っていないよ。13頭以上のレースで使えるよ）</p>
   <div class="zk-tabs">${ZK.map(([key, short]) => `<button type="button" class="fchip${T.isCustom(key) || zdirty(key) ? ' cus' : ''}" data-zk="${key}" aria-pressed="${key === k}">${short}</button>`).join('')}</div>
   <div class="zk-head"><b>${meta[2]}</b>${T.isDefaultRows(k, rows) ? '<span class="chip">第13改訂版の初期</span>' : '<span class="chip cus">カスタム</span>'}${zdirty(k) ? '<span class="chip dirty">未保存</span>' : ''}</div>
   <p class="small muted" style="margin:4px 0 0">${meta[3]}。${noData || fxd ? '' : `基盤データ（大井）では${pv.n}走。`}</p>
@@ -4067,7 +4081,7 @@ $('#zoneCard').addEventListener('click', e => {
   if (zb) {
     const i = +zb.closest('.zrow').dataset.i, f = zb.closest('.zpick').dataset.f, z = zb.dataset.z, r = rows[i];
     if (f === 'a') r.a = z;
-    else { const s = new Set(r[f]); if (s.has(z)) s.delete(z); else s.add(z); r[f] = T.ZN.filter(x => s.has(x)); }
+    else { const s = new Set(r[f]); if (s.has(z)) s.delete(z); else s.add(z); r[f] = T.ZA.filter(x => s.has(x)); }
     renderSet(); return;
   }
   const act = e.target.closest('[data-act]');
