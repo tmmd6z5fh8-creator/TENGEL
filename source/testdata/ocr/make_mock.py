@@ -78,6 +78,7 @@ CSS = '''<style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,
 .n .more{margin:22px auto;width:244px;border:2px solid #1d4c97;border-radius:22px;color:#1d4c97;text-align:center;font-weight:700;font-size:15px;padding:8px 0}
 .n .ft{display:grid;grid-template-columns:repeat(5,1fr);border-top:3px solid #1d4c97;padding:8px 0 30px;font-size:12px;color:#777;text-align:center}.n .ft span:first-child{color:#1d4c97;font-weight:700}.n .gap{height:40px;background:#f2f2f2}
 .o .rt{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:4px 4px}.o .rt span{border:1px solid #ccc;background:linear-gradient(#fafafa,#e8e8e8);text-align:center;font-size:20px;padding:9px 0}.o .rt span.on{background:linear-gradient(#a3aaa5,#202a22);color:#fff;border-color:#888}.o .w5l{font-style:italic;font-weight:900;font-size:17px;color:#2a8a2a;letter-spacing:-1px;margin-right:4px;font-family:Arial,sans-serif}.o .w5l em{font-style:italic;color:#5b2d8e;font-size:24px}.o .rn.w b,.o .rn.w span{font-size:21px;font-weight:700}.o .kinds{display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;padding:6px 4px}.o .kinds span{border:1px solid #ccc;background:linear-gradient(#fafafa,#e8e8e8);text-align:center;font-weight:700;font-size:16px;padding:9px 0}.o .kinds span.on{background:linear-gradient(#a3aaa5,#202a22);color:#fff}.o .kinds.b{grid-template-columns:1fr 1fr 1fr 1fr}
+.n .pill .cv{display:inline-block;margin-left:12px;vertical-align:middle;line-height:0}.n .big em{display:block;font-style:normal;color:#e02020;font-size:17px;margin-top:6px}
 </style>'''
 
 
@@ -230,6 +231,21 @@ def page_n_tri(trio=False):
            f'<div class="more">三連単オッズ詳細へ</div><div class="gap"></div>{SPAT_FT}</div>'
 
 
+# 第4.275版（まさちゃん 12/07 21:06「このレースで何故か名古屋の12Rになった。原因を見つけて改善して！」：南関東の 公式アプリの 人気順の 画面〈開催場の 札「○○ ∨」〉）：
+#   p_spat_cv＝n_spat_top の 形で、開催場の 札の 下向きの 印を 字（⌄）で なく 細い 線の 絵に（本物の 画面と 同じ：端末の 文字認識が かなの「く」「レ」などに 読む ことが ある）・
+#   見出しの 12R の 下に「確定」・天候：小雨 馬場状態：稍重・ダート1800m 14頭（レース名・馬の 名前は 架空）
+def page_p_cv():
+    tabs = ''.join(f'<span class="tb{" on" if r == 12 else ""}">{r}R</span>' for r in range(9, 13))
+    kinds = ''.join(f'<span>{k}</span>' for k in ['単勝', '複勝', '枠複', '枠単', '馬複', '馬単', 'ワイド', '三連複', '三連単'])
+    cv = '<span class="cv"><svg width="15" height="9" viewBox="0 0 15 9"><path d="M1.5 1.5L7.5 7.5L13.5 1.5" stroke="#666" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></span>'
+    return f'<div class="n">{spat_head("21:05")}<div class="nav"><span class="pill">船橋{cv}</span>{tabs}</div>' \
+           f'<div class="hd"><span class="big">12R<em>確定</em></span><span class="tx"><span>2026年12月7日(月)</span><b>テンゲル賞 C1 選抜馬</b><span>発走予定時刻：20:50　ダート1800m　14頭</span></span></div>' \
+           f'<div class="wx"><span>天候：小雨　馬場状態：稍重</span><span class="bt"><span>LIVE</span><span>更新</span></span></div>' \
+           f'<div class="menu"><span>出走表</span><span class="on">オッズ</span><span>投票</span><span>結果/払戻</span></div>' \
+           f'<div class="tabs"><span class="on">人気順</span><span>オッズ詳細</span><span>オッズ検索</span></div><div class="kinds">{kinds}</div>' \
+           f'{spat_sec("単勝オッズ")}<table>{SPAT_TH}{spat_tan_rows(2)}</table>{SPAT_FT}</div>'
+
+
 # 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」：中央の 出馬表・オッズの 画面で 10R が 1R に なった）：その 形の 架空の 画面
 #   （レース名・馬の 名前は 架空。開催場は ほかの 見本と 同じ 東京）
 #   o_win＝出馬表：1R〜12R の 切りかえ（10R が 暗い 札）・見出し「（斜めの ロゴ）① 10R テンゲルステークス」
@@ -261,7 +277,7 @@ PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan':
                          day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='14:39', wx='天候:曇 ダート:良', cls='o',
                          rn='<div class="rn w"><span><span class="w5l">WIN<em>5</em></span><b>①</b></span><b>10R</b><span>テンゲルステークス</span></div>'),
          'o_odds': page_q(), 'o_odds_x': page_q(False),
-         'm_tri': page_m(), 'n_spat_top': page_n_top(), 'n_spat_tan': page_n_tan(), 'n_spat_tri': page_n_tri(), 'n_spat_trx': page_n_tri(trio=True)}
+         'm_tri': page_m(), 'n_spat_top': page_n_top(), 'n_spat_tan': page_n_tan(), 'n_spat_tri': page_n_tri(), 'n_spat_trx': page_n_tri(trio=True), 'p_spat_cv': page_p_cv()}
 VIEW = {'j_odds_a': (412, 915, 2.625), 'j_odds_pc': (1280, 800, 1)}      # 第4.247版：Android（412×915・2.625倍）・パソコン（1280×800・1倍）。ほかは iPhone（390×844・3倍）
 ONLY = sys.argv[2:]      # 第4.227版：作る 画面を しぼる（python3 make_mock.py <出力フォルダ> e_soon）。前の 画面の 見本は 作り直さない
 LEAF_JS = '''() => {

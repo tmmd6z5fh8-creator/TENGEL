@@ -8,6 +8,8 @@
 #   ④ ビス：まるい 頭 4こ（球の 一部・高さ 0.45 × 半径・ふちは 板の 中・板の 4すみ）・前の 金の 頭は 板の 面まで 下げた・絵は 自然な シルバーと 十字の みぞ
 #   ⑤ 描く（WebGL・軽い 版）：前から 見た わくの 帯（左右の まん中）の たての こまかい ゆれが 小さい・うらの ビス 4こが 銀色（③④ は 前は 金）
 #   python3 test_v274.py    （ios/fig_assets が ない とき〈CI〉は ① だけ）
+#   ※ 第4.275版から ③④⑤ の わくは 新しい 形（kisekae/fig/fig_frame.py：もとの りんかくの 断面 × 角の 丸い 四角：test_v275）→ ② の 数は 第4.275版・
+#     ③ の わくの 三角は 新しい わく ＋ のこりの 古い わく（断面・法線は test_v275 で 見る）。ビス（④）と 描く（⑤）は 同じ
 import base64, json, os, re, shutil, subprocess, sys, time, warnings
 import numpy as np
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
@@ -73,16 +75,20 @@ def img(d, f):
 
 
 print('■ ② 形の データ')
-EXP = {4: (69920, 249120, 1905440, {'c': [0.0008, 0.9542, -0.0816], 'w': 1.23, 'h': 0.74}),
-       5: (87980, 309120, 2380220, {'c': [0.0105, 0.9664, -0.189], 'w': 1.27, 'h': 0.85}),
-       8: (90869, 309120, 2417780, {'c': [-0.0001, 1.0254, 0.1067], 'w': 1.21, 'h': 0.85})}
+#   第4.275版：わくを 新しい 形に 入れかえた（頂点 69920・87980・90869／三角 83040・103040・103040 → わくの 皮を 消して 新しい わくを 足した：test_v275）
+EXP = {4: (79579, 311277, 2279640, {'c': [0.0008, 0.9542, -0.0816], 'w': 1.23, 'h': 0.74}),
+       5: (103357, 397248, 2932636, {'c': [0.0105, 0.9664, -0.189], 'w': 1.27, 'h': 0.85}),
+       8: (102782, 388599, 2890564, {'c': [-0.0001, 1.0254, 0.1067], 'w': 1.21, 'h': 0.85})}
 OLD = {4: (67841, 240000), 5: (85951, 300000), 8: (88709, 300000)}          # 第4.273版（nrm なし）
+I274 = {4: 249120, 5: 309120, 8: 309120}                                    # 第4.274版の 三角（ビスの 頭を 足した）
+FRM = {4: (4681, 25400), 5: (3224, 32600), 8: (3707, 30200)}                # 第4.275版：消した わくの 皮・新しい わくの 三角
 DATA = {}
 for n in (4, 5, 8):
     m, raw, P, UV, N, I = load(FULL, n); L = m['layout']; v, i, size, bd = EXP[n]
     check(list(L) == ['pos', 'uv', 'nrm', 'idx'] and m['v'] == v and m['i'] == i and m['idx32'] and L['nrm'] == [L['uv'][0] + L['uv'][1], v * 3]
-          and L['idx'][0] + L['idx'][1] == len(raw) == size and m['board'] == bd and i - OLD[n][1] == 4 * 760 * 3,
-          f"fg{n}.json（{NAME[n]}）：pos・uv・nrm・idx（頂点 {m['v']}・三角 {m['i'] // 3}：前は {OLD[n][0]}・{OLD[n][1] // 3}〈ビスの 頭 4こ × 760〉）・ボードの 板は 前と 同じ 場所")
+          and L['idx'][0] + L['idx'][1] == len(raw) == size and m['board'] == bd and I274[n] - OLD[n][1] == 4 * 760 * 3 and i == I274[n] + 3 * (FRM[n][1] - FRM[n][0]),
+          f"fg{n}.json（{NAME[n]}）：pos・uv・nrm・idx（頂点 {m['v']}・三角 {m['i'] // 3}：第4.273版 {OLD[n][1] // 3} ＋ ビスの 頭 4こ × 760 ＝ {I274[n] // 3}・"
+          f"第4.275版で わくの 皮 {FRM[n][0]} → 新しい わく {FRM[n][1]}）・ボードの 板は 前と 同じ 場所")
     ln = np.linalg.norm(N, axis=1)
     check(0.98 < ln.min() and ln.max() < 1.02, f'fg{n}：頂点の 法線の 長さ 1（{ln.min():.3f}〜{ln.max():.3f}）')
     ml, rl, _, _, _, _ = load(LITE, n); lraw = open(os.path.join(LITE, f'fg{n}.bin'), 'rb').read()
@@ -94,6 +100,7 @@ for n in (4, 5, 8):
 print('■ ③ わく（縁）')
 COL = {4: (189, 125, 16), 5: (187, 137, 24)}; MRV = {4: (82, 233), 5: (89, 222)}
 TRIS = {4: 5697, 5: 4616, 8: 7019}
+NEWT = {4: 25400, 5: 32600, 8: 30200}       # 第4.275版：新しい わく（赤 0：断面・法線は test_v275）
 for n in (4, 5, 8):
     m, P, UV, N, I = DATA[n]
     mr = img(FULL, f'fg{n}_m.webp'); col = img(FULL, f'fg{n}_c.webp').astype(np.float64); Sm, Sc = mr.shape[0], col.shape[0]
@@ -113,15 +120,13 @@ for n in (4, 5, 8):
               f'つや 平均 {hm.mean():.1f}・99% {np.percentile(hm, 99):.0f}：前は 8.7・70・5.6・43／色の はば 赤 {lo[0]:.0f}〜{hi[0]:.0f}：左の 紫 → 右の 金 は のこす）')
     # わくの 三角（絵の 赤 0 を 読む 三角）と 頂点の 法線
     uc = UV[I].mean(1); rt = r0[np.clip((uc[:, 1] * Sm).astype(int), 0, Sm - 1), np.clip((uc[:, 0] * Sm).astype(int), 0, Sm - 1)]
-    bd = m['board']; par = FR.PAR[n]
-    B = dict(cx=bd['c'][0], cy=bd['c'][1], cz=bd['c'][2], RP=par['RP'], AX=bd['w'] / 2 + par['UIN'] - par['RP'], AY=bd['h'] / 2 + par['UIN'] - par['RP'])
-    rv = np.unique(I[rt].ravel()); _, g = FR.sdf(P[rv], B); nt = np.abs(N[rv, 0] * -g[:, 1] + N[rv, 1] * g[:, 0])
     a, b_, c_ = P[I[rt, 0]], P[I[rt, 1]], P[I[rt, 2]]; fn = np.cross(b_ - a, c_ - a); ar = np.linalg.norm(fn, axis=1); ok = ar > 1e-12
     fn = fn[ok] / ar[ok, None]; vn = N[I[rt][ok]].mean(1); vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); dt = (fn * vn).sum(1)
     aw = float((ar[ok] * (dt > 0.7)).sum() / ar[ok].sum())
-    check(TRIS[n] * 0.75 < int(rt.sum()) < TRIS[n] * 1.02 and np.percentile(nt, 90) < 0.03 and aw > 0.97,
-          f'{NAME[n]}：絵の 赤 0 を 読む わくの 三角 {int(rt.sum())}（道具で えらんだ {TRIS[n]}：ほかの 三角と 絵が 重なる 所は 塗らない）・頂点の 法線は 断面の 中（わくに そった 向きの 成分 90% が {np.percentile(nt, 90):.3f} の 中）・'
-          f'面の 向きと 合う（面積で {aw * 100:.1f}%）')
+    #   第4.275版：赤 0 を 読む 三角 ＝ 新しい わく（NEWT）＋ のこりの 古い わく（かざりの 下・断面の 先：第4.274版で 道具が えらんだ 三角の 一部）
+    check(NEWT[n] < int(rt.sum()) < NEWT[n] + TRIS[n] and aw > 0.97,
+          f'{NAME[n]}：絵の 赤 0 を 読む わくの 三角 {int(rt.sum())}（第4.275版の 新しい わく {NEWT[n]} ＋ のこりの 古い わく {int(rt.sum()) - NEWT[n]}：第4.274版で えらんだ {TRIS[n]} の 一部）・'
+          f'頂点の 法線は 面の 向きと 合う（面積で {aw * 100:.1f}%）')
 
 print('■ ④ うらの ビス')
 H, RHO = 0.45, (1 + 0.45 ** 2) / (2 * 0.45)

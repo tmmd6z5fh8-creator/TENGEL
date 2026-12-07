@@ -2214,6 +2214,7 @@ function namesFit(f) {
 const OCR_STOP = '<div class="banner info">読み込みをやめたよ。<b>ポイントは使っていないよ。</b>読めなかった項目が写った画像を足して、もう一度読み込んでね。</div>';
 function ocrCheck(pk, d) {
   const f = pk.f, lack = [], nn = +f.n || 0;
+  if (!(f.venue || '').trim()) lack.push('開催場');      // 第4.275版：別の レースで 開催場が 読めなかった（前の レースの 開催場は 引きつがない）
   if (!(+f.r > 0)) lack.push('R');
   if (!(+f.dist > 0)) lack.push('距離');
   if (!['良', '稍重', '重', '不良'].includes(f.baba)) lack.push('馬場');
@@ -2246,11 +2247,13 @@ function ocrAsk(ck, cost) {
 //   いまの 入力に R が ない（R の 写って いない 画像を 先に 読んだ）ときは R では 見ない（あとの 画像の 見出しで R が はじめて 入る ＝ 同じ レース）
 //   第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」）：画像に R が 読めなかった ときも、
 //   発走時刻・距離が いまの 入力と ちがえば 別の レース（同じ 日・同じ 開催場の 前の レースの R〈1R など〉を のこさない →「読めなかった：R」で 手で 入れて もらう）
+//   第4.275版（まさちゃん 12/07 21:06「このレースで何故か名古屋の12Rになった。原因を見つけて改善して！」）：開催場が 読めなかった とき、R が 同じ（前も 12R）だと
+//   同じ レースと 思って 前の 開催場の まま だった → R が 読めても、発走時刻・距離が ちがえば 別の レース（同じ 日の ちがう 開催場の 同じ R）
 function ocrNewRace(d) {
   const f = st.form, v = x => String(x || '').normalize('NFKC').replace(/\s/g, '').replace(/(競馬場|競馬)$/, ''), hm = x => String(x || '').padStart(5, '0');
   if (f.example) return true;
   return (d.r != null && +d.r > 0 && +f.r > 0 && +d.r !== +f.r) || (!!d.date && !!f.date && d.date !== f.date) || (!!v(d.venue) && !!v(f.venue) && v(d.venue) !== v(f.venue))
-    || (d.r == null && !!d.start && !!f.start && hm(d.start) !== hm(f.start)) || (d.r == null && +d.dist > 0 && +f.dist > 0 && +d.dist !== +f.dist);
+    || (!!d.start && !!f.start && hm(d.start) !== hm(f.start)) || (+d.dist > 0 && +f.dist > 0 && +d.dist !== +f.dist);
 }
 // 読み取った中身を、いまの入力に重ねた形にする（まだ入力欄には入れない）。got＝読めた項目・miss＝読めなかった項目
 function ocrPick(d) {
@@ -2258,10 +2261,13 @@ function ocrPick(d) {
   // 第4.251版（App Store版）：別の レースを 読んだ ときは、前の レースの 距離・馬場・頭数・オッズを 引きつがない
   //   （読めなかった 項目が 前の レースの 値の まま 判定に 使われない ように。読めなかった 項目は 空に なって「読めなかった」に 出る）
   //   R も 引きつがない（画像に R が 写って いない ときは 空 →「読めなかった：R」。入力例の 8R や 前の レースの R の まま 記録に ならない ように）
-  if (NATIVE_APP && ocrNewRace(d)) { f.r = ''; f.dist = ''; f.baba = ''; f.n = ''; f.rows = []; f.tan1 = ''; ['s1', 's5', 's10'].forEach(k => { f[k] = ''; f[k + 'combo'] = ''; }); }
+  //   第4.275版：開催場も 引きつがない（別の レースで 開催場が 読めなかった ときは 空 →「読めなかった：開催場」。前の レースの 開催場の まま 判定・記録に ならない ように）
+  let fresh = false;
+  if (NATIVE_APP && ocrNewRace(d)) { fresh = true; f.r = ''; f.dist = ''; f.baba = ''; f.n = ''; f.rows = []; f.tan1 = ''; ['s1', 's5', 's10'].forEach(k => { f[k] = ''; f[k + 'combo'] = ''; }); }
   const N = v => { const n = parseFloat(z2h(v)); return isFinite(n) ? n : null; };
   const put = (k, v, lab) => { if (v != null && v !== '') { f[k] = String(v); got.push(lab); } else miss.push(lab); };
   if (d.venue) { f.venue = String(d.venue).replace(/競馬場?$/, ''); got.push('開催場'); }
+  else if (fresh) { f.venue = ''; miss.push('開催場'); }
   if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) f.date = d.date;
   put('r', N(d.r), 'R'); put('dist', N(d.dist), '距離'); put('n', N(d.n), '頭数');
   if (d.surface === '芝' || d.surface === 'ダ') f.surface = d.surface;

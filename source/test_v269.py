@@ -28,8 +28,9 @@ check("replace(/([①-⑳⓪⓵-⓾❶-➓])(?=\\s*[0-9０-９])/g, '$1 ').norma
 check('function tabFix(all, d, log) {' in shim and 'function tabPick(P, row) {' in shim and "p = p.then(function (d0) { return tabFix(all, d0, log); });" in shim
       and shim.index('return bandFix(all, d0, log)') < shim.index('return tabFix(all, d0, log)') and "var wantR = want.indexOf('r') >= 0 && !!O.rSpots, rb = [];" in shim,
       'pwa_shim.js：読み直しの 字で R（rb）→ まだないときは 切りかえの 札の 色（tabFix・読み直しの あと）')
-check("|| (d.r == null && !!d.start && !!f.start && hm(d.start) !== hm(f.start)) || (d.r == null && +d.dist > 0 && +f.dist > 0 && +d.dist !== +f.dist);" in src,
-      'src.html：R が 読めなくても 発走時刻・距離が ちがえば 別の レース（前の Rを のこさない）')
+# 第4.275版：R が 読めても 発走時刻・距離が ちがえば 別の レース（同じ 日の ちがう 開催場の 同じ R：test_v275.py）→ R が 読めない ときも そのまま 入る
+check("|| (!!d.start && !!f.start && hm(d.start) !== hm(f.start)) || (+d.dist > 0 && +f.dist > 0 && +d.dist !== +f.dist);" in src,
+      'src.html：R が 読めなくても 発走時刻・距離が ちがえば 別の レース（前の Rを のこさない：第4.275版から R が 読めても）')
 check('.tabbar button[aria-selected="true"]{background:var(--primary);color:var(--primary-ink)}' in src and '.tabbar button[aria-selected="true"]::before{content:"";' in src
       and 'html[data-ks] .tabbar button[aria-selected="true"]{box-shadow:inset 0 0 0 2px var(--ks-tabOnInk)}' in src and '.tabs-top button[aria-selected="true"]{opacity:1;background:var(--lamp);color:var(--night);box-shadow:none}' in src,
       'src.html：下の タブの 選んでいる ページ（紺の 札・金の 線・着せ替えの ふち）・広い 画面の 上の タブ（金の 札）')
