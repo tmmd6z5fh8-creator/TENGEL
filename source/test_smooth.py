@@ -143,13 +143,18 @@ stj = json.load(open(os.path.join(SRV, 'APP', 'ks_stars.json'), encoding='utf8')
 check(bool(re.search(r'@media \(-webkit-min-device-pixel-ratio:3\),\(min-resolution:3dppx\)\{[^}]*animation-timing-function:steps\(1170\)', stj)) and 'steps(780)' in stj,
       '星空：画面が 3倍の iPhone では 流れを 1/3pt（＝画面の 1画素）ずつ（steps(1170)。前は どの 画面でも0.5pt ずつ ＝ 3倍の 画面で 1.5画素ずつ になって がたついた）')
 # ほかの 壁紙の ファイル（第4.165版の ks_<id>.json の md5）：絵が 手元に ある とき（絵の 名前が 入る）だけ くらべる
-SAME = dict(deepsea='b94d10960aff14f2eb8b188288455892', kirie='d874ec69837117d3dae9dd69809498ad', steam='c48013fe78ee67aaeefc4fa9feb5be9d',
+#   第4.276版（まさちゃん 2026/12/07 23:19「…文字が読みづらい…壁紙やカスタム結果ボードが無いか全て確認して！」）：ボードの css に 1行（的中の 札の 字 --accInk：深海・ぷりけつ・花火・黒板・マスター帯／
+#   かわいいお馬さん：見出しの 下の 字と ハズレ）→ その 6こ は 第4.276版の md5（壁紙の 絵・動きは かえて いない：test_v276）
+SAME = dict(deepsea='19f372a0f36e07a2d261351c2da92708',      # 第4.276版（前は b94d1096…）
+             kirie='d874ec69837117d3dae9dd69809498ad', steam='c48013fe78ee67aaeefc4fa9feb5be9d',
             ranch='2fdfc69de72ad3fa177236943881ae62', kids='e737b853237cd0672e4199594218295b',
-            cute='6cd4d037102580ea2f4894269fc44977',       # 第4.217版（まさちゃん 2026/11/24 17:07）：ポニーの 正面の 耳と リボン・脚の もようの さかい目・「！」の 場所（前は c8053f83…：動きは かえて いない）
-            gold='da4ade57bb5733fac3de0212678fc1e6', fireworks='5e12b63bc9534b5a32d3b1b60b99d1aa',
+            cute='8403f310e6dc99196f9e6bd390bb94e6',       # 第4.276版（前は 6cd4d037…）・第4.217版（まさちゃん 2026/11/24 17:07）：ポニーの 正面の 耳と リボン・脚の もようの さかい目・「！」の 場所（前は c8053f83…：動きは かえて いない）
+            gold='18114a3d71fbc5e8d443e1169369a53d', fireworks='1713b599c177c8b5bc36375175789e65',      # 第4.276版（前は da4ade57…・5e12b63b…）
             lucky='71fbba803a218eafc8f76cae4ddbb95b',      # 第4.215版（まさちゃん 2026/11/24 01:22 ⑤）：招き馬の 首（首輪）の はばを 体に 合わせた（前は bcdc74a5…：動きは かえて いない）
-            chalk='9116ecabb050e3b0f0dac72fb08e0ec1', carousel='08168d5be91da3bb13b8652fcc9b5479', silver='f0cf1c64ce06bedd16120b570ae30018',
-            golden='08dbec335ac8caec096b5bf942856c45', tengel='125e2b01dfbfb5786ed291ab957a101a')
+            chalk='16fbb3a71f86ce20bb8c3674f6046db4',      # 第4.276版（前は 9116ecab…）
+            carousel='a0b21b84a78b0aebef34f0c437069bea',   # 第4.253版：デカ的中〜の 見出しを 色の 箱の 中に（ボードの css：前は 08168d5b…）
+            silver='f0cf1c64ce06bedd16120b570ae30018',
+            golden='08dbec335ac8caec096b5bf942856c45', tengel='5081cb95a48b45e931fa4e2e8ee62421')      # マスター帯：第4.276版（前は 125e2b01…）
 if not PK36:
     SAME['paddock'] = '5ab6556262b690c92cf39635e491cef3'
 if have:

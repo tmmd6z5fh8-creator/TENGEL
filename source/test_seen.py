@@ -145,6 +145,11 @@ try:
         ms_lg = wait_cls(pg, B, True, 2500)
         check(dlg == 0 and ms_lg is not None and pg.evaluate(RUN, B) == 0, f'ログインボーナスの 窓（{dlg + 1}日目）の 下：止まる（{ms_lg}ms：出る ときの うすい 間は 動く）')
         pg.click('#lgOv [data-lg=ok]')
+        #   第4.264版から ボーナスは「受け取る」（OK）で 財布に 入る → 解放して いない パドックは ここで いつもの 絵に もどる（tengel:wallet）→ もう一度 つけて 見る
+        pg.wait_for_function("() => !document.querySelector('#lgOv')", timeout=5000)
+        if pg.evaluate("() => TengelKisekae.current()") != 'paddock':
+            pg.evaluate("(id) => TengelKisekae.apply(id, false)", 'paddock')
+            pg.wait_for_function("(id) => TengelKisekae.current() === id && TengelKisekae.loaded()", arg='paddock', timeout=8000)
         ms_lgo = wait_cls(pg, B, False, 1600)
         check(ms_lgo is not None and ms_lgo <= 400 and pg.evaluate(RUN, B) == n_all and pg.locator('#lgOv').count() == 0, f'OK で閉じる → すぐ 動く（{ms_lgo}ms）')
         # ---- テストが 手で つけた .pause は さわらない（変わった ときだけ さわる）
