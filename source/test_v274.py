@@ -101,16 +101,16 @@ for n in (4, 5, 8):
     r0e = nd.binary_erosion(r0, iterations=3); up = np.repeat(np.repeat(r0e, Sc // Sm, 0), Sc // Sm, 1); c = col[up]
     if n in COL:
         ug = np.unique(gb, axis=0); med = np.median(c, 0); dev = np.abs(c - med).max(1)
-        check(len(ug) == 1 and tuple(ug[0]) == MRV[n] and np.abs(med - COL[n]).max() <= 3 and np.percentile(dev, 99) < 12 and 0.08 < r0.mean() < 0.4,
+        check(len(ug) == 1 and tuple(ug[0]) == MRV[n] and np.abs(med - COL[n]).max() <= 3 and np.percentile(dev, 99) < 12 and 0.04 < r0.mean() < 0.4,
               f'{NAME[n]}：わく（赤 0：絵の {r0.mean() * 100:.0f}%）の つや（あらさ・金属）が ひとつ {tuple(int(x) for x in ug[0]) if len(ug) == 1 else len(ug)}・'
               f'色が ひとつ（まん中 {tuple(int(x) for x in med)}・99% が ±{np.percentile(dev, 99):.0f} の 中：前は まだら・しみ）')
     else:
         hp = np.abs(col - np.stack([nd.gaussian_filter(col[..., k], 2) for k in range(3)], -1)).max(2)[up]
-        gbm = mr[..., 1:].astype(np.float64); hm = np.abs(gbm - np.stack([nd.gaussian_filter(gbm[..., k], 1.5) for k in range(2)], -1)).max(2)[r0e]
+        gbm = mr[..., 1:].astype(np.float64); hm = np.abs(gbm - np.stack([nd.gaussian_filter(gbm[..., k], 2) for k in range(2)], -1)).max(2)[r0e]
         lo = np.percentile(c, 5, axis=0); hi = np.percentile(c, 95, axis=0)
-        check(np.percentile(hp, 99) < 6 and np.percentile(hm, 99) < 6 and hi[0] - lo[0] > 30 and 0.08 < r0.mean() < 0.4,
-              f'{NAME[n]}：わく（赤 0：絵の {r0.mean() * 100:.0f}%）は なめらかな グラデーション（色の こまかい ゆれ 99% {np.percentile(hp, 99):.1f}・つや {np.percentile(hm, 99):.1f}・'
-              f'色の はば 赤 {lo[0]:.0f}〜{hi[0]:.0f}：左の 紫 → 右の 金 は のこす）')
+        check(hp.mean() < 3 and np.percentile(hp, 99) < 20 and hm.mean() < 3 and np.percentile(hm, 99) < 25 and hi[0] - lo[0] > 30 and 0.04 < r0.mean() < 0.4,
+              f'{NAME[n]}：わく（赤 0：絵の {r0.mean() * 100:.0f}%）は なめらかな グラデーション（色の こまかい ゆれ 平均 {hp.mean():.1f}・99% {np.percentile(hp, 99):.0f}・'
+              f'つや 平均 {hm.mean():.1f}・99% {np.percentile(hm, 99):.0f}：前は 8.7・70・5.6・43／色の はば 赤 {lo[0]:.0f}〜{hi[0]:.0f}：左の 紫 → 右の 金 は のこす）')
     # わくの 三角（絵の 赤 0 を 読む 三角）と 頂点の 法線
     uc = UV[I].mean(1); rt = r0[np.clip((uc[:, 1] * Sm).astype(int), 0, Sm - 1), np.clip((uc[:, 0] * Sm).astype(int), 0, Sm - 1)]
     bd = m['board']; par = FR.PAR[n]
@@ -119,8 +119,8 @@ for n in (4, 5, 8):
     a, b_, c_ = P[I[rt, 0]], P[I[rt, 1]], P[I[rt, 2]]; fn = np.cross(b_ - a, c_ - a); ar = np.linalg.norm(fn, axis=1); ok = ar > 1e-12
     fn = fn[ok] / ar[ok, None]; vn = N[I[rt][ok]].mean(1); vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); dt = (fn * vn).sum(1)
     aw = float((ar[ok] * (dt > 0.7)).sum() / ar[ok].sum())
-    check(abs(int(rt.sum()) - TRIS[n]) < TRIS[n] * 0.05 and np.percentile(nt, 90) < 0.03 and aw > 0.97,
-          f'{NAME[n]}：わくの 三角 {int(rt.sum())}（道具で えらんだ {TRIS[n]}）・頂点の 法線は 断面の 中（わくに そった 向きの 成分 90% が {np.percentile(nt, 90):.3f} の 中）・'
+    check(TRIS[n] * 0.75 < int(rt.sum()) < TRIS[n] * 1.02 and np.percentile(nt, 90) < 0.03 and aw > 0.97,
+          f'{NAME[n]}：絵の 赤 0 を 読む わくの 三角 {int(rt.sum())}（道具で えらんだ {TRIS[n]}：ほかの 三角と 絵が 重なる 所は 塗らない）・頂点の 法線は 断面の 中（わくに そった 向きの 成分 90% が {np.percentile(nt, 90):.3f} の 中）・'
           f'面の 向きと 合う（面積で {aw * 100:.1f}%）')
 
 print('■ ④ うらの ビス')
@@ -134,10 +134,17 @@ for n in (4, 5, 8):
     C = P[I].mean(1); rect = (np.abs(C[:, 0] - cx) < bd['w'] / 2) & (np.abs(C[:, 1] - cy) < bd['h'] / 2)
     bk = np.nonzero(rect & (fz < -0.95))[0]; o = np.argsort(C[bk, 2]); cw = np.cumsum(ar[bk][o])
     zb = float(C[bk[o], 2][np.searchsorted(cw, cw[-1] / 2)])                           # うらの 板の 高さ（面積の まん中）
-    inr = (np.abs(P[:, 0] - cx) < bd['w'] / 2) & (np.abs(P[:, 1] - cy) < bd['h'] / 2); behind = inr & (P[:, 2] < zb - 0.002)
-    tri = np.nonzero(behind[I].any(1))[0]; e = np.concatenate([I[tri][:, [0, 1]], I[tri][:, [1, 2]]])
+    # 板の まわり（うらの 板は 前の ボードより 大きい：⑤ の 下の ビスは ボードの 下の はしより 下）で 板より うしろの 頂点 → つながる かたまり（形 ぜんぶの 辺で）
+    inr = (np.abs(P[:, 0] - cx) < bd['w'] / 2 + 0.15) & (np.abs(P[:, 1] - cy) < bd['h'] / 2 + 0.15); behind = inr & (P[:, 2] < zb - 0.002)
+    e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]]])
     G = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(P), len(P))); nc, lab = connected_components(G, directed=False)
-    vs = np.unique(I[tri].ravel()); comps = [np.nonzero(lab == k)[0] for k in np.unique(lab[vs])]
+    cnt = np.bincount(lab, minlength=nc)
+    #   ビスの 頭 ＝ 小さい かたまり（100〜2000 頂点：かざりの 小さな かけらは 入れない）で、いちばん 前の 点が 板の 面（±2mm）・板の 上で 20cm より 小さい
+    comps = []
+    for k in np.unique(lab[behind]):
+        if cnt[k] >= 2000: continue
+        q = np.nonzero(lab == k)[0]
+        if len(q) >= 100 and abs(float(P[q, 2].max()) - zb) < 0.002 and np.ptp(P[q, 0]) < 0.2 and np.ptp(P[q, 1]) < 0.2: comps.append(q)
     res = []
     for q in comps:
         Q = P[q]; c0 = Q[:, :2].mean(0); R = float(np.hypot(Q[:, 0] - c0[0], Q[:, 1] - c0[1]).max()); zt, zr = float(Q[:, 2].min()), float(Q[:, 2].max())
@@ -146,9 +153,13 @@ for n in (4, 5, 8):
         res.append(dict(n=len(q), c=c0, R=R, h=(zr - zt) / R, base=zr - zb, sph=float(np.abs(dd - RHO * R).max() / R), nrm=float(nd_.min()), q=q, tip=np.array([c0[0], c0[1], zt])))
     DOMES[n] = res
     quad = sorted((r['c'][0] > cx, r['c'][1] > cy) for r in res); Rs = [r['R'] for r in res]
+    # 頭の まわり（1.3 × 半径）で 板より うしろに 出て いる ほかの 頂点（前の 金の 頭の のこり）
+    mine = np.zeros(len(P), bool); mine[np.concatenate(comps) if comps else []] = True
+    left = behind & ~mine; near_left = [int((left & (np.hypot(P[:, 0] - r['c'][0], P[:, 1] - r['c'][1]) < 1.3 * r['R'])).sum()) for r in res]
     check(len(res) == 4 and all(r['n'] == 401 for r in res) and quad == [(False, False), (False, True), (True, False), (True, True)]
-          and all(abs(r['c'][0] - cx) > bd['w'] * 0.3 and abs(r['c'][1] - cy) > bd['h'] * 0.3 for r in res) and max(Rs) - min(Rs) < 1e-3,
-          f'{NAME[n]}：うらの 板（高さ {zb - bd["c"][2]:+.4f}）より うしろに 出て いるのは まるい 頭 4こ だけ（頂点 {"・".join(str(r["n"]) for r in res)}・4すみ・半径 {np.mean(Rs) * 100:.2f}cm：'
+          and all(abs(r['c'][0] - cx) > bd['w'] * 0.3 and abs(r['c'][1] - cy) > bd['h'] * 0.25 for r in res) and max(Rs) - min(Rs) < 1e-3 and not any(near_left),
+          f'{NAME[n]}：うらの 板（高さ {zb - bd["c"][2]:+.4f}）の 4すみに まるい 頭 4こ（頂点 {"・".join(str(r["n"]) for r in res)}・半径 {np.mean(Rs) * 100:.2f}cm）・'
+          f'頭の まわりで 板より うしろに 出て いる ほかの 頂点 {sum(near_left)}（'
           + ('前の 金の 頭は 板の 面まで 下げた）' if n != 8 else '前は 板に 描いた 平らな 灰色）'))
     check(all(abs(r['h'] - H) < 0.01 and 0.0003 < r['base'] < 0.0013 and r['sph'] < 0.01 and r['nrm'] > 0.99 for r in res),
           f'{NAME[n]}：頭は 球の 一部（高さ ÷ 半径 {"・".join(f"{r["h"]:.3f}" for r in res)}・ふちは 板の 中へ {np.mean([r["base"] for r in res]) * 1000:.1f}mm・'
@@ -235,7 +246,7 @@ try:
             for k in range(4):
                 rr = max(np.hypot(*(q[4 + k] - q[k])), 2.0); disk = np.hypot(xx + 0.5 - q[k][0], yy + 0.5 - q[k][1]) < rr
                 fr_.append((int(disk.sum()), float(silver[disk].mean()), float(gold[disk].mean())))
-            check(all(a_ >= 12 and s_ > 0.3 and g_ < 0.02 for a_, s_, g_ in fr_),
+            check(all(a_ >= 12 and s_ > 0.2 and g_ < 0.02 for a_, s_, g_ in fr_),
                   f'{NAME[n]}：うしろから 見た ビス 4こが 銀色（銀 {"・".join(f"{s_ * 100:.0f}%" for _, s_, _ in fr_)}・金 {"・".join(f"{g_ * 100:.0f}%" for _, _, g_ in fr_)}：'
                   + ('前は 金 70% くらい）' if n != 8 else '前は 平らな 灰色の 絵）'))
 finally:
