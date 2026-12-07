@@ -201,6 +201,9 @@
       for (var i = 0; i < nz; i++) add('馬単');
       if (t3) for (var k = 0; k < nz; k++) add('3連単');
       await sleep(400);
+      // 第4.272版：行ごとに「編集を完了」してから 予約（未完了の 行が あると 予約 できない）
+      for (var f = 0; f < 40; f++) { var tl = card.querySelector('.rline.todo:not(.zero)'); if (!tl) break; if (!tl.classList.contains('open')) { tl.querySelector('[data-k=rlopen]').click(); await sleep(60); }
+        var dn = card.querySelector('.rline.open [data-k=rldone]'); if (!dn || dn.disabled) break; dn.click(); await sleep(60); }
       var btn = card.querySelector('[data-rsv=reserve]'); if (!btn) throw new Error('no reserve button: ' + card.innerText.slice(0, 120));
       btn.click();
       await waitFor(function () { return TengelLocal.mem.bets.size > 0; }, 8000);
@@ -985,6 +988,8 @@
         return { v: c.visibility + '/' + Math.round(parseFloat(c.opacity) * 100) / 100, h: root.classList.contains('fabhide'), hit: !!t && fc.contains(t) };
       };
       var out = { api: true };
+      // 第4.272版：ためしの とちゅうで シミュレーターの 時計が 0時を すぎると ログインボーナスの 窓が 出る（run 262 の iPad）→ 先に とじる（窓に 当たって 列に とどかない）
+      var lgw = document.querySelector('#lgOv [data-lg=ok]'); if (lgw) { lgw.click(); await sleep(600); out.lg = true; }
       var wi = await w5Try();      // 第4.251版：予約した 単勝5連勝の「結果を入れる」の 1着の 欄（①・②）
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.scrollTo(0, 0); await sleep(400);
       out.s0 = now();
