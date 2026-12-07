@@ -32,7 +32,7 @@ check('function tabFix(all, d, log) {' in shim and 'function tabPick(P, row) {' 
 check("|| (!!d.start && !!f.start && hm(d.start) !== hm(f.start)) || (+d.dist > 0 && +f.dist > 0 && +d.dist !== +f.dist);" in src,
       'src.html：R が 読めなくても 発走時刻・距離が ちがえば 別の レース（前の Rを のこさない：第4.275版から R が 読めても）')
 check('.tabbar button[aria-selected="true"]{background:var(--primary);color:var(--primary-ink)}' in src and '.tabbar button[aria-selected="true"]::before{content:"";' in src
-      and 'html[data-ks] .tabbar button[aria-selected="true"]{box-shadow:inset 0 0 0 2px var(--ks-tabOnInk)}' in src and '.tabs-top button[aria-selected="true"]{opacity:1;background:var(--lamp);color:var(--night);box-shadow:none}' in src,
+      and 'html[data-ks] .tabbar button[aria-selected="true"]{box-shadow:inset 0 0 0 2px var(--ks-tabOnInk)}' in src and '.tabs-top button[aria-selected="true"]{opacity:1;background:var(--lamp);color:var(--night-solid,var(--night));box-shadow:none}' in src,      # 第4.276版：字の 色は 帯の 1色の 版（グラデーションの 壁紙で 字が 消えない）
       'src.html：下の タブの 選んでいる ページ（紺の 札・金の 線・着せ替えの ふち）・広い 画面の 上の タブ（金の 札）')
 check("await step(R, 'ocrwin', async function () {" in st and "\nWINPY='" in run and 'say "   ocr win: $(python3 -c "$WINPY"' in run and all(os.path.exists(f'ios/ci/ocr/{n}.jpg') and os.path.exists(f'testdata/ocr/{n}.json') for n in ('o_win', 'o_odds', 'o_odds_x')),
       'GitHub の Mac：架空の 出馬表・オッズ（o_win・o_odds・o_odds_x）を 本物の Vision で 読む（ocrwin）')
