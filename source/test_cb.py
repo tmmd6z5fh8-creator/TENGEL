@@ -326,7 +326,7 @@ try:
                 '部屋番号（4桁）', '近くにいる友達', 'もう見たカードだけのときは使えないよ', 'まだ見ていないカードがあるとき', 'メニューの「デザインカスタム」で、カードの表・裏とプレイボードのデザインを変えられるよ', 'コンピュータと対戦するときは、コンピュータのカード（裏・表）もあなたが選んだデザインになるよ',
                 '友達と対戦するときは、あなたのカードはあなたのデザイン・友達のカードは友達が選んだデザインで出るよ（山札はあなたの裏）', 'メニューの「ミッション」：コンピュータに連続勝利・友達バトルで連続勝利・決戦調査（決戦宝石を残して連続勝利）でバトルコインがもらえるよ', '決戦調査（1つの調査で数える・宝石を ○個以上残せば達成）：宝石 3個残し 3連勝 30枚・5連勝 60枚・6連勝 90枚／宝石 4個残し 3連勝 50枚・5連勝 100枚・6連勝 150枚／宝石 5個残し 3連勝 90枚・5連勝 180枚・6連勝 270枚',
                 'コンピュータ：3連勝 30枚・5連勝 60枚・6連勝 90枚・7連勝 120枚・8連勝 150枚・9連勝 200枚・10連勝 300枚', '友達バトル：3連勝 20枚・5連勝 40枚・6連勝 60枚・7連勝 80枚・8連勝 100枚・9連勝 120枚・10連勝 140枚', '毎月1日にリセット（達成も連勝も0に戻る）',
-                'コンピュータ・友達バトル・決戦調査は別に数えるよ（決戦調査の勝ち負けはいつものミッションに数えない）', 'カードの表はカードパックで集めるよ：1パックバトルコイン 112枚・5枚入り（ノーマル 4枚 ＋ くじの1枚）', 'くじの1枚：レア2パックに1枚・超レア5パックに1枚（どちらも神様馬・幻の馬を含む）・神様馬／幻の馬のレア10パックに1枚・神様馬／幻の馬の超レア23パックに1枚（どれも平均。詳しい確率はカードパックの「出る確率」）',
+                'コンピュータ・友達バトル・決戦調査は別に数えるよ（決戦調査の勝ち負けはいつものミッションに数えない）', 'カードの表はカードパックで集めるよ：1パックバトルコイン 112枚・5枚入り（ノーマル 4枚 ＋ くじの1枚）', 'くじの1枚：レア4パックに1枚・超レア約14パックに1枚（どちらも神様馬・幻の馬を含む）・神様馬／幻の馬のレア20パックに1枚・神様馬／幻の馬の超レア100パックに1枚（どれも平均。詳しい確率はカードパックの「出る確率」）',
                 '新しいカードは持っているカードに入るよ（同じカードが出ても、数は増えないよ）。開けたパックは「パックの記録」でもう 1回見られるよ', 'カードの裏 300枚・プレイボード 300枚はバトルコインで1つずつ解放できるよ。いつものデザインは初めから使えるよ', '音（設定）', 'BGM・効果音をオン／オフ',
                 'プレイボードは、あなたの画面に出るよ（友達と対戦するときも、あなたの画面はあなたが選んだボード）', '勝ちにできるよ', 'バトルコイン', 'コンピュータに勝つと2枚もらえるよ', '連勝するとボーナス：3連勝ごとに ＋6枚・5連勝ごとに ＋10枚（15連勝など、両方のときは両方）', '毎日のログインボーナスでも2枚（7日目は ＋10枚）もらえるよ',
                 '買うことはできない', '参加コイン', '参加コインの2倍まで', '同じ数の参加コインを持っていないと入れない', 'テンゲルから獲得コインをプレゼントでもらえる', '同点は参加コインが戻る', '途中でやめると、参加コインは戻らない', 'TENGERカードバトルは、馬のカードで戦うゲームだよ', '5ターンで勝負',
@@ -1627,7 +1627,7 @@ try:
         check(d0['box'] == ['1パック 112枚・5枚入り', 'ノーマル 4枚 ＋ くじの1枚'] and d0['ask'] == '112枚でパックを開ける!' and d0['need'] == 'あと112枚足りないよ（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）'
               and not d0['un'] and not d0['hist'] and d0['art'] == ['cb_pack.webp:' + ('600' if HAVE else '0')],
               f'カードパック：パックの絵（まさちゃんの絵 cb_pack.webp）・「1パック 112枚・5枚入り」「ノーマル 4枚 ＋ くじの1枚」・コインが0枚なので「112枚でパックを開ける」は押せない・あと112枚（{d0["box"]}・{d0["ask"]}）')
-        check(d0['h3'] == ['このパックで出るカード36種・持っている 0／36'] and d0['h4'] == ['ノーマル4枚はここから・くじ 30%・持っている 0／18', 'レア（1〜7）くじ 40%・持っている 0／7', '神様馬・幻の馬のレアくじ 10%・持っている 0／2', '超レア（1〜7）くじ 15.65%・持っている 0／7', '神様馬・幻の馬の超レアくじ 4.35%・持っている 0／2']
+        check(d0['h3'] == ['このパックで出るカード36種・持っている 0／36'] and d0['h4'] == ['ノーマル4枚はここから・くじ 68%・持っている 0／18', 'レア（1〜7）くじ 20%・持っている 0／7', '神様馬・幻の馬のレアくじ 5%・持っている 0／2', '超レア（1〜7）くじ 6%・持っている 0／7', '神様馬・幻の馬の超レアくじ 1%・持っている 0／2']
               and [t.split(':')[1] for t in d0['tiles']] == PIDS and all(t.endswith(':パックで出る!') for t in d0['tiles']) and all(t.split(':')[2] == 'cb_fc_' + t.split(':')[1] + '_s.webp' for t in d0['tiles']) and d0['chips'] == ['N'] * 18 + ['R'] * 9 + ['SR'] * 9,
               f'「このパックで出るカード」36種：ノーマル 18（N）・レア 1〜7（R）・神様馬／幻の馬のレア（R）・超レア 1〜7（SR）・神様馬／幻の馬の超レア（SR）・くじの確率と持っている数（{d0["h3"]}・{d0["h4"]}）')
         shot(pg, 'cb_pk_tab')
@@ -1635,42 +1635,42 @@ try:
         od = pg.evaluate("""() => { const m = document.querySelector('#cbOv .cbmod.cbodm'); if (!m) return null; const r = m.querySelector('.pkod').getBoundingClientRect();
           return { h: m.querySelector('h3').textContent, cap: m.querySelector('.pkod caption').textContent, rows: [...m.querySelectorAll('.pkod tr')].map(r => r.querySelector('th').textContent + '|' + r.querySelector('td').textContent), t: m.textContent.replace(/\\s+/g, ' '),
             btn: [...m.querySelectorAll('.cbb')].map(b => b.textContent.trim()), w: [Math.round(r.left), Math.round(r.right), innerWidth] }; }""")
-        check(od and od['h'] == '出る確率' and od['cap'] == 'くじの1枚（0〜229の番号を等しく 1つ）'
-              and od['rows'] == ['ノーマル18種・番号 0〜68（69個）|30%1種 1.67%', 'レア（1〜7）7種・番号 69〜160（92個）|40%1種 5.71%', '神様馬・幻の馬のレア2種・番号 161〜183（23個）|10%1種 5%', '超レア（1〜7）7種・番号 184〜219（36個）|15.65%1種 2.24%', '神様馬・幻の馬の超レア2種・番号 220〜229（10個）|4.35%1種 2.17%']
-              and '1パック 5枚：ノーマル 4枚（18種から同じ確率・1種 5.56%。同じカードが重なることもあるよ）＋ くじの1枚' in od['t'] and 'レアは全部で50%（2パックに1枚）・超レアは全部で20%（5パックに1枚）' in od['t']
-              and '23パック開けても必ず出るわけではないよ' in od['t'] and od['btn'] == ['閉じる'] and od['w'][0] >= 0 and od['w'][1] <= od['w'][2],
+        check(od and od['h'] == '出る確率' and od['cap'] == 'くじの1枚（0〜99の番号を等しく 1つ）'
+              and od['rows'] == ['ノーマル18種・番号 0〜67（68個）|68%1種 3.78%', 'レア（1〜7）7種・番号 68〜87（20個）|20%1種 2.86%', '神様馬・幻の馬のレア2種・番号 88〜92（5個）|5%1種 2.5%', '超レア（1〜7）7種・番号 93〜98（6個）|6%1種 0.86%', '神様馬・幻の馬の超レア2種・番号 99（1個）|1%1種 0.5%']
+              and '1パック 5枚：ノーマル 4枚（18種から同じ確率・1種 5.56%。同じカードが重なることもあるよ）＋ くじの1枚' in od['t'] and 'レアは全部で25%（4パックに1枚）・超レアは全部で7%（約14パックに1枚）' in od['t']
+              and '100パック開けても必ず出るわけではないよ' in od['t'] and od['btn'] == ['閉じる'] and od['w'][0] >= 0 and od['w'][1] <= od['w'][2],
               f'「出る確率」：くじの番号のはんいと確率（1種ごとも）・ノーマル4枚の確率・どれも平均（{od and od["rows"]}）')
         shot(pg, 'cb_pk_odds')
         pg.locator('#cbOv .cbmod [data-cb=dzback]').click(); pg.wait_for_timeout(80)
         mp = pg.evaluate("""() => { const T = CBApp._t, P = CBApp.PACK, c = {}; for (let k = 0; k < P.lot; k++) { const g = T.pkGroup(k); c[g] = (c[g] || 0) + 1; }
           const pools = {}; ['n', 'r', 'gr', 'sr', 'gsr'].forEach(g => { pools[g] = T.pkPool(g).map(f => f.id); });
-          return { c: c, lot: P.lot, size: P.size, cost: P.cost, pools: pools, n: CBApp.FACES.length, edge: [0, 68, 69, 160, 161, 183, 184, 219, 220, 229].map(k => T.pkGroup(k)) }; }""")
+          return { c: c, lot: P.lot, size: P.size, cost: P.cost, pools: pools, n: CBApp.FACES.length, edge: [0, 67, 68, 87, 88, 92, 93, 98, 99].map(k => T.pkGroup(k)) }; }""")
         c = mp['c']
-        check(mp['lot'] == 230 and mp['size'] == 5 and mp['cost'] == 112 and c == {'n': 69, 'r': 92, 'gr': 23, 'sr': 36, 'gsr': 10} and mp['edge'] == ['n', 'n', 'r', 'r', 'gr', 'gr', 'sr', 'sr', 'gsr', 'gsr']
-              and c['n'] * 10 == 3 * 230 and c['r'] * 10 == 4 * 230 and (c['r'] + c['gr']) * 2 == 230 and (c['sr'] + c['gsr']) * 5 == 230 and c['gr'] * 10 == 230 and c['gsr'] * 23 == 230,
-              f'くじの番号 0〜229：ノーマル 69こ（30%）・レア 92こ（40%）・神様馬／幻の馬のレア 23こ（10%＝10パックに1枚）・超レア 36こ（≒15.65%）・神様馬／幻の馬の超レア 10こ（1/23）→ レア全部 1/2・超レア全部 1/5（丸めていない）（{c}）')
+        check(mp['lot'] == 100 and mp['size'] == 5 and mp['cost'] == 112 and c == {'n': 68, 'r': 20, 'gr': 5, 'sr': 6, 'gsr': 1} and mp['edge'] == ['n', 'n', 'r', 'r', 'gr', 'gr', 'sr', 'sr', 'gsr']
+              and (c['r'] + c['gr']) * 4 == 100 and c['sr'] + c['gsr'] == 7 and c['gr'] * 20 == 100 and c['gsr'] * 100 == 100 and sum(c.values()) == 100,
+              f'第4.273版（まさちゃん 12/07 11:25「レアと超レアの出る確率下げて！」・11:59「もう少し下げて！」）：くじの番号 0〜99：ノーマル 68こ（68%）・レア 20こ（20%）・神様馬／幻の馬のレア 5こ（5%＝20パックに1枚）・超レア 6こ（6%）・神様馬／幻の馬の超レア 1こ（1%＝100パックに1枚）→ レア全部 25%（4パックに1枚）・超レア全部 7%（約14パックに1枚）（前は レア全部 50%・超レア全部 20%）（{c}）')
         check(mp['pools'] == {'n': NIDS, 'r': RIDS, 'gr': GRIDS, 'sr': SRIDS, 'gsr': GSRIDS} and mp['n'] == 36 and len(set(PIDS)) == 36,
               f'グループのカード：ノーマル 18・レア 7・神様馬／幻の馬のレア 2・超レア 7・神様馬／幻の馬の超レア 2 ＝ 36種（{[len(v) for v in mp["pools"].values()]}）')
-        un = pg.evaluate("""() => { const T = CBApp._t, N = 230, R = 230000, c = new Array(N).fill(0); let bad = 0; CBApp._randInt = null;
+        un = pg.evaluate("""() => { const T = CBApp._t, N = 100, R = 200000, c = new Array(N).fill(0); let bad = 0; CBApp._randInt = null;
           for (let i = 0; i < R; i++) { const x = T.randInt(N); if (x >= 0 && x < N && x === Math.floor(x)) c[x]++; else bad++; }
           const e = R / N, chi = c.reduce((a, x) => a + (x - e) * (x - e) / e, 0), g = {}; c.forEach((x, k) => { const q = T.pkGroup(k); g[q] = (g[q] || 0) + x; });
           return { bad: bad, chi: Math.round(chi * 10) / 10, g: g }; }""")
-        gq = {k: v / 230000 for k, v in un['g'].items()}
-        check(un['bad'] == 0 and 130 < un['chi'] < 345 and abs(gq['n'] - .3) < .005 and abs(gq['r'] - .4) < .005 and abs(gq['gr'] - .1) < .003 and abs(gq['sr'] - 36 / 230) < .004 and abs(gq['gsr'] - 10 / 230) < .0025,
-              f'くじの番号は等しく出る（23万回：0〜229のどれもほぼ 1000回・カイ二乗 {un["chi"]}〈自由度 229〉・{"・".join(f"{k} {v * 100:.2f}%" for k, v in gq.items())}）')
-        dd = pg.evaluate("""() => { const T = CBApp._t, R = 46000, c = {}, N = T.pkPool('n').map(f => f.id), P = {}; let bad = 0; CBApp._randInt = null; ['n', 'r', 'gr', 'sr', 'gsr'].forEach(g => { P[g] = T.pkPool(g).map(f => f.id); });
+        gq = {k: v / 200000 for k, v in un['g'].items()}
+        check(un['bad'] == 0 and 50 < un['chi'] < 165 and abs(gq['n'] - .68) < .005 and abs(gq['r'] - .2) < .004 and abs(gq['gr'] - .05) < .002 and abs(gq['sr'] - .06) < .0025 and abs(gq['gsr'] - .01) < .001,
+              f'くじの番号は等しく出る（20万回：0〜99のどれもほぼ 2000回・カイ二乗 {un["chi"]}〈自由度 99〉・{"・".join(f"{k} {v * 100:.2f}%" for k, v in gq.items())}）')
+        dd = pg.evaluate("""() => { const T = CBApp._t, R = 200000, c = {}, N = T.pkPool('n').map(f => f.id), P = {}; let bad = 0; CBApp._randInt = null; ['n', 'r', 'gr', 'sr', 'gsr'].forEach(g => { P[g] = T.pkPool(g).map(f => f.id); });
           for (let i = 0; i < R; i++) { const d = T.pkDraw(); if (d.cards.length !== 5 || d.g !== T.pkGroup(d.k) || d.cards.slice(0, 4).some(id => N.indexOf(id) < 0) || P[d.g].indexOf(d.cards[4]) < 0) bad++; d.cards.forEach(id => { c[id] = (c[id] || 0) + 1; }); }
           return { bad: bad, c: c }; }""")
-        exp = {i: 46000 * 4.3 / 18 for i in NIDS}; exp.update({i: 46000 * .4 / 7 for i in RIDS}); exp.update({i: 46000 * .1 / 2 for i in GRIDS}); exp.update({i: 46000 * 36 / 230 / 7 for i in SRIDS}); exp.update({i: 46000 * 10 / 230 / 2 for i in GSRIDS})
+        exp = {i: 200000 * 4.68 / 18 for i in NIDS}; exp.update({i: 200000 * .2 / 7 for i in RIDS}); exp.update({i: 200000 * .05 / 2 for i in GRIDS}); exp.update({i: 200000 * .06 / 7 for i in SRIDS}); exp.update({i: 200000 * .01 / 2 for i in GSRIDS})
         tol = lambda i: .05 if i in NIDS else .10 if i in RIDS + GRIDS else .15
         far = [f'{i} {dd["c"].get(i, 0)}／{exp[i]:.0f}' for i in PIDS if abs(dd['c'].get(i, 0) - exp[i]) > exp[i] * tol(i)]
-        check(dd['bad'] == 0 and set(dd['c']) == set(PIDS) and not far, f'パックを4万6千回：5枚（ノーマル 4枚 ＋ くじのグループの1枚）・どのカードも決めた確率どおりに出る（外れ {far}）')
+        check(dd['bad'] == 0 and set(dd['c']) == set(PIDS) and not far, f'パックを20万回：5枚（ノーマル 4枚 ＋ くじのグループの1枚）・どのカードも決めた確率どおりに出る（外れ {far}）')
         dr = pg.evaluate("""() => { const T = CBApp._t, run = seq => { const q = seq.slice(); CBApp._randInt = () => q.shift(); const d = T.pkDraw(); CBApp._randInt = null; return d.cards.join(',') + '|' + d.g + '|' + d.k + '|' + q.length; };
-          return [run([0, 17, 5, 5, 0, 0]), run([1, 1, 1, 1, 68, 17]), run([2, 3, 4, 5, 69, 0]), run([0, 0, 0, 0, 160, 6]), run([0, 0, 0, 0, 161, 0]), run([0, 0, 0, 0, 183, 1]), run([0, 0, 0, 0, 184, 0]), run([0, 0, 0, 0, 219, 6]), run([0, 0, 0, 0, 220, 0]), run([0, 0, 0, 0, 229, 1])]; }""")
-        check(dr == ['ka,7b,1b,1b,ka|n|0|0', 'kb,kb,kb,kb,7b|n|68|0', 'ma,mb,1a,1b,1r|r|69|0', 'ka,ka,ka,ka,7r|r|160|0', 'ka,ka,ka,ka,kr|gr|161|0', 'ka,ka,ka,ka,mr|gr|183|0', 'ka,ka,ka,ka,1sr|sr|184|0', 'ka,ka,ka,ka,7sr|sr|219|0', 'ka,ka,ka,ka,ksr|gsr|220|0', 'ka,ka,ka,ka,msr|gsr|229|0'],
-              f'くじのさかい目：0・68＝ノーマル／69・160＝レア／161・183＝神様馬・幻の馬のレア／184・219＝超レア／220・229＝神様馬・幻の馬の超レア・ノーマルは同じカードが重なってもよい（{dr}）')
+          return [run([0, 17, 5, 5, 0, 0]), run([1, 1, 1, 1, 67, 17]), run([2, 3, 4, 5, 68, 0]), run([0, 0, 0, 0, 87, 6]), run([0, 0, 0, 0, 88, 0]), run([0, 0, 0, 0, 92, 1]), run([0, 0, 0, 0, 93, 0]), run([0, 0, 0, 0, 98, 6]), run([0, 0, 0, 0, 99, 0]), run([0, 0, 0, 0, 99, 1])]; }""")
+        check(dr == ['ka,7b,1b,1b,ka|n|0|0', 'kb,kb,kb,kb,7b|n|67|0', 'ma,mb,1a,1b,1r|r|68|0', 'ka,ka,ka,ka,7r|r|87|0', 'ka,ka,ka,ka,kr|gr|88|0', 'ka,ka,ka,ka,mr|gr|92|0', 'ka,ka,ka,ka,1sr|sr|93|0', 'ka,ka,ka,ka,7sr|sr|98|0', 'ka,ka,ka,ka,ksr|gsr|99|0', 'ka,ka,ka,ka,msr|gsr|99|0'],
+              f'くじのさかい目：0・67＝ノーマル／68・87＝レア／88・92＝神様馬・幻の馬のレア／93・98＝超レア／99＝神様馬・幻の馬の超レア・ノーマルは同じカードが重なってもよい（{dr}）')
         # 開ける：たしかめる 窓 → うっかり 押し 防止 → すばやく 2回 → 1回 だけ（コイン・カード・記録を いっしょに）
-        pg.evaluate("() => { const T = CBApp._t; T.state.coin = 300; T.save(); T.dz('p'); window.__q = [0, 0, 2, 17, 200, 2]; CBApp._randInt = n => (n === 1679616 ? 4242 : window.__q.shift()); }"); pg.wait_for_timeout(150)
+        pg.evaluate("() => { const T = CBApp._t; T.state.coin = 300; T.save(); T.dz('p'); window.__q = [0, 0, 2, 17, 95, 2]; CBApp._randInt = n => (n === 1679616 ? 4242 : window.__q.shift()); }"); pg.wait_for_timeout(150)
         a1 = pg.evaluate(DZ)
         pg.locator('#cbOv .cbdz [data-cb=pkask]').click(); pg.wait_for_timeout(150); k1 = pg.evaluate(MZ)
         rq = pg.evaluate("() => document.querySelector('#cbOv .cbmod [data-cb=pkgo]').dataset.rq")
@@ -1684,7 +1684,7 @@ try:
         pg.evaluate("() => { CBApp._guard = 0; const b = document.querySelector('#cbOv .cbmod [data-cb=pkgo]'); b.click(); b.click(); }"); pg.wait_for_timeout(150)
         p1 = pg.evaluate(S1); v1 = pg.evaluate(PK)
         check(p1['scr'] == 'pk' and p1['coin'] == 188 and p1['lsc'] == 188 and p1['faces'] == ['ka', 'ma', '7b', '3sr'] and p1['lsf'] == p1['faces'] and p1['packs'] == 1 and p1['lsp'] == 1
-              and p1['pkh'] == [[rq, 'sr', 200, 'ka,ka,ma,7b,3sr', '10111', False]] and p1['lsh'] == p1['pkh'] and p1['q'] == 0,
+              and p1['pkh'] == [[rq, 'sr', 95, 'ka,ka,ma,7b,3sr', '10111', False]] and p1['lsh'] == p1['pkh'] and p1['q'] == 0,
               f'「開ける」をすばやく 2回：1回だけ開ける ＝ コイン 112枚（300 → 188）・5枚（朱の鳥居が2枚：2枚目は数えない → 持っているカード 4種）・パックの記録を一緒に保存（{p1["pkh"]}）')
         check(v1['st'] == 'pack' and v1['msg'] == 'タップでパックを開けよう' and v1['ft'] == ['パックを開ける'] and v1['art'] == ['bd:cb_pack.webp', 'tp:cb_pack.webp'] and not v1['out'] and v1['g'] == ['n', 'n', 'n', 'n', 'sr'] and v1['hd'] == 'カードパック',
               f'パックの画面：パックが出る（タップで開ける：上のギザギザが切れてとぶ 2枚かさね）（{v1["msg"]}）')
@@ -1737,14 +1737,14 @@ try:
         f7 = pg.evaluate("() => [CBApp._t.screen, CBApp._t.state.face, JSON.parse(localStorage.getItem('tengel.cb')).face, CBApp._t.modOn()]")
         check(z7 and z7['h'] == '碧玉の温室3のカードの表・超レア' and z7['img'] == 'cb_fc_3sr_c.webp' and z7['btns'] == ['このデザインを使う', '戻る'] and f7 == ['pk', {'3': '3sr'}, {'3': '3sr'}, False] and any('3のカードの表を『碧玉の温室』にしたよ' in x for x in s7),
               f'出たカードをタップ → 大きい絵・「このデザインを使う」→ すぐ使える（パックの画面のまま）（{f7}）')
-        pg.evaluate("() => { window.__q = [5, 5, 5, 5, 229, 1]; }")
+        pg.evaluate("() => { window.__q = [5, 5, 5, 5, 99, 1]; }")
         pg.locator('#cbOv .cbpk [data-cb=pkmore]').click(); pg.wait_for_timeout(150); k8 = pg.evaluate(MZ)
         pg.locator('#cbOv .cbmod [data-cb=pkgo]').click(); pg.wait_for_timeout(150)
         pg.locator('#cbOv .cbpk .pkft [data-cb=pkrip]').click(); pg.wait_for_function("() => CBApp._t.pk && CBApp._t.pk.ready", timeout=10000)
         gl8 = pg.evaluate("() => getComputedStyle(document.querySelector('#cbOv .cbpk .pkc[data-i=\"4\"] .gl')).animationName")
         pg.locator('#cbOv .cbpk [data-cb=pklast]').click(); pg.wait_for_function("() => CBApp._t.pk && CBApp._t.pk.st === 'done'", timeout=10000); pg.wait_for_timeout(150)
         v8 = pg.evaluate(PK); s8 = pg.evaluate(S1); rq2 = s8['pkh'][-1][0]
-        check('188枚→残り 76枚' in k8['t'] and s8['coin'] == 76 and s8['lsc'] == 76 and s8['faces'] == ['ka', 'ma', '7b', '3sr', '1b', 'msr'] and s8['packs'] == 2 and len(s8['pkh']) == 2 and s8['pkh'][1][1:] == ['gsr', 229, '1b,1b,1b,1b,msr', '10001', True] and rq2 != rq
+        check('188枚→残り 76枚' in k8['t'] and s8['coin'] == 76 and s8['lsc'] == 76 and s8['faces'] == ['ka', 'ma', '7b', '3sr', '1b', 'msr'] and s8['packs'] == 2 and len(s8['pkh']) == 2 and s8['pkh'][1][1:] == ['gsr', 99, '1b,1b,1b,1b,msr', '10001', True] and rq2 != rq
               and v8['msg'] == '🌟 幻の馬の超レア！『紫電の魔城』\nNEW 2枚！（持っているカード 6／36）' and v8['ft'] == ['閉じる', 'もう1パック112枚!'] and v8['need'] == 'あと36枚足りないよ（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）' and gl8 == 'pkgl' and v8['g'][4] == 'gsr',
               f'「もう 1パック」（188 → 76枚）・下の「パックを開ける」「最後の1枚をめくる」でも開けられる：幻の馬の超レア『紫電の魔城』・同じノーマルが4枚（数は1）・残り 76枚なので「もう 1パック」は押せない（あと36枚）（{v8["msg"]!r}）')
         shot(pg, 'cb_pk_gsr')
@@ -1757,7 +1757,7 @@ try:
         shot(pg, 'cb_pk_static')
         pg.locator('#cbOv .cbpk [data-cb=pkx]').click(); pg.wait_for_timeout(150)
         # 保存が できない とき：ぜんぶ もとの まま（コイン・カード・記録は いっしょに 決まる）
-        pg.evaluate("() => { const T = CBApp._t; T.state.coin = 500; T.save(); T.dz('p'); window.__q = [0, 0, 0, 0, 100, 0]; }"); pg.wait_for_timeout(120)
+        pg.evaluate("() => { const T = CBApp._t; T.state.coin = 500; T.save(); T.dz('p'); window.__q = [0, 0, 0, 0, 70, 0]; }"); pg.wait_for_timeout(120)
         r0 = pg.evaluate(S1)
         for how in ('throw', 'noop'):
             pg.locator('#cbOv .cbdz [data-cb=pkask]').click(); pg.wait_for_timeout(120); said(pg)
@@ -1767,7 +1767,7 @@ try:
             rr = pg.evaluate(S1); tt = said(pg)
             check({k: v for k, v in rr.items() if k != 'q'} == {k: v for k, v in r0.items() if k != 'q'} and rr['q'] == 0 and any('保存ができなかったので、パックは開けなかったよ\n（コインは減っていないよ）' in x for x in tt) and not pg.evaluate("() => CBApp._t.modOn()"),
                   f'保存ができないとき（{"書けない" if how == "throw" else "書いた中身が残らない"}）：パックは開けない・コイン・カード・記録は全部元のまま（{rr["coin"]}枚・{len(rr["pkh"])}個）')
-            pg.evaluate("() => { window.__q = [0, 0, 0, 0, 100, 0]; }"); pg.wait_for_timeout(900)      # ふきだしが 消えて から（同じ ことばの ふきだしを 2回目も 数える）
+            pg.evaluate("() => { window.__q = [0, 0, 0, 0, 70, 0]; }"); pg.wait_for_timeout(900)      # ふきだしが 消えて から（同じ ことばの ふきだしを 2回目も 数える）
         # 「おもて」の タブ：パックで 集めた カードを 使う（コインでは 解放しない）
         pg.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.save(); }")
         pg.locator('#cbOv .cbdz [data-cb=dztab][data-t=f]').click(); pg.wait_for_timeout(150); f0 = pg.evaluate(DZ)

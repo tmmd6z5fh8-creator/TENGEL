@@ -63,8 +63,8 @@ check('const SUPER = 10;' in fx_ and 'if (r >= SUPER) sp.push({ no: +no, rank: r
       '第4.272版 fx.js：的中演出の 条件の 超大穴＝超大穴 以上（10番人気〜）・帯の 札は ゾーンの 名前・長い 帯は かたまりの 間で 2行に')
 check("const ana = has12 && (OVER(z1, '大穴') || OVER(z2, '大穴'));" in eng and "sup1: OVER(z1, '超大穴')," in eng and 'const OVER = (z, z0) =>' in eng,
       '第4.272版 engine.js：穴決着（穴絡み）＝1・2着に 大穴 以上・1着超大穴＝1着が 超大穴 以上')
-check("let h = HIDE[k][z] || (T.ZX.includes(z) && HIDE[k]['超大穴']) || '買い目に使わないため非表示';" in src and 'const zxHid = (J, z) =>' in src and src.count('!zxHid(J, z)') == 2,
-      '第4.272版 src.html：超超大穴・超超超大穴は 超大穴が 非表示の 区分（A層・B層・序盤R・第1段階）で 同じく 非表示（番号も 出さない）')
+check("let h = HIDE[k][z] || (T.ZX.includes(z) && HIDE[k]['超大穴']) || '買い目に使わないため非表示';" in src and 'const zxHid = (J, z) =>' in src and src.count('!zxHid(J, z)') == 1,
+      '第4.272版 src.html：超超大穴・超超超大穴は 超大穴が 非表示の 区分（A層・B層・序盤R・第1段階）で 同じく 非表示（第4.273版から 画面は うすい 字で 番号・全文コピーは 札だけ）')
 check('<b>超大穴以上</b>（単勝10番人気以降：超大穴・超超大穴・超超超大穴）' in man and '13番人気より下の馬も数えないよ' not in man
       and '条件の「超大穴」は超大穴以上（10番人気以降）のことだよ' in at and '1着か2着に、大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in at and '<dt>記号A〜R</dt>' in at,
       '第4.272版 説明書（アプリ）：ど的中は 超大穴 以上・用語（ゾーン・記号A〜R・穴絡み）')
@@ -377,9 +377,9 @@ try:
           return out; }"""
         zs = {x['z']: x for x in (Z.evaluate(NUMS) or [])}; jt = Z.evaluate('() => window.__judgeText()')
         print('   ', zs.get('超大穴'), zs.get('超超大穴'))
-        check(zs.get('超大穴', {}).get('hide') == 'B層固定のため非表示' and zs.get('超超大穴', {}).get('hide') == 'B層固定のため非表示' and not zs['超超大穴']['chips']
-              and '　超超大穴(M.N.O)＝B層固定のため非表示' in jt and '（13〜15番人気：' not in jt and '13〜15番人気・買い目に使わない' not in Z.evaluate("() => document.querySelector('#result .numbers').innerText"),
-              'B層（14頭）：超超大穴（13・14番人気）も 超大穴と 同じく「B層固定のため非表示」（番号も 出さない・全文コピーも）')
+        check(zs.get('超大穴', {}).get('hide') == '3・13・8（B層固定のため買い目に使わない）' and zs.get('超超大穴', {}).get('hide') == '12・14（13〜15番人気・B層固定のため買い目に使わない）' and not zs['超超大穴']['chips'] and not zs['超大穴']['chips']
+              and '　超超大穴(M.N.O)＝B層固定のため非表示' in jt and '　超大穴(J.K.L)＝B層固定のため非表示' in jt and '（13〜15番人気：' not in jt,
+              'B層（14頭）：超超大穴（13・14番人気）も 超大穴と 同じく「B層固定」（第4.273版：画面は うすい 字で 番号・全文コピーは「B層固定のため非表示」の まま）')
         RK = {str(i): i for i in range(1, 19)}
         tri = lambda c: {'r': 9, 'n': 18, 'rows': [{'t': '3連単', 'state': '的中', 'hits': [c], 'n': 18}], 'ranks': RK}
         rsp = lambda rows: {'r': 9, 'n': 18, 'rows': [{'t': t, 'state': '的中', 'hits': h, 'n': 9} for t, h in rows], 'ranks': RK}

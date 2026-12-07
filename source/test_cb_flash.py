@@ -177,7 +177,7 @@ try:
             seg('rev_op_open', 5.0, lambda: pg.evaluate(OPP, {'t': 'set', 'k': '2'}))           # オープン：1 と 2（相手は 2 が 3まい）→「勝負は まだ！」→ 相手を 待つ
             seg('rev_op_use', 8.8, lambda: pg.evaluate(OPP, {'t': 'rev', 'use': True}))         # 相手が 2 を 3まい 見せる 窓 → 捨て札へ →「逆転負け…」→ 片付け →「ターン 3」
             r2 = pg.evaluate("() => { const v = CBApp._t.view; return [v.turn, v.my.wins, v.op.wins, v.op.hand.length, v.phase]; }")
-            check(d7 == [5, 7, 7, 16, 2, calm == 2] and ar == '逆転のチャンス！｜1 の効果を使う？' and r1 == [2, 1, 0, '12367'] and r2 == [3, 1, 1, 4, 'set'],
+            check(d7 == [5, 7, 7, 16, 2, calm == 2] and ar == '逆転のチャンス！｜1の効果を使う？' and r1 == [2, 1, 0, '12367'] and r2 == [3, 1, 1, 4, 'set'],
                   f'3つ目の 対戦も 場面の とおり（5ターン・手札 7まい・山札 16・火の あかり 2つ・『白亜の宮殿』の ときだけ ボードが cust {d7}・聞く 窓「{ar}」・自分の 逆転勝利 {r1}・相手の 逆転勝利 {r2}）')
             # ---- 4つ目の 対戦（第4.185版）：相手が 7 を 4まい 見せて 強さ 逆転 ----
             settle(pg, 1.0)
@@ -213,7 +213,7 @@ try:
             if calm < 2:
                 # ---- 5つ目（第4.189版）：カードパック ----
                 settle(pg, 1.0)
-                pg.evaluate("() => { const T = CBApp._t; T.menu(); T.state.coin = 1000; T.state.pkh = []; T.state.packs = 0; T.save(); window.__q = [0, 3, 6, 9, 225, 0, 1, 4, 7, 10, 100, 2]; CBApp._randInt = n => (n === 1679616 ? 1 : window.__q.shift()); }"); pg.wait_for_timeout(100)
+                pg.evaluate("() => { const T = CBApp._t; T.menu(); T.state.coin = 1000; T.state.pkh = []; T.state.packs = 0; T.save(); window.__q = [0, 3, 6, 9, 99, 0, 1, 4, 7, 10, 70, 2]; CBApp._randInt = n => (n === 1679616 ? 1 : window.__q.shift()); }"); pg.wait_for_timeout(100)
                 pg.locator('#cbOv .cbmenu [data-cb=dz]').click(); settle(pg, 0.5)
                 seg('pk_tab', 5.2, lambda: None)                                                        # カードパックの タブ：パックの 絵（光の すじが 5秒に 1回 ゆっくり 通る）
                 pg.locator('#cbOv .cbdz [data-cb=pkask]').click(); settle(pg, 0.3)

@@ -1666,7 +1666,7 @@ const HIDE = {
 };
 // 3着の番号を出すゾーン（その区分の3着に使うゾーン）
 const t3show = k => T.ZA.filter(z => (T.THIRD[k] || []).some(t => t.includes(z)));      // 第4.270版：超超大穴・超超超大穴 も（買い目編集）
-// 買い目に使わないゾーンの番号は出さない（初期の買い目なら指示書どおりの文言）
+// 買い目に使わないゾーンの札（初期の買い目なら指示書どおりの文言）。第4.273版から 画面では 番号も うすい 字で 出す（hideNums）・全文コピーは 札だけ
 function hideNote(J, z) {
   const k = J.c.kubun, used = new Set();
   J.set.forEach((s, i) => { used.add(s.a); s.b.forEach(b => used.add(b)); ((J.third && J.third[i]) || []).forEach(t => used.add(t)); });
@@ -1677,8 +1677,11 @@ function hideNote(J, z) {
   return h;
 }
 // 第4.272版（まさちゃん 2026/12/07 09:50「超大穴が条件の中に入っている場合、超大穴以上ってことね！」）：超超大穴・超超超大穴は、超大穴が 層・帯の 決まりで 非表示
-//   （A層・B層・序盤R〈ゲート条件未達〉・第1段階）の ときは 同じく 非表示（番号も 出さない）。それ 以外で 買い目に 使わない ときは 前の まま（うすい 字で 番号と「買い目に使わない」）
+//   （A層・B層・序盤R〈ゲート条件未達〉・第1段階）の ときは 同じく 非表示。それ 以外で 買い目に 使わない ときは 前の まま（うすい 字で 番号と「買い目に使わない」）。
+//   第4.273版から 画面は どの ゾーンも うすい 字で 番号を 出す（hideNums）→ zxHid は 全文コピー だけ（番号を 出さない）
 const zxHid = (J, z) => T.ZX.includes(z) && !T.isCustom(J.c.kubun) && !!HIDE[J.c.kubun]['超大穴'] && !!hideNote(J, z);
+// 第4.273版：使わない ゾーンの 番号（うすい 字）：「11・5・9（A層固定のため買い目に使わない）」・超超大穴は「14・11・15（13〜15番人気・買い目に使わない）」
+const hideNums = (J, z, hn) => `${J.nums[z].join('・')}（${T.ZX.includes(z) ? T.ZR[z] + '番人気・' : ''}${hn === '買い目に使わないため非表示' ? '' : hn.replace(/非表示$/, '')}買い目に使わない）`;
 // 理由の一言：初期の買い目と同じゾーンなら指示書の文言、まさちゃんが足したゾーンならカスタムと書く
 function reasonOf(k, z) {
   const i = T.DEFAULT_CFG[k].findIndex(d => d.a === z.a && d.b.join() === z.b.join());
@@ -1879,7 +1882,10 @@ function renderResult() {
   if (!J.third) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : 'C層・非該当／' + c.c0reason}）</div>`;
   if (J.horses.length) {
     // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は、買い目に 使う ときは ほかの ゾーンと 同じ・使わない ときは 馬が いれば うすい 字で（前の「対象外」の 段と 同じ）
-    h += '<div class="numbers">' + T.ZA.filter(z => T.ZN.includes(z) || J.nums[z].length || !hideNote(J, z)).map(z => { const hn = hideNote(J, z), xz = T.ZX.includes(z); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${xz && J.nums[z].length && !zxHid(J, z) ? `${J.nums[z].join('・')}（${T.ZR[z]}番人気・買い目に使わない）` : hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（19番人気以降）</span>` : '') + '</div>';
+    // 第4.273版（まさちゃん 2026/12/07 11:16「このゾーンの表示、対象外でも薄く表示するようにして！もちろんカスタムでその層が入る場合は、普通に表示されるようにしてね！」）：
+    //   買い目に 使わない ゾーン（A層固定・B層固定・序盤R・第2段階未達・買い目に使わない）も、馬が いれば 番号を うすい 字で（例：11・5・9（A層固定のため買い目に使わない））。
+    //   買い目編集で その ゾーンを 使う ときは 今までどおり ふつうの 番号の 札。全文コピーは 指示書の 形の まま（「A層固定のため非表示」）
+    h += '<div class="numbers">' + T.ZA.filter(z => T.ZN.includes(z) || J.nums[z].length || !hideNote(J, z)).map(z => { const hn = hideNote(J, z); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${J.nums[z].length ? hideNums(J, z, hn) : hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（19番人気以降）</span>` : '') + '</div>';
   }
   const kubunN = K.n;
   h += `<div class="vfoot"><div class="small">レース判定：${c.L}層×${bandName(k)}${HIDEN(J) ? '' : `　${kubunN >= 5 ? `人気→人気率 ${pct(K.nn, kubunN)}・穴絡み率 ${pct(K.ana, kubunN)}${nPart(J, `（n=${kubunN}）`)}` : `データ不足${nPart(J, `（n=${kubunN}）`)}`}<span class="muted">　※払戻データ未取得のため、人気→人気の出現率を代理指標にしているよ</span>`}</div>`;
