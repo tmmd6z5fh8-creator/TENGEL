@@ -200,10 +200,11 @@ if r.returncode == 0:
         how = {}
         for _n, f, e in _all: how[e['how']] = how.get(e['how'], 0) + 1
         src_ok = all(os.path.getsize(os.path.join(_ad.master(n), f)) == e['src'][0] for n, f, e in _all)      # もとは そのまま（大きさが 台帳と 同じ）
+        # 第4.275版：思い出フィギュア ③④⑤ の わくを 作り直して 形が 大きく なった ぶん、番号を 詰めて へる 量も ふえた（4.51 → 5.06MB：上限 4.9 → 5.6MB）
         # 第4.175版：ノーマルど的中の 動画は 極ど的中の 入りに 使う はじめの 180コマ だけ（kisekae/lite_assets.py の CUT）＝ 動画 4本で 約34.2MB（前は 約37.3MB）
         # 第4.195版：極ど的中の 動画は 顔の 場面を 新しい 馬に した sd_film5.mp4（軽い 版 11.7MB・前は 10.2MB）＝ 動画 4本で 約35.7MB
         # 第4.250版：極ど的中の 入りを 消した ＝ ノーマルど的中の 動画・音（と 押した 画面の 音）は 入れない ＝ 動画 3本で 約33.9MB（はじめ だけ 入れる 動画・音も なし）
-        check(33.0e6 < p_films < 35.0e6 and not {'nd_film4.mp4', 'sfx_nd.m4a', 'sfx_ndt.m4a'} & set(_man['fx_assets']['files']) and not how.get('acut') and 12.6e6 < p_bcp < 13.8e6 and 7.0e6 < p_tcc < 8.2e6 and 3.5e6 < p_fgc < 4.5e6 and 1.6e6 < p_shelf < 2.4e6 and 0.25e6 < sh_bin < 0.4e6 and iz_ok and 3.9e6 < iz_save < 4.9e6 and sh_ok and ((193e6 < p_all < 205e6) if _pb_on else (190e6 < p_all < 202e6)) and same_sz and keep_ok and src_ok
+        check(33.0e6 < p_films < 35.0e6 and not {'nd_film4.mp4', 'sfx_nd.m4a', 'sfx_ndt.m4a'} & set(_man['fx_assets']['files']) and not how.get('acut') and 12.6e6 < p_bcp < 13.8e6 and 7.0e6 < p_tcc < 8.2e6 and 3.5e6 < p_fgc < 4.5e6 and 1.6e6 < p_shelf < 2.4e6 and 0.25e6 < sh_bin < 0.4e6 and iz_ok and 3.9e6 < iz_save < 5.6e6 and sh_ok and ((193e6 < p_all < 205e6) if _pb_on else (190e6 < p_all < 202e6)) and same_sz and keep_ok and src_ok
               and how.get('film') == 3 and how.get('webp', 0) + how.get('keep', 0) == 37 and how.get('idxz') == 7 and how.get('shelf', 0) == 0 and _ad.INFO not in res and all(_man[n]['params'] == {'crf': 24, 'preset': 'slow', 'tail': [[30, 23], [20, 22], [10, 21]], 'q': 75, 'method': 6, 'keep': 0.97} for n in _ad.NAMES)
               and all(_man['fx_assets']['files'][f]['p'].startswith('crf27-slow' if f == FILMS['gk_film'] else 'crf24-slow') for f in FILMS.values()),      # 第4.171版：のばして 作った 神様極的中 だけ CRF 27
               f'第4.146版：アプリに 入る のは 軽い 版（動画 3本 {p_films / 1e6:.1f}MB〈第4.250版：ノーマルど的中の 動画を 外した〉：もとは 70.7MB〈第4.171版：3倍の 動画。前は 26.6MB・もと 40.8MB／第4.162版：昇格の 動画を 外して 4本・超神様の 新しい 動画は 前と 同じ 10.9MB。前は 5本 31.0MB／第4.156版：CRF 29 → 24に 上げた。第4.155版までは18.5MB〉・結果ボードの絵 {p_bcp / 1e6:.1f}MB：第4.150版から 止まった 絵を もとの 画質で・馬の色 {p_tcc / 1e6:.1f}MB：前は 15.0MB・'

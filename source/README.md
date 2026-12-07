@@ -4697,7 +4697,8 @@
   - 作り直しの 手順：`kisekae/fig/README.md` の 10
   - 変えた ファイル：`kisekae/fig/fig_frame.py`〈新〉・`kisekae/fig/README.md`・形と 絵（fg4・fg5・fg8 の bin・json・色の 半分・法線の 半分・金属／あらさ の 半分〈⑤ は 色・法線・金属／あらさ も〉：GitHub には 入れない）・
     `ocr_local.js`・`src.html`・`manual/content_app.html`・`testdata/ocr/make_mock.py`・`testdata/ocr/p_spat_cv.jpg`〈新〉・`testdata/ocr/p_spat_cv.json`〈新〉・`ios/ci/ocr/p_spat_cv.jpg`〈新〉・`ios/ci/selftest.js`・`ios/ci/run.sh`・
-    テスト：`test_v275.py`〈新〉・`test_ocr_local.js`（第4.275版の 開催場）・`test_v274.py`（③④⑤ の 数は 第4.275版の わく）・`test_v269.py`（R が 読めても 発走・距離で 別の レース）
+    テスト：`test_v275.py`〈新〉・`test_ocr_local.js`（第4.275版の 開催場）・`test_v274.py`（③④⑤ の 数は 第4.275版の わく）・`test_v269.py`（R が 読めても 発走・距離で 別の レース）・`test_names.py`（見出しの R を 切った 画像は 開催場も 読めない → 入力例の 開催場を 引きつがず「読めなかった：開催場・R」）・`test_iphone_only.py`（形が 大きく なった ぶん 番号を 詰めて へる 量の 上限 4.9 → 5.6MB）
+  - **版の 流れ**：（あとで 書く）
 
 ## 着せ替え（仮デザイン・2026/10/17〜・まだアプリには入れていない）
 - まさちゃんの指定の5テーマ＋いつもの：牧場（黄緑・芝と馬）／かわいい（ピンク・ハート・リボン・ポニー）／綺麗（レッド×ブラック・眼鏡の大人の女性・薔薇・馬）／子供向け（薄い黄色×パウダーホワイト・毛糸とフェルト・ぬいぐるみの馬・ロボット）／カッコいい（金・金ピカの馬）。アプリはFableで作る（それまでアプリのソースは変えない）
