@@ -9,6 +9,12 @@
 #   ⑦ もどった あとは ふつうに 押せる（推し馬 → 作戦会議）・Web版には 入らない
 #   python3 test_v240.py   （SHOT=フォルダ で 画面を 写す）
 import json, os, shutil, subprocess, sys, time
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
 from playwright.sync_api import sync_playwright
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 SRV = os.path.join(W, 'srv_v240'); PORT = 8872; APP = f'http://localhost:{PORT}/APP/'
@@ -167,7 +173,7 @@ try:
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(500)
         card = pg.locator('#recCard')
         if card.locator('[data-rsv=redo]').count(): card.locator('[data-rsv=redo]').click(); pg.wait_for_timeout(200)
-        rsv_lines(pg); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        rsv_lines(pg); pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
         rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind !== 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")      # 第4.251版：単勝5連勝の 予約（上で 入れた）は のぞく
         check(bool(rid), f'判定タブで「買い目を予約」→ 予約レースが できた（{rid}）')
         pg.evaluate("() => document.activeElement && document.activeElement.blur()")

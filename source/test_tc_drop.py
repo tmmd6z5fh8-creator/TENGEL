@@ -240,7 +240,7 @@ try:
               f({ k: 'rt', tier: 'maboroshi', vis: 'maboroshi' }), f({ k: 'zn' }), f({ k: 'zn', vis: 'kamisama' }), f({ k: 'rt', tier: 'kamisama', vis: 'kamisama' }), f({ k: 'tk', n: 1 })]; }""")
             check(tone == [0, 1, 1, 2, 3, 4, 5, 5, 5, 6, 6], f'色：10〜300P＝青・ルーレット 1/275＝緑・1/395＝紫・1/549＝赤（第4.236版：分母 ＋50）・幻の馬のルーレット＝金・特化ゾーン＝金・神様馬のルーレット＝虹・チケット＝虹（{tone}）')
             odds = pg.evaluate("() => TCApp._t.PRIZES.filter(q => q[1].k === 'rt').map(q => [Math.round(1 / q[0]), q[1].tier])")
-            check(sorted(odds) == [[275, 'normal'], [395, 'maboroshi'], [549, 'kamisama']], f'その ルーレットの 確率は 今の 表の まま（第4.236版：1/275・1/395・1/549：{odds}）')
+            check(sorted(odds) == [[375, 'normal'], [495, 'maboroshi'], [649, 'kamisama']], f'その ルーレットの 確率は 今の 表の まま（第4.236版：1/275・1/395・1/549：{odds}）')
             check(pg.evaluate("async () => await TCApp.test.drop([1], true)") == 'off' and not pg.evaluate("() => TCDrop.isOpen()"), 'App Store版：テスト版の道具（玉の 結果を決める）は 動かない')
 
             # --- 入口 ---

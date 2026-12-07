@@ -545,6 +545,29 @@ button.num:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .rlw{margin:0 12px 8px;font-size:12px;font-weight:700;color:var(--warn)}
 .rlpct{margin:0 12px 10px;font-size:12.5px;color:var(--muted)}
 .rlpct .cpct{color:var(--ink);font-weight:700;font-family:var(--font-mono)}
+/* 第4.272版（まさちゃん 2026/12/07 03:01・08:52「買い目の予約の配置これ！」）：判定の ゾーンの 見出し（人気 → 人気）の 右に「買い目を予約」・買い目の 行ごとの「編集を完了」と 札（完了・未完了・編集中）・行の 左の 色 */
+.zhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.zhead .zflow{flex:1 1 auto}
+.zhead .zrsv{margin-left:auto}
+.zrsv{position:relative;flex:none;display:inline-flex;align-items:center;gap:5px;margin:0;padding:4px 11px 4px 9px;border:1.5px solid var(--primary);border-radius:var(--ks-btnR,8px);background:var(--surface);color:var(--primary);font:inherit;font-size:12.5px;font-weight:800;line-height:1.3;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.zrsv::after{content:'';position:absolute;inset:-9px -4px}
+.zrsv svg{width:16px;height:16px;flex:none}
+.zrsv:active{background:var(--surface-2);transform:translateY(1px)}
+.rline{position:relative}
+.rline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--warn);pointer-events:none}
+.rline.fin::before{background:var(--ok)}
+.rline.open::before{background:var(--primary)}
+.rlb{display:flex;align-items:flex-start;gap:8px;padding:0 12px 9px}
+.rlb .rls{flex:1;min-width:0;padding:1px 0 0}
+.rlst{flex:none;display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-size:11px;font-weight:800;line-height:1.55;white-space:nowrap;cursor:pointer}
+.rlst svg{width:11px;height:11px;flex:none}
+.rline.fin .rlst{background:var(--ok-bg);color:var(--ok)}
+.rline.open .rlst{background:var(--primary);color:var(--primary-ink)}
+.rlf{display:flex;align-items:center;justify-content:flex-end;gap:8px 12px;flex-wrap:wrap;margin:2px 12px 12px}
+.rlf .rlw{flex:1 1 9em;margin:0}
+.rlf .rldone{flex:none;padding:9px 16px;font-size:14px}
+.rlf .rldone svg{width:16px;height:16px}
+.rltodo{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:12.5px;font-weight:700;line-height:1.55}
 /* 第4.122版：判定の ゾーンごとの 枠（枠複・枠単を 解放した とき）・上の 帯の「結果待ち」と その 一覧・収支の 自己入力の 行 */
 .zwaku{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:12.5px}
 .zwaku .zw1{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
@@ -1649,10 +1672,13 @@ function hideNote(J, z) {
   J.set.forEach((s, i) => { used.add(s.a); s.b.forEach(b => used.add(b)); ((J.third && J.third[i]) || []).forEach(t => used.add(t)); });
   if (used.has(z)) return null;
   if (T.isCustom(k)) return '買い目に使わないため非表示';
-  let h = HIDE[k][z] || '買い目に使わないため非表示';
+  let h = HIDE[k][z] || (T.ZX.includes(z) && HIDE[k]['超大穴']) || '買い目に使わないため非表示';      // 第4.272版：超超大穴・超超超大穴は 超大穴 以上（超大穴と 同じ 決まりで 非表示）
   if (k === 'C0' && J.c.c0reason !== '序盤R') h = 'ゲート条件未達のため非表示';
   return h;
 }
+// 第4.272版（まさちゃん 2026/12/07 09:50「超大穴が条件の中に入っている場合、超大穴以上ってことね！」）：超超大穴・超超超大穴は、超大穴が 層・帯の 決まりで 非表示
+//   （A層・B層・序盤R〈ゲート条件未達〉・第1段階）の ときは 同じく 非表示（番号も 出さない）。それ 以外で 買い目に 使わない ときは 前の まま（うすい 字で 番号と「買い目に使わない」）
+const zxHid = (J, z) => T.ZX.includes(z) && !T.isCustom(J.c.kubun) && !!HIDE[J.c.kubun]['超大穴'] && !!hideNote(J, z);
 // 理由の一言：初期の買い目と同じゾーンなら指示書の文言、まさちゃんが足したゾーンならカスタムと書く
 function reasonOf(k, z) {
   const i = T.DEFAULT_CFG[k].findIndex(d => d.a === z.a && d.b.join() === z.b.join());
@@ -1826,9 +1852,9 @@ function renderResult() {
   if (!J.isOi) { const alt = otherHome(J.venue); if (alt) h += `<div class="banner info">開催場が${esc(J.venue)}だよ。マザーデータを「${esc(alt.name)}」${alt.fixed ? '' : `（${alt.usable}走）`}に切り替える？<div class="row" style="margin-top:8px"><button class="btn primary slotchip-go" type="button" data-slot="${alt.n}">「${esc(alt.name)}」に切り替える</button></div></div>`; }
   // 第4.233版（まさちゃん 11/27 20:10「一枚目、ニ枚目の所で買い目選択を無くして！ あくまで推奨買い目の提示だけ」）：App Store版の 判定の ゾーンは 番号を 出す だけ（押して 選ばない・お任せと「選んだ馬で ○%」も ここには 出さない）。
   //   買う 馬は 下の「買い目」の カードで 券種ごとの 行に 選ぶ（rsvLineHTML）。Web版は 今までどおり
-  const natPick = NATIVE_APP && !!Reserve();
+  const natPick = NATIVE_APP && !!Reserve(), zok = natPick && zrsvOk(J);      // 第4.272版：zok＝ゾーンの 左に「買い目を予約」
   if (J.horses.length && !st.w5edit && !formClosed()) h += natPick
-    ? `<p class="hpnote">推奨のゾーンだよ。買う馬は下の「買い目」で、券種ごとに選んでね。</p>`
+    ? `<p class="hpnote">${zok ? '推奨のゾーンだよ。ゾーンの「買い目を予約」を押すと、下の「買い目を追加」でそのゾーンの買い目を選べるよ。' : '推奨のゾーンだよ。'}</p>`
     : `<p class="hpnote">番号を押すと、買う馬を選べるよ（うすい番号＝買わない馬）。馬単・3連単の当たり外れは、買ったゾーンの選んだ馬で判定するよ。</p>`;
   h += '<ol class="zones">';
   J.set.forEach((z, i) => {
@@ -1844,7 +1870,8 @@ function renderResult() {
         third = `<div class="zthird"><span class="t3">3着：${tz.join('・')}</span>${tprov}${HIDEN(J) ? (tz.includes('人気') ? '<div class="zref">※人気は配当低めになりやすい</div>' : '') : `<div class="zref">${ref3(J, i)}　馬単的中時の3着 <b>${tri3Txt(J, K, i)}</b>${tz.includes('人気') ? '　※人気は配当低めになりやすい' : ''}</div>`}${tn}</div>`;
       }
     }
-    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div><div class="zflow"><span>${z.a}</span><span class="arr">→</span><span>${z.b.join('／')}</span>${prov}</div>
+    const zf = `<div class="zflow"><span>${z.a}</span><span class="arr">→</span><span>${z.b.join('／')}</span>${prov}</div>`;      // 第4.272版：見出しの 右に「買い目を予約」（まさちゃん 08:52 の 赤い 四角）
+    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div>${zok ? `<div class="zhead">${zf}${zrsvBtn(i, z)}</div>` : zf}
       ${numsA ? `<div class="znums">${numsA}<span class="arr">→</span>${numsB}</div>${wakuZoneHTML(J, z)}` : ''}
       ${HIDEN(J) ? '' : `<div class="zref">参考的中率 <b>${refZone(J, i)}</b></div>`}<div class="zref">${reasonOf(k, z)}</div>${third}</div></li>`;
   });
@@ -1852,7 +1879,7 @@ function renderResult() {
   if (!J.third) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : 'C層・非該当／' + c.c0reason}）</div>`;
   if (J.horses.length) {
     // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は、買い目に 使う ときは ほかの ゾーンと 同じ・使わない ときは 馬が いれば うすい 字で（前の「対象外」の 段と 同じ）
-    h += '<div class="numbers">' + T.ZA.filter(z => T.ZN.includes(z) || J.nums[z].length || !hideNote(J, z)).map(z => { const hn = hideNote(J, z), xz = T.ZX.includes(z); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${xz && J.nums[z].length ? `${J.nums[z].join('・')}（${T.ZR[z]}番人気・買い目に使わない）` : hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（19番人気以降）</span>` : '') + '</div>';
+    h += '<div class="numbers">' + T.ZA.filter(z => T.ZN.includes(z) || J.nums[z].length || !hideNote(J, z)).map(z => { const hn = hideNote(J, z), xz = T.ZX.includes(z); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${xz && J.nums[z].length && !zxHid(J, z) ? `${J.nums[z].join('・')}（${T.ZR[z]}番人気・買い目に使わない）` : hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（19番人気以降）</span>` : '') + '</div>';
   }
   const kubunN = K.n;
   h += `<div class="vfoot"><div class="small">レース判定：${c.L}層×${bandName(k)}${HIDEN(J) ? '' : `　${kubunN >= 5 ? `人気→人気率 ${pct(K.nn, kubunN)}・穴絡み率 ${pct(K.ana, kubunN)}${nPart(J, `（n=${kubunN}）`)}` : `データ不足${nPart(J, `（n=${kubunN}）`)}`}<span class="muted">　※払戻データ未取得のため、人気→人気の出現率を代理指標にしているよ</span>`}</div>`;
@@ -1863,7 +1890,7 @@ function renderResult() {
   if (!NATIVE_APP && !st.w5edit && !st.form.example) h += `<div class="w5push"><span class="lab">WIN5に入れる</span>${st.w5.races.map((R, i) => `<button type="button" class="w5sbtn${R.form ? ' has' : ''}" data-w5push="${i + 1}" aria-label="WIN5の${i + 1}レース目に入れる">${W5MARK[i]}</button>`).join('')}<span class="small muted">（JRAのWIN5対象レースのとき）</span></div>`;
   h += `<div class="row" style="margin-top:4px"><button class="btn primary" type="button" id="copyAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>全文コピー</button>
     ${st.w5edit || (NATIVE_APP && Reserve()) ? '' : `<button class="btn primary" type="button" id="saveJudge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>${st.bets.has(J.id) ? '判定と結果を上書き保存' : '判定と結果を保存'}</button>`}</div>
-    ${st.w5edit ? `<p class="small muted" style="margin:0">WIN5のレースは、ここでは保存しないよ。WIN5タブで5レースまとめて記録してね。</p>` : NATIVE_APP && Reserve() ? '<p class="small muted" style="margin:0">買い目は下の「買い目」で予約するよ（結果は記録タブで入れるよ）。</p>' : st.form.example ? '<p class="small muted" style="margin:0">入力例は保存できないよ。本番のレースを入れてね。</p>' : '<p class="small muted" style="margin:0">' + (st.bets.has(J.id) ? '記録タブに保存済み。' : '') + '下の「結果・収支の記録」に入れた着順・購入額・回収額も一緒に保存するよ。結果がまだなら空のままでOK（結果待ちで保存）。</p>'}<div data-k="savemsg" data-id="${esc(J.id || '')}" hidden></div></div>
+    ${st.w5edit ? `<p class="small muted" style="margin:0">WIN5のレースは、ここでは保存しないよ。WIN5タブで5レースまとめて記録してね。</p>` : NATIVE_APP && Reserve() ? '<p class="small muted" style="margin:0">買い目は下の「買い目を追加」で予約するよ（結果は記録タブで入れるよ）。</p>' : st.form.example ? '<p class="small muted" style="margin:0">入力例は保存できないよ。本番のレースを入れてね。</p>' : '<p class="small muted" style="margin:0">' + (st.bets.has(J.id) ? '記録タブに保存済み。' : '') + '下の「結果・収支の記録」に入れた着順・購入額・回収額も一緒に保存するよ。結果がまだなら空のままでOK（結果待ちで保存）。</p>'}<div data-k="savemsg" data-id="${esc(J.id || '')}" hidden></div></div>
     ${NATIVE_APP ? rankTableHTML(J) : `<details class="full"><summary>全STEPを表示（STEP0〜T3）</summary><pre class="out" id="outText">${esc(buildText(J))}</pre></details>`}`;
   box.innerHTML = h;
   $('#copyAll').addEventListener('click', ev => copyText(buildText(J), ev.currentTarget, $('#outText')));
@@ -1939,7 +1966,7 @@ function buildText(J) {
   const line = (z, lab) => { const hn = hideNote(J, z); if (hn) return `　${lab}＝${hn}`; if (!J.horses.length) return `　${lab}＝（オッズ一覧なし）`; const ns = J.nums[z]; return `　${lab}＝${ns.length ? ns.join('・') : '該当なし'}${(z === '大穴' || z === '超大穴' || T.ZX.includes(z)) && ns.length ? (J.fukuUsed(z) ? '　※複勝オッズ昇順' + (J.horses.some(hh => hh.zone === z && hh.fukuRange) ? '（幅表示は下限で比較）' : '') : '　※単勝オッズ昇順（複勝なし）') : ''}`; };
   o.push(line('人気', '人気(A.B.C)'), line('中穴', '中穴(D.E.F)'), line('大穴', '大穴(G.H.I)'), line('超大穴', '超大穴(J.K.L)'));
   // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は 買い目に 使う ときか 馬が いる とき だけ
-  [['超超大穴', '超超大穴(M.N.O)'], ['超超超大穴', '超超超大穴(P.Q.R)']].forEach(([z, lab]) => { if (!hideNote(J, z) || (J.nums[z] || []).length) o.push(line(z, lab) + (hideNote(J, z) && J.nums[z].length ? `（${T.ZR[z]}番人気：${J.nums[z].join('・')}）` : '')); });
+  [['超超大穴', '超超大穴(M.N.O)'], ['超超超大穴', '超超超大穴(P.Q.R)']].forEach(([z, lab]) => { if (!hideNote(J, z) || (J.nums[z] || []).length) o.push(line(z, lab) + (hideNote(J, z) && J.nums[z].length && !zxHid(J, z) ? `（${T.ZR[z]}番人気：${J.nums[z].join('・')}）` : '')); });
   if (J.outside.length) o.push(`　対象外：単勝19番人気以降（${J.outside.join('・')}）`);
   o.push('', '②推奨買い目ゾーン');
   J.set.forEach((z, i) => { o.push(`　第${i + 1}　${z.label}${z.prov ? '　※暫定・同一ゾーン例外' : ''}`, `　　理由：${reasonOf(k, z)}`); if (!HIDEN(J)) o.push(`　　参考的中率：${refZone(J, i)}`); });
@@ -2083,7 +2110,7 @@ $('#ocrFile').addEventListener('change', async e => {
     const okRead = applyOCR(d || {});
     if (paid && paid.ok) {
       if (!st.w5edit) { st.form.pid = paid.pid; storeSet('tengel.form', st.form); }
-      const note = paid.charged ? (paid.diff ? `前に読んだレースと人気のならびがぜんぜんちがうので、別のレースとして${W.COST.read}P使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）` : `${W.COST.read}P使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）`) : paid.free === 'w5' ? '同じ5連の予想の読み込みなので0Pだよ' : '同じレースの読み直しなので0Pだよ';
+      const note = paid.charged ? (paid.diff ? `前に読んだレースと人気のならびがぜんぜんちがうので、別のレースとして${W.COST.read}P使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）` : `${W.COST.read}P使ったよ（残り ${W.total().toLocaleString('ja-JP')}P）`) : paid.free === 'w5' ? '同じ単勝5連勝の読み込みなので0Pだよ' : '同じレースの読み直しなので0Pだよ';
       const box = $('#ocrMsg .banner'); if (box) box.insertAdjacentHTML('beforeend', `<br><span class="small">${esc(note)}</span>`);
     }
     // 第4.116版（まさちゃん「画像読み取りで締切済みレースは締切済みレースに記録される。買い目予約と結果&記録ができない。ポイントは200p消費する」）：
@@ -2132,6 +2159,17 @@ function lateOf(f) {
   const now = new Date(), when = Date.parse(`${f.date}T${f.start}:00+09:00`);
   return isFinite(when) && now.getTime() >= when + RSV_GRACE ? { by: 'time', id, at: now.toISOString(), start: f.start, late: true } : null;
 }
+// 第4.272版（まさちゃん 2026/12/07 02:42「出走時間の1分後を超えたら締め切りレースになるようにしてほしい！買い目の変更も出走時間の1分後まで」）：
+//   前は「買い目を予約」を 押した とき（lateOf）だけ 見て いた ので、判定の 画面を 開いた まま 1分後を すぎても ボタンが 出た まま だった。
+//   → 15秒ごと・アプリに もどった ときにも 見て、すぎたら 締切済みに 切りかえる（予約して いない レースは「締切済みレース」へ〈saveClosedRace〉・予約ずみは 予約し直しの ボタンが 消える）。
+//   見るのは アプリ版の きょうの レース だけ（lateOf と 同じ：入力に 前の 日の 日付が 残って いても まちがえない）
+function lateTick() {
+  if (!NATIVE_APP || document.hidden || !st.form || st.form.example || formClosed()) return;
+  const late = lateOf(st.form); if (!late) return;
+  st.form.closed = late; storeSet('tengel.form', st.form); st.rsvEdit = false;
+  renderResult();
+}
+if (NATIVE_APP) { setInterval(lateTick, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) lateTick(); }); }
 // 予約できる 時刻（発走の 1分後）。発走時刻が ない ときは ''
 const rsvUntil = start => { const m = /^(\d{2}):(\d{2})$/.exec(start || ''); if (!m) return ''; const v = (+m[1] * 60 + +m[2] + 1) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
 const rsvLimitLine = start => (rsvUntil(start) ? `予約できるのは発走 ${esc(start)}の1分後（${rsvUntil(start)}）までだよ` : '予約できるのは発走時刻の1分後までだよ');
@@ -2868,7 +2906,7 @@ function rsvDraftOf(J) {
   const id = J.id || '_', f = st.form;
   if (!f.rl || f.rl.id !== id || !Array.isArray(f.rl.lines)) {
     const rs = (st.bets.get(id) || {}).rsv;
-    const d = { id, lines: (rs ? linesFromRsv(J, rs) : []).filter(l => !typeLocked(l.ty)), open: -1 };
+    const d = { id, lines: (rs ? linesFromRsv(J, rs) : []).filter(l => !typeLocked(l.ty)).map(l => Object.assign(l, { fin: true })), open: -1 };      // 第4.272版：予約した 行は 編集を 完了した 行
     if (st.betState !== 'on') return d;   // 記録を読み終わる前は おぼえない（予約ずみのレースの 行を 読んでから）
     f.rl = d;
   }
@@ -2908,9 +2946,48 @@ function omakase(J) {
     do { lineSides(l.ty).forEach(s => { const all = zoneHorses(J, tplZones(J, l.tpl, s)); l[s] = all.length ? some(all) : []; }); } while (!lineBets(J, l).length && ++k < 12);
     if (!lineBets(J, l).length) fillTpl(J, l);
   });
+  d.lines.forEach(l => { if (l.tpl != null && J.set[l.tpl] && lineBets(J, l).length) l.fin = true; }); d.open = -1;      // 第4.272版：お任せで 選んだ 行は 完了
   saveRl(); renderRsvCard(J, true);
-  toast('🎲 テンゲルにお任せで選んだよ（押すたびに変わるよ・自分で直してもOK）', 3000);
+  toast('🎲 テンゲルにお任せで選んだよ（選んだ行は「完了」にしたよ・押すたびに変わるよ・自分で直してもOK）', 3400);
 }
+// 第4.272版（まさちゃん 2026/12/07 03:01「一枚目、赤四角のところにも買い目を予約の項目配置して！そこタップすると、第一なら第一が表示されて予約が始まるようにして！」）：
+//   判定の ゾーン（第1〜第3）の 見出し（人気 → 人気）の 右に「買い目を予約」（08:52「買い目の予約の配置これ！」の 赤い 四角。前の 案は 第○の 札の 下）。押すと 下の「買い目を追加」へ 動いて、その 推奨の 行を 開く
+//   （その 推奨の 行が まだ なければ 馬単の 行を 足して 開く・予約ずみ／諦めた レースは 選び直しに する）。
+//   出すのは アプリ版で 予約 できる とき だけ（入力例・日付か Rが ない・馬番が ない・締切済み・結果を 記録ずみ・単勝5連勝の 入力中は 出さない）
+function zrsvOk(J) {
+  if (!(NATIVE_APP && Reserve()) || st.w5edit || st.form.example || !J.ok || !J.id || !J.horses.length || formClosed()) return false;
+  const b = st.bets.get(J.id), rs = b && b.rsv; return !(rs && rs.state === 'done');
+}
+function zrsvBtn(i, z) {
+  return `<button type="button" class="zrsv" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）の買い目を予約"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.5a2.5 2.5 0 0 0 0-5z"/><path d="M9.5 12h5M12 9.5v5"/></svg><span>買い目を予約</span></button>`;
+}
+function rsvZoneGo(J, i) {
+  const z = J.set[i]; if (!z || !zrsvOk(J)) return;
+  const b = st.bets.get(J.id) || null, rs = b && b.rsv;
+  if (rs && (rs.state === 'reserved' || rs.state === 'given') && !st.rsvEdit) { st.rsvEdit = true; st.form.rl = null; }   // 予約ずみ・諦めた：選び直す（予約した 行から）
+  const d = rsvDraftOf(J); let k = d.lines.findIndex(l => l.tpl === i), add = '';
+  if (k < 0) {
+    const t = RSV_DEF_TYPES(J).concat(BET_TYPES).find(x => !typeLocked(x));
+    if (d.lines.length >= RSV_MAX || !t) { renderRsvCard(J, true); toast(t ? `行は${RSV_MAX}個までだよ` : '使える券種がないよ', 3000); return; }
+    const ti = BET_TYPES.indexOf(t); k = d.lines.findIndex(x => BET_TYPES.indexOf(x.ty) > ti); if (k < 0) k = d.lines.length;
+    d.lines.splice(k, 0, fillTpl(J, { ty: t, tpl: i, a: [], b: [], t: [] })); add = t;
+  }
+  d.open = k; saveRl(); renderRsvCard(J, true); rlFocus(k, true);
+  const lab = lineLabels(d.lines)[k];
+  toast(`第${i + 1} ${z.label}：${add ? `${lab}の行を足したよ` : `${lab}を開いたよ`}。馬を選んで「編集を完了」→「買い目を予約」してね`, 4200);
+}
+// 行を 画面の 見える 所へ（上の 帯の 下）。always：いつも 行の 頭を 上に／ない とき：見えて いなければ
+function rlFocus(i, always) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`#recCard .rline[data-i="${i}"]`); if (!el) return;
+    const r = el.getBoundingClientRect(), top = Math.max(0, miniTop) + 8, bot = window.innerHeight - Math.max(0, miniBot);
+    if (!always && r.top >= top && r.top < bot - 60) return;
+    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+// 編集を 完了して いない 行（点数の ある 行 だけ。0点の 行は 予約に 入らない）
+const rlTodo = (J, d) => d.lines.map((l, i) => (!l.fin && lineBets(J, l).length ? i : -1)).filter(i => i >= 0);
+const RL_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 // 選んだ 馬の %（20.3）：馬単・3連単の 行。推奨の ゾーンの 馬を ぜんぶ 選んで いる 着は ゾーンの 人気（判定の 参考的中率と 同じ 数え方）・ほかは 選んだ 馬の 人気
 function linePctHTML(J, l) {
   if (HIDEN(J)) return '';      // 第4.249版：テンゲルデータは 文字だけ
@@ -2938,14 +3015,18 @@ function rsvLineHTML(J, d, l, i, lab) {
   const pts = lineBets(J, l).length, open = d.open === i, n = +J.x.n || J.maxNo;
   const z = l.tpl != null ? J.set[l.tpl] : null, own = !!z && lineOwn(J, l), sides = lineSides(l.ty), pl = posLabels(l.ty, n);
   const sum = sides.map((s, k) => `${pl[k]} ${l[s].length ? l[s].join('・') : '—'}`).join('　');
-  let h = `<div class="rline${open ? ' open' : ''}${pts ? '' : ' zero'}" data-i="${i}"><div class="rlh"><button type="button" class="rlhb" data-k="rlopen" aria-expanded="${open}">`
+  // 第4.272版（まさちゃん 2026/12/07 03:01「編集が完了しているか、未完了かパッと見たら分かるようにして！」）：行の 左の 色と 札（完了・未完了・開いて いる 行は 編集中）。0点の 行は 完了に ならない
+  const fin = !!l.fin && pts > 0;
+  let h = `<div class="rline${open ? ' open' : ''}${pts ? '' : ' zero'}${fin ? ' fin' : ' todo'}" data-i="${i}"><div class="rlh"><button type="button" class="rlhb" data-k="rlopen" aria-expanded="${open}">`
     + `<span class="rlt">${esc(lab)}</span><span class="rlz">${z ? `第${l.tpl + 1} ${esc(z.label)}` : '推奨なし'}${own ? ' ✏️' : ''}</span><span class="rln">${pts}点</span><span class="rlc" aria-hidden="true"></span></button>`
-    + `<button type="button" class="rldel" data-k="rldel" aria-label="${esc(lab)}を消す">✕</button></div><div class="rls" data-k="rlsum">${esc(sum)}</div>`;
+    + `<button type="button" class="rldel" data-k="rldel" aria-label="${esc(lab)}を消す">✕</button></div><div class="rlb"><span class="rlst">${open ? '編集中' : fin ? RL_CHK + '完了' : '未完了'}</span><div class="rls" data-k="rlsum">${esc(sum)}</div></div>`;
   if (open) {
     h += `<div class="rltpl"><span>推奨（押すとその推奨の馬全部に戻るよ）</span><div class="toggles" data-k="rltpl">${J.set.map((s, k) => `<button type="button" data-v="${k}" aria-pressed="${l.tpl === k}">第${k + 1} ${esc(s.label)}</button>`).join('')}</div></div>`;
     sides.forEach((s, k) => { h += rsvPosHTML(J, l, s, pl[k]); });
-    if (!pts) { const k = sides.findIndex(s => !l[s].length); h += `<p class="rlw">${esc(k >= 0 ? `${pl[k]}を選んでね（今は0点）` : '組ができないよ（着ごとに違う馬を選んでね）')}</p>`; }
     h += linePctHTML(J, l);
+    // 第4.272版（まさちゃん 2026/12/07 03:01「買い目一つ一つに編集を完了、のボタンを配置して！完了した後も編集はできるようにね！(時間内であれば)」）：行の 下に「編集を完了」（0点の ときは 押せない）
+    const k0 = pts ? -1 : sides.findIndex(s => !l[s].length);
+    h += `<div class="rlf">${pts ? '' : `<p class="rlw">${esc(k0 >= 0 ? `${pl[k0]}を選んでね（今は0点）` : '組ができないよ（着ごとに違う馬を選んでね）')}</p>`}<button type="button" class="btn primary rldone" data-k="rldone"${pts ? '' : ' disabled'}>${RL_CHK}編集を完了</button></div>`;
   }
   return h + '</div>';
 }
@@ -2963,18 +3044,19 @@ function renderRsvCard(J, force) {
   const card = $('#recCard');
   card.hidden = !!st.w5edit; if (st.w5edit) { card.dataset.sig = ''; return; }
   if ((J.id || '') !== (card.dataset.id || '')) { st.rsvEdit = false; st.rsvOpen = false; }
-  if (!J.ok) { card.dataset.id = ''; card.dataset.sig = ''; card.innerHTML = `<h2>買い目</h2><p class="small muted" style="margin:0">判定が出たら、ここで買い目を予約できるよ（結果は記録タブで入れるよ）。</p>`; return; }
+  if (!J.ok) { card.dataset.id = ''; card.dataset.sig = ''; card.innerHTML = `<h2>買い目を追加</h2><p class="small muted" style="margin:0">判定が出たら、ここで買い目を予約できるよ（結果は記録タブで入れるよ）。</p>`; return; }
   const b = st.bets.get(J.id) || null, rs = b && b.rsv, d = rsvDraftOf(J);
   if (rs && rs.state === 'reserved' && formClosed()) st.rsvEdit = false;   // 第4.116版：締切前に 予約した レースを 締切後に 読み直した → 予約は そのまま（選び直しは できない）
   const sig = [J.id, !!st.form.example, b ? (b.updatedAt || 'has') : 'none', rs ? rs.state : '', JSON.stringify(d.lines), d.open, J.set.map(setKey).join(), JSON.stringify(J.third || null), JSON.stringify(J.nums), J.c.kubun, BET_TYPES.filter(typeLocked).join(''), st.form.start || '', J.horses.length, st.rsvEdit ? 1 : 0, st.notifyOn === false ? 0 : 1, st.notifyAuth || '', formClosed() ? 'C' : '', HIDEN(J) ? 'T' : 'M' + (J.motherN || 0) + ':' + (st.derived || []).length].join('|');      // 第4.249版：データを 切りかえたら 描き直す（テンゲルデータは「選んだ馬で ○%」なし）
   if (!force && card.dataset.sig === sig) return;
   card.dataset.sig = sig; card.dataset.id = J.id || '';
-  let h = '<h2>買い目</h2>';
+  // 第4.272版（まさちゃん 2026/12/07 03:01「買い目じゃなくて、買い目を追加、に変えて！」）：行を 足す 間は「買い目を追加」・予約ずみ／結果を 記録ずみ／締切済み／諦めたは「買い目」
+  let h = '<h2>買い目を追加</h2>'; const H_SEE = '<h2>買い目</h2>';
   if (st.form.example) { card.innerHTML = h + '<p class="small muted" style="margin:0">入力例（架空のレース）は予約できないよ。本番のレースを入れてね。</p>'; return; }
   if (!J.id) { card.innerHTML = h + '<p class="small muted" style="margin:0">日付とレース番号を入れると予約できるよ。</p>'; return; }
   const notifyLine = start => !start ? '発走時刻を入れるとお知らせできるよ（レース情報の「発走時刻」）' : st.notifyOn === false ? '結果確認のお知らせは設定でオフになっているよ' : st.notifyAuth === 'denied' ? 'お知らせが許可されていないよ（設定アプリで通知をオンにすると届くよ）' : `発走 ${esc(start)} → ${fmtTime(fireAt(st.form.date, start))}にお知らせ`;
   if (rs && (rs.state === 'reserved' || rs.state === 'done') && !st.rsvEdit) {
-    const done = rs.state === 'done', jd = done ? rsvJudge(b) : null, cl = !done && !!formClosed();
+    h = H_SEE; const done = rs.state === 'done', jd = done ? rsvJudge(b) : null, cl = !done && !!formClosed();
     h += `<div class="rsvst"><span class="stc ${done ? (jd && jd.state === '的中' ? 'hit' : 'skip') : 'wait'}">${done ? '結果を記録ずみ' + (jd ? '（' + jd.state + '）' : '') : '予約ずみ（結果待ち）'}</span><span>${done ? '' : notifyLine(rs.start)}</span></div>`;
     h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認（${esc((rs.types || []).join('・'))}）</summary>${betListHTML(rs.bets, rs.types, jd)}</details>`;
     h += `<div class="row" style="margin-top:10px">${done ? '<button class="btn" type="button" data-rsv="result">記録を見る（記録タブ）</button>' : '<button class="btn primary" type="button" data-rsv="result">結果を入れる（記録タブ）</button>' + (cl ? '' : '<button class="btn" type="button" data-rsv="redo">選び直して予約し直す</button>') + '<button class="btn ghost" type="button" data-rsv="cancel">予約を消す</button>'}</div>`;
@@ -2983,11 +3065,11 @@ function renderRsvCard(J, force) {
   }
   if (formClosed() && !(rs && (rs.state === 'reserved' || rs.state === 'done'))) {   // 第4.116版：締切済み（予約ずみ・記録ずみの レースは そのまま）
     const c = formClosed(), saved = rs && rs.state === 'closed';
-    card.innerHTML = h + `<div class="rsvst"><span class="stc skip">締切済み</span><span>${esc(closedWhy(c))}${saved ? '・「締切済みレース」に入っているよ' : ''}</span></div><p class="rsvnote">${CLOSED_NOTE}判定は見られるよ。</p>`;
+    card.innerHTML = H_SEE + `<div class="rsvst"><span class="stc skip">締切済み</span><span>${esc(closedWhy(c))}${saved ? '・「締切済みレース」に入っているよ' : ''}</span></div><p class="rsvnote">${CLOSED_NOTE}判定は見られるよ。</p>`;
     if (!saved) saveClosedRace(J);
     return;
   }
-  if (rs && rs.state === 'given' && !st.rsvEdit) { card.innerHTML = h + `<div class="rsvst"><span class="stc skip">諦めたレース</span><span>このレースは「諦めたレース」に入っているよ</span></div><div class="row"><button class="btn primary" type="button" data-rsv="redo">やっぱり予約する</button></div>`; return; }
+  if (rs && rs.state === 'given' && !st.rsvEdit) { card.innerHTML = H_SEE + `<div class="rsvst"><span class="stc skip">諦めたレース</span><span>このレースは「諦めたレース」に入っているよ</span></div><div class="row"><button class="btn primary" type="button" data-rsv="redo">やっぱり予約する</button></div>`; return; }
   if (!J.horses.length) { card.innerHTML = h + `<div class="banner warn">買い目を作るには馬番が必要だよ。単勝・複勝のオッズの一覧（馬番ごと）を入れてね。</div><div class="row" style="margin-top:10px"><button class="btn ghost" type="button" data-rsv="give">このレースを諦める</button></div>`; return; }
   const built = rsvBuild(J, d), total = Reserve().count(built.bets), labs = lineLabels(d.lines);
   h += `<div class="radd"><span class="lab">券種の行を足す（🔒はPカスタムで解放）</span><div class="toggles bettypes" data-k="radd">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" data-v="${t}" class="${lk ? 'lock' : ''}"${lk ? ' data-locked="1"' : ''} aria-label="${t}の行を足す">＋${t}</button>`; }).join('')}</div>`
@@ -2995,9 +3077,16 @@ function renderRsvCard(J, force) {
   h += d.lines.length ? `<div class="rlines">${d.lines.map((l, i) => rsvLineHTML(J, d, l, i, labs[i])).join('')}</div>`
     : `<p class="rempty">＋で券種の行を足してね。足した行は、推奨（${esc(J.set.map((z, i) => `第${i + 1} ${z.label}`).join('・'))}）の順に、推奨ゾーンの馬が全部選ばれた形で出るよ。</p>`;
   h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認${total ? `（${esc(built.types.join('・'))}）` : ''}</summary>${total ? betListHTML(built.bets, built.types) : '<p class="small muted">行を足して馬を選ぶと、ここに組が出るよ。</p>'}</details>`;
+  const todo = rlTodo(J, d);      // 第4.272版：編集を 完了して いない 行が あれば 予約 できない（ボタンを 押すと その 行を 開いて 知らせる）
+  if (todo.length) h += `<p class="rltodo">未完了の行：${esc(todo.map(i => labs[i]).join('・'))}。全部の行で「編集を完了」を押すと、予約できるよ</p>`;
   h += `<div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-rsv="reserve"${total ? '' : ' disabled'}>買い目を予約</button><button class="btn ghost" type="button" data-rsv="give">このレースを諦める</button>${st.rsvEdit ? '<button class="btn ghost" type="button" data-rsv="back">やめる</button>' : ''}</div><p class="rsvnote">${notifyLine(st.form.start)}。予約・諦めるにポイントは使わないよ。<br>※ ${rsvLimitLine(st.form.start)}（過ぎると締切済みになるよ）。</p>`;
   card.innerHTML = h;
 }
+// 第4.272版：判定の ゾーンの 左の「買い目を予約」→ 下の「買い目を追加」で その 推奨の 行を 開く
+$('#result').addEventListener('click', e => {
+  const zb = e.target.closest('[data-zrsv]'); if (!zb || !(NATIVE_APP && Reserve())) return;
+  const J = currentJudge(); if (J.ok) rsvZoneGo(J, +zb.dataset.zrsv);
+});
 $('#recCard').addEventListener('click', e => {
   if (!(NATIVE_APP && Reserve())) return;
   const sum = e.target.closest('details[data-k=betsee] summary'); if (sum) { setTimeout(() => { st.rsvOpen = sum.parentElement.open; }, 0); return; }
@@ -3015,13 +3104,17 @@ $('#recCard').addEventListener('click', e => {
   if (e.target.closest('[data-k=romk]')) { omakase(J); return; }
   const row = e.target.closest('.rline'), li = row ? +row.dataset.i : -1, l = li >= 0 ? d.lines[li] : null;
   if (l) {
-    if (e.target.closest('[data-k=rlopen], [data-k=rlsum]')) { d.open = d.open === li ? -1 : li; redraw(); return; }   // 見出しと まとめの 行
+    if (e.target.closest('[data-k=rldone]')) {      // 第4.272版：編集を 完了 → 行を 閉じる（行を 押せば また 直せる・直したら 未完了に もどる）
+      if (!lineBets(J, l).length) return;
+      l.fin = true; d.open = -1; redraw(); rlFocus(li, false); toast(`✅ ${lineLabels(d.lines)[li]}の編集を完了したよ（行を押すと、また直せるよ）`, 2600); return;
+    }
+    if (e.target.closest('[data-k=rlopen], [data-k=rlsum], .rlst')) { d.open = d.open === li ? -1 : li; redraw(); return; }   // 見出しと まとめの 行（第4.272版：札も）
     if (e.target.closest('[data-k=rldel]')) { d.lines.splice(li, 1); d.open = d.open === li ? -1 : d.open > li ? d.open - 1 : d.open; redraw(); return; }
-    const tb = e.target.closest('[data-k=rltpl] button'); if (tb) { l.tpl = +tb.dataset.v; fillTpl(J, l); redraw(); return; }
+    const tb = e.target.closest('[data-k=rltpl] button'); if (tb) { l.tpl = +tb.dataset.v; fillTpl(J, l); l.fin = false; redraw(); return; }
     const pk = e.target.closest('[data-k=rpk]');
-    if (pk) { const s = pk.dataset.side, no = +pk.dataset.no, k = l[s].indexOf(no); if (k >= 0) l[s].splice(k, 1); else { l[s].push(no); l[s].sort(numAsc); } redraw(); return; }
+    if (pk) { const s = pk.dataset.side, no = +pk.dataset.no, k = l[s].indexOf(no); if (k >= 0) l[s].splice(k, 1); else { l[s].push(no); l[s].sort(numAsc); } l.fin = false; redraw(); return; }
     const zl = e.target.closest('[data-k=rzall]');
-    if (zl && !zl.disabled) { const s = zl.dataset.side, z = zl.dataset.z, nos = z === '対象外' ? (J.outside || []) : (J.nums[z] || []), all = nos.every(no => l[s].includes(no)); l[s] = all ? l[s].filter(no => !nos.includes(no)) : [...new Set(l[s].concat(nos))].sort(numAsc); redraw(); return; }
+    if (zl && !zl.disabled) { const s = zl.dataset.side, z = zl.dataset.z, nos = z === '対象外' ? (J.outside || []) : (J.nums[z] || []), all = nos.every(no => l[s].includes(no)); l[s] = all ? l[s].filter(no => !nos.includes(no)) : [...new Set(l[s].concat(nos))].sort(numAsc); l.fin = false; redraw(); return; }
   }
   const a = e.target.closest('[data-rsv]'); if (!a || a.disabled) return;
   const act = a.dataset.rsv;
@@ -3054,6 +3147,12 @@ async function reserveRace(J, giveUp) {
       st.form.closed = late; storeSet('tengel.form', st.form); st.rsvEdit = false;
       if (prev) toast(re ? `発走 ${f.start}の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）` : `発走 ${f.start}の1分後を過ぎたので、予約できないよ`, 4200);   // 記録が ない ときは「締切済みレース」に 入れる 所（saveClosedRace）で 知らせる
       renderResult(); return;
+    }
+    // 第4.272版：「編集を完了」して いない 行（点数の ある 行）が あれば 予約しない → その 行を 開いて 知らせる
+    const todo = rlTodo(J, d);
+    if (todo.length) {
+      const labs = lineLabels(d.lines); d.open = todo[0]; saveRl(); renderRsvCard(J, true); rlFocus(todo[0], true);
+      return toast(`「編集を完了」していない行があるよ（${todo.map(i => labs[i]).join('・')}）。馬を選んだら「編集を完了」を押してね`, 4600);
     }
     const built = rsvBuild(J, d), total = R.count(built.bets);
     if (!total) return toast('買い目が1つもないよ。＋で券種の行を足して、馬を選んでね', 3200);

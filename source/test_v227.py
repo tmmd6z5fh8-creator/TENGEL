@@ -12,6 +12,12 @@
 #     （前は 10月14日 の 画面：いま〈10/01〉より 先の 日付）
 #   python3 test_v227.py
 import json, os, re, shutil, subprocess, time
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
 from playwright.sync_api import sync_playwright
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 SRV = os.path.join(W, 'srv_v227'); PORT = 8845; APP = f'http://localhost:{PORT}/APP/'
@@ -155,7 +161,7 @@ try:
         c7 = read(lines(5, date='10月1日(木)', extra=['まもなく締切']))
         check(c7['r'] == '5' and c7['total'] == tb and open_ok(c7), f'⑦「発売締切」で 締切済みになった 5Rを「まもなく締切」で 読み直す（0P）→ 締切済みでは なくなる・「買い目を予約」が出る（{c7["card"][:40]}…）')
         rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
-        pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1000)
+        pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1000)
         c7b = pg.evaluate(CL)
         b5 = [x for x in c7b['bets'] if x['r'] == 5]
         check(len(b5) == 1 and b5[0]['state'] == 'reserved', f'⑦ 予約できる（締切済みレースの記録が 予約に かわる：{b5}）')

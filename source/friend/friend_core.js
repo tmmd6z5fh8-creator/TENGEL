@@ -283,7 +283,7 @@ const FriendCore = (() => {
   function normNet(o) {
     o = o && typeof o === 'object' ? o : {};
     const on = o.on === true && isUid(o.u), at = v => int(v, 0, 9e15) || 0;
-    if (!on) return { on: false, u: '', code: '', upH: '', upAt: 0, syncAt: 0, inbox: [], outbox: [], blocks: [] };
+    if (!on) return { on: false, stop: o.stop === true, u: '', code: '', upH: '', upAt: 0, syncAt: 0, inbox: [], outbox: [], blocks: [] };      // 第4.272版：stop＝「ネットのフレンドをやめる」を 押した（自分からは 始めない）
     const inbox = [], outbox = [], blocks = [], si = new Set(), so = new Set(), sb = new Set();
     for (const x of Array.isArray(o.inbox) ? o.inbox : []) { const q = cleanReq(x); if (q && !si.has(q.f) && q.f !== o.u) { si.add(q.f); inbox.push(q); } if (inbox.length >= 100) break; }
     for (const x of Array.isArray(o.outbox) ? o.outbox : []) { if (!x || !isUid(x.t) || so.has(x.t) || x.t === o.u) continue; so.add(x.t); outbox.push({ t: x.t, c: normCode(x.c), n: safe(x.n, NAME_MAX), at: at(x.at) }); if (outbox.length >= 100) break; }

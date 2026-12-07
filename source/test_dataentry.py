@@ -5,6 +5,12 @@
 #  C. App Store版（にせもののアプリ）：App Storeの新しい版のお知らせ・「データの更新」（新しいデータを入れる・自分で入れたレースは残る・ひとつ前に戻せる・
 #     アプリの更新で古いデータに戻さない・形のちがうデータは入れない）・出さない言葉がない
 import csv, io, json, os, re, shutil, subprocess, sys, time
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
 from playwright.sync_api import sync_playwright
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 sys.path.insert(0, W)
@@ -106,7 +112,7 @@ def save_result_app(pg, res, upay='', spay=''):
     card = pg.locator('#recCard')
     if card.locator('[data-rsv=redo]').count(): card.locator('[data-rsv=redo]').click(); pg.wait_for_timeout(200)
     rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
-    card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+    pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
     rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")
     pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(500); rec_month(pg)
     row = pg.locator(f'#recList .lrow[data-id="{rid}"]')

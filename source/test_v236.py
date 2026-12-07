@@ -25,23 +25,24 @@ tab = re.findall(r"\[1 / ([A-Za-z.0-9]+), \{ k: '(\w+)'(?:, (?:v: (\d+)|tier: '(
 zone = int(re.search(r'const ZONE = \{ d: (\d+),', a).group(1)); geki = int(re.search(r'const GEKI = \{ d: (\d+),', a).group(1))
 num = lambda x: zone if x == 'ZONE.d' else geki if x == 'GEKI.d' else int(x)
 rows = [(num(d), k, int(v) if v else tier) for d, k, v, tier in tab]
-want = [(299999, 'gk', ''), (869, 'zn', ''), (770, 'tk', ''), (549, 'rt', 'kamisama'), (395, 'rt', 'maboroshi'), (275, 'rt', 'normal'),
+# 第4.272版（まさちゃん 2026/12/07 01:47「赤四角の中の当選確率それぞれ100増やして」）：ルーレット 1/375・1/495・1/649・チケット 1/870・ポイント特化ゾーン 1/969 → 今の 数で たしかめる
+want = [(299999, 'gk', ''), (969, 'zn', ''), (870, 'tk', ''), (649, 'rt', 'kamisama'), (495, 'rt', 'maboroshi'), (375, 'rt', 'normal'),
         (121, 'pt', 300), (99, 'pt', 200), (95, 'pt', 100), (55, 'pt', 50), (25, 'pt', 20), (15, 'pt', 10)]
-check(rows == want and zone == 869, f'① 抽選の 表：ルーレット 1/275・1/395・1/549（前 1/225・1/345・1/499 ＋50）・チケット 1/770（前 1/700 ＋70）・ポイント特化ゾーン 1/869（前 1/799 ＋70）・'
+check(rows == want and zone == 969, f'① 抽選の 表：ルーレット 1/375・1/495・1/649（第4.236版 1/275・1/395・1/549 ＋100）・チケット 1/870（＋100）・ポイント特化ゾーン 1/969（＋100）・'
       f'ポイントの 当たり 6つと 激馬熱馬は そのまま（{[r[0] for r in rows]}）')
 vis = re.search(r'const PRIZES_VISIT = \{(.*?)\n  \};', a, re.S).group(1)
 check(vis.count('[1 / ZONE.d, { k: \'zn\' }]') == 2 and '[1 / 60, ' in vis and '[1 / 30, ' in vis and '[1 / 15, ' in vis and '[1 / 32, ' in vis and '[1 / 16, ' in vis and '[1 / 8, ' in vis
       and re.search(r'P_MAB = 1 / 245\b', a) and re.search(r'P_KAMI = 1 / 399\b', a),
-      '① 幻の馬・神様馬がいる間の 表：ポイント特化ゾーンは 同じ 1/869（ZONE.d）・ルーレット（1/15・1/30・1/60／1/8・1/16・1/32）と 幻の馬・神様馬が来る 確率（1/245・1/399）はそのまま')
-check('const RTD = [275, 395, 549], TKD = 770;' in g and 'const ZONE = { d: 869, start: 1000, add: 2000, rate: 0.6, max: 12 };' in g and 'const GEKI = { d: 299999, v: 40000 };' in g
-      and '本番はPUSH 1回ごとに1/869で入るよ。' in tt and '1/799' not in nocom(tt),
-      '② 説明書（tc_guide.js）の 表も 同じ 数（ルーレット 1/275・1/395・1/549・チケット 1/770・ポイント特化ゾーン 1/869）・テスト版の道具の 字も 1/869')
+      '① 幻の馬・神様馬がいる間の 表：ポイント特化ゾーンは 同じ 1/969（ZONE.d）・ルーレット（1/15・1/30・1/60／1/8・1/16・1/32）と 幻の馬・神様馬が来る 確率（1/245・1/399）はそのまま')
+check('const RTD = [375, 495, 649], TKD = 870;' in g and 'const ZONE = { d: 969, start: 1000, add: 2000, rate: 0.6, max: 12 };' in g and 'const GEKI = { d: 299999, v: 40000 };' in g
+      and '本番はPUSH 1回ごとに1/969で入るよ。' in tt and '1/869' not in nocom(tt),
+      '② 説明書（tc_guide.js）の 表も 同じ 数（ルーレット 1/375・1/495・1/649・チケット 1/870・ポイント特化ゾーン 1/969）・テスト版の道具の 字も 1/969')
 ps = [1 / d for d, _, _ in rows]; tot = sum(ps)
 E_zone = sum((1000 + 2000 * n) * (0.6 ** n * 0.4 if n < 12 else 0.6 ** 12) for n in range(13))
 tk = 7000 * (3 / 8 + 2 / 3 + 1 * (1 - 1 / 8 - 1 / 3))
 val = {'gk': 40000, 'zn': E_zone, 'tk': tk, 'kamisama': 4800, 'maboroshi': 2400, 'normal': 1200}
 avg = sum((val[k] if k in ('gk', 'zn', 'tk') else val[v] if k == 'rt' else v) / d for d, k, v in rows)
-check(round(tot * 100, 1) == 16.4 and round(avg, 1) == 46.2 and tot * 4 < 1 and round(tot * 400, 1) == 65.7,
-      f'③ 何か当たる 約{tot * 100:.1f}%（前 約16.6%）・平均 約{avg:.1f}P（前 約50.8P）・高確ゾーン（×4）でも 約{tot * 400:.1f}%（1を こえない）')
+check(round(tot * 100, 1) == 16.2 and round(avg, 1) == 40.4 and tot * 4 < 1 and round(tot * 400, 1) == 64.9,
+      f'③ 何か当たる 約{tot * 100:.1f}%（第4.236版 約16.4%）・平均 約{avg:.1f}P（第4.236版 約46.2P）・高確ゾーン（×4）でも 約{tot * 400:.1f}%（1を こえない）')
 print('合計', len(fails), 'NG' if fails else 'OK')
 sys.exit(1 if fails else 0)

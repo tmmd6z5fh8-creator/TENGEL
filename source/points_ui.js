@@ -321,7 +321,7 @@
     if (sameKey.length) diff = true;
     const cost = slot ? P.COST.w5 : P.COST.read;
     if (dry) return { charge: true, cost };
-    if (!charge(cost, slot ? ('5連の予想の' + READ_WHAT(race)).trim() : READ_WHAT(race))) return { ok: false, need: cost, have: total() };
+    if (!charge(cost, slot ? ('単勝5連勝の' + READ_WHAT(race)).trim() : READ_WHAT(race))) return { ok: false, need: cost, have: total() };      // 第4.272版：履歴の 名前は アプリの 言い方（前は「5連の予想の」）
     const e = { pid: newId(), at: new Date().toISOString() }; stamp(e); if (fp) e.fp = fp; if (diff) e.nk = 1; W.paid.push(e); keepPaid(); tag(e);
     const bu = slot ? null : boardRead(), pk = slot ? 0 : packRead();
     await save();

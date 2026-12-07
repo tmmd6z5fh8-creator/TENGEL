@@ -89,7 +89,7 @@
   const NET = window.FriendNetMake ? window.FriendNetMake({
     S: () => S, save: () => save(), mySnap: () => mySnap(), paint: () => paintAll(), note: m => note(m),
     ready: () => { const TB = window.TengelBets; return !TB || TB.ready(); },      // 第4.271版：記録を 読み終わる 前の 近況（0件）を 送らない
-    canAdd: n => S.friends.length + (n || 0) <= C.MAX,
+    canAdd: n => S.friends.length + (n || 0) <= C.MAX, vis: () => !!ov,      // 第4.272版：vis＝フレンドの 画面を 開いて いる（ネットの フレンドを 自分から 始める）
     removeLocal: fid => { S.friends = S.friends.filter(x => x.fid !== fid); if (openFid === fid) openFid = ''; save(); }
   }) : null;
 
@@ -227,6 +227,14 @@
       + '#frOv .frdl .no{color:var(--muted)}#frOv .frchip{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px}'
       + '#frOv .frfg{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}#frOv .frfg img{flex:none;width:40px;height:40px;object-fit:contain}#frOv .frfg span{flex:1 1 auto;min-width:0;font-size:12px}#frOv .frfg span b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
       + '#frOv .frfg .btn{flex:none;padding:6px 10px;font-size:12px}'
+      // 第4.272版：思い出フィギュアの ページ（押す 札・ページの ボタン）・あなたの 中の 見出し・その他・ブロックの 小さい 字の ボタン
+      + '#frOv .frfgo{padding:0;border:0;background:none;color:var(--accent,#c81e1e);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+      + '#frOv .frfgs{margin:4px 0 6px}#frOv .frfgh{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}#frOv .frfgh small{font-size:11px;color:var(--muted)}'
+      + '#frOv .frpg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0 0}#frOv .frpg button{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700}'
+      + '#frOv .frpg button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}#frOv .frpg button:disabled{opacity:.35}'
+      + '#frOv .frlab{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--muted)}#frOv #frMe .frnmh{margin-bottom:12px}#frOv .frcode b.wait{font-size:16px;letter-spacing:0;color:var(--muted)}'
+      + '#frOv .frlink{display:inline-block;margin:6px 0 0;padding:2px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}'
+      + '#frOv #frMore .frmore small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}#frOv #frMore .frmore{margin:0;width:100%;text-align:left}'
       + '#frOv .frsws{display:grid;gap:2px}#frOv .frsw{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0;padding:9px 2px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px;text-align:left;-webkit-tap-highlight-color:transparent;cursor:pointer}'
       + '#frOv .frsw:first-child{border-top:0}#frOv .frsw i{flex:none;position:relative;width:46px;height:26px;border-radius:13px;background:rgba(127,127,127,.35);transition:background .15s}'
       + '#frOv .frsw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}'
@@ -296,7 +304,7 @@
   function telTap() { open(); }
 
   // ---------- フレンドの 画面 ----------
-  let ov = null, rkTab = 'pay', openFid = '', prevFocus = null;
+  let ov = null, rkTab = 'pay', openFid = '', prevFocus = null, figPg = null;      // 第4.272版：figPg＝{ fid, p }（フレンドの 思い出フィギュアの ページ）
   function open() {
     if (ov) return;
     css();
@@ -322,7 +330,7 @@
     if (!ov) return;
     if (P.look) { P.look = false; P.addMsg = ''; if (P.ask) { nat('answer', { id: P.ask.id, ok: false }); P.ask = null; } radio(); }
     clearInterval(P.netT); P.netT = 0; P.delSure = '';
-    ov.remove(); ov = null; P.nameDraft = null; clearTimeout(P.nameT); if (!$('.tgov')) document.documentElement.classList.remove('mson'); paintPill();
+    ov.remove(); ov = null; P.nameDraft = null; figPg = null; P.more = false; clearTimeout(P.nameT); if (!$('.tgov')) document.documentElement.classList.remove('mson'); paintPill();
     const b = $('#frBtn'); if (b && b.focus) b.focus({ preventScroll: true }); else if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
     prevFocus = null;
   }
@@ -345,6 +353,7 @@
     const hint = rkTab === 'pay' ? '1レースの払戻の金額（円）でくらべるよ' : rkTab === 'streak' ? '結果が出た購入レースを日付・Rの順に並べて、続けて当たったいちばん長い数' : '的中率（的中 ÷ 結果が出た購入レース）でくらべるよ。読み込んだレースが10レース以下の人は最下位';
     return `<div class="frtabs" role="group" aria-label="ランキングの種類">${tabs}</div><p class="small muted" style="margin:0 0 6px">${hint}・フレンドが見せている人だけ</p>${list}`;
   }
+  const FIG_PER = 10;      // 第4.272版：1ページの 思い出フィギュア
   function detHtml(f) {
     // 第4.271版：見せて いる 項目（近況の sh）で 中身が まだ ない もの は「まだないよ」（前は「見せていないよ」に なって いた：高額的中が まだ ない 人 など）。sh の ない 前の 近況は 前と 同じ
     const s = f.snap || {}, sh = k => !!(s.sh && s.sh.indexOf(k) >= 0), no = (k, yet) => `<span class="no">${sh(k) ? (yet || 'まだないよ') : '見せていないよ'}</span>`;
@@ -358,8 +367,16 @@
       + `<dt>牧場の名前</dt><dd>${s.farm ? esc(s.farm) : no('farm')}</dd>`
       + `<dt>馬の名前</dt><dd>${s.horse ? esc(s.horse) : no('horse')}</dd>`
       + `<dt>推し馬</dt><dd>${s.oshi ? (s.oshi.length ? s.oshi.map(n => `<span class="frchip">${esc(n)}</span>`).join('') : 'まだいないよ') : no('oshi', 'まだいないよ')}</dd>`
-      + `<dt>思い出フィギュア</dt><dd>${s.fig ? (s.fig.length ? `${s.fig.length}体` : 'まだないよ') : no('fig')}</dd></dl>`;
-    if (s.fig && s.fig.length) h += s.fig.map((g, i) => `<div class="frfg"><img src="fg${g.n}_t.webp" alt=""><span><b>${esc(g.info.race || '')}</b>${esc(g.info.date || '')}${g.info.money ? `<br>${esc(g.info.money)}` : ''}</span><button class="btn" type="button" data-fr="fig" data-fid="${esc(f.fid)}" data-i="${i}">3Dで見る</button></div>`).join('');
+      + `<dt>思い出フィギュア</dt><dd>${s.fig ? (s.fig.length ? `<button type="button" class="frfgo" data-fr="figs" data-fid="${esc(f.fid)}" aria-expanded="${!!(figPg && figPg.fid === f.fid)}">${s.fig.length}体${figPg && figPg.fid === f.fid ? '（閉じる ▲）' : '（見る ▶）'}</button>` : 'まだないよ') : no('fig')}</dd></dl>`;
+    // 第4.272版（まさちゃん 2026/12/07 01:42「思い出フィギュアって項目をタップしたらページで分けて、1ページ最大10個まで表示するようにして！」）：
+    //   前は ぜんぶ 並べて いた → 押すと ページ（1ページ 10体・30体なら 3ページ）。ページの ボタン（数字・前・次）
+    if (s.fig && s.fig.length && figPg && figPg.fid === f.fid) {
+      const n = s.fig.length, pages = Math.ceil(n / FIG_PER), p = Math.min(Math.max(0, figPg.p | 0), pages - 1), a = p * FIG_PER, b = Math.min(n, a + FIG_PER);
+      h += `<div class="frfgs" id="frFigs" role="region" aria-label="${esc(f.name)}さんの思い出フィギュア"><p class="frfgh"><b>思い出フィギュア</b><small>${a + 1}〜${b}体目／${n}体</small></p>`
+        + s.fig.slice(a, b).map((g, k) => `<div class="frfg"><img src="fg${g.n}_t.webp" alt=""><span><b>${esc(g.info.race || '')}</b>${esc(g.info.date || '')}${g.info.money ? `<br>${esc(g.info.money)}` : ''}</span><button class="btn" type="button" data-fr="fig" data-fid="${esc(f.fid)}" data-i="${a + k}">3Dで見る</button></div>`).join('')
+        + (pages > 1 ? `<div class="frpg" role="group" aria-label="ページ"><button type="button" data-fr="figp" data-p="${p - 1}"${p > 0 ? '' : ' disabled'} aria-label="前のページ">‹</button>${Array.from({ length: pages }, (_, i) => `<button type="button" data-fr="figp" data-p="${i}" aria-pressed="${i === p}" aria-label="${i + 1}ページ目">${i + 1}</button>`).join('')}<button type="button" data-fr="figp" data-p="${p + 1}"${p < pages - 1 ? '' : ' disabled'} aria-label="次のページ">›</button></div>` : '')
+        + '</div>';
+    }
     h += `<p class="small muted" style="margin:10px 0 6px">${f.up ? `${when(f.up)}に更新` : 'まだ近況を受けとっていないよ'}・フレンドになった日 ${f.at ? when(f.at).split(' ')[0] : ''}</p>`
       + (f.u ? '' : `<p class="small muted" style="margin:0 0 6px">${NET && NET.N.avail ? 'ネットでつながっていないので、近況は近くで交換したときのままだよ。2人とも「ネットのフレンド」を始めてから、フレンドコードで申請するか近くでもう一度「フレンドを追加」すると、ネットでもつながって自動で更新されるよ。' : '近況は近くで交換したときのままだよ（近くでもう一度「フレンドを追加」すると交換するよ）。'}</p>`)      // 第4.267版
       + `<div class="frbtns"><button class="btn" type="button" data-fr="del" data-fid="${esc(f.fid)}">${P.delSure === f.fid ? `本当に${esc(f.name)}さんを外す？（もう一度押すと外すよ）` : 'フレンドを外す'}</button></div>${NET ? NET.detHtml(f) : ''}</div>`;      // 第4.267版：確かめ中は P.delSure（1分ごとの 自動の 更新で 画面を 書き直しても 消えない）
@@ -373,31 +390,43 @@
     let h = '';
     if (P.look) {
       const names = [...P.peers.entries()].filter(([, p]) => p.info && p.info.k === 'fl').map(([id, p]) => ({ id, n: C.safe(p.info.n, C.NAME_MAX) })).filter(x => x.n);
-      h += `<div class="card setsec" id="frAdd"><h2>フレンドを追加</h2><p class="hint" style="margin:0">相手も「フレンド」の画面で「フレンドを追加」を押してね。近くにいる人の名前が出るよ（あなたの名前は「${esc(S.me.name)}」で出ているよ）。</p>`
+      // 第4.272版：ネットの フレンドが 使える ときは「その他」の「近くの人とフレンドになる」から（見出しと 案内も その 名前）
+      const nearNet = !!(NET && NET.N.avail !== false);
+      h += `<div class="card setsec" id="frAdd"><h2>${nearNet ? '近くの人とフレンドになる' : 'フレンドを追加'}</h2><p class="hint" style="margin:0">${nearNet ? '相手も「フレンド」の画面の「その他」で「近くの人とフレンドになる」を押してね。' : '相手も「フレンド」の画面で「フレンドを追加」を押してね。'}近くにいる人の名前が出るよ（あなたの名前は「${esc(S.me.name)}」で出ているよ）。</p>`
         + `<div class="frlook">${names.length ? names.map(x => `<button class="btn" type="button" data-fr="req" data-id="${esc(x.id)}"${P.conn ? ' disabled' : ''}>${ICON} ${esc(x.n)}さんに申しこむ</button>`).join('') : '<p class="small muted" style="margin:0">近くの人をさがしているよ…</p>'}</div>`
         + `<p class="frmsg">${esc(P.addMsg)}</p><div class="frbtns"><button class="btn" type="button" data-fr="addoff">追加をおわる</button></div></div>`;
     }
-    h += '<div class="card setsec"><h2>あなた</h2>'
-      + `<div class="frme"><input id="frName" type="text" maxlength="24" autocomplete="off" placeholder="名前（12文字まで）" value="${esc(typing != null ? typing : P.nameDraft != null ? P.nameDraft : S.me.name)}"><button class="btn frsave" type="button" data-fr="name">保存</button></div>`
+    // 第4.272版（まさちゃん 2026/12/07 01:42「やることは名前を決めること、友達の申請を受けるか、コードで検索して申請する、申請きたら受けるか拒否するか、くらい簡単にして！」）：
+    //   上から「あなた」（名前・あなたの フレンドコード・友達の コードで 探す）→ フレンド申請（ある ときだけ）→ フレンド → ランキング → 見せる 項目 → その他（近くの 人と・コードを かえる・ブロック・やめる）
+    //   サーバーが 使えない（NET.N.avail が false）ときは 前と 同じ「フレンドを追加」（近く）を「あなた」に
+    const netOk = !!(NET && NET.N.avail !== false);
+    h += '<div class="card setsec" id="frMe"><h2>あなた</h2>'
+      + `<p class="frlab">あなたの名前</p><div class="frme"><input id="frName" type="text" maxlength="24" autocomplete="off" placeholder="名前（12文字まで）" value="${esc(typing != null ? typing : P.nameDraft != null ? P.nameDraft : S.me.name)}"><button class="btn frsave" type="button" data-fr="name">保存</button></div>`
       + `<p class="frnmh" id="frNameHint" aria-live="polite">フレンドに見せる名前だよ（本名は入れないでね）。</p>`
-      + `<div class="frbtns"><button class="btn primary" type="button" data-fr="add"${P.look ? ' disabled' : ''}>フレンドを追加</button></div></div>`;
-    if (NET) h += NET.cardHtml();      // 第4.262版：ネットの フレンド
-    h += `<div class="card setsec"><h2>フレンド内ランキング</h2>${rankHtml()}</div>`;
+      + (netOk ? NET.codeHtml() : `<div class="frbtns"><button class="btn primary" type="button" data-fr="add"${P.look ? ' disabled' : ''}>フレンドを追加</button></div>`) + '</div>';
+    if (netOk) h += NET.reqHtml();
     h += `<div class="card setsec"><h2>フレンド <small>${S.friends.length}／${C.MAX}人</small></h2>`;
-    if (!S.friends.length) h += '<p class="hint" style="margin:0">まだフレンドがいないよ。会ったときに2人で「フレンドを追加」を押してね。</p>';
+    if (!S.friends.length) h += `<p class="hint" style="margin:0">${netOk ? 'まだフレンドがいないよ。あなたのフレンドコードを友達に教えるか、友達のフレンドコードで探して申請してね。' : 'まだフレンドがいないよ。会ったときに2人で「フレンドを追加」を押してね。'}</p>`;
     else h += S.friends.map(f => {
       const on = openFid === f.fid;
       return `<button type="button" class="frrow" data-fr="open" data-fid="${esc(f.fid)}" aria-expanded="${on}"><b>${esc(f.name)}</b>${f.u ? '<span class="nt">ネット</span>' : ''}<small>${f.up ? `${when(f.up)} 更新` : 'まだ更新していない'}</small><i>${on ? '▲' : '▼'}</i></button>${on ? detHtml(f) : ''}`;
     }).join('');
-    h += '</div>';
+    h += (netOk ? NET.autoHtml() : '') + '</div>';
+    h += `<div class="card setsec"><h2>フレンド内ランキング</h2>${rankHtml()}</div>`;
     h += `<div class="card setsec"><h2>フレンドに見せる項目<small>はじめはぜんぶオフ</small></h2><div class="frsws">${C.SHOW.map(k => `<button type="button" class="frsw" data-fr="show" data-k="${k}" aria-pressed="${!!S.show[k]}"><span>${LABEL[k]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`
       + '<p class="small muted" style="margin:8px 0 0">オンにした項目だけフレンドに送るよ。オフにした項目は、次に更新したときに相手の画面からも消えるよ（ネットでつながっていないフレンドは、次に近くで交換したとき）。</p></div>';
+    if (netOk) {
+      h += `<div class="card setsec" id="frMore"><button type="button" class="frmore" data-fr="more" aria-expanded="${!!P.more}">その他 ${P.more ? '▲' : '▼'}<small>近くの人とフレンドになる・フレンドコードをかえる・ブロック・やめる</small></button>`
+        + (P.more ? `<div class="frbtns"><button class="btn" type="button" data-fr="add"${P.look ? ' disabled' : ''}>近くの人とフレンドになる</button></div>`
+          + '<p class="small muted" style="margin:4px 0 8px">2人ともフレンドの画面のここを押すと、近くのiPhoneどうしで直接（サーバーを通さずに）フレンドになるよ。</p>' + NET.moreHtml() : '') + '</div>';
+    }
     // 第4.267版：近くの 近況の 更新（お知らせ・カードバトルの 部屋の あと）は なくした → 近くで やりとり するのは「フレンドを追加」の とき だけ
     h += '<div class="card setsec"><h2>知っておいてね</h2><ul class="frnote">'
-      + '<li>近くでフレンドになるときは、iPhoneどうしで直接（サーバーを通さずに）名前と近況を交換するよ。開発者には届かないよ。2人ともアプリのフレンドの画面で「フレンドを追加」を押してね。</li>'
-      + (NET && NET.N.avail ? '<li>ネットのフレンドの近況は、アプリを開いたとき・フレンドの画面を開いている間に自動で更新されるよ。ネットのフレンドは、名前・見せる項目の近況・フレンドのつながりをサーバー（GoogleのFirebase・日本）に保存するよ。開発者は通報の確かめなど運営に必要なときだけ見るよ。</li>'
-        + '<li>ネットでつながっていないフレンドの近況は、近くで交換したときのままだよ。</li>'
-        : '<li>フレンドの近況は、近くで交換したときのままだよ（近くでもう一度「フレンドを追加」すると交換するよ）。</li>')
+      + (netOk ? '<li>フレンドコードを出すため、名前を保存するとサーバー（GoogleのFirebase・日本）につないで、名前・見せる項目をオンにした近況・フレンドのつながりを保存するよ。本名・メール・電話番号は送らないよ。やめるときは「その他」の「ネットのフレンドをやめる」（サーバーのデータを消すよ）。</li>'
+        + '<li>近況は、アプリを開いたとき・フレンドの画面を開いている間に自動で更新されるよ。</li>'
+        + '<li>近くでフレンドになるときは、iPhoneどうしで直接（サーバーを通さずに）名前と近況を交換するよ。ネットでつながっていないフレンドの近況は、近くで交換したときのままだよ。</li>'
+        : '<li>近くでフレンドになるときは、iPhoneどうしで直接（サーバーを通さずに）名前と近況を交換するよ。開発者には届かないよ。2人ともアプリのフレンドの画面で「フレンドを追加」を押してね。</li>'
+        + '<li>フレンドの近況は、近くで交換したときのままだよ（近くでもう一度「フレンドを追加」すると交換するよ）。</li>')
       + '<li>一度見せた情報は、相手のiPhoneに残るよ。</li>'
       + '<li>的中・払戻は自分で入れる数字だよ。ランキングにごほうびはないよ（楽しむだけ）。</li></ul></div>';
     b.innerHTML = h; b.scrollTop = keep;
@@ -422,7 +451,7 @@
     const n = C.clean(i.value, C.NAME_MAX);
     if (!n) { note('名前を入れてね（12文字まで）'); return; }
     if (C.ngName(n)) { note('この名前は使えないよ。他の名前にしてね'); nameUi(false); return; }      // 第4.271版：禁止ワード（性的な 言葉 など）
-    ngOld = false; S.me.name = n; P.nameDraft = null; P.nameAt = Date.now(); save(); i.blur(); note('✓ 名前を保存したよ'); radio(); paintOv(); nameUi(true); if (NET) NET.changed();
+    ngOld = false; S.me.name = n; P.nameDraft = null; P.nameAt = Date.now(); save(); i.blur(); note('✓ 名前を保存したよ'); radio(); paintOv(); nameUi(true); if (NET) { NET.changed(); NET.auto(); }      // 第4.272版：名前を 決めたら フレンドコードを 作る
     clearTimeout(P.nameT); P.nameT = setTimeout(() => nameUi(false), NAME_FX_MS + 50);
   }
   // 第4.266版（まさちゃん 2026/12/06 01:59「自分の名前の保存ができているのか分かりにくいから、分かりやすく演出出して！」）：
@@ -461,7 +490,10 @@
     if (a === 'askok') return askReply(true);
     if (a === 'askno') return askReply(false);
     if (a === 'rk') { rkTab = t.dataset.k; return paintOv(); }
-    if (a === 'open') { openFid = openFid === t.dataset.fid ? '' : t.dataset.fid; P.delSure = ''; return paintOv(); }
+    if (a === 'more') { P.more = !P.more; if (NET) NET.N.sure = ''; return paintOv(); }      // 第4.272版：その他
+    if (a === 'figs') { figPg = figPg && figPg.fid === t.dataset.fid ? null : { fid: t.dataset.fid, p: 0 }; return paintOv(); }      // 第4.272版：思い出フィギュアの ページ
+    if (a === 'figp') { if (figPg) { figPg.p = +t.dataset.p || 0; paintOv(); const x = $('#frFigs', ov); if (x && x.scrollIntoView) x.scrollIntoView({ block: 'nearest' }); } return; }
+    if (a === 'open') { openFid = openFid === t.dataset.fid ? '' : t.dataset.fid; P.delSure = ''; figPg = null; return paintOv(); }
     if (a === 'show') { const k = t.dataset.k; if (C.SHOW.indexOf(k) < 0) return; S.show[k] = !S.show[k]; save(); if (NET) NET.changed(); return paintOv(); }
     if (a === 'fig') {
       const f = friendOf(t.dataset.fid), g = f && f.snap && f.snap.fig && f.snap.fig[+t.dataset.i];
@@ -484,7 +516,7 @@
     const set = $('#v-set'); if (!set || $('#setFriend')) return !!$('#setFriend');
     css();
     const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setFriend'; c.style.marginBottom = 'var(--gap)';
-    c.innerHTML = '<h2>フレンド</h2><p class="hint">近くにいる友達とは直接（サーバーを通さずに）、離れている友達とは「ネットのフレンド」でフレンドになれるよ。ネットのフレンドの近況は自動で更新されるよ。フレンドの追加・ランキング・見せる項目は上の帯の「フレンド」から。</p>'
+    c.innerHTML = '<h2>フレンド</h2><p class="hint">名前を決めると、あなたのフレンドコードが出るよ。友達のフレンドコードで探して申請したり、届いた申請を受けたりできるよ。近況は自動で更新されるよ。ランキング・見せる項目も上の帯の「フレンド」から。</p>'
       + '<div class="row" style="margin-top:10px"><button class="btn" type="button" data-frs="open">フレンドを開く</button></div>';
     set.appendChild(c); placeSet();
     try { new MutationObserver(placeSet).observe(set, { childList: true }); } catch (e) { /* なし */ }      // 結果確認のお知らせ（#setNotify）などが あとから 入る

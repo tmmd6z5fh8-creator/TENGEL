@@ -44,11 +44,11 @@ check(_fl is not None and bp.index(_fl) > bp.index("if TARGET == 'app':"), 'buil
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa, pw = BL.privacy(LG, 'app'), BL.privacy(LG, 'web')
-check('<li><b>フレンド：</b>利用者が「フレンドを追加」を押したときだけ（もうフレンドの相手ともう一度押したときは、近況を交換します）' in pa and '開発者のサーバーは使わず、開発者には届きません。一度送った情報は、相手の端末に残ります。</li>' in pa
-      and 'フレンドの一覧（フレンドの名前・受け取った近況・つながるための鍵）' in pa and '合図' not in pa and '近況更新のお知らせ' not in pa and '改定：2026年12月6日' in pa and 'フレンド' not in pw,
+check('<li><b>フレンド：</b>利用者が「近くの人とフレンドになる」（サーバーを使えないときは「フレンドを追加」）を押したときだけ（もうフレンドの相手ともう一度押したときは、近況を交換します）' in pa and '開発者のサーバーは使わず、開発者には届きません。一度送った情報は、相手の端末に残ります。</li>' in pa
+      and 'フレンドの一覧（フレンドの名前・受け取った近況・つながるための鍵）' in pa and '合図' not in pa and '近況更新のお知らせ' not in pa and '改定：' + LG['revised'] in pa and 'フレンド' not in pw,
       'プライバシーポリシー：フレンド（送る もの・開発者に 届かない・相手に 残る）・端末に 保存する もの・改定日（Web版には 出さない）・第4.267版：近くの 合図・お知らせは なくした')
 mb = open('manual/build_manual.py', encoding='utf8').read(); ma = open('manual/content_app.html', encoding='utf8').read()
-check("dict(id='friend', g='set', t='フレンド'" in mb and "'friend')" in mb.split('WEB_SKIP = ')[1].split('\n')[0] and '<!--@friend-->' in ma and '<h3>フレンドを追加する</h3>' in ma and '・結果確認のお知らせ・フレンド・的中の演出' in ma,
+check("dict(id='friend', g='set', t='フレンド'" in mb and "'friend')" in mb.split('WEB_SKIP = ')[1].split('\n')[0] and '<!--@friend-->' in ma and '<h3>近くの人とフレンドになる（その他）</h3>' in ma and '・結果確認のお知らせ・フレンド・的中の演出' in ma,
       '説明書：「フレンド」の 項目（App Store版 だけ）・設定の 一覧に フレンド')
 st = open('ios/ci/selftest.js', encoding='utf8').read(); rs = open('ios/ci/run.sh', encoding='utf8').read(); yml = open('ios/ci/ios.yml', encoding='utf8').read()
 check('async function phaseFriend(host) {' in st and 'return phaseRoom(true).then(function () { return phaseFriend(true); })' in st and 'return phaseRoom(false).then(function () { return phaseFriend(false); })' in st
@@ -77,7 +77,7 @@ assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 check(page.count('window.TengelFriend = {') == 1 and 'まさちゃん' not in page.split('window.FriendCore')[0][-20000:], 'アプリの index.html にフレンド（コメントは 外れる）')
 man = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('近くにいる友達とはiPhoneどうしで直接' in man and 'フレンドを追加する' in man and '近くのフレンドの近況更新のお知らせ' not in man, 'アプリの 説明書に フレンドの 項目（第4.267版：近くの お知らせは なくした）')
+check('近くの人とフレンドになる' in man and 'iPhoneどうしで直接（サーバーを通さずに）名前と近況を交換するよ' in man and '近くのフレンドの近況更新のお知らせ' not in man, 'アプリの 説明書に フレンドの 項目（第4.267版：近くの お知らせは なくした）')
 subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'WEB')], check=True, stdout=subprocess.DEVNULL, env=dict(env0, HIST='hist_280.json', DROP=''))
 wp = open(os.path.join(SRV, 'WEB', 'index.html'), encoding='utf8').read(); wm = open(os.path.join(SRV, 'WEB', 'manual.html'), encoding='utf8').read()
 check('TengelFriend' not in wp and 'FriendCore' not in wp and 'フレンドを追加する' not in wm, 'Web版には入らない（画面・説明書とも）')
@@ -221,6 +221,7 @@ try:
                 rk2 = pg.evaluate("() => [...document.querySelectorAll('#frOv .frrk li')].map(li => li.querySelector('.n').textContent + ':' + li.querySelector('.nm').textContent + ':' + li.querySelector('.v').textContent)")
                 check(rk2 and rk2[0].startswith('1:C:50.0%') and any(x.startswith('B') or ':B:' in x and '10レース以下' in x for x in rk2) and rk2[-1].split(':')[1] in ('B', 'あきら<b>牧場の主12（あなた）'), f'戦績：的中率で・10レース以下は 最下位 {rk2}')
                 pg.click(f'#frOv [data-fr=open][data-fid="{inj[1]}"]'); pg.wait_for_timeout(200)
+                pg.click('#frOv [data-fr=figs]'); pg.wait_for_timeout(150)      # 第4.272版：思い出フィギュアは 押すと ページで 出る
                 det = pg.evaluate("() => document.querySelector('#frOv .frdet').innerText")
                 check('12月討伐 5／12' in det and 'Cの牧場' in det and 'ハヤテ' in det and 'アルファ' in det and 'メモリアル' in det and '購入 1,000円 → 回収 9,000円' in det and '見せていないよ' in det,
                       'フレンドの 中身：決戦調査・牧場・馬・推し馬・思い出フィギュア（購入・回収の 金額も）・見せていない 項目')

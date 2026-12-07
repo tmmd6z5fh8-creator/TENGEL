@@ -216,6 +216,13 @@ try:
             o = pg.locator('#recCard .rline.open [data-k=rlopen]')
             if not o.count(): break
             o.first.click(); pg.wait_for_timeout(250)
+        # 第4.272版：行ごとに「編集を完了」（未完了の 行が あると 予約 できない）→ 行の 札は「完了」
+        for _ in range(8):
+            t = pg.locator('#recCard .rline.todo:not(.zero)')
+            if not t.count(): break
+            t.first.locator('[data-k=rlopen]').click(); pg.wait_for_timeout(200)
+            pg.locator('#recCard .rline.open [data-k=rldone]').click(); pg.wait_for_timeout(250)
+        pg.evaluate('scrollTo(0, 0)'); pg.wait_for_timeout(200)
         shot(pg, 'hp_buy', '#recCard')
         pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1400)
         if pg.locator('#fxOv').count(): pg.evaluate("TengelFx.close()"); pg.wait_for_timeout(400)

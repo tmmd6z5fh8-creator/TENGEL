@@ -737,7 +737,7 @@
     let h = '<p class="hint" style="margin:0 0 8px">結果のボードを、絵のボードや馬の飾りに変えられるよ。<b>的中ボード</b>と<b>ハズレボード</b>から、それぞれ<b>1つずつ</b>付けられるよ（<b>付けない</b>＝いつものボード）。<b>どの壁紙でも使える</b>よ。</p>';
     if (!i.owned) {
       h += `<div class="bcbuy"><div><b>結果ボードカスタム</b><small>${ITEMS.length}種・買い切り（1回買えばずっと）</small></div><button class="btn primary" type="button" data-bcact="buy">${esc(price)}で買う</button></div>`;
-      h += `<p class="ptnote">買った後に読み込んだレースの数で、1つずつ番号の順に解放されるよ（${every ? `${every}レースごと／` : ''}全部で${last}レース）。読み直し（0P）と5連の予想は数えないよ。「▶ 見る」で買う前にも試せるよ。</p>`;
+      h += `<p class="ptnote">買った後に読み込んだレースの数で、1つずつ番号の順に解放されるよ（${every ? `${every}レースごと／` : ''}全部で${last}レース）。読み直し（0P）と単勝5連勝の読み込みは数えないよ。「▶ 見る」で買う前にも試せるよ。</p>`;
       if (bundle) h += `<div class="bcbun"><div><b>お得パック</b><small>壁紙パック（新しい壁紙 ${PT.WALLPACK.n}枚）と結果ボードカスタムの2つがセット。別々に買うよりお得だよ</small></div><button class="btn primary" type="button" data-bcact="bundle">${esc(bundle.price)}で買う</button></div>`;
       h += '<div class="row" style="margin-top:6px"><button class="btn ghost" type="button" data-bcact="restore">購入を復元</button></div>';
     } else {

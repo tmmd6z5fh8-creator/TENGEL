@@ -52,6 +52,10 @@
 //   第4.253版（まさちゃん 2026/11/30 12:14「極ど的中のプチュン音のあとの間があって、違和感あるから間をなくして！」）：極ど的中の 動画は はじめの 1.1秒（黒）を とばして 流す
 //     ＝ プチュンの 音が 消える 所で ドンッ・線が 消える 所で 暗闇に 目（前は その あと 約1秒 真っ暗で ほぼ 音なし）。ボードは 動きだして 8.95秒（前は 10.05秒）。
 //     とばせない ときは とばさずに 流す（ボードは 動画に 合わせて おくらせる：さいごの 1まいには しない）
+//   第4.272版（まさちゃん 2026/12/07 09:50「的中演出の発動条件など、超超大穴と超超超大穴が追加されたことで見直しが必要なところがないか確認して！
+//     超大穴が条件の中に入っている場合、超大穴以上ってことね！」）：条件の 超大穴＝超大穴 以上（10番人気〜：超大穴・超超大穴 13〜15・超超超大穴 16〜18）。
+//     G＝超大穴 以上と ほかに 大穴 以上（7番人気〜）・D＝超大穴 以上（前は 10〜12番人気 だけ：13・14番人気の 3連単が「的中」、13番人気と 8番人気が「デカ的中」だった）。
+//     神様極的中（src.html の godCount：decide で 数える）も 同じ。帯の 札は ゾーンの 名前（超大穴・超超大穴・超超超大穴）・単勝5連勝の 帯も
 (function () {
   'use strict';
   if (!window.__NATIVE || !window.__FX) return;
@@ -65,8 +69,13 @@
   //   ない・読めない ときは null ＝ 今までの コードの PUSH（テーマの 色の 四角・いつもの は 赤い PUSH）
   const PA = () => { try { const k = window.TengelKisekae; return k && k.on && k.pushArt ? k.pushArt() : null; } catch (e) { return null; } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const SUPER = [10, 12];                 // 超大穴＝単勝人気 10〜12番人気（判定の J・K・L）。13番人気より下は入れない
+  // 第4.272版（まさちゃん 2026/12/07 09:50「超大穴が条件の中に入っている場合、超大穴以上ってことね！」）：超大穴＝超大穴 以上（10番人気〜：超大穴 10〜12・超超大穴 13〜15・超超超大穴 16〜18）。
+  //   前は 10〜12番人気 だけ（13番人気より 下は 数えて いなかった ＝ 13・14番人気の 3連単が「的中」だけ だった）
+  const SUPER = 10;                       // 超大穴 以上＝単勝人気 10番人気〜（判定の J〜R）
   const BIG = [7, 9];                     // 大穴＝7〜9番人気（デカ的中・神様の もう 1頭）
+  // 帯の 札の 名前（第4.272版）：超大穴 以上を ゾーンの 名前で（10〜12＝超大穴・13〜15＝超超大穴・16〜＝超超超大穴）。強い ほうから 並べる
+  const SUPER_ZONES = [['超超超大穴', 16], ['超超大穴', 13], ['超大穴', 10]];
+  const superZone = r => (SUPER_ZONES.find(([, lo]) => r >= lo) || SUPER_ZONES[SUPER_ZONES.length - 1])[0];
   const SETTING = 'fx';
   // PUSHが出たときの音・押したときの音（超神様 など：PUSHは ど的中の音・押すと その音）
   const SND = { hit: ['hit_push', 'hit'], big: ['big_push', 'big'], sgd: ['fz_push', 'sgd'], sd: ['fz_push', 'sd'], gk: ['fz_push', 'gk'] };
@@ -90,6 +99,8 @@
     const st = document.createElement('style'); st.id = 'fxCss';
     st.textContent = A.css + '\n.fxs .ov.quiet .bh,.fxs .ov.quiet .zrib,.fxs .ov.quiet .n.zx,.fxs .ov.quiet .brows li.top::after{animation:none!important}\n'
       + '#fxVh{position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}\n'
+      // 第4.272版：帯の 札と 馬番の かたまり（.zg）。帯が ボードの はばに 入らない とき（超大穴・超超大穴・大穴 など 札が 多い）は かたまりの 間で 2行に
+      + '.fxs .rb .zrib{flex-wrap:wrap;row-gap:4px}.fxs .rb .zrib .zg{display:inline-flex;align-items:center;gap:6px;flex:none}\n'
       // 第4.60版：テーマの PUSH を デカ・ど的中・特別な 演出でも 使う。.pbox.pz＝--pz 倍（的中 1・デカ 1.2・ど 1.4・それより 上 1.6）・.pzw＝押された PUSH も 同じ 倍・
       // .rbw＝虹色（うしろに まわる 虹の 光（ぼかし）＋ PUSH の 色が 3秒で 虹を 一周）。点めつは なし
       // 第4.89版：ボタンの 四角に 色が ない テーマ（ツリー・かぼちゃ・牧場・ドット）は .rbf を 重ねず、PUSH の SVG の 中に「絵の 形で 切りぬいた 虹」を 入れる（rbwSvg）
@@ -152,7 +163,8 @@
   // spec = { r, n（頭数）, rows: [{ t（券種）, state（的中／不的中／返還）, hits: [[馬番…]…], n（点数） }…]（予約した順）, ranks: { 馬番: 人気順位 } }
   // → { kind（sgd／sd／nd／big／hit／miss：神様極的中は show）, tier（g 神様／d ど／b デカ／h 的中／miss）, multi（M：当たった 券種が 2つ以上）,
   //     supers: [{ no, rank }…]（帯の 超大穴）, bigs: [{ no, rank }…]（帯の 大穴）, trig: { t（券種）, c（組） }（段を 決めた 組。的中・ハズレは null） }
-  //   当たった 組（どの 券種でも）ごとに 見る。枠の 組は 枠番なので 人気を 見ない。人気が わからない 馬・13番人気より 下は 穴に 数えない
+  //   当たった 組（どの 券種でも）ごとに 見る。枠の 組は 枠番なので 人気を 見ない。人気が わからない 馬は 穴に 数えない
+  //   第4.272版：超大穴＝超大穴 以上（10番人気〜。前は 10〜12番人気 だけで、13番人気より 下は 数えて いなかった）
   const isWaku = t => /^枠/.test(String(t || ''));
   const typeRank = t => { const i = TYPE_ORDER.indexOf(t); return i < 0 ? TYPE_ORDER.length : i; };
   function decide(spec) {
@@ -166,10 +178,10 @@
       if (isWaku(x.t)) return;                                          // 枠の 組は 枠番（人気を 見ない）
       (x.hits || []).forEach(c => {
         const sp = [], bg = [];
-        (c || []).forEach(no => { const r = rk(no); if (r == null) return; if (r >= SUPER[0] && r <= SUPER[1]) sp.push({ no: +no, rank: r }); else if (r >= BIG[0] && r <= BIG[1]) bg.push({ no: +no, rank: r }); });
+        (c || []).forEach(no => { const r = rk(no); if (r == null) return; if (r >= SUPER) sp.push({ no: +no, rank: r }); else if (r >= BIG[0] && r <= BIG[1]) bg.push({ no: +no, rank: r }); });
         const o = { t: x.t, c: c, sp: sp, bg: bg };
-        if (sp.length && sp.length + bg.length >= 2) found.g.push(o);   // G：超大穴と、ほかに 7〜12番人気（超大穴 2頭でも）
-        else if (sp.length) found.d.push(o);                            // D：超大穴
+        if (sp.length && sp.length + bg.length >= 2) found.g.push(o);   // G：超大穴 以上と、ほかに 大穴 以上（7番人気〜：超大穴 以上 2頭でも）
+        else if (sp.length) found.d.push(o);                            // D：超大穴 以上
         else if (bg.length) found.b.push(o);                            // B：大穴（7〜9番人気）
       });
     });
@@ -210,11 +222,18 @@
   function w5Ribbon(kind, spec) {
     if (!ribbonOn(kind)) return '';
     const L = (spec.w5 || []).filter(x => x.hit && x.no != null), n = spec.n;
-    // 第4.270版：超超大穴・超超超大穴（13〜18番人気）も 超大穴の 札に
-    const parts = [['超大穴', z => z === '超大穴' || z === '超超大穴' || z === '超超超大穴' || z === '対象外'], ['大穴', z => z === '大穴'], ['中穴', z => z === '中穴']].map(([lab, f]) => {
-      const xs = L.filter(x => f(x.zone || '')); return xs.length ? `<b class="zt">${lab}</b>${xs.map(x => num(x.no, x.n || n, true)).join('')}` : '';
+    // 第4.270版：超超大穴・超超超大穴（13〜18番人気）も 超大穴の 札に → 第4.272版：ゾーンの 名前の 札（超超超大穴・超超大穴・超大穴・大穴・中穴：強い ほうから。
+    //   19番人気〜は 超超超大穴の 札・人気の 分からない 馬〈対象外〉は 札なし：下の 行に ゾーン）
+    const parts = [['超超超大穴', x => x.zone === '超超超大穴' || (x.zone === '対象外' && +x.rank > 18)], ['超超大穴', x => x.zone === '超超大穴'], ['超大穴', x => x.zone === '超大穴'], ['大穴', x => x.zone === '大穴'], ['中穴', x => x.zone === '中穴']].map(([lab, f]) => {
+      const xs = L.filter(f); return xs.length ? zgrp(lab, xs.map(x => num(x.no, x.n || n, true)).join('')) : '';
     }).filter(Boolean);
     return parts.length ? `<div class="zrib">${parts.join('')}<span>が単勝5連勝に！</span></div>` : '';
+  }
+  // 第4.272版：帯の 札と 馬番を 1つの かたまり（.zg）に。帯が ボードの はばに 入らない ときは かたまりの 間で 2行に（css の .zrib）
+  const zgrp = (lab, nos) => `<span class="zg"><b class="zt">${lab}</b>${nos}</span>`;
+  // 超大穴 以上の 札：ゾーンごと（超超超大穴・超超大穴・超大穴）
+  function superTags(supers, n) {
+    return SUPER_ZONES.map(([z]) => { const xs = supers.filter(s => superZone(s.rank) === z); return xs.length ? zgrp(z, xs.map(s => num(s.no, n, true)).join('')) : ''; }).filter(Boolean);
   }
   function rowsHTML(spec, kind, supers, bigs, trig) {
     if (spec && Array.isArray(spec.w5)) return w5RowsHTML(spec, kind);
@@ -240,15 +259,16 @@
   }
   // 帯：ど的中・極・ノーマル＝超大穴の 馬番と 人気／超神様・神様極的中＝超大穴と 大穴の 馬番（※仮）。前の 思い出の プレミアム（pc）は ど的中・超プレミアム神様（spg）は 超神様と 同じ 形。
   // 第4.118版：「…が（段を 決めた 組の 券種）に！」（前は いつも「が3連単に！」・券種が わからない ときは「が当たりに！」）
+  // 第4.272版：超大穴 以上の 馬は ゾーンの 名前の 札（10〜12番人気＝超大穴・13〜15＝超超大穴・16〜＝超超超大穴）。札が 2つ 以上の ときは「○番人気」を 出さない（帯の はば）
   function ribbonHTML(kind, spec, supers, bigs, trig) {
     const n = spec && spec.n;
     if (!ribbonOn(kind) || !supers || !supers.length) return '';
-    const where = trig && trig.t ? `が${esc(trig.t)}に！` : 'が当たりに！';
+    const where = trig && trig.t ? `が${esc(trig.t)}に！` : 'が当たりに！', tags = superTags(supers, n);
     if (kind === 'sgd' || kind === 'spg' || kind === 'gk') {
-      const bg = bigs && bigs.length ? `<b class="zt">大穴</b>${bigs.map(s => num(s.no, n, true)).join('')}` : '';
-      return `<div class="zrib"><b class="zt">超大穴</b>${supers.map(s => num(s.no, n, true)).join('')}${bg}<span>${where}</span></div>`;
+      const bg = bigs && bigs.length ? zgrp('大穴', bigs.map(s => num(s.no, n, true)).join('')) : '';
+      return `<div class="zrib">${tags.join('')}${bg}<span>${where}</span></div>`;
     }
-    return `<div class="zrib"><b class="zt">超大穴</b>${supers.map(s => num(s.no, n, true)).join('')}<span>${supers.map(s => esc(s.rank) + '番人気').join('・')}${where}</span></div>`;
+    return `<div class="zrib">${tags.join('')}<span>${tags.length > 1 ? '' : supers.map(s => esc(s.rank) + '番人気').join('・')}${where}</span></div>`;
   }
   // th（第4.218版）：テーマを 決めて 作る とき（着せ替えの 見本：sample）。ない（undefined）ときは いまの テーマ・null は いつもの
   function boardHTML(kind, spec, supers, bigs, rows, trig, th) {

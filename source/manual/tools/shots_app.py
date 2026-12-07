@@ -28,6 +28,14 @@ shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
 subprocess.run(['node', 'build.js'], cwd=SRC, check=True, stdout=subprocess.DEVNULL)
 
 
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
+
+
 def build(out, **env):
     subprocess.run(['python3', 'build_pwa.py', out], cwd=SRC, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, MANUAL_SHOTS_BOOTSTRAP='1', **env))
 
@@ -167,6 +175,12 @@ def load_form(pg, f):
     pg.reload(); pg.wait_for_timeout(1800); gate(pg); pg.wait_for_timeout(600); hide(pg, True)
 
 
+SHOT_NOW = os.environ.get('SHOT_NOW', '2026-11-14T08:30:00Z')      # 日本の 17:30
+CLOCK = ("(() => { const D = Date; const OFF = D.parse('%s') - D.now();"
+         "  class FD extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + OFF); } static now() { return D.now() + OFF; } }"
+         "  FD.UTC = D.UTC; FD.parse = D.parse; window.Date = FD; })();") % SHOT_NOW
+
+
 def new_ctx(b, hide_fab=None):
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, color_scheme='light', locale='ja-JP', timezone_id='Asia/Tokyo')
     mk = {}
@@ -178,6 +192,9 @@ def new_ctx(b, hide_fab=None):
         v = mk.get(key); return {'ok': True, 'has': v is not None, 'value': v}
     ctx.expose_binding('__saveBackup', lambda s, t: None); ctx.expose_binding('__marker', marker)
     ctx.add_init_script(FAKE)
+    # 第4.272版：写真の 時計は いつも 架空の レースの 日（2026/11/14 17:30・発走 18:05 の 前）。前は 撮った 日の 時計で、レースの 日を すぎると
+    #   読み取りの 写真に「締切済みのレースだよ」が 出て いた（第4.272版の 自動の 締切でも かわらない ように）。SHOT_NOW（ISO・UTC）で かえられる
+    ctx.add_init_script(CLOCK)
     # 第4.170版：右の 丸い ボタン（推し馬・トレーニングセンター・思い出フィギュア＝#fabCol）と 作戦会議・着せ替え（#planBtn・#kiseBtn）は 画面に 止まって いる（第4.168版）ので、
     #   カードの 写真に 重なる。HIDE_FAB=1 で かくして 撮る（下の 帯・タブの 写真 など ボタンも 見せたい ときは つけない）
     if (os.environ.get('HIDE_FAB') == '1') if hide_fab is None else hide_fab:
@@ -197,7 +214,13 @@ try:
         pg.evaluate("TengelFx.set({ effects: false })")
         pg.evaluate("(rows) => TengelLocal.slots.replace(2, rows, { source: 'input' })", MINE); pg.wait_for_timeout(600)      # 第4.249版：App Store版は Excel から 入れない（アプリで 入力）
         pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(300)
-        pg.screenshot(path=f'{RAW}/bottom_bars.png', clip={'x': 0, 'y': 844 - 150, 'width': 390, 'height': 150}); META['bottom_bars'] = {'W': 390, 'H': 150, 'b': {}}
+        # 第4.272版：判定の 帯（.minibar「判定へ↓」）は 丸い ボタンの 列の 上（第4.230版から）→ 帯の 上から 下の タブまで 写す（前は 下の 150px で 帯が 写って いなかった）
+        try: pg.wait_for_function("() => { const m = document.querySelector('.minibar'); return !!m && getComputedStyle(m).display !== 'none' && !m.hidden && m.getBoundingClientRect().height > 0 && m.innerText.includes('判定へ'); }", timeout=6000)
+        except Exception: errs.append('bottom_bars: 判定の 帯が 出ない')
+        pg.wait_for_timeout(500)
+        mt = pg.evaluate("() => { const m = document.querySelector('.minibar'); return m ? m.getBoundingClientRect().top : null; }")
+        bt = max(0, int(mt) - 10) if mt is not None and mt > 300 else 844 - 150
+        pg.screenshot(path=f'{RAW}/bottom_bars.png', clip={'x': 0, 'y': bt, 'width': 390, 'height': 844 - bt}); META['bottom_bars'] = {'W': 390, 'H': 844 - bt, 'b': {}}
         shot(pg, 'tabbar', '.tabbar')
         hide(pg, True)
         # ---- 判定タブ：入力欄・判定（A層） ----
@@ -211,6 +234,7 @@ try:
         nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
         for tt in ['馬単'] * nz + (['3連単'] * nz if t3 else []):
             pg.locator(f'#recCard [data-k=radd] button[data-v="{tt}"]').click(); pg.wait_for_timeout(150)
+        pg.evaluate(FIN_ALL); pg.wait_for_timeout(200)      # 第4.272版：行ごとに「編集を完了」してから 予約
         pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1200)
         bid = pg.evaluate("[...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved').id")
         tab(pg, 'rec')

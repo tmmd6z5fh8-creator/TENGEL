@@ -612,12 +612,13 @@ try:
             return (len(rows) == len(want) and all(any(r['d'] == w['d'] and w['key'] in r['lab'] for r in rows) for w in want)
                     and all(r['pc'] == pc(r['d']) and r['fr'] == f"1/{r['d']}" for r in rows))
         check(same(gd['care'], gd['wCare']) and [(r['d'], r['pc']) for r in gd['care']][:6] == [(15, '約6.67%'), (25, '4%'), (55, '約1.82%'), (95, '約1.05%'), (99, '約1.01%'), (121, '約0.83%')] and len(gd['care']) == 12      # 第4.165版：10P 1/15・20P 1/25・50P 1/55・100P 1/95
-              and [(r['d'], r['pc']) for r in gd['care']][6:] == [(275, '約0.36%'), (395, '約0.25%'), (549, '約0.18%'), (770, '約0.13%'), (869, '約0.12%'), (299999, '約0.00033%')],      # 第4.236版（まさちゃん 11/28 10:28：ルーレット ＋50・チケットと ポイント特化ゾーン ＋70）      # 第4.230版（まさちゃん 11/27 00:13「この赤四角の中、当選確率それぞれ100増やして！」）：ルーレット 1/225・1/345・1/499・チケット 1/700・ポイント特化ゾーン 1/799／第4.175版：激馬熱馬 1/299999
-              f"説明書：お世話の当たりは 項目ごとに ％（第4.165版：10P 約6.67%・20P 4%・50P 約1.82%・100P 約1.05% … 第4.236版：ルーレット 約0.36%・約0.25%・約0.18%・チケット 約0.13%・ポイント特化ゾーン 約0.12%・第4.175版：激馬熱馬 約0.00033%）・分数と 中身は 抽選の 表と 同じ（{[(r['pc'], r['fr']) for r in gd['care']]}）")
-        check(same(gd['mab'], gd['wMab']) and same(gd['kami'], gd['wKami']) and [(r['d'], r['pc']) for r in gd['mab']] == [(15, '約6.67%'), (30, '約3.33%'), (60, '約1.67%'), (869, '約0.12%'), (299999, '約0.00033%')] and [(r['d'], r['pc']) for r in gd['kami']] == [(8, '12.5%'), (16, '6.25%'), (32, '約3.13%'), (869, '約0.12%'), (299999, '約0.00033%')],      # 第4.142版／第4.165版：ポイント特化ゾーン（第4.230版：1/699 → 1/799）
-              f"説明書：幻の馬・神様馬がいる間の 当たりも ％（幻の馬 1/15・1/30・1/60／神様馬 1/8・1/16・1/32／どちらも ポイント特化ゾーン 1/869（第4.236版）・激馬熱馬 1/299999：{[(r['pc'], r['fr']) for r in gd['mab'] + gd['kami']]}）")
+              and [(r['d'], r['pc']) for r in gd['care']][6:] == [(375, '約0.27%'), (495, '約0.2%'), (649, '約0.15%'), (870, '約0.11%'), (969, '約0.1%'), (299999, '約0.00033%')],      # 第4.236版（まさちゃん 11/28 10:28：ルーレット ＋50・チケットと ポイント特化ゾーン ＋70）      # 第4.230版（まさちゃん 11/27 00:13「この赤四角の中、当選確率それぞれ100増やして！」）：ルーレット 1/225・1/345・1/499・チケット 1/700・ポイント特化ゾーン 1/799／第4.175版：激馬熱馬 1/299999
+              f"説明書：お世話の当たりは 項目ごとに ％（第4.165版：10P 約6.67%・20P 4%・50P 約1.82%・100P 約1.05% … 第4.272版：ルーレット 約0.27%・約0.2%・約0.15%・チケット 約0.11%・ポイント特化ゾーン 約0.1%・第4.175版：激馬熱馬 約0.00033%）・分数と 中身は 抽選の 表と 同じ（{[(r['pc'], r['fr']) for r in gd['care']]}）")
+        check(same(gd['mab'], gd['wMab']) and same(gd['kami'], gd['wKami']) and [(r['d'], r['pc']) for r in gd['mab']] == [(15, '約6.67%'), (30, '約3.33%'), (60, '約1.67%'), (969, '約0.1%'), (299999, '約0.00033%')] and [(r['d'], r['pc']) for r in gd['kami']] == [(8, '12.5%'), (16, '6.25%'), (32, '約3.13%'), (969, '約0.1%'), (299999, '約0.00033%')],      # 第4.142版／第4.165版：ポイント特化ゾーン（第4.230版：1/699 → 1/799）
+              f"説明書：幻の馬・神様馬がいる間の 当たりも ％（幻の馬 1/15・1/30・1/60／神様馬 1/8・1/16・1/32／どちらも ポイント特化ゾーン 1/969（第4.272版）・激馬熱馬 1/299999：{[(r['pc'], r['fr']) for r in gd['mab'] + gd['kami']]}）")
         od = gd['odds']; D = lambda k: round(1 / od[k])
-        wantTx = ['全部合わせて約16.4%',      # 第4.230版：約17.1% → 約16.6%（ルーレット・チケット・ポイント特化ゾーンの 分母 ＋100）・第4.236版：約16.4%（ルーレット ＋50・チケットと ゾーン ＋70）
+        wantTx = ['全部合わせて約16.2%',      # 第4.272版：約16.4% → 約16.2%（ルーレット・チケット・ポイント特化ゾーンの 分母 ＋100）
+      # 第4.230版：約17.1% → 約16.6%（ルーレット・チケット・ポイント特化ゾーンの 分母 ＋100）・第4.236版：約16.4%（ルーレット ＋50・チケットと ゾーン ＋70）
                    'ルーレットはどちらも50%', '3枚 12.5%・2枚 約33.3%・1枚 約54.2%', 'チケット（壁紙 or 7,000P・1〜3枚）', 'チケット1枚で、カギの壁紙を1つ解放するか、7,000Pに変えるか、選べるよ', 'お世話（ご飯・お掃除）を5回すると、リセットのタイマーがスタート', 'タイマーが5分たつとリセット → 次の馬を抽選', 'それ以外はいつもの馬のまま', 'お世話をしないと馬は変わらないよ（開いているだけでは抽選しないよ）', 'お世話の途中はリセットしないよ',
                   '抽選（お世話の後のPUSH）は、幻の馬は最大10回・神様馬は最大5回まで。使い切ると帰るよ',      # 第4.168版（まさちゃん 11/14 01:26「幻の馬は、抽選最大10回まで 神様馬は、抽選最大5回まで」）
                   '帰るのは、抽選を使い切ったとき・お世話5回のあと5分（リセット）・来てから30分（タイムリミット）の一番早いとき', '左上の「仲良し」の下に「タイムリミット・抽選の回数・切り替わりタイマー」が出るよ', '約16.7%・1/6', '3回なでるとハートが出る（1回でハート＋3）', 'ハートが出るのは3分に1回（3分に3個まで）', '約33.3%ずつ・1/3', '金のエサ・金のリンゴ・金のニンジン（それぞれ約3.33%・1/30）',      # 第4.230版（まさちゃん 11/27 00:37）：金の リンゴ・金の エサも
@@ -633,9 +634,9 @@ try:
           const T = TCApp._t, Z = T.ZONE, rows = [...z.querySelectorAll('table[data-tab=zone] tr')].map(r => [+r.dataset.n, r.cells[0].textContent, r.cells[1].textContent]);
           const P = n => n < Z.max ? Math.pow(Z.rate, n) * (1 - Z.rate) : Math.pow(Z.rate, Z.max); let avg = 0, sum = 0; for (let n = 0; n <= Z.max; n++) { avg += T.zoneV(n) * P(n); sum += P(n); }
           return { text: z.textContent, rows, heads: s.map(x => x.querySelector('h3').textContent), zavg: +z.querySelector('[data-n=zavg]').dataset.v, avg, sum, zone: Z, vs: rows.map(r => T.zoneV(r[0])), ps: rows.map(r => P(r[0])) }; }""")
-        zt = ['約0.12%（1/869）で突入', 'いつもの馬・幻の馬・神様馬のどのときも', 'スタートは1,000P', '「レバーを押し込め！」', 'タップするたびに60%で＋2,000P上乗せ', '虹色の光', '上乗せに失敗（40%）したらそこでおしまい', '12回つづけて上乗せするとMAX 25,000P', 'ゾーン1回の平均は約4,000P']
-        check(gz is not None and gz['heads'].index('虹ポイント特化ゾーン') == gz['heads'].index('Pお世話でポイントGETチャンス') + 1 and all(x in gz['text'] for x in zt) and gz['zone'] == {'d': 869, 'start': 1000, 'add': 2000, 'rate': 0.6, 'max': 12},
-              f"説明書：項目「ポイント特化ゾーン」（お世話でポイントGETチャンスの すぐ 下）：1/869（第4.236版）・スタート 1,000P・レバーを押し込め！で 60% ＋2,000P・失敗で おしまい・12回でMAX 25,000P・平均 約4,000P（ないもの {gz and [x for x in zt if x not in gz['text']]}）")
+        zt = ['約0.1%（1/969）で突入', 'いつもの馬・幻の馬・神様馬のどのときも', 'スタートは1,000P', '「レバーを押し込め！」', 'タップするたびに60%で＋2,000P上乗せ', '虹色の光', '上乗せに失敗（40%）したらそこでおしまい', '12回つづけて上乗せするとMAX 25,000P', 'ゾーン1回の平均は約4,000P']
+        check(gz is not None and gz['heads'].index('虹ポイント特化ゾーン') == gz['heads'].index('Pお世話でポイントGETチャンス') + 1 and all(x in gz['text'] for x in zt) and gz['zone'] == {'d': 969, 'start': 1000, 'add': 2000, 'rate': 0.6, 'max': 12},
+              f"説明書：項目「ポイント特化ゾーン」（お世話でポイントGETチャンスの すぐ 下）：1/969（第4.272版）・スタート 1,000P・レバーを押し込め！で 60% ＋2,000P・失敗で おしまい・12回でMAX 25,000P・平均 約4,000P（ないもの {gz and [x for x in zt if x not in gz['text']]}）")
         zpc = ['40%', '24%', '14.4%', '8.64%', '約5.18%', '約3.11%', '約1.87%', '約1.12%', '約0.67%', '約0.4%', '約0.24%', '約0.15%', '約0.22%']
         check(gz is not None and [r[0] for r in gz['rows']] == list(range(13)) and [r[1] for r in gz['rows']] == zpc and gz['vs'] == [1000 + 2000 * n for n in range(13)]
               and all(f'上乗せ {n}回 → {1000 + 2000 * n:,}P' in gz['rows'][n][2] for n in range(13)) and gz['rows'][12][2].endswith('（MAX）') and all(r[1] == pc(1 / q) for r, q in zip(gz['rows'], gz['ps']))
@@ -788,21 +789,21 @@ try:
         #   第4.165版（11/13 12:51「ポイントの特化ゾーンを作る … 1回の抽選の1/699で入る」）：表の あたまに ポイント特化ゾーン 1/699（いつもの 表・幻の馬・神様馬の どれにも）
         #   第4.230版（11/27 00:13 まさちゃん「この赤四角の中、当選確率それぞれ100増やして！少し当たりにくくして！」）：ルーレット 1/225・1/345・1/499・チケット 1/700・ポイント特化ゾーン 1/799
         #   第4.236版（11/28 10:28 まさちゃん「赤丸のルーレットの確率あと50ずつ増やして」「その下のチケット扉と特化ゾーンは70ずつ増やして！」）：ルーレット 1/275・1/395・1/549・チケット 1/770・ポイント特化ゾーン 1/869
-        check(tabS == ['299999:gk:', '869:zn:', '770:tk:', '549:rt:kamisama', '395:rt:maboroshi', '275:rt:normal', '121:pt:300', '99:pt:200', '95:pt:100', '55:pt:50', '25:pt:20', '15:pt:10'], f'お世話の 抽選の 表：第4.236版：ルーレット 1/275・1/395・1/549・チケット 1/770・ポイント特化ゾーン 1/869／200P 1/99・300P 1/121 はそのまま／第4.165版：10P 1/15・20P 1/25・50P 1/55・100P 1/95／第4.175版：あたまに 激馬熱馬 1/299999（{tabS}）')
+        check(tabS == ['299999:gk:', '969:zn:', '870:tk:', '649:rt:kamisama', '495:rt:maboroshi', '375:rt:normal', '121:pt:300', '99:pt:200', '95:pt:100', '55:pt:50', '25:pt:20', '15:pt:10'], f'お世話の 抽選の 表：第4.272版：ルーレット 1/375・1/495・1/649・チケット 1/870・ポイント特化ゾーン 1/969（第4.236版から ＋100）／200P 1/99・300P 1/121 はそのまま／第4.165版：10P 1/15・20P 1/25・50P 1/55・100P 1/95／第4.175版：あたまに 激馬熱馬 1/299999（{tabS}）')
         tabV = pg.evaluate("() => { const T = TCApp._t, f = t => t.map(([p, z]) => Math.round(1 / p) + ':' + (z.v ? z.v.join('/') : z.k)), sum = t => t.reduce((a, [p]) => a + p, 0); return { mab: f(T.PRIZES_VISIT.maboroshi), kami: f(T.PRIZES_VISIT.kamisama), rt: T.RT, x: T.ODDS.highX, sums: [sum(T.PRIZES), sum(T.PRIZES_VISIT.maboroshi), sum(T.PRIZES_VISIT.kamisama)] }; }")
-        check(tabV['mab'] == ['299999:gk', '869:zn', '60:3200/6400', '30:1600/3200', '15:800/1600'] and tabV['kami'] == ['299999:gk', '869:zn', '32:10000/20000', '16:5000/10000', '8:2000/4000'] and tabV['rt'] == {'normal': [800, 1600], 'maboroshi': [1600, 3200], 'kamisama': [3200, 6400]},
-              f"幻の馬・神様馬の 表：1/15・1/30・1/60／1/8・1/16・1/32（ポイントの 数は そのまま）＋ ポイント特化ゾーン 1/869 ＋ 激馬熱馬 1/299999（{tabV['mab']}・{tabV['kami']}）")
-        check(all(x * tabV['x'] < 1 for x in tabV['sums']) and abs(tabV['sums'][0] - 0.163028 - 1 / 869 - 1 / 299999) < 0.0001 and abs(tabV['sums'][1] - 7 / 60 - 1 / 869 - 1 / 299999) < 1e-9 and abs(tabV['sums'][2] - 7 / 32 - 1 / 869 - 1 / 299999) < 1e-9,
+        check(tabV['mab'] == ['299999:gk', '969:zn', '60:3200/6400', '30:1600/3200', '15:800/1600'] and tabV['kami'] == ['299999:gk', '969:zn', '32:10000/20000', '16:5000/10000', '8:2000/4000'] and tabV['rt'] == {'normal': [800, 1600], 'maboroshi': [1600, 3200], 'kamisama': [3200, 6400]},
+              f"幻の馬・神様馬の 表：1/15・1/30・1/60／1/8・1/16・1/32（ポイントの 数は そのまま）＋ ポイント特化ゾーン 1/969 ＋ 激馬熱馬 1/299999（{tabV['mab']}・{tabV['kami']}）")
+        check(all(x * tabV['x'] < 1 for x in tabV['sums']) and abs(tabV['sums'][0] - 0.161117 - 1 / 969 - 1 / 299999) < 0.0001 and abs(tabV['sums'][1] - 7 / 60 - 1 / 969 - 1 / 299999) < 1e-9 and abs(tabV['sums'][2] - 7 / 32 - 1 / 969 - 1 / 299999) < 1e-9,
               f"高確ゾーン（×{tabV['x']}）でも 当たりの 合計は 1を超えない（いつも {tabV['sums'][0] * tabV['x']:.1%}・幻の馬 {tabV['sums'][1] * tabV['x']:.1%}・神様馬 {tabV['sums'][2] * tabV['x']:.1%}）")
         nm = lot['normal']; rate = lambda c, k: c.get(k, 0) / 20000
-        check(abs(rate(nm, 'pt:10') - 1 / 15) < 0.007 and abs(rate(nm, 'pt:20') - 0.04) < 0.0055 and abs(rate(nm, 'pt:50') - 1 / 55) < 0.004 and abs(rate(nm, 'pt:100') - 1 / 95) < 0.0035 and abs(1 - rate(nm, '-') - 0.1642) < 0.011 and abs(rate(nm, 'zn:') - 1 / 869) < 0.0013
-              and abs(rate(lot['mab'], 'zn:') - 1 / 869) < 0.0013 and abs(rate(lot['kami'], 'zn:') - 1 / 869) < 0.0013
-              and abs(rate(nm, 'rt:normal') - 1 / 275) < 0.0025 and abs(rate(nm, 'rt:maboroshi') - 1 / 395) < 0.002 and abs(rate(nm, 'rt:kamisama') - 1 / 549) < 0.0016 and abs(rate(nm, 'tk:') - 1 / 770) < 0.0014,
-              f"2万回 ひくと：10P {rate(nm, 'pt:10'):.1%}・20P {rate(nm, 'pt:20'):.1%}・50P {rate(nm, 'pt:50'):.1%}・100P {rate(nm, 'pt:100'):.2%}・ルーレット {rate(nm, 'rt:normal'):.2%}（約0.36%）・{rate(nm, 'rt:maboroshi'):.2%}（約0.25%）・{rate(nm, 'rt:kamisama'):.2%}（約0.18%）・チケット {rate(nm, 'tk:'):.2%}（約0.13%）・ポイント特化ゾーン {rate(nm, 'zn:'):.2%}（約0.12%：幻の馬 {rate(lot['mab'], 'zn:'):.2%}・神様馬 {rate(lot['kami'], 'zn:'):.2%}）・何か当たる {1 - rate(nm, '-'):.1%}（約16.4%：第4.236版）")
+        check(abs(rate(nm, 'pt:10') - 1 / 15) < 0.007 and abs(rate(nm, 'pt:20') - 0.04) < 0.0055 and abs(rate(nm, 'pt:50') - 1 / 55) < 0.004 and abs(rate(nm, 'pt:100') - 1 / 95) < 0.0035 and abs(1 - rate(nm, '-') - 0.1622) < 0.011 and abs(rate(nm, 'zn:') - 1 / 969) < 0.0013
+              and abs(rate(lot['mab'], 'zn:') - 1 / 969) < 0.0013 and abs(rate(lot['kami'], 'zn:') - 1 / 969) < 0.0013
+              and abs(rate(nm, 'rt:normal') - 1 / 375) < 0.0025 and abs(rate(nm, 'rt:maboroshi') - 1 / 495) < 0.002 and abs(rate(nm, 'rt:kamisama') - 1 / 649) < 0.0016 and abs(rate(nm, 'tk:') - 1 / 870) < 0.0014,
+              f"2万回 ひくと：10P {rate(nm, 'pt:10'):.1%}・20P {rate(nm, 'pt:20'):.1%}・50P {rate(nm, 'pt:50'):.1%}・100P {rate(nm, 'pt:100'):.2%}・ルーレット {rate(nm, 'rt:normal'):.2%}（約0.27%）・{rate(nm, 'rt:maboroshi'):.2%}（約0.2%）・{rate(nm, 'rt:kamisama'):.2%}（約0.15%）・チケット {rate(nm, 'tk:'):.2%}（約0.11%）・ポイント特化ゾーン {rate(nm, 'zn:'):.2%}（約0.12%：幻の馬 {rate(lot['mab'], 'zn:'):.2%}・神様馬 {rate(lot['kami'], 'zn:'):.2%}）・何か当たる {1 - rate(nm, '-'):.1%}（約16.4%：第4.236版）")
         hz = pg.evaluate("""() => { const T = TCApp._t, st = TCApp.state, S = TCCare.S, n = 20000, c = {}; st.visit = null;
           for (let i = 0; i < n; i++) { S.high = 3; const z = T.draw(); const k = z ? z.k + ':' + (z.k === 'pt' ? z.v : (z.tier || '')) : '-'; c[k] = (c[k] || 0) + 1; }
           S.high = 0; st.high = 0; return c; }""")
-        check(abs(rate(hz, 'pt:10') - 4 / 15) < 0.014 and abs(rate(hz, 'pt:100') - 4 / 95) < 0.006 and abs(1 - rate(hz, '-') - 0.6567) < 0.013 and abs(rate(hz, 'rt:normal') - 4 / 275) < 0.0045 and abs(rate(hz, 'tk:') - 4 / 770) < 0.0027 and abs(rate(hz, 'zn:') - 4 / 869) < 0.0025,
+        check(abs(rate(hz, 'pt:10') - 4 / 15) < 0.014 and abs(rate(hz, 'pt:100') - 4 / 95) < 0.006 and abs(1 - rate(hz, '-') - 0.6486) < 0.013 and abs(rate(hz, 'rt:normal') - 4 / 375) < 0.0045 and abs(rate(hz, 'tk:') - 4 / 870) < 0.0027 and abs(rate(hz, 'zn:') - 4 / 969) < 0.0025,
               f"高確ゾーン（4倍）：10P {rate(hz, 'pt:10'):.1%}（約26.7%）・100P {rate(hz, 'pt:100'):.1%}（約4.2%）・ルーレット {rate(hz, 'rt:normal'):.1%}（約1.5%）・チケット {rate(hz, 'tk:'):.2%}（約0.52%）・ポイント特化ゾーン {rate(hz, 'zn:'):.2%}（約0.46%）・何か当たる {1 - rate(hz, '-'):.1%}（約65.7%：1 を超えないので まれな 当たりも 4倍の まま）")
         print('■ 当たりを とりこぼさない・トークンの 数え方（第4.140版の バグ直し）')
         #   当たりは お世話の はじめに 決まる → すぐ 保存（pend）→ 演出の あとで わたして 消す
@@ -813,7 +814,7 @@ try:
           await T.onPrize(z); await new Promise(r => setTimeout(r, 500));
           const p2 = sv(), t2 = W.total();
           T.give(z); await new Promise(r => setTimeout(r, 400)); const t3 = W.total();           // 同じ 当たりを もう一度 わたしても 足さない
-          Math.random = () => 0.0086; const r1 = T.lottery(); Math.random = rnd; const p3 = sv(); st.pend = null; localStorage.setItem('tengel.tc', JSON.stringify(st));   // ルーレット（ふつう）：止まる 所も 決めて ある
+          Math.random = () => 0.0071; const r1 = T.lottery(); Math.random = rnd; const p3 = sv(); st.pend = null; localStorage.setItem('tengel.tc', JSON.stringify(st));   // ルーレット（ふつう）：止まる 所も 決めて ある（第4.272版の 表：0.00575〜0.00841。前は 0.0086）
           const tk0 = st.tickets || 0; T.give({ k: 'tk', n: 2, id: 'tc-test-tk' }); const tk1 = st.tickets || 0; st.tickets = tk0; localStorage.setItem('tengel.tc', JSON.stringify(st));
           return { z: z && [z.k, z.v, typeof z.id], p1: p1 && [p1.k, p1.v, p1.id === z.id], d1: t1 - t0, p2, d2: t2 - t0, d3: t3 - t0, r1: r1 && [r1.k, r1.tier, r1.win, r1.a, r1.b], p3: p3 && [p3.k, p3.win, p3.a, p3.b, p3.id === r1.id], tk: tk1 - tk0 }; }""")
         check(pd['z'] == ['pt', 100, 'string'] and pd['p1'] == ['pt', 100, True] and pd['d1'] == 0 and pd['p2'] is None and pd['d2'] == 100 and pd['d3'] == 100,

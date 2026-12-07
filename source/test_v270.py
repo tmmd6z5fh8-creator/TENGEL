@@ -25,7 +25,7 @@ check("const ZX = ['超超大穴', '超超超大穴'];" in eng and 'const ZA = Z
       and "if (rank <= 18) return '超超超大穴';" in eng and 'const ordZ = arr => ZA.filter(' in eng and 'const i = ZA.indexOf(z); if (i < 0) return 0;' in eng
       and "const ZN = ['人気', '中穴', '大穴', '超大穴'];" in eng and "return { VERSION, ZN, ZX, ZA, ZR, SETS," in eng,
       'engine.js：超超大穴（13〜15）・超超超大穴（16〜18）・記号 M〜R・買い目編集と 点数に 使える・ZN（ふつうの 4つ）はそのまま')
-check("'超超大穴': [13, 14, 15], '超超超大穴': [16, 17, 18]" in cr and "z === '超超大穴' || z === '超超超大穴'" in fx,
+check("'超超大穴': [13, 14, 15], '超超超大穴': [16, 17, 18]" in cr and "['超超大穴', x => x.zone === '超超大穴']" in fx and "['超超超大穴', x => x.zone === '超超超大穴' || (x.zone === '対象外' && +x.rank > 18)]" in fx,      # 第4.272版：帯の 札は ゾーンの 名前
       'custom_rate.js（選んだ馬で ○%）・fx.js（単勝5連勝の 帯）')
 check("const zpick = (f, lab, sel) => `<div class=\"zr-line\"><span class=\"zr-lab\">${lab}</span><div class=\"zpick\" data-f=\"${f}\" role=\"group\" aria-label=\"${lab}\">${T.ZA.map(" in src
       and 'r[f] = T.ZA.filter(x => s.has(x));' in src and '.zpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;' in src
@@ -81,8 +81,8 @@ check(o['zones'] == ['人気', '人気', '中穴', '中穴', '大穴', '大穴',
 check(o['zsize'] == [0, 3, 6, 9, 9, 0, 3, 9], f'点数（人気→超超大穴・人気→超超超大穴：頭数ごと）：{o["zsize"]}（12頭 0・13頭 3・14頭 6・15頭〜 9／15頭 0・16頭 3・18頭 9）')
 check([r['b'] for r in o['cfg']] == [['大穴', '超大穴', '超超大穴'], ['人気'], ['人気', '超超超大穴']] and o['cfg'][1]['a'] == '超超大穴' and o['cfg'][0]['t'] == ['人気', '中穴', '超超超大穴'] and not o['def'],
       f'買い目編集の 行に 超超大穴・超超超大穴（1着・2着・3着：順は 人気〜超超超大穴に そろう）：{[(r["a"], r["b"], r["t"]) for r in o["cfg"]]}')
-check(o['d0']['kubun'] == 'C2' and o['d0']['z2'] == '超超大穴' and o['d0']['z3'] == '超超超大穴' and o['d0']['hit'] == 0 and o['d0']['ana'] is False and o['d0']['pair'] == '人気→超超大穴',
-      f'初期の 買い目：人気→13番人気（超超大穴）は 当たらない・穴決着にも数えない（参考の 数え方は 前と 同じ）：{o["d0"]}')
+check(o['d0']['kubun'] == 'C2' and o['d0']['z2'] == '超超大穴' and o['d0']['z3'] == '超超超大穴' and o['d0']['hit'] == 0 and o['d0']['ana'] is True and o['d0']['pair'] == '人気→超超大穴',
+      f'初期の 買い目：人気→13番人気（超超大穴）は 当たらない・穴決着には 数える（第4.272版：穴決着は 1・2着に 大穴 以上）：{o["d0"]}')
 check(o['d1']['hit'] == 1 and o['d1']['hit3'] is True and o['d1']['tri'] and o['d1']['anaHit13'] and o['d1']['hitLabel'] == '人気→大穴／超大穴／超超大穴' and o['d1']['inv13'] == (27 + 9 + 12) * 100
       and o['d2']['hit'] == 2 and o['d2']['z1'] == '超超大穴' and o['d2']['hit3'] is None and o['d3']['hit'] == 3 and o['d3']['z2'] == '超超超大穴' and o['d3']['hit3'] is True and o['custom'] and not o['back'],
       f'カスタム（2着に 超超大穴・3着に 超超超大穴 ほか）：的中 第{o["d1"]["hit"]}・3連単 {o["d1"]["tri"]}・穴ゾーン {o["d1"]["anaHit13"]}・投資 {o["d1"]["inv13"]}円（16頭：27＋9＋12点）／超超大穴→人気 第{o["d2"]["hit"]}／中穴→超超超大穴 第{o["d3"]["hit"]}')

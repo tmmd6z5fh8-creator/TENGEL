@@ -10,6 +10,12 @@
 #   ・名前は ユーザーの データ（記録・自動バックアップ）。アプリの 中には 馬の 名前は 1つも 入って いない
 #   python3 test_names.py
 import json, os, shutil, subprocess, sys, time
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
 from playwright.sync_api import sync_playwright
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 SRV = os.path.join(W, 'srv_names'); PORT = 8809; STORE = f'http://localhost:{PORT}/STORE/'
@@ -159,7 +165,7 @@ try:
         def reserve():
             card = pg.locator('#recCard'); card.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
             rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
-            card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1100)
+            pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1100)
 
         def open_row(rid):
             """記録タブで そのレースの 行を 開く（もう 開いて いればそのまま）"""

@@ -19,7 +19,7 @@
   const when = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
   window.FriendNetMake = function (H) {
-    const N = { avail: null, pid: '', busy: '', msg: '', codeIn: '', rep: '', sure: '', more: false, syncing: false, again: false, lightAt: 0, fullAt: 0, upT: 0, linkT: 0 };
+    const N = { avail: null, pid: '', busy: '', msg: '', codeIn: '', rep: '', sure: '', more: false, syncing: false, again: false, lightAt: 0, fullAt: 0, upT: 0, linkT: 0, autoAt: 0 };
     const net = () => H.S().net;
 
     // ---------- アプリ（Server.swift）----------
@@ -57,6 +57,7 @@
       if (N.avail) N.pid = String(r.p || '');
       H.paint();
       if (N.avail && net().on) setTimeout(() => light('boot'), 2500);
+      else if (N.avail && H.vis && H.vis()) auto();      // 第4.272版：フレンドの 画面を 開いて いる 間に つながった：自分から 始める
     }
     async function ensure() {
       const r = await call('signin');
@@ -247,17 +248,26 @@
     }
 
     // ---------- ボタン ----------
-    async function start() {
-      const S = H.S();
+    // 第4.272版（まさちゃん 2026/12/07 01:42「最初からフレンドコード表示して、検索のところも表示しててほしい！」）：
+    //   名前が あれば、フレンドの 画面を 開いた とき・名前を 保存した ときに 自分から 始める（auto：前は「ネットのフレンドを始める」を 押した とき だけ）。
+    //   「ネットのフレンドをやめる」を 押した 人（stop）は 自分からは 始めない（「ネットのフレンドをまた始める」で 始める）。うまく いかなかった ときは 1分 あけて もう一度
+    function auto() {
+      const s = net(), S = H.S();
+      if (!N.avail || s.on || s.stop || !S.me.name || N.busy || Date.now() - N.autoAt < 60000) return false;
+      N.autoAt = Date.now(); start('auto'); return true;
+    }
+    async function start(why) {
+      const S = H.S(), auto_ = why === 'auto';
       if (!S.me.name) { N.msg = '先に上の「あなた」でフレンドに見せる名前を入れてね'; return H.paint(); }
       if (N.busy) return;
-      N.busy = 'start'; N.msg = 'サーバーにつないでいるよ…'; H.paint();
+      if (!auto_) { net().stop = false; N.autoAt = Date.now(); }      // 「また始める」「もう一度ためす」を 押した
+      N.busy = 'start'; N.msg = ''; H.paint();
       try {
         const e = await ensure();
         if (e.err) { N.msg = errOf(e.err); net().on = false; H.save(); return; }
         const c = await ensureCode();
         await upload(true);
-        N.msg = c ? 'ネットのフレンドを始めたよ！フレンドコードを友達に教えてね' : 'フレンドコードを作れなかったよ（少したってからフレンドの画面を開き直すともう一度作るよ）';
+        N.msg = c ? (auto_ ? '' : 'ネットのフレンドを始めたよ！フレンドコードを友達に教えてね') : 'フレンドコードを作れなかったよ（少したってからフレンドの画面を開き直すともう一度作るよ）';
       } finally { N.busy = ''; H.save(); H.paint(); }
       full('start');
     }
@@ -371,44 +381,69 @@
         if (!d || !d.ok) { N.msg = errText(d); return; }
         S.friends.filter(f => !f.bk).forEach(f => H.removeLocal(f.fid));
         S.friends.forEach(f => { delete f.u; delete f.lu; delete f.lx; });
-        S.net = C.normNet(null); N.codeIn = ''; N.more = false;
+        S.net = C.normNet({ stop: true }); N.codeIn = ''; N.more = false;      // 第4.272版：やめた しるし（自分からは 始めない）
         N.msg = 'ネットのフレンドをやめたよ（サーバーのデータは消したよ）'; H.save();
       } finally { N.busy = ''; N.sure = ''; H.paint(); }
     }
 
-    // ---------- 見た目（フレンドの 画面の カード）----------
-    function cardHtml() {
-      if (!N.avail) return '';
+    // ---------- 見た目（第4.272版：「あなた」の 中＝あなたの フレンドコード と 友達の コードで 探す／フレンド申請の カード／その他の 中）----------
+    //   まさちゃん 2026/12/07 01:42「やることは名前を決めること、友達の申請を受けるか、コードで検索して申請する、申請きたら受けるか拒否するか、くらい簡単にして！」
+    //   N.avail が null（サーバーを たしかめ中）の 間も 場所は 出す（はじめから コードと 探す 欄が 見える）
+    function codeHtml() {
+      if (N.avail === false) return '';
       const s = net(), S = H.S(), dis = N.busy ? ' disabled' : '';
-      let h = '<div class="card setsec" id="frNet"><h2>ネットのフレンド</h2>';
-      if (!s.on) {
-        h += '<p class="hint" style="margin:0">離れている友達とも、サーバーを通してフレンドになったり近況を更新したりできるよ。</p>'
-          + '<ul class="frnote" style="margin:8px 0 0"><li>始めると、フレンドに見せる名前・見せる項目をオンにした近況・フレンドのつながりがサーバー（GoogleのFirebase・日本）に保存されるよ。</li>'
-          + '<li>本名・メール・電話番号は送らないよ。ログインの登録もいらないよ。</li><li>やめると、サーバーのデータは消えるよ。</li></ul>'
-          + `<div class="frbtns"><button class="btn primary" type="button" data-fn="start"${dis}>ネットのフレンドを始める</button></div>`
-          + `<p class="frmsg">${esc(N.msg)}</p></div>`;
-        return h;
+      let h = '<div id="frNet"><p class="frlab">あなたのフレンドコード</p>';
+      if (s.on) {
+        h += `<div class="frcode"><b id="frMyCode">${s.code ? esc(C.fmtCode(s.code)) : '作っているよ…'}</b>${s.code ? '<button class="btn" type="button" data-fn="copy">コピー</button>' : ''}</div>`
+          + '<p class="small muted" style="margin:4px 0 0">このコードを友達に教えてね（知っている人だけが、あなたに申請できるよ）</p>';
+      } else if (s.stop) {
+        h += '<p class="small muted" style="margin:2px 0 6px">ネットのフレンドはやめているよ（サーバーのデータは消したよ）</p>'
+          + `<div class="frbtns"><button class="btn primary" type="button" data-fn="start"${dis}>ネットのフレンドをまた始める</button></div>`;
+      } else if (!S.me.name) {
+        h += '<div class="frcode"><b id="frMyCode" class="wait">－</b></div><p class="small muted" style="margin:4px 0 0">上で名前を保存すると、あなたのフレンドコードが出るよ</p>';
+      } else if (N.busy || N.avail === null || !N.msg) {
+        h += '<div class="frcode"><b id="frMyCode" class="wait">作っているよ…</b></div>';
+      } else {
+        h += '<div class="frcode"><b id="frMyCode" class="wait">－</b></div>'
+          + `<div class="frbtns"><button class="btn" type="button" data-fn="start"${dis}>もう一度ためす</button></div>`;
       }
-      h += `<p class="small muted" style="margin:0">あなたのフレンドコード</p><div class="frcode"><b id="frMyCode">${s.code ? esc(C.fmtCode(s.code)) : '作っているよ…'}</b>${s.code ? '<button class="btn" type="button" data-fn="copy">コピー</button>' : ''}</div>`
-        + '<p class="small muted" style="margin:4px 0 10px">このコードを教えた人だけがあなたに申請できるよ。</p>'
-        + `<div class="frme"><input id="frCode" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="フレンドコード（8文字）" value="${esc(N.codeIn)}"><button class="btn primary" type="button" data-fn="send"${dis}>申請する</button></div>`
+      const can = !!(N.avail && s.on && !N.busy);
+      h += '<p class="frlab" style="margin-top:14px">友達のフレンドコードで探す</p>'
+        + `<div class="frme"><input id="frCode" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="フレンドコード（8文字）" value="${esc(N.codeIn)}"${s.on ? '' : ' disabled'}><button class="btn primary" type="button" data-fn="send"${can ? '' : ' disabled'}>申請する</button></div>`
         + `<p class="frmsg" id="frNetMsg">${esc(N.msg)}</p>`;
+      return h + '</div>';
+    }
+    // フレンド申請（届いた・送った）：ある ときだけ。届いた 申請は「受ける」「ことわる」（ブロックは 小さく）
+    function reqHtml() {
+      if (!N.avail) return '';
+      const s = net(); if (!s.on || (!s.inbox.length && !s.outbox.length)) return '';
+      const dis = N.busy ? ' disabled' : '';
+      let h = '<div class="card setsec" id="frReq"><h2>フレンド申請</h2>';
       if (s.inbox.length) {
         h += `<h3 class="frh3">届いた申請 <small>${s.inbox.length}件</small></h3>` + s.inbox.map(q => `<div class="frreq"><div><b>${esc(q.n)}さん</b><small>${esc(when(q.at))}</small></div>`
-          + `<div class="frbtns"><button class="btn primary" type="button" data-fn="ok" data-u="${esc(q.f)}"${dis}>フレンドになる</button><button class="btn" type="button" data-fn="no" data-u="${esc(q.f)}"${dis}>ことわる</button><button class="btn" type="button" data-fn="blk" data-u="${esc(q.f)}" data-n="${esc(q.n)}"${dis}>ブロック</button></div></div>`).join('');
+          + `<div class="frbtns"><button class="btn primary" type="button" data-fn="ok" data-u="${esc(q.f)}"${dis}>受ける</button><button class="btn" type="button" data-fn="no" data-u="${esc(q.f)}"${dis}>ことわる</button></div>`
+          + `<button type="button" class="frlink" data-fn="blk" data-u="${esc(q.f)}" data-n="${esc(q.n)}"${dis}>この人をブロックする</button></div>`).join('');
       }
       if (s.outbox.length) {
         h += `<h3 class="frh3">送った申請 <small>${s.outbox.length}件</small></h3>` + s.outbox.map(o => `<div class="frreq"><div><b>${o.n ? esc(o.n) + 'さん' : o.c ? 'コード ' + esc(C.fmtCode(o.c)) : '申請中'}</b><small>${o.at ? esc(when(o.at)) + 'に申請' : ''}</small></div>`
           + `<div class="frbtns"><button class="btn" type="button" data-fn="cancel" data-u="${esc(o.t)}"${dis}>取り消す</button></div></div>`).join('');
       }
-      h += `<p class="small muted" id="frNetAuto" style="margin:8px 0 0">${N.syncing ? '更新しているよ…・' : s.syncAt ? `${esc(when(s.syncAt))}に更新・` : ''}近況は自動で更新するよ（アプリを開いたとき・この画面を開いている間は1分ごと）。</p>`      // 第4.267版：ボタンは なくした
-        + `<button type="button" class="frmore" data-fn="more" aria-expanded="${N.more}">その他 ${N.more ? '▲' : '▼'}</button>`;
-      if (N.more) {
-        h += '<div class="frbtns">' + (N.sure === 'code' ? '<button class="btn" type="button" data-fn="code2">本当にかえる？（もう一度押すとかえるよ）</button>' : `<button class="btn" type="button" data-fn="code"${dis}>フレンドコードをかえる</button>`) + '</div>';
-        if (s.blocks.length) h += `<h3 class="frh3">ブロックした人 <small>${s.blocks.length}人</small></h3>` + s.blocks.map(b => `<div class="frreq"><div><b>${esc(b.n)}さん</b><small>${esc(when(b.at))}</small></div><div class="frbtns"><button class="btn" type="button" data-fn="unblk" data-u="${esc(b.u)}"${dis}>解除</button></div></div>`).join('');
-        h += '<div class="frbtns">' + (N.sure === 'quit' ? '<button class="btn" type="button" data-fn="quit2">本当にやめる？（サーバーのデータを消すよ。ネットだけのフレンドは外れるよ）</button>' : `<button class="btn" type="button" data-fn="quit"${dis}>ネットのフレンドをやめる（サーバーのデータを消す）</button>`) + '</div>';
-      }
       return h + '</div>';
+    }
+    // 近況の 更新の 一言（フレンドの カードの 下）
+    function autoHtml() {
+      if (!N.avail || !net().on) return '';
+      const s = net();
+      return `<p class="small muted" id="frNetAuto" style="margin:8px 0 0">${N.syncing ? '更新しているよ…・' : s.syncAt ? `${esc(when(s.syncAt))}に更新・` : ''}近況は自動で更新するよ（アプリを開いたとき・この画面を開いている間は1分ごと）。</p>`;
+    }
+    // その他の 中（フレンドコードを かえる・ブロックした 人・やめる）
+    function moreHtml() {
+      if (!N.avail || !net().on) return '';
+      const s = net(), dis = N.busy ? ' disabled' : '';
+      let h = '<div class="frbtns">' + (N.sure === 'code' ? '<button class="btn" type="button" data-fn="code2">本当にかえる？（もう一度押すとかえるよ）</button>' : `<button class="btn" type="button" data-fn="code"${dis}>フレンドコードをかえる</button>`) + '</div>';
+      if (s.blocks.length) h += `<h3 class="frh3">ブロックした人 <small>${s.blocks.length}人</small></h3>` + s.blocks.map(b => `<div class="frreq"><div><b>${esc(b.n)}さん</b><small>${esc(when(b.at))}</small></div><div class="frbtns"><button class="btn" type="button" data-fn="unblk" data-u="${esc(b.u)}"${dis}>解除</button></div></div>`).join('');
+      h += '<div class="frbtns">' + (N.sure === 'quit' ? '<button class="btn" type="button" data-fn="quit2">本当にやめる？（サーバーのデータを消すよ。ネットだけのフレンドは外れるよ）</button>' : `<button class="btn" type="button" data-fn="quit"${dis}>ネットのフレンドをやめる（サーバーのデータを消す）</button>`) + '</div>';
+      return h;
     }
     // フレンドの 中身の 下：ネットの つながり・通報・ブロック
     function detHtml(f) {
@@ -420,7 +455,7 @@
     }
     function click(t) {
       const a = t.dataset.fn, u = t.dataset.u || '';
-      if (a === 'start') return start();
+      if (a === 'start') return start('btn');
       if (a === 'send') return sendReq();
       if (a === 'copy') { const c = C.fmtCode(net().code); const X = window.TengelNative; if (c && X && X.copy) X.copy(c).then(() => H.note('フレンドコードをコピーしたよ')).catch(() => H.note('コピーできなかったよ')); return; }
       if (a === 'ok') { const q = net().inbox.find(x => x.f === u); if (q && !N.busy) { N.busy = 'ok'; H.paint(); accept(q, false).finally(() => { N.busy = ''; H.paint(); }); } return; }
@@ -441,7 +476,7 @@
     // 近くで 番号（lu）を 受けとった：少し 待って 申請
     function linkSoon() { if (!N.avail || !net().on) return; clearTimeout(N.linkT); N.linkT = setTimeout(() => { N.lightAt = 0; light('now'); }, 4000); }
     return {
-      N, boot: probe, light, full, opened: () => full('open'), cardHtml, detHtml, click, changed, linkSoon, unfriend,
+      N, boot: probe, light, full, opened: () => { if (!auto()) full('open'); }, auto, codeHtml, reqHtml, autoHtml, moreHtml, detHtml, click, changed, linkSoon, unfriend,
       input: v => { N.codeIn = String(v || '').slice(0, 16); },
       on: () => !!(N.avail && net().on), reqN: () => (N.avail && net().on ? net().inbox.length : 0), uid: () => (N.avail && net().on ? net().u : '')
     };

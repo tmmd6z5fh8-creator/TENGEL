@@ -58,8 +58,8 @@ check("VIEWPORT = 'width=device-width,initial-scale=1,viewport-fit=cover' + (',m
       'build_pwa.py・build_manual.py：App Store版の 画面と 説明書は はじめから 拡大しない（Web版は 今までどおり）')
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8')); pa = BL.privacy(LG, 'app')
-check('利用者が「フレンドを追加」を押したときだけ' in pa and '合図' not in pa and 'お知らせ・TENGERカードバトル' not in pa and '本アプリを開いたときと、フレンドの画面を開いている間に、自動でサーバーに保存し' in pa and '改定：2026年12月6日' in pa,
-      'プライバシーポリシー：近くの フレンドは「フレンドを追加」の ときだけ・合図は なくした・ネットのフレンドは 自動で更新・改定 12月6日')
+check('利用者が「近くの人とフレンドになる」（サーバーを使えないときは「フレンドを追加」）を押したときだけ' in pa and '合図' not in pa and 'お知らせ・TENGERカードバトル' not in pa and '本アプリを開いたときと、フレンドの画面を開いている間に、自動でサーバーに保存し' in pa and '改定：' + LG['revised'] in pa,
+      'プライバシーポリシー：近くの フレンドは「近くの人とフレンドになる」（「フレンドを追加」）の ときだけ・合図は なくした・ネットのフレンドは 自動で更新・改定日')
 ma = open('manual/content_app.html', encoding='utf8').read()
 check('ネットで近況を更新する' not in ma and '近くのフレンドの近況を更新する' not in ma and '近況更新のお知らせ' not in ma and '<h3>近況の更新</h3>' in ma and '近況は<b>自動で更新</b>されるよ' in ma and 'もうフレンドの人ともう一度これをすると、近況を交換するよ' in ma,
       '説明書：近況の 更新は ネットのフレンドで 自動・近くでもう一度「フレンドを追加」で 交換・お知らせ／ボタンの 説明は なくした')
@@ -187,7 +187,7 @@ try:
         pg.wait_for_timeout(300)
         check(pg.evaluate("() => window.__frOps.length") == 0, 'フレンドが いても 無線は 使わない（近くの 合図で さがさない）')
         st0 = pg.evaluate("() => document.querySelector('#setFriend').innerText")
-        check('お知らせ' not in st0 and 'フレンドを開く' in st0 and 'ネットのフレンドの近況は自動で更新されるよ' in st0, f'設定タブの「フレンド」：お知らせの スイッチは ない・「フレンドを開く」（{st0[:80]}…）')
+        check('お知らせ' not in st0 and 'フレンドを開く' in st0 and '近況は自動で更新されるよ' in st0 and '名前を決めると、あなたのフレンドコードが出るよ' in st0, f'設定タブの「フレンド」：お知らせの スイッチは ない・「フレンドを開く」（{st0[:80]}…）')
         pg.click('#frBtn'); pg.wait_for_timeout(400)
         iv = pg.evaluate("() => window.__iv.length"); o1 = pg.evaluate("() => window.__opened")
         check(iv == 1 and o1 == 1 and pg.evaluate("() => !!window.TengelFriend._t.P.netT"), f'フレンドの画面を開く → すぐ 1回 更新・65秒ごとの 更新を はじめる（{iv}・{o1}）')

@@ -8,6 +8,12 @@
 #  ・記録：開催場を入れたレースの「（参考）」・収支の「うち参考判定のレース」・CSVの開催場は入れたものだけ
 #  ・Web版は今までどおり（大井・第13改訂版・WIN5 のまま）
 import importlib.util, json, os, re, shutil, subprocess, time
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
 from playwright.sync_api import sync_playwright
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 spec = importlib.util.spec_from_file_location('app_target', os.path.join(W, 'app_target.py')); AT = importlib.util.module_from_spec(spec); spec.loader.exec_module(AT)
@@ -176,7 +182,7 @@ try:
             pg.evaluate("(f) => { localStorage.setItem('tengel.form', f); }", json.dumps(f, ensure_ascii=False)); pg.reload(); pg.wait_for_timeout(1400)
             card = pg.locator('#recCard')
             rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
-            card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+            pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
             rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")
             pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(500)
             row = pg.locator(f'#recList .lrow[data-id="{rid}"]'); row.locator('.lmain').click(); pg.wait_for_timeout(400)

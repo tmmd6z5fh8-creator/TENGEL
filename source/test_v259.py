@@ -11,6 +11,12 @@
 #      ・注意書き：読み取りの ボタンの 下・買い目の カード・使い方（！）・説明書
 #   python3 test_v259.py
 import json, os, re, shutil, subprocess, sys, time
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
 from playwright.sync_api import sync_playwright
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 fails, errs = [], []
@@ -79,7 +85,7 @@ check("('（発走時刻の1分後をすぎている', '（発走時刻の1分�
 pn = open('pt_note.js', encoding='utf8').read()
 check('※ 買い目の予約は<b>発走時刻の1分後</b>まで（予約し直しも同じ）。過ぎると締切済みになって予約できないよ。' in pn, '使い方（！）の ② 買い目予約 に 注意書き')
 mc = open('manual/content_app.html', encoding='utf8').read()
-check('<li>買い目の予約は<b>発走時刻の1分後まで</b>だよ。' in mc and '（発走時刻の1分後を過ぎている／画面に「締切」「確定オッズ」などがある）' in mc and '（予約できるのは発走時刻の1分後まで）</li>' in mc,
+check('<li>買い目の予約は<b>発走時刻の1分後まで</b>だよ。' in mc and '（発走時刻の1分後を過ぎている／画面に「締切」「確定オッズ」などがある）' in mc and '（予約できるのは発走時刻の1分後まで）。「編集を完了」していない行があるときは予約しないで' in mc,
       '説明書：締切済みのレース・買い目のカード')
 
 # ---------- アプリの 形で 動かす ----------
@@ -294,7 +300,9 @@ try:
             card.locator('[data-k=radd] button[data-v="馬単"]').click(); pg.wait_for_timeout(150)
 
         def press(sel, sec, wait=900):
-            at(sec); pg.locator(f'#recCard [data-rsv={sel}]').click(); pg.wait_for_timeout(wait)
+            at(sec)
+            if sel == 'reserve': pg.evaluate(FIN_ALL)      # 第4.272版：行ごとに「編集を完了」してから 予約
+            pg.locator(f'#recCard [data-rsv={sel}]').click(); pg.wait_for_timeout(wait)
             return pg.evaluate(CL)
         bet = lambda c, r: [x for x in c['bets'] if x['r'] == r]
         c0 = pg.evaluate(CL)

@@ -15,6 +15,12 @@
 #   ⑨ 画像の 読み取り：上に「名古屋 9R 10R 11R 12R」・見出しに「11R」→ 11R・名古屋
 #   python3 test_v233.py
 import json, os, re, shutil, subprocess, time
+# 第4.272版：買い目の 行を 全部「編集を完了」に する（未完了の 行が あると 予約 できない）
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
 from playwright.sync_api import sync_playwright
 W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
 SRV = os.path.join(W, 'srv_v233'); PORT = 8859; APP = f'http://localhost:{PORT}/APP/'
@@ -92,7 +98,7 @@ try:
         pg.locator('#result .zones').screenshot(path=os.path.join(SHOT, 'v233_judge.png'))
         j = pg.evaluate(JUDGE)
         print('   判定:', j)
-        check(j['zones'] == ['中穴→人気', '人気→大穴'] and j['hp'] == 0 and not j['omk'] and j['pct'] == 0 and j['nums'] >= 12 and '下の「買い目」' in j['note'],
+        check(j['zones'] == ['中穴→人気', '人気→大穴'] and j['hp'] == 0 and not j['omk'] and j['pct'] == 0 and j['nums'] >= 12 and '下の「買い目を追加」' in j['note'] and 'ゾーンの「買い目を予約」' in j['note'],
               f'①判定の ゾーン（B層：第1 中穴→人気・第2 人気→大穴）は 推奨の 提示だけ：押せる 番号 0・お任せなし・「選んだ馬で ○%」なし・番号は 出る（{j["nums"]}こ）・「買う馬は下の「買い目」で」')
         # ② はじめの カード
         c0 = pg.evaluate(CARD)
@@ -170,7 +176,7 @@ try:
         check(c9['lines'][2]['n'] == '6点' and c9['lines'][2]['sum'] == '1着 3・9　2着 1・6・12', f'⑤推奨なしの 行で 好きな 馬を選ぶ（超大穴 3・大穴 9 → 中穴 1・人気 6・対象外 12）→ 6点（{c9["lines"][2]["sum"]}）')
         card.screenshot(path=os.path.join(SHOT, 'v233_lines.png'))
         # ⑥ 予約
-        card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1200)
+        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1200)
         b8 = pg.evaluate(BET, 8)
         rs = (b8 or {}).get('rsv') or {}
         print('   予約:', {k: rs.get(k) for k in ('types', 'zones', 'points')}, [(l['ty'], l.get('k'), l.get('pts'), l.get('own')) for l in rs.get('lines', [])])
