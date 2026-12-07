@@ -762,6 +762,19 @@
       out.cut = cutR;
       return out;
     });
+    // 第4.275版（まさちゃん 12/07 21:06「このレースで何故か名古屋の12Rになった。原因を見つけて改善して！」：南関東の 公式アプリの 人気順の 画面）：
+    //   架空の 画面（testdata/ocr/make_mock.py の p_spat_cv：開催場の 札「船橋」の 右の 下向きの 印が 字で なく 線の 絵）を 本物の Vision で 読む → 開催場 船橋・12R・1800m・14頭・稍重。
+    //   raw＝上の 所（開催場の 札と 切りかえの 並び）で 本物の Vision が 読んだ 字（下向きの 印を どう 読むか 見る）
+    await step(R, 'ocrcv', async function () {
+      var S = await window.claude.use('sample'), at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000, Math.round(l.w * 1000) / 1000, Math.round(l.h * 1000) / 1000]; };
+      var res = await fetch('__selftest/p_spat_cv.jpg', { cache: 'no-store' }); if (!res.ok) return { skipped: 'p_spat_cv (' + res.status + ')' };
+      var f = new File([await res.blob()], 'p_spat_cv.jpg', { type: 'image/jpeg' });
+      var b64 = await new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); });
+      var t0 = Date.now(), d = await Promise.race([S.json('', { images: [f] }), sleep(120000).then(function () { return { _timeout: true }; })]), ms = Date.now() - t0;
+      var raw = await TengelNative.readText(b64);
+      return { venue: d.venue, r: d.r, date: d.date, dist: d.dist, n: d.n, baba: d.baba, start: d.start, rname: d.rname || null, timeout: !!d._timeout, ms: ms,
+               raw: (raw && raw.lines || []).filter(function (l) { return l.y < 0.2; }).map(at).slice(0, 20) };
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     await step(R, 'bgm', async function () {
