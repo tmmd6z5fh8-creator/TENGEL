@@ -11,6 +11,10 @@
 #     ③ 結果ボード：的中の 札（.rs）＝ 明るい アクセント（夜・宇宙・深海・未来・金・花火・黒板・星・テンゲル）は 白い 字 → アクセントを こく した 字（--accInk：boards.board_inks）
 #        かわいい：見出しの 下の 字・ハズレの 見出し（白 → こい 赤むらさき）。結果ボードカスタム（bcx.js）：的中の 札の 字を こい 茶色
 #     ④ 設定の ゾーンの えらぶ 所（.zpick）：超超大穴・超超超大穴（.zx）の 面が すける 壁紙（金・黒板）で 下の 線の 色が 出て いた → いつもの 面の 上に 重ねる
+#   まさちゃん 2026/12/08 03:57（6まいの スクショに 赤丸）「今の壁紙で、見えない、見えづらい、ところを赤丸でマークしたから確認して改善して！」
+#     → ドット（発走時刻の 入れる 所・ミッションの 下の 説明・受け取れるよ！の 行）・競馬場（設定の ポイントの 大きい 数字：中が ぬけた 字体）・
+#       招き馬（ミッションの 画面の 見出しの 数・上の 帯の アイコン・ポイントの 札の 枠・テンゲルデータの 札が 2行）
+#     ⑤ 上に 開く 画面・ページの 地の 上の 字・上の 帯の アイコン・単勝5連勝の 番号・ポイントの 数字の 字体・テンゲルデータの 札（--dpw で 字を 少し 小さく）
 #   python3 test_v276.py
 import io, json, os, re, shutil, subprocess, sys, time
 import numpy as np
@@ -46,6 +50,19 @@ check('letter-spacing:.02em;background:var(--acc);color:var(--accInk,#FFFFFF)}' 
 HIT = '.rs.hit{background:linear-gradient(180deg,#FFEDB0,#F7C24C)!important;border:0!important;color:#4A2A00!important;-webkit-text-fill-color:#4A2A00!important;'
 check(("'#fxOv .rb.bcp " + HIT) in bx and ('#fxOv .rb.bcp ' + HIT.replace('{', '{{').replace('}', '}}')) in bi and '.rs.hit{background:linear-gradient(180deg,#FFE9A8,#E8A838)' not in bx,
       'bcx.js・bcp_inj.py：結果ボードカスタムの 的中の 札は こい 茶色の 字（明るい 金の 上）')
+tl = rd('tc/tc_launch.js'); fr = rd('friend/friend.js')
+check("out['surface-solid'] = hex3(solid_of(v['card'], page_rgb(v))[0]); out['night-solid'] = hex3(solid_of(v['hd'], page_rgb(v))[0])" in bk
+      and 'color:var(--surface-solid,var(--surface,#FFFFFF));font:700 11.5px/20px' in bx and 'color:var(--surface-solid,var(--surface));border-color:var(--ink)}' in fr
+      and '.tabs-top button[aria-selected="true"]{opacity:1;background:var(--lamp);color:var(--night-solid,var(--night));box-shadow:none}' in src
+      and "'--ninki:#7DB1EC;--chuana:#5FD39A;--oana:#F3A45B;--chooana:#F2867D'" in bk,
+      '面・帯の 色を 字に 使う 所は 1色の 版（--surface-solid・--night-solid：マスター帯の 結果ボードの 番号が 見えなかった）・暗い カードの 人気順の 表の 記号は 明るい 色')
+check('def deepen(color, bgs, min_c):' in ct and "OUTLINE_DFONT = {'Train One'}" in bk and '{R} .tgov .msh h2 svg,{R} .tgov .msh .msn,{R} .updbar b{{color:var(--night-ink)}}' in bk
+      and '{R} .w5no{{color:' in bk and '{R} #setPoints .ptbig,{R} #ptOv .ptbig,{R} .zrank,' in bk
+      and 'html[data-ks] .tgov .msb>p,html[data-ks] .tgov .msb>.hint,html[data-ks] #slotStats .sl-lab{color:var(--ks-pageSub)}' in bk
+      and 'html[data-ks] .tgov .msb>.row>.btn.ghost{color:var(--ks-pageInk);border-color:var(--ks-pageSub)}' in bk,
+      'build_kisekae.py（03:57 の 赤丸）：帯の 金色の 字・アイコンは 帯の 字の 色に・単勝5連勝の 番号・中が ぬけた 字体の 数字・上に 開く 画面の ページの 地の 上の 字と ボタン')
+check("dp.style.setProperty('--dpw', w + 'px');" in tl and "'header.top .top-in.dk3 #dbpill{font-size:clamp(10.5px,calc((var(--dpw,200px) - 24px) / 7.6),12px)}'" in tl,
+      'tc_launch.js：テンゲルデータの 札の はばが せまい ときは 字を 少し 小さく（12px → 10.5px まで）して 1行に')
 check('.zpick button.zx{background:linear-gradient(var(--surface-2),var(--surface-2)),var(--surface)}' in src and '.zpick button.zx{background:var(--surface-2)}' not in src,
       'src.html：ゾーンの えらぶ 所の 超超大穴・超超超大穴は いつもの 面の 上に 重ねる（すける 面で 下の 線の 色が 出ない）')
 
@@ -53,10 +70,11 @@ print('■ ② 色の 計算（壁紙 ぜんぶ）')
 import build_kisekae as BK, boards as BD
 from contrast import rgba_of, stops, solid_of, cr3, over
 css = BK.bundle()['css']
-EXP_LOG = {'course': ['札の下を くらく'], 'kirie': ['札の下を くらく', '帯の字 #FFF4E0→#FFFFFF'], 'ranch': ['判定へ'], 'cute': ['判定へ', 'ロゴのⅢ', '帯の字 #FFFFFF→#592C3F'], 'kids': ['ポイントの札の枠', '判定へ', 'ロゴのⅢ'],
-           'night': ['info:うすいボタン'], 'news': ['warn:主ボタン', 'warn:ボタン', 'warn:札', 'ポイントの札の枠'], 'lucky': ['ポイントの札の枠', '判定へ', 'ロゴのⅢ'],
-           'ink': ['warn:ボタン', 'warn:札', 'ポイントの札の枠'], 'marble': ['ポイントの札の枠', '判定へ'], 'chalk': ['warn:ボタン', '札の下を くらく', '帯の字 #FBEBD3→#FEF8F0'],
-           'carousel': ['ポイントの札の枠', '判定へ', 'ロゴのⅢ']}
+EXP_LOG = {'course': ['札の下を くらく', '数字の字体'], 'kirie': ['札の下を くらく', '帯の金の小さい字', '帯の字 #FFF4E0→#FFFFFF'], 'dino': ['帯の金の小さい字'], 'ranch': ['帯の金の字'], 'cute': ['帯の金の字', 'ロゴのⅢ', '帯の字 #FFFFFF→#592C3F'],
+           'kids': ['ポイントの札の枠', '帯の金の字', '5連勝の番号', 'ロゴのⅢ'], 'pixel': ['5連勝の番号'],
+           'night': ['info:うすいボタン'], 'news': ['warn:主ボタン', 'warn:ボタン', 'warn:札', 'ポイントの札の枠'], 'lucky': ['ポイントの札の枠', '帯の金の字', 'ロゴのⅢ'],
+           'ink': ['warn:ボタン', 'warn:札', 'ポイントの札の枠'], 'marble': ['ポイントの札の枠', '帯の金の字'], 'chalk': ['warn:ボタン', '札の下を くらく', '帯の金の小さい字', '帯の字 #FBEBD3→#FEF8F0'],
+           'carousel': ['ポイントの札の枠', '帯の金の字', 'ロゴのⅢ']}
 got = {k: v for k, v in BK.GUARD_LOG.items() if v}
 check(got == EXP_LOG, f'直しを 足す 壁紙と 所：{len(got)}こ（{sorted(got)}）')
 nw = re.search(r'html\[data-ks="news"\] \.banner\.warn \.btn\.primary\{background:(#[0-9A-F]{6});color:(#[0-9A-F]{6});border-color:#[0-9A-F]{6};box-shadow:none\}', css)
@@ -66,6 +84,27 @@ pv = dict(BD.FALLBACK, **BK.BY_ID['pixel']['v'])
 check(not BK.card_dark(BK.BY_ID['pixel']) and BK._lum3(BK.page_rgb(pv)) < .1 and BK.LIGHT_SEM in css.split('html[data-ks="pixel"]{', 1)[1].split('}', 1)[0]
       and all(BK.card_dark(BK.BY_ID[t]) for t in ('space', 'night', 'deepsea')),
       'ドット：ページの 地は 暗いが カードは 明るい → 知らせの 色は 明るい カード 用（LIGHT_SEM：前は 暗い 地で えらんで 白い 字が 読めなかった）・宇宙・ナイター・深海は 暗い カード 用')
+okl = []
+for tid in BK.ORDER:
+    if tid == 'default': continue
+    tv = dict(BD.FALLBACK, **BK.BY_ID[tid]['v']); tv, _ = BK.fix_contrast(tv)
+    sem = BK.DARK_SEM if BK.card_dark(BK.BY_ID[tid]) else BK.LIGHT_SEM
+    okbg = re.search(r'--ok-bg:(#[0-9A-F]{6})', sem).group(1)
+    c = cr3(rgba_of(tv['ink'])[:3], rgba_of(okbg)[:3])
+    if c < 4.5: okl.append((tid, round(c, 2)))
+hp = css.split('html[data-ks="pixel"]{', 1)[1].split('}', 1)[0]
+check(not okl and 'color-scheme:light' in hp and 'color-scheme:dark' not in hp,
+      f'ドット（03:57 の 赤丸）：発走時刻の 入れる 所は 明るい 形（color-scheme:light：前は 暗い 地で えらんで 黒い 入れ物に 黒い 字）・「受け取れるよ！」の 行（--ok-bg）と 字は 4.5 以上（ぜんぶの 壁紙：{okl}）')
+zl = []
+for tid in BK.ORDER:
+    if tid == 'default' or not BK.card_dark(BK.BY_ID[tid]): continue
+    tv = dict(BD.FALLBACK, **BK.BY_ID[tid]['v']); tv, _ = BK.fix_contrast(tv); cd = BK.card_rgb(tv)
+    for k in ('ninki', 'chuana', 'oana', 'chooana'):
+        c = cr3(rgba_of(re.search('--' + k + r':(#[0-9A-F]{6})', BK.DARK_SEM).group(1))[:3], cd)
+        if c < 3.5: zl.append((tid, k, round(c, 2)))
+sv = {t: BK.app_vars(BK.BY_ID[t]) for t in ('tengel', 'pirate')}
+check(not zl and cr3(rgba_of(sv['tengel']['surface-solid'])[:3], rgba_of(sv['tengel']['ink'])[:3]) >= 4.5 and all(rgba_of(sv[t]['night-solid']) for t in sv),
+      f'暗い カードの 壁紙（{sum(1 for t in BK.ORDER if t != "default" and BK.card_dark(BK.BY_ID[t]))}こ）：人気順の 表の 記号（人気・中穴・大穴・超大穴）は 3.5 以上（{zl}）・マスター帯の 番号の 札（字 {sv["tengel"]["surface-solid"]}）')
 low = []
 for tid in BK.ORDER:
     if tid == 'default': continue
@@ -186,6 +225,9 @@ PANEL = """() => {
   const p = document.createElement('div'); p.id = 't276Panel';
   p.innerHTML = `<div class="card" style="margin:0 0 12px">${ban('info')}${ban('warn')}${ban('bad')}</div>`;
   const v = document.getElementById('v-judge'); v.insertBefore(p, v.firstChild); window.scrollTo(0, 0); return true; }"""
+SHEETS = (('ミッション', "() => { const b = document.querySelector('#msBtn'); if (b) b.click(); }", '#msOv', "() => { const b = document.querySelector('#msOv [data-ms=close]'); if (b) b.click(); }"),
+          ('結果待ち', "() => { const b = document.querySelector('#rsvBtn'); if (b) b.click(); }", '#rsvOv', "() => { const b = document.querySelector('#rsvOv [data-rv=close]'); if (b) b.click(); }"),
+          ('ポイント', "() => { const b = document.querySelector('#ptsPill'); if (b) b.click(); }", '#ptOv', "() => { const b = document.querySelector('#ptOv [data-ms=close]'); if (b) b.click(); }"))
 SPEC = ("([k]) => { const tri = { t: '3連単', state: '的中', hits: [[11, 8, 2]], n: 18 }, um = { t: '馬単', state: '的中', hits: [[11, 8]], n: 9 }, wd = { t: 'ワイド', state: '不的中', hits: [], n: 6 };"
         " const rows = k === 'miss' ? [Object.assign({}, tri, { state: '不的中', hits: [] }), Object.assign({}, um, { state: '不的中', hits: [] }), wd] : [Object.assign({}, tri, { state: '不的中', hits: [] }), um, wd];"
         " TengelFx.preview({ r: 9, n: 14, rows, ranks: { 11: 11, 8: 8, 2: 2, 6: 1, 10: 3 } }, k, { item: 'none' }); return k; }")
@@ -304,6 +346,58 @@ try:
             else:
                 rows.append((tid, '設定:超超大穴が ない', 0, 1, ''))
             pg.evaluate("() => { document.querySelector('.tabbar button[data-tab=judge]').click(); window.scrollTo(0, 0); }"); pg.wait_for_timeout(300)
+            # (g) まさちゃん 2026/12/08 03:57 の 赤丸：上の 帯の 札の アイコン・テンゲルデータの 札（1行）・上に 開く 画面（見出しの アイコンと 数・ページの 地の 上の 字・ボタン）
+            img = grab(pg)
+            for ic in pg.query_selector_all('header.top .manbtn svg'):
+                e = pg.evaluate(INFO, ic)
+                if e['box'][2] < 6 or e['box'][1] > 240: continue
+                rows.append((tid, '帯:札のアイコン', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), 3.0, e['text']))
+            nl = pg.evaluate("() => { const d = document.getElementById('dbpill'); if (!d) return 0; const r = document.createRange(); r.selectNodeContents(d); const ys = new Set(Array.from(r.getClientRects()).map(x => Math.round(x.top))); return ys.size; }")
+            rows.append((tid, '帯:テンゲルデータの札:1行', 2 - nl, 1, pg.evaluate("() => (document.getElementById('dbpill') || {}).textContent || ''")))
+            for name, opener, root, closer in SHEETS:
+                pg.evaluate(opener); pg.wait_for_timeout(800)
+                if not pg.locator(root).count():
+                    rows.append((tid, f'画面 {name}:開かない', 0, 1, '')); continue
+                img = grab(pg)
+                for sel, lim in ((f'{root} .msh .msn', 4.5), (f'{root} .msh h2 svg', 3.0)):
+                    el = pg.query_selector(sel)
+                    if el and pg.evaluate(INFO, el)['box'][2] > 4:
+                        e = pg.evaluate(INFO, el)
+                        rows.append((tid, f'画面 {name}:見出し{"のアイコン" if "svg" in sel else "の字"}', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), lim, e['text']))
+                for el in pg.query_selector_all(f'{root} .msb > p, {root} .msb > .hint, {root} .msb > .row > .btn.ghost'):
+                    el.evaluate("e => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(200)
+                    img = grab(pg); e = pg.evaluate(INFO, el)
+                    if e['box'][2] < 6: continue
+                    rows.append((tid, f'画面 {name}:地の上の字', round(cr(rgb(e['color'])[0], face_of(img, e, e['bw'] + 3)), 2), 4.5, e['text']))
+                pg.evaluate(closer); pg.wait_for_timeout(400)
+                pg.evaluate(f"() => {{ const o = document.querySelector('{root}'); if (o) o.remove(); if (!document.querySelector('.tgov')) document.documentElement.classList.remove('mson'); }}")
+            if BK.card_dark(BK.BY_ID[tid]) if tid in BK.BY_ID else False:
+                for zt in pg.query_selector_all('#v-judge .rankbox table.rank tr.z1 td:nth-child(3), #v-judge .rankbox table.rank tr.z4 td:nth-child(3)')[:4]:
+                    zt.evaluate("e => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(150)
+                    img = grab_c(pg); e = pg.evaluate(INFO, zt)
+                    rows.append((tid, '判定:人気順の表の記号', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 1)), 2), 3.0, e['text']))
+            # 単勝5連勝の 空の 枠の 番号・実測の「データ」の 札・ポイントの 大きい 数字の 字体
+            pg.evaluate("() => document.querySelector('.tabbar button[data-tab=win5]').click()"); pg.wait_for_timeout(600)
+            w5 = pg.query_selector('.w5no')
+            if w5:
+                w5.evaluate("e => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(200)
+                img = grab_c(pg); e = pg.evaluate(INFO, w5)
+                rows.append((tid, '5連勝:番号', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), 3.0, e['text']))
+            pg.evaluate("() => document.querySelector('.tabbar button[data-tab=stats]').click()"); pg.wait_for_timeout(600)
+            sl = pg.query_selector('#slotStats .sl-lab')
+            if sl and pg.evaluate(INFO, sl)['box'][2] > 4:
+                sl.evaluate("e => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(200)
+                img = grab_c(pg); e = pg.evaluate(INFO, sl)
+                rows.append((tid, '実測:データの札', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), 4.5, e['text']))
+            pg.evaluate("() => document.querySelector('.tabbar button[data-tab=set]').click()"); pg.wait_for_timeout(600)
+            bn = pg.query_selector('#setBoard .bcno')
+            if bn:
+                bn.evaluate("e => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(200)
+                img = grab_c(pg); e = pg.evaluate(INFO, bn)
+                rows.append((tid, '設定:結果ボードの番号', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), 4.5, e['text']))
+            ffam = pg.evaluate("() => { const e = document.querySelector('#setPoints .ptbig'); return e ? getComputedStyle(e).fontFamily : ''; }")
+            rows.append((tid, '設定:ポイントの数字の字体', 0 if 'Train One' in ffam else 1, 1, ffam.split(',')[0]))
+            pg.evaluate("() => { document.querySelector('.tabbar button[data-tab=judge]').click(); window.scrollTo(0, 0); }"); pg.wait_for_timeout(300)
             print('    ', tid, 'たしかめ' if ok else 'たしかめ なし', len([r for r in rows if r[0] == tid]), flush=True)
         # (f) 結果ボードカスタム（絵の ボード：ローカルに 絵が ある とき）
         if BFILES:
@@ -328,11 +422,14 @@ finally:
 
 bad = [r for r in rows if r[2] < r[3]]
 for r in bad[:40]: print('     NG', r)
-need = {'見本 info:primary:枠', '見本 warn:btn:字', '見本 bad:chip:枠', 'たしかめ:primary:枠', 'たしかめ:primary:字', '帯:ポイントの札:字', 'ボード hit:的中の札:字', 'ボード miss:見出しの下の字', '設定:超超大穴:字'}
+need = {'見本 info:primary:枠', '見本 warn:btn:字', '見本 bad:chip:枠', 'たしかめ:primary:枠', 'たしかめ:primary:字', '帯:ポイントの札:字', 'ボード hit:的中の札:字', 'ボード miss:見出しの下の字', '設定:超超大穴:字',
+        '帯:札のアイコン', '帯:テンゲルデータの札:1行', '画面 ミッション:見出しの字', '画面 ミッション:見出しのアイコン', '画面 ミッション:地の上の字', '画面 結果待ち:地の上の字', '画面 ポイント:地の上の字', '5連勝:番号', '設定:ポイントの数字の字体'}
 per = {t: {r[1] for r in rows if r[0] == t} for t in themes}
 check(len(themes) == 30 and all(asks.get(t) for t in themes) and all(need <= per[t] for t in themes),
       f'30の 壁紙 ぜんぶで はかれた（読み込む 前の たしかめ {sum(1 for t in themes if asks.get(t))}こ・はかった 所 {len(rows)}）')
-for grp, keys in (('知らせ（見本）の 字・ボタン・札', ('見本 ',)), ('読み込む 前の たしかめ（「1,000P使って入れる」）', ('たしかめ:',)), ('上の 帯・判定へ↓', ('帯:', '判定へ')),
+for grp, keys in (('知らせ（見本）の 字・ボタン・札', ('見本 ',)), ('読み込む 前の たしかめ（「1,000P使って入れる」）', ('たしかめ:',)), ('上の 帯（ポイント・説明書の 札・アイコン・テンゲルデータの 札は 1行）・判定へ↓', ('帯:', '判定へ')),
+                  ('上に 開く 画面（ミッション・結果待ち・ポイント：見出しの アイコンと 数・ページの 地の 上の 字）', ('画面 ',)),
+                  ('単勝5連勝の 番号・実測の データの 札・ポイントの 数字の 字体・結果ボードの 番号の 札・暗い カードの 人気順の 表の 記号', ('5連勝:', '実測:', '設定:ポイント', '設定:結果ボード', '判定:人気順')),
                   ('結果ボード（いつもの）', ('ボード ',)), ('設定の 超超大穴', ('設定:',))):
     rs = [r for r in rows if r[0] != 'bcp' and r[1].startswith(keys)]
     ng = [r for r in rs if r[2] < r[3]]
@@ -340,6 +437,12 @@ for grp, keys in (('知らせ（見本）の 字・ボタン・札', ('見本 ',
 nws = {r[1]: r[2] for r in rows if r[0] == 'news' and r[1].startswith('たしかめ:primary')}
 check(nws.get('たしかめ:primary:枠', 0) >= 20 and nws.get('たしかめ:primary:字', 0) >= 5,
       f'競馬新聞の「1,000P使って入れる」（まさちゃんの スクショ）：知らせの 色との ちがい {nws.get("たしかめ:primary:枠")}・字 {nws.get("たしかめ:primary:字")}')
+fl = {}
+for r in rows: fl[(r[0], r[1])] = min(fl.get((r[0], r[1]), 99), r[2])
+check(fl.get(('lucky', '画面 ミッション:見出しの字'), 0) >= 4.5 and fl.get(('lucky', '帯:札のアイコン'), 0) >= 3 and fl.get(('lucky', '帯:ポイントの札:枠'), 0) >= 6
+      and fl.get(('pixel', '画面 ミッション:地の上の字'), 0) >= 4.5 and fl.get(('pixel', '画面 ポイント:地の上の字'), 0) >= 4.5 and fl.get(('course', '設定:ポイントの数字の字体')) == 1,
+      f"03:57 の 赤丸：招き馬（ミッションの 見出しの 数 {fl.get(('lucky', '画面 ミッション:見出しの字'))}・帯の アイコン {fl.get(('lucky', '帯:札のアイコン'))}・ポイントの 枠 {fl.get(('lucky', '帯:ポイントの札:枠'))}）・"
+      f"ドット（ミッションの 下の 説明 {fl.get(('pixel', '画面 ミッション:地の上の字'))}・ポイントの 画面の ボタン {fl.get(('pixel', '画面 ポイント:地の上の字'))}）・競馬場の ポイントの 数字は 本文の 字体")
 cu = {r[1]: r[2] for r in rows if r[0] == 'cute'}
 check(cu.get('ボード miss:見出しの下の字', 0) >= 4.5 and cu.get('ボード miss:ハズレの見出し', 0) >= 4.5 and cu.get('帯:ポイントの札:字', 0) >= 4.5,
       f'かわいい：ボードの 見出しの 下の 字 {cu.get("ボード miss:見出しの下の字")}・ハズレ {cu.get("ボード miss:ハズレの見出し")}・上の 帯の ポイント {cu.get("帯:ポイントの札:字")}')

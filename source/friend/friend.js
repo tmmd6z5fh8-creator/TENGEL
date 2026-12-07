@@ -231,7 +231,7 @@
       + '#frOv .frfgo{padding:0;border:0;background:none;color:var(--accent,#c81e1e);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;-webkit-tap-highlight-color:transparent}'
       + '#frOv .frfgs{margin:4px 0 6px}#frOv .frfgh{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}#frOv .frfgh small{font-size:11px;color:var(--muted)}'
       + '#frOv .frpg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0 0}#frOv .frpg button{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700}'
-      + '#frOv .frpg button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}#frOv .frpg button:disabled{opacity:.35}'
+      + '#frOv .frpg button[aria-pressed=true]{background:var(--ink);color:var(--surface-solid,var(--surface));border-color:var(--ink)}#frOv .frpg button:disabled{opacity:.35}'
       + '#frOv .frlab{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--muted)}#frOv #frMe .frnmh{margin-bottom:12px}#frOv .frcode b.wait{font-size:16px;letter-spacing:0;color:var(--muted)}'
       + '#frOv .frlink{display:inline-block;margin:6px 0 0;padding:2px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}'
       + '#frOv #frMore .frmore small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}#frOv #frMore .frmore{margin:0;width:100%;text-align:left}'

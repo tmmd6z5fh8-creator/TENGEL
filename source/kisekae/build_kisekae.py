@@ -23,7 +23,7 @@ import boards  # noqa: E402
 import build_fx as BF  # noqa: E402
 from themes20 import THEMES as T20  # noqa: E402
 import pack as PK  # noqa: E402
-from contrast import rgba_of, stops, over, solid_of, _lum3, cr3, de3, hex3, ink_on  # noqa: E402
+from contrast import rgba_of, stops, over, solid_of, _lum3, cr3, de3, hex3, ink_on, deepen  # noqa: E402
 
 # 第4.147版（まさちゃん 2026/11/10 22:12「壁紙 ホワイトデー・バレンタインデー・ハロウィン・正月・クリスマス・雪・紅葉・桜・海 これら全部消して！ミッションも減った分調整して！」・「七夕も消して！」）：
 #   アプリから 外した 壁紙 10枚（ポイントの 9枚＋壁紙パックの 七夕）。絵を 作る もと（themes20.py・pack/tanabata.py・flat/・見本の キャンバス）は 残す＝アプリに 入れない だけ。
@@ -179,7 +179,8 @@ def fix_contrast(v):
 
 
 DARK_SEM = ('--A:#7DB1EC;--A-bg:#16294A;--B:#F2BE55;--B-bg:#3A2C0D;--C:#F27399;--C-bg:#40162A;'
-            '--ok:#5FD39A;--ok-bg:#123726;--warn:#F3A45B;--warn-bg:#3D2410;--bad:#F2867D;--bad-bg:#401A17;color-scheme:dark')
+            '--ok:#5FD39A;--ok-bg:#123726;--warn:#F3A45B;--warn-bg:#3D2410;--bad:#F2867D;--bad-bg:#401A17;color-scheme:dark;'
+            '--ninki:#7DB1EC;--chuana:#5FD39A;--oana:#F3A45B;--chooana:#F2867D')      # 第4.276版：人気順の 表の 記号（A〜L）の 色：暗い カードでは 明るい 方（前は 青・赤で 2.6〜3.0）
 LIGHT_SEM = ('--A:#2C67A8;--A-bg:#E3EDF8;--B:#A86F00;--B-bg:#FBF0D6;--C:#B8264F;--C-bg:#FBE3EA;'
              '--ok:#17784A;--ok-bg:#DDF2E6;--warn:#A14E06;--warn-bg:#FCEBD9;--bad:#A8231B;--bad-bg:#F9E0DE;color-scheme:light')
 
@@ -204,6 +205,8 @@ def app_vars(t):
     out = dict(bg=v['bg'], surface=v['card'], ink=v['ink'], muted=v['sub'], line=line)
     out['surface-2'] = s2
     out['night'] = v['hd']; out['night-ink'] = v['hdInk']; out['lamp'] = first_color(v.get('iii', ''), v['acc'])
+    # 第4.276版：面・帯の 色を 字の 色に 使う 所（結果ボードの 番号の 札・フレンドの ページ・上の タブ）は グラデーション だと 字が 消える（マスター帯：番号が 見えない）→ 1色の 版
+    out['surface-solid'] = hex3(solid_of(v['card'], page_rgb(v))[0]); out['night-solid'] = hex3(solid_of(v['hd'], page_rgb(v))[0])
     out['primary'] = first_color(btn, v['acc']); out['primary-ink'] = v['btnInk']; out['focus'] = v['acc']; out['heat'] = v['acc']
     out['font-display'] = f"{v['dfont']},'Dela Gothic One','Hiragino Sans','Yu Gothic',sans-serif"
     out['font-body'] = f"{v['font']},'BIZ UDPGothic','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Meiryo',sans-serif"
@@ -252,6 +255,7 @@ def _sem_rgb(sem, k):
     return rgba_of(m.group(1))[:3]
 
 
+OUTLINE_DFONT = {'Train One'}       # 第4.276版：中が ぬけた 線の 字体（数字・小さい 字には 使わない）
 GUARD_LOG = {}       # テーマ → 足した まもり（test_v276・README 用）
 
 
@@ -301,7 +305,18 @@ def guard_css(t, v, sem):
         out.append(f'{R} #ptsPill:not(.low){{background:rgba(0,0,0,.16)}}{R} .manbtn{{background:linear-gradient(rgba(226,162,59,.14),rgba(226,162,59,.14)),rgba(0,0,0,.16)}}'); log.append('札の下を くらく')
     lamp = rgba_of(first_color(v['lamp'], ''))
     if lamp and min(cr3(over(lamp, h), h) for h in hd) < 3:
-        out.append(f'{R} .minibar .go{{color:var(--night-ink)}}'); log.append('判定へ')
+        # 第4.276版（まさちゃん 2026/12/08 03:57 の 赤丸：招き馬の 説明書・結果待ち・ミッションの アイコンと ミッションの 画面の「達成 13/34・受け取れるのが12つ！」が うすい 黄色）：
+        #   明るい 帯の 上の 金色（--lamp）の 字・アイコンは 帯の 字の 色に（判定へ↓・上の 帯の 札の アイコン・上に 開く 画面の 見出しの アイコンと 数・お知らせの 字）
+        out.append(f'{R} .minibar .go,{R} .manbtn svg,{R} .tgov .msh h2 svg,{R} .tgov .msh .msn,{R} .updbar b{{color:var(--night-ink)}}'); log.append('帯の金の字')
+    elif lamp and min(cr3(over(lamp, h), h) for h in hd) < 4.5 and min(cr3(hdInk, h) for h in hd) > min(cr3(over(lamp, h), h) for h in hd) + 0.1:
+        out.append(f'{R} .tgov .msh .msn,{R} .updbar b{{color:var(--night-ink)}}'); log.append('帯の金の小さい字')      # 小さい 字（12px）だけ：アイコンは 金の まま（3 以上）
+    # 単勝5連勝の 空の 枠の 番号（.w5no：主ボタンの 色の 字）：明るい 主ボタンの 色（ドット：明るい 緑）が カードの 上で うすい → 色みは そのまま こく（3 以上：大きい 字）
+    pc = rgba_of(v['primary'])
+    if pc and cr3(over(pc, card), card) < 3:
+        out.append(f'{R} .w5no{{color:{deepen(v["primary"], [card], 3.0) or hex3(rgba_of(tv["ink"]))}}}'); log.append('5連勝の番号')
+    # 見出しの 字体が 中が ぬけた 線の 字（競馬場：Train One）→ 数字・小さい 字は 本文の 字体（まさちゃん 03:57 の 赤丸：設定の ポイントの 大きい 数字が 読みにくい）
+    if tv.get('dfont', '').strip('"') in OUTLINE_DFONT:
+        out.append(f'{R} #setPoints .ptbig,{R} #ptOv .ptbig,{R} .zrank,{R} .lr-r,{R} .lb,{R} .zr-no,{R} .sr-no,{R} .w5no{{font-family:var(--font-body);font-weight:800}}'); log.append('数字の字体')
     iii = [over(x, h) for x in stops(tv.get('iii', '')) for h in hd]
     if iii and min(cr3(c, h) for c in iii for h in hd) < 2:
         d = hex3(min(hd, key=_lum3)) if _lum3(hdInk) > .5 else hex3(hdInk)
@@ -391,6 +406,8 @@ html[data-ks] .card h2{color:var(--muted)}
 html[data-ks] .sep h2,html[data-ks] .dgroup h3,html[data-ks] details.given>summary{color:var(--ks-pageInk)}
 html[data-ks] .dgroup h3 .muted,html[data-ks] .mother-note{color:var(--ks-pageSub)}
 html[data-ks] .sep::after{background:var(--ks-pageSub);opacity:.35}
+html[data-ks] .tgov .msb>p,html[data-ks] .tgov .msb>.hint,html[data-ks] #slotStats .sl-lab{color:var(--ks-pageSub)}
+html[data-ks] .tgov .msb>.row>.btn.ghost{color:var(--ks-pageInk);border-color:var(--ks-pageSub)}
 /* 上の絵（壁紙）：判定タブのいちばん上に 390×160 の舞台を置いて、画面の幅に合わせて縮める（--ksk は kisekae.js が決める） */
 #ksBnr{position:relative;overflow:hidden;margin:-16px -16px 14px;height:calc(160px * var(--ksk,1));background:var(--surface-2)}
 #ksBnr[hidden]{display:none}

@@ -428,6 +428,8 @@
       // 第4.230版：上の 帯の 中（.dk：上の 帯が 基準・大きさ --dk 倍）
       + 'header.top .top-in.dk3 #dbpill,header.top .top-in.dk3 #testTag{position:absolute;margin:0;z-index:1}'
       + 'header.top .top-in.dk3 #dbpill{box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:3px 6px;white-space:normal;text-align:center;line-height:1.35;overflow-wrap:anywhere}'
+      // 第4.276版（まさちゃん 2026/12/08 03:57 の 赤丸：招き馬の iPhone で「テンゲルデー／タ」と 2行に 折れた）：はばが せまい ときは 字を 少し 小さく（12px → 10.5px まで）して 1行に。長い 名前は 今までどおり 2行
+      + 'header.top .top-in.dk3 #dbpill{font-size:clamp(10.5px,calc((var(--dpw,200px) - 24px) / 7.6),12px)}'
       + 'header.top .top-in.dk3 .tbrk:not(#tbrk2){display:none!important}'
       + '#planBtn.dk,#kiseBtn.dk{position:absolute;right:auto;z-index:2}'
       + '#planBtn.dk{width:calc(' + PLAN_W + 'px * var(--pk,var(--dk,1)));height:calc(' + PLAN_H + 'px * var(--pk,var(--dk,1)))}'      // 第4.244版：--pk（見える 札の 高さ＝見える カプセルの 高さ）
@@ -500,7 +502,7 @@
     // テンゲルデータの 札：ロゴの 下（左は ロゴと そろえる・幅は ロゴと 同じ＝結果待ちの 手前まで）・2段目の 高さの まん中（2行に なる ときは 2段目の 上から）
     var dp = document.getElementById('dbpill'), tt = document.getElementById('testTag'), w = Math.floor(a.rsv.left - DOCK_GAP - a.brand.left);
     if (dp && dp.parentNode === ti) {
-      if (dp.style.width !== w + 'px') dp.style.width = w + 'px';
+      if (dp.style.width !== w + 'px') { dp.style.width = w + 'px'; dp.style.setProperty('--dpw', w + 'px'); }      // 第4.276版：--dpw（はばで 字の 大きさ：下の css）
       var mh = Math.round(r2b - r2t) + 'px'; if (dp.style.minHeight !== mh) dp.style.minHeight = mh;      // 結果待ち・ミッションと 同じ 高さ
       px(dp, 'left', a.brand.left - hr.left);
       var dh = dp.getBoundingClientRect().height, dt = dh <= r2b - r2t + 2 ? (r2t + r2b) / 2 - dh / 2 : r2t;

@@ -91,3 +91,22 @@ def ink_on(ink, bgval, page, min_c=4.5):
         if worst(c) >= min_c:
             return hex3(c)
     return '#000000' if worst((0, 0, 0)) >= worst((255, 255, 255)) else '#FFFFFF'
+
+
+def deepen(color, bgs, min_c):
+    """色みは そのまま、bgs（(r, g, b) の ならび）の どれの 上でも min_c 以上に なるまで こく または 明るく する
+       （近い 方を えらぶ・16進に まるめても 下まわらない ように 少し 上を めざす）。どちらでも 届かない → None"""
+    a = rgba_of(color)
+    if not a or not bgs:
+        return None
+    c = a[:3]
+    worst = lambda x: min(cr3(x, b) for b in bgs)
+    if worst(c) >= min_c:
+        return hex3(c)
+    for k in range(1, 81):
+        f = k / 80
+        for x in (tuple(v * (1 - f) for v in c), tuple(v + (255 - v) * f for v in c)):
+            h = hex3(x)
+            if worst(rgba_of(h)[:3]) >= min_c + 0.05:
+                return h
+    return None

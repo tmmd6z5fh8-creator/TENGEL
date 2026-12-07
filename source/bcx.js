@@ -668,7 +668,7 @@
     '#setBoard .bct.on{border-color:var(--ok,#2E9E5B);box-shadow:0 0 0 2px var(--ok,#2E9E5B) inset}',
     '#setBoard .bct.prep{background:var(--surface-2)}#setBoard .bct.prep .bcn,#setBoard .bct.prep .bcd{color:var(--muted)}',
     '#setBoard .bclk{position:absolute;right:5px;top:5px;z-index:2;width:24px;height:24px;border-radius:12px;background:rgba(0,0,0,.55);font:400 12px/24px sans-serif;text-align:center}',
-    '#setBoard .bcno{display:inline-block;min-width:20px;height:20px;margin-right:4px;padding:0 5px;border-radius:10px;background:var(--ink,#1F2433);color:var(--surface,#FFFFFF);font:700 11.5px/20px "BIZ UDPGothic",sans-serif;text-align:center;vertical-align:1px}',
+    '#setBoard .bcno{display:inline-block;min-width:20px;height:20px;margin-right:4px;padding:0 5px;border-radius:10px;background:var(--ink,#1F2433);color:var(--surface-solid,var(--surface,#FFFFFF));font:700 11.5px/20px "BIZ UDPGothic",sans-serif;text-align:center;vertical-align:1px}',
     '#setBoard .bcnew{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#E2323A;color:#FFFFFF;font:700 10.5px/17px "BIZ UDPGothic",sans-serif;vertical-align:2px}',
     '#setBoard .bcn{font-weight:700;font-size:13.5px;line-height:1.3}#setBoard .bcd{font-size:11.5px;color:var(--muted);line-height:1.35}',
     '#setBoard .bcs{font-size:11.5px;font-weight:700;color:var(--muted)}#setBoard .bct.on .bcs{color:var(--ok,#2E9E5B)}',
