@@ -125,7 +125,7 @@ def shot(pg, name):
     if SHOT: os.makedirs(SHOT, exist_ok=True); pg.screenshot(path=os.path.join(SHOT, name + '.png'))
 
 
-FORM = "() => { const f = JSON.parse(localStorage.getItem('tengel.form') || '{}'); return { r: f.r, n: f.n, date: f.date, rows: (f.rows || []).length, names: f.names || null, nkey: f.nkey || '', nsig: f.nsig || null, msg: document.getElementById('ocrMsg').textContent }; }"
+FORM = "() => { const f = JSON.parse(localStorage.getItem('tengel.form') || '{}'); return { r: f.r, venue: f.venue || '', n: f.n, date: f.date, rows: (f.rows || []).length, names: f.names || null, nkey: f.nkey || '', nsig: f.nsig || null, msg: document.getElementById('ocrMsg').textContent }; }"
 REC = "(r) => [...TengelLocal.mem.bets.values()].find(b => b.r === r) || null"
 VAL = "() => [1, 2, 3].map(i => { const x = document.querySelector('#recList .rsvf [data-k=nm' + i + ']'); return x ? x.value : null; })"
 yen = lambda v: f'{int(v):,}'
@@ -186,11 +186,12 @@ try:
         check(f0['names'] is None and r0 == '8', f'はじめの 入力（入力例）に 名前は ない（R={r0}）')
         # 1まい ずつ 読む：1まい目＝単勝の 表（見出しの R が 写って いない）→ 名前は 読める
         #   第4.251版：入力例（架空の レース）の R（8）は 引きつがない → R は 空（「読めなかった：R」・手で 入れる。前の 版は 入力例の 8R の まま 記録に なる ことが あった）
+        #   第4.275版：開催場も 引きつがない（見出しの R を 切った「大井競馬」は 開催場と 読めない → 開催場も 空：「読めなかった：開催場・R」）
         p0 = pg.evaluate('TengelWallet.total()')
         f1 = read([NO_R(A_LINES)], [A_JPG])
         print('   読み取り:', f1['msg'][:150])
-        check(f1['rows'] == 12 and f1['r'] == '' and f1['names'] == SNAMES and '馬名12頭' in f1['msg'] and '単勝12頭' in f1['msg'] and '読めなかった：R' in f1['msg'],
-              f'画像に 写っていた馬の名前（馬番ごと 12頭）が 入力に入る・お知らせに「馬名12頭」（R は 読めず 空：入力例の 8は 引きつがない「{f1["r"]}」）')
+        check(f1['rows'] == 12 and f1['r'] == '' and f1['names'] == SNAMES and '馬名12頭' in f1['msg'] and '単勝12頭' in f1['msg'] and '読めなかった：開催場・R・' in f1['msg'] and f1.get('venue', '') == '',
+              f'画像に 写っていた馬の名前（馬番ごと 12頭）が 入力に入る・お知らせに「馬名12頭」（R・開催場は 読めず 空：入力例の 8・開催場は 引きつがない「{f1["r"]}」・「{f1.get("venue")}」）')
         check(f1['nkey'] == '' and isinstance(f1['nsig'], list) and len(f1['nsig']) == 12 and f1['nsig'][5] == '6:2.4', f'名前を 読んだ ときの 単勝の 表（nsig）を 覚える（R がないので レース（nkey）は 空：「{f1["nkey"]}」・{f1["nsig"][:2]}）')
         check('ミラクルアロー' not in pg.locator('#v-judge').inner_text(), '判定の 画面に 名前は 出さない（入力と いっしょに 持つ だけ）')
         # 2まい目＝3連単の 人気順（見出しに 開催場と 9R・名前は ない）→ R が 9 に かわっても、単勝の 表は そのまま ＝ 同じ レース：名前は のこる
