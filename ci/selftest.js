@@ -1527,11 +1527,17 @@
     var TF = window.TengelFriend; F.api = typeof TF;
     if (!TF) { report(PH + 'f', F); return; }
     var S = TF._t.S; S.me.name = host ? 'あいふぉん' : 'あいぱっど'; Object.keys(S.show).forEach(function (k) { S.show[k] = true; });
+    // 第4.272版（run 263）：名前が あると フレンドの 画面を 開いた ときに ネットの フレンドが 自分から 始まる（コードが ランダムに なる・近くの 交換で ネットでも つながる）→
+    //   ここ（近くの フレンド）は 前と 同じく ネットなしで ためす（「やめた」しるし stop。phaseServer で はずして 自分から 始まる のを ためす）
+    if (S.net) S.net.stop = true;
     try { localStorage.setItem('tengel.friend', JSON.stringify(S)); } catch (e) { /* なし */ }
     F.pill = !!document.getElementById('frBtn');
     TF.open(); await sleep(400);
     F.ov = !!document.getElementById('frOv');
-    var add = document.querySelector('#frOv [data-fr=add]'); if (add) add.click(); await sleep(300);
+    // 第4.272版：サーバーが ある ときの「近くの人とフレンドになる」は「その他」の 中（押して 開いてから）
+    var add = document.querySelector('#frOv [data-fr=add]');
+    if (!add) { var mo = document.querySelector('#frOv [data-fr=more]'); F.more = !!mo; if (mo) mo.click(); await sleep(300); add = document.querySelector('#frOv [data-fr=add]'); }
+    F.addBtn = !!add; if (add) add.click(); await sleep(300);
     F.look = !!TF._t.P.look;
     var dl = Date.now() + 150000;
     if (host) { var rq = await waitFor(function () { return document.querySelector('#frOv [data-fr=req]:not([disabled])'); }, 120000); F.found = !!rq; if (rq) rq.click(); }
@@ -1563,9 +1569,12 @@
     if (!R.avail) { R.skip = 'no srv.json'; report(PH + 's', R); return; }
     var code = String(window.__ST_CODE || '');
     if (host && code) window.FriendCore.newCode = function () { return code; };
+    // 第4.272版：名前が あれば フレンドの 画面を 開くと 自分から 始まる（ボタンなし）。phaseFriend の「やめた」しるしを はずして 開く
+    if (TF._t.S.net) TF._t.S.net.stop = false;
     TF.open(); await sleep(500);
-    var st = document.querySelector('#frOv [data-fn=start]'); R.startBtn = !!st; if (st) st.click();
-    R.on = !!(await waitFor(function () { var n = TF._t.S.net; return n.on && n.code ? true : null; }, 60000));
+    R.on = !!(await waitFor(function () { var n = TF._t.S.net; return n.on && n.code ? true : null; }, 30000));
+    R.self = R.on;      // 自分から 始まった（ボタンを 押さずに）
+    if (!R.on) { var st = document.querySelector('#frOv [data-fn=start]'); R.startBtn = !!st; if (st) st.click(); R.on = !!(await waitFor(function () { var n = TF._t.S.net; return n.on && n.code ? true : null; }, 60000)); }
     R.code = host ? TF._t.S.net.code === code : !!TF._t.S.net.code; R.msStart = Date.now() - R.t0;
     if (!R.on) { R.why = NET.N.msg; report(PH + 's', R); return; }
     var dl = Date.now() + 240000;

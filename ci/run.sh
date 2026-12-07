@@ -761,11 +761,11 @@ if h is None or g is None:
 if h.get("skip") or g.get("skip"):
     print("skip (%s) -> SKIP" % (h.get("skip") or g.get("skip"))); sys.exit(0)
 bad = lambda r: [e for e in (r.get("errors") or []) if "ResizeObserver loop" not in str(e)]
-ok = (h.get("on") is True and g.get("on") is True and h.get("code") is True and g.get("sent") is True and (h.get("got") is True or h.get("auto") is True) and h.get("linked") is True and g.get("linked") is True and h.get("pubN") == 1 and g.get("pubN") == 1
+ok = (h.get("on") is True and g.get("on") is True and h.get("self") is True and g.get("self") is True and h.get("code") is True and g.get("sent") is True and (h.get("got") is True or h.get("auto") is True) and h.get("linked") is True and g.get("linked") is True and h.get("pubN") == 1 and g.get("pubN") == 1
       and h.get("friends") == 1 and g.get("friends") == 1 and h.get("keys") is True and g.get("keys") is True and "name" in (h.get("snapKeys") or []) and "rec" in (g.get("snapKeys") or [])
       and h.get("quit") is True and g.get("quit") is True and not bad(h) and not bad(g))
-print("%ss iphone on %s code %s got %s auto %s(%sms) linked %s(%sms) pub %s quit %s / ipad on %s sent %s(%s tries %sms) linked %s(%sms) pub %s quit %s snap %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]),
-      h.get("on"), h.get("code"), h.get("got"), h.get("auto"), h.get("msGot"), h.get("linked"), h.get("msLink"), h.get("pubN"), h.get("quit"), g.get("on"), g.get("sent"), g.get("tries"), g.get("msSent"), g.get("linked"), g.get("msLink"), g.get("pubN"), g.get("quit"),
+print("%ss iphone on %s self %s code %s got %s auto %s(%sms) linked %s(%sms) pub %s quit %s / ipad on %s self %s sent %s(%s tries %sms) linked %s(%sms) pub %s quit %s snap %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]),
+      h.get("on"), h.get("self"), h.get("code"), h.get("got"), h.get("auto"), h.get("msGot"), h.get("linked"), h.get("msLink"), h.get("pubN"), h.get("quit"), g.get("on"), g.get("self"), g.get("sent"), g.get("tries"), g.get("msSent"), g.get("linked"), g.get("msLink"), g.get("pubN"), g.get("quit"),
       ",".join(g.get("snapKeys") or []), len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + str(h.get("why") or h.get("syncMsg") or "")[:80] + " / " + str(g.get("lastMsg") or g.get("why") or "")[:80]))
 ' "$OUT/server-iphone-report.json" "$OUT/server-ipad-report.json" "$T2" 2>&1)"
     for f in "$DH/Documents"/report-crash-*.json "$DG/Documents"/report-crash-*.json; do [ -f "$f" ] && cp "$f" "$OUT/room-$(basename "$f")" && say "   room: CRASH $(basename "$f")"; done
