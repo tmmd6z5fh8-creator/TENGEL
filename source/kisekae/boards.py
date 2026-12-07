@@ -8,6 +8,7 @@
 import os
 import re
 from themes20 import THEMES as T20, CATS
+from contrast import stops, rgba_of, cr3, ink_on      # 第4.276版：ボードの 字の 色の まもり（board_inks）
 
 K = os.path.dirname(os.path.abspath(__file__))
 # 置き場所：作業フォルダでは canvas/project、リポジトリでは mock/（gen_fx.py・gen_main.py と同じ）
@@ -258,11 +259,29 @@ def lum(c):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def board_inks(t):
+    """第4.276版（まさちゃん 2026/12/07 23:19「…色が背景と重なって、枠が消えていたり、文字が読みづらい、枠か分かりづらい壁紙やカスタム結果ボードが無いか全て確認して！見つけたら改善して！」）：
+       ボードの 字の 色の まもり → (的中の 札の 字 or None, 帯の 上の 小さい 字 or None)
+       ① 的中の 札（.rs：アクセントの 色に 白い 字・build_fx.py）：明るい アクセント（ナイター・宇宙・ぷりけつ など：白い 字で 1.2〜1.6）→ アクセントを こく した 字（5 以上）
+       ② 見出しの 下の 字（.bsub）と ハズレの 見出し（.miss .bh）：帯（--hd）の 上に --hdInk。帯が 1色か ふつうの グラデーション（すける 色・模様 なし）で
+          3 より うすい とき だけ（かわいい：ピンクに 白 1.9）→ 帯の 色を こく した 字（4.5 以上）"""
+    v = t['v']
+    card = v.get('card', '#FFFFFF')
+    acc = v.get('acc', '')
+    a = ink_on('#FFFFFF', acc, card, 5.0) if rgba_of(acc) else None      # 5 を めざす（色を 16進に まるめても 4.5 を 下まわらない）
+    hd, hk = v.get('hd', ''), v.get('hdInk', '')
+    st, s = stops(hd), None
+    if st and 'url(' not in hd and all(x[3] == 1 for x in st) and rgba_of(hk) and min(cr3(rgba_of(hk), x) for x in st) < 3:
+        s = ink_on(hk, hd, card)
+    return (a if a and a != '#FFFFFF' else None), (s if s and s != hk else None)
+
+
 def board_theme_css(tid):
     """1テーマ分の ボードの CSS（変数・飾り・ボードだけの 直し）。root は .rb.t-<id>"""
     t = BY_ID[tid]
     root = f'.rb.t-{tid}'
-    css = f'{root}{{{theme_vars(t)}}}'
+    ai, si = board_inks(t)
+    css = f'{root}{{{theme_vars(t)}' + (f';--accInk:{ai}' if ai else '') + '}'      # 第4.276版：--accInk ＝ 的中の 札の 字（build_fx.py の .rs）
     if t['rules']:
         css += '\n' + scoped(t['rules'], root)
     if tid in BOARD_EXTRA:
@@ -279,6 +298,8 @@ def board_theme_css(tid):
                 f'color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:none;{stroke}}}')
     if t['v'].get('dfont', '').strip('"') in NARROW_EX:
         css += f'\n{root}:not(.bcp) .bh .bx3{{margin-left:0;letter-spacing:0}}{root}:not(.bcp) .bh .bzx{{margin-right:0}}'      # 結果ボードカスタム（.bcp）は 見出しの 字体が Dela Gothic One（bcx.js）なので 前の まま
+    if si:
+        css += f'\n{root} .bsub,{root}.miss .bh{{color:{si}}}'      # 第4.276版：帯の 上の 小さい 字・ハズレの 見出し（いちばん 後ろ：テーマの きまりより 後。結果ボードカスタム .bcp は bcx.js の !important で 前の まま）
     return css
 
 

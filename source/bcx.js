@@ -243,7 +243,8 @@
     '#fxOv .rb.bcp .brows li{min-height:0!important;padding:0 8px!important;background:rgba(40,54,100,.58)!important;border:1px solid rgba(150,172,230,.30)!important;border-radius:11px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;box-sizing:border-box}',
     '#fxOv .rb.bcp .bt{background:rgba(12,20,48,.88)!important;border:1px solid rgba(172,192,240,.48)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;height:21px!important}',
     '#fxOv .rb.bcp .rs.miss,#fxOv .rb.bcp .rs.void,#fxOv .rb.bcp .rs.ref{background:rgba(8,14,36,.92)!important;border:1px solid rgba(160,182,232,.36)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;height:21px!important}',
-    '#fxOv .rb.bcp .rs.hit{background:linear-gradient(180deg,#FFEDB0,#F7C24C)!important;border:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 1px rgba(128,72,0,.85),0 0 2px rgba(128,72,0,.5);height:21px!important}',
+    // 第4.276版（まさちゃん 12/07 23:19「…文字が読みづらい…カスタム結果ボードが無いか全て確認して！」）：「的中」の 札の 字は こい 茶色（前は 白い 字 ＝ 明るい 金の 上で 読みにくかった：コントラスト 1.6 → 9 くらい）
+    '#fxOv .rb.bcp .rs.hit{background:linear-gradient(180deg,#FFEDB0,#F7C24C)!important;border:0!important;color:#4A2A00!important;-webkit-text-fill-color:#4A2A00!important;text-shadow:0 1px 0 rgba(255,255,255,.55);height:21px!important}',
     '#fxOv .rb.bcp .ar{color:#B8C8F0!important;-webkit-text-fill-color:#B8C8F0!important}#fxOv .rb.bcp .more{color:#DDE6FF!important;-webkit-text-fill-color:#DDE6FF!important}',
     '#fxOv .rb.bcp .brows li.no{opacity:1!important}'
   ].join('\n');

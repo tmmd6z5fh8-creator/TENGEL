@@ -23,6 +23,7 @@ import boards  # noqa: E402
 import build_fx as BF  # noqa: E402
 from themes20 import THEMES as T20  # noqa: E402
 import pack as PK  # noqa: E402
+from contrast import rgba_of, stops, over, solid_of, _lum3, cr3, de3, hex3, ink_on  # noqa: E402
 
 # 第4.147版（まさちゃん 2026/11/10 22:12「壁紙 ホワイトデー・バレンタインデー・ハロウィン・正月・クリスマス・雪・紅葉・桜・海 これら全部消して！ミッションも減った分調整して！」・「七夕も消して！」）：
 #   アプリから 外した 壁紙 10枚（ポイントの 9枚＋壁紙パックの 七夕）。絵を 作る もと（themes20.py・pack/tanabata.py・flat/・見本の キャンバス）は 残す＝アプリに 入れない だけ。
@@ -195,6 +196,7 @@ def shadow_of_border(b):
 def app_vars(t):
     v = dict(boards.FALLBACK); v.update(t['v'])
     v, _ = fix_contrast(v)
+    v['hdInk'] = ink_on(v['hdInk'], v['hd'], v['bg'])        # 第4.276版：帯が グラデーション（かわいい）でも 帯の 字は 4.5 以上
     btn = v.get('btn') or v.get('gold') or v['acc']
     zn = v.get('znBg') or v.get('gold') or v['acc']
     line = first_color(v.get('cardB', '')) or first_color(v.get('tagLine', '')) or first_color(v.get('sep', '')) or v['sub']
@@ -217,6 +219,97 @@ def app_vars(t):
         out['ks-' + k] = x
     return out
 
+
+
+# ---------------------------------------------------------------- 第4.276版：見やすさの まもり
+#   まさちゃん 2026/12/07 23:19「この1000P使っていれる、みたいに色が背景と重なって、枠が消えていたり、文字が読みづらい、枠か分かりづらい壁紙や
+#   カスタム結果ボードが無いか全て確認して！見つけたら改善して！」（競馬新聞：赤い 知らせの 中の 赤い ボタン）
+#   テーマの 色の 組で ① 知らせ（info・warn・bad）の 中の ボタン・小さい 札 ② 上の 帯の 字・ポイントの 札・結果待ちの 札の 枠 ③ ロゴの Ⅲ を はかり、
+#   足りない 組 だけ そのテーマに 規則を 足す（足りて いる テーマは 今の まま）
+def border_of(b):
+    """'1.5px solid #141414' → (1.5, (r, g, b, a))。なし（0・none・transparent）→ (0, None)"""
+    m = re.match(r'\s*([\d.]+)px\s+\w+\s+(.+)$', b or '')
+    if not m or float(m.group(1)) == 0:
+        return 0.0, None
+    return float(m.group(1)), rgba_of(m.group(2).strip())
+
+
+def page_rgb(v):
+    return over(stops(v['bg'])[0], (255, 255, 255)) if stops(v['bg']) else (255, 255, 255)
+
+
+def card_rgb(v):
+    return solid_of(v['card'], page_rgb(v))[0]
+
+
+def card_dark(t):
+    v = dict(boards.FALLBACK); v.update(t['v'])
+    return _lum3(card_rgb(v)) < .25
+
+
+def _sem_rgb(sem, k):
+    m = re.search(r'--' + re.escape(k) + r':(#[0-9A-Fa-f]{6})', sem)
+    return rgba_of(m.group(1))[:3]
+
+
+GUARD_LOG = {}       # テーマ → 足した まもり（test_v276・README 用）
+
+
+def guard_css(t, v, sem):
+    """足りない 組 だけ 規則を 足す（返り値：CSS）"""
+    tid = t['id']; R = f'html[data-ks="{tid}"]'
+    tv = dict(boards.FALLBACK); tv.update(t['v']); tv, _ = fix_contrast(tv)
+    card = card_rgb(tv); out = []; log = []
+    line = rgba_of(v['line']) or (0, 0, 0, .12)
+    P = tv.get('btn') or tv.get('gold') or tv['acc']
+    pw, pc = border_of(tv['btnB']); sw, sc = border_of(tv['btn2B']); gw, gc = 1.0, line
+    banners = {'info': (_sem_rgb(sem, 'A-bg'), tv['ink']), 'warn': (solid_of(tv['warnBg'], card)[0], tv['warnInk']), 'bad': (_sem_rgb(sem, 'bad-bg'), tv['ink'])}
+    for k, (B, ink) in banners.items():
+        I = rgba_of(ink)[:3]; sel = f'{R} .banner.{k}'
+        frame = lambda fills, bw, bc: max([min(de3(f, B) for f in fills)] + ([de3(over(bc, B), B)] if bw >= 1 and bc else [0]))
+        fixes = []
+        # ボタン（主）：面か 枠が 知らせの 色と ちがう こと
+        if frame(solid_of(P, B), pw, pc) < 10:
+            fixes.append(f'{sel} .btn.primary{{background:{hex3(I)};color:{hex3(B)};border-color:{hex3(I)};box-shadow:none}}'); log.append(f'{k}:主ボタン')
+        # ボタン（ふつう）：字 4.5 以上・面か 枠
+        f2 = solid_of(tv['btn2'], B)
+        if frame(f2, sw, sc) < 6 or min(cr3(rgba_of(tv['btn2Ink'])[:3], f) for f in f2) < 4.5:
+            fixes.append(f'{sel} .btn:not(.primary):not(.ghost):not(.danger){{background:transparent;color:{hex3(I)};border:1.5px solid {hex3(I)}}}'); log.append(f'{k}:ボタン')
+        # ボタン（うすい：字は 知らせの 字）：枠
+        if frame([B], gw, gc) < 6:
+            fixes.append(f'{sel} .btn.ghost{{color:{hex3(I)};border-color:rgba(%d,%d,%d,.55)}}' % tuple(round(x) for x in I)); log.append(f'{k}:うすいボタン')
+        # 小さい 札：字 4.5 以上・面か 枠
+        tw, tc = border_of('1px solid ' + tv['tagLine']) if rgba_of(tv['tagLine']) else (0, None)
+        f3 = solid_of(tv['tagBg'], B)
+        if frame(f3, tw, tc) < 6 or min(cr3(rgba_of(tv['tagInk'])[:3], f) for f in f3) < 4.5:
+            fixes.append(f'{sel} .chip{{background:transparent;color:{hex3(I)};border-color:{hex3(I)}}}'); log.append(f'{k}:札')
+        # 知らせの 字（知らせの 色の 上）
+        if cr3(I, B) < 4.5:
+            log.append(f'{k}:字 {cr3(I, B):.2f}')
+        out += fixes
+    # 上の 帯：ポイントの 札（もとの 線 rgba(243,240,230,.3)）・結果待ち／ミッションの 札（rgba(226,162,59,.65)）・判定へ↓（--lamp）・ロゴの Ⅲ
+    hd = solid_of(tv['hd'], page_rgb(tv)); hdInk = rgba_of(v['night-ink'])[:3]
+    pl = rgba_of(first_color(tv['pillLine'], '')) if first_color(tv['pillLine'], '') else None
+    pl_ok = pl and min(de3(over(pl, h), h) for h in hd) >= 12
+    line_col = tv['pillLine'] if pl_ok else 'rgba(%d,%d,%d,.55)' % tuple(round(x) for x in hdInk)
+    if min(de3(over((243, 240, 230, .3), h), h) for h in hd) < 10:
+        out.append(f'{R} #ptsPill{{border-color:{line_col}}}{R} #ptsPill .pp+.pp{{border-left-color:{line_col}}}'); log.append('ポイントの札の枠')
+    if min(de3(over((226, 162, 59, .65), h), h) for h in hd) < 10:
+        out.append(f'{R} .manbtn{{border-color:{line_col}}}'); log.append('結果待ちの札の枠')
+    # 明るい 帯の 字が ポイントの 札・結果待ちの 札（うすい 明るい 面・金の 面）の 上で 4.5 に とどかない（競馬場・切り絵・黒板：4.0 くらい）→ 札の 下を 少し くらく
+    if _lum3(hdInk) > .5 and min(cr3(hdInk, over(c, h)) for h in hd for c in ((243, 240, 230, .08), (226, 162, 59, .14))) < 4.5:
+        out.append(f'{R} #ptsPill:not(.low){{background:rgba(0,0,0,.16)}}{R} .manbtn{{background:linear-gradient(rgba(226,162,59,.14),rgba(226,162,59,.14)),rgba(0,0,0,.16)}}'); log.append('札の下を くらく')
+    lamp = rgba_of(first_color(v['lamp'], ''))
+    if lamp and min(cr3(over(lamp, h), h) for h in hd) < 3:
+        out.append(f'{R} .minibar .go{{color:var(--night-ink)}}'); log.append('判定へ')
+    iii = [over(x, h) for x in stops(tv.get('iii', '')) for h in hd]
+    if iii and min(cr3(c, h) for c in iii for h in hd) < 2:
+        d = hex3(min(hd, key=_lum3)) if _lum3(hdInk) > .5 else hex3(hdInk)
+        out.append(f'{R} .brand h1 em{{filter:drop-shadow(0 0 .6px {d}) drop-shadow(0 0 .6px {d})}}'); log.append('ロゴのⅢ')
+    if v['night-ink'] != tv['hdInk']:
+        log.append(f'帯の字 {tv["hdInk"]}→{v["night-ink"]}')
+    GUARD_LOG[tid] = log
+    return ('\n' + ''.join(out)) if out else ''
 
 # 見本の 選択子 → アプリの 選択子（テーマごとの 飾りの 規則：themes20 の css・main_v17 の .t-<id> …）
 SEL_MAP = {'': 'body', '.hd': '.top', '.hd::after': '.top::after', '.logo': '.brand h1', '.h1': '.brand h1', '.lb': '.lbadge', '.lb b': '.lbadge .ll',
@@ -257,9 +350,9 @@ def map_rules(t):
 
 def theme_css(t):
     v = app_vars(t)
-    sem = DARK_SEM if is_dark(t) else LIGHT_SEM
+    sem = DARK_SEM if card_dark(t) else LIGHT_SEM          # 第4.276版：ページの 背景 では なく カードの 明るさ（知らせ・札は カードの 上：ドットの 知らせの 字が 読めなかった）
     head = f'html[data-ks="{t["id"]}"]{{' + ';'.join(f'--{k}:{x}' for k, x in v.items()) + ';' + sem + '}'
-    return replace_blobs(head + '\n' + map_rules(t))
+    return replace_blobs(head + '\n' + map_rules(t) + (guard_css(t, v, sem) if t['id'] != 'default' else ''))      # いつもの は data-ks が ない（kisekae.js の setAttr）→ 足しても 効かない
 
 
 # 共通の形（どのテーマでも：--ks-… の変数で）。Web版の CSS には触らない（html[data-ks] の中だけ）

@@ -277,7 +277,7 @@ html.fxon,html.fxon body{overflow:hidden!important}
 /* ボード：お金は出さない（16.4・第4.53版）。券種ごとに 1行：券種・結果（的中／不的中／返還）・当たった 組番（3つまで＋ほか○点）。当たりのない 券種は うすく */
 .fxs .rb .bsub{font-size:12px}
 .fxs .rb .brows li{gap:3px 6px}
-.fxs .rb .rs{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.02em;background:var(--acc);color:#FFFFFF}
+.fxs .rb .rs{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.02em;background:var(--acc);color:var(--accInk,#FFFFFF)}
 .fxs .rb .rs.miss,.fxs .rb .rs.ref{background:transparent;color:var(--sub);border:1px solid var(--tagLine)}
 .fxs .rb .brows li.no{opacity:.72}
 .fxs .rb .brows li.no .bt{color:var(--sub)}
