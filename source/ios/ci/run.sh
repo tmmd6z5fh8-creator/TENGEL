@@ -779,6 +779,13 @@ print("%ss iphone on %s self %s code %s got %s auto %s(%sms) linked %s(%sms) pub
 ' "$OUT/server-iphone-report.json" "$OUT/server-ipad-report.json" "$T2" 2>&1)"
     for f in "$DH/Documents"/report-crash-*.json "$DG/Documents"/report-crash-*.json; do [ -f "$f" ] && cp "$f" "$OUT/room-$(basename "$f")" && say "   room: CRASH $(basename "$f")"; done
     applog "$IPHONE" room-iphone; applog "$IPAD" room-ipad
+    # 第4.276版（run 269：iPhone の アプリが ネットの フレンドの はじめで ホーム画面に もどった・クラッシュの 報告は なし）：アプリが 終わった わけ（runningboardd・SpringBoard などの 記録）を のこす
+    for _d in "$IPHONE:iphone" "$IPAD:ipad"; do
+      xcrun simctl spawn "${_d%%:*}" log show --last 25m --style compact --predicate '(process == "runningboardd" OR process == "SpringBoard" OR process == "ReportCrash" OR process == "launchd_sim") AND (eventMessage CONTAINS[c] "jp.tengel.app" OR eventMessage CONTAINS "テンゲル")' 2>/dev/null \
+        | grep -i -E 'terminat|exit|kill|jetsam|crash|reason|memory|suspend|watchdog|signal|quit|background' | tail -80 > "$OUT/room-${_d##*:}-why.txt"
+    done
+    [ -f "$OUT/server-iphone-report.json" ] || say "   server: iphone why: $(tail -3 "$OUT/room-iphone-why.txt" 2>/dev/null | cut -c1-220 | tr '\n' '|')"
+    [ -f "$OUT/server-ipad-report.json" ] || say "   server: ipad why: $(tail -3 "$OUT/room-ipad-why.txt" 2>/dev/null | cut -c1-220 | tr '\n' '|')"
     xcrun simctl spawn "$IPHONE" log show --last 8m --style compact --predicate 'subsystem CONTAINS "MultipeerConnectivity" OR eventMessage CONTAINS[c] "MCNearby" OR eventMessage CONTAINS[c] "local network" OR eventMessage CONTAINS[c] "tengel-cb"' 2>/dev/null | tail -150 > "$OUT/room-iphone-mc-log.txt"
     xcrun simctl terminate "$IPHONE" "$BID" > /dev/null 2>&1; xcrun simctl terminate "$IPAD" "$BID" > /dev/null 2>&1
   else
