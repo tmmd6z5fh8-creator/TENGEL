@@ -5,8 +5,9 @@
 #      形を 作る 道具（kisekae/fig：qem.c・fig_prep.py・collect_assets.py・fig_screw.py）
 #   ② 形の データ（ios/fig_assets と アプリに 入る 軽い 版 ios/lite/fig_assets の fg3）：nrm（長さ 1・面の 向きと 合う）・金の 所だけ 頂点の 法線（金属／あらさ の 赤 0）・
 #      軽い 版は もとに もどる・ほかの フィギュア（fg4・fg5・fg8）は nrm なし（前と 同じ）※ 第4.264版から fg1 も nrm あり（白い 子の 体・顔：test_v264）
+#      ※ 第4.274版から fg4・fg5・fg8 も nrm あり（わく・うらの ビス：test_v274）→ ここでは nrm が ある ことを 見る
 #   ③ 上から 見た 台の ふち：角が まるい（前は 角を 切り落とした 形＝欠けて 見えた：曲がりが 1か所で 50°）
-#   ④ 描く（WebGL・軽い 版）：うらの ビス 4つが 銀色（前は 金）・金の 板に ひびの ような 光の すじが ない・nrm の ない fg4（第4.263版は fg1）は 第4.262版の fig_render.js と 同じ 絵
+#   ④ 描く（WebGL・軽い 版）：うらの ビス 4つが 銀色（前は 金）・金の 板に ひびの ような 光の すじが ない・nrm の ない 形（第4.274版から fg4 の json の nrm を 消した 写し fg9・第4.264版〜第4.273版は fg4・第4.263版は fg1）は 第4.262版の fig_render.js と 同じ 絵
 #   python3 test_v263.py    （ios/fig_assets が ない とき〈CI〉は ① だけ）
 import base64, json, os, re, shutil, subprocess, sys, time
 import numpy as np
@@ -97,10 +98,10 @@ mr = np.asarray(Image.open(os.path.join(FULL, 'fg3_m.webp')).convert('RGB')); r0
 check(mr.shape == (1024, 1024, 3) and not (r0 & ~metal).any() and 0.05 < r0.mean() < 0.15 and (metal & ~r0).any(),
       f'金属／あらさ：赤 0（頂点の 法線で 光らせる）は 金の 所 だけ（{r0.mean() * 100:.1f}%・ビスは 法線の 絵の まま）')
 oth = {}
-for n in (4, 5, 8):          # 第4.264版から fg1 は nrm あり（test_v264）
+for n in (4, 5, 8):          # 第4.264版から fg1 は nrm あり（test_v264）・第4.274版から fg4・fg5・fg8 も nrm あり（わく：test_v274）
     mm = json.load(open(os.path.join(FULL, f'fg{n}.json'), encoding='utf8'))
-    oth[n] = 'nrm' not in mm['layout'] and int(np.asarray(Image.open(os.path.join(FULL, f'fg{n}_m.webp')).convert('RGB'))[..., 0].min()) == 255
-check(all(oth.values()), f'ほかの フィギュア（fg4・fg5・fg8）は nrm なし・金属／あらさ の 赤は 1のまま（{oth}）')
+    oth[n] = list(mm['layout']) == ['pos', 'uv', 'nrm', 'idx'] and int(np.asarray(Image.open(os.path.join(FULL, f'fg{n}_m.webp')).convert('RGB'))[..., 0].min()) == 0
+check(all(oth.values()), f'ほかの フィギュア（fg4・fg5・fg8）も 第4.274版から nrm あり・金属／あらさ の 赤 0（わく）が ある（{oth}）')
 ml, rl, _, _, _ = load(LITE, 3)
 lraw = open(os.path.join(LITE, 'fg3.bin'), 'rb').read()
 check(LITE != FULL and ml == m and lraw[:4] == b'TGIZ' and rl == raw and len(lraw) < len(raw)
@@ -134,6 +135,10 @@ open(os.path.join(SRV, 'fig_render_old.js'), 'w', encoding='utf8').write(subproc
 for f in os.listdir(LITE):
     if re.fullmatch(r'fg[34][._].+', f):
         shutil.copy(os.path.join(LITE, f), SRV)
+    if re.fullmatch(r'fg4[._].+', f) and f != 'fg4.json':          # 第4.274版：fg4 にも nrm が ついた ので「nrm の ない 形」は nrm を 消した 写し（fg9）で 見る
+        shutil.copy(os.path.join(LITE, f), os.path.join(SRV, 'fg9' + f[3:]))
+m9 = json.load(open(os.path.join(LITE, 'fg4.json'), encoding='utf8')); del m9['layout']['nrm']
+json.dump(m9, open(os.path.join(SRV, 'fg9.json'), 'w', encoding='utf8'))
 open(os.path.join(SRV, 'p.html'), 'w', encoding='utf8').write("""<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"><canvas id="cv"></canvas><script>
 const Q = new URLSearchParams(location.search), W = +Q.get('w'), H = +Q.get('h'), s = document.createElement('script');
 s.src = Q.get('r') === 'old' ? 'fig_render_old.js' : 'fig_render.js'; document.head.appendChild(s);
@@ -192,9 +197,9 @@ try:
         check(plate.sum() > 100000 and hf.mean() < 0.2 and np.percentile(hf, 99) < 2,
               f'金の 板（ボードの 下・字の ないとき）に ひびの ような 光の すじが ない（こまかい ゆれ 平均 {hf.mean():.2f}・99% {np.percentile(hf, 99):.1f}：前は 0.37・6.1）')
         V1 = [(0, 8, 1), (-35, 4, 1), (180, 8, 1)]
-        new1 = shots(pw, 4, V1, 600, 800); old1 = shots(pw, 4, V1, 600, 800, 'old')
+        new1 = shots(pw, 9, V1, 600, 800); old1 = shots(pw, 9, V1, 600, 800, 'old')
         dmax = max(float(np.abs(x[0] - y[0]).max()) for x, y in zip(new1, old1)); fill = min(float((x[0][..., 3] == 255).mean()) for x in new1)
-        check(dmax == 0 and fill > 0.1, f'nrm の ない fg4（③ ロイヤルゴールデン）は 第4.262版の fig_render.js と同じ 絵（3方向・いちばん大きい ちがい {dmax:.0f}）')
+        check(dmax == 0 and fill > 0.1, f'nrm の ない 形（fg4 の json の nrm を 消した 写し fg9）は 第4.262版の fig_render.js と同じ 絵（3方向・いちばん大きい ちがい {dmax:.0f}）')
 finally:
     srv.terminate()
 check(not errs, f'ページの エラー なし（{errs[:2]}）')

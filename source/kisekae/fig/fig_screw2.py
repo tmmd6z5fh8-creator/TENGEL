@@ -49,7 +49,9 @@ def find(D, col, mr, B, p, mode):
     v = C[:, 2] - B['cz']; ins = FR.inside(V, T, B, p, C)
     back = ins & (fn[:, 2] < -0.95); vb = float(np.median(v[back]))
     # 板の 角（輪の 中の 判定の ふち）も：同じ 高さの うしろ 向きの 平らな 面（板の ふちから 0.05 の 中）
-    near = (np.abs(C[:, 0] - B['cx']) < B['AX'] + B['RP'] + 0.05) & (np.abs(C[:, 1] - B['cy']) < B['AY'] + B['RP'] + 0.05)
+    #   大きい 三角（まん中が 板の 外：⑤ の 下の ビスの 絵が のって いる）も 入る ように、頂点が 1つ でも 板の 近くなら
+    nearV = (np.abs(V[:, 0] - B['cx']) < B['AX'] + B['RP'] + 0.05) & (np.abs(V[:, 1] - B['cy']) < B['AY'] + B['RP'] + 0.05)
+    near = nearV[T].any(1)
     back = back | (near & (fn[:, 2] < -0.95) & (np.abs(v - vb) < 0.003))
     area = 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
     if mode == 'geo':

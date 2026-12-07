@@ -170,6 +170,38 @@ def normals(D, sel, fn, area):
     return len(extra)
 
 
+def prof_normals(D, ts, B, fn, area, R3=0.05, DU=0.0025, SIG=0.001, ANG=45.0):
+    """わくの 頂点の 法線を 断面で そろえる（へらした 形の 三角の 形に よらず、わくに そって 同じ 光り方）：
+       頂点の 断面の 場所（u：外へ・v：前へ）の すぐ そばを 通る わくの 三角（3D で R3 の 中＝わくに そって 前後 5cm）の 面の 向きを、
+       断面の 中の 向き（外 g と 前 z）に して 平均（面積 × 断面での きょりの ガウス）。頂点の 今の 向きから ANG 度 より ちがう 面（折れの 向こう）は 入れない。
+       わくに そった 向き（接線）の 成分は 0（わくは 断面を わくに そって 動かした 形）"""
+    from scipy.spatial import cKDTree
+    V = D['V'].astype(np.float64); T = D['T']; N = D['N'].astype(np.float64)
+    rv = np.unique(T[ts].ravel())
+    Pf = V[T[ts]]; C = Pf.mean(1); fq = fn[ts]; aq = area[ts]
+    _, gf = sdf(C, B)
+    pr = np.stack([fq[:, 0] * gf[:, 0] + fq[:, 1] * gf[:, 1], fq[:, 2]], 1); pr /= np.maximum(np.linalg.norm(pr, axis=1, keepdims=True), 1e-12)
+    # 三角の 断面の 線（3つの 頂点の (u, v) の いちばん 長い 辺）
+    uk, _ = sdf(Pf.reshape(-1, 3), B); UVf = np.stack([uk.reshape(-1, 3), Pf[:, :, 2] - B['cz']], 2)
+    L = np.stack([np.linalg.norm(UVf[:, (k + 1) % 3] - UVf[:, k], axis=1) for k in range(3)], 1); kk = L.argmax(1)
+    A0 = UVf[np.arange(len(ts)), kk]; A1 = UVf[np.arange(len(ts)), (kk + 1) % 3]
+    P = V[rv]; u0, g0 = sdf(P, B); v0 = P[:, 2] - B['cz']
+    n0 = N[rv]; q0 = np.stack([n0[:, 0] * g0[:, 0] + n0[:, 1] * g0[:, 1], n0[:, 2]], 1); q0 /= np.maximum(np.linalg.norm(q0, axis=1, keepdims=True), 1e-12)
+    tree = cKDTree(C); cosA = np.cos(np.radians(ANG)); out = n0.copy(); done = 0
+    for i, lst in enumerate(tree.query_ball_point(P, R3)):
+        if not lst: continue
+        j = np.array(lst); a, b = A0[j], A1[j]; ab = b - a; q = np.array([u0[i], v0[i]])
+        t_ = np.clip(((q - a) * ab).sum(1) / np.maximum((ab * ab).sum(1), 1e-18), 0, 1)
+        d = np.linalg.norm(a + t_[:, None] * ab - q, axis=1)
+        ok = (d < DU) & ((pr[j] @ q0[i]) > cosA)
+        if ok.sum() < 2: continue
+        w = aq[j[ok]] * np.exp(-0.5 * (d[ok] / SIG) ** 2)
+        m = (pr[j[ok]] * w[:, None]).sum(0); m /= max(np.linalg.norm(m), 1e-12)
+        nn = np.array([m[0] * g0[i, 0], m[0] * g0[i, 1], m[1]]); out[i] = nn / max(np.linalg.norm(nn), 1e-12); done += 1
+    N[rv] = out; D['N'] = N.astype(np.float32)
+    return done, len(rv)
+
+
 def paint(D, sel, col, nrm, mr, B, p, fn):
     """わくの 絵：色・金属・あらさ を ひとつに（⑤ は x ごとの グラデーション）・赤 0（頂点の 法線）"""
     out = {}
@@ -233,8 +265,9 @@ def run(work, src, dst, n):
     sel, fn, area, _ = select(D, B, p, col)
     info = paint(D, sel, col, nrm, mr, B, p, fn)
     extra = normals(D, sel, fn, area)
+    pdone, pall = prof_normals(D, np.nonzero(sel)[0], B, fn, area)
     FPa.save(base, D, col, nrm, mr)
-    info.update(tris=int(sel.sum()), area=round(float(area[sel].sum()), 4), split=int(extra))
+    info.update(tris=int(sel.sum()), area=round(float(area[sel].sum()), 4), split=int(extra), prof=[int(pdone), int(pall)])
     json.dump(info, open(base + '_rim.json', 'w')); print(f'fig{n} わく', info)
     return sel
 
