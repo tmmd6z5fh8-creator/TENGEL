@@ -66,7 +66,7 @@ def stage_click(pg, x, y):
 
 
 SETTOK = "n => { const S = TCCare.S, s = TCApp.state; S.stock = n; S.stockShow = n; s.stock = n; s.stockAt = Date.now(); S.high = 0; s.high = 0; }"
-STAT = "() => { const R = TCCare.REC, s = R.stat, U = TCCare.REC2, u = U ? U.stat : { drawn: 0, bad: 0 }; return { ok: R.ok, off: R.off, frames: s.frames, drawn: s.drawn, same: s.same, hidden: s.hidden, forced: s.forced, bad: s.bad, notes: s.notes.slice(), checks: R.checks, hid: TCApp._t.hidN, gl: Object.assign({}, window.__gl), up: u.drawn, upbad: u.bad }; }"
+STAT = "() => { const R = TCCare.REC, s = R.stat, U = TCCare.REC2, u = U ? U.stat : { drawn: 0, bad: 0 }; return { ok: R.ok, off: R.off, frames: s.frames, drawn: s.drawn, same: s.same, hidden: s.hidden, forced: s.forced, bad: s.bad, notes: s.notes.slice(), checks: R.checks, hid: TCApp._t.hidN, gl: Object.assign({}, window.__gl), up: u.drawn, upbad: u.bad, ms: performance.now() }; }"
 FRAMES = "async n => { for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(r)); }"
 
 
@@ -75,6 +75,7 @@ def span(pg, ms):
     a = pg.evaluate(STAT); pg.wait_for_timeout(ms); b = pg.evaluate(STAT)
     d = {k: b[k] - a[k] for k in ('frames', 'drawn', 'same', 'hidden', 'forced', 'bad', 'checks', 'hid')}
     d['gl'] = {k: b['gl'][k] - a['gl'][k] for k in b['gl']}; d['notes'] = b['notes']
+    d['sec'] = (b['ms'] - a['ms']) / 1000      # 第4.274版：はかった 時間（コマの 速さは 機械で ちがう：1秒に 47〜60コマ）
     return d
 
 
@@ -161,7 +162,8 @@ try:
             print('■ PUSH・降臨の バナー（ゆっくり した ゆれ）')
             pg.evaluate(SETTOK, 12); pg.evaluate("() => { const S = TCCare.S; if (!(S.push && S.push.hideT == null)) TCCare.pushShow(S.lastT + 0.05); }"); pg.wait_for_timeout(1500)
             d = span(pg, 3000)
-            check(d['bad'] == 0 and d['drawn'] <= d['frames'] * 0.6 + 2 and d['drawn'] >= 5, f'PUSHが出ている 間：ゆれは 1秒に 30回（{d["frames"]}コマ 中 描いたのは {d["drawn"]}コマ）・じかに 描いた 絵と 同じ（ちがい {d["bad"]}）{d["notes"][:2]}')
+            # 第4.274版：コマが 1秒に 60 より すくない 機械でも ためせる ように、はかった 時間での 上限（1秒に 31回 ＋ 3）も みとめる（毎コマ 描いて しまうと、コマが 1秒に 34 より 多い 機械では 上限を こえる ので 見のがさない）
+            check(d['bad'] == 0 and d['drawn'] <= max(d['frames'] * 0.6 + 2, 31 * d['sec'] + 3) and d['drawn'] >= 5, f'PUSHが出ている 間：ゆれは 1秒に 30回（{d["sec"]:.2f}秒・{d["frames"]}コマ 中 描いたのは {d["drawn"]}コマ）・じかに 描いた 絵と 同じ（ちがい {d["bad"]}）{d["notes"][:2]}')
             shot('rec_push')
             pg.evaluate("() => TCCare.pushDone(TCCare.S.lastT)"); pg.wait_for_timeout(700)
             pg.evaluate("() => TCApp._t.startVisit('kamisama')"); pg.wait_for_function("() => TCCare.vinfoBox() && TCCare.S.vinfo", timeout=60000); pg.wait_for_timeout(3500)

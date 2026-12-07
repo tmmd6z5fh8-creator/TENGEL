@@ -4671,7 +4671,7 @@
   - 形の データ（ios/fig_assets と アプリに 入る 軽い 版 ios/lite/fig_assets の fg4・fg5・fg8：GitHub には 入れない）：頂点の 法線 nrm（1頂点 3バイト）を 足した・頂点 ③ 67,841 → 69,920・④ 85,951 → 87,980・⑤ 88,709 → 90,869。ボードの 板の 場所・大きさ・選ぶ 写真（fgN_t）は 同じ
   - 作り直しの 手順：`kisekae/fig/README.md` の 9
   - 変えた ファイル：`kisekae/fig/fig_rim.py`〈新〉・`kisekae/fig/fig_screw2.py`〈新〉・`kisekae/fig/README.md`・形と 絵（fg4・fg5・fg8 の bin・json・色・法線・金属／あらさ と その 半分：GitHub には 入れない）・
-    テスト：`test_v274.py`〈新〉・`test_v263.py`（fg4 にも nrm が ついた ので、nrm の ない 形は fg4 の json から nrm を 消した 写し fg9 で 見る）
+    テスト：`test_v274.py`〈新〉・`test_v263.py`（fg4 にも nrm が ついた ので、nrm の ない 形は fg4 の json から nrm を 消した 写し fg9 で 見る）・`test_tc_rec.py`（PUSHが 出ている 間の ゆれ：コマが 1秒に 60 より すくない 機械でも ためせる ように、はかった 時間での 上限〈1秒に 31回 ＋ 3〉も みとめる）
   - **版の 流れ**：（あとで 書く）
 
 ## 着せ替え（仮デザイン・2026/10/17〜・まだアプリには入れていない）
