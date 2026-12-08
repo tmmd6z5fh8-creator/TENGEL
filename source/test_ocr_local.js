@@ -697,5 +697,25 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
       `架空の 画面 p_spat_cv（DOM の 字：印は 線の 絵で 字が ない）→ ${P.venue}${P.r}R ${P.dist}m ${P.n}頭 ${P.baba}（本物の Vision は GitHub の Mac：ocrcv）`);
   }
 }
+{
+  // 第4.277版（まさちゃん 12/08 18:20「レース読み込みで900m代の場合、mを読み込めないことがある 原因を明確にして改善して！」）：
+  //   距離の 数が 4けた だけ だった（3けたの 800〜999m は 一度も 読めなかった）→ 3けたも 読む。前に 数字・「,」・「.」が ある 時は 読まない
+  console.log('■ 第4.277版：3けたの 距離（900m など）も 読む');
+  const one = t => O.parse([[{ text: 'テンゲル賞', x: 0.05, y: 0.05, w: 0.6, h: 0.02 }, { text: t, x: 0.05, y: 0.08, w: 0.6, h: 0.02 }]]);
+  const OK = [['ダート900m', 900, 'ダ'], ['ダ900m', 900, 'ダ'], ['芝 820m', 820, '芝'], ['900m', 900, null], ['発走予定時刻：20:50　ダート900m　12頭', 900, 'ダ'],
+    ['ダ一ト900m', 900, 'ダ'], ['ダ-ト 900m', 900, 'ダ'], ['ダ一卜 850m', 850, 'ダ'], ['900ｍ', 900, null], ['９００ｍ', 900, null], ['ダート900rn', 900, 'ダ'], ['ダ 920m', 920, 'ダ'],
+    ['20:50ダート900m', 900, 'ダ'], ['ダ900', 900, 'ダ'], ['芝 800', 800, '芝'],
+    ['ダ1400m', 1400, 'ダ'], ['芝 1,600m', 1600, '芝'], ['1200m', 1200, null], ['ダート 1200', 1200, 'ダ'], ['芝3600m', 3600, '芝']];
+  const NO = ['12900m', '残り600m', '600m', '単勝 900', '900円', '1.900m', '300m', 'ダ 700m', '1,400 円'];
+  const bad = OK.filter(([t, d, s]) => { const r = one(t); return !(r.dist === d && (s === null || r.surface === s)); });
+  check(!bad.length, `3けた・4けたの 距離（${OK.map(x => x[0]).join('・')}）→ 距離と コース（ちがった もの：${JSON.stringify(bad.map(x => [x[0], one(x[0]).dist, one(x[0]).surface]))}）`);
+  const fp = NO.filter(t => one(t).dist != null);
+  check(!fp.length, `距離に しない（${NO.join('・')}）：大きな 数の 一部・800m より 下・m の ない 数（ちがった もの：${JSON.stringify(fp.map(t => [t, one(t).dist]))}）`);
+  if (fs.existsSync(path.join(DIR, 'q_spat_900.json'))) {
+    const Q = O.parse([load('q_spat_900')]);
+    check(Q.venue === '川崎' && Q.r === 2 && Q.dist === 900 && Q.surface === 'ダ' && Q.n === 12 && Q.baba === '良' && Q.date === '2026-12-08' && Q.start === '15:10',
+      `架空の 画面 q_spat_900（ダート900m）→ ${Q.venue}${Q.r}R ${Q.surface}${Q.dist}m ${Q.n}頭 ${Q.baba}（本物の Vision は GitHub の Mac：ocr900）`);
+  }
+}
 console.log('FAILS', fails.length, fails);
 process.exit(fails.length ? 1 : 0);

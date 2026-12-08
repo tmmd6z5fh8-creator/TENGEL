@@ -246,6 +246,19 @@ def page_p_cv():
            f'{spat_sec("単勝オッズ")}<table>{SPAT_TH}{spat_tan_rows(2)}</table>{SPAT_FT}</div>'
 
 
+# 第4.277版（まさちゃん 12/08 18:20「レース読み込みで900m代の場合、mを読み込めないことがある 原因を明確にして改善して！」）：
+#   q_spat_900＝n_spat_top の 形で、距離が 3けた（ダート900m）・川崎 2R・天候：晴 馬場状態：良・12頭（レース名・馬の 名前は 架空）
+def page_q_900():
+    tabs = ''.join(f'<span class="tb{" on" if r == 2 else ""}">{r}R</span>' for r in range(1, 5))
+    kinds = ''.join(f'<span>{k}</span>' for k in ['単勝', '複勝', '枠複', '枠単', '馬複', '馬単', 'ワイド', '三連複', '三連単'])
+    return f'<div class="n">{spat_head("15:02")}<div class="nav"><span class="pill">川崎<s>⌄</s></span>{tabs}</div>' \
+           f'<div class="hd"><span class="big">2R</span><span class="tx"><span>2026年12月8日(火)</span><b>テンゲル特別 C3(一)</b><span>発走予定時刻：15:10　ダート900m　12頭</span><span class="red">締切8分前</span></span></div>' \
+           f'<div class="wx"><span>天候：晴　馬場状態：良</span><span class="bt"><span>LIVE</span><span>更新</span></span></div>' \
+           f'<div class="menu"><span>出走表</span><span class="on">オッズ</span><span>投票</span><span>結果/払戻</span></div>' \
+           f'<div class="tabs"><span class="on">人気順</span><span>オッズ詳細</span><span>オッズ検索</span></div><div class="kinds">{kinds}</div>' \
+           f'{spat_sec("単勝オッズ")}<table>{SPAT_TH}{spat_tan_rows(2)}</table>{SPAT_FT}</div>'
+
+
 # 第4.269版（まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」：中央の 出馬表・オッズの 画面で 10R が 1R に なった）：その 形の 架空の 画面
 #   （レース名・馬の 名前は 架空。開催場は ほかの 見本と 同じ 東京）
 #   o_win＝出馬表：1R〜12R の 切りかえ（10R が 暗い 札）・見出し「（斜めの ロゴ）① 10R テンゲルステークス」
@@ -277,7 +290,7 @@ PAGES = {'a_tanfuku_waku': page_a(), 'b_tanfuku_ninki': page_b(), 'c_sanrentan':
                          day=1, kd='2026年11月29日(日曜) 5回東京8日', clock='14:39', wx='天候:曇 ダート:良', cls='o',
                          rn='<div class="rn w"><span><span class="w5l">WIN<em>5</em></span><b>①</b></span><b>10R</b><span>テンゲルステークス</span></div>'),
          'o_odds': page_q(), 'o_odds_x': page_q(False),
-         'm_tri': page_m(), 'n_spat_top': page_n_top(), 'n_spat_tan': page_n_tan(), 'n_spat_tri': page_n_tri(), 'n_spat_trx': page_n_tri(trio=True), 'p_spat_cv': page_p_cv()}
+         'm_tri': page_m(), 'n_spat_top': page_n_top(), 'n_spat_tan': page_n_tan(), 'n_spat_tri': page_n_tri(), 'n_spat_trx': page_n_tri(trio=True), 'p_spat_cv': page_p_cv(), 'q_spat_900': page_q_900()}
 VIEW = {'j_odds_a': (412, 915, 2.625), 'j_odds_pc': (1280, 800, 1)}      # 第4.247版：Android（412×915・2.625倍）・パソコン（1280×800・1倍）。ほかは iPhone（390×844・3倍）
 ONLY = sys.argv[2:]      # 第4.227版：作る 画面を しぼる（python3 make_mock.py <出力フォルダ> e_soon）。前の 画面の 見本は 作り直さない
 LEAF_JS = '''() => {

@@ -365,6 +365,14 @@ ok = o.get("venue") == "船橋" and o.get("r") == 12 and o.get("date") == "2026-
 st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK")
 print("%s %sR %s %sm %s頭 %s 発走 %s %sms / raw %s -> %s" % (o.get("venue"), o.get("r"), o.get("date"), o.get("dist"), o.get("n"), o.get("baba"), o.get("start"), o.get("ms"), json.dumps(o.get("raw"), ensure_ascii=False)[:700], st))
 '
+# 第4.277版：距離が 3けたの 画面（架空：q_spat_900「ダート900m」）を 本物の Vision で 読む → 川崎・2R・900m・ダ・12頭・良（前は 4けた だけ 読めた）
+D9PY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("ocr900") or {}
+ok = o.get("venue") == "川崎" and o.get("r") == 2 and o.get("date") == "2026-12-08" and o.get("dist") == 900 and o.get("surface") == "ダ" and o.get("n") == 12 and o.get("baba") == "良"
+st = "OK" if ok else ("SKIP " + str(o.get("skipped")) if o.get("skipped") else "CHECK")
+print("%s %sR %s %sm %s %s頭 %s 発走 %s %sms / raw %s -> %s" % (o.get("venue"), o.get("r"), o.get("date"), o.get("dist"), o.get("surface"), o.get("n"), o.get("baba"), o.get("start"), o.get("ms"), json.dumps(o.get("raw"), ensure_ascii=False)[:600], st))
+'
 # 第4.257版：サブスクの 所の 利用規約（Apple の 標準の EULA・Safari で 開く）・プライバシーポリシー（アプリの 中で 重ねて 開く）・このアプリについて の 利用規約
 LEGALPY='
 import json, sys
@@ -454,6 +462,7 @@ print("r %s venue %s date %s dist %s n %s baba %s start %s rname %s horses %s to
     say "   ocr hole: $(python3 -c "$HOLEPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.256版：3連単の 欠けた 組番（きれいな 画像で 読み直す）・判定に いる 項目（上・中・下で 読み直す）
     say "   ocr win: $(python3 -c "$WINPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.269版：中央の 出馬表・オッズの 画面の 10R（丸数字・「1OR」・切りかえの 暗い 札）
     say "   ocr venue: $(python3 -c "$CVPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.275版：開催場の 札の 下向きの 印（線の 絵）が かなに 読めても 開催場
+    say "   ocr 900m: $(python3 -c "$D9PY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.277版：3けたの 距離（ダート900m）も 読む
     say "   legal: $(python3 -c "$LEGALPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.257版：サブスクの 所の 利用規約・プライバシーポリシー
     # 第4.172版：テンゲルBGM は なくした → 本物の WebKit で しかけ（window.TengelBgm）と 設定の 札が 入って いない・爆発の 動画の 形（H.264：第4.171版）を 読める
     say "   bgm: $(python3 -c '
