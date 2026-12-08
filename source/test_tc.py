@@ -1308,7 +1308,7 @@ try:
               f'ノーマルの 高い 方（1,600P）：プチュンは なし・ポイントが 出る ときの 音は デデーン（お世話で 300P が当たったときと 同じ 音）・ドーン！！も デカ的中の 音も 鳴らない（{[x for x in sx if not x.startswith("rt_tick")]}）・ポイントは 台帳へ（+{w2 - w1:,}P）')
         check(acs == 'running' and bd0 == [fld, None, 1] and bd1 == ['roulette', 'roulette', 1] and bd2 == ['roulette', 'roulette', 1] and bd3 == [fld, None, 1] and beds == [fld, 'roulette', fld] and all(k.split('|')[1] in ('null', 'roulette') for k in bl),
               f'ルーレットの BGM：フィールドの 音（{fld}）→ ルーレットの 間は ルーレットの BGM だけ（くり返す 音は {bd1[2]}つ＝重ねない）→ 終わるとフィールドの 音に 戻る（{beds}・くり返す 音 {bd0[2]} → {bd1[2]} → {bd3[2]}）')
-        #   幻の馬の 高い 方：プチュンで ルーレットの BGM を 止める（音なし）→ ドーン！！→ おわると フィールドの 音
+        #   幻の馬の 高い 方：第4.278版（まさちゃん 2026/12/09 00:23「幻の馬ルーレットのBGM消して！」）から ルーレットの 間は BGM なし（神様馬と 同じ）→ プチュン（音なしの まま）→ ドーン！！→ おわると フィールドの 音
         pg.evaluate(PC_WATCH); pg.evaluate(SES); w3 = pg.evaluate("() => TengelWallet.total()")
         pg.evaluate("() => { window.__opDone = false; TCApp._t.onPrize({ k: 'rt', tier: 'maboroshi', win: 1, id: 'tc-rt-test-168m' }).then(() => { window.__opDone = true; }); }")
         pg.wait_for_function("() => document.querySelector('#tcOv .tcfx.on')", timeout=20000); pg.wait_for_timeout(2500); bm1 = pg.evaluate(BD); ptm = pg.evaluate("() => window.__ptr.maboroshi"); Pm = rgeo['maboroshi']
@@ -1321,9 +1321,9 @@ try:
         pg.wait_for_function("() => window.__opDone", timeout=30000); pg.wait_for_timeout(2600)
         bm3 = pg.evaluate(BD); lgm = pg.evaluate("() => window.__pcLog.slice()"); sm_ = pg.evaluate(SES); blm = pg.evaluate("() => window.__bl.slice()"); w4 = pg.evaluate("() => TengelWallet.total()")
         im_ = lambda n: sm_.index(n) if n in sm_ else -1; holds = [k.split('|')[1] for k in blm]; holds = [v for i, v in enumerate(holds) if i == 0 or v != holds[i - 1]]
-        check(bm1 == ['roulette', 'roulette', 1] and bm2 == [None, '', 0] and bm3 == [fld, None, 1] and holds == ['roulette', '', 'null'] and 0 <= im_('rt_stop') < im_('sfx_sdp4×0.85') < im_('doon') and 'dedeen' not in sm_
+        check(bm1 == [None, 'none', 0] and bm2 == [None, '', 0] and bm3 == [fld, None, 1] and holds == ['none', '', 'null'] and 0 <= im_('rt_stop') < im_('sfx_sdp4×0.85') < im_('doon') and 'dedeen' not in sm_
               and [x['k'] for x in lgm if x['k'] in ('in', 'out')][:1] == ['in'] and w4 == w3 + 3200 and ptm is not None and abs(ptm[2] - Pm['w']) < 0.01 and abs(ptm[3] - Pm['h']) < 0.01,
-              f'幻の馬の 高い 方（3,200P）：プチュンで ルーレットの BGM を 止める（音なし）→ ドーン！！→ 終わるとフィールドの 音（{holds}）・プチュンと ドーン！！は 今までどおり・ピンは 元の 大きさ（{[round(v) for v in ptm[2:]] if ptm else None}）')
+              f'幻の馬の 高い 方（3,200P）：ルーレットの 間は BGM なし（第4.278版：くり返す 音 {bm1[2]}つ）→ プチュン（音なしの まま）→ ドーン！！→ 終わるとフィールドの 音（{holds}）・プチュンと ドーン！！は 今までどおり・ピンは 元の 大きさ（{[round(v) for v in ptm[2:]] if ptm else None}）')
         #   第4.171版（まさちゃん 2026/11/14 17:48「神様馬のルーレット中のBGMはなしで！」）：神様馬の ルーレットの 間は BGM なし（フィールドの 音も ルーレットの BGM も 鳴らさない）→ おわると フィールドの 音
         pg.evaluate("() => { window.__bl.length = 0; }"); pg.evaluate(SES); w5 = pg.evaluate("() => TengelWallet.total()")
         pg.evaluate("() => { window.__opDone = false; TCApp._t.onPrize({ k: 'rt', tier: 'kamisama', win: 0, id: 'tc-rt-test-171k' }).then(() => { window.__opDone = true; }); }")
@@ -1339,7 +1339,8 @@ try:
         check(bk1 == [None, 'none', 0] and bk2 == [None, 'none', 0] and bk3 == [fld, None, 1] and holdk == ['none', 'null'] and 'roulette' not in bedk and 'rt_lever' in sk_ and 'rt_stop' in sk_ and w6 == w5 + 3200,
               f'神様馬のルーレット：BGM なし（くり返す 音は {bk1[2]}つ：フィールドの 音も ルーレットの BGM も 鳴らさない・レバーや 止まる 音は 鳴る）→ 終わるとフィールドの 音に 戻る（{holdk}・{bedk}）・ポイントは 台帳へ（+{w6 - w5:,}P）')
         ta_ = open(os.path.join(W, 'tc', 'tc_app.js'), encoding='utf8').read()
-        check("SND.bgm(z.tier === 'kamisama' ? 'none' : 'roulette');" in ta_, 'ノーマル・幻の馬のルーレットは 今まで どおり ルーレットの BGM（上の 確かめ）・神様馬 だけ BGM なし')
+        check("SND.bgm(z.tier === 'kamisama' || z.tier === 'maboroshi' ? 'none' : 'roulette');" in ta_ and "SND.bgm(z.tier === 'kamisama' ? 'none' : 'roulette');" not in ta_,
+              'ノーマルの ルーレットは 今まで どおり ルーレットの BGM（上の 確かめ）・幻の馬（第4.278版）と 神様馬は BGM なし')
         pg.evaluate("() => { clearInterval(window.__blT); }")
         # 第4.233版（まさちゃん 11/27 22:48「アプリ開いてる状態で、一度下げて他のアプリ開くと音出なくなるからそれも改善して！」）：
         #   ① 出口が「interrupted」（iPhone で ほかの アプリの 音で とぎれた まま）の ときも unlock で 起こす（前は「suspended」の とき だけ）

@@ -228,13 +228,17 @@ const CBApp = (() => {
     .map(([id, name, dl]) => ({ id: id, name: name, b: `cb_bd_${id}.webp`, s: `cb_bd_${id}_s.webp`, cost: BOARD_COST, dl: !!dl }));
   const boardNow = () => (st && st.board ? BOARDS.find(d => d.id === st.board) || null : null);      // えらんだ プレイボード（null＝いつもの）
   const DZ_KINDS = ['k', 'm', '1', '2', '3', '4', '5', '6', '7'];
-  // えらんだ デザイン：side＝'op' は 相手の カード。友だちとの 対戦では 友だちが えらんだ デザイン（部屋の あいさつで 届いた match.opDz・ない 名前は いつもの：第4.183版）。
+  // えらんだ デザイン：side＝'op' は 相手の カード。友だちとの 対戦では 友だちが えらんだ おもて（部屋の あいさつで 届いた match.opDz・ない 名前は いつもの：第4.183版）。
   //   コンピュータとの 対戦は 相手の カードも 自分の デザイン（第4.183版 ①）
-  const selOf = side => { const o = side === 'op' && match && match.kind !== 'cpu' ? match.opDz || { b: '', f: {} } : null; return o ? { back: o.b || '', face: o.f || {} } : { back: st ? st.back : '', face: st ? st.face : {} }; };
-  const backNow = side => { const id = selOf(side).back; return id ? BACKS.find(b => b.id === id) || null : null; };
+  //   第4.278版（まさちゃん 2026/12/09 00:31「通信バトルや友達バトルの時に…背面やテーブルは自分がカスタムで選んでいるやつが表示されるようにしてね！
+  //     カードデザインだけ、それぞれのカスタムで取り付けている物が表示されるようにして！」）：うら（背面）は どの 対戦でも 自分が えらんだ うら
+  //     （友達バトル・通信対戦の 相手の 手札・ふせた カード・めくる 前も）。相手が えらんだ デザインを 使うのは おもて だけ（届いた dz の b〈うら〉は 使わない）。ボードは 前から 自分の もの
+  const selOf = side => { const o = side === 'op' && match && match.kind !== 'cpu' ? match.opDz || { b: '', f: {} } : null; return o ? { face: o.f || {} } : { face: st ? st.face : {} }; };
+  const backNow = () => { const id = st ? st.back : ''; return id ? BACKS.find(b => b.id === id) || null : null; };
   const faceNow = (k, side) => { const id = selOf(side).face[k]; return id ? FACES.find(f => f.id === id && f.k === k) || null : null; };
   // カードの 絵：k＝種類（null＝うら）・big＝大きい 絵・side＝だれの カード（'my'〈なし〉／'op'）。えらんだ デザインが あれば その 絵（第4.182版・第4.183版）
-  const pic = (k, big, side) => { const d = k == null ? backNow(side) : faceNow(k, side); return d ? d[big ? 'c' : 's'] : 'cb_' + (big ? 'c' : 's') + (k == null ? 'b' : k) + '.webp'; };
+  //   うらは いつも 自分の うら（第4.278版）・おもては side の 人の デザイン
+  const pic = (k, big, side) => { const d = k == null ? backNow() : faceNow(k, side); return d ? d[big ? 'c' : 's'] : 'cb_' + (big ? 'c' : 's') + (k == null ? 'b' : k) + '.webp'; };
   const deckPic = () => { const b = backNow(); return b ? b.d : 'cb_deck.webp'; };      // 山札の 絵（自分が えらんだ うら：友だちとの 対戦でも 自分の 画面の 山札は 自分の うら）
   const power = R.power;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -537,6 +541,34 @@ const CBApp = (() => {
     bgmSync();
   }
   try { if (window.TengelAudioWake) window.TengelAudioWake.watch(() => snd.ac, () => !!ov && ov.classList.contains('on'), sndRebuild, 'cb'); } catch (e) { /* なし */ }
+
+  // 第4.278版（まさちゃん 2026/12/09 00:33「テンゲルカードのレア以上は、カードにレアカードの光、光沢をつけて！」・00:38「レアカードの見た目はデモで見れるように出せる？」）：
+  //   レア・超レアの おもての 絵に 光沢（数秒ごとに 光が ななめに 流れる ＋ うすい 虹の 光沢）。レア＝白い 光（4.2秒ごと）・超レア＝金の 光 ＋ ゆっくり 動く 虹（3.6秒ごと）
+  //   どこに 出ても 同じ：手札・場・効果の 窓・捨て札の 一覧（.cbc）・捨て札の 山（.cbdis .pl）・大きく 見る（.cbmod .big）・効果の 札（.cbuse .cd）・めくる とき（.cbflip）・
+  //   カードパック（.pkc）・デザインカスタムと 出る カードの 一覧（.dzt：持って いる もの だけ）。飛んで いく とちゅうの 絵（.cbfl）と パックの 記録の 小さい 絵には つけない
+  //   見分けは おもての 絵の ファイルの 名前（FACES の r から css の セレクタを 作る：自分の カードでも 相手の カードでも 同じ）。光は 絵の 上に かさねる だけ（タップは 下へ とおす）
+  //   iPhone の「視差効果を減らす」の ときは 光は 流さない（光沢 だけ）。:has() を 使う 決まりと 使わない 決まりは 分ける（:has() が 読めない 時に ほかの 決まりまで 消えない）
+  const SHI = r => FACES.filter(f => f.r === r).map(f => `img[src="${f.s}"],img[src="${f.c}"]`).join(',');
+  const SHH = L => [`#cbOv .cbc:has(> :is(${L}))::before`, `#cbOv .cbdis .pl:has(> :is(${L}))::after`, `#cbOv .cbmod .big:has(> :is(${L}))::after`, `#cbOv .cbuse .cd:not(.two):has(> :is(${L}))::after`, `#cbOv .cbflip .in:has(> img.fc:is(${L}))::after`].join(',');
+  const SHC = r => `#cbOv .pkc.r-${r} .in::after,#cbOv .dzt.r-${r}:not(.lk)::after`;
+  const SH_BASE = 'content:"";position:absolute;inset:0;border-radius:6.5% / 4.3%;pointer-events:none;background-repeat:no-repeat;opacity:.9;';
+  const SH_R = 'background-image:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.4) 48%,rgba(255,255,255,.78) 50%,rgba(210,236,255,.42) 52%,rgba(255,255,255,0) 58%),'
+    + 'linear-gradient(160deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.06) 24%,rgba(255,255,255,0) 40%),'
+    + 'linear-gradient(125deg,rgba(150,210,255,.15) 0%,rgba(255,255,255,0) 24%,rgba(255,185,240,.12) 48%,rgba(255,255,255,0) 70%,rgba(165,255,220,.13) 100%);'
+    + 'background-size:340% 100%,100% 100%,100% 100%;background-position:100% 0,0 0,0 0;animation:cbshr 4.2s linear infinite';
+  const SH_S = 'background-image:linear-gradient(112deg,rgba(255,238,190,0) 40%,rgba(255,226,150,.5) 47%,rgba(255,255,245,.9) 50%,rgba(255,214,120,.5) 53%,rgba(255,238,190,0) 60%),'
+    + 'linear-gradient(160deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.07) 24%,rgba(255,255,255,0) 42%),'
+    + 'linear-gradient(120deg,rgba(255,110,190,.17),rgba(255,214,110,.15),rgba(130,255,200,.15),rgba(110,180,255,.17),rgba(210,130,255,.15),rgba(255,110,190,.17));'
+    + 'background-size:300% 100%,100% 100%,300% 300%;background-position:100% 0,0 0,0% 50%;animation:cbshs 3.6s linear infinite';
+  const SH_STILL = '{animation:none;background-position:0% 0,0 0,0 0}';
+  const SH_CSS = [[SHH(SHI('r')), SH_BASE + SH_R], [SHC('r'), SH_BASE + SH_R], [SHH(SHI('sr')), SH_BASE + SH_S], [SHC('sr'), SH_BASE + SH_S]].map(([q, d]) => `${q}{${d}}`).join('\n')
+    + '\n#cbOv .cbmod .big{position:relative}'
+    + '\n#cbOv .cbflip .in::after,#cbOv .pkc .in::after{transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}'
+    + '\n#cbOv .dzt.r-r:not(.lk)::after,#cbOv .dzt.r-sr:not(.lk)::after{inset:auto;top:6px;left:50%;width:min(calc(100% - 8px),100px);aspect-ratio:2/3;transform:translateX(-50%)}'
+    + '\n@keyframes cbshr{0%{background-position:100% 0,0 0,0 0}28%{background-position:0% 0,0 0,0 0}100%{background-position:0% 0,0 0,0 0}}'
+    + '\n@keyframes cbshs{0%{background-position:100% 0,0 0,0% 50%}30%{background-position:0% 0,0 0,30% 50%}50%{background-position:0% 0,0 0,50% 50%}100%{background-position:0% 0,0 0,0% 50%}}'
+    + `\n@media (prefers-reduced-motion: reduce){${SHH(SHI('r'))},${SHH(SHI('sr'))}${SH_STILL}}`
+    + `\n@media (prefers-reduced-motion: reduce){${SHC('r')},${SHC('sr')}${SH_STILL}}`;
 
   // ---------- 画面 ----------
   const css = `
@@ -1273,6 +1305,7 @@ const CBApp = (() => {
 @media (max-height:720px){#cbOv .cbmenu .lg{width:min(44vw,168px)}#cbOv .cbmenu{gap:8px}}
 @media (max-height:760px){#cbOv .cbmenu .lg{width:min(36vw,132px)}#cbOv .cbmenu{gap:6px}#cbOv .cbmenu .btns{gap:8px}#cbOv .cbmenu .rec{margin:0}}      /* 第4.196版：決戦調査のボタンがふえたぶん */
 @media (prefers-reduced-motion: reduce){#cbOv .cbglow.on{animation:none}#cbOv .cbhand .cbc.new{animation:none}#cbOv .cbflip .in{transition:none}#cbOv .cbend .gift .cbmsn,#cbOv .cbend .gift .cbsbn,#cbOv .qvic .gift .cbmsn{animation:none}#cbOv .cbfire{animation:none;opacity:.88}#cbOv .cbuse,#cbOv .cbuse.on{transform:translate(-50%,-50%);transition:opacity .22s}}
+${SH_CSS}
 `;
   let ov = null, built = false, scr = {}, flyEl = null, modEl = null, toastEl = null, banEl = null, useEl = null;
   const $ = (s, r) => (r || ov).querySelector(s);
@@ -1510,7 +1543,7 @@ const CBApp = (() => {
       + `<li>くじの1枚：<b>レア4パックに1枚</b>・<b>超レア約14パックに1枚</b>（どちらも神様馬・幻の馬を含む）・<b>神様馬／幻の馬のレア20パックに1枚</b>・<b>神様馬／幻の馬の超レア100パックに1枚</b>（どれも平均。詳しい確率はカードパックの「出る確率」）</li>`
       + '<li>新しいカードは持っているカードに入るよ（同じカードが出ても、数は増えないよ）。開けたパックは「パックの記録」でもう 1回見られるよ</li>'
       + `<li>カードの裏 <b>${BACK_COST}枚</b>・プレイボード <b>${BOARD_COST}枚</b>はバトルコインで1つずつ解放できるよ。いつものデザインは初めから使えるよ</li>`
-      + '<li>コンピュータと対戦するときは、コンピュータのカード（裏・表）もあなたが選んだデザインになるよ</li><li>友達と対戦するときは、<b>あなたのカードはあなたのデザイン</b>・<b>友達のカードは友達が選んだデザイン</b>で出るよ（山札はあなたの裏）</li><li>プレイボードは、あなたの画面に出るよ（友達と対戦するときも、あなたの画面はあなたが選んだボード）</li></ul></details>'
+      + '<li>コンピュータと対戦するときは、コンピュータのカード（裏・表）もあなたが選んだデザインになるよ</li><li>友達バトル・通信対戦では、<b>カードの表</b>は、それぞれが選んだデザインで出るよ（あなたのカードはあなたのデザイン・相手のカードは相手のデザイン）。<b>カードの裏</b>は、相手のカードもあなたが選んだ裏になるよ</li><li>プレイボードは、あなたの画面に出るよ（友達バトル・通信対戦でも、あなたの画面はあなたが選んだボード）</li></ul></details>'
       + `<details class="hdt"><summary>⚔️ 決戦調査</summary><ul><li>メニューの「<b>決戦調査</b>」：<b>エリア 1〜${QN}</b>の敵と戦うクエストだよ。マップのエリアをタップ →「決戦調査に行く」</li>`
       + '<li>フィールドで敵が出たら、タップでカードバトル。<b>いつものルール</b>で戦うよ（上の敵HPゲージが、勝つたびに減る）</li>'
       + `<li>敵ごとに決まった<b>連勝</b>で討伐！バトルコインがもらえるよ：${QUEST.map(q => `Lv${q.lv} ${q.w}連勝 <b>${q.c}枚</b>`).join('・')}</li>`
@@ -1574,12 +1607,12 @@ const CBApp = (() => {
       ? pkTab()
       : dzTab === 'd'
       ? `<h4>プレイボード<small>1つ ${COINI}${BOARD_COST}枚</small></h4><div class="tiles d">${bdTile(null)}${BOARDS.map(bdTile).join('')}</div>`
-        + '<p class="dzn">選んだプレイボードは、あなたの画面の対戦で出るよ。友達と対戦するときも、あなたの画面はあなたのボード（友達の画面は友達が選んだボード）</p>'
+        + '<p class="dzn">選んだプレイボードは、あなたの画面の対戦で出るよ。友達バトル・通信対戦でも、あなたの画面はあなたのボード（相手の画面は相手が選んだボード）</p>'
       : dzTab === 'b'
       ? `<h4>カードの裏<small>1つ ${COINI}${BACK_COST}枚</small></h4><div class="tiles b">${dzTile(null, null)}${BACKS.map(d => dzTile(null, d)).join('')}</div>`
-        + '<p class="dzn">選んだ裏は、あなたの画面の山札・あなたの伏せたカードに出るよ。コンピュータの手札もこの裏。友達と対戦するときは、友達のカードは友達が選んだ裏になるよ</p>'
+        + '<p class="dzn">選んだ裏は、あなたの画面の山札・伏せたカード・相手の手札に出るよ。コンピュータとの対戦も、友達バトル・通信対戦も、相手のカードの裏はこの裏になるよ</p>'
       : DZ_KINDS.map(k => { const fs = FACES.filter(f => f.k === k); return `<h4>${esc(dzLabel(k))}<small>持っている ${fs.filter(f => dzOwn(f)).length}／${fs.length}</small></h4><div class="tiles">${dzTile(k, null)}${fs.map(f => dzTile(k, f)).join('')}</div>`; }).join('')
-        + '<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア）。選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達と対戦するときは、友達のカードは友達が選んだデザインになるよ</p>';
+        + '<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア）。選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達バトル・通信対戦では、相手のカードは相手が選んだデザインになるよ</p>';
     scr.dz.innerHTML = '<div class="hd"><button type="button" class="cbb dk sm" data-cb="dzx">← 戻る</button><b>デザインカスタム</b></div>'
       + `<p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span></p>`
       + '<div class="tabs" role="tablist">' + [['p', 'カードパック'], ['f', '表'], ['b', '裏'], ['d', 'ボード']].map(([t, l]) => `<button type="button" role="tab" data-cb="dztab" data-t="${t}" class="${dzTab === t ? 'on' : ''}" aria-selected="${dzTab === t}">${l}</button>`).join('') + '</div>'

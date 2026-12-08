@@ -324,7 +324,7 @@ try:
                 '終わったターンの捨て札', '効果で捨てたカード', '【3枚】と【4枚】は1ターンにどちらか1つ', 'セットしたカードは裏（4の効果で見せるか、オープンするまで）', '相手の手札はいつも本当の手札のまま見えるよ（見たカードを相手がセットしたら、そのカードは相手の手札から消える）',
                 '効果を使うと、ボードの真ん中に誰が・どの効果を・何をするかの札が出るよ（タップするとすぐ次へ）', '残りのターンの数より少なくならないとき', '最後のターンは、手札が1枚あれば使える', '4：見せて強制交換', 'コンピュータに勝つとバトルコイン', 'コンピュータに3連勝ごとに調査隊切符 1枚・5連勝ごとに調査隊切符 2枚（15連勝など、両方のときは両方。調査隊切符は15枚まで）',
                 '部屋番号（4桁）', '近くにいる友達', 'もう見たカードだけのときは使えないよ', 'まだ見ていないカードがあるとき', 'メニューの「デザインカスタム」で、カードの表・裏とプレイボードのデザインを変えられるよ', 'コンピュータと対戦するときは、コンピュータのカード（裏・表）もあなたが選んだデザインになるよ',
-                '友達と対戦するときは、あなたのカードはあなたのデザイン・友達のカードは友達が選んだデザインで出るよ（山札はあなたの裏）', 'メニューの「ミッション」：コンピュータに連続勝利・友達バトルで連続勝利・決戦調査（決戦宝石を残して連続勝利）でバトルコインがもらえるよ', '決戦調査（1つの調査で数える・宝石を ○個以上残せば達成）：宝石 3個残し 3連勝 30枚・5連勝 60枚・6連勝 90枚／宝石 4個残し 3連勝 50枚・5連勝 100枚・6連勝 150枚／宝石 5個残し 3連勝 90枚・5連勝 180枚・6連勝 270枚',
+                '友達バトル・通信対戦では、カードの表は、それぞれが選んだデザインで出るよ（あなたのカードはあなたのデザイン・相手のカードは相手のデザイン）。カードの裏は、相手のカードもあなたが選んだ裏になるよ', 'メニューの「ミッション」：コンピュータに連続勝利・友達バトルで連続勝利・決戦調査（決戦宝石を残して連続勝利）でバトルコインがもらえるよ', '決戦調査（1つの調査で数える・宝石を ○個以上残せば達成）：宝石 3個残し 3連勝 30枚・5連勝 60枚・6連勝 90枚／宝石 4個残し 3連勝 50枚・5連勝 100枚・6連勝 150枚／宝石 5個残し 3連勝 90枚・5連勝 180枚・6連勝 270枚',
                 'コンピュータ：3連勝 30枚・5連勝 60枚・6連勝 90枚・7連勝 120枚・8連勝 150枚・9連勝 200枚・10連勝 300枚', '友達バトル：3連勝 20枚・5連勝 40枚・6連勝 60枚・7連勝 80枚・8連勝 100枚・9連勝 120枚・10連勝 140枚', '毎月1日にリセット（達成も連勝も0に戻る）',
                 'コンピュータ・友達バトル・決戦調査は別に数えるよ（決戦調査の勝ち負けはいつものミッションに数えない）', 'カードの表はカードパックで集めるよ：1パックバトルコイン 112枚・5枚入り（ノーマル 4枚 ＋ くじの1枚）', 'くじの1枚：レア4パックに1枚・超レア約14パックに1枚（どちらも神様馬・幻の馬を含む）・神様馬／幻の馬のレア20パックに1枚・神様馬／幻の馬の超レア100パックに1枚（どれも平均。詳しい確率はカードパックの「出る確率」）',
                 '新しいカードは持っているカードに入るよ（同じカードが出ても、数は増えないよ）。開けたパックは「パックの記録」でもう 1回見られるよ', 'カードの裏 300枚・プレイボード 300枚はバトルコインで1つずつ解放できるよ。いつものデザインは初めから使えるよ', '音（設定）', 'BGM・効果音をオン／オフ',
@@ -2153,7 +2153,7 @@ try:
         check(i0['deck'] == 'cb_bk_sky_d.webp' and i0['op'] == ['cb_bk_sky_s.webp'] and 'k=cb_fc_ka_s.webp' in i0['my'] and any(x.startswith('勝ち！') and x.endswith('|cb_bk_sky_c.webp,cb_fc_ka_c.webp,cb_bk_sky_c.webp,cb_fc_6a_c.webp') for x in o0),
               f'① コンピュータとの対戦：相手（コンピュータ）の手札・伏せたカードも自分が選んだうら『天馬の光』・めくった 6も自分のデザイン『赤の書庫』（{i0["op"]}・{o0[-1] if o0 else None}）')
         pg.evaluate("() => CBApp._t.menu()"); pg.wait_for_timeout(100)
-        # ② 友だち：自分の カード＝自分の デザイン・友だちの カード＝友だちの デザイン（ホスト：うら 天馬の光・神様馬 朱の鳥居／ゲスト：うら 星座の馬・幻の馬 紅い雷・3 星の遺跡）
+        # ② 友だち：自分の カード＝自分の デザイン・友だちの カードの おもて＝友だちの デザイン・うらは 第4.278版から どちらも 自分の うら（ホスト：うら 天馬の光・神様馬 朱の鳥居／ゲスト：うら 星座の馬・幻の馬 紅い雷・3 星の遺跡）
         gp.evaluate("() => { const T = CBApp._t; T.state.backs = ['star']; T.state.faces = ['mb', '3b']; T.state.back = 'star'; T.state.face = { m: 'mb', '3': '3b' }; T.state.coin = 0; T.state.ms = { m: T.msKey(), cpu: 0, fr: 0, got: { cpu: [], fr: [] }, live: '' }; T.menu(); }")
         gp.evaluate(OPN)
         pg.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.state.ms = { m: T.msKey(), cpu: 0, fr: 2, got: { cpu: [], fr: [] }, live: '' }; CBApp._opt = { hands: [['k', '1', '2', '6', '7'], ['m', '3', '4', '5', '7']], turns: 3 }; CBApp._think = null; }")
@@ -2170,16 +2170,16 @@ try:
         hi, gi = pg.evaluate(IMS), gp.evaluate(IMS)
         hz, gz = pg.evaluate("() => CBApp._t.match.opDz"), gp.evaluate("() => CBApp._t.match.opDz")
         check(hz == {'b': 'star', 'f': {'3': '3b', 'm': 'mb'}} and gz == {'b': 'sky', 'f': {'6': '6a', 'k': 'ka'}}, f'部屋に入ったとき、おたがいの選んだデザインが届く（ホスト ← {hz}・ゲスト ← {gz}）')
-        check(hi['deck'] == 'cb_bk_sky_d.webp' and hi['op'] == ['cb_bk_star_s.webp'] and 'k=cb_fc_ka_s.webp' in hi['my'] and '6=cb_fc_6a_s.webp' in hi['my'] and '1=cb_s1.webp' in hi['my']
-              and gi['deck'] == 'cb_bk_star_d.webp' and gi['op'] == ['cb_bk_sky_s.webp'] and 'm=cb_fc_mb_s.webp' in gi['my'] and '3=cb_fc_3b_s.webp' in gi['my'] and '4=cb_s4.webp' in gi['my'],
-              f'② 友達との対戦：自分の手札・山札は自分のデザイン・友達の手札は友達が選んだうら（ホスト：相手 {hi["op"]}・ゲスト：相手 {gi["op"]}）')
+        check(hi['deck'] == 'cb_bk_sky_d.webp' and hi['op'] == ['cb_bk_sky_s.webp'] and 'k=cb_fc_ka_s.webp' in hi['my'] and '6=cb_fc_6a_s.webp' in hi['my'] and '1=cb_s1.webp' in hi['my']
+              and gi['deck'] == 'cb_bk_star_d.webp' and gi['op'] == ['cb_bk_star_s.webp'] and 'm=cb_fc_mb_s.webp' in gi['my'] and '3=cb_fc_3b_s.webp' in gi['my'] and '4=cb_s4.webp' in gi['my'],
+              f'② 友達との対戦：自分の手札・山札は自分のデザイン・友達の手札も自分が選んだうら（第4.278版：うらは いつも 自分の うら）（ホスト：相手 {hi["op"]}・ゲスト：相手 {gi["op"]}）')
         shot(pg, 'cb_room_dz_host'); shot(gp, 'cb_room_dz_guest')
         ckey(gp, 'm'); idle(pg)
         hs1 = pg.evaluate(IMS)['os']
         ckey(pg, 'k'); idle(gp); idle(pg); pg.wait_for_timeout(150)
         ho, go = pg.evaluate("() => window.__op.slice()"), gp.evaluate("() => window.__op.slice()")
-        check(hs1 == 'cb_bk_star_s.webp' and any(x.endswith('|cb_bk_sky_c.webp,cb_fc_ka_c.webp,cb_bk_star_c.webp,cb_fc_mb_c.webp') for x in ho) and any(x.endswith('|cb_bk_star_c.webp,cb_fc_mb_c.webp,cb_bk_sky_c.webp,cb_fc_ka_c.webp') for x in go),
-              f'友達が伏せたカードは友達の裏・めくると：自分の神様馬『朱の鳥居』／友達の幻の馬『紅い雷』（ゲストの画面はその反対）（{ho[-1] if ho else None}）')
+        check(hs1 == 'cb_bk_sky_s.webp' and any(x.endswith('|cb_bk_sky_c.webp,cb_fc_ka_c.webp,cb_bk_sky_c.webp,cb_fc_mb_c.webp') for x in ho) and any(x.endswith('|cb_bk_star_c.webp,cb_fc_mb_c.webp,cb_bk_star_c.webp,cb_fc_ka_c.webp') for x in go),
+              f'友達が伏せたカードも自分の裏（第4.278版）・めくると：自分の神様馬『朱の鳥居』／友達の幻の馬『紅い雷』＝おもては それぞれの デザイン（ゲストの画面はその反対）（{ho[-1] if ho else None}）')
         ckey(gp, '3'); idle(pg); ckey(pg, '1'); idle(gp); idle(pg)
         pg.locator('#cbOv [data-cb=discard]').click(); pg.wait_for_timeout(100)
         hd = pg.evaluate("() => [...document.querySelectorAll('#cbOv .cbmod .cbdl .row[data-dt]')].map(r => r.querySelector('b').textContent + '|' + [...r.querySelectorAll('.pr')].map(p => p.querySelector('span').textContent + '=' + [...p.querySelectorAll('img')].map(i => i.getAttribute('src')).join(',')).join('|'))")
