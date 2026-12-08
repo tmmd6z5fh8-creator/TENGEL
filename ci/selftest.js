@@ -775,6 +775,19 @@
       return { venue: d.venue, r: d.r, date: d.date, dist: d.dist, n: d.n, baba: d.baba, start: d.start, rname: d.rname || null, timeout: !!d._timeout, ms: ms,
                raw: (raw && raw.lines || []).filter(function (l) { return l.y < 0.2; }).map(at).slice(0, 20) };
     });
+    // 第4.277版（まさちゃん 12/08 18:20「レース読み込みで900m代の場合、mを読み込めないことがある 原因を明確にして改善して！」）：
+    //   距離の 数が 4けた だけ だった（3けたの 800〜999m は 読めなかった）→ 架空の 画面（testdata/ocr/make_mock.py の q_spat_900：ダート900m）を 本物の Vision で 読む →
+    //   開催場 川崎・2R・900m・ダ・12頭・良。raw＝見出しの あたり（上から 0.1〜0.3）で 本物の Vision が 読んだ 字（「900m」を どう 読むか 見る）
+    await step(R, 'ocr900', async function () {
+      var S = await window.claude.use('sample'), at = function (l) { return [l.text, Math.round(l.x * 1000) / 1000, Math.round(l.y * 1000) / 1000]; };
+      var res = await fetch('__selftest/q_spat_900.jpg', { cache: 'no-store' }); if (!res.ok) return { skipped: 'q_spat_900 (' + res.status + ')' };
+      var f = new File([await res.blob()], 'q_spat_900.jpg', { type: 'image/jpeg' });
+      var b64 = await new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); });
+      var t0 = Date.now(), d = await Promise.race([S.json('', { images: [f] }), sleep(120000).then(function () { return { _timeout: true }; })]), ms = Date.now() - t0;
+      var raw = await TengelNative.readText(b64);
+      return { venue: d.venue, r: d.r, date: d.date, dist: d.dist, surface: d.surface, n: d.n, baba: d.baba, start: d.start, timeout: !!d._timeout, ms: ms,
+               raw: (raw && raw.lines || []).filter(function (l) { return l.y > 0.08 && l.y < 0.3 && /\d/.test(l.text); }).map(at).slice(0, 16) };
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     await step(R, 'bgm', async function () {
