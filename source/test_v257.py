@@ -203,7 +203,7 @@ try:
             check(ph == 'clean' and ok7 and kept and i7['poops'] == 4 and i7['sw'] == 4, f'うんち 3つを はいている 途中に 4つ目 → 3つは 消えない（はいている うんちは 数えない）・4つとも この 回の 山（{i7}）')
             for k in range(4): pg.evaluate(SWEEP, k)
             pg.wait_for_timeout(200); i8 = pg.evaluate(INFO)
-            check(i8['phase'] in ('cleanwait', 'cleandone') and i8['poops'] == 0, f'4つとも 片付く（{i8}）')
+            check(i8['phase'] in ('cleanwait', 'cleandone', 'after') and i8['poops'] == 0, f'4つとも 片付く（{i8}）')      # 第4.278版：おそい ときは 0.2秒の 間に おしまい（after）まで 進む（GitHub では なく この 箱の 1回）
             pg.wait_for_function("() => TCCare.S.phase === 'idle' && !TCCare.S.mode", timeout=30000)
             check(not errs, f'エラー なし {errs[:3]}')
         ctx.close(); b.close()
