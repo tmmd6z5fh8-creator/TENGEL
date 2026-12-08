@@ -4743,8 +4743,8 @@
     → 900m・820m など 3けたの 距離（800〜999m）は 一度も 読めず、距離が 空の まま（コースの ダ／芝も 空）。前の 版の 読み方で 架空の 画面（ダート900m）を 読むと 距離が 空に なる ことを test_v277 で たしかめた
   - **直し**（`ocr_local.js`）：3けたも 読む（800〜4000m の 間 だけ：前と 同じ）・前に 数字・「,」・「.」が ある 時は 読まない（大きな 数の 一部・「1,400m」の「400m」を 距離に しない）・
     「ダート」の のばす 音や「ト」が「一」「-」「卜」に 読めても コースは ダ（馬場の 読み方と 同じ）・「m」が「rn」に 読めても 距離。iOS 16.3 までの Safari が 読めない 後ろ読みは 使わない
-  - **GitHub の Mac**：架空の 画面 `q_spat_900`（`testdata/ocr/make_mock.py`：南関東の 公式アプリの 人気順の 形・川崎 2R・ダート900m・12頭・良。レース名と 馬の 名前は 架空）を
-    本物の Vision で 読む（`ios/ci/selftest.js` の ocr900・`ios/ci/run.sh` の「ocr 900m」）
+  - **本物の 読み取りの ためし**：架空の 画面 `q_spat_900`（`testdata/ocr/make_mock.py`：南関東の 公式アプリの 人気順の 形・川崎 2R・ダート900m・12頭・良。レース名と 馬の 名前は 架空）を
+    GitHub の Mac の 本物の Vision で 読む（`ios/ci/selftest.js` の ocr900・`ios/ci/run.sh` の「ocr 900m」）
   - 変えた ファイル：`ocr_local.js`・`ios/ci/selftest.js`・`ios/ci/run.sh`・`testdata/ocr/make_mock.py`・`testdata/ocr/q_spat_900.jpg`〈新〉・`testdata/ocr/q_spat_900.json`〈新〉・`ios/ci/ocr/q_spat_900.jpg`〈新〉・
     テスト：`test_v277.py`〈新〉・`test_ocr_local.js`（第4.277版：3けたの 距離 20こ・距離に しない 9こ・架空の 画面）
   - **版の 流れ**：（あとで 書く）
