@@ -1308,11 +1308,15 @@ const CBApp = (() => {
   const DZ_KINDS = ['k', 'm', '1', '2', '3', '4', '5', '6', '7'];
   
   
-  const selOf = side => { const o = side === 'op' && match && match.kind !== 'cpu' ? match.opDz || { b: '', f: {} } : null; return o ? { back: o.b || '', face: o.f || {} } : { back: st ? st.back : '', face: st ? st.face : {} }; };
-  const backNow = side => { const id = selOf(side).back; return id ? BACKS.find(b => b.id === id) || null : null; };
+  
+  
+  
+  const selOf = side => { const o = side === 'op' && match && match.kind !== 'cpu' ? match.opDz || { b: '', f: {} } : null; return o ? { face: o.f || {} } : { face: st ? st.face : {} }; };
+  const backNow = () => { const id = st ? st.back : ''; return id ? BACKS.find(b => b.id === id) || null : null; };
   const faceNow = (k, side) => { const id = selOf(side).face[k]; return id ? FACES.find(f => f.id === id && f.k === k) || null : null; };
   
-  const pic = (k, big, side) => { const d = k == null ? backNow(side) : faceNow(k, side); return d ? d[big ? 'c' : 's'] : 'cb_' + (big ? 'c' : 's') + (k == null ? 'b' : k) + '.webp'; };
+  
+  const pic = (k, big, side) => { const d = k == null ? backNow() : faceNow(k, side); return d ? d[big ? 'c' : 's'] : 'cb_' + (big ? 'c' : 's') + (k == null ? 'b' : k) + '.webp'; };
   const deckPic = () => { const b = backNow(); return b ? b.d : 'cb_deck.webp'; };      
   const power = R.power;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1615,6 +1619,34 @@ const CBApp = (() => {
     bgmSync();
   }
   try { if (window.TengelAudioWake) window.TengelAudioWake.watch(() => snd.ac, () => !!ov && ov.classList.contains('on'), sndRebuild, 'cb'); } catch (e) {   }
+
+  
+  
+  
+  
+  
+  
+  const SHI = r => FACES.filter(f => f.r === r).map(f => `img[src="${f.s}"],img[src="${f.c}"]`).join(',');
+  const SHH = L => [`#cbOv .cbc:has(> :is(${L}))::before`, `#cbOv .cbdis .pl:has(> :is(${L}))::after`, `#cbOv .cbmod .big:has(> :is(${L}))::after`, `#cbOv .cbuse .cd:not(.two):has(> :is(${L}))::after`, `#cbOv .cbflip .in:has(> img.fc:is(${L}))::after`].join(',');
+  const SHC = r => `#cbOv .pkc.r-${r} .in::after,#cbOv .dzt.r-${r}:not(.lk)::after`;
+  const SH_BASE = 'content:"";position:absolute;inset:0;border-radius:6.5% / 4.3%;pointer-events:none;background-repeat:no-repeat;opacity:.9;';
+  const SH_R = 'background-image:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.4) 48%,rgba(255,255,255,.78) 50%,rgba(210,236,255,.42) 52%,rgba(255,255,255,0) 58%),'
+    + 'linear-gradient(160deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.06) 24%,rgba(255,255,255,0) 40%),'
+    + 'linear-gradient(125deg,rgba(150,210,255,.15) 0%,rgba(255,255,255,0) 24%,rgba(255,185,240,.12) 48%,rgba(255,255,255,0) 70%,rgba(165,255,220,.13) 100%);'
+    + 'background-size:340% 100%,100% 100%,100% 100%;background-position:100% 0,0 0,0 0;animation:cbshr 4.2s linear infinite';
+  const SH_S = 'background-image:linear-gradient(112deg,rgba(255,238,190,0) 40%,rgba(255,226,150,.5) 47%,rgba(255,255,245,.9) 50%,rgba(255,214,120,.5) 53%,rgba(255,238,190,0) 60%),'
+    + 'linear-gradient(160deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.07) 24%,rgba(255,255,255,0) 42%),'
+    + 'linear-gradient(120deg,rgba(255,110,190,.17),rgba(255,214,110,.15),rgba(130,255,200,.15),rgba(110,180,255,.17),rgba(210,130,255,.15),rgba(255,110,190,.17));'
+    + 'background-size:300% 100%,100% 100%,300% 300%;background-position:100% 0,0 0,0% 50%;animation:cbshs 3.6s linear infinite';
+  const SH_STILL = '{animation:none;background-position:0% 0,0 0,0 0}';
+  const SH_CSS = [[SHH(SHI('r')), SH_BASE + SH_R], [SHC('r'), SH_BASE + SH_R], [SHH(SHI('sr')), SH_BASE + SH_S], [SHC('sr'), SH_BASE + SH_S]].map(([q, d]) => `${q}{${d}}`).join('\n')
+    + '\n#cbOv .cbmod .big{position:relative}'
+    + '\n#cbOv .cbflip .in::after,#cbOv .pkc .in::after{transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}'
+    + '\n#cbOv .dzt.r-r:not(.lk)::after,#cbOv .dzt.r-sr:not(.lk)::after{inset:auto;top:6px;left:50%;width:min(calc(100% - 8px),100px);aspect-ratio:2/3;transform:translateX(-50%)}'
+    + '\n@keyframes cbshr{0%{background-position:100% 0,0 0,0 0}28%{background-position:0% 0,0 0,0 0}100%{background-position:0% 0,0 0,0 0}}'
+    + '\n@keyframes cbshs{0%{background-position:100% 0,0 0,0% 50%}30%{background-position:0% 0,0 0,30% 50%}50%{background-position:0% 0,0 0,50% 50%}100%{background-position:0% 0,0 0,0% 50%}}'
+    + `\n@media (prefers-reduced-motion: reduce){${SHH(SHI('r'))},${SHH(SHI('sr'))}${SH_STILL}}`
+    + `\n@media (prefers-reduced-motion: reduce){${SHC('r')},${SHC('sr')}${SH_STILL}}`;
 
   
   const css = `
@@ -2351,6 +2383,7 @@ const CBApp = (() => {
 @media (max-height:720px){#cbOv .cbmenu .lg{width:min(44vw,168px)}#cbOv .cbmenu{gap:8px}}
 @media (max-height:760px){#cbOv .cbmenu .lg{width:min(36vw,132px)}#cbOv .cbmenu{gap:6px}#cbOv .cbmenu .btns{gap:8px}#cbOv .cbmenu .rec{margin:0}}      /* 第4.196版：決戦調査のボタンがふえたぶん */
 @media (prefers-reduced-motion: reduce){#cbOv .cbglow.on{animation:none}#cbOv .cbhand .cbc.new{animation:none}#cbOv .cbflip .in{transition:none}#cbOv .cbend .gift .cbmsn,#cbOv .cbend .gift .cbsbn,#cbOv .qvic .gift .cbmsn{animation:none}#cbOv .cbfire{animation:none;opacity:.88}#cbOv .cbuse,#cbOv .cbuse.on{transform:translate(-50%,-50%);transition:opacity .22s}}
+${SH_CSS}
 `;
   let ov = null, built = false, scr = {}, flyEl = null, modEl = null, toastEl = null, banEl = null, useEl = null;
   const $ = (s, r) => (r || ov).querySelector(s);
@@ -2588,7 +2621,7 @@ const CBApp = (() => {
       + `<li>くじの1枚：<b>レア4パックに1枚</b>・<b>超レア約14パックに1枚</b>（どちらも神様馬・幻の馬を含む）・<b>神様馬／幻の馬のレア20パックに1枚</b>・<b>神様馬／幻の馬の超レア100パックに1枚</b>（どれも平均。詳しい確率はカードパックの「出る確率」）</li>`
       + '<li>新しいカードは持っているカードに入るよ（同じカードが出ても、数は増えないよ）。開けたパックは「パックの記録」でもう 1回見られるよ</li>'
       + `<li>カードの裏 <b>${BACK_COST}枚</b>・プレイボード <b>${BOARD_COST}枚</b>はバトルコインで1つずつ解放できるよ。いつものデザインは初めから使えるよ</li>`
-      + '<li>コンピュータと対戦するときは、コンピュータのカード（裏・表）もあなたが選んだデザインになるよ</li><li>友達と対戦するときは、<b>あなたのカードはあなたのデザイン</b>・<b>友達のカードは友達が選んだデザイン</b>で出るよ（山札はあなたの裏）</li><li>プレイボードは、あなたの画面に出るよ（友達と対戦するときも、あなたの画面はあなたが選んだボード）</li></ul></details>'
+      + '<li>コンピュータと対戦するときは、コンピュータのカード（裏・表）もあなたが選んだデザインになるよ</li><li>友達バトル・通信対戦では、<b>カードの表</b>は、それぞれが選んだデザインで出るよ（あなたのカードはあなたのデザイン・相手のカードは相手のデザイン）。<b>カードの裏</b>は、相手のカードもあなたが選んだ裏になるよ</li><li>プレイボードは、あなたの画面に出るよ（友達バトル・通信対戦でも、あなたの画面はあなたが選んだボード）</li></ul></details>'
       + `<details class="hdt"><summary>⚔️ 決戦調査</summary><ul><li>メニューの「<b>決戦調査</b>」：<b>エリア 1〜${QN}</b>の敵と戦うクエストだよ。マップのエリアをタップ →「決戦調査に行く」</li>`
       + '<li>フィールドで敵が出たら、タップでカードバトル。<b>いつものルール</b>で戦うよ（上の敵HPゲージが、勝つたびに減る）</li>'
       + `<li>敵ごとに決まった<b>連勝</b>で討伐！バトルコインがもらえるよ：${QUEST.map(q => `Lv${q.lv} ${q.w}連勝 <b>${q.c}枚</b>`).join('・')}</li>`
@@ -2652,12 +2685,12 @@ const CBApp = (() => {
       ? pkTab()
       : dzTab === 'd'
       ? `<h4>プレイボード<small>1つ ${COINI}${BOARD_COST}枚</small></h4><div class="tiles d">${bdTile(null)}${BOARDS.map(bdTile).join('')}</div>`
-        + '<p class="dzn">選んだプレイボードは、あなたの画面の対戦で出るよ。友達と対戦するときも、あなたの画面はあなたのボード（友達の画面は友達が選んだボード）</p>'
+        + '<p class="dzn">選んだプレイボードは、あなたの画面の対戦で出るよ。友達バトル・通信対戦でも、あなたの画面はあなたのボード（相手の画面は相手が選んだボード）</p>'
       : dzTab === 'b'
       ? `<h4>カードの裏<small>1つ ${COINI}${BACK_COST}枚</small></h4><div class="tiles b">${dzTile(null, null)}${BACKS.map(d => dzTile(null, d)).join('')}</div>`
-        + '<p class="dzn">選んだ裏は、あなたの画面の山札・あなたの伏せたカードに出るよ。コンピュータの手札もこの裏。友達と対戦するときは、友達のカードは友達が選んだ裏になるよ</p>'
+        + '<p class="dzn">選んだ裏は、あなたの画面の山札・伏せたカード・相手の手札に出るよ。コンピュータとの対戦も、友達バトル・通信対戦も、相手のカードの裏はこの裏になるよ</p>'
       : DZ_KINDS.map(k => { const fs = FACES.filter(f => f.k === k); return `<h4>${esc(dzLabel(k))}<small>持っている ${fs.filter(f => dzOwn(f)).length}／${fs.length}</small></h4><div class="tiles">${dzTile(k, null)}${fs.map(f => dzTile(k, f)).join('')}</div>`; }).join('')
-        + '<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア）。選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達と対戦するときは、友達のカードは友達が選んだデザインになるよ</p>';
+        + '<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア）。選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達バトル・通信対戦では、相手のカードは相手が選んだデザインになるよ</p>';
     scr.dz.innerHTML = '<div class="hd"><button type="button" class="cbb dk sm" data-cb="dzx">← 戻る</button><b>デザインカスタム</b></div>'
       + `<p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span></p>`
       + '<div class="tabs" role="tablist">' + [['p', 'カードパック'], ['f', '表'], ['b', '裏'], ['d', 'ボード']].map(([t, l]) => `<button type="button" role="tab" data-cb="dztab" data-t="${t}" class="${dzTab === t ? 'on' : ''}" aria-selected="${dzTab === t}">${l}</button>`).join('') + '</div>'

@@ -7053,7 +7053,8 @@ const TCApp = (() => {
         
         
         
-        SND.bgm(z.tier === 'kamisama' ? 'none' : 'roulette');
+        
+        SND.bgm(z.tier === 'kamisama' || z.tier === 'maboroshi' ? 'none' : 'roulette');
         try { await TCFX.roulette(cvFx, { th: z.tier, a, b, win: z.win, bg: fieldName(), se: SND.se, onCut: () => SND.bgm('') }); } finally { SND.bgm(null); got = give(z); }      
       } else if (z.k === 'zn') {
         
