@@ -1441,6 +1441,8 @@ const CBApp = (() => {
   
   
   
+  
+  const msHtml = ms => ms.map(m => `<div class="cbmsn" role="status" aria-label="ミッション達成：${m.n}連勝・バトルコイン ${m.c}枚"><i aria-hidden="true">🎯</i><span>ミッション達成！</span><b>${m.n}連勝</b>${COINI}<b>＋${m.c}枚</b></div>`).join('');
   async function settle(res) {
     if (qRun) return qSettle(res);                     
     let coin = 0, cb = 0, tk = 0, pot = null, ms = []; const cpu = !!match && match.kind === 'cpu', k = st.stake, mk = msKind(match);
@@ -1626,27 +1628,79 @@ const CBApp = (() => {
   
   
   
-  const SHI = r => FACES.filter(f => f.r === r).map(f => `img[src="${f.s}"],img[src="${f.c}"]`).join(',');
-  const SHH = L => [`#cbOv .cbc:has(> :is(${L}))::before`, `#cbOv .cbdis .pl:has(> :is(${L}))::after`, `#cbOv .cbmod .big:has(> :is(${L}))::after`, `#cbOv .cbuse .cd:not(.two):has(> :is(${L}))::after`, `#cbOv .cbflip .in:has(> img.fc:is(${L}))::after`].join(',');
-  const SHC = r => `#cbOv .pkc.r-${r} .in::after,#cbOv .dzt.r-${r}:not(.lk)::after`;
-  const SH_BASE = 'content:"";position:absolute;inset:0;border-radius:6.5% / 4.3%;pointer-events:none;background-repeat:no-repeat;opacity:.9;';
-  const SH_R = 'background-image:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.4) 48%,rgba(255,255,255,.78) 50%,rgba(210,236,255,.42) 52%,rgba(255,255,255,0) 58%),'
-    + 'linear-gradient(160deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.06) 24%,rgba(255,255,255,0) 40%),'
-    + 'linear-gradient(125deg,rgba(150,210,255,.15) 0%,rgba(255,255,255,0) 24%,rgba(255,185,240,.12) 48%,rgba(255,255,255,0) 70%,rgba(165,255,220,.13) 100%);'
-    + 'background-size:340% 100%,100% 100%,100% 100%;background-position:100% 0,0 0,0 0;animation:cbshr 4.2s linear infinite';
-  const SH_S = 'background-image:linear-gradient(112deg,rgba(255,238,190,0) 40%,rgba(255,226,150,.5) 47%,rgba(255,255,245,.9) 50%,rgba(255,214,120,.5) 53%,rgba(255,238,190,0) 60%),'
-    + 'linear-gradient(160deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.07) 24%,rgba(255,255,255,0) 42%),'
-    + 'linear-gradient(120deg,rgba(255,110,190,.17),rgba(255,214,110,.15),rgba(130,255,200,.15),rgba(110,180,255,.17),rgba(210,130,255,.15),rgba(255,110,190,.17));'
-    + 'background-size:300% 100%,100% 100%,300% 300%;background-position:100% 0,0 0,0% 50%;animation:cbshs 3.6s linear infinite';
-  const SH_STILL = '{animation:none;background-position:0% 0,0 0,0 0}';
-  const SH_CSS = [[SHH(SHI('r')), SH_BASE + SH_R], [SHC('r'), SH_BASE + SH_R], [SHH(SHI('sr')), SH_BASE + SH_S], [SHC('sr'), SH_BASE + SH_S]].map(([q, d]) => `${q}{${d}}`).join('\n')
+  
+  
+  
+  
+  
+  
+  
+  const shW = (c, w) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(c.slice(i, i + 2), 16)) * (1 - w)).toString(16).padStart(2, '0')).join('');
+  const SH_RB = ['#ff6b8b', '#ffb36b', '#fff07a', '#7dffa8', '#6fe3ff', '#7d9bff', '#d28bff'].map(c => shW(c, 0.42));      
+  const shA = (c, a) => `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})`;
+  const shUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+  const shStops = (a, e) => (e ? `<stop offset='0' stop-color='${SH_RB[0]}' stop-opacity='0'/>` : '')
+    + SH_RB.map((c, i) => `<stop offset='${(e + (1 - 2 * e) * i / 6).toFixed(3)}' stop-color='${c}' stop-opacity='${a}'/>`).join('') + (e ? `<stop offset='1' stop-color='${SH_RB[6]}' stop-opacity='0'/>` : '');
+  
+  const SH_SPOT = { r: [[30, 36, 12], [170, 74, 11], [148, 258, 12], [158.3, 277.5, 5.6], [133.1, 231.4, 6.7]],
+    sr: [[28, 30, 13], [172, 56, 12], [20, 196, 12], [178, 238, 13], [138.9, 175.3, 7.9], [170.1, 206.3, 7.1], [43, 159.2, 7.8]] };
+  const shSpots = t => shUrl(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'><defs><linearGradient id='a'>${shStops(1, 0)}</linearGradient><linearGradient id='l'>${shStops(0.95, 0.12)}</linearGradient>`
+    + "<radialGradient id='r'><stop offset='0' stop-color='#fff'/><stop offset='.45' stop-color='#fff' stop-opacity='.5'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient>"
+    + "<mask id='m' maskContentUnits='objectBoundingBox'><rect width='1' height='1' fill='url(#r)'/></mask></defs>"
+    + SH_SPOT[t].map(([x, y, s]) => `<g transform='translate(${x} ${y}) rotate(-32)'><ellipse rx='${(s * 2.5).toFixed(1)}' ry='${s}' fill='url(#a)' mask='url(#m)'/>`
+      + `<rect x='${(-s * 2.375).toFixed(1)}' y='${(-s * 0.1).toFixed(2)}' width='${(s * 4.75).toFixed(1)}' height='${(s * 0.2).toFixed(2)}' rx='${(s * 0.1).toFixed(2)}' fill='url(#l)'/></g>`).join('') + '</svg>');
+  
+  const SH_RING = shUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'><rect x='4' y='4' width='192' height='292' rx='10.5' fill='none' stroke='#000' stroke-width='6'/></svg>");
+  const SH_GOLD = 'repeating-linear-gradient(146.31deg,' + [[0, '#fff4c6', 0], [0.03, '#fff4c6', 0.55], [0.105, '#ffd76a', 1], [0.18, '#b98a2c', 0.55], [0.22, '#b98a2c', 0], [0.5, '#b98a2c', 0],
+    [0.53, '#b98a2c', 0.55], [0.605, '#fff4c6', 1], [0.68, '#ffe9a0', 0.55], [0.72, '#ffe9a0', 0], [1, '#fff4c6', 0]].map(([o, c, a]) => `${shA(shW(c, 0.35), a)} ${(o * 41.174).toFixed(2)}%`).join(',') + ')';
+  const shBand = a => `linear-gradient(90deg,${shA(SH_RB[0], 0)} 0%,${SH_RB.map((c, i) => `${shA(c, a)} ${(8 + 84 * i / 6).toFixed(1)}%`).join(',')},${shA(SH_RB[6], 0)} 100%)`;
+  
+  
+  const shKey = (n, p, k1, kt) => `@keyframes cbshb-${n}{0%,55%{transform:rotate(24deg) translateX(0)}${k1}%,100%{transform:rotate(24deg) translateX(750%)}}`
+    + `@keyframes cbshp-${n}{0%,${kt[0]}%{opacity:0;transform:translate(-4.24%,1.77%)}${kt[1]}%{opacity:.47;transform:translate(0,0)}${kt[2]}%{opacity:.35;transform:translate(2.12%,-.88%)}${kt[3]}%,100%{opacity:0;transform:translate(4.24%,-1.77%)}}`;
+  const SH_STILL = ['.dzt', '.cbdl'];      
+  const shStill = s => SH_STILL.map(x => `#cbOv ${x} .cbsh${s},#cbOv ${x} .cbsh.s-sr${s}`).join(',');      
+  const SH_CSS = '#cbOv .cbsh{position:absolute;inset:0;border-radius:6.5% / 4.3%;overflow:hidden;pointer-events:none}'
+    + '\n#cbOv .cbsh::before,#cbOv .cbsh::after,#cbOv .cbsh b,#cbOv .cbsh b::before{content:"";position:absolute;pointer-events:none}'
+    + `\n#cbOv .cbsh::before{left:-65%;top:-26.667%;width:28%;height:153.333%;transform-origin:410.714% 50%;transform:rotate(24deg) translateX(0);background:${shBand(0.23)};animation:cbshb-r 4.6s linear infinite}`
+    + `\n#cbOv .cbsh.s-sr::before{background:${shBand(0.24)};animation-name:cbshb-sr;animation-duration:4.2s}`
+    + `\n#cbOv .cbsh::after{inset:0;opacity:0;background:${shSpots('r')} 0 0/100% 100% no-repeat;animation:cbshp-r 4.6s linear infinite}`
+    + `\n#cbOv .cbsh.s-sr::after{background-image:${shSpots('sr')};animation-name:cbshp-sr;animation-duration:4.2s}`
+    + `\n#cbOv .cbsh b{inset:0;-webkit-mask:${SH_RING} 0 0/100% 100% no-repeat;mask:${SH_RING} 0 0/100% 100% no-repeat}`
+    + `\n#cbOv .cbsh b::before{left:-70%;top:-70%;width:170%;height:170%;opacity:.85;background:${SH_GOLD};animation:cbshg 3.36s linear infinite}`
+    + '\n' + shKey('r', 4.6, 74.57, [58.52, 64, 69.09, 81.57]) + shKey('sr', 4.2, 76.43, [58.86, 64.86, 70.43, 83.43])
+    + '@keyframes cbshg{from{transform:translate(0,0)}to{transform:translate(41.176%,41.176%)}}'
+    + `\n${shStill('::before')}{display:none;animation:none}${shStill('::after')}{animation:none;opacity:.28;transform:none}${shStill(' b::before')}{animation:none}`
+    + '\n@media (prefers-reduced-motion: reduce){#cbOv .cbsh.s-r::before,#cbOv .cbsh.s-sr::before{display:none;animation:none}#cbOv .cbsh.s-r::after,#cbOv .cbsh.s-sr::after{animation:none;opacity:.28;transform:none}#cbOv .cbsh b::before{animation:none}}'
     + '\n#cbOv .cbmod .big{position:relative}'
-    + '\n#cbOv .cbflip .in::after,#cbOv .pkc .in::after{transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}'
-    + '\n#cbOv .dzt.r-r:not(.lk)::after,#cbOv .dzt.r-sr:not(.lk)::after{inset:auto;top:6px;left:50%;width:min(calc(100% - 8px),100px);aspect-ratio:2/3;transform:translateX(-50%)}'
-    + '\n@keyframes cbshr{0%{background-position:100% 0,0 0,0 0}28%{background-position:0% 0,0 0,0 0}100%{background-position:0% 0,0 0,0 0}}'
-    + '\n@keyframes cbshs{0%{background-position:100% 0,0 0,0% 50%}30%{background-position:0% 0,0 0,30% 50%}50%{background-position:0% 0,0 0,50% 50%}100%{background-position:0% 0,0 0,0% 50%}}'
-    + `\n@media (prefers-reduced-motion: reduce){${SHH(SHI('r'))},${SHH(SHI('sr'))}${SH_STILL}}`
-    + `\n@media (prefers-reduced-motion: reduce){${SHC('r')},${SHC('sr')}${SH_STILL}}`;
+    + '\n#cbOv .cbflip .in>.cbsh,#cbOv .pkc .in>.cbsh{transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}'
+    + '\n#cbOv .dzt>.cbsh{inset:auto;top:6px;left:50%;width:min(calc(100% - 8px),100px);aspect-ratio:2/3;transform:translateX(-50%)}'
+    + '\n#cbOv .dzt.lk>.cbsh,#cbOv .cbhand .cbc.off>.cbsh,#cbOv .cbmod .pick .cbc.knw>.cbsh{display:none}';
+  
+  const SH_OF = {};
+  FACES.forEach(f => { if (f.r !== 'n') { SH_OF[f.s] = f.r; SH_OF[f.c] = f.r; } });
+  const SH_AT = '.cbc,.cbdis .pl,.cbmod .big,.cbuse .cd:not(.two),.cbflip .in,.pkc .in,.dzt';
+  function shOne(im) {
+    const p = im.parentElement;
+    const t = p && p.matches(SH_AT) && !(p.matches('.cbflip .in') && !im.classList.contains('fc')) && !(p.matches('.pkc .in') && !im.classList.contains('fr')) ? SH_OF[im.getAttribute('src')] || '' : '';
+    let x = im.nextElementSibling; if (x && !x.classList.contains('cbsh')) x = null;
+    if (x && x.dataset.t === t) return;
+    if (x) x.remove();
+    if (!t) return;
+    x = document.createElement('i'); x.className = 'cbsh s-' + t; x.dataset.t = t; x.setAttribute('aria-hidden', 'true');
+    if (t === 'sr') x.appendChild(document.createElement('b'));
+    im.after(x);
+  }
+  function shWatch(root) {
+    const scan = n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') shOne(n); else if (n.firstElementChild) n.querySelectorAll('img').forEach(shOne); };
+    new MutationObserver(rs => rs.forEach(r => {
+      if (r.type === 'attributes') { if (r.target.tagName === 'IMG') shOne(r.target); return; }
+      r.addedNodes.forEach(scan);
+      const nx = r.nextSibling;      
+      if (nx && nx.nodeType === 1 && nx.classList.contains('cbsh') && [...r.removedNodes].some(n => n.tagName === 'IMG')) nx.remove();
+    })).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    scan(root);
+  }
 
   
   const css = `
@@ -1714,8 +1768,9 @@ const CBApp = (() => {
 #cbOv .cbohand{flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;padding:0 8px}
 #cbOv .cbohand .cbc{width:var(--ow,40px);margin-left:calc(var(--ow,40px) * -.28)}
 #cbOv .cbohand .cbc:first-child{margin-left:0}
-#cbOv .cbc{position:relative;flex:none;display:block;aspect-ratio:2/3;border:0;padding:0;margin:0;background:none;border-radius:6.5% / 4.3%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#cbOv .cbc{position:relative;flex:none;display:block;aspect-ratio:2/3;border:0;padding:0;margin:0;background:none;border-radius:6.5% / 4.3%}
 #cbOv .cbc img{display:block;width:100%;height:100%}
+#cbOv .cbc>img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #cbOv .cbc .eye{position:absolute;right:-3px;top:-5px;width:20px;height:20px;border-radius:50%;background:#1b1209;border:1.5px solid #ffd27a;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 #cbOv .cbc .eye::before{content:"";position:absolute;left:3px;right:3px;top:6px;height:5px;border-radius:50%;border:1.5px solid #ffd27a}
 #cbOv .cbc .eye::after{content:"";position:absolute;left:7px;top:7.5px;width:3px;height:3px;border-radius:50%;background:#ffd27a}
@@ -1727,8 +1782,8 @@ const CBApp = (() => {
 #cbOv .cbn{position:absolute;min-width:18px;height:18px;box-sizing:border-box;padding:0 4px;border-radius:9px;background:#1b1209;border:1.5px solid #ffd27a;color:#ffe9a8;font-size:10.5px;font-weight:700;line-height:15px;text-align:center}
 #cbOv .cbdeck .cbn{right:-7px;top:-6px}
 #cbOv .cbdis{position:absolute;left:23.5%;top:29.5%;width:15.5%;height:43%;border:0;padding:0;background:none}
-#cbOv .cbdis .pl{position:absolute;left:19%;top:27%;width:62%;aspect-ratio:2/3;transform:rotate(-7deg);border-radius:6.5% / 4.3%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
-#cbOv .cbdis .pl img{display:block;width:100%;height:100%;border-radius:inherit}
+#cbOv .cbdis .pl{position:absolute;left:19%;top:27%;width:62%;aspect-ratio:2/3;transform:rotate(-7deg);border-radius:6.5% / 4.3%}
+#cbOv .cbdis .pl img{display:block;width:100%;height:100%;border-radius:inherit;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 #cbOv .cbdis .cbn{right:0;top:21%}
 #cbOv .cbgear{position:absolute;left:80.6%;top:60.2%;width:13.4%;height:19.5%;border:0;padding:0;background:none;border-radius:50%}
 #cbOv .cbslot{position:absolute;left:43.5%;width:12.8%;aspect-ratio:2/3}
@@ -1745,8 +1800,8 @@ const CBApp = (() => {
 #cbOv .cbhand{flex:0 1 190px;min-height:104px;display:flex;align-items:center;justify-content:center;padding:14px 6px 4px;box-sizing:border-box}
 #cbOv .cbhand .cbc{width:var(--cw,70px);margin-left:var(--ov,4px);transition:transform .16s ease-out}
 #cbOv .cbhand .cbc:first-child{margin-left:0}
-#cbOv .cbhand .cbc.sel{transform:translateY(-12px);filter:drop-shadow(0 0 8px rgba(255,214,110,.95)) drop-shadow(0 4px 5px rgba(0,0,0,.5))}
-#cbOv .cbhand .cbc.off{filter:brightness(.55) drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#cbOv .cbhand .cbc.sel{transform:translateY(-12px)}#cbOv .cbhand .cbc.sel>img{filter:drop-shadow(0 0 8px rgba(255,214,110,.95)) drop-shadow(0 4px 5px rgba(0,0,0,.5))}
+#cbOv .cbhand .cbc.off>img{filter:brightness(.55) drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #cbOv .cbhand .cbc.new{animation:cbin .4s ease-out both}
 @keyframes cbin{from{transform:translateY(-30px) scale(.8);opacity:0}to{transform:none;opacity:1}}
 #cbOv .cbc.tg::after,#cbOv .cbc.src::after,#cbOv .cbc.fl::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none}
@@ -1783,13 +1838,14 @@ const CBApp = (() => {
 #cbOv .cbmod.on{display:flex}
 #cbOv .cbmod h3{margin:0;font-size:18px;line-height:1.35}
 #cbOv .cbmod p{margin:0;font-size:13.5px;line-height:1.65;color:#f0dfb6;max-width:330px}
-#cbOv .cbmod .big{width:min(62vw,calc((100vh - 330px) * .6667),250px);aspect-ratio:2/3;border-radius:6.5% / 4.3%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+#cbOv .cbmod .big{width:min(62vw,calc((100vh - 330px) * .6667),250px);aspect-ratio:2/3;border-radius:6.5% / 4.3%}
 #cbOv .cbmod .big img{width:100%;height:100%;display:block}
+#cbOv .cbmod .big>img,#cbOv .cbmod .big.bd{filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}#cbOv .cbmod .big.bd>img{filter:none}
 #cbOv .cbmod .col{display:flex;flex-direction:column;gap:9px;width:100%;max-width:310px}
 #cbOv .cbmod .rowb{display:flex;gap:9px;width:100%;max-width:330px}#cbOv .cbmod .rowb .cbb{flex:1 1 0}
 #cbOv .cbmod .pick{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 #cbOv .cbmod .pick .cbc{width:min(17vw,74px)}
-#cbOv .cbmod .pick .cbc.knw{filter:brightness(.5)}
+#cbOv .cbmod .pick .cbc.knw>img{filter:brightness(.5)}
 #cbOv .cbmod.cbdm{background:rgba(8,5,2,.95)}
 #cbOv .cbmod.cbask{gap:11px;background:rgba(8,5,2,.9)}
 #cbOv .cbmod.cbask h3{font-size:22px}
@@ -1850,6 +1906,7 @@ const CBApp = (() => {
 #cbOv .cbend h3{font-size:40px;line-height:1.15}
 #cbOv .cbend .sc{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-size:26px;color:#ffe9a8;letter-spacing:.08em}
 #cbOv .cbend .sc small{font-family:"BIZ UDPGothic","Hiragino Sans",sans-serif;font-size:12px;color:#d9c08c;letter-spacing:0;display:block}
+#cbOv .cbmod .gift{display:flex;flex-direction:column;align-items:center;gap:6px;margin:2px 0 12px}
 #cbOv .cbend .gift{min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;line-height:1.6;color:#fff1cf}
 #cbOv .cbend .gift b{color:#ffe07a;font-size:17px}
 @keyframes cbget{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
@@ -2152,10 +2209,10 @@ const CBApp = (() => {
 #cbOv .msr.next{border-color:#c9a35a;background:rgba(255,236,190,.1)}
 #cbOv .msr.next em{color:#ffd9a0}
 #cbOv .cbms .note{margin:12px 2px 0;padding:0 0 0 1.2em;font-size:12px;line-height:1.65;color:#d9c08c}
-#cbOv .cbend .gift .cbmsn,#cbOv .cbend .gift .cbsbn,#cbOv .qvic .gift .cbmsn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 5px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #ffd76a;background:rgba(255,214,120,.15);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
-#cbOv .cbend .gift .cbmsn i,#cbOv .cbend .gift .cbsbn i,#cbOv .qvic .gift .cbmsn i{font-style:normal}
-#cbOv .cbend .gift .cbmsn b,#cbOv .cbend .gift .cbsbn b,#cbOv .qvic .gift .cbmsn b{color:#ffe07a;font-size:15px}
-#cbOv .cbend .gift .cbmsn .cbci,#cbOv .cbend .gift .cbsbn .cbci,#cbOv .qvic .gift .cbmsn .cbci{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:0}
+#cbOv .cbend .gift .cbmsn,#cbOv .cbend .gift .cbsbn,#cbOv .qvic .gift .cbmsn,#cbOv .cbmod .gift .cbmsn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 5px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #ffd76a;background:rgba(255,214,120,.15);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
+#cbOv .cbend .gift .cbmsn i,#cbOv .cbend .gift .cbsbn i,#cbOv .qvic .gift .cbmsn i,#cbOv .cbmod .gift .cbmsn i{font-style:normal}
+#cbOv .cbend .gift .cbmsn b,#cbOv .cbend .gift .cbsbn b,#cbOv .qvic .gift .cbmsn b,#cbOv .cbmod .gift .cbmsn b{color:#ffe07a;font-size:15px}
+#cbOv .cbend .gift .cbmsn .cbci,#cbOv .cbend .gift .cbsbn .cbci,#cbOv .qvic .gift .cbmsn .cbci,#cbOv .cbmod .gift .cbmsn .cbci{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:0}
 #cbOv .cbend .gift .cbsbn{border-color:#ff9f4a;background:rgba(255,140,60,.16)}
 #cbOv .cbend .gift .cbptn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 5px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #8fd6ff;background:rgba(110,190,255,.15);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
 #cbOv .cbend .gift .cbptn i{font-style:normal}#cbOv .cbend .gift .cbptn b{color:#ffe07a;font-size:15px}
@@ -2382,7 +2439,7 @@ const CBApp = (() => {
 @media (prefers-reduced-motion: reduce){#cbOv .cbgem .g.can::before{animation:none;opacity:.85}#cbOv .cbgem .g.pop img{animation:none}#cbOv .cbhand .cbc.gone{animation:none;opacity:0}}
 @media (max-height:720px){#cbOv .cbmenu .lg{width:min(44vw,168px)}#cbOv .cbmenu{gap:8px}}
 @media (max-height:760px){#cbOv .cbmenu .lg{width:min(36vw,132px)}#cbOv .cbmenu{gap:6px}#cbOv .cbmenu .btns{gap:8px}#cbOv .cbmenu .rec{margin:0}}      /* 第4.196版：決戦調査のボタンがふえたぶん */
-@media (prefers-reduced-motion: reduce){#cbOv .cbglow.on{animation:none}#cbOv .cbhand .cbc.new{animation:none}#cbOv .cbflip .in{transition:none}#cbOv .cbend .gift .cbmsn,#cbOv .cbend .gift .cbsbn,#cbOv .qvic .gift .cbmsn{animation:none}#cbOv .cbfire{animation:none;opacity:.88}#cbOv .cbuse,#cbOv .cbuse.on{transform:translate(-50%,-50%);transition:opacity .22s}}
+@media (prefers-reduced-motion: reduce){#cbOv .cbglow.on{animation:none}#cbOv .cbhand .cbc.new{animation:none}#cbOv .cbflip .in{transition:none}#cbOv .cbend .gift .cbmsn,#cbOv .cbend .gift .cbsbn,#cbOv .qvic .gift .cbmsn,#cbOv .cbmod .gift .cbmsn{animation:none}#cbOv .cbfire{animation:none;opacity:.88}#cbOv .cbuse,#cbOv .cbuse.on{transform:translate(-50%,-50%);transition:opacity .22s}}
 ${SH_CSS}
 `;
   let ov = null, built = false, scr = {}, flyEl = null, modEl = null, toastEl = null, banEl = null, useEl = null;
@@ -2424,6 +2481,7 @@ ${SH_CSS}
       + '<div class="qtel" aria-live="polite"></div><div class="qnm"></div><div class="qsay" aria-live="polite"><p></p><i class="nx" aria-hidden="true">▼</i></div><div class="qtap">▶ タップでバトル開始！</div></section>'
       + '<div class="cbfly"></div><div class="cbban"></div><div class="cbuse" data-cb="useok" aria-live="polite"></div><div class="cbmod" role="dialog" aria-modal="true"></div><div class="cbtoast" aria-live="polite"></div>';
     document.body.appendChild(ov);
+    shWatch(ov);      
     ov.querySelectorAll('.cbs').forEach(e => { scr[e.dataset.s] = e; });
     flyEl = $('.cbfly'); modEl = $('.cbmod'); toastEl = $('.cbtoast'); banEl = $('.cbban'); useEl = $('.cbuse');
     ov.addEventListener('click', onClick);
@@ -3261,20 +3319,30 @@ ${SH_CSS}
     const why = f.res === 'void' ? (W === 'bye' ? '相手が序盤でやめたので、この対戦は数えないよ' : W === 'gone' ? '相手のつながりが序盤で切れたので、この対戦は数えないよ' : W === 'slow' ? '相手が序盤でカードを出さなかったので、この対戦は数えないよ' : '2人ともつながりが切れたよ')      
       : f.res === 'win' ? (W === 'bye' ? '相手が途中でやめたよ' : W === 'gone' ? '相手のつながりが60秒もどらなかったよ' : '相手が長い間カードを出さなかったよ')
       : (W === 'gone' ? 'つながりが60秒切れていたよ' : W === 'slow' ? '長い間カードを出さなかったよ' : '途中で対戦をやめたよ');
-    const coin = f.res === 'void' ? (k ? `参加コイン${k.e}枚は戻ったよ` : '') : x && x.pot ? (x.pot.add ? `バトルコイン ＋${x.pot.add}枚（今 ${st.coin}枚）` : `参加コイン${x.pot.e}枚は戻らないよ`) : '';
-    modal(`<h3 class="gold">${head}</h3><p>${esc(why)}${coin ? `<br>${COINI}${esc(coin)}` : ''}</p><div class="col"><button type="button" class="cbb" data-cb="netagain">🌐 通信対戦へ</button><button type="button" class="cbb dk" data-cb="menu">メニューへ</button></div>`);
+    
+    const ms = x && x.ms ? x.ms : [];
+    let coin = f.res === 'void' ? (k ? `参加コイン${k.e}枚は戻ったよ` : '') : x && x.pot ? (x.pot.add ? `バトルコイン ＋${x.pot.add}枚（今 ${st.coin}枚）` : `参加コイン${x.pot.e}枚は戻らないよ`) : '';
+    if (ms.length && !(x && x.pot && x.pot.add)) coin += `${coin ? '\n' : ''}バトルコイン（今 ${st.coin}枚）`;
+    const msh = ms.length ? `<div class="gift">${msHtml(ms)}</div>` : '';
+    modal(`<h3 class="gold">${head}</h3><p>${esc(why)}${coin ? coin.split('\n').map(c => `<br>${COINI}${esc(c)}`).join('') : ''}</p>${msh}<div class="col"><button type="button" class="cbb" data-cb="netagain">🌐 通信対戦へ</button><button type="button" class="cbb dk" data-cb="menu">メニューへ</button></div>`);
+    if (msh) se('magic', 0.7);
   }
   
   
   async function netApply(p, res) {
-    let add = 0;
+    let add = 0, ms = [];
     if (res === 'void') { addCoin(p.e); add = p.e; }
-    else { const keep = match; match = { kind: 'net' }; st.stake = { e: p.e, w: p.w }; try { const s = await settle(res); add = s.pot ? s.pot.add : 0; } finally { match = keep; } }
+    else { const keep = match; match = { kind: 'net' }; st.stake = { e: p.e, w: p.w }; try { const s = await settle(res); add = s.pot ? s.pot.add : 0; ms = s.ms || []; } finally { match = keep; } }
     st.netp = null; st.stake = null; if (st.ms.live) st.ms.live = ''; save();
-    return add;
+    return { add: add, ms: ms };
   }
   const NET_RES = ['win', 'lose', 'draw', 'void'];
-  const netTold = (res, add, pre) => { if (screen === 'menu' || screen === 'net' || (screen === 'game' && !match)) showMenu(); toast((pre || '前の通信対戦は ') + (res === 'win' ? `あなたの勝ち！\nバトルコイン ＋${add}枚` : res === 'lose' ? 'あなたの負け…' : `${res === 'draw' ? '同点' : 'なし'}になったよ\n参加コイン${add}枚が戻ったよ`), 3.4); };
+  const netTold = (res, a, pre) => {      
+    if (screen === 'menu' || screen === 'net' || (screen === 'game' && !match)) showMenu();
+    const ms = a.ms || [], add = a.add;
+    toast((pre || '前の通信対戦は ') + (res === 'win' ? `あなたの勝ち！\nバトルコイン ＋${add}枚` : res === 'lose' ? 'あなたの負け…' : `${res === 'draw' ? '同点' : 'なし'}になったよ\n参加コイン${add}枚が戻ったよ`)
+      + ms.map(m => `\n🎯 ミッション達成！ ${m.n}連勝 ＋${m.c}枚`).join(''), ms.length ? 4.6 : 3.4);
+  };
   
   
   let netRec = false;
@@ -3285,12 +3353,12 @@ ${SH_CSS}
     try { r = await netCall({ op: 'r', mid: p.mid }); } finally { netRec = false; }
     if (!st.netp || st.netp.mid !== p.mid || match) return false;
     if (!r || !r.ok) {
-      if (r && r.why === 'none') { const add = await netApply(p, 'void'); netTold('void', add, '前の通信対戦は見つからなかったので、'); return true; }
+      if (r && r.why === 'none') { const a = await netApply(p, 'void'); netTold('void', a, '前の通信対戦は見つからなかったので、'); return true; }
       if (auto) netLost('サーバーにつながらなかったよ（通信を確かめてね）。');
       return false;
     }
     const x = Array.isArray(r.rs) ? r.rs[p.g - 1] : null, res = Array.isArray(x) && NET_RES.indexOf(x[0]) >= 0 ? x[0] : '';
-    if (res || r.done || r.gs !== 'play') { const rr = res || 'void', add = await netApply(p, rr); netTold(rr, add); return true; }      
+    if (res || r.done || r.gs !== 'play') { const rr = res || 'void', a = await netApply(p, rr); netTold(rr, a); return true; }      
     if (auto) { netStart(p.mid, p.e, true, true); return true; }
     if (screen !== 'menu' || modOn()) return false;      
     modal('<h3 class="gold">通信対戦のとちゅうだよ</h3><p>前の対戦がまだ続いているよ。<br>60秒以内にもどれば続けられるよ（もどらないと負け）</p>'
@@ -3304,8 +3372,8 @@ ${SH_CSS}
     try { await netCall({ op: 'x', mid: p.mid }); r = await netCall({ op: 'r', mid: p.mid }); } finally { netRec = false; }
     if (!st.netp || st.netp.mid !== p.mid || match) return;
     const x = r && r.ok && Array.isArray(r.rs) ? r.rs[p.g - 1] : null, res = Array.isArray(x) && NET_RES.indexOf(x[0]) >= 0 ? x[0] : 'lose';
-    const add = await netApply(p, res);
-    netTold(res, add, '通信対戦は ');
+    const a = await netApply(p, res);
+    netTold(res, a, '通信対戦は ');
   }
   
   function netLost(note) {
@@ -4305,7 +4373,7 @@ ${SH_CSS}
     
     if (r.pt) h += `<div class="cbptn" role="status" aria-label="コンピュータに${r.cps}連勝ポイント ${r.pt}P"><i aria-hidden="true">🎁</i><span>コンピュータに${r.cps}連勝！</span><b>＋${r.pt.toLocaleString('ja-JP')}P</b></div>`;
     if (r.tk) h += `<div class="cbtkl">${TKI}` + (r.tkGot ? `調査隊切符は今 ${r.tks}枚` + (r.tkGot < r.tk ? `（${QT.max}枚までなので${r.tkGot}枚だけ）` : '') : `調査隊切符はいっぱい（${QT.max}枚）なので、今回は増えなかったよ`) + '</div>';
-    h += r.ms.map(m => `<div class="cbmsn" role="status" aria-label="ミッション達成：${m.n}連勝・バトルコイン ${m.c}枚"><i aria-hidden="true">🎯</i><span>ミッション達成！</span><b>${m.n}連勝</b>${COINI}<b>＋${m.c}枚</b></div>`).join('');
+    h += msHtml(r.ms);
     if (r.pot) h += `<div class="cbcl">${COINI}${x.res === 'win' ? `<b>バトルコイン ＋${r.pot.w}枚</b>` : x.res === 'draw' ? `同点：参加コイン${r.pot.e}枚戻ったよ` : `参加コイン${r.pot.e}枚は戻らないよ`}${now}</div>`;
     else if (r.coin) h += `<div class="cbcl">${COINI}<b>バトルコイン ＋${r.coin}枚</b>${now}</div>`;      
     else if (r.ms.length) h += `<div class="cbcl">${COINI}バトルコイン${now}</div>`;      
@@ -4943,6 +5011,7 @@ ${SH_CSS}
       get mySets() { return mySets; }, setMySets: n => { mySets = Math.max(0, Math.floor(+n || 0)); },      
       ptFlush, ptCount,      
       get net() { return net ? Object.assign({}, net) : null; }, netRecover: a => netRecover(a), netReset: () => { netOk = null; },      
+      netFin: f => netFin(f), netApply: (p, r) => netApply(p, r), netTold: (r, a, pre) => netTold(r, a, pre),      
       setSet, speed: k => { SPEED = k; }, manual: on => { clk.manual = !!on; }, tick, get now() { return clk.now; }, start: m => startMatch(m), menu: () => { leave(false); showMenu(); }, settle, load, save, takeGift, modOn, pkDraw, pkPool, pkGroup, randInt, get pk() { return pk; }, dz: t => showDz(t), dzApi, msKey: () => monthKey(), msRoll, ms: tab => showMs(tab), pic
     }
   };
