@@ -76,7 +76,8 @@ APP_CSP = '<meta http-equiv="Content-Security-Policy" content="script-src-attr \
 APP_HEAD = (APP_CSP + '<style>' + _bm.APP_TOUCH + '#gate{position:fixed;inset:0;z-index:70;background:#16203D;color:#F3F0E6;display:flex;align-items:center;justify-content:center;font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-size:40px;letter-spacing:.06em}#gate em{font-style:normal;color:#E2A23B;font-family:"Hiragino Sans",sans-serif}</style>'
             if TARGET == 'app' else '')
 # App Store版だけ：買い目の組と判定（reserve.js）・買い目カスタムの%（custom_rate.js）。画面（src.html）より先に読む
-APP_LIBS = ('\n<script>\n' + open('reserve.js', encoding='utf8').read() + '\n</script>\n<script>\n' + open('custom_rate.js', encoding='utf8').read() + '\n</script>') if TARGET == 'app' else ''
+# 第4.279版（App Store版だけ）：丸い レンズ（ルーペ）を 出さない（loupe_guard.js：iPhone の WebKit の 不具合で 字を 選べない 所でも「タップ → すぐ もう1回 さわる」で 出る）
+APP_LIBS = ('\n<script>\n' + open('loupe_guard.js', encoding='utf8').read() + '\n</script>\n<script>\n' + open('reserve.js', encoding='utf8').read() + '\n</script>\n<script>\n' + open('custom_rate.js', encoding='utf8').read() + '\n</script>') if TARGET == 'app' else ''
 APP_BODY = '<div id="gate" role="dialog" aria-modal="true" aria-label="初めに">テンゲル<em>Ⅲ</em></div>\n' if TARGET == 'app' else ''
 # テスト版だけ（第4.169版：まさちゃん 11/14「テスト版のみに全てをリセットできる機能つけて！」）：ぜんぶ リセット（reset_all.js）。
 #   <head> の どの スクリプトより 先に 入れる（開き直した ときに、ほかの コードが 保存場所を 読む 前に 消す）。App Store版・Web版には 1文字も 入らない

@@ -75,15 +75,13 @@ check(all(t in ca for t in NEWT) and not any(t in ca for t in OLDT), f'遊び方
 nd = subprocess.run(['git', 'diff', '--quiet', '0850e3c8', '--', 'cb/cb_net.js', 'server/battle/core.js'], capture_output=True).returncode
 check(nd == 0 and 'PROTO = 15' in rd(os.path.join('cb', 'cb_net.js')), 'やりとりの 形は かえない（cb_net.js・サーバーは 第4.277版の まま・PROTO 15：前の 版の アプリとも 対戦できる）')
 
-print('■ ⑤ カードバトル：レア・超レアの 光沢（cb_app.js の css）')
-check("const SHI = r => FACES.filter(f => f.r === r).map(f => `img[src=\"${f.s}\"],img[src=\"${f.c}\"]`).join(',');" in ca
-      and "`#cbOv .cbc:has(> :is(${L}))::before`, `#cbOv .cbdis .pl:has(> :is(${L}))::after`, `#cbOv .cbmod .big:has(> :is(${L}))::after`" in ca
-      and "`#cbOv .cbuse .cd:not(.two):has(> :is(${L}))::after`, `#cbOv .cbflip .in:has(> img.fc:is(${L}))::after`" in ca
-      and "const SHC = r => `#cbOv .pkc.r-${r} .in::after,#cbOv .dzt.r-${r}:not(.lk)::after`;" in ca
-      and "\n${SH_CSS}\n`;\n  let ov = null, built = false" in ca and 'animation:cbshr 4.2s linear infinite' in ca and 'animation:cbshs 3.6s linear infinite' in ca
-      and 'pointer-events:none' in ca.split('const SH_BASE = ')[1][:200] and '@media (prefers-reduced-motion: reduce){${SHH(SHI(' in ca,
-      'レア＝白い 光（4.2秒ごと）・超レア＝金の 光 ＋ 虹（3.6秒ごと）：手札・場・効果の 窓・捨て札・大きく 見る・効果の 札・めくる とき・カードパック・デザインカスタム（タップは 下へ とおす・視差効果を減らす ときは 止める）')
-check('「テンゲルカードのレア以上は、カードにレアカードの光、光沢をつけて！」' in ca and 'まさちゃん' not in ca.split('const SH_BASE = ')[1].split('const SH_CSS')[0], 'まさちゃんの ことばの メモ（css の 文字の 中には 入れない）')
+print('■ ⑤ カードバトル：レア・超レアの 光沢（cb_app.js の css）※第4.279版で デモの 第4版の 見た目・軽い 作りに かえた（くわしくは test_v279.py）')
+check('  // 第4.278版（まさちゃん 2026/12/09 00:33「テンゲルカードのレア以上は、カードにレアカードの光、光沢をつけて！」' in ca and '第4.278版：レア・超レアの おもての 絵に 光沢' in ca
+      and "\n${SH_CSS}\n`;\n  let ov = null, built = false" in ca and 'animation:cbshb-r 4.6s linear infinite' in ca and "animation-name:cbshb-sr;animation-duration:4.2s" in ca
+      and "const SH_AT = '.cbc,.cbdis .pl,.cbmod .big,.cbuse .cd:not(.two),.cbflip .in,.pkc .in,.dzt';" in ca and '#cbOv .cbsh{position:absolute;inset:0;border-radius:6.5% / 4.3%;overflow:hidden;pointer-events:none}' in ca
+      and '@media (prefers-reduced-motion: reduce){#cbOv .cbsh.s-r::before,#cbOv .cbsh.s-sr::before{display:none;animation:none}' in ca,
+      'レア・超レアの 光：手札・場・効果の 窓・捨て札・大きく 見る・効果の 札・めくる とき・カードパック・デザインカスタム（タップは 下へ とおす・視差効果を減らす ときは 止める）')
+check('「テンゲルカードのレア以上は、カードにレアカードの光、光沢をつけて！」' in ca and 'まさちゃん' not in ca.split('  const SH_CSS = ')[1].split('  // 光の 入れ物を 置く・はずす')[0], 'まさちゃんの ことばの メモ（css の 文字の 中には 入れない）')
 
 print('■ ⑥ アプリ（App Store版を localhost で アプリ版として 開く）：ルーレットの 間の 音')
 from assets_dir import adir
@@ -211,7 +209,7 @@ FAKEM = """(kind) => { const m = { kind, me: 0, stake: null, gm: null, opDz: { b
   CBApp._t.start(m); const P = CBApp._t.pic;
   const r = [P(null, false, 'op'), P(null, true, 'op'), P('k', false, 'op'), P('k', true, 'op'), P('1', false, 'op'), P(null, false, 'my'), P('k', false, 'my'), document.querySelector('#cbOv .cbdeck img').getAttribute('src')];
   CBApp._t.menu(); return r; }"""
-HANDSH = "() => [...document.querySelectorAll('#cbOv .cbhand .cbc')].map(c => { const s = getComputedStyle(c, '::before'); return [c.dataset.ck, c.querySelector('img').getAttribute('src'), s.content, s.animationName, s.pointerEvents]; })"
+HANDSH = "() => [...document.querySelectorAll('#cbOv .cbhand .cbc')].map(c => { const e = c.querySelector(':scope > .cbsh'), s = e ? getComputedStyle(e, '::before') : null; return [c.dataset.ck, c.querySelector('img').getAttribute('src'), e ? e.className : '', s ? s.animationName : 'none', e ? getComputedStyle(e).pointerEvents : 'none']; })"      # 第4.279版：光は 絵の 後の 入れ物（i.cbsh）
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
@@ -240,20 +238,20 @@ try:
         pg.wait_for_function("() => CBApp._t.idle && CBApp._t.screen === 'game'", timeout=30000); pg.wait_for_timeout(400)
         hs = {x[0]: x[1:] for x in pg.evaluate(HANDSH)}
         print('    ', hs)
-        check(hs.get('k') == ['cb_fc_kr_s.webp', '""', 'cbshr', 'none'] and hs.get('m') == ['cb_fc_msr_s.webp', '""', 'cbshs', 'none'] and hs.get('1') == ['cb_fc_1sr_s.webp', '""', 'cbshs', 'none']
-              and hs.get('5', [0, 0])[1] == 'none' and hs.get('7', [0, 0])[1] == 'none',
-              '手札：レアの カードに 白い 光の 光沢（cbshr）・超レアに 金の 光と 虹（cbshs）・ノーマルには なし・光は タップを じゃま しない')
+        check(hs.get('k') == ['cb_fc_kr_s.webp', 'cbsh s-r', 'cbshb-r', 'none'] and hs.get('m') == ['cb_fc_msr_s.webp', 'cbsh s-sr', 'cbshb-sr', 'none'] and hs.get('1') == ['cb_fc_1sr_s.webp', 'cbsh s-sr', 'cbshb-sr', 'none']
+              and hs.get('5', [0, 0, 0])[2] == 'none' and hs.get('7', [0, 0, 0])[2] == 'none',
+              '手札：レアの カードに 光沢（第4.279版：虹の すじ cbshb-r）・超レアに 光沢（cbshb-sr）・ノーマルには なし・光は タップを じゃま しない')
         pg.locator('#cbOv .cbhand .cbc[data-ck="k"]').click(); pg.wait_for_timeout(400)
-        bg = pg.evaluate("() => { const b = document.querySelector('#cbOv .cbmod .big'); if (!b) return null; const s = getComputedStyle(b, '::after'); return [b.querySelector('img').getAttribute('src'), s.content, s.animationName, s.position, getComputedStyle(b).position]; }")
-        check(bg == ['cb_fc_kr_c.webp', '""', 'cbshr', 'absolute', 'relative'], f'カードを 大きく 見る 窓でも 光沢（{bg}）')
+        bg = pg.evaluate("() => { const b = document.querySelector('#cbOv .cbmod .big'); if (!b) return null; const e = b.querySelector(':scope > .cbsh'); return [b.querySelector('img').getAttribute('src'), e ? e.className : '', e ? getComputedStyle(e, '::before').animationName : '', e ? getComputedStyle(e).position : '', getComputedStyle(b).position]; }")
+        check(bg == ['cb_fc_kr_c.webp', 'cbsh s-r', 'cbshb-r', 'absolute', 'relative'], f'カードを 大きく 見る 窓でも 光沢（{bg}）')
         pg.evaluate("() => { document.querySelectorAll('#cbOv .cbmod [data-cb=modx]').forEach(x => x.click()); }"); pg.wait_for_timeout(200)
         pg.emulate_media(reduced_motion='reduce'); pg.wait_for_timeout(200)
         hr = {x[0]: x[1:] for x in pg.evaluate(HANDSH)}
         pg.emulate_media(reduced_motion='no-preference'); pg.wait_for_timeout(200)
-        check(hr.get('k', [0, 0, 0])[1:3] == ['""', 'none'] and hr.get('m', [0, 0, 0])[1:3] == ['""', 'none'], f'「視差効果を減らす」の ときは 光は 流れない（光沢 だけ のこる）（{hr.get("k")}）')
+        check(hr.get('k', [0, 0, 0])[1:3] == ['cbsh s-r', 'none'] and hr.get('m', [0, 0, 0])[1:3] == ['cbsh s-sr', 'none'], f'「視差効果を減らす」の ときは 光は 流れない（光沢 だけ のこる）（{hr.get("k")}）')
         pg.evaluate("() => CBApp._t.menu()"); pg.wait_for_timeout(200); pg.evaluate("() => CBApp._t.dz('f')"); pg.wait_for_timeout(500)
-        dz = pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('#cbOv .dzt[data-id]')].filter(t => ['kr', 'ksr', 'ka', 'msr'].includes(t.dataset.id)).map(t => [t.dataset.id, [t.classList.contains('lk'), getComputedStyle(t, '::after').animationName]]))")
-        check(dz == {'ka': [False, 'none'], 'kr': [False, 'cbshr'], 'ksr': [True, 'none'], 'msr': [False, 'cbshs']}, f'デザインカスタム：持って いる レア・超レアの 絵に 光沢・持って いない もの（🔒）と ノーマルは なし（{dz}）')
+        dz = pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('#cbOv .dzt[data-id]')].filter(t => ['kr', 'ksr', 'ka', 'msr'].includes(t.dataset.id)).map(t => { const e = t.querySelector(':scope > .cbsh'); return [t.dataset.id, [t.classList.contains('lk'), e ? getComputedStyle(e).display : '']]; }))")
+        check(dz == {'ka': [False, ''], 'kr': [False, 'block'], 'ksr': [True, 'none'], 'msr': [False, 'block']}, f'デザインカスタム：持って いる レア・超レアの 絵に 光沢（第4.279版：一覧は 止まった 光沢）・持って いない もの（🔒）と ノーマルは なし（{dz}）')
         check(not er2, f'ページの エラー なし（{er2[:2]}）')
         b.close()
 finally:
