@@ -567,7 +567,7 @@ const TCCare = (() => {
     if (tg.some(T => !T.poop)) BR.trashDone = true;          // ここで 片付けた あつかい（tc_app.js：次の 15分が 始まる・とちゅうで 閉じても のこらない）
     for (const T of tg) { if (T.poop) T.o.sw = true; else delete T.o.t0; }
     const lp = tg.filter(T => T.poop).pop(), xs = tg.map(T => T.o.x), ys = tg.map(T => T.o.y);
-    S.clean = { t0: t, tg, got: 0, sw: 0, gold: tg.some(T => T.poop && T.o.gold), sniff: lp ? [lp.o.x, lp.o.y] : null, pan: null, bro: null, side: -1, pg: [], actT: t, grab: null, goff: [0, 0] };      // grab＝つかんで いる 道具（'broom'・'pan'）・goff＝つかんだ ときの ずれ（道具 − 指）
+    S.clean = { t0: t, tg, got: 0, sw: 0, gold: tg.some(T => T.poop && T.o.gold), sniff: lp ? [lp.o.x, lp.o.y] : null, pan: null, bro: null, side: -1, pg: [], inp: [], pm: null, actT: t, grab: null, goff: [0, 0] };      // grab＝つかんで いる 道具（'broom'・'pan'）・goff＝つかんだ ときの ずれ（道具 − 指）
     const v = cleanView(xs, ys);          // カメラ：ぜんぶの 山と 道具が 入る ように（1つ だけ なら 寄る）
     if (v.z > 1.02) { S.phase = 'zoomin'; setZoom(t, v, ZOOM_IN); ev(t, 'zoomin'); }
     else cleanStart(t);
@@ -642,7 +642,10 @@ const TCCare = (() => {
     const C = S.clean, o = T.o, pn = panNow(t), ps = psAt(pn.y), c = Math.cos(pn.yaw), sn = Math.sin(pn.yaw);
     const inn = [pn.x - c * 0.42 * CLEAN.pan * ps, pn.y + sn * 0.42 * CLEAN.pan * ps * 0.5];          // ちりとりの 中（口から 少し 奥）
     T.done = true; T.held = false; C.got++; C.moved = 0; C.actT = t; ev(t, 'inpan'); fx({ k: 'dust', t0: t, w: [pn.x, pn.y] });
-    if (T.poop) { BR.poops = (BR.poops || []).filter(q => q !== o); C.pg.push({ img: o.img || 0, w: o.w || 0.42, gold: !!o.gold, t0: t, from: [o.x, o.y], to: inn, y: o.y }); }
+    if (PROPS && PROPS.broom && PROPS.pan) {      // 第4.281版：3D の ちりとり ＝ 口を こえて 床の 上へ 入り、たたむ まで 中に のこる（inPan3 → tc_horse.js の drawInPan：壁の うしろは かくれる）
+      C.inp.push({ t0: t, poop: !!T.poop, from: [o.x, o.y], sp: o.sp != null ? o.sp : 1, tw: o.tw || 0, items: T.poop ? null : o.items, img: o.img || 0, w: o.w || 0.42, gold: !!o.gold, slot: PAN_SLOT[C.inp.length % PAN_SLOT.length], n: C.inp.length });
+      if (T.poop) BR.poops = (BR.poops || []).filter(q => q !== o); else BR.trash = (BR.trash || []).filter(q => q !== o);      // 地面の 絵は すぐ 消す（前は 地面の まま 口の 奥へ すべって ちりとりの 下に もぐって いた）
+    } else if (T.poop) { BR.poops = (BR.poops || []).filter(q => q !== o); C.pg.push({ img: o.img || 0, w: o.w || 0.42, gold: !!o.gold, t0: t, from: [o.x, o.y], to: inn, y: o.y }); }      // 3D が ない とき（紙の ちりとり）は 前の まま
     else { o.out = t; o.from = [o.x, o.y, o.sp != null ? o.sp : 1]; o.to = inn; }
     if (!S.demo) panAim(t);                                                  // つぎの 山へ 口を 向ける（場所は そのまま）
     const nose = P('nose'), br = S.demo ? S.finger : [C.bro.x, C.bro.y];     // ほうきの 先（見本は 指）
@@ -685,9 +688,51 @@ const TCCare = (() => {
     const C = S.clean; if (!C || C.toolT == null || !C.pan || !PROPS || !PROPS.broom || !PROPS.pan) return null;
     const ft = C.foldT != null ? sm((t - C.foldT) / 0.4) : 0, op = clamp(backOut((t - C.toolT) / 0.4), 0, 1.15) * (1 - ft); if (op <= 0.02) return null;
     const M = TCHorse.M, pn = panNow(t), b = broomPose(t), out = [];
-    out.push(worldProp(PROPS.pan, pn.x, pn.y, M.ry(pn.yaw), CLEAN.pan * psAt(pn.y) * op, [0.95, 0.5 * Math.min(1, op)]));          // 形の 幅 1・口の まん中が 原点・口は +x
+    const pm = worldProp(PROPS.pan, pn.x, pn.y, M.ry(pn.yaw), CLEAN.pan * psAt(pn.y) * op, [0.95, 0.5 * Math.min(1, op)]); out.push(pm);          // 形の 幅 1・口の まん中が 原点・口は +x
+    C.pm = { m: pm.m, op, py: pn.y };      // 第4.281版：ちりとりの 中の ゴミ（inPan3）を 同じ 行列で 置く
     out.push(worldProp(PROPS.broom, b.x, b.y, M.mul(M.rx(0.22), M.mul(M.ry(b.yaw), M.rz(b.wob))), CLEAN.broom * psAt(b.y) * op, [0.3, 0.42 * Math.min(1, op)]));      // 形の 長さ 1・毛の 先が 原点・柄は 少し こちらへ たおす
     return out;
+  }
+  // 第4.281版（まさちゃん 2026/12/12 20:15「トレーニングセンターのお世話のお掃除、ちりとりの下にゴミが入ることがあるからちゃんとちりとりの中に入るようにして！」）：
+  //   前は 入った ゴミを 地面の 絵（drawTrash：馬より 先に 地面に 描く）の まま 口の 奥（地面）へ すべらせて 消して いた ＝ 3D の ちりとりの 床（地面より 少し 高い）の 下に もぐって、
+  //   口の 手前の ふちから はみ出して 見えて いた（うんちは 紙の 上に 描くので ちりとりの 壁の 上に 重なって いた）
+  //   ・入ったら 地面の 絵は すぐ 消して、この 絵（3D の 中の 絵：tc_horse.js の drawInPan）で 口の ふちを ぴょんと こえて 床の 上の 置き場（PAN_SLOT）へ 0.32秒で すべり こむ
+  //   ・床の 上に のった まま のこる（小さく まとまる）。たたむ ときは ちりとりと いっしょに 小さく なって 消える
+  //   ・深さを 馬・ちりとり・ほうきと くらべて 描く ＝ 手前の 壁・ほうき・馬の 足の うしろは かくれる。床より 少し 上に 置くので 床には かくれない
+  //   ・ゴミは 床に ねて いる 絵（地面の ときと 同じ 形から すべり 出す）・うんちは 床に 立てた 絵
+  const PAN_SLOT = [[-0.45, 0], [-0.6, -0.2], [-0.6, 0.2], [-0.32, -0.18], [-0.32, 0.18], [-0.7, 0], [-0.46, -0.3], [-0.46, 0.3], [-0.22, 0]];      // 床の 上の 置き場（形の 単位：口が 0・奥の 壁が −0.85・横の 壁が ±0.45）
+  const panFloor = x => 0.075 + 0.055 * x + 0.022;      // 床の 上の 高さ（tc_prop_pan の 床：奥 0.03 → 口 0.075）＋ 少し 浮かす（床に かくれない）
+  const IN = { dur: 0.32, hop: 0.12, s: 0.4, w: 0.5, p: 0.6 };      // すべり こむ 秒・ふちを こえる 高さ（体の 単位）・山の ひろがり／ゴミの 幅／うんちの 幅（地面の 何倍）
+  function inPan3(t) {                   // ちりとりの 中の 絵の ならび（体の 座標：c まん中・u 横はばの 半分・v 絵の 上むきの 半分〈幅の 半分の 長さ：tc_horse.js が 絵の たて横比を かける〉）
+    const C = S.clean; if (!C || !C.inp || !C.inp.length || !C.pm || !HO) return null;
+    const m = C.pm.m, op = C.pm.op, sH = TCHorse.scaleAt(HO, BR.y), cd = Math.cos(BR.dir), sd = Math.sin(BR.dir), sp = Math.sin(PITCH), cp = Math.cos(PITCH), out = [];
+    const Mp = (x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];      // 形の 点 → 体の 座標
+    const Mv = (x, y, z) => [m[0] * x + m[4] * y + m[8] * z, m[1] * x + m[5] * y + m[9] * z, m[2] * x + m[6] * y + m[10] * z];      // 形の 向き → 体の 座標
+    const Fv = (dx, dy, up) => { const x = dx / sH, z = dy / (sH * sp); return [cd * x + sd * z, (up || 0) / (sH * cp), -sd * x + cd * z]; };      // フィールドの 向き（px：dy は 画面の 下・up は 画面の 上へ 立てる px）→ 体の 座標（worldProp と 同じ ry(dir)）
+    const Fp = (fx, fy) => { const v = Fv(fx - BR.x, fy - BR.y); return v; };
+    const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const KY = 0.6, al = clamp(op * 1.4, 0, 1);      // KY：地面の ゴミの つぶし（tc_horse.js の TRASH_KY）・al：たたむ ときに うすく
+    for (const e of C.inp) {
+      const u = clamp((t - e.t0) / IN.dur, 0, 1), k = easeOut(u), hop = Math.sin(Math.PI * Math.min(1, u * 1.15)) * IN.hop * (1 - k * 0.4), ps0 = psAt(e.from[1]), lx = e.slot[0], lz = e.slot[1];
+      const fl = (x, n) => panFloor(x) + 0.006 * n;      // あとから 入った ものを 少し 上に（重なりの 順）
+      if (e.poop) {                        // うんち：床に 立てた 絵（地面の ときと 同じ 大きさ・場所から）
+        const w0 = e.w * ps0 / 2, w1 = e.w * IN.p * psAt(C.pm.py) * op / 2;
+        const c0 = Fp(e.from[0], e.from[1]), c1 = Mp(lx, fl(lx, e.n), lz), c = mix(c0, c1, k); c[1] += hop;
+        const uu = mix(Fv(w0, 0), Fv(w1, 0), k), vv = mix(Fv(0, 0, w0), Fv(0, 0, w1), k);
+        out.push({ poop: true, k: e.img, c, u: uu, v: vv, cy: 0.92, a: al, gold: e.gold });
+        continue;
+      }
+      e.items.forEach((it, j) => {         // ゴミ：床に ねて いる 絵（drawTrash と 同じ 形から すべり 出す）
+        const r = it.r + e.tw * (it.k % 2 ? 1 : -1), c_ = Math.cos(r), s_ = Math.sin(r), kk = 0.55 + 0.45 * e.sp, w0 = it.w * ps0 * kk / 2;
+        const c0 = Fp(e.from[0] + it.dx * e.sp * ps0, e.from[1] + it.dy * e.sp * KY * ps0);
+        const u0 = Fv(c_ * w0, -s_ * w0 * KY), v0 = Fv(-s_ * w0, -c_ * w0 * KY);
+        const x = lx + it.dx * IN.s / CLEAN.pan, z = lz + it.dy * IN.s / CLEAN.pan, hw = it.w * IN.w / CLEAN.pan / 2, sl = 0.055;      // 体の 単位 → 形の 単位（ちりとりの 幅 ＝ CLEAN.pan）
+        const c1 = Mp(x, fl(x, e.n * 4 + j), z), u1 = Mv(c_ * hw, sl * c_ * hw, s_ * hw), v1 = Mv(-s_ * hw, -sl * s_ * hw, c_ * hw);
+        const c = mix(c0, c1, k); c[1] += hop;
+        out.push({ poop: false, k: it.k, c, u: mix(u0, u1, k), v: mix(v0, v1, k), cy: 0, a: al });
+      });
+    }
+    return out.length ? out : null;
   }
 
   // ---------- お世話の あとの PUSH（第4.159版）----------
@@ -1544,6 +1589,7 @@ const TCCare = (() => {
     if (pushLive() && S.stock < 1 && !S.fxHold && t > S.push.hitT + 0.35) pushClose(t);                        // トークンが 0（押せない PUSH は 出さない）
     cleanStep(t);
     const pp = props3(t) || tools3(t); if (pp) BR.props = pp; else if (BR.props) BR.props = null;      // 3D の バケツ・エサ／ほうき・ちりとり（馬と いっしょに 描く）
+    const ip = pp && S.mode === 'clean' ? inPan3(t) : null; if (ip) BR.inpan = ip; else if (BR.inpan) BR.inpan = null;      // 第4.281版：ちりとりの 中の ゴミ・うんち（tc_horse.js の drawInPan）
   }
   // ---------- 描く 命令を 書きとめて、前と 同じ コマは 描かない（第4.177版・まさちゃん 2026/11/16 10:40「トレーニングセンターがカクカク重くなっている、原因を見つけて改善して！」）----------
   //   お世話の 札（.tco）は 1コマに 約1,000この 命令（面 65・線 73・字 23 …）で、毎コマ はじめから 描き直して いた。iPhone の 2D の 絵は 絵の 細かさ 3倍の 紙（1170×1843 画素）に CPU で 描く。

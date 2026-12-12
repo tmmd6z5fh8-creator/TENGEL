@@ -48,12 +48,56 @@ const TCShoot = (() => {
       if (ims.slice(0, 4).some(i => !i)) return false;   // 背景・保留・お皿・ボタンが ないと 遊べない（鉄砲・馬バレの 絵は なくても 動く）
       IM = {}; names.forEach((n, i) => { IM[n] = ims[i]; });
       MESH = mesh && mesh.meta && mesh.buf ? mesh : null;
+      for (let i = FLASH.im.length; i < FLASH.n; i++) { try { FLASH.im.push(flashMake(4021 + i * 977)); } catch (e) { break; } await new Promise(r => setTimeout(r, 0)); }      // 第4.281版：銃口の ほのおの 絵（1まい ずつ 作って 間に 1コマ ゆずる）
       return true;
     })();
     loading.then(ok => { if (!ok) loading = null; });
     return loading;
   }
   const ready = () => !!IM;
+  // ---------- 銃口の 火花（第4.281版）----------
+  // まさちゃん 2026/12/12 20:21「射的抽選の撃った瞬間の火花の絵が安っぽいからもっとしっかりとリアルな火花にして！」
+  //   前：やわらかい 光の 丸 ＋ オレンジの 平たい 三角 9本 ＋ 白い 丸（2コマ）・当たる 所に 白い 丸 7つ
+  //   いま：①ほのおの 絵（読みこみで 3まい 作る：乱れた ほのおの 舌・前へ のびる 炎・白く 熱い 芯 → 黄 → オレンジ → 赤い ふち。1発ごとに 1まいを えらび、向き・大きさ・上下を 少し かえる）
+  //         ②まわりを 照らす 光（加算・すぐ 消える）③火の粉（銃口から 前へ とびだす 光の すじ：速いほど 長い・空気で おそく なり 重さで 落ちる・白 → 黄 → オレンジ → 赤に 冷えて 消える）
+  //         ④当たる 所（散弾の つぶごと）：小さな 光の 十字 ＋ はじける 短い すじ ＋ うすい 土けむり
+  //   形は 撃った ときに 決める（コマごとに ちらつかない）。動きを へらす 設定では 前と 同じく 出さない（けむり だけ）
+  const FLASH = { im: [], n: 3, w: 208, h: 144, ox: 16 };      // ほのおの 絵（左の ox が 銃口・右へ のびる）
+  function flashMake(seed) {
+    const { w, h, ox } = FLASH, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'), id = g.createImageData(w, h), D = id.data;
+    let a = seed >>> 0; const r = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
+    const V = new Float32Array(64 * 64); for (let i = 0; i < V.length; i++) V[i] = r();      // なめらかな 乱れ（格子の 値を まぜる）
+    const N = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), X = xi & 63, Y = yi & 63, X1 = (X + 1) & 63, Y1 = (Y + 1) & 63;
+      const p = V[Y * 64 + X], q = V[Y * 64 + X1], s_ = V[Y1 * 64 + X], t_ = V[Y1 * 64 + X1]; return p + (q - p) * u + (s_ + (t_ - s_) * u - p - (q - p) * u) * v; };
+    const lobes = [], nl = 5 + Math.floor(r() * 3);
+    for (let i = 0; i < nl; i++) { const k = nl > 1 ? i / (nl - 1) * 2 - 1 : 0; lobes.push({ th: k * (0.75 + r() * 0.4) + (r() - 0.5) * 0.22, L: 0.2 + r() * 0.26 + (1 - Math.abs(k)) * 0.12, wd: 0.09 + r() * 0.08 }); }
+    const S_ = w - ox, cy = h / 2;
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const x = (px - ox) / S_, y = (py - cy) / S_; if (x < -0.07) continue;
+      const rr = Math.sqrt(x * x + y * y), th = Math.atan2(y, x), xf = Math.max(0, x);
+      const wid = 0.03 + 0.17 * xf + 0.25 * xf * xf, plume = Math.exp(-(y * y) / (wid * wid)) * Math.exp(-xf / 0.36) * (x > -0.015 ? 1 : 0.4);      // 前へ のびる 炎（先へ 行くほど ひろがって うすく）
+      let lobe = 0; for (const q of lobes) { const d = th - q.th, k = Math.exp(-(d * d) / (q.wd * q.wd)) * Math.exp(-rr / q.L); if (k > lobe) lobe = k; }      // 横に ひらく ほのおの 舌
+      const n = N(x * 11 + 2.3, y * 11 + 5.1) * 0.55 + N(x * 26 + 9.7, y * 26 + 1.3) * 0.3 + N(x * 55, y * 55) * 0.15, tq = 0.35 + 1.05 * n;      // 乱れ（炎の ぎざぎざ）
+      const core = Math.exp(-(rr * rr) / 0.0028) * 1.6 + Math.exp(-(rr * rr) / 0.012) * 0.5;
+      let I = (plume * 1.3 + lobe) * tq + core; I = Math.max(0, I - 0.08);
+      let R, G, B;
+      if (I > 1.1) { R = 255; G = 250; B = 236; }
+      else if (I > 0.65) { const k = (I - 0.65) / 0.45; R = 255; G = 212 + 38 * k; B = 120 + 116 * k; }
+      else if (I > 0.32) { const k = (I - 0.32) / 0.33; R = 255; G = 138 + 74 * k; B = 42 + 78 * k; }
+      else { const k = I / 0.32; R = 150 + 105 * k; G = 38 + 100 * k; B = 10 + 32 * k; }
+      const A = Math.min(1, Math.max(0, (I - 0.015) / 0.42)), o = (py * w + px) * 4;
+      D[o] = R; D[o + 1] = G; D[o + 2] = B; D[o + 3] = Math.round(A * A * 255);
+    }
+    g.putImageData(id, 0, 0); return cv;
+  }
+  function flashShot() {                 // 1発の 火花の 形（撃った ときに 決める）
+    const em = [];
+    for (let i = 0; i < 34; i++) { const wide = rnd() < 0.22, a = (rnd() + rnd() + rnd() - 1.5) * (wide ? 1.3 : 0.42);      // 前へ 集まる（ときどき 横へ）
+      em.push({ a, v: (wide ? 700 : 1100) + rnd() * 1700, drag: 2.4 + rnd() * 3.2, life: 0.1 + rnd() * 0.28, sz: 1.3 + rnd() * 2.4, d0: rnd() * 0.025 }); }
+    for (let i = 0; i < 7; i++) em.push({ a: (rnd() - 0.5) * 0.9, v: 260 + rnd() * 420, drag: 1.6 + rnd(), life: 0.32 + rnd() * 0.3, sz: 2.4 + rnd() * 1.6, d0: 0.01 + rnd() * 0.04, slow: true });      // 燃えのこりの 大きな 火の粉（ゆっくり）
+    return { fv: Math.floor(rnd() * 3), fr: (rnd() - 0.5) * 0.12, fs: 0.9 + rnd() * 0.22, fy: rnd() < 0.5 ? -1 : 1, em };
+  }
 
   // ---------- 3D の 鉄砲（WebGL：見本と 同じ） ----------
   const GUN = { gl: null, ok: false };
@@ -173,8 +217,9 @@ const TCShoot = (() => {
   function fire() {
     if (!canFire()) return false;
     S.cool = COOL; S.shotT = S.t; S.press.fire = S.t; se('sh_shot', 0.9);
-    S.fxShot = { t0: S.t, aim: S.aim.slice() };
-    for (let i = 0; i < 7; i++) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * SPREAD * 0.85; S.sparks.push({ x: S.aim[0] + Math.cos(a) * rr, y: S.aim[1] + Math.sin(a) * rr, t0: S.t }); }
+    S.fxShot = Object.assign({ t0: S.t, aim: S.aim.slice() }, flashShot());      // 第4.281版：火花の 形も 撃った ときに 決める
+    for (let i = 0; i < 7; i++) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * SPREAD * 0.85, d0 = 0.012 + rnd() * 0.03, rot = rnd() * TAU;
+      S.sparks.push({ x: S.aim[0] + Math.cos(a) * rr, y: S.aim[1] + Math.sin(a) * rr, t0: S.t + d0, rot, st: [0, 1, 2, 3].map(j => ({ a: rot + j * 1.7 + rnd() * 0.8, v: 260 + rnd() * 380, life: 0.08 + rnd() * 0.1 })) }); }      // 当たる 所（つぶごとに 少し おくれて）
     const hits = S.plates.filter(p => p.alive && p.wait <= 0 && Math.hypot(p.x - S.aim[0], p.y - S.aim[1]) < SPREAD + PLATE_R * p.sc * 0.35)
       .sort((a, b) => Math.hypot(a.x - S.aim[0], a.y - S.aim[1]) - Math.hypot(b.x - S.aim[0], b.y - S.aim[1]));
     hits.forEach((p, i) => { p.alive = false; later(0.03 + i * 0.12, () => hitPlate(p)); });
@@ -397,7 +442,7 @@ const TCShoot = (() => {
     S.shards = S.shards.filter(s => S.t - s.t0 < 1.1);
     for (const f of S.fx) if (f.k === 'dust') { f.vy += 700 * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
     S.fx = S.fx.filter(f => S.t - f.t0 < (f.life || 1.4));
-    S.sparks = S.sparks.filter(s => S.t - s.t0 < 0.14);
+    S.sparks = S.sparks.filter(s => S.t - s.t0 < 0.3);
   }
   const kickAt = () => { const ts = S.t - S.shotT; return ts < 0 ? 0 : ts < 0.04 ? ts / 0.04 : Math.exp(-(ts - 0.04) / 0.1); };
 
@@ -509,6 +554,58 @@ const TCShoot = (() => {
       }
     }
   }
+  function drawMuzzle(g, gi, sh, u) {      // 銃口の 火花（第4.281版）：p＝銃口・ang＝撃つ 向き（画面の 中）
+    const p = gi.muz, ang = Math.atan2(gi.muz[1] - gi.rec[1], gi.muz[0] - gi.rec[0]);
+    if (!sh.p0) { sh.p0 = p.slice(); sh.a0 = ang; }      // 火の粉は 撃った 所から（鉄砲が はねても ついて こない）
+    const I = u < 0.017 ? 1 : Math.pow(Math.max(0, 1 - (u - 0.017) / 0.05), 2);      // ほのおの 強さ（1コマ 光って 4コマで 消える：のこりが 白く ぼやけない）
+    g.save(); g.globalCompositeOperation = 'lighter';
+    if (I > 0.003) {
+      const R = 250 * (0.8 + 0.35 * I), gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R);      // まわりを 照らす 光
+      gr.addColorStop(0, `rgba(255,236,196,${0.7 * I})`); gr.addColorStop(0.28, `rgba(255,172,86,${0.3 * I})`); gr.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], R, 0, TAU); g.fill();
+      const im = FLASH.im.length ? FLASH.im[sh.fv % FLASH.im.length] : null;
+      if (im) {                                    // ほのお（少し ひろがりながら 消える）：ふつうに 重ねて 色を のこし（青空の 上でも オレンジ）・加算を 少し 足して 熱く 光らせる
+        const L = 330 * sh.fs * (1 + 0.18 * (1 - I)), k = L / (FLASH.w - FLASH.ox);
+        g.translate(p[0], p[1]); g.rotate(ang + sh.fr); g.scale(k, k * sh.fy * (1 + 0.1 * (1 - I)));
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, I * 1.25); g.drawImage(im, -FLASH.ox, -FLASH.h / 2);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * I; g.drawImage(im, -FLASH.ox, -FLASH.h / 2);
+        g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1;
+      } else {                                     // 絵が まだ 無い とき：熱い 芯 だけ
+        const c = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 70); c.addColorStop(0, `rgba(255,250,236,${I})`); c.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], 70, 0, TAU); g.fill();
+      }
+    }
+    g.lineCap = 'round';
+    const P0 = sh.p0, A0 = sh.a0, at = (e, q) => { const s_ = e.v / e.drag * (1 - Math.exp(-e.drag * q)), a = A0 + e.a; return [P0[0] + Math.cos(a) * s_, P0[1] + Math.sin(a) * s_ + (e.slow ? 260 : 520) * q * q]; };
+    for (const e of sh.em) {                       // 火の粉：前の 位置から 今の 位置への 光の すじ（速いほど 長い）
+      const q = u - e.d0; if (q <= 0 || q >= e.life) continue;
+      const f = q / e.life, a1 = at(e, q), a0 = at(e, Math.max(0, q - (e.slow ? 0.03 : 0.02))), fl = 0.82 + 0.18 * Math.sin(e.v * 0.05 + q * 90);
+      const al = (f < 0.08 ? f / 0.08 : 1) * (1 - f) * fl;
+      const c = f < 0.22 ? '255,248,222' : f < 0.5 ? '255,212,120' : f < 0.78 ? '255,146,56' : '226,78,28';
+      g.strokeStyle = `rgba(${c},${(0.22 * al).toFixed(3)})`; g.lineWidth = e.sz * 3.4; g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke();
+      g.strokeStyle = `rgba(${c},${al.toFixed(3)})`; g.lineWidth = e.sz; g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke();
+    }
+    g.restore();
+  }
+  function drawImpacts(g, t) {             // 当たる 所の 火花（散弾の つぶごと：光の 十字・はじける すじ・うすい 土けむり）
+    if (!S.sparks.length) return;
+    g.save(); g.lineCap = 'round';
+    for (const s of S.sparks) {
+      const q = t - s.t0; if (q < 0 || q > 0.3) continue;
+      if (q < 0.26) { const a = 0.32 * (1 - q / 0.26), r = 16 + 70 * q; g.globalCompositeOperation = 'source-over'; const d = g.createRadialGradient(s.x, s.y + 4, 0, s.x, s.y + 4, r);
+        d.addColorStop(0, `rgba(214,198,170,${a.toFixed(3)})`); d.addColorStop(1, 'rgba(214,198,170,0)'); g.fillStyle = d; g.beginPath(); g.arc(s.x, s.y + 4, r, 0, TAU); g.fill(); }      // うすい 土けむり
+      g.globalCompositeOperation = 'lighter';
+      if (q < 0.09) { const k = 1 - q / 0.09, L = 30 * (0.6 + 0.4 * k);      // 光の 十字（つぶが 当たった 一瞬）
+        const c = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 22); c.addColorStop(0, `rgba(255,250,232,${(0.95 * k).toFixed(3)})`); c.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = c; g.beginPath(); g.arc(s.x, s.y, 22, 0, TAU); g.fill();
+        g.strokeStyle = `rgba(255,244,214,${(0.85 * k).toFixed(3)})`;
+        for (let j = 0; j < 2; j++) { const a = s.rot + j * Math.PI / 2; g.lineWidth = 2.6 * k + 0.6; g.beginPath(); g.moveTo(s.x - Math.cos(a) * L, s.y - Math.sin(a) * L); g.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); g.stroke(); } }
+      for (const e of s.st) {                      // はじける 短い すじ
+        if (q >= e.life) continue; const f = q / e.life, d1 = e.v * q * (1 - 0.4 * f), d0 = Math.max(0, d1 - 22), al = 1 - f;
+        g.strokeStyle = `rgba(255,${Math.round(236 - 90 * f)},${Math.round(180 - 130 * f)},${al.toFixed(3)})`; g.lineWidth = 2.2 * (1 - f) + 0.6;
+        g.beginPath(); g.moveTo(s.x + Math.cos(e.a) * d0, s.y + Math.sin(e.a) * d0 + 260 * q * q); g.lineTo(s.x + Math.cos(e.a) * d1, s.y + Math.sin(e.a) * d1 + 260 * q * q); g.stroke();
+      }
+    }
+    g.restore();
+  }
   function drawFront(gi) {
     const g = gF, t = S.t; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvF.width, cvF.height); g.setTransform(K, 0, 0, K, 0, 0);
     const sh = S.fxShot, u = sh ? t - sh.t0 : 9;
@@ -517,18 +614,9 @@ const TCShoot = (() => {
       for (let j = 0; j < 4; j++) { const cx = gi.muz[0] + d[0] * (30 + 90 * u * (1 + j * 0.4)), cy = gi.muz[1] + d[1] * (30 + 90 * u * (1 + j * 0.4)) - 60 * u * (1 + j * 0.3), r = 22 + 120 * u * (0.7 + j * 0.25), a = 0.5 * Math.max(0, 1 - u / 0.7) * (1 - j * 0.15);
         const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, `rgba(240,236,228,${a})`); gr.addColorStop(1, 'rgba(240,236,228,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); }
     }
-    if (gi && sh && u < 0.09 && !calm()) {             // 銃口の 爆発（2コマ ほど）
-      const big = u < 0.045, L = big ? 190 : 115, p = gi.muz, ang = Math.atan2(gi.muz[1] - gi.rec[1], gi.muz[0] - gi.rec[0]);
-      g.save(); g.globalCompositeOperation = 'lighter';
-      const gl0 = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], L); gl0.addColorStop(0, 'rgba(255,240,190,0.95)'); gl0.addColorStop(0.35, 'rgba(255,150,40,0.6)'); gl0.addColorStop(1, 'rgba(255,120,20,0)');
-      g.fillStyle = gl0; g.beginPath(); g.arc(p[0], p[1], L, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,200,90,0.9)';
-      for (let i = 0; i < 9; i++) { const a = ang + (i - 4) * 0.36, ln = L * (i === 4 ? 1.6 : Math.abs(i - 4) === 1 ? 1.1 : 0.65), w = L * 0.13;
-        g.beginPath(); g.moveTo(p[0] + Math.cos(a) * ln, p[1] + Math.sin(a) * ln); g.lineTo(p[0] + Math.cos(a + 1.57) * w, p[1] + Math.sin(a + 1.57) * w); g.lineTo(p[0] + Math.cos(a - 1.57) * w, p[1] + Math.sin(a - 1.57) * w); g.fill(); }
-      g.fillStyle = 'rgba(255,255,240,1)'; g.beginPath(); g.arc(p[0], p[1], L * 0.2, 0, TAU); g.fill();
-      g.restore();
-    }
-    for (const s of S.sparks) { const v = (t - s.t0) / 0.14; g.fillStyle = `rgba(255,255,230,${0.9 * (1 - v)})`; g.beginPath(); g.arc(s.x, s.y, 8 * (1 - v) + 2, 0, TAU); g.fill(); }
+    if (gi && sh && sh.em && u < 0.7 && !calm()) drawMuzzle(g, gi, sh, u);      // 第4.281版：銃口の 火花（ほのお・光・火の粉）
+    if (!calm()) drawImpacts(g, t);                    // 当たる 所の 火花
+    else for (const s of S.sparks) { const v = (t - s.t0) / 0.14; if (v < 0 || v > 1) continue; g.fillStyle = `rgba(255,255,230,${0.9 * (1 - v)})`; g.beginPath(); g.arc(s.x, s.y, 8 * (1 - v) + 2, 0, TAU); g.fill(); }      // 動きを へらす 設定：前と 同じ 小さな 光
     // 「タップで撃つ」（撃てない ときは うすく）
     const pf = t - (S.press.fire == null ? -9 : S.press.fire), fs = pf >= 0 && pf < 0.08 ? 0.93 : 1;
     if (S.phase === 'play' || S.phase === 'title') {

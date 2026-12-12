@@ -71,7 +71,8 @@
   // うんちの 絵（地面に 立てた 絵）
   const PFS = 'precision mediump float;varying vec2 v;uniform sampler2D uT;uniform vec3 uTint;void main(){vec4 c=texture2D(uT,vec2(v.x*0.5+0.5,0.5-v.y*0.5));gl_FragColor=vec4(c.rgb*uTint*c.a,c.a);}';
   // 地面に ねて いる 絵（ゴミ：第4.152版）：絵を 回して 奥行きの ぶん つぶす（uM＝2×2 の 行列）・すき通り（uA）
-  const RVS = 'attribute vec2 p;uniform vec4 uE;uniform vec4 uM;varying vec2 v;void main(){v=p;gl_Position=vec4(uE.x+uM.x*p.x+uM.y*p.y,uE.y+uM.z*p.x+uM.w*p.y,0.0,1.0);}';
+  // 第4.281版：深さ（uE.z＋uZ：ちりとりの 中の 絵 drawInPan だけ 使う。地面の ゴミは 0 の まま ＝ 前と 同じ）
+  const RVS = 'attribute vec2 p;uniform vec4 uE;uniform vec4 uM;uniform vec2 uZ;varying vec2 v;void main(){v=p;gl_Position=vec4(uE.x+uM.x*p.x+uM.y*p.y,uE.y+uM.z*p.x+uM.w*p.y,uE.z+uZ.x*p.x+uZ.y*p.y,1.0);}';
   const TFS = 'precision mediump float;varying vec2 v;uniform sampler2D uT;uniform vec3 uTint;uniform float uA;void main(){vec4 c=texture2D(uT,vec2(v.x*0.5+0.5,0.5-v.y*0.5));gl_FragColor=vec4(c.rgb*uTint*c.a*uA,c.a*uA);}';
   const EYE_GLOW = { purple: [0.78, 0.36, 1.0], gold: [1.0, 0.78, 0.25] };
 
@@ -563,7 +564,7 @@
       uFill: U('uFill'), uLift: U('uLift'), uSky: U('uSky'), uGnd: U('uGnd'), uAoOn: U('uAoOn'), uSm: U('uSm'), uGrain: U('uGrain'), uCv: U('uCv'), aCv: L('aCv'), uDbg: U('uDbg'), uFix: U('uFix'), uEm: U('uEm'), uE0: U('uE0'), uE1: U('uE1'), uGc: U('uGc'), uGr: U('uGr'),
       gp: gl.getAttribLocation(G, 'p'), gE: gl.getUniformLocation(G, 'uE'), gGc: gl.getUniformLocation(G, 'uGc'), gGk: gl.getUniformLocation(G, 'uGk'),
       pp: gl.getAttribLocation(PS, 'p'), pE: gl.getUniformLocation(PS, 'uE'), pT: gl.getUniformLocation(PS, 'uT'), pTint: gl.getUniformLocation(PS, 'uTint'),
-      tp: gl.getAttribLocation(TS, 'p'), tE: gl.getUniformLocation(TS, 'uE'), tM: gl.getUniformLocation(TS, 'uM'), tT: gl.getUniformLocation(TS, 'uT'), tTint: gl.getUniformLocation(TS, 'uTint'), tA: gl.getUniformLocation(TS, 'uA') };
+      tp: gl.getAttribLocation(TS, 'p'), tE: gl.getUniformLocation(TS, 'uE'), tM: gl.getUniformLocation(TS, 'uM'), tT: gl.getUniformLocation(TS, 'uT'), tTint: gl.getUniformLocation(TS, 'uTint'), tA: gl.getUniformLocation(TS, 'uA'), tZ: gl.getUniformLocation(TS, 'uZ') };
     yield 'gl';                                  // 一休み：形（GPU の 入れもの）が できた
     const bones = meta.bones, bi = {}; bones.forEach((b, i) => { bi[b.name] = i; });
     const H = meta.height || 2.15;
@@ -1123,6 +1124,7 @@
     gl.drawElements(gl.TRIANGLES, h.meta.i, h.meta.idx32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
     [h.loc.aPos, h.loc.aNrm, h.loc.aCol, h.loc.aBone, h.loc.aBone2, h.loc.aBw, h.loc.aUV, h.loc.aCv].forEach(l => { if (l >= 0) gl.disableVertexAttribArray(l); });
     if (st.props && st.props.length) drawProps(h, st, view);      // バケツ・エサ（馬の 深さと くらべて 描く：顔が バケツの 中に 入る）
+    if (st.inpan && st.inpan.length && (h.trashTex.length || h.poopTex.length)) drawInPan(h, st, view, lt, V, cx, cy);      // 第4.281版：ちりとりの 中の ゴミ・うんち（ちりとりの 壁・ほうき・馬と 深さを くらべる）
     gl.disable(gl.DEPTH_TEST);
     if (gk > 0) drawEyeGlow(h, mats, V, R3, cx, cy, s, view, gk);
     if (st.poops && st.poops.length && h.poopTex.length) drawPoops(h, st, t, view, lt, s, true);
@@ -1170,6 +1172,26 @@
       }
       gl.disableVertexAttribArray(pass === 0 ? h.loc.sp : h.loc.tp);
     }
+  }
+  // 第4.281版（まさちゃん 2026/12/12 20:15「ちりとりの下にゴミが入ることがあるからちゃんとちりとりの中に入るようにして！」）：ちりとりの 中の 絵（tc_care.js の inPan3）
+  //   st.inpan＝[{ poop, k（絵の 番号）, c（まん中）, u（横はばの 半分）, v（絵の 上むき：幅の 半分の 長さ → 絵の たて横比を かける）, cy（まん中を v の 何倍 上へ）, a, gold }]：どれも 馬の 体の 座標
+  //   馬・物と 同じ 行列（V・cx・cy・深さ 0.5 − q.z × 0.08）で 3つの 点を うつして、四角の 角ごとの 深さも 合わせる（床に ねた 絵の 手前が 床に かくれない）
+  //   深さを くらべる（手前の 壁・ほうき・馬の うしろは かくれる）・深さは 書かない（重なった 絵は 入った 順）
+  function drawInPan(h, st, view, lt, V, cx, cy) {
+    const gl = h.gl, tint = [0, 1, 2].map(i => Math.min(1.05, lt.amb[i] + lt.sunC[i] * 0.55) * 0.92);      // ちりとりの 中は 少し 暗く
+    const P = w => [V[0] * w[0] + V[4] * w[1] + V[8] * w[2] + V[12], V[1] * w[0] + V[5] * w[1] + V[9] * w[2] + V[13], 0.5 - (V[2] * w[0] + V[6] * w[1] + V[10] * w[2] + V[14]) * 0.08];
+    gl.useProgram(h.TS); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, h.B.quad); gl.enableVertexAttribArray(h.loc.tp); gl.vertexAttribPointer(h.loc.tp, 2, gl.FLOAT, false, 0, 0); gl.uniform1i(h.loc.tT, 5);
+    for (const e of st.inpan) {
+      const L = e.poop ? h.poopTex : h.trashTex, tex = L.length ? L[e.k % L.length] : null; if (!tex || !(e.a > 0.004)) continue;
+      const ar = tex.h / tex.w, vv = [e.v[0] * ar, e.v[1] * ar, e.v[2] * ar], c = [e.c[0] + vv[0] * e.cy, e.c[1] + vv[1] * e.cy, e.c[2] + vv[2] * e.cy];
+      const q0 = P(c), qu = P([c[0] + e.u[0], c[1] + e.u[1], c[2] + e.u[2]]), qv = P([c[0] + vv[0], c[1] + vv[1], c[2] + vv[2]]);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tex.t); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform3fv(h.loc.tTint, e.gold ? [1.55, 1.2, 0.42] : tint); gl.uniform1f(h.loc.tA, e.a);
+      gl.uniform4f(h.loc.tE, cx + q0[0], cy + q0[1], q0[2], 0); gl.uniform4f(h.loc.tM, qu[0] - q0[0], qv[0] - q0[0], qu[1] - q0[1], qv[1] - q0[1]); gl.uniform2f(h.loc.tZ, qu[2] - q0[2], qv[2] - q0[2]);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.uniform2f(h.loc.tZ, 0, 0); gl.depthMask(true); gl.disableVertexAttribArray(h.loc.tp);
   }
   // うんち：地面に 立てた 絵（落ちる ときは しっぽの 高さから）。front＝馬より 手前の ものだけ／奥の ものだけ
   function drawPoops(h, st, t, view, lt, s, front) {
