@@ -2259,11 +2259,15 @@ const TCCare = (() => {
   
   
   const shootOk = () => !!(O.shootOk && O.shootOk());
-  const SWAP = { sw: [318, 1556], back: { x: -12, y: -30, a: -0.052 }, dur: 0.46, key: 'tengel.tcpick', hintKey: 'tengel.tcpickhint' };
-  let shIcon = null, ePick = 'drop', pickHint = true, swapA = null;
-  try { ePick = localStorage.getItem(SWAP.key) === 'shoot' ? 'shoot' : 'drop'; pickHint = localStorage.getItem(SWAP.hintKey) !== '0'; } catch (e) {   }
-  const stackOn = () => dropOk() && shootOk();                       
-  const frontKind = () => (stackOn() ? ePick : shootOk() ? 'shoot' : 'drop');
+  const SWAP = { sw: [318, 1556], back: { x: -12, y: -30, a: -0.052 }, dur: 0.46, key: 'tengel.tcpick', hintKey: 'tengel.tcpickhint', lockKey: 'tengel.tcshlockhint' };
+  let shIcon = null, ePick = 'drop', pickHint = true, lockHint = true, swapA = null;
+  try { ePick = localStorage.getItem(SWAP.key) === 'shoot' ? 'shoot' : 'drop'; pickHint = localStorage.getItem(SWAP.hintKey) !== '0'; lockHint = localStorage.getItem(SWAP.lockKey) !== '0'; } catch (e) {   }
+  
+  
+  
+  const shootLk = () => !shootOk() && !!(O.shootLocked && O.shootLocked());
+  const stackOn = () => dropOk() && (shootOk() || shootLk());       
+  const frontKind = () => (stackOn() ? (shootLk() ? 'drop' : ePick) : shootOk() ? 'shoot' : 'drop');
   const entryOk = () => dropOk() || shootOk();
   const tokY = () => (stackOn() ? PUSHG.tok[1] - 26 : PUSHG.tok[1]);
   const DROP_WAIT = 0.4;      
@@ -2383,19 +2387,23 @@ const TCCare = (() => {
         }
         if (stackOn()) {   
           const sq = t - (S.press.sw == null ? -9 : S.press.sw), ss = pop * (sq >= 0 && sq < 0.22 ? 0.88 : 1), r = G.dpqr, c = SWAP.sw;
-          if (pickHint && !swapA) { g.save(); g.translate(c[0], c[1]); g.strokeStyle = `rgba(255,215,106,${0.55 + 0.45 * Math.sin(t * 5)})`; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r + 9 + 3 * Math.sin(t * 5), 0, TAU); g.stroke(); g.restore(); }
+          const lk = shootLk(), hint = lk ? lockHint : pickHint;      
+          if (hint && !swapA) { g.save(); g.translate(c[0], c[1]); g.strokeStyle = `rgba(255,215,106,${0.55 + 0.45 * Math.sin(t * 5)})`; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r + 9 + 3 * Math.sin(t * 5), 0, TAU); g.stroke(); g.restore(); }
           g.save(); g.translate(c[0], c[1]); g.scale(ss, ss);
           g.fillStyle = 'rgba(40,20,5,0.3)'; g.beginPath(); g.arc(3, 5, r + 3, 0, TAU); g.fill();
           g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 3, 0, TAU); g.fill();
           if (!dpqG) { dpqG = g.createLinearGradient(0, -r, 0, r); dpqG.addColorStop(0, '#ffd76a'); dpqG.addColorStop(1, '#e2a23b'); }
           g.fillStyle = dpqG; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
           g.strokeStyle = '#3a2405'; g.fillStyle = '#3a2405'; g.lineWidth = 4.2; g.lineCap = 'round';
-          const ar = (y, dir) => { g.beginPath(); g.moveTo(-12 * dir, y); g.lineTo(8 * dir, y); g.stroke(); g.beginPath(); g.moveTo(14 * dir, y); g.lineTo(5 * dir, y - 7); g.lineTo(5 * dir, y + 7); g.closePath(); g.fill(); };
-          ar(-7, 1); ar(7, -1);
+          if (lk) label('🔒', 0, 2, 28, '#3a2405');
+          else {
+            const ar = (y, dir) => { g.beginPath(); g.moveTo(-12 * dir, y); g.lineTo(8 * dir, y); g.stroke(); g.beginPath(); g.moveTo(14 * dir, y); g.lineTo(5 * dir, y - 7); g.lineTo(5 * dir, y + 7); g.closePath(); g.fill(); };
+            ar(-7, 1); ar(7, -1);
+          }
           g.restore();
-          label('入れ替え', c[0], c[1] + 44, 19, '#7a4520', '#fff8ec', 6);
-          if (pickHint && !swapA && pop > 0.99) {
-            const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = `タップで ${nm}と入れ替え`;
+          label(lk ? '射的抽選' : '入れ替え', c[0], c[1] + 44, 19, '#7a4520', '#fff8ec', 6);
+          if (hint && !swapA && pop > 0.99) {
+            const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = lk ? 'タップで ウルトラパックの案内' : `タップで ${nm}と入れ替え`;
             g.save(); g.font = `700 24px ${FONT}`; const tw = g.measureText(txt).width, w = tw + 32, h = 48, x = c[0] + 40, y = c[1], bob = Math.sin(t * 4) * 3;
             g.translate(bob, 0);
             pf([[x + 8, y - h / 2], [x + 8 + w, y - h / 2], [x + 8 + w, y + h / 2], [x + 8, y + h / 2], [x + 8, y + 8], [x - 4, y], [x + 8, y - 8]], 'rgba(60,30,8,.92)');
@@ -2417,13 +2425,18 @@ const TCCare = (() => {
     g.strokeStyle = sh ? '#d0453a' : '#e0a21f'; g.lineWidth = 4; g.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
     const ic = sh ? shIcon : dpIcon;
     if (ic && ic.naturalWidth) { const ih = h - 20, iw = ih * ic.naturalWidth / ic.naturalHeight; g.drawImage(ic, -w / 2 + 12, -ih / 2, iw, ih); }
-    if (sh) { label('射的抽選', 46, -25, 33, '#7a4520'); label('的を撃つ', 46, 44, 24, '#c2362b'); }
+    if (sh) { const lk = shootLk(); label('射的抽選', 46, -25, 33, '#7a4520'); label(lk ? '🔒 ウルトラパック' : '的を撃つ', 46, 44, lk ? 20 : 24, '#c2362b'); }      
     else {
       label('お世話', 46, -44, 31, '#7a4520'); label('チャレンジ', 46, -6, 31, '#7a4520');
       const lk = O.dropLock ? +O.dropLock() || 0 : 0; S.dpLock = lk; label(lk ? `🔒 解放 ${lk.toLocaleString('ja-JP')}P` : '玉を落とす', 46, 44, lk ? 22 : 24, '#c2362b');      
     }
     if (dim > 0.001) pf([[-w / 2, -h / 2], [w / 2 - k, -h / 2], [w / 2, -h / 2 + k], [w / 2, h / 2], [-w / 2, h / 2]], `rgba(70,40,15,${dim})`);
     g.restore();
+  }
+  function lockTap(t) {                      
+    S.press.sw = t; ev(t, 'button');
+    if (lockHint) { lockHint = false; try { localStorage.setItem(SWAP.lockKey, '0'); } catch (e) {   } }
+    if (O.onShootLocked) O.onShootLocked();
   }
   function swapPick(t) {                     
     if (!stackOn() || swapA) return;
@@ -3331,7 +3344,7 @@ const TCCare = (() => {
     else if (what === 'pdrop') { if (pushLive() && !S.fxHold && dropOk() && t >= S.push.lock && t - S.push.t0 > DROP_WAIT) { S.press.dp = t; ev(t, 'button'); if (O.onDrop) O.onDrop(); } }      
     else if (what === 'buy') pressBuy(t);
     else if (what === 'pdq') { const hf = frontKind() === 'shoot' ? O.onShootHelp : O.onDropHelp; if (pushLive() && !S.fxHold && entryOk() && hf) { S.press.dpq = t; ev(t, 'button'); hf(); } }      
-    else if (what === 'pswap') { if (pushLive() && !S.fxHold) swapPick(t); }      
+    else if (what === 'pswap') { if (pushLive() && !S.fxHold) { if (shootLk()) lockTap(t); else swapPick(t); } }      
     else if (what === 'pshoot') { if (pushLive() && !S.fxHold && shootOk() && t >= S.push.lock && t - S.push.t0 > DROP_WAIT) { S.press.dp = t; ev(t, 'button'); if (O.onShoot) O.onShoot(); } }      
   }
   function pointer(kind, x, y, t) {        
@@ -8113,6 +8126,20 @@ const TCApp = (() => {
   const dropHolds = () => (st && st.dp && Array.isArray(st.dp.holds) ? st.dp.holds : []);
   
   const ultraOwned = () => { try { const w = window.TengelWallet; return !!(w && w.on && w.ultra && w.ultra.owned()); } catch (e) { return false; } };
+  
+  document.addEventListener('tengel:ultra', e => { const d = (e && e.detail) || {}; if (d.owned && window.TCShoot && !TCShoot.ready()) TCShoot.load().catch(() => { }); });
+  
+  
+  
+  const ultraGuideOk = () => { try { const w = window.TengelWallet; return !!(w && w.on && w.ultra && typeof w.ultra.guide === 'function'); } catch (e) { return false; } };
+  const shootLocked = () => !!window.TCShoot && ultraGuideOk() && !ultraOwned();
+  let guiding = false;
+  async function shootGuide() {
+    if (guiding || !ultraGuideOk()) return; guiding = true;
+    let ok = false; try { ok = await window.TengelWallet.ultra.guide({ from: 'tc' }); } catch (e) { ok = false; }
+    guiding = false;
+    if (ok && ov) msg('🎉 ウルトラパックを買ったよ！\n射的抽選が遊べるよ\n（左下のカードの入れ替えボタン）', 4.2);
+  }
   const shootOk = () => !!(window.TCShoot && TCShoot.ready()) && ultraOwned();
   const shootHolds = () => (st && st.sh && Array.isArray(st.sh.holds) ? st.sh.holds : []);
   
@@ -8504,6 +8531,7 @@ const TCApp = (() => {
       stockMax: TOKEN_MAX, bulk: !!st.bulk, onBulk: v => { st.bulk = !!v; touch(); save(); }, onPush: on => { st.push = !!on; touch(); save(); },
       dropOk, onDrop: () => { dropTap(); }, dropLock: () => (dropLocked() ? toyCost() : 0), onDropHelp: window.TengelHelp ? () => { window.TengelHelp.open('drop'); } : null,      
       shootOk, onShoot: () => { shootOpen(false); }, onShootHelp: window.TengelHelp ? () => { window.TengelHelp.open('shoot'); } : null,      
+      shootLocked, onShootLocked: () => { shootGuide().catch(() => { }); },      
            
       lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft, now: tnow });      
     const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
