@@ -1,0 +1,62 @@
+{
+ "phase": 5,
+ "device": "iphone",
+ "page": "after",
+ "did0": {
+  "at": 1797094005282,
+  "db": "pending",
+  "native": 4
+ },
+ "db": "ok",
+ "gate": {
+  "shown": true,
+  "first": true,
+  "note": "🧪 全部リセットしたよ"
+ },
+ "after": {
+  "did": {
+   "at": 1797094005282,
+   "db": "ok",
+   "native": 4
+  },
+  "bets": 0,
+  "races": 290,
+  "memOnly": "",
+  "setting": null,
+  "ls": [
+   "tengel.clock",
+   "tengel.friend",
+   "tengel.nchk",
+   "tengel.zones"
+  ],
+  "ss": [],
+  "total": 10000,
+  "events": [
+   "gift-first:8000",
+   "gift-test:2000"
+  ],
+  "offer": false,
+  "backup": {
+   "n": 0,
+   "at": "2026-12-12T16:46:48.141Z",
+   "reset": false,
+   "auto": true
+  }
+ },
+ "write": 7,
+ "main": {
+  "gate": "first",
+  "tabbar": true,
+  "login": true,
+  "offer": false,
+  "total": 10000
+ },
+ "backupAfter": {
+  "n": 0,
+  "auto": true,
+  "reset": false,
+  "wallet": 2
+ },
+ "errors": [],
+ "at": "2026-12-12T16:46:57.187Z"
+}

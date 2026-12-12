@@ -1,0 +1,43 @@
+{
+ "phase": 7,
+ "device": "ipad",
+ "host": false,
+ "room": "5816",
+ "evs": [
+  "state:connecting",
+  "state:connected",
+  "state:closed",
+  "data×26"
+ ],
+ "api": "object",
+ "toy": [
+  true
+ ],
+ "open": true,
+ "go": true,
+ "shown": "5816",
+ "connected": true,
+ "screen": "game",
+ "kind": "guest",
+ "auto": {
+  "clicks": 15,
+  "kinds": {
+   "set": 5,
+   "eff": 10
+  },
+  "ended": true,
+  "ms": 11068
+ },
+ "res": "lose",
+ "wins": [
+  1,
+  2
+ ],
+ "discard": 10,
+ "early": 0,
+ "gift": "連勝は0に戻ったよ。もう1回やってみよう！",
+ "gone": "友達が部屋を出たよ（もう1回はできないよ）",
+ "alive": 11,
+ "errors": [],
+ "at": "2026-12-12T17:26:10.683Z"
+}

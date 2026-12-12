@@ -1,0 +1,400 @@
+2026-12-12 17:26:21.982 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Summary] Task <A2AA8B73-3B18-460A-A4FA-841505692A57>.<3> summary for task success {transaction_duration_ms=252, response_status=200, connection=4, reused=1, reused_after_ms=17, request_start_ms=0, request_duration_ms=0, response_start_ms=250, response_duration_ms=1, request_bytes=1370, request_throughput_kbps=30790, response_bytes=457, response_throughput_kbps=3566, cache_hit=false}
+2026-12-12 17:26:21.982 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <A2AA8B73-3B18-460A-A4FA-841505692A57>.<3> finished successfully
+2026-12-12 17:26:21.982 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:21.983 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:22.001 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:22.001 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:22.967 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <D8BAC676-65C3-4ABF-AA67-14AF07CE24F0>.<4> received response, status 200 content K
+2026-12-12 17:26:22.967 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <D8BAC676-65C3-4ABF-AA67-14AF07CE24F0>.<4> done using Connection 4
+2026-12-12 17:26:22.967 Df テンゲル[84576:39d33] [com.apple.network:connection] [C4] event: client:connection_idle @2.315s
+2026-12-12 17:26:22.967 Df テンゲル[84576:39d33] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:22.967 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <D8BAC676-65C3-4ABF-AA67-14AF07CE24F0>.<4> response ended
+2026-12-12 17:26:22.969 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Summary] Task <D8BAC676-65C3-4ABF-AA67-14AF07CE24F0>.<4> summary for task success {transaction_duration_ms=1103, response_status=200, connection=4, reused=1, reused_after_ms=0, request_start_ms=0, request_duration_ms=0, response_start_ms=1100, response_duration_ms=1, request_bytes=1370, request_throughput_kbps=32625, response_bytes=285, response_throughput_kbps=1970, cache_hit=false}
+2026-12-12 17:26:22.969 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <D8BAC676-65C3-4ABF-AA67-14AF07CE24F0>.<4> finished successfully
+2026-12-12 17:26:22.970 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:22.977 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:22.977 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:22.978 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:22.978 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:22.978 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_reused @2.326s
+2026-12-12 17:26:22.978 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:22.978 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> now using Connection 4
+2026-12-12 17:26:22.979 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> sent request, body N 0
+2026-12-12 17:26:23.189 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> received response, status 200 content K
+2026-12-12 17:26:23.190 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> done using Connection 4
+2026-12-12 17:26:23.190 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @2.537s
+2026-12-12 17:26:23.190 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:23.190 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> response ended
+2026-12-12 17:26:23.190 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Summary] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> summary for task success {transaction_duration_ms=211, response_status=200, connection=4, reused=1, reused_after_ms=11, request_start_ms=0, request_duration_ms=0, response_start_ms=211, response_duration_ms=0, request_bytes=787, request_throughput_kbps=11638, response_bytes=238, response_throughput_kbps=4667, cache_hit=false}
+2026-12-12 17:26:23.190 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E7A148F0-D58B-4404-890B-811B8588BC0C>.<5> finished successfully
+2026-12-12 17:26:23.190 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:23.190 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:23.191 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:23.192 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:23.192 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:23.193 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_reused @2.541s
+2026-12-12 17:26:23.193 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:23.194 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> now using Connection 4
+2026-12-12 17:26:23.195 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> sent request, body S 186
+2026-12-12 17:26:23.995 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> received response, status 200 content U
+2026-12-12 17:26:23.995 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> done using Connection 4
+2026-12-12 17:26:23.995 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_idle @3.342s
+2026-12-12 17:26:23.995 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:23.995 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> response ended
+2026-12-12 17:26:23.995 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Summary] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> summary for task success {transaction_duration_ms=802, response_status=200, connection=4, reused=1, reused_after_ms=3, request_start_ms=1, request_duration_ms=0, response_start_ms=802, response_duration_ms=0, request_bytes=953, request_throughput_kbps=9542, response_bytes=595, response_throughput_kbps=9917, cache_hit=false}
+2026-12-12 17:26:23.995 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <80122F3D-23B7-455F-81BD-BFBADC287B23>.<6> finished successfully
+2026-12-12 17:26:23.996 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:23.996 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:23.996 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:23.997 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:23.997 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:23.997 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_reused @3.345s
+2026-12-12 17:26:23.997 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:23.997 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> now using Connection 4
+2026-12-12 17:26:23.998 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> sent request, body S 186
+2026-12-12 17:26:24.194 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> received response, status 200 content U
+2026-12-12 17:26:24.194 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> done using Connection 4
+2026-12-12 17:26:24.194 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_idle @3.542s
+2026-12-12 17:26:24.194 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:24.195 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> response ended
+2026-12-12 17:26:24.195 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Summary] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> summary for task success {transaction_duration_ms=197, response_status=200, connection=4, reused=1, reused_after_ms=2, request_start_ms=0, request_duration_ms=0, response_start_ms=196, response_duration_ms=0, request_bytes=953, request_throughput_kbps=34795, response_bytes=513, response_throughput_kbps=4145, cache_hit=false}
+2026-12-12 17:26:24.195 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1B7E18C4-0C8D-4205-97DF-51ED431D4823>.<7> finished successfully
+2026-12-12 17:26:24.195 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:24.196 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:24.200 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:24.200 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:24.503 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:24.504 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:24.505 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:24.507 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:24.508 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_reused @3.856s
+2026-12-12 17:26:24.509 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:24.509 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:24.509 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> now using Connection 4
+2026-12-12 17:26:24.510 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> sent request, body N 0
+2026-12-12 17:26:24.720 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> received response, status 200 content K
+2026-12-12 17:26:24.720 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> done using Connection 4
+2026-12-12 17:26:24.720 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @4.068s
+2026-12-12 17:26:24.721 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:24.721 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> response ended
+2026-12-12 17:26:24.721 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Summary] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> summary for task success {transaction_duration_ms=213, response_status=200, connection=4, reused=1, reused_after_ms=314, request_start_ms=1, request_duration_ms=0, response_start_ms=212, response_duration_ms=1, request_bytes=787, request_throughput_kbps=16023, response_bytes=317, response_throughput_kbps=1844, cache_hit=false}
+2026-12-12 17:26:24.721 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <E72743B9-7F7A-436E-BF75-87A489862F37>.<8> finished successfully
+2026-12-12 17:26:24.722 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:24.722 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:24.724 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:24.724 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:24.724 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:24.725 Df テンゲル[84576:3aea0] [com.apple.network:connection] [C4] event: client:connection_reused @4.072s
+2026-12-12 17:26:24.725 Df テンゲル[84576:3aea0] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:24.725 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> now using Connection 4
+2026-12-12 17:26:24.726 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> sent request, body S 186
+2026-12-12 17:26:25.003 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> received response, status 200 content U
+2026-12-12 17:26:25.003 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> done using Connection 4
+2026-12-12 17:26:25.003 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @4.350s
+2026-12-12 17:26:25.003 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:25.003 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> response ended
+2026-12-12 17:26:25.003 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Summary] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> summary for task success {transaction_duration_ms=279, response_status=200, connection=4, reused=1, reused_after_ms=4, request_start_ms=0, request_duration_ms=0, response_start_ms=278, response_duration_ms=0, request_bytes=953, request_throughput_kbps=13960, response_bytes=713, response_throughput_kbps=7977, cache_hit=false}
+2026-12-12 17:26:25.003 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1DE86595-309D-4290-BE24-FC2105AA578D>.<9> finished successfully
+2026-12-12 17:26:25.004 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:25.004 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:25.005 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:25.006 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:25.006 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:25.007 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_reused @4.355s
+2026-12-12 17:26:25.008 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:25.008 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> now using Connection 4
+2026-12-12 17:26:25.008 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> sent request, body S 186
+2026-12-12 17:26:25.198 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> received response, status 200 content U
+2026-12-12 17:26:25.199 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> done using Connection 4
+2026-12-12 17:26:25.199 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @4.546s
+2026-12-12 17:26:25.199 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:25.199 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> response ended
+2026-12-12 17:26:25.199 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Summary] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> summary for task success {transaction_duration_ms=192, response_status=200, connection=4, reused=1, reused_after_ms=4, request_start_ms=1, request_duration_ms=0, response_start_ms=191, response_duration_ms=0, request_bytes=953, request_throughput_kbps=17132, response_bytes=525, response_throughput_kbps=4281, cache_hit=false}
+2026-12-12 17:26:25.199 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <5FC29910-AA2F-4E44-BDE0-444EBBA331B0>.<10> finished successfully
+2026-12-12 17:26:25.200 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8180 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:25.200 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:25.207 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:25.207 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8180 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.210 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.229 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:28.235 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:28.236 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.236 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:28.238 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_reused @7.585s
+2026-12-12 17:26:28.238 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:28.238 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> now using Connection 4
+2026-12-12 17:26:28.239 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> sent request, body N 0
+2026-12-12 17:26:28.455 Df テンゲル[84576:3ab97] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Invite timeout for peer [tengel-9dc419d1,6B0C62B2] fired.
+2026-12-12 17:26:28.456 Df テンゲル[84576:3ab97] [com.apple.multipeerconnectivity:MCNearbyServiceBrowser] Removing netservice [2tygvu87ewcf9] from net services dictionary.
+2026-12-12 17:26:28.457 Df テンゲル[84576:3ab97] [com.apple.multipeerconnectivity:MCNearbyDiscoveryPeer] Deallocating peer [tengel-9dc419d1,6B0C62B2].
+2026-12-12 17:26:28.462 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> received response, status 200 content K
+2026-12-12 17:26:28.463 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> done using Connection 4
+2026-12-12 17:26:28.463 Df テンゲル[84576:39d33] [com.apple.network:connection] [C4] event: client:connection_idle @7.810s
+2026-12-12 17:26:28.465 Df テンゲル[84576:39d33] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:28.466 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> response ended
+2026-12-12 17:26:28.467 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Summary] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> summary for task success {transaction_duration_ms=229, response_status=200, connection=4, reused=1, reused_after_ms=3039, request_start_ms=1, request_duration_ms=1, response_start_ms=224, response_duration_ms=4, request_bytes=787, request_throughput_kbps=6136, response_bytes=172, response_throughput_kbps=276, cache_hit=false}
+2026-12-12 17:26:28.467 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <D39763AD-6467-4C0A-972B-F275AB0C8D64>.<11> finished successfully
+2026-12-12 17:26:28.470 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.471 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:28.476 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:28.484 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:28.486 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.489 Df テンゲル[84576:39d33] [com.apple.network:connection] [C4] event: client:connection_reused @7.836s
+2026-12-12 17:26:28.490 Df テンゲル[84576:39d33] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:28.490 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> now using Connection 4
+2026-12-12 17:26:28.491 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> sent request, body S 186
+2026-12-12 17:26:28.711 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> received response, status 200 content U
+2026-12-12 17:26:28.711 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> done using Connection 4
+2026-12-12 17:26:28.711 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_idle @8.058s
+2026-12-12 17:26:28.711 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:28.711 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> response ended
+2026-12-12 17:26:28.712 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Summary] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> summary for task success {transaction_duration_ms=224, response_status=200, connection=4, reused=1, reused_after_ms=25, request_start_ms=3, request_duration_ms=0, response_start_ms=223, response_duration_ms=1, request_bytes=953, request_throughput_kbps=9799, response_bytes=629, response_throughput_kbps=4537, cache_hit=false}
+2026-12-12 17:26:28.712 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <BBF4C414-4840-45B2-BDA6-5E4EDFDF5A6E>.<12> finished successfully
+2026-12-12 17:26:28.712 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.713 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:28.715 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:28.716 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.716 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:28.716 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_reused @8.064s
+2026-12-12 17:26:28.716 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:28.716 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> now using Connection 4
+2026-12-12 17:26:28.717 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> sent request, body S 186
+2026-12-12 17:26:28.935 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> received response, status 200 content U
+2026-12-12 17:26:28.936 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> done using Connection 4
+2026-12-12 17:26:28.936 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @8.284s
+2026-12-12 17:26:28.936 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:28.936 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> response ended
+2026-12-12 17:26:28.948 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Summary] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> summary for task success {transaction_duration_ms=232, response_status=200, connection=4, reused=1, reused_after_ms=5, request_start_ms=0, request_duration_ms=0, response_start_ms=219, response_duration_ms=12, request_bytes=953, request_throughput_kbps=12044, response_bytes=499, response_throughput_kbps=318, cache_hit=false}
+2026-12-12 17:26:28.948 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <50ADCDF8-2F60-463F-A421-DE4DA218C805>.<13> finished successfully
+2026-12-12 17:26:28.948 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:28.949 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:28.962 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:28.968 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:29.278 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:29.279 Df テンゲル[84576:39d33] [com.apple.network:connection] [C4] event: client:connection_reused @8.626s
+2026-12-12 17:26:29.279 Df テンゲル[84576:39d33] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:29.279 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> now using Connection 4
+2026-12-12 17:26:29.280 Df テンゲル[84576:39d33] [com.apple.CFNetwork:Default] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> sent request, body S 626
+2026-12-12 17:26:29.499 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> received response, status 200 content K
+2026-12-12 17:26:29.500 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> done using Connection 4
+2026-12-12 17:26:29.500 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @8.847s
+2026-12-12 17:26:29.500 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:29.500 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> response ended
+2026-12-12 17:26:29.501 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Summary] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> summary for task success {transaction_duration_ms=222, response_status=200, connection=4, reused=1, reused_after_ms=342, request_start_ms=0, request_duration_ms=0, response_start_ms=220, response_duration_ms=1, request_bytes=1391, request_throughput_kbps=13123, response_bytes=458, response_throughput_kbps=2740, cache_hit=false}
+2026-12-12 17:26:29.501 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <C29C4C87-974C-480E-8E78-0FC91196A911>.<14> finished successfully
+2026-12-12 17:26:29.502 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:29.502 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:29.504 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:29.505 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:29.505 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:29.505 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_reused @8.853s
+2026-12-12 17:26:29.506 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:29.506 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> now using Connection 4
+2026-12-12 17:26:29.506 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> sent request, body N 0
+2026-12-12 17:26:29.725 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> received response, status 200 content K
+2026-12-12 17:26:29.728 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> done using Connection 4
+2026-12-12 17:26:29.728 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_idle @9.075s
+2026-12-12 17:26:29.728 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:29.728 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> response ended
+2026-12-12 17:26:29.738 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Summary] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> summary for task success {transaction_duration_ms=233, response_status=200, connection=4, reused=1, reused_after_ms=5, request_start_ms=0, request_duration_ms=0, response_start_ms=219, response_duration_ms=13, request_bytes=771, request_throughput_kbps=41392, response_bytes=520, response_throughput_kbps=303, cache_hit=false}
+2026-12-12 17:26:29.739 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <1840CEDD-835A-4C29-8A06-B6D6F31615E2>.<15> finished successfully
+2026-12-12 17:26:29.739 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:29.751 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:29.766 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:29.773 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:32.415 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:32.416 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:32.419 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:32.426 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:32.427 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:32.433 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_reused @11.780s
+2026-12-12 17:26:32.434 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:32.437 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> now using Connection 4
+2026-12-12 17:26:32.442 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> sent request, body N 0
+2026-12-12 17:26:32.628 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> received response, status 200 content K
+2026-12-12 17:26:32.628 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> done using Connection 4
+2026-12-12 17:26:32.628 Df テンゲル[84576:3aea0] [com.apple.network:connection] [C4] event: client:connection_idle @11.976s
+2026-12-12 17:26:32.629 Df テンゲル[84576:3aea0] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:32.631 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> response ended
+2026-12-12 17:26:32.631 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Summary] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> summary for task success {transaction_duration_ms=201, response_status=200, connection=4, reused=1, reused_after_ms=2707, request_start_ms=10, request_duration_ms=1, response_start_ms=198, response_duration_ms=3, request_bytes=787, request_throughput_kbps=3212, response_bytes=349, response_throughput_kbps=901, cache_hit=false}
+2026-12-12 17:26:32.631 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <6E102631-8C44-45F1-94AD-EDCABEB29DA2>.<16> finished successfully
+2026-12-12 17:26:32.632 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:32.633 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:32.637 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:32.638 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:32.638 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:32.639 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_reused @11.987s
+2026-12-12 17:26:32.640 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:32.640 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> now using Connection 4
+2026-12-12 17:26:32.641 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> sent request, body N 0
+2026-12-12 17:26:32.848 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> received response, status 200 content K
+2026-12-12 17:26:32.850 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> done using Connection 4
+2026-12-12 17:26:32.850 Df テンゲル[84576:3ab96] [com.apple.network:connection] [C4] event: client:connection_idle @12.198s
+2026-12-12 17:26:32.851 Df テンゲル[84576:3ab96] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:32.851 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> response ended
+2026-12-12 17:26:32.851 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Summary] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> summary for task success {transaction_duration_ms=211, response_status=200, connection=4, reused=1, reused_after_ms=10, request_start_ms=1, request_duration_ms=0, response_start_ms=208, response_duration_ms=3, request_bytes=771, request_throughput_kbps=14509, response_bytes=563, response_throughput_kbps=1356, cache_hit=false}
+2026-12-12 17:26:32.851 Df テンゲル[84576:3ab96] [com.apple.CFNetwork:Default] Task <82576388-FB9C-4666-A980-77CECC98AC4B>.<17> finished successfully
+2026-12-12 17:26:32.851 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:32.851 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:32.852 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:32.853 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:32.853 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:32.854 Df テンゲル[84576:3aea0] [com.apple.network:connection] [C4] event: client:connection_reused @12.201s
+2026-12-12 17:26:32.854 Df テンゲル[84576:3aea0] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:32.854 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> now using Connection 4
+2026-12-12 17:26:32.854 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> sent request, body S 186
+2026-12-12 17:26:33.688 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> received response, status 200 content U
+2026-12-12 17:26:33.689 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> done using Connection 4
+2026-12-12 17:26:33.689 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @13.036s
+2026-12-12 17:26:33.689 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:33.691 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> response ended
+2026-12-12 17:26:33.691 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Summary] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> summary for task success {transaction_duration_ms=837, response_status=200, connection=4, reused=1, reused_after_ms=3, request_start_ms=0, request_duration_ms=0, response_start_ms=834, response_duration_ms=2, request_bytes=953, request_throughput_kbps=15948, response_bytes=438, response_throughput_kbps=1193, cache_hit=false}
+2026-12-12 17:26:33.691 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <AB64C571-477F-4A28-B7E6-D42E64F070E4>.<18> finished successfully
+2026-12-12 17:26:33.692 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:33.693 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:33.694 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:33.695 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:33.695 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:33.696 Df テンゲル[84576:3aea0] [com.apple.network:connection] [C4] event: client:connection_reused @13.043s
+2026-12-12 17:26:33.696 Df テンゲル[84576:3aea0] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:33.696 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> now using Connection 4
+2026-12-12 17:26:33.696 Df テンゲル[84576:3aea0] [com.apple.CFNetwork:Default] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> sent request, body S 186
+2026-12-12 17:26:33.910 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> received response, status 200 content U
+2026-12-12 17:26:33.910 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> done using Connection 4
+2026-12-12 17:26:33.910 Df テンゲル[84576:3ab97] [com.apple.network:connection] [C4] event: client:connection_idle @13.258s
+2026-12-12 17:26:33.910 Df テンゲル[84576:3ab97] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:33.910 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> response ended
+2026-12-12 17:26:33.911 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Summary] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> summary for task success {transaction_duration_ms=214, response_status=200, connection=4, reused=1, reused_after_ms=6, request_start_ms=0, request_duration_ms=0, response_start_ms=214, response_duration_ms=0, request_bytes=953, request_throughput_kbps=24280, response_bytes=617, response_throughput_kbps=8296, cache_hit=false}
+2026-12-12 17:26:33.911 Df テンゲル[84576:3ab97] [com.apple.CFNetwork:Default] Task <B7994CB5-64A5-43B9-B55A-AB0D2CA4E75B>.<19> finished successfully
+2026-12-12 17:26:33.911 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:33.911 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:33.916 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:33.923 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:39.289 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:39.290 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:39.318 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:39.318 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:39.551 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:39.551 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:39.552 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:39.552 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:58.952 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:58.982 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:58.983 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:58.985 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:58.986 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:58.988 Df テンゲル[84576:3bbde] [com.apple.network:connection] [C4] event: client:connection_reused @38.335s
+2026-12-12 17:26:58.988 Df テンゲル[84576:3bbde] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:58.989 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> now using Connection 4
+2026-12-12 17:26:59.009 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> sent request, body S 186
+2026-12-12 17:26:59.211 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> received response, status 200 content U
+2026-12-12 17:26:59.211 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> done using Connection 4
+2026-12-12 17:26:59.211 Df テンゲル[84576:3b041] [com.apple.network:connection] [C4] event: client:connection_idle @38.559s
+2026-12-12 17:26:59.211 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:59.212 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> response ended
+2026-12-12 17:26:59.212 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Summary] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> summary for task success {transaction_duration_ms=225, response_status=200, connection=4, reused=1, reused_after_ms=25078, request_start_ms=7, request_duration_ms=14, response_start_ms=223, response_duration_ms=1, request_bytes=953, request_throughput_kbps=511, response_bytes=395, response_throughput_kbps=1844, cache_hit=false}
+2026-12-12 17:26:59.212 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <FFDCC43D-DE51-45DD-948F-852C05EBB619>.<20> finished successfully
+2026-12-12 17:26:59.213 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.214 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:59.215 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:59.216 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:59.217 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.217 Df テンゲル[84576:3b041] [com.apple.network:connection] [C4] event: client:connection_reused @38.565s
+2026-12-12 17:26:59.217 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:59.218 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> now using Connection 4
+2026-12-12 17:26:59.218 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> sent request, body S 186
+2026-12-12 17:26:59.405 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> received response, status 200 content U
+2026-12-12 17:26:59.405 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> done using Connection 4
+2026-12-12 17:26:59.405 Df テンゲル[84576:3bbe8] [com.apple.network:connection] [C4] event: client:connection_idle @38.753s
+2026-12-12 17:26:59.405 Df テンゲル[84576:3bbe8] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:59.406 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> response ended
+2026-12-12 17:26:59.406 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Summary] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> summary for task success {transaction_duration_ms=189, response_status=200, connection=4, reused=1, reused_after_ms=6, request_start_ms=1, request_duration_ms=0, response_start_ms=188, response_duration_ms=0, request_bytes=953, request_throughput_kbps=20551, response_bytes=557, response_throughput_kbps=7329, cache_hit=false}
+2026-12-12 17:26:59.410 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <55B5F3D1-F55C-4E68-82AD-3CBB06E0400F>.<21> finished successfully
+2026-12-12 17:26:59.410 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.410 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:59.411 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:59.411 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.411 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:59.411 Df テンゲル[84576:3b041] [com.apple.network:connection] [C4] event: client:connection_reused @38.759s
+2026-12-12 17:26:59.411 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:59.412 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> now using Connection 4
+2026-12-12 17:26:59.412 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> sent request, body N 0
+2026-12-12 17:26:59.604 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> received response, status 200 content K
+2026-12-12 17:26:59.605 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> done using Connection 4
+2026-12-12 17:26:59.606 Df テンゲル[84576:3b041] [com.apple.network:connection] [C4] event: client:connection_idle @38.953s
+2026-12-12 17:26:59.606 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:59.606 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> response ended
+2026-12-12 17:26:59.606 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Summary] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> summary for task success {transaction_duration_ms=194, response_status=200, connection=4, reused=1, reused_after_ms=6, request_start_ms=0, request_duration_ms=0, response_start_ms=193, response_duration_ms=1, request_bytes=787, request_throughput_kbps=89820, response_bytes=428, response_throughput_kbps=2348, cache_hit=false}
+2026-12-12 17:26:59.606 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <D314CE4B-863D-40D4-8214-AD3BD20A52D8>.<22> finished successfully
+2026-12-12 17:26:59.606 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.607 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:59.608 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:59.610 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:59.611 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.611 Df テンゲル[84576:3bbde] [com.apple.network:connection] [C4] event: client:connection_reused @38.958s
+2026-12-12 17:26:59.611 Df テンゲル[84576:3bbde] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:59.611 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> now using Connection 4
+2026-12-12 17:26:59.611 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> sent request, body N 0
+2026-12-12 17:26:59.793 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> received response, status 200 content K
+2026-12-12 17:26:59.795 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> done using Connection 4
+2026-12-12 17:26:59.795 Df テンゲル[84576:3bbde] [com.apple.network:connection] [C4] event: client:connection_idle @39.143s
+2026-12-12 17:26:59.795 Df テンゲル[84576:3bbde] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:26:59.795 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> response ended
+2026-12-12 17:26:59.795 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Summary] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> summary for task success {transaction_duration_ms=184, response_status=200, connection=4, reused=1, reused_after_ms=5, request_start_ms=0, request_duration_ms=0, response_start_ms=182, response_duration_ms=1, request_bytes=787, request_throughput_kbps=21347, response_bytes=313, response_throughput_kbps=1262, cache_hit=false}
+2026-12-12 17:26:59.795 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <2514A763-96ED-41D2-8513-788F63F9125B>.<23> finished successfully
+2026-12-12 17:26:59.796 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8180 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.796 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:26:59.796 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:26:59.797 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8180 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:26:59.797 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:26:59.797 Df テンゲル[84576:3bbde] [com.apple.network:connection] [C4] event: client:connection_reused @39.145s
+2026-12-12 17:26:59.797 Df テンゲル[84576:3bbde] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:26:59.797 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> now using Connection 4
+2026-12-12 17:26:59.798 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> sent request, body S 406
+2026-12-12 17:27:00.065 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> received response, status 200 content K
+2026-12-12 17:27:00.066 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> done using Connection 4
+2026-12-12 17:27:00.066 Df テンゲル[84576:3b041] [com.apple.network:connection] [C4] event: client:connection_idle @39.413s
+2026-12-12 17:27:00.066 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:27:00.067 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> response ended
+2026-12-12 17:27:00.073 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Summary] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> summary for task success {transaction_duration_ms=276, response_status=200, connection=4, reused=1, reused_after_ms=2, request_start_ms=0, request_duration_ms=0, response_start_ms=268, response_duration_ms=5, request_bytes=1171, request_throughput_kbps=45059, response_bytes=434, response_throughput_kbps=659, cache_hit=false}
+2026-12-12 17:27:00.074 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <66316EBF-5BF0-4994-B5CC-33D03D9D0A4D>.<24> finished successfully
+2026-12-12 17:27:00.074 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:27:00.077 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:27:00.078 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:27:00.079 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:27:00.080 Df テンゲル[84576:3bbde] [com.apple.network:connection] [C4] event: client:connection_reused @39.427s
+2026-12-12 17:27:00.080 Df テンゲル[84576:3bbde] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:27:00.080 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> now using Connection 4
+2026-12-12 17:27:00.081 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:27:00.087 Df テンゲル[84576:3bbde] [com.apple.CFNetwork:Default] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> sent request, body S 98
+2026-12-12 17:27:00.306 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> received response, status 200 content K
+2026-12-12 17:27:00.306 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> done using Connection 4
+2026-12-12 17:27:00.306 Df テンゲル[84576:3b041] [com.apple.network:connection] [C4] event: client:connection_idle @39.654s
+2026-12-12 17:27:00.306 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_protocol_socket_notify [C4.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:27:00.306 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_connection_add_timestamp_locked_on_nw_queue [C4] Hit maximum timestamp count, will start dropping events
+2026-12-12 17:27:00.306 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> response ended
+2026-12-12 17:27:00.307 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Summary] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> summary for task success {transaction_duration_ms=227, response_status=200, connection=4, reused=1, reused_after_ms=13, request_start_ms=1, request_duration_ms=5, response_start_ms=226, response_duration_ms=0, request_bytes=862, request_throughput_kbps=1222, response_bytes=361, response_throughput_kbps=5280, cache_hit=false}
+2026-12-12 17:27:00.307 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <BEE15F7A-4D83-42EB-918D-17E52E817235>.<25> finished successfully
+2026-12-12 17:27:00.307 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:27:00.307 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:27:00.307 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:27:00.308 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e8120 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:27:00.308 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> resuming, timeouts(15.0, 25.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+2026-12-12 17:27:00.308 Df テンゲル[84576:3b041] [com.apple.network:connection] [C3] event: client:connection_reused @41.471s
+2026-12-12 17:27:00.308 Df テンゲル[84576:3b041] [com.apple.network:connection] nw_protocol_socket_notify [C3.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+2026-12-12 17:27:00.309 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> now using Connection 3
+2026-12-12 17:27:00.309 Df テンゲル[84576:3b041] [com.apple.CFNetwork:Default] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> sent request, body S 854
+2026-12-12 17:27:00.518 Df テンゲル[84576:3bc11] [com.apple.CFNetwork:Default] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> received response, status 200 content K
+2026-12-12 17:27:00.518 Df テンゲル[84576:3bc11] [com.apple.CFNetwork:Default] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> done using Connection 3
+2026-12-12 17:27:00.518 Df テンゲル[84576:3bc11] [com.apple.network:connection] [C3] event: client:connection_idle @41.681s
+2026-12-12 17:27:00.518 Df テンゲル[84576:3bc11] [com.apple.network:connection] nw_protocol_socket_notify [C3.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+2026-12-12 17:27:00.518 Df テンゲル[84576:3bc11] [com.apple.CFNetwork:Default] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> response ended
+2026-12-12 17:27:00.521 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Summary] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> summary for task success {transaction_duration_ms=213, response_status=200, connection=3, reused=1, reused_after_ms=39680, request_start_ms=0, request_duration_ms=0, response_start_ms=209, response_duration_ms=1, request_bytes=905, request_throughput_kbps=14223, response_bytes=247, response_throughput_kbps=1417, cache_hit=false}
+2026-12-12 17:27:00.521 Df テンゲル[84576:3bbe8] [com.apple.CFNetwork:Default] Task <A9E9E403-56F0-43C8-BE02-E9C7C72A7B42>.<26> finished successfully
+2026-12-12 17:27:00.522 A  テンゲル[84576:39863] (Security) SecItemDelete_ios
+2026-12-12 17:27:00.526 A  テンゲル[84576:39863] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-12 17:27:00.526 A  テンゲル[84576:39863] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-12 17:27:00.527 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-12 17:27:00.527 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: frameID=0
+2026-12-12 17:27:00.531 Df テンゲル[84576:399f0] [com.apple.WebKit:Process] WebContent[84624] 0x104e4c008 - [webPageID=10] WebPage::runJavaScriptInFrameInScriptWorld: Request to run JavaScript succeeded
+2026-12-12 17:27:00.548 Df テンゲル[84576:39863] [com.apple.WebKit:ProcessSuspension] 0x10e0e80c0 - [PID=84624, throttler=0x10e0b4150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'

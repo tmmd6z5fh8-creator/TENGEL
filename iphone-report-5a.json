@@ -1,0 +1,92 @@
+{
+ "phase": 5,
+ "device": "iphone",
+ "page": "before",
+ "hasReset": true,
+ "test": true,
+ "basic": {
+  "href": "tengel://localhost/index.html",
+  "secure": true,
+  "native": true,
+  "info": {
+   "build": "20261213.1",
+   "device": "phone",
+   "version": "1.0"
+  },
+  "bridge": true,
+  "memOnly": "",
+  "races": 290,
+  "bets": 1,
+  "sw": false,
+  "ls": true,
+  "clipboard": true,
+  "ver": "",
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+  "w": 402,
+  "h": 812,
+  "dpr": 3,
+  "dark": false,
+  "safeTop": "0px",
+  "safeBottom": "34px"
+ },
+ "seed": true,
+ "before": {
+  "bets": 2,
+  "setting": "x",
+  "ls": [
+   "st-ls",
+   "tengel.cb",
+   "tengel.cbgift",
+   "tengel.clock",
+   "tengel.first",
+   "tengel.form",
+   "tengel.friend",
+   "tengel.gateSeen",
+   "tengel.kisekae",
+   "tengel.login",
+   "tengel.manual.last",
+   "tengel.nchk",
+   "tengel.st5",
+   "tengel.tab",
+   "tengel.w5edit",
+   "tengel.win5",
+   "tengel.zones"
+  ],
+  "ss": [
+   "st5"
+  ],
+  "total": 10000,
+  "events": [
+   "gift-first:8000",
+   "unlock-theme:sunset:0",
+   "login-2026-12-12:500",
+   "unlock-toy:cb:0",
+   "gift-test:1500"
+  ],
+  "backup": {
+   "n": 2,
+   "at": "2026-12-12T16:46:38.336Z"
+  },
+  "gate": "splash"
+ },
+ "card": {
+  "card": true,
+  "btn": true
+ },
+ "confirm": {
+  "hidden": false,
+  "text": "本当に全部消す？\n買ったレースの記録・マザーデータ・ポイント・着せ替え・トレーニングセンター・ログインボーナス・設定が全",
+  "rect": [
+   16,
+   239,
+   370,
+   300
+  ],
+  "iw": 402,
+  "ih": 812,
+  "z": "60",
+  "mark": null
+ },
+ "errors": [],
+ "at": "2026-12-12T16:46:44.420Z"
+}
