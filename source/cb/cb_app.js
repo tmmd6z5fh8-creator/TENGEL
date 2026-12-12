@@ -1074,6 +1074,10 @@ const CBApp = (() => {
 #cbOv .dzt.on{border-color:#f7d27c;background:rgba(255,214,120,.16);box-shadow:0 0 0 1px #f7d27c inset}
 #cbOv .dzt.on em{color:#ffe07a;font-weight:700}
 #cbOv .dzt.lk>img{filter:brightness(.6) saturate(.75) drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+#cbOv .dzq{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;max-width:100px;aspect-ratio:2/3;border-radius:7px;border:1.5px solid rgba(255,214,120,.55);background:radial-gradient(ellipse 80% 60% at 50% 38%,#4a2f78 0%,#1d1230 62%,#0d0816 100%);color:#ffe6a0;font:700 42px/1 "Hiragino Mincho ProN",serif;font-style:normal;text-shadow:0 0 14px rgba(255,214,120,.7),0 2px 0 #3a2406;box-shadow:inset 0 0 18px rgba(0,0,0,.6),0 3px 6px rgba(0,0,0,.5)}
+#cbOv .cbmod .big .dzq{max-width:none;width:100%;height:100%;font-size:110px;border-radius:6.5% / 4.3%}
+#cbOv .pkart.ul{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cbOv .pkart.ul:active{transform:scale(.97)}
 #cbOv .cbdz .dzn{margin:12px 4px 0;font-size:12px;line-height:1.6;color:#d9c08c}
 #cbOv .cbmod.cbdzm{background:rgba(8,5,2,.93)}
 #cbOv .cbmod.cbdzm h3 small{display:block;font-size:12.5px;font-weight:400;color:#d9c08c;letter-spacing:.04em}
@@ -1806,6 +1810,7 @@ ${SH_CSS}${SH2_CSS}
   }
   function dzTile(kind, d) {
     const id = d ? d.id : '', used = dzUsed(kind, id), own = dzOwn(d);
+    if (dzSecret(d)) return `<button type="button" class="dzt lk sec r-${d.r}" data-cb="dzi" data-id="${id}" data-ck="${kind || ''}" aria-label="${esc('？？？・' + RAR[d.r] + '・パックで出る')}"><i class="dzq" aria-hidden="true">？</i>${rrChip(d)}<span>？？？</span><em>パックで出る</em></button>`;      // 第4.284版：ひみつ
     const img = d ? d.s : kind ? 'cb_s' + kind + '.webp' : 'cb_sb.webp';
     const em = used ? '使っている' : own ? '持っている' : d.k ? 'パックで出る' : `${COINI}${d.cost}枚`;
     const lab = (d ? d.name + (d.k ? '・' + RAR[d.r] : '') : 'いつもの') + '・' + em.replace(/<[^>]+>/g, '');
@@ -1837,6 +1842,11 @@ ${SH_CSS}${SH2_CSS}
   function dzItem(kind, id) {
     const d = dzGet(kind, id); if (d === undefined) return;
     const used = dzUsed(kind, id), own = dzOwn(d), big = d ? d.c : kind ? 'cb_c' + kind + '.webp' : 'cb_cb.webp';
+    if (dzSecret(d)) {      // 第4.284版：ひみつの カード（当てるまで 絵と 名前は ？）
+      modal(`<h3 class="gold">？？？<small>${RAR[d.r]}</small></h3><div class="big"><i class="dzq" aria-hidden="true">？</i></div>`
+        + `<div class="col"><p class="cbneed pk">新弾パック「五宝の覚醒」で出るよ（${esc(GROUP2[pkGroupOf(d)])}）<br>当てるまで、どんなカードかはひみつ</p><button type="button" class="cbb dk" data-cb="dzback">戻る</button></div>`, 'cbdzm');
+      return;
+    }
     let btns;
     if (used) btns = '<button type="button" class="cbb" disabled>使っているよ</button>';
     else if (own) btns = `<button type="button" class="cbb" data-cb="dzuse" data-id="${id || ''}" data-ck="${kind || ''}">このデザインを使う</button>`;
@@ -1950,7 +1960,7 @@ ${SH_CSS}${SH2_CSS}
   const faceOf = id => FACES.find(f => f.id === id) || null;
   const pkUnseen = () => (st && st.pkh ? st.pkh.filter(h => !h.v) : []);
   // パックの 絵（まさちゃんの 絵 cb_pack.webp：15:39「パックの画像これ使える？」）・ゆっくり 通る 光の すじ（絵の 形で 切る）。開ける 画面の 大きい パックは 2まい かさねて、上の ギザギザ（.tp）が 切れて とぶ
-  const packArt = (cls, S) => { S = S || PACKS[1]; return `<div class="pkart${S.cls}${cls ? ' ' + cls : ''}"${cls === 'big' ? ' data-cb="pkrip" role="button" aria-label="パックを開ける"' : ' aria-hidden="true"'}>${cls === 'big' ? `<img class="bd" src="${S.art}" alt="" draggable="false"><img class="tp" src="${S.art}" alt="" draggable="false">` : `<img src="${S.art}" alt="" draggable="false">`}</div>`; };      // 第4.280版：S＝パックの 種類（2弾は 五宝の覚醒の 絵）
+  const packArt = (cls, S) => { S = S || PACKS[1]; return `<div class="pkart${S.cls}${cls ? ' ' + cls : ''}"${cls === 'big' ? ' data-cb="pkrip" role="button" aria-label="パックを開ける"' : cls === 'ul' ? ' data-cb="ulpk" role="button" tabindex="0" aria-label="ウルトラパックの画面を開く"' : ' aria-hidden="true"'}>${cls === 'big' ? `<img class="bd" src="${S.art}" alt="" draggable="false"><img class="tp" src="${S.art}" alt="" draggable="false">` : `<img src="${S.art}" alt="" draggable="false">`}</div>`; };      // 第4.280版：S＝パックの 種類（2弾は 五宝の覚醒の 絵）
   const pkNeed = (S) => `<p class="cbneed">あと${(S || PACKS[1]).P.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>`;
   const pct = (p, s) => { const v = p * 100; if (s === 2) return String(v >= 1 ? +v.toFixed(2) : +v.toPrecision(3)) + '%'; return (Math.round(p * 10000) / 100).toFixed(2).replace(/\.?0+$/, '') + '%'; };      // 第4.280版：五宝の覚醒（s＝2）は 小さい 確率（0.005% など）も 0 に しない（デモと 同じ 書き方）
   const nf = n => Number(n).toLocaleString('ja-JP');
@@ -1959,6 +1969,11 @@ ${SH_CSS}${SH2_CSS}
   //   第4.280版（まさちゃん 2026/12/12「ウルトラパック…新弾パックの追加」）：上で パックを えらぶ（1弾「カードパック」・新弾「五宝の覚醒」）。st.pks＝えらんで いる パック。
   //   新弾は ウルトラパックを 持って いる 人 だけ 開けられる（持って いない 人も 中身と 確率は 見られる）。記録は えらんで いる パックの もの だけ
   const pkS = () => PACKS[st && st.pks === 2 ? 2 : 1];
+  // 第4.284版：ウルトラパックの 購入画面（points_ui.js の TengelWallet.ultra.guide：アプリで 買える とき だけ）。
+  //   カードバトルの 中の 字には 買い物の 字（購入・課金・買える など）を 入れない（cb_bundle：App Store の 審査・賭博の 心配）→ パックの 下は「ウルトラパックの画面」
+  const ulGuideOk = () => { try { const w = window.TengelWallet; return !!(w && w.on && w.ultra && typeof w.ultra.guide === 'function'); } catch (e) { return false; } };
+  // 第4.284版（まさちゃん 12/13 07:27「三枚目、四枚目は画像見えなくして？にして！」）：五宝の覚醒の 超ウルトラシークレットレア・ゴッドパックの カードは、持って いない 間は 絵と 名前を ひみつ（？）
+  const dzSecret = d => !!(d && d.k && d.set === 2 && (d.r === 'xus' || d.r === 'god') && !dzOwn(d));
   const pkCan = S => !S.ultra || ultraOwned();
   const pkSet = S => FACES.filter(f => f.set === S.id);
   const pkLastR = h => faceOf(h.cards[h.cards.length - 1]).r;
@@ -1972,9 +1987,9 @@ ${SH_CSS}${SH2_CSS}
     const hist = hs.slice(-10).reverse().map(h => { const L = h.cards.length - 1, lr = pkLastR(h); return `<button type="button" class="pkhi${h.v ? '' : ' un'}" data-cb="pkhis" data-id="${esc(h.id)}" aria-label="${when(h.t)}・${esc(G[h.g])}"><span class="w">${when(h.t)}</span><span class="cs">${h.cards.map((id, i) => { const f = faceOf(id); return `<img src="${f.s}" alt="" class="${(i === L || h.g === 'god') && f.r !== 'n' ? 'r-' + f.r : ''}">`; }).join('')}</span><i class="rr k-${lr}">${RARS[lr]}</i></button>`; }).join('');
     const go = can
       ? `<button type="button" class="cbb" data-cb="pkask"${ok ? '' : ' disabled'}>${COINI}${P.cost}枚でパックを開ける</button>${ok ? '' : pkNeed(S)}`
-      : '<p class="cbneed pk">ウルトラパックを持っていると開けられるよ<br>（ウルトラパックは、テンゲルの設定の「着せ替え」にあるよ）</p>';
+      : `<p class="cbneed pk">ウルトラパックを持っていると開けられるよ${ulGuideOk() ? '<br>（パックをタップすると、ウルトラパックの画面が出るよ）' : ''}</p>`;      // 第4.284版（まさちゃん 12/13 07:27「パックをタップしたらウルトラパックの購入画面が出るようにして！」）
     return sw + (un.length ? `<div class="pkun"><span>🎴 まだ見おわっていないパックが${un.length}つあるよ</span><button type="button" class="cbb sm" data-cb="pkhis" data-id="${esc(un[0].id)}">見る</button></div>` : '')
-      + `<div class="pkbox${S.ultra ? ' p2' : ''}${can ? '' : ' lk'}">${packArt('', S)}<p class="pkc0">1パック ${COINI}<b>${P.cost}</b>枚・<b>${P.size}枚</b>入り</p><p class="pkc1">ノーマル ${P.size - 1}枚 ＋ くじの1枚${P.god ? `<br>${nf(P.god)}パックに1回 <b class="gd">ゴッドパック</b>` : ''}</p>`
+      + `<div class="pkbox${S.ultra ? ' p2' : ''}${can ? '' : ' lk'}">${packArt(!can && ulGuideOk() ? 'ul' : '', S)}<p class="pkc0">1パック ${COINI}<b>${P.cost}</b>枚・<b>${P.size}枚</b>入り</p><p class="pkc1">ノーマル ${P.size - 1}枚 ＋ くじの1枚${P.god ? `<br>${nf(P.god)}パックに1回 <b class="gd">ゴッドパック</b>` : ''}</p>`
       + go + '<button type="button" class="cbb dk sm" data-cb="pkodds">出る確率</button></div>'
       + `<h3 class="pkh3">このパックで出るカード<small>${all.length}種・持っている ${own}／${all.length}</small></h3>`
       + S.gord.map(grp).join('')
@@ -1982,21 +1997,20 @@ ${SH_CSS}${SH2_CSS}
       + `<p class="dzn">新しいカードは持っているカードに入るよ（同じカードが出ても数は増えないよ）。出たカードは「表」のタブで使えるよ${P.god ? '（ゴッドパックのトークンの着せ替えは「表」のタブのいちばん下）' : ''}。記録をタップすると、そのパックをもう 1回見られるよ</p>`;
   }
   // 出る 確率（App Store の 決まり：ランダムで 出る ものは 確率を 見せる）
-  const DENL2 = { r: 'レア（1〜7）', gr: '神様馬／幻の馬のレア', sr: '超レア', gsr: '神様馬／幻の馬の超レア', se: 'シークレットレア', use: 'ウルトラシークレットレア', xus: '超ウルトラシークレットレア' };
   function pkOdds() {
     const S = pkS(), P = S.P, nN = pkPool('n', S.id).length, s = S.id;
-    const row = g => { const n = pkPool(g, s).length, t = P.ranges.find(x => x[0] === g); return `<tr><th>${esc(S.G[g])}<small>${n}種・番号 ${t[1] === t[2] ? nf(t[1]) : nf(t[1]) + '〜' + nf(t[2])}（${nf(t[2] - t[1] + 1)}個）</small></th><td>${pct(pkP(g, s), s)}<small>1種 ${pct(pkP(g, s) / n, s)}</small></td></tr>`; };
+    const row = g => { const n = pkPool(g, s).length, t = P.ranges.find(x => x[0] === g);
+      if (s === 2 && g === 'xus') return `<tr class="sec"><th>${esc(S.G[g])}<small>？</small></th><td>${pct(pkP(g, s), s)}<small>1種 ？</small></td></tr>`;      // 第4.284版（まさちゃん 12/13 07:27「青四角は文字確率以外は？にしてシークレットにして！」）：名前と 確率 だけ
+      return `<tr><th>${esc(S.G[g])}<small>${n}種・番号 ${t[1] === t[2] ? nf(t[1]) : nf(t[1]) + '〜' + nf(t[2])}（${nf(t[2] - t[1] + 1)}個）</small></th><td>${pct(pkP(g, s), s)}<small>1種 ${pct(pkP(g, s) / n, s)}</small></td></tr>`; };
     const end = '<div class="col"><button type="button" class="cbb dk" data-cb="dzback">閉じる</button></div>';
     if (s === 1) {
       return modal(`<h3 class="gold">出る確率</h3><p>1パック ${P.size}枚：<b>ノーマル ${P.size - 1}枚</b>（${nN}種から同じ確率・1種 ${pct(1 / nN)}。同じカードが重なることもあるよ）＋ <b>くじの1枚</b></p>`
         + `<table class="pkod"><caption>くじの1枚（0〜${P.lot - 1}の番号を等しく 1つ）</caption>${P.ranges.map(t => row(t[0])).join('')}</table>`
-        + '<p class="sm">レアは全部で25%（4パックに1枚）・超レアは全部で7%（約14パックに1枚）。同じグループの中では、どのカードも同じ確率。どれも平均なので、100パック開けても必ず出るわけではないよ</p>'
         + end, 'cbdzm cbodm');
     }
     modal(`<h3 class="gold">出る確率<small>${esc(S.name)}</small></h3><p><b>ゴッドパック</b>：${nf(P.god)}パックに1回（${pct(1 / P.god, 2)}）＝ 5枚ぜんぶトークンの着せ替え（5種）</p>`
       + `<p>ゴッドパックでないとき：<b>ノーマル ${P.size - 1}枚</b>（${nN}種から同じ確率・1種 ${pct(1 / nN, 2)}。同じカードが重なることもあるよ）＋ <b>くじの1枚</b></p>`
       + `<table class="pkod"><caption>くじの1枚（0〜${nf(P.lot - 1)}の番号を等しく1つ）</caption>${P.ranges.map(t => row(t[0])).join('')}</table>`
-      + `<p class="sm">${Object.keys(DEN2).map(g => `${DENL2[g]} ${nf(DEN2[g])}パックに1枚`).join('・')}。どれもグループの全部をまとめた確率だよ（たとえばレアは、かわいい・近未来の1〜7の14種をまとめて7パックに1枚）。同じグループの中では、どのカードも同じ確率。どれも平均なので、${nf(DEN2.xus)}パック開けても必ず出るわけではないよ</p>`
       + end, 'cbdzm cbodm');
   }
   // 開ける？（コインの 数 → のこり）：窓ごとに 1つの 番号（pkReq）。第4.280版：pkReqS＝その 窓の パック
@@ -3161,6 +3175,7 @@ ${SH_CSS}${SH2_CSS}
     if (a === 'pkask') return pkAsk();      // 第4.189版：カードパック
     if (a === 'pkgo') { if (performance.now() - dzAt < (typeof CBApp._guard === 'number' ? CBApp._guard : DZ_GUARD)) return; b.disabled = true; return pkGo(b.dataset.rq || ''); }
     if (a === 'pkodds') { se('tap', 0.6); return pkOdds(); }
+    if (a === 'ulpk') { se('tap', 0.6); if (ulGuideOk()) window.TengelWallet.ultra.guide({ from: 'cb' }).then(ok => { if (ok && screen === 'dz') showDz(); }).catch(() => { }); return; }      // 第4.284版：五宝の覚醒の パック → ウルトラパックの 購入画面
     if (a === 'pkrip') return pkRip();
     if (a === 'pkflip') return pkTap(+b.dataset.i);
     if (a === 'pklast') return pkLast();

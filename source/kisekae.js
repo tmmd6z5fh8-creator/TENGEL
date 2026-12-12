@@ -649,8 +649,7 @@
   function paint() {
     const box = $('#setKisekae .ksbody'); if (!box) return;
     const cur = byId[curId] || byId.default, n = count(), total = have();
-    let h = `<p class="hint" style="margin:0 0 4px">今のテーマ：<b>${esc(cur.name)}</b>。見た目だけが変わるよ。判定・記録・ポイントはそのまま。</p>`;
-    h += `<p class="ptnote" style="margin:0">解放した壁紙：<b>${n}</b>/${A.paid.length + PK.order.length + (ultraOwned() ? UL.ids.length : 0)}枚（ポイント・壁紙パック。${[A.band.silver, A.band.golden, A.band.tengel].join('・')}枚で帯の壁紙がミッションでもらえるよ）。解放した壁紙はずっと使えるよ（アプリを消すと消えるよ）。カギの壁紙をタップすると、その下に「解放する」が出るよ。壁紙をタップすると、的中したときのPUSHボタンと結果ボードの見本も出るよ。</p>`;
+    let h = '';      // 第4.284版（まさちゃん 12/13 07:27「赤四角の文章いらない」）：上の 説明文（今の テーマ・解放した 壁紙の 数・使い方）は 出さない
     h += ticketBox();
     const groups = [];
     A.themes.forEach(t => { let g = groups.find(x => x.name === t.group); if (!g) { g = { name: t.group, items: [] }; groups.push(g); } g.items.push(t); });

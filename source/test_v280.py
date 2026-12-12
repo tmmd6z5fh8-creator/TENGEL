@@ -128,14 +128,14 @@ if 'cb' in PARTS:
             pg.locator('#cbOv .pksw [data-s="2"]').click(); pg.wait_for_timeout(150)
             t2 = pg.evaluate(TAB)
             check(t2['sw'][1].startswith('*五宝の覚醒') and 'lk' in t2['box'] and not t2['ask'] and t2['art'] == ['cb_pack2.webp']
-                  and t2['need'] == ['ウルトラパックを持っていると開けられるよ（ウルトラパックは、テンゲルの設定の「着せ替え」にあるよ）'] and len(t2['h4']) == 9
+                  and t2['need'] == ['ウルトラパックを持っていると開けられるよ（パックをタップすると、ウルトラパックの画面が出るよ）'] and len(t2['h4']) == 9
                   and t2['h3'][0] == 'このパックで出るカード55種・持っている 0／55' and pg.evaluate('() => CBApp._t.state.pks') == 2,
                   f'ウルトラパックを 持って いない：五宝の覚醒は 開けられない（中身 55種・9グループと 確率は 見られる）（{t2["need"]}・{t2["h4"][-1]}）')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v280_cb_tab_lock.png'))
             pg.locator('#cbOv .cbdz [data-cb=pkodds]').click(); pg.wait_for_timeout(150)
             od = pg.evaluate("() => { const m = document.querySelector('#cbOv .cbmod'); return { h: m.querySelector('h3').textContent, cap: m.querySelector('caption').textContent, rows: [...m.querySelectorAll('tr')].map(r => r.textContent), p: [...m.querySelectorAll('p')].map(x => x.textContent) }; }")
             check(od['h'] == '出る確率五宝の覚醒' and od['cap'] == 'くじの1枚（0〜1,495,177,237,399の番号を等しく1つ）' and len(od['rows']) == 8
-                  and od['p'][0] == 'ゴッドパック：999パックに1回（0.1%）＝ 5枚ぜんぶトークンの着せ替え（5種）' and od['rows'][-1] == f'超ウルトラシークレットレア4種・番号 {L - L // 19999:,}〜{L - 1:,}（{L // 19999:,}個）0.005%1種 0.00125%'
+                  and od['p'][0] == 'ゴッドパック：999パックに1回（0.1%）＝ 5枚ぜんぶトークンの着せ替え（5種）' and od['rows'][-1] == '超ウルトラシークレットレア？0.005%1種 ？'
                   and od['rows'][0].startswith('ノーマル18種・番号 0〜') and od['rows'][0].endswith('69.19%1種 3.84%'),
                   f'出る確率の 窓：ゴッドパック・くじの 番号・グループの 確率と 1種の 確率（デモと 同じ）（{od["rows"][-1]}）')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v280_cb_odds.png'))
@@ -216,9 +216,11 @@ if 'cb' in PARTS:
 
             # 表の タブ：五宝の覚醒の カード・トークンの 着せ替え
             pg.evaluate("() => CBApp._t.dz('f')"); pg.wait_for_timeout(150)
-            ft = pg.evaluate("() => { const s = document.querySelector('#cbOv .cbdz'); return { h4: [...s.querySelectorAll('h4')].map(e => e.textContent), n2: [...s.querySelectorAll('.dzt img')].filter(i => /cb_fc_(c|f|x|se|u|z|gt)/.test(i.getAttribute('src'))).length }; }")
-            check(ft['h4'][-5:] == ['1トークン持っている 1／1', '3トークン持っている 1／1', '7トークン持っている 1／1', '幻の馬トークン持っている 1／1', '神様馬トークン持っている 1／1'] and ft['n2'] == 55,
-                  f'「表」の タブ：五宝の覚醒の カードも 出る・いちばん 下に トークンの 着せ替え（{ft["h4"][-5:]}）')
+            ft = pg.evaluate("() => { const s = document.querySelector('#cbOv .cbdz'); return { h4: [...s.querySelectorAll('h4')].map(e => e.textContent), n2: [...s.querySelectorAll('.dzt img')].filter(i => /cb_fc_(c|f|x|se|u|z|gt)/.test(i.getAttribute('src'))).length, sec: [...s.querySelectorAll('.dzt.sec')].map(t => t.dataset.id).sort() }; }")
+            # 第4.284版：超ウルトラシークレットレア・ゴッドパックの カードは 当てるまで ？（絵なし）→ 絵 ＋ ？ で 55
+            check(ft['h4'][-5:] == ['1トークン持っている 1／1', '3トークン持っている 1／1', '7トークン持っている 1／1', '幻の馬トークン持っている 1／1', '神様馬トークン持っている 1／1']
+                  and ft['n2'] + len(ft['sec']) == 55 and all(i in ('zm1', 'zm2', 'zk1', 'zk2', 'gt1', 'gt3', 'gt7', 'gtm', 'gtk') for i in ft['sec']),
+                  f'「表」の タブ：五宝の覚醒の カードも 出る（持って いない 超USEC・ゴッドパックは ？：{ft["sec"]}）・いちばん 下に トークンの 着せ替え（{ft["h4"][-5:]}）')
             pg.locator('#cbOv .cbdz .dzt[data-id="gt1"]').click(); pg.wait_for_timeout(120)
             mt = pg.evaluate("() => document.querySelector('#cbOv .cbmod h3').textContent")
             pg.locator('#cbOv .cbmod [data-cb=dzuse]').click(); pg.wait_for_timeout(150)

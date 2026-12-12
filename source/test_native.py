@@ -1247,7 +1247,7 @@ try:
         locks = ks.locator('.kst .kslock').all_inner_texts()
         check(locks.count('🔒 1,000P') == 0 and locks.count('🔒 2,000P') == 0 and locks.count('🔒 3,000P') == 0 and locks.count('🔒 4,000P') == 0 and locks.count('🔒 7,000P') == 0
               and locks.count('🔒 10,500P') == 6 and locks.count('🔒 11,500P') == 3 and locks.count('🔒 12,500P') == 4 and locks.count('🔒 15,500P') == 3 and locks.count('🔒 8,500P') == 0 and locks.count('🔒 9,500P') == 0 and locks.count('🔒 13,500P') == 0 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚あつめると') == 1 and locks.count('🔒 壁紙を10枚あつめると') == 1 and locks.count('🔒 壁紙を15枚あつめると') == 1 and locks.count('🔒 壁紙を16枚あつめると') == 0 and locks.count('🔒 壁紙パック') == NPK and locks.count('🔒 ウルトラパック') == NUL
-              and '0/26枚（ポイント・壁紙パック。5・10・15枚で帯の壁紙がミッションでもらえるよ）' in ks.inner_text(),
+              and pg.evaluate('TengelKisekae.count()') == 0 and '解放した壁紙' not in ks.inner_text(),      # 第4.284版：上の 説明文（0/26枚 など）は 出さない
               '値段（9.1・第4.230版：ぜんぶ ＋2,000P〈まさちゃん 11/27 00:18「壁紙もポイントで購入するタイプはそれぞれ2000P増やして！」〉・さらに ＋2,000P〈02:23「更に2000P高くして！」〉・第4.261版：さらに ＋2,000P〈12/03 21:15「あと壁紙もそれぞれ2000Pずつ増やして！」〉）：10,500P×6・11,500P×3・12,500P×4・15,500P×3（前の 4,500〜9,500・13,500Pの 札は ない）・帯は 5・10・15枚・壁紙パック（買い切り）・解放した壁紙 0/26枚')
         check(ks.locator('.kst[data-ks=sunset] .ksth').get_attribute('src') == 'ks_5f93d2cbb5295e4148858bf5daf03c5a.webp' and ks.locator('.kst[data-ks=ranch] .ksth').get_attribute('src') == 'ks_banner_ranch.svg' and ks.locator('.kst[data-ks=default] .ksth').get_attribute('src') == 'ks_1a751ea1ce289886fc010bcfa4df9bf7.webp',
               '小さな絵：新しいテーマは止まった上の絵（WebP）・定番は SVG・いつものは見本と同じ')
@@ -1345,8 +1345,8 @@ try:
         ks.locator('.kst[data-ks=sunset]').click(); pg.wait_for_timeout(300)
         ks.locator('.ksconf [data-ksact=unlock]').click(); pg.wait_for_timeout(1200)
         check(pg.evaluate('TengelWallet.total()') == 5000 and pg.evaluate("TengelWallet.unlocked('theme:sunset')") and pg.evaluate("document.documentElement.dataset.ks") == 'sunset' and pg.evaluate("TengelKisekae.current()") == 'sunset' and pg.evaluate("TengelKisekae.loaded()")
-              and ks.locator('.kst.on').get_attribute('data-ks') == 'sunset' and ks.locator('.kst[data-ks=sunset] .kslock').count() == 0 and ks.locator('.kst[data-ks=sunset] .ksbadge').inner_text() == '使用中' and '壁紙：1/26枚' in ks.inner_text() and pg.evaluate("localStorage.getItem('tengel.kisekae')") == 'sunset',
-              f'解放する → 10,500P使って（15,500 → 5,000P）夕焼けに着せ替わる（台帳 unlock-theme:sunset・使用中・1/26枚（ポイントの16枚＋壁紙パックの10枚）・端末に覚える）')
+              and ks.locator('.kst.on').get_attribute('data-ks') == 'sunset' and ks.locator('.kst[data-ks=sunset] .kslock').count() == 0 and ks.locator('.kst[data-ks=sunset] .ksbadge').inner_text() == '使用中' and pg.evaluate('TengelKisekae.count()') == 1 and pg.evaluate("localStorage.getItem('tengel.kisekae')") == 'sunset',
+              f'解放する → 10,500P使って（15,500 → 5,000P）夕焼けに着せ替わる（台帳 unlock-theme:sunset・使用中・解放した壁紙 1枚・端末に覚える）')
         check(pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(255, 243, 234)' and 'Zen Kaku Gothic New' in pg.evaluate("getComputedStyle(document.body).fontFamily") and 'Kaisei Opti' in pg.evaluate("getComputedStyle(document.querySelector('.brand h1')).fontFamily")
               and pg.evaluate("getComputedStyle(document.querySelector('.tabbar button[aria-selected=true]')).backgroundColor") == 'rgba(255, 154, 92, 0.16)',
               '夕焼けの色と字：背景・本文（Zen Kaku Gothic New）・見出し（Kaisei Opti）・タブ')
@@ -2035,8 +2035,8 @@ try:
         check('解放：壁紙「桜」（なくなった壁紙）' in hW and '解放：壁紙「クリスマス」（なくなった壁紙）' in hW and 'なくなった壁紙「桜」のポイントを返した' in hW and 'なくなった壁紙「クリスマス」のポイントを返した' in hW and 'なくなった壁紙「ハロウィン」のチケットを返した' in hW
               and 'ミッション：なくなった壁紙' not in hW and '+1,000P' in hW and '+4,000P' in hW and '解放：壁紙「ぷりけつのお馬」' in hW and '壁紙 sakura' not in hW,
               'ポイントの 履歴：前の 解放は「壁紙「桜」（なくなった壁紙）」・返した行は「なくなった壁紙「桜」のポイントを返した +1,000P」（「ミッション：」は 付けない）')
-        check('解放した壁紙：1/26枚' in kW and '桜' not in kW and 'クリスマス' not in kW and 'ネオン' not in kW and pW.locator('#setKisekae .kst.on').get_attribute('data-ks') == 'default' and pW.locator('#setKisekae .kst[data-ks=gold] .kslock').count() == 0 and pW.locator('#setKisekae .kst[data-ks=silver] .kslock').count() == 0,
-              '着せ替えの カード：解放した壁紙 1/26枚・外した壁紙は ない・「いつもの」が 使用中・ぷりけつのお馬と シルバー帯は カギなし')
+        check(pW.evaluate('TengelKisekae.count()') == 1 and '解放した壁紙' not in kW and '今のテーマ' not in kW and '桜' not in kW and 'クリスマス' not in kW and 'ネオン' not in kW and pW.locator('#setKisekae .kst.on').get_attribute('data-ks') == 'default' and pW.locator('#setKisekae .kst[data-ks=gold] .kslock').count() == 0 and pW.locator('#setKisekae .kst[data-ks=silver] .kslock').count() == 0,
+              '着せ替えの カード：解放した壁紙 1枚（第4.284版：上の 説明文は 出さない）・外した壁紙は ない・「いつもの」が 使用中・ぷりけつのお馬と シルバー帯は カギなし')
         pW.screenshot(path=os.path.join(W, 't4', 'native_wall_gone.png'), full_page=False)
         reopenW()
         g2 = pW.evaluate(GST)

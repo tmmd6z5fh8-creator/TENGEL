@@ -342,17 +342,24 @@ BOARD = dict(
              'R::before{content:"";position:absolute;left:0;right:0;top:92px;bottom:93px;z-index:-1;background:url("kg_eclipse_t_board_b.webp") 0 0/100% 9px repeat-y;pointer-events:none}'
              'R::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.65));'
              'background:url("kg_eclipse_t_board_a.webp") center top/100% 93px no-repeat,url("kg_eclipse_t_board_e.webp") center bottom/100% 94px no-repeat,url("kg_eclipse_t_board_c.webp") center 58%/100% 50px no-repeat}'),
-    # テンゲルカードバトル（見本に ボードが なかった ので 新しく）：金の ふちの 深い 緑の 板・上に 王冠・すみに 桜・左右に むらさきと 金の 宝石
-    tcb=('R{padding:30px 24px 26px;margin-top:22px;border-radius:22px;'
-         'background:radial-gradient(ellipse 90% 60% at 50% 0%,rgba(240,199,92,.14),transparent 70%),linear-gradient(180deg,#123222 0%,#0B2117 55%,#071610 100%);'
-         'box-shadow:0 0 0 2px #3A2406,0 0 0 5px #D9B35F,0 0 0 7px #3A2406,0 0 0 9px rgba(240,199,92,.35),0 18px 36px rgba(0,0,0,.6)}'
-         'R::before{content:"";position:absolute;left:50%;top:-26px;width:46px;height:34px;margin-left:-23px;pointer-events:none;z-index:2;background:url("' + _url(CROWN) + '") center/contain no-repeat}'
-         'R::after{content:"";position:absolute;inset:8px;border-radius:16px;pointer-events:none;z-index:-1;box-shadow:inset 0 0 0 1px rgba(217,179,95,.55),inset 0 0 22px rgba(0,0,0,.45);'
-         'background:url("' + _url(SAKURA) + '") left 4px bottom 4px/60px auto no-repeat,url("' + _url(SAKURA) + '") right 4px top 4px/60px auto no-repeat}'
-         'R .card::before{content:"";position:absolute;left:-36px;top:50%;width:20px;height:20px;margin-top:-10px;transform:rotate(45deg);border-radius:3px;pointer-events:none;'
-         'background:linear-gradient(135deg,#F3DCFF,#B77BFF 30%,#6A2BD6 65%,#2C0C66);box-shadow:0 0 0 2px #3A2406,0 0 0 3.5px #E8C25E}'
-         'R .card::after{content:"";position:absolute;right:-36px;top:50%;width:20px;height:20px;margin-top:-10px;transform:rotate(45deg);border-radius:3px;pointer-events:none;'
-         'background:linear-gradient(135deg,#FFFBE0,#FFE27A 30%,#E8A41F 65%,#7A4A06);box-shadow:0 0 0 2px #3A2406,0 0 0 3.5px #E8C25E}'),
+    # テンゲルカードバトル：第4.284版（まさちゃん 2026/12/13 07:27「テンゲルカードバトルのプッシュボタンと結果ボードは、十一枚目と十二枚目を使用して！」）
+    #   まさちゃんの 絵（幻の馬と 神様馬・王冠・「的中！」・緑の 板）を 3つに 切る：上（kg_tcb_t_board_a：0〜680）・まん中（_b：690〜780・のばす）・下（_e：790〜1100・エメラルド）。
+    #   幅 350px で 上 166.6px・下 75.9px（板の 中は 上から 126px〜下から 31px）。的中は 絵の「的中！」を そのまま（字は 出さない）。
+    #   ほかの 見出し（デカ的中・ど的中・ハズレ など）は 絵の 字の 上に 緑の 札（金の ふち）を かさねて その 字
+    tcb=('R{padding:50px 26px 40px;margin-top:4px;min-height:154px}'
+         'R::before{content:"";position:absolute;left:0;right:0;top:166px;bottom:75px;z-index:-1;padding:0;border-radius:0;-webkit-mask:none;mask:none;background:url("kg_tcb_t_board_b.webp") 0 0/100% 100% no-repeat;pointer-events:none}'
+         'R::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.6));'
+         'background:url("kg_tcb_t_board_a.webp") center top/100% auto no-repeat,url("kg_tcb_t_board_e.webp") center bottom/100% auto no-repeat}'
+         'R .hd{height:64px;margin:0 72px;display:flex;flex-direction:column;align-items:center;justify-content:center}'
+         'R .hd .bsub{position:absolute;left:-70px;right:-70px;top:93px;margin:0;text-align:center;white-space:nowrap}'
+         'R .hd .zrib{position:absolute;left:-70px;right:-70px;top:115px;margin:0 auto}'
+         'R .card{margin-top:54px}'
+         'R.fz .card{margin-top:84px}'
+         'R.hit .hd .bh{visibility:hidden}'
+         'R:not(.hit) .hd::before{content:"";position:absolute;inset:-4px -3px;z-index:-1;border-radius:10px;pointer-events:none;'
+         'background:radial-gradient(ellipse 80% 70% at 50% 40%,#1B4630 0%,#0E2A1C 60%,#08180F 100%);box-shadow:0 0 0 1.5px #3A2406,0 0 0 3px #D9B35F,0 0 0 4.5px #3A2406,0 4px 12px rgba(0,0,0,.65)}'
+         'R.rb.rb.big .hd .bh,R.rb.rb.miss .hd .bh{font-size:25px}'
+         'R.rb.rb.fz .hd .bh,R.rb.rb.hidden .hd .bh,R.rb.rb.gd .hd .bh{font-size:19px}'),
     # 月影の星海：上に 窓（三日月の 幻の馬）・見出しは 金の 帯・むらさきの 板・下に 飾り
     moon=('R{padding:244px 30px 54px}'
           'R::before{content:"";position:absolute;left:0;right:0;top:262px;bottom:18px;z-index:-1;pointer-events:none;border-style:solid;border-width:0 36px 40px;'

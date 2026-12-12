@@ -229,7 +229,14 @@ BOARD_EXTRA = dict(sea='{root} .hd{{border-radius:var(--radius) var(--radius) 0 
                    # 第4.113版（まさちゃん「浮世絵の左右のオレンジ丸のところ、模様が途切れてるから繋げて自然にして！」「切り絵の結果ボード左右の黄丸のところ模様が途切れてるから繋げて自然にして！」）：
                    #   海と 同じ 直し。浮世絵風＝波頭 28px → 帯の はばに 12こ・切り絵＝紙の なみなみ 20px → 17こ
                    ukiyoe='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 12) 10px}}',
-                   kirie='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 17) 14px}}')
+                   kirie='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 17) 14px}}',
+                   # 第4.284版（まさちゃん 2026/12/13 07:27「赤丸のところの隙間が空いてるから無くして綺麗にして！」：かわいい・恐竜時代の 見本の 写真）：海と 同じ 直し。
+                   #   帯の 下の 丸い すみと、帯の 下に ぶら下がる もよう（かわいい＝ピンクの 丸 14px・恐竜時代＝白い 歯 30px）の あいだに すき間 → 帯の 下の すみは 角・もようは 帯の はば（334px）に ちょうど 入る 数。
+                   #   同じ 形の ホワイトデー（青い 丸 16px）・バレンタイン（チョコの しずく 64px）も いっしょに
+                   cute='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 24) 10px}}',
+                   dino='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 11) 11px}}',
+                   whiteday='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 21) 8px}}',
+                   valentine='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 5) 11px}}')
 
 # 第4.280版：ウルトラパックの 壁紙 6つの ボード（見本の 額縁・窓・帯の 絵：ultra/__init__.py の board_extra）
 import ultra as _ultra  # noqa: E402

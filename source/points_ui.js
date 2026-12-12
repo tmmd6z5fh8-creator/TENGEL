@@ -721,7 +721,7 @@
     h += `</div><h3 style="margin:14px 0 6px">おもちゃを購入（ポイントで解放する遊び）</h3><p class="ptnote" style="margin:0">解放すると、ずっと遊べるよ。カードバトルのボタンや、トレーニングセンターの中の入口を押したときにも解放できるよ。</p><div class="ptlist">`;
     P.TOYS.forEach(ty => { const key = 'toy:' + ty[0], on = unlocked(key); h += `<div class="${cls(key, on)}" data-key="${esc(key)}"><div><div class="pn">${esc(ty[1])}</div><div class="pd">${esc(TOY_DESC[ty[0]] || '')}${on ? '・解放済み' : `・1つ ${pts(P.COST.toy)}`}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : btn(key, P.COST.toy)}</div></div>`; });
     { const on = P.ultraOwned(W.events);      // 第4.283版（まさちゃん 12/13 00:31「おもちゃのところに射的抽選も追加して！同じようにウルトラパックの案内に入るようにして！」）：射的抽選は ウルトラパックの 中身（ポイントでは 解放しない）
-      h += `<div class="ptitem${on ? ' on' : ''}" data-key="ultra:shoot"><div><div class="pn">射的抽選</div><div class="pd">トレーニングセンターで、的をねらって遊ぶ・${on ? 'ウルトラパックで遊べるよ' : 'ウルトラパックを買うと遊べるよ（ポイントでは解放できないよ）'}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : '<button class="btn primary" type="button" data-pt="ulguide">ウルトラパックの案内</button>'}</div></div>`; }
+      h += `<div class="ptitem${on ? ' on' : ''}" data-key="ultra:shoot"><div><div class="pn">射的抽選</div><div class="pd">トレーニングセンターで、的をねらって遊ぶ・${on ? 'ウルトラパックで遊べるよ' : 'ウルトラパックを買うと遊べるよ（ポイントでは解放できないよ）'}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : '<button class="btn primary" type="button" data-pt="ulguide">射的抽選で遊ぶ</button>'}</div></div>`; }
     h += '</div>';
     box.innerHTML = h;
   }
@@ -769,19 +769,67 @@
   //   おもちゃのところに射的抽選も追加して！同じようにウルトラパックの案内に入るようにして！」）：ウルトラパックの 案内（窓）。
   //   トレーニングセンターの お世話チャレンジの 後ろの 射的抽選の カード（tc/tc_care.js → tc_app.js）・Pカスタムの おもちゃ「射的抽選」から 開く。
   //   中身は「ポイントを買う」の 札と 同じ（ultraHtml：中身・特典・値段・買う・購入を復元）＋ やめる。買えたら（復元でも）閉じて true（tengel:ultra で 射的抽選が 出る）
+  // 第4.284版（まさちゃん 2026/12/13 07:27「ウルトラパックの案内、全然購買意欲がそそられない。画像とか付けて、もっとユーザーに分かりやすくほしいと思ってもらえるように作成して！」）：
+  //   購入画面に 作り直し：上に 大きな 見出しと 値段・射的抽選（画面の 写真）・新弾パック（パックの 絵）・壁紙6種類（小さな 絵）・購入特典（チケットの 絵）・下に いつも 見える「○○円で買う」。
+  //   開く 所：トレーニングセンターの 🔒（from:'tc'）・Pカスタムの「射的抽選で遊ぶ」（custom）・カードバトルの 五宝の覚醒の パック（cb）・説明の ボタン（help）。絵が 読めない ときは その 絵だけ 消す
+  const UL_CSS = '#ulOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat,0px) + 12px) 12px calc(var(--sab,0px) + 12px);background:rgba(6,4,16,.66);-webkit-tap-highlight-color:transparent}'
+    + '#ulOv .ulsheet{position:relative;width:100%;max-width:420px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;border-radius:20px;color:#f6ecd4;font-family:var(--font-body,"Hiragino Sans",sans-serif);font-size:13.5px;line-height:1.65;'
+    + 'background:radial-gradient(120% 60% at 50% 0%,#3a2470 0%,#1a1236 46%,#0d0a1d 100%);border:1.5px solid rgba(240,199,92,.75);box-shadow:0 0 0 4px rgba(240,199,92,.14),0 18px 48px rgba(0,0,0,.6)}'
+    + '#ulOv .ulhero{position:relative;padding:22px 18px 18px;text-align:center;overflow:hidden;background:radial-gradient(70% 90% at 50% 0%,rgba(255,214,120,.32),rgba(255,214,120,0) 70%)}'
+    + '#ulOv .ulhero::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% -10%,rgba(255,226,150,.10) 0deg 6deg,transparent 6deg 18deg)}'
+    + '#ulOv .ulk{position:relative;display:inline-block;padding:2px 12px;border-radius:999px;border:1px solid rgba(240,199,92,.8);font-size:11px;font-weight:800;letter-spacing:.24em;color:#ffe6a0;background:rgba(0,0,0,.25)}'
+    + '#ulOv .ulhero h2{position:relative;margin:8px 0 4px;font-size:30px;line-height:1.2;font-weight:900;letter-spacing:.06em;background:linear-gradient(180deg,#fffbe8 0%,#ffe9a0 38%,#f0c75c 62%,#b9822a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #2a1406)}'
+    + '#ulOv .ulhero p{position:relative;margin:0;font-size:14px;font-weight:700;color:#fff3cf}'
+    + '#ulOv .ulpr,#ulOv .ulown{position:relative;display:inline-flex;align-items:baseline;gap:6px;margin-top:12px;padding:6px 16px;border-radius:999px;background:linear-gradient(180deg,#fff2bf,#f0c75c 60%,#c8902e);color:#2a1406;box-shadow:0 4px 12px rgba(0,0,0,.4)}'
+    + '#ulOv .ulpr b{font-size:22px;font-weight:900}#ulOv .ulpr small{font-size:12px;font-weight:800}#ulOv .ulown{font-size:15px;font-weight:900}'
+    + '#ulOv .ullead{margin:0 14px 4px;padding:9px 12px;border-radius:12px;background:rgba(240,199,92,.14);border:1px solid rgba(240,199,92,.5);font-weight:700;font-size:13px;color:#ffe9a8;display:flex;gap:8px;align-items:center;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}#ulOv .ullead span{font-size:20px}'
+    + '#ulOv .ulf{margin:12px 14px 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(240,199,92,.28);display:flex;gap:12px;align-items:center}'
+    + '#ulOv .ulf h3{margin:0 0 4px;font-size:15.5px;line-height:1.35;color:#ffe08a}#ulOv .ulf p{margin:0;font-size:12.5px;line-height:1.6;color:#e9dcc0}'
+    + '#ulOv .ulft{min-width:0;flex:1 1 auto}#ulOv .ultag{display:inline-block;margin-bottom:4px;padding:0 8px;border-radius:999px;background:linear-gradient(90deg,#ff5fa2,#ffb03a);color:#fff;font-size:10.5px;font-weight:900;letter-spacing:.08em}'
+    + '#ulOv .ulimg{flex:none;display:block;object-fit:cover;border-radius:10px;box-shadow:0 6px 14px rgba(0,0,0,.45)}#ulOv .ulimg.sh{width:118px;height:130px;border:1px solid rgba(240,199,92,.6)}#ulOv .ulimg.pk{width:84px;height:auto;object-fit:contain;box-shadow:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}'
+    + '#ulOv .ulw,#ulOv .ulg{display:block}#ulOv .ulwg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}'
+    + '#ulOv .ulwg figure{margin:0;min-width:0}#ulOv .ulwg img{display:block;width:100%;height:auto;aspect-ratio:390/160;object-fit:cover;border-radius:8px;border:1px solid rgba(240,199,92,.45)}#ulOv .ulwg figcaption{margin-top:3px;font-size:11px;line-height:1.3;text-align:center;color:#f4dfaa;word-break:keep-all;overflow-wrap:anywhere}'
+    + '#ulOv .ulgg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}'
+    + '#ulOv .ulgi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:8px 6px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(240,199,92,.35);text-align:center}'
+    + '#ulOv .ulgi b{font-size:12.5px;line-height:1.35;color:#fff0c2}#ulOv .ulgi small{font-size:11px;color:#e3d2a6}#ulOv .ulgi img{display:block;width:100%;max-width:140px;height:auto}'
+    + '#ulOv .ulpt{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d0,#f0c75c 55%,#a8701e);color:#5a3200;font-weight:900;font-size:18px;box-shadow:0 0 0 2px #6a4108,0 3px 8px rgba(0,0,0,.45)}'
+    + '#ulOv .ultk{display:flex;align-items:center;justify-content:center;width:64px;height:34px;border-radius:6px;background:linear-gradient(180deg,#ffd27a,#f5a524);color:#5a3200;font-size:18px;box-shadow:0 3px 8px rgba(0,0,0,.4);-webkit-mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat}'
+    + '#ulOv .ulcta{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:12px 14px calc(12px + var(--sab,0px) * 0);background:linear-gradient(180deg,rgba(13,10,29,0),rgba(13,10,29,.92) 26%,#0d0a1d)}'
+    + '#ulOv .ulcta button{font-family:inherit;cursor:pointer;border-radius:999px;min-height:44px}'
+    + '#ulOv .ulbuy{flex:1 1 100%;min-height:54px!important;border:0;font-size:18px;font-weight:900;letter-spacing:.04em;color:#2a1406;background:linear-gradient(180deg,#fff4c4,#f3cf6a 50%,#d29a36);box-shadow:0 0 0 2px #6a4108,0 8px 20px rgba(240,199,92,.35);animation:ulGlow 2.4s ease-in-out infinite}'
+    + '#ulOv .ulbuy:active{transform:translateY(1px)}#ulOv .ulbuy[disabled]{opacity:.6;animation:none}'
+    + '#ulOv .ulrs,#ulOv .ulno{flex:1 1 0;border:1px solid rgba(240,199,92,.55);background:rgba(255,255,255,.04);color:#ffe6a0;font-size:14px;font-weight:700}'
+    + '#ulOv .ulnote{margin:0;padding:0 16px 16px;font-size:11.5px;line-height:1.55;color:#c9b993}'
+    + '@keyframes ulGlow{0%,100%{box-shadow:0 0 0 2px #6a4108,0 8px 20px rgba(240,199,92,.3)}50%{box-shadow:0 0 0 2px #6a4108,0 8px 28px rgba(255,214,120,.65)}}'
+    + '@media (prefers-reduced-motion:reduce){#ulOv .ulbuy{animation:none}}';
+  const UL_LEAD = { tc: ['🎯', '射的抽選は、ウルトラパックを買うと遊べるよ'], custom: ['🎯', '射的抽選は、ウルトラパックを買うと遊べるよ'], help: ['🎯', '射的抽選は、ウルトラパックを買うと遊べるよ'], cb: ['🃏', '新弾パック「五宝の覚醒」は、ウルトラパックを買うと開けられるよ'] };
+  function ultraSheet(from) {
+    const U = P.ULTRA, own = P.ultraOwned(W.events), pr = esc(price(U.product)), ld = UL_LEAD[from];
+    return '<div class="ulsheet">'
+      + `<div class="ulhero"><span class="ulk">ULTRA PACK</span><h2>ウルトラパック</h2><p>射的抽選・新弾パック・新しい壁紙6種類が<br>ぜんぶ遊べるようになる！</p>${own ? '<span class="ulown">✓ 購入済み</span>' : `<span class="ulpr"><b>${pr}</b><small>買い切り</small></span>`}</div>`
+      + (ld && !own ? `<p class="ullead"><span aria-hidden="true">${ld[0]}</span>${ld[1]}</p>` : '')
+      + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>🎯 射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
+      + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>🃏 新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
+      + `<div class="ulf ulw"><h3>🖼 新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントか壁紙チケットで1つずつ解放）。</p></div>`
+      + `<div class="ulf ulg"><h3>🎁 購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><span class="ultk" aria-hidden="true">🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
+      + `${U.ct.map(([x, n]) => `<div class="ulgi"><img src="tk_coin_s.webp" alt="" decoding="async"><b>バトルコイン増幅チケット ×${x}</b><small>${n}枚</small></div>`).join('')}</div></div>`
+      + `<div class="ulcta">${own ? '' : `<button class="ulbuy" type="button" data-pt="ulbuy">${pr}で買う</button><button class="ulrs" type="button" data-pt="ulrestore">購入を復元</button>`}<button class="ulno" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div>`
+      + '<p class="ulnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）。壁紙はポイントか壁紙チケットで1つずつ解放するよ。</p>'
+      + '</div>';
+  }
   let ulBusy = null;
   function ultraGuide(o) {
     o = o || {};
     if (ulBusy) return ulBusy;
     ulBusy = walletReady.then(() => new Promise(done => {
       if (!W) return done(false);
-      if (!$('#ulCss')) { const st = document.createElement('style'); st.id = 'ulCss'; st.textContent = '#ulOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat,0px) + 16px) 16px calc(var(--sab,0px) + 16px);background:rgba(8,12,24,.56);-webkit-tap-highlight-color:transparent}'
-        + '#ulOv .ulbox{width:100%;max-width:380px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#1b2333);border:1px solid var(--line,#d8d2c0);border-radius:14px;padding:16px 14px 14px;font-family:var(--font-body);font-size:14px;line-height:1.7;box-shadow:0 10px 36px rgba(0,0,0,.35)}'
-        + '#ulOv h2{margin:0 0 4px;font-size:17px;line-height:1.45}#ulOv .ullead{margin:0;font-size:13px;color:var(--muted,#667)}#ulOv .ptultra{margin-top:8px}#ulOv .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#ulOv .row .btn{flex:1 1 auto}'; document.head.appendChild(st); }
+      if (!$('#ulCss')) { const st = document.createElement('style'); st.id = 'ulCss'; st.textContent = UL_CSS; document.head.appendChild(st); }
       const old = $('#ulOv'); if (old) old.remove();
-      const ov = document.createElement('div'); ov.id = 'ulOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'ウルトラパックの案内');
-      const head = o.from === 'tc' || o.from === 'custom' ? '<h2>🎯 射的抽選はウルトラパックで遊べるよ</h2><p class="ullead">トレーニングセンターで、的をねらってお世話の抽選ができるよ（ポイントでは解放できないよ）</p>' : '';
-      const paint = () => { const own = P.ultraOwned(W.events); ov.innerHTML = `<div class="ulbox">${head}${ultraHtml()}<div class="row"><button class="btn ghost" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div></div>`; };
+      const ov = document.createElement('div'); ov.id = 'ulOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'ウルトラパック');
+      const paint = () => {
+        ov.innerHTML = ultraSheet(o.from);
+        ov.querySelectorAll('img').forEach(im => im.addEventListener('error', () => { const f = im.closest('figure'); (f || im).remove(); }, { once: true }));      // 絵が ない（Web版 など）→ その 絵だけ 消す
+      };
       let busy = false;
       const close = v => { ov.remove(); done(v); };
       ov.addEventListener('click', async e => {
@@ -975,7 +1023,7 @@
     if (act === 'show') { const ui = paintPoints.ui || (paintPoints.ui = {}); ui.show = ui.show === b.dataset.v ? '' : b.dataset.v; paintPoints(); if (ui.show === 'buy' || ui.show === 'sub') { await loadProducts(false); if (ui.show === 'sub') await refreshSubStatus(); paintPoints(); } return; }
     if (act === 'buy') return buy(b.dataset.id, b);
     if (act === 'ulbuy') return buy(P.ULTRA.product, b);      // 第4.280版：ウルトラパックの 札
-    if (act === 'ulguide') return ultraGuide({ from: 'custom' });      // 第4.283版：Pカスタムの おもちゃ「射的抽選」→ ウルトラパックの 案内
+    if (act === 'ulguide') return ultraGuide({ from: 'custom' });      // 第4.283版：Pカスタムの おもちゃ「射的抽選」→ ウルトラパックの 案内（第4.284版：ボタンは「射的抽選で遊ぶ」→ 購入画面）
     if (act === 'ulrestore') return restore(b);
     if (act === 'restore') return restore(b);
     if (act === 'claim') return claim(b.dataset.id);

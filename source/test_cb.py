@@ -1637,9 +1637,9 @@ try:
             btn: [...m.querySelectorAll('.cbb')].map(b => b.textContent.trim()), w: [Math.round(r.left), Math.round(r.right), innerWidth] }; }""")
         check(od and od['h'] == '出る確率' and od['cap'] == 'くじの1枚（0〜99の番号を等しく 1つ）'
               and od['rows'] == ['ノーマル18種・番号 0〜67（68個）|68%1種 3.78%', 'レア（1〜7）7種・番号 68〜87（20個）|20%1種 2.86%', '神様馬・幻の馬のレア2種・番号 88〜92（5個）|5%1種 2.5%', '超レア（1〜7）7種・番号 93〜98（6個）|6%1種 0.86%', '神様馬・幻の馬の超レア2種・番号 99（1個）|1%1種 0.5%']
-              and '1パック 5枚：ノーマル 4枚（18種から同じ確率・1種 5.56%。同じカードが重なることもあるよ）＋ くじの1枚' in od['t'] and 'レアは全部で25%（4パックに1枚）・超レアは全部で7%（約14パックに1枚）' in od['t']
-              and '100パック開けても必ず出るわけではないよ' in od['t'] and od['btn'] == ['閉じる'] and od['w'][0] >= 0 and od['w'][1] <= od['w'][2],
-              f'「出る確率」：くじの番号のはんいと確率（1種ごとも）・ノーマル4枚の確率・どれも平均（{od and od["rows"]}）')
+              and '1パック 5枚：ノーマル 4枚（18種から同じ確率・1種 5.56%。同じカードが重なることもあるよ）＋ くじの1枚' in od['t'] and 'レアは全部で25%（4パックに1枚）' not in od['t']
+              and '100パック開けても必ず出るわけではないよ' not in od['t'] and od['btn'] == ['閉じる'] and od['w'][0] >= 0 and od['w'][1] <= od['w'][2],
+              f'「出る確率」：くじの番号のはんいと確率（1種ごとも）・ノーマル4枚の確率（第4.284版：下の 長い 文は 消した）（{od and od["rows"]}）')
         shot(pg, 'cb_pk_odds')
         pg.locator('#cbOv .cbmod [data-cb=dzback]').click(); pg.wait_for_timeout(80)
         mp = pg.evaluate("""() => { const T = CBApp._t, P = CBApp.PACK, c = {}; for (let k = 0; k < P.lot; k++) { const g = T.pkGroup(k); c[g] = (c[g] || 0) + 1; }

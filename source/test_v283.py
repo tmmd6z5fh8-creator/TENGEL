@@ -109,9 +109,9 @@ if 'set' in PARTS:
             ty = pg.evaluate("() => { const it = document.querySelector('.ptitem[data-key=\"ultra:shoot\"]'); return it ? { t: it.innerText.replace(/\\s+/g, ' '), b: it.querySelectorAll('[data-pt=ulguide]').length, prev: (it.previousElementSibling || {}).dataset ? it.previousElementSibling.dataset.key : '' } : null; }")
             check(ty and ty['b'] == 1 and '射的抽選' in ty['t'] and 'ウルトラパック' in ty['t'] and (ty['prev'] or '').startswith('toy:'), f'Pカスタムの おもちゃに「射的抽選」（ウルトラパックの案内）（{ty}）')
             gb = pg.locator('.ptitem[data-key="ultra:shoot"] [data-pt=ulguide]'); gb.scroll_into_view_if_needed(); gb.click(); pg.wait_for_timeout(600)
-            gd = pg.evaluate("() => { const o = document.querySelector('#ulOv'); if (!o) return null; const r = o.querySelector('.ulbox').getBoundingClientRect(); return { t: o.innerText.replace(/\\s+/g, ' '), buy: o.querySelectorAll('[data-pt=ulbuy]').length, rs: o.querySelectorAll('[data-pt=ulrestore]').length, no: o.querySelectorAll('[data-ul=no]').length, z: getComputedStyle(o).zIndex, w: r.width, inside: r.left >= 0 && r.right <= innerWidth }; }")
+            gd = pg.evaluate("() => { const o = document.querySelector('#ulOv'); if (!o) return null; const r = o.querySelector('.ulsheet').getBoundingClientRect(); return { t: o.innerText.replace(/\\s+/g, ' '), buy: o.querySelectorAll('[data-pt=ulbuy]').length, rs: o.querySelectorAll('[data-pt=ulrestore]').length, no: o.querySelectorAll('[data-ul=no]').length, z: getComputedStyle(o).zIndex, w: r.width, inside: r.left >= 0 && r.right <= innerWidth }; }")
             print('    ', gd and {k: gd[k] for k in ('buy', 'rs', 'no', 'z', 'w', 'inside')}, gd and gd['t'][:90])
-            check(gd and gd['buy'] == 1 and gd['rs'] == 1 and gd['no'] == 1 and '射的抽選はウルトラパックで遊べるよ' in gd['t'] and '¥4,400' in gd['t'] and '五宝の覚醒' in gd['t'] and gd['z'] == '140' and gd['inside'],
+            check(gd and gd['buy'] == 1 and gd['rs'] == 1 and gd['no'] == 1 and '射的抽選は、ウルトラパックを買うと遊べるよ' in gd['t'] and '¥4,400' in gd['t'] and '五宝の覚醒' in gd['t'] and gd['z'] == '140' and gd['inside'],
                   f'押すと ウルトラパックの 案内（中身・¥4,400・特典・買う・購入を復元・やめる・画面の 中）')
             pg.locator('#ulOv [data-ul=no]').click(); pg.wait_for_timeout(300)
             check(pg.locator('#ulOv').count() == 0 and not pg.evaluate('TengelWallet.ultra.owned()'), '「やめる」で 閉じる（買って いない まま）')
@@ -174,7 +174,7 @@ if 'tc' in PARTS:
                 pg.mouse.click(*stage_xy(318, 1556)); pg.wait_for_timeout(700)
                 g1 = pg.evaluate("() => { const o = document.querySelector('#ulOv'); return o ? { t: o.innerText.replace(/\\s+/g, ' '), z: getComputedStyle(o).zIndex, top: document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#ulOv') !== null } : null; }")
                 if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v283_tc_guide.png'))
-                check(g1 and '射的抽選はウルトラパックで遊べるよ' in g1['t'] and g1['top'] and not pg.evaluate('TengelWallet.ultra.owned()') and pg.evaluate("() => localStorage.getItem('tengel.tcpick')") in (None, 'drop'),
+                check(g1 and '射的抽選は、ウルトラパックを買うと遊べるよ' in g1['t'] and g1['top'] and not pg.evaluate('TengelWallet.ultra.owned()') and pg.evaluate("() => localStorage.getItem('tengel.tcpick')") in (None, 'drop'),
                       f'買う 前：左下の 丸い ボタン（🔒）を 押すと ウルトラパックの 案内（トレーニングセンターの 上・入れ替えない）（{g1 and g1["t"][:40]}）')
                 pg.locator('#ulOv [data-ul=no]').click(); pg.wait_for_timeout(400)
                 bx, by_ = G['dp'][0] - 12 - G['dpw'] / 2 + 30, G['dp'][1] - 30 - G['dph'] / 2 + 10      # 後ろの カードの 左上の 見えて いる 所

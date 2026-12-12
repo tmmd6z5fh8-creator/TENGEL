@@ -191,7 +191,7 @@
   //   （index.html の Content-Security-Policy：script-src-attr 'none'・test_native.py の「抜け穴②の 守り」）→ 絵に data-miss を つけて ここで error を 見張る
   //   pnt＝絵の 札を 絵文字に（.pnnone）・nolg＝カードバトルの VS の 絵を かくす（.pnnolg）・hp＝使い方の 絵の 札を 字だけに（.hpnone）・rm＝その 絵を 消す
   const MISS = { pnt: im => { const t = im.closest('.pnt'); if (t) t.classList.add('pnnone'); }, nolg: im => { const t = im.closest('.pncb'); if (t) t.classList.add('pnnolg'); },
-    hp: im => { const t = im.closest('.hpf,.hpbd,.hpend'); if (t) t.classList.add('hpnone'); }, rm: im => im.remove() };
+    hp: im => { const t = im.closest('.hpf,.hpbd,.hpend'); if (t) t.classList.add('hpnone'); }, rm: im => im.remove(), ss: im => { const t = im.closest('.hpss'); if (t) t.classList.add('hpnone'); } };
   function wire(root) {
     root.querySelectorAll('img[data-miss]').forEach(im => {
       const f = MISS[im.dataset.miss]; if (!f) return;
@@ -351,6 +351,16 @@
     + '#tgHelp .hpend{display:block;margin:12px auto 0;width:62%;max-width:300px;border-radius:12px;border:1px solid rgba(217,180,90,.42);overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.35)}'
     + '#tgHelp .hpend img{display:block;width:100%;height:auto;aspect-ratio:1170/1842;background:linear-gradient(180deg,#fff3cc,#e9c46a)}'
     + '#tgHelp .hpend.hpnone img{display:none}#tgHelp .hpend.hpnone .hpcap{border-top:0}'
+    // 第4.284版：射的抽選の 画面の 写真（3まい ならべる）・金の ボタン
+    + '#tgHelp .hpss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 2px}'
+    + '#tgHelp .hpss figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}'
+    + '#tgHelp .hpss img{display:block;width:100%;height:auto;aspect-ratio:360/567;border-radius:10px;border:1px solid rgba(217,180,90,.5);box-shadow:0 6px 14px rgba(0,0,0,.35);background:linear-gradient(180deg,#9fd3ff,#cfe9ff 55%,#7fae5a)}'
+    + '#tgHelp .hpss figcaption{font-size:12px;line-height:1.35;text-align:center;color:#f4dc96;font-weight:700}#tgHelp .hpss figcaption small{display:block;font-weight:400;color:rgba(244,220,150,.78);font-size:11px}'
+    + '#tgHelp .hpss.hpnone{display:none}'
+    + '#tgHelp .hpgo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:12px 0 0;border:0;border-radius:999px;padding:10px 16px;font:800 15px/1.3 ' + SANS + ';color:#1d1405;cursor:pointer;'
+    + 'background:linear-gradient(180deg,#f8e3a0,#e2bf66 55%,#c39a45);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55)}'
+    + '#tgHelp .hpgo:active{transform:translateY(1px)}#tgHelp .hpgo:focus-visible{outline:2px solid #d9b45a;outline-offset:2px}'
+    + '#tgHelp .hpgo.gh{background:rgba(217,180,90,.1);color:#f4dc96;border:1px solid rgba(217,180,90,.5);box-shadow:none}'
     + '#tgHelp .hpcap .hpbig{display:block;margin:2px 0 0;font-weight:900;font-size:clamp(22px,6.6vw,30px);line-height:1.25;letter-spacing:.02em;text-align:center;color:transparent}'
     + '#tgHelp .hpw5fx{display:grid;gap:8px;margin:10px 0 0}'
     + '#tgHelp .hpw5fx>div{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(6,18,23,.45);border:1px solid rgba(217,180,90,.22)}'
@@ -364,6 +374,11 @@
     + 'font:900 19px/1 ' + SANS + ';cursor:pointer;box-shadow:0 2px 7px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}'
     + '.hpq:active{transform:translateY(1px)}.hpq:focus-visible{outline:2px solid var(--focus,#E2A23B);outline-offset:2px}';
   const imgOk = ' data-miss="hp"', drop = ' data-miss="rm"';      // 絵が ない とき（wire）
+  // 第4.284版（まさちゃん 2026/12/13 07:27「びっくりマークの説明に射的抽選の説明も画像付きで作成して！」）：射的抽選の 画面の 写真（kisekae/tc/shoot_help_art.py：tc_sh_help1〜3）
+  const shootShots = () => '<div class="hpss" role="img" aria-label="射的抽選の画面：①ねらう ②撃つ ③保留に当たりがたまる">'
+    + [['tc_sh_help1.webp', '① ねらう', 'ドラッグで丸を動かす'], ['tc_sh_help2.webp', '② 撃つ！', 'お皿に当たると抽選'], ['tc_sh_help3.webp', '③ 当たりがたまる', '保留に馬バレの色']]
+      .map(([f, b, sm]) => `<figure><img src="${f}" alt="" decoding="async" data-miss="ss"><figcaption>${b}<small>${sm}</small></figcaption></figure>`).join('') + '</div>';
+  const ulState = () => { try { const w = window.TengelWallet; if (!w || !w.on || !w.ultra) return 'none'; return w.ultra.owned() ? 'own' : typeof w.ultra.guide === 'function' ? 'buy' : 'none'; } catch (e) { return 'none'; } };
   const ar = n => (HPI[n] ? `aspect-ratio:${HPI[n][0]}/${HPI[n][1]}` : '');
   // 判定・作戦会議の 絵（help/img の 絵：manual/ に 入って いる）。f＝ファイルの 名前（そのまま 書く：app_unused.py が 使って いる ファイルを 名前で さがす）
   const pic = (f, cap, sub) => { const n = f.replace(/\.webp$/, ''); return `<figure class="hpf" data-hp="${n}"><img src="manual/${f}" alt="" decoding="async" style="${ar(n)}"${imgOk}><figcaption><b>${cap}</b>${sub ? `<span>${sub}</span>` : ''}</figcaption></figure>`; };
@@ -455,7 +470,17 @@
         + `<div><span class="hpsf hpf3"><img src="tc_dp_uma7.webp" alt=""${drop}></span><b>激馬熱馬！</b></div></div>`
         + ol(['玉がコップに入った瞬間、馬バレが<b>赤と金</b>でプチュン！ → 真っ暗に…', '虹と同じ音といっしょに「<b>激馬熱馬</b>」が出るよ', '保留は八角の激馬熱馬。「<b>保留結果を見る</b>」で天国の動画が始まるよ'])
         + moment
-        + `<figure class="hpend"><img src="tc_gk_end2.webp" alt=""${imgOk}><figcaption class="hpcap"><span class="hpbig pngold">40,000P獲得！</span><span>天国の動画のあとにもらえるよ</span></figcaption></figure>`);
+        + `<figure class="hpend"><img src="tc_gk_end2.webp" alt=""${imgOk}><figcaption class="hpcap"><span class="hpbig pngold">40,000P獲得！</span><span>天国の動画のあとにもらえるよ</span></figcaption></figure>`)
+      + shootSec();
+  }
+  // 第4.284版：お世話チャレンジの 説明の 最後に「射的抽選」（写真・遊び方への ボタン・持って いない ときは 購入画面への ボタン）
+  function shootSec() {
+    const u = ulState(); if (u === 'none' && !window.TCShoot) return '';
+    return sec('射的抽選', '<h3>お皿を撃って当たりをねらう、もう1つの遊び</h3>'
+      + `<p>入口カードの後ろにある「<b>射的抽選</b>」${u === 'own' ? 'は、左下の「⇄ 入れ替え」で前に出すと遊べるよ' : 'は、<b>ウルトラパック</b>を買うと遊べるよ（🔒のボタン）'}。確率はお世話チャレンジと同じだよ。</p>`
+      + shootShots()
+      + '<button type="button" class="hpgo gh" data-hp="shoot">🎯 射的抽選の遊び方を見る</button>'
+      + (u === 'buy' ? '<button type="button" class="hpgo" data-hp="ultra">🎁 ウルトラパックの購入画面へ</button>' : ''));
   }
   // 第4.280版：射的抽選の 遊び方（ウルトラパック：トレーニングセンターの 入口カードを ⇄ で 射的抽選に・射的の 画面の「！遊び方」）。当たりの 色は お世話チャレンジと 同じ
   function hShoot() {
@@ -468,13 +493,15 @@
     return '<p class="pney">射的抽選の遊び方</p>'
       + '<h2 class="pngold">お皿を撃って、当たりをねらえ！</h2>'
       + '<p class="pnlead">お世話のあとのPUSHの画面の左下、入口カードを「⇄ 入れ替え」で射的抽選にすると遊べるよ（ウルトラパック）。確率はお世話チャレンジと同じだよ。</p>'
+      + shootShots()      // 第4.284版：画面の 写真
       + sec('遊び方', '<h3>お皿1枚でお世話トークン1こ</h3>'
         + ol(['画面を<b>ドラッグ</b>して、ねらいの丸を動かそう',
           '「<b>タップで撃つ</b>」で発射！ 空をとぶお皿に当たると、お世話トークン1こで抽選するよ（はずしてもトークンはへらないよ）',
           '当たっていると、上の「<b>保留当選</b>」の丸に馬バレが色つきでつくよ（5つまで）',
           '保留が5つたまるか、トークンがなくなったら「<b>保留結果を見る</b>」で順番に受け取ろう！（「やめる」で途中でも見られるよ）'])
         + '<p class="pnmu" style="margin:0">※ 2本の指で、ねらいながら撃つこともできるよ。</p>')
-      + sec('色と当たり', '<h3>馬バレの色で当たりがわかる</h3><p>お世話チャレンジと同じ色と当たりだよ。</p>' + `<div class="hpcl">${rows}</div>`);
+      + sec('色と当たり', '<h3>馬バレの色で当たりがわかる</h3><p>お世話チャレンジと同じ色と当たりだよ。</p>' + `<div class="hpcl">${rows}</div>`)
+      + (ulState() === 'buy' ? sec('ウルトラパック', '<h3>射的抽選はウルトラパックで遊べるよ</h3><p>新弾パック「五宝の覚醒」・新しい壁紙6種類・特典もついてくるよ。</p><button type="button" class="hpgo" data-hp="ultra">🎁 ウルトラパックの購入画面へ</button>') : '');
   }
   // 第4.249版：まとめてデータ（表）の 作り方（設定の「📝 まとめてデータを作成」の 横の「!」・表の 上の「!」）。絵は なし（字 だけ）
   function hBulk() {
@@ -551,7 +578,11 @@
     hov.innerHTML = `<div class="pnbar"><span class="pntt">${H[0]}</span><button type="button" class="pnx" data-hp="close" aria-label="閉じる">${X}</button></div>`
       + `<div class="pnbd"><div class="pnin">${H[1]()}<div class="pnfoot"><div class="pnrow"><button type="button" class="pngh" data-hp="close">閉じる</button></div></div></div></div>`;
     wire(hov);
-    hov.addEventListener('click', e => { if (e.target.closest('[data-hp=close]')) hClose(); });
+    hov.addEventListener('click', e => {
+      if (e.target.closest('[data-hp=close]')) return hClose();
+      if (e.target.closest('[data-hp=shoot]')) { const pv = hprev; hOpen('shoot', pv); return; }      // 第4.284版：お世話チャレンジの 説明 → 射的抽選の 説明
+      if (e.target.closest('[data-hp=ultra]')) { const w = window.TengelWallet; if (w && w.ultra && typeof w.ultra.guide === 'function') w.ultra.guide({ from: 'help' }).then(ok => { if (ok && hov) hOpen(hkind, hprev); }).catch(() => { }); }      // 第4.284版：購入画面（買えたら 説明を 書き直す）
+    });
     hkind = kind; hprev = from || D.activeElement;
     D.documentElement.classList.add('mson'); D.body.appendChild(hov); D.addEventListener('keydown', hKey, true);
     try { $('.pnx', hov).focus({ preventScroll: true }); } catch (e) { /* なし */ }
