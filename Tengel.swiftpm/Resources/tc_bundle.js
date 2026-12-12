@@ -6344,10 +6344,11 @@ const TCShoot = (() => {
       const names = ['bg', 'hold', 'plate', 'btn', 'gun_c', 'gun_n', 'gun_m'].concat([1, 2, 3, 4, 5, 6, 7].map(c => 'uma' + c));
       let mesh = null;
       const [ims] = await Promise.all([Promise.all(names.map(n => img('tc_sh_' + n + '.webp'))),
-        fetch(AP('tc_sh_gun.json')).then(r => (r.ok ? r.json() : null)).then(d => { mesh = d; }).catch(() => { mesh = null; })]);
+        Promise.all([fetch(AP('tc_sh_gun.json')).then(r => (r.ok ? r.json() : null)), fetch(AP('tc_sh_gun.bin')).then(r => (r.ok ? r.arrayBuffer() : null))])
+          .then(([m, b]) => { mesh = m && m.meta && b ? { meta: m.meta, buf: b } : null; }).catch(() => { mesh = null; })]);   
       if (ims.slice(0, 4).some(i => !i)) return false;   
       IM = {}; names.forEach((n, i) => { IM[n] = ims[i]; });
-      MESH = mesh && mesh.meta && mesh.bin ? mesh : null;
+      MESH = mesh && mesh.meta && mesh.buf ? mesh : null;
       return true;
     })();
     loading.then(ok => { if (!ok) loading = null; });
@@ -6403,7 +6404,7 @@ const TCShoot = (() => {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, GVS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GFS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    const bin = Uint8Array.from(atob(D.bin), ch => ch.charCodeAt(0)).buffer, L = D.meta.layout;
+    const bin = D.buf, L = D.meta.layout;
     const buf = (type, data) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
     const U = {}; ['uVP', 'uM', 'uQo', 'uQs', 'uC', 'uNm', 'uMr', 'uR', 'uL0', 'uC0', 'uL1', 'uC1', 'uL2', 'uC2', 'uEnvLo', 'uEnvHi', 'uAmbLo', 'uAmbHi', 'uTone', 'uFp', 'uFk'].forEach(n => { U[n] = gl.getUniformLocation(pr, n); });
     const tex = im => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
