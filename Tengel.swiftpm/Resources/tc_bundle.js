@@ -71,7 +71,8 @@
   
   const PFS = 'precision mediump float;varying vec2 v;uniform sampler2D uT;uniform vec3 uTint;void main(){vec4 c=texture2D(uT,vec2(v.x*0.5+0.5,0.5-v.y*0.5));gl_FragColor=vec4(c.rgb*uTint*c.a,c.a);}';
   
-  const RVS = 'attribute vec2 p;uniform vec4 uE;uniform vec4 uM;varying vec2 v;void main(){v=p;gl_Position=vec4(uE.x+uM.x*p.x+uM.y*p.y,uE.y+uM.z*p.x+uM.w*p.y,0.0,1.0);}';
+  
+  const RVS = 'attribute vec2 p;uniform vec4 uE;uniform vec4 uM;uniform vec2 uZ;varying vec2 v;void main(){v=p;gl_Position=vec4(uE.x+uM.x*p.x+uM.y*p.y,uE.y+uM.z*p.x+uM.w*p.y,uE.z+uZ.x*p.x+uZ.y*p.y,1.0);}';
   const TFS = 'precision mediump float;varying vec2 v;uniform sampler2D uT;uniform vec3 uTint;uniform float uA;void main(){vec4 c=texture2D(uT,vec2(v.x*0.5+0.5,0.5-v.y*0.5));gl_FragColor=vec4(c.rgb*uTint*c.a*uA,c.a*uA);}';
   const EYE_GLOW = { purple: [0.78, 0.36, 1.0], gold: [1.0, 0.78, 0.25] };
 
@@ -563,7 +564,7 @@
       uFill: U('uFill'), uLift: U('uLift'), uSky: U('uSky'), uGnd: U('uGnd'), uAoOn: U('uAoOn'), uSm: U('uSm'), uGrain: U('uGrain'), uCv: U('uCv'), aCv: L('aCv'), uDbg: U('uDbg'), uFix: U('uFix'), uEm: U('uEm'), uE0: U('uE0'), uE1: U('uE1'), uGc: U('uGc'), uGr: U('uGr'),
       gp: gl.getAttribLocation(G, 'p'), gE: gl.getUniformLocation(G, 'uE'), gGc: gl.getUniformLocation(G, 'uGc'), gGk: gl.getUniformLocation(G, 'uGk'),
       pp: gl.getAttribLocation(PS, 'p'), pE: gl.getUniformLocation(PS, 'uE'), pT: gl.getUniformLocation(PS, 'uT'), pTint: gl.getUniformLocation(PS, 'uTint'),
-      tp: gl.getAttribLocation(TS, 'p'), tE: gl.getUniformLocation(TS, 'uE'), tM: gl.getUniformLocation(TS, 'uM'), tT: gl.getUniformLocation(TS, 'uT'), tTint: gl.getUniformLocation(TS, 'uTint'), tA: gl.getUniformLocation(TS, 'uA') };
+      tp: gl.getAttribLocation(TS, 'p'), tE: gl.getUniformLocation(TS, 'uE'), tM: gl.getUniformLocation(TS, 'uM'), tT: gl.getUniformLocation(TS, 'uT'), tTint: gl.getUniformLocation(TS, 'uTint'), tA: gl.getUniformLocation(TS, 'uA'), tZ: gl.getUniformLocation(TS, 'uZ') };
     yield 'gl';                                  
     const bones = meta.bones, bi = {}; bones.forEach((b, i) => { bi[b.name] = i; });
     const H = meta.height || 2.15;
@@ -1123,6 +1124,7 @@
     gl.drawElements(gl.TRIANGLES, h.meta.i, h.meta.idx32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
     [h.loc.aPos, h.loc.aNrm, h.loc.aCol, h.loc.aBone, h.loc.aBone2, h.loc.aBw, h.loc.aUV, h.loc.aCv].forEach(l => { if (l >= 0) gl.disableVertexAttribArray(l); });
     if (st.props && st.props.length) drawProps(h, st, view);      
+    if (st.inpan && st.inpan.length && (h.trashTex.length || h.poopTex.length)) drawInPan(h, st, view, lt, V, cx, cy);      
     gl.disable(gl.DEPTH_TEST);
     if (gk > 0) drawEyeGlow(h, mats, V, R3, cx, cy, s, view, gk);
     if (st.poops && st.poops.length && h.poopTex.length) drawPoops(h, st, t, view, lt, s, true);
@@ -1170,6 +1172,26 @@
       }
       gl.disableVertexAttribArray(pass === 0 ? h.loc.sp : h.loc.tp);
     }
+  }
+  
+  
+  
+  
+  function drawInPan(h, st, view, lt, V, cx, cy) {
+    const gl = h.gl, tint = [0, 1, 2].map(i => Math.min(1.05, lt.amb[i] + lt.sunC[i] * 0.55) * 0.92);      
+    const P = w => [V[0] * w[0] + V[4] * w[1] + V[8] * w[2] + V[12], V[1] * w[0] + V[5] * w[1] + V[9] * w[2] + V[13], 0.5 - (V[2] * w[0] + V[6] * w[1] + V[10] * w[2] + V[14]) * 0.08];
+    gl.useProgram(h.TS); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, h.B.quad); gl.enableVertexAttribArray(h.loc.tp); gl.vertexAttribPointer(h.loc.tp, 2, gl.FLOAT, false, 0, 0); gl.uniform1i(h.loc.tT, 5);
+    for (const e of st.inpan) {
+      const L = e.poop ? h.poopTex : h.trashTex, tex = L.length ? L[e.k % L.length] : null; if (!tex || !(e.a > 0.004)) continue;
+      const ar = tex.h / tex.w, vv = [e.v[0] * ar, e.v[1] * ar, e.v[2] * ar], c = [e.c[0] + vv[0] * e.cy, e.c[1] + vv[1] * e.cy, e.c[2] + vv[2] * e.cy];
+      const q0 = P(c), qu = P([c[0] + e.u[0], c[1] + e.u[1], c[2] + e.u[2]]), qv = P([c[0] + vv[0], c[1] + vv[1], c[2] + vv[2]]);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tex.t); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform3fv(h.loc.tTint, e.gold ? [1.55, 1.2, 0.42] : tint); gl.uniform1f(h.loc.tA, e.a);
+      gl.uniform4f(h.loc.tE, cx + q0[0], cy + q0[1], q0[2], 0); gl.uniform4f(h.loc.tM, qu[0] - q0[0], qv[0] - q0[0], qu[1] - q0[1], qv[1] - q0[1]); gl.uniform2f(h.loc.tZ, qu[2] - q0[2], qv[2] - q0[2]);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.uniform2f(h.loc.tZ, 0, 0); gl.depthMask(true); gl.disableVertexAttribArray(h.loc.tp);
   }
   
   function drawPoops(h, st, t, view, lt, s, front) {
@@ -2035,7 +2057,7 @@ const TCCare = (() => {
     if (tg.some(T => !T.poop)) BR.trashDone = true;          
     for (const T of tg) { if (T.poop) T.o.sw = true; else delete T.o.t0; }
     const lp = tg.filter(T => T.poop).pop(), xs = tg.map(T => T.o.x), ys = tg.map(T => T.o.y);
-    S.clean = { t0: t, tg, got: 0, sw: 0, gold: tg.some(T => T.poop && T.o.gold), sniff: lp ? [lp.o.x, lp.o.y] : null, pan: null, bro: null, side: -1, pg: [], actT: t, grab: null, goff: [0, 0] };      
+    S.clean = { t0: t, tg, got: 0, sw: 0, gold: tg.some(T => T.poop && T.o.gold), sniff: lp ? [lp.o.x, lp.o.y] : null, pan: null, bro: null, side: -1, pg: [], inp: [], pm: null, actT: t, grab: null, goff: [0, 0] };      
     const v = cleanView(xs, ys);          
     if (v.z > 1.02) { S.phase = 'zoomin'; setZoom(t, v, ZOOM_IN); ev(t, 'zoomin'); }
     else cleanStart(t);
@@ -2110,7 +2132,10 @@ const TCCare = (() => {
     const C = S.clean, o = T.o, pn = panNow(t), ps = psAt(pn.y), c = Math.cos(pn.yaw), sn = Math.sin(pn.yaw);
     const inn = [pn.x - c * 0.42 * CLEAN.pan * ps, pn.y + sn * 0.42 * CLEAN.pan * ps * 0.5];          
     T.done = true; T.held = false; C.got++; C.moved = 0; C.actT = t; ev(t, 'inpan'); fx({ k: 'dust', t0: t, w: [pn.x, pn.y] });
-    if (T.poop) { BR.poops = (BR.poops || []).filter(q => q !== o); C.pg.push({ img: o.img || 0, w: o.w || 0.42, gold: !!o.gold, t0: t, from: [o.x, o.y], to: inn, y: o.y }); }
+    if (PROPS && PROPS.broom && PROPS.pan) {      
+      C.inp.push({ t0: t, poop: !!T.poop, from: [o.x, o.y], sp: o.sp != null ? o.sp : 1, tw: o.tw || 0, items: T.poop ? null : o.items, img: o.img || 0, w: o.w || 0.42, gold: !!o.gold, slot: PAN_SLOT[C.inp.length % PAN_SLOT.length], n: C.inp.length });
+      if (T.poop) BR.poops = (BR.poops || []).filter(q => q !== o); else BR.trash = (BR.trash || []).filter(q => q !== o);      
+    } else if (T.poop) { BR.poops = (BR.poops || []).filter(q => q !== o); C.pg.push({ img: o.img || 0, w: o.w || 0.42, gold: !!o.gold, t0: t, from: [o.x, o.y], to: inn, y: o.y }); }      
     else { o.out = t; o.from = [o.x, o.y, o.sp != null ? o.sp : 1]; o.to = inn; }
     if (!S.demo) panAim(t);                                                  
     const nose = P('nose'), br = S.demo ? S.finger : [C.bro.x, C.bro.y];     
@@ -2153,9 +2178,51 @@ const TCCare = (() => {
     const C = S.clean; if (!C || C.toolT == null || !C.pan || !PROPS || !PROPS.broom || !PROPS.pan) return null;
     const ft = C.foldT != null ? sm((t - C.foldT) / 0.4) : 0, op = clamp(backOut((t - C.toolT) / 0.4), 0, 1.15) * (1 - ft); if (op <= 0.02) return null;
     const M = TCHorse.M, pn = panNow(t), b = broomPose(t), out = [];
-    out.push(worldProp(PROPS.pan, pn.x, pn.y, M.ry(pn.yaw), CLEAN.pan * psAt(pn.y) * op, [0.95, 0.5 * Math.min(1, op)]));          
+    const pm = worldProp(PROPS.pan, pn.x, pn.y, M.ry(pn.yaw), CLEAN.pan * psAt(pn.y) * op, [0.95, 0.5 * Math.min(1, op)]); out.push(pm);          
+    C.pm = { m: pm.m, op, py: pn.y };      
     out.push(worldProp(PROPS.broom, b.x, b.y, M.mul(M.rx(0.22), M.mul(M.ry(b.yaw), M.rz(b.wob))), CLEAN.broom * psAt(b.y) * op, [0.3, 0.42 * Math.min(1, op)]));      
     return out;
+  }
+  
+  
+  
+  
+  
+  
+  
+  const PAN_SLOT = [[-0.45, 0], [-0.6, -0.2], [-0.6, 0.2], [-0.32, -0.18], [-0.32, 0.18], [-0.7, 0], [-0.46, -0.3], [-0.46, 0.3], [-0.22, 0]];      
+  const panFloor = x => 0.075 + 0.055 * x + 0.022;      
+  const IN = { dur: 0.32, hop: 0.12, s: 0.4, w: 0.5, p: 0.6 };      
+  function inPan3(t) {                   
+    const C = S.clean; if (!C || !C.inp || !C.inp.length || !C.pm || !HO) return null;
+    const m = C.pm.m, op = C.pm.op, sH = TCHorse.scaleAt(HO, BR.y), cd = Math.cos(BR.dir), sd = Math.sin(BR.dir), sp = Math.sin(PITCH), cp = Math.cos(PITCH), out = [];
+    const Mp = (x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];      
+    const Mv = (x, y, z) => [m[0] * x + m[4] * y + m[8] * z, m[1] * x + m[5] * y + m[9] * z, m[2] * x + m[6] * y + m[10] * z];      
+    const Fv = (dx, dy, up) => { const x = dx / sH, z = dy / (sH * sp); return [cd * x + sd * z, (up || 0) / (sH * cp), -sd * x + cd * z]; };      
+    const Fp = (fx, fy) => { const v = Fv(fx - BR.x, fy - BR.y); return v; };
+    const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const KY = 0.6, al = clamp(op * 1.4, 0, 1);      
+    for (const e of C.inp) {
+      const u = clamp((t - e.t0) / IN.dur, 0, 1), k = easeOut(u), hop = Math.sin(Math.PI * Math.min(1, u * 1.15)) * IN.hop * (1 - k * 0.4), ps0 = psAt(e.from[1]), lx = e.slot[0], lz = e.slot[1];
+      const fl = (x, n) => panFloor(x) + 0.006 * n;      
+      if (e.poop) {                        
+        const w0 = e.w * ps0 / 2, w1 = e.w * IN.p * psAt(C.pm.py) * op / 2;
+        const c0 = Fp(e.from[0], e.from[1]), c1 = Mp(lx, fl(lx, e.n), lz), c = mix(c0, c1, k); c[1] += hop;
+        const uu = mix(Fv(w0, 0), Fv(w1, 0), k), vv = mix(Fv(0, 0, w0), Fv(0, 0, w1), k);
+        out.push({ poop: true, k: e.img, c, u: uu, v: vv, cy: 0.92, a: al, gold: e.gold });
+        continue;
+      }
+      e.items.forEach((it, j) => {         
+        const r = it.r + e.tw * (it.k % 2 ? 1 : -1), c_ = Math.cos(r), s_ = Math.sin(r), kk = 0.55 + 0.45 * e.sp, w0 = it.w * ps0 * kk / 2;
+        const c0 = Fp(e.from[0] + it.dx * e.sp * ps0, e.from[1] + it.dy * e.sp * KY * ps0);
+        const u0 = Fv(c_ * w0, -s_ * w0 * KY), v0 = Fv(-s_ * w0, -c_ * w0 * KY);
+        const x = lx + it.dx * IN.s / CLEAN.pan, z = lz + it.dy * IN.s / CLEAN.pan, hw = it.w * IN.w / CLEAN.pan / 2, sl = 0.055;      
+        const c1 = Mp(x, fl(x, e.n * 4 + j), z), u1 = Mv(c_ * hw, sl * c_ * hw, s_ * hw), v1 = Mv(-s_ * hw, -sl * s_ * hw, c_ * hw);
+        const c = mix(c0, c1, k); c[1] += hop;
+        out.push({ poop: false, k: it.k, c, u: mix(u0, u1, k), v: mix(v0, v1, k), cy: 0, a: al });
+      });
+    }
+    return out.length ? out : null;
   }
 
   
@@ -3012,6 +3079,7 @@ const TCCare = (() => {
     if (pushLive() && S.stock < 1 && !S.fxHold && t > S.push.hitT + 0.35) pushClose(t);                        
     cleanStep(t);
     const pp = props3(t) || tools3(t); if (pp) BR.props = pp; else if (BR.props) BR.props = null;      
+    const ip = pp && S.mode === 'clean' ? inPan3(t) : null; if (ip) BR.inpan = ip; else if (BR.inpan) BR.inpan = null;      
   }
   
   
@@ -6349,12 +6417,56 @@ const TCShoot = (() => {
       if (ims.slice(0, 4).some(i => !i)) return false;   
       IM = {}; names.forEach((n, i) => { IM[n] = ims[i]; });
       MESH = mesh && mesh.meta && mesh.buf ? mesh : null;
+      for (let i = FLASH.im.length; i < FLASH.n; i++) { try { FLASH.im.push(flashMake(4021 + i * 977)); } catch (e) { break; } await new Promise(r => setTimeout(r, 0)); }      
       return true;
     })();
     loading.then(ok => { if (!ok) loading = null; });
     return loading;
   }
   const ready = () => !!IM;
+  
+  
+  
+  
+  
+  
+  
+  const FLASH = { im: [], n: 3, w: 208, h: 144, ox: 16 };      
+  function flashMake(seed) {
+    const { w, h, ox } = FLASH, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'), id = g.createImageData(w, h), D = id.data;
+    let a = seed >>> 0; const r = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
+    const V = new Float32Array(64 * 64); for (let i = 0; i < V.length; i++) V[i] = r();      
+    const N = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), X = xi & 63, Y = yi & 63, X1 = (X + 1) & 63, Y1 = (Y + 1) & 63;
+      const p = V[Y * 64 + X], q = V[Y * 64 + X1], s_ = V[Y1 * 64 + X], t_ = V[Y1 * 64 + X1]; return p + (q - p) * u + (s_ + (t_ - s_) * u - p - (q - p) * u) * v; };
+    const lobes = [], nl = 5 + Math.floor(r() * 3);
+    for (let i = 0; i < nl; i++) { const k = nl > 1 ? i / (nl - 1) * 2 - 1 : 0; lobes.push({ th: k * (0.75 + r() * 0.4) + (r() - 0.5) * 0.22, L: 0.2 + r() * 0.26 + (1 - Math.abs(k)) * 0.12, wd: 0.09 + r() * 0.08 }); }
+    const S_ = w - ox, cy = h / 2;
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const x = (px - ox) / S_, y = (py - cy) / S_; if (x < -0.07) continue;
+      const rr = Math.sqrt(x * x + y * y), th = Math.atan2(y, x), xf = Math.max(0, x);
+      const wid = 0.03 + 0.17 * xf + 0.25 * xf * xf, plume = Math.exp(-(y * y) / (wid * wid)) * Math.exp(-xf / 0.36) * (x > -0.015 ? 1 : 0.4);      
+      let lobe = 0; for (const q of lobes) { const d = th - q.th, k = Math.exp(-(d * d) / (q.wd * q.wd)) * Math.exp(-rr / q.L); if (k > lobe) lobe = k; }      
+      const n = N(x * 11 + 2.3, y * 11 + 5.1) * 0.55 + N(x * 26 + 9.7, y * 26 + 1.3) * 0.3 + N(x * 55, y * 55) * 0.15, tq = 0.35 + 1.05 * n;      
+      const core = Math.exp(-(rr * rr) / 0.0028) * 1.6 + Math.exp(-(rr * rr) / 0.012) * 0.5;
+      let I = (plume * 1.3 + lobe) * tq + core; I = Math.max(0, I - 0.08);
+      let R, G, B;
+      if (I > 1.1) { R = 255; G = 250; B = 236; }
+      else if (I > 0.65) { const k = (I - 0.65) / 0.45; R = 255; G = 212 + 38 * k; B = 120 + 116 * k; }
+      else if (I > 0.32) { const k = (I - 0.32) / 0.33; R = 255; G = 138 + 74 * k; B = 42 + 78 * k; }
+      else { const k = I / 0.32; R = 150 + 105 * k; G = 38 + 100 * k; B = 10 + 32 * k; }
+      const A = Math.min(1, Math.max(0, (I - 0.015) / 0.42)), o = (py * w + px) * 4;
+      D[o] = R; D[o + 1] = G; D[o + 2] = B; D[o + 3] = Math.round(A * A * 255);
+    }
+    g.putImageData(id, 0, 0); return cv;
+  }
+  function flashShot() {                 
+    const em = [];
+    for (let i = 0; i < 34; i++) { const wide = rnd() < 0.22, a = (rnd() + rnd() + rnd() - 1.5) * (wide ? 1.3 : 0.42);      
+      em.push({ a, v: (wide ? 700 : 1100) + rnd() * 1700, drag: 2.4 + rnd() * 3.2, life: 0.1 + rnd() * 0.28, sz: 1.3 + rnd() * 2.4, d0: rnd() * 0.025 }); }
+    for (let i = 0; i < 7; i++) em.push({ a: (rnd() - 0.5) * 0.9, v: 260 + rnd() * 420, drag: 1.6 + rnd(), life: 0.32 + rnd() * 0.3, sz: 2.4 + rnd() * 1.6, d0: 0.01 + rnd() * 0.04, slow: true });      
+    return { fv: Math.floor(rnd() * 3), fr: (rnd() - 0.5) * 0.12, fs: 0.9 + rnd() * 0.22, fy: rnd() < 0.5 ? -1 : 1, em };
+  }
 
   
   const GUN = { gl: null, ok: false };
@@ -6474,8 +6586,9 @@ const TCShoot = (() => {
   function fire() {
     if (!canFire()) return false;
     S.cool = COOL; S.shotT = S.t; S.press.fire = S.t; se('sh_shot', 0.9);
-    S.fxShot = { t0: S.t, aim: S.aim.slice() };
-    for (let i = 0; i < 7; i++) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * SPREAD * 0.85; S.sparks.push({ x: S.aim[0] + Math.cos(a) * rr, y: S.aim[1] + Math.sin(a) * rr, t0: S.t }); }
+    S.fxShot = Object.assign({ t0: S.t, aim: S.aim.slice() }, flashShot());      
+    for (let i = 0; i < 7; i++) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * SPREAD * 0.85, d0 = 0.012 + rnd() * 0.03, rot = rnd() * TAU;
+      S.sparks.push({ x: S.aim[0] + Math.cos(a) * rr, y: S.aim[1] + Math.sin(a) * rr, t0: S.t + d0, rot, st: [0, 1, 2, 3].map(j => ({ a: rot + j * 1.7 + rnd() * 0.8, v: 260 + rnd() * 380, life: 0.08 + rnd() * 0.1 })) }); }      
     const hits = S.plates.filter(p => p.alive && p.wait <= 0 && Math.hypot(p.x - S.aim[0], p.y - S.aim[1]) < SPREAD + PLATE_R * p.sc * 0.35)
       .sort((a, b) => Math.hypot(a.x - S.aim[0], a.y - S.aim[1]) - Math.hypot(b.x - S.aim[0], b.y - S.aim[1]));
     hits.forEach((p, i) => { p.alive = false; later(0.03 + i * 0.12, () => hitPlate(p)); });
@@ -6698,7 +6811,7 @@ const TCShoot = (() => {
     S.shards = S.shards.filter(s => S.t - s.t0 < 1.1);
     for (const f of S.fx) if (f.k === 'dust') { f.vy += 700 * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
     S.fx = S.fx.filter(f => S.t - f.t0 < (f.life || 1.4));
-    S.sparks = S.sparks.filter(s => S.t - s.t0 < 0.14);
+    S.sparks = S.sparks.filter(s => S.t - s.t0 < 0.3);
   }
   const kickAt = () => { const ts = S.t - S.shotT; return ts < 0 ? 0 : ts < 0.04 ? ts / 0.04 : Math.exp(-(ts - 0.04) / 0.1); };
 
@@ -6810,6 +6923,58 @@ const TCShoot = (() => {
       }
     }
   }
+  function drawMuzzle(g, gi, sh, u) {      
+    const p = gi.muz, ang = Math.atan2(gi.muz[1] - gi.rec[1], gi.muz[0] - gi.rec[0]);
+    if (!sh.p0) { sh.p0 = p.slice(); sh.a0 = ang; }      
+    const I = u < 0.017 ? 1 : Math.pow(Math.max(0, 1 - (u - 0.017) / 0.05), 2);      
+    g.save(); g.globalCompositeOperation = 'lighter';
+    if (I > 0.003) {
+      const R = 250 * (0.8 + 0.35 * I), gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R);      
+      gr.addColorStop(0, `rgba(255,236,196,${0.7 * I})`); gr.addColorStop(0.28, `rgba(255,172,86,${0.3 * I})`); gr.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], R, 0, TAU); g.fill();
+      const im = FLASH.im.length ? FLASH.im[sh.fv % FLASH.im.length] : null;
+      if (im) {                                    
+        const L = 330 * sh.fs * (1 + 0.18 * (1 - I)), k = L / (FLASH.w - FLASH.ox);
+        g.translate(p[0], p[1]); g.rotate(ang + sh.fr); g.scale(k, k * sh.fy * (1 + 0.1 * (1 - I)));
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, I * 1.25); g.drawImage(im, -FLASH.ox, -FLASH.h / 2);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * I; g.drawImage(im, -FLASH.ox, -FLASH.h / 2);
+        g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1;
+      } else {                                     
+        const c = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 70); c.addColorStop(0, `rgba(255,250,236,${I})`); c.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], 70, 0, TAU); g.fill();
+      }
+    }
+    g.lineCap = 'round';
+    const P0 = sh.p0, A0 = sh.a0, at = (e, q) => { const s_ = e.v / e.drag * (1 - Math.exp(-e.drag * q)), a = A0 + e.a; return [P0[0] + Math.cos(a) * s_, P0[1] + Math.sin(a) * s_ + (e.slow ? 260 : 520) * q * q]; };
+    for (const e of sh.em) {                       
+      const q = u - e.d0; if (q <= 0 || q >= e.life) continue;
+      const f = q / e.life, a1 = at(e, q), a0 = at(e, Math.max(0, q - (e.slow ? 0.03 : 0.02))), fl = 0.82 + 0.18 * Math.sin(e.v * 0.05 + q * 90);
+      const al = (f < 0.08 ? f / 0.08 : 1) * (1 - f) * fl;
+      const c = f < 0.22 ? '255,248,222' : f < 0.5 ? '255,212,120' : f < 0.78 ? '255,146,56' : '226,78,28';
+      g.strokeStyle = `rgba(${c},${(0.22 * al).toFixed(3)})`; g.lineWidth = e.sz * 3.4; g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke();
+      g.strokeStyle = `rgba(${c},${al.toFixed(3)})`; g.lineWidth = e.sz; g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke();
+    }
+    g.restore();
+  }
+  function drawImpacts(g, t) {             
+    if (!S.sparks.length) return;
+    g.save(); g.lineCap = 'round';
+    for (const s of S.sparks) {
+      const q = t - s.t0; if (q < 0 || q > 0.3) continue;
+      if (q < 0.26) { const a = 0.32 * (1 - q / 0.26), r = 16 + 70 * q; g.globalCompositeOperation = 'source-over'; const d = g.createRadialGradient(s.x, s.y + 4, 0, s.x, s.y + 4, r);
+        d.addColorStop(0, `rgba(214,198,170,${a.toFixed(3)})`); d.addColorStop(1, 'rgba(214,198,170,0)'); g.fillStyle = d; g.beginPath(); g.arc(s.x, s.y + 4, r, 0, TAU); g.fill(); }      
+      g.globalCompositeOperation = 'lighter';
+      if (q < 0.09) { const k = 1 - q / 0.09, L = 30 * (0.6 + 0.4 * k);      
+        const c = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 22); c.addColorStop(0, `rgba(255,250,232,${(0.95 * k).toFixed(3)})`); c.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = c; g.beginPath(); g.arc(s.x, s.y, 22, 0, TAU); g.fill();
+        g.strokeStyle = `rgba(255,244,214,${(0.85 * k).toFixed(3)})`;
+        for (let j = 0; j < 2; j++) { const a = s.rot + j * Math.PI / 2; g.lineWidth = 2.6 * k + 0.6; g.beginPath(); g.moveTo(s.x - Math.cos(a) * L, s.y - Math.sin(a) * L); g.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); g.stroke(); } }
+      for (const e of s.st) {                      
+        if (q >= e.life) continue; const f = q / e.life, d1 = e.v * q * (1 - 0.4 * f), d0 = Math.max(0, d1 - 22), al = 1 - f;
+        g.strokeStyle = `rgba(255,${Math.round(236 - 90 * f)},${Math.round(180 - 130 * f)},${al.toFixed(3)})`; g.lineWidth = 2.2 * (1 - f) + 0.6;
+        g.beginPath(); g.moveTo(s.x + Math.cos(e.a) * d0, s.y + Math.sin(e.a) * d0 + 260 * q * q); g.lineTo(s.x + Math.cos(e.a) * d1, s.y + Math.sin(e.a) * d1 + 260 * q * q); g.stroke();
+      }
+    }
+    g.restore();
+  }
   function drawFront(gi) {
     const g = gF, t = S.t; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvF.width, cvF.height); g.setTransform(K, 0, 0, K, 0, 0);
     const sh = S.fxShot, u = sh ? t - sh.t0 : 9;
@@ -6818,18 +6983,9 @@ const TCShoot = (() => {
       for (let j = 0; j < 4; j++) { const cx = gi.muz[0] + d[0] * (30 + 90 * u * (1 + j * 0.4)), cy = gi.muz[1] + d[1] * (30 + 90 * u * (1 + j * 0.4)) - 60 * u * (1 + j * 0.3), r = 22 + 120 * u * (0.7 + j * 0.25), a = 0.5 * Math.max(0, 1 - u / 0.7) * (1 - j * 0.15);
         const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, `rgba(240,236,228,${a})`); gr.addColorStop(1, 'rgba(240,236,228,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); }
     }
-    if (gi && sh && u < 0.09 && !calm()) {             
-      const big = u < 0.045, L = big ? 190 : 115, p = gi.muz, ang = Math.atan2(gi.muz[1] - gi.rec[1], gi.muz[0] - gi.rec[0]);
-      g.save(); g.globalCompositeOperation = 'lighter';
-      const gl0 = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], L); gl0.addColorStop(0, 'rgba(255,240,190,0.95)'); gl0.addColorStop(0.35, 'rgba(255,150,40,0.6)'); gl0.addColorStop(1, 'rgba(255,120,20,0)');
-      g.fillStyle = gl0; g.beginPath(); g.arc(p[0], p[1], L, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,200,90,0.9)';
-      for (let i = 0; i < 9; i++) { const a = ang + (i - 4) * 0.36, ln = L * (i === 4 ? 1.6 : Math.abs(i - 4) === 1 ? 1.1 : 0.65), w = L * 0.13;
-        g.beginPath(); g.moveTo(p[0] + Math.cos(a) * ln, p[1] + Math.sin(a) * ln); g.lineTo(p[0] + Math.cos(a + 1.57) * w, p[1] + Math.sin(a + 1.57) * w); g.lineTo(p[0] + Math.cos(a - 1.57) * w, p[1] + Math.sin(a - 1.57) * w); g.fill(); }
-      g.fillStyle = 'rgba(255,255,240,1)'; g.beginPath(); g.arc(p[0], p[1], L * 0.2, 0, TAU); g.fill();
-      g.restore();
-    }
-    for (const s of S.sparks) { const v = (t - s.t0) / 0.14; g.fillStyle = `rgba(255,255,230,${0.9 * (1 - v)})`; g.beginPath(); g.arc(s.x, s.y, 8 * (1 - v) + 2, 0, TAU); g.fill(); }
+    if (gi && sh && sh.em && u < 0.7 && !calm()) drawMuzzle(g, gi, sh, u);      
+    if (!calm()) drawImpacts(g, t);                    
+    else for (const s of S.sparks) { const v = (t - s.t0) / 0.14; if (v < 0 || v > 1) continue; g.fillStyle = `rgba(255,255,230,${0.9 * (1 - v)})`; g.beginPath(); g.arc(s.x, s.y, 8 * (1 - v) + 2, 0, TAU); g.fill(); }      
     
     const pf = t - (S.press.fire == null ? -9 : S.press.fire), fs = pf >= 0 && pf < 0.08 ? 0.93 : 1;
     if (S.phase === 'play' || S.phase === 'title') {
