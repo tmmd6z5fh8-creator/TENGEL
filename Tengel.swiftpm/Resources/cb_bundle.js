@@ -818,12 +818,13 @@ const CBNet = (() => {
   const say = (m, k, v) => { try { if (typeof m[k] === 'function') m[k](v); } catch (e) {   } };
   
   const DZID = /^[a-z0-9]{1,12}$/;
+  const DZTOK = ['t1', 't3', 't7', 'tm', 'tk'];      
   function dzOf(d) {
     const o = { b: '', f: {} };
     if (!d || typeof d !== 'object') return o;
     if (typeof d.b === 'string' && DZID.test(d.b)) o.b = d.b;
     const f = d.f && typeof d.f === 'object' ? d.f : {};
-    R.KINDS.forEach(k => { if (Object.prototype.hasOwnProperty.call(f, k) && typeof f[k] === 'string' && DZID.test(f[k])) o.f[k] = f[k]; });
+    R.KINDS.concat(DZTOK).forEach(k => { if (Object.prototype.hasOwnProperty.call(f, k) && typeof f[k] === 'string' && DZID.test(f[k])) o.f[k] = f[k]; });      
     return o;
   }
 
@@ -1284,7 +1285,29 @@ const CBApp = (() => {
     
     ['k', 'kr', '聖光の神馬', 'r'], ['m', 'mr', '紫の水鏡', 'r'], ['1', '1r', '暁の凱旋門', 'r'], ['2', '2r', '黒き日食', 'r'], ['3', '3r', '碧水の森', 'r'], ['4', '4r', '蒼晶の跳躍', 'r'], ['5', '5r', '金色の大橋', 'r'], ['6', '6r', '紅き満月', 'r'], ['7', '7r', '翠玉の輝き', 'r'],
     ['k', 'ksr', '白金の聖殿', 'sr'], ['m', 'msr', '紫電の魔城', 'sr'], ['1', '1sr', '真紅の宮廷', 'sr'], ['2', '2sr', '黒曜の大階段', 'sr'], ['3', '3sr', '碧玉の温室', 'sr'], ['4', '4sr', '月光のテラス', 'sr'], ['5', '5sr', '黄金の宝殿', 'sr'], ['6', '6sr', '雲上の図書館', 'sr'], ['7', '7sr', '天空の楽園', 'sr']]
-    .map(([k, id, name, r]) => ({ k: k, id: id, name: name, r: r || 'n', c: `cb_fc_${id}_c.webp`, s: `cb_fc_${id}_s.webp` }));
+    .map(([k, id, name, r]) => ({ k: k, id: id, name: name, r: r || 'n', set: 1, c: `cb_fc_${id}_c.webp`, s: `cb_fc_${id}_s.webp` }));
+  
+  
+  
+  const NAMES2 = {
+    c1: '夕やけの牧場', c2: '三つ編みのポニー', c3: 'クローバーの丘', c4: '小川のジャンプ', c5: '麦畑のおさんぽ', c6: 'ラベンダーのウインク', c7: '風のかけっこ', cm: 'むらさきの鼻息', ck: 'ひだまりの女神',
+    f1: '紅の加速路', f2: '黒鉄のグリッド', f3: '翠のバイオドーム', f4: '蒼の宇宙港', f5: '琥珀の工房', f6: '紅の透視', f7: '翠のコロニー', fm: '紫電のゲート', fk: '光輪の天空道',
+    c1r: 'ルビーの宝石箱', c2r: '黒曜のチェス盤', c3r: 'クローバーのオルゴール', c4r: 'サファイアの噴水', c5r: '琥珀のりんご', c6r: '紅玉のガゼボ', c7r: '翡翠のつむじ風', cmr: 'アメジストの宮殿', ckr: '黄金の子守歌',
+    f1r: '深紅のトンネル', f2r: '銀の大金庫', f3r: 'クローバーの温室', f4r: '海底の鏡', f5r: '軌道のジェット', f6r: '紅月の侍', f7r: '翠の環状都市', fmr: '紫晶の門番', fkr: '白金の機神',
+    x4: '蒼雷の魔法陣', x6: '紅眼の魔法陣', xm: '紫晶の翼', xk: '白雷の天翼', se2: '黒リボンの蝶', se5: '桜の郵便屋さん',
+    u2: '星夜の黒翼', u5: '夜桜の手紙', um: '紫月の幻夢', uk: '桃雲の神子', zm1: '金剛の奇術師', zm2: '金剛の幻翼', zk1: '金剛の神翼', zk2: '金剛の天使',
+    gt1: '双炎のルビー', gt3: '双葉のエメラルド', gt7: '三峰の翡翠', gtm: '幻影のアメジスト', gtk: '日輪の黄金石' };
+  {
+    const add2 = (id, k, r) => FACES.push({ k: k, id: id, name: NAMES2[id], r: r, set: 2, c: `cb_fc_${id}_c.webp`, s: `cb_fc_${id}_s.webp` });
+    const KS2 = ['1', '2', '3', '4', '5', '6', '7', 'm', 'k'];
+    ['c', 'f'].forEach(p => KS2.forEach(k => add2(p + k, k, 'n')));
+    ['c', 'f'].forEach(p => KS2.forEach(k => add2(p + k + 'r', k, 'r')));
+    [['x4', '4'], ['x6', '6'], ['xm', 'm'], ['xk', 'k']].forEach(([id, k]) => add2(id, k, 'sr'));
+    [['se2', '2'], ['se5', '5']].forEach(([id, k]) => add2(id, k, 'se'));
+    [['u2', '2'], ['u5', '5'], ['um', 'm'], ['uk', 'k']].forEach(([id, k]) => add2(id, k, 'use'));
+    [['zm1', 'm'], ['zm2', 'm'], ['zk1', 'k'], ['zk2', 'k']].forEach(([id, k]) => add2(id, k, 'xus'));
+    [['gt1', 't1'], ['gt3', 't3'], ['gt7', 't7'], ['gtm', 'tm'], ['gtk', 'tk']].forEach(([id, k]) => add2(id, k, 'god'));
+  }
   
   
   
@@ -1295,7 +1318,20 @@ const CBApp = (() => {
   
   const PACK = { cost: 112, size: 5, lot: 100, ranges: [['n', 0, 67], ['r', 68, 87], ['gr', 88, 92], ['sr', 93, 98], ['gsr', 99, 99]] };
   const GROUP = { n: 'ノーマル', r: 'レア（1〜7）', gr: '神様馬・幻の馬のレア', sr: '超レア（1〜7）', gsr: '神様馬・幻の馬の超レア' };
-  const RAR = { n: 'ノーマル', r: 'レア', sr: '超レア' }, RARS = { n: 'N', r: 'R', sr: 'SR' };
+  const RAR = { n: 'ノーマル', r: 'レア', sr: '超レア', se: 'シークレットレア', use: 'ウルトラシークレットレア', xus: '超ウルトラシークレットレア', god: 'ゴッドパック' };
+  const RARS = { n: 'N', r: 'R', sr: 'SR', se: 'SEC', use: 'USEC', xus: '超USEC', god: 'GOD' };      
+  
+  
+  
+  const GROUP2 = { n: 'ノーマル', r: 'レア（1〜7）', gr: '神様馬・幻の馬のレア', sr: '超レア（4・6）', gsr: '神様馬・幻の馬の超レア', se: 'シークレットレア', use: 'ウルトラシークレットレア', xus: '超ウルトラシークレットレア', god: 'ゴッドパック（トークンの着せ替え）' };
+  const DEN2 = { r: 7, gr: 11, sr: 17, gsr: 100, se: 200, use: 1999, xus: 19999 };
+  const LOT2 = 7 * 11 * 17 * 200 * 1999 * 2857;
+  const PACK2 = { cost: 112, size: 5, lot: LOT2, god: 999, ranges: [] };
+  { const cnt = Object.keys(DEN2).map(g => [g, LOT2 / DEN2[g]]); cnt.unshift(['n', LOT2 - cnt.reduce((a, t) => a + t[1], 0)]); cnt.reduce((a, [g, n]) => { PACK2.ranges.push([g, a, a + n - 1]); return a + n; }, 0); }
+  
+  const PACKS = { 1: { id: 1, name: 'カードパック', art: 'cb_pack.webp', P: PACK, G: GROUP, gord: ['n', 'r', 'gr', 'sr', 'gsr'], cut: 0.045, cls: '' },
+    2: { id: 2, name: '五宝の覚醒', art: 'cb_pack2.webp', P: PACK2, G: GROUP2, gord: ['n', 'r', 'gr', 'sr', 'gsr', 'se', 'use', 'xus', 'god'], cut: 0.088, cls: ' p2', ultra: true } };
+  const ultraOwned = () => { try { const w = window.TengelWallet; return !!(w && w.on && w.ultra && w.ultra.owned()); } catch (e) { return false; } };      
   const PKH_MAX = 100;      
   const BACKS = [['sky', '天馬の光'], ['star', '星座の馬'], ['ice', '氷の結晶'], ['wa', '和の墨絵'], ['ori', '折り紙の馬'], ['crown', '王冠の紋章'], ['heart', 'ハートの2頭']]
     .map(([id, name]) => ({ k: null, id: id, name: name, c: `cb_bk_${id}_c.webp`, s: `cb_bk_${id}_s.webp`, d: `cb_bk_${id}_d.webp`, cost: BACK_COST }));
@@ -1306,6 +1342,7 @@ const CBApp = (() => {
     .map(([id, name, dl]) => ({ id: id, name: name, b: `cb_bd_${id}.webp`, s: `cb_bd_${id}_s.webp`, cost: BOARD_COST, dl: !!dl }));
   const boardNow = () => (st && st.board ? BOARDS.find(d => d.id === st.board) || null : null);      
   const DZ_KINDS = ['k', 'm', '1', '2', '3', '4', '5', '6', '7'];
+  const DZ_TOK = ['t1', 't3', 't7', 'tm', 'tk'];      
   
   
   
@@ -1378,12 +1415,16 @@ const CBApp = (() => {
     st.faces = Array.isArray(st.faces) ? st.faces.filter((x, i, a) => fids.indexOf(x) >= 0 && a.indexOf(x) === i) : [];
     st.back = st.backs.indexOf(st.back) >= 0 ? st.back : '';
     const fc = {}, f0 = st.face && typeof st.face === 'object' ? st.face : {};
-    DZ_KINDS.forEach(k => { const id = f0[k]; if (st.faces.indexOf(id) >= 0 && FACES.some(f => f.id === id && f.k === k)) fc[k] = id; });
+    DZ_KINDS.concat(DZ_TOK).forEach(k => { const id = f0[k]; if (st.faces.indexOf(id) >= 0 && FACES.some(f => f.id === id && f.k === k)) fc[k] = id; });      
     st.face = fc;
     
-    st.pkh = Array.isArray(st.pkh) ? st.pkh.filter(h => h && typeof h.id === 'string' && Array.isArray(h.cards) && h.cards.length === PACK.size && h.cards.every(id => fids.indexOf(id) >= 0) && PACK.ranges.some(t => t[0] === h.g))
-      .map(h => ({ id: h.id, t: Math.floor(+h.t || 0), g: h.g, k: Math.floor(+h.k || 0), cards: h.cards.slice(), nw: Array.isArray(h.nw) ? h.cards.map((x, i) => !!h.nw[i]) : h.cards.map(() => false), v: !!h.v })).slice(-PKH_MAX) : [];
-    st.packs = Math.max(st.pkh.length, Math.min(1e9, Math.floor(+st.packs || 0)));
+    
+    const pkOkH = h => { const S = PACKS[h.s === 2 ? 2 : 1]; return h.cards.length === S.P.size && (S.P.ranges.some(t => t[0] === h.g) || (S.id === 2 && h.g === 'god')); };
+    st.pkh = Array.isArray(st.pkh) ? st.pkh.filter(h => h && typeof h.id === 'string' && Array.isArray(h.cards) && h.cards.every(id => fids.indexOf(id) >= 0) && pkOkH(h))
+      .map(h => ({ id: h.id, s: h.s === 2 ? 2 : 1, t: Math.floor(+h.t || 0), g: h.g, k: Math.floor(+h.k || 0), cards: h.cards.slice(), nw: Array.isArray(h.nw) ? h.cards.map((x, i) => !!h.nw[i]) : h.cards.map(() => false), v: !!h.v })).slice(-PKH_MAX) : [];
+    st.pks = st.pks === 2 ? 2 : 1;      
+    st.pk2 = Math.max(st.pkh.filter(h => h.s === 2).length, Math.min(1e9, Math.floor(+st.pk2 || 0)));      
+    st.packs = Math.max(st.pkh.length, st.pk2, Math.min(1e9, Math.floor(+st.packs || 0)));
     const dids = BOARDS.map(d => d.id);                
     st.boards = Array.isArray(st.boards) ? st.boards.filter((x, i, a) => dids.indexOf(x) >= 0 && a.indexOf(x) === i) : [];
     st.board = st.boards.indexOf(st.board) >= 0 ? st.board : '';
@@ -1453,11 +1494,16 @@ const CBApp = (() => {
     const pt = cpu ? ptCount(res) : 0;      
     if (k) { pot = { e: k.e, w: k.w, add: res === 'win' ? k.w : res === 'draw' ? k.e : 0 }; st.stake = null; }
     if (match && match.kind === 'net' && st.netp) st.netp.paid = 0;      
-    const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + cb + (pot ? pot.add : 0) + msc, c0 = st.coin; addCoin(want);
+    
+    
+    let mult = 0, boost = 0;
+    if (res === 'win' && cpu && match && (match.mult === 5 || match.mult === 2) && coin + cb > 0 && window.TengelCTix && window.TengelCTix.use(match.mult)) { mult = match.mult; boost = (coin + cb) * (mult - 1); }
+    if (match) match.mult = 0;
+    const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + cb + boost + (pot ? pot.add : 0) + msc, c0 = st.coin; addCoin(want);
     save();
     const tkGot = tk ? qtAdd(tk) : 0;      
     if (pt) ptFlush();
-    return { pt: pt, cps: st.cps, res: res, cpu: cpu, streak: st.streak, coin: coin, cb: cb, tk: tk, tkGot: tkGot, tks: tk ? qtNow().n : 0, pot: pot, coins: st.coin, full: st.coin - c0 < want, ms: ms, msc: msc, mk: mk, mst: st.ms[mk] };
+    return { pt: pt, cps: st.cps, res: res, cpu: cpu, streak: st.streak, coin: coin, cb: cb, mult: mult, boost: boost, tk: tk, tkGot: tkGot, tks: tk ? qtNow().n : 0, pot: pot, coins: st.coin, full: st.coin - c0 < want, ms: ms, msc: msc, mk: mk, mst: st.ms[mk] };
   }
   
   function ptCount(res) {
@@ -1505,6 +1551,8 @@ const CBApp = (() => {
   
   
   const SE = ['deal', 'set', 'flip', 'win', 'lose', 'even', 'magic', 'tap', 'fanfare', 'over', 'join', 'appear', 'hit', 'qwin1', 'qwin2', 'qwin3', 'coin', 'unlock'];      
+  SE.push('pchun');      
+  const SE_FILE = { pchun: 'tc_se_gk_pchun3.m4a' };
   const snd = { ac: null, buf: {} };
   const AS = (() => { try { return !!(navigator.audioSession && 'type' in navigator.audioSession); } catch (e) { return false; } })();
   const appSound = () => { try { const g = window.TengelFx && window.TengelFx.get ? window.TengelFx.get() : null; return g ? g.sound !== false : true; } catch (e) { return true; } };
@@ -1519,7 +1567,7 @@ const CBApp = (() => {
   function se(name, gain) {
     if (!seOn()) return;
     const c = actx(); if (!c || SE.indexOf(name) < 0) return;
-    const f = 'cb_se_' + name + '.m4a';
+    const f = SE_FILE[name] || 'cb_se_' + name + '.m4a';
     if (!snd.buf[name]) snd.buf[name] = fetch(f).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b ? new Promise(ok => { try { const q = c.decodeAudioData(b, ok, () => ok(null)); if (q && q.catch) q.catch(() => ok(null)); } catch (e) { ok(null); } }) : null)).catch(() => null);
     snd.buf[name].then(b => { if (!b || !seOn()) return; try { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = gain == null ? 1 : gain; s.connect(g); g.connect(c.destination); s.start(0); } catch (e) {   } });
   }
@@ -1677,6 +1725,42 @@ const CBApp = (() => {
     + '\n#cbOv .dzt>.cbsh{inset:auto;top:6px;left:50%;width:min(calc(100% - 8px),100px);aspect-ratio:2/3;transform:translateX(-50%)}'
     + '\n#cbOv .dzt.lk>.cbsh,#cbOv .cbhand .cbc.off>.cbsh,#cbOv .cbmod .pick .cbc.knw>.cbsh{display:none}';
   
+  
+  
+  
+  const SH2 = {
+    se: { d: 4.0, a: [0.25], b: [[55, 77.5]], kt: [59.1, 65.4, 71.2, 84.5], p: [0.47, 0.36], rd: 3.2, ro: 0.85, w: 0.42,
+      ring: [[0, '#ff6fa8', 0], [0.03, '#ff6fa8', 0.55], [0.08, '#ffd36a', 1], [0.13, '#7dffcf', 1], [0.18, '#6fb8ff', 0.55], [0.22, '#6fb8ff', 0], [0.5, '#6fb8ff', 0], [0.53, '#6fb8ff', 0.55], [0.605, '#c89bff', 1], [0.68, '#ff6fa8', 0.55], [0.72, '#ff6fa8', 0], [1, '#ff6fa8', 0]] },
+    use: { d: 3.8, a: [0.27, 0.19], b: [[55, 78.7], [59.2, 82.9]], kt: [59.3, 65.9, 72.1, 85.7], p: [0.47, 0.36], rd: 3.04, ro: 0.9, w: 0.42,
+      ring: [[0, '#ffffff', 0], [0.03, '#ffffff', 0.55], [0.08, '#cfe6ff', 1], [0.13, '#ffe1f5', 1], [0.18, '#fff7cf', 0.55], [0.22, '#fff7cf', 0], [0.5, '#fff7cf', 0], [0.53, '#fff7cf', 0.55], [0.605, '#d8fff0', 1], [0.68, '#ffffff', 0.55], [0.72, '#ffffff', 0], [1, '#ffffff', 0]] },
+    xus: { d: 3.6, a: [0.29, 0.21, 0.15], b: [[55, 78.7], [59.2, 82.9], [63.4, 87.1]], kt: [60, 66.6, 72.8, 86.4], p: [0.52, 0.4], rd: 2.8, ro: 0.9, w: 0.42, inner: true,
+      ring: [[0, '#ffffff', 0], [0.03, '#ffffff', 0.6], [0.07, '#ffd6ec', 1], [0.11, '#d9ecff', 1], [0.15, '#fff1b0', 1], [0.185, '#d6fff0', 0.6], [0.22, '#d6fff0', 0], [0.5, '#e6dcff', 0], [0.53, '#e6dcff', 0.6], [0.58, '#ffffff', 1], [0.63, '#ffe1a6', 1], [0.68, '#cfe6ff', 0.6], [0.72, '#cfe6ff', 0], [1, '#ffffff', 0]] },
+    god: { d: 3.8, a: [0.25], b: [[55, 78.7]], kt: [59.3, 65.9, 72.1, 85.7], p: [0.47, 0.36], rd: 3.04, ro: 0.9, w: 0.35, wide: true,
+      ring: [[0, '#fff6cf', 0], [0.03, '#fff6cf', 0.55], [0.08, '#ffcf5a', 1], [0.13, '#ff9e3d', 1], [0.18, '#fff2b0', 0.55], [0.22, '#fff2b0', 0], [0.5, '#fff2b0', 0], [0.53, '#fff2b0', 0.55], [0.605, '#ffd96e', 1], [0.68, '#fff6cf', 0.55], [0.72, '#fff6cf', 0], [1, '#fff6cf', 0]] } };
+  Object.assign(SH_SPOT, { se: [[26, 28, 14], [174, 40, 13], [100, 14, 11], [16, 168, 13], [184, 204, 14], [52, 284, 12], [56.7, 213.2, 5.8], [56.9, 196, 7.8], [162.6, 213.5, 6.5], [46.1, 113.4, 6.4], [116.6, 250.4, 6.7]],
+    use: [[24, 26, 14], [176, 30, 14], [100, 12, 11], [14, 150, 13], [186, 176, 14], [40, 284, 13], [160, 286, 13], [27.5, 230, 6.4], [152.2, 15.5, 6.1], [19.1, 265.1, 7.1], [73, 182.7, 5.7], [137.1, 231.2, 6.8], [82.5, 224.2, 5.6]],
+    xus: [[24, 26, 14], [176, 30, 14], [100, 12, 11], [14, 150, 13], [186, 176, 14], [40, 284, 13], [160, 286, 13], [27.5, 230, 6.4], [152.2, 15.5, 6.1], [19.1, 265.1, 7.1], [73, 182.7, 5.7], [137.1, 231.2, 6.8], [82.5, 224.2, 5.6]],
+    god: [[24, 26, 15], [176, 30, 14], [100, 12, 12], [14, 150, 13], [186, 176, 15], [40, 284, 13], [160, 286, 14], [43.5, 161.1, 7.9], [41.7, 112.1, 7.4], [122.1, 256.3, 7.1], [180.7, 214.6, 5.6], [80.3, 76.6, 7.4], [109, 60.7, 7.6]] });
+  const shFlow = (stops, w) => 'repeating-linear-gradient(146.31deg,' + stops.map(([o, c, a]) => `${shA(shW(c, w), a)} ${(o * 41.174).toFixed(2)}%`).join(',') + ')';
+  const SH_RING_W = shUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'><rect x='5' y='5' width='190' height='290' rx='10' fill='none' stroke='#000' stroke-width='8'/></svg>");      
+  const SH_RING_I = shUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'><rect x='9.5' y='9.5' width='181' height='281' rx='7' fill='none' stroke='#000' stroke-width='1.6'/></svg>");      
+  const SH_BAND = '{position:absolute;pointer-events:none;left:-65%;top:-26.667%;width:28%;height:153.333%;transform-origin:410.714% 50%;transform:rotate(24deg) translateX(0)}';
+  const SH2_CSS = '\n#cbOv .cbsh u' + SH_BAND + Object.keys(SH2).map(t => {
+    const o = SH2[t], c = `#cbOv .cbsh.s-${t}`, kp = o.kt;
+    return `\n${c}::before{background:${shBand(o.a[0])};animation-name:cbshb-${t}0;animation-duration:${o.d}s}`
+      + `\n${c}::after{background-image:${shSpots(t)};animation-name:cbshp-${t};animation-duration:${o.d}s}`
+      + `\n${c} b::before{background:${shFlow(o.ring, o.w)};opacity:${o.ro};animation-duration:${o.rd}s}`
+      + (o.wide ? `\n${c} b{-webkit-mask-image:${SH_RING_W};mask-image:${SH_RING_W}}` : '')
+      + (o.inner ? `\n${c} b.i{-webkit-mask-image:${SH_RING_I};mask-image:${SH_RING_I}}\n${c} b.i::before{background:${SH_GOLD};opacity:.81;animation-duration:3.36s}` : '')
+      + o.a.slice(1).map((a, i) => `\n${c} u${i ? '+u' : ''}{background:${shBand(a)};animation:cbshb-${t}${i + 1} ${o.d}s linear infinite}`).join('')
+      + '\n' + o.b.map((b, i) => `@keyframes cbshb-${t}${i}{0%,${b[0]}%{transform:rotate(24deg) translateX(0)}${b[1]}%,100%{transform:rotate(24deg) translateX(750%)}}`).join('')
+      + `@keyframes cbshp-${t}{0%,${kp[0]}%{opacity:0;transform:translate(-4.24%,1.77%)}${kp[1]}%{opacity:${o.p[0]};transform:translate(0,0)}${kp[2]}%{opacity:${o.p[1]};transform:translate(2.12%,-.88%)}${kp[3]}%,100%{opacity:0;transform:translate(4.24%,-1.77%)}}`;
+  }).join('')
+    
+    + '\n' + Object.keys(SH2).map(t => SH_STILL.map(x => `#cbOv ${x} .cbsh.s-${t}::before`).join(',') + '{display:none;animation:none}' + SH_STILL.map(x => `#cbOv ${x} .cbsh.s-${t}::after`).join(',') + '{animation:none;opacity:.28;transform:none}').join('')
+    + SH_STILL.map(x => `#cbOv ${x} .cbsh u`).join(',') + '{display:none}' + SH_STILL.map(x => `#cbOv ${x} .cbsh b::before`).join(',') + '{animation:none}'
+    + '\n@media (prefers-reduced-motion: reduce){' + Object.keys(SH2).map(t => `#cbOv .cbsh.s-${t}::before{display:none;animation:none}#cbOv .cbsh.s-${t}::after{animation:none;opacity:.28;transform:none}`).join('') + '#cbOv .cbsh u{display:none}#cbOv .cbsh b::before{animation:none}}';
+  
   const SH_OF = {};
   FACES.forEach(f => { if (f.r !== 'n') { SH_OF[f.s] = f.r; SH_OF[f.c] = f.r; } });
   const SH_AT = '.cbc,.cbdis .pl,.cbmod .big,.cbuse .cd:not(.two),.cbflip .in,.pkc .in,.dzt';
@@ -1688,7 +1772,9 @@ const CBApp = (() => {
     if (x) x.remove();
     if (!t) return;
     x = document.createElement('i'); x.className = 'cbsh s-' + t; x.dataset.t = t; x.setAttribute('aria-hidden', 'true');
-    if (t === 'sr') x.appendChild(document.createElement('b'));
+    if (t !== 'r') x.appendChild(document.createElement('b'));      
+    if (t === 'xus') { const bi = document.createElement('b'); bi.className = 'i'; x.appendChild(bi); }      
+    for (let n = t === 'use' ? 1 : t === 'xus' ? 2 : 0; n > 0; n--) x.appendChild(document.createElement('u'));      
     im.after(x);
   }
   function shWatch(root) {
@@ -1843,6 +1929,7 @@ const CBApp = (() => {
 #cbOv .cbmod .big>img,#cbOv .cbmod .big.bd{filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}#cbOv .cbmod .big.bd>img{filter:none}
 #cbOv .cbmod .col{display:flex;flex-direction:column;gap:9px;width:100%;max-width:310px}
 #cbOv .cbmod .rowb{display:flex;gap:9px;width:100%;max-width:330px}#cbOv .cbmod .rowb .cbb{flex:1 1 0}
+#cbOv .cbmod .rowb.x7b .cbb{display:flex;flex-direction:column;align-items:center;line-height:1.25}#cbOv .cbmod .rowb.x7b .cbb small{font-size:11.5px;font-weight:600;opacity:.85}#cbOv .cbmod .rowb.x7b+.col{margin-top:8px}
 #cbOv .cbmod .pick{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 #cbOv .cbmod .pick .cbc{width:min(17vw,74px)}
 #cbOv .cbmod .pick .cbc.knw>img{filter:brightness(.5)}
@@ -2169,6 +2256,66 @@ const CBApp = (() => {
 #cbOv .pkc>.nw{right:-5px;top:-7px;padding:1px 7px;border-radius:999px;background:#ff5b6e;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;line-height:1.45;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 #cbOv .pkc>.hv{left:50%;bottom:-9px;margin-left:-2.9em;width:5.8em;text-align:center;padding:1px 0;border-radius:999px;background:rgba(20,12,6,.92);border:1px solid rgba(255,226,160,.5);color:#d9c08c;font-size:10.5px;font-weight:700;line-height:1.4}
 @media (prefers-reduced-motion: reduce){#cbOv .pkart::after{animation:none;opacity:0}#cbOv .cbpk .pkart.big{animation:none;transition:opacity .2s}#cbOv .cbpk .pkart.big.gone{transform:none}#cbOv .cbpk .pkart.big .tp{transition:opacity .15s}#cbOv .cbpk .pkart.big.rip .tp{transform:none}#cbOv .pkc .in{transition:none}#cbOv .cbpk.out .pkc.got:not(.g-n):not(.up) .gl{animation:none;opacity:.8}#cbOv .pkc.rv .sh,#cbOv .pkc.rv .bst{animation:none}}
+/* 第4.280版：新弾パック（五宝の覚醒）：パックを えらぶ・新しい レア度（シークレットレア・ウルトラシークレットレア・超ウルトラシークレットレア・ゴッドパック）・ゴッドパックの 入り */
+#cbOv .pksw{display:flex;gap:6px;margin:10px 0 0}
+#cbOv .pksw button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px;border-radius:14px;border:1.5px solid rgba(255,214,120,.3);background:rgba(255,236,190,.05);color:#bfa873;font-size:min(15px,4vw);font-weight:700;line-height:1.3}
+#cbOv .pksw button small{font-size:10.5px;font-weight:700;opacity:.9;white-space:nowrap}
+#cbOv .pksw button.on{border-color:#e2a83e;background:linear-gradient(180deg,rgba(255,233,168,.2),rgba(226,168,62,.1));color:#ffe9a8;box-shadow:0 0 0 1px rgba(255,214,120,.22) inset}
+#cbOv .pksw button.u.on{border-color:#c79bff;background:linear-gradient(180deg,rgba(214,166,255,.2),rgba(255,214,110,.1));color:#fff0c8}
+#cbOv .pkbox.p2{background:radial-gradient(110% 80% at 50% 18%,rgba(200,150,40,.26),rgba(20,12,30,0) 70%),rgba(255,236,190,.05)}
+#cbOv .pkbox.lk .pkart{opacity:.72}
+#cbOv .pkc1 .gd{color:#ffd76a}
+#cbOv .pkart.p2{aspect-ratio:600/1207}
+#cbOv .pkart.p2::after{-webkit-mask-image:url(cb_pack2.webp);mask-image:url(cb_pack2.webp)}
+#cbOv .pkart.p2 .tp{clip-path:polygon(0 0, 100% 0, 100% 9.1%, 95% 8.5%, 90% 9.1%, 85% 8.5%, 80% 9.1%, 75% 8.5%, 70% 9.1%, 65% 8.5%, 60% 9.1%, 55% 8.5%, 50% 9.1%, 45% 8.5%, 40% 9.1%, 35% 8.5%, 30% 9.1%, 25% 8.5%, 20% 9.1%, 15% 8.5%, 10% 9.1%, 5% 8.5%, 0% 9.1%);-webkit-clip-path:polygon(0 0, 100% 0, 100% 9.1%, 95% 8.5%, 90% 9.1%, 85% 8.5%, 80% 9.1%, 75% 8.5%, 70% 9.1%, 65% 8.5%, 60% 9.1%, 55% 8.5%, 50% 9.1%, 45% 8.5%, 40% 9.1%, 35% 8.5%, 30% 9.1%, 25% 8.5%, 20% 9.1%, 15% 8.5%, 10% 9.1%, 5% 8.5%, 0% 9.1%);transform-origin:96% 8.8%}
+#cbOv .pkart.p2 .bd{clip-path:polygon(0% 9.1%, 5% 8.5%, 10% 9.1%, 15% 8.5%, 20% 9.1%, 25% 8.5%, 30% 9.1%, 35% 8.5%, 40% 9.1%, 45% 8.5%, 50% 9.1%, 55% 8.5%, 60% 9.1%, 65% 8.5%, 70% 9.1%, 75% 8.5%, 80% 9.1%, 85% 8.5%, 90% 9.1%, 95% 8.5%, 100% 9.1%, 100% 100%, 0 100%);-webkit-clip-path:polygon(0% 9.1%, 5% 8.5%, 10% 9.1%, 15% 8.5%, 20% 9.1%, 25% 8.5%, 30% 9.1%, 35% 8.5%, 40% 9.1%, 45% 8.5%, 50% 9.1%, 55% 8.5%, 60% 9.1%, 65% 8.5%, 70% 9.1%, 75% 8.5%, 80% 9.1%, 85% 8.5%, 90% 9.1%, 95% 8.5%, 100% 9.1%, 100% 100%, 0 100%)}
+#cbOv .cbpk .pkart.big.p2{margin-top:calc(var(--pw) * -1.006)}
+#cbOv .rr.k-se{background:linear-gradient(180deg,#ff6a78,#a3102a);color:#fff;box-shadow:0 0 6px rgba(255,60,80,.6)}
+#cbOv .rr.k-use{background:linear-gradient(120deg,#ffffff,#c4ccd6 35%,#ffffff 52%,#a9b3bf 72%,#eef1f5);color:#1c222b;box-shadow:0 0 7px rgba(200,220,255,.85)}
+#cbOv .rr.k-xus{border:1.5px solid transparent;background:linear-gradient(120deg,#16131c,#2e2a37 50%,#16131c) padding-box,linear-gradient(120deg,#ff8fb1,#ffd36a,#8dffc8,#8fd0ff,#d6a6ff,#ff8fb1) border-box;color:#fff;text-shadow:0 0 4px rgba(255,255,255,.75)}
+#cbOv .rr.k-god{background:#140d04;color:#ffd76a;box-shadow:0 0 0 1.5px #e2a83e inset,0 0 7px rgba(255,200,90,.7)}
+#cbOv .dzt.r-se:not(.lk)>img{filter:drop-shadow(0 0 6px rgba(255,60,80,.9)) drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+#cbOv .dzt.r-use:not(.lk)>img{filter:drop-shadow(0 0 7px rgba(240,244,255,.95)) drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+#cbOv .dzt.r-xus:not(.lk)>img{filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 4px rgba(255,160,220,.85)) drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+#cbOv .dzt.r-god:not(.lk)>img{filter:drop-shadow(0 0 7px rgba(255,214,110,.95)) drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+#cbOv .pkhi .cs img.r-se{filter:drop-shadow(0 0 3px rgba(255,60,80,.95))}#cbOv .pkhi .cs img.r-use{filter:drop-shadow(0 0 3px rgba(240,244,255,.95))}#cbOv .pkhi .cs img.r-god{filter:drop-shadow(0 0 3px rgba(255,214,110,.95))}#cbOv .pkhi .cs img.r-xus{filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 2px rgba(255,160,220,.9))}
+#cbOv .pkc.g-se .gl{box-shadow:0 0 18px 6px rgba(255,46,70,.95),0 0 34px 10px rgba(120,0,24,.75)}
+#cbOv .pkc.g-use .gl{box-shadow:0 0 18px 6px rgba(255,255,255,.95),0 0 40px 14px rgba(170,200,255,.6)}
+#cbOv .pkc.g-xus .gl{box-shadow:0 0 20px 7px rgba(255,255,255,.98),0 0 46px 16px rgba(255,150,210,.6)}
+#cbOv .pkc.g-god .gl{box-shadow:0 0 18px 6px rgba(255,214,110,.95),0 0 38px 12px rgba(255,130,210,.5)}
+#cbOv .cbpk.out .pkc.got.g-use:not(.up) .gl{animation:pkgl calc(2.4s * var(--k)) ease-in-out infinite alternate,pkrb calc(4.5s * var(--k)) linear infinite}
+#cbOv .cbpk.out .pkc.got.g-xus:not(.up) .gl{animation:pkgl calc(2s * var(--k)) ease-in-out infinite alternate,pkxr calc(3s * var(--k)) linear infinite}
+@keyframes pkxr{0%,100%{box-shadow:0 0 20px 7px rgba(255,255,255,.98),0 0 48px 16px rgba(255,120,170,.65)}20%{box-shadow:0 0 20px 7px rgba(255,255,255,.98),0 0 48px 16px rgba(255,210,110,.65)}40%{box-shadow:0 0 20px 7px rgba(255,255,255,.98),0 0 48px 16px rgba(140,240,170,.65)}60%{box-shadow:0 0 20px 7px rgba(255,255,255,.98),0 0 48px 16px rgba(120,200,255,.7)}80%{box-shadow:0 0 20px 7px rgba(255,255,255,.98),0 0 48px 16px rgba(200,150,255,.7)}}
+@keyframes pkrb{0%,100%{box-shadow:0 0 18px 6px rgba(255,255,255,.95),0 0 40px 14px rgba(255,140,170,.6)}33%{box-shadow:0 0 18px 6px rgba(255,255,255,.95),0 0 40px 14px rgba(150,240,170,.6)}66%{box-shadow:0 0 18px 6px rgba(255,255,255,.95),0 0 40px 14px rgba(150,190,255,.65)}}
+#cbOv .pkc.up.r-se .gl,#cbOv .pkc.up.r-use .gl,#cbOv .pkc.up.r-xus .gl,#cbOv .pkc.up.r-god .gl{opacity:.75}
+#cbOv .pkc.rv.g-se .bst,#cbOv .pkc.rv.g-use .bst,#cbOv .pkc.rv.g-xus .bst,#cbOv .pkc.rv.g-god .bst{animation:pkbst calc(1.1s * var(--k)) ease-out 1 both}
+#cbOv .pkc.g-se .bst{background:radial-gradient(circle,rgba(255,110,120,.85) 0%,rgba(210,20,50,.38) 34%,rgba(120,0,20,0) 68%)}
+#cbOv .pkc.g-use .bst{background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(200,220,255,.45) 34%,rgba(255,255,255,0) 68%)}
+#cbOv .pkc.g-xus .bst{background:radial-gradient(circle,rgba(255,255,255,1) 0%,rgba(255,190,230,.55) 26%,rgba(160,210,255,.35) 46%,rgba(255,255,255,0) 70%)}
+#cbOv .pkc.g-god .bst{background:radial-gradient(circle,rgba(255,246,200,.9) 0%,rgba(255,206,96,.4) 34%,rgba(255,206,96,0) 68%)}
+#cbOv .pkfl{position:absolute;inset:-10%;pointer-events:none;opacity:0;z-index:4}
+#cbOv .pkfl.se{background:radial-gradient(circle at 50% 50%,rgba(255,40,70,.5),rgba(80,0,16,.25) 45%,rgba(0,0,0,0) 70%);animation:pkfls calc(1.1s * var(--k)) ease-out 1 both}
+#cbOv .pkfl.use{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.7),rgba(190,215,255,.3) 45%,rgba(0,0,0,0) 72%);animation:pkfls calc(1.3s * var(--k)) ease-out 1 both}
+#cbOv .pkfl.xus{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.85),rgba(255,180,225,.42) 34%,rgba(150,205,255,.3) 52%,rgba(190,255,210,.18) 64%,rgba(0,0,0,0) 78%);animation:pkfls calc(1.8s * var(--k)) ease-out 1 both}
+@keyframes pkfls{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
+#cbOv .cbpk.god{background:radial-gradient(90% 55% at 50% 44%,rgba(200,150,40,.38),rgba(0,0,0,0) 72%),#0c0812}
+#cbOv .cbpk .pkart.big.gq{animation:gdq calc(.16s * var(--k)) linear infinite;filter:drop-shadow(0 0 16px rgba(255,214,110,.95)) drop-shadow(0 10px 16px rgba(0,0,0,.6))}
+@keyframes gdq{0%,100%{transform:none}25%{transform:translate(-3px,1px) rotate(-1.4deg)}50%{transform:translate(2px,-1px) rotate(1.2deg)}75%{transform:translate(-1px,-2px) rotate(-.6deg)}}
+#cbOv .cbpk .pkart.big.godk{filter:drop-shadow(0 0 14px rgba(255,214,110,.95)) drop-shadow(0 0 30px rgba(255,120,210,.5))}
+#cbOv .cbgd{--k:1;position:absolute;inset:0;z-index:7;display:none;background:#000;overflow:hidden}
+#cbOv .cbgd.on{display:block}
+#cbOv .cbgd canvas{position:absolute;inset:0;width:100%;height:100%}
+#cbOv .cbgd .ray{position:absolute;left:50%;top:46%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;border-radius:50%;opacity:0;background:repeating-conic-gradient(rgba(255,214,110,.22) 0deg 7deg,rgba(255,214,110,0) 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,#000 16%,transparent 50%);mask:radial-gradient(circle,#000 0,#000 16%,transparent 50%)}
+#cbOv .cbgd.logo .ray{animation:gdray calc(.9s * var(--k)) ease-out both,gdspin 30s linear infinite}
+#cbOv .cbgd .lg{--w:min(66vw,280px);position:absolute;left:50%;top:46%;width:var(--w);display:flex;flex-direction:column;align-items:center;gap:12px;transform:translate(-50%,calc(var(--w) * -0.3234));transform-origin:50% calc(var(--w) * 0.3234);opacity:0}
+#cbOv .cbgd.logo .lg{animation:gdin calc(.75s * var(--k)) cubic-bezier(.2,.9,.3,1.25) both}
+#cbOv .cbgd .lg img{width:100%;height:auto;display:block;filter:drop-shadow(0 0 18px rgba(255,200,90,.55))}
+#cbOv .cbgd .lg small{font-size:15px;font-weight:700;letter-spacing:.3em;padding-left:.3em;color:#ffe9a8}
+#cbOv .cbgd.fade{transition:opacity calc(.45s * var(--k));opacity:0}
+@keyframes gdin{from{opacity:0;transform:translate(-50%,calc(var(--w) * -0.3234)) scale(1.7)}to{opacity:1;transform:translate(-50%,calc(var(--w) * -0.3234)) scale(1)}}
+@keyframes gdray{from{opacity:0}to{opacity:1}}
+@keyframes gdspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){#cbOv .cbpk .pkart.big.gq{animation:none}#cbOv .cbgd.logo .ray{animation:gdray .3s both}#cbOv .cbgd.logo .lg{animation:gdray .3s both;opacity:1}#cbOv .pkfl{display:none}}
 #cbOv .cbtst{margin:18px 2px 0;padding:10px 10px 12px;border-radius:14px;border:2px dashed #b98a4a;background:rgba(255,244,214,.08)}
 #cbOv .cbtst b{display:block;color:#ffe9a8;font-size:14px}#cbOv .cbtst small{display:block;font-size:11.5px;color:#d9c08c;margin:2px 0 8px}
 #cbOv .cbtst .r{display:flex;flex-wrap:wrap;gap:6px}
@@ -2217,6 +2364,11 @@ const CBApp = (() => {
 #cbOv .cbend .gift .cbptn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 5px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #8fd6ff;background:rgba(110,190,255,.15);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
 #cbOv .cbend .gift .cbptn i{font-style:normal}#cbOv .cbend .gift .cbptn b{color:#ffe07a;font-size:15px}
 @media (prefers-reduced-motion: reduce){#cbOv .cbend .gift .cbptn{animation:none}}
+#cbOv .cbend .gift .cbctn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 6px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #6fe09a;background:rgba(80,200,120,.16);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
+#cbOv .cbend .gift .cbctn img{height:1.6em;width:auto;border-radius:3px}#cbOv .cbend .gift .cbctn b{color:#ffe07a;font-size:15px}#cbOv .cbend .gift .cbctn .cbci{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:0}
+@media (prefers-reduced-motion: reduce){#cbOv .cbend .gift .cbctn{animation:none}}
+#cbOv .cbct .ctpic{margin:4px auto 8px;max-width:300px}#cbOv .cbct .ctpic img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+#cbOv .cbct .ctb{display:flex;flex-direction:column;align-items:center;line-height:1.25}#cbOv .cbct .ctb b{font-size:22px;color:#8a1d05;text-shadow:0 1px 0 rgba(255,244,214,.7)}#cbOv .cbct .ctb small{font-size:11.5px;opacity:.85}#cbOv .cbct .ctb[disabled]{opacity:.45}
 /* 第4.196版：決戦調査（メニューのボタン・マップ・エリアの窓・フィールド・敵HPゲージ・戦のあいだ・勝利の演出）*/
 #cbOv .cbmenu .cbb.qb{background:linear-gradient(180deg,#8a3aa0,#4a1660);color:#fff0fb;border-color:#e6b4ff;box-shadow:0 3px 0 #22072c,0 6px 12px rgba(0,0,0,.45),0 0 12px rgba(206,130,255,.35)}
 #cbOv .cbmenu .cbb.qb small{color:#f3dcff}
@@ -2440,7 +2592,7 @@ const CBApp = (() => {
 @media (max-height:720px){#cbOv .cbmenu .lg{width:min(44vw,168px)}#cbOv .cbmenu{gap:8px}}
 @media (max-height:760px){#cbOv .cbmenu .lg{width:min(36vw,132px)}#cbOv .cbmenu{gap:6px}#cbOv .cbmenu .btns{gap:8px}#cbOv .cbmenu .rec{margin:0}}      /* 第4.196版：決戦調査のボタンがふえたぶん */
 @media (prefers-reduced-motion: reduce){#cbOv .cbglow.on{animation:none}#cbOv .cbhand .cbc.new{animation:none}#cbOv .cbflip .in{transition:none}#cbOv .cbend .gift .cbmsn,#cbOv .cbend .gift .cbsbn,#cbOv .qvic .gift .cbmsn,#cbOv .cbmod .gift .cbmsn{animation:none}#cbOv .cbfire{animation:none;opacity:.88}#cbOv .cbuse,#cbOv .cbuse.on{transform:translate(-50%,-50%);transition:opacity .22s}}
-${SH_CSS}
+${SH_CSS}${SH2_CSS}
 `;
   let ov = null, built = false, scr = {}, flyEl = null, modEl = null, toastEl = null, banEl = null, useEl = null;
   const $ = (s, r) => (r || ov).querySelector(s);
@@ -2479,9 +2631,11 @@ ${SH_CSS}
       + '<section class="cbs cbqmap" data-s="qmap"><div class="hd"><button type="button" class="cbb dk sm" data-cb="qx">← 戻る</button><b class="gold">⚔️ 決戦調査</b><button type="button" class="cbb dk sm qtt" data-cb="qtst" aria-label="テスト版の道具">🧪</button></div><p class="qmst"></p><div class="qmw"><button type="button" class="qtg" data-cb="qtk"><img class="b" src="cb_q_tg.webp" alt="" draggable="false"><img class="f" src="cb_q_tgf.webp" alt="" draggable="false"><b class="n"></b><small class="rc"></small></button><div class="qmap"></div></div><p class="cbcoinl qmft"></p></section>'
       + '<section class="cbs cbqf" data-s="qf"><div class="qfw" data-cb="qtap"><div class="qfld"></div></div><button type="button" class="cbb dk sm cbx" data-cb="qback">← マップ</button>'
       + '<div class="qtel" aria-live="polite"></div><div class="qnm"></div><div class="qsay" aria-live="polite"><p></p><i class="nx" aria-hidden="true">▼</i></div><div class="qtap">▶ タップでバトル開始！</div></section>'
+      + '<div class="cbgd" aria-hidden="true"><canvas></canvas><div class="ray"></div><div class="lg"><img alt=""><small>ゴッドパック</small></div></div>'      
       + '<div class="cbfly"></div><div class="cbban"></div><div class="cbuse" data-cb="useok" aria-live="polite"></div><div class="cbmod" role="dialog" aria-modal="true"></div><div class="cbtoast" aria-live="polite"></div>';
     document.body.appendChild(ov);
     shWatch(ov);      
+    document.addEventListener('tengel:ultra', () => { try { if (screen === 'dz' && !(modEl && modEl.classList.contains('on'))) showDz(); } catch (e) {   } });      
     ov.querySelectorAll('.cbs').forEach(e => { scr[e.dataset.s] = e; });
     flyEl = $('.cbfly'); modEl = $('.cbmod'); toastEl = $('.cbtoast'); banEl = $('.cbban'); useEl = $('.cbuse');
     ov.addEventListener('click', onClick);
@@ -2716,15 +2870,16 @@ ${SH_CSS}
   let dzTab = 'p', dzAt = 0;
   const DZ_GUARD = 450;
   const testOn = () => !!(window.__TEST && window.CBTest);      
-  const dzLabel = k => NAMES[k] || k + 'のカード';
+  const dzLabel = k => (DZ_TOK.indexOf(k) >= 0 ? nameOf(k) : NAMES[k] || k + 'のカード');      
   const dzFind = id => FACES.find(f => f.id === id) || BACKS.find(b => b.id === id) || null;
   const dzOwn = d => !d || (d.k ? st.faces : st.backs).indexOf(d.id) >= 0;      
   const rrChip = d => (d && d.k ? `<i class="rr k-${d.r}" aria-hidden="true">${RARS[d.r]}</i>` : '');      
   const dzUsed = (kind, id) => (kind ? st.face[kind] || '' : st.back) === (id || '');
-  const dzWhat = kind => (kind ? dzLabel(kind) + 'の表' : 'カードの裏');
+  const dzWhat = kind => (kind ? dzLabel(kind) + (DZ_TOK.indexOf(kind) >= 0 ? 'の絵' : 'の表') : 'カードの裏');      
+  const dzShow = f => f.set !== 2 || ultraOwned() || dzOwn(f);      
   
   function dzGet(kind, id) {
-    if (kind && DZ_KINDS.indexOf(kind) < 0) return undefined;
+    if (kind && DZ_KINDS.indexOf(kind) < 0 && DZ_TOK.indexOf(kind) < 0) return undefined;
     if (!id) return null;
     const d = dzFind(id); return d && (d.k || null) === (kind || null) ? d : undefined;
   }
@@ -2747,8 +2902,9 @@ ${SH_CSS}
       : dzTab === 'b'
       ? `<h4>カードの裏<small>1つ ${COINI}${BACK_COST}枚</small></h4><div class="tiles b">${dzTile(null, null)}${BACKS.map(d => dzTile(null, d)).join('')}</div>`
         + '<p class="dzn">選んだ裏は、あなたの画面の山札・伏せたカード・相手の手札に出るよ。コンピュータとの対戦も、友達バトル・通信対戦も、相手のカードの裏はこの裏になるよ</p>'
-      : DZ_KINDS.map(k => { const fs = FACES.filter(f => f.k === k); return `<h4>${esc(dzLabel(k))}<small>持っている ${fs.filter(f => dzOwn(f)).length}／${fs.length}</small></h4><div class="tiles">${dzTile(k, null)}${fs.map(f => dzTile(k, f)).join('')}</div>`; }).join('')
-        + '<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア）。選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達バトル・通信対戦では、相手のカードは相手が選んだデザインになるよ</p>';
+      : DZ_KINDS.concat(DZ_TOK).map(k => { const fs = FACES.filter(f => f.k === k && dzShow(f)); if (!fs.length && DZ_TOK.indexOf(k) >= 0) return ''; return `<h4>${esc(dzLabel(k))}<small>持っている ${fs.filter(f => dzOwn(f)).length}／${fs.length}</small></h4><div class="tiles">${dzTile(k, null)}${fs.map(f => dzTile(k, f)).join('')}</div>`; }).join('')
+        + (DZ_TOK.some(k => FACES.some(f => f.k === k && dzShow(f))) ? '<p class="dzn">トークン：決戦調査・友達バトルの決戦宝石で出るトークンの絵を、五宝の覚醒のゴッドパックで出た着せ替えにかえられるよ（強さ・効果はかわらないよ）</p>' : '')
+        + `<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア${ultraOwned() ? '・SEC＝シークレットレア・USEC＝ウルトラシークレットレア・超USEC＝超ウルトラシークレットレア' : ''}）。` + '選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達バトル・通信対戦では、相手のカードは相手が選んだデザインになるよ</p>';
     scr.dz.innerHTML = '<div class="hd"><button type="button" class="cbb dk sm" data-cb="dzx">← 戻る</button><b>デザインカスタム</b></div>'
       + `<p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span></p>`
       + '<div class="tabs" role="tablist">' + [['p', 'カードパック'], ['f', '表'], ['b', '裏'], ['d', 'ボード']].map(([t, l]) => `<button type="button" role="tab" data-cb="dztab" data-t="${t}" class="${dzTab === t ? 'on' : ''}" aria-selected="${dzTab === t}">${l}</button>`).join('') + '</div>'
@@ -2763,7 +2919,7 @@ ${SH_CSS}
     let btns;
     if (used) btns = '<button type="button" class="cbb" disabled>使っているよ</button>';
     else if (own) btns = `<button type="button" class="cbb" data-cb="dzuse" data-id="${id || ''}" data-ck="${kind || ''}">このデザインを使う</button>`;
-    else if (d.k) btns = `<p class="cbneed pk">カードパックで出るよ（${esc(GROUP[pkGroupOf(d)])}）</p>${dzTab === 'p' ? '' : '<button type="button" class="cbb" data-cb="dztab" data-t="p">カードパックへ</button>'}`;      
+    else if (d.k) btns = `<p class="cbneed pk">${d.set === 2 ? `新弾パック「五宝の覚醒」で出るよ（${esc(GROUP2[pkGroupOf(d)])}）${ultraOwned() ? '' : '<br>五宝の覚醒は、ウルトラパックを持っていると開けられるよ'}` : `カードパックで出るよ（${esc(GROUP[pkGroupOf(d)])}）`}</p>${dzTab === 'p' ? '' : d.set === 2 ? '<button type="button" class="cbb" data-cb="pkgo2" data-s="2">カードパックへ</button>' : '<button type="button" class="cbb" data-cb="dztab" data-t="p" data-s="1">カードパックへ</button>'}`;      
     else if (st.coin >= d.cost) btns = `<button type="button" class="cbb" data-cb="dzopen" data-id="${d.id}" data-ck="${kind || ''}">${COINI}バトルコイン${d.cost}枚で解放</button>`;
     else btns = `<button type="button" class="cbb" disabled>${COINI}バトルコイン${d.cost}枚で解放</button><p class="cbneed">あと${d.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>`;
     modal(`<h3 class="gold">${esc(d ? d.name : 'いつもの')}<small>${esc(dzWhat(kind))}${d && d.k ? '・' + RAR[d.r] : ''}</small></h3><div class="big"><img src="${big}" alt="${esc(dzWhat(kind))}"></div>`
@@ -2848,106 +3004,141 @@ ${SH_CSS}
   let pk = null, pkForce = '', pkReq = null, pkTold = false;
   function randInt(n) {
     if (typeof CBApp._randInt === 'function') return Math.max(0, Math.min(n - 1, Math.floor(CBApp._randInt(n))));
-    try { const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1); for (let i = 0; i < 64; i++) { crypto.getRandomValues(a); if (a[0] < lim) return a[0] % n; } } catch (e) {   }
+    
+    try { const big = n > 4294967296, M = big ? 9007199254740992 : 4294967296, lim = Math.floor(M / n) * n, a = new Uint32Array(2); for (let i = 0; i < 64; i++) { crypto.getRandomValues(a); const x = big ? (a[0] & 0x1fffff) * 4294967296 + a[1] : a[0]; if (x < lim) return x % n; } } catch (e) {   }
     return Math.min(n - 1, Math.floor(Math.random() * n));
   }
   const isTop = f => f.k === 'k' || f.k === 'm';
   
-  const pkPool = g => FACES.filter(f => (g === 'n' ? f.r === 'n' : f.r === (g === 'gsr' || g === 'sr' ? 'sr' : 'r') && isTop(f) === (g[0] === 'g')));
-  const pkGroupOf = f => (f.r === 'n' ? 'n' : (isTop(f) ? 'g' : '') + f.r);
-  const pkGroup = k => { const t = PACK.ranges.find(x => k >= x[1] && k <= x[2]); return t ? t[0] : 'n'; };      
-  const pkP = g => { const t = PACK.ranges.find(x => x[0] === g); return t ? (t[2] - t[1] + 1) / PACK.lot : 0; };
-  function pkDraw() {
-    const N = pkPool('n'), cards = [];
-    for (let i = 0; i < PACK.size - 1; i++) cards.push(N[randInt(N.length)].id);
-    let k = randInt(PACK.lot);
-    if (pkForce) { const t = PACK.ranges.find(x => x[0] === pkForce); if (t) k = t[1] + randInt(t[2] - t[1] + 1); pkForce = ''; }      
-    const g = pkGroup(k), pool = pkPool(g);
+  
+  const pkPool = (g, s) => FACES.filter(f => f.set === (s === 2 ? 2 : 1) && (g === 'n' ? f.r === 'n' : g === 'r' || g === 'gr' || g === 'sr' || g === 'gsr' ? f.r === (g === 'gsr' || g === 'sr' ? 'sr' : 'r') && isTop(f) === (g[0] === 'g') : f.r === g));
+  const pkGroupOf = f => (f.r === 'n' ? 'n' : f.r === 'r' || f.r === 'sr' ? (isTop(f) ? 'g' : '') + f.r : f.r);
+  const pkGroup = (k, s) => { const t = PACKS[s || 1].P.ranges.find(x => k >= x[1] && k <= x[2]); return t ? t[0] : 'n'; };      
+  const pkP = (g, s) => { const S = PACKS[s || 1], t = S.P.ranges.find(x => x[0] === g); return g === 'god' ? (S.P.god ? 1 / S.P.god : 0) : t ? (t[2] - t[1] + 1) / S.P.lot : 0; };
+  function pkDraw(s) {
+    const S = PACKS[s === 2 ? 2 : 1], P = S.P;
+    if (S.id === 2 && (pkForce ? pkForce === 'god' : randInt(P.god) === 0)) { pkForce = ''; return { cards: ['gt1', 'gt3', 'gt7', 'gtm', 'gtk'], g: 'god', k: -1 }; }      
+    const N = pkPool('n', S.id), cards = [];
+    for (let i = 0; i < P.size - 1; i++) cards.push(N[randInt(N.length)].id);
+    let k = randInt(P.lot);
+    if (pkForce) { const t = P.ranges.find(x => x[0] === pkForce); if (t) k = t[1] + randInt(t[2] - t[1] + 1); pkForce = ''; }      
+    const g = pkGroup(k, S.id), pool = pkPool(g, S.id);
     cards.push(pool[randInt(pool.length)].id);
     return { cards: cards, g: g, k: k };
   }
   const faceOf = id => FACES.find(f => f.id === id) || null;
   const pkUnseen = () => (st && st.pkh ? st.pkh.filter(h => !h.v) : []);
   
-  const packArt = cls => `<div class="pkart${cls ? ' ' + cls : ''}"${cls === 'big' ? ' data-cb="pkrip" role="button" aria-label="パックを開ける"' : ' aria-hidden="true"'}>${cls === 'big' ? '<img class="bd" src="cb_pack.webp" alt="" draggable="false"><img class="tp" src="cb_pack.webp" alt="" draggable="false">' : '<img src="cb_pack.webp" alt="" draggable="false">'}</div>`;
-  const pkNeed = () => `<p class="cbneed">あと${PACK.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>`;
-  const pct = p => (Math.round(p * 10000) / 100).toFixed(2).replace(/\.?0+$/, '') + '%';
+  const packArt = (cls, S) => { S = S || PACKS[1]; return `<div class="pkart${S.cls}${cls ? ' ' + cls : ''}"${cls === 'big' ? ' data-cb="pkrip" role="button" aria-label="パックを開ける"' : ' aria-hidden="true"'}>${cls === 'big' ? `<img class="bd" src="${S.art}" alt="" draggable="false"><img class="tp" src="${S.art}" alt="" draggable="false">` : `<img src="${S.art}" alt="" draggable="false">`}</div>`; };      
+  const pkNeed = (S) => `<p class="cbneed">あと${(S || PACKS[1]).P.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>`;
+  const pct = (p, s) => { const v = p * 100; if (s === 2) return String(v >= 1 ? +v.toFixed(2) : +v.toPrecision(3)) + '%'; return (Math.round(p * 10000) / 100).toFixed(2).replace(/\.?0+$/, '') + '%'; };      
+  const nf = n => Number(n).toLocaleString('ja-JP');
   const when = t => { const d = new Date(t || 0); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
   
+  
+  
+  const pkS = () => PACKS[st && st.pks === 2 ? 2 : 1];
+  const pkCan = S => !S.ultra || ultraOwned();
+  const pkSet = S => FACES.filter(f => f.set === S.id);
+  const pkLastR = h => faceOf(h.cards[h.cards.length - 1]).r;
+  const pkCount = S => (S.id === 2 ? st.pk2 : Math.max(0, st.packs - st.pk2));
   function pkTab() {
-    const ok = st.coin >= PACK.cost, un = pkUnseen(), own = FACES.filter(f => dzOwn(f)).length;
-    const grp = g => { const fs = pkPool(g); return `<h4>${esc(GROUP[g])}<small>${g === 'n' ? `${PACK.size - 1}枚はここから・くじ ${pct(pkP(g))}` : `くじ ${pct(pkP(g))}`}・持っている ${fs.filter(f => dzOwn(f)).length}／${fs.length}</small></h4><div class="tiles">${fs.map(f => dzTile(f.k, f)).join('')}</div>`; };
-    const hist = st.pkh.slice(-10).reverse().map(h => `<button type="button" class="pkhi${h.v ? '' : ' un'}" data-cb="pkhis" data-id="${esc(h.id)}" aria-label="${when(h.t)}・${esc(GROUP[h.g])}"><span class="w">${when(h.t)}</span><span class="cs">${h.cards.map((id, i) => { const f = faceOf(id); return `<img src="${f.s}" alt="" class="${i === PACK.size - 1 && f.r !== 'n' ? 'r-' + f.r : ''}">`; }).join('')}</span><i class="rr k-${faceOf(h.cards[PACK.size - 1]).r}">${RARS[faceOf(h.cards[PACK.size - 1]).r]}</i></button>`).join('');
-    return (un.length ? `<div class="pkun"><span>🎴 まだ見おわっていないパックが${un.length}つあるよ</span><button type="button" class="cbb sm" data-cb="pkhis" data-id="${esc(un[0].id)}">見る</button></div>` : '')
-      + `<div class="pkbox">${packArt('')}<p class="pkc0">1パック ${COINI}<b>${PACK.cost}</b>枚・<b>${PACK.size}枚</b>入り</p><p class="pkc1">ノーマル ${PACK.size - 1}枚 ＋ くじの1枚</p>`
-      + `<button type="button" class="cbb" data-cb="pkask"${ok ? '' : ' disabled'}>${COINI}${PACK.cost}枚でパックを開ける</button>${ok ? '' : pkNeed()}`
-      + '<button type="button" class="cbb dk sm" data-cb="pkodds">出る確率</button></div>'
-      + `<h3 class="pkh3">このパックで出るカード<small>${FACES.length}種・持っている ${own}／${FACES.length}</small></h3>`
-      + ['n', 'r', 'gr', 'sr', 'gsr'].map(grp).join('')
-      + (hist ? `<h3 class="pkh3">パックの記録<small>開けたパック ${st.packs}つ・最後の${Math.min(10, st.pkh.length)}つ</small></h3><div class="pkhl">${hist}</div>` : '')
-      + '<p class="dzn">新しいカードは持っているカードに入るよ（同じカードが出ても数は増えないよ）。出たカードは「表」のタブで使えるよ。記録をタップすると、そのパックをもう 1回見られるよ</p>';
+    const S = pkS(), P = S.P, G = S.G, can = pkCan(S), ok = can && st.coin >= P.cost, un = pkUnseen(), all = pkSet(S), own = all.filter(f => dzOwn(f)).length;
+    const sw = `<div class="pksw" role="tablist">${[1, 2].map(i => `<button type="button" role="tab" data-cb="pkset" data-s="${i}" class="${S.id === i ? 'on' : ''}${PACKS[i].ultra ? ' u' : ''}" aria-selected="${S.id === i}">${esc(PACKS[i].name)}<small>${i === 1 ? 'いつものパック' : '新弾・ウルトラパック'}</small></button>`).join('')}</div>`;
+    const odd = g => (g === 'n' ? `${P.size - 1}枚はここから・くじ ${pct(pkP(g, S.id), S.id)}` : g === 'god' ? `${nf(P.god)}パックに1回・5枚ぜんぶ` : S.id === 2 ? `${nf(DEN2[g])}パックに1枚（${pct(pkP(g, 2), 2)}）` : `くじ ${pct(pkP(g, 1))}`);
+    const grp = g => { const fs = pkPool(g, S.id); return `<h4>${esc(G[g])}<small>${odd(g)}・持っている ${fs.filter(f => dzOwn(f)).length}／${fs.length}</small></h4><div class="tiles">${fs.map(f => dzTile(f.k, f)).join('')}</div>`; };
+    const hs = st.pkh.filter(h => h.s === S.id);
+    const hist = hs.slice(-10).reverse().map(h => { const L = h.cards.length - 1, lr = pkLastR(h); return `<button type="button" class="pkhi${h.v ? '' : ' un'}" data-cb="pkhis" data-id="${esc(h.id)}" aria-label="${when(h.t)}・${esc(G[h.g])}"><span class="w">${when(h.t)}</span><span class="cs">${h.cards.map((id, i) => { const f = faceOf(id); return `<img src="${f.s}" alt="" class="${(i === L || h.g === 'god') && f.r !== 'n' ? 'r-' + f.r : ''}">`; }).join('')}</span><i class="rr k-${lr}">${RARS[lr]}</i></button>`; }).join('');
+    const go = can
+      ? `<button type="button" class="cbb" data-cb="pkask"${ok ? '' : ' disabled'}>${COINI}${P.cost}枚でパックを開ける</button>${ok ? '' : pkNeed(S)}`
+      : '<p class="cbneed pk">ウルトラパックを持っていると開けられるよ<br>（ウルトラパックは、テンゲルの設定の「着せ替え」にあるよ）</p>';
+    return sw + (un.length ? `<div class="pkun"><span>🎴 まだ見おわっていないパックが${un.length}つあるよ</span><button type="button" class="cbb sm" data-cb="pkhis" data-id="${esc(un[0].id)}">見る</button></div>` : '')
+      + `<div class="pkbox${S.ultra ? ' p2' : ''}${can ? '' : ' lk'}">${packArt('', S)}<p class="pkc0">1パック ${COINI}<b>${P.cost}</b>枚・<b>${P.size}枚</b>入り</p><p class="pkc1">ノーマル ${P.size - 1}枚 ＋ くじの1枚${P.god ? `<br>${nf(P.god)}パックに1回 <b class="gd">ゴッドパック</b>` : ''}</p>`
+      + go + '<button type="button" class="cbb dk sm" data-cb="pkodds">出る確率</button></div>'
+      + `<h3 class="pkh3">このパックで出るカード<small>${all.length}種・持っている ${own}／${all.length}</small></h3>`
+      + S.gord.map(grp).join('')
+      + (hist ? `<h3 class="pkh3">パックの記録<small>開けたパック ${pkCount(S)}つ・最後の${Math.min(10, hs.length)}つ</small></h3><div class="pkhl">${hist}</div>` : '')
+      + `<p class="dzn">新しいカードは持っているカードに入るよ（同じカードが出ても数は増えないよ）。出たカードは「表」のタブで使えるよ${P.god ? '（ゴッドパックのトークンの着せ替えは「表」のタブのいちばん下）' : ''}。記録をタップすると、そのパックをもう 1回見られるよ</p>`;
   }
   
+  const DENL2 = { r: 'レア（1〜7）', gr: '神様馬／幻の馬のレア', sr: '超レア', gsr: '神様馬／幻の馬の超レア', se: 'シークレットレア', use: 'ウルトラシークレットレア', xus: '超ウルトラシークレットレア' };
   function pkOdds() {
-    const nN = pkPool('n').length;
-    const row = g => { const n = pkPool(g).length, t = PACK.ranges.find(x => x[0] === g); return `<tr><th>${esc(GROUP[g])}<small>${n}種・番号 ${t[1] === t[2] ? t[1] : t[1] + '〜' + t[2]}（${t[2] - t[1] + 1}個）</small></th><td>${pct(pkP(g))}<small>1種 ${pct(pkP(g) / n)}</small></td></tr>`; };
-    modal(`<h3 class="gold">出る確率</h3><p>1パック ${PACK.size}枚：<b>ノーマル ${PACK.size - 1}枚</b>（${nN}種から同じ確率・1種 ${pct(1 / nN)}。同じカードが重なることもあるよ）＋ <b>くじの1枚</b></p>`
-      + `<table class="pkod"><caption>くじの1枚（0〜${PACK.lot - 1}の番号を等しく 1つ）</caption>${PACK.ranges.map(t => row(t[0])).join('')}</table>`
-      + '<p class="sm">レアは全部で25%（4パックに1枚）・超レアは全部で7%（約14パックに1枚）。同じグループの中では、どのカードも同じ確率。どれも平均なので、100パック開けても必ず出るわけではないよ</p>'
-      + '<div class="col"><button type="button" class="cbb dk" data-cb="dzback">閉じる</button></div>', 'cbdzm cbodm');
+    const S = pkS(), P = S.P, nN = pkPool('n', S.id).length, s = S.id;
+    const row = g => { const n = pkPool(g, s).length, t = P.ranges.find(x => x[0] === g); return `<tr><th>${esc(S.G[g])}<small>${n}種・番号 ${t[1] === t[2] ? nf(t[1]) : nf(t[1]) + '〜' + nf(t[2])}（${nf(t[2] - t[1] + 1)}個）</small></th><td>${pct(pkP(g, s), s)}<small>1種 ${pct(pkP(g, s) / n, s)}</small></td></tr>`; };
+    const end = '<div class="col"><button type="button" class="cbb dk" data-cb="dzback">閉じる</button></div>';
+    if (s === 1) {
+      return modal(`<h3 class="gold">出る確率</h3><p>1パック ${P.size}枚：<b>ノーマル ${P.size - 1}枚</b>（${nN}種から同じ確率・1種 ${pct(1 / nN)}。同じカードが重なることもあるよ）＋ <b>くじの1枚</b></p>`
+        + `<table class="pkod"><caption>くじの1枚（0〜${P.lot - 1}の番号を等しく 1つ）</caption>${P.ranges.map(t => row(t[0])).join('')}</table>`
+        + '<p class="sm">レアは全部で25%（4パックに1枚）・超レアは全部で7%（約14パックに1枚）。同じグループの中では、どのカードも同じ確率。どれも平均なので、100パック開けても必ず出るわけではないよ</p>'
+        + end, 'cbdzm cbodm');
+    }
+    modal(`<h3 class="gold">出る確率<small>${esc(S.name)}</small></h3><p><b>ゴッドパック</b>：${nf(P.god)}パックに1回（${pct(1 / P.god, 2)}）＝ 5枚ぜんぶトークンの着せ替え（5種）</p>`
+      + `<p>ゴッドパックでないとき：<b>ノーマル ${P.size - 1}枚</b>（${nN}種から同じ確率・1種 ${pct(1 / nN, 2)}。同じカードが重なることもあるよ）＋ <b>くじの1枚</b></p>`
+      + `<table class="pkod"><caption>くじの1枚（0〜${nf(P.lot - 1)}の番号を等しく1つ）</caption>${P.ranges.map(t => row(t[0])).join('')}</table>`
+      + `<p class="sm">${Object.keys(DEN2).map(g => `${DENL2[g]} ${nf(DEN2[g])}パックに1枚`).join('・')}。どれもグループの全部をまとめた確率だよ（たとえばレアは、かわいい・近未来の1〜7の14種をまとめて7パックに1枚）。同じグループの中では、どのカードも同じ確率。どれも平均なので、${nf(DEN2.xus)}パック開けても必ず出るわけではないよ</p>`
+      + end, 'cbdzm cbodm');
   }
   
+  let pkReqS = 1;
   function pkAsk() {
-    if (st.coin < PACK.cost) return;
-    dzAt = performance.now(); pkReq = 'p' + Date.now().toString(36) + '-' + randInt(1679616).toString(36);
-    modal(`<h3 class="gold">パックを開ける？</h3>${packArt('sm')}<p>カードパック（${PACK.size}枚）を1つ開けるよ</p>`
-      + `<p class="cbstkv">${COINI}<b>${st.coin}</b>枚<i>→</i>残り <b>${st.coin - PACK.cost}</b>枚</p>`
+    const S = pkS(), P = S.P;
+    if (!pkCan(S) || st.coin < P.cost) return;
+    dzAt = performance.now(); pkReq = 'p' + Date.now().toString(36) + '-' + randInt(1679616).toString(36); pkReqS = S.id;
+    modal(`<h3 class="gold">パックを開ける？</h3>${packArt('sm', S)}<p>${S.id === 1 ? 'カードパック' : `新弾パック「${esc(S.name)}」`}（${P.size}枚）を1つ開けるよ</p>`
+      + `<p class="cbstkv">${COINI}<b>${st.coin}</b>枚<i>→</i>残り <b>${st.coin - P.cost}</b>枚</p>`
       + `<div class="rowb"><button type="button" class="cbb dk" data-cb="dzback">やめる</button><button type="button" class="cbb" data-cb="pkgo" data-rq="${pkReq}">開ける</button></div>`, 'cbdzm');
   }
   
   function pkGo(rq) {
     const old = st.pkh.find(h => h.id === rq); if (old) return pkShow(old, !old.v);      
-    if (!rq || rq !== pkReq || st.coin < PACK.cost) return;
+    const S = PACKS[pkReqS === 2 ? 2 : 1], P = S.P;
+    if (!rq || rq !== pkReq || !pkCan(S) || st.coin < P.cost) return;
     pkReq = null;
-    const before = JSON.stringify(st), d = pkDraw(), own = st.faces.slice(), nw = [];
+    const before = JSON.stringify(st), d = pkDraw(S.id), own = st.faces.slice(), nw = [];
     d.cards.forEach(id => { const f = own.indexOf(id) < 0; nw.push(f); if (f) own.push(id); });
-    const h = { id: rq, t: Date.now(), g: d.g, k: d.k, cards: d.cards, nw: nw, v: false };
-    st.coin -= PACK.cost; st.faces = own; st.packs += 1; st.pkh.push(h); if (st.pkh.length > PKH_MAX) st.pkh = st.pkh.slice(-PKH_MAX);
+    const h = { id: rq, s: S.id, t: Date.now(), g: d.g, k: d.k, cards: d.cards, nw: nw, v: false };
+    st.coin -= P.cost; st.faces = own; st.packs += 1; if (S.id === 2) st.pk2 += 1; st.pkh.push(h); if (st.pkh.length > PKH_MAX) st.pkh = st.pkh.slice(-PKH_MAX);
     if (!saveOk()) { st = JSON.parse(before); closeMod(); return toast('保存ができなかったので、パックは開けなかったよ\n（コインは減っていないよ）', 3.4); }
     se('tap'); pkShow(h, true);
   }
   
   function pkShow(h, anim) {
     closeMod();
-    const back = pic(null, false), last = PACK.size - 1, cs = h.cards.map((id, i) => ({ f: faceOf(id), isNew: !!h.nw[i] }));
-    pk = { h: h, cards: cs, g: h.g, st: anim ? 'pack' : 'done', up: cs.map(() => !anim), anim: !!anim, ready: false, at: performance.now() };      
-    const card = (c, i) => `<button type="button" class="pkc g-${i === last ? h.g : 'n'} r-${c.f.r}${anim ? '' : ' got up'}" data-cb="pkflip" data-i="${i}" aria-label="${i + 1}枚目のカード"><span class="gl"></span><span class="bst"></span>`
+    const S = PACKS[h.s === 2 ? 2 : 1], god = h.g === 'god', back = pic(null, false), last = h.cards.length - 1, cs = h.cards.map((id, i) => ({ f: faceOf(id), isNew: !!h.nw[i] }));
+    pk = { h: h, S: S, cards: cs, g: h.g, god: god, st: anim ? 'pack' : 'done', up: cs.map(() => !anim), anim: !!anim, ready: false, at: performance.now() };      
+    const card = (c, i) => `<button type="button" class="pkc g-${god ? 'god' : i === last ? h.g : 'n'} r-${c.f.r}${anim ? '' : ' got up'}" data-cb="pkflip" data-i="${i}" aria-label="${i + 1}枚目のカード"><span class="gl"></span><span class="bst"></span>`
       + `<span class="in"><img class="bk" src="${back}" alt="" draggable="false"><img class="fr" src="${c.f.s}" alt="" draggable="false"><span class="sh"></span></span>`
       + `<i class="rr k-${c.f.r}">${RARS[c.f.r]}</i>${c.isNew ? '<b class="nw">NEW</b>' : '<b class="hv">持っている</b>'}</button>`;
-    scr.pk.classList.toggle('out', !anim); scr.pk.style.setProperty('--k', String(Math.max(0.01, SPEED)));
-    scr.pk.innerHTML = `<div class="pkhd"><b class="gold">カードパック</b>${anim ? '' : `<small>${when(h.t)}に開けたパック</small>`}</div><p class="pkmsg" aria-live="polite"></p>`
-      + `<div class="pkst"><div class="pkgrid"><div class="row">${cs.slice(0, 3).map(card).join('')}</div><div class="row">${cs.slice(3).map((c, j) => card(c, j + 3)).join('')}</div></div>${anim ? packArt('big') : ''}</div>`
+    scr.pk.classList.toggle('out', !anim); scr.pk.classList.toggle('god', god && !anim); scr.pk.classList.toggle('p2', S.id === 2); scr.pk.style.setProperty('--k', String(Math.max(0.01, SPEED)));
+    scr.pk.innerHTML = `<div class="pkhd"><b class="gold">${esc(S.name)}</b>${anim ? '' : `<small>${when(h.t)}に開けたパック</small>`}</div><p class="pkmsg" aria-live="polite"></p>`
+      + `<div class="pkst">${S.id === 2 ? '<div class="pkfl"></div>' : ''}<div class="pkgrid"><div class="row">${cs.slice(0, 3).map(card).join('')}</div><div class="row">${cs.slice(3).map((c, j) => card(c, j + 3)).join('')}</div></div>${anim ? packArt('big', S) : ''}</div>`
       + '<div class="pkft"></div>';
     show('pk'); pkPaint();
   }
-  const pkHit = c => (c.f.r === 'n' ? '' : `${c.f.r === 'sr' ? '🌟' : '✨'} ${isTop(c.f) ? nameOf(c.f.k) + 'の' : ''}${RAR[c.f.r]}！『${c.f.name}』`);
+  const PK_EMO = { r: '✨', sr: '🌟', se: '💎', use: '👑', xus: '🌈' };
+  const pkHit = c => (c.f.r === 'n' || c.f.r === 'god' ? '' : `${PK_EMO[c.f.r] || '✨'} ${isTop(c.f) ? nameOf(c.f.k) + 'の' : ''}${RAR[c.f.r]}！『${c.f.name}』`);
+  
   
   function pkPaint(say) {
     if (!pk || !scr.pk) return;
-    const m = $('.pkmsg', scr.pk), f = $('.pkft', scr.pk), ok = st.coin >= PACK.cost, nNew = pk.cards.filter(c => c.isNew).length, lc = pk.cards[PACK.size - 1];
-    if (m) m.textContent = say || (pk.st === 'pack' ? 'タップでパックを開けよう' : pk.st === 'rip' ? '' : pk.st === 'deal' ? 'パックからカードが出てくるよ…' : pk.st === 'out' ? (pk.ready ? '最後の1枚（くじ）… タップでめくろう！' : 'ノーマル 4枚…')
-      : (pkHit(lc) ? pkHit(lc) + '\n' : '') + (nNew ? `NEW ${nNew}枚！（持っているカード ${FACES.filter(x => dzOwn(x)).length}／${FACES.length}）` : '全部持っているカードだったよ'));
+    const S = pk.S, P = S.P, all = pkSet(S), m = $('.pkmsg', scr.pk), f = $('.pkft', scr.pk), ok = pkCan(S) && st.coin >= P.cost, nNew = pk.cards.filter(c => c.isNew).length, lc = pk.cards[pk.cards.length - 1], nUp = pk.up.filter(Boolean).length;
+    const doneMsg = (pk.god ? '👑 ゴッドパック！ トークンの着せ替え 5種！\n' : pkHit(lc) ? pkHit(lc) + '\n' : '') + (nNew ? `NEW ${nNew}枚！（持っているカード ${all.filter(x => dzOwn(x)).length}／${all.length}）` : '全部持っているカードだったよ');
+    if (m) m.textContent = say || (pk.st === 'pack' ? 'タップでパックを開けよう' : pk.st === 'rip' ? '' : pk.st === 'deal' ? (pk.god ? '✨ ゴッドパック ✨' : 'パックからカードが出てくるよ…')
+      : pk.st === 'out' ? (pk.god ? `ゴッドパック！！ 5枚ぜんぶトークンの着せ替え！\nタップでめくろう！（${nUp}／${pk.cards.length}）` : pk.ready ? '最後の1枚（くじ）… タップでめくろう！' : 'ノーマル 4枚…') : doneMsg);
     if (!f) return;
     f.innerHTML = pk.st === 'pack' ? '<button type="button" class="cbb" data-cb="pkrip">パックを開ける</button>'
       : pk.st === 'rip' || pk.st === 'deal' ? '<button type="button" class="cbb dk" disabled>パックを開けているよ…</button>'
-      : pk.st === 'out' ? (pk.ready ? '<button type="button" class="cbb" data-cb="pklast">最後の1枚をめくる</button>' : '<button type="button" class="cbb dk" disabled>めくっているよ…</button>')
-      : `<div class="rowb"><button type="button" class="cbb dk" data-cb="pkx">閉じる</button><button type="button" class="cbb" data-cb="pkmore"${ok ? '' : ' disabled'}>もう 1パック<small>${COINI}${PACK.cost}枚</small></button></div>${ok ? '' : pkNeed()}`;
+      : pk.st === 'out' ? (pk.god ? `<button type="button" class="cbb" data-cb="pkall"${pk.ready ? '' : ' disabled'}>ぜんぶめくる</button>` : pk.ready ? '<button type="button" class="cbb" data-cb="pklast">最後の1枚をめくる</button>' : '<button type="button" class="cbb dk" disabled>めくっているよ…</button>')
+      : `<div class="rowb"><button type="button" class="cbb dk" data-cb="pkx">閉じる</button><button type="button" class="cbb" data-cb="pkmore"${ok ? '' : ' disabled'}>もう 1パック<small>${COINI}${P.cost}枚</small></button></div>${ok || !pkCan(S) ? '' : pkNeed(S)}`;
   }
+  
   
   async function pkRip() {
     if (!pk || pk.st !== 'pack' || performance.now() - pk.at < (typeof CBApp._guard === 'number' ? CBApp._guard : DZ_GUARD)) return;      
-    const me = pk; pk.st = 'rip'; pkPaint(); se('deal', 0.9);
+    const me = pk; pk.st = 'rip'; pkPaint();
     const art = $('.pkart.big', scr.pk), cs = [...scr.pk.querySelectorAll('.pkc')];
+    if (pk.god) { if (!(await godIntro(me, art))) return; scr.pk.classList.add('god'); }
+    se('deal', 0.9);
     if (art) art.classList.add('rip');
     await T(reduce() ? 60 : 380); if (pk !== me) return;
     scr.pk.classList.add('out'); pk.st = 'deal'; pkPaint();
@@ -2959,16 +3150,18 @@ ${SH_CSS}
     if (art) art.classList.add('gone');      
     await T(reduce() ? 120 : 520); if (pk !== me) return;
     pk.st = 'out'; pkPaint();
-    for (let i = 0; i < PACK.size - 1; i++) { await T(i ? 330 : 200); if (pk !== me) return; pkTurn(i); }
+    if (pk.god) { pk.ready = true; pkPaint(); return; }      
+    for (let i = 0; i < pk.cards.length - 1; i++) { await T(i ? 330 : 200); if (pk !== me) return; pkTurn(i); }
     await T(560); if (pk !== me) return;
     pk.ready = true; pkPaint();
   }
+  
   
   function pkOut(c, art, i) {
     c.classList.add('got');
     if (reduce() || !art || !c.animate) return;      
     const a = art.getBoundingClientRect(), r = c.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, ax = a.left + a.width / 2, cut = a.top + a.height * 0.045;      
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, ax = a.left + a.width / 2, cut = a.top + a.height * (pk && pk.S ? pk.S.cut : 0.045);      
     const dx = ax - cx, dy0 = cut + r.height * 0.56 - cy, dy1 = cut - r.height * 0.22 - cy, tilt = [-4, 3, -3, 4, 0][i % 5];
     try {
       c.animate([
@@ -2984,20 +3177,96 @@ ${SH_CSS}
     const c = pk.cards[i], el = scr.pk.querySelector(`.pkc[data-i="${i}"]`); if (!c || !el || pk.up[i]) return;
     pk.up[i] = true; el.classList.add('up'); se('flip', 0.8);
   }
+  
+  function pkFlash(kind) { const fl = $('.pkfl', scr.pk); if (!fl || reduce()) return; fl.className = 'pkfl'; void fl.offsetWidth; fl.className = 'pkfl ' + kind; }
   async function pkLast() {
-    if (!pk || pk.st !== 'out' || !pk.ready) return;
-    const me = pk, i = PACK.size - 1, c = pk.cards[i], el = scr.pk.querySelector(`.pkc[data-i="${i}"]`);
+    if (!pk || pk.st !== 'out' || !pk.ready || pk.god) return;
+    const me = pk, i = pk.cards.length - 1, c = pk.cards[i], el = scr.pk.querySelector(`.pkc[data-i="${i}"]`), r = c.f.r, big = r === 'se' || r === 'use' || r === 'xus';
     pk.ready = false; pkTurn(i); pkPaint(' ');
-    if (c.f.r !== 'n') { await T(reduce() ? 80 : 420); if (pk !== me) return; if (el) el.classList.add('rv'); se(c.f.r === 'sr' ? 'fanfare' : 'magic', 0.85); pkPaint(pkHit(c)); }
-    await T(c.f.r !== 'n' ? 900 : 420); if (pk !== me) return;
+    if (r !== 'n') {
+      await T(reduce() ? 80 : 420); if (pk !== me) return;
+      if (el) el.classList.add('rv');
+      if (big) { pkFlash(r); se('fanfare', 0.9); se('magic', 0.6); if (r === 'xus') se('unlock', 0.8); } else se(r === 'sr' ? 'fanfare' : 'magic', 0.85);
+      pkPaint(pkHit(c));
+    }
+    await T(r !== 'n' ? (r === 'xus' ? 1800 : big ? 1300 : 900) : 420); if (pk !== me) return;
     pk.st = 'done'; pkSeen(pk.h); pkPaint();
+  }
+  
+  async function godFlip(i) {
+    if (!pk || !pk.god || pk.st !== 'out' || !pk.ready || pk.up[i]) return;
+    const me = pk, el = scr.pk.querySelector(`.pkc[data-i="${i}"]`);
+    pkTurn(i); pkPaint();
+    await T(reduce() ? 60 : 380); if (pk !== me) return;
+    if (el) el.classList.add('rv');
+    const left = pk.up.filter(x => !x).length;
+    se(left ? 'magic' : 'fanfare', 0.85);
+    if (!left) { await T(900); if (pk !== me || pk.st !== 'out') return; pk.st = 'done'; pkSeen(pk.h); pkPaint(); }
+  }
+  async function godAll() {
+    if (!pk || !pk.god || pk.st !== 'out' || !pk.ready) return;
+    const me = pk;
+    for (let i = 0; i < pk.cards.length; i++) { if (pk !== me) return; if (!pk.up[i]) { godFlip(i); await T(520); } }
+  }
+  
+  async function godIntro(me, art) {
+    const gd = $('.cbgd'), cv = gd && $('canvas', gd), g = cv && cv.getContext ? cv.getContext('2d') : null, lg = gd && $('.lg img', gd);
+    if (lg && !lg.getAttribute('src')) lg.setAttribute('src', 'cb_god_logo.webp');      
+    if (art) art.classList.add('gq');
+    se('unlock', 0.9);
+    await T(reduce() ? 200 : 950); if (pk !== me) return false;
+    if (!gd || !g) { if (art) { art.classList.remove('gq'); art.classList.add('godk'); } return pk === me; }
+    gd.style.setProperty('--k', String(Math.max(0.01, SPEED))); gd.className = 'cbgd on'; se('pchun', 1);      
+    const r = gd.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+    const dark = reduce() ? 0.4 : 1.67, t0 = clk.manual ? clk.now : performance.now();
+    await new Promise(done => {
+      const fr = () => {
+        const u = ((clk.manual ? clk.now : performance.now()) - t0) / 1000 / Math.max(0.01, SPEED);
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = `rgba(0,0,0,${u < GK_DIM ? 0.45 : 1})`; g.fillRect(0, 0, cv.width, cv.height);
+        if (!reduce()) gkLine(g, cv.width / 2, cv.height * 0.46, cv.width / 2, u);
+        if (u < dark && pk === me) { if (clk.manual) later(fr, 16); else requestAnimationFrame(fr); } else done();
+      };
+      fr();
+    });
+    if (pk !== me) { gd.className = 'cbgd'; return false; }
+    gd.className = 'cbgd on logo'; se('fanfare', 1); se('magic', 0.6);
+    await T(2300); if (pk !== me) { gd.className = 'cbgd'; return false; }
+    gd.className = 'cbgd on logo fade'; if (art) { art.classList.remove('gq'); art.classList.add('godk'); }
+    await T(480); gd.className = 'cbgd';
+    return pk === me;
+  }
+  
+  const GK_DIM = 0.043, GK_LINE = 0.243;
+  const GKL = [[0, 48, 81, 1, 50], [0.043, 28, 55, 0.98, 33], [0.077, 11, 31, 0.83, 22], [0.110, 9, 26, 0.66, 18], [0.143, 9, 24, 0.56, 15], [0.177, 9, 18, 0.38, 11], [0.210, 9, 14, 0.16, 6], [0.243, 9, 12, 0, 3]];
+  const gkClamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  function gkAt(u) { if (!(u >= 0) || u >= GK_LINE) return null; let i = 0; while (i + 2 < GKL.length && u >= GKL[i + 1][0]) i++; const a = GKL[i], b = GKL[i + 1], q = gkClamp((u - a[0]) / (b[0] - a[0]), 0, 1); return [1, 2, 3, 4].map(j => a[j] + (b[j] - a[j]) * q); }
+  function gkLine(q, cx, cy, hw, u) {
+    const L = gkAt(u); if (!L) return 0;
+    const k = hw * 2 / 582, I = L[2], ht = Math.max(1.5, L[1] * k * 0.58), a = gkClamp(L[0] / (L[1] * 1.16), 0.05, 0.9) / 2, rr = Math.max(1, L[3] * k);
+    q.save(); q.globalCompositeOperation = 'lighter';
+    let gr = q.createLinearGradient(0, cy - ht, 0, cy + ht);
+    gr.addColorStop(0, 'rgba(255,24,16,0)'); gr.addColorStop(0.5 - a, `rgba(255,44,24,${0.55 * I})`); gr.addColorStop(0.5 - a * 0.5, `rgba(255,176,48,${0.9 * I})`); gr.addColorStop(0.5, `rgba(255,246,206,${I})`);
+    gr.addColorStop(0.5 + a * 0.5, `rgba(255,176,48,${0.9 * I})`); gr.addColorStop(0.5 + a, `rgba(255,44,24,${0.55 * I})`); gr.addColorStop(1, 'rgba(255,24,16,0)');
+    q.fillStyle = gr; q.fillRect(cx - hw, cy - ht, hw * 2, ht * 2);
+    const F = Math.min(1, I * 1.6);
+    gr = q.createRadialGradient(cx, cy, 0, cx, cy, rr * 2.3);
+    gr.addColorStop(0, `rgba(255,252,236,${F})`); gr.addColorStop(0.3, `rgba(255,214,110,${0.85 * F})`); gr.addColorStop(0.62, `rgba(255,70,30,${0.4 * F})`); gr.addColorStop(1, 'rgba(255,30,16,0)');
+    q.fillStyle = gr; q.beginPath(); q.arc(cx, cy, rr * 2.3, 0, Math.PI * 2); q.fill();
+    for (const [rot, len, wd, al] of [[0, 6.4, 0.36, 0.9], [Math.PI / 2, 2.4, 0.3, 0.8], [-0.62, 3.4, 0.24, 0.6]]) {
+      q.save(); q.translate(cx, cy); q.rotate(rot); q.scale(len, wd);
+      const sg = q.createRadialGradient(0, 0, 0, 0, 0, rr); sg.addColorStop(0, `rgba(255,250,224,${al * F})`); sg.addColorStop(0.5, `rgba(255,190,70,${0.5 * al * F})`); sg.addColorStop(1, 'rgba(255,60,24,0)');
+      q.fillStyle = sg; q.beginPath(); q.arc(0, 0, rr, 0, Math.PI * 2); q.fill(); q.restore();
+    }
+    q.restore(); return I;
   }
   
   function pkSeen(h) { const x = st.pkh.find(y => y.id === h.id); if (x && !x.v) { x.v = true; save(); } }
   
   function pkTap(i) {
     if (!pk) return;
-    if (pk.st === 'out' && i === PACK.size - 1 && pk.ready) return pkLast();
+    if (pk.god && pk.st === 'out') return godFlip(i);
+    if (pk.st === 'out' && i === pk.cards.length - 1 && pk.ready) return pkLast();
     if (pk.up[i] && pk.st === 'done') return pkBig(i);
   }
   function pkBig(i) {
@@ -3010,9 +3279,10 @@ ${SH_CSS}
   const dzApi = {
     add: k => { addCoin(k); save(); showDz(); toast(`🧪 バトルコイン ＋${k}枚（今 ${st.coin}枚）`, 2); },
     set: k => { st.coin = Math.max(0, Math.min(COIN.max, Math.floor(+k || 0))); save(); showDz(); toast(`🧪 バトルコイン${st.coin}枚にしたよ`, 2); },
-    reset: () => { st.backs = []; st.faces = []; st.back = ''; st.face = {}; st.boards = []; st.board = ''; st.pkh = []; st.packs = 0; save(); boardImg(); showDz(); toast('🧪 解放と集めたカード・パックの記録を全部元に戻したよ', 2.4); },
+    reset: () => { st.backs = []; st.faces = []; st.back = ''; st.face = {}; st.boards = []; st.board = ''; st.pkh = []; st.packs = 0; st.pk2 = 0; save(); boardImg(); showDz(); toast('🧪 解放と集めたカード・パックの記録を全部元に戻したよ', 2.4); },
     
-    pk: g => { if (!PACK.ranges.some(t => t[0] === g) || g === 'n') return; pkForce = g; toast(`🧪 次のパックのくじは「${GROUP[g]}」`, 2.4); }
+    
+    pk: g => { const S = ['se', 'use', 'xus', 'god'].indexOf(g) >= 0 ? PACKS[2] : PACKS[1]; if (g === 'n' || !(g === 'god' || S.P.ranges.some(t => t[0] === g))) return; pkForce = g; toast(`🧪 次のパックのくじは「${S.G[g]}」${S.id === 2 ? '（五宝の覚醒）' : ''}`, 2.4); }
   };
 
   
@@ -3410,6 +3680,16 @@ ${SH_CSS}
     });
   }
   const WHO = () => (match && match.kind === 'cpu' ? (qRun ? QUEST[qRun.lv - 1].s : 'コンピュータ') : match && match.kind === 'net' ? '相手' : '友達');      
+  
+  
+  function ctAsk() {
+    const T = window.TengelCTix; if (!T || !(T.total() > 0)) return false;
+    const n5 = T.count(5), n2 = T.count(2), bt = (x, n) => `<button type="button" class="cbb ctb" data-cb="ctgo" data-x="${x}"${n > 0 ? '' : ' disabled'}><b>×${x}</b>を使う<small>残り${n}枚</small></button>`;
+    modal(`<h3 class="gold">バトルコイン増幅チケット</h3><div class="ctpic"><img src="tk_coin.webp" alt="バトルコイン増幅チケット"></div>`
+      + `<p>この対戦で勝つと、もらえるバトルコイン（連勝ボーナスも）が<b>×5</b>か<b>×2</b>になるよ。<br>負け・同点のときはチケットは減らないよ</p>`
+      + `<div class="rowb">${bt(5, n5)}${bt(2, n2)}</div><div class="col"><button type="button" class="cbb dk" data-cb="ctgo" data-x="0">使わないで対戦</button></div>`, 'cbct');
+    return true;
+  }
   function startMatch(m) {
     GEN += 1; match = m; V = null; queue = []; pumping = false; mode = { k: 'idle' }; busy = false; lock = false; ended = false; dealHold = false; fin = false; ends = []; gone = '';
     FL.clear();      
@@ -3565,7 +3845,7 @@ ${SH_CSS}
     }
     if (v.phase === 'six') return v.can.six ? `${SIX.head}${SIX.q}\n${SIX.bar}` : `${w}が6の効果を使うか選んでいるよ…`;      
     if (v.phase === 'eff') return `${w}が効果を使うか選んでいるよ…`;      
-    if (v.can.set && preList(v).length) { const p = preAsk(v) || preList(v)[0]; return (v.op.set ? `${w}はもうセットしたよ。カードを選んでね` : 'セットするカードを選んでね（カードをタップ）') + '\n' + preLine(p.c); }      
+    if (v.can.set && preList(v).length) { const p = preAsk(v) || preList(v)[0]; return (v.op.set ? `${w}はもうセットしたよ。カードを選んでね` : 'セットするカードを選んでね（カードをタップ）') + '\n' + preLine(p.c, preAsk(v) ? v : null); }      
     if (v.can.set && v.can.gem && v.can.gem.length) return (v.op.set ? `${w}はもうセットしたよ。カードを選んでね` : 'セットするカードを選んでね（カードをタップ）') + '\nセットの前なら決戦宝石を使えるよ（下のケース）';      
     if (v.can.set) return v.op.set ? `${w}はもうセットしたよ。セットするカードを選んでね` : 'セットするカードを選んでね（カードをタップ）';
     return `${w}が選んでいるよ…`;
@@ -3776,7 +4056,7 @@ ${SH_CSS}
     else if (mode.k === 'dropm') h = `<button type="button" class="cbb dk sm" data-cb="modex">戻る</button><button type="button" class="cbb sm" data-cb="mgo"${mode.sel.length === 2 ? '' : ' disabled'}>この2枚を捨てて引く</button>`;
     else if (mode.k === 'idle' && preList(v).length) {      
       const pa = preAsk(v), L = preList(v);
-      h = pa ? two(pa.no, pa.yes, preBtn(pa.c)) : L.length === 1 ? `<button type="button" class="cbb sm" data-cb="${L[0].yes}">${preBar(L[0].c)}</button>` : '<button type="button" class="cbb sm" data-cb="prere">セットの前の効果</button>';
+      h = pa ? (both7(v, pa) ? `<button type="button" class="cbb dk sm" data-cb="x7bno">使わない</button><button type="button" class="cbb sm" data-cb="x7yes">①逆転</button><button type="button" class="cbb sm" data-cb="p7yes">${tokIn('7') ? '②3枚引く' : '②3枚交換'}</button>` : two(pa.no, pa.yes, preBtn(pa.c))) : L.length === 1 ? `<button type="button" class="cbb sm" data-cb="${L[0].yes}">${preBar(L[0].c)}</button>` : '<button type="button" class="cbb sm" data-cb="prere">セットの前の効果</button>';
     }
     else if (v.pend && v.pend.mine && v.pend.type === 'k') h = two('kskip', 'kgo', `${kmN('k', v.pend.tok)}の効果を使う`);      
     else if (v.pend && v.pend.mine && v.pend.type === 'm') h = two('mskip', 'mpick', `${kmN('m', v.pend.tok)}の効果を使う`);
@@ -3816,6 +4096,11 @@ ${SH_CSS}
     if (mode.k === 'idle' && v.pend && v.pend.mine && v.pend.type === 'u5') return { id: `u${gameNo}.${v.turn}`, k: '5', head: '交換で5をセット！', q: '5の効果を使う？', text: EFFTXT[5], yes: 'u5yes', no: 'u5no' };      
     if (mode.k === 'idle' && v.pend && v.pend.mine && v.pend.type === 'rev' && v.my.set && v.op.set) { const k = v.my.set.k, tr = tokIn(k); return { id: `r${gameNo}.${v.turn}`, k: tr ? tokP(k) : k, head: '逆転のチャンス！', q: `${k}の効果を使う？`, text: tr ? `場の${k}と${nameOf(tokP(k))}（2頭分）で3枚ぶん。トークンを捨てると、${toName(v.op.set.k)}勝てるよ` : REVTXT(k, v.op.set.k), yes: 'revyes', no: 'revno' }; }      
     const pa = mode.k === 'idle' ? preAsk(v) : null;      
+    
+    
+    if (both7(v, pa)) return { id: 'xb' + preId(v), k: tokIn('7') ? 't7' : '7', head: X7.head, q: 'どちらの効果を使う？',
+      text: `①逆転：${X7.text.replace(/^セットの前に使えるよ（セットはいらない）。/, '')}${tokIn('7') ? '（7トークンは3頭分：捨てるのはトークン）' : ''}　②${tokIn('7') ? '7トークンで3枚引く' : '3枚交換'}：${effText('7')}`, ord: X7.ord,
+      alts: [{ cb: 'x7yes', t: '①逆転', d: '4枚見せて1枚捨てる' }, { cb: 'p7yes', t: tokIn('7') ? '②3枚引く' : '②3枚交換', d: tokIn('7') ? '7トークンを捨てる' : '3枚山札に戻す' }], no: 'x7bno' };
     if (pa && pa.c === 'x7r') return { id: 'x' + preId(v), k: tokIn('7') ? 't7' : '7', head: X7.head, q: X7.q, text: X7.text + (tokIn('7') ? '（7トークンは3頭分：捨てるのはトークン）' : ''), ord: X7.ord, yes: 'x7yes', no: 'x7no' };
     if (pa) { const q = pa.c === 'x7' ? '7' : '3'; return { id: pa.c + preId(v), k: effKey(q), head: `${q}が3枚${tokIn(q) ? 'ぶん' : ''}！`, q: effQ(q), text: 'セットの前に使えるよ。' + effText(q), yes: pa.yes, no: pa.no }; }      
     return null;
@@ -3827,7 +4112,8 @@ ${SH_CSS}
   const preAsk = v => PRE.find(p => v.can[p.c] && preOff[p.c] !== preId(v)) || null;     
   const preBtn = c => (c === 'x7r' ? X7.btn : c === 'x7' ? effBtn('7') : effBtn('3'));      
   const preBar = c => (c === 'x7r' ? X7.bar : c === 'x7' ? (tokIn('7') ? '7トークンで3枚引く' : '7を3枚交換') : '3を3枚見せて交換');      
-  const preLine = c => (c === 'x7r' ? '7が4枚！セットの前なら逆転を使えるよ' : c === 'x7' ? (tokIn('7') ? '7トークン！セットの前なら山札から3枚引けるよ' : '7が3枚！セットの前なら交換を使えるよ') : `3が3枚${tokIn('3') ? 'ぶん' : ''}！セットの前なら交換を使えるよ`);
+  const both7 = (v, p) => !!p && p.c === 'x7r' && !!v.can.x7 && preOff.x7 !== preId(v);      
+  const preLine = (c, v) => (c === 'x7r' && v && both7(v, PRE[0]) ? `7が4枚！セットの前なら逆転か${tokIn('7') ? '3枚引く' : '3枚交換'}を使えるよ` : c === 'x7r' ? '7が4枚！セットの前なら逆転を使えるよ' : c === 'x7' ? (tokIn('7') ? '7トークン！セットの前なら山札から3枚引けるよ' : '7が3枚！セットの前なら交換を使えるよ') : `3が3枚${tokIn('3') ? 'ぶん' : ''}！セットの前なら交換を使えるよ`);
   const askOn = () => !!modEl && modEl.classList.contains('cbask');
   function askSync() {                                 
     const A = askInfo();
@@ -3835,7 +4121,8 @@ ${SH_CSS}
     if (askOn() && modEl.dataset.ask === A.id) return true;
     if (modOn() && !askOn()) return false;
     modal(`<h3 class="gold">${esc(A.head)}</h3><div class="big"><img src="${pic(A.k, true)}" alt="${esc(nameOf(A.k))}"></div><p class="askq"><b>${esc(A.q)}</b>${esc(A.text)}${A.ord ? `<span class="nw">（${esc(A.ord)}）</span>` : ''}</p>`
-      + `<div class="rowb"><button type="button" class="cbb dk lg" data-cb="${A.no}">使わない</button><button type="button" class="cbb lg" data-cb="${A.yes}">使う</button></div>`
+      + (A.alts ? `<div class="rowb x7b">${A.alts.map(x => `<button type="button" class="cbb lg" data-cb="${x.cb}">${esc(x.t)}<small>${esc(x.d)}</small></button>`).join('')}</div><div class="col"><button type="button" class="cbb dk" data-cb="${A.no}">使わない</button></div>`
+        : `<div class="rowb"><button type="button" class="cbb dk lg" data-cb="${A.no}">使わない</button><button type="button" class="cbb lg" data-cb="${A.yes}">使う</button></div>`)
       + '<button type="button" class="cbb dk sm" data-cb="askpeek">手札とボードを見る</button>', 'cbask');
     modEl.dataset.ask = A.id; askAt = performance.now();
     return true;
@@ -3944,18 +4231,22 @@ ${SH_CSS}
     if (a === 'useok') { if (useSkip) useSkip(); return; }      
     if (/^(effyes|effno|sixyes|sixno|kgo|kskip|mpick|mskip|revyes|revno|u5yes|u5no|x7yes|x7no|p7yes|p7no|p3yes|p3no)$/.test(a) && b.closest('.cbask') && performance.now() - askAt < (typeof CBApp._guard === 'number' ? CBApp._guard : ASK_GUARD)) return;      
     if (a === 'close') return close();
-    if (a === 'cpu') { se('tap'); return startMatch(CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, CBApp._opt || undefined)); }
+    if (a === 'cpu') { se('tap'); if (ctAsk()) return; return startMatch(CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, CBApp._opt || undefined)); }
+    if (a === 'ctgo') { se('tap', 0.6); closeMod(); const x = +b.dataset.x; const m = CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, CBApp._opt || undefined); m.mult = (x === 5 || x === 2) && window.TengelCTix && window.TengelCTix.count(x) > 0 ? x : 0; startMatch(m); if (m.mult) say(`増幅チケット ×${m.mult}！勝つとバトルコインが${m.mult}倍だよ`); return; }      
     if (a === 'host' || a === 'join') { se('tap'); return showRoom(a); }
     if (a === 'dz') { se('tap'); return showDz('p'); }      
     if (a === 'dzx') return showMenu();
-    if (a === 'dztab') { se('tap', 0.6); return showDz(['p', 'b', 'd'].indexOf(b.dataset.t) >= 0 ? b.dataset.t : 'f'); }
+    if (a === 'dztab') { se('tap', 0.6); if (b.dataset.s === '1' && st.pks !== 1) { st.pks = 1; save(); } return showDz(['p', 'b', 'd'].indexOf(b.dataset.t) >= 0 ? b.dataset.t : 'f'); }      
     if (a === 'pkask') return pkAsk();      
     if (a === 'pkgo') { if (performance.now() - dzAt < (typeof CBApp._guard === 'number' ? CBApp._guard : DZ_GUARD)) return; b.disabled = true; return pkGo(b.dataset.rq || ''); }
     if (a === 'pkodds') { se('tap', 0.6); return pkOdds(); }
     if (a === 'pkrip') return pkRip();
     if (a === 'pkflip') return pkTap(+b.dataset.i);
     if (a === 'pklast') return pkLast();
-    if (a === 'pkmore') return pkAsk();
+    if (a === 'pkmore') { if (pk && pk.S) st.pks = pk.S.id; return pkAsk(); }      
+    if (a === 'pkall') return godAll();
+    if (a === 'pkgo2') { st.pks = b.dataset.s === '2' ? 2 : 1; save(); se('tap', 0.6); return showDz('p'); }      
+    if (a === 'pkset') { const v = b.dataset.s === '2' ? 2 : 1; if (st.pks !== v) { st.pks = v; save(); } se('tap', 0.6); return showDz('p'); }      
     if (a === 'pkhis') { const h = st.pkh.find(x => x.id === b.dataset.id); if (h) { se('tap', 0.6); pkShow(h, !h.v); } return; }
     if (a === 'pkx') { if (pk && pk.h) pkSeen(pk.h); pk = null; se('tap', 0.6); return showDz('p'); }
     if (a === 'bdi') { se('tap', 0.6); return bdItem(b.dataset.id || ''); }      
@@ -4032,6 +4323,7 @@ ${SH_CSS}
     
     if (a === 'x7yes') { if (!v.can.x7r || mode.k !== 'idle') return; se('tap', 0.6); return send({ t: 'x7r' }); }
     if (a === 'x7no') { if (!v.can.x7r) return; se('tap', 0.6); preOff.x7r = preId(v); closeMod(); render(); return; }
+    if (a === 'x7bno') { if (!v.can.x7r && !v.can.x7) return; se('tap', 0.6); preOff.x7r = preId(v); preOff.x7 = preId(v); closeMod(); render(); return; }      
     
     if (a === 'p7yes') { if (!v.can.x7 || mode.k !== 'idle') return; se('tap', 0.6); return send({ t: 'x7' }); }
     if (a === 'p3yes') { if (!v.can.x3 || mode.k !== 'idle') return; se('tap', 0.6); return pickModal('x3'); }      
@@ -4369,6 +4661,7 @@ ${SH_CSS}
     
     
     
+    if (r.mult) h += `<div class="cbctn" role="status" aria-label="バトルコイン増幅チケット ×${r.mult} バトルコイン ${r.boost}枚"><img src="tk_coin_s.webp" alt=""><span>増幅チケット ×${r.mult}！</span>${COINI}<b>＋${r.boost}枚</b></div>`;      
     if (r.cb || r.tkGot) h += `<div class="cbsbn" role="status" aria-label="${r.streak}連勝ボーナス${r.cb ? ` バトルコイン ${r.cb}枚` : ''}${r.tkGot ? ` 調査隊切符 ${r.tkGot}枚` : ''}"><i aria-hidden="true">🔥</i><span>${r.streak}連勝ボーナス！</span>${r.cb ? `${COINI}<b>＋${r.cb}枚</b>` : ''}${r.tkGot ? `${TKI}<b>＋${r.tkGot}枚</b>` : ''}</div>`;
     
     if (r.pt) h += `<div class="cbptn" role="status" aria-label="コンピュータに${r.cps}連勝ポイント ${r.pt}P"><i aria-hidden="true">🎁</i><span>コンピュータに${r.cps}連勝！</span><b>＋${r.pt.toLocaleString('ja-JP')}P</b></div>`;
@@ -4378,7 +4671,7 @@ ${SH_CSS}
     else if (r.coin) h += `<div class="cbcl">${COINI}<b>バトルコイン ＋${r.coin}枚</b>${now}</div>`;      
     else if (r.ms.length) h += `<div class="cbcl">${COINI}バトルコイン${now}</div>`;      
     g.innerHTML = h;
-    if (g.querySelector('.cbmsn') || g.querySelector('.cbsbn') || g.querySelector('.cbptn')) se('magic', 0.7);
+    if (g.querySelector('.cbmsn') || g.querySelector('.cbsbn') || g.querySelector('.cbptn') || g.querySelector('.cbctn')) se('magic', 0.7);
     if (r.cpu && x.res !== 'lose' && r.cps > 0) { const g2 = $('.cbend .gift2'), nx = ptNext(r.cps); if (g2) g2.textContent = `🎁 コンピュータに${r.cps}連勝中・あと${nx[0]}勝で${nx[1].toLocaleString('ja-JP')}P`; }      
     
     const k = match && match.stake;
@@ -5012,7 +5305,7 @@ ${SH_CSS}
       ptFlush, ptCount,      
       get net() { return net ? Object.assign({}, net) : null; }, netRecover: a => netRecover(a), netReset: () => { netOk = null; },      
       netFin: f => netFin(f), netApply: (p, r) => netApply(p, r), netTold: (r, a, pre) => netTold(r, a, pre),      
-      setSet, speed: k => { SPEED = k; }, manual: on => { clk.manual = !!on; }, tick, get now() { return clk.now; }, start: m => startMatch(m), menu: () => { leave(false); showMenu(); }, settle, load, save, takeGift, modOn, pkDraw, pkPool, pkGroup, randInt, get pk() { return pk; }, dz: t => showDz(t), dzApi, msKey: () => monthKey(), msRoll, ms: tab => showMs(tab), pic
+      setSet, speed: k => { SPEED = k; }, manual: on => { clk.manual = !!on; }, tick, get now() { return clk.now; }, start: m => startMatch(m), menu: () => { leave(false); showMenu(); }, settle, load, save, takeGift, modOn, pkDraw, pkPool, pkGroup, pkP, randInt, get pk() { return pk; }, dz: t => showDz(t), dzApi, PACKS, godAll, pct, msKey: () => monthKey(), msRoll, ms: tab => showMs(tab), pic
     }
   };
 })();
