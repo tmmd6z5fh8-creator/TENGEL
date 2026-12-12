@@ -32,11 +32,11 @@ if 'code' in PARTS:
           and "gl.depthMask(false)" in horse and "gl.uniform2f(h.loc.tZ, 0, 0); gl.depthMask(true);" in horse
           and horse.index('drawProps(h, st, view);      // バケツ') < horse.index('drawInPan(h, st, view, lt, V, cx, cy);      // 第4.281版') < horse.index('gl.disable(gl.DEPTH_TEST);\n    if (gk > 0) drawEyeGlow'),
           'tc_horse.js：ちりとりの 中の 絵は 3D の 物の あと・深さを くらべて（書かない）描く・地面の ゴミの 深さは 0 の まま')
-    check("function flashMake(seed) {" in shoot and "function flashShot() {" in shoot and "function drawMuzzle(g, gi, sh, u) {" in shoot and "function drawImpacts(g, t) {" in shoot
-          and "const FLASH = { im: [], n: 3, w: 208, h: 144, ox: 16 };" in shoot and "S.fxShot = Object.assign({ t0: S.t, aim: S.aim.slice() }, flashShot());" in shoot
+    check("function flashMake(seed, lk) {" in shoot and "function flashShot() {" in shoot and "function drawMuzzle(g, gi, sh, u) {" in shoot and "function drawImpacts(g, t) {" in shoot
+          and "const FLASH = { im: [], bu: [], st: null, gw: null, sm: null, n: 3, w: 208, h: 144, ox: 16 };" in shoot and "S.fxShot = Object.assign({ t0: S.t, aim: S.aim.slice() }, flashShot());" in shoot
           and "銃口の 爆発（2コマ ほど）" not in shoot and "Math.abs(i - 4) === 1 ? 1.1 : 0.65" not in shoot and "S.sparks = S.sparks.filter(s => S.t - s.t0 < 0.3);" in shoot
-          and "if (gi && sh && sh.em && u < 0.7 && !calm()) drawMuzzle(g, gi, sh, u);" in shoot,
-          'tc_shoot.js：ほのおの 絵・火の粉・当たる 所の 火花（前の 平たい 三角 9本と 白い 丸は やめた）・動きを へらす 設定では 出さない')
+          and "if (gi && sh && sh.em && u < 0.1 && !calm()) drawMuzzle(g, gi, sh, u);" in shoot,
+          'tc_shoot.js：ほのおの 絵・火の粉・当たる 所の 火花（前の 平たい 三角 9本と 白い 丸は やめた）・動きを へらす 設定では 出さない（第4.282版：ほのお・火の粉・けむりは 3D へ → test_v282.py）')
     check(not re.search(r'\bonclick=', shoot + care + horse) and '(?<' not in shoot + care, 'インラインの onclick・正規表現の 後読み なし')
     for f in ('tc/tc_care.js', 'tc/tc_horse.js', 'tc/tc_shoot.js'):
         r = subprocess.run(['node', '--check', f], capture_output=True, text=True)
@@ -119,65 +119,7 @@ if 'pan' in PARTS:
 
 if 'shoot' in PARTS:
     print('■ ② 射的：銃口の 火花')
-    AS = os.path.join(W, 'ios', 'tc_assets')
-    if not os.path.exists(os.path.join(AS, 'tc_sh_bg.webp')):
-        print('※ 射的抽選の 絵（ios/tc_assets の tc_sh_*）が ないので しない')
-    else:
-        APPD = os.path.join(W, 'srv_v281s'); shutil.rmtree(APPD, ignore_errors=True)
-        subprocess.run(['python3', 'build_pwa.py', APPD], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, HIST='hist_280.json', DROP='', TARGET='app'))
-        JS = r"""
-const path = require('path'), fs = require('fs');
-let pw; try { pw = require('playwright'); } catch (e) { pw = require('/opt/npm-tools/node_modules/playwright'); }
-const W = process.argv[2], APP = process.argv[3], AS = path.join(W, 'ios', 'tc_assets');
-const src = fs.readFileSync(path.join(W, 'test_v280_shoot.js'), 'utf8'), PAGE = eval('`' + src.split('const PAGE = `')[1].split('`;\n')[0] + '`');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.json': 'application/json', '.js': 'text/javascript', '.m4a': 'audio/mp4' };
-(async () => {
-  const browser = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 640 }, deviceScaleFactor: 2 })).newPage();
-  const errs = []; page.on('pageerror', e => errs.push(e.message));
-  await page.route('https://t.local/**', async route => {
-    const n = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
-    if (n === '' || n === 'index.html') return route.fulfill({ status: 200, body: PAGE, headers: { 'content-type': TYPES['.html'] } });
-    for (const d of [APP, AS]) { const p = path.join(d, n); if (fs.existsSync(p)) return route.fulfill({ status: 200, body: fs.readFileSync(p), headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } }); }
-    return route.fulfill({ status: 404, body: '' });
-  });
-  await page.goto('https://t.local/');
-  const out = { loaded: await page.evaluate(() => go(false)) };
-  await page.evaluate(() => { TCShoot._t.manual = true; let s = 5; TCShoot._t.rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; });
-  const tick = n => page.evaluate(n => { for (let i = 0; i < n; i++) TCShoot._t.tick(1 / 60); return true; }, n);
-  // 前の 画面（cvF）の 明るい オレンジ・黄色の 点の 数（火花）と 白く 熱い 点
-  const hot = () => page.evaluate(() => { const c = document.querySelector('#st canvas.tcshf'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let o = 0, w = 0;
-    for (let i = 0; i < d.length; i += 16) { const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3]; if (a > 60 && r > 200 && g > 90 && b < 150 && r - b > 90) o++; if (a > 120 && r > 245 && g > 235 && b > 200) w++; } return [o, w]; });
-  await tick(30); await page.evaluate(() => TCShoot.tap('start')); await tick(90);
-  out.base = await hot();
-  out.fired = await page.evaluate(() => { TCShoot.aim(420, 640); return TCShoot.tap('fire'); });
-  await tick(1); out.f1 = await hot(); await page.screenshot({ path: path.join(W, 'srv_v281s', 'flash1.png') });
-  await tick(4); out.f5 = await hot();
-  out.em = await page.evaluate(() => { const S = TCShoot.state, sh = S.fxShot; return sh ? { em: sh.em.length, fv: sh.fv, sparks: S.sparks.length, st: S.sparks.every(s => s.st && s.st.length === 4) } : null; });
-  await tick(50); out.f55 = await hot();
-  // 動きを へらす 設定：ほのお・火の粉は 出さない
-  await page.evaluate(() => { window.TengelFx = Object.assign(window.TengelFx || {}, { calm: () => true }); });
-  await tick(30); out.calm0 = await hot(); await page.evaluate(() => { TCShoot.aim(560, 600); TCShoot.tap('fire'); }); await tick(1); out.calm1 = await hot();
-  out.errs = errs.slice(0, 3);
-  console.log(JSON.stringify(out));
-  await browser.close();
-})();
-"""
-        jsp = os.path.join(W, 'srv_v281s', 'flash_test.js'); open(jsp, 'w', encoding='utf8').write(JS)
-        r = subprocess.run(['node', jsp, W, APPD], capture_output=True, text=True, timeout=600)
-        try:
-            out = __import__('json').loads(r.stdout.strip().splitlines()[-1])
-        except Exception:
-            out = None; print(r.stdout[-500:], r.stderr[-500:])
-        check(bool(out) and out['loaded'] is True and out['fired'] is True, f'絵が 読めて 撃てる（{out and {k: out[k] for k in ("loaded", "fired")}}）')
-        if out:
-            o0, o1, o5, o55 = out['base'][0], out['f1'][0], out['f5'][0], out['f55'][0]
-            check(o1 > o0 + 400 and out['f1'][1] > 20, f'撃った 1コマ目：銃口に オレンジ・黄色の ほのお と 白く 熱い 芯（オレンジ {o0} → {o1}・白 {out["f1"][1]}）')
-            check(out['em'] and out['em']['em'] == 41 and out['em']['sparks'] == 7 and out['em']['st'], f'火の粉 41こ・当たる 所 7つぶ（はじける すじ 4本ずつ）を 撃った ときに 決める（{out["em"]}）')
-            check(o5 < o1 * 0.5, f'5コマ目には ほのおは 消えて 火の粉 だけ（{o1} → {o5}）')
-            check(o55 <= o0 + 30, f'約0.9秒で ぜんぶ 消える（{o55}）')
-            check(out['calm1'][0] <= out['calm0'][0] + 30, f'動きを へらす 設定：ほのお・火の粉は 出さない（{out["calm0"][0]} → {out["calm1"][0]}）')
-            check(not out['errs'], f'エラー なし {out["errs"]}')
+    print('※ 第4.282版で ほのお・火の粉・けむりを 3D（鉄砲と 深さを くらべる）に うつした：動く テストは test_v282.py の shoot')
 
 print()
 print('結果：', 'OK' if not fails else f'NG {len(fails)}')
