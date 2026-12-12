@@ -26,7 +26,7 @@ print('■ ① カードバトル：光沢の 作り（cb_app.js）')
 blk = ca[ca.index('  const shW = '):ca.index('  // 光の 入れ物を 置く・はずす')]
 check('const SHI = ' not in ca and 'SH_BASE' not in ca and 'cbshr' not in ca and 'cbshs' not in ca and ':has(> :is(' not in ca,
       '前の 版の 光（:has() で 絵の 上に 背景を 動かす：cbshr・cbshs）は のこって いない')
-check("\n${SH_CSS}\n`;\n  let ov = null, built = false" in ca and '    shWatch(ov);      // 第4.279版' in ca and 'new MutationObserver(' in ca and "attributeFilter: ['src']" in ca,
+check("\n${SH_CSS}${SH2_CSS}\n`;\n  let ov = null, built = false" in ca and '    shWatch(ov);      // 第4.279版' in ca and 'new MutationObserver(' in ca and "attributeFilter: ['src']" in ca,
       '光の 入れ物（i.cbsh）は MutationObserver が 自動で 置く・はずす（絵の ファイルの 名前が かわった ときも）')
 check("const SH_AT = '.cbc,.cbdis .pl,.cbmod .big,.cbuse .cd:not(.two),.cbflip .in,.pkc .in,.dzt';" in ca and "const SH_STILL = ['.dzt', '.cbdl'];" in ca,
       '置く 所：手札・場・効果の 窓・捨て札（.cbc）・捨て札の 山・大きく 見る・効果の 札・めくる とき・カードパック・デザインカスタム／止める 所：デザインカスタムと 捨て札の 一覧')
@@ -100,7 +100,7 @@ try:
               and hs.get('7', [0, ''])[1] == '',
               '手札：レア（神様馬・5）＝虹の すじ（cbshb-r）＋ 光沢（cbshp-r）・超レア（幻の馬・1）＝すじ ＋ 光沢 ＋ ふちの 金（cbshg）・ノーマル（7）は なし・入れ物は 絵の すぐ 後・タップは 下へ とおす')
         ks = pg.evaluate(KEYS)
-        check(sorted(ks) == ['cbshb-r', 'cbshb-sr', 'cbshg', 'cbshp-r', 'cbshp-sr'] and all(set(v) <= {'transform', 'opacity'} for v in ks.values()),
+        check({'cbshb-r', 'cbshb-sr', 'cbshg', 'cbshp-r', 'cbshp-sr'} <= set(ks) and all(re.fullmatch(r'cbsh(b-(r|sr|se0|use[01]|xus[012]|god0)|p-(r|sr|se|use|xus|god)|g)', k) for k in ks) and all(set(v) <= {'transform', 'opacity'} for v in ks.values()),      # 第4.280版：五宝の覚醒の レア度の 光も
               f'光の 動きは 位置（transform）と こさ（opacity）だけ（GPU が 動かす：カードの 描き直しは しない）（{ks}）')
         tm = pg.evaluate("""() => { const a = document.getAnimations().filter(x => /^cbsh/.test(x.animationName)); const by = n => a.filter(x => x.animationName === n).map(x => x.effect.getTiming().duration);
           const c = document.querySelector('#cbOv .cbhand .cbc[data-ck="m"]'), s = c.querySelector('.cbsh');

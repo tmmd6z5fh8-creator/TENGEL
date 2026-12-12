@@ -23,6 +23,7 @@ import boards  # noqa: E402
 import build_fx as BF  # noqa: E402
 from themes20 import THEMES as T20  # noqa: E402
 import pack as PK  # noqa: E402
+import ultra as UL  # noqa: E402　第4.280版：ウルトラパック（壁紙 6つ）
 from contrast import rgba_of, stops, over, solid_of, _lum3, cr3, de3, hex3, ink_on, deepen  # noqa: E402
 
 # 第4.147版（まさちゃん 2026/11/10 22:12「壁紙 ホワイトデー・バレンタインデー・ハロウィン・正月・クリスマス・雪・紅葉・桜・海 これら全部消して！ミッションも減った分調整して！」・「七夕も消して！」）：
@@ -33,7 +34,7 @@ from contrast import rgba_of, stops, over, solid_of, _lum3, cr3, de3, hex3, ink_
 REMOVED = ('sakura', 'sea', 'autumn', 'snow', 'newyear', 'xmas', 'halloween', 'valentine', 'whiteday', 'tanabata', 'neon')
 THEMES_ALL = [t for t in boards.THEMES_ALL if t['id'] not in REMOVED]
 BY_ID = {t['id']: t for t in THEMES_ALL}
-assert not (set(REMOVED) & set(PK.ORDER)) and len(THEMES_ALL) == 30, (len(THEMES_ALL), set(REMOVED) & set(PK.ORDER))
+assert not (set(REMOVED) & set(PK.ORDER)) and len(THEMES_ALL) == 36, (len(THEMES_ALL), set(REMOVED) & set(PK.ORDER))      # 第4.280版：30 ＋ ウルトラパックの 6
 
 # ---------------------------------------------------------------- 9.1：名前・値段・組・帯
 NEW_NAMES = dict(gold='ぷりけつのお馬', pixel='ドット', kids='毛糸のお馬とロボット', cute='かわいいお馬さん', marble='大理石の馬', lucky='招き馬')
@@ -57,12 +58,16 @@ assert max(BAND.values()) < len(PAID), BAND             # マスター帯は ポ
 # 第4.221版（まさちゃん 2026/11/25 12:11「壁紙のところ、無課金のポイントでGETできる組は、定番じゃなくてポイント壁紙カスタムにして、項目ごとに分けずに並べて！
 #   例えば、季節・行事とかの項目ごとに分けるのを無くして！」）：前の 定番・季節・行事・競馬・和・アート・レトロ・ポップ の 5つの 組を 1つ「ポイント壁紙カスタム」に（並びは 前の まま：
 #   いつもの（初めから）→ ポイントで 解放する 16枚）。壁紙パック（買い切り）と 帯（ミッション）は 今までどおり 別の 組
-GROUPS = [('壁紙パック', list(PK.IDS)),
+# 第4.280版（まさちゃん 2026/12/12）：ウルトラパック（4,400円の 買い切り）の 壁紙 6つは いちばん 上の 組（買った 人だけ ポイント・チケットで 解放できる：kisekae.js）
+GROUPS = [(UL.CAT_NAME, list(UL.IDS)),
+          ('壁紙パック', list(PK.IDS)),
           ('ポイント壁紙カスタム', ['default', 'ranch', 'cute', 'kids', 'gold', 'sunset', 'fireworks', 'night', 'news', 'silks', 'lucky', 'ink', 'marble', 'pixel', 'chalk', 'carousel', 'stars']),
           ('帯', ['silver', 'golden', 'tengel'])]
 ORDER = [i for _, ids in GROUPS for i in ids]
 assert sorted(ORDER) == sorted(BY_ID), set(ORDER) ^ set(BY_ID)
-assert sorted(GROUPS[1][1][1:]) == PAID, set(GROUPS[1][1][1:]) ^ set(PAID)      # ポイント壁紙カスタム＝いつもの＋ポイントで 解放する 16枚
+_PTG = dict(GROUPS)['ポイント壁紙カスタム']
+assert sorted(_PTG[1:]) == PAID, set(_PTG[1:]) ^ set(PAID)      # ポイント壁紙カスタム＝いつもの＋ポイントで 解放する 16枚
+assert not (set(UL.IDS) & set(PRICE)), '※ ウルトラパックの 壁紙は ポイントの 16枚（PAID）に 入れない（値段は UL.PRICE）'
 OLD_DESC = dict(default='紺と金', ranch='黄緑・芝と馬', cute='ピンク・リボン', kids='ぬいぐるみ', gold='金ピカ・ゴージャス')
 T20_BY = {t['id']: t for t in T20}
 BLOBS20 = json.load(open(os.path.join(K, 'blobs20.json')))
@@ -88,7 +93,8 @@ def push_art():
     global _PUSH_ART
     if _PUSH_ART is None:
         import push_art as _pa
-        _PUSH_ART = _pa.files()
+        _PUSH_ART = dict(_pa.files())
+        _PUSH_ART.update(UL.push_art())      # 第4.280版：ウルトラパックの PUSH の 絵（ios/ultra_assets/ultra.json：ultra/ultra_art.py）
     return _PUSH_ART
 
 
@@ -417,6 +423,12 @@ html[data-ks] .tgov .msb>.row>.btn.ghost{color:var(--ks-pageInk);border-color:va
 #ksBnr img{max-width:none}
 #ksBnr .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #ksBnr.pause *{animation-play-state:paused!important}
+/* 第4.280版：ウルトラパックの 動く 壁紙（WebGL のキャンバス：kisekae.js の glSlot）。止まった 絵の 上に、読めたら うすく 出す */
+#ksBnr .ksgl{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .4s ease-out;pointer-events:none}
+#ksBnr .ksgl.on{opacity:1}
+#ksBnr .ksgl canvas,#setKisekae .kst .kslv .ksgl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#setKisekae .kst .kslv .ksgl{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .3s ease-out;pointer-events:none}
+#setKisekae .kst .kslv .ksgl.on{opacity:1}
 /* 選ぶ画面（設定 › 着せ替え） */
 /* 字：太さは 700 まで（800 だと テーマの 本文の 字に 800 が なく、見出し用の 900 の 字（見出しの 字だけ しぼった もの）が 選ばれて、ない 字が 端末の 字に なる＝字体が まざる）。大きさも そろえる（第4.85版） */
 #setKisekae .ksg{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:13.5px;font-weight:700}
@@ -490,6 +502,8 @@ def theme_list():
                 thumb = asset_name(THUMB_DEFAULT)
             elif tid in PK.IDS:
                 thumb = asset_name(PK.still_id(tid)) if PK.still_id(tid) else ''
+            elif tid in UL.IDS:
+                thumb = UL.thumb(tid)                           # 第4.280版：ウルトラパック（kg_<id>_thumb.webp：ultra/ultra_art.py）
             else:
                 thumb = asset_name(BLOBS20[tid])
             row = dict(id=tid, name=name, desc=desc, group=gname, price=PRICE.get(tid, 0), band=BAND.get(tid, 0), dark=is_dark(t), thumb=thumb,
@@ -498,6 +512,8 @@ def theme_list():
                 row['bnr'] = asset_name(DEFAULT_WALL); row['balt'] = DEFAULT_WALL_ALT      # 第4.176版：いつもの の 上の絵（動かない 1まい。ほかの テーマの 上の絵は ks_<id>.json の bnr）
             if tid in PK.IDS:
                 row['pack'] = PK.ORDER.index(tid) + 1          # 壁紙パックの 解放の 順（1〜10：読み込み 5レースごと）
+            if tid in UL.IDS:
+                row['ultra'] = 1; row['price'] = UL.PRICE[tid]; row['gl'] = 1      # 第4.280版：ウルトラパックを 買うと 出る（値段は まさちゃんの 指定）・上の絵は WebGL
             pa = push_art().get(tid)
             if pa:
                 row['pa'] = dict(f=pa['f'], w=pa['w'], h=pa['h'])      # 第4.148版：PUSHボタンの 絵（ファイル名・画面で 出す 大きさ：CSS の px）
@@ -656,6 +672,8 @@ def payload(tid, G):
         html, css = G.theme_banner(th['banner'])
         css, html = scoped(css, '#ksBnr', 'kb', html)
         out['bnr'] = dict(html=replace_blobs(html), css=replace_blobs(css))
+        if tid in UL.IDS:
+            out['bnr']['gl'] = tid                               # 第4.280版：動く 壁紙（kisekae.js が ksgl_<id>.js を 読んで 止まった 絵の 上に 重ねる）
     if th and th.get('push'):
         pc = th['push']
         f_push, f_pressed, f_burst = _push_fns(G)[pc]
@@ -710,7 +728,8 @@ def write_payloads(out, G=None):
 def bundle():
     css = COMMON_CSS + '\n'.join(theme_css(BY_ID[tid]) for tid in ORDER) + '\n' + fontface_css()
     return dict(themes=theme_list(), css=css, band=dict(BAND), paid=PAID, v=1,
-                pack=dict(ids=list(PK.IDS), order=list(PK.ORDER), product=PK.PRODUCT, every=PK.EVERY, name=PK.CAT_NAME))
+                pack=dict(ids=list(PK.IDS), order=list(PK.ORDER), product=PK.PRODUCT, every=PK.EVERY, name=PK.CAT_NAME),
+                ultra=dict(ids=list(UL.IDS), product=UL.PRODUCT, name=UL.CAT_NAME, aspect=list(UL.ASPECT)))
 
 
 def bundle_js():

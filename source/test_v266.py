@@ -107,7 +107,7 @@ AUTO = """({ ms, leave }) => { window.__autoDone = false; window.__endedAt = 0; 
   while (Date.now() - t0 < ms && !T.ended && T.match) {
     if (T.idle && T.view) {
       const v = T.view, s = v.pend && v.pend.mine ? v.pend.type : v.can.six ? 'six' : v.can.eff ? 'eff' : v.can.set ? ((v.can.x7r || v.can.x7 || v.can.x3) && T.ask ? 'x7' : 'set') : 'wait';
-      if (s === 'x7') { if (click('#cbOv .cbask [data-cb=x7no]') || click('#cbOv .cbask [data-cb=p7no]') || click('#cbOv .cbask [data-cb=p3no]')) n++; }
+      if (s === 'x7') { if (click('#cbOv .cbask [data-cb=x7no]') || click('#cbOv .cbask [data-cb=x7bno]') || click('#cbOv .cbask [data-cb=p7no]') || click('#cbOv .cbask [data-cb=p3no]')) n++; }
       else if (s === 'k' || s === 'm') { if (click('#cbOv [data-cb=' + s + 'skip]')) n++; }
       else if (s === 'rev') { if (click('#cbOv [data-cb=revyes]')) n++; }
       else if (s === 'u5') { if (click('#cbOv [data-cb=u5no]')) n++; }

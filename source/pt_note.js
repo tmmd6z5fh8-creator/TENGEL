@@ -31,7 +31,7 @@
 //   ・窓は いちばん 上（z-index 96：トレーニングセンター〈#tcOv 90〉・作戦会議〈#planHost 90〉の 上）。✕・「閉じる」・Esc で 閉じる
 //   ・第4.249版：まとめてデータ（表）の 作り方（'bulk'：設定の「📝 まとめてデータを作成」の 横の「!」と 表の 上の「!」〈pwa_ui.js〉）。絵は なし・字 だけ
 //   ・第4.251版：単勝5連勝の 使い方（'w5'：単勝5連勝の 見出しの 横の「!」〈src.html の #w5Help〉）。絵は help/img/hp_w5*.webp
-//   window.TengelHelp = { open(kind, from), close, isOpen, kind }   kind＝'judge'｜'plan'｜'drop'｜'bulk'｜'w5'
+//   window.TengelHelp = { open(kind, from), close, isOpen, kind }   kind＝'judge'｜'plan'｜'drop'｜'shoot'（第4.280版）｜'bulk'｜'w5'
 (function () {
   'use strict';
   const D = document, $ = (s, r) => (r || D).querySelector(s);
@@ -457,6 +457,25 @@
         + moment
         + `<figure class="hpend"><img src="tc_gk_end2.webp" alt=""${imgOk}><figcaption class="hpcap"><span class="hpbig pngold">40,000P獲得！</span><span>天国の動画のあとにもらえるよ</span></figcaption></figure>`);
   }
+  // 第4.280版：射的抽選の 遊び方（ウルトラパック：トレーニングセンターの 入口カードを ⇄ で 射的抽選に・射的の 画面の「！遊び方」）。当たりの 色は お世話チャレンジと 同じ
+  function hShoot() {
+    const tk = (window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000;
+    const rows = DC.filter(d => d.c > 0).map(d => {
+      const rb = d.rgb === 'rb', st = rb ? '' : ` style="--c:${d.rgb}"`, v = d.c === 6 ? `壁紙チケットか${yen(tk)}P` : d.v;
+      return `<div class="hpc${d.c === 7 ? ' hpgk' : ''}" data-c="${d.c}"><span class="hpu${rb ? ' hprb' : ''}"${st} aria-hidden="true"><img src="tc_sh_uma${d.c}.webp" alt=""${drop}></span>`
+        + `<span class="hpct"><b>${d.n}</b><span>${[d.k, v].filter(Boolean).join('：')}</span>${d.x ? `<em>${d.x}</em>` : ''}</span></div>`;
+    }).join('');
+    return '<p class="pney">射的抽選の遊び方</p>'
+      + '<h2 class="pngold">お皿を撃って、当たりをねらえ！</h2>'
+      + '<p class="pnlead">お世話のあとのPUSHの画面の左下、入口カードを「⇄ 入れ替え」で射的抽選にすると遊べるよ（ウルトラパック）。確率はお世話チャレンジと同じだよ。</p>'
+      + sec('遊び方', '<h3>お皿1枚でお世話トークン1こ</h3>'
+        + ol(['画面を<b>ドラッグ</b>して、ねらいの丸を動かそう',
+          '「<b>タップで撃つ</b>」で発射！ 空をとぶお皿に当たると、お世話トークン1こで抽選するよ（はずしてもトークンはへらないよ）',
+          '当たっていると、上の「<b>保留当選</b>」の丸に馬バレが色つきでつくよ（5つまで）',
+          '保留が5つたまるか、トークンがなくなったら「<b>保留結果を見る</b>」で順番に受け取ろう！（「やめる」で途中でも見られるよ）'])
+        + '<p class="pnmu" style="margin:0">※ 2本の指で、ねらいながら撃つこともできるよ。</p>')
+      + sec('色と当たり', '<h3>馬バレの色で当たりがわかる</h3><p>お世話チャレンジと同じ色と当たりだよ。</p>' + `<div class="hpcl">${rows}</div>`);
+  }
   // 第4.249版：まとめてデータ（表）の 作り方（設定の「📝 まとめてデータを作成」の 横の「!」・表の 上の「!」）。絵は なし（字 だけ）
   function hBulk() {
     const G = window.TengelBulkGrid || {}, R = G.ROWS || 10, P = G.MAXP || 20;
@@ -518,7 +537,7 @@
         + ol(['結果を決めた記録を開いて「<b>思い出のレースに記録する</b>」', '記録タブの「<b>思い出のレース</b>」から思い出ボードが見られるよ', '「<b>🏆 フィギュアにする</b>」で思い出フィギュアも作れるよ'])
         + pic('hp_w5mem.webp', '決めた記録から思い出へ', ''));
   }
-  const HELP = { judge: ['判定の使い方', hJudge], plan: ['作戦会議の使い方', hPlan], drop: ['お世話チャレンジの遊び方', hDrop], bulk: ['まとめてデータの作り方', hBulk], w5: ['単勝5連勝の使い方', hW5] };
+  const HELP = { judge: ['判定の使い方', hJudge], plan: ['作戦会議の使い方', hPlan], drop: ['お世話チャレンジの遊び方', hDrop], shoot: ['射的抽選の遊び方', hShoot], bulk: ['まとめてデータの作り方', hBulk], w5: ['単勝5連勝の使い方', hW5] };
   let hov = null, hkind = '', hprev = null;
   function hKey(e) { if (e.key === 'Escape') { e.stopPropagation(); hClose(); } }
   function css() {

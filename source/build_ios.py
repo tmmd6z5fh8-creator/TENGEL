@@ -91,6 +91,8 @@ if os.path.exists(os.path.join(web, 'cm', 'poster.jpg')):
 for f in sorted(os.listdir(web)):
     if f.startswith('ks_') and (f.endswith('.json') or f.endswith('.svg')):
         files[f] = f   # 着せ替え（第4弾）：テーマごとの壁紙・PUSH・ボード（ks_<id>.json）と 定番4の止まった絵
+    if f.startswith('ksgl_') and f.endswith('.js'):
+        files[f] = f   # 第4.280版：ウルトラパックの 動く 壁紙（WebGL：kisekae/ultra/gl/ → build_pwa.py）
 names = [n.lower() for n in files]
 assert len(names) == len(set(names)), '同じ名前のファイルがあるよ'
 assert not any(n.endswith('.png') for n in names), 'PNGは入れない（Xcodeが変換してしまうことがある）'
@@ -207,12 +209,38 @@ if ks_have != len(ks_ids):
 # PUSHボタンの 絵（第4.148版：まさちゃんの 絵 31まい＝テーマ 1つに 1まい・いつもの も）：ios/push_assets/（PUSH_ASSETS=<フォルダ>）の pb_<id>.webp（kisekae/push_art.py が 作る）。
 # リポジトリには 入れない ので、ない ときは 入れずに 作る（CI は この 形：今までの コードの PUSH の まま）。もとの 絵（src/*.png）と 台帳（pb.json）は 入れない
 import push_art as _pa
+import ultra as _ul
 pb_art = _ks.push_art()
 for _tid, _e in sorted(pb_art.items()):
     assert _e['f'].lower() not in names and _e['f'] not in files and _e['f'].endswith('.webp'), _e['f']
-    shutil.copy(os.path.join(_pa.ROOT, _e['f']), os.path.join(res, _e['f'])); files[_e['f']] = _e['f']
+    shutil.copy(os.path.join(_ul.ASSETS if _tid in _ul.IDS else _pa.ROOT, _e['f']), os.path.join(res, _e['f'])); files[_e['f']] = _e['f']      # 第4.280版：ウルトラパックの PUSH の 絵は ios/ultra_assets/
 if not pb_art:
     print('※ PUSHボタンの 絵が ない（', _pa.ROOT, '）。python3 kisekae/push_art.py で 作るよ（CIではなしのまま＝今までの PUSH）')
+# 第4.280版：ウルトラパックの 動く 壁紙の 絵と 形・止まった 絵・小さな 絵・ボードの 絵（ios/ultra_assets/ の kg_*：kisekae/ultra/collect_assets.py・ultra_art.py）。
+#   リポジトリには 入れない ので、ない ときは 入れずに 作る（CI は この 形：上の絵は 出ない・ボードは 絵なし）
+ul_have = 0
+for _f in _ul.files():
+    if _f in files:
+        continue
+    assert _f.lower() not in names and not _f.endswith('.png'), _f
+    shutil.copy(os.path.join(_ul.ASSETS, _f), os.path.join(res, _f)); files[_f] = _f; ul_have += 1
+if not _ul.files():
+    print('※ ウルトラパックの 壁紙の 絵が ない（', _ul.ASSETS, '）。python3 kisekae/ultra/collect_assets.py・ultra_art.py で 作るよ（CIではなしのまま）')
+# 第4.280版：新弾パック「五宝の覚醒」の 絵（ios/ultra_assets/cb2/：kisekae/ultra/cb2_assets.py が まさちゃんの デモの 絵を 写す）。
+#   cb_app.js の NAMES2 と 名前が ちがう・台帳と 中身が ちがう ときは 止める。ない ときは 入れずに 作る（CI は この 形：カードの 絵は 出ない）
+sys.path.insert(0, os.path.join(W, 'kisekae', 'ultra'))
+import cb2_assets as _cb2
+_e = _cb2.check_js(open(os.path.join(W, 'cb', 'cb_app.js'), encoding='utf8').read())
+if _e:
+    sys.exit('※ ' + _e)
+if _cb2.stale():
+    sys.exit('※ 五宝の覚醒の 絵が 台帳と ちがう：' + _cb2.stale() + '\n   python3 kisekae/ultra/cb2_assets.py で 入れ直してね')
+cb2_have = _cb2.files()
+for _f in cb2_have:
+    assert _f.lower() not in names and _f not in files, _f
+    shutil.copy(os.path.join(_cb2.CB2, _f), os.path.join(res, _f)); files[_f] = _f
+if len(cb2_have) != len(_cb2.names()):
+    print('※ 五宝の覚醒の 絵が', len(_cb2.names()) - len(cb2_have), 'こ ない（', _cb2.CB2, '）。python3 kisekae/ultra/cb2_assets.py で 入れるよ（CIではなしのまま）')
 
 # アイコン（1024×1024・透明なし）
 icon = Image.open(os.path.join(W, 'icons', 'icon_master_en.png'))

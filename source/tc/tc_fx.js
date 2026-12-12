@@ -566,19 +566,30 @@ const TCFX = (() => {
     label('タップ', 0, 4, 88, '#fff6e2', '#3a1a08', 17);
     g.restore();
   }
-  let TBACK = null;
-  function ticketArt(im, x, y, s, rot, sx, a) {
+  const TBACKS = new Map();      // 第4.280版：うらの 絵は 絵ごとに（チケット・バトルコイン増幅チケット）
+  // 第4.280版：バトルコイン増幅チケットの しるし（右下に 赤い まるの はんこ「×5」「×2」）
+  function coinStamp(x, w, h) {
+    const r = h * 0.36, cx = w / 2 - r * 0.62, cy = h / 2 - r * 0.42;
+    g.save(); g.translate(cx, cy); g.rotate(-0.18);
+    g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = x === 5 ? '#c8102e' : '#1f6fd1'; g.fill();
+    g.lineWidth = r * 0.12; g.strokeStyle = '#ffe08a'; g.stroke();
+    g.beginPath(); g.arc(0, 0, r * 0.8, 0, TAU); g.lineWidth = r * 0.05; g.strokeStyle = 'rgba(255,236,170,0.85)'; g.stroke();
+    g.restore();
+    label('×' + x, cx, cy + r * 0.05, r * 1.05, '#fff6d8', '#5a0f0f', r * 0.16);
+  }
+  function ticketArt(im, x, y, s, rot, sx, a, coin) {
     if (a <= 0 || s <= 0.01 || !im) return;
     const w = 430, h = w * im.naturalHeight / im.naturalWidth;
     g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(rot); g.scale(s * Math.abs(sx), s);
-    if (sx >= 0) { g.save(); g.shadowColor = 'rgba(40,20,0,0.35)'; g.shadowBlur = 12 * TKK * s * PX; g.shadowOffsetX = 10 * TKK * s * PX; g.shadowOffsetY = 16 * TKK * s * PX; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }
+    if (sx >= 0) { g.save(); g.shadowColor = 'rgba(40,20,0,0.35)'; g.shadowBlur = 12 * TKK * s * PX; g.shadowOffsetX = 10 * TKK * s * PX; g.shadowOffsetY = 16 * TKK * s * PX; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); if (coin) coinStamp(coin, w, h); }
     else {
-      if (!TBACK) { TBACK = document.createElement('canvas'); TBACK.width = im.naturalWidth; TBACK.height = im.naturalHeight; const q = TBACK.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(214,150,40,0.92)'; q.fillRect(0, 0, TBACK.width, TBACK.height); }
+      let TBACK = TBACKS.get(im);
+      if (!TBACK) { TBACK = document.createElement('canvas'); TBACKS.set(im, TBACK); TBACK.width = im.naturalWidth; TBACK.height = im.naturalHeight; const q = TBACK.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(214,150,40,0.92)'; q.fillRect(0, 0, TBACK.width, TBACK.height); }
       g.drawImage(TBACK, -w / 2, -h / 2, w, h);
     }
     g.restore();
   }
-  function getTag(n, v) {
+  function getTag(n, v, coin) {
     if (v <= 0) return;
     const s = backOut(v / 0.3), rot = -0.05 * Math.exp(-v * 6) * Math.cos(v * 18);
     g.save(); g.globalAlpha *= sm(v / 0.12); g.translate(IW / 2, 1110); g.rotate(rot); g.scale(s, s);
@@ -588,8 +599,8 @@ const TCFX = (() => {
     poly([[-w / 2, 0], [w / 2, 0], [w / 2, h / 2], [-w / 2, h / 2]], '#f7e6bf');
     poly([[w / 2 - c, -h / 2], [w / 2, -h / 2 + c], [w / 2 - c, -h / 2 + c]], '#e2c78e');
     g.strokeStyle = 'rgba(160,110,50,0.3)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke();
-    label(`チケット ×${n}`, 0, -40, 84, '#f3b631', '#5b3412', 16);
-    label('GET！', 0, 56, 70, '#fffaf0', '#5b3412', 14);
+    if (coin) { label('バトルコイン増幅チケット', 0, -40, 58, '#f3b631', '#5b3412', 13); label(`×${coin} GET！`, 0, 56, 74, '#fffaf0', '#5b3412', 14); }      // 第4.280版
+    else { label(`チケット ×${n}`, 0, -40, 84, '#f3b631', '#5b3412', 16); label('GET！', 0, 56, 70, '#fffaf0', '#5b3412', 14); }
     g.restore();
   }
   function sparkle(x, y, r, a) {
@@ -604,8 +615,10 @@ const TCFX = (() => {
     //   幕は、扉が 着いて はずみ おわったら 外す（扉の 絵が 舞台 ぜんぶを かくして いる ので 見た目は かわらない）
     let pc = null;
     if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0); }
-    const [closed, open_, tk] = await Promise.all([img('tk_door_closed.webp'), img('tk_door_open.webp'), img('tk_ticket.webp')]);
-    const n = Math.max(1, Math.min(3, o.n | 0)), pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
+    // 第4.280版：o.coin（5 か 2）＝バトルコイン増幅チケット（中の 絵は まさちゃんの チケットの 絵 tk_coin.webp・1枚・右下に ×5／×2 の はんこ）
+    const coin = +o.coin === 5 || +o.coin === 2 ? +o.coin : 0;
+    const [closed, open_, tk] = await Promise.all([img('tk_door_closed.webp'), img('tk_door_open.webp'), img(coin ? 'tk_coin.webp' : 'tk_ticket.webp')]);
+    const n = coin ? 1 : Math.max(1, Math.min(3, o.n | 0)), pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
     const T = { tap: null, get0: null };
     if (pc) await until(pc.t0 + pc.dark * 1000);
     const F0 = pc ? 0.03 : FALL0, LD = F0 + FALL, TS = LD + 0.7;      // 扉が 落ちはじめる・着く・「タップ」が 出る（秒）
@@ -643,10 +656,10 @@ const TCFX = (() => {
           pos.forEach(([dx, rot, dy, sc], i) => {
             const v = gu - i * 0.28; if (v < 0) return;
             const e = easeOut(v / 0.75), x = IW / 2 + dx * e, y = 760 - 60 * e + dy * e, s = (0.15 + 0.85 * backOut(v / 0.75)) * sc, sx = Math.cos(Math.max(0, 1 - v / 0.75) * Math.PI * 2);
-            ticketArt(tk, x, y + 6 * Math.sin((v - 0.75) * 2.2), s, rot * e, sx, sm(v / 0.15));
+            ticketArt(tk, x, y + 6 * Math.sin((v - 0.75) * 2.2), s, rot * e, sx, sm(v / 0.15), coin);
             for (let j = 0; j < 4; j++) { const w2 = v - 0.75 - j * 0.45; if (w2 > 0 && w2 < 0.9) sparkle(x + (hash(i * 7 + j) - 0.5) * 300 * sc, y + (hash(i * 3 + j + 1) - 0.5) * 170 * sc, 22 * Math.sin(Math.PI * w2 / 0.9), 0.9); }
           });
-          getTag(n, gu - 0.75 - 0.28 * (pos.length - 1));
+          getTag(n, gu - 0.75 - 0.28 * (pos.length - 1), coin);
           g.restore();
         }
       }
@@ -1063,7 +1076,7 @@ const TCFX = (() => {
     return val;
   }
   let GKS = null;
-  function preload(th) { rtLoad(th || 'normal'); ['tk_door_closed.webp', 'tk_door_open.webp', 'tk_ticket.webp', TELOP.src].forEach(img); }
+  function preload(th) { rtLoad(th || 'normal'); ['tk_door_closed.webp', 'tk_door_open.webp', 'tk_ticket.webp', 'tk_coin.webp', TELOP.src].forEach(img); }
   return { roulette, ticket, zone, zoneFrame, puchun, preload, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
 })();
 window.TCFX = TCFX;

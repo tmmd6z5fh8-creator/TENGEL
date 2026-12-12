@@ -161,7 +161,7 @@ const TCDrop = (() => {
   function roundMax() { return Math.max(0, Math.min(API.stock(), API.left())); }      // この 回の はじめに 落とせる 数（トークンと 抽選の のこりの 少ない 方：いつもの 馬は 抽選の 上限 なし）
   const canMore = () => S.holds.length < BALLS && API.stock() >= 1 && API.left() >= 1;      // 第4.233版：まだ 落とせる＝保留が 5つ たまって いない・トークンが ある・抽選の のこりが ある
   function newRound() {
-    S.max = roundMax(); S.n = 0; S.holds = []; S.ball = null; S.old = []; S.next = S.max > 0 ? { t0: S.t } : null; S.lcd = null; S.unlockT = null; S.endT = null; S.none = null; S.sum = 0; S.tk = 0; S.roundT = S.t;
+    S.max = roundMax(); S.n = 0; S.holds = []; S.ball = null; S.old = []; S.next = S.max > 0 ? { t0: S.t } : null; S.lcd = null; S.unlockT = null; S.endT = null; S.none = null; S.sum = 0; S.tk = 0; S.ct = 0; S.roundT = S.t;
     S.phase = S.max > 0 ? 'ready' : 'end';
     if (S.phase === 'end') endChoice();
   }
@@ -252,7 +252,7 @@ const TCDrop = (() => {
         S.hold = true; S.holdT = S.t;                  // いつもの 演出（ルーレット・ポイント特化ゾーン・チケット）の 間は 台を かくす（フィールドの 上に いつもの 見え方で 出る）
         let v = 0; try { v = await API.show(z); } catch (e) { /* なし */ }
         if (!live()) return;
-        S.hold = false; S.holdT = S.t; S.sum += +v || 0; if (z.k === 'tk') S.tk += z.n || 1;
+        S.hold = false; S.holdT = S.t; S.sum += +v || 0; if (z.k === 'tk') S.tk += z.n || 1; if (z.k === 'ct') S.ct += 1;
         await wait(0.45);
       }
       if (!live()) return;
@@ -788,7 +788,7 @@ const TCDrop = (() => {
       g.strokeStyle = '#e0a21f'; g.lineWidth = 5; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(-w / 2 + 14, -h / 2 + 14); g.lineTo(w / 2 - k - 8, -h / 2 + 14); g.lineTo(w / 2 - 14, -h / 2 + k + 8); g.lineTo(w / 2 - 14, h / 2 - 14); g.lineTo(-w / 2 + 14, h / 2 - 14); g.closePath(); g.stroke(); g.lineWidth = 0.8; g.lineJoin = 'round';      // 金の わく（折った 角を よける）
       label('お世話チャレンジ', 0, -h / 2 + 70, 40, '#7a4520');
       label('今回の当たり', 0, -h / 2 + 136, 30, '#9a7a55');
-      const got = [S.sum > 0 ? `＋${Number(S.sum).toLocaleString('ja-JP')}P` : '', S.tk > 0 ? `チケット ${S.tk}枚` : ''].filter(Boolean);
+      const got = [S.sum > 0 ? `＋${Number(S.sum).toLocaleString('ja-JP')}P` : '', S.tk > 0 ? `チケット ${S.tk}枚` : '', S.ct > 0 ? `コイン増幅チケット ${S.ct}枚` : ''].filter(Boolean);
       if (got.length) label(got.join('・'), 0, -h / 2 + 208, got.length > 1 ? 58 : 76, '#c2362b', '#fff8ec', 8);
       else label('なし… またチャレンジしてね', 0, -h / 2 + 204, 40, '#8a7a66');
       label(`お世話トークン残り ${API.stock()}個`, 0, -h / 2 + 290, 32, '#3f7f3a');

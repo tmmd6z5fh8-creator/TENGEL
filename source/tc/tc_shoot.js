@@ -1,0 +1,610 @@
+// トレーニングセンターの「射的抽選」（第4.280版：ウルトラパック・まさちゃん 2026/12/12「4400円のウルトラパックとして課金式でアプリに入れて！ 入れる内容は、射的抽選、新弾パック、壁紙。」）
+//   見本（非公開の 射的抽選 デモ：まさちゃんの 12/08〜12/09 の 指定）を トレーニングセンターの 中で 動く 形に した もの。
+//   ・入口：お世話の あとの PUSH の 左下の 入口カード（お世話チャレンジ）と 2枚の 束（⇄ で 入れ替え：tc_care.js）。ウルトラパックを 買った 人 だけ
+//   ・舞台（1052×1657：トレーニングセンターと 同じ 形）：空を とぶ お皿（3枚 ずつ）を、画面を ドラッグして ねらい、「タップで撃つ」で 撃つ（2本の 指で 同時に できる）。
+//     手前に 3D の 鉄砲（まさちゃんの 3D：tc_sh_gun.json と 色・法線・金属の 絵）が ねらいの 方を 向いて、撃つと 反動で はねる
+//   ・抽選：お皿 1枚に 当たる ＝ お世話トークン 1個 ＝ お世話チャレンジ（玉落とし）と 同じ くじ（tc_app.js の api.drop：いまの 馬の 表・高確ゾーン・幻の馬／神様馬の 上限も 同じ）
+//     撃つ だけ（はずれ）では トークンは へらない。当たると 先に 音 → 0.1秒 あとに 保留の 丸に 馬バレの 絵（音の ピに 合わせて つく）。激馬熱馬は 保留の 丸の 中で プチュン
+//   ・保留が 5つ たまる か、トークン（抽選の のこり）が なくなったら おわり →「保留結果を見る」→ 1つ ずつ 開ける（ポイントは 札・ルーレット／特化ゾーン／チケット／
+//     激馬熱馬は いつもの 演出〈api.show〉）→ 今回の 当たりの 一覧 →「続けてやる」（トークンが あれば）／「終わり」
+//   ・途中で 閉じても なくならない・2回 もらえない：当たった 瞬間に api.drop が 保存（st.sh.holds）・わたす たびに 消す（tc_app.js）。前に 閉じた ときの 保留は 次に 開いた ときに「保留結果を見る」から
+//   TCShoot.load()・ready()・open(stage, api, opt) → Promise<{ used, aborted }>・close()・isOpen()・covers()
+//     api：stock()・left()・drop()→{ ok, z, c }・show(z)→Promise<ポイント>・se(名前, 大きさ)・holds()・quiet(on)・help（なくても よい）
+const TCShoot = (() => {
+  const W = 1052, H = 1657, TAU = Math.PI * 2;
+  const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
+  const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function' ? window.TC_ASSET(p) : p);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const backOut = x => { x = clamp(x, 0, 1); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const easeOut = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+  // ---------- 舞台と 数（見本と 同じ） ----------
+  const HOLD = { x: 196, y: 176, w: 660, img: [1000, 263], circles: [[145.2, 162.8], [323.1, 161.5], [500.5, 164.3], [677.2, 164.3], [855.1, 164.3]], r: 64.5 };
+  const AIM_BOX = [40, 400, W - 40, 1120];            // 狙いの 動く 所（空）
+  const SPREAD = 96;                                   // 散弾の 広がり（狙いの 円）
+  const PLATE_R = 74;                                  // お皿の 大きさ（半分）
+  const MAX_HOLD = 5, COOL = 0.36;
+  const FIRE = { x: 166, y: 1390, w: 640, h: 230 };    // 「タップで撃つ」
+  const NAME = ['はずれ', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'];
+  // 馬バレの 拍（お世話チャレンジと 同じ：ピの 数・長い 拍）
+  const TONE = [
+    { pip: 1, long: 1 }, { pip: 2, long: 1 }, { pip: 3, long: 1 }, { pip: 4, long: 1 }, { pip: 5, long: 1 }, { pip: 7, long: 1 }, { pip: 8, long: 2 }, { pip: 8, long: 2 }];
+  const BEAT = 0.1, LONG_GAP = 0.3, BEAT_ON = 0.06, LEAD = 0.1;
+  const PC_LINE = 0.243, PC_DARK = 1.67, PC_DIM = 0.043;       // 激馬熱馬の プチュン（お世話チャレンジと 同じ）
+  function beats(tn) { const out = [], n = tn.pip, L = tn.long; for (let i = 0; i < n - L; i++) out.push(i * BEAT); let t = (n - L) * BEAT; for (let i = 0; i < L; i++) { out.push(t); t += LONG_GAP; } return out; }
+  const calm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (e) { return false; } };
+
+  // ---------- 読みこみ ----------
+  let IM = null, MESH = null, loading = null;
+  function img(src) { return new Promise(ok => { const i = new Image(); i.decoding = 'async'; i.onload = () => { if (i.decode) i.decode().then(() => ok(i), () => ok(i)); else ok(i); }; i.onerror = () => ok(null); i.src = AP(src); }); }
+  function load() {
+    if (loading) return loading;
+    loading = (async () => {
+      const names = ['bg', 'hold', 'plate', 'btn', 'gun_c', 'gun_n', 'gun_m'].concat([1, 2, 3, 4, 5, 6, 7].map(c => 'uma' + c));
+      let mesh = null;
+      const [ims] = await Promise.all([Promise.all(names.map(n => img('tc_sh_' + n + '.webp'))),
+        fetch(AP('tc_sh_gun.json')).then(r => (r.ok ? r.json() : null)).then(d => { mesh = d; }).catch(() => { mesh = null; })]);
+      if (ims.slice(0, 4).some(i => !i)) return false;   // 背景・保留・お皿・ボタンが ないと 遊べない（鉄砲・馬バレの 絵は なくても 動く）
+      IM = {}; names.forEach((n, i) => { IM[n] = ims[i]; });
+      MESH = mesh && mesh.meta && mesh.bin ? mesh : null;
+      return true;
+    })();
+    loading.then(ok => { if (!ok) loading = null; });
+    return loading;
+  }
+  const ready = () => !!IM;
+
+  // ---------- 3D の 鉄砲（WebGL：見本と 同じ） ----------
+  const GUN = { gl: null, ok: false };
+  const FOV = 55 * Math.PI / 180, GS = 0.56, B0 = [0.24, -0.40, -0.40], KX = 0.18, BUTT = [0.95, -0.05, 0], BORE_Y = 0.13, FAR = 25;
+  const v3 = { add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    nrm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
+  const mat3v = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+  function aimDir(ax, ay) { const x = ax / W * 2 - 1, y = 1 - ay / H * 2, t = Math.tan(FOV / 2); return v3.nrm([x * t * W / H, y * t, -1]); }
+  function pose(ax, ay, kick) {                        // 肩（台じり）を 中心に 銃身を 狙いへ 向ける ＋ 反動（上へ はねて うしろへ）
+    const nx = ax / W * 2 - 1, B = v3.add(B0, [-KX * Math.max(0, nx), 0, 0]);
+    const T0 = v3.mul(aimDir(ax, ay), FAR), f = v3.nrm(v3.sub(T0, v3.add(B, [0, (BORE_Y - BUTT[1]) * GS, 0])));
+    let u = [0, 1, 0]; u = v3.nrm(v3.sub(u, v3.mul(f, v3.dot(u, f)))); const r = v3.cross(f, u);
+    let R = [-f[0], -f[1], -f[2], u[0], u[1], u[2], -r[0], -r[1], -r[2]];
+    let t = v3.sub(B, v3.mul(mat3v(R, BUTT), GS));
+    if (kick > 0) {
+      const ph = 8 * Math.PI / 180 * kick, c = Math.cos(ph), s = Math.sin(ph), a = r;
+      const Q = [c + a[0] * a[0] * (1 - c), a[1] * a[0] * (1 - c) + a[2] * s, a[2] * a[0] * (1 - c) - a[1] * s,
+        a[0] * a[1] * (1 - c) - a[2] * s, c + a[1] * a[1] * (1 - c), a[2] * a[1] * (1 - c) + a[0] * s,
+        a[0] * a[2] * (1 - c) + a[1] * s, a[1] * a[2] * (1 - c) - a[0] * s, c + a[2] * a[2] * (1 - c)];
+      const col = i => mat3v(Q, [R[i * 3], R[i * 3 + 1], R[i * 3 + 2]]);
+      R = [...col(0), ...col(1), ...col(2)];
+      t = v3.sub(v3.add(mat3v(Q, v3.sub(t, B)), B), v3.mul(f, 0.07 * kick));
+    }
+    return { R, t };
+  }
+  const world = (P, p) => v3.add(v3.mul(mat3v(P.R, p), GS), P.t);
+  function project(w) { const t = Math.tan(FOV / 2), asp = W / H; return [(w[0] / -w[2] / (t * asp) + 1) / 2 * W, (1 - w[1] / -w[2] / t) / 2 * H]; }
+  const GVS = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uVP;uniform mat4 uM;uniform vec3 uQo,uQs;varying vec2 vU;varying vec3 vW;'
+    + 'void main(){vec4 w=uM*vec4(uQo+aP*uQs,1.0);vW=w.xyz;vU=aU;gl_Position=uVP*w;}';
+  const GFS = 'precision highp float;varying vec2 vU;varying vec3 vW;uniform sampler2D uC,uNm,uMr;uniform mat3 uR;'
+    + 'uniform vec3 uL0,uC0,uL1,uC1,uL2,uC2,uEnvLo,uEnvHi,uAmbLo,uAmbHi,uFp;uniform float uTone,uFk;'
+    + 'vec3 toLin(vec3 c){return pow(c,vec3(2.2));}'
+    + 'vec3 lit(vec3 L,vec3 C,vec3 n,vec3 V,vec3 dif,vec3 F0,float sh){float nl=max(dot(n,L),0.0);vec3 H=normalize(L+V);float nh=max(dot(n,H),0.0);vec3 F=F0+(1.0-F0)*pow(1.0-max(dot(H,V),0.0),5.0);return C*(dif*nl/3.14159+F*pow(nh,sh)*(sh+8.0)/25.1327*nl);}'
+    + 'void main(){vec3 base=toLin(texture2D(uC,vU).rgb);vec3 n=normalize(uR*(texture2D(uNm,vU).xyz*2.0-1.0));'
+    + 'vec3 mr=texture2D(uMr,vU).rgb;float rough=clamp(mr.g,0.08,1.0),metal=clamp(mr.b,0.0,1.0);'
+    + 'vec3 V=normalize(-vW);vec3 dif=base*(1.0-metal);vec3 F0=mix(vec3(0.04),base,metal);float sh=2.0/(rough*rough*rough*rough+0.002)-2.0;'
+    + 'vec3 col=lit(uL0,uC0,n,V,dif,F0,sh)+lit(uL1,uC1,n,V,dif,F0,sh)+lit(uL2,uC2,n,V,dif,F0,sh);'
+    + 'vec3 Lf=uFp-vW;float df=length(Lf);col+=lit(Lf/df,vec3(4.0,2.4,0.9)*uFk/(1.0+df*df*6.0),n,V,dif,F0,sh);'
+    + 'vec3 Rv=reflect(-V,n);float up=Rv.y*0.5+0.5;vec3 env=mix(uEnvLo,uEnvHi,smoothstep(0.3,0.95,up));'
+    + 'vec3 Fe=F0+(1.0-F0)*pow(1.0-max(dot(n,V),0.0),5.0)*(1.0-rough);vec3 amb=mix(uAmbLo,uAmbHi,n.y*0.5+0.5);'
+    + 'col+=dif*amb+Fe*env*mix(0.3,1.0,metal)*(1.0-rough*0.6);col=col/(1.0+col*uTone);gl_FragColor=vec4(pow(col,vec3(1.0/2.2)),1.0);}';
+  function gunInit() {
+    GUN.ok = false;
+    const D = MESH; if (!D || !IM.gun_c || !IM.gun_n || !IM.gun_m || !cvG) return;
+    const gl = cvG.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); if (!gl) return;
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, GVS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GFS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    const bin = Uint8Array.from(atob(D.bin), ch => ch.charCodeAt(0)).buffer, L = D.meta.layout;
+    const buf = (type, data) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
+    const U = {}; ['uVP', 'uM', 'uQo', 'uQs', 'uC', 'uNm', 'uMr', 'uR', 'uL0', 'uC0', 'uL1', 'uC1', 'uL2', 'uC2', 'uEnvLo', 'uEnvHi', 'uAmbLo', 'uAmbHi', 'uTone', 'uFp', 'uFk'].forEach(n => { U[n] = gl.getUniformLocation(pr, n); });
+    const tex = im => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
+    Object.assign(GUN, { gl, pr, U, A: { aP: gl.getAttribLocation(pr, 'aP'), aU: gl.getAttribLocation(pr, 'aU') },
+      pos: buf(gl.ARRAY_BUFFER, new Uint16Array(bin, L.pos[0], D.meta.v * 3)), uv: buf(gl.ARRAY_BUFFER, new Uint16Array(bin, L.uv[0], D.meta.v * 2)),
+      idx: buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(bin, L.idx[0], D.meta.i)), n: D.meta.i, meta: D.meta,
+      tc: tex(IM.gun_c), tn: tex(IM.gun_n), tm: tex(IM.gun_m), ok: true });
+  }
+  function gunFree() {                                 // 閉じた とき：GPU の メモリを すぐ 返す
+    const G = GUN; GUN.ok = false;
+    try { if (G.gl) { const x = G.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch (e) { /* なし */ }
+    G.gl = null;
+  }
+  function gunDraw(ax, ay, kick, fk) {
+    const G = GUN; if (!G.ok || !G.gl || G.gl.isContextLost()) return null;
+    const gl = G.gl, P = pose(ax, ay, kick), m = G.meta, s = m.norm_s, o = m.norm_off;
+    gl.viewport(0, 0, cvG.width, cvG.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(G.pr);
+    const t = 1 / Math.tan(FOV / 2), asp = W / H, n = 0.05, f = 50;
+    gl.uniformMatrix4fv(G.U.uVP, false, new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]));
+    const R = P.R, k = GS / s;
+    const ot = v3.add(mat3v(R, v3.mul(o, GS)), P.t);
+    gl.uniformMatrix4fv(G.U.uM, false, new Float32Array([R[0] * k, R[1] * k, R[2] * k, 0, R[3] * k, R[4] * k, R[5] * k, 0, R[6] * k, R[7] * k, R[8] * k, 0, ot[0], ot[1], ot[2], 1]));
+    gl.uniformMatrix3fv(G.U.uR, false, new Float32Array(R));
+    gl.uniform3fv(G.U.uQo, m.qo); gl.uniform3fv(G.U.uQs, m.qs);
+    gl.uniform3fv(G.U.uL0, v3.nrm([0.35, 0.85, 0.45])); gl.uniform3fv(G.U.uC0, [2.5, 2.3, 2.0]);
+    gl.uniform3fv(G.U.uL1, v3.nrm([-0.6, 0.25, 0.7])); gl.uniform3fv(G.U.uC1, [0.55, 0.62, 0.8]);
+    gl.uniform3fv(G.U.uL2, v3.nrm([-0.3, 0.6, -0.9])); gl.uniform3fv(G.U.uC2, [1.0, 0.85, 0.6]);
+    gl.uniform3fv(G.U.uEnvLo, [0.22, 0.2, 0.16]); gl.uniform3fv(G.U.uEnvHi, [0.85, 0.9, 1.0]); gl.uniform3fv(G.U.uAmbLo, [0.16, 0.13, 0.1]); gl.uniform3fv(G.U.uAmbHi, [0.5, 0.56, 0.68]);
+    gl.uniform1f(G.U.uTone, 0.3);
+    const muz = world(P, [-1.02, BORE_Y, 0]); gl.uniform3fv(G.U.uFp, muz); gl.uniform1f(G.U.uFk, fk);
+    [[G.tc, 'uC'], [G.tn, 'uNm'], [G.tm, 'uMr']].forEach(([tx, nm], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(G.U[nm], i); });
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.pos); gl.enableVertexAttribArray(G.A.aP); gl.vertexAttribPointer(G.A.aP, 3, gl.UNSIGNED_SHORT, true, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.uv); gl.enableVertexAttribArray(G.A.aU); gl.vertexAttribPointer(G.A.aU, 2, gl.UNSIGNED_SHORT, true, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.idx); gl.drawElements(gl.TRIANGLES, G.n, gl.UNSIGNED_SHORT, 0);
+    const rec = world(P, [0.15, BORE_Y, 0]);
+    return { muz: project(muz), rec: project(rec) };
+  }
+
+  // ---------- 状態 ----------
+  let S = null, API = null, stageEl = null, cvB = null, cvG = null, cvF = null, gB = null, gF = null, K = 1, raf = 0, lastNow = 0, done = null;
+  const T = { log: [], manual: false, speed: 1, rnd: Math.random };      // テスト・見本 用（T.rnd：お皿の とび方の 乱数）
+  const rnd = () => T.rnd();
+  const later = (dt, fn) => { S.sched.push({ t: S.t + dt, fn }); };
+  const wait = dt => new Promise(ok => later(dt, ok));
+  const se = (name, gain) => { T.log.push(name); if (T.log.length > 200) T.log.splice(0, 100); try { if (API && API.se) API.se(name, gain); } catch (e) { /* なし */ } };
+  const canMore = () => !!S && S.holds.length < MAX_HOLD && API.stock() >= 1 && API.left() >= 1;
+  function newRound() {
+    Object.assign(S, { phase: 'play', rUsed: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], waveT: 0.5, aim: [526, 760], gunAim: [526, 760], shotT: -9, cool: 0, ended: false, endT: null,
+      lockT: null, sum: 0, tk: 0, ct: 0, pop: null, cue: null, roundT: S.t, fxShot: null });
+    if (!canMore()) { S.ended = true; S.endT = S.t; later(0.6, toWait); }
+  }
+  function launchWave() {
+    const left = rnd() < 0.5, n = 3; let t0 = 0;
+    for (let i = 0; i < n; i++) {
+      t0 += i ? 0.22 + rnd() * 0.35 : 0;
+      const y0 = 820 + rnd() * 330, peak = 430 + rnd() * 300, g = 520, vy = -Math.sqrt(2 * g * Math.max(60, y0 - peak));
+      const tf = (-vy + Math.sqrt(vy * vy + 2 * g * (y0 - 300 > 0 ? 200 : 100))) / g;
+      const dist = W * (0.75 + rnd() * 0.45), vx = (left ? 1 : -1) * dist / Math.max(2.3, Math.min(3.6, tf * 0.95));
+      const sc = 0.82 + rnd() * 0.3, m = PLATE_R * sc * 1.2;
+      S.plates.push({ x: left ? -m : W + m, y: y0, vx, vy, g, sc, spin: (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 0.7), ph: rnd(), wait: t0, alive: true, in: false, tilt: (rnd() - 0.5) * 0.25 });
+    }
+  }
+  const locked = () => !!S && S.lockT != null && S.t < S.lockT;      // 激馬熱馬の プチュンの 間は 撃てない
+  const canFire = () => !!S && S.phase === 'play' && !S.ended && S.cool <= 0 && !locked() && !S.hold;
+  function fire() {
+    if (!canFire()) return false;
+    S.cool = COOL; S.shotT = S.t; S.press.fire = S.t; se('sh_shot', 0.9);
+    S.fxShot = { t0: S.t, aim: S.aim.slice() };
+    for (let i = 0; i < 7; i++) { const a = rnd() * TAU, rr = Math.sqrt(rnd()) * SPREAD * 0.85; S.sparks.push({ x: S.aim[0] + Math.cos(a) * rr, y: S.aim[1] + Math.sin(a) * rr, t0: S.t }); }
+    const hits = S.plates.filter(p => p.alive && p.wait <= 0 && Math.hypot(p.x - S.aim[0], p.y - S.aim[1]) < SPREAD + PLATE_R * p.sc * 0.35)
+      .sort((a, b) => Math.hypot(a.x - S.aim[0], a.y - S.aim[1]) - Math.hypot(b.x - S.aim[0], b.y - S.aim[1]));
+    hits.forEach((p, i) => { p.alive = false; later(0.03 + i * 0.12, () => hitPlate(p)); });
+    return true;
+  }
+  function hitPlate(p) {
+    breakPlate(p);
+    if (!S || S.ended || !canMore()) return;
+    let r = null; try { r = API.drop(); } catch (e) { r = null; }
+    if (!r || !r.ok) { finishShots(); return; }
+    S.used += 1; S.rUsed = (S.rUsed || 0) + 1;
+    if (r.z && r.c) win(r.z, r.c);
+    if (!canMore()) finishShots();
+  }
+  function breakPlate(p) {
+    se('sh_break', 0.8);
+    const f = Math.floor(p.ph * 24) % 24, N = 8, base = rnd() * TAU;
+    for (let i = 0; i < N; i++) {
+      const a0 = base + i * TAU / N, a1 = a0 + TAU / N, mid = (a0 + a1) / 2, sp = 260 + rnd() * 260;
+      S.shards.push({ x: p.x, y: p.y, vx: Math.cos(mid) * sp + p.vx * 0.3, vy: Math.sin(mid) * sp - 160 + p.vy * 0.2, a0, a1, rot: 0, vr: (rnd() - 0.5) * 12, f, sc: p.sc, t0: S.t, jag: [0.85 + rnd() * 0.25, 0.8 + rnd() * 0.3] });
+    }
+    for (let i = 0; i < 16; i++) { const a = rnd() * TAU, sp = 140 + rnd() * 380; S.fx.push({ k: 'dust', x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, t0: S.t, life: 0.45 + rnd() * 0.3, r: 4 + rnd() * 7 }); }
+    S.fx.push({ k: 'puff', x: p.x, y: p.y, t0: S.t, life: 0.5 });
+  }
+  function quiet(on) { if (!API || !API.quiet) return; if (on && !S.quiet) { S.quiet = true; try { API.quiet(true); } catch (e) { /* なし */ } } else if (!on && S.quiet) { S.quiet = false; try { API.quiet(false); } catch (e) { /* なし */ } } }
+  function win(z, c) {                                 // 当たり：先に 音 → 0.1秒 あとに 保留の 丸の 馬バレ（お皿の 所には 出さない：まさちゃん 12/08 22:30）
+    const slot = S.holds.length, h = { z, c, slot, t0: null, pc: null, state: 'in' };
+    S.holds.push(h);
+    if (c === 7) {                                     // 激馬熱馬：保留の 丸の 中で プチュン → 丸は 真っ暗（音が 切れる まで）→ 虹と 同じ 音で 激馬熱馬の 絵
+      quiet(true); se('gk_pchun3'); h.pc = S.t; S.lockT = S.t + PC_DARK + LEAD;
+      later(PC_DARK, () => { se('dp_umb6'); later(LEAD, () => { h.t0 = S.t; quiet(false); }); });
+    } else {
+      se('dp_umb' + Math.min(c, 6));
+      later(LEAD, () => { h.t0 = S.t; });
+    }
+  }
+  function finishShots() {                             // 撃ち おわり（保留 5つ・トークンなし・「やめる」）→ 少し まって「保留結果を見る」
+    if (S.ended) return; S.ended = true; S.endT = S.t;
+    later(S.holds.some(h => h.c === 7) ? 3.6 : 2.0, toWait);
+  }
+  function toWait() {
+    if (!S) return;
+    if (!S.holds.length) { S.phase = 'end'; S.endT = S.t; S.more = canMoreNew(); se('dp_open'); return; }
+    S.phase = 'wait'; S.unlockT = S.t; se('dp_open');
+  }
+  const canMoreNew = () => API.stock() >= 1 && API.left() >= 1;
+  function pressSee() {
+    if (!S || S.phase !== 'wait' || S.t < S.unlockT + 0.3) return false;
+    S.phase = 'res'; S.press.see = S.t; se('button');
+    runSee(S.gen).catch(() => { });
+    return true;
+  }
+  async function runSee(gen) {                         // 保留を 1つ ずつ 開ける（お世話チャレンジと 同じ）。途中で 閉じた ときは そこで やめる（のこりは アプリが おぼえて いる）
+    const live = () => !!S && S.gen === gen;
+    await wait(0.35);
+    for (const h of S.holds) {
+      if (!live()) return;
+      h.state = 'show'; h.showT = S.t; await wait(0.4); if (!live()) return;
+      const z = h.z;
+      if (z.k === 'pt') {
+        S.pop = { v: z.v, t0: S.t, c: h.c }; se(z.v >= 200 ? 'dedeen' : 'piron');
+        let v = 0; try { v = await API.show(z); } catch (e) { v = 0; }
+        if (!live()) return;
+        S.sum += +z.v || 0; h.got = `＋${(+z.v || 0).toLocaleString('ja-JP')}P`;
+        await wait(1.25);
+      } else {
+        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(1.0); if (!live()) return; }
+        S.hold = true; S.holdT = S.t;                  // いつもの 演出の 間は 射的の 画面を かくす
+        let v = 0; try { v = await API.show(z); } catch (e) { v = 0; }
+        if (!live()) return;
+        S.hold = false; S.holdT = S.t; S.sum += +v || 0;
+        if (z.k === 'tk') S.tk += z.n || 1;
+        if (z.k === 'ct') S.ct += 1;
+        h.got = z.k === 'tk' ? `チケット ×${z.n || 1}` : z.k === 'ct' ? `増幅チケット ×${+z.x === 5 ? 5 : 2}` : `＋${(+v || 0).toLocaleString('ja-JP')}P`;
+        await wait(0.45);
+      }
+      if (!live()) return;
+      h.state = 'done'; h.doneT = S.t; await wait(0.3);
+    }
+    if (!live()) return;
+    await wait(0.25); if (!live()) return;
+    S.phase = 'end'; S.endT = S.t; S.more = canMoreNew(); se('fold');
+  }
+  function pressStart() { if (!S || S.phase !== 'title' || S.t < 0.35) return false; se('button'); S.press.start = S.t; newRound(); return true; }
+  function pressMore() { if (!S || S.phase !== 'end' || !S.more || S.t < S.endT + 0.35) return false; se('button'); S.press.more = S.t; newRound(); return true; }
+  function pressEnd() { if (!S || S.phase !== 'end' || S.t < S.endT + 0.35) return false; se('fold'); finish(); return true; }
+  function pressQuit() {                               // 「やめる」：撃つ 前なら 閉じる・撃った あとは そこで おしまい（保留が あれば 保留結果へ）
+    if (!S || S.hold) return false;
+    if (S.phase === 'title') { se('button'); finish(); return true; }
+    if (S.phase !== 'play' || S.ended || locked()) return false;
+    se('button'); S.press.quit = S.t;
+    if (!S.holds.length && !S.rUsed) { finish(); return true; }      // この 回は まだ 当てて いない：閉じる
+    finishShots(); return true;
+  }
+  const canHelp = () => !!(S && API && API.help && !S.hold && (S.phase === 'title' || S.phase === 'play' || S.phase === 'wait'));
+  function pressHelp() { if (!canHelp()) return false; se('button'); S.press.help = S.t; try { API.help(); } catch (e) { /* なし */ } return true; }
+  function finish(aborted) {
+    if (S) quiet(false);
+    const r = { used: S ? S.used : 0, aborted: !!aborted };
+    stop();
+    const d = done; done = null; S = null;
+    if (d) d(r);
+  }
+
+  // ---------- 開く・閉じる ----------
+  function mkCanvas(cls, label) {
+    let c = stageEl.querySelector('canvas.' + cls);
+    if (!c) { c = document.createElement('canvas'); c.className = cls; if (label) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); } else c.setAttribute('aria-hidden', 'true'); stageEl.insertBefore(c, stageEl.querySelector('canvas.tcfx')); }
+    c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;opacity:1;pointer-events:' + (label ? 'auto' : 'none');
+    return c;
+  }
+  function open(stage, api, opt) {
+    opt = opt || {};
+    if (!ready() || S) return Promise.resolve({ used: 0, aborted: true });
+    stageEl = stage; API = api;
+    cvB = mkCanvas('tcshb', ''); cvG = mkCanvas('tcshg', ''); cvF = mkCanvas('tcshf', '射的抽選：画面を ドラッグして ねらいを 動かし、「タップで撃つ」で 撃つ');
+    gB = cvB.getContext('2d'); gF = cvF.getContext('2d');
+    S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'title', used: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], sched: [], press: {}, aim: [526, 700], gunAim: [526, 700], shotT: -9, cool: 0,
+      ended: false, hold: false, holdT: -9, op: 1, sum: 0, tk: 0, ct: 0, pop: null, cue: null, drag: null, quiet: false, more: false };
+    T.log.length = 0;
+    sizeUp();
+    try { gunInit(); } catch (e) { GUN.ok = false; }
+    const pend = opt.resume && api.holds ? api.holds() : [];
+    if (pend.length) {                                 // 前に 閉じた ときに 残った 当たり：すぐ「保留結果を見る」から
+      S.holds = pend.slice(0, MAX_HOLD).map((z, i) => ({ z, c: z.c || 1, slot: i, t0: -5, pc: null, state: 'in' }));
+      S.ended = true; S.phase = 'wait'; S.unlockT = 0.2;
+    }
+    cvF.addEventListener('pointerdown', onDown); cvF.addEventListener('pointermove', onMove);
+    cvF.addEventListener('pointerup', onUp); cvF.addEventListener('pointercancel', onUp);
+    document.addEventListener('visibilitychange', onVis);
+    lastNow = 0; raf = requestAnimationFrame(frame);
+    return new Promise(ok => { done = ok; });
+  }
+  function stop() {
+    cancelAnimationFrame(raf); raf = 0;
+    gunFree();
+    for (const c of [cvB, cvG, cvF]) { if (c && c.parentNode) c.parentNode.removeChild(c); }
+    if (cvF) { cvF.removeEventListener('pointerdown', onDown); cvF.removeEventListener('pointermove', onMove); cvF.removeEventListener('pointerup', onUp); cvF.removeEventListener('pointercancel', onUp); }
+    cvB = cvG = cvF = null; gB = gF = null;
+    document.removeEventListener('visibilitychange', onVis);
+  }
+  function close() { if (S) finish(true); }           // 外から（トレーニングセンターを 閉じた）：わたして いない 当たりは アプリが おぼえて いる
+  const isOpen = () => !!S;
+  const covers = () => !!S && !S.hold && S.op === 1 && S.t >= 0.34;      // 射的の 画面が すっかり おおって いる（下の フィールドを 描かなくて よい）
+  function onVis() { if (!S) return; if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { lastNow = 0; raf = requestAnimationFrame(frame); } }
+  function sizeUp() {
+    const ref = stageEl.querySelector('canvas.tco'), w = ref ? ref.width : Math.round(stageEl.clientWidth * Math.min(window.devicePixelRatio || 1, 3)), h = Math.round(w * H / W);
+    for (const c of [cvB, cvF]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const gw = Math.min(w, Math.round(W * 1.5)), gh = Math.round(gw * H / W);      // 鉄砲（3D）は 細かすぎない 大きさ（重く しない）
+    if (cvG.width !== gw || cvG.height !== gh) { cvG.width = gw; cvG.height = gh; }
+    K = cvB.width / W;
+  }
+
+  // ---------- 指 ----------
+  const QUIT = { x: 929, y: 1452, w: 220, h: 84 }, HELPC = { x: 929, y: 1562, w: 220, h: 84 }, CARD = { x: 76, y: 500, w: 900 };      // やめる・遊び方（「タップで撃つ」の 右）・札
+  const BTN2 = { y: 1060, w: 380, h: 130, gap: 36 };
+  const endBY = () => 380 + 160 + (Math.max(1, S.holds.length + 1) - 1) * 62 + 150;      // 今回の 当たり：「続けてやる」「終わり」の まん中（札の 中：当たりの 行の 下）
+  function stagePt(e) { const r = cvF.getBoundingClientRect(); if (!r.width) return null; return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+  const inFire = (x, y) => x >= FIRE.x && x <= FIRE.x + FIRE.w && y >= FIRE.y && y <= FIRE.y + FIRE.h;
+  function hit(x, y) {
+    if (S.hold) return null;
+    const box = (cx, cy, w, h) => Math.abs(x - cx) < w / 2 && Math.abs(y - cy) < h / 2;
+    if (S.phase === 'title') { if (box(W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h)) return 'start'; if (box(W / 2 + BTN2.w / 2 + BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h)) return 'quit'; }
+    if (S.phase === 'wait' && box(W / 2, BTN2.y, BTN2.w + 80, BTN2.h)) return 'see';
+    if (S.phase === 'end') {
+      if (S.more && box(W / 2 - BTN2.w / 2 - BTN2.gap / 2, endBY(), BTN2.w, BTN2.h)) return 'more';
+      if (box(S.more ? W / 2 + BTN2.w / 2 + BTN2.gap / 2 : W / 2, endBY(), BTN2.w, BTN2.h)) return 'end';
+      return null;
+    }
+    if (API && API.help && canHelp() && box(HELPC.x, HELPC.y, HELPC.w + 12, HELPC.h + 12)) return 'help';
+    if (S.phase === 'play' && !S.ended && box(QUIT.x, QUIT.y, QUIT.w + 12, QUIT.h + 12)) return 'quit';
+    if (S.phase === 'play' && inFire(x, y)) return 'fire';
+    return null;
+  }
+  function act(what) {
+    if (!S) return false;
+    if (what === 'fire') return fire();
+    if (what === 'start') return pressStart();
+    if (what === 'see') return pressSee();
+    if (what === 'more') return pressMore();
+    if (what === 'end') return pressEnd();
+    if (what === 'quit') return pressQuit();
+    if (what === 'help') return pressHelp();
+    return false;
+  }
+  function onDown(e) {
+    if (!S) return; e.preventDefault(); e.stopPropagation();
+    const p = stagePt(e); if (!p) return;
+    if (S.phase === 'res' && S.pop && !S.hold) S.skip = S.t;
+    const what = hit(p[0], p[1]);
+    if (what) { act(what); return; }
+    if (S.phase === 'play' && !S.drag) { S.drag = { id: e.pointerId, x: p[0], y: p[1] }; try { cvF.setPointerCapture(e.pointerId); } catch (er) { /* なし */ } }
+  }
+  function onMove(e) {
+    if (!S || !S.drag || e.pointerId !== S.drag.id) return;
+    const p = stagePt(e); if (!p) return;
+    const dx = (p[0] - S.drag.x) * 1.25, dy = (p[1] - S.drag.y) * 1.25; S.drag.x = p[0]; S.drag.y = p[1];
+    S.aim[0] = clamp(S.aim[0] + dx, AIM_BOX[0], AIM_BOX[2]); S.aim[1] = clamp(S.aim[1] + dy, AIM_BOX[1], AIM_BOX[3]);
+  }
+  function onUp(e) { if (S && S.drag && e.pointerId === S.drag.id) S.drag = null; }
+
+  // ---------- 動き ----------
+  function step(dt) {
+    S.t += dt;
+    for (let i = S.sched.length - 1; i >= 0; i--) if (S.sched[i].t <= S.t) { const f = S.sched[i].fn; S.sched.splice(i, 1); f(); if (!S) return; }
+    S.cool = Math.max(0, S.cool - dt);
+    if (S.phase === 'title') { const u = S.t * 0.5; S.aim = [526 + Math.sin(u) * 260, 700 + Math.sin(u * 1.7) * 160]; }
+    const kk = 1 - Math.exp(-dt * 16); S.gunAim[0] += (S.aim[0] - S.gunAim[0]) * kk; S.gunAim[1] += (S.aim[1] - S.gunAim[1]) * kk;
+    if ((S.phase === 'play' && !S.ended) || S.phase === 'title') {      // 3枚 ずつ：3枚 ぜんぶ 当てるか 画面から 出たら、すぐ 次の 3枚（まさちゃん 12/08 15:53）
+      if (!S.plates.length) { if (S.waveT == null) S.waveT = 0.15; S.waveT -= dt; if (S.waveT <= 0) { S.waveT = null; launchWave(); } }
+    }
+    for (const p of S.plates) {
+      if (p.wait > 0) { p.wait -= dt; continue; }
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.ph += p.spin * dt;
+      const m = PLATE_R * p.sc * 1.25, out = p.x < -m || p.x > W + m || p.y > H + m;
+      if (!out) p.in = true; else if (p.in || p.x < -m * 3 || p.x > W + m * 3) p.alive = false;
+    }
+    S.plates = S.plates.filter(p => p.alive);
+    for (const s of S.shards) { s.vy += 980 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt; }
+    S.shards = S.shards.filter(s => S.t - s.t0 < 1.1);
+    for (const f of S.fx) if (f.k === 'dust') { f.vy += 700 * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+    S.fx = S.fx.filter(f => S.t - f.t0 < (f.life || 1.4));
+    S.sparks = S.sparks.filter(s => S.t - s.t0 < 0.14);
+  }
+  const kickAt = () => { const ts = S.t - S.shotT; return ts < 0 ? 0 : ts < 0.04 ? ts / 0.04 : Math.exp(-(ts - 0.04) / 0.1); };
+
+  // ---------- 描く ----------
+  const PF = 240, PR = 102;                            // お皿の コマ（240 角）と その 中の お皿の 半分の はば
+  function drawBg() {
+    const g = gB; g.setTransform(K, 0, 0, K, 0, 0);
+    g.drawImage(IM.bg, 0, 0, W, H);
+    const hs = HOLD.w / HOLD.img[0], hh = HOLD.img[1] * hs;
+    g.drawImage(IM.hold, HOLD.x, HOLD.y, HOLD.w, hh);
+    for (const h of S.holds) drawLamp(g, h, hs);
+    for (const p of S.plates) if (p.alive && p.wait <= 0) drawPlate(g, p);
+    for (const s of S.shards) drawShard(g, s);
+    for (const f of S.fx) drawFx(g, f);
+  }
+  function drawPlate(g, p) {
+    const f = ((Math.floor(p.ph * 24) % 24) + 24) % 24, s = PLATE_R * p.sc / PR;
+    g.save(); g.translate(p.x, p.y); g.rotate(p.tilt); g.drawImage(IM.plate, (f % 6) * PF, Math.floor(f / 6) * PF, PF, PF, -PF / 2 * s, -PF / 2 * s, PF * s, PF * s); g.restore();
+  }
+  function drawShard(g, s) {
+    const u = S.t - s.t0, a = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.5; if (a <= 0) return;
+    const sc = PLATE_R * s.sc / PR, R0 = PR * 1.02;
+    g.save(); g.globalAlpha = a; g.translate(s.x, s.y); g.rotate(s.rot); g.scale(sc, sc);
+    const am = (s.a0 + s.a1) / 2; g.translate(-Math.cos(am) * R0 * 0.35, -Math.sin(am) * R0 * 0.35);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(s.a0) * R0 * s.jag[0], Math.sin(s.a0) * R0 * s.jag[0]); g.lineTo(Math.cos(am) * R0, Math.sin(am) * R0); g.lineTo(Math.cos(s.a1) * R0 * s.jag[1], Math.sin(s.a1) * R0 * s.jag[1]); g.closePath(); g.clip();
+    g.drawImage(IM.plate, (s.f % 6) * PF, Math.floor(s.f / 6) * PF, PF, PF, -PF / 2, -PF / 2, PF, PF); g.restore();
+  }
+  function drawFx(g, f) {
+    const u = S.t - f.t0;
+    if (f.k === 'dust') { const a = 1 - u / f.life; g.fillStyle = `rgba(250,150,60,${0.85 * a})`; g.beginPath(); g.arc(f.x, f.y, f.r * (1 - 0.4 * u / f.life), 0, TAU); g.fill(); }
+    else if (f.k === 'puff') { const v = u / f.life, r = 40 + 120 * v; const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); gr.addColorStop(0, `rgba(255,240,220,${0.55 * (1 - v)})`); gr.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.beginPath(); g.arc(f.x, f.y, r, 0, TAU); g.fill(); }
+  }
+  function drawLamp(g, h, hs) {                        // 保留の 丸：馬バレ（色の 絵が 拍に 合わせて つく）・激馬熱馬は その 上に プチュン
+    const c = HOLD.circles[h.slot], x = HOLD.x + c[0] * hs, y = HOLD.y + c[1] * hs, r = HOLD.r * hs;
+    if (h.t0 != null) lampBody(g, h, x, y, r);
+    if (h.pc != null) drawPc(g, h, x, y, r);
+  }
+  function drawPc(g, h, x, y, r) {                     // 激馬熱馬の プチュン（お世話チャレンジと 同じ：保留の 丸の 中 だけ）
+    const u = S.t - h.pc, on = PC_DARK + LEAD; if (u > on + 0.3) return;
+    const k = 1 - sm((u - on) / 0.14);
+    g.save(); g.beginPath(); g.arc(x, y, r + 1.5, 0, TAU); g.clip();
+    if (u < PC_DIM) { g.fillStyle = 'rgba(255,238,196,0.4)'; g.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4); }
+    else { g.fillStyle = `rgba(4,2,6,${0.92 * k})`; g.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4); }
+    if (u < PC_LINE && window.TCFX && window.TCFX.gkLine) window.TCFX.gkLine(g, x, y, r + 2, u);
+    g.restore();
+  }
+  function lampBody(g, h, x, y, r) {                   // 保留の 丸の まわりの 光は 出さない（まさちゃん 12/08 23:49）。馬バレの 絵が 音の 拍に 合わせて つく・開ける 丸が ふくらむ
+    let sc = 1, al = 1;
+    if (h.state === 'done') { const v = sm((S.t - h.doneT) / 0.28); if (v >= 1) return; sc = 1 - 0.5 * v; al = 1 - v; }
+    if (h.state === 'show') sc = 1.08 + (calm() ? 0 : 0.06 * Math.sin(TAU * 1.2 * (S.t - h.showT)));
+    g.save(); g.globalAlpha = al; g.translate(x, y); g.scale(sc, sc); g.translate(-x, -y);
+    const tn = TONE[h.c] || TONE[1], u = S.t - h.t0, B = beats(tn), last = B[B.length - 1];
+    let br = 1; if (!calm() && u < last + BEAT_ON) { br = 0.1; for (const q of B) if (u >= q && u < q + BEAT_ON) br = 1; }
+    const im = IM['uma' + h.c] || IM.uma1;
+    if (im) { g.save(); g.beginPath(); g.arc(x, y, r * 0.98, 0, TAU); g.clip(); g.globalAlpha = al * (0.35 + 0.65 * br); g.drawImage(im, x - r, y - r, r * 2, r * 2); g.restore(); }
+    g.restore();
+  }
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function inkText(g, txt, x, y, size, fill, edge, ew, maxW, wt) {
+    g.font = `${wt || 800} ${size}px ${FONT}`;
+    if (maxW) { const w = g.measureText(txt).width; if (w > maxW) { size = Math.floor(size * maxW / w); g.font = `${wt || 800} ${size}px ${FONT}`; } }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    if (edge && ew) { g.lineWidth = ew; g.strokeStyle = edge; g.strokeText(txt, x, y); }
+    g.fillStyle = fill; g.fillText(txt, x, y);
+  }
+  function btn(g, cx, cy, w, h, txt, kind, pressed) {   // 紙の 札の ボタン（kind：'red'・'gold'・'paper'）
+    const s = pressed ? 0.95 : 1;
+    g.save(); g.translate(cx, cy); g.scale(s, s);
+    g.fillStyle = 'rgba(40,20,5,0.28)'; rrect(g, -w / 2 + 5, -h / 2 + 8, w, h, h / 2); g.fill();
+    const gr = g.createLinearGradient(0, -h / 2, 0, h / 2);
+    if (kind === 'red') { gr.addColorStop(0, '#e0412f'); gr.addColorStop(1, '#b0261b'); }
+    else if (kind === 'gold') { gr.addColorStop(0, '#ffd76a'); gr.addColorStop(1, '#e2a23b'); }
+    else { gr.addColorStop(0, '#fff8ec'); gr.addColorStop(1, '#f1e2c4'); }
+    g.fillStyle = gr; rrect(g, -w / 2, -h / 2, w, h, h / 2); g.fill();
+    g.lineWidth = 5; g.strokeStyle = kind === 'red' ? '#f3d58e' : '#c8963a'; g.stroke();
+    inkText(g, txt, 0, 2, Math.round(h * 0.36), kind === 'red' ? '#ffffff' : '#5b3412', kind === 'red' ? '#7a170f' : null, kind === 'red' ? 6 : 0, w - 40);
+    g.restore();
+  }
+  function card(g, y, h, title, lines, a, gap) {
+    g.save(); g.globalAlpha = a;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; rrect(g, CARD.x + 6, y + 12, CARD.w, h, 34); g.fill();
+    g.fillStyle = 'rgba(43,26,11,0.94)'; rrect(g, CARD.x, y, CARD.w, h, 34); g.fill();
+    g.lineWidth = 5; g.strokeStyle = '#d9b77c'; g.stroke();
+    inkText(g, title, W / 2, y + 74, 58, '#ffe9a8', null, 0, CARD.w - 80);
+    lines.forEach((l, i) => inkText(g, l, W / 2, y + 160 + i * (gap || 62), 38, '#fff8ec', null, 0, CARD.w - 80, 700));
+    g.restore();
+  }
+  function drawPop(g) {
+    if (S.cue) {
+      const u = S.t - S.cue.t0; if (u > 1.3) S.cue = null; else {
+        const a = sm(u / 0.12) * (1 - sm((u - 1.0) / 0.25)), s = backOut(u / 0.3) * (1 + (calm() ? 0 : 0.04 * Math.sin(TAU * 1.4 * u)));
+        g.save(); g.globalAlpha = a; g.translate(W / 2, 740); g.scale(s, s);
+        g.fillStyle = 'rgba(40,20,5,0.25)'; rrect(g, -275, -72, 560, 158, 24); g.fill();
+        g.fillStyle = '#fff8ea'; rrect(g, -280, -80, 560, 158, 24); g.fill(); g.strokeStyle = '#d9b77c'; g.lineWidth = 6; g.stroke();
+        inkText(g, S.cue.txt, 0, 0, 78, '#c2362b', '#fff8ea', 10); g.restore();
+      }
+    }
+    if (S.pop) {
+      const u = S.t - S.pop.t0; if (u > 1.6) S.pop = null; else {
+        const a = sm(u / 0.1) * (1 - sm((u - 1.25) / 0.3)), s = backOut(u / 0.3), P = S.pop;
+        g.save(); g.globalAlpha = a; g.translate(W / 2, 760 - 14 * easeOut(u / 0.8)); g.scale(s, s);
+        g.fillStyle = 'rgba(40,20,5,0.22)'; rrect(g, -265, -88, 540, 200, 26); g.fill();
+        g.fillStyle = '#fff8ea'; rrect(g, -270, -98, 540, 200, 26); g.fill();
+        g.save(); rrect(g, -270, -98, 540, 200, 26); g.clip(); g.fillStyle = '#f6e8cc'; g.fillRect(-270, 10, 540, 100); g.restore();
+        g.strokeStyle = '#d9b77c'; g.lineWidth = 6; rrect(g, -270, -98, 540, 200, 26); g.stroke();
+        const im = IM['uma' + P.c]; if (im) g.drawImage(im, -250, -66, 132, 132);
+        inkText(g, `＋${(+P.v || 0).toLocaleString('ja-JP')}`, 52, 4, 96, '#c2362b', '#fff8ea', 10, 290); inkText(g, 'P', 228, 18, 60, '#c2362b', '#fff8ea', 8);
+        g.restore();
+      }
+    }
+  }
+  function drawFront(gi) {
+    const g = gF, t = S.t; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvF.width, cvF.height); g.setTransform(K, 0, 0, K, 0, 0);
+    const sh = S.fxShot, u = sh ? t - sh.t0 : 9;
+    if (gi && sh && u < 0.75) {                        // けむり
+      const d = v3.nrm([gi.muz[0] - gi.rec[0], gi.muz[1] - gi.rec[1], 0]);
+      for (let j = 0; j < 4; j++) { const cx = gi.muz[0] + d[0] * (30 + 90 * u * (1 + j * 0.4)), cy = gi.muz[1] + d[1] * (30 + 90 * u * (1 + j * 0.4)) - 60 * u * (1 + j * 0.3), r = 22 + 120 * u * (0.7 + j * 0.25), a = 0.5 * Math.max(0, 1 - u / 0.7) * (1 - j * 0.15);
+        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, `rgba(240,236,228,${a})`); gr.addColorStop(1, 'rgba(240,236,228,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); }
+    }
+    if (gi && sh && u < 0.09 && !calm()) {             // 銃口の 爆発（2コマ ほど）
+      const big = u < 0.045, L = big ? 190 : 115, p = gi.muz, ang = Math.atan2(gi.muz[1] - gi.rec[1], gi.muz[0] - gi.rec[0]);
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const gl0 = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], L); gl0.addColorStop(0, 'rgba(255,240,190,0.95)'); gl0.addColorStop(0.35, 'rgba(255,150,40,0.6)'); gl0.addColorStop(1, 'rgba(255,120,20,0)');
+      g.fillStyle = gl0; g.beginPath(); g.arc(p[0], p[1], L, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,200,90,0.9)';
+      for (let i = 0; i < 9; i++) { const a = ang + (i - 4) * 0.36, ln = L * (i === 4 ? 1.6 : Math.abs(i - 4) === 1 ? 1.1 : 0.65), w = L * 0.13;
+        g.beginPath(); g.moveTo(p[0] + Math.cos(a) * ln, p[1] + Math.sin(a) * ln); g.lineTo(p[0] + Math.cos(a + 1.57) * w, p[1] + Math.sin(a + 1.57) * w); g.lineTo(p[0] + Math.cos(a - 1.57) * w, p[1] + Math.sin(a - 1.57) * w); g.fill(); }
+      g.fillStyle = 'rgba(255,255,240,1)'; g.beginPath(); g.arc(p[0], p[1], L * 0.2, 0, TAU); g.fill();
+      g.restore();
+    }
+    for (const s of S.sparks) { const v = (t - s.t0) / 0.14; g.fillStyle = `rgba(255,255,230,${0.9 * (1 - v)})`; g.beginPath(); g.arc(s.x, s.y, 8 * (1 - v) + 2, 0, TAU); g.fill(); }
+    // 「タップで撃つ」（撃てない ときは うすく）
+    const pf = t - (S.press.fire == null ? -9 : S.press.fire), fs = pf >= 0 && pf < 0.08 ? 0.93 : 1;
+    if (S.phase === 'play' || S.phase === 'title') {
+      g.save(); g.globalAlpha = S.phase === 'play' && !S.ended && !locked() ? 1 : 0.55; g.translate(FIRE.x + FIRE.w / 2, FIRE.y + FIRE.h / 2 + (fs < 1 ? 6 : 0)); g.scale(fs, fs);
+      g.drawImage(IM.btn, -FIRE.w / 2, -FIRE.h / 2, FIRE.w, FIRE.h); g.restore();
+    }
+    drawPop(g);
+    if (S.phase === 'play' && !S.ended) {              // 狙い：白い 円と 赤い 点・まわりの うすい 円が 散弾の 広がり
+      const [x, y] = S.aim; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, SPREAD, 0, TAU); g.stroke();
+      for (const [col, w] of [['rgba(20,30,40,0.8)', 11], ['#fff', 6]]) {
+        g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, 44, 0, TAU); g.stroke();
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.beginPath(); g.moveTo(x + dx * 30, y + dy * 30); g.lineTo(x + dx * 62, y + dy * 62); g.stroke(); }
+      }
+      g.fillStyle = '#ff4040'; g.strokeStyle = 'rgba(20,30,40,0.85)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill(); g.stroke();
+      // やめる・遊び方・トークン
+      btn(g, QUIT.x, QUIT.y, QUIT.w, QUIT.h, 'やめる', 'paper', S.press.quit != null && t - S.press.quit < 0.2);
+    }
+    if (API && API.help && canHelp() && S.phase !== 'title') btn(g, HELPC.x, HELPC.y, HELPC.w, HELPC.h, '！遊び方', 'paper', S.press.help != null && t - S.press.help < 0.2);
+    if (S.phase === 'play' || S.phase === 'title') {       // 左上（保留の 板の 左）：のこりの お世話トークン
+      g.save(); g.fillStyle = 'rgba(58,34,14,0.9)'; rrect(g, 10, 214, 172, 100, 22); g.fill(); g.lineWidth = 4; g.strokeStyle = '#d9b77c'; g.stroke(); g.restore();
+      inkText(g, 'トークン', 96, 240, 26, '#e9d6b6', null, 0, 150, 700); inkText(g, String(API.stock()), 96, 284, 46, '#ffe9a8', null, 0, 150);
+    }
+    // 札（はじめ・保留結果を見る・今回の 当たり）
+    if (S.phase === 'title') {
+      const a = sm(t / 0.3);
+      card(g, 380, 790, '射的抽選', ['画面をドラッグして狙いを動かして、', '「タップで撃つ」で発射！', 'お皿に当たるとお世話トークン1個で抽選', '（お世話チャレンジと同じ確率）', '保留が5つたまるか、トークンが', 'なくなったら終わり'], a, 58);
+      btn(g, W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, 'はじめる', 'red', S.press.start != null && t - S.press.start < 0.2);
+      btn(g, W / 2 + BTN2.w / 2 + BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, 'やめる', 'paper');
+    } else if (S.phase === 'wait') {
+      const a = sm((t - S.unlockT) / 0.3);
+      card(g, 760, 380, S.holds.length >= MAX_HOLD ? '保留が5つたまった！' : API.stock() < 1 ? 'トークンがなくなった！' : '撃ち終わり！', [`当たり ${S.holds.length}こ`], a);
+      btn(g, W / 2, BTN2.y, BTN2.w + 80, BTN2.h, '保留結果を見る', 'red', S.press.see != null && t - S.press.see < 0.2);
+    } else if (S.phase === 'end') {
+      const a = sm((t - S.endT) / 0.3);
+      const list = S.holds.map(h => `${NAME[h.c]}　${h.got || ''}`);
+      const sum = (S.sum ? `ポイント合計 ${S.sum.toLocaleString('ja-JP')}P` : list.length ? 'ポイントの当たりはなし' : '今回は当たりなし') + (S.tk ? `・チケット${S.tk}枚` : '') + (S.ct ? `・増幅チケット${S.ct}枚` : '');
+      const by = endBY();
+      card(g, 380, by + 115 - 380, '今回の当たり', list.length ? list.concat([sum]) : [sum], a);
+      if (S.more) btn(g, W / 2 - BTN2.w / 2 - BTN2.gap / 2, by, BTN2.w, BTN2.h, '続けてやる', 'red', S.press.more != null && t - S.press.more < 0.2);
+      btn(g, S.more ? W / 2 + BTN2.w / 2 + BTN2.gap / 2 : W / 2, by, BTN2.w, BTN2.h, '終わり', S.more ? 'paper' : 'red');
+    }
+  }
+  function draw() {
+    const t = S.t;
+    const hk = S.hold ? sm((t - S.holdT) / 0.25) : 1 - sm((t - S.holdT) / 0.3), op = +(1 - hk).toFixed(3);      // いつもの 演出の 間：射的の 画面を すっと 消す → おわったら もどす
+    if (op !== S.op) { S.op = op; const o = String(op); cvB.style.opacity = o; cvG.style.opacity = o; cvF.style.opacity = o; }
+    if (op === 0) return;                              // 消えて いる 間は 描かない
+    drawBg();
+    const kick = kickAt(), fk = Math.max(0, 1 - (t - S.shotT) / 0.08);
+    let gi = null;
+    if (S.phase === 'play' || S.phase === 'title') { try { gi = gunDraw(S.gunAim[0], S.gunAim[1], kick, fk); } catch (e) { GUN.ok = false; } }
+    else if (GUN.ok && GUN.gl && !S.gunCleared) { try { GUN.gl.clearColor(0, 0, 0, 0); GUN.gl.clear(GUN.gl.COLOR_BUFFER_BIT); } catch (e) { /* なし */ } }
+    S.gunCleared = !(S.phase === 'play' || S.phase === 'title');
+    drawFront(gi);
+    const sk = kick > 0.05 && !calm() ? kick * 5 : 0;
+    const tr = sk ? `translate(${((rnd() - 0.5) * sk).toFixed(1)}px,${((rnd() - 0.5) * sk).toFixed(1)}px)` : '';
+    if (S.tr !== tr) { S.tr = tr; cvB.style.transform = tr; cvG.style.transform = tr; }
+  }
+  function frame(tn) {
+    if (!S) return;
+    raf = requestAnimationFrame(frame);
+    const dt = lastNow ? clamp((tn - lastNow) / 1000, 0, 0.05) : 1 / 60; lastNow = tn;
+    if (T.manual) return;
+    sizeUp();
+    step(dt * (T.speed || 1));
+    if (!S) return;
+    draw();
+  }
+  T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      // テスト・見本 用：dt 秒 進めて 1コマ 描く
+
+  return { load, ready, open, close, isOpen, covers, MAX_HOLD, NAME, _t: T, get state() { return S; },
+    tap: what => !!act(what),                          // テスト 用：'fire'・'start'・'see'・'more'・'end'・'quit'・'help'
+    aim: (x, y) => { if (S) { S.aim[0] = clamp(x, AIM_BOX[0], AIM_BOX[2]); S.aim[1] = clamp(y, AIM_BOX[1], AIM_BOX[3]); S.gunAim = S.aim.slice(); } },
+    plates: () => (S ? S.plates.filter(p => p.alive && p.wait <= 0).map(p => [Math.round(p.x), Math.round(p.y)]) : []),
+    gunOk: () => GUN.ok,
+    geo: () => ({ fire: [FIRE.x + FIRE.w / 2, FIRE.y + FIRE.h / 2], quit: [QUIT.x, QUIT.y], help: [HELPC.x, HELPC.y], start: [W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y], see: [W / 2, BTN2.y],
+      more: [W / 2 - BTN2.w / 2 - BTN2.gap / 2, S ? endBY() : 1180], end: [S && S.more ? W / 2 + BTN2.w / 2 + BTN2.gap / 2 : W / 2, S ? endBY() : 1180] }),
+    info: () => (S ? { phase: S.phase, t: S.t, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), ended: S.ended, hold: S.hold, more: S.more, sum: S.sum, gun: GUN.ok, op: S.op, aim: S.aim.slice(), plates: S.plates.length } : null) };
+})();

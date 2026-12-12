@@ -45,9 +45,12 @@ check("const todo = rlTodo(J, d);\n    if (todo.length) {" in src and '「編集
       'src.html：未完了の 行が あると 予約 しない（その 行を 開いて 知らせる）・ボタンの 上に 未完了の 行')
 check('function lateTick() {' in src and 'setInterval(lateTick, 15000)' in src and "document.addEventListener('visibilitychange', () => { if (!document.hidden) lateTick(); })" in src,
       'src.html：発走の 1分後を すぎたら 押さなくても 締切済みに（15秒ごと・アプリに もどった とき）')
-check('const ZONE = { d: 969, start: 1000, add: 2000, rate: 0.6, max: 12 };' in tca and "[1 / 870, { k: 'tk' }], [1 / 649, { k: 'rt', tier: 'kamisama' }], [1 / 495, { k: 'rt', tier: 'maboroshi' }], [1 / 375, { k: 'rt', tier: 'normal' }]," in tca
-      and '1 / 869' not in tca and '1 / 275' not in tca and 'const RTD = [375, 495, 649], TKD = 870;' in tcg and 'const ZONE = { d: 969,' in tcg and '1/969で入るよ' in tct,
-      'トレーニングセンター：お世話の 抽選（説明書の 赤い 四角）の 分母 ＋100：ルーレット 1/375・1/495・1/649・チケット 1/870・ポイント特化ゾーン 1/969')
+#   第4.280版（まさちゃん 12/12 08:24：もう 1回 ＋100）：いつもの 表は ルーレット 1/475・1/595・1/749・チケット 1/970・ポイント特化ゾーン 1/1069。
+#     第4.272版の 数（1/375・1/495・1/649・1/870・1/969）は 高確ゾーンの 間の 表（PRIZES_HIGH）と 幻の馬・神様馬の 表（ZONE.d0）に のこる
+check('const ZONE = { d: 1069, d0: 969, start: 1000, add: 2000, rate: 0.6, max: 12 };' in tca and "[1 / 970, { k: 'tk' }], [1 / 749, { k: 'rt', tier: 'kamisama' }], [1 / 669, { k: 'ct' }], [1 / 595, { k: 'rt', tier: 'maboroshi' }], [1 / 475, { k: 'rt', tier: 'normal' }]," in tca
+      and "[1 / 870, { k: 'tk' }], [1 / 649, { k: 'rt', tier: 'kamisama' }], [1 / 495, { k: 'rt', tier: 'maboroshi' }], [1 / 375, { k: 'rt', tier: 'normal' }]]" in tca
+      and '1 / 869' not in tca and '1 / 275' not in tca and 'const RTD = [475, 595, 749], TKD = 970, CTD = 669, RTD0 = [375, 495, 649], TKD0 = 870, HX = 4;' in tcg and 'const ZONE = { d: 1069, d0: 969,' in tcg and '1/1069で入るよ' in tct,
+      'トレーニングセンター：お世話の 抽選（説明書の 赤い 四角）の 分母：第4.272版 ＋100 → 第4.280版 もう ＋100（ルーレット 1/475・1/595・1/749・チケット 1/970・ポイント特化ゾーン 1/1069）・高確ゾーンの 間は 第4.272版の 数')
 check('function auto() {' in fn and "start('auto')" in fn and 'あなたのフレンドコード' in fn and '友達のフレンドコードで探す' in fn and '>受ける</button>' in fn and '>ことわる</button>' in fn
       and 'この人をブロックする' in fn and 'ネットのフレンドをまた始める' in fn and 'ネットのフレンドを始める</button>' not in fn and "S.net = C.normNet({ stop: true });" in fn,
       'friend_net.js：名前が あれば 自分から 始める（ボタンなし）・あなたの フレンドコード・友達の コードで 探す・受ける／ことわる・やめた 後は「また始める」')
@@ -107,8 +110,8 @@ check(eo['same'] and eo['n'] >= 280, f'テンゲルデータ（大井 {eo["n"]}�
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa = BL.privacy(LG, 'app')
-check(LG['revised'] == '2026年12月7日' and 'フレンドに見せる名前を保存したとき（名前を保存していれば、フレンドの画面を開いたとき）に、フレンドコードを作るため' in pa
-      and '「ネットのフレンドをまた始める」を押すまでサーバーにはつなぎません' in pa and '「ネットのフレンドを始める」を押したときだけ' not in pa and '改定：2026年12月7日' in pa,
+check(LG['revised'] in ('2026年12月7日', '2026年12月12日') and 'フレンドに見せる名前を保存したとき（名前を保存していれば、フレンドの画面を開いたとき）に、フレンドコードを作るため' in pa
+      and '「ネットのフレンドをまた始める」を押すまでサーバーにはつなぎません' in pa and '「ネットのフレンドを始める」を押したときだけ' not in pa and ('改定：2026年12月7日' in pa or '改定：2026年12月12日' in pa),      # 第4.280版：改定 12月12日（ウルトラパック）
       'プライバシーポリシー（アプリ版）：ネットのフレンドは 名前を 保存した ときに つなぐ・やめた 後は「また始める」まで つながない・改定 12月7日')
 sys.path.insert(0, 'kisekae'); import build_fonts as BF
 have = set(open(os.path.join('ios', 'fonts', 'ks', 'chars_body.txt'), encoding='utf8').read()); need = set(BF.body_chars()) - have
@@ -135,7 +138,7 @@ ap = page
 check('同じ単勝5連勝の読み込みなので0Pだよ' in ap and '同じ5連の予想' not in ap and 'この区分の合計（${esc(motherName())} ${pv.n}走）' in ap and '基盤データでは' not in ap
       and 'マザーデータにあるこのレース自身は外して' in ap, 'アプリの index.html：単勝5連勝の 読み込み・買い目編集の 数は マザーデータの 名前')
 tcb = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
-check('d: 969' in tcb and '1 / 375' in tcb and '1 / 870' in tcb and '1 / 275' not in tcb, 'アプリの tc_bundle.js：新しい 確率')
+check('d: 1069, d0: 969' in tcb and '1 / 475' in tcb and '1 / 970' in tcb and '1 / 669' in tcb and '1 / 275' not in tcb, 'アプリの tc_bundle.js：新しい 確率（第4.280版）')
 
 NT = rd('test_native.py'); T33 = rd('test_v233.py')
 FAKE = re.search(r'\nFAKE = """(.*?)"""', NT, re.S).group(1)

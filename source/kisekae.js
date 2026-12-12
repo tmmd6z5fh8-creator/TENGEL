@@ -69,8 +69,14 @@
   const PK = A.pack || { ids: [], order: [], every: 5, name: '壁紙パック' };
   const packInfo = () => { try { const w = wallet(); if (w && w.pack) return w.pack.info(); } catch (e) { /* なし */ } return { owned: false, reads: 0, n: 0, next: null, every: PK.every, total: PK.order.length }; };
   const packHas = t => { const i = packInfo(); return !!t.pack && i.owned && t.pack <= i.n; };
-  const count = () => A.paid.filter(id => unlocked(id)).length + packInfo().n;   // 解放した壁紙の枚数（ポイント＋壁紙パック。帯のミッション：8.3）
-  function usable(id) { const t = byId[id]; if (!t) return false; if (t.pack) return packHas(t); if (!t.price && !t.band) return true; return unlocked(id); }
+  // 第4.280版（まさちゃん 2026/12/12「4400円のウルトラパックとして課金式でアプリに入れて！ … 壁紙6種類の追加(未開放)」）：ウルトラパックを 買った 人だけ、
+  //   その 6つを ポイントか 壁紙チケットで 解放できる（値段は 一覧の price）。買う 前は カギに「ウルトラパック」・タップで 買う 案内
+  const UL = A.ultra || { ids: [], product: '', name: 'ウルトラパック', aspect: [1958, 803] };
+  const ultraOwned = () => { try { const w = wallet(); return !!(w && w.ultra && w.ultra.owned()); } catch (e) { return false; } };
+  const ultraPrice = () => { try { const w = wallet(); if (w && w.ultra) return w.ultra.price(); } catch (e) { /* なし */ } return '4,400円'; };
+  const ultraN = () => (ultraOwned() ? UL.ids.filter(id => unlocked(id)).length : 0);
+  const count = () => A.paid.filter(id => unlocked(id)).length + packInfo().n + ultraN();   // 解放した壁紙の枚数（ポイント＋壁紙パック＋ウルトラパック。帯のミッション：8.3）
+  function usable(id) { const t = byId[id]; if (!t) return false; if (t.ultra) return ultraOwned() && unlocked(id); if (t.pack) return packHas(t); if (!t.price && !t.band) return true; return unlocked(id); }
 
   // ---------- 適用 ----------
   function setAttr(id) { if (id === 'default') delete document.documentElement.dataset.ks; else document.documentElement.dataset.ks = id; }
@@ -132,10 +138,71 @@
     const box = e.target && e.target.closest ? e.target.closest('[data-tkc]') : null;
     if (box) tkNext(box);
   }, true);
+  // ---------- 動く 壁紙（WebGL：第4.280版 ウルトラパックの 6つ）----------
+  //   上の絵（#ksBnr）と 設定タブの 動く タイル（.kslv）に、止まった 絵（bnr.html の kg_<id>_still.webp）の 上から キャンバスを 重ねる（ksgl_<id>.js：kisekae/ultra/gl/）。
+  //   読めたら うすく 出す（.on）・止める（.pause：見えて いない・ほかの 窓の 下・アプリが 裏）＝ ctl.hold・控えめ ＝ 動きを へらす 形（かわったら 作り直す）。
+  //   テーマを かえたら 片づける（GPU の メモリを すぐ 返す）。GL が なくなった（iOS が うばう）ときは 片づけて 少し あとに 作り直す（3回 まで・あとは 止まった 絵）
+  const GL = { s: {}, mods: {} };
+  const calmNow = () => { const F = FX(); return !!(F && F.calm && F.calm()); };
+  function glLoad(id) {
+    const K = window.KSGL;
+    if (K && K[id]) return Promise.resolve(K[id]);
+    if (GL.mods[id]) return GL.mods[id];
+    return (GL.mods[id] = new Promise(res => {
+      const s = document.createElement('script'); s.src = 'ksgl_' + id + '.js'; s.async = true;
+      s.onload = () => res((window.KSGL && window.KSGL[id]) || null);
+      s.onerror = () => { delete GL.mods[id]; res(null); };
+      document.head.appendChild(s);
+    }));
+  }
+  function glKill(k) {
+    const S = GL.s[k]; if (!S) return;
+    clearTimeout(S.t);
+    if (S.inst) { try { S.inst.destroy(); } catch (e) { /* なし */ } }
+    if (S.box && S.box.parentNode) S.box.parentNode.removeChild(S.box);
+    GL.s[k] = { n: (S.n || 0) + 1, lost: S.lost || 0 };
+  }
+  function glSlot(k, id, host) {
+    let S = GL.s[k] || (GL.s[k] = { n: 0, lost: 0 });
+    if (!id || !host) { if (S.id || S.box) glKill(k); return null; }
+    if (S.id === id && S.box) { if (S.box.parentNode !== host) host.appendChild(S.box); S.host = host; glHold(k); return S; }   // 同じ 壁紙：キャンバスを 動かす だけ（GL は そのまま）
+    if (S.id || S.box) { glKill(k); S = GL.s[k]; }
+    if (S.lostId !== id) { S.lost = 0; S.lostId = id; }
+    S.id = id; S.host = host;
+    const n = ++S.n, box = document.createElement('div'); box.className = 'ksgl'; box.setAttribute('aria-hidden', 'true');
+    S.box = box; host.appendChild(box);
+    glLoad(id).then(f => {
+      if (GL.s[k] !== S || S.n !== n) return;
+      if (!f) return;                                       // 読めない：止まった 絵の まま
+      const ctl = { hold: true, reduce: calmNow(), onReady: () => { if (GL.s[k] === S && S.n === n) box.classList.add('on'); }, onLost: () => glLost(k, n) };
+      S.ctl = ctl;
+      try { S.inst = f(box, 'kg_' + id + '_', ctl); } catch (e) { S.inst = null; }
+      glHold(k);
+    });
+    return S;
+  }
+  function glHold(k) {
+    const S = GL.s[k]; if (!S || !S.ctl || !S.inst) return;
+    const el = k === 'b' ? $('#ksBnr') : $('#setKisekae .kst .kslv');
+    const hold = !el || !el.isConnected || el.classList.contains('pause') || !!document.hidden || !!(S.box && !S.box.isConnected);
+    if (S.ctl.reduce !== calmNow()) { const id = S.id, host = S.host; glKill(k); glSlot(k, id, host); return; }      // 控えめが かわった：作り直す
+    if (S.ctl.hold === hold) return;
+    S.ctl.hold = hold;
+    try { if (hold) { if (S.inst.api && S.inst.api.halt) S.inst.api.halt(); } else S.inst.kick(); } catch (e) { /* なし */ }
+  }
+  function glLost(k, n) {
+    const S = GL.s[k]; if (!S || S.n !== n) return;
+    const id = S.id, host = S.host, lost = (S.lost || 0) + 1;
+    glKill(k);
+    const T = GL.s[k]; T.lost = lost; T.lostId = id;
+    if (lost > 3) return;                                   // あきらめる（止まった 絵の まま）
+    T.t = setTimeout(() => { if (GL.s[k] === T && host && host.isConnected) glSlot(k, id, host); }, 1200 * lost);
+  }
   function paintBnr(p) {
     const b = bnrBox(); if (!b) return;
     const stage = $('.ksb', b);
     if (p && p.bnr && p.bnr.html) { stage.innerHTML = p.bnr.html; tkInit(stage); b.hidden = false; fitBnr(); } else { stage.innerHTML = ''; b.hidden = true; }
+    glSlot('b', p && p.bnr && p.bnr.gl && !b.hidden ? p.bnr.gl : '', b);
     const df = $('img.ksdf', stage);
     if (df) { const bad = () => { if (stage.contains(df)) { stage.innerHTML = ''; b.hidden = true; } }; df.addEventListener('error', bad); if (df.complete && !df.naturalWidth) bad(); }
     motion();
@@ -151,6 +218,7 @@
     const sb = !b.hidden && seen(b); SEEN.b = sb;
     b.classList.toggle('pause', !!document.hidden || !!(v && v.hidden) || (!b.hidden && !sb));
     if (was && !b.hidden && !b.classList.contains('pause') && !b.classList.contains('calm')) phaseSoon();      // また 動きだした：コマの さかい目を 合わせ直す
+    glHold('b');                                                                                              // 第4.280版：動く 壁紙（WebGL）も 止める／動かす
     watch();
   }
   // ---------- 見えて いない 間は 止める（第4.219版・まさちゃん 2026/11/25 00:00「なんか全体的にめちゃくちゃ重い！理由見つけて改善して！」）----------
@@ -329,6 +397,7 @@
   // 壁紙パックの テーマが 使える ように なるまでの レースの 数（買って いない なら -1）
   function packLeft(t) { const i = packInfo(); if (!i.owned) return -1; return Math.max(0, t.pack * (i.every || PK.every) - i.reads); }
   function lockLabel(t) {
+    if (t.ultra) return `<span class="kslock pk">🔒 ${ultraOwned() ? esc(pts(t.price)) : esc(UL.name)}</span>`;      // 第4.280版
     if (t.pack) { const k = packLeft(t); return `<span class="kslock pk">🔒 ${k < 0 ? esc(PK.name) : `あと${k}レース`}</span>`; }
     if (t.price) return `<span class="kslock">🔒 ${esc(pts(t.price))}</span>`;
     if (t.band) return `<span class="kslock">🔒 壁紙を${t.band}枚あつめると</span>`;
@@ -367,6 +436,7 @@
     const el = $('#setKisekae .kst .kslv'), lw = liveBox();
     const sl = !!lw && seen(lw, lw.closest('.kst')); SEEN.l = sl;      // 第4.219版：タイルが 画面の 外・ほかの 窓の 下なら 止める（上の seen）
     if (el) { el.classList.toggle('calm', cm); el.classList.toggle('pause', ps || !sl); }
+    glHold('l');                                             // 第4.280版：動く タイルの WebGL も
     const pb = $('#setKisekae .kspv');                       // 第4.218版：見本も 同じ（控えめ＝.fxs.calm・設定タブが 見えて いない 間は 止める）
     const sp = !!pb && seen(pb); SEEN.p = sp;
     if (pb) { pb.classList.toggle('pause', ps || !sp); pb.querySelectorAll('.kspvw .fxs').forEach(s => s.classList.toggle('calm', cm)); }
@@ -374,12 +444,14 @@
   }
   async function paintLive() {
     const id = liveId(), el = $('#setKisekae .kst .kslv'), st = liveStyle();
-    if (!el || id === 'default') { st.textContent = ''; return; }
+    if (!el || id === 'default') { st.textContent = ''; glSlot('l', '', null); return; }
     const p = await load(id);
     if (liveId() !== id || el !== $('#setKisekae .kst .kslv')) return;     // 待つ 間に 変わった
-    if (!p || !p.bnr || !p.bnr.html) { st.textContent = ''; el.innerHTML = ''; return; }
+    if (!p || !p.bnr || !p.bnr.html) { st.textContent = ''; el.innerHTML = ''; glSlot('l', '', null); return; }
     const r = rescope(id, p.bnr);
-    st.textContent = r.css; el.innerHTML = r.html; tkInit(el); fitLive(); motionLive();
+    st.textContent = r.css; el.innerHTML = r.html; tkInit(el);
+    glSlot('l', p.bnr.gl || '', p.bnr.gl ? el : null);       // 第4.280版：動く 壁紙（WebGL）の タイル（同じ 壁紙なら 前の キャンバスを 動かす だけ）
+    fitLive(); motionLive();
   }
   // ---------- 見本（第4.218版・まさちゃん 2026/11/24 18:55「①壁紙カスタム 壁紙を選ぶところでタップすると、pushボタンと結果ボードを表示されるようにして、見本みたいに見えるようにして！」）----------
   //   壁紙の タイルを タップすると（使う・解放の 確認・帯や 壁紙パックの 案内）、その 行の 下に その 壁紙の 的中の PUSH と 結果ボードを 小さく ならべる（.kspv）。
@@ -519,6 +591,7 @@
     return ok;
   }
   function confBox(t, total) {
+    if (t.ultra && !ultraOwned()) return ultraConf(t);      // 第4.280版：まだ ウルトラパックを 買って いない
     if (t.pack) return packConf(t);
     const ok = total >= t.price;
     return `<span class="ksconf" role="group" aria-label="解放の確認"><span class="kscq">${esc(pts(t.price))}を使って解放する？<small>今 ${esc(pts(total))}</small></span>`
@@ -553,21 +626,39 @@
       + `<button class="btn primary" type="button" data-ksact="pkbuy">${esc(packPrice())}で買う</button>`
       + '<button class="btn ghost" type="button" data-ksact="cancel">やめる</button></span>';
   }
+  // 第4.280版：ウルトラパックの 箱（組の 見出しの 下）・カギの タイルの 中の 買う 確認
+  function ultraBox() {
+    const all = UL.ids.length;
+    if (!ultraOwned()) {
+      return `<div class="kspk ksul"><div class="kspkt"><b>${esc(UL.name)}の壁紙${all}種類</b><small>買い切り（1回買えばずっと）。射的抽選・新弾パック・特典もついてくるよ</small></div>`
+        + `<button class="btn primary" type="button" data-ksact="ulbuy">${esc(ultraPrice())}で買う</button>`
+        + `<p class="kspkn">買うと${all}種類が「カギつき」で出てくるよ。1つずつポイントか壁紙チケットで解放してね（特典の壁紙チケット1枚つき）。</p>`
+        + '<div class="kspkr"><button class="btn ghost" type="button" data-ksact="ulrestore">購入を復元</button></div></div>';
+    }
+    const n = ultraN(), w = Math.round(n / all * 100);
+    return `<div class="kspk ksul on"><div class="kspkt"><b>${esc(UL.name)}　解放 ${n}/${all}</b><small>${n < all ? 'カギの壁紙をタップすると、ポイントか壁紙チケットで解放できるよ' : `${all}種類全部解放したよ！`}</small></div>`
+      + `<div class="kspkb" aria-hidden="true"><i style="width:${w}%"></i></div></div>`;
+  }
+  function ultraConf(t) {
+    return `<span class="ksconf" role="group" aria-label="${esc(UL.name)}"><span class="kscq">${esc(UL.name)}の壁紙だよ<small>買うと${esc(pts(t.price))}かチケットで解放できるよ（${esc(ultraPrice())}・買い切り）</small></span>`
+      + `<button class="btn primary" type="button" data-ksact="ulbuy">${esc(ultraPrice())}で買う</button>`
+      + '<button class="btn ghost" type="button" data-ksact="cancel">やめる</button></span>';
+  }
   // 使える ポイント（第4.139版：財布＋あずかりポイント＝上限まで。足りなければ 使う ときに あずかりから 補充される：points_ui.js の avail）
   const have = () => { const w = wallet(); return w ? (typeof w.avail === 'function' ? w.avail() : w.total()) : 0; };
   function paint() {
     const box = $('#setKisekae .ksbody'); if (!box) return;
     const cur = byId[curId] || byId.default, n = count(), total = have();
     let h = `<p class="hint" style="margin:0 0 4px">今のテーマ：<b>${esc(cur.name)}</b>。見た目だけが変わるよ。判定・記録・ポイントはそのまま。</p>`;
-    h += `<p class="ptnote" style="margin:0">解放した壁紙：<b>${n}</b>/${A.paid.length + PK.order.length}枚（ポイント・壁紙パック。${[A.band.silver, A.band.golden, A.band.tengel].join('・')}枚で帯の壁紙がミッションでもらえるよ）。解放した壁紙はずっと使えるよ（アプリを消すと消えるよ）。カギの壁紙をタップすると、その下に「解放する」が出るよ。壁紙をタップすると、的中したときのPUSHボタンと結果ボードの見本も出るよ。</p>`;
+    h += `<p class="ptnote" style="margin:0">解放した壁紙：<b>${n}</b>/${A.paid.length + PK.order.length + (ultraOwned() ? UL.ids.length : 0)}枚（ポイント・壁紙パック。${[A.band.silver, A.band.golden, A.band.tengel].join('・')}枚で帯の壁紙がミッションでもらえるよ）。解放した壁紙はずっと使えるよ（アプリを消すと消えるよ）。カギの壁紙をタップすると、その下に「解放する」が出るよ。壁紙をタップすると、的中したときのPUSHボタンと結果ボードの見本も出るよ。</p>`;
     h += ticketBox();
     const groups = [];
     A.themes.forEach(t => { let g = groups.find(x => x.name === t.group); if (!g) { g = { name: t.group, items: [] }; groups.push(g); } g.items.push(t); });
     groups.forEach(g => {
-      h += `<h3 class="ksg">${esc(g.name)}<small>${g.items.length}</small></h3>` + (g.name === PK.name ? packBox() : '') + '<div class="ksgrid">';
+      h += `<h3 class="ksg">${esc(g.name)}<small>${g.items.length}</small></h3>` + (g.name === PK.name ? packBox() : g.name === UL.name ? ultraBox() : '') + '<div class="ksgrid">';
       g.items.forEach(t => {
         const on = t.id === curId, can = usable(t.id), cf = conf === t.id && (!!t.price || (!!t.pack && !packInfo().owned)), lv = t.id === liveId() && t.id !== 'default';
-        h += `<div role="button" tabindex="0" class="kst${on ? ' on' : ''}${can ? '' : ' lock'}${cf ? ' cf' : ''}${lv ? ' lv' : ''}" data-ks="${esc(t.id)}" aria-pressed="${on}" aria-expanded="${cf}" aria-label="${esc(t.name)}${on ? '（使用中）' : can ? '' : t.pack ? `（${esc(PK.name)}）` : t.price ? `（${pts(t.price)}で解放）` : `（壁紙を${t.band}枚あつめると）`}">`
+        h += `<div role="button" tabindex="0" class="kst${on ? ' on' : ''}${can ? '' : ' lock'}${cf ? ' cf' : ''}${lv ? ' lv' : ''}" data-ks="${esc(t.id)}" aria-pressed="${on}" aria-expanded="${cf}" aria-label="${esc(t.name)}${on ? '（使用中）' : can ? '' : t.ultra && !ultraOwned() ? `（${esc(UL.name)}）` : t.pack ? `（${esc(PK.name)}）` : t.price ? `（${pts(t.price)}で解放）` : `（壁紙を${t.band}枚あつめると）`}">`
           + `<img class="ksth" src="${esc(t.thumb)}" alt="" loading="lazy" decoding="async">`
           + (lv ? '<div class="kslive" aria-hidden="true"><div class="kslv"></div></div>' : '')
           + `<span class="ksn">${esc(t.name)}</span><span class="ksd">${esc(t.desc)}</span>`
@@ -590,6 +681,11 @@
       if (a.dataset.ksact === 'tkpt0') { tkAsk = false; paint(); return; }
       if (a.dataset.ksact === 'tkpt2') { a.disabled = true; await ticketToPoints(); tkAsk = false; paint(); return; }
       tkAsk = false;
+      if (a.dataset.ksact === 'ulbuy' || a.dataset.ksact === 'ulrestore') {      // 第4.280版：ウルトラパックを 買う／購入を 復元
+        const w = wallet(); if (!w || !w.ultra) return;
+        if (a.dataset.ksact === 'ulbuy') await w.ultra.buy(a); else await w.ultra.restore(a);
+        conf = ''; paint(); return;
+      }
       if (a.dataset.ksact === 'pkbuy' || a.dataset.ksact === 'pkrestore' || a.dataset.ksact === 'bundle') {
         const w = wallet(); if (!w || !w.pack) return;
         if (a.dataset.ksact === 'bundle') { if (w.bundle) await w.bundle.buy(a); } else if (a.dataset.ksact === 'pkbuy') await w.pack.buy(a); else await w.pack.restore(a);
@@ -599,7 +695,7 @@
         const id = a.dataset.id, t = byId[id]; if (!t || !wallet() || !(tickets() > 0)) return;
         // 第4.140版（抜け穴を ふさぐ）：チケットは 先に 1枚 使ってから 解放する（前は 解放の あとに 使った ので、2つの テーマを すばやく 押すと 1枚で 2つ 解放できた）。
         //   カギの ない テーマ・パックの テーマ・もう 解放した テーマには 使わない。解放できなかった ときは チケットを もどす
-        if (actBusy || t.pack || !t.price || usable(id)) return;
+        if (actBusy || t.pack || !t.price || usable(id) || (t.ultra && !ultraOwned())) return;      // 第4.280版：ウルトラパックは 買ってから
         actBusy = true; a.disabled = true;
         let ok = false, used = false;
         try {
@@ -613,7 +709,7 @@
         return;
       }
       if (a.dataset.ksact === 'unlock') {
-        const id = a.dataset.id, t = byId[id]; if (!t || !wallet() || actBusy) return;
+        const id = a.dataset.id, t = byId[id]; if (!t || !wallet() || actBusy || (t.ultra && !ultraOwned())) return;      // 第4.280版：ウルトラパックは 買ってから
         actBusy = true; a.disabled = true;
         let ok = false;
         try { ok = await wallet().unlock('theme:' + id, t.price); } catch (x) { ok = false; } finally { actBusy = false; }
@@ -765,7 +861,9 @@
     }
     if (d.phase === 'owned' || d.phase === 'refund') { conf = ''; paint(); if (!usable(curId)) apply('default', true); }
   });
+  document.addEventListener('tengel:ultra', () => { conf = ''; paint(); if (!usable(curId)) apply('default', true); });      // 第4.280版：ウルトラパック（買った・戻した・返金）
   document.addEventListener('tengel:tab', e => {
+    if (e.detail !== 'set') glSlot('l', '', null);          // 第4.280版：設定タブを はなれたら 動く タイルの WebGL は 片づける（もどったら 作り直す）
     if (e.detail !== 'set' && pv) {                         // 第4.218版：ほかの タブへ 行ったら 見本は 閉じる（もどった ときは 閉じた 形で 描き直す）
       pv = ''; const p = $('#setKisekae .kspv'); if (p) p.remove();
       const st = $('#ksPvFx'); if (st) st.textContent = '';
@@ -783,6 +881,8 @@
     loaded: () => curId === 'default' || !!payload, band: Object.assign({}, A.band), paid: A.paid.slice(), motion: motion, phase: phase, live: liveId, pv: () => pv, pack: () => Object.assign({ ids: PK.ids.slice(), order: PK.order.slice() }, packInfo()),
     // 第4.224版：時計・電池の 帯（アプリに 送った 色と 字の 白／黒・いまの 上の 帯で はかり直した 値）
     statusBar: () => (SB.sent ? Object.assign({}, SB.sent) : null), statusBarNow: () => { try { return sbMeasure(); } catch (e) { return null; } },
-    tkSe: () => tkSnd.n      // 第4.230版：チケットを ポイントに 変えた ときの 音を 鳴らした 数（テスト）
+    tkSe: () => tkSnd.n,     // 第4.230版：チケットを ポイントに 変えた ときの 音を 鳴らした 数（テスト）
+    gl: k => { const S = GL.s[k || 'b']; return S ? { id: S.id || '', on: !!(S.box && S.box.classList.contains('on')), inst: !!S.inst, hold: S.ctl ? S.ctl.hold : null, reduce: S.ctl ? S.ctl.reduce : null, lost: S.lost || 0, api: S.inst ? S.inst.api : null } : null; },      // 第4.280版
+    ultra: () => ({ owned: ultraOwned(), n: ultraN(), ids: UL.ids.slice() })
   };
 })();

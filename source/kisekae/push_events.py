@@ -410,6 +410,14 @@ for _c, _p in _pack.push_codes().items():
     BURSTS[_c] = _p['burst']
     CSS[_c] = _p['css']
 CODES = tuple(CODES) + tuple(c for c in _pack.push_codes() if c not in CODES)
+# 第4.280版：ウルトラパックの 的中ボタン（ultra/__init__.py の push：絵の PUSH・はじける かけら・CSS）
+import ultra as _ultra  # noqa: E402
+for _c, _p in _ultra.push_codes().items():
+    assert _c not in FACES, _c
+    FACES[_c] = (_p['face'], _p['decor'])
+    BURSTS[_c] = _p['burst']
+    CSS[_c] = _p['css']
+CODES = tuple(CODES) + tuple(c for c in _ultra.push_codes() if c not in CODES)
 
 
 def push_svg(code, sfx=''):

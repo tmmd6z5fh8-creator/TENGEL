@@ -117,7 +117,7 @@ def _new_themes():
 THEMES_ALL = _old_themes() + _new_themes()
 BY_ID = {t['id']: t for t in THEMES_ALL}
 # キャンバスと同じ並び：定番 → 季節・行事 → 競馬 → 和・アート → 帯（ミッション）→ レトロ・ポップ
-CAT_ORDER = [1, 2, 3, 4, 6, 5, 7]          # 7：壁紙パック（第4.92版）
+CAT_ORDER = [1, 2, 3, 4, 6, 5, 7, 8]          # 7：壁紙パック（第4.92版）・8：ウルトラパック（第4.280版）
 ORDERED = [t for c in CAT_ORDER for t in THEMES_ALL if t['cat'] == c]
 
 
@@ -231,6 +231,9 @@ BOARD_EXTRA = dict(sea='{root} .hd{{border-radius:var(--radius) var(--radius) 0 
                    ukiyoe='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 12) 10px}}',
                    kirie='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 17) 14px}}')
 
+# 第4.280版：ウルトラパックの 壁紙 6つの ボード（見本の 額縁・窓・帯の 絵：ultra/__init__.py の board_extra）
+import ultra as _ultra  # noqa: E402
+BOARD_EXTRA.update(_ultra.board_extra())
 
 RBOW = 'linear-gradient(90deg,#FF3B3B,#FF9F1A,#FFD21A,#2DBB55,#1FA8E0,#4C6BFF,#B34CFF,#FF3BB8,#FF3B3B)'      # デカ的中〜の 見出しの 虹（BOARD_CSS の .rb.big .bh と 同じ）
 # 第4.253版：全角の「！」が 半角の「!」と 同じ 細い はばの 見出しの 字体（メリーゴーランドの Cherry Bomb One：「！」の はば 0.33字。ほかの 着せ替えの 字体は 1字の はばの まん中に 細く 書いて ある）。

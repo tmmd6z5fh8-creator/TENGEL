@@ -32,6 +32,10 @@ ios/cb_assets/
 ios/wall_src/
 # 神様馬の BGM の もとの 曲（第4.214版：まさちゃんの 曲 ios/tc_src/TENGER_BGM_App_Loop_ブォなし.wav。アプリに 入れる 形＝ios/tc_assets/tc_bgm_divine3.m4a：kisekae/tc/snd/bgm_divine3.py）
 ios/tc_src/
+# ウルトラパックの 動く 壁紙の 絵と 形（第4.280版：まさちゃんの 絵から 作った もの・kisekae/ultra/collect_assets.py が 作業場の 見本から 集める）。build_ios.py が Resources/ に 入れる
+ios/ultra_assets/
+# 動く 壁紙の テストの 写真（kisekae/ultra/test_gl.js：まさちゃんの 絵が 写る ので 入れない）
+kisekae/ultra/chk/
 srv_cb/
 srv_pb/
 srv_band/
@@ -58,3 +62,4 @@ srv_cip1/
 srv_v252/
 srv_v252t/
 srv_v253/
+srv_v280*/

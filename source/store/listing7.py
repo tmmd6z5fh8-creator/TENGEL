@@ -55,7 +55,8 @@ DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！�
 ・収支の記録：券種ごとの購入額・回収額と、月ごと・年ごとの回収率
 ・マザーデータ：参考値のもとになる自分のデータ。結果を記録したレースがそのまま入るほか、表に打ちこんでまとめて入れられます（1ページ10レース・最大200レース）
 ・説明書つき：画面の写真つきの説明書を、アプリの中でいつでも読めます
-・着せ替え：30のテーマ（色・字・絵・的中の演出）。ポイントで解放（壁紙パックの10テーマは買い切り）
+・着せ替え：36のテーマ（色・字・絵・的中の演出）。ポイントで解放（壁紙パックの10テーマは買い切り・ウルトラパックの6テーマは買ったあとにポイントか壁紙チケットで解放）
+・ウルトラパック（買い切り）：トレーニングセンターの射的抽選・TENGERカードバトルの新弾パック「五宝の覚醒」・新しい壁紙6種類。購入特典つき（壁紙チケット・ポイント・バトルコイン増幅チケット）
 ・的中の演出と結果ボード：結果を記録すると、的中・デカ的中などの演出と、券種ごとの的中ボード（結果ボードカスタムは買い切り）
 ・レースの予約とお知らせ：買い目を予約すると、発走15分後に「結果を確認しよう！」のお知らせ
 ・ミッション・ログインボーナス：レースの記録や毎日のログインでポイントがもらえます
@@ -110,27 +111,27 @@ REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or r
 No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. For adults (18+); the first-launch notice (confirmed with 「はじめる」) says betting is 20+ in Japan, play responsibly, nothing is sold, no profit is promised.
 
 Points (in-app currency, never convertible to money):
-- 8,000 on first launch. Reading a race (5-race picks: per race): 1,000. Unlocks: record bet types 500, data slots 23,000, themes 10,500-15,500, the two mini games 3,000 each, care tokens 100 each, 3D memory figures 22,000/36,000. The built-in reference data shows percentages only.
+- 8,000 on first launch. Reading a race (5-race picks: per race): 1,000. Unlocks: bet types 500, data slots 23,000, themes 10,500-35,000, the two mini games 3,000 each, care tokens 100 each, 3D memory figures 22,000/36,000. The built-in reference data shows percentages only.
 - Sold as consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks give points.
-- Points, unlocks and records stay on the device (the app warns that deleting it erases them). Keychain markers, the system uptime and the Date header of an App Store lookup stop gifts and bonuses being re-granted.
-- Non-consumables: 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; offered only while the user owns neither). 「購入を復元」 restores them.
-- Themes (Settings > 着せ替え): 30 cosmetic themes; 16 unlock with points, 3 reward owning 5/10/15 themes, 10 come with 壁紙パック.
+- Points, unlocks and records stay on the device (lost if the app is deleted; the app warns). Keychain markers, the system uptime and the Date header of an App Store lookup stop gifts and bonuses being re-granted.
+- Non-consumables: ウルトラパック (4,400 yen: mini game, card set, 6 themes, bonus), 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; offered only while the user owns neither). 「購入を復元」 restores them.
+- Themes (Settings > 着せ替え): 36 cosmetic; 16 unlock with points, 3 reward owning 5/10/15, 10 with 壁紙パック, 6 with ウルトラパック.
 
 Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」 (stored on the device only). A LOCAL notification ("結果を確認しよう！") comes 15 minutes after the start time (no server). The user enters the result and sees hit/miss per bet type with a short animation and board (never money). Flashing stays under 3 per second; effects can be reduced or turned off (Settings > 的中の演出, iOS Reduce Motion).
 
 Mini games (no real money):
-- TENGER Card Battle (3,000-point unlock): vs the computer, or vs a nearby friend's iPhone directly over the local network (Network framework + Bonjour; local network permission is asked only for a two-player room). Battle coins come from play, missions and the login bonus and cannot be bought. Card packs cost coins; odds are shown (「出る 確率」). Win streaks vs the computer give points (400 at 4, 800 at 6, then 300 per win); rooms and the quest give none; nothing is staked.
+- TENGER Card Battle (3,000-point unlock): vs the computer, or vs a nearby friend's iPhone directly over the local network (Network framework + Bonjour; local network permission only for a two-player room). Battle coins come from play, missions and the login bonus and cannot be bought. Card packs cost coins; odds are shown (「出る 確率」). Win streaks vs the computer give points (400 at 4, 800 at 6, then 300 per win); rooms and the quest give none; nothing is staked.
 - Training Center (トレーニングセンター): care for virtual horses with care tokens bought with points; some cares grant points or tickets by chance, with odds shown before buying (「説明書を 見る（当たりの 確率）」). Its ball-drop game お世話チャレンジ needs a 3,000-point unlock.
 - 思い出フィギュア: a 3D figure booth for saved races (unlocked with points).
 
 How to review (no account needed):
 1. 判定 tab > 「入力例を入れる」 shows a full judgment for a fictional race.
 2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision). Nothing leaves the device.
-3. Records work offline (ones older than 3 years are deleted after a 30-day in-app notice unless marked 思い出); backup and CSV export use the iOS share sheet.
+3. Records work offline (over 3 years old: deleted after a 30-day notice unless marked 思い出); backup and CSV export use the iOS share sheet.
 4. Settings > データの更新 downloads updated past-race data (JSON only, no code) from our GitHub Pages site; Settings > アプリの更新 checks the App Store version. No user data is sent.
 5. Card Battle (the first-launch gift covers its 3,000-point unlock) can be tried alone vs the computer; two-player needs two iPhones on the same Wi-Fi.
 
-iPhone-only, portrait (iPad runs it in compatibility mode).'''
+iPhone-only, portrait (iPad: compatibility mode).'''
 
 FIELDS = [  # (区分, 項目, 値, 上限, 単位, メモ)
     ('App情報', '名前', NAME, 30, 'chars', 'ホーム画面の名前は「テンゲル」のまま'),
@@ -203,6 +204,7 @@ ANSWERS = {
         '非消耗型：製品ID jp.tengel.app.wallpack1・参照名「壁紙パック」・表示名「壁紙パック」・価格 1,500円（第4.92版）',
         '非消耗型：製品ID jp.tengel.app.boardcustom・参照名「結果ボードカスタム」・表示名「結果ボードカスタム」・価格 1,500円（第4.114版：2,200円 → 1,500円に 変える）',
         '非消耗型：製品ID jp.tengel.app.bundle1・参照名「お得パック」・表示名「お得パック（壁紙パックと結果ボードカスタム）」・価格 2,200円（第4.114版：新しく 作る。アプリは 持って いれば 2つとも 持って いる 扱い）',
+        '非消耗型：製品ID jp.tengel.app.ultra1・参照名「ウルトラパック」・表示名「ウルトラパック」・説明「射的抽選・新弾パック・壁紙6種類と購入特典」・価格 4,400円（第4.280版：新しく 作る。審査用の 写真は 着せ替えの ウルトラパックの 箱）',
     ],
     'サブスクリプション（グループ「テンゲル ポイントのサブスク」）': [f'{s[1]}：製品ID {s[0]}・1か月・表示名「{s[2]}」・説明「{s[3]}」・価格 月額{yen(tax(s[6]))}（税込）・レベル{3 - i}' for i, s in enumerate(SUBS)],
     '価格および配信状況': ['配信する国と地域：日本だけ（EUで配信すると住所・電話が製品ページに出る）', 'アプリ本体：無料（ポイントとサブスクで収益）。有料Appの契約・口座・税の登録が先に必要'],

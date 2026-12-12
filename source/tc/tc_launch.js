@@ -34,6 +34,16 @@
     backTicket: function () {
       if (window.TCApp && window.TCApp.tickets && window.TCApp.tickets.back) return window.TCApp.tickets.back();
       var s = jget(TK); if (!s) return false; s.tickets = (s.tickets || 0) + 1; jset(TK, s); return true;
+    },
+    // 第4.280版：チケットを 足す（ウルトラパックの 特典 壁紙チケット×1：points_ui.js）。id が あれば 同じ id は 1回 だけ（tkGot：さいごの 50件）。
+    //   トレーニングセンターを まだ 開いた ことが なくても 足せる（開いた ときに いつもの 形と まぜる：tc_app.js の load）
+    addTickets: function (n, id) {
+      n = Math.max(0, Math.round(+n || 0)); if (!n) return false;
+      if (window.TCApp && window.TCApp.tickets && window.TCApp.tickets.add) return window.TCApp.tickets.add(n, id);
+      var s = jget(TK) || { v: 1 }; if (s.v !== 1) return false;
+      var g = Array.isArray(s.tkGot) ? s.tkGot : [];
+      if (id) { if (g.indexOf(String(id)) >= 0) return false; g.push(String(id)); s.tkGot = g.slice(-50); }
+      s.tickets = (s.tickets || 0) + n; jset(TK, s); return true;
     }
   };
   // ---------- 推し馬（第4.165版・まさちゃん 2026/11/13 11:46「作戦会議の中に、推し馬、の欄を作成して、推し馬を25頭まで登録できるようにして！

@@ -716,6 +716,21 @@ const TCCare = (() => {
   //   PUSH の 台（だ円：左の はし 約 346）に かからない 所。O.onDropHelp が ない（使い方が ない）ときは 出さない
   let pushCap = null, pushBase = null, dpIcon = null, dpqG = null;      // dpqG：入口の 横の「！」の 金の ぼかし（第4.251版：使い回す）
   const dropOk = () => !!(O.dropOk && O.dropOk());
+  // 第4.280版（射的抽選・ウルトラパック）：入口カードを 2枚の 束に（お世話チャレンジ⇄射的抽選：まさちゃん 12/09 08:56「玉おとし抽選のテロップとタップで入れ替えられるようにして！
+  //   びっくりマークのしたにトレードマークみたいなの付けて、タップするたびトレードされるようにして！ 常に後ろにテロップが重なって少し見えるようにして！ ユーザーができるだけ分かりやすく！」）
+  //   ・「！」の 下に 入れ替えボタン（⇄：同じ 金の 丸）と 小さく「入れ替え」。押すたびに 前後が 入れ替わる（後ろの カードの 見えて いる 所を 押しても）
+  //   ・後ろの カードは いつも 左上に ずらして 少し かたむけて 見せる（少し 暗く）。ふちの 色：お世話チャレンジ＝金・射的抽選＝赤
+  //   ・カードを 重ねる 場所の ため、お世話トークンの 札を 少し 上へ（tok の y −26）
+  //   ・はじめて だけ「タップで○○と入れ替え」の 吹き出しと 光る 輪（1回 入れ替えたら 出さない）。入れ替えたら「○○にしたよ」。前に 出した 方を おぼえる
+  //   ・「！」は 前の カードの 遊び方
+  const shootOk = () => !!(O.shootOk && O.shootOk());
+  const SWAP = { sw: [318, 1556], back: { x: -12, y: -30, a: -0.052 }, dur: 0.46, key: 'tengel.tcpick', hintKey: 'tengel.tcpickhint' };
+  let shIcon = null, ePick = 'drop', pickHint = true, swapA = null;
+  try { ePick = localStorage.getItem(SWAP.key) === 'shoot' ? 'shoot' : 'drop'; pickHint = localStorage.getItem(SWAP.hintKey) !== '0'; } catch (e) { /* なし */ }
+  const stackOn = () => dropOk() && shootOk();                       // 2枚の 束（どちらか だけの ときは 1枚）
+  const frontKind = () => (stackOn() ? ePick : shootOk() ? 'shoot' : 'drop');
+  const entryOk = () => dropOk() || shootOk();
+  const tokY = () => (stackOn() ? PUSHG.tok[1] - 26 : PUSHG.tok[1]);
   const DROP_WAIT = 0.4;      // PUSH が 出て から この 秒は 入口を 押しても 開かない（入口は 撫でるの ボタンの あった 所：お世話が おわる 瞬間に そこを さわって いた 指で 開かない ように）
   const pushLive = () => !!(S.push && S.push.hideT == null);
   function pushK(t) { const Pn = S.push; if (!Pn) return 0; const u = t - Pn.t0; return u < 0 ? 0 : sm(u / 0.2) * (Pn.hideT != null ? 1 - sm((t - Pn.hideT) / 0.22) : 1); }      // PUSH が 出て いる 度合い 0〜1（お世話の ボタンを かくす）
@@ -791,7 +806,7 @@ const TCCare = (() => {
     // 左：のこりの トークン
     const pop = backOut(clamp((u - 0.08) / 0.3, 0, 1));
     if (pop > 0.01) {
-      g.save(); g.translate(G.tok[0], G.tok[1]); g.scale(pop, pop); panel(-G.tw / 2, -G.th / 2, G.tw, G.th, 20);
+      g.save(); g.translate(G.tok[0], tokY()); g.scale(pop, pop); panel(-G.tw / 2, -G.th / 2, G.tw, G.th, 20);
       label('お世話トークン', 0, -30, 27, '#7a4520');
       const bq = hv >= 0 && hv < 0.4 ? 1 + 0.16 * Math.sin(Math.PI * hv / 0.4) : 1;
       label('残り', -62, 22, 28, '#9a7a55'); g.save(); g.translate(34, 20); g.scale(bq, bq); label(String(S.stock), 0, 0, 52, '#3f7f3a', '#fff8ec', 6); g.restore(); label('こ', 96, 24, 26, '#9a7a55');
@@ -802,33 +817,92 @@ const TCCare = (() => {
       chip(G.mn, G.mw, G.mh, 'まとめて使う', S.bulk, 36, pop * (S.bulk ? mp : 1));
       // おわる（まとめてで 1回 以上 押した あと）
       if (S.bulk && Pn.n >= 1) chip(G.end, G.ew, G.eh, '終わる', false, 36, pop, true);
-      // 左下：お世話チャレンジ（玉を 落とす 台）の 入口：台の 小さい 絵 ＋ 名前
-      if (dropOk()) {
-        const dq = t - (S.press.dp == null ? -9 : S.press.dp), ds = pop * (dq >= 0 && dq < 0.22 ? 0.95 : 1) * (1 + 0.012 * Math.sin(TAU * 0.6 * uq)), w = G.dpw, h = G.dph, k = 22;
-        g.save(); g.translate(G.dp[0], G.dp[1]); g.scale(ds, ds); g.lineWidth = 0.8;
-        pf([[-w / 2 + 6, -h / 2 + 8], [w / 2 + 6, -h / 2 + 8], [w / 2 + 6, h / 2 + 8], [-w / 2 + 6, h / 2 + 8]], 'rgba(40,20,5,0.24)');
-        pf([[-w / 2, -h / 2], [w / 2 - k, -h / 2], [w / 2, -h / 2 + k], [w / 2, h / 2], [-w / 2, h / 2]], '#fff8ec');
-        pf([[-w / 2, h * 0.16], [w / 2, h * 0.16], [w / 2, h / 2], [-w / 2, h / 2]], '#f8ecd4');
-        pf([[w / 2 - k, -h / 2], [w / 2, -h / 2 + k], [w / 2 - k, -h / 2 + k]], '#e6cf9f');
-        g.strokeStyle = '#e0a21f'; g.lineWidth = 4; g.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
-        if (dpIcon && dpIcon.naturalWidth) { const ih = h - 20, iw = ih * dpIcon.naturalWidth / dpIcon.naturalHeight; g.drawImage(dpIcon, -w / 2 + 12, -ih / 2, iw, ih); }
-        label('お世話', 46, -44, 31, '#7a4520'); label('チャレンジ', 46, -6, 31, '#7a4520');
-        { const lk = O.dropLock ? +O.dropLock() || 0 : 0; S.dpLock = lk; label(lk ? `🔒 解放 ${lk.toLocaleString('ja-JP')}P` : '玉を落とす', 46, 44, lk ? 22 : 24, '#c2362b'); }      // 第4.212版：解放して いない（おもちゃ）ときは 値段
-        g.restore();
-        if (O.onDropHelp) {      // 第4.243版：入口の 横の「！」（遊び方）
+      // 左下：お世話チャレンジ（玉を 落とす 台）・射的抽選（第4.280版）の 入口：小さい 絵 ＋ 名前（2枚の ときは 束）
+      if (entryOk()) {
+        const dq = t - (S.press.dp == null ? -9 : S.press.dp), ds = pop * (dq >= 0 && dq < 0.22 ? 0.95 : 1) * (1 + 0.012 * Math.sin(TAU * 0.6 * uq));
+        const F = frontKind(), B = SWAP.back;
+        if (stackOn()) {
+          const back = F === 'drop' ? 'shoot' : 'drop';
+          if (swapA) {
+            const p = clamp((t - swapA.t) / SWAP.dur, 0, 1), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2, sn = Math.sin(Math.PI * p);
+            const out = { x: B.x * e - 46 * sn, y: B.y * e + 12 * sn, a: B.a * e - 0.06 * sn, s: 1 - 0.05 * sn, d: 0.16 * e };
+            const inn = { x: B.x * (1 - e) + 24 * sn, y: B.y * (1 - e) - 6 * sn, a: B.a * (1 - e), s: 1 + 0.03 * sn, d: 0.16 * (1 - e) };
+            const dOut = () => entryCard(swapA.from, G.dp[0] + out.x, G.dp[1] + out.y, out.a, pop * out.s, out.d), dIn = () => entryCard(F, G.dp[0] + inn.x, G.dp[1] + inn.y, inn.a, pop * inn.s, inn.d);
+            if (p < 0.5) { dIn(); dOut(); } else { dOut(); dIn(); }
+            if (p >= 1) swapA = null;
+          } else {
+            entryCard(back, G.dp[0] + B.x, G.dp[1] + B.y, B.a, pop, 0.16);
+            entryCard(F, G.dp[0], G.dp[1], 0, ds, 0);
+          }
+        } else entryCard(F, G.dp[0], G.dp[1], 0, ds, 0);
+        const helpFn = F === 'shoot' ? O.onShootHelp : O.onDropHelp;
+        if (helpFn) {      // 第4.243版：入口の 横の「！」（遊び方）。第4.280版：前の カードの 遊び方
           const qq = t - (S.press.dpq == null ? -9 : S.press.dpq), qs = pop * (qq >= 0 && qq < 0.22 ? 0.9 : 1), r = G.dpqr;
           g.save(); g.translate(G.dpq[0], G.dpq[1]); g.scale(qs, qs);
           g.fillStyle = 'rgba(40,20,5,0.3)'; g.beginPath(); g.arc(3, 5, r + 3, 0, TAU); g.fill();
           g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 3, 0, TAU); g.fill();
-          // 第4.251版：金の ぼかしは 1回 作って 使い回す（毎コマ 作ると 書きとめ役〈REC〉が 毎コマ ちがう 命令と 見て、PUSH が 出て いる 間 ずっと 描き直して いた：test_tc_rec）
           if (!dpqG) { dpqG = g.createLinearGradient(0, -r, 0, r); dpqG.addColorStop(0, '#ffd76a'); dpqG.addColorStop(1, '#e2a23b'); }
           g.fillStyle = dpqG; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
           label('!', 0, 2, 34, '#3a2405');
           g.restore();
         }
+        if (stackOn()) {   // 第4.280版：入れ替えボタン（⇄）と「入れ替え」・はじめて だけ 光る 輪と 吹き出し
+          const sq = t - (S.press.sw == null ? -9 : S.press.sw), ss = pop * (sq >= 0 && sq < 0.22 ? 0.88 : 1), r = G.dpqr, c = SWAP.sw;
+          if (pickHint && !swapA) { g.save(); g.translate(c[0], c[1]); g.strokeStyle = `rgba(255,215,106,${0.55 + 0.45 * Math.sin(t * 5)})`; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r + 9 + 3 * Math.sin(t * 5), 0, TAU); g.stroke(); g.restore(); }
+          g.save(); g.translate(c[0], c[1]); g.scale(ss, ss);
+          g.fillStyle = 'rgba(40,20,5,0.3)'; g.beginPath(); g.arc(3, 5, r + 3, 0, TAU); g.fill();
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 3, 0, TAU); g.fill();
+          if (!dpqG) { dpqG = g.createLinearGradient(0, -r, 0, r); dpqG.addColorStop(0, '#ffd76a'); dpqG.addColorStop(1, '#e2a23b'); }
+          g.fillStyle = dpqG; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+          g.strokeStyle = '#3a2405'; g.fillStyle = '#3a2405'; g.lineWidth = 4.2; g.lineCap = 'round';
+          const ar = (y, dir) => { g.beginPath(); g.moveTo(-12 * dir, y); g.lineTo(8 * dir, y); g.stroke(); g.beginPath(); g.moveTo(14 * dir, y); g.lineTo(5 * dir, y - 7); g.lineTo(5 * dir, y + 7); g.closePath(); g.fill(); };
+          ar(-7, 1); ar(7, -1);
+          g.restore();
+          label('入れ替え', c[0], c[1] + 44, 19, '#7a4520', '#fff8ec', 6);
+          if (pickHint && !swapA && pop > 0.99) {
+            const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = `タップで ${nm}と入れ替え`;
+            g.save(); g.font = `700 24px ${FONT}`; const tw = g.measureText(txt).width, w = tw + 32, h = 48, x = c[0] + 40, y = c[1], bob = Math.sin(t * 4) * 3;
+            g.translate(bob, 0);
+            pf([[x + 8, y - h / 2], [x + 8 + w, y - h / 2], [x + 8 + w, y + h / 2], [x + 8, y + h / 2], [x + 8, y + 8], [x - 4, y], [x + 8, y - 8]], 'rgba(60,30,8,.92)');
+            g.strokeStyle = '#ffd76a'; g.lineWidth = 2.5; g.stroke(); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffe9a8'; g.fillText(txt, x + 24, y + 1); g.restore();
+          }
+        }
       }
     }
     g.restore();
+  }
+  // 第4.280版：入口カード 1枚（kind：'drop'・'shoot'）。x・y＝まん中・a＝かたむき・sc＝大きさ・dim＝暗さ（後ろの カード）
+  function entryCard(kind, x, y, a, sc, dim) {
+    const w = PUSHG.dpw, h = PUSHG.dph, k = 22, sh = kind === 'shoot';
+    g.save(); g.translate(x, y); g.rotate(a); g.scale(sc, sc); g.lineWidth = 0.8;
+    pf([[-w / 2 + 6, -h / 2 + 8], [w / 2 + 6, -h / 2 + 8], [w / 2 + 6, h / 2 + 8], [-w / 2 + 6, h / 2 + 8]], 'rgba(40,20,5,0.24)');
+    pf([[-w / 2, -h / 2], [w / 2 - k, -h / 2], [w / 2, -h / 2 + k], [w / 2, h / 2], [-w / 2, h / 2]], '#fff8ec');
+    pf([[-w / 2, h * 0.16], [w / 2, h * 0.16], [w / 2, h / 2], [-w / 2, h / 2]], '#f8ecd4');
+    pf([[w / 2 - k, -h / 2], [w / 2, -h / 2 + k], [w / 2 - k, -h / 2 + k]], '#e6cf9f');
+    g.strokeStyle = sh ? '#d0453a' : '#e0a21f'; g.lineWidth = 4; g.strokeRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+    const ic = sh ? shIcon : dpIcon;
+    if (ic && ic.naturalWidth) { const ih = h - 20, iw = ih * ic.naturalWidth / ic.naturalHeight; g.drawImage(ic, -w / 2 + 12, -ih / 2, iw, ih); }
+    if (sh) { label('射的抽選', 46, -25, 33, '#7a4520'); label('的を撃つ', 46, 44, 24, '#c2362b'); }
+    else {
+      label('お世話', 46, -44, 31, '#7a4520'); label('チャレンジ', 46, -6, 31, '#7a4520');
+      const lk = O.dropLock ? +O.dropLock() || 0 : 0; S.dpLock = lk; label(lk ? `🔒 解放 ${lk.toLocaleString('ja-JP')}P` : '玉を落とす', 46, 44, lk ? 22 : 24, '#c2362b');      // 第4.212版：解放して いない（おもちゃ）ときは 値段
+    }
+    if (dim > 0.001) pf([[-w / 2, -h / 2], [w / 2 - k, -h / 2], [w / 2, -h / 2 + k], [w / 2, h / 2], [-w / 2, h / 2]], `rgba(70,40,15,${dim})`);
+    g.restore();
+  }
+  function swapPick(t) {                     // 第4.280版：入口カードを 入れ替える（前に 出した 方を おぼえる・はじめての 吹き出しは 1回 入れ替えたら 出さない）
+    if (!stackOn() || swapA) return;
+    S.press.sw = t; const from = ePick; ePick = ePick === 'drop' ? 'shoot' : 'drop';
+    let cm = false; try { cm = !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()) || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { cm = false; }
+    swapA = cm ? null : { t, from };
+    try { localStorage.setItem(SWAP.key, ePick); } catch (e) { /* なし */ }
+    if (pickHint) { pickHint = false; try { localStorage.setItem(SWAP.hintKey, '0'); } catch (e) { /* なし */ } }
+    ev(t, 'fold');
+    fx({ k: 'tagUI', t0: t, x: PUSHG.dp[0] + 60, y: PUSHG.dp[1] - 140, txt: `${ePick === 'shoot' ? '射的抽選' : 'お世話チャレンジ'}にしたよ`, size: 30, dur: 1.4 });
+  }
+  function hitEntry(x, y, base) {            // 回した カードの 中か（左上 基準に もどして 見る）
+    const G = PUSHG, cx = G.dp[0] + base.x, cy = G.dp[1] + base.y, c = Math.cos(-base.a), sn = Math.sin(-base.a), dx = x - cx, dy = y - cy;
+    const u = dx * c - dy * sn, v = dx * sn + dy * c; return Math.abs(u) <= G.dpw / 2 && Math.abs(v) <= G.dph / 2;
   }
 
   // ---------- ボタン ----------
@@ -1684,8 +1758,11 @@ const TCCare = (() => {
       if (inR(G.m1, G.mw, G.mh + 12)) return 'pm:1';
       if (inR(G.mn, G.mw, G.mh + 12)) return 'pm:n';
       if (S.bulk && S.push.n >= 1 && inR(G.end, G.ew, G.eh + 12)) return 'pend';
-      if (dropOk() && O.onDropHelp && Math.hypot(x - G.dpq[0], y - G.dpq[1]) < G.dpqr + 8) return 'pdq';      // 第4.243版：入口の 横の「！」（入口より 先に 見る）
-      if (dropOk() && inR(G.dp, G.dpw, G.dph)) return 'pdrop';
+      const fk = frontKind(), hf = fk === 'shoot' ? O.onShootHelp : O.onDropHelp;
+      if (entryOk() && hf && Math.hypot(x - G.dpq[0], y - G.dpq[1]) < G.dpqr + 8) return 'pdq';      // 第4.243版：入口の 横の「！」（入口より 先に 見る）。第4.280版：前の カードの 遊び方
+      if (stackOn() && Math.hypot(x - SWAP.sw[0], y - SWAP.sw[1]) < G.dpqr + 12) return 'pswap';      // 第4.280版：入れ替えボタン（⇄）
+      if (entryOk() && inR(G.dp, G.dpw, G.dph)) return fk === 'shoot' ? 'pshoot' : 'pdrop';
+      if (stackOn() && hitEntry(x, y, SWAP.back)) return 'pswap';                                    // 後ろの カードの 見えて いる 所
       if (Math.hypot(x - HELP[0], y - HELP[1]) < 48) return 'help';
       return null;                       // お世話の ボタンは かくれて いる（さわっても 何も おきない）
     }
@@ -1717,7 +1794,9 @@ const TCCare = (() => {
     else if (what === 'pend') pushEnd(t);
     else if (what === 'pdrop') { if (pushLive() && !S.fxHold && dropOk() && t >= S.push.lock && t - S.push.t0 > DROP_WAIT) { S.press.dp = t; ev(t, 'button'); if (O.onDrop) O.onDrop(); } }      // お世話チャレンジを 開く（アプリ）。PUSH を 押した すぐ あと（ルーレット・特化ゾーンの キュインキュイーンの 間＝lock）は 開かない：開くと その 当たりの 演出が 出せなく なる
     else if (what === 'buy') pressBuy(t);
-    else if (what === 'pdq') { if (pushLive() && !S.fxHold && dropOk() && O.onDropHelp) { S.press.dpq = t; ev(t, 'button'); O.onDropHelp(); } }      // 第4.243版：お世話チャレンジの 遊び方
+    else if (what === 'pdq') { const hf = frontKind() === 'shoot' ? O.onShootHelp : O.onDropHelp; if (pushLive() && !S.fxHold && entryOk() && hf) { S.press.dpq = t; ev(t, 'button'); hf(); } }      // 第4.243版：遊び方（第4.280版：前の カード）
+    else if (what === 'pswap') { if (pushLive() && !S.fxHold) swapPick(t); }      // 第4.280版：入口カードの 入れ替え
+    else if (what === 'pshoot') { if (pushLive() && !S.fxHold && shootOk() && t >= S.push.lock && t - S.push.t0 > DROP_WAIT) { S.press.dp = t; ev(t, 'button'); if (O.onShoot) O.onShoot(); } }      // 第4.280版：射的抽選を 開く（アプリ）
   }
   function pointer(kind, x, y, t) {        // アプリの 指（画面の 座標）
     if (kind === 'down') { const h = uiHit(x, y); if (h === 'push') { pushPress(t); S.uiDown = '-'; return; } S.uiDown = h; if (h) return; }      // PUSH は 指を 置いた 瞬間に（「すぐに押せる」）
@@ -2019,6 +2098,7 @@ const TCCare = (() => {
     try { await Promise.all([carrot.decode(), carrotG.decode()]); } catch (e) { }
     pushCap = new Image(); pushCap.src = AP('tc_push_cap.webp'); pushBase = new Image(); pushBase.src = AP('tc_push_base.webp');      // お世話の あとの PUSH（第4.159版：まさちゃんの 赤い ボタン）
     if (o.dropOk) { dpIcon = new Image(); dpIcon.src = AP('tc_dp_icon.webp'); }      // 第4.173版：お世話チャレンジの 入口の 絵（アプリ だけ）
+    if (o.shootOk) { shIcon = new Image(); shIcon.src = AP('tc_sh_icon.webp'); }      // 第4.280版：射的抽選の 入口の 絵（アプリ だけ）
     try { await Promise.all([pushCap.decode(), pushBase.decode()]); } catch (e) { }
     if (O.onBuy) {                       // 第4.165版：下の 列に「お世話トークン購入」が 入る（お世話の 4つは 左へ）
       for (const k in BTN_X5) BTN[k][0] = BTN_X5[k];

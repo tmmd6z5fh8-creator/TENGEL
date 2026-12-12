@@ -11,7 +11,9 @@
 const CBTest = (() => {
   'use strict';
   const B = [['add300', 'バトルコイン ＋300'], ['add1000', 'バトルコイン ＋1000'], ['zero', 'バトルコインを0枚に'], ['reset', '解放・集めたカードを全部元に戻す'],
-    ['pkr', '次のくじ：レア'], ['pkgr', '次のくじ：神様馬・幻の馬のレア'], ['pksr', '次のくじ：超レア'], ['pkgsr', '次のくじ：神様馬・幻の馬の超レア']];
+    ['pkr', '次のくじ：レア'], ['pkgr', '次のくじ：神様馬・幻の馬のレア'], ['pksr', '次のくじ：超レア'], ['pkgsr', '次のくじ：神様馬・幻の馬の超レア'],
+    // 第4.280版：五宝の覚醒（新弾パック）の レア度・ゴッドパック（次に 開ける 五宝の覚醒 だけに 効く）
+    ['pkse', '五宝の覚醒：シークレットレア'], ['pkuse', '五宝の覚醒：ウルトラシークレットレア'], ['pkxus', '五宝の覚醒：超ウルトラシークレットレア'], ['pkgod', '五宝の覚醒：ゴッドパック']];
   function html() {
     return '<div class="cbtst"><b>🧪 テスト版の道具</b><small>App Store版にはないよ（コインを増やす・パックのくじを決めて、レア・超レアの演出を試せる）</small><div class="r">'
       + B.map(([t, l]) => `<button type="button" class="cbb dk sm" data-cb="tst" data-t="${t}">${l}</button>`).join('') + '</div></div>';
@@ -22,7 +24,7 @@ const CBTest = (() => {
     else if (t === 'add1000') api.add(1000);
     else if (t === 'zero') api.set(0);
     else if (t === 'reset') api.reset();
-    else if (/^pk(r|gr|sr|gsr)$/.test(t) && api.pk) api.pk(t.slice(2));
+    else if (/^pk(r|gr|sr|gsr|se|use|xus|god)$/.test(t) && api.pk) api.pk(t.slice(2));
   }
   const M = [['mcw', 'コンピュータで1勝'], ['mcl', 'コンピュータで負け'], ['mfw', '友達バトルで1勝'], ['mfl', '友達バトルで負け'], ['mnx', '月が変わったことに（リセット）'], ['mp3', 'コンピュータの連勝を3に（ポイント）'], ['mp5', 'コンピュータの連勝を5に（ポイント）'], ['mp6', 'コンピュータの連勝を6に（ポイント）']];      // 第4.230版：ポイント
   function msHtml() {

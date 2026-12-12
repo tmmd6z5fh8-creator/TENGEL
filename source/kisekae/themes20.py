@@ -1304,6 +1304,9 @@ RETIRED = [
 # 壁紙パック（第4.92版・買い切り 1,500円・11枚：pack/）。色・字・形・飾りは テーマごとの ファイル（pack/<id>.py の THEME）
 import pack as _pack  # noqa: E402
 THEMES += _pack.themes()
+# ウルトラパック（第4.280版・まさちゃん 2026/12/12：4,400円の 買い切りで 出る 壁紙 6つ・ultra/）。色・字は ultra/__init__.py の V
+import ultra as _ultra  # noqa: E402
+THEMES += _ultra.themes()
 
-CATS = {1: '定番', 2: '季節・行事', 3: '競馬', 4: '和・アート', 5: 'レトロ・ポップ', 6: '帯（ミッション）', 7: '壁紙パック'}
+CATS = {1: '定番', 2: '季節・行事', 3: '競馬', 4: '和・アート', 5: 'レトロ・ポップ', 6: '帯（ミッション）', 7: '壁紙パック', 8: 'ウルトラパック'}
 ORN = {t['id']: t['orn'] for t in THEMES}

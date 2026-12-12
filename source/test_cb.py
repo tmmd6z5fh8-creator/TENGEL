@@ -1344,7 +1344,7 @@ try:
             if first is None: first = pg.evaluate("() => { const v = CBApp._t.view; return v ? [v.turns, v.my.hand.length + (v.my.set ? 1 : 0), v.op.hand.length + (v.op.set ? 1 : 0), v.deckN] : null; }")
             stt = pg.evaluate("() => { const v = CBApp._t.view; return CBApp._t.ended ? 'end' : !v ? 'none' : v.pend && v.pend.mine ? v.pend.type : v.can.six ? 'six' : v.can.eff ? 'eff' : v.can.set ? ((v.can.x7r || v.can.x7 || v.can.x3) && CBApp._t.ask ? 'x7' : 'set') : 'wait'; }")
             if stt == 'end': done = True; break
-            if stt == 'x7': pg.locator('#cbOv .cbask [data-cb=x7no], #cbOv .cbask [data-cb=p7no], #cbOv .cbask [data-cb=p3no]').first.click()      # 第4.187版：7 が 4まい・第4.202版：7 が 3まい・3 が 3まい（セットの 前）→ 使わない
+            if stt == 'x7': pg.locator('#cbOv .cbask [data-cb=x7no], #cbOv .cbask [data-cb=x7bno], #cbOv .cbask [data-cb=p7no], #cbOv .cbask [data-cb=p3no]').first.click()      # 第4.187版：7 が 4まい・第4.202版：7 が 3まい・3 が 3まい（セットの 前）→ 使わない
             elif stt in ('k', 'm'): pg.locator(f'#cbOv [data-cb={stt}skip]').click()
             elif stt == 'rev': pg.locator('#cbOv [data-cb=revyes]').first.click()
             elif stt == 'u5': pg.locator('#cbOv [data-cb=u5no]').first.click()      # 第4.183版
@@ -1437,7 +1437,7 @@ try:
         def step(q):
             idle(q)
             stt = q.evaluate("() => { const v = CBApp._t.view; return CBApp._t.ended ? 'end' : !v ? 'none' : v.pend && v.pend.mine ? v.pend.type : v.can.six ? 'six' : v.can.eff ? 'eff' : v.can.set ? ((v.can.x7r || v.can.x7 || v.can.x3) && CBApp._t.ask ? 'x7' : 'set') : 'wait'; }")
-            if stt == 'x7': q.locator('#cbOv .cbask [data-cb=x7no], #cbOv .cbask [data-cb=p7no], #cbOv .cbask [data-cb=p3no]').first.click()      # 第4.187版・第4.202版
+            if stt == 'x7': q.locator('#cbOv .cbask [data-cb=x7no], #cbOv .cbask [data-cb=x7bno], #cbOv .cbask [data-cb=p7no], #cbOv .cbask [data-cb=p3no]').first.click()      # 第4.187版・第4.202版
             elif stt in ('k', 'm'): q.locator(f'#cbOv [data-cb={stt}skip]').click()
             elif stt == 'rev': q.locator('#cbOv [data-cb=revno]').first.click()
             elif stt == 'u5': q.locator('#cbOv [data-cb=u5no]').first.click()      # 第4.183版
@@ -1644,7 +1644,7 @@ try:
         pg.locator('#cbOv .cbmod [data-cb=dzback]').click(); pg.wait_for_timeout(80)
         mp = pg.evaluate("""() => { const T = CBApp._t, P = CBApp.PACK, c = {}; for (let k = 0; k < P.lot; k++) { const g = T.pkGroup(k); c[g] = (c[g] || 0) + 1; }
           const pools = {}; ['n', 'r', 'gr', 'sr', 'gsr'].forEach(g => { pools[g] = T.pkPool(g).map(f => f.id); });
-          return { c: c, lot: P.lot, size: P.size, cost: P.cost, pools: pools, n: CBApp.FACES.length, edge: [0, 67, 68, 87, 88, 92, 93, 98, 99].map(k => T.pkGroup(k)) }; }""")
+          return { c: c, lot: P.lot, size: P.size, cost: P.cost, pools: pools, n: CBApp.FACES.filter(f => f.set === 1).length, edge: [0, 67, 68, 87, 88, 92, 93, 98, 99].map(k => T.pkGroup(k)) }; }""")
         c = mp['c']
         check(mp['lot'] == 100 and mp['size'] == 5 and mp['cost'] == 112 and c == {'n': 68, 'r': 20, 'gr': 5, 'sr': 6, 'gsr': 1} and mp['edge'] == ['n', 'n', 'r', 'r', 'gr', 'gr', 'sr', 'sr', 'gsr']
               and (c['r'] + c['gr']) * 4 == 100 and c['sr'] + c['gsr'] == 7 and c['gr'] * 20 == 100 and c['gsr'] * 100 == 100 and sum(c.values()) == 100,
@@ -1832,7 +1832,7 @@ try:
           s.pkh = [null, 5, { id: 'p1', g: 'r', cards: ['ka', 'kb', 'ma', 'mb'] }, { id: 'p2', g: 'r', cards: ['ka', 'kb', 'ma', 'mb', 'zz'] }, { id: 'p3', g: 'x', cards: ['ka', 'kb', 'ma', 'mb', '3r'] }, { id: 7, g: 'r', cards: ['ka', 'kb', 'ma', 'mb', '3r'] }, ok]; s.packs = 'abc';
           localStorage.setItem('tengel.cb', JSON.stringify(s)); CBApp._t.load(); }""")
         ph = pg.evaluate("() => [CBApp._t.state.pkh, CBApp._t.state.packs]")
-        check(ph == [[{'id': 'pok', 't': 5, 'g': 'r', 'k': 100, 'cards': ['ka', 'kb', 'ma', 'mb', '3r'], 'nw': [False] * 5, 'v': True}], 1],
+        check(ph == [[{'id': 'pok', 's': 1, 't': 5, 'g': 'r', 'k': 100, 'cards': ['ka', 'kb', 'ma', 'mb', '3r'], 'nw': [False] * 5, 'v': True}], 1],      # 第4.280版：s＝パックの 種類（1弾）
               f'パックの記録がおかしいときは直す（5枚ない・ないカード・ないグループ・番号が文字でないものは捨てる・開けた数は記録の数より少なくしない）（{ph}）')
         pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('tengel.cb')); s.pkh = []; for (let i = 0; i < 105; i++) s.pkh.push({ id: 'p' + i, t: i, g: 'n', k: 0, cards: ['ka', 'ka', 'ka', 'ka', 'ka'], nw: [false, false, false, false, false], v: true });
           s.packs = 105; s.coin = 112; localStorage.setItem('tengel.cb', JSON.stringify(s)); CBApp._t.load(); CBApp._t.dz('p'); window.__q = [1, 1, 1, 1, 0, 0]; }"""); pg.wait_for_timeout(150)
@@ -1915,22 +1915,20 @@ try:
         print('■ 7の4枚公開：強さ逆転（第4.185版・まさちゃん 22:39「7は、手札に7が4枚ある場合、4枚公開し内1枚を捨てると、数字の強さ順が逆転する」・22:45「1.その試合は終わるまで」／第4.187版・11/17 09:39「手札に7が4枚ある段階で発動できる…フィールドセット必要ないからね！」＝セットの前に聞く）')
         pg.evaluate("() => { window.__seen = []; }"); start(pg, '77771', '23456', '345'); said(pg)
         a7 = pg.evaluate(ASKQ); v0 = pg.evaluate(V)
-        check(a7 and a7['head'] == '7が4枚！' and a7['q'] == '7を4枚見せて逆転する？' and a7['img'] == 'cb_c7.webp' and a7['btns'][:2] == ['使わない', '使う'] and 'セットの前に使えるよ（セットはいらない）' in a7['text'] and 'この対戦が終わるまで数字の強さが逆になるよ' in a7['text']
-              and v0['phase'] == 'set' and v0['my']['set'] is None and v0['op']['set'] is None and v0['can']['x7r'] is True,
-              f'第4.187版：7が4枚 → ターンの始め（セットの前・まだ誰もセットしていない）に聞く窓「7が4枚！7を4枚見せて逆転する？」（{a7 and a7["head"]}・{a7 and a7["q"]}）')
+        #   第4.280版（まさちゃん 2026/12/12 08:24「7は、手札に7が4枚以上ある場合、2つの効果のどちらを使用するか選べるようにして！」）：逆転と 3枚交換の 両方が 使える ときは 1つの 窓で 選ぶ
+        check(a7 and a7['head'] == '7が4枚！' and a7['q'] == 'どちらの効果を使う？' and a7['img'] == 'cb_c7.webp' and a7['btns'][:3] == ['①逆転4枚見せて1枚捨てる', '②3枚交換3枚山札に戻す', '使わない']
+              and '①逆転：4枚見せて1枚捨てると、この対戦が終わるまで数字の強さが逆になるよ' in a7['text'] and '②3枚交換：' in a7['text']
+              and v0['phase'] == 'set' and v0['my']['set'] is None and v0['op']['set'] is None and v0['can']['x7r'] is True and v0['can']['x7'] is True,
+              f'第4.187版・第4.280版：7が4枚 → ターンの始め（セットの前・まだ誰もセットしていない）に聞く窓「7が4枚！どちらの効果を使う？」（①逆転・②3枚交換・使わない）（{a7 and a7["head"]}・{a7 and a7["q"]}）')
         shot(pg, 'cb_x7r_ask')
         peek(pg); m7 = pg.evaluate(MSG); b7 = acts(pg)
-        check(m7 == 'セットするカードを選んでね（カードをタップ）\n7が4枚！セットの前なら逆転を使えるよ' and b7 == ['使わない', '4枚見せて逆転'], f'「手札とボードを見る」→ 下の行でも答えられる（{m7}・{b7}）')
-        pg.locator('#cbOv .cbact [data-cb=x7no]').click(); pg.wait_for_timeout(120)
-        a73 = pg.evaluate(ASKQ)
-        check(a73 and a73['head'] == '7が3枚！' and a73['q'] == '7の効果を使う？' and pg.evaluate(V)['can']['x7r'] is True and pg.evaluate(V)['can']['x7'] is True and pg.evaluate(V)['rv'] is False,
-              '「使わない」→ 次は7の3枚交換を聞く（第4.202版：セットの前の効果は1つずつ順に聞く）')
-        pg.locator('#cbOv .cbmod.cbask [data-cb=p7no]').click(); pg.wait_for_timeout(120)
-        check(asked(pg) is None and acts(pg) == ['セットの前の効果'] and pg.evaluate(V)['can']['x7r'] is True and pg.evaluate(V)['rv'] is False, f'どちらも「使わない」→ 窓はもう出ない・セットするまで下のボタン「セットの前の効果」でもう一度聞ける（{acts(pg)}）')
+        check(m7 == 'セットするカードを選んでね（カードをタップ）\n7が4枚！セットの前なら逆転か3枚交換を使えるよ' and b7 == ['使わない', '①逆転', '②3枚交換'], f'「手札とボードを見る」→ 下の行でも答えられる（①逆転・②3枚交換：第4.280版）（{m7}・{b7}）')
+        pg.locator('#cbOv .cbact [data-cb=x7bno]').click(); pg.wait_for_timeout(120)
+        check(asked(pg) is None and acts(pg) == ['セットの前の効果'] and pg.evaluate(V)['can']['x7r'] is True and pg.evaluate(V)['rv'] is False, f'「使わない」→ どちらも もう 聞かない（窓は 出ない）・セットするまで下のボタン「セットの前の効果」でもう一度聞ける（{acts(pg)}）')
         tap(pg, '1'); pg.locator('#cbOv .cbmod [data-cb=modx]').click(); pg.wait_for_timeout(100)
         check(asked(pg) is None and acts(pg) == ['セットの前の効果'], 'カードを見て戻っても窓は出ない（下のボタンは残る）')
         pg.locator('#cbOv .cbact [data-cb=prere]').click(); pg.wait_for_function("() => document.querySelector('#cbOv .cbmod.on.cbask')", timeout=5000); pg.wait_for_timeout(300)
-        check(pg.evaluate(ASKQ)['head'] == '7が4枚！', '「セットの前の効果」→ もう一度聞く（4枚の逆転から）')
+        check(pg.evaluate(ASKQ)['head'] == '7が4枚！' and pg.evaluate(ASKQ)['q'] == 'どちらの効果を使う？', '「セットの前の効果」→ もう一度聞く（どちらの効果を使う？）')
         pg.locator('#cbOv .cbmod.cbask [data-cb=x7yes]').click(); idle(pg)
         seen = pg.evaluate("() => window.__seen"); sd = said(pg); v7 = pg.evaluate(V); tb = pg.evaluate("() => document.querySelector('#cbOv .cbturn').textContent")
         check(any(x.startswith('7の効果！強さ逆転|') for x in seen) and any(x.startswith('ban:強さ逆転！') for x in sd) and v7['rv'] is True and v7['phase'] == 'set' and v7['turn'] == 1 and v7['my']['set'] is None and v7['can']['set'] is True and v7['can']['x7r'] is False

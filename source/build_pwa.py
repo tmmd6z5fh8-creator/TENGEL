@@ -106,6 +106,9 @@ if TARGET == 'app':
     # 第4.191版：時計の 番人（clock_guard.js：TengelClock）。iPhone の 時計を 設定で 進めた・もどした ことを、アプリの 設定では かえられない 時計（Clock.swift）と くらべて 見つける。
     #   ポイント（points_ui.js）・ログインボーナス（login_bonus.js）・カードバトルの ミッション（cb/cb_app.js）が 使うので、その 前に 読む（App Store版だけ）
     html += '<script>\n' + open('clock_guard.js', encoding='utf8').read() + '\n</script>\n'
+    # 第4.280版（まさちゃん 2026/12/12）：バトルコイン増幅チケット（ctix.js：TengelCTix）。ウルトラパックの 特典（points_ui.js）・トレーニングセンターの 当たり（tc_bundle.js）・
+    #   カードバトル（cb_bundle.js）が 使うので、その 前に 読む（App Store版だけ）
+    html += '<script>\n' + open('ctix.js', encoding='utf8').read() + '\n</script>\n'
     # ポイント・Pカスタム・ミッション・アプリを開いた時の画面・拡大（App Store版だけ。Web版の動きは変えない）
     html += '<script>\n' + open('points.js', encoding='utf8').read() + '\n</script>\n<script>\n' + open('points_ui.js', encoding='utf8').read() + '\n</script>\n'
     # テンキー（第4.62版）：数字の 欄で iOS の キーボードが 出ない とき（Apple Pencil・Swift Playgrounds の 画面）に アプリの 中の テンキーを 出す（App Store版だけ）
@@ -157,9 +160,10 @@ if TARGET == 'app':   # トレーニングセンターの 本体（コメント�
     # 第4.154版：テスト版（TENGEL_TEST=1）だけ、テストの 道具箱（tc/tc_test.js：幻の馬・神様馬を 出す・お世話の 当たりを えらぶ）を 入れる。App Store版の 中身には 入れない
     # 第4.165版：お世話トークンの 購入の 窓（tc/tc_buy.js）
     # 第4.173版：お世話チャレンジ（玉を 落とす 台：tc/tc_drop.js）
-    TC_FILES = ('tc_horse.js', 'tc_field.js', 'tc_care.js', 'tc_guide.js', 'tc_fx.js', 'tc_plan.js', 'tc_buy.js', 'tc_drop.js') + (('tc_test.js',) if TEST else ()) + ('tc_app.js',)
+    # 第4.280版：射的抽選（tc/tc_shoot.js：ウルトラパック）
+    TC_FILES = ('tc_horse.js', 'tc_field.js', 'tc_care.js', 'tc_guide.js', 'tc_fx.js', 'tc_plan.js', 'tc_buy.js', 'tc_drop.js', 'tc_shoot.js') + (('tc_test.js',) if TEST else ()) + ('tc_app.js',)
     tcb = '\n;\n'.join(_at.strip_js_comments(open(os.path.join('tc', f), encoding='utf8').read()) for f in TC_FILES) + '\n'
-    tcb += ';window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCApp = TCApp;' + (' window.TCTest = TCTest;' if TEST else '') + '\n'   # const は window に のらない（tc_launch.js・tc_app.js が window. で さがす）
+    tcb += ';window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCApp = TCApp;' + (' window.TCTest = TCTest;' if TEST else '') + '\n'   # const は window に のらない（tc_launch.js・tc_app.js が window. で さがす）
     _at.check_clean(tcb, 'tc_bundle.js')
     open(f'{out}/tc_bundle.js', 'w', encoding='utf8').write(tcb)
 if TARGET == 'app':   # 思い出フィギュアの 本体（コメントを 消して 1つに・出さない 言葉が ないことも 確かめる）
@@ -175,6 +179,13 @@ if TARGET == 'app':   # 馬カードバトルの 本体（第4.176版：コメ�
     cbb += ';window.CBRules = CBRules; window.CBCpu = CBCpu; window.CBNet = CBNet; window.CBApp = CBApp;' + (' window.CBTest = CBTest;' if TEST else '') + '\n'   # const は window に のらない（cb_launch.js が window. で さがす）
     _at.check_clean(cbb, 'cb_bundle.js')
     open(f'{out}/cb_bundle.js', 'w', encoding='utf8').write(cbb)
+if TARGET == 'app':   # 第4.280版：ウルトラパックの 動く 壁紙（WebGL：kisekae/ultra/gl/<id>.js）→ ksgl_<id>.js（着せ替えで その 壁紙を 使う ときに kisekae.js が 読む）
+    sys.path.insert(0, os.path.join(HERE, 'kisekae'))
+    import ultra as _ul
+    for _id in _ul.IDS:
+        _js = _at.strip_js_comments(open(os.path.join(HERE, 'kisekae', 'ultra', 'gl', _id + '.js'), encoding='utf8').read()) + '\n'
+        _at.check_clean(_js, _ul.gl_file(_id))
+        open(os.path.join(out, _ul.gl_file(_id)), 'w', encoding='utf8').write(_js)
 # 第4.249版（まさちゃん 2026/11/29 18:09「Excelから入れる形は無くしていいよ！」）：App Store版は マザーデータを 表（設定の「📝 まとめてデータを作成」）で 入れる ので、
 #   入力用 Excel の ひな形（第4.123版：templates/mother_template.xlsx）は アプリに 入れない（ファイルは templates/ に 残す）
 json.dump({"name": "テンゲルⅢ", "short_name": "テンゲルⅢ", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#16203D", "theme_color": "#16203D", "lang": "ja",

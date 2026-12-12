@@ -90,6 +90,9 @@ THEMED = dict(
 import pack as PK                  # 壁紙パック（第4.92版・11枚）：上の絵・的中ボタン・色は テーマごとの ファイル（pack/<id>.py）
 for _t in PK.IDS:
     THEMED['hit_' + _t] = dict(base='hit', tid=_t, banner=_t, push=PK.push_code(_t), fonts=BY_ID[_t]['fonts'])
+import ultra as UL                  # 第4.280版：ウルトラパック（6つ）：上の絵は WebGL（止まった 絵を ページに・動く 絵は kisekae.js が 重ねる）・的中ボタンは 絵
+for _t in UL.IDS:
+    THEMED['hit_' + _t] = dict(base='hit', tid=_t, banner=_t, push=UL.push_code(_t), fonts=BY_ID[_t]['fonts'])
 AUTUMN_BLOB = '/_blob/1c869ee9f9195c4625d3997d66463e57'    # 紅葉の上の絵（WebP・blobs20.json の autumn）。もみじはこの上に SVG を重ねる（momiji.py）
 SNOW_BLOB = '/_blob/d40eb4335a6c206ddb43600f56cca435'      # 雪の上の絵（WebP・blobs20.json の snow）。降る雪はこの上に SVG を重ねる（yuki.py）
 SAKURA_BLOB = '/_blob/cbcbaeebec4470155b1587d5a5c8fe00'    # 桜の上の絵（WebP・blobs20.json の sakura）。花びらはこの上に SVG を重ねる（sakura.py）
@@ -187,6 +190,8 @@ def theme_banner(name):
                                           # 置く場所は couple_run.json）・カップルと ハートと 手前の チョコ・マシュマロは ページの SVG（couple_wall.py）
         import couple_wall
         return couple_wall.inline(name, couple_wall.load_blobs(f'{K}/couple_blobs.json', name), json.load(open(f'{K}/couple_run.json'))[name])
+    if name in UL.IDS:                    # 第4.280版：ウルトラパック（止まった 絵：動く 絵は kisekae.js の bnr.gl）
+        return UL.banner(name)
     if name in PK.IDS:                    # 壁紙パック（第4.92版）：部品ごとの 絵（SVG）と 馬の コマの シート（pack/blobs.json）を 重ねて CSS で 動かす（pack/<id>.py の banner）
         return PK.banner(name)
     raise KeyError(name)

@@ -1225,16 +1225,19 @@ try:
         # ---- 着せ替え（第4弾・9章・16.1・16.1.1・16.2.1・16.4）：設定の「着せ替え」・30テーマ（第4.147版：壁紙を 10枚 外した・第4.160版：ネオンも 外した）・名前と値段（9.1）・解放（P）→ 着せ替わる・上の絵（動く壁紙）・テーマの的中PUSHとボード・帯のミッション（8.3） ----
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
         ks = pg.locator('#setKisekae')
-        NPK = pg.evaluate("TengelKisekae.pack().ids.length")                # 第4.92版：壁紙パックの テーマ（いちばん 上の 組・買う まで カギ）
+        NPK = pg.evaluate("TengelKisekae.pack().ids.length")                # 第4.92版：壁紙パックの テーマ（買う まで カギ）
+        NUL = pg.evaluate("TengelKisekae.ultra().ids.length")               # 第4.280版：ウルトラパックの テーマ（いちばん 上の 組・買う まで カギ）
         #   第4.147版（まさちゃん 2026/11/10 22:12「壁紙 ホワイトデー・バレンタインデー・ハロウィン・正月・クリスマス・雪・紅葉・桜・海 これら全部消して！」「七夕も消して！」）：41 → 31テーマ（ポイント 26 → 17枚・壁紙パック 11 → 10枚）
         #   第4.160版（まさちゃん 2026/11/12 14:31「壁紙のネオン消して！」）：31 → 30テーマ（ポイント 17 → 16枚）
-        check(ks.count() == 1 and NPK == 10 and ks.locator('.kst').count() == 20 + NPK and ks.locator('.ksg').count() == 3 and pg.evaluate("[...document.querySelectorAll('#setKisekae .ksg')].map(h => h.firstChild.textContent)") == ['壁紙パック', 'ポイント壁紙カスタム', '帯'] and ks.locator('.kst.on').get_attribute('data-ks') == 'default' and ks.locator('.kst.lock').count() == 19 + NPK and pg.evaluate("TengelKisekae.current()") == 'default' and pg.evaluate("document.documentElement.dataset.ks") is None,
-              f'設定に「着せ替え」：3つの組（壁紙パック・ポイント壁紙カスタム・帯：第4.221版 まさちゃん 11/25 12:11「項目ごとに分けずに並べて！」）・{20 + NPK}テーマ・いつものが使用中・他の{19 + NPK}はカギ')
+        check(ks.count() == 1 and NPK == 10 and NUL == 6 and ks.locator('.kst').count() == 20 + NPK + NUL and ks.locator('.ksg').count() == 4 and pg.evaluate("[...document.querySelectorAll('#setKisekae .ksg')].map(h => h.firstChild.textContent)") == ['ウルトラパック', '壁紙パック', 'ポイント壁紙カスタム', '帯'] and ks.locator('.kst.on').get_attribute('data-ks') == 'default' and ks.locator('.kst.lock').count() == 19 + NPK + NUL and pg.evaluate("TengelKisekae.current()") == 'default' and pg.evaluate("document.documentElement.dataset.ks") is None,
+              f'設定に「着せ替え」：4つの組（第4.280版：ウルトラパック・壁紙パック・ポイント壁紙カスタム・帯：第4.221版 まさちゃん 11/25 12:11「項目ごとに分けずに並べて！」）・{20 + NPK + NUL}テーマ・いつものが使用中・他の{19 + NPK + NUL}はカギ')
         check(not any(ks.locator(f'.kst[data-ks={t}]').count() for t in ('sakura', 'sea', 'autumn', 'snow', 'newyear', 'xmas', 'halloween', 'valentine', 'whiteday', 'tanabata', 'neon'))
-              and not any(n in ks.inner_text() for n in ('桜', '紅葉', 'お正月', 'クリスマス', 'ハロウィン', 'バレンタイン', 'ホワイトデー', '七夕', 'ネオン')) and pg.evaluate("TengelKisekae.list().length") == 30
+              and not any(n in ks.inner_text() for n in ('桜', '紅葉', 'お正月', 'クリスマス', 'ハロウィン', 'バレンタイン', 'ホワイトデー', '七夕', 'ネオン')) and pg.evaluate("TengelKisekae.list().length") == 36
               and not pg.evaluate("TengelKisekae.usable('neon')"),
-              '第4.147版・第4.160版：外した壁紙 11枚（桜・海・紅葉・雪・お正月・クリスマス・ハロウィン・バレンタイン・ホワイトデー・七夕・ネオン）は 一覧に ない（全部で30テーマ）')
+              '第4.147版・第4.160版：外した壁紙 11枚（桜・海・紅葉・雪・お正月・クリスマス・ハロウィン・バレンタイン・ホワイトデー・七夕・ネオン）は 一覧に ない（全部で36テーマ：第4.280版で ウルトラパックの 6つを 足した）')
         names = ks.locator('.kst .ksn').all_inner_texts()
+        check(names[:NUL] == ['歯車時計', '牧場', '日蝕の王座', 'テンゲルカードバトル', '月影の星海', '暁の天宮'], f'第4.280版：ウルトラパックの 名前と 並び（6種類：まさちゃんの 指定の 順：{names[:NUL]}）')
+        names = names[NUL:]
         PKN = ['海賊', '競馬場', '宇宙', 'パドック', '深海', '恐竜時代', '切り絵', '浮世絵風', 'スチームパンク', '近未来都市']
         check(names[:NPK] == [n for n, t in zip(PKN, ['pirate', 'course', 'space', 'paddock', 'deepsea', 'dino', 'kirie', 'ukiyoe', 'steam', 'future']) if t in pg.evaluate("TengelKisekae.pack().ids")] and len(names[:NPK]) == 10, f'壁紙パックの 名前と 並び（10枚：{names[:NPK]}）')
         names = names[NPK:]
@@ -1243,7 +1246,7 @@ try:
               f'9.1 の名前と並び（ポイント壁紙カスタム 17：いつもの・牧場 … 星座〔第4.160版：ネオンを 外した・第4.221版：組を 1つに〕・帯3）：{names[:7]}…')
         locks = ks.locator('.kst .kslock').all_inner_texts()
         check(locks.count('🔒 1,000P') == 0 and locks.count('🔒 2,000P') == 0 and locks.count('🔒 3,000P') == 0 and locks.count('🔒 4,000P') == 0 and locks.count('🔒 7,000P') == 0
-              and locks.count('🔒 10,500P') == 6 and locks.count('🔒 11,500P') == 3 and locks.count('🔒 12,500P') == 4 and locks.count('🔒 15,500P') == 3 and locks.count('🔒 8,500P') == 0 and locks.count('🔒 9,500P') == 0 and locks.count('🔒 13,500P') == 0 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚あつめると') == 1 and locks.count('🔒 壁紙を10枚あつめると') == 1 and locks.count('🔒 壁紙を15枚あつめると') == 1 and locks.count('🔒 壁紙を16枚あつめると') == 0 and locks.count('🔒 壁紙パック') == NPK
+              and locks.count('🔒 10,500P') == 6 and locks.count('🔒 11,500P') == 3 and locks.count('🔒 12,500P') == 4 and locks.count('🔒 15,500P') == 3 and locks.count('🔒 8,500P') == 0 and locks.count('🔒 9,500P') == 0 and locks.count('🔒 13,500P') == 0 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚あつめると') == 1 and locks.count('🔒 壁紙を10枚あつめると') == 1 and locks.count('🔒 壁紙を15枚あつめると') == 1 and locks.count('🔒 壁紙を16枚あつめると') == 0 and locks.count('🔒 壁紙パック') == NPK and locks.count('🔒 ウルトラパック') == NUL
               and '0/26枚（ポイント・壁紙パック。5・10・15枚で帯の壁紙がミッションでもらえるよ）' in ks.inner_text(),
               '値段（9.1・第4.230版：ぜんぶ ＋2,000P〈まさちゃん 11/27 00:18「壁紙もポイントで購入するタイプはそれぞれ2000P増やして！」〉・さらに ＋2,000P〈02:23「更に2000P高くして！」〉・第4.261版：さらに ＋2,000P〈12/03 21:15「あと壁紙もそれぞれ2000Pずつ増やして！」〉）：10,500P×6・11,500P×3・12,500P×4・15,500P×3（前の 4,500〜9,500・13,500Pの 札は ない）・帯は 5・10・15枚・壁紙パック（買い切り）・解放した壁紙 0/26枚')
         check(ks.locator('.kst[data-ks=sunset] .ksth').get_attribute('src') == 'ks_5f93d2cbb5295e4148858bf5daf03c5a.webp' and ks.locator('.kst[data-ks=ranch] .ksth').get_attribute('src') == 'ks_banner_ranch.svg' and ks.locator('.kst[data-ks=default] .ksth').get_attribute('src') == 'ks_1a751ea1ce289886fc010bcfa4df9bf7.webp',
@@ -1447,8 +1450,8 @@ try:
                 if pg.evaluate("document.documentElement.scrollWidth") > 390: wide.append(tid + ' ' + tab)
             w2 = pg.evaluate("[1,2,3,4,5,6,7,8].map(i => { const e = document.createElement('span'); e.className = 'num w' + i; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; })")
             if w2 != ['rgb(255, 255, 255)', 'rgb(26, 26, 26)', 'rgb(211, 35, 45)', 'rgb(30, 91, 190)', 'rgb(243, 207, 30)', 'rgb(29, 138, 59)', 'rgb(240, 126, 25)', 'rgb(243, 141, 182)']: wk.append(tid)
-        check(not low, f'全30テーマ：主な文字と背景のコントラスト 4.5以上（層の大きい字は 3.0以上）（{len(low)}個 低い：{low[:6]}）')
-        check(not wide and not wk, f'全30テーマ：横にはみ出さない（{wide[:4]}）・馬番の枠の色はどのテーマでも同じ（{wk[:4]}）')
+        check(not low, f'全36テーマ：主な文字と背景のコントラスト 4.5以上（層の大きい字は 3.0以上）（{len(low)}個 低い：{low[:6]}）')
+        check(not wide and not wk, f'全36テーマ：横にはみ出さない（{wide[:4]}）・馬番の枠の色はどのテーマでも同じ（{wk[:4]}）')
         pg.evaluate("TengelKisekae.apply('default')"); pg.wait_for_timeout(500)
         check(pg.evaluate("document.documentElement.dataset.ks") is None and pg.locator('#ksBnr').evaluate('e => e.hidden') and pg.evaluate("document.querySelector('#ksTheme').textContent === ''"), 'いつものに戻す → 上の絵なし・テーマの CSS なし')
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(300)
@@ -1877,15 +1880,15 @@ try:
         p7 = ctx7.new_page(); p7.on('pageerror', lambda e: errs.append('PACK ' + str(e)))
         p7.goto(APPURL); p7.wait_for_timeout(1500); gate(p7); p7.wait_for_timeout(700)
         p7.click('.tabbar button[data-tab=set]'); p7.wait_for_timeout(600)
-        PKI = """() => { const c = document.querySelector('#setKisekae'); if (!c) return null; const g = c.querySelector('h3.ksg'); const box = c.querySelector('.kspk');
+        PKI = """() => { const c = document.querySelector('#setKisekae'); if (!c) return null; const gs = [...c.querySelectorAll('h3.ksg')].map(h => h.firstChild.textContent); const box = c.querySelector('.kspk:not(.ksul)');
           const pk = TengelKisekae.pack(); const tiles = pk.ids.map(id => c.querySelector(`.kst[data-ks="${id}"]`)).filter(Boolean);
-          return { first: g ? g.firstChild.textContent : '', buy: (c.querySelector('.kspk [data-ksact=pkbuy]') || {}).innerText || '', bun: (c.querySelector('.kspk [data-ksact=bundle]') || {}).innerText || '', restore: !!c.querySelector('.kspk [data-ksact=pkrestore]'),
+          return { first: gs[0] || '', second: gs[1] || '', buy: (c.querySelector('.kspk [data-ksact=pkbuy]') || {}).innerText || '', bun: (c.querySelector('.kspk [data-ksact=bundle]') || {}).innerText || '', restore: !!c.querySelector('.kspk [data-ksact=pkrestore]'),
             box: box ? box.innerText : '', ids: pk.ids, order: pk.order, tiles: tiles.length, locks: tiles.filter(t => t.querySelector('.kslock')).map(t => t.querySelector('.kslock').innerText),
             owned: pk.owned, n: pk.n, reads: pk.reads }; }"""
         k0 = p7.evaluate(PKI)
-        check(bool(k0) and k0['first'] == '壁紙パック' and k0['buy'] == '¥1,500で買う' and k0['bun'] == '¥2,200で買う' and k0['restore'] and k0['tiles'] == len(k0['ids']) >= 1 and all('壁紙パック' in x for x in k0['locks']) and len(k0['locks']) == len(k0['ids'])
+        check(bool(k0) and k0['first'] == 'ウルトラパック' and k0['second'] == '壁紙パック' and k0['buy'] == '¥1,500で買う' and k0['bun'] == '¥2,200で買う' and k0['restore'] and k0['tiles'] == len(k0['ids']) >= 1 and all('壁紙パック' in x for x in k0['locks']) and len(k0['locks']) == len(k0['ids'])
               and k0['order'][:2] == ['pirate', 'course'] and k0['order'][-1] == 'future' and len(k0['order']) == 10 and 'tanabata' not in k0['order'] and not k0['owned'],
-              f'第4.92版：着せ替えの 一番上に「壁紙パック」の 組（¥1,500で買う・第4.114版：お得パック ¥2,200で買う・購入を復元・カギの 壁紙 {k0 and k0["tiles"]}枚・解放の 順は 海賊 → 競馬場 → … → 近未来都市 の10枚：第4.147版で 七夕を 外した）（{k0 and {k: k0[k] for k in ("first", "buy", "bun", "tiles", "ids")}}）')
+              f'第4.92版：着せ替えの 上に「壁紙パック」の 組（第4.280版：一番上は ウルトラパック・その 次・¥1,500で買う・第4.114版：お得パック ¥2,200で買う・購入を復元・カギの 壁紙 {k0 and k0["tiles"]}枚・解放の 順は 海賊 → 競馬場 → … → 近未来都市 の10枚：第4.147版で 七夕を 外した）（{k0 and {k: k0[k] for k in ("first", "second", "buy", "bun", "tiles", "ids")}}）')
         check(not p7.evaluate("TengelKisekae.usable('pirate')") and p7.evaluate("TengelKisekae.usable('default')"), '買う 前は 壁紙パックの壁紙は 使えない（ポイントでも 解放できない）')
         p7.locator('#setKisekae .kst[data-ks=pirate]').click(); p7.wait_for_timeout(400)
         check(p7.locator('#setKisekae .kst.cf[data-ks=pirate] [data-ksact=pkbuy]').count() == 1, 'カギの 壁紙を 押すとその 下に「¥1,500で買う」')
@@ -2100,7 +2103,7 @@ try:
         BUN = """() => { const q = s => document.querySelector(s), t = s => (q(s) || {}).innerText || ''; const W = TengelWallet;
           return { offer: W.bundle.offer(), owned: W.bundle.owned(), bOwn: W.board.info().owned, pOwn: TengelKisekae.pack().owned, bN: W.board.info().n, bR: W.board.info().reads, pN: TengelKisekae.pack().n, pR: TengelKisekae.pack().reads,
             bBuy: t('#setBoard [data-bcact=buy]'), bBun: t('#setBoard [data-bcact=bundle]'), bBunTxt: t('#setBoard .bcbun'), pBuy: t('#setKisekae .kspk [data-ksact=pkbuy]'), pBun: t('#setKisekae .kspk [data-ksact=bundle]'), pBunTxt: t('#setKisekae .kspku'),
-            bProg: t('#setBoard .bcprog'), pBox: t('#setKisekae .kspk'), total: W.total(), free: W.balance().free, badge: t('#msBtn .mbd'), hot: !!(q('#msBtn') && q('#msBtn').classList.contains('hot')) }; }"""
+            bProg: t('#setBoard .bcprog'), pBox: t('#setKisekae .kspk:not(.ksul)'), total: W.total(), free: W.balance().free, badge: t('#msBtn .mbd'), hot: !!(q('#msBtn') && q('#msBtn').classList.contains('hot')) }; }"""
         u0 = p8.evaluate(BUN)
         check(u0['offer'] and not u0['owned'] and not u0['bOwn'] and not u0['pOwn'] and u0['bBuy'] == '¥1,500で買う' and u0['bBun'] == '¥2,200で買う' and u0['pBuy'] == '¥1,500で買う' and u0['pBun'] == '¥2,200で買う'
               and 'お得パック' in u0['bBunTxt'] and 'セット' in u0['bBunTxt'] and '壁紙パック（新しい壁紙 10枚）' in u0['bBunTxt'] and 'お得パック' in u0['pBunTxt'] and 'セット' in u0['pBunTxt'],
@@ -2490,7 +2493,7 @@ try:
         check(uf['unlk'] and uf['on'] and uf['burst'] >= 10 and uf['text'] == '解放！' and uf['css'], f'第4.60版：券種を 解放すると、その 項目の 上に 解放エフェクト（金の 輪と つや・粒・「解放！」）（{uf}）')
         p5.wait_for_timeout(2000)
         check(p5.evaluate("!document.querySelector('.unlk') && !document.querySelector('.unlkb') && !document.querySelector('.unlkt')"), '第4.60版：解放エフェクトは 2秒で 消える')
-        ksid = p5.evaluate("(() => { const t = [...document.querySelectorAll('#setKisekae .kst.lock')].find(e => (TengelKisekae.list().find(x => x.id === e.dataset.ks) || {}).price); return t ? t.dataset.ks : null; })()")   # ポイントで 解放する 壁紙（壁紙パックの カギは 買う）
+        ksid = p5.evaluate("(() => { const t = [...document.querySelectorAll('#setKisekae .kst.lock')].find(e => { const x = TengelKisekae.list().find(x => x.id === e.dataset.ks) || {}; return x.price && !x.ultra; }); return t ? t.dataset.ks : null; })()")   # ポイントで 解放する 壁紙（壁紙パックの カギは 買う・第4.280版：ウルトラパックも 先に 買う）
         p5.locator(f'#setKisekae .kst[data-ks="{ksid}"]').click(); p5.wait_for_timeout(300)
         p5.locator('#setKisekae [data-ksact=unlock]').click()
         try: p5.wait_for_function("() => !!document.querySelector('.unlkt')", timeout=6000)

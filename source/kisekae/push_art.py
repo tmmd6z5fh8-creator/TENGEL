@@ -121,6 +121,15 @@ def manifest():
 def stale():
     """古い わけ（新しければ ''）。もとの 絵が ない ときは None"""
     if not os.path.isdir(IN):
+        # 第4.280版：前の パッケージから 戻した 絵（ios/restore_assets.py：もとの 絵 src/ は ない・台帳は restored）。できた 絵が 台帳と 同じ 大きさなら 使う
+        man = manifest()
+        if man and man.get('restored'):
+            g = gone()
+            for tid, e in man.get('files', {}).items():
+                pth = os.path.join(ROOT, e['f'])
+                if tid not in g and (not os.path.isfile(pth) or os.path.getsize(pth) != e['size']):
+                    return 'できた 絵が ない・大きさが ちがう（戻した 絵）：' + e['f']
+            return ''
         return None
     have = have_ids()
     if not have:

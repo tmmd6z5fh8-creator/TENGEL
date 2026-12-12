@@ -45,7 +45,9 @@ const TCApp = (() => {
   //   第4.230版（まさちゃん 2026/11/27 00:13「この赤四角の中、当選確率それぞれ100増やして！少し当たりにくくして！」）：入るのは 1/699 → 1/799（幻の馬・神様馬の 表も 同じ）
   //   第4.236版（まさちゃん 2026/11/28 10:28「その下のチケット扉と特化ゾーンは70ずつ増やして！」）：1/799 → 1/869（幻の馬・神様馬の 表も 同じ）
   //   第4.272版（まさちゃん 2026/12/07 01:47「赤四角の中の当選確率それぞれ100増やして」）：1/869 → 1/969
-  const ZONE = { d: 969, start: 1000, add: 2000, rate: 0.6, max: 12 };
+  //   第4.280版（まさちゃん 2026/12/12 08:24「ルーレット以降の確率あと100倍ずつ増やして当たりにくくして！ 高確ゾーンと神様馬ゾーンと幻の馬ゾーンの時の確率は変えないで！」・
+  //     答え「分母を＋100ずつ」「ルーレット・チケット・特化ゾーン」）：いつもの 表だけ 1/969 → 1/1069（d）。高確ゾーン・幻の馬・神様馬の 間は 1/969 の まま（d0）
+  const ZONE = { d: 1069, d0: 969, start: 1000, add: 2000, rate: 0.6, max: 12 };
   const zoneV = n => ZONE.start + ZONE.add * Math.max(0, Math.min(ZONE.max, Math.round(+n) || 0));      // n回 上乗せ した ときの 合計
   const zoneRoll = () => { let n = 0; while (n < ZONE.max && Math.random() < ZONE.rate) n++; return n; };
   // 第4.175版（まさちゃん 2026/11/15 13:56「トレーニングセンターに激馬熱馬当選を追加　1/299999 … パチンコ抽選 ボタン抽選 1/299999 40000P」）：激馬熱馬
@@ -72,20 +74,29 @@ const TCApp = (() => {
     //   分母を ＋100 ＝ ルーレット 800Pか1600P 1/275 → 1/375・1600Pか3200P 1/395 → 1/495・3200Pか6400P 1/549 → 1/649／チケット 1/770 → 1/870（ポイント特化ゾーン 1/869 → 1/969：上の ZONE）。
     //   幻の馬・神様馬が やって くる 確率（P_MAB・P_KAMI）・幻の馬・神様馬が いる 間の ルーレット・ポイントの 当たり 6つ・激馬熱馬は そのまま。
     //   何か 当たる のは 1回 約16.4% → 約16.2%（お世話チャレンジの 玉も 同じ 表）
-    [1 / 870, { k: 'tk' }], [1 / 649, { k: 'rt', tier: 'kamisama' }], [1 / 495, { k: 'rt', tier: 'maboroshi' }], [1 / 375, { k: 'rt', tier: 'normal' }],
+    // 第4.280版（まさちゃん 2026/12/12 08:24「ルーレット以降の確率あと100倍ずつ増やして当たりにくくして！」・答え「分母を＋100ずつ」「ルーレット・チケット・特化ゾーン」）：
+    //   ルーレット 800Pか1600P 1/375 → 1/475・1600Pか3200P 1/495 → 1/595・3200Pか6400P 1/649 → 1/749／チケット 1/870 → 1/970（ポイント特化ゾーン 1/969 → 1/1069：上の ZONE）。
+    //   「高確ゾーンと神様馬ゾーンと幻の馬ゾーンの時の確率は変えないで！」→ 高確ゾーンの 間は 前の 表（PRIZES_HIGH）×4・幻の馬・神様馬の 表（PRIZES_VISIT）は そのまま。
+    //   ＋ バトルコイン増幅チケット（08:24「トレーニングセンターの抽選の壁紙チケットとバトルコイン増幅チケットの2種類にして！」・08:28「1/669にして！」・答え「50%50%」）：
+    //   いつもの 表だけ 1/669 → ×2 か ×5（半分ずつ・prep で 決める）を 1枚（ctix.js の TengelCTix）。高確ゾーン・幻の馬・神様馬の 表には 入れない（確率を かえない）
+    [1 / 970, { k: 'tk' }], [1 / 749, { k: 'rt', tier: 'kamisama' }], [1 / 669, { k: 'ct' }], [1 / 595, { k: 'rt', tier: 'maboroshi' }], [1 / 475, { k: 'rt', tier: 'normal' }],
     // 第4.165版（11/13 11:46 まさちゃん「お世話でポイントGET 確率少し変える(ここだけ) 1/15で10P 1/25で20P 1/55で50P 1/95で100P」）：
     //   10P 1/10 → 1/15・20P 1/20 → 1/25・50P 1/50 → 1/55・100P 1/85 → 1/95（200P・300P・ルーレット・チケットは そのまま）。
     //   何か 当たる のは 1回 約21.6% → 約17.0%・平均は 1回 約58.6P → 約57.8P。高確ゾーン（×4）でも 合わせて 約68%（1 を こえない）
     [1 / 121, { k: 'pt', v: 300 }], [1 / 99, { k: 'pt', v: 200 }], [1 / 95, { k: 'pt', v: 100 }],
     // 第4.140版（11/10 14:14 まさちゃん「足す：10P 1/10・20P 1/20・50P 1/50 これだけ足して！」）：小さい 当たり（ほかは そのまま）。第4.165版で 1/15・1/25・1/55 に
     [1 / 55, { k: 'pt', v: 50 }], [1 / 25, { k: 'pt', v: 20 }], [1 / 15, { k: 'pt', v: 10 }]];
+  // 第4.280版：高確ゾーンの 間の 表＝前（第4.272版）の いつもの 表の まま（ルーレット 1/375・1/495・1/649・チケット 1/870・特化ゾーン 1/969・コイン増幅チケットは なし）×4
+  const PRIZES_HIGH = [[1 / GEKI.d, { k: 'gk' }], [1 / ZONE.d0, { k: 'zn' }],
+    [1 / 870, { k: 'tk' }], [1 / 649, { k: 'rt', tier: 'kamisama' }], [1 / 495, { k: 'rt', tier: 'maboroshi' }], [1 / 375, { k: 'rt', tier: 'normal' }]]
+    .concat(PRIZES.filter(([, z]) => z.k === 'pt'));
   const RT = { normal: [800, 1600], maboroshi: [1600, 3200], kamisama: [3200, 6400] };
   // 幻の馬・神様馬が いる 間の お世話の 抽選（11/09 14:22・14:26 まさちゃん：この表だけ・ルーレットの 絵は その馬の もの）
   //   第4.142版（同じ 17:20 の 指定）：幻の馬 1/300・1/500・1/1000 → 1/15・1/30・1/60／神様馬 1/85・1/99・1/121 → 1/8・1/16・1/32。
   //   何か 当たる のは 幻の馬 約11.7%（平均 1回 240P）・神様馬 約21.9%（平均 1回 約1,313P）。高確ゾーン（×4）でも 約46.7%・87.5%（1 を こえない）
   const PRIZES_VISIT = {
-    maboroshi: [[1 / GEKI.d, { k: 'gk' }], [1 / ZONE.d, { k: 'zn' }], [1 / 60, { k: 'rt', tier: 'maboroshi', v: [3200, 6400] }], [1 / 30, { k: 'rt', tier: 'maboroshi', v: [1600, 3200] }], [1 / 15, { k: 'rt', tier: 'maboroshi', v: [800, 1600] }]],
-    kamisama: [[1 / GEKI.d, { k: 'gk' }], [1 / ZONE.d, { k: 'zn' }], [1 / 32, { k: 'rt', tier: 'kamisama', v: [10000, 20000] }], [1 / 16, { k: 'rt', tier: 'kamisama', v: [5000, 10000] }], [1 / 8, { k: 'rt', tier: 'kamisama', v: [2000, 4000] }]] };
+    maboroshi: [[1 / GEKI.d, { k: 'gk' }], [1 / ZONE.d0, { k: 'zn' }], [1 / 60, { k: 'rt', tier: 'maboroshi', v: [3200, 6400] }], [1 / 30, { k: 'rt', tier: 'maboroshi', v: [1600, 3200] }], [1 / 15, { k: 'rt', tier: 'maboroshi', v: [800, 1600] }]],
+    kamisama: [[1 / GEKI.d, { k: 'gk' }], [1 / ZONE.d0, { k: 'zn' }], [1 / 32, { k: 'rt', tier: 'kamisama', v: [10000, 20000] }], [1 / 16, { k: 'rt', tier: 'kamisama', v: [5000, 10000] }], [1 / 8, { k: 'rt', tier: 'kamisama', v: [2000, 4000] }]] };
   const AP = p => String(p).split('/').pop();         // アプリ：Resources に 名前だけ
   window.TC_ASSET = AP;
 
@@ -800,7 +811,7 @@ const TCApp = (() => {
     if (hi) { S.high -= 1; S.highBump = clock(); st.high = S.high; touch(); }
     if (testPrize !== undefined) { const z = testPrize; testPrize = undefined; return z ? JSON.parse(JSON.stringify(z)) : null; }      // テスト版の 道具で 決めた 結果（1回 だけ）
     if (testList.length) { const z = testList.shift(); return z ? Object.assign(JSON.parse(JSON.stringify(z)), z.k === 'tk' && !z.n ? { n: 1 } : {}) : null; }      // 第4.173版：テスト版の 道具で ならべた 結果（お世話チャレンジ：玉ごとに 1つ）
-    const r = Math.random(); let a = 0, tab = st.visit ? PRIZES_VISIT[st.visit.kind] || PRIZES : PRIZES;
+    const r = Math.random(); let a = 0, tab = st.visit ? PRIZES_VISIT[st.visit.kind] || PRIZES : hi ? PRIZES_HIGH : PRIZES;      // 第4.280版：高確ゾーンは 前の 表（確率を かえない）
     for (const [p, z] of tab) { a += p * k; if (r < a) return Object.assign({}, z, z.k === 'tk' ? { n: tkCount() } : {}); }
     return null;
   }
@@ -813,6 +824,7 @@ const TCApp = (() => {
     if (z.k === 'rt') { const ab = z.v || RT[z.tier] || RT.normal; if (z.win == null) z.win = Math.random() < 0.5 ? 0 : 1; z.a = ab[0]; z.b = ab[1]; }      // ルーレットの 止まる 所も ここで 決める（50%ずつ）
     if (z.k === 'zn') { z.n = z.n == null ? zoneRoll() : Math.max(0, Math.min(ZONE.max, Math.round(+z.n) || 0)); z.v = zoneV(z.n); }      // 特化ゾーン：何回 上乗せ できるか（1回ごとに 60%）と 合計も ここで 決める
     if (z.k === 'gk') z.v = GEKI.v;                                  // 第4.175版：激馬熱馬（40,000P）
+    if (z.k === 'ct') z.x = +z.x === 2 || +z.x === 5 ? +z.x : (Math.random() < 0.5 ? 2 : 5);      // 第4.280版：バトルコイン増幅チケット ×2 か ×5（半分ずつ）
     return z;
   }
   function lottery() {                                 // tc_care.js が お世話の たびに よぶ
@@ -832,8 +844,10 @@ const TCApp = (() => {
     else if (z.k === 'zn') { v = +z.v > 0 ? +z.v : zoneV(z.n); grant(v, 'トレーニングセンターのポイント特化ゾーン', z.id); }
     else if (z.k === 'gk') { v = GEKI.v; grant(v, 'トレーニングセンターの激馬熱馬', z.id); }
     else if (z.k === 'tk') st.tickets = (st.tickets || 0) + (z.n || 1);
+    else if (z.k === 'ct') { const x = +z.x === 5 ? 5 : 2; if (window.TengelCTix) window.TengelCTix.add(x, 1, z.id || null); }      // 第4.280版：同じ 当たり（id）は 2回 足さない
     if (st.pend && (!z.id || st.pend.id === z.id)) st.pend = null;
     if (z.id && st.dp && Array.isArray(st.dp.holds)) st.dp.holds = st.dp.holds.filter(q => q.id !== z.id);      // 第4.173版：お世話チャレンジの 保留（わたすのと 消すのを 1回の 保存で ＝ 2回 わたさない）
+    if (z.id && st.sh && Array.isArray(st.sh.holds)) st.sh.holds = st.sh.holds.filter(q => q.id !== z.id);      // 第4.280版：射的抽選の 保留も 同じ
     touch(); save();
     return v;
   }
@@ -874,6 +888,11 @@ const TCApp = (() => {
         //   押した 瞬間に プチュン（的中の 演出と 同じ 部品）→ 真っ暗に なったら すぐ 扉が 落ちて くる（tc_fx.js の ticket の puchun）
         try { await TCFX.ticket(cvFx, { n, bg: fieldName(), se: SND.se, puchun: true }); } finally { give(z); paintHead(); }
         msg(`🎫 チケット ${n}枚 GET！\n設定の「着せ替え」で\n壁紙か${TKP()}Pを\n選べるよ`, 4.4);      // 第4.141版（11/10 15:52 まさちゃん「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）
+      } else if (z.k === 'ct') {
+        // 第4.280版：バトルコイン増幅チケット（チケットと 同じ 扉の 演出・中の 絵は まさちゃんの チケットの 絵 tk_coin.webp・×5／×2 の しるし）
+        const x = +z.x === 5 ? 5 : 2;
+        try { await TCFX.ticket(cvFx, { n: 1, coin: x, bg: fieldName(), se: SND.se, puchun: true }); } finally { give(z); paintHead(); }
+        msg(`🎫 バトルコイン増幅チケット ×${x} GET！\nTENGERカードバトルの\nコンピュータとの対戦の前に\n使えるよ`, 4.6);
       }
     }
     return got;
@@ -906,7 +925,7 @@ const TCApp = (() => {
   //   ・途中で 閉じても なくならない・2回 もらえない：玉を 落とした 瞬間に 当たりを 保存（st.dp.holds）→「保留結果を見る」で わたす たびに 同じ 保存で 消す（give）。
   //     残った まま 閉じた ときは、次に 開いた ときに 台を「保留結果を見る」から 出す（dropResume）。絵が 読めない ときは その場で ぜんぶ わたす（前の PUSH の 当たり st.pend と 同じ）
   //   ・台が 出て いる 間は busy（馬の 入れかえ・タイムリミットは 待つ：当たりの 演出の 間と 同じ）
-  const dropTone = z => (!z ? 0 : z.k === 'gk' ? 7 : z.k === 'tk' ? 6 : z.k === 'zn' ? 5 : z.k === 'rt' ? (z.vis === 'kamisama' ? 6 : z.vis === 'maboroshi' ? 5 : z.tier === 'kamisama' ? 4 : z.tier === 'maboroshi' ? 3 : 2) : 1);
+  const dropTone = z => (!z ? 0 : z.k === 'gk' ? 7 : z.k === 'tk' || z.k === 'ct' ? 6 : z.k === 'zn' ? 5 : z.k === 'rt' ? (z.vis === 'kamisama' ? 6 : z.vis === 'maboroshi' ? 5 : z.tier === 'kamisama' ? 4 : z.tier === 'maboroshi' ? 3 : 2) : 1);
   let dropping = false;
   // 台の 音 14こ（kisekae/tc/snd/sfx_drop.py）：玉が 出る・釘 3つ・コップ・はずれ・保留・かぎ・馬バレ 6色。名前は ここに そのまま 書く（test_iphone_only.py が「鳴らす 音＝入って いる 音」を 見くらべる）
   const DROP_SE = ['tc_se_dp_out.m4a', 'tc_se_dp_peg1.m4a', 'tc_se_dp_peg2.m4a', 'tc_se_dp_peg3.m4a', 'tc_se_dp_cup.m4a', 'tc_se_dp_miss.m4a', 'tc_se_dp_hold.m4a', 'tc_se_dp_open.m4a',
@@ -915,17 +934,21 @@ const TCApp = (() => {
   const GEKI_SE = ['tc_se_gk_pchun3.m4a', 'tc_se_gk_heaven.m4a', 'tc_se_gk_tedeen.m4a'];      // 第4.245版：プチュンは オリジナルの 電撃ブラックアウト（pchun2）→ 第4.251版：重低音インパクト（pchun3）
   const dropOk = () => !!(window.TCDrop && TCDrop.ready());
   const dropHolds = () => (st && st.dp && Array.isArray(st.dp.holds) ? st.dp.holds : []);
+  // 第4.280版：射的抽選（ウルトラパック）。くじ・トークン・わたし方は お世話チャレンジと 同じ api（mkPlay）・保留は 別の 置き場（st.sh）
+  const ultraOwned = () => { try { const w = window.TengelWallet; return !!(w && w.on && w.ultra && w.ultra.owned()); } catch (e) { return false; } };
+  const shootOk = () => !!(window.TCShoot && TCShoot.ready()) && ultraOwned();
+  const shootHolds = () => (st && st.sh && Array.isArray(st.sh.holds) ? st.sh.holds : []);
   // あと 何こ 落とせるか（抽選の 上限）：PUSH と 同じ（drawLeft）。ただし 幻の馬・神様馬の 帰る 時刻（タイムリミット・切り替わりタイマー）を すぎた あとは 0 ＝
   //   台が 出て いる 間は 馬の 入れかえを 待たせる（busy）ので、台を 開いた まま 待って その 馬の 表で ひきつづける 抜け穴を 作らない（閉じたら 馬は 帰る）
   const dropLeft = () => { if (st.visit) { const g = tnow(); if (visitLeft(g) <= 0 || (st.rs.at && rsLeft(g) <= 0)) return 0; } return drawLeft(); };
-  const DROP = {
+  const mkPlay = (key, helpId) => ({
     stock: () => stockNow(),
     left: () => dropLeft(),
     high: () => (TCCare.on ? TCCare.S.high || 0 : 0),
-    holds: () => dropHolds().map(z => JSON.parse(JSON.stringify(z))),
+    holds: () => (key === 'sh' ? shootHolds() : dropHolds()).map(z => JSON.parse(JSON.stringify(z))),
     se: (name, gain) => SND.se('tc_se_' + name + '.m4a', gain),
     // 第4.243版：台の 上の「！ 遊び方」→ 使い方（pt_note.js の TengelHelp：お世話チャレンジの 遊び方・色と 当たり・激馬熱馬の 瞬間）。ない ときは 札を 出さない
-    help: typeof window !== 'undefined' && window.TengelHelp ? () => { window.TengelHelp.open('drop'); } : null,
+    help: typeof window !== 'undefined' && window.TengelHelp ? () => { window.TengelHelp.open(helpId); } : null,
     quiet: on => { SND.bgm(on ? '' : null); },      // 第4.175版：激馬熱馬の 馬バレの プチュンの 間は フィールドの 音を 止める（true）→ もどす（false）
     // 玉を 1こ 落とす：トークン −1（お世話 1回に 数えて 保存）→ くじ → 当たりは すぐ 保存。返り値 { ok, z（当たり か null）, c（色 1〜6・はずれは 0） }
     drop() {
@@ -934,8 +957,8 @@ const TCApp = (() => {
       const z = draw();
       if (!z) return { ok: true, z: null, c: 0 };
       prep(z); z.vis = st.visit ? st.visit.kind : null; z.c = dropTone(z);
-      if (!st.dp || !Array.isArray(st.dp.holds)) st.dp = { holds: [] };
-      st.dp.holds.push(JSON.parse(JSON.stringify(z))); touch(); save();
+      if (!st[key] || !Array.isArray(st[key].holds)) st[key] = { holds: [] };
+      st[key].holds.push(JSON.parse(JSON.stringify(z))); touch(); save();
       return { ok: true, z, c: z.c };
     },
     // 当たりを わたす（「保留結果を見る」）：ポイントは すぐ・ルーレット／特化ゾーン／チケットは いつもの 演出の あと。返り値＝わたした ポイント
@@ -943,7 +966,8 @@ const TCApp = (() => {
       if (z.k === 'pt' || !window.TCFX) { const v = give(z); if (ov) paintHead(); return v; }
       return prizeFx(z);
     },
-  };
+  });
+  const DROP = mkPlay('dp', 'drop'), SHOOT = mkPlay('sh', 'shoot');      // 第4.280版：射的抽選（同じ くじ・保留は st.sh）
   // 第4.212版（まさちゃん 2026/11/23 10:12「⑤おもちゃを購入を追加 パチンコとテンゲルカードバトルとポイント解放型にして、3000Pで解放にする！」・答え「1つずつ 3,000P」）：
   //   お世話チャレンジ（玉を 落とす 台）は「おもちゃ」（Pカスタムで 解放・3,000P：points.js の TOYS・COST.toy）。まだ 解放して いない ときは、入口の 札に「解放 3,000P」・
   //   押すと 解放の 窓（points_ui.js の TengelWallet.toy.ask）→ 解放 できたら 台を 開く。抽選（PUSH）は 今まで どおり 解放なしで できる（台は 同じ くじの もう 1つの 遊び方）。
@@ -981,10 +1005,42 @@ const TCApp = (() => {
     if (!dropHolds().length || dropping) return;
     if (ok && !busy && !resetting && TCCare.on) { dropOpen(true); return; }
     if (ok) { later.push(() => { setTimeout(() => dropResume().catch(() => { }), 1500); }); return; }      // 当たりの 演出・馬の 入れかえの 途中：あとで もう一度
-    let v = 0, tk = 0;
-    for (const z of dropHolds().slice()) { if (z.k === 'tk') tk += z.n || 1; v += give(z); }
+    let v = 0, tk = 0, ct = 0;
+    for (const z of dropHolds().slice()) { if (z.k === 'tk') tk += z.n || 1; if (z.k === 'ct') ct += 1; v += give(z); }
     if (ov) paintHead();
-    later.push(() => msg(`🎁 前の当たり（${[v > 0 ? v.toLocaleString('ja-JP') + 'P' : '', tk > 0 ? 'チケット ' + tk + '枚' : ''].filter(Boolean).join('・')}）を受け取ったよ`, 3.6));
+    later.push(() => msg(`🎁 前の当たり（${[v > 0 ? v.toLocaleString('ja-JP') + 'P' : '', tk > 0 ? 'チケット ' + tk + '枚' : '', ct > 0 ? 'バトルコイン増幅チケット ' + ct + '枚' : ''].filter(Boolean).join('・')}）を受け取ったよ`, 3.6));
+  }
+
+  // ---------- 射的抽選（第4.280版：ウルトラパック）----------
+  //   入口は お世話チャレンジの 入口と 2枚の 束（tc_care.js：⇄ で 入れ替え・前に 出した 方を おぼえる）。画面と 流れは tc_shoot.js（TCShoot）。
+  //   くじ・トークン・わたし方・保留の 保存は お世話チャレンジと 同じ（SHOOT＝mkPlay('sh')：保留は st.sh）。ウルトラパックを 買った 人 だけ（shootOk）
+  let shooting = false;
+  async function shootOpen(resume) {
+    if (shooting || dropping || busy || resetting || !built || !shootOk() || !TCCare.on) return false;
+    shooting = true; busy = true; TCCare.roulette(true);
+    SND.preload(['tc_se_sh_shot.m4a', 'tc_se_sh_break.m4a'].concat(DROP_SE, GEKI_SE));
+    let r = null;
+    try { r = await TCShoot.open(stage, SHOOT, { resume: !!resume || shootHolds().length > 0 }); }
+    catch (e) { r = null; }
+    finally {
+      busy = false; shooting = false; TCCare.roulette(false); testList = [];
+      if (r && r.used > 0) TCCare.pushDone(clock());
+      if (ov) paintHead(); ptSync();
+      if (r && !r.aborted && shootHolds().length) later.push(() => { shootResume().catch(() => { }); });
+    }
+    return true;
+  }
+  async function shootResume() {                       // 前に 閉じた ときに 残った 保留：射的の 画面を「保留結果を見る」から（絵が 読めない・ウルトラパックが ない ときは その場で わたす）
+    if (!shootHolds().length || shooting) return;
+    let ok = !!(window.TCShoot && TCShoot.ready());
+    if (!ok && window.TCShoot) { try { ok = await TCShoot.load(); } catch (e) { ok = false; } }
+    if (!shootHolds().length || shooting) return;
+    if (ok && ultraOwned() && !busy && !resetting && TCCare.on) { shootOpen(true); return; }
+    if (ok && ultraOwned()) { later.push(() => { setTimeout(() => shootResume().catch(() => { }), 1500); }); return; }
+    let v = 0, tk = 0, ct = 0;
+    for (const z of shootHolds().slice()) { if (z.k === 'tk') tk += z.n || 1; if (z.k === 'ct') ct += 1; v += give(z); }
+    if (ov) paintHead();
+    later.push(() => msg(`🎁 前の当たり（${[v > 0 ? v.toLocaleString('ja-JP') + 'P' : '', tk > 0 ? 'チケット ' + tk + '枚' : '', ct > 0 ? 'バトルコイン増幅チケット ' + ct + '枚' : ''].filter(Boolean).join('・')}）を受け取ったよ`, 3.6));
   }
 
   // ---------- お世話トークンの 購入（第4.165版・まさちゃん 2026/11/13 11:46「お世話トークンは、購入できるようにする。①1個を80Pで購入 ②5個を400Pで購入 ③10個を800Pで購入
@@ -1121,13 +1177,26 @@ const TCApp = (() => {
       if (!testOn()) return 'off';
       if (open && !dropOk()) return 'none';
       if (horse) { const r = await TEST.visit(horse === 'normal' ? null : horse); if (r === 'busy' || r === 'off') return r; }
-      const Z = [null, { k: 'pt', v: 100 }, { k: 'rt', tier: 'normal' }, { k: 'rt', tier: 'maboroshi' }, { k: 'rt', tier: 'kamisama' }, { k: 'zn' }, { k: 'tk', n: 1 }, { k: 'gk' }];
+      const Z = [null, { k: 'pt', v: 100 }, { k: 'rt', tier: 'normal' }, { k: 'rt', tier: 'maboroshi' }, { k: 'rt', tier: 'kamisama' }, { k: 'zn' }, { k: 'tk', n: 1 }, { k: 'gk' }, { k: 'ct', x: 2 }, { k: 'ct', x: 5 }];      // 第4.280版：8・9＝コイン増幅チケット ×2・×5
       testList = (Array.isArray(list) ? list : []).map(c => (c && typeof c === 'object' ? JSON.parse(JSON.stringify(c)) : Z[c] ? JSON.parse(JSON.stringify(Z[c])) : null));
       if (!open) return 'ok';
       if (!testFree() && !(TCCare.on && TCCare.S.push && careFree() && !busy && !resetting)) { testList = []; return 'busy'; }
       if (TCCare.S.stock < 5) TEST.tokens();
       if (!TCCare.S.push) TCCare.pushShow(clock());
       dropOpen(false); return 'ok';
+    },
+    // 第4.280版：射的抽選（ウルトラパック）。list・open・horse は drop と 同じ（当てた お皿の 結果を 順に）。'none'＝絵が ない か ウルトラパックが ない
+    async shoot(list, open, horse) {
+      if (!testOn()) return 'off';
+      if (open && !shootOk()) { if (window.TCShoot && ultraOwned()) { try { await TCShoot.load(); } catch (e) { /* なし */ } } if (!shootOk()) return 'none'; }
+      if (horse) { const r = await TEST.visit(horse === 'normal' ? null : horse); if (r === 'busy' || r === 'off') return r; }
+      const Z = [null, { k: 'pt', v: 100 }, { k: 'rt', tier: 'normal' }, { k: 'rt', tier: 'maboroshi' }, { k: 'rt', tier: 'kamisama' }, { k: 'zn' }, { k: 'tk', n: 1 }, { k: 'gk' }, { k: 'ct', x: 2 }, { k: 'ct', x: 5 }];
+      testList = (Array.isArray(list) ? list : []).map(c => (c && typeof c === 'object' ? JSON.parse(JSON.stringify(c)) : Z[c] ? JSON.parse(JSON.stringify(Z[c])) : null));
+      if (!open) return 'ok';
+      if (!testFree() && !(TCCare.on && TCCare.S.push && careFree() && !busy && !resetting)) { testList = []; return 'busy'; }
+      if (TCCare.S.stock < 5) TEST.tokens();
+      if (!TCCare.S.push) TCCare.pushShow(clock());
+      shootOpen(false); return 'ok';
     },
     // 撫でる：ハートを 9こに して、次の 抽選（ハート 10こ）の 結果を 決める（win＝true：ぴょん！／false：ふぅ〜〈第4.155版までは ごろん〉）
     heart(win) {
@@ -1208,7 +1277,7 @@ const TCApp = (() => {
     if (!resetting) growStep();      // 第4.252版：育つのは 抽選が おわってから
     if (!HO || !BR) return;
     const ZV = TCCare.on ? TCCare.view() : null;
-    let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers());      // お世話チャレンジの 台の 下に かくれて いる
+    let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers()) || !!(window.TCShoot && TCShoot.covers && TCShoot.covers());      // お世話チャレンジの 台・射的抽選（第4.280版）の 下に かくれて いる
     if (mustDraw > 0) { mustDraw--; hid = false; }
     if (hid) hidN++;
     if (!hid) field.render(t, ZV);
@@ -1246,16 +1315,18 @@ const TCApp = (() => {
     if (st.visit && (tnow() > st.visit.until || (+st.visit.el || 0) >= VISIT_MIN * 60)) st.visit = null;
     if (st.pend) {      // 第4.140版：前に アプリを 閉じた ときに わたせなかった 当たりを わたす
       const z = st.pend, v = give(z);
-      later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
+      later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : z.k === 'ct' ? `🎫 前の当たり（バトルコイン増幅チケット ×${+z.x === 5 ? 5 : 2}）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
     }
     accrue(tnow());
     if (window.TCDrop) TCDrop.load().catch(() => { });      // 第4.173版：お世話チャレンジの 絵と データ（読めたら 入口が 出る・待たない）
+    if (window.TCShoot && ultraOwned()) TCShoot.load().catch(() => { });      // 第4.280版：射的抽選の 絵（ウルトラパックを 買った 人 だけ 読む）
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
     await TCCare.init({ horse: HO, brain: BR, canvas: cvOv, top: cvTop, cs, tod: tod(), bg: st.visit ? fieldName() : '', stageNo: stageL(st.lv),
       lottery, onPrize, onEvent: onCareEvent, banTop: 290, dropX: 726, hiX: 580, hiY: 204, points: walletTotal, onHelp: () => { if (window.TCGuide) TCGuide.open(stage, { anim: true }); },
       onBuy: () => { if (!window.TCBuy || !buyShow()) return false; TCBuy.open(stage, BUY); return true; },      // 第4.165版：下の 列の「お世話トークン購入」（tc_care.js が 描く）→ 購入の 窓
       stockMax: TOKEN_MAX, bulk: !!st.bulk, onBulk: v => { st.bulk = !!v; touch(); save(); }, onPush: on => { st.push = !!on; touch(); save(); },
       dropOk, onDrop: () => { dropTap(); }, dropLock: () => (dropLocked() ? toyCost() : 0), onDropHelp: window.TengelHelp ? () => { window.TengelHelp.open('drop'); } : null,      // 第4.243版：入口の 横の「！」→ 遊び方
+      shootOk, onShoot: () => { shootOpen(false); }, onShootHelp: window.TengelHelp ? () => { window.TengelHelp.open('shoot'); } : null,      // 第4.280版：射的抽選（入口の 束・⇄）
            // 第4.173版：お世話チャレンジ（PUSH の 左下の 入口 → 玉を 落とす 台）。第4.212版：解放して いない ときは 解放の 窓（dropTap）・入口に 値段（dropLock）
       lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft, now: tnow });      // now（第4.264版）：撫でるの ハートの 3分（本当の 時刻・もどらない）      // drawLeft（第4.168版）：幻の馬・神様馬の 抽選の のこり（上限で PUSH を 消す）      // 第4.159版：PUSH の スイッチ（1個／まとめて）と「PUSH が まだ 出て いる」を おぼえる・待って いた ハートの 抽選を 始めて よいか（当たりの 演出・馬の 入れかえ・説明書などの 途中で ない）
     const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
@@ -1275,6 +1346,8 @@ const TCApp = (() => {
     if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.ptShow = null; }
     resume();
     if (dropHolds().length && !dropping) later.push(() => { dropResume().catch(() => { }); });      // 第4.173版：お世話チャレンジの わたして いない 当たり（前に 途中で 閉じた）
+    else if (shootHolds().length && !shooting) later.push(() => { shootResume().catch(() => { }); });      // 第4.280版：射的抽選の わたして いない 当たり
+    if (window.TCShoot && ultraOwned() && !TCShoot.ready()) TCShoot.load().catch(() => { });      // 第4.280版：あとから ウルトラパックを 買った とき
     if (opt && opt.plan && window.TCPlan) window.TCPlan.open(ov);
     if (opt && opt.test && testOn() && !TCTest.isOpen()) TCTest.open(stage, TEST);      // 第4.165版：設定の「テスト版の道具」から 道具箱を 開いた まま 入る（テスト版 だけ）
   }
@@ -1284,12 +1357,15 @@ const TCApp = (() => {
     if (window.TCGuide && TCGuide.isOpen && TCGuide.isOpen()) TCGuide.close();
     if (window.TCBuy && TCBuy.isOpen && TCBuy.isOpen()) TCBuy.close();
     if (window.TCDrop && TCDrop.isOpen && TCDrop.isOpen()) TCDrop.close();      // 第4.173版：わたして いない 当たりは 保存に 残る（次に 開いた とき）
+    if (window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) TCShoot.close();      // 第4.280版：射的抽選も 同じ
     pause(); save(); if (ov) ov.classList.remove('on');
     try { document.dispatchEvent(new CustomEvent('tengel:tc')); } catch (e) { }      // ミッション（お世話の 合計）を かき直す
   }
   // 着せ替え（kisekae.js）から：チケットの 数・使う
   const tickets = { count: () => { if (!st) load(); return st.tickets || 0; }, use: () => { if (!st) load(); if ((st.tickets || 0) < 1) return false; st.tickets -= 1; save(); if (ov) paintHead(); return true; },
-    back: () => { if (!st) load(); st.tickets = (st.tickets || 0) + 1; save(); if (ov) paintHead(); return true; } };      // back＝使った 1枚を もどす（着せ替えで 解放できなかった とき：第4.140版）
+    back: () => { if (!st) load(); st.tickets = (st.tickets || 0) + 1; save(); if (ov) paintHead(); return true; },
+    // 第4.280版：足す（ウルトラパックの 特典：tc_launch.js の TCInfo.addTickets）。id が あれば 同じ id は 1回 だけ
+    add: (n, id) => { if (!st) load(); n = Math.max(0, Math.round(+n || 0)); if (!n) return false; const g = Array.isArray(st.tkGot) ? st.tkGot : []; if (id) { if (g.indexOf(String(id)) >= 0) return false; g.push(String(id)); st.tkGot = g.slice(-50); } st.tickets = (st.tickets || 0) + n; save(); if (ov) paintHead(); return true; } };      // back＝使った 1枚を もどす（着せ替えで 解放できなかった とき：第4.140版）
   // 第4.212版（まさちゃん 2026/11/23 10:19：カードバトルで 勝った ときの お世話トークンは 廃止）：トークンを わたす 口（第4.176版の tokens.give・tc_launch.js の TCGift）は なくした。
   //   now＝時間で たまって いた ぶんを 数えて、いまの 数を 返す だけ（{ stock, max }：ふやす 口では ない・画面は 開かない。テストが 数を 読む）
   const tokens = {

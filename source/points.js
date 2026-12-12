@@ -26,9 +26,28 @@
     // 第4.92版：壁紙パック（買い切り・非消耗型）。新しい 壁紙 10枚（第4.147版で 七夕を 外した：11 → 10枚）。買った あとに 読み込んだ レース 5つごとに 1枚ずつ 解放（ポイントでは 買えない）
     'jp.tengel.app.wallpack1': { kind: 'unlock', what: 'wallpack', points: 0, bonus: 0, name: '壁紙パック', yen: 1500 },
     // 第4.114版：お得パック（買い切り・非消耗型）。壁紙パックと 結果ボードカスタムの セット 2,200円（単品は 1,500円ずつ＝3,000円）。持って いれば 両方を 持って いる 扱い（owned）
-    'jp.tengel.app.bundle1': { kind: 'unlock', what: 'bundle', points: 0, bonus: 0, name: 'お得パック', yen: 2200 }
+    'jp.tengel.app.bundle1': { kind: 'unlock', what: 'bundle', points: 0, bonus: 0, name: 'お得パック', yen: 2200 },
+    // 第4.280版（まさちゃん 2026/12/12 08:24「4400円のウルトラパックとして課金式でアプリに入れて！」）：ウルトラパック（買い切り・非消耗型）。下の ULTRA
+    'jp.tengel.app.ultra1': { kind: 'unlock', what: 'ultra', points: 0, bonus: 0, name: 'ウルトラパック', yen: 4400 }
   };
   var BUNDLE = { product: 'jp.tengel.app.bundle1', parts: ['wallpack', 'board'] };
+  // 第4.280版（まさちゃん 2026/12/12 08:24）：ウルトラパック 4,400円（買い切り）。
+  //   「購入してもらえるもの ・射的抽選の追加 ・新弾パックの追加 ・壁紙6種類の追加(未開放) 1.歯車時計:25000P 2.牧場:25000P 3.日蝕の王座:25000P 4.テンゲルカードバトル:15000P
+  //    5.月影の星海(幻の馬):35000P 6.暁の天宮(神様馬):35000P」「購入特典 1.壁紙チケット×1 2.10000P 3.バトルコイン増幅チケット 獲得枚数×5:1枚 獲得枚数×2:3枚」
+  //   ・持って いる 間：トレーニングセンターの 射的抽選・カードバトルの 新弾パック「五宝の覚醒」・着せ替えの 6テーマ（ポイントか 壁紙チケットで 1つずつ 解放：walls）
+  //   ・特典（1つの 買い物で 1回：points_ui.js の ultraGrant）：points ＝ 買った ポイント（paid_pack・上限を こえる ぶんは 預かり）・wallTickets ＝ 壁紙チケット・ct ＝ [倍率, 枚数]
+  //   ・返金：ポイントは 引く（refundEvent が 同じ 取引の purchase を 足して 引く）・パックの 中身は 使えなく なる
+  var ULTRA = { product: 'jp.tengel.app.ultra1', points: 10000, wallTickets: 1, ct: [[5, 1], [2, 3]],
+    walls: [['gear', '歯車時計', 25000], ['farm', '牧場', 25000], ['eclipse', '日蝕の王座', 25000], ['tcb', 'テンゲルカードバトル', 15000], ['moon', '月影の星海', 35000], ['dawn', '暁の天宮', 35000]] };
+  function ultraOwned(events) { return ownedRaw(events, 'ultra'); }
+  // 特典の ポイント（取引の 番号 ＋ '-bonus'：同じ 取引では 1回 だけ）。返金の ときは refundEvent が この ぶんも 引く（kind purchase・同じ tx）
+  function ultraBonusEvent(events, tx, now) {
+    if (!tx || !tx.id) return null;
+    var id = 'tx-' + tx.id + '-bonus';
+    if ((events || []).some(function (e) { return e && e.id === id; })) return null;
+    var at = tx.date && tms(tx.date) ? new Date(tms(tx.date)).toISOString() : iso(now);
+    return mk(id, 'purchase', 'paid_pack', ULTRA.points, at, { product: ULTRA.product, tx: String(tx.id), otx: String(tx.originalId || ''), what: 'ultra-bonus' });
+  }
   var PACKS = ['jp.tengel.app.points500', 'jp.tengel.app.points1000', 'jp.tengel.app.points2000', 'jp.tengel.app.points4000'];
   var SUBS = ['jp.tengel.app.sub2000', 'jp.tengel.app.sub4400', 'jp.tengel.app.sub9200'];
   // 第4.212版（まさちゃん 2026/11/23 10:12「①レースの一回の読み込みを400Pに変更 ②初回プレゼントを5000Pにする … ⑤おもちゃを購入を追加 パチンコとテンゲルカードバトルとポイント解放型にして、3000Pで解放にする！
@@ -629,7 +648,7 @@
     TOYS: TOYS, toyName: toyName, compact: compact, carryOf: carryOf, carryDrop: carryDrop, merged: merged, CARRY_GRACE: CARRY_GRACE,
     BOARD: BOARD, BOARD_NEED: BOARD_NEED, BOARD_ITEMS: BOARD_ITEMS, GONE_BOARD: GONE_BOARD, boardOwned: boardOwned, boardUnlocked: boardUnlocked, boardNext: boardNext, boardNextReady: boardNextReady, boardFits: boardFits,
     boardSlot: boardSlot, boardKnown: boardKnown, boardSel: boardSel, boardActive: boardActive, boardOpen: boardOpen, owned: owned,
-    BUNDLE: BUNDLE, bundleOwned: bundleOwned, bundleOffer: bundleOffer, BOARD_MISSIONS: BOARD_MISSIONS, WALLP_MISSIONS: WALLP_MISSIONS, WALL_TOTAL: WALL_TOTAL,
+    BUNDLE: BUNDLE, bundleOwned: bundleOwned, bundleOffer: bundleOffer, ULTRA: ULTRA, ultraOwned: ultraOwned, ultraBonusEvent: ultraBonusEvent, BOARD_MISSIONS: BOARD_MISSIONS, WALLP_MISSIONS: WALLP_MISSIONS, WALL_TOTAL: WALL_TOTAL,
     boardMissions: boardMissions, wallpMissions: wallpMissions, rowEvent: rowEvent, wallCountAll: wallCountAll, TC_MISSIONS: TC_MISSIONS, tcMissions: tcMissions, FIG_MISSIONS: FIG_MISSIONS, figMissions: figMissions, CAP: CAP, room: room, TICKET_POINTS: TICKET_POINTS, TOKEN_PACKS: TOKEN_PACKS, tokenPack: tokenPack,
     holdNorm: holdNorm, holdTotal: holdTotal, holdSum: holdSum, holdSplit: holdSplit, holdRelease: holdRelease, holdDrop: holdDrop,
     stamp: stamp, stampAll: stampAll, seqMax: seqMax, raceFp: raceFp, fpDiff: fpDiff, fpRho: fpRho, fpShare: fpShare, FP: { min: FP_MIN, rho: FP_RHO, same: FP_SAME },

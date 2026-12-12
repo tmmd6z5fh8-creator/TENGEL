@@ -7,12 +7,19 @@
 #     tc_・rt_・tk_ で はじまる 絵・形・音・動画 と bgm_tengel.m4a（テンゲルBGM）→ ios/tc_assets/（トレーニングセンター）
 #     fg で はじまる 形・絵 → ios/fig_assets/（思い出フィギュア）
 #   データの 鍵（xt/data_key.txt）は claude.ai の Project の「テンゲル_データ更新の鍵」から 戻す（ここでは 戻さない）
+#   第4.280版：
+#     cb_art.files()・cb_sfx.files() → ios/cb_assets/（馬カードバトルの 絵と 音）
+#     pb_<id>.webp → ios/push_assets/（PUSHボタンの 絵）＋ 台帳 pb.json を 作り直す（restored：もとの 絵 src/ は ない。w・h は パッケージの index.html の
+#       window.__KS の themes[].pa・iw・ih は 絵の 大きさ。kisekae/push_art.py は restored の 台帳なら もとの 絵 なしで 使う）
+#     もう ある ファイルは 上書き しない（新しい 版で 作り直した もの・まさちゃんの もとの 絵を 消さない）。RESTORE_TO=<フォルダ> で ためしに 別の 所へ
 import os, re, shutil, sys, zipfile
 W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(W, 'kisekae')); sys.path.insert(0, os.path.join(W, 'kisekae', 'bcp'))
 from build_fx import ASSET_FILES
-import bcp_app
-FX, BCP = set(ASSET_FILES), set(bcp_app.files())
+import bcp_app, cb_art, cb_sfx
+FX, BCP, CB = set(ASSET_FILES), set(bcp_app.files()), set(cb_art.files() + cb_sfx.files())
+OUT = os.environ.get('RESTORE_TO') or os.path.join(W, 'ios')
+skip = {}
 src = sys.argv[1]
 if src.endswith('.zip'):
     z = zipfile.ZipFile(src); names = {n.split('/')[-1]: n for n in z.namelist() if '/Resources/' in n and not n.endswith('/') and n.count('/Resources/') == 1 and '/' not in n.split('/Resources/')[1]}
@@ -22,7 +29,9 @@ else:
     read = lambda f: open(names[f], 'rb').read()
 got = {}
 def put(sub, name, f):
-    d = os.path.join(W, 'ios', sub); os.makedirs(d, exist_ok=True)
+    d = os.path.join(OUT, sub); os.makedirs(d, exist_ok=True)
+    if os.path.exists(os.path.join(d, name)):      # 第4.280版：もう ある ものは 上書き しない
+        skip[sub] = skip.get(sub, 0) + 1; return
     open(os.path.join(d, name), 'wb').write(read(f)); got[sub] = got.get(sub, 0) + 1
 for f in sorted(names):
     m = re.fullmatch(r'ks_([0-9a-f]{32})\.(webp|png|jpg|jpeg|gif|svg)', f)
@@ -31,5 +40,25 @@ for f in sorted(names):
     elif f in BCP: put('bcp_assets', f, f)
     elif (re.match(r'(tc_|rt_|tk_)', f) and f.rsplit('.', 1)[-1].lower() in ('webp', 'json', 'bin', 'm4a', 'mp4') and f != 'tc_bundle.js') or re.fullmatch(r'bgm_tengel\d*\.m4a', f): put('tc_assets', f, f)      # 第4.171版：爆発の 動画（tc_rt_boom.mp4）・テンゲルBGM（bgm_tengel.m4a）も
     elif re.match(r'fg', f) and f.rsplit('.', 1)[-1].lower() in ('webp', 'json', 'bin'): put('fig_assets', f, f)
+    elif f in CB: put('cb_assets', f, f)      # 第4.280版
+    elif re.fullmatch(r'pb_[a-z0-9_]+\.webp', f): put('push_assets', f, f)
+# 第4.280版：PUSHボタンの 絵の 台帳（restored）
+if 'index.html' in names and any(re.fullmatch(r'pb_[a-z0-9_]+\.webp', f) for f in names):
+    import json, io
+    from PIL import Image
+    html = read('index.html').decode('utf8'); i = html.index('window.__KS=') + len('window.__KS='); j = html.index('</script>', i)
+    ks = json.loads(html[i:j].strip().rstrip(';'))
+    pb = {}
+    for t in ks.get('themes', []):
+        pa = t.get('pa') or {}
+        if str(pa.get('f', '')).startswith('pb_') and pa['f'] in names:
+            b = read(pa['f']); im = Image.open(io.BytesIO(b))
+            pb[t['id']] = {'f': pa['f'], 'w': pa['w'], 'h': pa['h'], 'iw': im.size[0], 'ih': im.size[1], 'size': len(b), 'src': ''}
+    d = os.path.join(OUT, 'push_assets'); os.makedirs(d, exist_ok=True)
+    if pb and not os.path.exists(os.path.join(d, 'pb.json')):
+        sys.path.insert(0, os.path.join(W, 'kisekae')); import push_art
+        json.dump({'restored': True, 'params': push_art.PARAMS, 'files': pb}, open(os.path.join(d, 'pb.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1, sort_keys=True)
+        print('PUSHボタンの 台帳（restored）：', len(pb), 'こ')
 print('戻した：', got)
-print('的中ボタン', got.get('fx_assets', 0), '/', len(FX), '・結果ボード', got.get('bcp_assets', 0), '/', len(BCP))
+if skip: print('もう あったので 上書き しなかった：', skip)
+print('的中ボタン', got.get('fx_assets', 0), '/', len(FX), '・結果ボード', got.get('bcp_assets', 0), '/', len(BCP), '・カードバトル', got.get('cb_assets', 0), '/', len(CB))

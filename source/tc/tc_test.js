@@ -54,14 +54,14 @@ const TCTest = (() => {
   const znName = z => z.n == null ? '特化ゾーン（上乗せはくじどおり）' : `特化ゾーン上乗せ ${z.n}回${z.n >= ZMAX ? '（MAX）' : ''} → ${P(ZV(z.n))}`;
   const HORSE = { normal: 'いつもの馬', maboroshi: '幻の馬', kamisama: '神様馬' };
   // 第4.173版：お世話チャレンジの 1こめの 玉（色の 番号・名前・中身：tc_app.js の TEST.drop の 番号と 同じ）
-  const DROPS = [[1, '青', '100P'], [2, '緑', 'ルーレット800か1600'], [3, '紫', 'ルーレット1600か3200'], [4, '赤', 'ルーレット3200か6400'], [5, '金', '特化ゾーン'], [6, '虹', 'チケット'], [7, '激馬熱馬', '40,000P']];      // 第4.175版：7＝激馬熱馬
+  const DROPS = [[1, '青', '100P'], [2, '緑', 'ルーレット800か1600'], [3, '紫', 'ルーレット1600か3200'], [4, '赤', 'ルーレット3200か6400'], [5, '金', '特化ゾーン'], [6, '虹', 'チケット'], [7, '激馬熱馬', '40,000P'], [8, '虹', 'コイン増幅×2'], [9, '虹', 'コイン増幅×5']];      // 第4.280版：8・9＝バトルコイン増幅チケット      // 第4.175版：7＝激馬熱馬
   const GKN = '激馬熱馬（40,000P）';
   const CALL = { come: '近づいてくる', turn: '振り向く', amae: '甘える' };
   const FLAG = { gold: '金のごはん', beg: 'おかわりの目', rare: '首をかしげる', nibble: 'ほうきをかじる', win: 'ハートの抽選', call: '呼ぶ' };
-  const zName = z => z === undefined ? 'くじ（本番と同じ確率）' : !z ? '外れ（当たりなし）' : z.k === 'pt' ? P(z.v) : z.k === 'tk' ? `チケット ${z.n}枚` : z.k === 'zn' ? znName(z) : z.k === 'gk' ? GKN
+  const zName = z => z === undefined ? 'くじ（本番と同じ確率）' : !z ? '外れ（当たりなし）' : z.k === 'pt' ? P(z.v) : z.k === 'tk' ? `チケット ${z.n}枚` : z.k === 'ct' ? `バトルコイン増幅チケット ×${z.x}` : z.k === 'zn' ? znName(z) : z.k === 'gk' ? GKN
     : `ルーレット（${P(z.v[0])}か${P(z.v[1])}）→ ${P(z.v[z.win ? 1 : 0])}`;
   // フィールドの お知らせ用（1行は 短く：お知らせの 札は 画面の 半分の 幅）
-  const zLines = z => !z ? '外れ（当たりなし）' : z.k === 'pt' ? `${P(z.v)}が当たる` : z.k === 'tk' ? `チケット ${z.n}枚` : z.k === 'gk' ? '激馬熱馬\n（40,000P）' : z.k === 'zn' ? (z.n == null ? 'ポイント特化ゾーン\n（上乗せはくじどおり）' : `ポイント特化ゾーン\n上乗せ ${z.n}回${z.n >= ZMAX ? '（MAX）' : ''}\n→ ${P(ZV(z.n))}`) : `ルーレット\n${P(z.v[0])}か${P(z.v[1])}\n→ ${P(z.v[z.win ? 1 : 0])}`;
+  const zLines = z => !z ? '外れ（当たりなし）' : z.k === 'pt' ? `${P(z.v)}が当たる` : z.k === 'tk' ? `チケット ${z.n}枚` : z.k === 'ct' ? `コイン増幅チケット\n×${z.x}` : z.k === 'gk' ? '激馬熱馬\n（40,000P）' : z.k === 'zn' ? (z.n == null ? 'ポイント特化ゾーン\n（上乗せはくじどおり）' : `ポイント特化ゾーン\n上乗せ ${z.n}回${z.n >= ZMAX ? '（MAX）' : ''}\n→ ${P(ZV(z.n))}`) : `ルーレット\n${P(z.v[0])}か${P(z.v[1])}\n→ ${P(z.v[z.win ? 1 : 0])}`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const btn = (txt, a, o, cls) => `<button type="button" class="ttb${cls ? ' ' + cls : ''}" data-a="${a}"${o ? ` data-o="${esc(JSON.stringify(o))}"` : ''}>${txt}</button>`;
   const rtRows = (h, cls) => RTS[h].map(([tier, a, b]) => `<div class="ttr"><span class="ttl w">${P(a)}か${P(b)} →</span>`
@@ -83,9 +83,10 @@ const TCTest = (() => {
     + `<div class="ttr"><span class="ttl">ポイント</span>${PTS.map(v => btn(P(v), 'prize', { h: 'normal', z: { k: 'pt', v } })).join('')}</div>`
     + `<div class="ttr"><span class="ttl">ルーレット（どちらに止まるかも選ぶ）</span></div>` + rtRows('normal')
     + `<div class="ttr"><span class="ttl">チケット</span>${[1, 2, 3].map(n => btn(n + '枚', 'prize', { h: 'normal', z: { k: 'tk', n } })).join('')}</div>`
+    + `<div class="ttr"><span class="ttl">バトルコイン増幅チケット</span>${[2, 5].map(x => btn('×' + x, 'prize', { h: 'normal', z: { k: 'ct', x } })).join('')}</div>`
     + `<div class="ttg">🌈 ポイント特化ゾーン（上乗せできる回数を選ぶ・今の馬のまま出る）</div>`
     + `<div class="ttr">${ZNS.map(n => btn(`${n}回${n >= ZMAX ? '（MAX）' : ''} → ${P(ZV(n))}`, 'prize', { z: { k: 'zn', n } }, 'z')).join('')}${btn('くじどおり（1回ごとに60%）', 'prize', { z: { k: 'zn' } }, 'z')}</div>`
-    + `<p>本番はPUSH 1回ごとに1/969で入るよ。レバーをタップ → 60% で ＋2,000P上乗せ・失敗で終わり・12回続けて上乗せでMAX 25,000P。</p>`
+    + `<p>本番はPUSH 1回ごとに1/1069で入るよ（高確ゾーン・幻の馬・神様馬の間は1/969）。レバーをタップ → 60% で ＋2,000P上乗せ・失敗で終わり・12回続けて上乗せでMAX 25,000P。</p>`
     + `<div class="ttg">🔥 激馬熱馬（40,000P・今の馬のまま出る）</div>`
     + `<div class="ttr">${btn('激馬熱馬（PUSHでプチュン → 天国 → 40000P獲得）', 'prize', { z: { k: 'gk' } }, 'g')}</div>`
     + `<p>本番は抽選1回ごとに1/299999。お世話チャレンジで出すときは下の ④ の「激馬熱馬」（馬バレがプチュン →「保留結果を見る」で天国）。</p>`
@@ -120,7 +121,15 @@ const TCTest = (() => {
     + `<div class="ttr">${btn('青 → 緑 → 紫 → 赤 → 金', 'drop', { l: [1, 2, 3, 4, 5], h: 'normal' })}${btn('虹 → 外れ → 青 → 金 → 赤', 'drop', { l: [6, 0, 1, 5, 4], h: 'normal' })}${btn('青 5こ（10・50・100・200・300P）', 'drop', { l: [10, 50, 100, 200, 300].map(v => ({ k: 'pt', v })), h: 'normal' })}</div>`
     + `<div class="ttg">馬がいる間のルーレット（押すとその馬が来る）</div>`
     + `<div class="ttr">${btn('🌙 金（幻の馬のルーレット）', 'drop', { l: [{ k: 'rt', tier: 'maboroshi', v: [800, 1600] }], h: 'maboroshi' }, 'v')}${btn('✨ 虹（神様馬のルーレット）', 'drop', { l: [{ k: 'rt', tier: 'kamisama', v: [2000, 4000] }], h: 'kamisama' }, 'k')}</div>`
-    + `<p>色：青＝10〜300P・緑／紫／赤＝ルーレット（800か1600／1600か3200／3200か6400）・金＝幻の馬のルーレットとポイント特化ゾーン・虹＝神様馬のルーレットとチケット・激馬熱馬＝40,000P（馬バレがプチュン → 激馬熱馬の絵）。</p></div>`;
+    + `<p>色：青＝10〜300P・緑／紫／赤＝ルーレット（800か1600／1600か3200／3200か6400）・金＝幻の馬のルーレットとポイント特化ゾーン・虹＝神様馬のルーレットとチケット・激馬熱馬＝40,000P（馬バレがプチュン → 激馬熱馬の絵）。</p></div>`
+    // 第4.280版：射的抽選（ウルトラパック：tc_shoot.js）。お世話を とばして すぐ 開く・当てた お皿の 馬バレの 色を えらぶ（中身は 本番の 当たり：tc_app.js の TEST.shoot）
+    + `<div class="tts" data-sec="shoot"><h3>⑤ 射的抽選（ウルトラパック）</h3>`
+    + `<p>お世話をとばして射的抽選をすぐ開くよ（ウルトラパックを買っていないと開かない）。選んだ色の馬バレが、当てたお皿の順に出る（中身は本番の当たり）。選んでいないお皿はいつものくじ。</p>`
+    + `<div class="ttr">${btn('くじどおりで開く', 'shoot', { l: [] }, 'n')}${btn('全部外れ', 'shoot', { l: [0, 0, 0, 0, 0] }, 'n')}</div>`
+    + `<div class="ttg">1枚めのお皿の馬バレ（いつもの馬）</div>`
+    + `<div class="ttr">${DROPS.map(([c, nm, what]) => btn(`${nm}（${what}）`, 'shoot', { l: [c], h: 'normal' })).join('')}</div>`
+    + `<div class="ttg">5枚まとめて（いつもの馬）</div>`
+    + `<div class="ttr">${btn('青 → 緑 → 紫 → 赤 → 金', 'shoot', { l: [1, 2, 3, 4, 5], h: 'normal' })}${btn('虹 → 外れ → 青 → 金 → 赤', 'shoot', { l: [6, 0, 1, 5, 4], h: 'normal' })}</div></div>`;
 
   let root = null, api = null, busy = false;
   function style() { if (!document.getElementById('tct-css')) { const st = document.createElement('style'); st.id = 'tct-css'; st.textContent = CSS; document.head.appendChild(st); } }
@@ -182,7 +191,8 @@ const TCTest = (() => {
       else if (a === 'push') { close(); const r = api.info().push ? 'have' : api.push(); m = r === 'busy' ? busyMsg() : r === 'have' ? 'PUSHはもう\n出ているよ' : 'PUSHを出したよ\n（お世話をとばした）'; }
       else if (a === 'grow') { close(); const r = api.grow(o.k); m = r === 'busy' ? busyMsg() : r && r.cares != null ? `お世話を\n${r.cares}回にしたよ\n（あと1回で${o.k === 'switch' ? '次の色の子' : '育つ'}）` : null; }      // 第4.252版
       else if (a === 'ahead') { close(); const r = api.ahead(8); m = r === 'max' ? 'お世話トークンは\nもう最大だよ' : 'トークンの時計を\n8分進めたよ\n（＋5）'; }
-      else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が入っていないよ' : null; }      // 第4.173版：台を すぐ 開く
+      else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が入っていないよ' : null; }
+      else if (a === 'shoot') { close(); const r = await api.shoot(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? '射的抽選は\nウルトラパックを\n買うと遊べるよ' : null; }      // 第4.280版      // 第4.173版：台を すぐ 開く
       if (m) api.msg('🧪 ' + m, 3.6);
     } catch (e) { try { api.msg('🧪 うまく\nいかなかったよ', 3.4); } catch (x) { /* なし */ } }
     finally { busy = false; }

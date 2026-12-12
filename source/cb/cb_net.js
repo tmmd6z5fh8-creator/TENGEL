@@ -62,12 +62,13 @@ const CBNet = (() => {
   const say = (m, k, v) => { try { if (typeof m[k] === 'function') m[k](v); } catch (e) { /* 画面の 中の まちがいで 対戦を 止めない */ } };
   // デザイン（第4.183版）：{ b, f } の 形に そろえる（相手から 届いた もの・自分の ものも ここを 通す）
   const DZID = /^[a-z0-9]{1,12}$/;
+  const DZTOK = ['t1', 't3', 't7', 'tm', 'tk'];      // 第4.280版：トークンの 着せ替え（五宝の覚醒の ゴッドパック）。古い 版の アプリは 知らない 名前を 使わない（いつもの 絵）
   function dzOf(d) {
     const o = { b: '', f: {} };
     if (!d || typeof d !== 'object') return o;
     if (typeof d.b === 'string' && DZID.test(d.b)) o.b = d.b;
     const f = d.f && typeof d.f === 'object' ? d.f : {};
-    R.KINDS.forEach(k => { if (Object.prototype.hasOwnProperty.call(f, k) && typeof f[k] === 'string' && DZID.test(f[k])) o.f[k] = f[k]; });
+    R.KINDS.concat(DZTOK).forEach(k => { if (Object.prototype.hasOwnProperty.call(f, k) && typeof f[k] === 'string' && DZID.test(f[k])) o.f[k] = f[k]; });      // 第4.280版：トークンの 着せ替え（t1・t3・t7・tm・tk）も
     return o;
   }
 

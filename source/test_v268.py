@@ -132,7 +132,7 @@ def step(q):
     idle(q)
     stt = q.evaluate(STT)
     try:
-        if stt == 'x7': q.locator('#cbOv .cbask [data-cb=x7no], #cbOv .cbask [data-cb=p7no], #cbOv .cbask [data-cb=p3no]').first.click(timeout=3000)
+        if stt == 'x7': q.locator('#cbOv .cbask [data-cb=x7no], #cbOv .cbask [data-cb=x7bno], #cbOv .cbask [data-cb=p7no], #cbOv .cbask [data-cb=p3no]').first.click(timeout=3000)
         elif stt in ('k', 'm'): q.locator(f'#cbOv [data-cb={stt}skip]').first.click(timeout=3000)
         elif stt == 'rev': q.locator('#cbOv [data-cb=revno]').first.click(timeout=3000)
         elif stt == 'u5': q.locator('#cbOv [data-cb=u5no]').first.click(timeout=3000)
