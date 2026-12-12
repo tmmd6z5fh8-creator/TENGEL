@@ -720,6 +720,8 @@
     // 第4.212版（まさちゃん 2026/11/23 10:12「⑤おもちゃを購入を追加 パチンコとテンゲルカードバトルとポイント解放型にして、3000Pで解放にする！」・答え「1つずつ 3,000P」）
     h += `</div><h3 style="margin:14px 0 6px">おもちゃを購入（ポイントで解放する遊び）</h3><p class="ptnote" style="margin:0">解放すると、ずっと遊べるよ。カードバトルのボタンや、トレーニングセンターの中の入口を押したときにも解放できるよ。</p><div class="ptlist">`;
     P.TOYS.forEach(ty => { const key = 'toy:' + ty[0], on = unlocked(key); h += `<div class="${cls(key, on)}" data-key="${esc(key)}"><div><div class="pn">${esc(ty[1])}</div><div class="pd">${esc(TOY_DESC[ty[0]] || '')}${on ? '・解放済み' : `・1つ ${pts(P.COST.toy)}`}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : btn(key, P.COST.toy)}</div></div>`; });
+    { const on = P.ultraOwned(W.events);      // 第4.283版（まさちゃん 12/13 00:31「おもちゃのところに射的抽選も追加して！同じようにウルトラパックの案内に入るようにして！」）：射的抽選は ウルトラパックの 中身（ポイントでは 解放しない）
+      h += `<div class="ptitem${on ? ' on' : ''}" data-key="ultra:shoot"><div><div class="pn">射的抽選</div><div class="pd">トレーニングセンターで、的をねらって遊ぶ・${on ? 'ウルトラパックで遊べるよ' : 'ウルトラパックを買うと遊べるよ（ポイントでは解放できないよ）'}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : '<button class="btn primary" type="button" data-pt="ulguide">ウルトラパックの案内</button>'}</div></div>`; }
     h += '</div>';
     box.innerHTML = h;
   }
@@ -762,6 +764,41 @@
       try { const f = $('[data-toy=go],[data-toy=no]', ov); if (f) f.focus({ preventScroll: true }); } catch (x) { /* なし */ }
     })).catch(() => false).then(v => { toyBusy = null; return !!v; });
     return toyBusy;
+  }
+  // 第4.283版（まさちゃん 2026/12/13 00:31「最初から玉落とし抽選の後ろに見えるように設置しておいて！でタップしたらウルトラパックの案内に入るようにして！
+  //   おもちゃのところに射的抽選も追加して！同じようにウルトラパックの案内に入るようにして！」）：ウルトラパックの 案内（窓）。
+  //   トレーニングセンターの お世話チャレンジの 後ろの 射的抽選の カード（tc/tc_care.js → tc_app.js）・Pカスタムの おもちゃ「射的抽選」から 開く。
+  //   中身は「ポイントを買う」の 札と 同じ（ultraHtml：中身・特典・値段・買う・購入を復元）＋ やめる。買えたら（復元でも）閉じて true（tengel:ultra で 射的抽選が 出る）
+  let ulBusy = null;
+  function ultraGuide(o) {
+    o = o || {};
+    if (ulBusy) return ulBusy;
+    ulBusy = walletReady.then(() => new Promise(done => {
+      if (!W) return done(false);
+      if (!$('#ulCss')) { const st = document.createElement('style'); st.id = 'ulCss'; st.textContent = '#ulOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat,0px) + 16px) 16px calc(var(--sab,0px) + 16px);background:rgba(8,12,24,.56);-webkit-tap-highlight-color:transparent}'
+        + '#ulOv .ulbox{width:100%;max-width:380px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#1b2333);border:1px solid var(--line,#d8d2c0);border-radius:14px;padding:16px 14px 14px;font-family:var(--font-body);font-size:14px;line-height:1.7;box-shadow:0 10px 36px rgba(0,0,0,.35)}'
+        + '#ulOv h2{margin:0 0 4px;font-size:17px;line-height:1.45}#ulOv .ullead{margin:0;font-size:13px;color:var(--muted,#667)}#ulOv .ptultra{margin-top:8px}#ulOv .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#ulOv .row .btn{flex:1 1 auto}'; document.head.appendChild(st); }
+      const old = $('#ulOv'); if (old) old.remove();
+      const ov = document.createElement('div'); ov.id = 'ulOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'ウルトラパックの案内');
+      const head = o.from === 'tc' || o.from === 'custom' ? '<h2>🎯 射的抽選はウルトラパックで遊べるよ</h2><p class="ullead">トレーニングセンターで、的をねらってお世話の抽選ができるよ（ポイントでは解放できないよ）</p>' : '';
+      const paint = () => { const own = P.ultraOwned(W.events); ov.innerHTML = `<div class="ulbox">${head}${ultraHtml()}<div class="row"><button class="btn ghost" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div></div>`; };
+      let busy = false;
+      const close = v => { ov.remove(); done(v); };
+      ov.addEventListener('click', async e => {
+        const b = e.target.closest('[data-pt],[data-ul]');
+        if (!b) { if (e.target === ov && !busy) close(P.ultraOwned(W.events)); return; }
+        if (busy) return;
+        if (b.dataset.ul === 'no') return close(P.ultraOwned(W.events));
+        const a = b.dataset.pt; if (a !== 'ulbuy' && a !== 'ulrestore') return;
+        busy = true;
+        try { if (a === 'ulbuy') await buy(P.ULTRA.product, b); else await restore(b); } catch (x) { /* なし */ }
+        busy = false;
+        if (P.ultraOwned(W.events)) close(true); else if (ov.isConnected) paint();
+      });
+      paint(); document.body.appendChild(ov);
+      try { const f = $('[data-pt=ulbuy],[data-ul=no]', ov); if (f) f.focus({ preventScroll: true }); } catch (x) { /* なし */ }
+    })).catch(() => false).then(v => { ulBusy = null; return !!v; });
+    return ulBusy;
   }
   // ポイントミッション（記録の数）の 行：いちばん 上は つぎの ミッション・その 下に 受け取れる／受け取りずみ
   function missionRowsHtml() {
@@ -938,6 +975,7 @@
     if (act === 'show') { const ui = paintPoints.ui || (paintPoints.ui = {}); ui.show = ui.show === b.dataset.v ? '' : b.dataset.v; paintPoints(); if (ui.show === 'buy' || ui.show === 'sub') { await loadProducts(false); if (ui.show === 'sub') await refreshSubStatus(); paintPoints(); } return; }
     if (act === 'buy') return buy(b.dataset.id, b);
     if (act === 'ulbuy') return buy(P.ULTRA.product, b);      // 第4.280版：ウルトラパックの 札
+    if (act === 'ulguide') return ultraGuide({ from: 'custom' });      // 第4.283版：Pカスタムの おもちゃ「射的抽選」→ ウルトラパックの 案内
     if (act === 'ulrestore') return restore(b);
     if (act === 'restore') return restore(b);
     if (act === 'claim') return claim(b.dataset.id);
@@ -1210,6 +1248,21 @@
     });
     const no = box.querySelector('[data-test=wipeno]'); if (no) { try { no.focus({ preventScroll: true }); } catch (x) { /* なし */ } }
   }
+  // 第4.283版（まさちゃん 2026/12/12 23:54「射的抽選のやつ入ってなくない？」）：射的抽選は ウルトラパック（課金）を 買った 人 だけ。テスト版には「買ったことにする」が なかった →
+  //   テスト版（window.__TEST）だけ、ウルトラパックを 買ったことに する（App Storeの 買い物は しない）。本当の 買い物と 同じ 道（takeTx：持った しるし・特典・tengel:ultra）
+  //   → 射的抽選（トレーニングセンターの 入口が 2枚の 束）・新弾パック「五宝の覚醒」・新しい壁紙6種類。トレーニングセンターの 道具箱（tc/tc_test.js）からも 使う（window.TengelTestUltra）
+  async function testUltraOwn() {
+    if (!window.__TEST || !W) return 'no';
+    if (P.ultraOwned(W.events)) return 'had';
+    const now = Date.now(), id = 'test-ultra-' + now;
+    takeTx.held = 0; takeTx.ultra = null;
+    await takeTx({ id, originalId: id, product: P.ULTRA.product, kind: 'unlock', date: new Date(now).toISOString() }, 'buy');      // 'buy'：本当の 買い物と 同じ（中の お知らせは 出さない・下で 出す）
+    if (!P.ultraOwned(W.events)) return 'no';
+    const u = takeTx.ultra || {}, held = takeTx.held || 0;
+    toast('🧪 ウルトラパックを買ったことにしたよ。射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類が使えるよ' + (u.already ? '' : `。特典：${ultraGift()}`) + heldNote(held), 6000);
+    paintAll(); return 'ok';
+  }
+  if (window.__TEST) window.TengelTestUltra = testUltraOwn;
   function testCard() {
     if (!window.__TEST) return;
     const set = $('#v-set'); if (!set || $('#setTest')) return;
@@ -1227,6 +1280,8 @@
       + '<div class="row"><button type="button" class="btn" data-test="pown">買ったことにする</button><button type="button" class="btn" data-test="pread">読み込み +5</button><button type="button" class="btn" data-test="pall">全部解放</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">お得パック（壁紙パックと結果ボードカスタムのセット・App Storeの買い物はしない）：<span id="testBundle"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="uown">買ったことにする</button></div>'
+      + '<p class="hint" style="margin:10px 0 6px">ウルトラパック（射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類・特典つき・App Storeの買い物はしない）：<span id="testUltra"></span></p>'
+      + '<div class="row"><button type="button" class="btn" data-test="lown">買ったことにする</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">トレーニングセンターのチケット（壁紙の解放か' + pts(P.TICKET_POINTS) + 'に変えるか選べる）：<span id="testTk"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="tkadd">チケットを1枚もらう</button></div>'
       // 第4.242版：ポイントの お知らせ（使える ポイントが 2,500P より 少ない とき 上の ポイントに「！」→ 押すと お知らせ：pt_note.js）を 試す
@@ -1285,6 +1340,7 @@
         paintTestBoard(); toast(`🧪 チケットを1枚足したよ（今 ${window.TCInfo ? window.TCInfo.tickets() : 0}枚）。設定の「着せ替え」で使えるよ`, 4200);
       }
       else if (b.dataset.test === 'uown') { if (!P.bundleOwned(W.events)) { const now = Date.now(); W.events.push(P.txEvent(W.events, { id: 'test-bundle-' + now, product: P.BUNDLE.product, date: new Date(now).toISOString() }, now)); await save(); unlockEmit('bundle', 'owned', { src: 'test' }); toast('🧪 お得パックを買ったことにしたよ（壁紙パックと結果ボードカスタム）', 2600); } }
+      else if (b.dataset.test === 'lown') { const r = await testUltraOwn(); if (r === 'had') toast('🧪 ウルトラパックはもう買ったことになっているよ', 2600); else if (r !== 'ok') toast('買ったことにできなかったよ', 2600); }      // 第4.283版
       else if (b.dataset.test === 'pown') { if (!P.packOwned(W.events)) { const now = Date.now(); W.events.push(P.txEvent(W.events, { id: 'test-pack-' + now, product: P.WALLPACK.product, date: new Date(now).toISOString() }, now)); await save(); packEmit('owned', { src: 'test' }); toast('🧪 壁紙パックを買ったことにしたよ', 2600); } }
       else if (b.dataset.test === 'pread' || b.dataset.test === 'pall') {
         if (!P.packOwned(W.events)) { toast('先に「買ったことにする」（壁紙パック）を押してね', 2600); return; }
@@ -1304,6 +1360,7 @@
     const en = $('#testN'); if (en) en.textContent = `今の連続的中 ${i.streak}・続けてハズレ ${i.mstreak}・試す数 ${testN ? testN : `今の数（的中 ${Math.max(1, i.streak)}・ハズレ ${Math.max(1, i.mstreak)}）`}`;
     const ep = $('#testPack'); if (ep) { const k = packInfo(); ep.textContent = `${k.owned ? '買った' : 'まだ'}・読み込み ${k.reads}・解放 ${k.n}/${k.total}`; }
     const eb = $('#testBundle'); if (eb) eb.textContent = P.bundleOwned(W.events) ? '買った' : 'まだ';
+    const eu = $('#testUltra'); if (eu) eu.textContent = P.ultraOwned(W.events) ? '買った' : 'まだ';      // 第4.283版
   }
 
   // ---------- 外した 壁紙を 解放して いた 人へ 返す（第4.147版・まさちゃん 2026/11/10 22:12「壁紙 …これら全部消して！」：points.js の GONE_THEMES）----------
@@ -1444,7 +1501,7 @@
     // 壁紙パック（第4.92版・kisekae.js が 使う）
     pack: { info: packInfo, buy: btn => buy(P.WALLPACK.product, btn), restore: btn => restore(btn), price: () => price(P.WALLPACK.product), products: () => loadProducts(false) },
     // 第4.280版：ウルトラパック（kisekae.js・tc_app.js・cb_app.js が 使う）：owned＝持って いるか・html／click＝店の 札（着せ替えでも 同じ 札）
-    ultra: { owned: () => !!W && P.ultraOwned(W.events), info: () => P.ULTRA, buy: btn => buy(P.ULTRA.product, btn), restore: btn => restore(btn), price: () => price(P.ULTRA.product), products: () => loadProducts(false), html: () => ultraHtml(), click: e => onClick(e) },
+    ultra: { owned: () => !!W && P.ultraOwned(W.events), info: () => P.ULTRA, buy: btn => buy(P.ULTRA.product, btn), restore: btn => restore(btn), price: () => price(P.ULTRA.product), products: () => loadProducts(false), html: () => ultraHtml(), click: e => onClick(e), guide: o => ultraGuide(o) },
     // お得パック（第4.114版・bcx.js と kisekae.js が 使う）：offer＝出すか（単品を どちらも 持って いない とき）
     bundle: { owned: () => !!W && P.bundleOwned(W.events), offer: () => !!W && P.bundleOffer(W.events), buy: btn => buy(P.BUNDLE.product, btn), price: () => price(P.BUNDLE.product), products: () => loadProducts(false) },
     // 思い出フィギュア（第4.134版・fig/fig_app.js）：buy＝ポイントを 使って 作る（unlock-fig:<id>・slot を 渡せば そこに 飾る）・place＝飾る 場所（40こ：第4.201版）を 書く

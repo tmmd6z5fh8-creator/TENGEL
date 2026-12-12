@@ -125,6 +125,10 @@ const TCTest = (() => {
     // 第4.280版：射的抽選（ウルトラパック：tc_shoot.js）。お世話を とばして すぐ 開く・当てた お皿の 馬バレの 色を えらぶ（中身は 本番の 当たり：tc_app.js の TEST.shoot）
     + `<div class="tts" data-sec="shoot"><h3>⑤ 射的抽選（ウルトラパック）</h3>`
     + `<p>お世話をとばして射的抽選をすぐ開くよ（ウルトラパックを買っていないと開かない）。選んだ色の馬バレが、当てたお皿の順に出る（中身は本番の当たり）。選んでいないお皿はいつものくじ。</p>`
+    // 第4.283版（まさちゃん 2026/12/12 23:54「射的抽選のやつ入ってなくない？」）：ウルトラパックを 買ったことに する（App Storeの 買い物は しない・設定の「テスト版の道具」と 同じ：points_ui.js の TengelTestUltra）
+    + `<div class="ttg">ウルトラパック（App Storeの買い物はしない）</div>`
+    + `<div class="ttr">${btn('🎁 ウルトラパックを買ったことにする', 'ultra', null, 'n')}</div>`
+    + `<p>買う前は、左下の「お世話チャレンジ」の後ろに🔒の「射的抽選」（押すとウルトラパックの案内：第4.283版）。買ったことにすると、入れ替えボタンで射的抽選を前に出して遊べるよ。</p>`
     + `<div class="ttr">${btn('くじどおりで開く', 'shoot', { l: [] }, 'n')}${btn('全部外れ', 'shoot', { l: [0, 0, 0, 0, 0] }, 'n')}</div>`
     + `<div class="ttg">1枚めのお皿の馬バレ（いつもの馬）</div>`
     + `<div class="ttr">${DROPS.map(([c, nm, what]) => btn(`${nm}（${what}）`, 'shoot', { l: [c], h: 'normal' })).join('')}</div>`
@@ -192,7 +196,8 @@ const TCTest = (() => {
       else if (a === 'grow') { close(); const r = api.grow(o.k); m = r === 'busy' ? busyMsg() : r && r.cares != null ? `お世話を\n${r.cares}回にしたよ\n（あと1回で${o.k === 'switch' ? '次の色の子' : '育つ'}）` : null; }      // 第4.252版
       else if (a === 'ahead') { close(); const r = api.ahead(8); m = r === 'max' ? 'お世話トークンは\nもう最大だよ' : 'トークンの時計を\n8分進めたよ\n（＋5）'; }
       else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が入っていないよ' : null; }
-      else if (a === 'shoot') { close(); const r = await api.shoot(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? '射的抽選は\nウルトラパックを\n買うと遊べるよ' : null; }      // 第4.280版      // 第4.173版：台を すぐ 開く
+      else if (a === 'ultra') { close(); const f = window.TengelTestUltra, r = f ? await f() : 'no'; m = r === 'ok' ? 'ウルトラパックを\n買ったことにしたよ\n（射的抽選が\n遊べるよ）' : r === 'had' ? 'ウルトラパックは\nもう買ったことに\nなっているよ' : '買ったことに\nできなかったよ'; }      // 第4.283版
+      else if (a === 'shoot') { close(); const r = await api.shoot(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? '射的抽選は\nウルトラパックを\n買うと遊べるよ\n（上の「買ったことにする」）' : null; }      // 第4.280版      // 第4.173版：台を すぐ 開く
       if (m) api.msg('🧪 ' + m, 3.6);
     } catch (e) { try { api.msg('🧪 うまく\nいかなかったよ', 3.4); } catch (x) { /* なし */ } }
     finally { busy = false; }

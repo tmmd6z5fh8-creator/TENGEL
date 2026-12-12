@@ -936,6 +936,20 @@ const TCApp = (() => {
   const dropHolds = () => (st && st.dp && Array.isArray(st.dp.holds) ? st.dp.holds : []);
   // 第4.280版：射的抽選（ウルトラパック）。くじ・トークン・わたし方は お世話チャレンジと 同じ api（mkPlay）・保留は 別の 置き場（st.sh）
   const ultraOwned = () => { try { const w = window.TengelWallet; return !!(w && w.on && w.ultra && w.ultra.owned()); } catch (e) { return false; } };
+  // 第4.283版：ウルトラパックを 持った とき（買った・戻した・テスト版の「買ったことにする」）、トレーニングセンターを 開いた まま でも 射的抽選の 絵を 読む → 入口が 2枚の 束に（前は 開き直すまで 出なかった）
+  document.addEventListener('tengel:ultra', e => { const d = (e && e.detail) || {}; if (d.owned && window.TCShoot && !TCShoot.ready()) TCShoot.load().catch(() => { }); });
+  // 第4.283版（まさちゃん 2026/12/13 00:31「最初から玉落とし抽選の後ろに見えるように設置しておいて！でタップしたらウルトラパックの案内に入るようにして！」）：
+  //   ウルトラパックを 持って いない（アプリで 買える とき）も 射的抽選の カードを お世話チャレンジの 後ろに 見せる（tc_care.js の shootLk）→ 押すと ウルトラパックの 案内（points_ui.js の TengelWallet.ultra.guide）。
+  //   案内で 買えたら ここで お知らせ（アプリの 知らせは トレーニングセンターの 下に かくれる ので）。持った ときに 射的抽選の 絵を 読む（上の tengel:ultra）→ 入口は いつもの 入れ替え
+  const ultraGuideOk = () => { try { const w = window.TengelWallet; return !!(w && w.on && w.ultra && typeof w.ultra.guide === 'function'); } catch (e) { return false; } };
+  const shootLocked = () => !!window.TCShoot && ultraGuideOk() && !ultraOwned();
+  let guiding = false;
+  async function shootGuide() {
+    if (guiding || !ultraGuideOk()) return; guiding = true;
+    let ok = false; try { ok = await window.TengelWallet.ultra.guide({ from: 'tc' }); } catch (e) { ok = false; }
+    guiding = false;
+    if (ok && ov) msg('🎉 ウルトラパックを買ったよ！\n射的抽選が遊べるよ\n（左下のカードの入れ替えボタン）', 4.2);
+  }
   const shootOk = () => !!(window.TCShoot && TCShoot.ready()) && ultraOwned();
   const shootHolds = () => (st && st.sh && Array.isArray(st.sh.holds) ? st.sh.holds : []);
   // あと 何こ 落とせるか（抽選の 上限）：PUSH と 同じ（drawLeft）。ただし 幻の馬・神様馬の 帰る 時刻（タイムリミット・切り替わりタイマー）を すぎた あとは 0 ＝
@@ -1327,6 +1341,7 @@ const TCApp = (() => {
       stockMax: TOKEN_MAX, bulk: !!st.bulk, onBulk: v => { st.bulk = !!v; touch(); save(); }, onPush: on => { st.push = !!on; touch(); save(); },
       dropOk, onDrop: () => { dropTap(); }, dropLock: () => (dropLocked() ? toyCost() : 0), onDropHelp: window.TengelHelp ? () => { window.TengelHelp.open('drop'); } : null,      // 第4.243版：入口の 横の「！」→ 遊び方
       shootOk, onShoot: () => { shootOpen(false); }, onShootHelp: window.TengelHelp ? () => { window.TengelHelp.open('shoot'); } : null,      // 第4.280版：射的抽選（入口の 束・⇄）
+      shootLocked, onShootLocked: () => { shootGuide().catch(() => { }); },      // 第4.283版：まだ（ウルトラパック）→ 後ろに 見せて 押すと 案内
            // 第4.173版：お世話チャレンジ（PUSH の 左下の 入口 → 玉を 落とす 台）。第4.212版：解放して いない ときは 解放の 窓（dropTap）・入口に 値段（dropLock）
       lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft, now: tnow });      // now（第4.264版）：撫でるの ハートの 3分（本当の 時刻・もどらない）      // drawLeft（第4.168版）：幻の馬・神様馬の 抽選の のこり（上限で PUSH を 消す）      // 第4.159版：PUSH の スイッチ（1個／まとめて）と「PUSH が まだ 出て いる」を おぼえる・待って いた ハートの 抽選を 始めて よいか（当たりの 演出・馬の 入れかえ・説明書などの 途中で ない）
     const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;

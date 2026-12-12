@@ -161,14 +161,16 @@ try:
             sh = pg.evaluate("""() => { const r = document.querySelector('#tct'), y = r.querySelector('.tty'), st = document.querySelector('#tcOv .tcst').getBoundingClientRect(), s = r.querySelector('.tth').getBoundingClientRect();
               const bs = [...r.querySelectorAll('.ttb')], by = a => bs.filter(x => x.dataset.a === a).length;
               const rows = [...r.querySelectorAll('.ttr')].filter(q => q.querySelector('.ttl.w')).map(q => { const t = [...q.children].map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); return Math.max(...t) - Math.min(...t); });
-              return { open: TCTest.isOpen(), secs: [...r.querySelectorAll('.tts')].map(e => e.dataset.sec), n: bs.length, prize: by('prize'), visit: by('visit'), heart: by('heart'), flag: by('flag'), poop: by('poop'), drop: by('drop'),
+              return { open: TCTest.isOpen(), secs: [...r.querySelectorAll('.tts')].map(e => e.dataset.sec), n: bs.length, prize: by('prize'), visit: by('visit'), heart: by('heart'), flag: by('flag'), poop: by('poop'), drop: by('drop'), shoot: by('shoot'), ultra: by('ultra'),
                 zone: bs.filter(x => x.classList.contains('z')).map(x => [x.textContent, JSON.parse(x.dataset.o).z]), zhead: [...r.querySelectorAll('.ttg')].map(e => e.textContent).filter(t => t.includes('特化ゾーン')),
                 extra: [by('skip'), by('push'), by('tokens'), by('ahead')], grow: by('grow'), skip: [TCTest.skip, r.querySelector('[data-a=skip]').getAttribute('aria-pressed'), r.querySelector('[data-a=skip]').textContent.slice(0, 1)],
                 wide: y.scrollWidth - y.clientWidth, sc: y.scrollHeight > y.clientHeight, inside: s.left >= st.left && s.right <= st.right + 0.5 && s.bottom <= st.bottom + 0.5, rows, minH: Math.min(...bs.map(e => e.getBoundingClientRect().height)),
                 font: getComputedStyle(r.querySelector('.ttl')).fontFamily.split(',')[0], now: r.querySelector('[data-now]').innerText }; }""")
-            check(sh['open'] and sh['secs'] == ['horse', 'prize', 'other', 'drop'] and sh['visit'] == 3 and sh['prize'] == 37 and sh['heart'] == 2 and sh['flag'] == 7 and sh['poop'] == 2 and sh['drop'] == 14 and sh['n'] == 75 and sh['grow'] == 2
+            print('    ', {k: sh[k] for k in ('secs', 'n', 'prize', 'drop', 'shoot', 'ultra', 'grow')})
+            check(sh['open'] and sh['secs'] == ['horse', 'prize', 'other', 'drop', 'shoot'] and sh['visit'] == 3 and sh['prize'] == 39 and sh['heart'] == 2 and sh['flag'] == 7 and sh['poop'] == 2 and sh['drop'] == 16 and sh['shoot'] == 13 and sh['ultra'] == 1 and sh['n'] == 93 and sh['grow'] == 2
                   and sh['extra'] == [1, 1, 3, 1] and sh['skip'] == [False, 'false', '☐'],
-                  f'道具箱：① 馬 3・② 当たり 37（くじ・外れ・ポイント 6・ルーレット 6＋6＋6・チケット 3・ポイント特化ゾーン 7・第4.175版：激馬熱馬 1）・③ そのほか・④ お世話チャレンジ 14（第4.173版・第4.175版：＋激馬熱馬）（{sh["n"]}個 のボタン：第4.252版：＋育つ 2〈{sh["grow"]}〉）・'
+                  f'道具箱：① 馬 3・② 当たり 39（くじ・外れ・ポイント 6・ルーレット 6＋6＋6・チケット 3・ポイント特化ゾーン 7・第4.175版：激馬熱馬 1・第4.280版：バトルコイン増幅チケット 2）・③ そのほか・④ お世話チャレンジ 16（第4.173版・第4.175版：＋激馬熱馬・第4.280版）・'
+                  f'⑤ 射的抽選 13（第4.280版）＋ ウルトラパックを買ったことにする 1（第4.283版）（{sh["n"]}個 のボタン：第4.252版：＋育つ 2〈{sh["grow"]}〉）・'
                   f'第4.165版：すぐ PUSHの スイッチ（ここでは オフに して ある {sh["skip"]}）・「PUSHをすぐ出す」・トークン 25／19／0個・時計を8分進める（第4.230版） {sh["extra"]}')
             #   第4.165版（まさちゃん 11/13 12:51「ポイントの特化ゾーンを作る」）：上乗せ できる 回数を えらぶ ボタン 6つ ＋ くじどおり
             zw = [[f'{n}回{"（MAX）" if n == 12 else ""} → {1000 + 2000 * n:,}P', {'k': 'zn', 'n': n}] for n in (0, 1, 3, 6, 11, 12)] + [['くじどおり（1回ごとに60%）', {'k': 'zn'}]]
@@ -182,8 +184,8 @@ try:
                 tk: t.PRIZES.filter(q => q[1].k === 'tk').length, all: t.PRIZES.length, zn: [t.PRIZES, t.PRIZES_VISIT.maboroshi, t.PRIZES_VISIT.kamisama].map(a => a.filter(q => q[1].k === 'zn').length),
                 gk: [t.PRIZES, t.PRIZES_VISIT.maboroshi, t.PRIZES_VISIT.kamisama].map(a => a.filter(q => q[1].k === 'gk').length),
                 zv: TCTest.ZNS.every(n => TCTest.ZV(n) === t.zoneV(n)) && JSON.stringify(TCTest.ZNS) === '[0,1,3,6,11,12]' && t.ZONE.max === 12 }; }""")
-            check(tab['pts'] and tab['rt'] and tab['mab'] and tab['kami'] and tab['tk'] == 1 and tab['all'] == 12 and tab['zn'] == [1, 1, 1] and tab['gk'] == [1, 1, 1] and tab['zv'],
-                  f'道具箱の 当たりの 表は 本番の 表（ポイント 6・ルーレット 3・チケット・ポイント特化ゾーン・激馬熱馬／幻の馬 3・神様馬 3〈どちらも ポイント特化ゾーンと 激馬熱馬も〉）と 同じ 数・特化ゾーンの 合計も 本番と同じ {tab}')
+            check(tab['pts'] and tab['rt'] and tab['mab'] and tab['kami'] and tab['tk'] == 1 and tab['all'] == 13 and tab['zn'] == [1, 1, 1] and tab['gk'] == [1, 1, 1] and tab['zv'],
+                  f'道具箱の 当たりの 表は 本番の 表（ポイント 6・ルーレット 3・チケット・ポイント特化ゾーン・激馬熱馬・第4.280版：バトルコイン増幅チケット／幻の馬 3・神様馬 3〈どちらも ポイント特化ゾーンと 激馬熱馬も〉）と 同じ 数・特化ゾーンの 合計も 本番と同じ {tab}')
             for y in (430, 860, 1300):
                 pg.evaluate("(y) => { document.querySelector('#tct .tty').scrollTop = y; }", y); pg.wait_for_timeout(150); shot(pg, f'tct_sheet_{y}')
             pg.locator('#tct .ttx').click(); pg.wait_for_timeout(200); c1 = pg.evaluate("() => TCTest.isOpen()")
