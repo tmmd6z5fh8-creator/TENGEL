@@ -2,7 +2,7 @@
 //   見本（非公開の 射的抽選 デモ：まさちゃんの 12/08〜12/09 の 指定）を トレーニングセンターの 中で 動く 形に した もの。
 //   ・入口：お世話の あとの PUSH の 左下の 入口カード（お世話チャレンジ）と 2枚の 束（⇄ で 入れ替え：tc_care.js）。ウルトラパックを 買った 人 だけ
 //   ・舞台（1052×1657：トレーニングセンターと 同じ 形）：空を とぶ お皿（3枚 ずつ）を、画面を ドラッグして ねらい、「タップで撃つ」で 撃つ（2本の 指で 同時に できる）。
-//     手前に 3D の 鉄砲（まさちゃんの 3D：tc_sh_gun.json と 色・法線・金属の 絵）が ねらいの 方を 向いて、撃つと 反動で はねる
+//     手前に 3D の 鉄砲（まさちゃんの 3D：tc_sh_gun.json〈決めごと〉と tc_sh_gun.bin〈形〉と 色・法線・金属の 絵）が ねらいの 方を 向いて、撃つと 反動で はねる
 //   ・抽選：お皿 1枚に 当たる ＝ お世話トークン 1個 ＝ お世話チャレンジ（玉落とし）と 同じ くじ（tc_app.js の api.drop：いまの 馬の 表・高確ゾーン・幻の馬／神様馬の 上限も 同じ）
 //     撃つ だけ（はずれ）では トークンは へらない。当たると 先に 音 → 0.1秒 あとに 保留の 丸に 馬バレの 絵（音の ピに 合わせて つく）。激馬熱馬は 保留の 丸の 中で プチュン
 //   ・保留が 5つ たまる か、トークン（抽選の のこり）が なくなったら おわり →「保留結果を見る」→ 1つ ずつ 開ける（ポイントは 札・ルーレット／特化ゾーン／チケット／
@@ -43,10 +43,11 @@ const TCShoot = (() => {
       const names = ['bg', 'hold', 'plate', 'btn', 'gun_c', 'gun_n', 'gun_m'].concat([1, 2, 3, 4, 5, 6, 7].map(c => 'uma' + c));
       let mesh = null;
       const [ims] = await Promise.all([Promise.all(names.map(n => img('tc_sh_' + n + '.webp'))),
-        fetch(AP('tc_sh_gun.json')).then(r => (r.ok ? r.json() : null)).then(d => { mesh = d; }).catch(() => { mesh = null; })]);
+        Promise.all([fetch(AP('tc_sh_gun.json')).then(r => (r.ok ? r.json() : null)), fetch(AP('tc_sh_gun.bin')).then(r => (r.ok ? r.arrayBuffer() : null))])
+          .then(([m, b]) => { mesh = m && m.meta && b ? { meta: m.meta, buf: b } : null; }).catch(() => { mesh = null; })]);   // 第4.280版：形の 中身は .bin（base64 を やめた）
       if (ims.slice(0, 4).some(i => !i)) return false;   // 背景・保留・お皿・ボタンが ないと 遊べない（鉄砲・馬バレの 絵は なくても 動く）
       IM = {}; names.forEach((n, i) => { IM[n] = ims[i]; });
-      MESH = mesh && mesh.meta && mesh.bin ? mesh : null;
+      MESH = mesh && mesh.meta && mesh.buf ? mesh : null;
       return true;
     })();
     loading.then(ok => { if (!ok) loading = null; });
@@ -102,7 +103,7 @@ const TCShoot = (() => {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, GVS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GFS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    const bin = Uint8Array.from(atob(D.bin), ch => ch.charCodeAt(0)).buffer, L = D.meta.layout;
+    const bin = D.buf, L = D.meta.layout;
     const buf = (type, data) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
     const U = {}; ['uVP', 'uM', 'uQo', 'uQs', 'uC', 'uNm', 'uMr', 'uR', 'uL0', 'uC0', 'uL1', 'uC1', 'uL2', 'uC2', 'uEnvLo', 'uEnvHi', 'uAmbLo', 'uAmbHi', 'uTone', 'uFp', 'uFk'].forEach(n => { U[n] = gl.getUniformLocation(pr, n); });
     const tex = im => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
