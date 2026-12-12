@@ -160,7 +160,7 @@ tc, cb, o0, o1, oa, oe, pl, po, pr = (v.get(k) or {} for k in ("tc", "cb", "oshi
 bar = lambda x: (x.get("pj") or {}).get("on")
 fr = v.get("front"); ov = [(x.get("b"), o.get("l"), o.get("h"), o.get("front"), o.get("text")) for x in (fr if isinstance(fr, list) else []) for o in (x.get("over") or [])]
 frok = isinstance(fr, list) and all(o[3] is True for o in ov)
-ok = v.get("pill") == "テンゲルデータ" and v.get("ks") == ["壁紙パック/10", "ポイント壁紙カスタム/17", "帯/3"] \
+ok = v.get("pill") == "テンゲルデータ" and v.get("ks") == ["ウルトラパック/6", "壁紙パック/10", "ポイント壁紙カスタム/17", "帯/3"] \
      and (tc.get("t") or "").isdigit() and "お世話トークン " + (tc.get("t") or "?") + "個" in (tc.get("al") or "") and tc.get("corner") is True and tc.get("inView") is True and (tc.get("fs") or 0) >= 10.5 \
      and (cb.get("t") is None or (cb.get("t") or "").isdigit()) and o0.get("t") is None and o1.get("t") == "🔔" and o1.get("corner") is True and o1.get("inView") is True and oa.get("t") is None and oe.get("t") is None \
      and pl.get("open") is True and pl.get("st") == 0 and pl.get("sn") is True and (pl.get("pj") or {}).get("see") is True and bar(pl) == ["true", "false"] and bar(po) == ["false", "true"] and bar(pr) == ["true", "false"] and pr.get("st") == 0 \
