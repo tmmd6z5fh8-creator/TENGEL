@@ -24,7 +24,8 @@ print('■ ① コード')
 P = open('points.js', encoding='utf8').read()
 check('var COST = { gift: 8000, read: 1000, w5: 1000, type: 500, slot: 23000, toy: 3000 };' in P, 'points.js：初回 8,000P・読み込み 1,000P・5連 1レース 1,000P（券種 500P・マザーデータの 枠 23,000P・おもちゃ 3,000Pはそのまま）')
 sys.path.insert(0, 'kisekae'); import build_kisekae as BK
-pr = {t['id']: t['price'] for t in BK.bundle()['themes'] if t.get('price')}
+import ultra as _UL      # 第4.280版から ウルトラパックの 壁紙 6つ（買ってから ポイントか チケットで 解放：別の 値段）は 数えない
+pr = {t['id']: t['price'] for t in BK.bundle()['themes'] if t.get('price') and t['id'] not in _UL.IDS}
 WANT = dict(gold=10500, news=10500, ink=10500, carousel=10500, stars=10500, sunset=10500, ranch=11500, silks=11500, pixel=11500,
             fireworks=12500, kids=12500, cute=12500, night=12500, marble=15500, chalk=15500, lucky=15500)
 check(pr == WANT and sum(pr.values()) == 194000, f'壁紙（ポイントで解放する 16枚）：ぜんぶ ＋2,000P（8,500〜13,500P → 10,500〜15,500P・合計 {sum(pr.values()):,}P）')

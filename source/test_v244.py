@@ -97,6 +97,9 @@ M = """() => { window.scrollTo(0, 0); const R = e => { if (!e) return null; cons
     hitAbove: r ? at((r[0] + r[2]) / 2, r[1] - 1) : null, hitBelow: r ? at((r[0] + r[2]) / 2, r[3] + 3) : null,
     rvh: rv.getBoundingClientRect().height, klh: kl.getBoundingClientRect().height, fs: [getComputedStyle(rv).fontSize, getComputedStyle(kl).fontSize] }; }"""
 
+M = M[:M.rindex('}; }')] + ', ' + __import__('rs_dock').RS_JS + ' }; }'      # 第4.285版：購入を復元（#rsBtn）・テロップの 幅
+from rs_dock import fit as rs_fit, kise_x_ok      # noqa: E402
+
 
 def geo(q):
     """見える 札・見える カプセル・テロップ・名前の 札（くわしく）"""
@@ -114,9 +117,10 @@ def geo(q):
 def dock_ok(q):
     if not q or not all(q['dk']) or not q['plan'] or not q['cap'] or not q['kl'] or not q['rv']: return False, q and q['dk']
     g = geo(q); k = q['dkv']; pk = float(q['pk'] or 'nan')
-    ok = (abs(pk - round(k * PLAN_PK, 3)) < 1e-9 and q['kdk'] == k and abs(g['size'][0] - PLAN_W * pk) <= 0.3 and abs(g['size'][1] - PLAN_H * pk) <= 0.3
+    kw_, L_ = rs_fit(q['rsv'], q['ms'], k, q['kl'][2] - q['kl'][0], q.get('rvw'), bool(q.get('rs'))); g['L'] = L_ and round(L_, 1); g['want'] = kw_      # 第4.285版
+    ok = (abs(pk - round(k * PLAN_PK, 3)) < 1e-9 and q['kdk'] == k and abs(k - kw_) <= 0.011 and abs(g['size'][0] - PLAN_W * pk) <= 0.3 and abs(g['size'][1] - PLAN_H * pk) <= 0.3
           and abs(g['top']) <= 0.35 and abs(g['bot']) <= 0.35 and abs(g['rvt']) <= 0.35 and abs(g['rvb']) <= 0.35 and abs(q['rvh'] - q['klh']) <= 0.2
-          and abs(g['lapP'] - g['lapK']) <= 0.35 and 0 < g['lapP'] <= 3 and abs(g['pmid']) <= 1 and abs(g['rmid']) <= 1 and abs(g['kmid']) <= 1 and g['gap'] >= 6 and g['hdr'] >= 2
+          and abs(g['lapP'] - g['lapK']) <= 0.35 and 0 < g['lapP'] <= 3 and abs(g['pmid']) <= 1 and abs(g['rmid']) <= 1 and kise_x_ok(q['cap'], q['kl'], q['ms'], q.get('rs'), L_) and g['gap'] >= 4 and g['hdr'] >= 2
           and q['hitRv'] == 'rv' and q['hitPlan'] == 'plan' and q['hitKise'] == 'kise' and q['hitAbove'] == 'plan' and q['hitBelow'] == 'rv' and q['z'][1] == '3' and q['fs'][0] == q['fs'][1])
     return ok, g
 

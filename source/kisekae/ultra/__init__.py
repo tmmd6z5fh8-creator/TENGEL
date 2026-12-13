@@ -291,7 +291,9 @@ HEAD = dict(   # 見出し（的中）：字・色・影 と ハズレの 色、
     gear=(f'800 31px/1.15 "{SERIF}",serif', 'linear-gradient(180deg,#FFF6D6 0%,#F2C862 42%,#A8741F 68%,#F6DC8E 100%)', 'drop-shadow(0 2px 0 #1D1404) drop-shadow(0 0 6px rgba(255,210,120,.35))', '#C9D2C0', '#EADFC0'),
     farm=(f'900 33px/1.15 "{MARU}",sans-serif', '', '0 -1px 0 rgba(255,255,250,.9),0 2px 0 #3C7F2B,0 3px 0 #2F6B22,0 5px 6px rgba(40,60,20,.22)', '#8D977F', '#5E6852'),
     eclipse=(f'800 31px/1.15 "{SERIF}",serif', 'linear-gradient(180deg,#FFF6D6 0%,#F7D27A 42%,#B8862E 68%,#F9E3A0 100%)', 'drop-shadow(0 2px 0 #3A0008) drop-shadow(0 0 7px rgba(255,70,80,.5))', '#D7B8BE', '#F1CBD0'),
-    tcb=(f'800 31px/1.15 "{SERIF}",serif', 'linear-gradient(180deg,#FFFBE8 0%,#FFF0B0 32%,#F0C75C 60%,#B9822A 100%)', 'drop-shadow(0 2px 0 #0B0600) drop-shadow(0 0 6px rgba(240,199,92,.35))', '#B4AA8F', '#EFE6CF'),
+    tcb=(f'800 32px/1.15 "{SERIF}",serif', 'linear-gradient(180deg,#FFFEF4 0%,#FFF2B8 26%,#F7D468 48%,#C98F28 70%,#FBE7A6 100%)',
+         'drop-shadow(1px 0 0 #2A1404) drop-shadow(-1px 0 0 #2A1404) drop-shadow(0 1px 0 #2A1404) drop-shadow(0 -1px 0 #2A1404) drop-shadow(0 2px 0 #2A1404) drop-shadow(0 0 7px rgba(255,214,110,.6))',
+         '#D8CFB4', '#EFE6CF'),      # 第4.285版：見出しを アプリの 字で 出す（絵の「的中！」を 消した）→ PUSH の 字と 同じ 金・こげ茶の ふち・金の 光
     moon=(f'800 29px/1 "{SERIF}",serif', 'linear-gradient(180deg,#FFFDF2 0%,#FFEEB0 36%,#F3C35A 62%,#D08F2A 100%)', 'drop-shadow(0 2px 0 #12022C) drop-shadow(0 0 2px #1C0640)', '#CFC4DE', '#DDD0F6'),
     dawn=(f'900 33px/1.15 "{MARU}",sans-serif', '', '0 -1px 0 rgba(255,255,255,.95),0 2px 0 #D1842B,0 3px 0 #B36A22,0 5px 8px rgba(120,50,90,.25)', '#9F8FAC', '#7E5E7B'),
 )
@@ -343,23 +345,33 @@ BOARD = dict(
              'R::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.65));'
              'background:url("kg_eclipse_t_board_a.webp") center top/100% 93px no-repeat,url("kg_eclipse_t_board_e.webp") center bottom/100% 94px no-repeat,url("kg_eclipse_t_board_c.webp") center 58%/100% 50px no-repeat}'),
     # テンゲルカードバトル：第4.284版（まさちゃん 2026/12/13 07:27「テンゲルカードバトルのプッシュボタンと結果ボードは、十一枚目と十二枚目を使用して！」）
-    #   まさちゃんの 絵（幻の馬と 神様馬・王冠・「的中！」・緑の 板）を 3つに 切る：上（kg_tcb_t_board_a：0〜680）・まん中（_b：690〜780・のばす）・下（_e：790〜1100・エメラルド）。
-    #   幅 350px で 上 166.6px・下 75.9px（板の 中は 上から 126px〜下から 31px）。的中は 絵の「的中！」を そのまま（字は 出さない）。
-    #   ほかの 見出し（デカ的中・ど的中・ハズレ など）は 絵の 字の 上に 緑の 札（金の ふち）を かさねて その 字
+    #   まさちゃんの 絵（幻の馬と 神様馬・王冠・緑の 板）を 3つに 切る：上（kg_tcb_t_board_a：0〜680）・まん中（_b：690〜780・のばす）・下（_e：790〜いちばん 下・エメラルド）。
+    #   幅 350px で 上 166.6px（板の 中は 上から 126px〜下から 31px）。
+    #   第4.285版（12/13 09:34「結果ボードに初めから入っていた的中！は消したから、このボードに合う、それぞれの的中が出るようにして！」）：新しい 絵（「的中！」なし）。
+    #   見出しは アプリの 字（冠と 月桂樹の 下・2頭の 馬の 間：.hd＝上 50〜114px・左右 98〜252px）。字の まわりに うすい 暗い かげ（光の すじの 上でも 読める）。
+    #   的中＝金（HEAD）・デカ的中＝金に 白い 光が 走る・エメラルドの 光（PUSH の 緑）・ど的中／超神様的中／神様極的中＝白金に 光が 走る・紫の 稲妻の 光（幻の馬）＋ 金の 光（神様馬）・
+    #   ハズレ＝光らない うすい 金。光が 走るのは 判定の 画面の 動き（rbowText：background-position）を そのまま 使う
+    #   全角の「！」だけ Kaisei Tokumin（Shippori Mincho B1 の「！」は ななめで「／」に 見える）
     tcb=('R{padding:50px 26px 40px;margin-top:4px;min-height:154px}'
          'R::before{content:"";position:absolute;left:0;right:0;top:166px;bottom:75px;z-index:-1;padding:0;border-radius:0;-webkit-mask:none;mask:none;background:url("kg_tcb_t_board_b.webp") 0 0/100% 100% no-repeat;pointer-events:none}'
          'R::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.6));'
          'background:url("kg_tcb_t_board_a.webp") center top/100% auto no-repeat,url("kg_tcb_t_board_e.webp") center bottom/100% auto no-repeat}'
          'R .hd{height:64px;margin:0 72px;display:flex;flex-direction:column;align-items:center;justify-content:center}'
+         'R .hd::before{content:"";position:absolute;left:-8px;right:-8px;top:8px;bottom:6px;z-index:-1;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(3,22,11,.62),rgba(3,22,11,.34) 55%,rgba(3,22,11,0))}'
          'R .hd .bsub{position:absolute;left:-70px;right:-70px;top:93px;margin:0;text-align:center;white-space:nowrap}'
          'R .hd .zrib{position:absolute;left:-70px;right:-70px;top:115px;margin:0 auto}'
          'R .card{margin-top:54px}'
          'R.fz .card{margin-top:84px}'
-         'R.hit .hd .bh{visibility:hidden}'
-         'R:not(.hit) .hd::before{content:"";position:absolute;inset:-4px -3px;z-index:-1;border-radius:10px;pointer-events:none;'
-         'background:radial-gradient(ellipse 80% 70% at 50% 40%,#1B4630 0%,#0E2A1C 60%,#08180F 100%);box-shadow:0 0 0 1.5px #3A2406,0 0 0 3px #D9B35F,0 0 0 4.5px #3A2406,0 4px 12px rgba(0,0,0,.65)}'
-         'R.rb.rb.big .hd .bh,R.rb.rb.miss .hd .bh{font-size:25px}'
-         'R.rb.rb.fz .hd .bh,R.rb.rb.hidden .hd .bh,R.rb.rb.gd .hd .bh{font-size:19px}'),
+         'R.rb .hd .bh{position:relative;max-width:none;padding:0 .06em}'
+         'R.rb .hd .bh .bzx,R.rb .hd .bh .bx3{font-family:"Kaisei Tokumin","Shippori Mincho B1",serif;font-weight:800}'      # 全角の「！」は まっすぐな 太い 字（Shippori は ななめ）
+         'R.rb .hd .bh .bzx{margin-left:-.18em}R.rb .hd .bh .bx3+.bzx{margin-left:0}'      # 「的中！」の「中」と「！」の あき（「ど的中！！！」の .bx3 と 同じ つめ）
+         'R.rb.rb.big .hd .bh{font-size:27px;background:linear-gradient(105deg,rgba(255,255,255,0) 0 40%,rgba(255,255,255,.95) 48%,rgba(255,255,255,0) 56% 100%) 0 0/200% 100%,'
+         'linear-gradient(180deg,#FFFFF8 0%,#FFF4C0 24%,#F9D86E 46%,#C68A1E 70%,#FFEFAE 100%) 0 0/100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;'
+         'filter:drop-shadow(1px 0 0 #052414) drop-shadow(-1px 0 0 #052414) drop-shadow(0 1px 0 #052414) drop-shadow(0 -1px 0 #052414) drop-shadow(0 2px 0 #052414) drop-shadow(0 0 8px rgba(40,235,135,.8))}'
+         'R.rb.rb.fz .hd .bh,R.rb.rb.hidden .hd .bh,R.rb.rb.gd .hd .bh{font-size:20px;letter-spacing:.02em;background:linear-gradient(105deg,rgba(255,255,255,0) 0 40%,#FFFFFF 48%,rgba(255,255,255,0) 56% 100%) 0 0/200% 100%,'
+         'linear-gradient(180deg,#FFFFFF 0%,#FFF8DC 28%,#F3D57E 52%,#B98A3A 74%,#FFF3C8 100%) 0 0/100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;'
+         'filter:drop-shadow(1px 0 0 #1C0634) drop-shadow(-1px 0 0 #1C0634) drop-shadow(0 1px 0 #1C0634) drop-shadow(0 -1px 0 #1C0634) drop-shadow(0 2px 0 #1C0634) drop-shadow(0 0 6px rgba(190,110,255,.95)) drop-shadow(0 0 10px rgba(255,205,90,.55))}'
+         'R.rb.rb.miss .hd .bh{font-size:26px;background:none;color:#D8CFB4;-webkit-text-fill-color:#D8CFB4;text-shadow:0 1px 0 #1A1206,0 2px 3px rgba(0,0,0,.6);filter:none}'),
     # 月影の星海：上に 窓（三日月の 幻の馬）・見出しは 金の 帯・むらさきの 板・下に 飾り
     moon=('R{padding:244px 30px 54px}'
           'R::before{content:"";position:absolute;left:0;right:0;top:262px;bottom:18px;z-index:-1;pointer-events:none;border-style:solid;border-width:0 36px 40px;'

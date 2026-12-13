@@ -415,14 +415,21 @@
   //     テロップの 押せる 所（::after）は 上へ 広げない（作戦会議の 札を 押す 所を とらない：札に 重なる 2px だけ テロップ）
   //   ・カードの 右上の とき（iPad など：たてに ならぶ）は 前の まま（--pk は つけない）
   var KISE_PAD = 4 / 163, PLAN_PK = (1 - 2 * KISE_PAD) * KISE_H / ((PLAN_INK[3] - PLAN_INK[1]) * PLAN_H);
+  // 第4.285版（まさちゃん 2026/12/13 09:44「ボード着せ替えを左に寄せて、赤四角くらいの空いたスペースに、購入を復元、配置できない？できるならその1箇所でいいよ！」）：
+  //   「購入を復元」の 小さい 札（#rsBtn：2行「購入を／復元」・名前の 札と 同じ 色）。アプリの 中の「購入を復元」は ここ 1か所（前は ポイント・着せ替え・結果ボードカスタム・購入画面の 6か所）。
+  //   上の 帯の 中（iPhone）：3段目の ミッションの 下に「壁紙&ボード着せ替え」（左に よせる）と「購入を復元」（右はし＝ミッションの 右はし・カプセルと まん中の 高さを そろえる）。
+  //     入らない ときは 3段目（作戦会議・テロップ・着せ替え・購入を復元）を そろって 少し 小さく（0.01 ずつ・作戦会議と カプセルの 高さは そろった まま）。0.6 でも 入らない ときは 着せ替えの 名前の 札の 下（右よせ）。
+  //   カードの 右上（iPad など）：着せ替えの カプセルの 左（まん中の 高さを そろえる）。データの 行は この 札の 手前で 折り返す（slotFit）
+  var RS_NAME = '購入を復元', RS_GAP = 3, RS_CAP = (1 - 2 * KISE_PAD) * KISE_H, rsB = null;      // 札の 高さ＝見える カプセルの 高さ（34.2px × k）
+  function rsW(s) { return 3 * Math.max(7.5, 9.5 * s) + 8 * s + 2; }                              // 札の 幅（CSS と 同じ 式：字 3つ分 ＋ よこの 余白 ＋ ふち）
   var slotMo = null;                                                  // データの 行の 見張り（MutationObserver）
-  var planHost = null, planB = null, oshiB = null, kiseB = null;      // oshiB：右下の 列の 推し馬の ボタン（第4.165版）・kiseB：「壁紙&ボード着せ替え」の ボタン（第4.165版）
+  var planHost = null, planB = null, oshiB = null, kiseB = null;      // oshiB：右下の 列の 推し馬の ボタン（第4.165版）・kiseB：「壁紙&ボード着せ替え」の ボタン（第4.165版）・rsB：購入を復元（第4.285版：上）
   var planCard = null;                                                // 判定タブの「レース情報」の カード（札と ボタンの 場所の 基準：第4.168版）
   function planCss() {
     if (document.getElementById('planCss')) return;
     var st = document.createElement('style'); st.id = 'planCss';
     st.textContent = '#v-judge .card.planc{position:relative}'
-      + '#planBtn[hidden],#kiseBtn[hidden]{display:none!important}'
+      + '#planBtn[hidden],#kiseBtn[hidden],#rsBtn[hidden]{display:none!important}'
       + '#planBtn{position:fixed;z-index:28;top:-200px;right:5px;width:' + PLAN_W + 'px;height:' + PLAN_H + 'px;margin:0;padding:0;border:0;background:none;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}'
       + '#planBtn:active{transform:scale(.95)}#planBtn:disabled{opacity:.7}'
       + '@media (prefers-reduced-motion:reduce){#planBtn,#kiseBtn{transition:none}}'
@@ -458,7 +465,15 @@
       + 'border:1px solid var(--lamp);background:var(--night);color:var(--night-ink);font-family:var(--font-body);font-weight:700;font-size:max(7.5px,calc(9.5px * var(--dk,1)));line-height:max(9px,calc(11px * var(--dk,1)));'
       + 'letter-spacing:-.01em;text-align:center;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}'
       + '#rvBtn::after{content:"";position:absolute;inset:-5px -3px}#rvBtn:active{transform:scale(.95)}#rvBtn:disabled{opacity:.7}#rvBtn.dk{position:absolute;right:auto;z-index:3}#rvBtn.dk::after{top:0}'
-      + '@media (prefers-reduced-motion:reduce){#rvBtn{transition:none}}';
+      + '@media (prefers-reduced-motion:reduce){#rvBtn{transition:none}}'
+      // 第4.285版：購入を復元（2行の 小さい 札・名前の 札と 同じ 色と 字）。大きさは 3段目と 同じ --dk 倍（カードの 右上の ときは 1倍）
+      + '#rsBtn{position:fixed;z-index:28;top:-200px;right:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;margin:0;padding:0;'
+      + 'width:calc(3 * max(7.5px, 9.5px * var(--dk,1)) + 8px * var(--dk,1) + 2px);height:calc(' + RS_CAP.toFixed(3) + 'px * var(--dk,1));border-radius:calc(8px * var(--dk,1));'
+      + 'border:1px solid var(--lamp);background:var(--night);color:var(--night-ink);font-family:var(--font-body);font-weight:700;font-size:max(7.5px,calc(9.5px * var(--dk,1)));line-height:1.18;'
+      + 'letter-spacing:0;text-align:center;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent;cursor:pointer;transition:transform .15s}'
+      + '#rsBtn span{display:block;pointer-events:none}#rsBtn::after{content:"";position:absolute;inset:-4px -2px}#rsBtn:active{transform:scale(.95)}#rsBtn:disabled{opacity:.7}'
+      + '#rsBtn.dk{position:absolute;right:auto;z-index:2}'
+      + '@media (prefers-reduced-motion:reduce){#rsBtn{transition:none}}';
     document.head.appendChild(st);
   }
   // カードの すぐ 上の もの（壁紙の 上の絵・単勝5連勝の お知らせ）までの すきま。上に 何も ない ときは ページの 上の 余白
@@ -492,18 +507,40 @@
     if (!(k >= DOCK_MIN)) return null;
     return { hd: hd, ti: ti, brand: br, rsv: rr, ms: mr, k: Math.floor(k * 100) / 100 };
   }
+  // 第4.285版：3段目の 右（ミッションの 下）に 着せ替え（左よせ）と 購入を復元（右はし）が 入る 大きさ s と 着せ替えの 左 L・見える 幅 kw（カプセルか 名前の 札の 広い 方）。
+  //   着せ替えの 左は ミッションの 左。入らない ときは 左へ ずらす（作戦会議の 見える 札か その 下の テロップの 右 4px まで）。それでも 入らない ときは s を 0.01 ずつ 小さく。
+  //   名前の 札は 字が 7.5px より 小さく ならない ので、札の 字の 幅（いまの 大きさで 測る）から 出す
+  function dockFit(a, k) {
+    var kl = k.querySelector('.kisel'), s0 = k.classList.contains('dk') ? (parseFloat(k.style.getPropertyValue('--dk')) || 1) : 1;
+    var lw0 = kl ? kl.getBoundingClientRect().width : 0, em = lw0 > 0 ? (lw0 - 12 * s0 - 2) / Math.max(7.5, 9.5 * s0) : 9.6;
+    var rv0 = rvB && !rvB.hidden ? rvB.getBoundingClientRect().width : 0, rs0 = rvB && rvB.classList.contains('dk') ? (parseFloat(rvB.style.getPropertyValue('--dk')) || 1) : 1;      // テロップ（作戦会議の 下・字は 7.5px より 小さく ならない）
+    var emv = rv0 > 0 ? (rv0 - 14 * rs0 - 2) / Math.max(7.5, 9.5 * rs0) : 0;
+    var cx = (a.rsv.left + a.rsv.right) / 2;
+    for (var s = a.k; s >= DOCK_MIN - 1e-9; s = Math.round(s * 100 - 1) / 100) {
+      var inkR = cx + Math.max((PLAN_INK[2] - PLAN_INK[0]) * PLAN_W * s * PLAN_PK, emv ? emv * Math.max(7.5, 9.5 * s) + 14 * s + 2 : 0) / 2;      // 作戦会議の 見える 札か テロップの 広い 方の 右
+      var kw = Math.max(KISE_W * s, em * Math.max(7.5, 9.5 * s) + 12 * s + 2), L = Math.min(a.ms.left, a.ms.right - kw - RS_GAP - rsW(s));
+      if (L >= inkR + KISE_GAP - 0.01) return { s: s, L: L, kw: kw };
+    }
+    return null;
+  }
   function dockPut(a) {
-    var b = planB, k = kiseB, hd = a.hd, ti = a.ti, s = a.k, pk = Math.round(s * PLAN_PK * 1000) / 1000;
+    var b = planB, k = kiseB, hd = a.hd, ti = a.ti, fit = k && rsB ? dockFit(a, k) : null, s = fit ? fit.s : a.k, pk = Math.round(s * PLAN_PK * 1000) / 1000;
     if (!ti.classList.contains('dk3')) ti.classList.add('dk3');
-    [b, k, rvB].forEach(function (e) { if (!e) return; if (e.parentNode !== hd) hd.appendChild(e); if (!e.classList.contains('dk')) e.classList.add('dk'); if (e.style.getPropertyValue('--dk') !== String(s)) e.style.setProperty('--dk', String(s)); if (e.style.right) e.style.right = ''; });
+    [b, k, rvB, rsB].forEach(function (e) { if (!e) return; if (e.parentNode !== hd) hd.appendChild(e); if (!e.classList.contains('dk')) e.classList.add('dk'); if (e.style.getPropertyValue('--dk') !== String(s)) e.style.setProperty('--dk', String(s)); if (e.style.right) e.style.right = ''; });
     if (b.style.getPropertyValue('--pk') !== String(pk)) b.style.setProperty('--pk', String(pk));      // 第4.244版：作戦会議の 絵の 大きさ（見える 札の 高さ＝見える カプセルの 高さ）
     var hr = hd.getBoundingClientRect(), r2t = Math.min(a.rsv.top, a.ms.top), r2b = Math.max(a.rsv.bottom, a.ms.bottom), y0 = r2b + DOCK_GAP;      // 2段目の 上・下・3段目の 上
     var kh = k ? k.getBoundingClientRect().height : 0, capH = KISE_H * s, yk = k ? Math.round(y0 - hr.top) + hr.top : y0;      // カプセルの 上（まるめた あと）
     var inkW = (PLAN_INK[2] - PLAN_INK[0]) * PLAN_W * pk, inkH = (PLAN_INK[3] - PLAN_INK[1]) * PLAN_H * pk, inkT = k ? yk + capH / 2 - inkH / 2 : y0;      // 見える 札の 上（まん中＝カプセルの まん中）
     // 作戦会議：結果待ちの 下（見える 札の まん中を 結果待ちの まん中に）・壁紙&ボード着せ替え：ミッションの 下（まん中を そろえる）
     px(b, 'left', (a.rsv.left + a.rsv.right) / 2 - inkW / 2 - PLAN_INK[0] * PLAN_W * pk - hr.left); pxf(b, 'top', inkT - PLAN_INK[1] * PLAN_H * pk - hr.top);
-    if (k) { px(k, 'left', (a.ms.left + a.ms.right) / 2 - KISE_BOX * s / 2 - hr.left); px(k, 'top', yk - hr.top); }
+    if (k) { px(k, 'left', fit ? fit.L + (fit.kw - KISE_BOX * s) / 2 - hr.left : (a.ms.left + a.ms.right) / 2 - KISE_BOX * s / 2 - hr.left); px(k, 'top', yk - hr.top); }      // 第4.285版：購入を復元が ある ときは 左よせ
     var bottom = Math.max(yk + kh, inkT + inkH), rvTop = null;
+    if (rsB) {                                                                                               // 第4.285版：購入を復元（右はし＝ミッションの 右はし）
+      var rw = rsW(s), rh = RS_CAP * s, rt;
+      if (fit) rt = yk + capH / 2 - rh / 2;                                                                  // カプセルと まん中の 高さを そろえる
+      else { var kl0 = k && k.querySelector('.kisel'), lr0 = kl0 ? kl0.getBoundingClientRect() : null; rt = (lr0 && lr0.height > 0 ? lr0.bottom : yk + kh) + 4 * s; }      // 入らない：名前の 札の 下
+      px(rsB, 'left', a.ms.right - rw - hr.left); pxf(rsB, 'top', rt - hr.top); bottom = Math.max(bottom, rt + rh);
+    }
     if (rvB) {                                                                                               // 第4.242版：やりたいレースを予約！（作戦会議の 見える 札の すぐ 下）
       // 第4.244版：着せ替えの 名前の 札と 同じ 高さ（上と 下が そろう：同じ 字・同じ 余白）。名前の 札が ない ときは 見える 札の 2px 下
       var rq = rvB.getBoundingClientRect(), kl = k && k.querySelector('.kisel'), lr = kl ? kl.getBoundingClientRect() : null, rt = lr && lr.height > 0 ? lr.top : inkT + inkH + 2 * s;
@@ -560,7 +597,7 @@
     fitAsk();
   }
   function dockOff() {
-    [planB, kiseB, rvB].forEach(function (e) { if (!e || !e.classList.contains('dk')) return; e.classList.remove('dk'); e.style.removeProperty('--dk'); e.style.removeProperty('--pk'); e.style.left = ''; document.body.appendChild(e); });
+    [planB, kiseB, rvB, rsB].forEach(function (e) { if (!e || !e.classList.contains('dk')) return; e.classList.remove('dk'); e.style.removeProperty('--dk'); e.style.removeProperty('--pk'); e.style.left = ''; document.body.appendChild(e); });
     var ti = document.querySelector('header.top .top-in'); if (!ti || !ti.classList.contains('dk3')) return;
     ti.classList.remove('dk3'); ti.style.paddingBottom = '';
     [].forEach.call(ti.querySelectorAll(':scope > .updbar'), function (e) { e.style.marginTop = ''; });      // 第4.261版：お知らせを 3段目の 下へ 下げた ぶんを もどす
@@ -600,11 +637,12 @@
       px(rvB, 'top', top + (inkB - inkT) + RV_UNDER); px(rvB, 'right', rgt + (PLAN_INK[2] - PLAN_INK[0]) * PLAN_W / 2 - rq.width / 2);
     }
     px(k, 'top', top + (inkB - inkT) + KISE_UNDER + rvH); px(k, 'right', rgt);
+    if (rsB) { pxf(rsB, 'top', top + (inkB - inkT) + KISE_UNDER + rvH + (KISE_H - RS_CAP) / 2); px(rsB, 'right', rgt + KISE_BOX + 2); }      // 第4.285版：購入を復元（カプセルの 左・まん中の 高さを そろえる）
     slotFit(card, k, cr.right - br - (parseFloat(cs.paddingRight) || 0), sy);
     fitAsk();                                                                                                // 第4.176版：右下の 丸い ボタンの 大きさ（この ボタンの すぐ 下から うめる）
   }
   // 出す・かくす（ボタンは body か 上の 帯の 下に ある ので、タブを かえたら 自分で 決める）。第4.230版：上の 帯の 中は どの タブでも・カードの 右上は 判定タブ だけ
-  function planVis(on) { [planB, kiseB, rvB].forEach(function (e) { if (e && e.hidden !== !on) e.hidden = !on; }); }
+  function planVis(on) { [planB, kiseB, rvB, rsB].forEach(function (e) { if (e && e.hidden !== !on) e.hidden = !on; }); }
   function dockSync() { planPlace(); }
   // データの 行を ボタンの 手前で 折り返させる（right＝カードの 中身の 右はし・sy＝ページを 動かした 長さ：ボタンは 画面に 止まって いる ので、行と 同じ 物さしに 直して くらべる）
   function slotFit(card, k, right, sy) {
@@ -616,6 +654,8 @@
     var limit = Math.min(kr.left, lr.left) - KISE_GAP, bottom = Math.max(kr.bottom, lr.bottom - (sy || 0));  // チップの 右はしの 限り・ボタン（名前の 札まで）の 下
     var vq = rvB && !rvB.hidden ? rvB.getBoundingClientRect() : null;                                       // 第4.242版：その 上の「やりたいレースを予約！」の テロップも よける
     if (vq && vq.height > 0) { limit = Math.min(limit, vq.left - KISE_GAP); bottom = Math.max(bottom, vq.bottom - (sy || 0)); kr.top = Math.min(kr.top, vq.top - (sy || 0)); }
+    var sq = rsB && !rsB.hidden ? rsB.getBoundingClientRect() : null;                                       // 第4.285版：カプセルの 左の「購入を復元」も よける
+    if (sq && sq.height > 0) { limit = Math.min(limit, sq.left - KISE_GAP); bottom = Math.max(bottom, sq.bottom - (sy || 0)); kr.top = Math.min(kr.top, sq.top - (sy || 0)); }
     var want = -1, fill = 0, pad = '';
     if (items.length) {
       var bs = getComputedStyle(bar), gap = parseFloat(bs.columnGap) || 0, rgap = parseFloat(bs.rowGap) || 0, r0 = items[0].getBoundingClientRect();
@@ -665,6 +705,14 @@
     setTimeout(function () { if (want == null || Math.abs(window.scrollY - want) < 3) go(); }, 450);      // 上の 欄の 高さが あとから かわった とき だけ 合わせ直す（自分で 動かして いたら さわらない）
   }
   function kiseGo() { secGo('setKisekae', true); }
+  // 第4.285版：購入を復元 → App Store に 前に 買った ものを 聞いて 戻す（points_ui.js の TengelWallet.iapRestore：結果は お知らせで 出る）。聞いて いる 間は「確認／中…」
+  function rsGo() {
+    var r = rsB; if (!r || r.disabled) return;
+    var w = window.TengelWallet; if (!w || typeof w.iapRestore !== 'function') { note('いまは復元できないよ。少しあとでもう一度押してね'); return; }
+    var sp = r.querySelectorAll('span'), put = function (a, b) { if (sp.length === 2) { sp[0].textContent = a; sp[1].textContent = b; } };
+    r.disabled = true; put('確認', '中…');
+    Promise.resolve().then(function () { return w.iapRestore(null); }).catch(function () { note('復元できなかったよ。もう一度押してね'); }).then(function () { r.disabled = false; put('購入を', '復元'); });
+  }
   window.KiseGo = kiseGo;
   // 「着せ替え」の カードの 右上：「結果ボードカスタムへ↓」の 札（結果ボードカスタムの カードが ある とき だけ）
   function kiseJump() {
@@ -715,6 +763,10 @@
     var rv = document.createElement('button'); rv.type = 'button'; rv.id = 'rvBtn'; rv.textContent = RV_NAME; rv.setAttribute('aria-label', RV_NAME + '（押すと作戦会議のレースの予約を開くよ）');
     rv.addEventListener('click', function () { if (!rv.disabled) planOpen({ add: true }); });
     document.body.appendChild(rv); rvB = rv;
+    // 第4.285版：購入を復元（この ファイルは アプリの 中 だけで 動く ＝ App Store版 だけ。Web版には 出ない）
+    var rs = document.createElement('button'); rs.type = 'button'; rs.id = 'rsBtn'; rs.setAttribute('aria-label', RS_NAME + '（App Storeで買った買い切りの商品とサブスクを、この端末に戻すよ）');
+    rs.innerHTML = '<span>購入を</span><span>復元</span>'; rs.addEventListener('click', rsGo);
+    document.body.appendChild(rs); rsB = rs;
     dockSync(); window.addEventListener('resize', planPlace); setTimeout(planPlace, 400); setTimeout(planPlace, 1500);
     var vj = document.getElementById('v-judge'), ro = null;
     try { if (vj && window.MutationObserver) new MutationObserver(dockSync).observe(vj, { attributes: true, attributeFilter: ['hidden'] }); } catch (e) { /* なし */ }      // タブを かえた

@@ -37,7 +37,7 @@ check("if (!ac || !on || !live() || nameIsOpen()) return;" in tca and "const liv
       and "askAt = performance.now(); const q = ac.resume();" in tca and 'watchState(ac);' in tca and 'master.gain.linearRampToValueAtTime(on ? 1 : 0, n + 0.4)' in tca,
       '② tc_app.js：出口が 動いて いない 間・名前の 窓の 間は 効果音を 鳴らさない・動き出したら0.4秒で 大きく')
 tl = nocom(open('tc/tc_launch.js', encoding='utf8').read())
-check("var RV_NAME = 'やりたいレースを予約！'" in tl and "planOpen({ add: true })" in tl and "opt && opt.add ? { add: true } : null" in tl and '[b, k, rvB].forEach' in tl and '[planB, kiseB, rvB].forEach' in tl,
+check("var RV_NAME = 'やりたいレースを予約！'" in tl and "planOpen({ add: true })" in tl and "opt && opt.add ? { add: true } : null" in tl and '[b, k, rvB, rsB].forEach' in tl and '[planB, kiseB, rvB, rsB].forEach' in tl,      # 第4.285版：購入を復元（rsB）も いっしょに
       '④ tc_launch.js：「やりたいレースを予約！」の テロップ（上の帯の 中・カードの 右上・見せる／かくす）→ 作戦会議の add')
 tp = nocom(open('tc/tc_plan.js', encoding='utf8').read())
 check("if (!oshi && opt && opt.add) addNew();" in tp and "if (k === 'add') { addNew(); return; }" in tp, '④ tc_plan.js：open の add ＝「レースを予約」の 入力（＋ ボタンと 同じ）')

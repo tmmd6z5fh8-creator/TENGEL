@@ -740,7 +740,7 @@
       h += `<div class="bcbuy"><div><b>結果ボードカスタム</b><small>${ITEMS.length}種・買い切り（1回買えばずっと）</small></div><button class="btn primary" type="button" data-bcact="buy">${esc(price)}で買う</button></div>`;
       h += `<p class="ptnote">買った後に読み込んだレースの数で、1つずつ番号の順に解放されるよ（${every ? `${every}レースごと／` : ''}全部で${last}レース）。読み直し（0P）と単勝5連勝の読み込みは数えないよ。「▶ 見る」で買う前にも試せるよ。</p>`;
       if (bundle) h += `<div class="bcbun"><div><b>お得パック</b><small>壁紙パック（新しい壁紙 ${PT.WALLPACK.n}枚）と結果ボードカスタムの2つがセット。別々に買うよりお得だよ</small></div><button class="btn primary" type="button" data-bcact="bundle">${esc(bundle.price)}で買う</button></div>`;
-      h += '<div class="row" style="margin-top:6px"><button class="btn ghost" type="button" data-bcact="restore">購入を復元</button></div>';
+      // 第4.285版：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
     } else {
       const nx = i.next, nr = i.nextReady, done = !nx, pct = done ? 100 : Math.round((i.reads - nx.from) / (nx.need - nx.from) * 100);
       const nxt = done ? '全部解放したよ！' : nx.item.ready ? `次の「${esc(nx.item.name)}」まであと<b>${nx.left}</b>レース`

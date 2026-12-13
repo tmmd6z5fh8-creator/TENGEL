@@ -1169,7 +1169,8 @@ try:
               and pd['rows'] == ['購入ポイント パック・期限なし 1,600P', 'サブスクポイント 届いた日から30日 0P', '獲得ポイント 初めてのプレゼント・ミッション 200P'],
               f'上の帯の 所有ポイントを 押すと（1,800P：2,500Pより少ないので 第4.242版のポイントのお知らせ →「ポイントの詳細・履歴」）ポイントの窓（今 1,800P）。第4.139版（まさちゃん 11/10 11:46「ポイント欄を押すと、ポイントの詳細が分かる欄を作ってそこに飛ぶようにして！」）：開くと 一番 上が「ポイントの詳細」（購入ポイント 1,600P・サブスクポイント 0P・獲得ポイント 200P）（{pd}）')
         pg.locator('#ptOv [data-ms=hist]').click(); pg.wait_for_timeout(600)
-        check(pg.locator('#ptOv').count() == 0 and pg.locator('#v-set').is_visible() and pg.locator('#setPoints [data-pt=restore]').count() == 1, '窓の「ポイントの履歴・購入を復元」→ 設定タブのポイント（詳しく）')
+        check(pg.locator('#ptOv').count() == 0 and pg.locator('#v-set').is_visible() and pg.locator('#setPoints [data-pt=restore]').count() == 0 and '壁紙&ボード着せ替え」のとなり' in pg.locator('#setPoints').inner_text() and pg.locator('#rsBtn').count() == 1,
+              '窓の「ポイントの履歴」→ 設定タブのポイント（詳しく）。第4.285版：購入を復元は 上の 1か所（#rsBtn）・ここは 場所の 案内だけ')
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(300)
         # 上の帯の マザーデータの 札 → 設定タブの マザーデータ（まさちゃん「マザーデータをタップしたら設定のマザーデータのところに飛ぶようにして！」）
         pg.click('#dbpill'); pg.wait_for_timeout(600)
@@ -1189,8 +1190,8 @@ try:
         check(pg.evaluate("[...document.querySelectorAll('#setPoints .ptbk b')].map(x => x.innerText)") == ['1,600P', '7,600P', '200P'] and 'サブスクポイント：7,600Pは' in pt and 'まで' in pt and pg.locator('#ptsPill').inner_text().replace('\n', ' ') == 'ポイント 9,400P', f'ポイントのカード：内わけ（購入ポイント 2,000・サブスクポイント 4,400・獲得ポイント 200）と サブスクの期限・上の帯は 合計「ポイント 6,600P」（{pt[:120]}…）')
         pg.locator('#setPoints [data-pt=show][data-v=hist]').click(); pg.wait_for_timeout(300)
         hist = pg.locator('#setPoints .pthist').inner_text()
-        check('初回プレゼント' in hist and '+8,000P' in hist and '800ポイントを買った' in hist and '+800P' in hist and '-4,000P' in hist and '解放' in hist and '-3,000P' in hist and 'おもちゃ「お世話チャレンジ」' in hist and '月7,600Pプラン' in hist and '3年より前の分を自動で1行にまとめる' in pg.locator('#setPoints').inner_text() and pg.locator('#setPoints [data-pt=restore]').count() == 1,
-              f'詳しく：履歴（プレゼント +8,000P・買った・使った −4,000P〈読み込み 1,000P×4：架空の 2レースも〉・解放・おもちゃ −3,000P・サブスク）と「購入を復元」・3年より 前は 1行に まとめる 注意（第4.212版）（{hist[:160]}）')
+        check('初回プレゼント' in hist and '+8,000P' in hist and '800ポイントを買った' in hist and '+800P' in hist and '-4,000P' in hist and '解放' in hist and '-3,000P' in hist and 'おもちゃ「お世話チャレンジ」' in hist and '月7,600Pプラン' in hist and '3年より前の分を自動で1行にまとめる' in pg.locator('#setPoints').inner_text() and pg.locator('#setPoints [data-pt=restore]').count() == 0 and '壁紙&ボード着せ替え」のとなりにあるよ' in pg.locator('#setPoints').inner_text(),
+              f'詳しく：履歴（プレゼント +8,000P・買った・使った −4,000P〈読み込み 1,000P×4：架空の 2レースも〉・解放・おもちゃ −3,000P・サブスク）・3年より 前は 1行に まとめる 注意（第4.212版）・第4.285版：購入を復元の 場所の 案内（ボタンは 上の 1か所）（{hist[:160]}）')
         # ミッション：8レース数えた状態にして受け取る（数え方は test_points.js。ここは画面）
         pg.evaluate("""(async () => { const w = await TengelLocal.getMeta('wallet'); for (let i = 1; i <= 8; i++) w.counted['2026-10-0' + i + '||1'] = new Date().toISOString(); await TengelLocal.putMeta(w); })()""")
         pg.reload(); pg.wait_for_timeout(800); gate(pg); pg.wait_for_timeout(1200)
@@ -1608,7 +1609,7 @@ try:
         p6.wait_for_timeout(800)
         bi = p6.evaluate(BCI)
         # 第4.125版：一覧は「的中ボード」と「ハズレボード」に 分ける（さいごの「ボードを持つ馬」は どちらにも）。第4.214版：的中ボード（8種：1〜7・12）・ハズレボード（5種：8〜11・12）
-        check(bool(bi) and bi['after'] == 'setKisekae' and bi['tiles'] == 13 and bi['locks'] == 13 and bi['prep'] == 0 and bi['buy'] == '¥1,500で買う' and bi['bun'] == '¥2,200で買う' and bi['restore'] and bi['see'] == 13 and bi['fit'] == 2
+        check(bool(bi) and bi['after'] == 'setKisekae' and bi['tiles'] == 13 and bi['locks'] == 13 and bi['prep'] == 0 and bi['buy'] == '¥1,500で買う' and bi['bun'] == '¥2,200で買う' and not bi['restore'] and bi['see'] == 13 and bi['fit'] == 2
               and bi['secs'] == ['hit:8:的中ボード（8種）', 'miss:5:ハズレボード（5種）']
               and bi['names'] == PIC_NAMES6[:7] + ['ボードを持つ馬'] + PIC_NAMES6[7:] + ['ボードを持つ馬'] and not (set(GONE6) & set(bi['names'])) and not bi['slots'] and not bi['picks'] and bi['pics'] == 11 and ((bi['thumbs'] == 10 and bi['bad'] == 1) if BCP_ON else bi['bad'] == 11)
               and p6.locator('#setBoard .bct[data-bc=ring], #setBoard .bct[data-bc=climb], #setBoard .bct[data-bc=cover], #setBoard [data-id=ring], #setBoard [data-id=climb], #setBoard [data-id=cover]').count() == 0,
@@ -1862,7 +1863,7 @@ try:
         p6.evaluate(SHOW6, ['hit', SPEC6]); p6.wait_for_timeout(2600); h1 = p6.evaluate(HB6); p6.evaluate('TengelFx.close()'); p6.wait_for_timeout(300)
         check(not p6.evaluate("TengelWallet.board.info().owned") and h1['bcx'] == '' and '返金' in p6.locator('#toast').inner_text() and p6.locator('#setBoard [data-bcact=buy]').count() == 1, f'返金 → 使えなくなる（飾りなし・カードは また「買う」）（{p6.locator("#toast").inner_text()}）')
         p6.evaluate("window.__iap.current = [{ id: '7002', originalId: 'o7001', product: 'jp.tengel.app.boardcustom', kind: 'unlock', date: new Date().toISOString(), revoked: false }]; 0")
-        p6.locator('#setBoard [data-bcact=restore]').click(); p6.wait_for_timeout(900)
+        p6.locator('#rsBtn').click(); p6.wait_for_timeout(900)      # 第4.285版：購入を復元は 上の 1か所
         check(p6.evaluate("TengelWallet.board.info().owned") and '戻したよ' in p6.locator('#toast').inner_text() and p6.evaluate(BSEL) == ['carry', '', 12, 'carry', ''], f'購入を復元 → 戻る（この端末の 進み具合と 選んだ ものは そのまま）（{p6.locator("#toast").inner_text()}）')
         p6.screenshot(path=os.path.join(W, 't4', 'native_board_custom.png'), full_page=False)
         ctx6.close()
@@ -1886,9 +1887,9 @@ try:
             box: box ? box.innerText : '', ids: pk.ids, order: pk.order, tiles: tiles.length, locks: tiles.filter(t => t.querySelector('.kslock')).map(t => t.querySelector('.kslock').innerText),
             owned: pk.owned, n: pk.n, reads: pk.reads }; }"""
         k0 = p7.evaluate(PKI)
-        check(bool(k0) and k0['first'] == 'ウルトラパック' and k0['second'] == '壁紙パック' and k0['buy'] == '¥1,500で買う' and k0['bun'] == '¥2,200で買う' and k0['restore'] and k0['tiles'] == len(k0['ids']) >= 1 and all('壁紙パック' in x for x in k0['locks']) and len(k0['locks']) == len(k0['ids'])
+        check(bool(k0) and k0['first'] == 'ウルトラパック' and k0['second'] == '壁紙パック' and k0['buy'] == '¥1,500で買う' and k0['bun'] == '¥2,200で買う' and not k0['restore'] and k0['tiles'] == len(k0['ids']) >= 1 and all('壁紙パック' in x for x in k0['locks']) and len(k0['locks']) == len(k0['ids'])
               and k0['order'][:2] == ['pirate', 'course'] and k0['order'][-1] == 'future' and len(k0['order']) == 10 and 'tanabata' not in k0['order'] and not k0['owned'],
-              f'第4.92版：着せ替えの 上に「壁紙パック」の 組（第4.280版：一番上は ウルトラパック・その 次・¥1,500で買う・第4.114版：お得パック ¥2,200で買う・購入を復元・カギの 壁紙 {k0 and k0["tiles"]}枚・解放の 順は 海賊 → 競馬場 → … → 近未来都市 の10枚：第4.147版で 七夕を 外した）（{k0 and {k: k0[k] for k in ("first", "second", "buy", "bun", "tiles", "ids")}}）')
+              f'第4.92版：着せ替えの 上に「壁紙パック」の 組（第4.280版：一番上は ウルトラパック・その 次・¥1,500で買う・第4.114版：お得パック ¥2,200で買う・第4.285版：購入を復元は 上の 1か所・カギの 壁紙 {k0 and k0["tiles"]}枚・解放の 順は 海賊 → 競馬場 → … → 近未来都市 の10枚：第4.147版で 七夕を 外した）（{k0 and {k: k0[k] for k in ("first", "second", "buy", "bun", "tiles", "ids")}}）')
         check(not p7.evaluate("TengelKisekae.usable('pirate')") and p7.evaluate("TengelKisekae.usable('default')"), '買う 前は 壁紙パックの壁紙は 使えない（ポイントでも 解放できない）')
         p7.locator('#setKisekae .kst[data-ks=pirate]').click(); p7.wait_for_timeout(400)
         check(p7.locator('#setKisekae .kst.cf[data-ks=pirate] [data-ksact=pkbuy]').count() == 1, 'カギの 壁紙を 押すとその 下に「¥1,500で買う」')
@@ -1957,7 +1958,7 @@ try:
               f'返金 → 壁紙パックの壁紙は 使えなくなる（いつもの に戻る）（{p7.locator("#toast").inner_text()}）')
         p7.click('.tabbar button[data-tab=set]'); p7.wait_for_timeout(500)
         p7.evaluate("window.__iap.current = [{ id: '8002', originalId: 'o8001', product: 'jp.tengel.app.wallpack1', kind: 'unlock', date: new Date().toISOString(), revoked: false }]; 0")
-        p7.locator('#setKisekae .kspk [data-ksact=pkrestore]').click(); p7.wait_for_timeout(900)
+        p7.locator('#rsBtn').click(); p7.wait_for_timeout(900)      # 第4.285版：購入を復元は 上の 1か所
         check(p7.evaluate("TengelKisekae.pack().owned") and p7.evaluate("TengelKisekae.pack().n") == 7 and '戻したよ' in p7.locator('#toast').inner_text(), f'購入を復元 → 戻る（解放 7枚 のまま）（{p7.locator("#toast").inner_text()}）')
         p7.screenshot(path=os.path.join(W, 't4', 'native_wall_pack.png'), full_page=False)
         ctx7.close()
@@ -2174,10 +2175,10 @@ try:
               and not p8.evaluate("TengelKisekae.usable('pirate')") and u7['free'] == u6['free'] and p8.evaluate("TengelPoints.boardMissions(0, TengelWallet.events())[0].claimed") and u7["badge"] == "",
               f'お得パックの 返金 → 壁紙パックも 結果ボードカスタムも 使えなくなる（買う 所に お得パックが また 出る・受け取った ポイントと ミッションはそのまま）（{t8r}）')
         p8.evaluate("window.__iap.current = [{ id: '9002', originalId: 'o9001', product: 'jp.tengel.app.bundle1', kind: 'unlock', date: new Date().toISOString(), revoked: false }]; 0")
-        p8.locator('#setKisekae .kspk [data-ksact=pkrestore]').click(); p8.wait_for_timeout(1000)
+        p8.locator('#rsBtn').click(); p8.wait_for_timeout(1000)      # 第4.285版：購入を復元は 上の 1か所
         u8 = p8.evaluate(BUN); t8s = p8.locator('#toast').inner_text()
         check(u8['owned'] and u8['bOwn'] and u8['pOwn'] and not u8['offer'] and '戻したよ' in t8s and '結果ボードカスタム' in t8s and '壁紙パック' in t8s and u8['bN'] == 12 and u8['pN'] == 10 and u8['badge'] == '6',
-              f'購入を復元（壁紙パックの 箱から）→ お得パックで 2つとも 戻る（進み具合は そのまま・ミッションも 戻る）（{t8s}）')
+              f'購入を復元（第4.285版：上の ボタン）→ お得パックで 2つとも 戻る（進み具合は そのまま・ミッションも 戻る）（{t8s}）')
         p8.screenshot(path=os.path.join(W, 't4', 'native_bundle.png'), full_page=False)
         ctx8.close()
         # ---- 第4.116版（まさちゃん 2026/11/01 07:50「画像読み取りで締切済みレースは締切済みレースに記録される。買い目予約と結果&記録ができない。ポイントは200p消費する。※で注意事項を表示」）：

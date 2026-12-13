@@ -94,7 +94,32 @@ GEO = """() => { const b = document.getElementById('planBtn'); if (!b) return nu
     kise: k ? R(k) : null, kcap: kc ? R(kc) : null, klab: kl ? R(kl) : null, kname: kl ? kl.textContent : null, khit: at(kc) && at(kl), kimg: kim ? [kim.naturalWidth, kim.naturalHeight] : null, kft: !!kft,
     klabel: k ? k.getAttribute('aria-label') : null, kpar: !!k && k.parentNode === hd && getComputedStyle(k).position === 'absolute' && k.classList.contains('dk'),
     kfont: kl ? [getComputedStyle(kl).fontFamily.split(',')[0].trim().replace(/"/g, ''), getComputedStyle(kl).fontWeight, getComputedStyle(kl).backgroundColor, getComputedStyle(kl).color] : null,
-    night: (() => { const h = getComputedStyle(document.querySelector('header.top')); return [h.backgroundColor, h.color]; })() }; }"""
+    night: (() => { const h = getComputedStyle(document.querySelector('header.top')); return [h.backgroundColor, h.color]; })(),
+    rs: (() => { const e = document.getElementById('rsBtn'); return e && !e.hidden && e.getBoundingClientRect().width ? R(e) : null; })(),
+    rsk: (() => { const e = document.getElementById('rsBtn'); return e ? parseFloat(e.style.getPropertyValue('--dk')) || null : null; })(),
+    rvw: (() => { const e = document.getElementById('rvBtn'); return e && !e.hidden ? e.getBoundingClientRect().width : 0; })() }; }"""
+
+
+RS_GAP = 3      # 第4.285版：購入を復元（#rsBtn）と 着せ替えの あいだ（tc/tc_launch.js と 同じ）
+
+
+def rsw(s):     # 購入を復元の 札の 幅（tc/tc_launch.js の rsW と 同じ式）
+    return 3 * max(7.5, 9.5 * s) + 8 * s + 2
+
+
+def fit_k(q):   # 第4.285版：3段目の 大きさ（購入を復元が ミッションの 下の 右はしに 入る いちばん 大きい 大きさ）と 着せ替えの 見える 左 L。入らない ときは (k, None)
+    kd = dict(q['kids']); rv, ms = kd.get('rsvBtn'), kd.get('msBtn')
+    kw = int(min(1, (rv[2] - rv[0]) / 110, (ms[2] - ms[0]) / 110) * 100) / 100
+    if not q.get('rs') or not q.get('klab'): return kw, None
+    k = q['sc']; l = q['klab']; em = ((l[2] - l[0]) - 12 * k - 2) / max(7.5, 9.5 * k); cx = (rv[0] + rv[2]) / 2; s = kw
+    emv = (q['rvw'] - 14 * k - 2) / max(7.5, 9.5 * k) if q.get('rvw') else 0      # その 下の テロップ（やりたいレースを予約！）
+    while s >= 0.6 - 1e-9:
+        ink_r = cx + max((INK[2] - INK[0]) * PW * s * PLAN_PK, emv * max(7.5, 9.5 * s) + 14 * s + 2 if emv else 0) / 2
+        kwid = max(100 * s, em * max(7.5, 9.5 * s) + 12 * s + 2)
+        L = min(ms[0], ms[2] - kwid - RS_GAP - rsw(s))
+        if L >= ink_r + 4 - 0.01: return s, L
+        s = round(s * 100 - 1) / 100
+    return kw, None
 
 
 def plate(q):          # 見える 札（左・上・右・下）：絵の 中の 札の 場所 × 大きさ（--dk・第4.244版から 上の 帯の 中は --pk）
@@ -112,7 +137,7 @@ def geo_ok(q):         # 札は 上の 帯の 3段目・結果待ちの 下（�
     if not (k == k and 0.6 <= k <= 1) or not rv or not ms: return False, f'大きさ {k}・結果待ち {rv}・ミッション {ms}'
     p = plate(q); w = [round(q['btn'][2] - q['btn'][0], 1), round(q['btn'][3] - q['btn'][1], 1)]
     hits = [n for n, r in q['kids'] if olap(p, r, 4, 2)]
-    kw = int(min(1, (rv[2] - rv[0]) / 110, (ms[2] - ms[0]) / 110) * 100) / 100
+    kw = fit_k(q)[0]      # 第4.285版：購入を復元が 入る 大きさ（前は min(1, 結果待ち・ミッションの 幅 ÷ 110)）
     d = dict(k=k, want=kw, size=w, mid=round((p[0] + p[2]) / 2 - (rv[0] + rv[2]) / 2, 1), under=round(p[1] - rv[3], 1), hdr=round(q['hdr'] - p[3], 1), hits=hits,
              room=round(min((r[0] for n, r in q['kids'] if r[3] > p[1] and r[1] < p[3] and r[0] > p[0]), default=q['ti'][2]) - p[2], 1))
     pk = q.get('pk') or k; d['pk'] = pk      # 第4.244版：上の 帯の 中の 作戦会議の 絵は k × 1.04（見える 札の 高さ＝見える カプセルの 高さ）
@@ -130,7 +155,11 @@ def kise_ok(q):        # 「壁紙&ボード着せ替え」の ボタン：上�
     d = dict(k=k, cap=[round(c[2] - c[0], 1), round(c[3] - c[1], 1)], under=round(c[1] - ms[3], 1), mid=round((kk[0] + kk[2]) / 2 - (ms[0] + ms[2]) / 2, 1), cy=round((c[1] + c[3]) / 2 - (p[1] + p[3]) / 2, 1), lap=round(c[3] - l[1], 1),
              lmid=round((l[0] + l[2]) / 2 - (c[0] + c[2]) / 2, 1), lw=round(l[2] - l[0], 1), lh=round(l[3] - l[1], 1), hdr=round(q['hdr'] - box[3], 1), left=round(box[0] - q['ti'][0], 1),
              hits=hits, pad=q['pad'], sp=q['spn'], rows=len({round(r[1]) for r in q['chips']}))
-    ok = (q['ksc'] == k and abs(d['cap'][0] - KW * k) <= 0.6 and abs(d['cap'][1] - KH * k) <= 0.6 and abs(d['under'] - 8) <= 1 and abs(d['mid']) <= 1 and abs(d['cy']) <= 1 and abs(d['lap'] - KLAP * k) <= 1 and abs(d['lmid']) <= 1
+    # 第4.285版：購入を復元が 右はし（ミッションの 右はし）に 入る ときは 着せ替えは 左よせ（見える 左＝fit_k の L）。入らない ときは 前の とおり まん中・購入を復元は 名前の 札の 下
+    rs = q.get('rs'); fk, L = fit_k(q); kl, kr = min(c[0], l[0]), max(c[2], l[2]); d['rs'] = [round(v, 1) for v in rs] if rs else None; d['L'] = L and round(L, 1)
+    if rs and L is not None: hz = abs(rs[2] - ms[2]) <= 1 and kr <= rs[0] - 2 and abs(kl - L) <= 1.5 and abs((rs[1] + rs[3]) / 2 - (c[1] + c[3]) / 2) <= 1.5 and q['rsk'] == k
+    else: hz = abs(d['mid']) <= 1 and (not rs or (rs[1] >= l[3] and abs(rs[2] - ms[2]) <= 1))
+    ok = (q['ksc'] == k and abs(d['cap'][0] - KW * k) <= 0.6 and abs(d['cap'][1] - KH * k) <= 0.6 and abs(d['under'] - 8) <= 1 and hz and abs(d['cy']) <= 1 and abs(d['lap'] - KLAP * k) <= 1 and abs(d['lmid']) <= 1
           and 10 <= d['lh'] <= 20 and d['hdr'] >= 0 and d['left'] >= -0.6 and not hits and q['kname'] == KNAME and q['khit'] and q['kpar'] and q['klabel'] == KLABEL and abs((kk[2] - kk[0]) - KBOX * k) <= 0.6
           and d['pad'] == '' and d['sp'] == 0)
     return ok, d

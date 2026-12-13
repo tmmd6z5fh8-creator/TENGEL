@@ -59,9 +59,8 @@ if 'board' in PARTS:
         check(f'.rb.t-{tid} .hd{{border-radius:var(--radius) var(--radius) 0 0}}' in css and f'.rb.t-{tid} .hd::after{{background-size:calc(100% / {n}) {h}px}}' in css,
               f'⑦⑧{tid}：帯の 下の すみは 角・もようは 帯の はばに {n}こ ちょうど（左右の すき間 なし）')
     css = B.board_theme_css('tcb')
-    check('kg_tcb_t_board_a.webp' in css and 'kg_tcb_t_board_b.webp' in css and 'kg_tcb_t_board_e.webp' in css and '.rb.t-tcb.hit .hd .bh{visibility:hidden}' in css
-          and '.rb.t-tcb:not(.hit) .hd::before{' in css and '-webkit-mask:none;mask:none' in css,
-          '⑩テンゲルカードバトルの 結果ボード：まさちゃんの 絵（上・まん中〈のばす〉・下）・的中は 絵の 字・ほかは 緑の 札に 字・ど的中の 枠の 切りぬきを 消す')
+    check('kg_tcb_t_board_a.webp' in css and 'kg_tcb_t_board_b.webp' in css and 'kg_tcb_t_board_e.webp' in css and 'visibility:hidden' not in css and '-webkit-mask:none;mask:none' in css,
+          '⑩テンゲルカードバトルの 結果ボード：まさちゃんの 絵（上・まん中〈のばす〉・下）・ど的中の 枠の 切りぬきを 消す（第4.285版：見出しは アプリの 字：test_v285.py）')
 
 if 'art' in PARTS:
     print('■ 絵（ios/ultra_assets・ios/tc_assets：リポジトリに 入れない）')
@@ -74,7 +73,7 @@ if 'art' in PARTS:
         im = Image.open(os.path.join(UA, 'kg_tcb_push.webp'))
         check(pt.get('iw') == im.size[0] and pt.get('ih') == im.size[1] and im.mode == 'RGBA' and 700 <= im.size[0] <= 900, f'⑩PUSH：11まい目の 絵（kg_tcb_push.webp {im.size}・台帳 {pt}）')
         sz = {f: Image.open(os.path.join(UA, f)).size for f in ('kg_tcb_t_board_a.webp', 'kg_tcb_t_board_b.webp', 'kg_tcb_t_board_e.webp')}
-        check(sz == {'kg_tcb_t_board_a.webp': (1050, 500), 'kg_tcb_t_board_b.webp': (1050, 66), 'kg_tcb_t_board_e.webp': (1050, 228)}, f'⑩結果ボード：12まい目の 絵を 3つに 切った（{sz}）')
+        check(sz['kg_tcb_t_board_a.webp'] == (1050, 500) and sz['kg_tcb_t_board_b.webp'] == (1050, 66) and sz['kg_tcb_t_board_e.webp'] in ((1050, 228), (1050, 229)), f'⑩結果ボード：まさちゃんの 絵を 3つに 切った（{sz}）')
         TA = os.path.join(W, 'ios', 'tc_assets')
         hs = {f: Image.open(os.path.join(TA, f)).size for f in ('tc_sh_help1.webp', 'tc_sh_help2.webp', 'tc_sh_help3.webp', 'tc_sh_promo.webp') if os.path.exists(os.path.join(TA, f))}
         check(len(hs) == 4 and all(v[0] in (360, 520) for v in hs.values()), f'⑨射的抽選の 画面の 写真（kisekae/tc/shoot_help_art.py）{hs}')
@@ -142,8 +141,8 @@ if 'app' in PARTS:
             check(g and 'ULTRA PACK' in g['t'] and 'ウルトラパック' in g['t'] and '射的抽選は、ウルトラパックを買うと遊べるよ' in g['t'] and '🎯 射的抽選' in g['t'] and '新弾パック「五宝の覚醒」' in g['t']
                   and '新しい壁紙6種類' in g['t'] and '購入特典' in g['t'] and '10,000P' in g['t'] and '壁紙チケット ×1' in g['t'] and 'バトルコイン増幅チケット ×5' in g['t'] and 'バトルコイン増幅チケット ×2' in g['t'],
                   '⑨購入画面：見出し・射的抽選・新弾パック・壁紙6種類・購入特典（10,000P・壁紙チケット・コイン増幅チケット 2しゅ）')
-            check(g and g['buy'] == '¥4,400で買う' and g['rs'] == 1 and g['no'] == 'やめる' and g['z'] == '140' and g['inside'] and g['ctaIn'] and g['scroll'],
-                  f'⑨「¥4,400で買う」は 画面の 下に いつも 見える（スクロールしても）・購入を復元・やめる（{g and g["buy"]}）')
+            check(g and g['buy'] == '4,400円で買う' and g['rs'] == 0 and g['no'] == 'やめる' and g['z'] == '140' and g['inside'] and g['ctaIn'] and g['scroll'],
+                  f'⑨「4,400円で買う」は 画面の 下に いつも 見える（スクロールしても）・やめる（第4.285版：値段は 円・購入を復元は 上の 1か所）（{g and g["buy"]}）')
             if art:
                 check(g and g['walls'] == 6 and g['gifts'] == 4 and len(g['imgs']) == 10 and all(x.endswith(':true') for x in g['imgs']), f'⑨絵：射的抽選の 写真・パック・壁紙6・チケット2（{g and g["imgs"]}）')
             pg.evaluate("() => { const s = document.querySelector('#ulOv .ulsheet'); s.scrollTop = 99999; }"); pg.wait_for_timeout(300)

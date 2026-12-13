@@ -613,7 +613,7 @@
         + `<button class="btn primary" type="button" data-ksact="pkbuy">${esc(packPrice())}で買う</button>`
         + (bundleOffer() ? `<div class="kspku"><span><b>お得パック</b><small>壁紙パックと結果ボードカスタムの2つがセット。別々に買うよりお得だよ</small></span><button class="btn primary" type="button" data-ksact="bundle">${esc(bundlePrice())}で買う</button></div>` : '')
         + `<p class="kspkn">買った後に読み込んだレース${PK.every}つごとに、上の順に1枚ずつ使えるよ（${PK.every * all}レースで全部）。帯の壁紙のミッションの枚数にも数えるよ。</p>`
-        + '<div class="kspkr"><button class="btn ghost" type="button" data-ksact="pkrestore">購入を復元</button></div></div>';
+        + '</div>';      // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
     }
     const nx = i.next, w = Math.round(i.n / all * 100);
     return `<div class="kspk on"><div class="kspkt"><b>壁紙パック　解放 ${i.n}/${all}</b><small>${nx ? `次の「${esc(packName(nx.no))}」まであと${nx.left}レース（読み込み ${i.reads}レース）` : `${all}枚全部解放したよ！`}</small></div>`
@@ -633,7 +633,7 @@
       return `<div class="kspk ksul"><div class="kspkt"><b>${esc(UL.name)}の壁紙${all}種類</b><small>買い切り（1回買えばずっと）。射的抽選・新弾パック・特典もついてくるよ</small></div>`
         + `<button class="btn primary" type="button" data-ksact="ulbuy">${esc(ultraPrice())}で買う</button>`
         + `<p class="kspkn">買うと${all}種類が「カギつき」で出てくるよ。1つずつポイントか壁紙チケットで解放してね（特典の壁紙チケット1枚つき）。</p>`
-        + '<div class="kspkr"><button class="btn ghost" type="button" data-ksact="ulrestore">購入を復元</button></div></div>';
+        + '</div>';      // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
     }
     const n = ultraN(), w = Math.round(n / all * 100);
     return `<div class="kspk ksul on"><div class="kspkt"><b>${esc(UL.name)}　解放 ${n}/${all}</b><small>${n < all ? 'カギの壁紙をタップすると、ポイントか壁紙チケットで解放できるよ' : `${all}種類全部解放したよ！`}</small></div>`

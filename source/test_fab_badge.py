@@ -246,11 +246,12 @@ try:
         ks = pg.evaluate("""() => [...document.querySelectorAll('#setKisekae .ksg')].map(h => { let g = h.nextElementSibling; while (g && !g.classList.contains('ksgrid')) g = g.nextElementSibling;
           return [h.firstChild.textContent, h.querySelector('small').textContent, g ? [...g.querySelectorAll('.kst .ksn')].map(e => e.textContent) : null]; })""")
         PT = ['いつもの', '牧場', 'かわいいお馬さん', '毛糸のお馬とロボット', 'ぷりけつのお馬', '夕焼け', '花火', 'ナイター', '競馬新聞', '勝負服', '招き馬', '水墨画', '大理石の馬', 'ドット', '黒板', 'メリーゴーランド', '星座']
-        check([k[:2] for k in ks] == [['壁紙パック', '10'], ['ポイント壁紙カスタム', '17'], ['帯', '3']] and ks[1][2] == PT and ks[2][2] == ['シルバー帯', 'ゴールド帯', 'マスター帯'],
-              f'組は 3つ（壁紙パック・ポイント壁紙カスタム 17・帯）・ポイント壁紙カスタムは 組に 分けずに 並べる（前の 並びの まま：{ks[1][2][:3]} … {ks[1][2][-2:]}）')
+        # 第4.280版から いちばん 上に ウルトラパックの 組（6種類）
+        check([k[:2] for k in ks] == [['ウルトラパック', '6'], ['壁紙パック', '10'], ['ポイント壁紙カスタム', '17'], ['帯', '3']] and ks[2][2] == PT and ks[3][2] == ['シルバー帯', 'ゴールド帯', 'マスター帯'],
+              f'組は 4つ（ウルトラパック 6・壁紙パック・ポイント壁紙カスタム 17・帯）・ポイント壁紙カスタムは 組に 分けずに 並べる（前の 並びの まま：{ks[2][2][:3]} … {ks[2][2][-2:]}）')
         hs = pg.evaluate("() => [...document.querySelectorAll('#setKisekae h3')].map(h => h.firstChild.textContent)")
         check(not any(h in ('定番', '季節・行事', '競馬', '和・アート', 'レトロ・ポップ') for h in hs), f'前の 組の 見出し（定番・季節・行事 など）は ない（{hs}）')
-        pg.evaluate("() => { const h = document.querySelectorAll('#setKisekae .ksg')[1]; h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -120); }"); pg.wait_for_timeout(300)
+        pg.evaluate("() => { const h = document.querySelectorAll('#setKisekae .ksg')[2]; h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -120); }"); pg.wait_for_timeout(300)
         shot(pg, 'kisekae_groups')
         check(not errs, f'エラー なし {errs[:3]}')
         ctx.close()

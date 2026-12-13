@@ -111,8 +111,8 @@ if 'set' in PARTS:
             gb = pg.locator('.ptitem[data-key="ultra:shoot"] [data-pt=ulguide]'); gb.scroll_into_view_if_needed(); gb.click(); pg.wait_for_timeout(600)
             gd = pg.evaluate("() => { const o = document.querySelector('#ulOv'); if (!o) return null; const r = o.querySelector('.ulsheet').getBoundingClientRect(); return { t: o.innerText.replace(/\\s+/g, ' '), buy: o.querySelectorAll('[data-pt=ulbuy]').length, rs: o.querySelectorAll('[data-pt=ulrestore]').length, no: o.querySelectorAll('[data-ul=no]').length, z: getComputedStyle(o).zIndex, w: r.width, inside: r.left >= 0 && r.right <= innerWidth }; }")
             print('    ', gd and {k: gd[k] for k in ('buy', 'rs', 'no', 'z', 'w', 'inside')}, gd and gd['t'][:90])
-            check(gd and gd['buy'] == 1 and gd['rs'] == 1 and gd['no'] == 1 and '射的抽選は、ウルトラパックを買うと遊べるよ' in gd['t'] and '¥4,400' in gd['t'] and '五宝の覚醒' in gd['t'] and gd['z'] == '140' and gd['inside'],
-                  f'押すと ウルトラパックの 案内（中身・¥4,400・特典・買う・購入を復元・やめる・画面の 中）')
+            check(gd and gd['buy'] == 1 and gd['rs'] == 0 and gd['no'] == 1 and '射的抽選は、ウルトラパックを買うと遊べるよ' in gd['t'] and '4,400円' in gd['t'] and '五宝の覚醒' in gd['t'] and gd['z'] == '140' and gd['inside'],
+                  f'押すと ウルトラパックの 案内（中身・4,400円・特典・買う・やめる・画面の 中。第4.285版：値段は「4,400円」・購入を復元は 上の 1か所）')
             pg.locator('#ulOv [data-ul=no]').click(); pg.wait_for_timeout(300)
             check(pg.locator('#ulOv').count() == 0 and not pg.evaluate('TengelWallet.ultra.owned()'), '「やめる」で 閉じる（買って いない まま）')
             pg.evaluate("window.__ulEv = []; document.addEventListener('tengel:ultra', e => window.__ulEv.push(e.detail && e.detail.phase))")

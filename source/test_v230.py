@@ -100,6 +100,8 @@ DOCK = """() => { const R = e => { const r = e.getBoundingClientRect(); return [
     hit: vis(b) && vis(k) ? [at(ink, b), at(kc, k), at(kl, k)] : null, hd: R(hd), brand: R(brand),
     kids: [...ti.children].filter(e => e !== brand && vis(e)).map(e => [e.id || e.className, R(e)]), sy: Math.round(scrollY),
     tab: (document.querySelector('.tabbar button[aria-selected="true"]') || {}).dataset ? document.querySelector('.tabbar button[aria-selected="true"]').dataset.tab : null }; }"""
+DOCK = DOCK[:DOCK.rindex('}; }')] + ', ' + __import__('rs_dock').RS_JS + ' }; }'      # 第4.285版：購入を復元（#rsBtn）・テロップの 幅
+from rs_dock import fit as rs_fit, kise_x_ok      # noqa: E402
 PW, PH, INK = 118, 47, (16 / 500, 30 / 200, 483 / 500, 170 / 200)      # tc/tc_launch.js と 同じ
 KW, KH, KUNDER = 100, 36, 3
 PLAN_PK = (1 - 2 * 4 / 163) * KH / ((INK[3] - INK[1]) * PH)      # 第4.244版：上の 帯の 中の 作戦会議の 絵の 大きさ ＝ --dk × これ（--pk：見える 札の 高さ＝見える カプセルの 高さ）
@@ -134,13 +136,13 @@ def dock_ok(q):
     p = [l + PW * pk * INK[0], t + PH * pk * INK[1], l + PW * pk * INK[2], t + PH * pk * INK[3]]
     c, kl = q['kise']; box = [min(c[0], kl[0]), c[1], max(c[2], kl[2]), max(c[3], kl[3])]
     hits = [n for n, r in q['kids'] if lap(p, r, 4, 2) or lap(box, r, 4, 2)]
-    kw = int(min(1, (rv[2] - rv[0]) / 110, (ms[2] - ms[0]) / 110) * 100) / 100
+    kw, L = rs_fit(rv, ms, k, kl[2] - kl[0], q.get('rvw'), bool(q.get('rs')))      # 第4.285版：購入を復元が 入る 大きさ（tc/tc_launch.js の dockFit）
     r2t, r2b = min(rv[1], ms[1]), max(rv[3], ms[3]); dh = dp[3] - dp[1]
     det = dict(k=k, want=kw, pmid=round((p[0] + p[2]) / 2 - (rv[0] + rv[2]) / 2, 1), kmid=round((box[0] + box[2]) / 2 - (ms[0] + ms[2]) / 2, 1), cy=round((c[1] + c[3]) / 2 - (p[1] + p[3]) / 2, 1),
                under=round(c[1] - r2b, 1), hdr=round(q['hd'][3] - max(box[3], p[3]), 1), hits=hits,
                db=[round(dp[0] - q['brand'][0], 1), round(dp[2] - (rv[0] - 8), 1), round((dp[1] + dp[3]) / 2 - (r2t + r2b) / 2, 1), round(dh, 1)])
     ok = (q['dk'] == [True, True] and q['par'] == [True, True] and q['pos'] == ['absolute', 'absolute'] and q['sc'][0] == q['sc'][1] and abs(k - kw) <= 0.011 and 0.6 <= k <= 1 and abs(pk - k * PLAN_PK) <= 0.002
-          and abs((c[2] - c[0]) - KW * k) <= 0.6 and abs((c[3] - c[1]) - KH * k) <= 0.6 and abs(det['pmid']) <= 1 and abs(det['kmid']) <= 1 and abs(det['cy']) <= 1 and abs(det['under'] - 8) <= 1
+          and abs((c[2] - c[0]) - KW * k) <= 0.6 and abs((c[3] - c[1]) - KH * k) <= 0.6 and abs(det['pmid']) <= 1 and kise_x_ok(c, kl, ms, q.get('rs'), L) and abs(det['cy']) <= 1 and abs(det['under'] - 8) <= 1
           and det['hdr'] >= 2 and not hits and not lap(box, q['brand']) and not lap(p, q['brand']) and q['hit'] == [True, True, True]
           and abs(det['db'][0]) <= 1 and abs(det['db'][1]) <= 1 and (abs(det['db'][2]) <= 1 or dh > r2b - r2t + 2) and dp[1] >= q['brand'][3] + 2)
     return bool(ok), det

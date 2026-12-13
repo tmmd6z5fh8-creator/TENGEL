@@ -3,12 +3,12 @@
    もと（ios/ultra_assets/src/：リポジトリに 入れない）
      push_<id>.png  … 的中ボタンの 絵（見本の PUSH を すき通りで 撮った もの・テンゲルカードバトルは 新しく 作った もの）
      still_<id>.png … 壁紙の 止まった 絵（shoot_stills.js：アプリと 同じ コードで 1170×480）
-     board_tcb.png  … テンゲルカードバトルの 結果ボード（第4.284版：まさちゃんの 絵 1429×1100・すき通り）
+     board_tcb.png  … テンゲルカードバトルの 結果ボード（まさちゃんの 絵・すき通り。第4.285版：見出しの「的中！」を 消した 絵 1429×1101 → 見出しは アプリの 字）
    できる もの（ios/ultra_assets/）
      kg_<id>_push.webp  … PUSHボタンの 絵（push_art.py と 同じ 作り方：すき通りを ととのえる・余白を 切る・面積を そろえた 大きさ・いちばん 大きく 出す ときの 幅 × DPR）
      kg_<id>_still.webp … 上の絵の 止まった 絵（1170×480）／ kg_<id>_thumb.webp … 選ぶ 画面の 小さな 絵（390×160）
      ultra.json         … 台帳（PUSH の 出す 大きさ w・h）
-     kg_tcb_t_board_a／_b／_e.webp … テンゲルカードバトルの 結果ボードを 3つに 切った もの（上 0〜680・まん中 690〜780〈のばす〉・下 790〜1100 → はば 1050）"""
+     kg_tcb_t_board_a／_b／_e.webp … テンゲルカードバトルの 結果ボードを 3つに 切った もの（上 0〜680・まん中 690〜780〈のばす〉・下 790〜いちばん 下 → はば 1050）"""
 import json
 import os
 import sys
@@ -53,7 +53,8 @@ def stills(tid):
 # 第4.284版（まさちゃん 2026/12/13 07:27「テンゲルカードバトルのプッシュボタンと結果ボードは、十一枚目と十二枚目を使用して！」）：
 #   結果ボードの 絵を 上（幻の馬と 神様馬・王冠・「的中！」・金の 枠の 上）・まん中（緑の 板：1行の 数で のばす）・下（金の 枠の 下・宝石）に 切る。
 #   切る ところは 板の 横の 金の 線が まっすぐな ところ（680・690・780・790）。CSS は ultra/__init__.py の BOARD['tcb']
-TCB_CUT = (('a', 0, 680), ('b', 690, 780), ('e', 790, 1100))
+#   第4.285版（まさちゃん 12/13 09:34「結果ボードに初めから入っていた的中！は消したから…」）：新しい 絵（1429×1101）も 同じ 所で 切る（板の 形は 同じ）。下は いちばん 下まで
+TCB_CUT = (('a', 0, 680), ('b', 690, 780), ('e', 790, None))
 
 
 def board_tcb(out=OUT):
@@ -61,9 +62,10 @@ def board_tcb(out=OUT):
     if not os.path.exists(src):
         return None
     im = Image.open(src).convert('RGBA')
-    assert im.size == (1429, 1100), im.size
+    assert im.width == 1429 and 1090 <= im.height <= 1110, im.size
     res = {}
     for nm, y0, y1 in TCB_CUT:
+        y1 = im.height if y1 is None else y1
         h = int(round((y1 - y0) * 1050 / im.width))
         f = f'kg_tcb_t_board_{nm}.webp'
         im.crop((0, y0, im.width, y1)).resize((1050, h), Image.LANCZOS).save(os.path.join(out, f), 'WEBP', quality=86, method=6, alpha_quality=100, exact=False)

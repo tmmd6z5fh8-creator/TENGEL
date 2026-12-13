@@ -584,7 +584,7 @@
       + `<ul class="utl"><li>🎯 トレーニングセンターに<b>射的抽選</b>を追加</li><li>🃏 TENGERカードバトルに<b>新弾パック「五宝の覚醒」</b>を追加</li>`
       + `<li>🖼 <b>新しい壁紙6種類</b>を追加（はじめはカギつき。ポイントか壁紙チケットで1つずつ解放）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li></ul>`
       + `<div class="utb"><b>購入特典</b><span>壁紙チケット×${U.wallTickets}</span><span>${pts(U.points)}</span>${U.ct.map(([x, n]) => `<span>バトルコイン増幅チケット ×${x}（${n}枚）</span>`).join('')}</div>`
-      + (own ? '' : '<div class="row"><button class="btn primary" type="button" data-pt="ulbuy">買う</button><button class="btn" type="button" data-pt="ulrestore">購入を復元</button></div>')      // ポイントの パックの「buy」と 分ける
+      + (own ? '' : '<div class="row"><button class="btn primary" type="button" data-pt="ulbuy">買う</button></div>')      // ポイントの パックの「buy」と 分ける // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
       + `<p class="ptnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）</p></div>`;
   }
   // パック（買う）の 一覧
@@ -653,7 +653,7 @@
       h += `<ul class="pthist">${ev.map(e => e.kind === 'carry' ? carryRow(e) : `<li><span>${esc(dayOf(e.last || e.at))} ${esc(lab(e))}</span><span class="${+e.amount > 0 ? 'plus' : 'minus'}">${+e.amount > 0 ? '+' : ''}${yen(e.amount)}P</span></li>`).join('') || '<li><span class="muted">まだ何もないよ</span></li>'}</ul>`;
       h += `<p class="ptnote">買ったポイント（購入＋サブスク）の残り ${yen(b.paid_pack + b.paid_sub)}P・使ったP ${yen(b.used.paid_sub + b.used.paid_pack + b.used.free)}P（うち買ったポイントから${yen(b.used.paid_sub + b.used.paid_pack)}P）</p>`;
       h += `<p class="ptnote">ポイントの履歴は、3年より前の分を自動で1行にまとめるよ（残高・解放したものは変わらないよ）。</p>`;
-      h += `<div class="row" style="margin-top:8px"><button class="btn" type="button" data-pt="restore">購入を復元</button></div><p class="ptnote">「購入を復元」は、サブスクの状態をAppleと合わせるよ。もう足したPはもう一度足さないよ。</p>`;
+      h += `<p class="ptnote">「購入を復元」は、判定タブの「壁紙&ボード着せ替え」のとなりにあるよ。買い切りの商品とサブスクの状態をAppleと合わせるよ（もう足したPはもう一度足さないよ）。</p>`;      // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
     }
     h += `<div class="banner warn">⚠️ <b>アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません。</b>ポイントはこの端末の中だけに入っているよ（他の端末には同期しないよ）。</div>`;
     box.innerHTML = h;
@@ -678,7 +678,7 @@
       + '<div class="msb"><div class="card setsec" id="ptDetail"><h2>ポイントの詳細</h2><div class="ptbody" id="ptBal"></div></div>'
       + '<div class="card setsec"><h2>ポイントを買う（パック・期限なし）</h2><div class="ptbody" id="ptBuy"></div></div>'
       + '<div class="card setsec"><h2>サブスク（毎月とどく）</h2><div class="ptbody" id="ptSub"></div></div>'
-      + '<div class="row" style="margin:0 0 8px"><button class="btn ghost" type="button" data-ms="hist">ポイントの履歴・購入を復元（設定タブ）</button></div>'
+      + '<div class="row" style="margin:0 0 8px"><button class="btn ghost" type="button" data-ms="hist">ポイントの履歴（設定タブ）</button></div>'
       + '<div class="banner warn">⚠️ <b>アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません。</b>ポイントはこの端末の中だけに入っているよ（他の端末には同期しないよ）。</div></div>';
     ov.addEventListener('click', e => { const c = e.target.closest('[data-ms]'); if (c && c.dataset.ms === 'close') { closePoints(); return; } if (c && c.dataset.ms === 'hist') { closePoints(); goSettings('points', 'hist'); return; } onClick(e); });
     ptPrev = document.activeElement;
@@ -803,17 +803,20 @@
     + '@keyframes ulGlow{0%,100%{box-shadow:0 0 0 2px #6a4108,0 8px 20px rgba(240,199,92,.3)}50%{box-shadow:0 0 0 2px #6a4108,0 8px 28px rgba(255,214,120,.65)}}'
     + '@media (prefers-reduced-motion:reduce){#ulOv .ulbuy{animation:none}}';
   const UL_LEAD = { tc: ['🎯', '射的抽選は、ウルトラパックを買うと遊べるよ'], custom: ['🎯', '射的抽選は、ウルトラパックを買うと遊べるよ'], help: ['🎯', '射的抽選は、ウルトラパックを買うと遊べるよ'], cb: ['🃏', '新弾パック「五宝の覚醒」は、ウルトラパックを買うと開けられるよ'] };
+  // 第4.285版（まさちゃん 12/13 09:34「買い切り無くして、4400円にして！」）：購入画面の 値段は「4,400円」（App Store の 値段の 字〈¥4,400〉が 円の ときだけ 書きかえる。
+  //   ほかの 国の お金〈$ など〉は その まま）。いちばん 上の 札は 値段 だけ（「買い切り」は 下の 注意書きに ある）・下の ボタンも「4,400円で買う」
+  const yenTxt = s => { const m = /^[\u00A5\uFFE5]\s*([0-9][0-9,]*)$/.exec(String(s == null ? '' : s).trim()); return m ? m[1] + '円' : s; };
   function ultraSheet(from) {
-    const U = P.ULTRA, own = P.ultraOwned(W.events), pr = esc(price(U.product)), ld = UL_LEAD[from];
+    const U = P.ULTRA, own = P.ultraOwned(W.events), pr = esc(yenTxt(price(U.product))), ld = UL_LEAD[from];
     return '<div class="ulsheet">'
-      + `<div class="ulhero"><span class="ulk">ULTRA PACK</span><h2>ウルトラパック</h2><p>射的抽選・新弾パック・新しい壁紙6種類が<br>ぜんぶ遊べるようになる！</p>${own ? '<span class="ulown">✓ 購入済み</span>' : `<span class="ulpr"><b>${pr}</b><small>買い切り</small></span>`}</div>`
+      + `<div class="ulhero"><span class="ulk">ULTRA PACK</span><h2>ウルトラパック</h2><p>射的抽選・新弾パック・新しい壁紙6種類が<br>ぜんぶ遊べるようになる！</p>${own ? '<span class="ulown">✓ 購入済み</span>' : `<span class="ulpr"><b>${pr}</b></span>`}</div>`
       + (ld && !own ? `<p class="ullead"><span aria-hidden="true">${ld[0]}</span>${ld[1]}</p>` : '')
       + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>🎯 射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
       + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>🃏 新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
       + `<div class="ulf ulw"><h3>🖼 新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントか壁紙チケットで1つずつ解放）。</p></div>`
       + `<div class="ulf ulg"><h3>🎁 購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><span class="ultk" aria-hidden="true">🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
       + `${U.ct.map(([x, n]) => `<div class="ulgi"><img src="tk_coin_s.webp" alt="" decoding="async"><b>バトルコイン増幅チケット ×${x}</b><small>${n}枚</small></div>`).join('')}</div></div>`
-      + `<div class="ulcta">${own ? '' : `<button class="ulbuy" type="button" data-pt="ulbuy">${pr}で買う</button><button class="ulrs" type="button" data-pt="ulrestore">購入を復元</button>`}<button class="ulno" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div>`
+      + `<div class="ulcta">${own ? '' : `<button class="ulbuy" type="button" data-pt="ulbuy">${pr}で買う</button>`}<button class="ulno" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div>`
       + '<p class="ulnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）。壁紙はポイントか壁紙チケットで1つずつ解放するよ。</p>'
       + '</div>';
   }
@@ -1521,6 +1524,7 @@
   };
   window.TengelWallet = {
     on: true, ready: walletReady, COST: P.COST, LOW: LOW_PT,
+    iapRestore: btn => restore(btn),      // 第4.285版：購入を復元（判定タブの 上の ボタン：tc/tc_launch.js の #rsBtn。btn なしで よぶ ＝ ボタンの 字は かえない）。restore（下）は バックアップから 戻す 口なので 別の 名前
     // 第4.242版：ポイントの お知らせ（pt_note.js）の「ポイントを 購入」の 欄＝ポイントの 窓と 同じ パック・サブスクの 一覧と 買う 動き（data-pt の ボタン → onClick → buy）
     shop: { packs: () => packsHtml(), subs: () => subsHtml(), click: e => onClick(e), load: () => loadProducts(false), status: () => refreshSubStatus() },
     legal: { open: privacyOpen, close: privacyClose, links: legalLinks },      // 第4.257版：サブスクの 所の 利用規約・プライバシーポリシー

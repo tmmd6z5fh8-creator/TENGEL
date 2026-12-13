@@ -354,12 +354,12 @@ if 'ultra' in PARTS:
             pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(700)
             u0 = pg.evaluate(ULI)
             print('    ', u0)
-            check(u0 and not u0['owned'] and u0['buy'] and '¥4,400で買う' in u0['box'] and u0['tiles'] == 6 and all('ウルトラパック' in x for x in u0['locks']) and u0['ids'] == ['gear', 'farm', 'eclipse', 'tcb', 'moon', 'dawn'],
-                  f'着せ替え：ウルトラパックの 組（¥4,400で買う・購入を復元）・6種類は カギ（{u0 and u0["box"][:60]}）')
+            check(u0 and not u0['owned'] and u0['buy'] and '¥4,400で買う' in u0['box'] and '購入を復元' not in u0['box'] and u0['tiles'] == 6 and all('ウルトラパック' in x for x in u0['locks']) and u0['ids'] == ['gear', 'farm', 'eclipse', 'tcb', 'moon', 'dawn'],
+                  f'着せ替え：ウルトラパックの 組（¥4,400で買う・第4.285版：購入を復元は 上の 1か所）・6種類は カギ（{u0 and u0["box"][:60]}）')
             if SHOT: pg.locator('#setKisekae').screenshot(path=os.path.join(SHOT, 'v280_ul_box0.png'))
             pg.locator('#setPoints [data-pt=show][data-v=buy]').click(); pg.wait_for_timeout(500)
             pc = pg.evaluate("() => { const u = document.querySelector('#setPoints .ptultra'); return u ? [u.innerText.replace(/\\s+/g, ' ').slice(0, 60), u.querySelectorAll('[data-pt=ulbuy]').length, u.querySelectorAll('[data-pt=ulrestore]').length, document.querySelectorAll('#setPoints [data-pt=buy]').length] : null; }")
-            check(pc and pc[1] == 1 and pc[2] == 1 and pc[3] == 4 and '¥4,400' in pc[0], f'ポイントを買う の 一番上に ウルトラパックの 札（買う・購入を復元：ポイントの パック 4つとは 別の ボタン）（{pc}）')
+            check(pc and pc[1] == 1 and pc[2] == 0 and pc[3] == 4 and '¥4,400' in pc[0], f'ポイントを買う の 一番上に ウルトラパックの 札（買う：ポイントの パック 4つとは 別の ボタン。第4.285版：購入を復元は 上の 1か所）（{pc}）')
             pg.locator('#setPoints [data-pt=show][data-v=buy]').click(); pg.wait_for_timeout(300)
             pg.evaluate("window.__iap.buy['jp.tengel.app.ultra1'] = () => ({ ok: true, state: 'ok', tx: { id: '9501', originalId: 'o9501', product: 'jp.tengel.app.ultra1', kind: 'unlock', date: new Date().toISOString(), revoked: false } }); window.__bridge = []; 0")
             t0 = pg.evaluate('TengelWallet.total()'); k0 = pg.evaluate('TCInfo.tickets()')
