@@ -4874,6 +4874,7 @@
   - **アプリの データ**（App Store版 `Tengel_2026_12_13-3.swiftpm.zip`）：zip 216,783,204 B（第4.284版から −50,065 B）・中身 228,768,897 B・1,247 ファイル（変わったのは index.html・manual.html・kg_tcb_push.webp・kg_tcb_t_board_a／_b／_e.webp・ks_tcb.json〈と Package.swift の 版〉）。テスト版 `TengelTest_テスト版_2026_12_13-3.swiftpm.zip` 216,802,673 B。TENGERカードバトル（cb_*）57,442,378 B（かわらず）。200MB を 16.8MB こえた（配信は できる）。`test_native.py` 全部 OK（516）・`test_cb.py`（469）・`test_v285.py`（49）・`test_plan_entry.py`（52）・`test_v230.py`（16）・`test_v231.py`（8）・`test_v244.py`（25）・`test_v261.py`（28）・`test_fab_badge.py`（26）・`test_v242.py`（39）・`test_v284.py`（40）・`test_v283.py`（33）・`test_v280.py`（cb・pt・ultra 54）・`test_v273.py`（17）・`test_tc_test.py`（59）・`test_tc_zone.py`（32）・`test_manual.py`（21）・`test_points.js`・`test_v258.py`（合計 0）・禁止の 字 0・カードバトルに 買い物の 字 なし・鍵は index.html だけ・チーム ID は Package.swift だけ・つなぐ 先（srv.json）は 前と 同じ
   - 前から だめに なって いた テストも 直した：`test_v261.py`（ポイントで 解放する 壁紙の 値段の 合計に 第4.280版の ウルトラパックの 壁紙 6つが 入って いた）・`test_fab_badge.py`（着せ替えの 組は 第4.280版から 4つ：いちばん 上に ウルトラパック）
   - GitHub の Mac の 決まり（`ios/ci/run.sh`）：「！」の 説明の お世話チャレンジの 欄に「射的抽選」（第4.284版の run 280 の CHECK 2）
+  - **GitHub の Mac**：run 281（macOS 26・ios 6d64acf：第4.285版）：OK 61・CHECK 0（96行）。ビルド 3つ エラー 0
 
 ## 着せ替え（仮デザイン・2026/10/17〜・まだアプリには入れていない）
 - まさちゃんの指定の5テーマ＋いつもの：牧場（黄緑・芝と馬）／かわいい（ピンク・ハート・リボン・ポニー）／綺麗（レッド×ブラック・眼鏡の大人の女性・薔薇・馬）／子供向け（薄い黄色×パウダーホワイト・毛糸とフェルト・ぬいぐるみの馬・ロボット）／カッコいい（金・金ピカの馬）。アプリはFableで作る（それまでアプリのソースは変えない）
