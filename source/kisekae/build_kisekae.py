@@ -306,6 +306,13 @@ def guard_css(t, v, sem):
         out.append(f'{R} #ptsPill{{border-color:{line_col}}}{R} #ptsPill .pp+.pp{{border-left-color:{line_col}}}'); log.append('ポイントの札の枠')
     if min(de3(over((226, 162, 59, .65), h), h) for h in hd) < 10:
         out.append(f'{R} .manbtn{{border-color:{line_col}}}'); log.append('結果待ちの札の枠')
+    # 上に 開く 画面（ミッション・ポイント・単勝5連勝の 詳細 など：.tgov .msh）の 右上の「閉じる」：ふつうの ボタンの 色（--ks-btn2・btn2Ink・btn2B）は カードの 上の ための 色。
+    #   帯（--ks-hd）の 上で 字が 4.5 に とどかない ときは、帯の 字の 色（--night-ink）・うすい 面・帯の 字の 色の 枠に する
+    #   （第4.286版：まさちゃん 2026/12/14 15:51「幻の馬の壁紙、右上の閉じるが見にくい！見やすくして！」＝月影の星海：むらさきの 帯に こい むらさきの 字と 枠）
+    b2ink = rgba_of(tv['btn2Ink'])[:3]
+    if min(cr3(b2ink, f) for h in hd for f in solid_of(tv['btn2'], h)) < 4.5:
+        out.append(f'{R} .tgov .msh .btn:not(.primary):not(.ghost):not(.danger){{background:rgba(%d,%d,%d,.12);color:var(--night-ink);border:1.5px solid rgba(%d,%d,%d,.62)}}'
+                   % (tuple(round(x) for x in hdInk) * 2)); log.append('上に開く画面の閉じる')
     # 明るい 帯の 字が ポイントの 札・結果待ちの 札（うすい 明るい 面・金の 面）の 上で 4.5 に とどかない（競馬場・切り絵・黒板：4.0 くらい）→ 札の 下を 少し くらく
     if _lum3(hdInk) > .5 and min(cr3(hdInk, over(c, h)) for h in hd for c in ((243, 240, 230, .08), (226, 162, 59, .14))) < 4.5:
         out.append(f'{R} #ptsPill:not(.low){{background:rgba(0,0,0,.16)}}{R} .manbtn{{background:linear-gradient(rgba(226,162,59,.14),rgba(226,162,59,.14)),rgba(0,0,0,.16)}}'); log.append('札の下を くらく')

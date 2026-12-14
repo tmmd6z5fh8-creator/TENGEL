@@ -76,9 +76,10 @@ def img(d, f):
 
 print('■ ② 形の データ')
 #   第4.275版：わくを 新しい 形に 入れかえた（頂点 69920・87980・90869／三角 83040・103040・103040 → わくの 皮を 消して 新しい わくを 足した：test_v275）
-EXP = {4: (79579, 311277, 2279640, {'c': [0.0008, 0.9542, -0.0816], 'w': 1.23, 'h': 0.74}),
-       5: (103357, 397248, 2932636, {'c': [0.0105, 0.9664, -0.189], 'w': 1.27, 'h': 0.85}),
-       8: (102782, 388599, 2890564, {'c': [-0.0001, 1.0254, 0.1067], 'w': 1.21, 'h': 0.85})}
+#   第4.286版：うらの 板の 三角に 板 だけの 頂点を 足した（頂点 79579・103357・102782 → 80534・104104・103342／三角は 同じ：kisekae/fig/fig_back.py・test_v286）
+EXP = {4: (80534, 311277, 2292052, {'c': [0.0008, 0.9542, -0.0816], 'w': 1.23, 'h': 0.74}),
+       5: (104104, 397248, 2942344, {'c': [0.0105, 0.9664, -0.189], 'w': 1.27, 'h': 0.85}),
+       8: (103342, 388599, 2897844, {'c': [-0.0001, 1.0254, 0.1067], 'w': 1.21, 'h': 0.85})}
 OLD = {4: (67841, 240000), 5: (85951, 300000), 8: (88709, 300000)}          # 第4.273版（nrm なし）
 I274 = {4: 249120, 5: 309120, 8: 309120}                                    # 第4.274版の 三角（ビスの 頭を 足した）
 FRM = {4: (4681, 25400), 5: (3224, 32600), 8: (3707, 30200)}                # 第4.275版：消した わくの 皮・新しい わくの 三角
@@ -104,7 +105,10 @@ NEWT = {4: 25400, 5: 32600, 8: 30200}       # 第4.275版：新しい わく（�
 for n in (4, 5, 8):
     m, P, UV, N, I = DATA[n]
     mr = img(FULL, f'fg{n}_m.webp'); col = img(FULL, f'fg{n}_c.webp').astype(np.float64); Sm, Sc = mr.shape[0], col.shape[0]
-    r0 = mr[..., 0] < 128; gb = mr[r0][:, 1:]
+    r0 = mr[..., 0] < 128
+    for x_, y_, s_ in m.get('p286', {}).values():          # 第4.286版：うらの 板の 四角（赤 0・灰色：test_v286）は わく では ない
+        r0[int(y_ * Sm / 2048):int(np.ceil((y_ + s_) * Sm / 2048)), int(x_ * Sm / 2048):int(np.ceil((x_ + s_) * Sm / 2048))] = False
+    gb = mr[r0][:, 1:]
     r0e = nd.binary_erosion(r0, iterations=3); up = np.repeat(np.repeat(r0e, Sc // Sm, 0), Sc // Sm, 1); c = col[up]
     if n in COL:
         ug = np.unique(gb, axis=0); med = np.median(c, 0); dev = np.abs(c - med).max(1)
@@ -175,8 +179,12 @@ for n in (4, 5, 8):
     mx, mn = cc.max(1), cc.min(1); lum = cc @ [0.299, 0.587, 0.114]
     sil = (mx - mn < 18) & (lum > 140); slot = (mx - mn < 18) & (lum < 100); gold = (cc[:, 0] > cc[:, 1] * 1.15) & (cc[:, 0] > cc[:, 2] * 1.3)
     med = np.median(cc[sil], 0) if sil.any() else np.zeros(3)
-    check(len(tq) == 3040 and sil.mean() > 0.6 and 0.03 < slot.mean() < 0.35 and not gold.any() and np.abs(med - np.array([0.74, 0.75, 0.77]) * 255).max() < 10,
-          f'{NAME[n]}：頭の 絵は 自然な シルバー（三角 {len(tq)}・銀 {sil.mean() * 100:.0f}%〈まん中 {tuple(int(x) for x in med)}〉・十字の みぞ {slot.mean() * 100:.0f}%・金 {int(gold.sum())}）')
+    #   第4.286版：頭の 面（まん中から 半径の 95% まで）で 見る。いちばん 外の 輪（95〜100%：板の 面から 0.5mm 以内＝板に うまる 所）は 絵の 四角の ふちを 読むので、
+    #   WebP（劣化あり）の 色の にじみで 金っぽく なる 三角が ある（第4.285版から ④ で 68：見えない）
+    Cq = P[I[tq]].mean(1); rrq = np.min([np.hypot(Cq[:, 0] - r['c'][0], Cq[:, 1] - r['c'][1]) / r['R'] for r in res], 0) if res else np.zeros(len(tq)); face = rrq < 0.95
+    check(len(tq) == 3040 and sil.mean() > 0.6 and 0.03 < slot.mean() < 0.35 and not (gold & face).any() and np.abs(med - np.array([0.74, 0.75, 0.77]) * 255).max() < 10,
+          f'{NAME[n]}：頭の 絵は 自然な シルバー（三角 {len(tq)}・銀 {sil.mean() * 100:.0f}%〈まん中 {tuple(int(x) for x in med)}〉・十字の みぞ {slot.mean() * 100:.0f}%・'
+          f'頭の 面の 金 {int((gold & face).sum())}〈板に うまる ふちの 輪 {int((gold & ~face).sum())}〉）')
 
 print('■ ⑤ 描く（WebGL・アプリに 入る 軽い 版）')
 from playwright.sync_api import sync_playwright

@@ -791,7 +791,7 @@
     + '#ulOv .ulwg figure{margin:0;min-width:0}#ulOv .ulwg img{display:block;width:100%;height:auto;aspect-ratio:390/160;object-fit:cover;border-radius:8px;border:1px solid rgba(240,199,92,.45)}#ulOv .ulwg figcaption{margin-top:3px;font-size:11px;line-height:1.3;text-align:center;color:#f4dfaa;word-break:keep-all;overflow-wrap:anywhere}'
     + '#ulOv .ulgg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}'
     + '#ulOv .ulgi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:8px 6px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(240,199,92,.35);text-align:center}'
-    + '#ulOv .ulgi b{font-size:12.5px;line-height:1.35;color:#fff0c2}#ulOv .ulgi small{font-size:11px;color:#e3d2a6}#ulOv .ulgi img{display:block;width:100%;max-width:140px;height:auto}'
+    + '#ulOv .ulgi b{font-size:12.5px;line-height:1.35;color:#fff0c2}#ulOv .ulgi small{font-size:11px;color:#e3d2a6}#ulOv .ulgi img{display:block;width:100%;max-width:140px;height:auto}#ulOv .ulgi img.ultki{width:auto;max-width:118px;max-height:59px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}'
     + '#ulOv .ulpt{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d0,#f0c75c 55%,#a8701e);color:#5a3200;font-weight:900;font-size:18px;box-shadow:0 0 0 2px #6a4108,0 3px 8px rgba(0,0,0,.45)}'
     + '#ulOv .ultk{display:flex;align-items:center;justify-content:center;width:64px;height:34px;border-radius:6px;background:linear-gradient(180deg,#ffd27a,#f5a524);color:#5a3200;font-size:18px;box-shadow:0 3px 8px rgba(0,0,0,.4);-webkit-mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat}'
     + '#ulOv .ulcta{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:12px 14px calc(12px + var(--sab,0px) * 0);background:linear-gradient(180deg,rgba(13,10,29,0),rgba(13,10,29,.92) 26%,#0d0a1d)}'
@@ -814,7 +814,9 @@
       + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>🎯 射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
       + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>🃏 新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
       + `<div class="ulf ulw"><h3>🖼 新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントか壁紙チケットで1つずつ解放）。</p></div>`
-      + `<div class="ulf ulg"><h3>🎁 購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><span class="ultk" aria-hidden="true">🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
+      // 第4.286版（まさちゃん 2026/12/14 11:42「一枚目、壁紙チケットの画像はデータあるでしょ？その画像にして！」）：購入特典の 壁紙チケットは アプリの 壁紙チケットの 絵
+      //   （tk_ticket.webp：チケット扉で もらう 絵と 同じ）。前は CSS で 描いた 金色の 札に 🎫。絵が 読めない ときは 前の 札（下の error）
+      + `<div class="ulf ulg"><h3>🎁 購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><img class="ultki" src="tk_ticket.webp" alt="" decoding="async" data-alt="ultk"><span class="ultk" aria-hidden="true" hidden>🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
       + `${U.ct.map(([x, n]) => `<div class="ulgi"><img src="tk_coin_s.webp" alt="" decoding="async"><b>バトルコイン増幅チケット ×${x}</b><small>${n}枚</small></div>`).join('')}</div></div>`
       + `<div class="ulcta">${own ? '' : `<button class="ulbuy" type="button" data-pt="ulbuy">${pr}で買う</button>`}<button class="ulno" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div>`
       + '<p class="ulnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）。壁紙はポイントか壁紙チケットで1つずつ解放するよ。</p>'
@@ -831,7 +833,8 @@
       const ov = document.createElement('div'); ov.id = 'ulOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'ウルトラパック');
       const paint = () => {
         ov.innerHTML = ultraSheet(o.from);
-        ov.querySelectorAll('img').forEach(im => im.addEventListener('error', () => { const f = im.closest('figure'); (f || im).remove(); }, { once: true }));      // 絵が ない（Web版 など）→ その 絵だけ 消す
+        // 絵が ない（Web版 など）→ その 絵だけ 消す。第4.286版：壁紙チケットの 絵（data-alt）は 前の 形（CSS の チケット）に もどす
+        ov.querySelectorAll('img').forEach(im => im.addEventListener('error', () => { const alt = im.dataset.alt && im.parentNode && im.parentNode.querySelector('.' + im.dataset.alt); if (alt) { alt.hidden = false; im.remove(); return; } const f = im.closest('figure'); (f || im).remove(); }, { once: true }));
       };
       let busy = false;
       const close = v => { ov.remove(); done(v); };

@@ -75,6 +75,10 @@ EXP_LOG = {'course': ['札の下を くらく', '数字の字体'], 'kirie': ['�
            'night': ['info:うすいボタン'], 'news': ['warn:主ボタン', 'warn:ボタン', 'warn:札', 'ポイントの札の枠'], 'lucky': ['ポイントの札の枠', '帯の金の字', 'ロゴのⅢ'],
            'ink': ['warn:ボタン', 'warn:札', 'ポイントの札の枠'], 'marble': ['ポイントの札の枠', '帯の金の字'], 'chalk': ['warn:ボタン', '札の下を くらく', '帯の金の小さい字', '帯の字 #FBEBD3→#FEF8F0'],
            'carousel': ['ポイントの札の枠', '帯の金の字', 'ロゴのⅢ']}
+# 第4.280版：ウルトラパックの 壁紙 6つ（直しが ある 5つ）・第4.286版：上に 開く 画面の 右上の「閉じる」（帯の 上で 字が 4.5 に とどかない 壁紙：月影の星海・牧場・暁の天宮・黒板）
+EXP_LOG['chalk'] = ['warn:ボタン', '上に開く画面の閉じる', '札の下を くらく', '帯の金の小さい字', '帯の字 #FBEBD3→#FEF8F0']
+EXP_LOG.update({'dawn': ['ポイントの札の枠', '上に開く画面の閉じる', '帯の金の小さい字'], 'eclipse': ['warn:うすいボタン', 'warn:札', '帯の金の小さい字'],
+                'farm': ['bad:ボタン', '上に開く画面の閉じる', '帯の金の字', 'ロゴのⅢ', '帯の字 #FFFFFF→#142610'], 'moon': ['上に開く画面の閉じる', '帯の金の字'], 'tcb': ['warn:うすいボタン', 'warn:札']})
 got = {k: v for k, v in BK.GUARD_LOG.items() if v}
 check(got == EXP_LOG, f'直しを 足す 壁紙と 所：{len(got)}こ（{sorted(got)}）')
 nw = re.search(r'html\[data-ks="news"\] \.banner\.warn \.btn\.primary\{background:(#[0-9A-F]{6});color:(#[0-9A-F]{6});border-color:#[0-9A-F]{6};box-shadow:none\}', css)
@@ -115,9 +119,10 @@ for tid in BK.ORDER:
 check(low == [('course', 4.34), ('kirie', 4.3)], f'上の 帯の 字：4.5 より 下は 競馬場・切り絵（帯の 明るい 方の 緑・赤に 白：白が いちばん 読める）だけ（{low}）')
 acc = {tid: BD.board_inks(BD.BY_ID[tid]) for tid in BK.ORDER}
 ACC9 = {'gold', 'fireworks', 'night', 'tengel', 'chalk', 'stars', 'space', 'deepsea', 'future'}
+ACC9 |= {'gear', 'eclipse', 'tcb'}      # 第4.280版：ウルトラパックの 暗い 壁紙 3つ（歯車時計・日蝕の王座・テンゲルカードバトル）も こく した 字
 check({t for t, (a, s) in acc.items() if a} == ACC9 and all(cr3(rgba_of(a or '#FFFFFF'), rgba_of(BD.BY_ID[t]['v']['acc'])) >= 4.5 for t, (a, s) in acc.items())
-      and {t: s for t, (a, s) in acc.items() if s} == {'cute': '#592C3F'},
-      f'結果ボード：的中の 札の 字が 4.5 以上（こく した 字 {len(ACC9)}こ：{sorted(ACC9)}）・かわいいの 帯の 上の 字 #592C3F')
+      and {t: s for t, (a, s) in acc.items() if s} == {'cute': '#592C3F', 'farm': '#142610'},      # 第4.280版：牧場（ウルトラパック）の 帯の 上の 字も
+      f'結果ボード：的中の 札の 字が 4.5 以上（こく した 字 {len(ACC9)}こ：{sorted(ACC9)}）・かわいいの 帯の 上の 字 #592C3F・牧場 #142610')
 check(all(cr3((0x4A, 0x2A, 0x00), c) >= 4.5 for c in ((0xFF, 0xED, 0xB0), (0xF7, 0xC2, 0x4C))), '結果ボードカスタム：的中の 札（金 #FFEDB0〜#F7C24C）に こい 茶色の 字 4.5 以上')
 
 print('■ ③ アプリ（App Store版を localhost でアプリ版として 開く）：30の 壁紙 ぜんぶ')
@@ -425,8 +430,8 @@ for r in bad[:40]: print('     NG', r)
 need = {'見本 info:primary:枠', '見本 warn:btn:字', '見本 bad:chip:枠', 'たしかめ:primary:枠', 'たしかめ:primary:字', '帯:ポイントの札:字', 'ボード hit:的中の札:字', 'ボード miss:見出しの下の字', '設定:超超大穴:字',
         '帯:札のアイコン', '帯:テンゲルデータの札:1行', '画面 ミッション:見出しの字', '画面 ミッション:見出しのアイコン', '画面 ミッション:地の上の字', '画面 結果待ち:地の上の字', '画面 ポイント:地の上の字', '5連勝:番号', '設定:ポイントの数字の字体'}
 per = {t: {r[1] for r in rows if r[0] == t} for t in themes}
-check(len(themes) == 30 and all(asks.get(t) for t in themes) and all(need <= per[t] for t in themes),
-      f'30の 壁紙 ぜんぶで はかれた（読み込む 前の たしかめ {sum(1 for t in themes if asks.get(t))}こ・はかった 所 {len(rows)}）')
+check(len(themes) == 36 and all(asks.get(t) for t in themes) and all(need <= per[t] for t in themes),      # 第4.280版：ウルトラパックの 6つを 足して 36
+      f'36の 壁紙 ぜんぶで はかれた（読み込む 前の たしかめ {sum(1 for t in themes if asks.get(t))}こ・はかった 所 {len(rows)}）')
 for grp, keys in (('知らせ（見本）の 字・ボタン・札', ('見本 ',)), ('読み込む 前の たしかめ（「1,000P使って入れる」）', ('たしかめ:',)), ('上の 帯（ポイント・説明書の 札・アイコン・テンゲルデータの 札は 1行）・判定へ↓', ('帯:', '判定へ')),
                   ('上に 開く 画面（ミッション・結果待ち・ポイント：見出しの アイコンと 数・ページの 地の 上の 字）', ('画面 ',)),
                   ('単勝5連勝の 番号・実測の データの 札・ポイントの 数字の 字体・結果ボードの 番号の 札・暗い カードの 人気順の 表の 記号', ('5連勝:', '実測:', '設定:ポイント', '設定:結果ボード', '判定:人気順')),

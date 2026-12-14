@@ -238,6 +238,14 @@ table.t .g{color:var(--ok);font-weight:700}
 .minibar .mz{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .minibar .go{flex:none;font-weight:700;color:var(--lamp);padding-right:6px}
 @media (min-width:900px){.minibar{display:none}}
+/* 第4.286版：判定が 見えて いて、下の 買い目の カード（#recCard）が まだ 画面の 下に ある ときの 白い 丸の「↓」（判定の 帯と 同じ 所・押すと 買い目の カードへ） */
+.minidn{position:fixed;left:0;right:0;bottom:calc(max(calc(58px + var(--sab,0px)), var(--fabt, 0px)) + 2px);z-index:25;padding-inline:12px;padding-right:var(--fabm,12px);display:flex;justify-content:center;pointer-events:none}
+.minidn button{position:relative;pointer-events:auto;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid rgba(0,0,0,.1);border-radius:50%;background:#FFFFFF;color:#262626;box-shadow:0 4px 14px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.14);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:dnIn .22s ease-out both}
+.minidn button::after{content:'';position:absolute;inset:-8px;border-radius:50%}
+.minidn button svg{width:22px;height:22px;display:block}
+.minidn button:active{background:#EFEFEF;transform:scale(.92)}
+@keyframes dnIn{from{opacity:0;transform:translateY(8px) scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.minidn button{animation:none}}
 .heat td.c{text-align:center;font-family:var(--font-mono);min-width:3em}
 .heat td.c.on{outline:2px solid var(--primary);outline-offset:-3px;font-weight:700}
 .prog{display:flex;flex-direction:column;gap:12px}
@@ -466,6 +474,46 @@ button.num:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .w5rec .r2{font-size:12.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .w5rec .lmoney{white-space:normal}
 .w5rec .r2 .w5nm{white-space:nowrap}
+/* 第4.286版：単勝5連勝の ①〜⑤の レースを 押すと 詳細（#w5DetOv） */
+.w5nm{display:inline-flex;align-items:center;margin:2px 0;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;line-height:1.5;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.w5nm::after,.w5bln::after,.w5rvl::after{content:'›';margin-left:4px;color:var(--muted);font-weight:700}
+button.w5rvl{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.w5nm:active,.w5bln:active{background:var(--surface-2)}
+.w5blist .w5bl .w5bln{min-width:5.5em;display:inline-flex;align-items:center;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.w5dbtn{display:inline-flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.w5dgo{display:inline-flex;align-items:center;padding:1px 8px;border:1px solid var(--primary);border-radius:999px;color:var(--primary);font-size:11.5px;font-weight:700;line-height:1.5}
+.w5dgo::after{content:'›';margin-left:3px}
+.w5dbtn:active .w5dgo{background:var(--surface-2)}
+:where(#w5DetOv){position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+:where(#w5DetOv) .msh{flex:none;display:flex;align-items:center;gap:10px;padding:calc(var(--sat,0px) + 10px) 16px 10px;background:var(--ks-hd,var(--night));color:var(--night-ink);border-bottom:var(--ks-hdB,3px solid var(--lamp))}
+:where(#w5DetOv) .msh h2{margin:0;flex:none;font-size:17px;font-weight:700}
+:where(#w5DetOv) .msh .msn{flex:1;min-width:0;font-size:12px;font-weight:700;color:var(--lamp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where(#w5DetOv) .msb{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:var(--gap) 16px calc(var(--sab,0px) + 28px)}
+:where(#w5DetOv) .msb .card{margin:0 0 var(--gap)}
+html.mson{overflow:hidden}
+.w5dc h3{margin:0 0 8px;font-size:15px}
+.w5dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.w5dh b{font-size:17px}
+.w5drn{font-size:13px;color:var(--muted)}
+.w5dm{margin-top:4px;font-size:13px;color:var(--muted)}
+.w5dj{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.w5dz{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:8px;font-size:13.5px}
+.w5dz .lab{flex:none;min-width:7.2em;font-size:12px;font-weight:700;color:var(--muted)}
+.w5dzs{font-weight:700}
+.w5dc .w5picks{margin-top:10px}
+.w5dres{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:13.5px}
+.w5dres .lab{font-size:12px;font-weight:700;color:var(--muted)}
+.w5dwn{display:inline-flex;align-items:center;gap:6px}
+.w5dt{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.w5dt th{font-size:11.5px;font-weight:700;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.w5dt td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.w5dt td:first-child,.w5dt th:first-child{text-align:center;width:2.6em}
+.w5dt tr.buy td{background:rgba(226,162,59,.14)}
+.w5dt tr.win td{font-weight:800}
+.w5dt .num{min-width:2em;height:2em;font-size:13px}
+.w5dw,.w5db{display:inline-block;margin-right:4px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;line-height:1.5}
+.w5dw{background:#FFE08A;color:#3A2A00}
+.w5db{background:var(--primary);color:var(--primary-ink)}
 .w5act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .w5act .btn{padding:7px 12px}
 @media (max-width:420px){.w5res{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.w5res .f input{padding:8px 4px}}
@@ -568,6 +616,18 @@ button.num:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .rlf .rlw{flex:1 1 9em;margin:0}
 .rlf .rldone{flex:none;padding:9px 16px;font-size:14px}
 .rlf .rldone svg{width:16px;height:16px}
+/* 第4.286版：編集中の 行の 中の「続けて券種の行を足す」・足した 行が 光って 出る（rlnew）・押した ボタンが はずむ（rpop） */
+.rladd{margin:0 12px 12px;padding-top:10px;border-top:1px dashed var(--line)}
+.rladd .lab{font-size:12px;margin-bottom:5px}
+.rladd .bettypes button{padding:6px 9px;font-size:12.5px}
+@keyframes rlIn{0%{transform:translateY(-10px) scale(.97);opacity:.25}60%{transform:translateY(1px) scale(1.01);opacity:1}100%{transform:none;opacity:1}}
+@keyframes rlGlow{0%,35%{box-shadow:0 0 0 3px var(--lamp),0 0 22px 6px rgba(226,162,59,.55)}100%{box-shadow:0 0 0 1px var(--primary),0 0 0 0 rgba(226,162,59,0)}}
+@keyframes rlFlash{0%{opacity:1}100%{opacity:0}}
+.rline.rlnew{animation:rlIn .45s cubic-bezier(.2,.9,.3,1.2),rlGlow 1.6s ease-out}
+.rline.rlnew::after{content:'';position:absolute;inset:0;background:rgba(226,162,59,.28);pointer-events:none;animation:rlFlash 1.3s ease-out forwards}
+@keyframes rPop{0%{transform:scale(1)}35%{transform:scale(.86)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+.bettypes button.rpop{animation:rPop .4s cubic-bezier(.2,.9,.3,1.3)}
+@media (prefers-reduced-motion:reduce){.rline.rlnew{animation:rlGlow 1.6s ease-out}.bettypes button.rpop{animation:none}}
 .rltodo{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:12.5px;font-weight:700;line-height:1.55}
 /* 第4.122版：判定の ゾーンごとの 枠（枠複・枠単を 解放した とき）・上の 帯の「結果待ち」と その 一覧・収支の 自己入力の 行 */
 .zwaku{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:12.5px}
@@ -735,6 +795,7 @@ button.num:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   <button role="tab" data-tab="set" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
 </nav>
 <div class="minibar" id="minibar" hidden><button type="button" id="miniBtn" aria-label="判定結果へ移動"></button></div>
+<div class="minidn" id="minidn" hidden><button type="button" id="dnBtn" aria-label="下の買い目へ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/></svg></button></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script>
@@ -966,7 +1027,7 @@ function w5Paint() {
     const dropped = r.list.filter(h => !pick.has(h.no)).map(h => h.no);
     const M = r.M, rateTxt = M && M.n >= 5 ? `${esc(motherName())}の実測（${T.KUBUN_LABEL[c.kubun].replace('（固定）', '')}${nPart(J, `・n=${M.n}`)}）：1着が${w5Zs(r.cands).map(z => `${z} ${pct(M.c[z], M.n)}`).join('・')}` : `${esc(motherName())}の実測が少ないので${nPart(J, `（n=${M ? M.n : 0}）`)}、単勝オッズだけの目安だよ`;
     return `<div class="card w5race" data-i="${r.i}">
-      <div class="w5h"><span class="w5no">${mk}</span><span class="w5ttl">${esc(J.venue)} ${x.r}R</span><span class="lb L${c.L}">${c.L}</span><span class="small"><b>${T.KUBUN_LABEL[c.kubun]}</b>・比${c.hi.toFixed(1)}</span>${J.isOi ? '' : '<span class="chip ref">参考判定</span>'}
+      <div class="w5h"><button type="button" class="w5dbtn" data-w5det="${r.i}" data-cur="1" aria-label="${mk}のレースの詳細"><span class="w5no">${mk}</span><span class="w5ttl">${esc(J.venue)} ${x.r}R</span><span class="w5dgo">詳細</span></button><span class="lb L${c.L}">${c.L}</span><span class="small"><b>${T.KUBUN_LABEL[c.kubun]}</b>・比${c.hi.toFixed(1)}</span>${J.isOi ? '' : '<span class="chip ref">参考判定</span>'}
         <span class="w5meta">${x.dist}m ${esc(J.surface)}・${esc(x.baba)}・${x.n}頭　推奨の1着ゾーン：${r.cands.join('・')}（${J.set.map(z => z.label).join('／')}の1着側）</span></div>
       <div class="w5lab">1着ゾーン（${w.mode === 'rand' ? 'ランダムで選んだよ。押すと自分で選ぶに切り替わるよ' : '押して選んでね'}）</div>
       <div class="w5zones">${chips}</div>
@@ -1025,7 +1086,8 @@ function w5PaintList() {
       <div class="tile"><div class="l">収支</div><div class="v ${bal > 0 ? 'plus' : bal < 0 ? 'minus' : ''}">${signYen(bal)}<span class="small muted">円</span></div><div class="d">全期間</div></div></div>
     <div class="w5recs">${list.map(b => {
       const s = w5StatusOf(b.races, b.other), conf = st.w5del === b.id;
-      const names = (b.races || []).map((r, i) => `<span class="w5nm">${W5MARK[i]}${esc(r.label || '')}${s.marks[i] && s.marks[i] !== '—' ? ' ' + s.marks[i] : ''}</span>`).join('　');
+      // 第4.286版：①〜⑤は 押すと その レースの 詳細（w5Detail）
+      const names = (b.races || []).map((r, i) => `<button type="button" class="w5nm" data-w5det="${i}" aria-label="${W5MARK[i]}${esc(r.label || '')}のレースの詳細">${W5MARK[i]}${esc(r.label || '')}${s.marks[i] && s.marks[i] !== '—' ? ' ' + s.marks[i] : ''}</button>`).join('　');
       const app = W5R(), stt = app ? w5State(b) : '', open = app && st.w5open === b.id;
       const act = app ? `<button class="btn${stt === 'reserved' && !open ? ' primary' : ''}" type="button" data-w5act="res">${open ? '閉じる' : stt === 'reserved' ? '結果を入れる' : '開く'}</button><button class="btn ghost" type="button" data-w5act="del1">消す</button>`
         : `<button class="btn" type="button" data-w5act="open">開く</button><button class="btn ghost" type="button" data-w5act="del1">消す</button>`;
@@ -1176,6 +1238,70 @@ function w5PaintRsv() {
   }
   card.innerHTML = h;
 }
+// 第4.286版（まさちゃん 2026/12/14 12:55「単勝5連勝は①〜⑤までのレースをタップしたらレースの詳細が出るようにして！」）：
+//   単勝5連勝の ①〜⑤の レース（上の レースの カードの 見出し・「WIN5の記録」の 行の ①〜⑤・結果の 欄の 買い目の ①〜⑤）を 押すと、その レースの 詳細（#w5DetOv：全面の 画面・とじる で もどる）。
+//   中身：日付・開催場・R・レース名・発走・距離・馬場・頭数／テンゲルの 判定（層・区分・比・推奨ゾーン・推奨の 1着ゾーン）／選んだ 1着ゾーンと 買う 馬／
+//   結果（1着の 馬番・人気・ゾーン・的中か 外れか：入って いる とき）／出走馬（単勝の 人気順：人気・馬番・単勝・ゾーン・買う 馬・1着）。
+//   記録の レースは 予約した ときの 層・区分・選んだ ゾーン・買う 馬。推奨ゾーンと 出走馬の ゾーンは いまの マザーデータ・買い目編集で 出し直す（判定と 同じ）
+function w5DetSrc(el) {
+  const i = +el.dataset.w5det; if (!(i >= 0 && i < W5N)) return null;
+  if (el.dataset.cur) {
+    const R = st.w5.races[i]; if (!R || !R.form) return null;
+    const r = w5Plan().races[i] || {};
+    return { i, form: R.form, sel: r.sel || R.sel || [], picks: r.picks || [], win: R.win || '', date: st.w5.date || R.form.date || '', L: null, kubun: null };
+  }
+  const row = el.closest('[data-w5id],[data-id]'), rec = row ? st.win5.get(row.dataset.w5id || row.dataset.id) : null, rr = rec && (rec.races || [])[i];
+  if (!rr || !rr.form) return null;
+  return { i, form: rr.form, sel: rr.sel || [], picks: rr.picks || [], win: rr.win || '', date: rec.date || rr.form.date || '', L: rr.L || null, kubun: rr.kubun || null };
+}
+function w5DetHTML(s) {
+  const f = s.form || {}, mk = W5MARK[s.i];
+  let J = null; try { J = judgeOf(f); } catch { J = null; }
+  const ok = !!(J && J.ok), hs = (J && J.horses) || [], maxNo = J ? J.maxNo : (+f.n || 0);
+  // 層・区分・比・推奨ゾーンは いまの 判定で そろえる（記録の レースで 予約した ときの 区分と ちがう ときは 予約した ときの 区分も 書く）
+  const L = ok ? J.c.L : (s.L || ''), kubun = ok ? J.c.kubun : (s.kubun || ''), was = ok && s.kubun && s.kubun !== J.c.kubun ? (T.KUBUN_LABEL[s.kubun] || s.kubun) : '';
+  const pick = (s.picks || []).map(Number), pset = new Set(pick), wins = w5Nos(s.win);
+  const chip = no => `<span class="num ${wakuCls(no, maxNo)}">${esc(no)}</span>`;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s.date || '') ? dlabel(s.date) : '';
+  const meta = [f.dist ? `${esc(f.dist)}m ${esc(f.surface || '')}`.trim() : '', f.baba ? esc(f.baba) : '', f.n ? `${esc(f.n)}頭` : ''].filter(Boolean).join('・');
+  let h = `<div class="card w5dc"><div class="w5dh"><span class="w5no">${mk}</span><b>${esc(w5Label(f))}</b>${f.rname ? `<span class="w5drn">${esc(f.rname)}</span>` : ''}</div>`
+    + `<div class="w5dm">${[day, f.start ? `発走 ${esc(f.start)}` : '', meta].filter(Boolean).join('　') || '—'}</div>`;
+  if (L) h += `<div class="w5dj"><span class="lb L${esc(L)}">${esc(L)}</span><b>${esc(T.KUBUN_LABEL[kubun] || '')}</b>${ok ? `<span class="small">比${J.c.hi.toFixed(1)}</span>` : ''}${J && !J.isOi ? '<span class="chip ref">参考判定</span>' : ''}${was ? `<span class="small muted">予約したときは${esc(was)}</span>` : ''}</div>`;
+  if (ok) h += `<div class="w5dz"><span class="lab">推奨ゾーン</span>${J.set.map((z, k) => `<span class="w5dzs">第${k + 1} ${esc(z.label)}</span>`).join('')}</div><div class="w5dz"><span class="lab">推奨の1着ゾーン</span><span>${esc(w5Cands(J).join('・'))}</span></div>`;
+  else if (J) h += `<p class="small muted" style="margin:8px 0 0">足りない項目：${esc((J.missing || []).join('・') || '—')}</p>`;
+  h += '</div>';
+  h += `<div class="card w5dc"><h3>買う馬（${pick.length}頭）</h3><div class="w5dz"><span class="lab">選んだ1着ゾーン</span><span>${esc((s.sel || []).join('・') || '—')}</span></div>`
+    + `<div class="w5picks">${pick.map(chip).join('') || '<span class="muted">—</span>'}</div></div>`;
+  if (wins.length) {
+    const hit = wins.some(w => pset.has(w));
+    const info = wins.map(no => { const x = hs.find(y => +y.no === no); return `<span class="w5dwn">${chip(no)}${x ? `<span>${x.rank}番人気・${esc(x.zone || '対象外')}</span>` : ''}</span>`; }).join('');
+    h += `<div class="card w5dc"><h3>結果</h3><div class="w5dres"><span class="lab">1着</span>${info}<span class="stc ${hit ? 'hit' : 'miss'}">${hit ? '○ 的中' : '× 外れ'}</span></div></div>`;
+  }
+  if (hs.length) {
+    h += `<div class="card w5dc"><h3>出走馬（単勝の人気順）</h3><table class="w5dt"><thead><tr><th>人気</th><th>馬番</th><th>単勝</th><th>ゾーン</th><th></th></tr></thead><tbody>`
+      + hs.map(x => { const b = pset.has(+x.no), w = wins.includes(+x.no); return `<tr class="${[b ? 'buy' : '', w ? 'win' : ''].filter(Boolean).join(' ')}"><td>${x.rank}</td><td>${chip(x.no)}</td><td>${esc(fmt(x.tan))}</td><td>${esc(x.zone || '対象外')}</td><td>${w ? '<span class="w5dw">1着</span>' : ''}${b ? '<span class="w5db">買う</span>' : ''}</td></tr>`; }).join('')
+      + '</tbody></table></div>';
+  } else h += '<div class="card w5dc"><p class="small muted" style="margin:0">単勝オッズの一覧が入っていないよ。</p></div>';
+  return h;
+}
+let w5DetPrev = null;
+function w5Detail(el) {
+  const s = w5DetSrc(el); if (!s) { toast('このレースの内容が見つからないよ'); return; }
+  w5DetClose(true);
+  const ov = document.createElement('div'); ov.id = 'w5DetOv'; ov.className = 'tgov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `${W5MARK[s.i]}のレースの詳細`);
+  ov.innerHTML = `<div class="msh"><h2>${W5MARK[s.i]} レースの詳細</h2><span class="msn">${esc(w5Label(s.form))}</span><button class="btn" type="button" data-w5d="close">とじる</button></div><div class="msb">${w5DetHTML(s)}</div>`;
+  ov.addEventListener('click', e => { if (e.target.closest('[data-w5d=close]')) w5DetClose(); });
+  w5DetPrev = document.activeElement;
+  document.documentElement.classList.add('mson'); document.body.appendChild(ov);
+  try { $('[data-w5d=close]', ov).focus({ preventScroll: true }); } catch {}
+}
+function w5DetClose(quiet) {
+  const ov = $('#w5DetOv'); if (!ov) return;
+  ov.remove(); if (!$('.tgov')) document.documentElement.classList.remove('mson');
+  if (!quiet) { try { if (w5DetPrev && w5DetPrev.isConnected && w5DetPrev.focus) w5DetPrev.focus({ preventScroll: true }); } catch {} }
+  w5DetPrev = null;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#w5DetOv')) w5DetClose(); });
 async function w5Reserve(btn) {
   if (!st.db) { toast('記録に接続できていないよ'); return; }
   const plan = w5Plan(), w = st.w5;
@@ -1204,7 +1330,7 @@ async function w5Reserve(btn) {
 // 結果の 欄（記録の 行の 下）。mode：result＝結果だけ（予約）／amount＝結果を 決めた 直後の 金額だけ／edit＝決めた 記録を 直す（全部）
 function w5FormHTML(b) {
   const mode = w5Mode(b), sfx = 'w5-' + String(b.id).replace(/[^A-Za-z0-9_-]/g, '_'), bs = st.w5Show === b.id, races = b.races || [];
-  const blist = races.map((r, i) => `<div class="w5bl"><b>${W5MARK[i]} ${esc(r.label || w5Label(r.form))}</b>${(r.picks || []).map(no => `<span class="num ${wakuCls(no, +((r.form || {}).n) || 0)}">${esc(no)}</span>`).join('')}<span class="small muted">${(r.picks || []).length}頭</span></div>`).join('');
+  const blist = races.map((r, i) => `<div class="w5bl"><button type="button" class="w5bln" data-w5det="${i}" aria-label="${W5MARK[i]}のレースの詳細">${W5MARK[i]} ${esc(r.label || w5Label(r.form))}</button>${(r.picks || []).map(no => `<span class="num ${wakuCls(no, +((r.form || {}).n) || 0)}">${esc(no)}</span>`).join('')}<span class="small muted">${(r.picks || []).length}頭</span></div>`).join('');
   const resF = `<div class="f s6"><span class="lab">各レースの1着の馬番（同着は「6.2」のように2頭）</span><div class="w5res">${races.map((r, i) => `<div class="f"><label class="w5wl" for="w5w-${sfx}-${i}">${W5MARK[i]} ${esc(r.label || w5Label(r.form))}</label><input id="w5w-${sfx}-${i}" data-w5w="${i}" data-dash inputmode="decimal" autocomplete="off" placeholder="馬番" value="${esc(w5Nos(r.win).join('-'))}"><span class="w5mk" data-w5m="${i}"></span></div>`).join('')}</div></div>`;
   const amtF = `<div class="f s2"><label for="w5s-${sfx}">購入額（円）</label><input type="number" id="w5s-${sfx}" data-w5k="stake" inputmode="numeric" value="${esc(b.stake == null ? '' : String(b.stake))}" placeholder="${yen((b.points || 0) * 100)}"></div>`
     + `<div class="f s2"><label for="w5p-${sfx}">払戻（円）</label><input type="number" id="w5p-${sfx}" data-w5k="payout" inputmode="numeric" value="${esc(b.payout == null ? '' : String(b.payout))}" placeholder="外れは0"></div>`
@@ -1444,6 +1570,7 @@ document.addEventListener('click', e => {
   const go = t.closest('[data-w5go]'); if (go) { const n = +go.dataset.w5go; if (n !== st.w5edit) w5StartEdit(n); return; }
   if (t.closest('[data-w5back]')) { w5EndEdit(true); return; }
   if (!t.closest('#w5Body')) return;
+  const dt = t.closest('[data-w5det]'); if (dt) { w5Detail(dt); return; }      // 第4.286版：①〜⑤の レースの 詳細
   const zb = t.closest('[data-w5z]'); if (zb && !zb.disabled) { w5Toggle(+zb.dataset.i, zb.dataset.w5z); return; }
   const hb = t.closest('[data-w5h]'); if (hb) { w5TogHorse(+hb.dataset.i, +hb.dataset.w5h); return; }
   const mb = t.closest('#w5Mode button'); if (mb) { const v = mb.dataset.v; if (v === st.w5.mode) return; if (v === 'rand') w5Roll(); else st.w5.mode = 'pick'; w5Changed(true); return; }
@@ -1818,14 +1945,36 @@ let miniJ = null, miniRaf = 0;
 function updateMini() {
   const bar = $('#minibar'), J = miniJ;
   // 出す／かくすは かわる ときだけ 書く（同じ 値を 書いても 右の 丸い ボタンの 列が 場所を 測り直す：tc_launch.js の MutationObserver）
-  if (!J || !J.ok || st.tab !== 'judge' || resultVisible) { if (!bar.hidden) bar.hidden = true; return; }
-  const r = $('#result').getBoundingClientRect(), up = r.top + r.bottom < Math.max(0, miniTop) + window.innerHeight - Math.max(0, miniBot);   // 判定の まん中が 見えて いる 所の まん中より 上 ＝ 判定は 上
-  const html = `<span class="lb L${J.c.L}">${J.c.L}</span><span class="mz">${esc(J.x.r + 'R ' + J.set.map((z, i) => '第' + (i + 1) + ' ' + z.label).join('・'))}</span><span class="go">判定へ${up ? '↑' : '↓'}</span>`;
+  if (!J || !J.ok || st.tab !== 'judge' || resultVisible) { if (!bar.hidden) bar.hidden = true; dnUpdate(); return; }
+  // 第4.286版（まさちゃん 2026/12/14 11:42「五枚目の判定へ戻るボタンが出てくるところで、矢印は消して！ 使いやすくしたいってこと！」）：字は「判定へ」だけ（前は 判定が 上なら ↑・下なら ↓）
+  const html = `<span class="lb L${J.c.L}">${J.c.L}</span><span class="mz">${esc(J.x.r + 'R ' + J.set.map((z, i) => '第' + (i + 1) + ' ' + z.label).join('・'))}</span><span class="go">判定へ</span>`;
   if (html !== miniHTML || !$('#miniBtn').innerHTML) { $('#miniBtn').innerHTML = html; miniHTML = html; }
   if (bar.hidden) bar.hidden = false;
+  dnUpdate();
 }
-// 帯が 出て いる 間は、動かした あとの 場所で ↑・↓ を 見直す（判定を 一気に とびこえた ときは 判定が 画面に 入らない ので IntersectionObserver が 知らせない）
-window.addEventListener('scroll', () => { if (miniRaf || $('#minibar').hidden) return; miniRaf = requestAnimationFrame(() => { miniRaf = 0; if (!miniOver()) updateMini(); }); }, { passive: true });
+// 第4.286版（まさちゃん 2026/12/14 11:42「四枚目、の画面の時は赤丸のあたりに◯↓矢印を置いて、タップすると1番下の買い目のところまでスクロールされるようにしてほしい！」・
+//   11:46「こんな感じ！」（Claude の アプリの 白い 丸の ↓））：判定が 見えて いて（判定の 帯は 出て いない）、下の 買い目の カード（#recCard）の 上の はしが
+//   まだ 画面の 下（丸い ボタンの 横 1列の 上）より 下に ある ときは、判定の 帯が 出る 所に 白い 丸の「↓」（#minidn）。押すと 買い目の カードの 上の はしが 上の 帯の すぐ 下に 来る まで 動かす。
+//   買い目の カードが 見えたら・判定の 帯が 出たら・ほかの タブ・判定が ない ときは 出さない（出す／かくすは かわる ときだけ 書く）
+function dnUpdate() {
+  const box = $('#minidn'); if (!box) return;
+  const J = miniJ, card = $('#recCard'), bar = $('#minibar');
+  let on = !!(J && J.ok && st.tab === 'judge' && bar && bar.hidden && card && !card.hidden);
+  if (on) { const r = card.getBoundingClientRect(), vis = window.innerHeight - Math.max(0, miniBot); on = r.height > 0 && r.top > vis - 60; }
+  if (box.hidden === on) box.hidden = !on;
+}
+let dnRaf = 0;
+const dnLater = () => { if (dnRaf) return; dnRaf = requestAnimationFrame(() => { dnRaf = 0; if (!miniOver()) dnUpdate(); }); };
+try { if (window.ResizeObserver) { const ro2 = new ResizeObserver(dnLater); ['#v-judge', '#result', '#recCard'].forEach(q => { const e = $(q); if (e) ro2.observe(e); }); } } catch {}
+window.addEventListener('resize', dnLater);
+window.addEventListener('tengel:fab', dnLater);
+$('#dnBtn').addEventListener('click', () => {
+  const card = $('#recCard'); if (!card) return;
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches, r = card.getBoundingClientRect();
+  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.max(0, miniTop) - 8), behavior: smooth ? 'smooth' : 'auto' });
+});
+// 動かした あとの 場所で 下の 白い 丸の「↓」を 見直す（第4.286版。前は 帯が 出て いる 間 ↑・↓ を 見直して いた：帯の 字の 矢印は なくした）
+window.addEventListener('scroll', () => { if (miniRaf) return; miniRaf = requestAnimationFrame(() => { miniRaf = 0; if (!miniOver()) dnUpdate(); }); }, { passive: true });
 $('#miniBtn').addEventListener('click', () => {
   const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches, r = $('#result').getBoundingClientRect();
   window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.max(0, miniTop) - 8), behavior: smooth ? 'smooth' : 'auto' });
@@ -2998,6 +3147,19 @@ function rlFocus(i, always) {
     window.scrollTo({ top: Math.max(0, window.scrollY + r.top - top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 }
+// 第4.286版（まさちゃん 2026/12/14 11:42「買い目追加の項目、タップしても演出がないから買い目追加されているか分かりにくい。タップしたら買い目追加されたことが分かる演出いれて！」）：
+//   券種の 行を 足したら ①押した ボタン（上の 欄）が ぽんっと はずむ ②足した 行が 光って すっと 出る（rlnew）③「＋馬単②の行を足したよ」と 知らせる
+//   ④足した 行が 画面に 見えて いなければ そこまで 動かす（rlFocus）。編集中の 行の 中の ボタンで 足した ときは、その 行は 閉じて 足した 行が 開く（ボタンは 新しい 行の 下へ 移る）
+function rlAdded(at, t, inLine, lab) {
+  const ln = document.querySelector(`#recCard .rline[data-i="${at}"]`);
+  if (ln) { ln.classList.remove('rlnew'); void ln.offsetWidth; ln.classList.add('rlnew'); setTimeout(() => ln.classList.remove('rlnew'), 1700); }
+  if (!inLine) {
+    const b = document.querySelector(`#recCard [data-k=radd] button[data-v="${t}"]`);
+    if (b) { b.classList.remove('rpop'); void b.offsetWidth; b.classList.add('rpop'); setTimeout(() => b.classList.remove('rpop'), 500); }
+  }
+  toast(`＋${lab || t}の行を足したよ`);
+  rlFocus(at, false);
+}
 // 編集を 完了して いない 行（点数の ある 行 だけ。0点の 行は 予約に 入らない）
 const rlTodo = (J, d) => d.lines.map((l, i) => (!l.fin && lineBets(J, l).length ? i : -1)).filter(i => i >= 0);
 const RL_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -3024,6 +3186,10 @@ function rsvPosHTML(J, l, side, lab) {
       + `<span class="rzn">${nos.length ? nos.map(no => { const on = sel.has(no); return `<button type="button" class="num ${wakuCls(no, J.maxNo)}${on ? '' : ' off'}" data-k="rpk" data-side="${side}" data-no="${no}" aria-pressed="${on}" aria-label="${esc(lab)}に${no}番を${on ? '入れない' : '入れる'}">${no}</button>`; }).join('') : '<span class="hidenote">該当なし</span>'}</span></div>`;
   }).join('') + '</div>';
 }
+// 第4.286版（まさちゃん 2026/12/14 11:42「買い目予約の画面にも買い目追加の項目配置して！」→「編集中の行の中にも置く」）：券種の 行を 足す ボタン。
+//   上の「買い目を追加」と 編集中の 行の 下（編集を完了の 下）に 同じ ものを 出す。行の 中は data-k="raddl"（上の data-k="radd" と 分ける：ためしの 場所の 指定が 1つに きまる）・
+//   押した ときの 動きは 同じ（#recCard の click）
+const raddBtns = (k = 'radd') => `<div class="toggles bettypes" data-k="${k}">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" data-v="${t}" class="${lk ? 'lock' : ''}"${lk ? ' data-locked="1"' : ''} aria-label="${t}の行を足す">＋${t}</button>`; }).join('')}</div>`;
 function rsvLineHTML(J, d, l, i, lab) {
   const pts = lineBets(J, l).length, open = d.open === i, n = +J.x.n || J.maxNo;
   const z = l.tpl != null ? J.set[l.tpl] : null, own = !!z && lineOwn(J, l), sides = lineSides(l.ty), pl = posLabels(l.ty, n);
@@ -3040,6 +3206,7 @@ function rsvLineHTML(J, d, l, i, lab) {
     // 第4.272版（まさちゃん 2026/12/07 03:01「買い目一つ一つに編集を完了、のボタンを配置して！完了した後も編集はできるようにね！(時間内であれば)」）：行の 下に「編集を完了」（0点の ときは 押せない）
     const k0 = pts ? -1 : sides.findIndex(s => !l[s].length);
     h += `<div class="rlf">${pts ? '' : `<p class="rlw">${esc(k0 >= 0 ? `${pl[k0]}を選んでね（今は0点）` : '組ができないよ（着ごとに違う馬を選んでね）')}</p>`}<button type="button" class="btn primary rldone" data-k="rldone"${pts ? '' : ' disabled'}>${RL_CHK}編集を完了</button></div>`;
+    h += `<div class="radd rladd"><span class="lab">続けて券種の行を足す</span>${raddBtns('raddl')}</div>`;   // 第4.286版：編集中の 行の 中にも 券種の 行を 足す ボタン
   }
   return h + '</div>';
 }
@@ -3085,7 +3252,7 @@ function renderRsvCard(J, force) {
   if (rs && rs.state === 'given' && !st.rsvEdit) { card.innerHTML = H_SEE + `<div class="rsvst"><span class="stc skip">諦めたレース</span><span>このレースは「諦めたレース」に入っているよ</span></div><div class="row"><button class="btn primary" type="button" data-rsv="redo">やっぱり予約する</button></div>`; return; }
   if (!J.horses.length) { card.innerHTML = h + `<div class="banner warn">買い目を作るには馬番が必要だよ。単勝・複勝のオッズの一覧（馬番ごと）を入れてね。</div><div class="row" style="margin-top:10px"><button class="btn ghost" type="button" data-rsv="give">このレースを諦める</button></div>`; return; }
   const built = rsvBuild(J, d), total = Reserve().count(built.bets), labs = lineLabels(d.lines);
-  h += `<div class="radd"><span class="lab">券種の行を足す（🔒はPカスタムで解放）</span><div class="toggles bettypes" data-k="radd">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" data-v="${t}" class="${lk ? 'lock' : ''}"${lk ? ' data-locked="1"' : ''} aria-label="${t}の行を足す">＋${t}</button>`; }).join('')}</div>`
+  h += `<div class="radd"><span class="lab">券種の行を足す（🔒はPカスタムで解放）</span>${raddBtns()}`
     + `<div class="row rtools"><button class="btn omakase" type="button" id="omakaseBtn" data-k="romk" aria-label="テンゲルにお任せ（推奨ゾーンの中からランダムに選ぶ）">🎲 テンゲルにお任せ</button></div></div>`;
   h += d.lines.length ? `<div class="rlines">${d.lines.map((l, i) => rsvLineHTML(J, d, l, i, labs[i])).join('')}</div>`
     : `<p class="rempty">＋で券種の行を足してね。足した行は、推奨（${esc(J.set.map((z, i) => `第${i + 1} ${z.label}`).join('・'))}）の順に、推奨ゾーンの馬が全部選ばれた形で出るよ。</p>`;
@@ -3105,14 +3272,15 @@ $('#recCard').addEventListener('click', e => {
   const sum = e.target.closest('details[data-k=betsee] summary'); if (sum) { setTimeout(() => { st.rsvOpen = sum.parentElement.open; }, 0); return; }
   const J = currentJudge(); if (!J.ok) return;
   const d = rsvDraftOf(J), redraw = () => { saveRl(); renderRsvCard(J, true); };
-  const ab = e.target.closest('[data-k=radd] button');
+  const ab = e.target.closest('[data-k=radd] button, [data-k=raddl] button');
   if (ab) {
     const t = ab.dataset.v;
     if (ab.dataset.locked) { toast(`${t}は、設定タブの「Pカスタム」で解放すると選べるよ（1つ500P）`, 3600); return; }
     if (d.lines.length >= RSV_MAX) { toast(`行は${RSV_MAX}個までだよ`); return; }
     // 券種ごとに まとめて 並べる（券種の 順：単勝 … 3連単。同じ 券種の 中は 足した 順）
     const ti = BET_TYPES.indexOf(t); let at = d.lines.findIndex(x => BET_TYPES.indexOf(x.ty) > ti); if (at < 0) at = d.lines.length;
-    d.lines.splice(at, 0, newLine(J, t, d.lines)); d.open = at; redraw(); return;
+    const inLine = !!ab.closest('.rline');
+    d.lines.splice(at, 0, newLine(J, t, d.lines)); d.open = at; redraw(); rlAdded(at, t, inLine, lineLabels(d.lines)[at]); return;
   }
   if (e.target.closest('[data-k=romk]')) { omakase(J); return; }
   const row = e.target.closest('.rline'), li = row ? +row.dataset.i : -1, l = li >= 0 ? d.lines[li] : null;
@@ -3248,6 +3416,7 @@ function openRsvList() {
   const ov = document.createElement('div'); ov.id = 'rsvOv'; ov.className = 'tgov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '予約済み・結果待ちのレース');
   ov.innerHTML = `<div class="msh"><h2>${RSV_ICON}予約済み・結果待ち</h2><span class="msn"></span><button class="btn" type="button" data-rv="close">とじる</button></div><div class="msb" id="rsvOvB"></div>`;
   ov.addEventListener('click', e => {
+    const dt = e.target.closest('[data-w5det]'); if (dt) { w5Detail(dt); return; }      // 第4.286版：WIN5の ①〜⑤の レースの 詳細（この 画面の 上に 出す）
     const a = e.target.closest('[data-rv]'); if (!a) return;
     if (a.dataset.rv === 'close') { closeRsvList(); return; }
     if (a.dataset.rv === 'w5result') { closeRsvList(); w5OpenResult(a.dataset.id); return; }      // 第4.251版
@@ -3301,7 +3470,7 @@ function paintRsvList() {
   // 第4.251版：WIN5の 予約（5レースと 買う 馬・発走の 15分後に お知らせ）。第4.252版：お知らせは 予約の 欄で 選んだ 時刻（お知らせしない も）
   w5s.forEach(b => {
     const start = (b.rsv && b.rsv.start) || '', fa = w5FireAt(b), off = w5NtfNorm(b.rsv && b.rsv.ntf).off, ntxt = off ? '（お知らせなし）' : fa ? `（お知らせ ${w5AtTxt(fa, b.date)}）` : '';
-    const legs = (b.races || []).map((r, i) => `<div class="rvleg"><span class="rvl">${W5MARK[i]}　${esc(r.label || w5Label(r.form))}</span><span class="rvz"><span class="rvs"><span class="rvsl">1着</span>${(r.picks || []).map(no => `<span class="num ${wakuCls(no, +((r.form || {}).n) || 0)}">${esc(no)}</span>`).join('')}</span></span></div>`).join('');
+    const legs = (b.races || []).map((r, i) => `<div class="rvleg"><button type="button" class="rvl w5rvl" data-w5det="${i}" aria-label="${W5MARK[i]}のレースの詳細">${W5MARK[i]}　${esc(r.label || w5Label(r.form))}</button><span class="rvz"><span class="rvs"><span class="rvsl">1着</span>${(r.picks || []).map(no => `<span class="num ${wakuCls(no, +((r.form || {}).n) || 0)}">${esc(no)}</span>`).join('')}</span></span></div>`).join('');
     h += `<div class="card rvcard" data-w5id="${esc(b.id)}"><div class="rvh"><span class="lb w5k">5連</span><b>${esc(dlabel(b.date))} WIN5</b></div>`
       + `<div class="rvm">${start ? `最後の発走 ${esc(start)}${esc(ntxt)}` : `発走時刻なし${esc(ntxt)}`}</div>`
       + `<div class="rvlegs">${legs}</div><div class="rvt"><b>WIN5 ${esc(b.points ?? '?')}点</b>　${yen(toNum(b.stake) ?? (b.points || 0) * 100)}円</div>`

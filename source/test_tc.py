@@ -238,7 +238,7 @@ try:
             cb: c.bottom, tab: document.querySelector('.tabbar').getBoundingClientRect().top, pb: document.querySelector('main').style.paddingBottom }; }"""
         pg.evaluate("() => { document.getElementById('minibar').hidden = true; }"); pg.wait_for_timeout(500)
         m0 = pg.evaluate(MB)
-        pg.evaluate("() => { const m = document.getElementById('minibar'); if (!document.getElementById('miniBtn').innerHTML) document.getElementById('miniBtn').innerHTML = '<span class=\"lb LB\">B</span><span class=\"mz\">8R 第1 中穴→人気・第2 人気→大穴</span><span class=\"go\">判定へ↓</span>'; m.hidden = false; }"); pg.wait_for_timeout(500)
+        pg.evaluate("() => { const m = document.getElementById('minibar'); if (!document.getElementById('miniBtn').innerHTML) document.getElementById('miniBtn').innerHTML = '<span class=\"lb LB\">B</span><span class=\"mz\">8R 第1 中穴→人気・第2 人気→大穴</span><span class=\"go\">判定へ</span>'; m.hidden = false; }"); pg.wait_for_timeout(500)
         m1 = pg.evaluate(MB)
         pg.evaluate("() => { document.getElementById('minibar').hidden = true; }"); pg.wait_for_timeout(500)
         m2 = pg.evaluate(MB)
@@ -425,11 +425,13 @@ try:
         p0 = pg.evaluate(PU); G = pg.evaluate("() => TCCare.PUSHG"); mx = pg.evaluate("() => [TCCare.RULE.stockMax, TCApp._t.ODDS.tokenMax]")
         # 第4.173版：PUSH の 左下（撫でるの ボタンの あった 所）には お世話チャレンジの 入口が 出る（台の 絵が ある とき）→ かくれた ことは PUSH と 入口の 間で 見る
         #   第4.243版：入口の 横（318,1490）に「！」（遊び方：tc_care.js の PUSHG.dpq）→ 見る 所・押す 所は その 下（330,1600）
-        px = pg.evaluate(OVPX, [[G['x'], G['y'] - 40], [330, 1600], [G['m1'][0] - 100, G['m1'][1] - 20], [G['mn'][0] - 100, G['mn'][1] - 20]])
+        #   第4.286版：（330,1600）には 第4.284版から 射的抽選の 札（タップで ウルトラパックの案内）が 重なる → かくれた ことは「呼ぶ」の ボタンの 所（738,1530：5つ ならびの 呼ぶ〈725,1494・半径 70〉の 中・
+        #     PUSH の 右〈706〉と「まとめて使う」の 左〈759〉の 間）で 見る（ボタンが 戻った 後に そこが 見える ことも 下で 見る）
+        px = pg.evaluate(OVPX, [[G['x'], G['y'] - 40], [738, 1530], [G['m1'][0] - 100, G['m1'][1] - 20], [G['mn'][0] - 100, G['mn'][1] - 20]])
         check(okp and p0['live'] and p0['stock'] == stock0 and p0['total'] == 0 and p0['cares'] == 0 and p0['rs'] == 0 and p0['push'] and p0['spush'] and not p0['bulk'] and p0['pop'] == [] and mx == [25, 25],
               f'ご飯が 終わると PUSHが出る：トークンは まだ 使っていない（{stock0}個 のまま）・お世話の 数も まだ・「PUSHが出ている」を 保存・トークンの 上限は 25（{mx}）')
         check(px[0][0] > 170 and px[0][1] < 100 and px[0][3] > 240 and px[1][3] == 0 and px[2][0] > 215 and 150 < px[2][1] < 215 and px[2][2] < 130 and min(px[3][:3]) > 215 and 420 < G['y'] * 614 / 1657 and G['y'] + G['w'] * G['ar'] / 2 < 1657,
-              f'画面の 下に 赤い PUSH（色 {px[0]}）・お世話の 4つの ボタンは 隠れる（ご飯の 所は すきとおる {px[1]}）・スイッチは「1個使う」が 金色（{px[2][:3]}）・「まとめて使う」は 白（{px[3][:3]}）')
+              f'画面の 下に 赤い PUSH（色 {px[0]}）・お世話の ボタンは 隠れる（呼ぶの 所は すきとおる {px[1]}）・スイッチは「1個使う」が 金色（{px[2][:3]}）・「まとめて使う」は 白（{px[3][:3]}）')
         pg.evaluate("() => TCCare.press(TCCare.S.lastT, 'pet')"); stage_click(pg, 330, 1600); pg.wait_for_timeout(300); pb = pg.evaluate(PU)
         check(pb['mode'] is None and pb['phase'] == 'idle' and '先にPUSHを押してね' in pb['tags'] and pb['live'] and pb['stock'] == stock0, f'PUSHが出ている間は 他の お世話は 始まらない（{pb["tags"][-1:]}）')
         stage_click(pg, *G['mn']); pg.wait_for_timeout(400); s1 = pg.evaluate(PU); px1 = pg.evaluate(OVPX, [[G['mn'][0] - 100, G['mn'][1] - 20]])
@@ -439,8 +441,8 @@ try:
         pg.evaluate(SES); d = press(pg); pg.wait_for_timeout(150); p1 = pg.evaluate(PU); se1 = pg.evaluate(SES)
         check(d == 1 and p1['stock'] == stock0 - 1 and p1['saved'] == stock0 - 1 and p1['total'] == 1 and p1['cares'] == 1 and p1['pop'] == [] and p1['wal'] == p0['wal'] and 'token' in se1 and 'pfo' in se1 and not any(x in se1 for x in ('piron', 'dedeen', 'kyuin')),
               f'PUSH に 指を 置いた 瞬間：トークン −1（{stock0} → {p1["stock"]}・すぐ 保存）・お世話1回に 数える・ハズレは 音 だけ（プフォ：{se1}）・札は 出ない')
-        pg.wait_for_timeout(1000); p2 = pg.evaluate(PU); px2 = pg.evaluate(OVPX, [[128, 1494]])
-        check(not p2['live'] and not p2['push'] and not p2['spush'] and px2[0][3] > 240, f'「1個使う」：1回 押したら PUSHは消える（保存も）・お世話の ボタンが戻る（{px2[0]}）')
+        pg.wait_for_timeout(1000); p2 = pg.evaluate(PU); px2 = pg.evaluate(OVPX, [[128, 1494], [738, 1530]])
+        check(not p2['live'] and not p2['push'] and not p2['spush'] and px2[0][3] > 240 and px2[1][3] > 240, f'「1個使う」：1回 押したら PUSHは消える（保存も）・お世話の ボタンが戻る（{px2[0]}・呼ぶ {px2[1]}）')
         tot = pg.evaluate("() => [TCCare.S.stock, TCApp.state.total, TCApp.state.cares]")
         check(tot[0] == stock0 - 1 and tot[1] >= 1, f'お世話トークンを 1つ 使って、お世話の 合計が 増えた {stock0} → {tot}')
         rsn = pg.evaluate("() => Object.assign({}, TCApp.state.rs)")
@@ -601,7 +603,7 @@ try:
           const key = z => z.k === 'pt' ? z.v + 'P GET' : z.k === 'tk' ? 'チケット' : z.k === 'ct' ? 'バトルコイン増幅チケット' : z.k === 'zn' ? 'ポイント特化ゾーン（最大25,000P）' : z.k === 'gk' ? '激馬熱馬（40,000P）' : (z.v || T.RT[z.tier]).join('Pか') + 'P';
           const want = tab => tab.map(([p, z]) => ({ d: Math.round(1 / p), key: key(z) }));
           return { care: rows('care'), mab: rows('maboroshi'), kami: rows('kamisama'), wCare: want(T.PRIZES), wMab: want(T.PRIZES_VISIT.maboroshi), wKami: want(T.PRIZES_VISIT.kamisama), odds: T.ODDS, text: e.textContent,
-            fit: [...e.querySelectorAll('td:first-child')].every(td => td.scrollWidth <= td.clientWidth + 1 && td.getBoundingClientRect().height < 46) }; }""")
+            fit: [...e.querySelectorAll('td:first-child')].every(td => { const r = document.createRange(); r.selectNodeContents(td); return td.scrollWidth <= td.clientWidth + 1 && r.getBoundingClientRect().height < 36; }) }; }""")      # 第4.286版：左の 欄の 中身（％と 分数の 2行：27px）で 見る。前は 欄の 高さ（右の 字が 2行＝第4.280版の「コイン増幅チケット」で 行が 高く なった）
         def pc(d, n=1):                       # tc_guide.js の pc と 同じ きまり（まるめは JS の toFixed と 同じ：ちょうど まん中は 大きい 方＝3.125 → 3.13）
             from decimal import Decimal, ROUND_HALF_UP
             x = n / d * 100; f = 1 if x >= 10 else 2 if x >= 0.1 else 3 if x >= 0.001 else 5      # 第4.175版：とても 小さい 数（激馬熱馬 1/299999）は 5けた
@@ -1388,7 +1390,8 @@ try:
         check(pg.evaluate("() => !document.querySelector('#tcOv.on') && TCInfo.tickets() === 1 && TCInfo.total() >= 1"), '戻る → チケット 1枚・お世話の 合計')
         # 第4.140版：チケットは 先に 1枚 使ってから 解放（解放できなければ もどす）。カギの テーマを 1枚で 解放 → チケット 0・ポイントは へらない
         pg.evaluate("() => document.querySelector('.tabbar button[data-tab=set]').click()"); pg.wait_for_timeout(500)
-        lk = pg.evaluate("() => { const t = TengelKisekae.list().find(x => x.price && !x.pack && !TengelKisekae.usable(x.id)); return t ? { id: t.id, price: t.price } : null; }")
+        # 第4.286版：ウルトラパックの 壁紙（第4.280版：一覧の 一番上）は パックを 買って いないと チケットの ボタンが 出ない（購入の 案内）→ ポイントの 壁紙で ためす
+        lk = pg.evaluate("() => { const t = TengelKisekae.list().find(x => x.price && !x.pack && !x.ultra && !TengelKisekae.usable(x.id)); return t ? { id: t.id, price: t.price } : null; }")
         tw0 = pg.evaluate("TengelWallet.total()")
         pg.evaluate("(id) => document.querySelector(`#setKisekae .kst[data-ks=\"${id}\"]`).click()", lk['id']); pg.wait_for_timeout(500)
         tb = pg.locator('#setKisekae [data-ksact=ticket]')

@@ -80,7 +80,8 @@ def comps(P, rad):
 print('■ ② fig3（② フローラルゴールド）の わく')
 for tag, d in (('軽い 版', LITE), ('もとの 画質', FULL)):
     m3, P3, UV3, N3, I3 = load(d, 3)
-    check(m3['v'] == 162502 and m3['i'] == 449193 and N3 is not None and m3['board'] == {'c': [0.0011, 1.2071, -0.1695], 'w': 1.3, 'h': 0.87},
+    check(m3['v'] == 163196 and m3['i'] == 449193 and N3 is not None and m3['board'] ==      # 第4.286版：頂点 162502 → 163196（うらの 板：test_v286）
+          {'c': [0.0011, 1.2071, -0.1695], 'w': 1.3, 'h': 0.87},
           f"{tag}：fg3 の 頂点 {m3['v']}・三角 {m3['i'] // 3}（前は 147850：もとの わくの 皮 4191 を消して 新しい わく 6072）・ボードの 板は 前と 同じ 場所")
     bd = m3['board']; F3.BD.update(cxb=bd['c'][0], cyb=bd['c'][1], czb=bd['c'][2], hw=bd['w'] / 2, hh=bd['h'] / 2)
     F3.BD['AX'], F3.BD['AY'] = F3.BD['hw'] + F3.UIN - F3.RP, F3.BD['hh'] + F3.UIN - F3.RP
@@ -126,7 +127,7 @@ print('■ ③ fig1（① ロイヤルポニー）の 茶色い 子の 右目')
 HEAD = np.array([-0.80, 0.93, 0.10])
 for tag, d in (('軽い 版', LITE), ('もとの 画質', FULL)):
     m1, P1, UV1, N1, I1 = load(d, 1)
-    check(m1['i'] == 240000 and N1 is not None, f"{tag}：fg1 の 形は 前と 同じ（三角 {m1['i'] // 3}・頂点の 法線 あり）")
+    check(m1['i'] == 249120 and N1 is not None, f"{tag}：fg1 の 形（三角 {m1['i'] // 3}：第4.286版で うらの ビス 4こ × 760 を 足した・頂点の 法線 あり）")
     c1 = img(d, 'fg1_c.webp'); S = c1.shape[0]
     pos, cov = texpos(P1, UV1, I1, S)
     msk = cov & (np.linalg.norm(pos - HEAD, axis=2) < 0.24)

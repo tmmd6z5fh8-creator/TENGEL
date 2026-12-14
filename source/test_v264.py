@@ -107,7 +107,8 @@ def texpos(P, UV, I, S):
 
 print('■ ② fig3（② フローラルゴールド：アプリに 入る 軽い 版）')
 m3, P3, UV3, N3, I3 = load(LITE, 3)
-check(m3['v'] == 162502 and m3['i'] == 449193 and N3 is not None, f"fg3：頂点 {m3['v']}・三角 {m3['i'] // 3}（第4.264版は 第4.263版と同じ 147850：わくの 頂点を 形に のせた だけ → 第4.265版で わくを 新しい 形に 入れかえ）・頂点の 法線 あり")
+check(m3['v'] == 163196 and m3['i'] == 449193 and N3 is not None,      # 第4.286版：うらの 板 だけの 頂点を 足した（162502 → 163196：test_v286）
+      f"fg3：頂点 {m3['v']}・三角 {m3['i'] // 3}（第4.264版は 第4.263版と同じ 147850：わくの 頂点を 形に のせた だけ → 第4.265版で わくを 新しい 形に 入れかえ）・頂点の 法線 あり")
 # わく：金の 頂点（金属／あらさ の 青）で、ボードの まわり・形の 近く・外を 向く もの → 形からの ずれ
 bd = m3['board']; F3.BD.update(cxb=bd['c'][0], cyb=bd['c'][1], czb=bd['c'][2], hw=bd['w'] / 2, hh=bd['h'] / 2)
 F3.BD['AX'], F3.BD['AY'] = F3.BD['hw'] + F3.UIN - F3.RP, F3.BD['hh'] + F3.UIN - F3.RP
@@ -150,8 +151,9 @@ check(frm.sum() > 1000 and lf.std() < 0.03, f'ボードの わくの 金の 色�
 print('■ ③ fig1（① ロイヤルポニー）')
 m1, P1, UV1, N1, I1 = load(LITE, 1)
 mF, _, _, _, _ = load(FULL, 1)
-check(list(m1['layout']) == ['pos', 'uv', 'nrm', 'idx'] and m1['v'] == mF['v'] and m1['i'] == 240000 and N1 is not None,
-      f"fg1.json：pos・uv・nrm・idx（頂点 {m1['v']}・三角 {m1['i'] // 3}：形は 前と 同じ・頂点の 法線を 足した）")
+#   第4.286版：うらの ビス（まるい 頭 4こ × 760 三角）・うらの 板と 前の わく だけの 頂点を 足した（三角 80000 → 83040：kisekae/fig/fig_back.py・test_v286）
+check(list(m1['layout']) == ['pos', 'uv', 'nrm', 'idx'] and m1['v'] == mF['v'] and m1['i'] == 249120 and N1 is not None,
+      f"fg1.json：pos・uv・nrm・idx（頂点 {m1['v']}・三角 {m1['i'] // 3}：第4.264版の 80000 ＋ 第4.286版の うらの ビス 4こ × 760・頂点の 法線あり）")
 ln = np.linalg.norm(N1, axis=1); a, b, c = P1[I1[:, 0]], P1[I1[:, 1]], P1[I1[:, 2]]
 fn = np.cross(b - a, c - a); ar = np.linalg.norm(fn, axis=1); ok = ar > 1e-10; fn = fn[ok] / ar[ok, None]
 vn = N1[I1[ok]].mean(1); vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-9); dt = (fn * vn).sum(1); w = ar[ok]
@@ -162,6 +164,8 @@ c1 = img(FULL, 'fg1_c.webp'); L1 = c1 @ LW; mx = c1.max(2); mn = c1.min(2); sa =
 mr1 = img(LITE, 'fg1_m.webp'); S1 = mr1.shape[0]
 pos1s = pos1[::2, ::2]; cov1s = cov1[::2, ::2]
 r0 = (mr1[..., 0] < 0.5) & cov1s
+for x_, y_, s_ in m1.get('p286', {}).values():          # 第4.286版：うらの 板・ビス・前の わくの 四角（頂点の 法線で 光らせる：test_v286）は のぞく
+    kk = S1 / 2048; r0[int(y_ * kk):int(np.ceil((y_ + s_) * kk)), int(x_ * kk):int(np.ceil((x_ + s_) * kk))] = False
 HB, HW = np.array([-0.80, 0.93, 0.10]), np.array([0.82, 0.93, 0.10])
 inW = (pos1s[..., 0] > 0.5); inB = np.linalg.norm(pos1s - HB, axis=2) < 0.215
 out_ = int((r0 & ~(inW | inB)).sum())          # 島の ふちの 点（2×2 の 中に ほかの 島の 点）は 少し ある

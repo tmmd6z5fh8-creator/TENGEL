@@ -180,7 +180,7 @@ try:
               f'解放 前の 鍵は 丸の 右上の かどに 乗る（丸の 右はしと の ずれ {lk and lk["right"]}・上はしと の ずれ {lk and lk["top"]}・大きさ {lk and lk["fs"]}px＝丸の 25%）')
         print('■ 判定の 帯・お知らせ・買い目の 保存の 帯は 列の 上（④）')
         ok4 = q['mini'] is not None and abs(q['mini'][3] - (q['col'][1] - 6)) <= 1 and q['miniOver'] == 0 and all(m[1] >= q['mini'][3] - 0.5 for m in q['marks'])
-        check(ok4, f'判定の 帯（判定へ↓）は 列の すぐ 上（帯の 下 {q["mini"] and q["mini"][3]}・列の 上 {q["col"][1]}・--fabt {q["fabt"]}）・字は 全部 見える（はみ出し {q["miniOver"]}）・丸の 右上の 札にも かからない')
+        check(ok4, f'判定の 帯（判定へ）は 列の すぐ 上（帯の 下 {q["mini"] and q["mini"][3]}・列の 上 {q["col"][1]}・--fabt {q["fabt"]}）・字は 全部 見える（はみ出し {q["miniOver"]}）・丸の 右上の 札にも かからない')
         want_pb = q['vh'] - q['col'][1] + 6 + 2 + 40 + 6
         check(abs(q['pb'] - want_pb) <= 1.5, f'main の下の 余白 {q["pb"]}px ＝ 列の 上から 下まで ＋ 判定の 帯（{round(want_pb, 1)}）')
         pg.evaluate("() => window.scrollTo(0, 1e7)"); pg.wait_for_timeout(700)

@@ -791,6 +791,37 @@
     }
   }
   // 結果ボードカスタム（第4.91版・bcx.js）：ボード（.hb）が ある 画面に なったら 飾りを つける（ボードが 出おわってから 動く）
+  // 第4.286版（まさちゃん 2026/12/14 11:43「最大ボードや画面上に問題なく収まる件数で、何件まで買い目予約できる？」→「ボードを自動で小さくする」）：
+  //   結果ボード（.hb）の 下の はしが「閉じる」の 上（すき間 FIT_GAP）を こえる ときは ボードごと 小さく する（上の はしは そのまま・下を 上げる）。
+  //   どの 壁紙でも 券種 9つ（行は 券種ごと・いちばん 多い 9行）まで「閉じる」に かからない。前は 9行で ほとんどの 壁紙が 閉じるに かかって いた（月影の星海は 舞台から はみ出した）。
+  //   .hb は 出る 動き（riseUp・bslam など：transform）を 持つ ので、ちぢめるのは 別の 決まり（scale・translate）：まん中から ちぢめた ぶん 上へ もどす ＝ 上の はしは 動かない。
+  //   字の 読みこみ・絵の ボードを もどした（bcx の undo）など あとから 高さが かわっても 見直す（ResizeObserver：ちぢめても 高さは かわらない ので くり返さない）。
+  //   絵の ボード（bcpic：まさちゃんの 絵の 板に はめる 形）と 思い出のレース（.mem：中で 動かせる）は ちぢめない
+  const FIT_GAP = 8, FIT_MIN = 0.4, CLOSE_Y = 734;
+  function offY(e, root) { let y = 0; while (e && e !== root) { y += e.offsetTop || 0; e = e.offsetParent; } return y; }
+  function boardFit() {
+    if (!cur || !cur.stage) return;
+    const hb = cur.stage.querySelector('.hb'), rb = hb && hb.querySelector('.rb');
+    if (!hb || !rb) return;
+    hb.style.removeProperty('scale'); hb.style.removeProperty('translate'); delete hb.dataset.fit;
+    if (hb.classList.contains('bcpic') || cur.stage.querySelector('.mem')) return;
+    const cl = cur.stage.querySelector('[data-fx=close]');
+    const top = offY(hb, cur.stage), bot = offY(rb, hb) + rb.offsetHeight, lim = (cl ? offY(cl, cur.stage) : CLOSE_Y) - FIT_GAP - top;
+    if (!(rb.offsetHeight > 0) || !(lim > 0) || bot <= lim) return;
+    const s = Math.max(FIT_MIN, Math.floor(lim / bot * 1000) / 1000);
+    const oy = parseFloat(String(getComputedStyle(hb).transformOrigin || '').split(' ')[1]);
+    hb.style.setProperty('scale', String(s));
+    hb.style.setProperty('translate', '0 ' + (-(1 - s) * (isFinite(oy) ? oy : hb.offsetHeight / 2)).toFixed(2) + 'px');
+    hb.dataset.fit = String(s);
+  }
+  function fitWatch() {
+    if (!cur) return;
+    const hb = cur.stage.querySelector('.hb');
+    try { if (cur.fitRO) cur.fitRO.disconnect(); } catch (e) { /* なし */ }
+    cur.fitRO = null;
+    if (!hb || !window.ResizeObserver) return;
+    try { const ro = new ResizeObserver(() => boardFit()); ro.observe(hb); const rb = hb.querySelector('.rb'); if (rb) ro.observe(rb); cur.fitRO = ro; } catch (e) { cur.fitRO = null; }
+  }
   function boardCustom() {
     if (!cur) return;
     try { if (window.TengelBoard && window.TengelBoard.decorate) window.TengelBoard.decorate(cur.stage, { kind: cur.kind, quiet: cur.quiet, calm: calm(), spec: cur.spec, item: cur.bcItem || '', streak: cur.bcStreak }); } catch (e) { /* 飾りなしで 出す */ }
@@ -816,6 +847,8 @@
     if (cur.art && !cur.quiet) artOn(cur.stage.querySelector('.pressed'), cur.art, true);   // 第4.148版：押された PUSH も 同じ 絵（へこむ 動きは 今までの まま）
     cur.phase = 'reveal'; cur.ov.classList.add('rv');
     boardCustom();
+    boardFit(); fitWatch();                                                                 // 第4.286版：閉じるに かからない 大きさに
+    try { if (document.fonts && document.fonts.ready) { const c0 = cur; document.fonts.ready.then(() => { if (cur === c0) boardFit(); }); } } catch (e) { /* なし */ }
     if (start && !cur.quiet && k !== 'miss') {
       if (k === 'sgd') sgdGo();                                                             // 控えめ（プチュン なし）：すぐ さいごの 1まい
       else if (k === 'sd') { if (!calm()) sfx('sdp'); sdGo(); }                           // 第4.71版：押した 瞬間に プチュンの 音 → 動画（音は 動画が 動きだした 時から 重ねる）
@@ -829,6 +862,7 @@
     if (!cur) return;
     const c = cur; cur = null;
     c.timers.forEach(clearTimeout); (c.pkT || []).forEach(clearTimeout);   // 第4.250版：プチュンの 時計も
+    try { if (c.fitRO) c.fitRO.disconnect(); } catch (e) { /* なし */ }   // 第4.286版：ボードの 大きさの 見張りも やめる
     park(c.v);
     window.removeEventListener('resize', fit);
     if (c.ov.parentNode) c.ov.parentNode.removeChild(c.ov);

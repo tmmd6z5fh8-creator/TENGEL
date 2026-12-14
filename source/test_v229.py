@@ -3,10 +3,10 @@
 #     22:27「1番下までスクロールして、更に下にスクロールするとなんか重くなる！ 判定は下には無いのに、判定へ↓が表示されてる！」
 #     前は 判定（#result）が 画面に 少しでも 入って いれば「見えて いる」と 数えて いた（上に くっつく 帯 header.top の 下に かくれた 所も）。
 #     締切済みの カード（短い）の とき、いちばん 下で 判定の 下の はしが 上の 帯の 下に のこり、さらに 下へ 引っぱる（はね返り）たびに 帯が 出る → もどると 消える を くり返した（字は いつも ↓）
-#     ① 上の 帯の 下に かくれた 判定は「見えて いない」→ 帯は 出た まま・字は「判定へ↑」
+#     ① 上の 帯の 下に かくれた 判定は「見えて いない」→ 帯は 出た まま・字は「判定へ↑」（第4.286版から 矢印なしの「判定へ」）
 #     ② 引っぱって（ページを 少し 上へ ずらして）もどしても 帯は 出たり 消えたり しない・同じ 値も 書かない（右の 丸い ボタンの 列が 測り直さない）
 #     ③ はね返りの とちゅう（scrollY が いちばん 下より 先）は 数え直さない → 止まって から 見直す
-#     ④ ページの 上（入力）では「判定へ↓」・判定が 見えて いる ときは 出ない・帯を 押すと 判定の 上の はしが 上の 帯の すぐ 下（8px）
+#     ④ ページの 上（入力）では「判定へ↓」（第4.286版から「判定へ」）・判定が 見えて いる ときは 出ない・帯を 押すと 判定の 上の はしが 上の 帯の すぐ 下（8px）
 #   ■ TENGERカードバトルの 3 の 効果（22:19「テンゲルカードバトルの3の効果は、相手の見えてるカードに対しても使用できるようにして！」）
 #     ⑤ 相手の 手札が ぜんぶ 見えて いても 使える・選ぶ 窓で 見えて いる カードも 押せる（暗く しない・光る）・選んだ カードが 来る
 #     ⑥ 見えて いる トークン（友達バトルの 決戦宝石）は 押せない（暗い・「トークンは 選べないよ」）
@@ -125,12 +125,12 @@ try:
         check(any('締切済み' in c for c in st0['chips']) and '締切済み' in st0['card'], f'（締切済みのレース：6R・10月1日 発走 09:00・いまは 12:00 → 下の カードは「締切済み」）')
         # ① 判定の 下の はしが 上の 帯の 下（画面の 上から 40px）
         room(pg, True); put_result_bottom(pg, 40); a = pg.evaluate(BAR)
-        check(a['rb'] < a['hb'] and a['rb'] > 0 and a['on'] and a['go'] == '判定へ↑',
-              f'①判定の下の はしが 上の帯の 下に かくれている（{round(a["rb"])}px ＜ 帯の 下 {round(a["hb"])}px）→ 見えて いないので 帯が 出る・字は「判定へ↑」（{a["go"]}）')
+        check(a['rb'] < a['hb'] and a['rb'] > 0 and a['on'] and a['go'] == '判定へ',
+              f'①判定の下の はしが 上の帯の 下に かくれている（{round(a["rb"])}px ＜ 帯の 下 {round(a["hb"])}px）→ 見えて いないので 帯が 出る・字は「判定へ」（第4.286版：矢印なし）（{a["go"]}）')
         shot(pg, 'v229_bar_up')
         # ② 引っぱって もどす
         mid, aft, n, w = pull(pg, 80)
-        check(mid['on'] and aft['on'] and mid['go'] == aft['go'] == '判定へ↑' and n == 0 and w == 0, f'②さらに 80px 引っぱって もどしても 帯は 出た まま（かわった 回数 {n}・書いた 回数 {w}・字 {mid["go"]} → {aft["go"]}）')
+        check(mid['on'] and aft['on'] and mid['go'] == aft['go'] == '判定へ' and n == 0 and w == 0, f'②さらに 80px 引っぱって もどしても 帯は 出た まま（かわった 回数 {n}・書いた 回数 {w}・字 {mid["go"]} → {aft["go"]}）')
         # ③ はね返りの とちゅう（scrollY が いちばん 下より 先）は 数え直さない → 止まって から 見直す
         put_result_bottom(pg, 500); c = pg.evaluate(BAR)
         check(not c['on'], f'（判定が 見えている ＝ 帯は 出ない：判定の下の はし {round(c["rb"])}px）')
@@ -143,16 +143,16 @@ try:
               f'③はね返りの とちゅう（scrollY が いちばん 下より 60px 先）に 判定が 画面の 外へ 出ても 帯は 出さない → もどったら 見直す（判定は 見えている ＝ 出ない：かわった 回数 {n1}・{n2}）')
         # ④ ページの 上（入力）・判定が 見えて いる・帯を 押す
         pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(450); t = pg.evaluate(BAR)
-        check(t['on'] and t['go'] == '判定へ↓' and t['rt'] > t['tt'], f'④ページの 上（入力）：判定は 下（{round(t["rt"])}px）→ 帯は「判定へ↓」')
+        check(t['on'] and t['go'] == '判定へ' and t['rt'] > t['tt'], f'④ページの 上（入力）：判定は 下（{round(t["rt"])}px）→ 帯は「判定へ」（第4.286版：矢印なし）')
         shot(pg, 'v229_bar_down')
         pg.locator('#miniBtn').click(); pg.wait_for_timeout(600); k = pg.evaluate(BAR)
         check(not k['on'] and 4 <= k['rt'] - k['hb'] <= 12, f'④帯を 押す → 判定の 上の はしが 上の帯の すぐ 下（{round(k["rt"] - k["hb"], 1)}px）・帯は 消える')
         put_result_bottom(pg, 40); pg.locator('#miniBtn').click(); pg.wait_for_timeout(600); k2 = pg.evaluate(BAR)
-        check(not k2['on'] and 4 <= k2['rt'] - k2['hb'] <= 12, f'④「判定へ↑」を押す → 上へ もどって 判定の 上の はしが 上の帯の すぐ 下（{round(k2["rt"] - k2["hb"], 1)}px）')
-        # いちばん 下（本当の 下）：見えて いる 所が 16px より 少なければ「判定へ↑」・48px 以上なら 出ない
+        check(not k2['on'] and 4 <= k2['rt'] - k2['hb'] <= 12, f'④「判定へ」を押す → 上へ もどって 判定の 上の はしが 上の帯の すぐ 下（{round(k2["rt"] - k2["hb"], 1)}px）')
+        # いちばん 下（本当の 下）：見えて いる 所が 16px より 少なければ「判定へ」・48px 以上なら 出ない
         room(pg, False); pg.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)"); pg.wait_for_timeout(500); z = pg.evaluate(BAR)
         vis = max(0, min(z['rb'], z['tt']) - max(z['rt'], z['hb']))
-        check((vis < 16 and z['on'] and z['go'] == '判定へ↑') or (vis >= 48 and not z['on']) or (16 <= vis < 48),
+        check((vis < 16 and z['on'] and z['go'] == '判定へ') or (vis >= 48 and not z['on']) or (16 <= vis < 48),
               f'いちばん 下：判定の 見えている 所 {round(vis)}px → 帯 {"出る（" + z["go"] + "）" if z["on"] else "出ない"}')
         mid, aft, n, w = pull(pg, 80, over=True)
         check(n == 0 and w == 0 and mid['on'] == aft['on'] == z['on'], f'いちばん 下から さらに 80px 引っぱって（iPhoneの はね返り：scrollY が いちばん 下より 80px 先）もどす：帯は かわらない（かわった 回数 {n}・書いた 回数 {w}）')

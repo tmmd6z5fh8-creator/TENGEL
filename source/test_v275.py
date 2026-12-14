@@ -197,7 +197,8 @@ def img(d, f):
 
 print('■ ④ 形の データ（ios/fig_assets と アプリに 入る 軽い 版）')
 #   第4.274版：頂点 69920・87980・90869／三角 83040・103040・103040 → わくの 三角を 消して（4681・3224・3707）新しい わく（25400・32600・30200）を 足す
-EXP = {4: (79579, 311277, 2279640), 5: (103357, 397248, 2932636), 8: (102782, 388599, 2890564)}
+#   第4.286版：うらの 板の 三角に 板 だけの 頂点を 足した（頂点 → 80534・104104・103342／三角は 同じ：kisekae/fig/fig_back.py・test_v286）
+EXP = {4: (80534, 311277, 2292052), 5: (104104, 397248, 2942344), 8: (103342, 388599, 2897844)}
 BD = {4: {'c': [0.0008, 0.9542, -0.0816], 'w': 1.23, 'h': 0.74}, 5: {'c': [0.0105, 0.9664, -0.189], 'w': 1.27, 'h': 0.85}, 8: {'c': [-0.0001, 1.0254, 0.1067], 'w': 1.21, 'h': 0.85}}
 I274 = {4: 249120, 5: 309120, 8: 309120}
 FRM = {4: dict(dele=4681, t=25400, v=13800, cols=128, cr=10, blk=(1048, 1262)), 5: dict(dele=3224, t=32600, v=18400, cols=164, cr=20, blk=(652, 1100)),
@@ -245,7 +246,7 @@ for n in (4, 5, 8):
     fv = np.unique(I[sel].ravel())
     blk = col[y0:y0 + 48, x0:x0 + 48].reshape(-1, 3).astype(int); mb = mr[y0 * Sm // S2:(y0 + 48) * Sm // S2, x0 * Sm // S2:(x0 + 48) * Sm // S2].reshape(-1, 3).astype(int)
     if n != 8:
-        cok = np.ptp(blk, 0).max() <= 3 and len(np.unique(mb, axis=0)) == 1 and mb[0, 0] == 0; ctxt = f'色 ひとつ {tuple(int(x) for x in blk[0])}・つや ひとつ {tuple(int(x) for x in mb[0][1:])}'
+        cok = np.ptp(blk, 0).max() <= 6 and len(np.unique(mb, axis=0)) == 1 and mb[0, 0] == 0; ctxt = f'色 ひとつ {tuple(int(x) for x in blk[0])}・つや ひとつ {tuple(int(x) for x in mb[0][1:])}'      # 第4.286版：色の ゆれは 6 まで（WebP〈劣化あり〉の ゆれ：④ は 第4.285版でも 4）
     else:
         row = col[by, x0:x0 + 48].astype(int); cok = row[2][2] > row[2][0] and row[-3][0] > row[-3][2] + 60 and (mb[:, 0] == 0).all(); ctxt = f'左 {tuple(int(x) for x in row[2])} → 右 {tuple(int(x) for x in row[-3])}（紫 → 金）'
     check(int(sel.sum()) == F['t'] and len(fv) == F['v'] and cok,

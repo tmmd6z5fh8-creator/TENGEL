@@ -81,11 +81,12 @@
       BOFF = [C.bfly.glow[0] - C.bfly.anchor[0], C.bfly.glow[1] - C.bfly.anchor[1]];
       HOVER = [[738, 352], [686, 318], [618, 300], [690, 400], [668, 448]].map(p => [p[0] - BOFF[0] * BSC, p[1] - BOFF[1] * BSC]);
     };
-    // ---- 出来事：カードの 旅（CT：7〜14秒に 1回）・ちょうちょの お見まい（BV：15〜20秒に 1回）。それぞれ べつべつに 来る ----
+    // ---- 出来事：カードの 旅（CT：9.6〜16.6秒に 1回）・ちょうちょの お見まい（BV：15〜20秒に 1回）。それぞれ べつべつに 来る ----
     const CT = [], BV = []; let ctT = 3.0, bvT = 11.0; const trR = mul32(733), bvR = mul32(311);
-    // カードの 旅（約6.3秒）：うかぶ 0.4秒 → 行き 2.45秒 → 神様馬の 国 0.45〜0.65秒 → 帰り 2.45秒 → 手もとへ 0.45秒
+    // カードの 旅（約8.9秒）：うかぶ 0.4秒 → 行き 2.45秒 → 神様馬の 国 3.0〜3.2秒 → 帰り 2.45秒 → 手もとへ 0.45秒
+    //   （第4.286版・まさちゃん 2026/12/14 15:50「幻の馬のカード神様馬のエリアに行ったら3秒は帰ってこないようにして！」：神様馬の 国に いる 間 0.45〜0.65秒 → 3.0〜3.2秒）
     const makeTrip = (t0, r) => {
-      const tL = t0 + 0.4, Dgo = 2.45, tGone = tL + Dgo, tRet = tGone + lerp(0.45, 0.65, r()), Dback = 2.45, tLand = tRet + Dback, tE = tLand + 0.45;
+      const tL = t0 + 0.4, Dgo = 2.45, tGone = tL + Dgo, tRet = tGone + lerp(3.0, 3.2, r()), Dback = 2.45, tLand = tRet + Dback, tE = tLand + 0.45;
       return { t: t0, tL, tGone, tRet, tLand, tE, Dgo, Dback, sd: r() * 1000, spin: r() < 0.5 ? 1 : -1 };
     };
     // ちょうちょ（約11秒）：夕日から 来て 幻の馬の 顔の まわりを 見て、鼻の 前で「ふんっ」と ふかれて 帰る
@@ -124,7 +125,7 @@
     };
     const genProgram = to => {
       if (REDUCE || !GO) return;
-      while (ctT < to) { const T = makeTrip(ctT, trR); CT.push(T); ctT += lerp(7, 14, trR()); }      // 出発から 次の 出発まで 7〜14秒
+      while (ctT < to) { const T = makeTrip(ctT, trR); CT.push(T); ctT += lerp(9.6, 16.6, trR()); }      // 出発から 次の 出発まで 9.6〜16.6秒（第4.286版：神様馬の 国に いる 間を のばした ぶん ＋2.6秒・手もとに ある 間は 前と 同じ）
       while (bvT < to) { const B = makeVisit(bvT, bvR); BV.push(B); bvT += lerp(15, 20, bvR()); }     // 来てから 次に 来るまで 15〜20秒
     };
     const tripAt = t => { const i = lastBefore(CT, t); return i >= 0 && t < CT[i].tE + 0.8 ? CT[i] : null; };
@@ -168,7 +169,7 @@
         if (flying(t)) return false;
         while (CT.length && CT[CT.length - 1].t > t) CT.pop();
         for (let i = HF.length - 1; i >= 0; i--) if (HF[i].t > t && HF[i].land) HF.splice(i, 1);
-        const T = makeTrip(t + 0.05, trR); CT.push(T); ctT = T.t + lerp(7, 14, trR());
+        const T = makeTrip(t + 0.05, trR); CT.push(T); ctT = T.t + lerp(9.6, 16.6, trR());
       } else {
         if (visiting(t)) return false;
         while (BV.length && BV[BV.length - 1].t > t) BV.pop();

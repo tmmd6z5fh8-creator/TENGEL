@@ -81,8 +81,9 @@ print('■ ② 形の データ（fg3）')
 m, raw, P, N, I = load(FULL, 3)
 L = m['layout']
 # 第4.265版：わくを 新しい 形に 入れかえた（三角 147850 → 149731・頂点 163402 → 162502：kisekae/fig/fig3_fix.py の ④）
-check(list(L) == ['pos', 'uv', 'nrm', 'idx'] and m['v'] == 162502 and m['i'] == 449193 and m['idx32'] and L['nrm'] == [L['uv'][0] + L['uv'][1], m['v'] * 3]
-      and L['idx'][0] % 4 == 0 and L['idx'][0] + L['idx'][1] == len(raw) == 3909300 and m['board'] == {'c': [0.0011, 1.2071, -0.1695], 'w': 1.3, 'h': 0.87},
+# 第4.286版：うらの 板の 三角に 板 だけの 頂点を 足した（頂点 162502 → 163196・三角は 同じ：kisekae/fig/fig_back.py・test_v286）
+check(list(L) == ['pos', 'uv', 'nrm', 'idx'] and m['v'] == 163196 and m['i'] == 449193 and m['idx32'] and L['nrm'] == [L['uv'][0] + L['uv'][1], m['v'] * 3]
+      and L['idx'][0] % 4 == 0 and L['idx'][0] + L['idx'][1] == len(raw) == 3918320 and m['board'] == {'c': [0.0011, 1.2071, -0.1695], 'w': 1.3, 'h': 0.87},
       f"fg3.json：pos・uv・nrm・idx（頂点 {m['v']}・三角 {m['i'] // 3}〈第4.263版は 147850・前は 139624・第4.265版で わくを 入れかえ〉）・ボードの 板は 前と 同じ 場所")
 if N is None:
     check(False, '頂点の 法線（nrm）が ない')
@@ -95,7 +96,11 @@ else:
     check(0.99 < ln.min() and ln.max() < 1.01 and aw > 0.95 and float(np.median(dt)) > 0.9,
           f'頂点の 法線：長さ 1（{ln.min():.3f}〜{ln.max():.3f}）・面の 向きと 合う（面積で {aw * 100:.1f}%・まん中 {float(np.median(dt)):.2f}）')
 mr = np.asarray(Image.open(os.path.join(FULL, 'fg3_m.webp')).convert('RGB')); r0 = mr[..., 0] < 128; metal = mr[..., 2] > 127
-check(mr.shape == (1024, 1024, 3) and not (r0 & ~metal).any() and 0.05 < r0.mean() < 0.15 and (metal & ~r0).any(),
+pk = np.zeros(mr.shape[:2], bool); kk = mr.shape[0] / 2048
+for x_, y_, s_ in m.get('p286', {}).values():          # 第4.286版：うらの 板の 四角（赤 0・金属 なし：test_v286）は のぞく
+    pk[int(y_ * kk):int(np.ceil((y_ + s_) * kk)), int(x_ * kk):int(np.ceil((x_ + s_) * kk))] = True
+r0 &= ~pk
+check(mr.shape == (1024, 1024, 3) and not (r0 & ~metal).any() and 0.05 < r0.mean() < 0.15 and (metal & ~r0).any() and 'back' in m.get('p286', {}),
       f'金属／あらさ：赤 0（頂点の 法線で 光らせる）は 金の 所 だけ（{r0.mean() * 100:.1f}%・ビスは 法線の 絵の まま）')
 oth = {}
 for n in (4, 5, 8):          # 第4.264版から fg1 は nrm あり（test_v264）・第4.274版から fg4・fg5・fg8 も nrm あり（わく：test_v274）

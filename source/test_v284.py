@@ -110,7 +110,7 @@ if 'app' in PARTS:
     open(pth, 'w', encoding='utf8').write(h.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
     art = os.path.exists(os.path.join(W, 'ios', 'tc_assets', 'tc_sh_promo.webp'))
     if art:      # 購入画面・説明の 絵（ある とき だけ：CI は 絵なし）
-        for f in ['tc_sh_promo.webp', 'tc_sh_help1.webp', 'tc_sh_help2.webp', 'tc_sh_help3.webp', 'tk_coin_s.webp']: shutil.copy(os.path.join(W, 'ios', 'tc_assets', f), APPD)
+        for f in ['tc_sh_promo.webp', 'tc_sh_help1.webp', 'tc_sh_help2.webp', 'tc_sh_help3.webp', 'tk_coin_s.webp', 'tk_ticket.webp']: shutil.copy(os.path.join(W, 'ios', 'tc_assets', f), APPD)      # 第4.286版：壁紙チケットの 絵も
         shutil.copy(os.path.join(UA, 'cb2', 'cb_pack2.webp'), APPD)
         for t in ('gear', 'farm', 'eclipse', 'tcb', 'moon', 'dawn'): shutil.copy(os.path.join(UA, f'kg_{t}_thumb.webp'), APPD)
     CBW = ['購入', '課金', '買える', 'shop', 'iap', '換金', 'ポイントで', 'パチンコ', 'ギャンブル', '賭け']      # カードバトルの 中に 入れない 字（/tmp の scan_zip と 同じ）
@@ -144,7 +144,7 @@ if 'app' in PARTS:
             check(g and g['buy'] == '4,400円で買う' and g['rs'] == 0 and g['no'] == 'やめる' and g['z'] == '140' and g['inside'] and g['ctaIn'] and g['scroll'],
                   f'⑨「4,400円で買う」は 画面の 下に いつも 見える（スクロールしても）・やめる（第4.285版：値段は 円・購入を復元は 上の 1か所）（{g and g["buy"]}）')
             if art:
-                check(g and g['walls'] == 6 and g['gifts'] == 4 and len(g['imgs']) == 10 and all(x.endswith(':true') for x in g['imgs']), f'⑨絵：射的抽選の 写真・パック・壁紙6・チケット2（{g and g["imgs"]}）')
+                check(g and g['walls'] == 6 and g['gifts'] == 4 and len(g['imgs']) == 11 and all(x.endswith(':true') for x in g['imgs']), f'⑨絵：射的抽選の 写真・パック・壁紙6・チケット3（第4.286版：壁紙チケットも 絵）（{g and g["imgs"]}）')
             pg.evaluate("() => { const s = document.querySelector('#ulOv .ulsheet'); s.scrollTop = 99999; }"); pg.wait_for_timeout(300)
             check(pg.evaluate("() => { const c = document.querySelector('#ulOv .ulcta').getBoundingClientRect(); return c.bottom <= innerHeight + 1 && c.top > 0; }"), 'スクロールの いちばん 下でも「買う」が 見える')
             pg.locator('#ulOv [data-ul=no]').click(); pg.wait_for_timeout(300)
