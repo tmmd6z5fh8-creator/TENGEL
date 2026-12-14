@@ -432,6 +432,9 @@
         var lk2 = card.querySelector('.kst.cf') || lk;                      // paint() で タイルは 作り直されるので、もう一度 さがす
         lk2.scrollIntoView({ block: 'center' }); await sleep(300);
         await mark('ks-conf');
+        // 第4.287版（run 283 の CHECK：closed False）：上で さがした あと（mark の 間など）に ポイントの 台帳が 保存されると（tengel:wallet）一覧が 描き直されて、
+        //   前に さがした タイルは 外れた もの（押しても 何も おきない）。アプリは 正しい（手もとで たしかめた）→ 押す 直前に さがし直す
+        lk2 = card.querySelector('.kst.cf') || card.querySelector('.kst[data-ks=lucky]') || lk2;
         lk2.click(); await sleep(300);
         res.conf.closed = !card.querySelector('.ksconf');
         res.conf.pvClosed = !card.querySelector('.kspv');
