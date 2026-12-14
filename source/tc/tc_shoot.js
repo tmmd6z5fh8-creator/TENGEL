@@ -26,6 +26,10 @@ const TCShoot = (() => {
   const MAX_HOLD = 5, COOL = 0.36;
   const FIRE = { x: 166, y: 1390, w: 640, h: 230 };    // 「タップで撃つ」
   const NAME = ['はずれ', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'];
+  // 第4.287版（まさちゃん 2026/12/14 17:43「射的抽選の馬バレ紫は飛んでくるお皿を1.5倍、赤は2倍、虹色は2.5倍、激馬熱馬は3.5倍で飛んでくるようにできる？」・
+  //   17:44「やっぱり激馬熱馬はお皿3倍の大きさにして！」）：その 回の 保留に 出た 馬バレの いちばん 高い 色で、次から 飛んで くる お皿の 大きさ（当たる 広さも）を かえる。
+  //   紫 1.5倍・赤 2倍・虹 2.5倍・激馬熱馬 3倍（金は まさちゃんの 指定 なし → 赤と 虹の 間の 2.25倍）。青・緑・はずれは そのまま。保留を 開けて 次の 回に なったら もとの 大きさ
+  const BIGP = [1, 1, 1, 1.5, 2, 2.25, 2.5, 3];
   // 馬バレの 拍（お世話チャレンジと 同じ：ピの 数・長い 拍）
   const TONE = [
     { pip: 1, long: 1 }, { pip: 2, long: 1 }, { pip: 3, long: 1 }, { pip: 4, long: 1 }, { pip: 5, long: 1 }, { pip: 7, long: 1 }, { pip: 8, long: 2 }, { pip: 8, long: 2 }];
@@ -339,15 +343,19 @@ const TCShoot = (() => {
       lockT: null, sum: 0, tk: 0, ct: 0, pop: null, cue: null, roundT: S.t, fxShot: null });
     if (!canMore()) { S.ended = true; S.endT = S.t; later(0.6, toWait); }
   }
+  // 馬バレが ついた（拍が はじまった）保留の いちばん 大きい 倍（なければ 1）
+  const bigNow = () => (S && S.phase === 'play' ? S.holds.reduce((m, h) => (h.t0 != null ? Math.max(m, BIGP[h.c] || 1) : m), 1) : 1);
   function launchWave() {
-    const left = rnd() < 0.5, n = 3; let t0 = 0;
+    const left = rnd() < 0.5, n = 3, big = bigNow(); let t0 = 0;
     for (let i = 0; i < n; i++) {
       t0 += i ? 0.22 + rnd() * 0.35 : 0;
-      const y0 = 820 + rnd() * 330, peak = 430 + rnd() * 300, g = 520, vy = -Math.sqrt(2 * g * Math.max(60, y0 - peak));
+      const y0 = 820 + rnd() * 330; let peak = 430 + rnd() * 300;
+      if (big > 1) peak = Math.max(peak, 352 + PLATE_R * 1.12 * big * 0.9);      // 大きい お皿は 上の 保留の 板（下の はし 350）に 大きく かからない 高さまで
+      const g = 520, vy = -Math.sqrt(2 * g * Math.max(60, y0 - peak));
       const tf = (-vy + Math.sqrt(vy * vy + 2 * g * (y0 - 300 > 0 ? 200 : 100))) / g;
       const dist = W * (0.75 + rnd() * 0.45), vx = (left ? 1 : -1) * dist / Math.max(2.3, Math.min(3.6, tf * 0.95));
-      const sc = 0.82 + rnd() * 0.3, m = PLATE_R * sc * 1.2;
-      S.plates.push({ x: left ? -m : W + m, y: y0, vx, vy, g, sc, spin: (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 0.7), ph: rnd(), wait: t0, alive: true, in: false, tilt: (rnd() - 0.5) * 0.25 });
+      const sc = (0.82 + rnd() * 0.3) * big, m = PLATE_R * sc * 1.2;
+      S.plates.push({ x: left ? -m : W + m, y: y0, vx, vy, g, sc, big, spin: (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 0.7), ph: rnd(), wait: t0, alive: true, in: false, tilt: (rnd() - 0.5) * 0.25 });
     }
   }
   const locked = () => !!S && S.lockT != null && S.t < S.lockT;      // 激馬熱馬の プチュンの 間は 撃てない
@@ -497,6 +505,7 @@ const TCShoot = (() => {
     for (const c of [cvB, cvG, cvF]) { if (c && c.parentNode) c.parentNode.removeChild(c); }
     if (cvF) { cvF.removeEventListener('pointerdown', onDown); cvF.removeEventListener('pointermove', onMove); cvF.removeEventListener('pointerup', onUp); cvF.removeEventListener('pointercancel', onUp); }
     cvB = cvG = cvF = null; gB = gF = null;
+    artFree();                                          // 第4.287版：作って おいた 絵を すてる（メモリを 返す）
     document.removeEventListener('visibilitychange', onVis);
   }
   function close() { if (S) finish(true); }           // 外から（トレーニングセンターを 閉じた）：わたして いない 当たりは アプリが おぼえて いる
@@ -586,11 +595,49 @@ const TCShoot = (() => {
 
   // ---------- 描く ----------
   const PF = 240, PR = 102;                            // お皿の コマ（240 角）と その 中の お皿の 半分の はば
+  // 第4.287版（まさちゃん 2026/12/14 17:43「…画面カクカクしても重くなってる、他にも無いかも含めて確認して改善して！」）：
+  //   動かない 絵（背景・保留の 板・ボタン・札・字）は 画面の 細かさで 1回 描いて おいて、毎コマ 貼る だけ（前は 毎コマ 絵を のばして 描き、ボタンの グラデーションと 字を 書いて いた）。
+  //   光の 丸（土けむり・光の 十字・けむり・銃口の まぶしさ）も 1回 描いた 絵を 貼る（前は 毎コマ グラデーションを 作って いた）
+  let BGC = null, BGK = '';
+  function bgArt() {
+    const key = cvB.width + 'x' + cvB.height;
+    if (!BGC || BGK !== key) {
+      BGC = document.createElement('canvas'); BGC.width = cvB.width; BGC.height = cvB.height; BGK = key;
+      const q = BGC.getContext('2d'); q.imageSmoothingQuality = 'high'; q.setTransform(K, 0, 0, K, 0, 0);
+      q.drawImage(IM.bg, 0, 0, W, H);
+      const hs = HOLD.w / HOLD.img[0], hh = HOLD.img[1] * hs; q.drawImage(IM.hold, HOLD.x, HOLD.y, HOLD.w, hh);
+    }
+    return BGC;
+  }
+  const ARTC = new Map(), ARTMAX = 16e6; let ARTPX = 0;      // 画面の 点 1600万（約 64MB）まで：長く 使って いない ものから すてる・閉じたら ぜんぶ すてる
+  function art(key, x0, y0, w, h, paint) {               // 舞台の 四角（x0・y0・w・h）を 1回 描いた 絵（K の 細かさ・画面の 点に そろえる＝にじまない）
+    const ox = Math.floor(x0 * K), oy = Math.floor(y0 * K), k = key + '|' + K.toFixed(4) + '|' + ox + ',' + oy; let c = ARTC.get(k);
+    if (c) { ARTC.delete(k); ARTC.set(k, c); return c; }
+    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil((x0 + w) * K) - ox); c.height = Math.max(1, Math.ceil((y0 + h) * K) - oy);
+    const q = c.getContext('2d'); q.setTransform(K, 0, 0, K, -ox, -oy); paint(q); c.ox = ox / K; c.oy = oy / K;
+    ARTC.set(k, c); ARTPX += c.width * c.height;
+    for (const [k2, c2] of ARTC) { if ((ARTC.size <= 40 && ARTPX <= ARTMAX) || k2 === k) break; ARTC.delete(k2); ARTPX -= c2.width * c2.height; c2.width = c2.height = 0; }
+    return c;
+  }
+  function artFree() { for (const c of ARTC.values()) c.width = c.height = 0; ARTC.clear(); ARTPX = 0; if (BGC) BGC.width = BGC.height = 0; BGC = null; BGK = ''; }
+  const putC = (g, c) => g.drawImage(c, c.ox, c.oy, c.width / K, c.height / K);
+  function putArt(g, key, x0, y0, w, h, paint) { putC(g, art(key, x0, y0, w, h, paint)); }
+  const DOTC = new Map();
+  function dot(rgb0, rgb1, mid) {                         // やわらかい 光の 丸（まん中 rgb0 → ふち rgb1・すき通る）。濃さは globalAlpha
+    const key = rgb0 + '|' + rgb1 + '|' + (mid ? JSON.stringify(mid) : ''); let c = DOTC.get(key);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, `rgba(${rgb0},1)`); if (mid) mid.forEach(([t, rgb, a]) => gr.addColorStop(t, `rgba(${rgb},${a})`)); gr.addColorStop(1, `rgba(${rgb1},0)`);
+      q.fillStyle = gr; q.fillRect(0, 0, 128, 128); DOTC.set(key, c);
+    }
+    return c;
+  }
+  function putDot(g, im, x, y, r, a) { if (a <= 0.002 || r <= 0) return; const a0 = g.globalAlpha; g.globalAlpha = a0 * a; g.drawImage(im, x - r, y - r, r * 2, r * 2); g.globalAlpha = a0; }
   function drawBg() {
-    const g = gB; g.setTransform(K, 0, 0, K, 0, 0);
-    g.drawImage(IM.bg, 0, 0, W, H);
-    const hs = HOLD.w / HOLD.img[0], hh = HOLD.img[1] * hs;
-    g.drawImage(IM.hold, HOLD.x, HOLD.y, HOLD.w, hh);
+    const g = gB; g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(bgArt(), 0, 0);
+    g.setTransform(K, 0, 0, K, 0, 0);
+    const hs = HOLD.w / HOLD.img[0];
     for (const h of S.holds) drawLamp(g, h, hs);
     for (const p of S.plates) if (p.alive && p.wait <= 0) drawPlate(g, p);
     for (const s of S.shards) drawShard(g, s);
@@ -611,7 +658,7 @@ const TCShoot = (() => {
   function drawFx(g, f) {
     const u = S.t - f.t0;
     if (f.k === 'dust') { const a = 1 - u / f.life; g.fillStyle = `rgba(250,150,60,${0.85 * a})`; g.beginPath(); g.arc(f.x, f.y, f.r * (1 - 0.4 * u / f.life), 0, TAU); g.fill(); }
-    else if (f.k === 'puff') { const v = u / f.life, r = 40 + 120 * v; const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); gr.addColorStop(0, `rgba(255,240,220,${0.55 * (1 - v)})`); gr.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.beginPath(); g.arc(f.x, f.y, r, 0, TAU); g.fill(); }
+    else if (f.k === 'puff') { const v = u / f.life, r = 40 + 120 * v; putDot(g, dot('255,240,220', '255,240,220'), f.x, f.y, r, 0.55 * (1 - v)); }
   }
   function drawLamp(g, h, hs) {                        // 保留の 丸：馬バレ（色の 絵が 拍に 合わせて つく）・激馬熱馬は その 上に プチュン
     const c = HOLD.circles[h.slot], x = HOLD.x + c[0] * hs, y = HOLD.y + c[1] * hs, r = HOLD.r * hs;
@@ -646,9 +693,12 @@ const TCShoot = (() => {
     if (edge && ew) { g.lineWidth = ew; g.strokeStyle = edge; g.strokeText(txt, x, y); }
     g.fillStyle = fill; g.fillText(txt, x, y);
   }
-  function btn(g, cx, cy, w, h, txt, kind, pressed) {   // 紙の 札の ボタン（kind：'red'・'gold'・'paper'）
-    const s = pressed ? 0.95 : 1;
-    g.save(); g.translate(cx, cy); g.scale(s, s);
+  function btn(g, cx, cy, w, h, txt, kind, pressed) {   // 紙の 札の ボタン（kind：'red'・'gold'・'paper'）。第4.287版：1回 描いた 絵を 貼る（押した 時は 0.95倍）
+    const M = 12, c = art(['btn', cx, cy, w, h, txt, kind].join('|'), cx - w / 2 - M, cy - h / 2 - M, w + 2 * M, h + 2 * M, q => { q.translate(cx, cy); btnPaint(q, w, h, txt, kind); });
+    if (!pressed) { putC(g, c); return; }
+    g.save(); g.translate(cx, cy); g.scale(0.95, 0.95); g.translate(-cx, -cy); putC(g, c); g.restore();
+  }
+  function btnPaint(g, w, h, txt, kind) {
     g.fillStyle = 'rgba(40,20,5,0.28)'; rrect(g, -w / 2 + 5, -h / 2 + 8, w, h, h / 2); g.fill();
     const gr = g.createLinearGradient(0, -h / 2, 0, h / 2);
     if (kind === 'red') { gr.addColorStop(0, '#e0412f'); gr.addColorStop(1, '#b0261b'); }
@@ -657,10 +707,15 @@ const TCShoot = (() => {
     g.fillStyle = gr; rrect(g, -w / 2, -h / 2, w, h, h / 2); g.fill();
     g.lineWidth = 5; g.strokeStyle = kind === 'red' ? '#f3d58e' : '#c8963a'; g.stroke();
     inkText(g, txt, 0, 2, Math.round(h * 0.36), kind === 'red' ? '#ffffff' : '#5b3412', kind === 'red' ? '#7a170f' : null, kind === 'red' ? 6 : 0, w - 40);
+  }
+  function card(g, y, h, title, lines, a, gap) {       // 第4.287版：中身ごとに 1回 描いた 絵（濃さ a）
+    if (a <= 0.002) return;
+    g.save(); g.globalAlpha = a;
+    putArt(g, ['card', y, h, title, lines.join('\n'), gap || 62].join('|'), CARD.x - 4, y - 4, CARD.w + 14, h + 20, q => cardPaint(q, y, h, title, lines, gap));
     g.restore();
   }
-  function card(g, y, h, title, lines, a, gap) {
-    g.save(); g.globalAlpha = a;
+  function cardPaint(g, y, h, title, lines, gap) {
+    g.save();
     g.fillStyle = 'rgba(0,0,0,0.35)'; rrect(g, CARD.x + 6, y + 12, CARD.w, h, 34); g.fill();
     g.fillStyle = 'rgba(43,26,11,0.94)'; rrect(g, CARD.x, y, CARD.w, h, 34); g.fill();
     g.lineWidth = 5; g.strokeStyle = '#d9b77c'; g.stroke();
@@ -673,41 +728,45 @@ const TCShoot = (() => {
       const u = S.t - S.cue.t0; if (u > 1.3) S.cue = null; else {
         const a = sm(u / 0.12) * (1 - sm((u - 1.0) / 0.25)), s = backOut(u / 0.3) * (1 + (calm() ? 0 : 0.04 * Math.sin(TAU * 1.4 * u)));
         g.save(); g.globalAlpha = a; g.translate(W / 2, 740); g.scale(s, s);
-        g.fillStyle = 'rgba(40,20,5,0.25)'; rrect(g, -275, -72, 560, 158, 24); g.fill();
-        g.fillStyle = '#fff8ea'; rrect(g, -280, -80, 560, 158, 24); g.fill(); g.strokeStyle = '#d9b77c'; g.lineWidth = 6; g.stroke();
-        inkText(g, S.cue.txt, 0, 0, 78, '#c2362b', '#fff8ea', 10); g.restore();
+        const txt = S.cue.txt;
+        putArt(g, 'cue|' + txt, -290, -90, 590, 186, q => {      // 第4.287版：1回 描いた 絵
+          q.fillStyle = 'rgba(40,20,5,0.25)'; rrect(q, -275, -72, 560, 158, 24); q.fill();
+          q.fillStyle = '#fff8ea'; rrect(q, -280, -80, 560, 158, 24); q.fill(); q.strokeStyle = '#d9b77c'; q.lineWidth = 6; q.stroke();
+          inkText(q, txt, 0, 0, 78, '#c2362b', '#fff8ea', 10);
+        });
+        g.restore();
       }
     }
     if (S.pop) {
       const u = S.t - S.pop.t0; if (u > 1.6) S.pop = null; else {
         const a = sm(u / 0.1) * (1 - sm((u - 1.25) / 0.3)), s = backOut(u / 0.3), P = S.pop;
         g.save(); g.globalAlpha = a; g.translate(W / 2, 760 - 14 * easeOut(u / 0.8)); g.scale(s, s);
-        g.fillStyle = 'rgba(40,20,5,0.22)'; rrect(g, -265, -88, 540, 200, 26); g.fill();
-        g.fillStyle = '#fff8ea'; rrect(g, -270, -98, 540, 200, 26); g.fill();
-        g.save(); rrect(g, -270, -98, 540, 200, 26); g.clip(); g.fillStyle = '#f6e8cc'; g.fillRect(-270, 10, 540, 100); g.restore();
-        g.strokeStyle = '#d9b77c'; g.lineWidth = 6; rrect(g, -270, -98, 540, 200, 26); g.stroke();
-        const im = IM['uma' + P.c]; if (im) g.drawImage(im, -250, -66, 132, 132);
-        inkText(g, `＋${(+P.v || 0).toLocaleString('ja-JP')}`, 52, 4, 96, '#c2362b', '#fff8ea', 10, 290); inkText(g, 'P', 228, 18, 60, '#c2362b', '#fff8ea', 8);
+        putArt(g, 'pop|' + P.c + '|' + (+P.v || 0), -280, -108, 570, 236, q => {      // 第4.287版：1回 描いた 絵
+          q.fillStyle = 'rgba(40,20,5,0.22)'; rrect(q, -265, -88, 540, 200, 26); q.fill();
+          q.fillStyle = '#fff8ea'; rrect(q, -270, -98, 540, 200, 26); q.fill();
+          q.save(); rrect(q, -270, -98, 540, 200, 26); q.clip(); q.fillStyle = '#f6e8cc'; q.fillRect(-270, 10, 540, 100); q.restore();
+          q.strokeStyle = '#d9b77c'; q.lineWidth = 6; rrect(q, -270, -98, 540, 200, 26); q.stroke();
+          const im = IM['uma' + P.c]; if (im) q.drawImage(im, -250, -66, 132, 132);
+          inkText(q, `＋${(+P.v || 0).toLocaleString('ja-JP')}`, 52, 4, 96, '#c2362b', '#fff8ea', 10, 290); inkText(q, 'P', 228, 18, 60, '#c2362b', '#fff8ea', 8);
+        });
         g.restore();
       }
     }
   }
   function drawMuzzle(g, gi, sh, u) {      // 銃口の まぶしさ（第4.282版：ほのお・光の 玉・火の粉は 3D の 中 ＝ gunDraw の flash3。ここは 空気に ちる うすい 光だけ）
     const p = gi.glo || gi.muz, I = u < 0.017 ? 1 : Math.pow(Math.max(0, 1 - (u - 0.017) / 0.05), 2); if (I <= 0.003) return;
-    const R = 230 * (0.8 + 0.35 * I), gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R);      // 銃口の 少し 先を まん中に（銃身の 上に 白い 点を 置かない）
-    gr.addColorStop(0, `rgba(255,234,196,${(0.34 * I).toFixed(3)})`); gr.addColorStop(0.22, `rgba(255,190,110,${(0.2 * I).toFixed(3)})`); gr.addColorStop(0.55, `rgba(255,140,60,${(0.07 * I).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,120,40,0)');
-    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], R, 0, TAU); g.fill(); g.restore();
+    const R = 230 * (0.8 + 0.35 * I);      // 銃口の 少し 先を まん中に（銃身の 上に 白い 点を 置かない）
+    g.save(); g.globalCompositeOperation = 'lighter'; putDot(g, dot('255,234,196', '255,120,40', [[0.22, '255,190,110', 0.2 / 0.34], [0.55, '255,140,60', 0.07 / 0.34]]), p[0], p[1], R, 0.34 * I); g.restore();
   }
   function drawImpacts(g, t) {             // 当たる 所の 火花（散弾の つぶごと：光の 十字・はじける すじ・うすい 土けむり）
     if (!S.sparks.length) return;
     g.save(); g.lineCap = 'round';
     for (const s of S.sparks) {
       const q = t - s.t0; if (q < 0 || q > 0.3) continue;
-      if (q < 0.26) { const a = 0.32 * (1 - q / 0.26), r = 16 + 70 * q; g.globalCompositeOperation = 'source-over'; const d = g.createRadialGradient(s.x, s.y + 4, 0, s.x, s.y + 4, r);
-        d.addColorStop(0, `rgba(214,198,170,${a.toFixed(3)})`); d.addColorStop(1, 'rgba(214,198,170,0)'); g.fillStyle = d; g.beginPath(); g.arc(s.x, s.y + 4, r, 0, TAU); g.fill(); }      // うすい 土けむり
+      if (q < 0.26) { const a = 0.32 * (1 - q / 0.26), r = 16 + 70 * q; g.globalCompositeOperation = 'source-over'; putDot(g, dot('214,198,170', '214,198,170'), s.x, s.y + 4, r, a); }      // うすい 土けむり
       g.globalCompositeOperation = 'lighter';
       if (q < 0.09) { const k = 1 - q / 0.09, L = 30 * (0.6 + 0.4 * k);      // 光の 十字（つぶが 当たった 一瞬）
-        const c = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, 22); c.addColorStop(0, `rgba(255,250,232,${(0.95 * k).toFixed(3)})`); c.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = c; g.beginPath(); g.arc(s.x, s.y, 22, 0, TAU); g.fill();
+        putDot(g, dot('255,250,232', '255,190,90'), s.x, s.y, 22, 0.95 * k);
         g.strokeStyle = `rgba(255,244,214,${(0.85 * k).toFixed(3)})`;
         for (let j = 0; j < 2; j++) { const a = s.rot + j * Math.PI / 2; g.lineWidth = 2.6 * k + 0.6; g.beginPath(); g.moveTo(s.x - Math.cos(a) * L, s.y - Math.sin(a) * L); g.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); g.stroke(); } }
       for (const e of s.st) {                      // はじける 短い すじ
@@ -744,8 +803,11 @@ const TCShoot = (() => {
     }
     if (API && API.help && canHelp() && S.phase !== 'title') btn(g, HELPC.x, HELPC.y, HELPC.w, HELPC.h, '！遊び方', 'paper', S.press.help != null && t - S.press.help < 0.2);
     if (S.phase === 'play' || S.phase === 'title') {       // 左上（保留の 板の 左）：のこりの お世話トークン
-      g.save(); g.fillStyle = 'rgba(58,34,14,0.9)'; rrect(g, 10, 214, 172, 100, 22); g.fill(); g.lineWidth = 4; g.strokeStyle = '#d9b77c'; g.stroke(); g.restore();
-      inkText(g, 'トークン', 96, 240, 26, '#e9d6b6', null, 0, 150, 700); inkText(g, String(API.stock()), 96, 284, 46, '#ffe9a8', null, 0, 150);
+      const nk = String(API.stock());
+      putArt(g, 'tok|' + nk, 4, 208, 186, 112, q => {      // 第4.287版：数が かわった ときだけ 描き直す
+        q.save(); q.fillStyle = 'rgba(58,34,14,0.9)'; rrect(q, 10, 214, 172, 100, 22); q.fill(); q.lineWidth = 4; q.strokeStyle = '#d9b77c'; q.stroke(); q.restore();
+        inkText(q, 'トークン', 96, 240, 26, '#e9d6b6', null, 0, 150, 700); inkText(q, nk, 96, 284, 46, '#ffe9a8', null, 0, 150);
+      });
     }
     // 札（はじめ・保留結果を見る・今回の 当たり）
     if (S.phase === 'title') {
@@ -795,7 +857,7 @@ const TCShoot = (() => {
   }
   T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      // テスト・見本 用：dt 秒 進めて 1コマ 描く
 
-  return { load, ready, open, close, isOpen, covers, MAX_HOLD, NAME, _t: T, get state() { return S; },
+  return { load, ready, open, close, isOpen, covers, MAX_HOLD, NAME, _t: T, _art: () => ({ n: ARTC.size, px: ARTPX, bg: !!BGC }), get state() { return S; },
     tap: what => !!act(what),                          // テスト 用：'fire'・'start'・'see'・'more'・'end'・'quit'・'help'
     aim: (x, y) => { if (S) { S.aim[0] = clamp(x, AIM_BOX[0], AIM_BOX[2]); S.aim[1] = clamp(y, AIM_BOX[1], AIM_BOX[3]); S.gunAim = S.aim.slice(); } },
     plates: () => (S ? S.plates.filter(p => p.alive && p.wait <= 0).map(p => [Math.round(p.x), Math.round(p.y)]) : []),

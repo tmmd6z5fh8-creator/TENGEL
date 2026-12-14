@@ -214,14 +214,14 @@
       HC.x = LEGP[0] + c * dx - s * dy; HC.y = LEGP[1] + s * dx + c * dy; HC.s = H[2]; HC.rot = H[3] + a; HC.yaw = H[4]; HC.pitch = H[5];
       return HC;
     };
-    // 飛ぶ カード ＝ 手もとの カード：ひづめの 下から うかんで → 横向きで 光の 道を 夕日へ（とちゅうで 1回半 くるっと 回って おもて）→ 神様馬の 国で 消える
+    // 飛ぶ カード ＝ 手もとの カード：ひづめの 下から うかんで → 横向きで 光の 道を 夕日へ（うらの まま：第4.287版）→ 神様馬の 国で 消える
     //   → また 出て（おもて）→ 道を もどる（とちゅうで 1回半 回って うら）→ 手もとへ。飛んで いる 間、手もとには カードが ない
     const FC = { x: 0, y: 0, s: 0, rot: 0, yaw: 0, pitch: 0, face: false, flip: 1, on: false, occ: false, alpha: 1, phase: '', u: 0 };
     const liftTo = (k, o) => {                       // 手もと（k=0）〜 うかんだ 所（k=1）：HC を 先に 計算して おく
       o.x = HC.x + LP.dx * k; o.y = HC.y + LP.dy * k; o.s = lerp(HC.s, LP.s, k);
       o.rot = lerp(HC.rot, ROT0, k); o.yaw = lerp(HC.yaw, 0, k); o.pitch = lerp(HC.pitch, LP.pitch, k);
     };
-    const SPIN = 3 * Math.PI;                        // 1回半：うら → おもて（行き）・おもて → うら（帰り）
+    const SPIN = 3 * Math.PI;                        // 1回半：おもて → うら（帰り）。行きは 回らない（第4.287版）
     const flyPose = (T, t) => {
       FC.on = false; FC.occ = false; FC.alpha = 1; FC.phase = '';
       if (!T || t < T.t || t >= T.tE) return FC;
@@ -256,7 +256,9 @@
         const tw = leg === 1 ? 1 - sm((u - 0.68) / 0.2) : sm((u - 0.12) / 0.2);   // 夕日の 近くでは まっすぐ 横向き（道が 上へ まがっても くるっと 回らない）
         FC.rot = -Math.PI / 2 + (flyRot(phi) + Math.PI / 2) * tw + 0.1 * Math.sin(TAU * 0.7 * t + T.sd) * on;
         FC.pitch = LP.pitch + 0.15 * Math.sin(TAU * 0.5 * t + T.sd * 1.7) * on;
-        FC.yaw = T.spin * (leg === 1 ? SPIN * sm5((u - 0.05) / 0.5) : SPIN + SPIN * sm5((u - 0.4) / 0.5)) + 0.22 * Math.sin(TAU * 0.45 * t + T.sd) * on;
+        // 第4.287版（まさちゃん 2026/12/14 19:42「幻の馬の壁紙のカードが神様馬のエリアに飛んでいく時は、カードを表じゃなくて裏にして！」）：
+      //   行きは 回らない（うらの まま・ゆらゆら だけ：0.22 ラジアン まで ＝ おもては 見えない）。帰りは 前の まま（おもてで 出て → とちゅうで 1回半 回って うら → 手もとへ）
+      FC.yaw = T.spin * (leg === 1 ? 0 : SPIN + SPIN * sm5((u - 0.4) / 0.5)) + 0.22 * Math.sin(TAU * 0.45 * t + T.sd) * on;
         FC.y += 4 * Math.sin(TAU * 0.9 * t + T.sd) * on;
       }
       const cy = Math.cos(FC.yaw); FC.face = cy < 0; FC.flip = Math.abs(cy * Math.cos(FC.pitch)); FC.on = FC.s > 0.01 && FC.alpha > 0.002;

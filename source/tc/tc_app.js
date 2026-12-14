@@ -973,6 +973,7 @@ const TCApp = (() => {
       prep(z); z.vis = st.visit ? st.visit.kind : null; z.c = dropTone(z);
       if (!st[key] || !Array.isArray(st[key].holds)) st[key] = { holds: [] };
       st[key].holds.push(JSON.parse(JSON.stringify(z))); touch(); save();
+      try { if (window.TCFX && TCFX.warm) TCFX.warm(z); } catch (e) { /* なし */ }      // 第4.287版：演出の 絵を 先に 読んで おく（保留結果で すぐ・なめらかに）
       return { ok: true, z, c: z.c };
     },
     // 当たりを わたす（「保留結果を見る」）：ポイントは すぐ・ルーレット／特化ゾーン／チケットは いつもの 演出の あと。返り値＝わたした ポイント
@@ -1253,8 +1254,13 @@ const TCApp = (() => {
   const GOV_Q = [1, 0.82, 0.68], GOV_N = 120, GOV_BAD = 0.4, GOV_SAME = 0.75, GOV_WAIT = 45;
   const GOV = { q: 1, step: 0, off: false, n: 0, slow: 0, wait: GOV_WAIT, base: 0, last: 0 };
   function govSet(step, off) { GOV.step = step; GOV.q = GOV_Q[step]; GOV.off = !!off; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; if (ov && stage && cvGL) layout(); }
+  // 第4.287版（まさちゃん 2026/12/14 17:43「射的抽選で虹色の馬バレして、バトルコイン増幅チケット出る時、画面カクカクしても重くなってる、他にも無いかも含めて確認して改善して！」）：
+  //   当たりの 演出（ルーレット・チケット・特化ゾーン・激馬熱馬）・射的抽選・お世話チャレンジの 台 の 間は 数えない。
+  //   前は その 間の 重い コマも フィールドの せいに して 細かさを 下げ、演出の 途中で キャンバス 4まい（＋射的・台の キャンバス）を 作り直して いた ＝ そこで 画面が 止まった（カクッ）
+  const govHold = () => !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
   function govern(now) {
     const d = now - GOV.last; GOV.last = now;
+    if (govHold()) { GOV.n = GOV.slow = 0; GOV.wait = Math.max(GOV.wait, 30); return; }      // おわって 30コマ たってから 数え直す
     if (GOV.off || !(d > 0) || d > 250) return;                    // はじめの 1コマ・止まって いた あと
     if (GOV.wait > 0) { GOV.wait--; return; }
     GOV.n++; if (d > 25) GOV.slow++;
@@ -1292,6 +1298,7 @@ const TCApp = (() => {
     if (!HO || !BR) return;
     const ZV = TCCare.on ? TCCare.view() : null;
     let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers()) || !!(window.TCShoot && TCShoot.covers && TCShoot.covers());      // お世話チャレンジの 台・射的抽選（第4.280版）の 下に かくれて いる
+    if (!hid && cvFx && cvFx.classList.contains('on') && window.TCFX && TCFX.covers && TCFX.covers()) hid = true;      // 第4.287版：当たりの 演出が 舞台を すっかり おおって いる（扉・真っ暗・動画）
     if (mustDraw > 0) { mustDraw--; hid = false; }
     if (hid) hidN++;
     if (!hid) field.render(t, ZV);
