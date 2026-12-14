@@ -27,8 +27,10 @@ const TCShoot = (() => {
   const FIRE = { x: 166, y: 1390, w: 640, h: 230 };    // 「タップで撃つ」
   const NAME = ['はずれ', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'];
   // 第4.287版（まさちゃん 2026/12/14 17:43「射的抽選の馬バレ紫は飛んでくるお皿を1.5倍、赤は2倍、虹色は2.5倍、激馬熱馬は3.5倍で飛んでくるようにできる？」・
-  //   17:44「やっぱり激馬熱馬はお皿3倍の大きさにして！」）：その 回の 保留に 出た 馬バレの いちばん 高い 色で、次から 飛んで くる お皿の 大きさ（当たる 広さも）を かえる。
-  //   紫 1.5倍・赤 2倍・虹 2.5倍・激馬熱馬 3倍（金は まさちゃんの 指定 なし → 赤と 虹の 間の 2.25倍）。青・緑・はずれは そのまま。保留を 開けて 次の 回に なったら もとの 大きさ
+  //   17:44「やっぱり激馬熱馬はお皿3倍の大きさにして！」・21:46「なんか射的抽選のお皿全部大きくなってて、指示通りになってないよ」→ 答え「当たる前の予告にする」）：
+  //   次に 当てた ときの 馬バレの 色（API.peek：アプリが 先に 決めて 保存して おく ＝ くじの 順番も 確率も かわらない）が 紫 以上なら、飛んで いる お皿を ぜんぶ 大きく する
+  //   （当たる 広さも・どの お皿に 当てても その 色）。当てたら 次の 色を 聞き直す（はずれ・青・緑なら もとの 大きさに もどる）。
+  //   紫 1.5倍・赤 2倍・虹 2.5倍・激馬熱馬 3倍（金は まさちゃんの 指定 なし → 赤と 虹の 間の 2.25倍）。前（17:43 の 版）は 馬バレが 出た あと その 回 ずっと 大きい まま だった
   const BIGP = [1, 1, 1, 1.5, 2, 2.25, 2.5, 3];
   // 馬バレの 拍（お世話チャレンジと 同じ：ピの 数・長い 拍）
   const TONE = [
@@ -341,12 +343,17 @@ const TCShoot = (() => {
   function newRound() {
     Object.assign(S, { phase: 'play', rUsed: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], waveT: 0.5, aim: [526, 760], gunAim: [526, 760], shotT: -9, cool: 0, ended: false, endT: null,
       lockT: null, sum: 0, tk: 0, ct: 0, pop: null, cue: null, roundT: S.t, fxShot: null });
+    peekNext(); S.bigM = S.bigT;                         // 第4.287版：はじめの 波から 予告の 大きさ
     if (!canMore()) { S.ended = true; S.endT = S.t; later(0.6, toWait); }
   }
-  // 馬バレが ついた（拍が はじまった）保留の いちばん 大きい 倍（なければ 1）
-  const bigNow = () => (S && S.phase === 'play' ? S.holds.reduce((m, h) => (h.t0 != null ? Math.max(m, BIGP[h.c] || 1) : m), 1) : 1);
+  // 次に 当てた ときの 色を 聞く（当てられる 間 だけ：トークン・保留の あき・抽選の 上限）→ お皿の 大きさの 目当て（S.bigT）
+  function peekNext() {
+    S.nextC = 0;
+    if (canMore() && API && API.peek) { try { S.nextC = Math.max(0, Math.min(7, +API.peek() || 0)); } catch (e) { S.nextC = 0; } }
+    S.bigT = BIGP[S.nextC] || 1;
+  }
   function launchWave() {
-    const left = rnd() < 0.5, n = 3, big = bigNow(); let t0 = 0;
+    const left = rnd() < 0.5, n = 3, big = S.bigT || 1; let t0 = 0;
     for (let i = 0; i < n; i++) {
       t0 += i ? 0.22 + rnd() * 0.35 : 0;
       const y0 = 820 + rnd() * 330; let peak = 430 + rnd() * 300;
@@ -354,8 +361,8 @@ const TCShoot = (() => {
       const g = 520, vy = -Math.sqrt(2 * g * Math.max(60, y0 - peak));
       const tf = (-vy + Math.sqrt(vy * vy + 2 * g * (y0 - 300 > 0 ? 200 : 100))) / g;
       const dist = W * (0.75 + rnd() * 0.45), vx = (left ? 1 : -1) * dist / Math.max(2.3, Math.min(3.6, tf * 0.95));
-      const sc = (0.82 + rnd() * 0.3) * big, m = PLATE_R * sc * 1.2;
-      S.plates.push({ x: left ? -m : W + m, y: y0, vx, vy, g, sc, big, spin: (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 0.7), ph: rnd(), wait: t0, alive: true, in: false, tilt: (rnd() - 0.5) * 0.25 });
+      const sc0 = 0.82 + rnd() * 0.3, m = PLATE_R * sc0 * Math.max(big, S.bigM || 1) * 1.2;      // sc0＝もとの 大きさ（毎コマ sc＝sc0 × 予告の 倍）
+      S.plates.push({ x: left ? -m : W + m, y: y0, vx, vy, g, sc0, sc: sc0 * (S.bigM || 1), big, spin: (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 0.7), ph: rnd(), wait: t0, alive: true, in: false, tilt: (rnd() - 0.5) * 0.25 });
     }
   }
   const locked = () => !!S && S.lockT != null && S.t < S.lockT;      // 激馬熱馬の プチュンの 間は 撃てない
@@ -378,6 +385,7 @@ const TCShoot = (() => {
     if (!r || !r.ok) { finishShots(); return; }
     S.used += 1; S.rUsed = (S.rUsed || 0) + 1;
     if (r.z && r.c) win(r.z, r.c);
+    peekNext();                                        // 第4.287版：次の 色を 聞き直す（飛んで いる お皿も その 大きさへ）
     if (!canMore()) finishShots();
   }
   function breakPlate(p) {
@@ -484,7 +492,7 @@ const TCShoot = (() => {
     cvB = mkCanvas('tcshb', ''); cvG = mkCanvas('tcshg', ''); cvF = mkCanvas('tcshf', '射的抽選：画面を ドラッグして ねらいを 動かし、「タップで撃つ」で 撃つ');
     gB = cvB.getContext('2d'); gF = cvF.getContext('2d');
     S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'title', used: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], sched: [], press: {}, aim: [526, 700], gunAim: [526, 700], shotT: -9, cool: 0,
-      ended: false, hold: false, holdT: -9, op: 1, sum: 0, tk: 0, ct: 0, pop: null, cue: null, drag: null, quiet: false, more: false };
+      ended: false, hold: false, holdT: -9, op: 1, sum: 0, tk: 0, ct: 0, pop: null, cue: null, drag: null, quiet: false, more: false, nextC: 0, bigT: 1, bigM: 1 };
     T.log.length = 0;
     sizeUp();
     try { gunInit(); } catch (e) { GUN.ok = false; }
@@ -578,7 +586,9 @@ const TCShoot = (() => {
     if ((S.phase === 'play' && !S.ended) || S.phase === 'title') {      // 3枚 ずつ：3枚 ぜんぶ 当てるか 画面から 出たら、すぐ 次の 3枚（まさちゃん 12/08 15:53）
       if (!S.plates.length) { if (S.waveT == null) S.waveT = 0.15; S.waveT -= dt; if (S.waveT <= 0) { S.waveT = null; launchWave(); } }
     }
+    S.bigM += ((S.bigT || 1) - S.bigM) * (1 - Math.exp(-dt * 10)); if (Math.abs((S.bigT || 1) - S.bigM) < 0.002) S.bigM = S.bigT || 1;      // 第4.287版：予告の 大きさへ なめらかに（約0.3秒・近づいたら ぴったり）
     for (const p of S.plates) {
+      p.sc = (p.sc0 || p.sc) * S.bigM;
       if (p.wait > 0) { p.wait -= dt; continue; }
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.ph += p.spin * dt;
       const m = PLATE_R * p.sc * 1.25, out = p.x < -m || p.x > W + m || p.y > H + m;
@@ -864,5 +874,5 @@ const TCShoot = (() => {
     gunOk: () => GUN.ok,
     geo: () => ({ fire: [FIRE.x + FIRE.w / 2, FIRE.y + FIRE.h / 2], quit: [QUIT.x, QUIT.y], help: [HELPC.x, HELPC.y], start: [W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y], see: [W / 2, BTN2.y],
       more: [W / 2 - BTN2.w / 2 - BTN2.gap / 2, S ? endBY() : 1180], end: [S && S.more ? W / 2 + BTN2.w / 2 + BTN2.gap / 2 : W / 2, S ? endBY() : 1180] }),
-    info: () => (S ? { phase: S.phase, t: S.t, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), ended: S.ended, hold: S.hold, more: S.more, sum: S.sum, gun: GUN.ok, op: S.op, aim: S.aim.slice(), plates: S.plates.length } : null) };
+    info: () => (S ? { phase: S.phase, t: S.t, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), ended: S.ended, hold: S.hold, more: S.more, sum: S.sum, gun: GUN.ok, op: S.op, aim: S.aim.slice(), plates: S.plates.length, nextC: S.nextC, bigT: S.bigT, bigM: S.bigM } : null) };
 })();

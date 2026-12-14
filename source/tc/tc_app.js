@@ -955,6 +955,18 @@ const TCApp = (() => {
   // あと 何こ 落とせるか（抽選の 上限）：PUSH と 同じ（drawLeft）。ただし 幻の馬・神様馬の 帰る 時刻（タイムリミット・切り替わりタイマー）を すぎた あとは 0 ＝
   //   台が 出て いる 間は 馬の 入れかえを 待たせる（busy）ので、台を 開いた まま 待って その 馬の 表で ひきつづける 抜け穴を 作らない（閉じたら 馬は 帰る）
   const dropLeft = () => { if (st.visit) { const g = tnow(); if (visitLeft(g) <= 0 || (st.rs.at && rsLeft(g) <= 0)) return 0; } return drawLeft(); };
+  // 第4.287版（まさちゃん 2026/12/14 21:46「なんか射的抽選のお皿全部大きくなってて、指示通りになってないよ」→ 答え「当たる前の予告にする」）：
+  //   次の 1回の くじを 先に ひいて 保存して おく（st[key].next：{ z, c, vis, test }）。射的抽選は その 色で 飛んで くる お皿の 大きさを 決める（予告：TCShoot の peek）。
+  //   ・保存する ＝ アプリを 閉じても 次に 当てた ときに その 結果（見てから 引き直す ことは できない・くじの 順番と 確率は かわらない）
+  //   ・幻の馬・神様馬が 来た／帰った（くじの 表が かわった）ときは、まだ 大きく 見せて いない 結果（はずれ・青・緑）だけ 引き直す（大きく 見せた 結果は 消さない）
+  //   ・テスト版の 道具で 結果を 決めた ときは その 結果を 先に（道具で 決めた 結果は 台を 閉じたら 消える：shootOpen・dropOpen）
+  function pendOk(P) { const vis = st.visit ? st.visit.kind : null; return !!P && !((P.vis !== vis && (P.c || 0) < 3) || (!P.test && (testPrize !== undefined || testList.length))); }
+  function pendDraw() { const vis = st.visit ? st.visit.kind : null, test = testPrize !== undefined || testList.length > 0, z = draw(); let c = 0; if (z) { z.vis = vis; c = dropTone(z); } return { z: z || null, c, vis, test }; }
+  function pendPeek(key) {
+    if (!st[key] || !Array.isArray(st[key].holds)) st[key] = { holds: [] };
+    if (!pendOk(st[key].next)) { st[key].next = pendDraw(); touch(); save(); }      // すぐ 保存（閉じて 引き直せない）
+    return st[key].next;
+  }
   const mkPlay = (key, helpId) => ({
     stock: () => stockNow(),
     left: () => dropLeft(),
@@ -965,13 +977,20 @@ const TCApp = (() => {
     help: typeof window !== 'undefined' && window.TengelHelp ? () => { window.TengelHelp.open(helpId); } : null,
     quiet: on => { SND.bgm(on ? '' : null); },      // 第4.175版：激馬熱馬の 馬バレの プチュンの 間は フィールドの 音を 止める（true）→ もどす（false）
     // 玉を 1こ 落とす：トークン −1（お世話 1回に 数えて 保存）→ くじ → 当たりは すぐ 保存。返り値 { ok, z（当たり か null）, c（色 1〜6・はずれは 0） }
+    // 第4.287版：次の 1回の 色（0＝はずれ・1〜7）。先に くじを ひいて 保存する（上の pendPeek）。ひけない とき（トークン・上限）は 0
+    peek() {
+      if (!TCCare.on || TCCare.S.stock < 1 || dropLeft() < 1) return 0;
+      try { return pendPeek(key).c || 0; } catch (e) { return 0; }
+    },
     drop() {
       if (!TCCare.on || TCCare.S.stock < 1 || dropLeft() < 1) return { ok: false };
       if (!TCCare.dropUse(clock())) return { ok: false };
-      const z = draw();
-      if (!z) return { ok: true, z: null, c: 0 };
-      prep(z); z.vis = st.visit ? st.visit.kind : null; z.c = dropTone(z);
       if (!st[key] || !Array.isArray(st[key].holds)) st[key] = { holds: [] };
+      const had = !!st[key].next, P = pendOk(st[key].next) ? st[key].next : pendDraw();      // 第4.287版：先に ひいた 結果（予告で 見せた 色）を 使う。なければ 今 ひく
+      st[key].next = null;
+      const z = P.z ? JSON.parse(JSON.stringify(P.z)) : null;
+      if (!z) { if (had) { touch(); save(); } return { ok: true, z: null, c: 0 }; }      // 先に ひいた はずれを 使った → 消した ことを 保存（同じ 結果を 2回 使わない）
+      prep(z); z.vis = P.vis; z.c = P.c;
       st[key].holds.push(JSON.parse(JSON.stringify(z))); touch(); save();
       try { if (window.TCFX && TCFX.warm) TCFX.warm(z); } catch (e) { /* なし */ }      // 第4.287版：演出の 絵を 先に 読んで おく（保留結果で すぐ・なめらかに）
       return { ok: true, z, c: z.c };
@@ -1006,6 +1025,7 @@ const TCApp = (() => {
     catch (e) { r = null; }
     finally {
       busy = false; dropping = false; TCCare.roulette(false); testList = [];      // テスト版で 決めた 玉の 結果は 台を 閉じたら 消える
+      if (st.dp && st.dp.next && st.dp.next.test) { st.dp.next = null; touch(); save(); }      // 第4.287版：先に ひいて おいた ぶんも
       if (r && r.used > 0) TCCare.pushDone(clock());           // 1こ 以上 落とした → お世話の あとの 抽選は すんだ（PUSH は 消える）
       if (ov) paintHead(); ptSync();
       if (r && !r.aborted && dropHolds().length) later.push(() => { dropResume().catch(() => { }); });      // まだ 残って いる（ふつうは ない）：もう一度 出す
@@ -1039,6 +1059,7 @@ const TCApp = (() => {
     catch (e) { r = null; }
     finally {
       busy = false; shooting = false; TCCare.roulette(false); testList = [];
+      if (st.sh && st.sh.next && st.sh.next.test) { st.sh.next = null; touch(); save(); }      // 第4.287版：テスト版の 道具で 決めた 結果は 台を 閉じたら 消える（先に ひいて おいた ぶんも）
       if (r && r.used > 0) TCCare.pushDone(clock());
       if (ov) paintHead(); ptSync();
       if (r && !r.aborted && shootHolds().length) later.push(() => { shootResume().catch(() => { }); });
