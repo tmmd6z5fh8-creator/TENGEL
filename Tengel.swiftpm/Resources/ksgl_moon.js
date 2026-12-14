@@ -84,8 +84,9 @@
     
     const CT = [], BV = []; let ctT = 3.0, bvT = 11.0; const trR = mul32(733), bvR = mul32(311);
     
+    
     const makeTrip = (t0, r) => {
-      const tL = t0 + 0.4, Dgo = 2.45, tGone = tL + Dgo, tRet = tGone + lerp(0.45, 0.65, r()), Dback = 2.45, tLand = tRet + Dback, tE = tLand + 0.45;
+      const tL = t0 + 0.4, Dgo = 2.45, tGone = tL + Dgo, tRet = tGone + lerp(3.0, 3.2, r()), Dback = 2.45, tLand = tRet + Dback, tE = tLand + 0.45;
       return { t: t0, tL, tGone, tRet, tLand, tE, Dgo, Dback, sd: r() * 1000, spin: r() < 0.5 ? 1 : -1 };
     };
     
@@ -124,7 +125,7 @@
     };
     const genProgram = to => {
       if (REDUCE || !GO) return;
-      while (ctT < to) { const T = makeTrip(ctT, trR); CT.push(T); ctT += lerp(7, 14, trR()); }      
+      while (ctT < to) { const T = makeTrip(ctT, trR); CT.push(T); ctT += lerp(9.6, 16.6, trR()); }      
       while (bvT < to) { const B = makeVisit(bvT, bvR); BV.push(B); bvT += lerp(15, 20, bvR()); }     
     };
     const tripAt = t => { const i = lastBefore(CT, t); return i >= 0 && t < CT[i].tE + 0.8 ? CT[i] : null; };
@@ -168,7 +169,7 @@
         if (flying(t)) return false;
         while (CT.length && CT[CT.length - 1].t > t) CT.pop();
         for (let i = HF.length - 1; i >= 0; i--) if (HF[i].t > t && HF[i].land) HF.splice(i, 1);
-        const T = makeTrip(t + 0.05, trR); CT.push(T); ctT = T.t + lerp(7, 14, trR());
+        const T = makeTrip(t + 0.05, trR); CT.push(T); ctT = T.t + lerp(9.6, 16.6, trR());
       } else {
         if (visiting(t)) return false;
         while (BV.length && BV[BV.length - 1].t > t) BV.pop();
