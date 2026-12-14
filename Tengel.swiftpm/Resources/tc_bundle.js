@@ -6627,6 +6627,8 @@ const TCShoot = (() => {
   
   
   
+  
+  
   const BIGP = [1, 1, 1, 1.5, 2, 2.25, 2.5, 3];
   
   const TONE = [
@@ -6939,12 +6941,17 @@ const TCShoot = (() => {
   function newRound() {
     Object.assign(S, { phase: 'play', rUsed: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], waveT: 0.5, aim: [526, 760], gunAim: [526, 760], shotT: -9, cool: 0, ended: false, endT: null,
       lockT: null, sum: 0, tk: 0, ct: 0, pop: null, cue: null, roundT: S.t, fxShot: null });
+    peekNext(); S.bigM = S.bigT;                         
     if (!canMore()) { S.ended = true; S.endT = S.t; later(0.6, toWait); }
   }
   
-  const bigNow = () => (S && S.phase === 'play' ? S.holds.reduce((m, h) => (h.t0 != null ? Math.max(m, BIGP[h.c] || 1) : m), 1) : 1);
+  function peekNext() {
+    S.nextC = 0;
+    if (canMore() && API && API.peek) { try { S.nextC = Math.max(0, Math.min(7, +API.peek() || 0)); } catch (e) { S.nextC = 0; } }
+    S.bigT = BIGP[S.nextC] || 1;
+  }
   function launchWave() {
-    const left = rnd() < 0.5, n = 3, big = bigNow(); let t0 = 0;
+    const left = rnd() < 0.5, n = 3, big = S.bigT || 1; let t0 = 0;
     for (let i = 0; i < n; i++) {
       t0 += i ? 0.22 + rnd() * 0.35 : 0;
       const y0 = 820 + rnd() * 330; let peak = 430 + rnd() * 300;
@@ -6952,8 +6959,8 @@ const TCShoot = (() => {
       const g = 520, vy = -Math.sqrt(2 * g * Math.max(60, y0 - peak));
       const tf = (-vy + Math.sqrt(vy * vy + 2 * g * (y0 - 300 > 0 ? 200 : 100))) / g;
       const dist = W * (0.75 + rnd() * 0.45), vx = (left ? 1 : -1) * dist / Math.max(2.3, Math.min(3.6, tf * 0.95));
-      const sc = (0.82 + rnd() * 0.3) * big, m = PLATE_R * sc * 1.2;
-      S.plates.push({ x: left ? -m : W + m, y: y0, vx, vy, g, sc, big, spin: (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 0.7), ph: rnd(), wait: t0, alive: true, in: false, tilt: (rnd() - 0.5) * 0.25 });
+      const sc0 = 0.82 + rnd() * 0.3, m = PLATE_R * sc0 * Math.max(big, S.bigM || 1) * 1.2;      
+      S.plates.push({ x: left ? -m : W + m, y: y0, vx, vy, g, sc0, sc: sc0 * (S.bigM || 1), big, spin: (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 0.7), ph: rnd(), wait: t0, alive: true, in: false, tilt: (rnd() - 0.5) * 0.25 });
     }
   }
   const locked = () => !!S && S.lockT != null && S.t < S.lockT;      
@@ -6976,6 +6983,7 @@ const TCShoot = (() => {
     if (!r || !r.ok) { finishShots(); return; }
     S.used += 1; S.rUsed = (S.rUsed || 0) + 1;
     if (r.z && r.c) win(r.z, r.c);
+    peekNext();                                        
     if (!canMore()) finishShots();
   }
   function breakPlate(p) {
@@ -7082,7 +7090,7 @@ const TCShoot = (() => {
     cvB = mkCanvas('tcshb', ''); cvG = mkCanvas('tcshg', ''); cvF = mkCanvas('tcshf', '射的抽選：画面を ドラッグして ねらいを 動かし、「タップで撃つ」で 撃つ');
     gB = cvB.getContext('2d'); gF = cvF.getContext('2d');
     S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'title', used: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], sched: [], press: {}, aim: [526, 700], gunAim: [526, 700], shotT: -9, cool: 0,
-      ended: false, hold: false, holdT: -9, op: 1, sum: 0, tk: 0, ct: 0, pop: null, cue: null, drag: null, quiet: false, more: false };
+      ended: false, hold: false, holdT: -9, op: 1, sum: 0, tk: 0, ct: 0, pop: null, cue: null, drag: null, quiet: false, more: false, nextC: 0, bigT: 1, bigM: 1 };
     T.log.length = 0;
     sizeUp();
     try { gunInit(); } catch (e) { GUN.ok = false; }
@@ -7176,7 +7184,9 @@ const TCShoot = (() => {
     if ((S.phase === 'play' && !S.ended) || S.phase === 'title') {      
       if (!S.plates.length) { if (S.waveT == null) S.waveT = 0.15; S.waveT -= dt; if (S.waveT <= 0) { S.waveT = null; launchWave(); } }
     }
+    S.bigM += ((S.bigT || 1) - S.bigM) * (1 - Math.exp(-dt * 10)); if (Math.abs((S.bigT || 1) - S.bigM) < 0.002) S.bigM = S.bigT || 1;      
     for (const p of S.plates) {
+      p.sc = (p.sc0 || p.sc) * S.bigM;
       if (p.wait > 0) { p.wait -= dt; continue; }
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.ph += p.spin * dt;
       const m = PLATE_R * p.sc * 1.25, out = p.x < -m || p.x > W + m || p.y > H + m;
@@ -7462,7 +7472,7 @@ const TCShoot = (() => {
     gunOk: () => GUN.ok,
     geo: () => ({ fire: [FIRE.x + FIRE.w / 2, FIRE.y + FIRE.h / 2], quit: [QUIT.x, QUIT.y], help: [HELPC.x, HELPC.y], start: [W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y], see: [W / 2, BTN2.y],
       more: [W / 2 - BTN2.w / 2 - BTN2.gap / 2, S ? endBY() : 1180], end: [S && S.more ? W / 2 + BTN2.w / 2 + BTN2.gap / 2 : W / 2, S ? endBY() : 1180] }),
-    info: () => (S ? { phase: S.phase, t: S.t, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), ended: S.ended, hold: S.hold, more: S.more, sum: S.sum, gun: GUN.ok, op: S.op, aim: S.aim.slice(), plates: S.plates.length } : null) };
+    info: () => (S ? { phase: S.phase, t: S.t, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), ended: S.ended, hold: S.hold, more: S.more, sum: S.sum, gun: GUN.ok, op: S.op, aim: S.aim.slice(), plates: S.plates.length, nextC: S.nextC, bigT: S.bigT, bigM: S.bigM } : null) };
 })();
 
 ;
@@ -8423,6 +8433,18 @@ const TCApp = (() => {
   
   
   const dropLeft = () => { if (st.visit) { const g = tnow(); if (visitLeft(g) <= 0 || (st.rs.at && rsLeft(g) <= 0)) return 0; } return drawLeft(); };
+  
+  
+  
+  
+  
+  function pendOk(P) { const vis = st.visit ? st.visit.kind : null; return !!P && !((P.vis !== vis && (P.c || 0) < 3) || (!P.test && (testPrize !== undefined || testList.length))); }
+  function pendDraw() { const vis = st.visit ? st.visit.kind : null, test = testPrize !== undefined || testList.length > 0, z = draw(); let c = 0; if (z) { z.vis = vis; c = dropTone(z); } return { z: z || null, c, vis, test }; }
+  function pendPeek(key) {
+    if (!st[key] || !Array.isArray(st[key].holds)) st[key] = { holds: [] };
+    if (!pendOk(st[key].next)) { st[key].next = pendDraw(); touch(); save(); }      
+    return st[key].next;
+  }
   const mkPlay = (key, helpId) => ({
     stock: () => stockNow(),
     left: () => dropLeft(),
@@ -8433,13 +8455,20 @@ const TCApp = (() => {
     help: typeof window !== 'undefined' && window.TengelHelp ? () => { window.TengelHelp.open(helpId); } : null,
     quiet: on => { SND.bgm(on ? '' : null); },      
     
+    
+    peek() {
+      if (!TCCare.on || TCCare.S.stock < 1 || dropLeft() < 1) return 0;
+      try { return pendPeek(key).c || 0; } catch (e) { return 0; }
+    },
     drop() {
       if (!TCCare.on || TCCare.S.stock < 1 || dropLeft() < 1) return { ok: false };
       if (!TCCare.dropUse(clock())) return { ok: false };
-      const z = draw();
-      if (!z) return { ok: true, z: null, c: 0 };
-      prep(z); z.vis = st.visit ? st.visit.kind : null; z.c = dropTone(z);
       if (!st[key] || !Array.isArray(st[key].holds)) st[key] = { holds: [] };
+      const had = !!st[key].next, P = pendOk(st[key].next) ? st[key].next : pendDraw();      
+      st[key].next = null;
+      const z = P.z ? JSON.parse(JSON.stringify(P.z)) : null;
+      if (!z) { if (had) { touch(); save(); } return { ok: true, z: null, c: 0 }; }      
+      prep(z); z.vis = P.vis; z.c = P.c;
       st[key].holds.push(JSON.parse(JSON.stringify(z))); touch(); save();
       try { if (window.TCFX && TCFX.warm) TCFX.warm(z); } catch (e) {   }      
       return { ok: true, z, c: z.c };
@@ -8474,6 +8503,7 @@ const TCApp = (() => {
     catch (e) { r = null; }
     finally {
       busy = false; dropping = false; TCCare.roulette(false); testList = [];      
+      if (st.dp && st.dp.next && st.dp.next.test) { st.dp.next = null; touch(); save(); }      
       if (r && r.used > 0) TCCare.pushDone(clock());           
       if (ov) paintHead(); ptSync();
       if (r && !r.aborted && dropHolds().length) later.push(() => { dropResume().catch(() => { }); });      
@@ -8507,6 +8537,7 @@ const TCApp = (() => {
     catch (e) { r = null; }
     finally {
       busy = false; shooting = false; TCCare.roulette(false); testList = [];
+      if (st.sh && st.sh.next && st.sh.next.test) { st.sh.next = null; touch(); save(); }      
       if (r && r.used > 0) TCCare.pushDone(clock());
       if (ov) paintHead(); ptSync();
       if (r && !r.aborted && shootHolds().length) later.push(() => { shootResume().catch(() => { }); });
