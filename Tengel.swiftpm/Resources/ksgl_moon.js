@@ -256,7 +256,9 @@
         const tw = leg === 1 ? 1 - sm((u - 0.68) / 0.2) : sm((u - 0.12) / 0.2);   
         FC.rot = -Math.PI / 2 + (flyRot(phi) + Math.PI / 2) * tw + 0.1 * Math.sin(TAU * 0.7 * t + T.sd) * on;
         FC.pitch = LP.pitch + 0.15 * Math.sin(TAU * 0.5 * t + T.sd * 1.7) * on;
-        FC.yaw = T.spin * (leg === 1 ? SPIN * sm5((u - 0.05) / 0.5) : SPIN + SPIN * sm5((u - 0.4) / 0.5)) + 0.22 * Math.sin(TAU * 0.45 * t + T.sd) * on;
+        
+      
+      FC.yaw = T.spin * (leg === 1 ? 0 : SPIN + SPIN * sm5((u - 0.4) / 0.5)) + 0.22 * Math.sin(TAU * 0.45 * t + T.sd) * on;
         FC.y += 4 * Math.sin(TAU * 0.9 * t + T.sd) * on;
       }
       const cy = Math.cos(FC.yaw); FC.face = cy < 0; FC.flip = Math.abs(cy * Math.cos(FC.pitch)); FC.on = FC.s > 0.01 && FC.alpha > 0.002;
