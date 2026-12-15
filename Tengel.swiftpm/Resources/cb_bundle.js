@@ -1227,6 +1227,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CBNet;
 
 
 
+
+
+
+
+
+
+
+
+
 const CBApp = (() => {
   'use strict';
   const R = CBRules, SK = 'tengel.cb';
@@ -1883,6 +1892,7 @@ const CBApp = (() => {
 #cbOv .cbglow.on{opacity:1;animation:cbgl 1.8s ease-in-out infinite alternate}
 @keyframes cbgl{from{box-shadow:0 0 0 2px rgba(255,226,130,.7),0 0 10px 2px rgba(255,210,90,.35)}to{box-shadow:0 0 0 2px rgba(255,240,180,.95),0 0 18px 5px rgba(255,210,90,.6)}}
 #cbOv .cbmsg{flex:none;height:44px;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;font-size:13.5px;font-weight:700;line-height:1.35;color:#fff1cf;padding:2px 12px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#cbOv .cbmsg{transition:opacity .12s}#cbOv .cbmsg.und{opacity:0}
 #cbOv .cbme{flex:none;margin-top:auto}
 #cbOv .cbhand{flex:0 1 190px;min-height:104px;display:flex;align-items:center;justify-content:center;padding:14px 6px 4px;box-sizing:border-box}
 #cbOv .cbhand .cbc{width:var(--cw,70px);margin-left:var(--ov,4px);transition:transform .16s ease-out}
@@ -2369,9 +2379,10 @@ const CBApp = (() => {
 #cbOv .cbend .gift .cbptn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 5px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #8fd6ff;background:rgba(110,190,255,.15);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
 #cbOv .cbend .gift .cbptn i{font-style:normal}#cbOv .cbend .gift .cbptn b{color:#ffe07a;font-size:15px}
 @media (prefers-reduced-motion: reduce){#cbOv .cbend .gift .cbptn{animation:none}}
-#cbOv .cbend .gift .cbctn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 6px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #6fe09a;background:rgba(80,200,120,.16);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
-#cbOv .cbend .gift .cbctn img{height:1.6em;width:auto;border-radius:3px}#cbOv .cbend .gift .cbctn b{color:#ffe07a;font-size:15px}#cbOv .cbend .gift .cbctn .cbci{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:0}
-@media (prefers-reduced-motion: reduce){#cbOv .cbend .gift .cbctn{animation:none}}
+#cbOv .cbend .gift .cbctn,#cbOv .qvic .gift .cbctn{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:0 6px;box-sizing:border-box;max-width:100%;padding:3px 14px 4px;border-radius:16px;border:1.5px solid #6fe09a;background:rgba(80,200,120,.16);font-size:13.5px;line-height:1.5;color:#fff1cf;animation:cbget .45s cubic-bezier(.2,1.4,.4,1) 1 both}
+#cbOv .cbend .gift .cbctn img,#cbOv .qvic .gift .cbctn img{height:1.6em;width:auto;border-radius:3px}#cbOv .cbend .gift .cbctn b,#cbOv .qvic .gift .cbctn b{color:#ffe07a;font-size:15px}#cbOv .cbend .gift .cbctn .cbci,#cbOv .qvic .gift .cbctn .cbci{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:0}
+@media (prefers-reduced-motion: reduce){#cbOv .cbend .gift .cbctn,#cbOv .qvic .gift .cbctn{animation:none}}
+#cbOv .qctl{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;font-size:13px;line-height:1.45;color:#ffe9b0}#cbOv .qctl img{height:1.5em;width:auto;border-radius:3px}
 #cbOv .cbct .ctpic{margin:4px auto 8px;max-width:300px}#cbOv .cbct .ctpic img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 #cbOv .cbct .ctb{display:flex;flex-direction:column;align-items:center;line-height:1.25}#cbOv .cbct .ctb b{font-size:22px;color:#8a1d05;text-shadow:0 1px 0 rgba(255,244,214,.7)}#cbOv .cbct .ctb small{font-size:11.5px;opacity:.85}#cbOv .cbct .ctb[disabled]{opacity:.45}
 /* 第4.196版：決戦調査（メニューのボタン・マップ・エリアの窓・フィールド・敵HPゲージ・戦のあいだ・勝利の演出）*/
@@ -2653,15 +2664,21 @@ ${SH_CSS}${SH2_CSS}
   function show(name) {
     const was = screen; screen = name; Object.keys(scr).forEach(k => scr[k].classList.toggle('on', k === name)); if (name !== 'game') useOff();
     if (was !== name && toastEl && toastEl.classList.contains('on')) toastPos();      
+    if (was !== name) msgUnder(!!(toastEl && toastEl.classList.contains('on')));      
   }
   let toastT = 0;
+  
+  
+  
+  const msgUnder = on => { const m = $('.cbmsg'); if (m) m.classList.toggle('und', !!on && screen === 'game'); };
   function toast(t, sec, ic) {
     toastEl.textContent = t;
     if (ic) { const i = document.createElement('img'); i.className = 'tki'; i.src = ic; i.alt = ''; toastEl.prepend(i); }      
     toastPos();
-    toastEl.classList.add('on');
-    unlater(toastT); toastT = later(() => toastEl.classList.remove('on'), (sec || 2.4) * 1000 * Math.max(SPEED, 0.2));
+    toastEl.classList.add('on'); msgUnder(true);
+    unlater(toastT); toastT = later(() => { toastEl.classList.remove('on'); msgUnder(false); }, (sec || 2.4) * 1000 * Math.max(SPEED, 0.2));
   }
+  function toastOff() { unlater(toastT); toastT = 0; if (toastEl) toastEl.classList.remove('on'); msgUnder(false); }      
   
   function toastPos() {
     
@@ -2688,7 +2705,7 @@ ${SH_CSS}${SH2_CSS}
     if (x.e === 'x7') return x.tok ? { k: 't7', t: '7の効果', n: '3枚引く', d: '7トークン（3頭分）を見せて捨てて、山札から3枚引くよ' } : { k: '7', t: '7の効果', n: '3枚交換', d: '7を3枚山札に戻して、新しく3枚引くよ' };      
     if (x.e === 'x7r') return x.drop && x.drop.tok ? { k: 't7', t: '7の効果', n: '強さ逆転', d: '7を4枚ぶん見せて（7トークンは3頭分）、トークンを捨てるよ。この対戦が終わるまで、数字の強さが逆になる！' } : { k: '7', t: '7の効果', n: '強さ逆転', d: '7を4枚見せて1枚捨てるよ。この対戦が終わるまで、数字の強さが逆になる！' };
     if (x.e === 'x3') return { k: '3', t: '3の効果', n: '手札を交換', d: x.three && x.three.length < 3 ? `3トークン（2頭分）と3で3枚ぶん見せて、本物の3と${yours}手札から選んだ1枚を交換するよ` : `3を3枚見せて、その1枚と${yours}手札から選んだ1枚を交換するよ` };      
-    if (x.e === 'first') return { k: '4', t: '4の効果', n: '強制交換', d: x.me ? `4を先に見せたよ。${W}はセットしたカードを交換するよ` : '4を先に見せたよ。あなたはセットしたカードを、手札の別のカードと交換してね' };
+    if (x.e === 'first') return { k: '4', t: '4の効果', n: '強制交換', d: x.me ? `4を先に見せたよ。${W}はセットしたカードを、手札の別のカードと交換するよ` : '4を先に見せたよ。あなたはセットしたカードを、手札の別のカードと交換してね' };      
     if (x.e === 'first2') return { k: '4', t: '4の効果', n: '打ち消してドロー', d: '2人とも4の効果を使ったので、打ち消しあってこのターンはドロー（引き分け）だよ', both: true };
     if (x.e === 'k') return { k: x.tok ? tokP('k') : 'k', t: `${kmN('k', x.tok)}の効果`, n: '手札を1枚見る', d: `前のターンに${kmN('k', x.tok)}で勝ったので、${yours}手札を1枚見るよ` };      
     if (x.e === 'm') return { k: x.tok ? tokP('m') : 'm', t: `${kmN('m', x.tok)}の効果`, n: '捨てて引き直す', d: `前のターンに${kmN('m', x.tok)}で勝ったので、手札を2枚捨てて、山札から${x.n}枚引くよ` };
@@ -2698,6 +2715,7 @@ ${SH_CSS}${SH2_CSS}
   async function useShow(x) {
     const u = useOf(x); if (!u || !useEl || screen !== 'game') return;
     hush();                                            
+    toastOff();                                        
     const im = sd => `<img src="${pic(u.k, false, sd)}" alt="" draggable="false">`;
     useEl.className = 'cbuse ' + (u.both ? 'both' : x.me ? 'me' : 'op');
     useEl.innerHTML = `<div class="in"><span class="cd${u.both ? ' two' : ''}">${u.both ? im('my') + im('op') : im(x.me ? 'my' : 'op')}</span><div class="tx">`
@@ -2831,6 +2849,7 @@ ${SH_CSS}${SH2_CSS}
       + `<details class="hdt"><summary>ご褒美・調査隊切符</summary><ul><li>コンピュータに勝つと<b>バトルコイン</b>（下の「バトルコイン」）</li><li>コンピュータに${TK_BONUS.map(t => `<b>${t[0]}連勝ごとに調査隊切符 ${t[1]}枚</b>`).join('・')}（${TK_BONUS.reduce((a, t) => a * t[0], 1)}連勝など、両方のときは両方。調査隊切符は${QT.max}枚まで）</li><li>${ptRule()}（アプリのポイントに入るよ。数えるのはコンピュータとの連勝だけ：友達バトル・決戦調査はポイントなし・この連勝にも数えないよ）</li><li>負けると連勝は0に戻るよ。同点はそのまま。対戦の途中でやめた・アプリを閉じたときも負けになるよ</li></ul></details>`
       + `<details class="hdt"><summary>バトルコイン</summary><ul><li><b>コンピュータに勝つと${COIN.win}枚</b>もらえるよ。連勝するとボーナス：${COIN.bonus.map(t => `<b>${t[0]}連勝ごとに ＋${t[1]}枚</b>`).join('・')}（${COIN.bonus.reduce((a, t) => a * t[0], 1)}連勝など、両方のときは両方）</li>`
       + `<li><b>毎日のログインボーナス</b>でも<b>${COIN.day}枚</b>（<b>7日目は ＋${COIN.day7}枚</b>）もらえるよ。<b>買うことはできない</b>よ</li>`
+      + '<li><b>バトルコイン増幅チケット</b>（×5・×2）：<b>コンピュータとの対戦</b>・<b>決戦調査</b>の前に使うか選べるよ。勝つと、その対戦でもらえるバトルコイン（連勝ボーナスも）が×5か×2（決戦調査は、討伐したときのバトルコインが×5か×2）。ミッションのコインはそのまま。負け・同点のときはチケットは減らないよ。<b>友達バトル・通信対戦では使えない</b>よ</li>'      
       + '<li>友達と対戦する部屋を作るとき、<b>参加コイン</b>と<b>勝者の獲得コイン</b>（参加コインの2倍まで）を決められるよ</li><li>部屋に入る人は、同じ数の参加コインを持っていないと入れないよ</li>'
       + '<li>2人とも初めに参加コインを出す。<b>勝った人は、テンゲルから獲得コインをプレゼントでもらえる</b>。同点は参加コインが戻る</li><li><b>途中でやめると、参加コインは戻らない</b>（つながりが切れたときは戻るよ）</li><li>相手が途中でやめたとき：あなたがカードを3回出した後なら獲得コインをもらえる。その前なら参加コインが戻るよ</li></ul></details>'
       + `<details class="hdt"><summary>デザインカスタム</summary><ul><li>メニューの「<b>デザインカスタム</b>」で、カードの<b>表</b>・<b>裏</b>と<b>プレイボード</b>のデザインを変えられるよ</li>`
@@ -2846,6 +2865,7 @@ ${SH_CSS}${SH2_CSS}
       + '<li>強い敵は、決まった戦で<b>手札に必ず強いカード</b>を持っているよ（その戦の始めに知らせるよ）</li>'
       + '<li>討伐したエリアにも<b>もう一度調査に行ける</b>よ。<b>討伐のバトルコインは毎月 1回目だけ</b>（2回目からはなし）</li>'
       + '<li>もらえるのは討伐のバトルコインと、<b>決戦調査ミッション</b>（決戦宝石を残して連続勝利）のバトルコイン。いつもの勝ち負け・連勝（調査隊切符のボーナス）・いつものミッションには数えないよ</li>'
+      + '<li><b>バトルコイン増幅チケット</b>：今月まだ討伐していないエリアは、「決戦調査に行く」の後に使うか選べるよ。討伐すると、<b>討伐のバトルコインが×5か×2</b>（決戦調査ミッションのコインはそのまま）。負けたとき・途中でやめたときはチケットは減らないよ（負けて「もう一度挑戦」するときも、選んだチケットのまま）</li>'      
       + '<li>戦の途中でやめる・アプリを閉じると調査失敗。<b>毎月1日にリセット</b>（討伐したエリアも最初から）</li>'
       + `<li>${TKI}<b>調査隊切符</b>：エリアに<b>挑戦するとき 1枚</b>（1戦目のはじめ）。<b>連勝中は使わない</b>（「第○戦へ」・同点のやり直し）。負けて「もう一度挑戦」するとき・次のエリアに行くとき（例：レベル3 → レベル4）はまた 1枚。<b>${QTM()}分で1枚</b>たまって、<b>${QT.max}枚まで</b>。0枚のときは挑戦できないよ（マップの上のゲージで枚数と次の1枚までの時間がわかるよ）</li></ul></details>`
       + `<details class="hdt"><summary>ミッション</summary><ul><li>メニューの「<b>ミッション</b>」：<b>コンピュータに連続勝利</b>・<b>友達バトルで連続勝利</b>・<b>決戦調査</b>（決戦宝石を残して連続勝利）でバトルコインがもらえるよ</li>`
@@ -3736,6 +3756,18 @@ ${SH_CSS}${SH2_CSS}
       + `<div class="rowb">${bt(5, n5)}${bt(2, n2)}</div><div class="col"><button type="button" class="cbb dk" data-cb="ctgo" data-x="0">使わないで対戦</button></div>`, 'cbct');
     return true;
   }
+  
+  
+  
+  function ctAskQ(lv) {
+    const T = window.TengelCTix, q = QUEST[lv - 1];
+    if (!T || !(T.total() > 0) || !q || lv > qOpen() || lv <= st.q.clr || qtNow().n < 1) return false;
+    const n5 = T.count(5), n2 = T.count(2), bt = (x, n) => `<button type="button" class="cbb ctb" data-cb="ctq" data-x="${x}" data-lv="${lv}"${n > 0 ? '' : ' disabled'}><b>×${x}</b>を使う<small>残り${n}枚</small></button>`;
+    modal(`<h3 class="gold">バトルコイン増幅チケット</h3><div class="ctpic"><img src="tk_coin.webp" alt="バトルコイン増幅チケット"></div>`
+      + `<p>この調査で${esc(q.n)}を討伐すると、討伐のバトルコイン（${q.c}枚）が<b>×5</b>か<b>×2</b>になるよ。<br>負けたとき・途中でやめたときはチケットは減らないよ</p>`
+      + `<div class="rowb">${bt(5, n5)}${bt(2, n2)}</div><div class="col"><button type="button" class="cbb dk" data-cb="ctq" data-x="0" data-lv="${lv}">使わないで調査</button></div>`, 'cbct');
+    return true;
+  }
   function startMatch(m) {
     GEN += 1; match = m; V = null; queue = []; pumping = false; mode = { k: 'idle' }; busy = false; lock = false; ended = false; dealHold = false; fin = false; ends = []; gone = '';
     FL.clear();      
@@ -3903,7 +3935,18 @@ ${SH_CSS}${SH2_CSS}
     $('.cbdis .cbn').textContent = String(list.length);
     $('.cbdis').setAttribute('aria-label', `捨て札を見る（${list.length}枚）`);
   }
-  const setTag = (s, mine) => { const t = s.open ? '' : s.up ? '4の効果' : !mine ? '' : s.blind ? '山札から' : '伏せてセット'; return t ? `<span class="tag">${t}</span>` : ''; };
+  
+  
+  
+  const swapU = { my: null, op: null };
+  const swapTurn = mine => !!(V && V.pend && V.pend.type === 'swap' && !!V.pend.mine === !!mine);
+  const setTag = (s, mine) => {
+    const sw = !s.open && !s.up && (s.sw || (s.u != null && s.u === swapU[mine ? 'my' : 'op']));
+    const t = s.open ? '' : s.up ? '4の効果' : sw ? '交換でセット' : swapTurn(mine) ? (mine ? '交換する' : '交換中') : !mine ? '' : s.blind ? '山札から' : '伏せてセット';
+    return t ? `<span class="tag">${t}</span>` : '';
+  };
+  
+  const tagTo = (sd, t) => { const e = $('.cbslot.' + sd); if (!e || !e.querySelector('.cbc')) return; let g = e.querySelector('.tag'); if (!g) { g = document.createElement('span'); g.className = 'tag'; e.appendChild(g); } g.textContent = t; };
   
   const MARK = k => (k === 'k' ? '神' : k === 'm' ? '幻' : String(k));
   const mySet = (s, tap) => {
@@ -4218,7 +4261,7 @@ ${SH_CSS}${SH2_CSS}
     if (!turns.some(Boolean)) h += '<p class="none">まだないよ（ターンが終わると、出したカードがここに来るよ）</p>';
     turns.forEach((cs, n) => { if (cs) h += `<div class="row" data-dt="${n}"><b>ターン ${n}</b>${pair('あなた', cs.filter(x => x.mine))}${pair(w, cs.filter(x => !x.mine))}</div>`; });
     h += '<h4>効果で捨てたカード</h4>';
-    if (!effs.length) h += '<p class="none">まだないよ（1・2・5の効果・幻の馬の効果で捨てたカードがここに来るよ）</p>';
+    if (!effs.length) h += '<p class="none">まだないよ（1・2・5・7の効果・幻の馬の効果で捨てたカードがここに来るよ）</p>';
     effs.forEach(g => { h += `<div class="row" data-de="${esc(g.why)}"><b>ターン ${g.turn}${g.why === 'm' ? '<small>始め</small>' : ''}</b>${pair(`${g.mine ? 'あなた' : w}の${g.why === 'm' ? kmN('m', g.wt) + 'の効果' : esc(g.why) + 'の効果'}`, g.cards)}</div>`; });      
     h += `</div><p>山札の残り ${v.deckN}枚</p><div class="col"><button type="button" class="cbb dk" data-cb="modx">戻る</button></div>`;
     modal(h, 'cbdm');
@@ -4311,7 +4354,8 @@ ${SH_CSS}${SH2_CSS}
     if (a === 'quest') { se('tap'); return showQMap(); }
     if (a === 'qx') { se('tap', 0.6); return showMenu(); }
     if (a === 'qarea') return qArea(+b.dataset.lv);
-    if (a === 'qgo') return qGo(+b.dataset.lv);
+    if (a === 'qgo') { const lv = +b.dataset.lv; if (ctAskQ(lv)) return; return qGo(lv); }      
+    if (a === 'ctq') { se('tap', 0.6); closeMod(); const x = +b.dataset.x; return qGo(+b.dataset.lv, (x === 5 || x === 2) && window.TengelCTix && window.TengelCTix.count(x) > 0 ? x : 0); }      
     if (a === 'qtk') { se('tap', 0.5); return qtModal(false); }      
     if (a === 'qpx') { se('tap', 0.5); return qPopClose(); }
     if (a === 'qtap') return qTap();
@@ -4360,7 +4404,14 @@ ${SH_CSS}${SH2_CSS}
     if (!match || !V || busy || lock || ended || modEl.classList.contains('cbopen')) return;
     const v = V;
     if (a === 'ocard' || a === 'oset') { const c = a === 'oset' ? v.op.set : v.op.hand.find(x => x.u === u); if (c && c.k) showCard(picK(c), a === 'oset' ? '相手がセットしたカード' : c.tok ? '相手のトークン（このターンだけ）' : '効果で見た相手のカード', '', 'op'); return; }
-    if (a === 'mset') { const c = v.my.set; if (c) showCard(c.k ? picK(c) : null, c.open ? 'あなたがセットしたカード' : c.blind ? '山札から来たカード（オープンまで分からない）' : c.up ? '4の効果で見せたカード' : 'あなたが伏せてセットしたカード（相手には裏・もう変えられない）'); return; }
+    if (a === 'mset') {      
+      const c = v.my.set; if (!c) return;
+      const sw = swapTurn(true), sd = c.u != null && c.u === swapU.my;
+      showCard(c.k ? picK(c) : null, c.open ? 'あなたがセットしたカード' : c.up ? '4の効果で見せたカード' : sd ? '4の効果で手札と交換してセットしたカード（相手には裏・もう変えられない）'
+        : c.blind ? '山札から来たカード（オープンまで分からない）' + (sw ? '。4の効果で、手札のカードと交換するよ' : '')
+          : sw ? 'あなたが伏せてセットしたカード。4の効果で、手札のカードと交換するよ' : 'あなたが伏せてセットしたカード（相手には裏・もう変えられない）');
+      return;
+    }
     if (a === 'card') {
       if (mode.k === 'dropm') { const j = mode.sel.indexOf(u); if (j >= 0) mode.sel.splice(j, 1); else if (mode.sel.length < 2) mode.sel.push(u); se('tap', 0.6); paintHand(); paintAct(); say(modeText()); layout(); return; }
       se('tap', 0.6); return cardModal(u);
@@ -4475,7 +4526,7 @@ ${SH_CSS}${SH2_CSS}
     for (const x of ev) {
       if (!match || g0 !== GEN) return;
       if (x.e === 'deal') {
-        ended = false; gameNo += 1; closeMod(); V = null; FL.clear(); paintEmpty();
+        ended = false; gameNo += 1; closeMod(); V = null; FL.clear(); paintEmpty(); swapU.my = swapU.op = null;      
         payStake();                                    
         msLive();                                      
         $('.cbdeck .cbn').textContent = '30'; se('deal');
@@ -4529,7 +4580,7 @@ ${SH_CSS}${SH2_CSS}
         se('magic', 0.7);
       } else if (x.e === 'u5') {                       
         await useShow(x);
-        const sd = x.me ? 'my' : 'op';
+        const sd = x.me ? 'my' : 'op'; swapU[sd] = null;      
         toast(x.me ? `5の効果！\n5と${nameOf(picK(x.drop))}を捨てて、山札から1枚セットしたよ` : `${WHO()}が5の効果を使ったよ\n5と${nameOf(picK(x.drop))}を捨てて、山札から1枚`, 3);
         se('flip'); $('.cbslot.' + sd).innerHTML = cardBtn({ u: 0, k: '5' }, '', '', sd); await T(600);      
         $('.cbslot.' + sd).innerHTML = '';
@@ -4596,6 +4647,7 @@ ${SH_CSS}${SH2_CSS}
         se('flip');
         $('.cbslot.' + (x.me ? 'my' : 'op')).innerHTML = cardBtn({ u: 0, k: '4' }, '', '', x.me ? 'my' : 'op') + '<span class="tag">4の効果</span>';
         flash('slot:' + (x.me ? 'my' : 'op'));        
+        if (v && v.pend && v.pend.type === 'swap') tagTo(x.me ? 'op' : 'my', x.me ? '交換中' : '交換する');      
         await useShow(x);                              
       } else if (x.e === 'first2') {
         se('flip');
@@ -4608,9 +4660,10 @@ ${SH_CSS}${SH2_CSS}
         await fly(null, slotBox(sd), mid(hb, x.me ? 56 : 36), 300, false, sd);
         const c = x.me ? hand.find(q => q.u === x.u) : null;
         await fly(null, x.me ? (cardBox('my', x.u) || mid(hb, 56)) : mid(hb, 36), slotBox(sd), 300, false, sd);      
-        $('.cbslot.' + sd).innerHTML = x.me ? mySet({ u: x.u, k: c ? c.k : null, tok: c ? c.tok : 0, up: false, blind: false, open: false }) : cardBtn({ u: 0, k: null }, '', '', sd);
+        swapU[sd] = x.me ? x.u : (v && v.op.set ? v.op.set.u : null);      
+        $('.cbslot.' + sd).innerHTML = x.me ? mySet({ u: x.u, k: c ? c.k : null, tok: c ? c.tok : 0, up: false, blind: false, open: false, sw: 1 }) : cardBtn({ u: 0, k: null }, '', '', sd) + '<span class="tag">交換でセット</span>';
         if (x.me) { const bk = v.my.hand.find(q => q.u === x.back) || (P && P.my.set && P.my.set.u === x.back ? { u: x.back, k: P.my.set.k, tok: P.my.set.tok } : null); hand = hand.filter(q => q.u !== x.u); if (bk) hand.push(Object.assign({ u: bk.u, k: bk.k, seen: !!bk.seen }, bk.tok ? { tok: bk.tok } : {})); rehand(bk ? [bk.u] : null); flash('slot:my', bk ? 'my:' + bk.u : null); }      
-        else { flash('slot:op'); toast(`${WHO()}がカードを交換したよ`, 1.8); }
+        else { flash('slot:op'); toast(`${WHO()}が4の効果で、\nセットしたカードを手札と交換したよ`, 2); }      
       } else if (x.e === 'open') {
         hush();                                        
         await openShow(x, !!(v && v.rv));
@@ -5039,12 +5092,12 @@ ${SH_CSS}${SH2_CSS}
   }
 
   
-  function qGo(lv) {
+  function qGo(lv, ct) {      
     if (qRoll()) { showQMap(); toast('月が変わったので、決戦調査をリセットしたよ', 2.6); return; }      
     const q = QUEST[lv - 1]; if (!q || lv > qOpen()) return;      
     if (qtNow().n < 1) { se('tap', 0.5); return qtModal(true); }      
     closeMod(); qPopClose(); se('tap'); qaStop(0.15, true);
-    qs = { lv: lv, step: 'say', i: -1, tw: null, g: GEN, rv: 0 };
+    qs = { lv: lv, step: 'say', i: -1, tw: null, g: GEN, rv: 0, ct: ct === 5 || ct === 2 ? ct : 0 };
     const f = scr.qf, pos = `left:${q.g[0] * 100}%;top:${q.g[1] * 100}%;width:${q.g[2] * 100}%`;
     
     
@@ -5174,10 +5227,10 @@ ${SH_CSS}${SH2_CSS}
     if (qGone()) { qs = null; return; }      
     if (!qtUse()) { qs = null; showQMap(); qtModal(true); return; }      
     const lv = qs.lv; qs.step = 'go'; se('tap'); qaStop(0.05, true);     
-    qRun = { lv: lv, won: 0, m: st.q.m, gu: [] };
+    qRun = { lv: lv, won: 0, m: st.q.m, gu: [], ct: qs.ct || 0 };      
     startMatch(CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, qOpt(lv, 1)));
     bgmTrack('quest');
-    toast(`調査隊切符を1枚使ったよ\n（のこり ${qtNow().n}枚）`, 1.8, TKP);      
+    toast(`調査隊切符を1枚使ったよ\n（のこり ${qtNow().n}枚）` + (qRun.ct ? `\n増幅チケット ×${qRun.ct}：討伐でバトルコイン${qRun.ct}倍` : ''), qRun.ct ? 2.6 : 1.8, TKP);      
   }
   
   function qHP(left, hit) {
@@ -5207,9 +5260,13 @@ ${SH_CSS}${SH2_CSS}
       ms = qmsWin(r);                                         
       if (r.won >= q.w) { cleared = true; first = q.lv > st.q.clr; coin = first ? q.c : 0; st.q.clr = Math.max(st.q.clr, q.lv); }      
     }
-    const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + msc, c0 = st.coin; addCoin(want);
+    
+    let mult = 0, boost = 0;
+    if (cleared && coin > 0 && (r.ct === 5 || r.ct === 2) && window.TengelCTix && window.TengelCTix.use(r.ct)) { mult = r.ct; boost = coin * (mult - 1); }
+    if (cleared) r.ct = 0;
+    const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + boost + msc, c0 = st.coin; addCoin(want);
     save();
-    return Promise.resolve({ res: res, q: q, won: r.won, ms: ms, msc: msc, coin: coin, cleared: cleared, first: first, reset: reset, coins: st.coin, full: st.coin - c0 < want });
+    return Promise.resolve({ res: res, q: q, won: r.won, ms: ms, msc: msc, coin: coin, mult: mult, boost: boost, cleared: cleared, first: first, reset: reset, coins: st.coin, full: st.coin - c0 < want });
   }
   
   async function qEndShow(x) {
@@ -5228,7 +5285,7 @@ ${SH_CSS}${SH2_CSS}
       if (no !== gameNo || !match) return;
       if (r.cleared) return qVictory(r, msh);
       se('magic', 0.6);
-      modal(`<h3 class="gold">勝利！</h3><div class="sc">${r.won}連勝<small>あと${q.w - r.won}連勝で討伐！</small></div><div class="gift">${qGemLeft()}${qtLine()}${msh}`
+      modal(`<h3 class="gold">勝利！</h3><div class="sc">${r.won}連勝<small>あと${q.w - r.won}連勝で討伐！</small></div><div class="gift">${qGemLeft()}${qCtLine()}${qtLine()}${msh}`
         + (r.ms.length ? `<div class="cbcl">${COINI}バトルコイン（今 ${r.coins}枚）</div>` : '') + '</div>'
         + `<div class="col"><button type="button" class="cbb" data-cb="qnext">第${r.won + 1}戦へ</button><button type="button" class="cbb dk" data-cb="qmapgo">マップへ戻る<small>この調査はここまで</small></button></div>`, 'cbend qend');
       return;
@@ -5236,13 +5293,13 @@ ${SH_CSS}${SH2_CSS}
     if (x.res === 'lose') {
       se('over');
       modal(`<h3 class="gold">調査失敗…</h3><div class="sc">${x.wins[0]} － ${x.wins[1]}<small>あなた － ${esc(q.s)}（勝った数）${x.early ? `<br>${x.early}ターン目で決着！` : ''}</small></div>`
-        + `<div class="gift"><div>${esc(q.s)}に負けた…。${r.won ? `${r.won}連勝で止まったよ` : ''}</div><div>もう一度1戦目から挑戦できるよ（決戦宝石も5つに戻るよ）</div>${qtLine(true)}${msh}</div>`
+        + `<div class="gift"><div>${esc(q.s)}に負けた…。${r.won ? `${r.won}連勝で止まったよ` : ''}</div><div>もう一度1戦目から挑戦できるよ（決戦宝石も5つに戻るよ）</div>${qCtLine(true)}${qtLine(true)}${msh}</div>`
         + `<div class="col">${qtBtn('qretry', 'もう一度挑戦')}<button type="button" class="cbb dk" data-cb="qmapgo">マップへ</button></div>`, 'cbend qend');
       return;
     }
     se('even');
     modal(`<h3 class="gold">同点！</h3><div class="sc">${x.wins[0]} － ${x.wins[1]}<small>あなた － ${esc(q.s)}（勝った数）</small></div>`
-      + `<div class="gift"><div>同点は負けじゃないよ。<br>第${r.won + 1}戦をやり直そう！（HPはそのまま）</div>${qGemLeft()}${qtLine()}${msh}</div>`
+      + `<div class="gift"><div>同点は負けじゃないよ。<br>第${r.won + 1}戦をやり直そう！（HPはそのまま）</div>${qGemLeft()}${qCtLine()}${qtLine()}${msh}</div>`
       + `<div class="col"><button type="button" class="cbb" data-cb="qnext">第${r.won + 1}戦をやり直す</button><button type="button" class="cbb dk" data-cb="qmapgo">マップへ戻る<small>この調査はここまで</small></button></div>`, 'cbend qend');
   }
   
@@ -5258,6 +5315,8 @@ ${SH_CSS}${SH2_CSS}
     const gu = qRun && qRun.gu ? qRun.gu : [], left = R.GEMS.filter(g => gu.indexOf(g) < 0);
     return `<div class="qgl">決戦宝石のこり <b>${left.length}</b>／${R.GEMS.length}<span aria-hidden="true">${R.GEMS.map(g => `<img class="${gu.indexOf(g) >= 0 ? 'u' : ''}" src="${gemPic(g)}" alt="">`).join('')}</span></div>`;
   }
+  
+  const qCtLine = lose => (qRun && qRun.ct ? `<div class="qctl"><img src="tk_coin_s.webp" alt="">増幅チケット ×${qRun.ct}<span>${lose ? '（チケットは減っていないよ。もう一度挑戦でも使うよ）' : `（討伐するとバトルコインが${qRun.ct}倍）`}</span></div>` : '');
   
   function qNext(paid) {
     if (!qRun || qRun.dead || !match || !ended) return;
@@ -5287,9 +5346,9 @@ ${SH_CSS}${SH2_CSS}
     modal(`<div class="qv t${t}"><i class="rays"></i>${t >= 3 ? '<i class="wave"></i><i class="wave w2"></i>' : ''}<i class="glow"></i>`
       + `<div class="en"><img src="${qE(q.lv)}" alt=""><b class="stamp">討伐</b></div>`
       + `<h3 class="gold">討伐成功！</h3><p class="sub">${esc(q.n)}を倒した！${t >= 3 ? '<br><small>伝説の敵に勝ったよ！</small>' : ''}</p>`
-      + (r.first ? `<div class="qget" role="status" aria-label="バトルコイン ${r.coin}枚 GET"><img class="ci" src="cb_coin.webp" alt=""><span><small>バトルコインをGETした！</small><b class="gold">＋<span class="n">0</span>枚</b></span></div>`
+      + (r.first ? `<div class="qget" role="status" aria-label="バトルコイン ${r.coin + (r.boost || 0)}枚 GET"><img class="ci" src="cb_coin.webp" alt=""><span><small>バトルコインをGETした！</small><b class="gold">＋<span class="n">0</span>枚</b></span></div>`
         : '<div class="qget re" role="status"><img class="ci" src="cb_coin.webp" alt=""><span><small>討伐のバトルコインは毎月 1回目だけ</small><b class="gold">今月はもうもらったよ</b></span></div>')
-      + `<div class="gift qg2"><div class="cbcl">${COINI}今 ${r.coins}枚${r.full ? `（${COIN.max}枚まで）` : ''}</div>${msh}</div>`
+      + `<div class="gift qg2">${r.mult ? `<div class="cbctn" role="status" aria-label="バトルコイン増幅チケット ×${r.mult} バトルコイン ${r.boost}枚"><img src="tk_coin_s.webp" alt=""><span>増幅チケット ×${r.mult}！</span>${COINI}<b>＋${r.boost}枚</b></div>` : ''}<div class="cbcl">${COINI}今 ${r.coins}枚${r.full ? `（${COIN.max}枚まで）` : ''}</div>${msh}</div>`      
       + '<div class="col"><button type="button" class="cbb" data-cb="qmapgo">マップへ</button></div></div>'
       + (parts ? `<div class="qpt">${parts}</div>` : ''), 'qvic');
     se('qwin' + t);
@@ -5297,10 +5356,11 @@ ${SH_CSS}${SH2_CSS}
     const box = $('.qget', modEl); if (!box) return;
     box.classList.add('on'); if (r.first) se('coin');
     const n = $('.qget .n', modEl), steps = 12;
-    if (n) for (let i = 1; i <= steps; i++) { await T(55); if (g !== GEN || !n.isConnected) return; n.textContent = String(Math.round(r.coin * i / steps)); }
+    const tot = r.coin + (r.boost || 0);      
+    if (n) for (let i = 1; i <= steps; i++) { await T(55); if (g !== GEN || !n.isConnected) return; n.textContent = String(Math.round(tot * i / steps)); }
     await T(250); if (g !== GEN) return;
     const g2 = $('.qg2', modEl); if (g2) g2.classList.add('on');
-    if (r.ms.length) se('magic', 0.7);
+    if (r.ms.length || r.mult) se('magic', 0.7);
   }
   function qToMap() { leave(false); showQMap(); }
   
@@ -5345,8 +5405,8 @@ ${SH_CSS}${SH2_CSS}
     open, close, TK_BONUS, tkBonus, COIN, coinFor, coinBonus, PT_STREAK, PT_EACH, ptBonus, ptNext, MS, PACK, FACES, _rng: null, _randInt: null, _think: null, _link: null, _opt: null, _room: null, _guard: null, _as: null, _now: null, _sl: null, _netCall: null, _netEvery: null, _netLost: null,      
     _t: {      
       get view() { return V; }, get screen() { return screen; }, get match() { return match; }, get mode() { return mode; }, get state() { return st; }, get ended() { return ended; },
-      get idle() { return !pumping && !queue.length && !busy && !lock; }, get tl() { return { my: TL.my && Object.assign({}, TL.my), op: TL.op && Object.assign({}, TL.op), on: !!TL.iv, max: tlMax(), SET_LIMIT: SET_LIMIT }; }, get ask() { return askOn(); }, say, get sets() { return { bgm: bgmOn(), se: seOn(), raw: { bgm: st.bgm, se: st.se }, as: AS }; },
-      qopt: (lv, n) => qOpt(lv, n), qApi, qtPaint: () => qtPaint(), qGu: a => { if (qRun) qRun.gu = a.slice(); }, qmsWin: r => qmsWin(r), get qt() { return st ? Object.assign({ left: qtLeft() }, qtNow()) : null; }, get quest() { return { run: qRun ? Object.assign({}, qRun) : null, st: st ? Object.assign({}, st.q) : null, scene: qs ? { lv: qs.lv, step: qs.step, i: qs.i, typing: !!qs.tw, rv: qs.rv || 0, shown: qs.sy ? qs.sy.n : 0, len: qs.sy ? qs.sy.t.length : 0, cut: !!(qs.sy && qs.sy.m) } : null, data: QUEST, open: st ? qOpen() : 0, track: bg.trk }; },      
+      get idle() { return !pumping && !queue.length && !busy && !lock; }, get tl() { return { my: TL.my && Object.assign({}, TL.my), op: TL.op && Object.assign({}, TL.op), on: !!TL.iv, max: tlMax(), SET_LIMIT: SET_LIMIT }; }, get ask() { return askOn(); }, say, toast, toastOff, get sets() { return { bgm: bgmOn(), se: seOn(), raw: { bgm: st.bgm, se: st.se }, as: AS }; },
+      qopt: (lv, n) => qOpt(lv, n), qApi, qtPaint: () => qtPaint(), qGu: a => { if (qRun) qRun.gu = a.slice(); }, qmsWin: r => qmsWin(r), get qt() { return st ? Object.assign({ left: qtLeft() }, qtNow()) : null; }, get quest() { return { run: qRun ? Object.assign({}, qRun) : null, st: st ? Object.assign({}, st.q) : null, scene: qs ? { lv: qs.lv, step: qs.step, i: qs.i, ct: qs.ct || 0, typing: !!qs.tw, rv: qs.rv || 0, shown: qs.sy ? qs.sy.n : 0, len: qs.sy ? qs.sy.t.length : 0, cut: !!(qs.sy && qs.sy.m) } : null, data: QUEST, open: st ? qOpen() : 0, track: bg.trk }; },      
       get bgm() { return { on: !!bg.cur, want: bg.want, have: !!bg.buf, gone: bg.gone, pos: bgmPos(), len: BGM.len, pre: BGM.pre, vol: BGM.vol, file: BGM.file, loop: bg.cur ? [bg.cur.s.loopStart, bg.cur.s.loopEnd] : null, ctx: snd.ac ? snd.ac.state : null, off: bg.cur ? bg.cur.off : null, dur: bg.buf ? bg.buf.duration : null, trk: bg.trk }; },
       get qsnd() { return { lv: qa.lv, cur: qa.cur ? { f: qa.cur.f, keep: qa.cur.keep, on: !!qa.cur.s } : null, kept: qa.kept.map(o => o.f), have: Object.keys(qa.buf), data: QSND, bgs: QBG }; },      
       get mySets() { return mySets; }, setMySets: n => { mySets = Math.max(0, Math.floor(+n || 0)); },      
