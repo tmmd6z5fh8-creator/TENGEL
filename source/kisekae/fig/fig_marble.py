@@ -12,6 +12,8 @@
 #     ふちの うすい 青は 大理石と まぜる）・リボンの さかいの 三角に のこって いた 元の 灰色も 大理石に（③'）
 #   ・うらの わく：下の 棒（板の 下の 暗い みぞ＝白い ぎざぎざの 線・棒の 面）まで 金 ひとつ・断面で そろえた 法線。黒い 板の ふちは 角の 丸い 四角 1本で 切る（はみ出す 金の とげ なし）
 #   ・リボンの 上の 角の 金の ふちの 折れ目の 下（こげ茶の きざみ）は くらめの 金（⑤の 3つめ）
+#   まさちゃん 2026/12/15 13:10「一枚目、二枚目みたいなのもなくして綺麗にして！三枚目の変なバリみたいなのなくして綺麗にして！」・13:11「左右にこれ残ってるよ！綺麗に直して！」
+#   ・うらの 板の 線は 床の ふちの 八角形（角に 平らな 金の 三角 なし）・右の 横の 下の 前の ひれ（白い バリ）は 三角を 1点に つぶす・横の 下の まるい はしも 大理石・上の 面の リボンの 青も 大理石
 #   ・絵の 書き方は fig_back.py（webp_yuv：かえた 点 だけ 作り直す・m／ms は 劣化なし）
 import json, os, sys
 import numpy as np
@@ -159,7 +161,50 @@ def rr_sdf(Q, B):
     return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - B['RP']
 
 
-def cut_plate(D, bspot, gspot, tsF):
+def oct_sdf(Q, B):
+    """八角形（まっすぐな 辺 4本・角は ななめ：k は 角ごと〈右上・左上・右下・左下〉の |dx|+|dy| の 上限）までの きょり（中は −）"""
+    dx, dy = Q[:, 0] - B['cx'], Q[:, 1] - B['cy']
+    k = np.where(dy > 0, np.where(dx > 0, B['k'][0], B['k'][1]), np.where(dx > 0, B['k'][2], B['k'][3]))
+    return np.maximum(np.maximum(np.abs(dx) - B['hx'], np.abs(dy) - B['hy']), (np.abs(dx) + np.abs(dy) - k) / np.sqrt(2.0))
+
+
+def floor_octagon(D, zp, plate, sspot):
+    """板の 高さの 平らな 床（板に つながる 所：わくの かべの 下 まで）の ふちに 合わせた 八角形：
+       まっすぐな 辺は 床の ふち（上の 辺は ゆるい 坂の ぎざぎざを のみこむ 高さ）・角は わくの 角の ななめの 線"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    P, I, UV = D['P'], D['I'], D['UV']; C = P[I].mean(1); fnT, _ = FB.face_normals(P, I)
+    scr = spot_of(UV, I, sspot) if sspot is not None else np.zeros(len(I), bool)
+    flat = (fnT[:, 2] < -0.985) & (np.abs(C[:, 2] - zp) < 0.003) & (np.abs(C[:, 0]) < 0.72) & (C[:, 1] > 0.5) & (C[:, 1] < 1.6) & ~scr
+    ft = np.nonzero(flat | plate)[0]; pid = weld(P)
+    _, inv = np.unique(pid[I[ft]].ravel(), return_inverse=True)
+    A = coo_matrix((np.ones(len(ft) * 3), (np.repeat(np.arange(len(ft)), 3), inv)), shape=(len(ft), inv.max() + 1)).tocsr()
+    _, lab = connected_components(A @ A.T, directed=False)
+    fl = ft[np.isin(lab, np.unique(lab[plate[ft]]))]
+    E = {}
+    for t in fl:
+        for k in range(3):
+            a, b = int(pid[I[t, k]]), int(pid[I[t, (k + 1) % 3]]); e = (min(a, b), max(a, b)); E[e] = (E.get(e, (0, 0))[0] + 1, I[t, k])
+    vs = {}
+    for t in fl:
+        for k in range(3): vs[int(pid[I[t, k]])] = P[I[t, k], :2]
+    bd = [e for e, v in E.items() if v[0] == 1]
+    bp = np.array([vs[a] for e in bd for a in e])
+    cx0, cy0 = (bp[:, 0].min() + bp[:, 0].max()) / 2, (bp[:, 1].min() + bp[:, 1].max()) / 2
+    hw0, hh0 = (bp[:, 0].max() - bp[:, 0].min()) / 2, (bp[:, 1].max() - bp[:, 1].min()) / 2
+    midy = np.abs(bp[:, 1] - cy0) < hh0 - 0.15; midx = np.abs(bp[:, 0] - cx0) < hw0 - 0.15
+    xR = float(np.median(bp[midy & (bp[:, 0] > cx0), 0])); xL = float(np.median(bp[midy & (bp[:, 0] < cx0), 0]))
+    yB = float(np.median(bp[midx & (bp[:, 1] < cy0), 1])); yT = float(bp[midx & (bp[:, 1] > cy0), 1].max()) + 0.001
+    B = dict(cx=(xL + xR) / 2, cy=(yB + yT) / 2, hx=(xR - xL) / 2, hy=(yT - yB) / 2)
+    dx, dy = bp[:, 0] - B['cx'], bp[:, 1] - B['cy']; ks = []
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        q = (np.sign(dx) == sx) & (np.sign(dy) == sy) & (np.abs(dx) > B['hx'] - 0.12) & (np.abs(dy) > B['hy'] - 0.12)
+        ks.append(float((np.abs(dx[q]) + np.abs(dy[q])).max()) + 0.001 if q.any() else B['hx'] + B['hy'])
+    B['k'] = ks
+    return B, int(len(fl)), int(len(bp))
+
+
+def cut_plate(D, bspot, gspot, tsF, sspot=None):
     """うらの 板（黒の 四角）と わく（金の 四角）の さかいを、角の 丸い 四角 1本（さかいの 線に あてはめた もの）で 切る：
        線の 中 ＝ 黒（板の 四角・法線は まうしろ）・外 ＝ 金（わくの 四角：板の 高さの 平らな 所は 法線 まうしろ・わくの かべは 今の 法線）。
        線を またぐ 三角は 線で 2つに 分ける（新しい 頂点は 線の 上）"""
@@ -186,8 +231,9 @@ def cut_plate(D, bspot, gspot, tsF):
         Bq = dict(cx=cx, cy=cy, AX=hw - rp, AY=hh - rp, RP=rp); e_ = float(np.median(np.abs(rr_sdf(bp, Bq))))
         if best is None or e_ < best[0]: best = (e_, Bq)
     B = best[1]; dev = rr_sdf(bp, B)
-    # 切る
-    s = rr_sdf(P, B)
+    # 第4.289版：切る 線は 床の ふちの 八角形（角の 丸い 四角では 角に 平らな 金の 三角・上の 辺に 金の すじ が のこった：まさちゃん 13:10 の 写真）
+    B, nfl, nbp = floor_octagon(D, zp, plate, sspot)
+    s = oct_sdf(P, B)
     tris = np.nonzero(plate | gold)[0]
     newP, newUV, newN, newT, drop = [], [], [], [], []
     nb = len(P)
@@ -213,7 +259,7 @@ def cut_plate(D, bspot, gspot, tsF):
         def cut(i, j):      # 辺の 上で 線（本当の きょり 0）の 所を 2つに 分けて さがす（角の 丸みでも 線の 上）
             lo_, hi_ = 0.0, 1.0
             for _ in range(32):
-                mid = (lo_ + hi_) / 2; sm = rr_sdf((Pt[i] + mid * (Pt[j] - Pt[i]))[None], B)[0]
+                mid = (lo_ + hi_) / 2; sm = oct_sdf((Pt[i] + mid * (Pt[j] - Pt[i]))[None], B)[0]
                 if (sm < 0) == (sv[i] < 0): lo_ = mid
                 else: hi_ = mid
             w = (lo_ + hi_) / 2; return Pt[i] + w * (Pt[j] - Pt[i]), Nt[i] + w * (Nt[j] - Nt[i])
@@ -226,8 +272,8 @@ def cut_plate(D, bspot, gspot, tsF):
         add([qa, Pt[b_], qb], not kin, [back] * 3 if (not kin) or isP else [na, Nt[b_], nb_])
     D['P'] = np.concatenate([P, np.array(newP)]); D['UV'] = np.concatenate([UV, np.array(newUV)]); D['N'] = np.concatenate([D['N'], np.array(newN)])
     D['I'] = np.concatenate([I2, np.array(newT, np.int64).reshape(-1, 3)])
-    return dict(B={k: round(float(v), 4) for k, v in B.items()}, zp=round(zp, 4), boundary=int(len(bp)), dev_med=round(float(np.median(np.abs(dev))), 4),
-                dev_max=round(float(np.abs(dev).max()), 4), split=nsplit, flip=nflip)
+    return dict(B={k: ([round(float(x), 4) for x in v] if isinstance(v, list) else round(float(v), 4)) for k, v in B.items()}, zp=round(zp, 4), boundary=int(len(bp)),
+                dev_med=round(float(np.median(np.abs(dev))), 4), dev_max=round(float(np.abs(dev).max()), 4), split=nsplit, flip=nflip, floor=nfl, floor_edge=nbp)
 
 
 def plinth_marble(D0):
@@ -242,6 +288,9 @@ def plinth_marble(D0):
     on = cov & (tid >= 0); iy, ix = np.nonzero(on); q = pos[iy, ix]; nz = fn[tid[iy, ix], 2]; c = D0['tex']['c'][iy, ix]
     mx, mn = c.max(1), c.min(1); sat = (mx - mn) / np.maximum(mx, 1e-6); lum = c @ np.array([0.299, 0.587, 0.114])
     k = (nz < -0.9) & (q[:, 2] < -0.50) & (q[:, 0] > PX[0]) & (q[:, 0] < PX[1]) & (q[:, 1] > PY[0]) & (q[:, 1] < PY[1]) & (sat < 0.3) & (lum > 0.45)
+    #   第4.289版 15-3：色みが 大理石の まん中に 近い 点 だけ（上の はしの 金の ふちとの あいだの 黄土色・茶色を 入れない：上の 面の 前の 角が 茶色っぽく なった）
+    chq = c / np.maximum(lum, 1e-3)[:, None]; chm = np.median(chq[k], 0)
+    k &= np.linalg.norm(chq - chm, axis=1) < 0.08
     Wd, Hd = int((PX[1] - PX[0]) * PPU), int((PY[1] - PY[0]) * PPU)
     gx = ((q[k, 0] - PX[0]) * PPU).astype(int).clip(0, Wd - 1); gy = ((q[k, 1] - PY[0]) * PPU).astype(int).clip(0, Hd - 1)
     img = np.zeros((Hd, Wd, 3)); cnt = np.zeros((Hd, Wd))
@@ -278,7 +327,8 @@ def top_uv(q):
 
 
 YLIP = 1.507       # 第4.289版：横の 上の 金の ふちの 下の はし（ふちの 下の かたの まるみ まで 横の 大理石・これより 上は 元の まま）
-YSB = 0.60         # 横の 大理石の 下の はし（これより 下は 下の 台の 金の ふち）
+YSB = 0.515        # 横の 大理石の 下の はし（元の 絵：これより 下は 下の 台の 金の ふち。第4.289版の 1回目は 0.60 で 下の まるい はし・前の 下の 白い 所が 元の まま＝バリに 見えた）
+FIN_R = ((0.714, 0.508, -0.2505), (0.756, 0.5965, -0.1735))     # 右の 横の 下の 前の うすい ひれ（元の 形の バリ）の はこ（x・y・z の 下と 上）
 SPU = 256          # 横の 大理石の 絵の こまかさ（1 あたりの 点：元の 横の 絵と ほぼ 同じ）
 SZ, SY = (ZB - 0.012, ZFS + 0.012), (YSB - 0.02, YLIP + 0.02)
 
@@ -304,8 +354,8 @@ def side_images(D0, pimg=None):
     ZZ = np.tile(zc, (Hd, 1))
     B, KK, KS, stat = {}, {}, {}, {}
     for sg in (1, -1):
-        sideT = (fn[:, 0] * sg > 0.25) & (np.abs(dxt) < 0.05) & (C[:, 1] < YLIP + 0.01)
-        base = sideT[t] & (np.sign(q[:, 0]) == sg) & (dxo > -0.05) & (dxo < 0.005) & (q[:, 2] > SZ[0]) & (q[:, 2] < SZ[1]) & (q[:, 1] > SY[0]) & (q[:, 1] < SY[1])
+        sideT = (fn[:, 0] * sg > 0.25) & (np.abs(dxt) < np.where(C[:, 1] < 0.60, 0.08, 0.05)) & (C[:, 1] < YLIP + 0.01)
+        base = sideT[t] & (np.sign(q[:, 0]) == sg) & (dxo > np.where(q[:, 1] < 0.60, -0.08, -0.05)) & (dxo < 0.005) & (q[:, 2] > SZ[0]) & (q[:, 2] < SZ[1]) & (q[:, 1] > SY[0]) & (q[:, 1] < SY[1])
         mid0 = base & (q[:, 2] > ZB + 0.01) & (q[:, 2] < -0.33) & (q[:, 1] > 0.7) & (q[:, 1] < 1.4) & (lum > 0.45)
         chm = np.median(ch[mid0], 0)                                          # この 横の 大理石の まん中の 色み
         k = base & (np.linalg.norm(ch - chm, axis=1) < 0.075) & (lum > 0.28) & (lum < 0.97) & (q[:, 1] > YSB + 0.005) & (q[:, 1] < YLIP - 0.015)   # 上の 金の ふち・下の 金の ふちの きわは 使わない
@@ -384,7 +434,11 @@ def main(src, pre, out):
     #   横の 面（右 x≈0.74・左 x≈−0.70）に ある わくの 金の 四角の 三角も ぜんぶ 元へ（前の 金の 帯も 元の 絵：元の 大理石との さかいが なめらか。
     #   一部 だけ 金 ひとつに すると、三角の へりで 大理石が 切れて 白い とげに 見えた）
     onSide = (np.abs(fn[:, 0]) > 0.75) & (np.abs(side_dx(C)) < 0.02) & (np.sign(fn[:, 0]) == np.sign(C[:, 0])) & (C[:, 1] > 0.58) & (C[:, 1] < 1.60) & (C[:, 2] > -0.535) & (C[:, 2] < -0.05)
-    back = np.nonzero((M | onSide) & rim)[0]; assert (back < n0).all()
+    #   第4.289版の 2回目：横の 大理石の 所（ZB〜ZFS・YSB〜YLIP）の 横 向きの わくの 金の 四角の 三角（下の まるい はし・金の ふちの 下の かた：金の とげに 見えた）も 元へ
+    dxo1 = side_dx(C) * np.sign(C[:, 0])
+    onSide2 = (fn[:, 0] * np.sign(C[:, 0]) > 0.3) & (np.abs(C[:, 0]) > 0.55) & (C[:, 2] > ZB) & (C[:, 2] < ZFS) & (C[:, 1] > YSB) & (C[:, 1] < YLIP) & (dxo1 > -0.08) & (dxo1 < 0.02)
+    back = np.nonzero((M | onSide | onSide2) & rim & (np.arange(len(I)) < n0))[0]; assert (back < n0).all()
+    info['revert_side2'] = int((onSide2 & rim & ~M & ~onSide).sum())
     D['I'][back] = D0['I'][back]
     info['revert'] = int(len(back)); info['revert_side_front'] = int((onSide & rim & ~M).sum())
     rim = spot_of(D['UV'], D['I'], sp['rim'])
@@ -425,64 +479,66 @@ def main(src, pre, out):
     conf = np.unique(tsT[np.clip(np.rint(tidT0[..., 0][hit]).astype(np.int64), 0, len(tsT) - 1)]) if hit.any() else np.zeros(0, np.int64)
     info['shared'] = int(len(conf))
 
-    ctex0 = D['tex']['c'].copy(); tex0 = {k: D['tex'][k].copy() for k in ('c', 'cs')}
-    # 元の 絵で リボンの 青の 点（上の 面に のる リボンの 平らな 所：のこす ＝ さかいは 元の なめらかな 線）。
-    #   第4.289版：細い 線（元の 絵の 落書きの 青い すじ：幅 4点 まで）は 青に 入れない・ふちの うすい 青（青と 灰色の まざり）は 大理石と まぜる（うすい 青の ふちが 出ない）
-    mx0, mn0 = ctex0.max(2), ctex0.min(2); sat0 = (mx0 - mn0) / np.maximum(mx0, 1e-6)
-    blue0 = (ctex0[..., 2] > ctex0[..., 0] * 1.25) & (sat0 > 0.3) & (ctex0[..., 2] > 0.22)
-    core = nd.binary_opening(blue0, structure=np.ones((3, 3), bool), iterations=2)
-    core = nd.binary_dilation(core, structure=np.ones((3, 3), bool), iterations=2) & blue0
-    ALPHA = np.where(core, np.clip((sat0 - 0.30) / 0.35, 0, 1), 0.0)            # 1 ＝ 元の 青の まま・0 ＝ 大理石
-    gray0 = (ctex0[..., 2] >= ctex0[..., 0] - 0.04) & (sat0 < 0.32) & (mx0 > 0.25) & (ctex0 @ np.array([0.299, 0.587, 0.114]) < 0.8)    # 元の 上の 面の 青っぽい 灰色
-    info['rib_core'] = int(core.sum()); info['rib_thin'] = int((blue0 & ~core).sum())
-
-    def alpha_of(W):
-        S_ = W.shape[0]; iy, ix = np.nonzero(W); f = 2048 // S_
-        return ALPHA[iy * f, ix * f], gray0[iy * f, ix * f]
-
+    ctex0 = D['tex']['c'].copy()
+    #   第4.289版の 2回目（まさちゃん 13:11「左右にこれ残ってるよ！」）：上の 面に 塗られた リボンの 青も 大理石（リボンの 形〈上に 立つ わ〉は 別の 三角で 青の まま）
     def top_col(q, t, k, S, W, on):
-        u, v = top_uv(q); a, _ = alpha_of(W); val = sample_img(img, u, v)
-        orig = tex0[k][W]; val = val * (1 - a[:, None]) + orig * a[:, None]
+        u, v = top_uv(q); val = sample_img(img, u, v)
         band = q[:, 2] < ZB; val[band] = gc
-        return val, band | (a < 0.999)
+        return val, np.ones(len(q), bool)
     info['top_texels'] = paint(D, TOP, (('c', 2048), ('cs', 1024)), top_col, True)
     for kn, km, Sz in (('n', 'm', 1024), ('ns', 'ms', 512)):
         W, Q, T, on = paint_mask(D, TOP, Sz, True)
         nM, _ = FP.uv_raster(L0, D['UV'][I[tsT]].reshape(-1, 2), np.arange(len(tsT) * 3, dtype=np.int32).reshape(-1, 3), cnT, Sz, Sz)
-        q = Q[W]; a, _ = alpha_of(W); keep = (q[:, 2] < ZB) | (a < 0.5)
+        q = Q[W]; keep = np.ones(len(q), bool)
         _, (iy, ix) = nd.distance_transform_edt(~on, return_indices=True)
         nv = nM[iy, ix][W]; nv /= np.maximum(np.linalg.norm(nv, axis=1, keepdims=True), 1e-9)
         sub = D['tex'][kn][W]; sub[keep] = (nv * 0.5 + 0.5)[keep]; D['tex'][kn][W] = sub
         mv = np.tile(mmT, (len(q), 1)); mv[q[:, 2] < ZB] = (0.0, gm[1], gm[2])
         sub = D['tex'][km][W]; sub[keep] = mv[keep]; D['tex'][km][W] = sub
-    # ③' 上の 面の リボンの さかいの 三角（中の 色が 青で 大理石に えらばれなかった 三角：元の 灰色が のこって リボンの まわりが 青っぽく くもって 見えた）：
-    #     元の 上の 面の 青っぽい 灰色の 点 だけ 大理石・ふちの うすい 青は まぜる・リボンの 青と 金は のこす
-    EX = (fn[:, 1] > 0.5) & ~TOP & ~sideTop & ~F & ~plate & ~rim & (C[:, 1] > 1.45) & (C[:, 1] < YTOP + 0.02) & (C[:, 0] > BOX['x'][0]) & (C[:, 0] < BOX['x'][1]) & \
-        (C[:, 2] > ZB - 0.01) & (C[:, 2] < -0.10)
+    # ③' 上の まるい 面の 上に ある ほかの 三角（中の 色が 青で 大理石に えらばれなかった＝上の 面に 塗られた リボンの 青・元の 灰色）：
+    #     上の 面の 形（TOP の 三角に あてはめた なめらかな 高さ）から 6mm 以内・上 向き → 大理石（金の 点〈月桂樹・リボンの 金の ふち〉は のこす）
+    #   上の 面の 高さ：近くの TOP の 三角 8つ（x・z で 近い 順）に あてはめた 平らな 面（前の はしは うしろから のばす）
+    tD = np.nonzero(TOP & (rc > 0.18) & (C[:, 1] > 1.51))[0]
+    kdT = cKDTree(C[tD][:, [0, 2]])
+    candD = np.nonzero((fn[:, 1] > 0.25) & (C[:, 1] > 1.50) & (C[:, 1] < YTOP + 0.03) & (np.abs(C[:, 0]) < 0.73) & (C[:, 2] > ZB - 0.01) & (C[:, 2] < -0.10))[0]
+    dd, ii = kdT.query(C[candD][:, [0, 2]], k=8)
+    onDome = np.zeros(len(C), bool); dres = []
+    for j, t in enumerate(candD):
+        nb = tD[ii[j]]
+        if dd[j, 0] > 0.10: continue
+        Aq = np.c_[np.ones(8), C[nb, 0], C[nb, 2]]; cq = np.linalg.lstsq(Aq, C[nb, 1], rcond=None)[0]
+        r = abs(C[t, 1] - (cq[0] + cq[1] * C[t, 0] + cq[2] * C[t, 2])); dres.append(r)
+        onDome[t] = r < 0.006
+    info['dome_res_med'] = round(float(np.median(dres)), 4) if dres else None
+    EX = (fn[:, 1] > 0.25) & (fn[:, 1] > np.abs(fn[:, 0])) & ~TOP & ~sideTop & ~F & ~plate & ~rim & (C[:, 1] > 1.50) & (C[:, 1] < YTOP + 0.03) & (np.abs(C[:, 0]) < 0.73) & \
+        (C[:, 2] > ZB - 0.01) & (C[:, 2] < -0.10) & (rc > 0.175) & onDome          # 横 向きの 方が 強い 三角（金の ふち）は 入れない（金の ふちが かけて とげに 見えた）
     tsE = np.nonzero(EX)[0]; info['top_edge'] = int(len(tsE))
 
+    def not_gold(W):
+        S_ = W.shape[0]; iy, ix = np.nonzero(W); f = 2048 // S_; cur = ctex0[iy * f, ix * f]
+        mx_, mn_ = cur.max(1), cur.min(1); sat_ = (mx_ - mn_) / np.maximum(mx_, 1e-6)
+        return ~((sat_ > 0.45) & (cur[:, 0] > cur[:, 2] * 1.6) & (mx_ > 0.35))
+
     def ex_col(q, t, k, S, W, on):
-        u, v = top_uv(q); a, g = alpha_of(W); val = sample_img(img, u, v)
-        orig = tex0[k][W]; val = val * (1 - a[:, None]) + orig * a[:, None]
-        return val, g | ((a > 0) & (a < 0.999))
+        u, v = top_uv(q); val = sample_img(img, u, v)
+        return val, not_gold(W)
     info['top_edge_texels'] = paint(D, EX, (('c', 2048), ('cs', 1024)), ex_col, True)
     if len(tsE):
         cnE = corner_normals(D, tsE, 40.0)
         for kn, km, Sz in (('n', 'm', 1024), ('ns', 'ms', 512)):
             W, Q, T, on = paint_mask(D, EX, Sz, True)
             nM, _ = FP.uv_raster(L0, D['UV'][I[tsE]].reshape(-1, 2), np.arange(len(tsE) * 3, dtype=np.int32).reshape(-1, 3), cnE, Sz, Sz)
-            a, g = alpha_of(W); keep = g | ((a > 0) & (a < 0.5))
+            keep = not_gold(W)
             _, (iy, ix) = nd.distance_transform_edt(~on, return_indices=True)
             nv = nM[iy, ix][W]; nv /= np.maximum(np.linalg.norm(nv, axis=1, keepdims=True), 1e-9)
             sub = D['tex'][kn][W]; sub[keep] = (nv * 0.5 + 0.5)[keep]; D['tex'][kn][W] = sub
             sub = D['tex'][km][W]; sub[keep] = mmT; D['tex'][km][W] = sub
-    # ④（第4.289版：上の 面の リボンの 青は 元の まま：元の なめらかな さかい）
     # ⑤ 横の 面（右・左）：大理石の 所（ZB〜ZFS・高さ YSB〜YLIP）は 元の 横の 大理石の 絵（side_images：きれいな 点 だけ）で 塗り直す
     #    （元が 金の しみ の 所は 下の 台の 元の 大理石を 色・こさを 合わせて 入れる）。うしろの 帯（z < ZB）と 前の 角（z ≥ ZFS）は 金。リボンの 上の 角の ふくらみ（外へ 3cm まで・暗い きざみ）も リボンの 色 で なければ 大理石。
     #    光り方は なめらかな 頂点の 法線（三角の 面の 向きの 平均）を 法線の 絵に（赤 1）：三角ごとの 光り方の ちがいが 出ない
     SIM, info['side_img'] = side_images(D0, img)
     zoneS = ~F & ~plate & ~TOP & (fn[:, 0] * np.sign(C[:, 0]) > 0.25) & (C[:, 1] > YSB - 0.01) & (C[:, 1] < YLIP + 0.01) & \
-        (C[:, 2] > -0.56) & (C[:, 2] < -0.08) & (dxoC > -0.05) & (dxoC < 0.035)
+        (C[:, 2] > -0.56) & (C[:, 2] < -0.08) & (dxoC > np.where(C[:, 1] < 0.60, -0.08, -0.05)) & (dxoC < 0.035)      # 下の まるい はしは 内へ 8cm まで
 
     def rib_col(k, W, strict=False):       # 元の 絵で リボンの 色（青・金の ふち）。strict：あざやかな 青 だけ（くらい 紫の きざみ は 入れない）
         S_ = W.shape[0]; iy, ix = np.nonzero(W); f = 2048 // S_; cur = ctex0[iy * f, ix * f]
@@ -494,7 +550,7 @@ def main(src, pre, out):
         dxo = side_dx(q) * np.sign(q[:, 0]); rib = rib_col(k, W); fxT = fn[t, 0] * np.sign(q[:, 0])
         bul = (q[:, 1] > 1.33) & (q[:, 2] > -0.40) & (q[:, 2] < -0.20) & (dxo < 0.033) & ~rib_col(k, W, True)   # リボンの 上の 角の ふくらみ（くらい きざみ も 大理石）
         #   まっすぐ 横 向きの 三角の 面の 上（8mm まで）は 色に よらず 塗る（リボンの 形は 1cm より 外：面の 上の あざやかな 金は 金の しみ）
-        ins = (dxo > -0.05) & (((fxT > 0.9) & (dxo < 0.008)) | ((dxo < 0.005) & (~rib | (dxo < 0.0025))) | bul) & (q[:, 1] >= YSB) & (q[:, 1] < YLIP)
+        ins = (dxo > np.where(q[:, 1] < 0.60, -0.08, -0.05)) & (((fxT > 0.9) & (dxo < 0.008)) | ((dxo < 0.005) & (~rib | (dxo < 0.0025))) | bul) & (q[:, 1] >= YSB) & (q[:, 1] < YLIP)
         band = ins & ((q[:, 2] < ZB) | (q[:, 2] >= ZFS))      # 金の 帯（うしろ・前の 角）：まっすぐ
         mid = ins & (q[:, 2] >= ZB) & (q[:, 2] < ZFS)          # 大理石の 所 ぜんぶ
         return band, mid
@@ -596,8 +652,13 @@ def main(src, pre, out):
     tsP = np.nonzero(pl2)[0]
     bspot = tuple(sp['back'])
     FB.split(D, tsP, lambda Q: FB.spot_uv(bspot, Q[:, :2], 0.5), lambda Q, vs: np.tile([0.0, 0.0, -1.0], (len(Q), 1)))
-    info['cut'] = cut_plate(D, bspot, spot, tsF)
-    D['m']['p288'] = dict(zb=ZB, zf=ZFS, M=int(M.sum()), T=int(len(tsT)), S=int(len(tsS)), F=int(len(tsF)), cut=int(info['cut']['split']), rr=info['cut']['B'], ms=info.get('shared_spot'), v=3)
+    info['cut'] = cut_plate(D, bspot, spot, tsF, tuple(sp['screw']))
+    # ⑨ 右の 横の 下の 前の うすい ひれ（元の 形：下の まるい はしの 前に 下へ たれた 板 ＝ 白い バリ。まさちゃん 13:10 の 3まいめ）：
+    #    三角を 1点に つぶす（三角の 数は かえない・うしろの まるい はしと その 下の すき間が 見える ＝ ほかの 所と 同じ）
+    VF = D0['P'][D0['I']]; fnF, _ = FB.face_normals(D0['P'], D0['I']); dxF = side_dx(VF.mean(1)) * np.sign(VF.mean(1)[:, 0])
+    fin = np.nonzero((VF >= np.array(FIN_R[0])).all((1, 2)) & (VF <= np.array(FIN_R[1])).all((1, 2)) & (dxF > -0.016) & (fnF[:, 1] < 0.8) & (VF[:, :, 1].min(1) < 0.578))[0]
+    I2 = D['I'].copy(); I2[fin] = I2[fin, :1]; D['I'] = I2; info['fin'] = int(len(fin))
+    D['m']['p288'] = dict(zb=ZB, zf=ZFS, M=int(M.sum()), T=int(len(tsT)), S=int(len(tsS)), F=int(len(tsF)), cut=int(info['cut']['split']), rr=info['cut']['B'], ms=info.get('shared_spot'), fin=int(len(fin)), v=3)
     os.makedirs(out, exist_ok=True)
     FB.save(out, 1, D); info['wrote'] = D['wrote']; info.update(v=int(len(D['P'])), f=int(len(D['I'])))
     json.dump(info, open(os.path.join(out, 'fig_marble.json'), 'w'), ensure_ascii=False, indent=1)

@@ -29,9 +29,12 @@ if 'code' in PARTS:
           '金茶色の しみ の 所は 反対の 横の きれいな 大理石・きれいな 点は 色みが まん中に 近い 点 だけ')
     check('((fxT > 0.9) & (dxo < 0.008))' in fm and 'sideTop = ' in fm and '& ~sideTop' in fm,
           'まっすぐ 横 向きの 面の 上（8mm まで）は 色に よらず 塗る・金の ふちの 下の かたは 横の 大理石（上の 面に 入れない）')
-    check('core = nd.binary_opening(blue0' in fm and 'ALPHA = np.where(core' in fm and "EX = (fn[:, 1] > 0.5) & ~TOP & ~sideTop" in fm,
-          '上の 面：細い 青い すじは 青に 入れない・ふちの うすい 青は まぜる・リボンの さかいの 三角の 灰色も 大理石')
+    check('return val, np.ones(len(q), bool)' in fm and 'onDome = ' in fm and "EX = (fn[:, 1] > 0.25) & (fn[:, 1] > np.abs(fn[:, 0])) & ~TOP & ~sideTop" in fm and 'k &= np.linalg.norm(chq - chm, axis=1) < 0.08' in fm and 'return val, not_gold(W)' in fm,
+          '上の 面：塗られた リボンの 青も 大理石（上の 面の 形から 6mm の 上 向きの 三角も・金の 点と 金の ふちは のこす・下の 台の 大理石は 黄土色を 入れない）')
     check('YFB = 0.478' in fm and '(C[:, 1] > YFB)' in fm, 'うらの わく：下の 棒（y 0.478〜）も わく（金 ひとつ）')
+    check('def floor_octagon(D, zp, plate, sspot):' in fm and 'def oct_sdf(Q, B):' in fm and 's = oct_sdf(P, B)' in fm and "cut_plate(D, bspot, spot, tsF, tuple(sp['screw']))" in fm,
+          'うらの 板：床の ふちの 八角形で 切る（角に 平らな 金の 三角・上に 金の すじ なし）')
+    check('YSB = 0.515' in fm, '横の 大理石の 下の はし 0.515（下の まるい はし・前の 下も 大理石）')
     check("NT = (np.abs(C[:, 0]) > 0.7)" in fm and 'notch_col' in fm, 'リボンの 金の ふちの 折れ目の 下の こげ茶 → くらめの 金')
     check('if S < 2048:' in fm and 'cN2.reshape(S, f_, S, f_).any(axis=(1, 3))' in fm and 'nsel2 = ~(sel | fam)' in fm and 'PAINT_FAM[0] = (C[:, 0] > -0.76)' in fm,
           '小さい 絵：台の 外の 島の 点を ふくむ 点は 塗らない・台の 中どうしで 分けあう 点は 塗る')
@@ -102,22 +105,49 @@ if 'fig' in PARTS:
         blm = np.zeros(cov.shape, bool); blm[iy[topr & bl], ix[topr & bl]] = True
         thin = blm & ~nd.binary_dilation(nd.binary_opening(blm, structure=np.ones((3, 3), bool), iterations=2), structure=np.ones((3, 3), bool), iterations=2)
         check(int(thin.sum()) < 150, f'上の 面の 細い 青い すじ（落書き）：{int(thin.sum())}点（リボンの 青の 大きな 所は 元の まま）')
-        # うらの わくの 下の 棒：板の 線（角の 丸い 四角）の 外・y 0.48〜0.578 の うしろ 向きの 点
-        rr = p8['rr']; qx_, qy_ = np.abs(x - rr['cx']) - rr['AX'], np.abs(y - rr['cy']) - rr['AY']
-        sdv = np.hypot(np.maximum(qx_, 0), np.maximum(qy_, 0)) + np.minimum(np.maximum(qx_, qy_), 0) - rr['RP']
+        # うらの 板の 線（第4.289版：床の ふちの 八角形）
+        rr = p8['rr']
+        def sdv_of(X, Y):
+            dx_, dy_ = X - rr['cx'], Y - rr['cy']
+            if 'k' not in rr:
+                qx_, qy_ = np.abs(dx_) - rr['AX'], np.abs(dy_) - rr['AY']
+                return np.hypot(np.maximum(qx_, 0), np.maximum(qy_, 0)) + np.minimum(np.maximum(qx_, qy_), 0) - rr['RP']
+            kk_ = np.where(dy_ > 0, np.where(dx_ > 0, rr['k'][0], rr['k'][1]), np.where(dx_ > 0, rr['k'][2], rr['k'][3]))
+            return np.maximum(np.maximum(np.abs(dx_) - rr['hx'], np.abs(dy_) - rr['hy']), (np.abs(dx_) + np.abs(dy_) - kk_) / np.sqrt(2.0))
+        sdv = sdv_of(x, y)
         #   わくの 三角は ぜんぶ わくの 金の 四角（p286 の rim）を 読む → 三角で 見る：下の 棒（板の 線より 下・台の 上の 棒より 上）の うしろ 向きの 三角が 元の 絵（暗い みぞ・白い 線）を 読んで いない
         Cb = P[I].mean(1); u2 = UV[I] * 2048
 
         def in_sq(sq):
             x0, y0, b = sq; return ((u2[..., 0] >= x0 - 1) & (u2[..., 0] <= x0 + b + 1) & (u2[..., 1] >= y0 - 1) & (u2[..., 1] <= y0 + b + 1)).all(1)
         rim_t, back_t = in_sq(m['p286']['rim']), in_sq(m['p286']['back'])
-        barT = (Cb[:, 2] < -0.528) & (Cb[:, 2] > -0.565) & (Cb[:, 1] > 0.48) & (Cb[:, 1] < rr['cy'] - rr['AY'] - rr['RP']) & (np.abs(Cb[:, 0]) < 0.6) & (fn[:, 2] < -0.15)
+        barT = (Cb[:, 2] < -0.528) & (Cb[:, 2] > -0.565) & (Cb[:, 1] > 0.48) & (Cb[:, 1] < (rr['cy'] - rr['hy'] if 'hy' in rr else rr['cy'] - rr['AY'] - rr['RP'])) & (np.abs(Cb[:, 0]) < 0.6) & (fn[:, 2] < -0.15)
         rx, ry, rb = m['p286']['rim']; gcol = D['tex']['c'][ry + rb // 2, rx + rb // 2]
         orig_t = barT & ~rim_t & ~back_t
         check(barT.sum() > 30 and int(orig_t.sum()) == 0 and gcol[0] > gcol[2] * 1.8,
               f'うらの わくの 下の 棒（三角 {int(barT.sum())}）：ぜんぶ わくの 金（元の 絵の 暗い みぞ・白い 線を 読む 三角 {int(orig_t.sum())}）')
         plate_out = (lum < 0.15) & (z < -0.535) & (N_[:, 2] < -0.9) & (sdv > 0.004) & (np.abs(x) < 0.75) & (y > 0.49) & (y < 1.62)
         check(int(plate_out.sum()) < 50, f'黒は 板の 線の 内 だけ（線の 外の 黒い 点 {int(plate_out.sum())}）')
+        # 板の 床（板の 高さの 平らな 三角）：線の 内に 金の 四角の 三角が ない（角に 平らな 金の 三角 なし：まさちゃん 13:10 の 1・2まいめ）
+        flatT = (fn[:, 2] < -0.985) & (np.abs(Cb[:, 2] - float(np.median(Cb[back_t, 2]))) < 0.003) & (np.abs(Cb[:, 0]) < 0.72)
+        sdT = sdv_of(Cb[:, 0], Cb[:, 1])
+        gin = flatT & rim_t & (sdT < -0.002)
+        check('k' in rr and len(rr['k']) == 4 and int(gin.sum()) == 0, f"板の 線は 八角形（角 k {rr.get('k')}）・線の 内の 床に 金の 三角 {int(gin.sum())}")
+        # 上の 面に 塗られた リボンの 青（まさちゃん 13:11）：上の まるい 面の 上の 三角の 青い 点
+        top_all = (N_[:, 1] > 0.6) & (y > 1.52) & (y < 1.64) & (z > -0.47) & (z < -0.12) & (np.abs(x) < 0.72)
+        tsTop = np.zeros(len(I), bool); tsTop[T[top_all]] = True
+        bl_s = (col[:, 2] > col[:, 0] * 1.6) & (sat > 0.5)
+        b_top = int((bl_s & top_all & np.isin(T, np.nonzero(tsTop)[0])).sum())
+        check(b_top < 300, f'上の まるい 面の 青い 点 {b_top}（左右の リボンの 下の 青も 白い 大理石）')
+        # 右の 横の 下の 前の ひれ（白い バリ）：三角は 1点に つぶれて いる
+        finc = int(p8.get('fin', 0)); A_ = np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1)
+        Cf = P[I].mean(1); hasfin = (Cf[:, 0] > 0.714) & (Cf[:, 0] < 0.756) & (Cf[:, 1] > 0.508) & (Cf[:, 1] < 0.578) & (Cf[:, 2] > -0.25) & (Cf[:, 2] < -0.174) & (A_ > 1e-9) & (fn[:, 0] > 0.85)
+        check(finc > 20 and int(hasfin.sum()) == 0, f'右の 横の 下の 前の ひれ（白い バリ）：つぶした 三角 {finc}・のこる 外 向きの 面 {int(hasfin.sum())}')
+        # 横の 下の まるい はし（y 0.52〜0.60）：大理石（金 なし）
+        dxo2 = np.where(x > 0, x - (0.72455 - 0.04048 * z + 0.00287 * y), -(x - (-0.68101 + 0.07246 * z - 0.00260 * y)))
+        band = (N_[:, 0] * np.sign(x) > 0.3) & (y > 0.525) & (y < 0.60) & (z > -0.47) & (z < -0.15) & (dxo2 > -0.08) & (dxo2 < 0.006)
+        gb_ = float((gold_s & band).sum() / max(band.sum(), 1))
+        check(band.sum() > 3000 and gb_ < 0.01, f'横の 下の まるい はし（{int(band.sum()):,}点）：金 {gb_ * 100:.2f}%（金の とげ なし）')
 
 print()
 print('結果：', 'OK' if not fails else f'NG {len(fails)}')

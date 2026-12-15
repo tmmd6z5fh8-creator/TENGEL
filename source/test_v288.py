@@ -505,7 +505,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
 if 'code' in PARTS:
     print('■ 書き方（思い出フィギュア ① の 大理石・うらの わく）')
     fm, fr = rd('kisekae/fig/fig_marble.py'), rd('kisekae/fig/README.md')
-    check('def cut_plate(D, bspot, gspot, tsF):' in fm and 'def select(D, D0, rim):' in fm and "info['cut'] = cut_plate(D, bspot, spot, tsF)" in fm and ('def side_images(D0' in fm)
+    check('def cut_plate(D, bspot, gspot, tsF' in fm and 'def select(D, D0, rim):' in fm and "info['cut'] = cut_plate(D, bspot, spot, tsF" in fm and ('def side_images(D0' in fm)
           and '12. **第4.288版' in fr and 'fig_marble.py' in fr,
           'fig_marble.py（大理石を 塗り直す・わくの 金・板の ふちを 線で 切る：第4.289版で 元の 大理石の 色に）・説明（kisekae/fig/README.md の 12）')
 
@@ -551,8 +551,13 @@ if 'fig' in PARTS:
         check(cyl.sum() > 1000 and lc > 0.62, f'王冠の 下の 筒の 上：白い 大理石（明るさ {lc:.2f}・点 {int(cyl.sum()):,}こ）')
         # うらの 板の ふち：黒の 四角の 三角は ぜんぶ 線（角の 丸い 四角）の 内・板の 高さの 金の 四角の 三角は ぜんぶ 線の 外（さかいは 線 1本）
         rr = p8['rr']; P_, I_, UV_ = D['P'], D['I'], D['UV']
-        qx, qy = np.abs(P_[:, 0] - rr['cx']) - rr['AX'], np.abs(P_[:, 1] - rr['cy']) - rr['AY']
-        sdv = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rr['RP']
+        if 'k' in rr:          # 第4.289版：床の ふちの 八角形（角は わくの 角の ななめ）
+            dx_, dy_ = P_[:, 0] - rr['cx'], P_[:, 1] - rr['cy']
+            kk_ = np.where(dy_ > 0, np.where(dx_ > 0, rr['k'][0], rr['k'][1]), np.where(dx_ > 0, rr['k'][2], rr['k'][3]))
+            sdv = np.maximum(np.maximum(np.abs(dx_) - rr['hx'], np.abs(dy_) - rr['hy']), (np.abs(dx_) + np.abs(dy_) - kk_) / np.sqrt(2.0))
+        else:
+            qx, qy = np.abs(P_[:, 0] - rr['cx']) - rr['AX'], np.abs(P_[:, 1] - rr['cy']) - rr['AY']
+            sdv = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - rr['RP']
 
         def in_spot(sq):
             x0, y0, b = sq; u = UV_[I_] * 2048
@@ -562,7 +567,7 @@ if 'fig' in PARTS:
         zp = float(np.median(Cb[blk, 2])); flat = (fnb[:, 2] < -0.95) & (np.abs(Cb[:, 2] - zp) < 0.003)
         out_b = blk & (sdv[I_].max(1) > 0.0005); in_g = gld & flat & (sdv[I_].min(1) < -0.0005)
         edge_g = gld & flat & (sdv[I_].min(1) < 0.003)
-        check(blk.sum() > 600 and not out_b.any() and not in_g.any() and edge_g.sum() > 50,
+        check(blk.sum() > 600 and not out_b.any() and not in_g.any() and edge_g.sum() > (20 if 'k' in rr else 50),          # 第4.289版：床は ぜんぶ 黒（線の すぐ 外の 金は 上の ゆるい 坂 だけ）
               f'うらの 板の ふち：黒の 三角 {int(blk.sum())}こ は ぜんぶ 線の 内（外に {int(out_b.sum())}こ）・線の すぐ 外の 板の 高さは 金（{int(edge_g.sum())}こ・内に はみ出す 金 {int(in_g.sum())}こ）')
         BEF = os.environ.get('FIG_BEFORE')
         if BEF and os.path.isfile(os.path.join(BEF, 'fg1.json')):
