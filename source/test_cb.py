@@ -626,10 +626,13 @@ try:
         said(pg)
         pg.locator('#cbOv [data-cb=effyes]').click(); idle(pg)
         v = pg.evaluate(V); sd = said(pg)
-        check(v['phase'] == 'swap' and v['pend']['mine'] is False and pg.evaluate(SLOT) == 'b 4:4の効果' and 'コンピュータがカードを交換しているよ' in pg.evaluate(MSG) and any(s == 'use:あなたが使った！4の効果強制交換4を先に見せたよ。コンピュータはセットしたカードを交換するよ' for s in sd) and not any(s.startswith('ban:4の効果') for s in sd),
-              f'「使う」：効果の札「あなたが使った！4の効果強制交換」（第4.185版：前の帯の変わり）→ 4が表になって相手の交換を待つ（{pg.evaluate(SLOT)}）')
+        check(v['phase'] == 'swap' and v['pend']['mine'] is False and pg.evaluate(SLOT) == 'b:交換中 4:4の効果' and 'コンピュータがカードを交換しているよ' in pg.evaluate(MSG) and any(s == 'use:あなたが使った！4の効果強制交換4を先に見せたよ。コンピュータはセットしたカードを、手札の別のカードと交換するよ' for s in sd) and not any(s.startswith('ban:4の効果') for s in sd),
+              f'「使う」：効果の札「あなたが使った！4の効果強制交換」（第4.185版：前の帯の変わり）→ 4が表になって相手の交換を待つ（第4.290版：相手のカードに「交換中」：{pg.evaluate(SLOT)}）')
         pg.evaluate("() => { window.__seen = []; }")
-        opp(pg, {'t': 'swap', 'k': 5}); opp(pg, {'t': 'u5', 'drop': None})      # 第4.183版：交換で 出した 5 の 効果は 使わない
+        opp(pg, {'t': 'swap', 'k': 5}); sw5 = pg.evaluate(SLOT); sdw = said(pg)
+        check(sw5 == 'b:交換でセット 4:4の効果' and any(s == 'toast:コンピュータが4の効果で、\nセットしたカードを手札と交換したよ' for s in sdw),
+              f'第4.290版：相手が交換 →「コンピュータが4の効果で、セットしたカードを手札と交換したよ」・相手のカードに「交換でセット」（{sw5}）')
+        opp(pg, {'t': 'u5', 'drop': None})      # 第4.183版：交換で 出した 5 の 効果は 使わない
         seen = pg.evaluate("() => window.__seen")
         check(any('勝ち！' in s and '4が5に勝ったよ' in s for s in seen) and pg.evaluate(V)['my']['wins'] == 1 and pg.locator('#cbOv .cbohand .cbc').count() == 4, '相手は1を戻して5を出した（5の効果は使わない）→ 4の勝ち（相手の手札は4枚のまま）')
         start(pg, '41236', '15677'); play(pg, '4'); opp(pg, {'t': 'set', 'k': 1}); pg.evaluate("() => { window.__seen = []; }")
@@ -639,14 +642,19 @@ try:
         start(pg, '15677', '41236'); play(pg, '1'); opp(pg, {'t': 'set', 'k': 4}); said(pg)
         opp(pg, {'t': 'eff', 'use': {'u4': True}})
         v = pg.evaluate(V); sd = said(pg)
-        check(v['phase'] == 'swap' and v['pend']['mine'] and pg.evaluate(SLOT) == '4:4の効果 b[1]:伏せてセット' and 'コンピュータが4の効果を使ったよ！' in pg.evaluate(MSG) and pg.locator('#cbOv .cbglow.on').count() == 1 and any(s.startswith('use:コンピュータが使った！4の効果強制交換') and 'あなたはセットしたカードを、手札の別のカードと交換してね' in s for s in sd),
-              f'相手が4の効果：自分が交換する番（{pg.evaluate(SLOT)}）')
+        check(v['phase'] == 'swap' and v['pend']['mine'] and pg.evaluate(SLOT) == '4:4の効果 b[1]:交換する' and 'コンピュータが4の効果を使ったよ！' in pg.evaluate(MSG) and pg.locator('#cbOv .cbglow.on').count() == 1 and any(s.startswith('use:コンピュータが使った！4の効果強制交換') and 'あなたはセットしたカードを、手札の別のカードと交換してね' in s for s in sd),
+              f'相手が4の効果：自分が交換する番（第4.290版：自分のカードは「交換する」：{pg.evaluate(SLOT)}）')
         shot(pg, 'cb_pend_swap')
+        pg.locator('#cbOv .cbslot.my .cbc').click(); pg.wait_for_timeout(80)
+        mt = pg.evaluate("() => { const p = document.querySelector('#cbOv .cbmod p'); return p ? p.textContent : ''; }"); pg.locator('#cbOv .cbmod [data-cb=modx]').click(); pg.wait_for_timeout(80)
+        check(mt == 'あなたが伏せてセットしたカード。4の効果で、手札のカードと交換するよ', f'第4.290版：交換する番に自分の場のカードをタップ →「…4の効果で、手札のカードと交換するよ」（{mt}）')
         tap(pg, '5')
         check(modbtns(pg) == ['このカードと交換する', '戻る'], '手札をタップ →「このカードと交換する」')
         pg.evaluate("() => { window.__seen = []; }")
         pg.locator('#cbOv .cbmod [data-cb=swap]').click(); idle(pg)
-        a5x = pg.evaluate(ASKQ); pg.locator('#cbOv .cbmod.cbask [data-cb=u5no]').click(); idle(pg)      # 第4.183版：交換で 出した 5 → 5 の 効果を 使うか 聞かれる → 使わない
+        a5x = pg.evaluate(ASKQ); s5x = pg.evaluate(SLOT)
+        check(s5x == '4:4の効果 b[5]:交換でセット', f'第4.290版：交換してセットした自分のカードは「交換でセット」（{s5x}）')
+        pg.locator('#cbOv .cbmod.cbask [data-cb=u5no]').click(); idle(pg)      # 第4.183版：交換で 出した 5 → 5 の 効果を 使うか 聞かれる → 使わない
         seen = pg.evaluate("() => window.__seen")
         check(a5x and a5x['q'] == '5の効果を使う？' and any('負け…' in s for s in seen) and pg.evaluate(HAND) == '1677' and pg.evaluate(V)['op']['wins'] == 1, f'5と交換（1は手札に戻る）→「5の効果を使う？」→ 使わない → 4と5で負け（手札 {pg.evaluate(HAND)}）')
 
@@ -717,9 +725,14 @@ try:
         pg.locator('#cbOv [data-cb=effyes]').click(); pg.wait_for_timeout(80); tap(pg, '7'); said(pg); pg.locator('#cbOv .cbmod [data-cb=drop5]').click(); idle(pg); sd5 = said(pg); v5 = pg.evaluate(V)
         check(any('5と7を捨てて、山札から1枚セットしたよ' in x for x in sd5) and v5['phase'] == 'eff' and v5['can']['eff'] is None and v5['wait'] and 'コンピュータが効果を使うか選んでいるよ' in pg.evaluate(MSG) and pg.evaluate(SLOT) == 'b b:山札から',
               f'第4.190版：自分の5の効果はすぐ出る（5と7を捨てて山札から伏せてセット）→ 次は相手の4（一番あと：自分は待つ・どの効果かは出ない）（{pg.evaluate(SLOT)}）')
+        pg.evaluate("() => CBApp._t.toast('5の効果！\\n5と7を捨てて、山札から1枚セットしたよ', 30)")      # 第4.290版：前の 効果の ふきだしが まだ 出て いる（本番の 速さでは 3秒 のこる）
+        un0 = pg.evaluate("() => document.querySelector('#cbOv .cbmsg').classList.contains('und')")
         opp(pg, {'t': 'eff', 'use': {'u4': True}}); sd = said(pg); v = pg.evaluate(V)
-        check(any(x.startswith('use:コンピュータが使った！4の効果') for x in sd) and v['phase'] == 'swap' and v['pend']['mine'] and v['my']['set']['blind'] is True and pg.evaluate(SLOT) == '4:4の効果 b:山札から' and pg.evaluate(HAND) == '123',
-              f'相手の4の効果（一番後）→ 山札から来たカードを交換する番（{pg.evaluate(SLOT)}）')
+        tw = pg.evaluate(TOAST); un1 = pg.evaluate("() => document.querySelector('#cbOv .cbmsg').classList.contains('und')")
+        check(any(x.startswith('use:コンピュータが使った！4の効果') for x in sd) and v['phase'] == 'swap' and v['pend']['mine'] and v['my']['set']['blind'] is True and pg.evaluate(SLOT) == '4:4の効果 b:交換する' and pg.evaluate(HAND) == '123',
+              f'相手の4の効果（一番後）→ 山札から来たカードを交換する番（第4.290版：札は「山札から」ではなく「交換する」：{pg.evaluate(SLOT)}）')
+        check(un0 and tw == '' and not un1 and 'コンピュータが4の効果を使ったよ！' in pg.evaluate(MSG),
+              f'第4.290版：前の5の効果のふきだし（山札から1枚セットしたよ）は4の効果の札が出たら消える・ふきだしの間は下の行を出さない（字がまざらない）（{un0} {tw!r} {un1}）')
         shot(pg, 'cb_4last')
         tap(pg, '1'); pg.locator('#cbOv .cbmod [data-cb=swap]').click(); idle(pg); v = pg.evaluate(V)
         check(v['turn'] == 2 and v['my']['wins'] == 1 and pg.evaluate(HAND) == '23k', f'交換して1を出す → 1が4に勝つ（山札から来ていた神様馬は手札に：{pg.evaluate(HAND)}）')
@@ -1982,7 +1995,7 @@ try:
         pg.evaluate("() => { window.__seen = []; }")
         tap(pg, '5'); pg.locator('#cbOv .cbmod [data-cb=swap]').click(); idle(pg)
         a5 = pg.evaluate(ASKQ); v5 = pg.evaluate(V)
-        check(a5 and a5['head'] == '交換で5をセット！' and a5['q'] == '5の効果を使う？' and a5['img'] == 'cb_c5.webp' and a5['btns'][:2] == ['使わない', '使う'] and v5['pend'] == {'type': 'u5', 'mine': True} and pg.evaluate(SLOT) == '4:4の効果 b[5]:伏せてセット',
+        check(a5 and a5['head'] == '交換で5をセット！' and a5['q'] == '5の効果を使う？' and a5['img'] == 'cb_c5.webp' and a5['btns'][:2] == ['使わない', '使う'] and v5['pend'] == {'type': 'u5', 'mine': True} and pg.evaluate(SLOT) == '4:4の効果 b[5]:交換でセット',      # 第4.290版：交換して セットした カードは「交換でセット」
               f'4の効果で交換して5を出した → 真ん中に「交換で5をセット！5の効果を使う？」（使わない／使う）・オープンはまだ（{a5 and a5["head"]}）')
         shot(pg, 'cb_swap5_ask')
         pg.locator('#cbOv .cbmod.cbask [data-cb=u5yes]').click(); pg.wait_for_timeout(100)

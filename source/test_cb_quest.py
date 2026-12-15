@@ -291,7 +291,7 @@ try:
         check(top['who'] == '鈴駒' and top['qt'] == '第1戦・ターン 1／1', f'相手の名前は「鈴駒」・小さく「{top["qt"]}」')
         ban = said(pg)
         check(any('第1戦スタート' in x and '若草の鈴駒と勝負！' in x for x in ban), f'はじめの帯「第1戦スタート／若草の鈴駒と勝負！」 {ban[:2]}')
-        check(q(pg)['track'] == 'quest' and q(pg)['run'] == {'lv': 1, 'won': 0, 'm': '2026-11', 'gu': []}, 'BGMは決戦調査の曲・いまの調査（レベル1・0勝・第4.197版：使った決戦宝石なし）')
+        check(q(pg)['track'] == 'quest' and q(pg)['run'] == {'lv': 1, 'won': 0, 'm': '2026-11', 'gu': [], 'ct': 0}, 'BGMは決戦調査の曲・いまの調査（レベル1・0勝・第4.197版：使った決戦宝石なし・第4.290版：増幅チケットなし）')
         if HAVE:
             fl = pg.evaluate("() => { const im = document.querySelector('#cbOv .qhp .l'); return [im.complete, im.naturalWidth, im.naturalHeight]; }")
             check(fl[0] and fl[1] == 526 and fl[2] == 294, f'盾の絵が読めた {fl}')

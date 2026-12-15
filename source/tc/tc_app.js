@@ -892,7 +892,7 @@ const TCApp = (() => {
         // 第4.280版：バトルコイン増幅チケット（チケットと 同じ 扉の 演出・中の 絵は まさちゃんの チケットの 絵 tk_coin.webp・×5／×2 の しるし）
         const x = +z.x === 5 ? 5 : 2;
         try { await TCFX.ticket(cvFx, { n: 1, coin: x, bg: fieldName(), se: SND.se, puchun: true }); } finally { give(z); paintHead(); }
-        msg(`🎫 バトルコイン増幅チケット ×${x} GET！\nTENGERカードバトルの\nコンピュータとの対戦の前に\n使えるよ`, 4.6);
+        msg(`🎫 バトルコイン増幅チケット ×${x} GET！\nTENGERカードバトルの\nコンピュータとの対戦・\n決戦調査の前に使えるよ`, 4.6);      // 第4.290版：決戦調査でも 使える
       }
     }
     return got;
