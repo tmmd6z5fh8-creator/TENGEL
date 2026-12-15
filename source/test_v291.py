@@ -73,7 +73,7 @@ check('A層→人気、B層→中穴・人気' not in s and '推奨</b>はテン
 check('見直し基準は、判定して着順を入れて' not in PU, 'ミッションの 窓の 下の 一言から 見直し基準を 外す')
 print('■ ③ App Store版の 説明書')
 secs = {k: v for k, v in zip(re.findall(r'<!--@([a-z0-9]+)-->', MANA), re.split(r'<!--@[a-z0-9]+-->', MANA)[1:])}
-check(all(k in secs for k in ('result', 'stats', 'zones', 'glossary')), '判定の 見方・実測・買い目編集・用語集を アプリの 中身で 書いた')
+check(all(k in secs for k in ('result', 'stats', 'zones')) and 'glossary' not in secs, '判定の 見方・実測・買い目編集・用語集を アプリの 中身で 書いた')  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
 BAD = ['÷', '62.4', '比12', '比16', '比10', '9頭以上', '14頭以上', '1〜3R', '序盤', 'フィルター', '旧本線', '見直し', '比20', 'STEP', '①〜⑦', '決まり方', '55%', '40倍', '同一ゾーン例外', '比区分', '第12', '第13']
 bad = [(w, k) for k in secs for w in BAD if w in secs[k] and not (w == '決まり方' and k != 'glossary')]
 check(not bad, f'説明書（アプリ）に 仕組みの 言葉が ない（{bad[:6]}）')

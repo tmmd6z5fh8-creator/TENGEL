@@ -87,8 +87,9 @@ check(len(bund) == 3 and not left, f'カードバトル・トレーニングセ�
 # 説明書（アプリ）：判定の 下の「単勝5連勝に入れる」の 行は アプリに ない（写真の 番号・説明から 外す）・ゾーンの 図と 番号の 一覧は 第4.270版の ゾーン
 mh = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
 i2 = mh.find('s_result_a2.webp'); seg = mh[i2:mh.find('</ol>', i2)] if i2 >= 0 else ''
-check(seg and '単勝5連勝に入れる' not in mh and re.findall(r'class="mk"[^>]*>(\d+)<', seg) == ['8', '9', '10', '11', '12'] and '19番人気より下は対象外' in seg
-      and '超超大穴は13〜15、超超超大穴は16〜18、19番人気より下は対象外' in mh and '>超超大穴〜</span>' in mh and '13〜15番人気は<b>超超大穴</b>' in mh and '13番人気より下は対象外で' not in mh,
+check(seg and '単勝5連勝に入れる' not in mh and re.findall(r'class="mk"[^>]*>(\d+)<', seg) in (['8', '9', '10', '11', '12'], ['8', '9', '10', '11']) and '19番人気より下は対象外' in seg
+      and (('超超大穴は13〜15、超超超大穴は16〜18、19番人気より下は対象外' in mh and '>超超大穴〜</span>' in mh and '13〜15番人気は<b>超超大穴</b>' in mh) or 'id="s-glossary"' not in mh) and '13番人気より下は対象外で' not in mh,
+      # 第4.295版：第4.291版から 判定の 下半分の 写真の 番号は 4つ（8〜11：build_manual.APP_MARKS の result_a2）・用語集は 第4.295版で なくした
       '説明書：判定の 写真の 番号 8〜12（「単勝5連勝に入れる」なし）・番号の 一覧と ゾーンの 図は 超超大穴・超超超大穴・19番人気より 下は 対象外')
 srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = re.search(r'\nFAKE = """(.*?)"""', rd(os.path.join(W, 'test_native.py')), re.S).group(1)

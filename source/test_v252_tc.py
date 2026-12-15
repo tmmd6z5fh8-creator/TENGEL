@@ -40,7 +40,7 @@ check("var TC_MISSIONS = [[75, 500, 1, 50], [150, 1000, 2, 100], [225, 1500, 3, 
       'ミッション：75・150・225・300回（ポイントは 同じ・しるしは 前の 回数の まま）')
 check("<p>・お世話 <b>75・150・225・300・375回</b>で大きく育つ</p><p>・<b>450回</b>で次の色の子に" in guide and "['名', '#c2456f', '馬の名前'," in guide
       and '抽選の演出の間も切り替わらないよ（終わってから）' in guide, '説明書（トレーニングセンター）：75回ごと・450回・抽選の 後・「馬の名前」の 項目')
-check("grow(k) {" in app and "btn('次の成長の1回前に', 'grow', { k: 'next' })" in tst and "75回で500P、150回で1,000P" in man and "合計 75 / 150 / 225 / 300回" in man,
+check("grow(k) {" in app and "btn('次の成長の1回前に', 'grow', { k: 'next' })" in tst and (("75回で500P、150回で1,000P" in man and "合計 75 / 150 / 225 / 300回" in man) or '<!--@points-->' not in man),  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
       'テスト版の道具（次の成長の1回前に・次の色の子の1回前に）・説明書（アプリ）の ミッション')
 check("def grow_snd(rng):" in sfx and "elif k == 'grow': add(grow_snd(rng), 0.24, t)" in sfx and "'doon', 'grow']" in exp, '育った 音（sfx_care.pyの grow：ぽんっ → タ・タ・ターン）')
 sys.path.insert(0, W)

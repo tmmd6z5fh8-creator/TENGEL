@@ -152,7 +152,10 @@ APP_FONTS = ('<style>'
              "@font-face{font-family:'IBM Plex Mono';src:url('fonts/IBMPlexMono-SemiBold.ttf') format('truetype');font-weight:600;font-style:normal;font-display:swap}"
              '</style>')
 # App Store版で出さない項目（ホーム画面に追加・チャットでデータを送る流れはWeb版だけ）
-APP_SKIP = ('install', 'dataupdate', 'apikey')   # App Store版は画像の読み取りにAPIキーを使わない（端末の中で読む）
+APP_SKIP = ('install', 'dataupdate', 'apikey',   # App Store版は画像の読み取りにAPIキーを使わない（端末の中で読む）
+            'points', 'kisekae', 'glossary')     # 第4.295版（まさちゃん 2026/12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）
+# 第4.295版：App Store版は 用語集が ない ので、さいごの まとまりの 名前は「困ったとき」
+APP_GROUP = {'help': '困ったとき'}
 # Web版で出さない項目（App Storeのアップデート・データの更新はApp Store版だけ）
 WEB_SKIP = ('update', 'points', 'kisekae', 'friend')   # ポイント・Pカスタム・ミッション・着せ替えも App Store版だけ
 # App Store版だけ名前を変える項目（アプリの更新は「アップデート」の項目にあるので）
@@ -288,7 +291,8 @@ def build(mode, out, app_ver='2026.10.12-4', mother=None):
         sec = AT.app_manual_sections(sec)
         # 第4.123版：アプリに 入っている データ（テンゲルデータ）の 数・期間は 説明書にも 出さない（{{mother}}・表紙の「はじめのデータ ○走」は なし）
         assert not [x for x in sec if '{{mother}}' in sec[x]], [x for x in sec if '{{mother}}' in sec[x]]
-    gname = dict(GROUPS)
+    groups = [(g, APP_GROUP.get(g, gl) if app else gl) for g, gl in GROUPS]      # 第4.295版
+    gname = dict(groups)
     sections = []
     for k, it in enumerate(items):
         prev = items[k - 1] if k else None; nxt = items[k + 1] if k + 1 < len(items) else None
@@ -301,7 +305,7 @@ def build(mode, out, app_ver='2026.10.12-4', mother=None):
     unused = set(SHOTS) - used
     assert app or not (unused - APP_ONLY_SHOTS), unused   # App Store版は「iPhoneに入れる」などを出さないので、使わない写真がある
     menu = []
-    for g, gl in GROUPS:
+    for g, gl in groups:
         rows = ''.join(f'<a class="mrow" id="m-{it["id"]}" href="#{it["id"]}"><span class="ic">{icon(it["ic"])}</span><span><b>{it["t"]}</b><small>{it["d"]}</small></span>{icon("chev", "chev")}</a>'
                        for it in items if it['g'] == g)
         menu.append(f'<section class="group" aria-label="{gl}"><h2 class="sec">{gl}</h2><div class="rows">{rows}</div></section>')

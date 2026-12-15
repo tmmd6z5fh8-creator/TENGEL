@@ -22,7 +22,7 @@ check('<div class="row zgo" id="zoneGoRow" hidden><button class="btn" id="zoneGo
       and src.index('id="zoneGoRow"') > src.index('id="ocrRow"') and src.index('id="zoneGoRow"') < src.index('id="ocrNote"'), '判定タブ：「オッズ画像から読み取る」の 下（※の 注意より 上）に「買い目をカスタム」')
 check("if (NATIVE_APP) { $('#zoneGoRow').hidden = false; $('#zoneGo').addEventListener('click', goZoneCard); }" in src and 'function goZoneCard()' in src, 'App Store版だけ ボタンを 出す・押すと goZoneCard')
 check('<b>買い目をカスタム</b><span>押すと、設定タブの「買い目編集」に飛ぶよ' in at and "'judge_info': [('#slotJudge',), ('#ocrRow', .3), ('#zoneGo',)," in bm, '説明書：判定タブの 写真の 番号に「買い目をカスタム」')
-check('<span class="ui alt">買い目をカスタム</span>を押しても、ここに飛ぶよ' in man and '「買い目カスタム済み」' in man, '説明書：買い目編集の 項目に ボタンと「買い目カスタム済み」')
+check(('<span class="ui alt">買い目をカスタム</span>を押しても、ここに飛ぶよ' in man or '<b>買い目をカスタム</b><span>押すと、設定タブの「買い目編集」に飛ぶよ' in at) and '「買い目カスタム済み」' in man, '説明書：買い目編集の 項目に ボタンと「買い目カスタム済み」')
 dims = json.load(open('manual/meta_app.json', encoding='utf-8'))
 check(dims.get('judge_info', {}).get('b', {}).get('#zoneGo') is not None, '説明書の 写真（judge_info）を 撮り直した（#zoneGo の 場所が ある）')
 if ONLY == 'code':

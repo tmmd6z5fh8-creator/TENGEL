@@ -76,7 +76,7 @@ pth = os.path.join(SRV, 'APP', 'index.html'); page = open(pth, encoding='utf8').
 assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 man = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('友達バトルの部屋でフレンドと対戦した後にも交換するよ' not in man and 'フレンドとつながったときも交換するよ' not in man and '近況は<b>自動で更新</b>されるよ' in man, 'アプリの 説明書：第4.267版からカードバトルの 部屋の あとの 交換は なくした（ネットのフレンドは 自動で更新）')
+check('友達バトルの部屋でフレンドと対戦した後にも交換するよ' not in man and 'フレンドとつながったときも交換するよ' not in man and ('近況は<b>自動で更新</b>されるよ' in man or '<h3>近況の更新</h3>' in man), 'アプリの 説明書：第4.267版からカードバトルの 部屋の あとの 交換は なくした（ネットのフレンドは 自動で更新）')  # 第4.295版（01:46「説明書に重複している説明は片方は消していいよ！」）：近況の 自動の 更新は「近況の更新」に まとめた
 cbb = open(os.path.join(SRV, 'APP', 'cb_bundle.js'), encoding='utf8').read()
 check('まだ保存していないよ（「保存」を押してね）' in page and '第4.266版' not in page and '2人が同じ Wi‑Fiにつないでいると切れにくいよ' in cbb and 'goneNote' in cbb and '第4.266版' not in cbb,
       'アプリの index.html（フレンド）・cb_bundle.js（カードバトル）に 新しい 文（コメントは 外れる）')

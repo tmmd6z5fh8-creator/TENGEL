@@ -69,7 +69,7 @@ check("const ana = has12 && (OVER(z1, '大穴') || OVER(z2, '大穴'));" in eng 
 check("let h = HIDE[k][z] || (T.ZX.includes(z) && HIDE[k]['超大穴']) || '買い目に使わないため非表示';" in src and 'const zxHid = (J, z) =>' in src and src.count('!zxHid(J, z)') == 1,
       '第4.272版 src.html：超超大穴・超超超大穴は 超大穴が 非表示の 区分（A層・B層・序盤R・第1段階）で 同じく 非表示（第4.273版から 画面は うすい 字で 番号・全文コピーは 札だけ）')
 check('<b>超大穴以上</b>（単勝10番人気以降：超大穴・超超大穴・超超超大穴）' in man and '13番人気より下の馬も数えないよ' not in man
-      and '「超大穴」は、超大穴以上（10番人気以降）のことだよ' in man and '1着か2着に、大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in man and '<dt>記号A〜R</dt>' in man,      # 第4.291版：用語集は content_app.html（アプリの 中身）に
+      and (('「超大穴」は、超大穴以上（10番人気以降）のことだよ' in man and '1着か2着に、大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in man and '<dt>記号A〜R</dt>' in man) or '<!--@glossary-->' not in man),      # 第4.291版：用語集は content_app.html（アプリの 中身）に
       '第4.272版 説明書（アプリ）：ど的中は 超大穴 以上・用語（ゾーン・記号A〜R・穴絡み）')
 # 第4.272版（10:10）：説明書の 見直し・アプリの 言い方
 bm, sa, pu, bx = rd('manual/build_manual.py'), rd('manual/tools/shots_app.py'), rd('points_ui.js'), rd('bcx.js')
@@ -131,7 +131,7 @@ mh = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
 check('第1・第2…の順。矢印は1着→2着。右の「買い目を予約」を押すと、下の「買い目を追加」でそのゾーンの行が開くよ' in mh and '下の「買い目を追加」のカード' in mh and '<b>1ページ10体</b>' in mh,
       'アプリの 説明書：判定の 見方（ゾーンの「買い目を予約」）・フレンド')
 check('レースを入れる</span>を押すと、単勝5連勝のページの上に入力の欄が出るよ' in mh and 'WIN5' not in mh and '5連の予想' not in mh and '前にあった壁紙' not in mh
-      and '<dt>記号A〜R</dt>' in mh and '大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in mh and '（判定＋着順・手で入れた・まとめてデータを作成で入れた）' in mh
+      and (('<dt>記号A〜R</dt>' in mh and '大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in mh and '（判定＋着順・手で入れた・まとめてデータを作成で入れた）' in mh) or 'id="s-glossary"' not in mh)
       and '<b>レース名・発走時刻</b>（任意）は、画像から読めたら入るよ' in mh and '超大穴以上</b>（単勝10番人気以降：超大穴・超超大穴・超超超大穴）' in mh,
       'アプリの 説明書：単勝5連勝の 組み立て方・用語（記号A〜R・穴絡み・自分で入力）・レース名と 発走時刻・ど的中は 超大穴 以上')
 ap = page

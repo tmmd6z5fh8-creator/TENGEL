@@ -61,7 +61,7 @@ LG = json.load(open('legal/legal.json', encoding='utf8')); pa = BL.privacy(LG, '
 check('利用者が「近くの人とフレンドになる」（サーバーを使えないときは「フレンドを追加」）を押したときだけ' in pa and '合図' not in pa and 'お知らせ・TENGERカードバトル' not in pa and '本アプリを開いたときと、フレンドの画面を開いている間に、自動でサーバーに保存し' in pa and '改定：' + LG['revised'] in pa,
       'プライバシーポリシー：近くの フレンドは「近くの人とフレンドになる」（「フレンドを追加」）の ときだけ・合図は なくした・ネットのフレンドは 自動で更新・改定日')
 ma = open('manual/content_app.html', encoding='utf8').read()
-check('ネットで近況を更新する' not in ma and '近くのフレンドの近況を更新する' not in ma and '近況更新のお知らせ' not in ma and '<h3>近況の更新</h3>' in ma and '近況は<b>自動で更新</b>されるよ' in ma and 'もうフレンドの人ともう一度これをすると、近況を交換するよ' in ma,
+check('ネットで近況を更新する' not in ma and '近くのフレンドの近況を更新する' not in ma and '近況更新のお知らせ' not in ma and '<h3>近況の更新</h3>' in ma and ('近況は<b>自動で更新</b>されるよ' in ma or '<b>ネットでつながっているフレンド</b>：サーバーを通して自動で更新するよ' in ma) and 'もうフレンドの人ともう一度これをすると、近況を交換するよ' in ma,
       '説明書：近況の 更新は ネットのフレンドで 自動・近くでもう一度「フレンドを追加」で 交換・お知らせ／ボタンの 説明は なくした')
 for f in ('friend/friend.js', 'friend/friend_net.js', 'cb/cb_app.js', 'points_ui.js'):
     check(not re.search(r'\son[a-z]+=', open(f, encoding='utf8').read()), f'{f}：字の 中に onclick= など なし（CSP）')

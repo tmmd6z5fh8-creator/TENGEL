@@ -35,9 +35,9 @@ check("""('${W.COST.read}P使ったよ', "${W.COST.read.toLocaleString('ja-JP')}
       and "('読み込みの200Pは使うよ', '読み込みの1,000Pは使うよ', 2)," in AT,
       'App Store版の 置きかえ：使った・足りないときの 知らせも「1,000P」（3けたごとに「,」）・締切済みの 注意も 1,000P')
 MA = open('manual/content_app.html', encoding='utf8').read()
-check(all(w in MA for w in ('<h3>ポイント（1,000P）</h3>', '<b>1レース 1,000P</b>使うよ', '<td>初めてアプリを入れた</td><td><b>8,000P</b>もらえる', '<td>単勝5連勝の読み込み</td><td>1レースごとに<b>1,000P</b>',
+check((all(w in MA for w in ('<h3>ポイント（1,000P）</h3>', '<b>1レース 1,000P</b>使うよ', '<td>初めてアプリを入れた</td><td><b>8,000P</b>もらえる', '<td>単勝5連勝の読み込み</td><td>1レースごとに<b>1,000P</b>',
                               '<td>壁紙の解放（着せ替え）</td><td>1枚 10,500〜15,500P', '<tr><td>10,500P</td><td>ぷりけつのお馬・競馬新聞・水墨画・メリーゴーランド・星座・夕焼け</td></tr>',
-                              '<tr><td>15,500P</td><td>大理石の馬・黒板・招き馬</td></tr>', '初めての8,000Pは1回だけ'))
+                              '<tr><td>15,500P</td><td>大理石の馬・黒板・招き馬</td></tr>', '初めての8,000Pは1回だけ')) or '<!--@points-->' not in MA)
       and not any(w in MA for w in ('1レース 800P', '<b>800P</b> 使う', '5,000Pもらえ', '初めての5,000P', '8,500P', '13,500P', '9,500P')),
       '説明書：読み込み 1,000P・初回 8,000P・5連 1,000P・壁紙 10,500〜15,500P（前の 値段は 残っていない）')
 LS = open('store/listing7.py', encoding='utf8').read()
@@ -70,7 +70,7 @@ for d, ex in (('APP', {}), ('TEST', {'TENGEL_TEST': '1'})):
         check(page.count("${W.COST.read.toLocaleString('ja-JP')}P使ったよ") == 2 and page.count('読み込みの1,000Pは使うよ') == 2 and page.count("読み込みに<b>${(+paid.need).toLocaleString('ja-JP')}P</b>・今 ") == 1
               and '読み込みの200Pは使うよ' not in page and '読み込みの800P' not in page, 'アプリの index.html：知らせの「1,000P」・締切済みの 注意（2か所）')
 man = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('1レース 1,000P</b>使う' in man and '<b>8,000P</b>もらえる' in man and '10,500P' in man and '15,500P' in man and '1レース 800P' not in man, 'アプリの 説明書：1,000P・8,000P・壁紙 10,500〜15,500P')
+check(('1レース 1,000P</b>使う' in man and '<b>8,000P</b>もらえる' in man and '10,500P' in man and '15,500P' in man or 'id="s-points"' not in man) and '1レース 800P' not in man, 'アプリの 説明書：1,000P・8,000P・壁紙 10,500〜15,500P')  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
 NT = open(os.path.join(W, 'test_native.py'), encoding='utf8').read()
 FAKE = re.search(r'\nFAKE = """(.*?)"""', NT, re.S).group(1)
 OCR_DIR = os.path.join(W, 'testdata', 'ocr')

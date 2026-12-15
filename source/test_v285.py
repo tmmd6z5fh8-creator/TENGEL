@@ -36,7 +36,7 @@ if 'code' in PARTS:
           and 'function dockFit(a, k) {' in tcl and "[b, k, rvB, rsB].forEach(" in tcl and 'function planVis(on) { [planB, kiseB, rvB, rsB]' in tcl and "var sq = rsB && !rsB.hidden ? rsB.getBoundingClientRect() : null;" in tcl
           and "#rsBtn{position:fixed" in tcl and "if (!window.__NATIVE) return;" in tcl,
           '④tc_launch.js：上の 帯の「購入を復元」（#rsBtn：アプリ だけ・3段目の 右・カードの 右上の ときは カプセルの 左・データの 行も よける）')
-    check('{{i:spark}}購入を復元</span>' in man and man.count('画面の上の<span class="ui alt">購入を復元</span>') == 3 and 'ポイントの出入りの履歴と<span class="ui">購入を復元</span>' not in man,
+    check('{{i:spark}}購入を復元</span>' in man and (man.count('画面の上の<span class="ui alt">購入を復元</span>') == 3 or '<!--@kisekae-->' not in man) and 'ポイントの出入りの履歴と<span class="ui">購入を復元</span>' not in man,
           '説明書：上の「購入を復元」の 説明・ほかの 所の 書き方も 上の ボタンへ')
     for f in ('points_ui.js', 'kisekae.js', 'bcx.js', 'tc/tc_launch.js'):
         r = subprocess.run(['node', '--check', f], capture_output=True, text=True)

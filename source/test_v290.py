@@ -56,7 +56,7 @@ check(len(re.findall(r'ctAskQ\(', A)) == 3, 'ctAskQ は「決戦調査に行く�
 TCA = open('tc/tc_app.js', encoding='utf-8').read(); TCG = open('tc/tc_guide.js', encoding='utf-8').read(); MAN = open('manual/content_app.html', encoding='utf-8').read()
 check('コンピュータとの対戦・\\n決戦調査の前に使えるよ' in TCA, 'トレーニングセンターの「GET！」の 知らせ：決戦調査でも 使える')
 check('コンピュータとの対戦・決戦調査の前</b>に使うと' in TCG and '友達バトル・通信対戦では使えないよ' in TCG, 'トレーニングセンターの 説明書：決戦調査でも・友達バトル・通信対戦では 使えない')
-check('決戦調査に行く前に使うか選べるよ' in MAN and '友達バトル・通信対戦では使えないよ' in MAN, 'アプリの 説明書：決戦調査でも・友達バトル・通信対戦では 使えない')
+check(('決戦調査に行く前に使うか選べるよ' in MAN and '友達バトル・通信対戦では使えないよ' in MAN) or '<!--@kisekae-->' not in MAN, 'アプリの 説明書：決戦調査でも・友達バトル・通信対戦では 使えない')  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
 check('<b>友達バトル・通信対戦では使えない</b>よ' in A and '討伐のバトルコインが×5か×2</b>' in A, 'カードバトルの 遊び方（バトルコイン・決戦調査）にも')
 
 if ONLY in ('', 'fig') and os.path.isfile('ios/fig_assets/fg1.json') and os.path.isdir('/home/claude/work/fig290/bak_v4d'):

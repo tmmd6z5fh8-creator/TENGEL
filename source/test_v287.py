@@ -63,7 +63,7 @@ if 'code' in PARTS:
           and "if (!hid && cvFx && cvFx.classList.contains('on') && window.TCFX && TCFX.covers && TCFX.covers()) hid = true;" in app
           and 'try { if (window.TCFX && TCFX.warm) TCFX.warm(z); } catch (e) { /* なし */ }' in app,
           '②tc_app.js：演出・射的抽選・お世話チャレンジの 間は なめらかさの 見張りを 止める・演出が 舞台を おおう 間は フィールドを 描かない・当たりが 決まったら warm')
-    check('次に当たると紫以上の馬バレになる時は、飛んでくるお皿が大きくなるよ（予告：紫1.5倍・赤2倍・金2.25倍・虹2.5倍・激馬熱馬3倍。どのお皿に当てても同じ結果）' in man and '馬バレが紫以上だと、そのあとに' not in man,
+    check(('次に当たると紫以上の馬バレになる時は、飛んでくるお皿が大きくなるよ（予告：紫1.5倍・赤2倍・金2.25倍・虹2.5倍・激馬熱馬3倍。どのお皿に当てても同じ結果）' in man or '<!--@kisekae-->' not in man) and '馬バレが紫以上だと、そのあとに' not in man,
           '説明書：射的抽選の お皿の 大きさ（予告）')
     mj = rd('kisekae/ultra/gl/moon.js')
     check("FC.yaw = T.spin * (leg === 1 ? 0 : SPIN + SPIN * sm5((u - 0.4) / 0.5)) + 0.22 * Math.sin(TAU * 0.45 * t + T.sd) * on;" in mj and 'SPIN * sm5((u - 0.05) / 0.5)' not in mj,

@@ -40,7 +40,7 @@ check("if (s.last && p.t <= s.last) { pend = null; return -1; }" in lb, 'login_b
 tl = open('test_login.py', encoding='utf8').read()
 check('TengelLogin.receive()' in tl and 'pending' in tl, 'test_login.py：受け取る 前は 入らない・受け取ると 入る')
 mc = open('manual/content_app.html', encoding='utf8').read()
-check('出てきた窓の<span class="ui">受け取る</span>をタップすると入るよ' in mc, '説明書：ログインボーナスは 窓の「受け取る」をタップすると 入る')
+check('出てきた窓の<span class="ui">受け取る</span>をタップすると入るよ' in mc or '<!--@points-->' not in mc, '説明書：ログインボーナスは 窓の「受け取る」をタップすると 入る')  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
 tc = open('tc/tc_care.js', encoding='utf8').read()
 check('heartEvery: 180, heartGive: 3, max: 10, win: 1 / 4,' in tc and 'perMin' not in tc.split('const RULE = ')[1].split(';')[0],
       'tc_care.js：抽選 1/4（第4.292版：前は 1/6・その前 1/22）・ハートは3分に 1回・1回で ＋3（前は 撫でる ごとに ＋1・1分に 5こ）')

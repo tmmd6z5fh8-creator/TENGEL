@@ -122,10 +122,11 @@ try:
         check(names == {'1': 'テンゲルデータ', '2': 'マザーデータ①', '3': 'マザーデータ②', '4': 'マザーデータ③'}, f'第4.123版：データの名前は「テンゲルデータ」と「マザーデータ①〜③」（{names}）')
         per = pg.evaluate("[...document.querySelectorAll('#perChips .fchip')].map(b => b.textContent)")
         check(per == ['全期間', '前半', '後半', '新規', '最新'], f'期間のボタン（{per}）')
-        # カスタム買い目のときだけ、上に「カスタム買い目」
+        # カスタム買い目のとき（第4.293版から 上の 帯には 出さない）
         pg.evaluate("(() => { const c = JSON.parse(JSON.stringify(T.DEFAULT_CFG)); c.A[0].t = ['人気']; document.dispatchEvent(new CustomEvent('tengel:zones', { detail: c })); })()")
         pg.wait_for_timeout(300)
-        check(pg.locator('.brand .ver').inner_text().strip() == 'カスタム買い目', 'カスタム買い目のときは上に「カスタム買い目」')
+        # 第4.293版（まさちゃん 12/15 22:38「赤四角に、買い目カスタム済み、に変えて！」）：上の 帯には 出さない（設定の 買い目編集の 見出しの 横：test_v293.py）
+        check(pg.locator('.brand .ver').inner_text().strip() == '', '第4.293版：カスタム買い目でも 上の 帯は 空（「買い目カスタム済み」は 買い目編集の 見出しの 横）')
         pg.evaluate("document.dispatchEvent(new CustomEvent('tengel:zones', { detail: null }))"); pg.wait_for_timeout(300)
         check(pg.locator('.brand .ver').inner_text().strip() == '', '初期の買い目に戻すと、上の表示も消える')
 

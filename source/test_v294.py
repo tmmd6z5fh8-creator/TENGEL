@@ -39,7 +39,7 @@ check("('jp.tengel.app.points7800', 'ポイント7800', '7,800ポイント', '�
 check(all(len(x) <= 30 for x in ('7,800ポイント', '33,000ポイント')) and all(len(x) <= 45 for x in ('レースの判定などに使える7,800P', 'レースの判定などに使える33,000P')),
       'App Store Connect の 字数：表示名 30字・説明 45字 以内')
 man = open('manual/content_app.html', encoding='utf-8').read()
-check('400P・800P・1,600P・3,200P・7,800P・33,000Pのパック（買ったPに期限はないよ）' in man, '説明書：ポイントを買うの パックの 一覧に 7,800P・33,000P')
+check('400P・800P・1,600P・3,200P・7,800P・33,000Pのパック（買ったPに期限はないよ）' in man or '<!--@points-->' not in man, '説明書：ポイントを買うの パックの 一覧に 7,800P・33,000P')  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
 ui = open('points_ui.js', encoding='utf-8').read()
 check("const shopPacks = () => {" in ui and 'const list = shopPacks();' in ui and "r.state === 'no_product'" in ui, 'points_ui.js：ストアから 届いた パック だけ 出す（shopPacks）・no_product の お知らせ')
 ci = open('ios/ci/selftest.js', encoding='utf-8').read(); rs = open('ios/ci/run.sh', encoding='utf-8').read()
