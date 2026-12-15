@@ -505,9 +505,9 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
 if 'code' in PARTS:
     print('■ 書き方（思い出フィギュア ① の 大理石・うらの わく）')
     fm, fr = rd('kisekae/fig/fig_marble.py'), rd('kisekae/fig/README.md')
-    check('def cut_plate(D, bspot, gspot, tsF):' in fm and 'def select(D, D0, rim):' in fm and "info['cut'] = cut_plate(D, bspot, spot, tsF)" in fm and 'import fig_marble_tex as MT' in fm
+    check('def cut_plate(D, bspot, gspot, tsF):' in fm and 'def select(D, D0, rim):' in fm and "info['cut'] = cut_plate(D, bspot, spot, tsF)" in fm and ('def side_images(D0' in fm)
           and '12. **第4.288版' in fr and 'fig_marble.py' in fr,
-          'fig_marble.py（大理石を 塗り直す・わくの 金・板の ふちを 線で 切る）・説明（kisekae/fig/README.md の 12）')
+          'fig_marble.py（大理石を 塗り直す・わくの 金・板の ふちを 線で 切る：第4.289版で 元の 大理石の 色に）・説明（kisekae/fig/README.md の 12）')
 
 if 'fig' in PARTS:
     print('■ 思い出フィギュア ①：台の 大理石（横に 金 なし・上は 白）・うらの 板の ふち（角の 丸い 四角）')
@@ -533,7 +533,9 @@ if 'fig' in PARTS:
         def kinds(Q, N_, col):
             x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]; mx, mn = col.max(1), col.min(1); sat = (mx - mn) / np.maximum(mx, 1e-6)
             gold = (col[:, 0] > 0.45) & (col[:, 0] > col[:, 2] * 1.8) & (sat > 0.45)
-            side = (np.abs(N_[:, 0]) > 0.85) & (y > 0.66) & (y < 1.55) & (z > -0.478) & (z < -0.312) & (((x > 0.715) & (x < 0.78) & (N_[:, 0] > 0)) | ((x < -0.69) & (x > -0.75) & (N_[:, 0] < 0)))
+            #   第4.289版：まっすぐ 横 向きの 面の 上（外へ 8mm まで・金の ふちの 下 y＜1.50）だけ 数える（リボンの 金の ふちの 根もと・上の 金の ふちは 元の 金）
+            dxo = np.where(x > 0, x - (0.72455 - 0.04048 * z + 0.00287 * y), -(x - (-0.68101 + 0.07246 * z - 0.00260 * y)))
+            side = (np.abs(N_[:, 0]) > 0.9) & (y > 0.66) & (y < 1.50) & (z > -0.478) & (z < -0.312) & (dxo > -0.05) & (dxo < 0.008) & (np.sign(N_[:, 0]) == np.sign(x))
             rc = np.hypot(x - 0.045, z + 0.22)
             top = (N_[:, 1] > 0.9) & (y > 1.45) & (y < 1.625) & (x > -0.66) & (x < 0.68) & (z > -0.478) & (z < -0.19) & (rc > 0.16)
             cyl = (N_[:, 1] > 0.9) & (y > 1.88) & (y < 1.96) & (rc < 0.105)
