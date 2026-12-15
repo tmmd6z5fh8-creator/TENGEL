@@ -580,9 +580,10 @@
   // 第4.280版（まさちゃん 2026/12/12 08:24）：ウルトラパックの 札（中身・解放の ポイント・特典・値段）。持って いる ときは「購入済み」
   function ultraHtml() {
     const U = P.ULTRA, own = !!W && P.ultraOwned(W.events);
-    return `<div class="ptultra${own ? ' on' : ''}"><div class="uth"><b>🎁 ウルトラパック</b>${own ? '<span class="chip">購入済み</span>' : `<span class="pp">${esc(price(U.product))}</span>`}</div>`
-      + `<ul class="utl"><li>🎯 トレーニングセンターに<b>射的抽選</b>を追加</li><li>🃏 TENGERカードバトルに<b>新弾パック「五宝の覚醒」</b>を追加</li>`
-      + `<li>🖼 <b>新しい壁紙6種類</b>を追加（はじめはカギつき。ポイントか壁紙チケットで1つずつ解放）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li></ul>`
+    // 第4.291版（まさちゃん 2026/12/15 17:45「ここの説明についてる絵文字無くして！」）：札と 購入画面の 説明の 絵文字（🎁🎯🃏🖼）を なくした
+    return `<div class="ptultra${own ? ' on' : ''}"><div class="uth"><b>ウルトラパック</b>${own ? '<span class="chip">購入済み</span>' : `<span class="pp">${esc(price(U.product))}</span>`}</div>`
+      + `<ul class="utl"><li>トレーニングセンターに<b>射的抽選</b>を追加</li><li>TENGERカードバトルに<b>新弾パック「五宝の覚醒」</b>を追加</li>`
+      + `<li><b>新しい壁紙6種類</b>を追加（はじめはカギつき。ポイントか壁紙チケットで1つずつ解放）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li></ul>`
       + `<div class="utb"><b>購入特典</b><span>壁紙チケット×${U.wallTickets}</span><span>${pts(U.points)}</span>${U.ct.map(([x, n]) => `<span>バトルコイン増幅チケット ×${x}（${n}枚）</span>`).join('')}</div>`
       + (own ? '' : '<div class="row"><button class="btn primary" type="button" data-pt="ulbuy">買う</button></div>')      // ポイントの パックの「buy」と 分ける // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
       + `<p class="ptnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）</p></div>`;
@@ -637,6 +638,8 @@
     let h = balanceHtml(b);
     h += `<div class="row" style="margin-top:10px"><button class="btn primary" type="button" data-pt="show" data-v="buy" aria-pressed="${ui.show === 'buy'}">ポイントを買う</button><button class="btn" type="button" data-pt="show" data-v="sub" aria-pressed="${ui.show === 'sub'}">サブスク</button><button class="btn ghost" type="button" data-pt="show" data-v="hist" aria-pressed="${ui.show === 'hist'}">詳しく</button></div>`;
     h += `<p class="hint">1レースの読み込み（画像の読み取りから判定まで）に<b>${pts(P.COST.read)}</b>使うよ。同じレースを読み直すときは0P。買ったポイントから先に使うよ（サブスクポイント → 購入ポイント → 獲得ポイント）。</p>`;
+    // 第4.291版（まさちゃん 2026/12/15 17:45「ポイントを買う、サブスク、詳しく、のところタップしたらその項目までスクロールするようにして！」）：開いた 項目を #ptShow に 入れて、押したら そこへ 動かす（ptShowGo）
+    if (ui.show) h += `<div class="ptshow" id="ptShow" data-v="${ui.show}">`;
     if (ui.show === 'buy') {
       h += packsHtml();
     } else if (ui.show === 'sub') {
@@ -655,6 +658,7 @@
       h += `<p class="ptnote">ポイントの履歴は、3年より前の分を自動で1行にまとめるよ（残高・解放したものは変わらないよ）。</p>`;
       h += `<p class="ptnote">「購入を復元」は、判定タブの「壁紙&ボード着せ替え」のとなりにあるよ。買い切りの商品とサブスクの状態をAppleと合わせるよ（もう足したPはもう一度足さないよ）。</p>`;      // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
     }
+    if (ui.show) h += '</div>';
     h += `<div class="banner warn">⚠️ <b>アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません。</b>ポイントはこの端末の中だけに入っているよ（他の端末には同期しないよ）。</div>`;
     box.innerHTML = h;
     paintPointsOv();
@@ -810,13 +814,13 @@
     const U = P.ULTRA, own = P.ultraOwned(W.events), pr = esc(yenTxt(price(U.product))), ld = UL_LEAD[from];
     return '<div class="ulsheet">'
       + `<div class="ulhero"><span class="ulk">ULTRA PACK</span><h2>ウルトラパック</h2><p>射的抽選・新弾パック・新しい壁紙6種類が<br>ぜんぶ遊べるようになる！</p>${own ? '<span class="ulown">✓ 購入済み</span>' : `<span class="ulpr"><b>${pr}</b></span>`}</div>`
-      + (ld && !own ? `<p class="ullead"><span aria-hidden="true">${ld[0]}</span>${ld[1]}</p>` : '')
-      + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>🎯 射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
-      + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>🃏 新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
-      + `<div class="ulf ulw"><h3>🖼 新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントか壁紙チケットで1つずつ解放）。</p></div>`
+      + (ld && !own ? `<p class="ullead">${ld[1]}</p>` : '')
+      + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
+      + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
+      + `<div class="ulf ulw"><h3>新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントか壁紙チケットで1つずつ解放）。</p></div>`
       // 第4.286版（まさちゃん 2026/12/14 11:42「一枚目、壁紙チケットの画像はデータあるでしょ？その画像にして！」）：購入特典の 壁紙チケットは アプリの 壁紙チケットの 絵
       //   （tk_ticket.webp：チケット扉で もらう 絵と 同じ）。前は CSS で 描いた 金色の 札に 🎫。絵が 読めない ときは 前の 札（下の error）
-      + `<div class="ulf ulg"><h3>🎁 購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><img class="ultki" src="tk_ticket.webp" alt="" decoding="async" data-alt="ultk"><span class="ultk" aria-hidden="true" hidden>🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
+      + `<div class="ulf ulg"><h3>購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><img class="ultki" src="tk_ticket.webp" alt="" decoding="async" data-alt="ultk"><span class="ultk" aria-hidden="true" hidden>🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
       + `${U.ct.map(([x, n]) => `<div class="ulgi"><img src="tk_coin_s.webp" alt="" decoding="async"><b>バトルコイン増幅チケット ×${x}</b><small>${n}枚</small></div>`).join('')}</div></div>`
       + `<div class="ulcta">${own ? '' : `<button class="ulbuy" type="button" data-pt="ulbuy">${pr}で買う</button>`}<button class="ulno" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div>`
       + '<p class="ulnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）。壁紙はポイントか壁紙チケットで1つずつ解放するよ。</p>'
@@ -947,7 +951,7 @@
     const tcb = $('#msTc', ov); if (tcb) tcb.innerHTML = tcRowsHtml();
     const fgb = $('#msFig', ov); if (fgb) fgb.innerHTML = figRowsHtml();
     const rv = reviewHtml();
-    $('#msRev', ov).innerHTML = rv || '<div class="card"><h2>見直し基準の進み具合</h2><p class="hint" style="margin:0">マザーデータに接続してから見られるよ（実測・回収タブと同じものだよ）。</p></div>';
+    $('#msRev', ov).innerHTML = rv || (window.__NATIVE ? '' : '<div class="card"><h2>見直し基準の進み具合</h2><p class="hint" style="margin:0">マザーデータに接続してから見られるよ（実測・回収タブと同じものだよ）。</p></div>');      // 第4.291版：App Store版は 見直し基準を 出さない（仕組みが わかる ので）
   }
   let msPrev = null;
   function openMissions() {
@@ -960,7 +964,7 @@
       + '<div class="card setsec"><h2>結果ボードカスタムミッション</h2><div class="ptbody" id="msBoard"></div></div>'
       + '<div class="card setsec"><h2>トレーニングセンターミッション</h2><div class="ptbody" id="msTc"></div></div>'
       + '<div class="card setsec"><h2>思い出フィギュアミッション</h2><div class="ptbody" id="msFig"></div></div><div id="msRev"></div>'
-      + `<p class="hint" style="margin:0 0 6px">ポイントミッションは、${pts(P.COST.read)}を使って判定して記録したレースの数（「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。見直し基準は、判定して着順を入れて、マザーデータにも入れたレースで進むよ。</p></div>`;
+      + `<p class="hint" style="margin:0 0 6px">ポイントミッションは、${pts(P.COST.read)}を使って判定して記録したレースの数（「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。</p></div>`;      // 第4.291版：見直し基準の 一言は なくした（App Store版は 見直し基準を 出さない）
     ov.addEventListener('click', e => { const c = e.target.closest('[data-ms]'); if (c && c.dataset.ms === 'close') { closeMissions(); return; } onClick(e); });
     msPrev = document.activeElement;
     document.documentElement.classList.add('mson'); document.body.appendChild(ov);
@@ -1026,7 +1030,7 @@
     const b = e.target.closest('[data-pt]'); if (!b) return;
     const act = b.dataset.pt;
     if (act === 'privacy') { e.preventDefault(); privacyOpen(); return; }      // 第4.257版：サブスクの 所の プライバシーポリシー
-    if (act === 'show') { const ui = paintPoints.ui || (paintPoints.ui = {}); ui.show = ui.show === b.dataset.v ? '' : b.dataset.v; paintPoints(); if (ui.show === 'buy' || ui.show === 'sub') { await loadProducts(false); if (ui.show === 'sub') await refreshSubStatus(); paintPoints(); } return; }
+    if (act === 'show') { const ui = paintPoints.ui || (paintPoints.ui = {}); ui.show = ui.show === b.dataset.v ? '' : b.dataset.v; paintPoints(); if (ui.show) ptShowGo(); if (ui.show === 'buy' || ui.show === 'sub') { await loadProducts(false); if (ui.show === 'sub') await refreshSubStatus(); paintPoints(); } return; }
     if (act === 'buy') return buy(b.dataset.id, b);
     if (act === 'ulbuy') return buy(P.ULTRA.product, b);      // 第4.280版：ウルトラパックの 札
     if (act === 'ulguide') return ultraGuide({ from: 'custom' });      // 第4.283版：Pカスタムの おもちゃ「射的抽選」→ ウルトラパックの 案内（第4.284版：ボタンは「射的抽選で遊ぶ」→ 購入画面）
@@ -1046,13 +1050,23 @@
       if (ok) unlockFx(`#setCustom .ptitem[data-key="${key}"]`, '解放！');
     }
   }
+  // 第4.291版：ポイントの 札で 開いた 項目（ポイントを買う・サブスク・詳しく）へ 動かす（上の 帯の ぶんは scroll-margin-top）
+  //   上の 帯（header.top）は 画面の 上に 止まって いる ので、帯の 下（＋8px）に 項目の 上が 来るように 動かす（scrollIntoView だと 帯の 下に かくれた）
+  function ptShowGo() {
+    requestAnimationFrame(() => {
+      const t = $('#ptShow'); if (!t) return;
+      let sm = false; try { sm = !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* なし */ }
+      const hd = $('header.top'), off = hd ? Math.max(0, Math.round(hd.getBoundingClientRect().bottom)) : 0;
+      window.scrollTo({ top: Math.max(0, window.scrollY + t.getBoundingClientRect().top - off - 8), behavior: sm ? 'smooth' : 'auto' });
+    });
+  }
   // 設定タブの中の場所へ（ほかの画面の「ポイントを買う」ボタンなど）
   function goSettings(sec, show) {
     const tb = $('.tabbar [data-tab=set]');
     if (tb && getComputedStyle(tb.parentNode).display !== 'none') tb.click(); else { const t2 = $('.tabs-top [data-tab=set]'); if (t2) t2.click(); }
     const id = { points: 'setPoints', custom: 'setCustom', mission: 'setMission', kisekae: 'setKisekae', mother: 'setMother' }[sec] || 'setPoints';
     if (sec === 'points') { paintPoints.ui = { show: show || 'buy' }; paintPoints(); loadProducts(false).then(paintPoints); }
-    setTimeout(() => { const s = document.getElementById(id); if (s) s.scrollIntoView({ block: 'start' }); }, 60);
+    setTimeout(() => { if (sec === 'points' && show && document.getElementById('ptShow')) { ptShowGo(); return; } const s = document.getElementById(id); if (s) s.scrollIntoView({ block: 'start' }); }, 60);      // 第4.291版：開く 項目が ある ときは その 項目へ（帯の 下）
   }
   // data-gopt="points"（上の帯の 所有ポイント・「ポイントを買う」の ボタン）は ポイントの 窓（第4.84版）。ほかは 設定タブの その 場所へ
   //   第4.242版：上の 帯の 札に「！」が ついて いる（.low：2,500P より 少ない）ときは ポイントの お知らせ（pt_note.js）。お知らせの 下の ボタンから ポイントの 窓へ
@@ -1175,6 +1189,10 @@
              （flex-basis 0：中身の はばで 説明書を 次の 段へ 落とさない。上限より 多い テスト用の 数 など 入らない ときは alignTop が つめる .pc1 → .pc2＝「ポイント」の 字を かくす）。
            2段目（#tbrk2 で 段を かえる）＝結果待ちが 同じ 線から はじまって のびる・ミッションは 右はし（alignTop が --tl＝ロゴの はば＋すきま を 入れて .tl を つける）。
              はばが 足りない ときは つめる（.tc1 → .tc2 → .tc3）。それでも 入らない ときは 前と 同じ 右よせ（線より 少し 左から はじまる） */
+        /* 第4.292版（まさちゃん 2026/12/15 21:02「なんかポイントのところがバグってる！ 原因見つけて改善して！」）：買い目編集で 買い目を 変えると ロゴの 右に「カスタム買い目」（.ver）が 出て、
+           ロゴの かたまりが 広く なり、ポイントの 札が せまく なって 数（1,430）と「！」が 切れて いた（2段目・3段目も 右へ ずれて「購入を復元」が 下に 落ちた）。
+           iPhone では「カスタム買い目」を ロゴの 下に 小さく（ロゴの かたまりの はばは ロゴ だけ） */
+        + 'header.top .brand{flex-direction:column;align-items:flex-start;gap:0}header.top .brand h1{line-height:1.1}header.top .brand .ver{font-size:9.5px;line-height:1.1;letter-spacing:.02em;white-space:nowrap;margin-top:1px}'      // この 札の CSS は 本の CSS より 前に 入る → header.top で 強く
         + '#tbrk2{display:block!important}#ptsPill{flex:1 1 0;min-width:0}'
         + '#ptsPill .pp{flex:1 1 auto;min-width:0;justify-content:center;gap:7px;padding:5px 10px 4px}#ptsPill .pl{font-size:10.5px;line-height:1.5}#ptsPill .pv{font-size:14px;line-height:1.35}#ptsPill .pv small{font-size:10.5px}'
         + '#ptsPill.pc1 .pp{gap:4px;padding:5px 5px 4px}#ptsPill.pc1 .pl{font-size:9.5px;letter-spacing:0}#ptsPill.pc1 .pv{font-size:12.5px}#ptsPill.pc1 .pv small{font-size:9.5px}#ptsPill.pc2 .pl{display:none}'
@@ -1501,6 +1519,7 @@
     } catch (e) { W = normalize(null); }
     resolveReady();
     paintAll();
+    emit();      // 第4.292版：台帳を 読んだ ことを 知らせる（前は 新しく 作った とき だけ：判定の ゾーンの 枠複・枠単が 起動の 直後に 出ない ことが あった・フィギュア／トレーニングセンターの 札も 読み直す）
     try { await giftCheck(); } catch (e) { /* つぎに開いたとき */ }
     try { await testGift(); } catch (e) { /* テスト版だけ */ }
     goneBackSoon();                                  // 第4.147版：外した 壁紙の ポイント・チケットを 返す（1回 だけ）

@@ -24,6 +24,7 @@
 //       第4.264版（まさちゃん 2026/12/05 09:34「仲良しハート10個貯まったらお世話トークン抽選するやつ、1/6にして！ あと撫でるは、一回に貯められるハートを3つまでにして、
 //         インターバルを5分から3分に変更して！ あと、今までは撫でた回数でハートが溜まっていたけど、1回ハートが出たらその1回でハートが3個貯まる仕組みにして！」）：
 //         ・抽選 1/22 → 1/6（RULE.win）
+//       第4.292版（まさちゃん 2026/12/15 20:27「撫でるのお世話トークン抽選、確率1/4にして！」）：ハート 10こで の 抽選 1/6 → 1/4（RULE.win）。当たり・ハズレの 動き・トークン ×5 は 前の まま
 //         ・前は 撫でる 1回（3回 なでる）ごとに ハート ＋1（1分に 5こまで）→ ハートが 出る ときは 1回で ＋3（RULE.heartGive）・つぎに 出るのは 3分 あと（RULE.heartEvery 180秒）
 //           ＝ 3分に 3こまで。3分の あいだに 撫でても ハートは 出ない（お知らせ「ハートは 3分に 3個まで（あと …）」：反応は いつも どおり）
 //         ・3分は 本当の 時刻（アプリの もどらない 時計 O.now ＝ tc_app.js の tnow）で 数えて、さいごに ハートが 出た 時刻（S.heartAt）を おぼえる（st.heartAt：とじて 開き直しても 数える）
@@ -58,7 +59,7 @@ const TCCare = (() => {
   const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      // 絵の 場所（アプリは 名前だけ）
-  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 6, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20 };      // 第4.264版：perMin 5（1分に 5こ）→ heartEvery 180秒・heartGive 3（3分に 1回 ＋3）・win 1/22 → 1/6      // 第4.230版：stockEvery 300 → 480秒（8分ごとに 5つ：tc_app.js の TOKEN_MIN と 同じ）・win 1/66 → 1/22／第4.165版：600 → 300秒／第4.159版（まさちゃん 11/12 10:37「お世話の最大トークン25回にして！」）：stockMax 20 → 25
+  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20 };      // 第4.292版：win 1/6 → 1/4      // 第4.264版：perMin 5（1分に 5こ）→ heartEvery 180秒・heartGive 3（3分に 1回 ＋3）・win 1/22 → 1/6      // 第4.230版：stockEvery 300 → 480秒（8分ごとに 5つ：tc_app.js の TOKEN_MIN と 同じ）・win 1/66 → 1/22／第4.165版：600 → 300秒／第4.159版（まさちゃん 11/12 10:37「お世話の最大トークン25回にして！」）：stockMax 20 → 25
   const HURRY = 2.8, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
   //   第4.151版：急ぎ足（歩く・向きを かえる 速さの 倍）・ズームの 秒（前は 0.95）・呼ぶで 来る 所（いちばん 手前まで 歩かない：いまの 所から STEP_Y だけ 手前・NEAR_Y より 奥なら NEAR_Y まで）
   //   ズームの 上限：いちばん 手前まで 来た とき（2.2倍）と 同じ 大きさに 見える 倍率（奥に 立って いる ぶん 大きく 寄る・2.7倍まで）
@@ -1093,7 +1094,7 @@ const TCCare = (() => {
     S.hand.hideT = t + 0.55; at(t + 0.55, tt => ev(tt, 'fold'));
     S.holdUntil = end + 0.5; S.ses.done = true;
   }
-  // なかよしハート 10こ：1/6 の 抽選（第4.264版：1/22 → 1/6・第4.230版：1/66 → 1/22。当たり：ぴょん ＋ お世話 5回 解放／ハズレ：ふぅ〜〈第4.155版までは ごろん〉）
+  // なかよしハート 10こ：1/4 の 抽選（第4.292版：1/6 → 1/4・第4.264版：1/22 → 1/6・第4.230版：1/66 → 1/22。当たり：ぴょん ＋ お世話 5回 解放／ハズレ：ふぅ〜〈第4.155版までは ごろん〉）
   function lottery(t) {
     const win = S.demo && S.demo.win != null ? S.demo.win : T1('win', () => rnd() < RULE.win);
     S.lot = { t0: t, win }; ev(t, 'max'); S.holdUntil = Infinity; S.petGen++; cutReacts(t);
@@ -1188,7 +1189,7 @@ const TCCare = (() => {
     // ハートは 3分に 3こまで（第4.264版：前は 1分に 5こまで）
     pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', 'ハートは3分に3個まで']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
     // なかよしハート 10こ → 抽選
-    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/6）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
+    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/4）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
     pet_h: { front: 1, heart: 9, ago: 999, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！お世話 5回解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
     // ④ 時間帯・⑤ 育ち・たまに
     pet_i: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+9.6', '夕方はゆったり寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },

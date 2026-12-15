@@ -376,11 +376,24 @@ def map_rules(t):
     return '\n'.join(out)
 
 
+# 第4.291版（まさちゃん 2026/12/15 17:45「折り紙の牧場の壁紙、背景と項目の色が重なって見えづらいから改善して！」）：
+#   牧場（おりがみ・farm）の 上の 帯は 明るい 緑の グラデーション。上の 札（ポイント・説明書・結果待ち・ミッション）は 金の うすい 面、
+#   小さい 札（やりたいレースを予約！・壁紙&ボード着せ替え・購入を復元）は 帯と 同じ 緑の 面で、帯に とけて 見えにくかった。
+#   上に 開く 画面（ミッション・ポイント など）の 右上の「閉じる」も 帯の 緑の 上の うすい 面 → どれも クリーム色の 面＋こい 緑の 字と 枠（テンゲルデータ・フレンドの 白い 札と 同じ 見え方）
+APP_EXTRA = {
+    'farm': ('R .top #ptsPill:not(.low){background:#FFFDF5;border-color:#3F7F30}R .top #ptsPill .pp+.pp{border-left-color:#3F7F30}'
+             'R .top .manbtn{background:#FFFDF5;border-color:#3F7F30;color:#1F3A17}R .top .manbtn svg{color:#2F6B22}'
+             'R #rvBtn,R #rsBtn,R #kiseBtn .kisel{background:#FFFDF5;border-color:#3F7F30;color:#1F3A17}'
+             'R .tgov .msh .btn:not(.primary):not(.ghost):not(.danger){background:#FFFDF5;color:#1F3A17;border:1.5px solid #3F7F30}'),
+}
+
+
 def theme_css(t):
     v = app_vars(t)
     sem = DARK_SEM if card_dark(t) else LIGHT_SEM          # 第4.276版：ページの 背景 では なく カードの 明るさ（知らせ・札は カードの 上：ドットの 知らせの 字が 読めなかった）
     head = f'html[data-ks="{t["id"]}"]{{' + ';'.join(f'--{k}:{x}' for k, x in v.items()) + ';' + sem + '}'
-    return replace_blobs(head + '\n' + map_rules(t) + (guard_css(t, v, sem) if t['id'] != 'default' else ''))      # いつもの は data-ks が ない（kisekae.js の setAttr）→ 足しても 効かない
+    extra = APP_EXTRA.get(t['id'], '').replace('R ', f'html[data-ks="{t["id"]}"] ')      # 第4.291版：テーマ だけの 直し（いちばん 後ろ＝上の 直しより 強い）
+    return replace_blobs(head + '\n' + map_rules(t) + (guard_css(t, v, sem) if t['id'] != 'default' else '') + ('\n' + extra if extra else ''))      # いつもの は data-ks が ない（kisekae.js の setAttr）→ 足しても 効かない
 
 
 # 共通の形（どのテーマでも：--ks-… の変数で）。Web版の CSS には触らない（html[data-ks] の中だけ）

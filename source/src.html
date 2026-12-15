@@ -766,7 +766,7 @@ html.mson{overflow:hidden}
 <section class="view" id="v-stats" hidden>
   <div class="card">
     <div class="ym" id="ymStats"></div>
-    <p class="hint">ここは<b>買ったレースの記録だけ</b>で計算しているよ。下のテンゲル基盤データ（①〜⑦）には入らないよ。</p>
+    <p class="hint">ここは<b>買ったレースの記録だけ</b>で計算しているよ。下のテンゲル基盤データの実測には入らないよ。</p>
   </div>
   <div id="moneyBody"></div>
   <div class="sep"><h2 id="motherTitle">テンゲル基盤データ</h2></div>
@@ -819,6 +819,7 @@ const storeGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catc
 const storeSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 // App Store版（アプリの中）だけの機能：ポイント（読み込み200P・解放・ミッション）、レース名・発走時刻の欄。Web版の動きは変えない
 const NATIVE_APP = !!window.__NATIVE;
+const STN = NATIVE_APP ? '①〜⑤' : '①〜⑦';      // 第4.291版：実測の 番号（App Store版は ② 比区分・⑦ 本線と旧本線 を 出さない ので ①〜⑤）
 const Wallet = () => (NATIVE_APP && window.TengelWallet) || null;
 // App Store版（第2弾）：買い目の組と判定（reserve.js）・買い目カスタムの%（custom_rate.js）・アプリの窓口（お知らせなど）
 const Reserve = () => (NATIVE_APP && window.TengelReserve) || null;
@@ -978,7 +979,7 @@ function renderWin5() {
       <li>ゾーンは「自分で選ぶ」（ゾーンを押して選ぶ）か「ランダム」（推奨の1着ゾーンから1つずつ選ぶ）</li>
       ${W5R() ? '<li>5レースと買う馬が決まったら「買い目を予約」（予約すると、ここは次のWIN5を入れられるように新しくなるよ）→ レースが終わったら、下の「WIN5の記録」の「結果を入れる」から各レースの1着の馬番を入れて「結果を決める」→ 購入額と払戻を入れて「記録する」（「後で入れる」もできるよ）。WIN5の記録は、記録タブにも日付ごとに並ぶよ</li>' : '<li>レースが終わったら、いちばん下の「結果・記録」に各レースの1着の馬番と払戻を入れて保存</li>'}
     </ol>
-    <p class="small muted" style="margin:6px 0 0">1着ゾーン：人気＝1〜3番人気・中穴＝4〜6・大穴＝7〜9・超大穴＝10〜12。<b>推奨</b>はテンゲルの馬単ゾーンの1着側（A層→人気、B層→中穴・人気、C層・第1／第2段階→人気・中穴・大穴）。JRAのレースは【参考判定】（${esc(motherName())}のデータでの目安）だよ。</p></details>
+    <p class="small muted" style="margin:6px 0 0">1着ゾーン：人気＝1〜3番人気・中穴＝4〜6・大穴＝7〜9・超大穴＝10〜12。<b>推奨</b>はテンゲルの判定の推奨ゾーン（1着側）だよ。JRAのレースは【参考判定】（${esc(motherName())}のデータでの目安）だよ。</p></details>
     ${w.id ? `<div class="banner info">保存した記録（${esc(mdj(w.date))}）を開いているよ。「WIN5の記録を保存」で上書きするよ。</div>` : ''}
     <div class="fields">
       <div class="f s3"><label for="w5Date">日付</label><input type="date" id="w5Date" value="${esc(w.date)}"></div>
@@ -1775,22 +1776,24 @@ function judgeOf(f) {
   const S = T.stats(st.derived, excluded);
   const J = T.judge(inp, S);
   J.isOi = home; J.mother = motherName(); J.motherN = Slots.on ? Slots.active : 1;
-  J.id = id; J.excluded = !!excluded; J.excludedId = excluded || null; J.maxNo = Math.max(+f.n || 0, ...f.rows.map(r => r.no));
+  J.id = id; J.excluded = !!excluded; J.excludedId = excluded || null; J.maxNo = Math.max(+f.n || 0, +f.extra || 0, ...f.rows.map(r => r.no));      // 第4.291版：「＋馬番を1つ増やす」で 足した 空の 行（取消の 一番 大きい 馬番）も 枠の 頭数に 入れる
   return J;
 }
 const z2h = s => String(s ?? '').replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+// 第4.291版（まさちゃん 2026/12/15 17:30「テンゲルの仕組みが分かるような表記は全て消して！」）：理由の 一言は ゾーンの 形 だけ（フィルターの 名前・比・頭数の 条件は 出さない）
 const REASON = {
-  A: ['A層（堅）の固定ゾーン①。人気決着が中心の層', 'A層の固定ゾーン②。1着人気・2着中穴'],
-  B: ['B層（警戒）の固定ゾーン①。1着中穴・2着人気', 'B層の固定ゾーン②。2着は大穴（7〜9番人気）だけで、超大穴は含めない'],
-  C0: ['C層だが大穴フィルターを通らないため人気寄りの2本', 'C層・非該当の第2。1着人気・2着中穴'],
-  C1: ['大穴フィルター第1段階（比≥10.0かつ9頭以上）：1着人気・2着大穴', '第1段階の第2。1着・2着とも中穴', '第1段階の第3：1着大穴・2着人気'],
-  C2: ['大穴フィルター第2段階（14頭以上）：1着人気・2着大穴か超大穴', '第2段階の第2：1着中穴・2着大穴か超大穴', '第2段階の第3：1着大穴・2着人気']
+  A: ['人気決着が中心の形', '1着人気・2着中穴'],
+  B: ['1着中穴・2着人気', '1着人気・2着大穴'],
+  C0: ['人気寄りの形', '1着人気・2着中穴'],
+  C1: ['1着人気・2着大穴', '1着・2着とも中穴', '1着大穴・2着人気'],
+  C2: ['1着人気・2着大穴か超大穴', '1着中穴・2着大穴か超大穴', '1着大穴・2着人気']
 };
+const HID_ = '買い目に使わないため非表示';      // 第4.291版：わけ（層・序盤・段階・条件）は 出さない
 const HIDE = {
-  A: { 大穴: 'A層固定のため非表示', 超大穴: 'A層固定のため非表示' },
-  B: { 超大穴: 'B層固定のため非表示' },
-  C0: { 大穴: '序盤Rのため非表示', 超大穴: '序盤Rのため非表示' },
-  C1: { 超大穴: '第2段階未達のため非表示' }, C2: {}
+  A: { 大穴: HID_, 超大穴: HID_ },
+  B: { 超大穴: HID_ },
+  C0: { 大穴: HID_, 超大穴: HID_ },
+  C1: { 超大穴: HID_ }, C2: {}
 };
 // 3着の番号を出すゾーン（その区分の3着に使うゾーン）
 const t3show = k => T.ZA.filter(z => (T.THIRD[k] || []).some(t => t.includes(z)));      // 第4.270版：超超大穴・超超超大穴 も（買い目編集）
@@ -1801,7 +1804,6 @@ function hideNote(J, z) {
   if (used.has(z)) return null;
   if (T.isCustom(k)) return '買い目に使わないため非表示';
   let h = HIDE[k][z] || (T.ZX.includes(z) && HIDE[k]['超大穴']) || '買い目に使わないため非表示';      // 第4.272版：超超大穴・超超超大穴は 超大穴 以上（超大穴と 同じ 決まりで 非表示）
-  if (k === 'C0' && J.c.c0reason !== '序盤R') h = 'ゲート条件未達のため非表示';
   return h;
 }
 // 第4.272版（まさちゃん 2026/12/07 09:50「超大穴が条件の中に入っている場合、超大穴以上ってことね！」）：超超大穴・超超超大穴は、超大穴が 層・帯の 決まりで 非表示
@@ -1819,6 +1821,7 @@ function numChips(J, nos) { return nos.map(no => `<span class="num ${wakuCls(no,
 // 第4.122版（まさちゃん 2026/11/04「枠連、枠複を自動で割り出せるようにする！例えば、A層の判定なら枠連や枠福がどことどこになるのかを割り出す。」）：
 //   判定の ゾーンごとに、選んだ 馬（1着側 → 2着側）の 枠番と 枠複（＝枠連）・枠単の 組（reserve.js の build と 同じ 作り方・同じ 枠の 決め方＝予約の 組と 同じ）。
 //   出すのは その 券種を Pカスタムで 解放した 人だけ（まさちゃんの 指定）。App Store版だけ（Web版は 今までどおり）
+const WAKU8 = '8頭以下のレースは、枠複・枠単が発売されないことがあるよ（枠番＝馬番）';
 function wakuZoneHTML(J, z) {
   const R = Reserve();
   if (!(NATIVE_APP && R) || !J.horses.length || st.w5edit) return '';
@@ -1826,10 +1829,12 @@ function wakuZoneHTML(J, z) {
   // 第4.233版：判定の ゾーンでは 馬を 選ばない → いつも ゾーンの 馬 ぜんぶ（前の 版の 入力に のこった 選び〈form.hp〉は 使わない）
   const key = setKey(z), A = hpAll(J, key, 'a'), Bs = hpAll(J, key, 'b');
   if (!A.length || !Bs.length) return '';
-  const n = +J.x.n || J.maxNo, wf = nos => [...new Set(nos.map(no => R.waku(no, n)))], chips = fs => fs.map(w => `<span class="num w${w}">${w}</span>`).join('');
+  // 第4.291版：枠は 枠順を 決めた ときの 頭数（馬番の 一番 大きい 数＝J.maxNo：取消の 馬が いても 枠は かわらない）で 出す（前は 出走頭数）
+  const n = J.maxNo || +J.x.n, wf = nos => [...new Set(nos.map(no => R.waku(no, n)))], chips = fs => fs.map(w => `<span class="num w${w}">${w}</span>`).join('');
   const bets = R.build([{ a: A, b: Bs }], tys, n);
   let h = `<div class="zwaku" data-k="zwaku"><div class="zw1"><span class="zwl">枠</span>${chips(wf(A))}<span class="arr">→</span>${chips(wf(Bs))}</div>`;
-  tys.forEach(t => { const list = bets[t] || []; h += `<div class="zw1" data-t="${t}"><span class="zwl">${t}</span><span class="zwc">${list.length ? list.map(c => `<span>${R.label(t, c)}</span>`).join('・') : '—'}</span></div>`; });   // 通り数（点数）は 判定の 画面に 出さない（買い目の カードだけ）
+  tys.forEach(t => { const list = bets[t] || []; h += `<div class="zw1" data-t="${t}"><span class="zwl">${t}</span><span class="zwc">${list.length ? list.map(c => `<span>${R.label(t, c)}</span>`).join('・') : '—'}</span></div>`; });
+  if (n && n <= 8) h += `<div class="zw1 zwn"><span class="zwc">${WAKU8}</span></div>`;      // 第4.291版：8頭以下は 枠番＝馬番（枠複・枠単は 発売されない ことが ある）   // 通り数（点数）は 判定の 画面に 出さない（買い目の カードだけ）
   return h + '</div>';
 }
 // 買う馬の選択（通常の判定）：ゾーンの番号を押して選ぶ・外す。最初は全部選んだ状態（＝ゾーンで判定するのと同じ）
@@ -1876,13 +1881,13 @@ function refZone(J, i) {
   if (k === 'C0') {
     const A = S.k.A, E = S.early;
     const main = K.n >= 5 ? `${pct(K.hit[i], K.n)}（${mp}C層・非該当での実測${nPart(J, `／n=${K.n}`)}）` : `データ不足（${nPart(J, `n=${K.n}・`)}${mp}A層を準用：${pct(T.zoneCount(A.pairs, z), A.n)}）`;
-    return `${main}　序盤R該当分のみ（全層）：${J.set.map(s => s.label + pct(T.zoneCount(E.pairs, s), E.n)).join('／')}${nPart(J, `（n=${E.n}）`)}`;
+    return main;      // 第4.291版：序盤の レース だけの 率は 出さない
   }
   const band = k === 'C1' ? '第1段階' : '第2段階', B = S.band12[band];
   const subK = z.b.length > 1 ? '：' + z.b.map(b => b + (K.sub[i][b] || 0)).join('＋') : '';
   const subB = z.b.length > 1 ? '：' + z.b.map(b => b + (B.pairs[z.a + '|' + b] || 0)).join('＋') : '';
   const bc = T.zoneCount(B.pairs, z);
-  return `${mp}C層だけ：${pct(K.hit[i], K.n)}${nPart(J, `（${K.hit[i]}${subK}／n=${K.n}）`)}　帯全体（参考・第12の帯＝全層）：${pct(bc, B.n)}${nPart(J, `（${bc}${subB}／n=${B.n}）`)}`;
+  return `${pct(K.hit[i], K.n)}（${mp}${T.KUBUN_LABEL[k]}での実測${nPart(J, `：${K.hit[i]}${subK}／n=${K.n}`)}）`;      // 第4.291版：前の 版の 帯の 率は 出さない
 }
 function ref3(J, i) {
   const k = J.c.kubun, K = J.S.k[k], tz = (J.third && J.third[i]) || [];
@@ -1997,7 +2002,7 @@ function renderResult() {
   miniJ = J; updateMini(); renderRecCard(J);
   if (!J.ok) {
     const f = st.form; const any = f.r || f.dist || f.n || f.s1 || hasGrid();
-    box.innerHTML = prevNavHTML() + `<div class="empty"><div class="big">${any ? '判定不可（データ不足）' : '姫ゲート待機中'}</div>${any ? `<p>足りない項目：<b>${esc(J.missing.join('・'))}</b></p>` : '<p>R・距離・馬場・頭数・単勝オッズ・3連単1位を入れると、ここに全STEPの判定がすぐ出るよ。<br>オッズ画像から読み取るか、「入力例を入れる」で動きを確かめてね。</p>'}</div>`;
+    box.innerHTML = prevNavHTML() + `<div class="empty"><div class="big">${any ? '判定不可（データ不足）' : '姫ゲート待機中'}</div>${any ? `<p>足りない項目：<b>${esc(J.missing.join('・'))}</b></p>` : `<p>R・距離・馬場・頭数・単勝オッズ・3連単1位を入れると、ここに${NATIVE_APP ? '' : '全STEPの'}判定がすぐ出るよ。<br>オッズ画像から読み取るか、「入力例を入れる」で動きを確かめてね。</p>`}</div>`;
     miniObserve(); return;      // 第4.288版：判定が ない ときは 判定の カードを 見張る
   }
   const c = J.c, x = J.x, S = J.S, k = c.kubun, K = S.k[k];
@@ -2006,8 +2011,8 @@ function renderResult() {
   const shiba = J.surface === '芝' && J.motherN === 1 ? '<span class="chip">芝レース（大井はダートのみ）</span>' : '';
   let h = prevNavHTML() + `<div class="vhead"><div class="lbadge L${c.L}"><span class="ll">${c.L}</span><span class="ln">${({ A: '堅', B: '警戒', C: '穴' })[c.L]}</span></div>
     <div class="vmeta"><div class="vkubun">${esc(J.venue)} ${x.r}R　${T.KUBUN_LABEL[k]}</div>
-    <div class="vratio">比 <b>${c.hi.toFixed(1)}</b>（3連単1位 ${fmt(x.s1)} ÷ 単勝1位 ${fmt(x.tan1)}）・${x.n}頭・${x.dist}m ${esc(J.surface)}・${esc(x.baba)}</div>
-    <div class="chips">${refBadge}${T.isCustom(k) ? '<span class="chip cus">カスタム買い目</span>' : ''}<span class="chip ${ht.cls}">${ht.mark}</span>${formClosed() ? '<span class="chip warn">締切済み</span>' : ''}${J.chuui === '該当' ? '<span class="chip warn">超大穴帯注意</span>' : ''}${c.L === 'C' ? `<span class="chip">${c.c20}（記録用）</span>` : ''}${c.early ? `<span class="chip">序盤R：本来の帯 ${c.honrai}</span>` : ''}${shiba}</div></div></div>`;
+    <div class="vratio">比 <b>${c.hi.toFixed(1)}</b>・${x.n}頭・${x.dist}m ${esc(J.surface)}・${esc(x.baba)}</div>
+    <div class="chips">${refBadge}${T.isCustom(k) ? '<span class="chip cus">カスタム買い目</span>' : ''}<span class="chip ${ht.cls}">${ht.mark}</span>${formClosed() ? '<span class="chip warn">締切済み</span>' : ''}${J.chuui === '該当' ? '<span class="chip warn">超大穴帯注意</span>' : ''}${shiba}</div></div></div>`;
   if (st.form.example) h += `<div class="banner info"><b>これは入力例（架空のレース）</b>だよ。「入力をクリア」してから本番のレースを入れるか、オッズ画像を読み取ってね。</div>`;
   if (J.warnN) h += `<div class="banner warn">${esc(J.warnN)}。判定は出走頭数で行っているよ。番号を確認してね。</div>`;
   if (!S.n) h += Slots.on ? `<div class="banner warn">マザーデータ「${esc(J.mother)}」に、集計できるレースがまだないよ。参考的中率は出せないよ（判定そのものは正しく出ているよ）。</div>` : `<div class="banner warn">基盤データに接続できていないため、参考的中率は出せないよ（判定そのものは正しく出ているよ）。</div>`;
@@ -2020,7 +2025,7 @@ function renderResult() {
     : `<p class="hpnote">番号を押すと、買う馬を選べるよ（うすい番号＝買わない馬）。馬単・3連単の当たり外れは、買ったゾーンの選んだ馬で判定するよ。</p>`;
   h += '<ol class="zones">';
   J.set.forEach((z, i) => {
-    const prov = z.prov ? '<span class="prov">暫定・同一ゾーン例外</span>' : '';
+    const prov = z.prov ? `<span class="prov">${NATIVE_APP ? '暫定' : '暫定・同一ゾーン例外'}</span>` : '';      // 第4.291版：App Store版は「暫定」だけ（決まりの 言葉を 出さない）
     const numsA = zoneNumsHTML(J, [z.a], natPick ? null : { key: setKey(z), side: 'a' });
     const numsB = zoneNumsHTML(J, z.b, natPick ? null : { key: setKey(z), side: 'b' });
     let third = '';
@@ -2038,7 +2043,7 @@ function renderResult() {
       ${HIDEN(J) ? '' : `<div class="zref">参考的中率 <b>${refZone(J, i)}</b></div>`}<div class="zref">${reasonOf(k, z)}</div>${third}</div></li>`;
   });
   h += '</ol>';
-  if (!J.third) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : 'C層・非該当／' + c.c0reason}）</div>`;
+  if (!J.third) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : NATIVE_APP ? 'この区分は3着を見送り' : 'C層・非該当／' + c.c0reason}）</div>`;      // 第4.291版：App Store版は 見送りの 理由（序盤R など）を 出さない
   if (J.horses.length) {
     // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は、買い目に 使う ときは ほかの ゾーンと 同じ・使わない ときは 馬が いれば うすい 字で（前の「対象外」の 段と 同じ）
     // 第4.273版（まさちゃん 2026/12/07 11:16「このゾーンの表示、対象外でも薄く表示するようにして！もちろんカスタムでその層が入る場合は、普通に表示されるようにしてね！」）：
@@ -2049,8 +2054,7 @@ function renderResult() {
   const kubunN = K.n;
   h += `<div class="vfoot"><div class="small">レース判定：${c.L}層×${bandName(k)}${HIDEN(J) ? '' : `　${kubunN >= 5 ? `人気→人気率 ${pct(K.nn, kubunN)}・穴絡み率 ${pct(K.ana, kubunN)}${nPart(J, `（n=${kubunN}）`)}` : `データ不足${nPart(J, `（n=${kubunN}）`)}`}<span class="muted">　※払戻データ未取得のため、人気→人気の出現率を代理指標にしているよ</span>`}</div>`;
   if (J.third && !HIDEN(J)) h += `<div class="small">3連単ゾーン的中 ${pct(K.triTot, K.n3)}${nPart(J, `（${K.triTot}/${K.n3}）`)}・馬単的中時の3着的中率 ${pct(K.triTot, K.hitIn3)}${nPart(J, `（${K.triTot}/${K.hitIn3}）`)}<span class="muted">　※回収率は払戻がたまってから</span></div>`;
-  if (c.L === 'C' && c.c20 === '比20以上' && (k === 'C1' || k === 'C2')) h += `<div class="small">観測メモ：1着超大穴を観測中${nPart(J, `（${S.c20['比20以上'].sup1}/${S.c20['比20以上'].n}）`)}※判定・ゾーンには使わない</div>`;
-  h += `<div class="oldline">旧本線（記録用・買い目ではない）${esc(oldLineText(J))}</div>`;
+  // 第4.291版：観測メモ・旧本線（前の 版の ゾーン）の 行は 出さない
   if (J.excluded && !HIDEN(J)) h += `<div class="small muted">基盤データにあるこのレース自身は外して参考値を計算しているよ（自己参照の除外）。</div>`;   // テンゲルデータに 入って いるかは 見せない（外して 計算は する）
   if (!NATIVE_APP && !st.w5edit && !st.form.example) h += `<div class="w5push"><span class="lab">WIN5に入れる</span>${st.w5.races.map((R, i) => `<button type="button" class="w5sbtn${R.form ? ' has' : ''}" data-w5push="${i + 1}" aria-label="WIN5の${i + 1}レース目に入れる">${W5MARK[i]}</button>`).join('')}<span class="small muted">（JRAのWIN5対象レースのとき）</span></div>`;
   h += `<div class="row" style="margin-top:4px"><button class="btn primary" type="button" id="copyAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>全文コピー</button>
@@ -2060,7 +2064,7 @@ function renderResult() {
   // 第4.288版：判定の 中身（#jcore）と 人気順位の 表（App Store版）を 分ける ＝ 下の 帯・白い 丸の「↓」は 判定の 中身で 決める（上の miniEl）
   box.innerHTML = `<div class="jcore" id="jcore">${h}</div>` + (NATIVE_APP ? rankTableHTML(J) : '');
   miniObserve();
-  $('#copyAll').addEventListener('click', ev => copyText(buildText(J), ev.currentTarget, $('#outText')));
+  $('#copyAll').addEventListener('click', ev => copyText(NATIVE_APP ? buildTextApp(J) : buildText(J), ev.currentTarget, $('#outText')));      // 第4.291版：App Store版は 仕組みの 行を のぞいた 全文
   const sj = $('#saveJudge'); if (sj) sj.addEventListener('click', () => { const box = $('#recCard .recf'); if (box) saveRecf(box, sj); else toast('先に判定に必要な項目を入れてね'); });
   for (const el of $$('[data-k=savemsg]', box)) paintSaveMsg(el);
 }
@@ -2081,7 +2085,28 @@ function rankTableHTML(J) {
   h += `<div class="small">3連単1位：${so(x.s1, J.s1combo)}　3連単5位：${so(J.s5, J.s5combo)}　3連単10位：${so(J.s10, J.s10combo)}</div></div>`;
   return h;
 }
-window.__judgeText = () => { const J = currentJudge(); return J && J.ok ? buildText(J) : ''; };   // テスト用：いまの 判定の 全文（STEP0〜T3）。App Store版の 判定画面には「全STEPを表示」が ないので ここから 読む
+window.__judgeText = () => { const J = currentJudge(); return J && J.ok ? buildText(J) : ''; };
+window.__judgeTextApp = () => { const J = currentJudge(); return J && J.ok ? buildTextApp(J) : ''; };      // 第4.291版：テスト用（App Store版の 全文コピー）
+// 第4.291版（まさちゃん 2026/12/15 17:30「テンゲルの仕組みが分かるような表記は全て消して！」）：App Store版の 全文コピーは、
+//   STEP1〜STEP3・T1（条件・フィルター・段階の 決め方）と、STEP4 の 超大穴帯注意・層の 比・入口・本来の 帯・旧本線・観測メモ の 行を のぞく（レース・オッズ・推奨ゾーン・番号・3着・レース判定 だけ）
+function buildTextApp(J) {
+  const sep = '━━━━━━━━━━━━', out = [];
+  const blocks = buildText(J).split('\n');
+  let skip = false, skipNext = false;
+  for (const l of blocks) {
+    if (l.startsWith('■STEP1') || l.startsWith('■STEP2') || l.startsWith('■STEP3') || l.startsWith('■STEP T1')) { skip = true; if (out.length && out[out.length - 1] === sep) out.pop(); continue; }
+    if (skip) { if (l === sep) skip = false; continue; }
+    if (skipNext) { skipNext = false; continue; }
+    if (/^(超大穴帯注意：|層：|入口：|本来の帯：|観測メモ)/.test(l) || /^　区分：/.test(l)) continue;
+    if (l.startsWith('④旧本線')) { skipNext = true; continue; }
+    if (l.startsWith('理由：') && !l.startsWith('理由：この区分の買い目')) { out.push('理由：この区分は3着を見送り'); continue; }
+    out.push(l.replace('■STEP4　', '■').replace('■STEP T3　', '■').replace('　※暫定・同一ゾーン例外', '　※暫定').replace(/^区分：【(.+?)】（比[^）]*）$/, '区分：【$1】'));
+  }
+  // 続いた 空行・区切りを まとめる
+  const res = [];
+  out.forEach(l => { if (l === sep && res[res.length - 1] === sep) return; if (l === '' && (res[res.length - 1] === '' || res[res.length - 1] === sep)) return; res.push(l); });
+  return res.join('\n');
+}   // テスト用：いまの 判定の 全文（STEP0〜T3）。App Store版の 判定画面には「全STEPを表示」が ないので ここから 読む
 function buildText(J) {
   const S = J.S, c = J.c, x = J.x, k = c.kubun, K = S.k[k], sep = '━━━━━━━━━━━━', o = [];
   const n3All = Object.values(S.k).reduce((s, q) => s + q.n3, 0);
@@ -3061,7 +3086,7 @@ function lineOwn(J, l) {
   if (l.tpl == null || !J.set[l.tpl]) return true;
   return lineSides(l.ty).some(s => { const ok = new Set(zoneHorses(J, tplZones(J, l.tpl, s))); return (l[s] || []).some(no => !ok.has(no)); });
 }
-const lineBets = (J, l) => Reserve().build([{ a: l.a, b: l.b, t: l.t }], [l.ty], +J.x.n || J.maxNo)[l.ty] || [];
+const lineBets = (J, l) => Reserve().build([{ a: l.a, b: l.b, t: l.t }], [l.ty], J.maxNo || +J.x.n)[l.ty] || [];      // 第4.291版：枠は 馬番の 一番 大きい 数で（rsvBuild と 同じ）
 // 予約 → 行（選び直す とき）。第4.233版より 前の 予約（券種 × 使った ゾーン・選んだ 馬 hp・自己入力 self）も 行に 直す
 function linesFromRsv(J, rs) {
   const ok = l => l && BET_TYPES.includes(l.ty);
@@ -3092,7 +3117,7 @@ const isSelfBet = b => !!(b && b.rsv && Array.isArray(b.rsv.zones) && b.rsv.zone
 const selfText = v => [['1着', v && v.a], ['2着', v && v.b], ['3着', v && v.t]].filter(x => Array.isArray(x[1]) && x[1].length).map(x => x[0] + ' ' + x[1].join('・')).join('／');
 // 行 → 予約の 中身（0点の 行は 入れない）。券種ごとに 行の 組を あわせる（同じ 組は 1つ）
 function rsvBuild(J, d) {
-  const R = Reserve(), n = +J.x.n || J.maxNo, bets = {}, lines = [], keys = [];
+  const R = Reserve(), n = J.maxNo || +J.x.n, bets = {}, lines = [], keys = [];      // 第4.291版：枠は 枠順を 決めた ときの 頭数（馬番の 一番 大きい 数）→ 予約に wn で 残す
   let own = false;
   d.lines.forEach(l => {
     const pts = lineBets(J, l).length; if (!pts) return;
@@ -3104,7 +3129,7 @@ function rsvBuild(J, d) {
   const legs = lines.map((x, i) => ({ k: x.k || SELF, l: labs[i], ty: x.ty, z: x.k ? `第${x.zi} ${x.zl}` : '推奨なし', own: x.own, a: x.a, b: x.b, t: x.t }));   // 結果待ちの 一覧で 行ごとの 馬を 出す
   const types = BET_TYPES.filter(t => lines.some(l => l.ty === t));
   types.forEach(t => { bets[t] = R.build(lines.filter(l => l.ty === t).map(l => ({ a: l.a, b: l.b, t: l.t })), [t], n)[t] || []; });
-  return { types, bets, zones: keys.concat(own ? [SELF] : []), lines, legs };
+  return { types, bets, zones: keys.concat(own ? [SELF] : []), lines, legs, wn: n };
 }
 // --- テンゲルにお任せ（11.5 → 第4.233版：買い目の カードの 中）：推奨の ある 行の 着ごとに、推奨ゾーンの 馬から 1頭〜全部 ランダム（行が 0点に ならない ように 引き直す）。
 //   行が まだ ない ときは、推奨ごとに 馬単（＋3着の ある 推奨は 3連単）の 行を 足してから 選ぶ
@@ -3214,6 +3239,7 @@ function rsvLineHTML(J, d, l, i, lab) {
     h += `<div class="rltpl"><span>推奨（押すとその推奨の馬全部に戻るよ）</span><div class="toggles" data-k="rltpl">${J.set.map((s, k) => `<button type="button" data-v="${k}" aria-pressed="${l.tpl === k}">第${k + 1} ${esc(s.label)}</button>`).join('')}</div></div>`;
     sides.forEach((s, k) => { h += rsvPosHTML(J, l, s, pl[k]); });
     h += linePctHTML(J, l);
+    if ((l.ty === '枠複' || l.ty === '枠単') && (J.maxNo || n) <= 8) h += `<p class="small muted rlw8">${WAKU8}</p>`;      // 第4.291版
     // 第4.272版（まさちゃん 2026/12/07 03:01「買い目一つ一つに編集を完了、のボタンを配置して！完了した後も編集はできるようにね！(時間内であれば)」）：行の 下に「編集を完了」（0点の ときは 押せない）
     const k0 = pts ? -1 : sides.findIndex(s => !l[s].length);
     h += `<div class="rlf">${pts ? '' : `<p class="rlw">${esc(k0 >= 0 ? `${pl[k0]}を選んでね（今は0点）` : '組ができないよ（着ごとに違う馬を選んでね）')}</p>`}<button type="button" class="btn primary rldone" data-k="rldone"${pts ? '' : ' disabled'}>${RL_CHK}編集を完了</button></div>`;
@@ -3349,7 +3375,7 @@ async function reserveRace(J, giveUp) {
     const built = rsvBuild(J, d), total = R.count(built.bets);
     if (!total) return toast('買い目が1つもないよ。＋で券種の行を足して、馬を選んでね', 3200);
     // 第4.233版：券種ごとの 行（rsv.lines）・行ごとの 馬（rsv.legs：結果待ちの 一覧で 一目で 見る）。推奨の 外の 馬が ある 行は rsv.zones に「自己入力」
-    rsv = { state: 'reserved', at: now, key, start: f.start || '', types: built.types.slice(), zones: built.zones, bets: built.bets, points: total, lines: built.lines, legs: built.legs };
+    rsv = { state: 'reserved', at: now, key, start: f.start || '', types: built.types.slice(), zones: built.zones, bets: built.bets, points: total, lines: built.lines, legs: built.legs, wn: built.wn };
     const amt = {}; built.types.forEach(t => { amt[t] = { stake: (built.bets[t] || []).length * 100, payout: null }; });
     fields = { types: built.types.slice(), amt, stake: total * 100, payout: null, other: '', buyZ: built.zones, p1: null, p2: null, p3: null, n1: null, n2: null, n3: null };
   }
@@ -3593,7 +3619,8 @@ document.addEventListener('tengel:tab', e => { if (e.detail === 'set') { fxCard(
 document.addEventListener('tengel:fx', e => { if (e.detail && e.detail.phase === 'settings') paintFxCard(); });
 
 // --- 予約したレースの結果（12章）：券種ごとに 的中／不的中／返還 ---
-function rsvJudge(b) { const R = Reserve(); return R && b && b.rsv && b.rsv.bets ? R.judge(b.rsv.bets, b.rsv.result || { p: [[], [], []] }, +b.n || 0) : null; }
+const rsvWN = b => (b && b.rsv && +b.rsv.wn) || 0;      // 第4.291版：枠の 頭数（予約した ときの 馬番の 一番 大きい 数。古い 予約は 0＝出走頭数で 見る）
+function rsvJudge(b) { const R = Reserve(); return R && b && b.rsv && b.rsv.bets ? R.judge(b.rsv.bets, b.rsv.result || { p: [[], [], []] }, +b.n || 0, rsvWN(b)) : null; }
 function rsvStatus(b) {
   const j = rsvJudge(b), types = (b.rsv.types && b.rsv.types.length) ? b.rsv.types : typesOf(b), per = {};
   if (!j) { types.forEach(t => { per[t] = '結果待ち'; }); return { s: '結果待ち', cls: 'wait', types, per, rsv: true }; }
@@ -3637,7 +3664,7 @@ function rsvMode(b) { return !b.rsv || b.rsv.state !== 'done' ? 'result' : (st.r
 // 結果の画像から 読んだ 払戻の 表 → 当たった 組の 払戻の 合計（券種ごと・払戻の 欄が 空の ときの はじめの 値）
 function rsvPayFromImage(b, t) {
   const R = Reserve(), pm = b.rsv && b.rsv.result && b.rsv.result.pay && b.rsv.result.pay[t]; if (!R || !pm) return '';
-  const j = R.judge(b.rsv.bets, b.rsv.result, +b.n || 0), per = j.per[t]; if (!per) return '';
+  const j = R.judge(b.rsv.bets, b.rsv.result, +b.n || 0, rsvWN(b)), per = j.per[t]; if (!per) return '';
   const sum = per.hit.reduce((a, c) => a + (pm[c.join('-')] || 0), 0);
   return per.state === '的中' && sum ? String(sum) : (per.state === '不的中' ? '0' : '');
 }
@@ -3718,7 +3745,7 @@ function rsvRanks(b, result) { const R = Reserve(), o = R.orders(result)[0] || [
 function updateRsvPreview(box) {
   const b = st.bets.get(box.dataset.id); if (!b || !b.rsv) return;
   rsvNameFill(box, b, false);   // 第4.170版：着順の 馬番を かえたら 名前も 入れ直す
-  const R = Reserve(), v = readRsvf(box, b), j = R.judge(b.rsv.bets, v.result, +b.n || 0), rk = rsvRanks(b, v.result);
+  const R = Reserve(), v = readRsvf(box, b), j = R.judge(b.rsv.bets, v.result, +b.n || 0, rsvWN(b)), rk = rsvRanks(b, v.result);
   const bl = $('[data-k=betlist]', box); if (bl) bl.innerHTML = betListHTML(b.rsv.bets, b.rsv.types, j);
   for (const el of $$('[data-k=tst]', box)) { const r = j.per[el.dataset.t] ? j.per[el.dataset.t].state : ''; el.textContent = r === '—' ? '' : r; el.className = 'amt-s ' + ({ 的中: 'hit', 不的中: 'miss', 結果待ち: 'wait' }[r] || 'skip'); }
   const bad = rk.nos.filter(no => !(b.horses || []).some(h => +h.no === no));
@@ -3749,7 +3776,7 @@ async function readResultImage(box, files) {
     let nmN = 0;
     if (d.names && typeof d.names === 'object') { const nm = Object.assign({}, rsvImgNames.get(b.id) || {}); for (const [no, v] of Object.entries(d.names)) { const t = cleanName(v); if (+no >= 1 && +no <= 18 && t) { nm[+no] = t; nmN++; } } if (nmN) rsvImgNames.set(b.id, nm); }
     // 当たった組の払戻を券種ごとに合計して、払戻の欄に入れる（空のときだけ）
-    const v = readRsvf(box, b), j = R.judge(b.rsv.bets, v.result, +b.n || 0);
+    const v = readRsvf(box, b), j = R.judge(b.rsv.bets, v.result, +b.n || 0, rsvWN(b));
     (b.rsv.types || []).forEach(t => { const pi = $(`[data-k=payout][data-t="${t}"]`, box), pm = d.pay[t]; if (!pi || !pm || pi.value.trim() !== '') return; const per = j.per[t]; if (!per) return; const sum = per.hit.reduce((a, c) => a + (pm[c.join('-')] || 0), 0); if (per.state === '的中' && sum) pi.value = String(sum); else if (per.state === '不的中') pi.value = '0'; });
     updateRsvPreview(box); rsvNameFill(box, b, true);
     const nmGot = [1, 2, 3].some(i => { const x = $(`[data-k=nm${i}]`, box); return x && x.value.trim(); }) && nmN > 0;
@@ -3764,7 +3791,7 @@ async function saveRsvf(box, btn) {
   const bad = R.orders(res)[0] && R.orders(res)[0].filter(no => !(b.horses || []).some(h => +h.no === no));
   if (bad && bad.length) return fail(`オッズの一覧にない馬番があるよ（${bad.join('・')}）`);
   const flat = res.p.flat(); if (new Set(flat).size !== flat.length) return fail('同じ馬番が2つの着に入っているよ');
-  const j = R.judge(b.rsv.bets, res, +b.n || 0), rk = rsvRanks(b, res);
+  const j = R.judge(b.rsv.bets, res, +b.n || 0, rsvWN(b)), rk = rsvRanks(b, res);
   const done = res.abandoned || j.placed >= 2;
   const wasJudged = !!(b.rsv && b.rsv.judged);              // 前に 結果を 決めた ことが ある（直した とき）：出世馬の 連続には 数えない
   if (mode === 'result' && !done) return fail(j.placed ? `あと${j.placed < 2 ? '2着' : '3着'}まで入れると結果が決まるよ（中止なら「中止」を選んでね）` : '1着・2着の馬番を入れてね（結果の画像からも読めるよ・中止なら「中止」）');
@@ -4161,35 +4188,37 @@ $('#perChips').addEventListener('click', e => { const b = e.target.closest('.fch
 const STAT_KUBUN = NATIVE_APP ? ['A', 'B', 'C1', 'C2'] : ['A', 'B', 'C0', 'C1', 'C2'];
 // 第4.123版（App Store版）：テンゲルデータを 使って いる ときは 実測（①〜⑦）と 見直し基準を 出さない（数が わかる ものは 見せない）
 const statsFixed = () => NATIVE_APP && (!Slots.on || (slotObj(Slots.active) || {}).fixed !== false);
-const FIXED_NOTE = () => `<div class="card" style="margin-top:var(--gap)"><h2>${esc(motherName())}の実測</h2><p class="hint" style="margin:0">${esc(motherName())}（アプリに入っているデータ）の中身（レースの数・実測①〜⑦）は見られないよ。判定の推奨ゾーンを出すのに使うよ（%やレースの数は出さないよ）。<br>判定したレースを記録して<b>マザーデータ①〜③</b>に入れていくと、そのマザーデータを使っているときに、ここに実測と見直し基準の進み具合が出るよ。</p></div>`;
+const FIXED_NOTE = () => `<div class="card" style="margin-top:var(--gap)"><h2>${esc(motherName())}の実測</h2><p class="hint" style="margin:0">${esc(motherName())}（アプリに入っているデータ）の中身（レースの数・実測${STN}）は見られないよ。判定の推奨ゾーンを出すのに使うよ（%やレースの数は出さないよ）。<br>判定したレースを記録して<b>マザーデータ①〜③</b>に入れていくと、そのマザーデータを使っているときに、ここに実測${NATIVE_APP ? '' : 'と見直し基準の進み具合'}が出るよ。</p></div>`;
 function renderMother() {
   const body = $('#statsBody');
   const pc = $('#perChips'); if (pc) pc.hidden = statsFixed();
   if (statsFixed()) { motherNote(); body.innerHTML = FIXED_NOTE(); return; }
-  if (st.dbState !== 'on') { body.innerHTML = `<div class="card empty" style="margin-top:var(--gap)"><div class="big">${st.dbState === 'connecting' ? '基盤データを読み込み中…' : '基盤データに接続できません'}</div><p>①〜⑦は、テンゲル基盤データ（${esc(motherName())}）から計算するよ。</p></div>`; $('#motherNote').textContent = ''; return; }
+  if (st.dbState !== 'on') { body.innerHTML = `<div class="card empty" style="margin-top:var(--gap)"><div class="big">${st.dbState === 'connecting' ? '基盤データを読み込み中…' : '基盤データに接続できません'}</div><p>${STN}は、テンゲル基盤データ（${esc(motherName())}）から計算するよ。</p></div>`; $('#motherNote').textContent = ''; return; }
   motherNote();
   if (!st.derived.some(r => r.inStats)) { body.innerHTML = `<div class="card empty" style="margin-top:var(--gap)"><div class="big">「${esc(motherName())}」はまだ空だよ</div><p>${NATIVE_APP ? '設定タブの「テンゲルデータ・マザーデータ」の「📝 まとめてデータを作成」で入れるか、判定したレースを記録するときに「マザーデータにも入れる」で入れてね。' : '設定タブの「マザーデータ」から、Excelファイルを選んで入れてね。'}</p></div>`; return; }
   const all = st.derived.filter(r => r.inStats);
   const rs = st.per === '全期間' ? all : all.filter(r => r.per === st.per);
   const S = T.stats(rs);
   const cnt = f => rs.filter(f).length;
-  if (!rs.length) { body.innerHTML = `<div class="card empty" style="margin-top:var(--gap)"><p>${st.per}のレースはまだ集計対象がないよ。</p></div>` + reviewCard(all); return; }
+  if (!rs.length) { body.innerHTML = `<div class="card empty" style="margin-top:var(--gap)"><p>${st.per}のレースはまだ集計対象がないよ。</p></div>` + (NATIVE_APP ? '' : reviewCard(all)); return; }
   const hit = cnt(r => r.hit), tri = cnt(r => r.tri), n3 = cnt(r => r.has3), payN = cnt(r => r.pay != null);
   let h = '';
   h += '<div class="stat-grid">';
   // ① 層別
-  h += `<div class="card"><h2>① 層別実測（STEP2）</h2><div class="scroll"><table class="t"><thead><tr><th>層</th><th>n</th><th>構成比</th><th>穴決着率</th><th>人気→人気率</th><th>本線的中</th><th>旧本線的中</th></tr></thead><tbody>`;
-  for (const L of ['A', 'B', 'C']) { const x = rs.filter(r => r.L === L); h += `<tr><td><span class="lb L${L}">${L}</span> ${({ A: '堅', B: '警戒', C: '穴' })[L]}</td><td>${x.length}</td><td>${pct(x.length, rs.length)}</td><td>${pct(x.filter(r => r.ana).length, x.length)}</td><td>${pct(x.filter(r => r.nn).length, x.length)}</td><td>${pct(x.filter(r => r.hit).length, x.length)}</td><td>${pct(x.filter(r => r.hit12).length, x.length)}</td></tr>`; }
-  h += `<tr class="sub"><td>全体</td><td>${rs.length}</td><td>100%</td><td>${pct(cnt(r => r.ana), rs.length)}</td><td>${pct(cnt(r => r.nn), rs.length)}</td><td>${pct(hit, rs.length)}</td><td>${pct(cnt(r => r.hit12), rs.length)}</td></tr></tbody></table></div><p class="hint">穴決着＝1着か2着に大穴（7〜9番人気）・超大穴（10〜12番人気）</p></div>`;
+  // 第4.291版（まさちゃん 2026/12/15 17:30「テンゲルの仕組みが分かるような表記は全て消して！」）：App Store版は 見出しの STEP・旧本線（前の 版）の 列を 出さない
+  const OLDC = !NATIVE_APP;
+  h += `<div class="card"><h2>① 層別実測${OLDC ? '（STEP2）' : ''}</h2><div class="scroll"><table class="t"><thead><tr><th>層</th><th>n</th><th>構成比</th><th>穴決着率</th><th>人気→人気率</th><th>${OLDC ? '本線的中' : '推奨の的中'}</th>${OLDC ? '<th>旧本線的中</th>' : ''}</tr></thead><tbody>`;
+  for (const L of ['A', 'B', 'C']) { const x = rs.filter(r => r.L === L); h += `<tr><td><span class="lb L${L}">${L}</span> ${({ A: '堅', B: '警戒', C: '穴' })[L]}</td><td>${x.length}</td><td>${pct(x.length, rs.length)}</td><td>${pct(x.filter(r => r.ana).length, x.length)}</td><td>${pct(x.filter(r => r.nn).length, x.length)}</td><td>${pct(x.filter(r => r.hit).length, x.length)}</td>${OLDC ? `<td>${pct(x.filter(r => r.hit12).length, x.length)}</td>` : ''}</tr>`; }
+  h += `<tr class="sub"><td>全体</td><td>${rs.length}</td><td>100%</td><td>${pct(cnt(r => r.ana), rs.length)}</td><td>${pct(cnt(r => r.nn), rs.length)}</td><td>${pct(hit, rs.length)}</td>${OLDC ? `<td>${pct(cnt(r => r.hit12), rs.length)}</td>` : ''}</tr></tbody></table></div><p class="hint">穴決着＝1着か2着に大穴（7〜9番人気）・超大穴（10〜12番人気）</p></div>`;
   // ④ レース判定
-  h += `<div class="card"><h2>④ 区分ごとのレース判定（STEP4③）</h2><div class="scroll"><table class="t"><thead><tr><th>区分</th><th>n</th><th>人気→人気率</th><th>穴絡み率</th><th class="l">判定</th></tr></thead><tbody>`;
+  h += `<div class="card"><h2>${OLDC ? '④' : '②'} 区分ごとのレース判定${OLDC ? '（STEP4③）' : ''}</h2><div class="scroll"><table class="t"><thead><tr><th>区分</th><th>n</th><th>人気→人気率</th><th>穴絡み率</th><th class="l">判定</th></tr></thead><tbody>`;
   for (const k of STAT_KUBUN) { const K = S.k[k], ht = T.hantei(K); h += `<tr><td>${T.KUBUN_LABEL[k].replace('（固定）', '×固定').replace('・', '×')}</td><td>${K.n}</td><td>${K.n >= 5 ? pct(K.nn, K.n) : '—'}</td><td>${K.n >= 5 ? pct(K.ana, K.n) : '—'}</td><td class="l"><span class="chip ${ht.cls}">${ht.mark}${K.n < 5 ? '※データ不足' : ''}</span></td></tr>`; }
-  h += `</tbody></table></div><p class="hint">⚠️【薄】人気→人気率55%以上／・【並】30〜55%未満（n<5も）／◎【厚】30%未満。払戻が無い間の代理指標</p></div>`;
+  h += `</tbody></table></div><p class="hint">${OLDC ? '⚠️【薄】人気→人気率55%以上／・【並】30〜55%未満（n<5も）／◎【厚】30%未満。払戻が無い間の代理指標' : '⚠️【薄】・【並】・◎【厚】は配当の目安（払戻が無い間の代理指標）'}</p></div>`;
   // ③ 推奨ゾーン的中
-  h += `<div class="card wide"><h2>③ 推奨ゾーンの的中（STEP3・STEP4②／T2）</h2><div class="scroll"><table class="t"><thead><tr><th>区分</th><th class="l">馬単ゾーン</th><th>n</th><th>的中</th><th>参考的中率</th><th class="l">3着2本</th><th>馬単的中時の3着</th><th>帯全体（第12の帯）</th></tr></thead><tbody>`;
+  h += `<div class="card wide"><h2>③ 推奨ゾーンの的中${OLDC ? '（STEP3・STEP4②／T2）' : ''}</h2><div class="scroll"><table class="t"><thead><tr><th>区分</th><th class="l">馬単ゾーン</th><th>n</th><th>的中</th><th>参考的中率</th><th class="l">3着2本</th><th>馬単的中時の3着</th>${OLDC ? '<th>帯全体（第12の帯）</th>' : ''}</tr></thead><tbody>`;
   for (const k of STAT_KUBUN) {
     const K = S.k[k]; const band = k === 'C1' ? '第1段階' : k === 'C2' ? '第2段階' : null;
-    T.SETS[k].forEach((z, i) => { const B = band ? S.band12[band] : null, bc = B ? T.zoneCount(B.pairs, z) : 0, tz = T.THIRD[k] ? (T.THIRD[k][i] || []) : []; h += `<tr><td>${i === 0 ? T.KUBUN_LABEL[k] + (T.isCustom(k) ? ' <span class="chip cus">カスタム</span>' : '') : ''}</td><td class="l">第${i + 1} ${z.label}${z.prov ? ' <span class="prov">暫定</span>' : ''}</td><td>${K.n}</td><td>${K.hit[i]}</td><td>${pct(K.hit[i], K.n)}</td><td class="l">${tz.length ? tz.join('・') + (T.THIRD_PROV[k] && T.THIRD_PROV[k][i] ? ' <span class="prov">暫定</span>' : '') : '見送り'}</td><td>${tz.length ? `${K.tri3[i]}/${K.hit3n[i]}` : '—'}</td><td>${B ? `${pct(bc, B.n)}（${bc}/${B.n}）` : '—'}</td></tr>`; });
+    T.SETS[k].forEach((z, i) => { const B = band ? S.band12[band] : null, bc = B ? T.zoneCount(B.pairs, z) : 0, tz = T.THIRD[k] ? (T.THIRD[k][i] || []) : []; h += `<tr><td>${i === 0 ? T.KUBUN_LABEL[k] + (T.isCustom(k) ? ' <span class="chip cus">カスタム</span>' : '') : ''}</td><td class="l">第${i + 1} ${z.label}${z.prov ? ' <span class="prov">暫定</span>' : ''}</td><td>${K.n}</td><td>${K.hit[i]}</td><td>${pct(K.hit[i], K.n)}</td><td class="l">${tz.length ? tz.join('・') + (T.THIRD_PROV[k] && T.THIRD_PROV[k][i] ? ' <span class="prov">暫定</span>' : '') : '見送り'}</td><td>${tz.length ? `${K.tri3[i]}/${K.hit3n[i]}` : '—'}</td>${OLDC ? `<td>${B ? `${pct(bc, B.n)}（${bc}/${B.n}）` : '—'}</td>` : ''}</tr>`; });
     h += `<tr class="sub"><td></td><td class="l">計</td><td>${K.n}</td><td>${K.hitTot}</td><td>${pct(K.hitTot, K.n)}</td><td class="l">${T.THIRD[k] ? `3連単ゾーン的中 ${K.triTot}/${K.n3}` : '3着は見送り'}</td><td>${T.THIRD[k] ? pct(K.triTot, K.hitIn3) : '—'}</td><td></td></tr>`;
   }
   h += `</tbody></table></div></div>`;
@@ -4198,18 +4227,18 @@ function renderMother() {
   // ⑥ 3着
   // 第4.270版：13〜18番人気は 超超大穴・超超超大穴（前は「対象外」）。出た ときだけ 列を 出す
   const Z6 = T.ZN.concat([...T.ZX, '対象外'].filter(z => [0, 1, 2].some(i => S.ninki[i][z])));
-  h += `<div class="card"><h2>⑥ 1・2着の人気頭数と3着（T2の設計根拠）</h2><div class="scroll"><table class="t"><thead><tr><th>1・2着の人気</th><th>n</th>${Z6.map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>`;
+  h += `<div class="card"><h2>${OLDC ? '⑥' : '⑤'} 1・2着の人気頭数と3着${OLDC ? '（T2の設計根拠）' : ''}</h2><div class="scroll"><table class="t"><thead><tr><th>1・2着の人気</th><th>n</th>${Z6.map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>`;
   for (const i of [0, 1, 2]) { const q = S.ninki[i]; h += `<tr><td>${i}頭${['（例中穴→中穴）', '（例中穴→人気）', '（人気→人気）'][i]}</td><td>${q.n}</td>${Z6.map(z => `<td>${pct(q[z], q.n)}</td>`).join('')}</tr>`; }
   h += `</tbody></table></div><h3 style="margin-top:14px">区分ごとの3着分布</h3><div class="scroll"><table class="t"><thead><tr><th>区分</th><th>n</th><th>人気</th><th>中穴</th><th>大穴</th><th>超大穴</th></tr></thead><tbody>`;
   for (const k of ['A', 'B', 'C1', 'C2']) { const K = S.k[k]; h += `<tr><td>${T.KUBUN_LABEL[k]}</td><td>${K.n3}</td>${['人気', '中穴', '大穴', '超大穴'].map(z => `<td>${pct(K.t[z], K.n3)}</td>`).join('')}</tr>`; }
   h += `</tbody></table></div></div>`;
-  // C層の比区分
-  h += `<div class="card"><h2>② C層の比区分・1着超大穴（記録用）</h2><div class="scroll"><table class="t"><thead><tr><th>区分（発動したC層）</th><th>n</th><th>穴絡み</th><th>1着超大穴</th><th>人気→人気・人気→中穴</th><th>ゾーン的中</th></tr></thead><tbody>`;
-  for (const c of ['比20以上', '比20未満']) { const C = S.c20[c]; h += `<tr><td>${c}</td><td>${C.n}</td><td>${C.ana}（${pct(C.ana, C.n)}）</td><td>${C.sup1}</td><td>${C.nnnc}</td><td>${C.hit}</td></tr>`; }
-  h += `</tbody></table></div><p class="hint">後付けの区分（nが小さい）。判定・ゾーンは変えない。序盤R（全層の1〜3R）：n=${S.early.n}・人気→人気 ${pct(S.early.nn, S.early.n)}・人気→中穴 ${pct(S.early.nc, S.early.n)}</p></div>`;
+  // C層の比区分（第4.291版：App Store版は 出さない）
+  if (OLDC) h += `<div class="card"><h2>② C層の比区分・1着超大穴（記録用）</h2><div class="scroll"><table class="t"><thead><tr><th>区分（発動したC層）</th><th>n</th><th>穴絡み</th><th>1着超大穴</th><th>人気→人気・人気→中穴</th><th>ゾーン的中</th></tr></thead><tbody>`;
+  if (OLDC) for (const c of ['比20以上', '比20未満']) { const C = S.c20[c]; h += `<tr><td>${c}</td><td>${C.n}</td><td>${C.ana}（${pct(C.ana, C.n)}）</td><td>${C.sup1}</td><td>${C.nnnc}</td><td>${C.hit}</td></tr>`; }
+  if (OLDC) h += `</tbody></table></div><p class="hint">後付けの区分（nが小さい）。判定・ゾーンは変えない。序盤R（全層の1〜3R）：n=${S.early.n}・人気→人気 ${pct(S.early.nn, S.early.n)}・人気→中穴 ${pct(S.early.nc, S.early.n)}</p></div>`;
   h += '</div>';
   // ⑦
-  h += recoveryCard(all) + reviewCard(all);
+  if (OLDC) h += recoveryCard(all) + reviewCard(all);      // 第4.291版：App Store版は 本線と 旧本線・見直し基準 を 出さない
   body.innerHTML = h;
   $('#pairSeg')?.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.pairK = b.dataset.v; renderMother(); });
 }
@@ -4220,13 +4249,13 @@ function pairCard(rs) {
   // 第4.270版：超超大穴・超超超大穴（13〜18番人気：前は「対象外」）は 出た ときと、本線の 買い目に ある ときだけ 行と 列を 出す
   const ZZ = T.ZN.concat([...T.ZX, '対象外'].filter(z => sub.some(r => r.z1 === z || r.z2 === z) || (k !== 'all' && T.SETS[k].some(x => x.a === z || x.b.includes(z)))));
   const on = new Set(k === 'all' ? [] : T.SETS[k].flatMap(z => z.b.map(b => z.a + '|' + b)));
-  let h = `<div class="card wide"><h2>⑤ 方向ペア分布（1着ゾーン→2着ゾーン）</h2><div class="seg" id="pairSeg" style="margin-bottom:10px">${[['all', '全体'], ['A', 'A層'], ['B', 'B層'], ['C0', 'C非該当'], ['C1', 'C第1'], ['C2', 'C第2']].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>
+  let h = `<div class="card wide"><h2>${NATIVE_APP ? '④' : '⑤'} 方向ペア分布（1着ゾーン→2着ゾーン）</h2><div class="seg" id="pairSeg" style="margin-bottom:10px">${[['all', '全体'], ['A', 'A層'], ['B', 'B層'], ['C0', 'C非該当'], ['C1', 'C第1'], ['C2', 'C第2']].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>
     <div class="scroll"><table class="t heat"><thead><tr><th>1着＼2着</th>${ZZ.map(z => `<th style="text-align:center">${z}</th>`).join('')}<th>計</th></tr></thead><tbody>`;
   for (const a of ZZ) {
     const tot = ZZ.reduce((s, b) => s + (m[a + '|' + b] || 0), 0);
     h += `<tr><td>${a}</td>${ZZ.map(b => { const v = m[a + '|' + b] || 0; const w = max ? Math.round(v / max * 70) : 0; return `<td class="c${on.has(a + '|' + b) ? ' on' : ''}" style="background:color-mix(in srgb, var(--heat) ${w}%, transparent);${w > 40 ? 'color:var(--primary-ink)' : ''}">${v || '·'}</td>`; }).join('')}<td>${tot}</td></tr>`;
   }
-  h += `</tbody></table></div><p class="hint">n=${sub.length}。${k === 'all' ? '区分を選ぶと、その区分の本線ゾーンを枠で囲むよ。' : '枠で囲んだマスが本線ゾーン。'}人気→大穴と大穴→人気は別の馬券。</p></div>`;
+  h += `</tbody></table></div><p class="hint">n=${sub.length}。${k === 'all' ? `区分を選ぶと、その区分の${NATIVE_APP ? '推奨' : '本線'}ゾーンを枠で囲むよ。` : `枠で囲んだマスが${NATIVE_APP ? '推奨' : '本線'}ゾーン。`}人気→大穴と大穴→人気は別の馬券。</p></div>`;
   return h;
 }
 function recoveryCard(all) {
@@ -4277,7 +4306,7 @@ function reviewCard(all) {
   return h;
 }
 // ミッションの 窓（points_ui.js・第4.82版：上の帯の「ミッション」）にも 見直し基準の 進み具合を 出す（実測・回収タブと 同じ）
-window.TengelReview = () => (st.dbState === 'on' ? reviewCard(st.derived.filter(r => r.inStats)) : '');
+window.TengelReview = () => (NATIVE_APP ? '' : st.dbState === 'on' ? reviewCard(st.derived.filter(r => r.inStats)) : '');      // 第4.291版：App Store版は 見直し基準を 出さない
 
 function motherNote() {
   if (statsFixed()) { const t = $('#motherTitle'); if (t) t.textContent = `${motherName()}の実測`; $('#motherNote').textContent = ''; return; }
@@ -4291,12 +4320,13 @@ function motherNote() {
 
 
 // ===== 設定：買い目編集 =====
+// 第4.291版（まさちゃん 2026/12/15 17:30「テンゲルの仕組みが分かるような表記は全て消して！」）：区分の 名前と 説明に 条件（比・頭数・R・フィルター）を 書かない
 const ZK = [
-  ['A', 'A層', 'A層（堅）', '馬場が重、または比12未満のレース。1〜3Rも同じ'],
-  ['B', 'B層', 'B層（警戒）', '比12以上で、C層の条件に当たらないレース。1〜3Rも同じ'],
-  ['C0', 'C層・序盤R', 'C層・非該当（序盤R）', 'C層の1〜3R（と、4R以降で大穴フィルターが作動しないC層）'],
-  ['C1', '大穴フィルター第1段階', 'C層・大穴フィルター第1段階', 'C層で比10以上・9〜13頭'],
-  ['C2', '大穴フィルター第2段階', 'C層・大穴フィルター第2段階', 'C層で比10以上・14頭以上']
+  ['A', 'A層', 'A層（堅）', '人気決着が多いレース'],
+  ['B', 'B層', 'B層（警戒）', '少し穴が出やすいレース'],
+  ['C0', 'C層・非該当', 'C層・非該当', 'C層（穴）のうち、人気寄りの買い目にする区分'],
+  ['C1', 'C層・第1段階', 'C層・第1段階', 'C層（穴）の区分（第1段階）'],
+  ['C2', 'C層・第2段階', 'C層・第2段階', 'C層（穴）の区分（第2段階）']
 ];
 const cfgEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const copyRows = rows => rows.map(r => ({ a: r.a, b: [...r.b], t: [...r.t] }));
@@ -4328,7 +4358,7 @@ function renderSet() {
   const fxd = statsFixed(), SHOKI = '第13改訂版の初期なら';
   const cnt = (a, b) => `<b>${a}/${b}</b>（${pct(a, b)}）`;      // 第4.249版：テンゲルデータ（fxd）では 数も ％も 出さない（下で 行ごと 出さない）
   let h = `<h2>買い目編集</h2>
-  <p class="hint" style="margin:0 0 10px">区分ごとに、馬単の<b>1着→2着</b>と3連単の<b>3着</b>を決められるよ。保存すると、判定と実測（①〜⑦）がこの買い目で計算されるよ。保存済みの購入記録は、保存したときの買い目のままだよ。</p>
+  <p class="hint" style="margin:0 0 10px">区分ごとに、馬単の<b>1着→2着</b>と3連単の<b>3着</b>を決められるよ。保存すると、判定と実測（${STN}）がこの買い目で計算されるよ。保存済みの購入記録は、保存したときの買い目のままだよ。</p>
   <p class="small muted" style="margin:-4px 0 10px">ゾーン（単勝の人気）：人気 1〜3・中穴 4〜6・大穴 7〜9・超大穴 10〜12・<b>超超大穴 13〜15・超超超大穴 16〜18</b>（超超大穴・超超超大穴は初期の買い目には入っていないよ。13頭以上のレースで使えるよ）</p>
   <div class="zk-tabs">${ZK.map(([key, short]) => `<button type="button" class="fchip${T.isCustom(key) || zdirty(key) ? ' cus' : ''}" data-zk="${key}" aria-pressed="${key === k}">${short}</button>`).join('')}</div>
   <div class="zk-head"><b>${meta[2]}</b>${T.isDefaultRows(k, rows) ? '<span class="chip">第13改訂版の初期</span>' : '<span class="chip cus">カスタム</span>'}${zdirty(k) ? '<span class="chip dirty">未保存</span>' : ''}</div>
@@ -4364,7 +4394,7 @@ async function saveZones() {
     T.setZones(cfg); st.zdraft = null; paintVer();
     st.derived = [...st.recs.values()].map(r => T.derive(r));
     renderResult(); renderSet();
-    setZmsg('✅ 保存したよ。判定と実測（①〜⑦）に反映したよ');
+    setZmsg(`✅ 保存したよ。判定と実測（${STN}）に反映したよ`);
     toast(allDef ? '買い目を第13改訂版の初期に戻したよ' : '買い目を保存したよ');
   } catch (err) { setZmsg('❌ 保存できなかったよ：' + (err && err.message || err), true); }
 }

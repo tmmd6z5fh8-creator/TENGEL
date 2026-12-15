@@ -13,7 +13,7 @@
   var SEP = /[\s.．,，、。\/／\-‐－―ー−~〜・=＝]+/;
 
   function num(v) { var n = Number(String(v == null ? '' : v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })); return isFinite(n) && n > 0 ? Math.floor(n) : null; }
-  // 枠番（src.html の wakuOf と 同じ）：8頭以下は 馬番＝枠番。9頭以上は 後ろの 枠から 2頭ずつ
+  // 枠番（src.html の wakuOf と 同じ）：8頭以下は 馬番＝枠番。9〜16頭は 後ろの 枠から 2頭ずつ。17頭は 8枠・18頭は 7枠と 8枠が 3頭（JRA の 決まりと 同じ）
   function waku(no, n) {
     if (!n || n <= 8) return Math.min(no, 8);
     var base = Math.floor(n / 8), rem = n % 8, k = 0;
@@ -81,8 +81,12 @@
   // ---------- 判定 ----------
   // 返り値：{ state, per: { 券種: { state, hit: [組], refund: [組], n } } }
   //   state：的中（1つでも 当たり）／不的中／返還（組が 全部 返還・中止）／結果待ち（着順が 足りない）／—（買って いない）
-  function judge(bets, result, n) {
-    var per = {}, states = [];
+  // 第4.291版（まさちゃん 2026/12/15 17:32「枠複と枠単の仕組みやルール本当にあってる？」）：
+  //   ・枠の 組は 枠順を 決めた ときの 頭数（馬番の 一番 大きい 数）で 決まる → wn（予約の rsv.wn）。取消・除外が あっても 枠は かわらない（n＝出走頭数 は 複勝の 2着まで／3着まで に 使う）
+  //   ・取消・除外の 枠の 券種（JRA の 決まり）：その 枠に 出走する 馬が いない → その 枠の 組は 返還／同じ 枠に 1頭 だけ 残る → その 枠の ゾロ目 だけ 返還／2頭 以上 残る → 返還 なし
+  function wakuAlive(N, cancel) { var a = {}; for (var h = 1; h <= N; h++) { if (cancel.indexOf(h) >= 0) continue; var w = waku(h, N); a[w] = (a[w] || 0) + 1; } return a; }
+  function judge(bets, result, n, wn) {
+    var per = {}, states = [], WN = num(wn) || n;
     var cancel = clean(result && result.cancel), abandoned = !!(result && result.abandoned);
     var ords = orders(result), np = placed(result);
     var fukuLimit = n && n <= 7 ? 2 : 3, fukuSet = topSet(result, fukuLimit), wideSet = topSet(result, 3);
@@ -92,7 +96,8 @@
       if (o.length >= 3) { triO[o.join('-')] = 1; triU[sortedSet(o).join('-')] = 1; }
     });
     var wakuPairsU = {}, wakuPairsO = {};
-    Object.keys(pairsO).forEach(function (k) { var p = k.split('-').map(Number), w = [waku(p[0], n), waku(p[1], n)]; wakuPairsO[w.join('-')] = 1; wakuPairsU[sortedSet(w).join('-')] = 1; });
+    Object.keys(pairsO).forEach(function (k) { var p = k.split('-').map(Number), w = [waku(p[0], WN), waku(p[1], WN)]; wakuPairsO[w.join('-')] = 1; wakuPairsU[sortedSet(w).join('-')] = 1; });
+    var alive = cancel.length && WN ? wakuAlive(WN, cancel) : null;
     var wideIn = {}; wideSet.forEach(function (x) { wideIn[x] = 1; });
     var fukuIn = {}; fukuSet.forEach(function (x) { fukuIn[x] = 1; });
     var firstIn = {}; (groups(result)[0] || []).forEach(function (x) { firstIn[x] = 1; });
@@ -109,10 +114,10 @@
       if (t === '3連複') return !!triU[sortedSet(c).join('-')];
       return false;
     }
-    // 取消の 馬が 入った 組（枠の 券種は、その 枠の 馬が 全部 取消なら 返還 ※仮：ここでは 馬番の 組で 見るので 枠は 取消の 馬が いる 枠を 返還に しない）
+    // 取消の 馬が 入った 組。枠の 券種は 上の 決まり（その 枠に 出走する 馬が いない・ゾロ目で 1頭 だけ）
     function refundOf(t, c) {
       if (abandoned) return true;
-      if (t === '枠複' || t === '枠単') return false;
+      if (t === '枠複' || t === '枠単') { if (!alive) return false; if (c.some(function (w) { return !alive[w]; })) return true; return c[0] === c[1] && (alive[c[0]] || 0) < 2; }
       return c.some(function (x) { return cancel.indexOf(x) >= 0; });
     }
     Object.keys(bets || {}).forEach(function (t) {

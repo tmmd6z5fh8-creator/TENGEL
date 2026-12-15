@@ -109,7 +109,7 @@ for i in range(40):
                  'surface': 'ダ', 'n': n, 'tan1': tan1, 's1': s1, 's5': round(s1 * 2.4, 1), 's10': round(s1 * 4.1, 1), 'p1': picks[0], 'p2': picks[1], 'p3': picks[2],
                  'umatanPay': None, 'sanrenPay': None, 'note': '', 'cnt': 1})
 
-HIDE = ".tabbar,.minibar,#toast,#fabCol{display:none!important}.top{position:static!important}"      # 第4.271版：右下の 丸い ボタンの 列（#fabCol）も かくす（実測の 写真の 下に 重なった）
+HIDE = ".tabbar,.minibar,#toast,#fabCol,#dnBtn{display:none!important}.top{position:static!important}"      # 第4.291版：下の 白い 丸の「↓」（#dnBtn：第4.286版）も かくす（判定の 写真の 表に 重なった）      # 第4.271版：右下の 丸い ボタンの 列（#fabCol）も かくす（実測の 写真の 下に 重なった）
 META, errs = {}, []
 BOX_JS = """([root, sels]) => { const re = document.querySelector(root); if (!re) return null; const R = re.getBoundingClientRect(); const out = {};
  for (const s of sels) { const el = re.querySelector(s) || document.querySelector(s); if (!el) { out[s] = null; continue; }

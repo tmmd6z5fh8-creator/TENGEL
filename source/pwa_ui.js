@@ -468,7 +468,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     box.innerHTML = `<div class="banner info">${esc(label)}から<b>${res.recs.length}走</b>（${span(res.recs)}）を読み取ったよ。集計対象 ${usable(res.recs)}走。${dupNote}<br>${empty ? `「${esc(nm)}」は空だから、このデータがそのまま入るよ。` : `いまの「${esc(nm)}」と比べて：新しいレース <b>${d.add}</b>走・中身が変わったレース <b>${d.chg}</b>走・なくなるレース <b>${d.del}</b>走${same ? '<br>（いまと同じ内容だよ）' : ''}`}</div>
       ${d.del && !empty ? `<div class="banner warn">いまの「${esc(nm)}」にあって、このファイルにないレースが${d.del}走あるよ。入れ替えると、そのレースは消えるよ（買ったレースの記録は消えないよ）。</div>` : ''}
       ${res.bad ? `<p class="small muted" style="margin:6px 0 0">日付はあるのにRや馬場が読めなかった行が${res.bad}行あったよ（飛ばしたよ）。</p>` : ''}
-      ${noUse ? `<div class="banner warn">集計対象（P列）が全部0だから、このままだと判定の参考値や実測（①〜⑦）には使われないよ。</div>` : ''}
+      ${noUse ? `<div class="banner warn">集計対象（P列）が全部0だから、このままだと判定の参考値や実測（${NATIVE ? '①〜⑤' : '①〜⑦'}）には使われないよ。</div>` : ''}
       <div class="row" style="margin-top:10px">${!empty && (d.add || d.chg) ? `<button class="btn primary" type="button" id="smMerge">足す（いまのレースは残す・新しい${d.add}走${d.chg ? `・変わる${d.chg}走` : ''}）</button>` : ''}<button class="btn ${!empty && (d.add || d.chg) ? '' : 'primary'}" type="button" id="smApply">${empty ? `「${esc(nm)}」に入れる` : '入れ替える（ファイルのとおりにする）'}</button><button class="btn ghost" type="button" id="smCancel">やめる</button></div>
       ${L().rows(n).length ? '<p class="small muted" style="margin:6px 0 0">「足す」は、いまのレースを残したまま、ファイルの新しいレース・変わったレースだけ入れるよ。「入れ替える」は、ファイルの中身だけにするよ（入れたあとでも「ひとつ前のデータに戻す」で、いまのデータに戻せるよ）。</p>' : ''}`;
     $('#smCancel').onclick = () => { pending = null; box.innerHTML = ''; };
@@ -493,7 +493,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       L().replace(p.n, p.recs, p.info).then(() => {
         const act = L().active() === p.n;
         toast(`「${nm}」に${p.recs.length}走を入れたよ`, 3600);
-        box.innerHTML = `<div class="banner info">✅ 「${esc(nm)}」に${p.recs.length}走を入れたよ（${when(new Date().toISOString())}）。${act ? '判定と実測（①〜⑦）は、このデータで計算しているよ。' : `<div class="row" style="margin-top:8px"><button class="btn primary" type="button" id="smUse">「${esc(nm)}」を使う</button></div>`}</div>`;
+        box.innerHTML = `<div class="banner info">✅ 「${esc(nm)}」に${p.recs.length}走を入れたよ（${when(new Date().toISOString())}）。${act ? `判定と実測（${NATIVE ? '①〜⑤' : '①〜⑦'}）は、このデータで計算しているよ。` : `<div class="row" style="margin-top:8px"><button class="btn primary" type="button" id="smUse">「${esc(nm)}」を使う</button></div>`}</div>`;
         const u = $('#smUse'); if (u) u.onclick = () => L().setActive(p.n).then(() => { toast(`マザーデータを「${nm}」にしたよ`); u.closest('.row').remove(); });
         pending = null;
       }).catch(e => { b.disabled = false; b.textContent = empty ? `「${nm}」に入れる` : '入れ替える（ファイルのとおりにする）'; box.insertAdjacentHTML('beforeend', `<div class="banner bad">❌ 入れられなかったよ：${esc(e && e.message || e)}</div>`); });

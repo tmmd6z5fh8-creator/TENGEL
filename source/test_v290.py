@@ -40,19 +40,19 @@ check("4: '4を見せて、相手にカードを交換させるよ'" in A, '効�
 
 print('■ code ② バトルコイン増幅チケット（決戦調査）')
 check("if (a === 'qgo') { const lv = +b.dataset.lv; if (ctAskQ(lv)) return; return qGo(lv); }" in A, '「決戦調査に行く」→ チケットを 持って いれば 先に 聞く')
-ca = A[A.index('function ctAskQ(lv)'):][:900]
+ca = A[A.index('function ctAskQ(lv, retry)'):][:1500]
 check('lv <= st.q.clr' in ca and 'T.total() > 0' in ca and 'qtNow().n < 1' in ca, '聞くのは チケットが ある・今月 まだ 討伐して いない エリア・切符が ある とき だけ')
-check("data-cb=\"ctq\" data-x=\"0\"" in ca and '使わないで調査' in ca, '「使わないで調査」も えらべる')
-check("qRun = { lv: lv, won: 0, m: st.q.m, gu: [], ct: qs.ct || 0 };" in A, 'バトルの はじめに 調査の チケットを 覚える（qRun.ct）')
-qs_ = A[A.index('function qSettle(res)'):][:2200]
-check("if (cleared && coin > 0 && (r.ct === 5 || r.ct === 2) && window.TengelCTix && window.TengelCTix.use(r.ct)) { mult = r.ct; boost = coin * (mult - 1); }" in qs_ and 'want = coin + boost + msc' in qs_,
-      '討伐の コインを もらえた ときに 1枚 使って ×5／×2（ミッションの コインは そのまま）')
-rt = A[A.index('function qRetry()'):][:700]
-check('qRun.ct' not in rt, '負けて「もう一度挑戦」：選んだ チケットは のこる（qRetry で 消さない）')
+check('data-x="0"' in ca and "使わないで${retry ? '挑戦' : '調査'}" in ca, '「使わないで調査」（もう一度挑戦は「使わないで挑戦」）も えらべる')
+check("qRun = { lv: lv, won: 0, m: st.q.m, gu: [], ct: ctUse(qs.ct || 0) };" in A, 'バトルの はじめに 調査の チケットを 1枚 使う（第4.291版：qRun.ct）')
+qs_ = A[A.index('function qSettle(res)'):][:2400]
+check("if (cleared && coin > 0 && (r.ct === 5 || r.ct === 2)) { mult = r.ct; boost = coin * (mult - 1); }" in qs_ and 'want = coin + boost + msc' in qs_,
+      '討伐の コインを もらえた とき ×5／×2（ミッションの コインは そのまま・チケットは はじめに 使った）')
+rt = A[A.index('function qRetry(ct)'):][:1200]
+check('ctAskQ(qRun.lv, true)' in rt and 'qRun.ct = ctUse(ct || 0)' in rt, '第4.291版：負けて「もう一度挑戦」：また 使うか 聞く（前の チケットは 使った）')
 # 友達バトル・通信対戦では 聞かない（ctAsk は コンピュータ・ctAskQ は 決戦調査 だけ）
 calls = [m.start() for m in re.finditer(r'ctAsk\(\)', A)]
 check(len(re.findall(r'if \(ctAsk\(\)\) return;', A)) == 1 and "if (a === 'cpu') { se('tap'); if (ctAsk()) return;" in A, 'コンピュータとの 対戦は 前の まま（友達バトル・通信対戦では 聞かない）')
-check(len(re.findall(r'ctAskQ\(', A)) == 2, 'ctAskQ は「決戦調査に行く」だけ')
+check(len(re.findall(r'ctAskQ\(', A)) == 3, 'ctAskQ は「決戦調査に行く」と「もう一度挑戦」だけ')
 TCA = open('tc/tc_app.js', encoding='utf-8').read(); TCG = open('tc/tc_guide.js', encoding='utf-8').read(); MAN = open('manual/content_app.html', encoding='utf-8').read()
 check('コンピュータとの対戦・\\n決戦調査の前に使えるよ' in TCA, 'トレーニングセンターの「GET！」の 知らせ：決戦調査でも 使える')
 check('コンピュータとの対戦・決戦調査の前</b>に使うと' in TCG and '友達バトル・通信対戦では使えないよ' in TCG, 'トレーニングセンターの 説明書：決戦調査でも・友達バトル・通信対戦では 使えない')
@@ -67,7 +67,10 @@ if ONLY in ('', 'fig') and os.path.isfile('ios/fig_assets/fg1.json') and os.path
     import fig_back as FB, fig_pony as FPn
     NEW, OLD = FB.load('ios/fig_assets', 1), FB.load('/home/claude/work/fig290/bak_v4d', 1)
     m = json.load(open('ios/fig_assets/fg1.json'))
-    check(m.get('p290', {}).get('v') == 1 and open('ios/fig_assets/fg1.bin', 'rb').read() == open('/home/claude/work/fig290/bak_v4d/fg1.bin', 'rb').read(), f'fg1.json に p290・形（fg1.bin）は 前と 同じ（{m.get("p290")}）')
+    same_bin = open('ios/fig_assets/fg1.bin', 'rb').read() == open('/home/claude/work/fig290/bak_v4d/fg1.bin', 'rb').read()
+    nv0 = len(OLD['P']); same_v = len(NEW['P']) >= nv0 and np.array_equal(NEW['P'][:nv0], OLD['P'][:nv0]) and np.array_equal(NEW['UV'][:nv0], OLD['UV'][:nv0])
+    check(m.get('p290', {}).get('v') == 1 and (same_bin or (m.get('p291', {}).get('vn', 0) == len(NEW['P']) - nv0 and same_v)),
+          f'fg1.json に p290・形（fg1.bin）は 前と 同じ（第4.291版：頂点の 法線を 直した 頂点 {len(NEW["P"]) - nv0} だけ 足す・もとの 頂点の 場所と UV は 同じ）')
     pos, cov, tid = FPn.texmap(NEW, 2048)
     def zone(lo, hi): return cov & np.all((pos >= np.array(lo)) & (pos <= np.array(hi)), -1)
     belly = zone((-0.68, 0.30, 0.10), (-0.60, 0.52, 0.30))
@@ -104,7 +107,8 @@ if ONLY in ('', 'fig') and os.path.isfile('ios/fig_assets/fg1.json') and os.path
     out_ = cov & ~np.all((pos >= lb) & (pos <= hb), -1) & ~np.all((pos >= lw) & (pos <= hw), -1) & (np.linalg.norm(pos - cen, axis=-1) > rad + 0.03)
     d = np.abs(NEW['tex']['c'][out_] - OLD['tex']['c'][out_]).max(1) * 255
     check(float(d.mean()) < 2.5 and float(np.percentile(d, 99.5)) <= 14, f'2頭の 外の 絵は 前と 同じ（WebP の 書き直しの ゆれ だけ：平均 {d.mean():.2f}・99.5% {np.percentile(d, 99.5):.0f} ／255）')
-    check(np.array_equal(NEW['tex']['n'], OLD['tex']['n']) and np.array_equal(NEW['tex']['m'], OLD['tex']['m']), '法線・金属／あらさ の 絵は かえない')
+    check(np.array_equal(NEW['tex']['m'], OLD['tex']['m']) and (np.array_equal(NEW['tex']['n'], OLD['tex']['n']) or m.get('p291', {}).get('brown', {}).get('nsm', 0) > 0),
+          '金属／あらさ の 絵は かえない（法線の 絵は 第4.291版の のど だけ）')
 
 if ONLY in ('code', 'fig'):
     print('結果：', 'OK' if not fails else f'NG {len(fails)}')
@@ -122,7 +126,7 @@ WIN, LOSE, TKFULL, FAKE, APP, srv, SRV = G['WIN'], G['LOSE'], G['TKFULL'], G['FA
 SHOT = os.environ.get('SHOT')
 CT = lambda pg: pg.evaluate("() => TengelCTix.all()")
 SETCT = lambda pg, x5, x2: pg.evaluate(f"() => localStorage.setItem('tengel.ctix', JSON.stringify({{ v: 1, x5: {x5}, x2: {x2}, got: [] }}))")
-CTMOD = """() => { const m = document.querySelector('#cbOv .cbmod.on.cbct'); return m ? { h: m.querySelector('h3').textContent, p: m.querySelector('p').textContent, b: [...m.querySelectorAll('[data-cb=ctq]')].map(x => x.dataset.x + ':' + x.textContent + (x.disabled ? '(x)' : '')) } : null; }"""
+CTMOD = """() => { const m = document.querySelector('#cbOv .cbmod.on.cbct'); return m ? { h: m.querySelector('h3').textContent, p: m.querySelector('p').textContent, b: [...m.querySelectorAll('[data-cb=ctq],[data-cb=ctr]')].map(x => x.dataset.x + ':' + x.textContent + (x.disabled ? '(x)' : '')), map: !!m.querySelector('[data-cb=qmapgo]') } : null; }"""
 
 
 def to_map(pg):
@@ -167,12 +171,13 @@ try:
               f'「決戦調査に行く」→ 先に 増幅チケットの 窓（×5・×2・使わないで調査・討伐の コイン 10枚）（{cm}）')
         if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v290_q_ct.png'))
         pg.locator('#cbOv .cbmod [data-cb=ctq][data-x="5"]').click(); pg.wait_for_timeout(200)
-        check(pg.evaluate("() => CBApp._t.screen") == 'qf' and q(pg)['scene']['ct'] == 5, f'×5 → フィールドへ（この 調査の チケット ×5）')
+        check(pg.evaluate("() => CBApp._t.screen") == 'qf' and q(pg)['scene']['ct'] == 5 and CT(pg) == {'x5': 1, 'x2': 1}, f'×5 → フィールドへ（この 調査の チケット ×5・まだ へらない）')
         lines(pg, 1); use(pg, WIN); said(pg); c0 = st(pg)['coin']
         pg.locator('#cbOv .qfw').click()
         pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.quest.run", timeout=20000); pg.wait_for_timeout(150)
         sd = said(pg); run = q(pg)['run']
-        check(run and run['ct'] == 5 and any('増幅チケット ×5：討伐でバトルコイン5倍' in s for s in sd), f'バトルの はじめ：調査隊切符の 知らせに「増幅チケット ×5：討伐でバトルコイン5倍」（{[s for s in sd if s.startswith("toast")]}）')
+        check(run and run['ct'] == 5 and any('増幅チケット ×5を使ったよ：討伐でバトルコイン5倍' in s for s in sd) and CT(pg) == {'x5': 0, 'x2': 1},
+              f'バトルの はじめ：×5 を 1枚 使う（第4.291版）・調査隊切符の 知らせに「増幅チケット ×5を使ったよ：討伐でバトルコイン5倍」（{[s for s in sd if s.startswith("toast")]}・{CT(pg)}）')
         battle(pg, WIN, '7')
         pg.wait_for_function("() => document.querySelector('#cbOv .qget.on')", timeout=10000); pg.wait_for_timeout(1400)
         vic = pg.evaluate("() => ({ n: document.querySelector('#cbOv .qget .n').textContent, aria: document.querySelector('#cbOv .qget').getAttribute('aria-label'), ct: (document.querySelector('#cbOv .qvic .cbctn') || { textContent: '' }).textContent, ctv: !!document.querySelector('#cbOv .qvic .cbctn') && getComputedStyle(document.querySelector('#cbOv .qvic .cbctn')).display })")
@@ -188,24 +193,28 @@ try:
         check(pg.evaluate(CTMOD) is None and pg.evaluate("() => CBApp._t.screen") == 'qf', 'レベル1（討伐ずみ）→ 聞かずに フィールドへ')
         pg.evaluate("() => { CBApp._t.menu(); }"); pg.wait_for_timeout(150)
 
-        print('■ ② ×2 で 負け → チケットは へらない・もう一度挑戦でも ×2 の まま → 討伐で 使う')
+        print('■ ② 第4.291版：×2 で 負け → チケットは 使った まま（増幅なし）・もう一度挑戦で また 聞く → ×2 → 討伐で 2倍')
         to_map(pg); tap_go(pg, 2)
         pg.locator('#cbOv .cbmod [data-cb=ctq][data-x="2"]').click(); pg.wait_for_timeout(200)
         lines(pg, 2); use(pg, LOSE); pg.locator('#cbOv .qfw').click()
         battle(pg, LOSE, 'k')
         mt = mod_text(pg); run = q(pg)['run']
-        check('調査失敗' in mt and '増幅チケット ×2' in mt and 'チケットは減っていないよ' in mt and CT(pg) == {'x5': 0, 'x2': 1} and run['ct'] == 2,
-              f'負け：「増幅チケット ×2（チケットは減っていないよ。もう一度挑戦でも使うよ）」・チケットは へらない（{CT(pg)}）')
+        check('調査失敗' in mt and '増幅チケット ×2' in mt and '使ったよ・負けたので増幅はなし' in mt and CT(pg) == {'x5': 0, 'x2': 0} and run['ct'] == 2,
+              f'負け：「増幅チケット ×2（使ったよ・負けたので増幅はなし）」・チケットは もどらない（{CT(pg)}）')
         if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v290_q_lose.png'))
-        use(pg, WIN); pg.locator('#cbOv .cbmod [data-cb=qretry]').click()
+        SETCT(pg, 0, 1)
+        use(pg, WIN); pg.locator('#cbOv .cbmod [data-cb=qretry]').click(); pg.wait_for_timeout(200)
+        cm = pg.evaluate(CTMOD)
+        check(cm and cm['b'] == ['5:×5を使う残り0枚(x)', '2:×2を使う残り1枚', '0:使わないで挑戦'] and cm['map'] and 'この挑戦で' in cm['p'], f'もう一度挑戦 → また 増幅チケットの 窓（×5・×2・使わないで挑戦・マップへ）（{cm}）')
+        pg.locator('#cbOv .cbmod [data-cb=ctr][data-x="2"]').click()
         pg.wait_for_function("() => CBApp._t.view && CBApp._t.view.phase !== 'end'", timeout=20000)
-        check(q(pg)['run']['ct'] == 2, 'もう一度挑戦：選んだ ×2 の まま')
+        check(q(pg)['run']['ct'] == 2 and CT(pg) == {'x5': 0, 'x2': 0}, f'もう一度挑戦：×2 を 1枚 使った（{CT(pg)}）')
         battle(pg, WIN, '7'); mt = mod_text(pg)
         check('勝利！' in mt and '増幅チケット ×2' in mt and '討伐するとバトルコインが2倍' in mt, f'1勝（あと1連勝）：あいだの 窓にも「増幅チケット ×2（討伐するとバトルコインが2倍）」')
         c0 = st(pg)['coin']; next_fight(pg); battle(pg, WIN, '7')
         pg.wait_for_function("() => document.querySelector('#cbOv .qget.on')", timeout=10000); pg.wait_for_timeout(1400)
         n2 = pg.evaluate("() => document.querySelector('#cbOv .qget .n').textContent")
-        check(n2 == '40' and st(pg)['coin'] - c0 >= 40 and CT(pg) == {'x5': 0, 'x2': 0}, f'討伐：20枚 × 2 ＝ ＋40枚・×2 を 1枚 使った（{n2}・{CT(pg)}）')
+        check(n2 == '40' and st(pg)['coin'] - c0 >= 40 and CT(pg) == {'x5': 0, 'x2': 0}, f'討伐：20枚 × 2 ＝ ＋40枚（{n2}・{CT(pg)}）')
         pg.locator('#cbOv .cbmod [data-cb=qmapgo]').click(); pg.wait_for_timeout(300)
 
         print('■ ② 使わないで調査')

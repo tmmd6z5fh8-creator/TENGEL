@@ -138,7 +138,7 @@ if 'app' in PARTS:
             g = pg.evaluate(G)
             print('    ', g and {k: g[k] for k in ('walls', 'gifts', 'buy', 'rs', 'no', 'z', 'inside', 'ctaIn', 'scroll')})
             if SHOT: os.makedirs(SHOT, exist_ok=True); pg.screenshot(path=os.path.join(SHOT, 'v284_guide.png'))
-            check(g and 'ULTRA PACK' in g['t'] and 'ウルトラパック' in g['t'] and '射的抽選は、ウルトラパックを買うと遊べるよ' in g['t'] and '🎯 射的抽選' in g['t'] and '新弾パック「五宝の覚醒」' in g['t']
+            check(g and 'ULTRA PACK' in g['t'] and 'ウルトラパック' in g['t'] and '射的抽選は、ウルトラパックを買うと遊べるよ' in g['t'] and '射的抽選' in g['t'] and '🎯' not in g['t'].replace('射的抽選は、ウルトラパックを買うと遊べるよ', '') and '新弾パック「五宝の覚醒」' in g['t']
                   and '新しい壁紙6種類' in g['t'] and '購入特典' in g['t'] and '10,000P' in g['t'] and '壁紙チケット ×1' in g['t'] and 'バトルコイン増幅チケット ×5' in g['t'] and 'バトルコイン増幅チケット ×2' in g['t'],
                   '⑨購入画面：見出し・射的抽選・新弾パック・壁紙6種類・購入特典（10,000P・壁紙チケット・コイン増幅チケット 2しゅ）')
             check(g and g['buy'] == '4,400円で買う' and g['rs'] == 0 and g['no'] == 'やめる' and g['z'] == '140' and g['inside'] and g['ctaIn'] and g['scroll'],
@@ -185,7 +185,7 @@ if 'app' in PARTS:
             pg.evaluate("() => { const b = document.querySelector('#cbOv .cbdz .bd'); b.scrollTop = 0; }")
             pg.locator('#cbOv .cbdz [data-cb=ulpk]').click(); pg.wait_for_timeout(800)
             cg = pg.evaluate("() => { const o = document.querySelector('#ulOv'); return o ? { lead: (o.querySelector('.ullead') || {}).textContent, z: +getComputedStyle(o).zIndex, cbz: +getComputedStyle(document.querySelector('#cbOv')).zIndex } : null; }")
-            check(cg and cg['lead'] == '🃏新弾パック「五宝の覚醒」は、ウルトラパックを買うと開けられるよ' and cg['z'] > cg['cbz'], f'①パックを タップ → 購入画面（カードバトルの 上・五宝の覚醒の 字）（{cg}）')
+            check(cg and cg['lead'] == '新弾パック「五宝の覚醒」は、ウルトラパックを買うと開けられるよ' and cg['z'] > cg['cbz'], f'①パックを タップ → 購入画面（カードバトルの 上・五宝の覚醒の 字）（{cg}）')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v284_cb_guide.png'))
             # 買う（にせの App Store）→ 閉じる・開けられる・？の カードは 持って いない ものは ？の まま
             pg.evaluate("window.__iap.buy['jp.tengel.app.ultra1'] = () => ({ ok: true, state: 'ok', tx: { id: '9701', originalId: 'o9701', product: 'jp.tengel.app.ultra1', kind: 'unlock', date: new Date().toISOString(), revoked: false } })")
