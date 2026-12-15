@@ -99,14 +99,14 @@ try:
             a = pg.evaluate(INFO)
             if SHOT: pg.screenshot(path=os.path.join(SHOT, f'v292_head_{vw}.png'), clip={'x': 0, 'y': 0, 'width': vw, 'height': 170})
             inside = lambda q: q is not None and q[0] >= a['pill'][0] - 0.5 and q[1] <= a['pill'][1] + 0.5
-            check(a['ver'] == 'カスタム買い目' and a['verBelow'] and abs(a['brandW'] - a['h1W']) < 1 and abs(a['brandW'] - a0['brandW']) < 1,
-                  f'{vw}px：「カスタム買い目」は ロゴの 下（ロゴの かたまりの はばは カスタムの 前と 同じ：{a0["brandW"]:.1f} → {a["brandW"]:.1f}）')
+            check(a['ver'] in ('', 'カスタム買い目') and (a['ver'] == '' or a['verBelow']) and abs(a['brandW'] - a['h1W']) < 1 and abs(a['brandW'] - a0['brandW']) < 1,
+                  f'{vw}px：ロゴの かたまりの はばは カスタムの 前と 同じ（{a0["brandW"]:.1f} → {a["brandW"]:.1f}・第4.293版から 上の 帯に「カスタム買い目」は 出さない：「{a["ver"]}」）')
             check(a['low'] and a['sw'][0] <= a['sw'][1] and inside(a['pv']) and inside(a['pwn']) and '1,430P' in a['txt'],
                   f'{vw}px：ポイントの 札の 中に「！」と「1,430P」が 切れずに 入る（{a["txt"]}・札 {a["pill"][0]:.0f}〜{a["pill"][1]:.0f}・数 {a["pv"][0]:.0f}〜{a["pv"][1]:.0f}・！ {a["pwn"]}）')
             # 1段目が「カスタム買い目」の 分 少し 高く なる ので、上下は 同じ だけ ずれる（横の 場所と ならびは カスタムの 前と 同じ）
-            dy = (a['kb'][1] - a0['kb'][1]) if a['kb'] and a0['kb'] else 0
+            dy = (a['kb'][1] - a0['kb'][1]) if a['kb'] and a0['kb'] else 0      # 第4.293版から 上の 帯に 字は 出ない → 0
             same = lambda x, y: x is not None and y is not None and abs(x[0] - y[0]) < 1.5 and all(abs((p_ - dy) - q_) < 1.5 for p_, q_ in zip(x[1:], y[1:]))
-            check(a['row2'] is not None and a['row2'] < 2 and 0 <= dy <= 14 and same(a['rs'], a0['rs']) and same(a['kb'], a0['kb']) and (vw < 375 or (a['rs'][1] < a['kb'][2] and a['rs'][0] >= a['kb'][0] - 1)),
+            check(a['row2'] is not None and a['row2'] < 2 and -2 <= dy <= 14 and same(a['rs'], a0['rs']) and same(a['kb'], a0['kb']) and (vw < 375 or (a['rs'][1] < a['kb'][2] and a['rs'][0] >= a['kb'][0] - 1)),
                   f'{vw}px：2段目（結果待ち・ミッション）は 1行・「購入を復元」と「壁紙&ボード着せ替え」の ならびは カスタムの 前と 同じ（下へ {dy:.1f}px だけ・375px 以上は 右に ならぶ）（{a["rs"]}・{a["kb"]}／前 {a0["rs"]}・{a0["kb"]}）')
             check(not errs, f'{vw}px：画面の エラー なし（{errs[:2]}）')
             ctx.close()

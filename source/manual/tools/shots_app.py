@@ -224,7 +224,7 @@ try:
         shot(pg, 'tabbar', '.tabbar')
         hide(pg, True)
         # ---- 判定タブ：入力欄・判定（A層） ----
-        shot(pg, 'judge_info', '.input-col > .card:nth-child(1)', ['#slotJudge', '#ocrRow', '#fVenue', '#fDate', '#fR', '#fDist', '#fN', '#fSurf', '#fBaba'])
+        shot(pg, 'judge_info', '.input-col > .card:nth-child(1)', ['#slotJudge', '#ocrRow', '#zoneGo', '#fVenue', '#fDate', '#fR', '#fDist', '#fN', '#fSurf', '#fBaba'])      # 第4.293版：#zoneGo（買い目をカスタム）
         shot(pg, 'judge_odds', '.input-col > .card:nth-child(2)', ['.oheads', '#oddsGrid', '#addRow'])
         shot(pg, 'judge_tri', '.input-col > .card:nth-child(3)', ['#fS1', '#fS1c', '#fS5', '#fS10', '#clearBtn', '#sampleBtn'])
         shot(pg, 'result_a', '#result', ['.vhead .lbadge', '.vhead .vkubun', '.vhead .vratio', '.vhead .chips', '.hpnote', 'ol.zones > li:nth-child(1) .zflow', 'ol.zones > li:nth-child(1) .znums', 'ol.zones > li:nth-child(1) .zref',

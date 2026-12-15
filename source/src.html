@@ -51,6 +51,7 @@ header.top{position:sticky;top:var(--sat,0px);z-index:20;background:var(--night)
 .brand h1{font-family:var(--font-display);font-weight:400;font-size:22px;margin:0;letter-spacing:.04em;line-height:1.2}
 .brand h1 em{font-style:normal;color:var(--lamp);font-family:var(--font-mark)}
 .brand .ver{font-size:12px;opacity:.75;letter-spacing:.06em}
+#zoneGoRow{margin-top:8px}#zoneGo svg{width:18px;height:18px}#zoneCard h2 .zcdone{margin-left:10px;font-size:12px;font-weight:700;letter-spacing:.02em;vertical-align:2px}
 .dbpill{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid rgba(243,240,230,.3);white-space:nowrap}
 .dbpill.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#5FD39A;margin-right:6px;vertical-align:1px}
 .tabs-top{display:none;gap:4px}
@@ -681,6 +682,7 @@ html.mson{overflow:hidden}
           <input type="file" id="ocrFile" accept="image/*" multiple hidden>
           <span class="small muted" id="ocrHint">単勝・複勝と3連単人気順のスクショを1〜3枚</span>
         </div>
+        <div class="row zgo" id="zoneGoRow" hidden><button class="btn" id="zoneGo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>買い目をカスタム</button></div>
         <p class="small muted ocrnote" id="ocrNote" hidden>※ 買い目の予約は、発走時刻の1分後までだよ。締切済みのレース（発走時刻の1分後をすぎている・画面に「締切」などがある）は、買い目の予約と結果の記録はできないよ。読み込みの200Pは使うよ（「締切済みレース」として記録タブに残るよ）</p>
         <div id="ocrMsg"></div>
         <div class="fields" style="margin-top:12px">
@@ -1710,6 +1712,14 @@ function setTab(t) {
   if (typeof updateMini === 'function') updateMini();
 }
 $$('[role=tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+// 第4.293版（まさちゃん 2026/12/15 22:38「オッズ画像から読み取る、の下に、買い目をカスタム、の項目配置して！タップしたら買い目カスタムに移動するようにして！」）：
+//   App Store版だけ。押すと 設定タブの「買い目編集」（#zoneCard）へ（上の 帯の すぐ 下に 見出し。上の カードが あとから 描かれて ずれた ときは もう一度 合わせる）
+function goZoneCard() {
+  setTab('set');
+  const go = () => { const c = $('#zoneCard'); if (!c || c.hidden) return; const hd = $('header.top'), off = hd ? Math.max(0, Math.round(hd.getBoundingClientRect().bottom)) : 0; window.scrollTo({ top: Math.max(0, window.scrollY + c.getBoundingClientRect().top - off - 8), behavior: 'auto' }); };
+  requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 300); setTimeout(go, 800);
+}
+if (NATIVE_APP) { $('#zoneGoRow').hidden = false; $('#zoneGo').addEventListener('click', goZoneCard); }
 
 // ===== form =====
 const fR = $('#fR');
@@ -4357,7 +4367,8 @@ function renderSet() {
   // 第4.123版（App Store版）：テンゲルデータを 使って いる ときは 数（走・的中数）を 出さない（%だけ）
   const fxd = statsFixed(), SHOKI = '第13改訂版の初期なら';
   const cnt = (a, b) => `<b>${a}/${b}</b>（${pct(a, b)}）`;      // 第4.249版：テンゲルデータ（fxd）では 数も ％も 出さない（下で 行ごと 出さない）
-  let h = `<h2>買い目編集</h2>
+  // 第4.293版（まさちゃん 2026/12/15 22:38「赤四角に、買い目カスタム済み、に変えて！」）：保存した 買い目が 初期と ちがう（T.isCustom()）ときは 見出しの 横に「買い目カスタム済み」（前は 上の 帯の ロゴの 横に「カスタム買い目」：App Store版は 出さない）
+  let h = `<h2>買い目編集${T.isCustom() ? '<span class="chip cus zcdone">買い目カスタム済み</span>' : ''}</h2>
   <p class="hint" style="margin:0 0 10px">区分ごとに、馬単の<b>1着→2着</b>と3連単の<b>3着</b>を決められるよ。保存すると、判定と実測（${STN}）がこの買い目で計算されるよ。保存済みの購入記録は、保存したときの買い目のままだよ。</p>
   <p class="small muted" style="margin:-4px 0 10px">ゾーン（単勝の人気）：人気 1〜3・中穴 4〜6・大穴 7〜9・超大穴 10〜12・<b>超超大穴 13〜15・超超超大穴 16〜18</b>（超超大穴・超超超大穴は初期の買い目には入っていないよ。13頭以上のレースで使えるよ）</p>
   <div class="zk-tabs">${ZK.map(([key, short]) => `<button type="button" class="fchip${T.isCustom(key) || zdirty(key) ? ' cus' : ''}" data-zk="${key}" aria-pressed="${key === k}">${short}</button>`).join('')}</div>

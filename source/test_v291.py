@@ -81,7 +81,7 @@ check('<th>区分</th><th>馬単（1着→2着）</th><th>3着</th>' not in secs
       '判定の 見方：区分ごとの 推奨ゾーンの 表・旧本線 の 説明を 出さない（写真の 番号 7＋4）')
 check("('良・稍重・重・不良。<b>「重」だとA層</b>になるよ', '良・稍重・重・不良（判定に使うよ）', 1)" in AT and "('1位オッズは必ず入れる（層を決める「比」に使う）。', '1位オッズは必ず入れる（判定に使う）。', 1)" in AT,
       '入力の 項目（Web版と 同じ 中身）の 層の 決まり（重 → A層・比）を 言いかえる')
-check("'stats': {'d': '自分の収支と、実測①〜⑤'" in BM and "'glossary': {'d': '層・比・ゾーン・参考判定…'}" in BM and "APP_MARKS = {'result_a2': [('.numbers', .14), ('.vfoot', .045), ('#copyAll',), ('.rankbox', .06)]," in BM,
+check("'stats': {'d': '自分の収支と、実測①〜⑤'" in BM and "'glossary': {'d': '層・比・ゾーン・参考判定…'}" in BM and "'result_a2': [('.numbers', .14), ('.vfoot', .045), ('#copyAll',), ('.rankbox', .06)]," in BM,
       '説明書の もくじ（実測①〜⑤・用語集）・判定の 写真の 番号（旧本線 なし）')
 check('実測①〜⑦' not in MANA and '見直し基準' not in MANA and 'A層→人気、B層→中穴・人気' not in MANA, '説明書（アプリ）の ほかの 項目も ①〜⑤・見直し基準 なし・層ごとの 推奨 なし')
 
