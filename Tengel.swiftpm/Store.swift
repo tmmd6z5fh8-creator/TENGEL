@@ -8,7 +8,9 @@ import StoreKit
 @MainActor
 final class Store {
     static let shared = Store()
-    static let packIDs = ["jp.tengel.app.points500", "jp.tengel.app.points1000", "jp.tengel.app.points2000", "jp.tengel.app.points4000"]
+    /// 第4.294版：7,800P（3,200円）・33,000P（10,500円）の パックを 足した（App Store Connect に 消耗型で 作る）
+    static let packIDs = ["jp.tengel.app.points500", "jp.tengel.app.points1000", "jp.tengel.app.points2000", "jp.tengel.app.points4000",
+                          "jp.tengel.app.points7800", "jp.tengel.app.points33000"]
     static let subIDs = ["jp.tengel.app.sub2000", "jp.tengel.app.sub4400", "jp.tengel.app.sub9200"]
     /// 非消耗型（買い切り）：結果ボードカスタム。買った あとも いま 有効な もの（currentEntitlements）に 入るので、入れ直し・ほかの 端末でも もどせる
     static let unlockIDs = ["jp.tengel.app.boardcustom", "jp.tengel.app.wallpack1", "jp.tengel.app.bundle1", "jp.tengel.app.ultra1"]   // 第4.92版：壁紙パック（買い切り）・第4.114版：お得パック（壁紙パックと 結果ボードカスタムの セット）・第4.280版：ウルトラパック（4,400円）
