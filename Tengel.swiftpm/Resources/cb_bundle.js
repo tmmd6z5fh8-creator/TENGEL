@@ -1236,6 +1236,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CBNet;
 
 
 
+
+
+
+
+
 const CBApp = (() => {
   'use strict';
   const R = CBRules, SK = 'tengel.cb';
@@ -1506,14 +1511,16 @@ const CBApp = (() => {
     if (match && match.kind === 'net' && st.netp) st.netp.paid = 0;      
     
     
+    
     let mult = 0, boost = 0;
-    if (res === 'win' && cpu && match && (match.mult === 5 || match.mult === 2) && coin + cb > 0 && window.TengelCTix && window.TengelCTix.use(match.mult)) { mult = match.mult; boost = (coin + cb) * (mult - 1); }
+    const ctUsed = cpu && match && (match.mult === 5 || match.mult === 2) ? match.mult : 0;
+    if (res === 'win' && ctUsed && coin + cb > 0) { mult = ctUsed; boost = (coin + cb) * (mult - 1); }
     if (match) match.mult = 0;
     const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + cb + boost + (pot ? pot.add : 0) + msc, c0 = st.coin; addCoin(want);
     save();
     const tkGot = tk ? qtAdd(tk) : 0;      
     if (pt) ptFlush();
-    return { pt: pt, cps: st.cps, res: res, cpu: cpu, streak: st.streak, coin: coin, cb: cb, mult: mult, boost: boost, tk: tk, tkGot: tkGot, tks: tk ? qtNow().n : 0, pot: pot, coins: st.coin, full: st.coin - c0 < want, ms: ms, msc: msc, mk: mk, mst: st.ms[mk] };
+    return { pt: pt, cps: st.cps, res: res, cpu: cpu, streak: st.streak, coin: coin, cb: cb, mult: mult, boost: boost, ctUsed: ctUsed, tk: tk, tkGot: tkGot, tks: tk ? qtNow().n : 0, pot: pot, coins: st.coin, full: st.coin - c0 < want, ms: ms, msc: msc, mk: mk, mst: st.ms[mk] };
   }
   
   function ptCount(res) {
@@ -2849,7 +2856,7 @@ ${SH_CSS}${SH2_CSS}
       + `<details class="hdt"><summary>ご褒美・調査隊切符</summary><ul><li>コンピュータに勝つと<b>バトルコイン</b>（下の「バトルコイン」）</li><li>コンピュータに${TK_BONUS.map(t => `<b>${t[0]}連勝ごとに調査隊切符 ${t[1]}枚</b>`).join('・')}（${TK_BONUS.reduce((a, t) => a * t[0], 1)}連勝など、両方のときは両方。調査隊切符は${QT.max}枚まで）</li><li>${ptRule()}（アプリのポイントに入るよ。数えるのはコンピュータとの連勝だけ：友達バトル・決戦調査はポイントなし・この連勝にも数えないよ）</li><li>負けると連勝は0に戻るよ。同点はそのまま。対戦の途中でやめた・アプリを閉じたときも負けになるよ</li></ul></details>`
       + `<details class="hdt"><summary>バトルコイン</summary><ul><li><b>コンピュータに勝つと${COIN.win}枚</b>もらえるよ。連勝するとボーナス：${COIN.bonus.map(t => `<b>${t[0]}連勝ごとに ＋${t[1]}枚</b>`).join('・')}（${COIN.bonus.reduce((a, t) => a * t[0], 1)}連勝など、両方のときは両方）</li>`
       + `<li><b>毎日のログインボーナス</b>でも<b>${COIN.day}枚</b>（<b>7日目は ＋${COIN.day7}枚</b>）もらえるよ。<b>買うことはできない</b>よ</li>`
-      + '<li><b>バトルコイン増幅チケット</b>（×5・×2）：<b>コンピュータとの対戦</b>・<b>決戦調査</b>の前に使うか選べるよ。勝つと、その対戦でもらえるバトルコイン（連勝ボーナスも）が×5か×2（決戦調査は、討伐したときのバトルコインが×5か×2）。ミッションのコインはそのまま。負け・同点のときはチケットは減らないよ。<b>友達バトル・通信対戦では使えない</b>よ</li>'      
+      + '<li><b>バトルコイン増幅チケット</b>（×5・×2）：<b>コンピュータとの対戦</b>・<b>決戦調査</b>の前に使うか選べるよ。使うとチケットは1枚へって、勝つとその対戦でもらえるバトルコイン（連勝ボーナスも）が×5か×2（決戦調査は、討伐したときのバトルコインが×5か×2）。負け・同点のときは増幅なし（チケットは戻らないよ）。ミッションのコインはそのまま。<b>友達バトル・通信対戦では使えない</b>よ</li>'      
       + '<li>友達と対戦する部屋を作るとき、<b>参加コイン</b>と<b>勝者の獲得コイン</b>（参加コインの2倍まで）を決められるよ</li><li>部屋に入る人は、同じ数の参加コインを持っていないと入れないよ</li>'
       + '<li>2人とも初めに参加コインを出す。<b>勝った人は、テンゲルから獲得コインをプレゼントでもらえる</b>。同点は参加コインが戻る</li><li><b>途中でやめると、参加コインは戻らない</b>（つながりが切れたときは戻るよ）</li><li>相手が途中でやめたとき：あなたがカードを3回出した後なら獲得コインをもらえる。その前なら参加コインが戻るよ</li></ul></details>'
       + `<details class="hdt"><summary>デザインカスタム</summary><ul><li>メニューの「<b>デザインカスタム</b>」で、カードの<b>表</b>・<b>裏</b>と<b>プレイボード</b>のデザインを変えられるよ</li>`
@@ -2865,7 +2872,7 @@ ${SH_CSS}${SH2_CSS}
       + '<li>強い敵は、決まった戦で<b>手札に必ず強いカード</b>を持っているよ（その戦の始めに知らせるよ）</li>'
       + '<li>討伐したエリアにも<b>もう一度調査に行ける</b>よ。<b>討伐のバトルコインは毎月 1回目だけ</b>（2回目からはなし）</li>'
       + '<li>もらえるのは討伐のバトルコインと、<b>決戦調査ミッション</b>（決戦宝石を残して連続勝利）のバトルコイン。いつもの勝ち負け・連勝（調査隊切符のボーナス）・いつものミッションには数えないよ</li>'
-      + '<li><b>バトルコイン増幅チケット</b>：今月まだ討伐していないエリアは、「決戦調査に行く」の後に使うか選べるよ。討伐すると、<b>討伐のバトルコインが×5か×2</b>（決戦調査ミッションのコインはそのまま）。負けたとき・途中でやめたときはチケットは減らないよ（負けて「もう一度挑戦」するときも、選んだチケットのまま）</li>'      
+      + '<li><b>バトルコイン増幅チケット</b>：今月まだ討伐していないエリアは、「決戦調査に行く」の後に使うか選べるよ。使うとバトルを始めるときにチケットが1枚へって、討伐すると<b>討伐のバトルコインが×5か×2</b>（決戦調査ミッションのコインはそのまま）。負けたときは増幅なし（チケットは戻らないよ）。負けて「もう一度挑戦」するときは、また使うか選べるよ</li>'      
       + '<li>戦の途中でやめる・アプリを閉じると調査失敗。<b>毎月1日にリセット</b>（討伐したエリアも最初から）</li>'
       + `<li>${TKI}<b>調査隊切符</b>：エリアに<b>挑戦するとき 1枚</b>（1戦目のはじめ）。<b>連勝中は使わない</b>（「第○戦へ」・同点のやり直し）。負けて「もう一度挑戦」するとき・次のエリアに行くとき（例：レベル3 → レベル4）はまた 1枚。<b>${QTM()}分で1枚</b>たまって、<b>${QT.max}枚まで</b>。0枚のときは挑戦できないよ（マップの上のゲージで枚数と次の1枚までの時間がわかるよ）</li></ul></details>`
       + `<details class="hdt"><summary>ミッション</summary><ul><li>メニューの「<b>ミッション</b>」：<b>コンピュータに連続勝利</b>・<b>友達バトルで連続勝利</b>・<b>決戦調査</b>（決戦宝石を残して連続勝利）でバトルコインがもらえるよ</li>`
@@ -3752,22 +3759,28 @@ ${SH_CSS}${SH2_CSS}
     const T = window.TengelCTix; if (!T || !(T.total() > 0)) return false;
     const n5 = T.count(5), n2 = T.count(2), bt = (x, n) => `<button type="button" class="cbb ctb" data-cb="ctgo" data-x="${x}"${n > 0 ? '' : ' disabled'}><b>×${x}</b>を使う<small>残り${n}枚</small></button>`;
     modal(`<h3 class="gold">バトルコイン増幅チケット</h3><div class="ctpic"><img src="tk_coin.webp" alt="バトルコイン増幅チケット"></div>`
-      + `<p>この対戦で勝つと、もらえるバトルコイン（連勝ボーナスも）が<b>×5</b>か<b>×2</b>になるよ。<br>負け・同点のときはチケットは減らないよ</p>`
+      + `<p>この対戦で勝つと、もらえるバトルコイン（連勝ボーナスも）が<b>×5</b>か<b>×2</b>になるよ。<br>使うとチケットは1枚へるよ（負け・同点のときは増幅なし）</p>`
       + `<div class="rowb">${bt(5, n5)}${bt(2, n2)}</div><div class="col"><button type="button" class="cbb dk" data-cb="ctgo" data-x="0">使わないで対戦</button></div>`, 'cbct');
     return true;
   }
   
   
   
-  function ctAskQ(lv) {
+  
+  
+  function ctAskQ(lv, retry) {
     const T = window.TengelCTix, q = QUEST[lv - 1];
     if (!T || !(T.total() > 0) || !q || lv > qOpen() || lv <= st.q.clr || qtNow().n < 1) return false;
-    const n5 = T.count(5), n2 = T.count(2), bt = (x, n) => `<button type="button" class="cbb ctb" data-cb="ctq" data-x="${x}" data-lv="${lv}"${n > 0 ? '' : ' disabled'}><b>×${x}</b>を使う<small>残り${n}枚</small></button>`;
+    const cb = retry ? 'ctr' : 'ctq';
+    const n5 = T.count(5), n2 = T.count(2), bt = (x, n) => `<button type="button" class="cbb ctb" data-cb="${cb}" data-x="${x}" data-lv="${lv}"${n > 0 ? '' : ' disabled'}><b>×${x}</b>を使う<small>残り${n}枚</small></button>`;
     modal(`<h3 class="gold">バトルコイン増幅チケット</h3><div class="ctpic"><img src="tk_coin.webp" alt="バトルコイン増幅チケット"></div>`
-      + `<p>この調査で${esc(q.n)}を討伐すると、討伐のバトルコイン（${q.c}枚）が<b>×5</b>か<b>×2</b>になるよ。<br>負けたとき・途中でやめたときはチケットは減らないよ</p>`
-      + `<div class="rowb">${bt(5, n5)}${bt(2, n2)}</div><div class="col"><button type="button" class="cbb dk" data-cb="ctq" data-x="0" data-lv="${lv}">使わないで調査</button></div>`, 'cbct');
+      + `<p>${retry ? 'この挑戦' : 'この調査'}で${esc(q.n)}を討伐すると、討伐のバトルコイン（${q.c}枚）が<b>×5</b>か<b>×2</b>になるよ。<br>使うとチケットは1枚へるよ（負けたときは増幅なし）</p>`
+      + `<div class="rowb">${bt(5, n5)}${bt(2, n2)}</div><div class="col"><button type="button" class="cbb dk" data-cb="${cb}" data-x="0" data-lv="${lv}">使わないで${retry ? '挑戦' : '調査'}</button>`
+      + (retry ? '<button type="button" class="cbb dk" data-cb="qmapgo">マップへ</button>' : '') + '</div>', 'cbct');
     return true;
   }
+  
+  const ctUse = x => ((x === 5 || x === 2) && window.TengelCTix && window.TengelCTix.count(x) > 0 && window.TengelCTix.use(x) ? x : 0);
   function startMatch(m) {
     GEN += 1; match = m; V = null; queue = []; pumping = false; mode = { k: 'idle' }; busy = false; lock = false; ended = false; dealHold = false; fin = false; ends = []; gone = '';
     FL.clear();      
@@ -4321,7 +4334,7 @@ ${SH_CSS}${SH2_CSS}
     if (/^(effyes|effno|sixyes|sixno|kgo|kskip|mpick|mskip|revyes|revno|u5yes|u5no|x7yes|x7no|p7yes|p7no|p3yes|p3no)$/.test(a) && b.closest('.cbask') && performance.now() - askAt < (typeof CBApp._guard === 'number' ? CBApp._guard : ASK_GUARD)) return;      
     if (a === 'close') return close();
     if (a === 'cpu') { se('tap'); if (ctAsk()) return; return startMatch(CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, CBApp._opt || undefined)); }
-    if (a === 'ctgo') { se('tap', 0.6); closeMod(); const x = +b.dataset.x; const m = CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, CBApp._opt || undefined); m.mult = (x === 5 || x === 2) && window.TengelCTix && window.TengelCTix.count(x) > 0 ? x : 0; startMatch(m); if (m.mult) say(`増幅チケット ×${m.mult}！勝つとバトルコインが${m.mult}倍だよ`); return; }      
+    if (a === 'ctgo') { se('tap', 0.6); closeMod(); const x = +b.dataset.x; const m = CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, CBApp._opt || undefined); m.mult = ctUse(x); startMatch(m); if (m.mult) say(`増幅チケット ×${m.mult}を使ったよ！勝つとバトルコインが${m.mult}倍だよ`); return; }      
     if (a === 'host' || a === 'join') { se('tap'); return showRoom(a); }
     if (a === 'dz') { se('tap'); return showDz('p'); }      
     if (a === 'dzx') return showMenu();
@@ -4356,6 +4369,7 @@ ${SH_CSS}${SH2_CSS}
     if (a === 'qarea') return qArea(+b.dataset.lv);
     if (a === 'qgo') { const lv = +b.dataset.lv; if (ctAskQ(lv)) return; return qGo(lv); }      
     if (a === 'ctq') { se('tap', 0.6); closeMod(); const x = +b.dataset.x; return qGo(+b.dataset.lv, (x === 5 || x === 2) && window.TengelCTix && window.TengelCTix.count(x) > 0 ? x : 0); }      
+    if (a === 'ctr') { se('tap', 0.6); return qRetry(+b.dataset.x || 0); }      
     if (a === 'qtk') { se('tap', 0.5); return qtModal(false); }      
     if (a === 'qpx') { se('tap', 0.5); return qPopClose(); }
     if (a === 'qtap') return qTap();
@@ -4763,6 +4777,7 @@ ${SH_CSS}${SH2_CSS}
     
     
     if (r.mult) h += `<div class="cbctn" role="status" aria-label="バトルコイン増幅チケット ×${r.mult} バトルコイン ${r.boost}枚"><img src="tk_coin_s.webp" alt=""><span>増幅チケット ×${r.mult}！</span>${COINI}<b>＋${r.boost}枚</b></div>`;      
+    else if (r.ctUsed && x.res !== 'win') h += `<div class="qctl"><img src="tk_coin_s.webp" alt="">増幅チケット ×${r.ctUsed}<span>（使ったよ・${x.res === 'lose' ? '負け' : '同点'}なので増幅はなし）</span></div>`;      
     if (r.cb || r.tkGot) h += `<div class="cbsbn" role="status" aria-label="${r.streak}連勝ボーナス${r.cb ? ` バトルコイン ${r.cb}枚` : ''}${r.tkGot ? ` 調査隊切符 ${r.tkGot}枚` : ''}"><i aria-hidden="true">🔥</i><span>${r.streak}連勝ボーナス！</span>${r.cb ? `${COINI}<b>＋${r.cb}枚</b>` : ''}${r.tkGot ? `${TKI}<b>＋${r.tkGot}枚</b>` : ''}</div>`;
     
     if (r.pt) h += `<div class="cbptn" role="status" aria-label="コンピュータに${r.cps}連勝ポイント ${r.pt}P"><i aria-hidden="true">🎁</i><span>コンピュータに${r.cps}連勝！</span><b>＋${r.pt.toLocaleString('ja-JP')}P</b></div>`;
@@ -5227,10 +5242,10 @@ ${SH_CSS}${SH2_CSS}
     if (qGone()) { qs = null; return; }      
     if (!qtUse()) { qs = null; showQMap(); qtModal(true); return; }      
     const lv = qs.lv; qs.step = 'go'; se('tap'); qaStop(0.05, true);     
-    qRun = { lv: lv, won: 0, m: st.q.m, gu: [], ct: qs.ct || 0 };      
+    qRun = { lv: lv, won: 0, m: st.q.m, gu: [], ct: ctUse(qs.ct || 0) };      
     startMatch(CBNet.cpu(CBApp._rng || undefined, CBApp._think || undefined, qOpt(lv, 1)));
     bgmTrack('quest');
-    toast(`調査隊切符を1枚使ったよ\n（のこり ${qtNow().n}枚）` + (qRun.ct ? `\n増幅チケット ×${qRun.ct}：討伐でバトルコイン${qRun.ct}倍` : ''), qRun.ct ? 2.6 : 1.8, TKP);      
+    toast(`調査隊切符を1枚使ったよ\n（のこり ${qtNow().n}枚）` + (qRun.ct ? `\n増幅チケット ×${qRun.ct}を使ったよ：討伐でバトルコイン${qRun.ct}倍` : ''), qRun.ct ? 2.6 : 1.8, TKP);      
   }
   
   function qHP(left, hit) {
@@ -5261,8 +5276,9 @@ ${SH_CSS}${SH2_CSS}
       if (r.won >= q.w) { cleared = true; first = q.lv > st.q.clr; coin = first ? q.c : 0; st.q.clr = Math.max(st.q.clr, q.lv); }      
     }
     
+    
     let mult = 0, boost = 0;
-    if (cleared && coin > 0 && (r.ct === 5 || r.ct === 2) && window.TengelCTix && window.TengelCTix.use(r.ct)) { mult = r.ct; boost = coin * (mult - 1); }
+    if (cleared && coin > 0 && (r.ct === 5 || r.ct === 2)) { mult = r.ct; boost = coin * (mult - 1); }
     if (cleared) r.ct = 0;
     const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + boost + msc, c0 = st.coin; addCoin(want);
     save();
@@ -5316,22 +5332,24 @@ ${SH_CSS}${SH2_CSS}
     return `<div class="qgl">決戦宝石のこり <b>${left.length}</b>／${R.GEMS.length}<span aria-hidden="true">${R.GEMS.map(g => `<img class="${gu.indexOf(g) >= 0 ? 'u' : ''}" src="${gemPic(g)}" alt="">`).join('')}</span></div>`;
   }
   
-  const qCtLine = lose => (qRun && qRun.ct ? `<div class="qctl"><img src="tk_coin_s.webp" alt="">増幅チケット ×${qRun.ct}<span>${lose ? '（チケットは減っていないよ。もう一度挑戦でも使うよ）' : `（討伐するとバトルコインが${qRun.ct}倍）`}</span></div>` : '');
+  const qCtLine = lose => (qRun && qRun.ct ? `<div class="qctl"><img src="tk_coin_s.webp" alt="">増幅チケット ×${qRun.ct}<span>${lose ? '（使ったよ・負けたので増幅はなし）' : `（討伐するとバトルコインが${qRun.ct}倍）`}</span></div>` : '');
   
   function qNext(paid) {
     if (!qRun || qRun.dead || !match || !ended) return;
     if (!paid && qGone()) return;      
     se('tap'); closeMod();
-    if (paid) toast(`調査隊切符を1枚使ったよ\n（のこり ${qtNow().n}枚）`, 1.8, TKP);
+    if (paid) toast(`調査隊切符を1枚使ったよ\n（のこり ${qtNow().n}枚）` + (qRun.ct ? `\n増幅チケット ×${qRun.ct}を使ったよ：討伐でバトルコイン${qRun.ct}倍` : ''), qRun.ct ? 2.6 : 1.8, TKP);      
     match.setOpt(qOpt(qRun.lv, qRun.won + 1));
     match.again();
   }
   
-  function qRetry() {
+  function qRetry(ct) {
     if (!qRun || qRun.dead || !match || !ended) return;
     if (qGone()) return;      
+    if (ct === undefined && qtNow().n >= 1 && ctAskQ(qRun.lv, true)) return;      
     if (!qtUse()) { se('tap', 0.5); toast(qtWait(), 1.8, TKP); return qtPaint(); }      
     qRun.won = 0; qRun.m = st.q.m; qRun.gu = []; qHP(QUEST[qRun.lv - 1].w, false);      
+    qRun.ct = ctUse(ct || 0);      
     qNext(true);
   }
   

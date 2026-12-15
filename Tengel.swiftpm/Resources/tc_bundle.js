@@ -1538,6 +1538,7 @@ function flK(t) {
 
 
 
+
 const TCCare = (() => {
   const TAU = Math.PI * 2, W = 1052, H = 1657;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1548,7 +1549,7 @@ const TCCare = (() => {
   const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      
-  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 6, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20 };      
+  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20 };      
   const HURRY = 2.8, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
   
   
@@ -2678,7 +2679,7 @@ const TCCare = (() => {
     
     pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', 'ハートは3分に3個まで']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
     
-    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/6）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
+    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/4）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
     pet_h: { front: 1, heart: 9, ago: 999, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！お世話 5回解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
     
     pet_i: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+9.6', '夕方はゆったり寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },
@@ -3809,7 +3810,7 @@ const TCGuide = (() => {
       <p class="note">ルーレットはどちらも50%</p>
       <p class="note">チケットは3枚 ${pc(8)}・2枚 ${pc(3)}・1枚 ${pc(24, 13)}</p>
       <p class="note">チケット1枚で、<b>カギの壁紙を1つ解放</b>するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
-      <p class="note" data-n="ct">バトルコイン増幅チケットは<b>×2か×5</b>（50%ずつ）。TENGERカードバトルの<b>コンピュータとの対戦・決戦調査の前</b>に使うと、勝ったとき（決戦調査は討伐したとき）のバトルコインが×2・×5になるよ（負けたときはチケットは減らないよ。友達バトル・通信対戦では使えないよ）</p>
+      <p class="note" data-n="ct">バトルコイン増幅チケットは<b>×2か×5</b>（50%ずつ）。TENGERカードバトルの<b>コンピュータとの対戦・決戦調査の前</b>に使うと、勝ったとき（決戦調査は討伐したとき）のバトルコインが×2・×5になるよ（使うとチケットは1枚へって、負けたときは増幅なし。友達バトル・通信対戦では使えないよ）</p>
       <p class="note">ポイント特化ゾーン・激馬熱馬は下の項目を見てね</p>`],
     ['虹', '#7a5ad8', 'ポイント特化ゾーン', `<p>・PUSHを押したとき<b>${pc(ZONE.d)}</b>（1/${ZONE.d}）で突入！（高確ゾーン・幻の馬・神様馬の間は<b>${pc(ZONE.d0)}</b>・1/${ZONE.d0}）</p>
       <p>・スタートは<b>${cm(ZV(0))}P</b></p>
@@ -3825,8 +3826,9 @@ const TCGuide = (() => {
       <p>・<b>お世話チャレンジ</b>で当たると、馬バレがプチュン！→「激馬熱馬」→<b>「保留結果を見る」</b>で天国へ</p>
       <p class="note">途中でアプリを閉じても、次に開いたときに受け取れるよ</p>`],
     
+    
     ['撫', '#e86a92', '撫でる → 仲良しハート', `<p>・3回なでると<b>ハートが出る</b>（1回で<b>ハート＋3</b>）</p><p>・ハートが出るのは<b>3分に1回</b>（3分に<b>3個</b>まで）</p><p>・続けて<b>5回</b>まで → 5回なでたら<b>7秒</b>お休み</p>
-      <p>・ハート<b>10個</b>で抽選（<b>${pc(6)}</b>・1/6）</p><p>　当たり → <b>ぴょん！</b>お世話トークン<b>×5</b></p><p>　ハズレ → ふぅ〜</p>
+      <p>・ハート<b>10個</b>で抽選（<b>${pc(4)}</b>・1/4）</p><p>　当たり → <b>ぴょん！</b>お世話トークン<b>×5</b></p><p>　ハズレ → ふぅ〜</p>
       <p>・抽選は<b>お世話トークンが20こ未満</b>のときだけ。<b>20こ以上</b>（最大の25個も）のときは、ハートが10個たまっても<b>抽選まち</b> → PUSHを押してトークンが<b>20個を切ったら</b>抽選がはじまるよ</p>
       <p class="note">トークンは最大25個まで。25個のときに撫でると「お世話トークンが最大だよ！」と出るよ</p>`],
     ['呼', '#5aa7c4', '呼ぶ', `<p>・「近づいてくる」「振り向く」「甘える」のどれか（${pc(3)}ずつ・1/3）</p><p>・続けて<b>5回</b>まで → 5回呼んだら<b>7秒</b>お休み</p>`],
