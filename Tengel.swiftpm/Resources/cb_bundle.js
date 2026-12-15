@@ -1400,7 +1400,8 @@ const CBApp = (() => {
     if (st.ms.live === 'qc') { st.ms.live = ''; lostQ = true; save(); }      
     
     delete st.gq;
-    { const r0 = st.rg && typeof st.rg === 'object' ? st.rg : {}; st.rg = { on: r0.on === true }; }      
+    { const r0 = st.rg && typeof st.rg === 'object' ? st.rg : {}; st.rg = { on: r0.on === true }; }
+    st.ngm = st.ngm === true;      
     
     { const p0 = st.netp && typeof st.netp === 'object' ? st.netp : null, e = p0 ? Math.floor(+p0.e) : 0;
       st.netp = p0 && typeof p0.mid === 'string' && /^[A-Za-z0-9]{12,40}$/.test(p0.mid) && NET_E.indexOf(e) >= 0 ? { mid: p0.mid, e: e, w: e * 2, g: Math.max(0, Math.min(999, Math.floor(+p0.g || 0))), paid: p0.paid ? 1 : 0, at: +p0.at || 0 } : null; }
@@ -2859,6 +2860,7 @@ ${SH_CSS}${SH2_CSS}
       + '<details class="hdt"><summary>🌐 通信対戦（ネット）</summary><ul><li>メニューの「🌐 通信対戦」で、<b>ネットでつながって</b>対戦するよ（離れていてもOK）。テンゲルのサーバーを通るよ</li>'      
       + `<li><b>参加コイン</b>は${NET_E.join('・')}枚から選ぶよ。勝った人は<b>2倍</b>もらえる。同点は戻るよ</li>`
       + '<li>「すぐ対戦」＝同じ枚数を選んだ人と対戦（相手の名前は出ないよ）。友達と遊ぶときは「番号を作る」→ 出てきた<b>番号（6桁）</b>を友達に教えて、友達は「番号で入る」で入れるよ</li>'
+      + '<li><b>決戦宝石</b>は「あり／なし」を選べるよ（ありにすると、2人とも5つの宝石を使えるよ）。「すぐ対戦」は<b>同じ枚数で、決戦宝石も同じ</b>にした人とだけ対戦するよ。番号の部屋は作った人の決まりで、入る人も同じ決まりにしてから入ってね</li>'      
       + '<li>途中でやめると負け（参加コインは戻らない）。つながりが切れて<b>60秒</b>もどらないと負け・2人とも切れたら参加コインが戻るよ。配る前に相手がいなくなったときはコインは動かないよ</li>'
       + '<li>対戦の途中でアプリが閉じたときは、次に開いたとき「対戦にもどる」か、サーバーが決めた結果で数えるよ</li>'
       + `<li>⏱ カードをセットするまでの時間は友達バトルと同じ<b>${Math.round(SET_LIMIT / 1000)}秒</b>。ミッションは「友達バトル」に数えるよ</li></ul></details>`
@@ -3444,7 +3446,19 @@ ${SH_CSS}${SH2_CSS}
   
   
   const NET_E = [5, 10, 15, 30, 50];
-  let net = null, netOk = null;
+  let net = null, netOk = null, netGq = null;
+  
+  
+  
+  
+  const netGm = () => !!(st && st.ngm);
+  const GEM_NOTE = '2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・おたがいに見える）';
+  async function netGqCheck() {
+    if (netGq === true) return true;
+    const r = await netCall({ op: 'v' });
+    if (r && r.ok && r.gq) netGq = true;
+    return netGq === true;
+  }
   function netCall(b) {
     if (typeof CBApp._netCall === 'function') return Promise.resolve(CBApp._netCall(b)).catch(() => ({ ok: false, why: 'net' }));      
     const N = window.TengelNative; if (!N || typeof N.call !== 'function' || !window.__NATIVE) return Promise.resolve({ ok: false, why: 'none' });
@@ -3470,40 +3484,45 @@ ${SH_CSS}${SH2_CSS}
   function netStop(quiet) {
     const n = net; if (!n) return;
     clearTimeout(n.tm); n.tm = 0; n.gen += 1;
-    if (!quiet && n.step === 'q') netCall({ op: 'qx', e: n.e });
+    if (!quiet && n.step === 'q') netCall({ op: 'qx', e: n.e, gm: !!n.gm });      
     if (!quiet && n.step === 'rc' && n.code) netCall({ op: 'rx', code: n.code });
   }
   function paintNet() {
     const n = net, el = scr.net; if (!n || !el) return;
     let h = `<button type="button" class="cbb dk sm cbx" data-cb="netx">${n.step === 'q' || n.step === 'rc' ? '← やめる' : '← 戻る'}</button>`;
     const sec = n.t0 ? Math.floor((Date.now() - n.t0) / 1000) : 0;
+    const gmL = on => `<p class="cbstkl cbgml">決戦宝石${on ? 'あり（2人とも5つ）' : 'なし'}</p>`;      
     if (n.step === 'q') {
-      h += '<h2 class="gold">🌐 通信対戦</h2>' + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>`
+      h += '<h2 class="gold">🌐 通信対戦</h2>' + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>` + gmL(n.gm)
         + `<div class="stt"><i class="cbspin"></i>相手をさがしているよ…（${sec}秒）</div>`
-        + `<p class="hint">同じ${n.e}枚をえらんだ人が来たら始まるよ（2分までさがすよ）。<br>友達と遊ぶときは「番号を作る」が確実だよ</p>`;
+        + `<p class="hint">同じ${n.e}枚で、決戦宝石${n.gm ? 'あり' : 'なし'}をえらんだ人が来たら始まるよ（2分までさがすよ）。<br>友達と遊ぶときは「番号を作る」が確実だよ</p>`;
     } else if (n.step === 'rc') {
       h += '<h2 class="gold">番号を作ったよ</h2><p>この番号を友達に教えてね</p>' + `<div class="num" aria-label="番号 ${n.code}">${n.code}</div>`
-        + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>`
+        + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>` + gmL(n.gm)
         + '<div class="stt"><i class="cbspin"></i>友達を待っているよ…</div>'
-        + '<p class="hint">友達は「🌐 通信対戦」→「番号で入る」でこの番号を入れるよ（離れていても遊べるよ）</p>';
+        + `<p class="hint">友達は「🌐 通信対戦」で決戦宝石を「${n.gm ? 'あり' : 'なし'}」にして、「番号で入る」でこの番号を入れるよ（離れていても遊べるよ）</p>`;
     } else if (n.step === 'rj') {
       const dg = [0, 1, 2, 3, 4, 5].map(i => `<span class="${i === n.code.length ? 'cur' : ''}">${n.code.charAt(i)}</span>`).join('');
-      h += '<h2 class="gold">番号で入る</h2><p>友達の番号（6けた）を入れてね</p>' + `<div class="num in n6" aria-label="番号 ${n.code}">${dg}</div>`
+      h += '<h2 class="gold">番号で入る</h2><p>友達の番号（6けた）を入れてね</p>' + `<div class="num in n6" aria-label="番号 ${n.code}">${dg}</div>` + gmL(netGm())
         + (n.msg ? `<p class="nmsg">${esc(n.msg)}</p>` : '')
         + '<div class="cbkeys">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map(k => (k === 'del' ? '<button type="button" data-nkey="del" aria-label="1字消す">⌫</button>'
           : k === 'go' ? `<button type="button" data-nkey="go" aria-label="入る"${n.code.length === 6 ? '' : ' disabled'}>入る</button>` : `<button type="button" data-nkey="${k}">${k}</button>`)).join('') + '</div>';
     } else if (n.step === 'go') {
       h += '<h2 class="gold">🌐 通信対戦</h2><div class="stt"><i class="cbspin"></i>サーバーにつないでいるよ…</div>';
     } else {
-      const lack = st.coin < n.e, off = netOk === false, dis = lack || off ? ' disabled' : '';
+      const lack = st.coin < n.e, off = netOk === false, dis = lack || off ? ' disabled' : '', gmOn = netGm();
       h += '<h2 class="gold">🌐 通信対戦</h2><p>ネットでつながって対戦するよ（離れていてもOK）</p>'
         + `<p class="cbcoinl">${COINI}<span>持っているバトルコイン <b>${st.coin}</b>枚</span></p>`
         + '<div class="cbstk"><div class="blk"><b>参加コイン</b><small>2人とも初めに出す数。勝った人は2倍もらえるよ（同じ枚数をえらんだ人と対戦）</small>'
-        + `<div class="chips" role="group" aria-label="参加コイン">${NET_E.map(q => `<button type="button" class="${q === n.e ? 'on' : ''}" data-cb="nete" data-n="${q}" aria-pressed="${q === n.e}"${q > st.coin ? ' disabled' : ''}>${q}</button>`).join('')}</div></div></div>`
+        + `<div class="chips" role="group" aria-label="参加コイン">${NET_E.map(q => `<button type="button" class="${q === n.e ? 'on' : ''}" data-cb="nete" data-n="${q}" aria-pressed="${q === n.e}"${q > st.coin ? ' disabled' : ''}>${q}</button>`).join('')}</div></div>`
+        
+        + `<div class="blk"><b>決戦宝石</b><small>ありにすると、${GEM_NOTE}。同じ決まりをえらんだ人と対戦するよ</small>`
+        + `<div class="cbseg" role="group" aria-label="決戦宝石"><button type="button" class="${gmOn ? '' : 'on'}" data-cb="ngon" data-v="0" aria-pressed="${!gmOn}">なし</button><button type="button" class="${gmOn ? 'on' : ''}" data-cb="ngon" data-v="1" aria-pressed="${gmOn}">あり</button></div>`
+        + (gmOn ? `<div class="gl5" aria-hidden="true">${R.GEMS.map(g => `<img src="${gemPic(g)}" alt="">`).join('')}</div>` : '') + '</div></div>'
         + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>`
         + (off ? '<p class="nmsg">いまは通信対戦を使えないよ（準備中）</p>' : lack ? `<p class="nmsg">バトルコインがあと${n.e - st.coin}枚足りないよ（コンピュータに勝つともらえるよ）</p>` : '')
         + (n.msg ? `<p class="nmsg">${esc(n.msg)}</p>` : '')
-        + `<button type="button" class="cbb" data-cb="netq"${dis}>すぐ対戦<small>同じ枚数をえらんだ人と</small></button>`
+        + `<button type="button" class="cbb" data-cb="netq"${dis}>すぐ対戦<small>同じ枚数・決戦宝石${gmOn ? 'あり' : 'なし'}の人と</small></button>`
         + `<div class="row"><button type="button" class="cbb dk" data-cb="netrc"${dis}>番号を作る<small>友達と対戦</small></button><button type="button" class="cbb dk" data-cb="netrj"${off ? ' disabled' : ''}>番号で入る<small>友達と対戦</small></button></div>`
         + `<p class="cbtlh">⏱ カードをセットするまでは${Math.round(SET_LIMIT / 1000)}秒（すぎたら自動で1枚）</p>`
         + '<p class="hint">同点は参加コインが戻るよ。途中でやめると負け（参加コインは戻らない）。<br>つながりが切れて60秒もどらないと負け・2人とも切れたら戻るよ。相手の名前は出ないよ</p>';
@@ -3511,17 +3530,25 @@ ${SH_CSS}${SH2_CSS}
     el.innerHTML = h;
   }
   
-  function netQuick() {
-    const n = net; if (!n || st.coin < n.e) return;
+  async function netQuick() {
+    const n = net; if (!n || n.step !== 'pick' || st.coin < n.e) return;
     st.ne = n.e; save();
-    n.step = 'q'; n.t0 = Date.now(); n.msg = ''; n.fails = 0; n.gen += 1; const g = n.gen; paintNet();
+    n.gm = netGm(); n.msg = ''; n.gen += 1; let g = n.gen;
+    if (n.gm) {      
+      n.step = 'go'; paintNet();
+      const okv = await netGqCheck();
+      if (net !== n || n.gen !== g) return;
+      if (!okv) { n.step = 'pick'; n.msg = 'いまは決戦宝石ありのすぐ対戦を使えないよ（準備中）。決戦宝石なしか、「番号を作る」で遊んでね'; return paintNet(); }
+      n.gen += 1; g = n.gen;
+    }
+    n.step = 'q'; n.t0 = Date.now(); n.fails = 0; paintNet();
     const tick = async () => {
       if (net !== n || n.gen !== g) return;
-      const r = await netCall({ op: 'q', e: n.e });
+      const r = await netCall({ op: 'q', e: n.e, gm: !!n.gm });
       if (net !== n || n.gen !== g) return;
       if (r && r.ok && r.mid) return netStart(r.mid, n.e, true);
       if (!r || !r.ok) { n.fails += 1; if (n.fails >= 4) { n.step = 'pick'; n.msg = netWhy(r); return paintNet(); } }
-      if (Date.now() - n.t0 > NET_Q_MS) { netCall({ op: 'qx', e: n.e }); n.step = 'pick'; n.msg = `いま同じ${n.e}枚でさがしている人がいないみたい。少したってからためしてね`; return paintNet(); }
+      if (Date.now() - n.t0 > NET_Q_MS) { netCall({ op: 'qx', e: n.e, gm: !!n.gm }); n.step = 'pick'; n.msg = `いま同じ${n.e}枚・決戦宝石${n.gm ? 'あり' : 'なし'}でさがしている人がいないみたい。少したってからためしてね`; return paintNet(); }
       paintNet(); n.tm = setTimeout(tick, NET_EVERY);
     };
     tick();
@@ -3532,8 +3559,8 @@ ${SH_CSS}${SH2_CSS}
   async function netRoom() {
     const n = net; if (!n || st.coin < n.e) return;
     st.ne = n.e; save();
-    n.step = 'go'; n.msg = ''; n.gen += 1; const g = n.gen; paintNet();
-    const r = await netCall({ op: 'rc', e: n.e });
+    n.gm = netGm(); n.step = 'go'; n.msg = ''; n.gen += 1; const g = n.gen; paintNet();
+    const r = await netCall({ op: 'rc', e: n.e, gm: !!n.gm });      
     if (net !== n || n.gen !== g) { if (r && r.ok && r.code) netCall({ op: 'rx', code: r.code }); return; }
     if (!r || !r.ok || !r.code) { n.step = 'pick'; n.msg = netWhy(r); return paintNet(); }
     n.code = r.code; n.step = 'rc'; n.t0 = Date.now(); n.fails = 0; paintNet();
@@ -3558,11 +3585,16 @@ ${SH_CSS}${SH2_CSS}
   }
   async function netJoin() {
     const n = net; if (!n) return;
-    const code = n.code; n.step = 'go'; n.gen += 1; const g = n.gen; paintNet();
-    const r = await netCall({ op: 'rj', code });
+    const code = n.code, gm = netGm(); n.step = 'go'; n.gen += 1; const g = n.gen; paintNet();
+    const r = await netCall({ op: 'rj', code, gm });      
     if (net !== n || n.gen !== g) return;
-    if (r && r.ok && r.mid && NET_E.indexOf(r.e) >= 0) return netStart(r.mid, r.e, false);      
-    n.step = 'rj'; n.msg = r && (r.why === 'none' || r.why === 'code') ? 'その番号の部屋が見つからないよ（番号を確かめてね）' : r && r.why === 'self' ? '自分の番号には入れないよ' : netWhy(r);
+    
+    const other = r && r.ok && r.mid && typeof r.gm === 'boolean' && r.gm !== gm;
+    if (other) netCall({ op: 'x', mid: r.mid });
+    if (r && r.ok && r.mid && !other && NET_E.indexOf(r.e) >= 0) return netStart(r.mid, r.e, false);      
+    const rg = r && (r.why === 'gm' ? !!r.gm : other ? r.gm : null);
+    n.step = 'rj'; n.msg = rg != null ? `この番号の部屋は決戦宝石${rg ? 'あり' : 'なし'}だよ。「← 戻る」で決戦宝石を「${rg ? 'あり' : 'なし'}」にしてから入ってね`
+      : r && (r.why === 'none' || r.why === 'code') ? 'その番号の部屋が見つからないよ（番号を確かめてね）' : r && r.why === 'self' ? '自分の番号には入れないよ' : netWhy(r);
     paintNet();
   }
   
@@ -4303,6 +4335,7 @@ ${SH_CSS}${SH2_CSS}
     if (a === 'netx') { if (net && net.step === 'rj') { net.step = 'pick'; net.code = ''; net.msg = ''; se('tap', 0.6); return paintNet(); } netStop(); net = null; se('tap', 0.6); return showMenu(); }
     if (a === 'nete') { const n = net, q = +b.dataset.n; if (!n || n.step !== 'pick' || NET_E.indexOf(q) < 0 || q > st.coin) return; n.e = q; n.msg = ''; se('tap', 0.6); return paintNet(); }
     if (a === 'netq') { se('tap'); return netQuick(); }
+    if (a === 'ngon') { const n = net; if (!n || n.step !== 'pick') return; st.ngm = b.dataset.v === '1'; save(); n.msg = ''; se('tap', 0.6); return paintNet(); }      
     if (a === 'netrc') { se('tap'); return netRoom(); }
     if (a === 'netrj') { const n = net; if (!n || n.step !== 'pick') return; se('tap'); n.step = 'rj'; n.code = ''; n.msg = ''; return paintNet(); }
     if (a === 'netagain') { leave(false); se('tap'); return showNet(); }
@@ -5318,7 +5351,7 @@ ${SH_CSS}${SH2_CSS}
       get qsnd() { return { lv: qa.lv, cur: qa.cur ? { f: qa.cur.f, keep: qa.cur.keep, on: !!qa.cur.s } : null, kept: qa.kept.map(o => o.f), have: Object.keys(qa.buf), data: QSND, bgs: QBG }; },      
       get mySets() { return mySets; }, setMySets: n => { mySets = Math.max(0, Math.floor(+n || 0)); },      
       ptFlush, ptCount,      
-      get net() { return net ? Object.assign({}, net) : null; }, netRecover: a => netRecover(a), netReset: () => { netOk = null; },      
+      get net() { return net ? Object.assign({}, net) : null; }, netRecover: a => netRecover(a), netReset: () => { netOk = null; netGq = null; },      
       netFin: f => netFin(f), netApply: (p, r) => netApply(p, r), netTold: (r, a, pre) => netTold(r, a, pre),      
       setSet, speed: k => { SPEED = k; }, manual: on => { clk.manual = !!on; }, tick, get now() { return clk.now; }, start: m => startMatch(m), menu: () => { leave(false); showMenu(); }, settle, load, save, takeGift, modOn, pkDraw, pkPool, pkGroup, pkP, randInt, get pk() { return pk; }, dz: t => showDz(t), dzApi, PACKS, godAll, pct, msKey: () => monthKey(), msRoll, ms: tab => showMs(tab), pic
     }
