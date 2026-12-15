@@ -296,6 +296,64 @@ def neck_rel(pose, look=0.0, chew=0.0):
 STEGO = (150, 82)
 
 
+# 第4.294版（まさちゃん 2026/12/16 01:12「恐竜の壁紙の恐竜の尻尾(赤丸)が変な段差がついてるから無くして！自然に仕上げて！」）：
+#   前は しっぽ（別の 絵・ゆれる）の 根もとが 体の おしりの はしの 下に ずれて ついて いて、おなかの 線と しっぽの 下の ふちの 間に 段（3くらい）・
+#   せなかの 線と しっぽの 上の ふちの 間に とがった 角が あった。
+#   → 体から しっぽへ なめらかに つながる 形に した：
+#     ・しっぽの 根もとは 体の 絵（ゆれない）：せなか（STG_TOP の ta）と おなか（STG_BOT の tb）から、つなぎめの 玉（STG_J：まん中・半径）に そって 接する 線
+#     ・ゆれる しっぽは 玉に 接する 2本の 線（上 STG_MT°・下 STG_MB°）と 先（前と 同じ 所・同じ 向き）。根もとは 玉 そのもの なので、玉の まん中で
+#       回して も（±STG_SWING°）形が かわらない＝ゆれても 段が 出ない（体がわの 線は 玉の 上 8°・下 188° で 玉に 接する：ゆれる 線の 接点より 外）
+#     ・体の 絵は 玉の 左がわ（半径 −1）まで：とげの 根もと（玉の 右）は おおわない・玉と 1 かさなる ので すき間の 線が 出ない
+#     ・明るい おなかの 帯は おしりの 下で 細く なって 玉の 下まで・しっぽの 明るい 線は 玉の 下から（先は 前と 同じ）
+STG_TOP = ((82, 28), (104, 30), (122, 42), (126, 58))          # 体の 上の ふち（せなか → おしりの はし）
+STG_BOT = ((126, 58), (110, 66), (50, 68), (28, 58))           # 体の 下の ふち（おしりの はし → おなか → 胸）
+STG_TIP = (148.6, 64.6)                                        # しっぽの 先（前と 同じ）
+STG_TIP_IN = ((142, 55.5), (139, 63))                          # 先に 入る 向き（上の ふち・下の ふち：前の しっぽの 形の まま）
+STG_J = (131.2, 57.35, 5.65)                                   # つなぎめの 玉（まん中 x・y・半径）＝しっぽが ゆれる 中心
+STG_SWING = 6.0                                                # しっぽの ゆれ（±度：前は おしりの 中 (120, 56) を 中心に ±4°＝先が 同じ くらい 動く）
+STG_MT, STG_MB = 20.0, 176.0                                   # ゆれる しっぽの 線が 玉に 接する 所（上から 右回りの 度）
+STG_AT, STG_AB = 8.0, 188.0                                    # 体がわの 線が 玉に 接する 所（ゆれても ゆれる 線の 接点より 外）
+
+
+def _cub(q, t, d=False):
+    """3次の ベジェ（q＝4点）の t の 点か 向き（d：長さ 1）"""
+    u = 1 - t
+    if not d:
+        return tuple(u ** 3 * q[0][i] + 3 * u * u * t * q[1][i] + 3 * u * t * t * q[2][i] + t ** 3 * q[3][i] for i in (0, 1))
+    v = [3 * u * u * (q[1][i] - q[0][i]) + 6 * u * t * (q[2][i] - q[1][i]) + 3 * t * t * (q[3][i] - q[2][i]) for i in (0, 1)]
+    n = math.hypot(*v)
+    return (v[0] / n, v[1] / n)
+
+
+def _ball(a, rr=None):
+    """玉の 上を 0° として 右回りに a° の 点と、右回りの 向き"""
+    r = math.radians(a); rr = STG_J[2] if rr is None else rr
+    return (STG_J[0] + rr * math.sin(r), STG_J[1] - rr * math.cos(r)), (math.cos(r), math.sin(r))
+
+
+def stego_tail_paths():
+    """しっぽの 根もと（体の 絵：ゆれない）と ゆれる しっぽの path の d"""
+    q = lambda p: f'{f(p[0])} {f(p[1])}'
+    A, dA = _cub(STG_TOP, 0.55), _cub(STG_TOP, 0.55, True)                      # せなかの 点（ここから しっぽへ）
+    B, dB = _cub(STG_BOT, 0.3), _cub(STG_BOT, 0.3, True); dB = (-dB[0], -dB[1])  # おなかの 点（右へ 向く）
+    Tt, dTt = _ball(STG_AT)
+    Tb, dTb = _ball(STG_AB); dTb = (-dTb[0], -dTb[1])
+    It, _ = _ball(STG_AT, STG_J[2] - 1); Ib, _ = _ball(STG_AB, STG_J[2] - 1)
+    ca, cb = math.dist(A, Tt) * 0.36, math.dist(B, Tb) * 0.36
+    root = (f"M{q(A)} C{q((A[0] + dA[0] * ca, A[1] + dA[1] * ca))} {q((Tt[0] - dTt[0] * ca, Tt[1] - dTt[1] * ca))} {q(Tt)} "
+            f"L{q(It)} A{f(STG_J[2] - 1)} {f(STG_J[2] - 1)} 0 1 0 {q(Ib)} L{q(Tb)} "
+            f"C{q((Tb[0] - dTb[0] * cb, Tb[1] - dTb[1] * cb))} {q((B[0] + dB[0] * cb, B[1] + dB[1] * cb))} {q(B)} L100 48 Z")
+    M1, d1 = _ball(STG_MT)
+    M2, d2 = _ball(STG_MB); d2 = (-d2[0], -d2[1])
+    e1 = (STG_TIP[0] - STG_TIP_IN[0][0], STG_TIP[1] - STG_TIP_IN[0][1]); n1 = math.hypot(*e1); e1 = (e1[0] / n1, e1[1] / n1)
+    e2 = (STG_TIP_IN[1][0] - STG_TIP[0], STG_TIP_IN[1][1] - STG_TIP[1]); n2 = math.hypot(*e2); e2 = (e2[0] / n2, e2[1] / n2)
+    c1, c2 = math.dist(M1, STG_TIP) * 0.42, math.dist(M2, STG_TIP) * 0.4
+    tail = (f"M{q(M1)} C{q((M1[0] + d1[0] * c1, M1[1] + d1[1] * c1))} {q((STG_TIP[0] - e1[0] * c1, STG_TIP[1] - e1[1] * c1))} {q(STG_TIP)} "
+            f"C{q((STG_TIP[0] + e2[0] * c2, STG_TIP[1] + e2[1] * c2))} {q((M2[0] + d2[0] * c2, M2[1] + d2[1] * c2))} {q(M2)} "
+            f"A{f(STG_J[2])} {f(STG_J[2])} 0 1 1 {q(M1)} Z")
+    return root, tail
+
+
 def stego_svg(part):
     """背中に 板の ある 恐竜（左向き・立って 草を 食べる）：body（体・足・板）・tail（しっぽの とげ）・head（頭）"""
     c, cd, cl, pl, pd = '#6E9A8E', '#4E7A6E', '#A8CCC0', '#E0884A', '#B8642E'
@@ -311,7 +369,8 @@ def stego_svg(part):
             yb = 46 - 10 * math.sin(math.pi * (k + 0.5) / 9)
             o += f"<path d='M{f(x - 5)} {f(yb + 4)} L{f(x)} {f(yb - hh)} L{f(x + 5)} {f(yb + 4)} Z' fill='{pl if k % 2 else pd}'/>"
         o += f"<path d='M28 58 C30 36 60 26 82 28 C104 30 122 42 126 58 C110 66 50 68 28 58 Z' fill='{c}'/>"
-        o += f"<path d='M34 60 Q76 72 120 60 Q76 66 34 60 Z' fill='{cl}' opacity='.8'/>"
+        o += f"<path d='{stego_tail_paths()[0]}' fill='{c}'/>"                                  # 第4.294版：しっぽの 根もと（せなか・おなか → つなぎめの 玉）
+        o += f"<path d='M34 60 Q76 72 112 63.2 Q121 62.6 130.6 61.6 Q121 61.4 112 61.6 Q76 66 34 60 Z' fill='{cl}' opacity='.8'/>"      # 第4.294版：おしりの 下で 細く して 玉の 下まで
         for x0 in (44, 90):                                              # 手前の 足
             o += f"<rect x='{x0 - 5.6}' y='56' width='11.2' height='23' rx='3.4' fill='{c}'/><path d='M{x0 - 4} 77 h8' stroke='{mix(c, '#F0E6C8', .5)}' stroke-width='1.6' stroke-linecap='round'/>"
         R = rnd(5)
@@ -327,8 +386,8 @@ def stego_svg(part):
                     f"Q{f(x + ux * ln * .5 + px_ * wd * .55)} {f(y + uy * ln * .5 + py_ * wd * .55)} {f(x + px_ * wd - ux * 1.2)} {f(y + py_ * wd - uy * 1.2)} Z' fill='{col}'/>")
         for sp in ((132.6, 54.4, -110, 10.0, 2.8, '#D6CCAA'), (139.6, 58.0, -86, 9.6, 2.6, '#D6CCAA')):       # おくの 2本（しっぽの うしろ）
             o += spike(*sp)
-        o += f"<path d='M120 49 C133 51 142 55.5 148.6 64.6 C139 63 129 62.5 118 63.6 Z' fill='{c}'/>"       # しっぽ（絵の 箱 150px の 中に 入る）
-        o += f"<path d='M122 61 C131 60.4 139 61 146.6 63.6' fill='none' stroke='{cl}' stroke-width='1.5' stroke-linecap='round' opacity='.7'/>"
+        o += f"<path d='{stego_tail_paths()[1]}' fill='{c}'/>"       # しっぽ（絵の 箱 150px の 中に 入る。第4.294版：根もとは つなぎめの 玉）
+        o += f"<path d='M131.9 61.5 C139 61.4 142 61.9 146.6 63.6' fill='none' stroke='{cl}' stroke-width='1.5' stroke-linecap='round' opacity='.7'/>"      # 第4.294版：玉の 下から
         for sp in ((136.4, 56.0, -68, 11.4, 3.1, '#F0E6C8'), (142.8, 60.0, -56, 9.8, 2.8, '#F0E6C8')):        # 手前の 2本（根もとは しっぽの 中）
             o += spike(*sp)
     elif part == 'head':
@@ -765,7 +824,8 @@ def banner(B):
         nm = f'dnN{j}' if j < NECK_N else 'dnNh'
         css += kf(nm, [(100 * t / BRO_S, f'transform:rotate({f(v_[j], 2)}deg)') for t, v_ in seq])
     css += (f'.dnw .dnSt>img{{position:absolute;left:0;top:0;width:{sw_}px;height:{sh_}px}}'
-            '.dnw .dnS.tail{transform-origin:120px 56px;animation:dnTail 3.6s ease-in-out infinite}'
+            f'.dnw .dnS.tail{{transform-origin:{f(STG_J[0])}px {f(STG_J[1])}px;animation:dnSTail 3.6s ease-in-out infinite}}'      # 第4.294版：つなぎめの 玉の まん中で ゆれる
+            + kf('dnSTail', [(0, f'transform:rotate({f(-STG_SWING)}deg)'), (50, f'transform:rotate({f(STG_SWING)}deg)'), (100, f'transform:rotate({f(-STG_SWING)}deg)')]) +
             '.dnw .dnS.head{transform-origin:36px 54px;animation:dnSHead 2.8s ease-in-out infinite}'
             '.dnw .dnSt.t1 .dnS.head{animation-delay:-1.3s}'
             + kf('dnSHead', [(0, 'transform:rotate(0deg)'), (50, 'transform:rotate(-6deg)'), (100, 'transform:rotate(0deg)')]))

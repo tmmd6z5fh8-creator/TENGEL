@@ -17,6 +17,10 @@
     'jp.tengel.app.points1000': { kind: 'pack', points: 800, bonus: 0, name: '800ポイント', yen: 350 },
     'jp.tengel.app.points2000': { kind: 'pack', points: 1600, bonus: 0, name: '1,600ポイント', yen: 700 },
     'jp.tengel.app.points4000': { kind: 'pack', points: 3200, bonus: 0, name: '3,200ポイント', yen: 1400 },
+    // 第4.294版（まさちゃん 2026/12/16 00:47「ポイントを買うで3200円で7800P 10500円　33000P を追加して！」）：パックを 2つ 足した（消耗型・期限なし）。
+    //   製品ID は ポイントの 数（App Store Connect に まさちゃんが 作る。作る 前は ストアから 届かない ので、一覧に 出さない：points_ui.js の shopPacks）
+    'jp.tengel.app.points7800': { kind: 'pack', points: 7800, bonus: 0, name: '7,800ポイント', yen: 3200 },
+    'jp.tengel.app.points33000': { kind: 'pack', points: 33000, bonus: 0, name: '33,000ポイント', yen: 10500 },
     'jp.tengel.app.sub2000': { kind: 'sub', points: 3800, bonus: 0, name: '月3,800Pプラン', yen: 1250 },
     'jp.tengel.app.sub4400': { kind: 'sub', points: 7600, bonus: 0, name: '月7,600Pプラン', yen: 1950 },
     'jp.tengel.app.sub9200': { kind: 'sub', points: 12500, bonus: 0, name: '月12,500Pプラン', yen: 3200 },
@@ -48,7 +52,7 @@
     var at = tx.date && tms(tx.date) ? new Date(tms(tx.date)).toISOString() : iso(now);
     return mk(id, 'purchase', 'paid_pack', ULTRA.points, at, { product: ULTRA.product, tx: String(tx.id), otx: String(tx.originalId || ''), what: 'ultra-bonus' });
   }
-  var PACKS = ['jp.tengel.app.points500', 'jp.tengel.app.points1000', 'jp.tengel.app.points2000', 'jp.tengel.app.points4000'];
+  var PACKS = ['jp.tengel.app.points500', 'jp.tengel.app.points1000', 'jp.tengel.app.points2000', 'jp.tengel.app.points4000', 'jp.tengel.app.points7800', 'jp.tengel.app.points33000'];      // 第4.294版：7,800P・33,000P を 足した（6つ）
   var SUBS = ['jp.tengel.app.sub2000', 'jp.tengel.app.sub4400', 'jp.tengel.app.sub9200'];
   // 第4.212版（まさちゃん 2026/11/23 10:12「①レースの一回の読み込みを400Pに変更 ②初回プレゼントを5000Pにする … ⑤おもちゃを購入を追加 パチンコとテンゲルカードバトルとポイント解放型にして、3000Pで解放にする！
   //   ⑥マザーボードも1個解放に23000Pにして！ ⑦単勝5連勝も、1レースごとに400P消費するようにして！」・答え「1つずつ 3,000P」）：

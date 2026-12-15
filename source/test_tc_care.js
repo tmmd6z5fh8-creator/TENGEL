@@ -688,7 +688,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
     //   インターバルを5分から3分に変更して！ あと、今までは撫でた回数でハートが溜まっていたけど、1回ハートが出たらその1回でハートが3個貯まる仕組みにして！」）
     console.log('仲良しハート（第4.264版：1回で ＋3・3分に 1回・抽選 1/6）');
     const R = TCCare.RULE, SRC = fs.readFileSync(path.join(__dirname, 'tc', 'tc_care.js'), 'utf8');
-    check(R.win === 1 / 6 && R.heartGive === 3 && R.heartEvery === 180 && R.max === 10 && !('perMin' in R) && !SRC.includes('1分に5個まで'), 'きまり：抽選 1/6（前は 1/22）・ハートは 1回で 3こ・3分に 1回（前の「1分に 5こ」は ない）');
+    check(R.win === 1 / 4 && R.heartGive === 3 && R.heartEvery === 180 && R.max === 10 && !('perMin' in R) && !SRC.includes('1分に5個まで'), 'きまり：抽選 1/4（第4.292版：まさちゃん 12/15 20:27「確率1/4にして！」・前は 1/6・その前は 1/22）・ハートは 1回で 3こ・3分に 1回（前の「1分に 5こ」は ない）');
     const calm = () => { until(() => S.phase === 'idle' && !S.busy && !S.mode, 30); run(0.8); clearPush(); until(() => T >= S.coolUntil + 0.2, 10); S.petN = 0; };
     const notes = () => S.fx.filter(f => f.k === 'note').map(f => f.txt);
     calm(); S.stock = S.stockShow = 9; S.heart = S.heartShow = 0; S.heartAt = 0; S.fx = S.fx.filter(f => f.k !== 'note'); let i0 = EV.length;

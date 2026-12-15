@@ -13,17 +13,26 @@ const LEGACY = { points500: ['pack', 500, 0], points1000: ['pack', 1000, 0], poi
 for (const k in LEGACY) P.PRODUCTS['test.' + k] = { kind: LEGACY[k][0], points: LEGACY[k][1], bonus: LEGACY[k][2], name: 'ためし ' + k, yen: 0 };
 {
   const v = id => P.PRODUCTS[id], ids = P.PACKS.concat(P.SUBS);
-  check(P.PACKS.map(id => [id, v(id).kind, v(id).points, v(id).yen, v(id).name].join(':')).join() === 'jp.tengel.app.points500:pack:400:180:400ポイント,jp.tengel.app.points1000:pack:800:350:800ポイント,jp.tengel.app.points2000:pack:1600:700:1,600ポイント,jp.tengel.app.points4000:pack:3200:1400:3,200ポイント',
-    '商品の 表（第4.230版）：パック 180円 400P・350円 800P・700円 1,600P・1,400円 3,200P（App Store で選べる 値段・製品ID は 前のまま）');
+  check(P.PACKS.map(id => [id, v(id).kind, v(id).points, v(id).yen, v(id).name].join(':')).join() === 'jp.tengel.app.points500:pack:400:180:400ポイント,jp.tengel.app.points1000:pack:800:350:800ポイント,jp.tengel.app.points2000:pack:1600:700:1,600ポイント,jp.tengel.app.points4000:pack:3200:1400:3,200ポイント,jp.tengel.app.points7800:pack:7800:3200:7,800ポイント,jp.tengel.app.points33000:pack:33000:10500:33,000ポイント',
+    '商品の 表（第4.230版・第4.294版）：パック 180円 400P・350円 800P・700円 1,600P・1,400円 3,200P・3,200円 7,800P・10,500円 33,000P（App Store で選べる 値段・前の 製品ID は 前のまま）');
   check(P.SUBS.map(id => [id, v(id).kind, v(id).points, v(id).bonus, v(id).yen, v(id).name].join(':')).join() === 'jp.tengel.app.sub2000:sub:3800:0:1250:月3,800Pプラン,jp.tengel.app.sub4400:sub:7600:0:1950:月7,600Pプラン,jp.tengel.app.sub9200:sub:12500:0:3200:月12,500Pプラン',
     '商品の 表（第4.230版）：サブスク 1,250円 3,800P・1,950円 7,600P・3,200円 12,500P（おまけの 内わけ なし）');
-  check(ids.every(id => v(id).yen % 10 === 0 && (v(id).yen <= 2000 || v(id).yen % 100 === 0)), '値段はApp Store で選べる 数（2,000円までは10円きざみ・その 上は 100円きざみ）');
-  check(ids.every(id => !/^test\./.test(id)) && ids.length === 7, 'ためしの 商品は 一覧（パック・サブスク）には入らない');
+  check(ids.every(id => v(id).yen <= 2000 ? v(id).yen % 10 === 0 : v(id).yen <= 15000 && v(id).yen % 100 === 0), '値段はApp Store で選べる 数（2,000円までは10円きざみ・15,000円までは 100円きざみ：10,500円も 選べる）');
+  check(ids.every(id => !/^test\./.test(id)) && ids.length === 9, 'ためしの 商品は 一覧（パック 6・サブスク 3）には入らない');
   const e0 = [P.giftEvent(D('2026-11-01'), 1000)], ep = P.txEvent(e0, tx('r1', 'jp.tengel.app.points500', '2026-11-02')); e0.push(ep);
   const es = P.txEvent(e0, tx('r2', 'jp.tengel.app.sub9200', '2026-11-03')); e0.push(es);
   const B0 = P.balance(e0, D('2026-11-03'));
   check(ep.kind === 'purchase' && ep.amount === 400 && es.kind === 'sub' && es.amount === 12500 && es.bonus === 0 && es.expires === P.addDays(D('2026-11-03'), 30) && B0.total === 13900 && B0.paid_pack === 400 && B0.paid_sub === 12500 && B0.free === 1000,
     '本物の 商品で 買う：180円の パック → ＋400P・月12,500Pプラン → ＋12,500P（30日）＝ 合計 13,900P');
+  // 第4.294版：7,800P（3,200円）・33,000P（10,500円）の パック → 買ったP（paid_pack・期限なし）。上限の あきが たりない ときの 預かりも 同じ
+  const e1 = [P.giftEvent(D('2026-11-01'), 8000)], p78 = P.txEvent(e1, tx('n1', 'jp.tengel.app.points7800', '2026-12-16')); e1.push(p78);
+  const p33 = P.txEvent(e1, tx('n2', 'jp.tengel.app.points33000', '2026-12-16')); e1.push(p33);
+  const B1 = P.balance(e1, D('2026-12-16'));
+  check(p78.kind === 'purchase' && p78.bucket === 'paid_pack' && p78.amount === 7800 && !p78.expires && p33.kind === 'purchase' && p33.amount === 33000 && B1.total === 48800 && B1.paid_pack === 40800 && B1.free === 8000,
+    '新しい パック：7,800P と 33,000P を 買う → 買ったP 40,800（期限なし）＋ もらったP 8,000 ＝ 48,800P');
+  check(P.txEvent(e1, tx('n1', 'jp.tengel.app.points7800', '2026-12-16')) === null || P.txEvent(e1, tx('n1', 'jp.tengel.app.points7800', '2026-12-16')).id === p78.id, '同じ 取引（n1）は 同じ できごと（2回 足さない：tx-番号）');
+  const sp33 = P.holdSplit(P.txEvent([], tx('n3', 'jp.tengel.app.points33000', '2026-12-16')), 20000);
+  check(sp33.event.amount === 20000 && sp33.event.held === 13000 && sp33.hold && sp33.hold.points === 13000, '33,000P が あき 20,000P のときに 届く（あとから 届いた 取引）→ 20,000P入って 13,000P 預かり');
   const sp = P.holdSplit(P.txEvent([], tx('r3', 'jp.tengel.app.sub9200', '2026-11-03')), 5000);
   check(sp.event.amount === 5000 && sp.event.held === 7500 && sp.hold && sp.hold.points === 7500 && sp.hold.product === 'jp.tengel.app.sub9200', '本物の 商品で 上限：月12,500Pプランが あき 5,000Pのときに 届く → 5,000P入って 7,500P 預かり');
 }

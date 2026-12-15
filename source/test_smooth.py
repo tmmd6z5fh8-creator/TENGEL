@@ -148,13 +148,14 @@ check(bool(re.search(r'@media \(-webkit-min-device-pixel-ratio:3\),\(min-resolut
 SAME = dict(deepsea='19f372a0f36e07a2d261351c2da92708',      # 第4.276版（前は b94d1096…）
              kirie='d874ec69837117d3dae9dd69809498ad', steam='c48013fe78ee67aaeefc4fa9feb5be9d',
             ranch='2fdfc69de72ad3fa177236943881ae62', kids='e737b853237cd0672e4199594218295b',
-            cute='8403f310e6dc99196f9e6bd390bb94e6',       # 第4.276版（前は 6cd4d037…）・第4.217版（まさちゃん 2026/11/24 17:07）：ポニーの 正面の 耳と リボン・脚の もようの さかい目・「！」の 場所（前は c8053f83…：動きは かえて いない）
+            cute='a28d78916e35b32f628f02e3f9ec6292',       # 第4.284版：結果ボードの 帯の 下の すき間（boards.py：前は 8403f310…）・第4.276版（前は 6cd4d037…）・第4.217版（まさちゃん 2026/11/24 17:07）：ポニーの 正面の 耳と リボン・脚の もようの さかい目・「！」の 場所（前は c8053f83…：動きは かえて いない）
             gold='18114a3d71fbc5e8d443e1169369a53d', fireworks='1713b599c177c8b5bc36375175789e65',      # 第4.276版（前は da4ade57…・5e12b63b…）
             lucky='71fbba803a218eafc8f76cae4ddbb95b',      # 第4.215版（まさちゃん 2026/11/24 01:22 ⑤）：招き馬の 首（首輪）の はばを 体に 合わせた（前は bcdc74a5…：動きは かえて いない）
             chalk='16fbb3a71f86ce20bb8c3674f6046db4',      # 第4.276版（前は 9116ecab…）
             carousel='a0b21b84a78b0aebef34f0c437069bea',   # 第4.253版：デカ的中〜の 見出しを 色の 箱の 中に（ボードの css：前は 08168d5b…）
             silver='f0cf1c64ce06bedd16120b570ae30018',
-            golden='08dbec335ac8caec096b5bf942856c45', tengel='5081cb95a48b45e931fa4e2e8ee62421')      # マスター帯：第4.276版（前は 125e2b01…）
+            golden='08dbec335ac8caec096b5bf942856c45',
+            tengel='5081cb95a48b45e931fa4e2e8ee62421')      # マスター帯：第4.276版（前は 125e2b01…）
 if not PK36:
     SAME['paddock'] = '5ab6556262b690c92cf39635e491cef3'
 if have:

@@ -267,6 +267,7 @@
       if (Pd.kind === 'sub') refreshSubStatus();
     } else if (r && r.state === 'cancelled') { /* やめた */ }
     else if (r && r.state === 'pending') toast('承認待ちだよ。承認されたらPが届くよ（アプリを開いたときに入るよ）', 4600);
+    else if (r && r.state === 'no_product') { toast('この商品は今はApp Storeで買えないよ。少し時間をおいてもう一度ためしてね', 4600); loadProducts(true).then(() => { paintPoints(); paintPointsOv(); }).catch(() => {}); }      // 第4.294版：ストアに ない 商品（前は「買えなかったよ：no_product」）
     else toast('買えなかったよ：' + ((r && (r.error || r.state)) || '不明'), 4200);
   }
   async function restore(btn) {
@@ -588,10 +589,14 @@
       + (own ? '' : '<div class="row"><button class="btn primary" type="button" data-pt="ulbuy">買う</button></div>')      // ポイントの パックの「buy」と 分ける // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
       + `<p class="ptnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）</p></div>`;
   }
+  // 第4.294版（7,800P・33,000P を 足した）：ストアから パックが 届いて いる ときは、届いた パック だけ 出す（App Store Connect に まだ ない パックで「買えなかった」に ならない ように）。
+  //   パックが 1つも 届いて いない（読めない・オフライン・Web の ため し）ときは 前と 同じ ぜんぶ（値段は めやす）
+  const shopPacks = () => { const got = (products || []).filter(x => x && x.kind === 'pack').map(x => x.id), has = P.PACKS.filter(id => got.includes(id)); return has.length ? has : P.PACKS.slice(); };
   // パック（買う）の 一覧
   function packsHtml() {
-    let h = ultraHtml() + `<div class="ptlist">${P.PACKS.map(id => { const Pd = P.PRODUCTS[id]; return `<div class="ptitem"><div><div class="pn">${esc(Pd.name)}</div><div class="pd">${yen(Pd.points)}P（期限なし）</div></div><div class="row"><span class="pp">${esc(price(id))}</span><button class="btn primary" type="button" data-pt="buy" data-id="${id}"${overCap(Pd.points) ? ' disabled title="上限を超えるので買えないよ"' : ''}>買う</button></div></div>`; }).join('')}</div>`;
-    if (P.PACKS.some(id => overCap(P.PRODUCTS[id].points))) h += `<p class="ptnote">⚠️ ポイントは合計${pts(P.CAP)}まで。足すと超えるパックは買えないよ（今 ${pts(total())}・あと${pts(P.room(total()))}）</p>`;
+    const list = shopPacks();
+    let h = ultraHtml() + `<div class="ptlist">${list.map(id => { const Pd = P.PRODUCTS[id]; return `<div class="ptitem"><div><div class="pn">${esc(Pd.name)}</div><div class="pd">${yen(Pd.points)}P（期限なし）</div></div><div class="row"><span class="pp">${esc(price(id))}</span><button class="btn primary" type="button" data-pt="buy" data-id="${id}"${overCap(Pd.points) ? ' disabled title="上限を超えるので買えないよ"' : ''}>買う</button></div></div>`; }).join('')}</div>`;
+    if (list.some(id => overCap(P.PRODUCTS[id].points))) h += `<p class="ptnote">⚠️ ポイントは合計${pts(P.CAP)}まで。足すと超えるパックは買えないよ（今 ${pts(total())}・あと${pts(P.room(total()))}）</p>`;
     h += prodErr ? `<p class="ptnote">⚠️ ${esc(prodErr)}。値段は税込のめやす。買うときはApp Storeの表示が正しいよ</p>` : '';
     return h;
   }

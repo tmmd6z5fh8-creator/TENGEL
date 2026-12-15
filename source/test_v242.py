@@ -269,7 +269,7 @@ check("step(R, 'ptNote'" in st and st.index("step(R, 'fabHide'") < st.index("ste
 pya = re.search(r"\nPTNPY='\n(.*?)\n'\n", rs, re.S).group(1)
 good = {'ptNote': {'api': True, 'rv': [138, 125, 255, 143], 'plan': [133, 85, 256, 134], 'kise': [263, 92, 373, 143], 'kl': [266, 125, 370, 143], 'pk': '1.041', 'hd': [0, 0, 402, 157], 'rvTxt': 'やりたいレースを予約！', 'rvDk': True, 'rvSame': True,
                    'open': True, 'z': 72, 'ff': '"Hiragino Sans", "Hiragino Kaku Gothic', 'h2': 'お世話をしてポイント大量ゲットを目指そう！', 'secs': ['トレーニングセンター', 'TENGERカードバトル', 'ポイントを購入'],
-                   'buys': 7, 'rt': 'none', 'closed': True}}
+                   'buys': 7, 'buysWant': 7, 'rt': 'none', 'closed': True}}      # 第4.294版：buysWant＝ストアから 届いた パック（なければ 6）＋ サブスク 3
 tmp = os.path.join(W, 't4', '_ptnpy.json'); os.makedirs(os.path.dirname(tmp), exist_ok=True)
 def runpy(d):
     json.dump(d, open(tmp, 'w', encoding='utf8')); return subprocess.run(['python3', '-c', pya, tmp], capture_output=True, text=True).stdout.strip()
@@ -278,8 +278,10 @@ bad1 = json.loads(json.dumps(good)); bad1['ptNote']['rv'] = [263, 120, 373, 150]
 bad2 = json.loads(json.dumps(good)); bad2['ptNote']['buys'] = 4                                       # 買う ボタンが たりない
 bad3 = json.loads(json.dumps(good)); bad3['ptNote']['rvDk'] = False; bad3['ptNote']['kise'] = [263, 150, 373, 200]      # カードの 右上：着せ替えが テロップの 下（OK）
 bad4 = json.loads(json.dumps(good)); bad4['ptNote']['rv'] = [138, 128, 255, 146]                      # 第4.244版：テロップが 名前の 札より 3px 下（前の 形）
-r2, r3, r4, r5 = runpy(bad1), runpy(bad2), runpy(bad3), runpy(bad4)
-check(r1.endswith('-> OK') and 'CHECK' in r2 and 'CHECK' in r3 and r4.endswith('-> OK') and 'CHECK' in r5,
-      f'⑤ PTNPY：よい 形 → OK・着せ替えに 重なる／買う ボタンが たりない／テロップが 名前の 札と ずれる（第4.244版）→ CHECK・カードの 右上の 形 → OK {r1[-40:]!r}')
+good9 = json.loads(json.dumps(good)); good9['ptNote']['buys'] = good9['ptNote']['buysWant'] = 9      # 第4.294版：パック 6（7,800P・33,000P）＋ サブスク 3
+bad5 = json.loads(json.dumps(good)); bad5['ptNote']['buysWant'] = 9                                   # 第4.294版：ストアに 6つ あるのに 7しか 出ない
+r2, r3, r4, r5, r6, r7 = runpy(bad1), runpy(bad2), runpy(bad3), runpy(bad4), runpy(good9), runpy(bad5)
+check(r1.endswith('-> OK') and 'CHECK' in r2 and 'CHECK' in r3 and r4.endswith('-> OK') and 'CHECK' in r5 and r6.endswith('-> OK') and 'CHECK' in r7,
+      f'⑤ PTNPY：よい 形 → OK・着せ替えに 重なる／買う ボタンが たりない／テロップが 名前の 札と ずれる（第4.244版）→ CHECK・カードの 右上の 形 → OK・第4.294版：買う 9（パック 6）→ OK・出る はずの 数と ちがう → CHECK {r1[-40:]!r}')
 print('FAILS', len(fails), fails)
 sys.exit(1 if fails else 0)

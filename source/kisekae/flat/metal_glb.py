@@ -92,6 +92,9 @@ def _gbuf(model):
     M = MODELS[model]
     m = glb.load(M['glb'])
     prims = m.flatten()
+    if model == 'horse' and os.environ.get('METAL_SHEATH') == 'smooth':    # 第4.294版：おなかの 下の 突起を なめらかに する 道具（flat/metal_fix.py）。まさちゃん 12/16 01:48「やっぱり…消さなくていいよ！」→ ふだんは 使わない（3D の まま）
+        import metal_fix
+        prims = metal_fix.apply(prims)
     lo, hi = m.bbox()
     c = (np.array(lo) + np.array(hi)) / 2
     y, p = math.radians(M['yaw']), math.radians(M['pitch'])
