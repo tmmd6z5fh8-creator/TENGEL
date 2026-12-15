@@ -1907,7 +1907,15 @@ const oldLineText = J => `第12の帯：${J.c.band12}　` + J.oldSet.map((z, i) 
 //     （その 間は 前の まま：行ったり 来たり しない）③いちばん 上・下から さらに 引っぱって いる 間（はね返り）は 数え直さない → 止まって から 見直す
 //     ④判定が 上に ある（下へ 進んで 判定を 通りすぎた）ときは「判定へ↑」⑤帯を 押したら 判定の 上の はしが 上の 帯の すぐ 下に 来る（前は 帯の 下に 少し かくれた）
 //   第4.230版：帯は 丸い ボタンの 横 1列の すぐ 上（.minibar の bottom：--fabt）。列の 下に かくれた 所も 見えて いない と 数える
-let resultVisible = false, miniIO = null, miniTop = -1, miniBot = -1, miniSettle = 0, miniHTML = '';
+//   第4.288版（まさちゃん 2026/12/15 01:27（判定の 下の 人気順位の 表の 写真・「判定へ」の 帯の 写真）「一枚目の画像の人気順のところにカーソルがくると、二枚目の判定に飛ぶテロップが出るようにして！
+//     で判定のところは、◯↓矢印が出るようにして！」）：見えて いるか を 数えるのは 判定の 中身（#jcore：層・ゾーン・番号・レース判定・ボタン）だけ。
+//     下の 人気順位の 表（.rankbox：App Store版）は 判定に 入れない → 人気順位の 表の 所では「判定へ」の 帯・判定の 所では 白い 丸の「↓」
+let resultVisible = false, miniIO = null, miniTop = -1, miniBot = -1, miniSettle = 0, miniHTML = '', miniTgt = null;
+const miniEl = () => $('#jcore') || $('#result');      // 判定の 中身（判定が ない ときは 判定の カード）
+function miniObserve() {                    // 判定を 描き直したら 見張る 先を 新しい 中身に（第4.288版）
+  if (!miniIO) return; const el = miniEl(); if (!el || el === miniTgt) return;
+  try { if (miniTgt) miniIO.unobserve(miniTgt); miniIO.observe(el); miniTgt = el; } catch { miniTgt = null; }
+}
 const miniOver = () => { const y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight; return y < -1 || y > max + 1; };      // はね返りの とちゅう（iPhone）
 function miniSeen(px, h) {
   if (!(h > 0)) { resultVisible = false; return; }                     // 判定タブが かくれて いる
@@ -1917,7 +1925,7 @@ function miniSeen(px, h) {
 function miniCheck() {                      // いまの 場所で 見直す（はね返りが 止まった あと）
   clearTimeout(miniSettle); miniSettle = 0;
   if (miniOver()) { miniSettle = setTimeout(miniCheck, 250); return; }
-  const r = $('#result').getBoundingClientRect();
+  const r = miniEl().getBoundingClientRect();
   if (r.height > 0) miniSeen(Math.max(0, Math.min(r.bottom, window.innerHeight - Math.max(0, miniBot)) - Math.max(r.top, Math.max(0, miniTop))), r.height); else resultVisible = false;
   updateMini();
 }
@@ -1932,9 +1940,10 @@ function miniWatch() {
     if (miniIO) miniIO.disconnect();
     miniIO = new IntersectionObserver(es => {
       if (miniOver()) { clearTimeout(miniSettle); miniSettle = setTimeout(miniCheck, 250); return; }
-      const e = es[es.length - 1]; miniSeen(e.isIntersecting ? e.intersectionRect.height : 0, e.boundingClientRect.height); updateMini();
+      const e = es.filter(x => x.target === miniTgt).pop(); if (!e) return;      // 第4.288版：描き直して 外れた 前の 中身の 知らせは 見ない
+      miniSeen(e.isIntersecting ? e.intersectionRect.height : 0, e.boundingClientRect.height); updateMini();
     }, { threshold: [0, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5], rootMargin: `-${top}px 0px -${bot}px 0px` });
-    miniIO.observe($('#result'));
+    miniTgt = null; miniObserve();
   } catch { miniIO = null; }
 }
 miniWatch();
@@ -1989,7 +1998,7 @@ function renderResult() {
   if (!J.ok) {
     const f = st.form; const any = f.r || f.dist || f.n || f.s1 || hasGrid();
     box.innerHTML = prevNavHTML() + `<div class="empty"><div class="big">${any ? '判定不可（データ不足）' : '姫ゲート待機中'}</div>${any ? `<p>足りない項目：<b>${esc(J.missing.join('・'))}</b></p>` : '<p>R・距離・馬場・頭数・単勝オッズ・3連単1位を入れると、ここに全STEPの判定がすぐ出るよ。<br>オッズ画像から読み取るか、「入力例を入れる」で動きを確かめてね。</p>'}</div>`;
-    return;
+    miniObserve(); return;      // 第4.288版：判定が ない ときは 判定の カードを 見張る
   }
   const c = J.c, x = J.x, S = J.S, k = c.kubun, K = S.k[k];
   const ht = T.hantei(K);
@@ -2047,8 +2056,10 @@ function renderResult() {
   h += `<div class="row" style="margin-top:4px"><button class="btn primary" type="button" id="copyAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>全文コピー</button>
     ${st.w5edit || (NATIVE_APP && Reserve()) ? '' : `<button class="btn primary" type="button" id="saveJudge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>${st.bets.has(J.id) ? '判定と結果を上書き保存' : '判定と結果を保存'}</button>`}</div>
     ${st.w5edit ? `<p class="small muted" style="margin:0">WIN5のレースは、ここでは保存しないよ。WIN5タブで5レースまとめて記録してね。</p>` : NATIVE_APP && Reserve() ? '<p class="small muted" style="margin:0">買い目は下の「買い目を追加」で予約するよ（結果は記録タブで入れるよ）。</p>' : st.form.example ? '<p class="small muted" style="margin:0">入力例は保存できないよ。本番のレースを入れてね。</p>' : '<p class="small muted" style="margin:0">' + (st.bets.has(J.id) ? '記録タブに保存済み。' : '') + '下の「結果・収支の記録」に入れた着順・購入額・回収額も一緒に保存するよ。結果がまだなら空のままでOK（結果待ちで保存）。</p>'}<div data-k="savemsg" data-id="${esc(J.id || '')}" hidden></div></div>
-    ${NATIVE_APP ? rankTableHTML(J) : `<details class="full"><summary>全STEPを表示（STEP0〜T3）</summary><pre class="out" id="outText">${esc(buildText(J))}</pre></details>`}`;
-  box.innerHTML = h;
+    ${NATIVE_APP ? '' : `<details class="full"><summary>全STEPを表示（STEP0〜T3）</summary><pre class="out" id="outText">${esc(buildText(J))}</pre></details>`}`;
+  // 第4.288版：判定の 中身（#jcore）と 人気順位の 表（App Store版）を 分ける ＝ 下の 帯・白い 丸の「↓」は 判定の 中身で 決める（上の miniEl）
+  box.innerHTML = `<div class="jcore" id="jcore">${h}</div>` + (NATIVE_APP ? rankTableHTML(J) : '');
+  miniObserve();
   $('#copyAll').addEventListener('click', ev => copyText(buildText(J), ev.currentTarget, $('#outText')));
   const sj = $('#saveJudge'); if (sj) sj.addEventListener('click', () => { const box = $('#recCard .recf'); if (box) saveRecf(box, sj); else toast('先に判定に必要な項目を入れてね'); });
   for (const el of $$('[data-k=savemsg]', box)) paintSaveMsg(el);

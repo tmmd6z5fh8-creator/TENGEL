@@ -152,7 +152,9 @@ print('■ ③ fig1（① ロイヤルポニー）')
 m1, P1, UV1, N1, I1 = load(LITE, 1)
 mF, _, _, _, _ = load(FULL, 1)
 #   第4.286版：うらの ビス（まるい 頭 4こ × 760 三角）・うらの 板と 前の わく だけの 頂点を 足した（三角 80000 → 83040：kisekae/fig/fig_back.py・test_v286）
-check(list(m1['layout']) == ['pos', 'uv', 'nrm', 'idx'] and m1['v'] == mF['v'] and m1['i'] == 249120 and N1 is not None,
+#   第4.288版：うらの 板と わくの さかいを 線で 切った 三角（1つに つき 三角が 2つ ふえる：fig_marble.py の cut_plate・fg1.json の p288.cut）
+cut1 = int(m1.get('p288', {}).get('cut', 0))
+check(list(m1['layout']) == ['pos', 'uv', 'nrm', 'idx'] and m1['v'] == mF['v'] and m1['i'] == 249120 + 6 * cut1 and N1 is not None,
       f"fg1.json：pos・uv・nrm・idx（頂点 {m1['v']}・三角 {m1['i'] // 3}：第4.264版の 80000 ＋ 第4.286版の うらの ビス 4こ × 760・頂点の 法線あり）")
 ln = np.linalg.norm(N1, axis=1); a, b, c = P1[I1[:, 0]], P1[I1[:, 1]], P1[I1[:, 2]]
 fn = np.cross(b - a, c - a); ar = np.linalg.norm(fn, axis=1); ok = ar > 1e-10; fn = fn[ok] / ar[ok, None]
@@ -166,6 +168,8 @@ pos1s = pos1[::2, ::2]; cov1s = cov1[::2, ::2]
 r0 = (mr1[..., 0] < 0.5) & cov1s
 for x_, y_, s_ in m1.get('p286', {}).values():          # 第4.286版：うらの 板・ビス・前の わくの 四角（頂点の 法線で 光らせる：test_v286）は のぞく
     kk = S1 / 2048; r0[int(y_ * kk):int(np.ceil((y_ + s_) * kk)), int(x_ * kk):int(np.ceil((x_ + s_) * kk))] = False
+if 'p288' in m1:          # 第4.288版：大理石の 台（横・上・筒の 上）も 頂点の 法線で 光らせる（fig_marble.py：test_v288 fig）→ 台の 場所は のぞく
+    r0 &= ~((pos1s[..., 0] > -0.76) & (pos1s[..., 0] < 0.79) & (pos1s[..., 1] > 0.58) & (pos1s[..., 1] < 1.97) & (pos1s[..., 2] > -0.57) & (pos1s[..., 2] < -0.09))
 HB, HW = np.array([-0.80, 0.93, 0.10]), np.array([0.82, 0.93, 0.10])
 inW = (pos1s[..., 0] > 0.5); inB = np.linalg.norm(pos1s - HB, axis=2) < 0.215
 out_ = int((r0 & ~(inW | inB)).sum())          # 島の ふちの 点（2×2 の 中に ほかの 島の 点）は 少し ある

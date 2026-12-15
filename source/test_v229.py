@@ -69,7 +69,9 @@ def lines(r, date='10月1日(木)', start='09:00'):
 
 
 # 帯の ようす：出て いるか・字・判定の 場所・上の 帯の 下・下の タブの 上
-BAR = """() => { const m = document.getElementById('minibar'), r = document.getElementById('result').getBoundingClientRect(), h = document.querySelector('header.top').getBoundingClientRect(),
+#   第4.288版：判定の 下の はし（rb）は 判定の 中身（#jcore：人気順位の 表は 入れない）の 下の はし。上の はし（rt）は 判定の カード
+BAR = """() => { const m = document.getElementById('minibar'), r0 = document.getElementById('result').getBoundingClientRect(), r1 = (document.getElementById('jcore') || document.getElementById('result')).getBoundingClientRect(),
+  r = { top: r0.top, bottom: r1.bottom }, h = document.querySelector('header.top').getBoundingClientRect(),
   t = document.querySelector('.tabbar').getBoundingClientRect(), go = m.querySelector('.go');
   return { on: !m.hidden, go: go ? go.textContent : '', rt: r.top, rb: r.bottom, hb: h.bottom, tt: t.top, y: scrollY, max: document.documentElement.scrollHeight - innerHeight }; }"""
 # 帯の hidden が かわった 回数を 数える
@@ -102,8 +104,8 @@ def room(pg, on):
 
 
 def put_result_bottom(pg, y):
-    """判定の下の はしが 画面の 上から y px に来る ように ページを 動かす"""
-    pg.evaluate("(y) => { const r = document.getElementById('result').getBoundingClientRect(); window.scrollTo(0, window.scrollY + r.bottom - y); }", y); pg.wait_for_timeout(450)
+    """判定の下の はし（第4.288版：判定の 中身 #jcore の 下の はし）が 画面の 上から y px に来る ように ページを 動かす"""
+    pg.evaluate("(y) => { const r = (document.getElementById('jcore') || document.getElementById('result')).getBoundingClientRect(); window.scrollTo(0, window.scrollY + r.bottom - y); }", y); pg.wait_for_timeout(450)
 
 
 def pull(pg, px, over=False):

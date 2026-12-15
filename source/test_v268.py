@@ -40,9 +40,9 @@ check("admin.auth().verifyIdToken(tok)" in ix and 'size > 32768' in ix and 'retu
 check('"https://tengel-battle-" + n + ".asia-northeast1.run.app"' in sw and 'body.count <= 32_000' in sw and '"Bearer " + tok' in sw and 'case "battle":' in sw and '"bt": config.battle != nil' in sw and '東京' not in sw,
       'Server.swift：行き先は srv.json の n（プロジェクトの 番号）から・ログインの しるしを つけて 送る・32KB まで・info に bt')
 check("'n': str(_g.get('GCM_SENDER_ID', ''))" in bi and "re.fullmatch(r'[0-9]{6,16}', _srv['n'])" in bi, 'build_ios.py：srv.json に n（プロジェクトの 番号：数字 だけ）')
-G = plistlib.load(open('xt/GoogleService-Info.plist', 'rb'))
+G = plistlib.load(open('xt/GoogleService-Info.plist' if os.path.isfile('xt/GoogleService-Info.plist') else 'xt/srv_restored.plist', 'rb'))      # 作業場の 作り直しの あとは パッケージから 戻した もの
 pub = [rd(f) for f in ('server/battle/core.js', 'server/battle/index.js', 'server/battle/deploy.sh', 'server/battle/package.json', 'test_battle.js', 'test_v268_srv.js', 'test_v268.py', 'cb/cb_app.js', 'cb/cb_net.js', 'ios/ci/run.sh', 'ios/ci/selftest.js')]
-leak = [k for k in ('API_KEY', 'PROJECT_ID', 'GCM_SENDER_ID', 'GOOGLE_APP_ID') if any(str(G[k]) in t for t in pub)]
+leak = [k for k in ('API_KEY', 'PROJECT_ID', 'GCM_SENDER_ID', 'GOOGLE_APP_ID') if k in G and any(str(G[k]) in t for t in pub)]      # 戻した 写しに ない 名前は 見ない
 check(not leak, f'公開の ファイル（サーバー・テスト・CI）に Firebase の キー・プロジェクトの 名前・番号は 入っていない（{leak}）')
 check('REF="${1:-}"' in dp and '^[0-9a-f]{40}$' in dp and '--allow-unauthenticated' in dp and '--max-instances 3' in dp and 'roles/datastore.user' in dp and 'ttls update ex' in dp and 'raw.githubusercontent.com/tmmd6z5fh8-creator/TENGEL/$REF/source' in dp,
       'deploy.sh：版（コミット）を決めて その ファイル だけ・東京の Cloud Run・いちばん 多くて 3台・サーバー 専用の アカウント（Firestore だけ）・古い 記録を 消す 決まり')

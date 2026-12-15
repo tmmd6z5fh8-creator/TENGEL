@@ -7,6 +7,10 @@
 //   ・知らせは 人ごとの ならび（番号 k つき）：アプリは 前に 受けとった 番号を 送って、その あとの ものを もらう（op 'p'・'s' の 返事 m：［番号, 字］）
 //   ・保存（store）：bt/{試合}＝{ j：試合の 字〈JSON〉, u0, u1, at }・bq/{枚数}＝すぐ 対戦の 待ち｛w：待って いる 人, at｝・bu/{人}＝いまの 試合｛mid, at｝・br/{部屋番号}＝部屋
 //     ｛h：作った 人, e, gm, at, mid｝。アプリ（Firestore の ルール）からは 読めない・書けない（サーバー だけ）
+//   ・第4.288版（まさちゃん 2026/12/15 08:22「テンゲルカードバトルの通信対戦、決戦宝石ありかなしか選べるようにして！ ありの場合は、ありにしている人としかマッチングしない、
+//     なしの場合のそうにしてね！」）：すぐ 対戦の 待ちを 決戦宝石 ごとに 分ける（なし＝bq/{枚数}：前と 同じ・あり＝bq/{枚数}g）。
+//     部屋に 入る（rj）も 決戦宝石を 送って きた ときは 部屋と 同じ ときだけ（ちがう ときは why 'gm'・部屋の gm：部屋は そのまま）。
+//     gm を 送らない 前の 版の アプリは 前と 同じ（すぐ 対戦は なし・部屋は 作った 人の 決まり）。op 'v'＝この 決まりが ある サーバーか（アプリが 先に 聞く）
 //   ・deps：{ store：{ get(path), tx(fn) }（tx の 中は 先に ぜんぶ 読んでから 書く：Firestore の 決まり）, now(), rng(), id(), R：CBRules, N：CBNet }
 (function (root) {
   'use strict';
@@ -30,6 +34,8 @@
     const stakeOk = e => (STAKES.indexOf(Math.floor(+e)) >= 0 ? Math.floor(+e) : 0);
     const codeOk = c => (typeof c === 'string' && /^[0-9]{6}$/.test(c) ? c : '');
     const midOk = m => (typeof m === 'string' && /^[A-Za-z0-9]{12,40}$/.test(m) ? m : '');
+    const gmOk = g => g === true;                                       // 第4.288版：決戦宝石 あり（true だけ。ない・ほかの 形は なし）
+    const qKey = (e, gm) => 'bq/' + e + (gm ? 'g' : '');               // すぐ 対戦の 待ち（なしは 前と 同じ 名前）
 
     // ---------- 試合の 形 ----------
     function newMatch(mid, e, gm, u, t) {
@@ -167,29 +173,33 @@
 
     // ---------- 窓口 ----------
     const OPS = {
-      // すぐ 対戦：{ e } → { mid, me }（相手が いた）／{ wait:true }（待つ：2秒ごとに もう一度）
+      // この サーバーの 決まり（第4.288版：アプリが すぐ 対戦の 前に 聞く。前の サーバーは op が ない ＝ why 'op'）：gq＝すぐ 対戦を 決戦宝石 ごとに 分ける
+      async v() { return { ok: true, gq: 1 }; },
+      // すぐ 対戦：{ e, gm } → { mid, me }（相手が いた）／{ wait:true }（待つ：2秒ごとに もう一度）。gm＝決戦宝石 あり（第4.288版：同じ 枚数 かつ 同じ 決戦宝石の 人 どうし）
       async q(uid, b) {
         const e = stakeOk(b.e); if (!e) return { ok: false, why: 'stake' };
+        const gm = gmOk(b.gm), qk = qKey(e, gm);
         return store.tx(async tx => {
-          const t = now(), cur = await tx.get('bu/' + uid), qd = await tx.get('bq/' + e);
+          const t = now(), cur = await tx.get('bu/' + uid), qd = await tx.get(qk);
           const cm = cur && midOk(cur.mid) ? unpack(await tx.get('bt/' + cur.mid)) : null;
-          if (cm && live(cm, t) && cm.e === e && cm.gs === 'pre') return { ok: true, mid: cm.mid, me: idx(cm, uid) };      // もう 相手が 決まって いた
+          if (cm && live(cm, t) && cm.e === e && !!cm.gm === gm && cm.gs === 'pre') return { ok: true, mid: cm.mid, me: idx(cm, uid), gm };      // もう 相手が 決まって いた
           if (qd && qd.w && qd.w !== uid && t - qd.at < QFRESH) {
-            const mid = newId(), M = newMatch(mid, e, false, [qd.w, uid], t);
-            tx.set('bt/' + mid, pack(M)); tx.set('bu/' + qd.w, bu(mid, t)); tx.set('bu/' + uid, bu(mid, t)); tx.set('bq/' + e, { w: '', at: 0 });
-            return { ok: true, mid, me: 1 };
+            const mid = newId(), M = newMatch(mid, e, gm, [qd.w, uid], t);
+            tx.set('bt/' + mid, pack(M)); tx.set('bu/' + qd.w, bu(mid, t)); tx.set('bu/' + uid, bu(mid, t)); tx.set(qk, { w: '', at: 0 });
+            return { ok: true, mid, me: 1, gm };
           }
-          tx.set('bq/' + e, { w: uid, at: t });
-          return { ok: true, wait: true };
+          tx.set(qk, { w: uid, at: t });
+          return { ok: true, wait: true, gm };
         });
       },
-      // すぐ 対戦を やめる：{ e }（その 間に 相手が 決まって いたら、その 試合も やめる：まだ 配って いない ので コインは 動かない）
+      // すぐ 対戦を やめる：{ e, gm }（その 間に 相手が 決まって いたら、その 試合も やめる：まだ 配って いない ので コインは 動かない）
       async qx(uid, b) {
         const e = stakeOk(b.e); if (!e) return { ok: false, why: 'stake' };
+        const qk = qKey(e, gmOk(b.gm));
         return store.tx(async tx => {
-          const t = now(), cur = await tx.get('bu/' + uid), qd = await tx.get('bq/' + e);
+          const t = now(), cur = await tx.get('bu/' + uid), qd = await tx.get(qk);
           const cm = cur && midOk(cur.mid) ? unpack(await tx.get('bt/' + cur.mid)) : null;
-          if (qd && qd.w === uid) tx.set('bq/' + e, { w: '', at: 0 });
+          if (qd && qd.w === uid) tx.set(qk, { w: '', at: 0 });
           if (cm && live(cm, t) && cm.gs === 'pre') { const i = idx(cm, uid); if (i >= 0) { push(cm, 1 - i, { t: 'bye' }); close(cm, 'cancel'); tx.set('bt/' + cm.mid, pack(cm)); } }
           return { ok: true };
         });
@@ -220,13 +230,14 @@
           return { ok: true, wait: true };
         });
       },
-      // 部屋に 入る：{ code } → { mid, me:1, e, gm }
+      // 部屋に 入る：{ code, gm } → { mid, me:1, e, gm }。gm（第4.288版：入る 人の 決戦宝石）を 送って きて 部屋と ちがう ときは 入らない（why 'gm'・gm＝部屋の 決まり）
       async rj(uid, b) {
         const code = codeOk(b.code); if (!code) return { ok: false, why: 'code' };
         return store.tx(async tx => {
           const t = now(), d = await tx.get('br/' + code);
           if (!d || d.mid || t - d.at > RFRESH) return { ok: false, why: 'none' };
           if (d.h === uid) return { ok: false, why: 'self' };
+          if (typeof b.gm === 'boolean' && b.gm !== !!d.gm) return { ok: false, why: 'gm', gm: !!d.gm };
           const mid = newId(), M = newMatch(mid, d.e, d.gm, [d.h, uid], t);
           tx.set('bt/' + mid, pack(M)); tx.set('br/' + code, Object.assign({}, d, { mid, at: t })); tx.set('bu/' + d.h, bu(mid, t)); tx.set('bu/' + uid, bu(mid, t));
           return { ok: true, mid, me: 1, e: d.e, gm: !!d.gm };

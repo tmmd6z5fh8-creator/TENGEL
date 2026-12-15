@@ -45,15 +45,16 @@ function patch(mid, f) { const d = store.m.get('bt/' + mid); if (!d) return fals
 async function botDo(o) {
   if (o.do === 'new') { if (bot) bot.stop(); bot = mkBot(); bot.autoAgain = !!o.autoAgain; return { ok: true }; }
   if (o.do === 'q') {      // すぐ 対戦（画面の 人が 先に 待って いる：相手が 決まる まで 0.25秒ごと）
-    for (let i = 0; i < 60; i++) { const r = await core.handle(BOT, { op: 'q', e: o.e }); if (r.mid) { bot.go(r.mid); return r; } await sleep(250); }
+    for (let i = 0; i < (o.tries || 60); i++) { const r = await core.handle(BOT, { op: 'q', e: o.e, gm: o.gm }); if (r.mid) { bot.go(r.mid); return r; } await sleep(250); }      // gm：第4.288版（決戦宝石）
+    if (o.tries) await core.handle(BOT, { op: 'qx', e: o.e, gm: o.gm });
     return { ok: false, why: 'nobody' };
   }
   if (o.do === 'rc') {      // 部屋を 作る（画面の 人が 番号で 入る）
-    const r = await core.handle(BOT, { op: 'rc', e: o.e }); if (!r.ok) return r;
+    const r = await core.handle(BOT, { op: 'rc', e: o.e, gm: o.gm }); if (!r.ok) return r;
     (async () => { for (let i = 0; i < 400; i++) { const w = await core.handle(BOT, { op: 'rw', code: r.code }); if (w.mid) { bot.go(w.mid); return; } await sleep(150); } })();
     return r;
   }
-  if (o.do === 'rj') { const r = await core.handle(BOT, { op: 'rj', code: o.code }); if (r.mid) bot.go(r.mid); return r; }
+  if (o.do === 'rj') { const r = await core.handle(BOT, Object.assign({ op: 'rj', code: o.code }, typeof o.gm === 'boolean' ? { gm: o.gm } : {})); if (r.mid) bot.go(r.mid); return r; }
   if (o.do === 'leave') { bot.m.leave(); return { ok: true }; }
   if (o.do === 'again') { bot.m.again(); return { ok: true }; }
   if (o.do === 'stop') { bot.stop(); return { ok: true }; }
@@ -61,7 +62,7 @@ async function botDo(o) {
   if (o.do === 'state') return { ok: true, bot: sum() };
   if (o.do === 'skew') { skew += +o.ms || 0; return { ok: true, skew }; }
   if (o.do === 'down') { down = !!o.v; return { ok: true }; }
-  if (o.do === 'doc') { const M = doc(o.mid || (bot && bot.mid)); return { ok: !!M, M: M && { g: M.g, gs: M.gs, done: M.done, rs: M.rs, ns: M.ns, e: M.e, w: M.w, u: M.u, turn: M.S ? R.view(M.S, 0).turn : 0 } }; }
+  if (o.do === 'doc') { const M = doc(o.mid || (bot && bot.mid)); return { ok: !!M, M: M && { g: M.g, gs: M.gs, done: M.done, rs: M.rs, ns: M.ns, e: M.e, w: M.w, u: M.u, gm: M.gm, gems: M.S ? M.S.p.map(P => P.gems.length) : null, turn: M.S ? R.view(M.S, 0).turn : 0 } }; }
   if (o.do === 'patch') return { ok: patch(o.mid || bot.mid, M => { if (o.ns) M.ns = o.ns; }) };
   return { ok: false, why: 'do' };
 }

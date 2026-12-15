@@ -793,10 +793,37 @@
     const mine = sbCon(bg, w ? W : K), other = sbCon(bg, w ? K : W);
     return mine >= 3 || mine >= other ? w : !w;
   }
+  // 第4.288版（まさちゃん 2026/12/15 08:26：時計・電池の 帯に 赤線の 写真「この赤線のところ、トレーニングセンターやテンゲルカードバトル、推し馬&作成会議、
+  //   思い出フィギュアとそのページと色合わせて！」）：画面 いっぱいに 開く 画面が 上に ある 間は、その 画面の いちばん 上の 色（時計の 字は 白／黒を 色から）。閉じたら いつもの 色
+  //   ・トレーニングセンター（#tcOv：上の 帯は 地の 色）・TENGERカードバトル（#cbOv）・思い出フィギュア（#fgOv）：中の どの ページでも 上の はしは 同じ 地。
+  //     色は 地の グラデーションの 上の はしの まん中（画面の 大きさに よらない：アプリの 形で 描いた 上の 行の まん中の 値と 同じ）
+  //   ・作戦会議・推し馬（#planHost の #tcPlan）：うしろの 判定タブの 上に うすい 茶色の 幕（rgba(30,18,6,.55)）→ 上の 帯の 色に 幕を 重ねた 色
+  //   ・どれが いちばん 上か は 上の はしの まん中の 点で 見る（重なって 開いて いる とき）。開く／閉じる（class の on・作戦会議は 中身の 出し入れ）で はかり直す
+  const SB_OV = [
+    { sel: '#cbOv', c: [17, 19, 31, 1] },
+    { sel: '#fgOv', c: [25, 16, 10, 1] },
+    { sel: '#tcOv', c: [42, 29, 18, 1] },
+    { sel: '#planHost #tcPlan', dim: [30, 18, 6, 0.55] }
+  ];
+  function sbShown(el) {
+    if (!el || !el.isConnected) return false;
+    const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && el.getClientRects().length > 0;
+  }
+  function sbOverlay() {
+    const open = SB_OV.map(o => ({ o: o, el: document.querySelector(o.sel) })).filter(x => sbShown(x.el));
+    if (!open.length) return null;
+    let hit = null; try { hit = document.elementFromPoint(Math.max(1, innerWidth / 2), 1); } catch (e) { hit = null; }
+    const top = hit ? open.find(x => x.el === hit || x.el.contains(hit)) : null;
+    return (top || open[0]).o;
+  }
+  const sbHex = c => '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
   function sbMeasure() {
     const hd = $('header.top'); if (!hd) return null;
     const c = sbColor(hd), ink = sbRgba(getComputedStyle(hd).color)[0];
-    return { color: '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(), light: sbLight(c, ink) };
+    const ov = sbOverlay();
+    if (ov) { const oc = ov.c ? ov.c : sbMix(ov.dim, c); return { color: sbHex(oc), light: sbLight(oc, null) }; }
+    return { color: sbHex(c), light: sbLight(c, ink) };
   }
   function sbSync() {
     SB.t = 0;
@@ -812,6 +839,20 @@
   try { const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', sbSoon); else if (mq.addListener) mq.addListener(sbSoon); } catch (e) { /* なし */ }
   document.addEventListener('tengel:kisekae', sbSoon);
   window.addEventListener('pageshow', sbSoon);
+  // 第4.288版：画面 いっぱいの 画面（あとから 作られる）を 見つけたら、開く／閉じる（class・style・hidden）と 作戦会議の 中身の 出し入れを 見張る
+  const sbSeen = new WeakSet();
+  let sbAttr = null;
+  function sbWatch() {
+    if (!sbAttr) { try { sbAttr = new MutationObserver(() => { sbWatch(); sbSoon(); }); } catch (e) { return; } }
+    ['#cbOv', '#fgOv', '#tcOv', '#planHost', '#tcPlan'].forEach(q => {      // #tcPlan：作戦会議は 中身を 出したまま style の display で 閉じる
+      const el = document.querySelector(q); if (!el || sbSeen.has(el)) return;
+      sbSeen.add(el);
+      try { sbAttr.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], childList: q === '#planHost' }); } catch (e) { /* なし */ }
+      sbSoon();
+    });
+  }
+  function sbBody() { try { new MutationObserver(sbWatch).observe(document.body, { childList: true }); } catch (e) { /* なし */ } sbWatch(); }
+  if (document.body) sbBody(); else document.addEventListener('DOMContentLoaded', sbBody);
 
   // ---------- 起動 ----------
   css();

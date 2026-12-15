@@ -127,7 +127,8 @@ print('■ ③ fig1（① ロイヤルポニー）の 茶色い 子の 右目')
 HEAD = np.array([-0.80, 0.93, 0.10])
 for tag, d in (('軽い 版', LITE), ('もとの 画質', FULL)):
     m1, P1, UV1, N1, I1 = load(d, 1)
-    check(m1['i'] == 249120 and N1 is not None, f"{tag}：fg1 の 形（三角 {m1['i'] // 3}：第4.286版で うらの ビス 4こ × 760 を 足した・頂点の 法線 あり）")
+    # 第4.288版：うらの 板の ふちを 線で 切った 三角（1つに つき 2つ ふえる：fg1.json の p288.cut）
+    check(m1['i'] == 249120 + 6 * int(m1.get('p288', {}).get('cut', 0)) and N1 is not None, f"{tag}：fg1 の 形（三角 {m1['i'] // 3}：第4.286版で うらの ビス 4こ × 760 を 足した・第4.288版で うらの 板の ふちを 切った・頂点の 法線 あり）")
     c1 = img(d, 'fg1_c.webp'); S = c1.shape[0]
     pos, cov = texpos(P1, UV1, I1, S)
     msk = cov & (np.linalg.norm(pos - HEAD, axis=2) < 0.24)
