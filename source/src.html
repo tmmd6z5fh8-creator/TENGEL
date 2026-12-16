@@ -3980,7 +3980,8 @@ const Cutin = () => window.TengelCutin || null;
 const ciSnap = new Map(), ciDone = new Map();
 let ciT = 0, ciBox = null;
 const ciField = el => !!(el && el.matches && el.matches('.rsvf [data-k=p1], .rsvf [data-k=p2], .rsvf [data-k=p3]'));
-function ciState(box, b) { const C = Cutin(), R = Reserve(); if (!C || !R || !b || !b.rsv) return null; const v = readRsvf(box, b); return C.status(R, b.rsv.bets || {}, v.result, +b.n || 0, rsvWN(b)); }
+// 第4.306版：「あと1頭」の カットインが ない（くじの reach に 絵が ない：第4.304版から）ときは、打つ たびに「あと1頭」を 調べない（買い目が 多い ときの 打つ 重さを へらす）
+function ciState(box, b) { const C = Cutin(), R = Reserve(); if (!C || !R || !b || !b.rsv) return null; const v = readRsvf(box, b), rz = C.LOT && C.LOT.reach; return C.status(R, b.rsv.bets || {}, v.result, +b.n || 0, rsvWN(b), { reach: !!(rz && rz.p > 0 && rz.ids && rz.ids.length) }); }
 function ciPrime(box) {
   if (!box || box.dataset.mode !== 'result') return;
   const b = st.bets.get(box.dataset.id), s = ciState(box, b); if (s) ciSnap.set(b.id, s);

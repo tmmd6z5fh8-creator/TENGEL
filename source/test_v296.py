@@ -39,7 +39,7 @@ ra = open(os.path.join('ios', 'restore_assets.py'), encoding='utf8').read(); ca 
 man = open(os.path.join('manual', 'content_app.html'), encoding='utf8').read()
 check("reach: { p: 0, ids: [] }" in cj and "hit: { p: 1 / 8, ids: ['red', 'pink', 'rose'] }" in cj and "sd: { p: 1 / 4, ids: ['phantom', 'clock'] }" in cj
       and "sgd: { p: 1 / 3, ids: ['god', 'five'] }" in cj and "gk: { p: 1 / 2, ids: ['duo'] }" in cj, 'くじ：あと1頭 なし（第4.304版：青・緑 なし）・赤・ピンク・赤薔薇 1/8・幻の馬・歯車時計 1/4（極ど）・神様馬・5体の雷馬 1/3（超神様）・幻の馬と神様馬 1/2（神様極）')
-check("var ONE = { '単勝': 1, '複勝': 1 };" in cj and 'if (ONE[t] || !empty.length) return;' in cj, '単勝・複勝は「あと1頭」（青・緑）を 見ない')
+check("var ONE = { '単勝': 1, '複勝': 1 };" in cj and 'if (ONE[t] || !empty.length || noReach) return;' in cj, '単勝・複勝は「あと1頭」（青・緑）を 見ない（第4.306版：reach：false の ときも 見ない）')
 check("html += '<script>\\n' + open('cutin.js', encoding='utf8').read() + '\\n</script>\\n'" in bp and bp.index("open('cutin.js'") > bp.index("open('fx.js'") and bp.index("open('cutin.js'") > bp.index("if TARGET == 'app':"),
       'cutin.js は App Store版 だけ（fx.js の あと）')
 check('import cutin_art as _ci' in bi and 'shutil.copy(os.path.join(_ci.ROOT, _f), os.path.join(res, _f))' in bi and 'ios/cutin_assets/\n' in gi
@@ -105,6 +105,12 @@ C._rand = (() => { const q = [0.1249, 0.0, 0.1251]; let i = 0; return () => q[i+
 // 速さ（3連単 8頭 ボックス 336点）
 const box = []; for (const a of [1,2,3,4,5,6,7,8]) for (const b of [1,2,3,4,5,6,7,8]) for (const c of [1,2,3,4,5,6,7,8]) if (a !== b && b !== c && a !== c) box.push([a, b, c]);
 const t0 = Date.now(); for (let i = 0; i < 20; i++) C.status(R, { '3連単': box, '3連複': box.map(x => x.slice().sort((p, q) => p - q)) }, { p: [[1], [2], []], cancel: [] }, 14, 14); out.ms = (Date.now() - t0) / 20;
+// 第4.306版：あと1頭を 調べない（opt.reach＝false）→ 当たりは 同じ・あと1頭は 空・速い
+const BB = { '3連単': box, '3連複': box.map(x => x.slice().sort((p, q) => p - q)), '馬単': box.map(x => x.slice(0, 2)), 'ワイド': box.map(x => x.slice(0, 2)), '枠複': [[1, 2], [3, 4]] };
+const PP = [[[], [], []], [[1], [], []], [[1], [2], []], [[1], [2], [3]]];
+out.nr = PP.map(p => { const a = C.status(R, BB, { p: p, cancel: [] }, 16, 16), b = C.status(R, BB, { p: p, cancel: [] }, 16, 16, { reach: false }); return [JSON.stringify(a.keys) === JSON.stringify(b.keys) && JSON.stringify(a.hit) === JSON.stringify(b.hit), Object.keys(b.reach).length, Object.keys(a.reach).length]; });
+const tm = o => { const t = Date.now(); for (let i = 0; i < 8; i++) PP.forEach(p => C.status(R, BB, { p: p, cancel: [] }, 16, 16, o)); return (Date.now() - t) / 8; };
+out.msR = tm(undefined); out.msN = tm({ reach: false });
 console.log(JSON.stringify(out));
 """
 o = json.loads(subprocess.run(['node', '-e', NODE], capture_output=True, text=True, cwd=W).stdout)
@@ -128,6 +134,10 @@ even = all(abs(v / sum(cnt[k]['by'].values()) - 1 / len(cnt[k]['by'])) < 0.02 fo
 check(okp and okby and even, 'くじ（20万回）：' + '・'.join(f'{k} {cnt[k]["p"]:.4f}' for k in cnt) + '（どの 絵も 同じ 割合）')
 check(o['edge'] == ['red', None] and o['reach0'] is None, f'くじの 境め：0.1249 は 出る・0.1251 は 出ない（1/8）・あと1頭は いつも 出ない（第4.304版：青・緑 なし）{o["edge"]}・{o["reach0"]}')
 check(o['ms'] < 60, f'3連単・3連複 336点ずつ でも 1回 {o["ms"]:.1f}ミリ秒')
+check(all(x[0] and x[1] == 0 for x in o['nr']) and any(x[2] > 0 for x in o['nr']) and o['msN'] * 3 < o['msR'],
+      f'第4.306版：あと1頭を 調べない（reach：false）→ 当たりは 同じ・あと1頭は 空・打つ たびの 計算 {o["msR"]:.1f} → {o["msN"]:.1f}ミリ秒（{o["nr"]}）')
+check("function ciState(box, b) { const C = Cutin(), R = Reserve(); if (!C || !R || !b || !b.rsv) return null; const v = readRsvf(box, b), rz = C.LOT && C.LOT.reach; return C.status(R, b.rsv.bets || {}, v.result, +b.n || 0, rsvWN(b), { reach: !!(rz && rz.p > 0 && rz.ids && rz.ids.length) }); }" in src,
+      '第4.306版：結果の 欄は あと1頭の カットインが ない ときは あと1頭を 調べない（src.html の ciState）')
 
 print('■ ③ 画面（App Store版）')
 FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
@@ -210,7 +220,7 @@ try:
         check(bx.count() == 1 and bx.get_attribute('data-mode') == 'result', '記録タブ：予約した レースの 結果の 欄（結果を 入れる 形）')
         typ(bx, 'p1', '6'); l1 = pg.evaluate(LAST)
         typ(bx, 'p2', '3', 220); l2 = pg.evaluate(LAST); c2 = pg.evaluate(CIN)
-        check(l1 is None and l2 == {'type': 'reach', 'kind': 'reach', 'id': None, 'on': True} and c2 is None, f'1着 6 → なし・2着 3 → あと1頭（第4.304版：青・緑は なし → カットインは 出ない）（{l1} → {l2}・{c2}）')
+        check(l1 is None and l2 is None and c2 is None, f'1着 6 → なし・2着 3 → なし（第4.306版：あと1頭の カットインは ない ので 打つ ときに 調べない）（{l1} → {l2}・{c2}）')
         pg.evaluate(RESET); typ(bx, 'p3', '9', 220); l3 = pg.evaluate(LAST); c3 = pg.evaluate(CIN); shot(pg, 'v296_2_red')
         check(l3 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True} and c3 == 'cin_red.webp', f'3着 9 を 入れた 瞬間 → 当たりの くじ（デカ的中 → 赤）（{l3}・{c3}）')
         pg.wait_for_timeout(400); mid = pg.evaluate("() => { const c = document.querySelector('.cin'), r = c.getBoundingClientRect(), i = c.querySelector('img'); return { w: r.width, h: r.height, x: r.left, y: r.top, nat: i.naturalWidth, z: +getComputedStyle(c).zIndex, act: document.activeElement && document.activeElement.dataset.k }; }")
@@ -233,7 +243,7 @@ try:
         check(u2 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True}, f'2着 5：馬単の 当たり（2頭目）→ 赤（{u2}）')
         put('ci-uma2', {'馬単': [[4, 7]]}); bx = box('ci-uma2'); pg.evaluate(RESET)
         typ(bx, 'p1', '4', 220); v1 = pg.evaluate(LAST)
-        check(v1 == {'type': 'reach', 'kind': 'reach', 'id': None, 'on': True}, f'馬単 4→7：1頭目（1着 4）→ あと1頭（第4.304版：出ない）（{v1}）')
+        check(v1 is None, f'馬単 4→7：1頭目（1着 4）→ なし（第4.306版：あと1頭は 調べない）（{v1}）')
         put('ci-tan', {'単勝': [[3]]}); bx = box('ci-tan'); pg.evaluate(RESET)
         typ(bx, 'p1', '5', 150); t0 = pg.evaluate(LAST)
         bx.locator('[data-k=p1]').fill(''); pg.wait_for_timeout(100); typ(bx, 'p1', '3', 220); t1 = pg.evaluate(LAST)
@@ -253,7 +263,7 @@ try:
         typ(bx, 'p1', '2', 200); k1 = pg.evaluate(LAST); pg.evaluate(RESET)
         typ(bx, 'p2', '8', 220); k2 = pg.evaluate(LAST); pg.evaluate(RESET)
         typ(bx, 'p3', '11', 260); k3 = pg.evaluate(LAST); kc = pg.evaluate(CIN); shot(pg, 'v296_4_duo')
-        check(k1 and k1['type'] == 'reach' and k2 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True} and k3 == {'type': 'hit', 'kind': 'gk', 'id': 'duo', 'on': True} and kc == 'cin_duo.webp',
+        check(k1 is None and k2 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True} and k3 == {'type': 'hit', 'kind': 'gk', 'id': 'duo', 'on': True} and kc == 'cin_duo.webp',
               f'馬単 2→8 と 3連単 2-8-11：1着 → 青・緑／2着 → 馬単の 当たり（デカ）→ 赤／3着 → 3連単（G・M・前の レースと 2つ）→ 神様極的中 → 幻の馬と神様馬（{k2["kind"] if k2 else None} → {k3}）')
 
         print('■ 2けたの 馬番・欄を 出る')
@@ -270,7 +280,7 @@ try:
         print('■ 出ない とき')
         put('ci-miss', {'3連単': [[6, 3, 9]]}); bx = box('ci-miss'); pg.evaluate(RESET); pg.evaluate("() => { TengelCutin._rand = () => 0.99; }")
         typ(bx, 'p1', '6'); typ(bx, 'p2', '3', 200); m1 = pg.evaluate(LAST); typ(bx, 'p3', '9', 200); m2 = pg.evaluate(LAST)
-        check(m1 == {'type': 'reach', 'kind': 'reach', 'id': None, 'on': True} and m2 == {'type': 'hit', 'kind': 'hit', 'id': None, 'on': True} and pg.evaluate(CIN) is None, f'くじが はずれ → 出ない（{m2}）')
+        check(m1 is None and m2 == {'type': 'hit', 'kind': 'hit', 'id': None, 'on': True} and pg.evaluate(CIN) is None, f'くじが はずれ → 出ない（{m2}）')
         pg.evaluate("() => { TengelCutin._rand = () => 0; TengelFx.set({ effects: false }); }")
         put('ci-off', {'単勝': [[4]]}); bx = box('ci-off'); pg.evaluate(RESET); typ(bx, 'p1', '4', 220); f1 = pg.evaluate(LAST)
         check(f1 == {'type': 'hit', 'kind': 'hit', 'id': None, 'on': False} and pg.evaluate(CIN) is None, f'設定の「的中エフェクト」オフ → 出ない（{f1}）')
@@ -318,7 +328,7 @@ try:
           return { n: ims.length, src: ims.map(i => i.getAttribute('src')), cls: ims.map(i => i.className), jit: jit.length, ups, sharpF: ims[1].style.filter, glowF: ims[0].style.filter, kids,
             boxW: parseFloat(b.style.width), IW: Math.min(innerWidth * 1.16, innerHeight * 1.43) }; }""")
         check(bz and bz['n'] == 2 and bz['src'] == ['cin_clock_bolt.webp', 'cin_clock_bolt.webp'] and bz['cls'] == ['cbzg', 'cbzs'] and 'drop-shadow' in bz['sharpF'] and bz['glowF'].startswith('blur(')
-              and bz['kids'].index('cbz') == bz['kids'].index('img') + 1,
+              and bz['kids'].index('cbz') == bz['kids'].index('img') + 2 and bz['kids'][bz['kids'].index('img') + 1] == 'cflh',
               f'第4.304版：絵の 中の 雷（cin_clock_bolt.webp）を 絵の すぐ 上に 重ねる・するどい 線（光 3重）＋ ぼかした 光（{bz and bz["kids"]}）')
         ups = bz['ups'] if bz else []
         worst_up = max([sum(1 for x in ups if a_ <= x < a_ + 1000) for a_ in ups] or [0])
@@ -361,6 +371,43 @@ try:
         ph = pg.evaluate("() => { const c = document.querySelector('.cin'); return { eye: c.querySelectorAll('.ceye').length, star: c.querySelectorAll('.cstar').length }; }")
         check(ph == {'eye': 2, 'star': 1}, f'第4.301版：幻の馬は 目が 光る（大きい 目と 光る 所・星 1つ）{ph}')
         pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+
+        print('■ 第4.306版：なめらか（画面の 合成 だけで 動く：clip-path・filter を 毎こま かえない）・炎の 準備')
+        pg.evaluate(RESET); pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cslit')", timeout=3000)
+        sm = pg.evaluate("""() => { const c = document.querySelector('.cin'), T = TengelCutin.T, A = [...c.querySelectorAll('*')].flatMap(e => e.getAnimations().map(a => [e, a]));
+          const props = new Set(); A.forEach(([e, a]) => a.effect.getKeyframes().forEach(k => Object.keys(k).forEach(x => { if (!['offset', 'computedOffset', 'easing', 'composite'].includes(x)) props.add(x); })));
+          const sa = c.querySelector('.csa'), sb = sa && sa.querySelector(':scope > .csb'), sl = sb && sb.querySelector(':scope > .cslit'), lw = c.querySelector('.clw');
+          const mt = (e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return [Math.round(m.e * 10) / 10, Math.round(m.f * 10) / 10]; };
+          const at = t => { TengelCutin.freeze(t); return { a: mt(sa), b: mt(sb), s: mt(sl), l: lw ? mt(lw) : null }; };
+          const L = c.querySelector('.crot').offsetWidth, H = c.querySelector('.crot').offsetHeight;
+          const r = { props: [...props].sort(), chain: !!(sa && sb && sl), ov: sa && getComputedStyle(sa).overflow + '/' + getComputedStyle(sb).overflow, clip: getComputedStyle(sl).clipPath, L, H,
+            t5: at(5), t40: at(40), t200: at(200), tx: at(T.exit + T.close), flh: !!c.querySelector('.cart > img.cflh'), flhF: (c.querySelector('.cflh') || { style: {} }).style.filter };
+          return r; }""")
+        print('   ', {k: sm[k] for k in ('props', 'ov', 'clip', 'L', 'H', 't5', 't40', 't200', 'tx')})
+        check(sm['chain'] and sm['ov'] == 'hidden/hidden' and sm['clip'] == 'none' and 'clipPath' not in sm['props'] and 'webkitClipPath' not in sm['props'] and 'filter' not in sm['props']
+              and set(sm['props']) <= {'opacity', 'transform'}, f'第4.306版：動くのは transform と opacity だけ（clip-path・filter は 毎こま かえない）・帯の 窓 csa ＞ csb ＞ cslit（{sm["props"]}）')
+        L_, H_ = sm['L'], sm['H']
+        ok5 = sm['t5']['a'][0] == -L_ and sm['t5']['s'][0] == L_ and sm['t5']['l'][0] > -L_
+        ok200 = sm['t200']['a'] == [0, 0] and sm['t200']['b'] == [0, 0] and sm['t200']['s'] == [0, 0] and sm['t200']['l'] == [0, 0]
+        okx = abs(sm['tx']['a'][1] - H_ / 2) < 1 and abs(sm['tx']['b'][1] + H_) < 1 and abs(sm['tx']['s'][1] - H_ / 2) < 1
+        ok40 = -L_ < sm['t40']['a'][0] < 0 and abs(sm['t40']['a'][0] + sm['t40']['s'][0]) < 0.2
+        check(ok5 and ok40 and ok200 and okx, f'第4.306版：帯の 窓（出る 前は 左に かくれる → 開く 途中は 窓と 中身が 同じ だけ 反対へ → 開き きる → 上下から 細く なって 消える）{sm["t5"]}・{sm["t40"]}・{sm["tx"]}')
+        check(sm['flh'] and 'brightness(1.7)' in sm['flhF'], f'第4.306版：開いた ときの 絵の 光は 明るい 絵を 重ねて 濃さを 下げる（{sm["flhF"]}）')
+        jt = pg.evaluate("""() => { const z = document.querySelector('.cin .cbz'); if (!z) return null; const k = z.getAnimations()[0].effect.getKeyframes(), D = TengelCutin.T.end;
+          const offs = k.map(x => x.offset); let dup = 0; for (let i = 1; i < offs.length; i++) if (offs[i] === offs[i - 1]) dup++;
+          let gap = 0; for (let i = 2; i < offs.length - 1; i++) gap = Math.max(gap, (offs[i] - offs[i - 1]) * D);
+          const amp = Math.max(...k.map(x => { const m = /translate\(([-0-9.]+)px, ?([-0-9.]+)px\)/.exec(x.transform); return m ? Math.max(Math.abs(+m[1]), Math.abs(+m[2])) : 0; }));
+          return { n: k.length, dup, gap: Math.round(gap), amp }; }""")
+        check(jt and jt['dup'] <= 1 and jt['gap'] <= 40 and jt['n'] > 30 and jt['amp'] <= 1.61, f'第4.306版：ビリビリは なめらか（とばない：同じ 時の 点 {jt and jt["dup"]}・点の 間 {jt and jt["gap"]}ミリ秒・{jt and jt["n"]}こ・1.6px まで）')
+        pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        fr0 = pg.evaluate("() => TengelCutin._fires()"); pg.evaluate("() => TengelCutin._free()"); fr1 = pg.evaluate("() => TengelCutin._fires()")
+        pg.evaluate("() => TengelCutin.warm()"); pg.wait_for_timeout(1000); fr2 = pg.evaluate("() => TengelCutin._fires()")
+        pg.evaluate("() => { TengelCutin.play('pink'); }"); pg.wait_for_function("() => document.querySelector('.cin .cfire') && document.querySelector('.cin .cbfire')", timeout=3000)
+        fr3 = pg.evaluate("() => TengelCutin._fires()"); pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        check(sorted(fr0) == ['b', 'f'] and fr1 == [] and sorted(fr2) == ['b', 'f'] and sorted(fr3) == ['b', 'f'] and "idleT = setTimeout(fireFree, 90000);" in cj and "if (q) play(q.id, q.opt); else fireIdle();" in cj,
+              f'第4.306版：90秒 使わない ときは 炎の WebGL を 返す → 結果の 欄に 入れば また 作る・出せる（{fr0} → {fr1} → {fr2} → {fr3}）')
+        check("setTimeout(function () { if (!missing) firePrep('f'); }, 400);" in cj and "setTimeout(function () { if (!missing) firePrep('b'); }, 750);" in cj and 'fireDraw(F, o, 500); fireDraw(F, o, -1);' in cj,
+              '第4.306版：炎の 準備は 2つを 別々の 時に・小さく 1回 描いて おく（出はじめが なめらか）')
 
         print('■ タップで 早送り・控えめ')
         pg.evaluate(RESET); pg.evaluate("() => { TengelCutin.play('five'); }"); pg.wait_for_timeout(350)

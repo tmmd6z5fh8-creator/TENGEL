@@ -3,7 +3,7 @@
 //   決まった 確率で カットインを 出す（くじ）。どの 絵が 出るかは 当たりの 大きさ（fx.js の decide と 同じ 決まり：src.html の ciKind）で かわる
 //     ・赤・ピンク・赤薔薇：1/8（ふつうの 当たり・デカ的中）
 //     ・幻の馬・歯車時計：1/4（極ど的中）／神様馬・5体の雷馬：1/3（超神様的中）／幻の馬と神様馬：1/2（神様極的中）
-//     ・青・緑：1/15。当たりの 1つ 手前（3頭の 券種は 2頭目・2頭の 券種は 1頭目を 入れた とき＝あと1頭で 当たり）。単勝・複勝は 出さない
+//     ・（青・緑：1/15・あと1頭で 当たり → 第4.304版で なくした。第4.306版から「あと1頭」は 打つ ときに 調べない）
 //   動き（参考動画と 同じ 流れ）：斜めの 光の 線 → 帯が 左から 開く（光の 頭が 先に 走る）→ 光って 止まる → 上下の 線と いっしょに 細く なって 消える
 //     （ぜんぶで 約1.5秒・タップで 早送り・「演出を控えめにする」は 光の 線・光の 頭・目の 光・すべる 光・粒・炎を なくして ふわっと 出す）
 //   第4.297版（まさちゃん 15:28）：出る・戻るを 早く・雷 → 第4.298版（17:18）：雷は なし・絵に なじむ 背景・目や 光が 光る・出る・戻るを もっと 早く（下の「見せる」）
@@ -74,8 +74,9 @@
     });
   }
   function key(t, c) { return t + '|' + c.join('-'); }
-  function status(R, bets, result, n, wn) {
-    var out = { hit: {}, keys: {}, reach: {} };
+  //   第4.306版：opt.reach＝false なら「あと1頭」を 調べない（あと1頭の カットインが ない ＝ 第4.304版から：src.html の ciState。打つ たびの 重さを へらす）
+  function status(R, bets, result, n, wn, opt) {
+    var out = { hit: {}, keys: {}, reach: {} }, noReach = !!(opt && opt.reach === false);
     if (!R || (result && result.abandoned)) return out;
     var P = [0, 1, 2].map(function (i) { return R.parseNos((((result && result.p) || [])[i] || []).join('-')); });
     var cancel = (result && result.cancel) || [], placed = {}, WN = +wn || +n || 0;
@@ -91,7 +92,7 @@
       };
       var hits = hitsOf(P);
       if (hits.length) { out.hit[t] = hits; hits.forEach(function (c) { out.keys[key(t, c)] = 1; }); }
-      if (ONE[t] || !empty.length) return;
+      if (ONE[t] || !empty.length || noReach) return;
       var cand = {};
       list.forEach(function (c) {
         if (out.keys[key(t, c)]) return;
@@ -147,7 +148,8 @@
     + '.cin .cdim{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
     + '.cin .cflash{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
     + '.cin .crot{position:absolute;left:50%;top:50%}'
-    + '.cin .cslit{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0)}'
+    + '.cin .csa,.cin .csb{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}'
+    + '.cin .cslit{position:absolute;left:0;top:0;width:100%;height:100%}'
     + '.cin .cbg{position:absolute;left:0;width:100%}'
     + '.cin .cart{position:absolute;left:0;top:0;transform-origin:0 0}'
     + '.cin .cart img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;pointer-events:none}'
@@ -160,7 +162,9 @@
     + '.cin .ceye{position:absolute;left:0;top:0;border-radius:50%;opacity:0;mix-blend-mode:screen}'
     + '.cin .cstar{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen}'
     + '.cin .cstar i{position:absolute;left:50%;top:50%;display:block;border-radius:2px}'
-    + '.cin .cline{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;width:100%;border-radius:2px;-webkit-clip-path:inset(-30px 100% -30px 0);clip-path:inset(-30px 100% -30px 0)}'
+    + '.cin .clw{position:absolute;left:0;top:50%;height:64px;margin-top:-32px;width:100%;overflow:hidden}'
+    + '.cin .cline{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;width:100%;border-radius:2px}'
+    + '.cin .cflh{opacity:0}'
     + '.cin .cflare{position:absolute;left:0;top:50%;opacity:0;border-radius:50%}'
     + '.cin .cedge{position:absolute;left:0;width:100%;height:3px;opacity:0;border-radius:2px}'
     + '.cin .csp{position:absolute;left:0;top:0;border-radius:50%;opacity:0}'
@@ -183,7 +187,26 @@
       var bi = new Image(); bi.decoding = 'async'; bi.src = burl(id); warmed[id + '_b'] = bi;
     });
     // 炎の 準備（はじめて 出す ときに 待たない ように・あとで）
-    setTimeout(function () { if (!missing) { fireGet('f'); fireGet('b'); } }, 400);
+    //   第4.306版：2つの 炎を 別々の 時に 作る（1回に まとめて 作ると 打って いる 途中で 少し 止まる）・小さく 1回 描いて おく（はじめて 描く ときの 準備も ここで すませる＝カットインの 出はじめが なめらか）
+    setTimeout(function () { if (!missing) firePrep('f'); }, 400);
+    setTimeout(function () { if (!missing) firePrep('b'); }, 750);
+    fireIdle();
+  }
+  // 第4.306版：しばらく（90秒）カットインを 使わない ときは 炎の WebGL を 返す（GPU の メモリを あける・ほかの 画面の WebGL〈動く 壁紙・射的 など〉の じゃまを しない）。
+  //   結果の 欄に 入れば また 作る（warm）
+  var idleT = 0;
+  function fireIdle() { if (!hasDoc) return; clearTimeout(idleT); idleT = setTimeout(fireFree, 90000); }
+  function fireFree() {
+    if (cur) { fireIdle(); return; }
+    Object.keys(FIRES).forEach(function (k) {
+      var F = FIRES[k]; delete FIRES[k];
+      try { if (F && F.gl) { var x = F.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch (e) { /* なし */ }
+    });
+  }
+  function firePrep(k) {
+    if (FIRES[k]) return;
+    var F = fireGet(k); if (!F || cur) return;
+    try { F.cv.width = 4; F.cv.height = 4; var o = { mode: k === 'b' ? 1 : 0, w: 4, h: 4, H0: 2, E: [1, 3], cols: [[1, 0.3, 0.2]], sd: 1.5 }; fireDraw(F, o, 500); fireDraw(F, o, -1); } catch (e) { /* なし */ }
   }
   function ready() { return hasDoc && !missing; }
   // #rrggbb → rgba(…, a)
@@ -368,7 +391,10 @@
     }
     var rot = el('crot', root);
     rot.style.width = L + 'px'; rot.style.height = HS + 'px'; rot.style.marginLeft = -L / 2 + 'px'; rot.style.marginTop = -HS / 2 + 'px'; rot.style.transform = 'rotate(' + art.a + 'deg)';
-    var slit = el('cslit', rot);
+    // 第4.306版（まさちゃん 23:55「カットインは滑らかに動くようにフレーム数を上げて綺麗に仕上げて！ただ、アプリを重くしないように！」）：
+    //   帯が 開く・細く なる のは 前は clip-path（ページの 中で 毎こま 計算＝いそがしい ときに こまが とぶ）→ 入れ子の 窓を ずらす（transform：画面の 合成 だけで 動く）。
+    //   csa（窓：左右・上）＞ csb（窓：下）＞ cslit（中身を もとの 位置に もどす）。窓の 見える 所 ＝ 左から dx ぶん かくす・上下から y ぶん かくす（下の sl）
+    var sa = el('csa', rot), sb = el('csb', sa), slit = el('cslit', sb);
     // 背景の 帯（絵の うしろ だけ・暗い 絵の 色：うしろの 画面を かくす）
     //   第4.300版：まわりは 帯の 炎に したので 細く した・光の かたまりと 流れる 光の 筋は なし（参考動画と 同じ）
     //   第4.303版：絵の ふちより 内がわ だけ（絵に かくれる 太さ）→ 絵と 炎の 間の 暗い 線を なくす
@@ -400,6 +426,9 @@
     hi.style.background = art.rb ? 'linear-gradient(90deg,' + art.rb.join(',') + ')' : 'linear-gradient(90deg,' + art.c1 + ',' + mixHex(art.c1, '#ffffff', 0.35) + ',' + art.c1 + ')';
     hi.style.webkitMaskImage = hi.style.maskImage = 'url(' + url(id) + ')';
     box.appendChild(im);
+    // 第4.306版：開き きった ときの 絵の 光（前は 絵の filter を 毎こま かえて いた）→ 明るく した 同じ 絵を 重ねて、その 濃さ（opacity）だけ 下げる（画面の 合成 だけで 動く）
+    var flh = null;
+    if (!calm) { flh = im.cloneNode(); flh.className = 'cflh'; flh.style.filter = flh.style.webkitFilter = 'brightness(1.7) saturate(1.12)'; box.appendChild(flh); }
     // 絵の 中の 雷（第4.304版・まさちゃん 21:39「カットインの絵の雷を大きくしてビリビリさせて！ で雷めちゃくちゃ光らせて！」）：
     //   cin_<名前>_bolt.webp（絵の 雷の しんを 少し 太らせた 白っぽい 線：kisekae/cutin_art.py）を 絵の 上に 同じ 位置で 重ねる
     //   ・するどい 線（絵の 色の 光 3重：drop-shadow）＋ ぼかして 明るく した 光（screen）→ めちゃくちゃ 光る
@@ -439,9 +468,9 @@
       });
     }
     // 光の 線・光の 頭・上下の 光の 線・光の 粒
-    var line = null, flare = null, edges = [], sps = [], FW = 0, flash = null;
+    var line = null, lw = null, flare = null, edges = [], sps = [], FW = 0, flash = null;
     if (!calm) {
-      line = el('cline', rot);
+      lw = el('clw', rot); line = el('cline', lw);      // 第4.306版：光の 線も 窓（clw）を ずらして 走らせる（transform）
       line.style.background = 'linear-gradient(90deg,rgba(255,255,255,0) 0%,' + rgba(art.c2, 0.9) + ' 12%,#ffffff 50%,' + rgba(art.c2, 0.9) + ' 88%,rgba(255,255,255,0) 100%)';
       line.style.boxShadow = '0 0 6px ' + art.c1 + ',0 0 14px ' + art.c1 + ',0 0 26px ' + rgba(art.c1, 0.6);
       flare = el('cflare', rot);
@@ -469,7 +498,6 @@
     document.body.appendChild(root); me.root = root;
     // ---- 時間の 流れ（ぜんぶ 0秒から：早送りは 全部の currentTime を 消える ところへ）----
     var A = me.anims, add = function (e, kf, o) { var a = e.animate(kf, Object.assign({ fill: 'both' }, o)); A.push(a); return a; };
-    var CL = function (v) { return { clipPath: v, webkitClipPath: v }; };
     var EZ = 'cubic-bezier(.2,.75,.3,1)', t1 = T.open0 + T.open;
     var clk = add(root, [{ opacity: 1 }, { opacity: 1 }], { duration: T.end + 120, easing: 'linear' });      // 時計（炎は これの 時間で 描く・早送り・止める も いっしょ）
     add(dim, [{ opacity: 0 }, { opacity: 1 }], { duration: 80, easing: 'linear' });
@@ -479,16 +507,23 @@
     }
     add(dim, [{ opacity: 1 }, { opacity: 0 }], { delay: T.out, duration: T.end - T.out - 10, easing: 'linear', fill: 'forwards' });
     if (calm) {
-      add(slit, [Object.assign({ opacity: 0 }, CL('inset(0 0 0 0)')), Object.assign({ opacity: 1 }, CL('inset(0 0 0 0)'))], { delay: 30, duration: 160, easing: 'ease-out' });
+      add(slit, [{ opacity: 0 }, { opacity: 1 }], { delay: 30, duration: 160, easing: 'ease-out' });      // 第4.306版：clip-path は もう ない（帯の 窓は ずらさない）
       add(slit, [{ opacity: 1 }, { opacity: 0 }], { delay: T.exit, duration: T.close, easing: 'ease-in', fill: 'forwards' });
     } else {
       // まっすぐな 光の 線 → 開く（光の 頭）→ ぱっと 明るく（1回）
-      add(line, [CL('inset(-30px 100% -30px 0)'), CL('inset(-30px 0% -30px 0)')], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });
+      add(lw, [{ transform: 'translateX(' + (-L) + 'px)' }, { transform: 'translateX(0px)' }], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });      // 第4.306版：窓を 右へ
+      add(line, [{ transform: 'translateX(' + L + 'px)' }, { transform: 'translateX(0px)' }], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });      //   線は もとの 位置（窓と 反対へ 同じ だけ）
       add(line, [{ opacity: 1 }, { opacity: 0 }], { delay: t1 - 10, duration: 150, easing: 'ease-out', fill: 'forwards' });
-      add(slit, [CL('inset(0 100% 0 0)'), CL('inset(0 0% 0 0)')], { delay: T.open0, duration: T.open, easing: EZ });
+      // 帯：開く（左から：dx＝L → 0）→ 止まる → 細く なる（上下から：y＝y0 → MID）。3つの 窓に 同じ 時間・同じ 進み方で（csa（-dx, +y）・csb（0, -2y）・cslit（+dx, +y））
+      var y0 = Math.max(0, MID - TB * 2.05), EZC = 'cubic-bezier(.55,0,.8,.4)', DS = T.end, of = function (ms) { return Math.max(0, Math.min(1, ms / DS)); };
+      var sl = function (fx, fy) {
+        var tr = function (x, y) { return { transform: 'translate(' + (fx * x).toFixed(2) + 'px,' + (fy * y).toFixed(2) + 'px)' }; }, k = function (x, y, at, ez) { var o = tr(x, y); o.offset = of(at); if (ez) o.easing = ez; return o; };
+        return [k(L, 0, 0), k(L, 0, T.open0, EZ), k(0, 0, T.open0 + T.open), k(0, 0, T.exit + 10), k(0, y0, T.exit + 10, EZC), k(0, MID, T.exit + T.close), k(0, MID, DS)];
+      };
+      add(sa, sl(-1, 1), { duration: DS, easing: 'linear' }); add(sb, sl(0, -2), { duration: DS, easing: 'linear' }); add(slit, sl(1, 1), { duration: DS, easing: 'linear' });
       add(flare, [{ transform: 'translateX(' + (-FW / 2).toFixed(1) + 'px)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 },
         { transform: 'translateX(' + (L - FW / 2).toFixed(1) + 'px)', opacity: 0 }], { delay: T.open0, duration: T.open, easing: EZ });
-      add(im, [{ filter: 'brightness(1.7) saturate(1.12)' }, { filter: 'brightness(1) saturate(1)' }], { delay: t1 - 15, duration: T.flash, easing: 'ease-out' });
+      add(flh, [{ opacity: 1 }, { opacity: 0 }], { delay: t1 - 15, duration: T.flash, easing: 'ease-out' });      // 第4.306版：明るい 絵の 濃さ（前は 絵の filter）
       add(box, [{ transform: place(1.03) }, { transform: place(1) }], { delay: t1 - 15, duration: T.flash + 60, easing: 'ease-out' });
       add(flash, [{ opacity: 0 }, { opacity: 0.34, offset: 0.25 }, { opacity: 0 }], { delay: t1 - 20, duration: 160, easing: 'ease-out' });
       // 目が ふわっと 光る（開き きった とき・少しずつ ずらす）→ ゆっくり 息を する。星の きらめき（1回目は 大きく・2回目は 小さく）
@@ -514,12 +549,15 @@
       });
       // 絵の 中の 雷：ビリビリ（0.06秒ごとに 少し ずれる）・光は 開き きった とき 強く → 1秒に 約2回 強く なる
       if (bz) {
-        var JS = 60, D2 = T.end, kf2 = [{ transform: 'translate(0px,0px)', offset: 0 }], tq = T.open0, last = 'translate(0px,0px)';
+        //   第4.306版（「滑らかに動くようにフレーム数を上げて」）：前は 0.06秒ごとに とぶ（1秒に 約17こま）→ 0.036秒ごとの 点の 間も なめらかに 動く（画面の こまごと）。
+        //   左右は 毎回 反対がわへ（大きさ 0.5〜1.6px）・上下は 1.6px まで → こまかく ふるえる
+        var JS = 36, D2 = T.end, kf2 = [{ transform: 'translate(0px,0px)', offset: 0 }, { transform: 'translate(0px,0px)', offset: T.open0 / D2 }], tq = T.open0 + JS, sx = R() < 0.5 ? -1 : 1, lastT = 'translate(0px,0px)';
         while (tq < T.exit + T.close) {
-          var jx = ((R() * 2 - 1) * 1.6).toFixed(2), jy = ((R() * 2 - 1) * 1.6).toFixed(2), nx = 'translate(' + jx + 'px,' + jy + 'px)';
-          kf2.push({ transform: last, offset: tq / D2 }, { transform: nx, offset: tq / D2 }); last = nx; tq += JS;
+          sx = -sx;
+          var jx = (sx * (0.5 + R() * 1.1)).toFixed(2), jy = ((R() * 2 - 1) * 1.6).toFixed(2);
+          lastT = 'translate(' + jx + 'px,' + jy + 'px)'; kf2.push({ transform: lastT, offset: tq / D2 }); tq += JS;
         }
-        kf2.push({ transform: last, offset: 1 });
+        kf2.push({ transform: lastT, offset: 1 });
         add(bz, kf2, { duration: D2, easing: 'linear' });
         var pk = [{ opacity: 0.5, offset: 0 }, { opacity: 0.5, offset: Math.max(0, t1 - 10) / D2 }, { opacity: 1, offset: (t1 + 40) / D2 }];
         for (var pt = t1 + 260, up = 0; pt < T.exit; pt += 260, up ^= 1) pk.push({ opacity: up ? 1 : 0.62, offset: pt / D2 });      // 0.52秒で 1回（1秒に 約2回）
@@ -527,8 +565,7 @@
         add(bzg, pk, { duration: D2, easing: 'ease-in-out' });
       }
       // 戻る：上下の 光の 線が 背景の 帯の ふちに 出て、まん中へ よりながら 帯を 細く する（帯の 炎が 切れない 所から）
-      var y0 = Math.max(0, MID - TB * 2.05);
-      add(slit, [CL('inset(' + y0.toFixed(1) + 'px 0 ' + y0.toFixed(1) + 'px 0)'), CL('inset(50% 0 50% 0)')], { delay: T.exit + 10, duration: T.close - 10, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
+      //   （帯が 細く なる のは 上の sl：3つの 窓）
       add(box, [{ opacity: 1 }, { opacity: 0.4 }], { delay: T.exit + 10, duration: T.close - 10, easing: 'ease-in', fill: 'forwards' });
       edges.forEach(function (e) {
         add(e.el, [{ opacity: 0, transform: 'translateY(0px)' }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0, transform: 'translateY(' + (-e.s * TB * 0.58).toFixed(1) + 'px)' }],
@@ -546,7 +583,7 @@
       var fin = function () {
         if (me.raf) cancelAnimationFrame(me.raf);
         if (me.draw) { me.draw(-1); me.draw = null; }      // 炎を 消して から はずす（次に 出す とき 前の 絵が 残らない）
-        if (me.root && me.root.parentNode) me.root.parentNode.removeChild(me.root); if (cur === me) cur = null; res(true); var q = next; next = null; if (q) play(q.id, q.opt);
+        if (me.root && me.root.parentNode) me.root.parentNode.removeChild(me.root); if (cur === me) cur = null; res(true); var q = next; next = null; if (q) play(q.id, q.opt); else fireIdle();
       };
       me.fin = fin;
       me.timer = setTimeout(fin, T.end + 80);
@@ -590,6 +627,6 @@
   }
 
   Object.assign(api, { ART: ART, IDS: IDS, LOT: LOT, T: T, status: status, event: event, pick: pick, play: play, warm: warm, ready: ready, skip: skip, freeze: freeze, stop: stop,
-    busy: function () { return !!cur; }, playing: function () { return cur ? cur.id : null; }, _fx: selfFx, _rand: null, last: null });
+    busy: function () { return !!cur; }, playing: function () { return cur ? cur.id : null; }, _fx: selfFx, _free: fireFree, _fires: function () { return Object.keys(FIRES).filter(function (k) { return FIRES[k] && !FIRES[k].bad; }); }, _rand: null, last: null });
   return api;
 });

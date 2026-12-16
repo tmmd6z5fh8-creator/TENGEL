@@ -875,7 +875,7 @@
   // 壁紙のミッション（8.3・第4弾）：ポイントで解放した壁紙の枚数 → 帯の壁紙
   function wallRowsHtml() {
     const wn = P.wallCount(W.events, packN()), wms = P.wallMissions(wn, W.events);
-    let h = `<p class="hint" style="margin:0 0 4px">設定の「着せ替え」でポイントを使って解放した壁紙と、壁紙パックで解放した壁紙の枚数で、帯の壁紙がもらえるよ（いつもの・帯の壁紙は数えないよ）。今 <b>${wn}枚</b></p><div>`;
+    let h = `<p class="hint" style="margin:0 0 4px">設定の「着せ替え」でポイントかチケットで解放した壁紙（ウルトラパックの壁紙も）と、壁紙パックで解放した壁紙の枚数で、帯の壁紙がもらえるよ（いつもの・帯の壁紙は数えないよ）。今 <b>${wn}枚</b></p><div>`;
     wms.forEach(m => { const w = Math.min(100, Math.round(wn / m.n * 100)); h += `<div class="msrow${m.claimable ? ' can' : ''}" data-mid="${esc(m.id)}"><div><div class="mn">壁紙を${m.n}枚あつめる　<span class="muted" style="font-weight:400">${esc(m.label)}</span></div><div class="md">${m.claimed ? '受け取り済み' : m.done ? '受け取れるよ！' : `あと${m.n - wn}枚（${wn}/${m.n}）`}</div><div class="bar"><i style="width:${w}%"></i></div></div><div>${m.claimable ? `<button class="btn primary" type="button" data-pt="claim" data-id="${m.id}">受け取る</button>` : m.claimed ? '<span class="chip">✓</span>' : ''}</div></div>`; });
     return h + '</div>';
   }
@@ -893,10 +893,12 @@
     ms.forEach(m => { h += rowHtml(m, n, 'こ'); });
     return h + '</div>';
   }
+  // 第4.306版：今 解放できる 壁紙の 数（ウルトラパックを 持って いれば その 6枚も 足す：ウルトラパックの 壁紙も ポイントか チケットで 解放すると 数える）
+  const wallMax = () => P.WALL_TOTAL + (W && P.ultraOwned(W.events) ? P.ULTRA.walls.length : 0);
   // 壁紙の 枚数の ミッション（第4.114版）：ポイント・壁紙パック・帯で 解放した 枚数（3〜45枚）→ ポイント
   function wallpRowsHtml() {
     const n = wallAllN(), ms = P.wallpMissions(n, W ? W.events : []);
-    let h = `<p class="hint" style="margin:10px 0 4px">解放した壁紙の枚数（ポイント・壁紙パック・帯の3枚。いつものは数えないよ）でポイントももらえるよ。今 <b>${n}枚</b>（今解放できるのは${P.WALL_TOTAL}枚まで）</p><div>`;
+    let h = `<p class="hint" style="margin:10px 0 4px">解放した壁紙の枚数（ポイント・チケット・壁紙パック・ウルトラパック・帯の3枚。いつものは数えないよ）でポイントももらえるよ。今 <b>${n}枚</b>（今解放できるのは${wallMax()}枚まで）</p><div>`;
     ms.forEach(m => { h += rowHtml(m, n, '枚'); });
     return h + '</div>';
   }
