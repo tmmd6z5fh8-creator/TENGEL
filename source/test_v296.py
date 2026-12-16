@@ -5,6 +5,8 @@
 #      2けたに なる かも しれない 数は 待つ・欄を 出たら すぐ・同じ 組で もう ひかない・的中エフェクト オフ・記録を 直す ときは 出ない・タップで 早送り・控えめ
 #   第4.297版（まさちゃん 15:28「出るのと戻るのもう少し早くして！ あと雷な光の演出は全体的に出してカッコよくしてほしい！」）：出る・戻るの 時間・稲妻の 数・画面の 光は 2回
 #   第4.298版（まさちゃん 17:18「やっぱり雷無くして！…いい感じに馴染む背景も付け足して！…出る速度、戻る速度もっと早くして！…目とか光とか！」）：雷 なし・背景・目や 光・時間
+#   第4.299版（まさちゃん 18:05「カットインの上下に一枚目のような分厚い雷追加して！ 色は、対象の色に合わせて！ あと、カットインの瞬間から枠全体に対象のカラーの炎をだして！」）：
+#     太い 雷（上下・3つの 区切り × 3まい・どの 点も 1秒に 3回まで）・画面の ふち 4辺の 炎（WebGL・帯の うしろ・絵の 色）・WebGL なしの とき・控えめ
 #   python3 test_v296.py   （SHOT=フォルダ で 画面を 写す）
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -257,11 +259,11 @@ try:
         print('■ 第4.298版：雷 なし・なじむ 背景・目や 光・出る・戻るを もっと 早く（まさちゃん 17:18）')
         pg.evaluate(RESET); pg.evaluate("() => { TengelCutin.play('rose'); }"); pg.wait_for_timeout(300)
         lt = pg.evaluate("""() => { const c = document.querySelector('.cin'), T = TengelCutin.T, fl = c.querySelector('.cflash'), sh = c.querySelector('.csheen');
-          return { open: T.open0 + T.open, close: T.close, end: T.end, bolt: c.querySelectorAll('.cbolt,.cbeam').length, line: !!c.querySelector('.cline'), bg: !!c.querySelector('.cbg'), blob: c.querySelectorAll('.cblob').length,
+          return { open: T.open0 + T.open, close: T.close, end: T.end, bolt: c.querySelectorAll('.cbeam').length, line: !!c.querySelector('.cline'), bg: !!c.querySelector('.cbg'), blob: c.querySelectorAll('.cblob').length,
             eye: c.querySelectorAll('.ceye').length, star: c.querySelectorAll('.cstar').length, streak: c.querySelectorAll('.cstreak').length, sheen: sh ? (sh.style.webkitMaskImage || sh.style.maskImage) : '',
             fa: fl ? fl.getAnimations().length : -1, bgTop: c.querySelector('.cbg').getBoundingClientRect().top }; }""")
         check(lt['open'] <= 120 and lt['close'] <= 110 and lt['end'] <= 1500, f'出る（帯が 開き きる {lt["open"]}ミリ秒・第4.297版は 180）・戻る（細く なる {lt["close"]}ミリ秒・第4.297版は 160）・ぜんぶで {lt["end"]}ミリ秒')
-        check(lt['bolt'] == 0 and lt['line'], f'雷（稲妻・ギザギザの 線）は ない・さいしょは まっすぐな 光の 線（{lt["bolt"]}）')
+        check(lt['bolt'] == 0 and lt['line'], f'第4.297版の 光の 線の 稲妻は ない・さいしょは まっすぐな 光の 線（{lt["bolt"]}）')
         check(lt['bg'] and lt['blob'] == 3 and lt['streak'] == 12, f'なじむ 背景：絵の 色の 背景の 帯（ふちが ぼける）・光の かたまり {lt["blob"]}・流れる 光の 筋 {lt["streak"]}')
         check(lt['eye'] == 2 and lt['star'] == 2 and 'cin_rose.webp' in lt['sheen'], f'光：赤薔薇の 目 2つが 光る・星の きらめき・絵の 上を すべる 光（絵の 形で 切りぬく：{lt["sheen"]}）')
         check(lt['fa'] == 1, f'画面 全体が 光るのは 1回だけ（開き きった とき）{lt["fa"]}')
@@ -269,15 +271,80 @@ try:
         ey = pg.evaluate("() => Object.keys(TengelCutin.ART).map(k => [k, TengelCutin.ART[k].e.length, TengelCutin.ART[k].d])")
         check(all(n >= 1 and d.startswith('#') for _, n, d in ey), f'10この 絵 ぜんぶに 光る 目（宝石・時計）と 背景の 色：{[(k, n) for k, n, _ in ey]}')
 
+        print('■ 第4.299版：帯の 上下に 太い 雷・画面の ふち 4辺に 炎（まさちゃん 18:05・18:06 参考の 画像）')
+        pg.evaluate(RESET); pg.evaluate("() => { TengelCutin.play('blue'); }"); pg.wait_for_function("() => document.querySelector('.cin .cbolt')", timeout=3000)
+        bt = pg.evaluate("""() => { const c = document.querySelector('.cin'), T = TengelCutin.T, D = T.end, kids = [...c.children].map(e => e.className);
+          const cvs = [...c.querySelectorAll('.cbolt')];
+          const ivs = cvs.map(cv => { const kf = cv.getAnimations()[0].effect.getKeyframes(), out = []; let st = null;
+            for (let i = 1; i < kf.length; i++) { const a = kf[i - 1], b = kf[i];
+              if (a.offset === b.offset && +a.opacity === 0 && +b.opacity === 1) st = b.offset * D;
+              if (a.offset === b.offset && +a.opacity === 1 && +b.opacity === 0 && st !== null) { out.push([st, b.offset * D]); st = null; } }
+            return out; });
+          const cx = cvs[0].getContext('2d'), im = cx.getImageData(0, 0, cvs[0].width, cvs[0].height).data; let core = 0;
+          for (let i = 3; i < im.length; i += 4) if (im[i] > 240 && im[i - 1] > 240 && im[i - 2] > 240 && im[i - 3] > 240) core++;
+          return { n: cvs.length, ivs, open0: T.open0, tb1: T.exit + T.close, kids, inSlit: cvs.every(v => v.parentNode.classList.contains('cslit')), core,
+            fire: !!c.querySelector('.cfire'), fw: (c.querySelector('.cfire') || {}).width || 0 }; }""")
+        check(bt['n'] == 18 and bt['inSlit'], f'太い 雷：帯の 上と 下 × 横に 3つの 区切り × 形 3まい ＝ {bt["n"]}まい（帯と いっしょに 開いて 細く なる）')
+        check(bt['core'] > 200, f'雷の 白い しん（白い 点 {bt["core"]}）')
+        ok_one, ok_rate, worst = True, True, 0
+        for g in range(0, bt['n'], 3):
+            grp = bt['ivs'][g:g + 3]
+            for t in range(bt['open0'] + 1, bt['tb1'] - 1, 7):
+                if sum(1 for iv in grp for a_, b_ in iv if a_ <= t < b_) != 1: ok_one = False
+            for iv in grp:
+                st = [a_ for a_, b_ in iv]
+                for i in range(len(st)):
+                    k = sum(1 for x in st if st[i] <= x < st[i] + 1000); worst = max(worst, k)
+                    if k > 3: ok_rate = False
+        check(ok_one, '区切りごとに いつも 1まいだけ 出て いる（明るさは かわらない・つながった 雷）')
+        check(ok_rate and worst <= 2, f'雷の 入れかわり：同じ 形は 1秒に {worst}回 まで（説明書の「1秒に3回まで」）')
+        check(bt['fire'] and bt['kids'].index('cfire') < bt['kids'].index('crot') and bt['fw'] > 0, f'炎：WebGL の 絵が 帯の うしろ（{bt["kids"][:3]}）')
+        def edge_rgb(name, t):
+            pg.evaluate("(t) => TengelCutin.freeze(t)", t); pg.wait_for_timeout(120)
+            from PIL import Image
+            import io
+            im = Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
+            sc = im.width / 390
+            def mean(x0, y0, x1, y1):
+                px = list(im.crop((int(x0 * sc), int(y0 * sc), int(x1 * sc), int(y1 * sc))).getdata()); n = len(px)
+                return tuple(round(sum(p_[i] for p_ in px) / n) for i in range(3))
+            return mean(2, 300, 16, 560), mean(150, 20, 240, 32)
+        e1, top1 = edge_rgb('blue', 500)
+        check(e1[2] > e1[0] + 40 and sum(e1) > 300, f'青：画面の ふちが 青い 炎（左の ふち {e1}・上の ふち {top1}）')
+        shot(pg, 'v299_blue_500'); pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cfire')", timeout=3000)
+        e2, top2 = edge_rgb('red', 500)
+        check(e2[0] > e2[2] + 40 and sum(e2) > 300, f'赤：画面の ふちが 赤い 炎（左の ふち {e2}・上の ふち {top2}）')
+        e3, _ = edge_rgb('red', 5)
+        check(abs(e3[0] - e3[2]) < 25 and e2[0] - e2[2] > 40, f'出る 前（0.005秒）は まだ 炎なし（ふちは 画面の 色）→ 出た 瞬間から 燃え上がる（{e3} → {e2}）')
+        shot(pg, 'v299_red_500'); pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        gone = pg.evaluate("() => ({ cin: !!document.querySelector('.cin'), fire: !!document.querySelector('.cfire'), busy: TengelCutin.busy() })")
+        fx = pg.evaluate("() => TengelCutin._fx()")
+        check(fx.get('gl') is True and len(fx.get('px') or []) == 4 and fx['px'][3] > 0 and fx.get('err') == 0 and (fx.get('bolt') or 0) > 0,
+              f'CI 用の しかけ（_fx：炎の 作り方・1こま・雷の 絵）{fx}')
+        check(gone == {'cin': False, 'fire': False, 'busy': False}, f'終わったら 炎も 消える（{gone}）')
+
         print('■ タップで 早送り・控えめ')
         pg.evaluate(RESET); pg.evaluate("() => { TengelCutin.play('five'); }"); pg.wait_for_timeout(350)
         t_ = time.time(); pg.mouse.click(195, 420)
         pg.wait_for_function("() => !document.querySelector('.cin')", timeout=3000); dt = time.time() - t_
         check(0.12 < dt < 0.7, f'タップ → 消える ところへ 早送り（{dt:.2f}秒で 消えた）')
         pg.evaluate("() => TengelFx.set({ calm: true })"); pg.evaluate("() => { TengelCutin.play('god', { calm: TengelFx.calm() }); }"); pg.wait_for_timeout(500)
-        cm = pg.evaluate("() => { const c = document.querySelector('.cin'); return c ? { line: !!c.querySelector('.cline'), sp: c.querySelectorAll('.csp').length, flare: !!c.querySelector('.cflare'), eye: c.querySelectorAll('.ceye,.cstar').length, sheen: !!c.querySelector('.csheen'), streak: c.querySelectorAll('.cstreak').length, flash: !!c.querySelector('.cflash'), bg: !!c.querySelector('.cbg') } : null; }")
-        check(cm == {'line': False, 'sp': 0, 'flare': False, 'eye': 0, 'sheen': False, 'streak': 0, 'flash': False, 'bg': True}, f'控えめ：光の 線・光の 頭・目の 光・すべる 光・光の 筋・粒・画面の 光 なし（背景は ある・ふわっと 出す）{cm}')
+        cm = pg.evaluate("() => { const c = document.querySelector('.cin'); return c ? { line: !!c.querySelector('.cline'), sp: c.querySelectorAll('.csp').length, flare: !!c.querySelector('.cflare'), eye: c.querySelectorAll('.ceye,.cstar').length, sheen: !!c.querySelector('.csheen'), streak: c.querySelectorAll('.cstreak').length, flash: !!c.querySelector('.cflash'), bg: !!c.querySelector('.cbg'), bolt: c.querySelectorAll('.cbolt').length, fire: !!c.querySelector('.cfire,.cfire2') } : null; }")
+        check(cm == {'line': False, 'sp': 0, 'flare': False, 'eye': 0, 'sheen': False, 'streak': 0, 'flash': False, 'bg': True, 'bolt': 0, 'fire': False}, f'控えめ：光の 線・光の 頭・目の 光・すべる 光・光の 筋・粒・画面の 光・雷・炎 なし（背景は ある・ふわっと 出す）{cm}')
         pg.evaluate("() => { TengelCutin.stop(); TengelFx.set({ calm: false }); }")
+        print('■ 第4.299版：WebGL が 使えない とき')
+        pg2 = ctx.new_page(); errs2 = []; pg2.on('pageerror', lambda e: errs2.append(str(e)))
+        pg2.add_init_script("(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return /webgl/.test(t) ? null : g.call(this, t, o); }; })()")
+        pg2.goto(APP); pg2.wait_for_timeout(1500); gate(pg2)
+        pg2.evaluate("() => { TengelCutin.play('rose'); }"); pg2.wait_for_function("() => document.querySelector('.cin .cbolt')", timeout=4000)
+        fbk = pg2.evaluate("() => { const c = document.querySelector('.cin'); return { gl: !!c.querySelector('.cfire'), css: !!c.querySelector('.cfire2'), bolt: c.querySelectorAll('.cbolt').length }; }")
+        check(fbk == {'gl': False, 'css': True, 'bolt': 18}, f'WebGL が ない → 炎の かわりに ふちの 光・雷は ある（{fbk}）')
+        pg2.wait_for_function("() => !document.querySelector('.cin')", timeout=4000)
+        fx2 = pg2.evaluate("() => TengelCutin._fx()")
+        check(fx2.get('gl') is False and (fx2.get('bolt') or 0) > 0, f'CI 用の しかけ：WebGL なし → gl False（Mac では CHECK に なる）・雷の 絵は 描ける {fx2}')
+        check(not errs2, f'WebGL なしでも エラー なし（{errs2[:2]}）')
+        pg2.close()
         check(not errs, f'エラー なし（{errs[:2]}）')
         b.close()
 finally:
