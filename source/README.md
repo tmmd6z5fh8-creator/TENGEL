@@ -5229,7 +5229,7 @@
     - 見た目は 前と 同じ（同じ 時刻の 絵を くらべた）。見本の 動画 `cutin_preview_v11_60fps.mp4` は 60こま（前は 30こま）
   - テスト：`test_v296.py` 82（第4.306版：動くのは transform と opacity だけ・帯の 窓の 動き・明るい 絵・ビリビリの 点・炎の 準備・90秒で 返す → また 作る・あと1頭を 調べない）・`test_native.py` 516・`test_v258.py` 39・`test_v280.py` 38・`test_v294.py` 25・`test_points.js` 186・`test_iphone_only.py` 70（前から 落ちる 10）
   - **アプリの データ**：App Store版 `Tengel_2026_12_17-1.swiftpm.zip`：zip 218,683,515 B（第4.305版から ＋603 B）・中身 230,822,946 B・1,263 ファイル（変わったのは Package.swift・index.html・manual.html）・cb_* 57,451,831 B・200MB を 18,683,515 B こえる。テスト版 `TengelTest_テスト版_2026_12_17-1.swiftpm.zip`：zip 218,703,025 B
-  - **GitHub の Mac**：run 303（ios eb8a121）は 1回目 Mac が 取れずに 終わった（GitHub の Mac の 空き 不足）→ もう一度 回した（2回目）
+  - **GitHub の Mac**：run 303（ios eb8a121・2回目：1回目は Mac が 取れずに 終わった＝GitHub の Mac の 空き 不足）OK 63・CHECK 0・ビルド 3つ エラー 0。ポイントのお知らせの 買う ボタンは 9/9（iPhone・iPad）。「cutin fx」：画面の ふちの 炎 gl True（px [242, 228, 167, 242]）・帯の 炎 gl True（px [40, 79, 198, 198]）。CI は 絵なし ＝ カットインは 出ない。第4.305版の 中身も ここで 確かめた
 - 第4.307版（`APP_VER=2026.12.17-2`）：**テスト版で カットインを 試せる（テスト版の道具）**
   - まさちゃん 2026/12/17 01:08「カットインのテストできるようにテスト版に入れて！」
   - 設定の いちばん 上の「テスト版の道具」（`points_ui.js` の testCard・テスト版 だけ）の「的中ボタンを試す」の 下に：
