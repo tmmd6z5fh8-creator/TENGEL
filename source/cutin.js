@@ -10,6 +10,7 @@
 //   第4.299版（18:05）：帯の 上と 下に 太い 雷（絵の 色）・出た 瞬間から 画面の ふち 4辺に 絵の 色の 炎（下の「雷」「炎」）
 //   第4.300版（18:46・参考動画 TENGER_FlameSync_Preview.mov）：ふちの 炎を 大きく・帯の 上と 下から 外へ 燃える 炎・雷は 3本の 束・背景は 絵の うしろ だけ
 //   第4.301版（19:12「雷消して！ あと目は幻の馬以外、光らせなくていい！ あとカットインの出る速度もっと上げて！」）：雷 なし・目の 光は 幻の馬 だけ・出る 速さ（開き きる まで 0.115秒 → 0.064秒）
+//   第4.302版（19:33「カットインの絵の切れ目が、絵だけくり抜いた感が強くて変だから、なんとか自然にできない？」）：絵の 上と 下の ふちを ぼかす・帯の 炎を 絵の 上に して ふちに かかる
 //   絵（cin_<名前>.webp）は アプリの 中（build_ios.py：ios/cutin_assets/・リポジトリには 入れない）。ない とき（CI）は 出さない
 //   判定の 部分（status・event・pick）は node でも 読める（test_v296.py）
 (function (root, factory) {
@@ -140,6 +141,7 @@
     + '.cin .crot{position:absolute;left:50%;top:50%}'
     + '.cin .cslit{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0)}'
     + '.cin .cbg{position:absolute;left:0;width:100%}'
+    + '.cin .cfeat{position:absolute;left:0;top:0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}'
     + '.cin .cart{position:absolute;left:0;top:0;transform-origin:0 0}'
     + '.cin .cart img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;pointer-events:none}'
     + '.cin .csheen{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
@@ -191,7 +193,7 @@
   var FV = 'attribute vec2 a;uniform vec2 uZ;varying vec2 vP;void main(){vP=vec2((a.x*.5+.5)*uZ.x,(.5-a.y*.5)*uZ.y);gl_Position=vec4(a,0.,1.);}';
   var FF = [
     'precision highp float;',
-    'uniform vec2 uZ,uE;uniform float uT,uH,uA,uN,uSd,uM,uB,uKo;uniform vec3 uC0,uC1,uC2,uC3,uC4,uK,uW;varying vec2 vP;',
+    'uniform vec2 uZ,uE;uniform float uT,uH,uA,uN,uSd,uM,uB,uKo,uI;uniform vec3 uC0,uC1,uC2,uC3,uC4,uK,uW;varying vec2 vP;',
     'float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}',
     'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}',
     'float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}',
@@ -199,8 +201,10 @@
     //   形：ふちに そって 細かく・外へ 長い ゆらぎ（外へ 流れる）＞ ふちからの 距離 → 炎の 舌
     //   熱さ：ふちに 近い ほど 熱い ＋ 細かい すじ（中が のっぺり しない）。先は さめて うすく なる
     'vec3 fl(float s,float d,float k){',
-    '  if(d>uH*1.85||d<-10.)return vec3(0.);',
-    '  d=max(d,0.);',
+    //   第4.302版：帯は 炎の 根もとが 絵の ふちの 内がわへ ふぞろいに かかる（uI＝かかる 深さ・ゆっくり ゆれる）→ 絵の ふちが 炎に つつまれる
+    '  if(d>uH*1.85)return vec3(0.);',
+    '  float fi=1.;',
+    '  if(d<0.){if(uI<.5)return vec3(0.);float lim=uI*(.5+.9*fb(vec2(s/45.+k*3.,uT*.7+k)));if(d<-lim)return vec3(0.);fi=smoothstep(-lim,-lim*.3,d);d=0.;}',
     '  float m=fb(vec2(s/150.+k*2.,uT*.4+k));',
     '  float h=max(uH*(.55+.9*m),.001);',
     '  float w=fb(vec2(s/90.+k,d/90.-uT*1.));',
@@ -214,7 +218,7 @@
     '    float sx=(c-fj*.5+.25+.5*h1(vec2(c*3.1,fj+k)))*26.+sin(tt*7.+r*20.)*5.;float sd=tt*uH*1.8;',
     '    e+=(1.-tt)*smoothstep(0.,.12,tt)*smoothstep(2.2,.5,length(vec2(s-sx,d-sd)));',
     '  }',
-    '  return vec3(S*(.5+.5*smoothstep(.05,.55,t)),t,e);',
+    '  return vec3(S*(.5+.5*smoothstep(.05,.55,t))*fi,t,e*fi);',
     '}',
     'vec3 pc(float i){if(i<.5)return uC0;if(i<1.5)return uC1;if(i<2.5)return uC2;if(i<3.5)return uC3;return uC4;}',
     // 色：画面の ふちは まわりを ゆっくり まわる・帯は 左から 右へ（何色かの 絵の 色の ならび）
@@ -262,7 +266,7 @@
       gl.useProgram(pr);
       var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       var la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
-      var U = {}; ['uZ', 'uE', 'uT', 'uH', 'uA', 'uN', 'uSd', 'uM', 'uB', 'uKo', 'uC0', 'uC1', 'uC2', 'uC3', 'uC4', 'uK', 'uW'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      var U = {}; ['uZ', 'uE', 'uT', 'uH', 'uA', 'uN', 'uSd', 'uM', 'uB', 'uKo', 'uI', 'uC0', 'uC1', 'uC2', 'uC3', 'uC4', 'uK', 'uW'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
       var F = { cv: cv, gl: gl, U: U, bad: false };
       cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); F.bad = true; }, false);
       cv.addEventListener('webglcontextrestored', function () { if (FIRES[k] === F) delete FIRES[k]; }, false);      // 次は 作り直す
@@ -293,6 +297,7 @@
     gl.uniform1f(U.uN, o.cols.length); gl.uniform1f(U.uSd, o.sd);
     for (var i = 0; i < 5; i++) { var c = o.cols[i % o.cols.length]; gl.uniform3f(U['uC' + i], c[0], c[1], c[2]); }
     gl.uniform1f(U.uB, o.mode === 1 ? -0.02 : 0.16);      // 帯の 炎は 根もとが 厚い
+    gl.uniform1f(U.uI, o.I || 0);
     gl.uniform1f(U.uKo, o.fk ? 1 : 0); var K = o.fk || [0, 0, 0], H = o.fw || [0, 0, 0];
     gl.uniform3f(U.uK, K[0], K[1], K[2]); gl.uniform3f(U.uW, H[0], H[1], H[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -329,7 +334,7 @@
     var vv = window.visualViewport, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
     var IW = Math.min(vw * 1.02, vh * 1.25), IH = IW * AR, ar = art.a * Math.PI / 180;
     // 絵の 帯の 太さ・背景の 帯の 太さ（絵の うしろ だけ：まわりは 帯の 炎）・高さ（帯の 炎まで 入る・帯の まん中が まん中）・帯に そった 長さ（はしが 画面の 外に 出る）
-    var TB = art.t * IH, BH = TB * 1.25, HS = Math.ceil(Math.max(IH, TB * 4.1)), MID = HS / 2, L = Math.ceil((Math.max(IW, vw) + HS * Math.abs(Math.sin(ar))) / Math.cos(ar) * 1.1);
+    var TB = art.t * IH, BH = TB * 1.1, HS = Math.ceil(Math.max(IH, TB * 4.1)), MID = HS / 2, L = Math.ceil((Math.max(IW, vw) + HS * Math.abs(Math.sin(ar))) / Math.cos(ar) * 1.1);
     var root = el('cin'); root.setAttribute('aria-hidden', 'true');
     root.style.left = (vv ? vv.offsetLeft : 0) + 'px'; root.style.top = (vv ? vv.offsetTop : 0) + 'px'; root.style.width = vw + 'px'; root.style.height = vh + 'px';
     // まわりの 暗さ（絵の 色を すこし まぜる）
@@ -354,19 +359,19 @@
     //   第4.300版：まわりは 帯の 炎（下）に したので 細く した・光の かたまりと 流れる 光の 筋は なし（参考動画と 同じ）
     var bg = el('cbg', slit);
     bg.style.top = (MID - BH / 2) + 'px'; bg.style.height = BH + 'px';
-    var vt = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(art.d, 0.88) + ' 26%,' + rgba(art.d, 0.95) + ' 50%,' + rgba(art.d, 0.88) + ' 74%,rgba(0,0,0,0) 100%)';
+    var vt = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(art.d, 0.9) + ' 23%,' + rgba(art.d, 0.95) + ' 50%,' + rgba(art.d, 0.9) + ' 77%,rgba(0,0,0,0) 100%)';
     var hz = art.rb ? 'linear-gradient(90deg,' + art.rb.map(function (c, i) { return rgba(c, 0.3) + ' ' + Math.round(6 + 88 * i / (art.rb.length - 1)) + '%'; }).join(',') + ')'
       : 'linear-gradient(90deg,' + rgba(art.c1, 0.06) + ' 0%,' + rgba(art.c2, 0.2) + ' 50%,' + rgba(art.c1, 0.06) + ' 100%)';
     bg.style.background = hz + ',' + vt;
-    // 帯の 炎（第4.300版・参考動画 TENGER_FlameSync_Preview.mov）：帯の 上の ふちから 上へ・下の ふちから 下へ 燃え上がる（絵の 色・絵の 下・帯と いっしょに 開いて 細く なる）
-    //   WebGL が 使えない ときは 帯の まわりの 光（ゆらめかない）
+    // 帯の 炎（第4.300版・参考動画 TENGER_FlameSync_Preview.mov）：帯の 上の ふちから 上へ・下の ふちから 下へ 燃え上がる（絵の 色・帯と いっしょに 開いて 細く なる）
+    //   第4.302版：絵の 上に 置いて、根もとが 絵の ふちの 内がわへ ふぞろいに かかる（帯の 太さの 0.11倍 まで）。WebGL が 使えない ときは 絵の 下に 帯の まわりの 光（ゆらめかない）
     var FB = null, fbo = null;
     if (!calm) {
-      var Eb = TB * 0.47;
-      fbo = { mode: 1, w: L, h: HS, H0: TB * 0.95, E: [MID - Eb, MID + Eb], cols: fo.cols, fk: fo.fk, fw: fo.fw, sd: fo.sd + 7 };
+      var Eb = TB * 0.45;
+      fbo = { mode: 1, w: L, h: HS, H0: TB * 0.95, E: [MID - Eb, MID + Eb], I: TB * 0.11, cols: fo.cols, fk: fo.fk, fw: fo.fw, sd: fo.sd + 7 };
       FB = fireGet('b');
       if (FB) {
-        fireSize(FB, L, HS); FB.cv.style.width = L + 'px'; FB.cv.style.height = HS + 'px'; fireDraw(FB, fbo, -1); slit.appendChild(FB.cv);
+        fireSize(FB, L, HS); FB.cv.style.width = L + 'px'; FB.cv.style.height = HS + 'px'; fireDraw(FB, fbo, -1);      // 絵の あとに 入れる（下）
       } else {
         var bf2 = el('cbfire2', slit), bh2 = (Eb + fbo.H0) * 2;
         bf2.style.top = (MID - bh2 / 2) + 'px'; bf2.style.height = bh2 + 'px';
@@ -375,8 +380,12 @@
     }
     // 絵（と 絵の 上の 光・目の 光）：帯の まん中が 帯の まん中に くる ように まわして 置く
     var place = function (k) { return 'translate(' + (L / 2) + 'px,' + MID + 'px) rotate(' + (-art.a) + 'deg) scale(' + k + ') translate(' + (-art.cx * IW).toFixed(1) + 'px,' + (-art.cy * IH).toFixed(1) + 'px)'; };
-    var box = el('cart', slit); box.style.width = IW + 'px'; box.style.height = IH + 'px'; box.style.transform = place(1);
+    //   第4.302版：絵の 上と 下の ふち（帯の まん中から 太さの 0.38倍 → 0.5倍）を ぼかす（くり抜いた 感じを なくす：帯に そった 入れもの）
+    var feat = el('cfeat', slit), fm = 'linear-gradient(180deg,rgba(0,0,0,0) ' + (MID - TB * 0.5).toFixed(1) + 'px,#000 ' + (MID - TB * 0.38).toFixed(1) + 'px,#000 ' + (MID + TB * 0.38).toFixed(1) + 'px,rgba(0,0,0,0) ' + (MID + TB * 0.5).toFixed(1) + 'px)';
+    feat.style.width = L + 'px'; feat.style.height = HS + 'px'; feat.style.webkitMaskImage = feat.style.maskImage = fm;
+    var box = el('cart', feat); box.style.width = IW + 'px'; box.style.height = IH + 'px'; box.style.transform = place(1);
     box.appendChild(im);
+    if (FB) slit.appendChild(FB.cv);      // 帯の 炎は 絵の 上
     var sheen = null, bar = null, eyes = [], stars = [];
     if (!calm) {
       // 絵の 上を すべる 光（絵の 形で 切りぬく）
@@ -530,10 +539,10 @@
       F.cv.width = 100; F.cv.height = 200; fireDraw(F, o, 500);
       F.gl.readPixels(2, 100, 1, 1, F.gl.RGBA, F.gl.UNSIGNED_BYTE, px); out.px = Array.prototype.slice.call(px); out.err = F.gl.getError(); fireDraw(F, o, -1);
     }
-    if (FB) {      // 帯：上の ふち（y＝80）の 少し 上（GL は 下から 数える）
+    if (FB) {      // 帯：上の ふち（y＝80）の 4px 上（GL は 下から 数える）
       var ob = { mode: 1, w: 200, h: 200, H0: 30, E: [80, 120], cols: [[0.2, 0.4, 1]], sd: 2.5 }, pb = new Uint8Array(4);
       FB.cv.width = 200; FB.cv.height = 200; fireDraw(FB, ob, 500);
-      FB.gl.readPixels(100, 200 - 82, 1, 1, FB.gl.RGBA, FB.gl.UNSIGNED_BYTE, pb); out.pxb = Array.prototype.slice.call(pb); out.errb = FB.gl.getError(); fireDraw(FB, ob, -1);
+      FB.gl.readPixels(100, 200 - 76, 1, 1, FB.gl.RGBA, FB.gl.UNSIGNED_BYTE, pb); out.pxb = Array.prototype.slice.call(pb); out.errb = FB.gl.getError(); fireDraw(FB, ob, -1);
     }
     return out;
   }

@@ -10,6 +10,7 @@
 #   第4.300版（まさちゃん 18:46「いいね！ 炎大きくして！ あと、カットインの周りの演出はこの動画と同じにして！」・参考動画 TENGER_FlameSync_Preview.mov）：
 #     ふちの 炎を 大きく・帯の 上と 下から 外へ 燃える 炎（帯の 絵の 下）・雷は 3本の 束・背景は 絵の うしろ だけ（光の かたまり・筋 なし）
 #   第4.301版（まさちゃん 19:12「雷消して！ あと目は幻の馬以外、光らせなくていい！ あとカットインの出る速度もっと上げて！」）：雷 なし・目の 光は 幻の馬 だけ・開き きる まで 0.07秒 いか
+#   第4.302版（まさちゃん 19:33「カットインの絵の切れ目が、絵だけくり抜いた感が強くて変だから、なんとか自然にできない？」）：絵の ふちを ぼかす 入れもの・帯の 炎は 絵の 上で ふちに かかる
 #   python3 test_v296.py   （SHOT=フォルダ で 画面を 写す）
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -282,7 +283,9 @@ try:
         check(bt['bolt'] == 0, f'第4.301版：雷は ない（{bt["bolt"]}）')
         check(bt['T']['open0'] + bt['T']['open'] <= 70 and bt['T']['beam'] <= 30, f'第4.301版：出る 速さ（帯が 開き きる まで {bt["T"]["open0"] + bt["T"]["open"]}ミリ秒・第4.300版は 115・光の 線 {bt["T"]["beam"]}ミリ秒）')
         check(bt['fire'] and bt['kids'].index('cfire') < bt['kids'].index('crot') and bt['fw'] > 0, f'炎：WebGL の 絵が 帯の うしろ（{bt["kids"][:3]}）')
-        check(bt['slit'][:3] == ['cbg', 'cbfire', 'cart'], f'第4.300版：帯の 炎（WebGL）は 背景の 帯の 上・絵の 下（帯と いっしょに 開いて 細く なる）{bt["slit"]}')
+        check(bt['slit'][:3] == ['cbg', 'cfeat', 'cbfire'], f'第4.302版：背景の 帯 → 絵（ふちを ぼかす 入れもの）→ 帯の 炎（絵の 上・帯と いっしょに 開いて 細く なる）{bt["slit"]}')
+        ft = pg.evaluate("""() => { const f = document.querySelector('.cin .cfeat'); return { cart: !!f.querySelector(':scope > .cart'), mask: (f.style.webkitMaskImage || f.style.maskImage || '').slice(0, 40) }; }""")
+        check(ft['cart'] and ft['mask'].startswith('linear-gradient'), f'第4.302版：絵の 上と 下の ふちを ぼかす（{ft}）')
         def edge_rgb(name, t):
             pg.evaluate("(t) => TengelCutin.freeze(t)", t); pg.wait_for_timeout(120)
             from PIL import Image
