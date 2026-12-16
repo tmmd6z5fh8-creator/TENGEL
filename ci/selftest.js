@@ -793,6 +793,8 @@
     });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
+    // 第4.299版：カットインの 炎（WebGL）と 雷（2D）が 本物の WebKit で 描ける（CI は 絵なし ＝ カットインは 出ない → しかけ だけ）
+    await step(R, 'cutinFx', async function () { var C = window.TengelCutin; return C && C._fx ? C._fx() : { has: false }; });
     await step(R, 'bgm', async function () {
       var v = document.createElement('video');
       return { has: !!window.TengelBgm, card: !!document.getElementById('setBgm'), h264: v.canPlayType('video/mp4; codecs="avc1.640032"') };

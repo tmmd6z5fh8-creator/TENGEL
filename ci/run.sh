@@ -472,6 +472,14 @@ o = json.load(open(sys.argv[1])).get("bgm") or {}
 ok = ("has" in o) and (not o.get("has")) and (not o.get("card")) and o.get("h264")
 print("tengel-bgm api %s card %s (none expected) h264 %s -> %s" % (o.get("has"), o.get("card"), o.get("h264") or "-", "OK" if ok else "CHECK"))
 ' "$OUT/iphone-report-1.json" 2>&1)"
+    # 第4.299版：カットインの 炎（WebGL の 作り方が 通る・1こま 描ける）と 雷（2D の 絵）。CI は 絵なし なので カットインは 出ない → しかけ だけ
+    say "   cutin fx: $(python3 -c '
+import json, sys
+o = json.load(open(sys.argv[1])).get("cutinFx") or {}
+px = o.get("px") or []
+ok = o.get("gl") is True and len(px) == 4 and px[3] > 0 and o.get("err") == 0 and (o.get("bolt") or 0) > 0
+print("gl %s px %s err %s bolt %s -> %s" % (o.get("gl"), px, o.get("err"), o.get("bolt"), "OK" if ok else "CHECK"))
+' "$OUT/iphone-report-1.json" 2>&1)"
   fi
   [ -f "$OUT/iphone-report-1.json" ] && say "   card battle: $(python3 -c "$CBPY" "$OUT/iphone-report-1.json" 2>&1)"
   # 第4.218版：着せ替えの 見本（タップした 壁紙＝招き馬の PUSH と 結果ボード・架空の レース）が 本物の WebKit で その 行の 下に 出る・押せない・もう一度 押すと 閉じる
