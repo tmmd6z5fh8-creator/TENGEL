@@ -4,9 +4,9 @@
 //     ・赤・ピンク・赤薔薇：1/8（ふつうの 当たり・デカ的中）
 //     ・幻の馬・歯車時計：1/4（極ど的中）／神様馬・5体の雷馬：1/3（超神様的中）／幻の馬と神様馬：1/2（神様極的中）
 //     ・青・緑：1/15。当たりの 1つ 手前（3頭の 券種は 2頭目・2頭の 券種は 1頭目を 入れた とき＝あと1頭で 当たり）。単勝・複勝は 出さない
-//   動き（参考動画と 同じ 流れ）：斜めの 光の 線 → 帯が 左から 開く（光の 頭が 先に 走る）→ 光って 止まる（まわりに 光の 粒）→ 上下の 線と いっしょに 細く なって 消える
-//     （ぜんぶで 約1.6秒・タップで 早送り・「演出を控えめにする」は 光の 線・粒・稲妻・ひかりを なくして ふわっと 出す）
-//   第4.297版（まさちゃん 15:28）：出る・戻るを 早く・止まって いる 間も ずっと 雷（帯の ふち・よこぎる・外へ 走る 稲妻・うしろの 光）
+//   動き（参考動画と 同じ 流れ）：斜めの 光の 線 → 帯が 左から 開く（光の 頭が 先に 走る）→ 光って 止まる → 上下の 線と いっしょに 細く なって 消える
+//     （ぜんぶで 約1.5秒・タップで 早送り・「演出を控えめにする」は 光の 線・光の 頭・目の 光・すべる 光・光の 筋と 粒を なくして ふわっと 出す）
+//   第4.297版（まさちゃん 15:28）：出る・戻るを 早く・雷 → 第4.298版（17:18）：雷は なし・絵に なじむ 背景・目や 光が 光る・出る・戻るを もっと 早く（下の「見せる」）
 //   絵（cin_<名前>.webp）は アプリの 中（build_ios.py：ios/cutin_assets/・リポジトリには 入れない）。ない とき（CI）は 出さない
 //   判定の 部分（status・event・pick）は node でも 読める（test_v296.py）
 (function (root, factory) {
@@ -15,18 +15,22 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   // 絵ごとの 形（もとの 絵 1706×922 から 測った）：a＝帯の 角度（度）・cx, cy＝帯の まん中（絵の はば・高さに 対する 割合）・t＝帯の 太さ（光も 入れて・絵の 高さに 対する 割合）
-  //   c1, c2＝光の 線・光の 頭・粒の 色。rb＝光の 線を 何色かで（5体の雷馬・幻の馬と神様馬）
+  //   c1, c2＝光の 線・光の 頭・粒の 色。rb＝何色かの 絵（5体の雷馬・幻の馬と神様馬）
+  //   第4.298版（まさちゃん 17:18「カットインの絵だけくっきり出過ぎてて変だから、いい感じに馴染む背景も付け足して！」「目とか光とか！」）：
+  //     d＝帯の うしろの 背景の 色（絵に 合わせた 暗い 色）・e＝光らせる 目と 光る 所 [x, y（絵の 割合）, 大きさ, 色（なければ c2）, j（宝石・時計の 光：星を 出さない）]
   var ART = {
-    blue: { a: -15.9, cx: 0.510, cy: 0.541, t: 0.47, c1: '#3cb4ff', c2: '#d6f1ff' },        // 青：星空を駆ける天馬
-    green: { a: -15.5, cx: 0.502, cy: 0.506, t: 0.46, c1: '#39e05a', c2: '#ffd75a' },       // 緑：王冠の扉
-    red: { a: -16.8, cx: 0.505, cy: 0.510, t: 0.52, c1: '#ff3b2f', c2: '#ffc84a' },         // 赤：最後の追い込み
-    pink: { a: -15.6, cx: 0.506, cy: 0.516, t: 0.47, c1: '#ff4fa6', c2: '#ffd970' },        // ピンク：折り紙の金翼
-    rose: { a: -15.1, cx: 0.515, cy: 0.523, t: 0.50, c1: '#ff2a3c', c2: '#ffb3bc' },        // 赤薔薇：薔薇女王の降臨
-    phantom: { a: -17.2, cx: 0.515, cy: 0.534, t: 0.45, c1: '#c24dff', c2: '#f3c2ff' },     // 幻の馬：幻の馬の眼光
-    clock: { a: -14.6, cx: 0.507, cy: 0.517, t: 0.54, c1: '#2fe3c4', c2: '#ffc65a' },       // 歯車時計：運命の一秒
-    god: { a: -14.7, cx: 0.488, cy: 0.505, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2' },         // 神様馬：神様馬の光輪
-    five: { a: -16.9, cx: 0.498, cy: 0.512, t: 0.50, c1: '#ffd33a', c2: '#ffffff', rb: ['#b44dff', '#ff3b3b', '#ffd33a', '#3be05a', '#3c9bff'] },   // 5体の雷馬：五色の疾走
-    duo: { a: -16.8, cx: 0.509, cy: 0.520, t: 0.48, c1: '#c24dff', c2: '#ffc23a', rb: ['#c24dff', '#ff7ad9', '#ffc23a'] }                          // 幻の馬と神様馬
+    blue: { a: -15.9, cx: 0.510, cy: 0.541, t: 0.47, c1: '#3cb4ff', c2: '#d6f1ff', d: '#04163a', e: [[0.817, 0.259, 1.1]] },                                  // 青：星空を駆ける天馬
+    green: { a: -15.5, cx: 0.502, cy: 0.506, t: 0.46, c1: '#39e05a', c2: '#ffe07a', d: '#032612', e: [[0.424, 0.492, 1], [0.585, 0.416, 1]] },                 // 緑：王冠の扉
+    red: { a: -16.8, cx: 0.505, cy: 0.510, t: 0.52, c1: '#ff3b2f', c2: '#ffd27a', d: '#2e0605', e: [[0.551, 0.413, 1.1]] },                                    // 赤：最後の追い込み
+    pink: { a: -15.6, cx: 0.506, cy: 0.516, t: 0.47, c1: '#ff4fa6', c2: '#ffe08a', d: '#360823', e: [[0.616, 0.322, 0.9, '#ffffff']] },                        // ピンク：折り紙の金翼
+    rose: { a: -15.1, cx: 0.515, cy: 0.523, t: 0.50, c1: '#ff2a3c', c2: '#ff9aa6', d: '#26030b', e: [[0.469, 0.497, 1.05, '#ff4a4a'], [0.546, 0.471, 1.05, '#ff4a4a']] },   // 赤薔薇：薔薇女王の降臨
+    phantom: { a: -17.2, cx: 0.515, cy: 0.534, t: 0.45, c1: '#c24dff', c2: '#f3c2ff', d: '#1a052e', e: [[0.615, 0.488, 2.3, '#d77bff', 1], [0.598, 0.478, 1.1, '#ffffff']] },   // 幻の馬：幻の馬の眼光
+    clock: { a: -14.6, cx: 0.507, cy: 0.517, t: 0.54, c1: '#2fe3c4', c2: '#ffd27a', d: '#032420', e: [[0.505, 0.512, 2.6, '#7ff5e0', 1], [0.54, 0.56, 1.2, '#ffd27a']] },     // 歯車時計：運命の一秒
+    god: { a: -14.7, cx: 0.488, cy: 0.505, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2', d: '#2e1c03', e: [[0.355, 0.500, 1.15, '#ffd23a'], [0.30, 0.43, 1.7, '#fff1a8', 1]] },   // 神様馬：神様馬の光輪
+    five: { a: -16.9, cx: 0.498, cy: 0.512, t: 0.50, c1: '#ffd33a', c2: '#ffffff', d: '#170b28', rb: ['#b44dff', '#ff3b3b', '#ffd33a', '#3be05a', '#3c9bff'],
+      e: [[0.453, 0.43, 0.85, '#ffe27a'], [0.535, 0.415, 0.85, '#ffe27a'], [0.663, 0.388, 0.75, '#8dff9a'], [0.735, 0.378, 0.75, '#8dff9a'], [0.245, 0.597, 0.75, '#ff8a7a'], [0.316, 0.584, 0.75, '#ff8a7a'], [0.838, 0.333, 0.75, '#9ccaff']] },   // 5体の雷馬：五色の疾走
+    duo: { a: -16.8, cx: 0.509, cy: 0.520, t: 0.48, c1: '#c24dff', c2: '#ffc23a', d: '#1c0828', rb: ['#c24dff', '#ff7ad9', '#ffc23a'],
+      e: [[0.417, 0.528, 1.2, '#d77bff'], [0.603, 0.437, 1.2, '#ffc23a'], [0.562, 0.38, 1.5, '#fff1a8', 1]] }                                                   // 幻の馬と神様馬
   };
   var IDS = ['blue', 'green', 'red', 'pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo'];
   var AR = 922 / 1706;      // 絵の 高さ ÷ はば
@@ -117,22 +121,33 @@
   }
 
   // ---------- 見せる ----------
-  // 第4.297版（まさちゃん 2026/12/16 15:28「出るのと戻るのもう少し早くして！ あと雷な光の演出は全体的に出してカッコよくしてほしい！」）：
-  //   出る（線 0.07秒・開く 0.125秒）と 戻る（細く なる 0.16秒・暗さが もどる 0.12秒）を 早く。止まって いる 間も 雷：帯の ふちを 走る 稲妻・帯から 外へ 走る 稲妻（枝わかれ）・
-  //   開く 光の 頭の 稲妻・開き きった ときと 大きい 稲妻の ときの 画面の 光（2回）・消える ときの ふちの 稲妻。光の 点めつは どの 点でも 1秒に 3回まで（稲妻は 1本 1回・場所を 分ける）
+  // 第4.298版（まさちゃん 2026/12/16 17:18「やっぱり雷無くして！ なんか自然に全体的に演出をデザインしてみて！ あとカットインの絵だけくっきり出過ぎてて変だから、
+  //   いい感じに馴染む背景も付け足して！ あとカットインの出る速度、戻る速度もっと早くして！ 雷の代わりにいい感じに光らせて！ 目とか光とか！」）：
+  //   ・稲妻は ぜんぶ なくした（第4.297版の 稲妻・ギザギザの 線）。さいしょの 線は まっすぐな 光の 線
+  //   ・帯の うしろに 絵の 色の 背景（ふちが ぼける 帯・中を 光の 筋が 流れる）→ 絵が 背景に なじむ。まわりの 暗さも 絵の 色を すこし まぜる
+  //   ・光：開き きった とき 目（宝石・時計）が ふわっと 光って 星の きらめき・絵の 上を 光が 1回 すべる（絵の 形だけ）・光の 粒が ゆっくり ただよう・目は ゆっくり 息を する
+  //   ・出る（開き きる まで 0.18秒 → 0.115秒）・戻る（細く なる 0.16秒 → 0.1秒）を もっと 早く。ぜんぶで 約1.5秒
+  //   光の 点めつ：画面 全体が 光るのは 開き きった ときの 1回・絵の 上の 光は 1回 すべる だけ・目と 星は 小さい 所（説明書の「1秒に3回まで」）
   var hasDoc = typeof document !== 'undefined';
   var cur = null, next = null, missing = false, warmed = {};
-  var T = { beam: 70, open0: 55, open: 125, flash: 200, exit: 1350, close: 160, out: 1440, end: 1580 };   // ミリ秒（線 → 開く → 止まる 約1.15秒 → 細く なって 消える）
+  var T = { beam: 45, open0: 30, open: 85, flash: 190, exit: 1300, close: 100, out: 1380, end: 1490 };   // ミリ秒（光の 線 → 開く → 止まる 約1.2秒 → 細く なって 消える）
   var url = function (id) { return 'cin_' + id + '.webp'; };
   var CSS = '.cin{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;overflow:hidden;pointer-events:auto;-webkit-user-select:none;user-select:none;touch-action:none;contain:strict}'
-    + '.cin .cdim{position:absolute;left:0;top:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 50%,rgba(4,6,14,.58),rgba(4,6,14,.82));opacity:0}'
-    + '.cin .cglow{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
+    + '.cin .cdim{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
     + '.cin .cflash{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
     + '.cin .crot{position:absolute;left:50%;top:50%}'
     + '.cin .cslit{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0)}'
-    + '.cin .cslit img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}'
-    + '.cin .cbeam{position:absolute;left:0;top:50%;overflow:visible;-webkit-clip-path:inset(-60px 100% -60px 0);clip-path:inset(-60px 100% -60px 0)}'
-    + '.cin .cbolt{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}'
+    + '.cin .cbg{position:absolute;left:0;width:100%}'
+    + '.cin .cblob{position:absolute;left:0;top:0;border-radius:50%;opacity:0}'
+    + '.cin .cstreak{position:absolute;left:0;top:0;border-radius:2px;opacity:0}'
+    + '.cin .cart{position:absolute;left:0;top:0;transform-origin:0 0}'
+    + '.cin .cart img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;pointer-events:none}'
+    + '.cin .csheen{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .csheen i{position:absolute;left:0;top:0;height:100%;display:block}'
+    + '.cin .ceye{position:absolute;left:0;top:0;border-radius:50%;opacity:0;mix-blend-mode:screen}'
+    + '.cin .cstar{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen}'
+    + '.cin .cstar i{position:absolute;left:50%;top:50%;display:block;border-radius:2px}'
+    + '.cin .cline{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;width:100%;border-radius:2px;-webkit-clip-path:inset(-30px 100% -30px 0);clip-path:inset(-30px 100% -30px 0)}'
     + '.cin .cflare{position:absolute;left:0;top:50%;opacity:0;border-radius:50%}'
     + '.cin .cedge{position:absolute;left:0;width:100%;height:3px;opacity:0;border-radius:2px}'
     + '.cin .csp{position:absolute;left:0;top:0;border-radius:50%;opacity:0}';
@@ -151,53 +166,9 @@
     });
   }
   function ready() { return hasDoc && !missing; }
-  function svgEl(tag, at) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); return e; }
-  // ---- 稲妻の 形 ----
-  // (x0,y0)→(x1,y1) の ギザギザ（まん中ほど 大きく ゆれる）。br＝枝の 数
-  function jag(x0, y0, x1, y1, amp, n) {
-    var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len, ny = dx / len, pts = [[x0, y0]];
-    for (var i = 1; i < n; i++) { var f = i / n, a = amp * (0.35 + 0.65 * Math.sin(Math.PI * f)) * (Math.random() * 2 - 1); pts.push([x0 + dx * f + nx * a, y0 + dy * f + ny * a]); }
-    pts.push([x1, y1]);
-    return pts;
-  }
-  function pathOf(pts) { return 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L'); }
-  function boltD(x0, y0, x1, y1, amp, n, br) {
-    var main = jag(x0, y0, x1, y1, amp, n), d = pathOf(main), len = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), dir = Math.atan2(y1 - y0, x1 - x0);
-    for (var b = 0; b < br; b++) {
-      var p = main[1 + Math.floor(Math.random() * (main.length - 2))], ang = dir + (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.6), bl = len * (0.22 + Math.random() * 0.26);
-      d += ' ' + pathOf(jag(p[0], p[1], p[0] + Math.cos(ang) * bl, p[1] + Math.sin(ang) * bl, amp * 0.6, Math.max(3, Math.round(n / 2))));
-    }
-    return d;
-  }
-  // 1本の 稲妻（光の まわり・色・白い しん の 3本 重ね）
-  function boltG(svg, d, col, w) {
-    var g = svgEl('g', { opacity: '0' }), at = { d: d, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
-    g.appendChild(svgEl('path', Object.assign({ stroke: col, 'stroke-width': (w * 3.6).toFixed(1), 'stroke-opacity': '.32' }, at)));
-    g.appendChild(svgEl('path', Object.assign({ stroke: col, 'stroke-width': (w * 1.5).toFixed(1) }, at)));
-    g.appendChild(svgEl('path', Object.assign({ stroke: '#ffffff', 'stroke-width': (w * 0.6).toFixed(1) }, at)));
-    svg.appendChild(g);
-    return g;
-  }
-  // 光の 線（さいしょ：ギザギザの 稲妻と 小さな 枝・毎回 少し ちがう）
-  function beamSvg(L, art, gid) {
-    var H = 120, y0 = H / 2, step = 22, pts = [[0, y0]];
-    for (var x = step; x < L + step; x += step) pts.push([Math.min(x, L), y0 + (Math.random() * 2 - 1) * 3]);
-    var d = pathOf(pts);
-    for (var b = 0; b < 4; b++) {
-      var p = pts[2 + Math.floor(Math.random() * (pts.length - 4))], s0 = Math.random() < 0.5 ? -1 : 1;
-      d += ' ' + pathOf(jag(p[0], p[1], p[0] + 26 + Math.random() * 40, p[1] + s0 * (18 + Math.random() * 30), 5, 4));
-    }
-    var s = svgEl('svg', { width: L, height: H, viewBox: '0 0 ' + L + ' ' + H });
-    s.setAttribute('class', 'cbeam'); s.style.width = L + 'px'; s.style.height = H + 'px'; s.style.marginTop = -H / 2 + 'px';
-    var col = art.c1;
-    if (art.rb) {
-      var g = svgEl('linearGradient', { id: gid, x1: '0', y1: '0', x2: '1', y2: '0' });
-      art.rb.forEach(function (c, i) { g.appendChild(svgEl('stop', { offset: (i / (art.rb.length - 1)).toFixed(3), 'stop-color': c })); });
-      var defs = svgEl('defs', {}); defs.appendChild(g); s.appendChild(defs); col = 'url(#' + gid + ')';
-    }
-    boltG(s, d, col, 2).setAttribute('opacity', '1');
-    return s;
-  }
+  // #rrggbb → rgba(…, a)
+  function rgba(hex, a) { var h = String(hex).replace('#', ''); return 'rgba(' + parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16) + ',' + a + ')'; }
+  function el(cls, parent) { var e = document.createElement(cls === 'i' ? 'i' : 'div'); if (cls !== 'i') e.className = cls; if (parent) parent.appendChild(e); return e; }
   // id の カットインを 出す（opt.calm＝控えめ）。出して いる 間に 来た ものは 1つだけ あとで 出す。→ Promise（出せた か）
   function play(id, opt) {
     opt = opt || {};
@@ -220,132 +191,165 @@
     });
   }
   function run(me, art, im, opt) {
-    var calm = !!opt.calm, R = Math.random;
+    var calm = !!opt.calm, R = Math.random, id = me.id;
     var vv = window.visualViewport, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
     var IW = Math.min(vw * 1.02, vh * 1.25), IH = IW * AR, ar = art.a * Math.PI / 180;
-    var L = Math.ceil(IW / Math.cos(ar) * 1.08), HS = Math.ceil(IH), TB = art.t * IH, MID = HS / 2;   // 帯に そった 長さ・高さ（帯の まん中が まん中）・帯の 太さ
-    var cols = art.rb ? art.rb.slice() : [art.c1, art.c2, art.c1];
-    var col = function (i) { return cols[i % cols.length]; };
-    var root = document.createElement('div'); root.className = 'cin'; root.setAttribute('aria-hidden', 'true');
+    var TB = art.t * IH, BH = TB * 2.3, L = Math.ceil((Math.max(IW, vw) + BH * Math.abs(Math.sin(ar)) * 2) / Math.cos(ar) * 1.12), HS = Math.ceil(Math.max(IH, BH)), MID = HS / 2;   // 背景の 帯の はしが 画面の 外に 出る 長さ   // 絵の 帯の 太さ・背景の 帯の 太さ・帯に そった 長さ・高さ（帯の まん中が まん中）
+    var root = el('cin'); root.setAttribute('aria-hidden', 'true');
     root.style.left = (vv ? vv.offsetLeft : 0) + 'px'; root.style.top = (vv ? vv.offsetTop : 0) + 'px'; root.style.width = vw + 'px'; root.style.height = vh + 'px';
-    var dim = document.createElement('div'); dim.className = 'cdim'; root.appendChild(dim);
-    var glow = null, flash = null;
-    if (!calm) {
-      // 帯の うしろの 雷の 光（ぼんやり 光る・ゆっくり）と 画面の 光（開き きった とき・大きい 稲妻の とき）
-      glow = document.createElement('div'); glow.className = 'cglow';
-      glow.style.background = 'radial-gradient(ellipse 75% 38% at 50% 50%,' + art.c1 + '66,' + art.c1 + '1f 55%,rgba(0,0,0,0) 78%)';
-      root.appendChild(glow);
-      flash = document.createElement('div'); flash.className = 'cflash';
-      flash.style.background = 'radial-gradient(ellipse 90% 55% at 50% 50%,rgba(255,255,255,.95),' + art.c2 + 'aa 45%,rgba(0,0,0,0) 80%)';
-    }
-    var rot = document.createElement('div'); rot.className = 'crot';
+    // まわりの 暗さ（絵の 色を すこし まぜる）
+    var dim = el('cdim', root);
+    dim.style.background = 'radial-gradient(ellipse 85% 60% at 50% 50%,' + rgba(art.d, 0.62) + ',rgba(4,6,14,.84))';
+    var rot = el('crot', root);
     rot.style.width = L + 'px'; rot.style.height = HS + 'px'; rot.style.marginLeft = -L / 2 + 'px'; rot.style.marginTop = -HS / 2 + 'px'; rot.style.transform = 'rotate(' + art.a + 'deg)';
-    var slit = document.createElement('div'); slit.className = 'cslit';
-    im.style.width = IW + 'px'; im.style.height = IH + 'px';
-    var place = function (k) { return 'translate(' + (L / 2) + 'px,' + MID + 'px) rotate(' + (-art.a) + 'deg) scale(' + k + ') translate(' + (-art.cx * IW).toFixed(1) + 'px,' + (-art.cy * IH).toFixed(1) + 'px)'; };
-    im.style.transform = place(1);
-    slit.appendChild(im); rot.appendChild(slit);
-    var A = me.anims, add = function (el, kf, o) { var a = el.animate(kf, Object.assign({ fill: 'both' }, o)); A.push(a); return a; };
-    var CL = function (v) { return { clipPath: v, webkitClipPath: v }; };
-    var EZ = 'cubic-bezier(.2,.75,.3,1)', t1 = T.open0 + T.open;
-    var beam = null, flare = null, bolt = null, edges = [], sps = [], FW = 0;
+    var slit = el('cslit', rot);
+    // 背景の 帯（ふちが ぼける・絵の 色）。何色かの 絵は 横に 色が かわる
+    var bg = el('cbg', slit);
+    bg.style.top = (MID - BH / 2) + 'px'; bg.style.height = BH + 'px';
+    //   上下：外は 透明 → 絵の ふちの あたりは 絵の 色の 光（絵の 光る ふちが 背景に とける）→ 絵の うしろは 暗い 絵の 色（うしろの 画面を かくす）
+    //   横：まん中が すこし 明るい（何色かの 絵は 色が かわる）
+    var gl = function (i) { return art.rb ? art.rb[i % art.rb.length] : art.c1; };
+    var vt = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(art.c1, 0.1) + ' 11%,' + rgba(art.c1, 0.34) + ' 25%,' + rgba(art.d, 0.9) + ' 37%,' + rgba(art.d, 0.95) + ' 50%,'
+      + rgba(art.d, 0.9) + ' 63%,' + rgba(art.c1, 0.34) + ' 75%,' + rgba(art.c1, 0.1) + ' 89%,rgba(0,0,0,0) 100%)';
+    var hz = art.rb ? 'linear-gradient(90deg,' + art.rb.map(function (c, i) { return rgba(c, 0.3) + ' ' + Math.round(6 + 88 * i / (art.rb.length - 1)) + '%'; }).join(',') + ')'
+      : 'linear-gradient(90deg,' + rgba(art.c1, 0.06) + ' 0%,' + rgba(art.c2, 0.2) + ' 50%,' + rgba(art.c1, 0.06) + ' 100%)';
+    bg.style.background = hz + ',' + vt;
+    // 背景の 光の かたまり（絵の うしろ・ゆっくり 流れる：絵の ふちから のぞく）
+    var blobs = [];
+    [0.16, 0.5, 0.84].forEach(function (fx, k) {
+      var bs = TB * (1.2 + R() * 0.5), b = el('cblob', slit); b.style.width = b.style.height = bs + 'px';
+      b.style.background = 'radial-gradient(circle,' + rgba(k === 1 ? art.c2 : gl(k), 0.42) + ' 0%,' + rgba(gl(k + 1), 0.16) + ' 45%,rgba(0,0,0,0) 70%)';
+      var bx = L * fx - bs / 2, by = MID + (k % 2 ? 1 : -1) * TB * 0.32 - bs / 2;
+      b.style.transform = 'translate(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px)';
+      blobs.push({ el: b, x: bx, y: by });
+    });
+    // 背景を 流れる 光の 筋（帯に そって 左から 右へ）
+    var streaks = [];
     if (!calm) {
-      beam = beamSvg(L, art, 'cinG' + Date.now()); rot.appendChild(beam);
-      bolt = svgEl('svg', { width: L, height: HS }); bolt.setAttribute('class', 'cbolt'); bolt.style.width = L + 'px'; bolt.style.height = HS + 'px';
-      rot.appendChild(bolt);
-      flare = document.createElement('div'); flare.className = 'cflare';
-      FW = Math.max(26, IH * 0.11); var FH = TB * 1.25;
-      flare.style.width = FW + 'px'; flare.style.height = FH + 'px'; flare.style.marginTop = -FH / 2 + 'px';
-      flare.style.background = 'radial-gradient(closest-side,#ffffff 0%,#ffffff 22%,' + art.c2 + ' 40%,' + art.c1 + ' 62%,rgba(0,0,0,0) 100%)';
-      rot.appendChild(flare);
-      [-1, 1].forEach(function (s) {
-        var e = document.createElement('div'); e.className = 'cedge';
-        e.style.top = (MID + s * TB / 2 - 1.5) + 'px';
-        e.style.background = 'linear-gradient(90deg,rgba(0,0,0,0) 0%,' + art.c1 + ' 12%,' + art.c2 + ' 50%,' + art.c1 + ' 88%,rgba(0,0,0,0) 100%)';
-        e.style.boxShadow = '0 0 8px ' + art.c1 + ',0 0 16px ' + art.c1;
-        rot.appendChild(e); edges.push({ el: e, s: s });
-      });
-      for (var i = 0; i < 32; i++) {
-        var p = document.createElement('div'), sz = 2.5 + R() * 4.5, side = R() < 0.5 ? -1 : 1;
-        p.className = 'csp'; p.style.width = sz + 'px'; p.style.height = sz + 'px';
-        p.style.background = 'radial-gradient(circle,#ffffff 0%,' + (R() < 0.5 ? art.c2 : col(i)) + ' 45%,rgba(0,0,0,0) 72%)';
-        var x0 = L * (0.1 + R() * 0.8), y0 = MID + side * TB * (0.42 + R() * 0.7);
-        p.style.transform = 'translate(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px)';
-        rot.appendChild(p); sps.push({ el: p, x: x0, y: y0 });
+      for (var k = 0; k < 12; k++) {
+        var sl = L * (0.18 + R() * 0.3), sh = 1 + R() * 2, sy = MID + (R() < 0.5 ? -1 : 1) * TB * (0.08 + R() * 0.75);
+        var st = el('cstreak', slit); st.style.width = sl + 'px'; st.style.height = sh + 'px';
+        st.style.background = 'linear-gradient(90deg,rgba(0,0,0,0),' + rgba(k % 3 ? art.c2 : '#ffffff', 0.55 + R() * 0.3) + ' 70%,rgba(0,0,0,0))';
+        streaks.push({ el: st, l: sl, y: sy - sh / 2 });
       }
     }
-    root.appendChild(rot);
-    if (flash) root.appendChild(flash);
+    // 絵（と 絵の 上の 光・目の 光）：帯の まん中が 帯の まん中に くる ように まわして 置く
+    var place = function (k) { return 'translate(' + (L / 2) + 'px,' + MID + 'px) rotate(' + (-art.a) + 'deg) scale(' + k + ') translate(' + (-art.cx * IW).toFixed(1) + 'px,' + (-art.cy * IH).toFixed(1) + 'px)'; };
+    var box = el('cart', slit); box.style.width = IW + 'px'; box.style.height = IH + 'px'; box.style.transform = place(1);
+    box.appendChild(im);
+    var sheen = null, bar = null, eyes = [], stars = [];
+    if (!calm) {
+      // 絵の 上を すべる 光（絵の 形で 切りぬく）
+      sheen = el('csheen', box); sheen.style.webkitMaskImage = sheen.style.maskImage = 'url(' + url(id) + ')';
+      bar = el('i', sheen); bar.style.width = (IW * 0.34) + 'px';
+      bar.style.background = 'linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 28%,' + rgba(art.c2, 0.32) + ' 42%,rgba(255,255,255,.62) 50%,' + rgba(art.c2, 0.32) + ' 58%,rgba(255,255,255,0) 72%,rgba(255,255,255,0) 100%)';
+      // 目（宝石・時計）の 光と 星の きらめき
+      (art.e || []).forEach(function (o, n) {
+        var c = o[3] || art.c2, r = IH * 0.05 * o[2], x = o[0] * IW, y = o[1] * IH;
+        var g = el('ceye', box); g.style.width = g.style.height = (r * 2) + 'px';
+        g.style.background = 'radial-gradient(circle,#ffffff 0%,' + rgba(c, 0.95) + ' 18%,' + rgba(c, 0.45) + ' 42%,rgba(0,0,0,0) 70%)';
+        g.style.transform = 'translate(' + (x - r).toFixed(1) + 'px,' + (y - r).toFixed(1) + 'px)';
+        eyes.push({ el: g, n: n });
+        if (o[4]) return;      // 宝石・時計は 星なし
+        var s = el('cstar', box), sl2 = IH * 0.17 * Math.min(1.4, o[2]);
+        s.style.width = s.style.height = sl2 + 'px'; s.style.transform = 'translate(' + (x - sl2 / 2).toFixed(1) + 'px,' + (y - sl2 / 2).toFixed(1) + 'px)';
+        [0, 90].forEach(function (deg, q) {
+          var b = el('i', s); b.style.width = sl2 + 'px'; b.style.height = (q ? 2 : 2.4) + 'px'; b.style.marginLeft = -sl2 / 2 + 'px'; b.style.marginTop = -1.2 + 'px';
+          b.style.background = 'linear-gradient(90deg,rgba(255,255,255,0),' + rgba(c, 0.9) + ' 35%,#ffffff 50%,' + rgba(c, 0.9) + ' 65%,rgba(255,255,255,0))';
+          b.style.transform = 'rotate(' + deg + 'deg)';
+        });
+        stars.push({ el: s, n: n, x: x, y: y, l: sl2 });
+      });
+    }
+    // 光の 線・光の 頭・上下の 光の 線・光の 粒
+    var line = null, flare = null, edges = [], sps = [], FW = 0, flash = null;
+    if (!calm) {
+      line = el('cline', rot);
+      line.style.background = 'linear-gradient(90deg,rgba(255,255,255,0) 0%,' + rgba(art.c2, 0.9) + ' 12%,#ffffff 50%,' + rgba(art.c2, 0.9) + ' 88%,rgba(255,255,255,0) 100%)';
+      line.style.boxShadow = '0 0 6px ' + art.c1 + ',0 0 14px ' + art.c1 + ',0 0 26px ' + rgba(art.c1, 0.6);
+      flare = el('cflare', rot);
+      FW = Math.max(26, IH * 0.11); var FH = TB * 1.5;
+      flare.style.width = FW + 'px'; flare.style.height = FH + 'px'; flare.style.marginTop = -FH / 2 + 'px';
+      flare.style.background = 'radial-gradient(closest-side,#ffffff 0%,#ffffff 22%,' + art.c2 + ' 40%,' + art.c1 + ' 62%,rgba(0,0,0,0) 100%)';
+      [-1, 1].forEach(function (s) {
+        var e = el('cedge', rot);
+        e.style.top = (MID + s * TB * 0.62 - 1.5) + 'px';
+        e.style.background = 'linear-gradient(90deg,rgba(0,0,0,0) 0%,' + art.c1 + ' 12%,' + art.c2 + ' 50%,' + art.c1 + ' 88%,rgba(0,0,0,0) 100%)';
+        e.style.boxShadow = '0 0 8px ' + art.c1 + ',0 0 16px ' + art.c1;
+        edges.push({ el: e, s: s });
+      });
+      for (var i = 0; i < 22; i++) {
+        var p = el('csp', rot), sz = 2.5 + R() * 4, side = R() < 0.5 ? -1 : 1;
+        p.style.width = p.style.height = sz + 'px';
+        p.style.background = 'radial-gradient(circle,#ffffff 0%,' + (R() < 0.5 ? art.c2 : (art.rb ? art.rb[i % art.rb.length] : art.c1)) + ' 45%,rgba(0,0,0,0) 72%)';
+        var x0 = L * (0.1 + R() * 0.8), y0 = MID + side * TB * (0.3 + R() * 0.65);
+        p.style.transform = 'translate(' + x0.toFixed(1) + 'px,' + y0.toFixed(1) + 'px)';
+        sps.push({ el: p, x: x0, y: y0 });
+      }
+      flash = el('cflash', root);
+      flash.style.background = 'radial-gradient(ellipse 90% 55% at 50% 50%,rgba(255,255,255,.9),' + rgba(art.c2, 0.6) + ' 45%,rgba(0,0,0,0) 80%)';
+    }
     document.body.appendChild(root); me.root = root;
     // ---- 時間の 流れ（ぜんぶ 0秒から：早送りは 全部の currentTime を 消える ところへ）----
-    add(dim, [{ opacity: 0 }, { opacity: calm ? 0.7 : 1 }], { duration: 100, easing: 'linear' });
-    add(dim, [{ opacity: calm ? 0.7 : 1 }, { opacity: 0 }], { delay: T.out, duration: T.end - T.out - 20, easing: 'linear', fill: 'forwards' });
+    var A = me.anims, add = function (e, kf, o) { var a = e.animate(kf, Object.assign({ fill: 'both' }, o)); A.push(a); return a; };
+    var CL = function (v) { return { clipPath: v, webkitClipPath: v }; };
+    var EZ = 'cubic-bezier(.2,.75,.3,1)', t1 = T.open0 + T.open;
+    add(dim, [{ opacity: 0 }, { opacity: 1 }], { duration: 80, easing: 'linear' });
+    add(dim, [{ opacity: 1 }, { opacity: 0 }], { delay: T.out, duration: T.end - T.out - 10, easing: 'linear', fill: 'forwards' });
     if (calm) {
-      add(slit, [Object.assign({ opacity: 0 }, CL('inset(0 0 0 0)')), Object.assign({ opacity: 1 }, CL('inset(0 0 0 0)'))], { delay: 40, duration: 200, easing: 'ease-out' });
+      add(slit, [Object.assign({ opacity: 0 }, CL('inset(0 0 0 0)')), Object.assign({ opacity: 1 }, CL('inset(0 0 0 0)'))], { delay: 30, duration: 160, easing: 'ease-out' });
       add(slit, [{ opacity: 1 }, { opacity: 0 }], { delay: T.exit, duration: T.close, easing: 'ease-in', fill: 'forwards' });
     } else {
-      // 1回 光る 稲妻（場所ごとに 1回：点めつは 1秒に 3回まで）
-      var strike = function (d, c, w, at, dur, peak) {
-        var g = boltG(bolt, d, c, w);
-        add(g, [{ opacity: 0 }, { opacity: peak || 1, offset: 0.12 }, { opacity: (peak || 1) * 0.85, offset: 0.55 }, { opacity: 0 }], { delay: at, duration: dur, easing: 'ease-out' });
-      };
-      // 線 → 開く（光の 頭）→ ぱっと 光る
-      add(beam, [CL('inset(-60px 100% -60px 0)'), CL('inset(-60px 0% -60px 0)')], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });
-      add(beam, [{ opacity: 1 }, { opacity: 0 }], { delay: t1 - 10, duration: 160, easing: 'ease-out', fill: 'forwards' });
+      // まっすぐな 光の 線 → 開く（光の 頭）→ ぱっと 明るく（1回）
+      add(line, [CL('inset(-30px 100% -30px 0)'), CL('inset(-30px 0% -30px 0)')], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });
+      add(line, [{ opacity: 1 }, { opacity: 0 }], { delay: t1 - 10, duration: 150, easing: 'ease-out', fill: 'forwards' });
       add(slit, [CL('inset(0 100% 0 0)'), CL('inset(0 0% 0 0)')], { delay: T.open0, duration: T.open, easing: EZ });
       add(flare, [{ transform: 'translateX(' + (-FW / 2).toFixed(1) + 'px)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 },
         { transform: 'translateX(' + (L - FW / 2).toFixed(1) + 'px)', opacity: 0 }], { delay: T.open0, duration: T.open, easing: EZ });
-      // 光の 頭の 稲妻（開く 間に 3回・ちがう 場所）
-      [0.3, 0.58, 0.86].forEach(function (f, k) {
-        var x = L * (0.18 + 0.7 * f);
-        strike(boltD(x - 6, MID - TB * 0.6, x + 8, MID + TB * 0.6, 9, 7, 1), col(k), 1.7, T.open0 + T.open * f * 0.8, 70);
+      add(im, [{ filter: 'brightness(1.7) saturate(1.12)' }, { filter: 'brightness(1) saturate(1)' }], { delay: t1 - 15, duration: T.flash, easing: 'ease-out' });
+      add(box, [{ transform: place(1.03) }, { transform: place(1) }], { delay: t1 - 15, duration: T.flash + 60, easing: 'ease-out' });
+      add(flash, [{ opacity: 0 }, { opacity: 0.34, offset: 0.25 }, { opacity: 0 }], { delay: t1 - 20, duration: 160, easing: 'ease-out' });
+      blobs.forEach(function (o, k) {
+        add(o.el, [{ opacity: 0, transform: 'translate(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px) scale(.8)' }, { opacity: 1, offset: 0.2 },
+          { opacity: 0.75, transform: 'translate(' + (o.x + L * 0.06).toFixed(1) + 'px,' + o.y.toFixed(1) + 'px) scale(1.08)' }], { delay: t1 - 30 + k * 40, duration: T.exit - t1 + 60, easing: 'ease-out' });
       });
-      add(im, [{ filter: 'brightness(1.9) saturate(1.15)', transform: place(1.035) }, { filter: 'brightness(1) saturate(1)', transform: place(1) }], { delay: t1 - 15, duration: T.flash, easing: 'ease-out' });
-      add(flash, [{ opacity: 0 }, { opacity: 0.42, offset: 0.25 }, { opacity: 0 }], { delay: t1 - 25, duration: 170, easing: 'ease-out' });
-      // うしろの 光：開いたら ぼんやり 出て、止まって いる 間 すこしずつ 弱く・消える ときに なくなる（明るく なって 暗く なるのは 1回：点めつに しない）
-      add(glow, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.82, offset: 0.9 }, { opacity: 0 }], { delay: t1 - 40, duration: T.exit + T.close - t1 + 40, easing: 'linear' });
-      // 帯の ふちを 走る 稲妻（上と 下・場所を 分けて 1本 1回・止まって いる 間 ずっと）
-      var NS = 6, seg = L / NS, slots = [];
-      [-1, 1].forEach(function (s) { for (var k = 0; k < NS; k++) slots.push({ s: s, k: k }); });
-      slots.sort(function () { return R() - 0.5; });
-      slots.forEach(function (o, n) {
-        var xa = seg * o.k + seg * 0.04, xb = seg * (o.k + 1) - seg * 0.04, y = MID + o.s * TB * (0.4 + R() * 0.1);
-        var at = 190 + (T.exit - 290) * (n / slots.length) + R() * 50;
-        strike(boltD(xa, y + o.s * (R() * 6), xb, y + o.s * (2 + R() * 10), 8 + R() * 6, 10, 1 + Math.floor(R() * 2)), col(n), 2.0, at, 180 + R() * 60);
+      // 背景の 光の 筋：止まって いる 間 ずっと（時間を ずらして 1本 1回）
+      streaks.forEach(function (o, k) {
+        var at = t1 - 20 + k * ((T.exit - t1) / streaks.length) + R() * 40, du = 380 + R() * 260;
+        add(o.el, [{ opacity: 0, transform: 'translate(' + (-o.l).toFixed(1) + 'px,' + o.y.toFixed(1) + 'px)' }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.75 },
+          { opacity: 0, transform: 'translate(' + L.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px)' }], { delay: at, duration: du, easing: 'linear' });
       });
-      // 帯を よこぎる 稲妻（3本・ちがう 場所）
-      [[0.3, 430], [0.56, 870], [0.8, 1140]].sort(function () { return R() - 0.5; }).forEach(function (o, n) {
-        var x = L * o[0];
-        strike(boltD(x - 10, MID - TB * 0.55, x + 14, MID + TB * 0.55, 10, 8, 1), col(n + 2), 1.6, [430, 870, 1140][n], 110);
+      // 目が ふわっと 光る（開き きった とき・少しずつ ずらす）→ ゆっくり 息を する。星の きらめき（1回目は 大きく・2回目は 小さく）
+      eyes.forEach(function (o) {
+        var at = t1 + 10 + o.n * 35;
+        add(o.el, [{ opacity: 0, transform: o.el.style.transform + ' scale(.3)' }, { opacity: 1, transform: o.el.style.transform + ' scale(1.15)', offset: 0.18 },
+          { opacity: 0.78, transform: o.el.style.transform + ' scale(.95)', offset: 0.45 }, { opacity: 1, transform: o.el.style.transform + ' scale(1.05)', offset: 0.75 },
+          { opacity: 0.85, transform: o.el.style.transform + ' scale(1)' }], { delay: at, duration: T.exit - at, easing: 'ease-in-out' });
       });
-      // 帯から 外へ 走る 大きい 稲妻（枝わかれ・7本・上と 下・時間を ずらす）。4本目で 画面も 光る・帯も 光る
-      var ST = [280, 420, 600, 760, 900, 1060, 1220];
-      ST.forEach(function (at0, n) {
-        var s = n % 2 ? 1 : -1, x = L * (0.14 + 0.72 * ((n * 0.41 + R() * 0.15) % 1)), y = MID + s * TB * 0.46, len = vh * (0.14 + R() * 0.22);
-        var x2 = x + (R() * 2 - 1) * len * 0.5, y2 = y + s * len;
-        strike(boltD(x, y, x2, y2, 10 + R() * 8, 10, 2 + Math.floor(R() * 2)), col(n + 1), 2.6, at0 + (R() * 2 - 1) * 30, 170, 1);
+      stars.forEach(function (o) {
+        var at = t1 + 20 + o.n * 35, b = 'translate(' + (o.x - o.l / 2).toFixed(1) + 'px,' + (o.y - o.l / 2).toFixed(1) + 'px)';
+        add(o.el, [{ opacity: 0, transform: b + ' rotate(0deg) scale(0)' }, { opacity: 1, transform: b + ' rotate(18deg) scale(1.25)', offset: 0.3 }, { opacity: 0, transform: b + ' rotate(40deg) scale(.4)' }],
+          { delay: at, duration: 520, easing: 'ease-out' });
+        add(o.el, [{ opacity: 0, transform: b + ' rotate(0deg) scale(0)' }, { opacity: 0.8, transform: b + ' rotate(-12deg) scale(.8)', offset: 0.35 }, { opacity: 0, transform: b + ' rotate(-30deg) scale(.3)' }],
+          { delay: 860 + o.n * 60, duration: 420, easing: 'ease-out', fill: 'none' });
       });
-      add(flash, [{ opacity: 0 }, { opacity: 0.22, offset: 0.3 }, { opacity: 0 }], { delay: ST[3] - 10, duration: 130, easing: 'ease-out', fill: 'none' });
-      add(im, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.32)', offset: 0.3 }, { filter: 'brightness(1)' }], { delay: ST[3] - 10, duration: 150, easing: 'ease-out', fill: 'none' });
+      // 絵の 上を 光が 1回 すべる（左上 → 右下）
+      add(bar, [{ transform: 'translateX(' + (-IW * 0.36).toFixed(1) + 'px)' }, { transform: 'translateX(' + (IW * 1.02).toFixed(1) + 'px)' }], { delay: 420, duration: 520, easing: 'cubic-bezier(.45,.05,.55,.95)' });
       sps.forEach(function (o) {
-        var dl = t1 + 40 + R() * 700, du = 600 + R() * 500, dx = 18 + R() * 50, dy = (R() * 2 - 1) * 12;
-        add(o.el, [{ opacity: 0, transform: 'translate(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px) scale(.6)' },
-          { opacity: 1, offset: 0.35 },
+        var dl = t1 + 40 + R() * 650, du = 700 + R() * 500, dx = 14 + R() * 40, dy = -4 - R() * 12;
+        add(o.el, [{ opacity: 0, transform: 'translate(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px) scale(.6)' }, { opacity: 0.95, offset: 0.35 },
           { opacity: 0, transform: 'translate(' + (o.x + dx).toFixed(1) + 'px,' + (o.y + dy).toFixed(1) + 'px) scale(1)' }], { delay: dl, duration: du, easing: 'ease-out' });
       });
-      // 消える：上下の 光の 線が 帯の 外がわに 出て、まん中へ よりながら 帯を 細く する（ふちに 稲妻）
-      var y0 = Math.max(0, (HS - TB) / 2 - 2);
-      add(slit, [CL('inset(' + y0.toFixed(1) + 'px 0 ' + y0.toFixed(1) + 'px 0)'), CL('inset(50% 0 50% 0)')], { delay: T.exit + 20, duration: T.close - 20, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
-      add(im, [{ opacity: 1 }, { opacity: 0.35 }], { delay: T.exit + 20, duration: T.close - 20, easing: 'ease-in', fill: 'forwards' });
+      // 戻る：上下の 光の 線が 背景の 帯の ふちに 出て、まん中へ よりながら 帯を 細く する
+      var y0 = Math.max(0, MID - TB * 0.8);
+      add(slit, [CL('inset(' + y0.toFixed(1) + 'px 0 ' + y0.toFixed(1) + 'px 0)'), CL('inset(50% 0 50% 0)')], { delay: T.exit + 10, duration: T.close - 10, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });
+      add(box, [{ opacity: 1 }, { opacity: 0.4 }], { delay: T.exit + 10, duration: T.close - 10, easing: 'ease-in', fill: 'forwards' });
       edges.forEach(function (e) {
-        add(e.el, [{ opacity: 0, transform: 'translateY(0px)' }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.7 }, { opacity: 0, transform: 'translateY(' + (-e.s * TB * 0.45).toFixed(1) + 'px)' }],
-          { delay: T.exit, duration: T.close + 70, easing: 'ease-in', fill: 'forwards' });
-      });
-      [[-1, 0.2], [1, 0.45], [-1, 0.7], [1, 0.9]].forEach(function (o, n) {
-        var x = L * o[1], y = MID + o[0] * TB * 0.5;
-        strike(boltD(x - L * 0.09, y, x + L * 0.09, y + o[0] * 4, 6, 7, 1), col(n), 1.4, T.exit + 10 + n * 25, 100);
+        add(e.el, [{ opacity: 0, transform: 'translateY(0px)' }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.7 }, { opacity: 0, transform: 'translateY(' + (-e.s * TB * 0.58).toFixed(1) + 'px)' }],
+          { delay: T.exit, duration: T.close + 50, easing: 'ease-in', fill: 'forwards' });
       });
     }
+    if (calm) blobs.forEach(function (o) { o.el.style.opacity = '0.8'; });
     me.t0 = Date.now();
     me.done = new Promise(function (res) {
       var fin = function () { if (me.root && me.root.parentNode) me.root.parentNode.removeChild(me.root); if (cur === me) cur = null; res(true); var q = next; next = null; if (q) play(q.id, q.opt); };
