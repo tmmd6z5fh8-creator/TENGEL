@@ -34,6 +34,8 @@ ios/wall_src/
 ios/tc_src/
 # ウルトラパックの 動く 壁紙の 絵と 形（第4.280版：まさちゃんの 絵から 作った もの・kisekae/ultra/collect_assets.py が 作業場の 見本から 集める）。build_ios.py が Resources/ に 入れる
 ios/ultra_assets/
+# カットインの 絵（第4.296版：まさちゃんの 絵 10まい＝ios/cutin_assets/src/・アプリに 入れる 形＝cin_<名前>.webp：kisekae/cutin_art.py）。build_ios.py が Resources/ に 入れる
+ios/cutin_assets/
 # 動く 壁紙の テストの 写真（kisekae/ultra/test_gl.js：まさちゃんの 絵が 写る ので 入れない）
 kisekae/ultra/chk/
 srv_cb/

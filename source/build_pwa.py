@@ -119,6 +119,8 @@ if TARGET == 'app':
     sys.path.insert(0, os.path.join(HERE, 'kisekae'))
     import build_fx as _fx
     html += '<script>\n' + _fx.bundle_js() + '\n</script>\n<script>\n' + open('fx.js', encoding='utf8').read() + '\n</script>\n'
+    # 第4.296版（まさちゃん 2026/12/16 14:10）：カットイン（cutin.js：TengelCutin）。結果の 欄で 当たりが 決まった 瞬間に くじ（src.html の ciCheck）。絵 cin_<名前>.webp は build_ios.py が Resources/ に 入れる（リポジトリには 入れない）
+    html += '<script>\n' + open('cutin.js', encoding='utf8').read() + '\n</script>\n'
     # 着せ替え（第4弾）：30テーマの変数・共通の形・@font-face（window.__KS）と kisekae.js。テーマごとの大きい分（壁紙・PUSH・ボード）は ks_<id>.json（下で書く）
     import build_kisekae as _ks
     html += '<script>\n' + _ks.bundle_js() + '\n</script>\n<script>\n' + open('kisekae.js', encoding='utf8').read() + '\n</script>\n'

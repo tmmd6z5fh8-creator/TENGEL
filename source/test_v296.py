@@ -1,0 +1,270 @@
+# 第4.296版の テスト（まさちゃん 2026/12/16 14:10「カットイン演出 デザインは作成済み イメージ動画も載せるから、確認して作成して！」・14:11 参考動画）
+#   ① 中身：cutin.js（App Store版 だけ）・絵（ios/cutin_assets/ → Resources/ の cin_<名前>.webp・リポジトリに 入れない・CI は 絵なし）・設定の 字・説明書
+#   ② 判定（node）：当たりが 決まった（最後の 1頭）・あと1頭（3頭の 券種は 2頭目・2頭の 券種は 1頭目・単勝・複勝は なし）・枠・同着・取消・中止・くじの 確率
+#   ③ 画面：結果の 欄で 打つ → まさちゃんの 例（3連単 6-3-9：6 → 3 で 青・緑の くじ → 9 で 当たりの くじ）・馬単・単勝・極ど的中・超神様的中・神様極的中
+#      2けたに なる かも しれない 数は 待つ・欄を 出たら すぐ・同じ 組で もう ひかない・的中エフェクト オフ・記録を 直す ときは 出ない・タップで 早送り・控えめ
+#   python3 test_v296.py   （SHOT=フォルダ で 画面を 写す）
+import json, os, re, shutil, subprocess, sys, time
+from playwright.sync_api import sync_playwright
+W = os.path.dirname(os.path.abspath(__file__)); os.chdir(W)
+SRV = os.path.join(W, 'srv_v296'); PORT = 8879; APP = f'http://localhost:{PORT}/APP/'
+SHOT = os.environ.get('SHOT')
+fails = []
+
+
+def check(c, label):
+    print(('  ✅ ' if c else '  ❌ ') + label, flush=True)
+    if not c: fails.append(label)
+
+
+def shot(pg, name):
+    if SHOT: os.makedirs(SHOT, exist_ok=True); pg.screenshot(path=os.path.join(SHOT, name + '.png'))
+
+
+print('■ ① 中身')
+cj = open('cutin.js', encoding='utf8').read(); src = open('src.html', encoding='utf8').read()
+bp = open('build_pwa.py', encoding='utf8').read(); bi = open('build_ios.py', encoding='utf8').read(); gi = open('.gitignore', encoding='utf8').read()
+ra = open(os.path.join('ios', 'restore_assets.py'), encoding='utf8').read(); ca = open(os.path.join('kisekae', 'cutin_art.py'), encoding='utf8').read()
+man = open(os.path.join('manual', 'content_app.html'), encoding='utf8').read()
+check("reach: { p: 1 / 15, ids: ['blue', 'green'] }" in cj and "hit: { p: 1 / 8, ids: ['red', 'pink', 'rose'] }" in cj and "sd: { p: 1 / 4, ids: ['phantom', 'clock'] }" in cj
+      and "sgd: { p: 1 / 3, ids: ['god', 'five'] }" in cj and "gk: { p: 1 / 2, ids: ['duo'] }" in cj, 'くじ：青・緑 1/15・赤・ピンク・赤薔薇 1/8・幻の馬・歯車時計 1/4（極ど）・神様馬・5体の雷馬 1/3（超神様）・幻の馬と神様馬 1/2（神様極）')
+check("var ONE = { '単勝': 1, '複勝': 1 };" in cj and 'if (ONE[t] || !empty.length) return;' in cj, '単勝・複勝は「あと1頭」（青・緑）を 見ない')
+check("html += '<script>\\n' + open('cutin.js', encoding='utf8').read() + '\\n</script>\\n'" in bp and bp.index("open('cutin.js'") > bp.index("open('fx.js'") and bp.index("open('cutin.js'") > bp.index("if TARGET == 'app':"),
+      'cutin.js は App Store版 だけ（fx.js の あと）')
+check('import cutin_art as _ci' in bi and 'shutil.copy(os.path.join(_ci.ROOT, _f), os.path.join(res, _f))' in bi and 'ios/cutin_assets/\n' in gi
+      and "elif re.fullmatch(r'cin_[a-z]+\\.webp', f): put('cutin_assets', f, f)" in ra and "IDS = ('blue', 'green', 'red', 'pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo')" in ca,
+      '絵：ios/cutin_assets/（.gitignore）→ Resources/ の cin_<名前>.webp（build_ios.py）・パッケージから 戻せる（restore_assets.py）・作り方（kisekae/cutin_art.py）')
+sys.path.insert(0, os.path.join(W, 'kisekae'))
+import cutin_art
+have = cutin_art.files()
+check(len(have) == 10 or not os.path.isdir(cutin_art.ROOT), f'手元の 絵 {len(have)}/10 まい（CI では ない）')
+check("$('#recList').addEventListener('input', e => { const box = e.target.closest('.rsvf'); if (box) { updateRsvPreview(box); ciInput(box, e.target); } });" in src
+      and "$('#recList').addEventListener('focusin', e => { if (ciField(e.target)) ciPrime(e.target.closest('.rsvf')); });" in src
+      and "$('#recList').addEventListener('focusout', e => { if (ciField(e.target)) ciFlush(); });" in src
+      and 'updateRsvPreview(box); rsvNameFill(box, b, true); ciCheck(box);' in src and 'clearTimeout(ciT); ciBox = null; ciPrime(box);' in src,
+      '結果の 欄：打つ たび（ciInput）・欄に 入る（ciPrime）・欄を 出る（ciFlush）・結果の 画像から 読んだ とき')
+check("if (d.tier === 'g' && d.multi) { let g = 0; try { g = godCount(b, null, spec); } catch (e) { g = 0; } if (g >= 2) return 'gk'; }" in src
+      and "return d.kind === 'sgd' || d.kind === 'sd' ? d.kind : 'hit';" in src, '当たりの 大きさ：fx.js の decide（神様極的中は godCount が 2以上）')
+check("'オフにすると、PUSH・カットイン・演出・効果音なしで、結果のボードだけを静かに出すよ'" in src and '結果を入れているときに当たりが決まると、カットインが入ることもあるよ。' in src,
+      '設定の 的中の演出：カットインの こと（オフで 出ない）')
+check('<h3>カットイン（結果を入れている途中）</h3>' in man and '青・緑のカットインは、あと1頭で当たりのとき' in man and 'PUSH・カットイン・演出・効果音なしで結果のボードだけ' in man,
+      '説明書（当たり外れの決まり方）：カットイン')
+sys.path.insert(0, os.path.join(W, 'kisekae')); import build_fonts
+bad = [c for c in '結果を入れているときに当たりが決まると、カットインが入ることもあるよ。オフにすると、PUSH・カットイン・演出・効果音なしで' if c.strip() and c not in build_fonts.body_chars()]
+check(not bad, f'設定の 字は 本文の 字の セットに ある（{bad}）')
+
+print('■ ② 判定（node）')
+NODE = r"""
+const R = require('./reserve.js'), C = require('./cutin.js');
+const st = (bets, p, n, extra) => { const s = C.status(R, bets, Object.assign({ p: p, cancel: [] }, extra || {}), n || 14, n || 14); return { hit: Object.keys(s.keys).sort(), reach: Object.keys(s.reach).sort() }; };
+const out = {};
+const B3 = { '3連単': [[6, 3, 9]] };
+out.ex = [st(B3, [[], [], []]), st(B3, [[6], [], []]), st(B3, [[6], [3], []]), st(B3, [[6], [3], [9]]), st(B3, [[6], [3], [8]])];
+out.umatan = [st({ '馬単': [[6, 3]] }, [[6], [], []]), st({ '馬単': [[6, 3]] }, [[6], [3], []]), st({ '馬単': [[6, 3]] }, [[3], [], []])];
+out.umaren = [st({ '馬連': [[3, 6]] }, [[3], [], []]), st({ '馬連': [[3, 6]] }, [[6], [3], []]), st({ '馬連': [[3, 6]] }, [[1], [3], []])];
+out.wide = [st({ 'ワイド': [[3, 9]] }, [[6], [], []]), st({ 'ワイド': [[3, 9]] }, [[6], [3], []]), st({ 'ワイド': [[3, 9]] }, [[6], [3], [9]]), st({ 'ワイド': [[3, 9]] }, [[3], [9], []])];
+out.waku = [st({ '枠複': [[2, 5]] }, [[2], [], []]), st({ '枠複': [[2, 5]] }, [[2], [7], []]), st({ '枠複': [[2, 5]] }, [[3], [], []]), st({ '枠単': [[3, 8]] }, [[3], [], []], 8), st({ '枠単': [[3, 8]] }, [[3], [8], []], 8), st({ '枠複': [[3, 3]] }, [[3], [], []], 14), st({ '枠複': [[1, 1]] }, [[1], [], []], 14), st({ '枠複': [[3, 3]] }, [[3], [4], []], 14)];
+out.tan = [st({ '単勝': [[6]] }, [[], [], []]), st({ '単勝': [[6]] }, [[6], [], []]), st({ '複勝': [[6]] }, [[1], [2], [6]], 7), st({ '複勝': [[6]] }, [[1], [2], [6]], 14), st({ '複勝': [[6]] }, [[6], [], []], 14)];
+out.trio = [st({ '3連複': [[3, 6, 9]] }, [[6], [3], []]), st({ '3連複': [[3, 6, 9]] }, [[6], [7], []]), st({ '3連複': [[3, 6, 9]] }, [[9], [6], [3]])];
+out.misc = [st({ '馬単': [[6, 3]] }, [[6, 3], [], []]), st(B3, [[6], [3], [9]], 14, { cancel: [9] }), st(B3, [[6], [3], [9]], 14, { abandoned: true }), st(B3, [[6], [], [9]])];
+// 前 → いま（一度 ひいた 組は もう ひかない・当たりが 先）
+const S = p => C.status(R, { '3連単': [[6, 3, 9]], '馬単': [[6, 3]] }, { p: p, cancel: [] }, 14, 14), done = {};
+out.ev = [C.event(S([[6], [], []]), S([[6], [3], []]), done), C.event(S([[6], [3], []]), S([[6], [3], [9]]), done), C.event(S([[6], [3], []]), S([[6], [3], [9]]), done), C.event(S([[], [], []]), S([[6], [], []]), done)];
+// くじ（ほんとうの 乱数で 多く ひく）
+const cnt = {}, N = 200000; ['reach', 'hit', 'big', 'sd', 'sgd', 'gk'].forEach(k => { let hit = 0; const by = {}; for (let i = 0; i < N; i++) { const id = C.pick(k); if (id) { hit++; by[id] = (by[id] || 0) + 1; } } cnt[k] = { p: hit / N, by: by }; });
+out.cnt = cnt;
+C._rand = (() => { const q = [0.0666, 0.0, 0.0667]; let i = 0; return () => q[i++]; })(); out.edge = [C.pick('reach'), C.pick('reach')];
+// 速さ（3連単 8頭 ボックス 336点）
+const box = []; for (const a of [1,2,3,4,5,6,7,8]) for (const b of [1,2,3,4,5,6,7,8]) for (const c of [1,2,3,4,5,6,7,8]) if (a !== b && b !== c && a !== c) box.push([a, b, c]);
+const t0 = Date.now(); for (let i = 0; i < 20; i++) C.status(R, { '3連単': box, '3連複': box.map(x => x.slice().sort((p, q) => p - q)) }, { p: [[1], [2], []], cancel: [] }, 14, 14); out.ms = (Date.now() - t0) / 20;
+console.log(JSON.stringify(out));
+"""
+o = json.loads(subprocess.run(['node', '-e', NODE], capture_output=True, text=True, cwd=W).stdout)
+E = lambda h=(), r=(): {'hit': sorted(h), 'reach': sorted(r)}
+check(o['ex'] == [E(), E(), E(r=['3連単|6-3-9']), E(h=['3連単|6-3-9']), E()], 'まさちゃんの 例（3連単 6-3-9）：6 → なし・6,3 → あと1頭（青・緑）・6,3,9 → 当たり（赤 など）・6,3,8 → なし')
+check(o['umatan'] == [E(r=['馬単|6-3']), E(h=['馬単|6-3']), E()] and o['umaren'] == [E(r=['馬連|3-6']), E(h=['馬連|3-6']), E()],
+      '2頭の 券種：1頭目で あと1頭・2頭目で 当たり（馬単は 順番どおり・馬連は どちらでも・1着 ちがいは なし）')
+check(o['wide'] == [E(), E(r=['ワイド|3-9']), E(h=['ワイド|3-9']), E(h=['ワイド|3-9'])], f'ワイド：組の 1頭目で あと1頭・2頭目で 当たり（3着まで 決まって いなくても 1・2着なら 当たり）{o["wide"]}')
+check(o['waku'] == [E(r=['枠複|2-5']), E(h=['枠複|2-5']), E(), E(r=['枠単|3-8']), E(h=['枠単|3-8']), E(r=['枠複|3-3']), E(), E(h=['枠複|3-3'])],
+      f'枠：その 枠の 馬で あと1頭・当たり（14頭：2番＝2枠・7番＝5枠・8頭：馬番＝枠番・ゾロ目 3-3 は 3枠の 3番と 4番・1枠は 1頭 だけ なので ゾロ目 1-1 は なし）{o["waku"]}')
+check(o['tan'] == [E(), E(h=['単勝|6']), E(), E(h=['複勝|6']), E(h=['複勝|6'])], '単勝・複勝：あと1頭は なし（青・緑は 出ない）・入れた とき 当たり（複勝は 7頭以下は 2着まで）')
+check(o['trio'] == [E(r=['3連複|3-6-9']), E(), E(h=['3連複|3-6-9'])], '3連複：2頭目で あと1頭・ちがう 馬が 入ったら なし・3頭目で 当たり')
+check(o['misc'] == [E(h=['馬単|6-3']), E(), E(), E(r=['3連単|6-3-9'])], '同着（1着に 6・3）・取消の 馬（返還）・中止・2着が まだ（1着と 3着だけ）＝あと1頭')
+ev = o['ev']
+check(ev[0] == {'type': 'hit', 'hits': {'馬単': [[6, 3]]}} and ev[1] == {'type': 'hit', 'hits': {'3連単': [[6, 3, 9]]}} and ev[2] is None and ev[3] == {'type': 'reach', 'keys': ['馬単|6-3']},
+      f'前 → いま：当たりが 先（馬単の 当たりと 3連単の あと1頭が 同じ とき）・一度 ひいた 組は もう ひかない {ev}')
+cnt = o['cnt']
+okp = all(abs(cnt[k]['p'] - p) < 0.006 for k, p in (('reach', 1 / 15), ('hit', 1 / 8), ('big', 1 / 8), ('sd', 1 / 4), ('sgd', 1 / 3), ('gk', 1 / 2)))
+okby = set(cnt['reach']['by']) == {'blue', 'green'} and set(cnt['hit']['by']) == {'red', 'pink', 'rose'} and set(cnt['sd']['by']) == {'phantom', 'clock'} and set(cnt['sgd']['by']) == {'god', 'five'} and set(cnt['gk']['by']) == {'duo'}
+even = all(abs(v / sum(cnt[k]['by'].values()) - 1 / len(cnt[k]['by'])) < 0.02 for k in ('reach', 'hit', 'sd', 'sgd') for v in cnt[k]['by'].values())
+check(okp and okby and even, 'くじ（20万回）：' + '・'.join(f'{k} {cnt[k]["p"]:.4f}' for k in cnt) + '（どの 絵も 同じ 割合）')
+check(o['edge'] == ['blue', None], f'くじの 境め：0.0666 は 出る・0.0667 は 出ない（1/15）{o["edge"]}')
+check(o['ms'] < 60, f'3連単・3連複 336点ずつ でも 1回 {o["ms"]:.1f}ミリ秒')
+
+print('■ ③ 画面（App Store版）')
+FIN_ALL = """() => { const c = document.querySelector('#recCard'); let n = 0;
+  for (let k = 0; k < 40; k++) { const t = c.querySelector('.rline.todo:not(.zero)'); if (!t) break;
+    if (!t.classList.contains('open')) t.querySelector('[data-k=rlopen]').click();
+    const b = c.querySelector('.rline.open [data-k=rldone]'); if (!b || b.disabled) break; b.click(); n++; }
+  return n; }"""
+form = {"venue": "", "date": "2026-12-16", "r": "8", "dist": "1400", "surface": "ダ", "baba": "良", "n": "14", "s1": "41.3", "s1combo": "1-2-3", "s5": "58.2", "s10": "84.0",
+        "rows": [{"no": no, "tan": str(round(1.6 + no * 1.9, 1)), "fuku": ''} for no in range(1, 15)]}
+SEED = "if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tengel.form', %s); localStorage.setItem('tengel.tab', '\"judge\"'); sessionStorage.setItem('seeded', '1'); }"
+HORSES = [{'no': no, 'tan': round(1.6 + no * 1.9, 1), 'fuku': None} for no in range(1, 15)]      # 馬番＝人気（1番が 1番人気）
+shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
+subprocess.run(['node', 'build.js'], check=True, stdout=subprocess.DEVNULL)
+ENV = dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, HIST='hist_280.json', DROP='')
+subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True, stdout=subprocess.DEVNULL, env=dict(ENV, TARGET='app'))
+subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'WEB')], check=True, stdout=subprocess.DEVNULL, env=dict(ENV, TARGET='web'))
+pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read(); web = open(os.path.join(SRV, 'WEB', 'index.html'), encoding='utf8').read()
+check('root.TengelCutin = factory();' in html and 'root.TengelCutin = factory();' not in web, 'cutin.js は App Store版に 入る・Web版には 入らない（Web版には 結果の 欄が ない）')
+open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
+for f in have: shutil.copy(os.path.join(cutin_art.ROOT, f), os.path.join(SRV, 'APP', f))      # 絵（build_ios.py と 同じ 名前）
+srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
+FAKE = open(os.path.join(W, 'test_tc.py'), encoding='utf8').read().split('FAKE = """')[1].split('"""')[0]
+
+
+def gate(pg):
+    g = pg.locator('#gate')
+    for _ in range(40):
+        if not g.count() or g.evaluate('e => e.hidden'): return
+        if pg.locator('#gateGo').count():
+            if not g.evaluate("e => e.classList.contains('fade')"):
+                try: pg.locator('#gateGo').click(timeout=3000)
+                except Exception: pass
+        else:
+            try: g.click(timeout=500)
+            except Exception: pass
+        pg.wait_for_timeout(150)
+
+
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True)
+        ctx.add_init_script(FAKE); ctx.add_init_script(SEED % json.dumps(json.dumps(form, ensure_ascii=False)))
+        ctx.add_init_script("try { if (!localStorage.getItem('tengel.first')) localStorage.setItem('tengel.first', JSON.stringify({ oshi: '2026-11-30T00:00:00.000Z', fig: '2026-11-30T00:00:00.000Z' })); } catch (e) {}")
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(600)
+        pg.wait_for_function("() => document.querySelector('#recCard [data-rsv=reserve]') && window.TengelCutin && window.TengelFx", timeout=30000)
+        # 予約した レースの 形（画面で 1つ 予約 → それを まねて 買い目だけ かえた 予約を 入れる）
+        card = pg.locator('#recCard')
+        if card.locator('.rline').count() == 0 and card.locator('[data-k=radd]').count():
+            card.locator('[data-k=radd] button[data-v="馬単"]').click(); pg.wait_for_timeout(150)
+        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        base = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind !== 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? JSON.parse(JSON.stringify(b)) : null; })()")
+        check(bool(base), '判定タブで 予約（形の 見本）')
+        NOW = '2026-12-16T05:00:00.000Z'
+
+        def put(rid, bets, r=9, state='reserved', result=None, judged=None, start=''):
+            d = json.loads(json.dumps(base)); types = list(bets.keys())
+            d.update({'id': rid, 'r': r, 'n': 14, 'horses': HORSES, 'types': types, 'amt': {t: {'stake': 100 * len(bets[t]), 'payout': None} for t in types}, 'createdAt': NOW, 'updatedAt': NOW})
+            d['rsv'] = dict(d['rsv'], state=state, key=rid, bets=bets, types=types, points=sum(len(v) for v in bets.values()), wn=14, start=start, result=result, judged=judged, fx=None)
+            pg.evaluate("(d) => TengelLocal.putBets([d])", d); pg.wait_for_timeout(500)
+
+        def box(rid):
+            pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(250)
+            pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(450)
+            row = pg.locator(f'#recList .lrow[data-id="{rid}"]')
+            if not row.locator('.ledit').count(): row.locator('.lmain').click(); pg.wait_for_timeout(450)
+            return row.locator('.rsvf')
+
+        def typ(bx, k, txt, wait=120):
+            f = bx.locator(f'[data-k={k}]'); f.click(); pg.wait_for_timeout(80); pg.keyboard.type(txt, delay=40); pg.wait_for_timeout(wait)
+
+        LAST = "() => TengelCutin.last"
+        CIN = "() => { const c = document.querySelector('.cin'); const i = c && c.querySelector('img'); return c ? (i ? i.getAttribute('src') : '?') : null; }"
+        RESET = "() => { TengelCutin.stop(); TengelCutin.last = null; }"
+        pg.evaluate("() => { TengelCutin._rand = () => 0; }")      # いつも 出る・はじめの 絵
+
+        print('■ まさちゃんの 例：3連単 6-3-9（馬番＝人気・9番は 大穴 ＝ デカ的中の 形 → 赤・ピンク・赤薔薇）')
+        put('ci-ex', {'3連単': [[6, 3, 9]]}); bx = box('ci-ex'); pg.evaluate(RESET)
+        check(bx.count() == 1 and bx.get_attribute('data-mode') == 'result', '記録タブ：予約した レースの 結果の 欄（結果を 入れる 形）')
+        typ(bx, 'p1', '6'); l1 = pg.evaluate(LAST)
+        typ(bx, 'p2', '3', 220); l2 = pg.evaluate(LAST); c2 = pg.evaluate(CIN); shot(pg, 'v296_1_blue')
+        check(l1 is None and l2 == {'type': 'reach', 'kind': 'reach', 'id': 'blue', 'on': True} and c2 == 'cin_blue.webp', f'1着 6 → なし・2着 3 → あと1頭の くじ（青）・カットインが 出る（{l1} → {l2}・{c2}）')
+        pg.wait_for_timeout(500); mid = pg.evaluate("() => { const c = document.querySelector('.cin'), r = c.getBoundingClientRect(), i = c.querySelector('img'); return { w: r.width, h: r.height, x: r.left, y: r.top, nat: i.naturalWidth, z: +getComputedStyle(c).zIndex, act: document.activeElement && document.activeElement.dataset.k }; }")
+        check(mid['w'] == 390 and mid['h'] == 844 and mid['x'] == 0 and mid['y'] == 0 and mid['nat'] == 1280 and mid['z'] > 1e9 and mid['act'] == 'p2',
+              f'カットイン：画面 いっぱい・いちばん 上・絵（1280）・打って いた 欄は そのまま（{mid}）')
+        pg.wait_for_timeout(1700); gone = pg.evaluate(CIN)
+        check(gone is None and not pg.evaluate("TengelCutin.busy()"), 'ぜんぶで 約1.9秒で 消える')
+        pg.evaluate(RESET); typ(bx, 'p3', '9', 220); l3 = pg.evaluate(LAST); c3 = pg.evaluate(CIN); shot(pg, 'v296_2_red')
+        check(l3 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True} and c3 == 'cin_red.webp', f'3着 9 を 入れた 瞬間 → 当たりの くじ（デカ的中 → 赤）（{l3}・{c3}）')
+        hint = bx.locator('[data-k=hint]').inner_text()
+        check('3連単が的中だよ' in hint and bx.locator('[data-act=rsave]').is_visible(), f'まだ「結果を決める」を 押す 前（{hint[:30]}）')
+        pg.evaluate(RESET); bx.locator('[data-k=p3]').fill(''); pg.wait_for_timeout(120); typ(bx, 'p3', '9', 220)
+        check(pg.evaluate(LAST) is None and pg.evaluate(CIN) is None, '消して 打ち直しても 同じ 組では もう くじを ひかない')
+
+        print('■ 2頭の 券種・単勝')
+        put('ci-uma', {'馬単': [[2, 5]], '単勝': [[2]]}); bx = box('ci-uma'); pg.evaluate(RESET)
+        pg.evaluate("() => { const q = [0, 0.99]; let i = 0; TengelCutin._rand = () => q[(i++) % 2]; }")      # 出る・さいごの 絵
+        typ(bx, 'p1', '2', 220); u1 = pg.evaluate(LAST); uc1 = pg.evaluate(CIN)
+        check(u1 == {'type': 'hit', 'kind': 'hit', 'id': 'rose', 'on': True} and uc1 == 'cin_rose.webp', f'1着 2：単勝の 当たり（馬単の あと1頭より 先）→ 赤薔薇（くじの さいご）（{u1}）')
+        pg.evaluate(RESET); pg.evaluate("() => { TengelCutin._rand = () => 0; }")
+        typ(bx, 'p2', '5', 220); u2 = pg.evaluate(LAST)
+        check(u2 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True}, f'2着 5：馬単の 当たり（2頭目）→ 赤（{u2}）')
+        put('ci-uma2', {'馬単': [[4, 7]]}); bx = box('ci-uma2'); pg.evaluate(RESET)
+        typ(bx, 'p1', '4', 220); v1 = pg.evaluate(LAST)
+        check(v1 == {'type': 'reach', 'kind': 'reach', 'id': 'blue', 'on': True}, f'馬単 4→7：1頭目（1着 4）→ 青・緑の くじ（{v1}）')
+        put('ci-tan', {'単勝': [[3]]}); bx = box('ci-tan'); pg.evaluate(RESET)
+        typ(bx, 'p1', '5', 150); t0 = pg.evaluate(LAST)
+        bx.locator('[data-k=p1]').fill(''); pg.wait_for_timeout(100); typ(bx, 'p1', '3', 220); t1 = pg.evaluate(LAST)
+        check(t0 is None and t1 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True}, f'単勝：青・緑は ない・入れた とき 当たりの くじ（{t0} → {t1}）')
+
+        print('■ 当たりの 大きさ')
+        put('ci-sd', {'3連複': [[1, 2, 12]]}); bx = box('ci-sd'); pg.evaluate(RESET)
+        typ(bx, 'p1', '2'); typ(bx, 'p2', '1', 900); pg.evaluate(RESET)
+        typ(bx, 'p3', '12', 220); s1 = pg.evaluate(LAST); sc = pg.evaluate(CIN); shot(pg, 'v296_3_phantom')
+        check(s1 == {'type': 'hit', 'kind': 'sd', 'id': 'phantom', 'on': True} and sc == 'cin_phantom.webp', f'3連複 1-2-12（12番人気＝超大穴）→ 極ど的中 → 幻の馬・歯車時計（{s1}）')
+        put('ci-sgd', {'3連単': [[2, 8, 11]]}); bx = box('ci-sgd'); pg.evaluate(RESET)
+        typ(bx, 'p1', '2'); typ(bx, 'p2', '8', 220); pg.evaluate(RESET); typ(bx, 'p3', '11', 220); g1 = pg.evaluate(LAST)
+        check(g1 == {'type': 'hit', 'kind': 'sgd', 'id': 'god', 'on': True} and pg.evaluate(CIN) == 'cin_god.webp', f'3連単 2-8-11（11番人気と 8番人気）→ 超神様的中 → 神様馬・5体の雷馬（{g1}）')
+        # 神様極的中：G かつ M の レースが 前に 1つ（この レースで 2つ）
+        put('ci-past', {'3連単': [[2, 8, 11]], '馬単': [[2, 8]]}, r=3, state='done', result={'p': [[2], [8], [11]], 'cancel': [], 'abandoned': False, 'pay': {}}, judged={'state': '的中', 'marks': []}, start='10:00')
+        put('ci-gk', {'3連単': [[2, 8, 11]], '馬単': [[2, 8]]}, r=10, start='16:00'); bx = box('ci-gk'); pg.evaluate(RESET)
+        typ(bx, 'p1', '2', 200); k1 = pg.evaluate(LAST); pg.evaluate(RESET)
+        typ(bx, 'p2', '8', 220); k2 = pg.evaluate(LAST); pg.evaluate(RESET)
+        typ(bx, 'p3', '11', 260); k3 = pg.evaluate(LAST); kc = pg.evaluate(CIN); shot(pg, 'v296_4_duo')
+        check(k1 and k1['type'] == 'reach' and k2 == {'type': 'hit', 'kind': 'hit', 'id': 'red', 'on': True} and k3 == {'type': 'hit', 'kind': 'gk', 'id': 'duo', 'on': True} and kc == 'cin_duo.webp',
+              f'馬単 2→8 と 3連単 2-8-11：1着 → 青・緑／2着 → 馬単の 当たり（デカ）→ 赤／3着 → 3連単（G・M・前の レースと 2つ）→ 神様極的中 → 幻の馬と神様馬（{k2["kind"] if k2 else None} → {k3}）')
+
+        print('■ 2けたの 馬番・欄を 出る')
+        put('ci-two', {'単勝': [[1]]}); bx = box('ci-two'); pg.evaluate(RESET)
+        typ(bx, 'p1', '1', 150); w0 = pg.evaluate(LAST); pg.wait_for_timeout(800); w1 = pg.evaluate(LAST)
+        check(w0 is None and w1 and w1['type'] == 'hit', f'14頭で「1」→ 10〜14 かも しれない ので 0.7秒 待つ → 当たり（{w0} → {w1 and w1["type"]}）')
+        put('ci-two2', {'単勝': [[1]]}); bx = box('ci-two2'); pg.evaluate(RESET)
+        typ(bx, 'p1', '12', 900); w2 = pg.evaluate(LAST)
+        check(w2 is None, f'「12」と 打つ → 途中の「1」では くじを ひかない（{w2}）')
+        put('ci-two3', {'単勝': [[1]]}); bx = box('ci-two3'); pg.evaluate(RESET)
+        typ(bx, 'p1', '1', 60); pg.evaluate("() => document.activeElement.blur()"); pg.wait_for_timeout(120); w3 = pg.evaluate(LAST)
+        check(w3 and w3['type'] == 'hit', f'「1」で 欄を 出る → すぐ くじ（{w3 and w3["type"]}）')
+
+        print('■ 出ない とき')
+        put('ci-miss', {'3連単': [[6, 3, 9]]}); bx = box('ci-miss'); pg.evaluate(RESET); pg.evaluate("() => { TengelCutin._rand = () => 0.99; }")
+        typ(bx, 'p1', '6'); typ(bx, 'p2', '3', 200); m1 = pg.evaluate(LAST); typ(bx, 'p3', '9', 200); m2 = pg.evaluate(LAST)
+        check(m1 == {'type': 'reach', 'kind': 'reach', 'id': None, 'on': True} and m2 == {'type': 'hit', 'kind': 'hit', 'id': None, 'on': True} and pg.evaluate(CIN) is None, f'くじが はずれ → 出ない（{m2}）')
+        pg.evaluate("() => { TengelCutin._rand = () => 0; TengelFx.set({ effects: false }); }")
+        put('ci-off', {'単勝': [[4]]}); bx = box('ci-off'); pg.evaluate(RESET); typ(bx, 'p1', '4', 220); f1 = pg.evaluate(LAST)
+        check(f1 == {'type': 'hit', 'kind': 'hit', 'id': None, 'on': False} and pg.evaluate(CIN) is None, f'設定の「的中エフェクト」オフ → 出ない（{f1}）')
+        pg.evaluate("() => TengelFx.set({ effects: true })")
+        bx = box('ci-past'); pg.evaluate(RESET)
+        check(bx.get_attribute('data-mode') == 'edit', '結果を 決めた 記録を 開く（直す 形）')
+        bx.locator('[data-k=p3]').fill(''); pg.wait_for_timeout(100); typ(bx, 'p3', '11', 220)
+        check(pg.evaluate(LAST) is None and pg.evaluate(CIN) is None, '記録を 直す ときは 出ない')
+
+        print('■ タップで 早送り・控えめ')
+        pg.evaluate(RESET); pg.evaluate("() => { TengelCutin.play('five'); }"); pg.wait_for_timeout(350)
+        t_ = time.time(); pg.mouse.click(195, 420)
+        pg.wait_for_function("() => !document.querySelector('.cin')", timeout=3000); dt = time.time() - t_
+        check(0.2 < dt < 0.9, f'タップ → 消える ところへ 早送り（{dt:.2f}秒で 消えた）')
+        pg.evaluate("() => TengelFx.set({ calm: true })"); pg.evaluate("() => { TengelCutin.play('god', { calm: TengelFx.calm() }); }"); pg.wait_for_timeout(500)
+        cm = pg.evaluate("() => { const c = document.querySelector('.cin'); return c ? { beam: !!c.querySelector('.cbeam'), sp: c.querySelectorAll('.csp').length, flare: !!c.querySelector('.cflare') } : null; }")
+        check(cm == {'beam': False, 'sp': 0, 'flare': False}, f'控えめ：光の 線・粒・光の 頭 なし（ふわっと 出す）{cm}')
+        pg.evaluate("() => { TengelCutin.stop(); TengelFx.set({ calm: false }); }")
+        check(not errs, f'エラー なし（{errs[:2]}）')
+        b.close()
+finally:
+    srv.terminate()
+    shutil.rmtree(SRV, ignore_errors=True)
+print(f'\n結果：{"OK" if not fails else str(len(fails)) + " NG"}')
+sys.exit(1 if fails else 0)

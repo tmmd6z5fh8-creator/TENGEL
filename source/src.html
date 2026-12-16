@@ -3605,8 +3605,8 @@ function fxCard() {
   const set = $('#v-set'); if (!set) return;
   const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setFx'; c.style.marginBottom = 'var(--gap)';
   const seg = (k, lab, hint) => `<div class="fxrow"><div class="fxlab"><b>${lab}</b><span class="small muted">${hint}</span></div><div class="seg" data-fx="${k}"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div></div>`;
-  c.innerHTML = `<h2>的中の演出</h2><p class="hint">予約したレースの結果を決めると、当たりの大きさに合わせてPUSHボタン・演出・結果のボード（券種ごとの結果）が出るよ。オフなら出さずにそのまま金額の欄へ。</p>`
-    + seg('effects', '的中エフェクト', 'オフにすると、PUSH・演出・効果音なしで、結果のボードだけを静かに出すよ')
+  c.innerHTML = `<h2>的中の演出</h2><p class="hint">予約したレースの結果を決めると、当たりの大きさに合わせてPUSHボタン・演出・結果のボード（券種ごとの結果）が出るよ。結果を入れているときに当たりが決まると、カットインが入ることもあるよ。オフなら出さずにそのまま金額の欄へ。</p>`
+    + seg('effects', '的中エフェクト', 'オフにすると、PUSH・カットイン・演出・効果音なしで、結果のボードだけを静かに出すよ')
     + seg('calm', '演出を控えめにする', 'まぶしい光や速い動きを減らすよ。この端末の「視差効果を減らす」がオンなら、いつも控えめ')
     + seg('sound', '効果音', 'PUSHが出たときと押したときの音。消音スイッチがオンのときは鳴らないよ');
   const after = $('#setNotify') || $('#setMission'); if (after && after.nextSibling) set.insertBefore(c, after.nextSibling); else if (after) set.appendChild(c); else set.insertBefore(c, set.firstChild);
@@ -3778,6 +3778,7 @@ async function readResultImage(box, files) {
     const d = await st.sample.result({ images: files });
     if (!d || !d.got.length) { hint.textContent = '着順の表が見つからなかったよ。1〜3着の馬番と払戻が大きく写るように撮り直してみてね（手で入れてもOK）'; return; }
     const R = Reserve(), set = (k, val) => { const i = $(`[data-k=${k}]`, box); if (i && val != null) i.value = val; };
+    clearTimeout(ciT); ciBox = null; ciPrime(box);      // 第4.296版：カットイン（読んで 入れる 前の 状態）
     if (d.p[0].length) set('p1', d.p[0].join('-')); if (d.p[1].length) set('p2', d.p[1].join('-')); if (d.p[2].length) set('p3', d.p[2].join('-'));
     if (d.cancel.length) set('cancel', d.cancel.join('-'));
     if (d.abandoned) $$('[data-k=abandon] button', box).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === '1')));
@@ -3788,7 +3789,7 @@ async function readResultImage(box, files) {
     // 当たった組の払戻を券種ごとに合計して、払戻の欄に入れる（空のときだけ）
     const v = readRsvf(box, b), j = R.judge(b.rsv.bets, v.result, +b.n || 0, rsvWN(b));
     (b.rsv.types || []).forEach(t => { const pi = $(`[data-k=payout][data-t="${t}"]`, box), pm = d.pay[t]; if (!pi || !pm || pi.value.trim() !== '') return; const per = j.per[t]; if (!per) return; const sum = per.hit.reduce((a, c) => a + (pm[c.join('-')] || 0), 0); if (per.state === '的中' && sum) pi.value = String(sum); else if (per.state === '不的中') pi.value = '0'; });
-    updateRsvPreview(box); rsvNameFill(box, b, true);
+    updateRsvPreview(box); rsvNameFill(box, b, true); ciCheck(box);      // 第4.296版：読んで 当たりが 決まった ときも カットインの くじ
     const nmGot = [1, 2, 3].some(i => { const x = $(`[data-k=nm${i}]`, box); return x && x.value.trim(); }) && nmN > 0;
     hint.textContent = `読み取った：${d.got.join('・')}${nmGot ? '・馬の名前' : ''}。${['1着', '2着', '3着'].filter(x => !d.got.includes(x)).length ? '読めなかった着順は手で入れてね。' : ''}まちがいがないか確かめて${box.dataset.mode === 'result' ? '「結果を決める」を押してね' : '保存してね'}`;
   } catch (e) { hint.textContent = OCR_ERR[e && e.code] || '読み取りに失敗したよ。もう一度試すか、手で入れてね'; }
@@ -3970,6 +3971,60 @@ $('#recList').addEventListener('click', e => {   // ほかの 行の 操作（�
   else if (a === 'memcancel') { st.memChoose = null; renderRec(); }
 });
 if (!NATIVE_APP) { const mc = $('#rFilters [data-f=mem]'); if (mc) mc.hidden = true; }   // Web版には 思い出記録は ない
+// ---- カットイン（第4.296版・まさちゃん 2026/12/16 14:10「券種によって、結果を入力して入力した買い目が的中していれば、結果を入力を押す前に、それぞれ指定の確率でカットインが入る(買い目の最後の一頭を入力した時)」）----
+//   予約した レースの 結果の 欄（結果を 入れる 形）で 着順の 欄を 打つ たびに、買い目の 組の「当たりが 決まった」「あと1頭」を 見る（cutin.js の status：いまの 欄だけで 決まる もの）。
+//   新しく 当たりが 決まった 組 → 当たりの 大きさ（fx.js の decide・神様極的中は godCount）の くじ／あと1頭に なった 組（単勝・複勝は なし）→ 青・緑の くじ（cutin.js の pick）。
+//   2けたに なる かも しれない 馬番（10頭 以上の レースで「1」など）と 区切りで おわる とき（同着の 2頭目）は 0.7秒 待つ（欄を 出た ときは すぐ）。
+//   一度 くじを ひいた 組は この 結果の 欄で もう ひかない（消して 打ち直しても 同じ）。的中エフェクト オフ・控えめ は fx.js の 設定。欄に 入った ときの 状態から 見る（はじめから 入って いた 分では 出さない）
+const Cutin = () => window.TengelCutin || null;
+const ciSnap = new Map(), ciDone = new Map();
+let ciT = 0, ciBox = null;
+const ciField = el => !!(el && el.matches && el.matches('.rsvf [data-k=p1], .rsvf [data-k=p2], .rsvf [data-k=p3]'));
+function ciState(box, b) { const C = Cutin(), R = Reserve(); if (!C || !R || !b || !b.rsv) return null; const v = readRsvf(box, b); return C.status(R, b.rsv.bets || {}, v.result, +b.n || 0, rsvWN(b)); }
+function ciPrime(box) {
+  if (!box || box.dataset.mode !== 'result') return;
+  const b = st.bets.get(box.dataset.id), s = ciState(box, b); if (s) ciSnap.set(b.id, s);
+  const C = Cutin(); if (C) C.warm();
+}
+// 打って いる 途中か（2けたの 馬番の 1けた目・区切りで おわって いる）
+function ciWait(box, el) {
+  const b = st.bets.get(box.dataset.id), txt = String((el && el.value) || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
+  if (!b || !txt) return false;
+  const m = /(\d+)$/.exec(txt); if (!m) return true;
+  const N = Math.max(+b.n || 0, ...(b.horses || []).map(h => +h.no || 0)) || 18;
+  return +m[1] * 10 <= N;
+}
+function ciInput(box, el) {
+  if (!box || box.dataset.mode !== 'result' || !ciField(el)) return;
+  clearTimeout(ciT); ciBox = null;
+  if (ciWait(box, el)) { ciBox = box; ciT = setTimeout(() => { ciBox = null; if (box.isConnected) ciCheck(box); }, 700); return; }
+  ciCheck(box);
+}
+function ciFlush() { const box = ciBox; if (!box) return; clearTimeout(ciT); ciBox = null; if (box.isConnected) ciCheck(box); }
+function ciCheck(box) {
+  const b = st.bets.get(box.dataset.id), C = Cutin();
+  if (!C || !b || !b.rsv || b.rsv.state === 'done' || box.dataset.mode !== 'result') return;
+  const next = ciState(box, b); if (!next) return;
+  const prev = ciSnap.get(b.id); ciSnap.set(b.id, next);
+  if (!prev) return;
+  if (!ciDone.has(b.id)) ciDone.set(b.id, {});
+  const ev = C.event(prev, next, ciDone.get(b.id)); if (!ev) return;
+  const F = Fx(), on = C.ready() && !(F && F.get().effects === false);
+  const kind = ev.type === 'reach' ? 'reach' : ciKind(b, next, ev.hits), id = on ? C.pick(kind) : null;
+  C.last = { type: ev.type, kind, id, on };
+  if (id) C.play(id, { calm: !!(F && F.calm && F.calm()) });
+}
+// 当たりの 大きさ（fx.js の decide と 同じ：新しく 当たりが 決まった 組で 見る・M＝当たりが 決まった 券種が 2つ以上）→ gk（神様極的中）／sgd（超神様的中）／sd（極ど的中）／hit
+function ciKind(b, next, hits) {
+  const F = Fx(); if (!F) return 'hit';
+  const ranks = {}; rankOrder(b.horses || []).forEach((no, i) => { ranks[no] = i + 1; });
+  const types = (b.rsv.types && b.rsv.types.length) ? b.rsv.types : Object.keys(b.rsv.bets || {});
+  const rows = types.map(t => ({ t, state: next.hit[t] && next.hit[t].length ? '的中' : '不的中', hits: hits[t] || [], n: ((b.rsv.bets || {})[t] || []).length }));
+  const spec = { id: b.id, r: b.r, n: +b.n || 0, rows, ranks };
+  let d; try { d = F.decide(spec); } catch (e) { return 'hit'; }
+  if (d.tier === 'g' && d.multi) { let g = 0; try { g = godCount(b, null, spec); } catch (e) { g = 0; } if (g >= 2) return 'gk'; }
+  return d.kind === 'sgd' || d.kind === 'sd' ? d.kind : 'hit';
+}
 // 予約したレースの欄の操作（記録タブ）
 $('#recList').addEventListener('click', e => {
   const box = e.target.closest('.rsvf'); if (!box) return;
@@ -3987,7 +4042,9 @@ $('#recList').addEventListener('change', e => {
   const box = t.closest('.rsvf'), files = [...t.files].slice(0, 3); t.value = '';
   if (box && files.length) readResultImage(box, files);
 });
-$('#recList').addEventListener('input', e => { const box = e.target.closest('.rsvf'); if (box) updateRsvPreview(box); });
+$('#recList').addEventListener('input', e => { const box = e.target.closest('.rsvf'); if (box) { updateRsvPreview(box); ciInput(box, e.target); } });
+$('#recList').addEventListener('focusin', e => { if (ciField(e.target)) ciPrime(e.target.closest('.rsvf')); });      // 第4.296版：カットイン（打つ 前の 状態・絵を 読みはじめる）
+$('#recList').addEventListener('focusout', e => { if (ciField(e.target)) ciFlush(); });
 
 // ---- 年・月の選択（記録タブと実測・回収で共通） ----
 // 第4.139版（まさちゃん 2026/11/10 12:47「年号2036年までできるようにして！」）：App Store版は 2026〜2036年を いつも 選べる（前は 今年と 記録の ある 年だけ）。古い 年から 順に。

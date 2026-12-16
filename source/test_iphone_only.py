@@ -552,7 +552,7 @@ check('import AVFoundation' in ap2 and 'setCategory(.ambient' in ap2 and '.mixWi
 check('case "m4a": return "audio/mp4"' in af, 'アプリの中の音のファイル（m4a）を Web の画面に渡せる')
 # 第4.59版：テスト版（TENGEL_TEST=1）：TengelTest.swiftpm・名前「テンゲル テスト」・index.html に __TEST・絵と 音と 動画は ふつうと 同じ 入れ方（ここでは なしで 作る）
 out2 = tempfile.mkdtemp()
-r2 = subprocess.run([sys.executable, 'build_ios.py', out2], capture_output=True, text=True, env=dict(os.environ, TENGEL_TEST='1', FX_ASSETS='/nonexistent', KISEKAE_ASSETS='/nonexistent', PUSH_ASSETS='/nonexistent'))
+r2 = subprocess.run([sys.executable, 'build_ios.py', out2], capture_output=True, text=True, env=dict(os.environ, TENGEL_TEST='1', FX_ASSETS='/nonexistent', KISEKAE_ASSETS='/nonexistent', PUSH_ASSETS='/nonexistent', CUTIN_ASSETS='/nonexistent'))
 check(r2.returncode == 0 and os.path.isdir(os.path.join(out2, 'TengelTest.swiftpm')) and os.path.exists(os.path.join(out2, 'TengelTest.swiftpm.zip')), 'テスト版：TENGEL_TEST=1 python3 build_ios.py → TengelTest.swiftpm（.zip）' + ('' if r2.returncode == 0 else '：' + (r2.stderr or r2.stdout)[-300:]))
 if r2.returncode == 0:
     ps2 = open(os.path.join(out2, 'TengelTest.swiftpm', 'Package.swift'), encoding='utf8').read()
@@ -570,6 +570,8 @@ if r2.returncode == 0:
     # 第4.148版：PUSHボタンの 絵が ない 作り方（PUSH_ASSETS=/nonexistent＝CI）：絵は 1まいも 入らない・一覧に pa なし・テーマの ファイルは 今までの コードの 面（svg）＝今までの PUSH の まま
     import json as _j2
     res2 = os.listdir(os.path.join(out2, 'TengelTest.swiftpm', 'Resources'))
+    # 第4.296版：カットインの 絵が ない 作り方（CUTIN_ASSETS=/nonexistent＝CI）：cin_ は 入らない（カットインは 出ない）・知らせの 字
+    check(not any(f.startswith('cin_') for f in res2) and 'カットインの 絵が 10 まい ない' in (r2.stdout or ''), '第4.296版：カットインの 絵が ない 作り方（CI）：cin_ の 絵は 入らない・知らせを 出す')
     ksd2 = _j2.JSONDecoder().raw_decode(h2, h2.index('window.__KS=') + len('window.__KS='))[0]
     sk2 = _j2.load(open(os.path.join(out2, 'TengelTest.swiftpm', 'Resources', 'ks_sunset.json'), encoding='utf8')); px2 = _j2.load(open(os.path.join(out2, 'TengelTest.swiftpm', 'Resources', 'ks_pixel.json'), encoding='utf8'))
     check(not any(f.startswith('pb_') for f in res2) and len(ksd2['themes']) == 30 and not any('pa' in t for t in ksd2['themes']) and 'img' not in sk2['push'] and '<svg' in sk2['push']['svg'] and '<svg' in sk2['push']['pressed']
