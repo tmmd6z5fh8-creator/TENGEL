@@ -13,6 +13,7 @@
 #   第4.302版（まさちゃん 19:33「カットインの絵の切れ目が、絵だけくり抜いた感が強くて変だから、なんとか自然にできない？」）：絵の ふちを ぼかす 入れもの・帯の 炎は 絵の 上で ふちに かかる
 #   第4.303版（まさちゃん 20:07「元々のカットインの絵は形は変えずに、絵のくり抜いた感を無くしてほしいの！」）：ぼかし・炎の かぶせ なし（絵の 形は 元の まま）・絵の 形の 光を ぼかして うしろに・背景の 帯は 絵の 内がわ だけ
 #   第4.304版（まさちゃん 21:39・21:40）：絵の 中の 雷（cin_<名前>_bolt.webp）を 太く 光らせて ビリビリ・神様馬は 新しい 絵・絵を 1.16倍・青と 緑 なし（あと1頭は 出ない）
+#   第4.305版（まさちゃん 23:24）：雷の 絵から 耳・頭 などを のぞく（EXCL）・炎は ぜんぶ 赤と 同じ 燃え方（ART の f）
 #   python3 test_v296.py   （SHOT=フォルダ で 画面を 写す）
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -48,6 +49,23 @@ sys.path.insert(0, os.path.join(W, 'kisekae'))
 import cutin_art
 have = cutin_art.files()
 check(len(have) == 16 or not os.path.isdir(cutin_art.ROOT), f'手元の 絵 {len(have)}/16 まい（8まい ＋ 雷 8まい・CI では ない）')
+# 第4.305版（まさちゃん 23:24「雷以外にも耳とか一緒に動いてるから直して！ 赤の演出が1番いい！ 他も合わせて！」→「炎の燃え方を赤と同じに」）
+import re as _re
+_excl_ok = all(k in cutin_art.EXCL for k in ('pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo'))
+_bad = []
+if len(have) == 16:
+    from PIL import Image as _Im
+    for _k, _ells in cutin_art.EXCL.items():
+        _b = _Im.open(os.path.join(cutin_art.ROOT, cutin_art.bolt_name(_k))).split()[-1]
+        _w, _h = _b.size
+        for ex, ey, rx, ry in _ells:
+            for _y in range(int((ey - ry * 0.95) * _h), int((ey + ry * 0.95) * _h), 3):
+                for _x in range(int((ex - rx * 0.95) * _w), int((ex + rx * 0.95) * _w), 3):
+                    if 0 <= _x < _w and 0 <= _y < _h and ((_x / _w - ex) / rx) ** 2 + ((_y / _h - ey) / ry) ** 2 <= 0.8 and _b.getpixel((_x, _y)) > 40:
+                        _bad.append((_k, _x, _y)); break
+check(_excl_ok and not _bad, f'第4.305版：雷の 絵に 耳・頭・かんむり・時計・水晶は 入らない（EXCL・{len(cutin_art.EXCL)}まい・はみ出し {_bad[:3]}）')
+_f = {k: bool(_re.search(r"^    " + k + r": \{[^\n]*, f: \['#[0-9a-f]{6}', '#[0-9a-f]{6}'\]", cj, _re.M)) for k in ('red', 'pink', 'rose', 'phantom', 'clock', 'god')}
+check(all(_f.values()) and 'vb=base/max(max(base.r,base.g),max(base.b,.001))' in cj, f'第4.305版：炎は ぜんぶ 赤と 同じ 燃え方（あざやかな 色 → うすい しん・何色かの 絵は シェーダ）{_f}')
 check("$('#recList').addEventListener('input', e => { const box = e.target.closest('.rsvf'); if (box) { updateRsvPreview(box); ciInput(box, e.target); } });" in src
       and "$('#recList').addEventListener('focusin', e => { if (ciField(e.target)) ciPrime(e.target.closest('.rsvf')); });" in src
       and "$('#recList').addEventListener('focusout', e => { if (ciField(e.target)) ciFlush(); });" in src

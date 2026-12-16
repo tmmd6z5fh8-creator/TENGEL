@@ -12,6 +12,17 @@ ROOT = os.environ.get('CUTIN_ASSETS') or os.path.join(SRC, 'ios', 'cutin_assets'
 # 名前（cutin.js の ART と 同じ 順）：赤・ピンク・赤薔薇・幻の馬・歯車時計・神様馬・5体の雷馬・幻の馬と神様馬（第4.304版：青・緑は なし）
 IDS = ('red', 'pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo')
 SRCNAME = {'god': 'god2.png'}      # 第4.304版：神様馬は 新しい 絵
+# 第4.305版（まさちゃん 23:24「雷以外にも耳とか一緒に動いてるから直して！」）：雷と まちがえやすい 所（耳・頭・かんむり・時計・水晶）は 雷に しない
+#   （絵の 割合で だ円：まん中 x, y・半径 x, y）
+EXCL = {
+    'pink': [(0.60, 0.22, 0.07, 0.10)],                                  # ペガサスの 頭と 耳
+    'rose': [(0.51, 0.27, 0.08, 0.10), (0.51, 0.40, 0.10, 0.12)],        # 耳と かんむり
+    'phantom': [(0.09, 0.52, 0.08, 0.10), (0.875, 0.36, 0.08, 0.10)],    # 左右の 水晶
+    'clock': [(0.50, 0.48, 0.16, 0.32)],                                 # 時計 ぜんぶ（上の 輪・ふち）
+    'god': [(0.33, 0.31, 0.09, 0.14), (0.41, 0.35, 0.06, 0.08)],         # 耳と 頭の 上
+    'five': [(0.48, 0.25, 0.10, 0.09), (0.30, 0.40, 0.05, 0.07), (0.15, 0.55, 0.05, 0.07), (0.70, 0.30, 0.05, 0.07), (0.84, 0.25, 0.05, 0.07)],      # 5頭の 耳と 頭
+    'duo': [(0.375, 0.31, 0.07, 0.10), (0.55, 0.24, 0.07, 0.10)],        # 2頭の 耳
+}
 W = 1280          # iPhone の はば（390pt）の 1.2倍 × 3倍の 画面で ちょうど くらい
 Q, AQ = 84, 92    # 絵・透明の きれいさ
 
@@ -45,7 +56,7 @@ def geometry():
     return out
 
 
-def bolt_layer(rgba, geo):
+def bolt_layer(rgba, geo, excl=()):
     """絵の 中の 雷（帯の ふちの あたりの 白い しん・絵の 色の 明るい 細い 線・長い もの）→ 少し 太らせた 白っぽい 雷の 絵（RGBA）"""
     import math
     import cv2
@@ -73,6 +84,8 @@ def bolt_layer(rgba, geo):
     white = (th > 28) & (mn > 135)
     colored = (thv > 45) & (V > 200) & (Y > 95) & hok & (sat > 70)
     M = (zone & (white | colored)).astype(np.uint8)
+    for ex, ey, rx, ry in excl:          # 第4.305版：耳・頭 などは 雷に しない
+        M[((xx / w - ex) / rx) ** 2 + ((yy / h - ey) / ry) ** 2 <= 1.0] = 0
     n, lab, stats, _ = cv2.connectedComponentsWithStats(M, 8)
     vmax = np.zeros(n, np.float32); np.maximum.at(vmax, lab.ravel(), av.ravel())
     big = np.maximum(stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT])
@@ -102,7 +115,7 @@ def build(force=False):
         s, d, db = os.path.join(ROOT, 'src', SRCNAME.get(i, i + '.png')), os.path.join(ROOT, name(i)), os.path.join(ROOT, bolt_name(i))
         if not os.path.exists(s):
             continue
-        if not force and os.path.exists(d) and os.path.exists(db) and min(os.path.getmtime(d), os.path.getmtime(db)) >= max(os.path.getmtime(s), os.path.getmtime(os.path.join(SRC, 'cutin.js'))):
+        if not force and os.path.exists(d) and os.path.exists(db) and min(os.path.getmtime(d), os.path.getmtime(db)) >= max(os.path.getmtime(s), os.path.getmtime(os.path.join(SRC, 'cutin.js')), os.path.getmtime(os.path.abspath(__file__))):
             continue
         im = Image.open(s).convert('RGBA')
         h = round(im.height * W / im.width)
@@ -112,7 +125,7 @@ def build(force=False):
         import numpy as np
         geo = geo or geometry()
         rgba = np.array(im)[..., [2, 1, 0, 3]]          # → BGRA
-        bl, npx = bolt_layer(rgba, geo[i])
+        bl, npx = bolt_layer(rgba, geo[i], EXCL.get(i, ()))
         Image.fromarray(bl[..., [2, 1, 0, 3]], 'RGBA').save(db, 'WEBP', quality=88, alpha_quality=90, method=6)
         made.append((bolt_name(i), os.path.getsize(db)))
     return made
