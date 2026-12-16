@@ -11,6 +11,8 @@
 //   第4.300版（18:46・参考動画 TENGER_FlameSync_Preview.mov）：ふちの 炎を 大きく・帯の 上と 下から 外へ 燃える 炎・雷は 3本の 束・背景は 絵の うしろ だけ
 //   第4.301版（19:12「雷消して！ あと目は幻の馬以外、光らせなくていい！ あとカットインの出る速度もっと上げて！」）：雷 なし・目の 光は 幻の馬 だけ・出る 速さ（開き きる まで 0.115秒 → 0.064秒）
 //   第4.302版（19:33「カットインの絵の切れ目が、絵だけくり抜いた感が強くて変だから、なんとか自然にできない？」）：絵の 上と 下の ふちを ぼかす・帯の 炎を 絵の 上に して ふちに かかる
+//   第4.303版（20:07「いやそうゆうことじゃない！ 元々のカットインの絵は形は変えずに、絵のくり抜いた感を無くしてほしいの！」）：
+//     ぼかしと 炎の かぶせを やめて 絵の 形は 元の まま・絵の 形の 光を ぼかして うしろに（ふちから 光が にじむ）・絵と 炎の 間の 暗い 線を なくす
 //   絵（cin_<名前>.webp）は アプリの 中（build_ios.py：ios/cutin_assets/・リポジトリには 入れない）。ない とき（CI）は 出さない
 //   判定の 部分（status・event・pick）は node でも 読める（test_v296.py）
 (function (root, factory) {
@@ -141,9 +143,10 @@
     + '.cin .crot{position:absolute;left:50%;top:50%}'
     + '.cin .cslit{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0)}'
     + '.cin .cbg{position:absolute;left:0;width:100%}'
-    + '.cin .cfeat{position:absolute;left:0;top:0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}'
     + '.cin .cart{position:absolute;left:0;top:0;transform-origin:0 0}'
     + '.cin .cart img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;pointer-events:none}'
+    + '.cin .chalo{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.9;pointer-events:none}'
+    + '.cin .chalo i{position:absolute;left:0;top:0;width:100%;height:100%;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .csheen{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .csheen i{position:absolute;left:0;top:0;height:100%;display:block}'
     + '.cin .ceye{position:absolute;left:0;top:0;border-radius:50%;opacity:0;mix-blend-mode:screen}'
@@ -201,7 +204,7 @@
     //   形：ふちに そって 細かく・外へ 長い ゆらぎ（外へ 流れる）＞ ふちからの 距離 → 炎の 舌
     //   熱さ：ふちに 近い ほど 熱い ＋ 細かい すじ（中が のっぺり しない）。先は さめて うすく なる
     'vec3 fl(float s,float d,float k){',
-    //   第4.302版：帯は 炎の 根もとが 絵の ふちの 内がわへ ふぞろいに かかる（uI＝かかる 深さ・ゆっくり ゆれる）→ 絵の ふちが 炎に つつまれる
+    //   帯は 炎の 根もとが 絵の ふちの 内がわへ ふぞろいに 入る（uI＝入る 深さ・ゆっくり ゆれる：第4.302版。第4.303版から 炎は 絵の 下 ＝ 絵の うすい ふちから すける）
     '  if(d>uH*1.85)return vec3(0.);',
     '  float fi=1.;',
     '  if(d<0.){if(uI<.5)return vec3(0.);float lim=uI*(.5+.9*fb(vec2(s/45.+k*3.,uT*.7+k)));if(d<-lim)return vec3(0.);fi=smoothstep(-lim,-lim*.3,d);d=0.;}',
@@ -334,7 +337,7 @@
     var vv = window.visualViewport, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
     var IW = Math.min(vw * 1.02, vh * 1.25), IH = IW * AR, ar = art.a * Math.PI / 180;
     // 絵の 帯の 太さ・背景の 帯の 太さ（絵の うしろ だけ：まわりは 帯の 炎）・高さ（帯の 炎まで 入る・帯の まん中が まん中）・帯に そった 長さ（はしが 画面の 外に 出る）
-    var TB = art.t * IH, BH = TB * 1.1, HS = Math.ceil(Math.max(IH, TB * 4.1)), MID = HS / 2, L = Math.ceil((Math.max(IW, vw) + HS * Math.abs(Math.sin(ar))) / Math.cos(ar) * 1.1);
+    var TB = art.t * IH, BH = TB * 0.86, HS = Math.ceil(Math.max(IH, TB * 4.1)), MID = HS / 2, L = Math.ceil((Math.max(IW, vw) + HS * Math.abs(Math.sin(ar))) / Math.cos(ar) * 1.1);
     var root = el('cin'); root.setAttribute('aria-hidden', 'true');
     root.style.left = (vv ? vv.offsetLeft : 0) + 'px'; root.style.top = (vv ? vv.offsetTop : 0) + 'px'; root.style.width = vw + 'px'; root.style.height = vh + 'px';
     // まわりの 暗さ（絵の 色を すこし まぜる）
@@ -355,37 +358,37 @@
     var rot = el('crot', root);
     rot.style.width = L + 'px'; rot.style.height = HS + 'px'; rot.style.marginLeft = -L / 2 + 'px'; rot.style.marginTop = -HS / 2 + 'px'; rot.style.transform = 'rotate(' + art.a + 'deg)';
     var slit = el('cslit', rot);
-    // 背景の 帯（絵の うしろ だけ・ふちが ぼける・暗い 絵の 色：うしろの 画面を かくす）。何色かの 絵は 横に 色が かわる
-    //   第4.300版：まわりは 帯の 炎（下）に したので 細く した・光の かたまりと 流れる 光の 筋は なし（参考動画と 同じ）
+    // 背景の 帯（絵の うしろ だけ・暗い 絵の 色：うしろの 画面を かくす）
+    //   第4.300版：まわりは 帯の 炎に したので 細く した・光の かたまりと 流れる 光の 筋は なし（参考動画と 同じ）
+    //   第4.303版：絵の ふちより 内がわ だけ（絵に かくれる 太さ）→ 絵と 炎の 間の 暗い 線を なくす
     var bg = el('cbg', slit);
     bg.style.top = (MID - BH / 2) + 'px'; bg.style.height = BH + 'px';
-    var vt = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(art.d, 0.9) + ' 23%,' + rgba(art.d, 0.95) + ' 50%,' + rgba(art.d, 0.9) + ' 77%,rgba(0,0,0,0) 100%)';
-    var hz = art.rb ? 'linear-gradient(90deg,' + art.rb.map(function (c, i) { return rgba(c, 0.3) + ' ' + Math.round(6 + 88 * i / (art.rb.length - 1)) + '%'; }).join(',') + ')'
-      : 'linear-gradient(90deg,' + rgba(art.c1, 0.06) + ' 0%,' + rgba(art.c2, 0.2) + ' 50%,' + rgba(art.c1, 0.06) + ' 100%)';
-    bg.style.background = hz + ',' + vt;
-    // 帯の 炎（第4.300版・参考動画 TENGER_FlameSync_Preview.mov）：帯の 上の ふちから 上へ・下の ふちから 下へ 燃え上がる（絵の 色・帯と いっしょに 開いて 細く なる）
-    //   第4.302版：絵の 上に 置いて、根もとが 絵の ふちの 内がわへ ふぞろいに かかる（帯の 太さの 0.11倍 まで）。WebGL が 使えない ときは 絵の 下に 帯の まわりの 光（ゆらめかない）
+    bg.style.background = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(art.d, 0.92) + ' 18%,' + rgba(art.d, 0.95) + ' 50%,' + rgba(art.d, 0.92) + ' 82%,rgba(0,0,0,0) 100%)';
+    // 帯の 炎（第4.300版・参考動画 TENGER_FlameSync_Preview.mov）：帯の 上の ふちから 上へ・下の ふちから 下へ 燃え上がる（絵の 色・絵の 下・帯と いっしょに 開いて 細く なる）
+    //   根もとは 絵の ふちの 少し 内がわ から（絵の うすい ふちから すける）。WebGL が 使えない ときは 帯の まわりの 光（ゆらめかない）
     var FB = null, fbo = null;
     if (!calm) {
-      var Eb = TB * 0.45;
-      fbo = { mode: 1, w: L, h: HS, H0: TB * 0.95, E: [MID - Eb, MID + Eb], I: TB * 0.11, cols: fo.cols, fk: fo.fk, fw: fo.fw, sd: fo.sd + 7 };
+      var Eb = TB * 0.46;
+      fbo = { mode: 1, w: L, h: HS, H0: TB * 0.95, E: [MID - Eb, MID + Eb], I: TB * 0.1, cols: fo.cols, fk: fo.fk, fw: fo.fw, sd: fo.sd + 7 };
       FB = fireGet('b');
       if (FB) {
-        fireSize(FB, L, HS); FB.cv.style.width = L + 'px'; FB.cv.style.height = HS + 'px'; fireDraw(FB, fbo, -1);      // 絵の あとに 入れる（下）
+        fireSize(FB, L, HS); FB.cv.style.width = L + 'px'; FB.cv.style.height = HS + 'px'; fireDraw(FB, fbo, -1); slit.appendChild(FB.cv);
       } else {
         var bf2 = el('cbfire2', slit), bh2 = (Eb + fbo.H0) * 2;
         bf2.style.top = (MID - bh2 / 2) + 'px'; bf2.style.height = bh2 + 'px';
         bf2.style.background = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(art.c1, 0.6) + ' 30%,' + rgba(art.c1, 0.6) + ' 70%,rgba(0,0,0,0) 100%)';
       }
     }
-    // 絵（と 絵の 上の 光・目の 光）：帯の まん中が 帯の まん中に くる ように まわして 置く
+    // 絵（と 絵の 上の 光・目の 光）：帯の まん中が 帯の まん中に くる ように まわして 置く（第4.303版：絵の 形は そのまま）
     var place = function (k) { return 'translate(' + (L / 2) + 'px,' + MID + 'px) rotate(' + (-art.a) + 'deg) scale(' + k + ') translate(' + (-art.cx * IW).toFixed(1) + 'px,' + (-art.cy * IH).toFixed(1) + 'px)'; };
-    //   第4.302版：絵の 上と 下の ふち（帯の まん中から 太さの 0.38倍 → 0.5倍）を ぼかす（くり抜いた 感じを なくす：帯に そった 入れもの）
-    var feat = el('cfeat', slit), fm = 'linear-gradient(180deg,rgba(0,0,0,0) ' + (MID - TB * 0.5).toFixed(1) + 'px,#000 ' + (MID - TB * 0.38).toFixed(1) + 'px,#000 ' + (MID + TB * 0.38).toFixed(1) + 'px,rgba(0,0,0,0) ' + (MID + TB * 0.5).toFixed(1) + 'px)';
-    feat.style.width = L + 'px'; feat.style.height = HS + 'px'; feat.style.webkitMaskImage = feat.style.maskImage = fm;
-    var box = el('cart', feat); box.style.width = IW + 'px'; box.style.height = IH + 'px'; box.style.transform = place(1);
+    var box = el('cart', slit); box.style.width = IW + 'px'; box.style.height = IH + 'px'; box.style.transform = place(1);
+    // 絵の まわりの 光（第4.303版・まさちゃん 20:07「元々のカットインの絵は形は変えずに、絵のくり抜いた感を無くしてほしいの！」）：
+    //   絵の 形の 絵の 色の 光を ぼかして 絵の うしろに 置く → 絵の ふちから 光が にじみ出て まわりに なじむ（絵 そのものは かえない）
+    var halo = el('chalo', box), hi = el('i', halo);
+    halo.style.filter = halo.style.webkitFilter = 'blur(' + Math.max(5, TB * 0.1).toFixed(1) + 'px)';
+    hi.style.background = art.rb ? 'linear-gradient(90deg,' + art.rb.join(',') + ')' : 'linear-gradient(90deg,' + art.c1 + ',' + mixHex(art.c1, '#ffffff', 0.35) + ',' + art.c1 + ')';
+    hi.style.webkitMaskImage = hi.style.maskImage = 'url(' + url(id) + ')';
     box.appendChild(im);
-    if (FB) slit.appendChild(FB.cv);      // 帯の 炎は 絵の 上
     var sheen = null, bar = null, eyes = [], stars = [];
     if (!calm) {
       // 絵の 上を すべる 光（絵の 形で 切りぬく）

@@ -11,6 +11,7 @@
 #     ふちの 炎を 大きく・帯の 上と 下から 外へ 燃える 炎（帯の 絵の 下）・雷は 3本の 束・背景は 絵の うしろ だけ（光の かたまり・筋 なし）
 #   第4.301版（まさちゃん 19:12「雷消して！ あと目は幻の馬以外、光らせなくていい！ あとカットインの出る速度もっと上げて！」）：雷 なし・目の 光は 幻の馬 だけ・開き きる まで 0.07秒 いか
 #   第4.302版（まさちゃん 19:33「カットインの絵の切れ目が、絵だけくり抜いた感が強くて変だから、なんとか自然にできない？」）：絵の ふちを ぼかす 入れもの・帯の 炎は 絵の 上で ふちに かかる
+#   第4.303版（まさちゃん 20:07「元々のカットインの絵は形は変えずに、絵のくり抜いた感を無くしてほしいの！」）：ぼかし・炎の かぶせ なし（絵の 形は 元の まま）・絵の 形の 光を ぼかして うしろに・背景の 帯は 絵の 内がわ だけ
 #   python3 test_v296.py   （SHOT=フォルダ で 画面を 写す）
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -283,9 +284,13 @@ try:
         check(bt['bolt'] == 0, f'第4.301版：雷は ない（{bt["bolt"]}）')
         check(bt['T']['open0'] + bt['T']['open'] <= 70 and bt['T']['beam'] <= 30, f'第4.301版：出る 速さ（帯が 開き きる まで {bt["T"]["open0"] + bt["T"]["open"]}ミリ秒・第4.300版は 115・光の 線 {bt["T"]["beam"]}ミリ秒）')
         check(bt['fire'] and bt['kids'].index('cfire') < bt['kids'].index('crot') and bt['fw'] > 0, f'炎：WebGL の 絵が 帯の うしろ（{bt["kids"][:3]}）')
-        check(bt['slit'][:3] == ['cbg', 'cfeat', 'cbfire'], f'第4.302版：背景の 帯 → 絵（ふちを ぼかす 入れもの）→ 帯の 炎（絵の 上・帯と いっしょに 開いて 細く なる）{bt["slit"]}')
-        ft = pg.evaluate("""() => { const f = document.querySelector('.cin .cfeat'); return { cart: !!f.querySelector(':scope > .cart'), mask: (f.style.webkitMaskImage || f.style.maskImage || '').slice(0, 40) }; }""")
-        check(ft['cart'] and ft['mask'].startswith('linear-gradient'), f'第4.302版：絵の 上と 下の ふちを ぼかす（{ft}）')
+        check(bt['slit'][:3] == ['cbg', 'cbfire', 'cart'], f'第4.303版：背景の 帯 → 帯の 炎 → 絵（絵の 形は 元の まま・ぼかし なし・炎は 絵の 下）{bt["slit"]}')
+        ft = pg.evaluate("""() => { const c = document.querySelector('.cin'), b = c.querySelector('.cart'), h = b.firstElementChild, i = h && h.firstElementChild, bg = c.querySelector('.cbg');
+          return { feat: !!c.querySelector('.cfeat'), halo: !!h && h.className === 'chalo', blur: h ? (h.style.filter || h.style.webkitFilter || '') : '', mask: i ? (i.style.webkitMaskImage || i.style.maskImage || '') : '',
+            img: b.querySelector(':scope > img') ? b.querySelector(':scope > img').style.webkitMaskImage || '' : 'none', bgH: parseFloat(bg.style.height), TB: TengelCutin.ART.blue.t * Math.min(innerWidth * 1.02, innerHeight * 1.25) * 922 / 1706 }; }""")
+        check(not ft['feat'] and ft['img'] == '' and ft['halo'] and ft['blur'].startswith('blur(') and 'cin_blue.webp' in ft['mask'],
+              f'第4.303版：絵は 元の まま（ぼかしの 入れもの なし・絵に mask なし）・うしろに 絵の 形の 光（{ft["blur"]}・{ft["mask"]}）')
+        check(ft['bgH'] < ft['TB'] * 0.9, f'第4.303版：背景の 帯は 絵の 内がわ だけ（太さ {ft["bgH"]:.0f} ＜ 帯 {ft["TB"]:.0f} の 0.9倍）→ 絵と 炎の 間に 暗い 線が 出ない')
         def edge_rgb(name, t):
             pg.evaluate("(t) => TengelCutin.freeze(t)", t); pg.wait_for_timeout(120)
             from PIL import Image
