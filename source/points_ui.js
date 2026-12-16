@@ -1281,6 +1281,25 @@
   // 第4.162版（まさちゃん 2026/11/12 22:56「プレミアムど的中／超プレミアム神様的中／この二つ消して！」）：プレミアムど的中・超プレミアム神様的中は アプリから 消した（ボタンも なし）
   // 第4.165版（まさちゃん 2026/11/13 11:52「あと、ノーマル的中の演出消して！」）：ノーマルど的中は アプリから 消した（ボタンも なし）。ど的中は 極ど的中 だけ
   const TEST_FX = [['hit', '的中'], ['big', 'デカ的中'], ['sd', '極ど的中'], ['miss', 'ハズレ'], ['sgd', '超神様的中'], ['gk', '神様極的中']];   // 第4.117版：神様極的中
+  // 第4.307版（まさちゃん 2026/12/17 01:08「カットインのテストできるようにテスト版に入れて！」）：カットイン 8種類（cutin.js：App Store版 だけ）を ボタンで 出す・順番に ぜんぶ・
+  //   「結果を入れたとき必ず出す」（くじを 引かない：TengelCutin._always）。名前は 本文の 字に ある 字で（「薔」「薇」「雷」は ない → 赤ばら・5体の馬）
+  const TEST_CI = [['red', '赤'], ['pink', 'ピンク'], ['rose', '赤ばら'], ['phantom', '幻の馬'], ['clock', '歯車時計'], ['god', '神様馬'], ['five', '5体の馬'], ['duo', '幻の馬と神様馬']];
+  let ciBusy = false;
+  async function testCutin(ids) {
+    const C = window.TengelCutin;
+    if (!C) { toast('この作り方にはカットインが入っていないよ', 2600); return; }
+    if (ciBusy) return;
+    ciBusy = true;
+    try {
+      C.warm(); const F = window.TengelFx, calm = !!(F && F.calm && F.calm());
+      for (const id of ids) {
+        if (C.busy()) C.stop();
+        const ok = await C.play(id, { calm });
+        if (!ok && !C.ready()) { toast('カットインの絵が読めなかったよ', 2600); break; }
+      }
+    } finally { ciBusy = false; }
+  }
+  const ciAlwLabel = () => `結果を入れたとき必ず出す：${window.TengelCutin && window.TengelCutin._always ? 'オン' : 'オフ'}`;
   // ためす 結果：14頭・3連単 11→8→2（11＝11番人気の 超大穴・8＝8番人気の 大穴・2＝2番人気）・馬単 11→8 的中・ワイド 不的中（的中は 馬単だけ・ハズレは 当たりなし）
   function testSpec(kind) {
     const tri = { t: '3連単', state: '的中', hits: [[11, 8, 2]], n: 18 }, um = { t: '馬単', state: '的中', hits: [[11, 8]], n: 9 }, wd = { t: 'ワイド', state: '不的中', hits: [], n: 6 };
@@ -1351,6 +1370,11 @@
       + '<div class="row" style="margin-bottom:10px"><button type="button" class="btn" data-test="pts">10,000P足す</button><button type="button" class="btn" data-test="pts100">上限（99,999P）まで足す</button><button type="button" class="btn" data-test="ptcap">上限にそろえる</button><button type="button" class="btn" data-test="ptsub">サブスク ' + yen(P.PRODUCTS['jp.tengel.app.sub9200'].points) + 'Pが届いたことにする</button></div>'      // 第4.230版：数は 商品の 表から（12,500P）
       + '<p class="hint" style="margin:0 0 6px">的中ボタンを試す（14頭・3連単 11→8→2の結果で出す。くじは引かない）</p>'
       + '<div class="row">' + TEST_FX.map(x => `<button type="button" class="btn" data-test="fx" data-kind="${x[0]}">${x[1]}</button>`).join('') + '</div>'
+      // 第4.307版：カットイン（くじは 引かない・押すと すぐ 出る）
+      + '<p class="hint" style="margin:10px 0 6px">カットインを試す（くじは引かない・押すとすぐ出る。「演出を控えめにする」がオンなら控えめで出るよ）</p>'
+      + '<div class="row">' + TEST_CI.map(x => `<button type="button" class="btn" data-test="ci" data-id="${x[0]}">${x[1]}</button>`).join('') + '<button type="button" class="btn" data-test="ciall">8種類を順番に</button></div>'
+      + '<p class="hint" style="margin:10px 0 6px">オンにすると、記録タブで結果を入れて当たりが決まったとき、くじを引かずに必ずカットインが出るよ（どの絵かは当たりの大きさで決まる・設定の「的中エフェクト」がオフなら出ないよ）</p>'
+      + '<div class="row"><button type="button" class="btn" data-test="cialw" aria-pressed="false">' + ciAlwLabel() + '</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">絵のボードの段（連続の数：的中は連勝・ハズレは回目）：<span id="testN"></span></p>'
       + '<div class="row">' + TEST_NS.map(n => `<button type="button" class="btn" data-test="sn" data-n="${n}" aria-pressed="${n === testN}">${n ? n : '今の数'}</button>`).join('') + '</div>'
       + '<p class="hint" style="margin:10px 0 6px">結果ボードカスタム（App Storeの買い物はしない）：<span id="testBoard"></span></p>'
@@ -1403,6 +1427,13 @@
       }
       else if (b.dataset.test === 'sn') { testN = +b.dataset.n || 0; $$('[data-test="sn"]', c).forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.n === testN))); }
       else if (b.dataset.test === 'fx' && window.TengelFx) { try { window.TengelFx.prime(); } catch (x) { /* なし */ } window.TengelFx.show(testSpec(b.dataset.kind)); }
+      else if (b.dataset.test === 'ci') { testCutin([b.dataset.id]); return; }      // 第4.307版：カットイン 1つ
+      else if (b.dataset.test === 'ciall') { testCutin(TEST_CI.map(x => x[0])); return; }      // 8種類を 順番に（タップで 早送り）
+      else if (b.dataset.test === 'cialw') {      // 結果を 入れた とき 必ず 出す（くじを 引かない）
+        const C = window.TengelCutin; if (!C) { toast('この作り方にはカットインが入っていないよ', 2600); return; }
+        C._always = !C._always; b.textContent = ciAlwLabel(); b.setAttribute('aria-pressed', String(!!C._always));
+        toast(C._always ? '🧪 結果を入れて当たりが決まったら、必ずカットインが出るよ' : '🧪 カットインはいつものくじに戻したよ', 3000); return;
+      }
       else if (b.dataset.test === 'bown') { if (!P.boardOwned(W.events)) { const now = Date.now(); W.events.push(P.txEvent(W.events, { id: 'test-' + now, product: P.BOARD.product, date: new Date(now).toISOString() }, now)); await save(); boardEmit('owned', { src: 'test' }); toast('🧪 結果ボードカスタムを買ったことにしたよ', 2600); } }
       else if (b.dataset.test === 'bread' || b.dataset.test === 'ball') {
         if (!P.boardOwned(W.events)) { toast('先に「買ったことにする」を押してね', 2600); return; }

@@ -158,6 +158,10 @@ pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').
 check('root.TengelCutin = factory();' in html and 'root.TengelCutin = factory();' not in web, 'cutin.js は App Store版に 入る・Web版には 入らない（Web版には 結果の 欄が ない）')
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 for f in have: shutil.copy(os.path.join(cutin_art.ROOT, f), os.path.join(SRV, 'APP', f))      # 絵（build_ios.py と 同じ 名前）
+# 第4.307版：テスト版（TENGEL_TEST=1）も 作る（設定の いちばん 上の「テスト版の道具」に カットインの ボタン）
+subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'TEST')], check=True, stdout=subprocess.DEVNULL, env=dict(ENV, TARGET='app', TENGEL_TEST='1'))
+_tp = os.path.join(SRV, 'TEST', 'index.html'); _th = open(_tp, encoding='utf8').read(); open(_tp, 'w', encoding='utf8').write(_th.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
+for f in have: shutil.copy(os.path.join(cutin_art.ROOT, f), os.path.join(SRV, 'TEST', f))
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = open(os.path.join(W, 'test_tc.py'), encoding='utf8').read().split('FAKE = """')[1].split('"""')[0]
 
@@ -430,6 +434,38 @@ try:
         check(fx2.get('gl') is False and fx2.get('glb') is False, f'CI 用の しかけ：WebGL なし → gl False（Mac では CHECK に なる）{fx2}')
         check(not errs2, f'WebGL なしでも エラー なし（{errs2[:2]}）')
         pg2.close()
+
+        print('■ 第4.307版：テスト版の 道具で カットインを 試す（まさちゃん 01:08「カットインのテストできるようにテスト版に入れて！」）')
+        check(pg.evaluate("() => !document.querySelector('#setTest')"), 'App Store版（販売版）には テスト版の 道具が ない')
+        pg.close()      # 同じ 場所（localhost）の アプリを 2つ 開いた ままだと、あとの ほうの 台帳が 読めない（1つの 画面 だけ）
+        pT = ctx.new_page(); errsT = []; pT.on('pageerror', lambda e: errsT.append(str(e)))
+        pT.goto(f'http://localhost:{PORT}/TEST/'); pT.wait_for_timeout(1500); gate(pT); pT.wait_for_timeout(500)
+        for _i in range(12):
+            _st = pT.evaluate("() => { const b = document.querySelector('[role=tab][data-tab=set]'); if (b) b.click(); return { ci: document.querySelectorAll('#setTest [data-test=ci]').length, wal: !!(window.TengelWallet && TengelWallet.on), test: window.__TEST === true, gate: !!(document.querySelector('#gate') && !document.querySelector('#gate').hidden), tab: (document.querySelector('[role=tab][aria-selected=true]') || { dataset: {} }).dataset.tab }; }")
+            if _st['ci']: break
+            print('    （待つ）', _st, errsT[:2]); pT.wait_for_timeout(800)
+        tb = pT.evaluate("""() => { const c = document.querySelector('#setTest'); return { ids: [...c.querySelectorAll('[data-test=ci]')].map(b => b.dataset.id), names: [...c.querySelectorAll('[data-test=ci]')].map(b => b.textContent),
+          all: (c.querySelector('[data-test=ciall]') || {}).textContent, alw: (c.querySelector('[data-test=cialw]') || {}).textContent, ids0: TengelCutin.IDS.slice() }; }""")
+        check(tb['ids'] == tb['ids0'] and len(tb['ids']) == 8 and tb['names'] == ['赤', 'ピンク', '赤ばら', '幻の馬', '歯車時計', '神様馬', '5体の馬', '幻の馬と神様馬'] and tb['all'] == '8種類を順番に' and tb['alw'] == '結果を入れたとき必ず出す：オフ',
+              f'テスト版の 道具：カットイン 8つの ボタン・順番に ぜんぶ・必ず 出す（{tb["names"]}）')
+        pT.locator('#setTest [data-test=ci][data-id=phantom]').click(); pT.wait_for_function("() => document.querySelector('.cin')", timeout=4000)
+        ts = pT.evaluate("() => { const c = document.querySelector('.cin'), i = c.querySelector('.cart > img'); return { src: i && i.getAttribute('src'), playing: TengelCutin.playing() }; }")
+        check(ts == {'src': 'cin_phantom.webp', 'playing': 'phantom'}, f'ボタン「幻の馬」→ すぐ 幻の馬の カットイン（くじなし）{ts}')
+        pT.wait_for_function("() => !document.querySelector('.cin')", timeout=4000)
+        pT.evaluate("() => { window.__ciLog = []; const C = TengelCutin, p0 = C.play; window.__ciP0 = p0; C.play = (id, o) => { window.__ciLog.push(id); return Promise.resolve(true); }; }")
+        pT.locator('#setTest [data-test=ciall]').click(); pT.wait_for_timeout(400)
+        lg = pT.evaluate("() => { const l = window.__ciLog; TengelCutin.play = window.__ciP0; return l; }")
+        check(lg == tb['ids0'], f'「8種類を順番に」→ 8つを 順番に 出す（{lg}）')
+        pT.locator('#setTest [data-test=cialw]').click(); pT.wait_for_timeout(200)
+        aw = pT.evaluate("""() => { const C = TengelCutin, b = document.querySelector('#setTest [data-test=cialw]'); C._rand = () => 0.99;
+          const r = { on: C._always, label: b.textContent, pressed: b.getAttribute('aria-pressed'), hit: C.pick('hit'), sd: C.pick('sd'), gk: C.pick('gk'), reach: C.pick('reach') }; return r; }""")
+        pT.locator('#setTest [data-test=cialw]').click(); pT.wait_for_timeout(200)
+        aw2 = pT.evaluate("() => { const C = TengelCutin, b = document.querySelector('#setTest [data-test=cialw]'); const r = { on: C._always, label: b.textContent, hit: C.pick('hit') }; C._rand = null; return r; }")
+        check(aw['on'] is True and aw['label'] == '結果を入れたとき必ず出す：オン' and aw['pressed'] == 'true' and aw['hit'] in ('red', 'pink', 'rose') and aw['sd'] in ('phantom', 'clock') and aw['gk'] == 'duo' and aw['reach'] is None
+              and aw2 == {'on': False, 'label': '結果を入れたとき必ず出す：オフ', 'hit': None},
+              f'「結果を入れたとき必ず出す」オン → くじ（0.99：ふだんは 出ない）でも 当たりの 大きさの 絵が 出る・オフで もとに もどる（{aw}・{aw2}）')
+        check(not errsT, f'テスト版でも エラー なし（{errsT[:2]}）')
+        pT.close()
         check(not errs, f'エラー なし（{errs[:2]}）')
         b.close()
 finally:

@@ -125,9 +125,11 @@
   // くじ：kind＝reach（あと1頭）・gk（神様極的中）・sgd（超神様的中）・sd（極ど的中）・ほか（big・hit＝ふつうの 当たり）→ 絵の 名前 か null
   function rand() { return typeof api._rand === 'function' ? api._rand() : Math.random(); }
   function lotOf(kind) { return LOT[kind === 'reach' || kind === 'gk' || kind === 'sgd' || kind === 'sd' ? kind : 'hit']; }
+  // 第4.307版（まさちゃん 2026/12/17 01:08「カットインのテストできるようにテスト版に入れて！」）：_always＝true（テスト版の 道具の「結果を入れたとき必ず出す」）なら くじを 引かずに 出す
+  //   （どの 絵かは 今まで どおり その 当たりの 大きさの 中から 同じ 割合）。App Store版では だれも 立てない
   function pick(kind) {
     var g = lotOf(kind);
-    if (!g.ids.length || !(rand() < g.p)) return null;
+    if (!g.ids.length || !(api._always === true || rand() < g.p)) return null;
     return g.ids[Math.min(g.ids.length - 1, Math.floor(rand() * g.ids.length))];
   }
 
@@ -627,6 +629,6 @@
   }
 
   Object.assign(api, { ART: ART, IDS: IDS, LOT: LOT, T: T, status: status, event: event, pick: pick, play: play, warm: warm, ready: ready, skip: skip, freeze: freeze, stop: stop,
-    busy: function () { return !!cur; }, playing: function () { return cur ? cur.id : null; }, _fx: selfFx, _free: fireFree, _fires: function () { return Object.keys(FIRES).filter(function (k) { return FIRES[k] && !FIRES[k].bad; }); }, _rand: null, last: null });
+    busy: function () { return !!cur; }, playing: function () { return cur ? cur.id : null; }, _fx: selfFx, _free: fireFree, _fires: function () { return Object.keys(FIRES).filter(function (k) { return FIRES[k] && !FIRES[k].bad; }); }, _rand: null, _always: false, last: null });
   return api;
 });
