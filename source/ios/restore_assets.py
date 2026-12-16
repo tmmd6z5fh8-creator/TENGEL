@@ -53,7 +53,7 @@ for f in sorted(names):
     elif re.fullmatch(r'pb_[a-z0-9_]+\.webp', f): put('push_assets', f, f)
     elif re.fullmatch(r'kg_[a-z0-9_]+\.(webp|json|bin)', f): put('ultra_assets', f, f)      # 第4.280版：ウルトラパックの 壁紙
     elif f in CB2: put(os.path.join('ultra_assets', 'cb2'), f, f)      # 第4.280版：新弾「五宝の覚醒」
-    elif re.fullmatch(r'cin_[a-z]+\.webp', f): put('cutin_assets', f, f)      # 第4.296版：カットインの 絵（もとの PNG src/ は 戻らない：kisekae/cutin_art.py は ある 絵を そのまま 使う）
+    elif re.fullmatch(r'cin_[a-z]+(_bolt)?\.webp', f): put('cutin_assets', f, f)      # 第4.296版：カットインの 絵（もとの PNG src/ は 戻らない：kisekae/cutin_art.py は ある 絵を そのまま 使う）
 # 第4.280版：PUSHボタンの 絵の 台帳（restored）
 if 'index.html' in names and any(re.fullmatch(r'pb_[a-z0-9_]+\.webp', f) for f in names):
     import json, io

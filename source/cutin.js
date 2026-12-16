@@ -11,6 +11,8 @@
 //   第4.300版（18:46・参考動画 TENGER_FlameSync_Preview.mov）：ふちの 炎を 大きく・帯の 上と 下から 外へ 燃える 炎・雷は 3本の 束・背景は 絵の うしろ だけ
 //   第4.301版（19:12「雷消して！ あと目は幻の馬以外、光らせなくていい！ あとカットインの出る速度もっと上げて！」）：雷 なし・目の 光は 幻の馬 だけ・出る 速さ（開き きる まで 0.115秒 → 0.064秒）
 //   第4.302版（19:33「カットインの絵の切れ目が、絵だけくり抜いた感が強くて変だから、なんとか自然にできない？」）：絵の 上と 下の ふちを ぼかす・帯の 炎を 絵の 上に して ふちに かかる
+//   第4.304版（21:39「カットインの絵の雷を大きくしてビリビリさせて！ で雷めちゃくちゃ光らせて！ 神様馬のカットイン一枚目に入れ替えて！ あと、それぞれおかしくならない程度にそれぞれ一回りくらい(任せる)大きくして！」・
+//     21:40「青と緑消していいや！」）：絵の 中の 雷を 太く 光らせて ビリビリ（cin_<名前>_bolt.webp）・神様馬は 新しい 絵・絵を 1.14倍・青と 緑は なし（あと1頭の カットインは 出ない）
 //   第4.303版（20:07「いやそうゆうことじゃない！ 元々のカットインの絵は形は変えずに、絵のくり抜いた感を無くしてほしいの！」）：
 //     ぼかしと 炎の かぶせを やめて 絵の 形は 元の まま・絵の 形の 光を ぼかして うしろに（ふちから 光が にじむ）・絵と 炎の 間の 暗い 線を なくす
 //   絵（cin_<名前>.webp）は アプリの 中（build_ios.py：ios/cutin_assets/・リポジトリには 入れない）。ない とき（CI）は 出さない
@@ -26,22 +28,20 @@
   //     d＝帯の うしろの 背景の 色（絵に 合わせた 暗い 色）・e＝光らせる 目と 光る 所 [x, y（絵の 割合）, 大きさ, 色（なければ c2）, j（宝石・時計の 光：星を 出さない）]
   //   第4.301版（まさちゃん 19:12「目は幻の馬以外、光らせなくていい！」）：e（光る 目）は 幻の馬 だけ
   var ART = {
-    blue: { a: -15.9, cx: 0.510, cy: 0.541, t: 0.47, c1: '#3cb4ff', c2: '#d6f1ff', d: '#04163a' },   // 青：星空を駆ける天馬
-    green: { a: -15.5, cx: 0.502, cy: 0.506, t: 0.46, c1: '#39e05a', c2: '#ffe07a', d: '#032612' },   // 緑：王冠の扉
     red: { a: -16.8, cx: 0.505, cy: 0.510, t: 0.52, c1: '#ff3b2f', c2: '#ffd27a', d: '#2e0605', f: ['#ff9a2a', '#fff1b8'] },                                    // 赤：最後の追い込み
     pink: { a: -15.6, cx: 0.506, cy: 0.516, t: 0.47, c1: '#ff4fa6', c2: '#ffe08a', d: '#360823' },   // ピンク：折り紙の金翼
     rose: { a: -15.1, cx: 0.515, cy: 0.523, t: 0.50, c1: '#ff2a3c', c2: '#ff9aa6', d: '#26030b' },   // 赤薔薇：薔薇女王の降臨
     phantom: { a: -17.2, cx: 0.515, cy: 0.534, t: 0.45, c1: '#c24dff', c2: '#f3c2ff', d: '#1a052e', e: [[0.615, 0.488, 2.3, '#d77bff', 1], [0.598, 0.478, 1.1, '#ffffff']] },   // 幻の馬：幻の馬の眼光
     clock: { a: -14.6, cx: 0.507, cy: 0.517, t: 0.54, c1: '#2fe3c4', c2: '#ffd27a', d: '#032420' },   // 歯車時計：運命の一秒
-    god: { a: -14.7, cx: 0.488, cy: 0.505, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2', d: '#2e1c03' },   // 神様馬：神様馬の光輪
+    god: { a: -14.8, cx: 0.500, cy: 0.498, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2', d: '#2e1c03' },   // 神様馬：神様馬の光輪（第4.304版：新しい 絵）
     five: { a: -16.9, cx: 0.498, cy: 0.512, t: 0.50, c1: '#ffd33a', c2: '#ffffff', d: '#170b28', rb: ['#b44dff', '#ff3b3b', '#ffd33a', '#3be05a', '#3c9bff'] },   // 5体の雷馬：五色の疾走
     duo: { a: -16.8, cx: 0.509, cy: 0.520, t: 0.48, c1: '#c24dff', c2: '#ffc23a', d: '#1c0828', rb: ['#c24dff', '#ff7ad9', '#ffc23a'] }                                                   // 幻の馬と神様馬
   };
-  var IDS = ['blue', 'green', 'red', 'pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo'];
+  var IDS = ['red', 'pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo'];      // 第4.304版：青・緑は なし
   var AR = 922 / 1706;      // 絵の 高さ ÷ はば
   // くじ（まさちゃんの 指定）：種類 → 確率と 出る 絵（どれが 出るかは 同じ 割合）
   var LOT = {
-    reach: { p: 1 / 15, ids: ['blue', 'green'] },          // あと1頭（青・緑）
+    reach: { p: 0, ids: [] },                              // あと1頭（第4.304版：青・緑を なくした ので 出ない）
     hit: { p: 1 / 8, ids: ['red', 'pink', 'rose'] },       // ふつうの 当たり・デカ的中
     sd: { p: 1 / 4, ids: ['phantom', 'clock'] },           // 極ど的中
     sgd: { p: 1 / 3, ids: ['god', 'five'] },               // 超神様的中
@@ -121,7 +121,7 @@
   function lotOf(kind) { return LOT[kind === 'reach' || kind === 'gk' || kind === 'sgd' || kind === 'sd' ? kind : 'hit']; }
   function pick(kind) {
     var g = lotOf(kind);
-    if (!(rand() < g.p)) return null;
+    if (!g.ids.length || !(rand() < g.p)) return null;
     return g.ids[Math.min(g.ids.length - 1, Math.floor(rand() * g.ids.length))];
   }
 
@@ -137,6 +137,7 @@
   var cur = null, next = null, missing = false, warmed = {};
   var T = { beam: 28, open0: 12, open: 52, flash: 190, exit: 1300, close: 100, out: 1380, end: 1490 };   // 第4.301版：出る（開き きる まで）0.115秒 → 0.064秒   // ミリ秒（光の 線 → 開く → 止まる 約1.2秒 → 細く なって 消える）
   var url = function (id) { return 'cin_' + id + '.webp'; };
+  var burl = function (id) { return 'cin_' + id + '_bolt.webp'; };      // 第4.304版：絵の 中の 雷だけの 絵
   var CSS = '.cin{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;overflow:hidden;pointer-events:auto;-webkit-user-select:none;user-select:none;touch-action:none;contain:strict}'
     + '.cin .cdim{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
     + '.cin .cflash{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
@@ -147,6 +148,8 @@
     + '.cin .cart img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;pointer-events:none}'
     + '.cin .chalo{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.9;pointer-events:none}'
     + '.cin .chalo i{position:absolute;left:0;top:0;width:100%;height:100%;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .cbz{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}'
+    + '.cin .cbz .cbzg{mix-blend-mode:screen}'
     + '.cin .csheen{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .csheen i{position:absolute;left:0;top:0;height:100%;display:block}'
     + '.cin .ceye{position:absolute;left:0;top:0;border-radius:50%;opacity:0;mix-blend-mode:screen}'
@@ -172,6 +175,7 @@
       var im = new Image(); im.decoding = 'async';
       im.onerror = function () { if (id === IDS[0]) missing = true; };
       im.src = url(id); warmed[id] = im;
+      var bi = new Image(); bi.decoding = 'async'; bi.src = burl(id); warmed[id + '_b'] = bi;
     });
     // 炎の 準備（はじめて 出す ときに 待たない ように・あとで）
     setTimeout(function () { if (!missing) { fireGet('f'); fireGet('b'); } }, 400);
@@ -319,13 +323,14 @@
     if (cur) { next = { id: id, opt: opt }; return Promise.resolve(false); }
     css();
     var im = new Image(); im.decoding = 'async'; im.alt = ''; im.src = url(id);
+    var bi = new Image(); bi.decoding = 'async'; bi.alt = ''; bi.src = burl(id);
     var me = cur = { id: id, anims: [], root: null, done: null };
-    // 絵が 読めたら 出す（読めない ＝ 絵の ない 作り方 → もう 出さない。0.6秒 たっても まだ なら 今回は 出さない）
+    var dec = function (x) { return new Promise(function (r) { if (typeof x.decode === 'function') x.decode().then(function () { r(true); }, function () { r(false); }); else { x.onload = function () { r(true); }; x.onerror = function () { r(false); }; } }); };
+    // 絵が 読めたら 出す（読めない ＝ 絵の ない 作り方 → もう 出さない。0.6秒 たっても まだ なら 今回は 出さない）・雷の 絵は 読めた ときだけ 使う
     return new Promise(function (res) {
       var got = false, fin = function (v) { if (!got) { got = true; res(v); } };
-      if (typeof im.decode === 'function') im.decode().then(function () { fin(true); }, function () { fin(false); });
-      else { im.onload = function () { fin(true); }; im.onerror = function () { fin(false); }; }
-      setTimeout(function () { fin(!!(im.complete && im.naturalWidth)); }, 600);
+      Promise.all([dec(im), dec(bi)]).then(function (v) { me.bolt = v[1] ? bi : null; fin(v[0]); });
+      setTimeout(function () { if (bi.complete && bi.naturalWidth) me.bolt = bi; fin(!!(im.complete && im.naturalWidth)); }, 600);
     }).then(function (ok) {
       if (cur !== me) return false;      // 読んで いる 間に 止めた（stop）
       if (!ok) { if (im.complete && !im.naturalWidth) missing = true; cur = null; return false; }
@@ -335,7 +340,7 @@
   function run(me, art, im, opt) {
     var calm = !!opt.calm, R = Math.random, id = me.id;
     var vv = window.visualViewport, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
-    var IW = Math.min(vw * 1.02, vh * 1.25), IH = IW * AR, ar = art.a * Math.PI / 180;
+    var IW = Math.min(vw * 1.16, vh * 1.43), IH = IW * AR, ar = art.a * Math.PI / 180;      // 第4.304版：一回り 大きく（1.02 → 1.16）
     // 絵の 帯の 太さ・背景の 帯の 太さ（絵の うしろ だけ：まわりは 帯の 炎）・高さ（帯の 炎まで 入る・帯の まん中が まん中）・帯に そった 長さ（はしが 画面の 外に 出る）
     var TB = art.t * IH, BH = TB * 0.86, HS = Math.ceil(Math.max(IH, TB * 4.1)), MID = HS / 2, L = Math.ceil((Math.max(IW, vw) + HS * Math.abs(Math.sin(ar))) / Math.cos(ar) * 1.1);
     var root = el('cin'); root.setAttribute('aria-hidden', 'true');
@@ -389,6 +394,20 @@
     hi.style.background = art.rb ? 'linear-gradient(90deg,' + art.rb.join(',') + ')' : 'linear-gradient(90deg,' + art.c1 + ',' + mixHex(art.c1, '#ffffff', 0.35) + ',' + art.c1 + ')';
     hi.style.webkitMaskImage = hi.style.maskImage = 'url(' + url(id) + ')';
     box.appendChild(im);
+    // 絵の 中の 雷（第4.304版・まさちゃん 21:39「カットインの絵の雷を大きくしてビリビリさせて！ で雷めちゃくちゃ光らせて！」）：
+    //   cin_<名前>_bolt.webp（絵の 雷の しんを 少し 太らせた 白っぽい 線：kisekae/cutin_art.py）を 絵の 上に 同じ 位置で 重ねる
+    //   ・するどい 線（絵の 色の 光 3重：drop-shadow）＋ ぼかして 明るく した 光（screen）→ めちゃくちゃ 光る
+    //   ・ビリビリ：線ごと 小さく ふるえる（0.06秒ごと・1.6px まで）・光は 0.52秒に 1回 強く なる（説明書の「1秒に3回まで」）
+    var bz = null, bzg = null;
+    if (!calm && me.bolt) {
+      bz = el('cbz', box);
+      bzg = me.bolt.cloneNode(); bzg.className = 'cbzg'; bz.appendChild(bzg);
+      var bzs = me.bolt; bzs.className = 'cbzs'; bz.appendChild(bzs);
+      var gpx = Math.max(3, TB * 0.045);
+      bzg.style.filter = bzg.style.webkitFilter = 'blur(' + gpx.toFixed(1) + 'px) saturate(2.2) brightness(1.8)';
+      var gc = art.rb ? '#ffffff' : art.c1;
+      bzs.style.filter = bzs.style.webkitFilter = 'drop-shadow(0 0 ' + (gpx * 0.5).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 1.4).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 3).toFixed(1) + 'px ' + rgba(art.c1, 0.85) + ')';
+    }
     var sheen = null, bar = null, eyes = [], stars = [];
     if (!calm) {
       // 絵の 上を すべる 光（絵の 形で 切りぬく）
@@ -487,6 +506,20 @@
         add(o.el, [{ opacity: 0, transform: 'translate(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px) scale(.6)' }, { opacity: 0.95, offset: 0.35 },
           { opacity: 0, transform: 'translate(' + (o.x + dx).toFixed(1) + 'px,' + (o.y + dy).toFixed(1) + 'px) scale(1)' }], { delay: dl, duration: du, easing: 'ease-out' });
       });
+      // 絵の 中の 雷：ビリビリ（0.06秒ごとに 少し ずれる）・光は 開き きった とき 強く → 1秒に 約2回 強く なる
+      if (bz) {
+        var JS = 60, D2 = T.end, kf2 = [{ transform: 'translate(0px,0px)', offset: 0 }], tq = T.open0, last = 'translate(0px,0px)';
+        while (tq < T.exit + T.close) {
+          var jx = ((R() * 2 - 1) * 1.6).toFixed(2), jy = ((R() * 2 - 1) * 1.6).toFixed(2), nx = 'translate(' + jx + 'px,' + jy + 'px)';
+          kf2.push({ transform: last, offset: tq / D2 }, { transform: nx, offset: tq / D2 }); last = nx; tq += JS;
+        }
+        kf2.push({ transform: last, offset: 1 });
+        add(bz, kf2, { duration: D2, easing: 'linear' });
+        var pk = [{ opacity: 0.5, offset: 0 }, { opacity: 0.5, offset: Math.max(0, t1 - 10) / D2 }, { opacity: 1, offset: (t1 + 40) / D2 }];
+        for (var pt = t1 + 260, up = 0; pt < T.exit; pt += 260, up ^= 1) pk.push({ opacity: up ? 1 : 0.62, offset: pt / D2 });      // 0.52秒で 1回（1秒に 約2回）
+        pk.push({ opacity: 0.7, offset: 1 });
+        add(bzg, pk, { duration: D2, easing: 'ease-in-out' });
+      }
       // 戻る：上下の 光の 線が 背景の 帯の ふちに 出て、まん中へ よりながら 帯を 細く する（帯の 炎が 切れない 所から）
       var y0 = Math.max(0, MID - TB * 2.05);
       add(slit, [CL('inset(' + y0.toFixed(1) + 'px 0 ' + y0.toFixed(1) + 'px 0)'), CL('inset(50% 0 50% 0)')], { delay: T.exit + 10, duration: T.close - 10, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'forwards' });

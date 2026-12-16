@@ -571,7 +571,7 @@ if r2.returncode == 0:
     import json as _j2
     res2 = os.listdir(os.path.join(out2, 'TengelTest.swiftpm', 'Resources'))
     # 第4.296版：カットインの 絵が ない 作り方（CUTIN_ASSETS=/nonexistent＝CI）：cin_ は 入らない（カットインは 出ない）・知らせの 字
-    check(not any(f.startswith('cin_') for f in res2) and 'カットインの 絵が 10 まい ない' in (r2.stdout or ''), '第4.296版：カットインの 絵が ない 作り方（CI）：cin_ の 絵は 入らない・知らせを 出す')
+    check(not any(f.startswith('cin_') for f in res2) and 'カットインの 絵が 16 まい ない' in (r2.stdout or ''), '第4.296版：カットインの 絵が ない 作り方（CI）：cin_ の 絵は 入らない・知らせを 出す')
     ksd2 = _j2.JSONDecoder().raw_decode(h2, h2.index('window.__KS=') + len('window.__KS='))[0]
     sk2 = _j2.load(open(os.path.join(out2, 'TengelTest.swiftpm', 'Resources', 'ks_sunset.json'), encoding='utf8')); px2 = _j2.load(open(os.path.join(out2, 'TengelTest.swiftpm', 'Resources', 'ks_pixel.json'), encoding='utf8'))
     check(not any(f.startswith('pb_') for f in res2) and len(ksd2['themes']) == 30 and not any('pa' in t for t in ksd2['themes']) and 'img' not in sk2['push'] and '<svg' in sk2['push']['svg'] and '<svg' in sk2['push']['pressed']
