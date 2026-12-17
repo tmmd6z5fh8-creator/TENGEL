@@ -1,14 +1,14 @@
-# 説明動画「レースの読み取り方」（第3版・30.4秒）の BGM と 効果音：150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav（時刻は cm9.html の T と 同じ）
+# 説明動画「レースの読み取り方」（第4版・29.75秒）の BGM と 効果音：150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav（時刻は cm9.html の T と 同じ）
 # 画面（cm9.html）と 同じ 時刻で 鳴らす。音色の 道具は bgm7.py・bgm8.py と 同じ（ここに 写した）
 # アプリの 音：PUSH（ios/fx_assets/sfx_hit_push.m4a → /tmp/cm9/sfx_push.wav）・神様極的中の プチュン（ios/tc_assets/tc_se_gk_pchun3.m4a → /tmp/cm9/sfx_gkpchun.wav）
 # 場面：題名 0〜1.6・STEP1 スクショ 1.6〜5.2・STEP2 読み取り 5.2〜8.8・STEP3 判定 8.8〜11.2・STEP4 予約 11.2〜14.4・STEP5 結果 14.4〜19.2
-#       斜め 3分割 19.2〜22.4・神様が 顔を 上げる 22.4〜24.53・プチュン 24.53（真っ暗）・金の 字 26.2〜30.4
+#       横の 3分割 19.2〜22.4・神様が 顔を 上げる 22.4〜23.87・プチュン 23.87（上を 向ききる 前・真っ暗）・金の 字 25.55〜29.75
 import os
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, sosfilt
 
-SR = 48000; DUR = 30.4; N = int(SR * DUR)
+SR = 48000; DUR = 29.75; N = int(SR * DUR)
 BEAT = 0.4; BAR = 1.6
 rng = np.random.default_rng(20261217)
 OUT = os.environ.get('OUT', '/tmp/cm9/bgm9.wav')
@@ -301,7 +301,7 @@ def chime(t0, notes, g=0.11, gap=0.06):
         put(FX, t0 + gap * i, bell(hz(nt), 1.0, 0.3, 1.1), g, (-0.4, 0.4)[i % 2])
 
 
-T = {'s1': 1.6, 's2': 5.2, 's3': 8.8, 's4': 11.2, 's5': 14.4, 'mon': 19.2, 'fin': 22.4, 'pc': 24.53, 'end': 26.2, 'last': 30.4}      # cm9.html と 同じ
+T = {'s1': 1.6, 's2': 5.2, 's3': 8.8, 's4': 11.2, 's5': 14.4, 'mon': 19.2, 'fin': 22.4, 'pc': 23.87, 'end': 25.55, 'last': 29.75}      # cm9.html と 同じ
 # ---- 題名（0〜1.6） ----
 put(FX, 0.0, orch_hit(['A2', 'E3', 'A3', 'C4', 'E4']), 0.55); put(DR, 0.0, crash(2.0, 0.8), 0.3); put(DR, 0.0, boom(1.2), 0.5); put(DR, 0.0, kick(True), 0.6)
 chime(0.25, ['C6', 'E6', 'G6', 'C7'], 0.08)
@@ -374,7 +374,7 @@ put(FX, s5 + 3.85, wav('/tmp/cm9/sfx_push.wav'), 0.7)                     # PUSH
 put(FX, T['mon'] - 0.8, riser(0.8, 300, 8000), 0.4); put(DR, T['mon'] - 0.8, crash(0.8, 0.35, rev=True), 0.35)
 put(FX, s5 + 4.5, tap(), 0.45)
 
-# ---- 斜め 3分割（19.2〜22.4）：一気に 盛り上げる ----
+# ---- 横の 3分割（19.2〜22.4）：一気に 盛り上げる ----
 m0 = T['mon']
 MON = [(m0, 'Am'), (m0 + 0.8, 'F'), (m0 + 1.6, 'G'), (m0 + 2.4, 'E')]
 for (a, ch), b in zip(MON, [x[0] for x in MON[1:]] + [T['fin']]):
@@ -403,19 +403,19 @@ for nt, s_, d in MEL:   # ブラス 風の メロディ
 for k_ in range(8):
     put(DR, T['fin'] - 0.4 + 0.05 * k_, snare(0.3 + 0.08 * k_), 0.5, (-0.25, 0.25)[k_ % 2])
 
-# ---- 神様が 顔を 上げる（22.4〜24.53）：低い うなり・鼓動 → プチュン ----
+# ---- 神様が 顔を 上げる（22.4〜23.87）：低い うなり・鼓動 → 上を 向ききる 前に プチュン ----
 f0, pc = T['fin'], T['pc']
 n = int((pc - f0 + 0.2) * SR); t_ = tt(n)
 drone = filt(supersaw(hz('A1'), n, 5, 0.15) + 0.7 * supersaw(hz('E2'), n, 5, 0.12), 'lowpass', 420) * np.interp(t_, [0, 0.3, pc - f0, pc - f0 + 0.2], [0, 1, 1.3, 0])[:, None]
 put(CH, f0, drone, 0.5)
 big_hit(f0, ['A1', 'E2', 'A2', 'C3', 'E3'], 0.75, True)
-for t0, gg in ((f0 + 0.6, 0.55), (f0 + 1.15, 0.65), (f0 + 1.6, 0.75), (f0 + 1.9, 0.85)):
+for t0, gg in ((f0 + 0.45, 0.55), (f0 + 0.8, 0.65), (f0 + 1.1, 0.75), (f0 + 1.32, 0.85)):
     put(DR, t0, boom(0.7, 30, 60, 0.25), gg); put(DR, t0 + 0.14, boom(0.5, 32, 50, 0.18), gg * 0.6)
-put(FX, f0 + 0.5, riser(pc - f0 - 0.5, 200, 9000), 0.38)
-put(FX, f0 + 0.2, thunder(1.4), 0.3); put(FX, f0 + 1.3, thunder(1.0), 0.28)
+put(FX, f0 + 0.35, riser(pc - f0 - 0.35, 200, 9000), 0.38)
+put(FX, f0 + 0.15, thunder(1.2), 0.3); put(FX, f0 + 0.95, thunder(0.9), 0.28)
 put(FX, pc, wav('/tmp/cm9/sfx_gkpchun.wav'), 0.95)          # プチュン（アプリの 音：重い インパクト → プツン）
 
-# ---- おわり（26.2〜30.4）：金の 字 ----
+# ---- おわり（25.55〜29.75）：金の 字 ----
 e0 = T['end']
 pad(['A3', 'C#4', 'E4', 'B4'], e0, 3.6, 0.12, 3200)
 put(BS, e0, ramp(np.sin(2 * np.pi * hz('A1') * tt(int(3.4 * SR))) * np.exp(-tt(int(3.4 * SR)) / 1.5), 0.01, 0.5), 0.5)

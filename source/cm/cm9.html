@@ -17,7 +17,7 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px}
 <body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
-const W = 540, H = 960, DUR = 30.4;
+const W = 540, H = 960, DUR = 29.75;
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const P = (t, a, b) => clamp((t - a) / (b - a));
@@ -30,7 +30,7 @@ const TAU = Math.PI * 2;
 const JP = s => `900 ${s}px "Noto Sans CJK JP"`;
 
 // ===================== 時刻（場面） =====================
-const T = { s1: 1.6, s2: 5.2, s3: 8.8, s4: 11.2, s5: 14.4, mon: 19.2, fin: 22.4, pc: 24.53, dark: 24.78, end: 26.2, last: 30.4 };
+const T = { s1: 1.6, s2: 5.2, s3: 8.8, s4: 11.2, s5: 14.4, mon: 19.2, fin: 22.4, pc: 23.87, dark: 24.12, end: 25.55, last: 29.75 };      // 第4版：神様が 上を 向ききる 前（44コマめ）に プチュン
 
 // ===================== 絵 =====================
 const IMG = {};
@@ -475,76 +475,60 @@ function sStep5(t) {
   labels(t, [[s5 + .1, s5 + 1.05, 'サイトで着順をチェック'], [s5 + 1.0, s5 + 1.65, '「結果を入れる」をタップ'], [s5 + 1.6, s5 + 3.25, '1着 6・2着 2・3着 10 を入力'],
     [s5 + 3.2, s5 + 3.9, '「結果を決める」をタップ'], [s5 + 3.85, T.mon, 'PUSH で 演出スタート！']]);
 }
-// 3分割：右上がりの 斜めの 帯 3本（3つとも 同じ 幅：u = y + K·x を 3等分）・上：赤カットイン・まん中：極ど的中の 幻の馬・下：超神様的中
-const K = .95, UM = H + K * W, U1 = UM / 3, U2 = UM * 2 / 3, NRM = Math.hypot(1, K);
-const MON = [{ t0: T.mon, key: 'カットイン' }, { t0: T.mon + .25, key: '極ど的中' }, { t0: T.mon + .5, key: '超神様的中' }];
+// 3分割：横の 帯 3本（上：赤カットイン・まん中：極ど的中の 幻の馬・下：超神様的中）
+//   第4版（12/18 0:00 の 指定「こっちの方がいい」）：第2版の 横の 3分割に もどす・動画は ぜんぶ 前へ 進むだけ（逆再生なし）
+//   コマが 足りない 動画は ゆっくり 再生（となりの コマを まぜて 60コマ/秒で なめらかに）
+const BANDS = [[0, 320], [320, 640], [640, 960]];
+const MON = [{ t0: T.mon, from: -1, key: 'カットイン' }, { t0: T.mon + .25, from: 1, key: '極ど的中' }, { t0: T.mon + .5, from: -1, key: '超神様的中' }];
 const pad3 = n => String(n).padStart(3, '0');
-// 30コマ/秒の 動画を 60コマ/秒で なめらかに：となりの 2コマを まぜる
 function blend(prefix, pos, n) { const q = clamp(pos, 0, n - 1), a = Math.floor(q), b = Math.min(n - 1, a + 1); return [`film/${prefix}_${pad3(a + 1)}.jpg`, `film/${prefix}_${pad3(b + 1)}.jpg`, q - a]; }
-function phPos(t) { const p = Math.max(0, t - MON[1].t0) * 30; if (p <= 43) return p; const q = (p - 43) % 36; return q < 18 ? 43 - q : 25 + (q - 18); }      // 幻の馬：そのままの 速さ → 目が 光る ところを 行き来
-const sgPos = t => Math.max(0, t - MON[2].t0) * 30;
+const CUT0 = 3, CUT1 = 78;                                                                    // 赤カットイン：1/60秒ずつ 撮った コマ 3〜78（出て いく 前まで）
+const cutPos = t => CUT0 + (CUT1 - CUT0) * clamp((t - MON[0].t0) / (T.fin - MON[0].t0));          // 帯の あいだ ずっと かけて ゆっくり 前へ
+const phPos = t => 43 * clamp((t - MON[1].t0) / (T.fin - MON[1].t0));                            // 幻の馬（44コマ）：帯の あいだに ちょうど 終わる 速さで 前へ
+const sgPos = t => Math.max(0, t - MON[2].t0) * 30;                                              // 超神様的中：そのままの 速さ（99コマ あるので 足りる）
 const gkPos = t => (t - T.fin) * 30;
 function monFrames(t) {
   if (t >= T.mon && t < T.fin) {
-    const d = t - MON[0].t0; let f = Math.round(3 + d * 60); if (f > 78) { const q = (f - 78) % 50; f = q < 25 ? 78 - q : 53 + (q - 25); }      // 赤カットイン（1/60秒の コマ・そのままの 速さ）
-    const ph = blend('ph', phPos(t), 44), sg = blend('sg', sgPos(t), 99);
-    return [`cutin_red/f_${pad3(clamp(f, 0, 90))}.jpg`, ph[0], ph[1], sg[0], sg[1]];
+    const c = cutPos(t), ca = Math.floor(c), cb = Math.min(CUT1, ca + 1), ph = blend('ph', phPos(t), 44), sg = blend('sg', sgPos(t), 99);
+    return [`cutin_red/f_${pad3(ca)}.jpg`, `cutin_red/f_${pad3(cb)}.jpg`, ph[0], ph[1], sg[0], sg[1]];
   }
   if (t >= T.fin && t < T.pc + .3) { const gk = blend('gk', gkPos(t), 66); return [gk[0], gk[1]]; }
   return [];
 }
-function band(i) {
-  const A = (u, x) => [x, u - K * x];
-  let pts;
-  if (i === 0) pts = [A(U1, -200), A(U1, 800), [800, -3000], [-200, -3000]];
-  else if (i === 1) pts = [A(U1, -200), A(U1, 800), A(U2, 800), A(U2, -200)];
-  else pts = [A(U2, -200), A(U2, 800), [800, 3000], [-200, 3000]];
-  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath();
-}
 function cover(im, cy, k = 1) {   // 幅に 合わせて 描く：絵の cy（0〜1）を キャンバスの 高さ ycan に
   const w = W * k, h = im.naturalHeight * w / im.naturalWidth; return [w, h, cy * h];
 }
+function mixDraw(A, B, fr, x, y, w, h) { if (A) g.drawImage(A, x, y, w, h); if (B && fr > .01) { g.globalAlpha = fr; g.drawImage(B, x, y, w, h); g.globalAlpha = 1; } }      // となりの コマを まぜる
 function sMontage(t, F) {
   if (t < T.mon || t >= T.fin) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const dir = [1 / NRM, -K / NRM];
   MON.forEach((m, i) => {
-    const u = P(t, m.t0, m.t0 + .32); if (u <= 0) return;
-    const e = 1 - eo(u), off = i === 0 ? [-380 * e, -360 * e] : i === 1 ? [-760 * dir[0] * e, -760 * dir[1] * e] : [380 * e, 360 * e];
-    g.save(); g.translate(off[0], off[1]); band(i); g.clip();
-    if (i === 0 && F[0]) {                                                                                             // 赤カットイン：回さずに アップ（絵の ふちが 三角に 入らない 大きさ・馬の 顔を まん中に・まさちゃんの 指定 23:45）
-      const s = .78, x = 527 - 1080 * s, y = 467 - .95 * x - 1802 * s;                                                  // s：絵（1080×1920）の 1px → 画面の 大きさ・右の ふちは 三角の 右はし（517）の 外・鼻先は 仕切りの 内がわ
-      g.drawImage(F[0], x, y, 1080 * s, 1920 * s);
-    }
-    if (i === 1 && F[1]) {                                                                                             // 幻の馬：目を まん中へ
-      const k = 1.08, w = W * k, h = F[1].naturalHeight * w / F[1].naturalWidth, x = (W - w) / 2, y = 480 - .38 * h, fr = phPos(t) % 1;
-      g.drawImage(F[1], x, y, w, h); if (F[2] && fr > .01) { g.globalAlpha = fr; g.drawImage(F[2], x, y, w, h); g.globalAlpha = 1; }
-    }
-    if (i === 2 && F[3]) {                                                                                             // 超神様的中：神様的中 を 右下の 三角へ
-      const k = 1.15, w = W * k, h = F[3].naturalHeight * w / F[3].naturalWidth, x = 330 - w / 2, y = 790 - .55 * h, fr = sgPos(t) % 1;
-      g.drawImage(F[3], x, y, w, h); if (F[4] && fr > .01) { g.globalAlpha = fr; g.drawImage(F[4], x, y, w, h); g.globalAlpha = 1; }
-    }
-    const fl = t - m.t0; if (fl < .22) { g.fillStyle = `rgba(255,236,190,${(.35 * (1 - fl / .22)).toFixed(3)})`; g.fillRect(-300, -300, 1200, 1600); }
+    const u = P(t, m.t0, m.t0 + .3); if (u <= 0) return;
+    const [y0, y1] = BANDS[i], sx = (1 - eo(u)) * 560 * m.from;
+    g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip(); g.translate(sx, 0);
+    if (i === 0 && F[0]) mixDraw(F[0], F[1], cutPos(t) % 1, 0, 160 - 500, W, H);                                                  // 赤カットイン：帯の まん中を 上の 帯の まん中に
+    if (i === 1 && F[2]) { const k = 1.08, w = W * k, h = F[2].naturalHeight * w / F[2].naturalWidth; mixDraw(F[2], F[3], phPos(t) % 1, (W - w) / 2, 480 - .38 * h, w, h); }      // 幻の馬：目を まん中の 帯の まん中に
+    if (i === 2 && F[4]) { const w = W, h = F[4].naturalHeight * w / F[4].naturalWidth; mixDraw(F[4], F[5], sgPos(t) % 1, 0, 800 - .55 * h, w, h); }                         // 超神様的中：神様的中 を 下の 帯に
+    const fl = t - m.t0; if (fl < .22) { g.fillStyle = `rgba(255,236,190,${(.35 * (1 - fl / .22)).toFixed(3)})`; g.fillRect(-20, y0, 600, y1 - y0); }
+    const vg = g.createLinearGradient(0, y0, 0, y1); vg.addColorStop(0, 'rgba(0,0,0,.45)'); vg.addColorStop(.12, 'rgba(0,0,0,0)'); vg.addColorStop(.88, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = vg; g.fillRect(-20, y0, 600, y1 - y0);      // 帯の ふちの 暗がり（上下）
     g.restore();
   });
-  // 金の 仕切り（斜め・まん中から のびる・光が 走る）
-  const ang = Math.atan2(-K, 1), LEN = Math.hypot(U1 / K, U1);
-  for (const [U, t0, cx, cy] of [[U1, MON[1].t0, U1 / K / 2, U1 / 2], [U2, MON[2].t0, ((U2 - H) / K + W) / 2, (H + U2 - K * W) / 2]]) {
-    const u = eo(P(t, t0 - .04, t0 + .26)); if (u <= 0) continue;
-    const hl = LEN / 2 * u + 30;
-    g.save(); g.translate(cx, cy); g.rotate(ang);
-    g.shadowColor = 'rgba(255,190,70,.95)'; g.shadowBlur = 16;
-    const gb = g.createLinearGradient(0, -4, 0, 4); gb.addColorStop(0, '#8a5a10'); gb.addColorStop(.35, '#ffe9a8'); gb.addColorStop(.5, '#fffaf0'); gb.addColorStop(.7, '#e2a73a'); gb.addColorStop(1, '#6b4208');
-    g.fillStyle = gb; g.fillRect(-hl, -4, hl * 2, 8); g.shadowBlur = 0;
-    const sp = ((t - t0) * 900) % (LEN + 400) - LEN / 2 - 200;      // 走る 光
-    g.globalCompositeOperation = 'lighter'; const sl = g.createLinearGradient(sp - 70, 0, sp + 70, 0); sl.addColorStop(0, 'rgba(255,255,240,0)'); sl.addColorStop(.5, 'rgba(255,255,240,.95)'); sl.addColorStop(1, 'rgba(255,255,240,0)');
-    g.fillStyle = sl; g.fillRect(Math.max(-hl, sp - 70), -5, 140, 10);
-    g.restore();
-    if (u > .9) { g.save(); g.translate(cx, cy); g.fillStyle = '#000'; g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -12); g.lineTo(12, 0); g.lineTo(0, 12); g.lineTo(-12, 0); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(0, -5); g.lineTo(5, 0); g.lineTo(0, 5); g.lineTo(-5, 0); g.closePath(); g.fill(); g.restore(); }
+  // 金の 仕切り（まん中から 左右へ のびる・光が 走る）
+  for (const [y, t0] of [[320, MON[1].t0], [640, MON[2].t0]]) {
+    const u = eo(P(t, t0 - .05, t0 + .25)); if (u <= 0) continue;
+    const hw = 280 * u;
+    g.save(); g.shadowColor = 'rgba(255,190,70,.95)'; g.shadowBlur = 16;
+    const gb = g.createLinearGradient(0, y - 4, 0, y + 4); gb.addColorStop(0, '#8a5a10'); gb.addColorStop(.35, '#ffe9a8'); gb.addColorStop(.5, '#fffaf0'); gb.addColorStop(.7, '#e2a73a'); gb.addColorStop(1, '#6b4208');
+    g.fillStyle = gb; g.fillRect(270 - hw, y - 4, hw * 2, 8); g.restore();
+    const sp = ((t - t0) * 700) % 1100 - 280;      // 走る 光
+    g.save(); g.globalCompositeOperation = 'lighter'; const sl = g.createLinearGradient(sp - 60, 0, sp + 60, 0); sl.addColorStop(0, 'rgba(255,255,240,0)'); sl.addColorStop(.5, 'rgba(255,255,240,.95)'); sl.addColorStop(1, 'rgba(255,255,240,0)');
+    g.fillStyle = sl; g.fillRect(Math.max(270 - hw, sp - 60), y - 5, 120, 10); g.restore();
+    if (u > .9) { g.save(); g.fillStyle = '#000'; g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(270, y - 11); g.lineTo(281, y); g.lineTo(270, y + 11); g.lineTo(259, y); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(270, y - 5); g.lineTo(275, y); g.lineTo(270, y + 5); g.lineTo(265, y); g.closePath(); g.fill(); g.restore(); }
   }
   // 名前の 札（黒に 金の 字）
-  const LB = [[18, 300, 'left'], [522, 200, 'right'], [522, 920, 'right']];      // ①の 札は 炎の 上（騎手と 馬に かからない）
+  const LB = [[18, 26, 'left'], [522, 346, 'right'], [18, 666, 'left']];
   MON.forEach((m, i) => {
     const u = eo(P(t, m.t0 + .16, m.t0 + .46)); if (u <= 0) return;
     const [x, y, al] = LB[i]; g.save(); g.globalAlpha = u; g.font = JP(21); const tw = g.measureText(m.key).width + 34, ox = al === 'left' ? 0 : -tw, dx = (1 - u) * 30 * (al === 'left' ? -1 : 1);
@@ -554,7 +538,7 @@ function sMontage(t, F) {
     g.fillStyle = tg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.key, ox + tw / 2, 1); g.restore();
   });
 }
-// 22.4〜：神様極的中の 神様が 顔を 上げる → プチュン → 真っ暗
+// 22.4〜：神様極的中の 神様が 顔を 上げる → 上を 向ききる 前に プチュン → 真っ暗
 function sFinal(t, F) {
   if (t < T.fin || t >= T.end) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
