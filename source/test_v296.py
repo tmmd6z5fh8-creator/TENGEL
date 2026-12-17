@@ -362,6 +362,15 @@ try:
         pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cfire')", timeout=3000)
         e2, top2 = edge_rgb('red', 500)
         check(e2[0] > e2[2] + 40 and sum(e2) > 300, f'赤：画面の ふちが 赤い 炎（左の ふち {e2}・上の ふち {top2}）')
+        # 第4.308版（まさちゃん 09:11「神様馬のカットインの炎の色、赤黄にできる？」）：神様馬の 炎は 赤と 黄（前は 金と 黄）
+        pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        pg.evaluate("() => { TengelCutin.play('god'); }"); pg.wait_for_function("() => document.querySelector('.cin .cfire')", timeout=3000)
+        e4, top4 = edge_rgb('god', 500)
+        ga = pg.evaluate("() => { const a = TengelCutin.ART.god; return [a.fc, a.f, a.c1]; }")
+        check(ga == ['#ff2f1a', ['#ffd21e', '#fff3b0'], '#ffbf2e'] and e4[0] - e4[1] > 40 and e4[0] - e4[2] > 80 and sum(e4) > 250 and 'var FC = art.fc || art.c1;' in cj and 'cols: (art.rb || [FC]).map(rgb01)' in cj,
+              f'第4.308版：神様馬の 炎は 赤と 黄（炎の もと 赤 {ga[0]} → 黄 {ga[1]}・帯や 光の 金 {ga[2]} は そのまま／左の ふち {e4}・上の ふち {top4}）')
+        pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cfire')", timeout=3000)
         e3, _ = edge_rgb('red', 5)
         check(abs(e3[0] - e3[2]) < 25 and e2[0] - e2[2] > 40, f'出る 前（0.005秒）は まだ 炎なし（ふちは 画面の 色）→ 出た 瞬間から 燃え上がる（{e3} → {e2}）')
         shot(pg, 'v299_red_500'); pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)

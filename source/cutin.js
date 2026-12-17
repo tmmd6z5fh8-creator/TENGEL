@@ -38,7 +38,8 @@
     rose: { a: -15.1, cx: 0.515, cy: 0.523, t: 0.50, c1: '#ff2a3c', c2: '#ff9aa6', d: '#26030b', f: ['#ff852e', '#ffedbf'] },   // 赤薔薇：薔薇女王の降臨
     phantom: { a: -17.2, cx: 0.515, cy: 0.534, t: 0.45, c1: '#c24dff', c2: '#f3c2ff', d: '#1a052e', e: [[0.615, 0.488, 2.3, '#d77bff', 1], [0.598, 0.478, 1.1, '#ffffff']], f: ['#fd2eff', '#ffbff3'] },   // 幻の馬：幻の馬の眼光
     clock: { a: -14.6, cx: 0.507, cy: 0.517, t: 0.54, c1: '#2fe3c4', c2: '#ffd27a', d: '#032420', f: ['#2efffe', '#bff9ff'] },   // 歯車時計：運命の一秒
-    god: { a: -14.8, cx: 0.500, cy: 0.498, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2', d: '#2e1c03', f: ['#ffe92e', '#feffbf'] },   // 神様馬：神様馬の光輪（第4.304版：新しい 絵）
+    god: { a: -14.8, cx: 0.500, cy: 0.498, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2', d: '#2e1c03', f: ['#ffd21e', '#fff3b0'], fc: '#ff2f1a' },   // 神様馬：神様馬の光輪（第4.304版：新しい 絵）
+    // 　第4.308版（まさちゃん 2026/12/17 09:11「神様馬のカットインの炎の色、赤黄にできる？」）：炎 だけ 赤と 黄（fc＝炎の もとの 色：赤 → f：黄 → うすい 黄）。帯・光・雷・線の 色（c1・c2：金）は そのまま
     five: { a: -16.9, cx: 0.498, cy: 0.512, t: 0.50, c1: '#ffd33a', c2: '#ffffff', d: '#170b28', rb: ['#b44dff', '#ff3b3b', '#ffd33a', '#3be05a', '#3c9bff'] },   // 5体の雷馬：五色の疾走
     duo: { a: -16.8, cx: 0.509, cy: 0.520, t: 0.48, c1: '#c24dff', c2: '#ffc23a', d: '#1c0828', rb: ['#c24dff', '#ff7ad9', '#ffc23a'] }                                                   // 幻の馬と神様馬
   };
@@ -382,13 +383,14 @@
     // 炎（画面の ふち 4辺・絵の 色・帯の うしろ）：WebGL。使えない ときは ふちの 光
     var F = null, fr2 = null, fo = null;
     if (!calm) {
-      fo = { mode: 0, w: vw, h: vh, H0: Math.min(vw, vh) * 0.24, cols: (art.rb || [art.c1]).map(rgb01), fk: art.f ? rgb01(art.f[0]) : null, fw: art.f ? rgb01(art.f[1]) : null, sd: Math.floor(R() * 40) + 0.5 };      // 第4.300版：高さ 0.16 → 0.24
+      var FC = art.fc || art.c1;      // 第4.308版：炎の もとの 色（神様馬は 赤：fc）。ない ときは 絵の 色（c1）
+      fo = { mode: 0, w: vw, h: vh, H0: Math.min(vw, vh) * 0.24, cols: (art.rb || [FC]).map(rgb01), fk: art.f ? rgb01(art.f[0]) : null, fw: art.f ? rgb01(art.f[1]) : null, sd: Math.floor(R() * 40) + 0.5 };      // 第4.300版：高さ 0.16 → 0.24
       F = fireGet('f');
       if (F) {
         fireSize(F, vw, vh); fireDraw(F, fo, -1); root.appendChild(F.cv);
       } else {
         fr2 = el('cfire2', root);
-        fr2.style.boxShadow = 'inset 0 0 ' + (fo.H0 * 0.45).toFixed(1) + 'px ' + (fo.H0 * 0.1).toFixed(1) + 'px ' + rgba(art.c1, 0.9) + ',inset 0 0 ' + (fo.H0 * 1.2).toFixed(1) + 'px ' + (fo.H0 * 0.25).toFixed(1) + 'px ' + rgba(art.c1, 0.45);
+        fr2.style.boxShadow = 'inset 0 0 ' + (fo.H0 * 0.45).toFixed(1) + 'px ' + (fo.H0 * 0.1).toFixed(1) + 'px ' + rgba(FC, 0.9) + ',inset 0 0 ' + (fo.H0 * 1.2).toFixed(1) + 'px ' + (fo.H0 * 0.25).toFixed(1) + 'px ' + rgba(FC, 0.45);      // 第4.308版：炎の 色（FC）
       }
     }
     var rot = el('crot', root);
@@ -415,7 +417,7 @@
       } else {
         var bf2 = el('cbfire2', slit), bh2 = (Eb + fbo.H0) * 2;
         bf2.style.top = (MID - bh2 / 2) + 'px'; bf2.style.height = bh2 + 'px';
-        bf2.style.background = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(art.c1, 0.6) + ' 30%,' + rgba(art.c1, 0.6) + ' 70%,rgba(0,0,0,0) 100%)';
+        bf2.style.background = 'linear-gradient(180deg,rgba(0,0,0,0) 0%,' + rgba(FC, 0.6) + ' 30%,' + rgba(FC, 0.6) + ' 70%,rgba(0,0,0,0) 100%)';      // 第4.308版：炎の 色（FC）
       }
     }
     // 絵（と 絵の 上の 光・目の 光）：帯の まん中が 帯の まん中に くる ように まわして 置く（第4.303版：絵の 形は そのまま）
