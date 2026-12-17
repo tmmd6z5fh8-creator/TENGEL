@@ -2404,7 +2404,7 @@ const TCCare = (() => {
           g.restore();
           label(lk ? '射的抽選' : '入れ替え', c[0], c[1] + 44, 19, '#7a4520', '#fff8ec', 6);
           if (hint && !swapA && pop > 0.99) {
-            const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = lk ? 'タップで ウルトラパックの案内' : `タップで ${nm}と入れ替え`;
+            const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = lk ? 'タップでウルトラパックの案内' : `タップで${nm}と入れ替え`;      
             g.save(); g.font = `700 24px ${FONT}`; const tw = g.measureText(txt).width, w = tw + 32, h = 48, x = c[0] + 40, y = c[1], bob = Math.sin(t * 4) * 3;
             g.translate(bob, 0);
             pf([[x + 8, y - h / 2], [x + 8 + w, y - h / 2], [x + 8 + w, y + h / 2], [x + 8, y + h / 2], [x + 8, y + 8], [x - 4, y], [x + 8, y - 8]], 'rgba(60,30,8,.92)');
@@ -7089,7 +7089,7 @@ const TCShoot = (() => {
     opt = opt || {};
     if (!ready() || S) return Promise.resolve({ used: 0, aborted: true });
     stageEl = stage; API = api;
-    cvB = mkCanvas('tcshb', ''); cvG = mkCanvas('tcshg', ''); cvF = mkCanvas('tcshf', '射的抽選：画面を ドラッグして ねらいを 動かし、「タップで撃つ」で 撃つ');
+    cvB = mkCanvas('tcshb', ''); cvG = mkCanvas('tcshg', ''); cvF = mkCanvas('tcshf', '射的抽選：画面をドラッグしてねらいを動かし、「タップで撃つ」で撃つ');      
     gB = cvB.getContext('2d'); gF = cvF.getContext('2d');
     S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'title', used: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], sched: [], press: {}, aim: [526, 700], gunAim: [526, 700], shotT: -9, cool: 0,
       ended: false, hold: false, holdT: -9, op: 1, sum: 0, tk: 0, ct: 0, pop: null, cue: null, drag: null, quiet: false, more: false, nextC: 0, bigT: 1, bigM: 1 };
