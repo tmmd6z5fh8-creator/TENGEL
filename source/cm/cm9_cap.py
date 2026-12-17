@@ -1,5 +1,6 @@
 # 説明動画「レースの読み取り方」（cm9.html）の 画面を 撮る：App Store版の 本物の パッケージを テスト用ブラウザで 動かす
 #   python3 cm9_cap.py <組み立てた パッケージの Resources> tut     → /tmp/cm9/cap/<名前>.png（443×868・3倍）と meta.json（押す 所の 場所）
+#   python3 cm9_cap.py <組み立てた パッケージの Resources> bar     → /tmp/cm9/cap/bar.png（下の アイコンの 列だけ・すきとおし）
 #   python3 cm9_cap.py <組み立てた パッケージの Resources> cutin   → /tmp/cm9/cutin/f_<番号>.jpg（カットイン：540×960・2倍・黒い 背景・1/60秒ずつ。CUTIN=red で 赤カットイン → /tmp/cm9/cutin_red・CUT_TIMES=a:b:n で a〜b ミリ秒を n コマ）
 #   ・パッケージは 一時フォルダに 写して「window.__NATIVE = true」に してから 使い、おわったら 消す（index.html には データ更新の 鍵が 入って いる）
 #   ・はじめは 何も 入って いない 判定タブ（入力例を 出さない）。読み取りは アプリの 流れの まま・中身だけ 例の 画面（架空の「テンゲル賞」）の 値
@@ -12,7 +13,7 @@ FAKE = open(os.path.join(W, 'test_tc.py'), encoding='utf8').read().split('FAKE =
 HIDE = '#toast,.toast,#minibar,.minibar,#minidn,.minidn{display:none!important}'
 RES, MODE = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else 'tut')
 CUT = os.environ.get('CUTIN', 'god')      # カットインの 種類（red・pink・rose・phantom・clock・god・five・duo）
-OUT = os.environ.get('OUT', '/tmp/cm9/cap' if MODE == 'tut' else '/tmp/cm9/cutin' + ('' if CUT == 'god' else '_' + CUT)); os.makedirs(OUT, exist_ok=True)
+OUT = os.environ.get('OUT', '/tmp/cm9/cap' if MODE in ('tut', 'bar') else '/tmp/cm9/cutin' + ('' if CUT == 'god' else '_' + CUT)); os.makedirs(OUT, exist_ok=True)
 H = [(6, 2.1, '1.1-1.3'), (2, 3.4, '1.3-1.8'), (10, 5.2, '1.6-2.3'), (7, 7.8, '2.0-2.9'), (1, 9.5, '2.4-3.6'), (4, 12.4, '2.9-4.4'),
      (11, 16.8, '3.6-5.5'), (5, 22.5, '4.5-6.9'), (9, 31.0, '5.8-8.9'), (3, 45.6, '7.9-12.1'), (8, 58.3, '9.8-15.0'), (12, 82.1, '13.5-20.6')]
 OCR = {'venue': '大井', 'date': '2026-10-14', 'r': 9, 'rname': 'テンゲル賞', 'start': '18:05', 'dist': 1400, 'surface': 'ダ', 'baba': '良', 'n': 12,
@@ -80,7 +81,7 @@ def mark(pg, el, key):      # 押す 所に しるしを つけて 場所を 取
 try:
     with sync_playwright() as pw:
         bb = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        if MODE == 'tut':
+        if MODE in ('tut', 'bar'):
             ctx = bb.new_context(viewport={'width': 443, 'height': 868}, device_scale_factor=float(os.environ.get('SCALE', '3')), locale='ja-JP', timezone_id='Asia/Tokyo')
         else:
             ctx = bb.new_context(viewport={'width': 540, 'height': 960}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo')
@@ -91,7 +92,20 @@ try:
         pg.on('pageerror', lambda e: errs.append(str(e)[:150]))
         pg.goto(f'http://127.0.0.1:{PORT}/index.html'); pg.wait_for_timeout(2500); gate(pg); pg.wait_for_timeout(900)
         pg.add_style_tag(content=HIDE)
-        if MODE == 'cutin':
+        if MODE == 'bar':
+            # 第6版の 次（12/18 1:32「黄色の線よりアイコンが前に」）：下の アイコンの 列だけ（まわりは すきとおし）→ bar.png
+            #   判定の 画面の 上に 金の わくを 描いた あとで これを かさねると、アイコンが わくより 前に 来る
+            got = pg.evaluate("""() => {
+              const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.y > 500; };      // 画面の 下に 見えて いる もの だけ
+              const lab = [...document.querySelectorAll('body *')].filter(e => e.children.length === 0 && /推し馬/.test(e.textContent || '') && vis(e));
+              let el = lab[0]; while (el && !(vis(el) && (el.innerText || '').includes('フィギュア') && (el.innerText || '').includes('レーニング'))) el = el.parentElement;
+              if (!el) return null; el.setAttribute('data-cmbar', '1'); const r = el.getBoundingClientRect();
+              return [el.tagName, el.id, String(el.className).slice(0, 40), Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; }""")
+            print('bar', got, flush=True); assert got, 'アイコンの 列が ない'
+            pg.add_style_tag(content='*{visibility:hidden!important}[data-cmbar],[data-cmbar] *{visibility:visible!important}html,body{background:transparent!important}')
+            pg.wait_for_timeout(500)
+            pg.screenshot(path=f'{OUT}/bar.png', animations='disabled', omit_background=True); print('📸 bar', flush=True)
+        elif MODE == 'cutin':
             # カットイン（CUTIN）：アプリの 画面は 黒く かくす（カットインだけ 残す）
             pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(600)
             # 出た すぐ あとに 止める（止めないと 1.49秒で 自然に おわって しまう）

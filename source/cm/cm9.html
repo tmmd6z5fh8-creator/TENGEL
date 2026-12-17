@@ -38,7 +38,7 @@ const tIn = t => t < TUT ? t / SLOW : t - TUT + T.mon;      // 動画の 時刻 
 const IMG = {};
 const CAPS = ['top0', 'read', 'read_done', 'hero2', 'zones2', 'rsv_card', 'rsv_btn', 'rsv_done', 'rsv_list', 'res_empty', 'res_1', 'res_2', 'res_3', 'res_done', 'push'];
 const SITE = { ex0: 'assets/ex_odds0.png', ex1: 'assets/ex_odds1.png', ex2: 'assets/ex_odds2.png', exr: 'site/ex_result.png' };
-const ASSETS = { emb: 'assets/emblem.png', icon: 'icons/icon_master_en.png' };      // アプリの アイコン（1024×1024）
+const ASSETS = { emb: 'assets/emblem.png', icon: 'icons/icon_master_en.png', bar: 'cap/bar.png' };      // アプリの アイコン（1024×1024）・bar＝下の アイコンの 列だけ（cm9_cap.py bar）
 let META = {}, BOXES = {}, EMB = null, NOW = 0;
 function load(key, src) {
   return new Promise(res => { const im = new Image(); im.onload = () => { IMG[key] = im; res(); }; im.onerror = () => { console.error('missing ' + src); res(); }; im.src = src; });
@@ -423,7 +423,8 @@ function sStep3(t) {
   const lay = t < s3 + .3 ? swap({ name: 'read_done' }, { name: 'hero2' }, P(t, s3, s3 + .3), 'up') : seqLayers(t, [[s3, 'hero2', 'up', .3], [s3 + 1.6, 'zones2', 'up', .3]]);
   phone({ x: PX, y: PY + floatY(t), s: PS, rot: floatR(t), layers: lay, over: (maps) => {
     const map = maps[maps.length - 1];
-    if (t < s3 + 1.6) { ring(map, box('hero2', 0), t, s3 + .2, s3 + 1.55); ring(map, box('hero2', 1), t, s3 + .42, s3 + 1.55); ring(map, box('hero2', 2), t, s3 + .64, s3 + 1.55); }
+    if (t < s3 + 1.6) { ring(map, box('hero2', 0), t, s3 + .2, s3 + 1.55); ring(map, box('hero2', 1), t, s3 + .42, s3 + 1.55); ring(map, box('hero2', 2), t, s3 + .64, s3 + 1.55);
+      if (IMG.bar) { const [x0, y0] = map(0, 0), [x1, y1] = map(SW, CH); g.drawImage(IMG.bar, x0, y0, x1 - x0, y1 - y0); } }      // 12/18 1:32：下の アイコンを 金の わくより 前に（アイコンの 列だけを 上に かさねる）
   } });
   sparkles(t, s3 + .1, s3 + 1.6, 14, 7, 270, 560, 170);
   labels(t, [[s3 + .15, T.s4, '層・推奨ゾーン・3着まで ぜんぶ自動！']]);
@@ -497,7 +498,7 @@ function sMontage(t, F) {
   if (t < T.mon || t >= T.fin) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   MON.forEach((m, i) => {
-    const u = P(t, m.t0, m.t0 + .4); if (u <= 0) return;
+    const u = P(t, m.t0, m.t0 + .16); if (u <= 0) return;      // 12/18 1:32：左右から 0.16秒で 入る（前は 0.4秒）
     const [y0, y1] = BANDS[i], sx = (1 - eo(u)) * 560 * m.from;
     g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip(); g.translate(sx, 0);
     if (i === 0 && F[0]) g.drawImage(F[0], 0, 160 - 500, W, H);                                                  // 赤カットイン：帯の まん中を 上の 帯の まん中に
@@ -510,7 +511,7 @@ function sMontage(t, F) {
   });
   // 金の 仕切り（まん中から 左右へ のびる・光が 走る）
   for (const [y, t0] of [[320, MON[1].t0], [640, MON[2].t0]]) {
-    const u = eo(P(t, t0 - .05, t0 + .35)); if (u <= 0) continue;
+    const u = eo(P(t, t0 - .03, t0 + .15)); if (u <= 0) continue;
     const hw = 280 * u;
     g.save(); g.shadowColor = 'rgba(255,190,70,.95)'; g.shadowBlur = 16;
     const gb = g.createLinearGradient(0, y - 4, 0, y + 4); gb.addColorStop(0, '#8a5a10'); gb.addColorStop(.35, '#ffe9a8'); gb.addColorStop(.5, '#fffaf0'); gb.addColorStop(.7, '#e2a73a'); gb.addColorStop(1, '#6b4208');
@@ -524,7 +525,7 @@ function sMontage(t, F) {
   // 名前の 札（黒に 金の 字）
   const LB = [[18, 26, 'left'], [522, 346, 'right'], [18, 666, 'left']];
   MON.forEach((m, i) => {
-    const u = eo(P(t, m.t0 + .2, m.t0 + .55)); if (u <= 0) return;
+    const u = eo(P(t, m.t0 + .1, m.t0 + .32)); if (u <= 0) return;
     const [x, y, al] = LB[i]; g.save(); g.globalAlpha = u; g.font = JP(21); const tw = g.measureText(m.key).width + 34, ox = al === 'left' ? 0 : -tw, dx = (1 - u) * 30 * (al === 'left' ? -1 : 1);
     g.translate(x + dx, y); g.fillStyle = 'rgba(0,0,0,.8)'; rr(ox, -17, tw, 34, 4); g.fill();
     const bg = g.createLinearGradient(ox, 0, ox + tw, 0); bg.addColorStop(0, '#ffe7a3'); bg.addColorStop(.5, '#c48a1c'); bg.addColorStop(1, '#ffe7a3'); g.lineWidth = 1.5; g.strokeStyle = bg; g.stroke();
