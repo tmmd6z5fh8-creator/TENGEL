@@ -1,14 +1,14 @@
-# 説明動画「レースの読み取り方」（45秒）の BGM と 効果音：150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav
+# 説明動画「レースの読み取り方」（第3版・30.4秒）の BGM と 効果音：150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav（時刻は cm9.html の T と 同じ）
 # 画面（cm9.html）と 同じ 時刻で 鳴らす。音色の 道具は bgm7.py・bgm8.py と 同じ（ここに 写した）
 # アプリの 音：PUSH（ios/fx_assets/sfx_hit_push.m4a → /tmp/cm9/sfx_push.wav）・神様極的中の プチュン（ios/tc_assets/tc_se_gk_pchun3.m4a → /tmp/cm9/sfx_gkpchun.wav）
-# 場面：題名 0〜2.4・STEP1 スクショ 2.4〜9.6・STEP2 読み取り 9.6〜16.0・STEP3 判定 16.0〜20.0・STEP4 予約 20.0〜25.6・STEP5 結果 25.6〜32.8
-#       斜め 3分割 32.8〜36.8・神様が 顔を 上げる 36.8〜38.93・プチュン 38.93（真っ暗）・金の 字 40.6〜45.0
+# 場面：題名 0〜1.6・STEP1 スクショ 1.6〜5.2・STEP2 読み取り 5.2〜8.8・STEP3 判定 8.8〜11.2・STEP4 予約 11.2〜14.4・STEP5 結果 14.4〜19.2
+#       斜め 3分割 19.2〜22.4・神様が 顔を 上げる 22.4〜24.53・プチュン 24.53（真っ暗）・金の 字 26.2〜30.4
 import os
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, sosfilt
 
-SR = 48000; DUR = 45.0; N = int(SR * DUR)
+SR = 48000; DUR = 30.4; N = int(SR * DUR)
 BEAT = 0.4; BAR = 1.6
 rng = np.random.default_rng(20261217)
 OUT = os.environ.get('OUT', '/tmp/cm9/bgm9.wav')
@@ -301,28 +301,30 @@ def chime(t0, notes, g=0.11, gap=0.06):
         put(FX, t0 + gap * i, bell(hz(nt), 1.0, 0.3, 1.1), g, (-0.4, 0.4)[i % 2])
 
 
-# ---- 題名（0〜2.4） ----
-put(FX, 0.0, orch_hit(['A2', 'E3', 'A3', 'C4', 'E4']), 0.6); put(DR, 0.0, crash(2.2, 0.8), 0.35); put(DR, 0.0, boom(1.2), 0.5)
-chime(0.4, ['C6', 'E6', 'G6', 'C7'], 0.08)
-pad(['A2', 'E3', 'A3', 'C4', 'E4'], 0.0, 2.0, 0.09)
-put(DR, 0.0, kick(True), 0.7); put(FX, 0.0, kyuin(0.5, 600, 2400), 0.18)
-put(FX, 0.55, brass(['F3', 'A3', 'C4', 'F4'], 0.6, 0.45), 0.5)
-put(FX, 1.6, riser(0.8, 300, 6000), 0.22)
+T = {'s1': 1.6, 's2': 5.2, 's3': 8.8, 's4': 11.2, 's5': 14.4, 'mon': 19.2, 'fin': 22.4, 'pc': 24.53, 'end': 26.2, 'last': 30.4}      # cm9.html と 同じ
+# ---- 題名（0〜1.6） ----
+put(FX, 0.0, orch_hit(['A2', 'E3', 'A3', 'C4', 'E4']), 0.55); put(DR, 0.0, crash(2.0, 0.8), 0.3); put(DR, 0.0, boom(1.2), 0.5); put(DR, 0.0, kick(True), 0.6)
+chime(0.25, ['C6', 'E6', 'G6', 'C7'], 0.08)
+pad(['A2', 'E3', 'A3', 'C4', 'E4'], 0.0, 1.4, 0.09)
+put(FX, 0.4, brass(['F3', 'A3', 'C4', 'F4'], 0.5, 0.45), 0.45)
+put(FX, 0.8, riser(0.8, 300, 6000), 0.2)
+for i, nt in enumerate(['E6', 'A6', 'C7']):      # アイコンに 光が 走る
+    put(FX, 0.6 + 0.08 * i, bell(hz(nt), 0.7, 0.25, 1.3), 0.05, (-0.4, 0.4)[i % 2])
 
-# ---- 説明の あいだ（2.4〜32.4）：ゴージャスに（王道進行 F→G→Em→Am・ストリングスの 和音・鐘の アルペジオ・低い ベース・やわらかい 刻み） ----
+# ---- 説明の あいだ（1.6〜19.2）：王道進行 F→G→Em→Am・ストリングス・鐘の アルペジオ・低い ベース・やわらかい 刻み ----
 CHORD.update({'Fmaj7': (['F3', 'A3', 'C4', 'E4'], 'F1'), 'Em7': (['E3', 'G3', 'B3', 'D4'], 'E1'), 'Am7': (['A3', 'C4', 'E4', 'G4'], 'A1'), 'G6': (['G3', 'B3', 'D4', 'E4'], 'G1')})
 LOOP = ['Fmaj7', 'G6', 'Em7', 'Am7']
 PLAN = []
-t = 2.4; k = 0
-while t < 32.4 - 1e-6:
-    PLAN.append((t, min(t + 1.6, 32.4), LOOP[k % 4])); t += 1.6; k += 1
+t = T['s1']; k = 0
+while t < T['mon'] - 1e-6:
+    PLAN.append((t, min(t + 1.6, T['mon']), LOOP[k % 4])); t += 1.6; k += 1
 
 
-def strings(notes, t0, length, g=0.1):      # ゆっくり ふくらむ ストリングス
+def strings(notes, t0, length, g=0.1):
     n = int((length + 0.6) * SR); tt_ = tt(n); y = np.zeros((n, 2))
     for nt in notes:
         y += supersaw(hz(nt), n, 7, 0.25)
-    y = filt(y, 'lowpass', 1700) * np.interp(tt_, [0, 0.35, length, length + 0.6], [0, 1, 0.95, 0])[:, None]
+    y = filt(y, 'lowpass', 1700) * np.interp(tt_, [0, 0.3, length, length + 0.6], [0, 1, 0.95, 0])[:, None]
     put(CH, t0, y, g)
 
 
@@ -330,51 +332,52 @@ for a, b, ch in PLAN:
     notes, root = CHORD[ch]; f = hz(root)
     j = 0; tb = a
     while tb < b - 1e-6:
-        if j % 2 == 0:
-            kicks.append(tb); put(DR, tb, kick(), 0.5)
-        if j % 4 == 1 or j % 4 == 3:
-            put(DR, tb, snare(0.5), 0.2); put(SEND, tb, snare(0.5), 0.14)
-        put(DR, tb + BEAT / 2, hat(v=0.35), 0.08, 0.25)
-        put(BS, tb, bass_note(f, 0.36), 0.36)
-        # 鐘の アルペジオ（4分で 上へ・オクターブ 上）
-        nt = (notes + notes)[j % len(notes)]; nt = nt[:-1] + str(int(nt[-1]) + 2)
-        put(LD, tb, bell(hz(nt), 0.9, 0.25, 1.0), 0.05, (-0.45, 0.45)[j % 2])
+        kicks.append(tb); put(DR, tb, kick(), 0.5 if j % 2 == 0 else 0.32)
+        if j % 2 == 1:
+            put(DR, tb, snare(0.5), 0.22); put(SEND, tb, snare(0.5), 0.14)
+        put(DR, tb + BEAT / 2, hat(v=0.4), 0.09, 0.25); put(DR, tb + BEAT / 4 * 3, hat(v=0.25), 0.05, -0.25)
+        put(BS, tb, bass_note(f, 0.18), 0.36); put(BS, tb + BEAT / 2, bass_note(f * 2, 0.14), 0.2)
+        for q in range(2):   # 鐘の アルペジオ（8分）
+            nt = (notes + notes)[(j * 2 + q) % len(notes)]; nt = nt[:-1] + str(int(nt[-1]) + 2)
+            put(LD, tb + q * BEAT / 2, bell(hz(nt), 0.7, 0.2, 1.0), 0.045, (-0.45, 0.45)[q])
         j += 1; tb += BEAT
-    strings(notes, a, b - a, 0.075)
-    put(LD, a, pluck(hz(notes[0][:-1] + str(int(notes[0][-1]) + 1)), 0.9, 1.2, 0.22), 0.07, -0.2)      # 和音の 頭に やわらかい つま弾き
-for t0 in (2.4, 9.6, 16.0, 20.0, 25.6):   # STEP の 変わり目：シンバルの ふくらみ → ブラスの 和音 ＋ きらきら
-    put(DR, t0 - 1.0, crash(1.0, 0.35, rev=True), 0.2); put(DR, t0, crash(2.0, 0.7), 0.16)
-    ch0 = next((c for x0, x1, c in PLAN if x0 <= t0 < x1), LOOP[0])      # その 時の 和音で
-    put(FX, t0, brass(CHORD[ch0][0][:3], 0.9, 0.35), 0.32); put(DR, t0, boom(1.0), 0.28)
+    strings(notes, a, b - a, 0.08)
+    put(LD, a, pluck(hz(notes[0][:-1] + str(int(notes[0][-1]) + 1)), 0.9, 1.2, 0.22), 0.07, -0.2)
+for t0 in (T['s1'], T['s2'], T['s3'], T['s4'], T['s5']):   # STEP の 変わり目：シンバルの ふくらみ → ブラス ＋ きらきら
+    ch0 = next((c for x0, x1, c in PLAN if x0 <= t0 < x1), LOOP[0])
+    put(DR, t0 - 0.8, crash(0.8, 0.35, rev=True), 0.18); put(DR, t0, crash(1.8, 0.7), 0.16)
+    put(FX, t0, brass(CHORD[ch0][0][:3], 0.7, 0.35), 0.3); put(DR, t0, boom(0.9), 0.26)
     for i, nt in enumerate(['C6', 'E6', 'G6', 'C7', 'E7']):
-        put(FX, t0 + 0.06 * i, bell(hz(nt), 0.8, 0.3, 1.2), 0.045, (-0.5, 0.5)[i % 2])
-    whoosh_at(t0, 0.6, 0.16)
+        put(FX, t0 + 0.05 * i, bell(hz(nt), 0.7, 0.25, 1.2), 0.042, (-0.5, 0.5)[i % 2])
+    whoosh_at(t0, 0.5, 0.15)
 
-# ---- 効果音（説明） ----
-for t0 in (3.6, 6.0, 8.4):
-    put(FX, t0, shutter(), 0.55); whoosh_at(t0 + 0.5, 0.35, 0.12)
-for t0 in (2.6, 4.8, 7.2):
-    whoosh_at(t0 + 0.2, 0.3, 0.1)
-for t0 in (10.45, 11.85, 20.7, 22.2, 23.4, 27.95, 28.62, 31.4):
+# ---- 効果音（説明・cm9.html と 同じ 時刻） ----
+s1, s2, s3, s4, s5 = T['s1'], T['s2'], T['s3'], T['s4'], T['s5']
+for i in range(3):
+    c0 = s1 + 1.2 * i
+    put(FX, c0 + 0.8, shutter(), 0.55); whoosh_at(c0 + 1.05, 0.3, 0.1)
+    if i: whoosh_at(c0 + 0.12, 0.25, 0.08)
+for t0 in (s2 + 0.4, s2 + 1.55, s4 + 0.3, s4 + 1.2, s4 + 2.0, s5 + 1.45, s5 + 1.85, s5 + 3.6):
     put(FX, t0, tap(), 0.4)
-for t0, nt in ((11.0, 'E6'), (11.25, 'G6'), (11.5, 'C7')):
+for t0, nt in ((s2 + 1.0, 'E6'), (s2 + 1.15, 'G6'), (s2 + 1.3, 'C7')):
     put(FX, t0, bell(hz(nt), 0.6, 0.2, 1.0), 0.09)
-whoosh_at(10.75, 0.4, 0.14); whoosh_at(12.1, 0.35, 0.12)
-for q in range(16):   # 読み取り中の 電子音
-    put(FX, 12.3 + 0.1 * q, beep(hz(('A6', 'E7', 'C7', 'A7')[q % 4]), 0.025), 0.035, (-0.4, 0.4)[q % 2])
-chime(14.0, ['C6', 'E6', 'G6', 'C7'], 0.1)                       # 読み取り完了
-put(FX, 16.0, orch_hit(['C3', 'G3', 'C4', 'E4', 'G4']), 0.45); put(FX, 16.0, kyuin(0.4, 700, 2800), 0.25); chime(16.15, ['E6', 'G6', 'C7'], 0.08)
-chime(23.7, ['G5', 'C6', 'E6', 'G6'], 0.1)                       # 予約 完了
-put(FX, 25.85, bell(hz('E6'), 0.8, 0.3, 1.0), 0.08)
-for t0 in (28.85, 29.55, 30.2, 30.3):                            # テンキー
-    put(FX, t0, beep(hz('A6'), 0.02), 0.06); put(FX, t0, tap(), 0.18)
-put(FX, 31.65, wav('/tmp/cm9/sfx_push.wav'), 0.75)              # PUSH（アプリの 音）
-put(FX, 32.0, riser(0.8, 300, 8000), 0.4); put(DR, 32.8 - 1.0, crash(1.0, 0.35, rev=True), 0.35)
-put(FX, 32.5, tap(), 0.45)
+whoosh_at(s2 + 0.62, 0.35, 0.12); whoosh_at(s2 + 1.75, 0.3, 0.1)
+for q in range(9):   # 読み取り中の 電子音
+    put(FX, s2 + 1.95 + 0.09 * q, beep(hz(('A6', 'E7', 'C7', 'A7')[q % 4]), 0.022), 0.035, (-0.4, 0.4)[q % 2])
+chime(s2 + 2.8, ['C6', 'E6', 'G6', 'C7'], 0.1, 0.05)                    # 読み取り完了
+put(FX, s3, orch_hit(['C3', 'G3', 'C4', 'E4', 'G4']), 0.4); put(FX, s3, kyuin(0.35, 700, 2800), 0.22); chime(s3 + 0.12, ['E6', 'G6', 'C7'], 0.08, 0.05)
+chime(s4 + 2.2, ['G5', 'C6', 'E6', 'G6'], 0.1, 0.05)                    # 予約 完了
+put(FX, s5 + 0.3, bell(hz('E6'), 0.8, 0.3, 1.0), 0.08)
+for t0 in (s5 + 2.0, s5 + 2.4, s5 + 2.8, s5 + 2.88):                    # テンキー
+    put(FX, t0, beep(hz('A6'), 0.02), 0.06); put(FX, t0, tap(), 0.16)
+put(FX, s5 + 3.85, wav('/tmp/cm9/sfx_push.wav'), 0.7)                     # PUSH（アプリの 音）
+put(FX, T['mon'] - 0.8, riser(0.8, 300, 8000), 0.4); put(DR, T['mon'] - 0.8, crash(0.8, 0.35, rev=True), 0.35)
+put(FX, s5 + 4.5, tap(), 0.45)
 
-# ---- 斜め 3分割（32.8〜36.8）：一気に 盛り上げる ----
-MON = [(32.8, 'Am'), (33.6, 'F'), (34.4, 'G'), (35.2, 'E'), (36.0, 'Am')]
-for (a, ch), b in zip(MON, [x[0] for x in MON[1:]] + [36.8]):
+# ---- 斜め 3分割（19.2〜22.4）：一気に 盛り上げる ----
+m0 = T['mon']
+MON = [(m0, 'Am'), (m0 + 0.8, 'F'), (m0 + 1.6, 'G'), (m0 + 2.4, 'E')]
+for (a, ch), b in zip(MON, [x[0] for x in MON[1:]] + [T['fin']]):
     notes, root = CHORD[ch]; f = hz(root); tb = a; j = 0
     while tb < b - 1e-6:
         kicks.append(tb); put(DR, tb, kick(), 0.95)
@@ -387,38 +390,40 @@ for (a, ch), b in zip(MON, [x[0] for x in MON[1:]] + [36.8]):
         put(CH, tb + BEAT / 2, stab(notes, 0.16, 3600), 0.55)
         j += 1; tb += BEAT
     pad(notes + [notes[0][:-1] + str(int(notes[0][-1]) + 1)], a, b - a, 0.13)
-big_hit(32.8, ['A2', 'E3', 'A3', 'C4', 'E4', 'A4'], 1.0, True)
-for t0, nts in ((33.2, ['F2', 'C3', 'F3', 'A3', 'C4']), (33.6, ['G2', 'D3', 'G3', 'B3', 'D4'])):
-    put(FX, t0, orch_hit(nts), 0.75); put(DR, t0, crash(1.6, 0.6), 0.32); whoosh_at(t0, 0.35, 0.25)
-whoosh_at(32.8, 0.45, 0.3)
-put(FX, 32.85, kyuin(0.5, 800, 3400), 0.4)
+big_hit(m0, ['A2', 'E3', 'A3', 'C4', 'E4', 'A4'], 1.0, True)
+for t0, nts in ((m0 + 0.25, ['F2', 'C3', 'F3', 'A3', 'C4']), (m0 + 0.5, ['G2', 'D3', 'G3', 'B3', 'D4'])):
+    put(FX, t0, orch_hit(nts), 0.72); put(DR, t0, crash(1.4, 0.6), 0.3); whoosh_at(t0, 0.3, 0.24)
+whoosh_at(m0, 0.4, 0.3)
+put(FX, m0 + 0.05, kyuin(0.45, 800, 3400), 0.4)
 for i, nt in enumerate(['A5', 'C6', 'E6', 'A6', 'C7', 'E7']):
-    put(FX, 33.9 + 0.05 * i, bell(hz(nt), 0.8, 0.25, 1.2), 0.07, (-0.5, 0.5)[i % 2])
-MEL = [('E6', 0, 2), ('A6', 2, 2), ('G6', 4, 1), ('F6', 5, 1), ('E6', 6, 2), ('D6', 8, 2), ('E6', 10, 1), ('F6', 11, 1), ('G6', 12, 3), ('B6', 15, 1)]
-for nt, s_, d in MEL:   # 3分割の メロディ（ブラス 風）
-    put(LD, 33.6 + 0.2 * s_, lead_note(hz(nt), 0.2 * d - 0.02, 0.26), 0.42)
-for k in range(8):
-    put(DR, 36.4 + 0.05 * k, snare(0.3 + 0.08 * k), 0.5, (-0.25, 0.25)[k % 2])
+    put(FX, m0 + 0.8 + 0.05 * i, bell(hz(nt), 0.8, 0.25, 1.2), 0.07, (-0.5, 0.5)[i % 2])
+MEL = [('E6', 0, 2), ('A6', 2, 2), ('G6', 4, 1), ('F6', 5, 1), ('E6', 6, 2), ('D6', 8, 1), ('E6', 9, 1), ('G6', 10, 2), ('B6', 12, 2)]
+for nt, s_, d in MEL:   # ブラス 風の メロディ
+    put(LD, m0 + 0.4 + 0.2 * s_, lead_note(hz(nt), 0.2 * d - 0.02, 0.26), 0.42)
+for k_ in range(8):
+    put(DR, T['fin'] - 0.4 + 0.05 * k_, snare(0.3 + 0.08 * k_), 0.5, (-0.25, 0.25)[k_ % 2])
 
-# ---- 神様が 顔を 上げる（36.8〜38.93）：低い うなり・鼓動 → プチュン ----
-n = int(2.3 * SR); t_ = tt(n)
-drone = filt(supersaw(hz('A1'), n, 5, 0.15) + 0.7 * supersaw(hz('E2'), n, 5, 0.12), 'lowpass', 420) * np.interp(t_, [0, 0.3, 2.13, 2.3], [0, 1, 1.3, 0])[:, None]
-put(CH, 36.8, drone, 0.5)
-big_hit(36.8, ['A1', 'E2', 'A2', 'C3', 'E3'], 0.75, True)
-for t0, gg in ((37.4, 0.55), (37.95, 0.65), (38.4, 0.75), (38.7, 0.85)):
+# ---- 神様が 顔を 上げる（22.4〜24.53）：低い うなり・鼓動 → プチュン ----
+f0, pc = T['fin'], T['pc']
+n = int((pc - f0 + 0.2) * SR); t_ = tt(n)
+drone = filt(supersaw(hz('A1'), n, 5, 0.15) + 0.7 * supersaw(hz('E2'), n, 5, 0.12), 'lowpass', 420) * np.interp(t_, [0, 0.3, pc - f0, pc - f0 + 0.2], [0, 1, 1.3, 0])[:, None]
+put(CH, f0, drone, 0.5)
+big_hit(f0, ['A1', 'E2', 'A2', 'C3', 'E3'], 0.75, True)
+for t0, gg in ((f0 + 0.6, 0.55), (f0 + 1.15, 0.65), (f0 + 1.6, 0.75), (f0 + 1.9, 0.85)):
     put(DR, t0, boom(0.7, 30, 60, 0.25), gg); put(DR, t0 + 0.14, boom(0.5, 32, 50, 0.18), gg * 0.6)
-put(FX, 37.3, riser(1.6, 200, 9000), 0.38)
-put(FX, 37.0, thunder(1.4), 0.3); put(FX, 38.1, thunder(1.0), 0.28)
-put(FX, 38.93, wav('/tmp/cm9/sfx_gkpchun.wav'), 0.95)          # プチュン（アプリの 音：重い インパクト → プツン）
+put(FX, f0 + 0.5, riser(pc - f0 - 0.5, 200, 9000), 0.38)
+put(FX, f0 + 0.2, thunder(1.4), 0.3); put(FX, f0 + 1.3, thunder(1.0), 0.28)
+put(FX, pc, wav('/tmp/cm9/sfx_gkpchun.wav'), 0.95)          # プチュン（アプリの 音：重い インパクト → プツン）
 
-# ---- おわり（40.6〜45.0）：金の 字 ----
-pad(['A3', 'C#4', 'E4', 'B4'], 40.6, 3.8, 0.12, 3200)
-put(BS, 40.6, ramp(np.sin(2 * np.pi * hz('A1') * tt(int(3.6 * SR))) * np.exp(-tt(int(3.6 * SR)) / 1.6), 0.01, 0.5), 0.5)
-chime(40.6, ['A5', 'C#6', 'E6', 'A6', 'C#7', 'E7'], 0.07, 0.07)
-for i in range(18):   # きらきら
-    t0 = 40.8 + 0.18 * i + rng.uniform(0, 0.05)
+# ---- おわり（26.2〜30.4）：金の 字 ----
+e0 = T['end']
+pad(['A3', 'C#4', 'E4', 'B4'], e0, 3.6, 0.12, 3200)
+put(BS, e0, ramp(np.sin(2 * np.pi * hz('A1') * tt(int(3.4 * SR))) * np.exp(-tt(int(3.4 * SR)) / 1.5), 0.01, 0.5), 0.5)
+chime(e0, ['A5', 'C#6', 'E6', 'A6', 'C#7', 'E7'], 0.07, 0.07)
+for i in range(16):
+    t0 = e0 + 0.2 + 0.18 * i + rng.uniform(0, 0.05)
     put(FX, t0, bell(hz(('E7', 'A7', 'C#7', 'B6')[i % 4]), 0.6, 0.2, 1.3), 0.03 + 0.015 * rng.random(), rng.uniform(-0.7, 0.7))
-put(FX, 41.0, brass(['A3', 'C#4', 'E4', 'A4'], 1.2, 0.4), 0.45)
+put(FX, e0 + 0.4, brass(['A3', 'C#4', 'E4', 'A4'], 1.2, 0.4), 0.45)
 
 # ================= ミックス =================
 def duck(depth, tau=0.09):
@@ -437,18 +442,17 @@ ir = rng.standard_normal((ir_n, 2)) * np.exp(-t_ / 0.42)[:, None]
 ir = filt(ir, 'lowpass', 6000); ir[:int(0.012 * SR)] = 0; ir /= np.sqrt((ir ** 2).sum(0))
 wet = np.stack([fftconvolve(SEND[:, c], ir[:, c])[:N] for c in range(2)], 1)
 music = DR * 0.7 + BS * 1.9 + CH * 1.6 + LD * 2.6 + wet * 0.35
-tut = np.ones(N); j0, j1 = int(32.4 * SR), int(32.8 * SR); tut[:j0] = 1.4; tut[j0:j1] = np.linspace(1.4, 1, j1 - j0)      # 説明の あいだの 音楽を 少し 大きく（3分割との 差を 小さく）
+tut = np.ones(N); j0, j1 = int((T['mon'] - 0.4) * SR), int(T['mon'] * SR); tut[:j0] = 1.4; tut[j0:j1] = np.linspace(1.4, 1, j1 - j0)      # 説明の あいだの 音楽を 少し 大きく
 music *= tut[:, None]
-# プチュンの あとは 音楽を 切る（アプリの プチュンの 音だけ 残す）・金の 字で また 鳴らす
-cut = np.ones(N); i0, i1 = int(38.93 * SR), int(40.6 * SR); cut[i0:i1] = 0
+cut = np.ones(N); i0, i1 = int(T['pc'] * SR), int(T['end'] * SR); cut[i0:i1] = 0      # プチュンの あとは 音楽を 切る（アプリの プチュンの 音だけ）
 cut[i0 - int(0.01 * SR):i0] = np.linspace(1, 0, int(0.01 * SR))
 music *= cut[:, None]
 mix = music + FX * 0.9
 mix = filt(mix, 'highpass', 30)
-fade = np.ones(N); i0 = int(44.2 * SR); fade[i0:] = 0.5 * (1 + np.cos(np.pi * np.linspace(0, 1, N - i0)))
+fade = np.ones(N); i0 = int((T['last'] - 0.8) * SR); fade[i0:] = 0.5 * (1 + np.cos(np.pi * np.linspace(0, 1, N - i0)))
 mix *= fade[:, None]
 fi = int(0.01 * SR); mix[:fi] *= np.linspace(0, 1, fi)[:, None]
-_m = slice(int(2.4 * SR), int(38.9 * SR)); rms = np.sqrt(np.mean(mix[_m] ** 2)); mix *= float(os.environ.get('RMS', '0.19')) / rms
+_m = slice(int(T['s1'] * SR), int((T['pc'] - 0.03) * SR)); rms = np.sqrt(np.mean(mix[_m] ** 2)); mix *= float(os.environ.get('RMS', '0.19')) / rms
 mix = np.tanh(mix * 1.2) / 1.2
 mix *= 0.89 / np.max(np.abs(mix))
 mix *= 10 ** (float(os.environ.get('GAIN_DB', '-2.4')) / 20)
