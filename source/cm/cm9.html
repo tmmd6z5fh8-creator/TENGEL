@@ -499,7 +499,7 @@ function sMontage(t, F) {
   if (t < T.mon || t >= T.fin) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   MON.forEach((m, i) => {
-    const u = P(t, m.t0, m.t0 + .08); if (u <= 0) return;      // 12/18 1:42：左右から 0.08秒で 入る（第7版は 0.16秒・第6版は 0.4秒）
+    const u = P(t, m.t0, m.t0 + (i === 0 ? .12 : .08)); if (u <= 0) return;      // 左右から 入る：1本め（カットイン）0.12秒（12/18 1:52「少しだけゆっくり」）・2本め・3本め 0.08秒
     const [y0, y1] = BANDS[i], sx = (1 - eo(u)) * 560 * m.from;
     g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip(); g.translate(sx, 0);
     if (i === 0 && F[0]) g.drawImage(F[0], 0, 160 - 500, W, H);                                                  // 赤カットイン：帯の まん中を 上の 帯の まん中に
@@ -571,16 +571,15 @@ function sFinal(t, F) {
   }
 }
 // 細かい 金の 光（黒い 背景）
-function goldDust(t, a, boost = 0) {      // boost（0〜1）：第8版 光の シーンで 光の 数・大きさ・光の 輪を だんだん ふやす
+function goldDust(t, a) {
   if (a <= .003) return;
   g.save(); g.globalCompositeOperation = 'lighter';
-  const NP = 240 + Math.round(220 * boost);
-  for (let i = 0; i < NP; i++) {
+  for (let i = 0; i < 240; i++) {
     const sp = 6 + 22 * rnd(i, 21), y0 = rnd(i, 22) * (H + 60), y = ((y0 - (t - 39) * sp) % (H + 60) + H + 60) % (H + 60) - 30;
-    const x = rnd(i, 23) * W + Math.sin(t * (.4 + rnd(i, 24)) + i) * 14, tw = Math.pow(Math.abs(Math.sin(t * (1 + rnd(i, 25) * 2.4) + i * 2.1)), 3), r = (.5 + 1.6 * rnd(i, 26)) * (1 + .4 * boost);
+    const x = rnd(i, 23) * W + Math.sin(t * (.4 + rnd(i, 24)) + i) * 14, tw = Math.pow(Math.abs(Math.sin(t * (1 + rnd(i, 25) * 2.4) + i * 2.1)), 3), r = .5 + 1.6 * rnd(i, 26);
     const al = a * (.25 + .75 * tw) * (.5 + .5 * rnd(i, 27));
     g.fillStyle = `rgba(255,${200 + Math.round(40 * rnd(i, 28))},${100 + Math.round(60 * rnd(i, 29))},${al.toFixed(3)})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    if (r > 1.6 - .5 * boost && tw > .7 - .35 * boost) { g.fillStyle = `rgba(255,220,140,${(al * (.35 + .25 * boost)).toFixed(3)})`; g.beginPath(); g.arc(x, y, r * (3.2 + 1.6 * boost), 0, TAU); g.fill(); }
+    if (r > 1.6 && tw > .7) { g.fillStyle = `rgba(255,220,140,${(al * .35).toFixed(3)})`; g.beginPath(); g.arc(x, y, r * 3.2, 0, TAU); g.fill(); }
   }
   g.restore();
 }
@@ -588,12 +587,10 @@ function sEnd(t) {
   if (t < T.dark) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   const fo = 1 - P(t, T.last - .6, T.last);
-  const bu = Math.pow(P(t, T.dark + .1, T.end + .15), 1.6);      // 第8版：光の シーン（プチュン → 金の 字）で 光が だんだん 強く なる（はじめ ゆっくり → 後ろで ぐっと）
-  goldDust(t, (.06 + .94 * bu) * fo, t < T.end ? bu : lerp(1, .55, eio(P(t, T.end, T.end + 1.2))));      // 金の 字が 出たら 光を 少し 落ちつかせて 字を 目立たせる
-  const gl = .35 * Math.max(.8 * bu, P(t, T.end, T.end + .8)) * fo;      // まん中の あたたかい 光も だんだん（金の 字の 前から）
-  if (gl > .003) { const rg = g.createRadialGradient(270, 470, 10, 270, 470, 300 + 40 * bu);
-    rg.addColorStop(0, `rgba(255,190,70,${gl.toFixed(3)})`); rg.addColorStop(1, 'rgba(255,140,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg; g.fillRect(0, 100, 540, 740); g.restore(); }
+  goldDust(t, P(t, T.dark + .6, T.end + .4) * fo);      // 12/18 1:52「光の明るさ元にもどして」：明るさは 第7版と 同じ（長さは 第8版の まま）
   if (t >= T.end) {
+    const rg = g.createRadialGradient(270, 470, 10, 270, 470, 300), gl = .35 * P(t, T.end, T.end + .8) * fo;
+    rg.addColorStop(0, `rgba(255,190,70,${gl.toFixed(3)})`); rg.addColorStop(1, 'rgba(255,140,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg; g.fillRect(0, 150, 540, 640); g.restore();
     const u1 = P(t, T.end, T.end + .7), u2 = P(t, T.end + .35, T.end + 1.1);
     drawSpr('g1', 270, 410 + 10 * (1 - eo(u1)), lerp(1.05, 1, eo(u1)), eo(u1) * fo);
     drawSpr('g2', 270, 500 + 10 * (1 - eo(u2)), lerp(1.06, 1, eo(u2)), eo(u2) * fo, 0, ((t - T.end - 1.0) % 2.2) / 1.0);
