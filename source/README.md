@@ -198,6 +198,19 @@
 - 画面は cm2_shots.py の `CM7=1`（ポイントの帯・ロック・購入はテスト用ブラウザの中で足して撮るイメージ・`CM_PTS_BAL` で保有ポイント）。**アプリでポイントを作ったら、本物の画面で撮り直してから出す**（審査 2.3）
 - 説明文の「購入したポイントに有効期限はありません」「サブスクで届いたポイントは30日」は審査 3.1.1 に合わせた形。紹介特典は作り方と審査を確かめてから、プロモーション用テキストに入れる
 
+## CM 第8弾（2026/12/17・24.8秒・まさちゃんの 指定 18:59）
+- 流れ：全く新しい競馬予想アプリ → 画像を入れるだけで自動判定（例の 画面 3枚 → 読み取り中の 帯 → 判定）→ レースを予約して、結果を楽しもう（買い目を予約 → 結果待ち → PUSH → 的中・神様的中の 動画）
+  → 馬をお世話して、ボタンや落とし玉でポイント抽選・特大ポイント → レースの待ち時間でカードバトル・勝利して お世話トークンや バトルコイン → 結果ボードのカスタム → 思い出のレースをフィギュアに
+  → 推し馬 → レースのデータを入れて自分だけのテンゲルを育てよう → 初心者から！経験者まで！自分だけの競馬の教科書を完成させよう → 「TENGERⅢ」「完全自動分析エンジン」（注意書き 4行）
+- 作り方（できた ものは /tmp/cm8）：
+  1. 画面：`python3 cm/cm8_cap.py <組み立てた App Store版の Resources>`（443×868・3倍。読み取りは アプリの 流れの まま・中身だけ 例の 画面の 値・時計は 10/14 17:32。フィギュアは `SCALE=2` で 名前 `fig_prev,fig_booth5`）
+  2. 的中の 動画の コマ：`ffmpeg -ss 5.25 -i ios/fx_assets/sd_film5.mp4 -frames:v 18 -q:v 2 /tmp/cm8/film/sd_%03d.jpg`・`ffmpeg -ss 9.6 -i ios/fx_assets/gk_film5.mp4 -frames:v 18 -q:v 2 /tmp/cm8/film/gk_%03d.jpg`
+  3. 音：`ffmpeg -i ios/fx_assets/sfx_hit_push.m4a -ar 48000 -ac 2 /tmp/cm8/sfx_push.wav` → `python3 cm/bgm8.py`（150BPM・約 -14 LUFS）
+  4. 映像：`python3 cm/render8.py full`（cm8.html を 1コマずつ 撮る・場面ごとの mp4 を つなぐ。`test 3.2 6.3 …` で 確かめの コマ・`seg 3` で 場面 3 だけ 作り直し）
+  5. 音を つける：`ffmpeg -i /tmp/cm8/video8.mp4 -i /tmp/cm8/bgm8.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart <出力>.mp4`
+- 画面・動画の コマ・できた 動画は まさちゃんの 絵が 入るので リポジトリに 入れない。開催場の 名前は 撮る ときに 画面の 字から 消す。レース・オッズ・馬名は 架空（テンゲル賞・テンゲルスター など）
+- 大きな 光は 1秒に 3回まで（的中の 動画は 動画の 中の 白い 光の あと 5.25秒 から 使う）
+
 ## App Store版 第1弾（2026/10/23〜・iPhone用・拡大・ポイント・Pカスタム・ミッション・開いたときの画面）
 アップデート指示書（第4.54版・claude/テンゲル_AppStore版_アップデート指示書.md）の第1弾を入れた。作業の順と確かめ方は claude/テンゲル_第1弾_作業用指示書.md。
 - **iPhone用だけ**（21章）：Package.swift の `supportedDeviceFamilies: [.phone]`・縦向きだけ。iPadでは iPadOS が iPhone の画面をまん中に出す（互換モード）。Swift Playgrounds の「App の設定」を触ると作り直されて iPad・横向きが戻ることがあるので、アップロードの前に `python3 test_iphone_only.py`（ios/ci/run.sh も Info.plist で確かめる）
