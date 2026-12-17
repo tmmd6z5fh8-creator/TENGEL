@@ -8,6 +8,8 @@
 #   第4.310版（まさちゃん 2026/12/17 09:36「縁を光らせて、絵の切れ目を事前に炎と調和できないかな？ 少しだけ縁をぼかしてもいいよ！ 任せる！」）：
 #     ・絵の ふち（透明との さかい）を 内がわ FEATHER px だけ ぼかす（形は そのまま：外へは 広げない）＝ cin_<名前>.webp
 #     ・ふちの 光の 形（ふちで 1・内へ すぐ 消える・外へ やわらかく 広がる）＝ cin_<名前>_edge.webp（白・透明度 だけ：cutin.js が 炎の 色で 光らせる マスクに 使う）
+#   第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！ あと、光の色は炎の色に合わせて！」）：外へ もっと 広く（EDGE_OUT 32）・色は 炎と 同じ
+#     （ふちの そば ＝ しん f[1] → 中 f[0] → 外 ＝ もと fc／c1／rb）。cutin.js は この 絵を そのまま 重ねる（screen）・走る 光は 透明度を マスクに
 #   python3 kisekae/cutin_art.py      （もとの 絵が 新しく なった ものだけ 作り直す・FORCE=1 で 全部）
 import os, sys
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,7 +54,20 @@ def want():
 
 
 FEATHER = 5.0                 # 第4.310版：絵の ふちを 内がわ 5px（はば 1280 の 絵で）だけ ぼかす ＝ 画面で 約 1.7pt（「少しだけ」）
-EDGE_IN, EDGE_OUT = 6.0, 18.0  # ふちの 光：内へ 6px・外へ 18px で 1/e（はば 1280 の 絵で）
+EDGE_IN, EDGE_OUT = 5.0, 32.0  # ふちの 光：内へ 5px・外へ 32px で 1/e（はば 1280 の 絵で）。第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！」）：外 18 → 32
+
+
+def flame_cols(i):
+    """第4.311版（まさちゃん 10:04「光の色は炎の色に合わせて！」）：炎の 色（cutin.js の ART）→ もと（fc か c1・何色かの 絵は rb）・中（f[0]）・しん（f[1]）。f が ない 絵は シェーダと 同じ 作り方"""
+    import re
+    cj = open(os.path.join(SRC, 'cutin.js'), encoding='utf8').read()
+    line = re.search(r"^\s+" + i + r": \{([^\n]*)", cj, re.M).group(1)
+    c1 = re.search(r"c1: '(#[0-9a-f]{6})'", line).group(1)
+    fc = re.search(r"fc: '(#[0-9a-f]{6})'", line)
+    f = re.search(r"f: \['(#[0-9a-f]{6})', '(#[0-9a-f]{6})'\]", line)
+    rb = re.search(r"rb: \[([^\]]*)\]", line)
+    base = re.findall(r"#[0-9a-f]{6}", rb.group(1)) if rb else [fc.group(1) if fc else c1]
+    return base, ((f.group(1), f.group(2)) if f else None)
 
 
 def soften(rgba):
@@ -66,17 +81,37 @@ def soften(rgba):
     return out
 
 
-def edge_layer(rgba):
-    """ふちの 光の 形（白・透明度）：ふちで 1 → 内へ すぐ 消える・外へ やわらかく 広がる"""
+def edge_layer(rgba, cols=None):
+    """ふちの 光（RGBA）：ふちで 1 → 内へ すぐ 消える・外へ やわらかく 広がる。
+    色（第4.311版）＝ 炎と 同じ：ふちの すぐ そば ＝ しん（うすい 色）→ 中の 色 → 外へ 行くと もとの 色（cols＝flame_cols。ない ときは 白）"""
     import cv2
     import numpy as np
+    h, w = rgba.shape[:2]
     m = (rgba[..., 3] >= 128).astype(np.uint8)
     d_in = cv2.distanceTransform(m, cv2.DIST_L2, 5)
     d_out = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)
     g = np.where(m > 0, np.exp(-np.maximum(d_in - 1, 0) / EDGE_IN), np.exp(-np.maximum(d_out - 1, 0) / EDGE_OUT))      # ふちの 両がわ 1px は いちばん 明るい
     a = np.clip(g * 255.0, 0, 255).astype(np.uint8)
     a[a < 3] = 0
-    return np.dstack([np.full(a.shape + (3,), 255, np.uint8), a])
+    if not cols:
+        return np.dstack([np.full(a.shape + (3,), 255, np.uint8), a])
+    hx = lambda c: np.array([int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)], np.float32) / 255.0
+    base_l, f = cols
+    if len(base_l) > 1:      # 何色かの 絵：左から 右へ 色が かわる（シェーダの palL と 同じ：となりの 色へ なめらかに）
+        P = np.stack([hx(c) for c in base_l]); xs = np.arange(w, dtype=np.float32) / max(1, w - 1) * (len(base_l) - 1)
+        i0 = np.floor(xs).astype(int); i1 = np.minimum(i0 + 1, len(base_l) - 1); fr = xs - i0; fr = np.clip((fr - 0.2) / 0.6, 0, 1); fr = fr * fr * (3 - 2 * fr)
+        base = (P[i0] * (1 - fr[:, None]) + P[i1] * fr[:, None])[None, :, :].repeat(h, 0)
+    else:
+        base = np.broadcast_to(hx(base_l[0]), (h, w, 3)).copy()
+    vb = base / np.maximum(base.max(axis=2, keepdims=True), 1e-3); gy = vb.mean(axis=2, keepdims=True); vb = np.clip(gy + (vb - gy) * 1.2, 0, 1)      # あざやか（シェーダと 同じ）
+    mid = np.broadcast_to(hx(f[0]), (h, w, 3)) if f else vb
+    hot = np.broadcast_to(hx(f[1]), (h, w, 3)) if f else vb * 0.3 + 0.7
+    t = np.clip(d_out / (EDGE_OUT * 2.2), 0, 1)[..., None]
+    ss = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1) ** 2 * (3 - 2 * np.clip((x - e0) / (e1 - e0), 0, 1))
+    col = hot * (1 - ss(0.0, 0.16, t)) + mid * ss(0.0, 0.16, t)
+    col = col * (1 - ss(0.16, 0.62, t)) + base * ss(0.16, 0.62, t)
+    col = np.where(m[..., None] > 0, hot, col)
+    return np.dstack([np.clip(col * 255.0, 0, 255).astype(np.uint8), a])
 
 
 def geometry():
@@ -159,7 +194,7 @@ def build(force=False):
         a0 = np.array(im)
         Image.fromarray(soften(a0), 'RGBA').save(d, 'WEBP', quality=Q, alpha_quality=AQ, method=6)      # 第4.310版：ふちを 少し ぼかす
         made.append((name(i), os.path.getsize(d)))
-        eg = Image.fromarray(edge_layer(a0), 'RGBA'); eg = eg.resize((W // 2, (h + 1) // 2), Image.LANCZOS)      # やわらかい 光 なので 半分の 大きさで（画面では 引きのばす）
+        eg = Image.fromarray(edge_layer(a0, flame_cols(i)), 'RGBA'); eg = eg.resize((W // 2, (h + 1) // 2), Image.LANCZOS)      # やわらかい 光 なので 半分の 大きさで（画面では 引きのばす）・第4.311版：炎の 色
         eg.save(de, 'WEBP', quality=60, alpha_quality=80, method=6)      # 第4.310版：ふちの 光の 形
         made.append((edge_name(i), os.path.getsize(de)))
         geo = geo or geometry()

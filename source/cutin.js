@@ -171,7 +171,8 @@
     + '.cin .cline{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;width:100%;border-radius:2px}'
     + '.cin .cflh{opacity:0}'
     + '.cin .cart img.cglw{opacity:0;mix-blend-mode:screen;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
-    + '.cin .cegl,.cin .cegs{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .cart img.cegl{opacity:0;mix-blend-mode:screen}'
+    + '.cin .cegs{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .cegs{overflow:hidden}'
     + '.cin .cegs i{position:absolute;left:0;top:0;height:100%;display:block}'
     + '.cin .cgblm{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen}'
@@ -373,8 +374,8 @@
     // 絵が 読めたら 出す（読めない ＝ 絵の ない 作り方 → もう 出さない。0.6秒 たっても まだ なら 今回は 出さない）・雷の 絵は 読めた ときだけ 使う
     return new Promise(function (res) {
       var got = false, fin = function (v) { if (!got) { got = true; res(v); } };
-      Promise.all([dec(im), dec(bi), dec(ei)]).then(function (v) { me.bolt = v[1] ? bi : null; me.edge = !!v[2]; fin(v[0]); });
-      setTimeout(function () { if (bi.complete && bi.naturalWidth) me.bolt = bi; if (ei.complete && ei.naturalWidth) me.edge = true; fin(!!(im.complete && im.naturalWidth)); }, 600);
+      Promise.all([dec(im), dec(bi), dec(ei)]).then(function (v) { me.bolt = v[1] ? bi : null; me.edge = v[2] ? ei : null; fin(v[0]); });
+      setTimeout(function () { if (bi.complete && bi.naturalWidth) me.bolt = bi; if (ei.complete && ei.naturalWidth) me.edge = ei; fin(!!(im.complete && im.naturalWidth)); }, 600);
     }).then(function (ok) {
       if (cur !== me) return false;      // 読んで いる 間に 止めた（stop）
       if (!ok) { if (im.complete && !im.naturalWidth) missing = true; cur = null; return false; }
@@ -464,10 +465,9 @@
     //   白い 光が ふちを 走る（2回）。絵の ふちは 内がわを 少し ぼかした（cutin_art.py の soften）→ 下の 帯の 炎が ふちから すけて つながる。控えめ でも ふちは 光る（動かない）
     var edge = null, edgs = null, ebar = null;
     if (me.edge) {
-      var EC0 = art.f ? mixHex(art.f[0], art.f[1], 0.35) : mixHex(art.c1, art.c2, 0.5), EC = mixHex(EC0, '#ffffff', 0.3), EW = mixHex(EC0, '#ffffff', 0.62);      // 炎の 色を 白く 光らせた 色
-      edge = el('cegl', box); edge.style.webkitMaskImage = edge.style.maskImage = 'url(' + eurl(me.id) + ')';
-      edge.style.background = art.rb ? 'linear-gradient(90deg,' + art.rb.map(function (c) { return mixHex(c, '#ffffff', 0.45); }).join(',') + ')'
-        : 'linear-gradient(90deg,' + EC + ',' + EW + ',' + EC + ',' + EW + ',' + EC + ')';
+      //   第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！ あと、光の色は炎の色に合わせて！」）：ふちの 光の 絵が 炎の 色を 持つ（ふちの そば ＝ しん → 中 → 外 ＝ もとの 色：
+      //   kisekae/cutin_art.py の edge_layer）→ その まま 重ねる（img）。外へ もっと 広く（外へ 32px で 1/e）
+      edge = me.edge; edge.className = 'cegl'; box.appendChild(edge);
       if (!calm) {
         edgs = el('cegs', box); edgs.style.webkitMaskImage = edgs.style.maskImage = 'url(' + eurl(me.id) + ')';
         ebar = el('i', edgs); ebar.style.width = (IW * 0.3).toFixed(1) + 'px';
