@@ -474,7 +474,7 @@
     if (!calm) { flh = im.cloneNode(); flh.className = 'cflh'; flh.style.filter = flh.style.webkitFilter = 'brightness(1.7) saturate(1.12)'; box.appendChild(flh); }
     // 絵の 中の 雷（第4.304版・まさちゃん 21:39「カットインの絵の雷を大きくしてビリビリさせて！ で雷めちゃくちゃ光らせて！」）：
     //   cin_<名前>_bolt.webp（絵の 雷の しんを 少し 太らせた 白っぽい 線：kisekae/cutin_art.py）を 絵の 上に 同じ 位置で 重ねる
-    //   ・するどい 線（絵の 色の 光 3重：drop-shadow）＋ ぼかして 明るく した 光（screen）→ めちゃくちゃ 光る
+    //   ・（第4.304版〜第4.312版：するどい 線〈drop-shadow 3重〉＋ ぼかして 明るく した 光 → 第4.313版で 下の 3まいに）
     //   ・ビリビリ：線ごと 小さく ふるえる（0.06秒ごと・1.6px まで）・光は 0.52秒に 1回 強く なる（説明書の「1秒に3回まで」）
     //   第4.313版（まさちゃん 10:41「この白の線見たいのを炎の色に合わせてほしいってこと！」）：雷の 光（白く ぼかした 線）→ 炎の 色。
     //   雷の 絵（白っぽい 線）は 形（マスク）として だけ 使う：広い 光（炎の 中の 色・ぼかす）＋ せまい 光（中の 色 ＋ 少し しん）＋ しん（炎の うすい 色：白 では ない）。
@@ -504,14 +504,15 @@
       var epos = function (e) { e.style.left = e.style.top = (-EP).toFixed(1) + 'px'; e.style.width = (IW + EP * 2).toFixed(1) + 'px'; e.style.height = (IH + EP * 2).toFixed(1) + 'px'; };
       epos(edge);
       //   第4.312版（まさちゃん 10:20「ぼやかしてる線も炎の色と同じにして！」）：絵の ぼかした ふちの 線を 炎の 色で ぬる（同じ 絵・ふつうに 重ねる・マスク＝絵 ＝ 絵の 中 だけ）。
-      //   雷（.cbz）の 下に 入れる（雷は 白く 光った まま）
+      //   雷（.cbz）の 下に 入れる（雷の 光は その 上に のる）
       etn = me.edge.cloneNode(); etn.className = 'cegt'; etn.style.webkitMaskImage = etn.style.maskImage = 'url(' + url(me.id) + ')';
       etn.style.webkitMaskSize = etn.style.maskSize = IW.toFixed(1) + 'px ' + IH.toFixed(1) + 'px'; etn.style.webkitMaskPosition = etn.style.maskPosition = EP.toFixed(1) + 'px ' + EP.toFixed(1) + 'px';      // 第4.313版：マスク（絵）は もとの 四角に
       box.insertBefore(etn, bz || edge);
       if (!calm) {
         edgs = el('cegs', box); edgs.style.webkitMaskImage = edgs.style.maskImage = 'url(' + eurl(me.id) + ')'; epos(edgs);
         //   第4.312版（まさちゃん 10:20「光が縦に分かりやすすぎるから、光も縦でいいけど光感を強くして！」）：走る 光を 広く やわらかく（炎の 色の 光の かさ → しんの 色 → 白い しん）
-        var SH = art.f ? art.f[1] : '#ffffff', SM = art.f ? art.f[0] : (art.rb ? art.rb[Math.floor(art.rb.length / 2)] : art.c1);
+        //   第4.314版：何色かの 絵（5体の 馬・幻の馬と 神様馬）も 光の かさは 炎の 色（前は 白）。白いのは まん中 だけ
+        var ECo = fcols(art), ek2 = Math.floor(ECo.mid.length / 2), SH = ECo.hot[ek2], SM = ECo.mid[ek2];
         ebar = el('i', edgs); ebar.style.width = (IW * 0.44).toFixed(1) + 'px';
         ebar.style.background = 'linear-gradient(90deg,rgba(255,255,255,0) 0%,' + rgba(SM, 0.3) + ' 15%,' + rgba(SH, 0.8) + ' 35%,rgba(255,255,255,1) 46%,rgba(255,255,255,1) 54%,' + rgba(SH, 0.8) + ' 65%,' + rgba(SM, 0.3) + ' 85%,rgba(255,255,255,0) 100%)';
       }

@@ -82,6 +82,7 @@ open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.p
 check(not [w for w in NG_SAMPLES if w in html] and B('44Gh44KT44G9') not in html, 'アプリの index.html に 禁止ワードの 字は ない（base64 だけ）')
 # 組み立てた 束（コメントは 消えて いる）：画面の 文字に「日本語 スペース 日本語」が のこって いない
 bund = {f: open(os.path.join(SRV, 'APP', f), encoding='utf8').read() for f in ('cb_bundle.js', 'tc_bundle.js', 'fig_bundle.js') if os.path.exists(os.path.join(SRV, 'APP', f))}
+bund = {f: re.sub(r'/\* [^*]{1,400}? \*/', '', t) for f, t in bund.items()}      # 第4.314版：CSS の コメント（/* … */：画面に 出ない）は 見ない
 left = {f: JPSP.findall(t)[:4] for f, t in bund.items() if JPSP.search(t)}
 check(len(bund) == 3 and not left, f'カードバトル・トレーニングセンター・思い出フィギュアの 束：日本語の 間の スペース なし（{left}）')
 # 説明書（アプリ）：判定の 下の「単勝5連勝に入れる」の 行は アプリに ない（写真の 番号・説明から 外す）・ゾーンの 図と 番号の 一覧は 第4.270版の ゾーン

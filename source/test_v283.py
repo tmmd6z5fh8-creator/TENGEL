@@ -76,7 +76,7 @@ if 'code' in PARTS:
     tcc = rd('tc/tc_care.js')
     check("const shootLk = () => !shootOk() && !!(O.shootLocked && O.shootLocked());" in tcc and "const stackOn = () => dropOk() && (shootOk() || shootLk());" in tcc
           and "const frontKind = () => (stackOn() ? (shootLk() ? 'drop' : ePick) : shootOk() ? 'shoot' : 'drop');" in tcc and "if (shootLk()) lockTap(t); else swapPick(t);" in tcc
-          and "label(lk ? '🔒 ウルトラパック' : '的を撃つ'" in tcc and "txt = lk ? 'タップで ウルトラパックの案内'" in tcc,
+          and "label(lk ? '🔒 ウルトラパック' : '的を撃つ'" in tcc and "txt = lk ? 'タップでウルトラパックの案内'" in tcc,
           'tc_care.js：買う 前も 射的抽選の カードを 後ろに（🔒）・押すと 案内（入れ替えない）・前は いつも お世話チャレンジ')
     check("const shootLocked = () => !!window.TCShoot && ultraGuideOk() && !ultraOwned();" in tca and "shootLocked, onShootLocked:" in tca and "window.TengelWallet.ultra.guide({ from: 'tc' })" in tca,
           'tc_app.js：アプリで 買える ときだけ（TengelWallet.ultra.guide）・押すと 案内・買えたら お知らせ')

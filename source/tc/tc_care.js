@@ -914,7 +914,7 @@ const TCCare = (() => {
           g.restore();
           label(lk ? '射的抽選' : '入れ替え', c[0], c[1] + 44, 19, '#7a4520', '#fff8ec', 6);
           if (hint && !swapA && pop > 0.99) {
-            const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = lk ? 'タップで ウルトラパックの案内' : `タップで ${nm}と入れ替え`;
+            const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = lk ? 'タップでウルトラパックの案内' : `タップで${nm}と入れ替え`;      // 第4.314版：画面の 字の 間の スペースを とった
             g.save(); g.font = `700 24px ${FONT}`; const tw = g.measureText(txt).width, w = tw + 32, h = 48, x = c[0] + 40, y = c[1], bob = Math.sin(t * 4) * 3;
             g.translate(bob, 0);
             pf([[x + 8, y - h / 2], [x + 8 + w, y - h / 2], [x + 8 + w, y + h / 2], [x + 8, y + h / 2], [x + 8, y + 8], [x - 4, y], [x + 8, y - 8]], 'rgba(60,30,8,.92)');

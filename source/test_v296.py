@@ -473,6 +473,14 @@ try:
                    and _close([float(v_) for v_ in _re.findall(r'[-\d.]+', er_['tms'])], [er_['BW'], er_['BH2']]) and _close([float(v_) for v_ in _re.findall(r'[-\d.]+', er_['tmp'])], [_EP, _EP])
                    and er_['YM'] <= er_['HS'] / 2 + 0.5 and er_['HS'] >= er_['TB4'] - 1)
         check(_pos_ok, f'第4.313版：ふちの 光（img.cegl・走る 光・ふちの 線の 色）は 絵の 四角より 上下左右に {_EP:.1f}px 大きく 置く（{er_["ep"]}）・線の 色の マスクは もとの 四角（{er_["tms"]} @ {er_["tmp"]}）・窓で 切れない（角 {er_["YM"]:.1f} ≦ 窓の 半分 {er_["HS"] / 2:.1f}）')
+        # 第4.314版（点検）：何色かの 絵（幻の馬と神様馬）も 走る 光の かさは 炎の 色（前は 白 0.8）。白いのは まん中 だけ
+        pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        pg.evaluate("() => { TengelCutin.play('duo'); }"); pg.wait_for_function("() => document.querySelector('.cin .cegs i')", timeout=3000)
+        _dbg = _re.findall(r'rgba?\(([^)]*)\)', pg.evaluate("() => document.querySelector('.cin .cegs i').style.background"))
+        _dw = [c_ for c_ in _dbg if c_.replace(' ', '').startswith('255,255,255,1') or c_.replace(' ', '') == '255,255,255']
+        check(len(_dbg) == 8 and len(_dw) == 2 and not any(c_.replace(' ', '').startswith('255,255,255,0.8') for c_ in _dbg),
+              f'第4.314版：幻の馬と神様馬の 走る 光も 炎の 色の かさ（白は まん中の 2つ だけ：{_dbg}）')
+        pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
         _sc = _re.findall(r'rgba?\(([^)]*)\)', er_['shbg'])
         check(er_['shb'] == 'screen' and 0.44 <= er_['shw'] <= 0.48 and len(_sc) >= 9 and any(c_.replace(' ', '').startswith('255,255,255') for c_ in _sc) and any(not c_.replace(' ', '').startswith('255,255,255') for c_ in _sc),
               f'第4.313版：絵の 上を すべる 光（縦）は 光の 感じに（screen・はば {er_["shw"]:.2f}〈前は 0.34〉・炎の 色の 光の かさ ＋ 白い しん {len(_sc)}色）')
