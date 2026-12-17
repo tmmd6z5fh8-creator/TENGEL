@@ -446,6 +446,10 @@ function sStep4(t) {
     else ring(map, box('rsv_done', 0), t, s4 + 2.35, T.s5, '255,214,120');
   } });
   labels(t, [[s4 + .1, s4 + .55, '「買い目を予約」をタップ'], [s4 + .5, s4 + 1.45, '馬を確かめて「編集を完了」'], [s4 + 1.4, s4 + 2.25, 'もう一度「買い目を予約」'], [s4 + 2.2, T.s5, '予約完了！（結果待ち）']]);
+  const nu = eo(P(t, s4 + .3, s4 + .7)) * (1 - P(t, T.s5 - .15, T.s5));      // 第11版（12/18 7:46）：買い目の 予約は アプリの 中の 記録（ほんとうの レースの 予約では ない）
+  if (nu > 0) { g.save(); g.globalAlpha = nu; g.font = '700 12px "Noto Sans CJK JP"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const nt = '※買い目の予約はアプリ内の記録です（実際のレースの予約・購入ではありません）', nw = g.measureText(nt).width, nk = Math.min(1, 492 / nw);
+    g.translate(270, 307); g.scale(nk, nk); g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 6; g.fillStyle = 'rgba(255,236,200,.96)'; g.fillText(nt, 0, 0); g.restore(); }
   if (t >= s4 + 2.3) sparkles(t, s4 + 2.3, T.s5, 16, 11, 270, 560, 160, '255,230,160');
 }
 // 14.4〜19.2：STEP5 レースが 終わったら 結果を 入れる
@@ -597,7 +601,7 @@ function sEnd(t) {
     const fa = P(t, T.end + 1.2, T.end + 1.8) * fo;
     if (fa > 0) {
       g.save(); g.globalAlpha = fa; g.font = '700 11.5px "Noto Sans CJK JP"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(220,200,160,.8)';
-      g.fillText('※レース・オッズ・馬名は架空の例です', 270, 900); g.fillText('※的中や利益を約束するものではありません', 270, 920); g.restore();
+      g.fillText('※レース・オッズ・馬名は架空の例です', 270, 880); g.fillText('※買い目の予約はアプリ内の記録です（実際のレースの予約・購入ではありません）', 270, 900); g.fillText('※的中や利益を約束するものではありません', 270, 920); g.restore();
     }
   }
 }
