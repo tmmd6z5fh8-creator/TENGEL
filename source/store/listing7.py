@@ -97,7 +97,7 @@ DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！�
 ・画面の写真は架空のレースの例です
 
 ◆プライバシー
-記録・設定・マザーデータは、すべて端末の中に保存します。画像の読み取りも端末の中で行い、画像はどこにも送りません。新しい版・新しいデータ・正しい時刻の確認のために通信しますが、記録や個人の情報は送りません。お支払いはAppleが処理し、開発者がカードなどの情報を受け取ることはありません。広告・アクセス解析はありません。
+記録・設定・マザーデータは、すべて端末の中に保存します。画像の読み取りも端末の中で行い、画像はどこにも送りません。新しい版・新しいデータ・正しい時刻の確認のために通信します。ネットのフレンドとTENGERカードバトルの通信対戦を使うときだけ、フレンドに見せる名前と近況（見せる項目に選んだ戦績など）・対戦のデータを、開発者のサーバー（Google Firebase・日本）に保存します。それ以外の記録や個人の情報は送りません。本名・メール・電話番号は使いません（ネットのフレンドをやめるとサーバーから消えます）。お支払いはAppleが処理し、開発者がカードなどの情報を受け取ることはありません。広告・アクセス解析はありません。
 
 ◆利用規約・プライバシーポリシー
 利用規約：''' + EULA + '''
@@ -114,25 +114,27 @@ REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or r
 No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. For adults (18+); the first-launch notice (confirmed with 「はじめる」) says betting is 20+ in Japan, play responsibly, nothing is sold, no profit is promised.
 
 Points (in-app currency, never convertible to money):
-- 8,000 on first launch. Reading a race (5-race picks: per race): 1,000. Unlocks: bet types 500, data slots 23,000, themes 10,500-35,000, the two mini games 3,000 each, care tokens 100 each, 3D memory figures 22,000/36,000. The built-in reference data shows percentages only.
-- Sold as consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks give points.
-- Points, unlocks and records stay on the device (lost if the app is deleted; the app warns). Keychain markers, the system uptime and the Date header of an App Store lookup stop gifts and bonuses being re-granted.
-- Non-consumables: ウルトラパック (4,400 yen: mini game, card set, 6 themes, bonus), 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; offered only while the user owns neither). 「購入を復元」 restores them.
-- Themes (Settings > 着せ替え): 36 cosmetic; 16 unlock with points, 3 reward owning 5/10/15, 10 with 壁紙パック, 6 with ウルトラパック.
+- 8,000 on first launch. Reading a race: 1,000. Unlocks: bet types 500, data slots 23,000, themes 10,500-35,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
+- Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks also give points.
+- Points, unlocks and records stay on the device (lost if the app is deleted; the app warns).
+- Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, bonus), 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
+- Themes (Settings > 着せ替え) are cosmetic only.
 
-Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」 (stored on the device only). A LOCAL notification ("結果を確認しよう！") comes 15 minutes after the start time (no server). The user enters the result and sees hit/miss per bet type with a short animation and board (never money). Flashing stays under 3 per second; effects can be reduced or turned off (Settings > 的中の演出, iOS Reduce Motion).
+Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」 (device only). A LOCAL notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss per bet type with a short animation and board (never money). Flashing stays under 3 per second; effects can be reduced or turned off (Settings > 的中の演出, iOS Reduce Motion).
 
 Mini games (no real money):
-- TENGER Card Battle (3,000-point unlock): vs the computer, or vs a nearby friend's iPhone directly over the local network (Network framework + Bonjour; local network permission only for a two-player room). Battle coins come from play, missions and the login bonus and cannot be bought. Card packs cost coins; odds are shown (「出る 確率」). Win streaks vs the computer give points (400 at 4, 800 at 6, then 300 per win); rooms and the quest give none; nothing is staked.
-- Training Center (トレーニングセンター): care for virtual horses with care tokens bought with points; some cares grant points or tickets by chance, with odds shown before buying (「説明書を 見る（当たりの 確率）」). Its ball-drop game お世話チャレンジ needs a 3,000-point unlock.
+- TENGER Card Battle (3,000-point unlock): vs the computer, vs a nearby friend's iPhone (local network, same Wi-Fi), or 🌐 通信対戦 online via our server. Battle coins come from play, missions and the login bonus; they cannot be bought or cashed out. Card packs cost coins; odds are shown (「出る 確率」). Online matches stake 5-50 coins (winner gets double, draws refunded). Win streaks vs the computer give points.
+- Training Center (トレーニングセンター): care for virtual horses with care tokens bought with points; some cares grant points or tickets by chance, odds shown before buying (「説明書を 見る（当たりの 確率）」). お世話チャレンジ (ball drop) needs a 3,000-point unlock.
 - 思い出フィギュア: a 3D figure booth for saved races (unlocked with points).
+
+Optional online features (opt-in; our server on Google Firebase in Japan; anonymous sign-in; no real name, email or phone): ネットのフレンド (friend codes; a nickname and the status items the user chooses are shared only with friends; banned-word filter, block, and report reviewed by us; 「ネットのフレンドをやめる」 deletes the server data) and 通信対戦 (the opponent's name is not shown). Testing them needs two devices; everything else works without them.
 
 How to review (no account needed):
 1. 判定 tab > 「入力例を入れる」 shows a full judgment for a fictional race.
-2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision). Nothing leaves the device.
-3. Records work offline (over 3 years old: deleted after a 30-day notice unless marked 思い出); backup and CSV export use the iOS share sheet.
-4. Settings > データの更新 downloads updated past-race data (JSON only, no code) from our GitHub Pages site; Settings > アプリの更新 checks the App Store version. No user data is sent.
-5. Card Battle (the first-launch gift covers its 3,000-point unlock) can be tried alone vs the computer; two-player needs two iPhones on the same Wi-Fi.
+2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision). Images never leave the device.
+3. Records work offline; backup and CSV export use the iOS share sheet.
+4. Settings > データの更新 downloads updated past-race data (JSON only, no code) from our GitHub Pages site; Settings > アプリの更新 checks the App Store version. Records are never sent.
+5. Card Battle (the first-launch gift covers its unlock) can be tried alone vs the computer.
 
 iPhone-only, portrait (iPad: compatibility mode).'''
 
@@ -193,15 +195,19 @@ IAP = {
 }
 ANSWERS = {
     'カテゴリ': ['プライマリ：スポーツ', 'セカンダリ：ユーティリティ'],
-    '年齢制限指定': [
-        'アプリ内の機能（保護者による制限・年齢確認・無制限のWebアクセス・ユーザー生成コンテンツ・メッセージ・広告・ソーシャルメディア）：すべて「いいえ」',
-        '内容（暴力・性的な内容・言葉・恐怖・医療・アルコールやたばこ など）：すべて「なし」',
-        'シミュレートされたギャンブル：「なし」（アプリの中で賭けはしない）／ギャンブル（実際のお金）：「いいえ」',
+    '年齢制限指定': [      # 2026/12/17（審査に 出す 前・第4.314版）：ネットのフレンド・通信対戦・カードパック・お世話の 当たりに 合わせた
+        'App内のコントロール：保護者による制限「いいえ」・年齢確認「いいえ」',
+        '機能：無制限のWebアクセス「いいえ」・ユーザー生成コンテンツ「はい」（フレンドに 見せる 名前と 近況：フレンドコードで つながった フレンド だけ。禁止ワード・ブロック・通報 あり）・メッセージとチャット「いいえ」・ソーシャルメディア「いいえ」（フィード なし）・位置情報の共有「いいえ」・広告「いいえ」',
+        '内容（成人向けのテーマ・医療やウェルネス・性的な内容・暴力 など）：すべて「なし」',
+        'チャンスに基づくアクティビティ：ギャンブル（実際のお金）「いいえ」・シミュレートされたギャンブル「まれ／軽度」（通信対戦で バトルコイン〈買えない・換えられない〉を 賭ける）・コンテスト「まれ／軽度」（フレンド内ランキング・対戦）・ルートボックス「はい」（カードパック・お世話の 当たり：確率を 出して いる）',
         '年齢カテゴリ：「より高い年齢区分に上書き」→ 18+（日本では馬券は20歳から）',
     ],
     'アプリのプライバシー（「App Store」→「信頼と安全」）': [
-        'データを収集していますか？：「いいえ」（記録・設定・画像は端末の中だけ。購入はAppleが処理して、開発者は受け取らない）',
-        '紹介特典などでサーバーを使うときは「収集している」に変わる（ID・購入など）。そのときはプライバシーポリシーも直す',
+        'データを収集していますか？：「はい」（第4.262版の ネットのフレンド・第4.268版の 通信対戦から：使う 人 だけ・サーバーは Google Firebase〈日本〉）',
+        '識別子 › ユーザID（フレンドコード・サーバーの 番号・フレンドに 見せる 名前）：アプリの機能／ユーザに関連付け「はい」／トラッキング「いいえ」',
+        'ユーザコンテンツ › その他のユーザコンテンツ（近況〈見せる 項目に 選んだ 戦績 など〉・フレンド申請・通報）：アプリの機能／関連付け「はい」／トラッキング「いいえ」',
+        'ユーザコンテンツ › ゲームプレイのコンテンツ（通信対戦の 部屋・対戦の データ）：アプリの機能／関連付け「はい」／トラッキング「いいえ」',
+        'それ以外（連絡先・位置・購入・使用状況・診断 など）は 集めない（記録・画像は 端末の 中 だけ・購入は Apple が 処理）。プライバシーポリシーは 第4.262版・第4.268版で 直して ある',
     ],
     'App内課金（App Store Connect の「App内課金」）': [f'{p[1]}：製品ID {p[0]}・消耗型・表示名「{p[2]}」・説明「{p[3]}」・価格 {yen(tax(p[5]))}（税込）' for p in PACKS] + [
         '非消耗型：製品ID jp.tengel.app.wallpack1・参照名「壁紙パック」・表示名「壁紙パック」・価格 1,500円（第4.92版）',
