@@ -211,6 +211,19 @@
 - 画面・動画の コマ・できた 動画は まさちゃんの 絵が 入るので リポジトリに 入れない。開催場の 名前は 撮る ときに 画面の 字から 消す。レース・オッズ・馬名は 架空（テンゲル賞・テンゲルスター など）
 - 大きな 光は 1秒に 3回まで（的中の 動画は 動画の 中の 白い 光の あと 5.25秒 から 使う）
 
+## 説明動画「レースの読み取り方」（2026/12/17・45秒・まさちゃんの 指定 19:53）
+- 流れ：題名 → STEP1 架空の 競馬サイトで 出馬表・単勝複勝オッズ・3連単オッズを スクショ → STEP2 テンゲルの「オッズ画像から読み取る」で 3枚 えらぶ → 読み取り中 → 読み取り完了
+  → STEP3 判定 → STEP4 買い目を予約（編集を完了 → 買い目を予約 → 結果待ち）→ STEP5 サイトで 着順（架空）→ 結果を入れる（6・2・10）→ 結果を決める → PUSH
+  → 斜めに 3つ（①カットイン 神様馬 ②極ど的中 ③超神様的中）→ 神様極的中の 神様が 顔を 上げる → プチュン（赤と 金の 線）→ 真っ暗 → 黒に 金の 光「さぁ、TENGERで勝ち取ろう！」
+- 作り方（できた ものは /tmp/cm9）：
+  1. 画面：`python3 cm/cm9_cap.py <組み立てた App Store版の Resources> tut`（443×868・3倍。はじめは 何も 入って いない 判定タブ・時計は 10/14 17:32・お金の 字と 開催場の 名前は 消す）
+  2. カットイン：`python3 cm/cm9_cap.py <Resources> cutin`（神様馬・540×960・2倍・黒い 背景・1/60秒ずつ 91まい：TengelCutin.freeze）
+  3. サイトの 結果：cm/example_odds.html の `?p=3`（レース結果・払戻の 金額なし）を 390×844・2.5倍で 撮って /tmp/cm9/site/ex_result.png。囲む 場所は /tmp/cm9/site/boxes.json
+  4. 動画の コマ：`ffmpeg -ss 7.9 -i ios/fx_assets/sd_film5.mp4 -frames:v 78 -q:v 3 /tmp/cm9/film/sd_%03d.jpg`（極ど的中）・`-ss 6.45 … sgd_film2.mp4 -frames:v 99 … sg_%03d.jpg`（超神様的中）・`-ss 1.6 … gk_film5.mp4 -frames:v 66 … gk_%03d.jpg`（神様極的中）
+  5. 音：`ffmpeg -i ios/fx_assets/sfx_hit_push.m4a -ar 48000 -ac 2 /tmp/cm9/sfx_push.wav`・`ffmpeg -i ios/tc_assets/tc_se_gk_pchun3.m4a -ar 48000 -ac 2 /tmp/cm9/sfx_gkpchun.wav` → `GAIN_DB=-1.4 python3 cm/bgm9.py`
+  6. 映像：`python3 cm/render9.py full`（場面ごとに 作って つなぐ）→ 音を つける（CM 第8弾と 同じ ffmpeg）
+- 画面・カットイン・動画の コマ・できた 動画は まさちゃんの 絵が 入るので リポジトリに 入れない。大きな 光は 1秒に 3回まで（3分割の 2つめ・3つめは 枠の 中だけ 光る）
+
 ## App Store版 第1弾（2026/10/23〜・iPhone用・拡大・ポイント・Pカスタム・ミッション・開いたときの画面）
 アップデート指示書（第4.54版・claude/テンゲル_AppStore版_アップデート指示書.md）の第1弾を入れた。作業の順と確かめ方は claude/テンゲル_第1弾_作業用指示書.md。
 - **iPhone用だけ**（21章）：Package.swift の `supportedDeviceFamilies: [.phone]`・縦向きだけ。iPadでは iPadOS が iPhone の画面をまん中に出す（互換モード）。Swift Playgrounds の「App の設定」を触ると作り直されて iPad・横向きが戻ることがあるので、アップロードの前に `python3 test_iphone_only.py`（ios/ci/run.sh も Info.plist で確かめる）

@@ -5,6 +5,7 @@
 <style>
 /* CMで「この画面のスクショを入れるだけ」を見せるための、架空の画面（どこかの会社の画面のまねではない・独自のデザイン）
    ?p=0 … 出馬表（距離・馬場・出走頭数が大きく分かる画面）／ ?p=1 … 単勝・複勝オッズ（人気順）／ ?p=2 … 3連単オッズ（人気順）
+   ?p=3 … レース結果（着順：説明動画 cm9.html 用・2026/12/17。払戻の 金額は 出さない）
    数字はCMのアプリの画面（cm2_shots.py の F9：9R・ダ1400m・12頭・良・単勝・複勝・3連単1位／5位／10位）と同じ。
    アプリの読み取り（ocr_local.js）でこの3枚を読むと、F9 と同じ数字が入る（example_odds.py で確かめる） */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -47,6 +48,12 @@ td.sx{font-size:14px;color:#3b4252;font-weight:700}
 .combo{display:inline-flex;align-items:center;gap:7px}
 .combo .no{width:36px;height:32px}
 .combo i{font-style:normal;color:#8a93a5;font-size:14px}
+/* レース結果（p=3） */
+.kak{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:6px;background:#d6261d;color:#fff;font-size:13px;font-weight:900;letter-spacing:.08em;vertical-align:3px}
+.res td{height:46px}
+.res td.rk{font-weight:900;font-size:19px}
+.res tr.top td{background:#fff8e6}
+.res td.tm{font-size:15px;font-weight:700;color:#3b4252;font-variant-numeric:tabular-nums}
 /* 枠の色（1白・2黒・3赤・4青・5黄・6緑・7橙・8桃） */
 .w1{background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #b8bfcc}.w2{background:#1d1d1d;color:#fff}.w3{background:#e03131;color:#fff}.w4{background:#2f6fde;color:#fff}
 .w5{background:#f5d90a;color:#111}.w6{background:#2f9e44;color:#fff}.w7{background:#f08c00;color:#fff}.w8{background:#f06595;color:#fff}
@@ -83,6 +90,14 @@ if (p === '0') {
   const byNo = Object.fromEntries(TAN.map(([n, name]) => [n, name]));
   body.innerHTML = `<div class="sect">出走馬<small>馬番順</small></div><table class="list"><thead><tr><th style="width:44px">枠</th><th style="width:50px">馬番</th><th>馬名</th><th style="width:60px">性齢</th></tr></thead><tbody>`
     + Array.from({ length: 12 }, (_, i) => i + 1).map(n => `<tr><td>${WAKU(n)}</td><td>${NO(n)}</td><td class="name">${byNo[n]}</td><td class="sx">${SEX[n]}</td></tr>`).join('') + '</tbody></table>';
+} else if (p === '3') {
+  document.getElementById('appbar').textContent = 'レース結果';
+  race.innerHTML = TOP.replace('<div class="n">テンゲル賞</div>', '<div class="n">テンゲル賞<span class="kak">確定</span></div>') + `<div class="m"><span>ダート1400m</span><span>12頭</span><span>馬場：良</span></div></div></div>`;
+  // 着順（架空）：1着 6・2着 2・3着 10（人気→人気→人気）。タイムも 架空
+  const ORD = [[6, '1:25.3', 1], [2, '1:25.5', 2], [10, '1:25.6', 3], [7, '1:25.9', 4], [1, '1:26.0', 5], [11, '1:26.2', 7], [4, '1:26.3', 6], [5, '1:26.7', 8]];
+  const nm = Object.fromEntries(TAN.map(([n, name]) => [n, name]));
+  body.innerHTML = `<div class="sect">着順<small>確定</small></div><table class="res"><thead><tr><th style="width:46px">着順</th><th style="width:48px">馬番</th><th>馬名</th><th style="width:66px">タイム</th><th style="width:44px">人気</th></tr></thead><tbody>`
+    + ORD.map(([n, tm, pop], i) => `<tr class="${i < 3 ? 'top' : ''}"><td class="rk">${i + 1}</td><td>${NO(n)}</td><td class="name">${nm[n]}</td><td class="tm">${tm}</td><td class="sx">${pop}</td></tr>`).join('') + '</tbody></table>';
 } else {
   race.innerHTML = TOP + `<div class="m"><span>ダート1400m</span><span>12頭</span><span>馬場：良</span></div></div></div>`;
   if (p === '1') {
