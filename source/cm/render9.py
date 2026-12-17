@@ -1,5 +1,5 @@
 # 説明動画「レースの読み取り方」の 映像を 作る：cm9.html の render(t) を 1コマずつ 撮って ffmpeg に 渡す（1080×1920・60fps・30.4秒）
-#   画面の 写真（/tmp/cm9/cap）・カットイン（/tmp/cm9/cutin・cutin_red）・的中の 動画の コマ（/tmp/cm9/film）・サイトの 結果（/tmp/cm9/site）は リポジトリに 入れない → /tmp/cm9/web に つないで 見せる
+#   画面の 写真（/tmp/cm9/cap）・カットイン（/tmp/cm9/cutin・cutin_red・cutin_red_s）・的中の 動画の コマ（/tmp/cm9/film）・サイトの 結果（/tmp/cm9/site）は リポジトリに 入れない → /tmp/cm9/web に つないで 見せる
 #   python3 render9.py test 1.5 3.4 …   → /tmp/cm9/frames/f_<t>.jpg（確かめ 用）
 #   python3 render9.py full             → 場面ごとに /tmp/cm9/seg/sNN.mp4 → つないで /tmp/cm9/video9.mp4（音なし）
 #   python3 render9.py seg 3 5          → 場面 3 と 5 だけ 作り直して つなぎ直す
@@ -7,9 +7,9 @@ import base64, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 CM = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(CM)
 WEB = '/tmp/cm9/web'; OUT = '/tmp/cm9'; PORT = 8813; FPS = 60      # 第3版：60コマ/秒（ヌルヌル）
-SCENES = [0, 1.6, 5.2, 8.8, 11.2, 14.4, 19.2, 22.4, 25.55, 29.75]      # 第4版：プチュンを 早めて 29.75秒
+SCENES = [0, 1.92, 6.24, 10.56, 13.44, 17.28, 23.04, 27.04, 30.19, 34.39]      # 第5版（動画の 時刻）：説明を 1.2倍 ゆっくり・3分割 4秒
 os.makedirs(WEB, exist_ok=True)
-for name, to in (('cm9.html', CM + '/cm9.html'), ('fonts', CM + '/fonts'), ('assets', CM + '/assets'), ('cap', OUT + '/cap'), ('site', OUT + '/site'), ('cutin', OUT + '/cutin'), ('cutin_red', OUT + '/cutin_red'), ('film', OUT + '/film'), ('icons', SRC + '/icons')):
+for name, to in (('cm9.html', CM + '/cm9.html'), ('fonts', CM + '/fonts'), ('assets', CM + '/assets'), ('cap', OUT + '/cap'), ('site', OUT + '/site'), ('cutin', OUT + '/cutin'), ('cutin_red', OUT + '/cutin_red'), ('cutin_red_s', OUT + '/cutin_red_s'), ('film', OUT + '/film'), ('icons', SRC + '/icons')):
     p = os.path.join(WEB, name)
     if not os.path.lexists(p): os.symlink(to, p)
 mode = sys.argv[1] if len(sys.argv) > 1 else 'test'

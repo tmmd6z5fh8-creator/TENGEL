@@ -1,6 +1,6 @@
 # 説明動画「レースの読み取り方」（cm9.html）の 画面を 撮る：App Store版の 本物の パッケージを テスト用ブラウザで 動かす
 #   python3 cm9_cap.py <組み立てた パッケージの Resources> tut     → /tmp/cm9/cap/<名前>.png（443×868・3倍）と meta.json（押す 所の 場所）
-#   python3 cm9_cap.py <組み立てた パッケージの Resources> cutin   → /tmp/cm9/cutin/f_<番号>.jpg（カットイン：540×960・2倍・黒い 背景・1/60秒ずつ。CUTIN=red で 赤カットイン → /tmp/cm9/cutin_red）
+#   python3 cm9_cap.py <組み立てた パッケージの Resources> cutin   → /tmp/cm9/cutin/f_<番号>.jpg（カットイン：540×960・2倍・黒い 背景・1/60秒ずつ。CUTIN=red で 赤カットイン → /tmp/cm9/cutin_red・CUT_TIMES=a:b:n で a〜b ミリ秒を n コマ）
 #   ・パッケージは 一時フォルダに 写して「window.__NATIVE = true」に してから 使い、おわったら 消す（index.html には データ更新の 鍵が 入って いる）
 #   ・はじめは 何も 入って いない 判定タブ（入力例を 出さない）。読み取りは アプリの 流れの まま・中身だけ 例の 画面（架空の「テンゲル賞」）の 値
 #   ・時計は 2026/10/14 17:32（例の 画面と 同じ 日・発走 18:05 の 前）。開催場の 名前は 撮る 前に 画面の 字から 消す（CM と 同じ）
@@ -102,8 +102,14 @@ try:
             pg.wait_for_timeout(400)
             pg.add_style_tag(content='html,body{background:#000!important}body>*:not(.cin){opacity:0!important}')
             n = 0
-            for f in range(0, 91):
-                t = round(f * 1000 / 60); pg.evaluate("(t) => TengelCutin.freeze(t)", t); pg.wait_for_timeout(60)
+            CT = os.environ.get('CUT_TIMES')      # 「a:b:n」＝ a〜b ミリ秒を n コマで（ゆっくり 再生 用の 本物の コマ）・なし＝1/60秒ずつ 91コマ
+            if CT:
+                a_, b_, n_ = CT.split(':'); a_, b_, n_ = float(a_), float(b_), int(n_)
+                TS = [a_ + (b_ - a_) * k / (n_ - 1) for k in range(n_)]
+            else:
+                TS = [round(f * 1000 / 60) for f in range(0, 91)]
+            for f, t in enumerate(TS):
+                pg.evaluate("(t) => TengelCutin.freeze(t)", t); pg.wait_for_timeout(60)
                 pg.screenshot(path=f'{OUT}/f_{f:03d}.jpg', type='jpeg', quality=92); n += 1
             print('cutin frames', n, flush=True)
         else:
