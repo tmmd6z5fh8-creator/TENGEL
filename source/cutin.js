@@ -38,8 +38,9 @@
     rose: { a: -15.1, cx: 0.515, cy: 0.523, t: 0.50, c1: '#ff2a3c', c2: '#ff9aa6', d: '#26030b', f: ['#ff852e', '#ffedbf'] },   // 赤薔薇：薔薇女王の降臨
     phantom: { a: -17.2, cx: 0.515, cy: 0.534, t: 0.45, c1: '#c24dff', c2: '#f3c2ff', d: '#1a052e', e: [[0.615, 0.488, 2.3, '#d77bff', 1], [0.598, 0.478, 1.1, '#ffffff']], f: ['#fd2eff', '#ffbff3'] },   // 幻の馬：幻の馬の眼光
     clock: { a: -14.6, cx: 0.507, cy: 0.517, t: 0.54, c1: '#2fe3c4', c2: '#ffd27a', d: '#032420', f: ['#2efffe', '#bff9ff'] },   // 歯車時計：運命の一秒
-    god: { a: -14.8, cx: 0.500, cy: 0.498, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2', d: '#2e1c03', f: ['#ffd21e', '#fff3b0'], fc: '#ff2f1a' },   // 神様馬：神様馬の光輪（第4.304版：新しい 絵）
+    god: { a: -14.8, cx: 0.500, cy: 0.498, t: 0.49, c1: '#ffbf2e', c2: '#fff2c2', d: '#2e1c03', f: ['#ffd21e', '#fff3b0'], fc: '#ff2f1a', gl: [0.2508, 0.6387, 0.0852] },   // 神様馬：神様馬の光輪（第4.304版：新しい 絵）
     // 　第4.308版（まさちゃん 2026/12/17 09:11「神様馬のカットインの炎の色、赤黄にできる？」）：炎 だけ 赤と 黄（fc＝炎の もとの 色：赤 → f：黄 → うすい 黄）。帯・光・雷・線の 色（c1・c2：金）は そのまま
+    // 　第4.309版（まさちゃん 09:18「顔の前の光だけめちゃくちゃ輝かせられる？」）：gl＝顔の 前の 光の 輪（中心 x・y：絵の 幅・高さに 対して／輪の 半径：絵の 幅に 対して。cin_god.webp 1280×692 で 中心 (321, 442)・半径 109）
     five: { a: -16.9, cx: 0.498, cy: 0.512, t: 0.50, c1: '#ffd33a', c2: '#ffffff', d: '#170b28', rb: ['#b44dff', '#ff3b3b', '#ffd33a', '#3be05a', '#3c9bff'] },   // 5体の雷馬：五色の疾走
     duo: { a: -16.8, cx: 0.509, cy: 0.520, t: 0.48, c1: '#c24dff', c2: '#ffc23a', d: '#1c0828', rb: ['#c24dff', '#ff7ad9', '#ffc23a'] }                                                   // 幻の馬と神様馬
   };
@@ -168,6 +169,11 @@
     + '.cin .clw{position:absolute;left:0;top:50%;height:64px;margin-top:-32px;width:100%;overflow:hidden}'
     + '.cin .cline{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;width:100%;border-radius:2px}'
     + '.cin .cflh{opacity:0}'
+    + '.cin .cart img.cglw{opacity:0;mix-blend-mode:screen;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .cgblm{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen}'
+    + '.cin .cgray{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen;transform-origin:100% 50%}'
+    + '.cin .cgtw{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen}'
+    + '.cin .cgtw i{position:absolute;left:50%;top:50%;display:block;border-radius:2px}'
     + '.cin .cflare{position:absolute;left:0;top:50%;opacity:0;border-radius:50%}'
     + '.cin .cedge{position:absolute;left:0;width:100%;height:3px;opacity:0;border-radius:2px}'
     + '.cin .csp{position:absolute;left:0;top:0;border-radius:50%;opacity:0}'
@@ -447,7 +453,7 @@
       var gc = art.rb ? '#ffffff' : art.c1;
       bzs.style.filter = bzs.style.webkitFilter = 'drop-shadow(0 0 ' + (gpx * 0.5).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 1.4).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 3).toFixed(1) + 'px ' + rgba(art.c1, 0.85) + ')';
     }
-    var sheen = null, bar = null, eyes = [], stars = [];
+    var sheen = null, bar = null, eyes = [], stars = [], glow = null;
     if (!calm) {
       // 絵の 上を すべる 光（絵の 形で 切りぬく）
       sheen = el('csheen', box); sheen.style.webkitMaskImage = sheen.style.maskImage = 'url(' + url(id) + ')';
@@ -470,6 +476,29 @@
         });
         stars.push({ el: s, n: n, x: x, y: y, l: sl2 });
       });
+      // 第4.309版（まさちゃん 09:18「顔の前の光だけめちゃくちゃ輝かせられる？」）：顔の 前の 光（gl）だけ 強く 光らせる。
+      //   ① 同じ 絵を とても 明るく した もの（filter は 動かさない）を 光の ところ だけ（顔の 手前で 消える だ円の マスク）重ねる・② まわりに あふれる 光（だ円の グラデーション）・
+      //   ③ 光の すじ（左がわ だけ・ゆっくり まわる）・④ 輪の 左はしで キラッ。動くのは 濃さと transform だけ（1秒に 約1回 息を する ＝「1秒に3回まで」）
+      if (art.gl) {
+        var gcx = art.gl[0] * IW, gcy = art.gl[1] * IH, gR = art.gl[2] * IW;
+        var gm = function (ex, rx, ry, k) { return 'radial-gradient(ellipse ' + (rx * gR).toFixed(1) + 'px ' + (ry * gR).toFixed(1) + 'px at ' + (gcx - ex * gR).toFixed(1) + 'px ' + gcy.toFixed(1) + 'px,#000 0%,#000 ' + k + '%,rgba(0,0,0,.55) 72%,rgba(0,0,0,0) 100%)'; };
+        var gA = im.cloneNode(); gA.className = 'cglw'; gA.style.filter = gA.style.webkitFilter = 'brightness(2.3) saturate(1.35)';
+        gA.style.webkitMaskImage = gA.style.maskImage = gm(1.3, 1.3, 1.75, 45); box.appendChild(gA);
+        //   ② まわりに あふれる 光：ぼかし（filter の blur）は 毎こま 重い ので、だ円の グラデーション（1回 描く だけ）
+        var gB = el('cgblm', box);
+        gB.style.background = 'radial-gradient(ellipse ' + (gR * 1.95).toFixed(1) + 'px ' + (gR * 2.5).toFixed(1) + 'px at ' + (gcx - gR * 1.3).toFixed(1) + 'px ' + gcy.toFixed(1) + 'px,' + rgba('#ffffff', 0.92) + ' 0%,' + rgba(art.c2, 0.8) + ' 24%,' + rgba(art.c1, 0.42) + ' 52%,' + rgba(art.c1, 0.12) + ' 76%,' + rgba(art.c1, 0) + ' 100%)';
+        var rw = gR * 4.6, rh = gR * 9.2, gray = el('cgray', box);
+        gray.style.width = rw.toFixed(1) + 'px'; gray.style.height = rh.toFixed(1) + 'px';
+        gray.style.background = 'repeating-conic-gradient(from 0deg at 100% 50%,rgba(255,255,255,0) 0deg,' + rgba(mixHex(art.c2, '#ffffff', 0.6), 1) + ' 1.5deg,rgba(255,255,255,0) 4.2deg,rgba(255,255,255,0) 12deg)';
+        gray.style.webkitMaskImage = gray.style.maskImage = 'radial-gradient(circle farthest-side at 100% 50%,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 22%,#000 31%,rgba(0,0,0,.7) 56%,rgba(0,0,0,0) 100%)';
+        var gtl = gR * 1.9, gtw = el('cgtw', box); gtw.style.width = gtw.style.height = gtl.toFixed(1) + 'px';
+        [0, 90].forEach(function (deg, q) {
+          var b = el('i', gtw); b.style.width = gtl.toFixed(1) + 'px'; b.style.height = (q ? 2.2 : 2.8) + 'px'; b.style.marginLeft = (-gtl / 2).toFixed(1) + 'px'; b.style.marginTop = '-1.4px';
+          b.style.background = 'linear-gradient(90deg,rgba(255,255,255,0),' + rgba(art.c2, 0.95) + ' 35%,#ffffff 50%,' + rgba(art.c2, 0.95) + ' 65%,rgba(255,255,255,0))';
+          b.style.transform = 'rotate(' + deg + 'deg)';
+        });
+        glow = { a: gA, b: gB, ray: gray, rb: 'translate(' + (gcx - rw).toFixed(1) + 'px,' + (gcy - rh / 2).toFixed(1) + 'px)', tw: gtw, tb: 'translate(' + (gcx - gR - gtl / 2).toFixed(1) + 'px,' + (gcy - gtl / 2).toFixed(1) + 'px)' };
+      }
     }
     // 光の 線・光の 頭・上下の 光の 線・光の 粒
     var line = null, lw = null, flare = null, edges = [], sps = [], FW = 0, flash = null;
@@ -544,6 +573,22 @@
         add(o.el, [{ opacity: 0, transform: b + ' rotate(0deg) scale(0)' }, { opacity: 0.8, transform: b + ' rotate(-12deg) scale(.8)', offset: 0.35 }, { opacity: 0, transform: b + ' rotate(-30deg) scale(.3)' }],
           { delay: 860 + o.n * 60, duration: 420, easing: 'ease-out', fill: 'none' });
       });
+      // 第4.309版：顔の 前の 光：開き きった とき ぱっと 強く → 1秒に 約1回 息を する（0.45秒で 強く・0.45秒で 少し 弱く）→ 帯と いっしょに 消える
+      if (glow) {
+        var g0 = t1 - 15, gD = T.exit + T.close - g0, gk = function (lo, hi, peak) {
+          var k = [{ opacity: 0, offset: 0 }, { opacity: peak, offset: 150 / gD }], q = 150 + 450, up = false;
+          while (q < gD - 60) { k.push({ opacity: up ? hi : lo, offset: q / gD }); up = !up; q += 450; }
+          k.push({ opacity: up ? hi : lo, offset: 1 }); return k;
+        };
+        add(glow.a, gk(0.62, 1, 1), { delay: g0, duration: gD, easing: 'ease-in-out' });
+        add(glow.b, gk(0.55, 0.95, 1), { delay: g0 + 20, duration: gD, easing: 'ease-in-out' });
+        add(glow.ray, [{ opacity: 0, transform: glow.rb + ' rotate(-5deg) scale(.7)' }, { opacity: 1, transform: glow.rb + ' rotate(-2deg) scale(1.06)', offset: 160 / gD },
+          { opacity: 0.8, transform: glow.rb + ' rotate(2deg) scale(1)', offset: 0.55 }, { opacity: 0.95, transform: glow.rb + ' rotate(5deg) scale(1.03)' }], { delay: g0, duration: gD, easing: 'ease-in-out' });
+        add(glow.tw, [{ opacity: 0, transform: glow.tb + ' rotate(0deg) scale(0)' }, { opacity: 1, transform: glow.tb + ' rotate(20deg) scale(1.3)', offset: 0.3 }, { opacity: 0, transform: glow.tb + ' rotate(45deg) scale(.4)' }],
+          { delay: t1 + 40, duration: 560, easing: 'ease-out' });
+        add(glow.tw, [{ opacity: 0, transform: glow.tb + ' rotate(0deg) scale(0)' }, { opacity: 0.85, transform: glow.tb + ' rotate(-15deg) scale(.95)', offset: 0.35 }, { opacity: 0, transform: glow.tb + ' rotate(-35deg) scale(.3)' }],
+          { delay: 900, duration: 460, easing: 'ease-out', fill: 'none' });
+      }
       // 絵の 上を 光が 1回 すべる（左上 → 右下）
       add(bar, [{ transform: 'translateX(' + (-IW * 0.36).toFixed(1) + 'px)' }, { transform: 'translateX(' + (IW * 1.02).toFixed(1) + 'px)' }], { delay: 420, duration: 520, easing: 'cubic-bezier(.45,.05,.55,.95)' });
       sps.forEach(function (o) {

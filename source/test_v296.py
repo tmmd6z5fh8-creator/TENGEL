@@ -369,6 +369,37 @@ try:
         ga = pg.evaluate("() => { const a = TengelCutin.ART.god; return [a.fc, a.f, a.c1]; }")
         check(ga == ['#ff2f1a', ['#ffd21e', '#fff3b0'], '#ffbf2e'] and e4[0] - e4[1] > 40 and e4[0] - e4[2] > 80 and sum(e4) > 250 and 'var FC = art.fc || art.c1;' in cj and 'cols: (art.rb || [FC]).map(rgb01)' in cj,
               f'第4.308版：神様馬の 炎は 赤と 黄（炎の もと 赤 {ga[0]} → 黄 {ga[1]}・帯や 光の 金 {ga[2]} は そのまま／左の ふち {e4}・上の ふち {top4}）')
+        # 第4.309版（まさちゃん 09:18「顔の前の光だけめちゃくちゃ輝かせられる？」）：神様馬の 顔の 前の 光（gl）
+        gl = pg.evaluate("""() => { const b = document.querySelector('.cin .cart'), gA = [...b.querySelectorAll('img.cglw')], blm = b.querySelector('.cgblm'), ray = b.querySelector('.cgray'), tw = b.querySelector('.cgtw');
+          if (!gA.length || !ray || !tw || !blm) return { n: gA.length, ray: !!ray, tw: !!tw, blm: !!blm };
+          TengelCutin.freeze(600); const r = tw.getBoundingClientRect();
+          const props = new Set(); gA.concat([blm, ray, tw]).forEach(e => e.getAnimations().forEach(a => a.effect.getKeyframes().forEach(k => Object.keys(k).forEach(x => { if (!['offset', 'computedOffset', 'easing', 'composite'].includes(x)) props.add(x); }))));
+          const an = gA[0].getAnimations()[0], k = an.effect.getKeyframes(), D = an.effect.getTiming().duration, ups = [];
+          for (let i = 1; i < k.length - 1; i++) if (k[i].opacity > k[i - 1].opacity && k[i].opacity >= k[i + 1].opacity) ups.push(k[i].offset * D);
+          return { n: gA.length, ray: true, tw: true, blm: !!blm && !getComputedStyle(blm).filter.includes('blur') && /radial-gradient/.test(blm.style.background || blm.style.backgroundImage), x: r.left + r.width / 2, y: r.top + r.height / 2, props: [...props].sort(), ups, f: gA.map(e => e.style.filter), mask: gA.every(e => /radial-gradient/.test(e.style.webkitMaskImage || e.style.maskImage)), gl: TengelCutin.ART.god.gl }; }""")
+        from PIL import Image
+        import io
+        def lum_at(x, y, h):
+            im = Image.open(io.BytesIO(pg.screenshot())).convert('L'); sc = im.width / 390
+            px = list(im.crop((int((x - h) * sc), int((y - h) * sc), int((x + h) * sc), int((y + h) * sc))).getdata()); return sum(px) / len(px)
+        if gl.get('x') is not None:
+            pg.wait_for_timeout(120); l_on = lum_at(gl['x'] + 4, gl['y'], 14)
+            pg.evaluate("() => document.querySelectorAll('.cin img.cglw, .cin .cgblm, .cin .cgray, .cin .cgtw').forEach(e => { e.style.visibility = 'hidden'; })"); pg.wait_for_timeout(120)
+            l_off = lum_at(gl['x'] + 4, gl['y'], 14)
+            pg.evaluate("() => document.querySelectorAll('.cin img.cglw, .cin .cgblm, .cin .cgray, .cin .cgtw').forEach(e => { e.style.visibility = ''; })")
+        else: l_on = l_off = 0
+        ups_ = gl.get('ups') or []
+        worst_g = max([sum(1 for x in ups_ if a_ <= x < a_ + 1000) for a_ in ups_] or [0])
+        check(gl.get('n') == 1 and gl.get('blm') and gl.get('ray') and gl.get('tw') and gl.get('mask') and set(gl.get('props') or []) <= {'opacity', 'transform'} and worst_g <= 3 and len(ups_) >= 2
+              and l_on > l_off + 15 and gl.get('gl') == [0.2508, 0.6387, 0.0852],
+              f'第4.309版：神様馬の 顔の 前の 光が 強く 光る（明るい 絵〈{gl.get("f")}〉・あふれる 光〈グラデーション・ぼかし なし〉・光の すじ・キラッ／その あたりの 明るさ {l_off:.0f} → {l_on:.0f}・強く なるのは 1秒に {worst_g}回 まで・動くのは {gl.get("props")}）')
+        pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        pg.evaluate("() => { TengelCutin.play('god', { calm: true }); }"); pg.wait_for_function("() => document.querySelector('.cin .cart')", timeout=3000)
+        gc_ = pg.evaluate("() => document.querySelectorAll('.cin img.cglw, .cin .cgblm, .cin .cgray, .cin .cgtw').length")
+        pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
+        pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cart')", timeout=3000)
+        gr_ = pg.evaluate("() => document.querySelectorAll('.cin img.cglw, .cin .cgblm, .cin .cgray, .cin .cgtw').length")
+        check(gc_ == 0 and gr_ == 0, f'第4.309版：顔の 前の 光は 神様馬 だけ・控えめ では 出さない（控えめ {gc_}・赤 {gr_}）')
         pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
         pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cfire')", timeout=3000)
         e3, _ = edge_rgb('red', 5)
