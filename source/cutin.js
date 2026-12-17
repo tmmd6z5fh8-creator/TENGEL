@@ -172,6 +172,7 @@
     + '.cin .cflh{opacity:0}'
     + '.cin .cart img.cglw{opacity:0;mix-blend-mode:screen;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .cart img.cegl{opacity:0;mix-blend-mode:screen}'
+    + '.cin .cart img.cegt{opacity:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .cegs{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .cegs{overflow:hidden}'
     + '.cin .cegs i{position:absolute;left:0;top:0;height:100%;display:block}'
@@ -463,15 +464,21 @@
     // 第4.310版（まさちゃん 09:36「縁を光らせて、絵の切れ目を事前に炎と調和できないかな？ 少しだけ縁をぼかしてもいいよ！ 任せる！」）：
     //   絵の ふち（cin_<名前>_edge.webp：ふちで 1・内へ すぐ 消える・外へ やわらかく 広がる 形）を 炎の 色で 光らせる（マスク ＋ 色 ＝ ぼかしの filter なし）・
     //   白い 光が ふちを 走る（2回）。絵の ふちは 内がわを 少し ぼかした（cutin_art.py の soften）→ 下の 帯の 炎が ふちから すけて つながる。控えめ でも ふちは 光る（動かない）
-    var edge = null, edgs = null, ebar = null;
+    var edge = null, edgs = null, ebar = null, etn = null;
     if (me.edge) {
       //   第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！ あと、光の色は炎の色に合わせて！」）：ふちの 光の 絵が 炎の 色を 持つ（ふちの そば ＝ しん → 中 → 外 ＝ もとの 色：
       //   kisekae/cutin_art.py の edge_layer）→ その まま 重ねる（img）。外へ もっと 広く（外へ 32px で 1/e）
       edge = me.edge; edge.className = 'cegl'; box.appendChild(edge);
+      //   第4.312版（まさちゃん 10:20「ぼやかしてる線も炎の色と同じにして！」）：絵の ぼかした ふちの 線を 炎の 色で ぬる（同じ 絵・ふつうに 重ねる・マスク＝絵 ＝ 絵の 中 だけ）。
+      //   雷（.cbz）の 下に 入れる（雷は 白く 光った まま）
+      etn = me.edge.cloneNode(); etn.className = 'cegt'; etn.style.webkitMaskImage = etn.style.maskImage = 'url(' + url(me.id) + ')';
+      box.insertBefore(etn, bz || edge);
       if (!calm) {
         edgs = el('cegs', box); edgs.style.webkitMaskImage = edgs.style.maskImage = 'url(' + eurl(me.id) + ')';
-        ebar = el('i', edgs); ebar.style.width = (IW * 0.3).toFixed(1) + 'px';
-        ebar.style.background = 'linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 100%)';
+        //   第4.312版（まさちゃん 10:20「光が縦に分かりやすすぎるから、光も縦でいいけど光感を強くして！」）：走る 光を 広く やわらかく（炎の 色の 光の かさ → しんの 色 → 白い しん）
+        var SH = art.f ? art.f[1] : '#ffffff', SM = art.f ? art.f[0] : (art.rb ? art.rb[Math.floor(art.rb.length / 2)] : art.c1);
+        ebar = el('i', edgs); ebar.style.width = (IW * 0.44).toFixed(1) + 'px';
+        ebar.style.background = 'linear-gradient(90deg,rgba(255,255,255,0) 0%,' + rgba(SM, 0.3) + ' 15%,' + rgba(SH, 0.8) + ' 35%,rgba(255,255,255,1) 46%,rgba(255,255,255,1) 54%,' + rgba(SH, 0.8) + ' 65%,' + rgba(SM, 0.3) + ' 85%,rgba(255,255,255,0) 100%)';
       }
     }
     var sheen = null, bar = null, eyes = [], stars = [], glow = null;
@@ -563,7 +570,7 @@
     if (calm) {
       add(slit, [{ opacity: 0 }, { opacity: 1 }], { delay: 30, duration: 160, easing: 'ease-out' });      // 第4.306版：clip-path は もう ない（帯の 窓は ずらさない）
       add(slit, [{ opacity: 1 }, { opacity: 0 }], { delay: T.exit, duration: T.close, easing: 'ease-in', fill: 'forwards' });
-      if (edge) add(edge, [{ opacity: 0 }, { opacity: 0.8 }], { delay: 30, duration: 160, easing: 'ease-out' });      // 第4.310版：控えめ でも ふちは 光る（動かない）
+      if (edge) { add(edge, [{ opacity: 0 }, { opacity: 0.8 }], { delay: 30, duration: 160, easing: 'ease-out' }); add(etn, [{ opacity: 0 }, { opacity: 0.8 }], { delay: 30, duration: 160, easing: 'ease-out' }); }      // 第4.310版：控えめ でも ふちは 光る（動かない）・第4.312版：ふちの 線も 炎の 色
     } else {
       // まっすぐな 光の 線 → 開く（光の 頭）→ ぱっと 明るく（1回）
       add(lw, [{ transform: 'translateX(' + (-L) + 'px)' }, { transform: 'translateX(0px)' }], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });      // 第4.306版：窓を 右へ
@@ -619,8 +626,9 @@
         add(edge, ek, { delay: e0, duration: eD, easing: 'ease-in-out' });
         add(edgs, [{ opacity: 0 }, { opacity: 1 }], { delay: e0, duration: 100 });
         var etx = function (x) { return { transform: 'translateX(' + (x * IW).toFixed(1) + 'px)' }; };
-        add(ebar, [etx(-0.32), etx(1.02)], { delay: t1 + 120, duration: 620, easing: 'cubic-bezier(.45,.05,.55,.95)' });
-        add(ebar, [etx(-0.32), etx(1.02)], { delay: 860, duration: 480, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'none' });
+        add(ebar, [etx(-0.46), etx(1.02)], { delay: t1 + 120, duration: 620, easing: 'cubic-bezier(.45,.05,.55,.95)' });
+        add(ebar, [etx(-0.46), etx(1.02)], { delay: 860, duration: 480, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'none' });
+        add(etn, [{ opacity: 0 }, { opacity: 0.9 }], { delay: e0, duration: 140, easing: 'ease-out' });      // 第4.312版：ふちの 線の 炎の 色（息は しない）
       }
       // 絵の 上を 光が 1回 すべる（左上 → 右下）
       add(bar, [{ transform: 'translateX(' + (-IW * 0.36).toFixed(1) + 'px)' }, { transform: 'translateX(' + (IW * 1.02).toFixed(1) + 'px)' }], { delay: 420, duration: 520, easing: 'cubic-bezier(.45,.05,.55,.95)' });

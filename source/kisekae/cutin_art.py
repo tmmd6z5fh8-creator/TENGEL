@@ -54,7 +54,8 @@ def want():
 
 
 FEATHER = 5.0                 # 第4.310版：絵の ふちを 内がわ 5px（はば 1280 の 絵で）だけ ぼかす ＝ 画面で 約 1.7pt（「少しだけ」）
-EDGE_IN, EDGE_OUT = 5.0, 32.0  # ふちの 光：内へ 5px・外へ 32px で 1/e（はば 1280 の 絵で）。第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！」）：外 18 → 32
+EDGE_IN, EDGE_OUT = 6.0, 26.0  # ふちの 光：内へ 6px・外へ 26px で 1/e（はば 1280 の 絵で）。第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！」）：外 18 → 32
+EDGE_FAR, FAR_K = 90.0, 0.55   # 第4.312版（まさちゃん 10:20「ぼやかしてるあたりで出してる光もっと外側に広くして！」）：さらに 外へ 広い うすい 光（90px で 1/e・強さ 0.55）を 重ねる
 
 
 def flame_cols(i):
@@ -90,7 +91,8 @@ def edge_layer(rgba, cols=None):
     m = (rgba[..., 3] >= 128).astype(np.uint8)
     d_in = cv2.distanceTransform(m, cv2.DIST_L2, 5)
     d_out = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)
-    g = np.where(m > 0, np.exp(-np.maximum(d_in - 1, 0) / EDGE_IN), np.exp(-np.maximum(d_out - 1, 0) / EDGE_OUT))      # ふちの 両がわ 1px は いちばん 明るい
+    go = np.maximum(np.exp(-np.maximum(d_out - 1, 0) / EDGE_OUT), FAR_K * np.exp(-np.maximum(d_out - 1, 0) / EDGE_FAR))      # 第4.312版：外へ 広い うすい 光も
+    g = np.where(m > 0, np.exp(-np.maximum(d_in - 1, 0) / EDGE_IN), go)      # ふちの 両がわ 1px は いちばん 明るい
     a = np.clip(g * 255.0, 0, 255).astype(np.uint8)
     a[a < 3] = 0
     if not cols:
@@ -106,11 +108,14 @@ def edge_layer(rgba, cols=None):
     vb = base / np.maximum(base.max(axis=2, keepdims=True), 1e-3); gy = vb.mean(axis=2, keepdims=True); vb = np.clip(gy + (vb - gy) * 1.2, 0, 1)      # あざやか（シェーダと 同じ）
     mid = np.broadcast_to(hx(f[0]), (h, w, 3)) if f else vb
     hot = np.broadcast_to(hx(f[1]), (h, w, 3)) if f else vb * 0.3 + 0.7
-    t = np.clip(d_out / (EDGE_OUT * 2.2), 0, 1)[..., None]
+    #   第4.312版（まさちゃん 10:20「ぼやかしてる線も炎の色と同じにして！」）：ふちの 線（内がわ・ふちの すぐ そば）も 炎の 色（中の 色 寄り：前は しんの うすい 色 ＝ 白っぽかった）
+    #   → 外へ：中の 色（10px まで）→ もとの 色（80px まで）。距離は 絵の px（はば 1280）
     ss = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1) ** 2 * (3 - 2 * np.clip((x - e0) / (e1 - e0), 0, 1))
-    col = hot * (1 - ss(0.0, 0.16, t)) + mid * ss(0.0, 0.16, t)
-    col = col * (1 - ss(0.16, 0.62, t)) + base * ss(0.16, 0.62, t)
-    col = np.where(m[..., None] > 0, hot, col)
+    line = mid * 0.72 + hot * 0.28
+    t = d_out[..., None]
+    col = line * (1 - ss(0.0, 10.0, t)) + mid * ss(0.0, 10.0, t)
+    col = col * (1 - ss(10.0, 80.0, t)) + base * ss(10.0, 80.0, t)
+    col = np.where(m[..., None] > 0, line, col)
     return np.dstack([np.clip(col * 255.0, 0, 255).astype(np.uint8), a])
 
 
