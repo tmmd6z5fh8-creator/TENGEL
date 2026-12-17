@@ -1,5 +1,5 @@
 # 説明動画「レースの読み取り方」の 映像を 作る：cm9.html の render(t) を 1コマずつ 撮って ffmpeg に 渡す（1080×1920・30fps・45秒）
-#   画面の 写真（/tmp/cm9/cap）・カットイン（/tmp/cm9/cutin）・的中の 動画の コマ（/tmp/cm9/film）・サイトの 結果（/tmp/cm9/site）は リポジトリに 入れない → /tmp/cm9/web に つないで 見せる
+#   画面の 写真（/tmp/cm9/cap）・カットイン（/tmp/cm9/cutin・cutin_red）・的中の 動画の コマ（/tmp/cm9/film）・サイトの 結果（/tmp/cm9/site）は リポジトリに 入れない → /tmp/cm9/web に つないで 見せる
 #   python3 render9.py test 1.5 3.4 …   → /tmp/cm9/frames/f_<t>.jpg（確かめ 用）
 #   python3 render9.py full             → 場面ごとに /tmp/cm9/seg/sNN.mp4 → つないで /tmp/cm9/video9.mp4（音なし）
 #   python3 render9.py seg 3 5          → 場面 3 と 5 だけ 作り直して つなぎ直す
@@ -9,7 +9,7 @@ CM = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(CM)
 WEB = '/tmp/cm9/web'; OUT = '/tmp/cm9'; PORT = 8813; FPS = 30
 SCENES = [0, 2.4, 9.6, 16.0, 20.0, 25.6, 32.8, 36.8, 40.6, 45.0]
 os.makedirs(WEB, exist_ok=True)
-for name, to in (('cm9.html', CM + '/cm9.html'), ('fonts', CM + '/fonts'), ('assets', CM + '/assets'), ('cap', OUT + '/cap'), ('site', OUT + '/site'), ('cutin', OUT + '/cutin'), ('film', OUT + '/film')):
+for name, to in (('cm9.html', CM + '/cm9.html'), ('fonts', CM + '/fonts'), ('assets', CM + '/assets'), ('cap', OUT + '/cap'), ('site', OUT + '/site'), ('cutin', OUT + '/cutin'), ('cutin_red', OUT + '/cutin_red'), ('film', OUT + '/film')):
     p = os.path.join(WEB, name)
     if not os.path.lexists(p): os.symlink(to, p)
 mode = sys.argv[1] if len(sys.argv) > 1 else 'test'

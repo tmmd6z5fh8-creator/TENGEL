@@ -1,6 +1,6 @@
 # 説明動画「レースの読み取り方」（cm9.html）の 画面を 撮る：App Store版の 本物の パッケージを テスト用ブラウザで 動かす
 #   python3 cm9_cap.py <組み立てた パッケージの Resources> tut     → /tmp/cm9/cap/<名前>.png（443×868・3倍）と meta.json（押す 所の 場所）
-#   python3 cm9_cap.py <組み立てた パッケージの Resources> cutin   → /tmp/cm9/cutin/f_<ミリ秒>.jpg（カットイン「神様馬」：540×960・2倍・黒い 背景・1/60秒ずつ）
+#   python3 cm9_cap.py <組み立てた パッケージの Resources> cutin   → /tmp/cm9/cutin/f_<番号>.jpg（カットイン：540×960・2倍・黒い 背景・1/60秒ずつ。CUTIN=red で 赤カットイン → /tmp/cm9/cutin_red）
 #   ・パッケージは 一時フォルダに 写して「window.__NATIVE = true」に してから 使い、おわったら 消す（index.html には データ更新の 鍵が 入って いる）
 #   ・はじめは 何も 入って いない 判定タブ（入力例を 出さない）。読み取りは アプリの 流れの まま・中身だけ 例の 画面（架空の「テンゲル賞」）の 値
 #   ・時計は 2026/10/14 17:32（例の 画面と 同じ 日・発走 18:05 の 前）。開催場の 名前は 撮る 前に 画面の 字から 消す（CM と 同じ）
@@ -11,7 +11,8 @@ W = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8894
 FAKE = open(os.path.join(W, 'test_tc.py'), encoding='utf8').read().split('FAKE = """')[1].split('"""')[0]
 HIDE = '#toast,.toast,#minibar,.minibar,#minidn,.minidn{display:none!important}'
 RES, MODE = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else 'tut')
-OUT = os.environ.get('OUT', '/tmp/cm9/cap' if MODE == 'tut' else '/tmp/cm9/cutin'); os.makedirs(OUT, exist_ok=True)
+CUT = os.environ.get('CUTIN', 'god')      # カットインの 種類（red・pink・rose・phantom・clock・god・five・duo）
+OUT = os.environ.get('OUT', '/tmp/cm9/cap' if MODE == 'tut' else '/tmp/cm9/cutin' + ('' if CUT == 'god' else '_' + CUT)); os.makedirs(OUT, exist_ok=True)
 H = [(6, 2.1, '1.1-1.3'), (2, 3.4, '1.3-1.8'), (10, 5.2, '1.6-2.3'), (7, 7.8, '2.0-2.9'), (1, 9.5, '2.4-3.6'), (4, 12.4, '2.9-4.4'),
      (11, 16.8, '3.6-5.5'), (5, 22.5, '4.5-6.9'), (9, 31.0, '5.8-8.9'), (3, 45.6, '7.9-12.1'), (8, 58.3, '9.8-15.0'), (12, 82.1, '13.5-20.6')]
 OCR = {'venue': '大井', 'date': '2026-10-14', 'r': 9, 'rname': 'テンゲル賞', 'start': '18:05', 'dist': 1400, 'surface': 'ダ', 'baba': '良', 'n': 12,
@@ -91,10 +92,14 @@ try:
         pg.goto(f'http://127.0.0.1:{PORT}/index.html'); pg.wait_for_timeout(2500); gate(pg); pg.wait_for_timeout(900)
         pg.add_style_tag(content=HIDE)
         if MODE == 'cutin':
-            # カットイン「神様馬」：アプリの 画面は 黒く かくす（カットインだけ 残す）
+            # カットイン（CUTIN）：アプリの 画面は 黒く かくす（カットインだけ 残す）
             pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(600)
-            pg.evaluate("() => { TengelCutin.stop(); TengelCutin.play('god'); }")
-            pg.wait_for_function("() => TengelCutin.busy() && document.querySelector('.cin .cart')", timeout=15000); pg.wait_for_timeout(400)
+            # 出た すぐ あとに 止める（止めないと 1.49秒で 自然に おわって しまう）
+            ok = pg.evaluate("""async (c) => { TengelCutin.stop(); TengelCutin.play(c);
+              for (let i = 0; i < 300; i++) { await new Promise(r => setTimeout(r, 10)); if (TengelCutin.busy() && document.querySelector('.cin .cart')) { TengelCutin.freeze(0); return true; } }
+              return false; }""", CUT)
+            assert ok, 'カットインが 出ない'
+            pg.wait_for_timeout(400)
             pg.add_style_tag(content='html,body{background:#000!important}body>*:not(.cin){opacity:0!important}')
             n = 0
             for f in range(0, 91):

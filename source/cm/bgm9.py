@@ -305,36 +305,50 @@ def chime(t0, notes, g=0.11, gap=0.06):
 put(FX, 0.0, orch_hit(['A2', 'E3', 'A3', 'C4', 'E4']), 0.6); put(DR, 0.0, crash(2.2, 0.8), 0.35); put(DR, 0.0, boom(1.2), 0.5)
 chime(0.4, ['C6', 'E6', 'G6', 'C7'], 0.08)
 pad(['A2', 'E3', 'A3', 'C4', 'E4'], 0.0, 2.0, 0.09)
+put(DR, 0.0, kick(True), 0.7); put(FX, 0.0, kyuin(0.5, 600, 2400), 0.18)
 put(FX, 0.55, brass(['F3', 'A3', 'C4', 'F4'], 0.6, 0.45), 0.5)
 put(FX, 1.6, riser(0.8, 300, 6000), 0.22)
 
-# ---- 説明の あいだ（2.4〜32.4）：明るく かるい 刻み ----
-LOOP = ['F', 'G', 'C', 'Am']
+# ---- 説明の あいだ（2.4〜32.4）：ゴージャスに（王道進行 F→G→Em→Am・ストリングスの 和音・鐘の アルペジオ・低い ベース・やわらかい 刻み） ----
+CHORD.update({'Fmaj7': (['F3', 'A3', 'C4', 'E4'], 'F1'), 'Em7': (['E3', 'G3', 'B3', 'D4'], 'E1'), 'Am7': (['A3', 'C4', 'E4', 'G4'], 'A1'), 'G6': (['G3', 'B3', 'D4', 'E4'], 'G1')})
+LOOP = ['Fmaj7', 'G6', 'Em7', 'Am7']
 PLAN = []
 t = 2.4; k = 0
 while t < 32.4 - 1e-6:
     PLAN.append((t, min(t + 1.6, 32.4), LOOP[k % 4])); t += 1.6; k += 1
+
+
+def strings(notes, t0, length, g=0.1):      # ゆっくり ふくらむ ストリングス
+    n = int((length + 0.6) * SR); tt_ = tt(n); y = np.zeros((n, 2))
+    for nt in notes:
+        y += supersaw(hz(nt), n, 7, 0.25)
+    y = filt(y, 'lowpass', 1700) * np.interp(tt_, [0, 0.35, length, length + 0.6], [0, 1, 0.95, 0])[:, None]
+    put(CH, t0, y, g)
+
+
 for a, b, ch in PLAN:
     notes, root = CHORD[ch]; f = hz(root)
     j = 0; tb = a
     while tb < b - 1e-6:
-        if j % 4 == 0:
-            kicks.append(tb); put(DR, tb, kick(), 0.6)
-        if j % 4 == 2:
-            put(DR, tb, snare(0.6), 0.35); put(SEND, tb, snare(0.6), 0.1)
-        put(DR, tb, hat(v=0.6), 0.14, (-0.3, 0.3)[j % 2]); put(DR, tb + BEAT / 2, hat(v=0.45), 0.1, 0.2)
-        put(BS, tb, bass_note(f, 0.3), 0.34); put(BS, tb + BEAT / 2, bass_note(f * 2, 0.15), 0.22)
-        arp = notes + [notes[1][:-1] + str(int(notes[1][-1]) + 1)]
-        for q in range(2):   # 8分の アルペジオ（つま弾き）
-            nt = arp[(j * 2 + q) % 4]; nt = nt[:-1] + str(int(nt[-1]) + 1)
-            put(LD, tb + q * BEAT / 2, pluck(hz(nt), 0.3, 2.0, 0.14), 0.09, (-0.35, 0.35)[q])
+        if j % 2 == 0:
+            kicks.append(tb); put(DR, tb, kick(), 0.5)
+        if j % 4 == 1 or j % 4 == 3:
+            put(DR, tb, snare(0.5), 0.2); put(SEND, tb, snare(0.5), 0.14)
+        put(DR, tb + BEAT / 2, hat(v=0.35), 0.08, 0.25)
+        put(BS, tb, bass_note(f, 0.36), 0.36)
+        # 鐘の アルペジオ（4分で 上へ・オクターブ 上）
+        nt = (notes + notes)[j % len(notes)]; nt = nt[:-1] + str(int(nt[-1]) + 2)
+        put(LD, tb, bell(hz(nt), 0.9, 0.25, 1.0), 0.05, (-0.45, 0.45)[j % 2])
         j += 1; tb += BEAT
-    pad(notes, a, b - a, 0.07, 2000)
-for t0 in (9.6, 16.0, 20.0, 25.6):   # STEP の 変わり目
-    whoosh_at(t0, 0.5, 0.2); put(DR, t0, crash(1.6, 0.6), 0.18)
-for t0 in (9.2, 15.6, 19.6, 25.2):
-    for q in range(4):
-        put(DR, t0 + 0.1 * q, snare(0.3 + 0.1 * q), 0.25, (-0.3, 0.3)[q % 2])
+    strings(notes, a, b - a, 0.075)
+    put(LD, a, pluck(hz(notes[0][:-1] + str(int(notes[0][-1]) + 1)), 0.9, 1.2, 0.22), 0.07, -0.2)      # 和音の 頭に やわらかい つま弾き
+for t0 in (2.4, 9.6, 16.0, 20.0, 25.6):   # STEP の 変わり目：シンバルの ふくらみ → ブラスの 和音 ＋ きらきら
+    put(DR, t0 - 1.0, crash(1.0, 0.35, rev=True), 0.2); put(DR, t0, crash(2.0, 0.7), 0.16)
+    ch0 = next((c for x0, x1, c in PLAN if x0 <= t0 < x1), LOOP[0])      # その 時の 和音で
+    put(FX, t0, brass(CHORD[ch0][0][:3], 0.9, 0.35), 0.32); put(DR, t0, boom(1.0), 0.28)
+    for i, nt in enumerate(['C6', 'E6', 'G6', 'C7', 'E7']):
+        put(FX, t0 + 0.06 * i, bell(hz(nt), 0.8, 0.3, 1.2), 0.045, (-0.5, 0.5)[i % 2])
+    whoosh_at(t0, 0.6, 0.16)
 
 # ---- 効果音（説明） ----
 for t0 in (3.6, 6.0, 8.4):

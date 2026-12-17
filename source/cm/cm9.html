@@ -2,7 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <title>テンゲルⅢ 説明動画「レースの読み取り方」（45秒）</title>
 <style>
-/* 説明動画（まさちゃんの 指定 2026/12/17 19:53）：架空の 競馬サイトで スクショ → テンゲルの「オッズ画像から読み取る」→ 判定 → 買い目を予約 → 結果を入れる
+/* 第2版（2026/12/17 23:05）：動画 全体を おわりと 同じ「黒 × 金」の ゴージャスな 雰囲気に（黒い 背景・細かい 金の 光・金の 字・金の わく）。
+   3分割は 横の 帯 3本（上：赤カットイン・まん中：極ど的中の 幻の馬・下：超神様的中）。
+   説明動画（まさちゃんの 指定 2026/12/17 19:53）：架空の 競馬サイトで スクショ → テンゲルの「オッズ画像から読み取る」→ 判定 → 買い目を予約 → 結果を入れる
    → 画面を 斜めに 3つに 分けて ①カットイン（神様馬）②極ど的中 ③超神様的中 → 神様極的中の 神様が 顔を 上げる ところで プチュン → 真っ暗
    → 黒に 細かい 金の 光・金の 字「さぁ、TENGERで勝ち取ろう！」。アプリの 画面は 本物（cm9_cap.py で 撮る：/tmp/cm9/cap）・的中の 動画は ios/fx_assets の コマ（/tmp/cm9/film）
    縦9:16（540×960 を 2倍で 1080×1920）・150BPM。大きな 光は 1秒に 3回まで。開催場の 名前・お金の 字は 画面に 出さない（撮る ときに 消した） */
@@ -34,7 +36,7 @@ const IMG = {};
 const CAPS = ['top0', 'read', 'read_done', 'hero2', 'zones2', 'rsv_card', 'rsv_btn', 'rsv_done', 'rsv_list', 'res_empty', 'res_1', 'res_2', 'res_3', 'res_done', 'push'];
 const SITE = { ex0: 'assets/ex_odds0.png', ex1: 'assets/ex_odds1.png', ex2: 'assets/ex_odds2.png', exr: 'site/ex_result.png' };
 const ASSETS = { emb: 'assets/emblem.png' };
-let META = {}, BOXES = {}, EMB = null;
+let META = {}, BOXES = {}, EMB = null, NOW = 0;
 function load(key, src) {
   return new Promise(res => { const im = new Image(); im.onload = () => { IMG[key] = im; res(); }; im.onerror = () => { console.error('missing ' + src); res(); }; im.src = src; });
 }
@@ -56,44 +58,20 @@ function capColors(name) {
 }
 
 // ===================== 文字の 絵 =====================
-const FILL = {
-  gold: [[0, '#fffbe6'], [.28, '#ffe27a'], [.49, '#ffb300'], [.52, '#fff1b8'], [.78, '#e07b00'], [1, '#ffe08a']],
-  white: [[0, '#ffffff'], [.6, '#f4f4f4'], [1, '#c9d2e6']],
-  cyan: [[0, '#f0feff'], [.4, '#8ff3ff'], [.5, '#ffffff'], [.75, '#21c8ff'], [1, '#b5f6ff']],
-};
-const EDGE = { gold: ['#2a0000', '#4a0000'], white: ['#06123a', '#030a24'], cyan: ['#002038', '#00142a'] };
 const SPR = {};
-function mkText(key, text, o) {
-  let size = o.size; const maxW = o.maxW || 516;
-  const c = document.createElement('canvas'), x = c.getContext('2d');
-  x.font = JP(size); let tw = x.measureText(text).width;
-  if (tw + size * .55 > maxW) { size = Math.floor(size * maxW / (tw + size * .55)); x.font = JP(size); tw = x.measureText(text).width; }
-  const pad = Math.ceil(size * .45), w = Math.ceil(tw + pad * 2 + size * .3), h = Math.ceil(size * 1.3 + pad * 2);
-  c.width = w * 2; c.height = h * 2; x.scale(2, 2);
-  x.font = JP(size); x.textBaseline = 'middle'; x.textAlign = 'center'; x.lineJoin = 'round'; x.miterLimit = 2;
-  x.translate(w / 2, h / 2); x.transform(1, 0, -(o.skew ?? .08), 1, 0, 0);
-  const [s1, ext] = EDGE[o.fill];
-  if (o.glow) { x.save(); x.shadowColor = o.glow; x.shadowBlur = size * .45; x.strokeStyle = o.glow; x.lineWidth = size * .22; x.strokeText(text, 0, 0); x.restore(); }
-  const depth = Math.max(2, Math.round(size * .07));
-  x.strokeStyle = ext; x.fillStyle = ext; x.lineWidth = size * .22;
-  for (let i = depth; i >= 1; i--) { x.strokeText(text, i * .3, i); x.fillText(text, i * .3, i); }
-  x.strokeStyle = s1; x.lineWidth = size * .22; x.strokeText(text, 0, 0);
-  x.strokeStyle = o.fill === 'white' ? '#8fd3ff' : '#fff4c8'; x.lineWidth = size * .08; x.strokeText(text, 0, 0);
-  const gr = x.createLinearGradient(0, -size * .55, 0, size * .55); FILL[o.fill].forEach(([p, col]) => gr.addColorStop(p, col));
-  x.fillStyle = gr; x.fillText(text, 0, 0);
-  SPR[key] = { c, w, h };
-}
 // 金の 字（黒い 背景の おわり 用：上品な 金・やわらかい 光）
-function mkGold(key, text, size, maxW = 500) {
+function mkGold(key, text, size, maxW = 500, st = 'gold') {
   const c = document.createElement('canvas'), x = c.getContext('2d');
   x.font = JP(size); let tw = x.measureText(text).width;
   if (tw + size * .4 > maxW) { size = Math.floor(size * maxW / (tw + size * .4)); x.font = JP(size); tw = x.measureText(text).width; }
   const pad = Math.ceil(size * .6), w = Math.ceil(tw + pad * 2), h = Math.ceil(size * 1.4 + pad * 2);
   c.width = w * 2; c.height = h * 2; x.scale(2, 2); x.font = JP(size); x.textBaseline = 'middle'; x.textAlign = 'center'; x.lineJoin = 'round'; x.translate(w / 2, h / 2);
-  x.save(); x.shadowColor = 'rgba(255,186,60,.75)'; x.shadowBlur = size * .55; x.fillStyle = 'rgba(255,200,80,.9)'; x.fillText(text, 0, 0); x.restore();
-  x.lineWidth = size * .1; x.strokeStyle = 'rgba(70,38,0,.95)'; x.strokeText(text, 0, 2);
+  const champ = st === 'champ';
+  x.save(); x.shadowColor = champ ? 'rgba(255,214,150,.55)' : 'rgba(255,186,60,.75)'; x.shadowBlur = size * (champ ? .4 : .55); x.fillStyle = champ ? 'rgba(255,226,170,.75)' : 'rgba(255,200,80,.9)'; x.fillText(text, 0, 0); x.restore();
+  x.lineWidth = size * (champ ? .085 : .1); x.strokeStyle = champ ? 'rgba(52,32,6,.95)' : 'rgba(70,38,0,.95)'; x.strokeText(text, 0, 2);
   const gr = x.createLinearGradient(0, -size * .55, 0, size * .55);
-  [[0, '#fffbe8'], [.3, '#ffe38c'], [.5, '#f6b93b'], [.53, '#fff0bf'], [.8, '#c98a12'], [1, '#ffe7a3']].forEach(([p, col]) => gr.addColorStop(p, col));
+  (champ ? [[0, '#ffffff'], [.35, '#fff4dc'], [.5, '#ecd29a'], [.55, '#fffaf0'], [.85, '#d6b16e'], [1, '#fff0cc']]
+         : [[0, '#fffbe8'], [.3, '#ffe38c'], [.5, '#f6b93b'], [.53, '#fff0bf'], [.8, '#c98a12'], [1, '#ffe7a3']]).forEach(([p, col]) => gr.addColorStop(p, col));
   x.fillStyle = gr; x.fillText(text, 0, 0);
   x.lineWidth = 1; x.strokeStyle = 'rgba(255,250,225,.55)'; x.strokeText(text, 0, 0);
   SPR[key] = { c, w, h };
@@ -117,56 +95,88 @@ function drawSpr(key, px, py, sc = 1, a = 1, rot = 0, shine = null) {
 }
 function cap(key, px, py, t, t0, t1, o = {}) {
   if (t < t0 || t > t1) return;
-  const u = P(t, t0, t0 + (o.d ?? .2)), out = P(t, t1 - .12, t1);
-  let sc, a = Math.min(1, P(t, t0, t0 + .06)) * (1 - out), dx = 0;
-  if (o.slide) { dx = lerp(o.slide, 0, eo(u)); sc = 1; } else sc = lerp(o.s0 ?? 1.9, 1, back(u, 2.0));
-  sc *= (o.k ?? 1) * (1 + .06 * out);
-  drawSpr(key, px + dx, py, sc, a, 0, o.shine ? ((t - t0 - .3) % 1.6) / .8 : null);
+  const u = P(t, t0, t0 + (o.d ?? .45)), out = P(t, t1 - .15, t1), e = eo(u);
+  const a = Math.min(1, P(t, t0, t0 + .3)) * (1 - out), dy = (1 - e) * 18 - out * 8, sc = lerp(o.s0 ?? 1.06, 1, e) * (o.k ?? 1);
+  drawSpr(key, px, py + dy, sc, a, 0, o.shine ? ((t - t0 - .35) % 2.0) / .9 : null);
 }
 function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // STEP の 札と 下の 小さな 説明
 function stepBadge(n, t, t0, t1) {
   if (t < t0 || t > t1) return;
-  const u = back(P(t, t0, t0 + .22), 2.2), a = Math.min(1, P(t, t0, t0 + .06)) * (1 - P(t, t1 - .12, t1));
-  g.save(); g.globalAlpha *= a; g.translate(270, 62); g.scale(u, u);
-  const w = 156, h = 40; const gr = g.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(.5, '#f2c14e'); gr.addColorStop(1, '#b97a12');
-  g.shadowColor = 'rgba(255,190,60,.8)'; g.shadowBlur = 18; g.fillStyle = gr; rr(-w / 2, -h / 2, w, h, 20); g.fill(); g.shadowBlur = 0;
-  g.lineWidth = 2; g.strokeStyle = '#fff6cf'; g.stroke();
-  g.fillStyle = '#3a1d00'; g.font = '24px "Dela Gothic One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STEP ' + n, 0, 2);
+  const u = eo(P(t, t0, t0 + .45)), a = Math.min(1, P(t, t0, t0 + .2)) * (1 - P(t, t1 - .15, t1)), y = 62;
+  g.save(); g.globalAlpha *= a;
+  const L = 150 * u;
+  for (const sgn of [-1, 1]) {
+    const x0 = 270 + sgn * 74, x1 = x0 + sgn * L, lg = g.createLinearGradient(x0, 0, x1, 0);
+    lg.addColorStop(0, 'rgba(255,226,150,.95)'); lg.addColorStop(1, 'rgba(255,190,80,0)');
+    g.strokeStyle = lg; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+    g.fillStyle = '#ffd98a'; g.beginPath(); const dx = x0 + sgn * 10; g.moveTo(dx, y - 5); g.lineTo(dx + 5, y); g.lineTo(dx, y + 5); g.lineTo(dx - 5, y); g.closePath(); g.fill();
+  }
+  g.font = '25px "Dela Gothic One"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const gr = g.createLinearGradient(0, y - 14, 0, y + 14); gr.addColorStop(0, '#fffbe8'); gr.addColorStop(.45, '#ffd56a'); gr.addColorStop(.55, '#fff1c4'); gr.addColorStop(1, '#c48a1c');
+  g.shadowColor = 'rgba(255,190,70,.85)'; g.shadowBlur = 16; g.fillStyle = gr; g.fillText('STEP ' + n, 270, y + 1);
+  g.shadowBlur = 0; g.lineWidth = .8; g.strokeStyle = 'rgba(80,44,0,.8)'; g.strokeText('STEP ' + n, 270, y + 1);
   g.restore();
+  sparkles(t, t0, t0 + 1.4, 8, n * 7, 270, y, 80, '255,230,160');
 }
 function label(text, t, t0, t1, y = 268) {
   if (t < t0 || t > t1) return;
-  const a = Math.min(1, P(t, t0, t0 + .15)) * (1 - P(t, t1 - .12, t1)), dy = (1 - eo(P(t, t0, t0 + .2))) * 12;
-  g.save(); g.globalAlpha *= a; g.font = '800 21px "Noto Sans CJK JP"'; const tw = g.measureText(text).width + 34;
-  g.fillStyle = 'rgba(8,14,34,.86)'; rr(270 - tw / 2, y - 19 + dy, tw, 38, 19); g.fill(); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,212,92,.9)'; g.stroke();
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 270, y + 1 + dy); g.restore();
+  const a = Math.min(1, P(t, t0, t0 + .25)) * (1 - P(t, t1 - .15, t1)), dy = (1 - eo(P(t, t0, t0 + .35))) * 10;
+  g.save(); g.globalAlpha *= a; g.font = '800 20px "Noto Sans CJK JP"'; const tw = g.measureText(text).width + 44, yy = y + dy;
+  g.fillStyle = 'rgba(0,0,0,.78)'; rr(270 - tw / 2, yy - 19, tw, 38, 6); g.fill();
+  const bg = g.createLinearGradient(270 - tw / 2, 0, 270 + tw / 2, 0); bg.addColorStop(0, 'rgba(255,200,90,.3)'); bg.addColorStop(.5, 'rgba(255,226,150,1)'); bg.addColorStop(1, 'rgba(255,200,90,.3)');
+  g.lineWidth = 1.3; g.strokeStyle = bg; g.stroke();
+  for (const sgn of [-1, 1]) { const dx = 270 + sgn * (tw / 2); g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(dx, yy - 5); g.lineTo(dx + 5, yy); g.lineTo(dx, yy + 5); g.lineTo(dx - 5, yy); g.closePath(); g.fill(); }
+  const tg = g.createLinearGradient(0, yy - 11, 0, yy + 11); tg.addColorStop(0, '#fffdf4'); tg.addColorStop(.6, '#f6e2b4'); tg.addColorStop(1, '#e8c784');
+  g.fillStyle = tg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 270, yy + 1); g.restore();
 }
-
 // ===================== 背景・光 =====================
-function drawBG(t, top = '#061636', bot = '#010309', glow = '70,150,255', ray = '140,200,255', ra = .08) {
-  const lg = g.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, top); lg.addColorStop(1, bot); g.fillStyle = lg; g.fillRect(0, 0, W, H);
-  const rg = g.createRadialGradient(270, 560, 10, 270, 560, 560); rg.addColorStop(0, `rgba(${glow},.45)`); rg.addColorStop(.5, `rgba(${glow},.12)`); rg.addColorStop(1, `rgba(${glow},0)`);
+function luxBG(t) {
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const lg = g.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, 'rgba(40,24,6,.55)'); lg.addColorStop(.5, 'rgba(14,8,2,.2)'); lg.addColorStop(1, 'rgba(30,18,4,.5)');
+  g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  const rg = g.createRadialGradient(270, 600, 10, 270, 600, 520); rg.addColorStop(0, 'rgba(255,176,70,.2)'); rg.addColorStop(.5, 'rgba(255,150,40,.06)'); rg.addColorStop(1, 'rgba(255,140,0,0)');
   g.fillStyle = rg; g.fillRect(0, 0, W, H);
-  g.save(); g.translate(270, 560); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 20; i++) {
-    const a0 = t * .12 + i / 20 * TAU, aw = TAU / 20 * .4, al = ra * (.6 + .4 * Math.sin(t * 2 + i * 1.7));
-    g.fillStyle = `rgba(${ray},${al.toFixed(3)})`; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a0) * 1200, Math.sin(a0) * 1200); g.lineTo(Math.cos(a0 + aw) * 1200, Math.sin(a0 + aw) * 1200); g.closePath(); g.fill();
+  // 大きな 金の ぼけ（ゆっくり ただよう）
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 14; i++) {
+    const x = (rnd(i, 41) * W + Math.sin(t * .13 + i) * 40 + t * (4 + 6 * rnd(i, 42))) % (W + 160) - 80, y = (rnd(i, 43) * H + Math.cos(t * .11 + i * 2) * 50) % H;
+    const r = 26 + 46 * rnd(i, 44), al = .045 + .06 * rnd(i, 45) * (.6 + .4 * Math.sin(t * .7 + i));
+    const bg = g.createRadialGradient(x, y, 0, x, y, r); bg.addColorStop(0, `rgba(255,206,120,${al.toFixed(3)})`); bg.addColorStop(.7, `rgba(255,180,80,${(al * .45).toFixed(3)})`); bg.addColorStop(1, 'rgba(255,160,60,0)');
+    g.fillStyle = bg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   }
   g.restore();
-  g.save(); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 40; i++) {
-    const sp = 14 + 36 * rnd(i, 2), y = (rnd(i, 1) * (H + 80) - t * sp) % (H + 80), yy = y < -40 ? y + H + 80 : y;
-    const x = rnd(i, 3) * W + Math.sin(t * .8 + i) * 10, tw = .3 + .7 * Math.abs(Math.sin(t * (1.4 + rnd(i, 4) * 3) + i)), r = .8 + 2 * rnd(i, 5);
-    g.fillStyle = `rgba(${ray},${(.5 * tw).toFixed(3)})`; g.beginPath(); g.arc(x, yy, r, 0, TAU); g.fill();
+  goldDust(t, .9);
+  // 光の すじ（STEP が 変わる たびに 斜めに 走る）
+  for (const t0 of [0.2, T.s1, T.s2, T.s3, T.s4, T.s5]) sweep(t, t0);
+}
+function sweep(t, t0, dur = 1.0) {
+  const u = P(t, t0, t0 + dur); if (u <= 0 || u >= 1) return;
+  const x = lerp(-380, 920, eio(u));
+  g.save(); g.globalCompositeOperation = 'lighter'; g.translate(x, 480); g.rotate(-.42);
+  const lg = g.createLinearGradient(-110, 0, 110, 0); lg.addColorStop(0, 'rgba(255,200,110,0)'); lg.addColorStop(.45, 'rgba(255,214,140,.16)'); lg.addColorStop(.5, 'rgba(255,240,200,.3)');
+  lg.addColorStop(.55, 'rgba(255,214,140,.16)'); lg.addColorStop(1, 'rgba(255,200,110,0)');
+  g.fillStyle = lg; g.fillRect(-110, -900, 220, 1800); g.restore();
+}
+// 金の わく（画面の ふち：2本の 細い 線・角に ひし形）
+function goldFrame(t, a) {
+  if (a <= .003) return;
+  g.save(); g.globalAlpha = a;
+  const sh = .55 + .45 * Math.sin(t * 1.3);
+  g.strokeStyle = `rgba(255,214,140,${(.5 + .2 * sh).toFixed(3)})`; g.lineWidth = 1.2; g.strokeRect(10, 10, W - 20, H - 20);
+  g.strokeStyle = 'rgba(255,200,110,.28)'; g.lineWidth = .7; g.strokeRect(16, 16, W - 32, H - 32);
+  for (const [x, y] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+    g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,240,200,.9)'; g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill();
   }
+  // 上と 下の まん中の 飾り
+  for (const y of [10, H - 10]) { g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(270, y - 4); g.lineTo(276, y); g.lineTo(270, y + 4); g.lineTo(264, y); g.closePath(); g.fill(); }
   g.restore();
 }
-const FLASH = [[0.0, .6, .3], [T.s1, .35, .18], [T.s2, .35, .18], [T.s3, .45, .2], [T.s4, .35, .18], [T.s5, .35, .18], [T.mon, .75, .25],
-  [T.fin, .55, .22]];
+const FLASH = [[0.0, .35, .4], [T.s1, .16, .25], [T.s2, .16, .25], [T.s3, .22, .25], [T.s4, .16, .25], [T.s5, .16, .25], [T.mon, .6, .25], [T.fin, .45, .22]];
 function drawFlash(t) {
   let a = 0; for (const [t0, s, d] of FLASH) { const u = (t - t0) / d; if (u >= 0 && u < 1) a = Math.max(a, s * Math.pow(1 - u, 2)); }
-  if (a <= .003) return; g.fillStyle = `rgba(255,252,240,${a.toFixed(3)})`; g.fillRect(0, 0, W, H);
+  if (a <= .003) return; g.fillStyle = `rgba(255,238,200,${a.toFixed(3)})`; g.fillRect(0, 0, W, H);
 }
 function sparkles(t, t0, t1, n, seed, cx, cy, rad, col = '255,240,180') {
   if (t < t0 || t > t1) return;
@@ -213,7 +223,7 @@ function phone(o) {
   const s = o.s, w = SW * s, h = SHT * s, bz = 12 * s, R = 64 * s, a = o.a ?? 1;
   if (a <= .003) return;
   g.save(); g.globalAlpha *= a; g.translate(o.x, o.y); if (o.rot) g.rotate(o.rot);
-  g.save(); g.shadowColor = o.glow || 'rgba(255,180,50,.75)'; g.shadowBlur = 60 * s * 2;
+  g.save(); g.shadowColor = o.glow || 'rgba(255,190,90,.62)'; g.shadowBlur = 70 * s * 2;
   rr(-w / 2 - bz, -h / 2 - bz, w + bz * 2, h + bz * 2, R + bz);
   const bg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); bg.addColorStop(0, '#3a3f48'); bg.addColorStop(.42, '#0c0e11'); bg.addColorStop(1, '#22262d');
   g.fillStyle = bg; g.fill(); g.restore();
@@ -224,6 +234,9 @@ function phone(o) {
   g.fillStyle = '#000'; rr(-58 * s, -h / 2 + 9 * s, 116 * s, 32 * s, 16 * s); g.fill();      // 島
   const gl = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); gl.addColorStop(0, 'rgba(255,255,255,.07)'); gl.addColorStop(.35, 'rgba(255,255,255,0)');
   g.fillStyle = gl; g.fillRect(-w / 2, -h / 2, w, h);
+  const gp = (NOW % 3.2) / .9;      // ガラスに 光が 走る（3.2秒に 1回）
+  if (gp < 1) { const gx = lerp(-w, w, gp); g.save(); g.translate(gx, 0); g.rotate(.5); const sg = g.createLinearGradient(-40, 0, 40, 0);
+    sg.addColorStop(0, 'rgba(255,240,210,0)'); sg.addColorStop(.5, 'rgba(255,240,210,.1)'); sg.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = sg; g.fillRect(-40, -h, 80, h * 2); g.restore(); }
   g.restore(); g.restore();
 }
 function ring(map, b, t, t0, t1, col = '255,207,58', pad = 5) {
@@ -236,12 +249,18 @@ function ring(map, b, t, t0, t1, col = '255,207,58', pad = 5) {
   g.restore();
 }
 function tapFx(map, cx, cy, t, t0) {
-  const d = t - t0; if (d < -.2 || d > .55) return;
+  const d = t - t0; if (d < -.2 || d > .6) return;
   const [x, y] = map(cx, cy);
-  if (d < .22) { const a = d < 0 ? 1 + d / .2 : 1 - d / .22; g.save(); g.globalAlpha *= clamp(a); g.fillStyle = 'rgba(255,255,255,.6)'; g.shadowColor = 'rgba(255,200,80,.95)'; g.shadowBlur = 14;
-    g.beginPath(); g.arc(x, y, 12 * (d < 0 ? 1 : 1 - d * .8), 0, TAU); g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.restore(); }
-  if (d >= 0) { const u = d / .55; g.save(); g.globalAlpha *= 1 - u; g.lineWidth = 3; g.strokeStyle = '#fff'; g.shadowColor = 'rgba(255,220,120,.9)'; g.shadowBlur = 12;
-    g.beginPath(); g.arc(x, y, 10 + 50 * eo(u), 0, TAU); g.stroke(); g.restore(); }
+  if (d < .22) { const a = d < 0 ? 1 + d / .2 : 1 - d / .22; g.save(); g.globalAlpha *= clamp(a); g.fillStyle = 'rgba(255,244,214,.55)'; g.shadowColor = 'rgba(255,200,90,.95)'; g.shadowBlur = 14;
+    g.beginPath(); g.arc(x, y, 12 * (d < 0 ? 1 : 1 - d * .8), 0, TAU); g.fill(); g.lineWidth = 2; g.strokeStyle = '#ffe7a3'; g.stroke(); g.restore(); }
+  if (d >= 0) {
+    const u = d / .6; g.save(); g.globalAlpha *= 1 - u; g.lineWidth = 2.6; g.strokeStyle = '#ffe7a3'; g.shadowColor = 'rgba(255,200,90,.95)'; g.shadowBlur = 12;
+    g.beginPath(); g.arc(x, y, 10 + 52 * eo(u), 0, TAU); g.stroke(); g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter';      // 金の つぶが はじける
+    for (let i = 0; i < 10; i++) { const an = i / 10 * TAU + rnd(i, t0) * .5, r = 14 + 46 * eo(u) * (.6 + .4 * rnd(i, t0 + 1));
+      g.fillStyle = `rgba(255,${210 + Math.round(30 * rnd(i, 3))},140,${(.9 * (1 - u)).toFixed(3)})`; g.beginPath(); g.arc(x + Math.cos(an) * r, y + Math.sin(an) * r, 1.8 * (1 - u) + .6, 0, TAU); g.fill(); }
+    g.restore();
+  }
 }
 const box = (k, i) => META[k] && META[k].rings && META[k].rings[i];
 const sbox = (a) => ({ x: a[0], y: a[1], w: a[2], h: a[3] });
@@ -260,14 +279,17 @@ const PS = .6, PX = 270, PY = 618;
 // 0〜2.4：題名
 function sTitle(t) {
   if (t >= T.s1) return;
-  const fo = 1 - P(t, 2.1, 2.4), u = back(P(t, .05, .4), 1.6), sz = 230 * u;
+  const fo = 1 - P(t, 2.1, 2.4), u = eo(P(t, .05, .6)), sz = 236 * lerp(.9, 1, u);
   g.save(); g.globalAlpha = fo;
-  g.save(); g.globalCompositeOperation = 'lighter'; const rg = g.createRadialGradient(270, 360, 10, 270, 360, 260); rg.addColorStop(0, 'rgba(255,200,80,.7)'); rg.addColorStop(1, 'rgba(255,120,0,0)');
-  g.fillStyle = rg; g.fillRect(0, 100, 540, 520); g.restore();
-  if (EMB && sz > 1) g.drawImage(EMB, 270 - sz / 2, 360 - sz / 2, sz, sz);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.translate(270, 360);      // 金の 光の すじ（細く ゆっくり 回る）
+  for (let i = 0; i < 28; i++) { const a0 = t * .18 + i / 28 * TAU, al = .07 * u * (.6 + .4 * Math.sin(t * 2.2 + i * 1.9));
+    g.fillStyle = `rgba(255,206,120,${al.toFixed(3)})`; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a0) * 700, Math.sin(a0) * 700); g.lineTo(Math.cos(a0 + .035) * 700, Math.sin(a0 + .035) * 700); g.closePath(); g.fill(); }
+  const rg = g.createRadialGradient(0, 0, 10, 0, 0, 230); rg.addColorStop(0, `rgba(255,200,90,${(.45 * u).toFixed(3)})`); rg.addColorStop(1, 'rgba(255,130,0,0)');
+  g.fillStyle = rg; g.fillRect(-260, -260, 520, 520); g.restore();
+  if (EMB && sz > 1) { g.globalAlpha = fo * u; g.drawImage(EMB, 270 - sz / 2, 360 - sz / 2, sz, sz); }
   g.restore();
-  cap('t0', 270, 560, t, .35, 2.4, { s0: 1.6 });
-  cap('t1', 270, 650, t, .55, 2.4, { s0: 2.3, shine: true });
+  cap('t0', 270, 562, t, .45, 2.4, {});
+  cap('t1', 270, 642, t, .7, 2.4, { shine: true });
 }
 // 2.4〜9.6：STEP1 いつもの 競馬サイトで スクショ
 const THUMB = [[66, 420], [66, 590], [66, 760]];      // スクショの 小さな 絵の 置き場（左の すきま）
@@ -284,7 +306,7 @@ function sStep1(t) {
   const lay = k === 0 ? [{ name: 'ex0' }] : swap({ name: names[k - 1] }, { name: names[k] }, P(t, C[k], C[k] + .3), 'slide');
   const BX = BOXES;
   if (t < T.s2) {
-    phone({ x: PX, y: py, s: PS, layers: lay, glow: 'rgba(120,190,255,.7)', over: (maps, s, w, h) => {
+    phone({ x: PX, y: py, s: PS, layers: lay, over: (maps, s, w, h) => {
       const map = maps[maps.length - 1], c0 = C[k];
       if (k === 0) for (let i = 0; i < 3; i++) ring(map, sbox(BX.p0[i]), t, c0 + .4 + i * .12, c0 + 1.2);
       if (k === 1) ring(map, sbox(BX.p1.tan), t, c0 + .4, c0 + 1.2);
@@ -365,12 +387,12 @@ function sStep2(t) {
       const sp = box('read', 1);
       if (sp) { const [x, y] = map(sp.x + sp.w / 2, sp.y + sp.h / 2); g.save(); g.fillStyle = 'rgb(232,240,252)'; g.beginPath(); g.arc(x, y, sp.w * s * .8, 0, TAU); g.fill();
         g.strokeStyle = '#2c6bd6'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, sp.w * s * .42, t * 9, t * 9 + 4.4); g.stroke(); g.restore(); }
-      ring(map, box('read', 0), t, 12.3, 14.0, '120,200,255');
+      ring(map, box('read', 0), t, 12.3, 14.0, '255,226,150');
       for (const s0 of [12.4, 12.95, 13.5]) { const u = P(t, s0, s0 + .45); if (u <= 0 || u >= 1) continue;
-        const [, yy] = map(0, lerp(0, CH, u)); const lg = g.createLinearGradient(0, yy - 46, 0, yy + 6); lg.addColorStop(0, 'rgba(80,200,255,0)'); lg.addColorStop(.85, 'rgba(120,220,255,.5)'); lg.addColorStop(1, 'rgba(255,255,255,.95)');
+        const [, yy] = map(0, lerp(0, CH, u)); const lg = g.createLinearGradient(0, yy - 46, 0, yy + 6); lg.addColorStop(0, 'rgba(255,200,90,0)'); lg.addColorStop(.85, 'rgba(255,214,130,.5)'); lg.addColorStop(1, 'rgba(255,250,230,.95)');
         g.fillStyle = lg; g.fillRect(-w / 2, yy - 46, w, 52); }
     }
-    if (t >= 14.0) ring(map, box('read_done', 0), t, 14.15, 16.0, '120,255,170');
+    if (t >= 14.0) ring(map, box('read_done', 0), t, 14.15, 16.0, '255,214,120');
     picker(t, pk, sel, s, w, h);
     if (pk > .9 && t < 12.0) { const s0 = PS; tapFx((x, y) => [w / 2 - 50 * s0, -h / 2 + 150 * s0 + 38 * s0], 0, 0, t, 11.85); }
   } });
@@ -380,7 +402,7 @@ function sStep2(t) {
 function sStep3(t) {
   if (t < T.s3 || t >= T.s4) return;
   stepBadge(3, t, T.s3 + .05, T.s4);
-  cap('c1', 270, 160, t, T.s3 + .1, T.s4, { shine: true, s0: 2.4 });
+  cap('c1', 270, 168, t, T.s3 + .1, T.s4, { shine: true, s0: 1.12 });
   const lay = t < 18.4 ? swap({ name: 'read_done' }, { name: 'hero2' }, P(t, T.s3, T.s3 + .3), 'up') : swap({ name: 'hero2' }, { name: 'zones2' }, P(t, 18.4, 18.8), 'up');
   phone({ x: PX, y: PY, s: PS, layers: lay, over: (maps) => {
     const map = maps[maps.length - 1];
@@ -405,10 +427,10 @@ function sStep4(t) {
     if (t < 20.9) { ring(map, box('zones2', 0), t, 20.2, 20.9); tapFx(map, 338, 198, t, 20.7); }
     else if (t < 22.5) { ring(map, box('rsv_card', 0), t, 21.5, 22.5); tapFx(map, 334, 559, t, 22.2); }
     else if (t < 23.7) { ring(map, box('rsv_btn', 0), t, 22.85, 23.7); tapFx(map, 90, 517, t, 23.4); }
-    else ring(map, box('rsv_done', 0), t, 23.9, 25.5, '120,255,170');
+    else ring(map, box('rsv_done', 0), t, 23.9, 25.5, '255,214,120');
   } });
   label(t < 20.9 ? '「買い目を予約」をタップ' : t < 22.5 ? '馬を確かめて「編集を完了」' : t < 23.7 ? 'もう一度「買い目を予約」' : '予約完了！（結果待ち）', t, T.s4 + .4, T.s5);
-  if (t >= 23.85) sparkles(t, 23.85, 25.4, 16, 11, 270, 560, 160, '170,255,200');
+  if (t >= 23.85) sparkles(t, 23.85, 25.4, 16, 11, 270, 560, 160, '255,230,160');
 }
 // 25.6〜32.8：STEP5 レースが 終わったら 結果を 入れる
 function sStep5(t) {
@@ -443,25 +465,19 @@ function sStep5(t) {
   } });
   label(t < 27.2 ? 'サイトで着順をチェック' : t < 28.2 ? '「結果を入れる」をタップ' : t < 30.7 ? '1着 6・2着 2・3着 10 を入力' : t < 31.65 ? '「結果を決める」をタップ' : 'PUSH で 演出スタート！', t, T.s5 + .4, T.mon);
 }
-// 32.8〜36.8：斜めに 3つ（①カットイン ②極ど的中 ③超神様的中）
-const L1 = [0, 360, 540, 236], L2 = [0, 724, 540, 600];      // 分ける 線（左の y → 右の y）
-const yA = x => lerp(L1[1], L1[3], x / 540), yB = x => lerp(L2[1], L2[3], x / 540);
-function band(i) {
-  g.beginPath();
-  if (i === 0) { g.moveTo(-10, -10); g.lineTo(550, -10); g.lineTo(550, yA(550)); g.lineTo(-10, yA(-10)); }
-  else if (i === 1) { g.moveTo(-10, yA(-10)); g.lineTo(550, yA(550)); g.lineTo(550, yB(550)); g.lineTo(-10, yB(-10)); }
-  else { g.moveTo(-10, yB(-10)); g.lineTo(550, yB(550)); g.lineTo(550, 970); g.lineTo(-10, 970); }
-  g.closePath();
-}
+// 32.8〜36.8：横の 帯 3本（上：赤カットイン・まん中：極ど的中の 幻の馬・下：超神様的中）
+const BANDS = [[0, 320], [320, 640], [640, 960]];
 const MON = [{ t0: 32.8, from: -1, key: 'カットイン' }, { t0: 33.2, from: 1, key: '極ど的中' }, { t0: 33.6, from: -1, key: '超神様的中' }];
+const PH_N = 44, PH_RATE = (PH_N - 1) / (3.6 * 30);      // 幻の馬（極ど的中の 動画の 2.1〜3.55秒）を 帯の 3.6秒に のばす（コマと コマを まぜて なめらかに）
+function phPos(t) { return clamp((t - MON[1].t0) * 30 * PH_RATE, 0, PH_N - 1); }
 function monFrames(t) {
   const out = [];
   if (t >= T.mon && t < T.fin) {
-    // ① カットイン（1/60 秒ずつ 撮った コマ・半分の 速さ・あとは 880〜1300 ミリ秒を 行き来）
+    // ① 赤カットイン（1/60 秒ずつ 撮った コマ・半分の 速さ・あとは 880〜1300 ミリ秒を 行き来）
     const d = t - MON[0].t0; let f = Math.round(3 + d * 30); if (f > 78) { const q = (f - 78) % 50; f = q < 25 ? 78 - q : 53 + (q - 25); }
-    out.push(`cutin/f_${String(clamp(f, 0, 90)).padStart(3, '0')}.jpg`);
-    const d2 = Math.max(0, t - MON[1].t0), f2 = Math.min(77, Math.floor(d2 * 30 * .72));
-    out.push(`film/sd_${String(f2 + 1).padStart(3, '0')}.jpg`);
+    out.push(`cutin_red/f_${String(clamp(f, 0, 90)).padStart(3, '0')}.jpg`);
+    const ps = phPos(t), ia = Math.floor(ps), ib = Math.min(PH_N - 1, ia + 1);
+    out.push(`film/ph_${String(ia + 1).padStart(3, '0')}.jpg`, `film/ph_${String(ib + 1).padStart(3, '0')}.jpg`);
     const d3 = Math.max(0, t - MON[2].t0); out.push(`film/sg_${String(clamp(Math.floor(d3 * 30), 0, 98) + 1).padStart(3, '0')}.jpg`);
   }
   if (t >= T.fin && t < T.pc + .3) out.push(`film/gk_${String(clamp(Math.floor((t - T.fin) * 30), 0, 65) + 1).padStart(3, '0')}.jpg`);
@@ -473,34 +489,44 @@ function cover(im, cy, k = 1) {   // 幅に 合わせて 描く：絵の cy（0�
 function sMontage(t, F) {
   if (t < T.mon || t >= T.fin) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const pos = [[0, -300, 1], [0, 0, 1], [0, 0, 1]];
   MON.forEach((m, i) => {
-    const u = P(t, m.t0, m.t0 + .26); if (u <= 0) return;
-    const im = F[i]; if (!im) return;
-    const sx = (1 - eo(u)) * 560 * m.from;
-    g.save(); g.translate(sx, 0); band(i); g.clip();
-    if (i === 0) g.drawImage(im, 0, -290, W, H);                                                         // カットイン：帯（馬）が 上の 枠に 入る ように 上へ
-    else if (i === 1) { const [w, h] = cover(im, 0, 1.06); g.drawImage(im, (W - w) / 2, 474 - .6 * h, w, h); }      // 極ど的中：ど！！！極的中 を まん中の 枠に
-    else { const [w, h] = cover(im, 0, 1.0); g.drawImage(im, (W - w) / 2, 790 - .55 * h, w, h); }       // 超神様的中：神様的中 を 下の 枠に
-    const fl = t - m.t0; if (fl < .2) { g.fillStyle = `rgba(255,250,235,${(.6 * (1 - fl / .2)).toFixed(3)})`; g.fillRect(-20, -20, 600, 1000); }
+    const u = P(t, m.t0, m.t0 + .3); if (u <= 0) return;
+    const [y0, y1] = BANDS[i], sx = (1 - eo(u)) * 560 * m.from;
+    g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip(); g.translate(sx, 0);
+    if (i === 0 && F[0]) g.drawImage(F[0], 0, 160 - 500, W, H);                                         // 赤カットイン：帯の まん中を 上の 帯の まん中に
+    if (i === 1 && F[1]) {                                                                                 // 幻の馬：目を まん中の 帯の まん中に
+      const k = 1.08, w = W * k, h = F[1].naturalHeight * w / F[1].naturalWidth, x = (W - w) / 2, y = 480 - .38 * h, fr = phPos(t) % 1;
+      g.drawImage(F[1], x, y, w, h); if (F[2] && fr > .01) { g.globalAlpha = fr; g.drawImage(F[2], x, y, w, h); g.globalAlpha = 1; }
+    }
+    if (i === 2 && F[3]) { const w = W, h = F[3].naturalHeight * w / F[3].naturalWidth; g.drawImage(F[3], 0, 800 - .55 * h, w, h); }      // 超神様的中：神様的中 を 下の 帯に
+    const fl = t - m.t0; if (fl < .22) { g.fillStyle = `rgba(255,236,190,${(.35 * (1 - fl / .22)).toFixed(3)})`; g.fillRect(-20, y0, 600, y1 - y0); }
+    // 帯の ふちの 暗がり（上下）
+    const vg = g.createLinearGradient(0, y0, 0, y1); vg.addColorStop(0, 'rgba(0,0,0,.45)'); vg.addColorStop(.12, 'rgba(0,0,0,0)'); vg.addColorStop(.88, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = vg; g.fillRect(-20, y0, 600, y1 - y0);
     g.restore();
   });
-  // 金の 分ける 線（入る ときに 光が 走る）
-  for (const [L, t0] of [[L1, 33.2], [L2, 33.6]]) {
-    const u = P(t, t0 - .05, t0 + .2); if (u <= 0) continue;
-    const x1 = lerp(0, 540, eo(u)), y0 = L[1], y1 = lerp(L[1], L[3], x1 / 540);
-    g.save(); g.lineCap = 'round'; g.shadowColor = 'rgba(255,200,70,.95)'; g.shadowBlur = 18; g.strokeStyle = '#ffd24a'; g.lineWidth = 7;
-    g.beginPath(); g.moveTo(0, y0); g.lineTo(x1, y1); g.stroke(); g.shadowBlur = 0; g.strokeStyle = '#fff6d0'; g.lineWidth = 2; g.stroke(); g.restore();
-    if (u < 1) { g.save(); g.globalCompositeOperation = 'lighter'; const rg = g.createRadialGradient(x1, y1, 2, x1, y1, 60); rg.addColorStop(0, 'rgba(255,255,240,1)'); rg.addColorStop(1, 'rgba(255,190,60,0)'); g.fillStyle = rg; g.fillRect(x1 - 60, y1 - 60, 120, 120); g.restore(); }
+  // 金の 仕切り（まん中から 左右へ のびる・光が 走る）
+  for (const [y, t0] of [[320, 33.2], [640, 33.6]]) {
+    const u = eo(P(t, t0 - .05, t0 + .25)); if (u <= 0) continue;
+    const hw = 280 * u;
+    g.save(); g.shadowColor = 'rgba(255,190,70,.95)'; g.shadowBlur = 16;
+    const gb = g.createLinearGradient(0, y - 4, 0, y + 4); gb.addColorStop(0, '#8a5a10'); gb.addColorStop(.35, '#ffe9a8'); gb.addColorStop(.5, '#fffaf0'); gb.addColorStop(.7, '#e2a73a'); gb.addColorStop(1, '#6b4208');
+    g.fillStyle = gb; g.fillRect(270 - hw, y - 4, hw * 2, 8); g.restore();
+    const sp = ((t - t0) * 700) % 1100 - 280;      // 走る 光
+    g.save(); g.globalCompositeOperation = 'lighter'; const sl = g.createLinearGradient(sp - 60, 0, sp + 60, 0); sl.addColorStop(0, 'rgba(255,255,240,0)'); sl.addColorStop(.5, 'rgba(255,255,240,.95)'); sl.addColorStop(1, 'rgba(255,255,240,0)');
+    g.fillStyle = sl; g.fillRect(Math.max(270 - hw, sp - 60), y - 5, 120, 10); g.restore();
+    if (u > .9) { g.save(); g.fillStyle = '#000'; g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(270, y - 11); g.lineTo(281, y); g.lineTo(270, y + 11); g.lineTo(259, y); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(270, y - 5); g.lineTo(275, y); g.lineTo(270, y + 5); g.lineTo(265, y); g.closePath(); g.fill(); g.restore(); }
   }
-  // 名前の 札
-  const LB = [[24, 40, 'left'], [516, yA(516) + 34, 'right'], [24, yB(24) + 34, 'left']];
+  // 名前の 札（黒に 金の 字）
+  const LB = [[18, 26, 'left'], [522, 346, 'right'], [18, 666, 'left']];
   MON.forEach((m, i) => {
-    const u = back(P(t, m.t0 + .15, m.t0 + .38), 2); if (u <= 0) return;
-    const [x, y, al] = LB[i]; g.save(); g.translate(x, y); g.scale(u, u); g.font = JP(23); const tw = g.measureText(m.key).width + 28;
-    const ox = al === 'left' ? 0 : -tw; const gr = g.createLinearGradient(0, -18, 0, 18); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(.5, '#f2c14e'); gr.addColorStop(1, '#b97a12');
-    g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 10; g.fillStyle = gr; rr(ox, -18, tw, 36, 9); g.fill(); g.shadowBlur = 0; g.lineWidth = 2; g.strokeStyle = '#fff6cf'; g.stroke();
-    g.fillStyle = '#3a1d00'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.key, ox + tw / 2, 1); g.restore();
+    const u = eo(P(t, m.t0 + .18, m.t0 + .5)); if (u <= 0) return;
+    const [x, y, al] = LB[i]; g.save(); g.globalAlpha = u; g.font = JP(21); const tw = g.measureText(m.key).width + 34, ox = al === 'left' ? 0 : -tw, dx = (1 - u) * 30 * (al === 'left' ? -1 : 1);
+    g.translate(x + dx, y); g.fillStyle = 'rgba(0,0,0,.8)'; rr(ox, -17, tw, 34, 4); g.fill();
+    const bg = g.createLinearGradient(ox, 0, ox + tw, 0); bg.addColorStop(0, '#ffe7a3'); bg.addColorStop(.5, '#c48a1c'); bg.addColorStop(1, '#ffe7a3'); g.lineWidth = 1.5; g.strokeStyle = bg; g.stroke();
+    const tg = g.createLinearGradient(0, -11, 0, 11); tg.addColorStop(0, '#fffbe8'); tg.addColorStop(.5, '#ffd56a'); tg.addColorStop(1, '#c48a1c');
+    g.fillStyle = tg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.key, ox + tw / 2, 1); g.restore();
   });
 }
 // 36.8〜：神様極的中の 神様が 顔を 上げる → プチュン → 真っ暗
@@ -573,16 +599,17 @@ function sEnd(t) {
 function drawFoot(t) {
   if (t < T.s1 + .3 || t >= T.mon) return;
   g.save(); g.font = '700 11.5px "Noto Sans CJK JP"'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText('※レース・オッズ・馬名は架空の例です', 270, 947);
-  g.fillStyle = 'rgba(235,235,235,.88)'; g.fillText('※レース・オッズ・馬名は架空の例です', 270, 947); g.restore();
+  g.fillStyle = 'rgba(226,204,160,.82)'; g.fillText('※レース・オッズ・馬名は架空の例です', 270, 940); g.restore();
 }
 async function render(t) {
   const paths = monFrames(t), F = await Promise.all(paths.map(frame));
   const nxt = monFrames(t + 1 / 30); nxt.forEach(frame);                                                      // 次の コマを 先に 読む
   for (const k of [...FC.keys()]) if (!paths.includes(k) && !nxt.includes(k)) FC.delete(k);                  // 使い おわった コマは すてる
   g.setTransform(2, 0, 0, 2, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  if (t < T.mon) drawBG(t, t < T.s1 ? '#2a0e00' : '#061636', t < T.s1 ? '#040100' : '#010309', t < T.s1 ? '255,170,40' : '70,150,255', t < T.s1 ? '255,205,90' : '140,200,255', t < T.s1 ? .12 : .07);
+  NOW = t;
+  if (t < T.mon) luxBG(t);
   sTitle(t); sStep1(t); sStep2(t); thumbs(t); sStep3(t); sStep4(t); sStep5(t); sMontage(t, F); sFinal(t, F); sEnd(t);
+  goldFrame(t, t < T.mon ? P(t, .2, .9) : t < T.fin ? P(t, T.mon + .1, T.mon + .5) * (1 - P(t, T.fin - .15, T.fin)) : 0);      // 金の わく（説明と 3分割）
   drawFoot(t); drawFlash(t);
 }
 async function build() {
@@ -598,14 +625,14 @@ async function build() {
     x.drawImage(IMG.emb, 0, 0); x.globalCompositeOperation = 'destination-in'; const rg = x.createRadialGradient(n / 2, n / 2, n * .36, n / 2, n / 2, n * .5);
     rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, n, n); EMB = c; }
   const TX = [
-    ['t0', 'TENGERⅢ 使い方ガイド', { size: 34, fill: 'white' }], ['t1', 'レースの読み取り方', { size: 66, fill: 'gold', glow: 'rgba(255,150,0,.8)' }],
-    ['a1', 'いつもの競馬サイトで', { size: 42, fill: 'white' }], ['a2', 'レース情報をスクショ！', { size: 56, fill: 'gold', glow: 'rgba(255,150,0,.7)' }],
-    ['b1', 'テンゲルの', { size: 42, fill: 'white' }], ['b2', 'オッズ画像から読み取る', { size: 54, fill: 'gold', glow: 'rgba(255,150,0,.7)' }],
-    ['c1', '自動で判定！', { size: 76, fill: 'gold', glow: 'rgba(255,150,0,.8)' }],
-    ['d1', '判定をもとに', { size: 42, fill: 'white' }], ['d2', '買い目を予約', { size: 60, fill: 'gold', glow: 'rgba(255,150,0,.7)' }],
-    ['e1', 'レースが終わったら', { size: 42, fill: 'white' }], ['e2', '結果を入れる', { size: 60, fill: 'gold', glow: 'rgba(255,150,0,.7)' }],
+    ['t0', 'TENGERⅢ 使い方ガイド', 30, 'champ'], ['t1', 'レースの読み取り方', 62, 'gold'],
+    ['a1', 'いつもの競馬サイトで', 38, 'champ'], ['a2', 'レース情報をスクショ！', 52, 'gold'],
+    ['b1', 'テンゲルの', 38, 'champ'], ['b2', 'オッズ画像から読み取る', 52, 'gold'],
+    ['c1', '自動で判定！', 66, 'gold'],
+    ['d1', '判定をもとに', 38, 'champ'], ['d2', '買い目を予約', 56, 'gold'],
+    ['e1', 'レースが終わったら', 38, 'champ'], ['e2', '結果を入れる', 56, 'gold'],
   ];
-  for (const [k, s, o] of TX) mkText(k, s, o);
+  for (const [k, s, sz, st] of TX) mkGold(k, s, sz, 500, st);
   mkGold('g1', 'さぁ、', 46); mkGold('g2', 'TENGERで勝ち取ろう！', 48, 496);
   await render(0);
   return true;
