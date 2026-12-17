@@ -1,14 +1,14 @@
-# 説明動画「レースの読み取り方」（第5版・34.39秒）の BGM と 効果音：説明 125BPM・3分割から 150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav（時刻は cm9.html の T と 同じ）
+# 説明動画「レースの読み取り方」（第6版・33.59秒）の BGM と 効果音：説明 125BPM・3分割から 150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav（時刻は cm9.html の T と 同じ）
 # 画面（cm9.html）と 同じ 時刻で 鳴らす。音色の 道具は bgm7.py・bgm8.py と 同じ（ここに 写した）
 # アプリの 音：PUSH（ios/fx_assets/sfx_hit_push.m4a → /tmp/cm9/sfx_push.wav）・神様極的中の プチュン（ios/tc_assets/tc_se_gk_pchun3.m4a → /tmp/cm9/sfx_gkpchun.wav）
 # 場面（動画の 時刻）：題名 0〜1.92・STEP1 1.92〜6.24・STEP2 6.24〜10.56・STEP3 10.56〜13.44・STEP4 13.44〜17.28・STEP5 17.28〜23.04
-#       横の 3分割 23.04〜27.04・神様が 顔を 上げる 27.04〜28.51・プチュン 28.51（上を 向ききる 前・真っ暗）・金の 字 30.19〜34.39
+#       横の 3分割 23.04〜26.24・神様が 顔を 上げる 26.24〜27.71・プチュン 27.71（上を 向ききる 前・真っ暗）・金の 字 29.39〜33.59
 import os
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, sosfilt
 
-SR = 48000; DUR = 34.39; N = int(SR * DUR)      # 第5版（動画の 長さ）
+SR = 48000; DUR = 33.59; N = int(SR * DUR)      # 第6版（動画の 長さ）
 BEAT = 0.4; BAR = 1.6
 rng = np.random.default_rng(20261217)
 OUT = os.environ.get('OUT', '/tmp/cm9/bgm9.wav')
@@ -301,7 +301,7 @@ def chime(t0, notes, g=0.11, gap=0.06):
         put(FX, t0 + gap * i, bell(hz(nt), 1.0, 0.3, 1.1), g, (-0.4, 0.4)[i % 2])
 
 
-T = {'s1': 1.6, 's2': 5.2, 's3': 8.8, 's4': 11.2, 's5': 14.4, 'mon': 19.2, 'fin': 23.2, 'pc': 24.67, 'end': 26.35, 'last': 30.55}      # cm9.html の T と 同じ（中の 時刻）
+T = {'s1': 1.6, 's2': 5.2, 's3': 8.8, 's4': 11.2, 's5': 14.4, 'mon': 19.2, 'fin': 22.4, 'pc': 23.87, 'end': 25.55, 'last': 29.75}      # cm9.html の T と 同じ（中の 時刻）
 SL = 1.2                      # 第5版：説明の あいだ（題名〜STEP5）を 1.2倍 ゆっくり（cm9.html の SLOW と 同じ）→ 150BPM が 125BPM に
 TUT = T['mon'] * SL
 
@@ -385,9 +385,9 @@ put(FX, o(s5 + 3.85), wav('/tmp/cm9/sfx_push.wav'), 0.7)                     # P
 put(FX, TO['mon'] - 0.8 * SL, riser(0.8 * SL, 300, 8000), 0.4); put(DR, TO['mon'] - 0.8 * SL, crash(0.8 * SL, 0.35, rev=True), 0.35)
 put(FX, o(s5 + 4.5), tap(), 0.45)
 
-# ---- 横の 3分割（23.04〜27.04・4秒）：一気に 盛り上げる（150BPM）・帯は 0.35秒ずつ ずれて 入る ----
+# ---- 横の 3分割（23.04〜26.24・3.2秒）：一気に 盛り上げる（150BPM）・帯は 0.35秒ずつ ずれて 入る ----
 m0 = TO['mon']
-MON = [(m0, 'Am'), (m0 + 0.8, 'F'), (m0 + 1.6, 'G'), (m0 + 2.4, 'E'), (m0 + 3.2, 'E')]
+MON = [(m0, 'Am'), (m0 + 0.8, 'F'), (m0 + 1.6, 'G'), (m0 + 2.4, 'E')]
 for (a, ch), b in zip(MON, [x[0] for x in MON[1:]] + [TO['fin']]):
     notes, root = CHORD[ch]; f = hz(root); tb = a; j = 0
     while tb < b - 1e-6:
@@ -408,13 +408,13 @@ whoosh_at(m0, 0.4, 0.3)
 put(FX, m0 + 0.05, kyuin(0.45, 800, 3400), 0.4)
 for i, nt in enumerate(['A5', 'C6', 'E6', 'A6', 'C7', 'E7']):
     put(FX, m0 + 1.0 + 0.05 * i, bell(hz(nt), 0.8, 0.25, 1.2), 0.07, (-0.5, 0.5)[i % 2])
-MEL = [('E6', 0, 2), ('A6', 2, 2), ('G6', 4, 1), ('F6', 5, 1), ('E6', 6, 2), ('D6', 8, 1), ('E6', 9, 1), ('G6', 10, 2), ('B6', 12, 2), ('G#6', 14, 2), ('B6', 16, 1)]
+MEL = [('E6', 0, 2), ('A6', 2, 2), ('G6', 4, 1), ('F6', 5, 1), ('E6', 6, 2), ('D6', 8, 1), ('E6', 9, 1), ('G6', 10, 2), ('B6', 12, 2)]
 for nt, s_, d in MEL:   # ブラス 風の メロディ
     put(LD, m0 + 0.4 + 0.2 * s_, lead_note(hz(nt), 0.2 * d - 0.02, 0.26), 0.42)
 for k_ in range(8):
     put(DR, TO['fin'] - 0.4 + 0.05 * k_, snare(0.3 + 0.08 * k_), 0.5, (-0.25, 0.25)[k_ % 2])
 
-# ---- 神様が 顔を 上げる（27.04〜28.51）：低い うなり・鼓動 → 上を 向ききる 前に プチュン ----
+# ---- 神様が 顔を 上げる（26.24〜27.71）：低い うなり・鼓動 → 上を 向ききる 前に プチュン ----
 f0, pc = TO['fin'], TO['pc']
 n = int((pc - f0 + 0.2) * SR); t_ = tt(n)
 drone = filt(supersaw(hz('A1'), n, 5, 0.15) + 0.7 * supersaw(hz('E2'), n, 5, 0.12), 'lowpass', 420) * np.interp(t_, [0, 0.3, pc - f0, pc - f0 + 0.2], [0, 1, 1.3, 0])[:, None]
@@ -426,7 +426,7 @@ put(FX, f0 + 0.35, riser(pc - f0 - 0.35, 200, 9000), 0.38)
 put(FX, f0 + 0.15, thunder(1.2), 0.3); put(FX, f0 + 0.95, thunder(0.9), 0.28)
 put(FX, pc, wav('/tmp/cm9/sfx_gkpchun.wav'), 0.95)          # プチュン（アプリの 音：重い インパクト → プツン）
 
-# ---- おわり（30.19〜34.39）：金の 字 ----
+# ---- おわり（29.39〜33.59）：金の 字 ----
 e0 = TO['end']
 pad(['A3', 'C#4', 'E4', 'B4'], e0, 3.6, 0.12, 3200)
 put(BS, e0, ramp(np.sin(2 * np.pi * hz('A1') * tt(int(3.4 * SR))) * np.exp(-tt(int(3.4 * SR)) / 1.5), 0.01, 0.5), 0.5)

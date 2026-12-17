@@ -1,6 +1,6 @@
 # 説明動画「レースの読み取り方」第5版：30コマ/秒の 演出動画の あいだの コマを 作って 60コマ/秒で なめらかに（逆再生なし・前へ 進むだけ）
-#   python3 interp9.py            → /tmp/cm9/film/phi_000〜218.jpg（幻の馬 44コマを 0.39倍の ゆっくり）
-#                                    /tmp/cm9/film/sgi_000〜197.jpg（超神様的中 99コマを そのままの 速さで 60コマ/秒）
+#   python3 interp9.py            → /tmp/cm9/film/phi_000〜170.jpg（幻の馬 44コマを 0.5倍の ゆっくり）
+#                                    /tmp/cm9/film/sgi_000〜149.jpg（超神様的中の 25〜99コマめを そのままの 速さで 60コマ/秒）
 #                                    /tmp/cm9/film/gki_000〜100.jpg（神様極的中 66コマの はじめ 50コマぶんを 60コマ/秒）
 #   動きの 向き（DIS オプティカルフロー・半分の 大きさで 計算）で 前と 後ろの コマを ずらして まぜる（光って 大きく かわる ところは ふつうに まぜる）
 import os, sys, time
@@ -66,6 +66,6 @@ def make(prefix, n_src, out, positions):
 
 if __name__ == '__main__':
     which = sys.argv[1:] or ['ph', 'sg', 'gk']
-    if 'ph' in which: make('ph', 44, 'phi', [43 * k / 218 for k in range(219)])      # 幻の馬：帯に 出て いる 3.65秒（219コマ）で 44コマを 前へ
-    if 'sg' in which: make('sg', 99, 'sgi', [k / 2 for k in range(198)])             # 超神様的中：3.3秒（198コマ）・そのままの 速さ
+    if 'ph' in which: make('ph', 44, 'phi', [43 * k / 170 for k in range(171)])      # 幻の馬：帯に 出て いる 2.85秒（171コマ）で 44コマを 前へ（第6版）
+    if 'sg' in which: make('sg', 99, 'sgi', [24 + k / 2 for k in range(150)])        # 超神様的中：2.5秒（150コマ）・そのままの 速さ・25コマめから（さいごに「的中」が 出る）
     if 'gk' in which: make('gk', 66, 'gki', [k / 2 for k in range(101)])             # 神様極的中：プチュン（88コマめ）の 少し あとまで

@@ -17,7 +17,7 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px}
 <body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
-const W = 540, H = 960, DUR = 34.39;      // 第5版：動画の 長さ（中の 時刻は T.last＝30.55・説明の あいだを 1.2倍 ゆっくり）
+const W = 540, H = 960, DUR = 33.59;      // 第6版：動画の 長さ（中の 時刻は T.last＝29.75・説明の あいだを 1.2倍 ゆっくり）
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const P = (t, a, b) => clamp((t - a) / (b - a));
@@ -30,7 +30,7 @@ const TAU = Math.PI * 2;
 const JP = s => `900 ${s}px "Noto Sans CJK JP"`;
 
 // ===================== 時刻（場面） =====================
-const T = { s1: 1.6, s2: 5.2, s3: 8.8, s4: 11.2, s5: 14.4, mon: 19.2, fin: 23.2, pc: 24.67, dark: 24.92, end: 26.35, last: 30.55 };      // 中の 時刻・神様が 上を 向ききる 前（44コマめ）に プチュン・3分割は 4秒
+const T = { s1: 1.6, s2: 5.2, s3: 8.8, s4: 11.2, s5: 14.4, mon: 19.2, fin: 22.4, pc: 23.87, dark: 24.12, end: 25.55, last: 29.75 };      // 中の 時刻・神様が 上を 向ききる 前（44コマめ）に プチュン・3分割は 3.2秒（第6版：12/18 1:12「もう少し短く」）
 const SLOW = 1.2, TUT = T.mon * SLOW;      // 第5版（12/18 0:39「一コマ一コマ もう少し ゆっくり」）：題名〜STEP5 を 1.2倍 ゆっくり
 const tIn = t => t < TUT ? t / SLOW : t - TUT + T.mon;      // 動画の 時刻 → 中の 時刻（3分割から 後は ずらすだけ）
 
@@ -486,7 +486,7 @@ const pad3 = n => String(n).padStart(3, '0');
 //   幻の馬・超神様的中・神様極的中＝interp9.py で あいだの コマを 作った もの（phi・sgi・gki）
 const fi = (t, t0, n) => clamp(Math.round((t - t0) * 60), 0, n - 1);
 function monFrames(t) {
-  if (t >= T.mon && t < T.fin) return [`cutin_red_s/f_${pad3(fi(t, MON[0].t0, 240))}.jpg`, `film/phi_${pad3(fi(t, MON[1].t0, 219))}.jpg`, `film/sgi_${pad3(fi(t, MON[2].t0, 198))}.jpg`];
+  if (t >= T.mon && t < T.fin) return [`cutin_red_s/f_${pad3(fi(t, MON[0].t0, 192))}.jpg`, `film/phi_${pad3(fi(t, MON[1].t0, 171))}.jpg`, `film/sgi_${pad3(fi(t, MON[2].t0, 150))}.jpg`];      // カットインは 240コマの はじめ 192コマ
   if (t >= T.fin && t < T.pc + .3) return [`film/gki_${pad3(fi(t, T.fin, 101))}.jpg`];
   return [];
 }
