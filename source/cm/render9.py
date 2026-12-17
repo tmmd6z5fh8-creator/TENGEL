@@ -7,7 +7,7 @@ import base64, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 CM = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(CM)
 WEB = '/tmp/cm9/web'; OUT = '/tmp/cm9'; PORT = 8813; FPS = 60      # 第3版：60コマ/秒（ヌルヌル）
-SCENES = [0, 1.92, 6.24, 10.56, 13.44, 17.28, 23.04, 26.24, 29.39, 33.59]      # 第6版（動画の 時刻）：説明を 1.2倍 ゆっくり・3分割 3.2秒
+SCENES = [0, 1.92, 6.24, 10.56, 13.44, 17.28, 23.04, 26.24, 30.19, 34.39]      # 第8版（動画の 時刻）：プチュンの 後の 光の シーンを 0.8秒 のばす
 os.makedirs(WEB, exist_ok=True)
 for name, to in (('cm9.html', CM + '/cm9.html'), ('fonts', CM + '/fonts'), ('assets', CM + '/assets'), ('cap', OUT + '/cap'), ('site', OUT + '/site'), ('cutin', OUT + '/cutin'), ('cutin_red', OUT + '/cutin_red'), ('cutin_red_s', OUT + '/cutin_red_s'), ('film', OUT + '/film'), ('icons', SRC + '/icons')):
     p = os.path.join(WEB, name)

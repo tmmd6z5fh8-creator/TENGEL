@@ -1,14 +1,14 @@
-# 説明動画「レースの読み取り方」（第6版・33.59秒）の BGM と 効果音：説明 125BPM・3分割から 150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav（時刻は cm9.html の T と 同じ）
+# 説明動画「レースの読み取り方」（第8版・34.39秒）の BGM と 効果音：説明 125BPM・3分割から 150BPM・48kHz ステレオ → /tmp/cm9/bgm9.wav（時刻は cm9.html の T と 同じ）
 # 画面（cm9.html）と 同じ 時刻で 鳴らす。音色の 道具は bgm7.py・bgm8.py と 同じ（ここに 写した）
 # アプリの 音：PUSH（ios/fx_assets/sfx_hit_push.m4a → /tmp/cm9/sfx_push.wav）・神様極的中の プチュン（ios/tc_assets/tc_se_gk_pchun3.m4a → /tmp/cm9/sfx_gkpchun.wav）
 # 場面（動画の 時刻）：題名 0〜1.92・STEP1 1.92〜6.24・STEP2 6.24〜10.56・STEP3 10.56〜13.44・STEP4 13.44〜17.28・STEP5 17.28〜23.04
-#       横の 3分割 23.04〜26.24・神様が 顔を 上げる 26.24〜27.71・プチュン 27.71（上を 向ききる 前・真っ暗）・金の 字 29.39〜33.59
+#       横の 3分割 23.04〜26.24・神様が 顔を 上げる 26.24〜27.71・プチュン 27.71（上を 向ききる 前・真っ暗）→ 光の シーン（だんだん 強く）・金の 字 30.19〜34.39
 import os
 import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, fftconvolve, sosfilt
 
-SR = 48000; DUR = 33.59; N = int(SR * DUR)      # 第6版（動画の 長さ）
+SR = 48000; DUR = 34.39; N = int(SR * DUR)      # 第8版（動画の 長さ）
 BEAT = 0.4; BAR = 1.6
 rng = np.random.default_rng(20261217)
 OUT = os.environ.get('OUT', '/tmp/cm9/bgm9.wav')
@@ -301,7 +301,7 @@ def chime(t0, notes, g=0.11, gap=0.06):
         put(FX, t0 + gap * i, bell(hz(nt), 1.0, 0.3, 1.1), g, (-0.4, 0.4)[i % 2])
 
 
-T = {'s1': 1.6, 's2': 5.2, 's3': 8.8, 's4': 11.2, 's5': 14.4, 'mon': 19.2, 'fin': 22.4, 'pc': 23.87, 'end': 25.55, 'last': 29.75}      # cm9.html の T と 同じ（中の 時刻）
+T = {'s1': 1.6, 's2': 5.2, 's3': 8.8, 's4': 11.2, 's5': 14.4, 'mon': 19.2, 'fin': 22.4, 'pc': 23.87, 'end': 26.35, 'last': 30.55}      # cm9.html の T と 同じ（中の 時刻）
 SL = 1.2                      # 第5版：説明の あいだ（題名〜STEP5）を 1.2倍 ゆっくり（cm9.html の SLOW と 同じ）→ 150BPM が 125BPM に
 TUT = T['mon'] * SL
 
@@ -426,7 +426,18 @@ put(FX, f0 + 0.35, riser(pc - f0 - 0.35, 200, 9000), 0.38)
 put(FX, f0 + 0.15, thunder(1.2), 0.3); put(FX, f0 + 0.95, thunder(0.9), 0.28)
 put(FX, pc, wav('/tmp/cm9/sfx_gkpchun.wav'), 0.95)          # プチュン（アプリの 音：重い インパクト → プツン）
 
-# ---- おわり（29.39〜33.59）：金の 字 ----
+# ---- 光の シーン（27.96〜30.19）：光が だんだん 強く（第8版）→ 金の 字へ ----
+d0, e1 = TO['pc'] + 0.3, TO['end']
+put(FX, d0, riser(e1 - d0, 240, 7000), 0.12)
+n_ = int((e1 - d0 + 0.3) * SR); t_ = tt(n_)
+sw = sum(supersaw(hz(nt), n_, 5, 0.2) for nt in ['A3', 'E4', 'A4', 'C#5'])
+sw = filt(sw, 'lowpass', 2400) * (np.clip(t_ / (e1 - d0), 0, 1) ** 2 * np.interp(t_, [0, e1 - d0, e1 - d0 + 0.3], [1, 1, 0]))[:, None]
+put(FX, d0, sw, 0.05)                                                     # 小さく ふくらむ 和音（金の 字の 和音へ つなぐ）
+for i in range(28):                                                        # きらきら：後ろほど 細かく・大きく
+    q = ((i + rng.uniform(0, 0.6)) / 28) ** 0.6
+    put(FX, d0 + (e1 - d0) * q, bell(hz(('E7', 'A7', 'C#7', 'B6', 'E6')[i % 5]), 0.6, 0.2, 1.3), 0.01 + 0.035 * q, rng.uniform(-0.7, 0.7))
+
+# ---- おわり（30.19〜34.39）：金の 字 ----
 e0 = TO['end']
 pad(['A3', 'C#4', 'E4', 'B4'], e0, 3.6, 0.12, 3200)
 put(BS, e0, ramp(np.sin(2 * np.pi * hz('A1') * tt(int(3.4 * SR))) * np.exp(-tt(int(3.4 * SR)) / 1.5), 0.01, 0.5), 0.5)

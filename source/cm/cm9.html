@@ -17,7 +17,7 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px}
 <body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
-const W = 540, H = 960, DUR = 33.59;      // 第6版：動画の 長さ（中の 時刻は T.last＝29.75・説明の あいだを 1.2倍 ゆっくり）
+const W = 540, H = 960, DUR = 34.39;      // 第8版：動画の 長さ（中の 時刻は T.last＝30.55・説明の あいだを 1.2倍 ゆっくり）
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const P = (t, a, b) => clamp((t - a) / (b - a));
@@ -30,7 +30,8 @@ const TAU = Math.PI * 2;
 const JP = s => `900 ${s}px "Noto Sans CJK JP"`;
 
 // ===================== 時刻（場面） =====================
-const T = { s1: 1.6, s2: 5.2, s3: 8.8, s4: 11.2, s5: 14.4, mon: 19.2, fin: 22.4, pc: 23.87, dark: 24.12, end: 25.55, last: 29.75 };      // 中の 時刻・神様が 上を 向ききる 前（44コマめ）に プチュン・3分割は 3.2秒（第6版：12/18 1:12「もう少し短く」）
+const T = { s1: 1.6, s2: 5.2, s3: 8.8, s4: 11.2, s5: 14.4, mon: 19.2, fin: 22.4, pc: 23.87, dark: 24.12, end: 26.35, last: 30.55 };      // 第8版（12/18 1:42）：プチュンの 後の 光の シーンを 0.8秒 のばす
+//      // 中の 時刻・神様が 上を 向ききる 前（44コマめ）に プチュン・3分割は 3.2秒（第6版：12/18 1:12「もう少し短く」）
 const SLOW = 1.2, TUT = T.mon * SLOW;      // 第5版（12/18 0:39「一コマ一コマ もう少し ゆっくり」）：題名〜STEP5 を 1.2倍 ゆっくり
 const tIn = t => t < TUT ? t / SLOW : t - TUT + T.mon;      // 動画の 時刻 → 中の 時刻（3分割から 後は ずらすだけ）
 
@@ -498,7 +499,7 @@ function sMontage(t, F) {
   if (t < T.mon || t >= T.fin) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   MON.forEach((m, i) => {
-    const u = P(t, m.t0, m.t0 + .16); if (u <= 0) return;      // 12/18 1:32：左右から 0.16秒で 入る（前は 0.4秒）
+    const u = P(t, m.t0, m.t0 + .08); if (u <= 0) return;      // 12/18 1:42：左右から 0.08秒で 入る（第7版は 0.16秒・第6版は 0.4秒）
     const [y0, y1] = BANDS[i], sx = (1 - eo(u)) * 560 * m.from;
     g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip(); g.translate(sx, 0);
     if (i === 0 && F[0]) g.drawImage(F[0], 0, 160 - 500, W, H);                                                  // 赤カットイン：帯の まん中を 上の 帯の まん中に
@@ -511,7 +512,7 @@ function sMontage(t, F) {
   });
   // 金の 仕切り（まん中から 左右へ のびる・光が 走る）
   for (const [y, t0] of [[320, MON[1].t0], [640, MON[2].t0]]) {
-    const u = eo(P(t, t0 - .03, t0 + .15)); if (u <= 0) continue;
+    const u = eo(P(t, t0 - .02, t0 + .08)); if (u <= 0) continue;
     const hw = 280 * u;
     g.save(); g.shadowColor = 'rgba(255,190,70,.95)'; g.shadowBlur = 16;
     const gb = g.createLinearGradient(0, y - 4, 0, y + 4); gb.addColorStop(0, '#8a5a10'); gb.addColorStop(.35, '#ffe9a8'); gb.addColorStop(.5, '#fffaf0'); gb.addColorStop(.7, '#e2a73a'); gb.addColorStop(1, '#6b4208');
@@ -525,7 +526,7 @@ function sMontage(t, F) {
   // 名前の 札（黒に 金の 字）
   const LB = [[18, 26, 'left'], [522, 346, 'right'], [18, 666, 'left']];
   MON.forEach((m, i) => {
-    const u = eo(P(t, m.t0 + .1, m.t0 + .32)); if (u <= 0) return;
+    const u = eo(P(t, m.t0 + .06, m.t0 + .24)); if (u <= 0) return;
     const [x, y, al] = LB[i]; g.save(); g.globalAlpha = u; g.font = JP(21); const tw = g.measureText(m.key).width + 34, ox = al === 'left' ? 0 : -tw, dx = (1 - u) * 30 * (al === 'left' ? -1 : 1);
     g.translate(x + dx, y); g.fillStyle = 'rgba(0,0,0,.8)'; rr(ox, -17, tw, 34, 4); g.fill();
     const bg = g.createLinearGradient(ox, 0, ox + tw, 0); bg.addColorStop(0, '#ffe7a3'); bg.addColorStop(.5, '#c48a1c'); bg.addColorStop(1, '#ffe7a3'); g.lineWidth = 1.5; g.strokeStyle = bg; g.stroke();
@@ -570,15 +571,16 @@ function sFinal(t, F) {
   }
 }
 // 細かい 金の 光（黒い 背景）
-function goldDust(t, a) {
+function goldDust(t, a, boost = 0) {      // boost（0〜1）：第8版 光の シーンで 光の 数・大きさ・光の 輪を だんだん ふやす
   if (a <= .003) return;
   g.save(); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 240; i++) {
+  const NP = 240 + Math.round(220 * boost);
+  for (let i = 0; i < NP; i++) {
     const sp = 6 + 22 * rnd(i, 21), y0 = rnd(i, 22) * (H + 60), y = ((y0 - (t - 39) * sp) % (H + 60) + H + 60) % (H + 60) - 30;
-    const x = rnd(i, 23) * W + Math.sin(t * (.4 + rnd(i, 24)) + i) * 14, tw = Math.pow(Math.abs(Math.sin(t * (1 + rnd(i, 25) * 2.4) + i * 2.1)), 3), r = .5 + 1.6 * rnd(i, 26);
+    const x = rnd(i, 23) * W + Math.sin(t * (.4 + rnd(i, 24)) + i) * 14, tw = Math.pow(Math.abs(Math.sin(t * (1 + rnd(i, 25) * 2.4) + i * 2.1)), 3), r = (.5 + 1.6 * rnd(i, 26)) * (1 + .4 * boost);
     const al = a * (.25 + .75 * tw) * (.5 + .5 * rnd(i, 27));
     g.fillStyle = `rgba(255,${200 + Math.round(40 * rnd(i, 28))},${100 + Math.round(60 * rnd(i, 29))},${al.toFixed(3)})`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    if (r > 1.6 && tw > .7) { g.fillStyle = `rgba(255,220,140,${(al * .35).toFixed(3)})`; g.beginPath(); g.arc(x, y, r * 3.2, 0, TAU); g.fill(); }
+    if (r > 1.6 - .5 * boost && tw > .7 - .35 * boost) { g.fillStyle = `rgba(255,220,140,${(al * (.35 + .25 * boost)).toFixed(3)})`; g.beginPath(); g.arc(x, y, r * (3.2 + 1.6 * boost), 0, TAU); g.fill(); }
   }
   g.restore();
 }
@@ -586,10 +588,12 @@ function sEnd(t) {
   if (t < T.dark) return;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   const fo = 1 - P(t, T.last - .6, T.last);
-  goldDust(t, P(t, T.dark + .6, T.end + .4) * fo);
+  const bu = Math.pow(P(t, T.dark + .1, T.end + .15), 1.6);      // 第8版：光の シーン（プチュン → 金の 字）で 光が だんだん 強く なる（はじめ ゆっくり → 後ろで ぐっと）
+  goldDust(t, (.06 + .94 * bu) * fo, t < T.end ? bu : lerp(1, .55, eio(P(t, T.end, T.end + 1.2))));      // 金の 字が 出たら 光を 少し 落ちつかせて 字を 目立たせる
+  const gl = .35 * Math.max(.8 * bu, P(t, T.end, T.end + .8)) * fo;      // まん中の あたたかい 光も だんだん（金の 字の 前から）
+  if (gl > .003) { const rg = g.createRadialGradient(270, 470, 10, 270, 470, 300 + 40 * bu);
+    rg.addColorStop(0, `rgba(255,190,70,${gl.toFixed(3)})`); rg.addColorStop(1, 'rgba(255,140,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg; g.fillRect(0, 100, 540, 740); g.restore(); }
   if (t >= T.end) {
-    const rg = g.createRadialGradient(270, 470, 10, 270, 470, 300), gl = .35 * P(t, T.end, T.end + .8) * fo;
-    rg.addColorStop(0, `rgba(255,190,70,${gl.toFixed(3)})`); rg.addColorStop(1, 'rgba(255,140,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rg; g.fillRect(0, 150, 540, 640); g.restore();
     const u1 = P(t, T.end, T.end + .7), u2 = P(t, T.end + .35, T.end + 1.1);
     drawSpr('g1', 270, 410 + 10 * (1 - eo(u1)), lerp(1.05, 1, eo(u1)), eo(u1) * fo);
     drawSpr('g2', 270, 500 + 10 * (1 - eo(u2)), lerp(1.06, 1, eo(u2)), eo(u2) * fo, 0, ((t - T.end - 1.0) % 2.2) / 1.0);
