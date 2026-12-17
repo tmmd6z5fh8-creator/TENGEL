@@ -43,17 +43,31 @@ check("var ONE = { '単勝': 1, '複勝': 1 };" in cj and 'if (ONE[t] || !empty.
 check("html += '<script>\\n' + open('cutin.js', encoding='utf8').read() + '\\n</script>\\n'" in bp and bp.index("open('cutin.js'") > bp.index("open('fx.js'") and bp.index("open('cutin.js'") > bp.index("if TARGET == 'app':"),
       'cutin.js は App Store版 だけ（fx.js の あと）')
 check('import cutin_art as _ci' in bi and 'shutil.copy(os.path.join(_ci.ROOT, _f), os.path.join(res, _f))' in bi and 'ios/cutin_assets/\n' in gi
-      and "elif re.fullmatch(r'cin_[a-z]+(_bolt)?\\.webp', f): put('cutin_assets', f, f)" in ra and "IDS = ('red', 'pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo')" in ca and "SRCNAME = {'god': 'god2.png'}" in ca,
+      and "elif re.fullmatch(r'cin_[a-z]+(_bolt|_edge)?\\.webp', f): put('cutin_assets', f, f)" in ra and "IDS = ('red', 'pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo')" in ca and "SRCNAME = {'god': 'god2.png'}" in ca,
       '絵：ios/cutin_assets/（.gitignore）→ Resources/ の cin_<名前>.webp（build_ios.py）・パッケージから 戻せる（restore_assets.py）・作り方（kisekae/cutin_art.py）')
 sys.path.insert(0, os.path.join(W, 'kisekae'))
 import cutin_art
 have = cutin_art.files()
-check(len(have) == 16 or not os.path.isdir(cutin_art.ROOT), f'手元の 絵 {len(have)}/16 まい（8まい ＋ 雷 8まい・CI では ない）')
+check(len(have) == 24 or not os.path.isdir(cutin_art.ROOT), f'手元の 絵 {len(have)}/24 まい（8まい ＋ 雷 8まい ＋ ふちの 光 8まい〈第4.310版〉・CI では ない）')
+# 第4.310版（まさちゃん 09:36「縁を光らせて、絵の切れ目を事前に炎と調和できないかな？ 少しだけ縁をぼかしてもいいよ！ 任せる！」）：
+#   絵の ふちを 内がわ だけ 少し ぼかす（こい 所の かたい ふち だけ・うすい 光は そのまま・外へ 広げない）・ふちの 光の 形（cin_<名前>_edge.webp）
+import numpy as _np
+_sq = _np.zeros((80, 80, 4), _np.uint8); _sq[..., :3] = 200; _sq[20:60, 20:60, 3] = 255; _sq[70, 5:75, 3] = 60      # かたい 四角 ＋ うすい 線
+_so = cutin_art.soften(_sq); _ed = cutin_art.edge_layer(_sq)
+_ok_soft = _so[40, 20, 3] < 200 and _so[40, 40, 3] == 255 and _so[40, 10, 3] == 0 and abs(int(_so[70, 40, 3]) - 60) <= 1 and int(_so[..., 3].astype(int).max()) <= 255 and (_so[..., 3].astype(int) <= _sq[..., 3].astype(int)).all()
+_ok_edge = _ed[40, 20, 3] >= 190 and _ed[40, 33, 3] < 40 and 120 <= _ed[40, 8, 3] <= 160 and _ed[40, 0, 3] < _ed[40, 8, 3] and (_ed[..., :3] == 255).all()      # 内へ 6px・外へ 18px で 1/e
+_edge_ok = True
+if len(have) == 24:
+    from PIL import Image as _Im
+    for _k in cutin_art.IDS:
+        _e = _Im.open(os.path.join(cutin_art.ROOT, cutin_art.edge_name(_k))); _a = _np.array(_e.convert('RGBA'))[..., 3]
+        _edge_ok = _edge_ok and _e.size == (640, 346) and _a.max() >= 240 and (_a == 0).mean() > 0.3 and os.path.getsize(os.path.join(cutin_art.ROOT, cutin_art.edge_name(_k))) < 60000
+check(_ok_soft and _ok_edge and _edge_ok, f'第4.310版：絵の ふちは 内がわ だけ 少し ぼかす（ふち {_so[40, 20, 3]}・中 {_so[40, 40, 3]}・外 {_so[40, 10, 3]}・うすい 線 {_so[70, 40, 3]}）・ふちの 光（ふち {_ed[40, 20, 3]}・内 13px {_ed[40, 33, 3]}・外 12px {_ed[40, 8, 3]}）・8まい 640×346・60KB まで')
 # 第4.305版（まさちゃん 23:24「雷以外にも耳とか一緒に動いてるから直して！ 赤の演出が1番いい！ 他も合わせて！」→「炎の燃え方を赤と同じに」）
 import re as _re
 _excl_ok = all(k in cutin_art.EXCL for k in ('pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo'))
 _bad = []
-if len(have) == 16:
+if len(have) == 24:
     from PIL import Image as _Im
     for _k, _ells in cutin_art.EXCL.items():
         _b = _Im.open(os.path.join(cutin_art.ROOT, cutin_art.bolt_name(_k))).split()[-1]
@@ -396,10 +410,22 @@ try:
         pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
         pg.evaluate("() => { TengelCutin.play('god', { calm: true }); }"); pg.wait_for_function("() => document.querySelector('.cin .cart')", timeout=3000)
         gc_ = pg.evaluate("() => document.querySelectorAll('.cin img.cglw, .cin .cgblm, .cin .cgray, .cin .cgtw').length")
+        ec_ = pg.evaluate("() => { const b = document.querySelector('.cin .cart'), e = b && b.querySelector('.cegl'); return { edge: !!e, run: !!b.querySelector('.cegs'), mask: e ? (e.style.webkitMaskImage || e.style.maskImage) : '' }; }")
         pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
         pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cart')", timeout=3000)
         gr_ = pg.evaluate("() => document.querySelectorAll('.cin img.cglw, .cin .cgblm, .cin .cgray, .cin .cgtw').length")
         check(gc_ == 0 and gr_ == 0, f'第4.309版：顔の 前の 光は 神様馬 だけ・控えめ では 出さない（控えめ {gc_}・赤 {gr_}）')
+        er_ = pg.evaluate("""() => { const b = document.querySelector('.cin .cart'), kids = [...b.children].map(e => e.className || e.tagName.toLowerCase()), e = b.querySelector('.cegl'), r = b.querySelector('.cegs');
+          const props = new Set(); [e, r, r && r.firstElementChild].filter(Boolean).forEach(x => x.getAnimations().forEach(a => a.effect.getKeyframes().forEach(k => Object.keys(k).forEach(y => { if (!['offset', 'computedOffset', 'easing', 'composite'].includes(y)) props.add(y); }))));
+          const an = e && e.getAnimations()[0], k = an ? an.effect.getKeyframes() : [], D = an ? an.effect.getTiming().duration : 0, ups = [];
+          for (let i = 1; i < k.length - 1; i++) if (k[i].opacity > k[i - 1].opacity && k[i].opacity >= k[i + 1].opacity) ups.push(k[i].offset * D);
+          const runs = r && r.firstElementChild ? r.firstElementChild.getAnimations().length : 0;
+          return { kids, edge: !!e, run: !!r, mask: e ? (e.style.webkitMaskImage || e.style.maskImage) : '', bg: e ? e.style.background : '', props: [...props].sort(), ups, runs, blend: e ? getComputedStyle(e).mixBlendMode : '' }; }""")
+        ups2 = er_['ups']; worst_e = max([sum(1 for x in ups2 if a_ <= x < a_ + 1000) for a_ in ups2] or [0])
+        check(er_['edge'] and er_['run'] and 'cin_red_edge.webp' in er_['mask'] and er_['kids'].index('cegl') > er_['kids'].index('cbz') and er_['blend'] == 'screen' and er_['runs'] == 2
+              and set(er_['props']) <= {'opacity', 'transform'} and worst_e <= 3 and len(ups2) >= 2 and 'linear-gradient' in er_['bg'],
+              f'第4.310版：絵の ふちが 炎の 色で 光る（マスク {er_["mask"][-24:]}・雷の 上・screen）・白い 光が ふちを 2回 走る・強く なるのは 1秒に {worst_e}回 まで・動くのは {er_["props"]}')
+        check(ec_['edge'] and not ec_['run'] and 'cin_god_edge.webp' in ec_['mask'], f'第4.310版：控えめ でも ふちは 光る（走る 光は なし）{ec_}')
         pg.evaluate("() => TengelCutin.stop()"); pg.wait_for_timeout(100)
         pg.evaluate("() => { TengelCutin.play('red'); }"); pg.wait_for_function("() => document.querySelector('.cin .cfire')", timeout=3000)
         e3, _ = edge_rgb('red', 5)

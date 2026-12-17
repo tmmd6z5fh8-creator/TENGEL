@@ -5,6 +5,9 @@
 #   第4.304版（まさちゃん 21:39「カットインの絵の雷を大きくしてビリビリさせて！ で雷めちゃくちゃ光らせて！ 神様馬のカットイン一枚目に入れ替えて！」・21:40「青と緑消していいや！」）：
 #     ・青・緑は 入れない（もとの 絵は のこす）・神様馬は 新しい 絵（src/god2.png：白い 背景を 透明に した もの・もとの 白い 背景の 絵は src/god2_white.png）
 #     ・絵の 中の 雷（帯の ふちの 白い しん・絵の 色の 明るい 細い 線）を ぬき出した 絵 ＝ cin_<名前>_bolt.webp（cutin.js が 太く 光らせて ビリビリ させる）
+#   第4.310版（まさちゃん 2026/12/17 09:36「縁を光らせて、絵の切れ目を事前に炎と調和できないかな？ 少しだけ縁をぼかしてもいいよ！ 任せる！」）：
+#     ・絵の ふち（透明との さかい）を 内がわ FEATHER px だけ ぼかす（形は そのまま：外へは 広げない）＝ cin_<名前>.webp
+#     ・ふちの 光の 形（ふちで 1・内へ すぐ 消える・外へ やわらかく 広がる）＝ cin_<名前>_edge.webp（白・透明度 だけ：cutin.js が 炎の 色で 光らせる マスクに 使う）
 #   python3 kisekae/cutin_art.py      （もとの 絵が 新しく なった ものだけ 作り直す・FORCE=1 で 全部）
 import os, sys
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,13 +38,45 @@ def bolt_name(i):
     return f'cin_{i}_bolt.webp'
 
 
+def edge_name(i):
+    return f'cin_{i}_edge.webp'
+
+
 def files():
-    """アプリに 入れる 絵（ある もの だけ・絵と 雷）"""
-    return [n for i in IDS for n in (name(i), bolt_name(i)) if os.path.exists(os.path.join(ROOT, n))]
+    """アプリに 入れる 絵（ある もの だけ・絵と 雷と ふちの 光）"""
+    return [n for i in IDS for n in (name(i), bolt_name(i), edge_name(i)) if os.path.exists(os.path.join(ROOT, n))]
 
 
 def want():
-    return [n for i in IDS for n in (name(i), bolt_name(i))]
+    return [n for i in IDS for n in (name(i), bolt_name(i), edge_name(i))]
+
+
+FEATHER = 5.0                 # 第4.310版：絵の ふちを 内がわ 5px（はば 1280 の 絵で）だけ ぼかす ＝ 画面で 約 1.7pt（「少しだけ」）
+EDGE_IN, EDGE_OUT = 6.0, 18.0  # ふちの 光：内へ 6px・外へ 18px で 1/e（はば 1280 の 絵で）
+
+
+def soften(rgba):
+    """絵の ふちを 内がわだけ 少し ぼかす（RGBA の uint8）。こい 所の かたい ふち だけ：うすい 光・細い 雷（もとから やわらかい 所）は そのまま・外へは 広げない（形は 同じ）"""
+    import cv2
+    import numpy as np
+    al = rgba[..., 3].astype(np.float32)
+    bl = cv2.GaussianBlur(al, (0, 0), FEATHER / 2)                 # 絵の 外の はしは 折り返し ＝ ぼかさない
+    w = np.clip((al - 96) / 64, 0, 1); w = w * w * (3 - 2 * w)     # こい 所 だけ
+    out = rgba.copy(); out[..., 3] = np.clip(al * (1 - w) + np.minimum(al, bl) * w, 0, 255).astype(np.uint8)
+    return out
+
+
+def edge_layer(rgba):
+    """ふちの 光の 形（白・透明度）：ふちで 1 → 内へ すぐ 消える・外へ やわらかく 広がる"""
+    import cv2
+    import numpy as np
+    m = (rgba[..., 3] >= 128).astype(np.uint8)
+    d_in = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+    d_out = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)
+    g = np.where(m > 0, np.exp(-np.maximum(d_in - 1, 0) / EDGE_IN), np.exp(-np.maximum(d_out - 1, 0) / EDGE_OUT))      # ふちの 両がわ 1px は いちばん 明るい
+    a = np.clip(g * 255.0, 0, 255).astype(np.uint8)
+    a[a < 3] = 0
+    return np.dstack([np.full(a.shape + (3,), 255, np.uint8), a])
 
 
 def geometry():
@@ -112,19 +147,23 @@ def build(force=False):
     made = []
     geo = None
     for i in IDS:
-        s, d, db = os.path.join(ROOT, 'src', SRCNAME.get(i, i + '.png')), os.path.join(ROOT, name(i)), os.path.join(ROOT, bolt_name(i))
+        s, d, db, de = os.path.join(ROOT, 'src', SRCNAME.get(i, i + '.png')), os.path.join(ROOT, name(i)), os.path.join(ROOT, bolt_name(i)), os.path.join(ROOT, edge_name(i))
         if not os.path.exists(s):
             continue
-        if not force and os.path.exists(d) and os.path.exists(db) and min(os.path.getmtime(d), os.path.getmtime(db)) >= max(os.path.getmtime(s), os.path.getmtime(os.path.join(SRC, 'cutin.js')), os.path.getmtime(os.path.abspath(__file__))):
+        if not force and all(os.path.exists(x) for x in (d, db, de)) and min(os.path.getmtime(x) for x in (d, db, de)) >= max(os.path.getmtime(s), os.path.getmtime(os.path.join(SRC, 'cutin.js')), os.path.getmtime(os.path.abspath(__file__))):
             continue
         im = Image.open(s).convert('RGBA')
         h = round(im.height * W / im.width)
         im = im.resize((W, h), Image.LANCZOS)
-        im.save(d, 'WEBP', quality=Q, alpha_quality=AQ, method=6)
-        made.append((name(i), os.path.getsize(d)))
         import numpy as np
+        a0 = np.array(im)
+        Image.fromarray(soften(a0), 'RGBA').save(d, 'WEBP', quality=Q, alpha_quality=AQ, method=6)      # 第4.310版：ふちを 少し ぼかす
+        made.append((name(i), os.path.getsize(d)))
+        eg = Image.fromarray(edge_layer(a0), 'RGBA'); eg = eg.resize((W // 2, (h + 1) // 2), Image.LANCZOS)      # やわらかい 光 なので 半分の 大きさで（画面では 引きのばす）
+        eg.save(de, 'WEBP', quality=60, alpha_quality=80, method=6)      # 第4.310版：ふちの 光の 形
+        made.append((edge_name(i), os.path.getsize(de)))
         geo = geo or geometry()
-        rgba = np.array(im)[..., [2, 1, 0, 3]]          # → BGRA
+        rgba = a0[..., [2, 1, 0, 3]]          # → BGRA（雷は ぼかす 前の 絵から）
         bl, npx = bolt_layer(rgba, geo[i], EXCL.get(i, ()))
         Image.fromarray(bl[..., [2, 1, 0, 3]], 'RGBA').save(db, 'WEBP', quality=88, alpha_quality=90, method=6)
         made.append((bolt_name(i), os.path.getsize(db)))
@@ -136,6 +175,6 @@ if __name__ == '__main__':
     for f, n in got:
         print(f, n, 'B')
     have = files()
-    print('カットインの 絵と 雷：', len(have), '/', len(want()), 'まい（', ROOT, '）')
+    print('カットインの 絵と 雷と ふちの 光：', len(have), '/', len(want()), 'まい（', ROOT, '）')
     if len(have) != len(want()):
         sys.exit('※ 足りない 絵が ある：' + ', '.join(n for n in want() if n not in have))

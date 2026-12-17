@@ -249,7 +249,7 @@ ci_have = _ci.files()
 for _f in ci_have:
     assert _f.lower() not in names and _f not in files, _f
     shutil.copy(os.path.join(_ci.ROOT, _f), os.path.join(res, _f)); files[_f] = _f
-if len(ci_have) != len(_ci.want()):      # 第4.304版：絵と 雷（cin_<名前>_bolt.webp）
+if len(ci_have) != len(_ci.want()):      # 第4.304版：絵と 雷（cin_<名前>_bolt.webp）・第4.310版：ふちの 光（cin_<名前>_edge.webp）
     print('※ カットインの 絵が', len(_ci.want()) - len(ci_have), 'まい ない（', _ci.ROOT, '）。python3 kisekae/cutin_art.py で 作るよ（CIではなしのまま）')
 
 # アイコン（1024×1024・透明なし）

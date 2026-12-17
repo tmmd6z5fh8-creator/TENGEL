@@ -148,6 +148,7 @@
   var T = { beam: 28, open0: 12, open: 52, flash: 190, exit: 1300, close: 100, out: 1380, end: 1490 };   // 第4.301版：出る（開き きる まで）0.115秒 → 0.064秒   // ミリ秒（光の 線 → 開く → 止まる 約1.2秒 → 細く なって 消える）
   var url = function (id) { return 'cin_' + id + '.webp'; };
   var burl = function (id) { return 'cin_' + id + '_bolt.webp'; };      // 第4.304版：絵の 中の 雷だけの 絵
+  var eurl = function (id) { return 'cin_' + id + '_edge.webp'; };      // 第4.310版：絵の ふちの 光の 形（白・透明度：kisekae/cutin_art.py）
   var CSS = '.cin{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;overflow:hidden;pointer-events:auto;-webkit-user-select:none;user-select:none;touch-action:none;contain:strict}'
     + '.cin .cdim{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
     + '.cin .cflash{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
@@ -170,6 +171,9 @@
     + '.cin .cline{position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;width:100%;border-radius:2px}'
     + '.cin .cflh{opacity:0}'
     + '.cin .cart img.cglw{opacity:0;mix-blend-mode:screen;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .cegl,.cin .cegs{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .cegs{overflow:hidden}'
+    + '.cin .cegs i{position:absolute;left:0;top:0;height:100%;display:block}'
     + '.cin .cgblm{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;mix-blend-mode:screen}'
     + '.cin .cgray{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen;transform-origin:100% 50%}'
     + '.cin .cgtw{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen}'
@@ -194,6 +198,7 @@
       im.onerror = function () { if (id === IDS[0]) missing = true; };
       im.src = url(id); warmed[id] = im;
       var bi = new Image(); bi.decoding = 'async'; bi.src = burl(id); warmed[id + '_b'] = bi;
+      var ei = new Image(); ei.decoding = 'async'; ei.src = eurl(id); warmed[id + '_e'] = ei;      // 第4.310版
     });
     // 炎の 準備（はじめて 出す ときに 待たない ように・あとで）
     //   第4.306版：2つの 炎を 別々の 時に 作る（1回に まとめて 作ると 打って いる 途中で 少し 止まる）・小さく 1回 描いて おく（はじめて 描く ときの 準備も ここで すませる＝カットインの 出はじめが なめらか）
@@ -362,13 +367,14 @@
     css();
     var im = new Image(); im.decoding = 'async'; im.alt = ''; im.src = url(id);
     var bi = new Image(); bi.decoding = 'async'; bi.alt = ''; bi.src = burl(id);
+    var ei = new Image(); ei.decoding = 'async'; ei.alt = ''; ei.src = eurl(id);      // 第4.310版：ふちの 光（マスクに 使う：先に 読んで おく）
     var me = cur = { id: id, anims: [], root: null, done: null };
     var dec = function (x) { return new Promise(function (r) { if (typeof x.decode === 'function') x.decode().then(function () { r(true); }, function () { r(false); }); else { x.onload = function () { r(true); }; x.onerror = function () { r(false); }; } }); };
     // 絵が 読めたら 出す（読めない ＝ 絵の ない 作り方 → もう 出さない。0.6秒 たっても まだ なら 今回は 出さない）・雷の 絵は 読めた ときだけ 使う
     return new Promise(function (res) {
       var got = false, fin = function (v) { if (!got) { got = true; res(v); } };
-      Promise.all([dec(im), dec(bi)]).then(function (v) { me.bolt = v[1] ? bi : null; fin(v[0]); });
-      setTimeout(function () { if (bi.complete && bi.naturalWidth) me.bolt = bi; fin(!!(im.complete && im.naturalWidth)); }, 600);
+      Promise.all([dec(im), dec(bi), dec(ei)]).then(function (v) { me.bolt = v[1] ? bi : null; me.edge = !!v[2]; fin(v[0]); });
+      setTimeout(function () { if (bi.complete && bi.naturalWidth) me.bolt = bi; if (ei.complete && ei.naturalWidth) me.edge = true; fin(!!(im.complete && im.naturalWidth)); }, 600);
     }).then(function (ok) {
       if (cur !== me) return false;      // 読んで いる 間に 止めた（stop）
       if (!ok) { if (im.complete && !im.naturalWidth) missing = true; cur = null; return false; }
@@ -452,6 +458,21 @@
       bzg.style.filter = bzg.style.webkitFilter = 'blur(' + gpx.toFixed(1) + 'px) saturate(2.2) brightness(1.8)';
       var gc = art.rb ? '#ffffff' : art.c1;
       bzs.style.filter = bzs.style.webkitFilter = 'drop-shadow(0 0 ' + (gpx * 0.5).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 1.4).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 3).toFixed(1) + 'px ' + rgba(art.c1, 0.85) + ')';
+    }
+    // 第4.310版（まさちゃん 09:36「縁を光らせて、絵の切れ目を事前に炎と調和できないかな？ 少しだけ縁をぼかしてもいいよ！ 任せる！」）：
+    //   絵の ふち（cin_<名前>_edge.webp：ふちで 1・内へ すぐ 消える・外へ やわらかく 広がる 形）を 炎の 色で 光らせる（マスク ＋ 色 ＝ ぼかしの filter なし）・
+    //   白い 光が ふちを 走る（2回）。絵の ふちは 内がわを 少し ぼかした（cutin_art.py の soften）→ 下の 帯の 炎が ふちから すけて つながる。控えめ でも ふちは 光る（動かない）
+    var edge = null, edgs = null, ebar = null;
+    if (me.edge) {
+      var EC0 = art.f ? mixHex(art.f[0], art.f[1], 0.35) : mixHex(art.c1, art.c2, 0.5), EC = mixHex(EC0, '#ffffff', 0.3), EW = mixHex(EC0, '#ffffff', 0.62);      // 炎の 色を 白く 光らせた 色
+      edge = el('cegl', box); edge.style.webkitMaskImage = edge.style.maskImage = 'url(' + eurl(me.id) + ')';
+      edge.style.background = art.rb ? 'linear-gradient(90deg,' + art.rb.map(function (c) { return mixHex(c, '#ffffff', 0.45); }).join(',') + ')'
+        : 'linear-gradient(90deg,' + EC + ',' + EW + ',' + EC + ',' + EW + ',' + EC + ')';
+      if (!calm) {
+        edgs = el('cegs', box); edgs.style.webkitMaskImage = edgs.style.maskImage = 'url(' + eurl(me.id) + ')';
+        ebar = el('i', edgs); ebar.style.width = (IW * 0.3).toFixed(1) + 'px';
+        ebar.style.background = 'linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 100%)';
+      }
     }
     var sheen = null, bar = null, eyes = [], stars = [], glow = null;
     if (!calm) {
@@ -542,6 +563,7 @@
     if (calm) {
       add(slit, [{ opacity: 0 }, { opacity: 1 }], { delay: 30, duration: 160, easing: 'ease-out' });      // 第4.306版：clip-path は もう ない（帯の 窓は ずらさない）
       add(slit, [{ opacity: 1 }, { opacity: 0 }], { delay: T.exit, duration: T.close, easing: 'ease-in', fill: 'forwards' });
+      if (edge) add(edge, [{ opacity: 0 }, { opacity: 0.8 }], { delay: 30, duration: 160, easing: 'ease-out' });      // 第4.310版：控えめ でも ふちは 光る（動かない）
     } else {
       // まっすぐな 光の 線 → 開く（光の 頭）→ ぱっと 明るく（1回）
       add(lw, [{ transform: 'translateX(' + (-L) + 'px)' }, { transform: 'translateX(0px)' }], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });      // 第4.306版：窓を 右へ
@@ -588,6 +610,17 @@
           { delay: t1 + 40, duration: 560, easing: 'ease-out' });
         add(glow.tw, [{ opacity: 0, transform: glow.tb + ' rotate(0deg) scale(0)' }, { opacity: 0.85, transform: glow.tb + ' rotate(-15deg) scale(.95)', offset: 0.35 }, { opacity: 0, transform: glow.tb + ' rotate(-35deg) scale(.3)' }],
           { delay: 900, duration: 460, easing: 'ease-out', fill: 'none' });
+      }
+      // 第4.310版：絵の ふちの 光：開き きった とき 強く → 1秒に 約1回 息を する・白い 光が ふちを 2回 走る
+      if (edge) {
+        var e0 = t1 - 15, eD = T.exit + T.close - e0, ek = [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 140 / eD }], eq = 140 + 450, eu = false;
+        while (eq < eD - 60) { ek.push({ opacity: eu ? 1 : 0.72, offset: eq / eD }); eu = !eu; eq += 450; }
+        ek.push({ opacity: eu ? 1 : 0.72, offset: 1 });
+        add(edge, ek, { delay: e0, duration: eD, easing: 'ease-in-out' });
+        add(edgs, [{ opacity: 0 }, { opacity: 1 }], { delay: e0, duration: 100 });
+        var etx = function (x) { return { transform: 'translateX(' + (x * IW).toFixed(1) + 'px)' }; };
+        add(ebar, [etx(-0.32), etx(1.02)], { delay: t1 + 120, duration: 620, easing: 'cubic-bezier(.45,.05,.55,.95)' });
+        add(ebar, [etx(-0.32), etx(1.02)], { delay: 860, duration: 480, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'none' });
       }
       // 絵の 上を 光が 1回 すべる（左上 → 右下）
       add(bar, [{ transform: 'translateX(' + (-IW * 0.36).toFixed(1) + 'px)' }, { transform: 'translateX(' + (IW * 1.02).toFixed(1) + 'px)' }], { delay: 420, duration: 520, easing: 'cubic-bezier(.45,.05,.55,.95)' });
