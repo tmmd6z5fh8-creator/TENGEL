@@ -73,8 +73,20 @@ if len(have) == 24:
     from PIL import Image as _Im
     for _k in cutin_art.IDS:
         _e = _Im.open(os.path.join(cutin_art.ROOT, cutin_art.edge_name(_k))); _a = _np.array(_e.convert('RGBA'))[..., 3]
-        _edge_ok = _edge_ok and _e.size == (640, 346) and _a.max() >= 240 and (_a == 0).mean() > 0.3 and os.path.getsize(os.path.join(cutin_art.ROOT, cutin_art.edge_name(_k))) < 70000
-check(_ok_soft and _ok_edge and _edge_ok and _ok_col, f'第4.312版：ふちの 線も 炎の 色（神様馬：線 {_line}・そば {_near}）・外へ 55px でも 光る（{_wide}）／第4.311版：炎の 色（中 {_mid}・外 {_far}・5体は 左右で 色が かわる）／第4.310版：絵の ふちは 内がわ だけ 少し ぼかす（ふち {_so[40, 20, 3]}・中 {_so[40, 40, 3]}・外 {_so[40, 10, 3]}・うすい 線 {_so[70, 40, 3]}）・ふちの 光（ふち {_ed[40, 20, 3]}・内 13px {_ed[40, 33, 3]}・外 12px {_ed[40, 8, 3]}）・8まい 640×346・70KB まで')
+        _edge_ok = (_edge_ok and _e.size == ((1280 + 2 * cutin_art.PAD) // 2, (692 + 2 * cutin_art.PAD) // 2) and _a.max() >= 240 and (_a == 0).mean() > 0.3 and os.path.getsize(os.path.join(cutin_art.ROOT, cutin_art.edge_name(_k))) < 90000
+                    and max(int(_a[0].max()), int(_a[-1].max()), int(_a[:, 0].max()), int(_a[:, -1].max())) == 0)      # 第4.313版：上下左右に PAD・いちばん 外は 0
+# 第4.313版（まさちゃん 10:41「光のエフェクトの上下切れ目が見えてるからなくして！」）：ふちの 光は 絵の 四角の 外まで（上下左右に PAD）→ 四角の ふちで 切れない・いちばん 外で 0。
+#   絵の はしで 切れて いる 帯（左右の はし）には 光の 線を 作らない（外へ つづく と みる）
+_PD = cutin_art.PAD
+_sq3 = _np.zeros((120, 200, 4), _np.uint8); _sq3[..., :3] = 200; _sq3[10:60, 40:160, 3] = 255
+_ep = cutin_art.edge_layer(_sq3, None, _PD)
+_sq4 = _np.zeros((120, 200, 4), _np.uint8); _sq4[..., :3] = 200; _sq4[40:80, :, 3] = 255
+_eb = cutin_art.edge_layer(_sq4, None, _PD)
+_ok_pad = (_ep.shape == (120 + 2 * _PD, 200 + 2 * _PD, 4) and max(int(_ep[0, :, 3].max()), int(_ep[-1, :, 3].max()), int(_ep[:, 0, 3].max()), int(_ep[:, -1, 3].max())) == 0
+           and abs(int(_ep[_PD, _PD + 100, 3]) - int(_ep[_PD - 1, _PD + 100, 3])) <= 12 and int(_ep[_PD, _PD + 100, 3]) > 150 and int(_ep[_PD - 40, _PD + 100, 3]) > 40 and _PD == round(1280 * 0.1)
+           and int(_eb[_PD + 60, _PD, 3]) < 40 and int(_eb[_PD + 60, _PD + 100, 3]) < 40)
+check(_ok_pad, f'第4.313版：ふちの 光は 絵の 四角の 外まで（PAD {_PD}px＝はばの 0.1・四角の ふちで {_ep[_PD, _PD + 100, 3]} → 1px 外 {_ep[_PD - 1, _PD + 100, 3]}・40px 外 {_ep[_PD - 40, _PD + 100, 3]}・いちばん 外 0）・切れた 帯の はしに 光の 線なし（{_eb[_PD + 60, _PD, 3]}）')
+check(_ok_soft and _ok_edge and _edge_ok and _ok_col, f'第4.313版：8まい {(1280 + 2 * _PD) // 2}×{(692 + 2 * _PD) // 2}・まわり 0・90KB まで／第4.312版：ふちの 線も 炎の 色（神様馬：線 {_line}・そば {_near}）・外へ 55px でも 光る（{_wide}）／第4.311版：炎の 色（中 {_mid}・外 {_far}・5体は 左右で 色が かわる）／第4.310版：絵の ふちは 内がわ だけ 少し ぼかす（ふち {_so[40, 20, 3]}・中 {_so[40, 40, 3]}・外 {_so[40, 10, 3]}・うすい 線 {_so[70, 40, 3]}）・ふちの 光（ふち {_ed[40, 20, 3]}・内 13px {_ed[40, 33, 3]}・外 12px {_ed[40, 8, 3]}）')
 # 第4.305版（まさちゃん 23:24「雷以外にも耳とか一緒に動いてるから直して！ 赤の演出が1番いい！ 他も合わせて！」→「炎の燃え方を赤と同じに」）
 import re as _re
 _excl_ok = all(k in cutin_art.EXCL for k in ('pink', 'rose', 'phantom', 'clock', 'god', 'five', 'duo'))
@@ -352,14 +364,20 @@ try:
         check(ft['bgH'] < ft['TB'] * 0.9, f'第4.303版：背景の 帯は 絵の 内がわ だけ（太さ {ft["bgH"]:.0f} ＜ 帯 {ft["TB"]:.0f} の 0.9倍）→ 絵と 炎の 間に 暗い 線が 出ない')
         bz = pg.evaluate("""() => { const c = document.querySelector('.cin'), b = c.querySelector('.cart'), z = b.querySelector(':scope > .cbz'), D = TengelCutin.T.end;
           if (!z) return null;
-          const ims = [...z.querySelectorAll('img')], jit = z.getAnimations()[0].effect.getKeyframes(), g = z.querySelector('.cbzg'), pk = g.getAnimations()[0].effect.getKeyframes();
+          const lay = [...z.children], jit = z.getAnimations()[0].effect.getKeyframes(), g = z.querySelector('.cbzg'), pk = g.getAnimations()[0].effect.getKeyframes();
           const ups = []; for (let i = 1; i < pk.length - 1; i++) if (+pk[i].opacity > +pk[i - 1].opacity && +pk[i].opacity >= 0.99) ups.push(pk[i].offset * D);
           const kids = [...b.children].map(e => e.className || e.tagName.toLowerCase());
-          return { n: ims.length, src: ims.map(i => i.getAttribute('src')), cls: ims.map(i => i.className), jit: jit.length, ups, sharpF: ims[1].style.filter, glowF: ims[0].style.filter, kids,
+          const ii = lay.map(x => x.querySelector('i'));
+          return { n: lay.length, imgs: z.querySelectorAll('img').length, cls: lay.map(x => x.className), mask: ii.map(i => i ? (i.style.webkitMaskImage || i.style.maskImage) : ''), bgs: ii.map(i => i ? getComputedStyle(i).backgroundColor : ''),
+            filt: lay.map(x => x.style.filter), blend: lay.map(x => getComputedStyle(x).mixBlendMode), jit: jit.length, ups, kids,
             boxW: parseFloat(b.style.width), IW: Math.min(innerWidth * 1.16, innerHeight * 1.43) }; }""")
-        check(bz and bz['n'] == 2 and bz['src'] == ['cin_clock_bolt.webp', 'cin_clock_bolt.webp'] and bz['cls'] == ['cbzg', 'cbzs'] and 'drop-shadow' in bz['sharpF'] and bz['glowF'].startswith('blur(')
+        _rgb = lambda c_: [int(v_) for v_ in _re.findall(r'\d+', c_)[:3]]
+        _bc2 = [_rgb(c_) for c_ in (bz['bgs'] if bz else [])]
+        check(bz and bz['n'] == 3 and bz['imgs'] == 0 and bz['cls'] == ['cbzg', 'cbzt', 'cbzs'] and all('cin_clock_bolt.webp' in m_ for m_ in bz['mask'])
+              and bz['filt'][0].startswith('blur(') and bz['filt'][1].startswith('blur(') and bz['filt'][2] == '' and bz['blend'][1] == 'screen'
+              and _bc2[0] == [46, 255, 254] and all(min(c_) < 235 for c_ in _bc2) and _bc2[2][0] > _bc2[0][0]
               and [k_ for k_ in bz['kids'] if k_ != 'cegt'].index('cbz') == bz['kids'].index('img') + 2 and bz['kids'][bz['kids'].index('img') + 1] == 'cflh',
-              f'第4.304版：絵の 中の 雷（cin_clock_bolt.webp）を 絵の すぐ 上に 重ねる（あいだは ふちの 線の 炎の 色〈第4.312版〉だけ）・するどい 線（光 3重）＋ ぼかした 光（{bz and bz["kids"]}）')
+              f'第4.304版：絵の 中の 雷（cin_clock_bolt.webp）を 絵の すぐ 上に 重ねる／第4.313版：雷の 光は 炎の 色（白く しない：雷の 絵は 形 だけ）＝ 広い 光〈ぼかす〉{_bc2[:1]}・せまい 光〈screen〉・しん〈炎の うすい 色〉{_bc2[2:]}（{bz and bz["kids"]}）')
         ups = bz['ups'] if bz else []
         worst_up = max([sum(1 for x in ups if a_ <= x < a_ + 1000) for a_ in ups] or [0])
         check(bz and bz['jit'] > 30 and worst_up <= 3, f'第4.304版：ビリビリ（ずれる 回数 {bz and bz["jit"]}）・光が 強く なるのは 1秒に {worst_up}回 まで（説明書の「1秒に3回まで」）')
@@ -433,15 +451,31 @@ try:
           for (let i = 1; i < k.length - 1; i++) if (k[i].opacity > k[i - 1].opacity && k[i].opacity >= k[i + 1].opacity) ups.push(k[i].offset * D);
           const runs = r && r.firstElementChild ? r.firstElementChild.getAnimations().length : 0;
           const t = b.querySelector('img.cegt'), tk = t ? t.getAnimations().map(a => a.effect.getKeyframes().map(k => Object.keys(k).filter(y => !['offset', 'computedOffset', 'easing', 'composite'].includes(y)).join(',')).join('|')) : [];
-          const bar = r && r.firstElementChild, cw = b.getBoundingClientRect().width;
+          const bar = r && r.firstElementChild, cw = b.getBoundingClientRect().width, BW = parseFloat(b.style.width), BH2 = parseFloat(b.style.height);
+          const rot = document.querySelector('.cin .crot'), rr = rot.getBoundingClientRect(), HS = parseFloat(rot.style.height), A = TengelCutin.ART.red.a * Math.PI / 180, ccx = (rr.left + rr.right) / 2, ccy = (rr.top + rr.bottom) / 2;
+          const er = e.getBoundingClientRect(); let YM = 0;
+          [er.left, er.right].forEach(x => [er.top, er.bottom].forEach(y => { YM = Math.max(YM, Math.abs(-(x - ccx) * Math.sin(A) + (y - ccy) * Math.cos(A))); }));
+          const sh = document.querySelector('.cin .csheen'), sb = sh && sh.firstElementChild;
           return { kids, edge: !!e, run: !!r, mask: e ? e.getAttribute('src') : '', rmask: r ? (r.style.webkitMaskImage || r.style.maskImage) : '', bg: e ? e.style.background : '', props: [...props].sort(), ups, runs, blend: e ? getComputedStyle(e).mixBlendMode : '',
             tint: !!t, tsrc: t ? t.getAttribute('src') : '', tmask: t ? (t.style.webkitMaskImage || t.style.maskImage) : '', tblend: t ? getComputedStyle(t).mixBlendMode : '', tk, tmax: t ? Math.max(0, ...t.getAnimations().map(a => Math.max(...a.effect.getKeyframes().map(k => +k.opacity || 0)))) : 0,
-            barw: bar ? bar.getBoundingClientRect().width / (cw || 1) : 0, barbg: bar ? bar.style.background : '' }; }""")
+            barw: bar ? bar.getBoundingClientRect().width / (cw || 1) : 0, barbg: bar ? bar.style.background : '',
+            ep: [e.style.left, e.style.top, e.style.width, e.style.height].map(parseFloat), rp: r ? [r.style.left, r.style.top, r.style.width, r.style.height].map(parseFloat) : [], tp: t ? [t.style.left, t.style.width] .map(parseFloat) : [],
+            tms: t ? (t.style.webkitMaskSize || t.style.maskSize) : '', tmp: t ? (t.style.webkitMaskPosition || t.style.maskPosition) : '', BW, BH2, HS, YM, TB4: TengelCutin.ART.red.t * BH2 * 4.1,
+            shb: sh ? getComputedStyle(sh).mixBlendMode : '', shw: sb ? parseFloat(sb.style.width) / BW : 0, shbg: sb ? sb.style.background : '' }; }""")
         ups2 = er_['ups']; worst_e = max([sum(1 for x in ups2 if a_ <= x < a_ + 1000) for a_ in ups2] or [0])
         check(er_['edge'] and er_['run'] and er_['mask'] == 'cin_red_edge.webp' and 'cin_red_edge.webp' in er_['rmask'] and er_['kids'].index('cegl') > er_['kids'].index('cbz') and er_['blend'] == 'screen' and er_['runs'] == 2
               and set(er_['props']) <= {'opacity', 'transform'} and worst_e <= 3 and len(ups2) >= 2 and er_['bg'] == '',
               f'第4.310版・第4.311版：絵の ふちが 炎の 色で 光る（炎の 色の 絵 {er_["mask"]} を そのまま・雷の 上・screen）・白い 光が ふちを 2回 走る・強く なるのは 1秒に {worst_e}回 まで・動くのは {er_["props"]}')
         check(ec_['edge'] and not ec_['run'] and 'cin_god_edge.webp' in ec_['mask'] and ec_['tint'] and 'cin_god.webp' in ec_['tmask'], f'第4.310版：控えめ でも ふちは 光る（走る 光は なし）・第4.312版：ふちの 線も 炎の 色 {ec_}')
+        _EP = er_['BW'] * 0.1; _near2 = lambda a_, b_: abs(a_ - b_) < 0.6; _close = lambda p_, q_: len(p_) == len(q_) and all(abs(x_ - y_) <= 0.06 for x_, y_ in zip(p_, q_))
+        _pos_ok = (len(er_['ep']) == 4 and _near2(er_['ep'][0], -_EP) and _near2(er_['ep'][1], -_EP) and _near2(er_['ep'][2], er_['BW'] + 2 * _EP) and _near2(er_['ep'][3], er_['BH2'] + 2 * _EP)
+                   and er_['rp'] == er_['ep'] and er_['tp'] == er_['ep'][:1] + er_['ep'][2:3]
+                   and _close([float(v_) for v_ in _re.findall(r'[-\d.]+', er_['tms'])], [er_['BW'], er_['BH2']]) and _close([float(v_) for v_ in _re.findall(r'[-\d.]+', er_['tmp'])], [_EP, _EP])
+                   and er_['YM'] <= er_['HS'] / 2 + 0.5 and er_['HS'] >= er_['TB4'] - 1)
+        check(_pos_ok, f'第4.313版：ふちの 光（img.cegl・走る 光・ふちの 線の 色）は 絵の 四角より 上下左右に {_EP:.1f}px 大きく 置く（{er_["ep"]}）・線の 色の マスクは もとの 四角（{er_["tms"]} @ {er_["tmp"]}）・窓で 切れない（角 {er_["YM"]:.1f} ≦ 窓の 半分 {er_["HS"] / 2:.1f}）')
+        _sc = _re.findall(r'rgba?\(([^)]*)\)', er_['shbg'])
+        check(er_['shb'] == 'screen' and 0.44 <= er_['shw'] <= 0.48 and len(_sc) >= 9 and any(c_.replace(' ', '').startswith('255,255,255') for c_ in _sc) and any(not c_.replace(' ', '').startswith('255,255,255') for c_ in _sc),
+              f'第4.313版：絵の 上を すべる 光（縦）は 光の 感じに（screen・はば {er_["shw"]:.2f}〈前は 0.34〉・炎の 色の 光の かさ ＋ 白い しん {len(_sc)}色）')
         _bc = _re.findall(r'rgba?\(([^)]*)\)', er_['barbg'])
         check(er_['tint'] and er_['tsrc'] == 'cin_red_edge.webp' and 'cin_red.webp' in er_['tmask'] and er_['tblend'] == 'normal' and er_['kids'].index('cegt') < er_['kids'].index('cbz') and er_['tk'] == ['opacity|opacity'] and 0.85 <= er_['tmax'] <= 0.95
               and 0.4 <= er_['barw'] <= 0.48 and len(_bc) >= 8 and any(c_.replace(' ', '').startswith('255,255,255') for c_ in _bc) and any(not c_.replace(' ', '').startswith('255,255,255') for c_ in _bc),

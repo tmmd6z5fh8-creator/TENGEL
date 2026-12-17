@@ -56,6 +56,8 @@ def want():
 FEATHER = 5.0                 # 第4.310版：絵の ふちを 内がわ 5px（はば 1280 の 絵で）だけ ぼかす ＝ 画面で 約 1.7pt（「少しだけ」）
 EDGE_IN, EDGE_OUT = 6.0, 26.0  # ふちの 光：内へ 6px・外へ 26px で 1/e（はば 1280 の 絵で）。第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！」）：外 18 → 32
 EDGE_FAR, FAR_K = 90.0, 0.55   # 第4.312版（まさちゃん 10:20「ぼやかしてるあたりで出してる光もっと外側に広くして！」）：さらに 外へ 広い うすい 光（90px で 1/e・強さ 0.55）を 重ねる
+PAD, PAD_FADE = 128, 80        # 第4.313版（まさちゃん 10:41「光のエフェクトの上下切れ目が見えてるからなくして！」）：ふちの 光の 絵を 上下左右に 128px（絵の はばの 0.1：cutin.js の EPAD）
+                               #   大きく して、絵の 外へも 光を 出す（前は 絵の 四角で 切れて いた）。いちばん 外の 80px で 0 まで うすく する
 
 
 def flame_cols(i):
@@ -82,17 +84,26 @@ def soften(rgba):
     return out
 
 
-def edge_layer(rgba, cols=None):
+def edge_layer(rgba, cols=None, pad=0):
     """ふちの 光（RGBA）：ふちで 1 → 内へ すぐ 消える・外へ やわらかく 広がる。
-    色（第4.311版）＝ 炎と 同じ：ふちの すぐ そば ＝ しん（うすい 色）→ 中の 色 → 外へ 行くと もとの 色（cols＝flame_cols。ない ときは 白）"""
+    色（第4.311版）＝ 炎と 同じ：ふちの すぐ そば ＝ しん（うすい 色）→ 中の 色 → 外へ 行くと もとの 色（cols＝flame_cols。ない ときは 白）
+    pad（第4.313版）：上下左右に pad px 大きい 絵を 作る（絵の 外へも 光が 出る・いちばん 外の PAD_FADE px で 0 まで うすく）。
+      絵の はしで 切れて いる 所（帯の 左右の はし など）は その まま 外へ つづく と みる（切れ目に 光の 線を 作らない）"""
     import cv2
     import numpy as np
-    h, w = rgba.shape[:2]
+    h0, w0 = rgba.shape[:2]
     m = (rgba[..., 3] >= 128).astype(np.uint8)
+    if pad:
+        m = cv2.copyMakeBorder(m, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
+    h, w = m.shape
     d_in = cv2.distanceTransform(m, cv2.DIST_L2, 5)
     d_out = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5)
     go = np.maximum(np.exp(-np.maximum(d_out - 1, 0) / EDGE_OUT), FAR_K * np.exp(-np.maximum(d_out - 1, 0) / EDGE_FAR))      # 第4.312版：外へ 広い うすい 光も
     g = np.where(m > 0, np.exp(-np.maximum(d_in - 1, 0) / EDGE_IN), go)      # ふちの 両がわ 1px は いちばん 明るい
+    if pad:      # 第4.313版：大きく した 絵の いちばん 外で 0 に（切れ目を 作らない）
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        db = np.minimum(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx))
+        fd = np.clip(db / PAD_FADE, 0, 1); g = g * fd * fd * (3 - 2 * fd)
     a = np.clip(g * 255.0, 0, 255).astype(np.uint8)
     a[a < 3] = 0
     if not cols:
@@ -100,7 +111,7 @@ def edge_layer(rgba, cols=None):
     hx = lambda c: np.array([int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)], np.float32) / 255.0
     base_l, f = cols
     if len(base_l) > 1:      # 何色かの 絵：左から 右へ 色が かわる（シェーダの palL と 同じ：となりの 色へ なめらかに）
-        P = np.stack([hx(c) for c in base_l]); xs = np.arange(w, dtype=np.float32) / max(1, w - 1) * (len(base_l) - 1)
+        P = np.stack([hx(c) for c in base_l]); xs = np.clip((np.arange(w, dtype=np.float32) - pad) / max(1, w0 - 1), 0, 1) * (len(base_l) - 1)
         i0 = np.floor(xs).astype(int); i1 = np.minimum(i0 + 1, len(base_l) - 1); fr = xs - i0; fr = np.clip((fr - 0.2) / 0.6, 0, 1); fr = fr * fr * (3 - 2 * fr)
         base = (P[i0] * (1 - fr[:, None]) + P[i1] * fr[:, None])[None, :, :].repeat(h, 0)
     else:
@@ -199,7 +210,7 @@ def build(force=False):
         a0 = np.array(im)
         Image.fromarray(soften(a0), 'RGBA').save(d, 'WEBP', quality=Q, alpha_quality=AQ, method=6)      # 第4.310版：ふちを 少し ぼかす
         made.append((name(i), os.path.getsize(d)))
-        eg = Image.fromarray(edge_layer(a0, flame_cols(i)), 'RGBA'); eg = eg.resize((W // 2, (h + 1) // 2), Image.LANCZOS)      # やわらかい 光 なので 半分の 大きさで（画面では 引きのばす）・第4.311版：炎の 色
+        eg = Image.fromarray(edge_layer(a0, flame_cols(i), PAD), 'RGBA'); eg = eg.resize(((W + 2 * PAD) // 2, (h + 2 * PAD + 1) // 2), Image.LANCZOS)      # やわらかい 光 なので 半分の 大きさで（画面では 引きのばす）・第4.311版：炎の 色・第4.313版：上下左右に PAD
         eg.save(de, 'WEBP', quality=60, alpha_quality=80, method=6)      # 第4.310版：ふちの 光の 形
         made.append((edge_name(i), os.path.getsize(de)))
         geo = geo or geometry()

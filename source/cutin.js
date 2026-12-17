@@ -149,6 +149,7 @@
   var url = function (id) { return 'cin_' + id + '.webp'; };
   var burl = function (id) { return 'cin_' + id + '_bolt.webp'; };      // 第4.304版：絵の 中の 雷だけの 絵
   var eurl = function (id) { return 'cin_' + id + '_edge.webp'; };      // 第4.310版：絵の ふちの 光の 形（白・透明度：kisekae/cutin_art.py）
+  var EPAD = 0.1;      // 第4.313版：ふちの 光の 絵は 上下左右に 絵の はばの 0.1 ずつ 大きい（cutin_art.py の PAD＝128px／はば 1280）
   var CSS = '.cin{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;overflow:hidden;pointer-events:auto;-webkit-user-select:none;user-select:none;touch-action:none;contain:strict}'
     + '.cin .cdim{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
     + '.cin .cflash{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}'
@@ -161,8 +162,10 @@
     + '.cin .chalo{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.9;pointer-events:none}'
     + '.cin .chalo i{position:absolute;left:0;top:0;width:100%;height:100%;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .cbz{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}'
-    + '.cin .cbz .cbzg{mix-blend-mode:screen}'
-    + '.cin .csheen{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .cbz>div{position:absolute;left:0;top:0;width:100%;height:100%}'
+    + '.cin .cbz i{position:absolute;left:0;top:0;width:100%;height:100%;display:block;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
+    + '.cin .cbz .cbzt{mix-blend-mode:screen}'
+    + '.cin .csheen{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;mix-blend-mode:screen;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}'
     + '.cin .csheen i{position:absolute;left:0;top:0;height:100%;display:block}'
     + '.cin .ceye{position:absolute;left:0;top:0;border-radius:50%;opacity:0;mix-blend-mode:screen}'
     + '.cin .cstar{position:absolute;left:0;top:0;opacity:0;mix-blend-mode:screen}'
@@ -232,6 +235,25 @@
   function hx(hex) { var h = String(hex).replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
   function mixHex(a, b, k) { var p = hx(a), q = hx(b); return '#' + p.map(function (v, i) { var x = Math.round(v + (q[i] - v) * k); return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
   function rgb01(hex) { return hx(hex).map(function (v) { return v / 255; }); }
+  // 第4.313版：炎の 色（シェーダ・cutin_art.py の flame_cols と 同じ）：中＝f[0]（ない ときは もとの 色を あざやかに）・しん＝f[1]（ない ときは その うすい 色）
+  function toHex(c) { return '#' + c.map(function (v) { var x = Math.max(0, Math.min(255, Math.round(v * 255))); return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
+  function fcols(art) {
+    if (art.f) return { mid: [art.f[0]], hot: [art.f[1]] };
+    var mid = [], hot = [];
+    (art.rb || [art.fc || art.c1]).forEach(function (c) {
+      var v = rgb01(c), mx = Math.max(v[0], v[1], v[2], 1e-3); v = v.map(function (x) { return x / mx; });
+      var gy = (v[0] + v[1] + v[2]) / 3; v = v.map(function (x) { return Math.max(0, Math.min(1, gy + (x - gy) * 1.2)); });
+      mid.push(toHex(v)); hot.push(toHex(v.map(function (x) { return x * 0.3 + 0.7; })));
+    });
+    return { mid: mid, hot: hot };
+  }
+  //   何色かの 絵は 左から 右へ（ふちの 光の 絵と 同じ：色の まわりは その 色の まま・あいだで かわる）
+  function grad(cols) {
+    if (cols.length < 2) return cols[0];
+    var n = cols.length - 1, st = [];
+    cols.forEach(function (c, k) { st.push(c + ' ' + (Math.max(0, (k - 0.2) / n) * 100).toFixed(1) + '%', c + ' ' + (Math.min(1, (k + 0.2) / n) * 100).toFixed(1) + '%'); });
+    return 'linear-gradient(90deg,' + st.join(',') + ')';
+  }
 
   // 雷（第4.299版〜第4.300版：帯の 上と 下の ふちの 雷）は 第4.301版で なくした（まさちゃん 19:12「雷消して！」）
 
@@ -388,7 +410,10 @@
     var vv = window.visualViewport, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
     var IW = Math.min(vw * 1.16, vh * 1.43), IH = IW * AR, ar = art.a * Math.PI / 180;      // 第4.304版：一回り 大きく（1.02 → 1.16）
     // 絵の 帯の 太さ・背景の 帯の 太さ（絵の うしろ だけ：まわりは 帯の 炎）・高さ（帯の 炎まで 入る・帯の まん中が まん中）・帯に そった 長さ（はしが 画面の 外に 出る）
-    var TB = art.t * IH, BH = TB * 0.86, HS = Math.ceil(Math.max(IH, TB * 4.1)), MID = HS / 2, L = Math.ceil((Math.max(IW, vw) + HS * Math.abs(Math.sin(ar))) / Math.cos(ar) * 1.1);
+    //   第4.313版：ふちの 光（上下左右に EP ずつ 大きい）が 窓（csa・csb）で 切れない 高さ（YM：大きく した 四角の 角の 帯から の 遠さ）
+    var EP = IW * EPAD, YM = 0;
+    [-art.cx * IW - EP, (1 - art.cx) * IW + EP].forEach(function (x) { [-art.cy * IH - EP, (1 - art.cy) * IH + EP].forEach(function (y) { YM = Math.max(YM, Math.abs(-x * Math.sin(ar) + y * Math.cos(ar))); }); });
+    var TB = art.t * IH, BH = TB * 0.86, HS = Math.ceil(Math.max(IH, TB * 4.1, YM * 2 + 6)), MID = HS / 2, L = Math.ceil((Math.max(IW, vw) + HS * Math.abs(Math.sin(ar))) / Math.cos(ar) * 1.1);
     var root = el('cin'); root.setAttribute('aria-hidden', 'true');
     root.style.left = (vv ? vv.offsetLeft : 0) + 'px'; root.style.top = (vv ? vv.offsetTop : 0) + 'px'; root.style.width = vw + 'px'; root.style.height = vh + 'px';
     // まわりの 暗さ（絵の 色を すこし まぜる）
@@ -451,15 +476,21 @@
     //   cin_<名前>_bolt.webp（絵の 雷の しんを 少し 太らせた 白っぽい 線：kisekae/cutin_art.py）を 絵の 上に 同じ 位置で 重ねる
     //   ・するどい 線（絵の 色の 光 3重：drop-shadow）＋ ぼかして 明るく した 光（screen）→ めちゃくちゃ 光る
     //   ・ビリビリ：線ごと 小さく ふるえる（0.06秒ごと・1.6px まで）・光は 0.52秒に 1回 強く なる（説明書の「1秒に3回まで」）
+    //   第4.313版（まさちゃん 10:41「この白の線見たいのを炎の色に合わせてほしいってこと！」）：雷の 光（白く ぼかした 線）→ 炎の 色。
+    //   雷の 絵（白っぽい 線）は 形（マスク）として だけ 使う：広い 光（炎の 中の 色・ぼかす）＋ せまい 光（中の 色 ＋ 少し しん）＋ しん（炎の うすい 色：白 では ない）。
+    //   何色かの 絵は 左から 右へ 色が かわる（5体の 馬・幻の馬と 神様馬）
     var bz = null, bzg = null;
     if (!calm && me.bolt) {
       bz = el('cbz', box);
-      bzg = me.bolt.cloneNode(); bzg.className = 'cbzg'; bz.appendChild(bzg);
-      var bzs = me.bolt; bzs.className = 'cbzs'; bz.appendChild(bzs);
-      var gpx = Math.max(3, TB * 0.045);
-      bzg.style.filter = bzg.style.webkitFilter = 'blur(' + gpx.toFixed(1) + 'px) saturate(2.2) brightness(1.8)';
-      var gc = art.rb ? '#ffffff' : art.c1;
-      bzs.style.filter = bzs.style.webkitFilter = 'drop-shadow(0 0 ' + (gpx * 0.5).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 1.4).toFixed(1) + 'px ' + gc + ') drop-shadow(0 0 ' + (gpx * 3).toFixed(1) + 'px ' + rgba(art.c1, 0.85) + ')';
+      var FCL = fcols(art), gpx = Math.max(3, TB * 0.045), bm = 'url(' + burl(id) + ')';
+      var blay = function (cls, cols, blur) {
+        var o = el(cls, bz), i = el('i', o); i.style.background = grad(cols); i.style.webkitMaskImage = i.style.maskImage = bm;
+        if (blur) o.style.filter = o.style.webkitFilter = 'blur(' + blur.toFixed(1) + 'px)';
+        return o;
+      };
+      bzg = blay('cbzg', FCL.mid, gpx * 1.6);
+      blay('cbzt', FCL.mid.map(function (c, n) { return mixHex(c, FCL.hot[n], 0.3); }), gpx * 0.5);
+      blay('cbzs', FCL.mid.map(function (c, n) { return mixHex(FCL.hot[n], c, 0.35); }), 0);
     }
     // 第4.310版（まさちゃん 09:36「縁を光らせて、絵の切れ目を事前に炎と調和できないかな？ 少しだけ縁をぼかしてもいいよ！ 任せる！」）：
     //   絵の ふち（cin_<名前>_edge.webp：ふちで 1・内へ すぐ 消える・外へ やわらかく 広がる 形）を 炎の 色で 光らせる（マスク ＋ 色 ＝ ぼかしの filter なし）・
@@ -469,12 +500,16 @@
       //   第4.311版（まさちゃん 10:04「光は、もう少し外側に広がる感じ！ あと、光の色は炎の色に合わせて！」）：ふちの 光の 絵が 炎の 色を 持つ（ふちの そば ＝ しん → 中 → 外 ＝ もとの 色：
       //   kisekae/cutin_art.py の edge_layer）→ その まま 重ねる（img）。外へ もっと 広く（外へ 32px で 1/e）
       edge = me.edge; edge.className = 'cegl'; box.appendChild(edge);
+      //   第4.313版（まさちゃん 10:41「光のエフェクトの上下切れ目が見えてるからなくして！」）：ふちの 光の 絵は 上下左右に EP ずつ 大きい → 絵の 四角の 外まで 置く（四角で 切れない）
+      var epos = function (e) { e.style.left = e.style.top = (-EP).toFixed(1) + 'px'; e.style.width = (IW + EP * 2).toFixed(1) + 'px'; e.style.height = (IH + EP * 2).toFixed(1) + 'px'; };
+      epos(edge);
       //   第4.312版（まさちゃん 10:20「ぼやかしてる線も炎の色と同じにして！」）：絵の ぼかした ふちの 線を 炎の 色で ぬる（同じ 絵・ふつうに 重ねる・マスク＝絵 ＝ 絵の 中 だけ）。
       //   雷（.cbz）の 下に 入れる（雷は 白く 光った まま）
       etn = me.edge.cloneNode(); etn.className = 'cegt'; etn.style.webkitMaskImage = etn.style.maskImage = 'url(' + url(me.id) + ')';
+      etn.style.webkitMaskSize = etn.style.maskSize = IW.toFixed(1) + 'px ' + IH.toFixed(1) + 'px'; etn.style.webkitMaskPosition = etn.style.maskPosition = EP.toFixed(1) + 'px ' + EP.toFixed(1) + 'px';      // 第4.313版：マスク（絵）は もとの 四角に
       box.insertBefore(etn, bz || edge);
       if (!calm) {
-        edgs = el('cegs', box); edgs.style.webkitMaskImage = edgs.style.maskImage = 'url(' + eurl(me.id) + ')';
+        edgs = el('cegs', box); edgs.style.webkitMaskImage = edgs.style.maskImage = 'url(' + eurl(me.id) + ')'; epos(edgs);
         //   第4.312版（まさちゃん 10:20「光が縦に分かりやすすぎるから、光も縦でいいけど光感を強くして！」）：走る 光を 広く やわらかく（炎の 色の 光の かさ → しんの 色 → 白い しん）
         var SH = art.f ? art.f[1] : '#ffffff', SM = art.f ? art.f[0] : (art.rb ? art.rb[Math.floor(art.rb.length / 2)] : art.c1);
         ebar = el('i', edgs); ebar.style.width = (IW * 0.44).toFixed(1) + 'px';
@@ -485,8 +520,11 @@
     if (!calm) {
       // 絵の 上を すべる 光（絵の 形で 切りぬく）
       sheen = el('csheen', box); sheen.style.webkitMaskImage = sheen.style.maskImage = 'url(' + url(id) + ')';
-      bar = el('i', sheen); bar.style.width = (IW * 0.34) + 'px';
-      bar.style.background = 'linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 28%,' + rgba(art.c2, 0.32) + ' 42%,rgba(255,255,255,.62) 50%,' + rgba(art.c2, 0.32) + ' 58%,rgba(255,255,255,0) 72%,rgba(255,255,255,0) 100%)';
+      //   第4.313版（まさちゃん 10:20「光が縦に分かりやすすぎるから、光も縦でいいけど光感を強くして！」）：白い 板 → 光（はばを 広く・ふちを やわらかく・
+      //   炎の 色の 光の かさ ＋ まん中 だけ 白い しん・screen で 絵を 明るく する）
+      var SC = fcols(art), sk = Math.floor(SC.mid.length / 2);
+      bar = el('i', sheen); bar.style.width = (IW * 0.46) + 'px';
+      bar.style.background = 'linear-gradient(100deg,rgba(255,255,255,0) 0%,' + rgba(SC.mid[sk], 0.1) + ' 22%,' + rgba(SC.hot[sk], 0.26) + ' 38%,rgba(255,255,255,.55) 46%,rgba(255,255,255,.62) 50%,rgba(255,255,255,.55) 54%,' + rgba(SC.hot[sk], 0.26) + ' 62%,' + rgba(SC.mid[sk], 0.1) + ' 78%,rgba(255,255,255,0) 100%)';
       // 目（宝石・時計）の 光と 星の きらめき
       (art.e || []).forEach(function (o, n) {
         var c = o[3] || art.c2, r = IH * 0.05 * o[2], x = o[0] * IW, y = o[1] * IH;
@@ -577,7 +615,7 @@
       add(line, [{ transform: 'translateX(' + L + 'px)' }, { transform: 'translateX(0px)' }], { duration: T.beam, easing: 'cubic-bezier(.3,.6,.4,1)' });      //   線は もとの 位置（窓と 反対へ 同じ だけ）
       add(line, [{ opacity: 1 }, { opacity: 0 }], { delay: t1 - 10, duration: 150, easing: 'ease-out', fill: 'forwards' });
       // 帯：開く（左から：dx＝L → 0）→ 止まる → 細く なる（上下から：y＝y0 → MID）。3つの 窓に 同じ 時間・同じ 進み方で（csa（-dx, +y）・csb（0, -2y）・cslit（+dx, +y））
-      var y0 = Math.max(0, MID - TB * 2.05), EZC = 'cubic-bezier(.55,0,.8,.4)', DS = T.end, of = function (ms) { return Math.max(0, Math.min(1, ms / DS)); };
+      var y0 = Math.max(0, MID - Math.max(TB * 2.05, YM + 3)), EZC = 'cubic-bezier(.55,0,.8,.4)', DS = T.end, of = function (ms) { return Math.max(0, Math.min(1, ms / DS)); };
       var sl = function (fx, fy) {
         var tr = function (x, y) { return { transform: 'translate(' + (fx * x).toFixed(2) + 'px,' + (fy * y).toFixed(2) + 'px)' }; }, k = function (x, y, at, ez) { var o = tr(x, y); o.offset = of(at); if (ez) o.easing = ez; return o; };
         return [k(L, 0, 0), k(L, 0, T.open0, EZ), k(0, 0, T.open0 + T.open), k(0, 0, T.exit + 10), k(0, y0, T.exit + 10, EZC), k(0, MID, T.exit + T.close), k(0, MID, DS)];
@@ -625,13 +663,13 @@
         ek.push({ opacity: eu ? 1 : 0.72, offset: 1 });
         add(edge, ek, { delay: e0, duration: eD, easing: 'ease-in-out' });
         add(edgs, [{ opacity: 0 }, { opacity: 1 }], { delay: e0, duration: 100 });
-        var etx = function (x) { return { transform: 'translateX(' + (x * IW).toFixed(1) + 'px)' }; };
+        var etx = function (x) { return { transform: 'translateX(' + (x * (IW + EP * 2)).toFixed(1) + 'px)' }; };      // 第4.313版：大きく した 光の はばを 走る
         add(ebar, [etx(-0.46), etx(1.02)], { delay: t1 + 120, duration: 620, easing: 'cubic-bezier(.45,.05,.55,.95)' });
         add(ebar, [etx(-0.46), etx(1.02)], { delay: 860, duration: 480, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'none' });
         add(etn, [{ opacity: 0 }, { opacity: 0.9 }], { delay: e0, duration: 140, easing: 'ease-out' });      // 第4.312版：ふちの 線の 炎の 色（息は しない）
       }
       // 絵の 上を 光が 1回 すべる（左上 → 右下）
-      add(bar, [{ transform: 'translateX(' + (-IW * 0.36).toFixed(1) + 'px)' }, { transform: 'translateX(' + (IW * 1.02).toFixed(1) + 'px)' }], { delay: 420, duration: 520, easing: 'cubic-bezier(.45,.05,.55,.95)' });
+      add(bar, [{ transform: 'translateX(' + (-IW * 0.48).toFixed(1) + 'px)' }, { transform: 'translateX(' + (IW * 1.02).toFixed(1) + 'px)' }], { delay: 420, duration: 560, easing: 'cubic-bezier(.45,.05,.55,.95)' });      // 第4.313版：はばが 広く なった ぶん 少し 長く
       sps.forEach(function (o) {
         var dl = t1 + 40 + R() * 650, du = 700 + R() * 500, dx = 14 + R() * 40, dy = -4 - R() * 12;
         add(o.el, [{ opacity: 0, transform: 'translate(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px) scale(.6)' }, { opacity: 0.95, offset: 0.35 },
