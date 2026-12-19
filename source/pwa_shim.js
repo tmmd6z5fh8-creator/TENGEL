@@ -1094,7 +1094,8 @@ if (window.__NATIVE) (function () {
   //   TextReader.swift の minimumTextHeight）・単勝「1.1」が「11」。→ 単勝の 列が ある のに 馬が そろわない 画像は、表の 所（ocr_local.js の tanSpots）を
   //   切り取り 2倍・3倍で 読み直し、その 所の 字を 置きかえる（tanMend）。読めて いた 馬は 同じ 単勝の まま・馬が ふえた とき だけ 使う。
   //   ほかの 画像で 単勝が そろって いる とき（馬の 数が その 表の 行の 数 以上・行の 抜けが ない）・馬番 だけ 読めなかった 行を 読み直した とき（fixGaps：log.gaps）は しない
-  //   log.fix.tan＝{ n：読み直した 所, hit：うまった 数, from：前の 馬の 数, to：あとの 馬の 数 }
+  //   第4.316版（3回目・GitHub の Mac：読み直しで 単勝と 複勝の 列が つながり 複勝の 下の 値を 単勝に した）：読み直す 前の 字で 読めた 単勝と 同じ 行で ちがう 読み直しは 使わない（tanAgree）
+  //   log.fix.tan＝{ n：読み直した 所, hit：うまった 数, from：前の 馬の 数, to：あとの 馬の 数, disagree：前と ちがって 使わなかった 回数 }
   var TAN_TRIES = [{ scale: 2 }, { scale: 3 }];
   function tanFix(all, d, log) {
     var O = window.TengelOCR, imgs = all.imgs || [], cur = d, jobs = [];
@@ -1132,6 +1133,7 @@ if (window.__NATIVE) (function () {
           if (!m) return tryOne();
           var trial = all.slice(); trial[jb.i] = m;
           var d1 = O.parse(trial), h1 = d1.horses || [];
+          if (O.tanAgree && !O.tanAgree(all[jb.i], m)) { T.disagree = (T.disagree || 0) + 1; return tryOne(); }      // 第4.316版（3回目）：読み直す 前と 同じ 行の 単勝が ちがう → 使わない
           if (!better(d1, best ? best.d : cur) || !keepOld(h1)) return tryOne();
           best = { m: m, d: d1 };
           if (!d1._tanGap && h1.length >= jb.sp.rows) return take();

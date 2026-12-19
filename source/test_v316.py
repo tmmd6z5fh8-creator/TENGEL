@@ -26,6 +26,8 @@ check("if (best >= 6 && !d0.s5) want.push(5); if (best >= 11 && !d0.s10) want.pu
 check('function tanSpots(lines)' in ocr and 'function tanMend(lines, spot, got)' in ocr and 'function tanCol(rs, area)' in ocr and 'function triBest(rs, nmax, names)' in ocr
       and 'function nameCells(B, hs, names, pk)' in ocr and 'tanSpots: tanSpots, tanMend: tanMend' in ocr, 'ocr_local.js：読み直しの 所（tanSpots・tanMend・triSpots の 5位・10位）・四角の 下の 名前（nameCells）')
 check('if (D.n == null && D.horses && D.horses.length >= 4 && !D._tanGap) D.n = D.horses.length;' in ocr, 'ocr_local.js：表の 行が 抜けて いる ときは 馬の 数を 頭数に しない')
+check('function tanAgree(oldL, newL)' in ocr and 'tanAgree: tanAgree' in ocr and 'if (O.tanAgree && !O.tanAgree(all[jb.i], m))' in shim and 'tolD = Math.min(0.035, Math.max(0.012, 1.5 * hd))' in ocr
+      and '[hT, hO].forEach(function (head) {' in ocr, '第4.316版（3回目）：単勝の 列の はばは 字の 大きさに 合わせる・見出しは「単勝」→「オッズ」・読み直しの 前と 単勝が ちがう 読み直しは 使わない')
 
 print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
 from playwright.sync_api import sync_playwright
@@ -79,9 +81,10 @@ try:
         FORM = lambda: pg.evaluate("JSON.parse(localStorage.getItem('tengel.form') || '{}')")
         MSG = lambda: pg.evaluate("(document.getElementById('ocrMsg') || {}).innerText || ''")
 
-        def read(names, crops, wait=4200, r12=False):
+        def read(names, crops, wait=4200, r12=False, rr=None):
             L = [VIS(n) for n in names]
-            if r12: L = [[dict(l, text=l['text'].replace('第11競走', '第12競走')) for l in x] for x in L]      # 別の レース（前の レースの 値を 引きつがない）
+            if r12: rr = 12
+            if rr: L = [[dict(l, text=l['text'].replace('第11競走', f'第{rr}競走')) for l in x] for x in L]      # 別の レース（前の レースの 値を 引きつがない）
             pg.evaluate("([L, c]) => { window.__ocrLines = L; window.__cropSrcs = c; window.__ocrRe = []; window.__imgLen = []; document.getElementById('ocrMsg').textContent = ''; }",
                         [L, crops])
             pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, n + '.jpg') for n in names]); pg.wait_for_timeout(wait)
@@ -107,6 +110,16 @@ try:
         check(str(f.get('r')) == '12' and str(f.get('n') or '') == '' and tan(f) == '', f'12R：頭数は 入れない（{f.get("n")!r}）・単勝も 入れない（{tan(f)!r}）')
         m2 = MSG()
         check('頭数' in m2 and '単勝' in m2, f'読めなかった 項目（頭数・単勝）を 知らせる（{m2[:120]!r}）')
+
+        print('■ ②の2 読み直しで 単勝の 字の 高さが ずれる（GitHub の Mac で 起きた 形）・読み直しの 単勝が 前と ちがう')
+        is47 = lambda l: re.fullmatch(r'\d+\.\d', l['text']) and 0.28 < l['x'] < 0.33 and 0.465 < l['y'] < 0.52
+        f, _ = read(['v_nr_tan', 'v_nr_tri'], [[dict(l, y=l['y'] + 0.0065) if is47(l) else l for l in DOM('v_nr_tan')], DOM('v_nr_tri')], rr=10)
+        check(str(f.get('r')) == '10' and tan(f) == '1:25.8 2:27.6 3:1.1 4:6.4 5:85.8 6:9.5 7:25.5 8:40.5' and str(f.get('n')) == '8',
+              f'4〜7番の 単勝の 字が 下に ずれた → 単勝と 複勝の 列を 分けて 正しく 読む（{tan(f)}・頭数 {f.get("n")}）')
+        WRONG = {'6.4': '1.2', '85.8': '5.6', '9.5': '1.9', '25.5': '1.9'}
+        f, _ = read(['v_nr_tan', 'v_nr_tri'], [[dict(l, text=WRONG.get(l['text'], l['text'])) if is47(l) else l for l in DOM('v_nr_tan')], DOM('v_nr_tri')], rr=9)
+        check(str(f.get('r')) == '9' and not re.search(r'(^| )[4-7]:', tan(f)) and str(f.get('n') or '') == '',
+              f'読み直しの 単勝が 前の 字（6.4・85.8・9.5・25.5）と ちがう → その 読み直しは 使わない（{tan(f)!r}・頭数 {f.get("n")!r}）')
 
         print('■ ③ ネットの 形（「右9頭曇の重」・5位は 四角の 下の 名前）')
         f, re3 = read(['v_nk_card', 'v_nk_tan', 'v_nk_tri'], [[], [], []])

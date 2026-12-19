@@ -136,6 +136,18 @@ for (const [k, S] of Object.entries(SETS)) {
     for (const n of ['v_op_tan', 'v_rk_tan', 'v_nk_tan', 'v_op_top', 'v_rk_top', 'v_rk_tri', 'v_op_tri', 'v_nk_tri', 'v_nr_tri'])
       if (O.tanSpots(vis(n)).length) check(false, `単勝が そろって いる 画面・3連単の 画面では 単勝の 読み直しを しない（${n}）`);
     check(true, `単勝が そろって いる 画面・3連単の 画面では 単勝の 読み直しを しない（9まい）`);
+    // 第4.316版（3回目・GitHub の Mac）：読み直しで 単勝の 字の 高さが 少し ずれた（4〜7番）→ 前は 単勝と 複勝の 列が つながり 複勝の 下の 値を 単勝に した（4:1.2 5:5.6 6:1.9 7:1.9）
+    const R0 = sp.length ? load('v_nr_tan').filter(l => { const c = l.y + l.h / 2; return c >= sp[0].y0 && c <= sp[0].y1; }) : [];
+    const is47 = l => /^\d+\.\d$/.test(l.text) && l.x > 0.28 && l.x < 0.33 && l.y > 0.465 && l.y < 0.52;
+    for (const [lab, dy] of [['下', 0.0065], ['上', -0.0065], ['少し 下', 0.003]]) {
+      const m2 = sp.length ? O.tanMend(vis('v_nr_tan'), sp[0], R0.map(l => is47(l) ? Object.assign({}, l, { y: l.y + dy }) : l)) : null;
+      const d2 = m2 ? O.parse([m2, vis('v_nr_tri')]) : {}, b2 = cmp(d2, SETS.ng.want, ['s1']);
+      check(m2 && !b2.length && O.tanAgree(vis('v_nr_tan'), m2), `読み直しで 4〜7番の 単勝の 字が ${lab}に ずれた → 単勝と 複勝の 列を 分けて 正しく 読む・前後で 同じ（${b2.join(' ') || 'OK'}）`);
+    }
+    const m3 = sp.length ? O.tanMend(vis('v_nr_tan'), sp[0], R0.map(l => is47(l) ? Object.assign({}, l, { text: { '6.4': '1.2', '85.8': '5.6', '9.5': '1.9', '25.5': '1.9' }[l.text] || l.text }) : l)) : null;
+    check(m3 && O.tanAgree(vis('v_nr_tan'), m3) === false, `読み直しの 単勝が 読み直す 前の 単勝（6.4・85.8・9.5・25.5）と ちがう → その 読み直しは 使わない（tanAgree）`);
+    const m4 = sp.length ? O.tanMend(vis('v_nr_tan'), sp[0], R0.filter(l => !is47(l))) : null, d4 = m4 ? O.parse([m4]) : {}, t4 = {}; (d4.horses || []).forEach(h => { t4[h.no] = h.tan; });
+    check(m4 && Object.keys(t4).sort().join() === '1,2,3,8' && d4.n == null, `読み直しで 4〜7番の 単勝が 読めない → 4〜7番は 出さない（複勝を 単勝に しない）・頭数は 決めない（${JSON.stringify(t4)}）`);
     // 「1.1」の 点が 読めない「11」→ 表の 行が 抜けて いる：その 馬は 出さない・頭数を 馬の 数に しない（7頭に しない）
     const L = load('v_nr_tan').map(l => Object.assign({}, l, { text: String(l.text) === '1.1' ? '11' : l.text }));
     const dl = O.parse([L]), tl = {}; (dl.horses || []).forEach(h => { tl[h.no] = h.tan; });

@@ -512,32 +512,42 @@
     T = T.filter(function (q) { return !zone[q.ri]; });
     var hT = hdrTok(rs, /^単\s*勝/), hO = hdrTok(rs, /^オッズ$/), hN = hdrTok(rs, /^馬\s*番$/), hM = hdrTok(rs, /^馬$/), hB = hdrTok(rs, /^番$/);
     hM.forEach(function (a) { hB.forEach(function (b) { if (Math.abs(a.c - b.c) < 0.03 && b.yc > a.yc && b.yc - a.yc < 3 * Math.max(a.h, b.h)) hN.push({ c: (a.c + b.c) / 2, yc: b.yc, h: b.h }); }); });
-    var head = hT.length ? hT : hO;
     var D = T.filter(function (q) { var v = num(q.t); return q.k === 'dec' && v >= 1 && v <= 9999 && !inParen(q); });
     if (D.length < 2) return null;
-    var cl = xClus(D, 0.035).filter(function (g) {
+    //   第4.316版（3回目・GitHub の Mac）：列を まとめる はばは 字の 大きさに 合わせる（字の 高さの 1.5倍・0.012〜0.035）。パソコン向けの 小さい 字の 表は 単勝と 複勝の 列の 間が
+    //   0.033 しか なく、前の はば（0.035）では 単勝・複勝の 3つの 列が 1つに つながった
+    var hd = med(D.map(function (q) { return q.h; })), tolD = Math.min(0.035, Math.max(0.012, 1.5 * hd));
+    var cl = xClus(D, tolD).filter(function (g) {
       if (g.m.length < 2) return false;
       var w = g.m.filter(function (q) { var v = num(q.t); return v >= 48 && v <= 65 && (v * 2) % 1 === 0; }).length;
       return w < 0.8 * g.m.length;      // 斤量の 列
     });
     if (!cl.length) return null;
     // 単勝の 列：見出し（すぐ 上に ある もの：上の 券種の ボタン「単勝/複勝」は 列の 上に ない）に いちばん 近い 列。見出しが ない ときは 数の いちばん 多い 列
-    var col = null, y0 = -1;
-    if (head.length) {
+    //   第4.316版（3回目・GitHub の Mac）：「単勝」の 見出しの 下に 列が ない（左の 題名「単勝・複勝」）ときは「オッズ」の 見出しも 見る
+    //   （前は 数の いちばん 多い 列に して いた → 読み直しで 複勝も 多く 読めると 単勝と 複勝の つながった 列を 選んだ）
+    var col = null, y0 = -1, hx = null;
+    [hT, hO].forEach(function (head) {
+      if (col || !head.length) return;
       cl.forEach(function (g) {
         head.forEach(function (hh) {
           var below = g.m.filter(function (q) { return q.yc > hh.yc; }); if (below.length < 2) return;
           var top = Math.min.apply(null, below.map(function (q) { return q.yc; }));
           var dx = Math.min(Math.abs(g.c - hh.c), Math.abs(g.x0 - hh.c), Math.abs(g.x1 - hh.c)); if (dx > 0.12) return;
           var sc = dx + 0.5 * (top - hh.yc);
-          if (!col || sc < col.sc) col = { g: g, sc: sc, y: hh.yc };
+          if (!col || sc < col.sc) col = { g: g, sc: sc, y: hh.yc, hx: hh.c };
         });
       });
-      if (col) { y0 = col.y; col = col.g; col.hdr = true; }
-    }
+    });
+    if (col) { y0 = col.y; hx = col.hx; col = col.g; col.hdr = true; }
     if (!col) col = cl.slice().sort(function (a, b) { return b.m.length - a.m.length || a.c - b.c; })[0];
-    var an = col.m.filter(function (q) { return q.yc > y0; }).sort(function (a, b) { return a.yc - b.yc; }).filter(function (q, k, a) { return !k || q.yc - a[k - 1].yc > 0.5 * q.h; })
-      .map(function (q) { return { yc: q.yc, h: q.h, tan: num(q.t), q: q }; });
+    //   第4.316版（3回目）：同じ 行に 小数が 2つ（列が 複勝と つながった）→ 見出しに 近い ほう（見出しが ない ときは 左：単勝は 複勝の 左）
+    var an = [];
+    col.m.filter(function (q) { return q.yc > y0; }).sort(function (a, b) { return a.yc - b.yc; }).forEach(function (q) {
+      var last = an[an.length - 1], it = { yc: q.yc, h: q.h, tan: num(q.t), q: q };
+      if (last && q.yc - last.yc <= 0.5 * q.h) { if (hx != null ? Math.abs(q.c - hx) < Math.abs(last.q.c - hx) : q.c < last.q.c) an[an.length - 1] = it; return; }
+      an.push(it);
+    });
     if (an.length < 2) return null;
     var p0 = med(an.slice(1).map(function (a, k) { return a.yc - an[k].yc; }));
     T.forEach(function (q) {
@@ -582,7 +592,7 @@
     var nc = null;
     if (hN.length) { var nx = hN[0].c; ic.forEach(function (g) { var d = Math.abs(g.c - nx); if (d <= 0.06 && (!nc || d < nc.d)) nc = { g: g, d: d }; }); nc = nc && nc.g; }
     if (!nc) nc = ic.slice().sort(function (a, b) { return b.c - a.c; })[0];
-    var out = [], seen = {}, dup = false, sc = 0, miss = 0, names = {}, nn = 0;
+    var out = [], seen = {}, dup = false, sc = 0, miss = 0, names = {}, nn = 0, at = {};
     an.forEach(function (a, ai) {
       var c = nc.by[ai]; if (!c) { if (!a.x) miss++; return; }      // 第4.316版（2回目）：馬番が 読めなかった 行（表の 行が 抜けて いる）
       var nq = c.slice().sort(function (p, r) { return Math.abs(p.yc - a.yc) - Math.abs(r.yc - a.yc); })[0], no = nq.v;
@@ -597,11 +607,11 @@
       if (a.x) { sc++; return; }
       var fuku = '';
       T.forEach(function (t) { if (!fuku && t.k === 'range' && t.yc >= a.y0 && t.yc <= a.y1 && t.x > a.q.xe) fuku = t.t.replace(/\s/g, '').replace('~', '-').replace(/,/g, ''); });
-      out.push({ no: no, tan: a.tan, fuku: fuku });
+      out.push({ no: no, tan: a.tan, fuku: fuku }); at[no] = a.yc;
     });
     if (dup || out.length < 2) return null;
     out.sort(function (a, b) { return a.no - b.no; });
-    out.scratched = sc; out.gap = miss + C.lost > 0; out.band = true; out.hdr = !!col.hdr; out.names = nn >= 2 ? names : null;
+    out.scratched = sc; out.gap = miss + C.lost > 0; out.band = true; out.hdr = !!col.hdr; out.names = nn >= 2 ? names : null; out.at = at;
     return out;
   }
 
@@ -655,7 +665,7 @@
     // 斤量（55.0 など）が単勝の前に写っているときは外す（半数以上の行で、最初の数が 49〜63 の .0/.5）
     var wt = live.filter(function (c) { var v = c.vals[0]; return v.k === 'dec' && v.v >= 49 && v.v <= 63 && (v.v * 2) % 1 === 0 && c.vals.length >= 2; }).length;
     if (wt >= Math.ceil(live.length * 0.6)) live.forEach(function (c) { var v = c.vals[0]; if (v.k === 'dec' && v.v >= 49 && v.v <= 63 && c.vals.length >= 2) c.vals.shift(); });
-    var out = [], ys = cand.filter(function (c) { return c.scratched; }).map(function (c) { return c.y; });
+    var out = [], ys = cand.filter(function (c) { return c.scratched; }).map(function (c) { return c.y; }), at = {};
     live.forEach(function (c) {
       var vals = c.vals, tan = null, fuku = '';
       if (colTan != null && colFuku != null && vals.length >= 2) {
@@ -678,7 +688,7 @@
       }
       if (tan == null || !(tan >= 1) || tan > 9999) return;
       if (!fuku && fukuOnly[c.no]) fuku = fukuOnly[c.no];
-      out.push({ no: c.no, tan: tan, fuku: fuku }); ys.push(c.y);
+      out.push({ no: c.no, tan: tan, fuku: fuku }); ys.push(c.y); at[c.no] = c.y;
     });
     // 同じ馬番が2つ以上あったら、その表は信用しない（別の表を読んでいる）
     var seen = {}, dup = false;
@@ -692,6 +702,7 @@
     var dy = []; for (var q = 1; q < ys.length; q++) dy.push(ys[q] - ys[q - 1]);
     var pm = dy.length >= 3 ? med(dy) : 0;
     out.gap = pm > 0 && dy.some(function (v) { return v > 1.7 * pm; });
+    out.at = at;      // 第4.316版（3回目）：馬番 → 行の 高さ（tanAgree）
     return out;
   }
 
@@ -1406,6 +1417,21 @@
     if (y1 - y0 < 0.01) return [];
     return [{ crop: [0, y0, 1, y1 - y0], y0: y0, y1: y1, rows: want }];
   }
+  //   第4.316版（3回目）：読み直す 前の 字で 読めた 単勝の 列の 値と、読み直した あとの 馬の 単勝が 同じ 行で ちがう → false（その 読み直しは 使わない）
+  //   （GitHub の Mac：読み直しで 単勝の 字の 高さが ずれ、1行の 並び〈horses〉が 複勝の 下の 値を 単勝に した：4番 6.4 → 1.2）
+  function tanAgree(oldL, newL) {
+    var r0 = rows(oldL), t0 = trifecta(r0), C0 = tanCol(r0, t0 && t0.count >= 3 ? t0.area : null);
+    if (!C0) return true;
+    //   くらべる のは ほぼ 同じ 高さ（行の 間かくの 1/4 まで）の いちばん 近い 馬 だけ（字の 高さが 大きく ずれた 行は くらべない）
+    var hs = parseOne(newL).horses || [], at = hs.at || {}, bad = 0;
+    C0.an.forEach(function (a) {
+      if (a.x) return;
+      var best = null;
+      hs.forEach(function (h) { var y = at[h.no]; if (y == null) return; var dd = Math.abs(y - a.yc); if (dd < 0.25 * C0.p0 && (!best || dd < best.d)) best = { d: dd, h: h }; });
+      if (best && best.h.tan !== a.tan) bad++;
+    });
+    return bad === 0;
+  }
   function tanMend(lines, spot, got) {
     var ycOf = function (l) { return (+l.y || 0) + (+l.h || 0.01) / 2; }, inS = function (l) { var c = ycOf(l); return c >= spot.y0 && c <= spot.y1; };
     var add = (got || []).filter(function (l) { return l && norm(l.text) && inS(l); });
@@ -1512,7 +1538,7 @@
     });
     return out.filter(Boolean).concat(add);
   }
-  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, _nameCells: nameCells,
+  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, tanAgree: tanAgree, _nameCells: nameCells,
     babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots, venueOf: venueOf, _bandTri: bandTri, _bandHorses: bandHorses, _triList: triList, _posRanks: posRanks };      // 第4.316版：_ は テスト 用
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
