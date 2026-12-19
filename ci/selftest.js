@@ -21,6 +21,8 @@
   var errs = [];
   window.addEventListener('error', function (e) { errs.push(String(e.message || e) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); });
   window.addEventListener('unhandledrejection', function (e) { var r = e.reason; errs.push('rejection: ' + String(r && (r.message || r.code) || r)); });
+  // 第4.315版：CI では Apple の 評価の 窓を 出さない（fx.js の 評価の お願い：前に お願いした ことに して 120日 あける。窓を 出せるかは share の 段で dry で 見る）
+  try { if (!localStorage.getItem('tengel_review')) localStorage.setItem('tengel_review', JSON.stringify({ hits: 0, at: Date.now() })); } catch (e) { /* なし */ }
   function post(file, text) { try { window.webkit.messageHandlers.tengel.postMessage({ id: 0, name: 'selftest', payload: { file: file, text: text } }); } catch (e) { /* アプリとつながっていない */ } }
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   async function waitFor(fn, ms) { var t0 = Date.now(); while (Date.now() - t0 < (ms || 15000)) { try { var v = fn(); if (v) return v; } catch (e) { /* まだ */ } await sleep(150); } return null; }
@@ -254,6 +256,28 @@
       await mark('fx-fz-result');
       F.close(); await sleep(200);
       res.closed = !document.querySelector('#fxOv');
+      return res;
+    });
+    // 第4.315版：的中の「シェア」（閉じるの 右・同じ 行）→ 押すと アプリが ボードの ところを 画像に する（dry：共有シートは 出さない・大きさ・明るさ・小さい 見本 thumb を 返す）。
+    //   ハズレの ボードには 出ない。評価の お願いは 窓を 出せるか だけ（dry）。写真は shots/<端末>-1-fx-share.jpg
+    await step(R, 'share', async function () {
+      var F = window.TengelFx; if (!F || !F.share) return { on: false };
+      var spec = { r: 8, n: 14, rows: [{ t: '馬単', state: '的中', hits: [[6, 2]], n: 9 }, { t: 'ワイド', state: '不的中', hits: [], n: 9 }], ranks: { 6: 1, 2: 2, 10: 3 } };
+      F.show(Object.assign({ force: 'hit' }, spec)); await sleep(400); F.tap();
+      await waitFor(function () { var c = document.querySelector('#fxOv .close'); return c && getComputedStyle(c).visibility === 'visible' && getComputedStyle(c).opacity === '1'; }, 8000);
+      await sleep(400);
+      var b = document.querySelector('#fxOv .fxshare'), c = document.querySelector('#fxOv .close'), sg = document.querySelector('#fxOv .fxs');
+      var rb = b && b.getBoundingClientRect(), rc = c && c.getBoundingClientRect(), rs = sg && sg.getBoundingClientRect();
+      var res = { btn: !!b, txt: b ? b.innerText.trim() : null, vis: b ? getComputedStyle(b).visibility : null, op: b ? getComputedStyle(b).opacity : null,
+        gap: rb && rc ? Math.round(rb.left - rc.right) : null, sameRow: rb && rc ? Math.abs(Math.round(rb.top - rc.top)) <= 1 : null, inside: rb && rs ? rb.right <= rs.right + 0.5 : null };
+      await mark('fx-share');
+      res.shot = await F.share({ dry: true });
+      res.after = { busy: !!document.querySelector('#fxOv .fxshare.busy'), shot: !!(document.querySelector('#fxOv') && document.querySelector('#fxOv').classList.contains('fxshot')), vis: b ? getComputedStyle(b).visibility : null };
+      F.close(); await sleep(300);
+      F.show({ r: 8, n: 14, rows: [{ t: '馬単', state: '不的中', hits: [], n: 9 }], ranks: { 6: 1, 2: 2, 10: 3 } }); await sleep(2500);
+      res.missKind = (F.current() || {}).kind || null; res.missBtn = !!document.querySelector('#fxOv .fxshare'); F.close(); await sleep(200);
+      try { res.review = await TengelNative.call('review', { dry: true }); } catch (e) { res.review = { error: String(e && (e.message || e)) }; }
+      res.rv = F.review();
       return res;
     });
     // 第5弾：特別な 演出（16.3）。超神様的中（動画は リポジトリに 入れない → CIでは 読めない → さいごの 1まい → 1.3秒で ボード）。第4.86版：神様的中・超プレミアムど的中・隠れど的中は なし

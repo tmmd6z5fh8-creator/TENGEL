@@ -117,6 +117,9 @@ say "   language: CFBundleDevelopmentRegion=${REG:-?} ja.lproj files=$LPROJ loca
 LNP=$(/usr/libexec/PlistBuddy -c "Print NSLocalNetworkUsageDescription" "$APP/Info.plist" 2>/dev/null)
 BJN=$(/usr/libexec/PlistBuddy -c "Print NSBonjourServices" "$APP/Info.plist" 2>/dev/null | grep -c '_tengel-cb\._')
 say "   local network: purpose=$([ -n "$LNP" ] && echo yes || echo no) bonjour=${BJN:-0} $([ -n "$LNP" ] && [ "${BJN:-0}" = "2" ] && echo OK || echo CHECK)"
+# 第4.315版：的中の「シェア」の 画像を 写真に 保存する ときの 説明（Package.swift の photoLibraryAdd）が Info.plist に 入って いる（ない と「画像を保存」で 落ちる ので アプリは その とき 保存を 出さない）
+PLA=$(/usr/libexec/PlistBuddy -c "Print NSPhotoLibraryAddUsageDescription" "$APP/Info.plist" 2>/dev/null)
+say "   photo add: purpose=$([ -n "$PLA" ] && echo yes || echo no) $([ -n "$PLA" ] && echo OK || echo CHECK)"
 CBPY='
 # start の op（相手の 手札）は 7 か 6：コンピュータが もう セットして いれば 6（セットは すぐ 確定する：第4.176版の 流れ。run 143 では 4〈手札 5まいの とき〉だった）
 # 第4.178版：5ターン・手札 7まい（山札 16）・メニューの ボタン 6つ（「設定」が ふえた）・設定の 窓（BGM・効果音・エフェクト）・火の あかりの ゆれ・エフェクト オフ／オン・捨て札は 10まい 以上
@@ -236,6 +239,15 @@ ok = o.get("has") is True and o.get("opts") == 11 and o.get("v0") == "15" and o.
      and o.get("tv") == "17:05" and "17:05にお知らせするよ" in (o.get("note") or "") and o.get("ls") == {"t": "17:05"} and o.get("back") == {"m": 15} and o.get("hidden1") is True and inside
 print("opts %s first %s select %sx%s time %sx%s set %s saved %s back %s in-card %s -> %s" % (o.get("opts"), o.get("v0"), s[2], s[3], t[2], t[3], o.get("tv"), o.get("ls"), o.get("back"), inside,
       "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
+'
+# 第4.315版：的中の「シェア」（閉じるの 右・同じ 行・舞台の 中）→ アプリが 画像に した（dry：大きさ・明るさ）・押した 後は もとに もどる・ハズレには ない・評価の 窓を 出せる（dry）
+SHAREPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("share") or {}; s = o.get("shot") or {}; v = o.get("review") or {}; a = o.get("after") or {}
+ok = o.get("btn") is True and o.get("txt") == "シェア" and o.get("vis") == "visible" and o.get("op") == "1" and (o.get("gap") if o.get("gap") is not None else -1) >= 4 and o.get("sameRow") is True and o.get("inside") is True \
+     and s.get("ok") is True and s.get("dry") is True and (s.get("w") or 0) >= 600 and (s.get("h") or 0) > (s.get("shotH") or 0) > 0 and (s.get("lum") or 0) > 0.04 and "#テンゲル" in (s.get("text") or "") and len(s.get("thumb") or "") > 1000 \
+     and a.get("busy") is False and a.get("shot") is False and a.get("vis") == "visible" and o.get("missKind") == "miss" and o.get("missBtn") is False and v.get("scene") is True and v.get("dry") is True
+print("btn %s gap %s row %s in %s / shot %sx%s (board %sx%s) lum %s thumb %s text %s / after %s / miss %s %s / review %s -> %s" % (o.get("btn"), o.get("gap"), o.get("sameRow"), o.get("inside"), s.get("w"), s.get("h"), s.get("shotW"), s.get("shotH"), s.get("lum"), len(s.get("thumb") or ""), (s.get("text") or "")[:24], a, o.get("missKind"), o.get("missBtn"), v, "OK" if ok else "CHECK " + json.dumps({k: x for k, x in o.items() if k != "shot"}, ensure_ascii=False)[:400] + " shot " + json.dumps({k: x for k, x in s.items() if k != "thumb"}, ensure_ascii=False)[:300]))
 '
 # 第4.254版：単勝5連勝の「レースを入れる」→ 単勝5連勝の ページの 上に 入力の 欄（判定画面は 出ない）→「入力を終える」で 判定画面へ もどる。写真は shots/<端末>-1-w5-edit.jpg
 W5EPY='
@@ -591,6 +603,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab hide: $(python3 -c "$FABPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   pt note: $(python3 -c "$PTNPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   help: $(python3 -c "$HELPPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   share: $(python3 -c "$SHAREPY" "$OUT/iphone-report-1.json" 2>&1)"
   phase "$IPHONE" iphone 2 700 report-2
   # 第4.191版：時計の 番人：アプリの 時計（Clock.swift）が 届く・電源を 入れてからの 時間が 進む・アプリを 開き直しても 起動の 番号（boot）と 端末の 番号（dev）は 同じ・
   #   アプリの 番号（proc）は かわる・Webの 画面（TengelClock）は 1回目 first／ok・2回目 ok（同じ 起動）。boot が 空（iOS が 見せない）でも ほかが 合えば OK（その ときは 番号なしで 見はる）
@@ -665,6 +678,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab hide (ipad): $(python3 -c "$FABPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   pt note (ipad): $(python3 -c "$PTNPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   help (ipad): $(python3 -c "$HELPPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   share (ipad): $(python3 -c "$SHAREPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab marks (ipad): $(python3 -c "$V221PY" "$OUT/ipad-report-1.json" 2>&1)"
   applog "$IPAD" ipad
   xcrun simctl shutdown "$IPAD" > /dev/null 2>&1
