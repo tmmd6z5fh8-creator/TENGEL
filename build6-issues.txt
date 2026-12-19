@@ -1,0 +1,2 @@
+2026-12-19 15:08:45.479 appintentsmetadataprocessor[2475:11429] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+warning: Skipping duplicate build file in Compile Sources build phase: /tmp/p6/Tengel.swiftpm/Assets.xcassets (in target 'テンゲル' from project 'テンゲル')

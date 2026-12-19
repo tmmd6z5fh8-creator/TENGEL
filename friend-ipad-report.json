@@ -1,0 +1,47 @@
+{
+ "phase": 7,
+ "device": "ipad",
+ "host": false,
+ "evs": [
+  "peer:fl",
+  "invite:",
+  "state:connecting",
+  "state:connected",
+  "data",
+  "data",
+  "data",
+  "state:idle"
+ ],
+ "t0": 1797696654828,
+ "api": "object",
+ "pill": true,
+ "ov": true,
+ "more": true,
+ "addBtn": true,
+ "look": true,
+ "asked": true,
+ "reg": true,
+ "friend": {
+  "name": "あいふぉん",
+  "keys": [
+   "at",
+   "fid",
+   "fig",
+   "name",
+   "oshi",
+   "quest",
+   "rec",
+   "sh",
+   "streak",
+   "v"
+  ],
+  "up1": 1797696658858
+ },
+ "msReg": 4162,
+ "off": true,
+ "sweepBtn": false,
+ "off2": true,
+ "text": "",
+ "errors": [],
+ "at": "2026-12-19T16:11:02.505Z"
+}

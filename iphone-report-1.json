@@ -1,0 +1,13085 @@
+{
+ "phase": 1,
+ "device": "iphone",
+ "basic": {
+  "href": "tengel://localhost/index.html",
+  "secure": true,
+  "native": true,
+  "info": {
+   "device": "phone",
+   "build": "20261219.2",
+   "version": "1.0"
+  },
+  "bridge": true,
+  "memOnly": "",
+  "races": 290,
+  "bets": 0,
+  "sw": false,
+  "ls": true,
+  "clipboard": true,
+  "ver": "",
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+  "w": 402,
+  "h": 812,
+  "dpr": 3,
+  "dark": false,
+  "safeTop": "0px",
+  "safeBottom": "34px"
+ },
+ "touch": {
+  "ta": "manipulation",
+  "btn": "manipulation",
+  "us": "none",
+  "tc": "none",
+  "inp": "text",
+  "pre": "text"
+ },
+ "wallet": {
+  "total": 8000,
+  "balance": {
+   "total": 8000,
+   "paid_sub": 0,
+   "paid_pack": 0,
+   "free": 8000,
+   "lots": [],
+   "lost": 0,
+   "nextExpire": null,
+   "paidIn": 0,
+   "freeIn": 8000,
+   "used": {
+    "paid_sub": 0,
+    "paid_pack": 0,
+    "free": 0
+   }
+  },
+  "events": [
+   "gift-first:8000"
+  ],
+  "counted": 0,
+  "gift": {
+   "error": "error:-34018",
+   "ok": false
+  },
+  "zoom": {
+   "pinch": true,
+   "zoom": 1
+  },
+  "viewport": "width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no",
+  "gate": "first"
+ },
+ "clock": {
+  "a": {
+   "proc": "0DD08B74-742C-44FF-BCD7-253755055D68",
+   "boot": "E8E012BE-E715-48F2-A984-6D096BA88434",
+   "mono": 391333.25175,
+   "wall": 1797693149736.695,
+   "dev": ""
+  },
+  "b": {
+   "proc": "0DD08B74-742C-44FF-BCD7-253755055D68",
+   "boot": "E8E012BE-E715-48F2-A984-6D096BA88434",
+   "mono": 391736.29741666664,
+   "wall": 1797693150139.74,
+   "dev": ""
+  },
+  "js": [
+   1797693149735,
+   1797693149737
+  ],
+  "has": true,
+  "how": "ok",
+  "st": {
+   "v": 1,
+   "dev": "",
+   "boot": "E8E012BE-E715-48F2-A984-6D096BA88434",
+   "proc": "0DD08B74-742C-44FF-BCD7-253755055D68",
+   "mono": 391813.35954166664,
+   "t": 1797693151443.1167,
+   "tB": 1797693091902.3118,
+   "mB": 332272.5546666666,
+   "hi": 1797693151443.1167,
+   "u": 0,
+   "nv": 1797693091902.3118
+  },
+  "diff": 1226,
+  "net": {
+   "mono": 391773.36060416664,
+   "rt": 71.59687499998836,
+   "t": 1797693150500,
+   "why": "",
+   "ok": true
+  },
+  "netDiff": 284,
+  "netTries": 1,
+  "sure": true
+ },
+ "notify": {
+  "auth": "notDetermined",
+  "ok": true
+ },
+ "save": {
+  "bets": 1,
+  "ids": [
+   "20261010-v-08"
+  ],
+  "rsv": {
+   "state": "reserved",
+   "types": [
+    "馬単",
+    "3連単"
+   ],
+   "points": 99,
+   "zones": [
+    "中穴→人気",
+    "人気→大穴"
+   ],
+   "lines": [
+    "馬単:中穴→人気:9",
+    "馬単:人気→大穴:9",
+    "3連単:中穴→人気:45",
+    "3連単:人気→大穴:36"
+   ]
+  },
+  "card": "買い目\n\n予約済み（結果待ち）\n発走時刻を入れるとお知らせできるよ（レース情報の「発走時刻」）\n買い目を確認（馬単・3連単）\n結果を入れる（記録タブ）\n選び直して予約し直す\n予約を消す\n読み直して馬を選び直したら「予約し直す」で上書きするよ（同じレースは1つ・ポイントは使わないよ）。予約し直しも発走時刻の1分後までだよ",
+  "toast": "✅ 8Rの買い目を予約したよ。結果は記録タブで入れてね",
+  "reserve": true,
+  "rate": true,
+  "omakase": false,
+  "pct": []
+ },
+ "rsvList": {
+  "btn": "結果待ち1",
+  "ov": true,
+  "cards": 1,
+  "legs": 4,
+  "text": "予約済み・結果待ち\n1件\n閉じる\n予約した買い目だよ。結果が出たら「結果を入れる」で、記録タブのそのレースへ。\n\nB\n10/10（土） 8R\n発走時刻なし\n馬単①　第1 中穴→人気\n1着\n1\n4\n7\n2着\n2\n6\n10\n馬単②　第2 人気→大穴\n1着\n2\n6\n10\n2着\n5\n9\n11\n3連単①　第1 中穴→人気\n1着\n"
+ },
+ "fx": {
+  "kind": "big",
+  "fpsPush": 52,
+  "push": true,
+  "pz": "1.200",
+  "css": true,
+  "settings": {
+   "effects": true,
+   "calm": null,
+   "sound": true
+  },
+  "calm": false,
+  "reduced": false,
+  "sfx": {
+   "ctx": true,
+   "fetched": false,
+   "playing": false,
+   "more": 0,
+   "keys": [
+    "big_push",
+    "big"
+   ],
+   "bufs": [
+    "big_push"
+   ]
+  },
+  "assets": {
+   "sfx_fz_push.m4a": 404,
+   "sfx_big.m4a": 404
+  },
+  "stage": {
+   "k": "0.9621",
+   "w": 402,
+   "h": 812
+  },
+  "decide": [
+   "sd",
+   "hit",
+   "hit",
+   "miss"
+  ],
+  "fpsReveal": 3,
+  "board": {
+   "cls": "rb big t-default",
+   "title": "デカ的中!!",
+   "sub": "8Rの券種ごとの結果",
+   "rows": [
+    "3連単 的中 6 → 2 → 10 ",
+    "馬単 的中 6 → 2 ",
+    "ワイド 不的中 "
+   ],
+   "closeVis": "visible"
+  },
+  "fzPush": true,
+  "fzPz": "1.400",
+  "fpsFz": 58,
+  "fz": {
+   "ov": "ov fz sd still",
+   "rib": "超大穴\n10\n11番人気が3連単に！\n",
+   "title": "ど的中！！！",
+   "closeVis": "visible",
+   "finOpacity": null
+  },
+  "closed": true
+ },
+ "share": {
+  "btn": true,
+  "txt": "シェア",
+  "vis": "visible",
+  "op": "1",
+  "gap": 10,
+  "sameRow": true,
+  "inside": true,
+  "shot": {
+   "ok": true,
+   "url": "",
+   "text": "的中！ #テンゲル",
+   "lum": 0.432,
+   "thumb": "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",
+   "shotW": 1126,
+   "w": 1126,
+   "shotH": 1408,
+   "h": 1600,
+   "dry": true
+  },
+  "after": {
+   "busy": false,
+   "shot": false,
+   "vis": "visible"
+  },
+  "missKind": "miss",
+  "missBtn": false,
+  "review": {
+   "scene": true,
+   "dry": true
+  },
+  "rv": {
+   "hits": 3,
+   "at": 1797693088299
+  }
+ },
+ "fx5": {
+  "decide": {
+   "kind": "sgd",
+   "tier": "g",
+   "multi": true,
+   "supers": [
+    {
+     "no": 11,
+     "rank": 11
+    }
+   ],
+   "bigs": [
+    {
+     "no": 8,
+     "rank": 8
+    }
+   ],
+   "trig": {
+    "t": "3連単",
+    "c": [
+     11,
+     8,
+     2
+    ]
+   }
+  },
+  "lottery": "undefined",
+  "films": [
+   "sgd_film",
+   "sd_film",
+   "gk_film"
+  ],
+  "assets": {
+   "sgd_film2.mp4": 404,
+   "sgd_last2.webp": 404,
+   "sfx_sgd2.m4a": 404
+  },
+  "gone": {
+   "reveal": [],
+   "art": [],
+   "sfx": [],
+   "films": false,
+   "force": [
+    "sd/sd",
+    "sgd/sgd"
+   ]
+  },
+  "sgd": {
+   "kind": "sgd",
+   "push": true,
+   "cur": {
+    "kind": "sgd",
+    "phase": "reveal",
+    "quiet": false,
+    "theme": null,
+    "film": 0,
+    "pk": 1,
+    "pz": 1.6,
+    "art": ""
+   },
+   "ov": "ov fz sgd",
+   "video": false,
+   "pchun": true,
+   "pk": [
+    0.043,
+    0.243,
+    1.67,
+    "tc_se_gk_pchun3.m4a"
+   ],
+   "title": "超神様的中！！！",
+   "closeVis": "visible",
+   "holder": 2
+  },
+  "sd": {
+   "kind": "sd",
+   "push": true,
+   "rbw": false,
+   "pz": 1.4,
+   "fps": 61,
+   "pk0": 0,
+   "nd0": false,
+   "parts": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "imgs": 1,
+   "broken": 1,
+   "cur": {
+    "kind": "sd",
+    "phase": "reveal",
+    "quiet": false,
+    "theme": null,
+    "film": 2,
+    "pk": 0,
+    "pz": 1.4,
+    "art": ""
+   },
+   "ov": "ov fz sd still",
+   "nd": false,
+   "holder": true,
+   "title": "ど的中！！！",
+   "rib": "超大穴\n11\n11番人気が3連単に！\n",
+   "closeVis": "visible"
+  },
+  "nd": {
+   "kind": "sd",
+   "cur": "sd",
+   "push": true,
+   "pz": 1.4,
+   "decide": "sd"
+  },
+  "gk": {
+   "kind": "gk",
+   "push": true,
+   "pz": 1.6,
+   "fps": 50,
+   "parts": [
+    1,
+    1,
+    1
+   ],
+   "ndt": 0,
+   "pchun": false,
+   "pk0": 2,
+   "imgs": 1,
+   "broken": 1,
+   "cur": {
+    "kind": "gk",
+    "phase": "reveal",
+    "quiet": false,
+    "theme": null,
+    "film": 2,
+    "pk": 2,
+    "pz": 1.6,
+    "art": ""
+   },
+   "ov": "ov fz gk still",
+   "holder": true,
+   "pchunGone": true,
+   "title": "神様極的中！！！",
+   "rib": "超大穴\n11\n大穴\n8\nが3連単に！\n",
+   "closeVis": "visible"
+  },
+  "closed": true
+ },
+ "board": {
+  "items": 12,
+  "info": {
+   "owned": false,
+   "reads": 0,
+   "n": 0,
+   "next": null,
+   "nextReady": null,
+   "selHit": "",
+   "selMiss": "",
+   "streak": 0,
+   "mstreak": 0
+  },
+  "card": true,
+  "tiles": 13,
+  "buy": "1,500円で買う",
+  "ready": [
+   "toast",
+   "race",
+   "snap",
+   "seal",
+   "cup",
+   "hoist",
+   "bloom",
+   "rain",
+   "next",
+   "wait",
+   "pen",
+   "carry"
+  ],
+  "carry": {
+   "bcx": "carry",
+   "cls": "hb bcx-carry bcst bcgo bchbv",
+   "parts": 8,
+   "vec": true,
+   "close": 706
+  },
+  "carryMiss": {
+   "bcx": "carry",
+   "kind": "miss"
+  },
+  "pic": {
+   "bcx": "toast",
+   "bcp": "",
+   "pic": false,
+   "rbInHb": true,
+   "stage": [
+    2,
+    "toast2"
+   ],
+   "n": 11
+  },
+  "picMiss": {
+   "bcx": "rain",
+   "pic": false,
+   "stage": [
+    4,
+    "miss1_4"
+   ]
+  }
+ },
+ "kisekae": {
+  "list": 36,
+  "groups": [
+   "ウルトラパック",
+   "壁紙パック",
+   "ポイント壁紙カスタム",
+   "帯"
+  ],
+  "current0": "default",
+  "count": 0,
+  "usableSunset": false,
+  "usableGone": false,
+  "band": {
+   "silver": 5,
+   "golden": 10,
+   "tengel": 15
+  },
+  "files": {
+   "ks_sunset.json": 200,
+   "ks_banner_ranch.svg": 200,
+   "fonts/KaiseiOpti-700.woff2": 200,
+   "ks_5f93d2cbb5295e4148858bf5daf03c5a.webp": 404,
+   "ks_sakura.json": 404
+  },
+  "sb": {
+   "first": {
+    "ks": "default",
+    "js": {
+     "color": "#16203D",
+     "light": true
+    },
+    "now": {
+     "color": "#16203D",
+     "light": true
+    },
+    "tint": {
+     "color": "#16203D",
+     "light": true
+    },
+    "style": 1
+   },
+   "sunset": {
+    "ks": "sunset",
+    "js": {
+     "color": "#24123A",
+     "light": true
+    },
+    "now": {
+     "color": "#24123A",
+     "light": true
+    },
+    "tint": {
+     "light": true,
+     "color": "#24123A"
+    },
+    "style": 1
+   },
+   "ranch": {
+    "ks": "ranch",
+    "js": {
+     "color": "#A9DA5E",
+     "light": false
+    },
+    "now": {
+     "color": "#A9DA5E",
+     "light": false
+    },
+    "tint": {
+     "light": false,
+     "color": "#A9DA5E"
+    },
+    "style": 3
+   },
+   "tengel": {
+    "ks": "tengel",
+    "js": {
+     "color": "#0A1B22",
+     "light": true
+    },
+    "now": {
+     "color": "#0A1B22",
+     "light": true
+    },
+    "tint": {
+     "color": "#0A1B22",
+     "light": true
+    },
+    "style": 1
+   },
+   "back": {
+    "ks": "default",
+    "js": {
+     "color": "#16203D",
+     "light": true
+    },
+    "now": {
+     "color": "#16203D",
+     "light": true
+    },
+    "tint": {
+     "light": true,
+     "color": "#16203D"
+    },
+    "style": 1
+   }
+  },
+  "openSunset": true,
+  "lg": {
+   "before": {
+    "pause": true,
+    "run": 0
+   },
+   "after": {
+    "pause": false,
+    "run": 20,
+    "ms": 154,
+    "gone": true,
+    "ks": "sunset"
+   }
+  },
+  "sunset": {
+   "ks": "sunset",
+   "loaded": true,
+   "bnr": {
+    "hidden": false,
+    "h": 164.921875,
+    "w": 402,
+    "k": "1.0308",
+    "anims": 20,
+    "inner": true
+   },
+   "bg": "rgb(255, 243, 234)",
+   "font": "\"Zen Kaku Gothic New\", \"BIZ UDPGothic\", ",
+   "hfont": "\"Kaisei Opti\", \"Dela Gothic On",
+   "fontLoaded": true,
+   "themeCss": 9332,
+   "scrollW": 402
+  },
+  "push": {
+   "cls": "push ss",
+   "svg": true,
+   "theme": "sunset"
+  },
+  "board": {
+   "cls": "rb hit t-sunset",
+   "title": "的中！",
+   "orn": true,
+   "pressed": "pressed ss"
+  },
+  "card": {
+   "tiles": 36,
+   "on": "sunset",
+   "locks": 34,
+   "names": [
+    "歯車時計",
+    "牧場",
+    "日蝕の王座",
+    "テンゲルカードバトル",
+    "月影の星海",
+    "暁の天宮"
+   ]
+  },
+  "conf": {
+   "tile": "lucky",
+   "role": "button",
+   "text": "15,500Pを使って解放する？／今 8,500P／Pが足りないよ／ポイントを買う／やめる／",
+   "unlock": false,
+   "buy": true,
+   "cancel": true,
+   "top": false,
+   "below": true,
+   "inside": true,
+   "pv": {
+    "id": "lucky",
+    "after": "lucky",
+    "push": "push kb",
+    "tab": "-1",
+    "inert": true,
+    "board": "rb hit t-lucky",
+    "rows": [
+     "馬単 的中 6 → 2",
+     "馬連 的中 2 - 6",
+     "3連単 不的中"
+    ],
+    "w": 338,
+    "gw": 338,
+    "sw": 156,
+    "sh": 224,
+    "k": 0.4,
+    "wait": 1203,
+    "below": true,
+    "scrollW": 402
+   },
+   "closed": true,
+   "pvClosed": true
+  },
+  "tengel": {
+   "ks": "tengel",
+   "bg": "rgb(10, 27, 34)",
+   "anims": 57,
+   "scrollW": 402
+  },
+  "seen": {
+   "top": {
+    "pause": false,
+    "run": 57
+   },
+   "down": {
+    "pause": true,
+    "run": 0,
+    "bottom": -60
+   },
+   "back": {
+    "pause": false,
+    "run": 57
+   },
+   "cover": {
+    "pause": true,
+    "run": 0
+   },
+   "open": {
+    "pause": false,
+    "run": 57,
+    "ms": 152
+   }
+  },
+  "pack": {
+   "ids": [
+    "pirate",
+    "course",
+    "space",
+    "paddock",
+    "deepsea",
+    "dino",
+    "kirie",
+    "ukiyoe",
+    "steam",
+    "future"
+   ],
+   "n": 10,
+   "owned": false,
+   "first": "ウルトラパック",
+   "buy": true,
+   "usable": false,
+   "wall": {
+    "ks": "pirate",
+    "anims": 89,
+    "imgs": 18,
+    "scrollW": 402
+   }
+  },
+  "newsTk": {
+   "first": "8 4 8 4 11",
+   "anim": [
+    [
+     "kbnsTk",
+     "running",
+     7000
+    ]
+   ],
+   "font": true,
+   "ff": "\"Kaisei Tokumin\", serif",
+   "changes": 11,
+   "bad": [],
+   "pauseSame": true,
+   "w": 180
+  },
+  "newsBig": {
+   "t": "デカ的中!!",
+   "rb": "rb big t-news",
+   "clip": "text, border-box",
+   "col": "rgba(0, 0, 0, 0)",
+   "fill": "rgba(0, 0, 0, 0)",
+   "img": "linear-gradient(90deg, rgb(255, 59, 59),",
+   "bgc": "rgb(20, 20, 20)",
+   "op": "1",
+   "r": [
+    108,
+    209,
+    186,
+    49
+   ]
+  },
+  "carSd": {
+   "t": "ど的中！！！",
+   "rb": "rb fz t-carousel",
+   "clip": "text, border-box",
+   "col": "rgba(0, 0, 0, 0)",
+   "fs": 30,
+   "ff": "\"Cherry Bomb One\", sans-serif",
+   "font": true,
+   "bx": 19,
+   "ls": "normal",
+   "mr": "0px"
+  },
+  "back": {
+   "ks": null,
+   "bnrHidden": true
+  }
+ },
+ "autobackup": {
+  "n": 1,
+  "at": "2026-12-19T15:21:57.303Z",
+  "auto": true,
+  "ids": [
+   "20261010-v-08"
+  ],
+  "keys": [
+   "app",
+   "appVer",
+   "at",
+   "bets",
+   "settings",
+   "slots",
+   "wallet",
+   "auto"
+  ],
+  "hasKey": false
+ },
+ "copy": true,
+ "downloads": true,
+ "ocr": {
+  "local": true,
+  "ms": 9773,
+  "raw": {
+   "ok": true,
+   "n": 68,
+   "ms": 4658,
+   "sample": [
+    "大井競馬第9競走",
+    "ダ1400m",
+    "12頭 馬場：良発走 18:0510月14日（水）",
+    "枠",
+    "馬番",
+    "1"
+   ]
+  },
+  "venue": "大井",
+  "date": "2026-10-14",
+  "r": 9,
+  "dist": 1400,
+  "surface": "ダ",
+  "baba": "良",
+  "n": 12,
+  "horses": 12,
+  "h6": {
+   "no": 6,
+   "tan": 2.4,
+   "fuku": "1.1-1.3"
+  },
+  "h12": {
+   "no": 12,
+   "tan": 88.6,
+   "fuku": "13.2-21.1"
+  },
+  "s1": {
+   "combo": "6-2-10",
+   "odds": 18.5
+  },
+  "s5": {
+   "combo": "2-10-6",
+   "odds": 41.3
+  },
+  "s10": {
+   "combo": "6-10-7",
+   "odds": 84
+  },
+  "docs": [
+   {
+    "lines": 69,
+    "horses": 12,
+    "tri": 0,
+    "head": true
+   },
+   {
+    "lines": 45,
+    "horses": 0,
+    "tri": 15,
+    "head": true
+   }
+  ],
+  "lines": [
+   69,
+   45
+  ],
+  "names": {
+   "1": "サンライズゴールド",
+   "2": "テンゲルクイーン",
+   "3": "ナイトレイン",
+   "4": "ブルーハーバー",
+   "5": "コスモスカイ",
+   "6": "ミラクルアロー",
+   "7": "ハッピーデイズ",
+   "8": "シルバーウィンド",
+   "9": "ドリームキャッチャー",
+   "10": "ロイヤルステップ",
+   "11": "スターダストメモリー",
+   "12": "ラストサムライ"
+  },
+  "re": {
+   "gaps": 0,
+   "hits": [],
+   "miss": 0,
+   "fix": {}
+  }
+ },
+ "ocrsoon": {
+  "closed": null,
+  "soon": true,
+  "start": null,
+  "r": 9,
+  "dist": 1400,
+  "n": 12,
+  "horses": 12,
+  "nos": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "re": {
+   "gaps": 1,
+   "hits": [
+    {
+     "no": 11,
+     "t": 0
+    }
+   ],
+   "miss": 0,
+   "fix": {}
+  },
+  "gaps": [
+   {
+    "crop": [
+     0,
+     0.6502690911788821,
+     0.07232704370631748,
+     0.05611678932515374
+    ],
+    "wide": [
+     0,
+     0.6054745351192251,
+     0.07232704370631748,
+     0.1458840474859171
+    ],
+    "prev": 10,
+    "next": 12
+   }
+  ],
+  "tries": [
+   {
+    "e": [
+     "crop",
+     1
+    ],
+    "ok": true,
+    "err": "",
+    "ms": 259,
+    "read": [
+     [
+      "11",
+      0.024,
+      0.669,
+      0.037,
+      0.016
+     ]
+    ],
+    "hit": "11"
+   },
+   {
+    "e": [
+     "crop",
+     2
+    ],
+    "ok": true,
+    "err": "",
+    "ms": 268,
+    "read": [
+     [
+      "11",
+      0.025,
+      0.671,
+      0.031,
+      0.012
+     ]
+    ],
+    "hit": "11"
+   },
+   {
+    "e": [
+     "crop",
+     3,
+     true,
+     [
+      "en-US"
+     ]
+    ],
+    "ok": true,
+    "err": "",
+    "ms": 312,
+    "read": [
+     [
+      "11",
+      0.027,
+      0.671,
+      0.025,
+      0.011
+     ]
+    ],
+    "hit": "11"
+   },
+   {
+    "e": [
+     "crop",
+     3,
+     false,
+     [
+      "en-US"
+     ]
+    ],
+    "ok": true,
+    "err": "",
+    "ms": 290,
+    "read": [
+     [
+      "11",
+      0.025,
+      0.672,
+      0.029,
+      0.011
+     ]
+    ],
+    "hit": "11"
+   },
+   {
+    "e": [
+     "wide",
+     2,
+     false,
+     [
+      "en-US"
+     ]
+    ],
+    "ok": true,
+    "err": "",
+    "ms": 603,
+    "read": [
+     [
+      "10",
+      0.025,
+      0.626,
+      0.038,
+      0.013
+     ],
+     [
+      "11",
+      0.025,
+      0.671,
+      0.031,
+      0.013
+     ],
+     [
+      "12",
+      0.025,
+      0.716,
+      0.035,
+      0.011
+     ]
+    ],
+    "hit": "11"
+   },
+   {
+    "e": [
+     "wide",
+     2
+    ],
+    "ok": true,
+    "err": "",
+    "ms": 593,
+    "read": [
+     [
+      "10",
+      0.025,
+      0.626,
+      0.038,
+      0.013
+     ],
+     [
+      "11",
+      0.025,
+      0.671,
+      0.031,
+      0.013
+     ],
+     [
+      "12",
+      0.025,
+      0.716,
+      0.035,
+      0.011
+     ]
+    ],
+    "hit": "11"
+   },
+   {
+    "e": [
+     "wide",
+     3,
+     true,
+     [
+      "en-US"
+     ]
+    ],
+    "ok": true,
+    "err": "",
+    "ms": 28,
+    "read": [],
+    "hit": null
+   }
+  ],
+  "top": [
+   [
+    "17:58",
+    0.082,
+    0.017,
+    0.123,
+    0.024
+   ],
+   [
+    "大井 9R",
+    0.025,
+    0.08,
+    0.164,
+    0.025
+   ],
+   [
+    "5G 87",
+    0.833,
+    0.018,
+    0.105,
+    0.02
+   ],
+   [
+    "まもなく",
+    0.824,
+    0.073,
+    0.123,
+    0.016
+   ],
+   [
+    "締切",
+    0.852,
+    0.088,
+    0.069,
+    0.018
+   ]
+  ],
+  "body": [
+   [
+    "ダート 1,400m",
+    0.028,
+    0.136,
+    0.227,
+    0.019
+   ],
+   [
+    "良12頭",
+    0.289,
+    0.137,
+    0.132,
+    0.016
+   ],
+   [
+    "馬番馬名",
+    0.025,
+    0.178,
+    0.142,
+    0.015
+   ],
+   [
+    "1",
+    0.025,
+    0.221,
+    0.016,
+    0.013
+   ],
+   [
+    "サンライズゴールド",
+    0.113,
+    0.221,
+    0.296,
+    0.016
+   ],
+   [
+    "2",
+    0.022,
+    0.266,
+    0.025,
+    0.015
+   ],
+   [
+    "テンゲルクイーン",
+    0.113,
+    0.266,
+    0.264,
+    0.016
+   ],
+   [
+    "3",
+    0.022,
+    0.311,
+    0.025,
+    0.015
+   ],
+   [
+    "ナイトレイン",
+    0.113,
+    0.31,
+    0.202,
+    0.018
+   ],
+   [
+    "4",
+    0.022,
+    0.356,
+    0.028,
+    0.015
+   ],
+   [
+    "ブルーハーバー",
+    0.113,
+    0.356,
+    0.23,
+    0.015
+   ],
+   [
+    "5",
+    0.025,
+    0.401,
+    0.022,
+    0.015
+   ],
+   [
+    "コスモスカイ",
+    0.113,
+    0.4,
+    0.201,
+    0.017
+   ],
+   [
+    "6",
+    0.022,
+    0.446,
+    0.025,
+    0.015
+   ],
+   [
+    "ミラクルアロー",
+    0.116,
+    0.446,
+    0.233,
+    0.016
+   ],
+   [
+    "7",
+    0.022,
+    0.491,
+    0.022,
+    0.015
+   ],
+   [
+    "ハッピーデイズ",
+    0.113,
+    0.491,
+    0.233,
+    0.016
+   ],
+   [
+    "8",
+    0.022,
+    0.536,
+    0.025,
+    0.015
+   ],
+   [
+    "シルバーウィンド",
+    0.113,
+    0.536,
+    0.264,
+    0.016
+   ],
+   [
+    "9",
+    0.022,
+    0.581,
+    0.025,
+    0.015
+   ],
+   [
+    "ドリームキャッチャー",
+    0.119,
+    0.581,
+    0.324,
+    0.016
+   ],
+   [
+    "10",
+    0.022,
+    0.624,
+    0.047,
+    0.017
+   ],
+   [
+    "ロイヤルステップ",
+    0.107,
+    0.626,
+    0.274,
+    0.016
+   ],
+   [
+    "スターダストメモリー",
+    0.097,
+    0.67,
+    0.352,
+    0.018
+   ],
+   [
+    "12",
+    0.022,
+    0.715,
+    0.044,
+    0.016
+   ],
+   [
+    "ラストサムライ",
+    0.113,
+    0.715,
+    0.23,
+    0.016
+   ],
+   [
+    "単勝",
+    0.604,
+    0.177,
+    0.06,
+    0.016
+   ],
+   [
+    "12.4",
+    0.597,
+    0.218,
+    0.079,
+    0.021
+   ],
+   [
+    "4.1",
+    0.601,
+    0.263,
+    0.05,
+    0.019
+   ],
+   [
+    "31.5",
+    0.597,
+    0.308,
+    0.075,
+    0.022
+   ],
+   [
+    "9.8",
+    0.597,
+    0.352,
+    0.06,
+    0.023
+   ],
+   [
+    "18.2",
+    0.591,
+    0.397,
+    0.082,
+    0.023
+   ],
+   [
+    "2.4",
+    0.597,
+    0.44,
+    0.069,
+    0.025
+   ],
+   [
+    "7.6",
+    0.594,
+    0.487,
+    0.06,
+    0.023
+   ],
+   [
+    "54.0",
+    0.594,
+    0.532,
+    0.085,
+    0.023
+   ],
+   [
+    "25.9",
+    0.597,
+    0.577,
+    0.082,
+    0.023
+   ],
+   [
+    "6.3",
+    0.597,
+    0.62,
+    0.06,
+    0.026
+   ],
+   [
+    "14.7",
+    0.597,
+    0.669,
+    0.072,
+    0.019
+   ],
+   [
+    "88.6",
+    0.601,
+    0.714,
+    0.079,
+    0.019
+   ],
+   [
+    "複勝",
+    0.755,
+    0.177,
+    0.063,
+    0.016
+   ],
+   [
+    "3.0-4.6",
+    0.755,
+    0.219,
+    0.123,
+    0.019
+   ],
+   [
+    "1.6-2.2",
+    0.755,
+    0.263,
+    0.116,
+    0.019
+   ],
+   [
+    "6.1-9.8",
+    0.755,
+    0.308,
+    0.11,
+    0.021
+   ],
+   [
+    "2.6-3.9",
+    0.752,
+    0.353,
+    0.126,
+    0.021
+   ],
+   [
+    "4.0-6.2",
+    0.755,
+    0.398,
+    0.123,
+    0.019
+   ],
+   [
+    "11-1.3",
+    0.748,
+    0.441,
+    0.108,
+    0.021
+   ],
+   [
+    "2.1-3.1",
+    0.752,
+    0.487,
+    0.11,
+    0.023
+   ],
+   [
+    "9.4-15.0",
+    0.751,
+    0.531,
+    0.142,
+    0.024
+   ],
+   [
+    "5.2-81",
+    0.745,
+    0.577,
+    0.123,
+    0.023
+   ],
+   [
+    "1.9-2.7",
+    0.748,
+    0.622,
+    0.123,
+    0.023
+   ],
+   [
+    "3.3-5.1",
+    0.752,
+    0.669,
+    0.116,
+    0.019
+   ],
+   [
+    "13.2-21.1",
+    0.748,
+    0.712,
+    0.148,
+    0.024
+   ]
+  ]
+ },
+ "ocrtabs": {
+  "r": 11,
+  "venue": "大井",
+  "date": "2026-10-14",
+  "dist": 1400,
+  "n": 12,
+  "baba": "良",
+  "start": "20:15",
+  "rname": "テンゲル特別A1",
+  "horses": 12,
+  "top": [
+   [
+    "20:10",
+    0.085,
+    0.017,
+    0.126,
+    0.022
+   ],
+   [
+    "5G 87",
+    0.833,
+    0.018,
+    0.105,
+    0.02
+   ],
+   [
+    "大井♥",
+    0.057,
+    0.08,
+    0.119,
+    0.021
+   ],
+   [
+    "8R",
+    0.258,
+    0.081,
+    0.057,
+    0.017
+   ],
+   [
+    "9R",
+    0.374,
+    0.081,
+    0.06,
+    0.017
+   ],
+   [
+    "1OR",
+    0.487,
+    0.081,
+    0.079,
+    0.017
+   ],
+   [
+    "11R",
+    0.613,
+    0.08,
+    0.079,
+    0.018
+   ],
+   [
+    "12R",
+    0.745,
+    0.08,
+    0.079,
+    0.019
+   ],
+   [
+    "11R",
+    0.025,
+    0.17,
+    0.094,
+    0.023
+   ],
+   [
+    "2026年10月14日（水）",
+    0.189,
+    0.144,
+    0.314,
+    0.019
+   ],
+   [
+    "テンゲル特別 A1",
+    0.192,
+    0.171,
+    0.286,
+    0.021
+   ],
+   [
+    "発走予定時刻：20:15",
+    0.189,
+    0.201,
+    0.327,
+    0.019
+   ],
+   [
+    "ダート1400m",
+    0.528,
+    0.203,
+    0.22,
+    0.015
+   ],
+   [
+    "12頭",
+    0.767,
+    0.203,
+    0.082,
+    0.016
+   ]
+  ]
+ },
+ "ocrcard": {
+  "g_card": {
+   "venue": "京都",
+   "r": 12,
+   "rname": "3歳以上2勝クラス",
+   "date": "2026-11-28",
+   "dist": 1200,
+   "start": "16:15"
+  },
+  "h_card": {
+   "venue": "京都",
+   "r": 11,
+   "rname": "テンゲルステークス",
+   "date": "2026-11-28",
+   "dist": 1600,
+   "start": "15:35"
+  }
+ },
+ "ocrnext": {
+  "venue": "東京",
+  "r": 2,
+  "rname": "2歳未勝利",
+  "date": "2026-11-29",
+  "dist": 1400,
+  "start": "09:55",
+  "closed": null,
+  "soon": false
+ },
+ "ocrodds": {
+  "j_odds": {
+   "closed": null,
+   "soon": false,
+   "start": null,
+   "venue": "東京",
+   "r": 12,
+   "date": "2026-11-29",
+   "horses": 12,
+   "edge": [
+    [
+     "15:34",
+     0.083,
+     0.01,
+     0.13,
+     0.017
+    ],
+    [
+     "4G",
+     0.879,
+     0.012,
+     0.063,
+     0.015
+    ],
+    [
+     "←オッズ",
+     0.037,
+     0.055,
+     0.263,
+     0.02
+    ],
+    [
+     "ホーム",
+     0.05,
+     0.966,
+     0.1,
+     0.012
+    ],
+    [
+     "調教・レース",
+     0.208,
+     0.966,
+     0.229,
+     0.011
+    ],
+    [
+     "馬券購入 レースライブ アプリ設定",
+     0.433,
+     0.966,
+     0.546,
+     0.012
+    ]
+   ]
+  },
+  "j_odds_a": {
+   "closed": null,
+   "soon": false,
+   "start": null,
+   "venue": "東京",
+   "r": 12,
+   "date": "2026-11-29",
+   "horses": 12,
+   "edge": [
+    [
+     "15:34 図 O",
+     0.018,
+     0.007,
+     0.16,
+     0.014
+    ],
+    [
+     "Y/87%",
+     0.84,
+     0.007,
+     0.138,
+     0.016
+    ],
+    [
+     "←オッズ",
+     0.037,
+     0.042,
+     0.245,
+     0.022
+    ],
+    [
+     "ホーム",
+     0.041,
+     0.962,
+     0.119,
+     0.015
+    ],
+    [
+     "調教・レース",
+     0.201,
+     0.962,
+     0.193,
+     0.013
+    ],
+    [
+     "馬券購入レースライブ アプリ設定",
+     0.439,
+     0.962,
+     0.535,
+     0.013
+    ]
+   ]
+  },
+  "j_odds_pc": {
+   "closed": null,
+   "soon": false,
+   "start": null,
+   "venue": "東京",
+   "r": 12,
+   "date": "2026-11-29",
+   "horses": 12,
+   "edge": [
+    [
+     "←オッズ",
+     0.011,
+     0.021,
+     0.08,
+     0.025
+    ],
+    [
+     "15:34",
+     0.959,
+     0.96,
+     0.028,
+     0.013
+    ],
+    [
+     "2026/11/29",
+     0.933,
+     0.978,
+     0.055,
+     0.013
+    ]
+   ]
+  },
+  "j_odds_fin": {
+   "closed": "最終オッズ",
+   "soon": false,
+   "start": null,
+   "venue": "東京",
+   "r": 12,
+   "date": "2026-11-29",
+   "horses": 12,
+   "edge": [
+    [
+     "15:39",
+     0.083,
+     0.011,
+     0.129,
+     0.018
+    ],
+    [
+     "4G",
+     0.879,
+     0.012,
+     0.063,
+     0.015
+    ],
+    [
+     "←オッズ",
+     0.038,
+     0.055,
+     0.263,
+     0.019
+    ],
+    [
+     "ホーム",
+     0.05,
+     0.966,
+     0.1,
+     0.012
+    ],
+    [
+     "調教・レース",
+     0.208,
+     0.966,
+     0.229,
+     0.011
+    ],
+    [
+     "馬券購入 レースライブ アプリ設定",
+     0.433,
+     0.966,
+     0.546,
+     0.012
+    ]
+   ]
+  }
+ },
+ "ocrjra": {
+  "k": {
+   "baba": "良",
+   "r": 7,
+   "venue": "東京",
+   "dist": 1400,
+   "surface": "ダ",
+   "date": "2026-11-29",
+   "re": {
+    "band": {
+     "want": [
+      "n"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 0,
+     "got": []
+    }
+   }
+  },
+  "m": {
+   "s1": {
+    "combo": "6-2-10",
+    "odds": 18.5
+   },
+   "s5": {
+    "combo": "2-10-6",
+    "odds": 41.3
+   },
+   "s10": {
+    "combo": "6-10-7",
+    "odds": 84
+   },
+   "r": 8,
+   "venue": "東京",
+   "re": {
+    "band": {
+     "want": [
+      "dist",
+      "n",
+      "baba"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 0,
+     "got": []
+    }
+   },
+   "tri": null
+  },
+  "kTop": [
+   [
+    "コース 1400m ダート・左発走12:50",
+    0.023,
+    0.583,
+    0.636,
+    0.016
+   ],
+   [
+    "天候：晴ダート：良",
+    0.019,
+    0.605,
+    0.303,
+    0.015
+   ]
+  ],
+  "mTop": [
+   [
+    "2026年11月29日（日曜）",
+    0.037,
+    0.224,
+    0.405,
+    0.019
+   ],
+   [
+    "5回東京8日8R",
+    0.041,
+    0.247,
+    0.338,
+    0.022
+   ],
+   [
+    "3歳以上1勝クラス",
+    0.026,
+    0.299,
+    0.45,
+    0.025
+   ],
+   [
+    "13:30現在オッズ",
+    0.416,
+    0.247,
+    0.387,
+    0.022
+   ],
+   [
+    "出馬表",
+    0.818,
+    0.302,
+    0.115,
+    0.016
+   ],
+   [
+    "並び順：人気順",
+    0.74,
+    0.344,
+    0.238,
+    0.015
+   ]
+  ],
+  "fixB": {
+   "baba": "良",
+   "re": {
+    "baba": {
+     "n": 2,
+     "hit": 1
+    },
+    "band": {
+     "want": [
+      "n"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 0,
+     "got": []
+    }
+   }
+  },
+  "fixT": {
+   "s1": {
+    "combo": "6-2-10",
+    "odds": 18.5
+   },
+   "s5": {
+    "combo": "2-10-6",
+    "odds": 41.3
+   },
+   "re": {
+    "tri": {
+     "n": 1,
+     "hit": 1,
+     "ranks": [
+      1
+     ]
+    },
+    "band": {
+     "want": [
+      "dist",
+      "n",
+      "baba"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 0,
+     "got": []
+    }
+   },
+   "tri": null
+  }
+ },
+ "ocrspat": {
+  "tri": {
+   "s1": {
+    "combo": "10-2-1",
+    "odds": 48.4
+   },
+   "s5": {
+    "combo": "1-2-10",
+    "odds": 66.1
+   },
+   "s10": {
+    "combo": "10-2-7",
+    "odds": 82.5
+   },
+   "tri": [
+    {
+     "row": 6,
+     "read": null,
+     "rank": 2
+    }
+   ],
+   "re": {
+    "box": {
+     "n": 30,
+     "color": 22,
+     "white": 2,
+     "one": 3,
+     "set": 5,
+     "cut": 0
+    },
+    "hole": {
+     "rows": 0,
+     "cells": 0,
+     "clean": 0,
+     "crop": 0,
+     "cut": 0,
+     "left": 0,
+     "calls": 0,
+     "waku": "kind"
+    },
+    "tab": {
+     "rows": 0,
+     "tabs": 0,
+     "pick": null,
+     "why": "none",
+     "v": []
+    }
+   }
+  },
+  "trx": {
+   "s1": {
+    "combo": "10-2-1",
+    "odds": 48.4
+   },
+   "s5": {
+    "combo": "1-2-10",
+    "odds": 66.1
+   },
+   "s10": {
+    "combo": "10-2-7",
+    "odds": 82.5
+   },
+   "re": {
+    "box": {
+     "n": 30,
+     "color": 19,
+     "white": 0,
+     "one": 3,
+     "set": 5,
+     "cut": 0
+    },
+    "hole": {
+     "rows": 5,
+     "cells": 5,
+     "clean": 5,
+     "crop": 0,
+     "cut": 0,
+     "left": 0,
+     "calls": 1,
+     "waku": "kind"
+    },
+    "tab": {
+     "rows": 0,
+     "tabs": 0,
+     "pick": null,
+     "why": "none",
+     "v": []
+    }
+   }
+  },
+  "all": {
+   "venue": "大井",
+   "r": 12,
+   "date": "2026-11-30",
+   "start": "20:50",
+   "dist": 2000,
+   "surface": "ダ",
+   "n": 12,
+   "baba": "重",
+   "closed": null,
+   "horses": 12,
+   "t2": 3.1,
+   "t11": 242.7,
+   "s1": {
+    "combo": "10-2-1",
+    "odds": 48.4
+   },
+   "s5": {
+    "combo": "1-2-10",
+    "odds": 66.1
+   },
+   "s10": {
+    "combo": "10-2-7",
+    "odds": 82.5
+   },
+   "re": {
+    "box": {
+     "n": 30,
+     "color": 22,
+     "white": 2,
+     "one": 3,
+     "set": 5,
+     "cut": 0
+    },
+    "hole": {
+     "rows": 0,
+     "cells": 0,
+     "clean": 0,
+     "crop": 0,
+     "cut": 0,
+     "left": 0,
+     "calls": 0,
+     "waku": "n"
+    }
+   }
+  },
+  "lines": [
+   [
+    "人気",
+    0.05,
+    0.278,
+    0.069,
+    0.017
+   ],
+   [
+    "1",
+    0.072,
+    0.32,
+    0.022,
+    0.017
+   ],
+   [
+    "3",
+    0.069,
+    0.411,
+    0.025,
+    0.015
+   ],
+   [
+    "4",
+    0.069,
+    0.456,
+    0.025,
+    0.015
+   ],
+   [
+    "5",
+    0.069,
+    0.501,
+    0.025,
+    0.015
+   ],
+   [
+    "8",
+    0.069,
+    0.637,
+    0.025,
+    0.015
+   ],
+   [
+    "9",
+    0.069,
+    0.682,
+    0.025,
+    0.015
+   ],
+   [
+    "10",
+    0.06,
+    0.725,
+    0.047,
+    0.016
+   ],
+   [
+    "10",
+    0.264,
+    0.32,
+    0.05,
+    0.018
+   ],
+   [
+    "10",
+    0.264,
+    0.365,
+    0.047,
+    0.017
+   ],
+   [
+    "2",
+    0.274,
+    0.411,
+    0.031,
+    0.016
+   ],
+   [
+    "2",
+    0.274,
+    0.456,
+    0.031,
+    0.017
+   ],
+   [
+    "2",
+    0.274,
+    0.59,
+    0.035,
+    0.017
+   ],
+   [
+    "10",
+    0.264,
+    0.635,
+    0.05,
+    0.018
+   ],
+   [
+    "1",
+    0.267,
+    0.68,
+    0.047,
+    0.017
+   ],
+   [
+    "10",
+    0.264,
+    0.725,
+    0.05,
+    0.018
+   ],
+   [
+    "組み合わせ",
+    0.358,
+    0.278,
+    0.16,
+    0.017
+   ],
+   [
+    "→",
+    0.336,
+    0.323,
+    0.057,
+    0.012
+   ],
+   [
+    "→",
+    0.343,
+    0.368,
+    0.05,
+    0.009
+   ],
+   [
+    "→",
+    0.346,
+    0.414,
+    0.044,
+    0.009
+   ],
+   [
+    "→",
+    0.336,
+    0.458,
+    0.053,
+    0.012
+   ],
+   [
+    "→",
+    0.336,
+    0.503,
+    0.057,
+    0.012
+   ],
+   [
+    "→",
+    0.333,
+    0.548,
+    0.066,
+    0.012
+   ],
+   [
+    "→",
+    0.333,
+    0.593,
+    0.06,
+    0.012
+   ],
+   [
+    "→",
+    0.336,
+    0.638,
+    0.057,
+    0.012
+   ],
+   [
+    "→",
+    0.333,
+    0.68,
+    0.066,
+    0.016
+   ],
+   [
+    "→",
+    0.336,
+    0.728,
+    0.06,
+    0.012
+   ],
+   [
+    "2",
+    0.415,
+    0.318,
+    0.047,
+    0.022
+   ],
+   [
+    "1",
+    0.415,
+    0.366,
+    0.047,
+    0.017
+   ],
+   [
+    "10",
+    0.415,
+    0.41,
+    0.05,
+    0.017
+   ],
+   [
+    "11",
+    0.412,
+    0.452,
+    0.05,
+    0.025
+   ],
+   [
+    "2",
+    0.421,
+    0.499,
+    0.035,
+    0.019
+   ],
+   [
+    "2",
+    0.415,
+    0.544,
+    0.047,
+    0.023
+   ],
+   [
+    "2",
+    0.418,
+    0.635,
+    0.041,
+    0.019
+   ],
+   [
+    "10",
+    0.415,
+    0.68,
+    0.05,
+    0.018
+   ],
+   [
+    "2",
+    0.421,
+    0.725,
+    0.038,
+    0.019
+   ],
+   [
+    "→",
+    0.487,
+    0.323,
+    0.057,
+    0.012
+   ],
+   [
+    "→",
+    0.487,
+    0.368,
+    0.057,
+    0.012
+   ],
+   [
+    "→",
+    0.487,
+    0.413,
+    0.057,
+    0.012
+   ],
+   [
+    "→",
+    0.494,
+    0.458,
+    0.047,
+    0.01
+   ],
+   [
+    "→",
+    0.491,
+    0.503,
+    0.05,
+    0.012
+   ],
+   [
+    "→",
+    0.494,
+    0.549,
+    0.047,
+    0.007
+   ],
+   [
+    "→",
+    0.494,
+    0.594,
+    0.047,
+    0.009
+   ],
+   [
+    "→",
+    0.494,
+    0.64,
+    0.044,
+    0.007
+   ],
+   [
+    "→",
+    0.487,
+    0.683,
+    0.06,
+    0.012
+   ],
+   [
+    "→",
+    0.487,
+    0.728,
+    0.06,
+    0.012
+   ],
+   [
+    "1",
+    0.575,
+    0.32,
+    0.035,
+    0.017
+   ],
+   [
+    "2",
+    0.575,
+    0.366,
+    0.031,
+    0.016
+   ],
+   [
+    "10",
+    0.566,
+    0.455,
+    0.05,
+    0.017
+   ],
+   [
+    "10",
+    0.566,
+    0.5,
+    0.05,
+    0.017
+   ],
+   [
+    "3",
+    0.575,
+    0.547,
+    0.028,
+    0.016
+   ],
+   [
+    "3",
+    0.575,
+    0.592,
+    0.028,
+    0.016
+   ],
+   [
+    "5",
+    0.575,
+    0.637,
+    0.028,
+    0.016
+   ],
+   [
+    "2",
+    0.572,
+    0.679,
+    0.041,
+    0.02
+   ],
+   [
+    "7",
+    0.572,
+    0.725,
+    0.044,
+    0.02
+   ],
+   [
+    "オッズ",
+    0.808,
+    0.279,
+    0.094,
+    0.016
+   ],
+   [
+    "48.4",
+    0.811,
+    0.32,
+    0.091,
+    0.02
+   ],
+   [
+    "57.5",
+    0.818,
+    0.365,
+    0.079,
+    0.017
+   ],
+   [
+    "64.7",
+    0.814,
+    0.41,
+    0.085,
+    0.019
+   ],
+   [
+    "65.8",
+    0.814,
+    0.455,
+    0.085,
+    0.019
+   ],
+   [
+    "66.1",
+    0.821,
+    0.5,
+    0.075,
+    0.017
+   ],
+   [
+    "68.4",
+    0.814,
+    0.546,
+    0.082,
+    0.018
+   ],
+   [
+    "71.2",
+    0.818,
+    0.59,
+    0.079,
+    0.019
+   ],
+   [
+    "72.1",
+    0.821,
+    0.635,
+    0.075,
+    0.016
+   ],
+   [
+    "82.4",
+    0.814,
+    0.68,
+    0.085,
+    0.019
+   ],
+   [
+    "82.5",
+    0.814,
+    0.725,
+    0.085,
+    0.019
+   ]
+  ],
+  "xlines": [
+   [
+    "人気",
+    0.046,
+    0.546,
+    0.071,
+    0.011
+   ],
+   [
+    "組み合わせ",
+    0.358,
+    0.546,
+    0.163,
+    0.011
+   ],
+   [
+    "1",
+    0.071,
+    0.574,
+    0.025,
+    0.01
+   ],
+   [
+    "10",
+    0.262,
+    0.573,
+    0.054,
+    0.013
+   ],
+   [
+    "→",
+    0.342,
+    0.575,
+    0.05,
+    0.008
+   ],
+   [
+    "2",
+    0.417,
+    0.572,
+    0.05,
+    0.014
+   ],
+   [
+    "→ 1",
+    0.488,
+    0.574,
+    0.129,
+    0.011
+   ],
+   [
+    "2",
+    0.071,
+    0.603,
+    0.025,
+    0.01
+   ],
+   [
+    "10",
+    0.279,
+    0.603,
+    0.029,
+    0.011
+   ],
+   [
+    "→",
+    0.333,
+    0.604,
+    0.063,
+    0.009
+   ],
+   [
+    "→",
+    0.492,
+    0.604,
+    0.054,
+    0.009
+   ],
+   [
+    "2",
+    0.575,
+    0.604,
+    0.029,
+    0.011
+   ],
+   [
+    "3",
+    0.071,
+    0.633,
+    0.025,
+    0.009
+   ],
+   [
+    "2",
+    0.271,
+    0.634,
+    0.033,
+    0.01
+   ],
+   [
+    "4",
+    0.071,
+    0.662,
+    0.025,
+    0.01
+   ],
+   [
+    "2",
+    0.271,
+    0.663,
+    0.033,
+    0.01
+   ],
+   [
+    "→",
+    0.346,
+    0.665,
+    0.042,
+    0.005
+   ],
+   [
+    "→",
+    0.5,
+    0.665,
+    0.042,
+    0.005
+   ],
+   [
+    "10",
+    0.567,
+    0.662,
+    0.046,
+    0.011
+   ],
+   [
+    "5",
+    0.075,
+    0.691,
+    0.021,
+    0.01
+   ],
+   [
+    "1",
+    0.262,
+    0.69,
+    0.054,
+    0.014
+   ],
+   [
+    "10",
+    0.567,
+    0.691,
+    0.046,
+    0.011
+   ],
+   [
+    "6",
+    0.071,
+    0.721,
+    0.025,
+    0.009
+   ],
+   [
+    "→",
+    0.342,
+    0.722,
+    0.05,
+    0.006
+   ],
+   [
+    "→",
+    0.5,
+    0.722,
+    0.046,
+    0.006
+   ],
+   [
+    "3",
+    0.575,
+    0.721,
+    0.033,
+    0.011
+   ],
+   [
+    "7",
+    0.071,
+    0.75,
+    0.025,
+    0.01
+   ],
+   [
+    "2",
+    0.271,
+    0.751,
+    0.033,
+    0.011
+   ],
+   [
+    "→",
+    0.342,
+    0.753,
+    0.046,
+    0.005
+   ],
+   [
+    "→",
+    0.496,
+    0.753,
+    0.046,
+    0.005
+   ],
+   [
+    "3",
+    0.575,
+    0.75,
+    0.029,
+    0.013
+   ],
+   [
+    "8",
+    0.071,
+    0.78,
+    0.025,
+    0.01
+   ],
+   [
+    "10",
+    0.263,
+    0.779,
+    0.054,
+    0.013
+   ],
+   [
+    "→",
+    0.346,
+    0.781,
+    0.042,
+    0.006
+   ],
+   [
+    "2",
+    0.421,
+    0.781,
+    0.033,
+    0.01
+   ],
+   [
+    "→",
+    0.5,
+    0.781,
+    0.038,
+    0.006
+   ],
+   [
+    "5",
+    0.575,
+    0.78,
+    0.033,
+    0.011
+   ],
+   [
+    "9",
+    0.071,
+    0.809,
+    0.025,
+    0.01
+   ],
+   [
+    "1",
+    0.267,
+    0.808,
+    0.054,
+    0.014
+   ],
+   [
+    "→",
+    0.35,
+    0.812,
+    0.042,
+    0.005
+   ],
+   [
+    "0",
+    0.433,
+    0.809,
+    0.029,
+    0.011
+   ],
+   [
+    "2",
+    0.575,
+    0.809,
+    0.033,
+    0.013
+   ],
+   [
+    "10",
+    0.058,
+    0.838,
+    0.046,
+    0.011
+   ],
+   [
+    "10",
+    0.262,
+    0.837,
+    0.054,
+    0.013
+   ],
+   [
+    "→",
+    0.342,
+    0.84,
+    0.05,
+    0.006
+   ],
+   [
+    "2",
+    0.425,
+    0.839,
+    0.029,
+    0.011
+   ],
+   [
+    "→",
+    0.496,
+    0.839,
+    0.05,
+    0.008
+   ],
+   [
+    "7",
+    0.575,
+    0.838,
+    0.033,
+    0.013
+   ],
+   [
+    "オッズ",
+    0.808,
+    0.546,
+    0.096,
+    0.011
+   ],
+   [
+    "48.4",
+    0.813,
+    0.574,
+    0.092,
+    0.013
+   ],
+   [
+    "57.5",
+    0.817,
+    0.603,
+    0.079,
+    0.013
+   ],
+   [
+    "64.7",
+    0.813,
+    0.633,
+    0.088,
+    0.011
+   ],
+   [
+    "65.8",
+    0.812,
+    0.662,
+    0.088,
+    0.012
+   ],
+   [
+    "66.1",
+    0.821,
+    0.691,
+    0.075,
+    0.011
+   ],
+   [
+    "68.4",
+    0.812,
+    0.718,
+    0.097,
+    0.015
+   ],
+   [
+    "71.2",
+    0.817,
+    0.749,
+    0.083,
+    0.015
+   ],
+   [
+    "72.1",
+    0.817,
+    0.778,
+    0.083,
+    0.015
+   ],
+   [
+    "82.4",
+    0.812,
+    0.806,
+    0.092,
+    0.016
+   ],
+   [
+    "82.5",
+    0.813,
+    0.837,
+    0.092,
+    0.015
+   ]
+  ],
+  "xsize": [
+   1170,
+   3879
+  ],
+  "ms": {
+   "read2": 4803,
+   "tri": 2947,
+   "trx": 3948,
+   "all": 7803
+  }
+ },
+ "ocrhole": {
+  "hole": {
+   "s1": {
+    "combo": "10-2-1",
+    "odds": 48.4
+   },
+   "s5": {
+    "combo": "1-2-10",
+    "odds": 66.1
+   },
+   "s10": {
+    "combo": "10-2-7",
+    "odds": 82.5
+   },
+   "n": 12,
+   "re": {
+    "box": {
+     "n": 30,
+     "color": 20,
+     "white": 2,
+     "one": 3,
+     "set": 5,
+     "cut": 0
+    },
+    "hole": {
+     "rows": 3,
+     "cells": 3,
+     "clean": 3,
+     "crop": 0,
+     "cut": 0,
+     "left": 0,
+     "calls": 1,
+     "waku": "n"
+    }
+   },
+   "info": {
+    "before": [
+     [
+      10,
+      14
+     ],
+     [
+      2,
+      37
+     ],
+     [
+      7,
+      62
+     ]
+    ]
+   },
+   "clean": [
+    [
+     "10",
+     0.161,
+     0.165
+    ],
+    [
+     "1",
+     0.205,
+     0.462
+    ],
+    [
+     "10",
+     0.161,
+     0.747
+    ],
+    [
+     "2",
+     0.446,
+     0.173
+    ],
+    [
+     "2",
+     0.464,
+     0.462
+    ],
+    [
+     "2",
+     0.446,
+     0.751
+    ],
+    [
+     "1",
+     0.741,
+     0.173
+    ],
+    [
+     "10",
+     0.696,
+     0.454
+    ],
+    [
+     "7",
+     0.728,
+     0.751
+    ]
+   ],
+   "img": 20060,
+   "timeout": false
+  },
+  "trx": {
+   "s1": {
+    "combo": "10-2-1",
+    "odds": 48.4
+   },
+   "s5": {
+    "combo": "1-2-10",
+    "odds": 66.1
+   },
+   "s10": {
+    "combo": "10-2-7",
+    "odds": 82.5
+   },
+   "re": {
+    "box": {
+     "n": 30,
+     "color": 19,
+     "white": 0,
+     "one": 3,
+     "set": 5,
+     "cut": 0
+    },
+    "hole": {
+     "rows": 5,
+     "cells": 5,
+     "clean": 5,
+     "crop": 0,
+     "cut": 0,
+     "left": 0,
+     "calls": 1,
+     "waku": "kind"
+    },
+    "tab": {
+     "rows": 0,
+     "tabs": 0,
+     "pick": null,
+     "why": "none",
+     "v": []
+    }
+   },
+   "clean": [
+    [
+     "10",
+     0.161,
+     0.104
+    ],
+    [
+     "2",
+     0.196,
+     0.29
+    ],
+    [
+     "1",
+     0.205,
+     0.476
+    ],
+    [
+     "1",
+     0.205,
+     0.659
+    ],
+    [
+     "1",
+     0.205,
+     0.842
+    ],
+    [
+     "1",
+     0.473,
+     0.109
+    ],
+    [
+     "10",
+     0.429,
+     0.288
+    ],
+    [
+     "2",
+     0.464,
+     0.476
+    ],
+    [
+     "2",
+     0.464,
+     0.659
+    ],
+    [
+     "10",
+     0.429,
+     0.837
+    ],
+    [
+     "2",
+     0.732,
+     0.107
+    ],
+    [
+     "1",
+     0.741,
+     0.293
+    ],
+    [
+     "10",
+     0.696,
+     0.471
+    ],
+    [
+     "3",
+     0.732,
+     0.659
+    ],
+    [
+     "2",
+     0.732,
+     0.842
+    ]
+   ],
+   "timeout": false
+  },
+  "ms": {
+   "hole": 6700,
+   "trx": 4004
+  }
+ },
+ "ocrband": {
+  "r": 12,
+  "dist": 2000,
+  "n": 12,
+  "baba": "重",
+  "surface": null,
+  "venue": "大井",
+  "cut": [
+   "12R",
+   "発走予定時刻：20:50",
+   "ダート2000m",
+   "天候：晴馬場状態：重",
+   "12頭"
+  ],
+  "re": {
+   "band": {
+    "want": [
+     "r",
+     "dist",
+     "n",
+     "baba"
+    ],
+    "imgs": 1,
+    "calls": 3,
+    "add": 5,
+    "got": [
+     "r",
+     "dist",
+     "n",
+     "baba"
+    ],
+    "rb": 12
+   }
+  },
+  "timeout": false,
+  "ms": 11354
+ },
+ "ocrwin": {
+  "o_win": {
+   "r": 10,
+   "rname": "テンゲルステークス",
+   "venue": "東京",
+   "date": "2026-11-29",
+   "dist": 1800,
+   "start": "14:45",
+   "horses": 2,
+   "fix": {
+    "band": {
+     "want": [
+      "n"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 0,
+     "got": []
+    }
+   },
+   "timeout": false,
+   "ms": 12228,
+   "raw": [
+    [
+     "1R",
+     0.054,
+     0.378,
+     0.066,
+     0.018
+    ],
+    [
+     "2R",
+     0.218,
+     0.378,
+     0.074,
+     0.018
+    ],
+    [
+     "3R",
+     0.381,
+     0.376,
+     0.078,
+     0.02
+    ],
+    [
+     "4R",
+     0.545,
+     0.378,
+     0.074,
+     0.018
+    ],
+    [
+     "5R",
+     0.712,
+     0.378,
+     0.07,
+     0.018
+    ],
+    [
+     "6R",
+     0.875,
+     0.378,
+     0.074,
+     0.019
+    ],
+    [
+     "7R",
+     0.054,
+     0.423,
+     0.07,
+     0.019
+    ],
+    [
+     "8R",
+     0.218,
+     0.423,
+     0.074,
+     0.019
+    ],
+    [
+     "9R",
+     0.381,
+     0.423,
+     0.074,
+     0.019
+    ],
+    [
+     "10R",
+     0.533,
+     0.423,
+     0.097,
+     0.019
+    ],
+    [
+     "11R",
+     0.704,
+     0.423,
+     0.086,
+     0.019
+    ],
+    [
+     "12R",
+     0.86,
+     0.422,
+     0.097,
+     0.02
+    ],
+    [
+     "WIN5",
+     0.031,
+     0.526,
+     0.14,
+     0.019
+    ],
+    [
+     "10R テンゲルステークス",
+     0.265,
+     0.526,
+     0.607,
+     0.02
+    ]
+   ]
+  },
+  "o_odds": {
+   "r": 10,
+   "rname": "テンゲルステークス",
+   "venue": "東京",
+   "date": "2026-11-29",
+   "dist": null,
+   "start": null,
+   "horses": 12,
+   "fix": {
+    "band": {
+     "want": [
+      "dist",
+      "baba"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 1,
+     "got": []
+    }
+   },
+   "timeout": false,
+   "ms": 11097,
+   "raw": [
+    [
+     "←オッズ",
+     0.038,
+     0.059,
+     0.263,
+     0.02
+    ],
+    [
+     "7R",
+     0.054,
+     0.105,
+     0.071,
+     0.017
+    ],
+    [
+     "8R",
+     0.217,
+     0.105,
+     0.075,
+     0.017
+    ],
+    [
+     "9R",
+     0.379,
+     0.105,
+     0.079,
+     0.019
+    ],
+    [
+     "10R",
+     0.533,
+     0.105,
+     0.096,
+     0.017
+    ],
+    [
+     "11R",
+     0.704,
+     0.105,
+     0.088,
+     0.017
+    ],
+    [
+     "12R",
+     0.862,
+     0.105,
+     0.1,
+     0.019
+    ],
+    [
+     "5回東京8日 10R",
+     0.037,
+     0.271,
+     0.367,
+     0.02
+    ],
+    [
+     "14:38現在オッズ",
+     0.442,
+     0.271,
+     0.383,
+     0.02
+    ],
+    [
+     "テンゲルステークス",
+     0.033,
+     0.319,
+     0.479,
+     0.02
+    ]
+   ]
+  },
+  "o_odds_x": {
+   "r": 10,
+   "rname": "テンゲルステークス",
+   "venue": "東京",
+   "date": "2026-11-29",
+   "dist": null,
+   "start": null,
+   "horses": 12,
+   "fix": {
+    "band": {
+     "want": [
+      "r",
+      "dist",
+      "baba"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 1,
+     "got": []
+    },
+    "tab": {
+     "rows": 1,
+     "tabs": 6,
+     "pick": 10,
+     "why": "",
+     "v": [
+      [
+       [
+        7,
+        238
+       ],
+       [
+        8,
+        239
+       ],
+       [
+        9,
+        239
+       ],
+       [
+        10,
+        103
+       ],
+       [
+        11,
+        238
+       ],
+       [
+        12,
+        234
+       ]
+      ]
+     ]
+    }
+   },
+   "timeout": false,
+   "ms": 11245,
+   "raw": [
+    [
+     "←オッズ",
+     0.038,
+     0.059,
+     0.263,
+     0.02
+    ],
+    [
+     "7R",
+     0.054,
+     0.105,
+     0.071,
+     0.017
+    ],
+    [
+     "8R",
+     0.217,
+     0.105,
+     0.075,
+     0.017
+    ],
+    [
+     "9R",
+     0.379,
+     0.105,
+     0.079,
+     0.019
+    ],
+    [
+     "1OR",
+     0.538,
+     0.105,
+     0.092,
+     0.017
+    ],
+    [
+     "11R",
+     0.704,
+     0.105,
+     0.088,
+     0.017
+    ],
+    [
+     "12R",
+     0.862,
+     0.105,
+     0.1,
+     0.019
+    ],
+    [
+     "14:38現在オッズ",
+     0.296,
+     0.271,
+     0.433,
+     0.02
+    ],
+    [
+     "テンゲルステークス",
+     0.033,
+     0.319,
+     0.479,
+     0.02
+    ]
+   ]
+  },
+  "o_win_noR": {
+   "r": 10,
+   "rname": "WIN5 テンゲルステークス",
+   "venue": "東京",
+   "date": "2026-11-29",
+   "dist": 1800,
+   "start": "14:45",
+   "horses": 2,
+   "fix": {
+    "band": {
+     "want": [
+      "r",
+      "n"
+     ],
+     "imgs": 1,
+     "calls": 3,
+     "add": 0,
+     "got": [
+      "r"
+     ],
+     "rb": 10
+    }
+   },
+   "timeout": false,
+   "ms": 10639
+  },
+  "cut": [
+   "10R テンゲルステークス"
+  ]
+ },
+ "ocrcv": {
+  "venue": "船橋",
+  "r": 12,
+  "date": "2026-12-07",
+  "dist": 1800,
+  "n": 14,
+  "baba": "稍重",
+  "start": "20:50",
+  "rname": "確定 テンゲル賞C1選抜馬",
+  "timeout": false,
+  "ms": 2828,
+  "raw": [
+   [
+    "21:05",
+    0.096,
+    0.017,
+    0.122,
+    0.019
+   ],
+   [
+    "入金",
+    0.74,
+    0.076,
+    0.074,
+    0.019
+   ],
+   [
+    "11R",
+    0.733,
+    0.142,
+    0.071,
+    0.019
+   ],
+   [
+    "5G I",
+    0.823,
+    0.019,
+    0.103,
+    0.019
+   ],
+   [
+    "D",
+    0.91,
+    0.074,
+    0.048,
+    0.022
+   ],
+   [
+    "12R",
+    0.904,
+    0.141,
+    0.08,
+    0.018
+   ],
+   [
+    "船橋く",
+    0.093,
+    0.142,
+    0.161,
+    0.021
+   ],
+   [
+    "9R",
+    0.389,
+    0.142,
+    0.068,
+    0.022
+   ],
+   [
+    "1OR",
+    0.553,
+    0.144,
+    0.08,
+    0.017
+   ]
+  ]
+ },
+ "ocr900": {
+  "venue": "川崎",
+  "r": 2,
+  "date": "2026-12-08",
+  "dist": 900,
+  "surface": "ダ",
+  "n": 12,
+  "baba": "良",
+  "start": "15:10",
+  "timeout": false,
+  "ms": 2452,
+  "raw": [
+   [
+    "3R",
+    0.712,
+    0.14
+   ],
+   [
+    "1R",
+    0.397,
+    0.14
+   ],
+   [
+    "2R",
+    0.553,
+    0.137
+   ],
+   [
+    "2R",
+    0.066,
+    0.211
+   ],
+   [
+    "2026年12月8日（火）",
+    0.202,
+    0.209
+   ],
+   [
+    "テンゲル特別 C3（一）",
+    0.205,
+    0.238
+   ],
+   [
+    "発走予定時刻：15:10",
+    0.202,
+    0.273
+   ],
+   [
+    "ダート900m",
+    0.573,
+    0.273
+   ],
+   [
+    "4R",
+    0.874,
+    0.14
+   ],
+   [
+    "12頭",
+    0.808,
+    0.275
+   ]
+  ]
+ },
+ "ocrapps": {
+  "sets": {
+   "op": {
+    "venue": "高知",
+    "r": 10,
+    "dist": 1600,
+    "baba": "重",
+    "n": 8,
+    "start": "19:45",
+    "closed": null,
+    "tan": "1:4 2:3.2 3:42.7 4:23.6 5:31 6:2.9 7:7.5 8:8.4",
+    "s1": "2-1-7/24",
+    "s5": "2-7-1/30.4",
+    "s10": "2-7-8/44.8",
+    "ms": 11707,
+    "timeout": false,
+    "fix": {
+     "gaps": 5,
+     "hits": [
+      {
+       "no": 2,
+       "t": 0
+      },
+      {
+       "no": 3,
+       "t": 2
+      },
+      {
+       "no": 7,
+       "t": 0
+      },
+      {
+       "no": 8,
+       "t": 2
+      }
+     ],
+     "miss": 1,
+     "fix": {}
+    },
+    "gap": false,
+    "byName": null
+   },
+   "rk": {
+    "venue": "高知",
+    "r": 10,
+    "dist": 1600,
+    "baba": "重",
+    "n": 8,
+    "start": "19:45",
+    "closed": null,
+    "tan": "1:4.1 2:3.2 3:38.8 4:20.5 5:29.5 6:2.9 7:7.6 8:8.2",
+    "s1": "2-1-7/23",
+    "s5": "1-2-7/30",
+    "s10": "2-6-7/42.7",
+    "ms": 7922,
+    "timeout": false,
+    "fix": {
+     "gaps": 0,
+     "hits": [],
+     "miss": 0,
+     "fix": {}
+    },
+    "gap": false,
+    "byName": null
+   },
+   "nk": {
+    "venue": "高知",
+    "r": 10,
+    "dist": 1600,
+    "baba": "重",
+    "n": 8,
+    "start": "19:45",
+    "closed": null,
+    "tan": "1:4.6 2:2.5 3:41 4:23.7 5:33.1 6:3 7:9 8:9.3",
+    "s1": "2-1-7/23",
+    "s5": "1-2-7/30.1",
+    "s10": null,
+    "ms": 7946,
+    "timeout": false,
+    "fix": {
+     "gaps": 0,
+     "hits": [],
+     "miss": 0,
+     "fix": {}
+    },
+    "gap": false,
+    "byName": [
+     "s5"
+    ]
+   },
+   "ng": {
+    "venue": "高知",
+    "r": 11,
+    "dist": 1600,
+    "baba": "重",
+    "n": 8,
+    "start": "20:20",
+    "closed": null,
+    "tan": "1:25.8 2:27.6 3:1.1 4:1.2 5:5.6 6:1.9 7:1.9 8:40.5",
+    "s1": "3-4-6/6.1",
+    "s5": "3-6-1/18.1",
+    "s10": "3-6-7/29",
+    "ms": 25640,
+    "timeout": false,
+    "fix": {
+     "gaps": 0,
+     "hits": [],
+     "miss": 0,
+     "fix": {
+      "tan": {
+       "n": 1,
+       "hit": 1,
+       "from": 0,
+       "to": 8
+      },
+      "band": {
+       "want": [
+        "s1"
+       ],
+       "imgs": 1,
+       "calls": 3,
+       "add": 141,
+       "got": [
+        "s1"
+       ]
+      }
+     }
+    },
+    "gap": false,
+    "byName": null
+   }
+  },
+  "raw": {
+   "v_op_top": [
+    [
+     "19:33",
+     0.1,
+     0.017,
+     0.123,
+     0.019
+    ],
+    [
+     "残高=一円",
+     0.135,
+     0.07,
+     0.201,
+     0.018
+    ],
+    [
+     "ポイント一一円",
+     0.138,
+     0.092,
+     0.264,
+     0.016
+    ],
+    [
+     "高知V",
+     0.034,
+     0.145,
+     0.174,
+     0.028
+    ],
+    [
+     "10R",
+     0.05,
+     0.215,
+     0.11,
+     0.025
+    ],
+    [
+     "発売中",
+     0.06,
+     0.256,
+     0.097,
+     0.016
+    ],
+    [
+     "締切9分前",
+     0.035,
+     0.275,
+     0.145,
+     0.018
+    ],
+    [
+     "出走表",
+     0.075,
+     0.323,
+     0.104,
+     0.019
+    ],
+    [
+     "単勝/",
+     0.05,
+     0.381,
+     0.082,
+     0.018
+    ],
+    [
+     "複勝",
+     0.053,
+     0.401,
+     0.069,
+     0.017
+    ],
+    [
+     "枠連",
+     0.173,
+     0.391,
+     0.066,
+     0.017
+    ],
+    [
+     "枠単",
+     0.289,
+     0.391,
+     0.066,
+     0.017
+    ],
+    [
+     "馬番順V",
+     0.066,
+     0.458,
+     0.154,
+     0.019
+    ],
+    [
+     "馬馬名",
+     0.009,
+     0.502,
+     0.117,
+     0.019
+    ],
+    [
+     "番騎手名（負担重量）",
+     0.009,
+     0.52,
+     0.314,
+     0.018
+    ],
+    [
+     "ハルノヒカリ>",
+     0.06,
+     0.551,
+     0.248,
+     0.017
+    ],
+    [
+     "1",
+     0.019,
+     0.562,
+     0.016,
+     0.013
+    ],
+    [
+     "山田一郎（57.0）",
+     0.063,
+     0.57,
+     0.23,
+     0.018
+    ],
+    [
+     "テンゲルカズサ>",
+     0.063,
+     0.599,
+     0.28,
+     0.018
+    ],
+    [
+     "2",
+     0.013,
+     0.612,
+     0.025,
+     0.015
+    ],
+    [
+     "佐藤次郎（57.0）",
+     0.059,
+     0.617,
+     0.236,
+     0.02
+    ],
+    [
+     "ファストマーチ>",
+     0.063,
+     0.648,
+     0.283,
+     0.018
+    ],
+    [
+     "3",
+     0.013,
+     0.66,
+     0.025,
+     0.015
+    ],
+    [
+     "★鈴木三郎（54.0）",
+     0.063,
+     0.666,
+     0.27,
+     0.02
+    ],
+    [
+     "アオイサラ>",
+     0.063,
+     0.696,
+     0.208,
+     0.018
+    ],
+    [
+     "4",
+     0.013,
+     0.709,
+     0.025,
+     0.013
+    ],
+    [
+     "高橋四郎（55.0）",
+     0.063,
+     0.714,
+     0.237,
+     0.021
+    ],
+    [
+     "ディアベルテ>",
+     0.063,
+     0.744,
+     0.242,
+     0.019
+    ],
+    [
+     "5",
+     0.013,
+     0.757,
+     0.025,
+     0.015
+    ],
+    [
+     "◆田中花子（55.0）",
+     0.063,
+     0.765,
+     0.27,
+     0.019
+    ],
+    [
+     "フライングスター>",
+     0.063,
+     0.793,
+     0.311,
+     0.018
+    ],
+    [
+     "6",
+     0.013,
+     0.805,
+     0.025,
+     0.015
+    ],
+    [
+     "伊藤五郎（57.0）",
+     0.06,
+     0.812,
+     0.233,
+     0.018
+    ],
+    [
+     "ブライトキッド＞",
+     0.063,
+     0.843,
+     0.274,
+     0.018
+    ],
+    [
+     "7",
+     0.013,
+     0.855,
+     0.025,
+     0.015
+    ],
+    [
+     "渡辺六郎（57.0）",
+     0.06,
+     0.862,
+     0.233,
+     0.018
+    ],
+    [
+     "TOP",
+     0.066,
+     0.906,
+     0.066,
+     0.013
+    ],
+    [
+     "出走表",
+     0.245,
+     0.904,
+     0.104,
+     0.017
+    ],
+    [
+     "5GI",
+     0.821,
+     0.019,
+     0.104,
+     0.019
+    ],
+    [
+     "入金+",
+     0.792,
+     0.078,
+     0.142,
+     0.026
+    ],
+    [
+     "▶ レース映像選択 V",
+     0.594,
+     0.148,
+     0.34,
+     0.019
+    ],
+    [
+     "B-3B-3",
+     0.217,
+     0.216,
+     0.274,
+     0.016
+    ],
+    [
+     "曇重ダ1600m右回り9頭",
+     0.211,
+     0.248,
+     0.406,
+     0.018
+    ],
+    [
+     "2026年12月19日（土）",
+     0.211,
+     0.279,
+     0.333,
+     0.016
+    ],
+    [
+     "オッズ",
+     0.324,
+     0.323,
+     0.104,
+     0.019
+    ],
+    [
+     "馬連",
+     0.406,
+     0.391,
+     0.069,
+     0.017
+    ],
+    [
+     "馬単",
+     0.525,
+     0.391,
+     0.066,
+     0.017
+    ],
+    [
+     "発走19:45",
+     0.579,
+     0.278,
+     0.164,
+     0.018
+    ],
+    [
+     "予想",
+     0.591,
+     0.323,
+     0.069,
+     0.019
+    ],
+    [
+     "ワイド",
+     0.626,
+     0.392,
+     0.097,
+     0.016
+    ],
+    [
+     "3連複",
+     0.745,
+     0.391,
+     0.094,
+     0.017
+    ],
+    [
+     "締切 19:43",
+     0.77,
+     0.279,
+     0.164,
+     0.016
+    ],
+    [
+     "結果",
+     0.836,
+     0.323,
+     0.072,
+     0.019
+    ],
+    [
+     "3連単",
+     0.865,
+     0.391,
+     0.091,
+     0.017
+    ],
+    [
+     "投票",
+     0.465,
+     0.901,
+     0.066,
+     0.017
+    ],
+    [
+     "単勝",
+     0.509,
+     0.503,
+     0.069,
+     0.018
+    ],
+    [
+     "オッズ",
+     0.509,
+     0.52,
+     0.097,
+     0.019
+    ],
+    [
+     "4.0",
+     0.594,
+     0.562,
+     0.069,
+     0.019
+    ],
+    [
+     "3.2",
+     0.597,
+     0.61,
+     0.066,
+     0.02
+    ],
+    [
+     "42.7",
+     0.572,
+     0.658,
+     0.094,
+     0.022
+    ],
+    [
+     "23.6",
+     0.572,
+     0.709,
+     0.088,
+     0.018
+    ],
+    [
+     "31.0",
+     0.582,
+     0.757,
+     0.082,
+     0.019
+    ],
+    [
+     "2.9",
+     0.597,
+     0.805,
+     0.066,
+     0.02
+    ],
+    [
+     "7.5",
+     0.601,
+     0.855,
+     0.063,
+     0.019
+    ],
+    [
+     "レース一覧",
+     0.625,
+     0.904,
+     0.149,
+     0.017
+    ],
+    [
+     "19:33現在",
+     0.799,
+     0.466,
+     0.173,
+     0.019
+    ],
+    [
+     "複勝",
+     0.77,
+     0.503,
+     0.069,
+     0.018
+    ],
+    [
+     "オッズ",
+     0.77,
+     0.52,
+     0.097,
+     0.018
+    ],
+    [
+     "1.5",
+     0.846,
+     0.552,
+     0.053,
+     0.018
+    ],
+    [
+     "-2.0",
+     0.821,
+     0.571,
+     0.082,
+     0.019
+    ],
+    [
+     "1.4",
+     0.843,
+     0.6,
+     0.06,
+     0.019
+    ],
+    [
+     "-1.8",
+     0.827,
+     0.619,
+     0.075,
+     0.017
+    ],
+    [
+     "3.7",
+     0.843,
+     0.648,
+     0.06,
+     0.018
+    ],
+    [
+     "-4.8",
+     0.824,
+     0.67,
+     0.072,
+     0.016
+    ],
+    [
+     "10.4",
+     0.824,
+     0.699,
+     0.072,
+     0.016
+    ],
+    [
+     "-13.3",
+     0.808,
+     0.718,
+     0.088,
+     0.016
+    ],
+    [
+     "2.0",
+     0.84,
+     0.746,
+     0.06,
+     0.019
+    ],
+    [
+     "-2.7",
+     0.827,
+     0.767,
+     0.069,
+     0.015
+    ],
+    [
+     "1.7",
+     0.849,
+     0.797,
+     0.047,
+     0.015
+    ],
+    [
+     "-2.2",
+     0.824,
+     0.815,
+     0.072,
+     0.016
+    ],
+    [
+     "1.6",
+     0.846,
+     0.844,
+     0.05,
+     0.016
+    ],
+    [
+     "-2.1",
+     0.833,
+     0.865,
+     0.066,
+     0.013
+    ],
+    [
+     "カート",
+     0.852,
+     0.906,
+     0.091,
+     0.015
+    ]
+   ],
+   "v_op_tan": [
+    [
+     "19:33",
+     0.1,
+     0.017,
+     0.124,
+     0.02
+    ],
+    [
+     "残高=一円",
+     0.135,
+     0.067,
+     0.204,
+     0.018
+    ],
+    [
+     "ポイント一一円",
+     0.135,
+     0.089,
+     0.268,
+     0.016
+    ],
+    [
+     "<",
+     0.032,
+     0.137,
+     0.032,
+     0.015
+    ],
+    [
+     "高知 1OR",
+     0.065,
+     0.134,
+     0.171,
+     0.017
+    ],
+    [
+     "発売中",
+     0.303,
+     0.132,
+     0.11,
+     0.019
+    ],
+    [
+     "単勝/",
+     0.048,
+     0.192,
+     0.081,
+     0.017
+    ],
+    [
+     "複勝",
+     0.055,
+     0.212,
+     0.068,
+     0.016
+    ],
+    [
+     "枠連",
+     0.171,
+     0.202,
+     0.068,
+     0.018
+    ],
+    [
+     "枠単",
+     0.29,
+     0.202,
+     0.068,
+     0.018
+    ],
+    [
+     "馬番順V",
+     0.065,
+     0.266,
+     0.158,
+     0.02
+    ],
+    [
+     "馬馬名",
+     0.01,
+     0.311,
+     0.116,
+     0.018
+    ],
+    [
+     "番騎手名（負担重量）",
+     0.006,
+     0.328,
+     0.319,
+     0.017
+    ],
+    [
+     "ハルノヒカリ＞",
+     0.061,
+     0.359,
+     0.245,
+     0.016
+    ],
+    [
+     "1",
+     0.019,
+     0.371,
+     0.016,
+     0.012
+    ],
+    [
+     "山田一郎（57.0）",
+     0.061,
+     0.378,
+     0.229,
+     0.016
+    ],
+    [
+     "テンゲルカズサ>",
+     0.061,
+     0.404,
+     0.284,
+     0.019
+    ],
+    [
+     "2",
+     0.013,
+     0.417,
+     0.026,
+     0.015
+    ],
+    [
+     "佐藤次郎（57.0）",
+     0.061,
+     0.423,
+     0.233,
+     0.02
+    ],
+    [
+     "ファストマーチ>",
+     0.065,
+     0.453,
+     0.277,
+     0.016
+    ],
+    [
+     "3",
+     0.013,
+     0.464,
+     0.026,
+     0.015
+    ],
+    [
+     "★鈴木三郎（54.0）",
+     0.065,
+     0.471,
+     0.271,
+     0.019
+    ],
+    [
+     "アオイサラ>",
+     0.064,
+     0.5,
+     0.207,
+     0.018
+    ],
+    [
+     "4",
+     0.013,
+     0.512,
+     0.026,
+     0.015
+    ],
+    [
+     "高橋四郎（55.0）",
+     0.061,
+     0.519,
+     0.239,
+     0.017
+    ],
+    [
+     "ディアベルテ>",
+     0.061,
+     0.547,
+     0.242,
+     0.019
+    ],
+    [
+     "5",
+     0.013,
+     0.56,
+     0.026,
+     0.013
+    ],
+    [
+     "•田中花子（55.0）",
+     0.061,
+     0.565,
+     0.271,
+     0.019
+    ],
+    [
+     "フライングスター>",
+     0.065,
+     0.596,
+     0.313,
+     0.016
+    ],
+    [
+     "6",
+     0.013,
+     0.606,
+     0.026,
+     0.015
+    ],
+    [
+     "伊藤五郎（57.0）",
+     0.058,
+     0.613,
+     0.236,
+     0.019
+    ],
+    [
+     "ブライトキッド>",
+     0.061,
+     0.641,
+     0.284,
+     0.019
+    ],
+    [
+     "7",
+     0.01,
+     0.654,
+     0.029,
+     0.015
+    ],
+    [
+     "渡辺六郎（57.0）",
+     0.058,
+     0.661,
+     0.236,
+     0.02
+    ],
+    [
+     "トップエース＞",
+     0.068,
+     0.69,
+     0.235,
+     0.016
+    ],
+    [
+     "8",
+     0.013,
+     0.702,
+     0.026,
+     0.013
+    ],
+    [
+     "中村七郎（57.0）",
+     0.061,
+     0.707,
+     0.233,
+     0.021
+    ],
+    [
+     "コリンドール>",
+     0.065,
+     0.738,
+     0.239,
+     0.016
+    ],
+    [
+     "9",
+     0.013,
+     0.75,
+     0.023,
+     0.012
+    ],
+    [
+     "小林八郎（55.0）",
+     0.058,
+     0.754,
+     0.242,
+     0.019
+    ],
+    [
+     "発走19:45",
+     0.484,
+     0.132,
+     0.181,
+     0.019
+    ],
+    [
+     "5G B",
+     0.823,
+     0.019,
+     0.103,
+     0.017
+    ],
+    [
+     "入金+",
+     0.794,
+     0.076,
+     0.145,
+     0.026
+    ],
+    [
+     "締切 19:43",
+     0.732,
+     0.132,
+     0.184,
+     0.02
+    ],
+    [
+     "＞",
+     0.942,
+     0.138,
+     0.023,
+     0.01
+    ],
+    [
+     "馬連",
+     0.41,
+     0.202,
+     0.065,
+     0.018
+    ],
+    [
+     "馬単",
+     0.526,
+     0.202,
+     0.065,
+     0.018
+    ],
+    [
+     "ワイド",
+     0.629,
+     0.205,
+     0.09,
+     0.015
+    ],
+    [
+     "3連複",
+     0.748,
+     0.203,
+     0.094,
+     0.016
+    ],
+    [
+     "3連単",
+     0.865,
+     0.203,
+     0.094,
+     0.016
+    ],
+    [
+     "単勝",
+     0.51,
+     0.311,
+     0.068,
+     0.018
+    ],
+    [
+     "オッズ",
+     0.513,
+     0.328,
+     0.097,
+     0.017
+    ],
+    [
+     "4.0",
+     0.597,
+     0.369,
+     0.068,
+     0.021
+    ],
+    [
+     "3.2",
+     0.597,
+     0.417,
+     0.068,
+     0.019
+    ],
+    [
+     "42.7",
+     0.574,
+     0.464,
+     0.094,
+     0.02
+    ],
+    [
+     "23.6",
+     0.574,
+     0.512,
+     0.09,
+     0.019
+    ],
+    [
+     "31.0",
+     0.581,
+     0.558,
+     0.084,
+     0.02
+    ],
+    [
+     "2.9",
+     0.597,
+     0.606,
+     0.068,
+     0.019
+    ],
+    [
+     "7.5",
+     0.603,
+     0.653,
+     0.061,
+     0.022
+    ],
+    [
+     "8.4",
+     0.597,
+     0.701,
+     0.068,
+     0.019
+    ],
+    [
+     "取消",
+     0.594,
+     0.747,
+     0.081,
+     0.019
+    ],
+    [
+     "クリア",
+     0.542,
+     0.805,
+     0.11,
+     0.018
+    ],
+    [
+     "く",
+     0.697,
+     0.459,
+     0.055,
+     0.026
+    ],
+    [
+     "19:33現在",
+     0.803,
+     0.276,
+     0.168,
+     0.02
+    ],
+    [
+     "複勝",
+     0.771,
+     0.311,
+     0.068,
+     0.018
+    ],
+    [
+     "オッズ",
+     0.771,
+     0.33,
+     0.097,
+     0.016
+    ],
+    [
+     "1.5",
+     0.848,
+     0.36,
+     0.048,
+     0.016
+    ],
+    [
+     "-2.0",
+     0.826,
+     0.379,
+     0.071,
+     0.016
+    ],
+    [
+     "1.4",
+     0.845,
+     0.408,
+     0.052,
+     0.016
+    ],
+    [
+     "-1.8",
+     0.832,
+     0.427,
+     0.065,
+     0.015
+    ],
+    [
+     "3.7",
+     0.845,
+     0.455,
+     0.055,
+     0.016
+    ],
+    [
+     "-4.8",
+     0.823,
+     0.474,
+     0.074,
+     0.016
+    ],
+    [
+     "10.4",
+     0.826,
+     0.503,
+     0.071,
+     0.016
+    ],
+    [
+     "-13.3",
+     0.81,
+     0.522,
+     0.087,
+     0.015
+    ],
+    [
+     "2.0",
+     0.842,
+     0.549,
+     0.055,
+     0.016
+    ],
+    [
+     "-2.7",
+     0.829,
+     0.568,
+     0.071,
+     0.015
+    ],
+    [
+     "1.7",
+     0.848,
+     0.597,
+     0.052,
+     0.015
+    ],
+    [
+     "-2.2",
+     0.826,
+     0.616,
+     0.071,
+     0.015
+    ],
+    [
+     "1.6",
+     0.848,
+     0.645,
+     0.048,
+     0.013
+    ],
+    [
+     "-2.1",
+     0.832,
+     0.661,
+     0.071,
+     0.017
+    ],
+    [
+     "1.5",
+     0.848,
+     0.692,
+     0.048,
+     0.015
+    ],
+    [
+     "-1.9",
+     0.829,
+     0.71,
+     0.068,
+     0.017
+    ],
+    [
+     "取消",
+     0.842,
+     0.747,
+     0.081,
+     0.019
+    ],
+    [
+     "全",
+     0.755,
+     0.804,
+     0.042,
+     0.019
+    ],
+    [
+     "全",
+     0.897,
+     0.804,
+     0.042,
+     0.019
+    ],
+    [
+     "最新情報に更新する",
+     0.126,
+     0.871,
+     0.368,
+     0.02
+    ],
+    [
+     "TOP",
+     0.068,
+     0.93,
+     0.065,
+     0.013
+    ],
+    [
+     "出走表",
+     0.252,
+     0.929,
+     0.097,
+     0.017
+    ],
+    [
+     "投票",
+     0.468,
+     0.926,
+     0.065,
+     0.018
+    ],
+    [
+     "レース一覧",
+     0.626,
+     0.93,
+     0.152,
+     0.015
+    ],
+    [
+     "カート",
+     0.855,
+     0.93,
+     0.09,
+     0.015
+    ]
+   ],
+   "v_op_tri": [
+    [
+     "く",
+     0.035,
+     0.078,
+     0.035,
+     0.02
+    ],
+    [
+     "く",
+     0.035,
+     0.14,
+     0.019,
+     0.009
+    ],
+    [
+     "19:33",
+     0.099,
+     0.017,
+     0.123,
+     0.02
+    ],
+    [
+     "残高一一円",
+     0.135,
+     0.068,
+     0.203,
+     0.017
+    ],
+    [
+     "ポイント一一円",
+     0.138,
+     0.089,
+     0.267,
+     0.018
+    ],
+    [
+     "高知 1OR",
+     0.087,
+     0.134,
+     0.148,
+     0.018
+    ],
+    [
+     "発売中",
+     0.302,
+     0.134,
+     0.109,
+     0.018
+    ],
+    [
+     "人気順",
+     0.096,
+     0.19,
+     0.106,
+     0.018
+    ],
+    [
+     "オッズ表",
+     0.315,
+     0.19,
+     0.135,
+     0.018
+    ],
+    [
+     "発走 19:45",
+     0.482,
+     0.134,
+     0.183,
+     0.018
+    ],
+    [
+     "高配肖順",
+     0.547,
+     0.19,
+     0.141,
+     0.018
+    ],
+    [
+     "5G H",
+     0.823,
+     0.02,
+     0.1,
+     0.016
+    ],
+    [
+     "入金+",
+     0.794,
+     0.076,
+     0.141,
+     0.026
+    ],
+    [
+     "締切 19:43",
+     0.73,
+     0.132,
+     0.183,
+     0.019
+    ],
+    [
+     "検索",
+     0.817,
+     0.19,
+     0.071,
+     0.018
+    ],
+    [
+     "＞",
+     0.945,
+     0.14,
+     0.016,
+     0.009
+    ],
+    [
+     "1",
+     0.029,
+     0.331,
+     0.019,
+     0.012
+    ],
+    [
+     "2",
+     0.026,
+     0.379,
+     0.026,
+     0.013
+    ],
+    [
+     "3",
+     0.026,
+     0.424,
+     0.026,
+     0.015
+    ],
+    [
+     "4",
+     0.023,
+     0.471,
+     0.029,
+     0.015
+    ],
+    [
+     "5",
+     0.026,
+     0.517,
+     0.026,
+     0.015
+    ],
+    [
+     "6",
+     0.023,
+     0.564,
+     0.029,
+     0.015
+    ],
+    [
+     "7",
+     0.023,
+     0.61,
+     0.026,
+     0.015
+    ],
+    [
+     "8",
+     0.023,
+     0.657,
+     0.029,
+     0.015
+    ],
+    [
+     "9",
+     0.023,
+     0.703,
+     0.029,
+     0.015
+    ],
+    [
+     "10",
+     0.016,
+     0.749,
+     0.045,
+     0.016
+    ],
+    [
+     "オッズで絞る",
+     0.067,
+     0.277,
+     0.216,
+     0.02
+    ],
+    [
+     "2",
+     0.103,
+     0.331,
+     0.029,
+     0.016
+    ],
+    [
+     "2",
+     0.1,
+     0.376,
+     0.032,
+     0.017
+    ],
+    [
+     "2",
+     0.1,
+     0.424,
+     0.029,
+     0.016
+    ],
+    [
+     "1",
+     0.106,
+     0.471,
+     0.026,
+     0.013
+    ],
+    [
+     "2",
+     0.1,
+     0.516,
+     0.035,
+     0.017
+    ],
+    [
+     "2",
+     0.1,
+     0.564,
+     0.029,
+     0.015
+    ],
+    [
+     "1",
+     0.106,
+     0.609,
+     0.026,
+     0.015
+    ],
+    [
+     "1",
+     0.106,
+     0.656,
+     0.023,
+     0.015
+    ],
+    [
+     "1",
+     0.222,
+     0.331,
+     0.026,
+     0.015
+    ],
+    [
+     "＞",
+     0.251,
+     0.33,
+     0.055,
+     0.015
+    ],
+    [
+     "1",
+     0.222,
+     0.378,
+     0.026,
+     0.015
+    ],
+    [
+     "1",
+     0.222,
+     0.424,
+     0.026,
+     0.013
+    ],
+    [
+     "2",
+     0.215,
+     0.471,
+     0.029,
+     0.015
+    ],
+    [
+     "7",
+     0.219,
+     0.517,
+     0.026,
+     0.013
+    ],
+    [
+     "6",
+     0.219,
+     0.564,
+     0.026,
+     0.013
+    ],
+    [
+     "2",
+     0.219,
+     0.609,
+     0.029,
+     0.016
+    ],
+    [
+     ">",
+     0.161,
+     0.656,
+     0.026,
+     0.013
+    ],
+    [
+     "2",
+     0.219,
+     0.656,
+     0.029,
+     0.015
+    ],
+    [
+     "2",
+     0.103,
+     0.702,
+     0.029,
+     0.016
+    ],
+    [
+     "8",
+     0.219,
+     0.702,
+     0.026,
+     0.015
+    ],
+    [
+     ">",
+     0.273,
+     0.378,
+     0.029,
+     0.013
+    ],
+    [
+     ">",
+     0.273,
+     0.424,
+     0.029,
+     0.013
+    ],
+    [
+     ">",
+     0.273,
+     0.471,
+     0.029,
+     0.013
+    ],
+    [
+     ">",
+     0.273,
+     0.517,
+     0.029,
+     0.013
+    ],
+    [
+     ">",
+     0.273,
+     0.564,
+     0.029,
+     0.012
+    ],
+    [
+     ">",
+     0.267,
+     0.61,
+     0.035,
+     0.013
+    ],
+    [
+     ">",
+     0.273,
+     0.657,
+     0.029,
+     0.012
+    ],
+    [
+     ">",
+     0.273,
+     0.703,
+     0.029,
+     0.012
+    ],
+    [
+     "2",
+     0.103,
+     0.749,
+     0.029,
+     0.016
+    ],
+    [
+     "7",
+     0.215,
+     0.747,
+     0.035,
+     0.016
+    ],
+    [
+     ">",
+     0.273,
+     0.749,
+     0.029,
+     0.013
+    ],
+    [
+     "7",
+     0.331,
+     0.328,
+     0.039,
+     0.017
+    ],
+    [
+     "6",
+     0.334,
+     0.378,
+     0.026,
+     0.015
+    ],
+    [
+     "8",
+     0.334,
+     0.424,
+     0.026,
+     0.013
+    ],
+    [
+     "7",
+     0.334,
+     0.471,
+     0.026,
+     0.013
+    ],
+    [
+     "1",
+     0.338,
+     0.517,
+     0.023,
+     0.013
+    ],
+    [
+     "1",
+     0.338,
+     0.563,
+     0.026,
+     0.016
+    ],
+    [
+     "8",
+     0.334,
+     0.609,
+     0.026,
+     0.015
+    ],
+    [
+     "6",
+     0.334,
+     0.656,
+     0.026,
+     0.015
+    ],
+    [
+     "1",
+     0.338,
+     0.702,
+     0.023,
+     0.016
+    ],
+    [
+     "8",
+     0.334,
+     0.749,
+     0.026,
+     0.015
+    ],
+    [
+     "24.0",
+     0.495,
+     0.33,
+     0.087,
+     0.019
+    ],
+    [
+     "25.5",
+     0.495,
+     0.376,
+     0.087,
+     0.019
+    ],
+    [
+     "28.2",
+     0.495,
+     0.423,
+     0.087,
+     0.019
+    ],
+    [
+     "30.0",
+     0.495,
+     0.469,
+     0.087,
+     0.019
+    ],
+    [
+     "30.4",
+     0.492,
+     0.516,
+     0.09,
+     0.019
+    ],
+    [
+     "35.1",
+     0.508,
+     0.562,
+     0.074,
+     0.017
+    ],
+    [
+     "36.4",
+     0.495,
+     0.609,
+     0.087,
+     0.019
+    ],
+    [
+     "36.4",
+     0.495,
+     0.656,
+     0.087,
+     0.019
+    ],
+    [
+     "40.7",
+     0.498,
+     0.701,
+     0.084,
+     0.02
+    ],
+    [
+     "44.8",
+     0.495,
+     0.747,
+     0.087,
+     0.019
+    ],
+    [
+     "く",
+     0.621,
+     0.66,
+     0.026,
+     0.012
+    ],
+    [
+     "11",
+     0.727,
+     0.331,
+     0.048,
+     0.013
+    ],
+    [
+     "12",
+     0.723,
+     0.378,
+     0.051,
+     0.015
+    ],
+    [
+     "13",
+     0.723,
+     0.423,
+     0.045,
+     0.016
+    ],
+    [
+     "14",
+     0.723,
+     0.471,
+     0.042,
+     0.015
+    ],
+    [
+     "15",
+     0.723,
+     0.517,
+     0.042,
+     0.015
+    ],
+    [
+     "16",
+     0.723,
+     0.564,
+     0.051,
+     0.015
+    ],
+    [
+     "17",
+     0.723,
+     0.609,
+     0.045,
+     0.016
+    ],
+    [
+     "18",
+     0.723,
+     0.657,
+     0.042,
+     0.015
+    ],
+    [
+     "19",
+     0.723,
+     0.702,
+     0.045,
+     0.016
+    ],
+    [
+     "20",
+     0.72,
+     0.75,
+     0.055,
+     0.015
+    ],
+    [
+     "クリア",
+     0.614,
+     0.805,
+     0.106,
+     0.018
+    ],
+    [
+     "19:33現在",
+     0.801,
+     0.288,
+     0.17,
+     0.018
+    ],
+    [
+     "2",
+     0.807,
+     0.331,
+     0.032,
+     0.016
+    ],
+    [
+     "6",
+     0.926,
+     0.331,
+     0.026,
+     0.015
+    ],
+    [
+     "2",
+     0.807,
+     0.378,
+     0.032,
+     0.016
+    ],
+    [
+     "2",
+     0.807,
+     0.424,
+     0.029,
+     0.015
+    ],
+    [
+     "7",
+     0.926,
+     0.424,
+     0.026,
+     0.013
+    ],
+    [
+     "1",
+     0.814,
+     0.471,
+     0.023,
+     0.013
+    ],
+    [
+     "7",
+     0.926,
+     0.471,
+     0.026,
+     0.013
+    ],
+    [
+     "6",
+     0.81,
+     0.517,
+     0.026,
+     0.013
+    ],
+    [
+     "2",
+     0.923,
+     0.516,
+     0.032,
+     0.016
+    ],
+    [
+     "2",
+     0.807,
+     0.564,
+     0.029,
+     0.015
+    ],
+    [
+     "8",
+     0.926,
+     0.564,
+     0.026,
+     0.013
+    ],
+    [
+     "7",
+     0.81,
+     0.61,
+     0.026,
+     0.013
+    ],
+    [
+     "2",
+     0.923,
+     0.609,
+     0.029,
+     0.016
+    ],
+    [
+     "1",
+     0.814,
+     0.656,
+     0.023,
+     0.015
+    ],
+    [
+     ">",
+     0.865,
+     0.657,
+     0.029,
+     0.012
+    ],
+    [
+     "6",
+     0.926,
+     0.656,
+     0.026,
+     0.015
+    ],
+    [
+     "2",
+     0.807,
+     0.701,
+     0.035,
+     0.017
+    ],
+    [
+     ">",
+     0.865,
+     0.703,
+     0.029,
+     0.012
+    ],
+    [
+     "8",
+     0.923,
+     0.702,
+     0.029,
+     0.015
+    ],
+    [
+     "8",
+     0.81,
+     0.749,
+     0.026,
+     0.015
+    ],
+    [
+     ">",
+     0.865,
+     0.749,
+     0.029,
+     0.013
+    ],
+    [
+     "2",
+     0.923,
+     0.747,
+     0.035,
+     0.017
+    ],
+    [
+     "全選択",
+     0.826,
+     0.804,
+     0.109,
+     0.019
+    ],
+    [
+     "C",
+     0.051,
+     0.875,
+     0.032,
+     0.013
+    ],
+    [
+     "最新情報に更新する",
+     0.125,
+     0.871,
+     0.37,
+     0.02
+    ],
+    [
+     "TOP",
+     0.068,
+     0.93,
+     0.064,
+     0.015
+    ],
+    [
+     "出走表",
+     0.251,
+     0.929,
+     0.096,
+     0.018
+    ],
+    [
+     "投票",
+     0.466,
+     0.927,
+     0.068,
+     0.016
+    ],
+    [
+     "レース一覧",
+     0.627,
+     0.93,
+     0.148,
+     0.015
+    ],
+    [
+     "カート",
+     0.852,
+     0.932,
+     0.09,
+     0.013
+    ]
+   ],
+   "v_rk_top": [
+    [
+     "19:34",
+     0.1,
+     0.017,
+     0.126,
+     0.019
+    ],
+    [
+     "5G I",
+     0.821,
+     0.019,
+     0.104,
+     0.019
+    ],
+    [
+     "＜",
+     0.035,
+     0.077,
+     0.025,
+     0.015
+    ],
+    [
+     "2026/12/19＝",
+     0.053,
+     0.177,
+     0.258,
+     0.017
+    ],
+    [
+     "オッズ",
+     0.431,
+     0.071,
+     0.157,
+     0.026
+    ],
+    [
+     "締切まで残り8:08です",
+     0.245,
+     0.12,
+     0.403,
+     0.019
+    ],
+    [
+     "高知＝",
+     0.393,
+     0.176,
+     0.132,
+     0.019
+    ],
+    [
+     "x",
+     0.717,
+     0.122,
+     0.038,
+     0.019
+    ],
+    [
+     "10R＝",
+     0.604,
+     0.177,
+     0.12,
+     0.018
+    ],
+    [
+     "高知",
+     0.088,
+     0.243,
+     0.072,
+     0.019
+    ],
+    [
+     "10R",
+     0.063,
+     0.27,
+     0.116,
+     0.025
+    ],
+    [
+     "最大1%還元",
+     0.05,
+     0.314,
+     0.142,
+     0.015
+    ],
+    [
+     "2026年12月19日第12回高知競馬第1日",
+     0.242,
+     0.237,
+     0.522,
+     0.016
+    ],
+    [
+     "B-3 B",
+     0.245,
+     0.267,
+     0.214,
+     0.016
+    ],
+    [
+     "－3",
+     0.497,
+     0.267,
+     0.088,
+     0.018
+    ],
+    [
+     "サラブレッド系一般",
+     0.245,
+     0.297,
+     0.308,
+     0.015
+    ],
+    [
+     "まもなく締切19:43",
+     0.245,
+     0.32,
+     0.327,
+     0.019
+    ],
+    [
+     "このレースに投票",
+     0.355,
+     0.359,
+     0.305,
+     0.019
+    ],
+    [
+     "ダ1,600m天候：妻ダ：重発走時刻19:45",
+     0.025,
+     0.419,
+     0.654,
+     0.017
+    ],
+    [
+     "A9番出走取消コリンドール",
+     0.025,
+     0.439,
+     0.459,
+     0.015
+    ],
+    [
+     "ライブ映像を見る",
+     0.358,
+     0.483,
+     0.283,
+     0.019
+    ],
+    [
+     "オッズ",
+     0.443,
+     0.533,
+     0.113,
+     0.02
+    ],
+    [
+     "出馬表",
+     0.11,
+     0.526,
+     0.116,
+     0.021
+    ],
+    [
+     "単勝/複勝",
+     0.094,
+     0.593,
+     0.148,
+     0.019
+    ],
+    [
+     "騨単",
+     0.129,
+     0.637,
+     0.075,
+     0.02
+    ],
+    [
+     "枠・馬番",
+     0.129,
+     0.699,
+     0.151,
+     0.018
+    ],
+    [
+     "競走成績",
+     0.755,
+     0.526,
+     0.157,
+     0.021
+    ],
+    [
+     "枠複",
+     0.355,
+     0.593,
+     0.069,
+     0.019
+    ],
+    [
+     "ワイド",
+     0.34,
+     0.639,
+     0.097,
+     0.015
+    ],
+    [
+     "枠単",
+     0.575,
+     0.593,
+     0.069,
+     0.018
+    ],
+    [
+     "三連複",
+     0.56,
+     0.637,
+     0.104,
+     0.019
+    ],
+    [
+     "人気順",
+     0.443,
+     0.698,
+     0.113,
+     0.019
+    ],
+    [
+     "19:33時点",
+     0.538,
+     0.758,
+     0.158,
+     0.02
+    ],
+    [
+     "馬複",
+     0.799,
+     0.593,
+     0.069,
+     0.018
+    ],
+    [
+     "三連単",
+     0.783,
+     0.637,
+     0.101,
+     0.019
+    ],
+    [
+     "高配順",
+     0.723,
+     0.697,
+     0.148,
+     0.02
+    ],
+    [
+     "オッズ更新",
+     0.751,
+     0.758,
+     0.17,
+     0.02
+    ],
+    [
+     "ホーム",
+     0.053,
+     0.837,
+     0.091,
+     0.015
+    ],
+    [
+     "投票",
+     0.267,
+     0.834,
+     0.066,
+     0.018
+    ],
+    [
+     "オッズ",
+     0.453,
+     0.836,
+     0.091,
+     0.016
+    ],
+    [
+     "ライブ映像",
+     0.623,
+     0.834,
+     0.157,
+     0.018
+    ],
+    [
+     "その他",
+     0.852,
+     0.834,
+     0.097,
+     0.018
+    ]
+   ],
+   "v_rk_tan": [
+    [
+     "19:34",
+     0.097,
+     0.017,
+     0.129,
+     0.021
+    ],
+    [
+     "5G II",
+     0.817,
+     0.018,
+     0.111,
+     0.024
+    ],
+    [
+     "＜",
+     0.035,
+     0.077,
+     0.025,
+     0.015
+    ],
+    [
+     "オッズ",
+     0.431,
+     0.071,
+     0.157,
+     0.026
+    ],
+    [
+     "締切まで残り8:02です",
+     0.245,
+     0.12,
+     0.403,
+     0.019
+    ],
+    [
+     "A9番出走取消コリンドール",
+     0.025,
+     0.166,
+     0.459,
+     0.016
+    ],
+    [
+     "ライブ映像を見る",
+     0.358,
+     0.209,
+     0.286,
+     0.019
+    ],
+    [
+     "オッズ",
+     0.443,
+     0.261,
+     0.116,
+     0.019
+    ],
+    [
+     "x",
+     0.717,
+     0.122,
+     0.044,
+     0.02
+    ],
+    [
+     "出馬表",
+     0.11,
+     0.254,
+     0.116,
+     0.019
+    ],
+    [
+     "単勝/複勝",
+     0.094,
+     0.321,
+     0.148,
+     0.018
+    ],
+    [
+     "馬単",
+     0.135,
+     0.365,
+     0.069,
+     0.017
+    ],
+    [
+     "枠・馬番",
+     0.129,
+     0.426,
+     0.151,
+     0.02
+    ],
+    [
+     "枠複",
+     0.355,
+     0.321,
+     0.069,
+     0.018
+    ],
+    [
+     "ワイド",
+     0.34,
+     0.365,
+     0.101,
+     0.017
+    ],
+    [
+     "人気順",
+     0.443,
+     0.426,
+     0.113,
+     0.019
+    ],
+    [
+     "順",
+     0.066,
+     0.531,
+     0.038,
+     0.017
+    ],
+    [
+     "位",
+     0.066,
+     0.548,
+     0.038,
+     0.017
+    ],
+    [
+     "馬",
+     0.129,
+     0.531,
+     0.038,
+     0.017
+    ],
+    [
+     "番",
+     0.129,
+     0.548,
+     0.038,
+     0.017
+    ],
+    [
+     "1",
+     0.079,
+     0.584,
+     0.016,
+     0.012
+    ],
+    [
+     "2",
+     0.075,
+     0.616,
+     0.022,
+     0.013
+    ],
+    [
+     "3",
+     0.072,
+     0.648,
+     0.025,
+     0.015
+    ],
+    [
+     "4",
+     0.072,
+     0.683,
+     0.022,
+     0.013
+    ],
+    [
+     "5",
+     0.079,
+     0.717,
+     0.016,
+     0.012
+    ],
+    [
+     "6",
+     0.072,
+     0.749,
+     0.025,
+     0.015
+    ],
+    [
+     "7",
+     0.072,
+     0.782,
+     0.025,
+     0.015
+    ],
+    [
+     "8",
+     0.072,
+     0.815,
+     0.025,
+     0.015
+    ],
+    [
+     "6",
+     0.135,
+     0.583,
+     0.025,
+     0.015
+    ],
+    [
+     "2",
+     0.135,
+     0.616,
+     0.025,
+     0.015
+    ],
+    [
+     "1",
+     0.135,
+     0.648,
+     0.022,
+     0.016
+    ],
+    [
+     "7",
+     0.135,
+     0.683,
+     0.025,
+     0.015
+    ],
+    [
+     "8",
+     0.138,
+     0.717,
+     0.019,
+     0.012
+    ],
+    [
+     "4",
+     0.132,
+     0.75,
+     0.025,
+     0.013
+    ],
+    [
+     "5",
+     0.135,
+     0.782,
+     0.022,
+     0.015
+    ],
+    [
+     "3",
+     0.135,
+     0.815,
+     0.022,
+     0.015
+    ],
+    [
+     "ホーム",
+     0.053,
+     0.879,
+     0.091,
+     0.015
+    ],
+    [
+     "馬名",
+     0.349,
+     0.539,
+     0.069,
+     0.018
+    ],
+    [
+     "フライングスター",
+     0.189,
+     0.583,
+     0.27,
+     0.016
+    ],
+    [
+     "テンゲルカズサ",
+     0.189,
+     0.615,
+     0.233,
+     0.019
+    ],
+    [
+     "ハルノヒカリ",
+     0.185,
+     0.648,
+     0.201,
+     0.018
+    ],
+    [
+     "ブライトキッド",
+     0.189,
+     0.683,
+     0.23,
+     0.016
+    ],
+    [
+     "トップエース",
+     0.192,
+     0.716,
+     0.192,
+     0.017
+    ],
+    [
+     "アオイサラ",
+     0.189,
+     0.75,
+     0.164,
+     0.015
+    ],
+    [
+     "ディアベルテ",
+     0.189,
+     0.782,
+     0.195,
+     0.016
+    ],
+    [
+     "ファストマーチ",
+     0.189,
+     0.817,
+     0.23,
+     0.016
+    ],
+    [
+     "投票",
+     0.267,
+     0.878,
+     0.066,
+     0.016
+    ],
+    [
+     "オッズ",
+     0.453,
+     0.879,
+     0.091,
+     0.016
+    ],
+    [
+     "競走成績",
+     0.755,
+     0.254,
+     0.157,
+     0.019
+    ],
+    [
+     "枠単",
+     0.575,
+     0.321,
+     0.072,
+     0.018
+    ],
+    [
+     "馬複",
+     0.796,
+     0.321,
+     0.072,
+     0.018
+    ],
+    [
+     "三連複",
+     0.56,
+     0.365,
+     0.104,
+     0.017
+    ],
+    [
+     "三連単",
+     0.78,
+     0.365,
+     0.104,
+     0.017
+    ],
+    [
+     "高配肖順",
+     0.72,
+     0.426,
+     0.151,
+     0.019
+    ],
+    [
+     "19:33時点",
+     0.538,
+     0.487,
+     0.158,
+     0.018
+    ],
+    [
+     "オッズ更新",
+     0.751,
+     0.487,
+     0.17,
+     0.018
+    ],
+    [
+     "単勝",
+     0.626,
+     0.539,
+     0.072,
+     0.018
+    ],
+    [
+     "複勝",
+     0.802,
+     0.538,
+     0.072,
+     0.019
+    ],
+    [
+     "2.9",
+     0.657,
+     0.58,
+     0.066,
+     0.023
+    ],
+    [
+     "3.2",
+     0.66,
+     0.613,
+     0.063,
+     0.022
+    ],
+    [
+     "4.1",
+     0.673,
+     0.647,
+     0.05,
+     0.019
+    ],
+    [
+     "7.6",
+     0.67,
+     0.682,
+     0.05,
+     0.016
+    ],
+    [
+     "8.2",
+     0.664,
+     0.714,
+     0.057,
+     0.017
+    ],
+    [
+     "1.7-2.3",
+     0.821,
+     0.58,
+     0.119,
+     0.022
+    ],
+    [
+     "1.3-1.7",
+     0.83,
+     0.613,
+     0.114,
+     0.019
+    ],
+    [
+     "1.5-2.0",
+     0.821,
+     0.647,
+     0.119,
+     0.019
+    ],
+    [
+     "1.6-2.2",
+     0.824,
+     0.683,
+     0.11,
+     0.016
+    ],
+    [
+     "1.5-2.0",
+     0.824,
+     0.716,
+     0.11,
+     0.016
+    ],
+    [
+     "20.5",
+     0.645,
+     0.748,
+     0.072,
+     0.016
+    ],
+    [
+     "29.5",
+     0.645,
+     0.78,
+     0.075,
+     0.018
+    ],
+    [
+     "9.3-12.3",
+     0.805,
+     0.748,
+     0.129,
+     0.018
+    ],
+    [
+     "2.0-2.8",
+     0.818,
+     0.782,
+     0.116,
+     0.016
+    ],
+    [
+     "38.8",
+     0.645,
+     0.815,
+     0.072,
+     0.016
+    ],
+    [
+     "3.5-4.7",
+     0.821,
+     0.815,
+     0.116,
+     0.016
+    ],
+    [
+     "ライブ映像",
+     0.623,
+     0.878,
+     0.157,
+     0.016
+    ],
+    [
+     "その他",
+     0.852,
+     0.879,
+     0.091,
+     0.015
+    ]
+   ],
+   "v_rk_tri": [
+    [
+     "19:34",
+     0.094,
+     0.017,
+     0.132,
+     0.023
+    ],
+    [
+     "5G II",
+     0.821,
+     0.019,
+     0.104,
+     0.02
+    ],
+    [
+     "オッズ",
+     0.431,
+     0.071,
+     0.157,
+     0.026
+    ],
+    [
+     "締切まで残り7:59です",
+     0.245,
+     0.119,
+     0.399,
+     0.02
+    ],
+    [
+     "19:33時点",
+     0.538,
+     0.173,
+     0.157,
+     0.018
+    ],
+    [
+     "x",
+     0.711,
+     0.122,
+     0.044,
+     0.022
+    ],
+    [
+     "順位",
+     0.119,
+     0.216,
+     0.072,
+     0.018
+    ],
+    [
+     "1",
+     0.142,
+     0.253,
+     0.025,
+     0.015
+    ],
+    [
+     "2",
+     0.142,
+     0.286,
+     0.025,
+     0.015
+    ],
+    [
+     "3",
+     0.142,
+     0.318,
+     0.025,
+     0.016
+    ],
+    [
+     "4",
+     0.142,
+     0.353,
+     0.022,
+     0.013
+    ],
+    [
+     "5",
+     0.145,
+     0.385,
+     0.019,
+     0.013
+    ],
+    [
+     "6",
+     0.142,
+     0.419,
+     0.022,
+     0.013
+    ],
+    [
+     "7",
+     0.142,
+     0.452,
+     0.025,
+     0.013
+    ],
+    [
+     "8",
+     0.145,
+     0.485,
+     0.019,
+     0.012
+    ],
+    [
+     "9",
+     0.142,
+     0.517,
+     0.022,
+     0.015
+    ],
+    [
+     "10",
+     0.132,
+     0.551,
+     0.041,
+     0.015
+    ],
+    [
+     "11",
+     0.135,
+     0.584,
+     0.035,
+     0.015
+    ],
+    [
+     "12",
+     0.132,
+     0.618,
+     0.038,
+     0.015
+    ],
+    [
+     "13",
+     0.132,
+     0.648,
+     0.044,
+     0.016
+    ],
+    [
+     "14",
+     0.132,
+     0.683,
+     0.044,
+     0.015
+    ],
+    [
+     "15",
+     0.135,
+     0.716,
+     0.038,
+     0.015
+    ],
+    [
+     "16",
+     0.132,
+     0.748,
+     0.044,
+     0.016
+    ],
+    [
+     "17",
+     0.132,
+     0.782,
+     0.044,
+     0.016
+    ],
+    [
+     "18",
+     0.132,
+     0.815,
+     0.044,
+     0.016
+    ],
+    [
+     "19",
+     0.132,
+     0.847,
+     0.044,
+     0.018
+    ],
+    [
+     "20",
+     0.129,
+     0.881,
+     0.05,
+     0.016
+    ],
+    [
+     "組番",
+     0.421,
+     0.216,
+     0.072,
+     0.018
+    ],
+    [
+     "2→1→7",
+     0.393,
+     0.25,
+     0.132,
+     0.018
+    ],
+    [
+     "2→1→6",
+     0.39,
+     0.283,
+     0.135,
+     0.018
+    ],
+    [
+     "2→1→8",
+     0.39,
+     0.317,
+     0.135,
+     0.018
+    ],
+    [
+     "2→7→1",
+     0.393,
+     0.351,
+     0.129,
+     0.015
+    ],
+    [
+     "1→2→7",
+     0.39,
+     0.383,
+     0.132,
+     0.017
+    ],
+    [
+     "2→6→1",
+     0.389,
+     0.416,
+     0.133,
+     0.017
+    ],
+    [
+     "1→2→6",
+     0.39,
+     0.45,
+     0.132,
+     0.015
+    ],
+    [
+     "1→2→8",
+     0.39,
+     0.484,
+     0.129,
+     0.015
+    ],
+    [
+     "2→8→1",
+     0.39,
+     0.517,
+     0.132,
+     0.015
+    ],
+    [
+     "2→6→7",
+     0.386,
+     0.55,
+     0.139,
+     0.016
+    ],
+    [
+     "2→7→8",
+     0.39,
+     0.584,
+     0.132,
+     0.015
+    ],
+    [
+     "2→6→8",
+     0.387,
+     0.616,
+     0.138,
+     0.016
+    ],
+    [
+     "2→7→6",
+     0.387,
+     0.648,
+     0.142,
+     0.017
+    ],
+    [
+     "6→2→1",
+     0.39,
+     0.683,
+     0.132,
+     0.015
+    ],
+    [
+     "2→8→6",
+     0.387,
+     0.715,
+     0.142,
+     0.016
+    ],
+    [
+     "1→7→2",
+     0.39,
+     0.748,
+     0.135,
+     0.016
+    ],
+    [
+     "2→8→7",
+     0.39,
+     0.78,
+     0.138,
+     0.018
+    ],
+    [
+     "1→6→2",
+     0.389,
+     0.813,
+     0.136,
+     0.019
+    ],
+    [
+     "6→1→2",
+     0.39,
+     0.847,
+     0.135,
+     0.018
+    ],
+    [
+     "7→2→1",
+     0.389,
+     0.88,
+     0.137,
+     0.02
+    ],
+    [
+     "オッズ更新",
+     0.752,
+     0.173,
+     0.17,
+     0.018
+    ],
+    [
+     "オッズ",
+     0.752,
+     0.216,
+     0.104,
+     0.019
+    ],
+    [
+     "23.0",
+     0.758,
+     0.25,
+     0.088,
+     0.021
+    ],
+    [
+     "23.9",
+     0.761,
+     0.283,
+     0.085,
+     0.019
+    ],
+    [
+     "28.4",
+     0.758,
+     0.317,
+     0.088,
+     0.022
+    ],
+    [
+     "29.7",
+     0.764,
+     0.35,
+     0.08,
+     0.018
+    ],
+    [
+     "30.0",
+     0.761,
+     0.384,
+     0.082,
+     0.016
+    ],
+    [
+     "31.3",
+     0.767,
+     0.416,
+     0.072,
+     0.019
+    ],
+    [
+     "35.8",
+     0.764,
+     0.449,
+     0.079,
+     0.018
+    ],
+    [
+     "37.1",
+     0.77,
+     0.484,
+     0.063,
+     0.015
+    ],
+    [
+     "39.8",
+     0.761,
+     0.516,
+     0.082,
+     0.018
+    ],
+    [
+     "42.7",
+     0.761,
+     0.549,
+     0.082,
+     0.017
+    ],
+    [
+     "45.0",
+     0.761,
+     0.581,
+     0.082,
+     0.019
+    ],
+    [
+     "45.5",
+     0.761,
+     0.615,
+     0.082,
+     0.019
+    ],
+    [
+     "47.0",
+     0.764,
+     0.648,
+     0.079,
+     0.021
+    ],
+    [
+     "48.8",
+     0.761,
+     0.682,
+     0.085,
+     0.017
+    ],
+    [
+     "50.3",
+     0.764,
+     0.714,
+     0.079,
+     0.021
+    ],
+    [
+     "50.9",
+     0.761,
+     0.747,
+     0.085,
+     0.02
+    ],
+    [
+     "54.3",
+     0.761,
+     0.78,
+     0.082,
+     0.021
+    ],
+    [
+     "55.0",
+     0.761,
+     0.814,
+     0.082,
+     0.019
+    ],
+    [
+     "59.0",
+     0.764,
+     0.847,
+     0.082,
+     0.019
+    ],
+    [
+     "59.3",
+     0.764,
+     0.879,
+     0.079,
+     0.02
+    ],
+    [
+     "ホーム",
+     0.053,
+     0.948,
+     0.091,
+     0.013
+    ],
+    [
+     "投票",
+     0.267,
+     0.945,
+     0.066,
+     0.018
+    ],
+    [
+     "オッス",
+     0.453,
+     0.948,
+     0.091,
+     0.015
+    ],
+    [
+     "ライブ映像",
+     0.623,
+     0.946,
+     0.154,
+     0.016
+    ],
+    [
+     "その他",
+     0.852,
+     0.945,
+     0.097,
+     0.018
+    ]
+   ],
+   "v_nk_card": [
+    [
+     "19:35",
+     0.097,
+     0.019,
+     0.126,
+     0.019
+    ],
+    [
+     "合",
+     0.723,
+     0.07,
+     0.06,
+     0.032
+    ],
+    [
+     "5GI",
+     0.821,
+     0.019,
+     0.104,
+     0.019
+    ],
+    [
+     "X",
+     0.899,
+     0.074,
+     0.044,
+     0.02
+    ],
+    [
+     "12/19（土）♥",
+     0.031,
+     0.205,
+     0.217,
+     0.021
+    ],
+    [
+     "高知♥",
+     0.296,
+     0.205,
+     0.126,
+     0.02
+    ],
+    [
+     "＜9R",
+     0.557,
+     0.205,
+     0.101,
+     0.019
+    ],
+    [
+     "11R▶",
+     0.698,
+     0.205,
+     0.107,
+     0.017
+    ],
+    [
+     "目",
+     0.928,
+     0.208,
+     0.035,
+     0.016
+    ],
+    [
+     "1OR",
+     0.038,
+     0.278,
+     0.097,
+     0.02
+    ],
+    [
+     "B-3",
+     0.179,
+     0.267,
+     0.133,
+     0.022
+    ],
+    [
+     "19:45 ダ1600m右9頭曇の重",
+     0.17,
+     0.298,
+     0.459,
+     0.016
+    ],
+    [
+     "馬",
+     0.016,
+     0.469,
+     0.035,
+     0.016
+    ],
+    [
+     "番",
+     0.016,
+     0.487,
+     0.035,
+     0.017
+    ],
+    [
+     "1",
+     0.025,
+     0.549,
+     0.016,
+     0.013
+    ],
+    [
+     "2",
+     0.019,
+     0.616,
+     0.025,
+     0.016
+    ],
+    [
+     "3",
+     0.019,
+     0.685,
+     0.025,
+     0.015
+    ],
+    [
+     "4",
+     0.019,
+     0.751,
+     0.025,
+     0.016
+    ],
+    [
+     "出馬表",
+     0.05,
+     0.356,
+     0.104,
+     0.019
+    ],
+    [
+     "予想",
+     0.267,
+     0.356,
+     0.069,
+     0.019
+    ],
+    [
+     "オッズ・購入 データ分析",
+     0.399,
+     0.356,
+     0.387,
+     0.019
+    ],
+    [
+     "結果払戻",
+     0.83,
+     0.356,
+     0.139,
+     0.019
+    ],
+    [
+     "通常",
+     0.044,
+     0.408,
+     0.082,
+     0.021
+    ],
+    [
+     "新聞 タイム指数 メモ掲示板 専門紙",
+     0.189,
+     0.407,
+     0.742,
+     0.021
+    ],
+    [
+     "チェツ",
+     0.082,
+     0.462,
+     0.091,
+     0.015
+    ],
+    [
+     "ク",
+     0.11,
+     0.48,
+     0.035,
+     0.015
+    ],
+    [
+     "切替",
+     0.097,
+     0.494,
+     0.066,
+     0.018
+    ],
+    [
+     "く",
+     0.097,
+     0.68,
+     0.053,
+     0.025
+    ],
+    [
+     "く",
+     0.113,
+     0.754,
+     0.028,
+     0.013
+    ],
+    [
+     "馬名",
+     0.428,
+     0.468,
+     0.063,
+     0.017
+    ],
+    [
+     "年齢騎手斤量",
+     0.355,
+     0.485,
+     0.205,
+     0.019
+    ],
+    [
+     "ハルノヒカリ",
+     0.208,
+     0.538,
+     0.242,
+     0.019
+    ],
+    [
+     "牡5",
+     0.204,
+     0.562,
+     0.06,
+     0.018
+    ],
+    [
+     "山田一郎",
+     0.424,
+     0.562,
+     0.135,
+     0.018
+    ],
+    [
+     "テンゲルカズサ",
+     0.211,
+     0.605,
+     0.283,
+     0.019
+    ],
+    [
+     "牡9",
+     0.204,
+     0.631,
+     0.06,
+     0.018
+    ],
+    [
+     "佐藤次郎",
+     0.421,
+     0.629,
+     0.139,
+     0.019
+    ],
+    [
+     "ファストマーチ",
+     0.211,
+     0.673,
+     0.286,
+     0.019
+    ],
+    [
+     "牝4 ② ★鈴木三郎",
+     0.204,
+     0.699,
+     0.368,
+     0.018
+    ],
+    [
+     "アオイサラ",
+     0.211,
+     0.74,
+     0.205,
+     0.019
+    ],
+    [
+     "牝7 a高橋四郎",
+     0.208,
+     0.767,
+     0.346,
+     0.018
+    ],
+    [
+     "レース情報",
+     0.053,
+     0.811,
+     0.148,
+     0.016
+    ],
+    [
+     "投票シート",
+     0.245,
+     0.811,
+     0.204,
+     0.016
+    ],
+    [
+     "57.0",
+     0.638,
+     0.56,
+     0.075,
+     0.022
+    ],
+    [
+     "57.0",
+     0.638,
+     0.626,
+     0.075,
+     0.023
+    ],
+    [
+     "54.0",
+     0.638,
+     0.695,
+     0.075,
+     0.021
+    ],
+    [
+     "55.0",
+     0.638,
+     0.763,
+     0.075,
+     0.019
+    ],
+    [
+     "ライブ",
+     0.579,
+     0.811,
+     0.091,
+     0.016
+    ],
+    [
+     "オッズ",
+     0.752,
+     0.468,
+     0.097,
+     0.019
+    ],
+    [
+     "¢19:34",
+     0.742,
+     0.487,
+     0.117,
+     0.017
+    ],
+    [
+     "4.6",
+     0.764,
+     0.533,
+     0.072,
+     0.019
+    ],
+    [
+     "3人気",
+     0.745,
+     0.56,
+     0.107,
+     0.02
+    ],
+    [
+     "2.5",
+     0.764,
+     0.6,
+     0.072,
+     0.022
+    ],
+    [
+     "1人気",
+     0.752,
+     0.626,
+     0.097,
+     0.021
+    ],
+    [
+     "41.0",
+     0.752,
+     0.667,
+     0.094,
+     0.025
+    ],
+    [
+     "8人気",
+     0.745,
+     0.695,
+     0.107,
+     0.021
+    ],
+    [
+     "23.7",
+     0.748,
+     0.735,
+     0.101,
+     0.023
+    ],
+    [
+     "6人気",
+     0.748,
+     0.761,
+     0.104,
+     0.021
+    ],
+    [
+     "馬体重",
+     0.89,
+     0.468,
+     0.097,
+     0.017
+    ],
+    [
+     "（増減）",
+     0.893,
+     0.487,
+     0.091,
+     0.017
+    ],
+    [
+     "482",
+     0.903,
+     0.53,
+     0.075,
+     0.019
+    ],
+    [
+     "（-4）",
+     0.902,
+     0.56,
+     0.072,
+     0.019
+    ],
+    [
+     "487",
+     0.903,
+     0.599,
+     0.075,
+     0.019
+    ],
+    [
+     "（-7）",
+     0.899,
+     0.626,
+     0.075,
+     0.021
+    ],
+    [
+     "464",
+     0.899,
+     0.666,
+     0.079,
+     0.02
+    ],
+    [
+     "（-1）",
+     0.903,
+     0.696,
+     0.069,
+     0.016
+    ],
+    [
+     "485",
+     0.903,
+     0.734,
+     0.075,
+     0.019
+    ],
+    [
+     "（+1）",
+     0.899,
+     0.761,
+     0.075,
+     0.019
+    ],
+    [
+     "Myレース",
+     0.805,
+     0.812,
+     0.136,
+     0.018
+    ]
+   ],
+   "v_nk_tan": [
+    [
+     "19:35",
+     0.094,
+     0.017,
+     0.129,
+     0.023
+    ],
+    [
+     "く",
+     0.05,
+     0.076,
+     0.035,
+     0.02
+    ],
+    [
+     "①",
+     0.053,
+     0.144,
+     0.047,
+     0.019
+    ],
+    [
+     "合",
+     0.723,
+     0.07,
+     0.063,
+     0.032
+    ],
+    [
+     "5GII",
+     0.818,
+     0.017,
+     0.113,
+     0.025
+    ],
+    [
+     "X",
+     0.893,
+     0.073,
+     0.05,
+     0.023
+    ],
+    [
+     "【12/10更新】お知らせ",
+     0.129,
+     0.142,
+     0.39,
+     0.02
+    ],
+    [
+     "上位人気",
+     0.066,
+     0.209,
+     0.148,
+     0.019
+    ],
+    [
+     "ワイド",
+     0.088,
+     0.256,
+     0.107,
+     0.019
+    ],
+    [
+     "単勝・複勝",
+     0.022,
+     0.311,
+     0.248,
+     0.025
+    ],
+    [
+     "人",
+     0.019,
+     0.362,
+     0.038,
+     0.016
+    ],
+    [
+     "気",
+     0.019,
+     0.379,
+     0.038,
+     0.016
+    ],
+    [
+     "馬",
+     0.088,
+     0.362,
+     0.035,
+     0.016
+    ],
+    [
+     "番",
+     0.085,
+     0.379,
+     0.038,
+     0.016
+    ],
+    [
+     "1",
+     0.031,
+     0.417,
+     0.013,
+     0.012
+    ],
+    [
+     "2",
+     0.088,
+     0.417,
+     0.028,
+     0.015
+    ],
+    [
+     "2",
+     0.028,
+     0.451,
+     0.019,
+     0.013
+    ],
+    [
+     "6",
+     0.091,
+     0.451,
+     0.025,
+     0.015
+    ],
+    [
+     "3",
+     0.025,
+     0.485,
+     0.022,
+     0.015
+    ],
+    [
+     "1",
+     0.097,
+     0.485,
+     0.016,
+     0.013
+    ],
+    [
+     "4",
+     0.025,
+     0.52,
+     0.022,
+     0.015
+    ],
+    [
+     "7",
+     0.088,
+     0.52,
+     0.028,
+     0.015
+    ],
+    [
+     "5",
+     0.028,
+     0.554,
+     0.019,
+     0.013
+    ],
+    [
+     "8",
+     0.091,
+     0.554,
+     0.025,
+     0.015
+    ],
+    [
+     "6",
+     0.025,
+     0.589,
+     0.022,
+     0.015
+    ],
+    [
+     "4",
+     0.088,
+     0.589,
+     0.028,
+     0.015
+    ],
+    [
+     "7",
+     0.025,
+     0.624,
+     0.022,
+     0.013
+    ],
+    [
+     "5",
+     0.091,
+     0.622,
+     0.025,
+     0.016
+    ],
+    [
+     "8",
+     0.025,
+     0.657,
+     0.022,
+     0.015
+    ],
+    [
+     "3",
+     0.088,
+     0.657,
+     0.028,
+     0.016
+    ],
+    [
+     "=ー",
+     0.016,
+     0.696,
+     0.041,
+     0.006
+    ],
+    [
+     "9",
+     0.088,
+     0.692,
+     0.028,
+     0.015
+    ],
+    [
+     "枠連",
+     0.022,
+     0.733,
+     0.104,
+     0.025
+    ],
+    [
+     "印",
+     0.157,
+     0.372,
+     0.031,
+     0.016
+    ],
+    [
+     "ーー",
+     0.16,
+     0.421,
+     0.025,
+     0.004
+    ],
+    [
+     "一ー",
+     0.157,
+     0.455,
+     0.031,
+     0.006
+    ],
+    [
+     "■ー",
+     0.157,
+     0.491,
+     0.028,
+     0.003
+    ],
+    [
+     "ーー",
+     0.157,
+     0.626,
+     0.031,
+     0.008
+    ],
+    [
+     "人気",
+     0.075,
+     0.782,
+     0.069,
+     0.019
+    ],
+    [
+     "レース情報",
+     0.053,
+     0.828,
+     0.148,
+     0.017
+    ],
+    [
+     "単勝・複勝",
+     0.289,
+     0.208,
+     0.182,
+     0.019
+    ],
+    [
+     "馬単",
+     0.343,
+     0.256,
+     0.075,
+     0.019
+    ],
+    [
+     "枠連",
+     0.582,
+     0.208,
+     0.075,
+     0.021
+    ],
+    [
+     "3連複",
+     0.569,
+     0.256,
+     0.101,
+     0.019
+    ],
+    [
+     "馬連",
+     0.821,
+     0.208,
+     0.075,
+     0.019
+    ],
+    [
+     "3連単",
+     0.808,
+     0.256,
+     0.101,
+     0.019
+    ],
+    [
+     "馬名",
+     0.387,
+     0.37,
+     0.063,
+     0.018
+    ],
+    [
+     "テンゲルカズサ",
+     0.223,
+     0.414,
+     0.252,
+     0.017
+    ],
+    [
+     "フライングスター",
+     0.226,
+     0.449,
+     0.28,
+     0.018
+    ],
+    [
+     "ハルノヒカリ",
+     0.223,
+     0.483,
+     0.214,
+     0.017
+    ],
+    [
+     "ブライトキッド",
+     0.223,
+     0.517,
+     0.252,
+     0.018
+    ],
+    [
+     "トップエース",
+     0.229,
+     0.551,
+     0.205,
+     0.019
+    ],
+    [
+     "アオイサラ",
+     0.223,
+     0.586,
+     0.179,
+     0.017
+    ],
+    [
+     "ディアベルテ",
+     0.223,
+     0.62,
+     0.214,
+     0.018
+    ],
+    [
+     "ファストマーチ",
+     0.223,
+     0.657,
+     0.248,
+     0.016
+    ],
+    [
+     "コリンドール",
+     0.226,
+     0.69,
+     0.211,
+     0.016
+    ],
+    [
+     "単勝",
+     0.66,
+     0.36,
+     0.069,
+     0.017
+    ],
+    [
+     "オッズ",
+     0.648,
+     0.379,
+     0.094,
+     0.016
+    ],
+    [
+     "2.5",
+     0.692,
+     0.414,
+     0.069,
+     0.019
+    ],
+    [
+     "3.0",
+     0.692,
+     0.449,
+     0.069,
+     0.019
+    ],
+    [
+     "4.6",
+     0.692,
+     0.484,
+     0.069,
+     0.018
+    ],
+    [
+     "9.0",
+     0.692,
+     0.519,
+     0.069,
+     0.017
+    ],
+    [
+     "9.3",
+     0.692,
+     0.552,
+     0.069,
+     0.019
+    ],
+    [
+     "23.7",
+     0.673,
+     0.587,
+     0.088,
+     0.018
+    ],
+    [
+     "33.1",
+     0.679,
+     0.62,
+     0.082,
+     0.019
+    ],
+    [
+     "41.0",
+     0.673,
+     0.654,
+     0.088,
+     0.023
+    ],
+    [
+     "組み合わせ",
+     0.374,
+     0.782,
+     0.16,
+     0.019
+    ],
+    [
+     "投票シート",
+     0.295,
+     0.828,
+     0.154,
+     0.017
+    ],
+    [
+     "ライブ",
+     0.579,
+     0.827,
+     0.094,
+     0.017
+    ],
+    [
+     "複勝",
+     0.846,
+     0.36,
+     0.069,
+     0.017
+    ],
+    [
+     "オッス",
+     0.833,
+     0.381,
+     0.091,
+     0.015
+    ],
+    [
+     "1.2-1.5",
+     0.849,
+     0.417,
+     0.138,
+     0.016
+    ],
+    [
+     "1.5-2.1",
+     0.852,
+     0.451,
+     0.135,
+     0.015
+    ],
+    [
+     "1.6-2.3",
+     0.843,
+     0.485,
+     0.142,
+     0.017
+    ],
+    [
+     "1.5-2.1",
+     0.852,
+     0.52,
+     0.135,
+     0.015
+    ],
+    [
+     "1.6-2.2",
+     0.843,
+     0.554,
+     0.142,
+     0.018
+    ],
+    [
+     "9.1-12.8",
+     0.83,
+     0.588,
+     0.154,
+     0.016
+    ],
+    [
+     "2.2-3.1",
+     0.846,
+     0.622,
+     0.142,
+     0.017
+    ],
+    [
+     "3.8-5.5",
+     0.836,
+     0.654,
+     0.154,
+     0.022
+    ],
+    [
+     "取消",
+     0.774,
+     0.689,
+     0.075,
+     0.019
+    ],
+    [
+     "オッズ",
+     0.799,
+     0.783,
+     0.094,
+     0.016
+    ],
+    [
+     "Myレース",
+     0.805,
+     0.83,
+     0.135,
+     0.016
+    ]
+   ],
+   "v_nk_tri": [
+    [
+     "19:35",
+     0.098,
+     0.017,
+     0.124,
+     0.021
+    ],
+    [
+     "く",
+     0.051,
+     0.077,
+     0.029,
+     0.017
+    ],
+    [
+     "人",
+     0.019,
+     0.125,
+     0.038,
+     0.017
+    ],
+    [
+     "気",
+     0.019,
+     0.142,
+     0.038,
+     0.017
+    ],
+    [
+     "1",
+     0.029,
+     0.198,
+     0.016,
+     0.013
+    ],
+    [
+     "2",
+     0.025,
+     0.269,
+     0.022,
+     0.015
+    ],
+    [
+     "3",
+     0.022,
+     0.339,
+     0.025,
+     0.013
+    ],
+    [
+     "4",
+     0.025,
+     0.408,
+     0.022,
+     0.015
+    ],
+    [
+     "5",
+     0.029,
+     0.48,
+     0.019,
+     0.013
+    ],
+    [
+     "6",
+     0.025,
+     0.549,
+     0.022,
+     0.015
+    ],
+    [
+     "7",
+     0.029,
+     0.621,
+     0.019,
+     0.012
+    ],
+    [
+     "選択",
+     0.105,
+     0.135,
+     0.07,
+     0.016
+    ],
+    [
+     "く",
+     0.124,
+     0.202,
+     0.029,
+     0.012
+    ],
+    [
+     "く",
+     0.124,
+     0.272,
+     0.029,
+     0.012
+    ],
+    [
+     "8",
+     0.022,
+     0.69,
+     0.025,
+     0.015
+    ],
+    [
+     "9",
+     0.022,
+     0.76,
+     0.025,
+     0.015
+    ],
+    [
+     "組み合わせ",
+     0.419,
+     0.135,
+     0.159,
+     0.016
+    ],
+    [
+     "2",
+     0.352,
+     0.185,
+     0.035,
+     0.017
+    ],
+    [
+     "1",
+     0.486,
+     0.186,
+     0.025,
+     0.015
+    ],
+    [
+     "テンゲ ハルノ",
+     0.324,
+     0.212,
+     0.216,
+     0.016
+    ],
+    [
+     ">",
+     0.552,
+     0.189,
+     0.019,
+     0.01
+    ],
+    [
+     "7",
+     0.61,
+     0.186,
+     0.025,
+     0.015
+    ],
+    [
+     "ブライ",
+     0.577,
+     0.213,
+     0.09,
+     0.015
+    ],
+    [
+     "2",
+     0.352,
+     0.256,
+     0.035,
+     0.016
+    ],
+    [
+     "1",
+     0.486,
+     0.257,
+     0.022,
+     0.013
+    ],
+    [
+     "テンゲハルノ",
+     0.324,
+     0.283,
+     0.216,
+     0.015
+    ],
+    [
+     "6",
+     0.613,
+     0.257,
+     0.025,
+     0.013
+    ],
+    [
+     "フライ",
+     0.578,
+     0.285,
+     0.089,
+     0.013
+    ],
+    [
+     "2",
+     0.356,
+     0.326,
+     0.035,
+     0.019
+    ],
+    [
+     ">",
+     0.422,
+     0.328,
+     0.022,
+     0.013
+    ],
+    [
+     "1",
+     0.486,
+     0.327,
+     0.025,
+     0.015
+    ],
+    [
+     "テンゲ ハルノ",
+     0.324,
+     0.353,
+     0.216,
+     0.016
+    ],
+    [
+     ">",
+     0.549,
+     0.33,
+     0.022,
+     0.012
+    ],
+    [
+     "8",
+     0.61,
+     0.327,
+     0.025,
+     0.015
+    ],
+    [
+     "トップ",
+     0.584,
+     0.355,
+     0.089,
+     0.015
+    ],
+    [
+     "2",
+     0.352,
+     0.397,
+     0.035,
+     0.016
+    ],
+    [
+     ">",
+     0.422,
+     0.4,
+     0.022,
+     0.012
+    ],
+    [
+     "7",
+     0.483,
+     0.397,
+     0.029,
+     0.015
+    ],
+    [
+     "テンゲ ブライ",
+     0.324,
+     0.424,
+     0.216,
+     0.015
+    ],
+    [
+     "1",
+     0.613,
+     0.397,
+     0.022,
+     0.015
+    ],
+    [
+     "ハルノ",
+     0.578,
+     0.426,
+     0.089,
+     0.013
+    ],
+    [
+     "し",
+     0.365,
+     0.468,
+     0.016,
+     0.012
+    ],
+    [
+     "＞",
+     0.425,
+     0.471,
+     0.019,
+     0.009
+    ],
+    [
+     "ハルノ",
+     0.324,
+     0.496,
+     0.089,
+     0.013
+    ],
+    [
+     ">",
+     0.546,
+     0.469,
+     0.025,
+     0.013
+    ],
+    [
+     "7",
+     0.61,
+     0.467,
+     0.029,
+     0.015
+    ],
+    [
+     "テンゲ ブライ",
+     0.451,
+     0.494,
+     0.216,
+     0.016
+    ],
+    [
+     "2",
+     0.352,
+     0.538,
+     0.035,
+     0.016
+    ],
+    [
+     ">",
+     0.425,
+     0.541,
+     0.016,
+     0.01
+    ],
+    [
+     "6",
+     0.486,
+     0.539,
+     0.022,
+     0.012
+    ],
+    [
+     "テンゲ フライ",
+     0.324,
+     0.564,
+     0.216,
+     0.016
+    ],
+    [
+     ">",
+     0.552,
+     0.541,
+     0.016,
+     0.01
+    ],
+    [
+     "1",
+     0.613,
+     0.538,
+     0.022,
+     0.015
+    ],
+    [
+     "ハルノ",
+     0.578,
+     0.565,
+     0.089,
+     0.015
+    ],
+    [
+     "1",
+     0.359,
+     0.609,
+     0.022,
+     0.013
+    ],
+    [
+     ">",
+     0.425,
+     0.61,
+     0.019,
+     0.01
+    ],
+    [
+     "6",
+     0.613,
+     0.609,
+     0.022,
+     0.013
+    ],
+    [
+     "ハルノ テンゲフライ",
+     0.324,
+     0.635,
+     0.343,
+     0.015
+    ],
+    [
+     "1",
+     0.359,
+     0.679,
+     0.022,
+     0.015
+    ],
+    [
+     "＞",
+     0.425,
+     0.682,
+     0.019,
+     0.009
+    ],
+    [
+     "2",
+     0.483,
+     0.679,
+     0.029,
+     0.015
+    ],
+    [
+     "＞",
+     0.552,
+     0.682,
+     0.019,
+     0.01
+    ],
+    [
+     "ハルノ",
+     0.324,
+     0.706,
+     0.089,
+     0.015
+    ],
+    [
+     "テンゲ",
+     0.451,
+     0.706,
+     0.092,
+     0.015
+    ],
+    [
+     "8",
+     0.61,
+     0.679,
+     0.029,
+     0.015
+    ],
+    [
+     "トップ",
+     0.584,
+     0.705,
+     0.089,
+     0.016
+    ],
+    [
+     "2",
+     0.356,
+     0.749,
+     0.032,
+     0.016
+    ],
+    [
+     ">",
+     0.422,
+     0.751,
+     0.022,
+     0.012
+    ],
+    [
+     "8",
+     0.483,
+     0.75,
+     0.025,
+     0.013
+    ],
+    [
+     "＞",
+     0.552,
+     0.751,
+     0.019,
+     0.01
+    ],
+    [
+     "1",
+     0.613,
+     0.749,
+     0.022,
+     0.015
+    ],
+    [
+     "テンゲトップハルノ",
+     0.324,
+     0.776,
+     0.343,
+     0.015
+    ],
+    [
+     "選択済：0件",
+     0.397,
+     0.827,
+     0.206,
+     0.018
+    ],
+    [
+     "金額入力へすすむ",
+     0.184,
+     0.892,
+     0.289,
+     0.019
+    ],
+    [
+     "5GII",
+     0.819,
+     0.019,
+     0.108,
+     0.02
+    ],
+    [
+     "X",
+     0.892,
+     0.071,
+     0.051,
+     0.023
+    ],
+    [
+     "オッズ",
+     0.844,
+     0.135,
+     0.095,
+     0.016
+    ],
+    [
+     "23.0",
+     0.886,
+     0.195,
+     0.102,
+     0.022
+    ],
+    [
+     "23.8",
+     0.886,
+     0.266,
+     0.102,
+     0.02
+    ],
+    [
+     "28.4",
+     0.883,
+     0.336,
+     0.105,
+     0.02
+    ],
+    [
+     "29.8",
+     0.885,
+     0.405,
+     0.102,
+     0.022
+    ],
+    [
+     "30.1",
+     0.898,
+     0.477,
+     0.092,
+     0.021
+    ],
+    [
+     "31.3",
+     0.892,
+     0.546,
+     0.095,
+     0.022
+    ],
+    [
+     "35.7",
+     0.889,
+     0.618,
+     0.098,
+     0.021
+    ],
+    [
+     "37.2",
+     0.892,
+     0.687,
+     0.096,
+     0.022
+    ],
+    [
+     "40.0",
+     0.882,
+     0.757,
+     0.105,
+     0.023
+    ],
+    [
+     "+ 買い目追加",
+     0.603,
+     0.891,
+     0.232,
+     0.021
+    ],
+    [
+     "レース情報",
+     0.051,
+     0.953,
+     0.15,
+     0.015
+    ],
+    [
+     "投票シート",
+     0.279,
+     0.953,
+     0.168,
+     0.015
+    ],
+    [
+     "ライブ",
+     0.578,
+     0.952,
+     0.092,
+     0.016
+    ],
+    [
+     "Myレース",
+     0.803,
+     0.955,
+     0.137,
+     0.015
+    ]
+   ],
+   "v_nr_tan": [
+    [
+     "20:15",
+     0.107,
+     0.017,
+     0.132,
+     0.021
+    ],
+    [
+     "5G I",
+     0.758,
+     0.017,
+     0.132,
+     0.023
+    ],
+    [
+     "..example.jp",
+     0.324,
+     0.099,
+     0.264,
+     0.021
+    ],
+    [
+     "合",
+     0.717,
+     0.099,
+     0.044,
+     0.019
+    ],
+    [
+     "・・・",
+     0.928,
+     0.106,
+     0.038,
+     0.009
+    ],
+    [
+     "地方競馬",
+     0.009,
+     0.144,
+     0.057,
+     0.007
+    ],
+    [
+     "情報サイト",
+     0.006,
+     0.154,
+     0.148,
+     0.015
+    ],
+    [
+     "ネット投票",
+     0.182,
+     0.148,
+     0.066,
+     0.007
+    ],
+    [
+     "はこちら",
+     0.182,
+     0.157,
+     0.053,
+     0.007
+    ],
+    [
+     "レース情報開催日程",
+     0.009,
+     0.18,
+     0.138,
+     0.007
+    ],
+    [
+     "ライブ中継ダートグレード競走",
+     0.17,
+     0.179,
+     0.198,
+     0.009
+    ],
+    [
+     "シリーズ・重賞競走",
+     0.39,
+     0.18,
+     0.11,
+     0.007
+    ],
+    [
+     "データ検索",
+     0.522,
+     0.18,
+     0.063,
+     0.007
+    ],
+    [
+     "本日のレース情報",
+     0.028,
+     0.199,
+     0.107,
+     0.009
+    ],
+    [
+     "月別開催日程",
+     0.173,
+     0.2,
+     0.082,
+     0.007
+    ],
+    [
+     "当日メニュー",
+     0.289,
+     0.2,
+     0.082,
+     0.007
+    ],
+    [
+     "当日払戻金",
+     0.409,
+     0.199,
+     0.066,
+     0.009
+    ],
+    [
+     "◎帯広ば",
+     0.047,
+     0.231,
+     0.057,
+     0.007
+    ],
+    [
+     "◎佐賀",
+     0.211,
+     0.231,
+     0.041,
+     0.007
+    ],
+    [
+     "T5RER",
+     0.245,
+     0.253,
+     0.129,
+     0.012
+    ],
+    [
+     "7RBR",
+     0.39,
+     0.254,
+     0.079,
+     0.01
+    ],
+    [
+     "9R",
+     0.506,
+     0.254,
+     0.019,
+     0.007
+    ],
+    [
+     "1OR",
+     0.563,
+     0.254,
+     0.025,
+     0.007
+    ],
+    [
+     "2026年12月19日（土）",
+     0.022,
+     0.279,
+     0.173,
+     0.009
+    ],
+    [
+     "高知",
+     0.226,
+     0.279,
+     0.05,
+     0.009
+    ],
+    [
+     "第11競走",
+     0.274,
+     0.279,
+     0.094,
+     0.009
+    ],
+    [
+     "20:20発走",
+     0.365,
+     0.279,
+     0.088,
+     0.009
+    ],
+    [
+     "テンゲル特別B-2",
+     0.05,
+     0.307,
+     0.179,
+     0.01
+    ],
+    [
+     "ダート1600m（右）",
+     0.035,
+     0.324,
+     0.11,
+     0.009
+    ],
+    [
+     "天候：晏",
+     0.17,
+     0.324,
+     0.05,
+     0.007
+    ],
+    [
+     "馬場：重",
+     0.239,
+     0.324,
+     0.057,
+     0.007
+    ],
+    [
+     "サラブレッド系 一般定並",
+     0.305,
+     0.324,
+     0.145,
+     0.009
+    ],
+    [
+     "賞金1着1,400,000円2着560,000円 3着420,000円 4着280,000円5着140,000円",
+     0.035,
+     0.333,
+     0.447,
+     0.007
+    ],
+    [
+     "*電話投票コード：55#",
+     0.465,
+     0.324,
+     0.126,
+     0.007
+    ],
+    [
+     "出馬表",
+     0.044,
+     0.358,
+     0.038,
+     0.007
+    ],
+    [
+     "印刷用出馬表",
+     0.16,
+     0.357,
+     0.069,
+     0.008
+    ],
+    [
+     "ライブ中継",
+     0.255,
+     0.358,
+     0.057,
+     0.007
+    ],
+    [
+     "オッズ",
+     0.418,
+     0.358,
+     0.041,
+     0.007
+    ],
+    [
+     "馬連複",
+     0.541,
+     0.358,
+     0.035,
+     0.007
+    ],
+    [
+     "単勝・複勝",
+     0.025,
+     0.387,
+     0.076,
+     0.009
+    ],
+    [
+     "オッズ（20:14現在）",
+     0.11,
+     0.387,
+     0.142,
+     0.009
+    ],
+    [
+     "馬番",
+     0.069,
+     0.411,
+     0.028,
+     0.007
+    ],
+    [
+     "馬名",
+     0.179,
+     0.41,
+     0.028,
+     0.009
+    ],
+    [
+     "ユキノハナ",
+     0.107,
+     0.427,
+     0.072,
+     0.007
+    ],
+    [
+     "オッズ",
+     0.289,
+     0.414,
+     0.041,
+     0.007
+    ],
+    [
+     "25.8",
+     0.296,
+     0.427,
+     0.035,
+     0.007
+    ],
+    [
+     "複勝オッズ",
+     0.346,
+     0.408,
+     0.063,
+     0.006
+    ],
+    [
+     "（3着払い）",
+     0.346,
+     0.414,
+     0.06,
+     0.007
+    ],
+    [
+     "1.5-",
+     0.352,
+     0.427,
+     0.028,
+     0.007
+    ],
+    [
+     "7.6",
+     0.387,
+     0.427,
+     0.025,
+     0.007
+    ],
+    [
+     "性齢",
+     0.431,
+     0.411,
+     0.028,
+     0.006
+    ],
+    [
+     "牝6",
+     0.431,
+     0.427,
+     0.025,
+     0.007
+    ],
+    [
+     "494",
+     0.475,
+     0.43,
+     0.028,
+     0.003
+    ],
+    [
+     "（増減）",
+     0.494,
+     0.414,
+     0.035,
+     0.007
+    ],
+    [
+     "（-6）",
+     0.513,
+     0.427,
+     0.031,
+     0.007
+    ],
+    [
+     "ビッグスター",
+     0.11,
+     0.442,
+     0.082,
+     0.007
+    ],
+    [
+     "27.6",
+     0.296,
+     0.442,
+     0.035,
+     0.007
+    ],
+    [
+     "1.7-",
+     0.349,
+     0.442,
+     0.028,
+     0.007
+    ],
+    [
+     "8.4",
+     0.387,
+     0.442,
+     0.025,
+     0.007
+    ],
+    [
+     "牡5",
+     0.431,
+     0.442,
+     0.028,
+     0.007
+    ],
+    [
+     "454",
+     0.475,
+     0.442,
+     0.031,
+     0.007
+    ],
+    [
+     "（-4）",
+     0.513,
+     0.442,
+     0.031,
+     0.007
+    ],
+    [
+     "ガラスノクツ",
+     0.11,
+     0.456,
+     0.082,
+     0.007
+    ],
+    [
+     "11",
+     0.308,
+     0.456,
+     0.022,
+     0.007
+    ],
+    [
+     "1.0-",
+     0.352,
+     0.456,
+     0.028,
+     0.007
+    ],
+    [
+     "1.0",
+     0.39,
+     0.456,
+     0.022,
+     0.007
+    ],
+    [
+     "牡7",
+     0.431,
+     0.456,
+     0.025,
+     0.007
+    ],
+    [
+     "500",
+     0.475,
+     0.456,
+     0.031,
+     0.007
+    ],
+    [
+     "（-3）",
+     0.513,
+     0.456,
+     0.031,
+     0.007
+    ],
+    [
+     "マイネルソラ",
+     0.11,
+     0.471,
+     0.082,
+     0.007
+    ],
+    [
+     "クラウンドーン",
+     0.11,
+     0.484,
+     0.094,
+     0.009
+    ],
+    [
+     "カールトン",
+     0.11,
+     0.498,
+     0.069,
+     0.009
+    ],
+    [
+     "ウォーターリリー",
+     0.11,
+     0.513,
+     0.11,
+     0.009
+    ],
+    [
+     "ムサシカゼ",
+     0.107,
+     0.527,
+     0.073,
+     0.008
+    ],
+    [
+     "6.4",
+     0.302,
+     0.471,
+     0.028,
+     0.007
+    ],
+    [
+     "1.2-",
+     0.352,
+     0.471,
+     0.028,
+     0.006
+    ],
+    [
+     "牡6",
+     0.431,
+     0.471,
+     0.025,
+     0.007
+    ],
+    [
+     "85.8",
+     0.296,
+     0.485,
+     0.031,
+     0.004
+    ],
+    [
+     "500",
+     0.475,
+     0.471,
+     0.031,
+     0.007
+    ],
+    [
+     "（O）",
+     0.509,
+     0.471,
+     0.028,
+     0.007
+    ],
+    [
+     "458",
+     0.475,
+     0.485,
+     0.031,
+     0.006
+    ],
+    [
+     "（+3）",
+     0.513,
+     0.484,
+     0.031,
+     0.007
+    ],
+    [
+     "9.5",
+     0.302,
+     0.498,
+     0.028,
+     0.007
+    ],
+    [
+     "9.9",
+     0.387,
+     0.498,
+     0.025,
+     0.007
+    ],
+    [
+     "牡8",
+     0.431,
+     0.498,
+     0.028,
+     0.007
+    ],
+    [
+     "460",
+     0.475,
+     0.498,
+     0.031,
+     0.007
+    ],
+    [
+     "（-9）",
+     0.513,
+     0.498,
+     0.031,
+     0.007
+    ],
+    [
+     "25.5",
+     0.296,
+     0.513,
+     0.035,
+     0.007
+    ],
+    [
+     "1.9-",
+     0.349,
+     0.513,
+     0.031,
+     0.007
+    ],
+    [
+     "9.7",
+     0.387,
+     0.513,
+     0.025,
+     0.007
+    ],
+    [
+     "牡6",
+     0.431,
+     0.513,
+     0.028,
+     0.007
+    ],
+    [
+     "460",
+     0.475,
+     0.513,
+     0.031,
+     0.007
+    ],
+    [
+     "（-3）",
+     0.516,
+     0.513,
+     0.028,
+     0.007
+    ],
+    [
+     "40.5",
+     0.296,
+     0.528,
+     0.035,
+     0.007
+    ],
+    [
+     "3.4-",
+     0.343,
+     0.528,
+     0.031,
+     0.007
+    ],
+    [
+     "19.6",
+     0.381,
+     0.528,
+     0.031,
+     0.007
+    ],
+    [
+     "牡8",
+     0.431,
+     0.528,
+     0.025,
+     0.007
+    ],
+    [
+     "515",
+     0.475,
+     0.528,
+     0.031,
+     0.007
+    ],
+    [
+     "（-1）",
+     0.503,
+     0.528,
+     0.035,
+     0.007
+    ],
+    [
+     "※オッズは発売締切前のもので、変動することがあります。",
+     0.05,
+     0.551,
+     0.314,
+     0.009
+    ],
+    [
+     "※単勝オッズでの順位です。",
+     0.05,
+     0.561,
+     0.151,
+     0.007
+    ],
+    [
+     "＊減量騎手の負担重量は、減じたものを表示しています。",
+     0.05,
+     0.57,
+     0.305,
+     0.009
+    ],
+    [
+     "＊表示は主催者発表のものと照合してください。",
+     0.05,
+     0.58,
+     0.255,
+     0.007
+    ],
+    [
+     "競馬場ガイド",
+     0.607,
+     0.179,
+     0.076,
+     0.009
+    ],
+    [
+     "12R",
+     0.689,
+     0.254,
+     0.028,
+     0.007
+    ],
+    [
+     "馬連単",
+     0.597,
+     0.358,
+     0.035,
+     0.007
+    ],
+    [
+     "ワイド",
+     0.654,
+     0.358,
+     0.041,
+     0.007
+    ],
+    [
+     "三連複",
+     0.714,
+     0.358,
+     0.041,
+     0.007
+    ],
+    [
+     "三連単",
+     0.774,
+     0.358,
+     0.035,
+     0.007
+    ],
+    [
+     "52.0",
+     0.557,
+     0.427,
+     0.035,
+     0.007
+    ],
+    [
+     "山本太郎（高知）",
+     0.601,
+     0.427,
+     0.119,
+     0.007
+    ],
+    [
+     "57.0",
+     0.56,
+     0.442,
+     0.028,
+     0.007
+    ],
+    [
+     "木下二郎（高知）",
+     0.601,
+     0.442,
+     0.107,
+     0.007
+    ],
+    [
+     "57.0",
+     0.557,
+     0.456,
+     0.031,
+     0.007
+    ],
+    [
+     "永井三郎（高知）",
+     0.601,
+     0.456,
+     0.104,
+     0.007
+    ],
+    [
+     "57.0 宮本四郎（高知）",
+     0.56,
+     0.469,
+     0.145,
+     0.009
+    ],
+    [
+     "57.0木村五郎（高知）",
+     0.56,
+     0.484,
+     0.145,
+     0.009
+    ],
+    [
+     "57.0加藤六郎（高知）",
+     0.56,
+     0.498,
+     0.145,
+     0.007
+    ],
+    [
+     "57.0",
+     0.56,
+     0.513,
+     0.035,
+     0.007
+    ],
+    [
+     "56.0",
+     0.557,
+     0.528,
+     0.038,
+     0.007
+    ],
+    [
+     "山崎七郎（高知）",
+     0.601,
+     0.513,
+     0.104,
+     0.009
+    ],
+    [
+     "★阿部八郎（高知）",
+     0.601,
+     0.528,
+     0.119,
+     0.007
+    ],
+    [
+     "所属",
+     0.742,
+     0.411,
+     0.028,
+     0.007
+    ],
+    [
+     "誷教師",
+     0.792,
+     0.41,
+     0.041,
+     0.009
+    ],
+    [
+     "高知",
+     0.739,
+     0.427,
+     0.031,
+     0.009
+    ],
+    [
+     "田中ー",
+     0.789,
+     0.427,
+     0.044,
+     0.007
+    ],
+    [
+     "高知",
+     0.739,
+     0.442,
+     0.031,
+     0.007
+    ],
+    [
+     "森三郎",
+     0.789,
+     0.442,
+     0.044,
+     0.007
+    ],
+    [
+     "高知 川上四郎",
+     0.739,
+     0.455,
+     0.101,
+     0.009
+    ],
+    [
+     "高知",
+     0.739,
+     0.469,
+     0.031,
+     0.009
+    ],
+    [
+     "川上四郎",
+     0.774,
+     0.469,
+     0.066,
+     0.009
+    ],
+    [
+     "高知",
+     0.739,
+     0.484,
+     0.031,
+     0.009
+    ],
+    [
+     "原五郎",
+     0.789,
+     0.484,
+     0.044,
+     0.009
+    ],
+    [
+     "高知倉田六郎",
+     0.739,
+     0.498,
+     0.101,
+     0.009
+    ],
+    [
+     "高知川口七郎",
+     0.739,
+     0.513,
+     0.101,
+     0.009
+    ],
+    [
+     "高知",
+     0.742,
+     0.528,
+     0.028,
+     0.007
+    ],
+    [
+     "森三郎",
+     0.789,
+     0.528,
+     0.044,
+     0.007
+    ],
+    [
+     "HOME I サイトマップ 1関連リンク1利用規約",
+     0.336,
+     0.615,
+     0.327,
+     0.009
+    ],
+    [
+     "copyright 2026",
+     0.453,
+     0.629,
+     0.094,
+     0.007
+    ],
+    [
+     "<",
+     0.104,
+     0.693,
+     0.088,
+     0.02
+    ],
+    [
+     ">",
+     0.245,
+     0.693,
+     0.157,
+     0.022
+    ],
+    [
+     "質問ロ",
+     0.393,
+     0.69,
+     0.314,
+     0.028
+    ]
+   ],
+   "v_nr_tri": [
+    [
+     "20:15",
+     0.107,
+     0.017,
+     0.133,
+     0.02
+    ],
+    [
+     "5G I",
+     0.761,
+     0.017,
+     0.129,
+     0.022
+    ],
+    [
+     "X",
+     0.038,
+     0.1,
+     0.028,
+     0.013
+    ],
+    [
+     "..example.jp",
+     0.324,
+     0.1,
+     0.261,
+     0.019
+    ],
+    [
+     "合",
+     0.717,
+     0.099,
+     0.038,
+     0.019
+    ],
+    [
+     "地方競馬",
+     0.009,
+     0.144,
+     0.057,
+     0.007
+    ],
+    [
+     "情報サイト",
+     0.006,
+     0.154,
+     0.148,
+     0.016
+    ],
+    [
+     "ネット投票",
+     0.182,
+     0.148,
+     0.066,
+     0.007
+    ],
+    [
+     "はこちら",
+     0.182,
+     0.157,
+     0.053,
+     0.007
+    ],
+    [
+     "レース情報",
+     0.009,
+     0.18,
+     0.076,
+     0.007
+    ],
+    [
+     "開催日程",
+     0.085,
+     0.18,
+     0.063,
+     0.007
+    ],
+    [
+     "ライブ中継",
+     0.17,
+     0.18,
+     0.063,
+     0.007
+    ],
+    [
+     "ダートグレード競走",
+     0.255,
+     0.179,
+     0.113,
+     0.009
+    ],
+    [
+     "シリーズ・重賞競走",
+     0.39,
+     0.179,
+     0.11,
+     0.009
+    ],
+    [
+     "データ検索",
+     0.522,
+     0.18,
+     0.063,
+     0.008
+    ],
+    [
+     "競馬場ガイド",
+     0.61,
+     0.18,
+     0.072,
+     0.007
+    ],
+    [
+     "テンゲル特別B-2",
+     0.05,
+     0.203,
+     0.179,
+     0.01
+    ],
+    [
+     "ダート1600m（右）",
+     0.035,
+     0.221,
+     0.11,
+     0.009
+    ],
+    [
+     "天候：畑",
+     0.17,
+     0.222,
+     0.05,
+     0.007
+    ],
+    [
+     "馬場：重",
+     0.239,
+     0.222,
+     0.047,
+     0.006
+    ],
+    [
+     "サラブレッド系一般 定量",
+     0.308,
+     0.222,
+     0.138,
+     0.006
+    ],
+    [
+     "真金1着1,400,000円2着560,000円3着420,000円 4石280,000円 3着140,000円",
+     0.035,
+     0.232,
+     0.443,
+     0.004
+    ],
+    [
+     "*電話投票コード：55#",
+     0.469,
+     0.222,
+     0.123,
+     0.007
+    ],
+    [
+     "オッズ",
+     0.421,
+     0.256,
+     0.041,
+     0.006
+    ],
+    [
+     "馬連複",
+     0.538,
+     0.256,
+     0.035,
+     0.006
+    ],
+    [
+     "ワイド",
+     0.651,
+     0.254,
+     0.038,
+     0.009
+    ],
+    [
+     "三連複",
+     0.711,
+     0.256,
+     0.035,
+     0.006
+    ],
+    [
+     "三連単",
+     0.77,
+     0.256,
+     0.038,
+     0.007
+    ],
+    [
+     "三連単",
+     0.025,
+     0.283,
+     0.047,
+     0.009
+    ],
+    [
+     "オッズ（20:15現在）",
+     0.082,
+     0.283,
+     0.138,
+     0.009
+    ],
+    [
+     "フォーメーション｜ボックス｜軸1頭流し ｜軸2頭流し |馬番順",
+     0.365,
+     0.283,
+     0.437,
+     0.009
+    ],
+    [
+     "全頭",
+     0.324,
+     0.307,
+     0.013,
+     0.012
+    ],
+    [
+     "驑番",
+     0.025,
+     0.314,
+     0.025,
+     0.007
+    ],
+    [
+     "1着",
+     0.025,
+     0.324,
+     0.022,
+     0.009
+    ],
+    [
+     "2着",
+     0.025,
+     0.336,
+     0.022,
+     0.007
+    ],
+    [
+     "ロ",
+     0.258,
+     0.324,
+     0.019,
+     0.009
+    ],
+    [
+     "全",
+     0.324,
+     0.324,
+     0.016,
+     0.009
+    ],
+    [
+     "馬名",
+     0.022,
+     0.384,
+     0.028,
+     0.007
+    ],
+    [
+     "ムサシカや",
+     0.292,
+     0.375,
+     0.009,
+     0.025
+    ],
+    [
+     "ウォーターリリー",
+     0.258,
+     0.366,
+     0.013,
+     0.042
+    ],
+    [
+     "スーハーン",
+     0.226,
+     0.375,
+     0.009,
+     0.025
+    ],
+    [
+     "クラウンドーン",
+     0.192,
+     0.369,
+     0.013,
+     0.036
+    ],
+    [
+     "マイネルソラ",
+     0.16,
+     0.372,
+     0.013,
+     0.032
+    ],
+    [
+     "カラスノクッ",
+     0.126,
+     0.372,
+     0.013,
+     0.032
+    ],
+    [
+     "ビッグスター",
+     0.094,
+     0.371,
+     0.013,
+     0.032
+    ],
+    [
+     "コキノハナ",
+     0.063,
+     0.375,
+     0.009,
+     0.025
+    ],
+    [
+     "1〜25件",
+     0.031,
+     0.426,
+     0.053,
+     0.007
+    ],
+    [
+     "26～50件",
+     0.27,
+     0.426,
+     0.06,
+     0.007
+    ],
+    [
+     "組合せ",
+     0.063,
+     0.44,
+     0.038,
+     0.007
+    ],
+    [
+     "3-4-6",
+     0.063,
+     0.453,
+     0.035,
+     0.004
+    ],
+    [
+     "3-6-4",
+     0.06,
+     0.462,
+     0.041,
+     0.007
+    ],
+    [
+     "3-4-1",
+     0.063,
+     0.472,
+     0.038,
+     0.007
+    ],
+    [
+     "3-4-7",
+     0.063,
+     0.483,
+     0.038,
+     0.007
+    ],
+    [
+     "3-6-1",
+     0.063,
+     0.494,
+     0.038,
+     0.007
+    ],
+    [
+     "3-1-4",
+     0.063,
+     0.504,
+     0.038,
+     0.007
+    ],
+    [
+     "3-1-6",
+     0.063,
+     0.515,
+     0.038,
+     0.007
+    ],
+    [
+     "3-4-2",
+     0.063,
+     0.525,
+     0.038,
+     0.007
+    ],
+    [
+     "ームー8",
+     0.063,
+     0.538,
+     0.035,
+     0.003
+    ],
+    [
+     "3-6-7",
+     0.063,
+     0.547,
+     0.038,
+     0.007
+    ],
+    [
+     "3-7-4",
+     0.063,
+     0.557,
+     0.038,
+     0.007
+    ],
+    [
+     "3-6-2",
+     0.063,
+     0.567,
+     0.038,
+     0.007
+    ],
+    [
+     "3=6ー8",
+     0.063,
+     0.58,
+     0.035,
+     0.003
+    ],
+    [
+     "4-3-6",
+     0.063,
+     0.589,
+     0.038,
+     0.007
+    ],
+    [
+     "3-7-6",
+     0.063,
+     0.599,
+     0.038,
+     0.007
+    ],
+    [
+     "3-1-8",
+     0.063,
+     0.609,
+     0.038,
+     0.007
+    ],
+    [
+     "3ー2-4",
+     0.063,
+     0.622,
+     0.035,
+     0.003
+    ],
+    [
+     "オッズ",
+     0.148,
+     0.44,
+     0.038,
+     0.007
+    ],
+    [
+     "人気",
+     0.22,
+     0.44,
+     0.028,
+     0.007
+    ],
+    [
+     "12.2",
+     0.173,
+     0.472,
+     0.028,
+     0.007
+    ],
+    [
+     "18.1",
+     0.176,
+     0.494,
+     0.025,
+     0.006
+    ],
+    [
+     "29.0",
+     0.17,
+     0.547,
+     0.031,
+     0.007
+    ],
+    [
+     "32.2",
+     0.17,
+     0.557,
+     0.031,
+     0.007
+    ],
+    [
+     "36.0",
+     0.17,
+     0.567,
+     0.031,
+     0.007
+    ],
+    [
+     "37.8",
+     0.173,
+     0.589,
+     0.028,
+     0.007
+    ],
+    [
+     "44.6",
+     0.17,
+     0.599,
+     0.031,
+     0.007
+    ],
+    [
+     "53.8",
+     0.17,
+     0.621,
+     0.031,
+     0.006
+    ],
+    [
+     "3-8-4",
+     0.063,
+     0.632,
+     0.035,
+     0.003
+    ],
+    [
+     "3-1-7",
+     0.063,
+     0.641,
+     0.038,
+     0.007
+    ],
+    [
+     "4-3-1",
+     0.063,
+     0.651,
+     0.038,
+     0.009
+    ],
+    [
+     "3-8-6",
+     0.057,
+     0.661,
+     0.044,
+     0.01
+    ],
+    [
+     "3-2-6",
+     0.057,
+     0.672,
+     0.044,
+     0.01
+    ],
+    [
+     "3-7-1",
+     0.06,
+     0.682,
+     0.041,
+     0.009
+    ],
+    [
+     "3-8-1",
+     0.06,
+     0.693,
+     0.041,
+     0.01
+    ],
+    [
+     "6-3-4",
+     0.06,
+     0.703,
+     0.044,
+     0.007
+    ],
+    [
+     "55.1",
+     0.176,
+     0.641,
+     0.025,
+     0.007
+    ],
+    [
+     "58.5",
+     0.17,
+     0.651,
+     0.031,
+     0.007
+    ],
+    [
+     "61.5",
+     0.173,
+     0.661,
+     0.028,
+     0.007
+    ],
+    [
+     "63.0",
+     0.17,
+     0.673,
+     0.031,
+     0.006
+    ],
+    [
+     "63.5",
+     0.17,
+     0.683,
+     0.031,
+     0.006
+    ],
+    [
+     "64.0",
+     0.17,
+     0.693,
+     0.031,
+     0.007
+    ],
+    [
+     "68.5",
+     0.17,
+     0.703,
+     0.031,
+     0.007
+    ],
+    [
+     "組合せ",
+     0.296,
+     0.44,
+     0.038,
+     0.007
+    ],
+    [
+     "3-4-5",
+     0.296,
+     0.452,
+     0.041,
+     0.007
+    ],
+    [
+     "4-3-7",
+     0.296,
+     0.462,
+     0.038,
+     0.007
+    ],
+    [
+     "4-6-3",
+     0.296,
+     0.472,
+     0.038,
+     0.007
+    ],
+    [
+     "3-1-2",
+     0.296,
+     0.484,
+     0.038,
+     0.006
+    ],
+    [
+     "3-2-1",
+     0.296,
+     0.494,
+     0.038,
+     0.007
+    ],
+    [
+     "3-7-2",
+     0.296,
+     0.504,
+     0.038,
+     0.007
+    ],
+    [
+     "3-2-7",
+     0.296,
+     0.515,
+     0.038,
+     0.007
+    ],
+    [
+     "6-4-3",
+     0.296,
+     0.525,
+     0.038,
+     0.007
+    ],
+    [
+     "3-6-5",
+     0.296,
+     0.536,
+     0.038,
+     0.007
+    ],
+    [
+     "4-3-2",
+     0.296,
+     0.547,
+     0.041,
+     0.007
+    ],
+    [
+     "4-3-8",
+     0.296,
+     0.557,
+     0.041,
+     0.007
+    ],
+    [
+     "3-7-8",
+     0.296,
+     0.567,
+     0.038,
+     0.007
+    ],
+    [
+     "6-3-1",
+     0.296,
+     0.577,
+     0.038,
+     0.007
+    ],
+    [
+     "4-1-3",
+     0.296,
+     0.589,
+     0.038,
+     0.007
+    ],
+    [
+     "3-8-7",
+     0.296,
+     0.599,
+     0.038,
+     0.007
+    ],
+    [
+     "3-2-8",
+     0.296,
+     0.609,
+     0.038,
+     0.007
+    ],
+    [
+     "3-1-5",
+     0.296,
+     0.621,
+     0.038,
+     0.006
+    ],
+    [
+     "1-3-4",
+     0.296,
+     0.632,
+     0.035,
+     0.003
+    ],
+    [
+     "3-8-2",
+     0.296,
+     0.641,
+     0.038,
+     0.007
+    ],
+    [
+     "4-7-3",
+     0.296,
+     0.651,
+     0.038,
+     0.007
+    ],
+    [
+     "6-3-7",
+     0.289,
+     0.661,
+     0.044,
+     0.01
+    ],
+    [
+     "7-3-4",
+     0.289,
+     0.672,
+     0.044,
+     0.01
+    ],
+    [
+     "3-5-4",
+     0.289,
+     0.682,
+     0.047,
+     0.01
+    ],
+    [
+     "4-3-5",
+     0.289,
+     0.692,
+     0.047,
+     0.012
+    ],
+    [
+     "1-4-3",
+     0.292,
+     0.702,
+     0.041,
+     0.01
+    ],
+    [
+     ">",
+     0.261,
+     0.756,
+     0.038,
+     0.019
+    ],
+    [
+     "組合せ：0通り",
+     0.453,
+     0.315,
+     0.072,
+     0.008
+    ],
+    [
+     "人気順",
+     0.403,
+     0.33,
+     0.041,
+     0.007
+    ],
+    [
+     "オッズを表示",
+     0.456,
+     0.349,
+     0.069,
+     0.007
+    ],
+    [
+     "51〜75件",
+     0.503,
+     0.426,
+     0.06,
+     0.007
+    ],
+    [
+     "オッズ",
+     0.381,
+     0.44,
+     0.041,
+     0.007
+    ],
+    [
+     "69.9",
+     0.409,
+     0.452,
+     0.031,
+     0.007
+    ],
+    [
+     "76.8",
+     0.409,
+     0.462,
+     0.031,
+     0.007
+    ],
+    [
+     "83.1",
+     0.412,
+     0.472,
+     0.028,
+     0.007
+    ],
+    [
+     "847",
+     0.409,
+     0.485,
+     0.028,
+     0.003
+    ],
+    [
+     "971",
+     0.412,
+     0.494,
+     0.028,
+     0.006
+    ],
+    [
+     "103.5",
+     0.403,
+     0.504,
+     0.038,
+     0.007
+    ],
+    [
+     "103.9",
+     0.403,
+     0.515,
+     0.038,
+     0.007
+    ],
+    [
+     "104.0",
+     0.403,
+     0.528,
+     0.035,
+     0.003
+    ],
+    [
+     "109.1",
+     0.406,
+     0.536,
+     0.035,
+     0.006
+    ],
+    [
+     "111.0",
+     0.409,
+     0.547,
+     0.031,
+     0.007
+    ],
+    [
+     "121.3",
+     0.406,
+     0.557,
+     0.035,
+     0.007
+    ],
+    [
+     "Z3.4",
+     0.403,
+     0.57,
+     0.035,
+     0.003
+    ],
+    [
+     "人気",
+     0.459,
+     0.44,
+     0.028,
+     0.007
+    ],
+    [
+     "26",
+     0.472,
+     0.452,
+     0.022,
+     0.007
+    ],
+    [
+     "28",
+     0.472,
+     0.472,
+     0.025,
+     0.007
+    ],
+    [
+     "30",
+     0.475,
+     0.494,
+     0.019,
+     0.007
+    ],
+    [
+     "31",
+     0.478,
+     0.504,
+     0.019,
+     0.007
+    ],
+    [
+     "34",
+     0.472,
+     0.536,
+     0.022,
+     0.006
+    ],
+    [
+     "35",
+     0.475,
+     0.547,
+     0.019,
+     0.007
+    ],
+    [
+     "36",
+     0.472,
+     0.557,
+     0.022,
+     0.007
+    ],
+    [
+     "37",
+     0.475,
+     0.567,
+     0.019,
+     0.007
+    ],
+    [
+     "150.1",
+     0.406,
+     0.589,
+     0.035,
+     0.006
+    ],
+    [
+     "154.3",
+     0.403,
+     0.599,
+     0.038,
+     0.007
+    ],
+    [
+     "1571",
+     0.409,
+     0.609,
+     0.031,
+     0.007
+    ],
+    [
+     "163つ",
+     0.403,
+     0.622,
+     0.035,
+     0.003
+    ],
+    [
+     "182.5",
+     0.403,
+     0.641,
+     0.038,
+     0.007
+    ],
+    [
+     "184.6",
+     0.403,
+     0.651,
+     0.038,
+     0.007
+    ],
+    [
+     "198.1",
+     0.406,
+     0.661,
+     0.035,
+     0.009
+    ],
+    [
+     "200.0",
+     0.399,
+     0.672,
+     0.041,
+     0.007
+    ],
+    [
+     "203.9",
+     0.399,
+     0.682,
+     0.038,
+     0.009
+    ],
+    [
+     "204.2",
+     0.399,
+     0.693,
+     0.038,
+     0.009
+    ],
+    [
+     "2356",
+     0.399,
+     0.699,
+     0.038,
+     0.013
+    ],
+    [
+     "組合せ",
+     0.531,
+     0.44,
+     0.038,
+     0.007
+    ],
+    [
+     "1-3-6",
+     0.531,
+     0.452,
+     0.038,
+     0.007
+    ],
+    [
+     "6-3-8",
+     0.531,
+     0.464,
+     0.035,
+     0.004
+    ],
+    [
+     "6-3-2",
+     0.531,
+     0.472,
+     0.038,
+     0.007
+    ],
+    [
+     "3-7-5",
+     0.531,
+     0.484,
+     0.038,
+     0.007
+    ],
+    [
+     "7-4-3",
+     0.531,
+     0.494,
+     0.041,
+     0.007
+    ],
+    [
+     "3-2-5",
+     0.531,
+     0.506,
+     0.035,
+     0.004
+    ],
+    [
+     "6-1-3",
+     0.531,
+     0.515,
+     0.038,
+     0.007
+    ],
+    [
+     "4-2-3",
+     0.531,
+     0.525,
+     0.038,
+     0.007
+    ],
+    [
+     "4-6-1",
+     0.531,
+     0.536,
+     0.038,
+     0.007
+    ],
+    [
+     "3-5-6",
+     0.531,
+     0.547,
+     0.038,
+     0.007
+    ],
+    [
+     "3-5-1",
+     0.531,
+     0.557,
+     0.038,
+     0.007
+    ],
+    [
+     "1-6-3",
+     0.531,
+     0.567,
+     0.038,
+     0.007
+    ],
+    [
+     "8-3-4",
+     0.531,
+     0.577,
+     0.041,
+     0.007
+    ],
+    [
+     "2-3-4",
+     0.531,
+     0.589,
+     0.041,
+     0.007
+    ],
+    [
+     "7-3-6",
+     0.531,
+     0.6,
+     0.035,
+     0.004
+    ],
+    [
+     "4-8-3",
+     0.531,
+     0.609,
+     0.041,
+     0.007
+    ],
+    [
+     "3-8-5",
+     0.531,
+     0.619,
+     0.038,
+     0.007
+    ],
+    [
+     "4-6-7",
+     0.531,
+     0.629,
+     0.038,
+     0.007
+    ],
+    [
+     "3-5-7",
+     0.531,
+     0.641,
+     0.038,
+     0.007
+    ],
+    [
+     "8-3-1",
+     0.531,
+     0.65,
+     0.038,
+     0.01
+    ],
+    [
+     "1-3-8",
+     0.528,
+     0.661,
+     0.041,
+     0.01
+    ],
+    [
+     "8-3-6",
+     0.531,
+     0.672,
+     0.041,
+     0.009
+    ],
+    [
+     "7-3-1",
+     0.531,
+     0.682,
+     0.038,
+     0.009
+    ],
+    [
+     "質問",
+     0.425,
+     0.753,
+     0.11,
+     0.026
+    ],
+    [
+     "76〜100件",
+     0.742,
+     0.426,
+     0.066,
+     0.007
+    ],
+    [
+     "オッズ",
+     0.616,
+     0.44,
+     0.041,
+     0.007
+    ],
+    [
+     "239.5",
+     0.638,
+     0.452,
+     0.038,
+     0.007
+    ],
+    [
+     "242.7",
+     0.638,
+     0.462,
+     0.038,
+     0.007
+    ],
+    [
+     "243.1",
+     0.642,
+     0.472,
+     0.035,
+     0.007
+    ],
+    [
+     "244.7",
+     0.638,
+     0.485,
+     0.035,
+     0.003
+    ],
+    [
+     "252.0",
+     0.638,
+     0.494,
+     0.038,
+     0.007
+    ],
+    [
+     "285.4",
+     0.638,
+     0.504,
+     0.038,
+     0.007
+    ],
+    [
+     "290.0",
+     0.638,
+     0.515,
+     0.038,
+     0.007
+    ],
+    [
+     "295.3",
+     0.638,
+     0.525,
+     0.038,
+     0.007
+    ],
+    [
+     "297.7",
+     0.642,
+     0.536,
+     0.035,
+     0.007
+    ],
+    [
+     "321.6",
+     0.642,
+     0.547,
+     0.035,
+     0.007
+    ],
+    [
+     "324.5",
+     0.638,
+     0.557,
+     0.038,
+     0.007
+    ],
+    [
+     "339.8",
+     0.638,
+     0.567,
+     0.038,
+     0.007
+    ],
+    [
+     "360.1",
+     0.642,
+     0.577,
+     0.035,
+     0.007
+    ],
+    [
+     "362.8",
+     0.638,
+     0.589,
+     0.038,
+     0.007
+    ],
+    [
+     "368.4",
+     0.638,
+     0.599,
+     0.038,
+     0.007
+    ],
+    [
+     "373.2",
+     0.638,
+     0.609,
+     0.038,
+     0.007
+    ],
+    [
+     "4314.",
+     0.642,
+     0.622,
+     0.031,
+     0.003
+    ],
+    [
+     "人気",
+     0.695,
+     0.44,
+     0.025,
+     0.007
+    ],
+    [
+     "組合せ",
+     0.764,
+     0.44,
+     0.041,
+     0.007
+    ],
+    [
+     "4-1-6",
+     0.767,
+     0.452,
+     0.038,
+     0.007
+    ],
+    [
+     "52",
+     0.708,
+     0.462,
+     0.022,
+     0.007
+    ],
+    [
+     "53",
+     0.711,
+     0.472,
+     0.019,
+     0.007
+    ],
+    [
+     "54",
+     0.708,
+     0.484,
+     0.022,
+     0.006
+    ],
+    [
+     "55",
+     0.711,
+     0.494,
+     0.022,
+     0.007
+    ],
+    [
+     "56",
+     0.711,
+     0.504,
+     0.022,
+     0.007
+    ],
+    [
+     "6-4-1",
+     0.764,
+     0.462,
+     0.041,
+     0.007
+    ],
+    [
+     "2-4-3",
+     0.764,
+     0.472,
+     0.041,
+     0.007
+    ],
+    [
+     "6=ー3",
+     0.764,
+     0.485,
+     0.038,
+     0.003
+    ],
+    [
+     "6-2-3",
+     0.764,
+     0.494,
+     0.041,
+     0.007
+    ],
+    [
+     "2-3-6",
+     0.764,
+     0.504,
+     0.041,
+     0.007
+    ],
+    [
+     "3-5-8",
+     0.764,
+     0.515,
+     0.041,
+     0.007
+    ],
+    [
+     "3-5-2",
+     0.767,
+     0.525,
+     0.038,
+     0.007
+    ],
+    [
+     "6-4-7",
+     0.764,
+     0.536,
+     0.041,
+     0.006
+    ],
+    [
+     "60",
+     0.708,
+     0.547,
+     0.025,
+     0.007
+    ],
+    [
+     "61",
+     0.711,
+     0.557,
+     0.019,
+     0.007
+    ],
+    [
+     "8-4-3",
+     0.764,
+     0.547,
+     0.041,
+     0.007
+    ],
+    [
+     "6-1-4",
+     0.764,
+     0.557,
+     0.041,
+     0.007
+    ],
+    [
+     "4-1-7",
+     0.767,
+     0.567,
+     0.035,
+     0.007
+    ],
+    [
+     "4-7-6",
+     0.767,
+     0.577,
+     0.038,
+     0.007
+    ],
+    [
+     "6-8-3",
+     0.764,
+     0.589,
+     0.041,
+     0.007
+    ],
+    [
+     "65",
+     0.708,
+     0.599,
+     0.022,
+     0.007
+    ],
+    [
+     "66",
+     0.708,
+     0.609,
+     0.025,
+     0.007
+    ],
+    [
+     "4-6-8",
+     0.764,
+     0.599,
+     0.041,
+     0.007
+    ],
+    [
+     "1-3-2",
+     0.767,
+     0.609,
+     0.035,
+     0.007
+    ],
+    [
+     "4-/-1",
+     0.767,
+     0.622,
+     0.035,
+     0.003
+    ],
+    [
+     "3/6",
+     0.642,
+     0.632,
+     0.031,
+     0.003
+    ],
+    [
+     "7-6-3",
+     0.764,
+     0.629,
+     0.041,
+     0.007
+    ],
+    [
+     "394.6",
+     0.638,
+     0.641,
+     0.038,
+     0.007
+    ],
+    [
+     "69",
+     0.711,
+     0.641,
+     0.019,
+     0.007
+    ],
+    [
+     "2-6-3",
+     0.764,
+     0.641,
+     0.041,
+     0.007
+    ],
+    [
+     "406.8",
+     0.638,
+     0.651,
+     0.038,
+     0.007
+    ],
+    [
+     "417.4",
+     0.642,
+     0.661,
+     0.035,
+     0.007
+    ],
+    [
+     "4210",
+     0.638,
+     0.673,
+     0.038,
+     0.007
+    ],
+    [
+     "426.0",
+     0.635,
+     0.682,
+     0.041,
+     0.01
+    ],
+    [
+     "429.8",
+     0.638,
+     0.693,
+     0.038,
+     0.007
+    ],
+    [
+     "432.4",
+     0.635,
+     0.703,
+     0.041,
+     0.007
+    ],
+    [
+     "70 7 72 73 74 75",
+     0.708,
+     0.65,
+     0.022,
+     0.061
+    ],
+    [
+     "D",
+     0.673,
+     0.757,
+     0.031,
+     0.017
+    ],
+    [
+     "オッズ",
+     0.849,
+     0.44,
+     0.041,
+     0.007
+    ],
+    [
+     "433.7",
+     0.868,
+     0.452,
+     0.041,
+     0.006
+    ],
+    [
+     "458.5",
+     0.868,
+     0.462,
+     0.038,
+     0.007
+    ],
+    [
+     "461.4",
+     0.868,
+     0.472,
+     0.038,
+     0.007
+    ],
+    [
+     "464.4",
+     0.868,
+     0.485,
+     0.035,
+     0.003
+    ],
+    [
+     "471.9",
+     0.871,
+     0.494,
+     0.035,
+     0.007
+    ],
+    [
+     "491.2",
+     0.868,
+     0.504,
+     0.038,
+     0.007
+    ],
+    [
+     "492.9",
+     0.868,
+     0.515,
+     0.038,
+     0.007
+    ],
+    [
+     "494.6",
+     0.868,
+     0.525,
+     0.038,
+     0.007
+    ],
+    [
+     "545.0",
+     0.868,
+     0.536,
+     0.038,
+     0.006
+    ],
+    [
+     "545.0",
+     0.868,
+     0.547,
+     0.041,
+     0.007
+    ],
+    [
+     "559.8",
+     0.868,
+     0.557,
+     0.038,
+     0.007
+    ],
+    [
+     "564.1",
+     0.871,
+     0.567,
+     0.035,
+     0.007
+    ],
+    [
+     "580.0",
+     0.868,
+     0.589,
+     0.038,
+     0.007
+    ],
+    [
+     "591.9",
+     0.868,
+     0.599,
+     0.038,
+     0.007
+    ],
+    [
+     "604.3",
+     0.868,
+     0.609,
+     0.038,
+     0.007
+    ],
+    [
+     "619.8",
+     0.871,
+     0.622,
+     0.031,
+     0.003
+    ],
+    [
+     "6279",
+     0.868,
+     0.632,
+     0.035,
+     0.003
+    ],
+    [
+     "662.5",
+     0.868,
+     0.641,
+     0.038,
+     0.007
+    ],
+    [
+     "665.5",
+     0.868,
+     0.661,
+     0.038,
+     0.009
+    ],
+    [
+     "671.7",
+     0.871,
+     0.672,
+     0.035,
+     0.009
+    ],
+    [
+     "674.9",
+     0.865,
+     0.682,
+     0.041,
+     0.01
+    ],
+    [
+     "681,2",
+     0.868,
+     0.693,
+     0.038,
+     0.007
+    ],
+    [
+     "694.3",
+     0.865,
+     0.703,
+     0.041,
+     0.007
+    ],
+    [
+     "人気",
+     0.928,
+     0.44,
+     0.025,
+     0.007
+    ],
+    [
+     "76",
+     0.947,
+     0.452,
+     0.019,
+     0.007
+    ],
+    [
+     "80",
+     0.947,
+     0.494,
+     0.019,
+     0.007
+    ],
+    [
+     "83",
+     0.947,
+     0.525,
+     0.019,
+     0.007
+    ],
+    [
+     "86",
+     0.947,
+     0.557,
+     0.019,
+     0.007
+    ]
+   ]
+  }
+ },
+ "cutinFx": {
+  "gl": true,
+  "glb": true,
+  "px": [
+   242,
+   228,
+   167,
+   242
+  ],
+  "err": 0,
+  "pxb": [
+   40,
+   79,
+   198,
+   198
+  ],
+  "errb": 0
+ },
+ "bgm": {
+  "has": false,
+  "card": false,
+  "h264": "probably"
+ },
+ "wallet2": {
+  "total": 8500,
+  "balance": {
+   "total": 8500,
+   "paid_sub": 0,
+   "paid_pack": 0,
+   "free": 8500,
+   "lots": [],
+   "lost": 0,
+   "nextExpire": null,
+   "paidIn": 0,
+   "freeIn": 8500,
+   "used": {
+    "paid_sub": 0,
+    "paid_pack": 0,
+    "free": 0
+   }
+  },
+  "events": [
+   "gift-first:8000",
+   "unlock-theme:sunset:0",
+   "login-2026-12-19:500"
+  ],
+  "counted": 0,
+  "gift": {
+   "ok": false,
+   "error": "error:-34018"
+  },
+  "zoom": {
+   "zoom": 1,
+   "pinch": true
+  },
+  "viewport": "width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no",
+  "gate": "first"
+ },
+ "iap": {
+  "products": [
+   {
+    "kind": "pack",
+    "amount": 0.99,
+    "title": "400ポイント",
+    "currency": "USD",
+    "price": "$0.99",
+    "id": "jp.tengel.app.points500"
+   },
+   {
+    "id": "jp.tengel.app.points1000",
+    "title": "800ポイント",
+    "price": "$1.99",
+    "amount": 1.9899999999999998,
+    "currency": "USD",
+    "kind": "pack"
+   },
+   {
+    "amount": 3.9899999999999998,
+    "price": "$3.99",
+    "currency": "USD",
+    "kind": "pack",
+    "title": "1600ポイント",
+    "id": "jp.tengel.app.points2000"
+   },
+   {
+    "price": "$8.99",
+    "kind": "pack",
+    "title": "3200ポイント",
+    "amount": 8.99,
+    "id": "jp.tengel.app.points4000",
+    "currency": "USD"
+   },
+   {
+    "currency": "USD",
+    "id": "jp.tengel.app.points7800",
+    "price": "$19.99",
+    "amount": 19.990000000000002,
+    "title": "7800ポイント",
+    "kind": "pack"
+   },
+   {
+    "currency": "USD",
+    "title": "33000ポイント",
+    "kind": "pack",
+    "id": "jp.tengel.app.points33000",
+    "price": "$59.99",
+    "amount": 59.989999999999995
+   },
+   {
+    "title": "月3,800Pプラン",
+    "price": "$7.99",
+    "period": "1Month",
+    "kind": "sub",
+    "currency": "USD",
+    "amount": 7.99,
+    "id": "jp.tengel.app.sub2000"
+   },
+   {
+    "id": "jp.tengel.app.sub4400",
+    "title": "月7,600Pプラン",
+    "period": "1Month",
+    "amount": 11.99,
+    "currency": "USD",
+    "price": "$11.99",
+    "kind": "sub"
+   },
+   {
+    "amount": 19.990000000000002,
+    "currency": "USD",
+    "kind": "sub",
+    "title": "月12,500Pプラン",
+    "id": "jp.tengel.app.sub9200",
+    "price": "$19.99",
+    "period": "1Month"
+   },
+   {
+    "title": "結果ボードカスタム",
+    "price": "$9.99",
+    "amount": 9.99,
+    "kind": "unlock",
+    "id": "jp.tengel.app.boardcustom",
+    "currency": "USD"
+   },
+   {
+    "id": "jp.tengel.app.wallpack1",
+    "price": "$9.99",
+    "kind": "unlock",
+    "currency": "USD",
+    "amount": 9.99,
+    "title": "壁紙パック"
+   },
+   {
+    "price": "$12.99",
+    "kind": "unlock",
+    "currency": "USD",
+    "id": "jp.tengel.app.bundle1",
+    "amount": 12.99,
+    "title": "お得パック"
+   },
+   {
+    "amount": 29.99,
+    "price": "$29.99",
+    "id": "jp.tengel.app.ultra1",
+    "kind": "unlock",
+    "currency": "USD",
+    "title": "ウルトラパック"
+   }
+  ],
+  "missing": [],
+  "ok": true
+ },
+ "layout": {
+  "webY": 0,
+  "tint": {
+   "light": true,
+   "color": "#16203D"
+  },
+  "y": 62,
+  "statusBar": 54,
+  "webX": 0,
+  "webHeight": 812,
+  "bottom": 34,
+  "safeTop": 62,
+  "statusBarStyle": 1,
+  "windowWidth": 402,
+  "statusBarHidden": false,
+  "windowHeight": 874,
+  "top": 0,
+  "hostWidth": 402,
+  "height": 812,
+  "webWidth": 402,
+  "safeBottom": 34,
+  "framed": false,
+  "cssTop": "0px",
+  "cssBottom": "34px",
+  "padTop": "0px",
+  "padBottom": "34px"
+ },
+ "topbar": {
+  "pill": "ポイント 8,500P ",
+  "manual": {
+   "right": 386,
+   "top": 10.5
+  },
+  "badge": {
+   "left": 16,
+   "right": 130,
+   "top": 55
+  },
+  "headerTop": 0,
+  "topInset": "0px",
+  "topInset2": "",
+  "w": 402,
+  "test": false,
+  "testTag": false
+ },
+ "store": {
+  "found": false,
+  "notes": "",
+  "url": "",
+  "id": "",
+  "date": "",
+  "error": "",
+  "version": ""
+ },
+ "data": {
+  "ok": false,
+  "msg": "データの形が違うよ",
+  "url": "https://tmmd6z5fh8-creator.github.io/TENGEL/data/mother_app2.json"
+ },
+ "unseal": {
+  "ok": true,
+  "good": {
+   "ok": true,
+   "text": "{\"app\":\"tengel\",\"kind\":\"selftest\",\"msg\":\"テンゲル ok\"}"
+  },
+  "bad": {
+   "ok": false,
+   "msg": "データの形が違うよ"
+  },
+  "key2": {
+   "ok": false,
+   "msg": "データの形が違うよ"
+  },
+  "junk": {
+   "ok": false,
+   "msg": "データの形が違うよ"
+  }
+ },
+ "mother": {
+  "n": 290,
+  "N": 4,
+  "names": {
+   "1": "テンゲルデータ",
+   "2": "マザーデータ①",
+   "3": "マザーデータ②",
+   "4": "マザーデータ③"
+  },
+  "fixed1": true,
+  "input": [],
+  "slots": [
+   "1:290:fixed",
+   "2:0",
+   "3:0",
+   "4:0"
+  ]
+ },
+ "template": {
+  "ok": true,
+  "gone": true,
+  "grid": true,
+  "share": true
+ },
+ "fonts": {
+  "status": "loaded",
+  "loaded": [
+   "BIZ UDPGothic",
+   "Dela Gothic One",
+   "IBM Plex Mono"
+  ]
+ },
+ "video": {
+  "ok": true,
+  "dur": 45,
+  "w": 1080,
+  "h": 1920
+ },
+ "v212": {
+  "cost": {
+   "gift": 8000,
+   "read": 1000,
+   "w5": 1000,
+   "type": 500,
+   "slot": 23000,
+   "toy": 3000
+  },
+  "toys": [
+   {
+    "id": "drop",
+    "name": "お世話チャレンジ",
+    "on": false
+   },
+   {
+    "id": "cb",
+    "name": "TENGERカードバトル",
+    "on": false
+   }
+  ],
+  "toyItems": 2,
+  "old": "古い台帳をリセットする\n\n記録タブのレースの記録と、ポイントの履歴の古い分を消すよ。思い出のレース・思い出フィギュア・ポイントの残高・解放したもの・マザーデータは残るよ。\nレースの記録\n1件\nポイントの履歴\n3行\nいちばん古い月\n2026年10月\n自動リセット\n今は、消える記録はないよ\n古い台帳をリセットする\n⚠️ 3年たった記録と履歴は、自動でリセットされるよ。消える30日前から、記録タブの上で知らせるよ。残したい記録は、先に上の「バックアップを保存」でファイルに保存してね。\n",
+  "oldAfterBackup": true,
+  "oldApi": "object",
+  "oldState": {
+   "v": 1,
+   "f": {
+    "line": "2024-01-18",
+    "at": 1797693091966.3137,
+    "n": 0
+   },
+   "last": null
+  },
+  "hist": 3,
+  "delBets": "function"
+ },
+ "v220": {
+  "cls": "ptitem cf",
+  "item": [
+   33,
+   325,
+   336,
+   162
+  ],
+  "inner": 310,
+  "list": [
+   33,
+   325,
+   336,
+   235
+  ],
+  "pn": [
+   46,
+   336,
+   310,
+   24
+  ],
+  "pd": [
+   46,
+   360,
+   310,
+   19
+  ],
+  "go": [
+   46,
+   387,
+   310,
+   39
+  ],
+  "no": [
+   46,
+   434,
+   310,
+   42
+  ],
+  "now": [
+   245,
+   397,
+   90,
+   19
+  ],
+  "lh": 24,
+  "nlh": 19.6,
+  "text": "23,000Pを使って解放する（今 8,500P）",
+  "closed": true,
+  "same": true
+ },
+ "v221": {
+  "pill": "テンゲルデータ",
+  "ks": [
+   "ウルトラパック/6",
+   "壁紙パック/10",
+   "ポイント壁紙カスタム/17",
+   "帯/3"
+  ],
+  "tc": {
+   "t": "5",
+   "cls": "fabc tk",
+   "al": "トレーニングセンター（お世話トークン 5個・押すと開くよ）",
+   "fs": 16.8,
+   "wh": [
+    28,
+    28
+   ],
+   "corner": true,
+   "inView": true
+  },
+  "cb": {
+   "t": null,
+   "al": "TENGERカードバトル（おもちゃ：ポイントで解放すると遊べるよ）"
+  },
+  "oshi0": {
+   "t": null,
+   "al": "推し馬（まだ使えないよ：作戦会議でやりたいレースを1回予約すると解放。押すと説明）"
+  },
+  "oshi": {
+   "t": "🔔",
+   "cls": "fabb",
+   "al": "推し馬（🔔 まもなく発走のレースがあるよ。押すと作戦会議のレースを開くよ）",
+   "fs": 17.9,
+   "wh": [
+    31,
+    31
+   ],
+   "corner": true,
+   "inView": true
+  },
+  "front": [
+   {
+    "b": "oshiFab",
+    "t": "🔔",
+    "over": []
+   },
+   {
+    "b": "tcFab",
+    "t": "5",
+    "over": []
+   }
+  ],
+  "z": "cbFab:3 figFab:4 oshiFab:2 tcFab:1",
+  "plan": {
+   "open": true,
+   "st": 0,
+   "sn": true,
+   "pj": {
+    "see": true,
+    "on": [
+     "true",
+     "false"
+    ],
+    "t": [
+     "📋 作戦会議 🔔",
+     "🐴 推し馬 0/25"
+    ]
+   }
+  },
+  "oshiAfter": {
+   "t": null,
+   "al": "推し馬（押すと作戦会議の推し馬の欄を開くよ）"
+  },
+  "planO": {
+   "open": true,
+   "st": 525,
+   "sn": true,
+   "pj": {
+    "see": true,
+    "on": [
+     "false",
+     "true"
+    ],
+    "t": [
+     "📋 作戦会議 🔔",
+     "🐴 推し馬 0/25"
+    ]
+   }
+  },
+  "planR": {
+   "open": true,
+   "st": 0,
+   "sn": true,
+   "pj": {
+    "see": true,
+    "on": [
+     "true",
+     "false"
+    ],
+    "t": [
+     "📋 作戦会議 🔔",
+     "🐴 推し馬 0/25"
+    ]
+   }
+  },
+  "oshiEnd": {
+   "t": null,
+   "al": "推し馬（押すと作戦会議の推し馬の欄を開くよ）"
+  }
+ },
+ "settings": {
+  "points": "ポイント\n\n8,500P\n今使えるポイント（3つの合計）\n購入ポイント\nパック・期限なし\n0P\nサブスクポイント\n届いた日から30日\n0P\n獲得ポイント\n初めてのプレゼント・ミッション\n8,500P\nポイントは合計99,999Pまで持てるよ（あと91,499P入るよ）\nポイントを買う\nサブスク\n詳しく\n1レースの読み込み（画像の読み取りから判定まで）に1,000P使うよ。同じレースを読み直すときは0P。買ったポイントから先に使うよ（サブスクポイント → 購入ポイント → 獲得ポイント）。\n⚠️ アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません。ポイントはこの端末の中だけに入っているよ（他の端末には同期しないよ）。\n",
+  "custom": "Pカスタム\n\nPカスタムで、自分だけのテンゲルを育てよう！\nポイントで、使える券種・マザーデータの枠・おもちゃを増やせるよ。解放したものはずっと使えるよ（アプリを消すと消えるよ）。\n券種（記録・買い目の予約で選べるもの）\n初めから：単勝・馬単・3連単\n複勝\n1つ 500P\n解放する\n枠複\n1つ 500P\n解放する\n枠単\n1つ 500P\n解放する\n馬連\n1つ 500P\n解放する\nワイド\n1つ 500P\n解放する\n3連複\n1つ 500P\n解放する\nマザーデータの枠（自分のデータで参考的中率を出す）\nテンゲルデータ（アプリに入っているデータ）とマザーデータ①は、初めから使えるよ。マザーデータ②・③を解放すると、判定したレースや「まとめてデータを作成」の表で自分だけのマザーデータをもっと作れるよ。\nマザーデータ②\n1つ 23,000P\nPが足りない\nマザーデータ③\n1つ 23,000P\nPが足りない\nおもちゃを購入（ポイントで解放する遊び）\n解放すると、ずっと遊べるよ。カードバトルのボタンや、トレーニングセンターの中の入口を押したときにも解放できるよ。\nお世話チャレンジ\nトレーニングセンターの台で、ボールを使って遊ぶ・1つ 3,000P\n解放する\nTENGERカードバトル\n馬のカードで5ターン勝負する・1つ 3,000P\n解放する\n射的抽選\nトレーニングセンターで、的をねらって遊ぶ・ウルトラパックを買うと遊べるよ（ポイントでは解放できないよ）\n射的抽選で遊ぶ\n",
+  "mission": "ミッション\n\nミッションは、画面の上の「ミッション」からも見られるよ（受け取りもできるよ）。\n\n1,000Pを使って判定して、結果を記録したレースの数でポイントがもらえるよ（同じレースは1回。「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。今 0レース・次は8レースで500P\n\n8レース記録　500P\nあと8レース（0/8）\n壁紙のミッション\n設定の「着せ替え」でポイントかチケットで解放した壁紙（ウルトラパックの壁紙も）と、壁紙パックで解放した壁紙の枚数で、帯の壁紙がもらえるよ（いつもの・帯の壁紙は数えないよ）。今 1枚\n壁紙を5枚あつめる　シルバー帯の壁紙\nあと4枚（1/5）\n壁紙を10枚あつめる　ゴールド帯の壁紙\nあと9枚（1/10）\n壁紙を15枚あつめる　マスター帯の壁紙\nあと14枚（1/15）\n解放した壁紙の枚数（ポイント・チケット・壁紙パック・ウルトラパック・帯の3枚。いつものは数えないよ）でポイントももらえるよ。今 1枚（今解放できるのは29枚まで）\n壁紙 3枚解放　800P\nあと2枚（1/3）\n壁紙 6枚解放　1,200P\nあと5枚（1/6）\n壁紙 9枚解放　1,500P\nあと8枚（1/9）\n壁紙 12枚解放　1,800P\nあと11枚（1/12）\n壁紙 15枚解放　2,100P\nあと14枚（1/15）\n壁紙 20枚解放　2,500P\nあと19枚（1/20）\n壁紙 25枚解放　2,500P\nあと24枚（1/25）\n壁紙 29枚解放　2,500P\nあと28枚（1/29）\n結果ボードカスタムのミッション\n設定の「結果ボードカスタム」で解放した数（買った後に読み込んだレースの数で番号の順に解放）でポイントがもらえるよ。今 0個（結果ボードカスタムを買うと進むよ）\n結果ボードカスタム 3こ解放　500P\nあと3こ（0/3）\n結果ボードカスタム 6こ解放　800P\nあと6こ（0/6）\n結果ボードカスタム 9こ解放　1,100P\nあと9こ（0/9）\n結果ボードカスタム 12こ解放　1,400P\nあと12こ（0/12）\nトレーニングセンターのミッション\nトレーニングセンターでお世話（ご飯・お掃除）した合計の回数でポイントがもらえるよ。馬の色が変わってリセットされても合計は減らないよ。今 0回\n馬をお世話して1段階目の成長させる　500P\nあと75回（0/75）\n馬をお世話して2段階目の成長させる　1,000P\nあと150回（0/150）\n馬をお世話して3段階目の成長させる　1,500P\nあと225回（0/225）\n馬をお世話して4段階目の成長させる　2,000P\nあと300回（0/300）\n思い出フィギュアのミッション\n思い出のレースから作った思い出フィギュアの数でポイントがもらえるよ（しまってあるフィギュアも数えるよ）。今 0個\n思い出フィギュアを1つ完成させる　5,000P\nあと1こ（0/1）\n思い出フィギュアを5つ完成させる　5,000P\nあと5こ（0/5）\n思い出フィギュアを8つ完成させる　10,000P\nあと8こ（0/8）\n",
+  "update": "アプリの更新\n\n今の版\n1.0（20261219.2）\n中身 2026.12.19-2\nApp Store\nまだApp Storeに出ていないよ\n新しい版があるか確認\nApp Storeでは、まだ見つからなかったよ（公開されると、ここで確かめられるよ）\nアプリの新しい版は、App Storeから届くよ（端末の設定でAppの自動アップデートをオンにしておくと、自動で新しくなるよ）。更新しても、買ったレースの記録・買い目の設定・マザーデータ①〜③は消えないよ。\n⚠️ アプリを削除すると、中の記録・ポイント・解放したものも一緒に消えて、戻せないの。削除する前に、下の「バックアップを保存」で記録をファイルに保存してね（ポイントはファイルに入らないよ）。\n",
+  "data": "データの更新\n\n今のデータ\nテンゲルデータ（アプリに入っているデータ）\n最後に確認\nまだ\n新しいデータがあるか確認\nデータの形が違うよ\nテンゲルデータ（アプリに入っているデータ）は、アプリを更新しなくても、ここで新しい版にできるよ。読むのはデータだけ。入れても、マザーデータ①〜③・買ったレースの記録・買い目の設定はそのまま。\n",
+  "backup": "バックアップ（記録を守る）\n\n記録はこのアプリの中に入っているよ。アプリの中にも自動でバックアップしているけど、機種変更やアプリを消しちゃったときのために、時々ファイルに保存してね（「ファイル」アプリやメールなど）。買い目の設定・マザーデータの名前・自分で入れたマザーデータも一緒に保存するよ。ポイント・解放したものはファイルには入らないよ（この端末の中だけ）。\n記録\n1件\n最後のバックアップ\nまだしてないよ\n自動バックアップ\n今日 15:21（記録1件）\nバックアップを保存\nバックアップから戻す\n"
+ },
+ "about": {
+  "text": "このアプリについて\n\nアプリ\nテンゲル 1.0（20261219.2）\nご利用にあたって\nテンゲルは、過去のレースのデータから傾向を分析して表示する道具です。参考的中率などは過去の実測で、これからの的中や利益を約束するものではありません。\n馬券を買うかどうか、何を買うかは、ご自身の判断でお決めください。\n馬券は20歳になってから。20歳未満の方は、法律により馬券を購入できません。\n競馬は無理のない範囲で楽しみましょう。のめり込みが心配なときは、一人で悩まずに相談してください。\nギャンブル依存症予防回復支援センター「サポートコール」0120-683-705（年中無休・24時間・通話料無料）\n相談窓口の案内（内閣官房 ギャンブル等依存症対策推進本部）\n初めに（競馬の注意・アプリの注意・楽しみ方）\n非公式のアプリです・商標について\nテンゲルは個人が開発した非公式のアプリです。競馬の主催者・団体とは関係ありません。\n\niPhone、iPad、Safariは、米国およびその他の国で登録されたApple Inc.の商標です。iPhoneの商標は、アイホン株式会社のライセンスにもとづき使用されています。\nExcelは、米国Microsoft Corporationの米国およびその他の国における登録商標または商標です。\nその他、記載されている会社名・団体名・商品名・サービス名は、各社・各団体の商標または登録商標です。\nプライバシーポリシー\n利用規約\n特定商取引法に基づく表記\nフォントのライセンス\nお問い合わせ：tenger.toiawase@gmail.com・サポートのページ\n",
+  "fonts": true,
+  "tokusho": true
+ },
+ "legal": {
+  "win": true,
+  "legal": true,
+  "href": "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
+  "target": "_blank",
+  "auto": true,
+  "about": true,
+  "open": true,
+  "top": true,
+  "txt": true,
+  "closed": true
+ },
+ "cm": {
+  "card": false,
+  "modal": false
+ },
+ "numpad": {
+  "field": true,
+  "n": 5,
+  "id": "w5w-w5-st1-w5-try-0",
+  "shown": true,
+  "target": "w5w-w5-st1-w5-try-0",
+  "vh": 812,
+  "base": 812,
+  "hw": false,
+  "kb": null,
+  "active": "w5w-w5-st1-w5-try-0",
+  "value": "7",
+  "activeAfter": "w5w-w5-st1-w5-try-0",
+  "box": {
+   "top": 533,
+   "h": 279,
+   "bottom": 0
+  },
+  "closed": true,
+  "activeDone": "BODY"
+ },
+ "fabHide": {
+  "api": true,
+  "s0": {
+   "v": "visible/1",
+   "h": false,
+   "hit": true
+  },
+  "s1": {
+   "v": "hidden/0",
+   "h": true,
+   "hit": false
+  },
+  "s2": {
+   "v": "hidden/0",
+   "h": true,
+   "hit": false
+  },
+  "s3": {
+   "v": "visible/1",
+   "h": false,
+   "hit": true
+  },
+  "s4": {
+   "v": "hidden/0",
+   "h": true,
+   "hit": false
+  },
+  "s5": {
+   "v": "visible/1",
+   "h": false,
+   "hit": true
+  },
+  "s6": {
+   "v": "hidden/0",
+   "h": true,
+   "hit": false
+  },
+  "s7": {
+   "v": "visible/1",
+   "h": false,
+   "hit": true
+  },
+  "q": false
+ },
+ "w5Clean": {
+  "had": true,
+  "open": true,
+  "gone": true,
+  "row": false,
+  "before": 1,
+  "bets": 1
+ },
+ "w5Ntf": {
+  "has": true,
+  "opts": 11,
+  "v0": "15",
+  "hidden0": true,
+  "card": [
+   16,
+   191,
+   370,
+   365
+  ],
+  "box": [
+   33,
+   352,
+   336,
+   107
+  ],
+  "sel": [
+   33,
+   378,
+   336,
+   35
+  ],
+  "tShown": true,
+  "time": [
+   254,
+   378,
+   115,
+   44
+  ],
+  "tv": "17:05",
+  "note": "17:05にお知らせするよ（設定の「結果確認のお知らせ」がオフなので、今は出ないよ）",
+  "ls": {
+   "t": "17:05"
+  },
+  "back": {
+   "m": 15
+  },
+  "hidden1": true
+ },
+ "w5Edit": {
+  "btn": true,
+  "label": "レースを入れる",
+  "ed": true,
+  "col": true,
+  "body": true,
+  "judge": true,
+  "ban": "単勝5連勝の①レース目を入力中",
+  "tab": "true",
+  "n": 1,
+  "back": {
+   "ed": true,
+   "col": true,
+   "body": true,
+   "form": true,
+   "f0": 795,
+   "f1": 795,
+   "edit": "null",
+   "diff": []
+  }
+ },
+ "ptNote": {
+  "api": true,
+  "rv": [
+   144,
+   121,
+   249,
+   136
+  ],
+  "plan": [
+   142,
+   85,
+   252,
+   129
+  ],
+  "kise": [
+   252,
+   91,
+   351,
+   136
+  ],
+  "hd": [
+   0,
+   0,
+   402,
+   149
+  ],
+  "rvTxt": "やりたいレースを予約！",
+  "rvDk": true,
+  "kl": [
+   254,
+   121,
+   349,
+   136
+  ],
+  "pk": "0.936",
+  "rvSame": true,
+  "open": true,
+  "z": 72,
+  "ff": "\"Hiragino Sans\", \"Hiragino Kaku Gothic P",
+  "h2": "お世話をしてポイント大量ゲットを目指そう！",
+  "secs": [
+   "トレーニングセンター",
+   "TENGERカードバトル",
+   "ポイントを購入"
+  ],
+  "buys": 9,
+  "buysWant": 9,
+  "rt": "none",
+  "closed": true
+ },
+ "help": {
+  "api": true,
+  "q": [
+   245,
+   302,
+   279,
+   336
+  ],
+  "ob": [
+   33,
+   298,
+   237,
+   340
+  ],
+  "qTxt": "!",
+  "judge": {
+   "open": true,
+   "z": 96,
+   "secs": [
+    "① 読み込む画像",
+    "② 買い目予約",
+    "③ 結果入力",
+    "④ 結果記録"
+   ],
+   "imgs": 9,
+   "ok": 9,
+   "rows": 0,
+   "wide": true
+  },
+  "plan": {
+   "open": true,
+   "z": 96,
+   "secs": [
+    "読み込む画像",
+    "作戦会議でできること"
+   ],
+   "imgs": 5,
+   "ok": 5,
+   "rows": 0,
+   "wide": true
+  },
+  "drop": {
+   "open": true,
+   "z": 96,
+   "secs": [
+    "遊び方",
+    "色と当たり",
+    "激馬熱馬の瞬間",
+    "射的抽選"
+   ],
+   "imgs": 0,
+   "ok": 0,
+   "rows": 8,
+   "wide": true
+  },
+  "w5": {
+   "open": true,
+   "z": 96,
+   "secs": [
+    "① 5レースを入れる",
+    "② 予算と買う馬",
+    "③ 買い目予約",
+    "④ 結果入力",
+    "⑤ 結果記録",
+    "全部的中の演出",
+    "思い出"
+   ],
+   "imgs": 7,
+   "ok": 7,
+   "rows": 0,
+   "wide": true
+  },
+  "closed": true
+ },
+ "manualOv": {
+  "overlay": true,
+  "loaded": 2,
+  "href": "tengel://localhost/index.html",
+  "same": true,
+  "src": "tengel://localhost/manual.html",
+  "title": "テンゲルⅢ 説明書",
+  "imgs": 34,
+  "tab": "rec",
+  "item": {
+   "hash": "#about",
+   "page": true,
+   "close": true
+  },
+  "closed": true,
+  "hrefAfter": "tengel://localhost/index.html",
+  "gate": false,
+  "scroll": false,
+  "tabAfter": "rec"
+ },
+ "cb": {
+  "fab": [
+   "tcFab",
+   "oshiFab",
+   "cbFab",
+   "figFab"
+  ],
+  "fabRect": [
+   [
+    4,
+    610,
+    103,
+    713
+   ],
+   [
+    103,
+    610,
+    201,
+    713
+   ],
+   [
+    201,
+    610,
+    300,
+    713
+   ],
+   [
+    300,
+    610,
+    398,
+    713
+   ]
+  ],
+  "kise": [
+   252,
+   91,
+   351,
+   136
+  ],
+  "view": [
+   402,
+   812
+  ],
+  "api": "object",
+  "fd": [
+   78,
+   78,
+   78,
+   78
+  ],
+  "col": false,
+  "g2": false,
+  "row": true,
+  "dock": true,
+  "clear": true,
+  "room": {
+   "ok": true,
+   "alive": 0,
+   "state": "idle"
+  },
+  "roomBad": {
+   "why": "room",
+   "ok": false
+  },
+  "toy": {
+   "locked": true,
+   "lock": true,
+   "total": 8500,
+   "ask": "🔒 TENGERカードバトル おもちゃ「TENGERカードバトル」は、3,000Pで解放すると、ずっと遊べるよ。 今 8,500P 3,000Pを使って解放する やめる",
+   "btn": "go,no",
+   "cbOpen": false,
+   "bundle": false,
+   "after": {
+    "ov": false,
+    "cb": false
+   },
+   "opened": [
+    true
+   ],
+   "lock2": false
+  },
+  "open": true,
+  "menu": [
+   "← 戻る",
+   "コンピュータと対戦",
+   "🌐 通信対戦ネットで対戦（離れていてもOK）",
+   "⚔️ 決戦調査今月 0／12討伐・次はレベル1",
+   "部屋を作る友達と対戦",
+   "部屋に入る友達と対戦",
+   "遊び方",
+   "設定BGM・効果音",
+   "🎯ミッション今月 0／23達成",
+   "デザインカスタムカードパック・裏・ボード"
+  ],
+  "coinl": "バトルコイン 2枚",
+  "gift0": 1,
+  "coin0": 2,
+  "roomBtn": [
+   true,
+   true
+  ],
+  "net": {
+   "on": true,
+   "off": true,
+   "q": true,
+   "chips": 5
+  },
+  "start": {
+   "hand": 7,
+   "op": 6,
+   "deck": 16,
+   "turn": 1,
+   "turns": 5
+  },
+  "sets": {
+   "bgm": true,
+   "se": true,
+   "fx": false,
+   "as": true
+  },
+  "bgm": {
+   "on": false,
+   "want": true,
+   "gone": true,
+   "len": 80.53,
+   "ctx": "running"
+  },
+  "fire": [
+   "cbfire 5.6s",
+   "cbfire 4.3s"
+  ],
+  "gear": "bgm,se",
+  "fxBtn": false,
+  "board": [
+   "cb_board.webp",
+   false
+  ],
+  "auto": {
+   "clicks": 9,
+   "kinds": {
+    "set": 5,
+    "eff": 4
+   },
+   "ended": true,
+   "ms": 8921
+  },
+  "res": "draw",
+  "wins": [
+   2,
+   2
+  ],
+  "discard": 10,
+  "early": 0,
+  "gift": "同点！もう1回やってみよう！",
+  "state": {
+   "v": 1,
+   "streak": 0,
+   "win": 0,
+   "lose": 0,
+   "draw": 1,
+   "bgm": null,
+   "se": null,
+   "coin": 2,
+   "stake": null,
+   "backs": [],
+   "faces": [],
+   "back": "",
+   "face": {},
+   "boards": [],
+   "board": "",
+   "ms": {
+    "m": "2026-12",
+    "cpu": 0,
+    "fr": 0,
+    "got": {
+     "cpu": [],
+     "fr": [],
+     "q": []
+    },
+    "live": ""
+   },
+   "gifts": [
+    "login-2026-12-19"
+   ],
+   "pkh": [],
+   "packs": 0,
+   "q": {
+    "m": "2026-12",
+    "clr": 0
+   },
+   "rg": {
+    "on": false
+   },
+   "cps": 0,
+   "pq": [],
+   "qt": {
+    "n": 15,
+    "at": 1797694175633
+   },
+   "ngm": false,
+   "netp": null,
+   "pks": 1,
+   "pk2": 0
+  },
+  "tokens": null,
+  "closed": true,
+  "qtBadge": {
+   "t": "15",
+   "cls": "fabc qt",
+   "al": "TENGERカードバトル（調査隊切符 15枚・押すと開くよ）",
+   "fs": 16.8,
+   "wh": [
+    36,
+    28
+   ],
+   "corner": true,
+   "inView": true,
+   "n": 15
+  }
+ },
+ "hudrec": {
+  "have": true,
+  "ok0": true,
+  "stat": {
+   "frames": 16,
+   "drawn": 8,
+   "same": 6,
+   "hidden": 2,
+   "forced": 2,
+   "bad": 0
+  },
+  "checks": 14,
+  "notes": [],
+  "ok1": true,
+  "reads": [
+   2,
+   0.375,
+   32
+  ],
+  "diff": 0,
+  "px": 0.521,
+  "names": 77,
+  "rec2": {
+   "have": true,
+   "stat": {
+    "frames": 7,
+    "drawn": 4,
+    "same": 3,
+    "bad": 0
+   },
+   "lo": {
+    "frames": 3,
+    "drawn": 2
+   },
+   "checks": 7,
+   "ok": true,
+   "notes": []
+  }
+ },
+ "audioQuiet": {
+  "api": true,
+  "s0": [
+   {
+    "name": "fx",
+    "state": "running",
+    "on": true
+   },
+   {
+    "name": "tc",
+    "state": null,
+    "on": false
+   },
+   {
+    "name": "cb",
+    "state": "suspended",
+    "on": false
+   }
+  ],
+  "tap": {
+   "has": true,
+   "st0": "running",
+   "r0": 0.14177,
+   "g0": 1,
+   "r0ms": 401,
+   "g1": 0,
+   "st1": "running",
+   "r1": 0,
+   "gs": 0,
+   "g3": 1,
+   "r3": 0.14129
+  },
+  "t1": 205,
+  "s1": [
+   {
+    "name": "fx",
+    "state": "suspended",
+    "on": true
+   },
+   {
+    "name": "tc",
+    "state": null,
+    "on": false
+   },
+   {
+    "name": "cb",
+    "state": "suspended",
+    "on": false
+   }
+  ],
+  "h1": true,
+  "t2": 0,
+  "s2": [
+   {
+    "name": "fx",
+    "state": "suspended",
+    "on": true
+   },
+   {
+    "name": "tc",
+    "state": null,
+    "on": false
+   },
+   {
+    "name": "cb",
+    "state": "suspended",
+    "on": false
+   }
+  ],
+  "h2": true,
+  "t3": 106,
+  "s3": [
+   {
+    "name": "fx",
+    "state": "running",
+    "on": true
+   },
+   {
+    "name": "tc",
+    "state": null,
+    "on": false
+   },
+   {
+    "name": "cb",
+    "state": "suspended",
+    "on": false
+   }
+  ],
+  "h3": false
+ },
+ "outside": [
+  "https://tmmd6z5fh8-creator.github.io/TENGEL/data/mother_app2.json?t=1797693093424",
+  "https://tmmd6z5fh8-creator.github.io/TENGEL/data/mother_app2.json?t=1797694065901",
+  "https://tmmd6z5fh8-creator.github.io/TENGEL/cm/tengel3_cm.mp4?v=997550f1",
+  "https://tmmd6z5fh8-creator.github.io/TENGEL/cm/tengel3_cm.mp4?v=997550f1",
+  "https://tmmd6z5fh8-creator.github.io/TENGEL/cm/tengel3_cm.mp4?v=997550f1",
+  "https://tmmd6z5fh8-creator.github.io/TENGEL/data/mother_app2.json?t=1797694069446"
+ ],
+ "errors": [],
+ "at": "2026-12-19T15:30:22.884Z"
+}
