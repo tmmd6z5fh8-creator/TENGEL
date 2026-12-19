@@ -1254,8 +1254,9 @@ function nWin3(u, F) {
   zapBox(u, CB3T[3] + .02, 270, PY + 30, SW * PS * 1.04, SHT * PS * 1.04, { n: 6, len: 120, seed: 24, col: '255,214,120', w: 2.2, dur: .3 });
   // テロップ
   if (u < CB_FLIP + .06) { const a = 1 - P(u, CB_FLIP - .04, CB_FLIP + .06); drawSpr('b1', 270, 100, 1, a); drawSpr('b2', 270, 186, 1 + .012 * Math.sin(u * 9), a, 0, ((u + .6) % 1.3) / .7); }
-  cap('x1', 270, 128, u, CB_FLIP + .04, CB3T[3], { slide: 560, d: .18 });
-  cap('x2', 270, 150, u, CB3T[3] + .06, CB3T[5], { shine: true, s0: 2.8 });
+  // 12/19 12:54「最強の幻の馬に、じゃなくて、自分の戦い方で勝ち進もう！みたいな感じにして！」：めくる ときに「自分の戦い方で」→ 逆転の 瞬間に 下へ「勝ち進もう！」（2行 そろって 読める）
+  cap('x1', 270, 100, u, CB_FLIP + .04, CB3T[5], { slide: 560, d: .18 });
+  cap('x2', 270, 196, u, CB3T[3] + .06, CB3T[5], { shine: true, s0: 2.8 });
   if (k === 5) {
     cap('w5', 270, 100, u, CB3T[5] + .1, dur, { slide: 560, d: .18 });
     cap('w6', 270, 196, u, CB3T[5] + .24, dur, { shine: true, s0: 2.6 });
@@ -1373,7 +1374,7 @@ const SEG = [
   { a: 16.4, b: 17.7, fn: nBtn, nobolt: true },          // 馬をお世話して ボタン抽選！
   { a: 17.7, b: 19.1, fn: nDrop, nobolt: true },         // 玉落とし抽選！
   { a: 19.1, b: 22.4, fn: nShoot, nobolt: true },        // 射的抽選！ → 激馬熱馬 → 40000P 大量GET！
-  { a: 22.4, b: 27.2, fn: nWin3, nobolt: true },         // レースの待ち時間で カードバトル！ → 1で逆転勝利！ → バトルコイン
+  { a: 22.4, b: 27.2, fn: nWin3, nobolt: true },         // レースの待ち時間で カードバトル！ → 自分の戦い方で 勝ち進もう！ → バトルコイン
   { a: 27.2, b: 29.6, fn: pEnd, nobolt: true },          // 全く新しい 競馬アプリ！ → TENGER Ⅲ 完全自動分析エンジン
 ];
 async function render(tv) {
@@ -1413,7 +1414,7 @@ async function build() {
     ['k1', '結果ボードの', { size: 54, fill: 'white' }], ['k2', 'カスタムも！', { size: 80, fill: 'rainbow', dir: 'h', glow: 'rgba(255,90,200,.8)' }],
     ['f1', '思い出のレースを', { size: 52, fill: 'white' }], ['f2', 'フィギュアにして', { size: 58, fill: 'white' }],
     ['f3', 'コレクション！', { size: 80, fill: 'gold', glow: 'rgba(220,120,255,.8)' }],
-    ['x1', '最強の幻の馬に…', { size: 60, fill: 'purple', glow: 'rgba(190,90,255,.85)' }], ['x2', '1で逆転勝利！', { size: 88, fill: 'fire', glow: 'rgba(255,120,0,.9)' }],
+    ['x1', '自分の戦い方で', { size: 58, fill: 'white' }], ['x2', '勝ち進もう！', { size: 96, fill: 'fire', glow: 'rgba(255,120,0,.9)' }],      // 12/19 12:54（前は「最強の幻の馬に…」「1で逆転勝利！」）
     ['h1', '推し馬を', { size: 58, fill: 'white' }], ['h2', '決めたり！', { size: 84, fill: 'pink', glow: 'rgba(255,80,170,.85)' }],
     ['m1', 'レースのデータを入れて', { size: 42, fill: 'white' }], ['m2', '自分だけのテンゲルを', { size: 50, fill: 'cyan', glow: 'rgba(40,200,255,.7)' }],
     ['m3', '育てる！', { size: 80, fill: 'gold', glow: 'rgba(255,150,0,.8)' }],
