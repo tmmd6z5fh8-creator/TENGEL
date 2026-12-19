@@ -138,6 +138,7 @@ def check():
         bad.append(f'プロモーション用テキスト：使わない記号 {[c for c in L7.PROMO_NG if c in PROMO]}')
     if bad:
         raise SystemExit('掲載の文がAppleの決まりに合っていないよ：\n' + '\n'.join(bad))
+    L7.check()      # 審査への メモ（4,000バイト）・App内課金の 表示名と 説明も 確かめる
     return {k: (len(v), lim) for sec, k, v, lim, unit, _ in FIELDS}
 
 
@@ -150,7 +151,14 @@ def main(out):
     for s, k, v, lim, u, n in FIELDS:
         lines += [f'■ {k}（{s}）　{counts[k][0]}/{lim}文字', v, '']
     lines += ['■ 動画と画像の 入れる 場所'] + [f'・{a}：{b}（{c}）' for a, b, c in MEDIA] + ['']
-    lines += ['■ そのまま の もの（前に 入れた とおり）', '・サポートURL・プライバシーポリシーURL・著作権・App Reviewへのメモ・年齢制限指定・アプリのプライバシー・App内課金（listing7.py の 掲載テキスト_ポイント版.txt）', '']
+    # 2026/12/19 13:22「販売や審査に必要なことってある？」：審査に 出す 日に 入れる 答えも ぜんぶ ここに（listing7.py の もの。古い メモの「先に決めること」は 入れない）
+    for sec, k, v, lim, unit, note in L7.FIELDS:
+        if k in ('サポートURL', 'プライバシーポリシーURL', '著作権', 'App Reviewへのメモ（英語）'):
+            n = len(v.encode('utf-8')) if unit == 'bytes' else len(v)
+            lines += [f'■ {k}（{sec}）' + (f'　{n}/{lim}バイト' if lim else ''), v, '']
+    for k, vs in L7.ANSWERS.items():
+        if k != '先に決めること':
+            lines += [f'■ {k}'] + ['・' + x for x in vs] + ['']
     open(os.path.join(out, '掲載テキスト_第9版.txt'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     for k, (c, lim) in counts.items():
         print(f'{k}: {c}/{lim}')
