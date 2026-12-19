@@ -842,6 +842,32 @@
       }
       return { sets: out, raw: raw };
     });
+    // 第4.317版（まさちゃん 12/20「今までにないパターンで来ても読み取れるようにして！」）：今までに ない 形の 架空の 見本（testdata/ocr/make_mock_new.py）を 本物の Vision で 読む
+    //   暗い 画面・英語の 見出し／16頭の 単勝が 2まい／3連単が 2まい／横向きの iPad（左右に 2つの 表）／カード と 着順の 列。読めて ほしい 値は ci/ocr/u_expect.json（run.sh で くらべる）
+    await step(R, 'ocrnew', async function () {
+      var S = await window.claude.use('sample'), r3 = function (v) { return Math.round(v * 1000) / 1000; };
+      var SETS = { dark: ['u_dark_tan'], split: ['u_split_a', 'u_split_b', 'u_tri_b'], tri2: ['u_tri2a', 'u_tri2b'], ipad: ['u_ipad'], card: ['u_card', 'u_tri_cols'] };
+      var out = {}, raw = {};
+      for (var k in SETS) {
+        var files = [];
+        for (var i = 0; i < SETS[k].length && files; i++) {
+          var n = SETS[k][i], res = await fetch('__selftest/' + n + '.jpg', { cache: 'no-store' });
+          if (!res.ok) { out[k] = { skipped: n + ' (' + res.status + ')' }; files = null; break; }
+          var f = new File([await res.blob()], n + '.jpg', { type: 'image/jpeg' }); files.push(f);
+          var b64 = await new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); });
+          var rr = await TengelNative.readText(b64);
+          raw[n] = (rr && rr.lines || []).map(function (l) { return [l.text, r3(l.x), r3(l.y), r3(l.w), r3(l.h)]; });
+        }
+        if (!files) continue;
+        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files }), sleep(150000).then(function () { return { _timeout: true }; })]);
+        var tri = function (o) { return o ? (o.combo || '?') + '/' + o.odds : null; };
+        out[k] = { venue: d.venue || null, r: d.r == null ? null : d.r, dist: d.dist || null, baba: d.baba || null, n: d.n == null ? null : d.n, start: d.start || null, closed: d.closed || null,
+                   tan: (d.horses || []).map(function (h) { return h.no + ':' + h.tan; }).join(' '), s1: tri(d.s1), s5: tri(d.s5), s10: tri(d.s10), ms: Date.now() - t0, timeout: !!d._timeout,
+                   fix: d._re ? { gaps: d._re.gaps, hits: d._re.hits, miss: d._re.miss, fix: d._re.fix || null } : null, gap: !!d._tanGap, warn: d._warn || null,
+                   joined: d._joined || null, triJoined: d._triJoined || null, pane: (d._docs || []).some(function (x) { return x.pane; }) };
+      }
+      return { sets: out, raw: raw };
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     // 第4.299版：カットインの 炎（WebGL：画面の ふち・第4.300版から 帯も）が 本物の WebKit で 描ける（CI は 絵なし ＝ カットインは 出ない → しかけ だけ・雷は 第4.301版で なし）

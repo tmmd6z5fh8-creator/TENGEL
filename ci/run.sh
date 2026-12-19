@@ -242,6 +242,31 @@ print("opts %s first %s select %sx%s time %sx%s set %s saved %s back %s in-card 
 '
 # 第4.315版：的中の「シェア」（閉じるの 右・同じ 行・舞台の 中）→ アプリが 画像に した（dry：大きさ・明るさ）・押した 後は もとに もどる・ハズレには ない・評価の 窓を 出せる（dry）
 #   画像の はば：iPhone 17 で 1126px・iPad（iPhone 用の 画面で 動く：ボードの 所が 299pt）で 598px（run 309）→ 500px 以上で よい
+# 第4.317版：今までに ない 形の 架空の 画面（ocrnew：暗い 画面・2まいの 16頭・2まいの 3連単・横向きの iPad・カード）を 本物の Vision で 読んだ 結果が、
+#   ci/ocr/u_expect.json（make_mock_new.py が 書いた 読めて ほしい 値）と 同じか。ちがう 項目と 読み直し・たしかめてね の 記録を 出す
+NEWPY='
+import json, sys
+o = (json.load(open(sys.argv[1])).get("ocrnew") or {}).get("sets") or {}
+E = json.load(open(sys.argv[2]))
+parts, bad = [], False
+for k, w in E.items():
+    d = o.get(k)
+    if not d or d.get("skipped"): parts.append("%s ない" % k); bad = True; continue
+    diff = [f for f in ("venue", "r", "dist", "baba", "n", "start") if d.get(f) != w.get(f)]
+    if w.get("tan"):
+        want = " ".join("%s:%s" % (no, ("%g" % v)) for no, v in sorted(((int(a), b) for a, b in w["tan"].items())))
+        if d.get("tan") != want: diff.append("tan")
+    for s in ("s1", "s5", "s10"):
+        if s in w and d.get(s) != w[s]: diff.append(s)
+    if d.get("closed"): diff.append("closed")
+    if d.get("timeout"): diff.append("timeout")
+    if diff: bad = True
+    fx = (d.get("fix") or {}).get("fix") or {}
+    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:60]) for x in ("tan", "tri", "small", "band") if fx.get(x))
+    extra = ",".join(x for x in (("pane" if d.get("pane") else ""), ("joined" if d.get("joined") else ""), ("triJoined" if d.get("triJoined") else ""), ("warn" + json.dumps(d.get("warn"), ensure_ascii=False) if d.get("warn") else "")) if x)
+    parts.append("%s %s" % (k, "OK" if not diff else "CHECK(" + ",".join("%s=%s" % (f, d.get(f)) for f in diff) + ")") + (" [" + note + "]" if note else "") + (" {" + extra + "}" if extra else ""))
+print(" / ".join(parts) + (" -> OK" if o and not bad else " -> CHECK"))
+'
 # 第4.316版：いろいろな アプリ・サイトの 形の 架空の 画面（ocrapps）を 本物の Vision で 読んだ 結果が、見本と 同じか（4つの 形）
 APPSPY='
 import json, sys
@@ -624,6 +649,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   help: $(python3 -c "$HELPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   share: $(python3 -c "$SHAREPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   ocr apps: $(python3 -c "$APPSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.316版
+  [ -f "$OUT/iphone-report-1.json" ] && say "   ocr new: $(python3 -c "$NEWPY" "$OUT/iphone-report-1.json" "$ROOT/ci/ocr/u_expect.json" 2>&1)"      # 第4.317版
   phase "$IPHONE" iphone 2 700 report-2
   # 第4.191版：時計の 番人：アプリの 時計（Clock.swift）が 届く・電源を 入れてからの 時間が 進む・アプリを 開き直しても 起動の 番号（boot）と 端末の 番号（dev）は 同じ・
   #   アプリの 番号（proc）は かわる・Webの 画面（TengelClock）は 1回目 first／ok・2回目 ok（同じ 起動）。boot が 空（iOS が 見せない）でも ほかが 合えば OK（その ときは 番号なしで 見はる）
