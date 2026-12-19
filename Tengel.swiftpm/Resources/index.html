@@ -11730,7 +11730,9 @@ window.__FX={"css":"\n#fxOv{position:fixed;inset:0;z-index:80;background:var(--f
       
       + '.fxs .fxshare{position:absolute;z-index:8;left:calc(50% + 70px);bottom:64px;height:46px;padding:0 16px;display:flex;align-items:center;gap:6px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.35);color:#FFFFFF;font-family:var(--font),sans-serif;font-weight:800;font-size:15px;line-height:1;cursor:pointer;white-space:nowrap;visibility:hidden;opacity:0;-webkit-tap-highlight-color:transparent}'
       + '.fxs .fxshare svg{width:17px;height:17px;flex:none}.fxs .fxshare.busy{opacity:.55!important}'
-      + '#fxOv.fxshot .fxs .close,#fxOv.fxshot .fxs .fxshare{visibility:hidden!important}\n';
+      
+      
+      + '#fxOv.fxshot .fxs .close,#fxOv.fxshot .fxs .fxshare{visibility:hidden!important}#fxOv.fxshot .fxs .conf{z-index:5!important}#fxOv.fxshot .fxs .ov{background:#060412!important}\n';
     document.head.appendChild(st);
   }
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -12574,6 +12576,21 @@ window.__FX={"css":"\n#fxOv{position:fixed;inset:0;z-index:80;background:var(--f
     return () => { st.style.display = d0; v.style.opacity = o0; };
   }
   
+  
+  function confForShot(c) {
+    const hb = c.stage.querySelector('.hb'); if (!hb) return () => {};
+    const hr = hb.getBoundingClientRect(), done = [];
+    for (const el of c.stage.querySelectorAll('.conf')) {
+      const r = el.getBoundingClientRect(), k = el.offsetHeight ? r.height / el.offsetHeight : 0;
+      if (!(k > 0)) continue;
+      const t = Math.round((hr.top - r.top) / k) - 6, bt = Math.round((hr.bottom - r.top) / k) + 6;
+      const g = 'linear-gradient(to bottom,#000 0,#000 ' + t + 'px,transparent ' + t + 'px,transparent ' + bt + 'px,#000 ' + bt + 'px)';
+      done.push([el, el.style.webkitMaskImage, el.style.maskImage]);
+      el.style.webkitMaskImage = g; el.style.maskImage = g;
+    }
+    return () => { for (const d of done) { d[0].style.webkitMaskImage = d[1]; d[0].style.maskImage = d[2]; } };
+  }
+  
   function shareShot(o) {
     o = o || {};
     const c = cur, N = NAT();
@@ -12586,7 +12603,8 @@ window.__FX={"css":"\n#fxOv{position:fixed;inset:0;z-index:80;background:var(--f
       const fin = v => { c.ov.classList.remove('fxshot'); back(); c.shotBusy = 0; if (b) b.classList.remove('busy'); res(v); };
       let back = () => {};
       if (cur !== c) { fin({ ok: false, why: 'closed' }); return; }
-      back = stillForShot(c);
+      const b1 = stillForShot(c), b2 = confForShot(c);
+      back = () => { b1(); b2(); };
       c.ov.classList.add('fxshot');
       const r = shareRect(c);
       requestAnimationFrame(() => requestAnimationFrame(() => {      

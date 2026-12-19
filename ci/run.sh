@@ -241,11 +241,12 @@ print("opts %s first %s select %sx%s time %sx%s set %s saved %s back %s in-card 
       "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
 '
 # 第4.315版：的中の「シェア」（閉じるの 右・同じ 行・舞台の 中）→ アプリが 画像に した（dry：大きさ・明るさ）・押した 後は もとに もどる・ハズレには ない・評価の 窓を 出せる（dry）
+#   画像の はば：iPhone 17 で 1126px・iPad（iPhone 用の 画面で 動く：ボードの 所が 299pt）で 598px（run 309）→ 500px 以上で よい
 SHAREPY='
 import json, sys
 o = json.load(open(sys.argv[1])).get("share") or {}; s = o.get("shot") or {}; v = o.get("review") or {}; a = o.get("after") or {}
 ok = o.get("btn") is True and o.get("txt") == "シェア" and o.get("vis") == "visible" and o.get("op") == "1" and (o.get("gap") if o.get("gap") is not None else -1) >= 4 and o.get("sameRow") is True and o.get("inside") is True \
-     and s.get("ok") is True and s.get("dry") is True and (s.get("w") or 0) >= 600 and (s.get("h") or 0) > (s.get("shotH") or 0) > 0 and (s.get("lum") or 0) > 0.04 and "#テンゲル" in (s.get("text") or "") and len(s.get("thumb") or "") > 1000 \
+     and s.get("ok") is True and s.get("dry") is True and (s.get("w") or 0) >= 500 and (s.get("h") or 0) > (s.get("shotH") or 0) > 0 and (s.get("lum") or 0) > 0.04 and "#テンゲル" in (s.get("text") or "") and len(s.get("thumb") or "") > 1000 \
      and a.get("busy") is False and a.get("shot") is False and a.get("vis") == "visible" and o.get("missKind") == "miss" and o.get("missBtn") is False and v.get("scene") is True and v.get("dry") is True
 print("btn %s gap %s row %s in %s / shot %sx%s (board %sx%s) lum %s thumb %s text %s / after %s / miss %s %s / review %s -> %s" % (o.get("btn"), o.get("gap"), o.get("sameRow"), o.get("inside"), s.get("w"), s.get("h"), s.get("shotW"), s.get("shotH"), s.get("lum"), len(s.get("thumb") or ""), (s.get("text") or "")[:24], a, o.get("missKind"), o.get("missBtn"), v, "OK" if ok else "CHECK " + json.dumps({k: x for k, x in o.items() if k != "shot"}, ensure_ascii=False)[:400] + " shot " + json.dumps({k: x for k, x in s.items() if k != "thumb"}, ensure_ascii=False)[:300]))
 '
