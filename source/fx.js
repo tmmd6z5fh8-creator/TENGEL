@@ -138,7 +138,13 @@
       + '@media (prefers-reduced-motion:reduce){.fxs .pbox.rbw .rba,.fxs .pbox.rbw .push .rbf{animation:none}}'
       + '.fxs .calm .pbox.rbw .push .rbf{animation-duration:3.2s}.fxs .calm .pbox.rbw .rba{animation-duration:4.4s}'
       // 第4.250版：激馬熱馬の プチュン（超神様的中・神様極的中の はじめ）の 黒い 幕と 線（キャンバス：舞台の いちばん 上・音が 切れる 時に すっと 消える）
-      + '.fxs .fxpk{position:absolute;left:0;top:0;width:390px;height:844px;z-index:90;pointer-events:none;opacity:1;transition:opacity var(--pkf,.12s) linear}.fxs .fxpk.off{opacity:0}\n';
+      + '.fxs .fxpk{position:absolute;left:0;top:0;width:390px;height:844px;z-index:90;pointer-events:none;opacity:1;transition:opacity var(--pkf,.12s) linear}.fxs .fxpk.off{opacity:0}\n'
+      // 第4.315版：的中の ボードの「シェア」（閉じるの 右・閉じると 同じ 形）。出る 時は 閉じるに 合わせる（shareBtn の sync）。撮る 間は 閉じる と シェアを かくす（#fxOv.fxshot）
+      + '.fxs .fxshare{position:absolute;z-index:8;left:calc(50% + 70px);bottom:64px;height:46px;padding:0 16px;display:flex;align-items:center;gap:6px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.35);color:#FFFFFF;font-family:var(--font),sans-serif;font-weight:800;font-size:15px;line-height:1;cursor:pointer;white-space:nowrap;visibility:hidden;opacity:0;-webkit-tap-highlight-color:transparent}'
+      + '.fxs .fxshare svg{width:17px;height:17px;flex:none}.fxs .fxshare.busy{opacity:.55!important}'
+      // 撮る 間：閉じる と シェアを かくす・紙吹雪は ボードの うしろへ（ボードの 上の 紙吹雪が 馬番に かかって 読めなく なるので：GitHub の Mac の 画像で 見つけた）・
+      //   うしろの アプリの 画面（うすく すける：メニューの 字・上の 帯の ポイント）が 写らない ように、重ねの 下を こい 色で ぬる（グラデーション・光の すじ・紙吹雪は そのまま）
+      + '#fxOv.fxshot .fxs .close,#fxOv.fxshot .fxs .fxshare{visibility:hidden!important}#fxOv.fxshot .fxs .conf{z-index:5!important}#fxOv.fxshot .fxs .ov{background:#060412!important}\n';
     document.head.appendChild(st);
   }
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -848,6 +854,7 @@
     cur.phase = 'reveal'; cur.ov.classList.add('rv');
     boardCustom();
     boardFit(); fitWatch();                                                                 // 第4.286版：閉じるに かからない 大きさに
+    shareBtn();                                                                             // 第4.315版：的中なら「シェア」
     try { if (document.fonts && document.fonts.ready) { const c0 = cur; document.fonts.ready.then(() => { if (cur === c0) boardFit(); }); } } catch (e) { /* なし */ }
     if (start && !cur.quiet && k !== 'miss') {
       if (k === 'sgd') sgdGo();                                                             // 控えめ（プチュン なし）：すぐ さいごの 1まい
@@ -868,7 +875,7 @@
     if (c.ov.parentNode) c.ov.parentNode.removeChild(c.ov);
     document.documentElement.classList.remove('fxon');
     try { if (WL() && WL().lockZoom) WL().lockZoom(false); } catch (e) { /* なし */ }
-    if (!silent) emit('close', c.kind);
+    if (!silent) { emit('close', c.kind); reviewMaybe(c); }   // 第4.315版：的中の ボードを 閉じた 後に 評価の お願い（条件つき）
   }
   // 結果ボードカスタムを ためす（設定 › 結果ボードカスタム：PUSH なしで すぐ 結果の 画面。o.item＝つける もの・o.streak＝絵の ボードの 段を 決める 連続の 数：第4.121版）
   function preview(spec, kind, o) {
@@ -914,12 +921,131 @@
     open(kind, spec, d.supers, d.bigs, quiet, null, d.trig);
     return kind;
   }
+  // ---------- 第4.315版（まさちゃん 2026/12/19 14:07）：的中を シェア・評価の お願い ----------
+  //   的中の ボード（ハズレ・ためし〈.pv：結果ボードカスタムの ためし〉・思い出 は なし）の「閉じる」の 右に「シェア」。
+  //   押すと ボードの ところ（たて 5：よこ 4 くらい・絵の ボードは 画面 ぜんぶ）を アプリが 画像に して 下に テンゲルの 帯を つけ、共有シートへ（X・LINE・写真に 保存 など）。
+  //   文は「（ボードの 見出し） #テンゲル」＋ App Store の リンク（出て いる とき だけ：アプリが Apple に 聞く lookup）。ボードに お金は ない ＝ 画像にも お金は 写らない
+  const NAT = () => (window.TengelNative && typeof window.TengelNative.call === 'function' ? window.TengelNative : null);
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 8 12 3.5 16.5 8M5.5 12.5v7h13v-7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function shareable(c) { return !!(c && NAT() && c.kind !== 'miss' && c.phase !== 'mem' && c.ov && !c.ov.classList.contains('pv') && !c.ov.classList.contains('mem')); }
+  function shareBtn() {
+    if (!shareable(cur)) return;
+    const cl = cur.stage.querySelector('[data-fx=close]');
+    if (!cl || cur.stage.querySelector('.fxshare')) return;
+    cl.insertAdjacentHTML('afterend', `<button class="fxshare" type="button" data-fx="share" aria-label="結果をシェア">${SHARE_SVG}<span>シェア</span></button>`);
+    const b = cur.stage.querySelector('.fxshare'), me = cur;
+    if (!b) return;
+    // 閉じるの 右（閉じるは 舞台の まん中・translateX(-50%)：右の はし＝offsetLeft ＋ はばの 半分）。舞台（390）から はみ出さない
+    const place = () => { const x = cl.offsetLeft + cl.offsetWidth / 2 + 10, w = b.offsetWidth || 104; b.style.left = Math.round(Math.max(0, Math.min(x, 390 - 6 - w))) + 'px'; };
+    place();
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (cur === me) place(); }); } catch (e) { /* なし */ }
+    // 出る 時は 閉じると 同じ（閉じるの 見え方〈opacity・visibility〉を 毎コマ うつす：演出ごとに 閉じるの 出る 時が ちがう）。閉じるが 出きったら おしまい
+    const t0 = Date.now();
+    (function sync() {
+      if (cur !== me || !b.isConnected) return;
+      const cs = getComputedStyle(cl), op = parseFloat(cs.opacity), vis = cs.visibility;
+      b.style.opacity = String(isFinite(op) ? op : 1); b.style.visibility = vis;
+      if (vis === 'visible' && op >= 0.99) { b.style.opacity = '1'; return; }
+      if (Date.now() - t0 < 30000) requestAnimationFrame(sync); else { b.style.opacity = '1'; b.style.visibility = 'visible'; }
+    })();
+  }
+  // App Store の リンク（アプリが Apple に 聞く：まだ 出て いない・つながらない ときは なし＝2.5秒 まで 待つ）。わかったら 覚えて おく
+  const URL_KEY = 'tengel_store_url', URL_OK = /^https:\/\/apps\.apple\.com\/[A-Za-z0-9/._%-]+$/;
+  let shareUrl = '';
+  function storeUrl() {
+    if (shareUrl) return Promise.resolve(shareUrl);
+    try { const s = localStorage.getItem(URL_KEY) || ''; if (URL_OK.test(s)) { shareUrl = s; return Promise.resolve(s); } } catch (e) { /* なし */ }
+    const N = NAT(); if (!N) return Promise.resolve('');
+    const ask = N.call('store', {}).then(i => {
+      if (!i || typeof i !== 'object' || !i.found) return '';
+      const id = String(i.id || '').replace(/\D/g, '');
+      return id ? 'https://apps.apple.com/jp/app/id' + id : String(i.url || '').split('?')[0];
+    }, () => '');
+    return Promise.race([ask, new Promise(r => setTimeout(() => r(''), 2500))]).then(u => {
+      u = URL_OK.test(String(u || '')) ? String(u) : '';
+      if (u) { shareUrl = u; try { localStorage.setItem(URL_KEY, u); } catch (e) { /* なし */ } }
+      return u;
+    });
+  }
+  const shareTitle = kind => String((A.board && A.board.titles && A.board.titles[TITLE_OF[kind] || kind]) || '的中！');
+  // 撮る ところ（画面の 点）：ボードの まん中を 中心に たて＝よこ×1.25（ボードが 高い ときは ボード＋すき間）。絵の ボード（bcpic：画面 ぜんぶの 絵）は 舞台 ぜんぶ
+  function shareRect(c) {
+    const sr = c.stage.getBoundingClientRect(), hb = c.stage.querySelector('.hb');
+    const all = { x: sr.left, y: sr.top, w: sr.width, h: sr.height };
+    if (!hb || hb.classList.contains('bcpic') || !(sr.width > 0)) return all;
+    const b = hb.getBoundingClientRect(), w = sr.width, h = Math.min(sr.height, Math.max(w * 1.25, b.height + w * 0.12));
+    const top = Math.max(sr.top, Math.min(b.top + b.height / 2 - h / 2, sr.bottom - h));
+    return { x: sr.left, y: top, w: w, h: h };
+  }
+  // 動画（極ど的中・超神様・神様極的中：さいごの コマで 止まって いる）は 画像に 写らない ことが ある → 撮る 間だけ 同じ 絵の「さいごの 1まい」（.sds など）に かえる
+  const STILL_OF = { sd: '.sds', sgd: '.sgs', gk: '.gks' };
+  function stillForShot(c) {
+    const v = c.v, sel = STILL_OF[c.kind];
+    if (!v || !sel || !v.classList.contains('on')) return () => {};
+    const st = c.stage.querySelector(sel); if (!st) return () => {};
+    const d0 = st.style.display, o0 = v.style.opacity;
+    st.style.display = 'block'; v.style.opacity = '0';
+    return () => { st.style.display = d0; v.style.opacity = o0; };
+  }
+  // 撮る 間だけ 紙吹雪を ボードの 帯（上下 6px を たす：はば ぜんぶ）から 外す。テーマの ボードには 見出しが すき通る もの（月影の星海 など）が あり、
+  //   うしろに 回す（z-index 5）だけ では すけて 字に かかる。ボードの 上と 下の 紙吹雪は のこる。もどす 関数を 返す
+  function confForShot(c) {
+    const hb = c.stage.querySelector('.hb'); if (!hb) return () => {};
+    const hr = hb.getBoundingClientRect(), done = [];
+    for (const el of c.stage.querySelectorAll('.conf')) {
+      const r = el.getBoundingClientRect(), k = el.offsetHeight ? r.height / el.offsetHeight : 0;
+      if (!(k > 0)) continue;
+      const t = Math.round((hr.top - r.top) / k) - 6, bt = Math.round((hr.bottom - r.top) / k) + 6;
+      const g = 'linear-gradient(to bottom,#000 0,#000 ' + t + 'px,transparent ' + t + 'px,transparent ' + bt + 'px,#000 ' + bt + 'px)';
+      done.push([el, el.style.webkitMaskImage, el.style.maskImage]);
+      el.style.webkitMaskImage = g; el.style.maskImage = g;
+    }
+    return () => { for (const d of done) { d[0].style.webkitMaskImage = d[1]; d[0].style.maskImage = d[2]; } };
+  }
+  // o.dry＝画像を 作る だけ（共有シートは 出さない：CI・テスト）。返り値：{ ok, url, text, … アプリの 答え（共有した か・dry の とき 大きさと 明るさ） }
+  function shareShot(o) {
+    o = o || {};
+    const c = cur, N = NAT();
+    if (!shareable(c) || !N) return Promise.resolve({ ok: false, why: 'off' });
+    if (c.shotBusy) return Promise.resolve({ ok: false, why: 'busy' });
+    c.shotBusy = 1;
+    const b = c.stage.querySelector('.fxshare'); if (b) b.classList.add('busy');
+    const text = shareTitle(c.kind) + ' #テンゲル';
+    return storeUrl().then(url => new Promise(res => {
+      const fin = v => { c.ov.classList.remove('fxshot'); back(); c.shotBusy = 0; if (b) b.classList.remove('busy'); res(v); };
+      let back = () => {};
+      if (cur !== c) { fin({ ok: false, why: 'closed' }); return; }
+      const b1 = stillForShot(c), b2 = confForShot(c);
+      back = () => { b1(); b2(); };
+      c.ov.classList.add('fxshot');
+      const r = shareRect(c);
+      requestAnimationFrame(() => requestAnimationFrame(() => {      // ボタンを かくした 画面が 出てから 撮る
+        N.call('shot', { rect: r, text: url ? text + '\n' + url : text, dry: !!o.dry })
+          .then(v => fin(Object.assign({ ok: true, url: url, text: text }, v && typeof v === 'object' ? v : { done: v })), e => fin({ ok: false, why: String((e && e.message) || e) }));
+      }));
+    }));
+  }
+  // 評価の お願い：的中の ボードを 閉じた 後に Apple の 評価の 窓（3回目の 的中から・前に お願いしてから 120日 あける）。
+  //   本当に 出すか・回数（1年に 3回まで）は iOS が 決める。ポイントなどと 交換は しない（Apple の 決まり）。ためし・思い出・ハズレは 数えない
+  const RV_KEY = 'tengel_review', RV_MIN = 3, RV_GAP = 120 * 864e5;
+  function reviewState() { try { const s = JSON.parse(localStorage.getItem(RV_KEY) || '{}'); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }
+  function reviewMaybe(c) {
+    const N = NAT();
+    if (!shareable(c) || !N || c.phase !== 'reveal') return false;      // ボードを 見た とき だけ（PUSH の 前に 閉じた ときは 数えない）
+    const s = reviewState(), now = Date.now();
+    s.hits = (+s.hits || 0) + 1;
+    const due = s.hits >= RV_MIN && !(+s.at > 0 && now - +s.at < RV_GAP);
+    if (due) { s.at = now; s.n = (+s.n || 0) + 1; }
+    try { localStorage.setItem(RV_KEY, JSON.stringify(s)); } catch (e) { return false; }
+    if (due) setTimeout(() => { try { N.call('review', {}).catch(() => {}); } catch (e) { /* なし */ } }, 800);
+    return due;
+  }
   document.addEventListener('click', e => {
     if (!cur) return;
     const b = e.target.closest ? e.target.closest('[data-fx]') : null;
     if (!b || !cur.ov.contains(b)) return;
     e.preventDefault();
-    if (b.dataset.fx === 'tap') reveal(); else if (b.dataset.fx === 'close') close();
+    if (b.dataset.fx === 'tap') reveal(); else if (b.dataset.fx === 'close') close(); else if (b.dataset.fx === 'share') shareShot();
   });
 
   // ---------- 解放エフェクト（第4.60版・まさちゃん「ポイントで、解放した時が分かりにくいから、解放エフェクトをつけて！壁紙とかも一緒で！」） ----------
@@ -1122,7 +1248,8 @@
     tap: () => { if (cur && cur.phase === 'push') reveal(); }, sfxState: () => ({ ctx: !!SX.ctx, fetched: SX.fetched, playing: !!SX.src, more: SX.more.length, keys: Object.keys(SX.raw), bufs: Object.keys(SX.buf) }),
     video: video, _rand: null,
     pkFrame: (cv, u) => { if (!cv || !PKT || !cv.getContext) return false; pkDraw({ cv: cv, g: cv.getContext('2d'), s: cv.width / 390 }, +u || 0); return true; },   // 第4.250版：ためす 用（プチュンの u 秒めを cv に 描く：test_fx_flash・test_v250）
-    memory: memory, memKind: memKind, memFrame: memFrame, memInfo: () => (cur && cur.mem ? Object.assign({}, cur.mem) : null)
+    memory: memory, memKind: memKind, memFrame: memFrame, memInfo: () => (cur && cur.mem ? Object.assign({}, cur.mem) : null),
+    share: shareShot, review: reviewState      // 第4.315版：シェア（o.dry＝作る だけ）・評価の お願いの 数（テスト用に 見る）
   };
   css();
   if (TL() && TL().ready) TL().ready.then(loadSettings).catch(loadSettings); else loadSettings();

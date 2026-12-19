@@ -3,6 +3,7 @@ import Foundation
 /// App Storeに出ている、このアプリのいちばん新しい版の情報
 struct StoreInfo: Sendable {
     var found = false
+    var id = ""        // 第4.315版：App Store の 番号（trackId：シェアの リンク https://apps.apple.com/jp/app/id…）
     var version = ""
     var url = ""
     var notes = ""
@@ -11,7 +12,7 @@ struct StoreInfo: Sendable {
 
     /// Webの画面に渡す形（JSON）
     var dictionary: [String: Any] {
-        ["found": found, "version": version, "url": url, "notes": notes, "date": date, "error": error]
+        ["found": found, "id": id, "version": version, "url": url, "notes": notes, "date": date, "error": error]
     }
 }
 
@@ -52,6 +53,7 @@ enum StoreCheck {
             }
             info.found = true
             info.version = first["version"] as? String ?? ""
+            info.id = (first["trackId"] as? NSNumber).map { $0.stringValue } ?? ""
             info.url = first["trackViewUrl"] as? String ?? ""
             info.notes = first["releaseNotes"] as? String ?? ""
             info.date = first["currentVersionReleaseDate"] as? String ?? ""

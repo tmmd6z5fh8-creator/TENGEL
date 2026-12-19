@@ -203,7 +203,7 @@
   function picStageName(id, i) { const P = PIC.items[id], s = P.st[i], last = i === P.st.length - 1; return s[0] + (P.k === 'miss' ? '回目' : '連勝') + (last ? '〜' : ''); }
   const PIC_CSS = [
     '#fxOv .ov.bcpic > .hb.bcpic{z-index:50!important;transform:none!important;filter:none!important}',
-    '#fxOv .ov.bcpic > .close{z-index:52!important}',
+    '#fxOv .ov.bcpic > .close,#fxOv .ov.bcpic > .fxshare{z-index:52!important}',      // 第4.315版：的中の「シェア」（fx.js）も 閉じる と 同じ 上に
     '#fxOv .hb.bcpic .bcpw{position:absolute;width:390px;height:844px;pointer-events:none;opacity:0}',
     '#fxOv .hb.bcpic.bcpon .bcpw{animation:bcpIn .55s cubic-bezier(.2,.8,.3,1) both}#fxOv .hb.bcpic.bcpon.bcpbig .bcpw{animation-name:bcpInB}',
     '#fxOv .hb.bcpic.bcst .bcpw{opacity:1;animation:none!important}',
@@ -218,7 +218,7 @@
     '#fxOv .hb.bcpic .bcpw .chramb{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none}',
     '#fxOv .hb.bcpic .bcpw .chrclk{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}',
     // 出おわったら ほかの 絵を かくす（絵の うしろ：光・紙ふぶき・PUSH・動画の さいごの コマ など）
-    '#fxOv .ov.bcpdone > :not(.hb):not(.close):not(.sr),#fxOv .fxs.bcpdone > video,#fxOv .fxs.bcpdone > .ov:not(.bcpic){visibility:hidden!important}',
+    '#fxOv .ov.bcpdone > :not(.hb):not(.close):not(.fxshare):not(.sr),#fxOv .fxs.bcpdone > video,#fxOv .fxs.bcpdone > .ov:not(.bcpic){visibility:hidden!important}',
     // ボード（見本 kisekae/bcp/bcp_inj.py と 同じ 形。テーマの ボードの 色・ふち・飾りは 消す）
     '#fxOv .rb.bcp{position:absolute!important;left:0!important;top:0!important;width:350px!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;'
       + 'border-radius:0!important;transform-origin:0 0!important;animation:none!important;outline:0!important;box-sizing:border-box;opacity:1!important}',
@@ -518,7 +518,7 @@
     rb.style.setProperty('height', D.hp + 'px', 'important');
     rb.style.setProperty('transform', m3d(homog([[0, 0], [350, 0], [350, D.hp], [0, D.hp]], q)), 'important');
     const cl = D.cl;
-    dynCss(cl ? `#fxOv .ov.bcpic > .close{border-color:${cl[0]}!important;background:${cl[1]}!important;box-shadow:${cl[2]}!important;${cl[3] || ''}}` : '');
+    dynCss(cl ? `#fxOv .ov.bcpic > .close,#fxOv .ov.bcpic > .fxshare{border-color:${cl[0]}!important;background:${cl[1]}!important;box-shadow:${cl[2]}!important;${cl[3] || ''}}` : '');   // 第4.315版：シェアも 同じ 色
     const lay = () => { try { if (rb.isConnected) picLayout(rb, D); } catch (e) { /* なし */ } };
     lay();
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(lay); } catch (e) { /* なし */ }

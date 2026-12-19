@@ -1,4 +1,5 @@
 import AVFoundation
+import StoreKit
 import SwiftUI
 import UIKit
 import WebKit
@@ -286,6 +287,18 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         case "copy":
             UIPasteboard.general.string = payload as? String ?? ""
             reply(id, ok: true, value: true)
+        case "shot":
+            // 第4.315版：的中の 結果ボードの ところを 画像に して（下に テンゲルの 帯）共有シートで 渡す。dry＝作るだけ（CI）
+            shareShot(payload as? [String: Any] ?? [:], id: id)
+        case "review":
+            // 第4.315版：評価の お願い（Apple の 窓。本当に 出すか・回数〈1年に 3回まで〉は iOS が 決める）。dry＝出さずに 出せる かだけ
+            let dry = ((payload as? [String: Any])?["dry"] as? NSNumber)?.boolValue ?? false
+            guard let scene = webView?.window?.windowScene else {
+                reply(id, ok: false, value: "画面が見つからなかったよ")
+                return
+            }
+            if !dry { AppStore.requestReview(in: scene) }
+            reply(id, ok: true, value: ["scene": true, "dry": dry])
         case "backup":
             guard let text = (payload as? [String: Any])?["text"] as? String else {
                 reply(id, ok: false, value: "中身がないよ")
@@ -398,7 +411,7 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     private func share(_ p: [String: Any], id: Int) {
         // 文字の ファイル（text）か、文字では ない ファイル（base64：第4.123版・Excel の ひな形）
         let bytes: Data? = (p["base64"] as? String).flatMap { Data(base64Encoded: $0) } ?? (p["text"] as? String).map { Data($0.utf8) }
-        guard let webView, let data = bytes, !data.isEmpty else {
+        guard webView != nil, let data = bytes, !data.isEmpty else {
             reply(id, ok: false, value: "中身がないよ")
             return
         }
@@ -409,11 +422,54 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
             reply(id, ok: false, value: "ファイルを作れなかったよ（\(error.localizedDescription)）")
             return
         }
-        guard let presenter = Self.topViewController(from: webView) else {
+        presentSheet([fileURL], id: id)
+    }
+
+    /// 第4.315版：的中の 結果ボードの ところ（rect：画面の 点）を 画像に して、下に テンゲルの 帯を つけて 共有シートで 渡す（X・LINE・写真に 保存 など）。
+    /// 文（text：見出し ＋ #テンゲル ＋ App Store の リンク）も いっしょに。dry＝画像を 作るだけ（共有シートは 出さない：CI で 大きさと 明るさを 見る）
+    private func shareShot(_ p: [String: Any], id: Int) {
+        guard let webView else {
             reply(id, ok: false, value: "画面が見つからなかったよ")
             return
         }
-        let sheet = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+        let r = p["rect"] as? [String: Any] ?? [:]
+        func num(_ k: String) -> CGFloat { CGFloat((r[k] as? NSNumber)?.doubleValue ?? 0) }
+        var rect = CGRect(x: num("x"), y: num("y"), width: num("w"), height: num("h")).intersection(webView.bounds)
+        if rect.isNull || rect.width < 40 || rect.height < 40 { rect = webView.bounds }
+        let text = String((p["text"] as? String ?? "").prefix(280))
+        let dry = (p["dry"] as? NSNumber)?.boolValue ?? false
+        let config = WKSnapshotConfiguration()
+        config.rect = rect
+        config.afterScreenUpdates = true
+        Task { @MainActor [weak self] in
+            let shot: UIImage
+            do {
+                shot = try await webView.takeSnapshot(configuration: config)
+            } catch {
+                self?.reply(id, ok: false, value: "画像を作れなかったよ（\(error.localizedDescription)）")
+                return
+            }
+            guard let self else { return }
+            let card = ShareCard.make(shot)
+            if dry {
+                self.reply(id, ok: true, value: ShareCard.stats(card, shot: shot))
+                return
+            }
+            self.presentSheet(text.isEmpty ? [card] : [card, text], id: id)
+        }
+    }
+
+    /// 共有シートを 出す（items：ファイルの URL・画像・文）。渡したら true、閉じただけなら false を 返す
+    private func presentSheet(_ items: [Any], id: Int) {
+        guard let webView, let presenter = Self.topViewController(from: webView) else {
+            reply(id, ok: false, value: "画面が見つからなかったよ")
+            return
+        }
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        // 写真に 保存する 許可の 説明（NSPhotoLibraryAddUsageDescription）が ない アプリで「画像を保存」を 押すと 落ちる ので、ない ときは 出さない
+        if Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") == nil {
+            sheet.excludedActivityTypes = [.saveToCameraRoll]
+        }
         sheet.completionWithItemsHandler = { [weak self] _, completed, _, _ in
             guard let bridge = self else { return }
             Task { @MainActor in
@@ -434,5 +490,61 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
             top = next
         }
         return top
+    }
+}
+
+/// 第4.315版：シェアする 画像（結果ボードの ところ ＋ 下に テンゲルの 帯：アイコンの 深い 青緑と 金）
+@MainActor
+enum ShareCard {
+    static let band = UIColor(red: 0.02, green: 0.10, blue: 0.12, alpha: 1)
+    static let gold = UIColor(red: 0.95, green: 0.82, blue: 0.48, alpha: 1)
+
+    static func make(_ shot: UIImage) -> UIImage {
+        let w = shot.size.width, bandH = max(56, (w * 0.17).rounded())
+        let size = CGSize(width: w, height: shot.size.height + bandH)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = shot.scale
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            band.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            shot.draw(in: CGRect(origin: .zero, size: shot.size))
+            gold.withAlphaComponent(0.85).setFill()
+            ctx.fill(CGRect(x: 0, y: shot.size.height, width: w, height: max(1, w / 390 * 1.5)))
+            let title = NSAttributedString(string: "テンゲル", attributes: [.font: UIFont.systemFont(ofSize: bandH * 0.36, weight: .heavy), .foregroundColor: gold])
+            let sub = NSAttributedString(string: "画像を入れるだけで競馬を自動判定", attributes: [.font: UIFont.systemFont(ofSize: bandH * 0.2, weight: .semibold), .foregroundColor: UIColor.white.withAlphaComponent(0.82)])
+            let ts = title.size(), ss = sub.size(), gap = bandH * 0.05
+            let top = shot.size.height + (bandH - ts.height - gap - ss.height) / 2
+            title.draw(at: CGPoint(x: (w - ts.width) / 2, y: top))
+            sub.draw(at: CGPoint(x: (w - ss.width) / 2, y: top + ts.height + gap))
+        }
+    }
+
+    /// CI 用：できた 画像の 大きさ（ピクセル）と、撮った ところの 明るさ（0〜1：真っ黒＝写らなかった を 見つける）
+    static func stats(_ card: UIImage, shot: UIImage) -> [String: Any] {
+        var lum = -1.0
+        if let cg = shot.cgImage {
+            let n = 16
+            var buf = [UInt8](repeating: 0, count: n * n * 4)
+            buf.withUnsafeMutableBytes { raw in
+                guard let c = CGContext(data: raw.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
+                                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+                c.draw(cg, in: CGRect(x: 0, y: 0, width: n, height: n))
+            }
+            var sum = 0.0
+            for i in 0..<(n * n) {
+                sum += (0.2126 * Double(buf[i * 4]) + 0.7152 * Double(buf[i * 4 + 1]) + 0.0722 * Double(buf[i * 4 + 2])) / 255
+            }
+            lum = sum / Double(n * n)
+        }
+        // 小さい 見本（はば 240 の JPEG：CI の 結果で 見た目を 見る）
+        let tw: CGFloat = 240, tsize = CGSize(width: tw, height: (card.size.height * tw / max(1, card.size.width)).rounded())
+        let tf = UIGraphicsImageRendererFormat()
+        tf.scale = 1
+        tf.opaque = true
+        let small = UIGraphicsImageRenderer(size: tsize, format: tf).image { _ in card.draw(in: CGRect(origin: .zero, size: tsize)) }
+        let thumb = small.jpegData(compressionQuality: 0.7)?.base64EncodedString() ?? ""
+        return ["dry": true, "w": Int(card.size.width * card.scale), "h": Int(card.size.height * card.scale),
+                "shotW": Int(shot.size.width * shot.scale), "shotH": Int(shot.size.height * shot.scale), "lum": (lum * 1000).rounded() / 1000, "thumb": thumb]
     }
 }
