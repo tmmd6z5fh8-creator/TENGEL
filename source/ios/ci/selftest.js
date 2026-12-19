@@ -815,6 +815,33 @@
       return { venue: d.venue, r: d.r, date: d.date, dist: d.dist, surface: d.surface, n: d.n, baba: d.baba, start: d.start, timeout: !!d._timeout, ms: ms,
                raw: (raw && raw.lines || []).filter(function (l) { return l.y > 0.08 && l.y < 0.3 && /\d/.test(l.text); }).map(at).slice(0, 16) };
     });
+    // 第4.316版（まさちゃん 12/19 20:14「一枚目〜三枚目、テンゲルで読み取れない … どんなパターンでも解決できるようにして！」・20:15「このパターンとか！」）：
+    //   いろいろな アプリ・サイトの 形の 架空の 画面（testdata/ocr/make_mock_apps.py：3段の 行の アプリ・人気順の アプリ・ネットの 出馬表と 3連単・パソコン向けの 公式サイト）を
+    //   アプリと 同じ 読み方（3枚 まとめて：読み直しも）で 本物の Vision に 読ませる → 開催場・R・距離・馬場・頭数・発走・単勝・3連単 1位／5位／10位（run.sh の APPSPY で 見る）
+    //   raw＝画像ごとに 本物の Vision が 読んだ 字と 位置（手元の テスト〈test_ocr_apps.js〉の 見本に する）
+    await step(R, 'ocrapps', async function () {
+      var S = await window.claude.use('sample'), r3 = function (v) { return Math.round(v * 1000) / 1000; };
+      var SETS = { op: ['v_op_top', 'v_op_tan', 'v_op_tri'], rk: ['v_rk_top', 'v_rk_tan', 'v_rk_tri'], nk: ['v_nk_card', 'v_nk_tan', 'v_nk_tri'], ng: ['v_nr_tan', 'v_nr_tri'] };
+      var out = {}, raw = {};
+      for (var k in SETS) {
+        var files = [];
+        for (var i = 0; i < SETS[k].length && files; i++) {
+          var n = SETS[k][i], res = await fetch('__selftest/' + n + '.jpg', { cache: 'no-store' });
+          if (!res.ok) { out[k] = { skipped: n + ' (' + res.status + ')' }; files = null; break; }
+          var f = new File([await res.blob()], n + '.jpg', { type: 'image/jpeg' }); files.push(f);
+          var b64 = await new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); });
+          var rr = await TengelNative.readText(b64);
+          raw[n] = (rr && rr.lines || []).map(function (l) { return [l.text, r3(l.x), r3(l.y), r3(l.w), r3(l.h)]; });
+        }
+        if (!files) continue;
+        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files }), sleep(150000).then(function () { return { _timeout: true }; })]);
+        var tri = function (o) { return o ? (o.combo || '?') + '/' + o.odds : null; };
+        out[k] = { venue: d.venue || null, r: d.r == null ? null : d.r, dist: d.dist || null, baba: d.baba || null, n: d.n == null ? null : d.n, start: d.start || null, closed: d.closed || null,
+                   tan: (d.horses || []).map(function (h) { return h.no + ':' + h.tan; }).join(' '), s1: tri(d.s1), s5: tri(d.s5), s10: tri(d.s10), ms: Date.now() - t0, timeout: !!d._timeout,
+                   fix: d._re ? { gaps: d._re.gaps, hits: d._re.hits, miss: d._re.miss, fix: d._re.fix || null } : null, gap: !!d._tanGap, byName: d._byName || null };      // 第4.316版（2回目）：読み直しの 記録
+      }
+      return { sets: out, raw: raw };
+    });
     // 第4.172版（まさちゃん 11/14 22:05「やっぱりテンゲルBGMも消して！無しでいいや！」）：テンゲルBGM は なくした → しかけ（window.TengelBgm）と 設定の 札が 入って いない ことを 見る。
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     // 第4.299版：カットインの 炎（WebGL：画面の ふち・第4.300版から 帯も）が 本物の WebKit で 描ける（CI は 絵なし ＝ カットインは 出ない → しかけ だけ・雷は 第4.301版で なし）

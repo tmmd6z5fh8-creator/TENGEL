@@ -27,7 +27,7 @@ check('function wakuOf(v, n) {' in ocr and 'function lineAdd(base, extra) {' in 
       'ocr_local.js：枠番（wakuOf）・読み直しの 字を 足す（lineAdd）・行の 1着〜3着を 選ぶ（triPick）・triCells の 順位・画面の 頭数（_nHead）・見出しの ある 画像（head）')
 check('function holeFix(all, d, log) {' in shim and 'function bandFix(all, d, log) {' in shim and 'function bandWant(d, log) {' in shim and "if (d._tanGap && d.horses && d.horses.length >= 4 && !(log && log.gaps > 0)) w.push('tan');" in shim
       and "p = p.then(function (d0) { return holeFix(all, d0, log); });" in shim and "p = p.then(function (d0) { return bandFix(all, d0, log); });" in shim
-      and shim.index('return holeFix(all, d0, log)') < shim.index('if (d0.s1) return d0;') < shim.index('return bandFix(all, d0, log)')
+      and shim.index('return holeFix(all, d0, log)') < shim.index('return tanFix(all, d0, log)') < shim.index('if (!d0.s1) want.push(1);') < shim.index('return bandFix(all, d0, log)')      # 第4.316版（2回目）：単勝の 表 → 3連単（1位・5位・10位）
       and "var HOLE_TRIES = [{ scale: 2 }, { scale: 3, fast: true, langs: ['en-US'] }];" in shim and 'var BANDS = [[0, 0.4], [0.3, 0.7], [0.6, 1]];' in shim
       and "window.TengelNative.readText(b64, { clean: true })" in shim and 'if (opt && opt.keepClean) log.keepClean = true;' in shim
       and "var wakuT = nCol >= 3 && nCol >= 0.6 * two.length && two.length - nCol <= 0.25 * two.length;" in shim and 'if (agree < 4 || dis > Math.max(1, 0.15 * agree)) ok = false;' in shim,
@@ -212,8 +212,9 @@ try:
               f'単勝の 表の 中で 1行 まるごと 読めない（11頭・行の すき間）→ 単勝の 表の画像を 上・中・下で 読み直す → {o13["hs"]}頭（5番 {o13["t5"]}・{b13}）')
         pg.evaluate(CROP, ['none', LV, TRUE, None])
         o14 = pg.evaluate(SJ, [['n_spat_tan'], [LTAN4], []]); b14 = o14['band'] or {}
-        check(b14.get('want') == ['tan'] and b14.get('got') == [] and o14['hs'] == 11 and o14['n'] == 11,
-              f'読み直しでも 読めない → 11頭の まま（入力で「読めなかった：単勝の5番」：{b14}）')
+        #   第4.316版（2回目）：表の 行が 抜けて いる ときは 馬の 数（11）を 頭数に しない（本当は 12頭：入力で「読めなかった：頭数」）
+        check(b14.get('want') == ['tan'] and b14.get('got') == [] and o14['hs'] == 11 and o14['n'] is None,
+              f'読み直しでも 読めない → 11頭の まま・頭数は 入れない（{o14["n"]}：入力で「読めなかった：頭数・単勝の5番」：{b14}）')
         # 欠けて いない → 読み直さない（時間を 使わない）
         pg.evaluate(CROP, ['none', LV, TRUE, None])
         o12 = pg.evaluate(SJ, [['n_spat_top', 'n_spat_tan', 'n_spat_tri'], [LTOP, LTAN, LV], []]); h12 = o12['hole'] or {}

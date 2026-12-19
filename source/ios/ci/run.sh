@@ -242,6 +242,24 @@ print("opts %s first %s select %sx%s time %sx%s set %s saved %s back %s in-card 
 '
 # 第4.315版：的中の「シェア」（閉じるの 右・同じ 行・舞台の 中）→ アプリが 画像に した（dry：大きさ・明るさ）・押した 後は もとに もどる・ハズレには ない・評価の 窓を 出せる（dry）
 #   画像の はば：iPhone 17 で 1126px・iPad（iPhone 用の 画面で 動く：ボードの 所が 299pt）で 598px（run 309）→ 500px 以上で よい
+# 第4.316版：いろいろな アプリ・サイトの 形の 架空の 画面（ocrapps）を 本物の Vision で 読んだ 結果が、見本と 同じか（4つの 形）
+APPSPY='
+import json, sys
+o = (json.load(open(sys.argv[1])).get("ocrapps") or {}).get("sets") or {}
+W = {"op": dict(venue="高知", r=10, dist=1600, baba="重", n=8, start="19:45", tan="1:4 2:3.2 3:42.7 4:23.6 5:31 6:2.9 7:7.5 8:8.4", s1="2-1-7/24", s5="2-7-1/30.4", s10="2-7-8/44.8"),
+     "rk": dict(venue="高知", r=10, dist=1600, baba="重", n=8, start="19:45", tan="1:4.1 2:3.2 3:38.8 4:20.5 5:29.5 6:2.9 7:7.6 8:8.2", s1="2-1-7/23", s5="1-2-7/30", s10="2-6-7/42.7"),
+     "nk": dict(venue="高知", r=10, dist=1600, baba="重", n=8, start="19:45", tan="1:4.6 2:2.5 3:41 4:23.7 5:33.1 6:3 7:9 8:9.3", s1="2-1-7/23", s5="1-2-7/30.1", s10=None),
+     "ng": dict(venue="高知", r=11, dist=1600, baba="重", n=8, start="20:20", tan="1:25.8 2:27.6 3:1.1 4:6.4 5:85.8 6:9.5 7:25.5 8:40.5", s1="3-4-6/6.1", s5="3-6-1/18.1", s10="3-6-7/29")}
+bad, parts = 0, []
+for k, w in W.items():
+    d = o.get(k) or {}
+    diff = [f for f in w if d.get(f) != w[f]] + (["closed"] if d.get("closed") else [])
+    bad += 1 if diff else 0
+    fx = (d.get("fix") or {}).get("fix") or {}
+    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:80]) for x in ("tan", "tri", "band") if fx.get(x))
+    parts.append("%s %s" % (k, "OK" if not diff else "CHECK(" + ",".join("%s=%s" % (f, d.get(f)) for f in diff) + ")") + (" [" + note + "]" if note else ""))
+print(" / ".join(parts) + (" -> OK" if o and not bad else " -> CHECK"))
+'
 SHAREPY='
 import json, sys
 o = json.load(open(sys.argv[1])).get("share") or {}; s = o.get("shot") or {}; v = o.get("review") or {}; a = o.get("after") or {}
@@ -605,6 +623,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   pt note: $(python3 -c "$PTNPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   help: $(python3 -c "$HELPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   share: $(python3 -c "$SHAREPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   ocr apps: $(python3 -c "$APPSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.316版
   phase "$IPHONE" iphone 2 700 report-2
   # 第4.191版：時計の 番人：アプリの 時計（Clock.swift）が 届く・電源を 入れてからの 時間が 進む・アプリを 開き直しても 起動の 番号（boot）と 端末の 番号（dev）は 同じ・
   #   アプリの 番号（proc）は かわる・Webの 画面（TengelClock）は 1回目 first／ok・2回目 ok（同じ 起動）。boot が 空（iOS が 見せない）でも ほかが 合えば OK（その ときは 番号なしで 見はる）

@@ -14,7 +14,7 @@
     //   （下の 丸数字の 置きかえは NFKC の あとでは もう 丸数字が ない ため 働いて いなかった）
     s = String(s == null ? '' : s).replace(/([①-⑳⓪⓵-⓾❶-➓])(?=\s*[0-9０-９])/g, '$1 ').normalize('NFKC');
     s = s.replace(/[①-⑱]/g, function (c) { return ' ' + (CIRCLED.indexOf(c) + 1) + ' '; });
-    s = s.replace(/[‐‑‒–—―−－→⇒➡▶►＞>⟶⟹⇨➔➙➛➜➝➞➟➠➢➣➤⭢⇾⇢↠↣↦⟼▸▹▻⊳─━⎯⁃﹣]/g, '-').replace(/(\d)\s*[ー一]\s*(?=\d)/g, '$1-').replace(/(\d)\s*-(?:\s*-)+\s*(?=\d)/g, '$1-').replace(/[〜～~]/g, '~').replace(/[：]/g, ':').replace(/倍/g, ' ');
+    s = s.replace(/[‐‑‒–—―−－→⇒➡▶►＞>⟶⟹⇨➔➙➛➜➝➞➟➠➢➣➤⭢⇾⇢↠↣↦⟼▸▹▻⊳─━⎯⁃﹣›〉》❯»⟩▷⯈]/g, '-').replace(/(\d)\s*[ー一]\s*(?=\d)/g, '$1-').replace(/(\d)\s*-(?:\s*-)+\s*(?=\d)/g, '$1-').replace(/[〜～~]/g, '~').replace(/[：]/g, ':').replace(/倍/g, ' ');
     return s.replace(/\s+/g, ' ').trim();
   }
   var RE = {
@@ -82,6 +82,10 @@
   var B_BABA = new RegExp('馬\\s*場(?:\\s*状\\s*態)?' + BSEP + BV), B_PAREN = new RegExp('[（(]\\s*' + BV + '\\s*[)）]');
   var B_SURF = new RegExp('(ダ\\s*[ーｰ一\\-~]?\\s*[トド卜]|ダ|芝|障\\s*害|障)' + BSEP + BV + BEND, 'g');
   var B_WX = new RegExp('天\\s*[候侯]' + BSEP + '(?:晴|曇|雨|小\\s*雨|雪|小\\s*雪)\\s*' + BV + BEND);
+  //   第4.316版（まさちゃん 12/19 20:14 の 画面：「曇 重 ダ 1600m 右回り 9頭」「19:45 ダ1600m 右 9頭 曇 ☁重」）：「天候」の 字が ない・天気の 絵（☁）が 間に ある
+  //   第4.316版（2回目・GitHub の Mac の 本物の Vision）：天気の 絵（☁）を かなの「の」と 読んだ・すき間が なく なった（「右9頭曇の重」）
+  //   → 間の 1字の かな・英字も（「ダ」は のぞく：「曇 ダ：重」は 上の B_SURF）・天気の 前が「頭」「右」「左」「内」「外」でも
+  var B_WX2 = new RegExp('(?:^|[^一-龥]|[頭右左内外])(?:晴|曇|雨|小\\s*雨|雪|小\\s*雪)[ \\t]*(?:(?:[^\\s\\d一-龥ぁ-んァ-ヶA-Za-z]{1,2}|[ぁ-んァ-タチ-ヶA-Za-z])[ \\t]*)?' + BV + BEND);
   function babaFix(s) { return String(s).replace(/\s+/g, '').replace(/艮/g, '良').replace(/[梢捎]/g, '稍'); }
   function babaOf(text, surface) {
     var t = String(text == null ? '' : text).split('\n').map(norm).join('\n'), m;
@@ -91,6 +95,7 @@
     if (hits.length) { var h = surface ? hits.filter(function (x) { return x.s === surface; })[0] : null; return (h || hits[0]).b; }
     if ((m = B_PAREN.exec(t))) return babaFix(m[1]);
     if ((m = B_WX.exec(t))) return babaFix(m[1]);
+    if ((m = B_WX2.exec(t))) return babaFix(m[1]);
     return null;
   }
   function header(rs, all) {
@@ -118,20 +123,7 @@
     //   → ③ 印が かな 1〜2字（く・レ・ン・ソ・ノ・へ・ヘ・シ）に 読めても よい ④ 合う 所を ぜんぶ 見る（はじめに 合った 所が 開催場の 言葉で なくても つぎを 見る）
     //     ⑤ それでも ない ときは 切りかえの 並び（ちがう R が 2つ 以上の 行）の 左はしの 漢字 2〜4字（札は 並びの 左）
     if ((m = /(?:^|[^\d])\d{1,2}\s*回\s*([一-龥]{2,3}?)(?:競馬場|競馬)?\s*(?:第\s*)?\d{1,2}\s*日/.exec(text)) && STOP.indexOf(m[1]) < 0) H.venue = m[1];
-    else {
-      //   かなの 印は 同じ 行 だけ（上の 行の「入金」などを 開催場に しない）・かなの 印 だけの 言葉（「くく」）は 開催場に しない
-      var vre = /([一-龥ぁ-んァ-ヶ]{2,5}?)(?:競馬場|競馬)?(?:[ \t]*[くレンソノへヘシ]{1,2}\s*|\s*(?:[^\s\d一-龥ぁ-んァ-ヶ]{1,2}\s*)?)(?:第)?\s*\d{1,2}\s*(?:R(?![A-Za-z])|競走|レース)/g, vt = rFix(text);
-      while (H.venue == null && (m = vre.exec(vt))) {
-        var v = m[1].replace(/^(第|ダート|ダ|芝)/, '');
-        if (v.length >= 2 && STOP.indexOf(v) < 0 && !/^[くレンソノへヘシ]+$/.test(v) && !/(オッズ|人気|単勝|複勝|馬場|入金|曜$|回$|日$|選択|一覧|開催|へ$)/.test(v)) H.venue = v;
-      }
-      for (var ti = 0; H.venue == null && ti < rs.length; ti++) {
-        var rt = rFix(rs[ti].text);
-        if (!tabRow(rt, R_PAT)) continue;
-        var tv = /^\s*([一-龥]{2,4})(?:[くレンソノへヘシ]{1,2})?(?=\s|[^一-龥ぁ-んァ-ヶ\d]|\d{1,2}\s*R|$)/.exec(rt);
-        if (tv && STOP.indexOf(tv[1]) < 0) H.venue = tv[1];
-      }
-    }
+    else H.venue = venueOf(rs, all);      // 第4.316版：同じ 行の「○○ 第N競走」→ 見出し「○○ NR」→ 切りかえの 並び → R の 見出しの すぐ 上 → 前の 形
     // 日付
     if ((m = /(20\d{2})\s*[年/.\-]\s*(\d{1,2})\s*[月/.\-]\s*(\d{1,2})/.exec(text))) { H.date = m[1] + '-' + pad(m[2]) + '-' + pad(m[3]); H.dateY = true; }
     else if ((m = /(\d{1,2})\s*月\s*(\d{1,2})\s*日/.exec(text)) || (m = /(?:^|[^\d/.])(\d{1,2})\/(\d{1,2})\s*[(（]?\s*[月火水木金土日]/.exec(text))) {
@@ -149,9 +141,9 @@
     //   前に 数字・「,」・「.」が つづく 時は 読まない（「12900m」の「2900m」・「1,400m」の「400m」を 距離に しない）。
     //   「ダート」の のばす 音や「ト」が「一」「-」「卜」に 読めても コースは ダ（馬場と 同じ 読み方）・「m」が「rn」に 読めても 距離
     var SURF = '(ダ\\s*[ーｰ一\\-~]?\\s*[トド卜]|ダ|芝|障\\s*害|障)';
-    var dre = new RegExp('(^|[^\\d,.])' + SURF + '?\\s*(\\d{1,2},\\d{3}|\\d{3,4})\\s*(?:m|M|ｍ|rn|メートル)(?![a-zA-Z])', 'gm');
+    var dre = new RegExp('(^|[^\\d,.])' + SURF + '?\\s*(\\d{1,2}[,.]\\d{3}|\\d{3,4})\\s*(?:m|M|ｍ|rn|メートル)(?![a-zA-Z])', 'gm');      // 第4.316版：「1.600m」も
     while ((m = dre.exec(text))) {
-      var dist = +m[3].replace(',', '');
+      var dist = +m[3].replace(/[,.]/, '');
       if (dist >= 800 && dist <= 4000) { H.dist = dist; if (m[2]) H.surface = /芝/.test(m[2]) ? '芝' : /ダ/.test(m[2]) ? 'ダ' : null; break; }
     }
     if (H.dist == null && (m = new RegExp('(^|[^\\d,.])(ダ\\s*[ーｰ一\\-~]?\\s*[トド卜]|ダ|芝)\\s*(\\d{3,4})(?![\\d,.])', 'm').exec(text))) { var d2 = +m[3]; if (d2 >= 800 && d2 <= 4000) { H.dist = d2; H.surface = /芝/.test(m[2]) ? '芝' : 'ダ'; } }
@@ -160,7 +152,7 @@
     //   第4.251版（まさちゃん 11/29 22:58：出馬表の「天候:晴 ダート:良」で 馬場が 読めなかった）：読みまちがいの 形も 読む（babaOf）
     H.baba = babaOf(text, H.surface);
     if (!H.baba) {
-      rs.forEach(function (r) { if (H.baba) return; r.toks.forEach(function (t) { if (!H.baba && BABA.indexOf(t.t) >= 0) H.baba = t.t; }); });
+      rs.forEach(function (r) { if (H.baba) return; r.toks.forEach(function (t) { var tt = t.t.replace(/^[^一-龥ぁ-んァ-ヶ\w]+/, ''); if (!H.baba && BABA.indexOf(tt) >= 0) H.baba = tt; }); });      // 第4.316版：記号つき（「☁重」）も
     }
     // 頭数（「12頭」「12頭立て」「全12頭」。第4.233版：「出走頭数：12」「頭数 12」「登録頭数 12」も・まさちゃん 11/27 21:48「出馬数、レース名が抜けやすいから抜けないように改善して！」）
     if ((m = /(\d{1,2})\s*頭(?!\s*数)/.exec(text)) || (m = /頭\s*数\s*[:：]?\s*(\d{1,2})(?![\d.:])/.exec(text))) { var n = +m[1]; if (n >= 2 && n <= 18) H.n = n; }
@@ -180,6 +172,13 @@
         if (hh >= 9 && hh <= 21 && mm <= 59) times.push(pad(hh) + ':' + m[2]);
       }
       if (times.length === 1) H.start = times[0];
+    }
+    if (!H.start) {      // 第4.316版：「19:45 ダ1600m 右 9頭」（発走の 字が ない・ほかに オッズの 時刻「⟳19:34」が ある）
+      tt.split('\n').some(function (ln) {
+        var sm = /(?:^|[^\d:])(\d{1,2}):(\d{2})(?![\d:])/.exec(ln);
+        if (!sm || !/\d\s*(?:m|ｍ|メートル)(?![a-zA-Z])|\d{1,2}\s*頭/.test(ln) || /現在|時点|更新|締/.test(ln) || +sm[1] < 9 || +sm[1] > 21 || +sm[2] > 59) return false;
+        H.start = pad(sm[1]) + ':' + sm[2]; return true;
+      });
     }
     // レース名（「第9競走 ○○特別」のように、R のあとに続く言葉。ない・読めないときは null。推測はしない）
     H.rname = null;
@@ -236,6 +235,48 @@
     var seen = {}, k = 0, m;
     pats.forEach(function (p) { var re = new RegExp(p.source, 'g'); while ((m = re.exec(s))) { var v = +m[1]; if (v >= 1 && v <= 12 && !seen[v]) { seen[v] = 1; k++; } } });
     return k >= 2;
+  }
+  // ---- 開催場（第4.316版：venueOf）----
+  //   名前の 一覧は 持たない（画面に 書いて ある もの だけ）。①〜⑥の 順に さがし、はじめに 見つかった 言葉（リンクや ボタンの 言葉は のぞく：vOK）。
+  //   前の 版までの 決まり（第4.233版：切りかえの 並び〈「9R 10R 11R 12R」〉の R は 使わない・札の 下向きの 印〈⌄ v ∨ 〜〉が 間に あっても 読む／
+  //   第4.239版：「選択」「一覧」「開催」「〜へ」は 開催場に しない／第4.275版：印が かなの「く」「レ」「ン」などに 読めても よい・切りかえの 並びの 左はしの 漢字）は そのまま。
+  //   第4.316版（まさちゃん 12/19 20:14・20:15 の 画面）：
+  //   ・パソコン向けの 公式サイト：「高　知　第11競走」（2字の 開催場の 字の 間に すき間）が 読めず、上の 開催場の ボタン「◉帯広ば ◉高知 ◉佐賀」の さいごの「佐賀」と
+  //     つぎの 行の「1R 2R …」が つながって「佐賀」に なって いた → すき間の ある 2字を つなぐ・同じ 行の「○○ 第N競走」を いちばん 先に・行を またいで
+  //     切りかえの 並びに つながる ものは 使わない
+  //   ・ネットの 出馬表：「12/19(土) ▼ 高知 ▼ 📅 ◀ 9R 11R ▶」（札と R の 間に 印が いくつも）→ 切りかえの 並びの 行は 印 4つ まで
+  //   ・「高知 ∨　レース映像選択 ∨」の 下に「10R」（開催場が R の 見出しの 1つ 上の 行）
+  var V_NG = /(オッズ|人気|単勝|複勝|馬場|入金|曜$|回$|日$|選択|一覧|開催|へ$|レース|情報|映像|ライブ)/;
+  function vOK(v) { v = String(v || '').replace(/^(第|ダート|ダ|芝)/, ''); return v.length >= 2 && STOP.indexOf(v) < 0 && !/^[くレンソノへヘシマム]+$/.test(v) && !V_NG.test(v) ? v : null; }
+  function venueOf(rs, all) {
+    var L = all.map(function (s) { return rFix(s).replace(/(^|[^一-龥])([一-龥])[ 　]+([一-龥])(?=[ 　]*(?:第\s*\d{1,2}\s*(?:競走|レース|R)|\d{1,2}\s*R(?![A-Za-z])))/g, '$1$2$3'); });
+    var tab = L.map(function (s) { return tabRow(s, R_PAT); }), m, i, v;
+    // ① 同じ 行の「○○ 第N競走」「○○ 第Nレース」
+    for (i = 0; i < L.length; i++) { var re1 = /([一-龥ぁ-んァ-ヶ]{2,5}?)(?:競馬場|競馬)?[ \t]*第[ \t]*\d{1,2}[ \t]*(?:競走|レース|R)/g; while ((m = re1.exec(L[i]))) { if ((v = vOK(m[1]))) return v; } }
+    // ② 同じ 行の「○○ [印] NR」（切りかえの 並びで ない 行：見出し「高知 10R」）
+    var re2s = '([一-龥ぁ-んァ-ヶ]{2,5}?)(?:競馬場|競馬)?(?:[ \\t]*[くレンソノへヘシマム]{1,2}[ \\t]*|[ \\t]*(?:[^\\s\\d一-龥ぁ-んァ-ヶA-Za-z]{1,2}[ \\t]*)?)(?:第)?[ \\t]*\\d{1,2}[ \\t]*(?:R(?![A-Za-z])|競走|レース)';
+    for (i = 0; i < L.length; i++) { if (tab[i]) continue; var re2 = new RegExp(re2s, 'g'); while ((m = re2.exec(L[i]))) { if ((v = vOK(m[1]))) return v; } }
+    // ③ 切りかえの 並びの 行の「○○ ⌄ 9R 10R …」（札と R の 間に 印・アイコンが 4つ まで）
+    var re3s = '([一-龥ぁ-んァ-ヶ]{2,5}?)(?:競馬場|競馬)?(?:[ \\t]*[くレンソノへヘシマム]{1,2})?(?:[ \\t]*[^\\s\\d一-龥ぁ-んァ-ヶA-Za-z]{1,2}){0,4}[ \\t]*\\d{1,2}[ \\t]*R(?![A-Za-z])';
+    for (i = 0; i < L.length; i++) { if (!tab[i]) continue; var re3 = new RegExp(re3s, 'g'); while ((m = re3.exec(L[i]))) { if ((v = vOK(m[1]))) return v; } }
+    // ④ R の 見出し（切りかえの 並びで ない）の すぐ 上の 行の はじめの 漢字 2〜4字
+    for (i = 1; i < L.length; i++) {
+      if (tab[i] || !R_PAT.some(function (p) { return new RegExp(p.source).test(L[i]); })) continue;
+      var up = /^\s*(?:[^\s\d一-龥ぁ-んァ-ヶA-Za-z]{1,2}\s*)?([一-龥]{2,4})(?:競馬場|競馬)?(?=$|\s|[^一-龥ぁ-んァ-ヶ\d])/.exec(L[i - 1]);
+      if (up && (v = vOK(up[1]))) return v;
+    }
+    // ⑤ 前の 形（R の 前の 短い 言葉・行を またいで も よい）。行を またいで 切りかえの 並びに つながる もの（開催場の ボタンの 行の つぎの「1R 2R …」）は のぞく
+    var pos = [], off = 0; L.forEach(function (s) { pos.push(off); off += s.length + 1; });
+    var text = L.join('\n'), lineOf = function (q) { var k = 0; while (k + 1 < pos.length && pos[k + 1] <= q) k++; return k; };
+    var vre = /([一-龥ぁ-んァ-ヶ]{2,5}?)(?:競馬場|競馬)?(?:[ \t]*[くレンソノへヘシマム]{1,2}\s*|\s*(?:[^\s\d一-龥ぁ-んァ-ヶ]{1,2}\s*)?)(?:第)?\s*\d{1,2}\s*(?:R(?![A-Za-z])|競走|レース)/g;
+    while ((m = vre.exec(text))) {
+      var a = lineOf(m.index), b = lineOf(m.index + m[0].length - 1);
+      if (a !== b && tab[b]) continue;
+      if ((v = vOK(m[1]))) return v;
+    }
+    // ⑥ 切りかえの 並びの 左はしの 漢字 2〜4字（札は 並びの 左）
+    for (i = 0; i < L.length; i++) { if (!tab[i]) continue; var tv = /^\s*([一-龥]{2,4})(?:[くレンソノへヘシマム]{1,2})?(?=\s|[^一-龥ぁ-んァ-ヶ\d]|\d{1,2}\s*R|$)/.exec(L[i]); if (tv && STOP.indexOf(tv[1]) < 0) return tv[1]; }
+    return null;
   }
   // ---- R の 読みまちがいの 直し（第4.269版：まさちゃん 12/06 14:52「このレース10Rじゃなくて、1Rになってしまう原因明確にして改善して！」）----
   //   中央の 出馬表の 見出し「（ロゴ）① 10R ○○ステークス」・オッズの 見出し「5回○○2日 10R 14:38現在オッズ」で R が 読めなかった：
@@ -331,7 +372,7 @@
     var text = all.join('\n'), items = [], off = 0;
     rs.forEach(function (r, k) {
       var o = off;
-      r.items.forEach(function (it) { items.push({ it: it, s: o, e: o + it.text.length }); o += it.text.length + 1; });
+      r.items.forEach(function (it) { items.push({ it: it, s: o, e: o + it.text.length, k: k }); o += it.text.length + 1; });
       off += all[k].length + 1;
     });
     var soon = SOON.test(text);
@@ -347,6 +388,9 @@
       if (BARE.test(m[0]) && !bareOK(m.index)) continue;
       if (/前\s*日/.test(text.slice(Math.max(0, m.index - 8), m.index))) continue;      // 第4.241版：「前日最終オッズ」「前日発売は締め切りました」は 前の 日の 発売（レースは まだ）
       if (notice(m.index, m.index + m[0].length)) continue;      // 第4.247版：説明の 文（注意書き）の 中の 言葉
+      // 第4.316版（まさちゃん 12/19 20:15 の 公式サイトの 画面：上の メニュー「本日のレース情報 月別開催日程 当日メニュー 当日払戻金」で 締切済みに なって いた）：
+      //   メニュー・リンクの「当日払戻金」「本日の払戻金」「払戻金一覧」は 結果の 表示では ない（ほかに「出馬表」「オッズ」「〜情報」「〜日程」などが 3つ 以上 並ぶ 行も）
+      if (/払\s*戻\s*金/.test(m[0]) && (/(?:当\s*日|本\s*日|前\s*日|昨\s*日|過\s*去|全)\s*(?:の\s*)?$/.test(text.slice(Math.max(0, m.index - 6), m.index)) || /^\s*(?:一\s*覧|検\s*索|照\s*会|情\s*報|ページ|へ)/.test(text.slice(m.index + m[0].length, m.index + m[0].length + 6)) || menuRow(m.index))) continue;
       return { word: m[0].replace(/\s+/g, ''), soon: false };
     }
     return { word: null, soon: false };
@@ -360,6 +404,14 @@
       while (a > ls && s - a < 60 && !/[。！？!?]/.test(text[a - 1])) a--;
       while (b < text.length && b - e < 60 && !/[。！？!?]/.test(text[b])) { if (text[b] === '\n' && ++nl > 2) break; b++; }
       return /^\s*※/.test(text.slice(a, s)) || NOTICE.test(text.slice(a, b));
+    }
+
+    // メニューの 行（第4.316版）：その 言葉の 行に 字の かたまりが 4つ 以上・そのうち ボタンの 言葉（出馬表・オッズ・〜情報・〜日程・メニュー・一覧・結果・レース）が 2つ 以上
+    function menuRow(p) {
+      var own = null; items.forEach(function (x) { if (!own && x.s <= p && p < x.e) own = x; });
+      if (!own) return false;
+      var row = items.filter(function (x) { return x.k === own.k; });
+      return row.length >= 4 && row.filter(function (x) { return /(出\s*[馬走]\s*表|オッズ|情\s*報|日\s*程|メニュー|一\s*覧|結\s*果|レース|開\s*催|払\s*戻)/.test(x.it.text); }).length >= 3;
     }
 
     function bareOK(p) {
@@ -392,9 +444,170 @@
     return { L: L, cx: med(std.map(function (x) { return (x.x + x.xe) / 2; })), cw: cw, tol: Math.max(0.6 * cw, 0.015) };
   }
 
+  // ---- 第4.316版：組の 表（3連単・馬単 など）の 見出しの 下の 行（comboZones）----
+  //   見出しの 行（数の ない 行）に「組番」「組み合わせ」「組合せ」→ その 下は 組の 表。「馬名」「馬番」「単勝」の 見出しの 行で もどる
+  //   （ネットの 3連単の 画面〈「人気 選択 組み合わせ オッズ」〉の 行「1 ☑ 23.0」を 単勝の 行に して、単勝の 表を まちがえて いた）
+  var COMBO_H = /組\s*(?:番|み?\s*合\s*わ?\s*せ)/, HORSE_H = /馬\s*名|馬\s*番|単\s*勝/;
+  function comboZones(rs) {
+    var z = false;
+    return rs.map(function (r) {
+      var nonum = !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'range' || t.k === 'combo'; });
+      if (nonum && COMBO_H.test(r.text)) { z = true; return false; }
+      if (nonum && HORSE_H.test(r.text)) z = false;
+      return z;
+    });
+  }
+  // ---- 第4.316版：単勝の 表を「単勝の 列の 数」から 読む（bandHorses）----
+  //   まさちゃん 12/19 20:14「一枚目〜三枚目、テンゲルで読み取れない … どんなパターンでも解決できるようにして！」：
+  //   ・馬の 行が 3段（上＝名前・まん中＝馬番と 単勝・下＝騎手と 斤量／複勝は 上下 2段「1.5」「-2.0」）の アプリ
+  //   ・出馬表の 行が 2段（上＝名前・オッズ・馬体重／下＝性齢・騎手・斤量・人気・増減）で、枠の 色の 馬番が 行の まん中
+  //   → 1行の 字の 並び（horses）では 馬番と 単勝が べつの 行に なって 読めなかった。
+  //   単勝の 見出し（「単勝」「単勝オッズ」・なければ「オッズ」）の 下の 小数の 列（いちばん 近い 列・斤量の 列〈49〜65 の .0／.5〉と（ ）の 中は のぞく）の 数ごとに
+  //   1頭の 行（上下は となりの 行との まん中まで）を 作り、その 中の 単勝の 列より 左の 整数（1〜18）の 列の うち、馬番の 見出しに 近い 列
+  //   （なければ 値が ばらばらの〈同じ 値が ない〉いちばん 右の 列：[人気] [枠] 馬番 の 順）を 馬番に する。性齢（牡5）・人気（3人気）・R（10R）の 数は 使わない。
+  //   取消・除外・中止の 字の 行も 1頭（馬番 だけ：出走頭数の 計算）。同じ 馬番が 2つ → 使わない（べつの 表を 読んで いる）
+  function hdrTok(rs, re) {
+    var out = [];
+    rs.forEach(function (r) {
+      if (r.toks.some(function (t) { return t.k === 'dec' || t.k === 'range' || t.k === 'combo'; })) return;
+      r.toks.forEach(function (t) { if (re.test(t.t)) out.push({ c: (t.x + t.xe) / 2, yc: t.yc, h: t.h, x: t.x, xe: t.xe }); });
+    });
+    return out;
+  }
+  function allToks(rs, area) {
+    var T = [];
+    rs.forEach(function (r, ri) {
+      var tk = r.toks;
+      tk.forEach(function (t, j) {
+        if (area && t.yc >= area[0] && t.yc <= area[1]) return;
+        T.push({ t: t.t, k: t.k, x: t.x, xe: t.xe, c: (t.x + t.xe) / 2, yc: t.yc, h: t.h, ri: ri, prev: tk[j - 1] || null, next: tk[j + 1] || null });
+      });
+    });
+    return T;
+  }
+  function xClus(list, tol) {
+    var s = list.slice().sort(function (a, b) { return a.c - b.c; }), out = [];
+    s.forEach(function (q) { var g = out[out.length - 1]; if (g && q.c - g.e <= tol) { g.m.push(q); g.e = q.c; } else out.push({ m: [q], e: q.c }); });
+    out.forEach(function (g) {
+      g.c = med(g.m.map(function (q) { return q.c; }));
+      g.x0 = Math.min.apply(null, g.m.map(function (q) { return q.x; })); g.x1 = Math.max.apply(null, g.m.map(function (q) { return q.xe; }));
+    });
+    return out;
+  }
+  function inParen(q) { return !!(q.prev && /[(（]$/.test(q.prev.t) && q.x - q.prev.xe < 0.02) || !!(q.next && /^[)）]/.test(q.next.t)); }
+  // 行の しるし（yc の 順）ごとの 上と 下（となりの 行との まん中・行の 間かくの 0.6倍 まで）。返す 値は 行の 間かく
+  function bands(an) {
+    var ds = []; for (var i = 1; i < an.length; i++) ds.push(an[i].yc - an[i - 1].yc);
+    var p = ds.length ? med(ds) : 0.03;
+    an.forEach(function (a, k) {
+      var up = k ? (a.yc - an[k - 1].yc) / 2 : 0.6 * p, dn = k < an.length - 1 ? (an[k + 1].yc - a.yc) / 2 : 0.6 * p;
+      a.y0 = a.yc - Math.min(up, 0.6 * p); a.y1 = a.yc + Math.min(dn, 0.6 * p);
+    });
+    return p;
+  }
+  // 第4.316版（2回目）：単勝の 列（見出しの 下の 小数の 列）と その 行の しるし（an）を 出す 所を 分けた（単勝の 表の 読み直し tanSpots でも 使う）
+  //   lost＝単勝の 列の 所に 小数が なく 整数 だけ ある 行の 数（GitHub の Mac の 本物の Vision：小さい 字の「1.1」の 点が 読めず「11」）＝表の 行が 抜けて いる
+  function tanCol(rs, area) {
+    var T = allToks(rs, area), zone = comboZones(rs);
+    T = T.filter(function (q) { return !zone[q.ri]; });
+    var hT = hdrTok(rs, /^単\s*勝/), hO = hdrTok(rs, /^オッズ$/), hN = hdrTok(rs, /^馬\s*番$/), hM = hdrTok(rs, /^馬$/), hB = hdrTok(rs, /^番$/);
+    hM.forEach(function (a) { hB.forEach(function (b) { if (Math.abs(a.c - b.c) < 0.03 && b.yc > a.yc && b.yc - a.yc < 3 * Math.max(a.h, b.h)) hN.push({ c: (a.c + b.c) / 2, yc: b.yc, h: b.h }); }); });
+    var head = hT.length ? hT : hO;
+    var D = T.filter(function (q) { var v = num(q.t); return q.k === 'dec' && v >= 1 && v <= 9999 && !inParen(q); });
+    if (D.length < 2) return null;
+    var cl = xClus(D, 0.035).filter(function (g) {
+      if (g.m.length < 2) return false;
+      var w = g.m.filter(function (q) { var v = num(q.t); return v >= 48 && v <= 65 && (v * 2) % 1 === 0; }).length;
+      return w < 0.8 * g.m.length;      // 斤量の 列
+    });
+    if (!cl.length) return null;
+    // 単勝の 列：見出し（すぐ 上に ある もの：上の 券種の ボタン「単勝/複勝」は 列の 上に ない）に いちばん 近い 列。見出しが ない ときは 数の いちばん 多い 列
+    var col = null, y0 = -1;
+    if (head.length) {
+      cl.forEach(function (g) {
+        head.forEach(function (hh) {
+          var below = g.m.filter(function (q) { return q.yc > hh.yc; }); if (below.length < 2) return;
+          var top = Math.min.apply(null, below.map(function (q) { return q.yc; }));
+          var dx = Math.min(Math.abs(g.c - hh.c), Math.abs(g.x0 - hh.c), Math.abs(g.x1 - hh.c)); if (dx > 0.12) return;
+          var sc = dx + 0.5 * (top - hh.yc);
+          if (!col || sc < col.sc) col = { g: g, sc: sc, y: hh.yc };
+        });
+      });
+      if (col) { y0 = col.y; col = col.g; col.hdr = true; }
+    }
+    if (!col) col = cl.slice().sort(function (a, b) { return b.m.length - a.m.length || a.c - b.c; })[0];
+    var an = col.m.filter(function (q) { return q.yc > y0; }).sort(function (a, b) { return a.yc - b.yc; }).filter(function (q, k, a) { return !k || q.yc - a[k - 1].yc > 0.5 * q.h; })
+      .map(function (q) { return { yc: q.yc, h: q.h, tan: num(q.t), q: q }; });
+    if (an.length < 2) return null;
+    var p0 = med(an.slice(1).map(function (a, k) { return a.yc - an[k].yc; }));
+    T.forEach(function (q) {
+      if (!/取消|除外|中止/.test(q.t) || q.yc <= y0) return;
+      if (q.yc < an[0].yc - 1.6 * p0 || q.yc > an[an.length - 1].yc + 1.6 * p0) return;
+      if (an.some(function (a) { return Math.abs(a.yc - q.yc) < 0.5 * p0; })) return;
+      an.push({ yc: q.yc, h: q.h, x: true });
+    });
+    an.sort(function (a, b) { return a.yc - b.yc; });
+    bands(an);
+    var lost = 0;
+    T.forEach(function (q) {
+      if (q.k !== 'int' || q.t.length < 2 || q.t.length > 4 || q.yc <= y0) return;
+      if (q.c < col.x0 - 0.01 || q.c > col.x1 + 0.01) return;
+      if (q.yc < an[0].yc - 1.6 * p0 || q.yc > an[an.length - 1].yc + 1.6 * p0) return;
+      if (an.some(function (a) { return q.yc >= a.y0 && q.yc <= a.y1; })) return;      // その 馬の 行の 中（行が 2段・3段の 表の ほかの 段）
+      lost++;
+    });
+    return { T: T, col: col, an: an, y0: y0, p0: p0, hN: hN, lost: lost };
+  }
+  function bandHorses(rs, area) {
+    var C = tanCol(rs, area); if (!C) return null;
+    var T = C.T, col = C.col, an = C.an, hN = C.hN;
+    var left = col.x0 - 0.004, I = [];
+    an.forEach(function (a, ai) {
+      T.forEach(function (q) {
+        if (q.k !== 'int' || q.yc < a.y0 || q.yc > a.y1 || q.xe > left) return;
+        var v = +q.t; if (!(v >= 1 && v <= 18)) return;
+        if (q.prev && /[牡牝騸セン]$/.test(q.prev.t) && q.x - q.prev.xe < 0.02) return;      // 性齢（牡5）
+        if (q.next && /^(?:人気|番人気|歳|着|kg|R|位)/.test(q.next.t)) return;              // 3人気・10R
+        I.push({ c: q.c, x: q.x, xe: q.xe, v: v, yc: q.yc, ai: ai });
+      });
+    });
+    if (!I.length) return null;
+    var ic = xClus(I, 0.03).map(function (g) {
+      var by = {}; g.m.forEach(function (q) { (by[q.ai] = by[q.ai] || []).push(q); });
+      var vals = Object.keys(by).map(function (k) { return by[k][0].v; });
+      g.cov = Object.keys(by).length / an.length; g.dist = vals.length ? new Set(vals).size / vals.length : 0; g.by = by;
+      return g;
+    }).filter(function (g) { return g.cov >= 0.4 && g.dist >= 0.85; });
+    if (!ic.length) return null;
+    var nc = null;
+    if (hN.length) { var nx = hN[0].c; ic.forEach(function (g) { var d = Math.abs(g.c - nx); if (d <= 0.06 && (!nc || d < nc.d)) nc = { g: g, d: d }; }); nc = nc && nc.g; }
+    if (!nc) nc = ic.slice().sort(function (a, b) { return b.c - a.c; })[0];
+    var out = [], seen = {}, dup = false, sc = 0, miss = 0, names = {}, nn = 0;
+    an.forEach(function (a, ai) {
+      var c = nc.by[ai]; if (!c) { if (!a.x) miss++; return; }      // 第4.316版（2回目）：馬番が 読めなかった 行（表の 行が 抜けて いる）
+      var nq = c.slice().sort(function (p, r) { return Math.abs(p.yc - a.yc) - Math.abs(r.yc - a.yc); })[0], no = nq.v;
+      if (seen[no]) dup = true; seen[no] = 1;
+      //   第4.316版（2回目）：その 馬の 行の 中の 馬の 名前（馬番より 右・単勝の 列より 左の カタカナ・いちばん 上の 段）＝名前の 表（3連単の 四角の 下の 名前で 組を 決める）
+      var nm = null;
+      T.forEach(function (t) {
+        if (t.k !== 'text' || t.yc < a.y0 || t.yc > a.y1 || t.x < nq.xe || t.xe > col.x0 + 0.002) return;
+        var k = kataName(t.t); if (k && (!nm || t.yc < nm.yc - 0.3 * t.h || (Math.abs(t.yc - nm.yc) <= 0.3 * t.h && t.x < nm.x))) nm = { v: k, yc: t.yc, x: t.x };
+      });
+      if (nm && !names[no]) { names[no] = nm.v; nn++; }
+      if (a.x) { sc++; return; }
+      var fuku = '';
+      T.forEach(function (t) { if (!fuku && t.k === 'range' && t.yc >= a.y0 && t.yc <= a.y1 && t.x > a.q.xe) fuku = t.t.replace(/\s/g, '').replace('~', '-').replace(/,/g, ''); });
+      out.push({ no: no, tan: a.tan, fuku: fuku });
+    });
+    if (dup || out.length < 2) return null;
+    out.sort(function (a, b) { return a.no - b.no; });
+    out.scratched = sc; out.gap = miss + C.lost > 0; out.band = true; out.hdr = !!col.hdr; out.names = nn >= 2 ? names : null;
+    return out;
+  }
+
   // ---- 単勝・複勝の表 ----
   // 行の形：[人気] [枠] 馬番 馬名… 単勝 複勝（1.1-1.3 ／ 1.1 1.3 ／ 1.1）[人気]
-  function horses(rs) {
+  function horses(rs, area) {
     // 見出し（単勝・複勝の位置）
     var colTan = null, colFuku = null, sec = secs(rs), hasTan = sec.indexOf('単勝') >= 0 || sec.indexOf('複勝') >= 0;      // 第4.255版：券種の 見出し
     rs.forEach(function (r) {
@@ -403,10 +616,12 @@
         if (t.t === '複勝' && colFuku == null) colFuku = (t.x + t.xe) / 2;
       });
     });
-    var cand = [], fukuOnly = {};
+    var cand = [], fukuOnly = {}, zone = comboZones(rs);
     rs.forEach(function (r, ri) {
       var tk = r.toks, lead = [], i = 0;
       if (hasCombo(tk)) return;   // 3連単などの組番の行
+      if (zone[ri] || (area && r.yc >= area[0] && r.yc <= area[1])) return;   // 第4.316版：組の 表（見出し「組番」「組み合わせ」の 下・3連単と して 読めた 所）の 行
+      while (i < tk.length && /^[-~ー一・*＊]+$/.test(tk[i].t)) i++;      // 第4.316版：人気の 所が「--」（取消の 行）
       if (hasTan && sec[ri] && sec[ri] !== '単勝' && sec[ri] !== '複勝') return;   // 第4.255版：組の 券種の 表（枠複・三連単 など）の 行
       while (i < tk.length && tk[i].k === 'int') { lead.push(+tk[i].t); i++; }
       if (!lead.length) return;
@@ -599,6 +814,8 @@
     var k = at - 1; while (k >= 0 && RANK_SFX.test(tk[k].t)) k--;
     if (k >= 0 && tk[k].k === 'int') rank = +tk[k].t;
     for (i = end; i < tk.length; i++) {
+      // 第4.316版：つぎの 組番より 右の オッズは 使わない（4列の 表で この 組の オッズが 読めない とき、となりの 表の オッズと 組に して いた）
+      if (tk[i].k === 'combo' || (tk[i].k === 'int' && tk[i + 1] && tk[i + 1].k === 'dash' && tk[i + 2] && tk[i + 2].k === 'int' && tk[i + 3] && tk[i + 3].k === 'dash')) break;
       if (tk[i].k === 'dec') { odds = num(tk[i].t); break; }
       if (/^\d{1,4},\d$/.test(tk[i].t)) { odds = +tk[i].t.replace(',', '.'); break; }
     }
@@ -754,16 +971,182 @@
     });
     return best;
   }
-  function trifecta(rs, nmax) {
-    var list = triList(rs, nmax);
+  // ---- 第4.316版：3連単の 表を「オッズの 列」から 読む（bandTri）----
+  //   まさちゃん 12/19 20:14 の 画面：
+  //   ・ネットの 3連単：色の 四角の 組（「2 › 1 › 7」）が 行の 上・その 下に 馬の 名前の 3字・順位と オッズは 行の まん中 → 1行の 字の 並びでは 組と オッズが べつの 行
+  //   ・色の 四角と「＞」の アプリ：見出し（組番・3連単）が 画面に なく、「＞」が 読めない と 区切りの ない 数の 並び
+  //   ・パソコン向けの 公式サイト：人気順の 表が 4列（組合せ オッズ 人気：順位が オッズの 右）
+  //   オッズの 列（左に 数か 組番が ある 小数の 列の うち いちばん 左＝1つ目の 表）の 数ごとに 1行（上下は となりの 行との まん中まで）を 作り、
+  //   その 中の 組番の 字（6-2-10）か、表 ぜんぶの 数の 列（順位・1着・2着・3着）から 組を 読む。順位は 組の 左（オッズの 右に「人気」の 見出しが ある 表は 右）。
+  //   3連単の 表と きめる のは：組の 見出し・3連単の 見出し・区切りの 矢印・組番の 字の どれかが ある とき。ない ときは 順位が 1つずつ ふえ・オッズが 下がらず・
+  //   名前が なく・数の 小さい 順で ない 組（3連複で ない）が ある 5行 以上の とき だけ
+  // 第4.316版（2回目・GitHub の Mac の 本物の Vision：ネットの 3連単の 表で 白い 四角の「1」を「し」と 読み、黒い 四角の「2」を 読まなかった）：
+  //   組の 四角の 数が 読めない 所は、四角の 下の 馬の 名前（3字 など）から 決める（names＝単勝の 画面で 読めた { 馬番: 名前 }）。
+  //   その 列の 所（列の 間かくの 0.45倍 まで）の カタカナが 名前の はじめと 1頭 だけ 合う とき。2つの 名前が つながって 読めた 字（「テンゲハルノ」）は 2つに 分けて みる。
+  //   読めた 数と 名前が 合わない 行は 使わない
+  function nameNo(t, names) {
+    if (!names || t.length < 2) return null;
+    var hit = null, n = 0;
+    Object.keys(names).forEach(function (k) { if (String(names[k]).indexOf(t) === 0) { hit = +k; n++; } });
+    return n === 1 ? hit : null;
+  }
+  function nameCells(B, hs, names, pk) {
+    var sp = hs.length > 1 ? (hs[hs.length - 1] - hs[0]) / (hs.length - 1) : 0.1, tol = 0.45 * sp, got = [];
+    B.forEach(function (t) {
+      if (t.k !== 'text' || !/^[ァ-ヶー]{2,}$/.test(t.t)) return;
+      var L = t.t.length, w = t.xe - t.x, one = nameNo(t.t, names);
+      if (one != null) { got.push({ c: t.c, v: one }); return; }
+      for (var s = 2; s <= L - 2; s++) {
+        var a = nameNo(t.t.slice(0, s), names), b = nameNo(t.t.slice(s), names);
+        if (a != null && b != null && a !== b) { got.push({ c: t.x + w * (s / 2) / L, v: a }); got.push({ c: t.x + w * (s + (L - s) / 2) / L, v: b }); return; }
+      }
+    });
+    var out = pk.slice(), bad = false;
+    hs.forEach(function (cx, j) {
+      var c = got.filter(function (g) { return Math.abs(g.c - cx) <= tol; });
+      if (c.length !== 1) return;
+      if (out[j] == null) out[j] = c[0].v; else if (out[j] !== c[0].v) bad = true;
+    });
+    return bad ? pk : out;
+  }
+  function bandTri(rs, nmax, names) {
+    nmax = nmax || 18;
+    var T = allToks(rs), sec = secs(rs), has3 = sec.indexOf('3連単') >= 0;
+    var hC = hdrTok(rs, COMBO_H), hP = hdrTok(rs, /^人気$/);
+    var y0 = hC.length ? Math.min.apply(null, hC.map(function (q) { return q.yc; })) : -1;
+    var inSec = function (q) { return has3 ? sec[q.ri] === '3連単' : sec[q.ri] !== '3連複'; };
+    var D = T.filter(function (q) { return q.k === 'dec' && num(q.t) >= 1 && q.yc > y0 && inSec(q); });
+    if (D.length < 3) return null;
+    var cl = xClus(D, 0.035).filter(function (g) { return g.m.length >= 3; }).sort(function (a, b) { return a.c - b.c; });
+    var col = null, lx = 0;
+    for (var k = 0; k < cl.length && !col; k++) {
+      var g = cl[k], l0 = k ? cl[k - 1].x1 : 0;
+      var hasL = g.m.filter(function (q) { return T.some(function (t) { return (t.k === 'int' || t.k === 'combo') && Math.abs(t.yc - q.yc) < 2.5 * q.h && t.xe <= g.x0 + 0.002 && t.x >= l0; }); }).length;
+      if (hasL >= 0.6 * g.m.length) { col = g; lx = l0; }
+    }
+    if (!col) return null;
+    var an = col.m.slice().sort(function (a, b) { return a.yc - b.yc; }).filter(function (q, i, a) { return !i || q.yc - a[i - 1].yc > 0.5 * q.h; })
+      .map(function (q) { return { yc: q.yc, h: q.h, odds: num(q.t), q: q }; });
+    if (an.length < 3) return null;
+    var pitch = bands(an), rx = 2;
+    cl.forEach(function (g) { if (g.c > col.c && g.x0 < rx) rx = g.x0; });
+    var rightRank = hP.some(function (q) { return q.c > col.c && q.c < rx; });
+    var rows = an.map(function (a) {
+      var B = T.filter(function (t) { return t.yc >= a.y0 && t.yc <= a.y1; }), combo = null, ints = [], sep = 0, name = false, after = null;
+      B.forEach(function (t) {
+        if (t.xe <= col.x0 + 0.002 && t.x >= lx) {
+          if (t.k === 'combo') { var m = RE.combo.exec(t.t); if (!combo) combo = { v: [+m[1], +m[2], +m[3]], x: t.x }; }
+          else if (t.k === 'int') ints.push({ v: +t.t, c: t.c, x: t.x });
+          else if (t.k === 'dash') sep++;
+          else if (/[ァ-ヶ]{2,}|[一-龥]{2,}/.test(t.t)) name = true;
+        } else if (rightRank && t.k === 'int' && t.x >= a.q.xe - 0.002 && t.xe <= rx && after == null) after = +t.t;
+      });
+      ints.sort(function (p, q) { return p.c - q.c; });
+      return { a: a, combo: combo, ints: ints, sep: sep, name: name, after: after, B: B };
+    });
+    var I = []; rows.forEach(function (r, i) { if (!r.combo) r.ints.forEach(function (q) { I.push({ c: q.c, x: q.x, xe: q.x, v: q.v, ri: i }); }); });
+    var ic = xClus(I, 0.025).filter(function (g) { return g.m.length >= Math.max(2, 0.4 * rows.length); }).sort(function (a, b) { return a.c - b.c; });
+    var cols = ic.length >= 4 ? { rk: ic[ic.length - 4].c, h: ic.slice(-3).map(function (g) { return g.c; }) } : ic.length === 3 ? { rk: null, h: ic.map(function (g) { return g.c; }) } : null;
+    var out = [], anyCombo = rows.some(function (r) { return r.combo; });
+    rows.forEach(function (r) {
+      var combo = r.combo ? r.combo.v : null, rank = null, near = function (cx) { var c = r.ints.filter(function (q) { return Math.abs(q.c - cx) < 0.02; }); return c.length === 1 ? c[0].v : null; };
+      if (combo) { var lr = r.ints.filter(function (q) { return q.x < r.combo.x; }); if (lr.length) rank = lr[lr.length - 1].v; }
+      else if (cols && !anyCombo) {
+        var pk = cols.h.map(near);
+        if (names && pk.some(function (v) { return v == null; })) pk = nameCells(r.B, cols.h, names, pk);      // 第4.316版（2回目）：四角の 下の 名前
+        if (pk.every(function (v) { return v != null; })) combo = pk; if (cols.rk != null) rank = near(cols.rk);
+      }
+      // 数の 列が わからない とき：3つか 4つの 数（[順位] 1着 2着 3着）。ほかの 行に 組番の 字（区切り つき）が ある 表では しない（区切りが 読めなかった 行の 数の 分け方は たしかで ない：前と 同じ）
+      else if (!anyCombo && (r.ints.length === 3 || r.ints.length === 4)) { combo = r.ints.slice(-3).map(function (q) { return q.v; }); if (r.ints.length === 4) rank = r.ints[0].v; }
+      if (rank == null && r.after != null) rank = r.after;
+      if (combo && (combo.some(function (v) { return v < 1 || v > nmax; }) || new Set(combo).size !== 3)) combo = null;
+      out.push({ rank: rank, combo: combo, odds: r.a.odds, row: r.a.q.ri, yc: r.a.yc, h: r.a.h, sep: r.sep, name: r.name });
+    });
+    var got = out.filter(function (x) { return x.combo; });
+    if (got.length < 3) return null;
+    var ok = hC.length > 0 || has3 || rows.some(function (r) { return r.combo; }) || got.filter(function (x) { return x.sep >= 2; }).length >= 0.6 * got.length;
+    if (!ok) {
+      var seq = got.filter(function (x, i) { return x.rank != null && (!i || got[i - 1].rank == null || x.rank > got[i - 1].rank); }).length >= 0.8 * got.length;
+      var up = got.every(function (x, i) { return !i || x.odds >= got[i - 1].odds; });
+      ok = got.length >= 5 && seq && up && got.every(function (x) { return !x.name; }) && got.some(function (x) { return !(x.combo[0] < x.combo[1] && x.combo[1] < x.combo[2]); });
+    }
+    if (!ok) return null;
+    var res = got.map(function (x) { var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null; return { rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: x.row, yc: x.yc, h: x.h, band: true }; });
+    res.pitch = pitch;
+    return res;
+  }
+  // 第4.316版：順位の 数の ない 人気順の 表の 行の 位置 → { 順位: 行 }（行の 間が 行の 間かくの 整数倍・オッズが 上から 下がらない とき だけ。だめなら null）
+  //   表の 見出し（組・オッズ・人気・順位：数の ない 行）の すぐ 下の 行が 1位。見出しから 2行 以上 あいて いる → 上の 行が 読めて いない（その ぶん 下の 順位）
+  function posRanks(rs, Ls) {
+    if (Ls.length < 3) return null;
+    var d = []; for (var i = 1; i < Ls.length; i++) d.push(Ls[i].yc - Ls[i - 1].yc);
+    var P = med(d); if (!(P > 0.002)) return null;
+    //   上の 1つ目の 表 だけ（下に つづく 2つ目の 表〈「101〜125件」〉の 前の 見出し・行の 間が 間かくの 整数倍で ない 所で 切る）
+    var hdrBetween = function (a, b) { return rs.some(function (r) { return r.yc > a + 0.3 * P && r.yc < b - 0.3 * P && !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo'; }) && /組|オッズ|人\s*気|順\s*位|件/.test(r.text); }); };
+    var n1 = 1; while (n1 < Ls.length) { var rr = d[n1 - 1] / P; if (Math.round(rr) < 1 || Math.abs(rr - Math.round(rr)) >= 0.3 || hdrBetween(Ls[n1 - 1].yc, Ls[n1].yc)) break; n1++; }
+    Ls = Ls.slice(0, n1); if (Ls.length < 3) return null;
+    var first = Ls[0], hy = null;
+    rs.forEach(function (r) { if (r.yc < first.yc - 0.3 * P && r.yc > first.yc - 4 * P && !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo'; }) && /組|オッズ|人\s*気|順\s*位/.test(r.text)) hy = r.yc; });
+    var p1 = hy == null || first.yc - hy <= 1.5 * P ? 1 : Math.round((first.yc - hy) / P), out = {};
+    //   オッズが 上から 下がらない いちばん 長い 並びに 入らない 行（読みまちがい・となりの 表の 数）は 使わない（8割 以上 のこる とき だけ）
+    var n = Ls.length, len = [], prv = [], bi = 0;
+    for (var a = 0; a < n; a++) { len[a] = 1; prv[a] = -1; for (var b = 0; b < a; b++) if (Ls[b].odds <= Ls[a].odds && len[b] + 1 > len[a]) { len[a] = len[b] + 1; prv[a] = b; } if (len[a] > len[bi]) bi = a; }
+    if (len[bi] < 0.8 * n) return null;
+    var keep = {}; for (var q = bi; q >= 0; q = prv[q]) keep[q] = 1;
+    Ls.forEach(function (x, i) { if (!keep[i]) return; var k = p1 + Math.round((x.yc - first.yc) / P); if (!out[k]) out[k] = x; });
+    return out;
+  }
+  // 第4.316版（2回目）：3連単の 表の 行（行の 並び〈triList〉と オッズの 列〈bandTri〉の よい ほう）。読み直しの 所（triSpots・triMend）でも 同じ 選び方
+  function triBest(rs, nmax, names) {
+    var list = triList(rs, nmax), lb = bandTri(rs, nmax, names);
+    // 第4.316版：オッズの 列から 読んだ 表（bandTri）の ほうが 組の 読めた 行が 多い とき は そちら
+    var good = function (L) { return L ? L.filter(function (x) { return x.combo && x.odds; }).length : 0; };
+    var rk = function (L) { return L ? L.filter(function (x) { return x.rank != null; }).length : 0; };
+    //   順位が 読めた（右の「人気」の 列など）ほうを 先に：順位の ない 表は オッズの 小さい 順に するので、いちばん 上の 行の オッズが 読めないと 2番目を 1位に して しまう
+    if (lb && (good(lb) > good(list) || (rk(lb) >= 3 && rk(list) < 3 && good(lb) >= 0.8 * good(list)))) list = lb;
+    return list;
+  }
+  function trifecta(rs, nmax, names) {
+    var list = triBest(rs, nmax, names);
     if (!list.length) return null;
     var nr = list.filter(function (x) { return x.rank != null; }).length, byRank = {};
     if (nr >= 3) { rankFix(list); list.forEach(function (x) { if (x.rank != null && !byRank[x.rank]) byRank[x.rank] = x; }); }
-    else { list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; }); }
+    else {
+      // 第4.316版：順位の 数が ない 表は、行の 位置（表の 見出しから 何行 下か）で 順位を 決める（いちばん 上の 行が 読めない とき 2番目を 1位に しない）。行の 間が そろわない 表は 前と 同じ（オッズの 小さい 順）
+      var byPos = posRanks(rs, list.slice().sort(function (a, b) { return a.yc - b.yc; }));
+      if (byPos) Object.keys(byPos).forEach(function (k) { byRank[k] = byPos[k]; });
+      //   オッズの 小さい 順に する のは、どの 行も 組が 読めた とき だけ（組の 読めない 行〈列の 位置で 読んだ 表の 穴〉ばかりだと、読めた 行の 中の いちばん 小さい オッズを 1位に して しまう）
+      else if (list.every(function (x) { return x.combo; })) list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; });
+    }
+    // 第4.316版（まさちゃん 12/19 20:14 の 画面：細い 1けたの 順位〈1〜9〉が 読めず、10位から 下 だけ 読めた）：表の 上から 順の 位置で 1位・5位・10位を 決める。
+    //   人気順の 表で、オッズが 上から 下がらず、読めた 順位が どれも その 位置 以下（同じ オッズで 同じ 順位の 表も）・どれかが ちょうど その 位置 → 表の いちばん 上が 1位
+    //   ① 行の 高さから：読めた 順位（2つ 以上）と 行の 間かくが 合う 表（行の 高さが そろって いる）は、行の 位置で 順位を 決める（読めない 行が まざって いても よい）
+    if (nr >= 2 && (!byRank[1] || !byRank[5] || !byRank[10])) {
+      var K = list.filter(function (x) { return x.rank != null && !x.fill; }).sort(function (a, b) { return a.yc - b.yc; }), pp = [];
+      for (var ki = 1; ki < K.length; ki++) if (K[ki].rank > K[ki - 1].rank) pp.push((K[ki].yc - K[ki - 1].yc) / (K[ki].rank - K[ki - 1].rank));
+      var P = pp.length ? med(pp) : 0;
+      if (P > 0.002) {
+        var at = function (x) { var b = null; K.forEach(function (k) { if (k !== x && (!b || Math.abs(k.yc - x.yc) < Math.abs(b.yc - x.yc))) b = k; }); return b ? b.rank + (x.yc - b.yc) / P : null; };
+        var fit = K.filter(function (k) { var v = at(k); return v != null && Math.abs(v - k.rank) <= 0.25; }).length;
+        //   上と 下の 両方に 読めた 順位が ある 行は、どちらから 見ても 同じ 位置（行の 間かくの 1/4 まで）
+        var both = function (x) { var up = null, dn = null; K.forEach(function (k) { if (k.yc < x.yc && (!up || k.yc > up.yc)) up = k; if (k.yc > x.yc && (!dn || k.yc < dn.yc)) dn = k; });
+          return [up, dn].filter(Boolean).map(function (k) { return k.rank + (x.yc - k.yc) / P; }); };
+        if (K.length >= 2 && fit >= Math.max(2, Math.ceil(0.7 * K.length))) {
+          [1, 5, 10].forEach(function (k) {
+            if (byRank[k]) return;
+            var c = list.filter(function (x) { var vs = both(x); return vs.length && vs.every(function (v) { return Math.abs(v - k) <= 0.25; }) && (x.rank == null || x.rank === k); })[0];
+            if (c && list.every(function (y) { var v = at(y); return v == null || (v < k - 0.5 ? y.odds <= c.odds : v > k + 0.5 ? y.odds >= c.odds : true); })) { byRank[k] = c; c.pos = 1; }
+          });
+        }
+      }
+    }
     var pick = function (k) { var x = byRank[k] || (nr >= 3 ? tieCover(list, k) : null); return x ? { combo: x.combo, odds: x.odds } : null; };
-    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3, grid: list.grid || null,
+    var ys = list.map(function (x) { return x.yc; }), pt = list.pitch || (function () { var d = []; for (var i = 1; i < ys.length; i++) if (ys[i] > ys[i - 1]) d.push(ys[i] - ys[i - 1]); return d.length ? med(d) : 0.02; })();
+    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3, grid: list.grid || null, band: !!(list[0] && list[0].band),
+      area: [Math.min.apply(null, ys) - 0.6 * pt, Math.max.apply(null, ys) + 0.6 * pt],      // 第4.316版：3連単の 表の 所（単勝の 表に しない）
       holes: list.filter(function (x) { return !x.combo; }).length,
       rk: Object.keys(byRank).map(function (k) { return [byRank[k].row, +k]; }),      // 第4.256版：[行, 順位]（読み直しで 1位・5位・10位の 行を 知る）
+      ry: Object.keys(byRank).map(function (k) { return [byRank[k].yc, +k]; }),       // 第4.316版（2回目）：[行の 高さ, 順位]（triMend）
       fixed: list.filter(function (x) { return x.fill || x.bad; }).map(function (x) { return { row: x.row, read: x.read, rank: x.rank }; }) };
   }
 
@@ -771,8 +1154,14 @@
     var rs = rows(lines);
     var all = rs.map(function (r) { return r.text; });
     var H = header(rs, all);
-    var hs = horses(rs), tri = trifecta(rs);
-    return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: nameTable(rs), lines: (lines || []).length };
+    // 第4.316版：3連単の 表の 所は 単勝の 表に しない。単勝は 1行の 並び（horses）と 単勝の 列から 作った 行（bandHorses）の 多い ほう（同じ なら horses）
+    var tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
+    var h1 = horses(rs, area), h2 = bandHorses(rs, area), cnt = function (h) { return h ? h.length + (h.scratched || 0) : 0; };
+    //   同じ 数で 単勝が ちがう 馬が ある とき は、見出しの 下の 列で 読んだ bandHorses（2段の 行で 1行の 並びが 斤量を 単勝に した：出馬表）
+    var differ = function (a, b) { var m = {}; (a || []).forEach(function (h) { m[h.no] = h.tan; }); return (b || []).some(function (h) { return m[h.no] != null && m[h.no] !== h.tan; }); };
+    var hs = cnt(h2) > cnt(h1) || (h2 && h2.hdr && cnt(h2) === cnt(h1) && differ(h1, h2)) ? h2 : h1;
+    //   第4.316版（2回目）：名前の 表は 1行の 並び（nameTable）と 単勝の 列の 行（bandHorses：行が 2段・3段の 表）を あわせる。_rs＝行（parse で 名前から 3連単を 読み直す）
+    return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: mergeNames([nameTable(rs), h2 ? h2.names : null]), lines: (lines || []).length, _rs: rs };
   }
   // 第4.251版：画像ごとの レース（R・年つきの 日付・開催場〈漢字 2〜3字〉）が ちがう → [{ k, v:[値…], at:[何まい目…] }]（ちがう レースの 画像を いっしょに 選んだ）
   function vkey(v) { return String(v).normalize('NFKC').replace(/\s/g, '').replace(/(競馬場|競馬)$/, ''); }
@@ -802,11 +1191,17 @@
       // 取消・除外の馬があって、表が全部写っている（残り＋取消＝画面の「○頭」）ときの出走頭数は、表に残っている馬の数
       if (best.scratched > 0 && best.length + best.scratched === D.n) D.n = best.length;
     }
-    var bt = null; docs.forEach(function (d) { if (d.tri && (!bt || d.tri.count > bt.count)) bt = d.tri; });
+    D.names = mergeNames(docs.map(function (d) { return d.names; }));
+    var bt = null, bd = null; docs.forEach(function (d) { if (d.tri && (!bt || d.tri.count > bt.count)) { bt = d.tri; bd = d; } });
+    // 第4.316版（2回目）：3連単の 1位・5位・10位が 欠けた ときは、組の 四角の 下の 馬の 名前（ほかの 画面で 読めた 馬番と 名前）で 組を 決めて 読み直す（欠けた 所 だけ 使う）
+    if (bt && bd && bd._rs && D.names && (!bt.s1 || !bt.s5 || !bt.s10)) {
+      var bn = trifecta(bd._rs, null, D.names);
+      if (bn) ['s1', 's5', 's10'].forEach(function (k) { if (!bt[k] && bn[k] && bn[k].combo) { bt[k] = bn[k]; D._byName = (D._byName || []).concat(k); } });
+    }
     if (bt) { D.s1 = bt.s1; D.s5 = bt.s5; D.s10 = bt.s10; }
     D._nHead = nHead;      // 第4.256版：画面の「○頭」から 読めた 頭数（枠番の 決め方に 使う：単勝の 表の 馬の 数・取消を 引いた 数では ない）
-    if (D.n == null && D.horses && D.horses.length >= 4) D.n = D.horses.length;
-    D.names = mergeNames(docs.map(function (d) { return d.names; }));
+    //   第4.316版（2回目）：単勝の 表の 行が 抜けて いる（_tanGap）ときは 馬の 数を 頭数に しない（GitHub の Mac：馬番が 1つ 読めず 頭数が 7頭〈本当は 8頭〉に なった）
+    if (D.n == null && D.horses && D.horses.length >= 4 && !D._tanGap) D.n = D.horses.length;
     D._docs = docs.map(function (d) { return { lines: d.lines, horses: d.horses ? d.horses.length : 0, tri: d.tri ? d.tri.count : 0, head: !!(d.venue || d.r != null || d.dist || d.n || d.date) }; });
     D._mix = mixOf(docs);
     var tf = bt && bt.fixed && bt.fixed.length ? bt.fixed : null; if (tf) D._tri = tf;      // 第4.251版：表の 並びで 決めた 順位（テストで 見る）
@@ -959,21 +1354,63 @@
       });
     return out;
   }
+  //   第4.316版（2回目）：表は 3連単の 読み方（triBest：オッズの 列 bandTri も）と 同じ・5位と 10位も（GitHub の Mac：ネットの 表で 5位の 行の 四角が 読めなかった）。
+  //     5位・10位の 所＝読めた 順位の 行の 間かく（順位 1つ ぶん）から（上の 2位 以内に 読めた 順位・下にも あれば どちらから 見ても 同じ 所）。その 所に 字が ない とき（表の 下の はし）・
+  //     ほかの 順位の 行が ある ときは しない
   function triSpots(lines) {
-    var rs = rows(lines), list = triList(rs);
+    var rs = rows(lines), list = triBest(rs);
     if (list.length < 3 || list.filter(function (x) { return x.rank != null; }).length < 3) return [];
     rankFix(list);
-    if (list.some(function (x) { return x.rank === 1; })) return [];
-    var t = list.filter(function (x) { return x.rank != null; })[0];
-    if (!t || t.rank < 2 || t.rank > 3) return [];
-    var ds = []; for (var i = 1; i < list.length; i++) { var dd = list[i].yc - list[i - 1].yc; if (dd > 0) ds.push(dd); }
-    var pitch = ds.length ? med(ds) : 0; if (!(pitch > 0.005)) return [];
-    var yc = t.yc - (t.rank - 1) * pitch, hb = 0.55 * pitch;
-    if (yc - hb < 0.01) return [];
+    var known = list.filter(function (x) { return x.rank != null; });
     var x0 = 1, x1 = 0;
     list.forEach(function (x) { rs[x.row].items.forEach(function (it) { x0 = Math.min(x0, it.x); x1 = Math.max(x1, it.x + it.w); }); });
     x0 = Math.max(0, x0 - 0.08); x1 = Math.min(1, x1 + 0.04);
-    return [{ crop: [x0, yc - hb, x1 - x0, 2 * hb], yc: yc, pitch: pitch, rank: 1 }];
+    var out = [], spot = function (rk, yc, pitch) { var hb = 0.55 * pitch; if (yc - hb < 0.01 || yc + hb > 0.995) return; out.push({ crop: [x0, yc - hb, x1 - x0, 2 * hb], yc: yc, pitch: pitch, rank: rk }); };
+    if (!known.some(function (x) { return x.rank === 1; })) {
+      var t = known[0], ds = [];
+      for (var i = 1; i < list.length; i++) { var dd = list[i].yc - list[i - 1].yc; if (dd > 0) ds.push(dd); }
+      var pitch = ds.length ? med(ds) : 0;
+      if (t && t.rank >= 2 && t.rank <= 3 && pitch > 0.005) spot(1, t.yc - (t.rank - 1) * pitch, pitch);
+    }
+    var K = known.slice().sort(function (a, b) { return a.yc - b.yc; }), pp = [];
+    for (var j = 1; j < K.length; j++) if (K[j].rank > K[j - 1].rank) pp.push((K[j].yc - K[j - 1].yc) / (K[j].rank - K[j - 1].rank));
+    var P = pp.length >= 2 ? med(pp) : 0;
+    if (P > 0.005) [5, 10].forEach(function (rk) {
+      if (known.some(function (x) { return x.rank === rk; })) return;
+      var up = null, dn = null;
+      K.forEach(function (x) { if (x.rank < rk && (!up || x.rank > up.rank)) up = x; if (x.rank > rk && (!dn || x.rank < dn.rank)) dn = x; });
+      if (!up || rk - up.rank > 2) return;
+      var yc = up.yc + (rk - up.rank) * P;
+      if (dn && dn.rank - rk <= 2) { var y2 = dn.yc - (dn.rank - rk) * P; if (Math.abs(y2 - yc) > 0.3 * P) return; yc = (yc + y2) / 2; }
+      if (list.some(function (x) { return x.rank != null && Math.abs(x.yc - yc) < 0.5 * P; })) return;
+      if (!rs.some(function (r) { return Math.abs(r.yc - yc) < 0.45 * P; })) return;
+      spot(rk, yc, P);
+    });
+    return out;
+  }
+  // ---- 第4.316版（2回目）：単勝の 表の 読み直し（pwa_shim.js の tanFix）----
+  //   GitHub の Mac の 本物の Vision で、パソコン向けの 公式サイトの 画面（字が 小さい）の 馬番の 列が まるごと 読めなかった
+  //   （最初の 読み取りは 小さい 字を 読まない：TextReader.swift の minimumTextHeight）・単勝「1.1」の 点が 読めず「11」。
+  //   tanSpots(lines) → [{ crop, y0, y1, rows }]：単勝の 列（見出しの 下の 小数の 列）が 3行 以上 ある のに 馬が そろわない
+  //     （馬番の 列が ない・馬番の ない 行・単勝の 列に 整数 だけの 行）ときの 表の 所（見出しの 1行 上 〜 いちばん 下の 行の 1.6行 下・はばは 画面 ぜんぶ）
+  //   tanMend(lines, spot, got) → その 所の 字を 読み直しの 字に 置きかえた lines（読み直しで 字が ない ときは null）
+  function tanSpots(lines) {
+    var rs = rows(lines), tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
+    var C = tanCol(rs, area); if (!C) return [];
+    var live = C.an.filter(function (a) { return !a.x; }).length, want = live + C.lost;
+    if (want < 3) return [];
+    var h2 = bandHorses(rs, area), h1 = horses(rs, area), got = Math.max(h2 ? h2.length : 0, h1 ? h1.length : 0);
+    if (got >= want && !(h2 && h2.gap)) return [];
+    var p = C.p0, top = C.y0 >= 0 ? C.y0 : C.an[0].yc - p;
+    var y0 = Math.max(0, top - p), y1 = Math.min(1, C.an[C.an.length - 1].yc + 1.6 * p);
+    if (y1 - y0 < 0.01) return [];
+    return [{ crop: [0, y0, 1, y1 - y0], y0: y0, y1: y1, rows: want }];
+  }
+  function tanMend(lines, spot, got) {
+    var ycOf = function (l) { return (+l.y || 0) + (+l.h || 0.01) / 2; }, inS = function (l) { var c = ycOf(l); return c >= spot.y0 && c <= spot.y1; };
+    var add = (got || []).filter(function (l) { return l && norm(l.text) && inS(l); });
+    if (!add.length) return null;
+    return (lines || []).filter(function (l) { return !inS(l); }).concat(add.map(function (l) { return { text: l.text, x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }; }));
   }
   function triMend(lines, spot, got) {
     var band = 0.4 * spot.pitch, cx0 = spot.crop[0], cx1 = spot.crop[0] + spot.crop[2];
@@ -982,11 +1419,16 @@
     if (!add.length) return null;
     var keep = (lines || []).filter(function (l) { return !(Math.abs(ycOf(l) - spot.yc) <= band && (+l.x || 0) < cx1 && (+l.x || 0) + (+l.w || 0) > cx0); });
     var out = keep.concat(add.map(function (l) { return { text: l.text, x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }; }));
-    var list = triList(rows(out));
-    if (list.filter(function (x) { return x.rank != null; }).length < 3) return null;
-    rankFix(list);
-    var hit = list.filter(function (x) { return x.rank === 1; })[0];
-    return hit && Math.abs(hit.yc - spot.yc) <= band ? out : null;
+    var rk = spot.rank || 1, rs2 = rows(out), list = triList(rs2);
+    if (list.filter(function (x) { return x.rank != null; }).length >= 3) {
+      rankFix(list);
+      var hit = list.filter(function (x) { return x.rank === rk; })[0];
+      if (hit && Math.abs(hit.yc - spot.yc) <= band) return out;
+    }
+    //   第4.316版（2回目）：3連単の 読み方（オッズの 列 bandTri も）で、その 順位の 行（組と オッズ）が その 所に 読めた
+    var tf = trifecta(rs2), s = tf && tf['s' + rk];
+    if (s && s.combo && s.odds != null && (tf.ry || []).some(function (p) { return p[1] === rk && Math.abs(p[0] - spot.yc) <= band; })) return out;
+    return null;
   }
   // ---- 3連単の 表の 白い 四角（第4.255版・2回目：pwa_shim.js の boxFix）----
   //   白い 四角は 1枠（15頭 までは 1番 だけ）。文字認識が 読まない／「11」と 読む ことが ある → 画像の 四角の 色を 見て 決める（pwa_shim.js）
@@ -1070,8 +1512,8 @@
     });
     return out.filter(Boolean).concat(add);
   }
-  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className,
-    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots };
+  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, _nameCells: nameCells,
+    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots, venueOf: venueOf, _bandTri: bandTri, _bandHorses: bandHorses, _triList: triList, _posRanks: posRanks };      // 第4.316版：_ は テスト 用
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

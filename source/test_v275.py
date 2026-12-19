@@ -46,9 +46,10 @@ check("'if(!bd&&uVN>0.5){n=normalize(mix(n,normalize(vN),clamp(1.0-mr.r,0.0,1.0)
 
 print('■ ② 開催場の 読み取り（コード）')
 ocr, src, man, st, run, mk = rd('ocr_local.js'), rd('src.html'), rd('manual/content_app.html'), rd('ios/ci/selftest.js'), rd('ios/ci/run.sh'), rd('testdata/ocr/make_mock.py')
-check(r"(?:[ \t]*[くレンソノへヘシ]{1,2}\s*|\s*(?:[^\s\d一-龥ぁ-んァ-ヶ]{1,2}\s*)?)(?:第)?\s*\d{1,2}\s*(?:R(?![A-Za-z])|競走|レース)/g" in ocr
-      and "while (H.venue == null && (m = vre.exec(vt))) {" in ocr and "!/^[くレンソノへヘシ]+$/.test(v)" in ocr and '入金' in ocr
-      and "var tv = /^\\s*([一-龥]{2,4})(?:[くレンソノへヘシ]{1,2})?(?=\\s|[^一-龥ぁ-んァ-ヶ\\d]|\\d{1,2}\\s*R|$)/.exec(rt);" in ocr,
+# 第4.316版：開催場は venueOf（同じ 行の「○○ 第N競走」→ 見出し → 切りかえの 並び → R の 見出しの 上 → 前の 形 → 切りかえの 並びの 左はし）。かなの 印に「マ」「ム」も
+check(r"(?:[ \t]*[くレンソノへヘシマム]{1,2}\s*|\s*(?:[^\s\d一-龥ぁ-んァ-ヶ]{1,2}\s*)?)(?:第)?\s*\d{1,2}\s*(?:R(?![A-Za-z])|競走|レース)/g" in ocr
+      and "while ((m = vre.exec(text))) {" in ocr and "!/^[くレンソノへヘシマム]+$/.test(v)" in ocr and '入金' in ocr
+      and "var tv = /^\\s*([一-龥]{2,4})(?:[くレンソノへヘシマム]{1,2})?(?=\\s|[^一-龥ぁ-んァ-ヶ\\d]|\\d{1,2}\\s*R|$)/.exec(L[i]);" in ocr,
       'ocr_local.js：開催場の 名前の 後の 下向きの 印（かなの「く」など：同じ 行 だけ）を とばす・かなの 印 だけは 開催場に しない・ぜんぶの 候補を 見る・切りかえの 並びの 左の 名前')
 check("if (!(f.venue || '').trim()) lack.push('開催場');" in src and 'let fresh = false;' in src
       and "if (NATIVE_APP && ocrNewRace(d)) { fresh = true; f.r = '';" in src and "else if (fresh) { f.venue = ''; miss.push('開催場'); }" in src

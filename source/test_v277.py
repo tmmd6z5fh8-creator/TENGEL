@@ -19,8 +19,8 @@ rd = lambda p: open(p, encoding='utf8').read()
 print('■ ① 距離の 読み方（ocr_local.js）')
 ocr = rd('ocr_local.js')
 check("var SURF = '(ダ\\\\s*[ーｰ一\\\\-~]?\\\\s*[トド卜]|ダ|芝|障\\\\s*害|障)';" in ocr
-      and "var dre = new RegExp('(^|[^\\\\d,.])' + SURF + '?\\\\s*(\\\\d{1,2},\\\\d{3}|\\\\d{3,4})\\\\s*(?:m|M|ｍ|rn|メートル)(?![a-zA-Z])', 'gm');" in ocr
-      and "var dist = +m[3].replace(',', '');" in ocr and 'if (dist >= 800 && dist <= 4000) { H.dist = dist; if (m[2])' in ocr
+      and "var dre = new RegExp('(^|[^\\\\d,.])' + SURF + '?\\\\s*(\\\\d{1,2}[,.]\\\\d{3}|\\\\d{3,4})\\\\s*(?:m|M|ｍ|rn|メートル)(?![a-zA-Z])', 'gm');" in ocr      # 第4.316版：「1.600m」（くぎりの「,」が「.」）も
+      and "var dist = +m[3].replace(/[,.]/, '');" in ocr and 'if (dist >= 800 && dist <= 4000) { H.dist = dist; if (m[2])' in ocr
       and "new RegExp('(^|[^\\\\d,.])(ダ\\\\s*[ーｰ一\\\\-~]?\\\\s*[トド卜]|ダ|芝)\\\\s*(\\\\d{3,4})(?![\\\\d,.])', 'm')" in ocr and 'if (d2 >= 800 && d2 <= 4000)' in ocr
       and '(\\d{1,2},?\\d{3})' not in ocr and "(\\d{4})(?!\\d)" not in ocr and '「レース読み込みで900m代の場合、mを読み込めないことがある 原因を明確にして改善して！」' in ocr
       and "if (/ダ\\s*[ーｰ一\\-~]\\s*[トド卜]/.test(text)) H.surface = 'ダ';" in ocr,
@@ -40,7 +40,7 @@ console.log(JSON.stringify(out));
 OK = {'ダート900m': [900, 'ダ'], 'ダ900m': [900, 'ダ'], '芝 820m': [820, '芝'], '900m': [900, None], '発走予定時刻：20:50　ダート900m　12頭': [900, 'ダ'],
       'ダ一ト900m': [900, 'ダ'], 'ダ-ト 900m': [900, 'ダ'], '900ｍ': [900, None], '９００ｍ': [900, None], 'ダート900rn': [900, 'ダ'], 'ダ 920m': [920, 'ダ'],
       'ダ1400m': [1400, 'ダ'], '芝 1,600m': [1600, '芝'], '1200m': [1200, None], '20:50ダート900m': [900, 'ダ'], 'ダ900': [900, 'ダ']}
-NO = ['12900m', '残り600m', '600m', '単勝 900', '900円', '1.900m', '300m']
+NO = ['12900m', '残り600m', '600m', '単勝 900', '900円', '300m']      # 第4.316版：「1.900m」は くぎりの「,」が「.」に 読めた 距離（test_ocr_apps.js・test_ocr_local.js）
 r = subprocess.run(['node', '-e', JS, json.dumps(list(OK) + NO, ensure_ascii=False)], capture_output=True, text=True, timeout=120)
 res = json.loads(r.stdout or '{}')
 bad = [t for t, (d, s) in OK.items() if not (res.get(t, [None])[0] == d and (s is None or res[t][1] == s))]
@@ -80,7 +80,7 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True
 pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read()
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
-check("(\\\\d{1,2},\\\\d{3}|\\\\d{3,4})" in html or "(\\d{1,2},\\d{3}|\\d{3,4})" in html, 'アプリの ページ（index.html）に 新しい 距離の 読み方が 入る')
+check("(\\\\d{1,2}[,.]\\\\d{3}|\\\\d{3,4})" in html or "(\\d{1,2}[,.]\\d{3}|\\d{3,4})" in html, 'アプリの ページ（index.html）に 新しい 距離の 読み方が 入る（第4.316版：「1.600m」も）')
 srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = re.search(r'\nFAKE = """(.*?)"""', rd(os.path.join(W, 'test_native.py')), re.S).group(1)
 GATE_GONE = "() => { const g = document.querySelector('#gate'); return !g || g.hidden || getComputedStyle(g).display === 'none'; }"

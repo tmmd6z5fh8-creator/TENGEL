@@ -437,8 +437,13 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
   check(std(pM) && pM._tri && pM._tri[0].read === 12 && pM._tri[0].rank === 2, `3連単：2位を「12」に 読みまちがえた → 2位（${JSON.stringify(pM._tri)}）`);
   const p3 = O.parse([T3({ 2: { rank: null } })]);
   check(std(p3) && p3._tri && p3._tri[0].rank === 3, `3連単：まん中の 順位が 読めない → 上と 下の 行から 3位（${JSON.stringify(p3._tri)}）`);
+  // 第4.316版：行の 間が そろった 表は、読めた 順位と 行の 位置から 決める（4位・5位の 順位の 数が 読めなくても、3位と 6位の 行の 間の 2行）。
+  //   行の 間が そろわない（どこかが あいて いる）表は 前と 同じ（決めつけない）
   const p45 = O.parse([T3({ 3: { rank: null }, 4: { rank: null } })]);
-  check(S(p45, 's1') === '6-2-10/18.5' && p45.s5 === null && S(p45, 's10') === '7-6-2/84', `3連単：つづけて 2行 読めない（4位・5位）→ 決めつけない（5位は 空：${S(p45, 's5')}）`);
+  check(S(p45, 's1') === '6-2-10/18.5' && S(p45, 's5') === '2-10-6/41.3' && S(p45, 's10') === '7-6-2/84', `3連単：つづけて 2行 読めない（4位・5位）→ 行の 間が そろった 表は 行の 位置で 5位（${S(p45, 's5')}）`);
+  const T3gap = T3({ 3: { rank: null }, 4: { rank: null } }).map(l => (l.y > 0.30 + 3.5 * 0.04 && l.y < 0.30 + 4.5 * 0.04) ? Object.assign({}, l, { y: l.y + 0.013 }) : l);
+  const p45g = O.parse([T3gap]);
+  check(S(p45g, 's1') === '6-2-10/18.5' && p45g.s5 === null, `3連単：つづけて 2行 読めない・その 行の 間が そろわない → 決めつけない（5位は 空：${S(p45g, 's5')}）`);
   const pI = O.parse([T3(Object.fromEntries(TRI.map((_, k) => [k, { rank: (k + 1) + '位' }])))]);
   check(std(pI), `3連単：「1位」「2位」の 形（${S(pI, 's1')}）`);
   const pC = O.parse([T3({ 4: { odds: '41,3' } })]);
@@ -706,11 +711,15 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
     ['ダ一ト900m', 900, 'ダ'], ['ダ-ト 900m', 900, 'ダ'], ['ダ一卜 850m', 850, 'ダ'], ['900ｍ', 900, null], ['９００ｍ', 900, null], ['ダート900rn', 900, 'ダ'], ['ダ 920m', 920, 'ダ'],
     ['20:50ダート900m', 900, 'ダ'], ['ダ900', 900, 'ダ'], ['芝 800', 800, '芝'],
     ['ダ1400m', 1400, 'ダ'], ['芝 1,600m', 1600, '芝'], ['1200m', 1200, null], ['ダート 1200', 1200, 'ダ'], ['芝3600m', 3600, '芝']];
-  const NO = ['12900m', '残り600m', '600m', '単勝 900', '900円', '1.900m', '300m', 'ダ 700m', '1,400 円'];
+  // 第4.316版：「1.900m」は 3けたの くぎりの「,」が「.」に 読めた 距離（「ダ 1,600m」→「ダ 1.600m」）→ 距離に する（下の YES2）
+  const NO = ['12900m', '残り600m', '600m', '単勝 900', '900円', '300m', 'ダ 700m', '1,400 円'];
   const bad = OK.filter(([t, d, s]) => { const r = one(t); return !(r.dist === d && (s === null || r.surface === s)); });
   check(!bad.length, `3けた・4けたの 距離（${OK.map(x => x[0]).join('・')}）→ 距離と コース（ちがった もの：${JSON.stringify(bad.map(x => [x[0], one(x[0]).dist, one(x[0]).surface]))}）`);
   const fp = NO.filter(t => one(t).dist != null);
   check(!fp.length, `距離に しない（${NO.join('・')}）：大きな 数の 一部・800m より 下・m の ない 数（ちがった もの：${JSON.stringify(fp.map(t => [t, one(t).dist]))}）`);
+  const YES2 = [['ダ 1.600m', 1600, 'ダ'], ['1.900m', 1900, null], ['芝 2.400m', 2400, '芝']];
+  const bad2 = YES2.filter(([t, d, s]) => { const r = one(t); return !(r.dist === d && (s === null || r.surface === s)); });
+  check(!bad2.length, `第4.316版：くぎりの「,」が「.」に 読めた 距離（${YES2.map(x => x[0]).join('・')}）→ 距離（ちがった もの：${JSON.stringify(bad2.map(x => [x[0], one(x[0]).dist]))}）`);
   if (fs.existsSync(path.join(DIR, 'q_spat_900.json'))) {
     const Q = O.parse([load('q_spat_900')]);
     check(Q.venue === '川崎' && Q.r === 2 && Q.dist === 900 && Q.surface === 'ダ' && Q.n === 12 && Q.baba === '良' && Q.date === '2026-12-08' && Q.start === '15:10',

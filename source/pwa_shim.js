@@ -1046,16 +1046,26 @@ if (window.__NATIVE) (function () {
     log.fix = log.fix || {};
     var p = boxFix(all, d, log);
     p = p.then(function (d0) { return holeFix(all, d0, log); });      // 第4.256版：3連単の 欠けた 組番
+    p = p.then(function (d0) { return tanFix(all, d0, log); });       // 第4.316版（2回目）：単勝の 表（小さい 字の 馬番の 列・小数点）
     p = p.then(function (d0) {
-      if (d0.s1) return d0;
+      //   第4.316版（2回目）：1位 だけで なく 5位（表に 6行 以上）・10位（11行 以上）も、その 行の 所を 切り取り 大きく して 読み直す（ocr_local.js の triSpots）
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
       if (k < 0 || !imgs[k]) return d0;
-      var spots = O.triSpots(all[k]); if (!spots.length) return d0;
-      log.fix.tri = { n: spots.length, hit: 0 };
+      var want = []; if (!d0.s1) want.push(1); if (best >= 6 && !d0.s5) want.push(5); if (best >= 11 && !d0.s10) want.push(10);
+      if (!want.length) return d0;
+      var spots = O.triSpots(all[k]).filter(function (sp) { return want.indexOf(sp.rank || 1) >= 0; }); if (!spots.length) return d0;
+      log.fix.tri = { n: spots.length, hit: 0, ranks: spots.map(function (sp) { return sp.rank || 1; }) };
       return trySpots(imgs[k], spots, function (sp, ls) { var m = O.triMend(all[k], sp, ls); if (!m) return false; all[k] = m; return true; }).then(function (h) {
         if (!h) return d0;
         log.fix.tri.hit = h;
-        var d1 = O.parse(all); if (d0.baba && !d1.baba) d1.baba = d0.baba; return d1;
+        var d1 = O.parse(all);
+        if (want.indexOf(1) >= 0) {      // 前から（1位）：読み直した 字で 読んだ ものに する（馬場は 前の まま）
+          if (d0.baba && !d1.baba) d1.baba = d0.baba;
+          ['s5', 's10'].forEach(function (key) { if (d0[key] && !d1[key]) d1[key] = d0[key]; });
+          return d1;
+        }
+        ['s5', 's10'].forEach(function (key) { if (!d0[key] && d1[key] && d1[key].combo) d0[key] = d1[key]; });      // 5位・10位 だけ：欠けた 所 だけ 足す
+        return d0;
       });
     });
     p = p.then(function (d0) {
@@ -1078,6 +1088,59 @@ if (window.__NATIVE) (function () {
     p = p.then(function (d0) { return bandFix(all, d0, log); });      // 第4.256版：まだ 欠けて いる 判定の 項目
     p = p.then(function (d0) { return tabFix(all, d0, log); });       // 第4.269版：まだ R が ない ときは 切りかえの 並びで 選んで いる 札
     return p;
+  }
+  // 第4.316版（2回目）：単勝の 表の 読み直し。
+  //   GitHub の Mac の 本物の Vision で、パソコン向けの 公式サイトの 画面（字が 小さい）の 馬番の 列が まるごと 読めなかった（最初の 読み取りは 小さい 字を 読まない：
+  //   TextReader.swift の minimumTextHeight）・単勝「1.1」が「11」。→ 単勝の 列が ある のに 馬が そろわない 画像は、表の 所（ocr_local.js の tanSpots）を
+  //   切り取り 2倍・3倍で 読み直し、その 所の 字を 置きかえる（tanMend）。読めて いた 馬は 同じ 単勝の まま・馬が ふえた とき だけ 使う。
+  //   ほかの 画像で 単勝が そろって いる とき（馬の 数が その 表の 行の 数 以上・行の 抜けが ない）・馬番 だけ 読めなかった 行を 読み直した とき（fixGaps：log.gaps）は しない
+  //   log.fix.tan＝{ n：読み直した 所, hit：うまった 数, from：前の 馬の 数, to：あとの 馬の 数 }
+  var TAN_TRIES = [{ scale: 2 }, { scale: 3 }];
+  function tanFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], cur = d, jobs = [];
+    try {
+      if (!O.tanSpots || !O.tanMend || (log && log.gaps > 0)) return Promise.resolve(d);
+      all.forEach(function (lines, i) {
+        if (!imgs[i]) return;
+        O.tanSpots(lines).forEach(function (sp) { var hn = (d.horses || []).length; if (!d.horses || d._tanGap || hn < sp.rows) jobs.push({ i: i, sp: sp }); });
+      });
+    } catch (e) { return Promise.resolve(d); }
+    if (!jobs.length) return Promise.resolve(d);
+    var T = log.fix.tan = { n: jobs.length, hit: 0, from: (d.horses || []).length, to: (d.horses || []).length }, k = 0;
+    var keepOld = function (h1) { return (cur.horses || []).every(function (h) { return h1.some(function (g) { return g.no === h.no && g.tan === h.tan; }); }); };
+    //   読み方（2倍・3倍）を ぜんぶ ためして いちばん よく 読めた もの（馬が 多い・同じ なら 行の 抜けが ない）。抜けが なく 行の 数 だけ 読めたら そこで おしまい
+    var better = function (d1, base) { var h1 = d1.horses || [], hb = base.horses || []; return h1.length > hb.length || (h1.length === hb.length && base._tanGap && !d1._tanGap); };
+    var next = function () {
+      if (k >= jobs.length) return Promise.resolve(cur);
+      var jb = jobs[k++], t = 0, best = null;
+      var take = function () {
+        if (best) {
+          var d1 = best.d;
+          all[jb.i] = best.m; T.hit++; T.to = (d1.horses || []).length;
+          cur.horses = d1.horses; cur._tanGap = !!d1._tanGap;
+          if (d1.n != null) cur.n = d1.n;
+          if (d1.names) cur.names = d1.names;
+          ['s1', 's5', 's10'].forEach(function (key) { if (!cur[key] && d1[key]) cur[key] = d1[key]; });
+          if (cur.baba == null && d1.baba != null) cur.baba = d1.baba;
+        }
+        return next();
+      };
+      var tryOne = function () {
+        if (t >= TAN_TRIES.length) return take();
+        return readCrop(imgs[jb.i], jb.sp.crop, TAN_TRIES[t++]).then(function (ls) {
+          var m = ls && ls.length ? O.tanMend(all[jb.i], jb.sp, ls) : null;
+          if (!m) return tryOne();
+          var trial = all.slice(); trial[jb.i] = m;
+          var d1 = O.parse(trial), h1 = d1.horses || [];
+          if (!better(d1, best ? best.d : cur) || !keepOld(h1)) return tryOne();
+          best = { m: m, d: d1 };
+          if (!d1._tanGap && h1.length >= jb.sp.rows) return take();
+          return tryOne();
+        }, function () { return tryOne(); });
+      };
+      return tryOne();
+    };
+    return next().catch(function () { return cur; });
   }
   // 第4.228版：単勝の 表で 馬番 だけ 読めなかった 行（細い「11」を Vision が 読まない ことが ある）は、その 所を 切り取り 大きく して 読み直す。
   //   読み方を かえて 3回まで（その 行の 所・速い 読み方〈英数字〉・上と 下の 行の 馬番も 入れた 所）。読めた 数字は 画面の 字 だけ（ocr_local.js の gapHit）
