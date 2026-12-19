@@ -94,7 +94,9 @@
   var B_SURF = new RegExp('(ダ\\s*[ーｰ一\\-~]?\\s*[トド卜]|ダ|芝|障\\s*害|障)' + BSEP + BV + BEND, 'g');
   var B_WX = new RegExp('天\\s*[候侯]' + BSEP + '(?:晴|曇|雨|小\\s*雨|雪|小\\s*雪)\\s*' + BV + BEND);
   
-  var B_WX2 = new RegExp('(?:^|[^一-龥])(?:晴|曇|雨|小\\s*雨|雪|小\\s*雪)[ \\t]*(?:[^\\s\\d一-龥ぁ-んァ-ヶA-Za-z]{1,2}[ \\t]*)?' + BV + BEND);
+  
+  
+  var B_WX2 = new RegExp('(?:^|[^一-龥]|[頭右左内外])(?:晴|曇|雨|小\\s*雨|雪|小\\s*雪)[ \\t]*(?:(?:[^\\s\\d一-龥ぁ-んァ-ヶA-Za-z]{1,2}|[ぁ-んァ-タチ-ヶA-Za-z])[ \\t]*)?' + BV + BEND);
   function babaFix(s) { return String(s).replace(/\s+/g, '').replace(/艮/g, '良').replace(/[梢捎]/g, '稍'); }
   function babaOf(text, surface) {
     var t = String(text == null ? '' : text).split('\n').map(norm).join('\n'), m;
@@ -514,7 +516,9 @@
     });
     return p;
   }
-  function bandHorses(rs, area) {
+  
+  
+  function tanCol(rs, area) {
     var T = allToks(rs, area), zone = comboZones(rs);
     T = T.filter(function (q) { return !zone[q.ri]; });
     var hT = hdrTok(rs, /^単\s*勝/), hO = hdrTok(rs, /^オッズ$/), hN = hdrTok(rs, /^馬\s*番$/), hM = hdrTok(rs, /^馬$/), hB = hdrTok(rs, /^番$/);
@@ -555,6 +559,19 @@
     });
     an.sort(function (a, b) { return a.yc - b.yc; });
     bands(an);
+    var lost = 0;
+    T.forEach(function (q) {
+      if (q.k !== 'int' || q.t.length < 2 || q.t.length > 4 || q.yc <= y0) return;
+      if (q.c < col.x0 - 0.01 || q.c > col.x1 + 0.01) return;
+      if (q.yc < an[0].yc - 1.6 * p0 || q.yc > an[an.length - 1].yc + 1.6 * p0) return;
+      if (an.some(function (a) { return q.yc >= a.y0 && q.yc <= a.y1; })) return;      
+      lost++;
+    });
+    return { T: T, col: col, an: an, y0: y0, p0: p0, hN: hN, lost: lost };
+  }
+  function bandHorses(rs, area) {
+    var C = tanCol(rs, area); if (!C) return null;
+    var T = C.T, col = C.col, an = C.an, hN = C.hN;
     var left = col.x0 - 0.004, I = [];
     an.forEach(function (a, ai) {
       T.forEach(function (q) {
@@ -576,11 +593,18 @@
     var nc = null;
     if (hN.length) { var nx = hN[0].c; ic.forEach(function (g) { var d = Math.abs(g.c - nx); if (d <= 0.06 && (!nc || d < nc.d)) nc = { g: g, d: d }; }); nc = nc && nc.g; }
     if (!nc) nc = ic.slice().sort(function (a, b) { return b.c - a.c; })[0];
-    var out = [], seen = {}, dup = false, sc = 0;
+    var out = [], seen = {}, dup = false, sc = 0, miss = 0, names = {}, nn = 0;
     an.forEach(function (a, ai) {
-      var c = nc.by[ai]; if (!c) return;
-      var no = c.slice().sort(function (p, r) { return Math.abs(p.yc - a.yc) - Math.abs(r.yc - a.yc); })[0].v;
+      var c = nc.by[ai]; if (!c) { if (!a.x) miss++; return; }      
+      var nq = c.slice().sort(function (p, r) { return Math.abs(p.yc - a.yc) - Math.abs(r.yc - a.yc); })[0], no = nq.v;
       if (seen[no]) dup = true; seen[no] = 1;
+      
+      var nm = null;
+      T.forEach(function (t) {
+        if (t.k !== 'text' || t.yc < a.y0 || t.yc > a.y1 || t.x < nq.xe || t.xe > col.x0 + 0.002) return;
+        var k = kataName(t.t); if (k && (!nm || t.yc < nm.yc - 0.3 * t.h || (Math.abs(t.yc - nm.yc) <= 0.3 * t.h && t.x < nm.x))) nm = { v: k, yc: t.yc, x: t.x };
+      });
+      if (nm && !names[no]) { names[no] = nm.v; nn++; }
       if (a.x) { sc++; return; }
       var fuku = '';
       T.forEach(function (t) { if (!fuku && t.k === 'range' && t.yc >= a.y0 && t.yc <= a.y1 && t.x > a.q.xe) fuku = t.t.replace(/\s/g, '').replace('~', '-').replace(/,/g, ''); });
@@ -588,7 +612,7 @@
     });
     if (dup || out.length < 2) return null;
     out.sort(function (a, b) { return a.no - b.no; });
-    out.scratched = sc; out.gap = false; out.band = true; out.hdr = !!col.hdr;
+    out.scratched = sc; out.gap = miss + C.lost > 0; out.band = true; out.hdr = !!col.hdr; out.names = nn >= 2 ? names : null;
     return out;
   }
 
@@ -967,7 +991,36 @@
   
   
   
-  function bandTri(rs, nmax) {
+  
+  
+  
+  
+  function nameNo(t, names) {
+    if (!names || t.length < 2) return null;
+    var hit = null, n = 0;
+    Object.keys(names).forEach(function (k) { if (String(names[k]).indexOf(t) === 0) { hit = +k; n++; } });
+    return n === 1 ? hit : null;
+  }
+  function nameCells(B, hs, names, pk) {
+    var sp = hs.length > 1 ? (hs[hs.length - 1] - hs[0]) / (hs.length - 1) : 0.1, tol = 0.45 * sp, got = [];
+    B.forEach(function (t) {
+      if (t.k !== 'text' || !/^[ァ-ヶー]{2,}$/.test(t.t)) return;
+      var L = t.t.length, w = t.xe - t.x, one = nameNo(t.t, names);
+      if (one != null) { got.push({ c: t.c, v: one }); return; }
+      for (var s = 2; s <= L - 2; s++) {
+        var a = nameNo(t.t.slice(0, s), names), b = nameNo(t.t.slice(s), names);
+        if (a != null && b != null && a !== b) { got.push({ c: t.x + w * (s / 2) / L, v: a }); got.push({ c: t.x + w * (s + (L - s) / 2) / L, v: b }); return; }
+      }
+    });
+    var out = pk.slice(), bad = false;
+    hs.forEach(function (cx, j) {
+      var c = got.filter(function (g) { return Math.abs(g.c - cx) <= tol; });
+      if (c.length !== 1) return;
+      if (out[j] == null) out[j] = c[0].v; else if (out[j] !== c[0].v) bad = true;
+    });
+    return bad ? pk : out;
+  }
+  function bandTri(rs, nmax, names) {
     nmax = nmax || 18;
     var T = allToks(rs), sec = secs(rs), has3 = sec.indexOf('3連単') >= 0;
     var hC = hdrTok(rs, COMBO_H), hP = hdrTok(rs, /^人気$/);
@@ -1000,7 +1053,7 @@
         } else if (rightRank && t.k === 'int' && t.x >= a.q.xe - 0.002 && t.xe <= rx && after == null) after = +t.t;
       });
       ints.sort(function (p, q) { return p.c - q.c; });
-      return { a: a, combo: combo, ints: ints, sep: sep, name: name, after: after };
+      return { a: a, combo: combo, ints: ints, sep: sep, name: name, after: after, B: B };
     });
     var I = []; rows.forEach(function (r, i) { if (!r.combo) r.ints.forEach(function (q) { I.push({ c: q.c, x: q.x, xe: q.x, v: q.v, ri: i }); }); });
     var ic = xClus(I, 0.025).filter(function (g) { return g.m.length >= Math.max(2, 0.4 * rows.length); }).sort(function (a, b) { return a.c - b.c; });
@@ -1009,7 +1062,11 @@
     rows.forEach(function (r) {
       var combo = r.combo ? r.combo.v : null, rank = null, near = function (cx) { var c = r.ints.filter(function (q) { return Math.abs(q.c - cx) < 0.02; }); return c.length === 1 ? c[0].v : null; };
       if (combo) { var lr = r.ints.filter(function (q) { return q.x < r.combo.x; }); if (lr.length) rank = lr[lr.length - 1].v; }
-      else if (cols && !anyCombo) { var pk = cols.h.map(near); if (pk.every(function (v) { return v != null; })) combo = pk; if (cols.rk != null) rank = near(cols.rk); }
+      else if (cols && !anyCombo) {
+        var pk = cols.h.map(near);
+        if (names && pk.some(function (v) { return v == null; })) pk = nameCells(r.B, cols.h, names, pk);      
+        if (pk.every(function (v) { return v != null; })) combo = pk; if (cols.rk != null) rank = near(cols.rk);
+      }
       
       else if (!anyCombo && (r.ints.length === 3 || r.ints.length === 4)) { combo = r.ints.slice(-3).map(function (q) { return q.v; }); if (r.ints.length === 4) rank = r.ints[0].v; }
       if (rank == null && r.after != null) rank = r.after;
@@ -1050,13 +1107,18 @@
     Ls.forEach(function (x, i) { if (!keep[i]) return; var k = p1 + Math.round((x.yc - first.yc) / P); if (!out[k]) out[k] = x; });
     return out;
   }
-  function trifecta(rs, nmax) {
-    var list = triList(rs, nmax), lb = bandTri(rs, nmax);
+  
+  function triBest(rs, nmax, names) {
+    var list = triList(rs, nmax), lb = bandTri(rs, nmax, names);
     
     var good = function (L) { return L ? L.filter(function (x) { return x.combo && x.odds; }).length : 0; };
     var rk = function (L) { return L ? L.filter(function (x) { return x.rank != null; }).length : 0; };
     
     if (lb && (good(lb) > good(list) || (rk(lb) >= 3 && rk(list) < 3 && good(lb) >= 0.8 * good(list)))) list = lb;
+    return list;
+  }
+  function trifecta(rs, nmax, names) {
+    var list = triBest(rs, nmax, names);
     if (!list.length) return null;
     var nr = list.filter(function (x) { return x.rank != null; }).length, byRank = {};
     if (nr >= 3) { rankFix(list); list.forEach(function (x) { if (x.rank != null && !byRank[x.rank]) byRank[x.rank] = x; }); }
@@ -1095,6 +1157,7 @@
       area: [Math.min.apply(null, ys) - 0.6 * pt, Math.max.apply(null, ys) + 0.6 * pt],      
       holes: list.filter(function (x) { return !x.combo; }).length,
       rk: Object.keys(byRank).map(function (k) { return [byRank[k].row, +k]; }),      
+      ry: Object.keys(byRank).map(function (k) { return [byRank[k].yc, +k]; }),       
       fixed: list.filter(function (x) { return x.fill || x.bad; }).map(function (x) { return { row: x.row, read: x.read, rank: x.rank }; }) };
   }
 
@@ -1108,7 +1171,8 @@
     
     var differ = function (a, b) { var m = {}; (a || []).forEach(function (h) { m[h.no] = h.tan; }); return (b || []).some(function (h) { return m[h.no] != null && m[h.no] !== h.tan; }); };
     var hs = cnt(h2) > cnt(h1) || (h2 && h2.hdr && cnt(h2) === cnt(h1) && differ(h1, h2)) ? h2 : h1;
-    return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: nameTable(rs), lines: (lines || []).length };
+    
+    return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: mergeNames([nameTable(rs), h2 ? h2.names : null]), lines: (lines || []).length, _rs: rs };
   }
   
   function vkey(v) { return String(v).normalize('NFKC').replace(/\s/g, '').replace(/(競馬場|競馬)$/, ''); }
@@ -1138,11 +1202,17 @@
       
       if (best.scratched > 0 && best.length + best.scratched === D.n) D.n = best.length;
     }
-    var bt = null; docs.forEach(function (d) { if (d.tri && (!bt || d.tri.count > bt.count)) bt = d.tri; });
+    D.names = mergeNames(docs.map(function (d) { return d.names; }));
+    var bt = null, bd = null; docs.forEach(function (d) { if (d.tri && (!bt || d.tri.count > bt.count)) { bt = d.tri; bd = d; } });
+    
+    if (bt && bd && bd._rs && D.names && (!bt.s1 || !bt.s5 || !bt.s10)) {
+      var bn = trifecta(bd._rs, null, D.names);
+      if (bn) ['s1', 's5', 's10'].forEach(function (k) { if (!bt[k] && bn[k] && bn[k].combo) { bt[k] = bn[k]; D._byName = (D._byName || []).concat(k); } });
+    }
     if (bt) { D.s1 = bt.s1; D.s5 = bt.s5; D.s10 = bt.s10; }
     D._nHead = nHead;      
-    if (D.n == null && D.horses && D.horses.length >= 4) D.n = D.horses.length;
-    D.names = mergeNames(docs.map(function (d) { return d.names; }));
+    
+    if (D.n == null && D.horses && D.horses.length >= 4 && !D._tanGap) D.n = D.horses.length;
     D._docs = docs.map(function (d) { return { lines: d.lines, horses: d.horses ? d.horses.length : 0, tri: d.tri ? d.tri.count : 0, head: !!(d.venue || d.r != null || d.dist || d.n || d.date) }; });
     D._mix = mixOf(docs);
     var tf = bt && bt.fixed && bt.fixed.length ? bt.fixed : null; if (tf) D._tri = tf;      
@@ -1295,21 +1365,63 @@
       });
     return out;
   }
+  
+  
+  
   function triSpots(lines) {
-    var rs = rows(lines), list = triList(rs);
+    var rs = rows(lines), list = triBest(rs);
     if (list.length < 3 || list.filter(function (x) { return x.rank != null; }).length < 3) return [];
     rankFix(list);
-    if (list.some(function (x) { return x.rank === 1; })) return [];
-    var t = list.filter(function (x) { return x.rank != null; })[0];
-    if (!t || t.rank < 2 || t.rank > 3) return [];
-    var ds = []; for (var i = 1; i < list.length; i++) { var dd = list[i].yc - list[i - 1].yc; if (dd > 0) ds.push(dd); }
-    var pitch = ds.length ? med(ds) : 0; if (!(pitch > 0.005)) return [];
-    var yc = t.yc - (t.rank - 1) * pitch, hb = 0.55 * pitch;
-    if (yc - hb < 0.01) return [];
+    var known = list.filter(function (x) { return x.rank != null; });
     var x0 = 1, x1 = 0;
     list.forEach(function (x) { rs[x.row].items.forEach(function (it) { x0 = Math.min(x0, it.x); x1 = Math.max(x1, it.x + it.w); }); });
     x0 = Math.max(0, x0 - 0.08); x1 = Math.min(1, x1 + 0.04);
-    return [{ crop: [x0, yc - hb, x1 - x0, 2 * hb], yc: yc, pitch: pitch, rank: 1 }];
+    var out = [], spot = function (rk, yc, pitch) { var hb = 0.55 * pitch; if (yc - hb < 0.01 || yc + hb > 0.995) return; out.push({ crop: [x0, yc - hb, x1 - x0, 2 * hb], yc: yc, pitch: pitch, rank: rk }); };
+    if (!known.some(function (x) { return x.rank === 1; })) {
+      var t = known[0], ds = [];
+      for (var i = 1; i < list.length; i++) { var dd = list[i].yc - list[i - 1].yc; if (dd > 0) ds.push(dd); }
+      var pitch = ds.length ? med(ds) : 0;
+      if (t && t.rank >= 2 && t.rank <= 3 && pitch > 0.005) spot(1, t.yc - (t.rank - 1) * pitch, pitch);
+    }
+    var K = known.slice().sort(function (a, b) { return a.yc - b.yc; }), pp = [];
+    for (var j = 1; j < K.length; j++) if (K[j].rank > K[j - 1].rank) pp.push((K[j].yc - K[j - 1].yc) / (K[j].rank - K[j - 1].rank));
+    var P = pp.length >= 2 ? med(pp) : 0;
+    if (P > 0.005) [5, 10].forEach(function (rk) {
+      if (known.some(function (x) { return x.rank === rk; })) return;
+      var up = null, dn = null;
+      K.forEach(function (x) { if (x.rank < rk && (!up || x.rank > up.rank)) up = x; if (x.rank > rk && (!dn || x.rank < dn.rank)) dn = x; });
+      if (!up || rk - up.rank > 2) return;
+      var yc = up.yc + (rk - up.rank) * P;
+      if (dn && dn.rank - rk <= 2) { var y2 = dn.yc - (dn.rank - rk) * P; if (Math.abs(y2 - yc) > 0.3 * P) return; yc = (yc + y2) / 2; }
+      if (list.some(function (x) { return x.rank != null && Math.abs(x.yc - yc) < 0.5 * P; })) return;
+      if (!rs.some(function (r) { return Math.abs(r.yc - yc) < 0.45 * P; })) return;
+      spot(rk, yc, P);
+    });
+    return out;
+  }
+  
+  
+  
+  
+  
+  
+  function tanSpots(lines) {
+    var rs = rows(lines), tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
+    var C = tanCol(rs, area); if (!C) return [];
+    var live = C.an.filter(function (a) { return !a.x; }).length, want = live + C.lost;
+    if (want < 3) return [];
+    var h2 = bandHorses(rs, area), h1 = horses(rs, area), got = Math.max(h2 ? h2.length : 0, h1 ? h1.length : 0);
+    if (got >= want && !(h2 && h2.gap)) return [];
+    var p = C.p0, top = C.y0 >= 0 ? C.y0 : C.an[0].yc - p;
+    var y0 = Math.max(0, top - p), y1 = Math.min(1, C.an[C.an.length - 1].yc + 1.6 * p);
+    if (y1 - y0 < 0.01) return [];
+    return [{ crop: [0, y0, 1, y1 - y0], y0: y0, y1: y1, rows: want }];
+  }
+  function tanMend(lines, spot, got) {
+    var ycOf = function (l) { return (+l.y || 0) + (+l.h || 0.01) / 2; }, inS = function (l) { var c = ycOf(l); return c >= spot.y0 && c <= spot.y1; };
+    var add = (got || []).filter(function (l) { return l && norm(l.text) && inS(l); });
+    if (!add.length) return null;
+    return (lines || []).filter(function (l) { return !inS(l); }).concat(add.map(function (l) { return { text: l.text, x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }; }));
   }
   function triMend(lines, spot, got) {
     var band = 0.4 * spot.pitch, cx0 = spot.crop[0], cx1 = spot.crop[0] + spot.crop[2];
@@ -1318,11 +1430,16 @@
     if (!add.length) return null;
     var keep = (lines || []).filter(function (l) { return !(Math.abs(ycOf(l) - spot.yc) <= band && (+l.x || 0) < cx1 && (+l.x || 0) + (+l.w || 0) > cx0); });
     var out = keep.concat(add.map(function (l) { return { text: l.text, x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0.01 }; }));
-    var list = triList(rows(out));
-    if (list.filter(function (x) { return x.rank != null; }).length < 3) return null;
-    rankFix(list);
-    var hit = list.filter(function (x) { return x.rank === 1; })[0];
-    return hit && Math.abs(hit.yc - spot.yc) <= band ? out : null;
+    var rk = spot.rank || 1, rs2 = rows(out), list = triList(rs2);
+    if (list.filter(function (x) { return x.rank != null; }).length >= 3) {
+      rankFix(list);
+      var hit = list.filter(function (x) { return x.rank === rk; })[0];
+      if (hit && Math.abs(hit.yc - spot.yc) <= band) return out;
+    }
+    
+    var tf = trifecta(rs2), s = tf && tf['s' + rk];
+    if (s && s.combo && s.odds != null && (tf.ry || []).some(function (p) { return p[1] === rk && Math.abs(p[0] - spot.yc) <= band; })) return out;
+    return null;
   }
   
   
@@ -1406,7 +1523,7 @@
     });
     return out.filter(Boolean).concat(add);
   }
-  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className,
+  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, _nameCells: nameCells,
     babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots, venueOf: venueOf, _bandTri: bandTri, _bandHorses: bandHorses, _triList: triList, _posRanks: posRanks };      
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
@@ -2644,16 +2761,26 @@ if (window.__NATIVE) (function () {
     log.fix = log.fix || {};
     var p = boxFix(all, d, log);
     p = p.then(function (d0) { return holeFix(all, d0, log); });      
+    p = p.then(function (d0) { return tanFix(all, d0, log); });       
     p = p.then(function (d0) {
-      if (d0.s1) return d0;
+      
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
       if (k < 0 || !imgs[k]) return d0;
-      var spots = O.triSpots(all[k]); if (!spots.length) return d0;
-      log.fix.tri = { n: spots.length, hit: 0 };
+      var want = []; if (!d0.s1) want.push(1); if (best >= 6 && !d0.s5) want.push(5); if (best >= 11 && !d0.s10) want.push(10);
+      if (!want.length) return d0;
+      var spots = O.triSpots(all[k]).filter(function (sp) { return want.indexOf(sp.rank || 1) >= 0; }); if (!spots.length) return d0;
+      log.fix.tri = { n: spots.length, hit: 0, ranks: spots.map(function (sp) { return sp.rank || 1; }) };
       return trySpots(imgs[k], spots, function (sp, ls) { var m = O.triMend(all[k], sp, ls); if (!m) return false; all[k] = m; return true; }).then(function (h) {
         if (!h) return d0;
         log.fix.tri.hit = h;
-        var d1 = O.parse(all); if (d0.baba && !d1.baba) d1.baba = d0.baba; return d1;
+        var d1 = O.parse(all);
+        if (want.indexOf(1) >= 0) {      
+          if (d0.baba && !d1.baba) d1.baba = d0.baba;
+          ['s5', 's10'].forEach(function (key) { if (d0[key] && !d1[key]) d1[key] = d0[key]; });
+          return d1;
+        }
+        ['s5', 's10'].forEach(function (key) { if (!d0[key] && d1[key] && d1[key].combo) d0[key] = d1[key]; });      
+        return d0;
       });
     });
     p = p.then(function (d0) {
@@ -2676,6 +2803,59 @@ if (window.__NATIVE) (function () {
     p = p.then(function (d0) { return bandFix(all, d0, log); });      
     p = p.then(function (d0) { return tabFix(all, d0, log); });       
     return p;
+  }
+  
+  
+  
+  
+  
+  
+  var TAN_TRIES = [{ scale: 2 }, { scale: 3 }];
+  function tanFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], cur = d, jobs = [];
+    try {
+      if (!O.tanSpots || !O.tanMend || (log && log.gaps > 0)) return Promise.resolve(d);
+      all.forEach(function (lines, i) {
+        if (!imgs[i]) return;
+        O.tanSpots(lines).forEach(function (sp) { var hn = (d.horses || []).length; if (!d.horses || d._tanGap || hn < sp.rows) jobs.push({ i: i, sp: sp }); });
+      });
+    } catch (e) { return Promise.resolve(d); }
+    if (!jobs.length) return Promise.resolve(d);
+    var T = log.fix.tan = { n: jobs.length, hit: 0, from: (d.horses || []).length, to: (d.horses || []).length }, k = 0;
+    var keepOld = function (h1) { return (cur.horses || []).every(function (h) { return h1.some(function (g) { return g.no === h.no && g.tan === h.tan; }); }); };
+    
+    var better = function (d1, base) { var h1 = d1.horses || [], hb = base.horses || []; return h1.length > hb.length || (h1.length === hb.length && base._tanGap && !d1._tanGap); };
+    var next = function () {
+      if (k >= jobs.length) return Promise.resolve(cur);
+      var jb = jobs[k++], t = 0, best = null;
+      var take = function () {
+        if (best) {
+          var d1 = best.d;
+          all[jb.i] = best.m; T.hit++; T.to = (d1.horses || []).length;
+          cur.horses = d1.horses; cur._tanGap = !!d1._tanGap;
+          if (d1.n != null) cur.n = d1.n;
+          if (d1.names) cur.names = d1.names;
+          ['s1', 's5', 's10'].forEach(function (key) { if (!cur[key] && d1[key]) cur[key] = d1[key]; });
+          if (cur.baba == null && d1.baba != null) cur.baba = d1.baba;
+        }
+        return next();
+      };
+      var tryOne = function () {
+        if (t >= TAN_TRIES.length) return take();
+        return readCrop(imgs[jb.i], jb.sp.crop, TAN_TRIES[t++]).then(function (ls) {
+          var m = ls && ls.length ? O.tanMend(all[jb.i], jb.sp, ls) : null;
+          if (!m) return tryOne();
+          var trial = all.slice(); trial[jb.i] = m;
+          var d1 = O.parse(trial), h1 = d1.horses || [];
+          if (!better(d1, best ? best.d : cur) || !keepOld(h1)) return tryOne();
+          best = { m: m, d: d1 };
+          if (!d1._tanGap && h1.length >= jb.sp.rows) return take();
+          return tryOne();
+        }, function () { return tryOne(); });
+      };
+      return tryOne();
+    };
+    return next().catch(function () { return cur; });
   }
   
   

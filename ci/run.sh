@@ -255,7 +255,9 @@ for k, w in W.items():
     d = o.get(k) or {}
     diff = [f for f in w if d.get(f) != w[f]] + (["closed"] if d.get("closed") else [])
     bad += 1 if diff else 0
-    parts.append("%s %s" % (k, "OK" if not diff else "CHECK(" + ",".join("%s=%s" % (f, d.get(f)) for f in diff) + ")"))
+    fx = (d.get("fix") or {}).get("fix") or {}
+    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:80]) for x in ("tan", "tri", "band") if fx.get(x))
+    parts.append("%s %s" % (k, "OK" if not diff else "CHECK(" + ",".join("%s=%s" % (f, d.get(f)) for f in diff) + ")") + (" [" + note + "]" if note else ""))
 print(" / ".join(parts) + (" -> OK" if o and not bad else " -> CHECK"))
 '
 SHAREPY='
