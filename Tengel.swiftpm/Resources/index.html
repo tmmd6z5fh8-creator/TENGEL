@@ -61,6 +61,13 @@
     return 'text';
   }
   
+  
+  
+  function ageKin(ts) {
+    var out = [];
+    ts.forEach(function (t, k) { var m = k > 0 && /[牡牝騸セ牛]$/.test(ts[k - 1]) ? /^(\d{1,2})(\d{2}(?:\.\d)?)$/.exec(t) : null; if (m && +m[2] >= 48 && +m[2] <= 65 && (+m[2] * 2) % 1 === 0 && +m[1] >= 2) out.push(m[1], m[2]); else out.push(t); });
+    return out;
+  }
   function rows(lines) {
     
     var items = (lines || []).map(function (l, li) {
@@ -79,7 +86,7 @@
       r.text = r.items.map(function (i) { return i.text; }).join(' ');
       r.toks = [];
       r.items.forEach(function (i) {
-        var ts = tokens(i.text), joined = ts.join(' '), len = Math.max(1, joined.length), off = 0;
+        var ts = ageKin(tokens(i.text)), joined = ts.join(' '), len = Math.max(1, joined.length), off = 0;
         ts.forEach(function (t) {
           var x = i.x + i.w * off / len, xe = i.x + i.w * (off + t.length) / len;
           r.toks.push({ t: t, k: kind(t), x: x, xe: xe, li: i.li, one: ts.length === 1, h: i.h, yc: i.yc }); off += t.length + 1;
@@ -796,6 +803,8 @@
       for (; i < tk.length; i++) {
         var t = tk[i];
         if (t.k === 'range') { vals.push({ k: 'range', v: t.t.replace(/\s/g, '').replace('~', '-').replace(/,/g, ''), x: t.x, xe: t.xe, one: t.one }); }
+        
+        else if (t.k === 'dec' && tk[i - 1] && /[(（]$/.test(tk[i - 1].t) && tk[i + 1] && /^[)）]/.test(tk[i + 1].t)) continue;
         else if (t.k === 'dec') { vals.push({ k: 'dec', v: num(t.t), s: t.t.replace(/,/g, ''), x: t.x, xe: t.xe, one: t.one }); }
         else if (t.k === 'dash' && vals.length && vals[vals.length - 1].k === 'dec' && tk[i + 1] && tk[i + 1].k === 'dec') {
           var a = vals.pop(); vals.push({ k: 'range', v: a.s + '-' + tk[i + 1].t.replace(/,/g, ''), x: a.x, xe: tk[i + 1].xe, one: a.one && tk[i + 1].one }); i++;
@@ -1387,12 +1396,34 @@
     var d = []; for (var i = 1; i < Ls.length; i++) d.push(Ls[i].yc - Ls[i - 1].yc);
     var P = med(d); if (!(P > 0.002)) return null;
     
+    
+    var dmn = Math.min.apply(null, d.filter(function (v) { return v > 0.002; }));
+    if (d.length >= 2 && dmn > 0 && dmn < 0.75 * P) {
+      var dfit = d.filter(function (v) { var k = Math.round(v / dmn); return k >= 1 && Math.abs(v / dmn - k) < 0.2; });
+      if (dfit.length >= 0.8 * d.length) P = med(dfit.map(function (v) { return v / Math.round(v / dmn); }));
+    }
+    
+    
+    var dk = d.filter(function (v) { var r = v / P; return Math.round(r) >= 1 && Math.abs(r - Math.round(r)) < 0.25; });
+    if (dk.length >= 2) { var sd = 0, sk = 0; dk.forEach(function (v) { sd += v; sk += Math.round(v / P); }); if (sk > 0) P = sd / sk; }
+    
     var hdrBetween = function (a, b) { return rs.some(function (r) { return r.yc > a + 0.3 * P && r.yc < b - 0.3 * P && !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo'; }) && /組|オッズ|人\s*気|順\s*位|件/.test(r.text); }); };
     var n1 = 1; while (n1 < Ls.length) { var rr = d[n1 - 1] / P; if (Math.round(rr) < 1 || Math.abs(rr - Math.round(rr)) >= 0.3 || hdrBetween(Ls[n1 - 1].yc, Ls[n1].yc)) break; n1++; }
     Ls = Ls.slice(0, n1); if (Ls.length < 3) return null;
     var first = Ls[0], hy = null;
     
     rs.forEach(function (r) { if (r.yc < first.yc - 0.3 * P && r.yc > first.yc - 4 * P && !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo'; }) && (/組|オッズ|人\s*気|順\s*位/.test(r.text) || /1\s*着.*2\s*着/.test(r.text))) hy = r.yc; });
+    
+    
+    if (hy == null) {
+      var far = null;
+      rs.forEach(function (r) { if (r.yc <= first.yc - 4 * P && r.yc > first.yc - 9 * P && !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo'; }) && /組|オッズ|人\s*気|順\s*位/.test(r.text)) far = r.yc; });
+      if (far != null) {
+        var fk = Math.round((first.yc - far) / P), fh = 0;
+        for (var fj = 1; fj < fk; fj++) { var fy = far + fj * P; if (rs.some(function (r) { return Math.abs(r.yc - fy) < 0.35 * P && r.toks.some(function (t) { return t.k === 'combo'; }); })) fh++; }
+        if (fk >= 2 && fh >= Math.max(1, Math.ceil(0.6 * (fk - 1)))) hy = far;
+      }
+    }
     
     
     if (hy != null) rs.forEach(function (r) {
