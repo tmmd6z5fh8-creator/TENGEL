@@ -1052,6 +1052,7 @@ if (window.__NATIVE) (function () {
     var p = boxFix(all, d, log);
     p = p.then(function (d0) { return holeFix(all, d0, log); });      // 第4.256版：3連単の 欠けた 組番
     p = p.then(function (d0) { return tanFix(all, d0, log); });       // 第4.316版（2回目）：単勝の 表（小さい 字の 馬番の 列・小数点）
+    p = p.then(function (d0) { return numFix(all, d0, log); });       // 第4.317版：馬番 だけ 読めない 行（丸の 中の 字を きれいに して 上と 下の 馬番と ならべて 読む）
     p = p.then(function (d0) {
       //   第4.316版（2回目）：1位 だけで なく 5位（表に 6行 以上）・10位（11行 以上）も、その 行の 所を 切り取り 大きく して 読み直す（ocr_local.js の triSpots）
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
@@ -1149,6 +1150,121 @@ if (window.__NATIVE) (function () {
         });
       };
       return band();
+    };
+    return next().catch(function () { return cur; });
+  }
+  // 第4.317版（まさちゃん 12/21「直せる方法はない？」）：単勝は 読めた のに 馬番が 読めない 行の 馬番を、その 所の 字を きれいに して 読み直す。
+  //   GitHub の Mac の 本物の Vision が、カードの 黒い 丸の 中の 白い「9」を 2倍・3倍で 読み直しても 読まなかった（8・10 は 読めた）。
+  //   → 丸の 色を はかって 丸の 中の 字 だけを 白地に 黒い 字に して、上と 下の 読めた 馬番（8・10）と ならべた 画像（「8 ? 10」）を 読む。
+  //   使う のは、ならべた 上と 下の 数が 正しく 読めた（読み方が たしか）とき だけ・読めた 数が 頭数の 中で まだ ない 数・馬番順の 表では 上と 下の 間の 数 の とき だけ。
+  //   順番から 決めて 入れる ことは しない（画面の 字を 読んだ 数 だけ）。読めた 数は その 行の 馬番の 所に 足して 読み直す（ocr_local.js の numSpots・numRead）
+  //   log.fix.num＝{ n：読み直した 所, hit：うまった 数, got：読めた [上, ?, 下] }
+  function numInk(P, cx, cy, g) {
+    var px = function (x, y) { x = Math.round(x); y = Math.round(y); if (x < 0 || x >= P.W || y < P.y0 || y >= P.y0 + P.h) return null; var k = ((y - P.y0) * P.w + x) * 4; return [P.d[k], P.d[k + 1], P.d[k + 2]]; };
+    var hist = {}, top = null, tot = 0, a, r;
+    for (a = 0; a < 32; a++) for (r = 0.3; r <= 0.56; r += 0.13) {
+      var p = px(cx + Math.cos(a * Math.PI / 16) * r * g, cy + Math.sin(a * Math.PI / 16) * r * g); if (!p) continue; tot++;
+      var key = (p[0] >> 5) * 64 + (p[1] >> 5) * 8 + (p[2] >> 5), e = hist[key] || (hist[key] = { n: 0, r: 0, g: 0, b: 0 });
+      e.n++; e.r += p[0]; e.g += p[1]; e.b += p[2]; if (!top || e.n > top.n) top = e;
+    }
+    if (!top || !tot) return null;
+    var fill = [top.r / top.n, top.g / top.n, top.b / top.n], x0, x1, y0, y1, test;
+    if (lum(fill) < 200 && top.n >= 0.45 * tot) {
+      //   丸（四角）の 色の 上の 字：中心から 8方向に 丸の 色が おわる 所（字の 線は とばす）の まん中を 丸の 大きさに して、その 内がわで 丸の 色で ない 所が 字
+      var rads = [];
+      for (a = 0; a < 8; a++) {
+        var dx = Math.cos(a * Math.PI / 4), dy = Math.sin(a * Math.PI / 4), lastIn = null;
+        for (r = 0.15 * g; r <= 1.6 * g; r += 1) { var q = px(cx + dx * r, cy + dy * r); if (!q) break; if (isNear(q, fill, 70)) lastIn = r; else if (lastIn != null && r - lastIn > 0.2 * g) break; }
+        if (lastIn != null) rads.push(lastIn);
+      }
+      if (rads.length < 6) return null;
+      rads.sort(function (u, v) { return u - v; });
+      var R = rads[rads.length >> 1], R2 = Math.pow(0.86 * R, 2);
+      x0 = cx - R; x1 = cx + R; y0 = cy - R; y1 = cy + R;
+      test = function (x, y, c) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= R2 && !isNear(c, fill, 80); };
+    } else {
+      //   丸の ない 数（白い 丸の 細い 線も 字に 入る）
+      var bg = lum(fill);
+      x0 = cx - 0.8 * g; x1 = cx + 0.8 * g; y0 = cy - 0.7 * g; y1 = cy + 0.7 * g;
+      test = function (x, y, c) { return lum(c) < bg - 70; };
+    }
+    x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(P.W - 1, Math.ceil(x1)); y0 = Math.max(P.y0, Math.floor(y0)); y1 = Math.min(P.y0 + P.h - 1, Math.ceil(y1));
+    var on = [], bx0 = Infinity, bx1 = -1, by0 = Infinity, by1 = -1, x, y;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { var c = px(x, y); if (c && test(x, y, c)) { on.push(x, y); if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; } }
+    if (on.length < 16 || by1 - by0 < 4) return null;
+    return { on: on, x0: bx0, x1: bx1, y0: by0, y1: by1 };
+  }
+  function numFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], cur = d, jobs = [];
+    try {
+      if (!O.numSpots || !O.numRead) return Promise.resolve(d);
+      var nn = +(d._nHead || d.n) || 0, hs = d.horses || [], have = {};
+      hs.forEach(function (h) { have[h.no] = 1; });
+      if (nn && hs.length + ((hs.scratched || 0)) >= nn) return Promise.resolve(d);
+      all.forEach(function (lines, i) { if (!imgs[i]) return; var S = O.numSpots(lines); if (S && S.spots.length) jobs.push({ i: i, S: S }); });
+    } catch (e) { return Promise.resolve(d); }
+    if (!jobs.length) return Promise.resolve(d);
+    var F = log.fix.num = { n: 0, hit: 0, got: [] }, k = 0;
+    var keepOld = function (h1) { return (cur.horses || []).every(function (h) { return h1.some(function (g) { return g.no === h.no && g.tan === h.tan; }); }); };
+    var next = function () {
+      if (k >= jobs.length) return Promise.resolve(cur);
+      var jb = jobs[k++], S = jb.S, ys = [];
+      S.spots.forEach(function (sp) { ys.push(sp.y); });
+      S.known.forEach(function (q) { ys.push(q.yc); });
+      return pixels(imgs[jb.i], Math.max(0, Math.min.apply(null, ys) - 0.06), Math.min(1, Math.max.apply(null, ys) + 0.06)).then(function (P) {
+        if (!P) return next();
+        var synth = [], q = Promise.resolve(), hw = 0.5 * (function () { var w = S.known.map(function (k2) { return k2.xe - k2.x; }).sort(function (u, v) { return u - v; }); return w[w.length >> 1] || 0.03; })();
+        S.spots.forEach(function (sp) {
+          q = q.then(function () {
+            var g = sp.h * P.H, byV = function (v) { return S.known.filter(function (k2) { return k2.v === v; })[0]; };
+            var parts = [sp.prev != null ? byV(sp.prev) : null, null, sp.next != null ? byV(sp.next) : null];
+            var gl = parts.map(function (kq, j) {
+              if (j === 1) return numInk(P, sp.x * P.W, sp.y * P.H, g);
+              return kq ? numInk(P, (kq.x + kq.xe) / 2 * P.W, kq.yc * P.H, kq.h * P.H) : null;
+            });
+            if (!gl[1]) return;
+            var use = [0, 1, 2].filter(function (j) { return gl[j]; }), hs2 = use.map(function (j) { return gl[j].y1 - gl[j].y0 + 1; }).sort(function (u, v) { return u - v; });
+            var H0 = 72, sc = H0 / Math.max(6, hs2[hs2.length >> 1]), gap = Math.round(0.7 * H0), m = H0, cw = m, slots = [];
+            use.forEach(function (j) { var w = Math.round((gl[j].x1 - gl[j].x0 + 1) * sc); slots.push({ j: j, x: cw, w: w }); cw += w + gap; });
+            cw += m - gap; var ch = Math.round(H0 * 2.6), b64;
+            try {
+              var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+              var cx2 = cv.getContext('2d'); cx2.fillStyle = '#fff'; cx2.fillRect(0, 0, cw, ch); cx2.fillStyle = '#000';
+              slots.forEach(function (s) {
+                var G = gl[s.j], oy = Math.round((ch - (G.y1 - G.y0 + 1) * sc) / 2);
+                for (var t = 0; t < G.on.length; t += 2) cx2.fillRect(s.x + (G.on[t] - G.x0) * sc, oy + (G.on[t + 1] - G.y0) * sc, Math.ceil(sc), Math.ceil(sc));
+              });
+              b64 = cv.toDataURL('image/png').split(',')[1];
+            } catch (e) { return; }
+            F.n++;
+            if (log.keepClean) (log.numImgs = log.numImgs || []).push(b64);      // テスト だけ
+            return window.TengelNative.readText(b64, { clean: 'num' }).then(function (r) {
+              if (!r || !r.ok) return;
+              var got = O.numRead(r.lines || [], slots.map(function (s) { return { x0: (s.x - gap / 2) / cw, x1: (s.x + s.w + gap / 2) / cw }; }));
+              var by = {}; slots.forEach(function (s, t) { by[s.j] = got[t]; });
+              var v = by[1]; F.got.push([by[0] == null ? null : by[0], v == null ? null : v, by[2] == null ? null : by[2]]);
+              //   上と 下の 数が ならべた とおりに 読めた（読み方が たしか）・まだ ない 数・頭数の 中・馬番順の 表では 上と 下の 間
+              if (v == null || !(v >= 1 && v <= 18) || have[v] || (nn && v > nn)) return;
+              if ((parts[0] && by[0] !== sp.prev) || (parts[2] && by[2] !== sp.next) || (!parts[0] && !parts[2])) return;
+              if (S.sorted && ((sp.prev != null && v <= sp.prev) || (sp.next != null && v >= sp.next))) return;
+              have[v] = 1;
+              synth.push({ text: String(v), x: sp.x - hw, y: sp.y - sp.h / 2, w: 2 * hw, h: sp.h });
+            }, function () {});
+          });
+        });
+        return q.then(function () {
+          if (!synth.length) return next();
+          var trial = all.slice(); trial[jb.i] = all[jb.i].concat(synth);
+          var d1 = O.parse(trial), h1 = d1.horses || [];
+          if (h1.length <= (cur.horses || []).length || !keepOld(h1)) return next();
+          all[jb.i] = trial[jb.i]; F.hit += h1.length - (cur.horses || []).length;
+          cur.horses = h1; cur._tanGap = !!d1._tanGap;
+          if (d1.n != null) cur.n = d1.n;
+          if (d1.names) cur.names = d1.names;
+          if (d1._warn) cur._warn = d1._warn;
+          return next();
+        });
+      });
     };
     return next().catch(function () { return cur; });
   }

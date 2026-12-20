@@ -48,10 +48,11 @@ try:
     # 切り取りの 読み直し：どの 画像か（最初の 読み取りの 画像の 長さ）を 見て、その 画像の 本当に ある 字（__cropSrcs）から 切り取った 所の 字を 返す
     WRAP = """(() => { const H = window.webkit.messageHandlers.tengel, orig = H.postMessage; window.__imgLen = [];
   H.postMessage = function (m) {
-    if (m && m.name === 'ocr' && m.payload && m.payload.data) { const n = m.payload.data.length; if (!m.payload.opt) window.__imgLen.push(n); else window.__cropIdx = window.__imgLen.indexOf(n); }
+    if (m && m.name === 'ocr' && m.payload && m.payload.data) { const n = m.payload.data.length; if (m.payload.opt && m.payload.opt.clean === 'num') window.__numImg = m.payload.data; if (!m.payload.opt) window.__imgLen.push(n); else window.__cropIdx = window.__imgLen.indexOf(n); }
     return orig.call(this, m);
   };
   window.__ocrCrop = function (opt) {
+    if (opt && opt.clean === 'num') return { ok: true, lines: window.__cleanLines || [], w: 600, h: 200, ms: 40 };      // 第4.317版：馬番の 丸を きれいに した 画像（numFix）
     const c = opt.crop || [0, 0, 1, 1], src = (window.__cropSrcs || [])[window.__cropIdx] || [];
     const L = src.filter(l => { const yc = l.y + l.h / 2; return yc >= c[1] && yc <= c[1] + c[3] && l.x < c[0] + c[2] && l.x + l.w > c[0]; });
     return { ok: true, lines: L, w: 1170, h: 2532, ms: 40 };
@@ -98,8 +99,8 @@ try:
                         [[DOM(n) for n in names], crops])
             pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, n + '.jpg') for n in names]); pg.wait_for_timeout(wait)
             return FORM(), pg.evaluate('window.__ocrRe || []')
-        def readL(names, lines, crops, wait=4200):
-            pg.evaluate("([L, c]) => { window.__ocrLines = L; window.__cropSrcs = c; window.__ocrRe = []; window.__imgLen = []; document.getElementById('ocrMsg').textContent = ''; }", [lines, crops])
+        def readL(names, lines, crops, wait=4200, clean=None):
+            pg.evaluate("([L, c, k]) => { window.__ocrLines = L; window.__cropSrcs = c; window.__cleanLines = k; window.__ocrRe = []; window.__imgLen = []; document.getElementById('ocrMsg').textContent = ''; }", [lines, crops, clean])
             pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, n + '.jpg') for n in names]); pg.wait_for_timeout(wait)
             return FORM(), pg.evaluate('window.__ocrRe || []')
         tan = lambda f: ' '.join(f"{r.get('no')}:{float(r.get('tan')):g}" for r in (f.get('rows') or []) if str(r.get('tan') or '') != '')
@@ -138,6 +139,18 @@ try:
         m = MSG(); want9 = ' '.join(x for x in wantTan('card').split(' ') if not x.startswith('9:'))
         check(tan(f) == want9 and '読めなかった' in m and '単勝の9番' in m,
               f'9番は 入らない・ほかは そのまま・「読めなかった：単勝の9番」（{tan(f)} ／ {m[m.find("読めなかった"):][:40]!r}）')
+        print('■ ⑦ 第4.317版（まさちゃん 12/21「直せる方法はない？」）：丸の 中の 字を きれいに して 上と 下の 馬番（8・10）と ならべて 読む → 9番が 入る')
+        CL = lambda a, b2, c: [{'text': a, 'x': 0.12, 'y': 0.3, 'w': 0.08, 'h': 0.4}, {'text': b2, 'x': 0.40, 'y': 0.3, 'w': 0.08, 'h': 0.4}, {'text': c, 'x': 0.66, 'y': 0.3, 'w': 0.16, 'h': 0.4}]
+        f, re7 = readL(['u_card', 'u_tri_cols'], [C9, DOM('u_tri_cols')], [C9, DOM('u_tri_cols')], wait=6000, clean=CL('8', '9', '10'))
+        m = MSG(); nums = [x for x in re7 if x.get('clean') == 'num']
+        if os.environ.get('V317_DUMP'):      # きれいに した 画像を 見る（テストの とき だけ）
+            import base64; open(os.environ['V317_DUMP'], 'wb').write(base64.b64decode(pg.evaluate('window.__numImg || ""')))
+        check(tan(f) == wantTan('card') and '読めなかった' not in m and len(nums) == 1, f'9番 13.5 が 入る・「読めなかった」は 出ない・きれいに した 画像を 1回 読む（{tan(f)} ／ {m[:50]!r} ／ {len(nums)}回）')
+        print('■ ⑧ ならべた 上と 下の 数が ちがって 読めた・もう ある 数 → 入れない（読み方が たしかで ない）')
+        for lab, cl in (('上が 3（8で ない）', CL('3', '9', '10')), ('6（もう ある）', CL('8', '6', '10')), ('11（下の 10 より 大きい）', CL('8', '11', '10'))):
+            f, _ = readL(['u_card', 'u_tri_cols'], [C9, DOM('u_tri_cols')], [C9, DOM('u_tri_cols')], wait=6000, clean=cl)
+            m = MSG()
+            check(tan(f) == want9 and '単勝の9番' in m, f'{lab} → 9番は 入れない・「読めなかった：単勝の9番」（{tan(f)}）')
         check(not errs, f'ページの エラー なし（{errs[:3]}）')
         b.close()
 finally:

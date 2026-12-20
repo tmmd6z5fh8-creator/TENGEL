@@ -2008,6 +2008,50 @@
   //   tanSpots(lines) → [{ crop, y0, y1, rows }]：単勝の 列（見出しの 下の 小数の 列）が 3行 以上 ある のに 馬が そろわない
   //     （馬番の 列が ない・馬番の ない 行・単勝の 列に 整数 だけの 行）ときの 表の 所（見出しの 1行 上 〜 いちばん 下の 行の 1.6行 下・はばは 画面 ぜんぶ）
   //   tanMend(lines, spot, got) → その 所の 字を 読み直しの 字に 置きかえた lines（読み直しで 字が ない ときは null）
+  // ---- 第4.317版（まさちゃん 12/21「直せる方法はない？」）：単勝は 読めた のに 馬番が 読めない 行の 馬番の 所（pwa_shim.js の numFix）----
+  //   GitHub の Mac の 本物の Vision が、カードの 黒い 丸の 中の「9」を 何回 読み直しても 読まなかった（8・10 は 読めた）。
+  //   → その 行の 馬番の 所（読めた 馬の 馬番の 列・単勝の 行との 高さの ずれ）と、上と 下の 読めた 馬番（前と あとの 数・字の 場所）を 返す。
+  //   numSpots(lines) → { spots: [{ x, y, h, tan, prev, next, ay }], known: [{ v, x, xe, yc, h }], sorted } ｜ null
+  //   sorted＝読めた 馬番が 上から 小さい 順（馬番順の 表）。読めない 行が 5つ 以上・読めた 馬番が 2つ 未満の ときは null
+  function numSpots(lines) {
+    var rs = rows(lines), tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
+    var C = tanCol(rs, area); if (!C || C.an.length < 3) return null;
+    var h1 = horses(rs, area), h2 = bandHorses(rs, area);
+    var hs = h2 && h2.at && (!h1 || h2.length >= h1.length) ? h2 : h1; if (!hs || hs.length < 2 || !hs.at) return null;
+    var T = C.T, p0 = C.p0 || 0.03, known = [];
+    hs.forEach(function (h) {
+      var ay = hs.at[h.no]; if (ay == null) return;
+      var best = null;
+      T.forEach(function (q) { if (q.k !== 'int' || +q.t !== h.no || q.c >= C.col.x0) return; var dy = Math.abs(q.yc - ay); if (dy > 0.8 * p0) return; if (!best || dy < best.dy) best = { q: q, dy: dy }; });
+      if (best) known.push({ v: h.no, x: best.q.x, xe: best.q.xe, c: best.q.c, yc: best.q.yc, h: best.q.h, ay: ay });
+    });
+    if (known.length < 2) return null;
+    var ncx = med(known.map(function (k) { return k.c; }));
+    known = known.filter(function (k) { return Math.abs(k.c - ncx) < 0.04; });      // 馬番の 列から はなれた 字（ほかの 列の 同じ 数）は 使わない
+    if (known.length < 2) return null;
+    var mo = med(known.map(function (k) { return k.yc - k.ay; })), hh = med(known.map(function (k) { return k.h; }));
+    var ays = Object.keys(hs.at).map(function (k) { return hs.at[k]; }), spots = [];
+    C.an.forEach(function (a) {
+      if (a.x || a.tan == null) return;                                                              // 取消・印の 行
+      if (ays.some(function (y) { return Math.abs(y - a.yc) < 0.3 * p0; })) return;                // 馬番の 読めた 行
+      var up = null, dn = null;
+      known.forEach(function (k) { if (k.ay < a.yc && (!up || k.ay > up.ay)) up = k; if (k.ay > a.yc && (!dn || k.ay < dn.ay)) dn = k; });
+      spots.push({ x: ncx, y: a.yc + mo, h: hh, tan: a.tan, prev: up ? up.v : null, next: dn ? dn.v : null, ay: a.yc });
+    });
+    if (!spots.length || spots.length > 4) return null;
+    var K = known.slice().sort(function (a, b) { return a.ay - b.ay; });
+    return { spots: spots, known: known.map(function (k) { return { v: k.v, x: k.x, xe: k.xe, yc: k.yc, h: k.h }; }), sorted: K.every(function (k, i) { return !i || k.v > K[i - 1].v; }) };
+  }
+  //   numRead(lines, slots) → [数 または null]：きれいに した 画像（馬番を 左から ならべた もの）を 読んだ 字から、slots（[{ x0, x1 }]：0〜1）ごとの 数
+  //   （g・q→9、l・I・|→1、O・o→0。字の 場所は 行の 字の 数から 見積もる）
+  function numRead(lines, slots) {
+    var toks = [];
+    (lines || []).forEach(function (l) {
+      var t = norm(String(l.text || '')).replace(/[gq]/g, '9').replace(/[lI|]/g, '1').replace(/[Oo]/g, '0'), w = +l.w || 0, x = +l.x || 0, len = Math.max(1, t.length), re = /\d+/g, m;
+      while ((m = re.exec(t))) toks.push({ v: +m[0], c: x + w * (m.index + m[0].length / 2) / len });
+    });
+    return slots.map(function (s) { var hit = toks.filter(function (q) { return q.c >= s.x0 && q.c <= s.x1; }); return hit.length === 1 ? hit[0].v : null; });
+  }
   function tanSpots(lines) {
     var rs = rows(lines), tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
     var C = tanCol(rs, area); if (!C) return [];
@@ -2142,7 +2186,7 @@
     });
     return out.filter(Boolean).concat(add);
   }
-  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, tanAgree: tanAgree, _nameCells: nameCells, panes: panes, quality: quality, textH: textH, invSum: invSum,
+  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, numSpots: numSpots, numRead: numRead, tanAgree: tanAgree, _nameCells: nameCells, panes: panes, quality: quality, textH: textH, invSum: invSum,
     babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots, venueOf: venueOf, _bandTri: bandTri, _bandHorses: bandHorses, _horses: horses, _triList: triList, _posRanks: posRanks };      // 第4.316版：_ は テスト 用
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

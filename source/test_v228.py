@@ -99,14 +99,16 @@ try:
         # ② 3回とも 読めない
         c2 = read(V, "(o) => ({ ok: true, lines: [], w: 1170, h: 2532, ms: 60 })")
         print('   ②', c2['re'], c2['msg'][:160].replace('\n', ' / '))
-        r2 = c2['re']
+        r2 = [o for o in c2['re'] if o.get('crop')]      # 第4.317版：切り取りの 読み直し（あとの「clean: 'num'」は 丸の 中の 字を きれいに した 読み直し：numFix）
+        n2 = [o for o in c2['re'] if o.get('clean') == 'num']
         check(len(c2['rows']) == 11 and 11 not in [x[0] for x in c2['rows']] and '読めなかった：単勝の11番' in c2['msg'] and '手で入れてね' in c2['msg'],
               '②読み直しでも 読めない → 11頭のまま・「読めなかった：単勝の11番 → 手で入れてね」')
         check(len(r2) == 3 and r2[2].get('scale') == 2 and r2[2].get('langs') == ['en-US'] and inside(r2[2], 0.03, 0.632) and inside(r2[2], 0.03, 0.723),
               '②読み直しは 3回（3回目は 上と下の 行〈10・12〉の 馬番も 入れた 所）')
+        check(len(n2) == 1, f'②第4.317版：そのあと 馬番の 所の 字を きれいに して 上と 下の 馬番と ならべて 1回 読む（読めなければ 入れない：{len(n2)}回）')
         # ③ もう ある 馬番・順に 合わない 数 だけ
         c3 = read(V, "(o) => ({ ok: true, lines: o.fast ? [{ text: '10', x: 0.022, y: 0.669, w: 0.04, h: 0.016 }] : [{ text: '13', x: 0.022, y: 0.669, w: 0.04, h: 0.016 }, { text: '1', x: 0.6, y: 0.669, w: 0.02, h: 0.016 }], w: 1170, h: 2532, ms: 60 })")
-        check(len(c3['rows']) == 11 and '読めなかった：単勝の11番' in c3['msg'] and len(c3['re']) == 3, '③読み直しで もう ある 馬番（10）・順に 合わない 数（13）・馬番の 列で ない 所の 数 しか 読めない → 使わない（11頭・読めなかった：単勝の11番）')
+        check(len(c3['rows']) == 11 and '読めなかった：単勝の11番' in c3['msg'] and len([o for o in c3['re'] if o.get('crop')]) == 3, '③読み直しで もう ある 馬番（10）・順に 合わない 数（13）・馬番の 列で ない 所の 数 しか 読めない → 使わない（11頭・読めなかった：単勝の11番）')
         # ④ 人気順の 表で 11番の 馬番 だけ ない（前は 枠の 6 を 馬番に して 表 ぜんぶ 読めなかった）
         c4 = read(B2, "(o) => ({ ok: true, lines: %s, w: 1170, h: 2532, ms: 60 })" % json.dumps(B11, ensure_ascii=False), jpg='b_tanfuku_ninki.jpg')
         rows4 = dict((no, t) for no, t in c4['rows'])
