@@ -262,7 +262,7 @@ for k, w in E.items():
     if d.get("timeout"): diff.append("timeout")
     if diff: bad = True
     fx = (d.get("fix") or {}).get("fix") or {}
-    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:60]) for x in ("tan", "tri", "small", "band") if fx.get(x))
+    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:60]) for x in ("tan", "num", "tri", "small", "band") if fx.get(x))
     extra = ",".join(x for x in (("pane" if d.get("pane") else ""), ("joined" if d.get("joined") else ""), ("triJoined" if d.get("triJoined") else ""), ("warn" + json.dumps(d.get("warn"), ensure_ascii=False) if d.get("warn") else "")) if x)
     parts.append("%s %s" % (k, "OK" if not diff else "CHECK(" + ",".join("%s=%s" % (f, d.get(f)) for f in diff) + ")") + (" [" + note + "]" if note else "") + (" {" + extra + "}" if extra else ""))
 print(" / ".join(parts) + (" -> OK" if o and not bad else " -> CHECK"))
@@ -289,7 +289,7 @@ for k, c in E.items():
     if d.get("timeout"): diff.append("timeout")
     ok += 0 if diff else 1
     fx = (d.get("fix") or {}).get("fix") or {}
-    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:50]) for x in ("tan", "tri", "small", "band") if fx.get(x))
+    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:50]) for x in ("tan", "num", "tri", "small", "band") if fx.get(x))
     if diff: parts.append("%s CHECK(%s)" % (k, ",".join("%s=%s" % (f, str(d.get(f))[:40]) for f in diff)) + (" [" + note + "]" if note else ""))
 print("%d/%d OK" % (ok, len(E)) + ((" / " + " / ".join(parts)) if parts else "") + (" -> OK" if o and ok == len(E) else " -> CHECK"))
 '
@@ -307,7 +307,7 @@ for k, w in W.items():
     diff = [f for f in w if d.get(f) != w[f]] + (["closed"] if d.get("closed") else [])
     bad += 1 if diff else 0
     fx = (d.get("fix") or {}).get("fix") or {}
-    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:80]) for x in ("tan", "tri", "band") if fx.get(x))
+    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:80]) for x in ("tan", "num", "tri", "band") if fx.get(x))
     parts.append("%s %s" % (k, "OK" if not diff else "CHECK(" + ",".join("%s=%s" % (f, d.get(f)) for f in diff) + ")") + (" [" + note + "]" if note else ""))
 print(" / ".join(parts) + (" -> OK" if o and not bad else " -> CHECK"))
 '

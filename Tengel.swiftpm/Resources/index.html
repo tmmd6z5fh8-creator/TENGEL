@@ -2019,6 +2019,50 @@
   
   
   
+  
+  
+  
+  
+  
+  function numSpots(lines) {
+    var rs = rows(lines), tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
+    var C = tanCol(rs, area); if (!C || C.an.length < 3) return null;
+    var h1 = horses(rs, area), h2 = bandHorses(rs, area);
+    var hs = h2 && h2.at && (!h1 || h2.length >= h1.length) ? h2 : h1; if (!hs || hs.length < 2 || !hs.at) return null;
+    var T = C.T, p0 = C.p0 || 0.03, known = [];
+    hs.forEach(function (h) {
+      var ay = hs.at[h.no]; if (ay == null) return;
+      var best = null;
+      T.forEach(function (q) { if (q.k !== 'int' || +q.t !== h.no || q.c >= C.col.x0) return; var dy = Math.abs(q.yc - ay); if (dy > 0.8 * p0) return; if (!best || dy < best.dy) best = { q: q, dy: dy }; });
+      if (best) known.push({ v: h.no, x: best.q.x, xe: best.q.xe, c: best.q.c, yc: best.q.yc, h: best.q.h, ay: ay });
+    });
+    if (known.length < 2) return null;
+    var ncx = med(known.map(function (k) { return k.c; }));
+    known = known.filter(function (k) { return Math.abs(k.c - ncx) < 0.04; });      
+    if (known.length < 2) return null;
+    var mo = med(known.map(function (k) { return k.yc - k.ay; })), hh = med(known.map(function (k) { return k.h; }));
+    var ays = Object.keys(hs.at).map(function (k) { return hs.at[k]; }), spots = [];
+    C.an.forEach(function (a) {
+      if (a.x || a.tan == null) return;                                                              
+      if (ays.some(function (y) { return Math.abs(y - a.yc) < 0.3 * p0; })) return;                
+      var up = null, dn = null;
+      known.forEach(function (k) { if (k.ay < a.yc && (!up || k.ay > up.ay)) up = k; if (k.ay > a.yc && (!dn || k.ay < dn.ay)) dn = k; });
+      spots.push({ x: ncx, y: a.yc + mo, h: hh, tan: a.tan, prev: up ? up.v : null, next: dn ? dn.v : null, ay: a.yc });
+    });
+    if (!spots.length || spots.length > 4) return null;
+    var K = known.slice().sort(function (a, b) { return a.ay - b.ay; });
+    return { spots: spots, known: known.map(function (k) { return { v: k.v, x: k.x, xe: k.xe, yc: k.yc, h: k.h }; }), sorted: K.every(function (k, i) { return !i || k.v > K[i - 1].v; }) };
+  }
+  
+  
+  function numRead(lines, slots) {
+    var toks = [];
+    (lines || []).forEach(function (l) {
+      var t = norm(String(l.text || '')).replace(/[gq]/g, '9').replace(/[lI|]/g, '1').replace(/[Oo]/g, '0'), w = +l.w || 0, x = +l.x || 0, len = Math.max(1, t.length), re = /\d+/g, m;
+      while ((m = re.exec(t))) toks.push({ v: +m[0], c: x + w * (m.index + m[0].length / 2) / len });
+    });
+    return slots.map(function (s) { var hit = toks.filter(function (q) { return q.c >= s.x0 && q.c <= s.x1; }); return hit.length === 1 ? hit[0].v : null; });
+  }
   function tanSpots(lines) {
     var rs = rows(lines), tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
     var C = tanCol(rs, area); if (!C) return [];
@@ -2153,7 +2197,7 @@
     });
     return out.filter(Boolean).concat(add);
   }
-  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, tanAgree: tanAgree, _nameCells: nameCells, panes: panes, quality: quality, textH: textH, invSum: invSum,
+  var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, numSpots: numSpots, numRead: numRead, tanAgree: tanAgree, _nameCells: nameCells, panes: panes, quality: quality, textH: textH, invSum: invSum,
     babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots, venueOf: venueOf, _bandTri: bandTri, _bandHorses: bandHorses, _horses: horses, _triList: triList, _posRanks: posRanks };      
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
@@ -3397,6 +3441,7 @@ if (window.__NATIVE) (function () {
     var p = boxFix(all, d, log);
     p = p.then(function (d0) { return holeFix(all, d0, log); });      
     p = p.then(function (d0) { return tanFix(all, d0, log); });       
+    p = p.then(function (d0) { return numFix(all, d0, log); });       
     p = p.then(function (d0) {
       
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
@@ -3494,6 +3539,121 @@ if (window.__NATIVE) (function () {
         });
       };
       return band();
+    };
+    return next().catch(function () { return cur; });
+  }
+  
+  
+  
+  
+  
+  
+  function numInk(P, cx, cy, g) {
+    var px = function (x, y) { x = Math.round(x); y = Math.round(y); if (x < 0 || x >= P.W || y < P.y0 || y >= P.y0 + P.h) return null; var k = ((y - P.y0) * P.w + x) * 4; return [P.d[k], P.d[k + 1], P.d[k + 2]]; };
+    var hist = {}, top = null, tot = 0, a, r;
+    for (a = 0; a < 32; a++) for (r = 0.3; r <= 0.56; r += 0.13) {
+      var p = px(cx + Math.cos(a * Math.PI / 16) * r * g, cy + Math.sin(a * Math.PI / 16) * r * g); if (!p) continue; tot++;
+      var key = (p[0] >> 5) * 64 + (p[1] >> 5) * 8 + (p[2] >> 5), e = hist[key] || (hist[key] = { n: 0, r: 0, g: 0, b: 0 });
+      e.n++; e.r += p[0]; e.g += p[1]; e.b += p[2]; if (!top || e.n > top.n) top = e;
+    }
+    if (!top || !tot) return null;
+    var fill = [top.r / top.n, top.g / top.n, top.b / top.n], x0, x1, y0, y1, test;
+    if (lum(fill) < 200 && top.n >= 0.45 * tot) {
+      
+      var rads = [];
+      for (a = 0; a < 8; a++) {
+        var dx = Math.cos(a * Math.PI / 4), dy = Math.sin(a * Math.PI / 4), lastIn = null;
+        for (r = 0.15 * g; r <= 1.6 * g; r += 1) { var q = px(cx + dx * r, cy + dy * r); if (!q) break; if (isNear(q, fill, 70)) lastIn = r; else if (lastIn != null && r - lastIn > 0.2 * g) break; }
+        if (lastIn != null) rads.push(lastIn);
+      }
+      if (rads.length < 6) return null;
+      rads.sort(function (u, v) { return u - v; });
+      var R = rads[rads.length >> 1], R2 = Math.pow(0.86 * R, 2);
+      x0 = cx - R; x1 = cx + R; y0 = cy - R; y1 = cy + R;
+      test = function (x, y, c) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= R2 && !isNear(c, fill, 80); };
+    } else {
+      
+      var bg = lum(fill);
+      x0 = cx - 0.8 * g; x1 = cx + 0.8 * g; y0 = cy - 0.7 * g; y1 = cy + 0.7 * g;
+      test = function (x, y, c) { return lum(c) < bg - 70; };
+    }
+    x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(P.W - 1, Math.ceil(x1)); y0 = Math.max(P.y0, Math.floor(y0)); y1 = Math.min(P.y0 + P.h - 1, Math.ceil(y1));
+    var on = [], bx0 = Infinity, bx1 = -1, by0 = Infinity, by1 = -1, x, y;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { var c = px(x, y); if (c && test(x, y, c)) { on.push(x, y); if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; } }
+    if (on.length < 16 || by1 - by0 < 4) return null;
+    return { on: on, x0: bx0, x1: bx1, y0: by0, y1: by1 };
+  }
+  function numFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], cur = d, jobs = [];
+    try {
+      if (!O.numSpots || !O.numRead) return Promise.resolve(d);
+      var nn = +(d._nHead || d.n) || 0, hs = d.horses || [], have = {};
+      hs.forEach(function (h) { have[h.no] = 1; });
+      if (nn && hs.length + ((hs.scratched || 0)) >= nn) return Promise.resolve(d);
+      all.forEach(function (lines, i) { if (!imgs[i]) return; var S = O.numSpots(lines); if (S && S.spots.length) jobs.push({ i: i, S: S }); });
+    } catch (e) { return Promise.resolve(d); }
+    if (!jobs.length) return Promise.resolve(d);
+    var F = log.fix.num = { n: 0, hit: 0, got: [] }, k = 0;
+    var keepOld = function (h1) { return (cur.horses || []).every(function (h) { return h1.some(function (g) { return g.no === h.no && g.tan === h.tan; }); }); };
+    var next = function () {
+      if (k >= jobs.length) return Promise.resolve(cur);
+      var jb = jobs[k++], S = jb.S, ys = [];
+      S.spots.forEach(function (sp) { ys.push(sp.y); });
+      S.known.forEach(function (q) { ys.push(q.yc); });
+      return pixels(imgs[jb.i], Math.max(0, Math.min.apply(null, ys) - 0.06), Math.min(1, Math.max.apply(null, ys) + 0.06)).then(function (P) {
+        if (!P) return next();
+        var synth = [], q = Promise.resolve(), hw = 0.5 * (function () { var w = S.known.map(function (k2) { return k2.xe - k2.x; }).sort(function (u, v) { return u - v; }); return w[w.length >> 1] || 0.03; })();
+        S.spots.forEach(function (sp) {
+          q = q.then(function () {
+            var g = sp.h * P.H, byV = function (v) { return S.known.filter(function (k2) { return k2.v === v; })[0]; };
+            var parts = [sp.prev != null ? byV(sp.prev) : null, null, sp.next != null ? byV(sp.next) : null];
+            var gl = parts.map(function (kq, j) {
+              if (j === 1) return numInk(P, sp.x * P.W, sp.y * P.H, g);
+              return kq ? numInk(P, (kq.x + kq.xe) / 2 * P.W, kq.yc * P.H, kq.h * P.H) : null;
+            });
+            if (!gl[1]) return;
+            var use = [0, 1, 2].filter(function (j) { return gl[j]; }), hs2 = use.map(function (j) { return gl[j].y1 - gl[j].y0 + 1; }).sort(function (u, v) { return u - v; });
+            var H0 = 72, sc = H0 / Math.max(6, hs2[hs2.length >> 1]), gap = Math.round(0.7 * H0), m = H0, cw = m, slots = [];
+            use.forEach(function (j) { var w = Math.round((gl[j].x1 - gl[j].x0 + 1) * sc); slots.push({ j: j, x: cw, w: w }); cw += w + gap; });
+            cw += m - gap; var ch = Math.round(H0 * 2.6), b64;
+            try {
+              var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+              var cx2 = cv.getContext('2d'); cx2.fillStyle = '#fff'; cx2.fillRect(0, 0, cw, ch); cx2.fillStyle = '#000';
+              slots.forEach(function (s) {
+                var G = gl[s.j], oy = Math.round((ch - (G.y1 - G.y0 + 1) * sc) / 2);
+                for (var t = 0; t < G.on.length; t += 2) cx2.fillRect(s.x + (G.on[t] - G.x0) * sc, oy + (G.on[t + 1] - G.y0) * sc, Math.ceil(sc), Math.ceil(sc));
+              });
+              b64 = cv.toDataURL('image/png').split(',')[1];
+            } catch (e) { return; }
+            F.n++;
+            if (log.keepClean) (log.numImgs = log.numImgs || []).push(b64);      
+            return window.TengelNative.readText(b64, { clean: 'num' }).then(function (r) {
+              if (!r || !r.ok) return;
+              var got = O.numRead(r.lines || [], slots.map(function (s) { return { x0: (s.x - gap / 2) / cw, x1: (s.x + s.w + gap / 2) / cw }; }));
+              var by = {}; slots.forEach(function (s, t) { by[s.j] = got[t]; });
+              var v = by[1]; F.got.push([by[0] == null ? null : by[0], v == null ? null : v, by[2] == null ? null : by[2]]);
+              
+              if (v == null || !(v >= 1 && v <= 18) || have[v] || (nn && v > nn)) return;
+              if ((parts[0] && by[0] !== sp.prev) || (parts[2] && by[2] !== sp.next) || (!parts[0] && !parts[2])) return;
+              if (S.sorted && ((sp.prev != null && v <= sp.prev) || (sp.next != null && v >= sp.next))) return;
+              have[v] = 1;
+              synth.push({ text: String(v), x: sp.x - hw, y: sp.y - sp.h / 2, w: 2 * hw, h: sp.h });
+            }, function () {});
+          });
+        });
+        return q.then(function () {
+          if (!synth.length) return next();
+          var trial = all.slice(); trial[jb.i] = all[jb.i].concat(synth);
+          var d1 = O.parse(trial), h1 = d1.horses || [];
+          if (h1.length <= (cur.horses || []).length || !keepOld(h1)) return next();
+          all[jb.i] = trial[jb.i]; F.hit += h1.length - (cur.horses || []).length;
+          cur.horses = h1; cur._tanGap = !!d1._tanGap;
+          if (d1.n != null) cur.n = d1.n;
+          if (d1.names) cur.names = d1.names;
+          if (d1._warn) cur._warn = d1._warn;
+          return next();
+        });
+      });
     };
     return next().catch(function () { return cur; });
   }
