@@ -523,6 +523,15 @@
   function bands(an) {
     var ds = []; for (var i = 1; i < an.length; i++) ds.push(an[i].yc - an[i - 1].yc);
     var p = ds.length ? med(ds) : 0.03;
+    
+    
+    if (ds.length >= 3) {
+      var mn = Math.min.apply(null, ds.filter(function (d) { return d > 0.003; }));
+      if (mn > 0 && mn < 0.75 * p) {
+        var fit = ds.filter(function (d) { var k = Math.round(d / mn); return k >= 1 && Math.abs(d / mn - k) < 0.2; });
+        if (fit.length >= 0.8 * ds.length) p = med(fit.map(function (d) { return d / Math.round(d / mn); }));
+      }
+    }
     an.forEach(function (a, k) {
       var up = k ? (a.yc - an[k - 1].yc) / 2 : 0.6 * p, dn = k < an.length - 1 ? (an[k + 1].yc - a.yc) / 2 : 0.6 * p;
       a.y0 = a.yc - Math.min(up, 0.6 * p); a.y1 = a.yc + Math.min(dn, 0.6 * p);
@@ -750,6 +759,7 @@
     out.sort(function (a, b) { return a.no - b.no; });
     out.scratched = sc; out.gap = miss + C.lost > 0; out.band = true; out.hdr = !!col.hdr; out.names = nn >= 2 ? names : null; out.at = at;
     out.scr = scr; out.amb = amb;      
+    out.cx = col.c;      
     return out;
   }
 
@@ -782,7 +792,7 @@
       var no = lead[lead.length - 1];
       if (no > 18 && lead.length === 1) { var sn = String(no); no = sn.length === 2 ? +sn[1] : +sn.slice(1); }
       if (no < 1 || no > 18) return;
-      var vals = [], scratched = false, mark = false;
+      var vals = [], scratched = false, mark = false, mx0 = null;
       for (; i < tk.length; i++) {
         var t = tk[i];
         if (t.k === 'range') { vals.push({ k: 'range', v: t.t.replace(/\s/g, '').replace('~', '-').replace(/,/g, ''), x: t.x, xe: t.xe, one: t.one }); }
@@ -795,9 +805,12 @@
           var a2 = vals.pop(); vals.push({ k: 'range', v: a2.s + '-', x: a2.x, xe: t.xe, one: false, half: true });
         }
         else if (SCR_WORD.test(t.t)) scratched = true;
-        else if (SCR_MARK.test(t.t)) mark = true;
+        else if (SCR_MARK.test(t.t)) { mark = true; if (!vals.length && mx0 == null) mx0 = t.xe; }
       }
       if (scratched) { cand.push({ no: no, scratched: true, y: r.yc }); return; }
+      
+      
+      if (mx0 != null && vals.length && vals.every(function (v) { return v.x - mx0 > 0.2; })) { cand.push({ no: no, scratched: true, mark: true, y: r.yc }); return; }
       
       if (!vals.length) { if (mark) cand.push({ no: no, scratched: true, mark: true, y: r.yc }); return; }
       if (vals.length === 1 && vals[0].k === 'range') { fukuOnly[no] = fukuOnly[no] || vals[0].v.replace(/-$/, ''); return; }   
@@ -859,7 +872,9 @@
       var mc = med(tqs.map(function (h) { return cen(h.tq); })), fc = med(ncs.filter(function (v) { return v <= ncs[0] + 0.05; }));
       
       var ftol = Math.min(0.04, 0.4 * (fc - mc));
-      if (fc - mc > 0.04) out = out.filter(function (h) {
+      
+      var mw = med(tqs.map(function (h) { return h.tq.xe - h.tq.x; })), cgap = Math.max(0.02, Math.min(0.04, 1.2 * mw));
+      if (fc - mc > cgap) out = out.filter(function (h) {
         var c0 = h.tq && h.tq.one ? cen(h.tq) : null, off = c0 != null && Math.abs(c0 - fc) < Math.abs(c0 - mc) && Math.abs(c0 - mc) > 0.02 && !(h.nq && Math.abs(cen(h.nq) - fc) <= ftol);
         if (off) offCol++; return !off;
       });
@@ -874,6 +889,8 @@
       return !oth.some(function (g) { return Math.abs(g.nx - h.nx) <= 0.08; });
     }).length;
     if (out.length >= 2 && lonely > 0.5 * out.length) return null;
+    var txs = out.filter(function (h) { return h.tq && h.tq.one; }).map(function (h) { return cen(h.tq); });
+    var tx = txs.length ? med(txs) : null;      
     out.forEach(function (h) { delete h.tq; delete h.nq; delete h.nx; delete h.ny; });
     
     var seen = {}, dup = false;
@@ -891,6 +908,7 @@
     var pm = dy.length >= 3 ? med(dy) : 0;
     out.gap = (pm > 0 && dy.some(function (v) { return v > 1.7 * pm; })) || offCol > 0;
     out.at = at;      
+    out.tx = tx;
     return out;
   }
 
@@ -974,6 +992,35 @@
     return m[0].replace(/^三/, '3').replace('馬連', '馬複').replace('枠連', '枠複');
   }
   function secs(rs) { var cur = null; return rs.map(function (r) { var s = secOf(r); if (s) cur = s; return cur; }); }
+  
+  
+  function up3(rs, sec) {
+    var h = sec.indexOf('3連単');
+    if (h <= 0 || !/1着/.test(rs[h].text) || sec.slice(0, h).some(function (v) { return v != null; })) return sec;
+    var shape = function (r) {
+      var ints = r.toks.filter(function (t) { return t.k === 'int'; }), decs = r.toks.filter(function (t) { return t.k === 'dec'; });
+      if (decs.length !== 1 || (ints.length !== 3 && ints.length !== 4) || r.toks.some(function (t) { return t.k !== 'int' && t.k !== 'dec' && t.k !== 'dash'; })) return null;
+      return ints.slice(-3).map(function (t) { return (t.x + t.xe) / 2; });
+    };
+    var cols = rs.slice(h + 1, h + 6).map(shape).filter(Boolean);
+    if (!cols.length) return sec;
+    var cx = [0, 1, 2].map(function (k) { return med(cols.map(function (c) { return c[k]; })); });
+    
+    
+    var part = function (r) {
+      var nums = r.toks.filter(function (t) { return t.k === 'int' || t.k === 'dec'; });
+      if (!nums.length || r.toks.some(function (t) { return t.k !== 'int' && t.k !== 'dec' && t.k !== 'dash'; })) return false;
+      var ints = nums.filter(function (t) { return t.k === 'int'; });
+      return ints.length <= 4 && nums.length - ints.length <= 1 && ints.every(function (t) { var c = (t.x + t.xe) / 2; return cx.some(function (v) { return Math.abs(c - v) <= 0.03; }) || c < cx[0] - 0.03; });
+    };
+    var out = sec.slice();
+    for (var i = h - 1; i >= 0; i--) {
+      var c = shape(rs[i]);
+      if (c && !c.some(function (v, k) { return Math.abs(v - cx[k]) > 0.03; })) { out[i] = '3連単'; continue; }
+      if (!part(rs[i])) break;
+    }
+    return out;
+  }
 
   function hasCombo(tk) {
     for (var i = 0; i < tk.length; i++) {
@@ -1121,18 +1168,20 @@
     return { rows: out, b: C.b, by: C.by };
   }
   function triList(rs, nmax) {
-    var list = [], sec = secs(rs), has3 = sec.indexOf('3連単') >= 0, G = triGrid(rs, sec, nmax), gm = {};
+    var list = [], sec = up3(rs, secs(rs)), has3 = sec.indexOf('3連単') >= 0, G = triGrid(rs, sec, nmax), gm = {};
+    var anySec = sec.some(function (v) { return v != null; });      
     if (G) G.rows.forEach(function (f) { gm[f.ri] = f; });
     rs.forEach(function (r, ri) {
       if (has3 ? sec[ri] !== '3連単' : sec[ri] === '3連複') return;      
       var x = gm[ri] || triRow(r.toks);
       if (!x && !G && sec[ri] === '3連単') x = triLoose(r.toks);
+      if (!x && !G && !anySec) { x = triLoose(r.toks); if (x) x.loose0 = true; }
       if (!x) return;
       if (x.combo && (x.combo.some(function (v) { return v < 1 || v > 18; }) || new Set(x.combo).size !== 3)) return;
       if (!x.combo && !x.grid) return;
       if (x.odds == null || !(x.odds >= 1)) return;
       var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null;
-      list.push({ rank: rk, read: rk, combo: x.combo ? x.combo.join('-') : null, odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n, grid: !!x.grid, rx: x.rx });
+      list.push({ rank: rk, read: rk, combo: x.combo ? x.combo.join('-') : null, odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n, grid: !!x.grid, rx: x.rx, loose0: !!x.loose0 });
     });
     
     
@@ -1141,6 +1190,24 @@
     var rk2 = list.filter(function (x) { return x.rx != null; }).map(function (x) { return x.rx; });
     if (rk2.length >= 3) { var cr = med(rk2); list = list.filter(function (x) { return x.n !== 4 || Math.abs(x.x0 - cr) <= 0.05; }); }
     if (rx.length) { var cx = med(rx); list = list.filter(function (x) { return x.n !== 3 || Math.abs(x.x0 - cx) > 0.05; }); }
+    
+    
+    
+    
+    var L0 = list.filter(function (x) { return x.loose0; });
+    if (L0.length) {
+      var L4 = L0.filter(function (x) { return x.n === 4 && x.rank != null; });
+      var pr = []; L4.forEach(function (x, i) { if (i && x.rank > L4[i - 1].rank) pr.push((x.yc - L4[i - 1].yc) / (x.rank - L4[i - 1].rank)); });
+      var mp = pr.length ? med(pr) : 0;      
+      var inc = mp > 0 && L4.every(function (x, i) { return !i || (x.rank > L4[i - 1].rank && Math.abs((x.yc - L4[i - 1].yc) / mp - (x.rank - L4[i - 1].rank)) <= 0.3); });
+      var up = L0.every(function (x, i) { return !i || x.odds >= L0[i - 1].odds; });
+      var cnt = {}; L0.forEach(function (x) { x.combo.split('-').forEach(function (v) { cnt[v] = (cnt[v] || 0) + 1; }); });
+      var fav = Math.max.apply(null, Object.keys(cnt).map(function (k) { return cnt[k]; }));
+      var asc = L0.every(function (x) { var c = x.combo.split('-').map(Number); return c[0] < c[1] && c[1] < c[2]; });
+      
+      var top = L4.length ? Math.min.apply(null, L4.map(function (x) { return x.rank; })) : 99;
+      if (!(L4.length >= 3 && top <= 3 && inc && up && fav >= 0.6 * L0.length && !asc)) list = list.filter(function (x) { return !x.loose0; });
+    }
     if (G) list.grid = G.by;
     return list;
   }
@@ -1158,6 +1225,11 @@
     }
     var keep = {}; for (i = bi; i >= 0; i = prv[i]) keep[idx[i]] = 1;
     idx.forEach(function (k) { if (!keep[k]) { list[k].rank = null; list[k].bad = 1; } });
+    
+    var K = list.filter(function (x) { return x.rank != null; }), pz = [];
+    for (i = 1; i < K.length; i++) if (K[i].rank > K[i - 1].rank && K[i].yc > K[i - 1].yc) pz.push((K[i].yc - K[i - 1].yc) / (K[i].rank - K[i - 1].rank));
+    var PZ = pz.length >= 2 ? med(pz) : 0;
+    var near1 = function (v) { return Math.abs(v - Math.round(v)) <= 0.25; };
     for (i = 0; i < n; i++) {
       var x = list[i]; if (x.rank != null) continue;
       var p = -1, q = -1;
@@ -1173,7 +1245,11 @@
       
       var r0 = null;
       if (P) { var f0 = p; while (f0 > 0 && list[f0 - 1].rank === P.rank) f0--; r0 = P.rank + (i - f0); if (Q && Q.rank !== r0 + (q - i)) r0 = null; }
+      
+      var ry = null;
+      if (PZ > 0 && P && Q) { var a = (x.yc - P.yc) / PZ, b = (Q.yc - x.yc) / PZ; if (near1(a) && near1(b) && Math.round(a) >= 1 && Math.round(b) >= 1 && P.rank + Math.round(a) === Q.rank - Math.round(b)) ry = P.rank + Math.round(a); }
       if (r0 != null && Q) r = r0;
+      else if (ry != null) r = ry;
       else if (P && x.odds === P.odds) r = P.rank;
       else if (Q && x.odds === Q.odds) r = Q.rank;
       else if (P) r = r0;
@@ -1298,6 +1374,10 @@
     if (!ok) return null;
     var res = got.map(function (x) { var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null; return { rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: x.row, yc: x.yc, h: x.h, band: true }; });
     res.pitch = pitch;
+    
+    
+    
+    res.holes = out.filter(function (x) { return !x.combo && x.rank != null && x.rank >= 1 && x.rank <= 500; }).map(function (x) { return { rank: x.rank, odds: x.odds, yc: x.yc, row: x.row }; });
     return res;
   }
   
@@ -1321,7 +1401,10 @@
       var onlyClock = tk.every(function (t, j) { return t.k !== 'int' || (tk[j - 1] && tk[j - 1].t === ':') || (tk[j + 1] && tk[j + 1].t === ':'); });
       if (word && onlyClock && !tk.some(function (t) { return t.k === 'dec' || t.k === 'combo' || t.k === 'range'; })) hy = r.yc;
     });
-    var p1 = hy == null || first.yc - hy <= 1.5 * P ? 1 : Math.round((first.yc - hy) / P), out = {};
+    
+    
+    var tabHdr = hy != null && rs.some(function (r) { return Math.abs(r.yc - hy) < 1e-9 && /(?:人\s*気|馬\s*番|オッズ)\s*順/.test(r.text) && !/組|オッズ(?!\s*順)|順\s*位|人\s*気(?!\s*順)|1\s*着/.test(r.text); });
+    var p1 = hy == null || tabHdr || first.yc - hy <= 1.5 * P ? 1 : Math.round((first.yc - hy) / P), out = {};
     
     
     var up = 0;
@@ -1357,6 +1440,8 @@
     else {
       
       var byPos = posRanks(rs, list.slice().sort(function (a, b) { return a.yc - b.yc; }));
+      
+      if (byPos && Object.keys(byPos).some(function (k) { return byPos[k].rank != null && byPos[k].rank !== +k; })) byPos = null;
       if (byPos) Object.keys(byPos).forEach(function (k) { byRank[k] = byPos[k]; });
       
       else if (list.every(function (x) { return x.combo; })) list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; });
@@ -1392,9 +1477,22 @@
       if (v >= 2) oddBad[k] = 1; else if (v === 1) oddWarn.push(k);
     });
     var pick = function (k) { if (oddBad[k]) return null; var x = byRank[k] || (nr >= 3 ? tieCover(list, k) : null); return x ? { combo: x.combo, odds: x.odds } : null; };
+    
+    
+    var holes = list.holes || [], HK = list.filter(function (x) { return x.rank != null && !x.fill; }).sort(function (a, b) { return a.yc - b.yc; }), hp = [];
+    for (var hi = 1; hi < HK.length; hi++) if (HK[hi].rank > HK[hi - 1].rank) hp.push((HK[hi].yc - HK[hi - 1].yc) / (HK[hi].rank - HK[hi - 1].rank));
+    var HP = hp.length >= 2 ? med(hp) : 0;
+    var pickH = function (k) {
+      if (byRank[k] || !(HP > 0.002)) return null;
+      var h = holes.filter(function (x) { return x.rank === k && x.odds > 0; })[0]; if (!h) return null;
+      var b = null; HK.forEach(function (x) { if (!b || Math.abs(x.yc - h.yc) < Math.abs(b.yc - h.yc)) b = x; });
+      if (!b || Math.abs(b.rank + (h.yc - b.yc) / HP - k) > 0.25) return null;
+      var ok = Object.keys(byRank).every(function (j) { j = +j; var y = byRank[j]; if (!y || !(y.odds > 0)) return true; return j < k ? y.odds <= h.odds * 1.001 : y.odds >= h.odds / 1.001; });
+      return ok ? { combo: null, odds: h.odds } : null;
+    };
     var byr = {}; Object.keys(byRank).forEach(function (k) { var x = byRank[k]; if (x && !oddBad[k]) byr[k] = { combo: x.combo, odds: x.odds }; });
     var ys = list.map(function (x) { return x.yc; }), pt = list.pitch || (function () { var d = []; for (var i = 1; i < ys.length; i++) if (ys[i] > ys[i - 1]) d.push(ys[i] - ys[i - 1]); return d.length ? med(d) : 0.02; })();
-    return { s1: pick(1), s5: pick(5), s10: pick(10), count: list.length, ranked: nr >= 3, grid: list.grid || null, band: !!(list[0] && list[0].band),
+    return { s1: pick(1) || pickH(1), s5: pick(5) || pickH(5), s10: pick(10) || pickH(10), count: list.length, ranked: nr >= 3, grid: list.grid || null, band: !!(list[0] && list[0].band),
       area: [Math.min.apply(null, ys) - 0.6 * pt, Math.max.apply(null, ys) + 0.6 * pt],      
       holes: list.filter(function (x) { return !x.combo; }).length,
       rk: Object.keys(byRank).map(function (k) { return [byRank[k].row, +k]; }),      
@@ -1415,6 +1513,12 @@
     
     var differ = function (a, b) { var m = {}; (a || []).forEach(function (h) { m[h.no] = h.tan; }); return (b || []).some(function (h) { return m[h.no] != null && m[h.no] !== h.tan; }); };
     var hs = cnt(h2) > cnt(h1) || (h2 && h2.hdr && cnt(h2) === cnt(h1) && differ(h1, h2)) ? h2 : h1;
+    
+    
+    if (h1 && h2 && !h2.hdr && h1.tx != null && h2.cx != null) {
+      var m1 = {}; h1.forEach(function (h) { m1[h.no] = h.tan; });
+      if (h2.filter(function (h) { return m1[h.no] != null && m1[h.no] !== h.tan; }).length >= 3) hs = h1.tx < h2.cx - 0.02 ? h1 : h2.cx < h1.tx - 0.02 ? h2 : hs;
+    }
     
     var impos = function (h) { return !!(h && h.length >= 3 && invSum(h.map(function (x) { return x.tan; })) > TAN_HI); }, other = hs === h1 ? h2 : h1;
     if (impos(hs) && other && other.length >= 2 && !impos(other)) hs = other;
@@ -1475,7 +1579,7 @@
           if (j <= run.b && cov[j] === m) { if (!cur) cur = { a: j, b: j }; else cur.b = j; }
           else if (cur) { if (!best || cur.b - cur.a > best.b - best.a) best = cur; cur = null; }
         }
-        if (best && best.b - best.a + 1 >= 2) runs.push(best);
+        if (best && (best.b - best.a + 1 >= 2 || m === 0)) runs.push(best);      
       }
       run = null;
     };
@@ -1499,7 +1603,8 @@
     var q = 0;
     ['venue', 'r', 'dist', 'baba', 'start', 'n'].forEach(function (k) { if (d[k] != null && d[k] !== '') q += 1; });
     q += Math.min(18, (d.horses || []).length) * 0.6;
-    ['s1', 's5', 's10'].forEach(function (k) { var s = d[k]; if (s && s.odds) q += s.combo ? 2.5 : 2; });
+    
+    ['s1', 's5', 's10'].forEach(function (k) { var s = d[k]; if (s && s.odds) q += s.combo ? 2.5 : 1.5; });
     if (d._tanGap) q -= 1;
     q -= 2 * (d._warn || []).length;
     return q;
@@ -1518,7 +1623,10 @@
       
       var plaus = function (d) { var hs = d.horses; if (!hs || hs.length < 2) return true; var vs = hs.map(function (h) { return h.tan; }); return invSum(vs) <= TAN_HI && !(d.n && hz(d) >= d.n && !lowOK(vs)) && !rankLike(hs); };
       var full0 = (function () { var hs = d0.horses; if (!hs || hs.length < 4 || hs.gap) return false; var vs = hs.map(function (h) { return h.tan; }); return lowOK(vs) && invSum(vs) <= TAN_HI; })();
-      if (full0 && tz(d0) >= 3) P = null;
+      
+      
+      var s1d0 = !!(d0.tri && d0.tri.s1);
+      if (full0 && tz(d0) >= 3 && s1d0) P = null;
       
       var sf = function (d) { return d.tri ? ['s1', 's5', 's10'].filter(function (k) { return d.tri[k] && d.tri[k].combo; }).length : 0; };
       
@@ -1536,17 +1644,40 @@
       
       var h0 = rankLike(d0.horses) || !plaus(d0) ? 0 : hz(d0);
       var tgain = function (dl, dr) { return !!(dl.tri && dr.tri && dl.tri.ranked && dr.tri.ranked && sf(dl) + sf(dr) > sf(d0) && hz(dl) + hz(dr) >= h0); };
+      
+      
+      
+      var better = function (c, p) {
+        if (!p) return true;
+        if (c.h !== p.h) return c.h > p.h;
+        if (c.rb !== p.rb) return c.rb < p.rb;
+        if (c.nb !== p.nb) return c.nb < p.nb;      
+        if (c.rk !== p.rk && Math.abs(c.t - p.t) <= 1) return c.rk > p.rk;
+        if (c.s !== p.s) return c.s > p.s;
+        if (c.rk !== p.rk) return c.rk > p.rk;
+        return c.t > p.t;
+      };
+      
+      
+      var cont = function (a, b) { if (a.tri && b.tri && a.tri.ranked && !b.tri.ranked) b.tri = Object.assign({}, b.tri, { s1: null, s5: null, s10: null, byr: {} }); };
       (P || []).forEach(function (pp) {
-        var dl = parseOne(pp[0]), dr = parseOne(pp[1]), h = hz(dl) + hz(dr), t = tz(dl) + tz(dr), s = sf(dl) + sf(dr), rb = rkBad(dl) + rkBad(dr);
+        var dl = parseOne(pp[0]), dr = parseOne(pp[1]);
+        cont(dl, dr); cont(dr, dl);
+        var h = hz(dl) + hz(dr), t = tz(dl) + tz(dr), s = sf(dl) + sf(dr), rb = rkBad(dl) + rkBad(dr);
         
         var rk = (dl.tri && dl.tri.ranked ? 1 : 0) + (dr.tri && dr.tri.ranked ? 1 : 0);
         
         var tLess = !tz(d0) || (tz(d0) < 3 && t >= 3);
-        var gain = (full0 ? tLess && t >= 3 && h >= h0 : h > h0 + 1 || (tLess && t >= 3 && h >= h0)) || tgain(dl, dr);
+        
+        var rkd = function (d) { return !d.tri || d.tri.ranked; };
+        var tTop = !s1d0 && tz(d0) >= 3 && t > tz(d0) && s > sf(d0) && h >= h0 && rkd(dl) && rkd(dr);
+        var gain = (full0 ? (tLess && t >= 3 && h >= h0) || tTop : h > h0 + 1 || (tLess && t >= 3 && h >= h0) || tTop) || tgain(dl, dr);
         
         var mL = {}; (dl.horses || []).forEach(function (x) { mL[x.no] = x.tan; });
         var clash = (dr.horses || []).some(function (x) { return mL[x.no] != null && mL[x.no] !== x.tan; });
-        if (content(dl) > 0 && content(dr) > 0 && gain && !clash && plaus(dl) && plaus(dr) && (!pick || h > pick.h || (h === pick.h && (rb < pick.rb || (rb === pick.rb && (s > pick.s || (s === pick.s && (rk > pick.rk || (rk === pick.rk && t > pick.t))))))))) pick = { dl: dl, dr: dr, h: h, t: t, s: s, rb: rb, rk: rk };
+        var nbad = function (d) { return d.tri ? (d.tri.fixed || []).filter(function (f) { return f.read != null && f.read !== f.rank; }).length : 0; };
+        var cand = { dl: dl, dr: dr, h: h, t: t, s: s, rb: rb, rk: rk, nb: nbad(dl) + nbad(dr) };
+        if (content(dl) > 0 && content(dr) > 0 && gain && !clash && plaus(dl) && plaus(dr) && better(cand, pick)) pick = cand;
       });
       
       
@@ -1625,12 +1756,13 @@
     var bt = null, bd = null, tsc = function (t) { return t.count + (t.s1 ? 50 : 0); };
     docs.forEach(function (d) { if (d.tri && (!bt || tsc(d.tri) > tsc(bt))) { bt = d.tri; bd = d; } });
     
-    if (bt && bd && bd._rs && D.names && (!bt.s1 || !bt.s5 || !bt.s10)) {
+    var noC = function (o) { return !o || !o.combo; };      
+    if (bt && bd && bd._rs && D.names && (noC(bt.s1) || noC(bt.s5) || noC(bt.s10))) {
       var bn = trifecta(bd._rs, null, D.names);
       
       
       var agree = bn && (!bt.byr || !bn.byr || Object.keys(bt.byr).every(function (k) { var a = bt.byr[k], b = bn.byr[k]; return !b || (String(a.combo) === String(b.combo) && a.odds === b.odds); }));
-      if (bn && agree) ['s1', 's5', 's10'].forEach(function (k) { if (!bt[k] && bn[k] && bn[k].combo) { bt[k] = bn[k]; D._byName = (D._byName || []).concat(k); } });
+      if (bn && agree) ['s1', 's5', 's10'].forEach(function (k) { if ((!bt[k] || (!bt[k].combo && bt[k].odds === (bn[k] || {}).odds)) && bn[k] && bn[k].combo) { bt[k] = bn[k]; D._byName = (D._byName || []).concat(k); } });
     }
     
     
@@ -1641,7 +1773,7 @@
       var same = function (k) { var a = bt.byr[k], b = t.byr[k]; return String(a.combo) === String(b.combo) && a.odds === b.odds; };
       var ov = both.filter(same).length;
       if (ov < both.length || (!t.ranked && !ov)) return;
-      [[1, 's1'], [5, 's5'], [10, 's10']].forEach(function (p) { var b = t.byr[p[0]]; if (!bt[p[1]] && b && b.combo && b.odds) { bt[p[1]] = b; D._triJoined = (D._triJoined || []).concat(p[1]); } });
+      [[1, 's1'], [5, 's5'], [10, 's10']].forEach(function (p) { var b = t.byr[p[0]], o = bt[p[1]]; if ((!o || (!o.combo && b && o.odds === b.odds)) && b && b.combo && b.odds) { bt[p[1]] = b; D._triJoined = (D._triJoined || []).concat(p[1]); } });
     });
     if (bt) {
       D.s1 = bt.s1; D.s5 = bt.s5; D.s10 = bt.s10;
@@ -3232,7 +3364,9 @@ if (window.__NATIVE) (function () {
       
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
       if (k < 0 || !imgs[k]) return d0;
-      var want = []; if (!d0.s1) want.push(1); if (best >= 6 && !d0.s5) want.push(5); if (best >= 11 && !d0.s10) want.push(10);
+      
+      var noC = function (o) { return !o || !o.combo; };
+      var want = []; if (noC(d0.s1)) want.push(1); if (best >= 6 && noC(d0.s5)) want.push(5); if (best >= 11 && noC(d0.s10)) want.push(10);
       if (!want.length) return d0;
       var spots = O.triSpots(all[k]).filter(function (sp) { return want.indexOf(sp.rank || 1) >= 0; }); if (!spots.length) return d0;
       log.fix.tri = { n: spots.length, hit: 0, ranks: spots.map(function (sp) { return sp.rank || 1; }) };
@@ -3242,10 +3376,10 @@ if (window.__NATIVE) (function () {
         var d1 = O.parse(all);
         if (want.indexOf(1) >= 0) {      
           if (d0.baba && !d1.baba) d1.baba = d0.baba;
-          ['s5', 's10'].forEach(function (key) { if (d0[key] && !d1[key]) d1[key] = d0[key]; });
+          ['s5', 's10'].forEach(function (key) { if (d0[key] && (!d1[key] || (!d1[key].combo && d0[key].combo))) d1[key] = d0[key]; });
           return d1;
         }
-        ['s5', 's10'].forEach(function (key) { if (!d0[key] && d1[key] && d1[key].combo) d0[key] = d1[key]; });      
+        ['s5', 's10'].forEach(function (key) { if (noC(d0[key]) && d1[key] && d1[key].combo && (!d0[key] || d0[key].odds === d1[key].odds)) d0[key] = d1[key]; });      
         return d0;
       });
     });
@@ -3280,7 +3414,8 @@ if (window.__NATIVE) (function () {
     var O = window.TengelOCR, imgs = all.imgs || [], cur = d, jobs = [];
     try {
       if (!O.quality || !O.textH) return Promise.resolve(d);
-      var lacks = !d.horses || !d.horses.length || d._tanGap || !d.s1 || !d.s5 || d.r == null || !d.dist || !d.baba || d.n == null;
+      var nc = function (o) { return !o || !o.combo; };      
+      var lacks = !d.horses || !d.horses.length || d._tanGap || nc(d.s1) || nc(d.s5) || d.r == null || !d.dist || !d.baba || d.n == null;
       if (!lacks) return Promise.resolve(d);
       all.forEach(function (lines, i) { var h = O.textH(lines); if (imgs[i] && h > 0 && h < SMALL_H) jobs.push(i); });
     } catch (e) { return Promise.resolve(d); }
@@ -3310,7 +3445,7 @@ if (window.__NATIVE) (function () {
         var hc = (cur.horses || []).length, hn = (d1.horses || []).length;
         if (hn > hc || (hn === hc && cur._tanGap && !d1._tanGap)) { cur.horses = d1.horses; cur._tanGap = !!d1._tanGap; if (d1.n != null) cur.n = d1.n; if (d1.names) cur.names = d1.names; if (d1._warn) cur._warn = d1._warn; }
         else if (cur.n == null && d1._nHead != null && d1.n != null) cur.n = d1.n;      
-        ['s1', 's5', 's10'].forEach(function (f) { if (!cur[f] && d1[f]) cur[f] = d1[f]; });
+        ['s1', 's5', 's10'].forEach(function (f) { if (d1[f] && (!cur[f] || (!cur[f].combo && d1[f].combo && cur[f].odds === d1[f].odds))) cur[f] = d1[f]; });
         return next();
       };
       var band = function () {
