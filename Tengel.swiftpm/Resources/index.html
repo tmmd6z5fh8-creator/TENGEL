@@ -729,15 +729,6 @@
       });
       if (best) { nc.by[ai] = [best.q]; used[best.q.c.toFixed(4) + ':' + best.q.yc.toFixed(4)] = 1; }
     });
-    
-    
-    
-    var vs = an.map(function (a, ai) { return nc.by[ai] ? nc.by[ai][0].v : null; }), kn = vs.filter(function (v) { return v != null; }), infC = [];
-    if (kn.length >= 3 && kn.every(function (v, i) { return !i || v > kn[i - 1]; })) an.forEach(function (a, ai) {
-      if (vs[ai] != null || a.lost) return;
-      var p = ai > 0 ? vs[ai - 1] : 0, q = ai < an.length - 1 ? vs[ai + 1] : null;
-      if (p != null && q != null && q === p + 2) infC.push(a.x ? { no: p + 1, x: true } : { no: p + 1, tan: a.tan });
-    });
     an.forEach(function (a, ai) {
       var c = nc.by[ai]; if (!c) { if (!a.x && !a.lost) miss++; return; }      
       var nq = c.slice().sort(function (p, r) { return Math.abs(p.yc - a.yc) - Math.abs(r.yc - a.yc); })[0], no = nq.v;
@@ -759,7 +750,6 @@
     out.sort(function (a, b) { return a.no - b.no; });
     out.scratched = sc; out.gap = miss + C.lost > 0; out.band = true; out.hdr = !!col.hdr; out.names = nn >= 2 ? names : null; out.at = at;
     out.scr = scr; out.amb = amb;      
-    out.infC = infC;      
     return out;
   }
 
@@ -1411,6 +1401,8 @@
     var tri = trifecta(rs), area = tri && tri.count >= 3 ? tri.area : null;
     var h1 = horses(rs, area), h2 = bandHorses(rs, area), cnt = function (h) { return h ? h.length + (h.scratched || 0) : 0; };
     
+    var tcv = null; try { var tc0 = tanCol(rs, area); if (tc0 && tc0.col && tc0.col.hdr) tcv = tc0.an.filter(function (a) { return a.tan != null; }).map(function (a) { return a.tan; }); } catch (e) { tcv = null; }
+    
     var differ = function (a, b) { var m = {}; (a || []).forEach(function (h) { m[h.no] = h.tan; }); return (b || []).some(function (h) { return m[h.no] != null && m[h.no] !== h.tan; }); };
     var hs = cnt(h2) > cnt(h1) || (h2 && h2.hdr && cnt(h2) === cnt(h1) && differ(h1, h2)) ? h2 : h1;
     
@@ -1428,7 +1420,6 @@
       var inHs = function (no) { return hs.some(function (h) { return h.no === no; }); };
       if (h2.amb && h2.amb.length) hs.amb = h2.amb.filter(function (a) { return !inHs(a.no); });
       if (h2.scr && h2.scr.length && !(hs.scr && hs.scr.length)) hs.scr = h2.scr.filter(function (n) { return !inHs(n); });
-      if (h2.infC && h2.infC.length) hs.infC = h2.infC.filter(function (c) { return !inHs(c.no); });      
       
       
       var sc0 = hs.scr || [], addH = h2.filter(function (h) { return !inHs(h.no) && sc0.indexOf(h.no) < 0; });
@@ -1438,7 +1429,7 @@
       }
     }
     
-    return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: mergeNames([nameTable(rs), h2 ? h2.names : null]), lines: (lines || []).length, _rs: rs };
+    return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: mergeNames([nameTable(rs), h2 ? h2.names : null]), lines: (lines || []).length, _rs: rs, _tcv: tcv };
   }
   
   function vkey(v) { return String(v).normalize('NFKC').replace(/\s/g, '').replace(/(競馬場|競馬)$/, ''); }
@@ -1564,8 +1555,14 @@
     if (D.soon) D.closed = null;
     
     
+    
+    
+    
+    
+    var tcvs = docs.filter(function (d) { return d._tcv && d._tcv.length >= 5 && !(d.horses && d.horses.length >= 3); }).map(function (d) { return d._tcv; });
+    var foreign = function (d) { if (!tcvs.length) return false; var hs = d.horses; return hs.filter(function (h) { return !tcvs.some(function (v) { return v.indexOf(h.tan) >= 0; }); }).length > 0.5 * hs.length; };
     var best = null, rl = function (d) { return rankLike(d.horses); };
-    docs.forEach(function (d) { if (d.horses && !rl(d) && (!best || d.horses.length > best.length)) best = d.horses; });
+    docs.forEach(function (d) { if (d.horses && d.horses.length >= 3 && !rl(d) && !foreign(d) && (!best || d.horses.length > best.length)) best = d.horses; });
     D._tanGap = !!(best && best.gap);      
     if (best) {
       var merged = best.map(function (h) { return { no: h.no, tan: h.tan, fuku: h.fuku || null }; }), scr = (best.scr || []).slice(), amb = (best.amb || []).slice(), joined = 0, fixed = 0;
@@ -1603,10 +1600,6 @@
         }
       }
       merged.sort(function (x, y) { return x.no - y.no; });
-      
-      var infC = [];
-      docs.forEach(function (d) { (d.horses && d.horses.infC || []).forEach(function (c) { if (!merged.some(function (h) { return h.no === c.no; }) && scr.indexOf(c.no) < 0 && !infC.some(function (x) { return x.no === c.no; })) infC.push(c); }); });
-      if (infC.length) D._infC = infC;
       var holes = holesOf();
       if (joined || fixed) D._tanGap = holes > 0 || amb.length > 0;
       D.horses = merged;
@@ -3143,6 +3136,8 @@ if (window.__NATIVE) (function () {
             var h0 = d.horses || [], h3 = d3.horses || [];
             if (h3.length > h0.length && h0.every(function (h) { return h3.some(function (g) { return g.no === h.no && g.tan === h.tan; }); })) {
               if (d._nHead == null && d3.n != null && d.n === h0.length) d.n = d3.n;      
+              
+              else if (d._nHead == null && d.n == null && d3.n != null && !d3._tanGap) d.n = d3.n;
               d.horses = h3; d._tanGap = !!d3._tanGap; B.got.push('tan');
             }
             return;
@@ -3263,28 +3258,7 @@ if (window.__NATIVE) (function () {
     p = p.then(function (d0) { return smallFix(all, d0, log); });     
     p = p.then(function (d0) { return bandFix(all, d0, log); });      
     p = p.then(function (d0) { return tabFix(all, d0, log); });       
-    p = p.then(function (d0) { return infFix(all, d0, log); });       
     return p;
-  }
-  
-  
-  
-  function infFix(all, d, log) {
-    var O = window.TengelOCR;
-    if (!O || !d || !d.horses || d.horses.length < 3) return d;
-    var C = d._infC; if (!C) { try { C = O.parse(all)._infC; } catch (e) { C = null; } }
-    if (!C || !C.length) return d;
-    var add = [], tans = d.horses.map(function (h) { return h.tan; });
-    C.forEach(function (c) {
-      if (c.x || !(c.tan >= 1) || d.horses.some(function (h) { return h.no === c.no; })) return;
-      if (O.invSum && O.invSum(tans.concat([c.tan])) > 1.6) return;
-      add.push(c); tans.push(c.tan);
-    });
-    if (!add.length) return d;
-    add.forEach(function (c) { d.horses.push({ no: c.no, tan: c.tan, fuku: null }); (d._warn = d._warn || []).push({ k: 'inf', no: c.no }); });
-    d.horses.sort(function (a, b) { return a.no - b.no; });
-    if (log && log.fix) log.fix.inf = add.map(function (c) { return c.no; });
-    return d;
   }
   
   
@@ -3312,10 +3286,12 @@ if (window.__NATIVE) (function () {
       if (k >= jobs.length) return Promise.resolve(cur);
       var i = jobs[k++], got = [], b = 0;
       var finish = function () {
+        var T = { i: i, got: got.length }; (S.tries = S.tries || []).push(T);      
         if (got.length < 10) return next();
         var trial = all.slice(); trial[i] = got;
         var d1 = O.parse(trial), q1 = O.quality(d1);
-        if (q1 <= O.quality(cur) + 0.5 || !keep(d1)) return next();
+        T.q1 = Math.round(q1 * 10) / 10; T.keep = keep(d1);
+        if (q1 <= O.quality(cur) + 0.5 || !T.keep) return next();
         if (O.tanAgree && !O.tanAgree(all[i], got)) { S.disagree = (S.disagree || 0) + 1; return next(); }      
         all[i] = got; S.hit++; S.q1 = Math.round(q1 * 10) / 10;
         ['venue', 'r', 'dist', 'surface', 'baba', 'start', 'rname', 'date'].forEach(function (f) { if (cur[f] == null && d1[f] != null) cur[f] = d1[f]; });
@@ -6262,7 +6238,6 @@ function ocrPick(d) {
   if (hs.length) { f.rows = hs.map(h => ({ no: N(h.no), tan: String(N(h.tan)), fuku: NATIVE_APP || h.fuku == null ? '' : String(h.fuku) })); got.push(`単勝${hs.length}頭`); if (!NATIVE_APP && !hs.some(h => h.fuku)) miss.push('複勝'); }
   else miss.push('単勝');
   
-  
   const nn = N(d.n);
   if (hs.length && nn && nn <= 18 && hs.length < nn) {
     const have = new Set(hs.map(h => N(h.no))), lack = [];
@@ -6294,26 +6269,26 @@ function ocrPick(d) {
   }
   
   
-  const warn = [], wk = (Array.isArray(d._warn) ? d._warn : []).filter(w => w && w.k).map(w => w.k), onlyInf = wk.length > 0 && wk.every(k => k === 'inf');      
+  const warn = [];
   for (const w of (Array.isArray(d._warn) ? d._warn : [])) {
     if (!w || !w.k) continue;
-    if ((w.k === 'dot' || w.k === 'inf') && +w.no >= 1 && warn.indexOf(`単勝の${+w.no}番`) < 0) warn.push(`単勝の${+w.no}番`);      
+    if (w.k === 'dot' && +w.no >= 1) warn.push(`単勝の${+w.no}番`);
     else if (w.k === 'tanSum') warn.push('単勝のオッズ');
     else if (w.k === 'triOrder' && +w.rank >= 1) warn.push(`3連単${+w.rank}位`);
     else if (w.k === 's1Low') warn.push('3連単1位');
   }
-  return { f, got, miss, warn: [...new Set(warn)], onlyInf };
+  return { f, got, miss, warn: [...new Set(warn)] };
 }
 const OCR_NONE = '<div class="banner warn">オッズの表が見つからなかったよ。<b>単勝の表</b>（馬番と単勝のオッズ）と<b>3連単の人気順</b>が、大きくはっきり写るように撮り直してみてね。手で入れてもOKだよ。</div>';
 function applyOCR(d) {
   
-  const { f, got, miss, warn, onlyInf } = ocrPick(d);
+  const { f, got, miss, warn } = ocrPick(d);
   if (!got.length) { $('#ocrMsg').innerHTML = OCR_NONE; return false; }
   f.id = null; f.extra = 0; f.hp = null; f.self = null; f.rl = null;   
   if (NATIVE_APP) shelveRace(f);
   st.form = f;
   formToUI(); changed();
-  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}">読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（${onlyInf ? '馬番が読めず上下の馬番から決めた所' : '数字のつじつまが合わない所'}）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
+  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}">読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
   return true;
 }
 
