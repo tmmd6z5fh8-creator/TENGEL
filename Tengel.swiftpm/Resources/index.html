@@ -1558,11 +1558,10 @@
     
     
     
-    
-    var tcvs = docs.filter(function (d) { return d._tcv && d._tcv.length >= 5 && !(d.horses && d.horses.length >= 3); }).map(function (d) { return d._tcv; });
+    var tcvs = docs.filter(function (d) { return d._tcv && d._tcv.length >= 5 && !(d.horses && d.horses.length >= 2); }).map(function (d) { return d._tcv; });
     var foreign = function (d) { if (!tcvs.length) return false; var hs = d.horses; return hs.filter(function (h) { return !tcvs.some(function (v) { return v.indexOf(h.tan) >= 0; }); }).length > 0.5 * hs.length; };
     var best = null, rl = function (d) { return rankLike(d.horses); };
-    docs.forEach(function (d) { if (d.horses && d.horses.length >= 3 && !rl(d) && !foreign(d) && (!best || d.horses.length > best.length)) best = d.horses; });
+    docs.forEach(function (d) { if (d.horses && !rl(d) && !foreign(d) && (!best || d.horses.length > best.length)) best = d.horses; });
     D._tanGap = !!(best && best.gap);      
     if (best) {
       var merged = best.map(function (h) { return { no: h.no, tan: h.tan, fuku: h.fuku || null }; }), scr = (best.scr || []).slice(), amb = (best.amb || []).slice(), joined = 0, fixed = 0;
