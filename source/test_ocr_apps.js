@@ -116,7 +116,8 @@ for (const [k, S] of Object.entries(SETS)) {
       `ネットの 形：「19:45 ダ1600m右9頭曇の重」→ 馬場 ${d.baba}・5位（「し」と 読んだ 四角・読めなかった 四角）は 四角の 下の 名前から ${T(d.s5)}（${JSON.stringify(d._byName)}）`);
     check(d.names && d.names[1] === 'ハルノヒカリ' && d.names[2] === 'テンゲルカズサ', `名前の 表：出馬表の 2段の 行（馬番が 行の まん中）からも 読む（1:${d.names && d.names[1]}・2:${d.names && d.names[2]}）`);
     const d1 = O.parse([vis('v_nk_tri')]);
-    check(T(d1.s5) == null, `3連単の 画面 だけ（名前の 表が ない）→ 5位は 入れない（${T(d1.s5)}）`);
+    //   第4.317版：組の 読めない 行は オッズ だけ 入れる（組は 入れない：入力で「読めなかった：3連単5位の組番」・アプリでは その 行を 読み直す）
+    check(T(d1.s5) === '?/30.1', `3連単の 画面 だけ（名前の 表が ない）→ 5位の 組は 入れない（オッズ だけ：${T(d1.s5)}）`);
     const twin = Object.assign({}, d.names, { 9: 'テンゲルソラ' });      // 「テンゲ」で はじまる 名前が 2頭 → 名前では きめない
     const P = O._nameCells([{ k: 'text', t: 'テンゲ', x: 0.45, xe: 0.54, c: 0.495 }], [0.36, 0.49, 0.61], twin, [1, null, 7]);
     check(P[1] == null, `「テンゲ」で はじまる 名前が 2頭 ある ときは 名前で 決めない（${JSON.stringify(P)}）`);
@@ -148,11 +149,16 @@ for (const [k, S] of Object.entries(SETS)) {
     check(m3 && O.tanAgree(vis('v_nr_tan'), m3) === false, `読み直しの 単勝が 読み直す 前の 単勝（6.4・85.8・9.5・25.5）と ちがう → その 読み直しは 使わない（tanAgree）`);
     const m4 = sp.length ? O.tanMend(vis('v_nr_tan'), sp[0], R0.filter(l => !is47(l))) : null, d4 = m4 ? O.parse([m4]) : {}, t4 = {}; (d4.horses || []).forEach(h => { t4[h.no] = h.tan; });
     check(m4 && Object.keys(t4).sort().join() === '1,2,3,8' && d4.n == null, `読み直しで 4〜7番の 単勝が 読めない → 4〜7番は 出さない（複勝を 単勝に しない）・頭数は 決めない（${JSON.stringify(t4)}）`);
-    // 「1.1」の 点が 読めない「11」→ 表の 行が 抜けて いる：その 馬は 出さない・頭数を 馬の 数に しない（7頭に しない）
+    // 「1.1」の 点が 読めない「11」→ 第4.317版：ほかの 馬が ぜんぶ そろって いる ので「1 ÷ 単勝」の 合計で 1.1 に 決める（11 では 合計が 0.50 で ありえない）・たしかめてね（3番）。
+    //   読み直しの 所も 出す（読み直しで「1.1」が 読めれば そちら）
     const L = load('v_nr_tan').map(l => Object.assign({}, l, { text: String(l.text) === '1.1' ? '11' : l.text }));
     const dl = O.parse([L]), tl = {}; (dl.horses || []).forEach(h => { tl[h.no] = h.tan; });
-    check(tl[3] == null && Object.keys(tl).length === 7 && dl.n == null && dl._tanGap === true && O.tanSpots(L).length === 1,
-      `単勝の 列の「11」（1.1 の 点が 読めない）→ 3番は 出さない・頭数は 決めない（${dl.n}）・読み直す（${JSON.stringify(tl)}）`);
+    check(tl[3] === 1.1 && Object.keys(tl).length === 8 && dl.n === 8 && JSON.stringify(dl._warn) === '[{"k":"dot","no":3}]' && O.tanSpots(L).length === 1,
+      `単勝の 列の「11」（1.1 の 点が 読めない）→「1 ÷ 単勝」の 合計で 1.1 に 決める・たしかめてね（${JSON.stringify(dl._warn)}）・頭数 ${dl.n}・読み直しの 所も 出す`);
+    // 「9.5」の 点が 読めない「95」→ 9.5 でも 95 でも 合計が あり うる → 決めない（6番は 出さない・頭数も 決めない）
+    const L95 = load('v_nr_tan').map(l => Object.assign({}, l, { text: String(l.text) === '9.5' ? '95' : l.text }));
+    const d95 = O.parse([L95]), t95 = {}; (d95.horses || []).forEach(h => { t95[h.no] = h.tan; });
+    check(t95[6] == null && Object.keys(t95).length === 7 && d95.n == null && d95._tanGap === true, `単勝の 列の「95」（9.5 か 95 か 合計では 決まらない）→ 6番は 出さない・頭数は 決めない（${d95.n}）`);
   }
   {
     const ts = O.triSpots(vis('v_nk_tri')).filter(s => s.rank === 5);

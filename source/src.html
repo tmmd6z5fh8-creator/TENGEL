@@ -2509,18 +2509,28 @@ function ocrPick(d) {
     else if (k) { f.nkey = idNew; f.nsig = rowSig(f.rows); }
     if (k && got.length) got.push(`馬名${k}頭`);
   }
-  return { f, got, miss };
+  // 第4.317版（まさちゃん 12/20「今までにないパターンで来ても読み取れるようにして！」）：数字の つじつまが 合わない 所（ocr_local.js の _warn）→「たしかめてね」
+  //   dot＝点の 読めなかった 単勝を「1 ÷ 単勝」の 合計で 決めた 馬・tanSum＝単勝の 合計が 合わない・triOrder＝3連単の 順位と オッズの 並びが 合わない・s1Low＝3連単1位が 単勝1位より 小さい
+  const warn = [];
+  for (const w of (Array.isArray(d._warn) ? d._warn : [])) {
+    if (!w || !w.k) continue;
+    if (w.k === 'dot' && +w.no >= 1) warn.push(`単勝の${+w.no}番`);
+    else if (w.k === 'tanSum') warn.push('単勝のオッズ');
+    else if (w.k === 'triOrder' && +w.rank >= 1) warn.push(`3連単${+w.rank}位`);
+    else if (w.k === 's1Low') warn.push('3連単1位');
+  }
+  return { f, got, miss, warn: [...new Set(warn)] };
 }
 const OCR_NONE = '<div class="banner warn">オッズの表が見つからなかったよ。<b>単勝・複勝の表</b>（馬番と単勝・複勝のオッズ）と<b>3連単の人気順</b>が、大きくはっきり写るように撮り直してみてね。手で入れてもOKだよ。</div>';
 function applyOCR(d) {
   // いったん別の入れ物に読み取って、1つでも読めたときだけ入力欄に入れる（何も読めなかったら、いまの入力はそのまま）
-  const { f, got, miss } = ocrPick(d);
+  const { f, got, miss, warn } = ocrPick(d);
   if (!got.length) { $('#ocrMsg').innerHTML = OCR_NONE; return false; }
   f.id = null; f.extra = 0; f.hp = null; f.self = null; f.rl = null;   // 第4.233版：読み直したら 買い目の 行も 作り直す（オッズで 層・推奨が かわる）
   if (NATIVE_APP) shelveRace(f);
   st.form = f;
   formToUI(); changed();
-  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length ? 'warn' : 'info'}">読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
+  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}">読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
   return true;
 }
 

@@ -22,7 +22,7 @@ shim, ocr = rd('pwa_shim.js'), rd('ocr_local.js')
 print('■ ファイル')
 check('function tanFix(all, d, log)' in shim and 'var TAN_TRIES = [{ scale: 2 }, { scale: 3 }];' in shim and 'return tanFix(all, d0, log);' in shim,
       'pwa_shim.js：単勝の 表の 読み直し（tanFix：2倍・3倍・いちばん よく 読めた もの）')
-check("if (best >= 6 && !d0.s5) want.push(5); if (best >= 11 && !d0.s10) want.push(10);" in shim, 'pwa_shim.js：3連単の 5位（6行 以上）・10位（11行 以上）も 読み直す')
+check("if (best >= 6 && noC(d0.s5)) want.push(5); if (best >= 11 && noC(d0.s10)) want.push(10);" in shim, 'pwa_shim.js：3連単の 5位（6行 以上）・10位（11行 以上）も 読み直す（第4.317版：オッズ だけで 組の 読めない 順位も）')
 check('function tanSpots(lines)' in ocr and 'function tanMend(lines, spot, got)' in ocr and 'function tanCol(rs, area)' in ocr and 'function triBest(rs, nmax, names)' in ocr
       and 'function nameCells(B, hs, names, pk)' in ocr and 'tanSpots: tanSpots, tanMend: tanMend' in ocr, 'ocr_local.js：読み直しの 所（tanSpots・tanMend・triSpots の 5位・10位）・四角の 下の 名前（nameCells）')
 check('if (D.n == null && D.horses && D.horses.length >= 4 && !D._tanGap) D.n = D.horses.length;' in ocr, 'ocr_local.js：表の 行が 抜けて いる ときは 馬の 数を 頭数に しない')

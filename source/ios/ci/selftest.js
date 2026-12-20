@@ -834,11 +834,64 @@
           raw[n] = (rr && rr.lines || []).map(function (l) { return [l.text, r3(l.x), r3(l.y), r3(l.w), r3(l.h)]; });
         }
         if (!files) continue;
-        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files }), sleep(150000).then(function () { return { _timeout: true }; })]);
+        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files, keepLines: true }), sleep(150000).then(function () { return { _timeout: true }; })]);
         var tri = function (o) { return o ? (o.combo || '?') + '/' + o.odds : null; };
         out[k] = { venue: d.venue || null, r: d.r == null ? null : d.r, dist: d.dist || null, baba: d.baba || null, n: d.n == null ? null : d.n, start: d.start || null, closed: d.closed || null,
                    tan: (d.horses || []).map(function (h) { return h.no + ':' + h.tan; }).join(' '), s1: tri(d.s1), s5: tri(d.s5), s10: tri(d.s10), ms: Date.now() - t0, timeout: !!d._timeout,
-                   fix: d._re ? { gaps: d._re.gaps, hits: d._re.hits, miss: d._re.miss, fix: d._re.fix || null } : null, gap: !!d._tanGap, byName: d._byName || null };      // 第4.316版（2回目）：読み直しの 記録
+                   fix: d._re ? { gaps: d._re.gaps, hits: d._re.hits, miss: d._re.miss, fix: d._re.fix || null } : null, gap: !!d._tanGap, byName: d._byName || null , all: d._all || null };      // 第4.316版（2回目）：読み直しの 記録
+      }
+      return { sets: out, raw: raw };
+    });
+    // 第4.317版（まさちゃん 12/20「今までにないパターンで来ても読み取れるようにして！」）：今までに ない 形の 架空の 見本（testdata/ocr/make_mock_new.py）を 本物の Vision で 読む
+    //   暗い 画面・英語の 見出し／16頭の 単勝が 2まい／3連単が 2まい／横向きの iPad（左右に 2つの 表）／カード と 着順の 列。読めて ほしい 値は ci/ocr/u_expect.json（run.sh で くらべる）
+    await step(R, 'ocrnew', async function () {
+      var S = await window.claude.use('sample'), r3 = function (v) { return Math.round(v * 1000) / 1000; };
+      var SETS = { dark: ['u_dark_tan'], split: ['u_split_a', 'u_split_b', 'u_tri_b'], tri2: ['u_tri2a', 'u_tri2b'], ipad: ['u_ipad'], card: ['u_card', 'u_tri_cols'] };
+      var out = {}, raw = {};
+      for (var k in SETS) {
+        var files = [];
+        for (var i = 0; i < SETS[k].length && files; i++) {
+          var n = SETS[k][i], res = await fetch('__selftest/' + n + '.jpg', { cache: 'no-store' });
+          if (!res.ok) { out[k] = { skipped: n + ' (' + res.status + ')' }; files = null; break; }
+          var f = new File([await res.blob()], n + '.jpg', { type: 'image/jpeg' }); files.push(f);
+          var b64 = await new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); });
+          var rr = await TengelNative.readText(b64);
+          raw[n] = (rr && rr.lines || []).map(function (l) { return [l.text, r3(l.x), r3(l.y), r3(l.w), r3(l.h)]; });
+        }
+        if (!files) continue;
+        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files, keepLines: true }), sleep(150000).then(function () { return { _timeout: true }; })]);
+        var tri = function (o) { return o ? (o.combo || '?') + '/' + o.odds : null; };
+        out[k] = { venue: d.venue || null, r: d.r == null ? null : d.r, dist: d.dist || null, baba: d.baba || null, n: d.n == null ? null : d.n, start: d.start || null, closed: d.closed || null,
+                   tan: (d.horses || []).map(function (h) { return h.no + ':' + h.tan; }).join(' '), s1: tri(d.s1), s5: tri(d.s5), s10: tri(d.s10), ms: Date.now() - t0, timeout: !!d._timeout,
+                   fix: d._re ? { gaps: d._re.gaps, hits: d._re.hits, miss: d._re.miss, fix: d._re.fix || null } : null, gap: !!d._tanGap, warn: d._warn || null,
+                   joined: d._joined || null, triJoined: d._triJoined || null, pane: (d._docs || []).some(function (x) { return x.pane; }) , all: d._all || null };
+      }
+      return { sets: out, raw: raw };
+    });
+    // 第4.317版（まさちゃん 12/20 09:26「色々なサイトやアプリの画面から実際に読み取れないレースが無いかチェックできない？」）：いろいろな サイト・アプリの
+    //   形を 組み合わせた 架空の 画面（testdata/ocr/fuzz_layouts.py で 作った 16通り）を 本物の Vision で 読む。読めて ほしい 値は ci/ocr/fz_expect.json（run.sh で 比べる）
+    await step(R, 'ocrfuzz', async function () {
+      var S = await window.claude.use('sample'), r3 = function (v) { return Math.round(v * 1000) / 1000; }, T0 = Date.now();
+      var FZ = {"5000":["fz_5000_a","fz_5000_b","fz_5000_t"],"5198":["fz_5198_a"],"5213":["fz_5213_a","fz_5213_t"],"5464":["fz_5464_a","fz_5464_t"],"5001":["fz_5001_a","fz_5001_t"],"5029":["fz_5029_a","fz_5029_t"],"5383":["fz_5383_a","fz_5383_t"],"5020":["fz_5020_a","fz_5020_t"],"5024":["fz_5024_a","fz_5024_t"],"5027":["fz_5027_a","fz_5027_t"],"5048":["fz_5048_a","fz_5048_t"],"5002":["fz_5002_a","fz_5002_t"],"5003":["fz_5003_a","fz_5003_t"],"5007":["fz_5007_a","fz_5007_t"],"5009":["fz_5009_a","fz_5009_t"],"5010":["fz_5010_a","fz_5010_t"]};
+      var out = {}, raw = {};
+      for (var k in FZ) {
+        if (Date.now() - T0 > 600000) { out[k] = { skipped: 'time' }; continue; }      // 10分 まで
+        var files = [];
+        for (var i = 0; i < FZ[k].length && files; i++) {
+          var n = FZ[k][i], res = await fetch('__selftest/' + n + '.jpg', { cache: 'no-store' });
+          if (!res.ok) { out[k] = { skipped: n + ' (' + res.status + ')' }; files = null; break; }
+          var f = new File([await res.blob()], n + '.jpg', { type: 'image/jpeg' }); files.push(f);
+          var b64 = await new Promise(function (ok, ng) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.onerror = ng; fr.readAsDataURL(f); });
+          var rr = await TengelNative.readText(b64);
+          raw[n] = (rr && rr.lines || []).map(function (l) { return [l.text, r3(l.x), r3(l.y), r3(l.w), r3(l.h)]; });
+        }
+        if (!files) continue;
+        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files, keepLines: true }), sleep(150000).then(function () { return { _timeout: true }; })]);
+        var tri = function (o) { return o ? (o.combo || '?') + '/' + o.odds : null; };
+        out[k] = { venue: d.venue || null, r: d.r == null ? null : d.r, dist: d.dist || null, baba: d.baba || null, n: d.n == null ? null : d.n, start: d.start || null, closed: d.closed || null,
+                   tan: (d.horses || []).map(function (h) { return h.no + ':' + h.tan; }).join(' '), s1: tri(d.s1), s5: tri(d.s5), s10: tri(d.s10), ms: Date.now() - t0, timeout: !!d._timeout,
+                   fix: d._re ? { gaps: d._re.gaps, hits: d._re.hits, miss: d._re.miss, fix: d._re.fix || null } : null, gap: !!d._tanGap, warn: d._warn || null,
+                   joined: d._joined || null, triJoined: d._triJoined || null, pane: (d._docs || []).some(function (x) { return x.pane; }), all: d._all || null };      // 第4.317版：all＝読み直した あとの 字（ローカルで 同じ 読みを ためす）
       }
       return { sets: out, raw: raw };
     });

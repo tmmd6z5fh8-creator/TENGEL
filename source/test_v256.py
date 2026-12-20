@@ -22,12 +22,12 @@ ocr, shim, st, run = rd('ocr_local.js'), rd('pwa_shim.js'), rd('ios/ci/selftest.
 
 print('■ コード')
 check('function wakuOf(v, n) {' in ocr and 'function lineAdd(base, extra) {' in ocr and 'function triPick(lines, spec) {' in ocr and 'wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick' in ocr
-      and 'rk: Object.keys(byRank).map(function (k) { return [byRank[k].row, +k]; }),' in ocr and 'var nHead = D.n;' in ocr and 'D._nHead = nHead;' in ocr and ocr.index('var nHead = D.n;') < ocr.index('if (best.scratched > 0 && best.length + best.scratched === D.n) D.n = best.length;') and "rank: rk[f.ri] || null" in ocr
-      and 'head: !!(d.venue || d.r != null || d.dist || d.n || d.date)' in ocr,
+      and 'rk: Object.keys(byRank).map(function (k) { return [byRank[k].row, +k]; }),' in ocr and 'var nHead = D.n;' in ocr and 'D._nHead = nHead;' in ocr and ocr.index('var nHead = D.n;') < ocr.index('if (sc > 0 && merged.length + sc === D.n) D.n = merged.length;') and "rank: rk[f.ri] || null" in ocr
+      and 'return !!(d.venue || d.r != null || d.dist || d.n || d.date); })' in ocr,      # 第4.317版：左右に 分けた 画像は 1つに まとめる（head: ds.some(...)）
       'ocr_local.js：枠番（wakuOf）・読み直しの 字を 足す（lineAdd）・行の 1着〜3着を 選ぶ（triPick）・triCells の 順位・画面の 頭数（_nHead）・見出しの ある 画像（head）')
 check('function holeFix(all, d, log) {' in shim and 'function bandFix(all, d, log) {' in shim and 'function bandWant(d, log) {' in shim and "if (d._tanGap && d.horses && d.horses.length >= 4 && !(log && log.gaps > 0)) w.push('tan');" in shim
       and "p = p.then(function (d0) { return holeFix(all, d0, log); });" in shim and "p = p.then(function (d0) { return bandFix(all, d0, log); });" in shim
-      and shim.index('return holeFix(all, d0, log)') < shim.index('return tanFix(all, d0, log)') < shim.index('if (!d0.s1) want.push(1);') < shim.index('return bandFix(all, d0, log)')      # 第4.316版（2回目）：単勝の 表 → 3連単（1位・5位・10位）
+      and shim.index('return holeFix(all, d0, log)') < shim.index('return tanFix(all, d0, log)') < shim.index('if (noC(d0.s1)) want.push(1);') < shim.index('return bandFix(all, d0, log)')      # 第4.316版（2回目）：単勝の 表 → 3連単（1位・5位・10位）
       and "var HOLE_TRIES = [{ scale: 2 }, { scale: 3, fast: true, langs: ['en-US'] }];" in shim and 'var BANDS = [[0, 0.4], [0.3, 0.7], [0.6, 1]];' in shim
       and "window.TengelNative.readText(b64, { clean: true })" in shim and 'if (opt && opt.keepClean) log.keepClean = true;' in shim
       and "var wakuT = nCol >= 3 && nCol >= 0.6 * two.length && two.length - nCol <= 0.25 * two.length;" in shim and 'if (agree < 4 || dis > Math.max(1, 0.15 * agree)) ok = false;' in shim,

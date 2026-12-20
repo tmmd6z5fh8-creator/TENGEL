@@ -601,6 +601,8 @@ if (window.__NATIVE) (function () {
   //   ② 馬場：表の 見出しより 上の「天候」「馬場」「ダート」「芝」の 行（babaSpots）→ 読めた 字から 馬場（babaOf）
   //   log.fix＝{ tri: { n, hit }, baba: { n, hit } }（テストで 見る）
   var MISS_TRIES = [{ scale: 2 }, { scale: 3, langs: ['ja-JP'] }];
+  // 第4.317版：テスト だけ：字の 行を 小さく（[字, x, y, はば, 高さ]・小数 3けた）
+  function lineRow(l) { var r = function (v) { return Math.round((+v || 0) * 1000) / 1000; }; return [String(l.text), r(l.x), r(l.y), r(l.w), r(l.h)]; }
   function readCrop(b64, crop, T) {
     var opt = { crop: crop, scale: T.scale }; if (T.fast) opt.fast = true; if (T.langs) opt.langs = T.langs;
     return window.TengelNative.readText(b64, opt).then(function (r) { return r && r.ok ? (r.lines || []) : null; }, function () { return null; });
@@ -969,10 +971,13 @@ if (window.__NATIVE) (function () {
             var h0 = d.horses || [], h3 = d3.horses || [];
             if (h3.length > h0.length && h0.every(function (h) { return h3.some(function (g) { return g.no === h.no && g.tan === h.tan; }); })) {
               if (d._nHead == null && d3.n != null && d.n === h0.length) d.n = d3.n;      // 頭数を 単勝の 表の 馬の 数から 決めて いた とき
+              //   第4.317版（GitHub の Mac・カードの 架空の 見本）：頭数が まだ なく（行が 抜けて いた ので 馬の 数から 決めなかった）、読み直しで 行の 抜けが なくなった → 馬の 数
+              else if (d._nHead == null && d.n == null && d3.n != null && !d3._tanGap) d.n = d3.n;
               d.horses = h3; d._tanGap = !!d3._tanGap; B.got.push('tan');
             }
             return;
           }
+          if (key === 'n' && d3._nHead == null) return;      // 第4.317版：頭数は 画面の「○頭」から 読めた とき だけ（単勝を 使わない のに 読み直しで 数えた 馬の 数を 頭数に しない）
           if (key === 'r') return;      // 第4.269版：R は 読み直した 字 だけで 見た rb（上）だけ（足した 字 まじりの 行の R は 使わない：切れた 切りかえの 札の「1R」に しない）
           var has = /^s/.test(key) ? hasS : hasV;
           if (!has(d[key]) && has(d3[key])) { d[key] = d3[key]; B.got.push(key); }
@@ -1051,7 +1056,9 @@ if (window.__NATIVE) (function () {
       //   第4.316版（2回目）：1位 だけで なく 5位（表に 6行 以上）・10位（11行 以上）も、その 行の 所を 切り取り 大きく して 読み直す（ocr_local.js の triSpots）
       var k = -1, best = 2; (d0._docs || []).forEach(function (x, i) { if (x.tri > best) { best = x.tri; k = i; } });
       if (k < 0 || !imgs[k]) return d0;
-      var want = []; if (!d0.s1) want.push(1); if (best >= 6 && !d0.s5) want.push(5); if (best >= 11 && !d0.s10) want.push(10);
+      //   第4.317版：オッズ だけ 読めて 組の 読めない 順位（ocr_local.js の bandTri の 組なし）も 読み直す（組を 読む）
+      var noC = function (o) { return !o || !o.combo; };
+      var want = []; if (noC(d0.s1)) want.push(1); if (best >= 6 && noC(d0.s5)) want.push(5); if (best >= 11 && noC(d0.s10)) want.push(10);
       if (!want.length) return d0;
       var spots = O.triSpots(all[k]).filter(function (sp) { return want.indexOf(sp.rank || 1) >= 0; }); if (!spots.length) return d0;
       log.fix.tri = { n: spots.length, hit: 0, ranks: spots.map(function (sp) { return sp.rank || 1; }) };
@@ -1061,10 +1068,10 @@ if (window.__NATIVE) (function () {
         var d1 = O.parse(all);
         if (want.indexOf(1) >= 0) {      // 前から（1位）：読み直した 字で 読んだ ものに する（馬場は 前の まま）
           if (d0.baba && !d1.baba) d1.baba = d0.baba;
-          ['s5', 's10'].forEach(function (key) { if (d0[key] && !d1[key]) d1[key] = d0[key]; });
+          ['s5', 's10'].forEach(function (key) { if (d0[key] && (!d1[key] || (!d1[key].combo && d0[key].combo))) d1[key] = d0[key]; });
           return d1;
         }
-        ['s5', 's10'].forEach(function (key) { if (!d0[key] && d1[key] && d1[key].combo) d0[key] = d1[key]; });      // 5位・10位 だけ：欠けた 所 だけ 足す
+        ['s5', 's10'].forEach(function (key) { if (noC(d0[key]) && d1[key] && d1[key].combo && (!d0[key] || d0[key].odds === d1[key].odds)) d0[key] = d1[key]; });      // 5位・10位 だけ：欠けた 所 だけ 足す（オッズ だけ 読めて いた 順位は 同じ オッズの とき）
         return d0;
       });
     });
@@ -1085,9 +1092,65 @@ if (window.__NATIVE) (function () {
       };
       return next();
     });
+    p = p.then(function (d0) { return smallFix(all, d0, log); });     // 第4.317版：字の 小さい 画像は 画面ごと 2倍で 読み直す
     p = p.then(function (d0) { return bandFix(all, d0, log); });      // 第4.256版：まだ 欠けて いる 判定の 項目
     p = p.then(function (d0) { return tabFix(all, d0, log); });       // 第4.269版：まだ R が ない ときは 切りかえの 並びで 選んで いる 札
     return p;
+  }
+  // 第4.317版（まさちゃん 12/20「今までにないパターンで来ても読み取れるようにして！」）：字の 小さい 画像（数字の 行の 字の 高さの まん中が 画面の 0.95% より
+  //   小さい：パソコン向けの ページ・iPad の 横向き など）で、まだ 欠けて いる 項目が ある ときは、画像を 上・中・下に 分けて 2倍で 読み直し（小さい 字も 読む）、
+  //   その 画像の 字を 読み直しの 字に 置きかえて 読む。読み取りの よさ（ocr_local.js の quality）が よく なり、読めて いた 値と 食いちがわない とき だけ（欠けた 所 だけ 足す）
+  //   log.fix.small＝{ n：読み直した 画像, hit：使った 画像, q0：前の よさ, q1：あとの よさ }
+  var SMALL_H = 0.0095, SMALL_BANDS = [[0, 0.38], [0.31, 0.69], [0.62, 1]], SMALL_CORE = [[0, 0.345], [0.345, 0.655], [0.655, 1.01]];
+  function smallFix(all, d, log) {
+    var O = window.TengelOCR, imgs = all.imgs || [], cur = d, jobs = [];
+    try {
+      if (!O.quality || !O.textH) return Promise.resolve(d);
+      var nc = function (o) { return !o || !o.combo; };      // 第4.317版：オッズ だけ（組の 読めない 順位）も 欠けた 所
+      var lacks = !d.horses || !d.horses.length || d._tanGap || nc(d.s1) || nc(d.s5) || d.r == null || !d.dist || !d.baba || d.n == null;
+      if (!lacks) return Promise.resolve(d);
+      all.forEach(function (lines, i) { var h = O.textH(lines); if (imgs[i] && h > 0 && h < SMALL_H) jobs.push(i); });
+    } catch (e) { return Promise.resolve(d); }
+    if (!jobs.length) return Promise.resolve(d);
+    var S = log.fix.small = { n: jobs.length, hit: 0, q0: Math.round(O.quality(d) * 10) / 10 }, k = 0;
+    var same = function (a, b) { return a == null || b == null || String(a) === String(b); };
+    var keep = function (d1) {
+      if (!['venue', 'r', 'dist', 'baba', 'n', 'start'].every(function (f) { return same(cur[f], d1[f]); })) return false;
+      var h1 = d1.horses || [];
+      if (!(cur.horses || []).every(function (h) { return h1.some(function (g) { return g.no === h.no && g.tan === h.tan; }); })) return false;
+      return ['s1', 's5', 's10'].every(function (f) { return !cur[f] || !d1[f] || cur[f].odds === d1[f].odds; });
+    };
+    var next = function () {
+      if (k >= jobs.length) return Promise.resolve(cur);
+      var i = jobs[k++], got = [], b = 0;
+      var finish = function () {
+        var T = { i: i, got: got.length }; (S.tries = S.tries || []).push(T);      // 第4.317版：画像ごとの 記録（Mac の 結果で 使わなかった わけを 見る）
+        if (log.keepLines) T.lines = got.map(lineRow);      // 第4.317版：テスト（ios/ci/selftest.js の ocrfuzz）だけ：読み直した 字
+        if (got.length < 10) return next();
+        var trial = all.slice(); trial[i] = got;
+        var d1 = O.parse(trial), q1 = O.quality(d1);
+        T.q1 = Math.round(q1 * 10) / 10; T.keep = keep(d1);
+        if (q1 <= O.quality(cur) + 0.5 || !T.keep) return next();
+        if (O.tanAgree && !O.tanAgree(all[i], got)) { S.disagree = (S.disagree || 0) + 1; return next(); }      // 読み直す 前と 同じ 行の 単勝が ちがう → 使わない
+        all[i] = got; S.hit++; S.q1 = Math.round(q1 * 10) / 10;
+        ['venue', 'r', 'dist', 'surface', 'baba', 'start', 'rname', 'date'].forEach(function (f) { if (cur[f] == null && d1[f] != null) cur[f] = d1[f]; });
+        var hc = (cur.horses || []).length, hn = (d1.horses || []).length;
+        if (hn > hc || (hn === hc && cur._tanGap && !d1._tanGap)) { cur.horses = d1.horses; cur._tanGap = !!d1._tanGap; if (d1.n != null) cur.n = d1.n; if (d1.names) cur.names = d1.names; if (d1._warn) cur._warn = d1._warn; }
+        else if (cur.n == null && d1._nHead != null && d1.n != null) cur.n = d1.n;      // 頭数は「○頭」から 読めた とき だけ（馬を 使わない とき）
+        ['s1', 's5', 's10'].forEach(function (f) { if (d1[f] && (!cur[f] || (!cur[f].combo && d1[f].combo && cur[f].odds === d1[f].odds))) cur[f] = d1[f]; });
+        return next();
+      };
+      var band = function () {
+        if (b >= SMALL_BANDS.length) return finish();
+        var r = SMALL_BANDS[b], gi = b++;
+        return readCrop(imgs[i], [0, r[0], 1, r[1] - r[0]], { scale: 2 }).then(function (ls) {
+          (ls || []).forEach(function (l) { var yc = (+l.y || 0) + (+l.h || 0) / 2; if (yc >= SMALL_CORE[gi][0] && yc < SMALL_CORE[gi][1]) got.push(l); });
+          return band();
+        });
+      };
+      return band();
+    };
+    return next().catch(function () { return cur; });
   }
   // 第4.316版（2回目）：単勝の 表の 読み直し。
   //   GitHub の Mac の 本物の Vision で、パソコン向けの 公式サイトの 画面（字が 小さい）の 馬番の 列が まるごと 読めなかった（最初の 読み取りは 小さい 字を 読まない：
@@ -1176,10 +1239,12 @@ if (window.__NATIVE) (function () {
     json: function (prompt, opt) {
       var log = { gaps: 0, hits: [], miss: 0 };
       if (opt && opt.keepClean) log.keepClean = true;      // 第4.256版：テスト だけ：3連単の 読み直しで 作った きれいな 画像を 返す（log.cleanImg）
+      if (opt && opt.keepLines) log.keepLines = true;      // 第4.317版：テスト だけ：読み直した あとの 字（d._all）と 字の 小さい 画面の 読み直しの 字（log.fix.small.tries[].lines）を 返す
       return readAllLocal(((opt && opt.images) || []).slice(0, 3), log).then(function (all) {
         if (opt && typeof opt.mutate === 'function') opt.mutate(all);      // 第4.251版：テスト（ios/ci/selftest.js の ocrfix）だけ：読めた 字を わざと 欠けさせて 読み直しを 見る
         return fixMiss(all, window.TengelOCR.parse(all), log).then(function (d) {
           d._lines = all.map(function (l) { return l.length; });
+          if (log.keepLines) d._all = all.map(function (l) { return l.map(lineRow); });
           d._re = log;      // 第4.228版：読めなかった 馬番の 所の 数・読み直しで 読めた 馬番（t＝何回目の 読み方）・読めなかった 数。第4.251版：fix＝馬場・3連単1位の 読み直し
           return d;
         });
