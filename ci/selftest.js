@@ -886,12 +886,12 @@
           raw[n] = (rr && rr.lines || []).map(function (l) { return [l.text, r3(l.x), r3(l.y), r3(l.w), r3(l.h)]; });
         }
         if (!files) continue;
-        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files }), sleep(150000).then(function () { return { _timeout: true }; })]);
+        var t0 = Date.now(), d = await Promise.race([S.json('', { images: files, keepLines: true }), sleep(150000).then(function () { return { _timeout: true }; })]);
         var tri = function (o) { return o ? (o.combo || '?') + '/' + o.odds : null; };
         out[k] = { venue: d.venue || null, r: d.r == null ? null : d.r, dist: d.dist || null, baba: d.baba || null, n: d.n == null ? null : d.n, start: d.start || null, closed: d.closed || null,
                    tan: (d.horses || []).map(function (h) { return h.no + ':' + h.tan; }).join(' '), s1: tri(d.s1), s5: tri(d.s5), s10: tri(d.s10), ms: Date.now() - t0, timeout: !!d._timeout,
                    fix: d._re ? { gaps: d._re.gaps, hits: d._re.hits, miss: d._re.miss, fix: d._re.fix || null } : null, gap: !!d._tanGap, warn: d._warn || null,
-                   joined: d._joined || null, triJoined: d._triJoined || null, pane: (d._docs || []).some(function (x) { return x.pane; }) };
+                   joined: d._joined || null, triJoined: d._triJoined || null, pane: (d._docs || []).some(function (x) { return x.pane; }), all: d._all || null };      // 第4.317版：all＝読み直した あとの 字（ローカルで 同じ 読みを ためす）
       }
       return { sets: out, raw: raw };
     });

@@ -847,7 +847,7 @@
       if (tan == null || !(tan >= 1) || tan > 9999) return;
       if (!fuku && fukuOnly[c.no]) fuku = fukuOnly[c.no];
       var nq = null; if (tq) { var ti = vals.indexOf(tq); if (ti >= 0 && vals[ti + 1]) nq = vals[ti + 1]; }
-      out.push({ no: c.no, tan: tan, fuku: fuku, tq: tq, nq: nq }); ys.push(c.y); at[c.no] = c.y;
+      out.push({ no: c.no, tan: tan, fuku: fuku, tq: tq, nq: nq, nx: (c.lx + c.lxe) / 2, ny: c.y }); ys.push(c.y); at[c.no] = c.y;
     });
     
     
@@ -864,7 +864,17 @@
         if (off) offCol++; return !off;
       });
     }
-    out.forEach(function (h) { delete h.tq; delete h.nq; });
+    
+    
+    
+    
+    var lonely = out.filter(function (h) {
+      var oth = out.filter(function (g) { return g !== h; });
+      if (oth.some(function (g) { return Math.abs(g.ny - h.ny) < 0.004; })) return false;
+      return !oth.some(function (g) { return Math.abs(g.nx - h.nx) <= 0.08; });
+    }).length;
+    if (out.length >= 2 && lonely > 0.5 * out.length) return null;
+    out.forEach(function (h) { delete h.tq; delete h.nq; delete h.nx; delete h.ny; });
     
     var seen = {}, dup = false;
     out.forEach(function (h) { if (seen[h.no]) dup = true; seen[h.no] = 1; });
@@ -2767,6 +2777,8 @@ if (window.__NATIVE) (function () {
   
   
   var MISS_TRIES = [{ scale: 2 }, { scale: 3, langs: ['ja-JP'] }];
+  
+  function lineRow(l) { var r = function (v) { return Math.round((+v || 0) * 1000) / 1000; }; return [String(l.text), r(l.x), r(l.y), r(l.w), r(l.h)]; }
   function readCrop(b64, crop, T) {
     var opt = { crop: crop, scale: T.scale }; if (T.fast) opt.fast = true; if (T.langs) opt.langs = T.langs;
     return window.TengelNative.readText(b64, opt).then(function (r) { return r && r.ok ? (r.lines || []) : null; }, function () { return null; });
@@ -3286,6 +3298,7 @@ if (window.__NATIVE) (function () {
       var i = jobs[k++], got = [], b = 0;
       var finish = function () {
         var T = { i: i, got: got.length }; (S.tries = S.tries || []).push(T);      
+        if (log.keepLines) T.lines = got.map(lineRow);      
         if (got.length < 10) return next();
         var trial = all.slice(); trial[i] = got;
         var d1 = O.parse(trial), q1 = O.quality(d1);
@@ -3399,10 +3412,12 @@ if (window.__NATIVE) (function () {
     json: function (prompt, opt) {
       var log = { gaps: 0, hits: [], miss: 0 };
       if (opt && opt.keepClean) log.keepClean = true;      
+      if (opt && opt.keepLines) log.keepLines = true;      
       return readAllLocal(((opt && opt.images) || []).slice(0, 3), log).then(function (all) {
         if (opt && typeof opt.mutate === 'function') opt.mutate(all);      
         return fixMiss(all, window.TengelOCR.parse(all), log).then(function (d) {
           d._lines = all.map(function (l) { return l.length; });
+          if (log.keepLines) d._all = all.map(function (l) { return l.map(lineRow); });
           d._re = log;      
           return d;
         });
