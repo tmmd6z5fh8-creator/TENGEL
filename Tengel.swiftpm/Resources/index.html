@@ -1448,7 +1448,8 @@
     
     var n = Ls.length, len = [], prv = [], bi = 0;
     for (var a = 0; a < n; a++) { len[a] = 1; prv[a] = -1; for (var b = 0; b < a; b++) if (Ls[b].odds <= Ls[a].odds && len[b] + 1 > len[a]) { len[a] = len[b] + 1; prv[a] = b; } if (len[a] > len[bi]) bi = a; }
-    if (len[bi] < 0.8 * n) return null;
+    
+    if (len[bi] < 0.8 * n) return p1 > 1 ? { _top: p1 } : null;
     var keep = {}; for (var q = bi; q >= 0; q = prv[q]) keep[q] = 1;
     Ls.forEach(function (x, i) { if (!keep[i]) return; var k = p1 + Math.round((x.yc - first.yc) / P); if (!out[k]) out[k] = x; });
     return out;
@@ -1472,10 +1473,15 @@
       
       var byPos = posRanks(rs, list.slice().sort(function (a, b) { return a.yc - b.yc; }));
       
-      if (byPos && Object.keys(byPos).some(function (k) { return byPos[k].rank != null && byPos[k].rank !== +k; })) byPos = null;
+      
+      
+      var pc = 0, pa = 0, noSort = false;
+      if (byPos && byPos._top) { byPos = null; noSort = true; }
+      if (byPos) Object.keys(byPos).forEach(function (k) { var r = byPos[k].rank; if (r != null) { if (r === +k) pa++; else pc++; } });
+      if (byPos && pc >= 2 && pc >= pa) { byPos = null; noSort = true; }
       if (byPos) Object.keys(byPos).forEach(function (k) { byRank[k] = byPos[k]; });
       
-      else if (list.every(function (x) { return x.combo; })) list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; });
+      else if (!noSort && list.every(function (x) { return x.combo; })) list.slice().sort(function (a, b) { return a.odds - b.odds || a.row - b.row; }).forEach(function (x, k) { byRank[k + 1] = x; });
     }
     
     
