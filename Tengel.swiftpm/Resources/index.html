@@ -30,8 +30,9 @@
   }
   var RE = {
     int: /^\d{1,3}$/,
-    dec: /^\d{1,3}(?:,\d{3})*\.\d{1,2}$/,
-    range: /^(\d{1,3}(?:,\d{3})*\.\d{1,2})\s*[-~]\s*(\d{1,3}(?:,\d{3})*\.\d{1,2})$/,
+    
+    dec: /^(?:\d{1,3}(?:,\d{3})+|\d{1,6})\.\d{1,2}$/,
+    range: /^((?:\d{1,3}(?:,\d{3})+|\d{1,6})\.\d{1,2})\s*[-~]\s*((?:\d{1,3}(?:,\d{3})+|\d{1,6})\.\d{1,2})$/,
     combo: /^(\d{1,2})\s*-\s*(\d{1,2})\s*-\s*(\d{1,2})$/,
     dash: /^[-~]$/
   };
@@ -105,6 +106,8 @@
   
   
   var B_WX2 = new RegExp('(?:^|[^一-龥]|[頭右左内外])(?:晴|曇|雨|小\\s*雨|雪|小\\s*雪)[ \\t]*(?:(?:[^\\s\\d一-龥ぁ-んァ-ヶA-Za-z]{1,2}|[ぁ-んァ-タチ-ヶA-Za-z])[ \\t]*)?' + BV + BEND);
+  
+  var B_DIST = new RegExp('\\d{3,4}\\s*(?:m|ｍ|メートル)\\s*' + BV + '(?=\\s*\\d{1,2}\\s*頭|' + BEND.slice(3));
   function babaFix(s) { return String(s).replace(/\s+/g, '').replace(/艮/g, '良').replace(/[梢捎]/g, '稍'); }
   function babaOf(text, surface) {
     var t = String(text == null ? '' : text).split('\n').map(norm).join('\n'), m;
@@ -115,6 +118,7 @@
     if ((m = B_PAREN.exec(t))) return babaFix(m[1]);
     if ((m = B_WX.exec(t))) return babaFix(m[1]);
     if ((m = B_WX2.exec(t))) return babaFix(m[1]);
+    if ((m = B_DIST.exec(t))) return babaFix(m[1]);
     return null;
   }
   function header(rs, all) {
@@ -182,7 +186,8 @@
     
     H.start = null;
     var tt = clockless(rs);
-    if ((m = /発走\s*(?:予定\s*)?(?:時刻|時間)?\s*[:：]?\s*(\d{1,2}):(\d{2})/.exec(tt)) || (m = /(\d{1,2}):(\d{2})\s*発走/.exec(tt))) H.start = pad(m[1]) + ':' + m[2];
+    
+    if ((m = /発走[^\S\n]*(?:予定[^\S\n]*)?(?:時刻|時間)?[^\S\n]*[:：]?[^\S\n]*(\d{1,2}):(\d{2})(?![^\S\n]*(?:現在|時点|更新))/.exec(tt)) || (m = /(\d{1,2}):(\d{2})[^\S\n]*発走/.exec(tt))) H.start = pad(m[1]) + ':' + m[2];
     else {
       var times = [], tre = /(?:^|[^\d:])(\d{1,2}):(\d{2})(?![\d:])/g;
       while ((m = tre.exec(tt))) {
@@ -528,6 +533,22 @@
   
   
   var TAN_LO = 1.12, TAN_HI = 1.6;
+  
+  function lowOK(vs) { return invSum(vs) >= TAN_LO || Math.min.apply(null, vs) <= 1.2; }
+  
+  var SCR_MARK = /^(?:[-ー一]{2,}|\*{2,})$/;
+  
+  var SCR_WORD = /取消|除外|中止|[発競出]走除|出走取/;
+  
+  
+  function rankLike(hs) {
+    if (!hs || hs.length < 5) return false;
+    var s = hs.slice().sort(function (a, b) { return a.no - b.no; }), step = 0;
+    for (var i = 1; i < s.length; i++) { if (s[i].tan < s[i - 1].tan) return false; if (s[i].no === s[i - 1].no + 1) step++; }
+    return step >= 0.75 * (s.length - 1);
+  }
+  function clockTok(q) { return !!((q.prev && q.prev.t === ':') || (q.next && q.next.t === ':')); }
+  function kinLike(v) { return !!v && v.k === 'dec' && v.v >= 48 && v.v <= 65 && (v.v * 2) % 1 === 0; }
   function invSum(vs) { var s = 0; vs.forEach(function (v) { if (v > 0) s += 1 / v; }); return s; }
   
   
@@ -542,7 +563,21 @@
     
     
     var hd = med(D.map(function (q) { return q.h; })), tolD = Math.min(0.035, Math.max(0.012, 1.5 * hd));
-    var cl = xClus(D, tolD).filter(function (g) {
+    
+    var cl0 = xClus(D, tolD), etol = Math.max(0.006, 0.4 * hd);
+    cl0.forEach(function (g) {
+      if (g.m.length < 3) return;
+      var L0 = med(g.m.map(function (q) { return q.x; })), R0 = med(g.m.map(function (q) { return q.xe; }));
+      var nL = g.m.filter(function (q) { return Math.abs(q.x - L0) < etol; }).length, nR = g.m.filter(function (q) { return Math.abs(q.xe - R0) < etol; }).length;
+      var edge = nL >= 0.8 * g.m.length ? 'L' : nR >= 0.8 * g.m.length ? 'R' : null; if (!edge) return;
+      cl0.forEach(function (h) {
+        if (h === g || h.m.length > 2) return;
+        h.m = h.m.filter(function (q) { if (edge === 'L' ? Math.abs(q.x - L0) < etol : Math.abs(q.xe - R0) < etol) { g.m.push(q); g.moved = true; return false; } return true; });
+      });
+    });
+    cl0 = cl0.filter(function (g) { return g.m.length; });
+    cl0.forEach(function (g) { if (!g.moved) return; g.c = med(g.m.map(function (q) { return q.c; })); g.x0 = Math.min.apply(null, g.m.map(function (q) { return q.x; })); g.x1 = Math.max.apply(null, g.m.map(function (q) { return q.xe; })); });
+    var cl = cl0.filter(function (g) {
       if (g.m.length < 2) return false;
       var w = g.m.filter(function (q) { var v = num(q.t); return v >= 48 && v <= 65 && (v * 2) % 1 === 0; }).length;
       return w < 0.8 * g.m.length;      
@@ -569,7 +604,9 @@
     
     if (!col) {
       var ok = cl.filter(function (g) { var vs = {}; g.m.forEach(function (q) { var k = Math.round(q.yc * 400); if (!vs[k]) vs[k] = num(q.t); }); return invSum(Object.keys(vs).map(function (k) { return vs[k]; })) <= TAN_HI; });
-      col = (ok.length ? ok : cl).slice().sort(function (a, b) { return b.m.length - a.m.length || a.c - b.c; })[0];
+      
+      var pool = ok.length ? ok : cl, mx = Math.max.apply(null, pool.map(function (g) { return g.m.length; }));
+      col = pool.filter(function (g) { return g.m.length >= 0.8 * mx; }).sort(function (a, b) { return a.c - b.c; })[0];
     }
     
     var an = [];
@@ -580,18 +617,30 @@
     });
     if (an.length < 2) return null;
     var p0 = med(an.slice(1).map(function (a, k) { return a.yc - an[k].yc; }));
-    T.forEach(function (q) {
-      if (!/取消|除外|中止/.test(q.t) || q.yc <= y0) return;
-      if (q.yc < an[0].yc - 1.6 * p0 || q.yc > an[an.length - 1].yc + 1.6 * p0) return;
-      if (an.some(function (a) { return Math.abs(a.yc - q.yc) < 0.5 * p0; })) return;
-      an.push({ yc: q.yc, h: q.h, x: true });
-    });
+    
+    
+    var markOnly = function (q) { return rs[q.ri] && rs[q.ri].toks.every(function (t) { return SCR_MARK.test(t.t); }); };
+    var xq = T.filter(function (q) { return q.yc > y0 && (SCR_WORD.test(q.t) || (SCR_MARK.test(q.t) && ((q.c >= col.x0 - 0.03 && q.c <= col.x1 + 0.03) || markOnly(q)))); });
+    for (var more = true; more;) {
+      more = false;
+      var lo = Math.min.apply(null, an.map(function (a) { return a.yc; })), hi = Math.max.apply(null, an.map(function (a) { return a.yc; }));
+      xq.forEach(function (q) {
+        if (q.used || q.yc < lo - 1.6 * p0 || q.yc > hi + 1.6 * p0) return;
+        q.used = true;
+        if (an.some(function (a) { return Math.abs(a.yc - q.yc) < 0.5 * p0; })) return;
+        an.push({ yc: q.yc, h: q.h, x: true, mk: !SCR_WORD.test(q.t) }); more = true;
+      });
+    }
+    var nmk = an.filter(function (a) { return a.mk; }).length;
+    if (nmk > Math.max(2, 0.4 * an.length)) an = an.filter(function (a) { return !a.mk; });      
     an.sort(function (a, b) { return a.yc - b.yc; });
     bands(an);
     var lost = 0, lostL = [];
     T.forEach(function (q) {
       if (q.k !== 'int' || q.t.length < 2 || q.t.length > 4 || q.yc <= y0) return;
       if (q.c < col.x0 - 0.01 || q.c > col.x1 + 0.01) return;
+      if (clockTok(q)) return;      
+      if (q.next && kataName(q.next.t) && q.next.x - q.xe < 0.05) return;      
       if (q.yc < an[0].yc - 1.6 * p0 || q.yc > an[an.length - 1].yc + 1.6 * p0) return;
       if (an.some(function (a) { return q.yc >= a.y0 && q.yc <= a.y1; })) return;      
       lost++; lostL.push({ yc: q.yc, h: q.h, t: q.t, q: q });      
@@ -611,6 +660,7 @@
         if (q.k !== 'int' || q.yc < a.y0 || q.yc > a.y1 || q.c > left) return;
         var v = +q.t; if (!(v >= 1 && v <= 18)) return;
         if (q.prev && /[牡牝騸セン]$/.test(q.prev.t) && q.x - q.prev.xe < 0.02) return;      
+        if (clockTok(q)) return;                                                             
         if (q.next && /^(?:人気|番人気|歳|着|kg|R|位)/.test(q.next.t)) return;              
         if (inParen(q)) return;                                                              
         I.push({ c: q.c, x: q.x, xe: q.xe, v: v, yc: q.yc, ai: ai });
@@ -628,6 +678,66 @@
     if (hN.length) { var nx = hN[0].c; ic.forEach(function (g) { var d = Math.abs(g.c - nx); if (d <= 0.06 && (!nc || d < nc.d)) nc = { g: g, d: d }; }); nc = nc && nc.g; }
     if (!nc) nc = ic.slice().sort(function (a, b) { return b.c - a.c; })[0];
     var out = [], seen = {}, dup = false, sc = 0, miss = 0, names = {}, nn = 0, at = {}, scr = [], amb = [];
+    
+    
+    var used = {}, offs = [], pz = an.length > 1 ? med(an.slice(1).map(function (a, k) { return a.yc - an[k].yc; })) : 0;
+    
+    
+    if (pz > 0) {
+      var ms = [];
+      T.forEach(function (q) {
+        if (q.k !== 'int' || Math.abs(q.c - nc.c) > 0.02 || clockTok(q) || inParen(q)) return;
+        var v = +q.t; if (!(v >= 1 && v <= 18) || q.yc < an[0].yc - 1.2 * pz || q.yc > an[an.length - 1].yc + 1.2 * pz) return;
+        if (q.next && /^(?:人気|番人気|歳|着|kg|R|位)/.test(q.next.t)) return;
+        if (q.prev && /[牡牝騸セン]$/.test(q.prev.t) && q.x - q.prev.xe < 0.02) return;
+        ms.push({ c: q.c, x: q.x, xe: q.xe, v: v, yc: q.yc });
+      });
+      ms.sort(function (a, b) { return a.yc - b.yc; });
+      
+      
+      var alts = ms.length === an.length ? [ms] : ms.length === an.length + 1 ? [ms.slice(1), ms.slice(0, -1)] : [], bestA = null;
+      var one = an.map(function (a, k) { var c = nc.by[k]; return c && c.length === 1 ? c[0] : null; }), nOne = one.filter(Boolean).length;
+      alts.forEach(function (A) {
+        if (A.length < 3) return;
+        var dd = A.map(function (q, k) { return q.yc - an[k].yc; }), sp = Math.max.apply(null, dd) - Math.min.apply(null, dd), mdd = Math.abs(med(dd));
+        var agree = A.filter(function (q, k) { return one[k] && one[k].v === q.v && Math.abs(one[k].yc - q.yc) < 1e-6; }).length;
+        if (sp >= 0.5 * pz || agree < 0.5 * nOne) return;
+        if (!bestA || agree > bestA.agree || (agree === bestA.agree && mdd < bestA.mdd)) bestA = { A: A, agree: agree, mdd: mdd };
+      });
+      if (bestA) bestA.A.forEach(function (q, k) { q.ai = k; nc.by[k] = [q]; });
+    }
+    an.forEach(function (a, ai) { if (nc.by[ai] && nc.by[ai].length === 1) offs.push(nc.by[ai][0].yc - a.yc); });
+    
+    var mo = offs.length >= 3 ? med(offs) : 0, shift = pz > 0 && Math.abs(mo) > 0.15 * pz && offs.filter(function (o) { return Math.abs(o - mo) <= 0.15 * pz; }).length >= 0.7 * offs.length;
+    
+    
+    an.forEach(function (a, ai) {
+      var c = nc.by[ai]; if (!c) return;
+      if (shift) c = c.filter(function (q) { return Math.abs(q.yc - a.yc - mo) <= 0.4 * pz; });
+      if (!c.length) { delete nc.by[ai]; return; }
+      if (c.length > 1) c = [c.slice().sort(function (p, r) { return Math.abs(p.yc - a.yc - mo) - Math.abs(r.yc - a.yc - mo); })[0]];
+      nc.by[ai] = c; used[c[0].c.toFixed(4) + ':' + c[0].yc.toFixed(4)] = 1;
+    });
+    if (shift) an.forEach(function (a, ai) {
+      if (nc.by[ai] || a.lost) return;
+      var best = null;
+      T.forEach(function (q) {
+        if (q.k !== 'int' || Math.abs(q.c - nc.c) > 0.02 || used[q.c.toFixed(4) + ':' + q.yc.toFixed(4)] || clockTok(q) || inParen(q)) return;
+        var v = +q.t, d = Math.abs(q.yc - (a.yc + mo)); if (!(v >= 1 && v <= 18) || d > 0.35 * pz) return;
+        if (q.next && /^(?:人気|番人気|歳|着|kg|R|位)/.test(q.next.t)) return;
+        if (!best || d < best.d) best = { q: { c: q.c, x: q.x, xe: q.xe, v: v, yc: q.yc, ai: ai }, d: d };
+      });
+      if (best) { nc.by[ai] = [best.q]; used[best.q.c.toFixed(4) + ':' + best.q.yc.toFixed(4)] = 1; }
+    });
+    
+    
+    
+    var vs = an.map(function (a, ai) { return nc.by[ai] ? nc.by[ai][0].v : null; }), kn = vs.filter(function (v) { return v != null; }), infC = [];
+    if (kn.length >= 3 && kn.every(function (v, i) { return !i || v > kn[i - 1]; })) an.forEach(function (a, ai) {
+      if (vs[ai] != null || a.lost) return;
+      var p = ai > 0 ? vs[ai - 1] : 0, q = ai < an.length - 1 ? vs[ai + 1] : null;
+      if (p != null && q != null && q === p + 2) infC.push(a.x ? { no: p + 1, x: true } : { no: p + 1, tan: a.tan });
+    });
     an.forEach(function (a, ai) {
       var c = nc.by[ai]; if (!c) { if (!a.x && !a.lost) miss++; return; }      
       var nq = c.slice().sort(function (p, r) { return Math.abs(p.yc - a.yc) - Math.abs(r.yc - a.yc); })[0], no = nq.v;
@@ -649,6 +759,7 @@
     out.sort(function (a, b) { return a.no - b.no; });
     out.scratched = sc; out.gap = miss + C.lost > 0; out.band = true; out.hdr = !!col.hdr; out.names = nn >= 2 ? names : null; out.at = at;
     out.scr = scr; out.amb = amb;      
+    out.infC = infC;      
     return out;
   }
 
@@ -670,27 +781,37 @@
       if (zone[ri] || (area && r.yc >= area[0] && r.yc <= area[1])) return;   
       while (i < tk.length && /^[-~ー一・*＊]+$/.test(tk[i].t)) i++;      
       if (hasTan && sec[ri] && sec[ri] !== '単勝' && sec[ri] !== '複勝') return;   
+      
+      if (tk[i] && /^[(（]$/.test(tk[i].t) && tk[i + 1] && tk[i + 1].k === 'int' && tk[i + 2] && /^[)）]$/.test(tk[i + 2].t)) i += 3;
       while (i < tk.length && tk[i].k === 'int') { lead.push(+tk[i].t); i++; }
+      
+      if (lead.length && tk[i] && /^(?:番人気|人気|位)$/.test(tk[i].t)) { lead = []; i++; while (i < tk.length && tk[i].k === 'int') { lead.push(+tk[i].t); i++; } }
       if (!lead.length) return;
       var i0 = i;
       
       var no = lead[lead.length - 1];
       if (no > 18 && lead.length === 1) { var sn = String(no); no = sn.length === 2 ? +sn[1] : +sn.slice(1); }
       if (no < 1 || no > 18) return;
-      var vals = [], scratched = false;
+      var vals = [], scratched = false, mark = false;
       for (; i < tk.length; i++) {
         var t = tk[i];
-        if (t.k === 'range') { vals.push({ k: 'range', v: t.t.replace(/\s/g, '').replace('~', '-').replace(/,/g, ''), x: t.x }); }
-        else if (t.k === 'dec') { vals.push({ k: 'dec', v: num(t.t), s: t.t.replace(/,/g, ''), x: t.x }); }
+        if (t.k === 'range') { vals.push({ k: 'range', v: t.t.replace(/\s/g, '').replace('~', '-').replace(/,/g, ''), x: t.x, xe: t.xe, one: t.one }); }
+        else if (t.k === 'dec') { vals.push({ k: 'dec', v: num(t.t), s: t.t.replace(/,/g, ''), x: t.x, xe: t.xe, one: t.one }); }
         else if (t.k === 'dash' && vals.length && vals[vals.length - 1].k === 'dec' && tk[i + 1] && tk[i + 1].k === 'dec') {
-          var a = vals.pop(); vals.push({ k: 'range', v: a.s + '-' + tk[i + 1].t.replace(/,/g, ''), x: a.x }); i++;
+          var a = vals.pop(); vals.push({ k: 'range', v: a.s + '-' + tk[i + 1].t.replace(/,/g, ''), x: a.x, xe: tk[i + 1].xe, one: a.one && tk[i + 1].one }); i++;
         }
-        else if (/取消|除外|中止/.test(t.t)) scratched = true;
+        
+        else if (t.k === 'dash' && vals.length && vals[vals.length - 1].k === 'dec' && !(tk[i + 1] && tk[i + 1].k === 'dec')) {
+          var a2 = vals.pop(); vals.push({ k: 'range', v: a2.s + '-', x: a2.x, xe: t.xe, one: false, half: true });
+        }
+        else if (SCR_WORD.test(t.t)) scratched = true;
+        else if (SCR_MARK.test(t.t)) mark = true;
       }
       if (scratched) { cand.push({ no: no, scratched: true, y: r.yc }); return; }
-      if (!vals.length) return;
-      if (vals.length === 1 && vals[0].k === 'range') { fukuOnly[no] = fukuOnly[no] || vals[0].v; return; }   
-      cand.push({ no: no, vals: vals, lead: lead.length, lx: tk[i0 - 1].x, lxe: tk[i0 - 1].xe, y: r.yc });
+      
+      if (!vals.length) { if (mark) cand.push({ no: no, scratched: true, mark: true, y: r.yc }); return; }
+      if (vals.length === 1 && vals[0].k === 'range') { fukuOnly[no] = fukuOnly[no] || vals[0].v.replace(/-$/, ''); return; }   
+      cand.push({ no: no, vals: vals, lead: lead.length, lx: tk[i0 - 1].x, lxe: tk[i0 - 1].xe, y: r.yc, mark: mark });
     });
     
     
@@ -701,45 +822,74 @@
     if (live.length < 2) return null;
     
     var wt = live.filter(function (c) { var v = c.vals[0]; return v.k === 'dec' && v.v >= 49 && v.v <= 63 && (v.v * 2) % 1 === 0 && c.vals.length >= 2; }).length;
-    if (wt >= Math.ceil(live.length * 0.6)) live.forEach(function (c) { var v = c.vals[0]; if (v.k === 'dec' && v.v >= 49 && v.v <= 63 && c.vals.length >= 2) c.vals.shift(); });
+    var kinCol = wt >= Math.ceil(live.length * 0.6);
+    
+    
+    if (kinCol) live.forEach(function (c) { var v = c.vals[0]; if (c.vals.length === 1 && kinLike(v)) { if (c.mark) { c.scratched = true; c.markS = true; } else c.drop = true; } });
+    if (kinCol) live.forEach(function (c) { var v = c.vals[0]; if (v.k === 'dec' && v.v >= 49 && v.v <= 63 && c.vals.length >= 2) c.vals.shift(); });
+    
+    var mks = cand.filter(function (c) { return c.scratched && (c.mark || c.markS); });
+    if (mks.length > Math.max(2, 0.4 * cand.length)) mks.forEach(function (c) { c.scratched = false; c.drop = true; });
     var out = [], ys = cand.filter(function (c) { return c.scratched; }).map(function (c) { return c.y; }), at = {};
     live.forEach(function (c) {
+      if (c.scratched || c.drop) return;
       var vals = c.vals, tan = null, fuku = '';
       if (colTan != null && colFuku != null && vals.length >= 2) {
         
         var near = function (x) { var best = null; vals.forEach(function (v) { var d = Math.abs(v.x - x); if (!best || d < best.d) best = { v: v, d: d }; }); return best && best.v; };
         var vt = near(colTan), vf = near(colFuku);
         if (vt && vt.k === 'dec') tan = vt.v;
-        if (vf && vf !== vt) fuku = vf.k === 'range' ? vf.v : vf.s;
+        if (vf && vf !== vt) fuku = vf.k === 'range' ? vf.v.replace(/-$/, '') : vf.s;
       }
+      var tq = null;
+      if (tan != null) vals.forEach(function (v) { if (!tq && v.k === 'dec' && v.v === tan) tq = v; });
       if (tan == null) {
         var first = vals[0];
-        if (first.k === 'dec') tan = first.v;
+        if (first.k === 'dec') { tan = first.v; tq = first; }
         else if (first.k === 'range' && vals.length === 1) return;   
         var rest = vals.slice(1);
         if (rest.length) {
-          if (rest[0].k === 'range') fuku = rest[0].v;
+          if (rest[0].k === 'range') fuku = rest[0].v.replace(/-$/, '');
           else if (rest.length >= 2 && rest[0].k === 'dec' && rest[1].k === 'dec' && rest[1].v >= rest[0].v) fuku = rest[0].s + '-' + rest[1].s;
           else if (rest[0].k === 'dec') fuku = rest[0].s;
         }
       }
       if (tan == null || !(tan >= 1) || tan > 9999) return;
       if (!fuku && fukuOnly[c.no]) fuku = fukuOnly[c.no];
-      out.push({ no: c.no, tan: tan, fuku: fuku }); ys.push(c.y); at[c.no] = c.y;
+      var nq = null; if (tq) { var ti = vals.indexOf(tq); if (ti >= 0 && vals[ti + 1]) nq = vals[ti + 1]; }
+      out.push({ no: c.no, tan: tan, fuku: fuku, tq: tq, nq: nq }); ys.push(c.y); at[c.no] = c.y;
     });
+    
+    
+    
+    var cen = function (q) { return (q.x + q.xe) / 2; }, tqs = out.filter(function (h) { return h.tq && h.tq.one; }), nqs = out.filter(function (h) { return h.nq && h.nq.one; }), offCol = 0;
+    if (tqs.length >= 4 && nqs.length >= Math.max(3, 0.5 * tqs.length)) {
+      
+      var ncs = nqs.map(function (h) { return cen(h.nq); }).sort(function (a, b) { return a - b; });
+      var mc = med(tqs.map(function (h) { return cen(h.tq); })), fc = med(ncs.filter(function (v) { return v <= ncs[0] + 0.05; }));
+      
+      var ftol = Math.min(0.04, 0.4 * (fc - mc));
+      if (fc - mc > 0.04) out = out.filter(function (h) {
+        var c0 = h.tq && h.tq.one ? cen(h.tq) : null, off = c0 != null && Math.abs(c0 - fc) < Math.abs(c0 - mc) && Math.abs(c0 - mc) > 0.02 && !(h.nq && Math.abs(cen(h.nq) - fc) <= ftol);
+        if (off) offCol++; return !off;
+      });
+    }
+    out.forEach(function (h) { delete h.tq; delete h.nq; });
     
     var seen = {}, dup = false;
     out.forEach(function (h) { if (seen[h.no]) dup = true; seen[h.no] = 1; });
     if (dup) return null;
     out.sort(function (a, b) { return a.no - b.no; });
     if (out.length < 2) return null;
+    
+    if (out.length >= 3 && out.filter(function (h) { return kinLike({ k: 'dec', v: h.tan }); }).length >= 0.8 * out.length) return null;
     out.scratched = cand.filter(function (c) { return c.scratched; }).length;   
     out.scr = cand.filter(function (c) { return c.scratched; }).map(function (c) { return c.no; });      
     
     ys.sort(function (a, b) { return a - b; });
     var dy = []; for (var q = 1; q < ys.length; q++) dy.push(ys[q] - ys[q - 1]);
     var pm = dy.length >= 3 ? med(dy) : 0;
-    out.gap = pm > 0 && dy.some(function (v) { return v > 1.7 * pm; });
+    out.gap = (pm > 0 && dy.some(function (v) { return v > 1.7 * pm; })) || offCol > 0;
     out.at = at;      
     return out;
   }
@@ -819,6 +969,7 @@
   function secOf(r) {
     if (r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo' || t.k === 'range'; })) return null;
     var tx = r.text.replace(/\s/g, ''); if (tx.length > 24) return null;
+    if (/1着.*2着.*3着/.test(tx) && !/単勝|複勝|馬連|馬単|ワイド|[3三]連複/.test(tx)) return '3連単';      
     var m = tx.match(SEC_RE); if (!m || m.length !== 1) return null;
     return m[0].replace(/^三/, '3').replace('馬連', '馬複').replace('枠連', '枠複');
   }
@@ -850,25 +1001,27 @@
     }
     return null;
   }
+  
+  function near5(tk, i) { for (var j = i; j < i + 4; j++) if (tk[j + 1].x - tk[j].xe > 0.06) return false; return true; }
   function triRow(tk) {
-    var i, combo = null, at = -1, end = -1, rank = null, odds = null;
+    var i, combo = null, at = -1, end = -1, rank = null, odds = null, rx = null;
     for (i = 0; i < tk.length && !combo; i++) {
       var t = tk[i], m;
       if (t.k === 'combo') { m = RE.combo.exec(t.t); combo = [+m[1], +m[2], +m[3]]; at = i; end = i + 1; }
-      else if (t.k === 'int' && tk[i + 1] && tk[i + 1].k === 'dash' && tk[i + 2] && tk[i + 2].k === 'int' && tk[i + 3] && tk[i + 3].k === 'dash' && tk[i + 4] && tk[i + 4].k === 'int') {
+      else if (t.k === 'int' && tk[i + 1] && tk[i + 1].k === 'dash' && tk[i + 2] && tk[i + 2].k === 'int' && tk[i + 3] && tk[i + 3].k === 'dash' && tk[i + 4] && tk[i + 4].k === 'int' && near5(tk, i)) {
         combo = [+t.t, +tk[i + 2].t, +tk[i + 4].t]; at = i; end = i + 5;
       } else if ((m = joinCombo(tk, i))) { combo = m.c; at = i; end = m.end; }
     }
     if (!combo) return null;
     var k = at - 1; while (k >= 0 && RANK_SFX.test(tk[k].t)) k--;
-    if (k >= 0 && tk[k].k === 'int') rank = +tk[k].t;
+    if (k >= 0 && tk[k].k === 'int') { rank = +tk[k].t; rx = tk[k].x; }
     for (i = end; i < tk.length; i++) {
       
       if (tk[i].k === 'combo' || (tk[i].k === 'int' && tk[i + 1] && tk[i + 1].k === 'dash' && tk[i + 2] && tk[i + 2].k === 'int' && tk[i + 3] && tk[i + 3].k === 'dash')) break;
       if (tk[i].k === 'dec') { odds = num(tk[i].t); break; }
       if (/^\d{1,4},\d$/.test(tk[i].t)) { odds = +tk[i].t.replace(',', '.'); break; }
     }
-    return { combo: combo, rank: rank, odds: odds, at: at };
+    return { combo: combo, rank: rank, odds: odds, at: at, rx: rx };
   }
   
   
@@ -879,6 +1032,7 @@
       var t = tk[i];
       if (t.k === 'dec') { odds = num(t.t); break; }
       if (/^\d{1,4},\d$/.test(t.t)) { odds = +t.t.replace(',', '.'); break; }
+      if (t.k === 'int' && tk[i - 1] && /^[(（]$/.test(tk[i - 1].t) && tk[i + 1] && /^[)）]$/.test(tk[i + 1].t)) continue;      
       if (t.k === 'int') { ints.push({ v: +t.t, x: t.x }); continue; }
       if (/^-?\d{1,2}(?:-\d{1,2})+-?$/.test(t.t)) { t.t.split('-').filter(Boolean).forEach(function (q) { ints.push({ v: +q, x: t.x }); }); continue; }   
       if (t.k === 'dash' || RANK_SFX.test(t.t) || TRI_JUNK.test(t.t)) continue;
@@ -897,6 +1051,12 @@
   
   
   
+  
+  function digitLike(s) {
+    if (!/^[\dgqlI|Oo]{1,2}$/.test(s) || /^\d+$/.test(s)) return null;
+    var v = +s.replace(/[gq]/g, '9').replace(/[lI|]/g, '1').replace(/[Oo]/g, '0');
+    return v >= 1 && v <= 18 ? v : null;
+  }
   function gridRow(r) {
     var ints = [], dashes = [], odds = null, bad = false;
     r.toks.forEach(function (t) {
@@ -906,6 +1066,7 @@
       if (t.k === 'dec') { odds = num(t.t); return; }
       if (/^\d{1,4},\d$/.test(t.t)) { odds = +t.t.replace(',', '.'); return; }
       if (t.k === 'int') { ints.push({ v: +t.t, c: c, t: t }); return; }
+      var dl = digitLike(t.t); if (dl != null) { ints.push({ v: dl, c: c, t: t }); return; }
       if (t.k === 'dash' || /^[-~一ー]+$/.test(t.t)) { dashes.push(c); return; }
       if (RANK_SFX.test(t.t) || TRI_JUNK.test(t.t)) return;
       bad = true;
@@ -971,10 +1132,14 @@
       if (!x.combo && !x.grid) return;
       if (x.odds == null || !(x.odds >= 1)) return;
       var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null;
-      list.push({ rank: rk, read: rk, combo: x.combo ? x.combo.join('-') : null, odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n, grid: !!x.grid });
+      list.push({ rank: rk, read: rk, combo: x.combo ? x.combo.join('-') : null, odds: x.odds, row: ri, yc: r.yc, h: r.h, x0: x.x0, n: x.n, grid: !!x.grid, rx: x.rx });
     });
     
-    var rx = list.filter(function (x) { return x.n === 4; }).map(function (x) { return x.x0; });
+    
+    var rx = list.filter(function (x) { return x.n === 4; }).map(function (x) { return x.x0; }).concat(list.filter(function (x) { return x.rx != null; }).map(function (x) { return x.rx; }));
+    
+    var rk2 = list.filter(function (x) { return x.rx != null; }).map(function (x) { return x.rx; });
+    if (rk2.length >= 3) { var cr = med(rk2); list = list.filter(function (x) { return x.n !== 4 || Math.abs(x.x0 - cr) <= 0.05; }); }
     if (rx.length) { var cx = med(rx); list = list.filter(function (x) { return x.n !== 3 || Math.abs(x.x0 - cx) > 0.05; }); }
     if (G) list.grid = G.by;
     return list;
@@ -1004,9 +1169,14 @@
       if (gap !== 1) continue;
       var P = p >= 0 ? list[p] : null, Q = q >= 0 ? list[q] : null, r = null;
       if ((P && x.odds < P.odds) || (Q && x.odds > Q.odds)) continue;
-      if (P && x.odds === P.odds) r = P.rank;
+      
+      
+      var r0 = null;
+      if (P) { var f0 = p; while (f0 > 0 && list[f0 - 1].rank === P.rank) f0--; r0 = P.rank + (i - f0); if (Q && Q.rank !== r0 + (q - i)) r0 = null; }
+      if (r0 != null && Q) r = r0;
+      else if (P && x.odds === P.odds) r = P.rank;
       else if (Q && x.odds === Q.odds) r = Q.rank;
-      else if (P) { var f0 = p; while (f0 > 0 && list[f0 - 1].rank === P.rank) f0--; r = P.rank + (i - f0); if (Q && Q.rank !== r + (q - i)) r = null; }
+      else if (P) r = r0;
       else if (Q && q === i + 1) r = Q.rank - 1;
       if (r != null && r >= 1) { x.rank = r; x.fill = 1; }
     }
@@ -1086,9 +1256,10 @@
         if (t.xe <= col.x0 + 0.002 && t.x >= lx) {
           if (t.k === 'combo') { var m = RE.combo.exec(t.t); if (!combo) combo = { v: [+m[1], +m[2], +m[3]], x: t.x }; }
           else if (t.k === 'int') ints.push({ v: +t.t, c: t.c, x: t.x });
+          else if (digitLike(t.t) != null) ints.push({ v: digitLike(t.t), c: t.c, x: t.x });      
           else if (t.k === 'dash') sep++;
-          else if (/[ァ-ヶ]{2,}|[一-龥]{2,}/.test(t.t)) name = true;
-        } else if (rightRank && t.k === 'int' && t.x >= a.q.xe - 0.002 && t.xe <= rx && after == null) after = +t.t;
+          else if (/[ァ-ヶ]{2,}|[一-龥]{2,}/.test(t.t) && !RANK_SFX.test(t.t)) name = true;      
+        } else if (t.k === 'int' && t.x >= a.q.xe - 0.002 && t.xe <= rx && after == null) after = +t.t;
       });
       ints.sort(function (p, q) { return p.c - q.c; });
       return { a: a, combo: combo, ints: ints, sep: sep, name: name, after: after, B: B };
@@ -1096,6 +1267,8 @@
     var I = []; rows.forEach(function (r, i) { if (!r.combo) r.ints.forEach(function (q) { I.push({ c: q.c, x: q.x, xe: q.x, v: q.v, ri: i }); }); });
     var ic = xClus(I, 0.025).filter(function (g) { return g.m.length >= Math.max(2, 0.4 * rows.length); }).sort(function (a, b) { return a.c - b.c; });
     var cols = ic.length >= 4 ? { rk: ic[ic.length - 4].c, h: ic.slice(-3).map(function (g) { return g.c; }) } : ic.length === 3 ? { rk: null, h: ic.map(function (g) { return g.c; }) } : null;
+    
+    var av = rows.filter(function (r) { return r.after != null; }), afterSeq = av.length >= 5 && av.filter(function (r, i) { return !i || r.after === av[i - 1].after + 1 || r.after === av[i - 1].after; }).length >= 0.8 * av.length && av[0].after <= 3;
     var out = [], anyCombo = rows.some(function (r) { return r.combo; });
     rows.forEach(function (r) {
       var combo = r.combo ? r.combo.v : null, rank = null, near = function (cx) { var c = r.ints.filter(function (q) { return Math.abs(q.c - cx) < 0.02; }); return c.length === 1 ? c[0].v : null; };
@@ -1107,7 +1280,7 @@
       }
       
       else if (!anyCombo && (r.ints.length === 3 || r.ints.length === 4)) { combo = r.ints.slice(-3).map(function (q) { return q.v; }); if (r.ints.length === 4) rank = r.ints[0].v; }
-      if (rank == null && r.after != null) rank = r.after;
+      if (rank == null && r.after != null && (rightRank || afterSeq)) rank = r.after;
       if (combo && (combo.some(function (v) { return v < 1 || v > nmax; }) || new Set(combo).size !== 3)) combo = null;
       out.push({ rank: rank, combo: combo, odds: r.a.odds, row: r.a.q.ri, yc: r.a.yc, h: r.a.h, sep: r.sep, name: r.name });
     });
@@ -1117,7 +1290,10 @@
     if (!ok) {
       var seq = got.filter(function (x, i) { return x.rank != null && (!i || got[i - 1].rank == null || x.rank > got[i - 1].rank); }).length >= 0.8 * got.length;
       var up = got.every(function (x, i) { return !i || x.odds >= got[i - 1].odds; });
-      ok = got.length >= 5 && seq && up && got.every(function (x) { return !x.name; }) && got.some(function (x) { return !(x.combo[0] < x.combo[1] && x.combo[1] < x.combo[2]); });
+      
+      
+      var noRank = got.every(function (x) { return x.rank == null; });
+      ok = got.length >= 5 && (seq || noRank) && up && got.every(function (x) { return !x.name; }) && got.some(function (x) { return !(x.combo[0] < x.combo[1] && x.combo[1] < x.combo[2]); });
     }
     if (!ok) return null;
     var res = got.map(function (x) { var rk = x.rank != null && x.rank >= 1 && x.rank <= 500 ? x.rank : null; return { rank: rk, read: rk, combo: x.combo.join('-'), odds: x.odds, row: x.row, yc: x.yc, h: x.h, band: true }; });
@@ -1135,8 +1311,26 @@
     var n1 = 1; while (n1 < Ls.length) { var rr = d[n1 - 1] / P; if (Math.round(rr) < 1 || Math.abs(rr - Math.round(rr)) >= 0.3 || hdrBetween(Ls[n1 - 1].yc, Ls[n1].yc)) break; n1++; }
     Ls = Ls.slice(0, n1); if (Ls.length < 3) return null;
     var first = Ls[0], hy = null;
-    rs.forEach(function (r) { if (r.yc < first.yc - 0.3 * P && r.yc > first.yc - 4 * P && !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo'; }) && /組|オッズ|人\s*気|順\s*位/.test(r.text)) hy = r.yc; });
+    
+    rs.forEach(function (r) { if (r.yc < first.yc - 0.3 * P && r.yc > first.yc - 4 * P && !r.toks.some(function (t) { return t.k === 'dec' || t.k === 'combo'; }) && (/組|オッズ|人\s*気|順\s*位/.test(r.text) || /1\s*着.*2\s*着/.test(r.text))) hy = r.yc; });
+    
+    
+    if (hy != null) rs.forEach(function (r) {
+      if (!(r.yc > hy && r.yc < first.yc - 0.3 * P)) return;
+      var tk = r.toks, word = tk.some(function (t) { return t.k === 'text' && /[一-龥ぁ-んァ-ヶA-Za-z]/.test(t.t); });
+      var onlyClock = tk.every(function (t, j) { return t.k !== 'int' || (tk[j - 1] && tk[j - 1].t === ':') || (tk[j + 1] && tk[j + 1].t === ':'); });
+      if (word && onlyClock && !tk.some(function (t) { return t.k === 'dec' || t.k === 'combo' || t.k === 'range'; })) hy = r.yc;
+    });
     var p1 = hy == null || first.yc - hy <= 1.5 * P ? 1 : Math.round((first.yc - hy) / P), out = {};
+    
+    
+    var up = 0;
+    for (var yy = first.yc - P; ; yy -= P) {
+      var rowAt = rs.filter(function (r) { return Math.abs(r.yc - yy) < 0.35 * P && (hy == null || r.yc > hy + 0.3 * P); })[0];
+      if (!rowAt || !rowAt.toks.some(function (t) { return t.k === 'combo'; }) || rowAt.toks.some(function (t) { return t.k === 'dec'; })) break;
+      up++; if (up > 3) break;
+    }
+    if (up && p1 < up + 1) p1 = up + 1;
     
     var n = Ls.length, len = [], prv = [], bi = 0;
     for (var a = 0; a < n; a++) { len[a] = 1; prv[a] = -1; for (var b = 0; b < a; b++) if (Ls[b].odds <= Ls[a].odds && len[b] + 1 > len[a]) { len[a] = len[b] + 1; prv[a] = b; } if (len[a] > len[bi]) bi = a; }
@@ -1223,10 +1417,25 @@
     var impos = function (h) { return !!(h && h.length >= 3 && invSum(h.map(function (x) { return x.tan; })) > TAN_HI); }, other = hs === h1 ? h2 : h1;
     if (impos(hs) && other && other.length >= 2 && !impos(other)) hs = other;
     
+    
+    if (hs === h1 && h2 && h2.hdr && differ(hs, h2)) {
+      var m2 = {}; h2.forEach(function (h) { m2[h.no] = h.tan; });
+      var dif = hs.filter(function (h) { return m2[h.no] != null && m2[h.no] !== h.tan; }), same = hs.filter(function (h) { return m2[h.no] === h.tan; });
+      if (dif.length <= 2 && same.length >= 3) dif.forEach(function (h) { h.tan = m2[h.no]; h.fuku = null; });
+    }
+    
     if (hs && h2 && hs !== h2 && !differ(hs, h2)) {
       var inHs = function (no) { return hs.some(function (h) { return h.no === no; }); };
       if (h2.amb && h2.amb.length) hs.amb = h2.amb.filter(function (a) { return !inHs(a.no); });
       if (h2.scr && h2.scr.length && !(hs.scr && hs.scr.length)) hs.scr = h2.scr.filter(function (n) { return !inHs(n); });
+      if (h2.infC && h2.infC.length) hs.infC = h2.infC.filter(function (c) { return !inHs(c.no); });      
+      
+      
+      var sc0 = hs.scr || [], addH = h2.filter(function (h) { return !inHs(h.no) && sc0.indexOf(h.no) < 0; });
+      if (addH.length && h2.length >= 3 && h2.filter(function (h) { return inHs(h.no); }).length >= 2) {
+        addH.forEach(function (h) { hs.push(h); }); hs.sort(function (a, b) { return a.no - b.no; });
+        if (h2.at && hs.at) addH.forEach(function (h) { if (h2.at[h.no] != null) hs.at[h.no] = h2.at[h.no]; });
+      }
     }
     
     return { venue: H.venue, date: H.date, dateY: !!H.dateY, r: H.r, dist: H.dist, surface: H.surface, baba: H.baba, n: H.n, start: H.start, rname: H.rname, closed: H.closed, soon: H.soon, horses: hs, tri: tri, names: mergeNames([nameTable(rs), h2 ? h2.names : null]), lines: (lines || []).length, _rs: rs };
@@ -1253,12 +1462,27 @@
     var B = 200, cov = [], i; for (i = 0; i < B; i++) cov.push(0);
     L.forEach(function (l) { var a = Math.max(0, Math.floor(+l.x * B)), b = Math.min(B - 1, Math.floor((+l.x + +l.w) * B - 1e-9)); for (var j = a; j <= b; j++) cov[j]++; });
     
-    var lim = Math.max(1, Math.floor(0.1 * L.length)), run = null, runs = [];
-    var take = function () { if (run && (run.b - run.a + 1) / B >= 0.015) runs.push(run); run = null; };
+    
+    var lim = Math.max(1, Math.floor(0.1 * rows(L).length)), run = null, runs = [];
+    
+    
+    var take = function () {
+      if (run && (run.b - run.a + 1) / B >= 0.015) {
+        var m = Infinity, best = null, cur = null, j;
+        for (j = run.a; j <= run.b; j++) m = Math.min(m, cov[j]);
+        for (j = run.a; j <= run.b + 1; j++) {
+          if (j <= run.b && cov[j] === m) { if (!cur) cur = { a: j, b: j }; else cur.b = j; }
+          else if (cur) { if (!best || cur.b - cur.a > best.b - best.a) best = cur; cur = null; }
+        }
+        if (best && best.b - best.a + 1 >= 2) runs.push(best);
+      }
+      run = null;
+    };
     for (i = Math.floor(0.2 * B); i <= Math.ceil(0.8 * B); i++) { if (cov[i] <= lim) { if (!run) run = { a: i, b: i }; else run.b = i; } else take(); }
     take();
     var out = [];
-    runs.sort(function (a, b) { return (b.b - b.a) - (a.b - a.a); }).slice(0, 3).forEach(function (g) {
+    
+    runs.sort(function (a, b) { return (b.b - b.a) - (a.b - a.a); }).slice(0, 6).forEach(function (g) {
       var ga = g.a / B, gb = (g.b + 1) / B, left = [], right = [];
       L.forEach(function (l) { var x0 = +l.x, x1 = +l.x + +l.w; if (x1 <= gb + 0.005) left.push(l); else if (x0 >= ga - 0.005) right.push(l); else { left.push(l); right.push(l); } });
       if (left.length >= 0.2 * L.length && right.length >= 0.2 * L.length) out.push([left, right]);
@@ -1289,12 +1513,46 @@
       
       var d0 = parseOne(lines), P = panes(lines), pick = null;
       var hz = function (d) { return d.horses ? d.horses.length + (d.horses.scratched || 0) : 0; }, tz = function (d) { return d.tri ? d.tri.count : 0; };
+      
+      
+      var plaus = function (d) { var hs = d.horses; if (!hs || hs.length < 2) return true; var vs = hs.map(function (h) { return h.tan; }); return invSum(vs) <= TAN_HI && !(d.n && hz(d) >= d.n && !lowOK(vs)) && !rankLike(hs); };
+      var full0 = (function () { var hs = d0.horses; if (!hs || hs.length < 4 || hs.gap) return false; var vs = hs.map(function (h) { return h.tan; }); return lowOK(vs) && invSum(vs) <= TAN_HI; })();
+      if (full0 && tz(d0) >= 3) P = null;
+      
+      var sf = function (d) { return d.tri ? ['s1', 's5', 's10'].filter(function (k) { return d.tri[k] && d.tri[k].combo; }).length : 0; };
+      
+      
+      var rkBad = function (d) {
+        var P = d.tri && d.tri.ry ? d.tri.ry.slice().sort(function (a, b) { return a[0] - b[0]; }) : [];
+        if (P.length < 3) return 0;
+        var ps = [], i; for (i = 1; i < P.length; i++) { var dr = P[i][1] - P[i - 1][1]; if (dr > 0) ps.push((P[i][0] - P[i - 1][0]) / dr); }
+        var p = ps.length >= 2 ? med(ps) : 0; if (!(p > 0)) return P.length;
+        var c = med(P.map(function (q) { return q[1] - q[0] / p; }));
+        return P.filter(function (q, k) { return Math.abs(q[1] - (q[0] / p + c)) > 0.4 || (k && q[1] <= P[k - 1][1]); }).length;
+      };
+      
+      
+      
+      var h0 = rankLike(d0.horses) || !plaus(d0) ? 0 : hz(d0);
+      var tgain = function (dl, dr) { return !!(dl.tri && dr.tri && dl.tri.ranked && dr.tri.ranked && sf(dl) + sf(dr) > sf(d0) && hz(dl) + hz(dr) >= h0); };
       (P || []).forEach(function (pp) {
-        var dl = parseOne(pp[0]), dr = parseOne(pp[1]), h = hz(dl) + hz(dr), t = tz(dl) + tz(dr);
-        var gain = h > hz(d0) + 1 || (!tz(d0) && t >= 3 && h >= hz(d0));
-        if (content(dl) > 0 && content(dr) > 0 && gain && (!pick || h > pick.h || (h === pick.h && t > pick.t))) pick = { dl: dl, dr: dr, h: h, t: t };
+        var dl = parseOne(pp[0]), dr = parseOne(pp[1]), h = hz(dl) + hz(dr), t = tz(dl) + tz(dr), s = sf(dl) + sf(dr), rb = rkBad(dl) + rkBad(dr);
+        
+        var rk = (dl.tri && dl.tri.ranked ? 1 : 0) + (dr.tri && dr.tri.ranked ? 1 : 0);
+        
+        var tLess = !tz(d0) || (tz(d0) < 3 && t >= 3);
+        var gain = (full0 ? tLess && t >= 3 && h >= h0 : h > h0 + 1 || (tLess && t >= 3 && h >= h0)) || tgain(dl, dr);
+        
+        var mL = {}; (dl.horses || []).forEach(function (x) { mL[x.no] = x.tan; });
+        var clash = (dr.horses || []).some(function (x) { return mL[x.no] != null && mL[x.no] !== x.tan; });
+        if (content(dl) > 0 && content(dr) > 0 && gain && !clash && plaus(dl) && plaus(dr) && (!pick || h > pick.h || (h === pick.h && (rb < pick.rb || (rb === pick.rb && (s > pick.s || (s === pick.s && (rk > pick.rk || (rk === pick.rk && t > pick.t))))))))) pick = { dl: dl, dr: dr, h: h, t: t, s: s, rb: rb, rk: rk };
       });
-      if (pick) { pick.dl._img = pick.dr._img = ii; pick.dl._pane = pick.dr._pane = true; docs.push(pick.dl, pick.dr); return; }
+      
+      
+      if (pick) {
+        ['venue', 'date', 'dateY', 'r', 'dist', 'surface', 'baba', 'n', 'start', 'rname', 'closed', 'soon'].forEach(function (k) { pick.dl[k] = d0[k]; pick.dr[k] = k === 'dateY' ? false : null; });
+        pick.dl._img = pick.dr._img = ii; pick.dl._pane = pick.dr._pane = true; docs.push(pick.dl, pick.dr); return;
+      }
       d0._img = ii; docs.push(d0);
     });
     var mix = mixOf(docs), warn = [];
@@ -1304,20 +1562,25 @@
     
     D.soon = docs.some(function (d) { return d.soon; });
     if (D.soon) D.closed = null;
-    var best = null; docs.forEach(function (d) { if (d.horses && (!best || d.horses.length > best.length)) best = d.horses; });
+    
+    
+    var best = null, rl = function (d) { return rankLike(d.horses); };
+    docs.forEach(function (d) { if (d.horses && !rl(d) && (!best || d.horses.length > best.length)) best = d.horses; });
     D._tanGap = !!(best && best.gap);      
     if (best) {
       var merged = best.map(function (h) { return { no: h.no, tan: h.tan, fuku: h.fuku || null }; }), scr = (best.scr || []).slice(), amb = (best.amb || []).slice(), joined = 0, fixed = 0;
       
       
       if (!mix.length) docs.forEach(function (d) {
-        var hs = d.horses; if (!hs || hs === best) return;
+        var hs = d.horses; if (!hs || hs === best || rankLike(hs)) return;
         var m = {}; merged.forEach(function (h) { m[h.no] = h; });
         var ov = hs.filter(function (h) { return m[h.no]; }), add = hs.filter(function (h) { return !m[h.no] && scr.indexOf(h.no) < 0; });
         if (!add.length) return;
         var close = ov.every(function (h) { return Math.abs(m[h.no].tan - h.tan) <= 0.15 * Math.max(m[h.no].tan, h.tan); }), same = ov.filter(function (h) { return m[h.no].tan === h.tan; }).length;
         var mx = Math.max.apply(null, merged.map(function (h) { return h.no; }).concat(scr)), mn = Math.min.apply(null, add.map(function (h) { return h.no; }));
-        var touch = !ov.length && nHead && mn === mx + 1 && merged.length + scr.length + add.length + (hs.scr || []).length === nHead;
+        
+        var mnM = Math.min.apply(null, merged.map(function (h) { return h.no; }).concat(scr)), mxA = Math.max.apply(null, add.map(function (h) { return h.no; }).concat(hs.scr || []));
+        var touch = !ov.length && nHead && (mn === mx + 1 || mxA === mnM - 1) && merged.length + scr.length + add.length + (hs.scr || []).length === nHead;
         if (!((ov.length && close && same >= 1) || touch)) return;
         add.forEach(function (h) { merged.push({ no: h.no, tan: h.tan, fuku: h.fuku || null }); });
         (hs.scr || []).forEach(function (n) { if (scr.indexOf(n) < 0) scr.push(n); });
@@ -1340,6 +1603,10 @@
         }
       }
       merged.sort(function (x, y) { return x.no - y.no; });
+      
+      var infC = [];
+      docs.forEach(function (d) { (d.horses && d.horses.infC || []).forEach(function (c) { if (!merged.some(function (h) { return h.no === c.no; }) && scr.indexOf(c.no) < 0 && !infC.some(function (x) { return x.no === c.no; })) infC.push(c); }); });
+      if (infC.length) D._infC = infC;
       var holes = holesOf();
       if (joined || fixed) D._tanGap = holes > 0 || amb.length > 0;
       D.horses = merged;
@@ -1349,7 +1616,7 @@
       if (sc > 0 && merged.length + sc === D.n) D.n = merged.length;
       
       var ts = invSum(merged.map(function (h) { return h.tan; })), fullN = !!nHead && holes === 0 && !amb.length && (merged.length + sc === nHead || merged.length === nHead);
-      if (merged.length >= 3 && (ts > TAN_HI || (fullN && merged.length >= 4 && ts < TAN_LO))) warn.push({ k: 'tanSum', s: Math.round(ts * 1000) / 1000 });
+      if (merged.length >= 3 && (ts > TAN_HI || (fullN && merged.length >= 4 && !lowOK(merged.map(function (h) { return h.tan; }))))) warn.push({ k: 'tanSum', s: Math.round(ts * 1000) / 1000 });
     }
     D.names = mergeNames(docs.map(function (d) { return d.names; }));
     
@@ -1358,7 +1625,10 @@
     
     if (bt && bd && bd._rs && D.names && (!bt.s1 || !bt.s5 || !bt.s10)) {
       var bn = trifecta(bd._rs, null, D.names);
-      if (bn) ['s1', 's5', 's10'].forEach(function (k) { if (!bt[k] && bn[k] && bn[k].combo) { bt[k] = bn[k]; D._byName = (D._byName || []).concat(k); } });
+      
+      
+      var agree = bn && (!bt.byr || !bn.byr || Object.keys(bt.byr).every(function (k) { var a = bt.byr[k], b = bn.byr[k]; return !b || (String(a.combo) === String(b.combo) && a.odds === b.odds); }));
+      if (bn && agree) ['s1', 's5', 's10'].forEach(function (k) { if (!bt[k] && bn[k] && bn[k].combo) { bt[k] = bn[k]; D._byName = (D._byName || []).concat(k); } });
     }
     
     
@@ -1697,6 +1967,7 @@
         if (Math.abs(t.yc - spec.y) > tol) return;
         var ps = [];
         if (t.k === 'int') ps.push({ v: +t.t, c: (t.x + t.xe) / 2 });
+        else if (digitLike(t.t) != null) ps.push({ v: digitLike(t.t), c: (t.x + t.xe) / 2 });      
         else if (/^\d{1,2}(?:-\d{1,2}){1,2}$/.test(t.t)) { var off = 0, L = t.t.length; t.t.split('-').forEach(function (q) { ps.push({ v: +q, c: t.x + (t.xe - t.x) * (off + q.length / 2) / L }); off += q.length + 1; }); }
         ps.forEach(function (p) { for (var j = 0; j < 3; j++) if (p.c >= spec.b[j] && p.c < spec.b[j + 1]) { cnt[j]++; out[j] = p.v >= 1 && p.v <= 18 ? p.v : null; } });
       });
@@ -1712,7 +1983,7 @@
     return out.filter(Boolean).concat(add);
   }
   var API = { parse: parse, parseOne: parseOne, parseResult: parseResult, rows: rows, tokens: tokens, norm: norm, kataName: kataName, nameTable: nameTable, gaps: gaps, gapHit: gapHit, className: className, tanSpots: tanSpots, tanMend: tanMend, tanAgree: tanAgree, _nameCells: nameCells, panes: panes, quality: quality, textH: textH, invSum: invSum,
-    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots, venueOf: venueOf, _bandTri: bandTri, _bandHorses: bandHorses, _triList: triList, _posRanks: posRanks };      
+    babaOf: babaOf, babaSpots: babaSpots, triSpots: triSpots, triMend: triMend, triCells: triCells, triFix: triFix, wakuOf: wakuOf, lineAdd: lineAdd, triPick: triPick, rFix: rFix, rSpots: rSpots, venueOf: venueOf, _bandTri: bandTri, _bandHorses: bandHorses, _horses: horses, _triList: triList, _posRanks: posRanks };      
   root.TengelOCR = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2876,6 +3147,7 @@ if (window.__NATIVE) (function () {
             }
             return;
           }
+          if (key === 'n' && d3._nHead == null) return;      
           if (key === 'r') return;      
           var has = /^s/.test(key) ? hasS : hasV;
           if (!has(d[key]) && has(d3[key])) { d[key] = d3[key]; B.got.push(key); }
@@ -2991,7 +3263,28 @@ if (window.__NATIVE) (function () {
     p = p.then(function (d0) { return smallFix(all, d0, log); });     
     p = p.then(function (d0) { return bandFix(all, d0, log); });      
     p = p.then(function (d0) { return tabFix(all, d0, log); });       
+    p = p.then(function (d0) { return infFix(all, d0, log); });       
     return p;
+  }
+  
+  
+  
+  function infFix(all, d, log) {
+    var O = window.TengelOCR;
+    if (!O || !d || !d.horses || d.horses.length < 3) return d;
+    var C = d._infC; if (!C) { try { C = O.parse(all)._infC; } catch (e) { C = null; } }
+    if (!C || !C.length) return d;
+    var add = [], tans = d.horses.map(function (h) { return h.tan; });
+    C.forEach(function (c) {
+      if (c.x || !(c.tan >= 1) || d.horses.some(function (h) { return h.no === c.no; })) return;
+      if (O.invSum && O.invSum(tans.concat([c.tan])) > 1.6) return;
+      add.push(c); tans.push(c.tan);
+    });
+    if (!add.length) return d;
+    add.forEach(function (c) { d.horses.push({ no: c.no, tan: c.tan, fuku: null }); (d._warn = d._warn || []).push({ k: 'inf', no: c.no }); });
+    d.horses.sort(function (a, b) { return a.no - b.no; });
+    if (log && log.fix) log.fix.inf = add.map(function (c) { return c.no; });
+    return d;
   }
   
   
@@ -3023,10 +3316,12 @@ if (window.__NATIVE) (function () {
         var trial = all.slice(); trial[i] = got;
         var d1 = O.parse(trial), q1 = O.quality(d1);
         if (q1 <= O.quality(cur) + 0.5 || !keep(d1)) return next();
+        if (O.tanAgree && !O.tanAgree(all[i], got)) { S.disagree = (S.disagree || 0) + 1; return next(); }      
         all[i] = got; S.hit++; S.q1 = Math.round(q1 * 10) / 10;
-        ['venue', 'r', 'dist', 'surface', 'baba', 'n', 'start', 'rname', 'date'].forEach(function (f) { if (cur[f] == null && d1[f] != null) cur[f] = d1[f]; });
+        ['venue', 'r', 'dist', 'surface', 'baba', 'start', 'rname', 'date'].forEach(function (f) { if (cur[f] == null && d1[f] != null) cur[f] = d1[f]; });
         var hc = (cur.horses || []).length, hn = (d1.horses || []).length;
         if (hn > hc || (hn === hc && cur._tanGap && !d1._tanGap)) { cur.horses = d1.horses; cur._tanGap = !!d1._tanGap; if (d1.n != null) cur.n = d1.n; if (d1.names) cur.names = d1.names; if (d1._warn) cur._warn = d1._warn; }
+        else if (cur.n == null && d1._nHead != null && d1.n != null) cur.n = d1.n;      
         ['s1', 's5', 's10'].forEach(function (f) { if (!cur[f] && d1[f]) cur[f] = d1[f]; });
         return next();
       };
@@ -5967,6 +6262,7 @@ function ocrPick(d) {
   if (hs.length) { f.rows = hs.map(h => ({ no: N(h.no), tan: String(N(h.tan)), fuku: NATIVE_APP || h.fuku == null ? '' : String(h.fuku) })); got.push(`単勝${hs.length}頭`); if (!NATIVE_APP && !hs.some(h => h.fuku)) miss.push('複勝'); }
   else miss.push('単勝');
   
+  
   const nn = N(d.n);
   if (hs.length && nn && nn <= 18 && hs.length < nn) {
     const have = new Set(hs.map(h => N(h.no))), lack = [];
@@ -5998,26 +6294,26 @@ function ocrPick(d) {
   }
   
   
-  const warn = [];
+  const warn = [], wk = (Array.isArray(d._warn) ? d._warn : []).filter(w => w && w.k).map(w => w.k), onlyInf = wk.length > 0 && wk.every(k => k === 'inf');      
   for (const w of (Array.isArray(d._warn) ? d._warn : [])) {
     if (!w || !w.k) continue;
-    if (w.k === 'dot' && +w.no >= 1) warn.push(`単勝の${+w.no}番`);
+    if ((w.k === 'dot' || w.k === 'inf') && +w.no >= 1 && warn.indexOf(`単勝の${+w.no}番`) < 0) warn.push(`単勝の${+w.no}番`);      
     else if (w.k === 'tanSum') warn.push('単勝のオッズ');
     else if (w.k === 'triOrder' && +w.rank >= 1) warn.push(`3連単${+w.rank}位`);
     else if (w.k === 's1Low') warn.push('3連単1位');
   }
-  return { f, got, miss, warn: [...new Set(warn)] };
+  return { f, got, miss, warn: [...new Set(warn)], onlyInf };
 }
 const OCR_NONE = '<div class="banner warn">オッズの表が見つからなかったよ。<b>単勝の表</b>（馬番と単勝のオッズ）と<b>3連単の人気順</b>が、大きくはっきり写るように撮り直してみてね。手で入れてもOKだよ。</div>';
 function applyOCR(d) {
   
-  const { f, got, miss, warn } = ocrPick(d);
+  const { f, got, miss, warn, onlyInf } = ocrPick(d);
   if (!got.length) { $('#ocrMsg').innerHTML = OCR_NONE; return false; }
   f.id = null; f.extra = 0; f.hp = null; f.self = null; f.rl = null;   
   if (NATIVE_APP) shelveRace(f);
   st.form = f;
   formToUI(); changed();
-  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}">読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
+  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}">読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（${onlyInf ? '馬番が読めず上下の馬番から決めた所' : '数字のつじつまが合わない所'}）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
   return true;
 }
 

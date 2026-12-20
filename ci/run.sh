@@ -267,6 +267,32 @@ for k, w in E.items():
     parts.append("%s %s" % (k, "OK" if not diff else "CHECK(" + ",".join("%s=%s" % (f, d.get(f)) for f in diff) + ")") + (" [" + note + "]" if note else "") + (" {" + extra + "}" if extra else ""))
 print(" / ".join(parts) + (" -> OK" if o and not bad else " -> CHECK"))
 '
+# 第4.317版：いろいろな サイト・アプリの 形を 組み合わせた 架空の 画面 16通り（ocrfuzz）を 本物の Vision で 読んだ 結果が、ci/ocr/fz_expect.json と 同じか。
+#   写って いない 馬・順位は 読めなくて よい（読んだ ときは 本当の 値）。頭数は 見出しの 頭数から 取消を 引いた 数（行が 写りきらない ときは 引かない 数でも よい）
+FZPY='
+import json, sys
+o = (json.load(open(sys.argv[1])).get("ocrfuzz") or {}).get("sets") or {}
+E = json.load(open(sys.argv[2]))
+parts, ok = [], 0
+for k, c in E.items():
+    d = o.get(k); w = c["want"]; tr = w["truth"]
+    if not d or d.get("skipped"): parts.append("%s ない" % k); continue
+    diff = [f for f in ("venue", "r", "dist", "baba", "start") if f in w and d.get(f) != w[f]]
+    if "n" in w and d.get("n") != w["n"] and d.get("n") not in (w.get("n_any") or []): diff.append("n")
+    got = dict((int(a), float(b)) for a, b in (x.split(":") for x in (d.get("tan") or "").split() if ":" in x))
+    if any(got.get(int(no)) != v for no, v in w["tan"].items()) or any(float(tr["tan"].get(str(no), -1)) != v for no, v in got.items() if str(no) not in w["tan"]): diff.append("tan")
+    for s in ("s1", "s5", "s10"):
+        if s in w:
+            if d.get(s) != w[s]: diff.append(s)
+        elif d.get(s) and d.get(s) != tr[s]: diff.append(s)
+    if bool(d.get("closed")) != (c["feats"].get("upd") == "最終オッズ"): diff.append("closed")
+    if d.get("timeout"): diff.append("timeout")
+    ok += 0 if diff else 1
+    fx = (d.get("fix") or {}).get("fix") or {}
+    note = ",".join("%s:%s" % (x, json.dumps(fx[x], ensure_ascii=False, separators=(",", ":"))[:50]) for x in ("tan", "tri", "small", "band") if fx.get(x))
+    if diff: parts.append("%s CHECK(%s)" % (k, ",".join("%s=%s" % (f, str(d.get(f))[:40]) for f in diff)) + (" [" + note + "]" if note else ""))
+print("%d/%d OK" % (ok, len(E)) + ((" / " + " / ".join(parts)) if parts else "") + (" -> OK" if o and ok == len(E) else " -> CHECK"))
+'
 # 第4.316版：いろいろな アプリ・サイトの 形の 架空の 画面（ocrapps）を 本物の Vision で 読んだ 結果が、見本と 同じか（4つの 形）
 APPSPY='
 import json, sys
@@ -650,6 +676,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   share: $(python3 -c "$SHAREPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   ocr apps: $(python3 -c "$APPSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.316版
   [ -f "$OUT/iphone-report-1.json" ] && say "   ocr new: $(python3 -c "$NEWPY" "$OUT/iphone-report-1.json" "$ROOT/ci/ocr/u_expect.json" 2>&1)"      # 第4.317版
+  [ -f "$OUT/iphone-report-1.json" ] && say "   ocr fuzz: $(python3 -c "$FZPY" "$OUT/iphone-report-1.json" "$ROOT/ci/ocr/fz_expect.json" 2>&1)"      # 第4.317版：いろいろな 形 16通り
   phase "$IPHONE" iphone 2 700 report-2
   # 第4.191版：時計の 番人：アプリの 時計（Clock.swift）が 届く・電源を 入れてからの 時間が 進む・アプリを 開き直しても 起動の 番号（boot）と 端末の 番号（dev）は 同じ・
   #   アプリの 番号（proc）は かわる・Webの 画面（TengelClock）は 1回目 first／ok・2回目 ok（同じ 起動）。boot が 空（iOS が 見せない）でも ほかが 合えば OK（その ときは 番号なしで 見はる）
