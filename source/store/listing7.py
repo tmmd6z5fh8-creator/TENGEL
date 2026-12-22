@@ -128,7 +128,7 @@ Points (in-app currency, never convertible to money):
 Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss with a short animation and board (never money). Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
-- TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 🌐 通信対戦 online via our server. Battle coins come from play, missions and the login bonus; they cannot be bought or cashed out. Card packs cost coins; odds are shown (「出る確率」). Online matches stake 5-50 coins (winner gets double, draws refunded).
+- TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins come from play, missions and the login bonus; they cannot be bought or cashed out. Card packs cost coins; odds are shown (「出る確率」). Online matches stake 5-50 coins (winner gets double, draws refunded).
 - Training Center (トレーニングセンター): care for virtual horses with care tokens bought with points; some cares grant points or tickets by chance, odds shown before buying (「説明書を見る（当たりの確率）」). お世話チャレンジ needs a 3,000-point unlock.
 - 思い出フィギュア: 3D figures of saved races (unlocked with points).
 
