@@ -85,8 +85,11 @@
       }
       return '';
     }
+    // 第4.318版：フレンドの決まりに 同意して いる か（friend.js。同意する までは 始めない・近況を 送らない・申請しない）
+    const rulesOk = () => !H.rulesOk || H.rulesOk();
     async function upload(force) {
       const s = net(); if (!s.on || !s.u) return false;
+      if (!rulesOk()) return false;      // 第4.318版：同意する 前は 近況を 送らない（前から 始めて いた 人も）
       if (H.ready && !H.ready()) return false;      // 第4.271版：アプリの 記録を 読み終わる 前は 送らない（読み終わったら friend.js が changed で 送る）
       const snap = H.mySnap(), h = C.snapHash(snap);
       if (!force && h === s.upH && Date.now() - s.upAt < UP_KEEP) return true;
@@ -207,7 +210,7 @@
 
     // ---------- 更新（軽い：申請と 自分の 近況／ぜんぶ）----------
     async function light(why) {
-      const s = net(); if (!N.avail || !s.on || N.syncing) return;
+      const s = net(); if (!N.avail || !s.on || N.syncing || !rulesOk()) return;      // 第4.318版：決まりに 同意する までは つながない
       if (why !== 'now' && Date.now() - N.lightAt < LIGHT_GAP) return;
       N.syncing = true; N.lightAt = Date.now();
       try {
@@ -220,7 +223,7 @@
     // 更新中に もう一度 たのまれた：終わってから（ボタンの ときは 結果の 文も 出す）
     function again() { const w = N.again; if (!w) return; N.again = false; setTimeout(() => full(w === 'btn' ? 'btn' : 'again'), 300); }
     async function full(why) {
-      const s = net(); if (!N.avail || !s.on) return null;
+      const s = net(); if (!N.avail || !s.on || !rulesOk()) return null;      // 第4.318版：決まりに 同意する までは つながない
       if (N.syncing) {
         if (why === 'btn') { N.again = 'btn'; N.msg = 'ネットで近況を更新しているよ…'; H.paint(); }
         else if (why !== 'open' && !N.again) N.again = 'again';      // 画面を 開いた ときは 今の 更新で 足りる
@@ -253,12 +256,13 @@
     //   「ネットのフレンドをやめる」を 押した 人（stop）は 自分からは 始めない（「ネットのフレンドをまた始める」で 始める）。うまく いかなかった ときは 1分 あけて もう一度
     function auto() {
       const s = net(), S = H.S();
-      if (!N.avail || s.on || s.stop || !S.me.name || N.busy || Date.now() - N.autoAt < 60000) return false;
+      if (!N.avail || s.on || s.stop || !S.me.name || !rulesOk() || N.busy || Date.now() - N.autoAt < 60000) return false;      // 第4.318版：決まりに 同意して から
       N.autoAt = Date.now(); start('auto'); return true;
     }
     async function start(why) {
       const S = H.S(), auto_ = why === 'auto';
       if (!S.me.name) { N.msg = '先に上の「あなた」でフレンドに見せる名前を入れてね'; return H.paint(); }
+      if (!rulesOk()) { if (H.askRules) H.askRules('net'); return; }      // 第4.318版：決まりに 同意したら 続ける
       if (N.busy) return;
       if (!auto_) { net().stop = false; N.autoAt = Date.now(); }      // 「また始める」「もう一度ためす」を 押した
       N.busy = 'start'; N.msg = ''; H.paint();
@@ -393,7 +397,10 @@
       if (N.avail === false) return '';
       const s = net(), S = H.S(), dis = N.busy ? ' disabled' : '';
       let h = '<div id="frNet"><p class="frlab">あなたのフレンドコード</p>';
-      if (s.on) {
+      if (S.me.name && !rulesOk()) {      // 第4.318版：名前は あるが フレンドの決まりに まだ 同意して いない（この 版より 前に 名前を 保存した 人 など）
+        h += '<p class="small muted" style="margin:2px 0 6px">「フレンドの決まり」に同意すると、あなたのフレンドコードが出るよ</p>'
+          + '<div class="frbtns"><button class="btn primary" type="button" data-fr="rules">フレンドの決まりを読む</button></div>';
+      } else if (s.on) {
         h += `<div class="frcode"><b id="frMyCode">${s.code ? esc(C.fmtCode(s.code)) : '作っているよ…'}</b>${s.code ? '<button class="btn" type="button" data-fn="copy">コピー</button>' : ''}</div>`
           + '<p class="small muted" style="margin:4px 0 0">このコードを友達に教えてね（知っている人だけが、あなたに申請できるよ）</p>';
       } else if (s.stop) {
@@ -407,15 +414,15 @@
         h += '<div class="frcode"><b id="frMyCode" class="wait">－</b></div>'
           + `<div class="frbtns"><button class="btn" type="button" data-fn="start"${dis}>もう一度ためす</button></div>`;
       }
-      const can = !!(N.avail && s.on && !N.busy);
+      const ok = rulesOk(), can = !!(N.avail && s.on && ok && !N.busy);      // 第4.318版：決まりに 同意する までは 申請しない
       h += '<p class="frlab" style="margin-top:14px">友達のフレンドコードで探す</p>'
-        + `<div class="frme"><input id="frCode" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="フレンドコード（8文字）" value="${esc(N.codeIn)}"${s.on ? '' : ' disabled'}><button class="btn primary" type="button" data-fn="send"${can ? '' : ' disabled'}>申請する</button></div>`
+        + `<div class="frme"><input id="frCode" type="text" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="フレンドコード（8文字）" value="${esc(N.codeIn)}"${s.on && ok ? '' : ' disabled'}><button class="btn primary" type="button" data-fn="send"${can ? '' : ' disabled'}>申請する</button></div>`
         + `<p class="frmsg" id="frNetMsg">${esc(N.msg)}</p>`;
       return h + '</div>';
     }
     // フレンド申請（届いた・送った）：ある ときだけ。届いた 申請は「受ける」「ことわる」（ブロックは 小さく）
     function reqHtml() {
-      if (!N.avail) return '';
+      if (!N.avail || !rulesOk()) return '';      // 第4.318版：届いた 申請は 決まりに 同意して から
       const s = net(); if (!s.on || (!s.inbox.length && !s.outbox.length)) return '';
       const dis = N.busy ? ' disabled' : '';
       let h = '<div class="card setsec" id="frReq"><h2>フレンド申請</h2>';
@@ -455,6 +462,7 @@
     }
     function click(t) {
       const a = t.dataset.fn, u = t.dataset.u || '';
+      if ((a === 'send' || a === 'ok') && !rulesOk()) { if (H.askRules) H.askRules(''); return; }      // 第4.318版：申請する・受ける は 決まりに 同意して から
       if (a === 'start') return start('btn');
       if (a === 'send') return sendReq();
       if (a === 'copy') { const c = C.fmtCode(net().code); const X = window.TengelNative; if (c && X && X.copy) X.copy(c).then(() => H.note('フレンドコードをコピーしたよ')).catch(() => H.note('コピーできなかったよ')); return; }
@@ -476,7 +484,7 @@
     // 近くで 番号（lu）を 受けとった：少し 待って 申請
     function linkSoon() { if (!N.avail || !net().on) return; clearTimeout(N.linkT); N.linkT = setTimeout(() => { N.lightAt = 0; light('now'); }, 4000); }
     return {
-      N, boot: probe, light, full, opened: () => { if (!auto()) full('open'); }, auto, codeHtml, reqHtml, autoHtml, moreHtml, detHtml, click, changed, linkSoon, unfriend,
+      N, boot: probe, light, full, opened: () => { if (!auto()) full('open'); }, auto, startBtn: () => start('btn'), codeHtml, reqHtml, autoHtml, moreHtml, detHtml, click, changed, linkSoon, unfriend,      // 第4.318版：startBtn＝決まりに 同意した あとの「また始める」
       input: v => { N.codeIn = String(v || '').slice(0, 16); },
       on: () => !!(N.avail && net().on), reqN: () => (N.avail && net().on ? net().inbox.length : 0), uid: () => (N.avail && net().on ? net().u : '')
     };

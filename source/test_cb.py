@@ -300,11 +300,11 @@ try:
         pg.locator('#toyOv [data-toy=go]').click()
         pg.wait_for_function("() => !!window.CBApp && !!document.querySelector('#cbOv.on')", timeout=30000); pg.wait_for_timeout(300)
         td4 = pg.evaluate("() => ({ toy: !!document.querySelector('#toyOv'), total: TengelWallet.total(), has: TengelWallet.toy.has('cb'), drop: TengelWallet.toy.has('drop'), lock: document.querySelector('#cbFab').classList.contains('lock'), ev: TengelWallet.events().filter(e => e.id === 'unlock-toy:cb').map(e => e.amount + ':' + e.what).join(), al: document.querySelector('#cbFab').getAttribute('aria-label'), scr: CBApp._t.screen })")
-        check(td4 == {'toy': False, 'total': 5000, 'has': True, 'drop': False, 'lock': False, 'ev': '-3000:toy:cb', 'al': 'TENGERカードバトル（調査隊切符 15枚・押すと開くよ）', 'scr': 'menu'},
+        check(td4 == {'toy': False, 'total': 5000, 'has': True, 'drop': False, 'lock': False, 'ev': '-3000:toy:cb', 'al': 'TENGERカードバトル（押すと開くよ）', 'scr': 'menu'},
               f'「3,000Pを使って解放する」→ 8,000 → 5,000P・台帳に1件・🔒 が消えて、そのままカードバトルが開く（お世話チャレンジはべつ：まだ）（{td4}）')
         pg.evaluate("() => CBApp.close()"); pg.wait_for_timeout(300)
         qt1 = pg.evaluate("() => { const e = document.querySelector('#cbFab .fabc.qt'), r = e && e.getBoundingClientRect(), f = document.querySelector('#cbFab .fabi').getBoundingClientRect(); return e ? { t: e.textContent, hid: e.hidden, ah: e.getAttribute('aria-hidden'), in: r.right <= innerWidth && r.top >= f.top - 8 && r.right <= f.right + 8 && r.width > 15 } : null; }")
-        check(qt1 == {'t': '15', 'hid': False, 'ah': 'true', 'in': True}, f'第4.221版（まさちゃん 11/25 12:07「調査隊切符も同じようにしてほしい！」）：解放したら丸の右上に今の調査隊切符の枚数（はじめは15枚・画面からはみ出さない：{qt1}）')
+        check(qt1 is None or qt1['hid'] is True, f'第4.318版（まさちゃん 12/22 19:48「テンゲルカードバトルのアイコン右上の通知消して！」）：解放しても丸の右上に調査隊切符の枚数は出ない（{qt1}）')
 
         print('■ メニュー・遊び方')
         open_cb(pg)

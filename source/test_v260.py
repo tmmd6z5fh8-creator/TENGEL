@@ -137,6 +137,20 @@ FRSIM = r"""
     return pm.call(this, m);
   };
 })();
+// 第4.318版 AGREE：前の 版の テストは「フレンドの決まり」に 同意ずみ で 動かす（決まりの 窓は test_v318.py で ためす。test_v318 は この 段を 外して 使う）
+(function () {
+  var n = 0;
+  var go = function () {
+    try {
+      var T = window.TengelFriend && window.TengelFriend._t;
+      if (!T) { if (++n < 200) setTimeout(go, 50); return; }
+      var fix = function () { if (!T.S.rules) { T.S.rules = 1; localStorage.setItem('tengel.friend', JSON.stringify(T.S)); } };
+      fix(); var r0 = T.reload; T.reload = function () { r0(); fix(); };
+    } catch (e) { /* なし */ }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+// 第4.318版 AGREE ここまで
 """
 GATE_GONE = "() => { const g = document.querySelector('#gate'); return !g || g.hidden || getComputedStyle(g).display === 'none'; }"
 

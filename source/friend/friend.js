@@ -49,6 +49,16 @@
   }
   function saveNow(s) { try { localStorage.setItem(SK, JSON.stringify(s || S)); } catch (e) { /* なし */ } }
   const save = () => saveNow(S);
+  // 第4.318版：フレンドの決まり（App Store の 審査 1.2：ユーザーが 作る 中身〈名前・近況〉には「ひどい 中身・ひどい 人は 一切 許さない」決まりへの 同意が いる）。
+  //   名前を はじめて 保存する とき・近くの人とフレンドになる とき・前から 名前が ある 人が フレンドの 画面を 開いた とき に 窓を 出す。
+  //   同意（S.rules ＝ RULES_V）する までは 名前を 保存しない・近くの 人と やりとり しない・ネットの フレンドを 始めない・近況を 送らない（friend_net.js）。
+  //   決まりを かえた ときは RULES_V を 上げる（前に 同意した 人にも もう一度 出る）
+  const RULES_V = 1;
+  function rulesOk() { return (S.rules | 0) >= RULES_V; }
+  const RULES = ['人がいやな気持ちになる名前や近況（わる口・いやがらせ・性的なことば・差別・なりすまし など）は使えません。',
+    'このような名前や使い方は、一切ゆるしません。',
+    'いやな人はブロック・通報できます。通報は開発者が24時間以内に確かめて、名前などを消し、決まりを守らない人は使えなくします。',
+    '本名・住所・電話番号などは入れないでね。'];
   const friendOf = fid => S.friends.find(f => f.fid === fid) || null;
 
   // ---------- 自分の 近況（アプリの 中の 記録から 集める）----------
@@ -90,12 +100,13 @@
     S: () => S, save: () => save(), mySnap: () => mySnap(), paint: () => paintAll(), note: m => note(m),
     ready: () => { const TB = window.TengelBets; return !TB || TB.ready(); },      // 第4.271版：記録を 読み終わる 前の 近況（0件）を 送らない
     canAdd: n => S.friends.length + (n || 0) <= C.MAX, vis: () => !!ov,      // 第4.272版：vis＝フレンドの 画面を 開いて いる（ネットの フレンドを 自分から 始める）
-    removeLocal: fid => { S.friends = S.friends.filter(x => x.fid !== fid); if (openFid === fid) openFid = ''; save(); }
+    removeLocal: fid => { S.friends = S.friends.filter(x => x.fid !== fid); if (openFid === fid) openFid = ''; save(); },
+    rulesOk: () => rulesOk(), askRules: next => { if (ov) showRule(next); else open(); }      // 第4.318版：フレンドの決まり（同意する までは 始めない・送らない）
   }) : null;
 
   // ---------- アプリ（Friend.swift）----------
   const nat = (op, p) => { const N = window.TengelNative; if (!N || typeof N.call !== 'function') return Promise.resolve({ ok: false, why: 'none' }); return Promise.resolve(N.call('friend', Object.assign({ op }, p || {}))).catch(() => ({ ok: false, why: 'call' })); };
-  const P = { on: false, key: null, peers: new Map(), look: false, conn: null, ask: null, addMsg: '', netT: 0, delSure: '' };
+  const P = { on: false, key: null, peers: new Map(), look: false, conn: null, ask: null, addMsg: '', netT: 0, delSure: '', rule: null };      // 第4.318版：rule＝フレンドの決まりの 窓（{ next }・null＝閉じて いる）
   // 知らせる 中身を 決める（見える 間 だけ）：「フレンドを追加」の 間＝名前（fl）／ほか＝止める
   //   第4.267版：近くの フレンドに だけ わかる 合図（fb）は なくした（近況の 更新は ネットの フレンドで 自動）。カードバトルの 部屋の 間も 何も しない
   function radio() {
@@ -243,6 +254,8 @@
       + '#frOv .frask{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.45)}#frOv .frask[hidden]{display:none}'
       + '#frOv .frbox{width:100%;max-width:340px;padding:18px 16px;border-radius:14px;background:var(--surface,#fff);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.35)}#frOv .frbox p{margin:0 0 6px;font-size:15px;line-height:1.5}'
       + '#frOv ul.frnote{margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--muted)}'
+      // 第4.318版：フレンドの決まり（窓は 申しこみの 窓と 同じ 形・長い ときは 中で スクロール）
+      + '#frOv .frrule{max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch}#frOv .frrule ul{margin:6px 0 2px;padding-left:18px;font-size:13.5px;line-height:1.6}#frOv .frrule li{margin:0 0 6px}'
       + '#frOv .frcode{display:flex;align-items:center;gap:10px;margin:2px 0 0}#frOv .frcode b{font-size:22px;letter-spacing:.06em;font-variant-numeric:tabular-nums}#frOv #frNet .btn{white-space:normal;text-align:center}'
       + '#frOv .frcode .btn{padding:6px 12px;font-size:13px}#frOv .frh3{margin:12px 0 4px;font-size:14px}#frOv .frh3 small{font-weight:400;color:var(--muted)}'
       + '#frOv .frreq{padding:8px 2px;border-top:1px solid var(--line)}#frOv .frreq>div:first-child{display:flex;align-items:baseline;gap:8px}#frOv .frreq b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
@@ -310,7 +323,7 @@
     css();
     ov = document.createElement('div'); ov.id = 'frOv'; ov.className = 'tgov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'フレンド');
     ov.innerHTML = `<div class="msh"><h2>${ICON}フレンド</h2><span class="msn"></span><button class="btn" type="button" data-fr="close">閉じる</button></div>`
-      + '<div class="msb" id="frBody"></div><div class="frask" hidden id="frAsk"></div><div class="frtoast" role="status" aria-live="polite" hidden></div>';
+      + '<div class="msb" id="frBody"></div><div class="frask" hidden id="frAsk"></div><div class="frask" hidden id="frRule"></div><div class="frtoast" role="status" aria-live="polite" hidden></div>';      // 第4.318版：frRule＝フレンドの決まり
     ov.addEventListener('click', onClick);
     ov.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);      // 絵が ない（CI など）：かくす
     ov.addEventListener('keydown', e => {
@@ -325,16 +338,17 @@
     // 第4.267版（まさちゃん 2026/12/06 11:30「サーバーあるなら、常に更新されるから…」）：開いて いる 間も 自動で 更新（「ネットで近況を更新する」の ボタンは なくした）
     clearInterval(P.netT); P.netT = NET ? setInterval(() => { if (ov && vis()) NET.opened(); }, NET_TICK) : 0;
     try { $('[data-fr=close]', ov).focus({ preventScroll: true }); } catch (e) { /* なし */ }
+    if (S.me.name && !rulesOk()) showRule('');      // 第4.318版：前から 名前が ある 人（この 版より 前に 保存した）は、開いた ときに 一度 フレンドの決まり
   }
   function close() {
     if (!ov) return;
     if (P.look) { P.look = false; P.addMsg = ''; if (P.ask) { nat('answer', { id: P.ask.id, ok: false }); P.ask = null; } radio(); }
-    clearInterval(P.netT); P.netT = 0; P.delSure = '';
+    clearInterval(P.netT); P.netT = 0; P.delSure = ''; P.rule = null;
     ov.remove(); ov = null; P.nameDraft = null; figPg = null; P.more = false; clearTimeout(P.nameT); if (!$('.tgov')) document.documentElement.classList.remove('mson'); paintPill();
     const b = $('#frBtn'); if (b && b.focus) b.focus({ preventScroll: true }); else if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
     prevFocus = null;
   }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov) { if (P.ask) askReply(false); else close(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov) { if (P.rule) ruleAnswer(false); else if (P.ask) askReply(false); else close(); } });      // 第4.318版：決まりの 窓は「やめる」
   function rows() {
     const me = { fid: S.me.fid, name: S.me.name || 'あなた', me: true, snap: (() => { const s = C.buildSnap(S.me, { pay: true, streak: true, rec: true }, collect(), Date.now()); return s; })() };
     return [me].concat(S.friends.map(f => ({ fid: f.fid, name: f.name, me: false, snap: f.snap || {} })));
@@ -427,6 +441,7 @@
         + '<li>近くでフレンドになるときは、iPhoneどうしで直接（サーバーを通さずに）名前と近況を交換するよ。ネットでつながっていないフレンドの近況は、近くで交換したときのままだよ。</li>'
         : '<li>近くでフレンドになるときは、iPhoneどうしで直接（サーバーを通さずに）名前と近況を交換するよ。開発者には届かないよ。2人ともアプリのフレンドの画面で「フレンドを追加」を押してね。</li>'
         + '<li>フレンドの近況は、近くで交換したときのままだよ（近くでもう一度「フレンドを追加」すると交換するよ）。</li>')
+      + '<li>フレンドの機能は「フレンドの決まり」を守って使ってね（人がいやな気持ちになる名前や近況は使えないよ。通報は開発者が24時間以内に確かめるよ）。<br><button type="button" class="frlink" data-fr="rules">フレンドの決まりを見る</button></li>'      // 第4.318版
       + '<li>一度見せた情報は、相手のiPhoneに残るよ。</li>'
       + '<li>的中・払戻は自分で入れる数字だよ。ランキングにごほうびはないよ（楽しむだけ）。</li></ul></div>';
     b.innerHTML = h; b.scrollTop = keep;
@@ -434,6 +449,36 @@
     if (typing != null) { const n2 = $('#frName', ov); if (n2) { n2.focus({ preventScroll: true }); try { n2.setSelectionRange(n2.value.length, n2.value.length); } catch (e) { /* なし */ } } }
     if (cdFocus) { const c2 = $('#frCode', ov); if (c2) { c2.focus({ preventScroll: true }); try { c2.setSelectionRange(c2.value.length, c2.value.length); } catch (e) { /* なし */ } } }
     paintAsk();
+  }
+  // ---------- 第4.318版：フレンドの決まりの 窓 ----------
+  //   next＝同意した あとに 続ける こと（'name'＝名前を 保存・'add'＝近くの人とフレンドになる・'net'＝ネットの フレンドを 始める・''＝なし）
+  function showRule(next) { if (!ov) return; P.rule = { next: next || '' }; paintRule(); }
+  function paintRule() {
+    if (!ov) return;
+    const a = $('#frRule', ov); if (!a) return;
+    if (!P.rule) { if (!a.hidden) { a.hidden = true; a.innerHTML = ''; } return; }
+    const ok = rulesOk();
+    a.innerHTML = '<div class="frbox frrule" role="alertdialog" aria-modal="true" aria-labelledby="frRuleH">'
+      + '<p id="frRuleH"><b>フレンドの決まり</b></p>'
+      + `<p class="small muted">${ok ? '同意ずみだよ。フレンドの機能を使うときは、いつもこの決まりを守ってね。' : 'フレンドの機能（ネットのフレンド・近くの人とフレンドになる）を使う前に、読んで同意してね。'}</p>`
+      + `<ul>${RULES.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+      + (ok ? '<div class="frbtns"><button class="btn" type="button" data-fr="rulesno">閉じる</button></div>'
+        : '<div class="frbtns"><button class="btn primary" type="button" data-fr="rulesok">決まりに同意する</button><button class="btn" type="button" data-fr="rulesno">やめる</button></div>')
+      + '</div>';
+    a.hidden = false;
+    try { $(ok ? '[data-fr=rulesno]' : '[data-fr=rulesok]', a).focus({ preventScroll: true }); } catch (e) { /* なし */ }
+  }
+  function ruleAnswer(yes) {
+    const r = P.rule || { next: '' }; P.rule = null; paintRule();
+    if (!yes) {
+      if (!rulesOk()) note(r.next === 'name' ? '決まりに同意すると、名前を保存できるよ' : '決まりに同意すると、フレンドの機能を使えるよ');
+      return;
+    }
+    if (!rulesOk()) { S.rules = RULES_V; save(); note('✓ フレンドの決まりに同意したよ'); }
+    if (r.next === 'name') return saveName();
+    if (r.next === 'add') return addStart();
+    paintOv();
+    if (NET) { if (r.next === 'net') NET.startBtn(); else { NET.changed(); NET.opened(); } }      // opened＝始めて いなければ 自分から 始める・始めて いれば ぜんぶ 更新（同意する 前は 読まなかった 申請・近況）
   }
   function paintAsk() {
     if (!ov) return;
@@ -451,6 +496,7 @@
     const n = C.clean(i.value, C.NAME_MAX);
     if (!n) { note('名前を入れてね（12文字まで）'); return; }
     if (C.ngName(n)) { note('この名前は使えないよ。他の名前にしてね'); nameUi(false); return; }      // 第4.271版：禁止ワード（性的な 言葉 など）
+    if (!rulesOk()) { i.blur(); showRule('name'); return; }      // 第4.318版：はじめて 保存する ときは フレンドの決まりに 同意してから（打った 名前は そのまま）
     ngOld = false; S.me.name = n; P.nameDraft = null; P.nameAt = Date.now(); save(); i.blur(); note('✓ 名前を保存したよ'); radio(); paintOv(); nameUi(true); if (NET) { NET.changed(); NET.auto(); }      // 第4.272版：名前を 決めたら フレンドコードを 作る
     clearTimeout(P.nameT); P.nameT = setTimeout(() => nameUi(false), NAME_FX_MS + 50);
   }
@@ -473,18 +519,26 @@
     h.textContent = k === 'ok' ? `「${S.me.name}」で保存したよ！フレンドにはこの名前で見えるよ` : ng ? 'この名前は使えないよ。他の名前にしてね' : draft ? 'まだ保存していないよ（「保存」を押してね）'
       : ngOld && !S.me.name ? '前の名前は使えないので消したよ。新しい名前を入れてね' : 'フレンドに見せる名前だよ（本名は入れないでね）。';
   }
+  // 近くの人とフレンドになる（追加）：名前を 保存して いる・フレンドの決まりに 同意して いる とき（第4.318版：同意して いなければ 窓 → 同意したら 続ける）
+  function addStart() {
+    if (!ov) return;
+    const nm = $('#frName', ov), typed = nm ? C.clean(nm.value, C.NAME_MAX) : '';
+    if (typed && typed !== S.me.name) { saveName(); if (P.rule) { P.rule.next = 'add'; return; } }
+    if (!S.me.name) { note('先にフレンドに見せる名前を入れてね'); if (nm) nm.focus(); return; }
+    if (!rulesOk()) { showRule('add'); return; }
+    if (S.friends.length >= C.MAX) { note(`フレンドは${C.MAX}人までだよ`); return; }
+    P.look = true; P.addMsg = ''; radio(); paintOv(); const b = $('#frBody', ov); if (b) b.scrollTop = 0;
+  }
   function onClick(e) {
     const n = e.target.closest('[data-fn]'); if (n) { if (!n.disabled && NET) NET.click(n); return; }      // 第4.262版：ネットの フレンド
     const t = e.target.closest('[data-fr]'); if (!t || t.disabled) return;
     const a = t.dataset.fr;
     if (a === 'close') return close();
     if (a === 'name') return saveName();
-    if (a === 'add') {
-      const nm = $('#frName', ov); if (nm && C.clean(nm.value, C.NAME_MAX) && C.clean(nm.value, C.NAME_MAX) !== S.me.name) saveName();
-      if (!S.me.name) { note('先にフレンドに見せる名前を入れてね'); if (nm) nm.focus(); return; }
-      if (S.friends.length >= C.MAX) { note(`フレンドは${C.MAX}人までだよ`); return; }
-      P.look = true; P.addMsg = ''; radio(); paintOv(); const b = $('#frBody', ov); if (b) b.scrollTop = 0; return;
-    }
+    if (a === 'add') return addStart();
+    if (a === 'rules') return showRule('');      // 第4.318版：フレンドの決まりを 見る
+    if (a === 'rulesok') return ruleAnswer(true);
+    if (a === 'rulesno') return ruleAnswer(false);
     if (a === 'addoff') { P.look = false; P.addMsg = ''; if (P.ask) { nat('answer', { id: P.ask.id, ok: false }); P.ask = null; } radio(); return paintOv(); }
     if (a === 'req') return callReg(t.dataset.id);
     if (a === 'askok') return askReply(true);

@@ -109,34 +109,36 @@ KEYWORDS = '3連単,三連単,万馬券,回収率,オッズ分析,データ分�
 SUPPORT_URL = WEB + 'support.html'
 PRIVACY_URL = WEB + 'privacy.html'
 COPYRIGHT = '2026 ' + (LEGAL.get('seller') or '（Apple Developerに登録した名前）')   # 第4.258版：販売者名（legal.json の seller）
-REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads from their own screenshots on the device) and shows suggested popularity "zones" for exacta and trifecta tickets, based on past race statistics stored on the device.
+# 第4.318版：審査 1.2（ユーザーが 作る 中身）に 合わせて「フレンドの決まり」への 同意・通報は 24時間 以内に 確かめて 消す／アカウントを 止める を 足した。
+#   4,000 バイトに おさめる ため：「はじめる」・アプリの 警告・iOS の 視差効果を減らす・同じ Wi-Fi・アプリの更新の 文を 外した。「Reading a race」→「Judging a race」（判定の ポイント）
+#   12/22 の 見直し（Apple の「App Review ヘルプ」2026年12月：試した 端末と iOS・外の サービス・国による 違いを 書く）：日本だけ・試した iPhone（XX は 出す人が 書きかえる）・外の サービス を 足して、
+#   ボタンの 名前を 今の アプリと 同じ 字に した（「出る確率」「説明書を見る（当たりの確率）」）。着せ替えの 1行・記録の オフライン・対戦の 連勝の 文は 外した（ポイントが もらえる ことは Points の 段に ある）
+REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads on the device from their own screenshots) and shows suggested popularity "zones" for exacta and trifecta tickets, based on past race statistics stored on the device. For adults (18+) who follow horse racing in Japan. Distributed in Japan only; same features for everyone.
+iPhone-only, portrait (iPad: compatibility mode). Tested on: iPhone XX (iOS XX).
+External services: Google Firebase (optional online features) and GitHub Pages (data file, support and legal pages). No ads, analytics or AI services.
 
-No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. For adults (18+); the first-launch notice (confirmed with 「はじめる」) says betting is 20+ in Japan, play responsibly, nothing is sold, no profit is promised.
+No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. The first-launch notice says betting is 20+ in Japan, play responsibly, no tickets are sold, no profit is promised.
 
 Points (in-app currency, never convertible to money):
-- 8,000 on first launch. Reading a race: 1,000. Unlocks: bet types 500, data slots 23,000, themes 10,500-35,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
+- 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, cosmetic themes 10,500-35,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
 - Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks also give points.
-- Points, unlocks and records stay on the device (lost if the app is deleted; the app warns).
+- Points, unlocks and records stay on the device (lost if the app is deleted).
 - Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, bonus), 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
-- Themes (Settings > 着せ替え) are cosmetic only.
 
-Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」 (device only). A LOCAL notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss per bet type with a short animation and board (never money). Flashing stays under 3 per second; effects can be reduced or turned off (Settings > 的中の演出, iOS Reduce Motion).
+Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss with a short animation and board (never money). Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
-- TENGER Card Battle (3,000-point unlock): vs the computer, vs a nearby friend's iPhone (local network, same Wi-Fi), or 🌐 通信対戦 online via our server. Battle coins come from play, missions and the login bonus; they cannot be bought or cashed out. Card packs cost coins; odds are shown (「出る 確率」). Online matches stake 5-50 coins (winner gets double, draws refunded). Win streaks vs the computer give points.
-- Training Center (トレーニングセンター): care for virtual horses with care tokens bought with points; some cares grant points or tickets by chance, odds shown before buying (「説明書を 見る（当たりの 確率）」). お世話チャレンジ (ball drop) needs a 3,000-point unlock.
-- 思い出フィギュア: a 3D figure booth for saved races (unlocked with points).
+- TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 🌐 通信対戦 online via our server. Battle coins come from play, missions and the login bonus; they cannot be bought or cashed out. Card packs cost coins; odds are shown (「出る確率」). Online matches stake 5-50 coins (winner gets double, draws refunded).
+- Training Center (トレーニングセンター): care for virtual horses with care tokens bought with points; some cares grant points or tickets by chance, odds shown before buying (「説明書を見る（当たりの確率）」). お世話チャレンジ needs a 3,000-point unlock.
+- 思い出フィギュア: 3D figures of saved races (unlocked with points).
 
-Optional online features (opt-in; our server on Google Firebase in Japan; anonymous sign-in; no real name, email or phone): ネットのフレンド (friend codes; a nickname and the status items the user chooses are shared only with friends; banned-word filter, block, and report reviewed by us; 「ネットのフレンドをやめる」 deletes the server data) and 通信対戦 (the opponent's name is not shown). Testing them needs two devices; everything else works without them.
+Optional online features (opt-in; anonymous sign-in; data stored in Japan; no real name, email or phone): ネットのフレンド (friend codes; a nickname and the status items the user chooses are shared only with friends) and 通信対戦 (no names shown). Before saving a friend name, users must agree to 「フレンドの決まり」: zero tolerance for objectionable names, status or abusive users. Banned-word filter, block and report; we review reports within 24 hours, delete the content and disable the account. 「ネットのフレンドをやめる」 deletes the server data. Testing needs two devices.
 
 How to review (no account needed):
 1. 判定 tab > 「入力例を入れる」 shows a full judgment for a fictional race.
 2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision). Images never leave the device.
-3. Records work offline; backup and CSV export use the iOS share sheet.
-4. Settings > データの更新 downloads updated past-race data (JSON only, no code) from our GitHub Pages site; Settings > アプリの更新 checks the App Store version. Records are never sent.
-5. Card Battle (the first-launch gift covers its unlock) can be tried alone vs the computer.
-
-iPhone-only, portrait (iPad: compatibility mode).'''
+3. Settings > データの更新 downloads past-race data (JSON only, no code). Records are never sent.
+4. Card Battle (the first-launch gift covers its unlock) can be tried alone vs the computer.'''
 
 FIELDS = [  # (区分, 項目, 値, 上限, 単位, メモ)
     ('App情報', '名前', NAME, 30, 'chars', 'ホーム画面の名前は「テンゲル」のまま'),
@@ -195,12 +197,12 @@ IAP = {
 }
 ANSWERS = {
     'カテゴリ': ['プライマリ：スポーツ', 'セカンダリ：ユーティリティ'],
-    '年齢制限指定': [      # 2026/12/17（審査に 出す 前・第4.314版）：ネットのフレンド・通信対戦・カードパック・お世話の 当たりに 合わせた
-        'App内のコントロール：保護者による制限「いいえ」・年齢確認「いいえ」',
-        '機能：無制限のWebアクセス「いいえ」・ユーザー生成コンテンツ「はい」（フレンドに 見せる 名前と 近況：フレンドコードで つながった フレンド だけ。禁止ワード・ブロック・通報 あり）・メッセージとチャット「いいえ」・ソーシャルメディア「いいえ」（フィード なし）・位置情報の共有「いいえ」・広告「いいえ」',
-        '内容（成人向けのテーマ・医療やウェルネス・性的な内容・暴力 など）：すべて「なし」',
-        'チャンスに基づくアクティビティ：ギャンブル（実際のお金）「いいえ」・シミュレートされたギャンブル「まれ／軽度」（通信対戦で バトルコイン〈買えない・換えられない〉を 賭ける）・コンテスト「まれ／軽度」（フレンド内ランキング・対戦）・ルートボックス「はい」（カードパック・お世話の 当たり：確率を 出して いる）',
-        '年齢カテゴリ：「より高い年齢区分に上書き」→ 18+（日本では馬券は20歳から）',
+    '年齢制限指定': [      # 2026/12/17（第4.314版）→ 12/22（第4.318版）：App Store Connect の 今の 項目名と 新しい 質問（2026/07 ソーシャルメディア・2026/11 位置情報を共有と 出会い系と恋愛系）に 合わせた
+        'アプリ内コントロール：ペアレンタルコントロール・年齢確認は 選ばない',
+        '機能：無制限のWebアクセス「いいえ」・ユーザー生成コンテンツ「はい」（フレンドに 見せる 名前と 近況：フレンドコードで つながった フレンド だけ。決まりへの 同意・禁止ワード・ブロック・通報 あり）・ソーシャルメディア「いいえ」（フィード なし）・メッセージとチャット「いいえ」（字の やりとり なし）・位置情報を共有「いいえ」・広告「いいえ」',
+        '内容（成人向けのテーマ・出会い系と恋愛系・医療やウェルネス・性的な内容・暴力 など）：すべて「なし」「いいえ」',
+        '運や偶然に基づくアクティビティ：疑似ギャンブル「まれ」（通信対戦で バトルコイン〈買えない・換えられない〉を 賭ける）・コンテスト「まれ」（フレンド内ランキング・対戦）・ギャンブル（本物の お金）「いいえ」・ルートボックス「はい」（カードパック・お世話の 当たり：確率を 出して いる）',
+        '年齢カテゴリと上書き：「より高い年齢に上書き」→ 18+（日本では馬券は20歳から）。「子ども向け」は 選ばない',
     ],
     'アプリのプライバシー（「App Store」→「信頼と安全」）': [
         'データを収集していますか？：「はい」（第4.262版の ネットのフレンド・第4.268版の 通信対戦から：使う 人 だけ・サーバーは Google Firebase〈日本〉）',
@@ -223,7 +225,7 @@ ANSWERS = {
         '第4.261版（まさちゃん 12/03 21:15）：初回プレゼント 8,000P・読み込みは 1レース 1,000P（単勝5連勝も 1レースごとに 1,000P）・ポイントで 解放する 壁紙 10,500〜15,500P（16枚 ぜんぶ ＋2,000P）。プロモーション用テキスト・説明文・審査への メモの 値段も 新しく した（App Store Connect の 文も 貼り直す）',
         'ポイントの期限：審査3.1.1で「買ったポイントは期限切れにできない」。説明文は「購入したポイントは期限なし・サブスクで届いたポイントは30日」にしてある',
         '紹介特典：作り方（サーバー／Appleのオファーコード）と審査3.1.1に合うかを確かめてから、プロモーション用テキストに入れる',
-        '結果確認のお知らせ：ローカル通知だけ（プッシュ通知の権限・サーバーは使わない）。App Store Connect の「アプリのプライバシー」はデータ収集なしのまま',
+        '結果確認のお知らせ：ローカル通知だけ（プッシュ通知の権限・サーバーは使わない）。お知らせのために集めるデータはない（「アプリのプライバシー」の答えは上のとおり）',
         '的中ボタン（第3弾）：演出は CSS と SVG・音はアプリの中の m4a（通信なし・お金は出さない・1秒に3回までの点めつ・設定でオフと控えめ）。審査へのメモに書いてある',
     ],
 }

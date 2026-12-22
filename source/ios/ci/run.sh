@@ -92,6 +92,9 @@ RAPP=$(find "$ROOT/ddr/Build/Products" -maxdepth 2 -name "*.app" -type d 2>/dev/
 if [ -n "$RAPP" ]; then
   (cd "$RAPP" && find . | sort) > "$OUT/app-files-release.txt"
   say "   release app: $(du -sh "$RAPP" | cut -f1)  selftest in release: $(strings "$RAPP"/* 2>/dev/null | grep -c tengelSelfTest)"
+  # 第4.318版：プライバシーの 申告ファイル（PrivacyInfo.xcprivacy）が アプリの いちばん 上に 入って いて、plist と して 読める・UserDefaults の 理由 CA92.1・トラッキング なし
+  RPV="$RAPP/PrivacyInfo.xcprivacy"
+  say "   privacy manifest (release): $(if [ -f "$RPV" ] && plutil -lint "$RPV" > /dev/null 2>&1; then echo "at ./PrivacyInfo.xcprivacy api=$(plutil -extract NSPrivacyAccessedAPITypes.0.NSPrivacyAccessedAPIType raw "$RPV" 2>/dev/null) reason=$(plutil -extract NSPrivacyAccessedAPITypes.0.NSPrivacyAccessedAPITypeReasons.0 raw "$RPV" 2>/dev/null) tracking=$(plutil -extract NSPrivacyTracking raw "$RPV" 2>/dev/null) types=$(plutil -extract NSPrivacyCollectedDataTypes xml1 -o - "$RPV" 2>/dev/null | grep -c NSPrivacyCollectedDataTypePurposeAppFunctionality) -> OK"; else echo "CHECK ($(grep -i xcprivacy "$OUT/app-files-release.txt" | tr '\n' ' '))"; fi)"
 fi
 
 [ $BUILD -ne 0 ] && { say "== build failed: simulator runs skipped"; exit 0; }
@@ -108,6 +111,7 @@ ORIPAD=$(/usr/libexec/PlistBuddy -c "Print UISupportedInterfaceOrientations~ipad
 LS=$(/usr/libexec/PlistBuddy -c "Print UILaunchScreen" "$APP/Info.plist" > /dev/null 2>&1 && echo yes || echo no)
 say "   iphone-only: UIDeviceFamily=${FAM:-?} orientations(iphone)=${ORI:-0} orientations(ipad)=${ORIPAD:-0} launchscreen=$LS $([ "$FAM" = "1," ] && [ "${ORI:-0}" = "1" ] && [ "$LS" = "yes" ] && echo OK || echo CHECK)"
 say "   web files: $(grep -cE '\.(html|webp|jpg)$' "$OUT/app-files.txt")  index.html at: $(grep 'index.html' "$OUT/app-files.txt" | tr '\n' ' ')"
+say "   privacy manifest: $(grep -i 'xcprivacy' "$OUT/app-files.txt" | tr '\n' ' ')$([ -f "$APP/PrivacyInfo.xcprivacy" ] && plutil -lint "$APP/PrivacyInfo.xcprivacy" > /dev/null 2>&1 && echo ' -> OK' || echo ' -> CHECK')"      # 第4.318版
 # 第4.62版：アプリの 言葉は 日本語（写真を 選ぶ 窓などが 日本語に なる）：CFBundleDevelopmentRegion=ja・ja.lproj が 入っている
 REG=$(/usr/libexec/PlistBuddy -c "Print CFBundleDevelopmentRegion" "$APP/Info.plist" 2>/dev/null)
 LPROJ=$(grep -c 'ja.lproj' "$OUT/app-files.txt")
@@ -156,6 +160,7 @@ print("   card battle toy: locked %s badge %s points %s ask-buttons %s opened-be
 #   トレーニングセンターの 丸に お世話トークンの 数（右上・画面の 中・字 10.5px 以上）・推し馬の 丸に 🔔（作戦会議の レースの お知らせの 時刻が 来た）→ 押すと 作戦会議の 上（予約した レース）・
 #   「🔔 まもなく発走」・行き先の 札は 見えた まま（📋 作戦会議／🐴 推し馬 の 色が かわる）・開いたら 🔔 は 消える・カードバトルで 遊んだ あとの 調査隊切符の 枚数（中の 数と 同じ）
 #   第4.222版（まさちゃん 2026/11/25 14:39）：丸の 右上の 札（🔔・数）は ほかの ボタンの 名前の 札より 前（front：重なる ところ ごとに [札の ボタン, 名前の 札の ボタン, 重なる 高さ, 前か, 字に かかるか]・z：重なりの 順）
+# 第4.318版（まさちゃん 12/22 19:48「テンゲルカードバトルのアイコン右上の通知消して！」）：カードバトルの 丸の 札（調査隊切符の 枚数）は 出ない（cb・qtBadge の t が None）
 V221PY='
 import json, sys
 r = json.load(open(sys.argv[1])); v = r.get("v221") or {}; q = (r.get("cb") or {}).get("qtBadge") or {}
@@ -165,9 +170,9 @@ fr = v.get("front"); ov = [(x.get("b"), o.get("l"), o.get("h"), o.get("front"), 
 frok = isinstance(fr, list) and all(o[3] is True for o in ov)
 ok = v.get("pill") == "テンゲルデータ" and v.get("ks") == ["ウルトラパック/6", "壁紙パック/10", "ポイント壁紙カスタム/17", "帯/3"] \
      and (tc.get("t") or "").isdigit() and "お世話トークン " + (tc.get("t") or "?") + "個" in (tc.get("al") or "") and tc.get("corner") is True and tc.get("inView") is True and (tc.get("fs") or 0) >= 10.5 \
-     and (cb.get("t") is None or (cb.get("t") or "").isdigit()) and o0.get("t") is None and o1.get("t") == "🔔" and o1.get("corner") is True and o1.get("inView") is True and oa.get("t") is None and oe.get("t") is None \
+     and cb.get("t") is None and o0.get("t") is None and o1.get("t") == "🔔" and o1.get("corner") is True and o1.get("inView") is True and oa.get("t") is None and oe.get("t") is None \
      and pl.get("open") is True and pl.get("st") == 0 and pl.get("sn") is True and (pl.get("pj") or {}).get("see") is True and bar(pl) == ["true", "false"] and bar(po) == ["false", "true"] and bar(pr) == ["true", "false"] and pr.get("st") == 0 \
-     and (q.get("t") or "").isdigit() and q.get("t") == str(q.get("n")) and q.get("corner") is True and q.get("inView") is True and frok and not v.get("error")
+     and q.get("t") is None and q.get("n") is not None and frok and not v.get("error")
 print("pill %s groups %s tokens %s (font %s size %s corner %s in %s) bell %s -> open %s -> after %s plan top %s soon %s bar %s tickets %s/%s (corner %s in %s) front %s z %s -> %s" % (v.get("pill"), v.get("ks"), tc.get("t"), tc.get("fs"), tc.get("wh"), tc.get("corner"), tc.get("inView"), o1.get("t"), oa.get("t"), oe.get("t"), pl.get("st"), pl.get("sn"), [bar(x) for x in (pl, po, pr)], q.get("t"), q.get("n"), q.get("corner"), q.get("inView"), [(o[0][:-3], o[1][:-3], o[2], o[3], o[4]) for o in ov] if isinstance(fr, list) else fr, v.get("z"), "OK" if ok else "CHECK " + json.dumps(v, ensure_ascii=False)[:420] + " qt " + json.dumps(q, ensure_ascii=False)[:160]))
 '
 # 第4.177版：お世話の 札の「描く 命令を 書きとめる 役」（tc/tc_care.js の REC）を 本物の WebKit で：16コマ（描く 8〈はじめの 2コマ・場面が かわった 3コマ・中身の かわる 紙の 2コマ・かくれた あとの 1コマ〉・同じ 絵で 描かない 6・かくれて いて 描かない 2）・
@@ -855,10 +860,11 @@ bad = lambda r: [e for e in (r.get("errors") or []) if "ResizeObserver loop" not
 fh, fg = h.get("friend") or {}, g.get("friend") or {}
 ok = (h.get("pill") is True and g.get("pill") is True and h.get("reg") is True and g.get("reg") is True and fh.get("name") == "あいぱっど" and fg.get("name") == "あいふぉん"
       and need <= set(fh.get("keys") or []) and need <= set(fg.get("keys") or []) and h.get("off") is True and g.get("off") is True and h.get("off2") is True and g.get("off2") is True
-      and h.get("sweepBtn") is False and g.get("sweepBtn") is False and not bad(h) and not bad(g))
+      and h.get("sweepBtn") is False and g.get("sweepBtn") is False and not bad(h) and not bad(g)
+      and h.get("rulesBox") is True and g.get("rulesBox") is True and h.get("rulesOk") is True and g.get("rulesOk") is True)      # 第4.318版：フレンドの決まり（窓 → 同意）
 import time
-print("%ss iphone reg %s %s %sms off %s/%s / ipad reg %s %s %sms off %s/%s keys %s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]), h.get("reg"), fh.get("name"), h.get("msReg"), h.get("off"), h.get("off2"), g.get("reg"), fg.get("name"), g.get("msReg"), g.get("off"), g.get("off2"),
-      ",".join(fh.get("keys") or []), len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + str(h.get("evs"))[:160] + " / " + str(g.get("evs"))[:160]))
+print("%ss iphone reg %s %s %sms off %s/%s / ipad reg %s %s %sms off %s/%s keys %s rules %s/%s %s/%s errors %d -> %s" % (int(time.time()) - int(sys.argv[3]), h.get("reg"), fh.get("name"), h.get("msReg"), h.get("off"), h.get("off2"), g.get("reg"), fg.get("name"), g.get("msReg"), g.get("off"), g.get("off2"),
+      ",".join(fh.get("keys") or []), h.get("rulesBox"), h.get("rulesOk"), g.get("rulesBox"), g.get("rulesOk"), len(bad(h)) + len(bad(g)), "OK" if ok else "CHECK " + str(h.get("evs"))[:160] + " / " + str(g.get("evs"))[:160]))
 ' "$OUT/friend-iphone-report.json" "$OUT/friend-ipad-report.json" "$T1" 2>&1)"
     # 第4.262版：ネットの フレンド（Server.swift：本物の Firebase）：フレンドの あと 同じ 2台で 始める → コードで 申請 → 許可 → つながる → 近況 → やめる（selftest.js の phaseServer：6分 まで）
     T2=$(date +%s)

@@ -94,6 +94,7 @@ check(seg and '単勝5連勝に入れる' not in mh and re.findall(r'class="mk"[
       '説明書：判定の 写真の 番号 8〜12（「単勝5連勝に入れる」なし）・番号の 一覧と ゾーンの 図は 超超大穴・超超超大穴・19番人気より 下は 対象外')
 srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = re.search(r'\nFAKE = """(.*?)"""', rd(os.path.join(W, 'test_native.py')), re.S).group(1)
+AGREE = re.search(r'(// 第4\.318版 AGREE：.*?// 第4\.318版 AGREE ここまで)', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test_v260.py'), encoding='utf8').read(), re.S).group(1)      # 第4.318版：フレンドの決まりに 同意ずみ
 DATE_AT = """(() => { const D = Date, OFF = Date.UTC(2026, 11, 6, 6, 0, 0) - D.now();
   class FD extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + OFF); } static now() { return D.now() + OFF; } }
   FD.UTC = D.UTC; FD.parse = D.parse; window.Date = FD; })();"""
@@ -105,7 +106,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
-        ctx.add_init_script(DATE_AT); ctx.add_init_script(FAKE)
+        ctx.add_init_script(DATE_AT); ctx.add_init_script(FAKE); ctx.add_init_script(AGREE)
         ctx.expose_binding('__saveBackup', lambda s, t: None); ctx.expose_binding('__marker', lambda s, q: {'ok': True, 'has': False, 'value': None})
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         pg.goto(APP); pg.wait_for_timeout(1500)

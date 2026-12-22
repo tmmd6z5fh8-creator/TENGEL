@@ -166,7 +166,8 @@ const FriendCore = (() => {
       friends.push(e);
       if (friends.length >= MAX) break;
     }
-    return { v: 1, me, show, friends, net: normNet(o.net) };      // 第4.267版：near（近くの お知らせの オン／オフ）は なくした（前の 保存に あっても 捨てる）
+    // 第4.318版：rules＝「フレンドの決まり」に 同意した 版（0＝まだ。friend.js の RULES_V 以上で 同意ずみ）
+    return { v: 1, me, show, friends, net: normNet(o.net), rules: int(o.rules, 0, 99) || 0 };      // 第4.267版：near（近くの お知らせの オン／オフ）は なくした（前の 保存に あっても 捨てる）
   }
 
   // ---------- 近況（交換する 中身）----------

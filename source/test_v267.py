@@ -106,6 +106,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
   setTimeout(function () { window.__nativeReply(m.id, true, val); }, 10);
 } } } };
 """
+AGREE = re.search(r'(// 第4\.318版 AGREE：.*?// 第4\.318版 AGREE ここまで)', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test_v260.py'), encoding='utf8').read(), re.S).group(1)      # 第4.318版：フレンドの決まりに 同意ずみ
 GATE_GONE = "() => { const g = document.querySelector('#gate'); return !g || g.hidden || getComputedStyle(g).display === 'none'; }"
 
 
@@ -125,7 +126,7 @@ try:
         # （幅, 高さ, 上の すき間〈ノッチ〉, 名前）
         for vw, vh, inset, nm in ((375, 667, 20, 'se'), (390, 844, 47, '390'), (430, 932, 59, '430'), (320, 568, 20, '320'), (390, 664, 47, 'short'), (768, 1024, 24, 'ipad')):
             ctx = br.new_context(viewport={'width': vw, 'height': vh}, device_scale_factor=2 if nm == '390' else 1, locale='ja-JP', timezone_id='Asia/Tokyo')
-            ctx.add_init_script(FAKE)
+            ctx.add_init_script(FAKE); ctx.add_init_script(AGREE)
             pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(f'cb {nm}: ' + str(e)))
             boot(pg, inset)
             open_toys(pg, ('cb',))
@@ -175,7 +176,7 @@ try:
 
         print('■ ④ フレンド：画面を開いている間 だけ 自動で更新・近くの 更新は ない')
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo')
-        ctx.add_init_script(FAKE)
+        ctx.add_init_script(FAKE); ctx.add_init_script(AGREE)
         ctx.add_init_script("""(function () { const o = window.setInterval; window.__iv = []; window.setInterval = function (fn, ms) { const id = o.apply(this, arguments); if (ms === 65000) window.__iv.push({ fn, id }); return id; }; })();""")
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append('friend: ' + str(e)))
         boot(pg, 47)

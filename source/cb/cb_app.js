@@ -3111,7 +3111,7 @@ ${SH_CSS}${SH2_CSS}
   const effBar = q => (q === '7' && tokIn('7') ? '7トークン（3頭分）を見せて捨てると、山札から3枚引けるよ' : q === '3' && tokIn('3') ? '3トークン（2頭分）と3を見せて、本物の3を交換できるよ' : EFFBAR[q] || EFFTXT[q]);      // 第4.197版：下の 行（2行ぶん）の 短い 文
   const effText = q => (q === '7' && tokIn('7') ? '7トークン（3頭分）を見せて捨てて、山札から3枚引けるよ（トークンは山札に戻せないので捨てる）' : q === '3' && tokIn('3') ? '3トークン（2頭分）と3で3枚ぶん見せて、本物の3と相手の手札の1枚（見えているカードも選べる）を交換できるよ' : EFFTXT[q]);
   function askInfo() {
-    const v = V; if (!v || ended || !match) return null;
+    const v = V; if (!v || ended || !match || v.phase === 'end') return null;      // 第4.318版：対戦が 終わった 形では 聞かない
     if (mode.k === 'idle' && v.can.six) return { id: `s${gameNo}.${v.turn}`, k: '6', head: SIX.head, q: SIX.q, text: SIX.text, yes: 'sixyes', no: 'sixno' };      // 第4.190版：6 の 効果（ターンの はじめ）
     if (mode.k === 'eff' && mode.step === 'ask') return { id: `e${gameNo}.${v.turn}.${mode.n}`, k: effKey(mode.q), head: '効果タイム！', q: effQ(mode.q), text: effText(mode.q), yes: 'effyes', no: 'effno' };
     if (mode.k === 'idle' && v.pend && v.pend.mine && v.pend.type === 'k') return { id: `k${gameNo}.${v.turn}`, k: v.pend.tok ? tokP('k') : 'k', head: `${kmN('k', v.pend.tok)}で勝った！`, q: `${kmN('k', v.pend.tok)}の効果を使う？`, text: '相手の手札を1枚見られるよ', yes: 'kgo', no: 'kskip' };      // 第4.201版：トークンで 勝った ときは トークンの 絵
@@ -3667,7 +3667,9 @@ ${SH_CSS}${SH2_CSS}
           hand = hand.filter(q => x.u.indexOf(q.u) < 0); rehand();
         } else { x.u.forEach(u => { const el = $('.cbohand').querySelector(`[data-u="${u}"]`); if (el) el.remove(); }); }
       } else if (x.e === 'end') {
-        V = v; render();
+        // 第4.318版（まさちゃん 2026/12/22 20:01「勝利ターンで次に効果を使う意味がないのに、一瞬効果を使うか判定が出る時がある」）：効果タイムの 答えで そのまま 対戦が 終わる とき、
+        //   前の 答えの とちゅう（mode＝eff）の まま 書き直して、もう 答えた「○の 効果を 使う？」の 窓を 決着の 帯・決戦調査の「ダメージ！」の 帯の 間 もう一度 出して いた → 先に もどす
+        V = v; keepMode(); render();
         if (x.early) await banner('決着！', `${x.wins[0] > x.wins[1] ? 'あなた' : WHO()}の勝ちが決まったよ（のこりのターンでは追いつけない）`, 1500);      // 第4.202版：決着したら その ターンで 試合終了
         await endShow(x);
       }

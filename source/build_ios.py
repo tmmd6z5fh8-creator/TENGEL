@@ -103,6 +103,11 @@ for name, src in files.items():
 # → 写真を 選ぶ 窓（フォトライブラリ・写真を撮る・ファイルを選択）など iOS の 部品が 日本語に なる（まさちゃん「画像読み込みの案内、日本語にして！」）。中身は 使わない
 os.makedirs(os.path.join(res, 'ja.lproj'))
 open(os.path.join(res, 'ja.lproj', 'Localizable.strings'), 'w', encoding='utf8').write('/* テンゲル：日本語 */\n"tengel" = "テンゲル";\n')
+# 第4.318版：プライバシーの 申告ファイル（App Store の 決まり：理由が いる API〈UserDefaults：CA92.1〉・集める データ〈ユーザID・その他のユーザコンテンツ・
+#   ゲームプレイのコンテンツ：アプリの機能・関連付け あり〉・トラッキング なし）。Resources に 入れると アプリの いちばん 上（index.html と 同じ 場所）に 入る
+#   （GitHub の Mac の run.sh が 確かめる）。もとは ios/PrivacyInfo.xcprivacy。中身を かえる ときは App Store Connect の「アプリのプライバシー」と そろえる
+assert 'privacyinfo.xcprivacy' not in names
+shutil.copy(os.path.join(W, 'ios', 'PrivacyInfo.xcprivacy'), os.path.join(res, 'PrivacyInfo.xcprivacy'))
 # 第4.262版：ネットの フレンド（Server.swift）の つなぐ 先（Google の Firebase：API キー・プロジェクト ID・バンドル ID → Resources/srv.json）。
 #   手元の xt/GoogleService-Info.plist を SRV_PLIST=<ファイル> で わたす。公開の リポジトリには 入れない（チーム ID と 同じ：作る ときに 外から わたす）。
 #   CI の ビルドには 入れない（GitHub の Mac の run.sh が 秘密〈TENGEL_SRV〉が ある ときだけ 入れる）。ない ときは アプリに「ネットのフレンド」を 出さない

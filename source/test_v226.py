@@ -109,8 +109,8 @@ try:
         check(t0['SET_LIMIT'] == 10000 and t0['max'] == 10000 and not t0['on'], f'ふだんの セットの 時間は10秒（{t0}）')
         pg.locator('#cbOv .cbmenu [data-cb=help]').click(); pg.wait_for_timeout(200)
         hl = pg.evaluate("() => document.querySelector('#cbOv .cbhelp .bd').textContent")
-        check('友達バトルは10秒まで（すぎたら自動で1枚）' in hl and '⏱ 友達バトルは、カードをセットするまでの時間が 10秒（名前のよこに自分と友達ののこりが出るよ）。すぎたら手札から 自動で1枚セット（タップして開いていたカード・なければランダム）' in hl
-              and '相手の4の効果で 交換するカードを選ぶときも10秒' in hl and '自動で出したカードの効果は使わないよ。ほかの「効果を使う？」には時間の決まりはないよ' in hl,
+        check('友達バトルは10秒まで（すぎたら自動で1枚）' in hl and '⏱ 友達バトルは、カードをセットするまでの時間が10秒（名前のよこに自分と友達ののこりが出るよ）。すぎたら手札から自動で1枚セット（タップして開いていたカード・なければランダム）' in hl
+              and '相手の4の効果で交換するカードを選ぶときも10秒' in hl and '自動で出したカードの効果は使わないよ。ほかの「効果を使う？」には時間の決まりはないよ' in hl,
               '遊び方：③ 1ターンの流れ（セット）と ⑥ 友達と対戦 に10秒の 決まり（4の交換も・自動で出したカードの効果は使わない）')
         pg.locator('#cbOv [data-cb=helpx]').click(); pg.wait_for_timeout(150)
         for q in (pg, gp): q.evaluate("() => { CBApp._limit = 2000; }")      # ここからは 2秒（テストを 短く）
@@ -121,7 +121,7 @@ try:
         for q in (pg, gp): q.wait_for_function("() => CBApp._t.tl.my && CBApp._t.tl.op", timeout=5000)      # 時計が 1回 進む まで（うしろの ページは 時計が おそい）
         th, tg = pg.evaluate(TLV), gp.evaluate(TLV)
         check(not th['my']['hid'] and not th['op']['hid'] and not tg['my']['hid'] and not tg['op']['hid'] and th['my']['n'] in ('1', '2') and th['my']['lo'] and th['tl']['on']
-              and th['my']['al'].startswith('あなたの のこり ') and th['op']['al'].startswith('友達ののこり '),
+              and th['my']['al'].startswith('あなたののこり ') and th['op']['al'].startswith('友達ののこり '),
               f'セットできる ようになったら 2人の 画面に 自分と友達ののこり（2秒 → 3秒 より少ないので 赤）（ホスト {th["my"]}／{th["op"]}・ゲスト {tg["my"]}／{tg["op"]}）')
         shot(pg, 'v226_timer_host'); shot(gp, 'v226_timer_guest')
         pg.evaluate(TOASTS); gp.evaluate(TOASTS)
@@ -146,7 +146,7 @@ try:
         tap(pg, pick)      # 窓を 開いた まま（セットは 押さない）
         pg.wait_for_timeout(250)
         mm = pg.evaluate("() => { const e = document.querySelector('#cbOv .cbmod.on .cbtl[data-p=mym]'); return e ? { first: e.parentNode.firstElementChild === e, n: e.querySelector('.n').textContent, al: e.getAttribute('aria-label'), vis: e.getBoundingClientRect().height > 0 } : null; }")
-        check(mm is not None and mm['first'] and mm['vis'] and mm['n'] in ('2', '3', '4') and mm['al'].startswith('あなたの のこり '), f'カードの 窓を 開いている間は 窓の いちばん 上にも 自分の のこり（{mm}）')
+        check(mm is not None and mm['first'] and mm['vis'] and mm['n'] in ('2', '3', '4') and mm['al'].startswith('あなたののこり '), f'カードの 窓を 開いている間は 窓の いちばん 上にも 自分の のこり（{mm}）')
         pg.wait_for_function("() => document.querySelector('#cbOv .cbtl[data-p=my]').classList.contains('lo')", timeout=6000)
         shot(pg, 'v226_timer_low')
         for q in (pg, gp): q.evaluate("() => { CBApp._limit = 2000; }")      # 3ターン目の 時間

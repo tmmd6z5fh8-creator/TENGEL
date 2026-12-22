@@ -4,7 +4,7 @@
 #   12:11「壁紙のところ、無課金のポイントでGETできる組は、定番じゃなくてポイント壁紙カスタムにして、項目ごとに分けずに並べて！」
 #   12:13「テンゲルデータのみは、記録数載せなくていい！他の解放したマザーデータは全て表示して！」（答え「使っているデータだけ」）
 #   ・トレーニングセンターの 丸：今の お世話トークンの 数（tc_app.js の accrue と 同じ 数え方：8分ごとに 5個〈第4.230版：前は 5分〉・25個 まで・はじめは 5個・数が かわる 時刻に 書き直す）
-#   ・TENGERカードバトルの 丸：今の 調査隊切符の 枚数（cb_app.js の qtNow と 同じ：30分で 1枚・15枚 まで・はじめは 15枚）・解放 して いない（🔒）ときは 出さない
+#   ・TENGERカードバトルの 丸：第4.318版から 右上の 札（調査隊切符の 枚数）は 出さない・解放 して いない ときの 🔒 は そのまま（前は 枚数：解放 して いない（🔒）ときは 出さない
 #   ・推し馬の 丸：通知が オンで、予約した レースの 選んだ お知らせの 時刻が 来て から 発走 まで 🔔（作戦会議を 開いたら 消える）。🔔 の ときに 押すと 予約した レースの 方が 開く
 #   ・作戦会議：行き先の 札（📋 作戦会議／🐴 推し馬）は 見出しの すぐ 下に 止まる・見て いる 方の 色・まもなく 発走の レースに「🔔 まもなく発走」
 #   ・データの 札（#dbpill）：テンゲルデータは 名前 だけ・マザーデータは 走数と 記録数も
@@ -140,24 +140,25 @@ try:
         pg.evaluate("() => document.dispatchEvent(new CustomEvent('tengel:tc'))"); pg.wait_for_timeout(80); b2 = pg.evaluate(BADGE, 'tcFab')['t']
         check(b1 == '18' and tcn == 18 and b2 == '18', f'トレーニングセンターの 中の 数（TCApp.tokens.now {tcn}）と 同じ（読む 前 {b1}・読んだ あと {b2}）')
 
-        print('■ TENGERカードバトルの 丸：調査隊切符の 枚数')
-        c0 = pg.evaluate(BADGE, 'cbFab')
-        check(c0['t'] is None and 'おもちゃ' in c0['al'], f'まだ解放していない：枚数は 出さない（🔒 だけ）（{c0}）')
+        print('■ TENGERカードバトルの 丸：右上の 札は 出さない（第4.318版）・解放 前は 🔒')
+        #   第4.318版（まさちゃん 2026/12/22 19:48「テンゲルカードバトルのアイコン右上の通知消して！」・19:49「解放前の鍵はそのままでいいよ！」）：
+        #   前は 解放 したら 調査隊切符の 枚数（第4.221版）→ どの ときも 出さない。🔒 は そのまま
+        LOCK = "() => { const b = document.getElementById('cbFab'); return { lock: b.classList.contains('lock'), pseudo: getComputedStyle(b, '::before').content }; }"
+        c0 = pg.evaluate(BADGE, 'cbFab'); l0 = pg.evaluate(LOCK)
+        check(c0['t'] is None and 'おもちゃ' in c0['al'] and l0['lock'] and '🔒' in l0['pseudo'], f'まだ解放していない：右上は 🔒 だけ（{c0}・{l0}）')
         open_toys(pg, ('cb',)); pg.wait_for_timeout(300)
-        c1 = pg.evaluate(BADGE, 'cbFab')
-        check(c1['t'] == '15' and c1['cls'] == 'fabc qt' and c1['al'] == 'TENGERカードバトル（調査隊切符 15枚・押すと開くよ）' and c1['corner'] and c1['inView'] and c1['ah'] == 'true',
-              f'解放 したら 丸の 右上に 枚数（まだ 開いたことが ない：はじめの 15枚）（{c1}）')
+        c1 = pg.evaluate(BADGE, 'cbFab'); l1 = pg.evaluate(LOCK)
+        check(c1['t'] is None and c1['al'] == 'TENGERカードバトル（押すと開くよ）' and not l1['lock'], f'解放 したら 🔒 が 消える・枚数の 札も 出ない（{c1}・{l1}）')
         res = []
-        for n, at, want in ((4, -65, '6'), (0, 0, '0'), (15, -300, '15'), (14, -45, '15'), (7, 10, '7')):
-            pg.evaluate(SETQT, {'n': n, 'at': at}); pg.wait_for_timeout(80); g = pg.evaluate(BADGE, 'cbFab'); res.append((g['t'], want, g['cls']))
-        check(all(a == w for a, w, _ in res) and res[1][2] == 'fabc qt z', f'たまる 枚数（30分で1枚・15枚まで・時計が もどったときは ふえない）・0は うすく：{[(a, w) for a, w, _ in res]}')
-        pg.evaluate(SETQT, {'n': 3, 'at': -30 + 2.5 / 60}); pg.wait_for_timeout(100); q1 = pg.evaluate(BADGE, 'cbFab')['t']
-        pg.wait_for_timeout(3600); q2 = pg.evaluate(BADGE, 'cbFab')
-        check(q1 == '3' and q2['t'] == '4' and '4枚' in q2['al'], f'30分たった 時刻に 自分で 書き直す（3 → 4：{q1} → {q2["t"]}）')
-        pg.evaluate(SETQT, {'n': 9, 'at': -95}); pg.wait_for_timeout(80); d1 = pg.evaluate(BADGE, 'cbFab')['t']
+        for n, at in ((4, -65), (0, 0), (15, -300), (7, 10)):
+            pg.evaluate(SETQT, {'n': n, 'at': at}); pg.wait_for_timeout(80); res.append(pg.evaluate(BADGE, 'cbFab')['t'])
+        pg.evaluate("() => document.dispatchEvent(new CustomEvent('tengel:cb'))"); pg.wait_for_timeout(80); res.append(pg.evaluate(BADGE, 'cbFab')['t'])
+        check(res == [None] * 5, f'調査隊切符が 何枚 でも・カードバトルを 閉じた あとも 札は 出ない（{res}）')
         cbn = pg.evaluate("async () => { await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'cb_bundle.js'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); }); CBApp._t.load(); return CBApp._t.qt.n; }")
-        pg.evaluate("() => document.dispatchEvent(new CustomEvent('tengel:cb'))"); pg.wait_for_timeout(80); d2 = pg.evaluate(BADGE, 'cbFab')['t']
-        check(d1 == '12' and cbn == 12 and d2 == '12', f'カードバトルの 中の 枚数（CBApp の qtNow {cbn}）と 同じ（読む 前 {d1}・読んだ あと {d2}）')
+        check(cbn == 7, f'調査隊切符の 数え方は カードバトルの 中で 前の まま（CBApp の qtNow {cbn}）')
+        old = pg.evaluate("""() => { const i = document.querySelector('#cbFab .fabi'), m = document.createElement('span'); m.className = 'fabc qt'; m.textContent = '9'; i.appendChild(m);
+          document.dispatchEvent(new CustomEvent('tengel:cb')); return [...i.querySelectorAll('.fabc')].filter(e => !e.hidden).length; }""")
+        check(old == 0, f'前の 版の 札が 残って いても かくす（見えて いる 札 {old}）')
 
         print('■ 推し馬の 丸：お知らせの時刻が 来たら 🔔')
         o0 = pg.evaluate(BADGE, 'oshiFab')
@@ -271,8 +272,8 @@ try:
             over: ms.some(m => { const a = R(m), own = m.closest('.fabi'); return fi.some(f => f !== own && (() => { const c = R(f); return a[0] < c[2] - 2 && c[0] < a[2] - 2 && a[1] < c[3] - 2 && c[1] < a[3] - 2; })()); }) }; }""")
         shot(p2_, 'fab_badges_se', {'x': 0, 'y': 667 - 200, 'width': 375, 'height': 200})
         f2 = fronts(p2_)
-        check(sm['n'] == 3 and sm['inView'] and not sm['over'] and sm['rw'] and not sm['g2'] and sm['fd'] == '73px' and f2 == [] and not errs2,
-              f'小さい 画面でも 横 1列（丸 {sm["fd"]}）・3つの 札（数・数・🔔）は 画面の 中・ほかの 丸に 重ならない・ほかの ボタンの 名前の 札に かからない（{sm}・{f2}）')
+        check(sm['n'] == 2 and sm['inView'] and not sm['over'] and sm['rw'] and not sm['g2'] and sm['fd'] == '73px' and f2 == [] and not errs2,
+              f'小さい 画面でも 横 1列（丸 {sm["fd"]}）・2つの 札（お世話トークンの 数・🔔：第4.318版から カードバトルの 枚数は 出さない）は 画面の 中・ほかの 丸に 重ならない・ほかの ボタンの 名前の 札に かからない（{sm}・{f2}）')
         ctx2.close()
         b.close()
 finally:
