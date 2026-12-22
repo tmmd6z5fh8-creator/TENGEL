@@ -4190,7 +4190,7 @@ ${SH_CSS}${SH2_CSS}
   const effBar = q => (q === '7' && tokIn('7') ? '7トークン（3頭分）を見せて捨てると、山札から3枚引けるよ' : q === '3' && tokIn('3') ? '3トークン（2頭分）と3を見せて、本物の3を交換できるよ' : EFFBAR[q] || EFFTXT[q]);      
   const effText = q => (q === '7' && tokIn('7') ? '7トークン（3頭分）を見せて捨てて、山札から3枚引けるよ（トークンは山札に戻せないので捨てる）' : q === '3' && tokIn('3') ? '3トークン（2頭分）と3で3枚ぶん見せて、本物の3と相手の手札の1枚（見えているカードも選べる）を交換できるよ' : EFFTXT[q]);
   function askInfo() {
-    const v = V; if (!v || ended || !match) return null;
+    const v = V; if (!v || ended || !match || v.phase === 'end') return null;      
     if (mode.k === 'idle' && v.can.six) return { id: `s${gameNo}.${v.turn}`, k: '6', head: SIX.head, q: SIX.q, text: SIX.text, yes: 'sixyes', no: 'sixno' };      
     if (mode.k === 'eff' && mode.step === 'ask') return { id: `e${gameNo}.${v.turn}.${mode.n}`, k: effKey(mode.q), head: '効果タイム！', q: effQ(mode.q), text: effText(mode.q), yes: 'effyes', no: 'effno' };
     if (mode.k === 'idle' && v.pend && v.pend.mine && v.pend.type === 'k') return { id: `k${gameNo}.${v.turn}`, k: v.pend.tok ? tokP('k') : 'k', head: `${kmN('k', v.pend.tok)}で勝った！`, q: `${kmN('k', v.pend.tok)}の効果を使う？`, text: '相手の手札を1枚見られるよ', yes: 'kgo', no: 'kskip' };      
@@ -4746,7 +4746,9 @@ ${SH_CSS}${SH2_CSS}
           hand = hand.filter(q => x.u.indexOf(q.u) < 0); rehand();
         } else { x.u.forEach(u => { const el = $('.cbohand').querySelector(`[data-u="${u}"]`); if (el) el.remove(); }); }
       } else if (x.e === 'end') {
-        V = v; render();
+        
+        
+        V = v; keepMode(); render();
         if (x.early) await banner('決着！', `${x.wins[0] > x.wins[1] ? 'あなた' : WHO()}の勝ちが決まったよ（のこりのターンでは追いつけない）`, 1500);      
         await endShow(x);
       }

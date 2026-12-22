@@ -1349,7 +1349,7 @@
       var mb = document.querySelector('#cbOv .cbend [data-cb=menu]'); if (mb) mb.click(); await sleep(300);
       var cl = document.querySelector('#cbOv .cbmenu [data-cb=close]'); if (cl) cl.click(); await sleep(300);
       out.closed = !document.querySelector('#cbOv.on');
-      // 第4.221版：解放して 遊んだ あと：丸の 右上に 今の 調査隊切符の 枚数（カードバトルの 中の 数と 同じ）
+      // 第4.221版：解放して 遊んだ あと：丸の 右上に 今の 調査隊切符の 枚数（カードバトルの 中の 数と 同じ）→ 第4.318版：札は 出さない（t が null・n は カードバトルの 中の 枚数）
       try { out.qtBadge = Object.assign(fm221('cbFab'), { n: window.CBApp._t.qt ? window.CBApp._t.qt.n : null }); } catch (e) { out.qtBadge = { error: String(e) }; }
       return out;
     });
@@ -1672,10 +1672,16 @@
     // 第4.272版（run 263）：名前が あると フレンドの 画面を 開いた ときに ネットの フレンドが 自分から 始まる（コードが ランダムに なる・近くの 交換で ネットでも つながる）→
     //   ここ（近くの フレンド）は 前と 同じく ネットなしで ためす（「やめた」しるし stop。phaseServer で はずして 自分から 始まる のを ためす）
     if (S.net) S.net.stop = true;
+    S.rules = 0;      // 第4.318版：名前が あって フレンドの決まりに まだ 同意して いない（前の 版から 来た 人と 同じ）→ 開いた ときに 決まりの 窓
     try { localStorage.setItem('tengel.friend', JSON.stringify(S)); } catch (e) { /* なし */ }
     F.pill = !!document.getElementById('frBtn');
     TF.open(); await sleep(400);
     F.ov = !!document.getElementById('frOv');
+    var rw = document.querySelector('#frOv #frRule'), rok = rw && rw.querySelector('[data-fr=rulesok]');
+    F.rulesBox = !!(rw && !rw.hidden && rok && rw.querySelectorAll('li').length === 4);
+    if (rok) rok.click();
+    await sleep(300);
+    F.rulesOk = TF._t.S.rules >= 1 && !!(rw && rw.hidden);
     // 第4.272版：サーバーが ある ときの「近くの人とフレンドになる」は「その他」の 中（押して 開いてから）
     var add = document.querySelector('#frOv [data-fr=add]');
     if (!add) { var mo = document.querySelector('#frOv [data-fr=more]'); F.more = !!mo; if (mo) mo.click(); await sleep(300); add = document.querySelector('#frOv [data-fr=add]'); }
