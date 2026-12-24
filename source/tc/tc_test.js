@@ -97,7 +97,8 @@ const TCTest = (() => {
     + `<div class="ttg">撫でる（ハート10個の抽選）</div>`
     + `<div class="ttr">${btn('当たり → ぴょん！（トークン +5）', 'heart', { win: true })}${btn('ハズレ → ふぅ〜', 'heart', { win: false })}</div>`
     + `<p>ハートを9個にするよ。1回撫でる（3回なぞる）と抽選が始まるよ。お世話トークンが20こ以上のときは、10個たまっても抽選は待ち（PUSHを押して20個を切ると始まる）。すぐ試すときは下の「19個に」。</p>`
-    + `<div class="ttr">${btn('首をかしげる「？」', 'flag', { k: 'rare', v: true })}</div>`
+    + `<div class="ttr">${btn('ハートの時計を3分進める（＋3）', 'hahead')}${btn('首をかしげる「？」', 'flag', { k: 'rare', v: true })}</div>`
+    + `<p>ハートは何もしなくても3分ごとに3個ずつたまるよ（自動は7個まで）。「3分進める」で待たずに試せるよ。</p>`
     + `<div class="ttg">ご飯</div>`
     + `<div class="ttr">${btn('金のごはん（仲良し +3）', 'flag', { k: 'gold', v: true })}${btn('おかわりの目', 'flag', { k: 'beg', v: true })}</div>`
     + `<div class="ttg">お掃除</div>`
@@ -195,6 +196,7 @@ const TCTest = (() => {
       else if (a === 'push') { close(); const r = api.info().push ? 'have' : api.push(); m = r === 'busy' ? busyMsg() : r === 'have' ? 'PUSHはもう\n出ているよ' : 'PUSHを出したよ\n（お世話をとばした）'; }
       else if (a === 'grow') { close(); const r = api.grow(o.k); m = r === 'busy' ? busyMsg() : r && r.cares != null ? `お世話を\n${r.cares}回にしたよ\n（あと1回で${o.k === 'switch' ? '次の色の子' : '育つ'}）` : null; }      // 第4.252版
       else if (a === 'ahead') { close(); const r = api.ahead(8); m = r === 'max' ? 'お世話トークンは\nもう最大だよ' : 'トークンの時計を\n8分進めたよ\n（＋5）'; }
+      else if (a === 'hahead') { close(); const r = api.heartAhead(3); m = r === 'max' ? 'ハートはもう\n7個以上あるよ\n（自動は7個まで）' : 'ハートの時計を\n3分進めたよ'; }      // 第4.319版
       else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が入っていないよ' : null; }
       else if (a === 'ultra') { close(); const f = window.TengelTestUltra, r = f ? await f() : 'no'; m = r === 'ok' ? 'ウルトラパックを\n買ったことにしたよ\n（射的抽選が\n遊べるよ）' : r === 'had' ? 'ウルトラパックは\nもう買ったことに\nなっているよ' : '買ったことに\nできなかったよ'; }      // 第4.283版
       else if (a === 'shoot') { close(); const r = await api.shoot(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? '射的抽選は\nウルトラパックを\n買うと遊べるよ\n（上の「買ったことにする」）' : null; }      // 第4.280版      // 第4.173版：台を すぐ 開く

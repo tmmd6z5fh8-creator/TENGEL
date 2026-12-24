@@ -104,7 +104,7 @@ const TCApp = (() => {
   // 第4.211版（抜け穴を ふさぐ）：時間で たまる もの（お世話トークン・ゴミ・馬の リセットの タイマー・幻の馬／神様馬の タイムリミット）の 時刻は、時計の 番人（clock_guard.js の TengelClock.now：
   //   iPhone の 日付と 時刻を 設定で かえても かわらない 本当の 時刻）で 見る。番人が いない とき（テストの にせもの・前の 版の アプリ）は iPhone の 時計の まま
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) { /* なし */ } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, heartAt: 0, high: 0, tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, heartAt: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -114,6 +114,7 @@ const TCApp = (() => {
     st.trash = (Array.isArray(st.trash) ? st.trash : []).filter(q => q && isFinite(q.x) && isFinite(q.y)).slice(0, 8).map(q => ({ x: Math.round(q.x), y: Math.round(q.y), sd: (+q.sd || 0) >>> 0 }));
     st.trashAt = Math.max(0, +st.trashAt || 0);
     st.heartAt = Math.max(0, +st.heartAt || 0);      // 第4.264版：さいごに 撫でるの ハートが 出た 時刻（ミリ秒）
+    if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      // 第4.319版：時間で たまる ハートの 数えはじめ（ミリ秒）。前の 版の 保存（ない）は いまから
     st.farm = farmClean(st.farm);
     // 第4.252版：育つのは 75回ごと（前は 50回ごと）。前の 版の 回数（st.lv が ない）は 1.5倍に して 今の 段を そのまま（小さく ならない）・450回の 手前まで
     if (!('lv' in (raw || {}))) { st.cares = Math.min(SWITCH_AT - 1, Math.round(Math.max(0, +st.cares || 0) * 1.5)); st.lv = lvOf(st.cares); dirty = true; }
@@ -183,6 +184,16 @@ const TCApp = (() => {
     if (st.stock >= TOKEN_MAX) { st.stockAt = now; return 0; }
     const n = Math.floor((now - st.stockAt) / (TOKEN_MIN * 60000)); if (n <= 0) return 0;
     const add = Math.min(n * TOKEN_STEP, TOKEN_MAX - st.stock); st.stock += add; st.stockAt = st.stock >= TOKEN_MAX ? now : st.stockAt + n * TOKEN_MIN * 60000; touch(); return add;      // 8分（TOKEN_MIN・第4.230版：前は 5分）が n回 たった → 5つ × n（上限 まで）
+  }
+
+  // 第4.319版（まさちゃん 2026/12/24 12:20「トレーニングセンターの仲良しハート、3分に一回3個自動で貯まるようにできる？自動で貯めるのは最大7個までにして！」）：
+  //   仲良しハートが 時間で たまる：3分ごとに ＋3・自動で たまるのは 7こまで（tc_care.js の RULE の autoEvery・autoGive・autoMax）。閉じて いる 間も 進む・時計の 番人（tnow）：お世話トークンの accrue と 同じ 数え方。
+  //   7こ 以上の 間は 数えない（数えはじめは いつも いま）＝ 抽選で 0に もどって から 3分後に はじめの ＋3。撫でて 出る ハート（3分に 1回：st.heartAt）とは べつの 時計
+  function heartAccrue(now) {
+    const R = TCCare.RULE, ms = R.autoEvery * 1000, h = Math.max(0, +st.heart || 0);
+    if (h >= R.autoMax) { st.hauto = now; return 0; }
+    const n = Math.floor((now - st.hauto) / ms); if (n <= 0) return 0;
+    const add = Math.min(n * R.autoGive, R.autoMax - h); st.heart = h + add; st.hauto = st.heart >= R.autoMax ? now : st.hauto + n * ms; touch(); return add;      // 3分が n回 たった → 3こ × n（7こまで）
   }
 
   // ---------- 音（WebAudio：環境音・BGM は くり返し、効果音は できごとで）----------
@@ -1241,6 +1252,13 @@ const TCApp = (() => {
       const n = TCCare.RULE.max - 1; S.heart = S.heartShow = n; st.heart = n; S.heartAt = st.heartAt = 0; S.coolUntil = -1e9; S.petN = 0; S.drainT = null;      // 第4.264版：3分 待たずに ハートが 出る
       S.test = Object.assign(S.test || {}, { win: !!win }); touch(); return 'ok';
     },
+    // 第4.319版：仲良しハートの 時計を min 分 進める（時間で たまる のを ためす：3分で ＋3・7こまで）。返り値：'ok'・'max'（もう 7こ 以上）
+    heartAhead(min) {
+      if (!testOn()) return 'off';
+      const R = TCCare.RULE; if (TCCare.on && TCCare.S.heart !== st.heart) { st.heart = TCCare.S.heart; touch(); }
+      if ((+st.heart || 0) >= R.autoMax) return 'max';
+      st.hauto = Math.min(st.hauto, tnow()) - Math.max(1, Math.round(+min || R.autoEvery / 60)) * 60000; touch(); return 'ok';      // 次の コマで たまる（frame の heartAccrue）
+    },
     // 次の 1回 だけ：gold（金の ごはん：次に 抽選を する ごはん〈第4.230版：エサ・リンゴ・ニンジン どれでも〉）・beg（おかわりの目）・rare（首を かしげる）・nibble（ほうきを かじる）・call（'come'・'turn'・'amae'）
     flag(k, v) {
       if (!testOn() || ['gold', 'beg', 'rare', 'nibble', 'call'].indexOf(k) < 0) return 'off';
@@ -1305,6 +1323,10 @@ const TCApp = (() => {
     if (TCCare.on && TCCare.S.stock !== st.stock) { st.stock = TCCare.S.stock; touch(); }
     const got = buying ? 0 : accrue(gms);              // 第4.165版：買って いる 間は 待たせる（買い終わった 次の コマで 入る）
     if (got > 0 && TCCare.on) { const S = TCCare.S; S.stock = st.stock; S.stockShow = st.stock; S.stockBump = t; S.fx.push({ k: 'plus', t0: t, txt: '+' + got }); }      // 開いて いる 間に たまった：右上の 数が ぽんと ふえて「＋5」
+    if (TCCare.on) {      // 第4.319版：時間で たまる 仲良しハート（撫でた ぶん・抽選で 0に なった ぶんを 先に 写して から 数える）
+      if (TCCare.S.heart !== st.heart) { st.heart = TCCare.S.heart; touch(); }
+      const hg = heartAccrue(gms); if (hg > 0) TCCare.heartAuto(hg, t);
+    }
     if (t >= nextTick) { nextTick = t + TICK; if (t > 3) chance(t); }
     if (!resetting) trashStep(gms, t);
     if (BR && !st.visit) BR.tod = tod();
@@ -1359,7 +1381,7 @@ const TCApp = (() => {
       const z = st.pend, v = give(z);
       later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : z.k === 'ct' ? `🎫 前の当たり（バトルコイン増幅チケット ×${+z.x === 5 ? 5 : 2}）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
     }
-    accrue(tnow());
+    accrue(tnow()); heartAccrue(tnow());      // heartAccrue（第4.319版）：閉じて いる 間に たまった ハート
     if (window.TCDrop) TCDrop.load().catch(() => { });      // 第4.173版：お世話チャレンジの 絵と データ（読めたら 入口が 出る・待たない）
     if (window.TCShoot && ultraOwned()) TCShoot.load().catch(() => { });      // 第4.280版：射的抽選の 絵（ウルトラパックを 買った 人 だけ 読む）
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
@@ -1385,8 +1407,8 @@ const TCApp = (() => {
       await ready;
     } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを開けなかったよ（' + (e && e.message || e) + '）'); return; }      // 第4.140版：alert() は アプリの 中で 出ない → 画面の お知らせ
     const ld = ov.querySelector('.tcld'); if (ld) ld.remove();
-    paintHead(); paintName(); layout(); accrue(tnow()); ptSync();      // ptSync（第4.168版）：開く たびに 合計ポイントを 読み直す
-    if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.ptShow = null; }
+    paintHead(); paintName(); layout(); accrue(tnow()); heartAccrue(tnow()); ptSync();      // ptSync（第4.168版）：開く たびに 合計ポイントを 読み直す
+    if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.heart = S.heartShow = st.heart || 0; S.ptShow = null; }
     resume();
     if (dropHolds().length && !dropping) later.push(() => { dropResume().catch(() => { }); });      // 第4.173版：お世話チャレンジの わたして いない 当たり（前に 途中で 閉じた）
     else if (shootHolds().length && !shooting) later.push(() => { shootResume().catch(() => { }); });      // 第4.280版：射的抽選の わたして いない 当たり

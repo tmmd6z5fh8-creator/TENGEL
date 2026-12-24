@@ -165,7 +165,7 @@ try:
             print('■ ② 撫でて いる間')
             pg.evaluate("() => { TCCare.REC.check(true); TCCare.REC2.check(true); }"); pg.evaluate(FRAMES, 4)
             a0 = pg.evaluate(STAT)
-            pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.got = []; TCCare.press(S.lastT, 'pet'); }")
+            pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.got = []; S.heart = S.heartShow = 0; TCApp.state.heart = 0; TCApp.state.hauto = Date.now() + 7200000; TCCare.press(S.lastT, 'pet'); }")
             pg.wait_for_function("() => TCCare.S.phase === 'pet'", timeout=30000); pg.wait_for_timeout(600)
             s1 = pg.evaluate(STAT); h0 = pg.evaluate("() => TCCare.S.heart"); hd = 0
             for k in range(4):                                  # 4回 なでる（1回：指を おいて 左右に 6回 なぞる → はなす）

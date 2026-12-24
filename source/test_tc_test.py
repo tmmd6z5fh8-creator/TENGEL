@@ -163,11 +163,11 @@ try:
               const rows = [...r.querySelectorAll('.ttr')].filter(q => q.querySelector('.ttl.w')).map(q => { const t = [...q.children].map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)); return Math.max(...t) - Math.min(...t); });
               return { open: TCTest.isOpen(), secs: [...r.querySelectorAll('.tts')].map(e => e.dataset.sec), n: bs.length, prize: by('prize'), visit: by('visit'), heart: by('heart'), flag: by('flag'), poop: by('poop'), drop: by('drop'), shoot: by('shoot'), ultra: by('ultra'),
                 zone: bs.filter(x => x.classList.contains('z')).map(x => [x.textContent, JSON.parse(x.dataset.o).z]), zhead: [...r.querySelectorAll('.ttg')].map(e => e.textContent).filter(t => t.includes('特化ゾーン')),
-                extra: [by('skip'), by('push'), by('tokens'), by('ahead')], grow: by('grow'), skip: [TCTest.skip, r.querySelector('[data-a=skip]').getAttribute('aria-pressed'), r.querySelector('[data-a=skip]').textContent.slice(0, 1)],
+                extra: [by('skip'), by('push'), by('tokens'), by('ahead')], hahead: by('hahead'), grow: by('grow'), skip: [TCTest.skip, r.querySelector('[data-a=skip]').getAttribute('aria-pressed'), r.querySelector('[data-a=skip]').textContent.slice(0, 1)],
                 wide: y.scrollWidth - y.clientWidth, sc: y.scrollHeight > y.clientHeight, inside: s.left >= st.left && s.right <= st.right + 0.5 && s.bottom <= st.bottom + 0.5, rows, minH: Math.min(...bs.map(e => e.getBoundingClientRect().height)),
                 font: getComputedStyle(r.querySelector('.ttl')).fontFamily.split(',')[0], now: r.querySelector('[data-now]').innerText }; }""")
             print('    ', {k: sh[k] for k in ('secs', 'n', 'prize', 'drop', 'shoot', 'ultra', 'grow')})
-            check(sh['open'] and sh['secs'] == ['horse', 'prize', 'other', 'drop', 'shoot'] and sh['visit'] == 3 and sh['prize'] == 39 and sh['heart'] == 2 and sh['flag'] == 7 and sh['poop'] == 2 and sh['drop'] == 16 and sh['shoot'] == 13 and sh['ultra'] == 1 and sh['n'] == 93 and sh['grow'] == 2
+            check(sh['open'] and sh['secs'] == ['horse', 'prize', 'other', 'drop', 'shoot'] and sh['visit'] == 3 and sh['prize'] == 39 and sh['heart'] == 2 and sh['flag'] == 7 and sh['poop'] == 2 and sh['drop'] == 16 and sh['shoot'] == 13 and sh['ultra'] == 1 and sh['hahead'] == 1 and sh['n'] == 94 and sh['grow'] == 2
                   and sh['extra'] == [1, 1, 3, 1] and sh['skip'] == [False, 'false', '☐'],
                   f'道具箱：① 馬 3・② 当たり 39（くじ・外れ・ポイント 6・ルーレット 6＋6＋6・チケット 3・ポイント特化ゾーン 7・第4.175版：激馬熱馬 1・第4.280版：バトルコイン増幅チケット 2）・③ そのほか・④ お世話チャレンジ 16（第4.173版・第4.175版：＋激馬熱馬・第4.280版）・'
                   f'⑤ 射的抽選 13（第4.280版）＋ ウルトラパックを買ったことにする 1（第4.283版）（{sh["n"]}個 のボタン：第4.252版：＋育つ 2〈{sh["grow"]}〉）・'
@@ -337,7 +337,7 @@ try:
                 return {'gold': round(sum(1 for R, G, B in px if R > 90 and G > 0.55 * R and B < 0.4 * G and R >= G) / n, 3), 'red': round(sum(1 for R, G, B in px if R > 140 and G < 90 and B < 100) / n, 3), 'skin': r['skin'], 'n': n}
             gres = {}
             for kind, item, nm in (('apple', 1, '金のリンゴ！'), ('esa', 0, '金のエサ！')):
-                pg.evaluate("() => { const S = TCCare.S; S.got = []; S.heart = S.heartShow = 2; TCApp.state.heart = 2; }")
+                pg.evaluate("() => { const S = TCCare.S; S.got = []; S.heart = S.heartShow = 2; TCApp.state.heart = 2; TCApp.state.hauto = Date.now() + 7200000; }")
                 pg.evaluate("() => TCApp.test.prize(null)")      # この ごはんは はずれ
                 tool(pg, 'flag', {'k': 'gold', 'v': True}); m = pg.evaluate(MSG)
                 if kind == 'apple': tool(pg, 'flag', {'k': 'beg', 'v': True})
@@ -481,12 +481,12 @@ try:
             p2 = c2.new_page(); e2 = []; p2.on('pageerror', lambda e: e2.append(str(e)))
             open_tc(p2, STORE)
             q = p2.evaluate("""async () => { const T = TCApp.test, st = TCApp.state, S = TCCare.S, s0 = S.stock, h0 = S.heart;
-              const r = [await T.visit('kamisama'), await T.prize({ k: 'pt', v: 300 }, 'normal'), T.tokens(), T.heart(true), T.flag('gold', true), T.high(), T.trash(), T.poop(true), T.ahead(5), T.push()];
+              const r = [await T.visit('kamisama'), await T.prize({ k: 'pt', v: 300 }, 'normal'), T.tokens(), T.heart(true), T.flag('gold', true), T.high(), T.trash(), T.poop(true), T.ahead(5), T.push(), T.heartAhead(3)];
               const z = []; for (let i = 0; i < 40; i++) z.push(TCApp._t.draw());
               return { btn: document.querySelectorAll('#tcOv [data-tc="test"]').length, test: typeof window.TCTest, flag: window.__TEST === undefined, r, visit: st.visit, prize: T.info().prize === undefined, gold: T.info().gold, st: S.test, same: S.stock === s0 && S.heart === h0, high: S.high,
                 tag: !!document.querySelector('#testTag'), card: !!document.querySelector('#setTest'), n300: z.filter(q => q && q.k === 'pt' && q.v === 300).length }; }""")
             check(q['btn'] == 0 and q['test'] == 'undefined' and q['flag'] and not q['tag'] and not q['card'], f'App Store版：上の 帯に「🧪 テスト」が ない・道具箱（TCTest）も テスト版の 印も ない')
-            check(q['r'] == ['off'] * 10 and q['visit'] is None and q['prize'] and q['gold'] is False and q['st'] is None and q['same'] and q['high'] == 0 and q['n300'] <= 3,
+            check(q['r'] == ['off'] * 11 and q['visit'] is None and q['prize'] and q['gold'] is False and q['st'] is None and q['same'] and q['high'] == 0 and q['n300'] <= 3,
                   f'App Store版：入口を よんでも 何も おきない（馬・当たり・トークン・ハート・高確ゾーン・ゴミ・うんち・時計を 進める・PUSHを出す：どれも「off」）{q["r"]}')
             check(not e2, f'エラー なし {e2[:3]}')
             b.close()

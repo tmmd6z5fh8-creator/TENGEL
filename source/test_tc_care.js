@@ -699,7 +699,7 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
     calm(); i0 = EV.length; S.fx = S.fx.filter(f => f.k !== 'note'); NOWOFF += 60 * 1000;      // 1分 あと
     TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet(); run(1.0);
     const a2 = { heart: S.heart, nope: EV.slice(i0).filter(e => e.k === 'nope').length, hearts: EV.slice(i0).filter(e => e.k === 'heart').length, note: notes() };
-    check(a2.heart === 3 && a2.nope === 1 && a2.hearts === 0 && a2.note.length === 1 && /^ハートは3分に3個まで（あと(1分5\d秒|2分(\d+秒)?)）$/.test(a2.note[0]),
+    check(a2.heart === 3 && a2.nope === 1 && a2.hearts === 0 && a2.note.length === 1 && /^撫でるハートは3分に1回（あと(1分5\d秒|2分(\d+秒)?)）$/.test(a2.note[0]),
       `1分 あとに 撫でても ふえない（${a2.heart}こ のまま）・お知らせ「${a2.note[0]}」・反応は いつも どおり`);
     calm(); i0 = EV.length; S.fx = S.fx.filter(f => f.k !== 'note'); NOWOFF += 125 * 1000;      // 3分 たった（はじめから 3分5秒〜）
     TCCare.pressPet(T); until(() => S.phase === 'pet', 6); pet(); run(1.8);
@@ -722,6 +722,14 @@ function pet(zone) {          // 3回 なでる ＝ 撫でる 1回
       && APP.includes('st.heartAt = Math.max(0, +st.heartAt || 0);') && APP.includes('heart: 0, heartAt: 0, high: 0,'),
       'tc_app.js：本当の 時刻（tnow：もどらない）を わたす・さいごに ハートが 出た 時刻を おぼえる（st.heartAt）→ とじて 開き直しても 3分を 数える');
     calm(); S.heart = S.heartShow = 0; S.heartAt = 0; S.test = null; S.stock = S.stockShow = 9;
+    // 第4.319版（まさちゃん 2026/12/24 12:20「3分に一回3個自動で貯まるようにできる？自動で貯めるのは最大7個までにして！」）：ゲージに 入れる 所（数えるのは tc_app.js の heartAccrue：test_v319.py）
+    check(R.autoEvery === 180 && R.autoGive === 3 && R.autoMax === 7 && R.autoMax < R.max, 'きまり（第4.319版）：時間で 3分ごとに ＋3・自動は 7こまで（10この 抽選には 撫でる・金の ごはんが いる）');
+    i0 = EV.length; const g1 = TCCare.heartAuto(3, T); const b1 = [S.heart, S.heartShow]; run(1.0);
+    const sl = EV.slice(i0).filter(e => e.k === 'slot');
+    check(g1 === 3 && b1.join() === '3,0' && S.heart === 3 && S.heartShow === 3 && sl.map(e => e.n).join() === '1,2,3' && sl.every(e => e.mute && e.auto) && S.fx.some(f => f.k === 'plusH' && f.txt === '+3') && !S.heartAt,
+      `時間で たまった ハート：数は すぐ ${b1[0]}・ゲージは 1こずつ（${sl.map(e => e.n)}）・「＋3」・音なし・撫でる 3分の 時計は さわらない`);
+    check(TCCare.heartAuto(0, T) === 0 && TCCare.heartAuto(-2, T) === 0 && TCCare.heartAuto(NaN, T) === 0 && S.heart === 3, '0こ・へん な 数は 何も しない');
+    calm(); S.heart = S.heartShow = 0; S.fx = S.fx.filter(f => f.k !== 'plusH');
   }
   console.log(`\n${ok} OK / ${ng} NG`); process.exit(ng ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
