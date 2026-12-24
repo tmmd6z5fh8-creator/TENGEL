@@ -190,7 +190,7 @@ try:
           '馬バレ音は 作り直した 6つ（umb1〜6）を 鳴らす・前の 6つ（uma1〜6）は アプリに 入れない（新しい 6つが そろっている ときだけ。元の フォルダには 残す）')
     check("label('ハズレ', cx, cy + 3" in d_ and "'ハズレ'" in bundle and 'rgba(96,112,160,0.17)' in d_, '外れの 白い レンズには とても 薄い 字で「ハズレ」（模様は なし）')
     a = src['tc_app.js']
-    check('const z = draw();' in a[a.index('const DROP = {'):a.index('async function dropOpen')] and 'const z = draw(); if (!z) return null;' in a,
+    check('z = draw();' in a[a.index('function pendDraw()'):a.index('async function dropOpen')] and "const DROP = mkPlay('dp', 'drop')" in a and 'const z = draw(); if (!z) return null;' in a,      # 第4.287版から：次の 1回の くじは pendDraw（予告の もと）が 引く
           '抽選は PUSHと同じ くじ（draw）を 1回 引く（PUSH＝lottery・玉＝DROP.drop：確率は 今の まま）')
     check("TCCare.dropUse(clock())" in a and "ev(t, 'token', { mute: true })" in src['tc_care.js'] and "if (e.k === 'token') { st.cares += 1;" in a,
           '玉 1こ＝お世話トークン 1こ＝お世話 1回（PUSHを1回 押したのと 同じ 数え方：ev token）')
@@ -240,7 +240,7 @@ try:
               f({ k: 'rt', tier: 'maboroshi', vis: 'maboroshi' }), f({ k: 'zn' }), f({ k: 'zn', vis: 'kamisama' }), f({ k: 'rt', tier: 'kamisama', vis: 'kamisama' }), f({ k: 'tk', n: 1 })]; }""")
             check(tone == [0, 1, 1, 2, 3, 4, 5, 5, 5, 6, 6], f'色：10〜300P＝青・ルーレット 1/275＝緑・1/395＝紫・1/549＝赤（第4.236版：分母 ＋50）・幻の馬のルーレット＝金・特化ゾーン＝金・神様馬のルーレット＝虹・チケット＝虹（{tone}）')
             odds = pg.evaluate("() => TCApp._t.PRIZES.filter(q => q[1].k === 'rt').map(q => [Math.round(1 / q[0]), q[1].tier])")
-            check(sorted(odds) == [[375, 'normal'], [495, 'maboroshi'], [649, 'kamisama']], f'その ルーレットの 確率は 今の 表の まま（第4.236版：1/275・1/395・1/549：{odds}）')
+            check(sorted(odds) == [[475, 'normal'], [595, 'maboroshi'], [749, 'kamisama']], f'その ルーレットの 確率は 今の 表の まま（第4.280版：1/475・1/595・1/749：{odds}）')
             check(pg.evaluate("async () => await TCApp.test.drop([1], true)") == 'off' and not pg.evaluate("() => TCDrop.isOpen()"), 'App Store版：テスト版の道具（玉の 結果を決める）は 動かない')
 
             # --- 入口 ---
@@ -476,7 +476,7 @@ try:
             ctx, pg = page(); open_tc(pg, APP)
             gd = pg.evaluate("""() => { TCGuide.open(document.querySelector('#tcOv .tcst'), { anim: false }); const sec = [...document.querySelectorAll('#tcg .sec')].find(e => e.querySelector('h3').textContent.includes('お世話チャレンジ'));
               const r = sec ? { rows: [...sec.querySelectorAll('table[data-tab=tone] tr')].map(tr => [tr.dataset.c, tr.children[1].textContent]), txt: sec.textContent, idx: [...document.querySelectorAll('#tcg .sec h3')].map(e => e.textContent.slice(1)) } : null; TCGuide.close(); return r; }""")
-            want_rows = [['青', '10P〜300P'], ['緑', 'ルーレット（800Pか1600P）'], ['紫', 'ルーレット（1600Pか3200P）'], ['赤', 'ルーレット（3200Pか6400P）'], ['金', '幻の馬のルーレット・ポイント特化ゾーン'], ['虹', '神様馬のルーレット・チケット'], ['激馬熱馬', '激馬熱馬（40,000P）']]      # 第4.175版：＋激馬熱馬
+            want_rows = [['青', '10P〜300P'], ['緑', 'ルーレット（800Pか1600P）'], ['紫', 'ルーレット（1600Pか3200P）'], ['赤', 'ルーレット（3200Pか6400P）'], ['金', '幻の馬のルーレット・ポイント特化ゾーン'], ['虹', '神様馬のルーレット・チケット・コイン増幅チケット'], ['激馬熱馬', '激馬熱馬（40,000P）']]      # 第4.175版：＋激馬熱馬・コイン増幅チケット
             check(gd is not None and gd['rows'] == want_rows, f'説明書「お世話チャレンジ」：馬バレの 色の 表（{gd and gd["rows"]}）')
             check(gd is not None and all(x in gd['txt'] for x in ['玉を落とす台で抽選できるよ', 'トークンを1つ使って', 'マスが5つたまるまで、トークンがあれば続けて落とせるよ', 'PUSHとまったく同じ', '1こ以上残っていれば', '「保留結果を見る」で順に受け取ろう', '「続けてやる」か「終わり」', '玉1こ＝トークン1つ＝お世話1回', 'たまった当たりはなくならないよ', '外れのときは、馬バレが白く光るよ'])
                   and gd['idx'].index('お世話チャレンジ') == gd['idx'].index('お世話の後のPUSH') + 1, '説明書の 文：入口・玉 1こ＝トークン 1つ・保留が5つたまるまで 続けて・確率は PUSHと同じ・保留結果・トークン 1こ 以上で 続けてやる／終わり・途中で 閉じても なくならない（PUSHの 項目の すぐ 下）')
@@ -491,7 +491,7 @@ try:
             ctx, pg = page(); open_tc(pg, TESTB)
             pg.evaluate("() => document.querySelector('#tcOv [data-tc=test]').click()"); pg.wait_for_timeout(500)
             tb = pg.evaluate("() => { const s = document.querySelector('#tct [data-sec=drop]'); return s ? { h: s.querySelector('h3').textContent, btn: [...s.querySelectorAll('.ttb')].map(b => b.textContent) } : null; }")
-            check(tb is not None and tb['h'].startswith('④ お世話チャレンジ') and len(tb['btn']) == 14 and tb['btn'][0] == 'くじどおりで開く' and '青（100P）' in tb['btn'] and '虹（チケット）' in tb['btn'] and '激馬熱馬（40,000P）' in tb['btn']
+            check(tb is not None and tb['h'].startswith('④ お世話チャレンジ') and len(tb['btn']) == 16 and tb['btn'][0] == 'くじどおりで開く' and '青（100P）' in tb['btn'] and '虹（チケット）' in tb['btn'] and '激馬熱馬（40,000P）' in tb['btn']
                   and '青 → 緑 → 紫 → 赤 → 金' in tb['btn'] and any('幻の馬のルーレット' in t for t in tb['btn']) and any('神様馬のルーレット' in t for t in tb['btn']), f'道具箱に ④（ボタン {tb and len(tb["btn"])}個）')
             if SHOT: pg.evaluate("() => document.querySelector('#tct [data-sec=drop]').scrollIntoView()"); pg.wait_for_timeout(300); shot(pg, 'dp_tool')
             pg.evaluate("() => { const b = [...document.querySelectorAll('#tct [data-sec=drop] .ttb')].find(b => b.textContent === '青 → 緑 → 紫 → 赤 → 金'); b.click(); }")

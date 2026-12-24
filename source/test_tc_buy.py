@@ -145,6 +145,7 @@ try:
                   f'絵：まさちゃんの 丸い 絵（tc_icon_buy2.webp を 読んでいる・丸の 中は 色つき {col}/9）・下に 名前「トークン購入」（字の 点 {ink}：となりの「呼ぶ」は {ink2}）・丸の 外は すき通る')
             shot(pg, 'buy_btn')
             # 押す → 購入の 窓。お世話の 途中（ごはんを えらぶ）は 開かない（札）・お世話の あとの PUSH が 出て いる 間は 列ごと かくれる
+            p0 = pg.evaluate(OVPX, [[327, 1432]])      # ごはんの 丸の 上の ほう：いつもは 見える
             stage_click(pg, *BUYXY); pg.wait_for_timeout(450); c0 = pg.evaluate("() => [TCBuy.isOpen(), TCApp._t.buyShow()]"); sheet(pg, False)
             stage_click(pg, 327, 1494); ask_yes(pg); pg.wait_for_function("() => !!TCCare.S.chooser", timeout=20000); pg.wait_for_timeout(500)
             stage_click(pg, *BUYXY); pg.wait_for_timeout(350)
@@ -152,9 +153,9 @@ try:
             pg.evaluate("() => TCApp.test.prize(null)"); stage_click(pg, 270 + 256, 1262)
             pg.wait_for_function("() => !!(TCCare.S.push && TCCare.S.push.hideT == null) && TCCare.S.phase === 'idle'", timeout=120000); pg.wait_for_timeout(700)
             stage_click(pg, 924, 1566); pg.wait_for_timeout(350)
-            c2 = pg.evaluate("() => [TCBuy.isOpen(), TCApp._t.buyShow(), TCCare.S.stock, TCCare.S.bulk]"); pp = pg.evaluate(OVPX, [[924, 1600], [327, 1600]])      # 第4.173版：左下（撫でるの 名前の 所）には お世話チャレンジの 入口が 出る → ごはんの 名前の 所で 見る
+            c2 = pg.evaluate("() => [TCBuy.isOpen(), TCApp._t.buyShow(), TCCare.S.stock, TCCare.S.bulk]"); pp = pg.evaluate(OVPX, [[924, 1600], [327, 1432]])      # 第4.173版：左下（撫でるの 名前の 所）には お世話チャレンジの 入口が 出る・第4.280版：ごはんの 名前の 所には「入れ替え」が 出る → ごはんの 丸の 上の ほうで 見る
             shot(pg, 'buy_push')
-            check(c0 == [True, False] and c1 == [False, False, True, True] and c2[:2] == [False, False] and c2[3] is False and pp[0][3] == 0 and pp[1][3] == 0,
+            check(c0 == [True, False] and c1 == [False, False, True, True] and c2[:2] == [False, False] and c2[3] is False and p0[0][3] >= 200 and pp[0][3] == 0 and pp[1][3] == 0,
                   f'押すと 購入の 窓・お世話の 途中（ご飯を 選ぶ）は 開かない（札「お世話が終わってから買えるよ」）・PUSHが出ている間は 列ごと 隠れて 押せない {c0} {c1} {c2}')
             q = pg.evaluate("() => { const G = TCCare.PUSHG, st = document.querySelector('#tcOv .tcst').getBoundingClientRect(); return [st.left + G.x / 1052 * st.width, st.top + G.y / 1657 * st.height]; }")
             pg.mouse.click(q[0], q[1]); pg.wait_for_timeout(1500)
@@ -176,7 +177,7 @@ try:
                   and rows[5][3] == '25個を超える' and all(r[3] == '買う' for r in rows[:5]) and w0 >= 2500
                   and pg.evaluate("() => JSON.stringify(TengelPoints.TOKEN_PACKS)") == json.dumps(PACKS, separators=(',', ':')),
                   f'組は 6つ（1個 100P・5個 500P・10個 1,000P・15個 1,500P・20個 2,000P・25個 2,500P：points.js の 表と 同じ）・今 5個・{w0:,}P → 20個までは 買える・25個は「25個を超える」で 買えない {rows}')
-            check(now['stock'] == '5 / 25個' and now['pts'] == f'{w0:,}P' and now['msg'] == '' and any('持てるのは25個まで' in t and 'あと20個' in t for t in sh['notes']) and any('8分ごとに 5つ' in t for t in sh['notes']) and not any('5分ごとに' in t for t in sh['notes']) and any('戻せない' in t for t in sh['notes']) and sh['guide'],
+            check(now['stock'] == '5 / 25個' and now['pts'] == f'{w0:,}P' and now['msg'] == '' and any('持てるのは25個まで' in t and 'あと20個' in t for t in sh['notes']) and any('8分ごとに5つ' in t for t in sh['notes']) and not any('5分ごとに' in t for t in sh['notes']) and any('戻せない' in t for t in sh['notes']) and sh['guide'],
                   f'今の トークン（{now["stock"]}）・使えるポイント（{now["pts"]}）・決まりの 説明（25個まで／8分ごとに 5つ〈第4.230版〉／戻せない）・「説明書を見る（当たりの確率）」')
             # 2回 押して 決める
             pg.locator('#tcb [data-b=ask][data-n="5"]').click(); pg.wait_for_timeout(200)

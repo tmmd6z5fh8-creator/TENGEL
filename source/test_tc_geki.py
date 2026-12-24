@@ -200,8 +200,8 @@ try:
     bundle = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read(); bundle_t = open(os.path.join(SRV, 'TEST', 'tc_bundle.js'), encoding='utf8').read()
     web = open(os.path.join(W, 'tengel3.html'), encoding='utf8').read() if os.path.exists(os.path.join(W, 'tengel3.html')) else ''
     a, f, d = src['tc_app.js'], src['tc_fx.js'], src['tc_drop.js']
-    check('const GEKI = { d: 299999, v: 40000 };' in a and a.count("[1 / GEKI.d, { k: 'gk' }]") == 3 and a.index("[1 / GEKI.d, { k: 'gk' }],") < a.index('[1 / ZONE.d,'),
-          '激馬熱馬：確率 1/299999・40,000P。くじの 表（いつもの 馬・幻の馬・神様馬）の はじめの 行に 1つずつ')
+    check('const GEKI = { d: 299999, v: 40000 };' in a and a.count("[1 / GEKI.d, { k: 'gk' }]") == 4 and a.index("[1 / GEKI.d, { k: 'gk' }],") < a.index('[1 / ZONE.d,'),
+          '激馬熱馬：確率 1/299999・40,000P。くじの 表（いつもの 馬・高確ゾーン〈第4.280版〉・幻の馬・神様馬）の はじめの 行に 1つずつ')
     check("if (z.k === 'gk') z.v = GEKI.v;" in a and "else if (z.k === 'gk') { v = GEKI.v; grant(v, 'トレーニングセンターの激馬熱馬', z.id); }" in a,
           'わたす ポイントは いつも 40,000P（保存の 中の 数字を 使わない）・台帳には「トレーニングセンターの激馬熱馬」')
     gk = re.search(r"const GK = \{[^}]*line: ([0-9.]+), dim: ([0-9.]+), dark: ([0-9.]+), darkNo: ([0-9.]+), calm: ([0-9.]+), fade: ([0-9.]+), len: ([0-9.]+), text: (\d+) / (\d+), land: ([0-9.]+)", f)
