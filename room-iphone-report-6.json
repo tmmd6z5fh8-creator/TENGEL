@@ -1,0 +1,42 @@
+{
+ "phase": 6,
+ "device": "iphone",
+ "host": true,
+ "room": "2478",
+ "evs": [
+  "state:connecting",
+  "state:connected",
+  "data×9"
+ ],
+ "api": "object",
+ "toy": [
+  true
+ ],
+ "open": true,
+ "stakeStep": true,
+ "shown": "2478",
+ "connected": true,
+ "screen": "game",
+ "kind": "host",
+ "auto": {
+  "clicks": 11,
+  "kinds": {
+   "set": 5,
+   "eff": 6
+  },
+  "ended": true,
+  "ms": 11714
+ },
+ "res": "lose",
+ "wins": [
+  0,
+  1
+ ],
+ "discard": 10,
+ "early": 0,
+ "gift": "連勝は0に戻ったよ。もう1回やってみよう！",
+ "gone": "",
+ "alive": 12,
+ "errors": [],
+ "at": "2026-12-24T05:13:04.986Z"
+}
