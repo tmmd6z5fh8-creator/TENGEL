@@ -1539,6 +1539,10 @@ function flK(t) {
 
 
 
+
+
+
+
 const TCCare = (() => {
   const TAU = Math.PI * 2, W = 1052, H = 1657;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1549,7 +1553,7 @@ const TCCare = (() => {
   const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      
-  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20 };      
+  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };      
   const HURRY = 2.8, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
   
   
@@ -1841,6 +1845,16 @@ const TCCare = (() => {
   }
   function lotAuto(t) {                  
     S.lotGo = true; fx({ k: 'note', t0: t, txt: '仲良しハートの抽選！', dur: 2.6 }); ev(t, 'ready'); petStart(t);
+  }
+  
+  
+  function heartAuto(t, n) {
+    const i0 = S.heart; n = Math.max(0, Math.min(Math.round(+n || 0), RULE.max - i0)); if (!n) return 0;
+    S.heart = i0 + n;
+    const t1 = S.fx.reduce((m, f) => (f.k === 'fly' ? Math.max(m, f.t0 + f.dur) : m), t) + 0.1;
+    for (let k = 0; k < n; k++) at(t1 + 0.16 * k, tt => { const i = i0 + k; if (S.heart <= i) return; S.heartShow = Math.max(S.heartShow, i + 1); ev(tt, 'slot', { n: i + 1, auto: true, mute: true }); fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
+    fx({ k: 'plusH', t0: t1, txt: '+' + n, dur: 2.0 });
+    return n;
   }
   function haveToken(t, k) {
     if (S.stock < 1) { fx({ k: 'tagUI', t0: t, x: BTN[k][0], y: BTN[k][1] - 150, txt: 'お世話トークンがたまるまで待ってね', size: 30, dur: 1.8 }); ev(t, 'wait'); return false; }
@@ -2389,7 +2403,7 @@ const TCCare = (() => {
         if (stackOn()) {   
           const sq = t - (S.press.sw == null ? -9 : S.press.sw), ss = pop * (sq >= 0 && sq < 0.22 ? 0.88 : 1), r = G.dpqr, c = SWAP.sw;
           const lk = shootLk(), hint = lk ? lockHint : pickHint;      
-          if (hint && !swapA) { g.save(); g.translate(c[0], c[1]); g.strokeStyle = `rgba(255,215,106,${0.55 + 0.45 * Math.sin(t * 5)})`; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r + 9 + 3 * Math.sin(t * 5), 0, TAU); g.stroke(); g.restore(); }
+          if (hint && !swapA) { const hs = Math.sin(tq(t, 30) * 5); g.save(); g.translate(c[0], c[1]); g.strokeStyle = `rgba(255,215,106,${0.55 + 0.45 * hs})`; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r + 9 + 3 * hs, 0, TAU); g.stroke(); g.restore(); }      
           g.save(); g.translate(c[0], c[1]); g.scale(ss, ss);
           g.fillStyle = 'rgba(40,20,5,0.3)'; g.beginPath(); g.arc(3, 5, r + 3, 0, TAU); g.fill();
           g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 3, 0, TAU); g.fill();
@@ -2405,7 +2419,7 @@ const TCCare = (() => {
           label(lk ? '射的抽選' : '入れ替え', c[0], c[1] + 44, 19, '#7a4520', '#fff8ec', 6);
           if (hint && !swapA && pop > 0.99) {
             const nm = F === 'drop' ? '射的抽選' : 'お世話チャレンジ', txt = lk ? 'タップでウルトラパックの案内' : `タップで${nm}と入れ替え`;      
-            g.save(); g.font = `700 24px ${FONT}`; const tw = g.measureText(txt).width, w = tw + 32, h = 48, x = c[0] + 40, y = c[1], bob = Math.sin(t * 4) * 3;
+            g.save(); g.font = `700 24px ${FONT}`; const tw = g.measureText(txt).width, w = tw + 32, h = 48, x = c[0] + 40, y = c[1], bob = Math.sin(tq(t, 30) * 4) * 3;
             g.translate(bob, 0);
             pf([[x + 8, y - h / 2], [x + 8 + w, y - h / 2], [x + 8 + w, y + h / 2], [x + 8, y + h / 2], [x + 8, y + 8], [x - 4, y], [x + 8, y - 8]], 'rgba(60,30,8,.92)');
             g.strokeStyle = '#ffd76a'; g.lineWidth = 2.5; g.stroke(); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#ffe9a8'; g.fillText(txt, x + 24, y + 1); g.restore();
@@ -2562,7 +2576,7 @@ const TCCare = (() => {
     
     if (full) {                          
       if (willLot) { S.busy = true; at(Math.max(t + 1.45, end - 0.15), lottery); } else at(t + 0.5, lotNote);
-    } else if (!getHeart) { at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt: `ハートは3分に3個まで（あと${waitTxt(wait)}）`, dur: 2.6 }); ev(tt, 'nope'); }); }
+    } else if (!getHeart) { at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt: `撫でるハートは3分に1回（あと${waitTxt(wait)}）`, dur: 2.6 }); ev(tt, 'nope'); }); }
     else {
       S.heartAt = now; const q = toS([x, y - 24]), gap = 0.22;
       for (let k = 0; k < give; k++) {   
@@ -2677,7 +2691,7 @@ const TCCare = (() => {
     pet_d: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+8.0', '背中を撫でると → ぐーっと伸び']], path: PET3('backA', 'backB', 0.6, 0.34), end: 'R+8.2' },
     pet_e: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+5.0', '鼻を撫でると → ぷしゅっ']], path: PET3('noseA', 'noseB', 0.5, 0.3), end: 'R+5.2' },
     
-    pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', 'ハートは3分に3個まで']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
+    pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', '撫でるハートは3分に1回']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
     
     pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/4）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
     pet_h: { front: 1, heart: 9, ago: 999, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！お世話 5回解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
@@ -3616,6 +3630,9 @@ const TCCare = (() => {
       } else if (f.k === 'plus') {
         const d = 1.6; if (u > d) continue;
         label(f.txt, W - 26 - 296 + 150, 44 + 140 + 30 - 40 * easeOut(u / d), 44, '#3f7f3a', '#fff8ec', 7);
+      } else if (f.k === 'plusH') {    
+        const d = f.dur; if (u > d) continue; const s = backOut(u / 0.3);
+        g.save(); g.globalAlpha *= 1 - sm((u - d + 0.4) / 0.4); g.translate(26 + 430, 34 + 36 - 4 * easeOut(u / d)); g.scale(s, s); label(f.txt, 0, 0, 38, '#c2456f', '#fff8ec', 6); g.restore();
       }
     }
   }
@@ -3681,6 +3698,7 @@ const TCCare = (() => {
     window.__careDone = () => !!S.demoDone;
   }
   return { init, pre: (t, dt) => { if (S.lastT != null && t - S.lastT > 3) S.wakeT = t; S.lastT = t; pre(t, dt); }, post, input, pointer, press, pressPet, pressCall, get _hb() { return [HO, BR]; }, special, roulette, setHorse,
+    heartAuto: (n, t) => heartAuto(t == null ? S.lastT || 0 : t, n),      
     dropUse, pushDone, BTN, BTN_R, BUYG, PTG, CHBACK, ASKG, CLEAN, GRAB, grabAt: (x, y) => (S.clean && S.clean.pan ? grabAt(S.lastT || 0, x, y) : null), PUSHG, pushPress, pushShow: t => { if (!pushLive() && S.stock >= 1) { S.push = { t0: t, n: 0, hitT: -9, hideT: null, lock: t + 0.1, res: null, modeT: -9, waitT: -9 }; ev(t, 'pushin'); } },      
     
     
@@ -3827,7 +3845,8 @@ const TCGuide = (() => {
       <p class="note">途中でアプリを閉じても、次に開いたときに受け取れるよ</p>`],
     
     
-    ['撫', '#e86a92', '撫でる → 仲良しハート', `<p>・3回なでると<b>ハートが出る</b>（1回で<b>ハート＋3</b>）</p><p>・ハートが出るのは<b>3分に1回</b>（3分に<b>3個</b>まで）</p><p>・続けて<b>5回</b>まで → 5回なでたら<b>7秒</b>お休み</p>
+    
+    ['撫', '#e86a92', '撫でる → 仲良しハート', `<p>・3回なでると<b>ハートが出る</b>（1回で<b>ハート＋3</b>・<b>3分に1回</b>）</p><p>・何もしなくても、<b>3分ごとに3個</b>ずつ<b>自動でたまる</b>（自動は<b>7個</b>まで・アプリを閉じている間もたまるよ）</p><p>・続けて<b>5回</b>まで → 5回なでたら<b>7秒</b>お休み</p>
       <p>・ハート<b>10個</b>で抽選（<b>${pc(4)}</b>・1/4）</p><p>　当たり → <b>ぴょん！</b>お世話トークン<b>×5</b></p><p>　ハズレ → ふぅ〜</p>
       <p>・抽選は<b>お世話トークンが20こ未満</b>のときだけ。<b>20こ以上</b>（最大の25個も）のときは、ハートが10個たまっても<b>抽選まち</b> → PUSHを押してトークンが<b>20個を切ったら</b>抽選がはじまるよ</p>
       <p class="note">トークンは最大25個まで。25個のときに撫でると「お世話トークンが最大だよ！」と出るよ</p>`],
@@ -7584,7 +7603,7 @@ const TCApp = (() => {
   
   
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) {   } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, heartAt: 0, high: 0, tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, heartAt: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -7594,6 +7613,7 @@ const TCApp = (() => {
     st.trash = (Array.isArray(st.trash) ? st.trash : []).filter(q => q && isFinite(q.x) && isFinite(q.y)).slice(0, 8).map(q => ({ x: Math.round(q.x), y: Math.round(q.y), sd: (+q.sd || 0) >>> 0 }));
     st.trashAt = Math.max(0, +st.trashAt || 0);
     st.heartAt = Math.max(0, +st.heartAt || 0);      
+    if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      
     st.farm = farmClean(st.farm);
     
     if (!('lv' in (raw || {}))) { st.cares = Math.min(SWITCH_AT - 1, Math.round(Math.max(0, +st.cares || 0) * 1.5)); st.lv = lvOf(st.cares); dirty = true; }
@@ -7663,6 +7683,16 @@ const TCApp = (() => {
     if (st.stock >= TOKEN_MAX) { st.stockAt = now; return 0; }
     const n = Math.floor((now - st.stockAt) / (TOKEN_MIN * 60000)); if (n <= 0) return 0;
     const add = Math.min(n * TOKEN_STEP, TOKEN_MAX - st.stock); st.stock += add; st.stockAt = st.stock >= TOKEN_MAX ? now : st.stockAt + n * TOKEN_MIN * 60000; touch(); return add;      
+  }
+
+  
+  
+  
+  function heartAccrue(now) {
+    const R = TCCare.RULE, ms = R.autoEvery * 1000, h = Math.max(0, +st.heart || 0);
+    if (h >= R.autoMax) { st.hauto = now; return 0; }
+    const n = Math.floor((now - st.hauto) / ms); if (n <= 0) return 0;
+    const add = Math.min(n * R.autoGive, R.autoMax - h); st.heart = h + add; st.hauto = st.heart >= R.autoMax ? now : st.hauto + n * ms; touch(); return add;      
   }
 
   
@@ -8722,6 +8752,13 @@ const TCApp = (() => {
       S.test = Object.assign(S.test || {}, { win: !!win }); touch(); return 'ok';
     },
     
+    heartAhead(min) {
+      if (!testOn()) return 'off';
+      const R = TCCare.RULE; if (TCCare.on && TCCare.S.heart !== st.heart) { st.heart = TCCare.S.heart; touch(); }
+      if ((+st.heart || 0) >= R.autoMax) return 'max';
+      st.hauto = Math.min(st.hauto, tnow()) - Math.max(1, Math.round(+min || R.autoEvery / 60)) * 60000; touch(); return 'ok';      
+    },
+    
     flag(k, v) {
       if (!testOn() || ['gold', 'beg', 'rare', 'nibble', 'call'].indexOf(k) < 0) return 'off';
       const S = TCCare.S; S.test = Object.assign(S.test || {}, { [k]: v }); return 'ok';
@@ -8785,6 +8822,10 @@ const TCApp = (() => {
     if (TCCare.on && TCCare.S.stock !== st.stock) { st.stock = TCCare.S.stock; touch(); }
     const got = buying ? 0 : accrue(gms);              
     if (got > 0 && TCCare.on) { const S = TCCare.S; S.stock = st.stock; S.stockShow = st.stock; S.stockBump = t; S.fx.push({ k: 'plus', t0: t, txt: '+' + got }); }      
+    if (TCCare.on) {      
+      if (TCCare.S.heart !== st.heart) { st.heart = TCCare.S.heart; touch(); }
+      const hg = heartAccrue(gms); if (hg > 0) TCCare.heartAuto(hg, t);
+    }
     if (t >= nextTick) { nextTick = t + TICK; if (t > 3) chance(t); }
     if (!resetting) trashStep(gms, t);
     if (BR && !st.visit) BR.tod = tod();
@@ -8839,7 +8880,7 @@ const TCApp = (() => {
       const z = st.pend, v = give(z);
       later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : z.k === 'ct' ? `🎫 前の当たり（バトルコイン増幅チケット ×${+z.x === 5 ? 5 : 2}）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
     }
-    accrue(tnow());
+    accrue(tnow()); heartAccrue(tnow());      
     if (window.TCDrop) TCDrop.load().catch(() => { });      
     if (window.TCShoot && ultraOwned()) TCShoot.load().catch(() => { });      
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
@@ -8865,8 +8906,8 @@ const TCApp = (() => {
       await ready;
     } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを開けなかったよ（' + (e && e.message || e) + '）'); return; }      
     const ld = ov.querySelector('.tcld'); if (ld) ld.remove();
-    paintHead(); paintName(); layout(); accrue(tnow()); ptSync();      
-    if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.ptShow = null; }
+    paintHead(); paintName(); layout(); accrue(tnow()); heartAccrue(tnow()); ptSync();      
+    if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.heart = S.heartShow = st.heart || 0; S.ptShow = null; }
     resume();
     if (dropHolds().length && !dropping) later.push(() => { dropResume().catch(() => { }); });      
     else if (shootHolds().length && !shooting) later.push(() => { shootResume().catch(() => { }); });      
