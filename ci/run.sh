@@ -324,6 +324,18 @@ ok = o.get("btn") is True and o.get("txt") == "シェア" and o.get("vis") == "v
      and a.get("busy") is False and a.get("shot") is False and a.get("vis") == "visible" and o.get("missKind") == "miss" and o.get("missBtn") is False and v.get("scene") is True and v.get("dry") is True
 print("btn %s gap %s row %s in %s / shot %sx%s (board %sx%s) lum %s thumb %s text %s / after %s / miss %s %s / review %s -> %s" % (o.get("btn"), o.get("gap"), o.get("sameRow"), o.get("inside"), s.get("w"), s.get("h"), s.get("shotW"), s.get("shotH"), s.get("lum"), len(s.get("thumb") or ""), (s.get("text") or "")[:24], a, o.get("missKind"), o.get("missBtn"), v, "OK" if ok else "CHECK " + json.dumps({k: x for k, x in o.items() if k != "shot"}, ensure_ascii=False)[:400] + " shot " + json.dumps({k: x for k, x in s.items() if k != "thumb"}, ensure_ascii=False)[:300]))
 '
+# 第4.320版：予約できた 窓（開く・OK が 押せる・閉じると「結果待ち」が 光る・「予約済み」の しるし）・アプリの 中の お知らせ（画面の 上・押すと 進む）・トレーニングセンターの お知らせ（25個・金のうんち）を iPhone に 入れる
+#   写真は shots/<端末>-1-rsv-ok.jpg・<端末>-1-app-note.jpg
+ROKPY='
+import json, sys
+r = json.load(open(sys.argv[1])); o, g, n, m = r.get("rsvOk") or {}, r.get("rsvOkGo") or {}, r.get("appNote") or {}, r.get("appNoteGo") or {}
+t = o.get("text") or ""; sy = m.get("sync") or {}
+ok1 = o.get("open") is True and o.get("ng") is False and "予約できたよ！" in t and "予約済み" in t and o.get("inView") is True and o.get("tap") is True \
+      and g.get("hit") is True and g.get("closed") is True and g.get("left") == 0 and g.get("zone") == "予約済み" and "予約済み（結果待ち）" in (g.get("band") or "")
+ok2 = n.get("open") is True and "お馬さんがお腹が減ってるよ！" in (n.get("text") or "") and n.get("inView") is True and m.get("go") == 1 and m.get("closed") is True
+ok3 = "tc-full" in (m.get("items") or []) and sy.get("ok") is True
+print("popup %s hit %s zone %s / note %s box %s sat %s auth %s go %s / tc %s in %s min sync %s -> %s" % (o.get("open"), g.get("hit"), g.get("zone"), n.get("open"), n.get("box"), n.get("sat"), n.get("auth"), m.get("go"), m.get("items"), m.get("min"), {k: sy.get(k) for k in ("ok", "scheduled", "auth")}, "OK" if ok1 and ok2 and ok3 else "CHECK " + json.dumps({"rsvOk": o, "go": g, "note": n, "noteGo": m}, ensure_ascii=False)[:900]))
+'
 # 第4.254版：単勝5連勝の「レースを入れる」→ 単勝5連勝の ページの 上に 入力の 欄（判定画面は 出ない）→「入力を終える」で 判定画面へ もどる。写真は shots/<端末>-1-w5-edit.jpg
 W5EPY='
 import json, sys
@@ -504,7 +516,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -674,6 +686,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio tap: $(python3 -c "$TAPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 notify time: $(python3 -c "$NTFPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   reserve popup and in-app note: $(python3 -c "$ROKPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 edit in page: $(python3 -c "$W5EPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab hide: $(python3 -c "$FABPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   pt note: $(python3 -c "$PTNPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -752,6 +765,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio tap (ipad): $(python3 -c "$TAPPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 notify time (ipad): $(python3 -c "$NTFPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   reserve popup and in-app note (ipad): $(python3 -c "$ROKPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 edit in page (ipad): $(python3 -c "$W5EPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab hide (ipad): $(python3 -c "$FABPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   pt note (ipad): $(python3 -c "$PTNPY" "$OUT/ipad-report-1.json" 2>&1)"
