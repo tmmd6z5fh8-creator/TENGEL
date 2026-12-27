@@ -19171,7 +19171,7 @@ window.__BCP={"items":{"toast":{"k":"hit","st":[[1,"toast1"],[2,"toast2"],[3,"to
   function late(x) { return isFinite(x.sysAt) && x.sysAt > Date.now(); }                       
   function one(x) { return { kind: x.kind, keys: [x.key], late: late(x), title: x.title, body: x.body, img: x.img, svg: x.svg, go: x.go }; }
   
-  var HOLD = '#lgOv,#firstOv,#fxOv,#rsvOk,#toyOv,#fxVh';
+  var HOLD = '#lgOv,#firstOv,#fxOv,#rsvOk,#toyOv';      
   function held(kind) {
     if (document.hidden || document.documentElement.classList.contains('gateon')) return true;
     var hs = document.querySelectorAll(HOLD); for (var i = 0; i < hs.length; i++) if (hs[i].getClientRects().length && !hs[i].classList.contains('bye')) return true;
