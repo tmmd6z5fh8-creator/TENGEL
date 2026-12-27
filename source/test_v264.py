@@ -42,20 +42,19 @@ check('TengelLogin.receive()' in tl and 'pending' in tl, 'test_login.py：受け
 mc = open('manual/content_app.html', encoding='utf8').read()
 check('出てきた窓の<span class="ui">受け取る</span>をタップすると入るよ' in mc or '<!--@points-->' not in mc, '説明書：ログインボーナスは 窓の「受け取る」をタップすると 入る')  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
 tc = open('tc/tc_care.js', encoding='utf8').read()
-check('heartEvery: 180, heartGive: 3, max: 10, win: 1 / 4,' in tc and 'perMin' not in tc.split('const RULE = ')[1].split(';')[0],
-      'tc_care.js：抽選 1/4（第4.292版：前は 1/6・その前 1/22）・ハートは3分に 1回・1回で ＋3（前は 撫でる ごとに ＋1・1分に 5こ）')
-check("const now = wallMs(), wait = Math.max(0, (+S.heartAt || 0) + RULE.heartEvery * 1000 - now);" in tc
-      and '撫でるハートは3分に1回（あと${waitTxt(wait)}）' in tc and 'for (let k = 0; k < give; k++) {' in tc,
-      'tc_care.js：本当の 時刻で 3分（さいごに 出た 時刻 S.heartAt）・待ちの お知らせ・ハートが 1こずつ とぶ')
-check("S.heartAt = D.ago != null ? wallMs() - D.ago * 1000 : 0; S.greeted = !!D.greeted; S.stock = S.stockShow = D.stock != null ? D.stock : 3;" in tc,
-      'tc_care.js：見本（デモ）の よみこみ：ハートの 時刻と トークン（S.stock が コメントに 入っていない）')
+# 第4.320版（まさちゃん 2026/12/27 11:01「ハートを貰える時間に制限を無くして！…撫でるを開いて閉じるまでで1回計算 1/2でハート1個 1/5でハート2個 1/8でハート3個」）：3分に 1回・＋3 は なくなった
+check('petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4,' in tc and 'heartEvery' not in tc.split('const RULE = ')[1].split(';')[0],
+      'tc_care.js：抽選 1/4（第4.292版：前は 1/6・その前 1/22）・ハートは 開いて 閉じるまでに 1回 くじ（第4.320版：前は 3分に 1回 ＋3）')
+check("got = first ? (S.demo ?" in tc and 'if (first) S.petDraw = true;' in tc and 'for (let k = 0; k < give; k++) {' in tc,
+      'tc_care.js：1回の 中では はじめの 1回だけ・ハートが 1こずつ とぶ')
+check("S.heart = S.heartShow = D.heart || 0; S.greeted = !!D.greeted; S.stock = S.stockShow = D.stock != null ? D.stock : 3;" in tc,
+      'tc_care.js：見本（デモ）の よみこみ：ハートと トークン（S.stock が コメントに 入っていない）')
 ta = open('tc/tc_app.js', encoding='utf8').read()
-check('heart: 0, heartAt: 0,' in ta and 'st.heartAt = Math.max(0, +st.heartAt || 0);' in ta and 'drawLeft, now: tnow });' in ta
-      and "if ((+S.heartAt || 0) !== (+st.heartAt || 0)) { st.heartAt = +S.heartAt || 0; touch(); }" in ta,
-      'tc_app.js：さいごに ハートが 出た 時刻を 保存（とじて 開き直しても 3分を 数える）・もどらない 時計（tnow）を わたす')
+check('delete st.heartAt;' in ta and 'S.heartAt' not in ta and 'heart: 0, high: 0,' in ta,
+      'tc_app.js：前の 版の「さいごに ハートが 出た 時刻」は もう 使わない（第4.320版）')
 tg = open('tc/tc_guide.js', encoding='utf8').read()
-check('（1回で<b>ハート＋3</b>・<b>3分に1回</b>）' in tg and '${pc(4)}</b>・1/4）' in tg and '1分に5個' not in tg,
-      'tc_guide.js（トレーニングセンターの 説明）：1回で ＋3・3分に 1回・抽選 1/4（第4.292版）')
+check('（撫でるを開いて閉じるまでで<b>1回</b>）' in tg and '${pc(4)}</b>・1/4）' in tg and '1分に5個' not in tg and '3分に1回</b>）' not in tg,
+      'tc_guide.js（トレーニングセンターの 説明）：開いて閉じるまでで 1回・抽選 1/4（第4.292版）')
 fp = open('kisekae/fig/fig_paint.py', encoding='utf8').read(); f3 = open('kisekae/fig/fig3_fix.py', encoding='utf8').read(); f1 = open('kisekae/fig/fig1_fix.py', encoding='utf8').read()
 check('def texmaps(D, S):' in fp and 'def nearest(src_pts, want, k=1):' in fp and 'def marble(base):' in f3 and 'def snap(base):' in f3 and 'def albedo(base):' in f3
       and "if __name__ == '__main__':" in f3 and 'def tail_fix(k):' in f1 and 'def redraw(k, t=0.55, sigf=1.6, SUB=4):' in f1 and 'def body_white():' in f1 and 'def vn_fix(mask2048, wface):' in f1,

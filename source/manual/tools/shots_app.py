@@ -235,7 +235,7 @@ try:
         for tt in ['馬単'] * nz + (['3連単'] * nz if t3 else []):
             pg.locator(f'#recCard [data-k=radd] button[data-v="{tt}"]').click(); pg.wait_for_timeout(150)
         pg.evaluate(FIN_ALL); pg.wait_for_timeout(200)      # 第4.272版：行ごとに「編集を完了」してから 予約
-        pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1200)
+        pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1200); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         bid = pg.evaluate("[...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved').id")
         tab(pg, 'rec')
         pg.locator(f'#recList .lrow[data-id="{bid}"] .lmain').click(); pg.wait_for_timeout(500)
@@ -298,7 +298,7 @@ try:
             pg.evaluate(setd, d1); pg.wait_for_timeout(400)
             shot(pg, 'w5_rsv', '#w5ResCard', ['.w5ntf', '[data-w5act=reserve]'])
             pg.evaluate(setd, '2026-11-15'); pg.wait_for_timeout(400)
-            pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1500)
+            pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
             w5r = pg.evaluate("() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind === 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? { id: b.id, picks: b.races.map(r => r.picks) } : null; }")
             pg.locator(f'#w5ListCard .w5rec[data-id="{w5r["id"]}"] [data-w5act=res]').click(); pg.wait_for_timeout(600)
             for i, pk in enumerate(w5r['picks']): pg.locator(f'#w5ListCard .w5f [data-w5w="{i}"]').fill(str(pk[0])); pg.wait_for_timeout(100)

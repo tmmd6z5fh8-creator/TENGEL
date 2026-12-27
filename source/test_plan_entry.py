@@ -385,7 +385,7 @@ try:
         pg.locator('#tcPlan [data-p=add]').click(); pg.wait_for_timeout(300)
         pg.fill('#tcPlan [data-f=name]', 'はなまる特別'); pg.fill('#tcPlan [data-f=time]', '15:40'); pg.fill('#tcPlan [data-f=date]', later.strftime('%Y-%m-%d'))
         pg.fill('#tcPlan [data-f=n]', '14'); pg.fill('#tcPlan [data-f=dist]', '1600'); pg.fill('#tcPlan [data-f=memo]', '本命は 5番')
-        pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500)
+        pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         P = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.plan'))")
         check(len(P['races']) == 1 and P['races'][0]['name'] == 'はなまる特別' and P['races'][0]['n'] == 14 and P['races'][0]['dist'] == 1600 and P['races'][0]['memo'] == '本命は 5番', f'レースを予約（メモも）{P["races"]}')
         pg.locator('#tcPlan [data-p=nt][data-m="20"]').click(); pg.wait_for_timeout(200)

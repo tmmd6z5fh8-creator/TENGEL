@@ -146,7 +146,7 @@ try:
             if dn.count(): dn.click(); pg.wait_for_timeout(500)
             b = pg.locator('[data-rsv=reserve]').first; b.scroll_into_view_if_needed(); pg.wait_for_timeout(300)
             shot(pg, 'rsv_btn', ['[data-rsv=reserve]'])
-            b.click(); pg.wait_for_timeout(1500)
+            b.click(); pg.wait_for_timeout(1500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
             st = pg.locator('#recCard .rsvst, #recCard .stc').first
             ss = mark(pg, st, 'rst') if st.count() else '#none'
             st.scroll_into_view_if_needed() if st.count() else None; pg.wait_for_timeout(300)

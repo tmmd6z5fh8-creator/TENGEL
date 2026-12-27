@@ -34,6 +34,9 @@ final class Notify: NSObject, UNUserNotificationCenterDelegate {
     /// 押されたお知らせを Webの画面へ
     var onOpen: (([String: Any]) -> Void)?
     private var pendingOpen: [String: Any]?
+    /// 第4.320版：Webの画面が押されたお知らせを聞けるか（opened を聞きに来たら true・ページを読み始めたら false）。
+    /// 前は、アプリを閉じていたときに押されたお知らせを、まだ読みこみの途中の画面に渡してしまうことがあった（画面はまだ聞けない＝開いてもその画面へ進まない）
+    private var webReady = false
 
     /// アプリが起動したらすぐ呼ぶ（起動のときに押されたお知らせを受けとるため）
     func install() {
@@ -60,6 +63,8 @@ final class Notify: NSObject, UNUserNotificationCenterDelegate {
                 return SyncItem(id: id, at: at, title: (it["title"] as? String) ?? "結果を確認しよう！", body: (it["body"] as? String) ?? "", race: it["race"] as? String)
             }
             let n = await Self.sync(items)
+            // 第4.320版：トレーニングセンターを開いた → もう届いた「お腹が減ってるよ」「うんが良さそうだ」を通知センターから消す（clear＝消すお知らせの頭の字）
+            if let c = p["clear"] as? String, !c.isEmpty { await Self.clearDelivered(c) }
             return ["ok": true, "scheduled": n, "auth": await Self.authName()]
         case "pending":
             let list: [[String: Any]] = await Self.pendingItems().map { x in
@@ -72,6 +77,7 @@ final class Notify: NSObject, UNUserNotificationCenterDelegate {
         case "opened":
             let o = pendingOpen
             pendingOpen = nil
+            webReady = true
             return ["ok": true, "opened": (o as Any?) ?? NSNull()]
         default:
             return ["ok": false, "error": "unknown op"]
@@ -81,8 +87,11 @@ final class Notify: NSObject, UNUserNotificationCenterDelegate {
     /// 押されたお知らせを Webの画面へ（まだ開いていなければ取っておく）
     func opened(_ race: String, id: String) {
         let p: [String: Any] = ["race": race, "id": id]
-        if let f = onOpen { f(p) } else { pendingOpen = p }
+        if webReady, let f = onOpen { f(p) } else { pendingOpen = p }
     }
+
+    /// ページを読み始めた（開き直し・説明書への行き来）：次に opened を聞きに来るまで、押されたお知らせは取っておく
+    func pageLoading() { webReady = false }
 
     // MARK: UNUserNotificationCenter（nonisolated：返事を文字列・数にしてから返す）
 
@@ -111,6 +120,13 @@ final class Notify: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// もう届いたお知らせ（通知センターに残っているもの）のうち、頭の字が合うものを消す
+    private nonisolated static func clearDelivered(_ head: String) async {
+        let center = UNUserNotificationCenter.current()
+        let ids = await center.deliveredNotifications().map { $0.request.identifier }.filter { $0.hasPrefix(notifyPrefix + head) }
+        if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+    }
+
     /// 待たせるお知らせをまとめて入れ直す：テンゲルのものを全部消して、これからの分を近い順に64件まで入れる
     private nonisolated static func sync(_ items: [SyncItem]) async -> Int {
         let center = UNUserNotificationCenter.current()
@@ -136,7 +152,8 @@ final class Notify: NSObject, UNUserNotificationCenterDelegate {
     // MARK: UNUserNotificationCenterDelegate（アプリを開いているときも出す・押されたら知らせる）
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .list, .sound])
+        // 第4.320版：トレーニングセンターのお知らせ（tc-）は、アプリを開いている間は iPhoneのお知らせを出さない（アプリの中のお知らせ：app_note.js が画面の上に出す）
+        completionHandler(notification.request.identifier.hasPrefix(notifyPrefix + "tc-") ? [] : [.banner, .list, .sound])
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {

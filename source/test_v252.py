@@ -125,13 +125,13 @@ try:
 
         print('■ ② 予約 → 記録・お知らせ')
         calm(); pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1300)
-        tt = TOAST()
+        tt = pg.evaluate("() => { const o = document.querySelector('#rsvOk'), t = o ? o.innerText.replace(/\\s+/g, ' ') : ''; if (window.TengelRsv) TengelRsv.drop(); return t; }")      # 第4.320版：下の 知らせ → 予約できた 窓
         recs = pg.evaluate("[...TengelLocal.mem.bets.values()].filter(b => b.kind === 'win5')")
         r0 = recs[0] if len(recs) == 1 else {}; rid = r0.get('id', '')
         check(len(recs) == 1 and r0['rsv'] == {**r0['rsv'], 'state': 'reserved', 'start': '15:40', 'ntf': {'m': 30}}, f'「買い目を予約」→ 記録の rsv.ntf＝30分後（{r0.get("rsv")}）')
         it = ITEMS(rid)
         check(len(it) == 1 and it[0]['at'] == ms(D1, '16:10') and it[0]['body'].startswith('単勝5連勝（'), f'お知らせは 16:10（日本時間：{it}）')
-        check('🔔 16:10にお知らせするよ' in tt, f'知らせ「🔔 16:10にお知らせするよ」（{tt!r}）')
+        check('予約できたよ！' in tt and '🔔 16:10に「結果を確認しよう！」とお知らせするよ' in tt, f'予約できた 窓「🔔 16:10に…お知らせするよ」（{tt!r}）')
 
         print('■ ③ 予約した 後も 変えられる（第4.254版：予約すると 予約の 欄は 新しく なる → 下の「WIN5の記録」の「結果を入れる」の欄で）')
         # 第4.254版（まさちゃん 2026/11/30 13:40「一度単勝5連勝の買い目を予約したら単勝5連勝は、新しくなるようにして！」）：ページの 予約の 欄は 新しい 単勝5連勝（選び方 30分後は 引きつぐ）
@@ -200,7 +200,7 @@ try:
               '時刻を 選ぶ まで「お知らせの時刻を選んでね」（覚えている 選び方は そのまま）')
         settime('18:30', 500)
         check(LS().get('ntf') == {'t': '18:30'} and (T('#w5NtfNote') or '').startswith('18:30にお知らせするよ'), f'18:30 → 覚える（{T("#w5NtfNote")!r}）')
-        calm(); pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1300)
+        calm(); pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1300); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         r2 = [x for x in pg.evaluate("[...TengelLocal.mem.bets.values()].filter(b => b.kind === 'win5' && b.rsv && b.rsv.state === 'reserved')") if x['rsv'].get('ntf') == {'t': '18:30'}]
         rid2 = r2[0]['id'] if len(r2) == 1 else ''
         check(len(r2) == 1 and r2[0]['rsv']['start'] == '' and ITEMS(rid2) and ITEMS(rid2)[0]['at'] == ms(D1, '18:30'),
@@ -307,7 +307,7 @@ try:
               f'作戦会議の 中の 推し馬の 欄も 鍵（登録は 出ない・行き先の 札 {pl["pj"]}）')
         q.locator('#tcPlan [data-p=add]').click(); q.wait_for_timeout(400)
         q.locator('#tcPlan [data-f=name]').fill('テンゲル特別'); q.locator('#tcPlan [data-f=time]').fill('20:15')
-        q.locator('#tcPlan [data-p=save]').click(); q.wait_for_timeout(800)
+        q.locator('#tcPlan [data-p=save]').click(); q.wait_for_timeout(800); q.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         pl2 = q.evaluate("(() => { const r = document.querySelector('#tcPlan'); return { ob: (r.querySelector('.oboard') || {}).innerText || '', lk: !!r.querySelector('.oboard.olk'), add: !!r.querySelector('.oboard [data-p=oadd]'), pj: [...r.querySelectorAll('.pj button')].map(b => b.innerText) }; })()")
         check(not pl2['lk'] and pl2['add'] and '🔓 推し馬が解放されたよ！' in pl2['ob'] and any('🐴 推し馬 0/25' in x for x in pl2['pj']) and bool(FST()) and bool(FST().get('oshi')),
               f'やりたいレースを予約 → その 場で 推し馬が解放（「🔓 解放されたよ」・しるし {FST()}）')

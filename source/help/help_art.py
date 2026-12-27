@@ -224,7 +224,7 @@ try:
             pg.locator('#recCard .rline.open [data-k=rldone]').click(); pg.wait_for_timeout(250)
         pg.evaluate('scrollTo(0, 0)'); pg.wait_for_timeout(200)
         shot(pg, 'hp_buy', '#recCard')
-        pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1400)
+        pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1400); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         if pg.locator('#fxOv').count(): pg.evaluate("TengelFx.close()"); pg.wait_for_timeout(400)
         bid = pg.evaluate("[...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved').id")
         tab(pg, 'rec')
@@ -270,7 +270,7 @@ try:
         pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(200)
         shot_range(pg, 'hp_w5edit', '#w5Edit', '.w5banner', '#ocrRow', pad=6)      # 上の 帯〜オッズ画像の 読み込みの ボタン まで
         pg.locator('#w5Edit [data-w5back]').first.click(); pg.wait_for_timeout(900)
-        pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1400)      # ③ 予約 → ④ 結果の 欄（買い目は 非表示から）
+        pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1400); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")      # ③ 予約 → ④ 結果の 欄（買い目は 非表示から）
         wb = pg.evaluate("() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind === 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? { id: b.id, picks: b.races.map(r => r.picks) } : null; }")
         assert wb and all(wb['picks']), wb
         pg.locator(f'#w5ListCard .w5rec[data-id="{wb["id"]}"] [data-w5act=res]').click(); pg.wait_for_timeout(500)

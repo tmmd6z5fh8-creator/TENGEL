@@ -104,7 +104,7 @@ const TCApp = (() => {
   // 第4.211版（抜け穴を ふさぐ）：時間で たまる もの（お世話トークン・ゴミ・馬の リセットの タイマー・幻の馬／神様馬の タイムリミット）の 時刻は、時計の 番人（clock_guard.js の TengelClock.now：
   //   iPhone の 日付と 時刻を 設定で かえても かわらない 本当の 時刻）で 見る。番人が いない とき（テストの にせもの・前の 版の アプリ）は iPhone の 時計の まま
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) { /* なし */ } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, heartAt: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -113,7 +113,7 @@ const TCApp = (() => {
     const r = st.rs; st.rs = r && typeof r === 'object' ? { n: Math.max(0, Math.round(+r.n || 0)), at: Math.max(0, +r.at || 0), el: Math.max(0, +r.el || 0) } : { n: 0, at: 0, el: 0 };
     st.trash = (Array.isArray(st.trash) ? st.trash : []).filter(q => q && isFinite(q.x) && isFinite(q.y)).slice(0, 8).map(q => ({ x: Math.round(q.x), y: Math.round(q.y), sd: (+q.sd || 0) >>> 0 }));
     st.trashAt = Math.max(0, +st.trashAt || 0);
-    st.heartAt = Math.max(0, +st.heartAt || 0);      // 第4.264版：さいごに 撫でるの ハートが 出た 時刻（ミリ秒）
+    delete st.heartAt;      // 第4.320版：撫でるの ハートの「3分に 1回」を なくした（第4.264〜4.319版の 保存に のこって いる 時刻）
     if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      // 第4.319版：時間で たまる ハートの 数えはじめ（ミリ秒）。前の 版の 保存（ない）は いまから
     st.farm = farmClean(st.farm);
     // 第4.252版：育つのは 75回ごと（前は 50回ごと）。前の 版の 回数（st.lv が ない）は 1.5倍に して 今の 段を そのまま（小さく ならない）・450回の 手前まで
@@ -188,7 +188,7 @@ const TCApp = (() => {
 
   // 第4.319版（まさちゃん 2026/12/24 12:20「トレーニングセンターの仲良しハート、3分に一回3個自動で貯まるようにできる？自動で貯めるのは最大7個までにして！」）：
   //   仲良しハートが 時間で たまる：3分ごとに ＋3・自動で たまるのは 7こまで（tc_care.js の RULE の autoEvery・autoGive・autoMax）。閉じて いる 間も 進む・時計の 番人（tnow）：お世話トークンの accrue と 同じ 数え方。
-  //   7こ 以上の 間は 数えない（数えはじめは いつも いま）＝ 抽選で 0に もどって から 3分後に はじめの ＋3。撫でて 出る ハート（3分に 1回：st.heartAt）とは べつの 時計
+  //   7こ 以上の 間は 数えない（数えはじめは いつも いま）＝ 抽選で 0に もどって から 3分後に はじめの ＋3。撫でて 出る ハート（第4.320版：開いて 閉じるまでに 1回 くじ・時間の 制限なし）とは べつ
   function heartAccrue(now) {
     const R = TCCare.RULE, ms = R.autoEvery * 1000, h = Math.max(0, +st.heart || 0);
     if (h >= R.autoMax) { st.hauto = now; return 0; }
@@ -753,6 +753,44 @@ const TCApp = (() => {
     if (TCCare.on) TCCare.S.trashIn = st.trash.length ? 0 : Math.max(0, st.trashAt - gms) / 1000;
   }
 
+  // ---------- 閉じて いる 間の うんち（第4.320版）----------
+  //   まさちゃん 2026/12/27 09:17「トレーニングセンターのお世話トークンが25個溜まったら、通知をオンにしている人には、トレーニングセンターのお馬さんがお腹が減ってるよ！って通知送るようにしてほしい！金のうんちをした時も、トレーニングセンター、何やらうんが良さそうだ！みたいな通知がユーザーに届くようにしてほしい！」
+  //   ・前は うんちを するのは トレーニングセンターを 開いて いる 間 だけ（2分ごとに P_POOP）＝ 閉じて いる 人に 金のうんちの お知らせを 出せない。
+  //     → 閉じて いる 間も 同じ きまりで する（2分ごとに 1/7・金は 1/20・地面に POOP_MAX こ まで）
+  //   ・いつ するか・金か どうかは 閉じる とき（pause）に くじを ひいて 決めて おく（st.pq＝[{ at：もどらない 時計の 時刻, g：1＝金 }]）＝ その 時刻の お知らせを 先に iPhone に 入れて おける（tc_launch.js の TCCareNotify）
+  //   ・開いた とき（resume）：もう した ぶんは 地面に 出す（お世話の 途中は 待つ：awayStep）・まだの ぶんは すてる（開いて いる 間は 今までどおり chance。前の くじは つぎの 2分に かかわらない ので 当たりやすさは かわらない）
+  const POOP_MAX = 3; let testNoti = '';
+  function awayPlan(now) {
+    const due = (Array.isArray(st.pq) ? st.pq : []).filter(q => q && +q.at <= now), out = due.slice(0, POOP_MAX);      // まだ 地面に 出して いない ぶん（お世話の 途中で 閉じた）は のこす
+    for (let k = 1, left = POOP_MAX - (st.poops || []).length - out.length; k <= 1500 && left > 0; k++) if (Math.random() < P_POOP) { out.push({ at: now + k * TICK * 1000, g: Math.random() < P_GOLD ? 1 : 0 }); left--; }
+    if (testNoti) {      // テスト版の 道具：10秒後に お知らせ（tc_test.js の「10秒後に…」）
+      if (testNoti === 'gold') { if (BR && (BR.poops || []).length >= POOP_MAX) BR.poops.length = POOP_MAX - 1; st.poops = (st.poops || []).slice(0, POOP_MAX - 1); st.pq = [{ at: now + 10000, g: 1 }]; }
+      else { st.stock = TOKEN_MAX - TOKEN_STEP; st.stockAt = now + 10000 - TOKEN_MIN * 60000; if (TCCare.on) TCCare.S.stock = TCCare.S.stockShow = st.stock; st.pq = []; }
+      testNoti = ''; touch(); return;
+    }
+    st.pq = out; touch();
+  }
+  function awaySpot() {      // 落ちて いる 所：歩ける 所の 中・ゴミと ほかの うんちから はなれて いる・馬の 足もと では ない
+    let x = 526, y = 1110;
+    for (let k = 0; k < 200; k++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()), d = k < 150 ? 130 : 80; x = Math.round(526 + Math.cos(a) * r * 340); y = Math.round(1110 + Math.sin(a) * r * 255);
+      const far = q => Math.hypot(x - q.x, (y - q.y) * 2) >= d;
+      if ((st.trash || []).every(far) && (BR.poops || []).every(far) && Math.hypot(x - BR.x, (y - BR.y) * 2) >= 190) break;
+    }
+    return { x, y };
+  }
+  function awayStep(gms) {
+    const q = st.pq; if (!Array.isArray(q) || !q.length || !BR || !HO || busy || resetting || !careFree()) return;
+    const due = q.filter(z => z && +z.at <= gms); st.pq = []; touch(); let gold = false;
+    due.forEach(z => {
+      if ((BR.poops || []).filter(p => !p.sw).length >= POOP_MAX) return;
+      const img = Math.floor(Math.random() * 3) % 3, s = awaySpot(); if (z.g) gold = true;
+      BR.poops = (BR.poops || []).concat({ x: s.x, y: s.y, img, t0: -10, h0: 1.05, w: [0.3, 0.5, 0.42][img] * ((HO.opt && HO.opt.stage) || 1), gold: !!z.g });
+    });
+    if (gold) luckMsg();
+  }
+  const luckMsg = () => msg('✨ 何やらうんが\n良さそうだ！\nお掃除してみよう', 3.6);      // 金のうんちが ある（開いて いる 間に した とき・閉じて いる 間に した とき）
+
   // ---------- 2分ごとの チャンス・トークン・時間帯・幻の馬／神様馬 ----------
   function fieldName() { return st.visit ? (st.visit.kind === 'kamisama' ? 'divine' : 'abyss') : tod(); }
   async function syncField() {
@@ -767,7 +805,7 @@ const TCApp = (() => {
   function chance(t) {                                  // 2分ごと：高確ゾーン・うんち（幻の馬・神様馬は 馬の リセットの とき だけ：第4.144版）
     const now = Date.now();
     if (Math.random() < P_HIGH) { const S = TCCare.S; S.high = HIGH_N; S.highBump = t; S.fx.push({ k: 'luck', t0: t, dur: 2.6 }); SND.se('tc_se_luck.m4a'); st.high = HIGH_N; touch(); }
-    if (Math.random() < P_POOP && BR && (BR.poops || []).length < 3) BR.poopReq = true;          // 第4.156版：馬は もう ねない（前は ねて いる 間は しなかった）
+    if (Math.random() < P_POOP && BR && (BR.poops || []).length < POOP_MAX) BR.poopReq = true;          // 第4.156版：馬は もう ねない（前は ねて いる 間は しなかった）
     void now;
   }
   async function startVisit(kind) {
@@ -1249,9 +1287,11 @@ const TCApp = (() => {
     heart(win) {
       if (!testOn()) return 'off';
       const S = TCCare.S; if (S.busy || S.lot) return 'busy';
-      const n = TCCare.RULE.max - 1; S.heart = S.heartShow = n; st.heart = n; S.heartAt = st.heartAt = 0; S.coolUntil = -1e9; S.petN = 0; S.drainT = null;      // 第4.264版：3分 待たずに ハートが 出る
-      S.test = Object.assign(S.test || {}, { win: !!win }); touch(); return 'ok';
+      const n = TCCare.RULE.max - 1; S.heart = S.heartShow = n; st.heart = n; S.coolUntil = -1e9; S.petN = 0; S.drainT = null;
+      S.test = Object.assign(S.test || {}, { win: !!win, hearts: 1 }); touch(); return 'ok';      // 第4.320版：hearts＝次の 撫でるで 1こ（かならず 10こに なる）
     },
+    // 第4.320版：次に 撫でるを 開いた ときの ハートの 数（0〜3）を 決める
+    petHearts(n) { if (!testOn()) return 'off'; const S = TCCare.S; if (S.busy || S.lot) return 'busy'; S.coolUntil = -1e9; S.petN = 0; S.test = Object.assign(S.test || {}, { hearts: Math.max(0, Math.min(3, Math.round(+n || 0))) }); return 'ok'; },
     // 第4.319版：仲良しハートの 時計を min 分 進める（時間で たまる のを ためす：3分で ＋3・7こまで）。返り値：'ok'・'max'（もう 7こ 以上）
     heartAhead(min) {
       if (!testOn()) return 'off';
@@ -1280,6 +1320,13 @@ const TCApp = (() => {
       if (!BR || (BR.poops || []).filter(q => !q.sw).length >= 3) return 'full';
       if (!testFree()) return 'busy';
       BR.poopReq = true; if (gold) testGold = true; return 'ok';
+    },
+    // 第4.320版：10秒後に お知らせ（full＝お世話トークンが 25こ・gold＝金のうんち）。トレーニングセンターを 閉じる → 10秒後（夜でも すぐ：tc_launch.js の dayTime）
+    noti(k) {
+      if (!testOn()) return 'off';
+      if (!testFree()) return 'busy';
+      testNoti = k === 'gold' ? 'gold' : 'full'; window.__tcNoteNow = Date.now() + 600000; close();
+      note('10秒後にお知らせが出るよ。すぐホーム画面にもどって待ってね（開いたまま待つと、画面の上に出るよ）'); return 'ok';
     },
     // 第4.156版：ねて いる 馬を 起こす（wake）は なくした（馬は もう ねない＝寝転ぶ 演出を ぜんぶ 消した）
     msg: (txt, sec) => msg(txt, sec),
@@ -1329,6 +1376,7 @@ const TCApp = (() => {
     }
     if (t >= nextTick) { nextTick = t + TICK; if (t > 3) chance(t); }
     if (!resetting) trashStep(gms, t);
+    if (st.pq && st.pq.length && t > 0.6) awayStep(gms);      // 第4.320版：閉じて いる 間に した うんち
     if (BR && !st.visit) BR.tod = tod();
     if (st.visit) st.visit.el = (+st.visit.el || 0) + dt;                                       // 開いて いる あいだに たった 秒（時計を もどしても 30分で 帰る）
     if (st.visit && visitLeft(gms) <= 0 && !busy && careFree() && !st.pend && !panelOpen() && !resetting && !lotFx() && !growing) { resetting = true; endVisit().catch(() => { }).finally(() => { resetting = false; }); }      // タイムリミット → いつもの 馬
@@ -1356,15 +1404,16 @@ const TCApp = (() => {
     const S = TCCare.S;
     if (S.stock !== st.stock) { st.stock = S.stock; touch(); }
     if (S.heart !== st.heart) { st.heart = S.heart; touch(); }
-    if ((+S.heartAt || 0) !== (+st.heartAt || 0)) { st.heartAt = +S.heartAt || 0; touch(); }      // 第4.264版：さいごに 撫でるの ハートが 出た 時刻（3分）
     if ((S.high || 0) !== (st.high || 0)) { st.high = S.high || 0; touch(); }
-    const ps = (BR.poops || []).filter(q => !q.sw).map(q => { if (q.gold == null) { q.gold = testGold || Math.random() < P_GOLD; testGold = false; } return { x: Math.round(q.x), y: Math.round(q.y), img: q.img || 0, w: q.w, gold: !!q.gold }; });
+    const ps = (BR.poops || []).filter(q => !q.sw).map(q => { if (q.gold == null) { q.gold = testGold || Math.random() < P_GOLD; testGold = false; if (q.gold) luckMsg(); } return { x: Math.round(q.x), y: Math.round(q.y), img: q.img || 0, w: q.w, gold: !!q.gold }; });
     if (JSON.stringify(ps) !== JSON.stringify(st.poops)) { st.poops = ps; touch(); }
     if (dirty && ms - saveAt > 2000) { saveAt = ms; save(); }
   }
-  function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      // 第4.251版：いつもの 馬の 先読みも 止める
+  // 第4.320版：閉じる・裏に まわる → これからの うんちを 決めて 保存 → お知らせを 入れ直す（tc_launch.js の 'tengel:tcnote'）
+  const noteSync = () => { try { document.dispatchEvent(new CustomEvent('tengel:tcnote')); } catch (e) { /* なし */ } };
+  function pause() { const was = running; running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (was && st && BR) awayPlan(tnow()); if (dirty) save(); if (was) noteSync(); }      // 第4.251版：いつもの 馬の 先読みも 止める
   function resume() {
-    if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
+    if (running) return; running = true; if (Array.isArray(st.pq) && st.pq.length) { const nw = tnow(); st.pq = st.pq.filter(q => q && +q.at <= nw); touch(); } noteSync(); lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) { TCCare.REC.dirty(); if (TCCare.REC2) TCCare.REC2.dirty(); }      // 第4.177版：もどって きた すぐ あとは かならず 描く（裏に いた 間に 紙の 中身が 消えて いる ことが ある）
   }
 
@@ -1393,8 +1442,8 @@ const TCApp = (() => {
       shootOk, onShoot: () => { shootOpen(false); }, onShootHelp: window.TengelHelp ? () => { window.TengelHelp.open('shoot'); } : null,      // 第4.280版：射的抽選（入口の 束・⇄）
       shootLocked, onShootLocked: () => { shootGuide().catch(() => { }); },      // 第4.283版：まだ（ウルトラパック）→ 後ろに 見せて 押すと 案内
            // 第4.173版：お世話チャレンジ（PUSH の 左下の 入口 → 玉を 落とす 台）。第4.212版：解放して いない ときは 解放の 窓（dropTap）・入口に 値段（dropLock）
-      lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft, now: tnow });      // now（第4.264版）：撫でるの ハートの 3分（本当の 時刻・もどらない）      // drawLeft（第4.168版）：幻の馬・神様馬の 抽選の のこり（上限で PUSH を 消す）      // 第4.159版：PUSH の スイッチ（1個／まとめて）と「PUSH が まだ 出て いる」を おぼえる・待って いた ハートの 抽選を 始めて よいか（当たりの 演出・馬の 入れかえ・説明書などの 途中で ない）
-    const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
+      lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft });      // drawLeft（第4.168版）：幻の馬・神様馬の 抽選の のこり（上限で PUSH を 消す）      // 第4.159版：PUSH の スイッチ（1個／まとめて）と「PUSH が まだ 出て いる」を おぼえる・待って いた ハートの 抽選を 始めて よいか（当たりの 演出・馬の 入れかえ・説明書などの 途中で ない）
+    const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      // 前に お世話を した あと PUSH を 押す 前に 閉じた → また 出す（お世話 1回には トークンを 1つは 使う）
     nextTick = clock() + TICK;
     recoverBuy().catch(() => { });                     // 第4.165版：前に 買って すぐ 閉じた ぶん（台帳に 入って いれば トークンを わたす）
@@ -1403,7 +1452,7 @@ const TCApp = (() => {
   async function open(opt) {
     SND.unlock();
     try {
-      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      // 第4.252版：読み直した 段（st.lv）と 見えて いる 馬が ちがう とき（前の 版から の 1.5倍 など）は 馬を 合わせる
+      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      // 第4.252版：読み直した 段（st.lv）と 見えて いる 馬が ちがう とき（前の 版から の 1.5倍 など）は 馬を 合わせる
       await ready;
     } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを開けなかったよ（' + (e && e.message || e) + '）'); return; }      // 第4.140版：alert() は アプリの 中で 出ない → 画面の お知らせ
     const ld = ov.querySelector('.tcld'); if (ld) ld.remove();
@@ -1442,5 +1491,5 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
 })();

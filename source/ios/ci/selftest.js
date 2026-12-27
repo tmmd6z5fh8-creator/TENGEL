@@ -213,6 +213,45 @@
       var b = Array.from(TengelLocal.mem.bets.values())[0];
       return { bets: TengelLocal.mem.bets.size, ids: Array.from(TengelLocal.mem.bets.keys()), rsv: b && b.rsv ? { state: b.rsv.state, types: b.rsv.types, points: b.rsv.points, zones: b.rsv.zones, lines: (b.rsv.lines || []).map(function (l) { return l.ty + ':' + (l.k || '-') + ':' + l.pts; }) } : null, card: card.innerText.slice(0, 160), toast: (document.querySelector('#toast') || {}).textContent, reserve: !!window.TengelReserve, rate: !!window.TengelCustomRate, omakase: !!document.querySelector('#omakaseBtn'), pct: Array.from(document.querySelectorAll('#result .zref')).map(function (e) { return e.innerText; }).filter(function (t) { return t.indexOf('選んだ馬で') >= 0; }).slice(0, 2) };
     });
+    // 第4.320版（まさちゃん 2026/12/27 09:08「予約出来たなら予約ができたことが分かるようにして！」）：予約できた 窓（rsv_ok.js）→ OK → 札が 上の「結果待ち」へ 飛んで 光る・「予約済み」の しるし。
+    //   （09:17・09:19）：アプリの 中の お知らせ（app_note.js：CI は 通知の 許可を 聞かない ＝ 通知オフの 人）・トレーニングセンターの お知らせを iPhone に 入れる（id・時刻・本文だけ：届くまでは 待たない）
+    //   ログインボーナスの 窓（#lgOv）が まだ 出て いる：お知らせは 窓が 閉じるのを 待つ ＝ この 間 だけ 見えなく して おく（あとの「kisekae seen」で 使う）
+    var lgHide = document.querySelector('#lgOv'); if (lgHide) lgHide.style.display = 'none';
+    await step(R, 'rsvOk', async function () {
+      var W = window.TengelRsv, o = document.querySelector('#rsvOk'); if (!W || !o) return { have: !!W, open: false };
+      var r = o.querySelector('.rok').getBoundingClientRect(), k = o.querySelector('[data-ro=ok]').getBoundingClientRect(), hit = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+      return { have: true, open: W.isOpen(), ng: o.classList.contains('ng'), text: o.innerText.replace(/\s+/g, ' ').slice(0, 220), inView: r.left >= 0 && r.right <= innerWidth && k.bottom <= innerHeight && k.top > 0, tap: !!(hit && hit.closest('[data-ro=ok]')) };
+    });
+    await mark('rsv-ok');
+    await step(R, 'rsvOkGo', async function () {
+      var b = document.querySelector('#rsvOk [data-ro=ok]'); if (!b) return { btn: false }; b.click();
+      var hit = await waitFor(function () { return document.querySelector('#rsvBtn').classList.contains('rohit'); }, 4000); await sleep(1300);
+      var z = document.querySelector('#result .zrsv.on'), d = document.querySelector('#recCard .rsvbd');
+      return { btn: true, hit: !!hit, closed: !document.querySelector('#rsvOk'), left: document.querySelectorAll('.rofly').length, zone: z ? z.textContent.trim() : null, band: d ? d.innerText.replace(/\s+/g, ' ') : null };
+    });
+    await step(R, 'appNote', async function () {
+      var N = window.TengelNote; if (!N) return { have: false };
+      var keep = window.__noteSrc, n = Date.now(); window.__ciGo = 0; window.__ciSrc = keep;
+      window.__noteSrc = [function () { return [{ id: 'tc-full', key: 'ci-note-' + n, at: n - 1000, title: '🥕 お世話トークンが25個たまったよ', body: 'トレーニングセンターのお馬さんがお腹が減ってるよ！', kind: 'tc', on: true, img: 'tc_icon_tc.webp', go: function () { window.__ciGo++; } }]; }];
+      N.check(); var op = await waitFor(function () { return N.isOpen(); }, 9000); await sleep(700);
+      var c = document.querySelector('#noteBar .nbc'); if (!c) return { have: true, open: !!op, auth: N._t.auth() };
+      var r = c.getBoundingClientRect(), sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+      return { have: true, open: N.isOpen(), auth: N._t.auth(), text: c.innerText.replace(/\s+/g, ' ').trim(), box: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], sat: sat, inView: r.left >= 0 && r.right <= innerWidth && r.top >= sat };
+    });
+    await mark('app-note');
+    await step(R, 'appNoteGo', async function () {
+      var g = document.querySelector('#noteBar [data-nb=go]'); if (g) g.click(); await sleep(900);
+      var o = { go: window.__ciGo, closed: !document.querySelector('#noteBar') }; if (window.TengelNote) TengelNote.drop(); window.__noteSrc = window.__ciSrc || [];
+      // トレーニングセンターの お知らせ：お世話トークン 0個・金のうんち → 入れる 中身（TCCareNotify）→ iPhone の 返事
+      var K = 'tengel.tc', old = localStorage.getItem(K), t = window.TengelClock && TengelClock.now ? TengelClock.now() : Date.now();
+      localStorage.setItem(K, JSON.stringify({ v: 1, stock: 0, stockAt: t, cares: 1, seen: t, poops: [], pq: [{ at: t + 1500000, g: 1 }] }));
+      var it = window.TCCareNotify ? window.TCCareNotify() : []; o.items = it.map(function (x) { return x.id; }).sort(); o.min = it.length ? Math.round((it[0].at - Date.now()) / 60000) : null;
+      try { o.sync = await TengelNative.notify('sync', { items: it, clear: 'tc-' }); } catch (e) { o.sync = { error: String(e && (e.message || e)) }; }
+      if (old == null) localStorage.removeItem(K); else localStorage.setItem(K, old);
+      try { await window.syncNotify(); } catch (e) { /* なし */ }
+      return o;
+    });
+    if (lgHide) lgHide.style.display = '';
     // 第4.122版：上の帯の「結果待ち」（予約した レースの 数）→ 押すと 窓（ゾーンごとの 1着・2着・3着の 馬・点数）→ とじる
     await step(R, 'rsvList', async function () {
       var b = document.querySelector('#rsvBtn'); if (!b) return { btn: false };

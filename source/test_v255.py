@@ -34,7 +34,7 @@ check('WIN5の記録は、記録タブにも日付ごとに並ぶよ（予約中
       and 'WIN5の記録も、日付ごとに一緒に並ぶよ（日の合計・月のまとめにも入るよ。押すとWIN5タブのその記録が開くよ）' in man and 'WIN5の記録はWIN5タブにあるよ' not in man
       and '記録は<b>記録タブ</b>にも日付ごとに並ぶよ（予約中は「予約レース」・日の合計にも入るよ）' in note and 'WIN5の記録は、記録タブにも日付ごとに並ぶよ</li>' in src,
       '説明書・使い方（！）・単勝5連勝のページの 使い方に 1行')
-check("('WIN5', '単勝5連勝', 69)" in tgt, 'app_target.py：WIN5 → 単勝5連勝 の数（61 → 69：記録タブの 行・見出し・まとめ・書き出し・使い方）')
+check("('WIN5', '単勝5連勝', 75)" in tgt, 'app_target.py：WIN5 → 単勝5連勝 の数（61 → 69 → 第4.320版 75：記録タブの 行・見出し・まとめ・書き出し・使い方）')
 
 print('■ ② 南関東の 公式アプリの 三連単（コード）')
 check("var SEC_RE = /単勝|複勝|枠複|枠連|枠単|馬複|馬連|馬単|ワイド|[3三]連複|[3三]連単/g;" in ocr and 'function secs(rs)' in ocr and 'function triLoose(tk)' in ocr

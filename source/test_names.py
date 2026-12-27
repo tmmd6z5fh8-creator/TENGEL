@@ -165,7 +165,7 @@ try:
         def reserve():
             card = pg.locator('#recCard'); card.scroll_into_view_if_needed(); pg.wait_for_timeout(200)
             rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
-            pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1100)
+            pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1100); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
 
         def open_row(rid):
             """記録タブで そのレースの 行を 開く（もう 開いて いればそのまま）"""

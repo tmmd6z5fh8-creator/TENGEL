@@ -22,7 +22,7 @@ check('lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };' in care, 'tc_ca
 check('function heartAuto(t, n) {' in care and 'heartAuto: (n, t) => heartAuto(' in care and "auto: true, mute: true" in care, 'tc_care.js：ゲージに 1こずつ 入る・音は なし（mute）')
 check("if (h >= R.autoMax) { st.hauto = now; return 0; }" in app and 'Math.min(n * R.autoGive, R.autoMax - h)' in app and 'const hg = heartAccrue(gms); if (hg > 0) TCCare.heartAuto(hg, t);' in app
       and app.count('heartAccrue(tnow())') == 2 and 'const ms = Date.now(), gms = tnow();' in app, 'tc_app.js：7こ 以上は 数えない・開いた とき／開いて いる 間に 数える・時計の 番人（tnow）で 数える')
-check('ハートは3分に3個まで' not in care and '撫でるハートは3分に1回（あと${waitTxt(wait)}）' in care, '3分の 間の お知らせ：「撫でるハートは3分に1回（あと …）」')
+check('ハートは3分に3個まで' not in care and "'今回はハートが出なかったよ' : 'ハートは、開くたびに1回だけだよ'" in care, 'お知らせ：第4.320版で「撫でるハートは3分に1回（あと …）」は なくなった → ハートなし・開くたびに 1回')
 
 SRV_ENV = {k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -134,7 +134,7 @@ else:
             pg.evaluate("() => TCApp.close()"); pg.wait_for_timeout(300); r = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.tc')).hauto > 0"); check(r, 'とじた ときに 数えはじめも 保存する'); tc_on(pg)
 
             print('■ ③ 撫でる：残りの 3こ → 抽選')
-            pg.evaluate(HOLD); pg.evaluate("""() => { const S = TCCare.S, st = TCApp.state; S.stock = S.stockShow = st.stock = 9; S.heart = S.heartShow = st.heart = 7; S.heartAt = st.heartAt = 0; S.test = { win: false }; window.__se = [];
+            pg.evaluate(HOLD); pg.evaluate("""() => { const S = TCCare.S, st = TCApp.state; S.stock = S.stockShow = st.stock = 9; S.heart = S.heartShow = st.heart = 7; S.test = { win: false, hearts: 3 }; window.__se = [];
               window.__rec = []; clearInterval(window.__iv); window.__iv = setInterval(() => { const k = S.heart + '/' + S.heartShow + (S.lot ? ':抽選' : ''), R = window.__rec; if (R[R.length - 1] !== k) R.push(k); }, 15); }""")
             rub(pg); ok = True
             try: pg.wait_for_function("() => window.__rec.some(k => /抽選/.test(k))", timeout=30000)
@@ -143,16 +143,17 @@ else:
             r = pg.evaluate("() => window.__se.filter(x => /slot/.test(x)).length"); check(r == 3, f'撫でた ハートは 今まで どおり 音が 鳴る（{r}回）＝ 時間で たまる ぶん だけ 音なし')
             calm(pg, 60); r = pg.evaluate("() => [TCCare.S.heart, TCApp.state.heart, Math.round((Math.max(Date.now(), +TCApp.state.seen || 0) - TCApp.state.hauto) / 1000)]")
             check(r[0] == 0 and r[1] == 0 and 0 <= r[2] <= 12, f'抽選の あと 0こ・そこから 数え直し（{r[2]}秒 たった）')
-            pg.evaluate("() => { TCCare.S.fx = TCCare.S.fx.filter(f => f.k !== 'note'); }"); rub(pg); pg.wait_for_timeout(1100)
+            #   第4.320版：3分の 制限は なし。ハートなし（17.5%）の 回の お知らせ
+            pg.evaluate("() => { TCCare.S.fx = TCCare.S.fx.filter(f => f.k !== 'note'); TCCare.S.test = { hearts: 0 }; }"); rub(pg); pg.wait_for_timeout(1100)
             r = pg.evaluate("() => [TCCare.S.heart, TCCare.S.fx.filter(f => f.k === 'note').map(f => f.txt)]")
-            pg.evaluate("() => TCCare.S.fx.filter(f => f.k === 'note').forEach(f => { f.t0 = TCCare.S.lastT - 0.6; f.txt = '撫でるハートは3分に1回（あと2分59秒）'; })"); pg.wait_for_timeout(150); shot(pg, 'v319_note')      # いちばん 長い 文
+            pg.evaluate("() => TCCare.S.fx.filter(f => f.k === 'note').forEach(f => { f.t0 = TCCare.S.lastT - 0.6; f.txt = 'ハートは、開くたびに1回だけだよ'; })"); pg.wait_for_timeout(150); shot(pg, 'v319_note')      # いちばん 長い 文
             import re
-            check(r[0] == 0 and len(r[1]) == 1 and re.match(r'^撫でるハートは3分に1回（あと(\d分)?(\d+秒)?）$', r[1][0]), f'3分の 間に 撫でた：お知らせ「{r[1]}」・ハートは ふえない')
-            w = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'); c.font = '700 32px \"BIZ UDPGothic\", BIZ, \"Hiragino Sans\", \"Noto Sans CJK JP\", sans-serif'; return c.measureText('撫でるハートは3分に1回（あと2分59秒）').width + 32; }")
+            check(r[0] == 0 and r[1] == ['今回はハートが出なかったよ'], f'ハートなしの 回：お知らせ「{r[1]}」・ハートは ふえない')
+            w = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'); c.font = '700 32px \"BIZ UDPGothic\", BIZ, \"Hiragino Sans\", \"Noto Sans CJK JP\", sans-serif'; return c.measureText('ハートは、開くたびに1回だけだよ').width + 32; }")
             check(w / 2 < 326 - 6, f'お知らせの 札は 画面の 左から はみ出さない（幅 {w:.0f}・まん中 326）')
-            r = pg.evaluate(SET, [0, 3]); check(r['heart'] == 3 and r['fx'] == ['+3'], f'撫でて 出る ハートの 3分とは べつに、自動は たまる（{r["heart"]}）'); calm(pg)
+            r = pg.evaluate(SET, [0, 3]); check(r['heart'] == 3 and r['fx'] == ['+3'], f'撫でて 出る ハートとは べつに、自動は たまる（{r["heart"]}）'); calm(pg)
             # 撫でた ハートが とんで いる 途中に 自動の ＋3：順番が 入れかわらない・数が 合う
-            pg.evaluate("() => { const S = TCCare.S, st = TCApp.state; S.heart = S.heartShow = st.heart = 0; S.heartAt = st.heartAt = 0; window.__sl = []; }")
+            pg.evaluate("() => { const S = TCCare.S, st = TCApp.state; S.heart = S.heartShow = st.heart = 0; S.test = { hearts: 3 }; window.__sl = []; }")
             rub(pg); r = pg.evaluate("""async () => { const S = TCCare.S, st = TCApp.state, w = ms => new Promise(r => setTimeout(r, ms)); const L = []; const h0 = S.heart, s0 = S.heartShow; st.hauto = Math.max(Date.now(), +st.seen || 0) - 180300;
               for (let i = 0; i < 60; i++) { await w(50); if (!L.length || L[L.length - 1] !== S.heartShow) L.push(S.heartShow); } return { h0, s0, L, heart: S.heart, show: S.heartShow, st: st.heart }; }""")
             check(r['heart'] == 6 and r['show'] == 6 and r['st'] == 6 and r['L'] == sorted(r['L']), f'撫でた ＋3 と 自動の ＋3 が 重なっても 6こ（見える 数 {r["s0"]} → {r["L"]}）'); calm(pg)
@@ -160,7 +161,7 @@ else:
             print('■ ④ 説明書')
             pg.evaluate("() => TCGuide.open(document.querySelector('#tcOv .tcst'), {})"); pg.wait_for_timeout(500)
             t = pg.evaluate("() => { const h = [...document.querySelectorAll('#tcg .sec')].find(e => /撫でる → 仲良しハート/.test(e.textContent)); h.scrollIntoView({ block: 'center' }); return h.innerText.replace(/\\s+/g, ''); }")
-            check('3回なでるとハートが出る（1回でハート＋3・3分に1回）' in t and '何もしなくても、3分ごとに3個ずつ自動でたまる（自動は7個まで・アプリを閉じている間もたまるよ）' in t and 'ハート10個で抽選（25%・1/4）' in t, f'撫でる → 仲良しハート：{t[:110]}…')
+            check('3回なでるとハートの抽選（撫でるを開いて閉じるまでで1回）' in t and '50%1/2ハート1個20%1/5ハート2個12.5%1/8ハート3個残りの17.5%は、ハートが出ないよ' in t and '時間の制限はないよ。' in t and '何もしなくても、3分ごとに3個ずつ自動でたまる（自動は7個まで・アプリを閉じている間もたまるよ）' in t and 'ハート10個で抽選（25%・1/4）' in t, f'撫でる → 仲良しハート：{t[:110]}…')
             pg.wait_for_timeout(200); shot(pg, 'v319_guide'); pg.evaluate("() => TCGuide.close()")
             r = pg.evaluate("() => [TCApp.test.heartAhead(3), TCCare.S.heart]"); check(r[0] == 'off' and r[1] == 6, f'App Store版：道具（時計を 進める）は 何も しない {r}')
             check(not errs, f'エラー なし {errs[:3]}'); ctx.close()

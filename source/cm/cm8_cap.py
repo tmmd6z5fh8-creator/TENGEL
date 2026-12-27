@@ -107,7 +107,7 @@ try:
             b = pg.locator('[data-rsv=reserve]').first; b.scroll_into_view_if_needed(); pg.wait_for_timeout(300)
             pg.evaluate("() => { window.__toasts = []; const t = document.querySelector('#toast'); if (t) new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, subtree: true, characterData: true }); }")
             if want('rsv_btn'): shot(pg, 'rsv_btn', rings=['[data-rsv=reserve]'])
-            b.click(); pg.wait_for_timeout(1500)
+            b.click(); pg.wait_for_timeout(1500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
             print('toasts', pg.evaluate("() => window.__toasts"), flush=True)
             if sel: scroll_to(pg, sel, 6)
             if want('rsv_done'): shot(pg, 'rsv_done')

@@ -145,6 +145,10 @@ if TARGET == 'app':
     html += '<script>\n' + open('pt_note.js', encoding='utf8').read() + '\n</script>\n'
     # ログインボーナス（第4.168版：まさちゃん 11/14）：その 日に はじめて 開いた とき 1回（7日で ひとまわり：200・300・400・500・600・1000・1300P）。points_ui.js の 財布（TengelWallet.grant）を 使う
     html += '<script>\n' + open('login_bonus.js', encoding='utf8').read() + '\n</script>\n'
+    # 予約できた 窓（第4.320版：まさちゃん 2026/12/27 09:08）：買い目・単勝5連勝の 予約（src.html）と 作戦会議の やりたい レースの 予約（tc/tc_plan.js）が 使う（window.TengelRsv）
+    html += '<script>\n' + open('rsv_ok.js', encoding='utf8').read() + '\n</script>\n'
+    # アプリの 中の お知らせ（第4.320版：まさちゃん 2026/12/27 09:19「通知オフの人もアプリ開いた時には通知されるようにできる？」）：画面の 上の 札（window.TengelNote）。もとは window.__noteSrc（src.html・tc/tc_launch.js）
+    html += '<script>\n' + open('app_note.js', encoding='utf8').read() + '\n</script>\n'
     # 古い 台帳の リセット（第4.212版：まさちゃん 11/23）：記録タブの 古い レース・ポイントの 履歴を 3年で 自動リセット ＋ 設定の「古い台帳をリセットする」（2年分・1年分・全て）
     html += '<script>\n' + open('old_reset.js', encoding='utf8').read() + '\n</script>\n'
     # 第4.260版（まさちゃん 2026/12/03 14:50〜15:08）：フレンド（friend/friend_core.js：形と 計算・friend/friend.js：上の 帯の「フレンド」の 札・フレンドの 画面・

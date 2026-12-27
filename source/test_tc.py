@@ -363,7 +363,7 @@ try:
         #   ハートが 10こ・トークン 25こ／20こ → 抽選は 待つ。19こ（20こを 切った）でも 説明書が 開いて いる 間は 始まらない（アプリが 止める）→ 閉じたら ひとりでに 抽選（ここでは ハズレ：ふぅ〜）→ ハートは 0に
         lh = pg.evaluate("""async () => { const S = TCCare.S, s0 = S.stock, wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, stage = document.querySelector('#tcOv .tcst');
           const idle = async ms => { const w = performance.now(); while (performance.now() - w < ms && !(S.phase === 'idle' && !S.busy && !S.mode)) await wait(50); };
-          await idle(20000); S.coolUntil = -1e9; S.petN = 0; S.heartAt = 0; S.test = Object.assign(S.test || {}, { win: false }); S.fx = S.fx.filter(f => f.k !== 'note');
+          await idle(20000); S.coolUntil = -1e9; S.petN = 0; S.test = Object.assign(S.test || {}, { win: false }); S.fx = S.fx.filter(f => f.k !== 'note');
           S.heart = S.heartShow = 10; S.stock = S.stockShow = 25; await wait(2600); out.hold = [!!S.lot, S.mode, S.heart, S.stock];
           S.stock = S.stockShow = 20; await wait(2600); out.hold20 = [!!S.lot, S.mode, S.heart, S.stock];
           TCGuide.open(stage, {}); S.stock = S.stockShow = 19; await wait(2600); out.guide = [!!S.lot, S.mode, S.heart, TCGuide.isOpen()];
@@ -646,7 +646,7 @@ try:
               f"説明書：上乗せの 回数ごとの ％と 合計（0回 40% → 1,000P … 12回約0.22% → 25,000P（MAX））・％を 足すと 100%・平均 {gz and gz['avg']:.1f}P（抽選の 決まりから 数えた 数と 同じ）")
         #   第4.144版（11/10 18:19 まさちゃん「この仕組みもトレーニングセンターの説明書に記載して！」）：「馬のリセット（次の馬の抽選）」の 項目・2分ごとの チャンスは 高確ゾーン だけ
         g2 = pg.evaluate("() => { const s = [...document.querySelectorAll('#tcg .sec')].map(x => [x.querySelector('h3').textContent, x.textContent]); const f = k => (s.find(x => x[0].includes(k)) || [0, ''])[1]; return { tick: f('2分ごとのチャンス'), reset: f('馬のリセット'), visit: f('幻の馬・神様馬がいる間'), heads: s.map(x => x[0]) }; }")
-        check('幻の馬' not in g2['tick'] and '神様馬' not in g2['tick'] and '高確ゾーン' in g2['tick'] and '幻の馬' in g2['reset'] and '神様馬' in g2['reset'] and '10分' not in g2['visit'] and len(g2['heads']) == 18 + HAVE_DP and g2['heads'][-2] == '看牧場の看板' and g2['heads'][-1] == '名馬の名前'      # 第4.234版：＋1こ（下に「牧場の看板」）・第4.252版：＋1こ（いちばん 下に「馬の名前」）
+        check('幻の馬' not in g2['tick'] and '神様馬' not in g2['tick'] and '高確ゾーン' in g2['tick'] and '幻の馬' in g2['reset'] and '神様馬' in g2['reset'] and '10分' not in g2['visit'] and len(g2['heads']) == 19 + HAVE_DP and g2['heads'].index('知お知らせ') == g2['heads'].index('掃お掃除') + 1 and g2['heads'][-2] == '看牧場の看板' and g2['heads'][-1] == '名馬の名前'      # 第4.234版：＋1こ（下に「牧場の看板」）・第4.252版：＋1こ（いちばん 下に「馬の名前」）
               and (not HAVE_DP or g2['heads'].index('玉お世話チャレンジ') == g2['heads'].index('押お世話の後のPUSH') + 1)      # 第4.173版：台の 絵が ある ときは 項目が 15こ（「お世話チャレンジ」が PUSH の すぐ 下）
               and g2['heads'].index('選抽選をする／しない') == g2['heads'].index('押お世話の後のPUSH') - 1 and g2['heads'].index('激激馬熱馬') == g2['heads'].index('虹ポイント特化ゾーン') + 1      # 第4.175版：＋2こ（「抽選をする／しない」は PUSH の すぐ 上・「激馬熱馬」は 特化ゾーンの すぐ 下）
               and g2['heads'].index('替馬のリセット（次の馬の抽選）') == g2['heads'].index('★2分ごとのチャンス') + 1,
@@ -689,7 +689,7 @@ try:
         later = td + _dt.timedelta(hours=2)
         pg.fill('#tcPlan [data-f=name]', 'はなまる特別'); pg.fill('#tcPlan [data-f=time]', later.strftime('%H:%M')); pg.fill('#tcPlan [data-f=date]', later.strftime('%Y-%m-%d'))
         pg.fill('#tcPlan [data-f=n]', '14'); pg.fill('#tcPlan [data-f=dist]', '1600')
-        pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500)
+        pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         P = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.plan'))")
         check(len(P['races']) == 1 and P['races'][0]['name'] == 'はなまる特別' and P['races'][0]['n'] == 14 and P['races'][0]['dist'] == 1600, f'レースを予約 {P["races"]}')
         pg.locator('#tcPlan [data-p=nt][data-m="20"]').click(); pg.wait_for_timeout(200)
@@ -747,17 +747,17 @@ try:
           return { els, over: [pb.scrollWidth - pb.clientWidth, fm.scrollWidth - fm.clientWidth], half: [+(g('date').width - g('time').width).toFixed(1), +(g('time').left - g('date').right).toFixed(1)] }; }""")
         check(all(e[1] >= -0.6 and e[2] <= 0.6 for e in ff['els']) and ff['over'] == [0, 0] and abs(ff['half'][0]) <= 1 and 8 <= ff['half'][1] <= 12 and {e[0] for e in ff['els']} >= {'name', 'date', 'time', 'n', 'dist', 'memo', 'save'},
               f"予約／直す の画面：どの 欄も 画面の 中に おさまる（日付と 発走時間は 同じ 幅で 2つ 並び・右へ はみ出さない）（{ff}）")
-        pg.fill('#tcPlan [data-f=memo]', '  パドックを見てから決める\n前のレースの馬場も見る  '); pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500)
+        pg.fill('#tcPlan [data-f=memo]', '  パドックを見てから決める\n前のレースの馬場も見る  '); pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         m5 = mget()
         pg.locator(f'#tcPlan [data-p=edit][data-id="{rid}"]').click(); pg.wait_for_timeout(300)
-        pg.fill('#tcPlan [data-f=name]', 'はなまる特別'); pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500)
+        pg.fill('#tcPlan [data-f=name]', 'はなまる特別'); pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         m6 = mget(); r6 = pg.evaluate("() => { const r = JSON.parse(localStorage.getItem('tengel.plan')).races[0]; return [r.name, r.n, r.dist, r.notify]; }")
         check(f0 == ['TEXTAREA', MEMO, 300, 16] and m5['saved'] == 'パドックを見てから決める\n前のレースの馬場も見る' and m5['v'] == m5['saved'] and m6['saved'] == m5['saved'] and r6 == ['はなまる特別', 14, 1600, [20, 5]],
               f'「直す」の画面にも メモの 欄（今の メモが 入っている）・直して 保存すると 札に 出る（前後の 空きは とる）・ほかを 直しても メモは 残る（{f0}・{m5["saved"]!r}・{r6}）')
         #   新しく 予約する ときも メモを 書ける
         pg.locator('#tcPlan [data-p=add]').click(); pg.wait_for_timeout(300)
         pg.fill('#tcPlan [data-f=name]', 'メモつき特別'); pg.fill('#tcPlan [data-f=time]', (later + _dt.timedelta(minutes=30)).strftime('%H:%M')); pg.fill('#tcPlan [data-f=date]', later.strftime('%Y-%m-%d'))
-        pg.fill('#tcPlan [data-f=memo]', '本命は 5番'); pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500)
+        pg.fill('#tcPlan [data-f=memo]', '本命は 5番'); pg.locator('#tcPlan [data-p=save]').click(); pg.wait_for_timeout(500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         n1 = pg.evaluate("() => { const P = JSON.parse(localStorage.getItem('tengel.plan')), r = P.races.find(x => x.name === 'メモつき特別'); const t = r && document.querySelector(`#tcPlan textarea.mm[data-id=\"${r.id}\"]`); return r ? [r.memo, t ? t.value : null, P.races.length] : null; }")
         check(n1 == ['本命は 5番', '本命は 5番', 2], f'新しい 予約にも メモ（{n1}）')
         pg.evaluate("() => { const P = JSON.parse(localStorage.getItem('tengel.plan')); P.races = P.races.filter(x => x.name !== 'メモつき特別'); localStorage.setItem('tengel.plan', JSON.stringify(P)); }")
@@ -1431,8 +1431,9 @@ try:
         pg.evaluate("() => TengelFx.set({ sound: true })")
         print('■ アプリを閉じても 当たりは 消えない（第4.140版）')
         #   お世話の 途中・ルーレットの 途中で アプリを 閉じた ことに する：保存に 当たり（ルーレット 1600P）が 残って いる → 開き直して トレーニングセンターを ひらくと もらえる（1回だけ）
+        #   第4.320版：開いた まま 読み直すと、裏に まわる とき（pause）に これからの うんちを 決めて 保存する ＝ テストが 書いた 中身を 上書き する → 先に 閉じる
         w0 = pg.evaluate("TengelWallet.total()")
-        pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('tengel.tc')); s.pend = { k: 'rt', tier: 'normal', a: 800, b: 1600, win: 1, id: 'tc-pend-test-1' }; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
+        pg.evaluate("() => { if (window.TCApp && document.querySelector('#tcOv.on')) TCApp.close(); const s = JSON.parse(localStorage.getItem('tengel.tc')); s.pend = { k: 'rt', tier: 'normal', a: 800, b: 1600, win: 1, id: 'tc-pend-test-1' }; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
         def reopen():
             pg.reload(); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(600)
             pg.locator('#tcFab').click()
@@ -1441,20 +1442,20 @@ try:
             return pg.evaluate("({ total: TengelWallet.total(), pend: (JSON.parse(localStorage.getItem('tengel.tc')) || {}).pend || null, msg: document.querySelector('#tcOv .tcmsg').textContent, on: document.querySelector('#tcOv .tcmsg').classList.contains('on'), n: TengelWallet.events().filter(e => e.id === 'tc-pend-test-1').length })")
         r1 = reopen()
         check(r1['total'] == w0 + 1600 and r1['pend'] is None and '前の当たり（1,600P）を受け取ったよ' in r1['msg'] and r1['on'] and r1['n'] == 1, f'開き直して 開くと 前の当たり 1,600Pを受け取る（お知らせ つき・保存から消える）（{r1}）')
-        pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('tengel.tc')); s.pend = { k: 'rt', tier: 'normal', a: 800, b: 1600, win: 1, id: 'tc-pend-test-1' }; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
+        pg.evaluate("() => { if (window.TCApp && document.querySelector('#tcOv.on')) TCApp.close(); const s = JSON.parse(localStorage.getItem('tengel.tc')); s.pend = { k: 'rt', tier: 'normal', a: 800, b: 1600, win: 1, id: 'tc-pend-test-1' }; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
         r2 = reopen()
         check(r2['total'] == w0 + 1600 and r2['pend'] is None and r2['n'] == 1, f'同じ 当たりが 保存に 残って いても 2回は 足さない（{r2["total"]}）')
-        pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('tengel.tc')); s.pend = { k: 'tk', n: 2, id: 'tc-pend-test-2' }; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
+        pg.evaluate("() => { if (window.TCApp && document.querySelector('#tcOv.on')) TCApp.close(); const s = JSON.parse(localStorage.getItem('tengel.tc')); s.pend = { k: 'tk', n: 2, id: 'tc-pend-test-2' }; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
         r3 = reopen(); tk3 = pg.evaluate("TCInfo.tickets()")
         check(tk3 == 2 and r3['pend'] is None and 'チケット 2枚' in r3['msg'], f'チケットの 当たりも 同じ（{tk3}枚・{r3["msg"]}）')
         #   第4.159版：お世話の あと PUSH を 押す 前に アプリを 閉じた → 開き直すと また PUSH が 出る（スイッチ「まとめて 使う」も おぼえて いる）。トークンが 0 なら 出さない
-        pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('tengel.tc')), n = Math.max(Date.now(), +s.seen || 0); s.push = true; s.bulk = true; s.stock = 3; s.stockAt = n; s.high = 0; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
+        pg.evaluate("() => { if (window.TCApp && document.querySelector('#tcOv.on')) TCApp.close(); const s = JSON.parse(localStorage.getItem('tengel.tc')), n = Math.max(Date.now(), +s.seen || 0); s.push = true; s.bulk = true; s.stock = 3; s.stockAt = n; s.high = 0; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
         reopen(); pg.wait_for_timeout(1500); o0 = pg.evaluate(PU); pg.evaluate(SE_WRAP)
         do = press(pg); pg.wait_for_timeout(500); o1 = pg.evaluate(PU)
         G = pg.evaluate("() => TCCare.PUSHG"); stage_click(pg, *G['end']); pg.wait_for_timeout(900); o2 = pg.evaluate(PU)
         check(o0['live'] and o0['bulk'] and o0['stock'] == 3 and o0['push'] and do == 1 and o1['stock'] == 2 and o1['saved'] == 2 and o1['live'] and not o2['live'] and not o2['spush'] and o2['stock'] == 2,
               f'PUSHを押す 前に 閉じた → 開き直すと PUSHが また 出る（まとめて使うも 覚えている）→ 押すと トークン 3 → {o1["stock"]}（PUSHは 残る）→「終わる」で 消える（保存も）')
-        pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('tengel.tc')), n = Math.max(Date.now(), +s.seen || 0); s.push = true; s.bulk = false; s.stock = 0; s.stockAt = n; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
+        pg.evaluate("() => { if (window.TCApp && document.querySelector('#tcOv.on')) TCApp.close(); const s = JSON.parse(localStorage.getItem('tengel.tc')), n = Math.max(Date.now(), +s.seen || 0); s.push = true; s.bulk = false; s.stock = 0; s.stockAt = n; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
         reopen(); pg.wait_for_timeout(1500); o3 = pg.evaluate(PU)
         check(not o3['live'] and not o3['push'] and o3['stock'] == 0, f'トークンが0のときは PUSHを出さない（{o3["stock"]}個）')
         print('■ 上限の 近くで チケットをポイントに変える（第4.141版）')

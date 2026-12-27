@@ -105,6 +105,59 @@
     });
     return out;
   };
+  // ---------- 第4.320版：トレーニングセンターの お知らせ（お世話トークンが 25こ・金のうんち）----------
+  //   まさちゃん 2026/12/27 09:17「トレーニングセンターのお世話トークンが25個溜まったら、通知をオンにしている人には、トレーニングセンターのお馬さんがお腹が減ってるよ！って通知送るようにしてほしい！
+  //     金のうんちをした時も、トレーニングセンター、何やらうんが良さそうだ！みたいな通知がユーザーに届くようにしてほしい！」・09:19「通知オフの人もアプリ開いた時には通知されるようにできる？」
+  //   ・25こに なる 時刻は いまの 数から わかる・金のうんちを する 時刻は トレーニングセンターを 閉じる ときに 決めて ある（tc_app.js の st.pq）＝ 閉じて いる 間でも 先に iPhone に 入れて おける
+  //   ・1回 たまる（する）ごとに 1回。開いた ことが ない 人・もう 25こ ある まま 閉じた とき（見た 後）は 出さない
+  //   ・夜 11時〜朝 7時の 分は 朝 7時に（寝て いる 間に 鳴らさない）。設定の「トレーニングセンターのお知らせ」（src.html の notifyCard）で オフに できる
+  //   ・通知オフの 人・アプリを 開いて いる 間は、アプリの 中の お知らせ（app_note.js の TengelNote：画面の 上）
+  var NIGHT0 = 23, NIGHT1 = 7;
+  function dayTime(ms) { if (window.__tcNoteNow > ms) return ms; var d = new Date(ms), h = d.getHours(); if (h >= NIGHT1 && h < NIGHT0) return ms; if (h >= NIGHT0) d.setDate(d.getDate() + 1); d.setHours(NIGHT1, 0, 0, 0); return d.getTime(); }
+  var tcIsOpen = function () { return !!document.querySelector('#tcOv.on'); };
+  // これから 来る もの・もう 来て いて まだ トレーニングセンターを 開いて いない もの。at＝この 端末の 時計の 時刻（番人の 時計との ずれを 直す）
+  function tcDue() {
+    var s = live() || jget(TK), out = []; if (!s || s.v !== 1) return out;
+    var off = Date.now() - clockNow(), n = Math.max(0, Math.min(TK_MAX, Math.round(+s.stock || 0))), at = +s.stockAt;
+    if (n < TK_MAX && isFinite(at) && at > 0) { var ft = at + Math.ceil((TK_MAX - n) / TK_STEP) * TK_EVERY; out.push({ id: 'tc-full', key: 'tc-full@' + ft, at: ft + off, title: '🥕 お世話トークンが' + TK_MAX + '個たまったよ', body: 'トレーニングセンターのお馬さんがお腹が減ってるよ！', name: 'お馬さんがお腹が減ってるよ！' }); }
+    var g = (Array.isArray(s.pq) ? s.pq : []).filter(function (q) { return q && q.g && isFinite(+q.at); }).map(function (q) { return +q.at; }).sort(function (a, b) { return a - b; })[0];
+    if (g) out.push({ id: 'tc-gold', key: 'tc-gold@' + g, at: g + off, title: '✨ トレーニングセンター', body: '何やらうんが良さそうだ！お馬さんの様子を見に行ってみよう', name: '何やらうんも良さそうだ！' });
+    return out;
+  }
+  //   アプリの 中で もう 見せた もの（夜の 分を 夜の うちに 開いて 見た）は 入れない。朝 7時に 2つ 重なる ときは 1つに まとめる
+  window.TCCareNotify = function () {
+    var now = Date.now(), N = window.TengelNote;
+    var a = tcDue().filter(function (x) { return !(N && N.seen(x.key)); }).map(function (x) { return { id: x.id, at: Math.round(dayTime(x.at)), title: x.title, body: x.body, race: '', name: x.name }; }).filter(function (x) { return x.at > now + 5000; });
+    if (a.length === 2 && a[0].at === a[1].at) a = [{ id: a[0].id, at: a[0].at, title: '🥕 トレーニングセンター', body: a[0].name + a[1].name, race: '' }];
+    return a.map(function (x) { return { id: x.id, at: x.at, title: x.title, body: x.body, race: '' }; });
+  };
+  window.TCNoteOpen = tcIsOpen;
+  // アプリの 中の お知らせ（app_note.js）の もと：トレーニングセンター・作戦会議（まもなく発走）
+  (window.__noteSrc = window.__noteSrc || []).push(function () {
+    var on = window.__tcNoteOn !== false; if (tcIsOpen()) return [];                       // 開いて いる 間は 見えて いる
+    return tcDue().map(function (x) { return { id: x.id, key: x.key, at: x.at, sysAt: dayTime(x.at), title: x.title, body: x.body, name: x.name, kind: 'tc', on: on, img: 'tc_icon_tc.webp', go: function () { if (!tcIsOpen()) open(); } }; });
+  }, function () {
+    // 作戦会議の「通知」が オン：選んだ 時間（20・15・10・8・5分前）・オフ：発走の 20分前から 1回（アプリの 中 だけ）
+    var P = jget(PK), now = Date.now(), out = []; if (!P || !Array.isArray(P.races)) return out;
+    P.races.forEach(function (r) {
+      var s = planStart(r); if (!s || s <= now) return;
+      var ms = (P.on ? r.notify || [] : [20]).map(function (m) { return s - (+m) * 60000; }).filter(isFinite).sort(function (a, b) { return a - b; }), past = ms.filter(function (a) { return a <= now; }).pop(), next = ms.filter(function (a) { return a > now; })[0];
+      [past, next].forEach(function (a) {
+        if (!a) return; var left = Math.max(1, Math.ceil((s - Math.max(a, now)) / 60000));
+        out.push({ id: 'plan-' + r.id + '-' + Math.round((s - a) / 60000), key: 'plan-' + r.id + '@' + a, at: a, go: function () { if (tcIsOpen()) open({ plan: true }); else planOpen(null); }, title: 'まもなく発走！', body: (r.name || ((r.venue || '') + (r.r ? r.r + 'R' : '')) || 'レース') + '　' + r.time + ' 発走（あと' + left + '分）', kind: 'plan', on: !!P.on, img: 'tc_icon_oshi.webp' });
+      });
+    });
+    return out;
+  });
+  // iPhone に 入れて ある お知らせを 入れ直す：トレーニングセンターを 開いた・閉じた・裏に まわった（tc_app.js の 'tengel:tcnote'）、アプリに もどった、開いて いる 間に 25こに なる 時刻が かわった（20秒ごとに 見る）
+  var noteKey = '';
+  function noteSync(force) {
+    var k = JSON.stringify(window.TCCareNotify().map(function (x) { return [x.id, Math.round(x.at / 20000)]; })); if (!force && k === noteKey) return; noteKey = k;
+    try { if (typeof window.syncNotify === 'function') window.syncNotify(); } catch (e) { /* なし */ }
+  }
+  document.addEventListener('tengel:tcnote', function () { noteSync(true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) noteSync(true); });
+  setInterval(function () { if (!document.hidden && tcIsOpen()) noteSync(false); }, 20000);
   // ---------- 第4.230版（まさちゃん 2026/11/26 22:46「紫四角の中のアイコンを、青四角のところに配置して、赤四角のアイコンを黄四角の位置に大きさいい感じに調整して入れられない？」）----------
   //   ・丸い ボタン 4つ（トレーニングセンター・推し馬・カードバトル・思い出フィギュア）は、下の タブの すぐ 上に 横 1列（#fabCol.rw：画面の 幅を 4つで 分ける・丸の 大きさは 幅で 決める）。
   //     前は 右はしに たて 1列（中身の カードの 右に かかって いた）。判定の 帯（#minibar）・保存の 帯・お知らせは 列の 上（--fabt：src.html の CSS）。
@@ -937,9 +990,27 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) marks(); });
     window.addEventListener('pageshow', marks);
   }
+  // 第4.320版：お知らせを 押した とき、行き先の 上に 出て いる 画面（カードバトル・思い出フィギュア・トレーニングセンター・作戦会議）を 閉じる
+  //   （前は、カードバトルや トレーニングセンターを 開いた まま 押すと、行き先が その うしろで 開いて 見えなかった）。tc＝トレーニングセンターは 開いた まま（行き先が その 中）
+  //   カードバトルの 対戦の 途中は 閉じない（とちゅうで やめると 負けに なる）→ false・「対戦が終わったら見てね」
+  window.TengelFront = function (tc) {
+    try {
+      var cb = window.CBApp, T = cb && cb._t, fg = window.FigApp, pl = window.TCPlan;
+      if (cb && document.querySelector('#cbOv.on')) {
+        if (T && T.match && !T.ended) { T.toast('対戦が終わったら見てね', 3); return false; }
+        cb.close();
+      }
+      if (fg && document.querySelector('#fgOv.on')) fg.close();
+      if (!tc && pl && pl.isOpen && pl.isOpen()) pl.close();
+      if (!tc && tcIsOpen() && window.TCApp) window.TCApp.close();
+    } catch (e) { /* なし */ }
+    return true;
+  };
   // 通知を 押した（作戦会議）→ トレーニングセンターの 作戦会議を 開く
   document.addEventListener('tengel:native', function (e) {
-    var d = e.detail || {}; if (d.name === 'notify' && d.payload && /^plan-/.test(String(d.payload.id || ''))) open({ plan: true });
+    var d = e.detail || {}, id = d.name === 'notify' && d.payload ? String(d.payload.id || '') : '';
+    if (/^plan-/.test(id)) { if (window.TengelFront(true)) open({ plan: true }); }
+    else if (/^tc-/.test(id) && window.TengelFront(true) && !tcIsOpen()) open();      // 第4.320版：お世話トークン・金のうんちの お知らせ
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

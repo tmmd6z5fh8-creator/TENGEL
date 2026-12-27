@@ -231,7 +231,7 @@ try:
         card = pg.locator('#recCard')
         if card.locator('.rline').count() == 0 and card.locator('[data-k=radd]').count():
             card.locator('[data-k=radd] button[data-v="馬単"]').click(); pg.wait_for_timeout(150)
-        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         base = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind !== 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? JSON.parse(JSON.stringify(b)) : null; })()")
         check(bool(base), '判定タブで 予約（形の 見本）')
         NOW = '2026-12-16T05:00:00.000Z'

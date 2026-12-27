@@ -131,7 +131,7 @@ try:
 
             print('■ 撫でる（手・ハート）・呼ぶ')
             a0 = pg.evaluate(STAT)
-            pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; TCCare.press(S.lastT, 'pet'); }")
+            pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.test = { hearts: 3 }; TCCare.press(S.lastT, 'pet'); }")      # 第4.320版：ハートの 数は くじ（0〜3こ）→ 3こに 決めて おく
             pg.wait_for_function("() => TCCare.S.phase === 'pet'", timeout=30000); pg.wait_for_timeout(500)
             x0, y0 = stage_xy(pg, 430, 800); pg.mouse.move(x0, y0); pg.mouse.down()
             for i in range(24):

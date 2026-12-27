@@ -366,6 +366,8 @@ table.t tr.cur td{background:var(--surface-2);font-weight:700}
 .slotedit .namerow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 /* v5: ひとつ前に戻す・形のちがうファイルの注意・画像の読み取りの設定 */
 .setsec{scroll-margin-top:84px}
+#setNotify .ntc{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+#setNotify .ntin{margin:14px 0 0;padding:9px 12px;border-radius:12px;background:var(--surface-2);font-size:13px;line-height:1.6}
 .warnline{color:var(--warn);font-weight:700}
 #seUndo{white-space:normal;text-align:left}
 .ocrset .namerow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
@@ -530,6 +532,11 @@ html.mson{overflow:hidden}
 .zref .cpct{color:var(--ink);font-weight:700;font-family:var(--font-mono)}
 .rsvst{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;margin-bottom:10px}
 .rsvst .stc{font-size:13px}
+/* 第4.320版：予約ずみの 帯（緑・✓）。ゾーンの「買い目を予約」も 予約した ゾーンは「✓ 予約済み」（緑） */
+.rsvbd{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--ok);border-radius:12px;background:var(--ok-bg);color:var(--ok)}
+.rsvbd .rbi{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ok);color:var(--ok-bg)}
+.rsvbd .rbi svg{width:20px;height:20px}
+.rsvbd .rbt{min-width:0}.rsvbd .rbt b{display:block;font-size:15.5px;line-height:1.35}.rsvbd .rbt small{display:block;margin-top:1px;font-size:12.5px;line-height:1.45;color:var(--ink)}
 .betlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .betrow{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .betrow .bt{font-weight:700}
@@ -603,6 +610,7 @@ html.mson{overflow:hidden}
 .zrsv::after{content:'';position:absolute;inset:-9px -4px}
 .zrsv svg{width:16px;height:16px;flex:none}
 .zrsv:active{background:var(--surface-2);transform:translateY(1px)}
+.zrsv.on{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
 .rline{position:relative}
 .rline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--warn);pointer-events:none}
 .rline.fin::before{background:var(--ok)}
@@ -829,6 +837,9 @@ const CRate = () => (NATIVE_APP && window.TengelCustomRate) || null;
 const Native = () => (NATIVE_APP && window.TengelNative) || null;
 // App Store版（第3弾）：的中ボタン（fx.js）
 const Fx = () => (NATIVE_APP && window.TengelFx) || null;
+// 第4.320版（まさちゃん 2026/12/27 09:08「レースの買い目の予約や作戦会議のやりたいレースの予約など、完了した後が分かりにくいから、予約出来たなら予約ができたことが分かるようにして！」）：
+//   予約できた 窓（rsv_ok.js の TengelRsv：「予約できたよ！」）。買い目の 予約（reserveRace）・WIN5の 予約（w5Reserve）・作戦会議（tc_plan.js）で 使う。ない とき（Web版）は 前の 下の 黒い 知らせ
+const RsvOk = () => (NATIVE_APP && window.TengelRsv) || null;
 // 第4.259版：知らせ（#toast）を 消す 時計は 1つ（要素に 持つ：t._tm）。前は 知らせを 出す 関数ごとに 時計が あって（src.html・points_ui.js・pwa_ui.js・kisekae.js・bcx.js・old_reset.js）、
 //   前の 知らせの 時計が あとから 出た 知らせを 早く 消して いた（予約の あとの「ミッション：記録 ○レース目」の 時計が、すぐ あとの 知らせを 0.7秒で 消した）
 function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(() => { t.hidden = true; }, ms); }
@@ -1145,7 +1156,7 @@ function w5NtfNote(date, start, ntf) {
   const when = `<b>${esc(w5AtTxt(at, date))}</b>にお知らせするよ`;      // 時刻を 指定した ときは「→」を 使わない（最後の 発走は うしろに）
   let s = n.t ? when + (start ? (n.t < start ? `（最後の発走 ${esc(start)}より前の時刻だよ）` : `（最後の発走 ${esc(start)}）`) : '') : `${start ? `最後の発走 ${esc(start)} → ` : ''}${when}`;
   if (at <= Date.now()) s += '（もう過ぎた時刻なので、お知らせは出ないよ）';
-  else if (st.notifyOn === false) s += '（設定の「結果確認のお知らせ」がオフなので、今は出ないよ）';
+  else if (st.notifyOn === false) s += '（設定の「結果確認のお知らせ」がオフなので、アプリを開いたときに画面の上でお知らせするよ）';
   return s;
 }
 function w5NtfHTML(date, start, ntf, rid) {
@@ -1323,11 +1334,19 @@ async function w5Reserve(btn) {
     await writeBet(id, old ? doc : { ...doc, createdAt: now }, !old);
     if (st.w5edit) w5EndEdit(false);
     st.w5 = w5Blank(w); w5Save();      // 第4.254版：予約したら 新しい WIN5（予約した ものは 下の「WIN5の記録」と 上の「結果待ち」から 開く）
-    try { await ensureNotifyPermission(); await syncNotify(); } catch {}
     const fa = w5NtfAt(doc.date, doc.rsv.start, doc.rsv.ntf);
-    toast(`✅ WIN5の買い目を予約したよ（${plan.points}点・${yen(plan.cost)}円）。${fa && fa > Date.now() ? `🔔 ${w5AtTxt(fa, doc.date)}にお知らせするよ` : 'レースが終わったら「結果を入れる」から入れてね'}　次のWIN5を入れられるよ`, 4600);
+    const RO = RsvOk(), bell = () => doc.rsv.ntf.off ? ['🔕', 'お知らせはしない設定だよ'] : rsvBell(doc.rsv.start || 'x', fa, w5AtTxt(fa, doc.date));
+    // 第4.320版：「通知を許可しますか？」の 答えを 待たずに 窓を 出す（答えたら お知らせの 行を 書きかえる：買い目の 予約と 同じ）
+    const ask = ensureNotifyPermission().then(syncNotify).then(() => { if (RO) RO.update({ key: id, bell: bell() }); }).catch(() => {});
+    if (!RO) await ask;
+    if (!RO) toast(`✅ WIN5の買い目を予約したよ（${plan.points}点・${yen(plan.cost)}円）。${fa && fa > Date.now() ? `🔔 ${w5AtTxt(fa, doc.date)}にお知らせするよ` : 'レースが終わったら「結果を入れる」から入れてね'}　次のWIN5を入れられるよ`, 4600);
     if (st.tab === 'win5') { renderWin5(); window.scrollTo(0, 0); }
-  } catch (e) { writeErr(e); }
+    // 第4.320版：「予約できたよ！」の 窓
+    if (RO) RO.show({ key: id, date: `${dlabel(doc.date)}${doc.rsv.start ? ` 最後の発走 ${doc.rsv.start}` : ''}`, head: 'WIN5', to: () => $('#rsvBtn'), more: { t: '予約した買い目を見る', fn: openRsvList },
+      rows: doc.races.map((r, i) => [`${W5MARK[i]}　${r.label}`, `${r.picks.length}頭`]).concat([['合計', `${plan.points}点（${yen(plan.cost)}円）`, 'sum']]),
+      bell: bell(),
+      foot: `${old ? '選び直した買い目に入れ替えたよ。' : ''}上の「結果待ち」と、下の「WIN5の記録」に入ったよ。次のWIN5を入れられるよ` });
+  } catch (e) { const RO = RsvOk(); if (RO) RO.show({ ng: true, head: 'WIN5', msg: errText(e) }); else writeErr(e); }
   finally { if (btn) btn.disabled = false; }
 }
 // 結果の 欄（記録の 行の 下）。mode：result＝結果だけ（予約）／amount＝結果を 決めた 直後の 金額だけ／edit＝決めた 記録を 直す（全部）
@@ -2048,7 +2067,7 @@ function renderResult() {
       }
     }
     const zf = `<div class="zflow"><span>${z.a}</span><span class="arr">→</span><span>${z.b.join('／')}</span>${prov}</div>`;      // 第4.272版：見出しの 右に「買い目を予約」（まさちゃん 08:52 の 赤い 四角）
-    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div>${zok ? `<div class="zhead">${zf}${zrsvBtn(i, z)}</div>` : zf}
+    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div>${zok ? `<div class="zhead">${zf}${zrsvBtn(i, z, zoneReserved(J, z))}</div>` : zf}
       ${numsA ? `<div class="znums">${numsA}<span class="arr">→</span>${numsB}</div>${wakuZoneHTML(J, z)}` : ''}
       ${HIDEN(J) ? '' : `<div class="zref">参考的中率 <b>${refZone(J, i)}</b></div>`}<div class="zref">${reasonOf(k, z)}</div>${third}</div></li>`;
   });
@@ -2386,7 +2405,7 @@ async function saveClosedRace(J) {
   const now = new Date().toISOString(), f = st.form;
   const rsv = { state: 'closed', at: now, by: c.by, word: c.word || '', key: [f.date, (f.rname || '').trim(), f.dist, f.start].join('|'), start: f.start || '' };
   const doc = { ...raceBase(J), judgeText: buildText(J), types: [], amt: {}, stake: null, payout: null, other: '', buyZ: [], p1: null, p2: null, p3: null, n1: null, n2: null, n3: null, rsv, note: '', createdAt: now, updatedAt: now };
-  try { await writeBet(J.id, doc, true); toast(c.late ? `発走 ${c.start}の1分後を過ぎたので予約できないよ。${J.venue}${J.x.r}Rは「締切済みレース」に入れたよ` : `${J.venue}${J.x.r}Rは締切済みのレースなので「締切済みレース」に入れたよ`, c.late ? 4200 : 3600); renderResult(); }
+  try { await writeBet(J.id, doc, true); if (!(c.late && RsvOk() && RsvOk().isOpen())) toast(c.late ? `発走 ${c.start}の1分後を過ぎたので予約できないよ。${J.venue}${J.x.r}Rは「締切済みレース」に入れたよ` : `${J.venue}${J.x.r}Rは締切済みのレースなので「締切済みレース」に入れたよ`, c.late ? 4200 : 3600); renderResult(); }
   catch (e) { closedSaving = null; writeErr(e); }
 }
 // 馬の 名前（第4.170版）：見えない 制御の 字と 改行を とる・前後の 空白を とる・18字まで（絵文字の 途中では 切らない）
@@ -3176,7 +3195,10 @@ function zrsvOk(J) {
   if (!(NATIVE_APP && Reserve()) || st.w5edit || st.form.example || !J.ok || !J.id || !J.horses.length || formClosed()) return false;
   const b = st.bets.get(J.id), rs = b && b.rsv; return !(rs && rs.state === 'done');
 }
-function zrsvBtn(i, z) {
+// 第4.320版：予約した 買い目に 入って いる ゾーンか（予約ずみ・結果待ちの レース だけ）→ ボタンは「✓ 予約済み」（押すと 前と 同じ：選び直し）
+function zoneReserved(J, z) { const rs = (st.bets.get(J.id) || {}).rsv; return !!(rs && rs.state === 'reserved' && Array.isArray(rs.zones) && rs.zones.includes(setKey(z))); }
+function zrsvBtn(i, z, on) {
+  if (on) return `<button type="button" class="zrsv on" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）は予約済み（押すと買い目を選び直せるよ）">${RL_CHK}<span>予約済み</span></button>`;
   return `<button type="button" class="zrsv" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）の買い目を予約"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.5a2.5 2.5 0 0 0 0-5z"/><path d="M9.5 12h5M12 9.5v5"/></svg><span>買い目を予約</span></button>`;
 }
 function rsvZoneGo(J, i) {
@@ -3291,10 +3313,11 @@ function renderRsvCard(J, force) {
   let h = '<h2>買い目を追加</h2>'; const H_SEE = '<h2>買い目</h2>';
   if (st.form.example) { card.innerHTML = h + '<p class="small muted" style="margin:0">入力例（架空のレース）は予約できないよ。本番のレースを入れてね。</p>'; return; }
   if (!J.id) { card.innerHTML = h + '<p class="small muted" style="margin:0">日付とレース番号を入れると予約できるよ。</p>'; return; }
-  const notifyLine = start => !start ? '発走時刻を入れるとお知らせできるよ（レース情報の「発走時刻」）' : st.notifyOn === false ? '結果確認のお知らせは設定でオフになっているよ' : st.notifyAuth === 'denied' ? 'お知らせが許可されていないよ（設定アプリで通知をオンにすると届くよ）' : `発走 ${esc(start)} → ${fmtTime(fireAt(st.form.date, start))}にお知らせ`;
+  const notifyLine = start => !start ? '発走時刻を入れるとお知らせできるよ（レース情報の「発走時刻」）' : st.notifyOn === false ? 'お知らせは設定でオフだよ（アプリを開いたときに画面の上でお知らせするよ）' : st.notifyAuth === 'denied' ? '端末の通知が許可されていないよ（アプリを開いたときに画面の上でお知らせするよ）' : `発走 ${esc(start)} → ${fmtTime(fireAt(st.form.date, start))}にお知らせ`;
   if (rs && (rs.state === 'reserved' || rs.state === 'done') && !st.rsvEdit) {
     h = H_SEE; const done = rs.state === 'done', jd = done ? rsvJudge(b) : null, cl = !done && !!formClosed();
-    h += `<div class="rsvst"><span class="stc ${done ? (jd && jd.state === '的中' ? 'hit' : 'skip') : 'wait'}">${done ? '結果を記録ずみ' + (jd ? '（' + jd.state + '）' : '') : '予約ずみ（結果待ち）'}</span><span>${done ? '' : notifyLine(rs.start)}</span></div>`;
+    if (done) h += `<div class="rsvst"><span class="stc ${jd && jd.state === '的中' ? 'hit' : 'skip'}">${'結果を記録ずみ' + (jd ? '（' + jd.state + '）' : '')}</span><span></span></div>`;
+    else h += `<div class="rsvbd"><span class="rbi">${RL_CHK}</span><span class="rbt"><b>予約ずみ（結果待ち）</b><small>${esc(rsvSumTxt(rs))}</small></span></div><div class="rsvst"><span>${notifyLine(rs.start)}</span></div>`;      // 第4.320版：緑の 帯（予約した 時刻と 点数）
     h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認（${esc((rs.types || []).join('・'))}）</summary>${betListHTML(rs.bets, rs.types, jd)}</details>`;
     h += `<div class="row" style="margin-top:10px">${done ? '<button class="btn" type="button" data-rsv="result">記録を見る（記録タブ）</button>' : '<button class="btn primary" type="button" data-rsv="result">結果を入れる（記録タブ）</button>' + (cl ? '' : '<button class="btn" type="button" data-rsv="redo">選び直して予約し直す</button>') + '<button class="btn ghost" type="button" data-rsv="cancel">予約を消す</button>'}</div>`;
     if (!done) h += cl ? `<p class="rsvnote">締切済みのレース（${esc(closedWhy(formClosed()))}）だから、予約し直しはできないよ。予約した買い目のまま、結果は記録タブで入れてね。</p>` : `<p class="rsvnote">読み直して馬を選び直したら「予約し直す」で上書きするよ（同じレースは1つ・ポイントは使わないよ）。予約し直しも発走時刻の1分後までだよ。</p>`;
@@ -3356,7 +3379,7 @@ $('#recCard').addEventListener('click', e => {
   }
   const a = e.target.closest('[data-rsv]'); if (!a || a.disabled) return;
   const act = a.dataset.rsv;
-  if (act === 'reserve') reserveRace(J, false);
+  if (act === 'reserve') { if (rsvBusy) return; rsvBusy = true; reserveRace(J, false).finally(() => { rsvBusy = false; }); }
   else if (act === 'give') reserveRace(J, true);
   else if (act === 'redo') { st.rsvEdit = true; st.form.rl = null; renderRsvCard(J, true); }   // 予約の 行から 選び直す
   else if (act === 'back') { st.rsvEdit = false; st.form.rl = null; saveRl(); renderRsvCard(J, true); }
@@ -3364,6 +3387,18 @@ $('#recCard').addEventListener('click', e => {
   else if (act === 'result') openRaceResult(J.id);
 });
 // 予約する／諦める：記録（bets）に rsv を足して保存（同じレースは上書き。結果を記録したレースは上書きしない）
+// 第4.320版：予約ずみの 帯の 2行目（「10/10 14:38に予約・馬単 9点・3連単 12点」）
+const atTxt = iso => { const t = Date.parse(iso || ''); if (!isFinite(t)) return ''; const d = new Date(t + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
+const rsvSumTxt = rs => [atTxt(rs.at) ? `${atTxt(rs.at)}に予約` : '', ...(rs.types || []).filter(t => rs.bets && rs.bets[t]).map(t => `${t} ${rs.bets[t].length}点`)].filter(Boolean).join('・');
+// 予約できた 窓の お知らせの 行：[絵文字, 文]。fa＝お知らせの 時刻（ミリ秒）・at＝その 言い方
+function rsvBell(start, fa, at) {
+  if (!start || !fa) return ['🔕', '発走時刻が入っていないから、お知らせは出ないよ'];
+  if (fa <= Date.now()) return ['🔕', 'お知らせの時刻を過ぎているから、お知らせは出ないよ'];
+  if (st.notifyOn === false) return ['🔕', 'お知らせは設定でオフだよ。アプリを開いたときに画面の上でお知らせするね'];
+  if (st.notifyAuth === 'denied') return ['🔕', '端末の通知が許可されていないよ。アプリを開いたときに画面の上でお知らせするね'];
+  return ['🔔', `${at}に「結果を確認しよう！」とお知らせするよ`];
+}
+let rsvBusy = false;      // 「買い目を予約」を つづけて 2回 押しても 1回だけ
 async function reserveRace(J, giveUp) {
   if (!st.db) return toast(st.dbState === 'connecting' ? 'まだデータに接続中だよ。数秒待ってもう一度押してね' : 'データに接続できないよ', 3600);
   if (st.form.example) return toast('入力例は予約できないよ。本番のレースを入れてね');
@@ -3372,7 +3407,8 @@ async function reserveRace(J, giveUp) {
   if (prev && prev.rsv && prev.rsv.state === 'done') return toast('結果を記録したレースは上書きしないよ（記録タブで直してね）', 3600);
   const R = Reserve(), d = rsvDraftOf(J), now = new Date().toISOString(), f = st.form;
   const key = [f.date, (f.rname || '').trim(), f.dist, f.start].join('|');
-  let rsv, fields;
+  const RO = giveUp ? null : RsvOk(), what = { date: `${dlabel(f.date)}${f.start ? ` ${f.start}発走` : ''}`, head: `${J.venue} ${J.x.r}R`, name: (f.rname || '').trim() };      // 第4.320版
+  let rsv, fields, legs = [];
   if (giveUp) {
     rsv = { state: 'given', at: now, key, start: f.start || '' };
     fields = { types: [], amt: {}, stake: null, payout: null, other: '', buyZ: [], p1: null, p2: null, p3: null, n1: null, n2: null, n3: null };
@@ -3383,7 +3419,9 @@ async function reserveRace(J, giveUp) {
     if (late) {
       const re = !!(prev && prev.rsv && prev.rsv.state === 'reserved');
       st.form.closed = late; storeSet('tengel.form', st.form); st.rsvEdit = false;
-      if (prev) toast(re ? `発走 ${f.start}の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）` : `発走 ${f.start}の1分後を過ぎたので、予約できないよ`, 4200);   // 記録が ない ときは「締切済みレース」に 入れる 所（saveClosedRace）で 知らせる
+      const lt = re ? `発走 ${f.start}の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）` : `発走 ${f.start}の1分後を過ぎたので、予約できないよ`;
+      if (RO) RO.show({ ng: true, ...what, msg: prev ? lt : lt + '。このレースは「締切済みレース」に入れたよ' });      // 第4.320版：「予約できなかったよ」
+      else if (prev) toast(lt, 4200);   // 記録が ない ときは「締切済みレース」に 入れる 所（saveClosedRace）で 知らせる
       renderResult(); return;
     }
     // 第4.272版：「編集を完了」して いない 行（点数の ある 行）が あれば 予約しない → その 行を 開いて 知らせる
@@ -3396,20 +3434,26 @@ async function reserveRace(J, giveUp) {
     if (!total) return toast('買い目が1つもないよ。＋で券種の行を足して、馬を選んでね', 3200);
     // 第4.233版：券種ごとの 行（rsv.lines）・行ごとの 馬（rsv.legs：結果待ちの 一覧で 一目で 見る）。推奨の 外の 馬が ある 行は rsv.zones に「自己入力」
     rsv = { state: 'reserved', at: now, key, start: f.start || '', types: built.types.slice(), zones: built.zones, bets: built.bets, points: total, lines: built.lines, legs: built.legs, wn: built.wn };
+    legs = built.legs.map((x, i) => [`${x.l}　${x.z}`, `${built.lines[i].pts}点`]);
     const amt = {}; built.types.forEach(t => { amt[t] = { stake: (built.bets[t] || []).length * 100, payout: null }; });
     fields = { types: built.types.slice(), amt, stake: total * 100, payout: null, other: '', buyZ: built.zones, p1: null, p2: null, p3: null, n1: null, n2: null, n3: null };
   }
   const doc = { ...raceBase(J), judgeText: buildText(J), ...fields, rsv, note: prev ? (prev.note || '') : '', updatedAt: now };
+  const bell = () => { const fa = fireAt(f.date, rsv.start); return rsvBell(rsv.start, fa, fmtTime(fa)); };
   try {
     await writeBet(id, prev ? doc : { ...doc, createdAt: now }, !prev);
     countMission({ ...doc, id });
     st.rsvEdit = false; st.rsvOpen = false; if (st.form.rl && st.form.rl.id === id) { st.form.rl = null; saveRl(); }   // 下書きは 予約に 入った（選び直す ときは 予約から）
     await syncNotify();
     // 最初の予約で「通知を許可しますか？」（答えを待たずに画面は進める。許可されたら入れ直す）
-    if (!giveUp && rsv.start && st.notifyAuth !== 'authorized') ensureNotifyPermission().then(syncNotify).then(() => { if (st.tab === 'judge') renderRsvCard(currentJudge(), true); }).catch(() => {});
-    toast(giveUp ? `${J.venue}${J.x.r}Rを「諦めたレース」に入れたよ` : `✅ ${J.venue}${J.x.r}Rの買い目を予約したよ。結果は記録タブで入れてね`, 3600);
+    if (!giveUp && rsv.start && st.notifyAuth !== 'authorized') ensureNotifyPermission().then(syncNotify).then(() => { if (st.tab === 'judge') renderRsvCard(currentJudge(), true); if (RO) RO.update({ key: id, bell: bell() }); }).catch(() => {});
+    if (!RO) toast(giveUp ? `${J.venue}${J.x.r}Rを「諦めたレース」に入れたよ` : `✅ ${J.venue}${J.x.r}Rの買い目を予約したよ。結果は記録タブで入れてね`, 3600);
     renderResult();
-  } catch (e) { writeErr(e); }
+    // 第4.320版：「予約できたよ！」の 窓（行ごとの 点数 4つ まで・合計・お知らせの 時刻）→ OK で 上の「結果待ち」へ 飛ぶ
+    if (RO) RO.show({ key: id, ...what, bell: bell(), to: () => $('#rsvBtn'), more: { t: '予約した買い目を見る', fn: openRsvList },
+      rows: legs.slice(0, 4).concat(legs.length > 4 ? [[`ほか ${legs.length - 4}行`, '', 'more']] : [], [['合計', `${rsv.points}点（1点100円なら${yen(rsv.points * 100)}円）`, 'sum']]),
+      foot: `${prev && prev.rsv && prev.rsv.state === 'reserved' ? '選び直した買い目に入れ替えたよ。' : ''}上の「結果待ち」と、記録タブの「予約レース」でいつでも見られるよ` });
+  } catch (e) { if (RO) RO.show({ ng: true, ...what, msg: errText(e) }); else writeErr(e); }
 }
 async function cancelReserve(id, btn) {
   if (btn && !btn.dataset.ok) { btn.dataset.ok = '1'; btn.textContent = 'ほんとに消す？'; return; }
@@ -3423,23 +3467,41 @@ const NOTIFY_MIN = 15;
 const fireAt = (date, start) => { if (!date || !/^\d{2}:\d{2}$/.test(start || '')) return null; const t = Date.parse(`${date}T${start}:00+09:00`); return isFinite(t) ? t + NOTIFY_MIN * 60000 : null; };
 const fmtTime = ms => { if (!ms) return '—'; const d = new Date(ms + 9 * 3600e3); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
 async function notifyOn() { try { if (window.TengelLocal && window.TengelLocal.getSetting) { const v = await window.TengelLocal.getSetting('notify'); if (v !== undefined) return !!v; } } catch {} return true; }
-async function ensureNotifyPermission() {
-  const N = Native(); if (!N || !(await notifyOn())) return;
+// 第4.320版：トレーニングセンターの お知らせ（お世話トークンが 25こ・金のうんち：tc/tc_launch.js の TCCareNotify）の オン／オフ（はじめは オン）
+async function notifyTcOn() { try { if (window.TengelLocal && window.TengelLocal.getSetting) { const v = await window.TengelLocal.getSetting('notifyTc'); if (v !== undefined) return !!v; } } catch {} return true; }
+async function ensureNotifyPermission(any) {      // any：設定の「結果確認のお知らせ」が オフでも 聞く（トレーニングセンターの お知らせを オンに した とき）
+  const N = Native(); if (!N || !(any || await notifyOn())) return;
   try {
     const s = await N.notify('status'); st.notifyAuth = s.auth;
     if (s.auth === 'notDetermined') { const r = await N.notify('permission'); st.notifyAuth = r.auth || (r.granted ? 'authorized' : 'denied'); }
-    if (st.notifyAuth === 'denied') toast('お知らせが許可されていないよ。設定アプリで通知をオンにすると、発走15分後にお知らせできるよ', 4600);
+    if (st.notifyAuth === 'denied' && !any && !(window.TengelRsv && window.TengelRsv.isOpen())) toast('お知らせが許可されていないよ。設定アプリで通知をオンにすると、発走15分後にお知らせできるよ', 4600);
   } catch {}
 }
-async function syncNotify() {
+// 第4.320版：つづけて よばれた ときは 1つずつ（トレーニングセンターを 閉じた・アプリに もどった・予約した が 重なると、前の 中身が あとから 残る ことが ある）。走って いる 間に よばれたら、おわって から もう 1回
+let syncRun = null, syncMore = false;
+function syncNotify() {
+  if (syncRun) { syncMore = true; return syncRun; }
+  syncRun = (async () => { try { do { syncMore = false; await syncNotify1(); } while (syncMore); } catch {} finally { syncRun = null; } })();
+  return syncRun;
+}
+async function syncNotify1() {
   const N = Native(); if (!N) return;
-  const on = await notifyOn(); st.notifyOn = on;
+  if (st.betState === 'connecting') return;      // 第4.320版：記録を 読む 前に 入れ直すと、待って いる 予約の お知らせを 消して しまう（読めたら rsvBoot が 入れ直す）
+  const on = await notifyOn(), tcOn = await notifyTcOn(); st.notifyOn = on; window.__tcNoteOn = tcOn;
   const items0 = on ? betList().filter(b => b.rsv && b.rsv.state === 'reserved').map(b => ({ id: b.id, at: fireAt(b.date, b.rsv.start || b.start), title: '結果を確認しよう！', body: `${(b.venue || '').trim()} ${b.r}R${b.rname ? ' ' + b.rname : ''}`.trim(), race: b.id })).filter(x => x.at)
     .concat(w5Pending().map(b => ({ id: b.id, at: w5FireAt(b), title: '結果を確認しよう！', body: `WIN5（${mdj(b.date)}）`, race: b.id })).filter(x => x.at)) : [];      // 第4.251版：WIN5の 予約も（第4.252版：予約の 欄で 選んだ 時刻）
   // 第4.130版：トレーニングセンターの 作戦会議（発走の 20・15・10・8・5分前：tc_launch.js の TCPlanNotify）も いっしょに（結果確認の お知らせの オン／オフ とは 別）
   let items = items0; try { if (typeof window.TCPlanNotify === 'function') items = items0.concat(window.TCPlanNotify()); } catch {}
-  try { const r = await N.notify('sync', { items }); if (r && r.auth) st.notifyAuth = r.auth; st.notifyN = r ? r.scheduled : 0; } catch {}
+  // 第4.320版：トレーニングセンター（お世話トークンが 25こ・金のうんち）。開いて いる 間は、もう 届いた 分を 通知センターから 消す（clear）
+  try { if (tcOn && typeof window.TCCareNotify === 'function') items = items.concat(window.TCCareNotify()); } catch {}
+  const clear = typeof window.TCNoteOpen === 'function' && window.TCNoteOpen() ? 'tc-' : '';
+  try { const r = await N.notify('sync', clear ? { items, clear } : { items }); if (r && r.auth) st.notifyAuth = r.auth; st.notifyN = r ? r.scheduled : 0; } catch {}
+  document.dispatchEvent(new CustomEvent('tengel:notesync', { detail: { auth: st.notifyAuth || '' } }));      // アプリの 中の お知らせ（app_note.js）
 }
+// 第4.320版（まさちゃん 2026/12/27 09:19「通知オフの人もアプリ開いた時には通知されるようにできる？」）：アプリの 中の お知らせ（app_note.js の TengelNote：画面の 上）の もと＝結果を 確認しよう！
+if (NATIVE_APP) (window.__noteSrc = window.__noteSrc || []).push(() => st.betState !== 'on' || !Reserve() ? [] : betList().filter(b => b.rsv && b.rsv.state === 'reserved').map(b => ({ id: b.id, at: fireAt(b.date, b.rsv.start || b.start), t: `${(b.venue || '').trim()} ${b.r}R${b.rname ? ' ' + b.rname : ''}`.trim(), s: `${(b.venue || '').trim()} ${b.r}R`.trim() }))
+  .concat(w5Pending().map(b => ({ id: b.id, at: w5FireAt(b), t: `WIN5（${mdj(b.date)}）`, s: 'WIN5' }))).filter(x => x.at)
+  .map(x => ({ id: x.id, key: `race-${x.id}@${x.at}`, at: x.at, title: '結果を確認しよう！', body: x.t, name: x.s, kind: 'race', on: st.notifyOn !== false, svg: RSV_ICON, go: () => openRaceResult(x.id), list: () => openRsvList() })));
 window.syncNotify = syncNotify;   // 第4.130版：トレーニングセンターの 作戦会議（tc_plan.js）が 予約を かえた ときに よぶ
 function openRaceResult(id) {
   if (!st.bets.has(id) && st.win5.has(id)) { w5OpenResult(id); return; }      // 第4.251版：WIN5の 予約の お知らせ
@@ -3541,18 +3603,32 @@ async function rsvBoot() {
   if (!(NATIVE_APP && Reserve())) return;
   rsvBtnPaint();
   await syncNotify();
-  const N = Native(); try { const r = await N.notify('opened'); if (r && r.opened && r.opened.race) openRaceResult(r.opened.race); else if (r && r.opened && /^plan-/.test(String(r.opened.id || '')) && window.TCOpen) window.TCOpen({ plan: true }); } catch {}
+  const N = Native(); try { const r = await N.notify('opened'); if (r && r.opened && r.opened.race) openRaceResult(r.opened.race); else if (r && r.opened && /^plan-/.test(String(r.opened.id || '')) && window.TCOpen) window.TCOpen({ plan: true }); else if (r && r.opened && /^tc-/.test(String(r.opened.id || '')) && window.TCOpen) window.TCOpen(); } catch {}      // 第4.320版：tc-＝トレーニングセンターの お知らせ
   if (st.tab === 'judge') renderRecCard(currentJudge(), true);
 }
-document.addEventListener('tengel:native', e => { const d = e.detail || {}; if (d.name === 'notify' && d.payload && d.payload.race) openRaceResult(d.payload.race); });
+document.addEventListener('tengel:native', e => { const d = e.detail || {}; if (d.name === 'notify' && d.payload && d.payload.race) { if (typeof window.TengelFront === 'function') window.TengelFront(); openRaceResult(d.payload.race); } });      // 第4.320版：TengelFront＝上に 出て いる 画面（トレーニングセンターなど）を 閉じて から
 // 設定タブ：「結果確認のお知らせ」のオン／オフ（はじめはオン）
 function notifyCard() {
   if (!(NATIVE_APP && Reserve()) || $('#setNotify')) return;
   const set = $('#v-set'); if (!set) return;
   const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setNotify'; c.style.marginBottom = 'var(--gap)';
   c.innerHTML = `<h2>結果確認のお知らせ</h2><p class="hint">予約したレースの<b>発走15分後</b>に「結果を確認しよう！」とお知らせするよ（WIN5は予約の欄で選んだ時刻）。この端末の中から出すお知らせで、どこにも送らないよ。</p>
-    <div class="seg" id="notifySeg" style="max-width:240px"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div><p class="small muted" id="notifyState" style="margin:8px 0 0"></p>`;
+    <div class="seg" id="notifySeg" style="max-width:240px"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div><p class="small muted" id="notifyState" style="margin:8px 0 0"></p>
+    <h2 class="ntc">トレーニングセンターのお知らせ</h2><p class="hint"><b>お世話トークンが25個</b>たまったときと、アプリを閉じている間に<b>何やらうんが良さそう</b>なときにお知らせするよ（夜11時から7時までの分は、7時に届くよ）。</p>
+    <div class="seg" id="notifyTcSeg" style="max-width:240px"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div><p class="small muted" id="notifyTcState" style="margin:8px 0 0"></p>
+    <p class="ntin">オフのときや、端末の通知を許可していないときは、<b>アプリを開いたとき</b>に画面の上でお知らせするよ。</p>`;
   const after = $('#setMission'); if (after && after.nextSibling) set.insertBefore(c, after.nextSibling); else if (after) set.appendChild(c); else set.insertBefore(c, set.firstChild);
+  // 第4.320版：トレーニングセンターの お知らせ（お世話トークンが 25こ・金のうんち）
+  c.addEventListener('click', async e => {
+    const b = e.target.closest('#notifyTcSeg button'); if (!b) return;
+    const on = b.dataset.v === '1';
+    $$('#notifyTcSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    try { if (window.TengelLocal && window.TengelLocal.putSetting) await window.TengelLocal.putSetting('notifyTc', on); } catch {}
+    if (on) await ensureNotifyPermission(true);
+    await syncNotify();
+    toast(!on ? 'トレーニングセンターのお知らせをオフにしたよ。アプリを開いたときに画面の上でお知らせするよ' : st.notifyAuth === 'denied' ? '端末の通知が許可されていないから、アプリを開いたときに画面の上でお知らせするよ' : 'トレーニングセンターのお知らせをオンにしたよ', 4200);
+    paintNotifyCard();
+  });
   c.addEventListener('click', async e => {
     const b = e.target.closest('#notifySeg button'); if (!b) return;
     const on = b.dataset.v === '1';
@@ -3571,7 +3647,10 @@ async function paintNotifyCard() {
   $$('#notifySeg button', c).forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on)));
   const n = betList().filter(b => b.rsv && b.rsv.state === 'reserved' && fireAt(b.date, b.rsv.start || b.start)).length, n5 = w5Pending().filter(b => w5FireAt(b)).length;      // 第4.252版：WIN5も
   const auth = st.notifyAuth === 'denied' ? 'iPhoneの設定で通知が許可されていないよ（設定アプリ → テンゲル → 通知）' : st.notifyAuth === 'authorized' || st.notifyAuth === 'provisional' ? '通知は許可されているよ' : '最初の予約のときに「通知を許可しますか？」と聞くよ';
-  $('#notifyState', c).textContent = `${auth}。予約中で発走時刻のあるレース：${n}件${n5 ? `・お知らせを待っているWIN5：${n5}件` : ''}${on ? '' : '（オフなのでお知らせは出ないよ）'}`;
+  $('#notifyState', c).textContent = `${auth}。予約中で発走時刻のあるレース：${n}件${n5 ? `・お知らせを待っているWIN5：${n5}件` : ''}${on ? '' : '（オフなので、アプリを閉じている間のお知らせは出ないよ）'}`;
+  const tc = await notifyTcOn();
+  $$('#notifyTcSeg button', c).forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === tc)));
+  $('#notifyTcState', c).textContent = !tc ? 'アプリを閉じている間のお知らせは出ないよ' : st.notifyAuth === 'denied' ? '端末の設定で通知が許可されていないよ（設定アプリ → テンゲル → 通知）' : st.notifyAuth === 'authorized' || st.notifyAuth === 'provisional' ? '通知は許可されているよ' : '「オン」を押すと「通知を許可しますか？」と聞くよ';
 }
 document.addEventListener('tengel:wallet', notifyCard);
 document.addEventListener('tengel:tab', e => { if (e.detail === 'set') { notifyCard(); paintNotifyCard(); } });

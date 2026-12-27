@@ -175,7 +175,7 @@ try:
         shot(pg, 'v241_1_tomorrow')
         # 予約 → 記録タブ（⑥〜⑨ で 使う）
         card = pg.locator('#recCard')
-        rsv_lines(pg); pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        rsv_lines(pg); pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")
         check(bool(rid) and pg.locator('#recCard details[data-k=betsee]').count() == 1, f'① 予約できる（{rid}）・⑨ 判定タブの「買い目を確認」は 前のまま（たたみ）')
 

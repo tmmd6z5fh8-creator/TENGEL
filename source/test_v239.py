@@ -103,7 +103,7 @@ try:
         check(q4['name'] == '東京12R' and '読み取ったよ（開催場・R・距離・発走時間）' in q4['msg'] and '読めなかった：レース名・頭数' in q4['msg'],
               f'② 名前が 読めない → 開催場とR だけ「{q4["name"]}」')
         # 保存 → 札
-        read(load('g_card')); pl.locator('[data-p=save]').click(); pg.wait_for_timeout(500)
+        read(load('g_card')); pl.locator('[data-p=save]').click(); pg.wait_for_timeout(500); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         pg.evaluate("""() => { const P = JSON.parse(localStorage.getItem('tengel.plan')); P.on = true;
           P.races.push({ id: 'noname', date: P.races[0].date, time: '16:40', name: '', n: '', dist: 1400, venue: '京都', r: 12, memo: '', notify: [10] });
           P.races.forEach(r => { r.date = '2099-12-31'; r.notify = [10]; });

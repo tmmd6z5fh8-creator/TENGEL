@@ -303,7 +303,8 @@ try:
             at(sec)
             if sel == 'reserve': pg.evaluate(FIN_ALL)      # 第4.272版：行ごとに「編集を完了」してから 予約
             pg.locator(f'#recCard [data-rsv={sel}]').click(); pg.wait_for_timeout(wait)
-            return pg.evaluate(CL)
+            r = pg.evaluate(CL)      # 第4.320版：下の 知らせ → まん中の 窓（予約できたよ！／予約できなかったよ）：字を 読んで から 閉じる
+            r['pop'] = pg.evaluate("() => { const o = document.querySelector('#rsvOk'), t = o ? o.innerText.replace(/\\s+/g, ' ') : ''; if (window.TengelRsv) TengelRsv.drop(); return t; }"); return r
         bet = lambda c, r: [x for x in c['bets'] if x['r'] == r]
         c0 = pg.evaluate(CL)
         check(c0['note'].startswith('※ 買い目の予約は、発走時刻の1分後までだよ。') and '発走時刻の1分後を過ぎている' in c0['note'] and '1,000P' in c0['note'],
@@ -324,8 +325,8 @@ try:
         check(cd['closed'] is None and cd['reserve'] == 1, 'ⓒ 発走 12:00の11Rを12:00:50に 読む → まだ予約できる')
         add_lines(); ce = press('reserve', 61, 1400)
         check(not [x for x in bet(ce, 11) if x['state'] == 'reserved'] and [x['state'] for x in bet(ce, 11)] == ['closed'] and ce['closed'] and ce['closed'].get('late') is True
-              and ce['reserve'] == 0 and '締切済み' in ce['card'] and '発走 12:00の1分後を過ぎたので予約できないよ' in ce['toast'],
-              f'ⓒ 12:01:01 に「買い目を予約」→ 予約しない・締切済みレースに 入る（{bet(ce, 11)}・{ce["toast"][:40]}）')
+              and ce['reserve'] == 0 and '締切済み' in ce['card'] and '予約できなかったよ' in ce['pop'] and '発走 12:00の1分後を過ぎたので、予約できないよ' in ce['pop'],
+              f'ⓒ 12:01:01 に「買い目を予約」→ 予約しない・締切済みレースに 入る（{bet(ce, 11)}・{ce["pop"][:90]}）')
         # ⓓ 発走 12:05 の 12R を 12:00 に 予約 → 12:05:30 に 予約し直す（できる）→ 12:06:01 に 予約し直す（できない・予約は そのまま）
         cf = read(12, '12:05', 0)
         add_lines(); cg = press('reserve', 10)
@@ -337,8 +338,8 @@ try:
         press('redo', 361, 500); add_lines(); ci = press('reserve', 362, 1200)
         g2 = bet(ci, 12)
         check([x['state'] for x in g2] == ['reserved'] and g2[0]['at'] == g1[0]['at'] and g2[0]['up'] == g1[0]['up'] and ci['redo'] == 0 and '予約し直しはできないよ' in ci['card']
-              and '発走 12:05の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）' in ci['toast'],
-              f'ⓓ 12:06:02に 予約し直す → できない（予約は そのまま・「選び直して予約し直す」は もう 出ない：{ci["toast"][:40]}）')
+              and '発走 12:05の1分後を過ぎたので、予約し直しはできないよ（予約した買い目のままだよ）' in ci['pop'] and '予約できたよ！' in ch['pop'],
+              f'ⓓ 12:06:02に 予約し直す → できない（予約は そのまま・「選び直して予約し直す」は もう 出ない：{ci["pop"][:90]}）')
         check(not e3, f'② エラー なし {e3[:2]}')
         ctx.close(); b3.close()
 finally:

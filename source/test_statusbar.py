@@ -94,7 +94,7 @@ def want_light(bg, ink):
 
 hexs = lambda c: '#' + ''.join(f'{round(v):02X}' for v in c[:3])
 print(f'■ テーマ {len(THEMES)}こ（上の帯の CSS）')
-check(len(THEMES) == 30, f'着せ替えは 30テーマ（{len(THEMES)}）')
+check(len(THEMES) == 36, f'着せ替えは 36テーマ（第4.280版：ウルトラパックの 6つ）（{len(THEMES)}）')
 
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = open(os.path.join(W, 'test_tc.py'), encoding='utf8').read().split('FAKE = """')[1].split('"""')[0]

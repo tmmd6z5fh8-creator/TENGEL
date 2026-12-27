@@ -161,7 +161,7 @@ try:
         c7 = read(lines(5, date='10月1日(木)', extra=['まもなく締切']))
         check(c7['r'] == '5' and c7['total'] == tb and open_ok(c7), f'⑦「発売締切」で 締切済みになった 5Rを「まもなく締切」で 読み直す（0P）→ 締切済みでは なくなる・「買い目を予約」が出る（{c7["card"][:40]}…）')
         rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
-        pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1000)
+        pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(1000); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         c7b = pg.evaluate(CL)
         b5 = [x for x in c7b['bets'] if x['r'] == 5]
         check(len(b5) == 1 and b5[0]['state'] == 'reserved', f'⑦ 予約できる（締切済みレースの記録が 予約に かわる：{b5}）')

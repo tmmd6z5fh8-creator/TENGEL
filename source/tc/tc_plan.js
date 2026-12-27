@@ -78,7 +78,7 @@ const TCPlan = (() => {
 #tcPlan .nm{font-size:16px;font-weight:700;color:#5a3a1c;word-break:break-all}
 #tcPlan .mt{font-size:12.5px;color:#8a6a48;margin-top:2px}
 #tcPlan .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
-#tcPlan .ch .lb{flex:none;white-space:nowrap;font-size:12px;color:#8a6a48;margin-right:2px}
+#tcPlan .ch .lb{flex:none;white-space:nowrap;font:700 12px/1.2 var(--tcpf);color:#8a6a48;margin-right:2px}
 #tcPlan .nb{min-width:52px;height:30px;border-radius:15px;border:2px solid #d9b77c;background:#fff;color:#8a5a2a;font:700 12.5px/1 var(--tcpf);padding:0 8px}
 #tcPlan .nb[aria-pressed="true"]{background:#e0a020;border-color:#c98a10;color:#fff}
 #tcPlan .nb:disabled{opacity:.45}
@@ -146,6 +146,12 @@ const TCPlan = (() => {
 #tcPlan .fa button{flex:1;height:44px;border-radius:22px;font:700 15px/1 var(--tcpf)}
 #tcPlan .fa .ok{border:0;background:#c2456f;color:#fff;box-shadow:0 3px 0 #8f2f4f}
 #tcPlan .fa .ng{border:2px solid #d9b77c;background:#fff8ec;color:#7a4520}
+#tcPlan .okt{display:inline-flex;align-items:center;gap:4px;margin-right:auto;align-self:center;padding:4px 10px 4px 7px;border-radius:13px;background:#e3f4e8;color:#17703f;font:700 12.5px/1.2 var(--tcpf);white-space:nowrap}
+#tcPlan .okt svg{flex:none;width:15px;height:15px}
+#tcPlan .nw .okt{background:#1fa463;color:#fff}
+#tcPlan .nw{animation:tcpNew 1.6s ease-out 2 both}
+@keyframes tcpNew{0%{box-shadow:0 3px 0 rgba(90,55,20,.25),0 0 0 0 rgba(31,164,99,0)}25%{box-shadow:0 3px 0 rgba(90,55,20,.25),0 0 0 5px rgba(31,164,99,.75),0 0 22px 4px rgba(31,164,99,.45)}100%{box-shadow:0 3px 0 rgba(90,55,20,.25),0 0 0 0 rgba(31,164,99,0)}}
+@media (prefers-reduced-motion:reduce){#tcPlan .nw{animation:none;box-shadow:0 0 0 4px #1fa463}}
 `;
   function build(el) {
     if (!document.getElementById('tcPlanCss')) { const s = document.createElement('style'); s.id = 'tcPlanCss'; s.textContent = css; document.head.appendChild(s); }
@@ -156,6 +162,43 @@ const TCPlan = (() => {
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.querySelector('[data-p=file]').addEventListener('change', onFile);
+  }
+  // ---------- 第4.320版：予約できた ことが 分かる しるし ----------
+  //   まさちゃん 2026/12/27 09:08「レースの買い目の予約や作戦会議のやりたいレースの予約など、完了した後が分かりにくいから、予約出来たなら予約ができたことが分かるようにして！」（前は 保存すると 何も 出さずに 一覧に もどった）
+  //   ・やりたい レースを 予約 →「予約できたよ！」の 窓（rsv_ok.js の TengelRsv・買い目の 予約と 同じ）→ 閉じると 予約の 札が 一覧の その レースへ 飛んで、札が 緑に 光る
+  //   ・レースの 札の 左下に いつも「✓ 予約済み」。予約した／直した すぐ 後（6秒）は「✓ 予約できたよ」「✓ 直したよ」（緑の 札）
+  //   ・推し馬の 登録・直す も 札が 光って「✓ 登録したよ」「✓ 直したよ」（窓は 出さない）
+  const OKI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const NEW_MS = 6000;
+  let fresh = null, freshT = 0;      // fresh＝{ id, t：札の 言葉, wait：窓が 出て いる 間は まだ 光らせない }
+  const isNw = id => !!(fresh && fresh.id === id && !fresh.wait);
+  const okTag = (id, base) => { const t = isNw(id) ? fresh.t : base; return t ? `<span class="okt">${OKI}${esc(t)}</span>` : ''; };
+  const cardOf = id => (root && [...root.querySelectorAll('.rc[data-rid],.oc[data-oid]')].find(e => (e.dataset.rid || e.dataset.oid) === id)) || null;
+  function freshOff() { clearTimeout(freshT); freshT = 0; fresh = null; }
+  // 光らせる（描き直さない：書いて いる メモは そのまま）→ 6秒で ふつうの しるしに もどす
+  function freshGo() {
+    if (!fresh) return; fresh.wait = false; const f = fresh, el = cardOf(f.id); clearTimeout(freshT);
+    if (el) { el.classList.remove('nw'); void el.offsetWidth; el.classList.add('nw'); freshTag(el, f.t); }
+    freshT = setTimeout(() => { if (fresh !== f) return; const e2 = cardOf(f.id); freshOff(); if (e2) { e2.classList.remove('nw'); freshTag(e2, e2.classList.contains('rc') ? '予約済み' : ''); } }, NEW_MS);
+  }
+  function freshTag(el, t) { const ra = el.querySelector('.ra'); if (!ra) return; const o = ra.querySelector('.okt'); if (o) o.remove(); if (t) ra.insertAdjacentHTML('afterbegin', `<span class="okt">${OKI}${esc(t)}</span>`); }
+  function intoView(id) { const pb = root && root.querySelector('.pb'), el = cardOf(id); if (!pb || !el) return; const y = yIn(pb, el), h = el.offsetHeight; if (y < pb.scrollTop + 8 || y + h > pb.scrollTop + pb.clientHeight - 8) pb.scrollTop = Math.max(0, y - Math.max(8, (pb.clientHeight - h) / 2)); }
+  // お知らせの 行（窓の 中）
+  function bellOf(r) {
+    if (!r.time) return ['🔕', '発走時間を入れると、発走の前にお知らせできるよ（「直す」から入れられるよ）'];
+    if (startAt(r) <= Date.now()) return ['🔕', '発走時間を過ぎているから、お知らせは出ないよ'];
+    if (!P.on) return ['🔕', '通知はオフだよ。アプリを開いたときに画面の上でお知らせするね（一覧の上の「通知」をオンにすると、閉じていても届くよ）'];
+    if (auth === 'denied') return ['🔕', 'iPhoneの設定で通知がオフになっているよ。アプリを開いたときに画面の上でお知らせするね'];
+    if (!(r.notify || []).length) return ['🔔', 'お知らせの時間は、一覧の「20分前」などを押して選んでね'];
+    return ['🔔', `発走の${r.notify.join('・')}分前にお知らせするよ`];
+  }
+  function doneShow(r, unlocked) {
+    const W = window.TengelRsv; if (!W) { freshGo(); return; }
+    const hd = raceHead(r), dup = !!hd && String(r.name || '').replace(/\s/g, '').startsWith(hd), d = r.date.split('-');
+    if (fresh) fresh.wait = true;
+    W.show({ key: r.id, date: `${+d[1]}/${+d[2]}（${wday(r.date)}）${r.time ? ` ${r.time}発走` : ''}`, head: dup ? r.name : hd || r.name || 'レース', name: dup || !hd ? '' : r.name,
+      rows: [r.n || r.dist ? [[r.n ? r.n + '頭' : '', r.dist ? r.dist + 'm' : ''].filter(Boolean).join('・'), ''] : null], bell: bellOf(r), unlock: unlocked ? '🔓 推し馬も使えるようになったよ！' : '',
+      foot: 'この一覧と、上の「やりたいレースを予約！」からいつでも見られるよ', to: () => cardOf(r.id), land: freshGo });
   }
   function chipRow(r) {
     return `<div class="ch"><span class="lb">通知</span>` + MINS.map(m => `<button type="button" class="nb" data-p="nt" data-id="${esc(r.id)}" data-m="${m}" aria-pressed="${(r.notify || []).includes(m)}"${P.on ? '' : ' disabled'}>${m}分前</button>`).join('') + '</div>';
@@ -186,7 +229,7 @@ const TCPlan = (() => {
     const td = today(), list = P.races.slice().sort((a, c) => (a.date + a.time).localeCompare(c.date + c.time));
     const off = auth === 'denied';
     let h = '';      // 第4.221版：行き先の 札は 見出しの すぐ 下（.pj：pjPaint）
-    h += `<div class="nt"><div class="tx"><b>通知 ${P.on ? 'オン' : 'オフ'}</b>オンにすると、レースごとに選んだ時間（20・15・10・8・5分前）にお知らせするよ${off && P.on ? '<div class="warn">iPhoneの通知がオフになってるよ。iPhoneの「設定」→「通知」→「テンゲル」で通知を許可してね</div>' : ''}</div>`
+    h += `<div class="nt"><div class="tx"><b>通知 ${P.on ? 'オン' : 'オフ'}</b>オンにすると、レースごとに選んだ時間（20・15・10・8・5分前）にお知らせするよ。オフのときは、アプリを開いたときに画面の上でお知らせするよ${off && P.on ? '<div class="warn">iPhoneの通知がオフになってるよ。iPhoneの「設定」→「通知」→「テンゲル」で通知を許可してね</div>' : ''}</div>`
       + `<button type="button" class="sw" role="switch" aria-checked="${!!P.on}" aria-label="通知" data-p="on"></button></div>`;
     h += `<div class="board"><div class="cork"><div class="bdt">${jaDate(td)}（${wday(td)}）</div><div class="bsub">お気に入りレース一覧</div>`;
     if (!list.length) h += '<div class="empty">まだ予約したレースはないよ<br>下の「＋ レースを予約」から入れてね</div>';
@@ -196,8 +239,8 @@ const TCPlan = (() => {
       // 第4.239版：名前が ない ときは「京都12R」。名前に 開催場と R が 入って いる ときは 下の 行に もう 書かない
       const hd = raceHead(r), ttl = r.name || hd || 'レース', dup = !!hd && String(ttl).replace(/\s/g, '').startsWith(hd);
       const meta = [!dup && r.venue ? esc(r.venue) : '', !dup && r.r ? esc(r.r) + 'R' : '', r.n ? esc(r.n) + '頭' : '', r.dist ? esc(r.dist) + 'm' : ''].filter(Boolean).join('・');
-      h += `<div class="rc"><div class="rt"><span class="tm">${esc(r.time || '--:--')}</span><span class="nm">${esc(ttl)}</span><span class="sn" data-sn="${esc(r.id)}" hidden>🔔 まもなく発走</span></div>${meta ? `<div class="mt">${meta}</div>` : ''}${memoBox(r)}${chipRow(r)}`
-        + `<div class="ra"><button type="button" class="sb" data-p="edit" data-id="${esc(r.id)}">直す</button><button type="button" class="sb del${delAsk === r.id ? ' ask' : ''}" data-p="del" data-id="${esc(r.id)}">${delAsk === r.id ? '本当に消す？' : '消す'}</button></div></div>`;
+      h += `<div class="rc${isNw(r.id) ? ' nw' : ''}" data-rid="${esc(r.id)}"><div class="rt"><span class="tm">${esc(r.time || '--:--')}</span><span class="nm">${esc(ttl)}</span><span class="sn" data-sn="${esc(r.id)}" hidden>🔔 まもなく発走</span></div>${meta ? `<div class="mt">${meta}</div>` : ''}${memoBox(r)}${chipRow(r)}`
+        + `<div class="ra">${okTag(r.id, '予約済み')}<button type="button" class="sb" data-p="edit" data-id="${esc(r.id)}">直す</button><button type="button" class="sb del${delAsk === r.id ? ' ask' : ''}" data-p="del" data-id="${esc(r.id)}">${delAsk === r.id ? '本当に消す？' : '消す'}</button></div></div>`;
     });
     h += `<button type="button" class="add" data-p="add">＋ レースを予約</button></div></div>`;
     h += oBoardHtml();
@@ -255,9 +298,9 @@ const TCPlan = (() => {
     if (!OL.length) h += '<div class="empty">まだ推し馬はいないよ<br>下の「＋ 推し馬を登録」から入れてね</div>';
     OL.forEach(o => {
       const open = !!openO[o.id], sum = [o.ped[0] ? '父：' + esc(o.ped[0]) : '', o.ped[1] ? '母：' + esc(o.ped[1]) : ''].filter(Boolean).join('　');
-      h += `<div class="oc" data-oid="${esc(o.id)}"><button type="button" class="oh" data-p="otog" data-id="${esc(o.id)}" aria-expanded="${open}"><span class="onm">🐴 ${esc(o.name)}</span><span class="otg">${open ? '閉じる ▲' : '血統を見る ▼'}</span></button>`
+      h += `<div class="oc${isNw(o.id) ? ' nw' : ''}" data-oid="${esc(o.id)}"><button type="button" class="oh" data-p="otog" data-id="${esc(o.id)}" aria-expanded="${open}"><span class="onm">🐴 ${esc(o.name)}</span><span class="otg">${open ? '閉じる ▲' : '血統を見る ▼'}</span></button>`
         + (open ? pedTable(o) : (sum ? `<div class="osum">${sum}</div>` : '')) + oMemoBox(o)
-        + `<div class="ra"><button type="button" class="sb" data-p="oedit" data-id="${esc(o.id)}">直す</button><button type="button" class="sb del${delAskO === o.id ? ' ask' : ''}" data-p="odel" data-id="${esc(o.id)}">${delAskO === o.id ? '本当に消す？' : 'この推し馬を消す'}</button></div></div>`;
+        + `<div class="ra">${okTag(o.id, '')}<button type="button" class="sb" data-p="oedit" data-id="${esc(o.id)}">直す</button><button type="button" class="sb del${delAskO === o.id ? ' ask' : ''}" data-p="odel" data-id="${esc(o.id)}">${delAskO === o.id ? '本当に消す？' : 'この推し馬を消す'}</button></div></div>`;
     });
     const full = OL.length >= os.MAX;
     return h + `<button type="button" class="add oadd" data-p="oadd"${full ? ' disabled' : ''}>${full ? `推し馬は${os.MAX}頭まで（いっぱいだよ）` : '＋ 推し馬を登録'}</button></div></div>`;
@@ -308,7 +351,7 @@ const TCPlan = (() => {
       + `<div class="row2"><div><label>日付</label><input data-f="date" type="date" value="${esc(r.date || today())}"></div><div><label>発走時間</label><input data-f="time" type="time" value="${esc(r.time || '')}"></div></div>`
       + `<div class="row2"><div><label>出走頭数</label><input data-f="n" type="number" inputmode="numeric" min="2" max="18" value="${esc(r.n || '')}" placeholder="例）12"></div><div><label>距離（m）</label><input data-f="dist" type="number" inputmode="numeric" min="800" max="4000" step="100" value="${esc(r.dist || '')}" placeholder="例）1600"></div></div>`
       + `<label>メモ</label><textarea data-f="memo" rows="2" maxlength="${MEMO_MAX}" placeholder="例）パドックを見てから決める" aria-label="メモ" autocomplete="off" autocapitalize="off" spellcheck="false">\n${esc(r.memo || '')}</textarea>`
-      + `<div class="fa"><button type="button" class="ng" data-p="cancel">やめる</button><button type="button" class="ok" data-p="save">保存</button></div></div>`;
+      + `<div class="fa"><button type="button" class="ng" data-p="cancel">やめる</button><button type="button" class="ok" data-p="save">${r._new ? '予約する' : '保存'}</button></div></div>`;
   }
   function readForm() {
     if (!root || !edit) return; const v = k => { const i = root.querySelector(`[data-f="${k}"]`); return i ? i.value.trim() : ''; };
@@ -374,7 +417,8 @@ const TCPlan = (() => {
       if (i < 0 && OL.length >= os.MAX) { o._msg = `推し馬は${os.MAX}頭までだよ`; paint(); root.querySelector('.pb').scrollTop = 0; return; }
       const out = { id: o.id, name: o.name, ped: o.ped.slice(0, os.PED), memo: o.memo || '', at: o.at || new Date().toISOString() };
       if (i >= 0) OL[i] = out; else OL.push(out);
-      oSave(); editO = null; paint(); oJump(out.id); return;
+      freshOff(); fresh = { id: out.id, t: i >= 0 ? '直したよ' : '登録したよ' };      // 第4.320版
+      oSave(); editO = null; paint(); oJump(out.id); freshGo(); return;
     }
     if (k === 'close') { close(); return; }
     if (k === 'on') {
@@ -409,7 +453,9 @@ const TCPlan = (() => {
       const out = { id: r.id, date: r.date, time: r.time, name: r.name, n: r.n || '', dist: r.dist || '', venue: r.venue || '', r: r.r || '', memo: memoClean(r.memo || '').trim(), notify: r.notify || [] };
       const i = P.races.findIndex(x => x.id === r.id); if (i >= 0) P.races[i] = out; else P.races.push(out);
       const lk0 = oLocked();
-      edit = null; save(); if (lk0 && !oLocked()) oNew = true; paint(); return;      // 第4.252版：はじめての 予約で 推し馬が 解放（save → 'tengel:plan' → tc_launch.js）
+      freshOff(); fresh = { id: out.id, t: i >= 0 ? '直したよ' : '予約できたよ', wait: i < 0 };      // 第4.320版
+      edit = null; save(); const un = lk0 && !oLocked(); if (un) oNew = true; paint();      // 第4.252版：はじめての 予約で 推し馬が 解放（save → 'tengel:plan' → tc_launch.js）
+      intoView(out.id); if (i >= 0) freshGo(); else doneShow(out, un); return;
     }
   }
   function addNew() { edit = { _new: true, id: 'p' + Date.now().toString(36), date: today(), time: '', name: '', n: '', dist: '', memo: '', notify: [] }; paint(); root.querySelector('.pb').scrollTop = 0; }      // やりたい レースを 予約の 入力
@@ -433,7 +479,7 @@ const TCPlan = (() => {
     try { const f = document.activeElement; if (root && f && root.contains(f) && f.blur) f.blur(); } catch (e) { /* なし */ }      // 書いて いる 欄から ぬける（キーボードを しまう）
     const was = isOpen();
     if (root) root.style.display = 'none'; edit = null; delAsk = null; editO = null; delAskO = null; oshiMode = false; oNew = false;
-    clearInterval(snT); snT = 0;
+    clearInterval(snT); snT = 0; freshOff();
     if (was) seen();      // 第4.221版：開いて いた 間に 来た お知らせも 見た ことに する
   }
   function isOpen() { return !!root && root.style.display !== 'none'; }

@@ -29,7 +29,7 @@ man, at = rd('manual/content_app.html'), rd('app_target.py')
 
 print('■ コード')
 check('function zrsvOk(J) {' in src and 'function rsvZoneGo(J, i) {' in src and 'function rlFocus(i, always) {' in src and 'const rlTodo = (J, d) =>' in src
-      and "data-zrsv=\"${i}\"" in src and '<span>買い目を予約</span></button>' in src and '<div class="zhead">${zf}${zrsvBtn(i, z)}</div>' in src and "$('#result').addEventListener('click', e => {" in src,
+      and "data-zrsv=\"${i}\"" in src and '<span>買い目を予約</span></button>' in src and '<div class="zhead">${zf}${zrsvBtn(i, z, zoneReserved(J, z))}</div>' in src and "$('#result').addEventListener('click', e => {" in src,
       'src.html：判定の ゾーンの 左の「買い目を予約」（押すと 下の「買い目を追加」で その 推奨の 行を 開く）')
 check("let h = '<h2>買い目を追加</h2>'; const H_SEE = '<h2>買い目</h2>';" in src and '<h2>買い目を追加</h2><p class="small muted" style="margin:0">判定が出たら' in src
       and "h = H_SEE; const done = rs.state === 'done'" in src and src.count("card.innerHTML = H_SEE + `") == 2,
@@ -229,7 +229,7 @@ try:
         col = R.evaluate("() => [...document.querySelectorAll('#recCard .rline')].map(l => getComputedStyle(l, '::before').backgroundColor)")
         check(len(set(col)) == 2, f'行の 左の 色：完了と 未完了で ちがう（{col}）')
         n0 = len(ST.docs)
-        R.locator('#recCard [data-rsv=reserve]').click(); R.wait_for_timeout(1200)
+        R.locator('#recCard [data-rsv=reserve]').click(); R.wait_for_timeout(1200); R.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         L = R.evaluate(LINES)
         check(R.evaluate(BET) is None and '「編集を完了」していない行があるよ（馬単②）' in R.evaluate(TOAST) and 'open' in L[1]['cls'],
               '未完了の 行が あると「買い目を予約」しても 予約 しない → その 行（馬単②）を 開いて 知らせる')
@@ -251,7 +251,7 @@ try:
         check(L[0]['st'] == '未完了' and 'todo' in L[0]['cls'] and R.evaluate(CARD)['todo'].startswith('未完了の行：馬単①'), '馬を かえて 閉じると「未完了」に もどる')
         R.screenshot(path=os.path.join(SHOT, 'v272_lines.png'))
         check(R.evaluate(FIN_ALL) == 1, '全部「編集を完了」')
-        R.locator('#recCard [data-rsv=reserve]').click(); R.wait_for_timeout(1300)
+        R.locator('#recCard [data-rsv=reserve]').click(); R.wait_for_timeout(1300); R.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         b = R.evaluate(BET); c2 = R.evaluate(CARD)
         check(b and b['rsv']['state'] == 'reserved' and len(b['rsv']['lines']) == 2 and c2['h2'] == '買い目' and c2['redo'] and len(R.evaluate(ZB)) == 2,
               '全部 完了 → 予約できる（2行）・予約ずみの 見出しは「買い目」・ゾーンの「買い目を予約」は 出た まま（選び直し）')

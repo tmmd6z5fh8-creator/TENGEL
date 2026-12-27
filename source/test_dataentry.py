@@ -112,7 +112,7 @@ def save_result_app(pg, res, upay='', spay=''):
     card = pg.locator('#recCard')
     if card.locator('[data-rsv=redo]').count(): card.locator('[data-rsv=redo]').click(); pg.wait_for_timeout(200)
     rsv_lines(pg)      # 第4.233版：券種ごとの 行を 足してから 予約
-    pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+    pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
     rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")
     pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(500); rec_month(pg)
     row = pg.locator(f'#recList .lrow[data-id="{rid}"]')

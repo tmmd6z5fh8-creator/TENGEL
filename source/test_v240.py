@@ -173,7 +173,7 @@ try:
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(500)
         card = pg.locator('#recCard')
         if card.locator('[data-rsv=redo]').count(): card.locator('[data-rsv=redo]').click(); pg.wait_for_timeout(200)
-        rsv_lines(pg); pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        rsv_lines(pg); pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         rid = pg.evaluate("(() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.kind !== 'win5' && x.rsv && x.rsv.state === 'reserved'); return b ? b.id : null; })()")      # 第4.251版：単勝5連勝の 予約（上で 入れた）は のぞく
         check(bool(rid), f'判定タブで「買い目を予約」→ 予約レースが できた（{rid}）')
         pg.evaluate("() => document.activeElement && document.activeElement.blur()")

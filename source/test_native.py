@@ -341,7 +341,7 @@ try:
         card.locator('details[data-k=betsee] summary').click(); pg.wait_for_timeout(200)
         bl = card.locator('.betlist').inner_text()
         check('馬単' in bl and '3連単' in bl and '→' in bl and '合計' in card.locator('.rsvnote').first.inner_text() and '点' not in pg.locator('#result').inner_text(), '「買い目を確認」：券種ごとの組と点数（点数はここだけ・判定の画面には出ない）')
-        n0 = store['writes']; pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        n0 = store['writes']; pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         check(pg.evaluate('TengelLocal.mem.bets.size') == 1 and pg.evaluate("[...TengelLocal.mem.bets.values()][0].rsv.state") == 'reserved' and pg.evaluate("[...TengelLocal.mem.bets.values()][0].rsv.types.join()") == '馬単,3連単', '「買い目を予約」→ 記録（bets）に rsv（予約中・馬単と3連単）が入る')
         nn = pg.evaluate('window.__notify')
         check([c['op'] for c in nn['calls']][-3:] == ['status', 'permission', 'sync'] and nn['auth'] == 'authorized' and len(nn['items']) == 1 and nn['items'][0]['body'] == '大井 8R はなまる特別' and nn['items'][0]['title'] == '結果を確認しよう！', f'最初の予約で通知を許可 → 発走15分後のお知らせを入れる（{nn["items"][0]["body"] if nn["items"] else "なし"}）')
@@ -422,7 +422,7 @@ try:
         check('Pカスタム' in pg.locator('#toast').inner_text() and pg.evaluate('TengelLocal.slots.active()') == 1, '🔒の枠は使えない（Pカスタムの案内）')
         for t in ('単勝', '馬単', '馬単'):
             card.locator(f'[data-k=radd] button[data-v="{t}"]').click(); pg.wait_for_timeout(150)
-        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         b9 = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9) || null")
         check(b9 and b9.get('pid') == pid and b9.get('start') == '18:05' and b9['rsv']['types'] == ['単勝', '馬単'] and pg.evaluate('TengelWallet.countedN()') == 1, f'9Rを予約（単勝・馬単）：記録に pid・発走時刻が入る・ミッションに1レース数えた（{pg.evaluate("TengelWallet.countedN()")}）')
         b8 = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 8) || null")
@@ -444,7 +444,7 @@ try:
         om = pg.evaluate("(() => { const f = JSON.parse(localStorage.getItem('tengel.form')); return f.rl ? f.rl.lines : null; })()")
         allok = bool(om) and len(om) == 3 and all(len(l['a']) >= 1 and (l['ty'] == '単勝' or len(l['b']) >= 1) for l in om)
         check(allok and 'お任せで選んだよ' in pg.locator('#toast').inner_text(), f'テンゲルにお任せ：行ごと・着ごとに 1頭以上（{json.dumps(om, ensure_ascii=False)[:80]}）')
-        pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         b9b = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9)")
         check(pg.evaluate('TengelLocal.mem.bets.size') == 3 and [(l['ty'], l['a'], l['b']) for l in b9b['rsv']['lines']] == [(l['ty'], l['a'], l['b']) for l in om] and pg.evaluate('TengelWallet.countedN()') == 2,
               '選び直して予約し直す → 同じレースは1つ（上書き・お任せで 選んだ 行の まま）・ミッションは1回のまま')
@@ -454,7 +454,7 @@ try:
         for i in range(3):      # 推奨の ボタン（いまの 推奨）を 押すと その 推奨の 馬 ぜんぶ に もどる
             pg.locator(f'#recCard .rline[data-i="{i}"] [data-k=rlopen]').click(); pg.wait_for_timeout(150)
             pg.locator(f'#recCard .rline[data-i="{i}"] [data-k=rltpl] button[aria-pressed=true]').click(); pg.wait_for_timeout(150)
-        pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         b9c = pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 9)")
         check(b9c['rsv']['points'] == 18 and b9c['stake'] == 1800 and len(b9c['rsv']['bets']['単勝']) == 3 and len(b9c['rsv']['bets']['馬単']) == 15, f'A層（人気→人気・人気→中穴）全部で 単勝3点・馬単15点（{b9c["rsv"]["points"]}点・{b9c["stake"]}円）')
         # ---- 記録タブ：予約レース／諦めたレースの欄 → 結果入力（結果の画像・払戻）→ 券種ごとの結果（12章） ----
@@ -1062,7 +1062,7 @@ try:
         check(pg.locator('#v-judge').is_visible() and pg.locator('#fR').input_value() == '10' and pg.locator('#recCard [data-rsv=redo]').inner_text() == 'やっぱり予約する', '諦めたレース →「やっぱり予約する」→ 判定画面で10R')
         pg.locator('#recCard [data-rsv=redo]').click(); pg.wait_for_timeout(300)
         check(pg.locator('#recCard .rline').count() == 0 and pg.locator('#recCard [data-rsv=reserve]').is_disabled(), '第4.233版：諦めたレースの「やっぱり予約する」は 行なし から（＋で 足す）')
-        pg.locator('#recCard [data-k=radd] button[data-v=馬単]').click(); pg.wait_for_timeout(200); pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(900)
+        pg.locator('#recCard [data-k=radd] button[data-v=馬単]').click(); pg.wait_for_timeout(200); pg.evaluate(FIN_ALL); pg.locator('#recCard [data-rsv=reserve]').click(); pg.wait_for_timeout(900); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         check(pg.evaluate("[...TengelLocal.mem.bets.values()].find(b => b.r === 10).rsv.state") == 'reserved' and len(pg.evaluate('window.__notify.items')) == 2, '10Rを予約 → 予約中・お知らせ2件')
         # 結果を記録したレースは上書きしない
         pg.click('.tabbar button[data-tab=rec]'); pg.wait_for_timeout(400)
@@ -2274,7 +2274,7 @@ try:
         check(c6['total'] == 5000 and c6['r'] == '11' and c6['closed'] is None and '締切済み' not in c6['chips'] and '締切済み' not in c6['msg'] and c6['hp'] >= 1 and p9.locator('#recCard [data-rsv=reserve]').count() == 1 and len(c6['bets']) == 1,
               f'「締切 18:03」（締切の 時刻）の11Rは 締切済みに しない（馬を選ぶ 行と「買い目を予約」が出る・残り {c6["total"]}P）')
         p9.locator('#recCard [data-k=radd] button[data-v=馬単]').click(); p9.wait_for_timeout(200)
-        p9.evaluate(FIN_ALL); p9.locator('#recCard [data-rsv=reserve]').click(); p9.wait_for_timeout(1000)
+        p9.evaluate(FIN_ALL); p9.locator('#recCard [data-rsv=reserve]').click(); p9.wait_for_timeout(1000); p9.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         c7 = p9.evaluate(CL9)
         b11 = [x for x in c7['bets'] if x['r'] == 11]
         check(len(b11) == 1 and b11[0]['state'] == 'reserved' and c7['counted'] == 1 and len(c7['bets']) == 2, f'11Rは 普通に 予約できる・ミッションに 1レース 数える（締切済みの10R は数えない）（{c7["counted"]}）')
@@ -2345,7 +2345,7 @@ try:
         cR.locator('details[data-k=betsee] summary').click(); pR.wait_for_timeout(250)
         blR = cR.locator('.betlist').inner_text()
         check('3→1' in blR and '9→12' in blR and '3→6→13' in blR and '9→12→13' in blR, '買い目の 組に 推奨なしの 行の 組が 入る（馬単 3→1・9→12、3連単 3→6→13・9→12→13 など）')
-        pR.evaluate(FIN_ALL); cR.locator('[data-rsv=reserve]').click(); pR.wait_for_timeout(1200)
+        pR.evaluate(FIN_ALL); cR.locator('[data-rsv=reserve]').click(); pR.wait_for_timeout(1200); pR.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         rR = pR.evaluate("() => { const b = [...TengelLocal.mem.bets.values()].find(x => x.r === 8); if (!b) return null; const rs = b.rsv; return { id: b.id, state: rs.state, zones: rs.zones, lines: rs.lines.map(l => [l.ty, l.k, l.own, l.pts]), legs: rs.legs.map(l => l.l), um: rs.bets['馬単'].length, sr: rs.bets['3連単'].length, pts: rs.points, stake: b.stake, buyZ: b.buyZ }; }")
         check(bool(rR) and rR['state'] == 'reserved' and rR['zones'] == ['中穴→人気', '人気→大穴', '自己入力'] and rR['lines'] == [['馬単', '中穴→人気', False, 9], ['馬単', '人気→大穴', False, 9], ['馬単', None, True, 6], ['3連単', '中穴→人気', False, 45], ['3連単', '人気→大穴', False, 36], ['3連単', None, True, 6]]
               and rR['legs'] == ['馬単①', '馬単②', '馬単③', '3連単①', '3連単②', '3連単③'] and rR['um'] == 24 and rR['sr'] == 87 and rR['pts'] == 111 and rR['stake'] == 11100 and rR['buyZ'] == rR['zones'],

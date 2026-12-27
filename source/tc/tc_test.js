@@ -96,7 +96,9 @@ const TCTest = (() => {
     + `<p>どれも次の1回だけ。</p>`
     + `<div class="ttg">撫でる（ハート10個の抽選）</div>`
     + `<div class="ttr">${btn('当たり → ぴょん！（トークン +5）', 'heart', { win: true })}${btn('ハズレ → ふぅ〜', 'heart', { win: false })}</div>`
-    + `<p>ハートを9個にするよ。1回撫でる（3回なぞる）と抽選が始まるよ。お世話トークンが20こ以上のときは、10個たまっても抽選は待ち（PUSHを押して20個を切ると始まる）。すぐ試すときは下の「19個に」。</p>`
+    + `<p>ハートを9個にするよ。1回撫でる（3回なぞる）とハートが1個出て、抽選が始まるよ。お世話トークンが20こ以上のときは、10個たまっても抽選は待ち（PUSHを押して20個を切ると始まる）。すぐ試すときは下の「19個に」。</p>`
+    // 第4.320版：撫でる 1回（開いて 閉じるまで）の ハートの 数
+    + `<div class="ttr">${[0, 1, 2, 3].map(n => btn('次の撫でる：' + (n ? 'ハート' + n + '個' : 'ハートなし'), 'pheart', { n })).join('')}</div>`
     + `<div class="ttr">${btn('ハートの時計を3分進める（＋3）', 'hahead')}${btn('首をかしげる「？」', 'flag', { k: 'rare', v: true })}</div>`
     + `<p>ハートは何もしなくても3分ごとに3個ずつたまるよ（自動は7個まで）。「3分進める」で待たずに試せるよ。</p>`
     + `<div class="ttg">ご飯</div>`
@@ -107,6 +109,10 @@ const TCTest = (() => {
     + `<div class="ttr">${Object.keys(CALL).map(k => btn(CALL[k], 'flag', { k: 'call', v: k })).join('')}</div>`
     + `<div class="ttg">チャンス・トークン</div>`
     + `<div class="ttr">${btn('高確ゾーン（お世話 5回）', 'high')}${btn('お世話トークンを25個に', 'tokens')}${btn('お世話トークンを19個に', 'tokens', { n: 19 })}${btn('お世話トークンを0個に', 'tokens', { n: 0 })}${btn('トークンの時計を8分進める（＋5）', 'ahead')}</div>`
+    // 第4.320版：お知らせ（お世話トークンが 25個・金のうんち）
+    + `<div class="ttg">お知らせ</div>`
+    + `<div class="ttr">${btn('10秒後に「お腹が減ってるよ」', 'noti', { k: 'full' })}${btn('10秒後に「うんが良さそうだ」', 'noti', { k: 'gold' })}</div>`
+    + `<p>押すとトレーニングセンターが閉じるよ。すぐホーム画面にもどると、10秒後にお知らせが届くよ（通知がオフのときは、アプリにもどったときに画面の上に出るよ）。</p>`
     + `<p>お世話トークンの購入は、下の列の1番右の「お世話トークン購入」から（テスト版のポイントで買えるよ。ポイントは設定の「テスト版の道具」で足せるよ）。</p>`
     // 第4.252版：育つ（75回ごと・450回で 次の 色の 子）。抽選の 間は 育たない（抽選が おわってから テロップと 音）
     + `<div class="ttg">育つ（75回ごと）</div>`
@@ -196,6 +202,8 @@ const TCTest = (() => {
       else if (a === 'push') { close(); const r = api.info().push ? 'have' : api.push(); m = r === 'busy' ? busyMsg() : r === 'have' ? 'PUSHはもう\n出ているよ' : 'PUSHを出したよ\n（お世話をとばした）'; }
       else if (a === 'grow') { close(); const r = api.grow(o.k); m = r === 'busy' ? busyMsg() : r && r.cares != null ? `お世話を\n${r.cares}回にしたよ\n（あと1回で${o.k === 'switch' ? '次の色の子' : '育つ'}）` : null; }      // 第4.252版
       else if (a === 'ahead') { close(); const r = api.ahead(8); m = r === 'max' ? 'お世話トークンは\nもう最大だよ' : 'トークンの時計を\n8分進めたよ\n（＋5）'; }
+      else if (a === 'pheart') { close(); const r = api.petHearts(o.n); m = r === 'busy' ? busyMsg() : `次に撫でると\n${o.n ? `ハートが${o.n}個\n出るよ` : 'ハートは\n出ないよ'}`; }      // 第4.320版
+      else if (a === 'noti') { close(); m = api.noti(o.k) === 'busy' ? busyMsg() : null; }      // 第4.320版
       else if (a === 'hahead') { close(); const r = api.heartAhead(3); m = r === 'max' ? 'ハートはもう\n7個以上あるよ\n（自動は7個まで）' : 'ハートの時計を\n3分進めたよ'; }      // 第4.319版
       else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が入っていないよ' : null; }
       else if (a === 'ultra') { close(); const f = window.TengelTestUltra, r = f ? await f() : 'no'; m = r === 'ok' ? 'ウルトラパックを\n買ったことにしたよ\n（射的抽選が\n遊べるよ）' : r === 'had' ? 'ウルトラパックは\nもう買ったことに\nなっているよ' : '買ったことに\nできなかったよ'; }      // 第4.283版

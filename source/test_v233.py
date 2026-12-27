@@ -176,7 +176,7 @@ try:
         check(c9['lines'][2]['n'] == '6点' and c9['lines'][2]['sum'] == '1着 3・9　2着 1・6・12', f'⑤推奨なしの 行で 好きな 馬を選ぶ（超大穴 3・大穴 9 → 中穴 1・人気 6・対象外 12）→ 6点（{c9["lines"][2]["sum"]}）')
         card.screenshot(path=os.path.join(SHOT, 'v233_lines.png'))
         # ⑥ 予約
-        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1200)
+        pg.evaluate(FIN_ALL); card.locator('[data-rsv=reserve]').click(); pg.wait_for_timeout(1200); pg.evaluate("() => { if (window.TengelRsv) TengelRsv.drop(); }")
         b8 = pg.evaluate(BET, 8)
         rs = (b8 or {}).get('rsv') or {}
         print('   予約:', {k: rs.get(k) for k in ('types', 'zones', 'points')}, [(l['ty'], l.get('k'), l.get('pts'), l.get('own')) for l in rs.get('lines', [])])

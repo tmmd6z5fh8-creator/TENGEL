@@ -88,7 +88,7 @@ check('<div id="w5Banner"' not in src and '<section class="view" id="v-win5" hid
       and "st.w5 = w5Blank(w); w5Save();" in src and "function loadBetToForm(b) {\n  if (st.w5edit) w5EndEdit(false);" in src
       and "(() => { const e = storeGet('tengel.w5edit'); if (e && e.back) { st.form = Object.assign(blankForm(), e.back);" in src,
       'src.html：入力の 場所は 単勝5連勝のページの 上（判定画面の 帯は なし）・ほかの タブで おわる・入力中は 判定の 保存を 書かない・「単勝5連勝に入れる」は Web版 だけ・予約したら 新しく・前の 版の 入力中は もどす')
-check("('WIN5', '単勝5連勝', 69)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 69〈第4.255版：記録タブ ＋8〉・renderWin5 9）')
+check("('WIN5', '単勝5連勝', 75)" in tgt and "('renderWin5', 'renderW5', 9)" in tgt, 'App Store版の 言いかえの 数（WIN5 75〈第4.320版 ＋6・第4.255版：記録タブ ＋8〉・renderWin5 9）')
 check("pic('hp_w5edit.webp'" in note and 'hp_w5ban' not in note and "hp_w5edit: [716, 904]" in note and os.path.exists('help/img/hp_w5edit.webp') and not os.path.exists('help/img/hp_w5ban.webp')
       and list(Image.open('help/img/hp_w5edit.webp').size) == [716, 904] and "'hp_w5edit', '#w5Edit', '.w5banner', '#ocrRow'" in hart
       and '予約すると、単勝5連勝は<b>新しく</b>なるよ' in note,
@@ -237,14 +237,14 @@ try:
         # 予約すると 新しい 単勝5連勝
         pg.fill('#w5Budget', '3000'); pg.wait_for_timeout(400)
         ok_r = pg.locator('#w5ResCard [data-w5act=reserve]:not([disabled])').count() == 1
-        pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1600)
+        pg.locator('#w5ResCard [data-w5act=reserve]').click(); pg.wait_for_timeout(1600); okw = pg.evaluate("() => { const o = document.querySelector('#rsvOk'), t = o ? o.innerText : ''; if (window.TengelRsv) TengelRsv.drop(); return t; }")      # 第4.320版：下の お知らせ → 予約できた 窓
         rs = pg.evaluate("""() => { const w = JSON.parse(localStorage.getItem('tengel.win5')), b = [...TengelLocal.mem.bets.values()].filter(x => x.kind === 'win5' && x.rsv && x.rsv.state === 'reserved');
           return { empty: w.races.every(x => !x.form), id: w.id, fixed: w.fixed, budget: w.budget, n: b.length, picks: b.length ? b[0].races.map(r => (r.picks || []).length) : [],
             list: document.querySelectorAll('#w5ListCard .w5rec [data-w5act=res]').length, cards: [...document.querySelectorAll('#w5Races .w5race')].map(c => c.innerText.includes('まだ入っていないよ')),
             toast: (document.querySelector('#toast') || {}).innerText || '' }; }""")
         check(ok_r and rs['empty'] and rs['id'] is None and not rs['fixed'] and rs['budget'] == '3000' and rs['n'] == 1 and all(rs['picks']) and rs['list'] >= 1 and all(rs['cards'])
-              and '予約したよ' in rs['toast'] and '次の単勝5連勝を入れられるよ' in rs['toast'],
-              f'「買い目を予約」→ 予約は 記録に 入って（{rs["n"]}こ・{rs["picks"]}頭）、単勝5連勝は 新しく（5レース 空・予算は そのまま）・「{rs["toast"][-40:]}」')
+              and '予約できたよ！' in okw and '次の単勝5連勝を入れられるよ' in okw,
+              f'「買い目を予約」→ 予約は 記録に 入って（{rs["n"]}こ・{rs["picks"]}頭）、単勝5連勝は 新しく（5レース 空・予算は そのまま）・「{okw[-60:]!r}」')
         # ---------------- ① トレーニングセンターの 看板 ----------------
         print('■ ① 馬の名前の看板（アプリ）')
         if not HAVE_TC:
