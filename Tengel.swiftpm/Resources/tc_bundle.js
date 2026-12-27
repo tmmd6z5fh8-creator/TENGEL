@@ -1543,6 +1543,12 @@ function flK(t) {
 
 
 
+
+
+
+
+
+
 const TCCare = (() => {
   const TAU = Math.PI * 2, W = 1052, H = 1657;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -1553,7 +1559,7 @@ const TCCare = (() => {
   const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      
-  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, heartEvery: 180, heartGive: 3, max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };      
+  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };      
   const HURRY = 2.8, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
   
   
@@ -1570,9 +1576,9 @@ const TCCare = (() => {
   
   const BTN_X5 = { pet: 128, feed: 327, clean: 526, call: 725 }, BUYG = { x: 924, y: 1494, d: 142, name: 'トークン購入' };      
   let buyIm = null;
-  const S = { on: false, heart: 0, heartShow: 0, stock: 3, stockShow: 3, heartAt: 0, coolUntil: -1e9, coolFrom: -1e9, ses: null, hand: null, fx: [], ev: [], sched: [],
+  const S = { on: false, heart: 0, heartShow: 0, stock: 3, stockShow: 3, coolUntil: -1e9, coolFrom: -1e9, ses: null, hand: null, fx: [], ev: [], sched: [],
     greeted: false, busy: false, lot: null, holdUntil: -1, drainT: null, demo: null, t0: null, finger: null, readyT: null, stockBump: null,
-    petN: 0, petLast: -1e9, petGen: 0, callN: 0, callLast: -1e9, callCoolUntil: -1e9, callCoolFrom: -1e9,
+    petN: 0, petLast: -1e9, petGen: 0, petDraw: false, callN: 0, callLast: -1e9, callCoolUntil: -1e9, callCoolFrom: -1e9,
     phase: 'idle', mode: null, route: null, zoom: { z: 1, cx: W / 2, cy: H / 2 }, zA: null, zB: null, zT0: 0, zDur: 1, marks: {}, press: { pet: -9, call: -9, feed: -9, clean: -9 }, petIdle: 0, callKind: null,
     chooser: null, feed: null, clean: null, fav: 'apple', high: 0, highBump: null, stockDrop: null, test: null, push: null, bulk: false, ask: null, askOut: null, withLot: true };      
   const POOP = [];          
@@ -1833,12 +1839,12 @@ const TCCare = (() => {
   
   
   const lotOK = () => S.stock < RULE.lotStock;
-  
-  const wallMs = () => { try { const v = O && typeof O.now === 'function' ? +O.now() : NaN; if (isFinite(v) && v > 0) return v; } catch (e) {   } return Date.now(); };
-  const waitTxt = ms => { const sec = Math.max(1, Math.ceil(ms / 1000)), m = Math.floor(sec / 60), r = sec % 60; return m ? (r ? `${m}分${r}秒` : `${m}分`) : `${r}秒`; };
   const lotWaiting = () => S.heart >= RULE.max && !S.lot && !S.busy && S.drainT == null;      
   function lotNote(t) { if (t - (S.lotNoteT || -9) < 3) return; S.lotNoteT = t; fx({ k: 'note', t0: t, txt: `トークンが${RULE.lotStock}個を切ったら抽選だよ`, dur: 3.0 }); ev(t, 'wait'); }
+  
+  function petRoll() { const r = rnd(); let a = 0; for (const [p, n] of RULE.petHearts) { a += p; if (r < a) return n; } return 0; }
   function petStart(t) {                 
+    S.petDraw = false;                   
     S.mode = 'pet'; BR.careHold = true; S.holdUntil = Infinity;
     if (BR.stand) { BR.reacts = []; S.phase = 'pet'; S.petIdle = t; mark('A', t); mark('R', t); ev(t, 'ready2'); return; }      
     comeNear(t);
@@ -1848,12 +1854,13 @@ const TCCare = (() => {
   }
   
   
+  const plusAt = t0 => S.fx.reduce((m, f) => (f.k === 'plusH' ? Math.max(m, f.t0 + f.dur) : m), t0);      
   function heartAuto(t, n) {
     const i0 = S.heart; n = Math.max(0, Math.min(Math.round(+n || 0), RULE.max - i0)); if (!n) return 0;
     S.heart = i0 + n;
     const t1 = S.fx.reduce((m, f) => (f.k === 'fly' ? Math.max(m, f.t0 + f.dur) : m), t) + 0.1;
     for (let k = 0; k < n; k++) at(t1 + 0.16 * k, tt => { const i = i0 + k; if (S.heart <= i) return; S.heartShow = Math.max(S.heartShow, i + 1); ev(tt, 'slot', { n: i + 1, auto: true, mute: true }); fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
-    fx({ k: 'plusH', t0: t1, txt: '+' + n, dur: 2.0 });
+    fx({ k: 'plusH', t0: plusAt(t1), txt: '+' + n, dur: 2.0 });
     return n;
   }
   function haveToken(t, k) {
@@ -2556,8 +2563,8 @@ const TCCare = (() => {
     cutReacts(t);
     
     
-    const now = wallMs(), wait = Math.max(0, (+S.heartAt || 0) + RULE.heartEvery * 1000 - now);
-    const full = S.heart >= RULE.max, getHeart = !full && wait <= 0, give = Math.min(RULE.heartGive, RULE.max - S.heart), willLot = (full || getHeart && S.heart + give >= RULE.max) && lotOK();
+    const full = S.heart >= RULE.max, first = !full && !S.petDraw, got = first ? (S.demo ? (S.demo.hearts != null ? S.demo.hearts : 3) : T1('hearts', petRoll)) : 0;
+    const give = Math.min(got, RULE.max - S.heart), willLot = (full || give > 0 && S.heart + give >= RULE.max) && lotOK(); if (first) S.petDraw = true;
     at(t + 0.25, live(tt => {
       react(rk, rd, tt, { side }); ev(tt, rk);
       const hp = rk === 'sneeze' ? P('nose') : rk === 'swish' ? P('rump') : rk === 'stretch' ? P('withers') : P('poll');
@@ -2576,15 +2583,15 @@ const TCCare = (() => {
     
     if (full) {                          
       if (willLot) { S.busy = true; at(Math.max(t + 1.45, end - 0.15), lottery); } else at(t + 0.5, lotNote);
-    } else if (!getHeart) { at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt: `撫でるハートは3分に1回（あと${waitTxt(wait)}）`, dur: 2.6 }); ev(tt, 'nope'); }); }
+    } else if (!give) { const txt = first ? '今回はハートが出なかったよ' : 'ハートは、開くたびに1回だけだよ'; at(t + 0.5, tt => { fx({ k: 'note', t0: tt, txt, dur: 2.4 }); ev(tt, 'nope'); }); }
     else {
-      S.heartAt = now; const q = toS([x, y - 24]), gap = 0.22;
+      const q = toS([x, y - 24]), gap = 0.22;
       for (let k = 0; k < give; k++) {   
         const i = Math.min(S.heart + k, RULE.max - 1);
         fx({ k: 'fly', t0: t + 0.15 + gap * k, x: q[0] + (k - (give - 1) / 2) * 46, y: q[1] - (k % 2) * 18, i, dur: 0.8 }); ev(t + 0.15 + gap * k, 'heart');
         at(t + 0.95 + gap * k, tt => { S.heartShow = Math.max(S.heartShow, i + 1); ev(tt, 'slot', { n: i + 1 }); fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
       }
-      S.heart = Math.min(RULE.max, S.heart + give);
+      S.heart = Math.min(RULE.max, S.heart + give); fx({ k: 'plusH', t0: plusAt(t + 0.95 + gap * (give - 1)), txt: '+' + give, dur: 1.8 });      
       if (S.heart >= RULE.max) {         
         const last = gap * (give - 1);   
         if (willLot) { S.busy = true; at(Math.max(t + 1.45 + last, end - 0.15), lottery); }      
@@ -2687,19 +2694,19 @@ const TCCare = (() => {
     pet_a: { press: [[1.0, 'pet'], ['Z+1.4', 'pet']], cap: [[0.2, 'A+0.3', '「撫でる」を押すとその場で横向きになるよ'], ['A+0.3', 'R+3.0', '近くでズーム → 指でなぞってね'], ['R+3.0', 'Z-0.2', '3回撫でると仲良しハート +1'], ['Z-0.2', 'Z+4.4', '続けて5回まで → 5回撫でたら7秒お休み']],
       path: [[0.25, 0.95, 'awayR', 'neckA', false], [0.95, 2.3, 'neckA', 'neckA', true], ...strokes(2.3, 'neckA', 'neckB', 3, 0.6, 0.34), [4.3, 5.3, 'neckB', 'awayR', false]], greeted: false, end: 'Z+4.6' },
     
-    pet_b: { front: 1, heart: 1, ago: 999, greeted: true, cap: [[0.2, 'R+5.6', '頭を撫でると → すりすり']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.8' },
-    pet_d: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+8.0', '背中を撫でると → ぐーっと伸び']], path: PET3('backA', 'backB', 0.6, 0.34), end: 'R+8.2' },
-    pet_e: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+5.0', '鼻を撫でると → ぷしゅっ']], path: PET3('noseA', 'noseB', 0.5, 0.3), end: 'R+5.2' },
+    pet_b: { front: 1, heart: 1, greeted: true, cap: [[0.2, 'R+5.6', '頭を撫でると → すりすり']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.8' },
+    pet_d: { front: 1, heart: 2, greeted: true, cap: [[0.2, 'R+8.0', '背中を撫でると → ぐーっと伸び']], path: PET3('backA', 'backB', 0.6, 0.34), end: 'R+8.2' },
+    pet_e: { front: 1, heart: 3, greeted: true, cap: [[0.2, 'R+5.0', '鼻を撫でると → ぷしゅっ']], path: PET3('noseA', 'noseB', 0.5, 0.3), end: 'R+5.2' },
     
-    pet_f: { front: 1, heart: 6, ago: 60, greeted: true, cap: [[0.2, 'R+6.0', '撫でるハートは3分に1回']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
+    pet_f: { front: 1, heart: 6, hearts: 0, greeted: true, cap: [[0.2, 'R+6.0', 'ハートが出ないときもあるよ']], path: PET3('neckA', 'neckB'), end: 'R+6.2' },
     
-    pet_g: { front: 1, heart: 9, ago: 999, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/4）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
-    pet_h: { front: 1, heart: 9, ago: 999, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！お世話 5回解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
+    pet_g: { front: 1, heart: 9, greeted: true, win: false, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+9.6', '抽選（1/4）→ ハズレはふぅ〜']], path: PET3('neckA', 'neckB'), end: 'R+9.8' },
+    pet_h: { front: 1, heart: 9, greeted: true, win: true, cap: [[0.2, 'R+3.4', 'ハートが10個になると…'], ['R+3.4', 'R+11.2', '当たり → ぴょん！お世話 5回解放']], path: PET3('neckA', 'neckB'), end: 'R+11.4' },
     
-    pet_i: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+9.6', '夕方はゆったり寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },
-    pet_j: { front: 1, heart: 3, ago: 999, greeted: true, cap: [[0.2, 'R+8.2', '夜はあくび']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+8.4' },
-    pet_k: { front: 1, heart: 2, ago: 999, greeted: true, cap: [[0.2, 'R+7.2', '小さい頃ははしゃぐ']], path: PET3('neckA', 'neckB', 0.5, 0.3), end: 'R+7.4' },
-    pet_l: { front: 1, heart: 2, ago: 999, greeted: true, rare: true, cap: [[0.2, 'R+5.4', 'たまに（1/20）首をかしげる']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.6' },
+    pet_i: { front: 1, heart: 2, greeted: true, cap: [[0.2, 'R+9.6', '夕方はゆったり寄りかかる']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+9.8' },
+    pet_j: { front: 1, heart: 3, greeted: true, cap: [[0.2, 'R+8.2', '夜はあくび']], path: PET3('neckA', 'neckB', 0.7, 0.4), end: 'R+8.4' },
+    pet_k: { front: 1, heart: 2, greeted: true, cap: [[0.2, 'R+7.2', '小さい頃ははしゃぐ']], path: PET3('neckA', 'neckB', 0.5, 0.3), end: 'R+7.4' },
+    pet_l: { front: 1, heart: 2, greeted: true, rare: true, cap: [[0.2, 'R+5.4', 'たまに（1/20）首をかしげる']], path: PET3('headA', 'headB', 0.55, 0.32), end: 'R+5.6' },
     
     call_a: { press: [[0.9, 'call', 'come']], cap: [[0.2, 'Z+0.4', '呼ぶ：近づいてくる']], end: 'Z+0.6' },
     call_b: { press: [[0.9, 'call', 'turn']], cap: [[0.2, 'Z+0.4', '呼ぶ：振り向く']], end: 'Z+0.6' },
@@ -2707,7 +2714,7 @@ const TCCare = (() => {
     
     feed_a: { press: [[0.8, 'feed'], [2.3, 'pick', 'esa']], pt: null, beg: false, cap: [[0.2, 2.7, 'ご飯：エサ・リンゴ・ニンジンから選ぶ'], [2.7, 'Z-0.2', 'エサ → バケツからもぐもぐ（3回で空っぽ）']], end: 'Z+0.6' },
     feed_b: { press: [[0.6, 'feed'], [1.9, 'pick', 'apple'], ['Z+1.3', 'push']], pt: 100, beg: false, cap: [[0.2, 'F+0.2', 'リンゴ・ニンジン → 手から3口'], ['F+0.2', 'F+3.8', 'シャクッ・シャクッ・シャクッ'], ['F+3.8', 'Z+0.1', '今日の好物だと大喜び'], ['Z+0.1', 'Z+1.3', 'お世話の後にPUSH！'], ['Z+1.3', 'Z+3.5', '押すと抽選 → 当たり → ピロン']], end: 'Z+3.6' },      
-    feed_c: { heart: 2, ago: 999, press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: true, pt: null, beg: true,      
+    feed_c: { heart: 2, press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: true, pt: null, beg: true,      
       cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは1/30で金色'], ['F+0.4', 'B-0.2', '金のごはん → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々おかわりの目（こっちを見つめる）']], end: 'Z+1.6' },
     feed_d: { press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: false, pt: null, beg: false, cap: [[0.2, 'F+0.2', 'ニンジン → 手から3口'], ['F+0.2', 'Z+0.2', '先からシャクッ・シャクッ・シャクッ']], end: 'Z+0.6' },
     ban_k: { rt: [6.4, 6.7], cap: [], end: 10.6 },          
@@ -3678,7 +3685,7 @@ const TCCare = (() => {
     try { await document.fonts.load(`700 40px ${FONT}`); } catch (e) { }
     if (o.demo && DEMOS[o.demo]) {
       const D = DEMOS[o.demo]; S.demo = D;
-      S.heart = S.heartShow = D.heart || 0; S.heartAt = D.ago != null ? wallMs() - D.ago * 1000 : 0; S.greeted = !!D.greeted; S.stock = S.stockShow = D.stock != null ? D.stock : 3;      
+      S.heart = S.heartShow = D.heart || 0; S.greeted = !!D.greeted; S.stock = S.stockShow = D.stock != null ? D.stock : 3;      
       if (D.month) O.month = D.month;
       if (D.poop) { const [px, py, im, gold] = D.poop; BR.poops = [{ x: px, y: py, img: im, t0: -10, h0: 1.05, w: [0.3, 0.5, 0.42][im] * (HO.opt.stage || 1), gold: !!gold }]; }
       if (D.trash) BR.trash = D.trash.map(([x, y], i) => ({ x, y, sd: i, items: [0, 1, 2].map(j => ({ k: (i + j) % 4, dx: 0.2 * Math.cos(i + j * 2.1), dy: 0.2 * Math.sin(i + j * 2.1), r: i + j, w: 0.36, d: 0 })) }));
@@ -3846,14 +3853,22 @@ const TCGuide = (() => {
     
     
     
-    ['撫', '#e86a92', '撫でる → 仲良しハート', `<p>・3回なでると<b>ハートが出る</b>（1回で<b>ハート＋3</b>・<b>3分に1回</b>）</p><p>・何もしなくても、<b>3分ごとに3個</b>ずつ<b>自動でたまる</b>（自動は<b>7個</b>まで・アプリを閉じている間もたまるよ）</p><p>・続けて<b>5回</b>まで → 5回なでたら<b>7秒</b>お休み</p>
+    
+    ['撫', '#e86a92', '撫でる → 仲良しハート', `<p>・3回なでると<b>ハートの抽選</b>（撫でるを開いて閉じるまでで<b>1回</b>）</p>
+      <table data-tab="pet">${R(2, 'ハート <b>1個</b>')}${R(5, 'ハート <b>2個</b>')}${R(8, 'ハート <b>3個</b>')}</table>
+      <p class="note">残りの17.5%は、ハートが出ないよ</p>
+      <p>・<b>時間の制限はない</b>よ。閉じてからまた撫でれば、何回でも抽選できるよ</p><p>・何もしなくても、<b>3分ごとに3個</b>ずつ<b>自動でたまる</b>（自動は<b>7個</b>まで・アプリを閉じている間もたまるよ）</p><p>・続けて<b>5回</b>まで → 5回なでたら<b>7秒</b>お休み</p>
       <p>・ハート<b>10個</b>で抽選（<b>${pc(4)}</b>・1/4）</p><p>　当たり → <b>ぴょん！</b>お世話トークン<b>×5</b></p><p>　ハズレ → ふぅ〜</p>
       <p>・抽選は<b>お世話トークンが20こ未満</b>のときだけ。<b>20こ以上</b>（最大の25個も）のときは、ハートが10個たまっても<b>抽選まち</b> → PUSHを押してトークンが<b>20個を切ったら</b>抽選がはじまるよ</p>
       <p class="note">トークンは最大25個まで。25個のときに撫でると「お世話トークンが最大だよ！」と出るよ</p>`],
     ['呼', '#5aa7c4', '呼ぶ', `<p>・「近づいてくる」「振り向く」「甘える」のどれか（${pc(3)}ずつ・1/3）</p><p>・続けて<b>5回</b>まで → 5回呼んだら<b>7秒</b>お休み</p>`],
     ['食', '#e07a3a', 'ご飯', `<p>・エサ・リンゴ・ニンジンから選ぶ</p><p>・<b>今日の好物</b>だと大喜び</p><p>・<b>金のエサ・金のリンゴ・金のニンジン</b>（それぞれ${pc(30)}・1/30）→ 仲良しハート<b>＋3</b></p>`],      
     
-    ['掃', '#6aa86a', 'お掃除', `<p>・<b>15分ごと</b>にゴミが<b>5か所</b>に散らばる（片付けるまで次のゴミは出ない）</p><p>・うんちは2分ごとに<b>${pc(7)}</b>（1/7）で出る</p><p>・お掃除できるのは<b>ゴミかうんちがあるとき</b>だけ</p><p>・<b>ほうき</b>と<b>ちりとり</b>は、指でつかんで好きな所へ運べるよ</p><p>・ほうきでゴミを押して、ちりとりへ掃き入れよう（1回で全部片付く）</p><p>・<b>金のうんち</b>（うんちの${pc(20)}・1/20）→ 運がついた！<b>高確ゾーン</b>（お世話5回）</p>`],
+    ['掃', '#6aa86a', 'お掃除', `<p>・<b>15分ごと</b>にゴミが<b>5か所</b>に散らばる（片付けるまで次のゴミは出ない）</p><p>・うんちは2分ごとに<b>${pc(7)}</b>（1/7）で出る（アプリを閉じている間も。3個まで）</p><p>・お掃除できるのは<b>ゴミかうんちがあるとき</b>だけ</p><p>・<b>ほうき</b>と<b>ちりとり</b>は、指でつかんで好きな所へ運べるよ</p><p>・ほうきでゴミを押して、ちりとりへ掃き入れよう（1回で全部片付く）</p><p>・<b>金のうんち</b>（うんちの${pc(20)}・1/20）→ 運がついた！<b>高確ゾーン</b>（お世話5回）</p>`],
+    
+    ['知', '#d9883a', 'お知らせ', `<p>・<b>お世話トークンが25個</b>たまったとき →「お馬さんがお腹が減ってるよ！」</p><p>・アプリを閉じている間に<b>金のうんち</b>をしたとき →「何やらうんが良さそうだ！」</p>
+      <p>・設定の<b>「トレーニングセンターのお知らせ」</b>でオン・オフを選べるよ</p><p>・通知がオフのときは、<b>アプリを開いたとき</b>に画面の上でお知らせするよ</p>
+      <p class="note">夜11時から朝7時までの分は、朝7時に届くよ</p>`],
     ['★', '#8a62c8', '2分ごとのチャンス', `<p>・<b>高確ゾーン</b> ${pc(50)}（1/50・お世話5回の間当たりやすい）</p>
       <p class="hh">高確ゾーンの間（お世話5回）の当たり</p>
       <table data-tab="high">${[[15, PT(10)], [25, PT(20)], [55, PT(50)], [95, PT(100)], [99, PT(200)], [121, PT(300)], [RTD0[0], RT(800, 1600)], [RTD0[1], RT(1600, 3200)], [RTD0[2], RT(3200, 6400)],
@@ -5315,7 +5330,7 @@ const TCPlan = (() => {
 #tcPlan .nm{font-size:16px;font-weight:700;color:#5a3a1c;word-break:break-all}
 #tcPlan .mt{font-size:12.5px;color:#8a6a48;margin-top:2px}
 #tcPlan .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
-#tcPlan .ch .lb{flex:none;white-space:nowrap;font-size:12px;color:#8a6a48;margin-right:2px}
+#tcPlan .ch .lb{flex:none;white-space:nowrap;font:700 12px/1.2 var(--tcpf);color:#8a6a48;margin-right:2px}
 #tcPlan .nb{min-width:52px;height:30px;border-radius:15px;border:2px solid #d9b77c;background:#fff;color:#8a5a2a;font:700 12.5px/1 var(--tcpf);padding:0 8px}
 #tcPlan .nb[aria-pressed="true"]{background:#e0a020;border-color:#c98a10;color:#fff}
 #tcPlan .nb:disabled{opacity:.45}
@@ -5383,6 +5398,12 @@ const TCPlan = (() => {
 #tcPlan .fa button{flex:1;height:44px;border-radius:22px;font:700 15px/1 var(--tcpf)}
 #tcPlan .fa .ok{border:0;background:#c2456f;color:#fff;box-shadow:0 3px 0 #8f2f4f}
 #tcPlan .fa .ng{border:2px solid #d9b77c;background:#fff8ec;color:#7a4520}
+#tcPlan .okt{display:inline-flex;align-items:center;gap:4px;margin-right:auto;align-self:center;padding:4px 10px 4px 7px;border-radius:13px;background:#e3f4e8;color:#17703f;font:700 12.5px/1.2 var(--tcpf);white-space:nowrap}
+#tcPlan .okt svg{flex:none;width:15px;height:15px}
+#tcPlan .nw .okt{background:#1fa463;color:#fff}
+#tcPlan .nw{animation:tcpNew 1.6s ease-out 2 both}
+@keyframes tcpNew{0%{box-shadow:0 3px 0 rgba(90,55,20,.25),0 0 0 0 rgba(31,164,99,0)}25%{box-shadow:0 3px 0 rgba(90,55,20,.25),0 0 0 5px rgba(31,164,99,.75),0 0 22px 4px rgba(31,164,99,.45)}100%{box-shadow:0 3px 0 rgba(90,55,20,.25),0 0 0 0 rgba(31,164,99,0)}}
+@media (prefers-reduced-motion:reduce){#tcPlan .nw{animation:none;box-shadow:0 0 0 4px #1fa463}}
 `;
   function build(el) {
     if (!document.getElementById('tcPlanCss')) { const s = document.createElement('style'); s.id = 'tcPlanCss'; s.textContent = css; document.head.appendChild(s); }
@@ -5393,6 +5414,43 @@ const TCPlan = (() => {
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.querySelector('[data-p=file]').addEventListener('change', onFile);
+  }
+  
+  
+  
+  
+  
+  const OKI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const NEW_MS = 6000;
+  let fresh = null, freshT = 0;      
+  const isNw = id => !!(fresh && fresh.id === id && !fresh.wait);
+  const okTag = (id, base) => { const t = isNw(id) ? fresh.t : base; return t ? `<span class="okt">${OKI}${esc(t)}</span>` : ''; };
+  const cardOf = id => (root && [...root.querySelectorAll('.rc[data-rid],.oc[data-oid]')].find(e => (e.dataset.rid || e.dataset.oid) === id)) || null;
+  function freshOff() { clearTimeout(freshT); freshT = 0; fresh = null; }
+  
+  function freshGo() {
+    if (!fresh) return; fresh.wait = false; const f = fresh, el = cardOf(f.id); clearTimeout(freshT);
+    if (el) { el.classList.remove('nw'); void el.offsetWidth; el.classList.add('nw'); freshTag(el, f.t); }
+    freshT = setTimeout(() => { if (fresh !== f) return; const e2 = cardOf(f.id); freshOff(); if (e2) { e2.classList.remove('nw'); freshTag(e2, e2.classList.contains('rc') ? '予約済み' : ''); } }, NEW_MS);
+  }
+  function freshTag(el, t) { const ra = el.querySelector('.ra'); if (!ra) return; const o = ra.querySelector('.okt'); if (o) o.remove(); if (t) ra.insertAdjacentHTML('afterbegin', `<span class="okt">${OKI}${esc(t)}</span>`); }
+  function intoView(id) { const pb = root && root.querySelector('.pb'), el = cardOf(id); if (!pb || !el) return; const y = yIn(pb, el), h = el.offsetHeight; if (y < pb.scrollTop + 8 || y + h > pb.scrollTop + pb.clientHeight - 8) pb.scrollTop = Math.max(0, y - Math.max(8, (pb.clientHeight - h) / 2)); }
+  
+  function bellOf(r) {
+    if (!r.time) return ['🔕', '発走時間を入れると、発走の前にお知らせできるよ（「直す」から入れられるよ）'];
+    if (startAt(r) <= Date.now()) return ['🔕', '発走時間を過ぎているから、お知らせは出ないよ'];
+    if (!P.on) return ['🔕', '通知はオフだよ。アプリを開いたときに画面の上でお知らせするね（一覧の上の「通知」をオンにすると、閉じていても届くよ）'];
+    if (auth === 'denied') return ['🔕', 'iPhoneの設定で通知がオフになっているよ。アプリを開いたときに画面の上でお知らせするね'];
+    if (!(r.notify || []).length) return ['🔔', 'お知らせの時間は、一覧の「20分前」などを押して選んでね'];
+    return ['🔔', `発走の${r.notify.join('・')}分前にお知らせするよ`];
+  }
+  function doneShow(r, unlocked) {
+    const W = window.TengelRsv; if (!W) { freshGo(); return; }
+    const hd = raceHead(r), dup = !!hd && String(r.name || '').replace(/\s/g, '').startsWith(hd), d = r.date.split('-');
+    if (fresh) fresh.wait = true;
+    W.show({ key: r.id, date: `${+d[1]}/${+d[2]}（${wday(r.date)}）${r.time ? ` ${r.time}発走` : ''}`, head: dup ? r.name : hd || r.name || 'レース', name: dup || !hd ? '' : r.name,
+      rows: [r.n || r.dist ? [[r.n ? r.n + '頭' : '', r.dist ? r.dist + 'm' : ''].filter(Boolean).join('・'), ''] : null], bell: bellOf(r), unlock: unlocked ? '🔓 推し馬も使えるようになったよ！' : '',
+      foot: 'この一覧と、上の「やりたいレースを予約！」からいつでも見られるよ', to: () => cardOf(r.id), land: freshGo });
   }
   function chipRow(r) {
     return `<div class="ch"><span class="lb">通知</span>` + MINS.map(m => `<button type="button" class="nb" data-p="nt" data-id="${esc(r.id)}" data-m="${m}" aria-pressed="${(r.notify || []).includes(m)}"${P.on ? '' : ' disabled'}>${m}分前</button>`).join('') + '</div>';
@@ -5423,7 +5481,7 @@ const TCPlan = (() => {
     const td = today(), list = P.races.slice().sort((a, c) => (a.date + a.time).localeCompare(c.date + c.time));
     const off = auth === 'denied';
     let h = '';      
-    h += `<div class="nt"><div class="tx"><b>通知 ${P.on ? 'オン' : 'オフ'}</b>オンにすると、レースごとに選んだ時間（20・15・10・8・5分前）にお知らせするよ${off && P.on ? '<div class="warn">iPhoneの通知がオフになってるよ。iPhoneの「設定」→「通知」→「テンゲル」で通知を許可してね</div>' : ''}</div>`
+    h += `<div class="nt"><div class="tx"><b>通知 ${P.on ? 'オン' : 'オフ'}</b>オンにすると、レースごとに選んだ時間（20・15・10・8・5分前）にお知らせするよ。オフのときは、アプリを開いたときに画面の上でお知らせするよ${off && P.on ? '<div class="warn">iPhoneの通知がオフになってるよ。iPhoneの「設定」→「通知」→「テンゲル」で通知を許可してね</div>' : ''}</div>`
       + `<button type="button" class="sw" role="switch" aria-checked="${!!P.on}" aria-label="通知" data-p="on"></button></div>`;
     h += `<div class="board"><div class="cork"><div class="bdt">${jaDate(td)}（${wday(td)}）</div><div class="bsub">お気に入りレース一覧</div>`;
     if (!list.length) h += '<div class="empty">まだ予約したレースはないよ<br>下の「＋ レースを予約」から入れてね</div>';
@@ -5433,8 +5491,8 @@ const TCPlan = (() => {
       
       const hd = raceHead(r), ttl = r.name || hd || 'レース', dup = !!hd && String(ttl).replace(/\s/g, '').startsWith(hd);
       const meta = [!dup && r.venue ? esc(r.venue) : '', !dup && r.r ? esc(r.r) + 'R' : '', r.n ? esc(r.n) + '頭' : '', r.dist ? esc(r.dist) + 'm' : ''].filter(Boolean).join('・');
-      h += `<div class="rc"><div class="rt"><span class="tm">${esc(r.time || '--:--')}</span><span class="nm">${esc(ttl)}</span><span class="sn" data-sn="${esc(r.id)}" hidden>🔔 まもなく発走</span></div>${meta ? `<div class="mt">${meta}</div>` : ''}${memoBox(r)}${chipRow(r)}`
-        + `<div class="ra"><button type="button" class="sb" data-p="edit" data-id="${esc(r.id)}">直す</button><button type="button" class="sb del${delAsk === r.id ? ' ask' : ''}" data-p="del" data-id="${esc(r.id)}">${delAsk === r.id ? '本当に消す？' : '消す'}</button></div></div>`;
+      h += `<div class="rc${isNw(r.id) ? ' nw' : ''}" data-rid="${esc(r.id)}"><div class="rt"><span class="tm">${esc(r.time || '--:--')}</span><span class="nm">${esc(ttl)}</span><span class="sn" data-sn="${esc(r.id)}" hidden>🔔 まもなく発走</span></div>${meta ? `<div class="mt">${meta}</div>` : ''}${memoBox(r)}${chipRow(r)}`
+        + `<div class="ra">${okTag(r.id, '予約済み')}<button type="button" class="sb" data-p="edit" data-id="${esc(r.id)}">直す</button><button type="button" class="sb del${delAsk === r.id ? ' ask' : ''}" data-p="del" data-id="${esc(r.id)}">${delAsk === r.id ? '本当に消す？' : '消す'}</button></div></div>`;
     });
     h += `<button type="button" class="add" data-p="add">＋ レースを予約</button></div></div>`;
     h += oBoardHtml();
@@ -5492,9 +5550,9 @@ const TCPlan = (() => {
     if (!OL.length) h += '<div class="empty">まだ推し馬はいないよ<br>下の「＋ 推し馬を登録」から入れてね</div>';
     OL.forEach(o => {
       const open = !!openO[o.id], sum = [o.ped[0] ? '父：' + esc(o.ped[0]) : '', o.ped[1] ? '母：' + esc(o.ped[1]) : ''].filter(Boolean).join('　');
-      h += `<div class="oc" data-oid="${esc(o.id)}"><button type="button" class="oh" data-p="otog" data-id="${esc(o.id)}" aria-expanded="${open}"><span class="onm">🐴 ${esc(o.name)}</span><span class="otg">${open ? '閉じる ▲' : '血統を見る ▼'}</span></button>`
+      h += `<div class="oc${isNw(o.id) ? ' nw' : ''}" data-oid="${esc(o.id)}"><button type="button" class="oh" data-p="otog" data-id="${esc(o.id)}" aria-expanded="${open}"><span class="onm">🐴 ${esc(o.name)}</span><span class="otg">${open ? '閉じる ▲' : '血統を見る ▼'}</span></button>`
         + (open ? pedTable(o) : (sum ? `<div class="osum">${sum}</div>` : '')) + oMemoBox(o)
-        + `<div class="ra"><button type="button" class="sb" data-p="oedit" data-id="${esc(o.id)}">直す</button><button type="button" class="sb del${delAskO === o.id ? ' ask' : ''}" data-p="odel" data-id="${esc(o.id)}">${delAskO === o.id ? '本当に消す？' : 'この推し馬を消す'}</button></div></div>`;
+        + `<div class="ra">${okTag(o.id, '')}<button type="button" class="sb" data-p="oedit" data-id="${esc(o.id)}">直す</button><button type="button" class="sb del${delAskO === o.id ? ' ask' : ''}" data-p="odel" data-id="${esc(o.id)}">${delAskO === o.id ? '本当に消す？' : 'この推し馬を消す'}</button></div></div>`;
     });
     const full = OL.length >= os.MAX;
     return h + `<button type="button" class="add oadd" data-p="oadd"${full ? ' disabled' : ''}>${full ? `推し馬は${os.MAX}頭まで（いっぱいだよ）` : '＋ 推し馬を登録'}</button></div></div>`;
@@ -5545,7 +5603,7 @@ const TCPlan = (() => {
       + `<div class="row2"><div><label>日付</label><input data-f="date" type="date" value="${esc(r.date || today())}"></div><div><label>発走時間</label><input data-f="time" type="time" value="${esc(r.time || '')}"></div></div>`
       + `<div class="row2"><div><label>出走頭数</label><input data-f="n" type="number" inputmode="numeric" min="2" max="18" value="${esc(r.n || '')}" placeholder="例）12"></div><div><label>距離（m）</label><input data-f="dist" type="number" inputmode="numeric" min="800" max="4000" step="100" value="${esc(r.dist || '')}" placeholder="例）1600"></div></div>`
       + `<label>メモ</label><textarea data-f="memo" rows="2" maxlength="${MEMO_MAX}" placeholder="例）パドックを見てから決める" aria-label="メモ" autocomplete="off" autocapitalize="off" spellcheck="false">\n${esc(r.memo || '')}</textarea>`
-      + `<div class="fa"><button type="button" class="ng" data-p="cancel">やめる</button><button type="button" class="ok" data-p="save">保存</button></div></div>`;
+      + `<div class="fa"><button type="button" class="ng" data-p="cancel">やめる</button><button type="button" class="ok" data-p="save">${r._new ? '予約する' : '保存'}</button></div></div>`;
   }
   function readForm() {
     if (!root || !edit) return; const v = k => { const i = root.querySelector(`[data-f="${k}"]`); return i ? i.value.trim() : ''; };
@@ -5611,7 +5669,8 @@ const TCPlan = (() => {
       if (i < 0 && OL.length >= os.MAX) { o._msg = `推し馬は${os.MAX}頭までだよ`; paint(); root.querySelector('.pb').scrollTop = 0; return; }
       const out = { id: o.id, name: o.name, ped: o.ped.slice(0, os.PED), memo: o.memo || '', at: o.at || new Date().toISOString() };
       if (i >= 0) OL[i] = out; else OL.push(out);
-      oSave(); editO = null; paint(); oJump(out.id); return;
+      freshOff(); fresh = { id: out.id, t: i >= 0 ? '直したよ' : '登録したよ' };      
+      oSave(); editO = null; paint(); oJump(out.id); freshGo(); return;
     }
     if (k === 'close') { close(); return; }
     if (k === 'on') {
@@ -5646,7 +5705,9 @@ const TCPlan = (() => {
       const out = { id: r.id, date: r.date, time: r.time, name: r.name, n: r.n || '', dist: r.dist || '', venue: r.venue || '', r: r.r || '', memo: memoClean(r.memo || '').trim(), notify: r.notify || [] };
       const i = P.races.findIndex(x => x.id === r.id); if (i >= 0) P.races[i] = out; else P.races.push(out);
       const lk0 = oLocked();
-      edit = null; save(); if (lk0 && !oLocked()) oNew = true; paint(); return;      
+      freshOff(); fresh = { id: out.id, t: i >= 0 ? '直したよ' : '予約できたよ', wait: i < 0 };      
+      edit = null; save(); const un = lk0 && !oLocked(); if (un) oNew = true; paint();      
+      intoView(out.id); if (i >= 0) freshGo(); else doneShow(out, un); return;
     }
   }
   function addNew() { edit = { _new: true, id: 'p' + Date.now().toString(36), date: today(), time: '', name: '', n: '', dist: '', memo: '', notify: [] }; paint(); root.querySelector('.pb').scrollTop = 0; }      
@@ -5670,7 +5731,7 @@ const TCPlan = (() => {
     try { const f = document.activeElement; if (root && f && root.contains(f) && f.blur) f.blur(); } catch (e) {   }      
     const was = isOpen();
     if (root) root.style.display = 'none'; edit = null; delAsk = null; editO = null; delAskO = null; oshiMode = false; oNew = false;
-    clearInterval(snT); snT = 0;
+    clearInterval(snT); snT = 0; freshOff();
     if (was) seen();      
   }
   function isOpen() { return !!root && root.style.display !== 'none'; }
@@ -7603,7 +7664,7 @@ const TCApp = (() => {
   
   
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) {   } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, heartAt: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -7612,7 +7673,7 @@ const TCApp = (() => {
     const r = st.rs; st.rs = r && typeof r === 'object' ? { n: Math.max(0, Math.round(+r.n || 0)), at: Math.max(0, +r.at || 0), el: Math.max(0, +r.el || 0) } : { n: 0, at: 0, el: 0 };
     st.trash = (Array.isArray(st.trash) ? st.trash : []).filter(q => q && isFinite(q.x) && isFinite(q.y)).slice(0, 8).map(q => ({ x: Math.round(q.x), y: Math.round(q.y), sd: (+q.sd || 0) >>> 0 }));
     st.trashAt = Math.max(0, +st.trashAt || 0);
-    st.heartAt = Math.max(0, +st.heartAt || 0);      
+    delete st.heartAt;      
     if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      
     st.farm = farmClean(st.farm);
     
@@ -8253,6 +8314,44 @@ const TCApp = (() => {
   }
 
   
+  
+  
+  
+  
+  
+  const POOP_MAX = 3; let testNoti = '';
+  function awayPlan(now) {
+    const due = (Array.isArray(st.pq) ? st.pq : []).filter(q => q && +q.at <= now), out = due.slice(0, POOP_MAX);      
+    for (let k = 1, left = POOP_MAX - (st.poops || []).length - out.length; k <= 1500 && left > 0; k++) if (Math.random() < P_POOP) { out.push({ at: now + k * TICK * 1000, g: Math.random() < P_GOLD ? 1 : 0 }); left--; }
+    if (testNoti) {      
+      if (testNoti === 'gold') { if (BR && (BR.poops || []).length >= POOP_MAX) BR.poops.length = POOP_MAX - 1; st.poops = (st.poops || []).slice(0, POOP_MAX - 1); st.pq = [{ at: now + 10000, g: 1 }]; }
+      else { st.stock = TOKEN_MAX - TOKEN_STEP; st.stockAt = now + 10000 - TOKEN_MIN * 60000; if (TCCare.on) TCCare.S.stock = TCCare.S.stockShow = st.stock; st.pq = []; }
+      testNoti = ''; touch(); return;
+    }
+    st.pq = out; touch();
+  }
+  function awaySpot() {      
+    let x = 526, y = 1110;
+    for (let k = 0; k < 200; k++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()), d = k < 150 ? 130 : 80; x = Math.round(526 + Math.cos(a) * r * 340); y = Math.round(1110 + Math.sin(a) * r * 255);
+      const far = q => Math.hypot(x - q.x, (y - q.y) * 2) >= d;
+      if ((st.trash || []).every(far) && (BR.poops || []).every(far) && Math.hypot(x - BR.x, (y - BR.y) * 2) >= 190) break;
+    }
+    return { x, y };
+  }
+  function awayStep(gms) {
+    const q = st.pq; if (!Array.isArray(q) || !q.length || !BR || !HO || busy || resetting || !careFree()) return;
+    const due = q.filter(z => z && +z.at <= gms); st.pq = []; touch(); let gold = false;
+    due.forEach(z => {
+      if ((BR.poops || []).filter(p => !p.sw).length >= POOP_MAX) return;
+      const img = Math.floor(Math.random() * 3) % 3, s = awaySpot(); if (z.g) gold = true;
+      BR.poops = (BR.poops || []).concat({ x: s.x, y: s.y, img, t0: -10, h0: 1.05, w: [0.3, 0.5, 0.42][img] * ((HO.opt && HO.opt.stage) || 1), gold: !!z.g });
+    });
+    if (gold) luckMsg();
+  }
+  const luckMsg = () => msg('✨ 何やらうんが\n良さそうだ！\nお掃除してみよう', 3.6);      
+
+  
   function fieldName() { return st.visit ? (st.visit.kind === 'kamisama' ? 'divine' : 'abyss') : tod(); }
   async function syncField() {
     const f = fieldName();
@@ -8266,7 +8365,7 @@ const TCApp = (() => {
   function chance(t) {                                  
     const now = Date.now();
     if (Math.random() < P_HIGH) { const S = TCCare.S; S.high = HIGH_N; S.highBump = t; S.fx.push({ k: 'luck', t0: t, dur: 2.6 }); SND.se('tc_se_luck.m4a'); st.high = HIGH_N; touch(); }
-    if (Math.random() < P_POOP && BR && (BR.poops || []).length < 3) BR.poopReq = true;          
+    if (Math.random() < P_POOP && BR && (BR.poops || []).length < POOP_MAX) BR.poopReq = true;          
     void now;
   }
   async function startVisit(kind) {
@@ -8748,9 +8847,11 @@ const TCApp = (() => {
     heart(win) {
       if (!testOn()) return 'off';
       const S = TCCare.S; if (S.busy || S.lot) return 'busy';
-      const n = TCCare.RULE.max - 1; S.heart = S.heartShow = n; st.heart = n; S.heartAt = st.heartAt = 0; S.coolUntil = -1e9; S.petN = 0; S.drainT = null;      
-      S.test = Object.assign(S.test || {}, { win: !!win }); touch(); return 'ok';
+      const n = TCCare.RULE.max - 1; S.heart = S.heartShow = n; st.heart = n; S.coolUntil = -1e9; S.petN = 0; S.drainT = null;
+      S.test = Object.assign(S.test || {}, { win: !!win, hearts: 1 }); touch(); return 'ok';      
     },
+    
+    petHearts(n) { if (!testOn()) return 'off'; const S = TCCare.S; if (S.busy || S.lot) return 'busy'; S.coolUntil = -1e9; S.petN = 0; S.test = Object.assign(S.test || {}, { hearts: Math.max(0, Math.min(3, Math.round(+n || 0))) }); return 'ok'; },
     
     heartAhead(min) {
       if (!testOn()) return 'off';
@@ -8779,6 +8880,13 @@ const TCApp = (() => {
       if (!BR || (BR.poops || []).filter(q => !q.sw).length >= 3) return 'full';
       if (!testFree()) return 'busy';
       BR.poopReq = true; if (gold) testGold = true; return 'ok';
+    },
+    
+    noti(k) {
+      if (!testOn()) return 'off';
+      if (!testFree()) return 'busy';
+      testNoti = k === 'gold' ? 'gold' : 'full'; window.__tcNoteNow = Date.now() + 600000; close();
+      note('10秒後にお知らせが出るよ。すぐホーム画面にもどって待ってね（開いたまま待つと、画面の上に出るよ）'); return 'ok';
     },
     
     msg: (txt, sec) => msg(txt, sec),
@@ -8828,6 +8936,7 @@ const TCApp = (() => {
     }
     if (t >= nextTick) { nextTick = t + TICK; if (t > 3) chance(t); }
     if (!resetting) trashStep(gms, t);
+    if (st.pq && st.pq.length && t > 0.6) awayStep(gms);      
     if (BR && !st.visit) BR.tod = tod();
     if (st.visit) st.visit.el = (+st.visit.el || 0) + dt;                                       
     if (st.visit && visitLeft(gms) <= 0 && !busy && careFree() && !st.pend && !panelOpen() && !resetting && !lotFx() && !growing) { resetting = true; endVisit().catch(() => { }).finally(() => { resetting = false; }); }      
@@ -8855,15 +8964,16 @@ const TCApp = (() => {
     const S = TCCare.S;
     if (S.stock !== st.stock) { st.stock = S.stock; touch(); }
     if (S.heart !== st.heart) { st.heart = S.heart; touch(); }
-    if ((+S.heartAt || 0) !== (+st.heartAt || 0)) { st.heartAt = +S.heartAt || 0; touch(); }      
     if ((S.high || 0) !== (st.high || 0)) { st.high = S.high || 0; touch(); }
-    const ps = (BR.poops || []).filter(q => !q.sw).map(q => { if (q.gold == null) { q.gold = testGold || Math.random() < P_GOLD; testGold = false; } return { x: Math.round(q.x), y: Math.round(q.y), img: q.img || 0, w: q.w, gold: !!q.gold }; });
+    const ps = (BR.poops || []).filter(q => !q.sw).map(q => { if (q.gold == null) { q.gold = testGold || Math.random() < P_GOLD; testGold = false; if (q.gold) luckMsg(); } return { x: Math.round(q.x), y: Math.round(q.y), img: q.img || 0, w: q.w, gold: !!q.gold }; });
     if (JSON.stringify(ps) !== JSON.stringify(st.poops)) { st.poops = ps; touch(); }
     if (dirty && ms - saveAt > 2000) { saveAt = ms; save(); }
   }
-  function pause() { running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (dirty) save(); }      
+  
+  const noteSync = () => { try { document.dispatchEvent(new CustomEvent('tengel:tcnote')); } catch (e) {   } };
+  function pause() { const was = running; running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (was && st && BR) awayPlan(tnow()); if (dirty) save(); if (was) noteSync(); }      
   function resume() {
-    if (running) return; running = true; lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
+    if (running) return; running = true; if (Array.isArray(st.pq) && st.pq.length) { const nw = tnow(); st.pq = st.pq.filter(q => q && +q.at <= nw); touch(); } noteSync(); lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) { TCCare.REC.dirty(); if (TCCare.REC2) TCCare.REC2.dirty(); }      
   }
 
@@ -8892,8 +9002,8 @@ const TCApp = (() => {
       shootOk, onShoot: () => { shootOpen(false); }, onShootHelp: window.TengelHelp ? () => { window.TengelHelp.open('shoot'); } : null,      
       shootLocked, onShootLocked: () => { shootGuide().catch(() => { }); },      
            
-      lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft, now: tnow });      
-    const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
+      lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft });      
+    const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      
     nextTick = clock() + TICK;
     recoverBuy().catch(() => { });                     
@@ -8902,7 +9012,7 @@ const TCApp = (() => {
   async function open(opt) {
     SND.unlock();
     try {
-      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.heartAt = +st.heartAt || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      
+      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      
       await ready;
     } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを開けなかったよ（' + (e && e.message || e) + '）'); return; }      
     const ld = ov.querySelector('.tcld'); if (ld) ld.remove();
@@ -8941,7 +9051,7 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
 })();
 
 ;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCApp = TCApp;

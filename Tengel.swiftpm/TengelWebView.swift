@@ -270,6 +270,11 @@ final class WebBridge: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         webView.reload()
     }
 
+    /// 第4.320版：ページを読み始めた → 押されたお知らせは、画面が聞けるようになるまで取っておく（Notify.swift）
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        Notify.shared.pageLoading()
+    }
+
     /// ページを開き終わったら（説明書に行き来したときも）、時計・電波に重なる分をもう一度渡す
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         (webView.superview as? WebHostView)?.pushInsets(force: true)
