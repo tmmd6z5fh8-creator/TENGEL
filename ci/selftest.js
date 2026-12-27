@@ -240,7 +240,12 @@
     });
     await mark('app-note');
     await step(R, 'appNoteGo', async function () {
-      var g = document.querySelector('#noteBar [data-nb=go]'); if (g) g.click(); await sleep(900);
+      var g = document.querySelector('#noteBar:not(.bye) [data-nb=go]');
+      if (!g && window.TengelNote) {      // 画面を 写して いる 間（CI の iPhone は おそい）に 8秒 たって 消えた → 新しい 名前で もう 1回 出して から 押す
+        var f = window.__noteSrc[0], m = 'ci-note2-' + Date.now(); window.__noteSrc = [function () { return f().map(function (x) { x.key = m; return x; }); }];
+        TengelNote.check(); await waitFor(function () { return TengelNote.isOpen(); }, 9000); await sleep(600); g = document.querySelector('#noteBar:not(.bye) [data-nb=go]');
+      }
+      if (g) g.click(); await sleep(900);
       var o = { go: window.__ciGo, closed: !document.querySelector('#noteBar') }; if (window.TengelNote) TengelNote.drop(); window.__noteSrc = window.__ciSrc || [];
       // トレーニングセンターの お知らせ：お世話トークン 0個・金のうんち → 入れる 中身（TCCareNotify）→ iPhone の 返事
       var K = 'tengel.tc', old = localStorage.getItem(K), t = window.TengelClock && TengelClock.now ? TengelClock.now() : Date.now();
