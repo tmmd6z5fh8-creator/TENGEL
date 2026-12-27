@@ -249,6 +249,12 @@ try:
             check(r == {'n': 3, 'next': 5, 'g': [['結果を確認しよう！', '京都 3R・京都 2R ほか1レース', 3]]}, f'結果の 確認が 3つ → 1枚・7日より 前は 出さない・つぎの 時刻 {r}')
             pg.evaluate("() => { const o = document.createElement('div'); o.id = 'lgOv'; o.style.cssText = 'position:fixed;inset:0;background:#0008;z-index:60'; document.body.appendChild(o); TengelNote.check(); }"); pg.wait_for_timeout(2500); w = bar(pg); pg.evaluate("() => document.querySelector('#lgOv').remove()"); r = wait_bar(pg)
             check(w is None and r and '京都 3R・京都 2R' in r, f'ログインボーナスの 窓が 出て いる 間は 待つ → 閉じたら 出る {r}'); pg.locator('#noteBar [data-nb=go]').click(); pg.wait_for_timeout(300); check(pg.evaluate("() => window.__go") == 'list', '押すと 予約レースの 一覧')
+            # 的中の 演出の あとに 残る 部品（#fxVh）が あっても 出る・どの 着せ替えの どの タブでも「いつもの 画面」と 分かる
+            r = pg.evaluate("""async () => { const w = ms => new Promise(r => setTimeout(r, ms)), bad = []; if (!document.querySelector('#fxVh')) { const h = document.createElement('div'); h.id = 'fxVh'; h.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden'; document.body.appendChild(h); }
+              const ids = window.__KS.themes.map(t => t.id); for (const id of ids) { try { await TengelKisekae.apply(id, false); } catch (e) { bad.push(id + ':' + e.message); } await w(120);
+                for (const t of ['judge', 'win5', 'rec', 'stats', 'set']) { const b = document.querySelector('.tabbar button[data-tab=' + t + ']'); if (!b) { bad.push('タブなし ' + t); continue; } b.click(); await w(30); for (const y of [0, 500, 1400]) { window.scrollTo(0, y); await w(10); if (TengelNote._t.held('race')) { const e = document.elementFromPoint(innerWidth / 2, Math.round(innerHeight * .52)); bad.push([id, t, y, e && (e.id || e.className || e.tagName)].join('/')); } } } }
+              return { n: ids.length, bad: bad.slice(0, 6), k: bad.length }; }""")
+            check(r['n'] == 36 and r['k'] == 0, f'36の 着せ替え × 5つの タブ：いつもの 画面では 待たない（{r}）')
             check(not errs, f'エラー なし {errs[:2]}'); cx.close()
 
         if on('tc') and HAVE:

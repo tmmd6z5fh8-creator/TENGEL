@@ -66,7 +66,7 @@
   function late(x) { return isFinite(x.sysAt) && x.sysAt > Date.now(); }                       // 夜の 分：朝に iPhone から 出る はず だった もの
   function one(x) { return { kind: x.kind, keys: [x.key], late: late(x), title: x.title, body: x.body, img: x.img, svg: x.svg, go: x.go }; }
   // いま 出して よい か
-  var HOLD = '#lgOv,#firstOv,#fxOv,#rsvOk,#toyOv,#fxVh';
+  var HOLD = '#lgOv,#firstOv,#fxOv,#rsvOk,#toyOv';      // #fxVh（動画の 置き場：画面の 外に ずっと 残る）は 入れない
   function held(kind) {
     if (document.hidden || document.documentElement.classList.contains('gateon')) return true;
     var hs = document.querySelectorAll(HOLD); for (var i = 0; i < hs.length; i++) if (hs[i].getClientRects().length && !hs[i].classList.contains('bye')) return true;

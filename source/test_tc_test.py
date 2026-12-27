@@ -312,7 +312,7 @@ try:
             q = pg.evaluate("() => [TCCare.S.stock, TCApp.state.stock, document.querySelector('#tcOv .tcmsg').textContent]")
             check(q[0] == 25 and q[1] == 25 and '25個に' in q[2], f'「お世話トークンを25個に」{q}')
             # 第4.159版（まさちゃん 11/12 13:27）：ハートの 抽選は トークンが 20こ未満の とき だけ → 道具箱に「19こに」（すぐ 抽選を ためす 用）・ハートの 道具は 20こ以上の とき そう 知らせる
-            tool(pg, 'heart', {'win': False}); pg.wait_for_timeout(250); mh = pg.evaluate(MSG); pg.evaluate("() => { const S = TCCare.S; S.heart = S.heartShow = 0; TCApp.state.heart = 0; if (S.test) delete S.test.win; }")
+            tool(pg, 'heart', {'win': False}); pg.wait_for_timeout(250); mh = pg.evaluate(MSG); pg.evaluate("() => { const S = TCCare.S; S.heart = S.heartShow = 0; TCApp.state.heart = 0; if (S.test) { delete S.test.win; delete S.test.hearts; } }")
             tool(pg, 'tokens', {'n': 19}); pg.wait_for_timeout(300); q19 = pg.evaluate("() => [TCCare.S.stock, TCApp.state.stock, document.querySelector('#tcOv .tcmsg').textContent, JSON.parse(localStorage.getItem('tengel.tc')).stock]")
             check('20こ以上' in mh and '20個を切ってから' in mh and q19[0] == 19 and q19[1] == 19 and q19[3] == 19 and '19個に' in q19[2], f'「お世話トークンを19個に」（{q19[:2]}）・ハートの 道具は トークンが20こ以上のとき「抽選は 20個を切ってから」と 知らせる')
             tool(pg, 'tokens'); pg.wait_for_timeout(300)
@@ -377,7 +377,7 @@ try:
             check('ハートを9個に' in m and 'ぴょん！' in m and q0 == [9, 9, 9, True, 0] and ok and q1 == [12, 0, '{}'], f'「当たり → ぴょん！」→ ハート 9個・1回撫でると抽選は 当たり（お世話トークン 7 → {q1[0]}）{q0}')
             tool(pg, 'heart', {'win': False}); tool(pg, 'flag', {'k': 'rare', 'v': True}); tool(pg, 'flag', {'k': 'nibble', 'v': True}); pg.wait_for_timeout(200)
             q = pg.evaluate("() => [TCCare.S.heart, JSON.stringify(TCCare.S.test)]")
-            check(q[0] == 9 and json.loads(q[1]) == {'win': False, 'rare': True, 'nibble': True}, f'「ハズレ → ふぅ〜」「首をかしげる」「ほうきをかじる」も 選べる（動きの 決まりは test_tc_care.js）{q[1]}')
+            check(q[0] == 9 and json.loads(q[1]) == {'win': False, 'hearts': 1, 'rare': True, 'nibble': True}, f'「ハズレ → ふぅ〜」「首をかしげる」「ほうきをかじる」も 選べる（動きの 決まりは test_tc_care.js）{q[1]}')
             pg.evaluate("() => { const S = TCCare.S; S.test = null; S.heart = S.heartShow = 0; }")
             # おそうじ：ゴミ・うんち・金のうんち
             free(pg); pg.evaluate("() => { const st = TCApp.state, BR = TCCare._hb[1]; st.trash = []; BR.trash = []; st.trashAt = Date.now() + 9e5; BR.poops = []; st.poops = []; }"); pg.wait_for_timeout(400)
