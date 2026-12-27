@@ -96,8 +96,8 @@
       + '@media (prefers-reduced-motion:reduce){#noteBar .nbc,#noteBar.bye .nbc{animation:none}}';
     document.head.appendChild(st);
   }
-  // 本文：文の 切れめ（全角の 空き・「！」の あと）で 行を かえる（「何やらう／んが」の ように 途中で 切れない）
-  function lines(t) { return String(t == null ? '' : t).split(/　+/).reduce(function (a, x) { return a.concat(x.match(/[^！]*！+|[^！]+$/g) || []); }, []).filter(function (x) { return x.trim(); }).map(function (x) { return '<i>' + esc(x.trim()) + '</i>'; }).join(' '); }
+  // 本文：文の 切れめ（全角の 空き・「！」の あと）で 行を かえる（「何やらう／んが」「お腹が／減ってるよ」の ように 途中で 切れない）
+  function lines(t) { return String(t == null ? '' : t).split(/　+/).reduce(function (a, x) { return a.concat(x.match(/[^！]*！+|[^！]+$/g) || []); }, []).filter(function (x) { return x.trim(); }).map(function (x) { return '<i>' + esc(x.trim()).replace(/お腹が減ってるよ！/g, '<i>$&</i>') + '</i>'; }).join(' '); }
   function el() { return document.getElementById('noteBar'); }
   function show(n) {
     css(); drop();

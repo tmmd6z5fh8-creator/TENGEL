@@ -5803,6 +5803,7 @@
     - 予約できなかった とき（発走の 1分後を すぎた・保存できない）は 赤い「！」の「予約できなかったよ」と わけ
     - しるしも：買い目の カードに 緑の 帯「予約済み（結果待ち）10/10 14:38に予約・馬単 9点」・予約した ゾーンの ボタンが「予約済み」（`src.html` の `zoneReserved`）・作戦会議の 一覧の 札に いつも「予約済み」
       （できた 直後は 光って「予約できたよ」、直した ときは「直したよ」、推し馬は「登録したよ」：`tc/tc_plan.js`）。作戦会議の 新しい レースの ボタンは「保存」→「予約する」
+    - 文は ことばの 途中で 折り返さない（「いつでも見られるよ」「お知らせするよ」などを ひとかたまりに：`nb`。お知らせの 札の「お腹が減ってるよ！」も。はば 375〜430 で 確かめた）
     - 「通知を許可しますか？」の 答えを 待たずに 窓を 出して、答えたら お知らせの 行だけ 書きかえる（`TengelRsv.update`）。単勝5連勝も 同じに そろえた
   - **② トレーニングセンターの お知らせ**（`tc/tc_launch.js` の `TCCareNotify` → `src.html` の `syncNotify` → `Notify.swift`。この 端末の 中から 出す お知らせ：id `tc-full`・`tc-gold`）
     - 25個：いまの 数と 数えはじめから、25個に なる 時刻を 計算して 入れて おく（閉じて いる 間も 届く）。1回 たまる ごとに 1回・もう 25個 ある まま 閉じた ときは 出さない・開いた ことが ない 人には 出さない
@@ -5831,8 +5832,8 @@
     `kisekae/build_fonts.py`・`ios/Tengel.swiftpm/Notify.swift`・`ios/Tengel.swiftpm/TengelWebView.swift`・`ios/ci/selftest.js`・`ios/ci/run.sh`・テスト（`test_v320.py`〈新〉と、予約の ボタンを 押す 前からの テスト：窓を 閉じて から つづける）
   - **テスト**：`test_v320.py`〈新〉97（予約できた 窓・しるし・25個／金のうんちの 時刻・夜の 分・オン／オフ・アプリの 中の お知らせ〈36の 着せ替え × 5つの タブで 出せる〉・お知らせを 押した とき・撫でるの くじ）。**配る zip の 中身 そのもの**（販売版・テスト版の Resources）でも 97 ぜんぶ OK。`test_tc_care.js` 239・test_v319 35・test_v264 25・test_v257 34・test_tc 195・test_tc_test 59・test_tc_rec 29・test_tc_buy 40・test_tc_drop 85・test_tc_geki 64・test_tc_zone 32・test_native 516・test_login 54・test_statusbar 21・test_ci_p1 14・test_names 46・test_manual 21・test_appname 39・test_oshi 41・test_win5 41・test_dataentry 70・`reserve.js` 23・`clock.js` 55・`engine.js` OK・test_v227 15・v233 39・v239 14・v240 26・v241 20・v247 17・v251 76・v252 67・v252_tc 37・v254 42・v255 39・v259 41・v259_tc 19・v260 50・v272 69・v278 27・v280 38・v281 15・v296 99・v318 44・test_old_reset 41・test_reset_all 39・test_horse_fix 8・test_mane_fix 5・test_fab_badge 26
     - 前の 版から ある 合わない 所（第4.319版の もとで 走らせても 同じ・アプリの まちがいでは ない）：test_iphone_only 10（古い 書き方）・test_plan_entry 2（牧場の 壁紙の 名前の 札の 重なりの はば：画面では きれい）・test_v263 1・test_pwa（Web版：購入額の 欄が 券種ごとに 2つ）
-  - **GitHub の Mac**：`ios` 16ad2ddd（実行 327・52048761341）：OK 66・CHECK 2・コンパイル（Swift 5／6・Release）の まちがい 0。予約できた 窓 → OK → 「結果待ち」が 光る・「予約済み」の しるし・アプリの 中の お知らせ・トレーニングセンターの お知らせを 入れる ところ：iPhone・iPad とも 動いた。CHECK の 1つは iPhone で お知らせを「押す」ところ（画面を 写して いる 間に 8秒 たって 消えた ＝ テストの 時間の 問題・iPad では 押す ところまで OK）→ `selftest.js` を 直した（もう 1回 出して から 押す）。もう 1つは `ocr fuzz` 14/16（前の 版と 同じ 2枚：わざと くずした 画面）
-  - **アプリの データ**：販売版 zip **219,192,014 B**（前の 版より ＋14,841）・中身 231,455,163 B（＋52,617）・1,272 ファイル・`cb_*` 57,451,888 B（同じ）・200MB より 19,192,014 B 多い／テスト版 zip 219,212,073 B。変わった ファイル 6つ（Notify.swift・Package.swift・TengelWebView.swift・index.html・manual.html・tc_bundle.js）。禁止の 字 0・鍵は index.html だけ・テスト版の 印は テスト版だけ
+  - **GitHub の Mac**：`ios` 16ad2ddd（実行 327・52048761341）：OK 66・CHECK 2・コンパイル（Swift 5／6・Release）の まちがい 0。予約できた 窓 → OK → 「結果待ち」が 光る・「予約済み」の しるし・アプリの 中の お知らせ・トレーニングセンターの お知らせを 入れる ところ：iPhone・iPad とも 動いた。CHECK の 1つは iPhone で お知らせを「押す」ところ（画面を 写して いる 間に 8秒 たって 消えた ＝ テストの 時間の 問題・iPad では 押す ところまで OK）→ `selftest.js` を 直した（もう 1回 出して から 押す）。そのあとの 直し（文の 折り返し だけ）は `ios` 115748c5 で もう 1回 回して いる。もう 1つは `ocr fuzz` 14/16（前の 版と 同じ 2枚：わざと くずした 画面）
+  - **アプリの データ**：販売版 zip **219,192,140 B**（前の 版より ＋14,967）・中身 231,455,499 B（＋52,953）・1,272 ファイル・`cb_*` 57,451,888 B（同じ）・200MB より 19,192,140 B 多い／テスト版 zip 219,212,196 B。変わった ファイル 6つ（Notify.swift・Package.swift・TengelWebView.swift・index.html・manual.html・tc_bundle.js）。禁止の 字 0・鍵は index.html だけ・テスト版の 印は テスト版だけ
   - 素材 zip（2026_12_27）：4つ・1,150 ファイル・274,502,528 B（前の 版と 同じ 中身）
   - 審査の 手順（ページと Project の 文書）は ビルド 20261227.1 に 合わせた。前の ビルド（20261222.1・20261224.1）を もう 上げて いても、同じ やり方で この zip を 上げて、審査に 出す ときに こちらを 選ぶ だけ
 

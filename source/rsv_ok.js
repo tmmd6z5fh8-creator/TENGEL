@@ -37,7 +37,7 @@
       + '#rsvOk .rox{position:relative;margin:12px 0 0;padding:12px 14px;border:1px solid var(--line,#d5d9e2);border-radius:14px;background:var(--surface-2,#f4f6fa);text-align:left}'
       + '#rsvOk .roh{padding-right:92px;min-height:46px}'
       + '#rsvOk .rod{display:block;font-size:12.5px;line-height:1.45;color:var(--muted,#667);word-break:keep-all;overflow-wrap:anywhere}'
-      + '#rsvOk .ror{display:block;font-size:21px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}'
+      + '#rsvOk .ror{display:block;font-size:21px;font-weight:700;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}'
       + '#rsvOk .ron{display:block;margin-top:2px;margin-right:-92px;font-size:14px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}'
       + '#rsvOk .ros{position:absolute;right:9px;top:15px;padding:5px 8px 4px;border:2.5px solid currentColor;border-radius:9px;color:var(--bad,#A8231B);font-size:16.5px;font-weight:700;line-height:1.2;letter-spacing:.06em;white-space:nowrap;transform:rotate(-11deg);animation:rokStp .26s cubic-bezier(.3,1.6,.5,1) .52s both}'
       + '#rsvOk .ros::after{content:"";position:absolute;inset:1.5px;border:1px solid currentColor;border-radius:6px;opacity:.7}'
@@ -48,6 +48,7 @@
       + '#rsvOk .rob{display:flex;gap:7px;margin:10px 0 0;padding:9px 0 0;border-top:1.5px dashed var(--line,#cfd4de);font-size:13px;line-height:1.5}#rsvOk .rob i{flex:none;font-style:normal}'
       + '#rsvOk .rou{margin:10px 0 0;padding:8px 10px;border-radius:12px;background:#FFF3C4;color:#5B3412;font-size:13px;font-weight:700;line-height:1.5}'
       + '#rsvOk .rof{margin:11px 2px 0;font-size:13px;line-height:1.55;color:var(--muted,#667)}#rsvOk .rof b{color:var(--ink,#1a2233)}'
+      + '#rsvOk .nb{display:inline-block}'
       + '#rsvOk .rom{margin:12px 4px 0;font-size:14.5px;line-height:1.7;text-align:left}'
       + '#rsvOk .roa{flex:none;display:grid;gap:4px;padding:12px 16px 14px}'
       + '#rsvOk .rogo{width:100%;min-height:50px;font-size:17px;letter-spacing:.06em}'
@@ -64,7 +65,9 @@
       + '@media (prefers-reduced-motion:reduce){#rsvOk,#rsvOk .rok,#rsvOk .ros{animation:none}#rsvOk .c2{animation:none;stroke-dashoffset:0}#rsvOk .rays{display:none}.rohit{animation:none!important;outline:3px solid #FFC94D;outline-offset:2px}}';
     document.head.appendChild(st);
   }
-  function bellHtml(b) { return b && b[1] ? '<p class="rob"><i aria-hidden="true">' + esc(b[0]) + '</i><span>' + esc(b[1]) + '</span></p>' : ''; }
+  // ことばの まん中で 行が かわらない ように（「いつで／も見られるよ」→「いつでも見られるよ」ごと 次の 行へ）
+  function nb(t) { return esc(t).replace(/いつでも見られるよ|画面の上で|「通知」を|お知らせする[よね]|閉じていても|届くよ）|入れ替えたよ。/g, '<span class="nb">$&</span>'); }
+  function bellHtml(b) { return b && b[1] ? '<p class="rob"><i aria-hidden="true">' + esc(b[0]) + '</i><span>' + nb(b[1]) + '</span></p>' : ''; }
   function el() { return document.getElementById('rsvOk'); }
   function isOpen() { var o = el(); return !!o && !o.classList.contains('bye'); }
   function show(o) {
@@ -77,7 +80,7 @@
       + (o.ng ? '' : '<span class="ros" aria-hidden="true">予約済み</span>') + (rows ? '<ul class="rol">' + rows + '</ul>' : '') + '<div class="robw">' + bellHtml(o.bell) + '</div></div>' : '';
     ov.innerHTML = '<div class="rok"><div class="roi">' + (o.ng ? '' : RAYS) + '<svg class="dsc" viewBox="0 0 64 64" aria-hidden="true"><circle class="c1" cx="32" cy="32" r="30"/>' + (o.ng ? BANG : CHK) + '</svg></div>'
       + '<div class="rosc"><h2 id="rsvOkT">' + esc(o.title || (o.ng ? '予約できなかったよ' : '予約できたよ！')) + '</h2>' + box
-      + (o.msg ? '<p class="rom">' + esc(o.msg) + '</p>' : '') + (o.unlock ? '<p class="rou">' + esc(o.unlock) + '</p>' : '') + (o.foot ? '<p class="rof">' + esc(o.foot) + '</p>' : '') + '</div>'
+      + (o.msg ? '<p class="rom">' + esc(o.msg) + '</p>' : '') + (o.unlock ? '<p class="rou">' + esc(o.unlock) + '</p>' : '') + (o.foot ? '<p class="rof">' + nb(o.foot) + '</p>' : '') + '</div>'
       + '<div class="roa"><button type="button" class="btn primary rogo" data-ro="ok">OK</button>' + (o.more ? '<button type="button" class="romo" data-ro="more">' + esc(o.more.t) + '</button>' : '') + '</div></div>';
     ov.addEventListener('click', function (e) {
       if (Date.now() - t0 < GUARD && Date.now() >= t0) return;                      // 2回 つづけて 押した とき（まだ 見て いない）
