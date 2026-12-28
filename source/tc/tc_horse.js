@@ -118,6 +118,7 @@
     run: { T: 0.5, st: 0.38, A: 0.5, K: 1.3, F: 1.0, ph: { HL: 0, HR: 0.1, FL: 0.52, FR: 0.62 }, bob: 0.028, pitch: 0.045, nod: 0.12 },      // 体の 上下は 小さめ（大きいと 地面の ひづめが 動いて すべって 見える）
   };
   const DEEP_N = 0.22, DEEP_H = 0.1;                 // バケツで 食べる：エサが ぜんぶ 減った ときに 足す 首・頭（顔を バケツの 中へ：11/09 14:02）
+  const RUN_MIX = 0.83;                              // 歩きから 走りへ：歩く 速さから この 速さ 上がる 間に 足の 動きを 切りかえる（第4.321版：前は「2.0 に なる まで」＝歩きが 速く なると 0 で わって しまう）
   const RUN_V = 7.5;                                  // 走る 速さ（体の 高さ 1 ＝ 1／秒）：ギャロップの 大きな 歩はば（11/08 18:34）                                  // 走る 速さ（体の 高さ 1 ＝ 1／秒）
   // ---------- 歩き（本物の 馬の 歩き方：11/08 16:43 まさちゃんの 見本の 動画を 1コマずつ 見て 合わせた）----------
   //   1歩 1.2秒・地面に つく じゅん：後ろ左 → 前左（0.26 後）→ 後ろ右（0.5）→ 前右（0.76）・地面に ついて いる 割合 前 0.70・後ろ 0.73
@@ -125,12 +126,15 @@
   //   足は 体の 中の 高い 所（肩・こし）を 中心に ふる：足の 上も 前後に 動く（前の ひざは のびた まま）
   //   けり出し：つま先を 中心に かかとが 上がる → ふり出しの 前半で ひざ（後ろ足は 飛節）と 足首を まげて ひづめを 返す → 着く 前に のばして かかとから つく
   //   頭は 前足が つく 時に いちばん 低く（1歩で 2回 うなずく）・おしりは 後ろ足が つく 時に 少し 上がる・こしは 左右に 少し かたむく
+  // 第4.321版（まさちゃん 2026/12/28 14:07「トレーニングセンターの馬の動きの速度がゆっくり過ぎて元気が無いように見える… もっと現実的なリアルな動きの速度にして！」）：
+  //   形の 1 ＝ 約1m（立った 高さ 2.15）。前は 1歩 1.2秒・歩はば 1.4 ＝ 1分に 約70m。本物の 常歩（なみあし）は 1分に 約110m（競馬の 用語集）→ 1歩 0.98秒・歩はば 1.65 ＝ 1分に 約100m。
+  //   ひづめが 地面を すべらない 計算は 前の まま（足と 体の 速さを いっしょに 上げた）。歩はばが のびた ぶん 体の 下がり（drop）と 肩の 動く 幅（slide）を 少し 大きく
   const WALK = {
-    T: 1.2, stride: 1.4,
+    T: 0.98, stride: 1.65,
     touch: { HL: 0, FL: 0.258, HR: 0.5, FR: 0.758 },
     F: { beta: 0.70, piv: [-0.03, 1.45], c: -0.07, lift: 0.1, peak: 0.36, bo: 0.55, boLen: 0.12, land: 0.15, landLen: 0.10, flex: 1.35, fpeak: 0.3, bend: 1 },
     H: { beta: 0.73, piv: [-0.08, 1.36], c: -0.07, lift: 0.07, peak: 0.42, bo: 0.5, boLen: 0.12, land: 0.10, landLen: 0.08, flex: 0.8, fpeak: 0.32, bend: -1 },
-    nod: 0.05, pitch: 0.0, roll: 0.025, tail: 0.12, drop: 0.02, slide: 0.11, neck: 0.16,
+    nod: 0.056, pitch: 0.0, roll: 0.027, tail: 0.14, drop: 0.036, slide: 0.16, neck: 0.15,
   };
   // ---------- 走り（ギャロップ：11/08 18:34 まさちゃんの ハイスピードカメラの 動画を 1コマずつ 見て 合わせた）----------
   //   地面に つく じゅん：後ろ右 → 後ろ左（0.07 後）→ 前右（0.32）→ 前左（0.47）→ 4本とも 体の 下に たたんで 宙に 浮く（0.75〜1）
@@ -151,6 +155,7 @@
     const hv = h.opt.heavy != null ? h.opt.heavy : ((h.opt.stage || 1) > 1.3 ? 1 : 0), W = JSON.parse(JSON.stringify(WALK));
     W.T *= 1 + 0.32 * hv; W.stride *= 1 + 0.06 * hv; W.nod *= 1 + 0.7 * hv; W.roll *= 1 + 1.4 * hv; W.neck += 0.08 * hv; W.drop += 0.012 * hv; W.tail *= 1 + 0.5 * hv;
     W.F.lift *= 1 - 0.3 * hv; W.H.lift *= 1 - 0.25 * hv; W.F.flex *= 1 - 0.2 * hv;
+    W.T *= Math.pow(clamp(h.opt.stage || 1, 0.5, 1), 0.35);      // 第4.321版：小さい 子ほど 足の 運びが 速い（本物の 子馬と 同じ：大きさ 0.6 で 1歩 約0.82秒）
     W.heavy = hv; h.walk = W; return W;
   }
   // 歩く 速さ：足が 地面を すべらない 速さ（e：歩く 強さ 0〜1・w：歩きの まざり ぐあい）
@@ -686,8 +691,9 @@
     // 息・しっぽ（いつも 少し）
     const br = Math.sin(TAU * t / (st.mode === 'sleep' ? 4.2 : 3.1));
     off[4] = 0.006 * br * (st.mode === 'sleep' ? 2.2 : 1);
-    set('tail', 0.04 * Math.sin(TAU * t / 2.7) + st.tailFlick, 0.18 * Math.sin(TAU * t / 3.9 + 1) + 0.25 * st.tailFlick);
-    if (h.bi.tail2 != null && !(st.sl > 0.001)) set('tail2', 0.03 * Math.sin(TAU * t / 2.7 - 0.8), 0.14 * Math.sin(TAU * t / 3.9 + 0.3) + 0.2 * st.tailFlick);     // しっぽの 先は 少し おくれて ゆれる（寝て いる 間は 動かさない）
+    const fY = st.flickY || 0, fY2 = st.flickY2 || 0;      // 第4.321版：しっぽを ふる ＝ 左右に ピシッ・ピシッ（先は おくれて）。前は 0.8秒 かけて 1回 上げる だけ
+    set('tail', 0.05 * Math.sin(TAU * t / 2.1) + st.tailFlick, 0.2 * Math.sin(TAU * t / 2.9 + 1) + fY);
+    if (h.bi.tail2 != null && !(st.sl > 0.001)) set('tail2', 0.035 * Math.sin(TAU * t / 2.1 - 0.8), 0.16 * Math.sin(TAU * t / 2.9 + 0.3) + fY2);     // しっぽの 先は 少し おくれて ゆれる（寝て いる 間は 動かさない）
     // 歩く・走る（gw：歩きの 強さ 0〜1・gr：走りの 強さ）
     const mix = (n, a) => set(n, a[0], a[1]);
     const trs = {};
@@ -738,8 +744,8 @@
       const u = (t - r.t0) / r.dur; if (u < 0 || u > 1) continue;
       const gn = lieF * (r.cut != null ? 1 - smooth(clamp((t - r.cut) / 0.25, 0, 1)) : 1); if (gn <= 0.001) continue;
       const e = smooth(clamp(u / 0.18, 0, 1)) * (1 - smooth(clamp((u - 0.78) / 0.22, 0, 1))) * gn, tt = t - r.t0;
-      if (r.k === 'nuzzle') { set('neck', -0.16 * e); set('head', -0.12 * e + 0.07 * e * Math.sin(TAU * 1.5 * tt), 0.12 * e * (r.side || 1)); }            // 手に 頭を すりすり
-      else if (r.k === 'swish') { set('tail', -0.25 * e, 0.75 * e * Math.sin(TAU * 1.3 * tt)); if (h.bi.tail2 != null) set('tail2', 0, 0.6 * e * Math.sin(TAU * 1.3 * tt - 0.9)); }      // しっぽを 大きく ふりふり
+      if (r.k === 'nuzzle') { set('neck', -0.16 * e); set('head', -0.12 * e + 0.075 * e * Math.sin(TAU * 1.9 * tt), 0.12 * e * (r.side || 1)); }            // 手に 頭を すりすり
+      else if (r.k === 'swish') { set('tail', -0.25 * e, 0.75 * e * Math.sin(TAU * 1.7 * tt)); if (h.bi.tail2 != null) set('tail2', 0, 0.62 * e * Math.sin(TAU * 1.7 * tt - 0.9)); }      // しっぽを 大きく ふりふり
       else if (r.k === 'stretch' && h.lie) {          // ぐーっと のび（11/09 14:36 まさちゃん「前足を前に、トン・トンと出してから背中伸ばして！」）
         //   前足を 左・右と 1歩ずつ 前へ（トン・トン）→ うしろへ 体重を かけて 背中を のばす（首も 前へ）→ 右・左と もどす。ひづめは 地面に つけた まま（すべらない）
         const G = h.lie.geo, D = 0.3, st_ = (a, b) => smooth(clamp((u - a) / (b - a), 0, 1)), lf = (a, b) => { const q = clamp((u - a) / (b - a), 0, 1); return Math.sin(Math.PI * q); };
@@ -753,7 +759,7 @@
       }
       else if (r.k === 'sneeze') { const j = Math.exp(-Math.pow((u - 0.45) / 0.06, 2)) * gn; set('neck', -0.05 * e - 0.18 * j); set('head', -0.3 * j); off[1] -= 0.012 * j; }          // ぷしゅっ（くしゃみ）
       else if ((r.k === 'hop' || r.k === 'frisk') && h.lie) {      // ぴょん（当たり）・はしゃぐ（小さい ころ）：本物の 馬の ように その場で 足を バタバタ 上げ下げ（ななめの 2本ずつ 交互：11/09 14:36 まさちゃん）
-        const per = r.k === 'hop' ? 0.56 : 0.48, ph = tt / per, k = e, hi = r.k === 'hop' ? 1 : 0.85;
+        const per = r.k === 'hop' ? 0.5 : 0.42, ph = tt / per, k = e, hi = r.k === 'hop' ? 1 : 0.85;
         const sw = L => { const q = ((ph + (L === 'FL' || L === 'HR' ? 0 : 0.5)) % 1 + 1) % 1; return q < 0.56 ? Math.pow(Math.sin(Math.PI * q / 0.56), 1.3) : 0; };
         const bob = 0.03 * k * Math.abs(Math.sin(TAU * ph));                     // 足を かえる たびに 体が 少し はずむ
         off[1] += bob; off[3] += 0.03 * k;                                       // 前を 少し 上げる（うれしい）
@@ -762,12 +768,12 @@
         set('tail', -0.45 * k, 0.32 * k * Math.sin(TAU * ph));
       }
       else if (r.k === 'tilt') { set('head', 0.1 * e, 0.38 * e * (r.side || 1)); set('neck', 0.05 * e, 0.1 * e * (r.side || 1)); }                  // 首を かしげる
-      else if (r.k === 'nod') { set('neck', -0.17 * e * (0.5 + 0.5 * Math.sin(TAU * 1.6 * tt - 1.57))); set('head', -0.08 * e * Math.sin(TAU * 1.6 * tt)); }   // 元気に うなずく
+      else if (r.k === 'nod') { set('neck', -0.17 * e * (0.5 + 0.5 * Math.sin(TAU * 2.0 * tt - 1.57))); set('head', -0.08 * e * Math.sin(TAU * 2.0 * tt)); }   // 元気に うなずく
       else if (r.k === 'yawn') { const k = Math.sin(Math.PI * clamp(u * 1.15, 0, 1)) * gn; set('neck', 0.22 * k); set('head', 0.34 * k); off[4] += 0.01 * k; }          // あくび（首を のばす・口は 開けない）
       else if (r.k === 'sniff') { set('neck', -0.5 * e); set('head', -0.28 * e + 0.04 * e * Math.sin(TAU * 4.5 * tt), 0.15 * e * (r.side || 0)); }       // くんくん
-      else if (r.k === 'eat') { set('neck', -0.08 * e); set('head', 0.06 * e + 0.035 * e * Math.sin(TAU * 2.4 * tt), 0.1 * e * (r.side || 0)); }          // 手から 食べる（もぐもぐは 頭で）
+      else if (r.k === 'eat') { set('neck', -0.08 * e - 0.025 * e * Math.sin(TAU * 1.3 * tt)); set('head', 0.06 * e + 0.045 * e * Math.sin(TAU * 2.6 * tt), 0.1 * e * (r.side || 0)); }          // 手から 食べる（もぐもぐは 頭で）
       else if (r.k === 'beg') { set('neck', 0.04 * e); set('head', 0.06 * e, 0.3 * e * (r.side || 1)); }                                          // おかわりの 目（こっちを 見つめる）
-      else if (r.k === 'happy') { const j = Math.max(0, Math.sin(TAU * 1.1 * tt)) * e; set('neck', 0.1 * j); set('head', -0.06 * j); set('tail', -0.2 * e, 0.55 * e * Math.sin(TAU * 1.6 * tt)); }  // うれしい
+      else if (r.k === 'happy') { const j = Math.max(0, Math.sin(TAU * 1.5 * tt)) * e; set('neck', 0.1 * j); set('head', -0.06 * j); set('tail', -0.2 * e, 0.55 * e * Math.sin(TAU * 2.0 * tt)); }  // うれしい
       else if (r.k === 'shake') {          // 首を プルンッ（すばやく 左右に ふって 止まる）
         const j = Math.exp(-tt * 3.2) * smooth(clamp(tt / 0.08, 0, 1)) * gn, w = Math.sin(TAU * 4.6 * tt) * j;
         set('neck', 0.06 * e, 0.2 * w * (r.side || 1)); set('head', -0.05 * j * Math.abs(Math.sin(TAU * 4.6 * tt)), 0.34 * w * (r.side || 1)); off[5] += 0.012 * w;
@@ -784,7 +790,9 @@
       else if (r.k === 'deep') {           // エサが 減るたびに 少しずつ 深く（r.ds：減った 時刻・11/09 14:02 まさちゃん「エサが減るごとに顔をバケツの中に入れることはできる？」）
         const d = r.ds && r.ds.length ? r.ds.reduce((a, s) => a + smooth(clamp((t - s) / 0.45, 0, 1)), 0) / r.ds.length : 0;
         const dn = r.dn != null ? r.dn : DEEP_N, dh = r.dh != null ? r.dh : DEEP_H;
-        set('neck', (-0.1 - dn * d) * e); set('head', (-0.14 + dh * d) * e + 0.035 * e * Math.sin(TAU * 1.9 * tt));
+        // 第4.321版：もぐもぐ（1秒に 2.1回）＋ エサを さがして 鼻先を ぐいっと 入れる（1秒に 1.05回）＋ 左右に 少し（顔は バケツから 出ない 小ささ）。前は もぐもぐ だけ で 止まって 見えた
+        const dg = 0.5 - 0.5 * Math.cos(TAU * 1.05 * tt);
+        set('neck', (-0.1 - dn * d) * e - 0.04 * e * dg, 0.02 * e * Math.sin(TAU * 0.52 * tt)); set('head', (-0.14 + dh * d) * e + 0.03 * e * dg + 0.042 * e * Math.sin(TAU * 2.1 * tt), 0.03 * e * Math.sin(TAU * 0.52 * tt + 0.6));
       }      // バケツで 食べる：草を 食べる 形に 少し 足すだけ（顔は まっすぐ 下・鼻先が バケツへ：11/09 13:44 まさちゃん「顔がバケツから避けちゃってるからバケツに真っ直ぐにして！」）      // バケツに 顔を 入れて 食べる（首を 深く・顔は 下向きに のばして 鼻先から バケツへ：11:01 まさちゃん「バケツから顔超えてしまってる」）
       else if (r.k === 'lick') { const j = Math.sin(Math.PI * clamp((u - 0.2) / 0.6, 0, 1)); set('neck', -0.1 * e); set('head', 0.12 * j, 0.1 * j * (r.side || 1)); }      // ぺろっ（顔を 少し 上げて 口の まわりを なめる・口は 開けない）
       else if (r.k === 'nibble') { set('neck', -0.3 * e); set('head', -0.05 * e + 0.05 * e * Math.sin(TAU * 3.2 * tt), 0.2 * e * (r.side || 0)); }      // ほうきを かじろうと する
@@ -792,7 +800,10 @@
     // 草を 食べる・まわりを 見る（首と 頭）：ゆっくり 動き はじめて ゆっくり 止まる
     const gz = smooth(st.graze), lk = st.lookS || st.look;
     set('neck', -0.62 * gz + 0.05 * lk[1], 0.35 * lk[0]); set('head', -0.38 * gz + 0.04 * lk[1], 0.25 * lk[0]);
-    if (gz > 0.5) set('head', 0.04 * Math.sin(TAU * t * 1.7) * smooth((gz - 0.5) * 2) * 0.5);     // もぐもぐ
+    if (gz > 0.5) {      // 草を 食べる：もぐもぐ（1秒に 1.9回）＋ 1.2秒に 1回 草を ぐっと 引く（第4.321版：前は もぐもぐ だけ・動きが 小さくて 止まって 見えた）
+      const k = smooth((gz - 0.5) * 2), q = (t / 1.2) % 1, pull = Math.pow(Math.max(0, Math.sin(Math.PI * clamp(q / 0.38, 0, 1))), 1.6);
+      set('head', (0.032 * Math.sin(TAU * t * 1.9) - 0.05 * pull) * k); set('neck', 0.045 * pull * k, 0.03 * k * Math.sin(TAU * t / 3.4));
+    }
     // 寝る・起きる（キーを つないだ 形）＋ ねむる（頭を 下げる）
     if (!h.lie) h.lie = buildLieKeys(h.bones, h.probe);
     // 横に なる 時は はじめと おわりを ゆっくり（なめらかに しゃがむ）・起きる 時は 後半ほど 速く（勢いよく 立つ）
@@ -899,15 +910,19 @@
         st.mode = 'run'; st.lap = 0; st.runV = 0; st.runEnd = 0; st.runT = 0; st.tPrev = null; st.toTrack = true; return;
       }
     }
-    if (special === 'walk' || (!special && rnd() < 0.4)) {          // 歩く（4割）
+    if (special === 'walk' || (!special && rnd() < 0.5)) {          // 歩く（第4.321版：4割 → 5割。歩くのが 速く なって すぐ 着く ので、動いて いる 時間の わりあいを 保つ）
       pickWalkTarget(h, st, rnd);
       st.mode = 'walk'; st.until = t + 30; return;
     }
     // 止まる（6割）：ただ 立つ・まわりを 見る・草を 食べる
-    st.mode = 'idle'; st.until = t + 5 + rnd() * 9;
+    st.mode = 'idle'; st.until = t + 3.5 + rnd() * 5;      // 第4.321版：5〜14秒 → 3.5〜8.5秒（じっと して いる 時間を 短く）
     const k = rnd();
     st.want.graze = k < 0.35 ? 1 : 0;
     st.want.look = k >= 0.35 && k < 0.7 ? [(rnd() - 0.5) * 1.6, (rnd() - 0.5) * 0.8] : [0, 0];
+    if (k >= 0.7 && !(st.force && st.force.length)) {      // 第4.321版：ただ 立って いる とき：首を プルンッ・しっぽを ふりふり・頭を 上げる・前足で かく（どれか 1つ）
+      const a = rnd(), kind = a < 0.34 ? 'swish' : a < 0.6 ? 'shake' : a < 0.82 ? 'headup' : 'paw';
+      react(st, kind, { swish: 1.8, shake: 1.1, headup: 2.4, paw: 1.8 }[kind], t + 0.5 + rnd() * 1.2, { side: rnd() < 0.5 ? -1 : 1 });
+    }
   }
   // 向きを なめらかに 変える：回る 速さ（dirV）を 少しずつ 変える（急に 回り はじめない・急に 止まらない）
   function steer(st, target, dt, maxW, gain, resp, ff) {
@@ -929,7 +944,7 @@
     if (st.mode === 'walk' && st.tgt) {
       const dx = st.tgt[0] - st.x, dy = st.tgt[1] - st.y, dist = Math.hypot(dx, dy / 0.5);
       const want = Math.atan2(dy / 0.5, dx), turn = angDiff(st.dir, want);
-      steer(st, want, dt, 1.1 * hk, 1.8 * hk, 3.5 * hk); steered = true;
+      steer(st, want, dt, 1.5 * hk, 2.3 * hk, 5 * hk); steered = true;      // 第4.321版：曲がる 速さ 1.1 → 1.5（1秒に 約86度）
       wantW = 1;
       effT = lerp(1, hk > 1 && dist > 170 ? 0.5 : 0.25, smooth((Math.abs(turn) - 0.25) / 0.9)) * clamp(dist / 90, 0.5, 1);   // 向きを 変える 間・近く では 小さな 歩はばで ゆっくり（急ぎ足で 遠い ときは 少し 大きめ）
       // 第4.152版（バグ直し）：急ぎ足で 行き先の 近くを 回りつづけない：着いた あつかいの 半径を 広く（40）・近く（110）に 1.4秒 いたら そこで 着いた ことに する
@@ -937,25 +952,25 @@
       if (dist < Math.max(hk > 1 ? 40 : 28, 0.06 * s * h.H) || (hk > 1 && st.closeT > 1.4)) {
         st.closeT = 0;
         // 着いた：ときどき そのまま 次の 場所へ 歩きつづける（ぶらぶら 歩く）・ふだんは 止まる
-        if (!(st.force && st.force.length) && !st.forcedWalk && !st.careHold && rnd() < 0.45 && pickWalkTarget(h, st, rnd)) { st.until = t + 30; }
-        else { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 4 + rnd() * 7; st.want.graze = rnd() < 0.3 ? 1 : 0; st.want.look = [0, 0]; }
+        if (!(st.force && st.force.length) && !st.forcedWalk && !st.careHold && rnd() < 0.55 && pickWalkTarget(h, st, rnd)) { st.until = t + 30; }
+        else { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 2.5 + rnd() * 4.5; st.want.graze = rnd() < 0.3 ? 1 : 0; st.want.look = [0, 0]; }
       }
     } else if (st.mode === 'turn') {               // その場で 向きを かえる（小さな 歩はばで 回る：お世話で 手前に 来た あと 横向きに なる・11/09）
       const d = angDiff(st.dir, st.turnTo);
-      steer(st, st.turnTo, dt, 1.25 * hk, 2.4 * hk, 4.5 * hk); steered = true;
+      steer(st, st.turnTo, dt, 1.6 * hk, 3 * hk, 6 * hk); steered = true;
       wantW = Math.abs(d) > 0.07 ? 1 : 0; effT = 0.3;
       if (Math.abs(d) < 0.05 && Math.abs(st.dirV) < 0.12 * hk) { st.mode = 'idle'; st.until = st.careHold ? t + 1e3 : t + 3; }
     } else if (st.mode === 'gallop') {             // 見本 用：向きを かえずに まっすぐ ギャロップ
       const vWalk = walkSpeed(h, 1, 1);
       st.runV += clamp(RUN_V - st.runV, -3.6 * dt, 3.0 * dt);
-      wantR = clamp((st.runV - vWalk) / (2.0 - vWalk), 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0; effT = 1;
+      wantR = clamp((st.runV - vWalk) / RUN_MIX, 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0; effT = 1;
       st.x += Math.cos(st.dir) * st.runV * s * dt; st.y += Math.sin(st.dir) * st.runV * s * dt * 0.5;
     } else if (st.mode === 'run') {
       // 走る 道へ（少し 先へ ななめに 合流）→ 1周（反時計まわり：手前を 右へ・11/08 16:43 まさちゃん「走るの一周にして」）→ だんだん 歩きに もどる。速さは 体の 高さ 1 ＝ 1／秒
       const vWalk = walkSpeed(h, 1, 1);
       const tv = st.toTrack ? 3.4 : st.lap < 0.9 ? RUN_V : vWalk * 0.9;      // 1周の 終わりが 近づいたら ゆるめる
       st.runV += clamp(tv - st.runV, -3.6 * dt, 3.0 * dt);                   // 速さは なめらかに
-      wantR = clamp((st.runV - vWalk) / (2.0 - vWalk), 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0;   // 足の 動きは 速さに 合わせる
+      wantR = clamp((st.runV - vWalk) / RUN_MIX, 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0;   // 足の 動きは 速さに 合わせる
       effT = clamp(st.runV / vWalk, 0.25, 1);
       const v = st.runV * s;                                                 // px／秒
       if (st.toTrack) {
@@ -975,17 +990,18 @@
         steer(st, ta, dt, 4, 5, 8, ff); steered = true;
         if (st.lap >= 1 && st.runV < vWalk * 0.95) {                          // 歩きに もどって 少し 歩いたら 止まる
           st.runEnd += dt;
-          if (st.runEnd > 1.6) { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 5 + rnd() * 5; st.want.graze = 0; st.want.look = [0, 0]; }
+          if (st.runEnd > 1.6) { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 3 + rnd() * 4; st.want.graze = 0; st.want.look = [0, 0]; }
         }
       }
     }
     if (!steered) { st.dirV *= Math.max(0, 1 - dt * 4); st.dir += st.dirV * dt; }      // 止まった 後も 回る 速さは ゆっくり 0 へ
     // なめらかに 切りかえ
-    st.eff += (effT - st.eff) * Math.min(1, dt * 2.5 * hk);
-    st.gw += clamp(wantW - st.gw, -dt * 1.8 * hk, dt * 1.8 * hk); st.gr += clamp(wantR - st.gr, -dt * 1.6, dt * 1.6);
-    const gz = st.mode === 'idle' ? st.want.graze : 0; st.graze += clamp(gz - st.graze, -dt * 0.7, dt * 0.7);
-    const lk = st.mode === 'idle' ? st.want.look : [0, 0]; st.look = st.look.map((v, i) => v + clamp(lk[i] - v, -dt * 0.9, dt * 0.9));
-    st.lookS = st.lookS.map((v, i) => v + (st.look[i] - v) * Math.min(1, dt * 3));
+    st.eff += (effT - st.eff) * Math.min(1, dt * 3.4 * hk);
+    st.gw += clamp(wantW - st.gw, -dt * 2.4 * hk, dt * 2.4 * hk); st.gr += clamp(wantR - st.gr, -dt * 1.6, dt * 1.6);
+    const gz = st.mode === 'idle' ? st.want.graze : 0; st.graze += clamp(gz - st.graze, -dt * 1.15, dt * 1.15);      // 第4.321版：首を 下げる・上げる 1.4秒 → 0.87秒
+   
+    const lk = st.mode === 'idle' ? st.want.look : [0, 0]; st.look = st.look.map((v, i) => v + clamp(lk[i] - v, -dt * 2.0, dt * 2.0));      // 第4.321版：見まわす 速さ 0.9 → 2.0
+    st.lookS = st.lookS.map((v, i) => v + (st.look[i] - v) * Math.min(1, dt * 5.5));
     // 第4.156版：寝る・起きる（横に なる：夜に ねる・撫でた あとの ねむる・ハートの 抽選の ごろん）は ぜんぶ なくした。
     //   横に なる 強さ（st.sl）・起きる 強さ（st.rise）・ねむる（st.doze）・かげ 用（st.sleep）は いつも 0（体の 形と かげの 計算は その 数を 読む だけ）。
     //   形の 計算（buildLieKeys の 足の 長さ・つま先を 地面に つける 計算＝h.lie.geo）は、のび・ぴょん・はしゃぐ（お世話の 反応）が 使う ので のこして ある。
@@ -1003,7 +1019,7 @@
       st.x += Math.cos(st.dir) * v * dt; st.y += Math.sin(st.dir) * v * dt * 0.5;
     }
     // しっぽを ときどき ふる（ふり はじめも おわりも やわらかく）
-    if (t > st.nextFlick) { st.nextFlick = t + 2.5 + rnd() * 6; st.flickT = t; }
+    if (t > st.nextFlick) { st.nextFlick = t + 1.6 + rnd() * 3.6; st.flickT = t; st.flickS = rnd() < 0.5 ? -1 : 1; }
     // 幻の馬・神様馬の 特別な 動き（口を 開ける・振動・紫の 煙・雷）は ぜんぶ なし（11/09 01:40・02:10・03:20 まさちゃん）
     // うんち：2分 ごとの リセットで 1/7（11/08 23:38 まさちゃん）。止まって しっぽを 上げ、しっぽの 下から 地面へ 落ちて その まま のこる
     if (st.nextReset == null) st.nextReset = t + 120;
@@ -1024,7 +1040,8 @@
       }
       if (pu >= 1) { st.poopT = null; st.poopE = 0; }
     }
-    st.tailFlick = st.flickT ? 0.35 * bump((t - st.flickT) / 0.8, 2) : 0;
+    const fu = st.flickT ? (t - st.flickT) / 0.85 : 9, fw = u => (u > 0 && u < 1 ? Math.sin(TAU * 1.5 * u) * Math.pow(Math.sin(Math.PI * u), 0.8) : 0);      // 0.85秒で 左右に 1往復半
+    st.tailFlick = fu < 1 ? 0.24 * bump(fu, 1.4) : 0; st.flickY = 0.5 * (st.flickS || 1) * fw(fu); st.flickY2 = 0.62 * (st.flickS || 1) * fw((fu - 0.12) / 0.88);
   }
   // 体の 高さ 1 → 絵の px（奥ほど 小さい）
   function scaleAt(h, y) { return (h.opt.base || 175) * lerp(0.68, 1.18, depth(y)) * (h.opt.stage || 1); }     // 馬を 約1.3倍・奥でも 小さく なりすぎない（まさちゃん「もう少し馬が見えやすい方がいい」）

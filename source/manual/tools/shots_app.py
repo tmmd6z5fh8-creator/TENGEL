@@ -315,7 +315,7 @@ try:
         pg.evaluate("() => { const s = document.getElementById('w5shotcss'); if (s) s.remove(); }")
         # ---- 設定 ----
         tab(pg, 'set')
-        shot_top(pg, 'set_zone', '#zoneCard', 760, ['.zk-tabs', '.zk-head', 'ol.zedit > li:nth-child(1)', '.zr-line', '.zr-stat'])
+        shot_top(pg, 'set_zone', '#zoneCard', 990, ['.zdsel', '.zk-tabs', '.zk-head', 'ol.zedit > li:nth-child(1)', '.zr-line', '.zr-stat'])      # 第4.321版：いちばん 上に「どのデータの買い目？」
         shot(pg, 'set_zone_save', '#zoneCard .zsave')
         pg.evaluate("TengelLocal.slots.setActive(1)"); pg.wait_for_timeout(1000); tab(pg, 'judge'); tab(pg, 'set')
         shot(pg, 'set_mother', '#setMother', ['#bgOpenBtn', '#slotList', '#slotEdit', '#slotEdit .mdtools'])

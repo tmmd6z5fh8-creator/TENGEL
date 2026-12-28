@@ -182,6 +182,7 @@ APP_SHOT = {'set_mother': ('テンゲルデータ・マザーデータ', '設定
 APP_MARKS = {'judge_info': [('#slotJudge',), ('#ocrRow', .3), ('#zoneGo',), ('#fVenue',), ('#fR',), ('#fN',), ('#fBaba',)],      # 第4.293版：オッズ画像から読み取る の 下の「買い目をカスタム」
              'result_a2': [('.numbers', .14), ('.vfoot', .045), ('#copyAll',), ('.rankbox', .06)],   # App Store版：「全STEPを表示」の かわりに 人気順位の 表・第4.271版：「単勝5連勝に入れる」の 行は アプリに ない
              'set_mother': [('#bgOpenBtn',), ('#slotList', .075), ('#slotList', .31), ('#slotEdit', .075)],   # 第4.249版：上に「📝 まとめてデータを作成」（テンゲルデータの 行・マザーデータ①の 行の まん中）
+             'set_zone': [('.zdsel', .1), ('.zk-tabs', .2), ('.zk-head',), ('ol.zedit > li:nth-child(1)', .06), ('.zr-line',), ('.zr-stat',)],      # 第4.321版：①は いちばん 上の「どのデータの買い目？」（データごとに 分けた）
              'md_tools': [('#mdOpenBtn',), ('#mdAddBtn',), ('#mdBulkBtn',), ('#mdExpBtn',)]}                  # 第4.249版：「まとめてデータを作成（表）」
 SHOT_CSS = ('\n.ring{position:absolute;border:2.5px solid var(--gold);border-radius:9px;box-shadow:0 0 0 2px rgba(10,27,34,.55),0 0 14px rgba(217,180,90,.55);pointer-events:none}'
             '\n.shot.has-mk .shot-in{padding-left:30px}\n.shot.has-mk .mk{left:2px;margin-left:0}'

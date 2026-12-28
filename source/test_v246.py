@@ -86,7 +86,7 @@ else:
 
 print('■ アプリの コード')
 check("sd='sfx_sd.m4a', sdp='sfx_sdp4.m4a'," in bf and "sdp='sfx_sdp2.m4a'" not in bf and "sdp='sfx_sdp3.m4a'" not in bf and fx.count("se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0)") == 3
-      and "'sfx_big.m4a', 'sfx_sdp4.m4a', 'tc_se_doon.m4a', 'tc_se_boom" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp4.m4a']);" in ap
+      and "'sfx_big.m4a', 'sfx_sdp4.m4a', 'tc_se_doon.m4a', 'tc_se_boom" in ap and "'tc_se_kyuin.m4a', 'sfx_sdp4.m4a'" in ap
       and not any(n in fx + ap for n in ("'sfx_sdp2.m4a'", "'sfx_sdp.m4a'", "'sfx_sdp3.m4a'")) and re.search(r'PCH_GAIN = 0\.85\b', fx),
       '極ど的中の演出（build_fx.pyの SFX.sdp）・トレーニングセンター（プチュン・ルーレットの 高い 方・チケットの 扉・先に 読む 音 2か所）は ぜんぶ 同じ 音（第4.251版から X）・P はもう 鳴らない・トレーニングセンターでは 前と 同じ 0.85倍')
 src = subprocess.run(['git', 'grep', '-l', '-e', "sfx_sdp2\\.m4a", '-e', "sfx_sdp\\.m4a", '-e', "sfx_sdp3\\.m4a", '--', '*.js', '*.html', '*.swift', '*.py'], capture_output=True, text=True).stdout.split()

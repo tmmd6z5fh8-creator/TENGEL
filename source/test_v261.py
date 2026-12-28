@@ -26,9 +26,9 @@ check('var COST = { gift: 8000, read: 1000, w5: 1000, type: 500, slot: 23000, to
 sys.path.insert(0, 'kisekae'); import build_kisekae as BK
 import ultra as _UL      # 第4.280版から ウルトラパックの 壁紙 6つ（買ってから ポイントか チケットで 解放：別の 値段）は 数えない
 pr = {t['id']: t['price'] for t in BK.bundle()['themes'] if t.get('price') and t['id'] not in _UL.IDS}
-WANT = dict(gold=10500, news=10500, ink=10500, carousel=10500, stars=10500, sunset=10500, ranch=11500, silks=11500, pixel=11500,
-            fireworks=12500, kids=12500, cute=12500, night=12500, marble=15500, chalk=15500, lucky=15500)
-check(pr == WANT and sum(pr.values()) == 194000, f'壁紙（ポイントで解放する 16枚）：ぜんぶ ＋2,000P（8,500〜13,500P → 10,500〜15,500P・合計 {sum(pr.values()):,}P）')
+WANT = dict(gold=17500, news=17500, ink=17500, carousel=17500, stars=17500, sunset=17500, ranch=18500, silks=18500, pixel=18500,
+            fireworks=19500, kids=19500, cute=19500, night=19500, marble=22500, chalk=22500, lucky=22500)      # 第4.321版（まさちゃん 12/28 14:10「全ての壁紙をあと7000Pずつ高くして！」）：ぜんぶ ＋7,000P（前は 10,500〜15,500P）
+check(pr == WANT and sum(pr.values()) == 306000, f'壁紙（ポイントで解放する 16枚）：17,500〜22,500P（合計 {sum(pr.values()):,}P）')
 AT = open('app_target.py', encoding='utf8').read()
 check("""('${W.COST.read}P使ったよ', "${W.COST.read.toLocaleString('ja-JP')}P使ったよ", 2),""" in AT
       and """('読み込みに<b>${paid.need}P</b>・今 ${paid.have}P', "読み込みに<b>${(+paid.need).toLocaleString('ja-JP')}P</b>・今 ${(+paid.have).toLocaleString('ja-JP')}P", 1),""" in AT
@@ -41,7 +41,7 @@ check((all(w in MA for w in ('<h3>ポイント（1,000P）</h3>', '<b>1レース
       and not any(w in MA for w in ('1レース 800P', '<b>800P</b> 使う', '5,000Pもらえ', '初めての5,000P', '8,500P', '13,500P', '9,500P')),
       '説明書：読み込み 1,000P・初回 8,000P・5連 1,000P・壁紙 10,500〜15,500P（前の 値段は 残っていない）')
 LS = open('store/listing7.py', encoding='utf8').read()
-check('GIFT = 8000' in LS and 'READ = 1000' in LS and "PROMO = ('初回ダウンロードで8000Pプレゼント！" in LS and "'1枚10,500〜15,500P'" in LS, 'App Storeの 文（listing7.py）：初回 8,000P・読み込み 1,000P・壁紙 10,500〜15,500P')
+check('GIFT = 8000' in LS and 'READ = 1000' in LS and "PROMO = ('初回ダウンロードで8000Pプレゼント！" in LS and "'1枚17,500〜22,500P'" in LS, 'App Storeの 文（listing7.py）：初回 8,000P・読み込み 1,000P・壁紙 17,500〜22,500P（第4.321版）')
 RS = open('ios/ci/run.sh', encoding='utf8').read()
 check('c.get("gift") == 8000 and c.get("read") == 1000 and c.get("w5") == 1000' in RS, 'GitHub の Mac の たしかめ（run.sh）：本物の アプリの 値段も 8,000・1,000・1,000P')
 TD = open('tc/tc_drop.js', encoding='utf8').read()
@@ -158,8 +158,8 @@ try:
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(600)
         locks = pg.evaluate("[...document.querySelectorAll('#setKisekae .kst .kslock')].map(e => e.innerText.trim())")
         one = pg.evaluate("Object.fromEntries(['sunset', 'ranch', 'night', 'lucky'].map(k => { const e = document.querySelector('#setKisekae .kst[data-ks=' + k + '] .kslock'); return [k, e ? e.innerText.trim() : null]; }))")
-        check(locks.count('🔒 10,500P') == 6 and locks.count('🔒 11,500P') == 3 and locks.count('🔒 12,500P') == 4 and locks.count('🔒 15,500P') == 3 and not any(x in locks for x in ('🔒 8,500P', '🔒 9,500P', '🔒 13,500P'))
-              and one == {'sunset': '🔒 10,500P', 'ranch': '🔒 11,500P', 'night': '🔒 12,500P', 'lucky': '🔒 15,500P'}, f'着せ替えの 札：10,500P×6・11,500P×3・12,500P×4・15,500P×3（{one}）')
+        check(locks.count('🔒 17,500P') == 6 and locks.count('🔒 18,500P') == 3 and locks.count('🔒 19,500P') == 4 and locks.count('🔒 22,500P') == 3 and not any(x in locks for x in ('🔒 10,500P', '🔒 11,500P', '🔒 12,500P', '🔒 15,500P'))
+              and one == {'sunset': '🔒 17,500P', 'ranch': '🔒 18,500P', 'night': '🔒 19,500P', 'lucky': '🔒 22,500P'}, f'着せ替えの 札：17,500P×6・18,500P×3・19,500P×4・22,500P×3（{one}）')
         # 上の 帯の お知らせ（App Store の 新しい版・新しい データ）：3段目（フレンド・作戦会議・着せ替え）の 下
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(500); pg.evaluate('scrollTo(0, 0)'); pg.wait_for_timeout(300)
         h0 = pg.evaluate("document.querySelector('header.top').getBoundingClientRect().height")

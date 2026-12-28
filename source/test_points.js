@@ -379,19 +379,19 @@ check(P.findPaid([{ date: '2026-10-10', venue: '', r: 7, pid: 'p1' }, { date: '2
 // 第4.139版：上限 99,999P・あずかりポイント（まさちゃん 2026/11/10 11:46「ポイントの上限は、99999までにして！」・12:27「99999pに到達しながらサブスクに入っている人は、
 //   ミッションのところで超えてしまっているポイントが溜まっていくようにして！で、使って減った分は、溜まってるポイントから補充できるようによろしく！」）
 {
-  console.log('上限 99,999P・あずかりポイント（第4.139版）');
+  console.log('上限 999,999P・あずかりポイント（第4.139版・上限は 第4.321版で 99,999 → 999,999P）');
   const T0 = D('2026-11-10'), T1 = D('2026-11-20'), T2 = D('2026-12-25');
-  check(P.CAP === 99999 && P.room(0) === 99999 && P.room(1500) === 98499 && P.room(99999) === 0 && P.room(120000) === 0 && P.room(-5) === 99999, '上限は 99,999P・room＝あと 入る P（こえて いたら 0）');
-  // 95,000P 持って いる 人に サブスク 9,200P が 届く → 4,999P だけ 入って 4,201P は あずかり
-  let ev = [P.giftEvent(T0, 1500), { id: 'g2', kind: 'gift', bucket: 'free', amount: 93500, at: T0 }];
-  check(P.balance(ev, T0).total === 95000, 'はじめ 95,000P');
+  check(P.CAP === 999999 && P.room(0) === 999999 && P.room(1500) === 998499 && P.room(999999) === 0 && P.room(1200000) === 0 && P.room(-5) === 999999, '上限は 999,999P・room＝あと 入る P（こえて いたら 0）');
+  // 995,000P 持って いる 人に サブスク 9,200P が 届く → 4,999P だけ 入って 4,201P は あずかり
+  let ev = [P.giftEvent(T0, 1500), { id: 'g2', kind: 'gift', bucket: 'free', amount: 993500, at: T0 }];
+  check(P.balance(ev, T0).total === 995000, 'はじめ 995,000P');
   const se = P.txEvent(ev, tx('901', 'test.sub9200', '2026-11-10'));
   const sp = P.holdSplit(se, P.room(P.balance(ev, T0).total));
   check(sp.event.amount === 4999 && sp.event.held === 4201 && sp.event.id === 'tx-901' && sp.event.expires === se.expires && sp.hold && sp.hold.id === 'tx-901' && sp.hold.kind === 'sub' && sp.hold.points === 4201
     && sp.hold.tx === '901' && sp.hold.product === 'test.sub9200' && se.amount === 9200, 'サブスク9,200Pが 届く：4,999Pは 台帳へ（held＝4,201）・4,201Pは あずかり（元の できごとは かえない）');
   ev.push(sp.event); let hold = [sp.hold];
-  check(P.balance(ev, T0).total === 99999 && P.balance(ev, T0).paid_sub === 4999 && P.holdTotal(hold) === 4201 && JSON.stringify(P.holdSum(hold)) === JSON.stringify({ total: 4201, paid_sub: 4201, paid_pack: 0, free: 0 }),
-    '台帳は ちょうど 99,999P（サブスクポイント 4,999）・あずかり 4,201P（種類ごとの 合計）');
+  check(P.balance(ev, T0).total === 999999 && P.balance(ev, T0).paid_sub === 4999 && P.holdTotal(hold) === 4201 && JSON.stringify(P.holdSum(hold)) === JSON.stringify({ total: 4201, paid_sub: 4201, paid_pack: 0, free: 0 }),
+    '台帳は ちょうど 999,999P（サブスクポイント 4,999）・あずかり 4,201P（種類ごとの 合計）');
   check(P.txEvent(ev, tx('901', 'test.sub9200', '2026-11-10')) === null, '同じ 取引は 2回 足さない（ぜんぶ あずけた ときも 台帳に 0Pの できごとが 残る）');
   // いっぱいの ときは 補充できない
   let r0 = P.holdRelease(ev, hold, T0);
@@ -403,28 +403,28 @@ check(P.findPaid([{ date: '2026-10-10', venue: '', r: 7, pid: 'p1' }, { date: '2
   const full = P.holdSplit(P.txEvent(ev, tx('903', 'test.points4000', '2026-11-10')), 0);
   check(full.event.amount === 0 && full.event.held === 4000 && full.hold.kind === 'purchase' && full.hold.points === 4000, 'あきが 0 なら ぜんぶ あずける（台帳の できごとは 0P）');
   ev.push(full.event); hold.push(full.hold);
-  check(P.balance(ev, T0).total === 99999 && P.balance(ev, T0).paid_pack === 0 && P.holdSum(hold).paid_pack === 4000 && P.holdSum(hold).total === 8201, '0Pの購入の できごとは 残高に 入らない・あずかり 合計 8,201P');
+  check(P.balance(ev, T0).total === 999999 && P.balance(ev, T0).paid_pack === 0 && P.holdSum(hold).paid_pack === 4000 && P.holdSum(hold).total === 8201, '0Pの購入の できごとは 残高に 入らない・あずかり 合計 8,201P');
   // 使う（1,000P：サブスクポイントから）→ 補充（古い 順：サブスクの あずかりから 1,000P）
   ev = P.spend(ev, 1000, '読み込み', 'dev1', T1);
-  check(P.balance(ev, T1).total === 98999 && P.balance(ev, T1).paid_sub === 3999, '1,000P使う（サブスクポイントから）→ 98,999P');
+  check(P.balance(ev, T1).total === 998999 && P.balance(ev, T1).paid_sub === 3999, '1,000P使う（サブスクポイントから）→ 998,999P');
   let r1 = P.holdRelease(ev, hold, T1);
   const rel = r1.events[r1.events.length - 1];
   check(r1.moved === 1000 && r1.parts.paid_sub === 1000 && r1.parts.paid_pack === 0 && rel.id === 'rel-tx-901-1' && rel.kind === 'sub' && rel.bucket === 'paid_sub' && rel.amount === 1000 && rel.from === 'hold' && rel.tx === '901'
     && rel.product === 'test.sub9200' && rel.expires === P.addDays(T1, 30) && r1.hold.length === 2 && r1.hold[0].points === 3201 && r1.hold[1].points === 4000,
     '補充：あきの 1,000P だけ・古い 順（サブスクの あずかりから）・できごと rel-tx-901-1（sub・from:hold）・期限は 補充した日から30日・のこり 3,201＋4,000');
   ev = r1.events; hold = r1.hold;
-  check(P.balance(ev, T1).total === 99999 && P.balance(ev, T1).paid_sub === 4999 && P.holdTotal(hold) === 7201, '補充の あと：台帳 99,999P・あずかり 7,201P');
+  check(P.balance(ev, T1).total === 999999 && P.balance(ev, T1).paid_sub === 4999 && P.holdTotal(hold) === 7201, '補充の あと：台帳 999,999P・あずかり 7,201P');
   // はじめの サブスクポイント（11/10 に 届いた ぶん）は 12/10 で 期限。補充した ぶんは 12/20 まで
   const b2 = P.balance(ev, D('2026-12-15'));
   check(b2.paid_sub === 1000 && b2.lots.filter(L => !L.expired).length === 1 && b2.lots.filter(L => !L.expired)[0].id === 'rel-tx-901-1', '12/15：はじめに 入った サブスクポイントは 期限切れ・補充した1,000Pは 残る（12/20まで）');
-  // あずかって いる あいだは 期限が 進まない：12/25（台帳の サブスクポイントは ぜんぶ 期限切れ＝95,000P）に 5,000P 使ってから 補充 → サブスクの のこり 3,201P（1/24 まで）＋ パック 4,000P
-  check(P.balance(ev, T2).total === 95000 && P.balance(ev, T2).paid_sub === 0 && P.holdTotal(hold) === 7201, '12/25：台帳の サブスクポイントは 期限切れ（95,000P）・あずかりの 7,201P はそのまま');
+  // あずかって いる あいだは 期限が 進まない：12/25（台帳の サブスクポイントは ぜんぶ 期限切れ＝995,000P）に 5,000P 使ってから 補充 → サブスクの のこり 3,201P（1/24 まで）＋ パック 4,000P
+  check(P.balance(ev, T2).total === 995000 && P.balance(ev, T2).paid_sub === 0 && P.holdTotal(hold) === 7201, '12/25：台帳の サブスクポイントは 期限切れ（995,000P）・あずかりの 7,201P はそのまま');
   let ev3 = P.spend(ev, 5000, '解放', 'dev1', T2);
   const r3 = P.holdRelease(ev3, hold, T2);
   const b3 = P.balance(r3.events, T2);
-  check(r3.moved === 7201 && r3.parts.paid_sub === 3201 && r3.parts.paid_pack === 4000 && b3.total === 97201 && b3.paid_sub === 3201 && b3.paid_pack === 4000 && r3.hold.length === 0
+  check(r3.moved === 7201 && r3.parts.paid_sub === 3201 && r3.parts.paid_pack === 4000 && b3.total === 997201 && b3.paid_sub === 3201 && b3.paid_pack === 4000 && r3.hold.length === 0
     && r3.events.some(e => e.id === 'rel-tx-901-2' && e.amount === 3201 && e.expires === P.addDays(T2, 30)) && r3.events.some(e => e.id === 'rel-tx-903-1' && e.kind === 'purchase' && e.bucket === 'paid_pack' && e.amount === 4000 && !e.expires),
-    '45日 あとでも あずかりは 消えない：サブスクの のこり 3,201P（rel-tx-901-2・その 日から30日）→ パックの あずかり 4,000P（rel-tx-903-1・期限なし）の順に 補充（合計 97,201P・あずかり 0）');
+    '45日 あとでも あずかりは 消えない：サブスクの のこり 3,201P（rel-tx-901-2・その 日から30日）→ パックの あずかり 4,000P（rel-tx-903-1・期限なし）の順に 補充（合計 997,201P・あずかり 0）');
   // あきが 足りない ときは 古い 順に 入る ぶん だけ
   const r4 = P.holdRelease(P.spend(ev, 3500, '解放', 'dev1', T1), hold, T1);
   check(r4.moved === 3500 && r4.parts.paid_sub === 3201 && r4.parts.paid_pack === 299 && r4.hold.length === 1 && r4.hold[0].id === 'tx-903' && r4.hold[0].points === 3701, 'あきが 3,500P：サブスクの あずかり 3,201P ぜんぶ ＋ パックの あずかりから299P（のこり 3,701P）');

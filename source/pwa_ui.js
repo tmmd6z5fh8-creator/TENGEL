@@ -282,7 +282,7 @@
     box.innerHTML = `
 <div class="card setsec" id="setMother" style="margin-top:var(--gap)">
   ${NATIVE ? `<h2>テンゲルデータ・マザーデータ</h2>
-  <p class="hint" style="margin:0">「使う」を押したデータで判定するよ（参考的中率などの%は、マザーデータ①〜③を使っているときに出るよ）。判定タブと実測タブの上でも切り替えられるよ。<b>テンゲルデータ</b>（アプリに入っているデータ）は、中身や%を見たり、レースを足したりはできないよ。<b>マザーデータ①〜③</b>には、判定して着順を入れたレースや、「まとめてデータを作成」の表に打ちこんだレースを入れて使えるよ（②・③はPカスタムで解放）。買ったレースの記録と買い目の設定は、どれを使っても共通だよ。</p>
+  <p class="hint" style="margin:0">「使う」を押したデータで判定するよ（参考的中率などの%は、マザーデータ①〜③を使っているときに出るよ）。判定タブと実測タブの上でも切り替えられるよ。<b>テンゲルデータ</b>（アプリに入っているデータ）は、中身や%を見たり、レースを足したりはできないよ。<b>マザーデータ①〜③</b>には、判定して着順を入れたレースや、「まとめてデータを作成」の表に打ちこんだレースを入れて使えるよ（②・③はPカスタムで解放）。買ったレースの記録は、どれを使っても共通だよ。買い目は、データごとに分けて決められるよ（「買い目編集」）。</p>
   <div class="bgentry"><button class="btn primary" type="button" id="bgOpenBtn">📝 まとめてデータを作成</button><button class="bgq" type="button" id="bgHelpBtn" aria-label="まとめてデータの説明" title="説明">!</button></div>
   <p class="hint" style="margin:4px 0 10px">判定していないレースも、表に1行＝1レースで打ちこんで、まとめて自分のマザーデータに入れられるよ（着順は馬の人気順）。</p>` : `<h2>マザーデータ（3つ）</h2>
   <p class="hint" style="margin:0">「使う」を押したマザーデータで、判定の参考的中率と実測（①〜⑦）を計算するよ。判定タブと実測タブの上でも切り替えられるよ。買ったレースの記録と買い目の設定は、3つとも共通だよ。</p>`}
@@ -710,7 +710,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const el = fm.querySelector('[data-k=pv]'); if (!el) return;
     const { row, errs, warns } = mdRead(fm);
     if (errs.length) { el.innerHTML = `<span class="warnline">入れてね：${esc(errs.join('・'))}</span>`; return; }
-    const dv = derive(row); if (!dv) { el.textContent = ''; return; }
+    const dv = window.TengelZones && mdS ? window.TengelZones.use(mdS.n, () => derive(row)) : derive(row); if (!dv) { el.textContent = ''; return; }      // 第4.321版：入れる 先の データの 買い目で 見る
     const parts = [`${T.KUBUN_LABEL[dv.kubun] || ''}（比 ${dv.hi != null ? dv.hi.toFixed(1) : '—'}）`];
     if (dv.has12) parts.push(`着順 ${dv.pair}${dv.z3 ? '→' + dv.z3 : ''}：${dv.hit ? `第${dv.hit}ゾーン的中${dv.tri ? '・3連単ゾーンも的中' : ''}` : '推奨ゾーンの外'}`);
     el.innerHTML = '→ ' + esc(parts.join('　')) + (warns.length ? `<br><span class="warnline">${esc(warns.join('・'))}</span>` : '');

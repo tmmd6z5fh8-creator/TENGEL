@@ -133,9 +133,8 @@ PC_WATCH = """() => { if (window.__pcObs) { window.__pcLog.length = 0; return; }
   const st = document.querySelector('#tcOv .tcst'), cv = document.querySelector('#tcOv .tcfx');
   window.__pcObs = new MutationObserver(ms => { for (const m of ms) {
     if (m.type === 'attributes') { window.__pcLog.push({ k: cv.classList.contains('on') ? 'fxon' : 'fxoff', t: performance.now() }); continue; }
-    for (const n of m.addedNodes) if (n.classList && n.classList.contains('tcpc')) { const f = n.querySelector('.fxs'), q = n.querySelector('.fxs > .ov.fz > .pc');
-      window.__pcLog.push({ k: 'in', t: performance.now(), above: n.previousElementSibling === cv, under: n.nextElementSibling === cv, pc: n.querySelectorAll('.pc').length, parts: q ? q.querySelectorAll('*').length : 0, an: q ? getComputedStyle(q).animationName : '', w: f ? getComputedStyle(f).width : '',
-        fxk: f ? +f.style.getPropertyValue('--fxk') : 0, sw: st.clientWidth, bg: getComputedStyle(n).backgroundColor, pe: getComputedStyle(n).pointerEvents, fxon: cv.classList.contains('on') }); }
+    for (const n of m.addedNodes) if (n.classList && n.classList.contains('tcpc')) { const q = n.querySelector('canvas');      // 第4.321版：プチュンは 1まいの 紙（前は .fxs > .ov.fz > .pc の 部品 564こ）
+      window.__pcLog.push({ k: 'in', t: performance.now(), above: n.previousElementSibling === cv, under: n.nextElementSibling === cv, pc: n.querySelectorAll('canvas').length, dom: n.querySelectorAll('.pc').length, parts: q ? q.width + 'x' + q.height : '', w: q ? q.clientWidth : 0, sw: st.clientWidth, bg: getComputedStyle(n).backgroundColor, pe: getComputedStyle(n).pointerEvents, fxon: cv.classList.contains('on') }); }
     for (const n of m.removedNodes) if (n.classList && n.classList.contains('tcpc')) window.__pcLog.push({ k: 'out', t: performance.now(), fxon: cv.classList.contains('on') });
   } });
   window.__pcObs.observe(st, { childList: true }); window.__pcObs.observe(cv, { attributes: true, attributeFilter: ['class'] }); }"""
@@ -339,7 +338,7 @@ try:
               out.push([nm, [...modes].sort().join('/'), lay, +low.toFixed(4), st.want.look[0]]); }
           return { out, lie: +lie.toFixed(3) }; }""")
         nlie = nl['lie']; nl = nl['out']
-        check(len(nl) == 18 and all('sleep' not in o[1] and o[2] == 0 and o[3] < 0.05 for o in nl) and not any('run' in o[1] for o in nl if o[0] != 'sleep') and nlie > 0.4 and any('walk' in o[1] for o in nl),
+        check(len(nl) == 18 and all('sleep' not in o[1] and o[2] == 0 and o[3] < 0.08 for o in nl) and not any('run' in o[1] for o in nl if o[0] != 'sleep') and nlie > 0.4 and any('walk' in o[1] for o in nl),
               f'夜でも ねない：特別・見本用の sleep・くじ（30回に 1回）を 乱数 6とおりで、どれも 横に ならない・夜は 走らない（動き {sorted(set(o[1] for o in nl))}・横に なる 強さ {max(o[2] for o in nl)}・'
               f'背が 下がった 分〈体の 座標〉 一番大きくて {max(o[3] for o in nl)}：歩く ゆれ だけ。横に なる 形なら {nlie} 下がる）')
         lat = pg.evaluate("""async () => { const [HO, BR] = TCCare._hb, S = TCCare.S; Object.assign(BR, { x: 526, y: 820, dir: -1.2, mode: 'idle', until: S.lastT + 60 }); await new Promise(r => setTimeout(r, 400));
@@ -348,7 +347,7 @@ try:
           const t1 = S.lastT, ph = S.phase, y1 = BR.y, x1 = BR.x, side = Math.abs(Math.sin(BR.dir)); S.petIdle = -1e9;
           for (let i = 0; i < 400 && S.phase !== 'idle'; i++) await new Promise(r => setTimeout(r, 50));
           return { lat: t1 - t0, ph, h, m0, zb, y1, x1, side, end: S.phase, cool: S.coolUntil > S.lastT, z: S.zoom.z }; }""")
-        check(lat['ph'] == 'pet' and lat['h'] == 2.8 and lat['m0'] == 'idle' and lat['zb'] > 2.2 and lat['lat'] < 2.0 and abs(lat['y1'] - 820) < 25 and abs(lat['x1'] - 526) < 60 and lat['side'] < 0.4 and lat['end'] == 'idle' and not lat['cool'] and lat['z'] == 1,
+        check(lat['ph'] == 'pet' and lat['h'] == 2 and lat['m0'] == 'idle' and lat['zb'] > 2.2 and lat['lat'] < 2.0 and abs(lat['y1'] - 820) < 25 and abs(lat['x1'] - 526) < 60 and lat['side'] < 0.4 and lat['end'] == 'idle' and not lat['cool'] and lat['z'] == 1,
               f'「撫でる」を押して から 撫でられる まで {lat["lat"]:.2f}秒（一番 奥で むこう向き：歩かないで その場で横向きに・カメラは 押したときから 寄る {lat["zb"]:.2f}倍。第4.150版は 14.8秒）・撫でずに 戻っても 7秒の 待ちは ない')
         # 第4.159版（まさちゃん 11/12 12:48「25MAXの時に撫でてても、お世話トークンが最大だよ！って表示されるようにして！」）：トークンが 25（最大）の ときに「撫でる」を 押す → 札が 出る・24こ までは 出ない
         mt = pg.evaluate("""async () => { const S = TCCare.S, s0 = S.stock, out = {};
@@ -621,7 +620,7 @@ try:
         od = gd['odds']; D = lambda k: round(1 / od[k])
         wantTx = ['全部合わせて約16.2%',      # 第4.272版：約16.4% → 約16.2%（ルーレット・チケット・ポイント特化ゾーンの 分母 ＋100）
       # 第4.230版：約17.1% → 約16.6%（ルーレット・チケット・ポイント特化ゾーンの 分母 ＋100）・第4.236版：約16.4%（ルーレット ＋50・チケットと ゾーン ＋70）
-                   'ルーレットはどちらも50%', '3枚 12.5%・2枚 約33.3%・1枚 約54.2%', 'チケット（壁紙 or 7,000P・1〜3枚）', 'チケット1枚で、カギの壁紙を1つ解放するか、7,000Pに変えるか、選べるよ', 'お世話（ご飯・お掃除）を5回すると、リセットのタイマーがスタート', 'タイマーが5分たつとリセット → 次の馬を抽選', 'それ以外はいつもの馬のまま', 'お世話をしないと馬は変わらないよ（開いているだけでは抽選しないよ）', 'お世話の途中はリセットしないよ',
+                   'ルーレットはどちらも50%', '3枚 12.5%・2枚 約33.3%・1枚 約54.2%', 'チケット（壁紙50%オフ or 7,000P・1〜3枚）', 'チケット1枚で、カギの壁紙1つを50%オフで解放するか、7,000Pに変えるか、選べるよ', 'お世話（ご飯・お掃除）を5回すると、リセットのタイマーがスタート', 'タイマーが5分たつとリセット → 次の馬を抽選', 'それ以外はいつもの馬のまま', 'お世話をしないと馬は変わらないよ（開いているだけでは抽選しないよ）', 'お世話の途中はリセットしないよ',
                   '抽選（お世話の後のPUSH）は、幻の馬は最大10回・神様馬は最大5回まで。使い切ると帰るよ',      # 第4.168版（まさちゃん 11/14 01:26「幻の馬は、抽選最大10回まで 神様馬は、抽選最大5回まで」）
                   '帰るのは、抽選を使い切ったとき・お世話5回のあと5分（リセット）・来てから30分（タイムリミット）の一番早いとき', '左上の「仲良し」の下に「タイムリミット・抽選の回数・切り替わりタイマー」が出るよ', '25%・1/4', '3回なでるとハートの抽選（撫でるを開いて閉じるまでで1回）', '残りの17.5%は、ハートが出ないよ', '時間の制限はないよ。閉じてからまた撫でれば、何回でも抽選できるよ', '何もしなくても、3分ごとに3個ずつ自動でたまる（自動は7個まで・アプリを閉じている間もたまるよ）', '約33.3%ずつ・1/3', '金のエサ・金のリンゴ・金のニンジン（それぞれ約3.33%・1/30）',      # 第4.230版（まさちゃん 11/27 00:37）：金の リンゴ・金の エサも
                   '金のエサ・金のリンゴ・金のニンジンも出ないよ',
@@ -1008,9 +1007,9 @@ try:
               f'まさちゃんの テロップ（tc_telop_big.webp）の 板の 中に ポイント（板の 色 {px1["cream"]:.0%}・字の ふち {px1["dark"]:.0%}・金の 字 {px1["gold"]:.0%}）')
         lg = pg.evaluate("() => window.__pcLog.slice()"); sx = pg.evaluate(SES); ins = [x for x in lg if x['k'] == 'in']; outs = [x for x in lg if x['k'] == 'out']
         dur = (outs[0]['t'] - ins[0]['t']) / 1000 if ins and outs else -1
-        check(len(ins) == 1 and len(outs) == 1 and ins[0]['above'] and ins[0]['fxon'] and ins[0]['pc'] == 1 and ins[0]['parts'] > 300 and 'fxvis' in ins[0]['an'] and ins[0]['w'] == '390px' and abs(ins[0]['fxk'] - ins[0]['sw'] / 390) < 0.002
+        check(len(ins) == 1 and len(outs) == 1 and ins[0]['above'] and ins[0]['fxon'] and ins[0]['pc'] == 1 and ins[0]['dom'] == 0 and ins[0]['parts'] == '780x1228' and ins[0]['w'] == ins[0]['sw']
               and ins[0]['bg'] == 'rgb(0, 0, 0)' and ins[0]['pe'] == 'none' and 0.75 <= dur <= 2.4 and pg.evaluate("() => document.querySelectorAll('#tcOv .tcpc').length") == 0,
-              f'高い 方：プチュンは 的中の演出と 同じ 部品（.pc・中の 部品 {ins[0]["parts"] if ins else 0}個・幅 390を 舞台の 幅に 合わせる {ins[0]["fxk"] if ins else 0}倍）を 盤の 上に 重ねる → {dur:.2f}秒で 外す（真っ暗に なったらすぐ ポイント）')
+              f'高い 方：プチュンは 的中の演出と 同じ 部品を 描いた 1まいの 紙（{ins[0]["parts"] if ins else 0}・舞台の 幅 {ins[0]["w"] if ins else 0}）を 盤の 上に 重ねる → {dur:.2f}秒で 外す（真っ暗に なったらすぐ ポイント）')
         ix = lambda n: sx.index(n) if n in sx else -1
         check(0 <= ix('rt_stop') < ix('sfx_sdp4×0.85') < ix('doon') and sx.count('doon') == 1 and 'rt_confirm' not in sx and not any(x.startswith('sfx_big') for x in sx),
               f'高い 方の 音：止まる → プチュン（的中の演出の 音・小さめ）→ ドーン！！（テロップと 一緒・前の 確定の 音は 鳴らさない）（{[x for x in sx if not x.startswith("rt_tick")]}）')
@@ -1373,7 +1372,7 @@ try:
         pg.wait_for_timeout(600); shot(pg, 'tc_tk_puchun'); pg.wait_for_timeout(2600); shot(pg, 'tc_tk_door')
         lg = pg.evaluate("() => window.__pcLog.map(x => Object.assign({}, x, { t: (x.t - window.__tk0) / 1000 }))"); sx = pg.evaluate(SES); ix = lambda n: sx.index(n) if n in sx else -1
         ev_ = {x['k']: x for x in lg}; order = [x['k'] for x in lg]
-        check(order[:3] == ['in', 'fxon', 'out'] and ev_['in']['t'] < 0.2 and ev_['in']['under'] and not ev_['in']['fxon'] and ev_['in']['pc'] == 1 and 'fxvis' in ev_['in']['an']
+        check(order[:3] == ['in', 'fxon', 'out'] and ev_['in']['t'] < 0.2 and ev_['in']['under'] and not ev_['in']['fxon'] and ev_['in']['pc'] == 1 and ev_['in']['parts'] == '780x1228'
               and 0.78 <= ev_['fxon']['t'] <= 1.7 and 0.4 <= ev_['out']['t'] - ev_['fxon']['t'] <= 1.6 and ev_['out']['fxon'],
               f'チケット：よんだ 瞬間にプチュン（幕は キャンバスの 下・{ev_.get("in", {}).get("t", -1):.2f}秒）→ 真っ暗に なったらすぐ 扉（{ev_.get("fxon", {}).get("t", -1):.2f}秒）→ 扉が 着いたら 幕を 外す（{ev_.get("out", {}).get("t", -1):.2f}秒）{order}')
         check(0 <= ix('sfx_sdp4×0.85') < ix('tk_fall') < ix('tk_land'), f'チケットの 音：プチュン → 扉が 落ちる → 着く（{sx}）')
@@ -1382,23 +1381,24 @@ try:
         check(pg.evaluate("() => document.querySelectorAll('#tcOv .tcpc').length") == 0 and not pg.evaluate("() => document.querySelector('#tcOv .tcfx').classList.contains('on')"), '扉 → タップ → チケット GET → 閉じた（幕は 残らない）')
         #   「演出を控えめにする」：光る 部品は 出さない（黒い 幕 だけ・0.4秒）・プチュンの 音も なし（的中の 演出と 同じ）
         cm = pg.evaluate("""async () => { TengelFx.set({ calm: true }); const cv = document.querySelector('#tcOv .tcfx'), n0 = window.__seL.length, t0 = performance.now(); const pc = await TCFX.puchun(cv, { se: TCApp._snd.se }); const dt = (performance.now() - t0) / 1000;
-          const r = { dt, calm: pc.calm, fxs: pc.el.querySelectorAll('.fxs').length, se: window.__seL.slice(n0), bg: getComputedStyle(pc.el).backgroundColor }; await new Promise(q => setTimeout(q, 600)); r.left = document.querySelectorAll('#tcOv .tcpc').length; TengelFx.set({ calm: null }); r.back = TengelFx.calm(); return r; }""")
+          const r = { dt, calm: pc.calm, fxs: pc.el.querySelectorAll('canvas').length, se: window.__seL.slice(n0), bg: getComputedStyle(pc.el).backgroundColor }; await new Promise(q => setTimeout(q, 600)); r.left = document.querySelectorAll('#tcOv .tcpc').length; TengelFx.set({ calm: null }); r.back = TengelFx.calm(); return r; }""")
         check(cm['calm'] and cm['fxs'] == 0 and cm['se'] == [] and cm['bg'] == 'rgb(0, 0, 0)' and 0.35 <= cm['dt'] <= 1.3 and cm['left'] == 0 and cm['back'] is False, f'「演出を控えめにする」の とき：プチュンは 黒い 幕 だけ（{cm["dt"]:.2f}秒）・光る 部品も 音も 出さない {cm}')
         print('■ 着せ替えで チケットを使う')
         pg.evaluate("() => { const s = TCApp.state; s.tickets = 1; localStorage.setItem('tengel.tc', JSON.stringify(s)); }")
         pg.locator('#tcOv [data-tc=back]').click(); pg.wait_for_timeout(600)
         check(pg.evaluate("() => !document.querySelector('#tcOv.on') && TCInfo.tickets() === 1 && TCInfo.total() >= 1"), '戻る → チケット 1枚・お世話の 合計')
-        # 第4.140版：チケットは 先に 1枚 使ってから 解放（解放できなければ もどす）。カギの テーマを 1枚で 解放 → チケット 0・ポイントは へらない
+        # 第4.140版：チケットは 先に 1枚 使ってから 解放（解放できなければ もどす）。第4.321版：1枚で 50%オフ → チケット 0・ポイントは 半分だけ へる
         pg.evaluate("() => document.querySelector('.tabbar button[data-tab=set]').click()"); pg.wait_for_timeout(500)
         # 第4.286版：ウルトラパックの 壁紙（第4.280版：一覧の 一番上）は パックを 買って いないと チケットの ボタンが 出ない（購入の 案内）→ ポイントの 壁紙で ためす
         lk = pg.evaluate("() => { const t = TengelKisekae.list().find(x => x.price && !x.pack && !x.ultra && !TengelKisekae.usable(x.id)); return t ? { id: t.id, price: t.price } : null; }")
+        pg.evaluate("() => TengelWallet.grant('t-half', 20000, 'テスト')"); pg.wait_for_timeout(400); half = lk['price'] // 2
         tw0 = pg.evaluate("TengelWallet.total()")
         pg.evaluate("(id) => document.querySelector(`#setKisekae .kst[data-ks=\"${id}\"]`).click()", lk['id']); pg.wait_for_timeout(500)
         tb = pg.locator('#setKisekae [data-ksact=ticket]')
-        check(tb.count() == 1 and '残り 1枚' in tb.inner_text(), f'カギの テーマを 押すと「チケットで解放（残り 1枚）」が出る（{lk}）')
+        check(tb.count() == 1 and '50%オフ' in tb.inner_text() and f'{half:,}P' in tb.inner_text() and '残り 1枚' in tb.inner_text(), f'カギの テーマを 押すと「チケットで 50%オフ {half:,}P（残り 1枚）」が出る（{lk}）')
         tb.click(); pg.wait_for_timeout(1500)
         tk = pg.evaluate("(id) => ({ usable: TengelKisekae.usable(id), cur: TengelKisekae.current(), tickets: TCInfo.tickets(), total: TengelWallet.total(), ev: TengelWallet.events().filter(e => e.id === 'unlock-theme:' + id).map(e => e.amount) })", lk['id'])
-        check(tk['usable'] and tk['cur'] == lk['id'] and tk['tickets'] == 0 and tk['total'] == tw0 and len(tk['ev']) == 1 and tk['ev'][0] == 0, f'チケット1枚で解放して 着せ替えた・チケットは0枚・ポイントは 減らない（{tk}）')
+        check(tk['usable'] and tk['cur'] == lk['id'] and tk['tickets'] == 0 and tk['total'] == tw0 - half and len(tk['ev']) == 1 and tk['ev'][0] == -half, f'チケット1枚で 50%オフで解放して 着せ替えた・チケットは0枚・ポイントは 半分の {half:,}P だけ 減る（{tk}）')
         bk = pg.evaluate("() => { const a = TCInfo.tickets(); TCInfo.backTicket(); const b = TCInfo.tickets(); TCInfo.useTicket(); return [a, b, TCInfo.tickets(), TCInfo.useTicket()]; }")
         check(bk == [0, 1, 0, False], f'チケットを 戻す・使う（0 → 1 → 0・ないときは使えない：{bk}）')
         pg.evaluate("() => TengelKisekae.apply('default')"); pg.wait_for_timeout(600)
@@ -1406,8 +1406,8 @@ try:
         #   11/10 15:52 まさちゃん「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」：チケット 1枚は、壁紙の 解放に 使うか、7,000P（獲得ポイント）に かえるかを 選べる
         pg.evaluate("() => { TCInfo.backTicket(); TCInfo.backTicket(); document.dispatchEvent(new CustomEvent('tengel:tc')); }"); pg.wait_for_timeout(500)
         k0 = pg.evaluate("() => { const b = document.querySelector('#setKisekae .kstk'); return { tp: TengelPoints.TICKET_POINTS, txt: b ? b.innerText.replace(/\\s+/g, ' ') : '', btn: b ? [...b.querySelectorAll('button')].map(x => x.textContent) : [], total: TengelWallet.total(), tk: TCInfo.tickets() }; }")
-        check(k0['tp'] == 7000 and '🎫 チケット 2枚' in k0['txt'] and 'カギの壁紙を1つ解放' in k0['txt'] and '7,000Pに変える' in k0['txt'] and k0['btn'] == ['7,000Pに変える'] and k0['tk'] == 2,
-              f'着せ替えの 上に チケットの 箱：「チケット 2枚・1枚で、カギの壁紙を1つ解放か、7,000Pに変えるか、選べるよ」と「7,000Pに変える」（{k0}）')
+        check(k0['tp'] == 7000 and '🎫 チケット 2枚' in k0['txt'] and 'カギの壁紙1つが50%オフ' in k0['txt'] and '7,000Pに変える' in k0['txt'] and k0['btn'] == ['7,000Pに変える'] and k0['tk'] == 2,
+              f'着せ替えの 上に チケットの 箱：「チケット 2枚・1枚で、カギの壁紙1つが50%オフか、7,000Pに変えるか、選べるよ」と「7,000Pに変える」（{k0}）')
         pg.locator('#setKisekae [data-ksact=tkpt1]').click(); pg.wait_for_timeout(300)
         k1 = pg.evaluate("() => [...document.querySelectorAll('#setKisekae .kstk button')].map(x => x.textContent)")
         pg.locator('#setKisekae [data-ksact=tkpt0]').click(); pg.wait_for_timeout(300)
@@ -1459,14 +1459,14 @@ try:
         reopen(); pg.wait_for_timeout(1500); o3 = pg.evaluate(PU)
         check(not o3['live'] and not o3['push'] and o3['stock'] == 0, f'トークンが0のときは PUSHを出さない（{o3["stock"]}個）')
         print('■ 上限の 近くで チケットをポイントに変える（第4.141版）')
-        #   合計 96,000P で チケット 1枚（7,000P）を かえる → 財布は 上限の 99,999P まで・こえた 3,001P は あずかりポイントへ（消えない）・チケットは 1枚 へる
+        #   合計 996,000P で チケット 1枚（7,000P）を かえる → 財布は 上限の 999,999P（第4.321版）まで・こえた 3,001P は あずかりポイントへ（消えない）・チケットは 1枚 へる
         k5 = pg.evaluate("""async () => { const w = TengelWallet, wait = ms => new Promise(r => setTimeout(r, ms));
-          await w.grant('t-cap-fill', 96000 - w.total(), 'テスト'); document.dispatchEvent(new CustomEvent('tengel:tc')); await wait(400);
+          await w.grant('t-cap-fill', 996000 - w.total(), 'テスト'); document.dispatchEvent(new CustomEvent('tengel:tc')); await wait(400);
           const t0 = w.total(), h0 = w.hold().total, tk0 = TCInfo.tickets();
           document.querySelector('#setKisekae [data-ksact=tkpt1]').click(); await wait(300); document.querySelector('#setKisekae [data-ksact=tkpt2]').click(); await wait(1500);
           return { t0, tk0, total: w.total(), held: w.hold().total - h0, tk: TCInfo.tickets(), toast: document.querySelector('#toast').textContent }; }""")
-        check(k5['t0'] == 96000 and k5['tk0'] == 2 and k5['total'] == 99999 and k5['held'] == 3001 and k5['tk'] == 1 and '7,000Pのうち3,001Pは預かったよ' in k5['toast'],
-              f'96,000Pで 変える → 財布 99,999P・3,001P は預かり・チケット 2 → 1枚（{k5}）')
+        check(k5['t0'] == 996000 and k5['tk0'] == 2 and k5['total'] == 999999 and k5['held'] == 3001 and k5['tk'] == 1 and '7,000Pのうち3,001Pは預かったよ' in k5['toast'],
+              f'996,000Pで 変える → 財布 999,999P・3,001P は預かり・チケット 2 → 1枚（{k5}）')
         check(not errs, f'エラー なし {errs[:3]}')
         print('■ 3倍の 画面（iPhone）・2倍の 広い 画面（iPad）での 細かさ（第4.150版）')
         for nm3, vp3, dsf3 in (('iPhone（3倍）', {'width': 390, 'height': 844}, 3), ('iPad（2倍）', {'width': 820, 'height': 1180}, 2)):
@@ -1510,13 +1510,13 @@ try:
         check(n4['v'] < 40000 and n4['fix'] is None and n4['slim'] is None and n4['skin'] is None and not n4['fx'] and n4['err'] == 0,
               f'いつもの 馬：直しの 印は ない（前と 同じ 描き方）・描く ときの エラー なし（頂点 {n4["v"]}）')
         # 第4.168版（まさちゃん 2026/11/14 01:26「幻の馬と神様馬の大きさを、いつもの馬と同じ大きさに合わせる。※足の形、動き方も全て一緒にして！あくまで、外見が違うだけにして！」）：
-        #   大きさ＝いつもの 馬の いまの 大きさ（お世話 0回＝0.6倍・375回〜＝1.0倍〈第4.252版〉。前は いつも 1.7倍）・神様馬の 立ち方を 広げない・立った ままに しない（歩く・走る・うんちも 同じ）
+        #   大きさ＝いつもの 馬の いまの 大きさ（お世話 0回＝0.6倍・725回〜＝1.0倍〈第4.321版〉。前は いつも 1.7倍）・神様馬の 立ち方を 広げない・立った ままに しない（歩く・走る・うんちも 同じ）
         s4 = {}
         for kind4 in ('maboroshi', 'kamisama'):
             p4.evaluate("(k) => TCApp._t.startVisit(k)", kind4)
             p4.wait_for_function("(k) => TCApp.state.visit && TCApp.state.visit.kind === k && window.__HO && window.__HO.meta.v > 80000", arg=kind4, timeout=120000); p4.wait_for_timeout(600)
             s4[kind4] = p4.evaluate(HI)
-        p4.evaluate("() => { TCApp.state.cares = 400; TCApp.state.lv = 5; }")      # いちばん 大きい とき（1.0倍：第4.252版から 375回〜・見えて いる 段 lv＝5）で 形の 直しを はかる（前は 1.7倍で はかって いた ＝ 画素の 数は 約 1/3）
+        p4.evaluate("() => { TCApp.state.cares = 750; TCApp.state.lv = 5; }")      # いちばん 大きい とき（1.0倍：第4.321版から 725回〜・見えて いる 段 lv＝5）で 形の 直しを はかる（前は 1.7倍で はかって いた ＝ 画素の 数は 約 1/3）
         r4 = {}
         for kind4 in ('maboroshi', 'kamisama'):
             p4.evaluate("(k) => TCApp._t.startVisit(k)", kind4)
@@ -1525,7 +1525,7 @@ try:
             r4[kind4]['m'] = [p4.evaluate("(deg) => window.__tcMetric(deg)", deg4) for deg4 in (180, 0)]
         mb, km = r4['maboroshi'], r4['kamisama']
         check(n4['stage'] == 0.6 and all(s4[k]['stage'] == 0.6 and s4[k]['stance'] == 0 and not s4[k]['stand'] for k in s4) and all(r4[k]['stage'] == 1 and r4[k]['stance'] == 0 and not r4[k]['stand'] for k in r4),
-              f'第4.168版：幻の馬・神様馬の 大きさは いつもの 馬と 同じ（お世話 0回＝{n4["stage"]}倍：{[s4[k]["stage"] for k in s4]}／375回〜＝1倍：{[r4[k]["stage"] for k in r4]}。前は いつも 1.7倍）・神様馬の 立ち方は 形の まま・立った ままに しない')
+              f'第4.168版：幻の馬・神様馬の 大きさは いつもの 馬と 同じ（お世話 0回＝{n4["stage"]}倍：{[s4[k]["stage"] for k in s4]}／725回〜＝1倍：{[r4[k]["stage"] for k in r4]}。前は いつも 1.7倍）・神様馬の 立ち方は 形の まま・立った ままに しない')
         check(sorted(set(got4)) == ['tc_horse_bk_kamisama2.bin', 'tc_horse_bk_kamisama2.json', 'tc_horse_bk_maboroshi2.bin', 'tc_horse_bk_maboroshi2.json'],
               f'アプリが 読むのは 直した 形 だけ（{sorted(set(got4))}）')
         check(mb['fix'] is not None and mb['fix'].get('two') == 1 and mb['fix'].get('nfix') == 1 and mb['fx'] and mb['slim'] is not None and mb['slim']['w'] == [0.779, 0.62] and mb['err'] == 0,

@@ -133,9 +133,10 @@ try:
             a0 = pg.evaluate(STAT)
             pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.test = { hearts: 3 }; TCCare.press(S.lastT, 'pet'); }")      # 第4.320版：ハートの 数は くじ（0〜3こ）→ 3こに 決めて おく
             pg.wait_for_function("() => TCCare.S.phase === 'pet'", timeout=30000); pg.wait_for_timeout(500)
-            x0, y0 = stage_xy(pg, 430, 800); pg.mouse.move(x0, y0); pg.mouse.down()
+            w = pg.evaluate("() => { const HO = TCCare._hb[0], n = TCHorse.where(HO, 'withers') || TCHorse.where(HO, 'poll'), Z = TCCare.S.zoom; return n ? [(n[0] - Z.cx) * Z.z + 1052 / 2, (n[1] - Z.cy) * Z.z + 1657 / 2] : [526, 800]; }")
+            x0, y0 = stage_xy(pg, w[0] - 100, w[1] + 40); pg.mouse.move(x0, y0); pg.mouse.down()      # 第4.321版：馬の 体の 場所から きめる（馬が 速く 歩く ように なって、前の 決めうちの 場所〈430・800〉では おなかの 下に はずれる ことが ある）
             for i in range(24):
-                x, y = stage_xy(pg, 430 + 200 * (i % 2), 800 + 20 * ((i // 2) % 2)); pg.mouse.move(x, y, steps=5)
+                x, y = stage_xy(pg, w[0] - 100 + 200 * (i % 2), w[1] + 40 + 20 * ((i // 2) % 2)); pg.mouse.move(x, y, steps=5)
             pg.mouse.up(); pg.wait_for_timeout(1500)
             hd = pg.evaluate("() => !!TCCare.S.hand")
             pg.wait_for_function("() => TCCare.S.phase === 'idle'", timeout=40000); pg.wait_for_timeout(800)

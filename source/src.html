@@ -351,6 +351,17 @@ table.t tr.cur td{background:var(--surface-2);font-weight:700}
 .slotchip.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 .slotchip.on span{color:inherit;opacity:.8}
 .slotchip.empty{border-style:dashed;opacity:.75}
+/* 第4.321版：買い目編集の「どのデータの買い目？」 */
+.zdsel{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.zdlab{display:block;font-size:12.5px;font-weight:700;margin-bottom:7px}
+.zdchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:7px}
+.zdchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:6px 8px;cursor:pointer;font-size:13px;line-height:1.35;min-width:0}
+.zdchip b{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zdchip span{font-size:11px;color:var(--muted)}
+.zdchip.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.zdchip.on span{color:inherit;opacity:.9}
+.zdchip.lock{opacity:.6}
+.zdnote{margin:8px 0 0}
 #slotStats .slotbar{margin:2px 0 8px}
 .slotlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2)}
@@ -857,7 +868,7 @@ const st = {
   tab: 'judge', recs: new Map(), derived: [], bets: new Map(), db: null, canWrite: true, sample: null, sampleImgs: null, downloads: null,
   dbState: 'connecting', betState: 'connecting', form: Object.assign(blankForm(), storeGet('tengel.form') || exampleForm()),
   ym: nowYM(), rf: 'all', open: null, betShow: null, per: '全期間', pairK: 'all', confirmDel: null, draft: null,
-  zk: 'A', zdraft: null, win5: new Map()
+  zk: 'A', zn: 0, zds: {}, win5: new Map()
 };
 if (!Array.isArray(st.form.rows)) st.form.rows = [];
 // App Store版：一つ前のレース（11.3）。いま見ていない方のレースを tengel.other に1つだけ・どちらを見ているか（cur＝新しい方・prev＝1つ前）
@@ -1666,14 +1677,62 @@ const ZoneStore = {
     if (window.TengelLocal && window.TengelLocal.putSetting) await window.TengelLocal.putSetting('zones', cfg);
   }
 };
+// 第4.321版（まさちゃん 2026/12/28 14:00「買い目の純正は、画像のようにして！」「買い目は、マザーデータごと(テンゲルデータも含め)に分けて設定できるようにして！」）：App Store版 だけ
+//   ・APP_ZONES＝初期の 買い目（まさちゃんの 画像 12まい。C層・非該当の 第1の 3着は 14:05 の 答え「中穴、大穴」）。Web版は 第13改訂版の 初期の まま
+//   ・買い目の 設定は データごと：ZB.map＝データの 番号（1 テンゲルデータ・2〜4 マザーデータ①②③）→ 変えた 区分だけ。判定・実測は いま 使って いる データの 設定で 計算し、
+//     データを 切り替えると 買い目も いっしょに 切り替わる（zoneSync）
+//   ・保存の 形：{ v: 2, act: 使って いる 番号, slots: { 1: { A: […] }, … } }（どれも 初期の ままなら null）。前の 版の 形（ぜんぶの データで 1つ・5つの 区分）は 読んだ ときに 分ける（zoneIn）：
+//     前の 初期（第13）と 同じ 区分＝変えて いない ＝ 新しい 初期に・変えた 区分＝どの データにも 同じ ものを（前は どの データでも 同じ 買い目で 判定して いた ので、変わらない）
+const APP_ZONES = {
+  A: [{ a: '人気', b: ['人気'], t: ['人気', '中穴'] }, { a: '人気', b: ['中穴'], t: ['中穴', '大穴'] }],
+  B: [{ a: '人気', b: ['中穴'], t: ['人気', '大穴'] }, { a: '中穴', b: ['人気'], t: ['人気', '大穴'] }],
+  C0: [{ a: '人気', b: ['人気'], t: ['中穴', '大穴'] }, { a: '人気', b: ['中穴'], t: ['中穴'] }],
+  C1: [{ a: '人気', b: ['大穴'], t: ['人気', '中穴'] }, { a: '大穴', b: ['人気'], t: ['中穴', '大穴'] }, { a: '人気', b: ['中穴'], t: ['大穴', '超大穴'] }],
+  C2: [{ a: '人気', b: ['大穴', '超大穴'], t: ['人気', '中穴'] }, { a: '大穴', b: ['人気'], t: ['人気', '中穴'] }, { a: '大穴', b: ['中穴'], t: ['中穴', '超大穴'] }]
+};
+const ZOLD = T.getZones();      // 前の 版の 初期（第13改訂版）
+if (NATIVE_APP) T.setDefault(APP_ZONES);
+const ZB = { n: 1, map: {} };
+const zoneNs = () => { let N = 4; try { N = window.TengelLocal.slots.N || 4; } catch {} return Array.from({ length: N }, (_, i) => i + 1); };
+const zoneSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function zonePart(cfg, old) {      // 変えた 区分だけ のこす（初期と 同じ 区分・こわれた 行は すてる）。old＝前の 初期とも くらべる（前の 版の 設定を 読む とき）
+  if (!cfg || typeof cfg !== 'object') return null;
+  const c = T.cleanCfg(cfg), o = {};
+  for (const k of T.KEYS) if (Array.isArray(cfg[k]) && !T.isDefaultRows(k, c[k]) && !(old && zoneSame(c[k], ZOLD[k]))) o[k] = c[k];
+  return Object.keys(o).length ? o : null;
+}
+function zoneIn(raw) {             // 保存・バックアップの 中身 → データごとの 設定
+  const m = {}; if (!raw || typeof raw !== 'object') return m;
+  const v2 = raw.v === 2, one = v2 ? null : zonePart(raw, true);
+  for (const n of zoneNs()) { const p = v2 ? zonePart(raw.slots && raw.slots[n]) : one && JSON.parse(JSON.stringify(one)); if (p) m[n] = p; }
+  return m;
+}
+const zoneOut = () => (Object.keys(ZB.map).length ? { v: 2, act: ZB.n, slots: JSON.parse(JSON.stringify(ZB.map)) } : null);
+// 使う データが かわった → その データの 買い目に（pwa_shim.js は 先に レースを 入れかえて から 'tengel:slots' を 出す：再計算は 60ms あと なので、この 設定で 数え直す）
+function zoneSync() {
+  if (!NATIVE_APP) return;
+  const n = Slots.on ? Slots.active : 1; if (n === ZB.n) return;
+  ZB.n = n; T.setZones(ZB.map[n] || null); storeSet('tengel.zones', zoneOut());
+  if (!zdirty()) st.zn = 0;        // 買い目編集も 使って いる データに（未保存の 変更が ある ときは そのまま）
+  recompute();
+}
+// ほかの 部品から（マザーデータに レースを 入れる 画面の 下見：pwa_ui.js）：その データの 買い目で 計算する
+window.TengelZones = {
+  use(n, fn) { if (!NATIVE_APP || +n === ZB.n) return fn(); const c = T.getZones(); T.setZones(ZB.map[+n] || null); try { return fn(); } finally { T.setZones(c); } },
+  get: n => zSaved(+n || zCur()), custom: (n, k) => zCus(+n || zCur(), k), get active() { return ZB.n; }
+};
 // バックアップから戻したとき（iPhoneアプリ版）：買い目の設定をまとめて差し替える
 document.addEventListener('tengel:zones', e => {
   const cfg = e.detail == null ? null : e.detail;
-  ZoneStore.save(cfg).catch(() => {});
-  T.setZones(cfg); st.zdraft = null; paintVer(); recompute();
+  if (NATIVE_APP) { ZB.map = zoneIn(cfg); ZoneStore.save(zoneOut()).catch(() => {}); T.setZones(ZB.map[ZB.n] || null); }
+  else { ZoneStore.save(cfg).catch(() => {}); T.setZones(cfg); }
+  st.zds = {}; paintVer(); recompute();
 });
 // 起動直後はこのブラウザに覚えた買い目ですぐ判定し、iPhoneの保存領域を読んだら合わせる
-(() => { const z0 = storeGet('tengel.zones'); if (z0) { try { T.setZones(z0); } catch {} } })();
+(() => {
+  const z0 = storeGet('tengel.zones'); if (!z0) return;
+  try { if (NATIVE_APP) { ZB.map = zoneIn(z0); ZB.n = z0.v === 2 && zoneNs().includes(+z0.act) ? +z0.act : 1; T.setZones(ZB.map[ZB.n] || null); } else T.setZones(z0); } catch {}
+})();
 function paintVer() { const v = $('.brand .ver'); if (v) v.textContent = (typeof Slots !== 'undefined' && Slots.on && Slots.active !== 1 ? '' : '大井 ') + '第13改訂版' + (T.isCustom() ? '・カスタム' : ''); }
 
 // ===== マザーデータ（3つ）：iPhoneアプリ版だけ。どれを使うかで、参考的中率と実測（①〜⑦）が変わる =====
@@ -1702,14 +1761,19 @@ function paintSlotBars() { for (const el of $$('[data-slotbar]')) el.innerHTML =
 function refreshSlots() {
   const L = window.TengelLocal && window.TengelLocal.slots; if (!L) return;
   Slots.on = true; Slots.list = L.info(); Slots.active = (Slots.list.find(s => s.active) || { n: 1 }).n;
+  zoneSync();      // 第4.321版：買い目も その データの 設定に
   paintSlotBars(); setPill(); paintVer();
   if (st.tab === 'stats') motherNote();
+  if (NATIVE_APP && st.tab === 'set') renderSet();      // 名前・使用中の しるし
 }
 async function switchSlot(n) {
   const s = slotObj(n); if (!s || s.active) return;
   if (slotLocked(n)) { toast(`「${s.name}」は、設定タブの「Pカスタム」で解放すると使えるよ（15,000P）`, 3600); return; }
   if (!s.count) { toast(`「${s.name}」はまだ空だよ。設定タブの「マザーデータ」から入れてね`, 3600); return; }
-  try { await window.TengelLocal.slots.setActive(n); toast(`マザーデータを「${s.name}」にしたよ`); }
+  try {
+    const z0 = JSON.stringify(T.getZones()); await window.TengelLocal.slots.setActive(n);
+    toast(`マザーデータを「${s.name}」にしたよ` + (NATIVE_APP && JSON.stringify(T.getZones()) !== z0 ? '（買い目もこのデータの設定に変わったよ）' : ''), 3200);      // 第4.321版
+  }
   catch (err) { toast('切り替えられなかったよ：' + (err && err.message || err), 3600); }
 }
 document.addEventListener('tengel:slots', refreshSlots);
@@ -1810,20 +1874,11 @@ function judgeOf(f) {
 }
 const z2h = s => String(s ?? '').replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
 // 第4.291版（まさちゃん 2026/12/15 17:30「テンゲルの仕組みが分かるような表記は全て消して！」）：理由の 一言は ゾーンの 形 だけ（フィルターの 名前・比・頭数の 条件は 出さない）
-const REASON = {
-  A: ['人気決着が中心の形', '1着人気・2着中穴'],
-  B: ['1着中穴・2着人気', '1着人気・2着大穴'],
-  C0: ['人気寄りの形', '1着人気・2着中穴'],
-  C1: ['1着人気・2着大穴', '1着・2着とも中穴', '1着大穴・2着人気'],
-  C2: ['1着人気・2着大穴か超大穴', '1着中穴・2着大穴か超大穴', '1着大穴・2着人気']
-};
+// 第4.321版：初期の 買い目が App Store版と Web版で ちがう ので、買い目の 形から 作る（字は 前と 同じ）
+const zoneReason = (k, z) => z.a === '人気' && z.b.join() === '人気' ? (k === 'A' ? '人気決着が中心の形' : '人気寄りの形')
+  : z.b.length === 1 && z.b[0] === z.a ? `1着・2着とも${z.a}` : `1着${z.a}・2着${z.b.join('か')}`;
 const HID_ = '買い目に使わないため非表示';      // 第4.291版：わけ（層・序盤・段階・条件）は 出さない
-const HIDE = {
-  A: { 大穴: HID_, 超大穴: HID_ },
-  B: { 超大穴: HID_ },
-  C0: { 大穴: HID_, 超大穴: HID_ },
-  C1: { 超大穴: HID_ }, C2: {}
-};
+const defUse = (k, z) => T.DEFAULT_CFG[k].some(r => r.a === z || r.b.includes(z) || r.t.includes(z));      // その 区分の 初期の 買い目が 使う ゾーンか
 // 3着の番号を出すゾーン（その区分の3着に使うゾーン）
 const t3show = k => T.ZA.filter(z => (T.THIRD[k] || []).some(t => t.includes(z)));      // 第4.270版：超超大穴・超超超大穴 も（買い目編集）
 // 買い目に使わないゾーンの札（初期の買い目なら指示書どおりの文言）。第4.273版から 画面では 番号も うすい 字で 出す（hideNums）・全文コピーは 札だけ
@@ -1831,20 +1886,18 @@ function hideNote(J, z) {
   const k = J.c.kubun, used = new Set();
   J.set.forEach((s, i) => { used.add(s.a); s.b.forEach(b => used.add(b)); ((J.third && J.third[i]) || []).forEach(t => used.add(t)); });
   if (used.has(z)) return null;
-  if (T.isCustom(k)) return '買い目に使わないため非表示';
-  let h = HIDE[k][z] || (T.ZX.includes(z) && HIDE[k]['超大穴']) || '買い目に使わないため非表示';      // 第4.272版：超超大穴・超超超大穴は 超大穴 以上（超大穴と 同じ 決まりで 非表示）
-  return h;
+  return HID_;
 }
 // 第4.272版（まさちゃん 2026/12/07 09:50「超大穴が条件の中に入っている場合、超大穴以上ってことね！」）：超超大穴・超超超大穴は、超大穴が 層・帯の 決まりで 非表示
 //   （A層・B層・序盤R〈ゲート条件未達〉・第1段階）の ときは 同じく 非表示。それ 以外で 買い目に 使わない ときは 前の まま（うすい 字で 番号と「買い目に使わない」）。
 //   第4.273版から 画面は どの ゾーンも うすい 字で 番号を 出す（hideNums）→ zxHid は 全文コピー だけ（番号を 出さない）
-const zxHid = (J, z) => T.ZX.includes(z) && !T.isCustom(J.c.kubun) && !!HIDE[J.c.kubun]['超大穴'] && !!hideNote(J, z);
+const zxHid = (J, z) => T.ZX.includes(z) && !T.isCustom(J.c.kubun) && !defUse(J.c.kubun, '超大穴') && !!hideNote(J, z);
 // 第4.273版：使わない ゾーンの 番号（うすい 字）：「11・5・9（A層固定のため買い目に使わない）」・超超大穴は「14・11・15（13〜15番人気・買い目に使わない）」
 const hideNums = (J, z, hn) => `${J.nums[z].join('・')}（${T.ZX.includes(z) ? T.ZR[z] + '番人気・' : ''}${hn === '買い目に使わないため非表示' ? '' : hn.replace(/非表示$/, '')}買い目に使わない）`;
 // 理由の一言：初期の買い目と同じゾーンなら指示書の文言、まさちゃんが足したゾーンならカスタムと書く
 function reasonOf(k, z) {
   const i = T.DEFAULT_CFG[k].findIndex(d => d.a === z.a && d.b.join() === z.b.join());
-  return i >= 0 ? REASON[k][i] : `カスタム買い目：1着${z.a}・2着${z.b.join('か')}（設定タブで追加）`;
+  return i >= 0 ? zoneReason(k, z) : `カスタム買い目：1着${z.a}・2着${z.b.join('か')}（設定タブで追加）`;
 }
 function numChips(J, nos) { return nos.map(no => `<span class="num ${wakuCls(no, J.maxNo)}">${no}</span>`).join(''); }
 // 第4.122版（まさちゃん 2026/11/04「枠連、枠複を自動で割り出せるようにする！例えば、A層の判定なら枠連や枠福がどことどこになるのかを割り出す。」）：
@@ -4487,12 +4540,32 @@ const ZK = [
 ];
 const cfgEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const copyRows = rows => rows.map(r => ({ a: r.a, b: [...r.b], t: [...r.t] }));
-function zdraft() { if (!st.zdraft) st.zdraft = T.getZones(); return st.zdraft; }
-function zdirty(k) { const d = zdraft(), s = T.getZones(); return k ? !cfgEq(d[k], s[k]) : !cfgEq(d, s); }
+// 第4.321版（まさちゃん 2026/12/28 14:00「買い目は、マザーデータごと(テンゲルデータも含め)に分けて設定できるようにして！」）：
+//   zCur＝買い目編集で 開いて いる データ（ふだんは 使って いる データ）・zSaved＝その データの 保存して ある 買い目・下書き（st.zds）は データごと（ほかの データを 開いても 消えない）
+const zCur = () => NATIVE_APP ? (Slots.on && slotObj(st.zn) ? st.zn : ZB.n) : 1;
+const zSaved = n => NATIVE_APP ? T.cleanCfg(ZB.map[n] || null) : T.getZones();
+const zCus = (n, k) => { if (!NATIVE_APP) return T.isCustom(k); const m = ZB.map[n]; return !!(m && (k ? m[k] : true)); };
+const zName = n => (NATIVE_APP && Slots.on && slotObj(n) ? slotObj(n).name : motherName());
+function zdraft() { const n = zCur(); if (!st.zds[n]) st.zds[n] = zSaved(n); return st.zds[n]; }
+function zdirty(k, n) { n = n || zCur(); const d = st.zds[n]; if (!d) return false; const s = zSaved(n); return k ? !cfgEq(d[k], s[k]) : !cfgEq(d, s); }
+// その データの レース（実測の 形）：使って いる データは 計算ずみ・ほかの データは ここで 数える
+function zDerived(n) {
+  if (!NATIVE_APP || !Slots.on || n === Slots.active) return st.derived;
+  try { return window.TengelLocal.slots.rows(n).map(r => T.derive(r)); } catch { return []; }
+}
+const zFixed = n => NATIVE_APP && (!Slots.on || (slotObj(n) || {}).fixed !== false);      // テンゲルデータ：数・％は 出さない（statsFixed と 同じ 決まり）
+// どの データの 買い目を 決めるか（App Store版）
+function zDataHTML(n) {
+  if (!NATIVE_APP || !Slots.on) return '';
+  return `<div class="zdsel" role="group" aria-label="買い目を決めるデータ"><span class="zdlab">どのデータの買い目？</span><div class="zdchips">${Slots.list.map(x => {
+    const lk = slotLocked(x.n), m = [x.active ? '使用中' : '', zdirty(null, x.n) ? '未保存' : zCus(x.n) ? 'カスタム' : ''].filter(Boolean).join('・');
+    return `<button type="button" class="zdchip${x.n === n ? ' on' : ''}${lk ? ' lock' : ''}" data-zn="${x.n}" aria-pressed="${x.n === n}"><b>${esc(x.name)}</b>${lk || m ? `<span>${lk ? '🔒' : m}</span>` : ''}</button>`;
+  }).join('')}</div>${n === Slots.active ? '' : `<p class="small muted zdnote">今、判定に使っているのは「${esc(motherName())}」だよ。「${esc(zName(n))}」を使うと、ここで決めた買い目に切り替わるよ。</p>`}</div>`;
+}
 const rowLabel = r => r.a + '→' + (r.b.length ? r.b.join('／') : '？');
 // 下書きの買い目を基盤データ（大井）に当てはめて数える（保存する前に比べられるように）
-function previewRows(k, rows) {
-  const rs = st.derived.filter(r => r.inStats && r.kubun === k);
+function previewRows(k, rows, all) {
+  const rs = (all || st.derived).filter(r => r.inStats && r.kubun === k);
   const out = rows.map(() => ({ hit: 0, hit3n: 0, tri: 0 }));
   let n3 = 0, tri = 0, hit = 0;
   for (const r of rs) {
@@ -4508,17 +4581,17 @@ function previewRows(k, rows) {
 const zpick = (f, lab, sel) => `<div class="zr-line"><span class="zr-lab">${lab}</span><div class="zpick" data-f="${f}" role="group" aria-label="${lab}">${T.ZA.map(z => `<button type="button" data-z="${z}" aria-pressed="${sel.includes(z)}"${T.ZX.includes(z) ? ' class="zx"' : ''}>${z}<small>${T.ZR[z]}</small></button>`).join('')}</div></div>`;
 function renderSet() {
   const box = $('#zoneCard'); if (!box) return;
-  const d = zdraft(), k = st.zk, rows = d[k], meta = ZK.find(x => x[0] === k);
-  const pv = previewRows(k, rows), pd = previewRows(k, T.DEFAULT_CFG[k]);
+  const n = zCur(), d = zdraft(), k = st.zk, rows = d[k], meta = ZK.find(x => x[0] === k), all = zDerived(n);
+  const pv = previewRows(k, rows, all), pd = previewRows(k, T.DEFAULT_CFG[k], all);
   const noData = st.dbState !== 'on';
   // 第4.123版（App Store版）：テンゲルデータを 使って いる ときは 数（走・的中数）を 出さない（%だけ）
-  const fxd = statsFixed(), SHOKI = '第13改訂版の初期なら';
+  const fxd = zFixed(n), SHOKI = '第13改訂版の初期なら';
   const cnt = (a, b) => `<b>${a}/${b}</b>（${pct(a, b)}）`;      // 第4.249版：テンゲルデータ（fxd）では 数も ％も 出さない（下で 行ごと 出さない）
   // 第4.293版（まさちゃん 2026/12/15 22:38「赤四角に、買い目カスタム済み、に変えて！」）：保存した 買い目が 初期と ちがう（T.isCustom()）ときは 見出しの 横に「買い目カスタム済み」（前は 上の 帯の ロゴの 横に「カスタム買い目」：App Store版は 出さない）
-  let h = `<h2>買い目編集${T.isCustom() ? '<span class="chip cus zcdone">買い目カスタム済み</span>' : ''}</h2>
-  <p class="hint" style="margin:0 0 10px">区分ごとに、馬単の<b>1着→2着</b>と3連単の<b>3着</b>を決められるよ。保存すると、判定と実測（${STN}）がこの買い目で計算されるよ。保存済みの購入記録は、保存したときの買い目のままだよ。</p>
+  let h = `<h2>買い目編集${zCus(n) ? '<span class="chip cus zcdone">買い目カスタム済み</span>' : ''}</h2>
+  ${zDataHTML(n)}<p class="hint" style="margin:0 0 10px">${NATIVE_APP ? 'データごとに、買い目を分けて決められるよ（使うデータを切り替えると、買い目も一緒に切り替わるよ）。' : ''}区分ごとに、馬単の<b>1着→2着</b>と3連単の<b>3着</b>を決められるよ。保存すると、判定と実測（${STN}）がこの買い目で計算されるよ。保存済みの購入記録は、保存したときの買い目のままだよ。</p>
   <p class="small muted" style="margin:-4px 0 10px">ゾーン（単勝の人気）：人気 1〜3・中穴 4〜6・大穴 7〜9・超大穴 10〜12・<b>超超大穴 13〜15・超超超大穴 16〜18</b>（超超大穴・超超超大穴は初期の買い目には入っていないよ。13頭以上のレースで使えるよ）</p>
-  <div class="zk-tabs">${ZK.map(([key, short]) => `<button type="button" class="fchip${T.isCustom(key) || zdirty(key) ? ' cus' : ''}" data-zk="${key}" aria-pressed="${key === k}">${short}</button>`).join('')}</div>
+  <div class="zk-tabs">${ZK.map(([key, short]) => `<button type="button" class="fchip${zCus(n, key) || zdirty(key) ? ' cus' : ''}" data-zk="${key}" aria-pressed="${key === k}">${short}</button>`).join('')}</div>
   <div class="zk-head"><b>${meta[2]}</b>${T.isDefaultRows(k, rows) ? '<span class="chip">第13改訂版の初期</span>' : '<span class="chip cus">カスタム</span>'}${zdirty(k) ? '<span class="chip dirty">未保存</span>' : ''}</div>
   <p class="small muted" style="margin:4px 0 0">${meta[3]}。${noData || fxd ? '' : `基盤データ（大井）では${pv.n}走。`}</p>
   <ol class="zedit">`;
@@ -4537,28 +4610,40 @@ function renderSet() {
   <div class="row" style="margin-top:10px"><button class="btn" type="button" data-zact="add"${rows.length >= T.MAXZ ? ' disabled' : ''}>＋買い目を足す</button><button class="btn ghost" type="button" data-zact="def">この区分を初期に戻す</button></div>
   ${noData || fxd ? '' : `<div class="zsum">この区分の合計（基盤データ ${pv.n}走）：馬単 ${cnt(pv.hit, pv.n)}・3連単ゾーン ${cnt(pv.tri, pv.n3)}<br><span class="muted">${SHOKI}：馬単 ${pd.hit}/${pd.n}（${pct(pd.hit, pd.n)}）・3連単 ${pd.tri}/${pd.n3}</span><br><span class="muted small">※的中数だけで決めないでね。人気寄りの買い目ほど当たりは増えて、配当は下がりやすいよ</span></div>`}
   <div class="zsave${zdirty() ? ' sticky' : ''}"><button class="btn primary" type="button" data-zact="save">保存する</button><button class="btn" type="button" data-zact="undo">変更を取り消す</button><span class="msg" id="zmsg">${zdirty() ? '未保存の変更があるよ' : '保存済みだよ'}</span></div>
-  <details style="margin-top:12px"><summary class="small" style="cursor:pointer">全部の区分を第13改訂版の初期に戻す</summary><div class="row" style="margin-top:8px"><button class="btn danger" type="button" data-zact="allDef">全区分を初期に戻して保存</button></div></details>`;
+  <details style="margin-top:12px"><summary class="small" style="cursor:pointer">${NATIVE_APP && Slots.on ? `「${esc(zName(n))}」の買い目を全部初期に戻す` : '全部の区分を第13改訂版の初期に戻す'}</summary><div class="row" style="margin-top:8px"><button class="btn danger" type="button" data-zact="allDef">全区分を初期に戻して保存</button></div></details>`;
+  if (NATIVE_APP && Slots.on) h += `<details class="zcopy" style="margin-top:8px"><summary class="small" style="cursor:pointer">他のデータの買い目を写す</summary><p class="small muted" style="margin:6px 0 0">選んだデータの全部の区分の買い目を、「${esc(zName(n))}」に写すよ（写した後に「保存する」を押してね）。</p><div class="row" style="margin-top:8px">${Slots.list.filter(x => x.n !== n && !slotLocked(x.n)).map(x => `<button class="btn" type="button" data-zact="copy" data-from="${x.n}">${esc(x.name)}から写す</button>`).join('')}</div></details>`;
   box.innerHTML = h;
 }
 function setZmsg(t, bad) { const m = $('#zmsg'); if (m) { m.textContent = t; m.style.color = bad ? 'var(--bad)' : ''; } }
 async function saveZones() {
-  const d = zdraft();
+  const n = zCur(), d = zdraft();
   for (const [key, , name] of ZK) { const bad = d[key].findIndex(r => !r.b.length); if (bad >= 0) { st.zk = key; renderSet(); setZmsg(`❌ ${name}の第${bad + 1}に2着がないよ。えらんでから保存してね`, true); return; } }
   if (!zdirty()) { setZmsg('変更はないよ（保存済み）'); return; }
   const allDef = T.KEYS.every(key => T.isDefaultRows(key, d[key]));
   const cfg = allDef ? null : JSON.parse(JSON.stringify(d));
   try {
-    await ZoneStore.save(cfg);
-    T.setZones(cfg); st.zdraft = null; paintVer();
+    if (NATIVE_APP) {      // 第4.321版：この データの 分だけ 保存（ほかの データの 設定・下書きは そのまま）
+      const map0 = ZB.map, part = zonePart(cfg); ZB.map = Object.assign({}, map0); if (part) ZB.map[n] = part; else delete ZB.map[n];
+      try { await ZoneStore.save(zoneOut()); } catch (err) { ZB.map = map0; throw err; }
+      delete st.zds[n]; if (n === ZB.n) T.setZones(part);
+    } else { await ZoneStore.save(cfg); T.setZones(cfg); st.zds = {}; }
+    paintVer();
     st.derived = [...st.recs.values()].map(r => T.derive(r));
     renderResult(); renderSet();
-    setZmsg(`✅ 保存したよ。判定と実測（${STN}）に反映したよ`);
-    toast(allDef ? '買い目を第13改訂版の初期に戻したよ' : '買い目を保存したよ');
+    const rest = NATIVE_APP && Slots.on ? Slots.list.filter(x => x.n !== n && zdirty(null, x.n)).map(x => x.name) : [];
+    setZmsg((NATIVE_APP && Slots.on && n !== Slots.active ? `✅ 「${zName(n)}」の買い目を保存したよ。このデータを使うと、判定に反映されるよ` : `✅ 保存したよ。判定と実測（${STN}）に反映したよ`) + (rest.length ? `（${rest.join('・')}は未保存だよ）` : ''));
+    toast((NATIVE_APP && Slots.on ? `「${zName(n)}」の` : '') + (allDef ? '買い目を第13改訂版の初期に戻したよ' : '買い目を保存したよ'));
   } catch (err) { setZmsg('❌ 保存できなかったよ：' + (err && err.message || err), true); }
 }
 $('#zoneCard').addEventListener('click', e => {
   const d = zdraft(), k = st.zk, rows = d[k];
   const zk = e.target.closest('[data-zk]'); if (zk) { st.zk = zk.dataset.zk; renderSet(); return; }
+  const zn = e.target.closest('[data-zn]');
+  if (zn) {      // 第4.321版：買い目を 決める データを えらぶ（使う データは かえない）
+    const n = +zn.dataset.zn, x = slotObj(n); if (!x) return;
+    if (slotLocked(n)) { toast(`「${x.name}」は、設定タブの「Pカスタム」で解放すると使えるよ（15,000P）`, 3600); return; }
+    st.zn = n; renderSet(); return;
+  }
   const zb = e.target.closest('.zpick button');
   if (zb) {
     const i = +zb.closest('.zrow').dataset.i, f = zb.closest('.zpick').dataset.f, z = zb.dataset.z, r = rows[i];
@@ -4581,9 +4666,10 @@ $('#zoneCard').addEventListener('click', e => {
     rows.push({ a: '人気', b: [], t: [] }); renderSet();
     const last = $$('#zoneCard .zrow').pop(); if (last) last.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } else if (a === 'def') { d[k] = copyRows(T.DEFAULT_CFG[k]); renderSet(); toast('この区分を初期の買い目にしたよ（保存はまだ）'); }
-  else if (a === 'undo') { st.zdraft = null; renderSet(); toast('保存してある買い目に戻したよ'); }
+  else if (a === 'undo') { delete st.zds[zCur()]; renderSet(); toast('保存してある買い目に戻したよ'); }
   else if (a === 'save') saveZones();
-  else if (a === 'allDef') { st.zdraft = {}; for (const key of T.KEYS) st.zdraft[key] = copyRows(T.DEFAULT_CFG[key]); saveZones(); }
+  else if (a === 'allDef') { const o = {}; for (const key of T.KEYS) o[key] = copyRows(T.DEFAULT_CFG[key]); st.zds[zCur()] = o; saveZones(); }
+  else if (a === 'copy') { const from = +za.dataset.from, src = st.zds[from] || zSaved(from), o = {}; for (const key of T.KEYS) o[key] = copyRows(src[key]); st.zds[zCur()] = o; renderSet(); toast(`「${zName(from)}」の買い目を写したよ（保存はまだ）`); }
 });
 
 // ===== データ接続 =====
@@ -4660,8 +4746,12 @@ paintVer(); formToUI(); renderResult(); setPill();
 if (window.TengelLocal && window.TengelLocal.ready) window.TengelLocal.ready.then(refreshSlots).catch(() => {});
 ZoneStore.load().then(z => {
   const before = JSON.stringify(T.getZones());
-  T.setZones(z); storeSet('tengel.zones', z == null ? null : z); paintVer();
-  if (JSON.stringify(T.getZones()) !== before) { st.zdraft = null; recompute(); }
+  if (NATIVE_APP) {
+    ZB.map = zoneIn(z); T.setZones(ZB.map[ZB.n] || null);
+    if (z && z.v !== 2) ZoneStore.save(zoneOut()).catch(() => {}); else storeSet('tengel.zones', zoneOut());      // 前の 版の 形 → 新しい 形で 保存し直す（1回だけ）
+  } else { T.setZones(z); storeSet('tengel.zones', z == null ? null : z); }
+  paintVer();
+  if (JSON.stringify(T.getZones()) !== before) { st.zds = {}; recompute(); } else if (NATIVE_APP && st.tab === 'set') renderSet();
 }).catch(() => {});
 const t0 = storeGet('tengel.tab'); if (t0) setTab(t0 === 'ledger' ? 'rec' : t0);
 if (window.claude && typeof window.claude.use === 'function') { setupDB(); setupOCR(); setupDownloads(); }

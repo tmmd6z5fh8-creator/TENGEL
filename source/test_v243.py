@@ -229,7 +229,7 @@ try:
             mk: o.querySelectorAll('.hpmk').length, dim: o.querySelectorAll('.hpbd .hpdim').length, st: [...o.querySelectorAll('.hpst b')].map(e => e.textContent), end: !!o.querySelector('.hpend'), big: (o.querySelector('.hpbig') || {}).textContent }; }""")
         check(i3 and i3['kind'] == 'drop' and i3['z'] == 96 and i3['sec'] == ['遊び方', '色と当たり', '激馬熱馬の瞬間'] and i3['h2'] == ['玉の光る色で当たりがわかる！'] and i3['wide'],
               '③ 遊び方（遊び方・色と当たり・激馬熱馬の瞬間）・いちばん 上・横に はみ出さない')
-        check([r[1] for r in dd['rows']] == ['白', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'] and dd['rows'][6][2] == 'チケット扉：壁紙チケットか7,000P' and dd['rows'][1][2] == 'ポイント：10P〜300P'
+        check([r[1] for r in dd['rows']] == ['白', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'] and dd['rows'][6][2] == 'チケット扉：壁紙50%オフか7,000P' and dd['rows'][1][2] == 'ポイント：10P〜300P'
               and dd['rows'][7][2] == '40,000P' and dd['mk'] == 4 and dd['dim'] == 1 and dd['st'] == ['赤と金のプチュン！', '真っ暗…', '激馬熱馬！'] and dd['big'] == '40,000P獲得！',
               f'③ 色と当たり 8つ（白 ハズレ〜激馬熱馬 40,000P）・台の 番号 ①〜④・激馬熱馬の瞬間（プチュン → 真っ暗 → 激馬熱馬）・40,000P獲得')
         check('確率' not in i3['txt'] and not re.search(r'1/\d', i3['txt']) and '%' not in i3['txt'], '③ 遊び方に 確率は ない')

@@ -4579,6 +4579,8 @@ def bolt_curve(rnd, xa, xb, h):
     return bolt(rnd, base, .24, 3)
 
 
+# 第4.321版：トレーニングセンター（扉・ルーレット・激馬熱馬）の プチュンは、この 部品の 場所・色・時刻を 読んで 1まいの キャンバスに 描く（tc/tc_fx.js の pcParse・pcPaint）。
+#   ここの CSS（.pc の 色・動きの 数・FZ_T・LINE_Y）を 変えたら、tc_fx.js の 数も 同じに する（test_v321.py が 絵で くらべる）
 def freeze_layers(seed=93):
     """押した瞬間のフリーズ（HTML）：白く光る → 横に流れる帯 → 赤い粒 → 青い画面と白い光・細い電気 → 横一本線と電気 → 点に縮む・光の粒"""
     rnd = random.Random(seed)

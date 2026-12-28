@@ -78,7 +78,8 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch()
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
-        ctx.add_init_script(DATE_AT); ctx.add_init_script(FAKE)
+        from test_oldz import OLDZ      # 第4.321版：前の 初期の 買い目（B層：中穴→人気・人気→大穴）を 入れて、前と 同じ 形で 見る
+        ctx.add_init_script(DATE_AT); ctx.add_init_script(FAKE); ctx.add_init_script(OLDZ)
         ctx.add_init_script("if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tengel.form', %s); sessionStorage.setItem('seeded', '1'); }" % json.dumps(json.dumps(FORM, ensure_ascii=False)))
         marks = {}
 

@@ -20,7 +20,8 @@ IDS = list(ORDER)
 CAT = 8
 CAT_NAME = 'ウルトラパック'
 PRODUCT = 'jp.tengel.app.ultra1'
-PRICE = dict(gear=25000, farm=25000, eclipse=25000, tcb=15000, moon=35000, dawn=35000)
+# 第4.321版（まさちゃん 2026/12/28 14:10「全ての壁紙をあと7000Pずつ高くして！」）：6つとも ＋7,000P（25,000・15,000・35,000 → 32,000・22,000・42,000P）
+PRICE = dict(gear=32000, farm=32000, eclipse=32000, tcb=22000, moon=42000, dawn=42000)
 NAMES = dict(gear='歯車時計', farm='牧場', eclipse='日蝕の王座', tcb='テンゲルカードバトル', moon='月影の星海', dawn='暁の天宮')
 DESC = dict(gear='時計とダービー', farm='おりがみのおひるね', eclipse='黒い太陽と紅の翼', tcb='幻の馬と神様馬のカード', moon='三日月の幻の馬', dawn='雲の上の神様馬')
 ALT = dict(

@@ -66,7 +66,7 @@ check('const SUPER = 10;' in fx_ and 'if (r >= SUPER) sp.push({ no: +no, rank: r
       '第4.272版 fx.js：的中演出の 条件の 超大穴＝超大穴 以上（10番人気〜）・帯の 札は ゾーンの 名前・長い 帯は かたまりの 間で 2行に')
 check("const ana = has12 && (OVER(z1, '大穴') || OVER(z2, '大穴'));" in eng and "sup1: OVER(z1, '超大穴')," in eng and 'const OVER = (z, z0) =>' in eng,
       '第4.272版 engine.js：穴決着（穴絡み）＝1・2着に 大穴 以上・1着超大穴＝1着が 超大穴 以上')
-check("let h = HIDE[k][z] || (T.ZX.includes(z) && HIDE[k]['超大穴']) || '買い目に使わないため非表示';" in src and 'const zxHid = (J, z) =>' in src and src.count('!zxHid(J, z)') == 1,
+check("const HID_ = '買い目に使わないため非表示';" in src and "const defUse = (k, z) =>" in src and 'const zxHid = (J, z) =>' in src and src.count('!zxHid(J, z)') == 1,
       '第4.272版 src.html：超超大穴・超超超大穴は 超大穴が 非表示の 区分（A層・B層・序盤R・第1段階）で 同じく 非表示（第4.273版から 画面は うすい 字で 番号・全文コピーは 札だけ）')
 check('<b>超大穴以上</b>（単勝10番人気以降：超大穴・超超大穴・超超超大穴）' in man and '13番人気より下の馬も数えないよ' not in man
       and (('「超大穴」は、超大穴以上（10番人気以降）のことだよ' in man and '1着か2着に、大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in man and '<dt>記号A〜R</dt>' in man) or '<!--@glossary-->' not in man),      # 第4.291版：用語集は content_app.html（アプリの 中身）に
@@ -83,7 +83,7 @@ check('前にあった壁紙' not in man and '光の輪の芝コース' not in m
 check("d='名前・フレンドコード・申請・ランキング・見せる項目・近くの人と'" in bm and "'pick': {'d': 'ゾーンの「買い目を予約」・券種の行で馬を選んで「編集を完了」'" in bm
       and "'record': {'d': '買い目の予約・結果を決める・金額・着順'" in bm, '説明書の 目次の 説明（フレンド・買う馬を選ぶ・結果と収支を記録する）')
 check("('単勝5連勝の' + READ_WHAT(race))" in pu and "'同じ単勝5連勝の読み込みなので0Pだよ'" in src and '読み直し（0P）と単勝5連勝の読み込みは数えないよ' in bx
-      and "'5連の予想の'" not in pu and "'${esc(motherName())}では${pv.n}走。'" in at and "'マザーデータにあるこのレース自身は外して" in at,
+      and "'5連の予想の'" not in pu and "'${esc(zName(n))}では${pv.n}走。'" in at and "'マザーデータにあるこのレース自身は外して" in at,
       'アプリの 言い方：「5連の予想」→ 単勝5連勝（ポイントの 履歴・読み込みの 一言・結果ボードカスタム）・「基盤データ」→ マザーデータの 名前（アプリ）')
 dims = json.load(open('manual/dims_app.json', encoding='utf8'))
 check("SHOT_NOW = os.environ.get('SHOT_NOW', '2026-11-14T08:30:00Z')" in sa and 'ctx.add_init_script(CLOCK)' in sa and "m.innerText.includes('判定へ')" in sa and dims['bottom_bars']['h'] > 150,
@@ -110,9 +110,9 @@ check(eo['same'] and eo['n'] >= 280, f'テンゲルデータ（大井 {eo["n"]}�
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa = BL.privacy(LG, 'app')
-check(LG['revised'] in ('2026年12月7日', '2026年12月12日') and 'フレンドに見せる名前を保存したとき（名前を保存していれば、フレンドの画面を開いたとき）に、フレンドコードを作るため' in pa
-      and '「ネットのフレンドをまた始める」を押すまでサーバーにはつなぎません' in pa and '「ネットのフレンドを始める」を押したときだけ' not in pa and ('改定：2026年12月7日' in pa or '改定：2026年12月12日' in pa),      # 第4.280版：改定 12月12日（ウルトラパック）
-      'プライバシーポリシー（アプリ版）：ネットのフレンドは 名前を 保存した ときに つなぐ・やめた 後は「また始める」まで つながない・改定 12月7日')
+check(re.fullmatch(r'2026年12月([7-9]|[12]\d|3[01])日', LG['revised']) and 'フレンドに見せる名前を保存したとき（名前を保存していれば、フレンドの画面を開いたとき）に、フレンドコードを作るため' in pa
+      and '「ネットのフレンドをまた始める」を押すまでサーバーにはつなぎません' in pa and '「ネットのフレンドを始める」を押したときだけ' not in pa and ('改定：' + LG['revised']) in pa,      # 第4.280版：改定 12月12日（ウルトラパック）
+      'プライバシーポリシー（アプリ版）：ネットのフレンドは 名前を 保存した ときに つなぐ・やめた 後は「また始める」まで つながない・改定 ' + LG['revised'])
 sys.path.insert(0, 'kisekae'); import build_fonts as BF
 have = set(open(os.path.join('ios', 'fonts', 'ks', 'chars_body.txt'), encoding='utf8').read()); need = set(BF.body_chars()) - have
 check(not need, f'テーマの しぼった 字：新しい 字も 入る（足りない 字 {len(need)}：{"".join(sorted(need))[:40]}）')
@@ -135,13 +135,14 @@ check('レースを入れる</span>を押すと、単勝5連勝のページの�
       and '<b>レース名・発走時刻</b>（任意）は、画像から読めたら入るよ' in mh and '超大穴以上</b>（単勝10番人気以降：超大穴・超超大穴・超超超大穴）' in mh,
       'アプリの 説明書：単勝5連勝の 組み立て方・用語（記号A〜R・穴絡み・自分で入力）・レース名と 発走時刻・ど的中は 超大穴 以上')
 ap = page
-check('同じ単勝5連勝の読み込みなので0Pだよ' in ap and '同じ5連の予想' not in ap and 'この区分の合計（${esc(motherName())} ${pv.n}走）' in ap and '基盤データでは' not in ap
+check('同じ単勝5連勝の読み込みなので0Pだよ' in ap and '同じ5連の予想' not in ap and 'この区分の合計（${esc(zName(n))} ${pv.n}走）' in ap and '基盤データでは' not in ap
       and 'マザーデータにあるこのレース自身は外して' in ap, 'アプリの index.html：単勝5連勝の 読み込み・買い目編集の 数は マザーデータの 名前')
 tcb = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
 check('d: 1069, d0: 969' in tcb and '1 / 475' in tcb and '1 / 970' in tcb and '1 / 669' in tcb and '1 / 275' not in tcb, 'アプリの tc_bundle.js：新しい 確率（第4.280版）')
 
 NT = rd('test_native.py'); T33 = rd('test_v233.py')
 FAKE = re.search(r'\nFAKE = """(.*?)"""', NT, re.S).group(1)
+from test_oldz import OLDZ      # 第4.321版：前の 初期の 買い目を 入れて、前と 同じ 形で 見る
 _ns = {}; exec(re.search(r'^FORM = .*?\n(?=DATE_AT)', T33, re.M | re.S).group(0), _ns); FORM = _ns['FORM']      # 大井 8R・14頭・発走 15:40（B層：第1 中穴→人気・第2 人気→大穴）
 assert FORM['date'] == '2026-10-10' and FORM['start'] == '15:40'
 # 時計：2026/10/10 15:38:30（発走 15:40 の 2分30秒前）。__shift(ms) で 進める
@@ -190,7 +191,7 @@ try:
         br = p.chromium.launch()
         print('■ ① 判定の ゾーンの「買い目を予約」・見出し「買い目を追加」・行の「編集を完了」と 札')
         cr = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
-        cr.add_init_script(CLOCK); cr.add_init_script(FAKE)
+        cr.add_init_script(CLOCK); cr.add_init_script(FAKE); cr.add_init_script(OLDZ)
         cr.add_init_script("if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tengel.form', %s); sessionStorage.setItem('seeded', '1'); }" % json.dumps(json.dumps(FORM, ensure_ascii=False)))
         cr.expose_binding('__saveBackup', lambda s, t: None); cr.expose_binding('__marker', lambda s, q: {'ok': True, 'has': False, 'value': None})
         R = cr.new_page(); R.on('pageerror', lambda e: errs.append(str(e)[:300])); boot(R); R.wait_for_timeout(600)
@@ -276,7 +277,7 @@ try:
 
         print('■ ③ 予約して いない レース：判定の 画面を 開いた まま 1分後を すぎる → 15秒ごとに 見て 締切済み')
         cr = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
-        cr.add_init_script(CLOCK); cr.add_init_script(FAKE)
+        cr.add_init_script(CLOCK); cr.add_init_script(FAKE); cr.add_init_script(OLDZ)
         cr.add_init_script("if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tengel.form', %s); sessionStorage.setItem('seeded', '1'); }" % json.dumps(json.dumps(FORM, ensure_ascii=False)))
         cr.expose_binding('__saveBackup', lambda s, t: None); cr.expose_binding('__marker', lambda s, q: {'ok': True, 'has': False, 'value': None})
         R = cr.new_page(); R.on('pageerror', lambda e: errs.append(str(e)[:300])); boot(R); R.wait_for_timeout(600)
@@ -371,7 +372,7 @@ try:
 
         print('■ ⑦ 超大穴 以上（13〜18番人気）：番号の 一覧の 非表示・的中演出の 条件・帯（第4.272版 09:50）')
         cz = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True, is_mobile=True)
-        cz.add_init_script(CLOCK); cz.add_init_script(FAKE)
+        cz.add_init_script(CLOCK); cz.add_init_script(FAKE)      # 第4.321版：ここは 初期の 買い目で 見る
         cz.add_init_script("if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tengel.form', %s); sessionStorage.setItem('seeded', '1'); }" % json.dumps(json.dumps(FORM, ensure_ascii=False)))
         cz.expose_binding('__saveBackup', lambda s, t: None); cz.expose_binding('__marker', lambda s, q: {'ok': True, 'has': False, 'value': None})
         Z = cz.new_page(); Z.on('pageerror', lambda e: errs.append(str(e)[:300])); boot(Z); Z.wait_for_timeout(600)

@@ -315,8 +315,8 @@ console.log(JSON.stringify(out));
     o = json.loads(r.stdout or '{}') if r.returncode == 0 else {}
     if r.returncode: print(r.stderr[-800:])
     check(o.get('prod') == ['unlock', 'ultra', 4400, 0, 'ウルトラパック', -1, -1], f'商品：jp.tengel.app.ultra1（買い切り・4,400円・what＝ultra・ポイントの パック・サブスクの 一覧には 入らない）（{o.get("prod")}）')
-    check(o.get('ultra') == ['jp.tengel.app.ultra1', 10000, 1, '[[5,1],[2,3]]', 'gear:25000,farm:25000,eclipse:25000,tcb:15000,moon:35000,dawn:35000'],
-          f'中身：特典 10,000P・壁紙チケット 1枚・バトルコイン増幅チケット ×5 1枚・×2 3枚／壁紙 6種類（歯車時計・牧場・日蝕の王座 25,000P・テンゲルカードバトル 15,000P・月影の星海・暁の天宮 35,000P）（{o.get("ultra")}）')
+    check(o.get('ultra') == ['jp.tengel.app.ultra1', 10000, 1, '[[5,1],[2,3]]', 'gear:32000,farm:32000,eclipse:32000,tcb:22000,moon:42000,dawn:42000'],
+          f'中身：特典 10,000P・壁紙チケット 1枚・バトルコイン増幅チケット ×5 1枚・×2 3枚／壁紙 6種類（歯車時計・牧場・日蝕の王座 32,000P・テンゲルカードバトル 22,000P・月影の星海・暁の天宮 42,000P：第4.321版で ぜんぶ ＋7,000P）（{o.get("ultra")}）')
     check(o.get('own0') is False and o.get('buy') == ['tx-950', 'unlock', 'ultra', 0, 'tx-950-bonus', 'purchase', 'paid_pack', 10000, '950', True, 15000, 10000],
           f'買う：tx-950（unlock・ultra・0P）＋ 特典 tx-950-bonus（買った ポイント 10,000P）（{o.get("buy")}）')
     check(o.get('again') == [None, None], '同じ 取引は 2回 足さない（特典も 1回）')
@@ -372,7 +372,7 @@ if 'ultra' in PARTS:
             ctn = pg.evaluate("() => { const T = window.TengelCTix; if (!T) return null; return [T.count(5), T.count(2)]; }")
             check(ctn == [1, 3], f'バトルコイン増幅チケット：×5 1枚・×2 3枚（{ctn}）')
             check(all(x == '🔒 ' + f'{UL.PRICE[i]:,}P' for x, i in zip(u1['locks'], u1['ids'])), f'6種類は ポイントの カギ（{u1["locks"]}）')
-            # ポイントで 解放（テンゲルカードバトル 15,000P）
+            # ポイントで 解放（テンゲルカードバトル 22,000P）
             pg.evaluate("() => TengelWallet.grant ? TengelWallet.grant('test-v280', 30000, 'テスト') : null"); pg.wait_for_timeout(300)
             pg.locator('#setKisekae .kst[data-ks=tcb]').click(); pg.wait_for_timeout(400)
             cf = pg.evaluate("() => [...document.querySelectorAll('#setKisekae .kst[data-ks=tcb] [data-ksact]')].map(b => b.dataset.ksact + ':' + b.innerText)")
@@ -382,15 +382,16 @@ if 'ultra' in PARTS:
                 act = b_[0].split(':')[0]; tb = pg.evaluate('TengelWallet.total()')
                 pg.locator(f'#setKisekae .kst[data-ks=tcb] [data-ksact={act}]').first.click(); pg.wait_for_timeout(700)
                 ok1 = pg.evaluate("TengelKisekae.usable('tcb')"); ta = pg.evaluate('TengelWallet.total()')
-                check(ok1 and tb - ta == 15000, f'テンゲルカードバトル：15,000P で 解放（{tb} → {ta}）')
+                check(ok1 and tb - ta == 22000, f'テンゲルカードバトル：22,000P で 解放（{tb} → {ta}）')
             else:
                 check(False, f'カギの タイルを 押すと ポイントで 解放の ボタン（{cf}）')
-            # 壁紙チケットで 解放（月影の星海 35,000P の かわり）
+            # 壁紙チケットで 解放（第4.321版：50%オフ ＝ 月影の星海 42,000P → 21,000P）
+            pg.evaluate("() => TengelWallet.grant('test-v280b', 30000, 'テスト')"); pg.wait_for_timeout(400)
             pg.locator('#setKisekae .kst[data-ks=moon]').click(); pg.wait_for_timeout(400)
             tb = pg.evaluate('TengelWallet.total()')
             pg.locator('#setKisekae .kst[data-ks=moon] [data-ksact=ticket]').first.click(); pg.wait_for_timeout(700)
             mn = pg.evaluate("() => [TengelKisekae.usable('moon'), TCInfo.tickets(), TengelWallet.total(), TengelKisekae.ultra().n, TengelKisekae.count()]")
-            check(mn[0] and mn[1] == 0 and mn[2] == tb and mn[3] == 2, f'月影の星海：壁紙チケットで 解放（ポイントは そのまま・解放 2/6）（{mn}）')
+            check(mn[0] and mn[1] == 0 and mn[2] == tb - 21000 and mn[3] == 2, f'月影の星海：壁紙チケットで 50%オフの 21,000P で 解放（解放 2/6）（{mn}）')
             # 使う → 上の 帯に 動く 壁紙（WebGL）
             pg.evaluate("() => TengelKisekae.apply('moon')"); pg.wait_for_timeout(500)
             pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(600)      # 判定タブの 上の 絵（#ksBnr）

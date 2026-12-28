@@ -70,7 +70,10 @@ const TCCare = (() => {
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      // 絵の 場所（アプリは 名前だけ）
   const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };      // 第4.320版：petHearts＝撫でる 1回（開いて 閉じるまで）の ハート：[確率, こ数]（heartEvery・heartGive は なくした）      // 第4.319版：auto…＝時間で たまる ハート（180秒ごとに ＋3・7こまで）      // 第4.292版：win 1/6 → 1/4      // 第4.264版：perMin 5（1分に 5こ）→ heartEvery 180秒・heartGive 3（3分に 1回 ＋3）・win 1/22 → 1/6      // 第4.230版：stockEvery 300 → 480秒（8分ごとに 5つ：tc_app.js の TOKEN_MIN と 同じ）・win 1/66 → 1/22／第4.165版：600 → 300秒／第4.159版（まさちゃん 11/12 10:37「お世話の最大トークン25回にして！」）：stockMax 20 → 25
-  const HURRY = 2.8, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
+  // 第4.321版（まさちゃん 2026/12/28 14:07「馬の動きの速度がゆっくり過ぎて元気が無いように見える… もっと現実的なリアルな動きの速度にして！」）：
+  //   ふだんの 歩きを 本物の 常歩の 速さに した（tc_horse.js の WALK：1.17 → 1.68）ので、急ぎ足の 倍率は 2.8 → 2.0（進む 速さは 前と 同じくらい・足の 運びは 前より 自然に）。
+  //   食べる・すりすり・のび などの 長さも 少しずつ 短く（動きを 速く した ぶん・待ち時間も 短く）
+  const HURRY = 2.0, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
   //   第4.151版：急ぎ足（歩く・向きを かえる 速さの 倍）・ズームの 秒（前は 0.95）・呼ぶで 来る 所（いちばん 手前まで 歩かない：いまの 所から STEP_Y だけ 手前・NEAR_Y より 奥なら NEAR_Y まで）
   //   ズームの 上限：いちばん 手前まで 来た とき（2.2倍）と 同じ 大きさに 見える 倍率（奥に 立って いる ぶん 大きく 寄る・2.7倍まで）
 
@@ -453,29 +456,29 @@ const TCCare = (() => {
       const by = gq[1] + 4, rimW = nq && eq ? nq[1] - 0.3 * (nq[1] - eq[1]) : by - 0.78 * s;
       const lh = clamp((by - rimW) / s - 0.48, 0.04, 0.9);          // 台の 足（体の 高さ 1 に 対して）：ふち ＝ 足 ＋ 台 0.06 ＋ バケツ 0.42
       F.bucket = { x: bx, y: by, lh, level: 3, t0: t, hideT: null }; ev(t, 'unfold'); at(t + 0.25, tt => ev(tt, 'bucket'));
-      const ds = [t + 1.2, t + 2.2, t + 3.2];          // エサが 減る 時刻（もぐもぐ）
+      const M0 = 1.0, MG = 0.85, ME = 3.65, ds = [0, 1, 2].map(k => t + M0 + k * MG);          // エサが 減る 時刻（もぐもぐ）。第4.321版：1.2秒から 1秒ごと → 1.0秒から 0.85秒ごと・食べおわり 4.4 → 3.65秒
       if (PROPS && PROPS.bucket) {                      // まさちゃんの 3D の バケツ・エサ：エサが 減るたびに 顔が バケツの 中へ（11/09 14:02・14:13）
         const tmp1 = Object.assign({}, tmp, { reacts: [{ k: 'deep', t0: t - 2, dur: 4.4, ds: [t - 10] }] }), mats1 = TCHorse.pose(HO, tmp1, t);
         F.b3 = place3(TCHorse.anchorPose(HO, mats, 'nose'), TCHorse.anchorPose(HO, mats, 'eye'), TCHorse.anchorPose(HO, mats, 'poll'), TCHorse.anchorPose(HO, mats1, 'nose'), ds);
       }
-      at(t + 0.3, tt => { S.grazeOK = true; BR.want.graze = 1; react('deep', F.b3 ? 4.8 : 4.4, tt, F.b3 ? { ds } : null); });
+      at(t + 0.3, tt => { S.grazeOK = true; BR.want.graze = 1; react('deep', F.b3 ? 4.0 : 3.7, tt, F.b3 ? { ds } : null); });
       const rim = () => { const b = F.bucket; return (F.b3 ? TCHorse.project(HO, [F.b3.cx, F.b3.R, F.b3.cz]) : null) || [b.x, b.y - (b.lh + 0.48) * s]; };      // バケツの 口（体の 座標 → フィールド）
       if (F.gold) at(t + 0.3, tt => { F.glintW = rim(); goldTag(tt); });      // 第4.230版：金の エサ（バケツごと 金色）
-      for (let k = 0; k < 3; k++) at(t + 1.2 + k * 1.0, tt => { F.bucket.level = 2 - k; ev(tt, 'munch', { n: k }); fx({ k: 'crumbs', t0: tt, w: rim(), col: F.gold ? GOLD_CRUMBS : ['#e8c46a', '#d9a94a', '#f2dc94'] }); });
-      at(t + 4.4, tt => { BR.want.graze = 0; S.grazeOK = false; });
-      at(t + 4.9, tt => { react('lick', 1.3, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'lick'); tagW(P('nose'), 'ぺろっ', tt + 0.2, { off: [0, -90], size: 34 }); });
-      at(t + 6.1, tt => { F.bucket.hideT = tt; ev(tt, 'fold'); });
-      at(t + 6.7, tt => feedAfter(tt));
+      for (let k = 0; k < 3; k++) at(t + M0 + k * MG, tt => { F.bucket.level = 2 - k; ev(tt, 'munch', { n: k }); fx({ k: 'crumbs', t0: tt, w: rim(), col: F.gold ? GOLD_CRUMBS : ['#e8c46a', '#d9a94a', '#f2dc94'] }); });
+      at(t + ME, tt => { BR.want.graze = 0; S.grazeOK = false; });
+      at(t + ME + 0.35, tt => { react('lick', 1.1, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'lick'); tagW(P('nose'), 'ぺろっ', tt + 0.2, { off: [0, -90], size: 34 }); });
+      at(t + ME + 1.35, tt => { F.bucket.hideT = tt; ev(tt, 'fold'); });
+      at(t + ME + 1.85, tt => feedAfter(tt));
     } else {                            // リンゴ・ニンジン：手から 3口
       F.handT = t; F.itemW = itemPos(); ev(t, 'unfold');
       if (F.gold) at(t + 0.3, tt => goldTag(tt));      // 金の リンゴ（第4.230版）・金の ニンジン
-      for (let k = 0; k < 3; k++) at(t + (F.gold ? 1.2 : 0.7) + k * 1.0, tt => {
-        F.bites = k + 1; react('eat', 0.95, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'bite', { n: k, kind: F.kind });
+      for (let k = 0; k < 3; k++) at(t + (F.gold ? 1.1 : 0.6) + k * 0.85, tt => {
+        F.bites = k + 1; react('eat', 0.82, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'bite', { n: k, kind: F.kind });
         const q = F.itemW; fx({ k: 'crumbs', t0: tt, w: q, col: F.gold ? GOLD_CRUMBS : F.kind === 'apple' ? ['#f4efe0', '#d9343c', '#f7e9c8'] : ['#f08a2a', '#ffb25c', '#f6c38a'] });
         if (k === 0) tagW(P('nose'), 'シャクッ', tt + 0.05, { off: [-20, -100], size: 34, dur: 1.0 });
       });
-      at(t + (F.gold ? 3.9 : 3.4), tt => { F.handHide = tt; ev(tt, 'fold'); });
-      at(t + (F.gold ? 4.3 : 3.8), tt => feedAfter(tt));
+      at(t + (F.gold ? 3.5 : 3.0), tt => { F.handHide = tt; ev(tt, 'fold'); });
+      at(t + (F.gold ? 3.85 : 3.35), tt => feedAfter(tt));
     }
   }
   const GOLD_NAME = { esa: '金のエサ！', apple: '金のリンゴ！', carrot: '金のニンジン！' }, GOLD_CRUMBS = ['#ffd65c', '#fff1b0', '#e9b13a'];
@@ -485,8 +488,8 @@ const TCCare = (() => {
   }
   function feedAfter(t) {                // 食べた あと：好物・金の ごはん（ニンジン・リンゴ・エサ）・おかわりの目
     const F = S.feed; let end = t + 0.4;
-    if (F.fav) { at(t + 0.1, tt => { react('happy', 2.6, tt); react('nod', 1.4, tt + 0.3); ev(tt, 'yummy'); tagW(P('poll'), '大好き！', tt + 0.1, { off: [30, -100], size: 40, dur: 2.0 });
-      for (let k = 0; k < 5; k++) at(tt + 0.2 + k * 0.3, t2 => { const p = P('poll'); if (p) fx({ k: 'mini', t0: t2, w: [p[0] + (hash(t2 * 3) - 0.5) * 120, p[1] - 10], r: 22, dx: (hash(t2 * 7) - 0.5) * 70 }); ev(t2, 'heartpop'); }); }); end = t + 2.8; }
+    if (F.fav) { at(t + 0.1, tt => { react('happy', 2.3, tt); react('nod', 1.2, tt + 0.3); ev(tt, 'yummy'); tagW(P('poll'), '大好き！', tt + 0.1, { off: [30, -100], size: 40, dur: 2.0 });
+      for (let k = 0; k < 5; k++) at(tt + 0.2 + k * 0.3, t2 => { const p = P('poll'); if (p) fx({ k: 'mini', t0: t2, w: [p[0] + (hash(t2 * 3) - 0.5) * 120, p[1] - 10], r: 22, dx: (hash(t2 * 7) - 0.5) * 70 }); ev(t2, 'heartpop'); }); }); end = t + 2.5; }
     if (F.gold) {                       // なかよし +3
       for (let k = 0; k < 3; k++) at(t + 0.3 + k * 0.3, tt => {
         const q = toS(F.itemW || F.glintW || itemPos()), i = Math.min(S.heart, RULE.max - 1); fx({ k: 'fly', t0: tt, x: q[0], y: q[1], i, dur: 0.8 }); ev(tt, 'heart'); S.heart = Math.min(RULE.max, S.heart + 1);
@@ -497,7 +500,7 @@ const TCCare = (() => {
     }
     const beg = S.demo && S.demo.beg != null ? S.demo.beg : T1('beg', () => rnd() < 1 / 4);
     if (beg) {                          // おかわりの目：こちらを じっと 見る（第4.168版：見た目 だけ・なでるのを 待たない ＝ おしまいと PUSH は いつもと 同じ 時）
-      at(end, tt => { mark('B', tt); const side = sideToward(BR.x, BR.y + 200); react('beg', 2.6, tt, { side }); BR.want.look = [side * 0.6, 0.2]; ev(tt, 'beg');
+      at(end, tt => { mark('B', tt); const side = sideToward(BR.x, BR.y + 200); react('beg', 2.4, tt, { side }); BR.want.look = [side * 0.6, 0.2]; ev(tt, 'beg');
         tagW(P('poll'), 'おかわり…？', tt + 0.2, { off: [30, -100], size: 34, dur: 2.4 }); S.begT = tt; });
     }
     S.phase = 'feedwait'; S.holdUntil = end; at(end, tt => { S.phase = 'feeddone'; });
@@ -1064,10 +1067,10 @@ const TCCare = (() => {
   }
   function complete(t, x, y) {
     const z = S.ses.zone, side = sideToward(x, y), slow = O.tod === 'evening' ? 1.35 : 1;
-    const ZR = { head: ['nuzzle', 2.6, 'すりすり'], neck: ['swish', 2.4, 'ふりふり'], back: ['stretch', 4.6, 'ぐーっ'], nose: ['sneeze', 1.5, 'ぷしゅっ'] };
+    const ZR = { head: ['nuzzle', 2.2, 'すりすり'], neck: ['swish', 2.0, 'ふりふり'], back: ['stretch', 3.8, 'ぐーっ'], nose: ['sneeze', 1.3, 'ぷしゅっ'] };
     let [rk, rd, rt] = ZR[z] || ZR.neck;
     const rare = S.demo && S.demo.rare != null ? S.demo.rare : T1('rare', () => rnd() < 1 / 20);
-    if (rare) { rk = 'tilt'; rd = 1.9; rt = '？'; }
+    if (rare) { rk = 'tilt'; rd = 1.7; rt = '？'; }
     rd *= slow;
     const gen = ++S.petGen, live = fn => tt => { if (S.petGen === gen) fn(tt); };      // 次に 撫でたら、この 回の あとの 動きは とり消す
     cutReacts(t);
@@ -1079,7 +1082,7 @@ const TCCare = (() => {
       react(rk, rd, tt, { side }); ev(tt, rk);
       const hp = rk === 'sneeze' ? P('nose') : rk === 'swish' ? P('rump') : rk === 'stretch' ? P('withers') : P('poll');
       tagW(hp || [x, y], rt, tt, { off: rk === 'swish' ? [-40, -60] : [26, -96], dur: 1.5 * slow });
-      if (rk === 'sneeze' && hp) fx({ k: 'bits', t0: tt + 0.62, w: hp.slice() });
+      if (rk === 'sneeze' && hp) fx({ k: 'bits', t0: tt + 0.54, w: hp.slice() });
     }));
     let end = t + 0.25 + rd;
     if (!willLot) {                      // 抽選の ときは あとの 動き（ゆったり・はしゃぐ・あくび）を 出さない：抽選の 動き（ぴょん／ふぅ〜）と 重ならない

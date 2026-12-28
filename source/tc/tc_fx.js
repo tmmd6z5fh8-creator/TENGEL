@@ -52,6 +52,12 @@ const TCFX = (() => {
     });
   }
   let COVER = false;
+  // 第4.321版（まさちゃん 2026/12/28 13:56「トレーニングセンターの扉のフリーズ重くなるかも！演出がそうなだけ？」）：扉の 演出が 重く なる わけと 直し
+  //   ・CURT：プチュンの 幕（黒・舞台 ぜんぶ）が 出て いる 数。幕の 間も 下の 牧場（3D）を 毎コマ 描いて いた ＝ 見えない 絵の ために プチュンが いちばん 重かった → covers() で 描かない
+  //   ・光・札・扉の 絵は、プチュンの 間に 1コマ おきに 1つずつ 作る（tkSteps：前は 白く 光って いる 時に まとめて 作って いた）。プチュンは 1まいの 紙に 描く（pcPaint：前は 部品 564こ を 動かして いた）・下ごしらえは トレーニングセンターの 読み込みの 幕の うしろで（idle＝pcWarm）
+  //   ・扉の 絵は 舞台の 大きさの 紙に 1回 のばして、毎コマ そのまま 貼る（doorArt）。光・ほこりは 半分の 細かさの 紙に まとめて 描いて 1回 貼る（soft：どれも ぼんやりした 絵なので 見た目は 同じ・ぬる 点が 4分の1）
+  //   ・見えない 所は ぬらない：扉が 舞台 ぜんぶを かくして いる 間の 消す・暗く する／真っ白の 間の 扉
+  let CURT = 0;
   let g = null, PX = 1;
   function poly(pts, fill) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fillStyle = fill; g.fill(); }
   function line(x0, y0, x1, y1, col, lw) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
@@ -89,9 +95,9 @@ const TCFX = (() => {
         if (st.tapReq) { st.tapReq = false; if (st.tap == null && u > (o.tapMin || 0.8)) st.tap = u; else if (st.end != null && u > st.end + 0.6 && st.closeAt == null) st.closeAt = u; }
         if (st.tap == null && u > 30) st.tap = u;                       // 30秒 たったら 自動
         if (st.end != null && st.closeAt == null && u > st.end + 3.0) st.closeAt = u;
-        PX = cv.width / W; g = q; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(PX, 0, 0, PX, 0, 0);
         const fade = st.closeAt != null ? 1 - sm((u - st.closeAt) / 0.5) : 1;
-        g.globalAlpha = fade; const r = draw(u, st); g.globalAlpha = 1;
+        PX = cv.width / W; g = q; g.setTransform(1, 0, 0, 1, 0, 0); if (!(st.opq && fade >= 1 && st.cw === cv.width)) g.clearRect(0, 0, cv.width, cv.height); g.setTransform(PX, 0, 0, PX, 0, 0);      // 第4.321版：前の コマも この コマも 舞台 ぜんぶを ぬる（opq）ときは 消さない
+        g.globalAlpha = fade; const r = draw(u, st); g.globalAlpha = 1; st.opq = !!(r && r.opq); st.cw = cv.width;
         COVER = !!(r && r.cover) && fade >= 1;      // 第4.287版：舞台を すっかり おおって いる（とじる 間は 下を 見せる）
         if (sound) sound(u, st, st.last);
         st.last = u;
@@ -108,32 +114,141 @@ const TCFX = (() => {
   // ================= プチュン（第4.159版）=================
   //   極ど的中（紫電）の 押した 瞬間の プチュンと 同じ 部品を そのまま 使う（まさちゃん 11/12 11:56）：kisekae/gen_fx.py の FZ_HTML ＝ <div class="pc">…（白く 光る 0〜0.2秒 → 水色の 帯 → 0.3秒 青い 画面と 白い 光・細い 電気
   //   → 0.45秒 青白い 横一本の 線 → 0.62秒 線が 点に ちぢむ → 0.8秒 真っ暗・光の 粒は 1.02秒 まで）。HTML は 的中の 演出の 束（window.__FX.reveal.sd）から とり出す・CSS は fx.js が 入れた もの（.fxs の 中 だけに 効く）。
-  //   ・舞台（.tcst）の 上に 黒い 幕（.tcpc）を 重ねて、その 中に .fxs（390×844 を 舞台の 幅に 合わせて 拡大・まん中 合わせ ＝ 横一本の 線は 舞台の まん中）＞ .ov.fz ＞ .pc。上下の はみ出した 分は 切れる
+  //     第4.321版から 部品の 場所・色・時刻だけを 読んで 1まいの 紙に 描く（すぐ 下の pcParse・pcPaint）。CSS は 使わない
+  //   ・舞台（.tcst）の 上に 黒い 幕（.tcpc）を 重ねて、その 中に 紙 1まい（390×844 の まん中 390×614 を 舞台 いっぱいに ＝ 横一本の 線は 舞台の まん中）
   //   ・under＝true：演出の キャンバス（.tcfx）の 下に 置く（チケット：真っ暗の 上に 扉が 落ちて くる）／false：上に 置く（ルーレット：盤を かくす）
   //   ・「演出を控えめにする」・iPhone の「視差効果を減らす」（TengelFx.calm）：光る 部品は 出さない（黒い 幕 だけ・音も なし：的中の 演出と 同じ）。束が ない（見本の ページ）ときも 黒い 幕 だけ
   //   ・的中の 演出の 作りの まま：明るい 色の 帯どうしは 明るさを そろえて ある ＝ 明るく なって 暗く なるのは 1回 だけ（1秒に 3回の 点めつに ならない）
   const PCH = { dark: 0.82, len: 1.02, calm: 0.4 };      // 真っ暗に なる 時（線が 点に ちぢみ おわる 0.80秒の すぐ あと）・部品が 動く 長さ・控えめの ときの 黒い 幕の 長さ（秒）
-  let PCN;                             // 部品の HTML（1回 だけ とり出す。ない ときは null）
-  function pcHtml() {
-    if (PCN !== undefined) return PCN;
-    PCN = null;
-    try { const A = window.__FX, h = A && A.reveal && A.reveal.sd, e = h && new DOMParser().parseFromString(h, 'text/html').querySelector('.pc'); if (e) PCN = e.outerHTML; } catch (er) { /* なし */ }
-    return PCN;
+  // ---- 第4.321版：プチュンを 1まいの 紙（キャンバス）に 描く ----
+  //   前：部品 564こ（HTML）を CSS の 動きで 出したり かくしたり ＝ iPhone では 紙の 層と ぬり直しが 多くて、後ろ半分（細い 電気＝ぼかし 2重を 舞台 ぜんぶに・光の 粒 54こ＝1つずつ べつの 層）が 1コマ 0.05〜0.15秒に なって いた
+  //     （GitHub の iPhone の 画面で 部品を 1つずつ 消して はかった：電気と 粒を 消すと 1コマ 0.02秒）
+  //   今：同じ 部品（kisekae/gen_fx.py の FZ_HTML）の 場所・大きさ・色・時刻を 読んで（pcParse：1回だけ）、毎コマ 1まいに 描く（pcPaint）。色の かわり方・動きの 形は gen_fx.py の CSS と 同じ 数。
+  //     電気は 同じ 時刻の 分を 1まいの 絵に して おく。見た目が HTML と 同じ ことは test_v321.py が 絵で くらべる（gen_fx.py の プチュンを 変えたら ここも 変える）
+  const PV = { R: 2, H: H, OY: (844 - H) / 2, B: 0.3, W: 0.45, Z: 0.62, LY: 422 };      // R：1px を 何点で・OY：390×844 の まん中 614 だけ 描く・B／W／Z／LY＝gen_fx.py の FZ_T と LINE_Y
+  function bezier(x1, y1, x2, y2) {      // CSS の cubic-bezier（横 → 縦）
+    const f = (a, b, s) => ((1 - 3 * b + 3 * a) * s + (3 * b - 6 * a)) * s * s + 3 * a * s, d = (a, b, s) => 3 * (1 - 3 * b + 3 * a) * s * s + 2 * (3 * b - 6 * a) * s + 3 * a;
+    return x => { if (x <= 0) return 0; if (x >= 1) return 1; let s = x; for (let i = 0; i < 8; i++) { const k = d(x1, x2, s); if (Math.abs(k) < 1e-5) break; s = clamp(s - (f(x1, x2, s) - x) / k, 0, 1); }
+      if (Math.abs(f(x1, x2, s) - x) > 1e-4) { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { s = (lo + hi) / 2; if (f(x1, x2, s) < x) lo = s; else hi = s; } } return f(y1, y2, s); };
+  }
+  const BZ_LINE = bezier(0.55, 0, 0.9, 0.45), BZ_IN = bezier(0.42, 0, 1, 1), BZ_DUST = bezier(0.2, 0.6, 0.4, 1);
+  const col4 = c => { c = String(c).trim(); if (c[0] === '#') return [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)).concat(1); const n = (c.match(/[\d.]+/g) || []).map(Number); return [n[0] || 0, n[1] || 0, n[2] || 0, n.length > 3 ? n[3] : 1]; };
+  const cssC = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
+  function stops(gr, L) {                // CSS の グラデーションと 同じ まぜ方（すきとおりを かけて から まぜる。キャンバスは 色と すきとおりを べつべつに まぜる ので、すきとおる 端は となりの 色に・間は 8つに 分ける）
+    const Q = L.map(([p, c]) => [p, col4(c)]);
+    for (let i = 0; i + 1 < Q.length; i++) {
+      const p0 = Q[i][0], p1 = Q[i + 1][0]; let a = Q[i][1].slice(), b = Q[i + 1][1].slice(); if (!a[3]) a = [b[0], b[1], b[2], 0]; if (!b[3]) b = [a[0], a[1], a[2], 0];
+      gr.addColorStop(p0, cssC(a));
+      if (a[3] && b[3] && a[3] !== b[3]) for (let k = 1; k < 8; k++) { const f = k / 8, al = a[3] * (1 - f) + b[3] * f; gr.addColorStop(p0 + (p1 - p0) * f, cssC([0, 1, 2].map(j => (a[j] * a[3] * (1 - f) + b[j] * b[3] * f) / al).concat(al))); }
+      gr.addColorStop(p1, cssC(b));
+    }
+    return gr;
+  }
+  let PCP;                               // 読んだ 部品（undefined＝まだ・null＝ない）
+  function pcParse() {
+    if (PCP !== undefined) return PCP; if (!window.__FX) return null;      // 束が まだ 読めて いない ときは「ない」と 決めない（あとで もう一度 見る）
+    PCP = null;
+    try {
+      const A = window.__FX, h = A && A.reveal && A.reveal.sd, e = h && new DOMParser().parseFromString(h, 'text/html').querySelector('.pc'); if (!e) return null;
+      const V = (x, k) => x.style.getPropertyValue('--' + k).trim(), N = (x, k) => parseFloat(V(x, k)) || 0, R = PV.R, P = { arcs: [] }, mk = (w, hh) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(hh)); return c; };
+      const box = s => [...e.querySelectorAll(s)].map(x => ({ x: N(x, 'x'), y: N(x, 'y'), w: N(x, 'w'), h: N(x, 'h'), c: V(x, 'c'), d: N(x, 'd'), e: N(x, 'd') + N(x, 't') }));
+      P.sm = box('.sm i'); P.nz = box('.nz i');
+      P.dust = [...e.querySelectorAll('.pcd i')].map(x => ({ x: N(x, 'x'), y: N(x, 'y'), s: N(x, 's'), dx: N(x, 'dx'), dy: N(x, 'dy'), d: N(x, 'd'), t: N(x, 't') }));
+      if (!P.nz.length || !P.dust.length) return null;
+      // ぬる 色（1回 作って 使い回す）
+      const c0 = mk(1, 1), q = c0.getContext('2d'), v = L => stops(q.createLinearGradient(0, 0, 0, 844), L), a = 172 * Math.PI / 180, len = (Math.abs(390 * Math.sin(a)) + Math.abs(844 * Math.cos(a))) / 2, ux = Math.sin(a), uy = -Math.cos(a);
+      P.p0 = stops(q.createLinearGradient(195 - ux * len, 422 - uy * len, 195 + ux * len, 422 + uy * len), [[0, '#FFFFFF'], [0.45, '#F6FEFF'], [1, '#E6FBFF']]);
+      P.pa = v([[0, '#BFF2FF'], [0.32, '#ECFDFF'], [0.5, '#FFFFFF'], [0.68, '#E2FFF4'], [1, '#9CEBFF']]); P.pb = v([[0, '#7FDDFF'], [0.38, '#D5F8FF'], [0.52, '#FFFFFF'], [0.74, '#C9FFC2'], [1, '#6FE08E']]);
+      P.p1 = v([[0, '#2F8BFF'], [0.3, '#5CC6FF'], [0.44, '#C6F4FF'], [0.5, '#FFFFFF'], [0.56, '#C6F4FF'], [0.7, '#5CC6FF'], [1, '#2F8BFF']]);
+      P.p2 = stops(q.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, '#3E7CFF'], [0.3, '#1A4BE0'], [0.62, '#0B2496'], [1, '#040B3E']]);
+      P.p2b = v([[0.38, 'rgba(120,200,255,0)'], [0.47, 'rgba(190,235,255,.85)'], [0.496, '#FFFFFF'], [0.504, '#FFFFFF'], [0.53, 'rgba(190,235,255,.85)'], [0.62, 'rgba(120,200,255,0)']]);
+      P.pfx = stops(q.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, '#FFFFFF'], [0.16, '#FFFFFF'], [0.3, 'rgba(214,242,255,.95)'], [0.5, 'rgba(120,190,255,.5)'], [0.7, 'rgba(60,130,255,0)']]);
+      P.f1 = stops(q.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, '#FFFFFF'], [0.06, '#FFFFFF'], [0.14, 'rgba(190,225,255,.9)'], [0.38, 'rgba(70,130,255,.45)'], [0.7, 'rgba(40,90,255,0)']]);
+      P.f2 = stops(q.createRadialGradient(0, 0, 0, 0, 0, 40 * Math.SQRT2), [[0, '#FFFFFF'], [0.12, '#FFFFFF'], [0.26, 'rgba(170,215,255,.85)'], [0.52, 'rgba(60,120,255,.3)'], [0.72, 'rgba(40,90,255,0)']]);
+      P.f3 = stops(q.createLinearGradient(0, -30, 0, 30), [[0, 'rgba(255,255,255,0)'], [0.5, '#FFFFFF'], [1, 'rgba(255,255,255,0)']]);
+      P.sm.forEach(b => { b.g = stops(q.createLinearGradient(b.x, 0, b.x + b.w, 0), [[0, 'rgba(255,255,255,0)'], [0.12, b.c], [0.78, b.c], [1, 'rgba(255,255,255,0)']]); });
+      // 走査線（3px おきに 1px）
+      const pl = mk(R, 3 * R), ql = pl.getContext('2d'); ql.fillStyle = 'rgba(0,30,110,.26)'; ql.fillRect(0, 0, R, R); P.psl = q.createPattern(pl, 'repeat');
+      // 横一本の 線（かげ 4重 → 線の 所は ぬいて → 線）
+      const M = 48, ln = mk((390 + 2 * M) * R, (2 + 2 * M) * R), g2 = ln.getContext('2d'), far = 4000;
+      [['#2A5CFF', 30], ['#4F96FF', 14], ['#BFE3FF', 6], ['#FFFFFF', 2]].forEach(([c, b]) => { g2.save(); g2.shadowColor = c; g2.shadowBlur = b * R; g2.shadowOffsetX = far; g2.fillStyle = '#000'; g2.fillRect(M * R - far, M * R, 390 * R, 2 * R); g2.restore(); });
+      g2.clearRect(M * R, M * R, 390 * R, 2 * R); g2.fillStyle = stops(g2.createLinearGradient(M * R, 0, (M + 390) * R, 0), [[0, 'rgba(150,200,255,.25)'], [0.06, '#D8EEFF'], [0.5, '#FFFFFF'], [0.94, '#D8EEFF'], [1, 'rgba(150,200,255,.25)']]); g2.fillRect(M * R, M * R, 390 * R, 2 * R);
+      P.line = { c: ln, M };
+      // 光の 粒（大きさごとに 1つ・まわりの 青い 光つき）
+      P.dot = {}; P.dust.forEach(b => { const k = b.s.toFixed(1); if (P.dot[k]) return; const n = 8, c = mk(2 * n * R, 2 * n * R), g3 = c.getContext('2d'); g3.shadowColor = '#5EA8FF'; g3.shadowBlur = 3 * R; g3.fillStyle = '#D8F0FF'; g3.beginPath(); g3.arc(n * R, n * R, b.s / 2 * R, 0, TAU); g3.fill(); P.dot[k] = c; });
+      // 細い 電気（稲妻）：同じ 時刻の 分を 1まいに（線 → 1.2px の 水色の 光 → 4px の 青い 光：CSS の drop-shadow 2重と 同じ 順）
+      const G = new Map(), T = [mk(1, 1), mk(1, 1)], m = 16;
+      e.querySelectorAll('.pca path').forEach(p => {      // d＝「M x y l dx dy dx dy …」（座標は 2倍）
+        const d = p.getAttribute('d') || '', n = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), k = V(p, 'd'); if (n.length < 4) return;
+        let r = G.get(k); if (!r) G.set(k, r = { d: N(p, 'd'), e: N(p, 'd') + N(p, 't'), L: [], b: [1e9, 1e9, -1e9, -1e9] });
+        let x = n[0], y = n[1]; const b = r.b, inb = () => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }; inb();
+        for (let i = 2; i + 1 < n.length; i += 2) { x += n[i]; y += n[i + 1]; inb(); }
+        r.L.push([d, parseFloat(p.style.strokeWidth) || 1.6]);
+      });
+      G.forEach(r => {
+        const x0 = Math.max(-m, Math.floor(r.b[0] / 2 - m)), y0 = Math.max(PV.OY - m, Math.floor(r.b[1] / 2 - m)), w = Math.min(390 + m, Math.ceil(r.b[2] / 2 + m)) - x0, hh = Math.min(PV.OY + PV.H + m, Math.ceil(r.b[3] / 2 + m)) - y0, c = mk(w * R, hh * R);
+        T.forEach(z => { z.width = w * R; z.height = hh * R; });
+        const g3 = T[0].getContext('2d'); g3.setTransform(R / 2, 0, 0, R / 2, -x0 * R, -y0 * R); g3.strokeStyle = '#F3FBFF'; g3.lineCap = g3.lineJoin = 'round'; r.L.forEach(([d, sw]) => { g3.lineWidth = sw; g3.stroke(new Path2D(d)); });
+        [[T[0], T[1], '#CDEFFF', 1.2], [T[1], c, '#3D8DFF', 4]].forEach(([im, to, cl, sg]) => { const g4 = to.getContext('2d'); g4.shadowColor = cl; g4.shadowBlur = sg * 2 * R; g4.drawImage(im, 0, 0); });
+        P.arcs.push({ d: r.d, e: r.e, c, x: x0, y: y0, w, h: hh });
+      });
+      T.forEach(z => { z.width = z.height = 0; });
+      PCP = P;
+    } catch (er) { PCP = null; }
+    return PCP;
+  }
+  function pcPaint(cv, t) {              // t 秒めの 絵
+    const P = PCP, q = cv.getContext('2d', { alpha: false }), R = PV.R, on = b => t >= b.d && t < b.e, full = f => { q.fillStyle = f; q.fillRect(0, PV.OY, 390, PV.H); }; if (!P || !q) return;
+    q.setTransform(R, 0, 0, R, 0, -PV.OY * R); q.globalAlpha = 1; q.fillStyle = '#000'; q.fillRect(0, PV.OY, 390, PV.H); if (!(t < PCH.len)) return;
+    if (t < 0.2) full(P.p0); if (t >= 0.0666 && t < 0.1333) full(P.pa); if (t >= 0.1333 && t < 0.2) full(P.pb);
+    P.sm.forEach(b => { if (on(b)) { q.fillStyle = b.g; q.fillRect(b.x, b.y, b.w, b.h); } });
+    if (t >= 0.2 && t < PV.B) full(P.p1);
+    const f2 = t < PV.W ? 1 : 1 - (t - PV.W) / 0.07;
+    if (t >= PV.B - 0.034 && f2 > 0) {
+      q.globalAlpha = f2; q.save(); q.translate(195, 422); q.scale(507, 506.4); q.fillStyle = P.p2; q.fillRect(-0.4, -0.7, 0.8, 1.4); q.restore(); full(P.p2b); q.globalAlpha = 1;
+    }
+    const k = (t - PV.B) / (PV.W + 0.1 - PV.B);
+    if (k >= 0 && k < 1) { const s = k < 0.3 ? [1, 1] : k < 0.56 ? [0.74, 0.66] : k < 0.8 ? [1.14, 0.94] : [0.8, 0.14]; q.save(); q.translate(195, PV.LY); q.scale(270 * s[0], 150 * s[1]); q.fillStyle = P.pfx; q.beginPath(); q.arc(0, 0, 1, 0, TAU); q.fill(); q.restore(); }
+    P.nz.forEach(b => { if (on(b)) { q.fillStyle = b.c; q.fillRect(b.x, b.y, b.w, b.h); } });
+    if (t < PV.W + 0.07) { q.save(); q.setTransform(1, 0, 0, 1, 0, -PV.OY * R); q.fillStyle = P.psl; q.fillRect(0, PV.OY * R, 390 * R, PV.H * R); q.restore(); }
+    const u = t - PV.W;
+    if (t >= 0.266 && t < PV.Z + 0.18) { const sx = 1 - BZ_LINE((t - PV.Z) / 0.18), L = P.line; if (sx > 0.001) { q.save(); q.globalAlpha = u >= 0 && u < 0.201 && (u % 0.067) >= 0.0335 ? 0.62 : 1; q.translate(195, PV.LY); q.scale(sx, 1); q.drawImage(L.c, -195 - L.M, -1 - L.M, 390 + 2 * L.M, 2 + 2 * L.M); q.restore(); } }
+    if (u >= 0 && t < PV.Z + 0.25) {
+      const p = clamp((t - PV.Z - 0.08) / 0.26, 0, 1), s = p < 0.55 ? 1 - 0.6 * BZ_IN(p / 0.55) : 0.4 * (1 - BZ_IN((p - 0.55) / 0.45)), o = 1 - BZ_IN(p);
+      if (s > 0.002 && o > 0.002) {
+        q.save(); q.translate(195, PV.LY); q.scale(s, s);
+        q.save(); q.globalAlpha = o * (u < 0.268 && (u % 0.067) >= 0.0335 ? 0.72 : 1); q.scale(210, 10); q.fillStyle = P.f1; q.beginPath(); q.arc(0, 0, 1, 0, TAU); q.fill(); q.restore();
+        q.globalAlpha = o; q.fillStyle = P.f2; q.beginPath(); q.arc(0, 0, 40, 0, TAU); q.fill(); q.fillStyle = P.f3; q.fillRect(-1, -30, 2, 60); q.restore();
+      }
+    }
+    P.arcs.forEach(b => { if (on(b)) q.drawImage(b.c, b.x, b.y, b.w, b.h); });
+    P.dust.forEach(b => { const v = (t - b.d) / b.t; if (v < 0 || v >= 1) return; const e = BZ_DUST(v); q.globalAlpha = 1 - e; q.drawImage(P.dot[b.s.toFixed(1)], b.x + b.dx * e - 8, b.y + b.dy * e - 8, 16, 16); }); q.globalAlpha = 1;
+  }
+  let PCV = null, PCW = false;           // PCV：紙（使い回す）・PCW：下ごしらえを したか
+  function pcSheet() { if (!PCV || PCV.isConnected) { PCV = document.createElement('canvas'); PCV.width = 390 * PV.R; PCV.height = PV.H * PV.R; PCV.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block'; } return PCV; }
+  // 下ごしらえ（トレーニングセンターの 読み込みの 幕の うしろ）：部品を 読んで、いろいろな 時刻の 絵を 1回ずつ 描いて おく（ほとんど 見えない こさ・はじめて 描く コマが 1番 重い）
+  async function pcWarm(cv) {
+    const st = cv && cv.parentNode; if (PCW || !st || pcCalm() || !pcParse()) return; PCW = true;
+    const c = pcSheet(), el = document.createElement('div'); el.className = 'tcpw'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;opacity:0.01;pointer-events:none';
+    el.appendChild(c); st.insertBefore(el, st.firstChild); for (const t of [0.02, 0.15, 0.25, 0.4, 0.5, 0.7]) { pcPaint(c, t); await tick(); } el.remove();
+    for (const f of tkArts()) { const g0 = g; PX = cv.width / W; try { f(); } catch (e) { /* 描く ときに 作る */ } finally { g = g0; } await tick(); }      // 扉の 光・ほこり・「タップ」の 札（くじの 結果に よらない 絵）
   }
   const pcCalm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (er) { return false; } };
   function pcOpen(cv, under) {         // 幕を 出す → { el, t0, calm, dark（真っ暗に なる までの 秒） }
-    const st = cv.parentNode, calm = pcCalm(), h = calm ? null : pcHtml(), el = document.createElement('div');
+    const st = cv.parentNode, calm = pcCalm(), h = calm ? null : pcParse(), el = document.createElement('div'), pc = { el, t0: 0, calm: !h, dark: h ? PCH.dark : PCH.calm };
     el.className = 'tcpc'; el.setAttribute('aria-hidden', 'true');
     el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000;pointer-events:none';
-    if (h) el.innerHTML = `<div class="fxs" style="--fxk:${((st.clientWidth || W) / W).toFixed(4)}"><div class="ov fz">${h}</div></div>`;
-    st.insertBefore(el, under ? cv : cv.nextSibling);
-    return { el, t0: performance.now(), calm: !h, dark: h ? PCH.dark : PCH.calm };
+    let c = null; if (h) { c = pcSheet(); pcPaint(c, 0); el.appendChild(c); }
+    st.insertBefore(el, under ? cv : cv.nextSibling); CURT++; pc.t0 = performance.now();
+    if (c) { const f = () => { if (pc.gone) return; const t = (performance.now() - pc.t0) / 1000; pcPaint(c, t); if (t < PCH.len) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    return pc;
   }
   function pcClose(pc, fade) {         // 幕を 消す（fade 秒で うすく して から 外す・0 なら すぐ）
-    if (!pc || !pc.el || pc.gone) return; pc.gone = true; const el = pc.el;
+    if (!pc || !pc.el || pc.gone) return; pc.gone = true; CURT = Math.max(0, CURT - 1); const el = pc.el;
     if (!(fade > 0)) { el.remove(); return; }
     el.style.transition = `opacity ${fade}s linear`; el.style.opacity = '0'; setTimeout(() => el.remove(), fade * 1000 + 80);
   }
+  const tick = () => new Promise(ok => requestAnimationFrame(ok));
   const until = ms => new Promise(ok => { const f = () => (performance.now() >= ms ? ok() : requestAnimationFrame(f)); f(); });
   // プチュン だけ（ためす 用・ほかから 使う 用）：真っ暗に なったら とける。幕は keep 秒 のこして から 消える
   async function puchun(cv, o) {
@@ -577,7 +692,7 @@ const TCFX = (() => {
     // 第4.159版：止まった あと ポイントを 出す 時（RV）。安い 方＝すぐ（止まって 0.4秒）・デカ的中と 同じ 音／高い 方＝止まって 0.25秒 あとに プチュン（盤の 上に 幕）→ 真っ暗に なったら すぐ ポイント
     //   高い 方（まさちゃん 11/12 13:27・13:30）：真っ暗に なったら ルーレットには もどらない → 大量ポイントの 場面（drawBig）・音は ドーン！！
     //   RV は プチュンの 幕を 出した コマから PD 秒（コマが おくれても、幕の 中の 動きと ずれない：線が 点に ちぢんだ あとに 出る）
-    const val = r.win ? r.b : r.a, high = val >= Math.max(r.a, r.b), calm = pcCalm(), P0 = 0.25, PD = calm || !pcHtml() ? PCH.calm : PCH.dark;
+    const val = r.win ? r.b : r.a, high = val >= Math.max(r.a, r.b), calm = pcCalm(), P0 = 0.25, PD = calm || !pcParse() ? PCH.calm : PCH.dark;
     // 第4.168版（まさちゃん 2026/11/14 01:26「ノーマルルーレットは、高い方を当選してもプチュン演出いらないから消して！高い方が当選した場合、300Pの的中した時の音使って！」）：
     //   big＝プチュン → 大量ポイントの 場面（幻の馬・神様馬の ルーレットの 高い 方 だけ）。ノーマルの 高い 方は 安い 方と 同じ 見え方（盤の 上に 紙ふぶきと「○P GET！！！」）で、
     //   音は お世話で 300P が 当たった ときの 音（デデーン：tc_se_dedeen.m4a）
@@ -605,6 +720,7 @@ const TCFX = (() => {
         else if (!EXL.clear) { g.fillStyle = '#060302'; g.fillRect(0, 0, W, H); }
         return { end: RV + BOOM.telop + TELOP.hold, cover: true };      // 爆発の 動画の 幕（黒）か 暗い 舞台
       }
+      if (pc) return { end: RV + TELOP.hold };      // 第4.321版：プチュンの 幕が 盤の 上を かくして いる 間は 盤を 描かない（見えない 絵で プチュンを 重く しない）
       const app = sm(u / 0.45);
       g.save(); g.globalAlpha *= app; g.fillStyle = `rgba(16,10,6,${dim})`; g.fillRect(0, 0, W, H); g.restore();
       g.save(); g.globalAlpha *= app;
@@ -674,13 +790,31 @@ const TCFX = (() => {
       q.fillStyle = gc; q.fillRect(0, 0, w, w);
     });
   }
+  // 第4.321版：ぼんやりした 絵（すじ・たての 光・まん中の 光／ほこり）は、舞台の 1/LQ の 細かさの 紙（SOFT）に まとめて 描いて、舞台に 1回だけ 貼る。
+  //   貼り方（足す・重ねる）は 同じ ＝ 見た目は 同じ・ぬる 点は 光 3回分 → 1回分ちょっと、ほこり 6回分 → 半分。紙は 演出が おわったら すてる（softFree）
+  const SOFT = {}, LQ_LIGHT = 1 / 3, LQ_DUST = 1 / 4;
+  function soft(name, q, y0, op, paint) {            // y0：貼り始める 高さ（扉の 絵の 座標・ほこりは 下の 方だけ）
+    const main = g, m = main.getTransform(), cw = main.canvas.width, ch = main.canvas.height, w = Math.max(2, Math.ceil(cw * q)), h = Math.max(2, Math.ceil(ch * q));
+    let c = SOFT[name]; if (!c) c = SOFT[name] = document.createElement('canvas');
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const o = c.getContext('2d'), kx = w / cw, ky = h / ch, a0 = main.globalAlpha;
+    o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, w, h);
+    o.setTransform(m.a * kx, m.b * ky, m.c * kx, m.d * ky, m.e * kx, m.f * ky); o.globalCompositeOperation = op; o.imageSmoothingEnabled = true;
+    g = o; try { paint(); } finally { g = main; }
+    const ys = clamp(Math.floor((m.d * y0 + m.f) * ky), 0, h - 1);      // 紙の この 行から 下だけ 貼る
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = a0; main.globalCompositeOperation = op; main.imageSmoothingEnabled = true;
+    main.drawImage(c, 0, ys, w, h - ys, 0, ys / ky, cw, (h - ys) / ky); main.restore();
+  }
+  function softFree() { for (const k in SOFT) { SOFT[k].width = SOFT[k].height = 0; delete SOFT[k]; } }
   function goldLight(u, k, beamW, open) {
     if (k <= 0) return;
     const cx = IW / 2, cy = 700, br = (0.86 + 0.14 * Math.sin(TAU * u / 2.4)) * k, a0 = g.globalAlpha;
+    soft('light', LQ_LIGHT, -1e4, 'lighter', () => {
+      g.globalAlpha = br; g.save(); g.translate(cx, cy); g.rotate(u * 0.05); g.drawImage(glRays(), -GL_L, -GL_L, GL_L * 2, GL_L * 2); g.restore();
+      const bw = beamW; g.drawImage(glBeam(), cx - bw * 2.2, 180 - open * 300, bw * 4.4, 1100 + open * 600);
+      const R = 420 + 600 * open; g.drawImage(glCore(), cx - R, cy - R, R * 2, R * 2);
+    });
     g.save(); g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = a0 * br; g.save(); g.translate(cx, cy); g.rotate(u * 0.05); g.drawImage(glRays(), -GL_L, -GL_L, GL_L * 2, GL_L * 2); g.restore();
-    const bw = beamW; g.drawImage(glBeam(), cx - bw * 2.2, 180 - open * 300, bw * 4.4, 1100 + open * 600);
-    const R = 420 + 600 * open; g.drawImage(glCore(), cx - R, cy - R, R * 2, R * 2);
     const dot = glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90');
     for (let i = 0; i < 34; i++) {
       const sp = 40 + 60 * hash(i + 3), x = 120 + hash(i) * 846 + 30 * Math.sin(u * 0.7 + i), y = IH + 40 - ((u * sp + hash(i + 9) * IH) % (IH + 80));
@@ -692,15 +826,15 @@ const TCFX = (() => {
   function dust(v) {
     if (v < 0 || v > 2.2) return;
     g.save();
-    for (let i = 0; i < 44; i++) {
+    soft('dust', LQ_DUST, 620, 'source-over', () => { for (let i = 0; i < 44; i++) {
       const s = i % 2 ? 1 : -1, base = i < 26 ? 1185 : IH - 10;
       const x0 = IW / 2 + s * (20 + hash(i) * (i < 26 ? 470 : 560)), vx = s * (90 + 280 * hash(i + 4)), up = 80 + 220 * hash(i + 8);
       const e = 1 - Math.pow(1 - Math.min(1, v / 1.8), 3.0), x = x0 + vx * e, y = base - up * e - 18 * hash(i + 6);
       const rr = (55 + 90 * hash(i + 2)) * (0.4 + 1.1 * e), a = 0.78 * Math.min(1, v / 0.06) * (1 - sm((v - 0.5) / 1.6));
       const c = i % 3 === 0 ? '168,132,88' : i % 3 === 1 ? '140,104,64' : '196,166,122';
       if (a <= 0.002) continue;
-      const da = g.globalAlpha; g.globalAlpha = da * a; g.drawImage(glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]]), x - rr, y - rr, rr * 2, rr * 2); g.globalAlpha = da;      // 第4.287版：絵を 貼る（前は 毎コマ グラデーション 44こ）
-    }
+      g.globalAlpha = a; g.drawImage(glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]]), x - rr, y - rr, rr * 2, rr * 2);      // 第4.287版：絵を 貼る（前は 毎コマ グラデーション 44こ）
+    } });
     for (let i = 0; i < 18; i++) {
       const s = i % 2 ? 1 : -1, x = IW / 2 + s * (80 + hash(i + 30) * 420) + s * (120 + 200 * hash(i + 31)) * Math.min(1, v / 0.9), y = 1190 - (260 * hash(i + 32)) * Math.min(1, v / 0.9) + 520 * Math.pow(Math.min(1, v / 0.9), 2);
       const a = 1 - sm((v - 0.6) / 0.4); if (a <= 0) continue;
@@ -789,34 +923,79 @@ const TCFX = (() => {
     const k = 0.22; poly([[0, -r], [r * k, -r * k], [r, 0], [r * k, r * k], [0, r], [-r * k, r * k], [-r, 0], [-r * k, -r * k]], 'rgba(255,240,190,0.9)');
     g.restore();
   }
+  // 第4.321版：扉の 絵（1086×1448）を 舞台の 大きさ（キャンバスと 同じ 点の 数）に 1回だけ のばして おく ＝ 毎コマ のばして 描かない・はじめて 描く 瞬間に 絵を ほどいて 止まる ことも ない。
+  //   演出が おわったら すてる（1まい 約8.6MB × 2）
+  let DOORS = null;
+  function doorArt(k, im, cw, ch) {
+    if (!im || !cw || !ch) return null;
+    if (!DOORS || DOORS.w !== cw || DOORS.h !== ch) { doorFree(); DOORS = { w: cw, h: ch }; }
+    if (!DOORS[k]) {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch; const q = c.getContext('2d'), px = cw / W, py = ch / H;
+      q.imageSmoothingEnabled = true; q.drawImage(im, TOX * px, TOY * py, IW * TKK * px, IH * TKK * py); DOORS[k] = c;
+    }
+    return DOORS[k];
+  }
+  function doorFree() { if (DOORS) for (const k of ['closed', 'open']) if (DOORS[k]) DOORS[k].width = DOORS[k].height = 0; DOORS = null; }
+  // 第4.321版：扉の 演出で 貼る 物を 作る 手順（1つずつ）。くじの 結果は PUSH を 押した 瞬間に 決まるので、プチュンの 間に 少しずつ 作る（前は 絵が 読めた とき ＝ 白く 光って いる 時に まとめて 作って いた ＝ カクッ）
+  const tkArts = () => [
+    () => { glRays(); },
+    () => { glBeam(); glCore(); glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90'); ['168,132,88', '140,104,64', '196,166,122'].forEach(c => glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]])); },
+    () => { tkTapArt(); },
+  ];
+  function tkSteps(cv, n, coin, im) {
+    const cw = cv.width, ch = cv.height;
+    return [
+      () => { doorArt('closed', im.closed, cw, ch); },
+      ...tkArts(),
+      () => { doorArt('open', im.open, cw, ch); },
+      () => { tagArt(n, coin); },
+      () => { if (im.tk) ticketFront(im.tk, coin); },
+      () => { if (im.tk) tkBack(im.tk); },
+      () => {      // ためし描き：扉・光・ほこりを 1回 描いて すぐ 消す（同じ コマの 中 ＝ 画面には 出ない）。扉が 落ちはじめる コマで はじめて 描く と 止まるため
+        const q = cv.getContext('2d'); if (cv.classList.contains('on')) return;
+        g = q; q.save(); q.setTransform(PX, 0, 0, PX, 0, 0); q.globalAlpha = 1;
+        try { const d = doorArt('closed', im.closed, cw, ch); if (d) q.drawImage(d, 0, 0, W, H); q.save(); q.translate(TOX, TOY); q.scale(TKK, TKK); goldLight(0.5, 0.6, 34, 0); dust(0.2); q.restore(); } finally { q.restore(); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cw, ch); }
+      },
+    ];
+  }
   async function ticket(cv, o) {
     // 第4.159版（まさちゃん 11/12 11:56「プチュンしたらすぐに扉が落ちてくる演出にして！」）：o.puchun＝よんだ 瞬間（PUSH を 押した 瞬間）に プチュン（幕は この キャンバスの 下・絵を 読むのを 待たない）
     //   → 真っ暗に なったら すぐ 扉が 落ちて くる（いつもの はじめの 間 0.35秒は なし・うしろは 真っ暗の まま）。
     //   幕は、扉が 着いて はずみ おわったら 外す（扉の 絵が 舞台 ぜんぶを かくして いる ので 見た目は かわらない）
     let pc = null;
     if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0); }
+    try {
+    if (pc) { cv.style.pointerEvents = 'none'; cv.style.display = 'block'; }      // 第4.321版：すきとおった 演出の 紙を プチュンの 間に 出して おく（扉が 落ちはじめる コマで 出すと、その コマが 重い）。指は 下に 通す
     // 第4.280版：o.coin（5 か 2）＝バトルコイン増幅チケット（中の 絵は まさちゃんの チケットの 絵 tk_coin.webp・1枚・右下に ×5／×2 の はんこ）
     const coin = +o.coin === 5 || +o.coin === 2 ? +o.coin : 0;
+    const n = coin ? 1 : Math.max(1, Math.min(3, o.n | 0));
     const [closed, open_, tk] = await Promise.all([img('tk_door_closed.webp'), img('tk_door_open.webp'), img(coin ? 'tk_coin.webp' : 'tk_ticket.webp')]);
-    const n = coin ? 1 : Math.max(1, Math.min(3, o.n | 0)), pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
+    const pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
     const T = { tap: null, get0: null };
-    // 第4.287版：貼る 絵を 先に 作って おく（プチュンの 真っ暗の 間：扉が 落ちて きてから 作ると その コマが おそく なる）
-    try { PX = cv.width / W; glRays(); glBeam(); glCore(); glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90'); ['168,132,88', '140,104,64', '196,166,122'].forEach(c => glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]])); tkTapArt(); if (tk) { ticketFront(tk, coin); tkBack(tk); } tagArt(n, coin); } catch (e) { /* 描く ときに 作る */ }
-    if (pc) await until(pc.t0 + pc.dark * 1000);
+    // 第4.287版：貼る 絵を 先に 作って おく（扉が 落ちて きてから 作ると その コマが おそく なる）
+    // 第4.321版：1コマ おきに 1つずつ（プチュンの 動きを 止めない）。真っ暗に なった ときに のこって いたら、のこりは 1コマに 1つずつ 作ってから 扉を 落とす
+    const dark = pc ? pc.t0 + pc.dark * 1000 : 0;
+    for (const f of tkSteps(cv, n, coin, { closed, open: open_, tk })) {
+      await tick(); if (performance.now() < dark - 40) await tick();
+      const g0 = g; PX = cv.width / W; try { f(); } catch (e) { /* 描く ときに 作る */ } finally { g = g0; }
+    }
+    if (pc) await until(dark);
+    cv.style.pointerEvents = cv.style.display = '';      // ここからは .on（play）
     const F0 = pc ? 0.03 : FALL0, LD = F0 + FALL, TS = LD + 0.7;      // 扉が 落ちはじめる・着く・「タップ」が 出る（秒）
-    try {
     await play(cv, Object.assign({ tapMin: TS }, o), (u, st) => {
       if (pc && u > LD + 0.34) { pcClose(pc, 0); pc = null; }
       if (st.tap != null && T.tap == null) T.tap = Math.max(st.tap, TS);
       const uo = T.tap != null ? u - T.tap : -1, get0 = T.tap != null ? T.tap + OPEN + HOLD + 0.55 : null;
-      g.fillStyle = `rgba(18,10,4,${dim * sm(u / 0.45)})`; g.fillRect(0, 0, W, H);
-      const p = clamp((u - F0) / FALL, 0, 1), q = (u - LD) / 0.3;
+      const p = clamp((u - F0) / FALL, 0, 1), q = (u - LD) / 0.3, full = u >= LD + 0.3 && st.closeAt == null && !!closed && !!open_;      // full（第4.321版）：扉の 絵が 舞台 ぜんぶを かくして いる（とじる 間は 前と 同じ 描き方）＝ 下を 暗く ぬらない・前の コマを 消さない
+      if (!full) { g.fillStyle = `rgba(18,10,4,${dim * sm(u / 0.45)})`; g.fillRect(0, 0, W, H); }
       const yOff = u < LD ? -H * (1 - p * p) : -10 * Math.sin(Math.PI * clamp(q, 0, 1)) * (1 - clamp(q, 0, 1));
       const zoom = uo > 0 ? (uo < OPEN + HOLD ? 1 + 0.08 * smoother(uo / (OPEN + HOLD)) : 1 + 0.08 * (1 - smoother((uo - OPEN - HOLD) / REVEAL))) : 1;
       const opened = uo >= OPEN + HOLD * 0.5;
+      const wh = uo < 0 ? 0 : uo < OPEN ? Math.pow(smoother(uo / OPEN), 1.6) : uo < OPEN + HOLD ? 1 : 1 - smoother((uo - OPEN - HOLD) / REVEAL), endAt = get0 != null ? get0 + 0.75 + 0.28 * (pos.length - 1) + 0.6 : null;
+      if (wh >= 1 && full) { g.fillStyle = 'rgb(255,251,236)'; g.fillRect(0, 0, W, H); if (opened) doorArt('open', open_, cv.width, cv.height); return { end: endAt, cover: true, opq: true }; }      // 第4.321版：真っ白の 間は 下の 扉・光を 描かない
       if (u >= F0) {
         g.save(); g.translate(W / 2, H / 2 + yOff); g.scale(zoom, zoom); g.translate(-W / 2, -H / 2);
-        const im = opened ? open_ : closed; if (im) g.drawImage(im, TOX, TOY, IW * TKK, IH * TKK);
+        const im = opened ? doorArt('open', open_, cv.width, cv.height) : doorArt('closed', closed, cv.width, cv.height); if (im) g.drawImage(im, 0, 0, W, H);      // 第4.321版：舞台の 大きさに のばして ある 絵
         g.save(); g.translate(TOX, TOY); g.scale(TKK, TKK);
         const lk = opened ? 0.75 + 0.25 * sm((uo - OPEN - HOLD - REVEAL * 0.3) / 0.8) : sm((u - LD - 0.1) / 0.6);
         const ow = uo > 0 && !opened ? smoother(uo / OPEN) : 0;
@@ -828,7 +1007,6 @@ const TCFX = (() => {
       tkTap(u - TS, sm((u - TS) / 0.3) * (uo >= 0 ? 1 - sm(uo / 0.18) : 1));
       if (uo >= 0 && uo < 0.6) { g.save(); g.strokeStyle = `rgba(255,246,210,${0.8 * (1 - uo / 0.6)})`; g.lineWidth = 10; g.beginPath(); g.arc(IW / 2, 1268, 60 + 260 * easeOut(uo / 0.6), 0, TAU); g.stroke(); g.restore(); }
       g.restore();
-      const wh = uo < 0 ? 0 : uo < OPEN ? Math.pow(smoother(uo / OPEN), 1.6) : uo < OPEN + HOLD ? 1 : 1 - smoother((uo - OPEN - HOLD) / REVEAL);
       if (wh > 0) { g.fillStyle = `rgba(255,251,236,${wh})`; g.fillRect(0, 0, W, H); }
       if (get0 != null) {
         const gu = u - get0;
@@ -845,7 +1023,7 @@ const TCFX = (() => {
           g.restore();
         }
       }
-      return { end: get0 != null ? get0 + 0.75 + 0.28 * (pos.length - 1) + 0.6 : null, cover: !!pc || u >= LD + 0.3 };      // 第4.287版：扉が 着いて はずみ おわったら 扉が 舞台 ぜんぶ（その 前は 黒い 幕）
+      return { end: endAt, cover: !!pc || u >= LD + 0.3, opq: full };      // 第4.287版：扉が 着いて はずみ おわったら 扉が 舞台 ぜんぶ（その 前は 黒い 幕）
     }, (u, st, last) => {
       const cross = x => last < x && u >= x;
       if (cross(F0)) se(o, 'tc_se_tk_fall.m4a', 1, 0);
@@ -860,7 +1038,7 @@ const TCFX = (() => {
         if (cross(get0 + 0.75 + 0.28 * (pos.length - 1))) se(o, 'tc_se_tk_get.m4a', 1, 0);
       }
     });
-    } finally { pcClose(pc, 0); }
+    } finally { cv.style.pointerEvents = cv.style.display = ''; pcClose(pc, 0); doorFree(); softFree(); }
   }
   function confettiTk(t, k) {
     if (k <= 0) return; const cols = ['#ffd65c', '#fff2bf', '#f4a39b', '#f2c24f', '#ffe9a8'];
@@ -1289,10 +1467,10 @@ const TCFX = (() => {
     if (!z) return;
     try {
       if (z.k === 'rt') { rtLoad(z.tier || 'normal'); if (z.tier && z.tier !== 'normal') img(TELOP.src); }
-      else if (z.k === 'tk' || z.k === 'ct') ['tk_door_closed.webp', 'tk_door_open.webp', z.k === 'ct' ? 'tk_coin.webp' : 'tk_ticket.webp'].forEach(img);
+      else if (z.k === 'tk' || z.k === 'ct') { ['tk_door_closed.webp', 'tk_door_open.webp', z.k === 'ct' ? 'tk_coin.webp' : 'tk_ticket.webp'].forEach(img); pcParse(); }
       else if (z.k === 'zn') znLoad();
     } catch (e) { /* なし */ }
   }
-  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, covers: () => COVER, _spr: SPR, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
+  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, idle: pcWarm, covers: cv => CURT > 0 || (COVER && (!cv || cv.classList.contains('on'))), _spr: SPR, _pc: { parse: pcParse, paint: pcPaint, PV }, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
 })();
 window.TCFX = TCFX;

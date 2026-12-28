@@ -501,14 +501,14 @@
   // 第4.123版：テンゲルデータ（1つ目）と マザーデータ①（2つ目）は はじめから。マザーデータ②・③（3・4つ目）は Pカスタムで 解放（15,000P）
   const slotUnlocked = n => +n <= 2 || unlocked('slot:' + n) || slotHasRows(+n);
   const SLOT_LABEL = n => ['', 'テンゲルデータ', 'マザーデータ①', 'マザーデータ②', 'マザーデータ③'][+n] || `マザーデータ${n}`;
-  async function unlock(key, cost) {
+  async function unlock(key, cost, opt) {               // opt（第4.321版）：{ off: 50 }＝壁紙チケットで 50%オフ
     await walletReady;
     // 第4.139版（念のため）：券種・マザーデータの 枠の 値段は 表（points.js の COST）から。画面に 書いて ある 数字（data-cost）は 使わない
     if (/^type:/.test(key)) cost = P.COST.type; else if (/^slot:/.test(key)) cost = P.COST.slot;
     else if (/^toy:/.test(key)) { if (!P.toyName(key.slice(4))) return false; cost = P.COST.toy; }      // 第4.212版：おもちゃ（決まった 2つ だけ・値段は 表から）
     cost = Math.max(0, Math.round(+cost || 0));
     ensure(cost);
-    const next = P.unlock(W.events, key, cost, device(), NOW());
+    const next = P.unlock(W.events, key, cost, device(), NOW(), opt || null);
     if (!next) return false;
     W.events = next; await save(); return true;
   }
@@ -584,7 +584,7 @@
     // 第4.291版（まさちゃん 2026/12/15 17:45「ここの説明についてる絵文字無くして！」）：札と 購入画面の 説明の 絵文字（🎁🎯🃏🖼）を なくした
     return `<div class="ptultra${own ? ' on' : ''}"><div class="uth"><b>ウルトラパック</b>${own ? '<span class="chip">購入済み</span>' : `<span class="pp">${esc(price(U.product))}</span>`}</div>`
       + `<ul class="utl"><li>トレーニングセンターに<b>射的抽選</b>を追加</li><li>TENGERカードバトルに<b>新弾パック「五宝の覚醒」</b>を追加</li>`
-      + `<li><b>新しい壁紙6種類</b>を追加（はじめはカギつき。ポイントか壁紙チケットで1つずつ解放）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li></ul>`
+      + `<li><b>新しい壁紙6種類</b>を追加（はじめはカギつき。ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li></ul>`
       + `<div class="utb"><b>購入特典</b><span>壁紙チケット×${U.wallTickets}</span><span>${pts(U.points)}</span>${U.ct.map(([x, n]) => `<span>バトルコイン増幅チケット ×${x}（${n}枚）</span>`).join('')}</div>`
       + (own ? '' : '<div class="row"><button class="btn primary" type="button" data-pt="ulbuy">買う</button></div>')      // ポイントの パックの「buy」と 分ける // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
       + `<p class="ptnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）</p></div>`;
@@ -657,7 +657,7 @@
       const msLab = e => (/^(rel-)?back-(theme|fig):|^login-|^cbwin-/.test(String(e.id)) ? '' : 'ミッション：') + (e.what || '');      // 第4.230版：カードバトルの 連勝の ポイント cbwin-… も      // 第4.147版：外した 壁紙の ポイントを 返した ぶんは「ミッション：」を つけない（第4.168版：ログインボーナス login-<日付> も）
       const lab0 = e => e.kind === 'purchase' ? `${(P.PRODUCTS[e.product] || {}).name || 'パック'}を買った` : e.kind === 'sub' ? `${(P.PRODUCTS[e.product] || {}).name || 'サブスク'}（${dayOf(e.expires)}まで）` : msLab(e);
       const nm0 = e => e.kind === 'mission' ? msLab(e) : (P.PRODUCTS[e.product] || {}).name || (e.kind === 'sub' ? 'サブスク' : 'パック');
-      const lab = e => e.from === 'hold' ? `預かりポイントから補充（${lab0(e)}）` : e.held ? (+e.amount > 0 ? `${lab0(e)}（他に${pts(e.held)}は預かり）` : `${nm0(e)}（${pts(e.held)}は預かり）`) : e.kind === 'purchase' ? `${(P.PRODUCTS[e.product] || {}).name || 'パック'}を買った` : e.kind === 'sub' ? `${(P.PRODUCTS[e.product] || {}).name || 'サブスク'}（${dayOf(e.expires)}まで）` : e.kind === 'gift' ? '初回プレゼント' : e.kind === 'mission' ? msLab(e) : e.kind === 'unlock' ? (/^(fig|tctok):/.test(String(e.what || '')) ? unlockName(e.what) : `解放：${unlockName(e.what)}`) : e.kind === 'refund' ? '返金' : (Array.isArray(e.what) ? e.what.slice(0, 3).join('・') + (e.what.length > 3 ? ` 他${e.what.length - 3 + (e.more || 0)}件` : '') : e.what || '使った');
+      const lab = e => e.from === 'hold' ? `預かりポイントから補充（${lab0(e)}）` : e.held ? (+e.amount > 0 ? `${lab0(e)}（他に${pts(e.held)}は預かり）` : `${nm0(e)}（${pts(e.held)}は預かり）`) : e.kind === 'purchase' ? `${(P.PRODUCTS[e.product] || {}).name || 'パック'}を買った` : e.kind === 'sub' ? `${(P.PRODUCTS[e.product] || {}).name || 'サブスク'}（${dayOf(e.expires)}まで）` : e.kind === 'gift' ? '初回プレゼント' : e.kind === 'mission' ? msLab(e) : e.kind === 'unlock' ? (/^(fig|tctok):/.test(String(e.what || '')) ? unlockName(e.what) : `解放：${unlockName(e.what)}${e.off ? `（チケットで${e.off}%オフ）` : ''}`) : e.kind === 'refund' ? '返金' : (Array.isArray(e.what) ? e.what.slice(0, 3).join('・') + (e.what.length > 3 ? ` 他${e.what.length - 3 + (e.more || 0)}件` : '') : e.what || '使った');
       h += `<ul class="pthist">${ev.map(e => e.kind === 'carry' ? carryRow(e) : `<li><span>${esc(dayOf(e.last || e.at))} ${esc(lab(e))}</span><span class="${+e.amount > 0 ? 'plus' : 'minus'}">${+e.amount > 0 ? '+' : ''}${yen(e.amount)}P</span></li>`).join('') || '<li><span class="muted">まだ何もないよ</span></li>'}</ul>`;
       h += `<p class="ptnote">買ったポイント（購入＋サブスク）の残り ${yen(b.paid_pack + b.paid_sub)}P・使ったP ${yen(b.used.paid_sub + b.used.paid_pack + b.used.free)}P（うち買ったポイントから${yen(b.used.paid_sub + b.used.paid_pack)}P）</p>`;
       h += `<p class="ptnote">ポイントの履歴は、3年より前の分を自動で1行にまとめるよ（残高・解放したものは変わらないよ）。</p>`;
@@ -822,13 +822,13 @@
       + (ld && !own ? `<p class="ullead">${ld[1]}</p>` : '')
       + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
       + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
-      + `<div class="ulf ulw"><h3>新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントか壁紙チケットで1つずつ解放）。</p></div>`
+      + `<div class="ulf ulw"><h3>新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）。</p></div>`
       // 第4.286版（まさちゃん 2026/12/14 11:42「一枚目、壁紙チケットの画像はデータあるでしょ？その画像にして！」）：購入特典の 壁紙チケットは アプリの 壁紙チケットの 絵
       //   （tk_ticket.webp：チケット扉で もらう 絵と 同じ）。前は CSS で 描いた 金色の 札に 🎫。絵が 読めない ときは 前の 札（下の error）
       + `<div class="ulf ulg"><h3>購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><img class="ultki" src="tk_ticket.webp" alt="" decoding="async" data-alt="ultk"><span class="ultk" aria-hidden="true" hidden>🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
       + `${U.ct.map(([x, n]) => `<div class="ulgi"><img src="tk_coin_s.webp" alt="" decoding="async"><b>バトルコイン増幅チケット ×${x}</b><small>${n}枚</small></div>`).join('')}</div></div>`
       + `<div class="ulcta">${own ? '' : `<button class="ulbuy" type="button" data-pt="ulbuy">${pr}で買う</button>`}<button class="ulno" type="button" data-ul="no">${own ? '閉じる' : 'やめる'}</button></div>`
-      + '<p class="ulnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）。壁紙はポイントか壁紙チケットで1つずつ解放するよ。</p>'
+      + `<p class="ulnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）。壁紙はポイントで1つずつ解放するよ（壁紙チケット1枚で、1つが${P.TICKET_OFF}%オフ）。</p>`
       + '</div>';
   }
   let ulBusy = null;
@@ -875,7 +875,7 @@
   // 壁紙のミッション（8.3・第4弾）：ポイントで解放した壁紙の枚数 → 帯の壁紙
   function wallRowsHtml() {
     const wn = P.wallCount(W.events, packN()), wms = P.wallMissions(wn, W.events);
-    let h = `<p class="hint" style="margin:0 0 4px">設定の「着せ替え」でポイントかチケットで解放した壁紙（ウルトラパックの壁紙も）と、壁紙パックで解放した壁紙の枚数で、帯の壁紙がもらえるよ（いつもの・帯の壁紙は数えないよ）。今 <b>${wn}枚</b></p><div>`;
+    let h = `<p class="hint" style="margin:0 0 4px">設定の「着せ替え」でポイントで解放した壁紙（ウルトラパックの壁紙も）と、壁紙パックで解放した壁紙の枚数で、帯の壁紙がもらえるよ（いつもの・帯の壁紙は数えないよ）。今 <b>${wn}枚</b></p><div>`;
     wms.forEach(m => { const w = Math.min(100, Math.round(wn / m.n * 100)); h += `<div class="msrow${m.claimable ? ' can' : ''}" data-mid="${esc(m.id)}"><div><div class="mn">壁紙を${m.n}枚あつめる　<span class="muted" style="font-weight:400">${esc(m.label)}</span></div><div class="md">${m.claimed ? '受け取り済み' : m.done ? '受け取れるよ！' : `あと${m.n - wn}枚（${wn}/${m.n}）`}</div><div class="bar"><i style="width:${w}%"></i></div></div><div>${m.claimable ? `<button class="btn primary" type="button" data-pt="claim" data-id="${m.id}">受け取る</button>` : m.claimed ? '<span class="chip">✓</span>' : ''}</div></div>`; });
     return h + '</div>';
   }
@@ -898,7 +898,7 @@
   // 壁紙の 枚数の ミッション（第4.114版）：ポイント・壁紙パック・帯で 解放した 枚数（3〜45枚）→ ポイント
   function wallpRowsHtml() {
     const n = wallAllN(), ms = P.wallpMissions(n, W ? W.events : []);
-    let h = `<p class="hint" style="margin:10px 0 4px">解放した壁紙の枚数（ポイント・チケット・壁紙パック・ウルトラパック・帯の3枚。いつものは数えないよ）でポイントももらえるよ。今 <b>${n}枚</b>（今解放できるのは${wallMax()}枚まで）</p><div>`;
+    let h = `<p class="hint" style="margin:10px 0 4px">解放した壁紙の枚数（ポイント・壁紙パック・ウルトラパック・帯の3枚。いつものは数えないよ）でポイントももらえるよ。今 <b>${n}枚</b>（今解放できるのは${wallMax()}枚まで）</p><div>`;
     ms.forEach(m => { h += rowHtml(m, n, '枚'); });
     return h + '</div>';
   }
@@ -1367,7 +1367,7 @@
     const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setTest';
     c.innerHTML = '<style>#setTest [data-test="sn"][aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}</style>'
       + '<h2>テスト版の道具</h2><p class="hint" style="margin:0 0 8px">このカードはテスト版だけ（App Storeに出すアプリにはない）。初めから10,000P入っているよ。</p>'
-      + '<div class="row" style="margin-bottom:10px"><button type="button" class="btn" data-test="pts">10,000P足す</button><button type="button" class="btn" data-test="pts100">上限（99,999P）まで足す</button><button type="button" class="btn" data-test="ptcap">上限にそろえる</button><button type="button" class="btn" data-test="ptsub">サブスク ' + yen(P.PRODUCTS['jp.tengel.app.sub9200'].points) + 'Pが届いたことにする</button></div>'      // 第4.230版：数は 商品の 表から（12,500P）
+      + '<div class="row" style="margin-bottom:10px"><button type="button" class="btn" data-test="pts">10,000P足す</button><button type="button" class="btn" data-test="pts100">上限（' + pts(P.CAP) + '）まで足す</button><button type="button" class="btn" data-test="ptcap">上限にそろえる</button><button type="button" class="btn" data-test="ptsub">サブスク ' + yen(P.PRODUCTS['jp.tengel.app.sub9200'].points) + 'Pが届いたことにする</button></div>'      // 第4.230版：数は 商品の 表から（12,500P）
       + '<p class="hint" style="margin:0 0 6px">的中ボタンを試す（14頭・3連単 11→8→2の結果で出す。くじは引かない）</p>'
       + '<div class="row">' + TEST_FX.map(x => `<button type="button" class="btn" data-test="fx" data-kind="${x[0]}">${x[1]}</button>`).join('') + '</div>'
       // 第4.307版：カットイン（くじは 引かない・押すと すぐ 出る）
@@ -1385,7 +1385,7 @@
       + '<div class="row"><button type="button" class="btn" data-test="uown">買ったことにする</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">ウルトラパック（射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類・特典つき・App Storeの買い物はしない）：<span id="testUltra"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="lown">買ったことにする</button></div>'
-      + '<p class="hint" style="margin:10px 0 6px">トレーニングセンターのチケット（壁紙の解放か' + pts(P.TICKET_POINTS) + 'に変えるか選べる）：<span id="testTk"></span></p>'
+      + '<p class="hint" style="margin:10px 0 6px">トレーニングセンターのチケット（壁紙1つが' + P.TICKET_OFF + '%オフか' + pts(P.TICKET_POINTS) + 'に変えるか選べる）：<span id="testTk"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="tkadd">チケットを1枚もらう</button></div>'
       // 第4.242版：ポイントの お知らせ（使える ポイントが 2,500P より 少ない とき 上の ポイントに「！」→ 押すと お知らせ：pt_note.js）を 試す
       + '<p class="hint" style="margin:10px 0 6px">ポイントのお知らせ（' + pts(LOW_PT) + 'より少ないとき上のポイントに「！」）</p>'
@@ -1489,6 +1489,7 @@
       if (g.cost > 0) {
         const c = credit(P.rowEvent({ id: g.id, reward: g.cost, label: `なくなった壁紙「${g.name}」のポイントを返した` }, NOW()));
         back += c.added + c.held; held += c.held; names.push(g.name); changed = true;
+        if (g.tk) { const done = goneTkDone(); if (done.indexOf(g.theme) < 0) { try { if (window.TCInfo && window.TCInfo.backTicket && window.TCInfo.backTicket()) { tk += 1; localStorage.setItem(GONE_TK, JSON.stringify(done.concat([g.theme]))); } } catch (e) { /* なし */ } } }      // 第4.321版：50%オフで 解放して いた ＝ チケットも 返す
       } else {
         const done = goneTkDone();
         let ok = done.indexOf(g.theme) >= 0, fresh = false;      // ok（はじめから）＝もう チケットは 返して ある（前に 開いた とき、台帳を 保存する 前に 閉じた）→ しるし だけ 書く

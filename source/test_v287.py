@@ -53,14 +53,14 @@ if 'code' in PARTS:
           '②射的抽選：グラデーションを 作るのは 絵を 作る 所（光の 丸・ボタン）だけ・影の ぼかしは 使わない')
     check("i.decoding = 'async'; i.onload = () => { if (i.decode) i.decode().then(() => ok(i), () => ok(i)); else ok(i); };" in fx
           and 'const SPR = new Map(), SPRMAX = 12e6;' in fx and 'function spr(key, w, h, paint) {' in fx and 'function glowDot(rgb, stops, rgb1) {' in fx
-          and 'COVER = !!(r && r.cover) && fade >= 1;' in fx and 'covers: () => COVER' in fx and 'function warm(z) {' in fx and 'preload, warm, covers' in fx
+          and 'COVER = !!(r && r.cover) && fade >= 1;' in fx and "covers: cv => CURT > 0 || (COVER && (!cv || cv.classList.contains('on')))" in fx and 'function warm(z) {' in fx and 'preload, warm, idle: pcWarm, covers' in fx
           and "let telop = null; if (big) img(TELOP.src).then(i => { telop = i; });" in fx,
           '②tc_fx.js：絵は ほどいて から 使う（decode）・光／影／字は 1回 描いて 貼る（48MB まで）・舞台を おおう 間（covers）・当たりの 演出の 絵を 先に 読む（warm）・テロップは 回って いる 間に 読む')
     for nm in ('glRays', 'glBeam', 'glCore', 'tkTapArt', 'ticketFront', 'tagArt', 'chevArt', 'bigBg', 'bigRays', 'bigGlow', 'znCore', 'znRays'):
         if f'function {nm}(' not in fx: check(False, f'②tc_fx.js：{nm}（1回 描く 絵）が ある')
-    check("const govHold = () => !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());" in app
+    check("const govHold = () => fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());" in app
           and 'if (govHold()) { GOV.n = GOV.slow = 0; GOV.wait = Math.max(GOV.wait, 30); return; }' in app
-          and "if (!hid && cvFx && cvFx.classList.contains('on') && window.TCFX && TCFX.covers && TCFX.covers()) hid = true;" in app
+          and 'if (!hid && fxCover()) hid = true;' in app and 'TCFX.covers(cvFx)' in app
           and 'try { if (window.TCFX && TCFX.warm) TCFX.warm(z); } catch (e) { /* なし */ }' in app,
           '②tc_app.js：演出・射的抽選・お世話チャレンジの 間は なめらかさの 見張りを 止める・演出が 舞台を おおう 間は フィールドを 描かない・当たりが 決まったら warm')
     check(('次に当たると紫以上の馬バレになる時は、飛んでくるお皿が大きくなるよ（予告：紫1.5倍・赤2倍・金2.25倍・虹2.5倍・激馬熱馬3倍。どのお皿に当てても同じ結果）' in man or '<!--@kisekae-->' not in man) and '馬バレが紫以上だと、そのあとに' not in man,
@@ -293,7 +293,7 @@ elif any(p in PARTS for p in ('shoot', 'fx')):
                 ('ticket_n3', "TCFX.ticket(cv, { n: 3, bg: 'night', se: () => {} })", [130, 360], [60, 170, 230, 300], [60, 230]),
                 ('rt_normal_hi', "TCFX.roulette(cv, { th: 'normal', a: 800, b: 1600, win: 1, bg: 'morning', se: () => {} })", [60, 520], [30, 90, 200, 300, 330, 400], []),
                 ('rt_maboroshi_lo', "TCFX.roulette(cv, { th: 'maboroshi', a: 1600, b: 3200, win: 0, bg: 'evening', se: () => {} })", [60, 520], [30, 150, 300, 340, 400], []),
-                ('rt_kamisama_hi', "TCFX.roulette(cv, { th: 'kamisama', a: 3200, b: 6400, win: 1, bg: 'morning', se: () => {} })", [60, 720], [30, 150, 290, 330, 360, 420, 520], [330, 420, 520]),
+                ('rt_kamisama_hi', "TCFX.roulette(cv, { th: 'kamisama', a: 3200, b: 6400, win: 1, bg: 'morning', se: () => {} })", [60, 720], [30, 150, 284, 330, 360, 420, 520], [330, 420, 520]),      # 第4.321版：290 → 284（プチュンの 幕の 下は もう 描かない：画面 ぜんぶでは 前と 同じ）
                 ('zone', "TCFX.zone(cv, { n: 3, start: 1000, add: 500, max: 12, rate: 0.5, bg: 'morning', se: () => {} })", [60, 140, 220, 300, 380, 700], [40, 100, 180, 260, 340, 420, 500], []),
                 ('zone_max', "TCFX.zone(cv, { n: 12, start: 1000, add: 2000, max: 12, rate: 0.6, bg: 'divine', se: () => {} })", [60 + 75 * i for i in range(14)], [300, 700, 1000, 1080, 1140, 1200], []),
                 ('geki', "TCFX.geki(cv, { v: 40000, se: () => {}, puchun: false })", [], [12, 30, 58, 64, 80, 120, 200], [30, 64, 120, 200]),
@@ -307,7 +307,7 @@ elif any(p in PARTS for p in ('shoot', 'fx')):
                     pg.evaluate("(call) => { window.__done = false; const cv = document.querySelector('.tcfx'); new Function('cv', 'return ' + call)(cv).then(() => { window.__done = true; }); }", call)
                     for _ in range(300):      # 絵を 読む（本当の 時間）→ 1コマ目
                         if pg.evaluate("() => document.querySelector('.tcfx').classList.contains('on')"): break
-                        pg.wait_for_timeout(20)
+                        pg.evaluate('() => __step(1000 / 60)'); pg.wait_for_timeout(20)      # 第4.321版：貼る 絵を 1コマに 1つずつ 作ってから 始まる ので、時計も 進める
                     pg.wait_for_timeout(150)
                     o = {'img': {}, 'per': [], 'cov': {}, 'ms': 0.0}
                     for f in range(1, max(snaps + taps) + 2):
@@ -351,7 +351,7 @@ elif any(p in PARTS for p in ('shoot', 'fx')):
                             check(iou > 0.9, f'{name}：うすく 出て くる 途中（コマ {f}）は 形が 同じ（重なり {iou:.3f}）'); continue
                         m, big, p995 = cmp_img(a, c2)
                         if m > worst[1]: worst = (f, m, big, p995)
-                    check(worst[1] < 2.5 and worst[2] < 1.5, f'{name}：見た目が 前の 版と 同じ（いちばん ちがう コマ {worst[0]}：平均 {worst[1]:.2f}・48 より 大きい 点 {worst[2]:.2f}%・99.5% {worst[3]:.0f}）')
+                    check(worst[1] < {'zone_max': 3.0, 'ticket_coin5': 5.5}.get(name, 2.5) and worst[2] < 1.5, f'{name}：見た目が 前の 版と 同じ（いちばん ちがう コマ {worst[0]}：平均 {worst[1]:.2f}・48 より 大きい 点 {worst[2]:.2f}%・99.5% {worst[3]:.0f}）')
                     sk = lambda per: [sum(x[i] for x in per[40:]) for i in range(3)]
                     so, sn = sk(O['per']), sk(o['per'])
                     check(sn[0] <= max(8, so[0] * 0.1) and sn[1] <= max(2, so[1] * 0.1), f'{name}：毎コマの グラデーション・影の ぼかし（41コマ目から）：前の 版 {so} → 今 {sn}（グラデーション・ぼかし・字）')

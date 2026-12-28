@@ -15,7 +15,7 @@ READ = 1000     # 1レースの 読み込み（points.js の COST.read・COST.w5
 USE = [('レースの判定（画像の読み取りから記録まで）', '1レース1,000P'), ('単勝5連勝', '1レースごとに1,000P'),
        ('Pカスタム：記録できる券種を増やす', '1つ500P'), ('自分だけのマザーデータを作る', '1つ23,000P'),
        ('おもちゃの解放（お世話チャレンジ・TENGERカードバトル）', '1つ3,000P'),
-       ('着せ替え（壁紙）の解放', '1枚10,500〜15,500P'), ('トレーニングセンターのお世話トークン', '1個100P'),
+       ('着せ替え（壁紙）の解放', '1枚17,500〜22,500P'), ('トレーニングセンターのお世話トークン', '1個100P'),
        ('思い出フィギュア', '1体22,000P（幻の馬＆神様馬は36,000P）')]      # 第4.212版：アプリの 中の 値段と 同じ（points.js の COST・TOKEN_PACKS・kisekae/build_kisekae.py の PRICE・fig_app.js の PRICE）
 PACKS = [  # 製品ID（前の まま：App Store Connect の ID は かえられない）・参照名・表示名・説明・ポイント・税込（第4.230版：400・800・1,600・3,200P）
     ('jp.tengel.app.points500', 'ポイント400', '400ポイント', 'レースの判定などに使える400P', 400, 180),
@@ -58,7 +58,7 @@ DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！�
 ・収支の記録：券種ごとの購入額・回収額と、月ごと・年ごとの回収率
 ・マザーデータ：参考値のもとになる自分のデータ。結果を記録したレースがそのまま入るほか、表に打ちこんでまとめて入れられます（1ページ10レース・最大200レース）
 ・説明書つき：画面の写真つきの説明書を、アプリの中でいつでも読めます
-・着せ替え：36のテーマ（色・字・絵・的中の演出）。ポイントで解放（壁紙パックの10テーマは買い切り・ウルトラパックの6テーマは買ったあとにポイントか壁紙チケットで解放）
+・着せ替え：36のテーマ（色・字・絵・的中の演出）。ポイントで解放（壁紙パックの10テーマは買い切り・ウルトラパックの6テーマは買ったあとにポイントで解放・壁紙チケットで50%オフ）
 ・ウルトラパック（買い切り）：トレーニングセンターの射的抽選・TENGERカードバトルの新弾パック「五宝の覚醒」・新しい壁紙6種類。購入特典つき（壁紙チケット・ポイント・バトルコイン増幅チケット）
 ・的中の演出と結果ボード：結果を記録すると、的中・デカ的中などの演出と、券種ごとの的中ボード（結果ボードカスタムは買い切り）
 ・レースの予約とお知らせ：買い目を予約すると、発走15分後に「結果を確認しよう！」のお知らせ
@@ -120,7 +120,7 @@ External services: Google Firebase (optional online features) and GitHub Pages (
 No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. The first-launch notice says betting is 20+ in Japan, play responsibly, no tickets are sold, no profit is promised.
 
 Points (in-app currency, never convertible to money):
-- 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, cosmetic themes 10,500-35,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
+- 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, cosmetic themes 17,500-42,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
 - Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks also give points.
 - Points, unlocks and records stay on the device (lost if the app is deleted).
 - Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, bonus), 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
@@ -222,6 +222,7 @@ ANSWERS = {
     '先に決めること': [
         'App Storeで選べる価格：日本の 値段は 50円から 2,000円までは 10円きざみ・100円から 1万5,000円は 100円きざみ → 第4.230版（まさちゃん 11/27 01:17「確実な単価にしていいよ！」）で 選べる 値段に した（176・352・704・1,408円 → 180・350・700・1,400円・3,150円 → 3,200円）。アプリの 画面は App Store の 値段を そのまま 出す',
         '第4.230版（まさちゃん 11/27 01:07・01:17・01:18）：パック 180・350・700・1,400円で 400・800・1,600・3,200P／サブスク 1,250・1,950・3,200円で 3,800・7,600・12,500P／読み込みは 1レース 800P（単勝5連勝も 1レースごとに 800P）。紹介の 動画（CM第7弾：「初回 1500P」「1レース200P」「5レースまとめて200P」「通常購入：500P 176円（税込）から」「サブスクはボーナスつき」）と 画面写真の 値段は 前の まま → 出す 前に 作り直す',
+        '第4.321版（まさちゃん 12/28 14:10・14:17・14:09）：ポイントで 解放する 壁紙 17,500〜22,500P（ぜんぶ ＋7,000P）・壁紙チケットは 1つ解放 → 50%オフ・ポイントの 上限 999,999P。説明文の「着せ替え」「ポイントについて」の 行を 直した（もう 貼って いたら 入れ替える）',
         '第4.261版（まさちゃん 12/03 21:15）：初回プレゼント 8,000P・読み込みは 1レース 1,000P（単勝5連勝も 1レースごとに 1,000P）・ポイントで 解放する 壁紙 10,500〜15,500P（16枚 ぜんぶ ＋2,000P）。プロモーション用テキスト・説明文・審査への メモの 値段も 新しく した（App Store Connect の 文も 貼り直す）',
         'ポイントの期限：審査3.1.1で「買ったポイントは期限切れにできない」。説明文は「購入したポイントは期限なし・サブスクで届いたポイントは30日」にしてある',
         '紹介特典：作り方（サーバー／Appleのオファーコード）と審査3.1.1に合うかを確かめてから、プロモーション用テキストに入れる',

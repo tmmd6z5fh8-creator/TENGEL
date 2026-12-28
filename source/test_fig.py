@@ -158,13 +158,13 @@ try:
         pg.locator('#fgOv [data-fg=back]').click(); pg.wait_for_timeout(500)
         check(pg.evaluate("() => !document.querySelector('#fgOv').classList.contains('on')") and pg.locator('#figFab').is_enabled(), 'ブースを 閉じる → 元の 画面（ボタンは また 押せる）')
         print('■ 作る：レース → デザイン → 3Dで見る')
-        # 第4.139版：ポイントの 上限は 99,999P。テストの 400,000P は 98,499P だけ 台帳に 入って、のこりは あずかりポイントに（足りなく なったら 作る ときに あずかりから 補充される）
+        # 第4.139版：ポイントの 上限（第4.321版：999,999P）。テストの 1,300,000P は 上限まで 台帳に 入って、のこりは あずかりポイントに → 977,999P を 使って、台帳を 22,000P（1体ぶん）に して おく（2体目は あずかりから 先に 補充してから 作る）
         #   → 持って いる ポイントは「台帳＋あずかり」で 数える（ALL）
         ALL = "() => TengelWallet.total() + TengelWallet.hold().total"
-        pg.evaluate("() => TengelWallet.grant('test-fig-pts', 400000, 'テスト')"); pg.wait_for_timeout(400)
+        pg.evaluate("() => TengelWallet.grant('test-fig-pts', 1300000, 'テスト').then(() => TengelWallet.unlock('test:big', 977999))"); pg.wait_for_timeout(400)
         p0 = pg.evaluate(ALL)
         w0 = pg.evaluate("() => [TengelWallet.total(), TengelWallet.hold().free, TengelWallet.avail()]")
-        check(p0 == 408000 and w0 == [99999, 308001, 99999], f'テストの ポイント：台帳は 上限の 99,999P・残り 308,001P は預かり（{w0}）')      # 第4.212版：初回プレゼントが 1,500 → 5,000P（＋3,500）・第4.261版：5,000 → 8,000P（＋3,000）
+        check(p0 == 330001 and w0 == [22000, 308001, 330001], f'テストの ポイント：台帳 22,000P・上限（999,999P）を こえた 308,001P は預かり（{w0}）')      # 第4.212版：初回プレゼントが 1,500 → 5,000P（＋3,500）・第4.261版：5,000 → 8,000P（＋3,000）
         pg.locator('#recList [data-act=figmake]').click()
         pg.wait_for_function("() => window.FigApp && FigApp._t.mode === 'make'", timeout=30000); pg.wait_for_timeout(500)
         check(pg.locator('#fgOv .fgrace').count() == 2 and 'デザインは5種類' in pg.locator('#fgOv .fgmk .lead').inner_text(), '1. 思い出のレースを選ぶ（2つ・「デザインは5種類」）')
@@ -198,7 +198,7 @@ try:
         pg.locator('#fgOv [data-fg=buy2]').click(); wait_scene(pg)
         it = pg.evaluate("() => TengelWallet.fig.items()")
         ev = pg.evaluate("() => TengelWallet.events().filter(e => /^unlock-fig:/.test(e.id)).map(e => [e.amount, e.what])")
-        check(len(it) == 1 and it[0]['n'] == 1 and it[0]['info']['race'] == '11R　テンゲル記念' and it[0]['info'].get('v') == 2 and it[0]['info']['lines'][0] == '1着　5番 テンゲルいち' and it[0]['info']['sub'] == '14頭・ダート 1,600m' and pg.evaluate(ALL) == p0 - 22000 and pg.evaluate("() => TengelWallet.total()") == 99999 - 22000 and len(ev) == 1 and ev[0][0] == -22000,
+        check(len(it) == 1 and it[0]['n'] == 1 and it[0]['info']['race'] == '11R　テンゲル記念' and it[0]['info'].get('v') == 2 and it[0]['info']['lines'][0] == '1着　5番 テンゲルいち' and it[0]['info']['sub'] == '14頭・ダート 1,600m' and pg.evaluate(ALL) == p0 - 22000 and pg.evaluate("() => TengelWallet.total()") == 0 and len(ev) == 1 and ev[0][0] == -22000,
               f'作った：ポイント −22,000（unlock-fig）・ボードの 文は 作ったときのまま {ev}')
         check(pg.evaluate("() => document.querySelector('#fgOv').classList.contains('pick') && /飾る場所を選んでね/.test(document.querySelector('#fgOv .fgf').textContent)"), 'ブースへ：飾る場所を選んでね')
         shot(pg, 'fig_pick')
@@ -215,8 +215,8 @@ try:
         sl = pg.evaluate("() => TengelWallet.fig.slots().slice(0, 8).map(Boolean)")
         cost = sum([22000] * 7 + [36000])
         wl = pg.evaluate("() => [TengelWallet.total(), TengelWallet.hold().total, TengelWallet.events().filter(e => e.from === 'hold').length]")
-        check(sl == [True] * 8 and pg.evaluate(ALL) == p0 - cost and wl[0] == 77999 and wl[1] == 140001 and wl[2] == 2 and wl[0] + wl[1] == 218000 and pg.evaluate("() => TengelWallet.fig.items().map(x => x.n).join()") == '1,3,4,5,8,1,3,4',
-              f'8体 飾った・ポイントは合計 −{cost:,}（{sl}）。台帳が 足りなくなった 2回は 預かりから 先に 補充してから作れた（台帳 {wl[0]:,}P・預かり {wl[1]:,}P・補充 {wl[2]}回）')
+        check(sl == [True] * 8 and pg.evaluate(ALL) == p0 - cost and wl[0] == 140001 and wl[1] == 0 and wl[2] == 1 and pg.evaluate("() => TengelWallet.fig.items().map(x => x.n).join()") == '1,3,4,5,8,1,3,4',
+              f'8体 飾った・ポイントは合計 −{cost:,}（{sl}）。台帳が 足りなくなった ときは 預かりから 先に 補充してから作れた（台帳 {wl[0]:,}P・預かり {wl[1]:,}P・補充 {wl[2]}回）')
         shot(pg, 'fig_booth1')
         print('■ 部屋（押すと 3Dで見る）')
         pg.evaluate("() => FigApp._t.tapSlot(4)"); wait_room(pg, 180000)
@@ -287,8 +287,8 @@ try:
               and rows == [['mission-fig-1', '思い出フィギュアを1つ完成させる 5,000P', '受け取れるよ！', True], ['mission-fig-5', '思い出フィギュアを5つ完成させる 5,000P', '受け取れるよ！', True], ['mission-fig-8', '思い出フィギュアを8つ完成させる 10,000P', '受け取れるよ！', True]],
               f'ミッションの 窓に「思い出フィギュアミッション」：1つ 5,000P・5つ 5,000P・8つ 10,000P（8個 作った → 3つとも 受け取れる）{rows}')
         msn = pg.locator('#msOv .msn').inner_text()
-        check(msn.replace('\n', '・') == '達成 3/34・受け取れるのが4つ！' and pg.locator('#msHoldCard').is_visible() and '今補充できるのは22,000P' in pg.locator('#msHold').inner_text(),
-              f'上は「達成 3/34」（第4.147版：壁紙の枚数の 2行が 減って 37 → 35・第4.214版：結果ボードカスタムの「15こ解放」が なくなって 34）・受け取れる 数は 4つ（フィギュアの 3つ＋預かりポイントの 補充）（{msn!r}）')
+        check(msn.replace('\n', '・') == '達成 3/34・受け取れるのが3つ！' and not pg.locator('#msHoldCard').is_visible(),
+              f'上は「達成 3/34」（第4.147版：壁紙の枚数の 2行が 減って 37 → 35・第4.214版：結果ボードカスタムの「15こ解放」が なくなって 34）・受け取れる 数は 3つ（フィギュア・預かりは もう ない）（{msn!r}）')
         pg.locator('#msFig [data-pt=claim][data-id="mission-fig-1"]').click(); pg.wait_for_timeout(800)
         e1 = pg.evaluate("() => TengelWallet.events().filter(e => /^mission-fig-/.test(e.id)).map(e => e.id + ':' + e.amount + ':' + e.bucket).join()")
         check(pg.evaluate("() => TengelWallet.total()") == t0 + 5000 and e1 == 'mission-fig-1:5000:free', f'「1つ完成させる」を 受け取る → +5,000P（もらったP・{e1}）')

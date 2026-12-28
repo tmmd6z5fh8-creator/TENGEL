@@ -40,6 +40,7 @@ const TCGuide = (() => {
   const R = (d, html) => `<tr data-d="${d}"><td>${pc(d)}<small>1/${d}</small></td><td>${html}</td></tr>`;
   const PT = v => `<span class="pt">${v}P</span> GET`, RT = (a, b) => `<span class="rt">ルーレット</span>（${a}Pか${b}P）`;
   // 第4.141版（11/10 15:52 まさちゃん「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）：チケット 1枚は 壁紙の 解放か この ポイントに かえるかを 選べる（数は points.js の TICKET_POINTS）
+  const TKO = (typeof window !== 'undefined' && window.TengelPoints && window.TengelPoints.TICKET_OFF) || 50;      // 第4.321版：チケット 1枚＝壁紙 1つが 50%オフ
   const TKP = ((typeof window !== 'undefined' && window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000).toLocaleString('ja-JP');
   const RS = { cares: 5, min: 5, limit: 30, draws: { maboroshi: 10, kamisama: 5 } };      // draws（第4.168版）：幻の馬・神様馬の 抽選の 上限（tc_app.js の VISIT_DRAWS と 同じ 数）      // 馬の リセット：お世話 5回 → 5分・幻の馬／神様馬の タイムリミット 30分（tc_app.js の RESET_CARES・RESET_MIN・VISIT_MIN と 同じ 数：test_tc.py が 見くらべる）
   // 第4.165版（まさちゃん 11/13 11:46「お世話でポイントGET 確率少し変える(ここだけ) 1/15で10P 1/25で20P 1/55で50P 1/95で100P」）：10P 1/10 → 1/15・20P 1/20 → 1/25・50P 1/50 → 1/55・100P 1/85 → 1/95（ほかは そのまま）
@@ -112,11 +113,11 @@ const TCGuide = (() => {
     ['P', '#e0a020', 'お世話でポイントGETチャンス', `<p>ご飯・お掃除の後の<b>PUSH</b>を押すたびに抽選！</p>
       <table data-tab="care">${R(15, PT(10))}${R(25, PT(20))}${R(55, PT(50))}${R(95, PT(100))}${R(99, PT(200))}${R(121, PT(300))}
       ${R(RTD[0], RT(800, 1600))}${R(RTD[1], RT(1600, 3200))}${R(RTD[2], RT(3200, 6400))}
-      ${R(TKD, '<span class="tk">チケット</span>（壁紙 or ' + TKP + 'P・1〜3枚）')}${R(CTD, '<span class="tk">バトルコイン増幅チケット</span>（×2か×5・1枚）')}${ZROW}${GROW}</table>
+      ${R(TKD, '<span class="tk">チケット</span>（壁紙' + TKO + '%オフ or ' + TKP + 'P・1〜3枚）')}${R(CTD, '<span class="tk">バトルコイン増幅チケット</span>（×2か×5・1枚）')}${ZROW}${GROW}</table>
       <p class="note" data-n="sum">全部合わせて${pc(1 / CARE.reduce((a, d) => a + 1 / d, 0))}（何か当たる）</p>
       <p class="note">ルーレットはどちらも50%</p>
       <p class="note">チケットは3枚 ${pc(8)}・2枚 ${pc(3)}・1枚 ${pc(24, 13)}</p>
-      <p class="note">チケット1枚で、<b>カギの壁紙を1つ解放</b>するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
+      <p class="note">チケット1枚で、<b>カギの壁紙1つを${TKO}%オフ</b>で解放するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
       <p class="note" data-n="ct">バトルコイン増幅チケットは<b>×2か×5</b>（50%ずつ）。TENGERカードバトルの<b>コンピュータとの対戦・決戦調査の前</b>に使うと、勝ったとき（決戦調査は討伐したとき）のバトルコインが×2・×5になるよ（使うとチケットは1枚へって、負けたときは増幅なし。友達バトル・通信対戦では使えないよ）</p>
       <p class="note">ポイント特化ゾーン・激馬熱馬は下の項目を見てね</p>`],
     ['虹', '#7a5ad8', 'ポイント特化ゾーン', `<p>・PUSHを押したとき<b>${pc(ZONE.d)}</b>（1/${ZONE.d}）で突入！（高確ゾーン・幻の馬・神様馬の間は<b>${pc(ZONE.d0)}</b>・1/${ZONE.d0}）</p>
@@ -154,7 +155,7 @@ const TCGuide = (() => {
     ['★', '#8a62c8', '2分ごとのチャンス', `<p>・<b>高確ゾーン</b> ${pc(50)}（1/50・お世話5回の間当たりやすい）</p>
       <p class="hh">高確ゾーンの間（お世話5回）の当たり</p>
       <table data-tab="high">${[[15, PT(10)], [25, PT(20)], [55, PT(50)], [95, PT(100)], [99, PT(200)], [121, PT(300)], [RTD0[0], RT(800, 1600)], [RTD0[1], RT(1600, 3200)], [RTD0[2], RT(3200, 6400)],
-        [TKD0, '<span class="tk">チケット</span>（壁紙 or ' + TKP + 'P・1〜3枚）'], [ZONE.d0, `<span class="zn">ポイント特化ゾーン</span>（最大${cm(ZV(ZONE.max))}P）`], [GEKI.d, `<span class="gk">激馬熱馬</span>（${cm(GEKI.v)}P）`]]
+        [TKD0, '<span class="tk">チケット</span>（壁紙' + TKO + '%オフ or ' + TKP + 'P・1〜3枚）'], [ZONE.d0, `<span class="zn">ポイント特化ゾーン</span>（最大${cm(ZV(ZONE.max))}P）`], [GEKI.d, `<span class="gk">激馬熱馬</span>（${cm(GEKI.v)}P）`]]
         .map(([d, html]) => `<tr data-d="${d}" data-x="${HX}"><td>${pc(d, HX)}<small>${HX}/${d}</small></td><td>${html}</td></tr>`).join('')}</table>
       <p class="note">高確ゾーンの間は、バトルコイン増幅チケットは出ないよ</p>`],      // 第4.280版：高確ゾーンの 確率は かえない（前の 表の ×4）
     // 第4.144版（11/10 18:04 まさちゃん「馬のリセットは5分に切り替えよう！…」・18:19「この仕組みもトレーニングセンターの説明書に記載して！」）：馬の リセット（次の 馬の 抽選）
@@ -174,7 +175,7 @@ const TCGuide = (() => {
       <table data-tab="kamisama">${R(8, RT(2000, 4000))}${R(16, RT(5000, 10000))}${R(32, RT(10000, 20000))}${ZROW0}${GROW}</table>
       <p class="note">いる間はこの表だけ（いつものポイント・チケットは出ないよ）</p>`],
     // 第4.252版（まさちゃん 11/30 08:50「馬の成長は75回1段階成長にして！…抽選中は75回を超えても成長のテロップや演出は入れず、その抽選が終わったら出るようにして！(音付きで)」・08:51「馬の切り替わるタイミングも抽選のあとね！」）
-    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話 <b>75・150・225・300・375回</b>で大きく育つ</p><p>・<b>450回</b>で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
+    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話 <b>50・125・275・500・725回</b>で大きく育つ（725回で一番大きいサイズ）</p><p>・<b>875回</b>で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
       <p>・PUSH・お世話チャレンジの<b>抽選の間は育たない</b>よ。抽選が全部終わってから「大きく育ったよ」（音つき）</p>
       <p class="note">次の色の子に変わるのも、抽選が終わってから</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],

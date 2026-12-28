@@ -16,7 +16,7 @@ def check(c, label):
 src = open('src.html', encoding='utf-8').read(); at = open('app_target.py', encoding='utf-8').read()
 man = open('manual/content_app.html', encoding='utf-8').read(); bm = open('manual/build_manual.py', encoding='utf-8').read()
 print('■ コード')
-check("let h = `<h2>買い目編集${T.isCustom() ? '<span class=\"chip cus zcdone\">買い目カスタム済み</span>' : ''}</h2>" in src, '買い目編集の 見出しの 横に「買い目カスタム済み」（T.isCustom()）')
+check("let h = `<h2>買い目編集${zCus(n) ? '<span class=\"chip cus zcdone\">買い目カスタム済み</span>' : ''}</h2>" in src, '買い目編集の 見出しの 横に「買い目カスタム済み」（zCus：えらんで いる データの 買い目。第4.321版）')
 check("\"v.textContent = '';\", 1)," in at and "'カスタム買い目' : '';\", 1)" not in at, 'app_target：上の 帯（.brand .ver）は App Store版では 空')
 check('<div class="row zgo" id="zoneGoRow" hidden><button class="btn" id="zoneGo" type="button">' in src and '買い目をカスタム</button></div>' in src
       and src.index('id="zoneGoRow"') > src.index('id="ocrRow"') and src.index('id="zoneGoRow"') < src.index('id="ocrNote"'), '判定タブ：「オッズ画像から読み取る」の 下（※の 注意より 上）に「買い目をカスタム」')

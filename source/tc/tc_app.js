@@ -104,7 +104,7 @@ const TCApp = (() => {
   // 第4.211版（抜け穴を ふさぐ）：時間で たまる もの（お世話トークン・ゴミ・馬の リセットの タイマー・幻の馬／神様馬の タイムリミット）の 時刻は、時計の 番人（clock_guard.js の TengelClock.now：
   //   iPhone の 日付と 時刻を 設定で かえても かわらない 本当の 時刻）で 見る。番人が いない とき（テストの にせもの・前の 版の アプリ）は iPhone の 時計の まま
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) { /* なし */ } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: 2 });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -117,7 +117,8 @@ const TCApp = (() => {
     if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      // 第4.319版：時間で たまる ハートの 数えはじめ（ミリ秒）。前の 版の 保存（ない）は いまから
     st.farm = farmClean(st.farm);
     // 第4.252版：育つのは 75回ごと（前は 50回ごと）。前の 版の 回数（st.lv が ない）は 1.5倍に して 今の 段を そのまま（小さく ならない）・450回の 手前まで
-    if (!('lv' in (raw || {}))) { st.cares = Math.min(SWITCH_AT - 1, Math.round(Math.max(0, +st.cares || 0) * 1.5)); st.lv = lvOf(st.cares); dirty = true; }
+    if (!('lv' in (raw || {}))) { st.cares = growMove(Math.min(449, Math.round(Math.max(0, +st.cares || 0) * 1.5))); st.lv = lvOf(st.cares); st.gv = 2; dirty = true; }
+    else if (raw.gv !== 2 && raw.v === 1) { st.cares = growMove(st.cares); st.gv = 2; dirty = true; }      // 第4.321版：75回ごと → 50・＋75・＋150・＋225・＋225・＋150
     st.cares = Math.max(0, Math.round(+st.cares || 0)); st.lv = Math.max(0, Math.min(lvOf(st.cares), Math.round(+st.lv || 0)));
     st.hn = hnClean(st.hn);
   }
@@ -154,6 +155,7 @@ const TCApp = (() => {
   const HN_DEF = 'テンゲルのお馬さん', HN_MAX = 12, VNAME = { kamisama: '神様馬', maboroshi: '幻の馬' };
   const hnClean = v => farmClean(v, true, HN_MAX);
   const horseName = () => (st && st.visit ? VNAME[st.visit.kind] || HN_DEF : (st && st.hn) || HN_DEF);
+  const TKO = () => (window.TengelPoints && window.TengelPoints.TICKET_OFF) || 50;      // 第4.321版：壁紙チケット 1枚＝壁紙 1つが 50%オフ
   const TKP = () => ((window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000).toLocaleString('ja-JP');      // チケット 1枚を かえられる ポイント（points.js）
   const note = m => { try { const t = document.getElementById('toast'); if (t) { t.textContent = m; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (e) { /* なし */ } };      // アプリの 画面の お知らせ（下の 黒い 札）
   // 第4.252版（まさちゃん 2026/11/30 08:50「馬の成長は75回1段階成長にして！ミッションもそれに合わせて変更が必要なら変更して！あと、抽選中は75回を超えても成長のテロップや
@@ -162,8 +164,13 @@ const TCApp = (() => {
   //   ・見えて いる 育ち＝st.lv（0〜5：大きさ SCALES・形の 段 stageL）。お世話の 回数（st.cares）が 段を こえても、抽選の 間（PUSH が 出て いる・当たりの 演出・
   //     お世話チャレンジ）は st.lv を 上げない ＝ 抽選が 全部 おわってから テロップ・音・きらきら（growStep）
   //   ・前の 版の 回数は 1.5倍に して 引きつぐ（load：育ち具合〈次の 段まで 何割か〉は そのまま・今の 大きさから 小さく ならない）
-  const GROW = 75, LV_N = 6, SWITCH_AT = GROW * LV_N, SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
-  const lvOf = c => Math.max(0, Math.min(LV_N - 1, Math.floor((+c || 0) / GROW)));      // お世話の 回数 → 段（0〜5）
+  // 第4.321版（まさちゃん 2026/12/28 14:30「1番大きくなってから150回のお世話で次の子に切り替わるようにして！ 最初の子は、大きくなるのに50回、2回目は大きくなるのにプラス75回、
+  //   3回目の子は大きくなるのにプラス150回、4回目の子は、大きくなるのにプラス225回、5回目の子は大きくなるのにプラス225回、で、そこから150回で次の子になるようにしてほしい！」）：
+  //   GROW_STEP＝1回 育つ までに 足す 回数 → GROW_AT＝50・125・275・500・725回で 育つ（725回で いちばん 大きい）・SWITCH_AT＝875回で 次の 色の 子
+  //   ・前の 版（75回ごと・450回）の 回数は、今の 段と「次の 段まで 何割か」を そのまま 新しい 回数に うつす（growMove：小さく ならない・1回だけ＝st.gv）
+  const GROW_STEP = [50, 75, 150, 225, 225, 150], GROW_AT = GROW_STEP.map((_, i) => GROW_STEP.slice(0, i + 1).reduce((a, b) => a + b, 0)), LV_N = 6, SWITCH_AT = GROW_AT[LV_N - 1], SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
+  const lvOf = c => Math.min(LV_N - 1, GROW_AT.filter(n => (+c || 0) >= n).length);      // お世話の 回数 → 段（0〜5）
+  const growMove = c => { c = Math.max(0, +c || 0); if (c >= 450) return SWITCH_AT + Math.round(c - 450); const s = Math.floor(c / 75), a = s ? GROW_AT[s - 1] : 0; return a + Math.floor((c - 75 * s) / 75 * (GROW_AT[s] - a)); };
   const stageL = l => Math.min(Math.max(0, l | 0), 4) + 1;                                // 段 → 形の 段（1〜5：tc_horse_bk_<色>_s<段>）
   const scaleL = l => SCALES[Math.max(0, Math.min(LV_N - 1, l | 0))];                      // 段 → 大きさ（0.6〜1.0）
   function tod(d) { const h = (d || new Date()).getHours(); return h >= 7 && h < 16 ? 'morning' : h >= 16 && h < 19 ? 'evening' : 'night'; }
@@ -405,7 +412,7 @@ const TCApp = (() => {
   function paintHead() {
     const b = ov.querySelector('.tcsd'); b.textContent = st.snd ? '🔊' : '🔇'; b.setAttribute('aria-label', st.snd ? '音：オン（押すと消す）' : '音：オフ（押すと出す）');
     const tk = ov.querySelector('.tctk'); tk.hidden = !(st.tickets > 0); tk.textContent = `🎫 ${st.tickets}`;
-    tk.setAttribute('aria-label', `チケット ${st.tickets}枚（設定の着せ替えで、壁紙の解放か${TKP()}Pに変えるか選べるよ）`);
+    tk.setAttribute('aria-label', `チケット ${st.tickets}枚（設定の着せ替えで、壁紙1つが${TKO()}%オフか${TKP()}Pに変えるか選べるよ）`);
   }
   function layout() {
     const vw = window.innerWidth, r = ov.getBoundingClientRect(), head = 58;
@@ -702,7 +709,7 @@ const TCApp = (() => {
   // 第4.252版：育つ・色が かわる（growStep：毎コマ）。お世話の 回数が 段を こえて いて（growWant）、抽選が 全部 おわった（growFree）ときに 1回：
   //   段を 上げて（st.lv）・形を 読んで から テロップ・音（tc_se_grow：育ったよ）・きらきら（TCCare.cheer）。抽選の 間に いくつ こえても 1回に まとめる（今の 段まで）。
   //   抽選の 間＝PUSH が 出て いる（まとめて 使う の 間も）・PUSH の 結果の 札・キュインの 合図・ルーレット／チケットの 演出・当たりを わたして いる 途中（st.pend）・お世話チャレンジ。
-  //   450回（SWITCH_AT）：次の 色の 子（450 を 引く ＝ 抽選の 間に こえた 分は のこす）・名前は もどす（st.hn）
+  //   SWITCH_AT（第4.321版：875回）：次の 色の 子（875 を 引く ＝ 抽選の 間に こえた 分は のこす）・名前は もどす（st.hn）
   let growing = false, growT = 0;      // growT：開いて すぐ（読みこみの 幕の 間）は 待つ
   const growWant = () => !!st && (st.cares >= SWITCH_AT || lvOf(st.cares) > st.lv);
   const lotFx = () => !!(TCCare.on && TCCare.lotFx && TCCare.lotFx());      // 抽選の 演出の 途中（PUSH の 結果の 札・キュインの 合図・押して すぐ・ルーレット／チケット）
@@ -715,7 +722,7 @@ const TCApp = (() => {
       st.color = (st.color + 1) % COLORS.length; st.cares = Math.max(0, st.cares - SWITCH_AT); st.lv = lvOf(st.cares); st.gen = (st.gen || 1) + 1; st.hn = '';
       txt = `🎉 お世話 ${SWITCH_AT}回！\n${COLOR_JA[COLORS[st.color]]}の子がやってきたよ`;      // 第4.168版：幻の馬・神様馬が 来て いる 間は、その 馬の 大きさが 新しい 子の 大きさに なる
     } else {
-      st.lv = lvOf(st.cares); txt = `🎉 お世話 ${st.lv * GROW}回！大きく育ったよ`;      // 第4.168版：幻の馬・神様馬が 来て いる 間も（大きさは いつもの 馬と 同じ）
+      st.lv = lvOf(st.cares); txt = `🎉 お世話 ${GROW_AT[st.lv - 1]}回！${st.lv === LV_N - 1 ? '一番大きく育ったよ' : '大きく育ったよ'}`;      // 第4.168版：幻の馬・神様馬が 来て いる 間も（大きさは いつもの 馬と 同じ）
     }
     touch(); save();
     useHorse(false, true).catch(() => { }).then(() => {
@@ -936,7 +943,7 @@ const TCApp = (() => {
         // 第4.159版（まさちゃん 11/12「プチュンしてから今の演出」・11:56「プチュンは、極ど的中と超プレミアム神様的中で使用してたプチュンの演出入れてね！プチュンしたらすぐに扉が落ちてくる演出にして！」）：
         //   押した 瞬間に プチュン（的中の 演出と 同じ 部品）→ 真っ暗に なったら すぐ 扉が 落ちて くる（tc_fx.js の ticket の puchun）
         try { await TCFX.ticket(cvFx, { n, bg: fieldName(), se: SND.se, puchun: true }); } finally { give(z); paintHead(); }
-        msg(`🎫 チケット ${n}枚 GET！\n設定の「着せ替え」で\n壁紙か${TKP()}Pを\n選べるよ`, 4.4);      // 第4.141版（11/10 15:52 まさちゃん「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）
+        msg(`🎫 チケット ${n}枚 GET！\n設定の「着せ替え」で\n壁紙${TKO()}%オフか${TKP()}Pを\n選べるよ`, 4.4);      // 第4.141版（11/10 15:52 まさちゃん「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）
       } else if (z.k === 'ct') {
         // 第4.280版：バトルコイン増幅チケット（チケットと 同じ 扉の 演出・中の 絵は まさちゃんの チケットの 絵 tk_coin.webp・×5／×2 の しるし）
         const x = +z.x === 5 ? 5 : 2;
@@ -1236,7 +1243,7 @@ const TCApp = (() => {
     grow(k) {
       if (!testOn()) return 'off';
       if (!testFree() || growing || growWant()) return 'busy';
-      if (k === 'switch' || st.lv >= LV_N - 1) { st.cares = SWITCH_AT - 1; st.lv = LV_N - 1; } else st.cares = (st.lv + 1) * GROW - 1;
+      if (k === 'switch' || st.lv >= LV_N - 1) { st.cares = SWITCH_AT - 1; st.lv = LV_N - 1; } else st.cares = GROW_AT[st.lv] - 1;
       touch(); save(); useHorse(false, true);
       return { cares: st.cares, at: st.cares + 1 };
     },
@@ -1343,7 +1350,8 @@ const TCApp = (() => {
   // 第4.287版（まさちゃん 2026/12/14 17:43「射的抽選で虹色の馬バレして、バトルコイン増幅チケット出る時、画面カクカクしても重くなってる、他にも無いかも含めて確認して改善して！」）：
   //   当たりの 演出（ルーレット・チケット・特化ゾーン・激馬熱馬）・射的抽選・お世話チャレンジの 台 の 間は 数えない。
   //   前は その 間の 重い コマも フィールドの せいに して 細かさを 下げ、演出の 途中で キャンバス 4まい（＋射的・台の キャンバス）を 作り直して いた ＝ そこで 画面が 止まった（カクッ）
-  const govHold = () => !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
+  const fxCover = () => { try { return !!(cvFx && window.TCFX && TCFX.covers && TCFX.covers(cvFx)); } catch (e) { return false; } };      // 第4.321版：演出が 舞台 ぜんぶを かくして いる か（プチュンの 幕・扉・真っ暗・動画）
+  const govHold = () => fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
   function govern(now) {
     const d = now - GOV.last; GOV.last = now;
     if (govHold()) { GOV.n = GOV.slow = 0; GOV.wait = Math.max(GOV.wait, 30); return; }      // おわって 30コマ たってから 数え直す
@@ -1389,7 +1397,7 @@ const TCApp = (() => {
     if (!HO || !BR) return;
     const ZV = TCCare.on ? TCCare.view() : null;
     let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers()) || !!(window.TCShoot && TCShoot.covers && TCShoot.covers());      // お世話チャレンジの 台・射的抽選（第4.280版）の 下に かくれて いる
-    if (!hid && cvFx && cvFx.classList.contains('on') && window.TCFX && TCFX.covers && TCFX.covers()) hid = true;      // 第4.287版：当たりの 演出が 舞台を すっかり おおって いる（扉・真っ暗・動画）
+    if (!hid && fxCover()) hid = true;      // 第4.287版：当たりの 演出が 舞台を すっかり おおって いる（扉・真っ暗・動画）。第4.321版：プチュンの 幕（黒）の 間も
     if (mustDraw > 0) { mustDraw--; hid = false; }
     if (hid) hidN++;
     if (!hid) field.render(t, ZV);
@@ -1446,6 +1454,7 @@ const TCApp = (() => {
     const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      // 前に お世話を した あと PUSH を 押す 前に 閉じた → また 出す（お世話 1回には トークンを 1つは 使う）
     nextTick = clock() + TICK;
+    try { if (window.TCFX && TCFX.idle) await Promise.race([TCFX.idle(cvFx), new Promise(r => setTimeout(r, 1500))]); } catch (e) { /* なし */ }      // 第4.321版：プチュンの 部品を、読み込みの 幕の うしろで 組み立てて 1回 出して おく（PUSH で 当たった 瞬間に 作らない・はじめての 1コマが 1番 重い）
     recoverBuy().catch(() => { });                     // 第4.165版：前に 買って すぐ 閉じた ぶん（台帳に 入って いれば トークンを わたす）
     SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp4.m4a', 'tc_se_grow.m4a']);      // PUSH の 音は 先に 読む（押した 瞬間に 鳴る：チケット当選の プチュン〈的中の 演出の 音〉も）
   }
@@ -1491,5 +1500,5 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW_STEP, GROW_AT, SWITCH_AT, lvOf, move: growMove, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      // _t：テスト 用
 })();

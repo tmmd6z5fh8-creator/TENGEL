@@ -41,8 +41,9 @@
   //   ・持って いる 間：トレーニングセンターの 射的抽選・カードバトルの 新弾パック「五宝の覚醒」・着せ替えの 6テーマ（ポイントか 壁紙チケットで 1つずつ 解放：walls）
   //   ・特典（1つの 買い物で 1回：points_ui.js の ultraGrant）：points ＝ 買った ポイント（paid_pack・上限を こえる ぶんは 預かり）・wallTickets ＝ 壁紙チケット・ct ＝ [倍率, 枚数]
   //   ・返金：ポイントは 引く（refundEvent が 同じ 取引の purchase を 足して 引く）・パックの 中身は 使えなく なる
+  //   ・第4.321版（まさちゃん 2026/12/28 14:10「全ての壁紙をあと7000Pずつ高くして！」）：6つとも ＋7,000P（25,000・15,000・35,000 → 32,000・22,000・42,000P）。値段の 表は kisekae/ultra の PRICE（ここと 同じ：build_kisekae.py が 見くらべる）
   var ULTRA = { product: 'jp.tengel.app.ultra1', points: 10000, wallTickets: 1, ct: [[5, 1], [2, 3]],
-    walls: [['gear', '歯車時計', 25000], ['farm', '牧場', 25000], ['eclipse', '日蝕の王座', 25000], ['tcb', 'テンゲルカードバトル', 15000], ['moon', '月影の星海', 35000], ['dawn', '暁の天宮', 35000]] };
+    walls: [['gear', '歯車時計', 32000], ['farm', '牧場', 32000], ['eclipse', '日蝕の王座', 32000], ['tcb', 'テンゲルカードバトル', 22000], ['moon', '月影の星海', 42000], ['dawn', '暁の天宮', 42000]] };
   function ultraOwned(events) { return ownedRaw(events, 'ultra'); }
   // 特典の ポイント（取引の 番号 ＋ '-bonus'：同じ 取引では 1回 だけ）。返金の ときは refundEvent が この ぶんも 引く（kind purchase・同じ tx）
   function ultraBonusEvent(events, tx, now) {
@@ -69,9 +70,14 @@
   // 第4.139版（まさちゃん 2026/11/10 11:46「ポイントの上限は、99999までにして！」）：もてる ポイント（合計）の 上限。
   //   こえる 買い物（パック・サブスクを はじめる）は 買う 前に 止める・ミッションは 入る ように なるまで 受け取りを 待つ（points_ui.js）。
   //   上限でも 届く もの（サブスクの 更新・あとから 届いた 取引・トレーニングセンターの 当たり）の こえた ぶんは 消さずに あずかる（下の「あずかりポイント」）
-  var CAP = 99999;
+  // 第4.321版（まさちゃん 2026/12/28 14:09「ポイントの上限を…最大に変えて！」→ 答え「A」＝もう 1けた 増やして 999,999P）：99,999 → 999,999P。買う・もらう・あずかる の 決まりは 同じ（上限の 数だけ かわる）
+  var CAP = 999999;
   // 第4.141版（まさちゃん 2026/11/10 15:52「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」＝いちばん 高い 壁紙と 同じ 7,000P）：トレーニングセンターの チケット 1枚は、壁紙の 解放に 使うか、この ポイント（獲得ポイント）に かえるかを 選べる
   var TICKET_POINTS = 7000;
+  // 第4.321版（まさちゃん 2026/12/28 14:17「壁紙チケットは、1個壁紙解放じゃなくて、50%オフにして！」）：チケット 1枚＝壁紙 1つを 50%オフで 解放（半分の ポイントは 使う）か、上の 7,000P に かえるか。
+  //   ticketPrice：チケットを 使った ときの 値段（1P 未満は 切り上げ）。前の 版で 0P で 解放した 壁紙は そのまま
+  var TICKET_OFF = 50;
+  function ticketPrice(price) { return Math.ceil(Math.max(0, +price || 0) * (100 - TICKET_OFF) / 100); }
   // 第4.165版（まさちゃん 2026/11/13 11:46「お世話トークンは、購入できるようにする。①1個を80Pで購入 ②5個を400Pで購入 ③10個を800Pで購入 ④15個を1200Pで購入 ②25個を2000Pで購入」）：
   //   トレーニングセンターの お世話トークンを ポイントで 買う ときの 組（[こ数, ポイント]）。1こ 80P。値段は ここから 読む（画面に 書いて ある 数字は 使わない）。
   //   持てる 数は 25こ まで（聞いて 決めた：25こを こえる 組は その ときは 買えない：tc/tc_app.js）。台帳には unlock-tctok:<こ数>:<買い物の 番号> の 1件（同じ 番号は 1回 だけ）
@@ -377,12 +383,13 @@
     return list;
   }
   // 解放：unlock-<id>（使ったPもこの1件に入れる）
-  function unlock(events, key, cost, device, now) {
+  //   extra（第4.321版）：{ off: 50 }＝壁紙チケットで 50%オフに した しるし（履歴の 字・その 壁紙を アプリから 外す ときに チケットも 返す ため）
+  function unlock(events, key, cost, device, now, extra) {
     var id = 'unlock-' + key;
     if ((events || []).some(function (e) { return e && e.id === id; })) return (events || []).slice();
     var P = plan(events, cost, now); if (!P.ok) return null;
     var list = stamp((events || []).slice());      // 第4.139版：書いた 順の 番号（いちばん あと）
-    list.push(mk(id, 'unlock', '', -cost, iso(now), { use: P.use, what: key, device: device || 'x', n: seqMax(list) + 1 }));
+    list.push(mk(id, 'unlock', '', -cost, iso(now), Object.assign({ use: P.use, what: key, device: device || 'x', n: seqMax(list) + 1 }, extra && +extra.off > 0 ? { off: Math.round(+extra.off) } : null)));
     return list;
   }
   function unlocked(events, key) { var id = 'unlock-' + key; return (events || []).some(function (e) { return e && e.id === id; }); }
@@ -534,7 +541,8 @@
   //   count＝お世話の 合計（ごはん・おそうじ。色が かわって 馬が リセット されても 減らない）。1回 受け取ったら もう 出ない
   // 第4.252版（まさちゃん 2026/11/30 08:50「馬の成長は75回1段階成長にして！ミッションもそれに合わせて変更が必要なら変更して！」）：馬が 育つのは 75回ごと（tc/tc_app.js の GROW）
   //   → 1〜4段階目の 回数を 75・150・225・300回に（前は 50・100・150・200回）。ポイントは 同じ。しるし（id）は 前の 回数の まま（m[3]：受け取った 人が 2回 もらえない）
-  var TC_MISSIONS = [[75, 500, 1, 50], [150, 1000, 2, 100], [225, 1500, 3, 150], [300, 2000, 4, 200]];
+  // 第4.321版（まさちゃん 2026/12/28 14:30：育つ 回数を 50・＋75・＋150・＋225・＋225 に）：ミッションの 回数も 育つ 回数に 合わせて 50・125・275・500回に（ポイント・しるしは 同じ）
+  var TC_MISSIONS = [[50, 500, 1, 50], [125, 1000, 2, 100], [275, 1500, 3, 150], [500, 2000, 4, 200]];
   function tcMissions(count, events) {
     return TC_MISSIONS.map(function (m) { var id = 'mission-tc-' + (m[3] || m[0]), claimed = has(events, id); return { id: id, n: m[0], reward: m[1], label: '馬をお世話して' + m[2] + '段階目の成長させる', done: count >= m[0], claimed: claimed, claimable: count >= m[0] && !claimed }; });
   }
@@ -571,7 +579,7 @@
       if (!e || e.kind !== 'unlock' || !goneTheme(e.what)) return;
       var t = String(e.what).slice(6), id = 'back-theme:' + t;
       if (has(events, id) || (heldIds || []).indexOf(id) >= 0 || out.some(function (o) { return o.theme === t; })) return;
-      out.push({ theme: t, name: GONE_NAMES[t] || t, cost: Math.max(0, Math.round(-(+e.amount || 0))), id: id });
+      out.push({ theme: t, name: GONE_NAMES[t] || t, cost: Math.max(0, Math.round(-(+e.amount || 0))), id: id, tk: !(-(+e.amount || 0) > 0) || !!e.off });      // tk（第4.321版）：チケットも 使って いた（前の 版の 0P の 解放・50%オフ）
     });
     return out;
   }
@@ -653,7 +661,7 @@
     BOARD: BOARD, BOARD_NEED: BOARD_NEED, BOARD_ITEMS: BOARD_ITEMS, GONE_BOARD: GONE_BOARD, boardOwned: boardOwned, boardUnlocked: boardUnlocked, boardNext: boardNext, boardNextReady: boardNextReady, boardFits: boardFits,
     boardSlot: boardSlot, boardKnown: boardKnown, boardSel: boardSel, boardActive: boardActive, boardOpen: boardOpen, owned: owned,
     BUNDLE: BUNDLE, bundleOwned: bundleOwned, bundleOffer: bundleOffer, ULTRA: ULTRA, ultraOwned: ultraOwned, ultraBonusEvent: ultraBonusEvent, BOARD_MISSIONS: BOARD_MISSIONS, WALLP_MISSIONS: WALLP_MISSIONS, WALL_TOTAL: WALL_TOTAL,
-    boardMissions: boardMissions, wallpMissions: wallpMissions, rowEvent: rowEvent, wallCountAll: wallCountAll, TC_MISSIONS: TC_MISSIONS, tcMissions: tcMissions, FIG_MISSIONS: FIG_MISSIONS, figMissions: figMissions, CAP: CAP, room: room, TICKET_POINTS: TICKET_POINTS, TOKEN_PACKS: TOKEN_PACKS, tokenPack: tokenPack,
+    boardMissions: boardMissions, wallpMissions: wallpMissions, rowEvent: rowEvent, wallCountAll: wallCountAll, TC_MISSIONS: TC_MISSIONS, tcMissions: tcMissions, FIG_MISSIONS: FIG_MISSIONS, figMissions: figMissions, CAP: CAP, room: room, TICKET_OFF: TICKET_OFF, ticketPrice: ticketPrice, TICKET_POINTS: TICKET_POINTS, TOKEN_PACKS: TOKEN_PACKS, tokenPack: tokenPack,
     holdNorm: holdNorm, holdTotal: holdTotal, holdSum: holdSum, holdSplit: holdSplit, holdRelease: holdRelease, holdDrop: holdDrop,
     stamp: stamp, stampAll: stampAll, seqMax: seqMax, raceFp: raceFp, fpDiff: fpDiff, fpRho: fpRho, fpShare: fpShare, FP: { min: FP_MIN, rho: FP_RHO, same: FP_SAME },
     WALLPACK: WALLPACK, packOwned: packOwned, packUnlocked: packUnlocked, packNext: packNext,

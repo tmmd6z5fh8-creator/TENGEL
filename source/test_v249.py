@@ -262,7 +262,7 @@ try:
             press(f'#bgPickBox [data-bgdo={mode}]'); pg.wait_for_timeout(800)
             return a, pg.evaluate("TengelLocal.slots.rows(2).filter(r => r.date === " + json.dumps(D18) + ").sort((a, b) => a.r - b.r).map(r => [r.r, r.s1, r.p3])")
         a1, x1 = again('99.9', 'skip')
-        check('同じ日付・Rのレースが 1走 もう入っているよ' in a1 and x1 == [[1, 15.2, 2], [2, 33.8, 5], [3, 61.0, None], [9, 41.0, 1]] and N('#bgSheet') == 0,
+        check('同じ日付・Rのレースが1走もう入っているよ' in a1.replace(' ', '') and x1 == [[1, 15.2, 2], [2, 33.8, 5], [3, 61.0, None], [9, 41.0, 1]] and N('#bgSheet') == 0,
               f'もう ある レース → 「とばす」：前のまま・新しい レースだけ 入る（{x1}）')
         a2, x2 = again('20.5', 'over')
         check('2走' in a2 and x2 == [[1, 20.5, None], [2, 33.8, 5], [3, 61.0, None], [9, 41.0, 1]], f'「上書きする」：同じ日付・Rのレースを入れ替える（{x2}）')

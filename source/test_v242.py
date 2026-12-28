@@ -127,7 +127,7 @@ try:
         check(o1['note'] and not o1['pts'] and o1['mson'] and o1['on'] and info['z'] == 72, f'③ 「！」の 札を 押す → ポイントのお知らせ（ポイントの 窓ではない・後ろは 動かない）{o1}')
         check(info['h2'] == ['お世話をしてポイント大量ゲットを目指そう！'] and 'TENGERカードバトルの連続勝利でもポイントは貰えるぞ！' in info['h3'] and info['sec'] == ['トレーニングセンター', 'TENGERカードバトル', 'ポイントを購入']
               and info['go'] == ['🐴 トレーニングセンターを開く', '🃏 TENGERカードバトルを開く'] and 'ルーレットチャンス' in info['txt'] and 'チケット扉' in info['txt'] and 'ポイント特化ゾーン' in info['txt']
-              and '最大 20,000P' in info['txt'] and '最大 25,000P' in info['txt'] and '壁紙チケットか7,000P' in info['txt'] and '4連勝で400P' in info['txt'] and '7連勝から1勝ごとに300P' in info['txt'],
+              and '最大 20,000P' in info['txt'] and '最大 25,000P' in info['txt'] and '壁紙50%オフか7,000P' in info['txt'] and '4連勝で400P' in info['txt'] and '7連勝から1勝ごとに300P' in info['txt'],
               f'③ お知らせの 中身：見出し・トレーニングセンター（ルーレット・チケット扉・特化ゾーン）・カードバトル（連勝のポイント）・ポイントを購入 {info["h3"]}')
         check('切ったよ' not in info['txt'] and 'お知らせは' not in info['txt'] and '今 1,000P' not in info['txt'], '③ 00:50の 赤四角の 文（2,500Pを切ったよ・今の ポイント・お知らせは …）は 出ない')
         check('Hiragino Sans' in info['ff'] and info['bg'] == 'rgb(10, 27, 34)' and 'repeating-linear-gradient' in info['pat'] and 'radial-gradient' in info['pat'],

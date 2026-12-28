@@ -105,6 +105,13 @@ const T = (() => {
     return CFG;
   }
   const getZones = () => copyCfg(CFG);
+  // 第4.321版（まさちゃん 2026/12/28 14:00「買い目の純正は、画像のようにして！」）：初期の 買い目を 入れかえる（App Store版だけ：src.html の APP_ZONES）。
+  //   判定の ルール（層・段階）と 旧本線（OLD）は かえない。Web版は 第13改訂版の 初期の まま。「暫定」の しるしは つけない
+  function setDefault(cfg) {
+    const c = cleanCfg(cfg);
+    for (const k of KEYS) { DEFAULT_CFG[k] = c[k]; DEF_SETS[k] = c[k].map(r => Z(r.a, r.b)); DEF_PROV[k] = null; }
+    return setZones(null);
+  }
   const isCustom = k => k ? !!CUSTOM[k] : KEYS.some(x => CUSTOM[x]);
   // ペアの出現数（"人気|中穴" → 回数）から、あるゾーンの出現数を数える
   const zoneCount = (pairs, z) => z.b.reduce((s, b) => s + ((pairs && pairs[z.a + '|' + b]) || 0), 0);
@@ -287,6 +294,6 @@ const T = (() => {
     return m ? Number(m[0]) : null;
   }
 
-  return { VERSION, ZN, ZX, ZA, ZR, SETS, THIRD, THIRD_PROV, OLD, KUBUN_LABEL, LAYER_LABEL, KEYS, MAXZ, DEFAULT_CFG, setZones, getZones, cleanCfg, isCustom, isDefaultRows, zoneCount, zoneHit, round1, ratio, zoneOf, period, classify, derive, stats, judge, hantei, pct, combos, zsize, num, P };
+  return { VERSION, ZN, ZX, ZA, ZR, SETS, THIRD, THIRD_PROV, OLD, KUBUN_LABEL, LAYER_LABEL, KEYS, MAXZ, DEFAULT_CFG, setZones, setDefault, getZones, cleanCfg, isCustom, isDefaultRows, zoneCount, zoneHit, round1, ratio, zoneOf, period, classify, derive, stats, judge, hantei, pct, combos, zsize, num, P };
 })();
 if (typeof module !== 'undefined') module.exports = T;

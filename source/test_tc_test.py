@@ -451,7 +451,8 @@ try:
             tool(pg, 'tokens'); pg.wait_for_timeout(300); tool(pg, 'ahead'); pg.wait_for_timeout(500); t3_ = pg.evaluate("() => [TCApp.state.stock, document.querySelector('#tcOv .tcmsg').textContent]")
             check(t0_[:2] == [0, 0] and '0個に' in t0_[2] and t1_[:2] == [5, 5] and '8分進めたよ' in t1_[2] and t2_ == 10 and t3_[0] == 25 and 'もう最大' in t3_[1],
                   f'「お世話トークンを0個に」→ 0・「トークンの時計を8分進める」（第4.230版：8分ごとに 5つ）→ ＋5 ずつ（0 → {t1_[0]} → {t2_}）・最大の ときは「もう最大だよ」（{t3_[1]!r}）')
-            # 第4.252版：育つ（75回ごと）の 道具：次の 成長の 1回 前に → 1回 お世話（PUSH）すると 抽選が 終わってから 育つ・次の 色の 子の 1回 前に（449回）
+            # 第4.252版：育つ 道具（第4.321版：50・125・275・500・725回・875回で 次の 子）：次の 成長の 1回 前に → 1回 お世話（PUSH）すると 抽選が 終わってから 育つ・次の 色の 子の 1回 前に（874回）
+            AT = [50, 125, 275, 500, 725]
             free(pg); g0 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv]")
             tool(pg, 'grow', {'k': 'next'}); pg.wait_for_timeout(400); g1 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]")
             pg.evaluate("() => { TCApp.test.prize(null); TCCare.S.bulk = false; }")      # 次の くじは 外れ・1個 使う（押したら PUSH は 消える）
@@ -459,9 +460,9 @@ try:
             pg.wait_for_function("() => TCApp.state.lv > %d && !TCApp.horse.growing" % g0[1], timeout=40000); pg.wait_for_timeout(300)
             g2 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]"); free(pg)
             tool(pg, 'grow', {'k': 'switch'}); pg.wait_for_timeout(400); g3 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]")
-            check(g1[0] == (g0[1] + 1) * 75 - 1 and g1[1] == g0[1] and f'{g1[0]}回にしたよ' in g1[2] and 'あと1回で育つ' in g1[2] and g2[1] == g0[1] + 1 and f'お世話 {(g0[1] + 1) * 75}回！大きく育ったよ' in g2[2]
-                  and g3[:2] == [449, 5] and '次の色の子' in g3[2],
-                  f'第4.252版：「次の成長の1回前に」→ {g1[0]}回（あと1回で 育つ）→ PUSHの抽選が 終わってから「{g2[2]}」・「次の色の子の1回前に」→ 449回（{g3[2]!r}）')
+            check(g1[0] == AT[g0[1]] - 1 and g1[1] == g0[1] and f'{g1[0]}回にしたよ' in g1[2] and 'あと1回で育つ' in g1[2] and g2[1] == g0[1] + 1 and f'お世話 {AT[g0[1]]}回！' in g2[2] and '大きく育ったよ' in g2[2]
+                  and g3[:2] == [874, 5] and '次の色の子' in g3[2],
+                  f'第4.252版：「次の成長の1回前に」→ {g1[0]}回（あと1回で 育つ）→ PUSHの抽選が 終わってから「{g2[2]}」・「次の色の子の1回前に」→ 874回（{g3[2]!r}）')
             # 設定の「テスト版の道具」から：トレーニングセンターを 開いて 道具箱を 出す
             pg.locator('#tcOv [data-tc="back"]').click(); pg.wait_for_timeout(500)
             pg.evaluate("() => { document.querySelector('.tabbar [data-tab=set]').click(); }"); pg.wait_for_timeout(600)

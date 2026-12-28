@@ -45,14 +45,16 @@ PRICE = {}
 #   壁紙パック（買い切り）・帯（ミッション）・トレーニングセンターの チケットで 解放 は そのまま
 # 第4.261版（まさちゃん 2026/12/03 21:15「あと壁紙もそれぞれ2000Pずつ増やして！」）：8,500・9,500・10,500・13,500P → 10,500・11,500・12,500・15,500P（16枚 ぜんぶ ＋2,000P）。
 #   壁紙パック（買い切り）・帯（ミッション）・トレーニングセンターの チケット（7,000P に かえる か 壁紙 1枚）は そのまま
-for _p, _ids in ((10500, ('gold', 'news', 'ink', 'carousel', 'stars', 'sunset')),
-                 (11500, ('ranch', 'silks', 'pixel')), (12500, ('fireworks', 'kids', 'cute', 'night')),
-                 (15500, ('marble', 'chalk', 'lucky'))):          # 第4.147版：1,000P の 5枚（桜・海・紅葉・雪・お正月）と 4,000P の 4枚（クリスマス・ハロウィン・バレンタイン・ホワイトデー）を 外した。第4.160版：3,000P の ネオンを 外した
+# 第4.321版（まさちゃん 2026/12/28 14:10「全ての壁紙をあと7000Pずつ高くして！」）：10,500・11,500・12,500・15,500P → 17,500・18,500・19,500・22,500P（16枚 ぜんぶ ＋7,000P）。
+#   ウルトラパックの 6枚も ＋7,000P（kisekae/ultra の PRICE）。壁紙パック（買い切り）・帯（ミッション）は ポイントの 値段が ない ので そのまま。壁紙チケットは「50%オフ」に（points.js の TICKET_OFF）
+for _p, _ids in ((17500, ('gold', 'news', 'ink', 'carousel', 'stars', 'sunset')),
+                 (18500, ('ranch', 'silks', 'pixel')), (19500, ('fireworks', 'kids', 'cute', 'night')),
+                 (22500, ('marble', 'chalk', 'lucky'))):          # 第4.147版：1,000P の 5枚（桜・海・紅葉・雪・お正月）と 4,000P の 4枚（クリスマス・ハロウィン・バレンタイン・ホワイトデー）を 外した。第4.160版：3,000P の ネオンを 外した
     for _i in _ids:
         PRICE[_i] = _p
 BAND = dict(silver=5, golden=10, tengel=15)             # 帯の壁紙：解放した壁紙の枚数（8.3）。第4.147版：8・16・25 → 5・10・16（ポイントの 壁紙が 26 → 17枚に へった ぶん：ポイントの 壁紙 だけで 届く）。第4.160版：ネオンを 外して 17 → 16枚 → マスター帯 16 → 15枚
 PAID = sorted(PRICE)                                     # ポイントで解放する 16枚（第4.147版：26 → 17・第4.160版：17 → 16）
-assert len(PAID) == 16 and sum(PRICE.values()) == 194000, (len(PAID), sum(PRICE.values()))     # 第4.212版：58,000 → 98,000P（＋2,500P × 16）→ 第4.230版：130,000P（＋2,000P × 16）→ さらに 162,000P（＋2,000P × 16）→ 第4.261版：194,000P（＋2,000P × 16）
+assert len(PAID) == 16 and sum(PRICE.values()) == 306000, (len(PAID), sum(PRICE.values()))     # 第4.212版：58,000 → 98,000P（＋2,500P × 16）→ 第4.230版：130,000P（＋2,000P × 16）→ さらに 162,000P（＋2,000P × 16）→ 第4.261版：194,000P（＋2,000P × 16）→ 第4.321版：306,000P（＋7,000P × 16）
 assert max(BAND.values()) < len(PAID), BAND             # マスター帯は ポイントの 壁紙 だけで 届く
 # 第4.92版：壁紙パック（買い切り 1,500円・pack/：第4.147版から 10枚）は いちばん上の 組（買う ボタンと 解放の 進み具合は kisekae.js が 組の 上に 出す）
 # 第4.221版（まさちゃん 2026/11/25 12:11「壁紙のところ、無課金のポイントでGETできる組は、定番じゃなくてポイント壁紙カスタムにして、項目ごとに分けずに並べて！
@@ -461,7 +463,7 @@ html[data-ks] .tgov .msb>.row>.btn.ghost{color:var(--ks-pageInk);border-color:va
 #setKisekae .kst .ksn{display:block;padding:6px 7px 0;font-size:13px;font-weight:700;line-height:1.25}
 #setKisekae .kst .ksd{display:block;padding:1px 7px 0;font-size:11.5px;color:var(--muted);line-height:1.3}
 #setKisekae .kst .ksbadge{position:absolute;top:5px;left:5px;padding:1px 6px;border-radius:999px;background:var(--primary);color:var(--primary-ink);font-size:10.5px;font-weight:700}
-#setKisekae .kst .kslock{display:block;margin:4px 7px 0;padding:2px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#setKisekae .kst .kslock{display:block;margin:4px 6px 0;padding:2px 2px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #setKisekae .kst.lock .ksth{filter:saturate(.55) brightness(.92)}
 #setKisekae .kst .kslive{position:absolute;left:0;top:0;width:100%;height:58px;overflow:hidden;pointer-events:none}
 #setKisekae .kst .kslv{position:absolute;left:50%;top:50%;width:390px;height:160px;margin:-80px 0 0 -195px;transform:scale(var(--kss,.3625));transform-origin:50% 50%;overflow:hidden;color:var(--ink);font-family:"BIZ UDPGothic",sans-serif;-webkit-font-smoothing:antialiased}
@@ -473,7 +475,7 @@ html[data-ks] .tgov .msb>.row>.btn.ghost{color:var(--ks-pageInk);border-color:va
 #setKisekae .kst:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 /* 解放の 確認（第4.64版）：タップした カギの 壁紙の タイルの 中・カギの 下に 出る（前は 一覧の 上の 1本の 帯） */
 #setKisekae .kst.cf{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
-#setKisekae .kst .ksconf{display:flex;flex-direction:column;gap:5px;margin:6px 6px 0;padding:7px 7px 6px;border-radius:9px;background:var(--surface);border:1px solid var(--line);font-size:12px;line-height:1.35;animation:ksCf .18s ease-out}
+#setKisekae .kst .ksconf{display:flex;flex-direction:column;gap:5px;margin:6px 5px 0;padding:7px 4px 6px;border-radius:9px;background:var(--surface);border:1px solid var(--line);font-size:12px;line-height:1.35;animation:ksCf .18s ease-out}
 #setKisekae .kst .ksconf .kscq{display:block;font-weight:700}
 #setKisekae .kst .ksconf .kscq small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
 #setKisekae .kst .ksconf .btn{width:100%;min-height:34px;padding:5px 4px;font-size:12.5px;line-height:1.2;white-space:normal;border-radius:8px;cursor:pointer}

@@ -144,13 +144,14 @@ try:
         t2 = pg.evaluate('TengelWallet.total()'); ts = pg.evaluate("() => document.querySelector('#toast').textContent")
         bk = pg.evaluate("() => { const B = TengelWallet.balance ? TengelWallet.balance() : null; return B ? { pack: B.paid_pack, free: B.free } : null; }")
         check(t2 == t1 + 33000 and '33,000Pが届いたよ' in ts, f'33,000P を 買う → ＋33,000P（{t1:,} → {t2:,}）・お知らせ「{ts}」（内わけ {bk}）')
+        pg.evaluate("() => TengelWallet.grant('t-294', 900000, 'テスト')"); pg.wait_for_timeout(500)      # 第4.321版：上限 999,999P → 900,000P 足して 上限の 近くで 見る（あと 18,199P に なる）
         pg.evaluate(BUY, [NEW[1], '33002']); pg.locator(f'#setPoints [data-pt=buy][data-id="{NEW[1]}"]').click(); pg.wait_for_timeout(1500)
         t3 = pg.evaluate('TengelWallet.total()')
         show_buy(pg)
         rw = pg.evaluate(ROWS); nt = pg.locator('#setPoints').inner_text()
         d = {r['id']: r['dis'] for r in rw}
-        room = 99999 - t3
-        check(t3 == t2 + 33000 and room < 33000 and d.get(NEW[1]) is True and d.get(NEW[0]) is (7800 > room) and '足すと超えるパックは買えないよ' in nt,
+        room = 999999 - t3
+        check(t3 == t2 + 900000 + 33000 and room == 18199 and d.get(NEW[1]) is True and d.get(NEW[0]) is (7800 > room) and '足すと超えるパックは買えないよ' in nt,
               f'もう一度 33,000P → 合計 {t3:,}P（あと {room:,}P）→ 33,000P は 押せない・7,800P は {"押せない" if 7800 > room else "押せる"}・⚠️ 上限の お知らせ')
         nb = note_buys(pg)
         check(nb == pj['packs'] + pj['subs'], f'ポイントのお知らせ（！）の「ポイントを購入」：買う ボタン {len(nb)}（パック 6 ＋ サブスク 3）')

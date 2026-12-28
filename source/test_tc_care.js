@@ -37,7 +37,7 @@ let NOWOFF = 0; const NOWF = () => 1.7e12 + T * 1000 + NOWOFF;      // 第4.264�
 const check = (c, msg) => { if (c) { ok++; console.log('  ✅', msg); } else { ng++; console.log('  ❌', msg); } };
 function stepBrain(t, dt) {
   if (BR.mode === 'walk' && BR.tgt) {
-    const dx = BR.tgt[0] - BR.x, dy = BR.tgt[1] - BR.y, d = Math.hypot(dx, dy), v = 190 * (BR.hurry > 1 ? BR.hurry : 1) * dt;
+    const dx = BR.tgt[0] - BR.x, dy = BR.tgt[1] - BR.y, d = Math.hypot(dx, dy), v = 273 * (BR.hurry > 1 ? BR.hurry : 1) * dt;
     if (d <= Math.max(v, 28)) { BR.mode = 'idle'; BR.until = t + 5; } else { BR.x += dx / d * v; BR.y += dy / d * v; BR.dir = Math.atan2(dy / 0.5, dx); }
   } else if (BR.mode === 'turn') { BR.dir = BR.turnTo; BR.mode = 'idle'; }
   if (BR.mode === 'sleep' || BR.flop != null || BR.sl > 0) LAY++;      // 第4.156版：お世話が 馬を 横に する ことは もう ない（1コマでも あれば 数える）
@@ -94,7 +94,7 @@ function pet(zone, hearts) {   // 3回 なでる ＝ 撫でる 1回。hearts：�
   pet('back'); const tc = T, f0 = evs('frisk').length;
   check(S.busy && S.heart === 10, '10こ目の ハート → 抽選を 予約');
   until(() => evs('max', tc).length > 0, 12); const tm = T;
-  check(tm - tc >= 4.6 - 0.3, `抽選は 反応（のび 4.6秒）が おわって から（${(tm - tc).toFixed(2)}秒後。前は 1.45秒後）`);
+  check(tm - tc >= 3.8 - 0.3, `抽選は 反応（のび 3.8秒：第4.321版）が おわって から（${(tm - tc).toFixed(2)}秒後。前は 1.45秒後）`);
   until(() => evs('calm', tm).length > 0, 6); const tfu = T;
   check(evs('calm', tm).length === 1 && Math.abs(tfu - tm - 1.7) < 0.2 && BR.reacts.some(r => r.k === 'calm' && r.cut == null), `ハズレ → ふぅ〜（ためいき：抽選の ${(tfu - tm).toFixed(2)}秒後・立った まま）`);
   check(BR.reacts.every(r => r.cut != null || T >= r.t0 + r.dur || r.k === 'gather' || r.k === 'calm') && evs('frisk').length === f0, 'ハズレの とき：のこった 反応は 止めて ある・はしゃぐ は出ない');
@@ -107,7 +107,7 @@ function pet(zone, hearts) {   // 3回 なでる ＝ 撫でる 1回。hearts：�
   for (let i = 0; i < 5; i++) { TCCare.pressCall(T, 'turn'); check(S.mode === 'call', `呼ぶ ${i + 1}回目は できる`); idle(20); rel = T; if (i < 4) run(0.2); }
   check(Math.abs(S.callCoolUntil - rel - 7) < 0.3 && S.callN === 0, `5回目が おわったら7秒 できない（あと ${(S.callCoolUntil - T).toFixed(1)}秒）`);
   { const w = evs('wait').length; TCCare.pressCall(T, 'turn'); check(S.phase === 'idle' && S.mode == null && evs('wait').length === w + 1, '7秒の 間は 呼べない（「あと N秒」）'); }
-  until(() => T >= S.callCoolUntil + 0.1, 10); TCCare.pressCall(T, 'come'); check(S.mode === 'call' && BR.hurry === 2.8, '7秒 たったらまた 呼べる（近づく ときは 急ぎ足）'); idle(20);
+  until(() => T >= S.callCoolUntil + 0.1, 10); TCCare.pressCall(T, 'come'); check(S.mode === 'call' && BR.hurry === 2, '7秒 たったらまた 呼べる（近づく ときは 急ぎ足）'); idle(20);
   run(7.5); TCCare.pressCall(T, 'turn'); idle(20); check(S.callN === 1, '7秒 あけたら 数え直し');
   // 第4.263版（まさちゃん 12/05 01:03「呼ぶをした後に、馬が強制的に横向きになるのやめて！ 呼んだら近づいて、そのまま演出に変えて！」）：
   //   近づいて くる・甘える は 着いた あと 横向きに 回らない（歩いて 来た 向きの まま・すぐ 動き）
@@ -164,7 +164,7 @@ function pet(zone, hearts) {   // 3回 なでる ＝ 撫でる 1回。hearts：�
     check(C.tg[0].done && BR.poops.length === 0 && evs('inpan', tk).length === 1 && evs('sweep', tk).length === 1 && S.phase === 'cleanwait', 'ほうきを つかんで うんちを 押して ちりとりの 口へ → 片付く（1回なぞる）'); }
   until(() => S.phase === 'after' || S.phase === 'idle', 12);
   check(evs('kira', tk).length === 1 && !S.fx.some(f => f.k === 'kira') && !('flowersAt' in S) && !/flowerArt\(p\[0\]/.test(SRC), 'おそうじの あと：お花も 地面の キラッ も 出さない（音の 合図 だけ）');
-  check(S.phase === 'after' && BR.mode === 'walk' && BR.hurry === 2.8, 'うんちを 片付けた 所へ くんくんしに 行く（急ぎ足）');
+  check(S.phase === 'after' && BR.mode === 'walk' && BR.hurry === 2, 'うんちを 片付けた 所へ くんくんしに 行く（急ぎ足）');
   { const w1 = evs('wait').length; TCCare.press(T, 'feed');
     check(pushLive() && S.phase === 'after' && !S.chooser && evs('wait').length === w1 + 1 && S.fx.some(f => f.k === 'tagUI' && f.txt === '先にPUSHを押してね'), 'おそうじが おわった → PUSHが出ている間は ほかの お世話は できない（「先にPUSHを押してね」）');
     run(0.3); const s1 = S.stock, k1 = evs('token').length; const pr = TCCare.pushPress(T);
@@ -207,7 +207,7 @@ function pet(zone, hearts) {   // 3回 なでる ＝ 撫でる 1回。hearts：�
   until(() => T >= S.coolUntil + 0.2, 10); S.heart = S.heartShow = 0;
   const z0 = evs('zoomin').length;
   Object.assign(BR, { x: 560, y: 820, dir: -Math.PI / 2, mode: 'walk', tgt: [560, 700] }); const tn = T; TCCare.pressPet(T);
-  check(S.phase === 'approach' && BR.mode === 'idle' && BR.hurry === 2.8 && !!S.zB && S.zB.z > 1.5 && evs('zoomin').length === z0 + 1, '奥で むこう向きに 歩いている → 歩くのを やめて その場で横向きに（急ぎ足 2.8倍）・カメラは 押したときから 寄る');
+  check(S.phase === 'approach' && BR.mode === 'idle' && BR.hurry === 2 && !!S.zB && S.zB.z > 1.5 && evs('zoomin').length === z0 + 1, '奥で むこう向きに 歩いている → 歩くのを やめて その場で横向きに（急ぎ足 2倍）・カメラは 押したときから 寄る');
   check(until(() => S.phase === 'pet', 5) && BR.x === 560 && BR.y === 820 && Math.abs(Math.sin(BR.dir)) < 0.4 && BR.hurry === 1 && evs('zoomin').length === z0 + 1, `その場で横向きに なって すぐ 撫でられる（${(T - tn).toFixed(2)}秒・ズームの 仕上げは 待たない）`);
   check(!!S.zB && S.zDur === 0.25, 'ズームの 仕上げ（0.25秒）は 撫でられる ようになって から');
   run(0.4); check(!S.zB && S.phase === 'pet' && S.zoom.z > 1.5, '仕上げが おわっても 撫でる まま');

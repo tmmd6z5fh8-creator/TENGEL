@@ -35,7 +35,8 @@
   // チケットの 箱（第4.141版：壁紙の 解放か 7,000P かを 選ぶ）
   const TK_CSS = '#setKisekae .kstk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 2px;border:1px dashed var(--line);border-radius:12px;padding:9px 12px;background:var(--surface-2)}'
     + '#setKisekae .kstk .kstx{flex:1 1 190px;min-width:0;font-size:13px;line-height:1.5}#setKisekae .kstk .kstx>b{display:block;font-size:14px}#setKisekae .kstk small{display:block;font-size:12px;color:var(--muted)}'
-    + '#setKisekae .kstk .kstb{display:flex;gap:8px;flex:none;flex-wrap:wrap}';
+    + '#setKisekae .kstk .kstb{display:flex;gap:8px;flex:none;flex-wrap:wrap}'
+    + '#setKisekae .ksconf .kstkb{flex-direction:column;align-items:center;gap:1px;white-space:normal;text-align:center;line-height:1.3;padding:7px 4px}#setKisekae .ksconf .kstkb span{white-space:nowrap}#setKisekae .ksconf .kstkb .tl{font-size:11px}#setKisekae .ksconf .kstkb b{font-size:1.06em}#setKisekae .ksconf .kstkb small{font-size:11px;font-weight:400;opacity:.85}';      // 第4.321版：タイルの 中（はば 約72px）に たてに ならべる
   // 見本（第4.218版）：タップした 壁紙の タイルの 行の すぐ 下に、全部の 列を つかう 箱（.kspv）。並びは grid の dense で つめる（タイルの 行は 欠けない）。
   //   中は 2つの 小さな 画面（.kspvw：舞台 390×844 の まん中 390×560 を 幅に 合わせて 縮める）＝ 左 PUSH・右 結果ボード。うしろは その 壁紙の 小さな 絵
   //   右の あきは 右下の 丸い ボタンの 列（#fabCol）の 手前まで（--fabz：tc/tc_launch.js が 入れる・買い目編集の 保存の 帯と 同じ）＝「閉じる」と ボードが 列に かくれない
@@ -400,7 +401,7 @@
     if (t.ultra) return `<span class="kslock pk">🔒 ${ultraOwned() ? esc(pts(t.price)) : esc(UL.name)}</span>`;      // 第4.280版
     if (t.pack) { const k = packLeft(t); return `<span class="kslock pk">🔒 ${k < 0 ? esc(PK.name) : `あと${k}レース`}</span>`; }
     if (t.price) return `<span class="kslock">🔒 ${esc(pts(t.price))}</span>`;
-    if (t.band) return `<span class="kslock">🔒 壁紙を${t.band}枚あつめると</span>`;
+    if (t.band) return `<span class="kslock pk">🔒 壁紙を${t.band}枚あつめると</span>`;      // 第4.321版：2行に（前は 字が 切れて いた）
     return '';
   }
   // 選ぶ画面の 壁紙の 動き（第4.89版・まさちゃん「普段は壁紙は動かさないで、タップして選択しているときだけ壁紙が動くようにして！解放前、解放後どっちも！」）：
@@ -538,16 +539,19 @@
   // 解放の 確認（第4.64版）：タップした カギの 壁紙の タイルの 中（カギの 下）に 出す。前は 一覧の 上に 1本の 帯で 出していた
   //   （2026/10/25 まさちゃん「赤のところは消して、解放されていない壁紙をタップしたら下に、解放、ボタンが出てくるようにして！」）。
   //   タイルは <div role="button">（中に 本物の ボタンを 置くため）。もう一度 タイルを タップすると 閉じる
-  // トレーニングセンターの 壁紙チケット（第4.130版：お世話の 当たり 1/2400 → 第4.142版から 1/600）：1枚で 1つの テーマを 解放（ポイントは 使わない）
+  // トレーニングセンターの 壁紙チケット（第4.130版：お世話の 当たり 1/2400 → 第4.142版から 1/600）
+  //   第4.321版（まさちゃん 2026/12/28 14:17「壁紙チケットは、1個壁紙解放じゃなくて、50%オフにして！」）：1枚で 壁紙 1つが 50%オフ（半分の ポイントは 使う）。前の 版は 0P で 1つ 解放
+  const TKO = () => (window.TengelPoints && window.TengelPoints.TICKET_OFF) || 50;
+  const tkPrice = t => { const P = window.TengelPoints; return P && P.ticketPrice ? P.ticketPrice(t.price) : Math.ceil(t.price / 2); };
   const tickets = () => { try { return window.TCInfo ? window.TCInfo.tickets() : 0; } catch (e) { return 0; } };
   let actBusy = false;      // 解放の 途中（ポイント・チケット）：おわるまで 次の 解放を 受けない
-  // 第4.141版（まさちゃん 11/10 15:52「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）：チケット 1枚は「壁紙の 解放」か「7,000P」かを 選べる。
+  // 第4.141版（まさちゃん 11/10 15:52「壁紙チケット or 8000pにして！」→ 16:08「じゃあ7000pにして！」）：チケット 1枚は「壁紙の 解放」か「7,000P」かを 選べる（第4.321版から「壁紙 1つが 50%オフ」か「7,000P」）。
   //   チケットが ある あいだ、着せ替えの カードの 上に 箱を 出す：壁紙に 使う ＝ カギの 壁紙を 押す（今までどおり）／ポイントに かえる ＝ ここの ボタン（2回 押して 決める）
   const TKP = () => (window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000;
   let tkAsk = false;
   function ticketBox() {
     const n = tickets(); if (!(n > 0) || !wallet()) { tkAsk = false; return ''; }
-    return `<div class="kstk" role="group" aria-label="チケット"><span class="kstx"><b>🎫 チケット ${n}枚</b><small>1枚で、<b>カギの壁紙を1つ解放</b>（壁紙を押してね）か、<b>${esc(pts(TKP()))}に変える</b>か、選べるよ</small></span>`
+    return `<div class="kstk" role="group" aria-label="チケット"><span class="kstx"><b>🎫 チケット ${n}枚</b><small>1枚で、<b>カギの壁紙1つが${TKO()}%オフ</b>（壁紙を押してね）か、<b>${esc(pts(TKP()))}に変える</b>か、選べるよ</small></span>`
       + (tkAsk ? `<span class="kstb"><button class="btn primary" type="button" data-ksact="tkpt2">1枚を${esc(pts(TKP()))}に変える</button><button class="btn ghost" type="button" data-ksact="tkpt0">やめる</button></span>`
         : `<span class="kstb"><button class="btn" type="button" data-ksact="tkpt1">${esc(pts(TKP()))}に変える</button></span>`) + '</div>';
   }
@@ -593,11 +597,12 @@
   function confBox(t, total) {
     if (t.ultra && !ultraOwned()) return ultraConf(t);      // 第4.280版：まだ ウルトラパックを 買って いない
     if (t.pack) return packConf(t);
-    const ok = total >= t.price;
+    const ok = total >= t.price, tk = tickets(), half = tkPrice(t), okT = tk > 0 && total >= half;      // okT（第4.321版）：チケットを 使えば 足りる
     return `<span class="ksconf" role="group" aria-label="解放の確認"><span class="kscq">${esc(pts(t.price))}を使って解放する？<small>今 ${esc(pts(total))}</small></span>`
       + (ok ? `<button class="btn primary" type="button" data-ksact="unlock" data-id="${esc(t.id)}">解放する</button>`
-        : `<span class="kscq muted">Pが足りないよ</span><button class="btn primary" type="button" data-gopt="points">ポイントを買う</button>`)
-      + (tickets() > 0 ? `<button class="btn" type="button" data-ksact="ticket" data-id="${esc(t.id)}">🎫 チケットで解放（残り ${tickets()}枚）</button>` : '')
+        : `<span class="kscq muted">Pが足りないよ</span>` + (okT ? '' : '<button class="btn primary" type="button" data-gopt="points">ポイントを買う</button>'))
+      + (okT ? `<button class="btn kstkb${ok ? '' : ' primary'}" type="button" data-ksact="ticket" data-id="${esc(t.id)}" aria-label="チケットを使って${TKO()}%オフの${esc(pts(half))}で解放（チケット残り ${tk}枚）"><span class="tl">🎫チケットで</span><span>${TKO()}%オフ</span><b>${esc(pts(half))}</b><small>残り ${tk}枚</small></button>`
+        : tk > 0 ? `<span class="kscq muted kstkn">🎫 チケットを使うと${TKO()}%オフで${esc(pts(half))}だよ</span>` : '')
       + '<button class="btn ghost" type="button" data-ksact="cancel">やめる</button></span>';
   }
   // 壁紙パックの 買う／進み具合の 箱（組の 見出しの 下）・カギの タイルの 中の 買う 確認
@@ -632,15 +637,15 @@
     if (!ultraOwned()) {
       return `<div class="kspk ksul"><div class="kspkt"><b>${esc(UL.name)}の壁紙${all}種類</b><small>買い切り（1回買えばずっと）。射的抽選・新弾パック・特典もついてくるよ</small></div>`
         + `<button class="btn primary" type="button" data-ksact="ulbuy">${esc(ultraPrice())}で買う</button>`
-        + `<p class="kspkn">買うと${all}種類が「カギつき」で出てくるよ。1つずつポイントか壁紙チケットで解放してね（特典の壁紙チケット1枚つき）。</p>`
+        + `<p class="kspkn">買うと${all}種類が「カギつき」で出てくるよ。1つずつポイントで解放してね（壁紙チケットで${TKO()}%オフ・特典の壁紙チケット1枚つき）。</p>`
         + '</div>';      // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
     }
     const n = ultraN(), w = Math.round(n / all * 100);
-    return `<div class="kspk ksul on"><div class="kspkt"><b>${esc(UL.name)}　解放 ${n}/${all}</b><small>${n < all ? 'カギの壁紙をタップすると、ポイントか壁紙チケットで解放できるよ' : `${all}種類全部解放したよ！`}</small></div>`
+    return `<div class="kspk ksul on"><div class="kspkt"><b>${esc(UL.name)}　解放 ${n}/${all}</b><small>${n < all ? `カギの壁紙をタップすると、ポイントで解放できるよ（壁紙チケットで${TKO()}%オフ）` : `${all}種類全部解放したよ！`}</small></div>`
       + `<div class="kspkb" aria-hidden="true"><i style="width:${w}%"></i></div></div>`;
   }
   function ultraConf(t) {
-    return `<span class="ksconf" role="group" aria-label="${esc(UL.name)}"><span class="kscq">${esc(UL.name)}の壁紙だよ<small>買うと${esc(pts(t.price))}かチケットで解放できるよ（${esc(ultraPrice())}・買い切り）</small></span>`
+    return `<span class="ksconf" role="group" aria-label="${esc(UL.name)}"><span class="kscq">${esc(UL.name)}の壁紙だよ<small>買うと${esc(pts(t.price))}で解放できるよ（壁紙チケットで${TKO()}%オフ・${esc(ultraPrice())}の買い切り）</small></span>`
       + `<button class="btn primary" type="button" data-ksact="ulbuy">${esc(ultraPrice())}で買う</button>`
       + '<button class="btn ghost" type="button" data-ksact="cancel">やめる</button></span>';
   }
@@ -695,15 +700,17 @@
         // 第4.140版（抜け穴を ふさぐ）：チケットは 先に 1枚 使ってから 解放する（前は 解放の あとに 使った ので、2つの テーマを すばやく 押すと 1枚で 2つ 解放できた）。
         //   カギの ない テーマ・パックの テーマ・もう 解放した テーマには 使わない。解放できなかった ときは チケットを もどす
         if (actBusy || t.pack || !t.price || usable(id) || (t.ultra && !ultraOwned())) return;      // 第4.280版：ウルトラパックは 買ってから
+        // 第4.321版：50%オフ ＝ チケット 1枚 ＋ 半分の ポイント。足りない ときは チケットも 使わない
+        const half = tkPrice(t); if (have() < half) { conf = ''; toast(`Pが足りないよ（チケットを使って${pts(half)}いる・今 ${pts(have())}）`, 3600); paint(); return; }
         actBusy = true; a.disabled = true;
         let ok = false, used = false;
         try {
           try { used = !!window.TCInfo.useTicket(); } catch (x) { used = false; }
-          if (used) { try { ok = await wallet().unlock('theme:' + id, 0); } catch (x) { ok = false; } }
+          if (used) { try { ok = await wallet().unlock('theme:' + id, half, { off: TKO() }); } catch (x) { ok = false; } }
           if (used && !ok) { try { window.TCInfo.backTicket(); } catch (x) { /* なし */ } }
         } finally { actBusy = false; }
         conf = '';
-        if (ok) { toast(`🎫 チケットで「${t.name}」を解放したよ（残り ${tickets()}枚）`, 3600); emit('unlock'); await apply(id, true); unlockFx(id); }
+        if (ok) { toast(`🎫 チケットを使って、「${t.name}」を${TKO()}%オフの${pts(half)}で解放したよ（残り ${pts(wallet().total())}・チケット ${tickets()}枚）`, 4600); emit('unlock'); await apply(id, true); unlockFx(id); }
         else { toast('チケットで解放できなかったよ', 3000); paint(); }
         return;
       }

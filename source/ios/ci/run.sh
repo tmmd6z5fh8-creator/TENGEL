@@ -336,6 +336,17 @@ ok2 = n.get("open") is True and "お馬さんがお腹が減ってるよ！" in 
 ok3 = "tc-full" in (m.get("items") or []) and sy.get("ok") is True
 print("popup %s hit %s zone %s / note %s box %s sat %s auth %s go %s / tc %s in %s min sync %s -> %s" % (o.get("open"), g.get("hit"), g.get("zone"), n.get("open"), n.get("box"), n.get("sat"), n.get("auth"), m.get("go"), m.get("items"), m.get("min"), {k: sy.get(k) for k in ("ok", "scheduled", "auth")}, "OK" if ok1 and ok2 and ok3 else "CHECK " + json.dumps({"rsvOk": o, "go": g, "note": n, "noteGo": m}, ensure_ascii=False)[:900]))
 '
+# 第4.321版：初期の 買い目（画像 12まい）・データごとの 買い目・ポイントの 上限 999,999P・壁紙の 値段・チケット 50%オフ。写真は shots/<端末>-1-v321-zones.jpg
+V321PY='
+import json, sys
+r = json.load(open(sys.argv[1])); o, b = r.get("v321") or {}, r.get("v321b") or {}
+W = "A=人気>人気:人気/中穴 人気>中穴:中穴/大穴 | B=人気>中穴:人気/大穴 中穴>人気:人気/大穴 | C0=人気>人気:中穴/大穴 人気>中穴:中穴 | C1=人気>大穴:人気/中穴 大穴>人気:中穴/大穴 人気>中穴:大穴/超大穴 | C2=人気>大穴/超大穴:人気/中穴 大穴>人気:人気/中穴 大穴>中穴:中穴/超大穴"
+ch = o.get("chips") or []
+ok1 = o.get("zones") == W and o.get("cus") is False and o.get("act") == 1 and o.get("saved") is None and o.get("now") is True and o.get("two") == "中穴/大穴" and o.get("back") is True and o.get("c2") is True and o.get("c1") is False
+ok2 = len(ch) == 4 and ch[0].startswith("テンゲルデータ") and "使用中" in ch[0] and "カスタム" in ch[1] and o.get("fit") is True
+ok3 = b.get("gone") is True and b.get("n") == 16 and b.get("lo") == 17500 and b.get("hi") == 22500 and b.get("half") == 11250 and b.get("cap") == 999999 and "999,999" in (b.get("pill") or "") and b.get("inPill") is True
+print("zones %s per-data %s/%s chips %s / walls %s %s-%s half %s cap %s pill %s -> %s" % (o.get("zones") == W, o.get("two"), o.get("back"), ch, b.get("n"), b.get("lo"), b.get("hi"), b.get("half"), b.get("cap"), b.get("inPill"), "OK" if ok1 and ok2 and ok3 else "CHECK " + json.dumps({"a": o, "b": b}, ensure_ascii=False)[:900]))
+'
 # 第4.254版：単勝5連勝の「レースを入れる」→ 単勝5連勝の ページの 上に 入力の 欄（判定画面は 出ない）→「入力を終える」で 判定画面へ もどる。写真は shots/<端末>-1-w5-edit.jpg
 W5EPY='
 import json, sys
@@ -504,7 +515,7 @@ phase() {
         else say "   $DEV $PH: $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
       *)
         # 第4.256版：points の 前は 画像の 読み取りの 段が 続く（本物の Vision・読み直し：run 238 で 90秒を こえた）→ 7分 待つ
-        local tw=90; [ "$m" = "points" ] && tw=420
+        local tw=90; [ "$m" = "points" ] && tw=900      # 第4.321版：7分 → 15分（run 334：iPad は 読み取りの 段が 7分を こえた）
         if waitfile "$D/Documents/mark-$m.txt" $tw; then sleep 0.8; shot "$U" "$DEV-$PH-$m" "$W"; echo ok > "$D/Documents/ack-$m.txt"
         else say "   $DEV $PH: mark $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
     esac
@@ -516,7 +527,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -687,6 +698,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 notify time: $(python3 -c "$NTFPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   reserve popup and in-app note: $(python3 -c "$ROKPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   v4.321 zones and prices: $(python3 -c "$V321PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 edit in page: $(python3 -c "$W5EPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab hide: $(python3 -c "$FABPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   pt note: $(python3 -c "$PTNPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -766,6 +778,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 notify time (ipad): $(python3 -c "$NTFPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   reserve popup and in-app note (ipad): $(python3 -c "$ROKPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   v4.321 zones and prices (ipad): $(python3 -c "$V321PY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 edit in page (ipad): $(python3 -c "$W5EPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab hide (ipad): $(python3 -c "$FABPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   pt note (ipad): $(python3 -c "$PTNPY" "$OUT/ipad-report-1.json" 2>&1)"

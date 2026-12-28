@@ -37,6 +37,7 @@
   const D = document, $ = (s, r) => (r || D).querySelector(s);
   const LOW = 2500;
   const yen = n => Math.round(+n || 0).toLocaleString('ja-JP');
+  const tkOff = () => (window.TengelPoints && window.TengelPoints.TICKET_OFF) || 50;      // 第4.321版（まさちゃん 2026/12/28 14:17）：壁紙チケット 1枚＝壁紙 1つが 50%オフ
   const SANS = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
   const SERIF = '"Hiragino Mincho ProN","Noto Serif CJK JP",serif';      // 盤の 数（tc_fx.js の SERIF と 同じ）
   const RT = { a: 10000, b: 20000, crop: [0, 0, 1024, 1280] };            // 盤の 数（上・下）と 台紙（1024×1536）の 見せる 所
@@ -215,7 +216,7 @@
       + '<p>ごはん・おそうじなどのお世話をすると、毎回ポイントの抽選があるよ。大きな当たりはこの3つ！</p>'
       + '<div class="pnart">'
       + '<figure class="pnt pnrt"><span class="pnpic"><canvas aria-hidden="true"></canvas><span class="pnem" aria-hidden="true">🎡</span></span><figcaption><b>ルーレットチャンス</b><span>最大 20,000P</span></figcaption></figure>'
-      + `<figure class="pnt pndoor"><span class="pnpic"><img class="pnd" src="tk_door_open.webp" alt=""${miss}><span class="pngl"></span><img class="pntk" src="tk_ticket.webp" alt=""${miss}><span class="pnem" aria-hidden="true">🚪</span></span><figcaption><b>チケット扉</b><span>壁紙チケットか${yen(tk)}P</span></figcaption></figure>`
+      + `<figure class="pnt pndoor"><span class="pnpic"><img class="pnd" src="tk_door_open.webp" alt=""${miss}><span class="pngl"></span><img class="pntk" src="tk_ticket.webp" alt=""${miss}><span class="pnem" aria-hidden="true">🚪</span></span><figcaption><b>チケット扉</b><span>壁紙${tkOff()}%オフか${yen(tk)}P</span></figcaption></figure>`
       + `<figure class="pnt pnwide pnzone"><span class="pnpic"><span class="pnzb"><img src="tc_zn_back.webp" alt="" style="${at(ZN.back, ZN.w, ZN.h)}"${miss}><img src="tc_zn_ball.webp" alt="" style="${at(ZN.ball, ZN.w, ZN.h)}"${miss}><img src="tc_zn_arrow.webp" alt="" style="${at(ZN.arrow, ZN.w, ZN.h)}"${miss}></span>`
       + '<span class="pnem" aria-hidden="true">⚡</span></span><figcaption><b>ポイント特化ゾーン</b><span>最大 25,000P</span></figcaption></figure>'
       + '</div>'
@@ -298,7 +299,7 @@
     { c: 3, n: '紫', k: 'ルーレット', v: '1,600Pか3,200P', rgb: '180,95,255' },
     { c: 4, n: '赤', k: 'ルーレット', v: '3,200Pか6,400P', rgb: '255,62,52' },
     { c: 5, n: '金', k: 'ポイント特化ゾーン', v: '1,000P〜最大 25,000P', x: '幻の馬が来ている間は幻の馬ルーレット（800P〜6,400P）', rgb: '255,196,48' },
-    { c: 6, n: '虹', k: 'チケット扉', v: '壁紙チケットか7,000P', x: '神様馬が来ている間は神様馬ルーレット（2,000P〜20,000P）', rgb: 'rb' },
+    { c: 6, n: '虹', k: 'チケット扉', v: '壁紙50%オフか7,000P', x: '神様馬が来ている間は神様馬ルーレット（2,000P〜20,000P）', rgb: 'rb' },
     { c: 7, n: '激馬熱馬', k: '', v: '40,000P', x: 'いちばん大きい当たり！', rgb: 'rb' }];
   const RBG = 'conic-gradient(from 200deg,#ff4646,#ffa032,#ffe846,#50eb6e,#46aaff,#966eff,#f06ee6,#ff4646)';
   const HCSS = '#tgHelp{z-index:96}'
@@ -445,7 +446,7 @@
     const w = window.TengelWallet, toy = (w && w.toy && w.toy.cost) || 3000, tk = (window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000;
     const H = DPG.hold, L = DPG.lcd;
     const rows = DC.map(d => {
-      const rb = d.rgb === 'rb', st = rb ? '' : ` style="--c:${d.rgb}"`, v = d.c === 6 ? `壁紙チケットか${yen(tk)}P` : d.v;
+      const rb = d.rgb === 'rb', st = rb ? '' : ` style="--c:${d.rgb}"`, v = d.c === 6 ? `壁紙${tkOff()}%オフか${yen(tk)}P` : d.v;
       const u = d.c === 0 ? '<span class="hpu hpw" aria-hidden="true"><i>ハズレ</i></span>' : `<span class="hpu${rb ? ' hprb' : ''}"${st} aria-hidden="true"><img src="tc_dp_uma${d.c}.webp" alt=""${drop}></span>`;
       const hh = d.c === 0 ? '<span class="hph hpe" aria-hidden="true"></span>' : `<span class="hph${rb ? ' hprb' : ''}"${st} aria-hidden="true"><img src="tc_dp_hold${d.c}.webp" alt=""${drop}></span>`;
       return `<div class="hpc${d.c === 7 ? ' hpgk' : ''}" data-c="${d.c}">${u}${hh}<span class="hpct"><b>${d.n}</b><span>${[d.k, v].filter(Boolean).join('：')}</span>${d.x ? `<em>${d.x}</em>` : ''}</span></div>`;
@@ -486,7 +487,7 @@
   function hShoot() {
     const tk = (window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000;
     const rows = DC.filter(d => d.c > 0).map(d => {
-      const rb = d.rgb === 'rb', st = rb ? '' : ` style="--c:${d.rgb}"`, v = d.c === 6 ? `壁紙チケットか${yen(tk)}P` : d.v;
+      const rb = d.rgb === 'rb', st = rb ? '' : ` style="--c:${d.rgb}"`, v = d.c === 6 ? `壁紙${tkOff()}%オフか${yen(tk)}P` : d.v;
       return `<div class="hpc${d.c === 7 ? ' hpgk' : ''}" data-c="${d.c}"><span class="hpu${rb ? ' hprb' : ''}"${st} aria-hidden="true"><img src="tc_sh_uma${d.c}.webp" alt=""${drop}></span>`
         + `<span class="hpct"><b>${d.n}</b><span>${[d.k, v].filter(Boolean).join('：')}</span>${d.x ? `<em>${d.x}</em>` : ''}</span></div>`;
     }).join('');

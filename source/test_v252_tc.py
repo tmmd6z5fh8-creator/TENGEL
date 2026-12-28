@@ -26,9 +26,9 @@ rd = lambda p: open(p, encoding='utf8').read()
 app, care, pts, guide, tst, man = rd('tc/tc_app.js'), rd('tc/tc_care.js'), rd('points.js'), rd('tc/tc_guide.js'), rd('tc/tc_test.js'), rd('manual/content_app.html')
 sfx, exp = rd('kisekae/tc/snd/sfx_care.py'), rd('kisekae/tc/snd/export_app.py')
 print('■ ファイル')
-check("const GROW = 75, LV_N = 6, SWITCH_AT = GROW * LV_N, SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];" in app and 'function stageOf' not in app and 'function scaleOf' not in app
+check("const GROW_STEP = [50, 75, 150, 225, 225, 150], GROW_AT = " in app and "LV_N = 6, SWITCH_AT = GROW_AT[LV_N - 1], SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];" in app and 'function stageOf' not in app and 'function scaleOf' not in app
       and 'function growCheck' not in app and 'later.push(() => growCheck())' not in app and 'if (!resetting) growStep();' in app,
-      '育つのは75回ごと（GROW）・450回で 次の色の 子（SWITCH_AT）・お世話の すぐ 後では なく 毎コマ 見る（growStep）')
+      '育つのは 50・125・275・500・725回（GROW_AT：第4.321版。前は 75回ごと）・875回で 次の色の 子（SWITCH_AT）・お世話の すぐ 後では なく 毎コマ 見る（growStep）')
 check("const growFree = () => !growing && !busy && !resetting && !buying && !dropping && careFree() && !(TCCare.on && TCCare.S.push) && !lotFx() && !st.pend && !panelOpen() && !nameIsOpen();" in app
       and "lotFx: () => { const t = S.lastT || 0; return !!S.fxHold || (S.lotT != null && t - S.lotT < 1.4) ||" in care and care.count("S.lotT = t;") == 2 and "SND.se('tc_se_grow.m4a')" in app,
       '育つのは 抽選が全部終わってから（PUSH・押してすぐ・結果の 札・キュイン・ルーレット／チケット・当たりを わたす 途中・お世話チャレンジ）・音つき')
@@ -36,10 +36,10 @@ check(app.count('!lotFx() && !growing) {') == 2, '馬の 入れかえ（リセ�
 check("const HN_DEF = 'テンゲルのお馬さん', HN_MAX = 12, VNAME = { kamisama: '神様馬', maboroshi: '幻の馬' };" in app and app.count("st.hn = '';") >= 3
       and '<button type="button" class="tchs" data-tc="hname" aria-label="馬の名前の看板" style="display:none"></button>' in app and 'tcun' not in app.replace('（.tcun・.tcub：第4.252版）', ''),
       '馬の名前（st.hn）：はじめは「テンゲルのお馬さん」・12文字・切り替わると もどす（3か所）・第4.254版：厩舎の右の看板と 押す 所（頭の 上の 名前は なくした）')
-check("var TC_MISSIONS = [[75, 500, 1, 50], [150, 1000, 2, 100], [225, 1500, 3, 150], [300, 2000, 4, 200]];" in pts and "var id = 'mission-tc-' + (m[3] || m[0])" in pts,
-      'ミッション：75・150・225・300回（ポイントは 同じ・しるしは 前の 回数の まま）')
-check("<p>・お世話 <b>75・150・225・300・375回</b>で大きく育つ</p><p>・<b>450回</b>で次の色の子に" in guide and "['名', '#c2456f', '馬の名前'," in guide
-      and '抽選の演出の間も切り替わらないよ（終わってから）' in guide, '説明書（トレーニングセンター）：75回ごと・450回・抽選の 後・「馬の名前」の 項目')
+check("var TC_MISSIONS = [[50, 500, 1, 50], [125, 1000, 2, 100], [275, 1500, 3, 150], [500, 2000, 4, 200]];" in pts and "var id = 'mission-tc-' + (m[3] || m[0])" in pts,
+      'ミッション：50・125・275・500回（第4.321版・ポイントは 同じ・しるしは 前の 回数の まま）')
+check("<p>・お世話 <b>50・125・275・500・725回</b>で大きく育つ（725回で一番大きいサイズ）</p><p>・<b>875回</b>で次の色の子に" in guide and "['名', '#c2456f', '馬の名前'," in guide
+      and '抽選の演出の間も切り替わらないよ（終わってから）' in guide, '説明書（トレーニングセンター）：50・125・275・500・725回・875回・抽選の 後・「馬の名前」の 項目')
 check("grow(k) {" in app and "btn('次の成長の1回前に', 'grow', { k: 'next' })" in tst and (("75回で500P、150回で1,000P" in man and "合計 75 / 150 / 225 / 300回" in man) or '<!--@points-->' not in man),  # 第4.295版（まさちゃん 12/16 01:46「説明書 用語集、いらない 着せ替え、いらない ポイント、いらない」）：その 項目は もう ない
       'テスト版の道具（次の成長の1回前に・次の色の子の1回前に）・説明書（アプリ）の ミッション')
 check("def grow_snd(rng):" in sfx and "elif k == 'grow': add(grow_snd(rng), 0.24, t)" in sfx and "'doon', 'grow']" in exp, '育った 音（sfx_care.pyの grow：ぽんっ → タ・タ・ターン）')
@@ -130,12 +130,12 @@ try:
         pg.evaluate("TengelFx.set({ effects: false })")
         # ミッション（ポイントの 計算：points.js）
         ms = pg.evaluate("""() => { const P = TengelPoints, f = (n, ev) => P.tcMissions(n, ev || []);
-          return { ids: f(0).map(m => m.id), ns: f(0).map(m => m.n), rw: f(0).map(m => m.reward), lb: f(0).map(m => m.label), c74: f(74).filter(m => m.claimable).length, c75: f(75).map(m => m.claimable),
-            c300: f(300).filter(m => m.claimable).length, old: f(300, [{ id: 'mission-tc-150', at: '2026-11-01T00:00:00.000Z' }]).map(m => [m.n, m.claimed, m.claimable]) }; }""")
-        check(ms['ids'] == ['mission-tc-50', 'mission-tc-100', 'mission-tc-150', 'mission-tc-200'] and ms['ns'] == [75, 150, 225, 300] and ms['rw'] == [500, 1000, 1500, 2000]
+          return { ids: f(0).map(m => m.id), ns: f(0).map(m => m.n), rw: f(0).map(m => m.reward), lb: f(0).map(m => m.label), c74: f(49).filter(m => m.claimable).length, c75: f(50).map(m => m.claimable),
+            c300: f(500).filter(m => m.claimable).length, old: f(500, [{ id: 'mission-tc-150', at: '2026-11-01T00:00:00.000Z' }]).map(m => [m.n, m.claimed, m.claimable]) }; }""")
+        check(ms['ids'] == ['mission-tc-50', 'mission-tc-100', 'mission-tc-150', 'mission-tc-200'] and ms['ns'] == [50, 125, 275, 500] and ms['rw'] == [500, 1000, 1500, 2000]
               and ms['lb'][0] == '馬をお世話して1段階目の成長させる' and ms['c74'] == 0 and ms['c75'] == [True, False, False, False] and ms['c300'] == 4
-              and ms['old'][2] == [225, True, False] and ms['old'][1] == [150, False, True],
-              f'⑫ ミッション：1〜4段階目は75・150・225・300回（ポイント 500〜2,000P）・74回では まだ・前に 受け取った しるし（mission-tc-150）は 3段階目（225回）の まま 受け取り済み（{ms["ns"]}）')
+              and ms['old'][2] == [275, True, False] and ms['old'][1] == [125, False, True],
+              f'⑫ ミッション：1〜4段階目は50・125・275・500回（ポイント 500〜2,000P）・49回では まだ・前に 受け取った しるし（mission-tc-150）は 3段階目（275回）の まま 受け取り済み（{ms["ns"]}）')
         pg.locator('#tcFab').click(); ok = wait_for(pg, TC_OPEN, 120000); pg.wait_for_timeout(2500)
         check(ok, 'トレーニングセンターが 開く')
         pg.evaluate(SE_HOOK)
@@ -186,42 +186,42 @@ try:
         check(h['show'] and not h['ed'] and not h['btn'] and not d['on'], '⑩「呼ぶ」の 間：名前は 出ている・押しても 窓は 出ない')
         okf = wait_for(pg, "() => TCApp.horse.can()", 20000); pg.wait_for_timeout(200); h = pg.evaluate(HN)
         check(okf and h['ed'] and h['btn'], '⑩ 呼ぶが 終わると また 変えられる（✏️）')
-        # ⑪ 75回で 育つ：PUSH（まとめて 使う）の 間は 待つ → 終わってから テロップと 音
+        # ⑪ 50回（第4.321版。前は 75回）で 育つ：PUSH（まとめて 使う）の 間は 待つ → 終わってから テロップと 音
         pg.evaluate(NORND)
-        pg.evaluate("() => { const s = TCApp.state; s.cares = 74; s.lv = 0; s.stock = Math.max(s.stock, 6); TCCare.S.stock = s.stock; TCCare.S.bulk = true; TCCare.pushShow(TCCare.S.lastT); }"); pg.wait_for_timeout(500)
+        pg.evaluate("() => { const s = TCApp.state; s.cares = 49; s.lv = 0; s.stock = Math.max(s.stock, 6); TCCare.S.stock = s.stock; TCCare.S.bulk = true; TCCare.pushShow(TCCare.S.lastT); }"); pg.wait_for_timeout(500)
         h = pg.evaluate(HN)
         check(h['show'] and not h['ed'] and not h['btn'], '⑩ PUSH（抽選）が 出ている間は 名前を変えられない')
         pg.evaluate(SE_HOOK); pr = pg.evaluate("() => TCCare.pushPress(TCCare.S.lastT)"); pg.wait_for_timeout(2600)
         s2 = pg.evaluate(ST)
-        check(pr and s2['cares'] == 75 and s2['lv'] == 0 and s2['push'] and '育った' not in s2['msg'] and 'grow' not in s2['se'] and abs(s2['stage'] - 0.6) < 1e-9 and s2['want'],
-              f'⑪ 75回に なっても PUSHが出ている（まとめて使う）間は育たない（段 {s2["lv"]}・大きさ {s2["stage"]}・テロップ なし・音 {s2["se"]}）')
+        check(pr and s2['cares'] == 50 and s2['lv'] == 0 and s2['push'] and '育った' not in s2['msg'] and 'grow' not in s2['se'] and abs(s2['stage'] - 0.6) < 1e-9 and s2['want'],
+              f'⑪ 50回に なっても PUSHが出ている（まとめて使う）間は育たない（段 {s2["lv"]}・大きさ {s2["stage"]}・テロップ なし・音 {s2["se"]}）')
         pg.evaluate("() => TCCare.press(TCCare.S.lastT, 'pend')")
         okg = wait_for(pg, "() => TCApp.state.lv === 1 && !TCApp.horse.growing && document.querySelector('#tcOv .tcmsg').textContent.includes('育ったよ')", 30000)
         s3 = pg.evaluate(ST)
-        check(okg and s3['lv'] == 1 and '🎉 お世話 75回！大きく育ったよ' in s3['msg'] and 'grow' in s3['se'] and abs(s3['stage'] - 0.7) < 1e-9 and not s3['push'] and s3['saved']['lv'] == 1,
+        check(okg and s3['lv'] == 1 and '🎉 お世話 50回！大きく育ったよ' in s3['msg'] and 'grow' in s3['se'] and abs(s3['stage'] - 0.7) < 1e-9 and not s3['push'] and s3['saved']['lv'] == 1,
               f'⑪ PUSHを終わると育つ：「{s3["msg"]}」・音 {s3["se"]}・大きさ {s3["stage"]}（0.6 → 0.7）・保存 lv {s3["saved"]["lv"]}')
         pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(SHOT, 'v252_tc_grow.png'))
         okf = wait_for(pg, "() => TCApp.horse.can()", 15000); h = pg.evaluate(HN)
         check(okf and above(h) and h['txt'] == 'テンゲルのお馬さん', '⑨ 育った 後も 名前は 看板（大きく なった 馬）')
-        # 1個 使う：押して すぐ（1.4秒）は 待つ → 150回
-        pg.evaluate("() => { const s = TCApp.state; s.cares = 149; TCCare.S.bulk = false; TCCare.pushShow(TCCare.S.lastT); }"); pg.wait_for_timeout(500)
+        # 1個 使う：押して すぐ（1.4秒）は 待つ → 125回
+        pg.evaluate("() => { const s = TCApp.state; s.cares = 124; TCCare.S.bulk = false; TCCare.pushShow(TCCare.S.lastT); }"); pg.wait_for_timeout(500)
         pg.evaluate(SE_HOOK); pg.evaluate("() => TCCare.pushPress(TCCare.S.lastT)"); pg.wait_for_timeout(700)
         s4 = pg.evaluate(ST)
-        okg = wait_for(pg, "() => TCApp.state.lv === 2 && !TCApp.horse.growing && document.querySelector('#tcOv .tcmsg').textContent.includes('150回')", 30000)
+        okg = wait_for(pg, "() => TCApp.state.lv === 2 && !TCApp.horse.growing && document.querySelector('#tcOv .tcmsg').textContent.includes('125回')", 30000)
         s5 = pg.evaluate(ST)
-        check(s4['cares'] == 150 and s4['lv'] == 1 and 'grow' not in s4['se'] and okg and '🎉 お世話 150回！大きく育ったよ' in s5['msg'] and 'grow' in s5['se'] and abs(s5['stage'] - 0.8) < 1e-9,
+        check(s4['cares'] == 125 and s4['lv'] == 1 and 'grow' not in s4['se'] and okg and '🎉 お世話 125回！大きく育ったよ' in s5['msg'] and 'grow' in s5['se'] and abs(s5['stage'] - 0.8) < 1e-9,
               f'⑪ 1個使う：押した すぐ 後（0.7秒）は まだ（段 {s4["lv"]}）→ PUSHが 消えて 演出が 終わってから「{s5["msg"]}」（大きさ {s5["stage"]}）')
-        # 450回：次の 色の 子・名前は もどる
-        pg.evaluate("() => { const s = TCApp.state; s.cares = 449; s.lv = 5; s.hn = 'タロウ'; }"); pg.wait_for_timeout(400)
+        # 875回：次の 色の 子・名前は もどる
+        pg.evaluate("() => { const s = TCApp.state; s.cares = 874; s.lv = 5; s.hn = 'タロウ'; }"); pg.wait_for_timeout(400)
         check(pg.evaluate(HN)['txt'] == 'タロウ', '⑨ 名前をかえると 看板も すぐ かわる（タロウ）')
         okf = wait_for(pg, "() => TCApp.horse.can() && !TCCare.S.push", 15000)
         pg.evaluate("() => { TCCare.S.bulk = false; TCCare.pushShow(TCCare.S.lastT); }"); pg.wait_for_timeout(500)
         pg.evaluate(SE_HOOK); pg.evaluate("() => TCCare.pushPress(TCCare.S.lastT)")
-        okg = wait_for(pg, "() => TCApp.state.color === 1 && !TCApp.horse.growing && document.querySelector('#tcOv .tcmsg').textContent.includes('450回')", 40000)
+        okg = wait_for(pg, "() => TCApp.state.color === 1 && !TCApp.horse.growing && document.querySelector('#tcOv .tcmsg').textContent.includes('875回')", 40000)
         s6 = pg.evaluate(ST); pg.wait_for_timeout(300); h = pg.evaluate(HN)
-        check(okg and s6['color'] == 1 and s6['cares'] == 0 and s6['lv'] == 0 and s6['gen'] == 2 and s6['hn'] == '' and h['txt'] == 'テンゲルのお馬さん' and '🎉 お世話 450回！\nまだらの子がやってきたよ' in s6['msg']
+        check(okg and s6['color'] == 1 and s6['cares'] == 0 and s6['lv'] == 0 and s6['gen'] == 2 and s6['hn'] == '' and h['txt'] == 'テンゲルのお馬さん' and '🎉 お世話 875回！\nまだらの子がやってきたよ' in s6['msg']
               and 'grow' in s6['se'] and abs(s6['stage'] - 0.6) < 1e-9 and s6['total'] >= 3,
-              f'⑪ 450回 → 抽選の 後に 次の色の 子（まだら・0回・大きさ {s6["stage"]}）・名前は「{h["txt"]}」にもどる・「{s6["msg"]}」')
+              f'⑪ 875回 → 抽選の 後に 次の色の 子（まだら・0回・大きさ {s6["stage"]}）・名前は「{h["txt"]}」にもどる・「{s6["msg"]}」')
         pg.evaluate(RND)
         # ⑩ 幻の馬・神様馬：決まった 名前（変えられない）・帰ると もどる
         pg.evaluate("() => { TCApp.state.hn = 'ジロウ'; }"); okf = wait_for(pg, "() => TCApp.horse.can() && !TCCare.S.push", 15000)
@@ -244,18 +244,18 @@ try:
         pg.evaluate(SE_HOOK)
         pg.locator('#tcFab').click(); ok = wait_for(pg, TC_OPEN, 120000) and wait_for(pg, "() => TCCare._hb[0] && Math.abs(TCCare._hb[0].opt.stage - 0.8) < 1e-9", 90000); pg.wait_for_timeout(2500)
         s7 = pg.evaluate(ST)
-        check(ok and s7['cares'] == 180 and s7['lv'] == 2 and abs(s7['stage'] - 0.8) < 1e-9 and 'grow' not in s7['se'] and '育った' not in s7['msg'] and s7['saved']['lv'] == 2 and s7['saved']['cares'] == 180,
-              f'⑫ 前の 版の 120回（3段目・0.8倍）→ 180回（3段目・0.8倍：小さく ならない・育った テロップも 出ない）・保存し直す（lv {s7["saved"]["lv"]}）{"" if ok else " 開かない"} {s7}')
+        check(ok and s7['cares'] == 185 and s7['lv'] == 2 and abs(s7['stage'] - 0.8) < 1e-9 and 'grow' not in s7['se'] and '育った' not in s7['msg'] and s7['saved']['lv'] == 2 and s7['saved']['cares'] == 185,
+              f'⑫ 前の 版の 120回（3段目・0.8倍）→ 180回 → 第4.321版の 185回（3段目・0.8倍：小さく ならない・育った テロップも 出ない）・保存し直す（lv {s7["saved"]["lv"]}）{"" if ok else " 開かない"} {s7}')
         pg.locator('#tcOv .tcbk').click(); pg.wait_for_timeout(800)
         pg.locator('#tcFab').click(); ok = wait_for(pg, TC_OPEN, 120000); pg.wait_for_timeout(1500)
-        check(pg.evaluate(ST)['cares'] == 180, '⑫ 開き直しても 1.5倍は 1回だけ（180回の まま）')
+        check(pg.evaluate(ST)['cares'] == 185, '⑫ 開き直しても 直すのは 1回だけ（185回の まま）')
         # 説明書
         gd = pg.evaluate("""() => { TCGuide.open(document.querySelector('#tcOv .tcst'), { anim: false }); const s = [...document.querySelectorAll('#tcg .sec')].map(x => [x.querySelector('h3').textContent, x.textContent]);
           TCGuide.close(); return s; }""")
         nm = [x for x in gd if x[0] == '名馬の名前']; gr = [x for x in gd if x[0] == '育育つ・色が変わる']
         check(gd[-1][0] == '名馬の名前' and nm and '看板' in nm[0][1] and '頭の上の名前' not in nm[0][1] and '✏️' not in nm[0][1] and '12文字' in nm[0][1] and '初めは「テンゲルのお馬さん」' in nm[0][1] and '「幻の馬」「神様馬」' in nm[0][1]
-              and gr and '75・150・225・300・375回で大きく育つ' in gr[0][1] and '450回で次の色の子に' in gr[0][1] and '抽選の間は育たない' in gr[0][1],
-              '⑫ トレーニングセンターの 説明書：「育つ・色が変わる」（75回ごと・450回・抽選の 後）・いちばん 下に「馬の名前」')
+              and gr and '50・125・275・500・725回で大きく育つ' in gr[0][1] and '875回で次の色の子に' in gr[0][1] and '抽選の間は育たない' in gr[0][1],
+              '⑫ トレーニングセンターの 説明書：「育つ・色が変わる」（50〜725回・875回・抽選の 後）・いちばん 下に「馬の名前」')
         ctx.close(); b.close()
 finally:
     srv.terminate(); shutil.rmtree(SRV, ignore_errors=True)

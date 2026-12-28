@@ -173,7 +173,7 @@ try:
         nums = pg.evaluate(NUMS)
         print('   ', j0, nums)
         zs = {x['z']: x for x in nums or []}
-        check(j0['kubun'] == 'C2' and not j0['custom'] and j0['set'] == ['人気→大穴／超大穴', '中穴→大穴／超大穴', '大穴→人気'] and [x['z'] for x in nums] == ['人気', '中穴', '大穴', '超大穴', '超超大穴', '超超超大穴']
+        check(j0['kubun'] == 'C2' and not j0['custom'] and j0['set'] == ['人気→大穴／超大穴', '大穴→人気', '大穴→中穴'] and [x['z'] for x in nums] == ['人気', '中穴', '大穴', '超大穴', '超超大穴', '超超超大穴']
               and zs['超大穴']['chips'] == [10, 8, 13] and not zs['超超大穴']['chips'] and zs['超超大穴']['hide'] == '14・11・15（13〜15番人気・買い目に使わない）' and zs['超超超大穴']['hide'] == '16（16〜18番人気・買い目に使わない）',
               f'判定（16頭・C層 第2段階・初期）：番号の 表に 超超大穴・超超超大穴 は うすい 字（{zs.get("超超大穴", {}).get("hide")}・{zs.get("超超超大穴", {}).get("hide")}）・前の「対象外」の 段は ない')
         txt = txt0
@@ -215,7 +215,7 @@ try:
         z = pg.evaluate("() => ({ c2: T.getZones().C2[0], custom: T.isCustom('C2'), saved: JSON.parse(localStorage.getItem('tengel.zones') || 'null') })")
         print('   ', lab, z['c2'])
         check(lab == '人気→大穴／超大穴／超超大穴' and z['c2']['b'] == ['大穴', '超大穴', '超超大穴'] and z['c2']['t'] == ['人気', '中穴', '超超超大穴'] and z['custom']
-              and z['saved'] and z['saved']['C2'][0]['b'] == ['大穴', '超大穴', '超超大穴'],
+              and z['saved'] and [s['C2'][0]['b'] for s in z['saved']['slots'].values() if 'C2' in s] == [['大穴', '超大穴', '超超大穴']],      # 第4.321版：データごとに 保存（slots）
               f'2着に 超超大穴・3着に 超超超大穴 を足して 保存（{lab}・3着 {z["c2"]["t"]}）')
         pg.locator('#zoneCard').screenshot(path=os.path.join(SHOT, 'v270_zedit.png'))
 
@@ -247,23 +247,23 @@ try:
             picks: [...c.querySelectorAll('.w5picks .num:not(.off)')].map(e => +e.innerText), ref: (c.querySelector('.zref') || {}).innerText || '' }; }"""
         w0 = pg.evaluate(W5C) or {}
         print('   ', w0)
-        check(w0 and [c[0] for c in w0['chips']] == ['人気', '中穴', '大穴', '超大穴'] and [c[0] for c in w0['chips'] if c[2]] == ['人気', '中穴', '大穴'],
-              f'1着ゾーンの ボタンは ふだんの 4つ（推奨 人気・中穴・大穴：買い目編集で 1着に 超超大穴を 入れて いないので 足さない）')
+        check(w0 and [c[0] for c in w0['chips']] == ['人気', '中穴', '大穴', '超大穴'] and [c[0] for c in w0['chips'] if c[2]] == ['人気', '大穴'],
+              f'1着ゾーンの ボタンは ふだんの 4つ（推奨 人気・大穴：第4.321版の 初期＝第1 人気→・第2／第3 大穴→。買い目編集で 1着に 超超大穴を 入れて いないので 足さない）')
         tab(pg, 'set'); pg.locator('#zoneCard [data-zk=C2]').click(); pg.wait_for_timeout(300)
         pg.locator('#zoneCard .zrow').nth(2).locator('.zpick[data-f=a] button[data-z="超超大穴"]').click(); pg.wait_for_timeout(200)
         pg.click('#zoneCard [data-zact=save]'); pg.wait_for_timeout(600)
         z3 = pg.evaluate("() => T.getZones().C2[2]")
-        check(z3['a'] == '超超大穴' and z3['b'] == ['人気'], f'C層・第2段階の 第3の 1着を 超超大穴に して 保存（{z3}）')
+        check(z3['a'] == '超超大穴' and z3['b'] == ['中穴'], f'C層・第2段階の 第3の 1着を 超超大穴に して 保存（{z3}）')
         tab(pg, 'win5'); pg.wait_for_timeout(500)
         w1 = pg.evaluate(W5C) or {}
         print('   ', w1)
         ch = {c[0]: c for c in w1.get('chips', [])}
         check([c[0] for c in w1.get('chips', [])] == ['人気', '中穴', '大穴', '超大穴', '超超大穴'] and ch['超超大穴'][1:] == ['true', True, False] and '超超超大穴' not in ch
-              and sorted(w1['picks']) == sorted([2, 6, 1, 4, 9, 3, 11, 14, 15]),
+              and sorted(w1['picks']) == sorted([2, 6, 1, 7, 12, 5, 11, 14, 15]),
               f'1着ゾーンの ボタンに 超超大穴（推奨・選ばれている）・買う馬に 13〜15番人気（11・14・15）・超超超大穴の ボタンは 出ない（{w1.get("picks")}）')
         pg.locator('#w5Races .w5race[data-i="0"] .w5zones button[data-w5z="超超大穴"]').click(); pg.wait_for_timeout(400)
         w2 = pg.evaluate(W5C) or {}
-        check(w2 and dict((c[0], c[1]) for c in w2['chips']).get('超超大穴') == 'false' and not {11, 14, 15} & set(w2['picks']) and sorted(w2['picks']) == [1, 2, 3, 4, 6, 9],
+        check(w2 and dict((c[0], c[1]) for c in w2['chips']).get('超超大穴') == 'false' and not {11, 14, 15} & set(w2['picks']) and sorted(w2['picks']) == [1, 2, 5, 6, 7, 12],
               f'超超大穴の ボタンを 押す → 外れる（買う馬 {w2.get("picks")}）')
         pg.locator('#w5Races .w5race[data-i="0"] .w5zones button[data-w5z="超超大穴"]').click(); pg.wait_for_timeout(400)
         w3 = pg.evaluate(W5C) or {}

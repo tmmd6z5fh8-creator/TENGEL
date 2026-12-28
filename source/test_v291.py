@@ -209,11 +209,15 @@ try:
               f'全文コピー（App Store版）：判定の 結果 だけ（STEP1〜3・T1・層・入口・旧本線 なし）（{badt}）')
         if SHOT: open(os.path.join(SHOT, 'v291_copy_A.txt'), 'w', encoding='utf-8').write(tx)
         print('■ ③ C層・第1段階（中穴→中穴 暫定）・C層・非該当（2R）')
+        #   第4.321版：初期の 買い目（まさちゃんの 画像）には 中穴→中穴（暫定）も 3着の 見送りも ない → 札は 出ない。見送りは 3着を 空に した 買い目で 見る
         load_form(pg, FC1); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
-        check('C層・第1段階' in c['t'] and '暫定' in c['prov'] and not [w for w in MECH if w in c['t']], f'C層・第1段階：札は「暫定」だけ（{c["prov"]}）')
-        check('※暫定' in tx and '同一ゾーン例外' not in tx and not [w for w in MECH if w in tx], '全文コピー：「※暫定」（同一ゾーン例外・比区分・観測メモ なし）')
+        check('C層・第1段階' in c['t'] and '暫定' not in c['prov'] and '暫定' not in c['t'] and not [w for w in MECH if w in c['t']], f'C層・第1段階：「暫定」の 札は ない（第4.321版：{c["prov"]}）')
+        check('※暫定' not in tx and '同一ゾーン例外' not in tx and not [w for w in MECH if w in tx], '全文コピー：「※暫定」・同一ゾーン例外・比区分・観測メモ なし')
         load_form(pg, FC0); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
-        check('この区分は3着を見送り' in c['t'] and '序盤' not in c['t'] and '1〜3R' not in tx and '序盤' not in tx and '理由：この区分は3着を見送り' in tx,
+        check('見送り' not in c['t'] and '3着：中穴・大穴' in c['t'].replace(' ', '').replace('\n', ''), 'C層・非該当（第4.321版の 初期）：3着は 見送らない（第1 中穴・大穴・第2 中穴）')
+        pg.evaluate("(z) => document.dispatchEvent(new CustomEvent('tengel:zones', { detail: z }))", {'v': 2, 'act': 1, 'slots': {'1': {'C0': [{'a': '人気', 'b': ['人気'], 't': []}, {'a': '人気', 'b': ['中穴'], 't': []}]}}}); pg.wait_for_timeout(600)
+        load_form(pg, FC0); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
+        check('見送り' in c['t'] and 'この区分の買い目に3着を決めていないため' in c['t'] and '序盤' not in c['t'] and '1〜3R' not in tx and '序盤' not in tx and '見送り' in tx and 'この区分の買い目に3着を決めていないため' in tx,
               '3着の 見送り：わけ（序盤R）を 出さない（カード・全文コピー）')
         if SHOT: pg.locator('#result').screenshot(path=os.path.join(SHOT, 'v291_c0.png'))
 
