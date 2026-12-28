@@ -3838,13 +3838,14 @@ const TCGuide = (() => {
     
     ['玉', '#e2574c', DP.name, `<p>・PUSHが出たとき、左下の<b>「お世話チャレンジ」</b>を押すと、<b>玉を落とす台</b>で抽選できるよ</p>
       <p data-dp="toy">・はじめに<b>3,000Pで解放</b>すると遊べるよ（入口の<b>「🔒 解放 3,000P」</b>を押すか、設定タブの「Pカスタム」の「おもちゃを購入」から。1回解放すれば、ずっと遊べるよ。PUSHの抽選は、解放しなくてもできるよ）</p>
-      <p>・<b>「玉を落とす」</b>を押すたびに<b>トークンを1つ</b>使って、玉が1こ落ちる（<b>「当選」のマスが${DP.balls}つたまるまで、トークンがあれば続けて落とせるよ</b>）</p>
+      <p>・<b>「玉を落とす」</b>を押すたびに<b>トークンを1つ</b>使って、玉が1こ落ちる（<b>「当選」のマスが${DP.balls}つたまるまで、トークンがあれば続けて落とせるよ</b>。前の玉が落ちている間も、次の玉を落とせるよ）</p>
       <p>・当たりやすさは<b>PUSHとまったく同じ</b>（下の表のとおり。どのコップに入っても同じ）</p>
       <p>・玉がコップに入ったとき、当たっていれば真ん中の<b>「馬バレ」</b>が光るよ。色で中身が分かる（青から虹へ、光が大きくなる）</p>
       <table data-tab="tone">${DP.tone.map(([nm, col, what]) => `<tr data-c="${nm}"><td><b style="color:${col}">${nm}</b></td><td>${what}</td></tr>`).join('')}</table>
       <p data-dp="miss">・外れのときは、馬バレが<b>白く</b>光るよ（薄く「ハズレ」の字）</p>
       <p data-dp="geki">・<b>激馬熱馬</b>のときは、馬バレが<b>プチュン！</b>と消えてから「激馬熱馬」が出るよ</p>
       <p>・当たりは<b>「当選」</b>のマスにたまる → ${DP.balls}つたまったら（トークンがなくなったときや、<b>「投入終了」</b>を押したときも）<b>「保留結果を見る」</b>で順に受け取ろう</p>
+      <p data-dp="plus">・${DP.balls}つになったとき、まだ落ちている玉が当たったら、${DP.balls}つ目のマスの右上に<b>「＋1」</b>で足されるよ（結果でちゃんと受け取れる）</p>
       <p>・終わった後、トークンが<b>1こ以上</b>残っていれば<b>「続けてやる」</b>か<b>「終わり」</b>を選べるよ</p>
       <p class="note">玉1こ＝トークン1つ＝お世話1回（馬の育ちやミッションの回数も、玉の数ぶん数えるよ）</p>
       <p class="note">途中でアプリを閉じても、たまった当たりはなくならないよ（次に開いたときに「保留結果を見る」から）</p>`],
@@ -3913,7 +3914,7 @@ const TCGuide = (() => {
       <table data-tab="kamisama">${R(8, RT(2000, 4000))}${R(16, RT(5000, 10000))}${R(32, RT(10000, 20000))}${ZROW0}${GROW}</table>
       <p class="note">いる間はこの表だけ（いつものポイント・チケットは出ないよ）</p>`],
     
-    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話 <b>50・125・275・500・725回</b>で大きく育つ（725回で一番大きいサイズ）</p><p>・<b>875回</b>で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
+    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話<b>50回ごと</b>に大きく育つ（50・100・150・200・250回。250回で一番大きいサイズ）</p><p>・一番大きくなってから<b>400回</b>（全部で650回）で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
       <p>・PUSH・お世話チャレンジの<b>抽選の間は育たない</b>よ。抽選が全部終わってから「大きく育ったよ」（音つき）</p>
       <p class="note">次の色の子に変わるのも、抽選が終わってから</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],
@@ -6105,6 +6106,15 @@ const TCBuy = (() => {
 
 
 
+
+
+
+
+
+
+
+
+
 const TCDrop = (() => {
   const W = 1052, H = 1657, TAU = Math.PI * 2;
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
@@ -6144,6 +6154,10 @@ const TCDrop = (() => {
   
   
   const PC_LINE = 0.243, PC_DARK = 1.67, PC_DIM = 0.043, PC_CALM = 0.4;
+  
+  const GAP = 0.42, NEXT_AT = 0.18, BUF = 0.22, FREE = 54;
+  
+  const SEE = { pre: 0.12, show: 0.1, pop: 0.5, big: 0.75, done: 0.06, cue: 0.55, back: 0.2, end: 0.2 };
 
   let D = null, IM = null, loading = null, GLOW = null;
   let cv = null, g = null, K = 1, MS = 1, MX = 0, MY = 0, cache = null, cacheKey = '';
@@ -6214,11 +6228,21 @@ const TCDrop = (() => {
 
   
   function roundMax() { return Math.max(0, Math.min(API.stock(), API.left())); }      
-  const canMore = () => S.holds.length < BALLS && API.stock() >= 1 && API.left() >= 1;      
+  const cell = i => (i < BALLS ? [D.hold.x[i], D.hold.y] : [D.hold.x[BALLS - 1] + 57, D.hold.y - 50]);      
+  const canMore = () => S.holds.length + S.q.length < BALLS && !S.quit && API.stock() >= 1 && API.left() >= 1;      
+  const idle = () => S.balls.every(b => b.st === 'end') && !S.q.length && S.t >= S.busy - 1e-6 && !S.holds.some(h => h.state === 'fly');      
   function newRound() {
-    S.max = roundMax(); S.n = 0; S.holds = []; S.ball = null; S.old = []; S.next = S.max > 0 ? { t0: S.t } : null; S.lcd = null; S.unlockT = null; S.endT = null; S.none = null; S.sum = 0; S.tk = 0; S.ct = 0; S.roundT = S.t;
+    S.max = roundMax(); S.n = 0; S.holds = []; S.balls = []; S.q = []; S.busy = 0; S.want = null; S.quit = false; S.geki = 0; S.endAt = 0; S.next = S.max > 0 ? { t0: S.t } : null; S.lcd = null; S.unlockT = null; S.endT = null; S.none = null; S.sum = 0; S.tk = 0; S.ct = 0; S.roundT = S.t;
     S.phase = S.max > 0 ? 'ready' : 'end';
     if (S.phase === 'end') endChoice();
+  }
+  function nearest(i) {                                
+    const p = D.paths[i]; let m = 1e12;
+    for (const b of S.balls) {
+      const q = b.p, k0 = (S.t - b.t0) * FPS, e = Math.min(p.tin + 8, q.tin + 12 - k0);
+      for (let f = 0; f <= e; f++) { const j = 3 * Math.round(k0 + f), n = 3 * f; if (j + 1 >= q.f.length || n + 1 >= p.f.length) break; const dx = p.f[n] - q.f[j], dy = p.f[n + 1] - q.f[j + 1], d = dx * dx + dy * dy; if (d < m) m = d; }
+    }
+    return Math.sqrt(m) / 10;
   }
   function pickPath() {                                
     if (T.path != null) { const i = T.path; T.path = null; return i % D.paths.length; }
@@ -6228,35 +6252,59 @@ const TCDrop = (() => {
       if (d.length > 1 && d[d.length - 1] === S.lastPath) [d[0], d[d.length - 1]] = [d[d.length - 1], d[0]];
       S.deck = d;
     }
-    const i = S.deck.pop(); S.lastPath = i; return i;
+    let at = S.deck.length - 1;
+    if (S.balls.length) {                              
+      at = -1; for (let k = S.deck.length - 1; k >= 0 && at < 0; k--) if (nearest(S.deck[k]) >= FREE) at = k;
+      if (at < 0) {
+        const fly = S.balls.map(b => b.pi), all = D.paths.map((_, i) => i).filter(i => fly.indexOf(i) < 0).map(i => [nearest(i), i]).sort((a, b) => b[0] - a[0]), best = all.length ? all[Math.floor(Math.random() * Math.max(1, all.filter(q => q[0] >= FREE).length))][1] : S.deck[S.deck.length - 1];
+        const k = S.deck.indexOf(best); if (k >= 0) S.deck.splice(k, 1); S.lastPath = best; return best;
+      }
+    }
+    const i = S.deck.splice(at, 1)[0]; S.lastPath = i; return i;
   }
   function pressGo() {                                 
-    if (S.phase !== 'ready' || S.ball || S.t < S.lock) return false;
-    if (!canMore()) { finishDrops(); return false; }      
+    if (S.phase !== 'ready' && S.phase !== 'fall') return false;
+    if (S.t < S.lock) {                                
+      if (S.n && !S.geki && S.t >= S.lock - BUF && S.t - S.press.go > 0.12 && canMore()) S.want = S.t;
+      return false;
+    }
+    S.want = null;
+    if (!canMore()) { if (idle()) finishDrops(); return false; }      
     const r = API.drop();
-    if (!r || !r.ok) { finishDrops(); return false; }
-    S.n++; S.used++; S.press.go = S.t; S.next = null;
-    if (S.lcd && (S.lcd.off == null || S.lcd.off > S.t)) S.lcd.off = S.t;      
+    if (!r || !r.ok) { S.quit = true; S.next = null; if (idle()) finishDrops(); return false; }      
+    S.n++; S.used++; S.press.go = S.t; S.lock = S.t + GAP;
+    if (S.lcd && S.lcd.c) { const o = Math.max(S.t, S.busy); if (S.lcd.off == null || S.lcd.off > o) S.lcd.off = o; }      
     const pi = pickPath();
-    S.ball = { p: D.paths[pi], pi, t0: S.t, hi: 0, inT: null, z: r.z || null, c: r.z ? (r.c || 1) : 0 };
+    S.balls.push({ p: D.paths[pi], pi, t0: S.t, hi: 0, inT: null, st: 'air', z: r.z || null, c: r.z ? (r.c || 1) : 0 });
+    S.next = canMore() ? { t0: S.t + NEXT_AT } : null;
     S.phase = 'fall'; se('dp_out');
     return true;
   }
   function ballIn(b) {                                 
-    b.inT = S.t; se('dp_cup', 0.9);
+    b.inT = S.t; b.st = 'cup'; if (!S.geki) se('dp_cup', 0.9);      
     S.fx.push({ k: 'cup', t0: S.t, cup: b.p.cup });
-    if (b.z) later(WIN_AT, () => (b.c === 7 ? gekiPc(b) : reveal(b)));
+    if (b.z) later(WIN_AT, () => { S.q.push(b); runQ(); });      
     else {                                             
-      later(MISS_AT, () => { se('dp_miss', 0.8); S.lcd = { c: 0, t0: S.t, off: S.t + MISS_ON }; });
-      S.lock = S.t + TONE[0].lock; later(TONE[0].lock, afterBall);
+      later(MISS_AT, () => {
+        b.st = 'end'; S.endAt = S.t + 0.3;
+        if (S.geki) return;                            
+        const L = S.lcd, on = S.t < S.busy || (!!L && L.c > 0 && (L.off == null || L.off > S.t));      
+        se('dp_miss', on ? 0.45 : 0.8);
+        if (!on) S.lcd = { c: 0, t0: S.t, off: S.t + MISS_ON };
+      });
     }
+  }
+  function runQ() {                                    
+    if (!S.q.length || S.t < S.busy - 1e-6) return;
+    const b = S.q.shift(); b.st = 'end'; if (b.c === 7) gekiPc(b); else reveal(b);
   }
   function gekiPc(b) {                                 
     const cm = calm(), dark = cm ? PC_CALM : PC_DARK;
     if (!cm) se('gk_pchun3');      
     S.pc = { t0: S.t, dark, calm: cm };
+    if (S.lcd && (S.lcd.off == null || S.lcd.off > S.t)) S.lcd.off = S.t;      
     if (API.quiet) { try { API.quiet(true); S.quiet = true; } catch (e) {   } }      
-    S.lock = S.t + dark + LEAD + TONE[7].lock;
+    S.lock = S.busy = S.geki = S.t + dark + LEAD + TONE[7].lock; S.want = null;
     later(dark, () => reveal(b));
   }
   function unquiet() { if (S && S.quiet && API && API.quiet) { S.quiet = false; try { API.quiet(false); } catch (e) {   } } }
@@ -6268,16 +6316,21 @@ const TCDrop = (() => {
     S.holds.push(h);
     later(LEAD, () => { S.lcd = { c, t0: S.t, off: null }; });
     later(LEAD + tn.hold + FLY, () => { h.t = S.t; h.state = 'in'; se('dp_hold', 0.9); });
-    S.lock = S.t + LEAD + tn.lock; later(LEAD + tn.lock, () => { unquiet(); afterBall(); });
+    S.busy = S.t + LEAD + (c >= 5 ? tn.lock : tn.hold + (c >= 3 ? FLY : 0.05));      
+    if (c === 7) S.lock = S.geki = S.busy;             
   }
-  function afterBall() {
-    if (S.phase !== 'fall') return;
-    if (S.ball && S.ball.inT != null) { S.old.push(S.ball); S.ball = null; }      
-    if (!canMore()) finishDrops();                     
-    else { S.phase = 'ready'; S.next = { t0: S.t }; }
+  function turn() {                                    
+    if (S.phase !== 'ready' && S.phase !== 'fall') return;
+    if (S.geki && S.t >= S.geki - 1e-6) { S.geki = 0; unquiet(); }      
+    runQ();
+    S.phase = idle() ? 'ready' : 'fall';
+    const more = canMore();
+    if (S.phase === 'ready' && S.n > 0 && !more) { if (S.t >= S.endAt) finishDrops(); else S.next = null; return; }      
+    if (!more) S.next = null; else if (!S.next) S.next = { t0: S.t };
+    if (S.want != null && S.t >= S.lock) { S.want = null; if (more) pressGo(); }
   }
   function finishDrops() {                             
-    S.next = null;
+    S.next = null; S.want = null;
     if (S.lcd && (S.lcd.off == null || S.lcd.off > S.t + 0.5)) S.lcd.off = S.t + 0.5;      
     if (S.holds.length) { S.phase = 'wait'; S.unlockT = S.t; se('dp_open'); }
     else { S.phase = 'none'; S.none = S.t; later(1.5, endChoice); }
@@ -6290,32 +6343,37 @@ const TCDrop = (() => {
   }
   async function runSee(gen) {                         
     const live = () => !!S && S.gen === gen;
-    await wait(0.35);
+    await wait(SEE.pre);
     for (const h of S.holds) {
       if (!live()) return;
+      if (h.slot >= BALLS) {                           
+        S.holds.filter(e => e.slot >= BALLS).forEach((e, k) => { e.slot = k % BALLS; e.t = S.t; });
+        se('dp_hold', 0.9); await wait(0.3); if (!live()) return;
+      }
       h.state = 'show'; h.showT = S.t; S.cur = h;
-      await wait(0.4); if (!live()) return;
+      await wait(SEE.show); if (!live()) return;
       const z = h.z;
       if (z.k === 'pt') {
-        S.pop = { v: z.v, t0: S.t, c: h.c }; se(z.v >= 200 ? 'dedeen' : 'piron');
+        const len = z.v >= 200 ? SEE.big : SEE.pop;
+        S.pop = { v: z.v, t0: S.t, c: h.c, len }; se(z.v >= 200 ? 'dedeen' : 'piron');
         try { await API.show(z); } catch (e) {   }
         if (!live()) return;
         S.sum += +z.v || 0;
-        await wait(1.25);
+        await wait(len);
       } else {
-        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(1.0); if (!live()) return; }
+        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(SEE.cue); if (!live()) return; }
         S.hold = true; S.holdT = S.t;                  
         let v = 0; try { v = await API.show(z); } catch (e) {   }
         if (!live()) return;
         S.hold = false; S.holdT = S.t; S.sum += +v || 0; if (z.k === 'tk') S.tk += z.n || 1; if (z.k === 'ct') S.ct += 1;
-        await wait(0.45);
+        await wait(SEE.back);
       }
       if (!live()) return;
       h.state = 'done'; h.doneT = S.t; S.cur = null;
-      await wait(0.3);
+      await wait(SEE.done);
     }
     if (!live()) return;
-    await wait(0.25); if (!live()) return;
+    await wait(SEE.end); if (!live()) return;
     endChoice();
   }
   function endChoice() {                               
@@ -6324,7 +6382,8 @@ const TCDrop = (() => {
   function pressMore() { if (S.phase !== 'end' || !S.more || S.t < S.endT + 0.35) return false; se('button'); S.press.more = S.t; newRound(); return true; }
   function pressEnd() { if (S.phase !== 'end' || S.t < S.endT + 0.35) return false; se('fold'); finish(); return true; }
   function pressQuit() {                               
-    if (S.phase !== 'ready' || S.ball || S.t < S.lock) return false;
+    if (S.phase === 'fall' && !S.quit && !S.geki) { se('button'); S.press.quit = S.t; S.quit = true; S.next = null; S.want = null; return true; }      
+    if (S.phase !== 'ready' || (S.n === 0 && S.t < S.lock)) return false;
     se('button'); S.press.quit = S.t;
     if (S.n === 0 && !S.holds.length) finish(); else finishDrops();
     return true;
@@ -6332,7 +6391,7 @@ const TCDrop = (() => {
   
   
   
-  const canHelp = () => !!(S && API && API.help && !S.hold && ((S.phase === 'ready' && !S.ball && S.t >= S.lock) || S.phase === 'wait'));
+  const canHelp = () => !!(S && API && API.help && !S.hold && ((S.phase === 'ready' && S.t >= S.lock) || S.phase === 'wait'));
   function pressHelp() {
     if (!canHelp()) return false;
     se('button'); S.press.help = S.t;
@@ -6356,11 +6415,12 @@ const TCDrop = (() => {
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'tcdp'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'お世話チャレンジ'); stage.insertBefore(cv, stage.querySelector('canvas.tcfx')); }
     cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;opacity:1';      
     g = cv.getContext('2d'); glows();
-    S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'ready', max: 0, n: 0, used: 0, holds: [], ball: null, old: [], next: null, lcd: null, lock: 0.45, fx: [], sched: [], press: {}, lastPath: -1, sum: 0, openT: 0, hold: false, cur: null, pop: null, cue: null, unlockT: null, endT: null, none: null, more: false, roundT: 0, deck: null, tk: 0, holdT: -9, op: 1 };
+    S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'ready', max: 0, n: 0, used: 0, holds: [], balls: [], q: [], busy: 0, want: null, quit: false, geki: 0, endAt: 0, next: null, lcd: null, lock: 0.45, fx: [], sched: [], press: {}, lastPath: -1, sum: 0, openT: 0, hold: false, cur: null, pop: null, cue: null, unlockT: null, endT: null, none: null, more: false, roundT: 0, deck: null, tk: 0, holdT: -9, op: 1 };
+    Object.defineProperty(S, 'ball', { get: () => (S && S.balls.filter(b => b.st !== 'end').pop()) || null });      
     T.log.length = 0;
     const pend = opt.resume && api.holds ? api.holds() : [];
     if (pend.length) {                                 
-      S.holds = pend.slice(0, BALLS).map((z, i) => ({ z, c: z.c || 1, slot: i, t: -9, fly: -9, state: 'in' }));
+      S.holds = pend.slice(0, BALLS * 2).map((z, i) => ({ z, c: z.c || 1, slot: i, t: -9, fly: -9, state: 'in' }));      
       S.phase = 'wait'; S.unlockT = 0.2;
     } else newRound();
     cv.addEventListener('pointerdown', onDown);
@@ -6391,7 +6451,7 @@ const TCDrop = (() => {
       if (Math.abs(xd - cx[1]) < ENDB.w / 2 && Math.abs(yd - ENDB.y) < ENDB.h / 2) return 'end';
       return null;
     }
-    if (S.phase === 'ready' && Math.abs(xd - (QUIT.x + 22)) < QUIT.w / 2 + 8 && Math.abs(yd - QUIT.y) < QUIT.h / 2 + 8) return 'quit';
+    if ((S.phase === 'ready' || S.phase === 'fall') && Math.abs(xd - (QUIT.x + 22)) < QUIT.w / 2 + 8 && Math.abs(yd - QUIT.y) < QUIT.h / 2 + 8) return 'quit';
     if (API && API.help && (S.phase === 'ready' || S.phase === 'wait') && Math.abs(xd - HELPC.x) < HELPC.w / 2 + 6 && Math.abs(yd - HELPC.y) < HELPC.h / 2 + 8) return 'help';      
     if (inBox(D.go.box, xi, yi, 10)) return 'go';
     if (inBox(D.see.box, xi, yi, 6)) return 'see';
@@ -6685,21 +6745,20 @@ const TCDrop = (() => {
       for (const q of due.sort((a, b) => a.t - b.t)) { try { q.fn(); } catch (e) {   } if (!S) return; }
     }
     if (S.skip != null && S.pop) {                     
-      for (const q of S.sched) q.t = Math.min(q.t, S.t + 0.12);
+      for (const q of S.sched) q.t = Math.min(q.t, S.t + 0.05);
       S.skip = null;
     }
-    const b = S.ball;
-    if (b) {
+    for (const b of S.balls) {
       const u = S.t - b.t0, f = u * FPS, p = b.p;
       while (b.hi < p.h.length && p.h[b.hi][0] <= f) {                              
         const hh = p.h[b.hi++], gain = clamp(0.22 + hh[3] / 95, 0.22, 1);
-        if (hh[1] === 0) { se('dp_peg' + (1 + hh[2] % 3), gain); S.fx.push({ k: 'peg', t0: S.t, i: hh[2], a: gain }); }
-        else if (b.inT == null) se('dp_peg1', gain * 0.5);
+        if (hh[1] === 0) { if (!S.geki) se('dp_peg' + (1 + hh[2] % 3), gain); S.fx.push({ k: 'peg', t0: S.t, i: hh[2], a: gain }); }
+        else if (b.inT == null && !S.geki) se('dp_peg1', gain * 0.5);
       }
       if (b.inT == null && f >= p.tin) ballIn(b);
-      if (f >= p.n - 1) S.ball = null;
     }
-    S.old = S.old.filter(q => (S.t - q.t0) * FPS < q.p.n - 1);
+    S.balls = S.balls.filter(b => b.st !== 'end' || (S.t - b.t0) * FPS < b.p.n - 1);      
+    turn();
     S.fx = S.fx.filter(q => S.t - q.t0 < 0.7);
     if (S.lcd && S.lcd.off != null && S.t - S.lcd.off > 0.4) S.lcd = null;
   }
@@ -6708,8 +6767,8 @@ const TCDrop = (() => {
     const hk = S.hold ? sm((t - S.holdT) / 0.25) : 1 - sm((t - S.holdT) / 0.3), op = +(1 - hk).toFixed(3);      
     if (op !== S.op) { S.op = op; cv.style.opacity = String(op); }
     if (op === 0) {                                    
-      if (S.cue && t - S.cue.t0 > 1.3) S.cue = null;   
-      if (S.pop && t - S.pop.t0 > 1.6) S.pop = null;
+      if (S.cue && t - S.cue.t0 > SEE.cue + 0.3) S.cue = null;   
+      if (S.pop && t - S.pop.t0 > S.pop.len + 0.2) S.pop = null;
       return;
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -6729,10 +6788,10 @@ const TCDrop = (() => {
     const L = S.lcd;
     if (L) auraDim(L);
     
-    const canGo = S.phase === 'ready' && !S.ball && t >= S.lock && canMore();
+    const canGo = (S.phase === 'ready' || S.phase === 'fall') && !S.geki && canMore() && (S.n > 0 || t >= S.lock);      
     if (!canGo) { polyPath(D.go.poly); g.fillStyle = 'rgba(60,34,40,0.36)'; g.fill(); }
     const pg = t - (S.press.go == null ? -9 : S.press.go);
-    if (pg >= 0 && pg < 0.3) { polyPath(D.go.poly); g.fillStyle = `rgba(255,255,255,${0.55 * (1 - pg / 0.3)})`; g.fill(); }
+    if (pg >= 0 && pg < 0.3) { polyPath(D.go.poly); g.fillStyle = `rgba(255,255,255,${(S.n > 1 ? 0.32 : 0.55) * (1 - pg / 0.3)})`; g.fill(); }      
     if (canGo) { const u = t - Math.max(S.lock, S.roundT + 0.45), a = sm(u / 0.25), pu = cm ? 0.6 : 0.5 + 0.5 * Math.sin(TAU * 0.8 * u); polyPath(D.go.poly); g.strokeStyle = `rgba(255,244,190,${a * (0.35 + 0.55 * pu)})`; g.lineWidth = 9; g.stroke(); }      
     if (S.phase === 'wait' || S.phase === 'res') {     
       const o = D.see.open, a = sm((t - S.unlockT) / 0.2);
@@ -6744,7 +6803,7 @@ const TCDrop = (() => {
     
     for (const h of S.holds) {
       const x = D.hold.x[h.slot], y = D.hold.y, w = D.hold.w;
-      if (h.state === 'fly') continue;
+      if (h.state === 'fly' || h.slot >= BALLS) continue;
       let s = h.t != null && h.t > -5 ? backOut((t - h.t) / 0.32) : 1, a = 1;
       if (h.state === 'show') s *= cm ? 1.06 : 1.08 + 0.06 * Math.sin(TAU * 1.2 * (t - h.showT));
       if (h.state === 'done') { const v = sm((t - h.doneT) / 0.28); s *= 1 - 0.5 * v; a = 1 - v; }
@@ -6753,9 +6812,16 @@ const TCDrop = (() => {
       g.globalAlpha = a; g.drawImage(IM.hold[h.c], x - w * s / 2, y - w * s / 2, w * s, w * s); g.globalAlpha = 1;
     }
     
-    if (S.next && !S.ball && canMore()) { const u = t - S.next.t0, v = backOut(u / 0.3); drawBall(D.ball.start[0], D.ball.start[1] - (1 - Math.min(1, v)) * 46, 0, 0.6 + 0.4 * Math.min(1, v), sm(u / 0.12)); }
+    const ex = S.holds.filter(h => h.slot >= BALLS && h.state === 'in');
+    if (ex.length) {
+      const [x, y] = cell(BALLS), t0 = Math.max(...ex.map(h => h.t)), s = t0 > -5 ? Math.max(0.01, backOut((t - t0) / 0.32)) : 1, w = 78 * s;
+      g.fillStyle = 'rgba(60,30,10,0.3)'; g.beginPath(); g.arc(x + 3, y + 5, w * 0.47, 0, TAU); g.fill();
+      g.drawImage(IM.hold[Math.max(...ex.map(h => h.c))], x - w / 2, y - w / 2, w, w); label('＋' + ex.length, x - 2 * s, y + 2 * s, 42 * s, '#ffffff', '#5a2a12', 10 * s);
+    }
     
-    for (const b of S.old.concat(S.ball ? [S.ball] : [])) {
+    if (S.next && t >= S.next.t0 && canMore()) { const u = t - S.next.t0, v = backOut(u / 0.3); drawBall(D.ball.start[0], D.ball.start[1] - (1 - Math.min(1, v)) * 46, 0, 0.6 + 0.4 * Math.min(1, v), sm(u / 0.12)); }
+    
+    for (const b of S.balls) {
       const q = ballAt(b, t - b.t0);
       if (q) {
         const u = t - b.t0, hop = 1 + 0.1 * Math.sin(Math.PI * clamp(u * RATE / 0.34, 0, 1));      
@@ -6781,7 +6847,7 @@ const TCDrop = (() => {
     if (L) { drawAura(L); drawRim(L); drawLcd(L); drawSpark(L); }
     if (S.pc) drawPc(S.pc);                            
     for (const h of S.holds) if (h.state === 'fly' && t >= h.fly) {
-      const v = clamp((t - h.fly) / FLY, 0, 1), e = sm(v), x0 = D.lcd[0], y0 = D.lcd[1], x1 = D.hold.x[h.slot], y1 = D.hold.y;
+      const v = clamp((t - h.fly) / FLY, 0, 1), e = sm(v), x0 = D.lcd[0], y0 = D.lcd[1], [x1, y1] = cell(h.slot);
       const x = lerp(x0, x1, e), y = lerp(y0, y1, e) - Math.sin(Math.PI * e) * 70, G = glows(), sz = 70 - 22 * e;
       g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(RB(h.c) ? G.hue[Math.floor(t * 12) % 7] : G.tone[h.c], x - sz, y - sz, sz * 2, sz * 2); g.restore();
     }
@@ -6789,7 +6855,7 @@ const TCDrop = (() => {
     TS();
     const ia = sm((t - 0.25) / 0.3);
     
-    const canQuit = S.phase === 'ready' && !S.ball && t >= S.lock, qa = S.phase === 'ready' || S.phase === 'fall' ? ia * (canQuit ? 1 : 0.4) : 0;      
+    const canQuit = (S.phase === 'ready' && (S.n > 0 || t >= S.lock)) || (S.phase === 'fall' && !S.quit && !S.geki), qa = S.phase === 'ready' || S.phase === 'fall' ? ia * (canQuit ? 1 : 0.4) : 0;      
     const early = S.n > 0 || S.holds.length > 0;      
     if (qa > 0.01) chip(QUIT.x + 22, QUIT.y, QUIT.w, QUIT.h, early ? '投入終了' : 'やめる', early ? 36 : 34, { a: qa, dx: early ? 0 : 20 });
     
@@ -6821,11 +6887,11 @@ const TCDrop = (() => {
     
     if (S.phase === 'none' && S.none != null) { const u = t - S.none; tag(W / 2, 760, '残念… 当たりはなかったよ', 38, sm(u / 0.2) * (1 - sm((u - 1.2) / 0.3)), backOut(u / 0.3), '#7a4520'); }
     
-    if (S.cue) { const u = t - S.cue.t0; if (u > 1.3) S.cue = null; else tag(W / 2, 700, S.cue.txt, 56, sm(u / 0.12) * (1 - sm((u - 1.0) / 0.25)), backOut(u / 0.3) * (cm ? 1 : 1 + 0.04 * Math.sin(TAU * 1.4 * u)), '#c2362b'); }
+    if (S.cue) { const u = t - S.cue.t0; if (u > SEE.cue + 0.3) S.cue = null; else tag(W / 2, 700, S.cue.txt, 56, sm(u / 0.1) * (1 - sm((u - SEE.cue - 0.05) / 0.2)), backOut(u / 0.3) * (cm ? 1 : 1 + 0.04 * Math.sin(TAU * 1.4 * u)), '#c2362b'); }
     
     if (S.pop) {
-      const u = t - S.pop.t0; if (u > 1.6) S.pop = null; else {
-        const a = sm(u / 0.1) * (1 - sm((u - 1.25) / 0.3)), s = backOut(u / 0.3);
+      const u = t - S.pop.t0; if (u > S.pop.len + 0.2) S.pop = null; else {
+        const a = sm(u / 0.06) * (1 - sm((u - S.pop.len) / 0.12)), s = backOut(u / 0.2);
         g.save(); g.globalAlpha *= a; g.translate(W / 2, 700 - (cm ? 0 : 14 * easeOut(u / 0.8))); g.scale(s, s); g.lineWidth = 0.8;
         pf([[-205, -78], [215, -78], [215, 96], [-205, 96]], 'rgba(40,20,5,0.22)');
         pf([[-210, -86], [176, -86], [210, -52], [210, 86], [-210, 86]], '#fff8ea'); pf([[-210, 10], [210, 10], [210, 86], [-210, 86]], '#f6e8cc'); pf([[176, -86], [210, -52], [176, -52]], '#e3c993');
@@ -6867,13 +6933,13 @@ const TCDrop = (() => {
   }
   T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      
 
-  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, RATE, FPS, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
+  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, RATE, FPS, GAP, BUF, FREE, SEE, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
     _t: T, get state() { return S; }, get data() { return D; },
     tap: what => !!act(what),                          
     
     geo: () => { if (!D) return null; const c = b => [MX + (b[0] + b[2]) / 2 * MS, MY + (b[1] + b[3]) / 2 * MS];
       return { go: c(D.go.box), see: c(D.see.box), quit: [QUIT.x + 22, QUIT.y], help: API && API.help ? [HELPC.x, HELPC.y] : null, more: [W / 2 - ENDB.w / 2 - ENDB.gap / 2, ENDB.y], end2: [W / 2 + ENDB.w / 2 + ENDB.gap / 2, ENDB.y], end1: [W / 2, ENDB.y], lcd: [MX + D.lcd[0] * MS, MY + D.lcd[1] * MS, D.lcd[3] * MS] }; },
-    info: () => (S ? { phase: S.phase, t: S.t, max: S.max, n: S.n, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), lcd: S.lcd ? S.lcd.c : 0, lcdOff: !!(S.lcd && S.lcd.off != null && S.lcd.off <= S.t), white: !!(S.lcd && S.lcd.c === 0), lamp: S.lcd ? +lampI(S.lcd).toFixed(3) : 0, aura: S.lcd ? +auraK(S.lcd).toFixed(3) : 0, ball: S.ball ? { pi: S.ball.pi, cup: S.ball.p.cup, c: S.ball.c, inT: S.ball.inT } : null, pc: S.pc ? +(S.t - S.pc.t0).toFixed(3) : null, quiet: !!S.quiet, more: S.more, lock: S.lock, sum: S.sum, tk: S.tk, next: !!S.next, hold: S.hold, op: S.op } : null) };
+    info: () => (S ? { phase: S.phase, t: S.t, max: S.max, n: S.n, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), lcd: S.lcd ? S.lcd.c : 0, lcdOff: !!(S.lcd && S.lcd.off != null && S.lcd.off <= S.t), white: !!(S.lcd && S.lcd.c === 0), lamp: S.lcd ? +lampI(S.lcd).toFixed(3) : 0, aura: S.lcd ? +auraK(S.lcd).toFixed(3) : 0, ball: S.ball ? { pi: S.ball.pi, cup: S.ball.p.cup, c: S.ball.c, inT: S.ball.inT } : null, pc: S.pc ? +(S.t - S.pc.t0).toFixed(3) : null, quiet: !!S.quiet, more: S.more, lock: S.lock, sum: S.sum, tk: S.tk, next: !!S.next, hold: S.hold, op: S.op, fly: S.balls.filter(b => b.st !== 'end').length, balls: S.balls.map(b => b.pi), q: S.q.length, quit: S.quit, want: S.want != null } : null) };
 })();
 
 ;
@@ -6916,6 +6982,9 @@ const TCShoot = (() => {
     { pip: 1, long: 1 }, { pip: 2, long: 1 }, { pip: 3, long: 1 }, { pip: 4, long: 1 }, { pip: 5, long: 1 }, { pip: 7, long: 1 }, { pip: 8, long: 2 }, { pip: 8, long: 2 }];
   const BEAT = 0.1, LONG_GAP = 0.3, BEAT_ON = 0.06, LEAD = 0.1;
   const PC_LINE = 0.243, PC_DARK = 1.67, PC_DIM = 0.043;       
+  
+  
+  const SEE = { pre: 0.12, show: 0.1, pop: 0.5, big: 0.75, done: 0.06, cue: 0.55, back: 0.2, end: 0.2 }, END = { std: 0.8, gold: 2.0, geki: 3.6 };
   function beats(tn) { const out = [], n = tn.pip, L = tn.long; for (let i = 0; i < n - L; i++) out.push(i * BEAT); let t = (n - L) * BEAT; for (let i = 0; i < L; i++) { out.push(t); t += LONG_GAP; } return out; }
   const calm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (e) { return false; } };
 
@@ -7279,7 +7348,7 @@ const TCShoot = (() => {
   }
   function quiet(on) { if (!API || !API.quiet) return; if (on && !S.quiet) { S.quiet = true; try { API.quiet(true); } catch (e) {   } } else if (!on && S.quiet) { S.quiet = false; try { API.quiet(false); } catch (e) {   } } }
   function win(z, c) {                                 
-    const slot = S.holds.length, h = { z, c, slot, t0: null, pc: null, state: 'in' };
+    const slot = S.holds.length, h = { z, c, slot, t0: null, pc: null, state: 'in', at: S.t };
     S.holds.push(h);
     if (c === 7) {                                     
       quiet(true); se('gk_pchun3'); h.pc = S.t; S.lockT = S.t + PC_DARK + LEAD;
@@ -7291,7 +7360,8 @@ const TCShoot = (() => {
   }
   function finishShots() {                             
     if (S.ended) return; S.ended = true; S.endT = S.t;
-    later(S.holds.some(h => h.c === 7) ? 3.6 : 2.0, toWait);
+    const L = S.holds[S.holds.length - 1], age = L ? S.t - L.at : 9;      
+    later(Math.max(END.std, L && L.c === 7 ? END.geki - age : L && L.c >= 5 ? END.gold - age : 0), toWait);
   }
   function toWait() {
     if (!S) return;
@@ -7307,19 +7377,20 @@ const TCShoot = (() => {
   }
   async function runSee(gen) {                         
     const live = () => !!S && S.gen === gen;
-    await wait(0.35);
+    await wait(SEE.pre);
     for (const h of S.holds) {
       if (!live()) return;
-      h.state = 'show'; h.showT = S.t; await wait(0.4); if (!live()) return;
+      h.state = 'show'; h.showT = S.t; await wait(SEE.show); if (!live()) return;
       const z = h.z;
       if (z.k === 'pt') {
-        S.pop = { v: z.v, t0: S.t, c: h.c }; se(z.v >= 200 ? 'dedeen' : 'piron');
+        const len = z.v >= 200 ? SEE.big : SEE.pop;
+        S.pop = { v: z.v, t0: S.t, c: h.c, len }; se(z.v >= 200 ? 'dedeen' : 'piron');
         let v = 0; try { v = await API.show(z); } catch (e) { v = 0; }
         if (!live()) return;
         S.sum += +z.v || 0; h.got = `＋${(+z.v || 0).toLocaleString('ja-JP')}P`;
-        await wait(1.25);
+        await wait(len);
       } else {
-        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(1.0); if (!live()) return; }
+        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(SEE.cue); if (!live()) return; }
         S.hold = true; S.holdT = S.t;                  
         let v = 0; try { v = await API.show(z); } catch (e) { v = 0; }
         if (!live()) return;
@@ -7327,13 +7398,13 @@ const TCShoot = (() => {
         if (z.k === 'tk') S.tk += z.n || 1;
         if (z.k === 'ct') S.ct += 1;
         h.got = z.k === 'tk' ? `チケット ×${z.n || 1}` : z.k === 'ct' ? `増幅チケット ×${+z.x === 5 ? 5 : 2}` : `＋${(+v || 0).toLocaleString('ja-JP')}P`;
-        await wait(0.45);
+        await wait(SEE.back);
       }
       if (!live()) return;
-      h.state = 'done'; h.doneT = S.t; await wait(0.3);
+      h.state = 'done'; h.doneT = S.t; await wait(SEE.done);
     }
     if (!live()) return;
-    await wait(0.25); if (!live()) return;
+    await wait(SEE.end); if (!live()) return;
     S.phase = 'end'; S.endT = S.t; S.more = canMoreNew(); se('fold');
   }
   function pressStart() { if (!S || S.phase !== 'title' || S.t < 0.35) return false; se('button'); S.press.start = S.t; newRound(); return true; }
@@ -7459,6 +7530,7 @@ const TCShoot = (() => {
   function step(dt) {
     S.t += dt;
     for (let i = S.sched.length - 1; i >= 0; i--) if (S.sched[i].t <= S.t) { const f = S.sched[i].fn; S.sched.splice(i, 1); f(); if (!S) return; }
+    if (S.skip != null) { if (S.pop) for (const q of S.sched) q.t = Math.min(q.t, S.t + 0.05); S.skip = null; }      
     S.cool = Math.max(0, S.cool - dt);
     if (S.phase === 'title') { const u = S.t * 0.5; S.aim = [526 + Math.sin(u) * 260, 700 + Math.sin(u * 1.7) * 160]; }
     const kk = 1 - Math.exp(-dt * 16); S.gunAim[0] += (S.aim[0] - S.gunAim[0]) * kk; S.gunAim[1] += (S.aim[1] - S.gunAim[1]) * kk;
@@ -7614,8 +7686,8 @@ const TCShoot = (() => {
   }
   function drawPop(g) {
     if (S.cue) {
-      const u = S.t - S.cue.t0; if (u > 1.3) S.cue = null; else {
-        const a = sm(u / 0.12) * (1 - sm((u - 1.0) / 0.25)), s = backOut(u / 0.3) * (1 + (calm() ? 0 : 0.04 * Math.sin(TAU * 1.4 * u)));
+      const u = S.t - S.cue.t0; if (u > SEE.cue + 0.3) S.cue = null; else {
+        const a = sm(u / 0.1) * (1 - sm((u - SEE.cue - 0.05) / 0.2)), s = backOut(u / 0.3) * (1 + (calm() ? 0 : 0.04 * Math.sin(TAU * 1.4 * u)));
         g.save(); g.globalAlpha = a; g.translate(W / 2, 740); g.scale(s, s);
         const txt = S.cue.txt;
         putArt(g, 'cue|' + txt, -290, -90, 590, 186, q => {      
@@ -7627,8 +7699,8 @@ const TCShoot = (() => {
       }
     }
     if (S.pop) {
-      const u = S.t - S.pop.t0; if (u > 1.6) S.pop = null; else {
-        const a = sm(u / 0.1) * (1 - sm((u - 1.25) / 0.3)), s = backOut(u / 0.3), P = S.pop;
+      const u = S.t - S.pop.t0; if (u > S.pop.len + 0.2) S.pop = null; else {
+        const a = sm(u / 0.06) * (1 - sm((u - S.pop.len) / 0.12)), s = backOut(u / 0.2), P = S.pop;
         g.save(); g.globalAlpha = a; g.translate(W / 2, 760 - 14 * easeOut(u / 0.8)); g.scale(s, s);
         putArt(g, 'pop|' + P.c + '|' + (+P.v || 0), -280, -108, 570, 236, q => {      
           q.fillStyle = 'rgba(40,20,5,0.22)'; rrect(q, -265, -88, 540, 200, 26); q.fill();
@@ -7746,7 +7818,7 @@ const TCShoot = (() => {
   }
   T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      
 
-  return { load, ready, open, close, isOpen, covers, MAX_HOLD, NAME, _t: T, _art: () => ({ n: ARTC.size, px: ARTPX, bg: !!BGC }), get state() { return S; },
+  return { load, ready, open, close, isOpen, covers, MAX_HOLD, NAME, SEE, END, _t: T, _art: () => ({ n: ARTC.size, px: ARTPX, bg: !!BGC }), get state() { return S; },
     tap: what => !!act(what),                          
     aim: (x, y) => { if (S) { S.aim[0] = clamp(x, AIM_BOX[0], AIM_BOX[2]); S.aim[1] = clamp(y, AIM_BOX[1], AIM_BOX[3]); S.gunAim = S.aim.slice(); } },
     plates: () => (S ? S.plates.filter(p => p.alive && p.wait <= 0).map(p => [Math.round(p.x), Math.round(p.y)]) : []),
@@ -7863,7 +7935,7 @@ const TCApp = (() => {
   
   
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) {   } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: 2 });      
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: GV });      
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -7876,8 +7948,8 @@ const TCApp = (() => {
     if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      
     st.farm = farmClean(st.farm);
     
-    if (!('lv' in (raw || {}))) { st.cares = growMove(Math.min(449, Math.round(Math.max(0, +st.cares || 0) * 1.5))); st.lv = lvOf(st.cares); st.gv = 2; dirty = true; }
-    else if (raw.gv !== 2 && raw.v === 1) { st.cares = growMove(st.cares); st.gv = 2; dirty = true; }      
+    if (!('lv' in (raw || {}))) { st.cares = growMove(Math.min(299, +st.cares || 0), 0); st.lv = lvOf(st.cares); st.gv = GV; dirty = true; }      
+    else if (raw.gv !== GV && raw.v === 1) { st.cares = growMove(st.cares, raw.gv === 2 ? 2 : 1); st.gv = GV; dirty = true; }
     st.cares = Math.max(0, Math.round(+st.cares || 0)); st.lv = Math.max(0, Math.min(lvOf(st.cares), Math.round(+st.lv || 0)));
     st.hn = hnClean(st.hn);
   }
@@ -7927,9 +7999,16 @@ const TCApp = (() => {
   
   
   
-  const GROW_STEP = [50, 75, 150, 225, 225, 150], GROW_AT = GROW_STEP.map((_, i) => GROW_STEP.slice(0, i + 1).reduce((a, b) => a + b, 0)), LV_N = 6, SWITCH_AT = GROW_AT[LV_N - 1], SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
+  
+  
+  
+  const GROW_STEP = [50, 50, 50, 50, 50, 400], GV = 3, GROW_OLD = [[50, 50, 50, 50, 50, 50], [75, 75, 75, 75, 75, 75], [50, 75, 150, 225, 225, 150]], GROW_AT = GROW_STEP.map((_, i) => GROW_STEP.slice(0, i + 1).reduce((a, b) => a + b, 0)), LV_N = 6, SWITCH_AT = GROW_AT[LV_N - 1], SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
   const lvOf = c => Math.min(LV_N - 1, GROW_AT.filter(n => (+c || 0) >= n).length);      
-  const growMove = c => { c = Math.max(0, +c || 0); if (c >= 450) return SWITCH_AT + Math.round(c - 450); const s = Math.floor(c / 75), a = s ? GROW_AT[s - 1] : 0; return a + Math.floor((c - 75 * s) / 75 * (GROW_AT[s] - a)); };
+  const growMove = (c, v) => {                                                           
+    c = Math.max(0, +c || 0); let a = 0, b = 0;
+    for (let i = 0; i < LV_N; i++) { const q = GROW_OLD[v][i]; if (c < a + q) return b + Math.floor((c - a) / q * GROW_STEP[i]); a += q; b += GROW_STEP[i]; }
+    return SWITCH_AT + Math.round(c - a);
+  };
   const stageL = l => Math.min(Math.max(0, l | 0), 4) + 1;                                
   const scaleL = l => SCALES[Math.max(0, Math.min(LV_N - 1, l | 0))];                      
   function tod(d) { const h = (d || new Date()).getHours(); return h >= 7 && h < 16 ? 'morning' : h >= 16 && h < 19 ? 'evening' : 'night'; }
@@ -8402,7 +8481,9 @@ const TCApp = (() => {
   
   
   
-  const HFIX = { 2: 'v2' };
+  
+  
+  const HFIX = { 2: 'v2', 4: 'v2', 5: 'v2' };
   const hcache = {}, hload = {};
   
   
