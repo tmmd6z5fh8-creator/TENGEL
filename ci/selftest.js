@@ -256,6 +256,27 @@
       try { await window.syncNotify(); } catch (e) { /* なし */ }
       return o;
     });
+    // 第4.321版（まさちゃん 2026/12/28 14:00・14:09・14:10・14:17）：初期の 買い目（画像 12まい）・データごとの 買い目（切り替え・下見・もどす）・ポイントの 上限 999,999P（札に 入る）・壁紙の 値段・チケット 50%オフ
+    await step(R, 'v321', async function () {
+      var q = function (c) { return T.KEYS.map(function (k) { return k + '=' + c[k].map(function (r) { return r.a + '>' + r.b.join('/') + ':' + r.t.join('/'); }).join(' '); }).join(' | '); }, o = {}, Z = window.TengelZones, P = window.TengelPoints;
+      o.zones = q(T.getZones()); o.cus = T.isCustom(); o.act = Z.active; o.saved = localStorage.getItem('tengel.zones');
+      var z = { v: 2, act: 1, slots: { 2: { B: [{ a: '人気', b: ['中穴', '大穴'], t: ['人気'] }] } } };
+      document.dispatchEvent(new CustomEvent('tengel:zones', { detail: z })); await sleep(500);
+      o.now = q(T.getZones()) === o.zones; o.two = Z.use(2, function () { return T.getZones().B[0].b.join('/'); }); o.back = q(T.getZones()) === o.zones; o.c2 = Z.custom(2); o.c1 = Z.custom(1);
+      document.querySelector('.tabbar button[data-tab=set]').click(); await sleep(500);
+      var c = document.querySelector('#zoneCard'); o.chips = Array.from(c.querySelectorAll('.zdchip')).map(function (x) { return x.innerText.replace(/\s+/g, ' ').trim(); });
+      c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -200); await sleep(400);
+      var r = c.getBoundingClientRect(); o.fit = r.left >= 0 && r.right <= innerWidth && Array.from(c.querySelectorAll('.zdchip')).every(function (x) { return x.scrollWidth <= x.clientWidth + 1; });
+      return o;
+    });
+    await mark('v321-zones');
+    await step(R, 'v321b', async function () {
+      var o = {}, P = window.TengelPoints; document.dispatchEvent(new CustomEvent('tengel:zones', { detail: null })); await sleep(400); o.gone = localStorage.getItem('tengel.zones') === null && !T.isCustom();
+      var K = TengelKisekae.list().filter(function (t) { return t.price && !t.ultra; }).map(function (t) { return t.price; }); o.n = K.length; o.lo = Math.min.apply(null, K); o.hi = Math.max.apply(null, K); o.half = P.ticketPrice(o.hi); o.cap = P.CAP;
+      var v = document.querySelector('#ptsPill .pv'), p = document.querySelector('#ptsPill'), h = v.innerHTML; v.innerHTML = h.replace(/[0-9,]+/, '999,999'); await sleep(200);
+      var a = v.getBoundingClientRect(), b = p.getBoundingClientRect(), m = document.querySelector('#manBtn').getBoundingClientRect(); o.pill = v.innerText; o.inPill = a.right <= b.right - 2 && a.left >= b.left && b.right <= m.left + 1; v.innerHTML = h;
+      document.querySelector('.tabbar button[data-tab=judge]').click(); await sleep(400); return o;
+    });
     if (lgHide) lgHide.style.display = '';
     // 第4.122版：上の帯の「結果待ち」（予約した レースの 数）→ 押すと 窓（ゾーンごとの 1着・2着・3着の 馬・点数）→ とじる
     await step(R, 'rsvList', async function () {

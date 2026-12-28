@@ -4091,6 +4091,7 @@ const TCFX = (() => {
   
   
   
+  
   const PCH = { dark: 0.82, len: 1.02, calm: 0.4 };      
   
   
@@ -4203,6 +4204,7 @@ const TCFX = (() => {
     const st = cv && cv.parentNode; if (PCW || !st || pcCalm() || !pcParse()) return; PCW = true;
     const c = pcSheet(), el = document.createElement('div'); el.className = 'tcpw'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;opacity:0.01;pointer-events:none';
     el.appendChild(c); st.insertBefore(el, st.firstChild); for (const t of [0.02, 0.15, 0.25, 0.4, 0.5, 0.7]) { pcPaint(c, t); await tick(); } el.remove();
+    for (const f of tkArts()) { const g0 = g; PX = cv.width / W; try { f(); } catch (e) {   } finally { g = g0; } await tick(); }      
   }
   const pcCalm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (er) { return false; } };
   function pcOpen(cv, under) {         
@@ -4908,13 +4910,16 @@ const TCFX = (() => {
   }
   function doorFree() { if (DOORS) for (const k of ['closed', 'open']) if (DOORS[k]) DOORS[k].width = DOORS[k].height = 0; DOORS = null; }
   
+  const tkArts = () => [
+    () => { glRays(); },
+    () => { glBeam(); glCore(); glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90'); ['168,132,88', '140,104,64', '196,166,122'].forEach(c => glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]])); },
+    () => { tkTapArt(); },
+  ];
   function tkSteps(cv, n, coin, im) {
     const cw = cv.width, ch = cv.height;
     return [
       () => { doorArt('closed', im.closed, cw, ch); },
-      () => { glRays(); },
-      () => { glBeam(); glCore(); glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90'); ['168,132,88', '140,104,64', '196,166,122'].forEach(c => glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]])); },
-      () => { tkTapArt(); },
+      ...tkArts(),
       () => { doorArt('open', im.open, cw, ch); },
       () => { tagArt(n, coin); },
       () => { if (im.tk) ticketFront(im.tk, coin); },
