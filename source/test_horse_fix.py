@@ -36,7 +36,7 @@ check("name: 'tc_horse_bk_kamisama2'" in spec and "name: 'tc_horse_bk_maboroshi2
       'アプリは 直した 形（tc_horse_bk_kamisama2・tc_horse_bk_maboroshi2）を 読む（前の 名前は 読まない）・幻の馬の 肩幅は 形の 中で 直して ある。'
       '第4.168版：大きさは いつもの 馬と 同じ（scaleOf）・神様馬の 立ち方（肩幅と 足の 場所）を 広げるのは やめた（形の まま）')
 # 第4.168版：2段目の 大きさ（s2）は たてがみを 直した 絵を 指す 名前（…_s2v2）を 読む・ない ときは 前の 名前
-check("const HFIX = { 2: 'v2' };" in app and "name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`" in spec and "old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null" in spec
+check("const HFIX = { 2: 'v2', 4: 'v2', 5: 'v2' };" in app and "name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`" in spec and "old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null" in spec
       and "getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); })" in app,
       '第4.168版：s2 の 馬は tc_horse_bk_<色>_s2v2.json（たてがみの さいごの ふさを 直した 絵）を 読む・ないときは 前の 名前（old）')
 fs_ = hs.split("const FS = [")[1].split("].join('\\n');")[0]; vs_ = hs.split("const VS = [")[1].split("].join('\\n');")[0]

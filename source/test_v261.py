@@ -45,8 +45,8 @@ check('GIFT = 8000' in LS and 'READ = 1000' in LS and "PROMO = ('初回ダウン
 RS = open('ios/ci/run.sh', encoding='utf8').read()
 check('c.get("gift") == 8000 and c.get("read") == 1000 and c.get("w5") == 1000' in RS, 'GitHub の Mac の たしかめ（run.sh）：本物の アプリの 値段も 8,000・1,000・1,000P')
 TD = open('tc/tc_drop.js', encoding='utf8').read()
-check('const RATE = 1.4, FPS = 60 * RATE;' in TD and TD.count('* FPS') == 3 and 'f = u * 60' not in TD and '(S.t - q.t0) * 60' not in TD and 'clamp(u * RATE / 0.34, 0, 1)' in TD and ', RATE, FPS,' in TD,
-      '玉落とし（tc_drop.js）：落ち方（1秒 60コマ）を1.4倍の 速さで 進める（形・入る コップは そのまま・出だしの とび出しも同じ 速さ）')
+check('const RATE = 1.4, FPS = 60 * RATE;' in TD and TD.count('* FPS') == 4 and 'f = u * 60' not in TD and '(S.t - q.t0) * 60' not in TD and 'clamp(u * RATE / 0.34, 0, 1)' in TD and ', RATE, FPS,' in TD,
+      '玉落とし（tc_drop.js）：落ち方（1秒 60コマ）を1.4倍の 速さで 進める（形・入る コップは そのまま・出だしの とび出しも同じ 速さ。第4.322版：落ちて いる 玉が 何こでも 同じ）')
 TL = open('tc/tc_launch.js', encoding='utf8').read()
 check("return e.classList.contains('updbar') && !e.hidden;" in TL and 'mt = Math.max(0, Math.ceil(bottom + DOCK_GAP - top0)) +' in TL and TL.count("e.style.marginTop = ''") == 2,
       '上の 帯（tc_launch.js）：お知らせ（.updbar）を 3段目の 下へ（3段目を はずす ときは もどす）')

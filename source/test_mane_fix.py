@@ -32,10 +32,10 @@ md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
 print('■ コード')
 app = open(os.path.join(W, 'tc', 'tc_app.js'), encoding='utf8').read(); tool = open(os.path.join(W, 'kisekae', 'tc', 'mane_fix.py'), encoding='utf8').read()
 spec = re.search(r"function horseSpec\(v?\) \{.*?\n  \}", app, re.S).group(0)      # 第4.251版：horseSpec(v)（v＝来て いる 馬・いつもの 馬の 先読みは null）
-check("const HFIX = { 2: 'v2' };" in app and "name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`" in spec and "old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null" in spec
+check("const HFIX = { 2: 'v2', 4: 'v2', 5: 'v2' };" in app and "name: `tc_horse_bk_${c}_s${s}${HFIX[s] || ''}`" in spec and "old: HFIX[s] ? `tc_horse_bk_${c}_s${s}` : null" in spec
       and "const getMeta = n => fetch(AP(n + '.json')).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.json(); });" in app
       and "const meta = await getMeta(sp.name).catch(e => { if (!sp.old) throw e; return getMeta(sp.old); });" in app,
-      'アプリ：2段目の 大きさ（s2）だけ tc_horse_bk_<色>_s2v2.json を 読む（ほかの 大きさは 今までの 名前）・新しい 名前が ないときは 前の 名前を 読む（馬が 出ない ことは ない）')
+      'アプリ：2段目の 大きさ（s2）は tc_horse_bk_<色>_s2v2.json を 読む（第4.322版：しっぽを 直した 4・5段目も …v2・ほかの 大きさは 今までの 名前）・新しい 名前が ないときは 前の 名前を 読む（馬が 出ない ことは ない）')
 fa = set(GONE) | set(NEW) | {'tc_horse_bk_brown_s2.bin', 'tc_n_brown_s2.webp', 'tc_c_brown_s1.webp', 'tc_horse_bk_brown_s1.json', 'tc_c_madara_s3.webp', 'tc_horse_bk_madara_s3.json'}
 s1 = assets_dir.superseded('tc_assets', fa)
 s2 = assets_dir.superseded('tc_assets', fa - {'tc_c_madara_s2v2.webp'}); s3 = assets_dir.superseded('tc_assets', fa - {'tc_horse_bk_white_s2v2.json'}); s4 = assets_dir.superseded('tc_assets', fa - set(NEW))

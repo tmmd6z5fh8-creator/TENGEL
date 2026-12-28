@@ -135,7 +135,7 @@ def drop_ball(pg, want):
     fb = pg.evaluate("() => { const b = TCDrop.state.ball; return b ? [b.t0, b.p.tin] : null; }")      # 第4.261版：落とした 時刻と コップに 入る コマ
     pg.evaluate(TICK, [8, "TCDrop.state.ball && (TCDrop.state.t - TCDrop.state.ball.t0) * TCDrop.FPS >= TCDrop.state.ball.p.tin - 2 * TCDrop.RATE"]); b = pg.evaluate(INFO); pg.evaluate(SES)
     pg.evaluate(TICK, [8 / 60, None]); m1 = pg.evaluate(LAMP)    # 入って 0.1秒：当たりは 音 だけ 先に 鳴って いる（馬バレは まだ）
-    inT = pg.evaluate("() => { const S = TCDrop.state, b = S.ball || S.old[S.old.length - 1]; return b ? b.inT : null; }")
+    inT = pg.evaluate("() => { const S = TCDrop.state, b = S.ball || S.balls[S.balls.length - 1]; return b ? b.inT : null; }")
     fall = [round(inT - fb[0], 4), round(fb[1] / pg.evaluate('TCDrop.FPS'), 4), fb[1]] if fb and inT is not None else None      # 入るまでの 秒（はかった・コマ ÷ FPS）・コマ
     pg.evaluate(TICK, [10 / 60, None]); m = pg.evaluate(LAMP)    # 入って 0.27秒：はずれは 音と いっしょに 白い 光
     pg.evaluate(TICK, [0.3, None]); c = pg.evaluate(INFO); lp = pg.evaluate(LAMP); snd = pg.evaluate(SES)
@@ -306,7 +306,7 @@ try:
                     pg.evaluate(TICK, [0.3, None]); c_ = pg.evaluate(INFO); lp_ = pg.evaluate(LAMP); snd_ = pg.evaluate(SES)
                     pg.evaluate(TICK, [6, "TCDrop.state.phase !== 'fall'"]); pg.evaluate(TICK, [0.2, None]); d_ = pg.evaluate(INFO)
                     r = dict(ok=pressed and a_['phase'] == 'fall', a=a_, sa=sa_, b=b_, m1=m1_, m=m_, c=c_, lp=lp_, snd=snd_, d=d_)
-                    check(r['ok'] and not again and 'dp_out' in pre and sum(1 for n in pre if n.startswith('dp_peg')) >= 3, f'「玉を落とす」を 指で 押すと玉が 1個 出る（ポンッ）・落ちて いる間は もう 押せない・釘に 当たる 音（{sum(1 for n in pre if n.startswith("dp_peg"))}回）')
+                    check(r['ok'] and not again and 'dp_out' in pre and sum(1 for n in pre if n.startswith('dp_peg')) >= 3, f'「玉を落とす」を 指で 押すと玉が 1個 出る（ポンッ）・すぐ 続けては 押せない（第4.322版：0.42秒 あければ、落ちて いる間も 次を 落とせる：test_v322.py）・釘に 当たる 音（{sum(1 for n in pre if n.startswith("dp_peg"))}回）')
                     shot(pg, 'dp_uma1')
                 else:
                     r = drop_ball(pg, wnt)

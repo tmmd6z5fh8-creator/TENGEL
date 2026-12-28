@@ -222,7 +222,7 @@ try:
         gkl = eval(re.search(r'const GKL = (\[\[.*?\]\]);', f).group(1))
         check(gkl[0][:2] == [0, 48] and gkl[-1][0] == G_[0] and [q[0] for q in gkl] == sorted(q[0] for q in gkl) and all(gkl[i][1] >= gkl[i + 1][1] and gkl[i][3] >= gkl[i + 1][3] for i in range(len(gkl) - 1)) and gkl[3][1] == 9 and gkl[-1][3] == 0,
               f'プチュンの 線（見本の 動画を 測った 形）：太さ 48 → 28 → 11 → 9（横幅 582のとき）と 細く なって・明るさは 下がる だけ・0.243秒で 消える（{[q[:2] for q in gkl]}）')
-    check("se('dp_umb' + Math.min(c, 6));" in d and "later(WIN_AT, () => (b.c === 7 ? gekiPc(b) : reveal(b)));" in d and "if (!cm) se('gk_pchun3');" in d and 'later(dark, () => reveal(b));' in d,
+    check("se('dp_umb' + Math.min(c, 6));" in d and "later(WIN_AT, () => { S.q.push(b); runQ(); });" in d and "if (b.c === 7) gekiPc(b); else reveal(b);" in d and "if (!cm) se('gk_pchun3');" in d and 'later(dark, () => reveal(b));' in d,
           'お世話チャレンジ：激馬熱馬（7）は 馬バレの 丸が プチュン → 音が 切れたら 虹と同じ 音（dp_umb6）で 激馬熱馬の 絵（まさちゃん 14:04）')
     check('if (pcOn) se(o, GK.sePc, 1, 0);' in f and 'if (!calm) gkWake(gk);' in f and "if (mode === 'film' && !hvSe && gk.v.currentTime > 0) { hvSe = true; se(o, GK.seHv, 1, 0); }" in f
           and "if (mode === 'film' && mv == null && gk.v.currentTime > 0.02) { mv = u; R.mv = u; }" in f and "if (mode === 'film' && mv == null && (gk.dead || u > hv + GK.wait)) { mode = 'still'; gk.im.style.opacity = '1'; }" in f

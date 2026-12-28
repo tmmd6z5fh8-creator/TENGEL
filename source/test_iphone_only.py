@@ -231,7 +231,7 @@ if r.returncode == 0:
         check(all(f in res for f in _n168) and not any(f in res for f in _o168) and all(os.path.isfile(os.path.join(_ad.master('tc_assets'), f)) for f in _o168) and 'tc_horse_bk_brown_s2.bin' in res and 'tc_n_brown_s2.webp' in res
               and all(m.get('bin') == 'tc_horse_bk_brown_s2.bin' and m.get('tex') == f'tc_c_{c}_s2v2.webp' and m.get('ntex') == 'tc_n_brown_s2.webp' for m, c in zip(_j168, _c168))
               and 'tc_bgm_roulette.m4a' in res and _h(os.path.join(RES, 'tc_bgm_roulette.m4a')) == _h(os.path.join(_ad.master('tc_assets'), 'tc_bgm_roulette.m4a')) and 150e3 < _sz(['tc_bgm_roulette.m4a']) < 400e3
-              and "HFIX = { 2: 'v2' }" in _tb and "'tc_bgm_roulette.m4a'" in _tb and 'VISIT_DRAWS = { maboroshi: 10, kamisama: 5 }' in _tb and 'PTR_K = { normal: 1.2 }' in _tb and 'CHBACK = { x: 262, y: 1109, w: 200, h: 58 }' in _tb
+              and "HFIX = { 2: 'v2', 4: 'v2', 5: 'v2' }" in _tb and "'tc_bgm_roulette.m4a'" in _tb and 'VISIT_DRAWS = { maboroshi: 10, kamisama: 5 }' in _tb and 'PTR_K = { normal: 1.2 }' in _tb and 'CHBACK = { x: 262, y: 1109, w: 200, h: 58 }' in _tb
               and 'STANCE_KAMI' not in _tb and 'window.TengelLogin = {' in _ix and 'BONUS = [500, 500, 1000, 1000, 1500, 1500, 3000]' in _ix and 'TOKEN_PACKS = [[1, 100], [5, 500], [10, 1000], [15, 1500], [20, 2000], [25, 2500]]' in _ix
               and '.fxs .clips .ring{display:none!important}' in _ix and '#planBtn{position:fixed' in _ix,
               f'第4.168版：2段目の 大きさの 馬は たてがみを 直した 絵 5まい（{_sz([f for f in _n168 if f.endswith(".webp") and f in res]) / 1e6:.2f}MB）と その 名前 5つが 入っている・前の 絵と 名前 10こは 入っていない（もとの フォルダには ある）・'

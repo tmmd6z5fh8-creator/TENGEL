@@ -104,7 +104,7 @@ const TCApp = (() => {
   // 第4.211版（抜け穴を ふさぐ）：時間で たまる もの（お世話トークン・ゴミ・馬の リセットの タイマー・幻の馬／神様馬の タイムリミット）の 時刻は、時計の 番人（clock_guard.js の TengelClock.now：
   //   iPhone の 日付と 時刻を 設定で かえても かわらない 本当の 時刻）で 見る。番人が いない とき（テストの にせもの・前の 版の アプリ）は iPhone の 時計の まま
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) { /* なし */ } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: 2 });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: GV });      // bulk＝トークンを まとめて 使う（PUSH の 横の スイッチ）・push＝お世話の あとの PUSH が まだ 出て いる（第4.159版）・rs＝馬の リセット（n：前の リセットからの お世話の 回数・at：タイマーが 動いた 時刻（0＝まだ）・el：それから ひらいて いた 秒）・buy＝お世話トークンの 買い物の しるし { id, n }（第4.165版：台帳に 入れる 前に 書いて、トークンを わたしたら 消す）
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -116,9 +116,9 @@ const TCApp = (() => {
     delete st.heartAt;      // 第4.320版：撫でるの ハートの「3分に 1回」を なくした（第4.264〜4.319版の 保存に のこって いる 時刻）
     if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      // 第4.319版：時間で たまる ハートの 数えはじめ（ミリ秒）。前の 版の 保存（ない）は いまから
     st.farm = farmClean(st.farm);
-    // 第4.252版：育つのは 75回ごと（前は 50回ごと）。前の 版の 回数（st.lv が ない）は 1.5倍に して 今の 段を そのまま（小さく ならない）・450回の 手前まで
-    if (!('lv' in (raw || {}))) { st.cares = growMove(Math.min(449, Math.round(Math.max(0, +st.cares || 0) * 1.5))); st.lv = lvOf(st.cares); st.gv = 2; dirty = true; }
-    else if (raw.gv !== 2 && raw.v === 1) { st.cares = growMove(st.cares); st.gv = 2; dirty = true; }      // 第4.321版：75回ごと → 50・＋75・＋150・＋225・＋225・＋150
+    // 第4.252・4.321・4.322版：育つ 回数の 決まりが かわった とき、前の 版の 回数は 今の 段と「次の 段まで 何割か」を そのまま 新しい 回数に うつす（growMove：小さく ならない・1回だけ＝st.gv）
+    if (!('lv' in (raw || {}))) { st.cares = growMove(Math.min(299, +st.cares || 0), 0); st.lv = lvOf(st.cares); st.gv = GV; dirty = true; }      // 第4.251版まで（50回ごと・300回で 次の 子）
+    else if (raw.gv !== GV && raw.v === 1) { st.cares = growMove(st.cares, raw.gv === 2 ? 2 : 1); st.gv = GV; dirty = true; }
     st.cares = Math.max(0, Math.round(+st.cares || 0)); st.lv = Math.max(0, Math.min(lvOf(st.cares), Math.round(+st.lv || 0)));
     st.hn = hnClean(st.hn);
   }
@@ -168,9 +168,16 @@ const TCApp = (() => {
   //   3回目の子は大きくなるのにプラス150回、4回目の子は、大きくなるのにプラス225回、5回目の子は大きくなるのにプラス225回、で、そこから150回で次の子になるようにしてほしい！」）：
   //   GROW_STEP＝1回 育つ までに 足す 回数 → GROW_AT＝50・125・275・500・725回で 育つ（725回で いちばん 大きい）・SWITCH_AT＝875回で 次の 色の 子
   //   ・前の 版（75回ごと・450回）の 回数は、今の 段と「次の 段まで 何割か」を そのまま 新しい 回数に うつす（growMove：小さく ならない・1回だけ＝st.gv）
-  const GROW_STEP = [50, 75, 150, 225, 225, 150], GROW_AT = GROW_STEP.map((_, i) => GROW_STEP.slice(0, i + 1).reduce((a, b) => a + b, 0)), LV_N = 6, SWITCH_AT = GROW_AT[LV_N - 1], SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
+  // 第4.322版（まさちゃん 2026/12/29 01:05「1番大きくなるまでは、1段階の成長をお世話50回ずつで大きくなるようにして！ 1番大きくなってからは、400回で次の子に変わるようにして！」）：
+  //   50・100・150・200・250回で 育つ（250回で いちばん 大きい）・そこから 400回＝合わせて 650回で 次の 色の 子
+  //   GROW_OLD＝前の 決まり（0：第4.251版まで・1：第4.252〜4.320版・2：第4.321版）＝1段ごとの 回数
+  const GROW_STEP = [50, 50, 50, 50, 50, 400], GV = 3, GROW_OLD = [[50, 50, 50, 50, 50, 50], [75, 75, 75, 75, 75, 75], [50, 75, 150, 225, 225, 150]], GROW_AT = GROW_STEP.map((_, i) => GROW_STEP.slice(0, i + 1).reduce((a, b) => a + b, 0)), LV_N = 6, SWITCH_AT = GROW_AT[LV_N - 1], SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
   const lvOf = c => Math.min(LV_N - 1, GROW_AT.filter(n => (+c || 0) >= n).length);      // お世話の 回数 → 段（0〜5）
-  const growMove = c => { c = Math.max(0, +c || 0); if (c >= 450) return SWITCH_AT + Math.round(c - 450); const s = Math.floor(c / 75), a = s ? GROW_AT[s - 1] : 0; return a + Math.floor((c - 75 * s) / 75 * (GROW_AT[s] - a)); };
+  const growMove = (c, v) => {                                                           // 前の 決まり（GROW_OLD[v]）の 回数 → 今の 回数（段と「次の 段まで 何割か」は そのまま）
+    c = Math.max(0, +c || 0); let a = 0, b = 0;
+    for (let i = 0; i < LV_N; i++) { const q = GROW_OLD[v][i]; if (c < a + q) return b + Math.floor((c - a) / q * GROW_STEP[i]); a += q; b += GROW_STEP[i]; }
+    return SWITCH_AT + Math.round(c - a);
+  };
   const stageL = l => Math.min(Math.max(0, l | 0), 4) + 1;                                // 段 → 形の 段（1〜5：tc_horse_bk_<色>_s<段>）
   const scaleL = l => SCALES[Math.max(0, Math.min(LV_N - 1, l | 0))];                      // 段 → 大きさ（0.6〜1.0）
   function tod(d) { const h = (d || new Date()).getHours(); return h >= 7 && h < 16 ? 'morning' : h >= 16 && h < 19 ? 'evening' : 'night'; }
@@ -643,7 +650,9 @@ const TCApp = (() => {
   // 第4.168版（まさちゃん 2026/11/14 01:26「二枚目の赤丸の立髪の一部が色がおかしい！直して！」）：2段目の 大きさ（s2）は、たてがみの いちばん うしろの ふさの うしろ半分が
   //   体の 色で ぬられて いた（ぶちの 馬は そこ だけ 白く 見えた）。ふさを たてがみの 色に ぬり直した 絵（tc_c_<色>_s2v2.webp）を 指す 新しい 形の 名前（…_s2v2.json：kisekae/tc/mane_fix.py）を 読む。
   //   形（.bin）と 法線の 絵は 今までと 同じ。新しい 名前が ない とき（前の 素材 だけの 手元の ビルド）は 前の 名前（old）を 読む
-  const HFIX = { 2: 'v2' };
+  // 第4.322版（まさちゃん 2026/12/29 00:42「直して！」）：4段階目（s4）の しっぽの 内がわに 体の 色の 小さい 所（茶と まだらは オレンジの 点）・5段階目（s5）の しっぽの 折り目に 細い すじが 残って いた
+  //   → まわりの しっぽの 毛の 色に ぬり直した 絵（tc_c_<色>_s4v2.webp・_s5v2.webp：kisekae/tc/tail_fix.py。5色とも）。形と 読み方は 2段目と 同じ
+  const HFIX = { 2: 'v2', 4: 'v2', 5: 'v2' };
   const hcache = {}, hload = {};
   // 第4.251版（まさちゃん 2026/11/30 01:03「お世話の神様馬と幻の馬の登場と退場のタイミングで重くなるのかカクカクするから改善して直して！」）：
   //   馬の 読みこみで 画面を 止めない。前は 形を ほどく・シェーダー 5つを 作る・4096×4096 の 絵 2まいを ほどいて GPU に わたす を 1コマで して いた（神様馬・幻の馬は 1秒 ちかく 止まる）

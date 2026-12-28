@@ -34,6 +34,15 @@
 //   第4.233版・11/27 21:59「あと、トレーニングセンターの玉落としは保留が5個溜まるまでは、お世話トークンがあれば連続でできるようにしてほしい。」
 //     → 1回りの 玉の 数は 決めない：当選の ます（保留）が 5つ たまる か、お世話トークン（来て いる 馬は その 馬の 抽選の のこり）が なくなる まで 続けて 落とせる（canMore）。
 //       「投入終了」は 前と 同じ（そこで 保留結果へ）。「あと Nこ」は いま 落とせる 数（トークンと 抽選の のこりの 少ない 方）。保留結果の あと、トークンが 1こ でも あれば「続けてやる」
+//   第4.322版・12/29 00:42「あと、玉落とし抽選て落とした玉が、抽選のカップに入る前にもう一つの玉を落とせるようにできる？
+//     理想は、一つ玉を落として、抽選カップに入るまでに玉を2発落とせるくらいのサイクルで回してほしい！」・「玉落とし抽選と射的抽選の保留は、もっと早く開封するようにして！」
+//     → 前は「コップに 入って 馬バレの 光が おわる まで」次を 落とせなかった（1こ 約1.9秒）。いまは 0.42秒 あければ 次を 落とせる（GAP：いちばん 速い 落ち方〈0.89秒〉でも、1つめが 入る までに あと 2発）。
+//       ・落ちて いる 玉は S.balls に ならべる（同時に 5つ くらい まで）。落ち方は、いま 落ちて いる 玉と 重ならない ものから 引く（nearest：玉 どうしが すりぬけて 見えない）
+//       ・当たりは 1つずつ 順番に 光らせる（S.q：前の 馬バレの 保留が ますに 入って から 次）。光って いる 間の はずれは 音だけ（色を 消さない）
+//       ・保留が 5つ たまった とき、もう 落ちて いる 玉も ちゃんと 抽選する：当たったら 5つめの ますの 右上に「＋1」（おまけの 保留）。結果では 5つの あとに ますへ 移して 開ける
+//       ・少し 早めに 押した 指は 0.22秒 まで おぼえて、落とせる ように なったら すぐ 落とす（BUF）。押す たびに 1こ ＝ 前と 同じ
+//       ・「投入終了」は 玉が 落ちて いる 間も 押せる（のこりが 入って から 結果へ）。激馬熱馬の プチュンの 間 だけは 落とせない
+//     → 保留を 開く 速さ（SEE）：ポイント 1つ 1.95秒 → 0.66秒（200P 以上は 0.91秒）・5つで 約10秒 → 約3.8秒。「ルーレット！」などの 合図も 1秒 → 0.55秒。射的抽選（tc_shoot.js）も 同じ
 //
 //   ・台＝まさちゃんの 3D（Meshy）を 正面から 描いた 絵（tc_dp_base.webp）。玉より 手前の 所（釘の 先・コップの 前の かべ）は 別の 絵（tc_dp_front.webp）を 玉の 上に 重ねる
 //     ＝玉は 釘の 先の うしろを 通って、コップの 中へ 入ると 前の かべに かくれる。絵と 場所・玉の 落ち方（tc_dp.json）は kisekae/tc/drop/ の 道具が 作る（リポジトリには 入れない）
@@ -89,6 +98,10 @@ const TCDrop = (() => {
   // 第4.175版：激馬熱馬の 馬バレの プチュン。PC_LINE＝線が 消える まで（tc_fx.js の GK.line）・PC_DARK＝プチュンの 音が 切れる 時＝虹の 音と 絵へ（kisekae/tc/snd/sfx_geki.py の PCHUN_LEN・tc_fx.js の GK.dark と 同じ）・
   //   PC_DIM＝はじめの この 秒 だけ 丸の 中が 明るい（見本：線が 出た はじめの コマは 絵が まだ 見える）・PC_CALM＝演出を 控えめに する とき（線も 音も なし）の 待ち
   const PC_LINE = 0.243, PC_DARK = 1.67, PC_DIM = 0.043, PC_CALM = 0.4;
+  // 第4.322版：続けて 落とす 間（GAP）・次の 玉が 受け皿に 出る（NEXT_AT：前の 玉が はなれて から）・早めに 押した 指を おぼえる 間（BUF）・落ちて いる 玉どうしの いちばん 近い きょり（FREE：玉の 直径 59 より 少し 小さい＝かすめる くらいは よい）
+  const GAP = 0.42, NEXT_AT = 0.18, BUF = 0.22, FREE = 54;
+  // 第4.322版：保留を 開く 時間（秒）：はじめ・ますが 大きく なる・ポイントの 札（200P 以上は big）・ますが 消える・「ルーレット！」の 合図・いつもの 演出の あと・おしまいの 札まで
+  const SEE = { pre: 0.12, show: 0.1, pop: 0.5, big: 0.75, done: 0.06, cue: 0.55, back: 0.2, end: 0.2 };
 
   let D = null, IM = null, loading = null, GLOW = null;
   let cv = null, g = null, K = 1, MS = 1, MX = 0, MY = 0, cache = null, cacheKey = '';
@@ -159,11 +172,21 @@ const TCDrop = (() => {
 
   // ---------- 流れ ----------
   function roundMax() { return Math.max(0, Math.min(API.stock(), API.left())); }      // この 回の はじめに 落とせる 数（トークンと 抽選の のこりの 少ない 方：いつもの 馬は 抽選の 上限 なし）
-  const canMore = () => S.holds.length < BALLS && API.stock() >= 1 && API.left() >= 1;      // 第4.233版：まだ 落とせる＝保留が 5つ たまって いない・トークンが ある・抽選の のこりが ある
+  const cell = i => (i < BALLS ? [D.hold.x[i], D.hold.y] : [D.hold.x[BALLS - 1] + 57, D.hold.y - 50]);      // 保留の ますの まん中（第4.322版：5つより 多い 分は 5つめの 右上）
+  const canMore = () => S.holds.length + S.q.length < BALLS && !S.quit && API.stock() >= 1 && API.left() >= 1;      // 第4.233版：まだ 落とせる＝保留が 5つ たまって いない・トークンが ある・抽選の のこりが ある（第4.322版：もう コップに 入って 光るのを 待って いる 当たりも 数える・「投入終了」を 押して いない）
+  const idle = () => S.balls.every(b => b.st === 'end') && !S.q.length && S.t >= S.busy - 1e-6 && !S.holds.some(h => h.state === 'fly');      // 第4.322版：落ちて いる 玉も、これから 光る 当たりも、とんで いる 保留も ない
   function newRound() {
-    S.max = roundMax(); S.n = 0; S.holds = []; S.ball = null; S.old = []; S.next = S.max > 0 ? { t0: S.t } : null; S.lcd = null; S.unlockT = null; S.endT = null; S.none = null; S.sum = 0; S.tk = 0; S.ct = 0; S.roundT = S.t;
+    S.max = roundMax(); S.n = 0; S.holds = []; S.balls = []; S.q = []; S.busy = 0; S.want = null; S.quit = false; S.geki = 0; S.endAt = 0; S.next = S.max > 0 ? { t0: S.t } : null; S.lcd = null; S.unlockT = null; S.endT = null; S.none = null; S.sum = 0; S.tk = 0; S.ct = 0; S.roundT = S.t;
     S.phase = S.max > 0 ? 'ready' : 'end';
     if (S.phase === 'end') endChoice();
+  }
+  function nearest(i) {                                // 第4.322版：いま 落とす 玉（落ち方 i）が、落ちて いる ほかの 玉に いちばん 近づく きょり（画素）。コップに 入って 少し たった 玉は 前の かべに かくれるので 見ない
+    const p = D.paths[i]; let m = 1e12;
+    for (const b of S.balls) {
+      const q = b.p, k0 = (S.t - b.t0) * FPS, e = Math.min(p.tin + 8, q.tin + 12 - k0);
+      for (let f = 0; f <= e; f++) { const j = 3 * Math.round(k0 + f), n = 3 * f; if (j + 1 >= q.f.length || n + 1 >= p.f.length) break; const dx = p.f[n] - q.f[j], dy = p.f[n + 1] - q.f[j + 1], d = dx * dx + dy * dy; if (d < m) m = d; }
+    }
+    return Math.sqrt(m) / 10;
   }
   function pickPath() {                                // 落ち方を 1つ：まぜた 山から 引く（山が なくなる まで 同じ ものは 出ない・つぎの 山の はじめも 前と 同じに しない）
     if (T.path != null) { const i = T.path; T.path = null; return i % D.paths.length; }
@@ -173,35 +196,60 @@ const TCDrop = (() => {
       if (d.length > 1 && d[d.length - 1] === S.lastPath) [d[0], d[d.length - 1]] = [d[d.length - 1], d[0]];
       S.deck = d;
     }
-    const i = S.deck.pop(); S.lastPath = i; return i;
+    let at = S.deck.length - 1;
+    if (S.balls.length) {                              // 第4.322版：落ちて いる 玉が ある：山の 上から、重ならない ものを さがす。山に なければ 16とおり ぜんぶ から いちばん はなれる もの
+      at = -1; for (let k = S.deck.length - 1; k >= 0 && at < 0; k--) if (nearest(S.deck[k]) >= FREE) at = k;
+      if (at < 0) {
+        const fly = S.balls.map(b => b.pi), all = D.paths.map((_, i) => i).filter(i => fly.indexOf(i) < 0).map(i => [nearest(i), i]).sort((a, b) => b[0] - a[0]), best = all.length ? all[Math.floor(Math.random() * Math.max(1, all.filter(q => q[0] >= FREE).length))][1] : S.deck[S.deck.length - 1];
+        const k = S.deck.indexOf(best); if (k >= 0) S.deck.splice(k, 1); S.lastPath = best; return best;
+      }
+    }
+    const i = S.deck.splice(at, 1)[0]; S.lastPath = i; return i;
   }
-  function pressGo() {                                 // 「玉を落とす」
-    if (S.phase !== 'ready' || S.ball || S.t < S.lock) return false;
-    if (!canMore()) { finishDrops(); return false; }      // 落とせなく なった（来て いる 馬の 帰る 時刻を すぎた など）：玉は 出さずに 保留結果へ（前と 同じ）
+  function pressGo() {                                 // 「玉を落とす」。第4.322版：前の 玉が 落ちて いる 間も 押せる（GAP だけ あける）
+    if (S.phase !== 'ready' && S.phase !== 'fall') return false;
+    if (S.t < S.lock - 1e-6) {                         // 少し 早い：おぼえて おいて、落とせる ように なったら 落とす（turn）。押した すぐ あと（0.12秒：指が ふるえた）と 激馬熱馬の プチュンの 間は おぼえない
+      if (S.n && !S.geki && S.t >= S.lock - BUF && S.t - S.press.go > 0.12 && canMore()) S.want = S.t;
+      return false;
+    }
+    S.want = null;
+    if (!canMore()) { if (idle()) finishDrops(); return false; }      // 落とせなく なった（来て いる 馬の 帰る 時刻を すぎた など）：玉は 出さずに 保留結果へ（前と 同じ）
     const r = API.drop();
-    if (!r || !r.ok) { finishDrops(); return false; }
-    S.n++; S.used++; S.press.go = S.t; S.next = null;
-    if (S.lcd && (S.lcd.off == null || S.lcd.off > S.t)) S.lcd.off = S.t;      // 前の 馬バレは 消える
+    if (!r || !r.ok) { S.quit = true; S.next = null; if (idle()) finishDrops(); return false; }      // 落ちて いる 玉が あれば、それが 入って から 保留結果へ
+    S.n++; S.used++; S.press.go = S.t; S.lock = S.t + GAP;
+    if (S.lcd && S.lcd.c) { const o = Math.max(S.t, S.busy); if (S.lcd.off == null || S.lcd.off > o) S.lcd.off = o; }      // 前の 馬バレは 消える（光って いる とちゅう なら 光り おわって から）
     const pi = pickPath();
-    S.ball = { p: D.paths[pi], pi, t0: S.t, hi: 0, inT: null, z: r.z || null, c: r.z ? (r.c || 1) : 0 };
+    S.balls.push({ p: D.paths[pi], pi, t0: S.t, hi: 0, inT: null, st: 'air', z: r.z || null, c: r.z ? (r.c || 1) : 0 });
+    S.next = canMore() ? { t0: S.t + NEXT_AT } : null;
     S.phase = 'fall'; se('dp_out');
     return true;
   }
   function ballIn(b) {                                 // 玉が コップに 入った
-    b.inT = S.t; se('dp_cup', 0.9);
+    b.inT = S.t; b.st = 'cup'; if (!S.geki) se('dp_cup', 0.9);      // 激馬熱馬の プチュンの 間は、ほかの 玉の 音も 出さない（しずかな まま）
     S.fx.push({ k: 'cup', t0: S.t, cup: b.p.cup });
-    if (b.z) later(WIN_AT, () => (b.c === 7 ? gekiPc(b) : reveal(b)));
+    if (b.z) later(WIN_AT, () => { S.q.push(b); runQ(); });      // 当たり：前の 馬バレが 光って いたら、その あとに（順番）
     else {                                             // はずれ：音（ポスッ）と いっしょに 馬バレの ランプが 白く 光る（短く・絵と 保留は なし）
-      later(MISS_AT, () => { se('dp_miss', 0.8); S.lcd = { c: 0, t0: S.t, off: S.t + MISS_ON }; });
-      S.lock = S.t + TONE[0].lock; later(TONE[0].lock, afterBall);
+      later(MISS_AT, () => {
+        b.st = 'end'; S.endAt = S.t + 0.3;
+        if (S.geki) return;                            // 激馬熱馬の プチュンの 間は 何も 出さない
+        const L = S.lcd, on = S.t < S.busy || (!!L && L.c > 0 && (L.off == null || L.off > S.t));      // 第4.322版：当たりの 色が ついて いる（つく ところの）間は 音だけ（色を 消さない）
+        se('dp_miss', on ? 0.45 : 0.8);
+        if (!on) S.lcd = { c: 0, t0: S.t, off: S.t + MISS_ON };
+      });
     }
+  }
+  function runQ() {                                    // 第4.322版：待って いる 当たりを 1つ 光らせる
+    if (!S.q.length || S.t < S.busy - 1e-6) return;
+    if (S.q[0].c === 7 && S.holds.some(h => h.state === 'fly')) return;      // 激馬熱馬は、とんで いる 保留が ますに 入って から（しずかな 所で プチュン）
+    const b = S.q.shift(); b.st = 'end'; if (b.c === 7) gekiPc(b); else reveal(b);
   }
   function gekiPc(b) {                                 // 第4.175版：激馬熱馬 ＝ 馬バレの 丸が プチュン（赤と 金の 線）→ 真っ暗（音が 切れる まで）→ 虹と 同じ 音で 激馬熱馬の 絵（reveal）
     const cm = calm(), dark = cm ? PC_CALM : PC_DARK;
     if (!cm) se('gk_pchun3');      // 第4.251版：赤金の プチュンは C「重低音インパクト」（tc_se_gk_pchun3.m4a）
     S.pc = { t0: S.t, dark, calm: cm };
+    if (S.lcd && (S.lcd.off == null || S.lcd.off > S.t)) S.lcd.off = S.t;      // 第4.322版：前の 馬バレが まだ ついて いたら 消す
     if (API.quiet) { try { API.quiet(true); S.quiet = true; } catch (e) { /* なし */ } }      // フィールドの 音を 止める（馬バレが つき おわったら もどす）
-    S.lock = S.t + dark + LEAD + TONE[7].lock;
+    S.lock = S.busy = S.geki = S.t + dark + LEAD + TONE[7].lock; S.want = null;
     later(dark, () => reveal(b));
   }
   function unquiet() { if (S && S.quiet && API && API.quiet) { S.quiet = false; try { API.quiet(false); } catch (e) { /* なし */ } } }
@@ -213,16 +261,21 @@ const TCDrop = (() => {
     S.holds.push(h);
     later(LEAD, () => { S.lcd = { c, t0: S.t, off: null }; });
     later(LEAD + tn.hold + FLY, () => { h.t = S.t; h.state = 'in'; se('dp_hold', 0.9); });
-    S.lock = S.t + LEAD + tn.lock; later(LEAD + tn.lock, () => { unquiet(); afterBall(); });
+    S.busy = S.t + LEAD + (c >= 5 ? tn.lock : tn.hold + (c >= 3 ? FLY : 0.05));      // 第4.322版：つぎの 当たりを 光らせて よい 時：青・緑は 保留が とび出したら・紫・赤は ますに 入ったら・金 から上は 音が 鳴り おわる ころ
+    if (c === 7) S.lock = S.geki = S.busy;             // 激馬熱馬：ここまで 次を 落とせない・フィールドの 音は この あとで もどす（turn）
   }
-  function afterBall() {
-    if (S.phase !== 'fall') return;
-    if (S.ball && S.ball.inT != null) { S.old.push(S.ball); S.ball = null; }      // コップの 中で 落ちつく までの 玉は そのまま 描く（次の 玉を 待たせない）
-    if (!canMore()) finishDrops();                     // 保留が 5つ たまった・トークン（抽選の のこり）が なくなった
-    else { S.phase = 'ready'; S.next = { t0: S.t }; }
+  function turn() {                                    // 第4.322版：玉を 落とす 間の 進行（毎コマ）
+    if (S.phase !== 'ready' && S.phase !== 'fall') return;
+    if (S.geki && S.t >= S.geki - 1e-6) { S.geki = 0; unquiet(); }      // idle と 同じ 瞬間に
+    runQ();
+    S.phase = idle() ? 'ready' : 'fall';
+    const more = canMore();
+    if (S.phase === 'ready' && S.n > 0 && !more) { if (S.t >= S.endAt) finishDrops(); else S.next = null; return; }      // 保留が 5つ たまった・トークン（抽選の のこり）が なくなった・「投入終了」
+    if (!more) S.next = null; else if (!S.next) S.next = { t0: S.t };
+    if (S.want != null && S.t >= S.lock - 1e-6) { S.want = null; if (more) pressGo(); }
   }
   function finishDrops() {                             // 玉を 落とし おわった（やめる でも）
-    S.next = null;
+    S.next = null; S.want = null;
     if (S.lcd && (S.lcd.off == null || S.lcd.off > S.t + 0.5)) S.lcd.off = S.t + 0.5;      // さいごの 馬バレは 少し して 消える（保留の ますと 結果が 見やすい）
     if (S.holds.length) { S.phase = 'wait'; S.unlockT = S.t; se('dp_open'); }
     else { S.phase = 'none'; S.none = S.t; later(1.5, endChoice); }
@@ -235,32 +288,37 @@ const TCDrop = (() => {
   }
   async function runSee(gen) {                         // たまった 当たりを 順に わたす。途中で 閉じた とき（live が false）は そこで やめる（のこりは アプリが おぼえて いる）
     const live = () => !!S && S.gen === gen;
-    await wait(0.35);
+    await wait(SEE.pre);
     for (const h of S.holds) {
       if (!live()) return;
+      if (h.slot >= BALLS) {                           // 第4.322版：おまけの 保留（＋1）：5つが あいた ますへ 移して から 開ける
+        S.holds.filter(e => e.slot >= BALLS).forEach((e, k) => { e.slot = k % BALLS; e.t = S.t; });
+        se('dp_hold', 0.9); await wait(0.3); if (!live()) return;
+      }
       h.state = 'show'; h.showT = S.t; S.cur = h;
-      await wait(0.4); if (!live()) return;
+      await wait(SEE.show); if (!live()) return;
       const z = h.z;
       if (z.k === 'pt') {
-        S.pop = { v: z.v, t0: S.t, c: h.c }; se(z.v >= 200 ? 'dedeen' : 'piron');
+        const len = z.v >= 200 ? SEE.big : SEE.pop;
+        S.pop = { v: z.v, t0: S.t, c: h.c, len }; se(z.v >= 200 ? 'dedeen' : 'piron');
         try { await API.show(z); } catch (e) { /* なし */ }
         if (!live()) return;
         S.sum += +z.v || 0;
-        await wait(1.25);
+        await wait(len);
       } else {
-        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(1.0); if (!live()) return; }
+        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(SEE.cue); if (!live()) return; }
         S.hold = true; S.holdT = S.t;                  // いつもの 演出（ルーレット・ポイント特化ゾーン・チケット）の 間は 台を かくす（フィールドの 上に いつもの 見え方で 出る）
         let v = 0; try { v = await API.show(z); } catch (e) { /* なし */ }
         if (!live()) return;
         S.hold = false; S.holdT = S.t; S.sum += +v || 0; if (z.k === 'tk') S.tk += z.n || 1; if (z.k === 'ct') S.ct += 1;
-        await wait(0.45);
+        await wait(SEE.back);
       }
       if (!live()) return;
       h.state = 'done'; h.doneT = S.t; S.cur = null;
-      await wait(0.3);
+      await wait(SEE.done);
     }
     if (!live()) return;
-    await wait(0.25); if (!live()) return;
+    await wait(SEE.end); if (!live()) return;
     endChoice();
   }
   function endChoice() {                               // 「続けてやる」「終わり」
@@ -269,7 +327,8 @@ const TCDrop = (() => {
   function pressMore() { if (S.phase !== 'end' || !S.more || S.t < S.endT + 0.35) return false; se('button'); S.press.more = S.t; newRound(); return true; }
   function pressEnd() { if (S.phase !== 'end' || S.t < S.endT + 0.35) return false; se('fold'); finish(); return true; }
   function pressQuit() {                               // 「やめる」：まだ 落として いなければ 閉じる・落とした あとなら そこで 投入 おしまい
-    if (S.phase !== 'ready' || S.ball || S.t < S.lock) return false;
+    if (S.phase === 'fall' && !S.quit && !S.geki) { se('button'); S.press.quit = S.t; S.quit = true; S.next = null; S.want = null; return true; }      // 第4.322版：玉が 落ちて いる 間：もう 落とさない（のこりが 入って から 保留結果へ：turn）
+    if (S.phase !== 'ready' || (S.n === 0 && S.t < S.lock)) return false;
     se('button'); S.press.quit = S.t;
     if (S.n === 0 && !S.holds.length) finish(); else finishDrops();
     return true;
@@ -277,7 +336,7 @@ const TCDrop = (() => {
   // 第4.243版（まさちゃん 2026/11/29 01:14「トレーニングセンターの玉落とし抽選の横にもビックリマークをつけて、画像をつけて説明が出てくるようにして！」）：
   //   左上の「やめる」の 右に「！ 遊び方」の 札（HELPC）。押すと アプリが 遊び方を 出す（api.help → pt_note.js の TengelHelp.open('drop')）。api.help が ない ときは 出さない。
   //   押せる のは 玉が 落ちて いない とき（玉を 落とす 前・保留結果を見る の 前）。台は その まま（閉じない）
-  const canHelp = () => !!(S && API && API.help && !S.hold && ((S.phase === 'ready' && !S.ball && S.t >= S.lock) || S.phase === 'wait'));
+  const canHelp = () => !!(S && API && API.help && !S.hold && ((S.phase === 'ready' && S.t >= S.lock) || S.phase === 'wait'));
   function pressHelp() {
     if (!canHelp()) return false;
     se('button'); S.press.help = S.t;
@@ -301,11 +360,12 @@ const TCDrop = (() => {
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'tcdp'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'お世話チャレンジ'); stage.insertBefore(cv, stage.querySelector('canvas.tcfx')); }
     cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;opacity:1';      // 重なりは DOM の 順：お世話の 絵の 上・当たりの 演出（.tcfx）の 下
     g = cv.getContext('2d'); glows();
-    S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'ready', max: 0, n: 0, used: 0, holds: [], ball: null, old: [], next: null, lcd: null, lock: 0.45, fx: [], sched: [], press: {}, lastPath: -1, sum: 0, openT: 0, hold: false, cur: null, pop: null, cue: null, unlockT: null, endT: null, none: null, more: false, roundT: 0, deck: null, tk: 0, holdT: -9, op: 1 };
+    S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'ready', max: 0, n: 0, used: 0, holds: [], balls: [], q: [], busy: 0, want: null, quit: false, geki: 0, endAt: 0, next: null, lcd: null, lock: 0.45, fx: [], sched: [], press: {}, lastPath: -1, sum: 0, openT: 0, hold: false, cur: null, pop: null, cue: null, unlockT: null, endT: null, none: null, more: false, roundT: 0, deck: null, tk: 0, holdT: -9, op: 1 };
+    Object.defineProperty(S, 'ball', { get: () => (S && S.balls.filter(b => b.st !== 'end').pop()) || null });      // テスト・見本 用：いちばん 後に 落とした 玉（結果が 出る まで）
     T.log.length = 0;
     const pend = opt.resume && api.holds ? api.holds() : [];
     if (pend.length) {                                 // 前に 閉じた ときに 残った 当たり：すぐ「保留結果を見る」から
-      S.holds = pend.slice(0, BALLS).map((z, i) => ({ z, c: z.c || 1, slot: i, t: -9, fly: -9, state: 'in' }));
+      S.holds = pend.slice(0, BALLS * 2).map((z, i) => ({ z, c: z.c || 1, slot: i, t: -9, fly: -9, state: 'in' }));      // 第4.322版：5つより 多い 分は「＋1」
       S.phase = 'wait'; S.unlockT = 0.2;
     } else newRound();
     cv.addEventListener('pointerdown', onDown);
@@ -336,7 +396,7 @@ const TCDrop = (() => {
       if (Math.abs(xd - cx[1]) < ENDB.w / 2 && Math.abs(yd - ENDB.y) < ENDB.h / 2) return 'end';
       return null;
     }
-    if (S.phase === 'ready' && Math.abs(xd - (QUIT.x + 22)) < QUIT.w / 2 + 8 && Math.abs(yd - QUIT.y) < QUIT.h / 2 + 8) return 'quit';
+    if ((S.phase === 'ready' || S.phase === 'fall') && Math.abs(xd - (QUIT.x + 22)) < QUIT.w / 2 + 8 && Math.abs(yd - QUIT.y) < QUIT.h / 2 + 8) return 'quit';
     if (API && API.help && (S.phase === 'ready' || S.phase === 'wait') && Math.abs(xd - HELPC.x) < HELPC.w / 2 + 6 && Math.abs(yd - HELPC.y) < HELPC.h / 2 + 8) return 'help';      // 第4.243版
     if (inBox(D.go.box, xi, yi, 10)) return 'go';
     if (inBox(D.see.box, xi, yi, 6)) return 'see';
@@ -630,21 +690,20 @@ const TCDrop = (() => {
       for (const q of due.sort((a, b) => a.t - b.t)) { try { q.fn(); } catch (e) { /* なし */ } if (!S) return; }
     }
     if (S.skip != null && S.pop) {                     // ポイントの 札を タップで 先へ：のこりの 待ちを つめる
-      for (const q of S.sched) q.t = Math.min(q.t, S.t + 0.12);
+      for (const q of S.sched) q.t = Math.min(q.t, S.t + 0.05);
       S.skip = null;
     }
-    const b = S.ball;
-    if (b) {
+    for (const b of S.balls) {
       const u = S.t - b.t0, f = u * FPS, p = b.p;
       while (b.hi < p.h.length && p.h[b.hi][0] <= f) {                              // 当たった 音（釘＝強さで 大きさ・コップの ふち／輪／かべ＝小さく）
         const hh = p.h[b.hi++], gain = clamp(0.22 + hh[3] / 95, 0.22, 1);
-        if (hh[1] === 0) { se('dp_peg' + (1 + hh[2] % 3), gain); S.fx.push({ k: 'peg', t0: S.t, i: hh[2], a: gain }); }
-        else if (b.inT == null) se('dp_peg1', gain * 0.5);
+        if (hh[1] === 0) { if (!S.geki) se('dp_peg' + (1 + hh[2] % 3), gain); S.fx.push({ k: 'peg', t0: S.t, i: hh[2], a: gain }); }
+        else if (b.inT == null && !S.geki) se('dp_peg1', gain * 0.5);
       }
       if (b.inT == null && f >= p.tin) ballIn(b);
-      if (f >= p.n - 1) S.ball = null;
     }
-    S.old = S.old.filter(q => (S.t - q.t0) * FPS < q.p.n - 1);
+    S.balls = S.balls.filter(b => b.st !== 'end' || (S.t - b.t0) * FPS < b.p.n - 1);      // コップの 中で 落ちつく まで 描く（結果が まだの 玉は のこす）
+    turn();
     S.fx = S.fx.filter(q => S.t - q.t0 < 0.7);
     if (S.lcd && S.lcd.off != null && S.t - S.lcd.off > 0.4) S.lcd = null;
   }
@@ -653,8 +712,8 @@ const TCDrop = (() => {
     const hk = S.hold ? sm((t - S.holdT) / 0.25) : 1 - sm((t - S.holdT) / 0.3), op = +(1 - hk).toFixed(3);      // いつもの 演出の 間：台を すっと 消す → おわったら もどす
     if (op !== S.op) { S.op = op; cv.style.opacity = String(op); }
     if (op === 0) {                                    // 第4.177版：台が すっかり 消えて いる 間（いつもの 演出＝ルーレットなどの 間）は 台を 描かない（見えない 絵を 毎コマ 描き直さない）
-      if (S.cue && t - S.cue.t0 > 1.3) S.cue = null;   //   古く なった 札の かたづけ だけは 前と 同じ（下の 描く 所で して いた こと）
-      if (S.pop && t - S.pop.t0 > 1.6) S.pop = null;
+      if (S.cue && t - S.cue.t0 > SEE.cue + 0.3) S.cue = null;   //   古く なった 札の かたづけ だけは 前と 同じ（下の 描く 所で して いた こと）
+      if (S.pop && t - S.pop.t0 > S.pop.len + 0.2) S.pop = null;
       return;
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -674,10 +733,10 @@ const TCDrop = (() => {
     const L = S.lcd;
     if (L) auraDim(L);
     // ボタンの ようす
-    const canGo = S.phase === 'ready' && !S.ball && t >= S.lock && canMore();
+    const canGo = (S.phase === 'ready' || S.phase === 'fall') && !S.geki && canMore() && (S.n > 0 || t >= S.lock);      // 第4.322版：玉が 落ちて いる 間も 押せる。つぎを 落とせる まで（GAP）の 間は 暗く しない（ボタンが ちらつかない）
     if (!canGo) { polyPath(D.go.poly); g.fillStyle = 'rgba(60,34,40,0.36)'; g.fill(); }
     const pg = t - (S.press.go == null ? -9 : S.press.go);
-    if (pg >= 0 && pg < 0.3) { polyPath(D.go.poly); g.fillStyle = `rgba(255,255,255,${0.55 * (1 - pg / 0.3)})`; g.fill(); }
+    if (pg >= 0 && pg < 0.3) { polyPath(D.go.poly); g.fillStyle = `rgba(255,255,255,${(S.n > 1 ? 0.32 : 0.55) * (1 - pg / 0.3)})`; g.fill(); }      // 続けて 押す ときは うすく（まぶしく ない）
     if (canGo) { const u = t - Math.max(S.lock, S.roundT + 0.45), a = sm(u / 0.25), pu = cm ? 0.6 : 0.5 + 0.5 * Math.sin(TAU * 0.8 * u); polyPath(D.go.poly); g.strokeStyle = `rgba(255,244,190,${a * (0.35 + 0.55 * pu)})`; g.lineWidth = 9; g.stroke(); }      // 押せる 合図：ふちが ゆっくり 光る（「タップ！」の 札は 当選の ますに かぶる ので 出さない）
     if (S.phase === 'wait' || S.phase === 'res') {     // かぎが あいた
       const o = D.see.open, a = sm((t - S.unlockT) / 0.2);
@@ -689,7 +748,7 @@ const TCDrop = (() => {
     // 保留（当選の ます）
     for (const h of S.holds) {
       const x = D.hold.x[h.slot], y = D.hold.y, w = D.hold.w;
-      if (h.state === 'fly') continue;
+      if (h.state === 'fly' || h.slot >= BALLS) continue;
       let s = h.t != null && h.t > -5 ? backOut((t - h.t) / 0.32) : 1, a = 1;
       if (h.state === 'show') s *= cm ? 1.06 : 1.08 + 0.06 * Math.sin(TAU * 1.2 * (t - h.showT));
       if (h.state === 'done') { const v = sm((t - h.doneT) / 0.28); s *= 1 - 0.5 * v; a = 1 - v; }
@@ -697,10 +756,17 @@ const TCDrop = (() => {
       if (h.state === 'show') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.75; const G = glows(); g.drawImage(RB(h.c) ? G.hue[Math.floor(t * 3) % 7] : G.tone[h.c], x - w * 1.1, y - w * 1.1, w * 2.2, w * 2.2); g.restore(); }
       g.globalAlpha = a; g.drawImage(IM.hold[h.c], x - w * s / 2, y - w * s / 2, w * s, w * s); g.globalAlpha = 1;
     }
+    // 第4.322版：おまけの 保留（5つより 多い 分）：5つめの ますの 右上に、いちばん いい 色の 小さい 保留と「＋1」
+    const ex = S.holds.filter(h => h.slot >= BALLS && h.state === 'in');
+    if (ex.length) {
+      const [x, y] = cell(BALLS), t0 = Math.max(...ex.map(h => h.t)), s = t0 > -5 ? Math.max(0.01, backOut((t - t0) / 0.32)) : 1, w = 78 * s;
+      g.fillStyle = 'rgba(60,30,10,0.3)'; g.beginPath(); g.arc(x + 3, y + 5, w * 0.47, 0, TAU); g.fill();
+      g.drawImage(IM.hold[Math.max(...ex.map(h => h.c))], x - w / 2, y - w / 2, w, w); label('＋' + ex.length, x - 2 * s, y + 2 * s, 42 * s, '#ffffff', '#5a2a12', 10 * s);
+    }
     // 受け皿で 待って いる 次の 玉（ぽとんと 出て くる）
-    if (S.next && !S.ball && canMore()) { const u = t - S.next.t0, v = backOut(u / 0.3); drawBall(D.ball.start[0], D.ball.start[1] - (1 - Math.min(1, v)) * 46, 0, 0.6 + 0.4 * Math.min(1, v), sm(u / 0.12)); }
+    if (S.next && t >= S.next.t0 && canMore()) { const u = t - S.next.t0, v = backOut(u / 0.3); drawBall(D.ball.start[0], D.ball.start[1] - (1 - Math.min(1, v)) * 46, 0, 0.6 + 0.4 * Math.min(1, v), sm(u / 0.12)); }
     // 落ちて いる 玉 → 手前の 層
-    for (const b of S.old.concat(S.ball ? [S.ball] : [])) {
+    for (const b of S.balls) {
       const q = ballAt(b, t - b.t0);
       if (q) {
         const u = t - b.t0, hop = 1 + 0.1 * Math.sin(Math.PI * clamp(u * RATE / 0.34, 0, 1));      // 出だし：受け皿の ふちを こえて 手前へ とび出す（第4.261版：落ち方と 同じ 速さ）
@@ -726,7 +792,7 @@ const TCDrop = (() => {
     if (L) { drawAura(L); drawRim(L); drawLcd(L); drawSpark(L); }
     if (S.pc) drawPc(S.pc);                            // 激馬熱馬の プチュン（丸の 中）
     for (const h of S.holds) if (h.state === 'fly' && t >= h.fly) {
-      const v = clamp((t - h.fly) / FLY, 0, 1), e = sm(v), x0 = D.lcd[0], y0 = D.lcd[1], x1 = D.hold.x[h.slot], y1 = D.hold.y;
+      const v = clamp((t - h.fly) / FLY, 0, 1), e = sm(v), x0 = D.lcd[0], y0 = D.lcd[1], [x1, y1] = cell(h.slot);
       const x = lerp(x0, x1, e), y = lerp(y0, y1, e) - Math.sin(Math.PI * e) * 70, G = glows(), sz = 70 - 22 * e;
       g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(RB(h.c) ? G.hue[Math.floor(t * 12) % 7] : G.tone[h.c], x - sz, y - sz, sz * 2, sz * 2); g.restore();
     }
@@ -734,7 +800,7 @@ const TCDrop = (() => {
     TS();
     const ia = sm((t - 0.25) / 0.3);
     // 左上：やめる
-    const canQuit = S.phase === 'ready' && !S.ball && t >= S.lock, qa = S.phase === 'ready' || S.phase === 'fall' ? ia * (canQuit ? 1 : 0.4) : 0;      // 玉を 落とす 間 だけ（保留結果を見る・おしまいの 間は 出さない）
+    const canQuit = (S.phase === 'ready' && (S.n > 0 || t >= S.lock)) || (S.phase === 'fall' && !S.quit && !S.geki), qa = S.phase === 'ready' || S.phase === 'fall' ? ia * (canQuit ? 1 : 0.4) : 0;      // 玉を 落とす 間 だけ（保留結果を見る・おしまいの 間は 出さない）
     const early = S.n > 0 || S.holds.length > 0;      // 玉を 落とした あと：「投入終了」（のこりの 玉は 落とさずに 保留結果へ）・まだ 落として いない：「やめる」（閉じる）
     if (qa > 0.01) chip(QUIT.x + 22, QUIT.y, QUIT.w, QUIT.h, early ? '投入終了' : 'やめる', early ? 36 : 34, { a: qa, dx: early ? 0 : 20 });
     // 第4.243版：「！ 遊び方」（やめるの 右）：玉を 落とす 間・保留結果を見る の 前（押せない 間は うすく）
@@ -766,11 +832,11 @@ const TCDrop = (() => {
     // 当たり なし
     if (S.phase === 'none' && S.none != null) { const u = t - S.none; tag(W / 2, 760, '残念… 当たりはなかったよ', 38, sm(u / 0.2) * (1 - sm((u - 1.2) / 0.3)), backOut(u / 0.3), '#7a4520'); }
     // ルーレット！・特化ゾーン！
-    if (S.cue) { const u = t - S.cue.t0; if (u > 1.3) S.cue = null; else tag(W / 2, 700, S.cue.txt, 56, sm(u / 0.12) * (1 - sm((u - 1.0) / 0.25)), backOut(u / 0.3) * (cm ? 1 : 1 + 0.04 * Math.sin(TAU * 1.4 * u)), '#c2362b'); }
+    if (S.cue) { const u = t - S.cue.t0; if (u > SEE.cue + 0.3) S.cue = null; else tag(W / 2, 700, S.cue.txt, 56, sm(u / 0.1) * (1 - sm((u - SEE.cue - 0.05) / 0.2)), backOut(u / 0.3) * (cm ? 1 : 1 + 0.04 * Math.sin(TAU * 1.4 * u)), '#c2362b'); }
     // ポイントの 札
     if (S.pop) {
-      const u = t - S.pop.t0; if (u > 1.6) S.pop = null; else {
-        const a = sm(u / 0.1) * (1 - sm((u - 1.25) / 0.3)), s = backOut(u / 0.3);
+      const u = t - S.pop.t0; if (u > S.pop.len + 0.2) S.pop = null; else {
+        const a = sm(u / 0.06) * (1 - sm((u - S.pop.len) / 0.12)), s = backOut(u / 0.2);
         g.save(); g.globalAlpha *= a; g.translate(W / 2, 700 - (cm ? 0 : 14 * easeOut(u / 0.8))); g.scale(s, s); g.lineWidth = 0.8;
         pf([[-205, -78], [215, -78], [215, 96], [-205, 96]], 'rgba(40,20,5,0.22)');
         pf([[-210, -86], [176, -86], [210, -52], [210, 86], [-210, 86]], '#fff8ea'); pf([[-210, 10], [210, 10], [210, 86], [-210, 86]], '#f6e8cc'); pf([[176, -86], [210, -52], [176, -52]], '#e3c993');
@@ -812,11 +878,11 @@ const TCDrop = (() => {
   }
   T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      // テスト・見本 用：dt 秒 進めて 1コマ 描く
 
-  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, RATE, FPS, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
+  return { load, ready, open, close, isOpen, covers, BALLS, TONE, NAME, BEAT, LONG_GAP, LEAD, WIN_AT, MISS_AT, PC_LINE, PC_DARK, PC_CALM, RATE, FPS, GAP, BUF, FREE, SEE, gekiArt: () => !!(IM && IM.gk), beats: c => beatList(TONE[c]).map(q => q.slice()),
     _t: T, get state() { return S; }, get data() { return D; },
     tap: what => !!act(what),                          // テスト・見本 用：'go'・'see'・'more'・'end'・'quit'・'help'（押せた ときは true）
     // テスト 用：押す 所の まん中（舞台の 座標 1052×1657）と 馬バレの 丸（まん中・黄色い 縁の 半径）
     geo: () => { if (!D) return null; const c = b => [MX + (b[0] + b[2]) / 2 * MS, MY + (b[1] + b[3]) / 2 * MS];
       return { go: c(D.go.box), see: c(D.see.box), quit: [QUIT.x + 22, QUIT.y], help: API && API.help ? [HELPC.x, HELPC.y] : null, more: [W / 2 - ENDB.w / 2 - ENDB.gap / 2, ENDB.y], end2: [W / 2 + ENDB.w / 2 + ENDB.gap / 2, ENDB.y], end1: [W / 2, ENDB.y], lcd: [MX + D.lcd[0] * MS, MY + D.lcd[1] * MS, D.lcd[3] * MS] }; },
-    info: () => (S ? { phase: S.phase, t: S.t, max: S.max, n: S.n, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), lcd: S.lcd ? S.lcd.c : 0, lcdOff: !!(S.lcd && S.lcd.off != null && S.lcd.off <= S.t), white: !!(S.lcd && S.lcd.c === 0), lamp: S.lcd ? +lampI(S.lcd).toFixed(3) : 0, aura: S.lcd ? +auraK(S.lcd).toFixed(3) : 0, ball: S.ball ? { pi: S.ball.pi, cup: S.ball.p.cup, c: S.ball.c, inT: S.ball.inT } : null, pc: S.pc ? +(S.t - S.pc.t0).toFixed(3) : null, quiet: !!S.quiet, more: S.more, lock: S.lock, sum: S.sum, tk: S.tk, next: !!S.next, hold: S.hold, op: S.op } : null) };
+    info: () => (S ? { phase: S.phase, t: S.t, max: S.max, n: S.n, used: S.used, holds: S.holds.map(h => [h.c, h.state, h.z.k]), lcd: S.lcd ? S.lcd.c : 0, lcdOff: !!(S.lcd && S.lcd.off != null && S.lcd.off <= S.t), white: !!(S.lcd && S.lcd.c === 0), lamp: S.lcd ? +lampI(S.lcd).toFixed(3) : 0, aura: S.lcd ? +auraK(S.lcd).toFixed(3) : 0, ball: S.ball ? { pi: S.ball.pi, cup: S.ball.p.cup, c: S.ball.c, inT: S.ball.inT } : null, pc: S.pc ? +(S.t - S.pc.t0).toFixed(3) : null, quiet: !!S.quiet, more: S.more, lock: S.lock, sum: S.sum, tk: S.tk, next: !!S.next, hold: S.hold, op: S.op, fly: S.balls.filter(b => b.st !== 'end').length, balls: S.balls.map(b => b.pi), q: S.q.length, quit: S.quit, want: S.want != null } : null) };
 })();

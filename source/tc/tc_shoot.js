@@ -37,6 +37,9 @@ const TCShoot = (() => {
     { pip: 1, long: 1 }, { pip: 2, long: 1 }, { pip: 3, long: 1 }, { pip: 4, long: 1 }, { pip: 5, long: 1 }, { pip: 7, long: 1 }, { pip: 8, long: 2 }, { pip: 8, long: 2 }];
   const BEAT = 0.1, LONG_GAP = 0.3, BEAT_ON = 0.06, LEAD = 0.1;
   const PC_LINE = 0.243, PC_DARK = 1.67, PC_DIM = 0.043;       // 激馬熱馬の プチュン（お世話チャレンジと 同じ）
+  // 第4.322版（まさちゃん 12/29 00:42「玉落とし抽選と射的抽選の保留は、もっと早く開封するようにして！」）：保留を 開く 時間（秒：お世話チャレンジ〈tc_drop.js の SEE〉と 同じ）。ポイント 1つ 1.95秒 → 0.66秒（200P 以上は 0.91秒）
+  //   END＝撃ち おわって から「保留結果を見る」が 出る まで：前は いつも 2.0秒 → さいごの 当たりの 音に 合わせて（はずれ・青〜赤 0.8秒・金と 虹 2.0秒・激馬熱馬 3.6秒：プチュンと 音が おわる まで）
+  const SEE = { pre: 0.12, show: 0.1, pop: 0.5, big: 0.75, done: 0.06, cue: 0.55, back: 0.2, end: 0.2 }, END = { std: 0.8, gold: 2.0, geki: 3.6 };
   function beats(tn) { const out = [], n = tn.pip, L = tn.long; for (let i = 0; i < n - L; i++) out.push(i * BEAT); let t = (n - L) * BEAT; for (let i = 0; i < L; i++) { out.push(t); t += LONG_GAP; } return out; }
   const calm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (e) { return false; } };
 
@@ -400,7 +403,7 @@ const TCShoot = (() => {
   }
   function quiet(on) { if (!API || !API.quiet) return; if (on && !S.quiet) { S.quiet = true; try { API.quiet(true); } catch (e) { /* なし */ } } else if (!on && S.quiet) { S.quiet = false; try { API.quiet(false); } catch (e) { /* なし */ } } }
   function win(z, c) {                                 // 当たり：先に 音 → 0.1秒 あとに 保留の 丸の 馬バレ（お皿の 所には 出さない：まさちゃん 12/08 22:30）
-    const slot = S.holds.length, h = { z, c, slot, t0: null, pc: null, state: 'in' };
+    const slot = S.holds.length, h = { z, c, slot, t0: null, pc: null, state: 'in', at: S.t };
     S.holds.push(h);
     if (c === 7) {                                     // 激馬熱馬：保留の 丸の 中で プチュン → 丸は 真っ暗（音が 切れる まで）→ 虹と 同じ 音で 激馬熱馬の 絵
       quiet(true); se('gk_pchun3'); h.pc = S.t; S.lockT = S.t + PC_DARK + LEAD;
@@ -412,7 +415,8 @@ const TCShoot = (() => {
   }
   function finishShots() {                             // 撃ち おわり（保留 5つ・トークンなし・「やめる」）→ 少し まって「保留結果を見る」
     if (S.ended) return; S.ended = true; S.endT = S.t;
-    later(S.holds.some(h => h.c === 7) ? 3.6 : 2.0, toWait);
+    const L = S.holds[S.holds.length - 1], age = L ? S.t - L.at : 9;      // さいごの 当たりが 出て から（トークンが なくなった ときは もう おわって いる ことも ある）
+    later(Math.max(END.std, L && L.c === 7 ? END.geki - age : L && L.c >= 5 ? END.gold - age : 0), toWait);
   }
   function toWait() {
     if (!S) return;
@@ -428,19 +432,20 @@ const TCShoot = (() => {
   }
   async function runSee(gen) {                         // 保留を 1つ ずつ 開ける（お世話チャレンジと 同じ）。途中で 閉じた ときは そこで やめる（のこりは アプリが おぼえて いる）
     const live = () => !!S && S.gen === gen;
-    await wait(0.35);
+    await wait(SEE.pre);
     for (const h of S.holds) {
       if (!live()) return;
-      h.state = 'show'; h.showT = S.t; await wait(0.4); if (!live()) return;
+      h.state = 'show'; h.showT = S.t; await wait(SEE.show); if (!live()) return;
       const z = h.z;
       if (z.k === 'pt') {
-        S.pop = { v: z.v, t0: S.t, c: h.c }; se(z.v >= 200 ? 'dedeen' : 'piron');
+        const len = z.v >= 200 ? SEE.big : SEE.pop;
+        S.pop = { v: z.v, t0: S.t, c: h.c, len }; se(z.v >= 200 ? 'dedeen' : 'piron');
         let v = 0; try { v = await API.show(z); } catch (e) { v = 0; }
         if (!live()) return;
         S.sum += +z.v || 0; h.got = `＋${(+z.v || 0).toLocaleString('ja-JP')}P`;
-        await wait(1.25);
+        await wait(len);
       } else {
-        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(1.0); if (!live()) return; }
+        if (z.k === 'rt' || z.k === 'zn') { S.cue = { t0: S.t, txt: z.k === 'zn' ? '特化ゾーン！' : 'ルーレット！' }; se('kyuin'); await wait(SEE.cue); if (!live()) return; }
         S.hold = true; S.holdT = S.t;                  // いつもの 演出の 間は 射的の 画面を かくす
         let v = 0; try { v = await API.show(z); } catch (e) { v = 0; }
         if (!live()) return;
@@ -448,13 +453,13 @@ const TCShoot = (() => {
         if (z.k === 'tk') S.tk += z.n || 1;
         if (z.k === 'ct') S.ct += 1;
         h.got = z.k === 'tk' ? `チケット ×${z.n || 1}` : z.k === 'ct' ? `増幅チケット ×${+z.x === 5 ? 5 : 2}` : `＋${(+v || 0).toLocaleString('ja-JP')}P`;
-        await wait(0.45);
+        await wait(SEE.back);
       }
       if (!live()) return;
-      h.state = 'done'; h.doneT = S.t; await wait(0.3);
+      h.state = 'done'; h.doneT = S.t; await wait(SEE.done);
     }
     if (!live()) return;
-    await wait(0.25); if (!live()) return;
+    await wait(SEE.end); if (!live()) return;
     S.phase = 'end'; S.endT = S.t; S.more = canMoreNew(); se('fold');
   }
   function pressStart() { if (!S || S.phase !== 'title' || S.t < 0.35) return false; se('button'); S.press.start = S.t; newRound(); return true; }
@@ -580,6 +585,7 @@ const TCShoot = (() => {
   function step(dt) {
     S.t += dt;
     for (let i = S.sched.length - 1; i >= 0; i--) if (S.sched[i].t <= S.t) { const f = S.sched[i].fn; S.sched.splice(i, 1); f(); if (!S) return; }
+    if (S.skip != null) { if (S.pop) for (const q of S.sched) q.t = Math.min(q.t, S.t + 0.05); S.skip = null; }      // 第4.322版：ポイントの 札を タップで 先へ（前は 押しても 進まなかった：お世話チャレンジと 同じに）
     S.cool = Math.max(0, S.cool - dt);
     if (S.phase === 'title') { const u = S.t * 0.5; S.aim = [526 + Math.sin(u) * 260, 700 + Math.sin(u * 1.7) * 160]; }
     const kk = 1 - Math.exp(-dt * 16); S.gunAim[0] += (S.aim[0] - S.gunAim[0]) * kk; S.gunAim[1] += (S.aim[1] - S.gunAim[1]) * kk;
@@ -735,8 +741,8 @@ const TCShoot = (() => {
   }
   function drawPop(g) {
     if (S.cue) {
-      const u = S.t - S.cue.t0; if (u > 1.3) S.cue = null; else {
-        const a = sm(u / 0.12) * (1 - sm((u - 1.0) / 0.25)), s = backOut(u / 0.3) * (1 + (calm() ? 0 : 0.04 * Math.sin(TAU * 1.4 * u)));
+      const u = S.t - S.cue.t0; if (u > SEE.cue + 0.3) S.cue = null; else {
+        const a = sm(u / 0.1) * (1 - sm((u - SEE.cue - 0.05) / 0.2)), s = backOut(u / 0.3) * (1 + (calm() ? 0 : 0.04 * Math.sin(TAU * 1.4 * u)));
         g.save(); g.globalAlpha = a; g.translate(W / 2, 740); g.scale(s, s);
         const txt = S.cue.txt;
         putArt(g, 'cue|' + txt, -290, -90, 590, 186, q => {      // 第4.287版：1回 描いた 絵
@@ -748,8 +754,8 @@ const TCShoot = (() => {
       }
     }
     if (S.pop) {
-      const u = S.t - S.pop.t0; if (u > 1.6) S.pop = null; else {
-        const a = sm(u / 0.1) * (1 - sm((u - 1.25) / 0.3)), s = backOut(u / 0.3), P = S.pop;
+      const u = S.t - S.pop.t0; if (u > S.pop.len + 0.2) S.pop = null; else {
+        const a = sm(u / 0.06) * (1 - sm((u - S.pop.len) / 0.12)), s = backOut(u / 0.2), P = S.pop;
         g.save(); g.globalAlpha = a; g.translate(W / 2, 760 - 14 * easeOut(u / 0.8)); g.scale(s, s);
         putArt(g, 'pop|' + P.c + '|' + (+P.v || 0), -280, -108, 570, 236, q => {      // 第4.287版：1回 描いた 絵
           q.fillStyle = 'rgba(40,20,5,0.22)'; rrect(q, -265, -88, 540, 200, 26); q.fill();
@@ -867,7 +873,7 @@ const TCShoot = (() => {
   }
   T.tick = dt => { if (!S) return false; sizeUp(); step(dt); if (S) draw(); return !!S; };      // テスト・見本 用：dt 秒 進めて 1コマ 描く
 
-  return { load, ready, open, close, isOpen, covers, MAX_HOLD, NAME, _t: T, _art: () => ({ n: ARTC.size, px: ARTPX, bg: !!BGC }), get state() { return S; },
+  return { load, ready, open, close, isOpen, covers, MAX_HOLD, NAME, SEE, END, _t: T, _art: () => ({ n: ARTC.size, px: ARTPX, bg: !!BGC }), get state() { return S; },
     tap: what => !!act(what),                          // テスト 用：'fire'・'start'・'see'・'more'・'end'・'quit'・'help'
     aim: (x, y) => { if (S) { S.aim[0] = clamp(x, AIM_BOX[0], AIM_BOX[2]); S.aim[1] = clamp(y, AIM_BOX[1], AIM_BOX[3]); S.gunAim = S.aim.slice(); } },
     plates: () => (S ? S.plates.filter(p => p.alive && p.wait <= 0).map(p => [Math.round(p.x), Math.round(p.y)]) : []),

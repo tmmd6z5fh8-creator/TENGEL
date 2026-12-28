@@ -47,15 +47,15 @@ check('function tkSteps(cv, n, coin, im)' in fx and 'if (performance.now() < dar
       '扉：貼る 絵は プチュンの 間に 1つずつ 作る・光と ほこりは 小さな 紙に まとめて・おわったら すてる')
 check('T: 0.98, stride: 1.65,' in horse and 'const HURRY = 2.0' in care and 'Math.pow(clamp(h.opt.stage || 1, 0.5, 1), 0.35)' in horse and '/ RUN_MIX, 0, 1)' in horse and '(2.0 - vWalk)' not in horse,
       '馬：1歩 0.98秒・歩はば 1.65（1分に 約100m）・小さい 子は もっと 速い 足・急ぎ足は 2倍')
-check('const GROW_STEP = [50, 75, 150, 225, 225, 150]' in tca and 'var TC_MISSIONS = [[50, 500, 1, 50], [125, 1000, 2, 100], [275, 1500, 3, 150], [500, 2000, 4, 200]];' in pts,
-      '馬の 育つ 回数：50・＋75・＋150・＋225・＋225・＋150 ／ミッションの 回数も 50・125・275・500回')
+check('const GROW_STEP = [50, 50, 50, 50, 50, 400], GV = 3' in tca and '[50, 75, 150, 225, 225, 150]]' in tca and 'var TC_MISSIONS = [[50, 500, 1, 50], [100, 1000, 2, 100], [150, 1500, 3, 150], [200, 2000, 4, 200]];' in pts,
+      '馬の 育つ 回数（第4.322版で 50回ごと・大きくなってから 400回に）／ミッションの 回数も 50・100・150・200回')
 check('var CAP = 999999;' in pts and 'var TICKET_OFF = 50;' in pts, 'ポイントの 上限 999,999P・チケット＝50%オフ')
 js = """const P = require('./points.js'); const q = P.TengelPoints || P; console.log(JSON.stringify({ cap: q.CAP, room: q.room(999000), u: q.ULTRA.walls.map(w => w[2]), t: [17500, 22500, 32000, 42000, 1].map(q.ticketPrice),
-  tc: q.tcMissions(275, []).map(m => [m.n, m.done, m.id]), un: q.goneUnlocks([{ id: 'unlock-theme:neon', kind: 'unlock', what: 'theme:neon', amount: -5000, off: 50 }, { id: 'unlock-theme:sea', kind: 'unlock', what: 'theme:sea', amount: 0 }, { id: 'unlock-theme:snow', kind: 'unlock', what: 'theme:snow', amount: -3000 }], []).map(g => [g.theme, g.cost, g.tk]) }));"""
+  tc: q.tcMissions(150, []).map(m => [m.n, m.done, m.id]), un: q.goneUnlocks([{ id: 'unlock-theme:neon', kind: 'unlock', what: 'theme:neon', amount: -5000, off: 50 }, { id: 'unlock-theme:sea', kind: 'unlock', what: 'theme:sea', amount: 0 }, { id: 'unlock-theme:snow', kind: 'unlock', what: 'theme:snow', amount: -3000 }], []).map(g => [g.theme, g.cost, g.tk]) }));"""
 o = json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
 check(o['cap'] == 999999 and o['room'] == 999 and o['u'] == [32000, 32000, 32000, 22000, 42000, 42000], f'ウルトラパックの 壁紙：＋7,000P（{o["u"]}）')
 check(o['t'] == [8750, 11250, 16000, 21000, 1], f'チケットの 値段：半分（{o["t"]}）')
-check(o['tc'] == [[50, True, 'mission-tc-50'], [125, True, 'mission-tc-100'], [275, True, 'mission-tc-150'], [500, False, 'mission-tc-200']], 'トレーニングセンターの ミッション：しるし（id）は 前の まま')
+check(o['tc'] == [[50, True, 'mission-tc-50'], [100, True, 'mission-tc-100'], [150, True, 'mission-tc-150'], [200, False, 'mission-tc-200']], 'トレーニングセンターの ミッション：しるし（id）は 前の まま')
 check(o['un'] == [['neon', 5000, True], ['sea', 0, True], ['snow', 3000, False]], 'なくした 壁紙を 返す とき：50%オフで 解放して いたら ポイントと チケット')
 
 SRV_ENV = {k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}
@@ -253,23 +253,24 @@ try:
             print('■ ⑧ 馬の 育つ 回数・④ 馬の 動き・① 扉')
             now = int(time.time() * 1000); mk = lambda c, lv=None, **k: json.dumps(dict({'v': 1, 'stock': 20, 'stockAt': now, 'cares': c, 'seen': now, 'poops': [], 'pq': []}, **({} if lv is None else {'lv': lv}), **k))
             errs = []
-            for c0, lv0, c1, lv1 in ((30, 0, 20, 0), (75, 1, 50, 1), (200, 2, 225, 2), (299, 3, 497, 3), (375, 5, 725, 5), (449, 5, 873, 5)):
-                cx = ctx_of(b, {'tengel.tc': mk(c0, lv0)}); pg = start(cx, errs, APP); pg.evaluate('() => TCOpen()'); pg.wait_for_function("() => window.TCApp && TCApp.state && document.querySelector('#tcOv.on')", timeout=120000)
-                s = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, TCApp.state.gv]"); check(s == [c1, lv1, 2], f'前の 版の {c0}回（{lv0}段目）→ {s[0]}回（{s[1]}段目：小さく ならない）'); cx.close()
-            cx = ctx_of(b, {'tengel.tc': mk(49, 0, gv=2)}); pg = start(cx, errs, APP); pg.evaluate('() => TCOpen()'); pg.wait_for_function("() => window.TCApp && document.querySelector('#tcOv.on') && !document.querySelector('#tcOv .tcld')", timeout=120000); pg.wait_for_timeout(2500)
+            # 第4.322版（12/29 01:05）：50回ごと・大きくなってから 400回。前の 決まり（gv なし＝75回ごと・gv 2＝第4.321版）の 回数は 今の 段と 割合を そのまま
+            for c0, lv0, c1, lv1, gv0 in ((30, 0, 20, 0, 0), (75, 1, 50, 1, 0), (200, 2, 133, 2, 0), (299, 3, 199, 3, 0), (375, 5, 250, 5, 0), (449, 5, 644, 5, 0), (125, 2, 100, 2, 2), (300, 3, 155, 3, 2), (725, 5, 250, 5, 2), (874, 5, 647, 5, 2)):
+                cx = ctx_of(b, {'tengel.tc': mk(c0, lv0, **({'gv': gv0} if gv0 else {}))}); pg = start(cx, errs, APP); pg.evaluate('() => TCOpen()'); pg.wait_for_function("() => window.TCApp && TCApp.state && document.querySelector('#tcOv.on')", timeout=120000)
+                s = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, TCApp.state.gv]"); check(s == [c1, lv1, 3], f'前の 版の {c0}回（{lv0}段目{"・第4.321版" if gv0 else ""}）→ {s[0]}回（{s[1]}段目：小さく ならない）'); cx.close()
+            cx = ctx_of(b, {'tengel.tc': mk(49, 0, gv=3)}); pg = start(cx, errs, APP); pg.evaluate('() => TCOpen()'); pg.wait_for_function("() => window.TCApp && document.querySelector('#tcOv.on') && !document.querySelector('#tcOv .tcld')", timeout=120000); pg.wait_for_timeout(2500)
             G = "() => ({ c: TCApp.state.cares, lv: TCApp.state.lv, col: TCApp.state.color, m: document.querySelector('#tcOv .tcmsg').textContent, st: TCCare.S && window.TCApp._t ? 0 : 0 })"
             check(pg.evaluate(G)['c'] == 49, '新しい 版の 保存は そのまま（49回）')
-            for c, lv, txt in ((50, 1, 'お世話 50回！大きく育ったよ'), (125, 2, 'お世話 125回！大きく育ったよ'), (275, 3, 'お世話 275回！大きく育ったよ'), (500, 4, 'お世話 500回！大きく育ったよ'), (725, 5, 'お世話 725回！一番大きく育ったよ')):
+            for c, lv, txt in ((50, 1, 'お世話 50回！大きく育ったよ'), (100, 2, 'お世話 100回！大きく育ったよ'), (150, 3, 'お世話 150回！大きく育ったよ'), (200, 4, 'お世話 200回！大きく育ったよ'), (250, 5, 'お世話 250回！一番大きく育ったよ')):
                 pg.evaluate("(c) => { TCApp.state.cares = c - 1; }", c); pg.wait_for_timeout(300); a = pg.evaluate(G)['lv']; pg.evaluate("(c) => { TCApp.state.cares = c; }", c)
                 try: pg.wait_for_function("(t) => document.querySelector('#tcOv .tcmsg').textContent.includes(t)", arg=txt, timeout=30000); okm = True
                 except Exception: okm = False
                 g = pg.evaluate(G); check(a == lv - 1 and okm and g['lv'] == lv, f'{c - 1}回では 育たない → {c}回で「{txt}」（{g["m"]!r}）')
-            pg.evaluate("() => { TCApp.state.cares = 874; }"); pg.wait_for_timeout(400); a = pg.evaluate(G); pg.evaluate("() => { TCApp.state.cares = 875; }")
-            try: pg.wait_for_function("() => document.querySelector('#tcOv .tcmsg').textContent.includes('お世話 875回！')", timeout=60000); okm = True
+            pg.evaluate("() => { TCApp.state.cares = 649; }"); pg.wait_for_timeout(400); a = pg.evaluate(G); pg.evaluate("() => { TCApp.state.cares = 650; }")
+            try: pg.wait_for_function("() => document.querySelector('#tcOv .tcmsg').textContent.includes('お世話 650回！')", timeout=60000); okm = True
             except Exception: okm = False
-            g = pg.evaluate(G); check(a['lv'] == 5 and a['col'] == 0 and okm and g['c'] == 0 and g['lv'] == 0 and g['col'] == 1, f'875回で 次の 色の 子（{g["m"]!r}）')
+            g = pg.evaluate(G); check(a['lv'] == 5 and a['col'] == 0 and okm and g['c'] == 0 and g['lv'] == 0 and g['col'] == 1, f'650回で 次の 色の 子（{g["m"]!r}）')
             # 説明書（トレーニングセンターの「？」）
-            gd = pg.evaluate("() => { TCGuide.open(document.querySelector('#tcOv .tcst'), {}); const t = document.querySelector('#tcOv').innerText; TCGuide.close(); return t; }"); check('50・125・275・500・725回' in gd and '875回' in gd and '50%オフ' in gd and '450回' not in gd, 'トレーニングセンターの 説明：50・125・275・500・725回・875回・チケットは 50%オフ')
+            gd = pg.evaluate("() => { TCGuide.open(document.querySelector('#tcOv .tcst'), {}); const t = document.querySelector('#tcOv').innerText; TCGuide.close(); return t; }"); check('50・100・150・200・250回' in gd and '400回（全部で650回）' in gd and '50%オフ' in gd and '450回' not in gd and '875回' not in gd, 'トレーニングセンターの 説明：50回ごと・大きくなってから 400回（650回）・チケットは 50%オフ')
             # 馬の 速さ：1分に 何 m（形の 1 ＝ 約1m）
             v = pg.evaluate("() => [0.6, 0.8, 1].map(s => +(TCHorse.walkSpeed({ opt: { stage: s } }, 1, 1) * 60).toFixed(0))"); check(95 <= v[2] <= 110 and v[0] > v[2], f'歩く 速さ：1分に 約{v[2]}m（前は 70m・本物は 約110m）・小さい 子は 足が 速い（{v}）')
             # 扉：プチュンの 間は 下の 牧場を 描かない

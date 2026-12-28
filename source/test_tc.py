@@ -1510,13 +1510,13 @@ try:
         check(n4['v'] < 40000 and n4['fix'] is None and n4['slim'] is None and n4['skin'] is None and not n4['fx'] and n4['err'] == 0,
               f'いつもの 馬：直しの 印は ない（前と 同じ 描き方）・描く ときの エラー なし（頂点 {n4["v"]}）')
         # 第4.168版（まさちゃん 2026/11/14 01:26「幻の馬と神様馬の大きさを、いつもの馬と同じ大きさに合わせる。※足の形、動き方も全て一緒にして！あくまで、外見が違うだけにして！」）：
-        #   大きさ＝いつもの 馬の いまの 大きさ（お世話 0回＝0.6倍・725回〜＝1.0倍〈第4.321版〉。前は いつも 1.7倍）・神様馬の 立ち方を 広げない・立った ままに しない（歩く・走る・うんちも 同じ）
+        #   大きさ＝いつもの 馬の いまの 大きさ（お世話 0回＝0.6倍・250回〜＝1.0倍〈第4.322版〉。前は いつも 1.7倍）・神様馬の 立ち方を 広げない・立った ままに しない（歩く・走る・うんちも 同じ）
         s4 = {}
         for kind4 in ('maboroshi', 'kamisama'):
             p4.evaluate("(k) => TCApp._t.startVisit(k)", kind4)
             p4.wait_for_function("(k) => TCApp.state.visit && TCApp.state.visit.kind === k && window.__HO && window.__HO.meta.v > 80000", arg=kind4, timeout=120000); p4.wait_for_timeout(600)
             s4[kind4] = p4.evaluate(HI)
-        p4.evaluate("() => { TCApp.state.cares = 750; TCApp.state.lv = 5; }")      # いちばん 大きい とき（1.0倍：第4.321版から 725回〜・見えて いる 段 lv＝5）で 形の 直しを はかる（前は 1.7倍で はかって いた ＝ 画素の 数は 約 1/3）
+        p4.evaluate("() => { TCApp.state.cares = 300; TCApp.state.lv = 5; }")      # いちばん 大きい とき（1.0倍：第4.322版から 250回〜・見えて いる 段 lv＝5）で 形の 直しを はかる（前は 1.7倍で はかって いた ＝ 画素の 数は 約 1/3）
         r4 = {}
         for kind4 in ('maboroshi', 'kamisama'):
             p4.evaluate("(k) => TCApp._t.startVisit(k)", kind4)
@@ -1525,7 +1525,7 @@ try:
             r4[kind4]['m'] = [p4.evaluate("(deg) => window.__tcMetric(deg)", deg4) for deg4 in (180, 0)]
         mb, km = r4['maboroshi'], r4['kamisama']
         check(n4['stage'] == 0.6 and all(s4[k]['stage'] == 0.6 and s4[k]['stance'] == 0 and not s4[k]['stand'] for k in s4) and all(r4[k]['stage'] == 1 and r4[k]['stance'] == 0 and not r4[k]['stand'] for k in r4),
-              f'第4.168版：幻の馬・神様馬の 大きさは いつもの 馬と 同じ（お世話 0回＝{n4["stage"]}倍：{[s4[k]["stage"] for k in s4]}／725回〜＝1倍：{[r4[k]["stage"] for k in r4]}。前は いつも 1.7倍）・神様馬の 立ち方は 形の まま・立った ままに しない')
+              f'第4.168版：幻の馬・神様馬の 大きさは いつもの 馬と 同じ（お世話 0回＝{n4["stage"]}倍：{[s4[k]["stage"] for k in s4]}／250回〜＝1倍：{[r4[k]["stage"] for k in r4]}。前は いつも 1.7倍）・神様馬の 立ち方は 形の まま・立った ままに しない')
         check(sorted(set(got4)) == ['tc_horse_bk_kamisama2.bin', 'tc_horse_bk_kamisama2.json', 'tc_horse_bk_maboroshi2.bin', 'tc_horse_bk_maboroshi2.json'],
               f'アプリが 読むのは 直した 形 だけ（{sorted(set(got4))}）')
         check(mb['fix'] is not None and mb['fix'].get('two') == 1 and mb['fix'].get('nfix') == 1 and mb['fx'] and mb['slim'] is not None and mb['slim']['w'] == [0.779, 0.62] and mb['err'] == 0,
