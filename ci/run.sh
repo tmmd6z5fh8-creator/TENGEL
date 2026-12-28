@@ -78,10 +78,14 @@ if [ -f "$ROOT/ci/perf_only.js" ]; then
   APP=$(find "$ROOT/dd/Build/Products" -maxdepth 2 -name "*.app" -type d | head -1); BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1; sleep 20
   xcrun simctl install "$IPHONE" "$APP" > "$OUT/iphone-install.txt" 2>&1; D=$(xcrun simctl get_app_container "$IPHONE" "$BID" data 2> /dev/null); mkdir -p "$D/Documents"
-  cp "$ROOT/ci/perf_only.js" "$D/Documents/selftest.js"; xcrun simctl launch "$IPHONE" "$BID" -tengelSelfTest > "$OUT/iphone-launch.txt" 2>&1
-  for i in $(seq 1 1500); do for m in door ticket; do [ -f "$D/Documents/mark-$m.txt" ] && [ ! -f "$OUT/shots/$m.png" ] && xcrun simctl io "$IPHONE" screenshot --type=png "$OUT/shots/$m.png" > /dev/null 2>&1; done; [ -f "$D/Documents/report-perf.json" ] && break; sleep 0.2; done
-  cp "$D/Documents/report-perf.json" "$OUT/" 2> /dev/null; for m in door ticket; do [ -f "$OUT/shots/$m.png" ] && sips -s format jpeg -s formatOptions 75 --resampleWidth 700 "$OUT/shots/$m.png" --out "$OUT/shots/$m.jpg" > /dev/null 2>&1 && rm -f "$OUT/shots/$m.png"; done
-  say "== perf only: $([ -f "$OUT/report-perf.json" ] && echo done || echo none)"; exit 0
+  cp "$ROOT/ci/perf_only.js" "$D/Documents/selftest.js"
+  for n in 0 1 2 3 4 5; do
+    rm -f "$D/Documents/report-perf.json"; xcrun simctl launch "$IPHONE" "$BID" -tengelSelfTest >> "$OUT/iphone-launch.txt" 2>&1
+    for i in $(seq 1 600); do for m in door ticket; do [ -f "$D/Documents/mark-$m.txt" ] && [ ! -f "$OUT/shots/$m.png" ] && xcrun simctl io "$IPHONE" screenshot --type=png "$OUT/shots/$m.png" > /dev/null 2>&1; done; [ -f "$D/Documents/report-perf.json" ] && break; sleep 0.2; done
+    sleep 1; cp "$D/Documents/report-perf.json" "$OUT/report-perf-$n.json" 2> /dev/null; xcrun simctl terminate "$IPHONE" "$BID" > /dev/null 2>&1; sleep 4
+  done
+  for m in door ticket; do [ -f "$OUT/shots/$m.png" ] && sips -s format jpeg -s formatOptions 75 --resampleWidth 700 "$OUT/shots/$m.png" --out "$OUT/shots/$m.jpg" > /dev/null 2>&1 && rm -f "$OUT/shots/$m.png"; done
+  say "== perf only: $(ls "$OUT"/report-perf-*.json 2> /dev/null | wc -l) files"; exit 0
 fi
 
 # 2) Swift 6 の厳しいチェック

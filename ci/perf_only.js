@@ -1317,7 +1317,8 @@ const TCFX = (() => {
   async function one(FX, name, R, shots) {
     var st = document.createElement('div'); st.style.cssText = 'position:fixed;left:0;top:120px;width:390px;height:614px;z-index:2147483000;background:#4a7a3a;overflow:hidden'; st.className = 'tcst';
     var cv = document.createElement('canvas'); cv.className = 'tcfx'; cv.width = 1170; cv.height = 1842; cv.style.cssText = 'position:absolute;left:0;top:0;width:390px;height:614px'; st.appendChild(cv); document.body.appendChild(st);
-    await sleep(700); FR = []; var ev = {}, t0 = performance.now(), mo = new MutationObserver(function () { if (cv.classList.contains('on') && !ev.play) ev.play = performance.now() - t0; if (!cv.classList.contains('on') && ev.play && !ev.end) ev.end = performance.now() - t0; });
+    var css = document.createElement('style'); css.textContent = '.tcst .tcfx{display:none}.tcst .tcfx.on{display:block}'; st.appendChild(css);
+    await sleep(900); FR = []; var ev = {}, t0 = performance.now(), mo = new MutationObserver(function () { if (cv.classList.contains('on') && !ev.play) ev.play = performance.now() - t0; if (!cv.classList.contains('on') && ev.play && !ev.end) ev.end = performance.now() - t0; });
     mo.observe(cv, { attributes: true, attributeFilter: ['class'] });
     var a = performance.now(), p = FX.ticket(cv, { n: 2, bg: 'morning', puchun: true, se: function () { } }); ev.call = performance.now() - a;
     while (!ev.play) await sleep(30);
@@ -1327,19 +1328,26 @@ const TCFX = (() => {
     var F = FR; FR = null; st.remove(); if (shots) return;
     var PH = [['プチュン', 0, ev.play], ['扉が落ちる', ev.play, ev.play + 700], ['タップ待ち', ev.play + 700, ev.tap], ['開く', ev.tap, ev.tap + 1250], ['白・もどる', ev.tap + 1250, ev.tap + 2150], ['チケット', ev.tap + 2150, ev.stop]], out = { ev: ev };
     PH.forEach(function (q) { var f = F.filter(function (x) { return x[0] - t0 >= q[1] && x[0] - t0 < q[2]; }), g = f.map(function (x) { return x[1]; }).sort(function (x, y) { return x - y; });
-      out[q[0]] = { n: f.length, mean: +(g.reduce(function (x, y) { return x + y; }, 0) / Math.max(1, g.length)).toFixed(1), p95: +(g[Math.floor(g.length * 0.95)] || 0).toFixed(1), max: +(g[g.length - 1] || 0).toFixed(1), over20: g.filter(function (x) { return x > 20; }).length, over34: g.filter(function (x) { return x > 34; }).length, js: +(f.reduce(function (x, y) { return x + y[2]; }, 0) / Math.max(1, f.length)).toFixed(2) }; });
+      out[q[0]] = [f.length, +(g.reduce(function (x, y) { return x + y; }, 0) / Math.max(1, g.length)).toFixed(1), +(g[Math.floor(g.length * 0.95)] || 0).toFixed(0), +(g[g.length - 1] || 0).toFixed(0), g.filter(function (x) { return x > 34; }).length].join(' '); });
+    out.spikes = F.filter(function (x) { return x[1] > 28 && x[0] - t0 < ev.stop; }).map(function (x) { return Math.round(x[0] - t0) + ':' + Math.round(x[1]) + (x[2] > 8 ? 'j' + Math.round(x[2]) : ''); }).join(' ');
     (R[name] = R[name] || []).push(out);
   }
   async function main() {
     await new Promise(function (r) { if (document.readyState === 'complete') r(); else window.addEventListener('load', function () { r(); }); }); await sleep(3500);
-    var R = { ua: navigator.userAgent, dpr: devicePixelRatio, w: innerWidth, h: innerHeight };
+    var mode = 0; try { mode = +localStorage.getItem('perfmode') || 0; localStorage.setItem('perfmode', String(mode + 1)); } catch (e) { }
+    var R = { mode: mode, ua: navigator.userAgent, dpr: devicePixelRatio, w: innerWidth, h: innerHeight };
     try {
       var U = { 'tk_door_closed.webp': await art(1086, 1448, 1), 'tk_door_open.webp': await art(1086, 1448, 2), 'tk_ticket.webp': await art(860, 420, 3), 'tk_coin.webp': await art(860, 420, 4) };
       window.TC_ASSET = function (p) { return U[p] || p; };
       await new Promise(function (ok, ng) { var s = document.createElement('script'); s.src = 'tc_bundle.js'; s.onload = ok; s.onerror = ng; document.head.appendChild(s); });
-      var NEW = window.TCFX, OLD = OLDFX(); if (NEW.idle) NEW.idle(); last = performance.now(); raf0(mon); await sleep(1500);
-      for (var i = 0; i < 3; i++) { await one(OLD, 'old', R); await one(NEW, 'new', R); post('mark-turn' + i + '.txt', '1'); }
-      await one(NEW, 'new', R, true);
+      var NEW = window.TCFX, OLD = OLDFX(), k = mode % 3; last = performance.now(); raf0(mon); await sleep(1500);
+      if (k === 0) { await one(OLD, '前・はじめて', R); await one(OLD, '前・2回目', R); }
+      else if (k === 1) { await one(NEW, '今・はじめて（下ごしらえ なし）', R); await one(NEW, '今・2回目（下ごしらえ なし）', R); }
+      else {
+        var st = document.createElement('div'); st.style.cssText = 'position:fixed;left:0;top:120px;width:390px;height:614px;overflow:hidden'; st.className = 'tcst'; var cv = document.createElement('canvas'); cv.className = 'tcfx'; cv.width = 1170; cv.height = 1842; st.appendChild(cv); document.body.appendChild(st);
+        await sleep(500); FR = []; var a = performance.now(); await NEW.idle(cv); R.idle = [Math.round(performance.now() - a), FR.map(function (x) { return Math.round(x[1]); }).join(' ')]; FR = null; st.remove(); await sleep(1500);
+        await one(NEW, '今・はじめて', R); await one(NEW, '今・2回目', R); if (mode < 3) await one(NEW, '今', R, true);
+      }
     } catch (e) { R.exception = String(e && (e.stack || e.message || e)); }
     R.errors = errs; post('report-perf.json', JSON.stringify(R, null, 1));
   }

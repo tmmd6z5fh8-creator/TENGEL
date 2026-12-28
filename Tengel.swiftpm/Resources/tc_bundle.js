@@ -118,6 +118,7 @@
     run: { T: 0.5, st: 0.38, A: 0.5, K: 1.3, F: 1.0, ph: { HL: 0, HR: 0.1, FL: 0.52, FR: 0.62 }, bob: 0.028, pitch: 0.045, nod: 0.12 },      
   };
   const DEEP_N = 0.22, DEEP_H = 0.1;                 
+  const RUN_MIX = 0.83;                              
   const RUN_V = 7.5;                                  
   
   
@@ -125,12 +126,15 @@
   
   
   
+  
+  
+  
   const WALK = {
-    T: 1.2, stride: 1.4,
+    T: 0.98, stride: 1.65,
     touch: { HL: 0, FL: 0.258, HR: 0.5, FR: 0.758 },
     F: { beta: 0.70, piv: [-0.03, 1.45], c: -0.07, lift: 0.1, peak: 0.36, bo: 0.55, boLen: 0.12, land: 0.15, landLen: 0.10, flex: 1.35, fpeak: 0.3, bend: 1 },
     H: { beta: 0.73, piv: [-0.08, 1.36], c: -0.07, lift: 0.07, peak: 0.42, bo: 0.5, boLen: 0.12, land: 0.10, landLen: 0.08, flex: 0.8, fpeak: 0.32, bend: -1 },
-    nod: 0.05, pitch: 0.0, roll: 0.025, tail: 0.12, drop: 0.02, slide: 0.11, neck: 0.16,
+    nod: 0.056, pitch: 0.0, roll: 0.027, tail: 0.14, drop: 0.036, slide: 0.16, neck: 0.15,
   };
   
   
@@ -151,6 +155,7 @@
     const hv = h.opt.heavy != null ? h.opt.heavy : ((h.opt.stage || 1) > 1.3 ? 1 : 0), W = JSON.parse(JSON.stringify(WALK));
     W.T *= 1 + 0.32 * hv; W.stride *= 1 + 0.06 * hv; W.nod *= 1 + 0.7 * hv; W.roll *= 1 + 1.4 * hv; W.neck += 0.08 * hv; W.drop += 0.012 * hv; W.tail *= 1 + 0.5 * hv;
     W.F.lift *= 1 - 0.3 * hv; W.H.lift *= 1 - 0.25 * hv; W.F.flex *= 1 - 0.2 * hv;
+    W.T *= Math.pow(clamp(h.opt.stage || 1, 0.5, 1), 0.35);      
     W.heavy = hv; h.walk = W; return W;
   }
   
@@ -686,8 +691,9 @@
     
     const br = Math.sin(TAU * t / (st.mode === 'sleep' ? 4.2 : 3.1));
     off[4] = 0.006 * br * (st.mode === 'sleep' ? 2.2 : 1);
-    set('tail', 0.04 * Math.sin(TAU * t / 2.7) + st.tailFlick, 0.18 * Math.sin(TAU * t / 3.9 + 1) + 0.25 * st.tailFlick);
-    if (h.bi.tail2 != null && !(st.sl > 0.001)) set('tail2', 0.03 * Math.sin(TAU * t / 2.7 - 0.8), 0.14 * Math.sin(TAU * t / 3.9 + 0.3) + 0.2 * st.tailFlick);     
+    const fY = st.flickY || 0, fY2 = st.flickY2 || 0;      
+    set('tail', 0.05 * Math.sin(TAU * t / 2.1) + st.tailFlick, 0.2 * Math.sin(TAU * t / 2.9 + 1) + fY);
+    if (h.bi.tail2 != null && !(st.sl > 0.001)) set('tail2', 0.035 * Math.sin(TAU * t / 2.1 - 0.8), 0.16 * Math.sin(TAU * t / 2.9 + 0.3) + fY2);     
     
     const mix = (n, a) => set(n, a[0], a[1]);
     const trs = {};
@@ -738,8 +744,8 @@
       const u = (t - r.t0) / r.dur; if (u < 0 || u > 1) continue;
       const gn = lieF * (r.cut != null ? 1 - smooth(clamp((t - r.cut) / 0.25, 0, 1)) : 1); if (gn <= 0.001) continue;
       const e = smooth(clamp(u / 0.18, 0, 1)) * (1 - smooth(clamp((u - 0.78) / 0.22, 0, 1))) * gn, tt = t - r.t0;
-      if (r.k === 'nuzzle') { set('neck', -0.16 * e); set('head', -0.12 * e + 0.07 * e * Math.sin(TAU * 1.5 * tt), 0.12 * e * (r.side || 1)); }            
-      else if (r.k === 'swish') { set('tail', -0.25 * e, 0.75 * e * Math.sin(TAU * 1.3 * tt)); if (h.bi.tail2 != null) set('tail2', 0, 0.6 * e * Math.sin(TAU * 1.3 * tt - 0.9)); }      
+      if (r.k === 'nuzzle') { set('neck', -0.16 * e); set('head', -0.12 * e + 0.075 * e * Math.sin(TAU * 1.9 * tt), 0.12 * e * (r.side || 1)); }            
+      else if (r.k === 'swish') { set('tail', -0.25 * e, 0.75 * e * Math.sin(TAU * 1.7 * tt)); if (h.bi.tail2 != null) set('tail2', 0, 0.62 * e * Math.sin(TAU * 1.7 * tt - 0.9)); }      
       else if (r.k === 'stretch' && h.lie) {          
         
         const G = h.lie.geo, D = 0.3, st_ = (a, b) => smooth(clamp((u - a) / (b - a), 0, 1)), lf = (a, b) => { const q = clamp((u - a) / (b - a), 0, 1); return Math.sin(Math.PI * q); };
@@ -753,7 +759,7 @@
       }
       else if (r.k === 'sneeze') { const j = Math.exp(-Math.pow((u - 0.45) / 0.06, 2)) * gn; set('neck', -0.05 * e - 0.18 * j); set('head', -0.3 * j); off[1] -= 0.012 * j; }          
       else if ((r.k === 'hop' || r.k === 'frisk') && h.lie) {      
-        const per = r.k === 'hop' ? 0.56 : 0.48, ph = tt / per, k = e, hi = r.k === 'hop' ? 1 : 0.85;
+        const per = r.k === 'hop' ? 0.5 : 0.42, ph = tt / per, k = e, hi = r.k === 'hop' ? 1 : 0.85;
         const sw = L => { const q = ((ph + (L === 'FL' || L === 'HR' ? 0 : 0.5)) % 1 + 1) % 1; return q < 0.56 ? Math.pow(Math.sin(Math.PI * q / 0.56), 1.3) : 0; };
         const bob = 0.03 * k * Math.abs(Math.sin(TAU * ph));                     
         off[1] += bob; off[3] += 0.03 * k;                                       
@@ -762,12 +768,12 @@
         set('tail', -0.45 * k, 0.32 * k * Math.sin(TAU * ph));
       }
       else if (r.k === 'tilt') { set('head', 0.1 * e, 0.38 * e * (r.side || 1)); set('neck', 0.05 * e, 0.1 * e * (r.side || 1)); }                  
-      else if (r.k === 'nod') { set('neck', -0.17 * e * (0.5 + 0.5 * Math.sin(TAU * 1.6 * tt - 1.57))); set('head', -0.08 * e * Math.sin(TAU * 1.6 * tt)); }   
+      else if (r.k === 'nod') { set('neck', -0.17 * e * (0.5 + 0.5 * Math.sin(TAU * 2.0 * tt - 1.57))); set('head', -0.08 * e * Math.sin(TAU * 2.0 * tt)); }   
       else if (r.k === 'yawn') { const k = Math.sin(Math.PI * clamp(u * 1.15, 0, 1)) * gn; set('neck', 0.22 * k); set('head', 0.34 * k); off[4] += 0.01 * k; }          
       else if (r.k === 'sniff') { set('neck', -0.5 * e); set('head', -0.28 * e + 0.04 * e * Math.sin(TAU * 4.5 * tt), 0.15 * e * (r.side || 0)); }       
-      else if (r.k === 'eat') { set('neck', -0.08 * e); set('head', 0.06 * e + 0.035 * e * Math.sin(TAU * 2.4 * tt), 0.1 * e * (r.side || 0)); }          
+      else if (r.k === 'eat') { set('neck', -0.08 * e - 0.025 * e * Math.sin(TAU * 1.3 * tt)); set('head', 0.06 * e + 0.045 * e * Math.sin(TAU * 2.6 * tt), 0.1 * e * (r.side || 0)); }          
       else if (r.k === 'beg') { set('neck', 0.04 * e); set('head', 0.06 * e, 0.3 * e * (r.side || 1)); }                                          
-      else if (r.k === 'happy') { const j = Math.max(0, Math.sin(TAU * 1.1 * tt)) * e; set('neck', 0.1 * j); set('head', -0.06 * j); set('tail', -0.2 * e, 0.55 * e * Math.sin(TAU * 1.6 * tt)); }  
+      else if (r.k === 'happy') { const j = Math.max(0, Math.sin(TAU * 1.5 * tt)) * e; set('neck', 0.1 * j); set('head', -0.06 * j); set('tail', -0.2 * e, 0.55 * e * Math.sin(TAU * 2.0 * tt)); }  
       else if (r.k === 'shake') {          
         const j = Math.exp(-tt * 3.2) * smooth(clamp(tt / 0.08, 0, 1)) * gn, w = Math.sin(TAU * 4.6 * tt) * j;
         set('neck', 0.06 * e, 0.2 * w * (r.side || 1)); set('head', -0.05 * j * Math.abs(Math.sin(TAU * 4.6 * tt)), 0.34 * w * (r.side || 1)); off[5] += 0.012 * w;
@@ -784,7 +790,9 @@
       else if (r.k === 'deep') {           
         const d = r.ds && r.ds.length ? r.ds.reduce((a, s) => a + smooth(clamp((t - s) / 0.45, 0, 1)), 0) / r.ds.length : 0;
         const dn = r.dn != null ? r.dn : DEEP_N, dh = r.dh != null ? r.dh : DEEP_H;
-        set('neck', (-0.1 - dn * d) * e); set('head', (-0.14 + dh * d) * e + 0.035 * e * Math.sin(TAU * 1.9 * tt));
+        
+        const dg = 0.5 - 0.5 * Math.cos(TAU * 1.05 * tt);
+        set('neck', (-0.1 - dn * d) * e - 0.04 * e * dg, 0.02 * e * Math.sin(TAU * 0.52 * tt)); set('head', (-0.14 + dh * d) * e + 0.03 * e * dg + 0.042 * e * Math.sin(TAU * 2.1 * tt), 0.03 * e * Math.sin(TAU * 0.52 * tt + 0.6));
       }      
       else if (r.k === 'lick') { const j = Math.sin(Math.PI * clamp((u - 0.2) / 0.6, 0, 1)); set('neck', -0.1 * e); set('head', 0.12 * j, 0.1 * j * (r.side || 1)); }      
       else if (r.k === 'nibble') { set('neck', -0.3 * e); set('head', -0.05 * e + 0.05 * e * Math.sin(TAU * 3.2 * tt), 0.2 * e * (r.side || 0)); }      
@@ -792,7 +800,10 @@
     
     const gz = smooth(st.graze), lk = st.lookS || st.look;
     set('neck', -0.62 * gz + 0.05 * lk[1], 0.35 * lk[0]); set('head', -0.38 * gz + 0.04 * lk[1], 0.25 * lk[0]);
-    if (gz > 0.5) set('head', 0.04 * Math.sin(TAU * t * 1.7) * smooth((gz - 0.5) * 2) * 0.5);     
+    if (gz > 0.5) {      
+      const k = smooth((gz - 0.5) * 2), q = (t / 1.2) % 1, pull = Math.pow(Math.max(0, Math.sin(Math.PI * clamp(q / 0.38, 0, 1))), 1.6);
+      set('head', (0.032 * Math.sin(TAU * t * 1.9) - 0.05 * pull) * k); set('neck', 0.045 * pull * k, 0.03 * k * Math.sin(TAU * t / 3.4));
+    }
     
     if (!h.lie) h.lie = buildLieKeys(h.bones, h.probe);
     
@@ -899,15 +910,19 @@
         st.mode = 'run'; st.lap = 0; st.runV = 0; st.runEnd = 0; st.runT = 0; st.tPrev = null; st.toTrack = true; return;
       }
     }
-    if (special === 'walk' || (!special && rnd() < 0.4)) {          
+    if (special === 'walk' || (!special && rnd() < 0.5)) {          
       pickWalkTarget(h, st, rnd);
       st.mode = 'walk'; st.until = t + 30; return;
     }
     
-    st.mode = 'idle'; st.until = t + 5 + rnd() * 9;
+    st.mode = 'idle'; st.until = t + 3.5 + rnd() * 5;      
     const k = rnd();
     st.want.graze = k < 0.35 ? 1 : 0;
     st.want.look = k >= 0.35 && k < 0.7 ? [(rnd() - 0.5) * 1.6, (rnd() - 0.5) * 0.8] : [0, 0];
+    if (k >= 0.7 && !(st.force && st.force.length)) {      
+      const a = rnd(), kind = a < 0.34 ? 'swish' : a < 0.6 ? 'shake' : a < 0.82 ? 'headup' : 'paw';
+      react(st, kind, { swish: 1.8, shake: 1.1, headup: 2.4, paw: 1.8 }[kind], t + 0.5 + rnd() * 1.2, { side: rnd() < 0.5 ? -1 : 1 });
+    }
   }
   
   function steer(st, target, dt, maxW, gain, resp, ff) {
@@ -929,7 +944,7 @@
     if (st.mode === 'walk' && st.tgt) {
       const dx = st.tgt[0] - st.x, dy = st.tgt[1] - st.y, dist = Math.hypot(dx, dy / 0.5);
       const want = Math.atan2(dy / 0.5, dx), turn = angDiff(st.dir, want);
-      steer(st, want, dt, 1.1 * hk, 1.8 * hk, 3.5 * hk); steered = true;
+      steer(st, want, dt, 1.5 * hk, 2.3 * hk, 5 * hk); steered = true;      
       wantW = 1;
       effT = lerp(1, hk > 1 && dist > 170 ? 0.5 : 0.25, smooth((Math.abs(turn) - 0.25) / 0.9)) * clamp(dist / 90, 0.5, 1);   
       
@@ -937,25 +952,25 @@
       if (dist < Math.max(hk > 1 ? 40 : 28, 0.06 * s * h.H) || (hk > 1 && st.closeT > 1.4)) {
         st.closeT = 0;
         
-        if (!(st.force && st.force.length) && !st.forcedWalk && !st.careHold && rnd() < 0.45 && pickWalkTarget(h, st, rnd)) { st.until = t + 30; }
-        else { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 4 + rnd() * 7; st.want.graze = rnd() < 0.3 ? 1 : 0; st.want.look = [0, 0]; }
+        if (!(st.force && st.force.length) && !st.forcedWalk && !st.careHold && rnd() < 0.55 && pickWalkTarget(h, st, rnd)) { st.until = t + 30; }
+        else { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 2.5 + rnd() * 4.5; st.want.graze = rnd() < 0.3 ? 1 : 0; st.want.look = [0, 0]; }
       }
     } else if (st.mode === 'turn') {               
       const d = angDiff(st.dir, st.turnTo);
-      steer(st, st.turnTo, dt, 1.25 * hk, 2.4 * hk, 4.5 * hk); steered = true;
+      steer(st, st.turnTo, dt, 1.6 * hk, 3 * hk, 6 * hk); steered = true;
       wantW = Math.abs(d) > 0.07 ? 1 : 0; effT = 0.3;
       if (Math.abs(d) < 0.05 && Math.abs(st.dirV) < 0.12 * hk) { st.mode = 'idle'; st.until = st.careHold ? t + 1e3 : t + 3; }
     } else if (st.mode === 'gallop') {             
       const vWalk = walkSpeed(h, 1, 1);
       st.runV += clamp(RUN_V - st.runV, -3.6 * dt, 3.0 * dt);
-      wantR = clamp((st.runV - vWalk) / (2.0 - vWalk), 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0; effT = 1;
+      wantR = clamp((st.runV - vWalk) / RUN_MIX, 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0; effT = 1;
       st.x += Math.cos(st.dir) * st.runV * s * dt; st.y += Math.sin(st.dir) * st.runV * s * dt * 0.5;
     } else if (st.mode === 'run') {
       
       const vWalk = walkSpeed(h, 1, 1);
       const tv = st.toTrack ? 3.4 : st.lap < 0.9 ? RUN_V : vWalk * 0.9;      
       st.runV += clamp(tv - st.runV, -3.6 * dt, 3.0 * dt);                   
-      wantR = clamp((st.runV - vWalk) / (2.0 - vWalk), 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0;   
+      wantR = clamp((st.runV - vWalk) / RUN_MIX, 0, 1); wantW = st.runV > 0.05 ? 1 - wantR : 0;   
       effT = clamp(st.runV / vWalk, 0.25, 1);
       const v = st.runV * s;                                                 
       if (st.toTrack) {
@@ -975,17 +990,18 @@
         steer(st, ta, dt, 4, 5, 8, ff); steered = true;
         if (st.lap >= 1 && st.runV < vWalk * 0.95) {                          
           st.runEnd += dt;
-          if (st.runEnd > 1.6) { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 5 + rnd() * 5; st.want.graze = 0; st.want.look = [0, 0]; }
+          if (st.runEnd > 1.6) { st.mode = 'idle'; st.until = st.force && st.force.length ? t : t + 3 + rnd() * 4; st.want.graze = 0; st.want.look = [0, 0]; }
         }
       }
     }
     if (!steered) { st.dirV *= Math.max(0, 1 - dt * 4); st.dir += st.dirV * dt; }      
     
-    st.eff += (effT - st.eff) * Math.min(1, dt * 2.5 * hk);
-    st.gw += clamp(wantW - st.gw, -dt * 1.8 * hk, dt * 1.8 * hk); st.gr += clamp(wantR - st.gr, -dt * 1.6, dt * 1.6);
-    const gz = st.mode === 'idle' ? st.want.graze : 0; st.graze += clamp(gz - st.graze, -dt * 0.7, dt * 0.7);
-    const lk = st.mode === 'idle' ? st.want.look : [0, 0]; st.look = st.look.map((v, i) => v + clamp(lk[i] - v, -dt * 0.9, dt * 0.9));
-    st.lookS = st.lookS.map((v, i) => v + (st.look[i] - v) * Math.min(1, dt * 3));
+    st.eff += (effT - st.eff) * Math.min(1, dt * 3.4 * hk);
+    st.gw += clamp(wantW - st.gw, -dt * 2.4 * hk, dt * 2.4 * hk); st.gr += clamp(wantR - st.gr, -dt * 1.6, dt * 1.6);
+    const gz = st.mode === 'idle' ? st.want.graze : 0; st.graze += clamp(gz - st.graze, -dt * 1.15, dt * 1.15);      
+   
+    const lk = st.mode === 'idle' ? st.want.look : [0, 0]; st.look = st.look.map((v, i) => v + clamp(lk[i] - v, -dt * 2.0, dt * 2.0));      
+    st.lookS = st.lookS.map((v, i) => v + (st.look[i] - v) * Math.min(1, dt * 5.5));
     
     
     
@@ -1003,7 +1019,7 @@
       st.x += Math.cos(st.dir) * v * dt; st.y += Math.sin(st.dir) * v * dt * 0.5;
     }
     
-    if (t > st.nextFlick) { st.nextFlick = t + 2.5 + rnd() * 6; st.flickT = t; }
+    if (t > st.nextFlick) { st.nextFlick = t + 1.6 + rnd() * 3.6; st.flickT = t; st.flickS = rnd() < 0.5 ? -1 : 1; }
     
     
     if (st.nextReset == null) st.nextReset = t + 120;
@@ -1024,7 +1040,8 @@
       }
       if (pu >= 1) { st.poopT = null; st.poopE = 0; }
     }
-    st.tailFlick = st.flickT ? 0.35 * bump((t - st.flickT) / 0.8, 2) : 0;
+    const fu = st.flickT ? (t - st.flickT) / 0.85 : 9, fw = u => (u > 0 && u < 1 ? Math.sin(TAU * 1.5 * u) * Math.pow(Math.sin(Math.PI * u), 0.8) : 0);      
+    st.tailFlick = fu < 1 ? 0.24 * bump(fu, 1.4) : 0; st.flickY = 0.5 * (st.flickS || 1) * fw(fu); st.flickY2 = 0.62 * (st.flickS || 1) * fw((fu - 0.12) / 0.88);
   }
   
   function scaleAt(h, y) { return (h.opt.base || 175) * lerp(0.68, 1.18, depth(y)) * (h.opt.stage || 1); }     
@@ -1560,7 +1577,10 @@ const TCCare = (() => {
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      
   const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };      
-  const HURRY = 2.8, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
+  
+  
+  
+  const HURRY = 2.0, ZOOM_IN = 0.5, ZOOM_OUT = 0.6, NEAR_Y = 1040, STEP_Y = 230, ZOOM_MIN = 2.2, ZOOM_MAX = 2.7;
   
   
 
@@ -1943,29 +1963,29 @@ const TCCare = (() => {
       const by = gq[1] + 4, rimW = nq && eq ? nq[1] - 0.3 * (nq[1] - eq[1]) : by - 0.78 * s;
       const lh = clamp((by - rimW) / s - 0.48, 0.04, 0.9);          
       F.bucket = { x: bx, y: by, lh, level: 3, t0: t, hideT: null }; ev(t, 'unfold'); at(t + 0.25, tt => ev(tt, 'bucket'));
-      const ds = [t + 1.2, t + 2.2, t + 3.2];          
+      const M0 = 1.0, MG = 0.85, ME = 3.65, ds = [0, 1, 2].map(k => t + M0 + k * MG);          
       if (PROPS && PROPS.bucket) {                      
         const tmp1 = Object.assign({}, tmp, { reacts: [{ k: 'deep', t0: t - 2, dur: 4.4, ds: [t - 10] }] }), mats1 = TCHorse.pose(HO, tmp1, t);
         F.b3 = place3(TCHorse.anchorPose(HO, mats, 'nose'), TCHorse.anchorPose(HO, mats, 'eye'), TCHorse.anchorPose(HO, mats, 'poll'), TCHorse.anchorPose(HO, mats1, 'nose'), ds);
       }
-      at(t + 0.3, tt => { S.grazeOK = true; BR.want.graze = 1; react('deep', F.b3 ? 4.8 : 4.4, tt, F.b3 ? { ds } : null); });
+      at(t + 0.3, tt => { S.grazeOK = true; BR.want.graze = 1; react('deep', F.b3 ? 4.0 : 3.7, tt, F.b3 ? { ds } : null); });
       const rim = () => { const b = F.bucket; return (F.b3 ? TCHorse.project(HO, [F.b3.cx, F.b3.R, F.b3.cz]) : null) || [b.x, b.y - (b.lh + 0.48) * s]; };      
       if (F.gold) at(t + 0.3, tt => { F.glintW = rim(); goldTag(tt); });      
-      for (let k = 0; k < 3; k++) at(t + 1.2 + k * 1.0, tt => { F.bucket.level = 2 - k; ev(tt, 'munch', { n: k }); fx({ k: 'crumbs', t0: tt, w: rim(), col: F.gold ? GOLD_CRUMBS : ['#e8c46a', '#d9a94a', '#f2dc94'] }); });
-      at(t + 4.4, tt => { BR.want.graze = 0; S.grazeOK = false; });
-      at(t + 4.9, tt => { react('lick', 1.3, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'lick'); tagW(P('nose'), 'ぺろっ', tt + 0.2, { off: [0, -90], size: 34 }); });
-      at(t + 6.1, tt => { F.bucket.hideT = tt; ev(tt, 'fold'); });
-      at(t + 6.7, tt => feedAfter(tt));
+      for (let k = 0; k < 3; k++) at(t + M0 + k * MG, tt => { F.bucket.level = 2 - k; ev(tt, 'munch', { n: k }); fx({ k: 'crumbs', t0: tt, w: rim(), col: F.gold ? GOLD_CRUMBS : ['#e8c46a', '#d9a94a', '#f2dc94'] }); });
+      at(t + ME, tt => { BR.want.graze = 0; S.grazeOK = false; });
+      at(t + ME + 0.35, tt => { react('lick', 1.1, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'lick'); tagW(P('nose'), 'ぺろっ', tt + 0.2, { off: [0, -90], size: 34 }); });
+      at(t + ME + 1.35, tt => { F.bucket.hideT = tt; ev(tt, 'fold'); });
+      at(t + ME + 1.85, tt => feedAfter(tt));
     } else {                            
       F.handT = t; F.itemW = itemPos(); ev(t, 'unfold');
       if (F.gold) at(t + 0.3, tt => goldTag(tt));      
-      for (let k = 0; k < 3; k++) at(t + (F.gold ? 1.2 : 0.7) + k * 1.0, tt => {
-        F.bites = k + 1; react('eat', 0.95, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'bite', { n: k, kind: F.kind });
+      for (let k = 0; k < 3; k++) at(t + (F.gold ? 1.1 : 0.6) + k * 0.85, tt => {
+        F.bites = k + 1; react('eat', 0.82, tt, { side: sideToward(BR.x, BR.y + 200) }); ev(tt, 'bite', { n: k, kind: F.kind });
         const q = F.itemW; fx({ k: 'crumbs', t0: tt, w: q, col: F.gold ? GOLD_CRUMBS : F.kind === 'apple' ? ['#f4efe0', '#d9343c', '#f7e9c8'] : ['#f08a2a', '#ffb25c', '#f6c38a'] });
         if (k === 0) tagW(P('nose'), 'シャクッ', tt + 0.05, { off: [-20, -100], size: 34, dur: 1.0 });
       });
-      at(t + (F.gold ? 3.9 : 3.4), tt => { F.handHide = tt; ev(tt, 'fold'); });
-      at(t + (F.gold ? 4.3 : 3.8), tt => feedAfter(tt));
+      at(t + (F.gold ? 3.5 : 3.0), tt => { F.handHide = tt; ev(tt, 'fold'); });
+      at(t + (F.gold ? 3.85 : 3.35), tt => feedAfter(tt));
     }
   }
   const GOLD_NAME = { esa: '金のエサ！', apple: '金のリンゴ！', carrot: '金のニンジン！' }, GOLD_CRUMBS = ['#ffd65c', '#fff1b0', '#e9b13a'];
@@ -1975,8 +1995,8 @@ const TCCare = (() => {
   }
   function feedAfter(t) {                
     const F = S.feed; let end = t + 0.4;
-    if (F.fav) { at(t + 0.1, tt => { react('happy', 2.6, tt); react('nod', 1.4, tt + 0.3); ev(tt, 'yummy'); tagW(P('poll'), '大好き！', tt + 0.1, { off: [30, -100], size: 40, dur: 2.0 });
-      for (let k = 0; k < 5; k++) at(tt + 0.2 + k * 0.3, t2 => { const p = P('poll'); if (p) fx({ k: 'mini', t0: t2, w: [p[0] + (hash(t2 * 3) - 0.5) * 120, p[1] - 10], r: 22, dx: (hash(t2 * 7) - 0.5) * 70 }); ev(t2, 'heartpop'); }); }); end = t + 2.8; }
+    if (F.fav) { at(t + 0.1, tt => { react('happy', 2.3, tt); react('nod', 1.2, tt + 0.3); ev(tt, 'yummy'); tagW(P('poll'), '大好き！', tt + 0.1, { off: [30, -100], size: 40, dur: 2.0 });
+      for (let k = 0; k < 5; k++) at(tt + 0.2 + k * 0.3, t2 => { const p = P('poll'); if (p) fx({ k: 'mini', t0: t2, w: [p[0] + (hash(t2 * 3) - 0.5) * 120, p[1] - 10], r: 22, dx: (hash(t2 * 7) - 0.5) * 70 }); ev(t2, 'heartpop'); }); }); end = t + 2.5; }
     if (F.gold) {                       
       for (let k = 0; k < 3; k++) at(t + 0.3 + k * 0.3, tt => {
         const q = toS(F.itemW || F.glintW || itemPos()), i = Math.min(S.heart, RULE.max - 1); fx({ k: 'fly', t0: tt, x: q[0], y: q[1], i, dur: 0.8 }); ev(tt, 'heart'); S.heart = Math.min(RULE.max, S.heart + 1);
@@ -1987,7 +2007,7 @@ const TCCare = (() => {
     }
     const beg = S.demo && S.demo.beg != null ? S.demo.beg : T1('beg', () => rnd() < 1 / 4);
     if (beg) {                          
-      at(end, tt => { mark('B', tt); const side = sideToward(BR.x, BR.y + 200); react('beg', 2.6, tt, { side }); BR.want.look = [side * 0.6, 0.2]; ev(tt, 'beg');
+      at(end, tt => { mark('B', tt); const side = sideToward(BR.x, BR.y + 200); react('beg', 2.4, tt, { side }); BR.want.look = [side * 0.6, 0.2]; ev(tt, 'beg');
         tagW(P('poll'), 'おかわり…？', tt + 0.2, { off: [30, -100], size: 34, dur: 2.4 }); S.begT = tt; });
     }
     S.phase = 'feedwait'; S.holdUntil = end; at(end, tt => { S.phase = 'feeddone'; });
@@ -2554,10 +2574,10 @@ const TCCare = (() => {
   }
   function complete(t, x, y) {
     const z = S.ses.zone, side = sideToward(x, y), slow = O.tod === 'evening' ? 1.35 : 1;
-    const ZR = { head: ['nuzzle', 2.6, 'すりすり'], neck: ['swish', 2.4, 'ふりふり'], back: ['stretch', 4.6, 'ぐーっ'], nose: ['sneeze', 1.5, 'ぷしゅっ'] };
+    const ZR = { head: ['nuzzle', 2.2, 'すりすり'], neck: ['swish', 2.0, 'ふりふり'], back: ['stretch', 3.8, 'ぐーっ'], nose: ['sneeze', 1.3, 'ぷしゅっ'] };
     let [rk, rd, rt] = ZR[z] || ZR.neck;
     const rare = S.demo && S.demo.rare != null ? S.demo.rare : T1('rare', () => rnd() < 1 / 20);
-    if (rare) { rk = 'tilt'; rd = 1.9; rt = '？'; }
+    if (rare) { rk = 'tilt'; rd = 1.7; rt = '？'; }
     rd *= slow;
     const gen = ++S.petGen, live = fn => tt => { if (S.petGen === gen) fn(tt); };      
     cutReacts(t);
@@ -2569,7 +2589,7 @@ const TCCare = (() => {
       react(rk, rd, tt, { side }); ev(tt, rk);
       const hp = rk === 'sneeze' ? P('nose') : rk === 'swish' ? P('rump') : rk === 'stretch' ? P('withers') : P('poll');
       tagW(hp || [x, y], rt, tt, { off: rk === 'swish' ? [-40, -60] : [26, -96], dur: 1.5 * slow });
-      if (rk === 'sneeze' && hp) fx({ k: 'bits', t0: tt + 0.62, w: hp.slice() });
+      if (rk === 'sneeze' && hp) fx({ k: 'bits', t0: tt + 0.54, w: hp.slice() });
     }));
     let end = t + 0.25 + rd;
     if (!willLot) {                      
@@ -3758,6 +3778,7 @@ const TCGuide = (() => {
   const R = (d, html) => `<tr data-d="${d}"><td>${pc(d)}<small>1/${d}</small></td><td>${html}</td></tr>`;
   const PT = v => `<span class="pt">${v}P</span> GET`, RT = (a, b) => `<span class="rt">ルーレット</span>（${a}Pか${b}P）`;
   
+  const TKO = (typeof window !== 'undefined' && window.TengelPoints && window.TengelPoints.TICKET_OFF) || 50;      
   const TKP = ((typeof window !== 'undefined' && window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000).toLocaleString('ja-JP');
   const RS = { cares: 5, min: 5, limit: 30, draws: { maboroshi: 10, kamisama: 5 } };      
   
@@ -3830,11 +3851,11 @@ const TCGuide = (() => {
     ['P', '#e0a020', 'お世話でポイントGETチャンス', `<p>ご飯・お掃除の後の<b>PUSH</b>を押すたびに抽選！</p>
       <table data-tab="care">${R(15, PT(10))}${R(25, PT(20))}${R(55, PT(50))}${R(95, PT(100))}${R(99, PT(200))}${R(121, PT(300))}
       ${R(RTD[0], RT(800, 1600))}${R(RTD[1], RT(1600, 3200))}${R(RTD[2], RT(3200, 6400))}
-      ${R(TKD, '<span class="tk">チケット</span>（壁紙 or ' + TKP + 'P・1〜3枚）')}${R(CTD, '<span class="tk">バトルコイン増幅チケット</span>（×2か×5・1枚）')}${ZROW}${GROW}</table>
+      ${R(TKD, '<span class="tk">チケット</span>（壁紙' + TKO + '%オフ or ' + TKP + 'P・1〜3枚）')}${R(CTD, '<span class="tk">バトルコイン増幅チケット</span>（×2か×5・1枚）')}${ZROW}${GROW}</table>
       <p class="note" data-n="sum">全部合わせて${pc(1 / CARE.reduce((a, d) => a + 1 / d, 0))}（何か当たる）</p>
       <p class="note">ルーレットはどちらも50%</p>
       <p class="note">チケットは3枚 ${pc(8)}・2枚 ${pc(3)}・1枚 ${pc(24, 13)}</p>
-      <p class="note">チケット1枚で、<b>カギの壁紙を1つ解放</b>するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
+      <p class="note">チケット1枚で、<b>カギの壁紙1つを${TKO}%オフ</b>で解放するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
       <p class="note" data-n="ct">バトルコイン増幅チケットは<b>×2か×5</b>（50%ずつ）。TENGERカードバトルの<b>コンピュータとの対戦・決戦調査の前</b>に使うと、勝ったとき（決戦調査は討伐したとき）のバトルコインが×2・×5になるよ（使うとチケットは1枚へって、負けたときは増幅なし。友達バトル・通信対戦では使えないよ）</p>
       <p class="note">ポイント特化ゾーン・激馬熱馬は下の項目を見てね</p>`],
     ['虹', '#7a5ad8', 'ポイント特化ゾーン', `<p>・PUSHを押したとき<b>${pc(ZONE.d)}</b>（1/${ZONE.d}）で突入！（高確ゾーン・幻の馬・神様馬の間は<b>${pc(ZONE.d0)}</b>・1/${ZONE.d0}）</p>
@@ -3872,7 +3893,7 @@ const TCGuide = (() => {
     ['★', '#8a62c8', '2分ごとのチャンス', `<p>・<b>高確ゾーン</b> ${pc(50)}（1/50・お世話5回の間当たりやすい）</p>
       <p class="hh">高確ゾーンの間（お世話5回）の当たり</p>
       <table data-tab="high">${[[15, PT(10)], [25, PT(20)], [55, PT(50)], [95, PT(100)], [99, PT(200)], [121, PT(300)], [RTD0[0], RT(800, 1600)], [RTD0[1], RT(1600, 3200)], [RTD0[2], RT(3200, 6400)],
-        [TKD0, '<span class="tk">チケット</span>（壁紙 or ' + TKP + 'P・1〜3枚）'], [ZONE.d0, `<span class="zn">ポイント特化ゾーン</span>（最大${cm(ZV(ZONE.max))}P）`], [GEKI.d, `<span class="gk">激馬熱馬</span>（${cm(GEKI.v)}P）`]]
+        [TKD0, '<span class="tk">チケット</span>（壁紙' + TKO + '%オフ or ' + TKP + 'P・1〜3枚）'], [ZONE.d0, `<span class="zn">ポイント特化ゾーン</span>（最大${cm(ZV(ZONE.max))}P）`], [GEKI.d, `<span class="gk">激馬熱馬</span>（${cm(GEKI.v)}P）`]]
         .map(([d, html]) => `<tr data-d="${d}" data-x="${HX}"><td>${pc(d, HX)}<small>${HX}/${d}</small></td><td>${html}</td></tr>`).join('')}</table>
       <p class="note">高確ゾーンの間は、バトルコイン増幅チケットは出ないよ</p>`],      
     
@@ -3892,7 +3913,7 @@ const TCGuide = (() => {
       <table data-tab="kamisama">${R(8, RT(2000, 4000))}${R(16, RT(5000, 10000))}${R(32, RT(10000, 20000))}${ZROW0}${GROW}</table>
       <p class="note">いる間はこの表だけ（いつものポイント・チケットは出ないよ）</p>`],
     
-    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話 <b>75・150・225・300・375回</b>で大きく育つ</p><p>・<b>450回</b>で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
+    ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話 <b>50・125・275・500・725回</b>で大きく育つ（725回で一番大きいサイズ）</p><p>・<b>875回</b>で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
       <p>・PUSH・お世話チャレンジの<b>抽選の間は育たない</b>よ。抽選が全部終わってから「大きく育ったよ」（音つき）</p>
       <p class="note">次の色の子に変わるのも、抽選が終わってから</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],
@@ -4082,6 +4103,16 @@ const TCFX = (() => {
   
   let PCB = null;
   function pcBuild() { if (PCB || pcCalm()) return; const h = pcHtml(); if (!h) return; const d = document.createElement('div'); d.className = 'fxs'; d.innerHTML = `<div class="ov fz">${h}</div>`; PCB = d; }
+  
+  let PCW = false;
+  async function pcWarm(cv) {
+    pcBuild(); const st = cv && cv.parentNode; if (!PCB || PCW || !st) return; PCW = true;
+    const el = document.createElement('div'), d = PCB; el.className = 'tcpw'; el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;opacity:0.01;pointer-events:none';
+    d.setAttribute('style', `--fxk:${((st.clientWidth || W) / W).toFixed(4)}`); el.appendChild(d); st.insertBefore(el, st.firstChild);
+    for (let i = 0; i < 4; i++) await tick();
+    if (d.parentNode === el) el.removeChild(d); el.remove();      
+  }
   const pcCalm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (er) { return false; } };
   function pcOpen(cv, under) {         
     const st = cv.parentNode, calm = pcCalm(), h = calm ? null : pcHtml(), el = document.createElement('div');
@@ -4096,6 +4127,7 @@ const TCFX = (() => {
     if (!(fade > 0)) { el.remove(); return; }
     el.style.transition = `opacity ${fade}s linear`; el.style.opacity = '0'; setTimeout(() => el.remove(), fade * 1000 + 80);
   }
+  const tick = () => new Promise(ok => requestAnimationFrame(ok));
   const until = ms => new Promise(ok => { const f = () => (performance.now() >= ms ? ok() : requestAnimationFrame(f)); f(); });
   
   async function puchun(cv, o) {
@@ -4796,9 +4828,13 @@ const TCFX = (() => {
       () => { tagArt(n, coin); },
       () => { if (im.tk) ticketFront(im.tk, coin); },
       () => { if (im.tk) tkBack(im.tk); },
+      () => {      
+        const q = cv.getContext('2d'); if (cv.classList.contains('on')) return;
+        g = q; q.save(); q.setTransform(PX, 0, 0, PX, 0, 0); q.globalAlpha = 1;
+        try { const d = doorArt('closed', im.closed, cw, ch); if (d) q.drawImage(d, 0, 0, W, H); q.save(); q.translate(TOX, TOY); q.scale(TKK, TKK); goldLight(0.5, 0.6, 34, 0); dust(0.2); q.restore(); } finally { q.restore(); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cw, ch); }
+      },
     ];
   }
-  const tick = () => new Promise(ok => requestAnimationFrame(ok));
   async function ticket(cv, o) {
     
     
@@ -4806,6 +4842,7 @@ const TCFX = (() => {
     let pc = null;
     if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0); }
     try {
+    if (pc) { cv.style.pointerEvents = 'none'; cv.style.display = 'block'; }      
     
     const coin = +o.coin === 5 || +o.coin === 2 ? +o.coin : 0;
     const n = coin ? 1 : Math.max(1, Math.min(3, o.n | 0));
@@ -4820,6 +4857,7 @@ const TCFX = (() => {
       const g0 = g; PX = cv.width / W; try { f(); } catch (e) {   } finally { g = g0; }
     }
     if (pc) await until(dark);
+    cv.style.pointerEvents = cv.style.display = '';      
     const F0 = pc ? 0.03 : FALL0, LD = F0 + FALL, TS = LD + 0.7;      
     await play(cv, Object.assign({ tapMin: TS }, o), (u, st) => {
       if (pc && u > LD + 0.34) { pcClose(pc, 0); pc = null; }
@@ -4877,7 +4915,7 @@ const TCFX = (() => {
         if (cross(get0 + 0.75 + 0.28 * (pos.length - 1))) se(o, 'tc_se_tk_get.m4a', 1, 0);
       }
     });
-    } finally { pcClose(pc, 0); doorFree(); softFree(); setTimeout(pcBuild, 700); }      
+    } finally { cv.style.pointerEvents = cv.style.display = ''; pcClose(pc, 0); doorFree(); softFree(); setTimeout(pcBuild, 700); }      
   }
   function confettiTk(t, k) {
     if (k <= 0) return; const cols = ['#ffd65c', '#fff2bf', '#f4a39b', '#f2c24f', '#ffe9a8'];
@@ -5310,7 +5348,7 @@ const TCFX = (() => {
       else if (z.k === 'zn') znLoad();
     } catch (e) {   }
   }
-  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, idle: pcBuild, covers: cv => CURT > 0 || (COVER && (!cv || cv.classList.contains('on'))), _spr: SPR, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
+  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, idle: pcWarm, covers: cv => CURT > 0 || (COVER && (!cv || cv.classList.contains('on'))), _spr: SPR, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
 })();
 window.TCFX = TCFX;
 
@@ -7729,7 +7767,7 @@ const TCApp = (() => {
   
   
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) {   } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '' });      
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: 2 });      
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -7742,7 +7780,8 @@ const TCApp = (() => {
     if (!(+st.hauto > 0)) st.hauto = wallNow(); else st.hauto = +st.hauto;      
     st.farm = farmClean(st.farm);
     
-    if (!('lv' in (raw || {}))) { st.cares = Math.min(SWITCH_AT - 1, Math.round(Math.max(0, +st.cares || 0) * 1.5)); st.lv = lvOf(st.cares); dirty = true; }
+    if (!('lv' in (raw || {}))) { st.cares = growMove(Math.min(449, Math.round(Math.max(0, +st.cares || 0) * 1.5))); st.lv = lvOf(st.cares); st.gv = 2; dirty = true; }
+    else if (raw.gv !== 2 && raw.v === 1) { st.cares = growMove(st.cares); st.gv = 2; dirty = true; }      
     st.cares = Math.max(0, Math.round(+st.cares || 0)); st.lv = Math.max(0, Math.min(lvOf(st.cares), Math.round(+st.lv || 0)));
     st.hn = hnClean(st.hn);
   }
@@ -7779,6 +7818,7 @@ const TCApp = (() => {
   const HN_DEF = 'テンゲルのお馬さん', HN_MAX = 12, VNAME = { kamisama: '神様馬', maboroshi: '幻の馬' };
   const hnClean = v => farmClean(v, true, HN_MAX);
   const horseName = () => (st && st.visit ? VNAME[st.visit.kind] || HN_DEF : (st && st.hn) || HN_DEF);
+  const TKO = () => (window.TengelPoints && window.TengelPoints.TICKET_OFF) || 50;      
   const TKP = () => ((window.TengelPoints && window.TengelPoints.TICKET_POINTS) || 7000).toLocaleString('ja-JP');      
   const note = m => { try { const t = document.getElementById('toast'); if (t) { t.textContent = m; t.hidden = false; clearTimeout(t._tc); t._tc = setTimeout(() => { t.hidden = true; }, 4200); } } catch (e) {   } };      
   
@@ -7787,8 +7827,13 @@ const TCApp = (() => {
   
   
   
-  const GROW = 75, LV_N = 6, SWITCH_AT = GROW * LV_N, SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
-  const lvOf = c => Math.max(0, Math.min(LV_N - 1, Math.floor((+c || 0) / GROW)));      
+  
+  
+  
+  
+  const GROW_STEP = [50, 75, 150, 225, 225, 150], GROW_AT = GROW_STEP.map((_, i) => GROW_STEP.slice(0, i + 1).reduce((a, b) => a + b, 0)), LV_N = 6, SWITCH_AT = GROW_AT[LV_N - 1], SCALES = [0.6, 0.7, 0.8, 0.88, 0.94, 1.0];
+  const lvOf = c => Math.min(LV_N - 1, GROW_AT.filter(n => (+c || 0) >= n).length);      
+  const growMove = c => { c = Math.max(0, +c || 0); if (c >= 450) return SWITCH_AT + Math.round(c - 450); const s = Math.floor(c / 75), a = s ? GROW_AT[s - 1] : 0; return a + Math.floor((c - 75 * s) / 75 * (GROW_AT[s] - a)); };
   const stageL = l => Math.min(Math.max(0, l | 0), 4) + 1;                                
   const scaleL = l => SCALES[Math.max(0, Math.min(LV_N - 1, l | 0))];                      
   function tod(d) { const h = (d || new Date()).getHours(); return h >= 7 && h < 16 ? 'morning' : h >= 16 && h < 19 ? 'evening' : 'night'; }
@@ -8030,7 +8075,7 @@ const TCApp = (() => {
   function paintHead() {
     const b = ov.querySelector('.tcsd'); b.textContent = st.snd ? '🔊' : '🔇'; b.setAttribute('aria-label', st.snd ? '音：オン（押すと消す）' : '音：オフ（押すと出す）');
     const tk = ov.querySelector('.tctk'); tk.hidden = !(st.tickets > 0); tk.textContent = `🎫 ${st.tickets}`;
-    tk.setAttribute('aria-label', `チケット ${st.tickets}枚（設定の着せ替えで、壁紙の解放か${TKP()}Pに変えるか選べるよ）`);
+    tk.setAttribute('aria-label', `チケット ${st.tickets}枚（設定の着せ替えで、壁紙1つが${TKO()}%オフか${TKP()}Pに変えるか選べるよ）`);
   }
   function layout() {
     const vw = window.innerWidth, r = ov.getBoundingClientRect(), head = 58;
@@ -8340,7 +8385,7 @@ const TCApp = (() => {
       st.color = (st.color + 1) % COLORS.length; st.cares = Math.max(0, st.cares - SWITCH_AT); st.lv = lvOf(st.cares); st.gen = (st.gen || 1) + 1; st.hn = '';
       txt = `🎉 お世話 ${SWITCH_AT}回！\n${COLOR_JA[COLORS[st.color]]}の子がやってきたよ`;      
     } else {
-      st.lv = lvOf(st.cares); txt = `🎉 お世話 ${st.lv * GROW}回！大きく育ったよ`;      
+      st.lv = lvOf(st.cares); txt = `🎉 お世話 ${GROW_AT[st.lv - 1]}回！${st.lv === LV_N - 1 ? '一番大きく育ったよ' : '大きく育ったよ'}`;      
     }
     touch(); save();
     useHorse(false, true).catch(() => { }).then(() => {
@@ -8561,7 +8606,7 @@ const TCApp = (() => {
         
         
         try { await TCFX.ticket(cvFx, { n, bg: fieldName(), se: SND.se, puchun: true }); } finally { give(z); paintHead(); }
-        msg(`🎫 チケット ${n}枚 GET！\n設定の「着せ替え」で\n壁紙か${TKP()}Pを\n選べるよ`, 4.4);      
+        msg(`🎫 チケット ${n}枚 GET！\n設定の「着せ替え」で\n壁紙${TKO()}%オフか${TKP()}Pを\n選べるよ`, 4.4);      
       } else if (z.k === 'ct') {
         
         const x = +z.x === 5 ? 5 : 2;
@@ -8861,7 +8906,7 @@ const TCApp = (() => {
     grow(k) {
       if (!testOn()) return 'off';
       if (!testFree() || growing || growWant()) return 'busy';
-      if (k === 'switch' || st.lv >= LV_N - 1) { st.cares = SWITCH_AT - 1; st.lv = LV_N - 1; } else st.cares = (st.lv + 1) * GROW - 1;
+      if (k === 'switch' || st.lv >= LV_N - 1) { st.cares = SWITCH_AT - 1; st.lv = LV_N - 1; } else st.cares = GROW_AT[st.lv] - 1;
       touch(); save(); useHorse(false, true);
       return { cares: st.cares, at: st.cares + 1 };
     },
@@ -9072,7 +9117,7 @@ const TCApp = (() => {
     const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      
     nextTick = clock() + TICK;
-    try { if (window.TCFX && TCFX.idle) TCFX.idle(); } catch (e) {   }      
+    try { if (window.TCFX && TCFX.idle) await Promise.race([TCFX.idle(cvFx), new Promise(r => setTimeout(r, 1500))]); } catch (e) {   }      
     recoverBuy().catch(() => { });                     
     SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp4.m4a', 'tc_se_grow.m4a']);      
   }
@@ -9118,7 +9163,7 @@ const TCApp = (() => {
       return { stock: st.stock, max: TOKEN_MAX };
     }
   };
-  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW, SWITCH_AT, lvOf, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
+  return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW_STEP, GROW_AT, SWITCH_AT, lvOf, move: growMove, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
 })();
 
 ;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCApp = TCApp;
