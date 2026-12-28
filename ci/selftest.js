@@ -218,6 +218,7 @@
     //   ログインボーナスの 窓（#lgOv）が まだ 出て いる：お知らせは 窓が 閉じるのを 待つ ＝ この 間 だけ 見えなく して おく（あとの「kisekae seen」で 使う）
     var lgHide = document.querySelector('#lgOv'); if (lgHide) lgHide.style.display = 'none';
     await step(R, 'rsvOk', async function () {
+      await waitFor(function () { return document.querySelector('#rsvOk [data-ro=ok]'); }, 6000);      // 保存が 終わって から 出る（run 335：おそい iPhone で 出る 前に 見て いた）
       var W = window.TengelRsv, o = document.querySelector('#rsvOk'); if (!W || !o) return { have: !!W, open: false };
       var r = o.querySelector('.rok').getBoundingClientRect(), k = o.querySelector('[data-ro=ok]').getBoundingClientRect(), hit = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
       return { have: true, open: W.isOpen(), ng: o.classList.contains('ng'), text: o.innerText.replace(/\s+/g, ' ').slice(0, 220), inView: r.left >= 0 && r.right <= innerWidth && k.bottom <= innerHeight && k.top > 0, tap: !!(hit && hit.closest('[data-ro=ok]')) };
@@ -271,7 +272,7 @@
     });
     await mark('v321-zones');
     await step(R, 'v321b', async function () {
-      var o = {}, P = window.TengelPoints; document.dispatchEvent(new CustomEvent('tengel:zones', { detail: null })); await sleep(400); o.gone = localStorage.getItem('tengel.zones') === null && !T.isCustom();
+      var o = {}, P = window.TengelPoints; document.dispatchEvent(new CustomEvent('tengel:zones', { detail: null })); await sleep(400); o.raw = localStorage.getItem('tengel.zones'); o.cus = T.isCustom(); o.gone = (o.raw === null || o.raw === 'null') && !o.cus;      // 初期の ときは 'null' と 残る（読むと 初期）
       var K = TengelKisekae.list().filter(function (t) { return t.price && !t.ultra; }).map(function (t) { return t.price; }); o.n = K.length; o.lo = Math.min.apply(null, K); o.hi = Math.max.apply(null, K); o.half = P.ticketPrice(o.hi); o.cap = P.CAP;
       var v = document.querySelector('#ptsPill .pv'), p = document.querySelector('#ptsPill'), h = v.innerHTML; v.innerHTML = h.replace(/[0-9,]+/, '999,999'); await sleep(200);
       var a = v.getBoundingClientRect(), b = p.getBoundingClientRect(), m = document.querySelector('#manBtn').getBoundingClientRect(); o.pill = v.innerText; o.inPill = a.right <= b.right - 2 && a.left >= b.left && b.right <= m.left + 1; v.innerHTML = h;

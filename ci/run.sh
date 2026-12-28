@@ -342,7 +342,7 @@ import json, sys
 r = json.load(open(sys.argv[1])); o, b = r.get("v321") or {}, r.get("v321b") or {}
 W = "A=人気>人気:人気/中穴 人気>中穴:中穴/大穴 | B=人気>中穴:人気/大穴 中穴>人気:人気/大穴 | C0=人気>人気:中穴/大穴 人気>中穴:中穴 | C1=人気>大穴:人気/中穴 大穴>人気:中穴/大穴 人気>中穴:大穴/超大穴 | C2=人気>大穴/超大穴:人気/中穴 大穴>人気:人気/中穴 大穴>中穴:中穴/超大穴"
 ch = o.get("chips") or []
-ok1 = o.get("zones") == W and o.get("cus") is False and o.get("act") == 1 and o.get("saved") is None and o.get("now") is True and o.get("two") == "中穴/大穴" and o.get("back") is True and o.get("c2") is True and o.get("c1") is False
+ok1 = o.get("zones") == W and o.get("cus") is False and o.get("act") == 1 and o.get("saved") in (None, "null") and o.get("now") is True and o.get("two") == "中穴/大穴" and o.get("back") is True and o.get("c2") is True and o.get("c1") is False
 ok2 = len(ch) == 4 and ch[0].startswith("テンゲルデータ") and "使用中" in ch[0] and "カスタム" in ch[1] and o.get("fit") is True
 ok3 = b.get("gone") is True and b.get("n") == 16 and b.get("lo") == 17500 and b.get("hi") == 22500 and b.get("half") == 11250 and b.get("cap") == 999999 and "999,999" in (b.get("pill") or "") and b.get("inPill") is True
 print("zones %s per-data %s/%s chips %s / walls %s %s-%s half %s cap %s pill %s -> %s" % (o.get("zones") == W, o.get("two"), o.get("back"), ch, b.get("n"), b.get("lo"), b.get("hi"), b.get("half"), b.get("cap"), b.get("inPill"), "OK" if ok1 and ok2 and ok3 else "CHECK " + json.dumps({"a": o, "b": b}, ensure_ascii=False)[:900]))
