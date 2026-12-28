@@ -6264,7 +6264,7 @@ const TCDrop = (() => {
   }
   function pressGo() {                                 
     if (S.phase !== 'ready' && S.phase !== 'fall') return false;
-    if (S.t < S.lock) {                                
+    if (S.t < S.lock - 1e-6) {                         
       if (S.n && !S.geki && S.t >= S.lock - BUF && S.t - S.press.go > 0.12 && canMore()) S.want = S.t;
       return false;
     }
@@ -6296,6 +6296,7 @@ const TCDrop = (() => {
   }
   function runQ() {                                    
     if (!S.q.length || S.t < S.busy - 1e-6) return;
+    if (S.q[0].c === 7 && S.holds.some(h => h.state === 'fly')) return;      
     const b = S.q.shift(); b.st = 'end'; if (b.c === 7) gekiPc(b); else reveal(b);
   }
   function gekiPc(b) {                                 
@@ -6327,7 +6328,7 @@ const TCDrop = (() => {
     const more = canMore();
     if (S.phase === 'ready' && S.n > 0 && !more) { if (S.t >= S.endAt) finishDrops(); else S.next = null; return; }      
     if (!more) S.next = null; else if (!S.next) S.next = { t0: S.t };
-    if (S.want != null && S.t >= S.lock) { S.want = null; if (more) pressGo(); }
+    if (S.want != null && S.t >= S.lock - 1e-6) { S.want = null; if (more) pressGo(); }
   }
   function finishDrops() {                             
     S.next = null; S.want = null;
