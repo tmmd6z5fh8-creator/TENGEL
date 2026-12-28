@@ -515,7 +515,7 @@ phase() {
         else say "   $DEV $PH: $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
       *)
         # 第4.256版：points の 前は 画像の 読み取りの 段が 続く（本物の Vision・読み直し：run 238 で 90秒を こえた）→ 7分 待つ
-        local tw=90; [ "$m" = "points" ] && tw=420
+        local tw=90; [ "$m" = "points" ] && tw=900      # 第4.321版：7分 → 15分（run 334：iPad は 読み取りの 段が 7分を こえた）
         if waitfile "$D/Documents/mark-$m.txt" $tw; then sleep 0.8; shot "$U" "$DEV-$PH-$m" "$W"; echo ok > "$D/Documents/ack-$m.txt"
         else say "   $DEV $PH: mark $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
     esac
