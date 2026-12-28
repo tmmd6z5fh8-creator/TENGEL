@@ -73,6 +73,17 @@ say "== build Swift5 Debug simulator: exit $BUILD ($(( $(date +%s) - T0 ))s)"
 issues "$OUT/build.log" "$OUT/build-issues.txt"
 tail -60 "$OUT/build.log" > "$OUT/build-tail.txt"
 
+# 【測る だけの 回】ci/perf_only.js が ある とき：iPhone で 扉の 演出の 重さだけ 測って おわる（ほかの 確かめは しない）
+if [ -f "$ROOT/ci/perf_only.js" ]; then
+  APP=$(find "$ROOT/dd/Build/Products" -maxdepth 2 -name "*.app" -type d | head -1); BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+  xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1; sleep 20
+  xcrun simctl install "$IPHONE" "$APP" > "$OUT/iphone-install.txt" 2>&1; D=$(xcrun simctl get_app_container "$IPHONE" "$BID" data 2> /dev/null); mkdir -p "$D/Documents"
+  cp "$ROOT/ci/perf_only.js" "$D/Documents/selftest.js"; xcrun simctl launch "$IPHONE" "$BID" -tengelSelfTest > "$OUT/iphone-launch.txt" 2>&1
+  for i in $(seq 1 1500); do for m in door ticket; do [ -f "$D/Documents/mark-$m.txt" ] && [ ! -f "$OUT/shots/$m.png" ] && xcrun simctl io "$IPHONE" screenshot --type=png "$OUT/shots/$m.png" > /dev/null 2>&1; done; [ -f "$D/Documents/report-perf.json" ] && break; sleep 0.2; done
+  cp "$D/Documents/report-perf.json" "$OUT/" 2> /dev/null; for m in door ticket; do [ -f "$OUT/shots/$m.png" ] && sips -s format jpeg -s formatOptions 75 --resampleWidth 700 "$OUT/shots/$m.png" --out "$OUT/shots/$m.jpg" > /dev/null 2>&1 && rm -f "$OUT/shots/$m.png"; done
+  say "== perf only: $([ -f "$OUT/report-perf.json" ] && echo done || echo none)"; exit 0
+fi
+
 # 2) Swift 6 の厳しいチェック
 rm -rf /tmp/p6 && mkdir -p /tmp/p6 && cp -R "$PKG" /tmp/p6/Tengel.swiftpm
 sed -i '' '1s#.*#// swift-tools-version: 6.0#' /tmp/p6/Tengel.swiftpm/Package.swift

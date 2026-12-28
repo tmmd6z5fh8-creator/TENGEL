@@ -4004,6 +4004,12 @@ const TCFX = (() => {
     });
   }
   let COVER = false;
+  
+  
+  
+  
+  
+  let CURT = 0;
   let g = null, PX = 1;
   function poly(pts, fill) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fillStyle = fill; g.fill(); }
   function line(x0, y0, x1, y1, col, lw) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
@@ -4041,9 +4047,9 @@ const TCFX = (() => {
         if (st.tapReq) { st.tapReq = false; if (st.tap == null && u > (o.tapMin || 0.8)) st.tap = u; else if (st.end != null && u > st.end + 0.6 && st.closeAt == null) st.closeAt = u; }
         if (st.tap == null && u > 30) st.tap = u;                       
         if (st.end != null && st.closeAt == null && u > st.end + 3.0) st.closeAt = u;
-        PX = cv.width / W; g = q; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(PX, 0, 0, PX, 0, 0);
         const fade = st.closeAt != null ? 1 - sm((u - st.closeAt) / 0.5) : 1;
-        g.globalAlpha = fade; const r = draw(u, st); g.globalAlpha = 1;
+        PX = cv.width / W; g = q; g.setTransform(1, 0, 0, 1, 0, 0); if (!(st.opq && fade >= 1 && st.cw === cv.width)) g.clearRect(0, 0, cv.width, cv.height); g.setTransform(PX, 0, 0, PX, 0, 0);      
+        g.globalAlpha = fade; const r = draw(u, st); g.globalAlpha = 1; st.opq = !!(r && r.opq); st.cw = cv.width;
         COVER = !!(r && r.cover) && fade >= 1;      
         if (sound) sound(u, st, st.last);
         st.last = u;
@@ -4068,21 +4074,25 @@ const TCFX = (() => {
   let PCN;                             
   function pcHtml() {
     if (PCN !== undefined) return PCN;
+    if (!window.__FX) return null;      
     PCN = null;
     try { const A = window.__FX, h = A && A.reveal && A.reveal.sd, e = h && new DOMParser().parseFromString(h, 'text/html').querySelector('.pc'); if (e) PCN = e.outerHTML; } catch (er) {   }
     return PCN;
   }
+  
+  let PCB = null;
+  function pcBuild() { if (PCB || pcCalm()) return; const h = pcHtml(); if (!h) return; const d = document.createElement('div'); d.className = 'fxs'; d.innerHTML = `<div class="ov fz">${h}</div>`; PCB = d; }
   const pcCalm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (er) { return false; } };
   function pcOpen(cv, under) {         
     const st = cv.parentNode, calm = pcCalm(), h = calm ? null : pcHtml(), el = document.createElement('div');
     el.className = 'tcpc'; el.setAttribute('aria-hidden', 'true');
     el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000;pointer-events:none';
-    if (h) el.innerHTML = `<div class="fxs" style="--fxk:${((st.clientWidth || W) / W).toFixed(4)}"><div class="ov fz">${h}</div></div>`;
-    st.insertBefore(el, under ? cv : cv.nextSibling);
+    if (h) { pcBuild(); const d = PCB; PCB = null; d.setAttribute('style', `--fxk:${((st.clientWidth || W) / W).toFixed(4)}`); el.appendChild(d); }
+    st.insertBefore(el, under ? cv : cv.nextSibling); CURT++;
     return { el, t0: performance.now(), calm: !h, dark: h ? PCH.dark : PCH.calm };
   }
   function pcClose(pc, fade) {         
-    if (!pc || !pc.el || pc.gone) return; pc.gone = true; const el = pc.el;
+    if (!pc || !pc.el || pc.gone) return; pc.gone = true; CURT = Math.max(0, CURT - 1); const el = pc.el;
     if (!(fade > 0)) { el.remove(); return; }
     el.style.transition = `opacity ${fade}s linear`; el.style.opacity = '0'; setTimeout(() => el.remove(), fade * 1000 + 80);
   }
@@ -4557,6 +4567,7 @@ const TCFX = (() => {
         else if (!EXL.clear) { g.fillStyle = '#060302'; g.fillRect(0, 0, W, H); }
         return { end: RV + BOOM.telop + TELOP.hold, cover: true };      
       }
+      if (pc) return { end: RV + TELOP.hold };      
       const app = sm(u / 0.45);
       g.save(); g.globalAlpha *= app; g.fillStyle = `rgba(16,10,6,${dim})`; g.fillRect(0, 0, W, H); g.restore();
       g.save(); g.globalAlpha *= app;
@@ -4593,6 +4604,7 @@ const TCFX = (() => {
       }      
     });
     pcClose(pc, 0); if (bm) { cv.removeEventListener('pointerdown', wk); bmClose(bm); }
+    if (big) setTimeout(pcBuild, 700);
   }
 
   
@@ -4626,13 +4638,31 @@ const TCFX = (() => {
       q.fillStyle = gc; q.fillRect(0, 0, w, w);
     });
   }
+  
+  
+  const SOFT = {}, LQ_LIGHT = 1 / 3, LQ_DUST = 1 / 4;
+  function soft(name, q, y0, op, paint) {            
+    const main = g, m = main.getTransform(), cw = main.canvas.width, ch = main.canvas.height, w = Math.max(2, Math.ceil(cw * q)), h = Math.max(2, Math.ceil(ch * q));
+    let c = SOFT[name]; if (!c) c = SOFT[name] = document.createElement('canvas');
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const o = c.getContext('2d'), kx = w / cw, ky = h / ch, a0 = main.globalAlpha;
+    o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, w, h);
+    o.setTransform(m.a * kx, m.b * ky, m.c * kx, m.d * ky, m.e * kx, m.f * ky); o.globalCompositeOperation = op; o.imageSmoothingEnabled = true;
+    g = o; try { paint(); } finally { g = main; }
+    const ys = clamp(Math.floor((m.d * y0 + m.f) * ky), 0, h - 1);      
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = a0; main.globalCompositeOperation = op; main.imageSmoothingEnabled = true;
+    main.drawImage(c, 0, ys, w, h - ys, 0, ys / ky, cw, (h - ys) / ky); main.restore();
+  }
+  function softFree() { for (const k in SOFT) { SOFT[k].width = SOFT[k].height = 0; delete SOFT[k]; } }
   function goldLight(u, k, beamW, open) {
     if (k <= 0) return;
     const cx = IW / 2, cy = 700, br = (0.86 + 0.14 * Math.sin(TAU * u / 2.4)) * k, a0 = g.globalAlpha;
+    soft('light', LQ_LIGHT, -1e4, 'lighter', () => {
+      g.globalAlpha = br; g.save(); g.translate(cx, cy); g.rotate(u * 0.05); g.drawImage(glRays(), -GL_L, -GL_L, GL_L * 2, GL_L * 2); g.restore();
+      const bw = beamW; g.drawImage(glBeam(), cx - bw * 2.2, 180 - open * 300, bw * 4.4, 1100 + open * 600);
+      const R = 420 + 600 * open; g.drawImage(glCore(), cx - R, cy - R, R * 2, R * 2);
+    });
     g.save(); g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = a0 * br; g.save(); g.translate(cx, cy); g.rotate(u * 0.05); g.drawImage(glRays(), -GL_L, -GL_L, GL_L * 2, GL_L * 2); g.restore();
-    const bw = beamW; g.drawImage(glBeam(), cx - bw * 2.2, 180 - open * 300, bw * 4.4, 1100 + open * 600);
-    const R = 420 + 600 * open; g.drawImage(glCore(), cx - R, cy - R, R * 2, R * 2);
     const dot = glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90');
     for (let i = 0; i < 34; i++) {
       const sp = 40 + 60 * hash(i + 3), x = 120 + hash(i) * 846 + 30 * Math.sin(u * 0.7 + i), y = IH + 40 - ((u * sp + hash(i + 9) * IH) % (IH + 80));
@@ -4644,15 +4674,15 @@ const TCFX = (() => {
   function dust(v) {
     if (v < 0 || v > 2.2) return;
     g.save();
-    for (let i = 0; i < 44; i++) {
+    soft('dust', LQ_DUST, 620, 'source-over', () => { for (let i = 0; i < 44; i++) {
       const s = i % 2 ? 1 : -1, base = i < 26 ? 1185 : IH - 10;
       const x0 = IW / 2 + s * (20 + hash(i) * (i < 26 ? 470 : 560)), vx = s * (90 + 280 * hash(i + 4)), up = 80 + 220 * hash(i + 8);
       const e = 1 - Math.pow(1 - Math.min(1, v / 1.8), 3.0), x = x0 + vx * e, y = base - up * e - 18 * hash(i + 6);
       const rr = (55 + 90 * hash(i + 2)) * (0.4 + 1.1 * e), a = 0.78 * Math.min(1, v / 0.06) * (1 - sm((v - 0.5) / 1.6));
       const c = i % 3 === 0 ? '168,132,88' : i % 3 === 1 ? '140,104,64' : '196,166,122';
       if (a <= 0.002) continue;
-      const da = g.globalAlpha; g.globalAlpha = da * a; g.drawImage(glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]]), x - rr, y - rr, rr * 2, rr * 2); g.globalAlpha = da;      
-    }
+      g.globalAlpha = a; g.drawImage(glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]]), x - rr, y - rr, rr * 2, rr * 2);      
+    } });
     for (let i = 0; i < 18; i++) {
       const s = i % 2 ? 1 : -1, x = IW / 2 + s * (80 + hash(i + 30) * 420) + s * (120 + 200 * hash(i + 31)) * Math.min(1, v / 0.9), y = 1190 - (260 * hash(i + 32)) * Math.min(1, v / 0.9) + 520 * Math.pow(Math.min(1, v / 0.9), 2);
       const a = 1 - sm((v - 0.6) / 0.4); if (a <= 0) continue;
@@ -4741,34 +4771,70 @@ const TCFX = (() => {
     const k = 0.22; poly([[0, -r], [r * k, -r * k], [r, 0], [r * k, r * k], [0, r], [-r * k, r * k], [-r, 0], [-r * k, -r * k]], 'rgba(255,240,190,0.9)');
     g.restore();
   }
+  
+  
+  let DOORS = null;
+  function doorArt(k, im, cw, ch) {
+    if (!im || !cw || !ch) return null;
+    if (!DOORS || DOORS.w !== cw || DOORS.h !== ch) { doorFree(); DOORS = { w: cw, h: ch }; }
+    if (!DOORS[k]) {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch; const q = c.getContext('2d'), px = cw / W, py = ch / H;
+      q.imageSmoothingEnabled = true; q.drawImage(im, TOX * px, TOY * py, IW * TKK * px, IH * TKK * py); DOORS[k] = c;
+    }
+    return DOORS[k];
+  }
+  function doorFree() { if (DOORS) for (const k of ['closed', 'open']) if (DOORS[k]) DOORS[k].width = DOORS[k].height = 0; DOORS = null; }
+  
+  function tkSteps(cv, n, coin, im) {
+    const cw = cv.width, ch = cv.height;
+    return [
+      () => { doorArt('closed', im.closed, cw, ch); },
+      () => { glRays(); },
+      () => { glBeam(); glCore(); glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90'); ['168,132,88', '140,104,64', '196,166,122'].forEach(c => glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]])); },
+      () => { tkTapArt(); },
+      () => { doorArt('open', im.open, cw, ch); },
+      () => { tagArt(n, coin); },
+      () => { if (im.tk) ticketFront(im.tk, coin); },
+      () => { if (im.tk) tkBack(im.tk); },
+    ];
+  }
+  const tick = () => new Promise(ok => requestAnimationFrame(ok));
   async function ticket(cv, o) {
     
     
     
     let pc = null;
     if (o.puchun) { pc = pcOpen(cv, true); if (!pc.calm) se(o, 'sfx_sdp4.m4a', PCH_GAIN, 0); }
+    try {
     
     const coin = +o.coin === 5 || +o.coin === 2 ? +o.coin : 0;
+    const n = coin ? 1 : Math.max(1, Math.min(3, o.n | 0));
     const [closed, open_, tk] = await Promise.all([img('tk_door_closed.webp'), img('tk_door_open.webp'), img(coin ? 'tk_coin.webp' : 'tk_ticket.webp')]);
-    const n = coin ? 1 : Math.max(1, Math.min(3, o.n | 0)), pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
+    const pos = TKPOS[n], dim = (DIMR[o.bg] != null ? DIMR[o.bg] : 0.4) + 0.08;
     const T = { tap: null, get0: null };
     
-    try { PX = cv.width / W; glRays(); glBeam(); glCore(); glowDot('255,240,190', [[0, 1], [1, 0]], '255,200,90'); ['168,132,88', '140,104,64', '196,166,122'].forEach(c => glowDot(c, [[0, 1], [0.55, 0.55], [1, 0]])); tkTapArt(); if (tk) { ticketFront(tk, coin); tkBack(tk); } tagArt(n, coin); } catch (e) {   }
-    if (pc) await until(pc.t0 + pc.dark * 1000);
+    
+    const dark = pc ? pc.t0 + pc.dark * 1000 : 0;
+    for (const f of tkSteps(cv, n, coin, { closed, open: open_, tk })) {
+      await tick(); if (performance.now() < dark - 40) await tick();
+      const g0 = g; PX = cv.width / W; try { f(); } catch (e) {   } finally { g = g0; }
+    }
+    if (pc) await until(dark);
     const F0 = pc ? 0.03 : FALL0, LD = F0 + FALL, TS = LD + 0.7;      
-    try {
     await play(cv, Object.assign({ tapMin: TS }, o), (u, st) => {
       if (pc && u > LD + 0.34) { pcClose(pc, 0); pc = null; }
       if (st.tap != null && T.tap == null) T.tap = Math.max(st.tap, TS);
       const uo = T.tap != null ? u - T.tap : -1, get0 = T.tap != null ? T.tap + OPEN + HOLD + 0.55 : null;
-      g.fillStyle = `rgba(18,10,4,${dim * sm(u / 0.45)})`; g.fillRect(0, 0, W, H);
-      const p = clamp((u - F0) / FALL, 0, 1), q = (u - LD) / 0.3;
+      const p = clamp((u - F0) / FALL, 0, 1), q = (u - LD) / 0.3, full = u >= LD + 0.3 && st.closeAt == null && !!closed && !!open_;      
+      if (!full) { g.fillStyle = `rgba(18,10,4,${dim * sm(u / 0.45)})`; g.fillRect(0, 0, W, H); }
       const yOff = u < LD ? -H * (1 - p * p) : -10 * Math.sin(Math.PI * clamp(q, 0, 1)) * (1 - clamp(q, 0, 1));
       const zoom = uo > 0 ? (uo < OPEN + HOLD ? 1 + 0.08 * smoother(uo / (OPEN + HOLD)) : 1 + 0.08 * (1 - smoother((uo - OPEN - HOLD) / REVEAL))) : 1;
       const opened = uo >= OPEN + HOLD * 0.5;
+      const wh = uo < 0 ? 0 : uo < OPEN ? Math.pow(smoother(uo / OPEN), 1.6) : uo < OPEN + HOLD ? 1 : 1 - smoother((uo - OPEN - HOLD) / REVEAL), endAt = get0 != null ? get0 + 0.75 + 0.28 * (pos.length - 1) + 0.6 : null;
+      if (wh >= 1 && full) { g.fillStyle = 'rgb(255,251,236)'; g.fillRect(0, 0, W, H); if (opened) doorArt('open', open_, cv.width, cv.height); return { end: endAt, cover: true, opq: true }; }      
       if (u >= F0) {
         g.save(); g.translate(W / 2, H / 2 + yOff); g.scale(zoom, zoom); g.translate(-W / 2, -H / 2);
-        const im = opened ? open_ : closed; if (im) g.drawImage(im, TOX, TOY, IW * TKK, IH * TKK);
+        const im = opened ? doorArt('open', open_, cv.width, cv.height) : doorArt('closed', closed, cv.width, cv.height); if (im) g.drawImage(im, 0, 0, W, H);      
         g.save(); g.translate(TOX, TOY); g.scale(TKK, TKK);
         const lk = opened ? 0.75 + 0.25 * sm((uo - OPEN - HOLD - REVEAL * 0.3) / 0.8) : sm((u - LD - 0.1) / 0.6);
         const ow = uo > 0 && !opened ? smoother(uo / OPEN) : 0;
@@ -4780,7 +4846,6 @@ const TCFX = (() => {
       tkTap(u - TS, sm((u - TS) / 0.3) * (uo >= 0 ? 1 - sm(uo / 0.18) : 1));
       if (uo >= 0 && uo < 0.6) { g.save(); g.strokeStyle = `rgba(255,246,210,${0.8 * (1 - uo / 0.6)})`; g.lineWidth = 10; g.beginPath(); g.arc(IW / 2, 1268, 60 + 260 * easeOut(uo / 0.6), 0, TAU); g.stroke(); g.restore(); }
       g.restore();
-      const wh = uo < 0 ? 0 : uo < OPEN ? Math.pow(smoother(uo / OPEN), 1.6) : uo < OPEN + HOLD ? 1 : 1 - smoother((uo - OPEN - HOLD) / REVEAL);
       if (wh > 0) { g.fillStyle = `rgba(255,251,236,${wh})`; g.fillRect(0, 0, W, H); }
       if (get0 != null) {
         const gu = u - get0;
@@ -4797,7 +4862,7 @@ const TCFX = (() => {
           g.restore();
         }
       }
-      return { end: get0 != null ? get0 + 0.75 + 0.28 * (pos.length - 1) + 0.6 : null, cover: !!pc || u >= LD + 0.3 };      
+      return { end: endAt, cover: !!pc || u >= LD + 0.3, opq: full };      
     }, (u, st, last) => {
       const cross = x => last < x && u >= x;
       if (cross(F0)) se(o, 'tc_se_tk_fall.m4a', 1, 0);
@@ -4812,7 +4877,7 @@ const TCFX = (() => {
         if (cross(get0 + 0.75 + 0.28 * (pos.length - 1))) se(o, 'tc_se_tk_get.m4a', 1, 0);
       }
     });
-    } finally { pcClose(pc, 0); }
+    } finally { pcClose(pc, 0); doorFree(); softFree(); setTimeout(pcBuild, 700); }      
   }
   function confettiTk(t, k) {
     if (k <= 0) return; const cols = ['#ffd65c', '#fff2bf', '#f4a39b', '#f2c24f', '#ffe9a8'];
@@ -5241,11 +5306,11 @@ const TCFX = (() => {
     if (!z) return;
     try {
       if (z.k === 'rt') { rtLoad(z.tier || 'normal'); if (z.tier && z.tier !== 'normal') img(TELOP.src); }
-      else if (z.k === 'tk' || z.k === 'ct') ['tk_door_closed.webp', 'tk_door_open.webp', z.k === 'ct' ? 'tk_coin.webp' : 'tk_ticket.webp'].forEach(img);
+      else if (z.k === 'tk' || z.k === 'ct') { ['tk_door_closed.webp', 'tk_door_open.webp', z.k === 'ct' ? 'tk_coin.webp' : 'tk_ticket.webp'].forEach(img); pcBuild(); }
       else if (z.k === 'zn') znLoad();
     } catch (e) {   }
   }
-  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, covers: () => COVER, _spr: SPR, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
+  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, idle: pcBuild, covers: cv => CURT > 0 || (COVER && (!cv || cv.classList.contains('on'))), _spr: SPR, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
 })();
 window.TCFX = TCFX;
 
@@ -8903,7 +8968,8 @@ const TCApp = (() => {
   
   
   
-  const govHold = () => !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
+  const fxCover = () => { try { return !!(cvFx && window.TCFX && TCFX.covers && TCFX.covers(cvFx)); } catch (e) { return false; } };      
+  const govHold = () => fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
   function govern(now) {
     const d = now - GOV.last; GOV.last = now;
     if (govHold()) { GOV.n = GOV.slow = 0; GOV.wait = Math.max(GOV.wait, 30); return; }      
@@ -8949,7 +9015,7 @@ const TCApp = (() => {
     if (!HO || !BR) return;
     const ZV = TCCare.on ? TCCare.view() : null;
     let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers()) || !!(window.TCShoot && TCShoot.covers && TCShoot.covers());      
-    if (!hid && cvFx && cvFx.classList.contains('on') && window.TCFX && TCFX.covers && TCFX.covers()) hid = true;      
+    if (!hid && fxCover()) hid = true;      
     if (mustDraw > 0) { mustDraw--; hid = false; }
     if (hid) hidN++;
     if (!hid) field.render(t, ZV);
@@ -9006,6 +9072,7 @@ const TCApp = (() => {
     const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      
     nextTick = clock() + TICK;
+    try { if (window.TCFX && TCFX.idle) TCFX.idle(); } catch (e) {   }      
     recoverBuy().catch(() => { });                     
     SND.preload(['tc_bgm_roulette.m4a', 'tc_se_button.m4a', 'tc_se_unfold.m4a', 'tc_se_rub.m4a', 'tc_se_heart.m4a', 'tc_se_pick.m4a', 'tc_se_chooser.m4a', 'tc_se_token.m4a', 'tc_se_pfo.m4a', 'tc_se_piron.m4a', 'tc_se_dedeen.m4a', 'tc_se_kyuin.m4a', 'sfx_sdp4.m4a', 'tc_se_grow.m4a']);      
   }
