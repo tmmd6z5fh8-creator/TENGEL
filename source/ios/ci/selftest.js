@@ -1760,6 +1760,9 @@
     var f0 = TF._t.S.friends[0] || null;
     F.friend = f0 ? { name: f0.name, keys: f0.snap ? Object.keys(f0.snap).sort() : [], up1: f0.up } : null;
     F.msReg = Date.now() - F.t0;
+    // 第4.322版（run 338）：自分に 近況が 届いた すぐ あと（0.1秒）に「追加をおわる」を 押して いた → まだ 相手へ 向かって いる 自分の 近況が 切れて、相手だけ 登録できない ことが あった。
+    //   アプリは 2人とも 受けとってから 0.6秒 待って 切る（friend.js の finish）→ 交換が おわる（P.conn が なくなる）まで 待ってから 押す
+    F.fin = !!(await waitFor(function () { return TF._t.P.conn === null; }, 10000));
     var off = document.querySelector('#frOv [data-fr=addoff]'); if (off) off.click(); await sleep(500);
     // 第4.267版：近くの 近況の 更新（「近くのフレンドの近況を更新する」・合図）は なくした → 追加を おわったら 無線を 止める（知らせない・さがさない）・ボタンも ない
     F.off = TF._t.P.on === false; F.sweepBtn = !!document.querySelector('#frOv [data-fr=sweep]');
