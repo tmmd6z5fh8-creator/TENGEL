@@ -4092,35 +4092,127 @@ const TCFX = (() => {
   
   
   const PCH = { dark: 0.82, len: 1.02, calm: 0.4 };      
-  let PCN;                             
-  function pcHtml() {
-    if (PCN !== undefined) return PCN;
-    if (!window.__FX) return null;      
-    PCN = null;
-    try { const A = window.__FX, h = A && A.reveal && A.reveal.sd, e = h && new DOMParser().parseFromString(h, 'text/html').querySelector('.pc'); if (e) PCN = e.outerHTML; } catch (er) {   }
-    return PCN;
+  
+  
+  
+  
+  
+  const PV = { R: 2, H: H, OY: (844 - H) / 2, B: 0.3, W: 0.45, Z: 0.62, LY: 422 };      
+  function bezier(x1, y1, x2, y2) {      
+    const f = (a, b, s) => ((1 - 3 * b + 3 * a) * s + (3 * b - 6 * a)) * s * s + 3 * a * s, d = (a, b, s) => 3 * (1 - 3 * b + 3 * a) * s * s + 2 * (3 * b - 6 * a) * s + 3 * a;
+    return x => { if (x <= 0) return 0; if (x >= 1) return 1; let s = x; for (let i = 0; i < 8; i++) { const k = d(x1, x2, s); if (Math.abs(k) < 1e-5) break; s = clamp(s - (f(x1, x2, s) - x) / k, 0, 1); }
+      if (Math.abs(f(x1, x2, s) - x) > 1e-4) { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { s = (lo + hi) / 2; if (f(x1, x2, s) < x) lo = s; else hi = s; } } return f(y1, y2, s); };
   }
+  const BZ_LINE = bezier(0.55, 0, 0.9, 0.45), BZ_IN = bezier(0.42, 0, 1, 1), BZ_DUST = bezier(0.2, 0.6, 0.4, 1);
+  const col4 = c => { c = String(c).trim(); if (c[0] === '#') return [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)).concat(1); const n = (c.match(/[\d.]+/g) || []).map(Number); return [n[0] || 0, n[1] || 0, n[2] || 0, n.length > 3 ? n[3] : 1]; };
+  const cssC = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
+  function stops(gr, L) {                
+    const Q = L.map(([p, c]) => [p, col4(c)]);
+    for (let i = 0; i + 1 < Q.length; i++) {
+      const p0 = Q[i][0], p1 = Q[i + 1][0]; let a = Q[i][1].slice(), b = Q[i + 1][1].slice(); if (!a[3]) a = [b[0], b[1], b[2], 0]; if (!b[3]) b = [a[0], a[1], a[2], 0];
+      gr.addColorStop(p0, cssC(a));
+      if (a[3] && b[3] && a[3] !== b[3]) for (let k = 1; k < 8; k++) { const f = k / 8, al = a[3] * (1 - f) + b[3] * f; gr.addColorStop(p0 + (p1 - p0) * f, cssC([0, 1, 2].map(j => (a[j] * a[3] * (1 - f) + b[j] * b[3] * f) / al).concat(al))); }
+      gr.addColorStop(p1, cssC(b));
+    }
+    return gr;
+  }
+  let PCP;                               
+  function pcParse() {
+    if (PCP !== undefined) return PCP; if (!window.__FX) return null;      
+    PCP = null;
+    try {
+      const A = window.__FX, h = A && A.reveal && A.reveal.sd, e = h && new DOMParser().parseFromString(h, 'text/html').querySelector('.pc'); if (!e) return null;
+      const V = (x, k) => x.style.getPropertyValue('--' + k).trim(), N = (x, k) => parseFloat(V(x, k)) || 0, R = PV.R, P = { arcs: [] }, mk = (w, hh) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(hh)); return c; };
+      const box = s => [...e.querySelectorAll(s)].map(x => ({ x: N(x, 'x'), y: N(x, 'y'), w: N(x, 'w'), h: N(x, 'h'), c: V(x, 'c'), d: N(x, 'd'), e: N(x, 'd') + N(x, 't') }));
+      P.sm = box('.sm i'); P.nz = box('.nz i');
+      P.dust = [...e.querySelectorAll('.pcd i')].map(x => ({ x: N(x, 'x'), y: N(x, 'y'), s: N(x, 's'), dx: N(x, 'dx'), dy: N(x, 'dy'), d: N(x, 'd'), t: N(x, 't') }));
+      if (!P.nz.length || !P.dust.length) return null;
+      
+      const c0 = mk(1, 1), q = c0.getContext('2d'), v = L => stops(q.createLinearGradient(0, 0, 0, 844), L), a = 172 * Math.PI / 180, len = (Math.abs(390 * Math.sin(a)) + Math.abs(844 * Math.cos(a))) / 2, ux = Math.sin(a), uy = -Math.cos(a);
+      P.p0 = stops(q.createLinearGradient(195 - ux * len, 422 - uy * len, 195 + ux * len, 422 + uy * len), [[0, '#FFFFFF'], [0.45, '#F6FEFF'], [1, '#E6FBFF']]);
+      P.pa = v([[0, '#BFF2FF'], [0.32, '#ECFDFF'], [0.5, '#FFFFFF'], [0.68, '#E2FFF4'], [1, '#9CEBFF']]); P.pb = v([[0, '#7FDDFF'], [0.38, '#D5F8FF'], [0.52, '#FFFFFF'], [0.74, '#C9FFC2'], [1, '#6FE08E']]);
+      P.p1 = v([[0, '#2F8BFF'], [0.3, '#5CC6FF'], [0.44, '#C6F4FF'], [0.5, '#FFFFFF'], [0.56, '#C6F4FF'], [0.7, '#5CC6FF'], [1, '#2F8BFF']]);
+      P.p2 = stops(q.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, '#3E7CFF'], [0.3, '#1A4BE0'], [0.62, '#0B2496'], [1, '#040B3E']]);
+      P.p2b = v([[0.38, 'rgba(120,200,255,0)'], [0.47, 'rgba(190,235,255,.85)'], [0.496, '#FFFFFF'], [0.504, '#FFFFFF'], [0.53, 'rgba(190,235,255,.85)'], [0.62, 'rgba(120,200,255,0)']]);
+      P.pfx = stops(q.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, '#FFFFFF'], [0.16, '#FFFFFF'], [0.3, 'rgba(214,242,255,.95)'], [0.5, 'rgba(120,190,255,.5)'], [0.7, 'rgba(60,130,255,0)']]);
+      P.f1 = stops(q.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, '#FFFFFF'], [0.06, '#FFFFFF'], [0.14, 'rgba(190,225,255,.9)'], [0.38, 'rgba(70,130,255,.45)'], [0.7, 'rgba(40,90,255,0)']]);
+      P.f2 = stops(q.createRadialGradient(0, 0, 0, 0, 0, 40 * Math.SQRT2), [[0, '#FFFFFF'], [0.12, '#FFFFFF'], [0.26, 'rgba(170,215,255,.85)'], [0.52, 'rgba(60,120,255,.3)'], [0.72, 'rgba(40,90,255,0)']]);
+      P.f3 = stops(q.createLinearGradient(0, -30, 0, 30), [[0, 'rgba(255,255,255,0)'], [0.5, '#FFFFFF'], [1, 'rgba(255,255,255,0)']]);
+      P.sm.forEach(b => { b.g = stops(q.createLinearGradient(b.x, 0, b.x + b.w, 0), [[0, 'rgba(255,255,255,0)'], [0.12, b.c], [0.78, b.c], [1, 'rgba(255,255,255,0)']]); });
+      
+      const pl = mk(R, 3 * R), ql = pl.getContext('2d'); ql.fillStyle = 'rgba(0,30,110,.26)'; ql.fillRect(0, 0, R, R); P.psl = q.createPattern(pl, 'repeat');
+      
+      const M = 48, ln = mk((390 + 2 * M) * R, (2 + 2 * M) * R), g2 = ln.getContext('2d'), far = 4000;
+      [['#2A5CFF', 30], ['#4F96FF', 14], ['#BFE3FF', 6], ['#FFFFFF', 2]].forEach(([c, b]) => { g2.save(); g2.shadowColor = c; g2.shadowBlur = b * R; g2.shadowOffsetX = far; g2.fillStyle = '#000'; g2.fillRect(M * R - far, M * R, 390 * R, 2 * R); g2.restore(); });
+      g2.clearRect(M * R, M * R, 390 * R, 2 * R); g2.fillStyle = stops(g2.createLinearGradient(M * R, 0, (M + 390) * R, 0), [[0, 'rgba(150,200,255,.25)'], [0.06, '#D8EEFF'], [0.5, '#FFFFFF'], [0.94, '#D8EEFF'], [1, 'rgba(150,200,255,.25)']]); g2.fillRect(M * R, M * R, 390 * R, 2 * R);
+      P.line = { c: ln, M };
+      
+      P.dot = {}; P.dust.forEach(b => { const k = b.s.toFixed(1); if (P.dot[k]) return; const n = 8, c = mk(2 * n * R, 2 * n * R), g3 = c.getContext('2d'); g3.shadowColor = '#5EA8FF'; g3.shadowBlur = 3 * R; g3.fillStyle = '#D8F0FF'; g3.beginPath(); g3.arc(n * R, n * R, b.s / 2 * R, 0, TAU); g3.fill(); P.dot[k] = c; });
+      
+      const G = new Map(), T = [mk(1, 1), mk(1, 1)], m = 16;
+      e.querySelectorAll('.pca path').forEach(p => {      
+        const d = p.getAttribute('d') || '', n = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), k = V(p, 'd'); if (n.length < 4) return;
+        let r = G.get(k); if (!r) G.set(k, r = { d: N(p, 'd'), e: N(p, 'd') + N(p, 't'), L: [], b: [1e9, 1e9, -1e9, -1e9] });
+        let x = n[0], y = n[1]; const b = r.b, inb = () => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }; inb();
+        for (let i = 2; i + 1 < n.length; i += 2) { x += n[i]; y += n[i + 1]; inb(); }
+        r.L.push([d, parseFloat(p.style.strokeWidth) || 1.6]);
+      });
+      G.forEach(r => {
+        const x0 = Math.max(-m, Math.floor(r.b[0] / 2 - m)), y0 = Math.max(PV.OY - m, Math.floor(r.b[1] / 2 - m)), w = Math.min(390 + m, Math.ceil(r.b[2] / 2 + m)) - x0, hh = Math.min(PV.OY + PV.H + m, Math.ceil(r.b[3] / 2 + m)) - y0, c = mk(w * R, hh * R);
+        T.forEach(z => { z.width = w * R; z.height = hh * R; });
+        const g3 = T[0].getContext('2d'); g3.setTransform(R / 2, 0, 0, R / 2, -x0 * R, -y0 * R); g3.strokeStyle = '#F3FBFF'; g3.lineCap = g3.lineJoin = 'round'; r.L.forEach(([d, sw]) => { g3.lineWidth = sw; g3.stroke(new Path2D(d)); });
+        [[T[0], T[1], '#CDEFFF', 1.2], [T[1], c, '#3D8DFF', 4]].forEach(([im, to, cl, sg]) => { const g4 = to.getContext('2d'); g4.shadowColor = cl; g4.shadowBlur = sg * 2 * R; g4.drawImage(im, 0, 0); });
+        P.arcs.push({ d: r.d, e: r.e, c, x: x0, y: y0, w, h: hh });
+      });
+      T.forEach(z => { z.width = z.height = 0; });
+      PCP = P;
+    } catch (er) { PCP = null; }
+    return PCP;
+  }
+  function pcPaint(cv, t) {              
+    const P = PCP, q = cv.getContext('2d', { alpha: false }), R = PV.R, on = b => t >= b.d && t < b.e, full = f => { q.fillStyle = f; q.fillRect(0, PV.OY, 390, PV.H); }; if (!P || !q) return;
+    q.setTransform(R, 0, 0, R, 0, -PV.OY * R); q.globalAlpha = 1; q.fillStyle = '#000'; q.fillRect(0, PV.OY, 390, PV.H); if (!(t < PCH.len)) return;
+    if (t < 0.2) full(P.p0); if (t >= 0.0666 && t < 0.1333) full(P.pa); if (t >= 0.1333 && t < 0.2) full(P.pb);
+    P.sm.forEach(b => { if (on(b)) { q.fillStyle = b.g; q.fillRect(b.x, b.y, b.w, b.h); } });
+    if (t >= 0.2 && t < PV.B) full(P.p1);
+    const f2 = t < PV.W ? 1 : 1 - (t - PV.W) / 0.07;
+    if (t >= PV.B - 0.034 && f2 > 0) {
+      q.globalAlpha = f2; q.save(); q.translate(195, 422); q.scale(507, 506.4); q.fillStyle = P.p2; q.fillRect(-0.4, -0.7, 0.8, 1.4); q.restore(); full(P.p2b); q.globalAlpha = 1;
+    }
+    const k = (t - PV.B) / (PV.W + 0.1 - PV.B);
+    if (k >= 0 && k < 1) { const s = k < 0.3 ? [1, 1] : k < 0.56 ? [0.74, 0.66] : k < 0.8 ? [1.14, 0.94] : [0.8, 0.14]; q.save(); q.translate(195, PV.LY); q.scale(270 * s[0], 150 * s[1]); q.fillStyle = P.pfx; q.beginPath(); q.arc(0, 0, 1, 0, TAU); q.fill(); q.restore(); }
+    P.nz.forEach(b => { if (on(b)) { q.fillStyle = b.c; q.fillRect(b.x, b.y, b.w, b.h); } });
+    if (t < PV.W + 0.07) { q.save(); q.setTransform(1, 0, 0, 1, 0, -PV.OY * R); q.fillStyle = P.psl; q.fillRect(0, PV.OY * R, 390 * R, PV.H * R); q.restore(); }
+    const u = t - PV.W;
+    if (t >= 0.266 && t < PV.Z + 0.18) { const sx = 1 - BZ_LINE((t - PV.Z) / 0.18), L = P.line; if (sx > 0.001) { q.save(); q.globalAlpha = u >= 0 && u < 0.201 && (u % 0.067) >= 0.0335 ? 0.62 : 1; q.translate(195, PV.LY); q.scale(sx, 1); q.drawImage(L.c, -195 - L.M, -1 - L.M, 390 + 2 * L.M, 2 + 2 * L.M); q.restore(); } }
+    if (u >= 0 && t < PV.Z + 0.25) {
+      const p = clamp((t - PV.Z - 0.08) / 0.26, 0, 1), s = p < 0.55 ? 1 - 0.6 * BZ_IN(p / 0.55) : 0.4 * (1 - BZ_IN((p - 0.55) / 0.45)), o = 1 - BZ_IN(p);
+      if (s > 0.002 && o > 0.002) {
+        q.save(); q.translate(195, PV.LY); q.scale(s, s);
+        q.save(); q.globalAlpha = o * (u < 0.268 && (u % 0.067) >= 0.0335 ? 0.72 : 1); q.scale(210, 10); q.fillStyle = P.f1; q.beginPath(); q.arc(0, 0, 1, 0, TAU); q.fill(); q.restore();
+        q.globalAlpha = o; q.fillStyle = P.f2; q.beginPath(); q.arc(0, 0, 40, 0, TAU); q.fill(); q.fillStyle = P.f3; q.fillRect(-1, -30, 2, 60); q.restore();
+      }
+    }
+    P.arcs.forEach(b => { if (on(b)) q.drawImage(b.c, b.x, b.y, b.w, b.h); });
+    P.dust.forEach(b => { const v = (t - b.d) / b.t; if (v < 0 || v >= 1) return; const e = BZ_DUST(v); q.globalAlpha = 1 - e; q.drawImage(P.dot[b.s.toFixed(1)], b.x + b.dx * e - 8, b.y + b.dy * e - 8, 16, 16); }); q.globalAlpha = 1;
+  }
+  let PCV = null, PCW = false;           
+  function pcSheet() { if (!PCV || PCV.isConnected) { PCV = document.createElement('canvas'); PCV.width = 390 * PV.R; PCV.height = PV.H * PV.R; PCV.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block'; } return PCV; }
   
-  let PCB = null;
-  function pcBuild() { if (PCB || pcCalm()) return; const h = pcHtml(); if (!h) return; const d = document.createElement('div'); d.className = 'fxs'; d.innerHTML = `<div class="ov fz">${h}</div>`; PCB = d; }
-  
-  let PCW = false;
   async function pcWarm(cv) {
-    pcBuild(); const st = cv && cv.parentNode; if (!PCB || PCW || !st) return; PCW = true;
-    const el = document.createElement('div'), d = PCB; el.className = 'tcpw'; el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;opacity:0.01;pointer-events:none';
-    d.setAttribute('style', `--fxk:${((st.clientWidth || W) / W).toFixed(4)}`); el.appendChild(d); st.insertBefore(el, st.firstChild);
-    for (let i = 0; i < 4; i++) await tick();
-    if (d.parentNode === el) el.removeChild(d); el.remove();      
+    const st = cv && cv.parentNode; if (PCW || !st || pcCalm() || !pcParse()) return; PCW = true;
+    const c = pcSheet(), el = document.createElement('div'); el.className = 'tcpw'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;opacity:0.01;pointer-events:none';
+    el.appendChild(c); st.insertBefore(el, st.firstChild); for (const t of [0.02, 0.15, 0.25, 0.4, 0.5, 0.7]) { pcPaint(c, t); await tick(); } el.remove();
   }
   const pcCalm = () => { try { return !!(window.TengelFx && window.TengelFx.calm && window.TengelFx.calm()); } catch (er) { return false; } };
   function pcOpen(cv, under) {         
-    const st = cv.parentNode, calm = pcCalm(), h = calm ? null : pcHtml(), el = document.createElement('div');
+    const st = cv.parentNode, calm = pcCalm(), h = calm ? null : pcParse(), el = document.createElement('div'), pc = { el, t0: 0, calm: !h, dark: h ? PCH.dark : PCH.calm };
     el.className = 'tcpc'; el.setAttribute('aria-hidden', 'true');
     el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000;pointer-events:none';
-    if (h) { pcBuild(); const d = PCB; PCB = null; d.setAttribute('style', `--fxk:${((st.clientWidth || W) / W).toFixed(4)}`); el.appendChild(d); }
-    st.insertBefore(el, under ? cv : cv.nextSibling); CURT++;
-    return { el, t0: performance.now(), calm: !h, dark: h ? PCH.dark : PCH.calm };
+    let c = null; if (h) { c = pcSheet(); pcPaint(c, 0); el.appendChild(c); }
+    st.insertBefore(el, under ? cv : cv.nextSibling); CURT++; pc.t0 = performance.now();
+    if (c) { const f = () => { if (pc.gone) return; const t = (performance.now() - pc.t0) / 1000; pcPaint(c, t); if (t < PCH.len) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    return pc;
   }
   function pcClose(pc, fade) {         
     if (!pc || !pc.el || pc.gone) return; pc.gone = true; CURT = Math.max(0, CURT - 1); const el = pc.el;
@@ -4571,7 +4663,7 @@ const TCFX = (() => {
     
     
     
-    const val = r.win ? r.b : r.a, high = val >= Math.max(r.a, r.b), calm = pcCalm(), P0 = 0.25, PD = calm || !pcHtml() ? PCH.calm : PCH.dark;
+    const val = r.win ? r.b : r.a, high = val >= Math.max(r.a, r.b), calm = pcCalm(), P0 = 0.25, PD = calm || !pcParse() ? PCH.calm : PCH.dark;
     
     
     
@@ -4636,7 +4728,6 @@ const TCFX = (() => {
       }      
     });
     pcClose(pc, 0); if (bm) { cv.removeEventListener('pointerdown', wk); bmClose(bm); }
-    if (big) setTimeout(pcBuild, 700);
   }
 
   
@@ -4915,7 +5006,7 @@ const TCFX = (() => {
         if (cross(get0 + 0.75 + 0.28 * (pos.length - 1))) se(o, 'tc_se_tk_get.m4a', 1, 0);
       }
     });
-    } finally { cv.style.pointerEvents = cv.style.display = ''; pcClose(pc, 0); doorFree(); softFree(); setTimeout(pcBuild, 700); }      
+    } finally { cv.style.pointerEvents = cv.style.display = ''; pcClose(pc, 0); doorFree(); softFree(); }
   }
   function confettiTk(t, k) {
     if (k <= 0) return; const cols = ['#ffd65c', '#fff2bf', '#f4a39b', '#f2c24f', '#ffe9a8'];
@@ -5344,11 +5435,11 @@ const TCFX = (() => {
     if (!z) return;
     try {
       if (z.k === 'rt') { rtLoad(z.tier || 'normal'); if (z.tier && z.tier !== 'normal') img(TELOP.src); }
-      else if (z.k === 'tk' || z.k === 'ct') { ['tk_door_closed.webp', 'tk_door_open.webp', z.k === 'ct' ? 'tk_coin.webp' : 'tk_ticket.webp'].forEach(img); pcBuild(); }
+      else if (z.k === 'tk' || z.k === 'ct') { ['tk_door_closed.webp', 'tk_door_open.webp', z.k === 'ct' ? 'tk_coin.webp' : 'tk_ticket.webp'].forEach(img); pcParse(); }
       else if (z.k === 'zn') znLoad();
     } catch (e) {   }
   }
-  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, idle: pcWarm, covers: cv => CURT > 0 || (COVER && (!cv || cv.classList.contains('on'))), _spr: SPR, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
+  return { roulette, ticket, zone, zoneFrame, puchun, preload, warm, idle: pcWarm, covers: cv => CURT > 0 || (COVER && (!cv || cv.classList.contains('on'))), _spr: SPR, _pc: { parse: pcParse, paint: pcPaint, PV }, PCH, TELOP, BOOM, bigFrame, ZN, geki, GK, GKL, gkLine, gkFrame, get gkState() { return GKS; }, zoneInfo: (o, taps) => { const Z = znZ(o); return { need: znNeed(Z), end: znEnd(Z, taps || []), total: Z.start + Z.add * Z.n }; } };
 })();
 window.TCFX = TCFX;
 
