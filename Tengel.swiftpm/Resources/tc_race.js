@@ -2989,7 +2989,7 @@ const raceView=(()=>{
        try{await img.decode?.()}catch{}
        cutFrames=img;
      }).catch(()=>{});
-     const kit=Promise.all(['doors.webp','line.webp','paddock.webp','intro.webp'].map(f=>raceImg('rc_'+f)))
+     const kit=Promise.all(['rc_doors.webp','rc_line.webp','rc_paddock.webp','rc_intro.webp'].map(raceImg))
        .then(v=>{[doors,finishPlate,paddock,bars]=v});
      const mesh=loadRacers(W,H,true).then(r=>{
        const scene=r.canvas;
