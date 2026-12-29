@@ -116,8 +116,8 @@ const TCRun = (() => {
     }
     g.restore();
     if (nx) {
-      const hot = nx.pend || nx.left === 1, txt = nx.pend ? `次のお世話でメーターUP！（あと${nx.pend}つ）` : nx.left === 1 ? '次のお世話でメーターUP！' : `次のメーターまであと${nx.left}回`;
-      g.fillStyle = hot ? 'rgba(176,46,72,.92)' : 'rgba(40,24,10,.66)'; g.beginPath(); g.roundRect(BD.x + 4, TAG.y, BD.w - 8, TAG.h, TAG.h / 2); g.fill(); H.label(txt, BD.x + BD.w / 2, TAG.y + TAG.h / 2 + 1, nx.pend ? 21 : 23, '#fff8ea');
+      const hot = nx.pend || nx.left === 1, txt = nx.pend ? `次のお世話でUP！（あと${nx.pend}つ）` : nx.left === 1 ? '次のお世話でメーターUP！' : `次のメーターまであと${nx.left}回`;
+      g.fillStyle = hot ? 'rgba(176,46,72,.92)' : 'rgba(40,24,10,.66)'; g.beginPath(); g.roundRect(BD.x + 4, TAG.y, BD.w - 8, TAG.h, TAG.h / 2); g.fill(); H.label(txt, BD.x + BD.w / 2, TAG.y + TAG.h / 2 + 1, 23, '#fff8ea');
     }
   }
   // メーターが 伸びた ときの 動き（1本ずつ）。free＝いま 見せて よい（抽選の 結果の 途中で ない）

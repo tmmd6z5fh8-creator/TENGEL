@@ -18,7 +18,7 @@ def check(c, label):
 rd = lambda p: open(p, encoding='utf8').read()
 care, app, guide, tct = rd('tc/tc_care.js'), rd('tc/tc_app.js'), rd('tc/tc_guide.js'), rd('tc/tc_test.js')
 print('■ ① コード')
-check('lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };' in care, 'tc_care.js：きまり（180秒ごとに ＋3・自動は 7こまで）')
+check('lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7, tr: {' in care, 'tc_care.js：きまり（180秒ごとに ＋3・自動は 7こまで）')
 check('function heartAuto(t, n) {' in care and 'heartAuto: (n, t) => heartAuto(' in care and "auto: true, mute: true" in care, 'tc_care.js：ゲージに 1こずつ 入る・音は なし（mute）')
 check("if (h >= R.autoMax) { st.hauto = now; return 0; }" in app and 'Math.min(n * R.autoGive, R.autoMax - h)' in app and 'const hg = heartAccrue(gms); if (hg > 0) TCCare.heartAuto(hg, t);' in app
       and app.count('heartAccrue(tnow())') == 2 and 'const ms = Date.now(), gms = tnow();' in app, 'tc_app.js：7こ 以上は 数えない・開いた とき／開いて いる 間に 数える・時計の 番人（tnow）で 数える')
@@ -144,8 +144,10 @@ else:
             calm(pg, 60); r = pg.evaluate("() => [TCCare.S.heart, TCApp.state.heart, Math.round((Math.max(Date.now(), +TCApp.state.seen || 0) - TCApp.state.hauto) / 1000)]")
             check(r[0] == 0 and r[1] == 0 and 0 <= r[2] <= 12, f'抽選の あと 0こ・そこから 数え直し（{r[2]}秒 たった）')
             #   第4.320版：3分の 制限は なし。ハートなし（17.5%）の 回の お知らせ
-            pg.evaluate("() => { TCCare.S.fx = TCCare.S.fx.filter(f => f.k !== 'note'); TCCare.S.test = { hearts: 0 }; }"); rub(pg); pg.wait_for_timeout(1100)
-            r = pg.evaluate("() => [TCCare.S.heart, TCCare.S.fx.filter(f => f.k === 'note').map(f => f.txt)]")
+            pg.evaluate("() => { TCCare.S.fx = TCCare.S.fx.filter(f => f.k !== 'note'); TCCare.S.test = { hearts: 0 }; window.__nt = []; clearInterval(window.__iv2); window.__iv2 = setInterval(() => { for (const f of TCCare.S.fx) if (f.k === 'note' && !window.__nt.includes(f.txt)) window.__nt.push(f.txt); }, 60); }"); rub(pg)      # 出た お知らせを ぜんぶ 書きとめる（機械が こんで いる とき、2.4秒の お知らせを 見のがさない）
+            try: pg.wait_for_function("() => window.__nt.length", timeout=12000)
+            except Exception: pass
+            r = pg.evaluate("() => { clearInterval(window.__iv2); return [TCCare.S.heart, window.__nt.slice(0, 1)]; }")
             pg.evaluate("() => TCCare.S.fx.filter(f => f.k === 'note').forEach(f => { f.t0 = TCCare.S.lastT - 0.6; f.txt = 'ハートは、開くたびに1回だけだよ'; })"); pg.wait_for_timeout(150); shot(pg, 'v319_note')      # いちばん 長い 文
             import re
             check(r[0] == 0 and r[1] == ['今回はハートが出なかったよ'], f'ハートなしの 回：お知らせ「{r[1]}」・ハートは ふえない')

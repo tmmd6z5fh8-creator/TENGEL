@@ -165,7 +165,7 @@ try:
             print('■ ② 撫でて いる間')
             pg.evaluate("() => { TCCare.REC.check(true); TCCare.REC2.check(true); }"); pg.evaluate(FRAMES, 4)
             a0 = pg.evaluate(STAT)
-            pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.got = []; S.heart = S.heartShow = 0; TCApp.state.heart = 0; TCApp.state.hauto = Date.now() + 7200000; TCCare.press(S.lastT, 'pet'); }")
+            pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.got = []; S.heart = S.heartShow = 0; TCApp.state.heart = 0; TCApp.state.hauto = Date.now() + 7200000; TCCare.RULE.petHearts = [[1, 2]]; TCCare.press(S.lastT, 'pet'); }")      # くじ（開いて 閉じるまでに 1回：第4.320版）の 運に よらない ように、この 試験では かならず 2こ
             pg.wait_for_function("() => TCCare.S.phase === 'pet'", timeout=30000); pg.wait_for_timeout(600)
             s1 = pg.evaluate(STAT); h0 = pg.evaluate("() => TCCare.S.heart"); hd = 0
             for k in range(4):                                  # 4回 なでる（1回：指を おいて 左右に 6回 なぞる → はなす）
@@ -178,7 +178,7 @@ try:
                 pg.mouse.up(); pg.wait_for_timeout(900)
             s2 = pg.evaluate(STAT); h1 = pg.evaluate("() => TCCare.S.heart")
             d = dd(s1, s2)
-            check(hd >= 3 and h1 >= h0 + 2 and d['lo']['frames'] >= 20, f'撫でる（指でなぞる）は 今までどおり 動く（手が 出る {hd}/4回・ハート {h0} → {h1}）')
+            check(hd >= 3 and h1 == h0 + 2 and d['lo']['frames'] >= 20, f'撫でる（指でなぞる）は 今までどおり 動く（手が 出る {hd}/4回・ハート {h0} → {h1}）')
             check(d['up']['drawn'] >= d['up']['frames'] * 0.6 and d['lo']['drawn'] <= d['lo']['frames'] * 0.3 + 2,
                   f'なぞっている 間（{d["lo"]["frames"]}コマ）：上の 紙は {d["up"]["drawn"]}コマ 描く・下の 紙（ゲージ・ボタン）は {d["lo"]["drawn"]}コマ だけ（前は 手が 動く たびに 毎コマ ぜんぶ）')
             pg.wait_for_function("() => TCCare.S.phase === 'idle'", timeout=40000); pg.wait_for_timeout(600)
@@ -189,7 +189,7 @@ try:
             c1 = pg.evaluate(STAT); pg.wait_for_timeout(2000); c2 = pg.evaluate(STAT); shot('v259tc_cool')
             tp = pg.evaluate("() => TCCare._topc()")
             d = dd(c1, c2)
-            check(tp and d['up']['drawn'] >= d['up']['frames'] * 0.6 and d['lo']['drawn'] <= d['lo']['frames'] * 0.3 + 2,
+            check(tp and d['up']['drawn'] >= d['up']['frames'] * 0.6 and d['lo']['drawn'] <= max(d['lo']['frames'] * 0.3 + 2, 18),      # 下の 紙は 時間で きまった 回数（2秒で 15回 くらい）＝ 機械が こんで コマが 少ない ときの ぶん
                   f'輪っかが 減っている 間（{d["lo"]["frames"]}コマ）：上の 紙は {d["up"]["drawn"]}コマ 描く・下の 紙は {d["lo"]["drawn"]}コマ だけ')
             # ごはんの 札（抽選を する／しない）が 出た：輪っかは 下の 紙（札の 下：前と 同じ 重なり）
             pg.evaluate("() => { const S = TCCare.S; S.coolUntil = S.lastT + 4; S.callCoolUntil = S.lastT + 4; S.stock = Math.max(S.stock, 3); TCCare.press(S.lastT, 'feed'); }")

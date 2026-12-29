@@ -58,11 +58,11 @@ if 'code' in PARTS:
           '②tc_fx.js：絵は ほどいて から 使う（decode）・光／影／字は 1回 描いて 貼る（48MB まで）・舞台を おおう 間（covers）・当たりの 演出の 絵を 先に 読む（warm）・テロップは 回って いる 間に 読む')
     for nm in ('glRays', 'glBeam', 'glCore', 'tkTapArt', 'ticketFront', 'tagArt', 'chevArt', 'bigBg', 'bigRays', 'bigGlow', 'znCore', 'znRays'):
         if f'function {nm}(' not in fx: check(False, f'②tc_fx.js：{nm}（1回 描く 絵）が ある')
-    check("const govHold = () => fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());" in app
+    check("const govHold = () => TCRun.isOpen() || fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());" in app
           and 'if (govHold()) { GOV.n = GOV.slow = 0; GOV.wait = Math.max(GOV.wait, 30); return; }' in app
           and 'if (!hid && fxCover()) hid = true;' in app and 'TCFX.covers(cvFx)' in app
           and 'try { if (window.TCFX && TCFX.warm) TCFX.warm(z); } catch (e) { /* なし */ }' in app,
-          '②tc_app.js：演出・射的抽選・お世話チャレンジの 間は なめらかさの 見張りを 止める・演出が 舞台を おおう 間は フィールドを 描かない・当たりが 決まったら warm')
+          '②tc_app.js：演出・射的抽選・お世話チャレンジ・レースの 窓（第4.323版）の 間は なめらかさの 見張りを 止める・演出が 舞台を おおう 間は フィールドを 描かない・当たりが 決まったら warm')
     check(('次に当たると紫以上の馬バレになる時は、飛んでくるお皿が大きくなるよ（予告：紫1.5倍・赤2倍・金2.25倍・虹2.5倍・激馬熱馬3倍。どのお皿に当てても同じ結果）' in man or '<!--@kisekae-->' not in man) and '馬バレが紫以上だと、そのあとに' not in man,
           '説明書：射的抽選の お皿の 大きさ（予告）')
     mj = rd('kisekae/ultra/gl/moon.js')

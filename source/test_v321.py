@@ -39,7 +39,7 @@ flat = lambda c: {k: [[r['a'], r['b'], r['t']] for r in v] for k, v in c.items()
 print('■ コード')
 src, fx, tca, care, horse, pts, ks, eng = (rd(f) for f in ('src.html', 'tc/tc_fx.js', 'tc/tc_app.js', 'tc/tc_care.js', 'tc/tc_horse.js', 'points.js', 'kisekae.js', 'engine.js'))
 check("if (NATIVE_APP) T.setDefault(APP_ZONES);" in src and 'function setDefault(cfg)' in eng and 'const OLD = {' in eng, '初期の 買い目は App Store版だけ 入れかえる（Web版・旧本線は 前の まま）')
-check("CURT++;" in fx and "covers: cv => CURT > 0 || (COVER" in fx and "if (!hid && fxCover()) hid = true;" in tca and 'const govHold = () => fxCover() ||' in tca,
+check("CURT++;" in fx and "covers: cv => CURT > 0 || (COVER" in fx and "if (!hid && fxCover()) hid = true;" in tca and 'const govHold = () => TCRun.isOpen() || fxCover() ||' in tca,
       '扉：プチュンの 幕が 出て いる 間は 下の 牧場を 描かない・自動の 画質の 調整も 数えない')
 check('function pcParse()' in fx and 'function pcPaint(cv, t)' in fx and 'async function pcWarm(cv)' in fx and 'idle: pcWarm' in fx and 'await Promise.race([TCFX.idle(cvFx)' in tca and '564こ（HTML）' in fx,
       '扉：プチュンは 部品 564こ（HTML）を 動かす 代わりに 1まいの 紙に 描く・下ごしらえは 読み込みの 幕の うしろで')
