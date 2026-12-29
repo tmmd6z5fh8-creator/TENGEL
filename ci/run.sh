@@ -192,6 +192,14 @@ o = (json.load(open(sys.argv[1])).get("hudrec") or {}).get("rec2") or {}
 ok = o.get("have") is True and o.get("ok") is True and o.get("stat") == {"frames": 7, "drawn": 4, "same": 3, "bad": 0} and o.get("checks") == 7 and o.get("lo") == {"frames": 3, "drawn": 2}
 print("have %s ok %s stat %s compared %s lower %s notes %s -> %s" % (o.get("have"), o.get("ok"), o.get("stat"), o.get("checks"), o.get("lo"), o.get("notes"), "OK" if ok else "CHECK"))
 '
+# 第4.323版：トレーニングセンターの 脚質・トレーニング・レース（selftest.js の tcrun）：窓の 形（出走確認の 字は 窓の 幅の 4.75%）・レースの 画面との やりとり・枠番は 計算と 同じ・絵の ない ビルドでは「読み込めなかったよ」から 戻れる
+TCRPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("tcrun") or {}; g = o.get("go") or [0, 0, 0, ""]
+ok = o.get("have") is True and o.get("panel") == [True, True, True] and o.get("panelOff") is True and g[0] > 200 and abs(g[0] / max(1, g[1]) - 1142 / 1034) < 0.02 and abs(g[2] - 0.0475) < 0.002 and "暁の蹄賞" in g[3] and "6枚→5枚" in g[3] and o.get("yes") is True \
+     and o.get("train") == "done" and o.get("race") is True and all(o.get(k) is True for k in ("name", "drawn", "frameOk", "list", "noart", "again", "back", "gone")) and o.get("why") == "back" and o.get("rank") == 0 and not o.get("errs")
+print("panel %s confirm %sx%s font %s train %s %sms race %s name %s frame %s %s list %s no-art %s back %s %s se %s -> %s" % (o.get("panel"), g[0], g[1], g[2], o.get("train"), o.get("trainMs"), o.get("race"), o.get("name"), o.get("frame"), o.get("frameOk"), o.get("list"), o.get("noart"), o.get("back"), o.get("why"), o.get("se"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:600]))
+'
 # 第4.238版：アプリが うしろに 行く ときの 音（電源を 切ると「ビヨーン」）：resign で 鳴って いる 出口を すぐ 止める・interruption では 起こさない・active で 起こす
 AUDPY='
 import json, sys
@@ -693,6 +701,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   fab marks: $(python3 -c "$V221PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder: $(python3 -c "$RECPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder 2: $(python3 -c "$REC2PY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   v4.323 training and race: $(python3 -c "$TCRPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio quiet: $(python3 -c "$AUDPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio tap: $(python3 -c "$TAPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -773,6 +782,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   card battle (ipad): $(python3 -c "$CBPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   care recorder (ipad): $(python3 -c "$RECPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   care recorder 2 (ipad): $(python3 -c "$REC2PY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   v4.323 training and race (ipad): $(python3 -c "$TCRPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio quiet (ipad): $(python3 -c "$AUDPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio tap (ipad): $(python3 -c "$TAPPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"

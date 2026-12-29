@@ -1,3 +1,4 @@
+const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-gradient(125deg,#c98629,#fff2ae 19%,#b8741b 42%,#fdd776 69%,#a15810 90%,#ffe496);\n--tr-cream:#fffaec;\n--tr-mincho:\"Noto Serif CJK JP\",\"Hiragino Mincho ProN\",\"Yu Mincho\",serif;\nwidth:min(94vw,28rem);max-width:98vw;max-height:94vh;\nmax-height:calc(96dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));\nmargin:auto;padding:3px;border:0;border-radius:.55rem;color:#432310;\nbackground:var(--tr-foil);box-shadow:0 1rem 4rem #001b19b8;\ncontainer-type:inline-size;overflow:hidden;color-scheme:light;\nfont-family:\"Noto Sans CJK JP\",\"Hiragino Kaku Gothic ProN\",system-ui,sans-serif;\n-webkit-text-size-adjust:none;text-size-adjust:none;\n}\n#trainingPanel[open]{display:flex;flex-direction:column}\n#trainingPanel::backdrop {background:#001f1ace;backdrop-filter:blur(3px)}\n#trainingPanel :is(h2,h3,h4,p,ul,dl,dd) {margin:0;padding:0}\n#trainingPanel button {\nposition:static;inset:auto;z-index:auto;width:auto;height:auto;min-width:0;\nmargin:0;padding:0;box-shadow:none;border:none;border-radius:0;\ncolor:inherit;background:none;font:inherit;touch-action:manipulation;\n}\n#trainingPanel button:focus-visible,#trainingPanel summary:focus-visible {\noutline:.58cqw solid #2b77dd;outline-offset:-.6cqw;\n}\n#trainingPanel button:active:enabled {transform:none;filter:brightness(1.1)}\n#trainingPanel header,#trainingPanel footer {\nflex:none;display:flex;align-items:center;justify-content:center;\nbackground:linear-gradient(133deg,#dfa746 0 3%,#ffe497 3% 5%,transparent 5% 100%),\nlinear-gradient(-133deg,#af641d 0 3%,#ffd067 3% 5%,transparent 5% 100%),\nlinear-gradient(31deg,#067a52 0 13%,#ffffff0e 13% 23%,transparent 23% 100%),\nlinear-gradient(-31deg,#03543b 0 13%,#001c251f 13% 23%,transparent 23% 100%),\nlinear-gradient(125deg,#085c3c,#003929);\nfont-family:var(--tr-mincho);color:#fff9d7;\n}\n#trainingPanel header {gap:12cqw;min-height:14.3cqw;border-bottom:.6cqw solid #e2ad46;border-radius:.36rem .36rem 0 0}\n#trainingPanel h2 {font-size:6.4cqw;letter-spacing:.19em;text-indent:.19em;line-height:1.2;text-shadow:0 .6cqw #001916}\n#trainingPanel header svg {width:7.2cqw;height:7.2cqw;filter:drop-shadow(0 .6cqw .3cqw #002819)}\n#trainingPanel .tr-page {\nmin-height:0;overflow:auto;overscroll-behavior:contain;padding:3cqw 3.5cqw;\nfont-size:3.65cqw;line-height:1.38;font-weight:600;scrollbar-width:thin;\nbackground:linear-gradient(138deg,#daa65433 0 5%,transparent 5%),\nlinear-gradient(-141deg,#ffedbf 0 4%,transparent 4%),\nradial-gradient(ellipse at 50% 24%,#fffef6,#fff3d9 80%,#f6dda8);\n}\n#trainingPanel .tr-draw {\nbackground:#fffaf1d4;border-radius:1.2cqw;overflow:hidden;\nborder:.35cqw solid #cb995c;margin-bottom:2.2cqw;\n}\n#trainingPanel .tr-draw h3 {display:flex;align-items:center;justify-content:space-between;\nbackground:linear-gradient(120deg,#077357 0 40%,#005442 40% 100%);\ncolor:#ffefba;padding:1.45cqw 3.4cqw;font:700 4.1cqw/1.16 var(--tr-mincho)}\n#trainingPanel .tr-draw strong {font-size:4.6cqw;color:white}\n#trainingPanel .tr-draw ul {list-style:none;padding:.7cqw 3.4cqw}\n#trainingPanel .tr-draw li {display:flex;align-items:center;justify-content:space-between;padding:.72cqw 0}\n#trainingPanel .tr-draw li+li {border-top:1px solid #e8d4b4}\n#trainingPanel .tr-draw b {color:#775f4b;font-size:3.55cqw}\n#trainingPanel .tr-draw b.tr-active {color:#ac1d1a}\n#trainingPanel .tr-meters {--style:13cqw;--gates:15.6cqw;--rate:14.5cqw}\n#trainingPanel .tr-meters h3,#trainingPanel .tr-meter {\ndisplay:grid;align-items:center;text-align:center;\ngrid-template-columns:var(--style) var(--gates) 1fr var(--rate);\n}\n#trainingPanel .tr-meters h3 {\ncolor:#845124;line-height:1.1;font-size:3.3cqw;font-weight:650;margin:1cqw 0 .65cqw;\n}\n#trainingPanel .tr-meter {min-height:10.4cqw;padding:.64cqw 0}\n#trainingPanel .tr-style {color:#542507;font:700 5cqw/1.2 var(--tr-mincho)}\n#trainingPanel .tr-frames {color:#785022;font-weight:700;font-size:3.43cqw;white-space:nowrap}\n#trainingPanel .tr-rate {font-size:4.1cqw;font-variant-numeric:tabular-nums;color:var(--tr-forest);font-weight:800}\n#trainingPanel .tr-match {background:#f9dc8e80;border-radius:1cqw;box-shadow:inset 0 0 0 .3cqw #dfb453}\n#trainingPanel .tr-match .tr-style {color:#a32a12}\n#trainingPanel .tr-scale {\ndisplay:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;border:.32cqw solid #bd8435;border-radius:1.3cqw;\nbackground:linear-gradient(#ead2a5,#f7eacc);box-shadow:inset 0 .55cqw .85cqw #81521338,0 .33cqw white;\n}\n#trainingPanel .tr-scale i {height:6cqw}\n#trainingPanel .tr-scale > *+* {border-left:1px solid #ba8b4d9c}\n#trainingPanel .tr-scale .tr-fill {\ncolor:#fffae3;background:linear-gradient(139deg,#28ae83 0 28%,#0b8d69 28% 56%,#056b50 56% 82%,#005941 82%);\ntext-shadow:0 .25cqw #093b2f;\n}\n#trainingPanel .tr-counters {display:grid;grid-template-columns:1fr 1fr;gap:2.3cqw;\nborder-top:1px solid #c58f4c8a;margin:2.4cqw 0;padding-top:3cqw}\n#trainingPanel .tr-counter h4 {font:700 4cqw/1.25 var(--tr-mincho);color:var(--tr-forest);display:flex;\njustify-content:space-between;align-items:center}\n#trainingPanel .tr-counter h4 b {font:700 5.6cqw/1.1 Georgia,serif;color:#842412}\n#trainingPanel .tr-switch {color:#69401d;font-size:3.22cqw;display:flex;justify-content:space-between;\nalign-items:baseline;margin:1.1cqw 0 1.55cqw;white-space:nowrap}\n#trainingPanel .tr-switch span {font-weight:800;color:#005543;font-size:3.36cqw}\n#trainingPanel details {margin-top:3cqw;border-top:1px solid #c48c466b}\n#trainingPanel summary {display:flex;justify-content:center;gap:2.4cqw;align-items:center;\nlist-style:none;cursor:pointer;min-height:9.5cqw;font-size:3.7cqw;color:var(--tr-forest)}\n#trainingPanel summary::-webkit-details-marker {display:none}\n#trainingPanel summary::after {content:'';width:1.75cqw;height:1.75cqw;border-right:.52cqw solid;\nborder-bottom:.52cqw solid;transform:translateY(-.43cqw) rotate(45deg)}\n#trainingPanel details[open] summary::after {transform:translateY(.5cqw) rotate(225deg)}\n#trainingPanel .tr-guide {font-size:3.74cqw;line-height:1.55;font-weight:500;margin:0 1cqw}\n#trainingPanel .tr-guide h4 {color:var(--tr-forest);font:700 4.2cqw/1.5 var(--tr-mincho);margin:3cqw 0 .6cqw}\n#trainingPanel .tr-guide dl {display:grid;grid-template-columns:repeat(3,1fr);font-size:3.25cqw;margin-top:1.5cqw;text-align:center}\n#trainingPanel .tr-guide dl div {background:#ffe6aa}\n#trainingPanel .tr-guide dl div+div {border-left:1px solid #e0b467}\n#trainingPanel .tr-guide dd {background:#fff9ec;color:var(--tr-forest);font-weight:700;font-size:4cqw}\n#trainingPanel .tr-guide table {width:100%;text-align:center;border-collapse:collapse;font-size:3.5cqw;margin:2cqw 0}\n#trainingPanel .tr-guide :is(th,td) {padding:.77cqw .4cqw;border:1px solid #ddb77a;background:#fff9ec}\n#trainingPanel .tr-guide th {background:#ffe6aa}\n#trainingPanel .tr-guide td {color:var(--tr-forest);font-weight:700}\n#trainingPanel footer {padding:2.6cqw 0;border-radius:0 0 .36rem .36rem;\nborder-top:.66cqw solid #c48738;background:#003f31}\n#trainingPanel .tr-close {width:53%;min-height:max(39px,11.45cqw);border-radius:1.4cqw;\nfont:700 4.8cqw/1 var(--tr-mincho);letter-spacing:.13em;text-indent:.13em;\nborder:.51cqw solid #ffdc83;color:#fffbe4;background:\nlinear-gradient(135deg,#26865a 0 9%,transparent 9% 100%),\nlinear-gradient(-44deg,#026047 0 10%,transparent 10% 100%),\nlinear-gradient(145deg,#0b7855,#004334);\nbox-shadow:inset 0 0 0 .42cqw #003e31,0 .7cqw #002319;\n}\n@media (max-height:445px) {\n#trainingPanel header {min-height:10cqw}\n#trainingPanel h2 {font-size:5.4cqw}\n#trainingPanel footer {padding:1.5cqw 0}\n#trainingPanel .tr-close {min-height:9cqw}\n}\n#trainingPanel .tr-counter h4 b{font-size:4.8cqw}";
 
 
 
@@ -1576,7 +1577,7 @@ const TCCare = (() => {
   const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      
-  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };      
+  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7, tr: { win: 1 / 5, autoEvery: 180, autoGive: 3, autoMax: 9 } };      
   
   
   
@@ -1600,7 +1601,8 @@ const TCCare = (() => {
     greeted: false, busy: false, lot: null, holdUntil: -1, drainT: null, demo: null, t0: null, finger: null, readyT: null, stockBump: null,
     petN: 0, petLast: -1e9, petGen: 0, petDraw: false, callN: 0, callLast: -1e9, callCoolUntil: -1e9, callCoolFrom: -1e9,
     phase: 'idle', mode: null, route: null, zoom: { z: 1, cx: W / 2, cy: H / 2 }, zA: null, zB: null, zT0: 0, zDur: 1, marks: {}, press: { pet: -9, call: -9, feed: -9, clean: -9 }, petIdle: 0, callKind: null,
-    chooser: null, feed: null, clean: null, fav: 'apple', high: 0, highBump: null, stockDrop: null, test: null, push: null, bulk: false, ask: null, askOut: null, withLot: true };      
+    chooser: null, feed: null, clean: null, fav: 'apple', high: 0, highBump: null, stockDrop: null, test: null, push: null, bulk: false, ask: null, askOut: null, withLot: true,
+    tr: 0, trShow: 0, trDrainT: null, lotKind: null, gs: 'heart', gsFrom: null, gsT: -9, runK: 0, fitK: 0 };      
   const POOP = [];          
 
   
@@ -1865,12 +1867,48 @@ const TCCare = (() => {
   function petRoll() { const r = rnd(); let a = 0; for (const [p, n] of RULE.petHearts) { a += p; if (r < a) return n; } return 0; }
   function petStart(t) {                 
     S.petDraw = false;                   
+    if (!S.lotKind) gaugeTo(t, 'heart');
     S.mode = 'pet'; BR.careHold = true; S.holdUntil = Infinity;
     if (BR.stand) { BR.reacts = []; S.phase = 'pet'; S.petIdle = t; mark('A', t); mark('R', t); ev(t, 'ready2'); return; }      
     comeNear(t);
   }
-  function lotAuto(t) {                  
-    S.lotGo = true; fx({ k: 'note', t0: t, txt: '仲良しハートの抽選！', dur: 2.6 }); ev(t, 'ready'); petStart(t);
+  function lotAuto(t, kind) {            
+    S.lotGo = true; S.lotKind = kind === 'tr' ? 'tr' : null; gaugeTo(t, S.lotKind || 'heart'); fx({ k: 'note', t0: t, txt: S.lotKind ? 'トレーニングトークンの抽選！' : '仲良しハートの抽選！', dur: 2.6 }); ev(t, 'ready'); petStart(t);
+  }
+  
+  
+  
+  
+  
+  const trWaiting = () => !!O.run && S.tr >= RULE.max && !S.lot && !S.busy && S.trDrainT == null;
+  function gaugeTo(t, side) { if (!O.run || S.gs === side) return false; S.gsFrom = S.gs; S.gs = side; S.gsT = t; return true; }
+  function trAuto(t, n) {                
+    const i0 = S.tr; n = Math.max(0, Math.min(Math.round(+n || 0), RULE.max - i0)); if (!n) return 0;
+    S.tr = i0 + n; for (let k = 0; k < n; k++) at(t + 0.1 + 0.16 * k, tt => { const i = i0 + k; if (S.tr <= i) return; S.trShow = Math.max(S.trShow, i + 1); if (S.gs === 'tr') fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
+    fx({ k: 'plusH', g: 'tr', t0: plusAt(t + 0.1), txt: '+' + n, dur: 2.0 }); return n;
+  }
+  function pressTrain(t) {
+    S.press.train = t; O.run.press('train', t); ev(t, 'button');
+    if (!O.run.open()) { O.run.tap('lockTrain'); ev(t, 'wait'); return; }
+    if (S.busy || S.phase !== 'idle' || S.mode) return;
+    gaugeTo(t, 'tr');
+    const full = S.tr >= RULE.max, i0 = S.tr, give = full ? 0 : Math.min(T1('trHearts', petRoll), RULE.max - i0);
+    S.tr = i0 + give;                    
+    S.mode = 'train'; S.phase = 'train'; S.busy = true; BR.careHold = true; S.holdUntil = Infinity;
+    O.run.train(() => trainBack(S.lastT || t, i0, give, full));
+  }
+  function trainBack(t, i0, give, full) {
+    if (S.phase !== 'train') { S.trShow = S.tr; return; }
+    S.phase = 'idle'; S.mode = null; S.busy = false; BR.careHold = false; S.holdUntil = -1; BR.until = t + 2;
+    if (full) { at(t + 0.4, lotNote); return; }                                    
+    if (!give) { at(t + 0.35, tt => { fx({ k: 'note', t0: tt, txt: '今回はトークンが出なかったよ', dur: 2.4 }); ev(tt, 'nope'); }); return; }
+    const gap = 0.22;
+    for (let k = 0; k < give; k++) {
+      const i = i0 + k; fx({ k: 'fly', g: 'tr', t0: t + 0.25 + gap * k, x: W / 2 + (k - (give - 1) / 2) * 74, y: 800 - (k % 2) * 18, i, dur: 0.8 }); ev(t + 0.25 + gap * k, 'heart');
+      at(t + 1.05 + gap * k, tt => { S.trShow = Math.max(S.trShow, i + 1); ev(tt, 'slot', { n: i + 1 }); fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
+    }
+    fx({ k: 'plusH', g: 'tr', t0: plusAt(t + 1.05 + gap * (give - 1)), txt: '+' + give, dur: 1.8 });
+    if (S.tr >= RULE.max && !lotOK()) at(t + 1.4 + gap * give, lotNote);           
   }
   
   
@@ -1938,7 +1976,7 @@ const TCCare = (() => {
   }
   function pick(t, kind) {
     if (!S.chooser || S.chooser.pick) return;
-    S.chooser.pick = kind; S.chooser.pickT = t; ev(t, 'pick');
+    S.chooser.pick = kind; S.chooser.pickT = t; ev(t, 'pick'); ev(t, 'care', { kind });      
     at(t + 0.25, tt => {
       S.chooser = null;
       if (S.withLot && !haveToken(tt, 'feed')) { S.phase = 'idle'; S.mode = null; BR.careHold = false; return; }
@@ -2095,6 +2133,7 @@ const TCCare = (() => {
   function cleanGo(t) {                  
     const tg = cleanTargets(); if (!tg.length) return;
     if (S.withLot && !haveToken(t, 'clean')) return;
+    ev(t, 'care', { kind: 'clean' });
     S.mode = 'clean'; BR.careHold = true; S.holdUntil = Infinity;
     if (tg.some(T => !T.poop)) BR.trashDone = true;          
     for (const T of tg) { if (T.poop) T.o.sw = true; else delete T.o.t0; }
@@ -2627,8 +2666,9 @@ const TCCare = (() => {
   }
   
   function lottery(t) {
-    const win = S.demo && S.demo.win != null ? S.demo.win : T1('win', () => rnd() < RULE.win);
-    S.lot = { t0: t, win }; ev(t, 'max'); S.holdUntil = Infinity; S.petGen++; cutReacts(t);
+    const tr = S.lotKind === 'tr'; S.lotKind = null;      
+    const win = S.demo && S.demo.win != null ? S.demo.win : T1(tr ? 'trWin' : 'win', () => rnd() < (tr ? RULE.tr.win : RULE.win)), drain = tt => { if (tr) S.trDrainT = tt; else S.drainT = tt; };
+    S.lot = { t0: t, win, k: tr ? 'tr' : 'heart' }; ev(t, 'max'); S.holdUntil = Infinity; S.petGen++; cutReacts(t);
     at(t + 0.9, tt => { react('gather', 1.0, tt); ev(tt, 'gather'); });
     if (win) {
       at(t + 1.7, tt => { react('hop', 2.4, tt); for (let k = 0; k < 2; k++) ev(tt + 0.1 + 1.12 * k, 'frisk', { n: k }); fx({ k: 'burst', t0: tt + 0.35, w: (P('withers') || [BR.x, BR.y - 200]).slice() }); });      
@@ -2637,12 +2677,12 @@ const TCCare = (() => {
       const room = () => Math.max(0, Math.min(RULE.unlock, (O.stockMax || RULE.stockMax) - S.stock));
       at(t + 4.1, tt => { const n = room(); fx({ k: 'unlock', t0: tt, dur: 2.6, n }); if (n > 0) ev(tt, 'unlock'); else ev(tt, 'wait'); });
       at(t + 4.6, tt => { const n = room(); S.stockBump = tt; if (n > 0) { S.stock += n; fx({ k: 'plus', t0: tt, txt: '+' + n }); ev(tt, 'stock'); } });
-      at(t + 2.6, tt => { S.drainT = tt; });
+      at(t + 2.6, drain);
       at(t + 6.6, tt => { S.busy = false; S.lot = null; S.holdUntil = tt + 0.3; });
     } else {
       
       at(t + 1.7, tt => { react('calm', 2.8, tt); ev(tt, 'calm'); tagW(P('poll') || [BR.x, BR.y], 'ふぅ〜', tt + 0.4, { off: [36, -90], size: 36, dur: 2.0, rot: 0.06 }); });
-      at(t + 3.3, tt => { S.drainT = tt; });
+      at(t + 3.3, drain);
       at(t + 5.0, tt => { S.busy = false; S.lot = null; S.holdUntil = tt + 0.2; });
     }
   }
@@ -3014,6 +3054,7 @@ const TCCare = (() => {
       if (picked) { g.strokeStyle = '#f2b63c'; g.lineWidth = 7; g.strokeRect(-104, -116, 208, 222); }
       if (kd === 'esa') { if (bucket && bucket.naturalWidth) g.drawImage(bucket, -64, -72, 128, 128 * bucket.naturalHeight / bucket.naturalWidth); else bucketArt(0, 52, 230, 3, 1); } else if (kd === 'apple') appleArt(0, -10, 56, 0, 1); else if (carrot && carrot.naturalWidth) g.drawImage(carrot, -58, -76, 116, 116 * carrot.naturalHeight / carrot.naturalWidth);
       label(txt, 0, 84, 34, '#7a4520');
+      { const c = O.run && O.run.chip(); if (c) O.run.drawChip(DRAWH, kd, -62, -108, c > 1); }      
       if (kd === S.fav) { heart(80, -96, 22, 0.1, 1); label('好物', 60, -60, 24, '#c2456f', '#fff8ec', 6); }
       g.restore();
     });
@@ -3051,6 +3092,7 @@ const TCCare = (() => {
       g.restore();
     });
     const v = (t - A.t0) / 0.3; if (v > 0 && !A.pick) { g.save(); g.globalAlpha *= sm(v); g.font = `700 34px ${FONT}`; const ttl = 'お世話の後の抽選は？', w = g.measureText(ttl).width + 50; g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.roundRect(W / 2 + 60 - w / 2, 1080, w, 58, 29); g.fill(); label(ttl, W / 2 + 60, 1110, 34, '#fff8ea');
+      { const c = A.kind === 'clean' && O.run ? O.run.chip() : 0; if (c) O.run.drawChip(DRAWH, 'clean', W / 2 + 60 + w / 2 + 54, 1110, c > 1); }
       const B = CHBACK, dn = S.uiDown === 'askback' ? 0.95 : 1;      
       g.translate(B.x, B.y); g.scale(dn, dn);
       g.fillStyle = 'rgba(40,20,5,0.25)'; g.beginPath(); g.roundRect(-B.w / 2 + 3, -B.h / 2 + 5, B.w, B.h, B.h / 2); g.fill();
@@ -3122,13 +3164,19 @@ const TCCare = (() => {
     if (S.readyT != null && t >= S.readyT) { ev(S.readyT, 'ready'); S.readyT = null; S.readyPop = t; }
     
     
-    if (u > 2.5 && t - (S.wakeT == null ? -9 : S.wakeT) > 2.5 && lotWaiting() && lotOK() && S.phase === 'idle' && !S.mode && !S.chooser && !S.push && !S.fxHold && !S.demo && !S.guide && !(BR.sl > 0.001) && (!O.lotFree || O.lotFree())
-      && !S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue' || f.k === 'luck') && t - f.t0 < (f.dur || 2))) {
-      if (S.lotIdleT == null) S.lotIdleT = t; else if (t - S.lotIdleT >= LOT_WAIT) { S.lotIdleT = null; lotAuto(t); }
+    const lw = lotWaiting() ? 'heart' : trWaiting() ? 'tr' : null;
+    if (u > 2.5 && t - (S.wakeT == null ? -9 : S.wakeT) > 2.5 && lw && lotOK() && S.phase === 'idle' && !S.mode && !S.chooser && !S.push && !S.fxHold && !S.demo && !S.guide && !(BR.sl > 0.001) && (!O.lotFree || O.lotFree())
+      && !S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue' || f.k === 'luck' || f.k === 'fly' && f.g === 'tr') && t - f.t0 < (f.dur || 2))) {
+      if (S.lotIdleT == null) S.lotIdleT = t; else if (t - S.lotIdleT >= LOT_WAIT) { S.lotIdleT = null; lotAuto(t, lw); }
     } else S.lotIdleT = null;
-    if (S.lotGo && S.phase === 'pet' && !S.busy && !S.lot) { S.lotGo = false; if (lotWaiting() && lotOK()) { S.busy = true; at(t + 0.35, lottery); } }      
-    if (S.lotGo && S.phase === 'idle' && !S.mode) S.lotGo = false;
+    if (S.lotGo && S.phase === 'pet' && !S.busy && !S.lot) { S.lotGo = false; if ((S.lotKind ? trWaiting() : lotWaiting()) && lotOK()) { S.busy = true; at(t + 0.35, lottery); } else S.lotKind = null; }      
+    if (S.lotGo && S.phase === 'idle' && !S.mode) { S.lotGo = false; S.lotKind = null; }
     if (S.drainT != null && t > S.drainT + RULE.max * 0.07 + 0.2) { S.heart = 0; S.heartShow = 0; S.drainT = null; }
+    if (S.trDrainT != null && t > S.trDrainT + RULE.max * 0.07 + 0.2) { S.tr = 0; S.trShow = 0; S.trDrainT = null; }
+    if (O.run) {                         
+      const show = O.run.show() && !(S.ban && S.ban.hideT == null), idle = S.phase === 'idle' && !S.mode && !S.push && !S.ask && !S.chooser && !S.fxHold && !S.lot;
+      S.fitK = clamp(S.fitK + (show ? dt : -dt) / 0.22, 0, 1); S.runK = clamp(S.runK + (show && idle ? dt : -dt) / 0.2, 0, 1);
+    }
     S.stockShow += clamp(S.stock - S.stockShow, -dt * 6, dt * 6);
     if (S.push && S.push.hideT != null && t > S.push.hideT + 0.3) S.push = null;                              
     if (pushLive() && S.stock < 1 && !S.fxHold && t > S.push.hitT + 0.35) pushClose(t);                        
@@ -3365,6 +3413,11 @@ const TCCare = (() => {
     if (S.chooser && !S.chooser.pick) { const items = ['esa', 'apple', 'carrot']; for (let i = 0; i < 3; i++) { const cx = 270 + i * 256; if (Math.abs(x - cx) < 110 && y > 1262 - 122 && y < 1262 + 112) return 'pick:' + items[i]; }
       if (Math.abs(x - CHBACK.x) < CHBACK.w / 2 + 10 && y > CHBACK.y - CHBACK.h / 2 - 14 && y < CHBACK.y + CHBACK.h / 2 + 1) return 'chback'; }      
     if (Math.hypot(x - HELP[0], y - HELP[1]) < 48) return 'help';
+    if (O.run && S.phase === 'idle' && !S.mode) {      
+      if (x > GAUGE.x && x < GAUGE.x + GAUGE.w && y > GAUGE.y - 6 && y < GAUGE.y + GAUGE.h + 4) return 'gauge';
+      if (S.fitK > 0.6 && O.run.hitFit(x, y)) return 'run:fit';
+      if (S.runK > 0.6) { const r = O.run.hit(x, y); if (r) return 'run:' + r; }
+    }
     for (const k of ['pet', 'feed', 'clean', 'call']) if (Math.hypot(x - BTN[k][0], y - BTN[k][1]) < BTN_R + 10) return k;
     if (O.onBuy && Math.hypot(x - BUYG.x, y - BUYG.y) < BTN_R + 10) return 'buy';      
     return null;
@@ -3376,6 +3429,9 @@ const TCCare = (() => {
   }
   function press(t, what) {
     if (what === 'pet') pressPet(t); else if (what === 'feed') pressFeed(t); else if (what === 'clean') pressClean(t); else if (what === 'call') pressCall(t);
+    else if (what === 'gauge') { if (gaugeTo(t, S.gs === 'tr' ? 'heart' : 'tr')) { ev(t, 'fold'); O.run.tap('gauge'); } }
+    else if (what === 'run:train') pressTrain(t);
+    else if (what === 'run:fit' || what === 'run:race') { const k = what.slice(4); O.run.press(k, t); ev(t, 'button'); O.run.tap(k); }
     else if (what === 'help') { S.press.help = t; ev(t, 'button'); ev(t + 0.05, 'paper'); if (O.onHelp) O.onHelp(); }
     else if (what && what.startsWith('pick:')) pick(t, what.slice(5));
     else if (what === 'chback') chooserBack(t);
@@ -3465,24 +3521,75 @@ const TCCare = (() => {
       label(txt, W / 2, cy0 + 38, 40, '#fff8ea'); g.restore();
     }
   }
-  function drawUI(t, noCool) {      
-    
+  const GAUGE = { x: 26, y: 34, w: 600, h: 126, sw: [378, 70] };      
+  
+  const SHOE = [['#36b57b', [3, 21, 11, 4, 20, 9, 13, 21, 15, 30, 24, 35, 33, 30, 35, 21, 28, 9, 37, 4, 45, 21, 43, 33, 33, 43, 15, 43, 5, 33]], ['#a6e8c2', [3, 21, 11, 4, 14, 10, 9, 21, 11, 32, 5, 33]], ['#a6e8c2', [15, 43, 24, 35, 33, 43]], ['#8fdcb2', [28, 9, 37, 4, 35, 11]],
+    ['#157a4e', [11, 4, 20, 9, 14, 10]], ['#1c8a59', [15, 43, 5, 33, 15, 30, 24, 35]], ['#157a4e', [45, 21, 33, 30, 35, 21, 37, 4]]].map(([c, a]) => [c, a.reduce((o, v, i) => { if (i % 2) o[o.length - 1].push((v - 24) / 21); else o.push([(v - 24) / 21]); return o; }, [])]);
+  function shoe(x, y, r, rot, a) {
+    if (a <= 0.003 || r <= 0.3) return;
+    g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(rot || 0); g.scale(r, r); g.lineWidth = 0.6 / r; g.lineJoin = 'round'; for (const [c, p] of SHOE) pf(p, c); g.restore();
+  }
+  function shoeSlot(x, y, r) {           
+    g.save(); g.translate(x, y); g.scale(r, r); g.lineWidth = 2 / r; g.beginPath(); SHOE[0][1].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = '#e3f1e6'; g.fill(); g.strokeStyle = '#b7d8c1'; g.stroke(); g.restore();
+  }
+  function swapMark(t) {                 
+    const [x, y] = GAUGE.sw; g.save(); g.translate(x, y); g.fillStyle = '#e2a23b'; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill(); g.fillStyle = '#ffdc86'; g.beginPath(); g.arc(0, 0, 15.5, 0, TAU); g.fill();
+    g.strokeStyle = '#4a2c08'; g.fillStyle = '#4a2c08'; g.lineWidth = 2.9; g.lineCap = 'round';
+    for (const [yy, d] of [[-5, 1], [5, -1]]) { g.beginPath(); g.moveTo(-8 * d, yy); g.lineTo(5 * d, yy); g.stroke(); g.beginPath(); g.moveTo(10 * d, yy); g.lineTo(3.6 * d, yy - 4.8); g.lineTo(3.6 * d, yy + 4.8); g.closePath(); g.fill(); }
+    g.restore();
+  }
+  const plusOn = (t, g) => S.fx.some(f => f.k === 'plusH' && f.g === g && t > f.t0 - 0.05 && t < f.t0 + f.dur);      
+  function gaugeTrain(t) {               
+    const { x: gx, y: gy, w: gw, h: gh } = GAUGE, op = O.run.open(), im = O.run.icon(), L = S.lot && S.lot.k === 'tr' ? S.lot : null;
+    panel(gx, gy, gw, gh, 24);
+    const pulse = L ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - L.t0)) * (1 - sm((t - L.t0 - 2.2) / 0.6)) : 1;
+    if (im) { const d = 92 * pulse; g.imageSmoothingQuality = 'high'; g.drawImage(im, gx + 62 - d / 2, gy + gh / 2 + 2 - d / 2, d, d); } else shoe(gx + 62, gy + gh / 2 + 4, 34 * pulse, 0, 1);
+    label('トレーニング', gx + 128, gy + 36, 30, '#7a4520', null, 0, 'left');
+    if (!op) { label('🔒', gx + gw - 42, gy + 36, 30, '#7a4520'); label(O.run.lockLine(), gx + 128, gy + 88, 24, '#8a6a48', null, 0, 'left'); return; }
+    { const w = trWaiting() && S.trShow >= RULE.max && !plusOn(t, 'tr'); label(w ? `抽選まち ${S.trShow}/10` : `${S.trShow}/10`, gx + gw - 30, gy + 36, w ? 26 : 32, '#15804f', null, 0, 'right'); }
+    const dr = S.trDrainT != null ? t - S.trDrainT : -1;
+    for (let i = 0; i < RULE.max; i++) {
+      const [x, y] = SLOT(i); shoeSlot(x, y, 17);
+      if (i < S.trShow) {
+        let a = 1, r = 17;
+        if (dr >= 0) { const q = (dr - (RULE.max - 1 - i) * 0.07) / 0.25; a = 1 - sm(q); r = 17 * (1 + 0.3 * Math.sin(Math.PI * clamp(q, 0, 1))); }
+        if (L && dr < 0) r = 17 * (1 + 0.1 * Math.sin(TAU * 0.9 * (t - L.t0) - i * 0.5));
+        shoe(x, y, r, 0, a);
+      }
+    }
+  }
+  function drawGauge(t) {
+    if (!O.run) { gaugeHeart(t); return; }
+    const p = (t - S.gsT) / 0.34, side = p < 0.5 && S.gsFrom ? S.gsFrom : S.gs, k = p >= 1 ? 1 : Math.max(0.02, Math.abs(Math.cos(Math.PI * clamp(p, 0, 1)))), cx = GAUGE.x + GAUGE.w / 2;
+    if (k < 1) { g.save(); g.translate(cx, 0); g.scale(k, 1); g.translate(-cx, 0); }
+    if (side === 'tr') gaugeTrain(t); else gaugeHeart(t);
+    swapMark(t);
+    if (k < 1) g.restore();
+  }
+  
+  function gaugeHeart(t) {
     const gx = 26, gy = 34, gw = 600, gh = 126;
     panel(gx, gy, gw, gh, 24);
-    const pulse = S.lot ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - S.lot.t0)) * (1 - sm((t - S.lot.t0 - 2.2) / 0.6)) : 1;
+    const L = S.lot && S.lot.k !== 'tr' ? S.lot : null, pulse = L ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - L.t0)) * (1 - sm((t - L.t0 - 2.2) / 0.6)) : 1;
     heart(gx + 62, gy + gh / 2 + 4, 36 * pulse, -0.06, 1);
     label('仲良し', gx + 128, gy + 36, 32, '#7a4520', null, 0, 'left');
-    label(lotWaiting() && S.heartShow >= RULE.max ? `抽選まち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, 32, '#c2456f', null, 0, 'right');      
+    { const w = lotWaiting() && S.heartShow >= RULE.max && !plusOn(t); label(w ? `抽選まち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, w && O.run ? 26 : 32, '#c2456f', null, 0, 'right'); }      
     const dr = S.drainT != null ? t - S.drainT : -1;
     for (let i = 0; i < RULE.max; i++) {
       const [x, y] = SLOT(i); heartSlot(x, y, 17);
       if (i < S.heartShow) {
         let a = 1, r = 17;
         if (dr >= 0) { const q = (dr - (RULE.max - 1 - i) * 0.07) / 0.25; a = 1 - sm(q); r = 17 * (1 + 0.3 * Math.sin(Math.PI * clamp(q, 0, 1))); }
-        if (S.lot && dr < 0) r = 17 * (1 + 0.1 * Math.sin(TAU * 0.9 * (t - S.lot.t0) - i * 0.5));
+        if (L && dr < 0) r = 17 * (1 + 0.1 * Math.sin(TAU * 0.9 * (t - L.t0) - i * 0.5));
         heart(x, y, r, 0, a);
       }
     }
+  }
+  
+  const DRAWH = { get g() { return g; }, label, panel, star, sm, clamp };
+  function drawUI(t, noCool) {      
+    drawGauge(t);
+    if (O.run && S.fitK > 0.01) { g.save(); g.globalAlpha *= sm(S.fitK); O.run.drawFit(t, DRAWH); g.restore(); }
     
     const sx = W - 26 - 296, sy = 44, sw = 296, shh = 106; panel(sx, sy, sw, shh, 20);
     const bu = S.stockBump != null ? (t - S.stockBump) / 0.5 : 2, bs = bu < 1 ? 1 + 0.12 * Math.sin(Math.PI * bu) : 1;
@@ -3520,6 +3627,7 @@ const TCCare = (() => {
     
     const pk = pushK(t); if (pk > 0.99) return;
     g.save(); g.globalAlpha *= 1 - pk;
+    if (O.run && S.runK > 0.01) { g.save(); g.globalAlpha *= sm(S.runK); O.run.drawRun(t, DRAWH); g.restore(); }
     const items = [['pet', '撫でる'], ['feed', 'ご飯'], ['clean', 'お掃除'], ['call', '呼ぶ']];
     items.forEach(([k, txt]) => {
       const [x, y] = BTN[k], r = BTN_R, pq = S.press[k] != null ? (t - S.press[k]) / 0.35 : 9, ps = pq < 1 ? 1 - 0.1 * Math.sin(Math.PI * pq) : 1;
@@ -3590,10 +3698,10 @@ const TCCare = (() => {
         const c = [lerp(f.x, tx, 0.5) + 120, Math.min(f.y, ty) - 160], e = easeIO(clamp((k - 0.25) / 0.75, 0, 1));
         const p = [(1 - e) * (1 - e) * f.x + 2 * (1 - e) * e * c[0] + e * e * tx, (1 - e) * (1 - e) * (f.y - 30) + 2 * (1 - e) * e * c[1] + e * e * ty];
         const r = k < 0.25 ? 34 * backOut(k / 0.25) : lerp(34, 17, e);
-        heart(p[0], p[1], r, 0.2 * Math.sin(u * 9) * (1 - e), 1);
+        (f.g === 'tr' ? shoe : heart)(p[0], p[1], f.g === 'tr' ? r * 1.25 : r, 0.2 * Math.sin(u * 9) * (1 - e), 1);
       } else if (f.k === 'pop') {      
         const d = 0.6; if (u > d) continue;
-        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3, rr = 18 + 30 * easeOut(u / d); star(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, 7 * (1 - u / d), u * 3, 1 - sm((u / d - 0.5) / 0.5), i % 2 ? '#ffb3cb' : '#f5d06a'); }
+        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3, rr = 18 + 30 * easeOut(u / d); star(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, 7 * (1 - u / d), u * 3, 1 - sm((u / d - 0.5) / 0.5), i % 2 ? (S.gs === 'tr' && f.y < 200 ? '#8fdcb2' : '#ffb3cb') : '#f5d06a'); }
       } else if (f.k === 'tag') {      
         const d = f.dur; if (u > d) continue; const q = toS(f.w), s = Math.sqrt(z), o = f.off || [0, -100], sz = f.size * Math.min(1.25, s);
         g.font = `700 ${sz}px ${FONT}`; const hw = (g.measureText(f.txt).width + sz * 1.0) / 2 + 14;      
@@ -3603,7 +3711,7 @@ const TCCare = (() => {
         tag(f.x, f.y - 26 * easeOut(u / d), f.txt, f.size, 1 - sm((u - d + 0.35) / 0.35), backOut(u / 0.28), 0);
       } else if (f.k === 'note') {     
         const d = f.dur; if (u > d) continue;
-        tag(26 + 300, 34 + 126 + 56, f.txt, 32, 1 - sm((u - d + 0.4) / 0.4), backOut(u / 0.28), 0, '#b0445f');
+        tag(26 + 300, S.fitK > 0.3 ? O.run.noteY : 34 + 126 + 56, f.txt, 32, 1 - sm((u - d + 0.4) / 0.4), backOut(u / 0.28), 0, '#b0445f');
       } else if (f.k === 'bits') {     
         const d = 0.9; if (u > d) continue;
         const L = HO.last, zx = L ? L.V[0] * L.view.W : 1, zy = L ? -L.V[1] * L.view.H : 0, n = Math.hypot(zx, zy) || 1, fxv = zx / n, fyv = zy / n, q = toS(f.w), s = Math.sqrt(z);
@@ -3658,8 +3766,8 @@ const TCCare = (() => {
         const d = 1.6; if (u > d) continue;
         label(f.txt, W - 26 - 296 + 150, 44 + 140 + 30 - 40 * easeOut(u / d), 44, '#3f7f3a', '#fff8ec', 7);
       } else if (f.k === 'plusH') {    
-        const d = f.dur; if (u > d) continue; const s = backOut(u / 0.3);
-        g.save(); g.globalAlpha *= 1 - sm((u - d + 0.4) / 0.4); g.translate(26 + 430, 34 + 36 - 4 * easeOut(u / d)); g.scale(s, s); label(f.txt, 0, 0, 38, '#c2456f', '#fff8ec', 6); g.restore();
+        const d = f.dur; if (u > d || O.run && S.gs !== (f.g || 'heart')) continue; const s = backOut(u / 0.3);      
+        g.save(); g.globalAlpha *= 1 - sm((u - d + 0.4) / 0.4); g.translate(26 + 430, 34 + 36 - 4 * easeOut(u / d)); g.scale(s, s); label(f.txt, 0, 0, 38, f.g === 'tr' ? '#15804f' : '#c2456f', '#fff8ec', 6); g.restore();
       }
     }
   }
@@ -3725,6 +3833,7 @@ const TCCare = (() => {
     window.__careDone = () => !!S.demoDone;
   }
   return { init, pre: (t, dt) => { if (S.lastT != null && t - S.lastT > 3) S.wakeT = t; S.lastT = t; pre(t, dt); }, post, input, pointer, press, pressPet, pressCall, get _hb() { return [HO, BR]; }, special, roulette, setHorse,
+    trAuto: (n, t) => trAuto(t == null ? S.lastT || 0 : t, n), pressTrain, trWaiting, GAUGE, gaugeTo: side => gaugeTo(S.lastT || 0, side),      
     heartAuto: (n, t) => heartAuto(t == null ? S.lastT || 0 : t, n),      
     dropUse, pushDone, BTN, BTN_R, BUYG, PTG, CHBACK, ASKG, CLEAN, GRAB, grabAt: (x, y) => (S.clean && S.clean.pan ? grabAt(S.lastT || 0, x, y) : null), PUSHG, pushPress, pushShow: t => { if (!pushLive() && S.stock >= 1) { S.push = { t0: t, n: 0, hitT: -9, hideT: null, lock: t + 0.1, res: null, modeT: -9, waitT: -9 }; ev(t, 'pushin'); } },      
     
@@ -3916,7 +4025,42 @@ const TCGuide = (() => {
     
     ['育', '#b07a46', '育つ・色が変わる', `<p>・お世話<b>50回ごと</b>に大きく育つ（50・100・150・200・250回。250回で一番大きいサイズ）</p><p>・一番大きくなってから<b>400回</b>（全部で650回）で次の色の子に（ブラウン → まだら → ブラック → ホワイト → 肌色）</p>
       <p>・PUSH・お世話チャレンジの<b>抽選の間は育たない</b>よ。抽選が全部終わってから「大きく育ったよ」（音つき）</p>
-      <p class="note">次の色の子に変わるのも、抽選が終わってから</p>`],
+      <p class="note">次の色の子に変わるのも、抽選が終わってから</p>
+      <p>・<b>200回</b>（5段階目の大きさ）になると、<b>「トレーニング」</b>と<b>「レースへ出走する」</b>が解放されるよ</p>`],
+    
+    ['脚', '#0c6b45', '脚質適性（逃げ・先行・差し・追込）', `<p>・お世話<b>25回ごと</b>に、脚質のメーターが<b>1つ</b>伸びるよ（<b>200回</b>までに全部で<b>8つ</b>・1つの脚質は<b>4つ</b>まで）</p>
+      <p>・伸びる脚質は、<b>25回目のお世話</b>で選んだもので決まるよ</p>
+      <table data-tab="style">${[['エサ', '逃げ', '1・2枠'], ['リンゴ', '先行', '3・4枠'], ['ニンジン', '差し', '5・6枠'], ['お掃除', '追込', '7・8枠']].map(([a, b, c]) => `<tr data-k="${a}"><td>${a}</td><td><b>${b}</b>（${c}）</td></tr>`).join('')}</table>
+      <p>・左上の<b>「脚質適性」</b>を押すと、今のメーターと発動の確率が見られるよ</p>
+      <p class="note">その脚質がもう4つのときは、次に選んだ別のお世話で伸びるよ</p>
+      <p class="note">脚質はその馬だけのもの。次の色の子に変わると、はじめからになるよ。幻の馬・神様馬がいる間は、脚質適性は出ないよ</p>`],
+    ['練', '#2f9f6a', 'トレーニング → トレーニングトークン', `<p>・馬が<b>5段階目の大きさ</b>（お世話200回）になると、左下の<b>「トレーニング」</b>が解放されるよ（それまでは🔒）</p>
+      <p>・1回押すと<b>トークンの抽選</b></p>
+      <table data-tab="train">${R(2, 'トークン <b>1個</b>')}${R(5, 'トークン <b>2個</b>')}${R(8, 'トークン <b>3個</b>')}</table>
+      <p class="note">残りの17.5%は、トークンが出ないよ。時間の制限はないから、何回でもできるよ（演出はタップでスキップ）</p>
+      <p>・何もしなくても、<b>3分ごとに3個</b>ずつ<b>自動でたまる</b>（自動は<b>9個</b>まで・アプリを閉じている間もたまるよ）</p>
+      <p>・トークン<b>10個</b>で抽選（<b>${pc(5)}</b>・1/5）→ 当たると<b>お世話トークン×5</b></p>
+      <p>・左上の<b>「仲良し」</b>の欄を押すと、<b>「トレーニング」</b>と入れ替わるよ（⇄ の印）</p>
+      <p class="note">抽選は、仲良しハートと同じで、お世話トークンが20こ未満のときだけだよ</p>`],
+    ['走', '#b3202a', 'レースへ出走する', `<p>・馬が<b>5段階目の大きさ</b>（お世話200回）になると、<b>出走権を6枚</b>もらえるよ。右下の<b>「レースへ出走する」</b>から、1枚で1レース走れるよ</p>
+      <table data-tab="race">${[['暁の蹄賞', 5000], ['疾風カップ', 5000], ['雲海ステークス', 5000], ['銀翼記念', 10000], ['天空王冠', 15000], ['TENGERグランプリ', 20000]].map(([n, v], i) => `<tr data-v="${v}"><td>第${i + 1}戦</td><td>${n}　<span class="pt">${cm(v)}P</span></td></tr>`).join('')}</table>
+      <p>・<b>1着</b>になるとポイントGET！（同着も1着だよ）</p>
+      <p>・「抽選する」で枠番が決まる → 出走表 → 「出走する」でスタート</p>
+      <p>・次の色の子に変わると、出走権もレースも<b>はじめから</b>になるよ（残った出走権は持ちこせないよ）</p>
+      <p class="note">途中で戻っても、出走権は減らないよ。もう一度「レースへ出走する」を押すと、続きが見られるよ</p>
+      <p class="note">レースの馬の名前と毛の色は、トレーニングセンターの馬と同じだよ</p>
+      <p class="note">アプリの中だけの遊びのレースだよ（本物の競馬とは関係ないよ）</p>`],
+    ['枠', '#2f5fc0', '枠番抽選の「発動」', `<p>・枠番を引くときに、下の3つを一緒に抽選するよ。<b>発動した脚質</b>と<b>引いた枠</b>が合ったら大チャンス！</p>
+      <p class="hh">本気スイッチ（仲良しハート10個を達成した回数）</p>
+      <table data-tab="bond">${[[10, 6], [20, 4], [30, 2]].map(([n, d]) => `<tr data-n="${n}" data-d="${d}"><td>${n}回</td><td>発動 <b>${pc(d)}</b>（1/${d}）</td></tr>`).join('')}</table>
+      <p>　発動 → 4つの脚質のどれかが強くなる → 枠が合えば<b>1着確定</b></p>
+      <p class="hh">努力スイッチ（トレーニングトークン10個を達成した回数）</p>
+      <table data-tab="effort">${[[5, 5], [10, 4], [15, 3]].map(([n, d]) => `<tr data-n="${n}" data-d="${d}"><td>${n}回</td><td>発動 <b>${pc(d)}</b>（1/${d}）</td></tr>`).join('')}</table>
+      <p>　発動 → <b>一番メーターが高い脚質</b>が強くなる → 枠が合えば<b>1着確定</b></p>
+      <p class="hh">脚質メーター（引いた枠の脚質）</p>
+      <table data-tab="meter">${[[1, 10, 3], [2, 8, 3], [3, 6, 2], [4, 4, 2]].map(([n, d, w]) => `<tr data-n="${n}" data-d="${d}" data-w="${w}"><td>${n}つ</td><td>発動 <b>1/${d}</b> → 1着確定 <b>1/${w}</b></td></tr>`).join('')}</table>
+      <p class="note">発動しなくても、枠が合わなくても、普通に1着になるチャンスはあるよ（16頭のレース）</p>
+      <p class="note">回数は、その馬の分だけ数えるよ（次の色の子に変わると0から）</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],
     
     ['看', '#a0612a', '牧場の看板', `<p>・上の<b>看板</b>を押すと、<b>牧場の名前</b>を決められるよ（<b>12文字</b>まで・何回でも変えられる）</p><p>・はじめは<b>「テンゲル牧場」</b></p>
@@ -7833,6 +7977,520 @@ const TCShoot = (() => {
 
 
 
+const tengerSkills=(()=>{
+ 'use strict';
+ const styles=Object.freeze(['逃げ','先行','差し','追込']);
+ const coats=Object.freeze(['茶色','黒','白','月毛','ぶち柄']);
+ const rates=Object.freeze({
+   bond:[[30,2],[20,4],[10,6]], training:[[15,3],[10,4],[5,5]],
+   meter:[null,10,8,6,4], victory:[null,3,3,2,2]
+ });
+ function check(b,field){if(!b)throw new TypeError('Invalid '+field)}
+ function id(v){return typeof v==='string'&&/^[a-zA-Z0-9_.:-]{1,96}$/.test(v)}
+ function profile(p){
+   check(p&&id(p.horseId),'horseId');
+   for(const k of ['bond','training'])check(Number.isSafeInteger(p[k])&&p[k]>=0,k);
+   check(Array.isArray(p.meters)&&p.meters.length===4&&
+     Array.from(p.meters).every(n=>Number.isInteger(n)&&n>=0&&n<=4),'meters');
+   const name=p.name===undefined?'テンゲルスター':p.name;
+   check(typeof name==='string'&&name.trim()&&Array.from(name.trim()).length<=16&&!/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(name)&&/[^\s\u200b-\u200f\u2060]/u.test(name),'name');
+   const coat=p.coat===undefined?coats[0]:p.coat;
+   check(coats.includes(coat),'coat');
+   return Object.freeze({horseId:p.horseId,name:name.trim(),coat,bond:p.bond,training:p.training,meters:Object.freeze([...p.meters])});
+ }
+ const tier=(table,n)=>table.find(([min])=>n>=min)?.[1]??null;
+ function evaluate(p,frame,rng=Math.random){
+   p=profile(p);
+   check(Number.isInteger(frame)&&frame>0&&frame<=8,'frame');
+   const matchedStyle=(frame-1)>>1,level=p.meters[matchedStyle];
+   const best=Math.max(...p.meters);
+   const ties=styles.map((s,i)=>i).filter(i=>p.meters[i]===best);
+   
+   const [bChoice,bRoll,tChoice,tRoll,mRoll,mWin]=Array.from({length:6},()=>rng());
+   function effect(label,style,d,roll,win=true){
+     const active=style!==null&&d!==null&&roll<1/d;
+     const matched=active&&style===matchedStyle;
+     return Object.freeze({label,style:active?style:null,denominator:d,active,matched,won:matched&&win});
+   }
+   const effects=Object.freeze([
+     effect('本気スイッチ',Math.floor(bChoice*4),tier(rates.bond,p.bond),bRoll),
+     effect('努力スイッチ',best?ties[Math.floor(tChoice*ties.length)]:null,tier(rates.training,p.training),tRoll),
+     effect('脚質メーター',matchedStyle,rates.meter[level],mRoll,level>0&&mWin<1/rates.victory[level])
+   ]);
+   return Object.freeze({frame,matchedStyle,effects,guaranteed:effects.some(e=>e.won)});
+ }
+ 
+ 
+ function decide(p,rolls){
+   check(Array.isArray(rolls)&&rolls.length===8&&Array.from(rolls).every(r=>Number.isFinite(r)&&r>=0&&r<1),'rolls');
+   const n=1+Math.floor(rolls[0]*16),frame=Math.ceil(n/2);
+   let k=1;
+   const skills=evaluate(p,frame,()=>rolls[k++]);
+   const first=skills.guaranteed?n:1+Math.floor(rolls[7]*16);
+   const tie=(n===4||n===11)&&(first===4||first===11);
+   const winners=Object.freeze(tie?[4,11]:[first]);
+   return Object.freeze({n,frame,skills,first,winners,playerWon:winners.includes(n)});
+ }
+ return Object.freeze({profile,id,evaluate,decide,styles,rates,coats});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=tengerSkills;
+
+;
+
+const tengerRounds = [
+  ['暁の蹄賞', 5000],
+  ['疾風カップ', 5000],
+  ['雲海ステークス', 5000],
+  ['銀翼記念', 10000],
+  ['天空王冠', 15000],
+  ['TENGERグランプリ', 20000]
+].map(([name,prize],i)=>Object.freeze({number:i+1,name,prize}));
+const racePoints = n=>n.toLocaleString('ja-JP')+'P';
+function gameSeries(version,initial=null){
+  const key='tenger.series.v1.'+version;
+  const count=tengerRounds.length;
+  let memory=initial||{completed:0,points:0,places:[]};
+  function history(){
+    if(initial)return memory;
+    try{
+      const state=JSON.parse(localStorage.getItem(key));
+      if(state && Number.isSafeInteger(state.completed) && state.completed>=memory.completed &&
+          Number.isSafeInteger(state.points) && state.points>=0 &&
+          Array.isArray(state.places) && state.places.length===state.completed%count &&
+          state.places.every(n=>Number.isInteger(n)&&n>=1&&n<=16))memory=state;
+    }catch{} 
+    return memory;
+  }
+  function current(){
+    const serial=history().completed;
+    return {...tengerRounds[serial%count],serial};
+  }
+  function settle(round,rank){
+    const prev=history();
+    if(prev.completed!==round.serial)return {amount:0,total:prev.points,stale:true};
+    const amount=rank===0?round.prize:0;
+    const completed=prev.completed+1,points=prev.points+amount;
+    const places=completed%count?[...prev.places,rank+1]:[];
+    memory={completed,points,places};
+    try{if(!initial)localStorage.setItem(key,JSON.stringify(memory))}catch{}
+    return {amount,total:points,stale:false};
+  }
+  return {current,history,settle,key};
+}
+function roundStrip(round){
+  const progress=tengerRounds.map(r=>'<i class="'+(r.number<=round.number?'lit':'')+'"></i>').join('');
+  return '<span class="raceNo">第'+round.number+'戦<span class="pips">'+progress+'</span></span>'+
+    '<span class="raceTitle">'+round.name+'</span>'+
+    '<span class="racePurse">優勝 <strong>'+racePoints(round.prize)+'</strong></span>'+
+    '<svg aria-hidden="true" viewBox="0 0 48 48"><path stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M8 11h1m9 0h23M8 24h1m9 0h23M8 37h1m9 0h23"/></svg>';
+}
+function seriesTable(state){
+  const rows=tengerRounds.map(({name,number,prize},i)=>{
+    const place=state.places[i],next=state.places.length===i;
+    return '<li'+(next?' aria-current="step"':'')+'><span>第'+number+'戦</span><strong>'+name+'</strong>'+
+      '<span class="payout">'+racePoints(prize)+'</span>'+
+      (next?'<b>今回</b>':place?'<b class="'+(place===1?'winner':'')+'">'+place+'着</b>':'<b>―</b>')+'</li>';
+  }).join('');
+  return '<ol>'+rows+'</ol><div class="balance"><span>累計獲得ポイント</span><strong>'+racePoints(state.points)+'</strong></div>';
+}
+
+;
+
+function trainingPanel(screen) {
+  const styles=['逃げ','先行','差し','追込'];
+  const activation=[null,10,8,6,4], win=[null,3,3,2,2];
+  const switches=[
+    {key:'bond',name:'仲良し',label:'本気スイッチ',counts:[0,10,20,30],rates:[null,6,4,2]},
+    {key:'training',name:'トレーニング',label:'努力スイッチ',counts:[0,5,10,15],rates:[null,5,4,3]}
+  ];
+  const dialog=document.createElement('dialog');
+  dialog.id='trainingPanel';
+  dialog.setAttribute('aria-labelledby','trainingTitle');
+  const shoe='<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#ba7117" d="M3 23L11 6 20 11 13 23 15 32 24 37 33 32 35 23 28 11 37 6 45 23 43 35 33 45H15L5 35Z"/><path fill="#ffde7b" d="M3 21L11 4 20 9 13 21 15 30 24 35 33 30 35 21 28 9 37 4 45 21 43 33 33 43H15L5 33Z"/><path fill="#fff6c4" d="M3 21L11 4 14 10 9 21 11 32 5 33Z M15 43L24 35 33 43Z M28 9L37 4 35 11Z"/><path fill="#df941e" d="M11 4L20 9 14 10Z M15 43L5 33 15 30 24 35Z M45 21L33 30 35 21 37 4Z"/></svg>';
+  const fractions=values=>values.map(x=>'<td>1/'+x+'</td>').join('');
+  const guide=s=>'<section><h4>'+s.label+'</h4><p>'+
+    (s.key==='bond'?'発動したら、4つの脚質のどれかが強くなるよ。':'発動したら、メーターが一番高い脚質が強くなるよ（同じ高さなら抽選・全部0なら発動しないよ）。')+
+    '</p><dl>'+s.counts.slice(1).map((v,i)=>'<div><dt>'+s.name+' '+v+'回達成</dt><dd>1/'+s.rates[i+1]+'</dd></div>').join('')+'</dl></section>';
+  dialog.innerHTML=`<header>${shoe}<h2 id="trainingTitle">脚質適性</h2>${shoe}</header>
+    <div class="tr-page">
+      <div class="tr-values"></div>
+      <details>
+        <summary>発動のしくみと確率</summary>
+        <div class="tr-guide">
+          <section><h4>メーターの伸ばし方</h4>
+            <p>お世話25回ごとに、その時のお世話で1つ伸びるよ（200回まで・1つの脚質は4つまで）。<br>エサ＝逃げ　リンゴ＝先行　ニンジン＝差し　お掃除＝追込</p></section>
+          <p>レースの枠番を引く時に、一緒に抽選するよ。発動した脚質と、引いた枠が合ったら1着確定！（同着も1着だよ）</p>
+          ${switches.map(guide).join('')}
+          <section><h4>脚質メーター</h4>
+            <p>引いた枠の脚質のメーターで抽選するよ。発動したら、下の確率で1着確定！外れても、普通に勝つチャンスはあるよ。</p>
+            <table aria-label="脚質メーターの発動率と発動後の優勝確率">
+              <thead><tr><th>目盛り</th><th>1</th><th>2</th><th>3</th><th>4</th></tr></thead>
+              <tbody><tr><th>発動</th>${fractions(activation.slice(1))}</tr>
+              <tr><th>発動後の優勝</th>${fractions(win.slice(1))}</tr></tbody>
+            </table>
+          </section>
+        </div>
+      </details>
+    </div>
+    <footer><button type="button" class="tr-close" autofocus>閉じる</button></footer>`;
+  screen.append(dialog);
+  const values=dialog.querySelector('.tr-values');
+  const page=dialog.querySelector('.tr-page');
+  const details=dialog.querySelector('details');
+  let profile,report;
+  function result() {
+    if(!report)return '';
+    const rows=report.effects.map(e=>{
+      const style=styles[e.style]||'';
+      const state=!e.active?'未発動':'発動'+(style?'・'+style+(e.matched?' 一致':' 不一致'):'');
+      return `<li><span>${e.label}</span><b class="${e.active?'tr-active':''}">${state}</b></li>`;
+    }).join('');
+    return `<section class="tr-draw"><h3>今回の抽選 <strong>${report.frame}枠 ・ ${styles[report.matchedStyle]}</strong></h3>
+      <ul>${rows}</ul></section>`;
+  }
+  function meter(name,i) {
+    const level=profile.meters[i];
+    const bars=[1,2,3,4].map(v=>`<i class="${v<=level?'tr-fill':''}"></i>`).join('');
+    const current=report?.matchedStyle===i;
+    return `<div class="tr-meter${current?' tr-match':''}" role="group" aria-label="${name}、4段階の${level}">
+      <span class="tr-style">${name}</span><span class="tr-frames">${i*2+1}・${i*2+2}枠</span>
+      <div class="tr-scale">${bars}</div>
+      <span class="tr-rate" aria-label="発動率 ${level?'1/'+activation[level]:'なし'}">${level?'1/'+activation[level]:'―'}</span>
+    </div>`;
+  }
+  function counter(s) {
+    const value=profile[s.key],tier=s.counts.filter(threshold=>value>=threshold).length-1;
+    const waiting=s.key==='training'&&!profile.meters.some(Boolean)&&tier>0;
+    const rate=waiting?'待機中':s.rates[tier]?'発動 1/'+s.rates[tier]:'未達';
+    return `<section class="tr-counter">
+      <h4>${s.name}<b>${value}回</b></h4>
+      <div class="tr-switch">${s.label}<span>${rate}</span></div>
+    </section>`;
+  }
+  function render() {
+    values.innerHTML=result()+
+      `<section class="tr-meters">
+        <h3><span>脚質</span><span>対応枠</span><span>メーター</span><span>発動率</span></h3>
+        ${styles.map(meter).join('')}
+      </section>
+      <div class="tr-counters">${switches.map(counter).join('')}</div>`;
+  }
+  
+  let openedAt=-1e9;
+  const fresh=()=>performance.now()-openedAt<450;
+  dialog.querySelector('.tr-close').addEventListener('click',()=>{if(!fresh())dialog.close()});
+  dialog.addEventListener('click',evt=>{
+    if(evt.target!==dialog||fresh())return;
+    const box=dialog.getBoundingClientRect();
+    if(evt.clientX<box.left||evt.clientX>box.right||evt.clientY<box.top||evt.clientY>box.bottom)dialog.close();
+  });
+  details.addEventListener('toggle',()=>{
+    if(details.open)page.scrollTop+=details.getBoundingClientRect().top-page.getBoundingClientRect().top;
+  });
+  function update(next,nextReport=null){
+    profile=next;
+    report=nextReport;
+    if(dialog.open)render();
+  }
+  function open(){
+    if(!profile||dialog.open)return;
+    details.open=false;
+    render();
+    dialog.showModal();openedAt=performance.now();
+    page.scrollTop=0;
+  }
+  return {update,open};
+}
+
+;
+
+
+
+
+
+
+
+
+
+
+
+
+
+const TCRun = (() => {
+  const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function' ? window.TC_ASSET(p) : p);
+  
+  const STYLE = tengerSkills.styles, KIND = { esa: 0, apple: 1, carrot: 2, clean: 3 }, ROUNDS = tengerRounds;
+  const RULE = { step: 25, marks: 8, full: 4, openLv: 4, openAt: 200, tickets: ROUNDS.length };      
+  const COAT = { brown: '茶色', madara: 'ぶち柄', black: '黒', white: '白', hada: '月毛' };              
+  const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || 0)));
+  
+  const fresh = () => ({ m: [0, 0, 0, 0], given: 0, use: 0, bond: 0, train: 0, got: 0, tell: 0, tk: 0, places: [] });
+  function clean(r) {                                  
+    const d = fresh(); if (!r || typeof r !== 'object') return d;
+    if (Array.isArray(r.m)) d.m = d.m.map((_, i) => int(r.m[i], 0, RULE.full));
+    d.given = int(r.given, 0, RULE.marks); d.use = r.use ? 1 : 0; d.bond = int(r.bond, 0, 99999); d.train = int(r.train, 0, 99999);
+    d.got = r.got ? 1 : 0; d.tell = r.tell ? 1 : 0; d.places = (Array.isArray(r.places) ? r.places : []).slice(0, RULE.tickets).map(v => int(v, 1, 16)); d.tk = Math.min(int(r.tk, 0, RULE.tickets), RULE.tickets - d.places.length);
+    return d;
+  }
+  const due = c => Math.min(RULE.marks, Math.floor(Math.max(0, +c || 0) / RULE.step));      
+  
+  function care(run, cares, kind) {
+    const s = KIND[kind], left = due(cares) - run.given; if (s == null || left <= 0) return -1;
+    const mark = cares % RULE.step === 0 && cares <= RULE.step * RULE.marks;      
+    if (!mark && run.use) return -1;                  
+    if (run.m[s] >= RULE.full) return -1;             
+    run.m[s] += 1; run.given += 1; run.use = 1; return s;
+  }
+  function next(run, cares) {                          
+    const d = due(cares), p = d - run.given; if (p > 0) return { pend: p };
+    return d < RULE.marks ? { left: RULE.step - Math.max(0, cares) % RULE.step } : null;
+  }
+  const round = run => ROUNDS[Math.min(run.places.length, ROUNDS.length - 1)];      
+  const over = run => run.places.length >= ROUNDS.length;                          
+  
+  function entry(o) {
+    const id = 'tcr-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
+    const E = { v: 1, protocol: 1, raceId: id, gen: o.gen, at: o.run.places.length, rolls: Array.from({ length: 8 }, () => Math.random()),
+      profile: { horseId: 'tc-' + o.gen, name: o.name, coat: COAT[o.color] || COAT.brown, bond: o.run.bond, training: o.run.train, meters: o.run.m.slice() },
+      series: { completed: o.run.places.length, points: int(o.pts, 0, 1e12), places: o.run.places.slice() }, fin: null };
+    return fit(E);
+  }
+  function fit(E) { try { tengerSkills.profile(E.profile); } catch (e) { E.profile.name = 'テンゲルのお馬さん'; tengerSkills.profile(E.profile); } return E; }      
+  function good(E) { try { if (!E || E.v !== 1 || !tengerSkills.id(E.raceId) || !ROUNDS[E.at]) return false; tengerSkills.decide(E.profile, E.rolls); return Array.isArray(E.series.places) && E.series.places.length === E.series.completed % ROUNDS.length; } catch (e) { return false; } }
+  function outcome(E) {                                
+    const d = tengerSkills.decide(E.profile, E.rolls), R = ROUNDS[E.at];
+    return { won: d.playerWon, prize: d.playerWon ? R.prize : 0, name: R.name, no: R.number, frame: d.frame, n: d.n };
+  }
+
+  
+  
+  const BD = { x: 26, y: 182, w: 368, h: 368 * 845 / 1425 };                                  
+  const bx = X => BD.x + (X - 44) / 1425 * BD.w, by = Y => BD.y + (Y - 101) / 845 * BD.h;       
+  const ROW = [384.5, 526.5, 669, 812], EDGE = [358, 531, 724.5, 921, 1110], BH = 69 / 845 * BD.h;      
+  const COL = [['#9cc8ff', '#3b87ea', '#1b5cc0'], ['#ffa79d', '#e64a43', '#ab2027'], ['#ffeaa0', '#f0b820', '#b97f08'], ['#9be6ab', '#3cb35c', '#1d7d3b']], INK = ['#1f63c4', '#c02a2c', '#a06a00', '#1f7f3d'];
+  const TAG = { y: BD.y + BD.h + 5, h: 35 };                                                    
+  const TI = { x: 128, y: 1305, r: 83 }, RB = { x: 600, y: 1236, w: 426, h: 426 * 364 / 960 };
+  const IM = {}; let A = null, dim = {}, grd = [], sh = null, up = null, prs = { train: -9, race: -9, fit: -9 };
+  function img(k, f) { if (IM[k] !== undefined) return; IM[k] = null; const im = new Image(); im.decoding = 'async'; im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { IM[k] = im; }); }; im.onerror = () => { IM[k] = undefined; }; im.src = AP(f); }
+  function load() { img('board', 'tc_fit_board.webp'); img('train', 'tc_icon_train.webp'); img('race', 'tc_race_btn.webp'); }
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
+  
+  function lockArt(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.strokeStyle = 'rgba(30,16,4,.55)'; c.lineWidth = 21; c.beginPath(); c.moveTo(-22, -4); c.lineTo(-22, -26); c.arc(0, -26, 22, Math.PI, 0); c.lineTo(22, -4); c.stroke();
+    c.strokeStyle = '#f3e2b4'; c.lineWidth = 12; c.stroke(); c.strokeStyle = '#c89a3c'; c.lineWidth = 4; c.beginPath(); c.moveTo(-18, -4); c.lineTo(-18, -26); c.arc(0, -26, 18, Math.PI, 0); c.lineTo(18, -4); c.stroke();
+    const g = c.createLinearGradient(0, -8, 0, 46); g.addColorStop(0, '#ffe9a6'); g.addColorStop(.5, '#e9b13a'); g.addColorStop(1, '#a86c12');
+    c.fillStyle = 'rgba(30,16,4,.55)'; c.beginPath(); c.roundRect(-39, -11, 78, 62, 13); c.fill(); c.fillStyle = g; c.beginPath(); c.roundRect(-35, -7, 70, 54, 10); c.fill();
+    c.strokeStyle = '#fff3c8'; c.lineWidth = 2.4; c.beginPath(); c.roundRect(-31.5, -3.5, 63, 47, 7.5); c.stroke();
+    c.fillStyle = '#4a2a08'; c.beginPath(); c.arc(0, 15, 8, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(-4, 17); c.lineTo(4, 17); c.lineTo(6, 33); c.lineTo(-6, 33); c.closePath(); c.fill(); c.restore();
+  }
+  
+  function locked(k, w, h, lx, ly, ls) {
+    if (dim[k]) return dim[k]; const im = IM[k]; if (!im) return null;
+    const q = 2, c = mk(w * q, h * q), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+    try { x.globalCompositeOperation = 'saturation'; x.fillStyle = 'hsl(0,0%,50%)'; x.globalAlpha = .82; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1; } catch (e) {   }
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(38,26,16,.46)'; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over';
+    x.scale(q, q); lockArt(x, lx, ly, ls); c._fix = true; return (dim[k] = c);
+  }
+  const lvX = v => { const i = Math.max(0, Math.min(3, Math.floor(v))); return bx(EDGE[i] + (EDGE[i + 1] - EDGE[i]) * Math.max(0, Math.min(1, v - i))); };
+  function bar(H, i, v) {                              
+    const g = H.g, x0 = bx(EDGE[0]), w = lvX(v) - x0, r = BH / 2; if (w < 1) return;
+    const a = Math.min(r, w / 2), b = v > 3.96 ? r : Math.min(4, w / 2);
+    if (!grd[i]) { grd[i] = g.createLinearGradient(0, 0, 0, BH); COL[i].forEach((c, k) => grd[i].addColorStop([0.04, 0.5, 1][k], c)); }
+    g.save(); g.translate(x0, by(ROW[i]) - r);
+    g.beginPath(); g.moveTo(a, 0); g.lineTo(w - b, 0); g.arcTo(w, 0, w, b, b); g.lineTo(w, BH - b); g.arcTo(w, BH, w - b, BH, b); g.lineTo(a, BH); g.arcTo(0, BH, 0, BH - a, a); g.lineTo(0, a); g.arcTo(0, 0, a, 0, a); g.closePath();
+    g.fillStyle = grd[i]; g.fill(); g.strokeStyle = COL[i][2]; g.lineWidth = 1; g.stroke();
+    if (w > 12) { g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(a * .9, BH * .27); g.lineTo(w - Math.max(4, b * .9), BH * .27); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5;
+    for (let k = 1; k < 4; k++) { const x = bx(EDGE[k]) - x0; if (x < w - 2) { g.beginPath(); g.moveTo(x, 2.5); g.lineTo(x, BH - 2.5); g.stroke(); } }
+    g.restore();
+  }
+  
+  function drawFit(t, H) {
+    const g = H.g, run = A.run(), nx = A.next(), q = t - prs.fit, k = q >= 0 && q < 0.2 ? 0.985 : 1; if (!sh) sh = run.m.slice();
+    g.save(); g.translate(BD.x + BD.w / 2, BD.y + BD.h / 2); g.scale(k, k); g.translate(-BD.x - BD.w / 2, -BD.y - BD.h / 2);
+    if (IM.board) { g.imageSmoothingQuality = 'high'; g.drawImage(IM.board, BD.x, BD.y, BD.w, BD.h); }
+    else { H.panel(BD.x, BD.y, BD.w, BD.h, 16); H.label('脚質適性', BD.x + BD.w / 2, BD.y + 24, 26, '#0c5a34'); STYLE.forEach((s, i) => H.label(s, bx(222), by(ROW[i]), 24, '#5b2a10')); }
+    for (let i = 0; i < 4; i++) {
+      const y = by(ROW[i]); let v = sh[i], big = 1;
+      if (up && up.i === i) { const p = Math.max(0, Math.min(1, (t - up.t0) / 0.7)); v = up.from + (up.to - up.from) * H.sm(p); big = 1 + 0.35 * Math.sin(Math.PI * p); }
+      bar(H, i, v); H.label(String(Math.round(v * 25)), bx(1290), y + 1, 26 * big, v > 0 ? INK[i] : '#8a7358');
+      if (v > 3.99) H.star(bx(EDGE[4]) - 13, y - 1, 15, 0, 1, '#fff6cf');
+      if (up && up.i === i) { const u = t - up.t0; for (let n = 0; n < 5; n++) { const w = (u - .25 - n * .07) / .6; if (w > 0 && w < 1) H.star(lvX(v) + (n - 2) * 15 * w, y - 26 * w - 4 * n % 7, 12 * Math.sin(Math.PI * w), w * 2, 1 - w, n % 2 ? '#fff2bf' : COL[i][0]); } }
+    }
+    g.restore();
+    if (nx) {
+      const hot = nx.pend || nx.left === 1, txt = nx.pend ? `次のお世話でメーターUP！（あと${nx.pend}つ）` : nx.left === 1 ? '次のお世話でメーターUP！' : `次のメーターまであと${nx.left}回`;
+      g.fillStyle = hot ? 'rgba(176,46,72,.92)' : 'rgba(40,24,10,.66)'; g.beginPath(); g.roundRect(BD.x + 4, TAG.y, BD.w - 8, TAG.h, TAG.h / 2); g.fill(); H.label(txt, BD.x + BD.w / 2, TAG.y + TAG.h / 2 + 1, nx.pend ? 21 : 23, '#fff8ea');
+    }
+  }
+  
+  function tick(t, free) {
+    const m = A.run().m; if (!sh) { sh = m.slice(); return; }
+    if (up) { if (t - up.t0 > 1.1) { sh[up.i] = up.to; up = null; } return; }
+    for (let i = 0; i < 4; i++) { if (m[i] < sh[i]) sh[i] = m[i]; else if (m[i] > sh[i] && free) { up = { i, from: sh[i], to: m[i], t0: t }; if (A.onUp) A.onUp(i, m[i]); return; } }
+  }
+  const fitReset = () => { sh = null; up = null; };      
+  
+  function drawRun(t, H) {
+    const g = H.g, op = A.open(), run = A.run(), pend = A.pending(), pop = k => { const q = t - prs[k]; return q >= 0 && q < 0.22 ? 0.94 : 1; };
+    { const s = pop('train'), r = TI.r, im = op ? IM.train : locked('train', r * 2, r * 2, r, r * 1.02, 0.92);
+      g.save(); g.translate(TI.x, TI.y); g.scale(s, s); g.fillStyle = 'rgba(40,20,5,.22)'; g.beginPath(); g.arc(4, 7, r - 1, 0, Math.PI * 2); g.fill();
+      if (im) { g.imageSmoothingQuality = 'high'; g.drawImage(im, -r, -r, r * 2, r * 2); } else { g.fillStyle = '#fff1d6'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); if (!op) H.label('🔒', 0, 0, 60, '#7a4520'); }
+      g.restore(); H.label('トレーニング', TI.x, TI.y + r + 13, 27, '#fff8ea', 'rgba(60,35,15,.85)', 7); }
+    { const lk = !op && !pend, off = !lk && !pend && (over(run) || run.tk < 1), s = pop('race'), im = lk ? locked('race', RB.w, RB.h, RB.w / 2, RB.h / 2 - 8, 1.02) : IM.race;
+      g.save(); g.translate(RB.x + RB.w / 2, RB.y + RB.h / 2); g.scale(s, s); if (off) g.globalAlpha *= .62;
+      if (im) { g.imageSmoothingQuality = 'high'; g.drawImage(im, -RB.w / 2, -RB.h / 2, RB.w, RB.h); } else { H.panel(-RB.w / 2, -RB.h / 2, RB.w, RB.h, 20); H.label((lk ? '🔒 ' : '') + 'レースへ出走する', 0, 0, 40, '#a81c22'); }
+      g.restore();
+      const txt = lk ? '5段階目の大きさで解放' : pend ? 'レースの続きが見られるよ' : over(run) ? '6戦おつかれさま！' : `第${round(run).number}戦　出走権あと${run.tk}枚`, w = 320, h = 36, x = RB.x + RB.w / 2 + 26, y = RB.y - 13;
+      g.fillStyle = lk ? 'rgba(40,24,10,.72)' : off ? 'rgba(40,24,10,.66)' : 'rgba(0,62,46,.93)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
+      if (!lk && !off) { g.strokeStyle = '#f0c763'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, h / 2 - 1); g.stroke(); }
+      H.label(txt, x, y + 1, 23, lk || off ? '#fff8ea' : '#ffeebc'); }
+  }
+  const hitFit = (x, y) => x > BD.x && x < BD.x + BD.w && y > BD.y && y < TAG.y + TAG.h;
+  const hit = (x, y) => (Math.hypot(x - TI.x, y - TI.y) < TI.r + 6 ? 'train' : x > RB.x - 4 && x < RB.x + RB.w + 4 && y > RB.y - 24 && y < RB.y + RB.h + 2 ? 'race' : null);
+  
+  function chip(H, kind, x, y, hot) {
+    const g = H.g, i = KIND[kind], w = 82, h = 34; if (i == null) return;
+    g.save(); g.translate(x, y); g.fillStyle = COL[i][hot ? 1 : 2]; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 9); g.fill();
+    if (hot) { g.strokeStyle = '#fff6cf'; g.lineWidth = 3; g.beginPath(); g.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 7); g.stroke(); }
+    H.label(STYLE[i], 0, 1, 23, '#fffdf4'); g.restore();
+  }
+
+  
+  const CSS = `
+#tcTrain{position:absolute;inset:0;z-index:46;background:#0d1a10;opacity:0;transition:opacity .18s;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tcTrain.on{opacity:1}#tcTrain video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#tcTrain p{position:absolute;left:0;right:0;margin:0;text-align:center;color:#fff;font:700 15px/1.4 "BIZ UDPGothic","Hiragino Sans",sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.45);pointer-events:none}
+#tcTrain .a{top:14px;font-size:20px}#tcTrain .b{bottom:18px;opacity:0;transition:opacity .3s}#tcTrain.sk .b{opacity:1}
+#tcGo{position:absolute;inset:0;z-index:56;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(12,14,34,.66);opacity:0;transition:opacity .16s;touch-action:none}
+#tcGo.on{opacity:1}#tcGo .cap{margin:0 0 9px;width:min(88vw,58vh,470px);text-align:center;color:#ffe9b0;font:700 17px/1.45 "Hiragino Mincho ProN","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;letter-spacing:.04em;text-shadow:0 2px 5px rgba(0,0,0,.8)}
+#tcGo .cap b{color:#fff6d6}#tcGo .pn{position:relative;width:min(88vw,58vh,470px);aspect-ratio:1142/1034;container-type:inline-size;transform:scale(.94);transition:transform .2s cubic-bezier(.2,1.5,.5,1)}#tcGo.on .pn{transform:none}
+#tcGo .pn>img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none}#tcGo .dl{left:0;top:0;width:100%;height:100%}#tcGo .tk{left:9.3%;top:16.9%;width:81.2%;filter:drop-shadow(0 .7cqw .7cqw rgba(70,40,6,.42))}
+#tcGo .nm{position:absolute;left:0;right:0;top:48.8%;margin:0;text-align:center;white-space:nowrap;color:#4a200c;font:700 4.75cqw/1.6 "Hiragino Mincho ProN","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif}
+#tcGo .nm b{font-size:5.7cqw}#tcGo .nm em{font-style:normal;color:#cf1420}#tcGo .nm i{font-style:normal;margin:0 .5em}
+#tcGo button{position:absolute;border:0;padding:0;margin:0;background:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .1s;filter:drop-shadow(0 .8cqw .6cqw rgba(70,40,6,.4))}
+#tcGo button img{display:block;width:100%;height:auto;pointer-events:none}#tcGo button:active{transform:scale(.965)}#tcGo .y{left:10.4%;top:58%;width:79.4%}#tcGo .n{left:21.4%;top:80.7%;width:57.3%}
+#tcRace{position:absolute;inset:0;z-index:48;background:#00241f}#tcRace iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#00241f}
+`;
+  let cssOn = false;
+  function css() { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.id = 'tcRunCss'; s.textContent = CSS + (typeof TC_PANEL_CSS === 'string' ? TC_PANEL_CSS : ''); document.head.appendChild(s); }
+
+  
+  const SKIP_AT = 0.9;
+  let trn = null;
+  function train(color, done) {
+    if (trn) return; css();
+    const el = document.createElement('div'); el.id = 'tcTrain'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'トレーニング中');
+    el.innerHTML = '<p class="a">トレーニング中！</p><p class="b">タップでスキップ</p>';
+    const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
+    const T = trn = { el, v, t0: 0, end: false, tm: [], se: null, done };
+    v.addEventListener('playing', () => { if (T.t0 || T.end) return; T.t0 = performance.now(); el.classList.add('on'); T.se = A.se(`tc_se_train_${color}.m4a`, 1); T.tm.push(setTimeout(() => el.classList.add('sk'), SKIP_AT * 1000), setTimeout(() => trainEnd(T), 7500)); });
+    v.addEventListener('ended', () => trainEnd(T)); v.addEventListener('error', () => trainEnd(T));
+    el.addEventListener('click', () => { if (T.t0 && performance.now() - T.t0 > SKIP_AT * 1000) trainEnd(T); });
+    T.tm.push(setTimeout(() => { if (!T.t0) trainEnd(T); }, 3500));      
+    v.src = AP(`tc_train_${color}.mp4`); el.insertBefore(v, el.firstChild); A.box().appendChild(el);
+    try { const q = v.play(); if (q && q.catch) q.catch(() => { if (!T.t0) trainEnd(T); }); } catch (e) { trainEnd(T); }      
+  }
+  function trainEnd(T, now) {
+    if (!T || T.end) return; T.end = true; T.tm.forEach(clearTimeout); T.el.classList.remove('on');
+    if (T.se) Promise.resolve(T.se).then(s => { if (s) A.fade(s, 0.18); }).catch(() => { });
+    const rm = () => { try { T.v.pause(); T.v.removeAttribute('src'); T.v.load(); } catch (e) {   } T.el.remove(); if (trn === T) trn = null; T.done(); };
+    if (now) rm(); else setTimeout(rm, 190);
+  }
+
+  
+  let go = null;
+  function confirm(o) {
+    css(); if (go) return Promise.resolve(false);
+    return new Promise(ok => {
+      const el = document.createElement('div'); el.id = 'tcGo'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '出走確認');
+      const R = o.round, t0 = performance.now();
+      el.innerHTML = `<p class="cap">第${R.number}戦　${R.name}<br><b>優勝 ${R.prize.toLocaleString('ja-JP')}P</b></p><div class="pn"><img class="dl" alt="" src="${AP('tc_race_dlg.webp')}"><img class="tk" alt="出走チケット" src="${AP('tc_race_ticket.webp')}">`
+        + `<p class="nm">所持枚数<i><b>${o.tk}</b>枚 → <em><b>${o.tk - 1}</b>枚</em></i></p><button type="button" class="y" aria-label="チケットを使用してレースへ向かう"><img alt="" src="${AP('tc_race_go.webp')}"></button><button type="button" class="n" aria-label="やめておく"><img alt="" src="${AP('tc_race_no.webp')}"></button></div>`;
+      go = { el, end(v, now) { if (go !== this) return; go = null; el.classList.remove('on'); if (now) el.remove(); else setTimeout(() => el.remove(), 170); ok(!!v); } };
+      const G = go;
+      for (const n of ['pointerdown', 'pointermove', 'pointerup']) el.addEventListener(n, e => e.stopPropagation());
+      el.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - t0 < 350) return; const y = e.target.closest('.y'), n = e.target.closest('.n'); if (!y && !n && e.target !== el) return; A.se('tc_se_button.m4a'); G.end(!!y); });      
+      A.ov().appendChild(el); void el.offsetWidth; el.classList.add('on');
+    });
+  }
+
+  
+  let rc = null;
+  function race(E, onResult) {
+    css(); if (rc) return Promise.resolve('back');
+    return new Promise(ok => {
+      const el = document.createElement('div'); el.id = 'tcRace'; const f = document.createElement('iframe'); f.title = 'レース'; f.setAttribute('allow', 'autoplay');
+      const R = rc = { el, f, E, sent: false, rank: 0, tm: 0, end(why) { if (rc !== R) return; rc = null; clearTimeout(R.tm); window.removeEventListener('message', on); sndEnd(); try { f.src = 'about:blank'; } catch (e) {   } el.remove(); ok(why); } };
+      function on(e) {
+        const m = e.data; if (e.source !== f.contentWindow || !m || typeof m !== 'object' || !m.tengelRace) return;
+        if (m.tengelRace === 'ready') { if (R.sent) return; R.sent = true; clearTimeout(R.tm); f.contentWindow.postMessage({ tengelRace: 'entry', entry: { protocol: 1, raceId: E.raceId, profile: E.profile, series: E.series, rolls: E.rolls } }, '*'); }
+        else if (m.tengelRace === 'bad') R.end('err');
+        else if (m.tengelRace === 'result') { if (m.raceId !== E.raceId) return; if (!R.rank) { R.rank = int(m.rank, 1, 16); onResult(R.rank); } f.contentWindow.postMessage({ tengelRace: 'ack', raceId: E.raceId }, '*'); }
+        else if (m.tengelRace === 'exit') R.end('exit');
+        else if (m.tengelRace === 'snd') { try { sound(m); } catch (x) {   } }
+      }
+      window.addEventListener('message', on); R.tm = setTimeout(() => R.end('err'), 20000);
+      f.addEventListener('load', () => { if (rc === R && !R.sent) { clearTimeout(R.tm); R.tm = setTimeout(() => R.end('err'), 5000); } });      
+      f.src = AP('tc_race.html'); el.appendChild(f); A.box().appendChild(el);
+    });
+  }
+
+  
+  let pnl = null;
+  function panel() {
+    css(); if (!pnl) pnl = trainingPanel(A.ov());
+    const run = A.run(); pnl.update({ name: A.name(), meters: run.m.slice(), bond: run.bond, training: run.train }, null); pnl.open();
+  }
+  const panelEl = () => document.querySelector('#tcOv #trainingPanel');
+
+  
+  const RSE = ['tc_se_rc_drum.m4a', 'tc_se_rc_drawn.m4a', 'tc_se_rc_switch.m4a', 'tc_se_rc_call.m4a', 'tc_se_rc_gate.m4a', 'tc_se_rc_shutter.m4a', 'tc_se_rc_win.m4a', 'tc_se_rc_goal.m4a', 'tc_se_rc_place.m4a'];
+  const RLOOP = { hoof: ['tc_se_rc_hoof.m4a', 4], crowd: ['tc_se_rc_crowd.m4a', 8] };      
+  const lp = {}; let lv = {}, live = false, cur = [];
+  const say = (f, g, at) => { const p = Promise.resolve(A.se(f, g, at)); cur.push(p); if (cur.length > 4) cur.shift(); };      
+  const hush = sec => { for (const p of cur) p.then(s => { if (s) A.fade(s, sec); }).catch(() => { }); cur = []; };
+  function loop(k, gain, sec) { lv[k] = gain; if (lp[k]) { lp[k].set(gain, sec); return; } if (gain <= 0) return; const L = lp[k] = { h: null, off: false, set(v, s) { if (L.h) L.h.set(v, s); }, stop(s) { L.off = true; if (L.h) L.h.stop(s); } }; Promise.resolve(A.ring(RLOOP[k][0], RLOOP[k][1], gain, sec)).then(h => { if (!h) return; L.h = h; if (L.off) h.stop(0.1); else h.set(live ? lv[k] : 0, 0.2); }).catch(() => { }); }
+  function sndEnd() { for (const k of Object.keys(lp)) { lp[k].stop(0.35); delete lp[k]; } lv = {}; live = false; hush(0.3); }
+  function sound(m) {
+    const k = m.k;
+    if (k === 'button') A.se('tc_se_button.m4a'); else if (k === 'list') A.se('tc_se_paper.m4a', 0.8);
+    else if (k === 'roll') { if (!m.quick) say(RSE[0]); } else if (k === 'drawn') { hush(0.04); say(RSE[1]); if (m.active) say(RSE[2], m.matched ? 1 : 0.7, 0.55); }
+    else if (k === 'play') { live = true; for (const q of Object.keys(lp)) { const h = lp[q].h; if (h && h.alive && !h.alive()) { delete lp[q]; loop(q, lv[q], 0.25); } else lp[q].set(lv[q], 0.25); } }      
+    else if (k === 'pause') { live = false; for (const q of Object.keys(lp)) lp[q].set(0, 0.15); hush(0.2); }
+    else if (k === 'stop') sndEnd();
+    else if (k === 'places') say(m.rank === 1 ? RSE[6] : RSE[8]);
+    else if (k === 'mark') {
+      live = true;
+      if (m.n === 'call') { loop('crowd', 0.35, 0.6); say(RSE[3]); }
+      else if (m.n === 'gate') { A.se(RSE[4]); loop('hoof', 0.95, 0.25); loop('crowd', 0.55, 0.8); }
+      else if (m.n === 'bend') { loop('hoof', 0.7, 0.8); loop('crowd', 0.28, 1); }
+      else if (m.n === 'straight') { loop('hoof', 1, 0.5); loop('crowd', 0.75, 1.5); }
+      else if (m.n === 'last') loop('crowd', 1, 2.2);
+      else if (m.n === 'photo') { loop('hoof', 0, 0.08); loop('crowd', 0.3, 0.12); A.se(RSE[5]); }
+      else if (m.n === 'judge') { say(RSE[7], m.won ? 1 : 0.8); loop('crowd', 0.95, 0.3); }
+      else if (m.n === 'winner') { loop('hoof', 0.45, 0.4); loop('crowd', 0.6, 1); }
+      else if (m.n === 'award') { loop('hoof', 0, 0.4); loop('crowd', 0.5, 0.6); }
+    }
+  }
+
+  function init(a) { A = a; fitReset(); load(); }
+  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: TAG.y + TAG.h + 34,
+    train, trainStop: now => { if (trn) trainEnd(trn, now); }, confirm, race, panel, preSe: () => RSE.concat(Object.values(RLOOP).map(q => q[0])),
+    isOpen: () => !!(trn || go || rc || (panelEl() && panelEl().open)), raceOn: () => !!rc, covers: () => !!(rc || (trn && trn.t0 && !trn.end && performance.now() - trn.t0 > 260)),
+    
+    back() { if (rc) { rc.end(rc.rank ? 'exit' : 'back'); return true; } if (go) { go.end(false); return true; } if (trn) { trainEnd(trn); return true; } const p = panelEl(); if (p && p.open) { p.close(); return true; } return false; },
+    closeAll() { if (rc) rc.end(rc.rank ? 'exit' : 'back'); if (go) go.end(false, true); if (trn) trainEnd(trn, true); const p = panelEl(); if (p && p.open) p.close(); },
+    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get loops() { return Object.keys(lp); }, SKIP_AT } };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = TCRun;
+
+;
+
+
+
 
 
 
@@ -7936,7 +8594,8 @@ const TCApp = (() => {
   
   
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) {   } return Date.now(); };
-  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: GV });      
+  const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: GV,
+    run: TCRun.fresh(), tr: 0, trAt: wallNow(), last: '', race: null, rw: { n: 0, win: 0, pts: 0 } });      
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -7953,6 +8612,10 @@ const TCApp = (() => {
     else if (raw.gv !== GV && raw.v === 1) { st.cares = growMove(st.cares, raw.gv === 2 ? 2 : 1); st.gv = GV; dirty = true; }
     st.cares = Math.max(0, Math.round(+st.cares || 0)); st.lv = Math.max(0, Math.min(lvOf(st.cares), Math.round(+st.lv || 0)));
     st.hn = hnClean(st.hn);
+    
+    st.run = TCRun.clean(st.run); st.tr = Math.max(0, Math.min(10, Math.round(+st.tr || 0))); if (!(+st.trAt > 0)) st.trAt = wallNow(); else st.trAt = +st.trAt;
+    st.last = st.last in TCRun.KIND ? st.last : ''; if (!TCRun.good(st.race)) st.race = null;
+    { const w = st.rw && typeof st.rw === 'object' ? st.rw : {}; st.rw = { n: Math.max(0, Math.round(+w.n || 0)), win: Math.max(0, Math.round(+w.win || 0)), pts: Math.max(0, Math.round(+w.pts || 0)) }; }
   }
   function save() { dirty = false; try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) { } }
   const touch = () => { dirty = true; };
@@ -8043,6 +8706,14 @@ const TCApp = (() => {
   }
 
   
+  function trAccrue(now) {
+    const R = TCCare.RULE.tr, ms = R.autoEvery * 1000, h = Math.max(0, +st.tr || 0);
+    if (!runOpen() || h >= R.autoMax) { st.trAt = now; return 0; }
+    const n = Math.floor((now - st.trAt) / ms); if (n <= 0) return 0;
+    const add = Math.min(n * R.autoGive, R.autoMax - h); st.tr = h + add; st.trAt = st.tr >= R.autoMax ? now : st.trAt + n * ms; touch(); return add;
+  }
+
+  
   const SND = (() => {
     let ac = null, master = null, bed = null, want = null, on = true;
     
@@ -8125,7 +8796,16 @@ const TCApp = (() => {
     async function se(name, gain, at) {
       if (!ac || !on || !live() || nameIsOpen()) return; let b; try { b = await buf(name); } catch (e) { return; }      
       if (!live()) return;
-      try { const s = ac.createBufferSource(); s.buffer = b; const g = ac.createGain(); g.gain.value = gain == null ? 1 : gain; s.connect(g); g.connect(master); s.start(ac.currentTime + Math.max(0, at || 0)); return s; } catch (e) { }
+      try { const s = ac.createBufferSource(); s.buffer = b; const g = ac.createGain(); g.gain.value = gain == null ? 1 : gain; s.connect(g); g.connect(master); s.start(ac.currentTime + Math.max(0, at || 0)); s.tcG = g; return s; } catch (e) { }
+    }
+    
+    function fade(s, sec) { try { const n = ac.currentTime, g = s.tcG; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + sec); s.stop(n + sec + 0.03); } catch (e) {   } }
+    async function ring(name, len, gain, sec) {
+      if (!ac) return null; let b; try { b = await buf(name); } catch (e) { return null; } if (!ac) return null;
+      const c = ac, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; if (b.duration >= len + 0.9) { s.loopStart = 0.25; s.loopEnd = 0.25 + len; }
+      g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(gain, c.currentTime + Math.max(0.03, sec)); s.connect(g); g.connect(master); s.start(0, b.duration >= len + 0.9 ? 0.25 : 0);
+      const to = (v, q) => { try { const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(v, n + Math.max(0.03, q || 0)); } catch (e) {   } };
+      return { set: to, alive: () => c === ac && c.state !== 'closed', stop(q) { to(0, q); try { s.stop(c.currentTime + Math.max(0.05, q || 0) + 0.05); } catch (e) {   } } };      
     }
     
     
@@ -8139,15 +8819,16 @@ const TCApp = (() => {
     }
     function setOn(v) { on = !!v; lvl(); }
     function preload(list) { if (!ac) return; list.forEach(f => buf(f).catch(() => { })); }
-    return { unlock, rebuild, field, bgm, se, stopAll, setOn, preload, get ac() { return ac; }, get bed() { return bed ? bed.name : null; }, get hold() { return hold; }, get loop() { return bed ? [bed.s.loopStart, bed.s.loopEnd] : null; }, LOOPS };      
+    return { unlock, rebuild, field, bgm, se, fade, ring, stopAll, setOn, preload, get ac() { return ac; }, get bed() { return bed ? bed.name : null; }, get hold() { return hold; }, get loop() { return bed ? [bed.s.loopStart, bed.s.loopEnd] : null; }, LOOPS };      
   })();
   
   const SE_VAR = { slot: e => 'slot_' + Math.max(1, Math.min(10, e.n || 1)), bite: e => 'bite_' + (e.kind === 'apple' ? 'apple' : 'carrot'), banin: e => 'banin_' + (e.kind === 'maboroshi' ? 'maboroshi' : 'kamisama') };
   const SE_SKIP = { ready2: 'ready', zoomout: 'zoomin', feedstart: null, callcool: null, unlock: 'piron', pushin: 'stock', nolot: null };      
   function onCareEvent(e) {
+    if (e.k === 'care') { st.last = e.kind; st.run.use = 0; touch(); return; }      
     
     
-    if (e.k === 'token') { st.cares += 1; st.total = (st.total || 0) + 1; st.rs.n = (st.rs.n || 0) + 1; if (TCCare.on) st.stock = TCCare.S.stock; touch(); save(); }      
+    if (e.k === 'token') { st.cares += 1; st.total = (st.total || 0) + 1; st.rs.n = (st.rs.n || 0) + 1; if (TCCare.on) st.stock = TCCare.S.stock; TCRun.care(st.run, st.cares, st.last); touch(); save(); }      
     if (e.mute) return;                                
     let nm = SE_VAR[e.k] ? SE_VAR[e.k](e) : (e.k in SE_SKIP ? SE_SKIP[e.k] : e.k);
     if (!nm) return;
@@ -8210,7 +8891,7 @@ const TCApp = (() => {
 #tcOv .tcst canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #tcOv .tchs{position:absolute;left:0;top:0;border:0;padding:0;margin:0;background:none;border-radius:10px;-webkit-tap-highlight-color:transparent;cursor:pointer;touch-action:manipulation;transform-origin:0 0}
 #tcOv .tcst .tcfx{display:none}#tcOv .tcst .tcfx.on{display:block}#tcOv .tcst .tcup{pointer-events:none}
-#tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:80%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
+#tcOv .tcmsg{white-space:pre-line;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff8ec;border:2px solid #e2c48e;border-radius:16px;padding:14px 18px;color:#6b3f1d;font:700 16px/1.5 "BIZ UDPGothic",sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35);box-sizing:border-box;width:max-content;max-width:86%;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s}
 #tcOv .tcmsg.on{opacity:1}
 #tcOv .tcld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff8ec;font:700 16px "BIZ UDPGothic",sans-serif;background:#2a1d12;z-index:40}
 `;
@@ -8229,12 +8910,12 @@ const TCApp = (() => {
     hsBtn = ov.querySelector('.tchs');      
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
-      if (b.dataset.tc === 'back') close();
+      if (b.dataset.tc === 'back') { if (!TCRun.back()) close(); }      
       else if (b.dataset.tc === 'plan') { if (window.TCPlan) { SND.se('tc_se_button.m4a'); window.TCPlan.open(ov); } }
       else if (b.dataset.tc === 'name') { SND.se('tc_se_button.m4a'); nameOpen(); }
       else if (b.dataset.tc === 'hname') { if (hnCan()) { SND.se('tc_se_button.m4a'); nameOpen('horse'); } }      
       else if (b.dataset.tc === 'snd') { st.snd = !st.snd; touch(); SND.setOn(st.snd); paintHead(); }
-      else if (b.dataset.tc === 'test' && testOn()) { SND.se('tc_se_button.m4a'); if (TCTest.isOpen()) TCTest.close(); else TCTest.open(stage, TEST); }
+      else if (b.dataset.tc === 'test' && testOn() && !TCRun.raceOn()) { SND.se('tc_se_button.m4a'); if (TCTest.isOpen()) TCTest.close(); else TCTest.open(stage, TEST); }
     });
     const pt = (e, kind) => {
       if (busy || !TCCare.on) return; const r = stage.getBoundingClientRect();
@@ -8560,17 +9241,86 @@ const TCApp = (() => {
     growing = true;
     let txt;
     if (st.cares >= SWITCH_AT) {
-      st.color = (st.color + 1) % COLORS.length; st.cares = Math.max(0, st.cares - SWITCH_AT); st.lv = lvOf(st.cares); st.gen = (st.gen || 1) + 1; st.hn = '';
+      st.color = (st.color + 1) % COLORS.length; st.cares = Math.max(0, st.cares - SWITCH_AT); st.lv = lvOf(st.cares); st.gen = (st.gen || 1) + 1; st.hn = ''; runFresh();      
       txt = `🎉 お世話 ${SWITCH_AT}回！\n${COLOR_JA[COLORS[st.color]]}の子がやってきたよ`;      
     } else {
       st.lv = lvOf(st.cares); txt = `🎉 お世話 ${GROW_AT[st.lv - 1]}回！${st.lv === LV_N - 1 ? '一番大きく育ったよ' : '大きく育ったよ'}`;      
     }
     touch(); save();
     useHorse(false, true).catch(() => { }).then(() => {
-      growing = false; if (!running) return;
+      growing = false; if (!running) return; growMsgT = clock();
       msg(txt, txt.includes('\n') ? 3.6 : 3.2); SND.se('tc_se_grow.m4a');
       setTimeout(() => { if (TCCare.on && TCCare.cheer) TCCare.cheer(); }, 60);      
     });
+  }
+
+  
+  
+  
+  const runOpen = () => !!st && st.lv >= TCRun.RULE.openLv;
+  const openLeft = () => Math.max(0, TCRun.RULE.openAt - st.cares);
+  const racePend = () => !!(st && st.race && !st.race.fin);      
+  let growMsgT = -9, racing = false;
+  function runFresh() { st.run = TCRun.fresh(); st.tr = 0; st.trAt = tnow(); if (TCCare.on) { const S = TCCare.S; S.tr = S.trShow = 0; S.trDrainT = null; S.gs = 'heart'; } TCRun.fitReset(); }
+  function gaugeSync() {                                
+    const S = TCCare.S, M = TCCare.RULE.max;
+    if (S.heart !== st.heart) { if (S.heart >= M && (+st.heart || 0) < M) st.run.bond += 1; st.heart = S.heart; touch(); }
+    if (S.tr !== st.tr) { if (S.tr >= M && st.tr < M) st.run.train += 1; st.tr = S.tr; touch(); }
+  }
+  function runStep(t) {                                 
+    const R = st.run;
+    if (!R.got && runOpen()) { R.got = 1; R.tell = 1; R.tk = TCRun.RULE.tickets - R.places.length; st.trAt = tnow(); touch(); save(); }
+    if (R.tell && !st.visit && t > growT && t > growMsgT + 3.8 && growFree()) {
+      R.tell = 0; touch(); save(); msg(`🎫 出走権を${R.tk}枚もらったよ！\n「トレーニング」と\n「レースへ出走する」が解放！`, 4.4); SND.se('tc_se_tk_get.m4a'); setTimeout(() => { if (TCCare.on && TCCare.cheer && running) TCCare.cheer(); }, 60);
+    }
+    TCRun.tick(t, !st.visit && !busy && !lotFx() && !resetting && !growing && !growWant() && TCCare.S.fitK > 0.9);      
+  }
+  function runUp(i, v) { SND.se('tc_se_kira.m4a'); TCCare.S.fx.push({ k: 'tagUI', t0: clock(), x: 210, y: TCRun.noteY + 42, txt: `${TCRun.STYLE[i]}${v >= TCRun.RULE.full ? 'がMAX！' : 'のメーターUP！'}`, size: 34, dur: 2.0 }); }
+  function lockMsg(what) { const n = openLeft(); msg(`🔒 お世話をして\n馬を成長させよう！\n5段階目の大きさになったら\n${what}よ${n > 0 ? `\n（お世話あと${n}回）` : ''}`, 3.8); }
+  function runTap(k) {                                  
+    if (k === 'lockTrain') lockMsg('トレーニングができる');
+    else if (k === 'fit') { if (!busy && !panelOpen()) TCRun.panel(); }
+    else if (k === 'race') raceTap().catch(() => { });
+  }
+  function trainGo(back) { gaugeSync(); save(); TCRun.train(COLORS[st.color % COLORS.length], () => { mustDraw = 3; back(); }); }      
+  async function raceTap() {
+    if (racing || busy || !TCCare.on) return;
+    if (racePend()) { await raceRun(); return; }          
+    if (!runOpen()) { lockMsg('レースに出られる'); SND.se('tc_se_wait.m4a'); return; }
+    if (TCRun.over(st.run) || st.run.tk < 1) { msg('この子の6戦は終わったよ！\n次の子が大きくなったら\nまた走れるよ', 3.6); return; }
+    if (st.race) { racePay(st.race); return; }            
+    if (!buyShow()) return;                             
+    if (!await TCRun.confirm({ round: TCRun.round(st.run), tk: st.run.tk })) return;
+    if (!running || busy || st.race || st.visit || st.run.tk < 1 || !runOpen()) return;
+    
+    st.run.tk -= 1; st.race = TCRun.entry({ gen: st.gen || 1, name: horseName(), color: COLORS[st.color % COLORS.length], run: st.run, pts: st.rw.pts });
+    if (testRace && testOn()) { for (let i = 0; i < 5000 && TCRun.outcome(st.race).won !== (testRace === 'win'); i++) st.race.rolls = st.race.rolls.map(() => Math.random()); testRace = ''; }
+    touch(); save();
+    await raceRun();
+  }
+  async function raceRun() {
+    const E = st.race; if (!E || E.fin || racing) return; racing = true; busy = true;
+    if (E.gen === (st.gen || 1) && !st.visit) { E.profile.name = horseName(); TCRun.fit(E); touch(); }      
+    SND.bgm('none'); SND.preload(TCRun.preSe()); let why = 'err';
+    try { why = await TCRun.race(E, rank => raceDone(E, rank)); } catch (e) { why = 'err'; }
+    racing = false; busy = false; mustDraw = 3; SND.bgm(null); lastT = null; if (!running) return;
+    if (E.fin) {
+      const F = E.fin, n = TCRun.ROUNDS[E.at].name, left = E.gen === (st.gen || 1) ? st.run.tk : 0, tail = left > 0 ? `\n（出走権あと${left}枚）` : '\n6戦おつかれさま！';
+      msg(F.rank === 1 ? `🏆 ${n} 1着！\n${F.prize.toLocaleString('ja-JP')}P GET！${tail}` : `${n} ${F.rank}着！\nよく頑張ったね${tail}`, 4.2); if (F.rank === 1) { SND.se('tc_se_dedeen.m4a'); setTimeout(() => { if (TCCare.on && TCCare.cheer && running) TCCare.cheer(); }, 60); }
+    } else if (why === 'err') msg('レースを読み込めなかったよ\nもう一度「レースへ出走する」を\n押してね（出走権は減らないよ）', 4.2);
+    else msg('レースの続きは\n「レースへ出走する」から\n見られるよ', 3.2);
+  }
+  function raceDone(E, rank) {                          
+    if (E.fin) return; const r = TCRun.outcome(E); rank = r.won ? 1 : Math.max(2, rank);
+    E.fin = { rank, prize: r.prize }; st.rw.n += 1; st.rw.pts += r.prize; if (r.won) st.rw.win += 1;
+    if (E.gen === (st.gen || 1) && st.run.places.length === E.at) st.run.places.push(rank);
+    touch(); save(); racePay(E);
+  }
+  function racePay(E) {                                 
+    const done = () => { if (st.race && st.race.raceId === E.raceId) { st.race = null; touch(); save(); } ptSoon(); };
+    if (!(E.fin.prize > 0)) { done(); return; }
+    const w = window.TengelWallet; if (!w || typeof w.grant !== 'function') return;
+    Promise.resolve(w.grant(E.raceId, E.fin.prize, `トレーニングセンターのレース（${TCRun.ROUNDS[E.at].name}）`, tcOpen)).then(ok => { if (ok || (w.events && w.events().some(e => e.id === E.raceId))) done(); }).catch(() => { });
   }
 
   
@@ -8674,7 +9424,7 @@ const TCApp = (() => {
   
   
   const careIdle = () => careFree() && !(TCCare.on && TCCare.S.push);
-  const panelOpen = () => !!((window.TCPlan && TCPlan.isOpen && TCPlan.isOpen()) || (window.TCGuide && TCGuide.isOpen && TCGuide.isOpen()) || (window.TCTest && TCTest.isOpen && TCTest.isOpen()) || (window.TCBuy && TCBuy.isOpen && TCBuy.isOpen()) || (window.TCDrop && TCDrop.isOpen && TCDrop.isOpen()));
+  const panelOpen = () => !!((window.TCPlan && TCPlan.isOpen && TCPlan.isOpen()) || (window.TCGuide && TCGuide.isOpen && TCGuide.isOpen()) || (window.TCTest && TCTest.isOpen && TCTest.isOpen()) || (window.TCBuy && TCBuy.isOpen && TCBuy.isOpen()) || (window.TCDrop && TCDrop.isOpen && TCDrop.isOpen()) || TCRun.isOpen());
   const rsLeft = gms => (st.rs.at ? Math.max(0, Math.min((st.rs.at + RESET_MIN * 60000 - gms) / 1000, RESET_MIN * 60 - (+st.rs.el || 0))) : null);      
   const visitLeft = gms => (st.visit ? Math.max(0, Math.min((st.visit.until - gms) / 1000, VISIT_MIN * 60 - (+st.visit.el || 0))) : null);              
   const drawMax = () => (st.visit ? VISIT_DRAWS[st.visit.kind] || 0 : 0);                                       
@@ -9048,12 +9798,13 @@ const TCApp = (() => {
   let testPrize;                 
   let testList = [];             
   let testGold = false;          
+  let testRace = '';             
   const testFree = () => !!(HO && BR && !busy && !resetting && careIdle());      
   const TEST = {
     info() {
       const S = TCCare.S;
       return { visit: st.visit ? st.visit.kind : null, left: st.visit ? visitLeft(tnow()) : null, stock: S.stock, heart: S.heart, high: S.high || 0, tickets: st.tickets || 0, cares: st.cares, color: COLOR_JA[COLORS[st.color % COLORS.length]],
-        prize: testPrize, gold: testGold, flags: Object.assign({}, S.test || {}), trash: (BR && BR.trash ? BR.trash.length : 0), poops: (BR && BR.poops ? BR.poops.length : 0), free: testFree(), push: !!S.push };      
+        prize: testPrize, gold: testGold, flags: Object.assign({}, S.test || {}), trash: (BR && BR.trash ? BR.trash.length : 0), run: JSON.parse(JSON.stringify(st.run)), tr: S.tr, lv: st.lv, pend: racePend(), race: testRace, poops: (BR && BR.poops ? BR.poops.length : 0), free: testFree(), push: !!S.push };      
     },
     
     async visit(kind) {
@@ -9143,7 +9894,7 @@ const TCApp = (() => {
     
     heartAhead(min) {
       if (!testOn()) return 'off';
-      const R = TCCare.RULE; if (TCCare.on && TCCare.S.heart !== st.heart) { st.heart = TCCare.S.heart; touch(); }
+      const R = TCCare.RULE; if (TCCare.on) gaugeSync();
       if ((+st.heart || 0) >= R.autoMax) return 'max';
       st.hauto = Math.min(st.hauto, tnow()) - Math.max(1, Math.round(+min || R.autoEvery / 60)) * 60000; touch(); return 'ok';      
     },
@@ -9177,6 +9928,23 @@ const TCApp = (() => {
       note('10秒後にお知らせが出るよ。すぐホーム画面にもどって待ってね（開いたまま待つと、画面の上に出るよ）'); return 'ok';
     },
     
+    
+    
+    run(k, v) {
+      if (!testOn()) return 'off'; const S = TCCare.S, R = st.run;
+      if (k === 'ahead') { gaugeSync(); if (!runOpen()) return 'lock'; if (st.tr >= TCCare.RULE.tr.autoMax) return 'max'; st.trAt = Math.min(st.trAt, tnow()) - 180000; touch(); return 'ok'; }
+      if (!testFree() || growing || racing) return 'busy';
+      if (k === 'open' || k === 'adult') { runFresh(); st.race = null; const o = k === 'open'; st.cares = GROW_AT[3] - (o ? 1 : 0); st.lv = o ? 3 : 4; st.run.m = [2, 2, 2, o ? 1 : 2]; st.run.given = o ? 7 : 8; }      
+      else if (k === 'marks') { let n = TCRun.due(st.cares) + 1; if (n > TCRun.RULE.marks) { n = 1; runFresh(); } st.cares = n * TCRun.RULE.step - 1; st.lv = lvOf(st.cares); st.run.given = n - 1; TCRun.fitReset(); }      
+      else if (k === 'm') { R.m = v.slice(0, 4); R.given = Math.min(TCRun.RULE.marks, R.m.reduce((a, b) => a + b, 0)); TCRun.fitReset(); }
+      else if (k === 'bond') R.bond = Math.max(0, v | 0); else if (k === 'train') R.train = Math.max(0, v | 0);
+      else if (k === 'tr') { if (!runOpen()) return 'lock'; S.tr = S.trShow = st.tr = 9; S.trDrainT = null; S.test = Object.assign(S.test || {}, { trHearts: 1, trWin: !!v }); if (S.stock >= TCCare.RULE.lotStock) TEST.tokens(19); }
+      else if (k === 'tickets') { if (!runOpen()) return 'lock'; R.places = []; R.tk = TCRun.RULE.tickets; R.got = 1; st.race = null; }
+      else if (k === 'win' || k === 'lose') { testRace = k; }
+      else return 'off';
+      touch(); save(); useHorse(false, true); return 'ok';
+    },
+    
     msg: (txt, sec) => msg(txt, sec),
   };
 
@@ -9192,7 +9960,7 @@ const TCApp = (() => {
   
   
   const fxCover = () => { try { return !!(cvFx && window.TCFX && TCFX.covers && TCFX.covers(cvFx)); } catch (e) { return false; } };      
-  const govHold = () => fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
+  const govHold = () => TCRun.isOpen() || fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
   function govern(now) {
     const d = now - GOV.last; GOV.last = now;
     if (govHold()) { GOV.n = GOV.slow = 0; GOV.wait = Math.max(GOV.wait, 30); return; }      
@@ -9220,8 +9988,10 @@ const TCApp = (() => {
     const got = buying ? 0 : accrue(gms);              
     if (got > 0 && TCCare.on) { const S = TCCare.S; S.stock = st.stock; S.stockShow = st.stock; S.stockBump = t; S.fx.push({ k: 'plus', t0: t, txt: '+' + got }); }      
     if (TCCare.on) {      
-      if (TCCare.S.heart !== st.heart) { st.heart = TCCare.S.heart; touch(); }
+      gaugeSync();
       const hg = heartAccrue(gms); if (hg > 0) TCCare.heartAuto(hg, t);
+      const tg = trAccrue(gms); if (tg > 0) TCCare.trAuto(tg, t);      
+      runStep(t);
     }
     if (t >= nextTick) { nextTick = t + TICK; if (t > 3) chance(t); }
     if (!resetting) trashStep(gms, t);
@@ -9238,6 +10008,7 @@ const TCApp = (() => {
     if (!HO || !BR) return;
     const ZV = TCCare.on ? TCCare.view() : null;
     let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers()) || !!(window.TCShoot && TCShoot.covers && TCShoot.covers());      
+    if (!hid && TCRun.covers()) hid = true;      
     if (!hid && fxCover()) hid = true;      
     if (mustDraw > 0) { mustDraw--; hid = false; }
     if (hid) hidN++;
@@ -9252,7 +10023,7 @@ const TCApp = (() => {
     
     const S = TCCare.S;
     if (S.stock !== st.stock) { st.stock = S.stock; touch(); }
-    if (S.heart !== st.heart) { st.heart = S.heart; touch(); }
+    gaugeSync();
     if ((S.high || 0) !== (st.high || 0)) { st.high = S.high || 0; touch(); }
     const ps = (BR.poops || []).filter(q => !q.sw).map(q => { if (q.gold == null) { q.gold = testGold || Math.random() < P_GOLD; testGold = false; if (q.gold) luckMsg(); } return { x: Math.round(q.x), y: Math.round(q.y), img: q.img || 0, w: q.w, gold: !!q.gold }; });
     if (JSON.stringify(ps) !== JSON.stringify(st.poops)) { st.poops = ps; touch(); }
@@ -9262,7 +10033,7 @@ const TCApp = (() => {
   const noteSync = () => { try { document.dispatchEvent(new CustomEvent('tengel:tcnote')); } catch (e) {   } };
   function pause() { const was = running; running = false; cancelAnimationFrame(raf); clearTimeout(preT); SND.stopAll(); if (was && st && BR) awayPlan(tnow()); if (dirty) save(); if (was) noteSync(); }      
   function resume() {
-    if (running) return; running = true; if (Array.isArray(st.pq) && st.pq.length) { const nw = tnow(); st.pq = st.pq.filter(q => q && +q.at <= nw); touch(); } noteSync(); lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); raf = requestAnimationFrame(frame); preloadNormal();
+    if (running) return; running = true; if (Array.isArray(st.pq) && st.pq.length) { const nw = tnow(); st.pq = st.pq.filter(q => q && +q.at <= nw); touch(); } noteSync(); lastT = null; lastDraw = 0; growT = clock() + 1.2; hsPos = ''; GOV.last = 0; GOV.n = GOV.slow = 0; GOV.wait = GOV_WAIT; SND.unlock(); syncField(); if (racing) SND.bgm('none'); raf = requestAnimationFrame(frame); preloadNormal();
     mustDraw = 3; if (window.TCCare && TCCare.REC) { TCCare.REC.dirty(); if (TCCare.REC2) TCCare.REC2.dirty(); }      
   }
 
@@ -9279,7 +10050,8 @@ const TCApp = (() => {
       const z = st.pend, v = give(z);
       later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : z.k === 'ct' ? `🎫 前の当たり（バトルコイン増幅チケット ×${+z.x === 5 ? 5 : 2}）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
     }
-    accrue(tnow()); heartAccrue(tnow());      
+    accrue(tnow()); heartAccrue(tnow()); trAccrue(tnow());      
+    TCRun.init({ run: () => st.run, next: () => TCRun.next(st.run, st.cares), open: runOpen, pending: racePend, name: horseName, ov: () => ov, box: () => ov.querySelector('.tcwr'), se: SND.se, fade: SND.fade, ring: SND.ring, onUp: runUp });      
     if (window.TCDrop) TCDrop.load().catch(() => { });      
     if (window.TCShoot && ultraOwned()) TCShoot.load().catch(() => { });      
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
@@ -9291,8 +10063,10 @@ const TCApp = (() => {
       shootOk, onShoot: () => { shootOpen(false); }, onShootHelp: window.TengelHelp ? () => { window.TengelHelp.open('shoot'); } : null,      
       shootLocked, onShootLocked: () => { shootGuide().catch(() => { }); },      
            
+      run: { show: () => !st.visit, open: runOpen, icon: () => TCRun._t.IM.train || null, lockLine: () => `5段階目の大きさで解放${openLeft() > 0 ? `（あと${openLeft()}回）` : ''}`, press: TCRun.press, tap: runTap, train: trainGo, drawFit: TCRun.drawFit, drawRun: TCRun.drawRun,
+        hitFit: TCRun.hitFit, hit: TCRun.hit, noteY: TCRun.noteY, drawChip: TCRun.chip, chip: () => { const n = st.visit ? null : TCRun.next(st.run, st.cares); return !n ? 0 : n.pend || n.left === 1 ? 2 : 1; } },      
       lotFree: () => !busy && !resetting && !panelOpen() && !st.pend, drawLeft });      
-    const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
+    const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.tr = S.trShow = st.tr; S.runK = S.fitK = st.visit ? 0 : 1; S.stock = S.stockShow = st.stock; S.high = st.high || 0; S.fav = st.fav.kind;
     if (st.push) { if (st.stock >= 1) TCCare.pushShow(clock() + 0.9); else { st.push = false; touch(); } }      
     nextTick = clock() + TICK;
     try { if (window.TCFX && TCFX.idle) await Promise.race([TCFX.idle(cvFx), new Promise(r => setTimeout(r, 1500))]); } catch (e) {   }      
@@ -9302,13 +10076,14 @@ const TCApp = (() => {
   async function open(opt) {
     SND.unlock();
     try {
-      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      
+      if (!ready) ready = init(); else { load(); ov.classList.add('on'); layout(); TCRun.fitReset(); const S = TCCare.S; S.heart = S.heartShow = st.heart || 0; S.tr = S.trShow = st.tr; S.high = st.high || 0; S.wakeT = clock(); if (BR && careFree()) BR.trash = st.trash.map(q => trashLive(q)); if (HO) useHorse(false, true).catch(() => { }); }      
       await ready;
     } catch (e) { ready = null; if (ov) ov.classList.remove('on'); note('トレーニングセンターを開けなかったよ（' + (e && e.message || e) + '）'); return; }      
     const ld = ov.querySelector('.tcld'); if (ld) ld.remove();
-    paintHead(); paintName(); layout(); accrue(tnow()); heartAccrue(tnow()); ptSync();      
-    if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.heart = S.heartShow = st.heart || 0; S.ptShow = null; }
+    paintHead(); paintName(); layout(); accrue(tnow()); heartAccrue(tnow()); trAccrue(tnow()); ptSync();      
+    if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.heart = S.heartShow = st.heart || 0; S.tr = S.trShow = st.tr; S.ptShow = null; }
     resume();
+    if (st.race) { if (st.race.fin) racePay(st.race); else later.push(() => { if (!st.pend) msg('🏇 レースの続きがあるよ！\n「レースへ出走する」から\n見られるよ', 3.6); }); }      
     if (dropHolds().length && !dropping) later.push(() => { dropResume().catch(() => { }); });      
     else if (shootHolds().length && !shooting) later.push(() => { shootResume().catch(() => { }); });      
     if (window.TCShoot && ultraOwned() && !TCShoot.ready()) TCShoot.load().catch(() => { });      
@@ -9316,7 +10091,7 @@ const TCApp = (() => {
     if (opt && opt.test && testOn() && !TCTest.isOpen()) TCTest.open(stage, TEST);      
   }
   function close() {
-    nameClose();
+    nameClose(); TCRun.closeAll();      
     if (window.TCPlan && window.TCPlan.isOpen && window.TCPlan.isOpen()) window.TCPlan.close();
     if (window.TCGuide && TCGuide.isOpen && TCGuide.isOpen()) TCGuide.close();
     if (window.TCBuy && TCBuy.isOpen && TCBuy.isOpen()) TCBuy.close();
@@ -9344,4 +10119,4 @@ const TCApp = (() => {
   return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW_STEP, GROW_AT, SWITCH_AT, lvOf, move: growMove, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
 })();
 
-;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCApp = TCApp;
+;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCRun = TCRun; window.TCApp = TCApp;

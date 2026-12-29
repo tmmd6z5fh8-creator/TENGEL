@@ -1484,6 +1484,33 @@
       }
       return out;
     });
+    // 第4.323版：トレーニングセンターの 脚質・トレーニング・レース（tc/tc_run.js・tc_race.html）を 本物の WebKit で。絵・動画・3D は この ビルドに 入って いない ので、窓の 形・レースの 画面（iframe）との やりとり・
+    //   枠番の 抽選・出走表・「動画が ない ときは すぐ 先へ」・「絵が ない ときは 読み込めなかったよ → 戻れる」を 見る（1着と ポイントの 計算も ここの 式と 同じか）
+    await step(R, 'tcrun', async function () {
+      var T = window.TCRun, o = { have: !!T }; if (!T) return o;
+      var ov = document.createElement('div'); ov.id = 'tcOv'; ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#2a1d12';
+      var box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;right:0;top:90px;bottom:0;overflow:hidden'; ov.appendChild(box); document.body.appendChild(ov);
+      try {
+        var se = [], loops = [], run = T.clean({ m: [4, 1, 2, 1], given: 8, got: 1, tk: 6, bond: 30, train: 15 });
+        T.init({ run: function () { return run; }, next: function () { return null; }, open: function () { return true; }, pending: function () { return false; }, name: function () { return 'ハルカゼ'; }, ov: function () { return ov; }, box: function () { return box; },
+          se: function (n) { se.push(n); }, fade: function () { }, ring: function (n) { loops.push(n); return null; }, onUp: function () { } });
+        T.panel(); await sleep(700); var pn = ov.querySelector('#trainingPanel'), pr = pn.getBoundingClientRect(); o.panel = [pn.open, /本気スイッチ/.test(pn.textContent), pr.left >= 0 && pr.right <= innerWidth + 1 && pr.top >= 0 && pr.bottom <= innerHeight + 1]; T.back(); o.panelOff = !pn.open;
+        var p = T.confirm({ round: T.round(run), tk: 6 }); await sleep(600); var g = ov.querySelector('#tcGo .pn').getBoundingClientRect(), nm = ov.querySelector('#tcGo .nm'), fs = parseFloat(getComputedStyle(nm).fontSize);
+        o.go = [Math.round(g.width), Math.round(g.height), +(fs / g.width).toFixed(4), ov.querySelector('#tcGo').textContent.replace(/\s+/g, '')]; ov.querySelector('#tcGo .y').click(); o.yes = await p;
+        var t0 = Date.now(); o.train = await Promise.race([new Promise(function (r) { T.train('brown', function () { r('done'); }); }), sleep(8000).then(function () { return 'stuck'; })]); o.trainMs = Date.now() - t0;
+        var E = T.entry({ gen: 1, name: 'ハルカゼ', color: 'black', run: run, pts: 5000 }), Q = T.outcome(E), rank = 0, rp = T.race(E, function (r) { rank = r; });
+        var fr = await waitFor(function () { var f = ov.querySelector('#tcRace iframe'), d = f && f.contentDocument, b = d && d.getElementById('boot'); return b && b.hidden ? f : null; }, 20000); o.race = !!fr;
+        if (fr) {
+          var d = fr.contentDocument, txt = function () { return d.body.textContent; }, el = function (i) { return d.getElementById(i); }, errs0 = []; fr.contentWindow.addEventListener('error', function (e) { errs0.push(String(e.message).slice(0, 120)); });
+          o.name = /ハルカゼ/.test(txt()) && /暁の蹄賞/.test(txt()); el('draw').click(); o.drawn = !!(await waitFor(function () { return el('lineup') && !el('lineup').hidden; }, 10000)); o.frame = Q.frame; o.frameOk = new RegExp('枠番決定。ハルカゼは' + Q.frame + '枠、馬番' + Q.n + '番').test(txt());
+          await sleep(500); el('lineup').click(); await sleep(400); o.list = !el('enterRace').hidden && /出走表/.test(txt()); el('enterRace').click();
+          o.noart = !!(await waitFor(function () { return /読み込めなかったよ/.test(el('raceNotice').textContent) && !el('returnList').hidden; }, 60000)); if (o.noart) { el('returnList').click(); await sleep(300); o.again = !el('enterRace').hidden; }
+          o.errs = errs0.slice(0, 3);
+        }
+        o.back = T.back(); o.why = await Promise.race([rp, sleep(3000).then(function () { return 'stuck'; })]); o.gone = !ov.querySelector('#tcRace') && !T.isOpen(); o.rank = rank; o.se = se.length; o.loops = loops.length;
+      } finally { ov.remove(); }
+      return o;
+    });
     // 第4.242版：かなキーボードの たしかめ（第4.237版）は やめた：かなキーボードは アプリから 外した（まさちゃん 11/29 00:03「牧場の名前普通に打てるからキーボード消して！」）
     // 第4.238版：アプリが うしろに 行く ときの 音（電源を 切ると「ビヨーン」）：アプリの 知らせ audio（why: resign）で 鳴って いる 音の 出口を すぐ 止める（suspend）・
     //   とぎれが おわった 知らせ（interruption）では 起こさない・active で 起こす（fx.js の TengelAudioWake：本物の iOS の WebKit の AudioContext で たしかめる）
@@ -1760,10 +1787,11 @@
     var f0 = TF._t.S.friends[0] || null;
     F.friend = f0 ? { name: f0.name, keys: f0.snap ? Object.keys(f0.snap).sort() : [], up1: f0.up } : null;
     F.msReg = Date.now() - F.t0;
-    // 第4.322版（run 338）：自分に 近況が 届いた すぐ あと（0.1秒）に「追加をおわる」を 押して いた → まだ 相手へ 向かって いる 自分の 近況が 切れて、相手だけ 登録できない ことが あった。
-    //   アプリは 2人とも 受けとってから 0.6秒 待って 切る（friend.js の finish）→ 交換が おわる（P.conn が なくなる）まで 待ってから 押す
-    F.fin = !!(await waitFor(function () { return TF._t.P.conn === null; }, 10000));
-    var off = document.querySelector('#frOv [data-fr=addoff]'); if (off) off.click(); await sleep(500);
+    // 第4.322版（run 338）：自分に 近況が 届いた すぐ あと（0.1秒）に「追加をおわる」を 押すと、まだ 相手へ 向かって いる 自分の 近況が 切れて、相手だけ 登録できない ことが あった。
+    //   第4.323版：アプリの 方を 直した（friend.js の radio：交換が おわる まで 待って から 止める）→ ここは 前と 同じ「すぐ 押す」に もどして、2台とも 登録できる ことを 見る
+    F.early = TF._t.P.conn !== null;      // 押した とき まだ 交換の 途中だった か
+    var off = document.querySelector('#frOv [data-fr=addoff]'); if (off) off.click();
+    F.fin = !!(await waitFor(function () { return TF._t.P.conn === null; }, 10000)); await sleep(500);
     // 第4.267版：近くの 近況の 更新（「近くのフレンドの近況を更新する」・合図）は なくした → 追加を おわったら 無線を 止める（知らせない・さがさない）・ボタンも ない
     F.off = TF._t.P.on === false; F.sweepBtn = !!document.querySelector('#frOv [data-fr=sweep]');
     await sleep(3000); F.off2 = TF._t.P.on === false && !F.evs.slice(-6).some(function (x) { return x === 'peer:fb'; });
