@@ -1,4 +1,4 @@
-import hashlib, importlib.util, json, os, shutil, sys
+import hashlib, importlib.util, json, os, re, shutil, sys
 out = sys.argv[1] if len(sys.argv) > 1 else 'pwa'
 HERE = os.path.dirname(os.path.abspath(__file__))
 # 作る形：web＝Web版（ホーム画面のアプリ・GitHub Pages）／app＝App Store版のアプリの中身（build_ios.py が使う）
@@ -167,11 +167,19 @@ if TARGET == 'app':   # トレーニングセンターの 本体（コメント�
     # 第4.165版：お世話トークンの 購入の 窓（tc/tc_buy.js）
     # 第4.173版：お世話チャレンジ（玉を 落とす 台：tc/tc_drop.js）
     # 第4.280版：射的抽選（tc/tc_shoot.js：ウルトラパック）
-    TC_FILES = ('tc_horse.js', 'tc_field.js', 'tc_care.js', 'tc_guide.js', 'tc_fx.js', 'tc_plan.js', 'tc_buy.js', 'tc_drop.js', 'tc_shoot.js') + (('tc_test.js',) if TEST else ()) + ('tc_app.js',)
-    tcb = '\n;\n'.join(_at.strip_js_comments(open(os.path.join('tc', f), encoding='utf8').read()) for f in TC_FILES) + '\n'
-    tcb += ';window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCApp = TCApp;' + (' window.TCTest = TCTest;' if TEST else '') + '\n'   # const は window に のらない（tc_launch.js・tc_app.js が window. で さがす）
+    # 第4.323版：脚質・トレーニング・レース（tc/tc_run.js）。きまり（race/skills.js）・6戦（race/series.js）・脚質適性の 画面（race/training-ui.js・panel.css）は レースの 画面（下の tc_race）と 同じ もの
+    TC_FILES = ('tc_horse.js', 'tc_field.js', 'tc_care.js', 'tc_guide.js', 'tc_fx.js', 'tc_plan.js', 'tc_buy.js', 'tc_drop.js', 'tc_shoot.js', 'race/skills.js', 'race/series.js', 'race/training-ui.js', 'tc_run.js') + (('tc_test.js',) if TEST else ()) + ('tc_app.js',)
+    _css = lambda *f: re.sub(r'\s*\n\s*', '\n', re.sub(r'/\*.*?\*/', '', '\n'.join(open(os.path.join('tc', 'race', x), encoding='utf8').read() for x in f), flags=re.S)).strip()
+    tcb = 'const TC_PANEL_CSS = ' + json.dumps(_css('panel.css'), ensure_ascii=False) + ';\n' + '\n;\n'.join(_at.strip_js_comments(open(os.path.join('tc', f), encoding='utf8').read()) for f in TC_FILES) + '\n'
+    tcb += ';window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCRun = TCRun; window.TCApp = TCApp;' + (' window.TCTest = TCTest;' if TEST else '') + '\n'   # const は window に のらない（tc_launch.js・tc_app.js が window. で さがす）
     _at.check_clean(tcb, 'tc_bundle.js')
     open(f'{out}/tc_bundle.js', 'w', encoding='utf8').write(tcb)
+    # 第4.323版：レースの 画面（tc_race.html・tc_race.js：まさちゃんの レースの アプリ〈tc/race/〉）。トレーニングセンターが iframe で 開く。絵・動画・3D の 形は rc_*（ios/tc_assets：kisekae/tc/race_prep.py）
+    RC_FILES = ('skills', 'training-ui', 'host', 'series', 'ui', 'fx', 'names', 'pose', 'nose', 'course', 'wear', 'mesh', 'sprites', 'paper-stage', 'racing', 'draw')
+    rcb = '\n;\n'.join(_at.strip_js_comments(open(os.path.join('tc', 'race', f + '.js'), encoding='utf8').read()) for f in RC_FILES) + '\n'
+    rch = open(os.path.join('tc', 'race', 'race.html'), encoding='utf8').read(); assert rch.count('/*CSS*/') == 1; rch = rch.replace('/*CSS*/', _css('race.css', 'panel.css'))
+    _at.check_clean(rcb, 'tc_race.js'); _at.check_clean(rch, 'tc_race.html')
+    open(f'{out}/tc_race.js', 'w', encoding='utf8').write(rcb); open(f'{out}/tc_race.html', 'w', encoding='utf8').write(rch)
 if TARGET == 'app':   # 思い出フィギュアの 本体（コメントを 消して 1つに・出さない 言葉が ないことも 確かめる）
     FIG_FILES = ('fig_render.js', 'fig_app.js')
     fgb = '\n;\n'.join(_at.strip_js_comments(open(os.path.join('fig', f), encoding='utf8').read()) for f in FIG_FILES) + '\n'

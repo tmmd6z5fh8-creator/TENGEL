@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>トレーニングセンターのレース</title>
+<style>/*CSS*/</style>
+<script src="tc_race.js" defer></script>
+</head>
+<body>
+<div id="boot">
+  <strong>TENGER</strong>
+  <p>レースの準備中…</p>
+</div>
+<main data-entry="host" id="screen" aria-label="枠番抽選とレース" hidden>
+  <img id="art" draggable="false" src="rc_draw.webp" width="1080" height="1080" alt="枠番抽選　折り紙の競走馬と抽選機">
+  <img id="artCoat" draggable="false" alt="" hidden>
+  <svg id="game" viewBox="0 0 1080 1920" aria-hidden="true">
+    <g id="base"></g><g id="display"></g><g id="spark"></g>
+  </svg>
+  <button id="fitness" type="button" aria-haspopup="dialog" aria-controls="trainingPanel" hidden></button>
+  <div id="switchFlag" aria-hidden="true" hidden></div>
+  <button id="seriesInfo" aria-haspopup="dialog" aria-controls="seriesBoard" type="button" hidden></button>
+  <dialog id="seriesBoard" aria-labelledby="seriesHeading">
+    <div class="schedule">
+      <div class="seriesMark">TENGER</div>
+      <h2 id="seriesHeading">全6戦のレース一覧</h2>
+      <div class="colHeads" aria-hidden="true"><span>レース名</span><span>優勝ポイント</span><span>着順</span></div>
+      <div id="seriesBody"></div>
+      <p>1頭の子が走れるのは6戦までだよ。<br>次の子になったら、また第1戦から！</p>
+      <button id="seriesClose" type="button" autofocus>閉じる</button>
+    </div>
+  </dialog>
+  <button id="draw" aria-label="抽選する" type="button" hidden></button>
+  <button id="machine" aria-label="抽選機を回す" type="button" hidden></button>
+  <button id="lineup" aria-label="出走表を見る" type="button" hidden></button>
+  <button id="closeList" aria-label="抽選結果に戻る" type="button" hidden></button>
+  <button id="enterRace" class="goldAction" type="button" hidden>出走する</button>
+  <button id="afterRace" class="goldAction" type="button" hidden>トレーニングセンターへ</button>
+  <section id="race" aria-label="16頭レース" hidden>
+    <video id="course" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture hidden></video>
+    <img id="landscape" alt="" hidden>
+    <canvas id="track" aria-hidden="true"></canvas>
+    <div id="raceNotice" role="status">競馬場を準備中…</div>
+    <button id="returnList" class="goldAction" type="button" hidden>出走表に戻る</button>
+    <button id="pauseRace" type="button" aria-label="一時停止" hidden>
+      <svg viewBox="0 0 48 48" fill="#ffe5a5"><path class="stopIcon" d="M11 9h9v30h-9z M28 9h9v30h-9z"/><path class="playIcon" d="M13 7L41 24 13 41Z"/></svg>
+    </button>
+    <button id="finishRace" type="button" hidden>結果へ</button>
+    <span id="timer" class="sr"></span>
+    <button id="showPlaces" type="button" class="goldAction" hidden>着順を見る</button>
+    <span id="raceStatus" role="status" class="sr"></span>
+  </section>
+  <div id="status" role="status" aria-live="polite" aria-atomic="true" class="sr"></div>
+  <div id="table" class="sr"></div>
+</main>
+</body>
+</html>

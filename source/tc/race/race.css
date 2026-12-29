@@ -1,0 +1,171 @@
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+:root { color-scheme:dark; background:#00241f; -webkit-text-size-adjust:100%; text-size-adjust:100% }
+body {
+  margin:0; background:radial-gradient(ellipse at 50% 33%,#125c45 10%,#001e1a 90%);
+  min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+  padding:0;overflow:hidden;
+}
+#boot {color:#fff7d7; text-align:center;font-family:system-ui,sans-serif}
+#boot strong {color:#ffe28b;font:700 2em Georgia,serif;letter-spacing:.12em}
+#boot a {display:block;color:#ffe28b;padding:1rem}
+#screen {
+  position:relative; overflow:hidden; width:100vw; max-width:56.25vh;
+  width:min(100vw,56.25dvh);
+  box-shadow:0 0 4em #0009; user-select:none; -webkit-user-select:none; isolation:isolate;
+  background:linear-gradient(#228bc5,#9ed8ef 40%,#00362c 55%);
+}
+#screen::before {content:"";display:block;padding-top:177.77777778%}
+#game,#art {position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#art {height:auto; -webkit-touch-callout:none}
+/* 抽選の 絵の 馬の 色（茶色 いがい）：馬の 所だけの 絵（kisekae/tc/race_prep.py の DRAW_BOX＝1254×1254 の 絵の 16,368〜724,1124） */
+#artCoat {position:absolute;left:1.27592%;top:16.50718%;width:56.45933%;height:auto;pointer-events:none;-webkit-touch-callout:none}
+#game {z-index:1}
+#screen:is([data-state=list],[data-state=places]) :is(#art,#artCoat) {visibility:hidden}
+svg {display:block; width:100%;height:100%; pointer-events:none}
+button {
+  display:block; position:absolute; z-index:2; border:0; -webkit-appearance:none;
+  appearance:none; background:transparent; cursor:pointer; border-radius:100px;
+  touch-action:manipulation; pointer-events:auto; top:87.25%; height:9.55%; margin:0; padding:0;
+  -webkit-touch-callout:none; outline-offset:1px;
+}
+button:focus-visible {outline:3px solid #ffefad}
+button:enabled:active {transform:translateY(2px) scale(.975);filter:brightness(1.12)}
+@media (hover:hover) { button:enabled:hover {filter:brightness(1.12)} }
+button:disabled {cursor:progress}
+#draw {left:14.815%;width:70.37%}
+#machine {left:54%;width:42%;top:15.5%;height:33.7%;border-radius:50%}
+#machine:active {background:radial-gradient(#fff4a844,transparent 65%)}
+.sr {position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap}
+[hidden] {display:none!important}
+#screen {container-type:inline-size}
+#lineup,#afterRace,#showPlaces,#returnList {left:14.815%;width:70.37%}
+#screen #closeList {left:8.8%;width:29.07%;top:87.25%;height:9.55%}
+#enterRace {left:38.7%;width:52.22%}
+.goldAction {
+  border-radius:1cqw;
+  font:700 5.65cqw/1.1 "Noto Serif CJK JP","Hiragino Mincho ProN","Yu Mincho",serif;
+  color:#fff8e8;letter-spacing:.065em;white-space:nowrap;
+  text-shadow:0 .28cqw #630706,0 .28cqw .24cqw #630706;
+  display:grid;place-items:center;padding:0 0 1.22cqw .065em;
+}
+#enterRace {font-size:5.37cqw}
+#afterRace {font-size:4.35cqw;letter-spacing:.03em}
+.actionRim {display:block;position:absolute;inset:0;z-index:-1;pointer-events:none}
+#race,#track,#course,#landscape,#raceNotice {position:absolute;inset:0;width:100%;height:100%}
+#race {z-index:5;background:#003629;overflow:hidden;isolation:isolate;font-family:system-ui,sans-serif}
+#screen[data-state=race] :is(#art,#artCoat,#game){visibility:hidden}
+#track {pointer-events:none;z-index:1}
+#victor {position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#course,#landscape {object-fit:cover;pointer-events:none}
+#raceNotice {display:grid;place-content:center;background:radial-gradient(ellipse at center,#086149,#001c18 88%);color:#ffebae;font-size:4.5cqw;z-index:2}
+#raceNotice::before{content:"TENGER";text-align:center;letter-spacing:.08em;font:700 9cqw Georgia,serif;color:#ffdb7b;margin-bottom:5cqw}
+#race button {z-index:3}
+#race #pauseRace,#race #finishRace {top:3%;height:7.2%;display:grid;align-items:center;border:1px solid #ffdf92;
+  box-shadow:0 3px 3px #00282044,inset 0 0 0 2px #033d33;background:#002d27eb;color:#fff6d5;font-size:3.5cqw;font-weight:bold}
+#race #pauseRace {left:69%;top:3.65%;width:11%;height:6.188%;padding:2.5%}
+#race #finishRace {left:81.2%;top:3.65%;height:6.188%;width:15.8%;border-radius:3cqw}
+#pauseRace:not(.stopped) .playIcon,#pauseRace.stopped .stopIcon{display:none}
+
+/* Series ribbon in the space between the horse summary and gate grid. */
+#seriesInfo {
+  left:4.9%;width:90.2%;top:62.1%;height:4.66%;padding:0 1.7% 0 .48%;
+  color:#ffe195;display:flex;align-items:center;gap:2.05%;border-radius:1.4cqw;
+  background:linear-gradient(#095540,#003425 68%,#024234) padding-box,
+      linear-gradient(110deg,#c68221,#fff2ab 20%,#d89b40 53%,#fff0a4 85%,#b06c16) border-box;
+  border:.32cqw solid transparent;box-shadow:0 .45cqw .7cqw #001b12a8,inset 0 0 0 .44cqw #00291d;
+  font:700 3.75cqw/1.1 'Noto Serif CJK JP','Hiragino Mincho ProN','Yu Mincho',serif;
+  white-space:nowrap;
+}
+#seriesInfo::before{content:'';position:absolute;inset:-12% 0}
+#seriesInfo .raceNo {
+  display:grid;align-content:center;justify-items:center;gap:.6cqw;height:88%;width:16%;flex:none;
+  background:linear-gradient(#ffefb5,#f3bf56);border-radius:1cqw;color:#522500;
+  font-size:3.54cqw;letter-spacing:.08em;box-shadow:inset 0 0 0 .24cqw #ffe8a2;
+}
+.pips {display:flex;gap:.68cqw}
+.pips i {height:.82cqw;width:.82cqw;transform:rotate(45deg);background:#c69946}
+.pips i.lit {background:#683509}
+#seriesInfo .raceTitle {flex:1;color:#fffbe7;letter-spacing:.01em;text-shadow:0 1px 1px #001b10;font-size:3.96cqw}
+#seriesInfo .racePurse {border-left:1px solid #e8bf728a;padding-left:2%;font-size:3.45cqw}
+#seriesInfo strong {font:700 4.45cqw/1 Georgia,'Times New Roman',serif;color:#ffe48b;font-variant-numeric:tabular-nums}
+#seriesInfo svg {flex:none;width:4.35cqw;height:4.35cqw}
+#seriesBoard{
+  margin:auto;max-height:94dvh;max-width:96vw;width:min(96vw,31rem);padding:0;
+  color:#fff8df;border:0;border-radius:1.1rem;overflow:auto;overscroll-behavior:contain;
+  box-shadow:0 1.3rem 5rem #000b;background:linear-gradient(130deg,#ffedab,#b86513 21%,#ffd683 55%,#975117 81%,#ffe295);
+  container-type:inline-size;font-family:'Noto Serif CJK JP','Hiragino Mincho ProN','Yu Mincho',serif;
+}
+#seriesBoard::backdrop {background:#001714cd;backdrop-filter:blur(4px)}
+.schedule {margin:.68cqw;padding:5cqw 2.8cqw 4.7cqw;border-radius:.96rem;text-align:center;
+ background:radial-gradient(ellipse at 50% 0%,#117854 0%,#004134 51%,#00281f 95%);
+ box-shadow:inset 0 0 0 .95cqw #003728,inset 0 0 0 1.15cqw #e3ab58}
+.seriesMark {font:bold 3.8cqw Georgia,serif;letter-spacing:.2em;color:#ffe3a2;display:flex;align-items:center;justify-content:center;gap:2.6cqw}
+.seriesMark::before,.seriesMark::after{content:'';width:15cqw;height:1px;background:linear-gradient(90deg,transparent,#ffdf82)}
+.seriesMark::after{transform:rotate(180deg)}
+.schedule h2 {margin:1cqw 0 4cqw;font-size:6.45cqw;letter-spacing:.045em;text-shadow:0 .6cqw #002920}
+.schedule ol {margin:0;padding:0;list-style:none}
+.schedule li,.colHeads {display:grid;grid-template-columns:14% 48% 24% 14%;place-items:center;
+  font-size:3.66cqw;font-weight:700;line-height:1.33}
+.colHeads {background:linear-gradient(#ffefbe,#e4ae51);padding:1.85cqw 0;color:#462509;border-radius:1.35cqw 1.35cqw 0 0;font-size:3.54cqw}
+.colHeads span:first-child{grid-column:span 2}
+.colHeads span:nth-child(2){white-space:nowrap}
+.schedule li {min-height:12.7cqw;border-bottom:1px solid #d6be723d;background:#001c163d}
+.schedule li:nth-child(even){background:#073e2b52}
+.schedule li strong {justify-self:start;padding-left:1.6cqw;letter-spacing:.01em;font-size:3.94cqw}
+.schedule li .payout,.balance strong{font:bold 4.2cqw Georgia,'Times New Roman',serif;white-space:nowrap;color:#ffe18c}
+.schedule li b{font:600 3.45cqw system-ui,sans-serif}
+.schedule li b.winner {color:#ffe18c}
+.schedule li[aria-current] {background:linear-gradient(#fff4c6,#ffd777);color:#472503;box-shadow:inset 0 0 0 .35cqw #ffe4a0}
+.schedule li[aria-current] b {background:#a10d1b;padding:.65cqw 1.15cqw;border-radius:1cqw;color:#fffbeb}
+.schedule li[aria-current] .payout {color:#673107}
+.balance {display:flex;align-items:center;justify-content:space-between;margin:4cqw 2.5cqw 0;font-size:4.2cqw;font-weight:700}
+.balance strong {font-size:6.1cqw}
+.schedule p {font:500 3.77cqw/1.55 system-ui,sans-serif;margin:3.4cqw 0 4cqw;color:#fff4d6}
+#seriesClose{position:relative;top:auto;margin:auto;width:61%;height:12cqw;border:.52cqw solid #ffe696;
+  color:#fffce8;font:700 5.2cqw 'Hiragino Mincho ProN','Yu Mincho',serif;letter-spacing:.09em;
+  background:linear-gradient(#138b67,#004b35 60%,#047252);box-shadow:0 .8cqw 0 #001a14,inset 0 0 0 .65cqw #014135,inset 0 0 0 .9cqw #f9cd72}
+
+/* A single touch target spans the horse crest, its name, and the folded tab. */
+#fitness {left:4.7%;width:50.1%;top:55%;height:7%;border-radius:1cqw}
+#fitness:is(:active,:focus-visible){background:#ffe7a312}
+#switchFlag {
+  z-index:2;pointer-events:none;position:absolute;top:50.32%;left:12%;
+  width:76%;height:3.76%;display:grid;place-items:center;text-align:center;
+  clip-path:polygon(0 4%,17% 4%,18% 0,82% 0,83% 4%,100% 4%,96% 50%,100% 96%,83% 96%,82% 100%,18% 100%,17% 96%,0 96%,4% 50%);
+  background:linear-gradient(36deg,#c99429 7%,#ffeb86 7% 9%,transparent 9%),
+    linear-gradient(-36deg,#ba7113 7%,#ffeb86 7% 9%,transparent 9%),
+    linear-gradient(#ffeb92 5%,#107448 5%,#004536 50%,#003327 94%,#fdd36b 94%);
+  font:bold 4.1cqw/1.1 "Hiragino Mincho ProN","Yu Mincho",serif;color:#ffefac;
+  text-shadow:0 .26cqw .2cqw #120f02;white-space:nowrap;
+}
+#screen[data-playing] #switchFlag {visibility:hidden}
+@media (prefers-reduced-motion:no-preference) {
+ #switchFlag:not([hidden]) {animation:flagIn .32s ease-out}
+ #screen[data-playing] #switchFlag {animation:none}
+}
+@keyframes flagIn{from{transform:translateY(3cqw) scale(.84);opacity:0}to{transform:none;opacity:1}}
+#seriesInfo {
+  border-radius:.2cqw;
+  background:linear-gradient(36deg,#fff3a80e 24%,transparent 24% 70%,#00b77e12 70%) padding-box,
+    linear-gradient(#075d44,#004632 50%,#013d31 50%) padding-box,
+    linear-gradient(110deg,#bb761b,#fff2ab 20%,#d89b40 53%,#fff0a4 85%,#b06c16) border-box;
+}
+#seriesInfo .raceNo {border-radius:.16cqw;background:linear-gradient(140deg,#fff8bc 11%,transparent 11% 89%,#b77821 89%),linear-gradient(22deg,#f1b548 24%,#ffdc83 24%,#ffedb1)}
+#race.awarding #pauseRace, #race.awarding #finishRace {top:1.1%;background:linear-gradient(140deg,#116345 18%,#064635 18% 76%,#003025 76%);border-radius:1.4cqw}
+#race.awarding #pauseRace {border-radius:50%}
+
+/* Drum uses the art's exact 1254-unit canvas: x=724, y=452, w=440. */
+.paperDrum {
+  position:absolute; left:57.735247%; top:20.27512%; width:35.08772%;
+  height:auto; pointer-events:none; display:none;
+}
+#screen[data-state=drawing] .paperDrum {display:block}
+
+.racePointer {
+ position:absolute;top:0;left:0;width:4.44444%;height:1.875%;
+ z-index:2;pointer-events:none;will-change:transform;filter:drop-shadow(0 1px 1px #4d270677)
+}
+.racePointer:before,.racePointer:after {
+ content:"";position:absolute;inset:0;background:#472200;clip-path:polygon(0 0,100% 0,50% 100%)
+}
+.racePointer:after {inset:10% 13% 15%;background:linear-gradient(90deg,#fffcca 50%,#ffe260 50%)}

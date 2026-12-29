@@ -131,3 +131,12 @@
   3D・絵・できた 素材は リポジトリに 入れない（`TC_DROP_DIR`＝作業フォルダ・`ios/tc_assets/tc_dp*`）。
 - 音は `kisekae/tc/snd/sfx_drop.py`（馬バレ 6色・玉・釘・コップ・はずれ・保留・かぎ：14こ）。
 - アプリの 中身は `tc/tc_drop.js`（台の 画面）・`tc/tc_app.js`（抽選・保存）・`tc/tc_care.js`（PUSH の 左下の 入口）。テストは `test_tc_drop.py`・`test_tc_drop_flash.py`。
+
+## 第4.323版（12/29 まさちゃん「トレーニングセンターの馬のレース機能を追加して！」）
+
+- もとの ファイル（まさちゃん：レースの アプリの zip・トレーニングの 動画 5本の zip・絵 7まい）は 読む だけ。`python3 kisekae/tc/race_prep.py <もとの フォルダ> ios/tc_assets [art,race,train,video]`（`<もとの フォルダ>`＝`board.png`・`icon.png`・`btn.png`・`dialog.png`・`ticket.png`・`race/`〈アプリの web〉・`train/`〈動画〉）
+  - `art`：脚質ボード（右の 数と 4本の みぞだけに）・トレーニングの 丸・「レースへ出走する」・出走確認（枚数の 字を 消して アプリが 書く）・チケット・2つの ボタン
+  - `race`：レースの 絵（webp）・3D（`model-data.js` の 字 → `rc_stage5.bin`・`rc_bend.bin`・`rc_outfit.bin`）・枠番抽選の 馬の 4色（`horse_mask`・`recolor`：りんかくは 手で なぞった `OUTL`・しっぽ／たてがみの 先 `TIP`）
+  - `train`：動画 5本（絵＝音なし mp4・音＝m4a）／`video`：競馬場の 動画（38.1秒 から あとは 表彰台の 下に かくれる ので 止める）
+- 音：`python3 kisekae/tc/snd/sfx_race.py ios/tc_assets`（ぜんぶ 計算・`hoof` と `crowd` は くり返す 音）
+- **絵・3D・動画・音は リポジトリに 入れない**

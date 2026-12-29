@@ -82,6 +82,9 @@ for f in sorted(os.listdir(os.path.join(web, 'fonts'))):
 # 第4.249版：入力用 Excel の ひな形（第4.123版：mother_template.xlsx）は 入れない（App Store版は 表で まとめて 入れる）
 if os.path.exists(os.path.join(web, 'tc_bundle.js')):
     files['tc_bundle.js'] = 'tc_bundle.js'   # トレーニングセンターの 本体（第4.130版：丸い ボタン（第4.138版から 右上）を 押した ときに 読む）
+for f in ('tc_race.html', 'tc_race.js'):
+    if os.path.exists(os.path.join(web, f)):
+        files[f] = f   # 第4.323版：トレーニングセンターの レースの 画面（レースへ 出走した ときに iframe で 開く）
 if os.path.exists(os.path.join(web, 'cb_bundle.js')):
     files['cb_bundle.js'] = 'cb_bundle.js'   # 馬カードバトルの 本体（第4.176版：右下の 丸い ボタン「カードバトル」を 押した ときに 読む）
 if os.path.exists(os.path.join(web, 'fig_bundle.js')):

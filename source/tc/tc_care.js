@@ -69,7 +69,7 @@ const TCCare = (() => {
   const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
   const FONT = '"BIZ UDPGothic", BIZ, "Hiragino Sans", "Noto Sans CJK JP", sans-serif';
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function') ? window.TC_ASSET(p) : p;      // 絵の 場所（アプリは 名前だけ）
-  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7 };      // 第4.320版：petHearts＝撫でる 1回（開いて 閉じるまで）の ハート：[確率, こ数]（heartEvery・heartGive は なくした）      // 第4.319版：auto…＝時間で たまる ハート（180秒ごとに ＋3・7こまで）      // 第4.292版：win 1/6 → 1/4      // 第4.264版：perMin 5（1分に 5こ）→ heartEvery 180秒・heartGive 3（3分に 1回 ＋3）・win 1/22 → 1/6      // 第4.230版：stockEvery 300 → 480秒（8分ごとに 5つ：tc_app.js の TOKEN_MIN と 同じ）・win 1/66 → 1/22／第4.165版：600 → 300秒／第4.159版（まさちゃん 11/12 10:37「お世話の最大トークン25回にして！」）：stockMax 20 → 25
+  const RULE = { strokes: 3, strokeLen: 34, cool: 7, streak: 5, petHearts: [[1 / 2, 1], [1 / 5, 2], [1 / 8, 3]], max: 10, win: 1 / 4, unlock: 5, stockMax: 25, stockEvery: 480, stockStep: 5, lotStock: 20, autoEvery: 180, autoGive: 3, autoMax: 7, tr: { win: 1 / 5, autoEvery: 180, autoGive: 3, autoMax: 9 } };      // 第4.323版：tr＝トレーニングトークン（10こで 1/5 の 抽選・180秒ごとに ＋3・9こまで。1回の トレーニングで もらえる 数は 撫でると 同じ petHearts）      // 第4.320版：petHearts＝撫でる 1回（開いて 閉じるまで）の ハート：[確率, こ数]（heartEvery・heartGive は なくした）      // 第4.319版：auto…＝時間で たまる ハート（180秒ごとに ＋3・7こまで）      // 第4.292版：win 1/6 → 1/4      // 第4.264版：perMin 5（1分に 5こ）→ heartEvery 180秒・heartGive 3（3分に 1回 ＋3）・win 1/22 → 1/6      // 第4.230版：stockEvery 300 → 480秒（8分ごとに 5つ：tc_app.js の TOKEN_MIN と 同じ）・win 1/66 → 1/22／第4.165版：600 → 300秒／第4.159版（まさちゃん 11/12 10:37「お世話の最大トークン25回にして！」）：stockMax 20 → 25
   // 第4.321版（まさちゃん 2026/12/28 14:07「馬の動きの速度がゆっくり過ぎて元気が無いように見える… もっと現実的なリアルな動きの速度にして！」）：
   //   ふだんの 歩きを 本物の 常歩の 速さに した（tc_horse.js の WALK：1.17 → 1.68）ので、急ぎ足の 倍率は 2.8 → 2.0（進む 速さは 前と 同じくらい・足の 運びは 前より 自然に）。
   //   食べる・すりすり・のび などの 長さも 少しずつ 短く（動きを 速く した ぶん・待ち時間も 短く）
@@ -93,7 +93,8 @@ const TCCare = (() => {
     greeted: false, busy: false, lot: null, holdUntil: -1, drainT: null, demo: null, t0: null, finger: null, readyT: null, stockBump: null,
     petN: 0, petLast: -1e9, petGen: 0, petDraw: false, callN: 0, callLast: -1e9, callCoolUntil: -1e9, callCoolFrom: -1e9,
     phase: 'idle', mode: null, route: null, zoom: { z: 1, cx: W / 2, cy: H / 2 }, zA: null, zB: null, zT0: 0, zDur: 1, marks: {}, press: { pet: -9, call: -9, feed: -9, clean: -9 }, petIdle: 0, callKind: null,
-    chooser: null, feed: null, clean: null, fav: 'apple', high: 0, highBump: null, stockDrop: null, test: null, push: null, bulk: false, ask: null, askOut: null, withLot: true };      // push＝お世話の あとの PUSH（第4.159版）・bulk＝トークンを まとめて 使う
+    chooser: null, feed: null, clean: null, fav: 'apple', high: 0, highBump: null, stockDrop: null, test: null, push: null, bulk: false, ask: null, askOut: null, withLot: true,
+    tr: 0, trShow: 0, trDrainT: null, lotKind: null, gs: 'heart', gsFrom: null, gsT: -9, runK: 0, fitK: 0 };      // 第4.323版：tr＝トレーニングトークン・gs＝左上の 欄に 出て いる ゲージ（'heart'・'tr'）・runK／fitK＝2つの ボタン／脚質ボードの 出て いる 度合い　      // push＝お世話の あとの PUSH（第4.159版）・bulk＝トークンを まとめて 使う
   const POOP = [];          // うんちの 絵（おそうじで ほうきで 動かす とき）
 
   // ---------- 紙の 絵 ----------
@@ -358,12 +359,48 @@ const TCCare = (() => {
   function petRoll() { const r = rnd(); let a = 0; for (const [p, n] of RULE.petHearts) { a += p; if (r < a) return n; } return 0; }
   function petStart(t) {                 // 撫でる 見え方に する（馬が 横向きに なって カメラが 寄る）
     S.petDraw = false;                   // 第4.320版：この 回の くじは まだ
+    if (!S.lotKind) gaugeTo(t, 'heart');
     S.mode = 'pet'; BR.careHold = true; S.holdUntil = Infinity;
     if (BR.stand) { BR.reacts = []; S.phase = 'pet'; S.petIdle = t; mark('A', t); mark('R', t); ev(t, 'ready2'); return; }      // 幻の馬・神様馬：正面の まま その場で 撫でる（11/09 09:40 まさちゃん）
     comeNear(t);
   }
-  function lotAuto(t) {                  // 待って いた 抽選を 始める（撫でる 見え方に なったら すぐ 抽選：下の pre）
-    S.lotGo = true; fx({ k: 'note', t0: t, txt: '仲良しハートの抽選！', dur: 2.6 }); ev(t, 'ready'); petStart(t);
+  function lotAuto(t, kind) {            // 待って いた 抽選を 始める（撫でる 見え方に なったら すぐ 抽選：下の pre）
+    S.lotGo = true; S.lotKind = kind === 'tr' ? 'tr' : null; gaugeTo(t, S.lotKind || 'heart'); fx({ k: 'note', t0: t, txt: S.lotKind ? 'トレーニングトークンの抽選！' : '仲良しハートの抽選！', dur: 2.6 }); ev(t, 'ready'); petStart(t);
+  }
+  // ---------- トレーニングトークン（第4.323版・まさちゃん 2026/12/29 08:23）----------
+  //   「トレーニングトークンも仲良しトークンと同じで、3分に3個溜まって最大9個まで。1/5でお世話トークンの抽選して！トレーニングトークンは、仲良しトークンの欄を、入れ替え式で確認できるようにして！」
+  //   ・左上の 欄（ゲージ）を 押すと 仲良し ⇄ トレーニング が くるっと 入れ替わる（撫でると 仲良し・トレーニングすると トレーニングに ひとりでに なる）
+  //   ・3分ごとに ＋3・自動で たまるのは 9こまで（数えるのは tc_app.js の trAccrue）。「トレーニング」1回ごとに 0〜3こ（撫でると 同じ くじ）。10こで お世話トークン ×5 の 抽選（1/5）→ 0に もどる
+  //   ・10こ たまった 回数（達成）は 努力スイッチに（tc_app.js の run.train）。抽選の 動き・トークンが 20こ以上の ときに 待つ のは 仲良しハートと 同じ
+  const trWaiting = () => !!O.run && S.tr >= RULE.max && !S.lot && !S.busy && S.trDrainT == null;
+  function gaugeTo(t, side) { if (!O.run || S.gs === side) return false; S.gsFrom = S.gs; S.gs = side; S.gsT = t; return true; }
+  function trAuto(t, n) {                // 時間で たまった ぶんを ゲージに 入れる（heartAuto と 同じ）
+    const i0 = S.tr; n = Math.max(0, Math.min(Math.round(+n || 0), RULE.max - i0)); if (!n) return 0;
+    S.tr = i0 + n; for (let k = 0; k < n; k++) at(t + 0.1 + 0.16 * k, tt => { const i = i0 + k; if (S.tr <= i) return; S.trShow = Math.max(S.trShow, i + 1); if (S.gs === 'tr') fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
+    fx({ k: 'plusH', g: 'tr', t0: plusAt(t + 0.1), txt: '+' + n, dur: 2.0 }); return n;
+  }
+  function pressTrain(t) {
+    S.press.train = t; O.run.press('train', t); ev(t, 'button');
+    if (!O.run.open()) { O.run.tap('lockTrain'); ev(t, 'wait'); return; }
+    if (S.busy || S.phase !== 'idle' || S.mode) return;
+    gaugeTo(t, 'tr');
+    const full = S.tr >= RULE.max, i0 = S.tr, give = full ? 0 : Math.min(T1('trHearts', petRoll), RULE.max - i0);
+    S.tr = i0 + give;                    // 数は 押した ときに 決めて 入れる（動画の 途中で 閉じても もらえる）。見せるのは 動画の あと
+    S.mode = 'train'; S.phase = 'train'; S.busy = true; BR.careHold = true; S.holdUntil = Infinity;
+    O.run.train(() => trainBack(S.lastT || t, i0, give, full));
+  }
+  function trainBack(t, i0, give, full) {
+    if (S.phase !== 'train') { S.trShow = S.tr; return; }
+    S.phase = 'idle'; S.mode = null; S.busy = false; BR.careHold = false; S.holdUntil = -1; BR.until = t + 2;
+    if (full) { at(t + 0.4, lotNote); return; }                                    // もう 10こ（トークンが 20こ以上で 抽選まち）
+    if (!give) { at(t + 0.35, tt => { fx({ k: 'note', t0: tt, txt: '今回はトークンが出なかったよ', dur: 2.4 }); ev(tt, 'nope'); }); return; }
+    const gap = 0.22;
+    for (let k = 0; k < give; k++) {
+      const i = i0 + k; fx({ k: 'fly', g: 'tr', t0: t + 0.25 + gap * k, x: W / 2 + (k - (give - 1) / 2) * 74, y: 800 - (k % 2) * 18, i, dur: 0.8 }); ev(t + 0.25 + gap * k, 'heart');
+      at(t + 1.05 + gap * k, tt => { S.trShow = Math.max(S.trShow, i + 1); ev(tt, 'slot', { n: i + 1 }); fx({ k: 'pop', t0: tt, x: SLOT(i)[0], y: SLOT(i)[1] }); });
+    }
+    fx({ k: 'plusH', g: 'tr', t0: plusAt(t + 1.05 + gap * (give - 1)), txt: '+' + give, dur: 1.8 });
+    if (S.tr >= RULE.max && !lotOK()) at(t + 1.4 + gap * give, lotNote);           // 20こ未満なら 少し あとで ひとりでに 抽選（下の pre）
   }
   // 第4.319版：時間で たまった ハートを ゲージに 入れる（数えるのは tc_app.js の heartAccrue）。1こずつ ぽんと 入って、ゲージの 中に「＋3」。音は なし（お世話トークンが 時間で ふえる ときと 同じ）。
   //   撫でた ハートが とんで いる 間は、それが ゲージに 入って から（順番が 入れかわらない）
@@ -431,7 +468,7 @@ const TCCare = (() => {
   }
   function pick(t, kind) {
     if (!S.chooser || S.chooser.pick) return;
-    S.chooser.pick = kind; S.chooser.pickT = t; ev(t, 'pick');
+    S.chooser.pick = kind; S.chooser.pickT = t; ev(t, 'pick'); ev(t, 'care', { kind });      // 第4.323版：care＝えらんだ お世話（脚質の メーター：tc_app.js）
     at(t + 0.25, tt => {
       S.chooser = null;
       if (S.withLot && !haveToken(tt, 'feed')) { S.phase = 'idle'; S.mode = null; BR.careHold = false; return; }
@@ -588,6 +625,7 @@ const TCCare = (() => {
   function cleanGo(t) {                  // おそうじを 始める（「抽選を する／しない」を えらんだ あと）
     const tg = cleanTargets(); if (!tg.length) return;
     if (S.withLot && !haveToken(t, 'clean')) return;
+    ev(t, 'care', { kind: 'clean' });
     S.mode = 'clean'; BR.careHold = true; S.holdUntil = Infinity;
     if (tg.some(T => !T.poop)) BR.trashDone = true;          // ここで 片付けた あつかい（tc_app.js：次の 15分が 始まる・とちゅうで 閉じても のこらない）
     for (const T of tg) { if (T.poop) T.o.sw = true; else delete T.o.t0; }
@@ -1120,8 +1158,9 @@ const TCCare = (() => {
   }
   // なかよしハート 10こ：1/4 の 抽選（第4.292版：1/6 → 1/4・第4.264版：1/22 → 1/6・第4.230版：1/66 → 1/22。当たり：ぴょん ＋ お世話 5回 解放／ハズレ：ふぅ〜〈第4.155版までは ごろん〉）
   function lottery(t) {
-    const win = S.demo && S.demo.win != null ? S.demo.win : T1('win', () => rnd() < RULE.win);
-    S.lot = { t0: t, win }; ev(t, 'max'); S.holdUntil = Infinity; S.petGen++; cutReacts(t);
+    const tr = S.lotKind === 'tr'; S.lotKind = null;      // 第4.323版：トレーニングトークンの 抽選（1/5）も 同じ 動き
+    const win = S.demo && S.demo.win != null ? S.demo.win : T1(tr ? 'trWin' : 'win', () => rnd() < (tr ? RULE.tr.win : RULE.win)), drain = tt => { if (tr) S.trDrainT = tt; else S.drainT = tt; };
+    S.lot = { t0: t, win, k: tr ? 'tr' : 'heart' }; ev(t, 'max'); S.holdUntil = Infinity; S.petGen++; cutReacts(t);
     at(t + 0.9, tt => { react('gather', 1.0, tt); ev(tt, 'gather'); });
     if (win) {
       at(t + 1.7, tt => { react('hop', 2.4, tt); for (let k = 0; k < 2; k++) ev(tt + 0.1 + 1.12 * k, 'frisk', { n: k }); fx({ k: 'burst', t0: tt + 0.35, w: (P('withers') || [BR.x, BR.y - 200]).slice() }); });      // ぴょん → 足を バタバタ（11/09 14:36）
@@ -1130,12 +1169,12 @@ const TCCare = (() => {
       const room = () => Math.max(0, Math.min(RULE.unlock, (O.stockMax || RULE.stockMax) - S.stock));
       at(t + 4.1, tt => { const n = room(); fx({ k: 'unlock', t0: tt, dur: 2.6, n }); if (n > 0) ev(tt, 'unlock'); else ev(tt, 'wait'); });
       at(t + 4.6, tt => { const n = room(); S.stockBump = tt; if (n > 0) { S.stock += n; fx({ k: 'plus', t0: tt, txt: '+' + n }); ev(tt, 'stock'); } });
-      at(t + 2.6, tt => { S.drainT = tt; });
+      at(t + 2.6, drain);
       at(t + 6.6, tt => { S.busy = false; S.lot = null; S.holdUntil = tt + 0.3; });
     } else {
       // 第4.156版（まさちゃん 2026/11/12「寝転ぶ演出は全部消して！」）：ハズレは ごろん（横に なる）を やめて、ためいき「ふぅ〜」（立った まま ゆったり：夕方に 撫でた ときと 同じ 動き）
       at(t + 1.7, tt => { react('calm', 2.8, tt); ev(tt, 'calm'); tagW(P('poll') || [BR.x, BR.y], 'ふぅ〜', tt + 0.4, { off: [36, -90], size: 36, dur: 2.0, rot: 0.06 }); });
-      at(t + 3.3, tt => { S.drainT = tt; });
+      at(t + 3.3, drain);
       at(t + 5.0, tt => { S.busy = false; S.lot = null; S.holdUntil = tt + 0.2; });
     }
   }
@@ -1507,6 +1546,7 @@ const TCCare = (() => {
       if (picked) { g.strokeStyle = '#f2b63c'; g.lineWidth = 7; g.strokeRect(-104, -116, 208, 222); }
       if (kd === 'esa') { if (bucket && bucket.naturalWidth) g.drawImage(bucket, -64, -72, 128, 128 * bucket.naturalHeight / bucket.naturalWidth); else bucketArt(0, 52, 230, 3, 1); } else if (kd === 'apple') appleArt(0, -10, 56, 0, 1); else if (carrot && carrot.naturalWidth) g.drawImage(carrot, -58, -76, 116, 116 * carrot.naturalHeight / carrot.naturalWidth);
       label(txt, 0, 84, 34, '#7a4520');
+      { const c = O.run && O.run.chip(); if (c) O.run.drawChip(DRAWH, kd, -62, -108, c > 1); }      // 第4.323版：脚質の メーター
       if (kd === S.fav) { heart(80, -96, 22, 0.1, 1); label('好物', 60, -60, 24, '#c2456f', '#fff8ec', 6); }
       g.restore();
     });
@@ -1544,6 +1584,7 @@ const TCCare = (() => {
       g.restore();
     });
     const v = (t - A.t0) / 0.3; if (v > 0 && !A.pick) { g.save(); g.globalAlpha *= sm(v); g.font = `700 34px ${FONT}`; const ttl = 'お世話の後の抽選は？', w = g.measureText(ttl).width + 50; g.fillStyle = 'rgba(40,24,10,0.6)'; g.beginPath(); g.roundRect(W / 2 + 60 - w / 2, 1080, w, 58, 29); g.fill(); label(ttl, W / 2 + 60, 1110, 34, '#fff8ea');
+      { const c = A.kind === 'clean' && O.run ? O.run.chip() : 0; if (c) O.run.drawChip(DRAWH, 'clean', W / 2 + 60 + w / 2 + 54, 1110, c > 1); }
       const B = CHBACK, dn = S.uiDown === 'askback' ? 0.95 : 1;      // 「← もどる」（えらぶ 札と 同じ 所・同じ 形）
       g.translate(B.x, B.y); g.scale(dn, dn);
       g.fillStyle = 'rgba(40,20,5,0.25)'; g.beginPath(); g.roundRect(-B.w / 2 + 3, -B.h / 2 + 5, B.w, B.h, B.h / 2); g.fill();
@@ -1615,13 +1656,19 @@ const TCCare = (() => {
     if (S.readyT != null && t >= S.readyT) { ev(S.readyT, 'ready'); S.readyT = null; S.readyPop = t; }
     // 第4.159版：待って いた ハートの 抽選。トークンが 20こ未満・何も して いない（PUSH も 当たりの 札・演出も 出て いない・説明書なども 開いて いない）のが LOT_WAIT 秒 つづいたら 始める。
     //   開いて すぐ（はじめて 2.5秒・開き直した／アプリに もどって きた S.wakeT から 2.5秒）は 始めない（画面が 出た 瞬間に 馬が 動き出さない ように）
-    if (u > 2.5 && t - (S.wakeT == null ? -9 : S.wakeT) > 2.5 && lotWaiting() && lotOK() && S.phase === 'idle' && !S.mode && !S.chooser && !S.push && !S.fxHold && !S.demo && !S.guide && !(BR.sl > 0.001) && (!O.lotFree || O.lotFree())
-      && !S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue' || f.k === 'luck') && t - f.t0 < (f.dur || 2))) {
-      if (S.lotIdleT == null) S.lotIdleT = t; else if (t - S.lotIdleT >= LOT_WAIT) { S.lotIdleT = null; lotAuto(t); }
+    const lw = lotWaiting() ? 'heart' : trWaiting() ? 'tr' : null;
+    if (u > 2.5 && t - (S.wakeT == null ? -9 : S.wakeT) > 2.5 && lw && lotOK() && S.phase === 'idle' && !S.mode && !S.chooser && !S.push && !S.fxHold && !S.demo && !S.guide && !(BR.sl > 0.001) && (!O.lotFree || O.lotFree())
+      && !S.fx.some(f => (f.k === 'pointpop' || f.k === 'rtcue' || f.k === 'luck' || f.k === 'fly' && f.g === 'tr') && t - f.t0 < (f.dur || 2))) {
+      if (S.lotIdleT == null) S.lotIdleT = t; else if (t - S.lotIdleT >= LOT_WAIT) { S.lotIdleT = null; lotAuto(t, lw); }
     } else S.lotIdleT = null;
-    if (S.lotGo && S.phase === 'pet' && !S.busy && !S.lot) { S.lotGo = false; if (lotWaiting() && lotOK()) { S.busy = true; at(t + 0.35, lottery); } }      // 撫でる 見え方に なった → 抽選
-    if (S.lotGo && S.phase === 'idle' && !S.mode) S.lotGo = false;
+    if (S.lotGo && S.phase === 'pet' && !S.busy && !S.lot) { S.lotGo = false; if ((S.lotKind ? trWaiting() : lotWaiting()) && lotOK()) { S.busy = true; at(t + 0.35, lottery); } else S.lotKind = null; }      // 撫でる 見え方に なった → 抽選
+    if (S.lotGo && S.phase === 'idle' && !S.mode) { S.lotGo = false; S.lotKind = null; }
     if (S.drainT != null && t > S.drainT + RULE.max * 0.07 + 0.2) { S.heart = 0; S.heartShow = 0; S.drainT = null; }
+    if (S.trDrainT != null && t > S.trDrainT + RULE.max * 0.07 + 0.2) { S.tr = 0; S.trShow = 0; S.trDrainT = null; }
+    if (O.run) {                         // 脚質ボード（いつもの 馬の 間）・2つの ボタン（何も して いない ときだけ）
+      const show = O.run.show() && !(S.ban && S.ban.hideT == null), idle = S.phase === 'idle' && !S.mode && !S.push && !S.ask && !S.chooser && !S.fxHold && !S.lot;
+      S.fitK = clamp(S.fitK + (show ? dt : -dt) / 0.22, 0, 1); S.runK = clamp(S.runK + (show && idle ? dt : -dt) / 0.2, 0, 1);
+    }
     S.stockShow += clamp(S.stock - S.stockShow, -dt * 6, dt * 6);
     if (S.push && S.push.hideT != null && t > S.push.hideT + 0.3) S.push = null;                              // PUSH が 消えた
     if (pushLive() && S.stock < 1 && !S.fxHold && t > S.push.hitT + 0.35) pushClose(t);                        // トークンが 0（押せない PUSH は 出さない）
@@ -1858,6 +1905,11 @@ const TCCare = (() => {
     if (S.chooser && !S.chooser.pick) { const items = ['esa', 'apple', 'carrot']; for (let i = 0; i < 3; i++) { const cx = 270 + i * 256; if (Math.abs(x - cx) < 110 && y > 1262 - 122 && y < 1262 + 112) return 'pick:' + items[i]; }
       if (Math.abs(x - CHBACK.x) < CHBACK.w / 2 + 10 && y > CHBACK.y - CHBACK.h / 2 - 14 && y < CHBACK.y + CHBACK.h / 2 + 1) return 'chback'; }      // 第4.168版：「← もどる」（下は 札の 上はし 1140 まで）
     if (Math.hypot(x - HELP[0], y - HELP[1]) < 48) return 'help';
+    if (O.run && S.phase === 'idle' && !S.mode) {      // 第4.323版：左上の 欄（仲良し ⇄ トレーニング）・脚質ボード・トレーニング・レースへ 出走する
+      if (x > GAUGE.x && x < GAUGE.x + GAUGE.w && y > GAUGE.y - 6 && y < GAUGE.y + GAUGE.h + 4) return 'gauge';
+      if (S.fitK > 0.6 && O.run.hitFit(x, y)) return 'run:fit';
+      if (S.runK > 0.6) { const r = O.run.hit(x, y); if (r) return 'run:' + r; }
+    }
     for (const k of ['pet', 'feed', 'clean', 'call']) if (Math.hypot(x - BTN[k][0], y - BTN[k][1]) < BTN_R + 10) return k;
     if (O.onBuy && Math.hypot(x - BUYG.x, y - BUYG.y) < BTN_R + 10) return 'buy';      // 第4.165版：お世話トークン購入（下の 列の 1番 右）
     return null;
@@ -1869,6 +1921,9 @@ const TCCare = (() => {
   }
   function press(t, what) {
     if (what === 'pet') pressPet(t); else if (what === 'feed') pressFeed(t); else if (what === 'clean') pressClean(t); else if (what === 'call') pressCall(t);
+    else if (what === 'gauge') { if (gaugeTo(t, S.gs === 'tr' ? 'heart' : 'tr')) { ev(t, 'fold'); O.run.tap('gauge'); } }
+    else if (what === 'run:train') pressTrain(t);
+    else if (what === 'run:fit' || what === 'run:race') { const k = what.slice(4); O.run.press(k, t); ev(t, 'button'); O.run.tap(k); }
     else if (what === 'help') { S.press.help = t; ev(t, 'button'); ev(t + 0.05, 'paper'); if (O.onHelp) O.onHelp(); }
     else if (what && what.startsWith('pick:')) pick(t, what.slice(5));
     else if (what === 'chback') chooserBack(t);
@@ -1958,24 +2013,75 @@ const TCCare = (() => {
       label(txt, W / 2, cy0 + 38, 40, '#fff8ea'); g.restore();
     }
   }
-  function drawUI(t, noCool) {      // noCool（第4.259版）：7秒の 輪っかは 上の 紙に 描く（下の drawCools）
-    // なかよしゲージ（左上）
+  const GAUGE = { x: 26, y: 34, w: 600, h: 126, sw: [378, 70] };      // 左上の 欄・⇄ の 場所
+  // トレーニングの 蹄鉄（折り紙ふう）。形は まさちゃんの レースの アプリの 蹄鉄（race/training-ui.js の shoe：48×48）
+  const SHOE = [['#36b57b', [3, 21, 11, 4, 20, 9, 13, 21, 15, 30, 24, 35, 33, 30, 35, 21, 28, 9, 37, 4, 45, 21, 43, 33, 33, 43, 15, 43, 5, 33]], ['#a6e8c2', [3, 21, 11, 4, 14, 10, 9, 21, 11, 32, 5, 33]], ['#a6e8c2', [15, 43, 24, 35, 33, 43]], ['#8fdcb2', [28, 9, 37, 4, 35, 11]],
+    ['#157a4e', [11, 4, 20, 9, 14, 10]], ['#1c8a59', [15, 43, 5, 33, 15, 30, 24, 35]], ['#157a4e', [45, 21, 33, 30, 35, 21, 37, 4]]].map(([c, a]) => [c, a.reduce((o, v, i) => { if (i % 2) o[o.length - 1].push((v - 24) / 21); else o.push([(v - 24) / 21]); return o; }, [])]);
+  function shoe(x, y, r, rot, a) {
+    if (a <= 0.003 || r <= 0.3) return;
+    g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(rot || 0); g.scale(r, r); g.lineWidth = 0.6 / r; g.lineJoin = 'round'; for (const [c, p] of SHOE) pf(p, c); g.restore();
+  }
+  function shoeSlot(x, y, r) {           // トレーニングトークンの 入る 所
+    g.save(); g.translate(x, y); g.scale(r, r); g.lineWidth = 2 / r; g.beginPath(); SHOE[0][1].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = '#e3f1e6'; g.fill(); g.strokeStyle = '#b7d8c1'; g.stroke(); g.restore();
+  }
+  function swapMark(t) {                 // 欄の「⇄」（押すと 入れ替わる しるし）
+    const [x, y] = GAUGE.sw; g.save(); g.translate(x, y); g.fillStyle = '#e2a23b'; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill(); g.fillStyle = '#ffdc86'; g.beginPath(); g.arc(0, 0, 15.5, 0, TAU); g.fill();
+    g.strokeStyle = '#4a2c08'; g.fillStyle = '#4a2c08'; g.lineWidth = 2.9; g.lineCap = 'round';
+    for (const [yy, d] of [[-5, 1], [5, -1]]) { g.beginPath(); g.moveTo(-8 * d, yy); g.lineTo(5 * d, yy); g.stroke(); g.beginPath(); g.moveTo(10 * d, yy); g.lineTo(3.6 * d, yy - 4.8); g.lineTo(3.6 * d, yy + 4.8); g.closePath(); g.fill(); }
+    g.restore();
+  }
+  const plusOn = (t, g) => S.fx.some(f => f.k === 'plusH' && f.g === g && t > f.t0 - 0.05 && t < f.t0 + f.dur);      // 「＋N」が 出て いる 間は「抽選まち」を 出さない（字が 重なる）
+  function gaugeTrain(t) {               // トレーニングの 面
+    const { x: gx, y: gy, w: gw, h: gh } = GAUGE, op = O.run.open(), im = O.run.icon(), L = S.lot && S.lot.k === 'tr' ? S.lot : null;
+    panel(gx, gy, gw, gh, 24);
+    const pulse = L ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - L.t0)) * (1 - sm((t - L.t0 - 2.2) / 0.6)) : 1;
+    if (im) { const d = 92 * pulse; g.imageSmoothingQuality = 'high'; g.drawImage(im, gx + 62 - d / 2, gy + gh / 2 + 2 - d / 2, d, d); } else shoe(gx + 62, gy + gh / 2 + 4, 34 * pulse, 0, 1);
+    label('トレーニング', gx + 128, gy + 36, 30, '#7a4520', null, 0, 'left');
+    if (!op) { label('🔒', gx + gw - 42, gy + 36, 30, '#7a4520'); label(O.run.lockLine(), gx + 128, gy + 88, 24, '#8a6a48', null, 0, 'left'); return; }
+    { const w = trWaiting() && S.trShow >= RULE.max && !plusOn(t, 'tr'); label(w ? `抽選まち ${S.trShow}/10` : `${S.trShow}/10`, gx + gw - 30, gy + 36, w ? 26 : 32, '#15804f', null, 0, 'right'); }
+    const dr = S.trDrainT != null ? t - S.trDrainT : -1;
+    for (let i = 0; i < RULE.max; i++) {
+      const [x, y] = SLOT(i); shoeSlot(x, y, 17);
+      if (i < S.trShow) {
+        let a = 1, r = 17;
+        if (dr >= 0) { const q = (dr - (RULE.max - 1 - i) * 0.07) / 0.25; a = 1 - sm(q); r = 17 * (1 + 0.3 * Math.sin(Math.PI * clamp(q, 0, 1))); }
+        if (L && dr < 0) r = 17 * (1 + 0.1 * Math.sin(TAU * 0.9 * (t - L.t0) - i * 0.5));
+        shoe(x, y, r, 0, a);
+      }
+    }
+  }
+  function drawGauge(t) {
+    if (!O.run) { gaugeHeart(t); return; }
+    const p = (t - S.gsT) / 0.34, side = p < 0.5 && S.gsFrom ? S.gsFrom : S.gs, k = p >= 1 ? 1 : Math.max(0.02, Math.abs(Math.cos(Math.PI * clamp(p, 0, 1)))), cx = GAUGE.x + GAUGE.w / 2;
+    if (k < 1) { g.save(); g.translate(cx, 0); g.scale(k, 1); g.translate(-cx, 0); }
+    if (side === 'tr') gaugeTrain(t); else gaugeHeart(t);
+    swapMark(t);
+    if (k < 1) g.restore();
+  }
+  // なかよしゲージ（左上）
+  function gaugeHeart(t) {
     const gx = 26, gy = 34, gw = 600, gh = 126;
     panel(gx, gy, gw, gh, 24);
-    const pulse = S.lot ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - S.lot.t0)) * (1 - sm((t - S.lot.t0 - 2.2) / 0.6)) : 1;
+    const L = S.lot && S.lot.k !== 'tr' ? S.lot : null, pulse = L ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - L.t0)) * (1 - sm((t - L.t0 - 2.2) / 0.6)) : 1;
     heart(gx + 62, gy + gh / 2 + 4, 36 * pulse, -0.06, 1);
     label('仲良し', gx + 128, gy + 36, 32, '#7a4520', null, 0, 'left');
-    label(lotWaiting() && S.heartShow >= RULE.max ? `抽選まち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, 32, '#c2456f', null, 0, 'right');      // 第4.159版：ハート 10こ・抽選は まだ（トークンが 20こ以上／20こを 切ったが PUSH などが まだ 出て いる）
+    { const w = lotWaiting() && S.heartShow >= RULE.max && !plusOn(t); label(w ? `抽選まち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, w && O.run ? 26 : 32, '#c2456f', null, 0, 'right'); }      // 第4.159版：ハート 10こ・抽選は まだ（トークンが 20こ以上／20こを 切ったが PUSH などが まだ 出て いる）
     const dr = S.drainT != null ? t - S.drainT : -1;
     for (let i = 0; i < RULE.max; i++) {
       const [x, y] = SLOT(i); heartSlot(x, y, 17);
       if (i < S.heartShow) {
         let a = 1, r = 17;
         if (dr >= 0) { const q = (dr - (RULE.max - 1 - i) * 0.07) / 0.25; a = 1 - sm(q); r = 17 * (1 + 0.3 * Math.sin(Math.PI * clamp(q, 0, 1))); }
-        if (S.lot && dr < 0) r = 17 * (1 + 0.1 * Math.sin(TAU * 0.9 * (t - S.lot.t0) - i * 0.5));
+        if (L && dr < 0) r = 17 * (1 + 0.1 * Math.sin(TAU * 0.9 * (t - L.t0) - i * 0.5));
         heart(x, y, r, 0, a);
       }
     }
+  }
+  // 第4.323版：TCRun（脚質ボード・2つの ボタン）が 描く ときの 道具。g は いま 描いて いる 紙
+  const DRAWH = { get g() { return g; }, label, panel, star, sm, clamp };
+  function drawUI(t, noCool) {      // noCool（第4.259版）：7秒の 輪っかは 上の 紙に 描く（下の drawCools）
+    drawGauge(t);
+    if (O.run && S.fitK > 0.01) { g.save(); g.globalAlpha *= sm(S.fitK); O.run.drawFit(t, DRAWH); g.restore(); }
     // お世話の ストック（右上）
     const sx = W - 26 - 296, sy = 44, sw = 296, shh = 106; panel(sx, sy, sw, shh, 20);
     const bu = S.stockBump != null ? (t - S.stockBump) / 0.5 : 2, bs = bu < 1 ? 1 + 0.12 * Math.sin(Math.PI * bu) : 1;
@@ -2013,6 +2119,7 @@ const TCCare = (() => {
     // 下の ボタン（絵は かり）。第4.159版：お世話の あとの PUSH が 出て いる 間は かくす（その 所に PUSH が 出る・押せない ボタンを 見せない）
     const pk = pushK(t); if (pk > 0.99) return;
     g.save(); g.globalAlpha *= 1 - pk;
+    if (O.run && S.runK > 0.01) { g.save(); g.globalAlpha *= sm(S.runK); O.run.drawRun(t, DRAWH); g.restore(); }
     const items = [['pet', '撫でる'], ['feed', 'ご飯'], ['clean', 'お掃除'], ['call', '呼ぶ']];
     items.forEach(([k, txt]) => {
       const [x, y] = BTN[k], r = BTN_R, pq = S.press[k] != null ? (t - S.press[k]) / 0.35 : 9, ps = pq < 1 ? 1 - 0.1 * Math.sin(Math.PI * pq) : 1;
@@ -2083,10 +2190,10 @@ const TCCare = (() => {
         const c = [lerp(f.x, tx, 0.5) + 120, Math.min(f.y, ty) - 160], e = easeIO(clamp((k - 0.25) / 0.75, 0, 1));
         const p = [(1 - e) * (1 - e) * f.x + 2 * (1 - e) * e * c[0] + e * e * tx, (1 - e) * (1 - e) * (f.y - 30) + 2 * (1 - e) * e * c[1] + e * e * ty];
         const r = k < 0.25 ? 34 * backOut(k / 0.25) : lerp(34, 17, e);
-        heart(p[0], p[1], r, 0.2 * Math.sin(u * 9) * (1 - e), 1);
+        (f.g === 'tr' ? shoe : heart)(p[0], p[1], f.g === 'tr' ? r * 1.25 : r, 0.2 * Math.sin(u * 9) * (1 - e), 1);
       } else if (f.k === 'pop') {      // ゲージに 入った：紙の つぶ
         const d = 0.6; if (u > d) continue;
-        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3, rr = 18 + 30 * easeOut(u / d); star(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, 7 * (1 - u / d), u * 3, 1 - sm((u / d - 0.5) / 0.5), i % 2 ? '#ffb3cb' : '#f5d06a'); }
+        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3, rr = 18 + 30 * easeOut(u / d); star(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, 7 * (1 - u / d), u * 3, 1 - sm((u / d - 0.5) / 0.5), i % 2 ? (S.gs === 'tr' && f.y < 200 ? '#8fdcb2' : '#ffb3cb') : '#f5d06a'); }
       } else if (f.k === 'tag') {      // 体の 所の 札（ズームに ついて 動く・大きさは 少しだけ ズームに 合わせる）
         const d = f.dur; if (u > d) continue; const q = toS(f.w), s = Math.sqrt(z), o = f.off || [0, -100], sz = f.size * Math.min(1.25, s);
         g.font = `700 ${sz}px ${FONT}`; const hw = (g.measureText(f.txt).width + sz * 1.0) / 2 + 14;      // 画面の はしで 切れない ように
@@ -2096,7 +2203,7 @@ const TCCare = (() => {
         tag(f.x, f.y - 26 * easeOut(u / d), f.txt, f.size, 1 - sm((u - d + 0.35) / 0.35), backOut(u / 0.28), 0);
       } else if (f.k === 'note') {     // ゲージの 下の お知らせ
         const d = f.dur; if (u > d) continue;
-        tag(26 + 300, 34 + 126 + 56, f.txt, 32, 1 - sm((u - d + 0.4) / 0.4), backOut(u / 0.28), 0, '#b0445f');
+        tag(26 + 300, S.fitK > 0.3 ? O.run.noteY : 34 + 126 + 56, f.txt, 32, 1 - sm((u - d + 0.4) / 0.4), backOut(u / 0.28), 0, '#b0445f');
       } else if (f.k === 'bits') {     // ぷしゅっ：鼻から 紙の 小さな つぶ
         const d = 0.9; if (u > d) continue;
         const L = HO.last, zx = L ? L.V[0] * L.view.W : 1, zy = L ? -L.V[1] * L.view.H : 0, n = Math.hypot(zx, zy) || 1, fxv = zx / n, fyv = zy / n, q = toS(f.w), s = Math.sqrt(z);
@@ -2151,8 +2258,8 @@ const TCCare = (() => {
         const d = 1.6; if (u > d) continue;
         label(f.txt, W - 26 - 296 + 150, 44 + 140 + 30 - 40 * easeOut(u / d), 44, '#3f7f3a', '#fff8ec', 7);
       } else if (f.k === 'plusH') {    // 第4.319版：時間で たまった ハートの「＋3」（ゲージの 中：「仲良し」と 数の 間）
-        const d = f.dur; if (u > d) continue; const s = backOut(u / 0.3);
-        g.save(); g.globalAlpha *= 1 - sm((u - d + 0.4) / 0.4); g.translate(26 + 430, 34 + 36 - 4 * easeOut(u / d)); g.scale(s, s); label(f.txt, 0, 0, 38, '#c2456f', '#fff8ec', 6); g.restore();
+        const d = f.dur; if (u > d || O.run && S.gs !== (f.g || 'heart')) continue; const s = backOut(u / 0.3);      // 第4.323版：出て いる 面の ぶん だけ
+        g.save(); g.globalAlpha *= 1 - sm((u - d + 0.4) / 0.4); g.translate(26 + 430, 34 + 36 - 4 * easeOut(u / d)); g.scale(s, s); label(f.txt, 0, 0, 38, f.g === 'tr' ? '#15804f' : '#c2456f', '#fff8ec', 6); g.restore();
       }
     }
   }
@@ -2218,6 +2325,7 @@ const TCCare = (() => {
     window.__careDone = () => !!S.demoDone;
   }
   return { init, pre: (t, dt) => { if (S.lastT != null && t - S.lastT > 3) S.wakeT = t; S.lastT = t; pre(t, dt); }, post, input, pointer, press, pressPet, pressCall, get _hb() { return [HO, BR]; }, special, roulette, setHorse,
+    trAuto: (n, t) => trAuto(t == null ? S.lastT || 0 : t, n), pressTrain, trWaiting, GAUGE, gaugeTo: side => gaugeTo(S.lastT || 0, side),      // 第4.323版：トレーニングトークン
     heartAuto: (n, t) => heartAuto(t == null ? S.lastT || 0 : t, n),      // 第4.319版：時間で たまった ハート（tc_app.js の frame から）
     dropUse, pushDone, BTN, BTN_R, BUYG, PTG, CHBACK, ASKG, CLEAN, GRAB, grabAt: (x, y) => (S.clean && S.clean.pan ? grabAt(S.lastT || 0, x, y) : null), PUSHG, pushPress, pushShow: t => { if (!pushLive() && S.stock >= 1) { S.push = { t0: t, n: 0, hitT: -9, hideT: null, lock: t + 0.1, res: null, modeT: -9, waitT: -9 }; ev(t, 'pushin'); } },      // pushShow：アプリを 開き直した とき（前の PUSH が まだ）
     // 第4.252版（まさちゃん 2026/11/30 08:50「抽選中は75回を超えても成長のテロップや演出は入れず、その抽選が終わったら出るようにして！(音付きで)」・08:51「馬の切り替わるタイミングも抽選のあとね！」）：

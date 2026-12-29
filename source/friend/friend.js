@@ -106,11 +106,16 @@
 
   // ---------- アプリ（Friend.swift）----------
   const nat = (op, p) => { const N = window.TengelNative; if (!N || typeof N.call !== 'function') return Promise.resolve({ ok: false, why: 'none' }); return Promise.resolve(N.call('friend', Object.assign({ op }, p || {}))).catch(() => ({ ok: false, why: 'call' })); };
-  const P = { on: false, key: null, peers: new Map(), look: false, conn: null, ask: null, addMsg: '', netT: 0, delSure: '', rule: null };      // 第4.318版：rule＝フレンドの決まりの 窓（{ next }・null＝閉じて いる）
+  const P = { on: false, key: null, peers: new Map(), look: false, conn: null, ask: null, addMsg: '', late: 0, netT: 0, delSure: '', rule: null };      // 第4.318版：rule＝フレンドの決まりの 窓（{ next }・null＝閉じて いる）
   // 知らせる 中身を 決める（見える 間 だけ）：「フレンドを追加」の 間＝名前（fl）／ほか＝止める
   //   第4.267版：近くの フレンドに だけ わかる 合図（fb）は なくした（近況の 更新は ネットの フレンドで 自動）。カードバトルの 部屋の 間も 何も しない
-  function radio() {
+  //   第4.323版（弱点を 直す）：「追加をおわる」「閉じる」を 押した とき、つながって 近況を 交換して いる 途中なら すぐには 止めない（自分に 届いた すぐ あとに 押すと、相手へ 向かって いる 自分の 近況が 切れて、
+  //     相手だけ「フレンドになれなかったよ」に なる ことが あった）→ 交換が おわる（connEnd）まで 待って から 止める。長くても T_LATE。その 間は 新しい 人は 受けない（P.look が false）
+  const T_LATE = 3000;
+  function radio(now) {
     const info = vis() && P.look && S.me.name ? { k: 'fl', n: S.me.name, v: '1' } : null;
+    if (!info && now !== true && P.on && vis() && P.conn && P.conn.connected) { if (!P.late) P.late = setTimeout(() => { P.late = 0; radio(true); }, T_LATE); return; }
+    clearTimeout(P.late); P.late = 0;
     if (!info) {
       if (P.on) { P.on = false; P.key = null; P.peers.clear(); nat('stop'); paintLook(); }
       return;
@@ -143,7 +148,7 @@
     // 第4.267版：もう フレンドの 人と もう一度「フレンドを追加」した（c.old）＝ 近況の 交換（近くで 近況を かえる ただ 1つの 道）
     if (c.kind === 'reg' && res === 'ok') { P.addMsg = c.old ? `${c.hi.name}さんと近況を交換したよ！` : `${c.hi.name}さんとフレンドになったよ！`; note(c.old ? `👥 ${c.hi.name}さんと近況を交換したよ！` : `👥 ${c.hi.name}さんとフレンドになったよ！`); }
     else if (c.kind === 'reg') P.addMsg = c.res === 'full' ? `フレンドは${C.MAX}人までだよ` : 'フレンドになれなかったよ（相手がやめた・つながらなかった）';
-    paintAll();
+    paintAll(); if (P.late) radio();      // 第4.323版：交換が おわった → 待って いた「止める」
   }
   function sendMsg(o) { return nat('send', { data: JSON.stringify(o) }); }
   async function callReg(id) {

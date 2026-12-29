@@ -122,23 +122,23 @@ No real-money gambling: no betting, no ticket purchase, no link to any betting s
 Points (in-app currency, never convertible to money):
 - 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, cosmetic themes 17,500-42,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
 - Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks also give points.
-- Points, unlocks and records stay on the device (lost if the app is deleted).
+- Points, unlocks and records stay on the device (lost on deletion).
 - Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, bonus), 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
 
 Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss with a short animation and board (never money). Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
-- TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins come from play, missions and the login bonus; they cannot be bought or cashed out. Card packs cost coins; odds are shown (「出る確率」). Online matches stake 5-50 coins (winner gets double, draws refunded).
-- Training Center (トレーニングセンター): care for virtual horses with care tokens bought with points; some cares grant points or tickets by chance, odds shown before buying (「説明書を見る（当たりの確率）」). お世話チャレンジ needs a 3,000-point unlock.
+- TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins come from play, missions and the login bonus; cannot be bought or cashed out. Card packs cost coins; odds shown (「出る確率」). Online matches stake 5-50 coins (winner gets double, draws refunded).
+- Training Center (トレーニングセンター): care for virtual horses with tokens bought with points; some cares give points or tickets by chance, odds shown before buying (「説明書を見る」). お世話チャレンジ needs a 3,000-point unlock. Grown horses run virtual races (6 free tickets, no wager; 1st: 5,000-20,000 points).
 - 思い出フィギュア: 3D figures of saved races (unlocked with points).
 
-Optional online features (opt-in; anonymous sign-in; data stored in Japan; no real name, email or phone): ネットのフレンド (friend codes; a nickname and the status items the user chooses are shared only with friends) and 通信対戦 (no names shown). Before saving a friend name, users must agree to 「フレンドの決まり」: zero tolerance for objectionable names, status or abusive users. Banned-word filter, block and report; we review reports within 24 hours, delete the content and disable the account. 「ネットのフレンドをやめる」 deletes the server data. Testing needs two devices.
+Optional online features (opt-in; anonymous sign-in; data stored in Japan; no real name, email or phone): ネットのフレンド (friend codes; nickname and chosen status items are shared only with friends) and 通信対戦 (no names shown). Before saving a friend name, users must agree to 「フレンドの決まり」: zero tolerance for objectionable names, status or abusive users. Banned-word filter, block and report; we review reports within 24 hours, delete the content and disable the account. 「ネットのフレンドをやめる」 deletes the server data. Testing needs two devices.
 
 How to review (no account needed):
 1. 判定 tab > 「入力例を入れる」 shows a full judgment for a fictional race.
 2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision). Images never leave the device.
 3. Settings > データの更新 downloads past-race data (JSON only, no code). Records are never sent.
-4. Card Battle (the first-launch gift covers its unlock) can be tried alone vs the computer.'''
+4. Card Battle (the launch gift covers its unlock) works alone vs the computer.'''
 
 FIELDS = [  # (区分, 項目, 値, 上限, 単位, メモ)
     ('App情報', '名前', NAME, 30, 'chars', 'ホーム画面の名前は「テンゲル」のまま'),
