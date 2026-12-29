@@ -8,7 +8,8 @@ function raceImg(url){
 }
 const raceView=(()=>{
  const node=id=>document.getElementById(id);
- const view=node('race'),film=node('course'),poster=node('landscape'),canvas=node('track'),ctx=canvas.getContext('2d');
+ const view=node('race'),film=node('course'),poster=node('landscape'),canvas=node('track');
+ let ctx=canvas.getContext('2d');
  const notice=node('raceNotice'),action=node('pauseRace'),skip=node('finishRace'),results=node('showPlaces'),line=node('raceStatus'),clock=node('timer');
  const W=1080,H=1920;
  const paper=paperStage(view,canvas);
@@ -18,36 +19,80 @@ const raceView=(()=>{
  let assets=null,video=false,portrait,artTimes,slides,render3D=null,sprites=null,plan,race;
  let active=false,playing=false,ended=false,runID=0,raf=0,videoFrame=null,t0=0,time=0,done,lastTick=0;
  let onFinishLine=null,roundTitle="",prizeText="";
- // 音の きっかけ（時刻〈秒〉・名前）：トレーニングセンターが 鳴らす。止めて 見直しても 同じ きっかけは 1回 だけ
- const MARKS=[[-1.6,'call'],[1.5,'gate'],[8,'bend'],[19.9,'straight'],[24.6,'last'],[28,'photo'],[28.92,'judge'],[30,'winner'],[38.4,'award']];
- let nextMark=0;
- function marks(t){
-   while(nextMark<MARKS.length&&t>=MARKS[nextMark][0])raceSound('mark',{n:MARKS[nextMark++][1],t,won:plan.player.rank===0});
- }
  const num=v=>String(v).padStart(2,'0');
  // アプリの 中の 動画は 1本（60コマ／秒）。もとの「軽い 方の 動画」は、iPhone が 核の 数を いつも 2と 答える ので いつも えらばれて いた → なくした。
- //   おくれる 端末では 絵の 細かさを ひとりでに 下げる（下の present の misses）
+ //   おくれる 端末では 絵の 細かさを ひとりでに 下げる（下の present の pressure）
+ const nativeWidth=()=>Math.min(1260,Math.max(1080,Math.round(Math.min(window.innerWidth||0,(window.innerHeight||0)*9/16)*(window.devicePixelRatio||1)/9)*9));
  let scale=1,photoKey=0;
  let field3D=false,hero3D=false,stageDrawn=false,framePTS=-1;
- let requestedAt=0,driftAt=0,lastMedia=0,slowHero=false;
- const nextFrame=1000/60;
+ let requestedAt=0,driftAt=0,lastMedia=0;
+ // Use the display clock up to 120 Hz. The background uses its own
+ // decoder clock, and the foreground interpolates between source frames.
+ const nextFrame=1000/120;
+ const cuts=[4,8,20,28,30,38];
+ let lastPaper=-Infinity,awardCell=-1,tickCost=0,guardUntil=0,drawCount=0;
+ // Bound the extra work of a video blit on a healthy compositor. Widen
+ // the protection after a delayed frame and until the renderer has settled.
+ function guardCamera(t){
+   if(drawCount<40||t<guardUntil||pressure||tickCost>37||
+      performance.now()-lastTick>32)return true;
+   return (t>=3.84&&t<4.04)||(t>=7.84&&t<8.06)||(t>=19.84&&t<20.14)||
+       (t>=27.84&&t<28)||(t>=37.72&&t<38);
+ }
  // A small pointer over the WebGL surface stays visible in a tight pack.
  const beacon=document.createElement('div');
  beacon.className='racePointer';beacon.hidden=true;beacon.setAttribute('aria-hidden','true');
  view.append(beacon);
+ // A hosted entry without a cheer allocation keeps the original race.
+ let cheer=null,feedback=null,alternative=null;
+ const uiCheer=typeof createCheerUI==='function'?createCheerUI(view,tryCheer):null;
+ function allowCheer(){
+   return !!(cheer&&active&&playing&&!ended&&!document.hidden&&notice.hidden&&
+      (!video||(!film.seeking&&film.readyState>=2&&!film.paused)));
+ }
+ function paintCheer(){
+   if(!uiCheer)return;
+   if(!allowCheer()){uiCheer.hide();return}
+   const step=TengerCheer.stageAt(time);
+   if(feedback&&time<feedback.until) {
+     const progress = (time-feedback.t)/(feedback.until-feedback.t);
+     uiCheer.feedback(feedback.stage,feedback.active,progress,race.horses[race.n-1][0]);return;
+   }
+   feedback=null;
+   if(step<0||!cheer.available(step)){uiCheer.hide();return}
+   const limits=TengerCheer.limits;
+   uiCheer.show(step,(time-limits[step])/(limits[step+1]-limits[step]));
+ }
+ function tryCheer(step){
+   if(!allowCheer()||feedback||race.receipt)return;
+   const record=cheer.tap(step,time);
+   if(!record)return;
+   feedback={...record,until:time+(record.active?1.25:.76)};
+   if(record.flip&&alternative){
+     plan=race.plan=alternative;
+     // Portraits and equipment were prepared together when the race began.
+     window.tengerSound?.changeHoofbeats?.(plan.hoofbeats);
+   }
+   race.noteCheer?.(record);
+   paintCheer();
+   // One cue on activation, independent of the subsequent victory roll.
+   // Repainting the cut-in after pause must not replay this sound.
+   if(record.active)window.tengerSound?.cheerCutIn?.();
+ }
  function hideVictor(){
    beacon.hidden=true;
    if(render3D)render3D.canvas.hidden=true;
    stageDrawn=false;
  }
- let previousPaint=0,misses=0,samples=0;
+ let previousPaint=0,misses=0,samples=0,fastTicks=0,lateTicks=0;
+ let deferredField=false,pressure=0;
  function resolution(next){
    if(scale===next)return;
    scale=next;
    canvas.width=W*scale;canvas.height=H*scale;
    ctx.setTransform(scale,0,0,scale,0,0);
    ctx.imageSmoothingEnabled=true;
-   photoKey=0;stageDrawn=false;
+   photoKey=0;stageDrawn=false;awardCell=-1;
  }
  function loadVideo(){
    return new Promise(resolve=>{
@@ -61,7 +106,7 @@ const raceView=(()=>{
      film.onloadeddata=film.oncanplay=()=>end(true);
      film.onerror=()=>end(false);
      timer=setTimeout(()=>end(film.readyState>=1),12000);
-     film.src='rc_course.mp4';film.load();
+     film.src='rc_course2.mp4';film.load();
    });
  }
  function buffered(){
@@ -87,7 +132,7 @@ const raceView=(()=>{
    if(slides)return;
    const steps=[0,0.65,1.25,1.5,1.6,1.7,2,2.4,3,3.5,4,4.8,5.6,6.4,7.2,8,8.8,9.6,10.4,11.2,12,12.8,13.6,14.4,15.2,16,16.8,17.6,18.4,19.2,20,20.8,21.6,22.4,23.2,24,24.8,25.6,26.4,27,27.6,27.9,28,28.1,28.4,29,29.6,30,31,32,33,34,35,36,37];
    // The podium owns its final twelve seconds and has its own transition.
-   const frames=await Promise.all(steps.map((t,i)=>raceImg('rc_f'+String(i).padStart(3,'0')+'.webp')));
+   const frames=await Promise.all(steps.map((t,i)=>raceImg('rc_b'+String(i).padStart(3,'0')+'.webp')));
    artTimes=steps.slice(0,frames.length);slides=frames;
  }
  function warm(){
@@ -102,11 +147,11 @@ const raceView=(()=>{
      // 5 x 2 source frames. Slots 0..3 cover the 4s and 8s cuts.
      // Slots 4..9 are original 60 Hz frames 1197..1202, camera switch
      // between 1199 and 1200. Decode before the race, reuse the same atlas.
-     const guides=raceImg('rc_cuts.webp').then(async img=>{
+     const guides=raceImg('rc_cuts2.webp').then(async img=>{
        try{await img.decode?.()}catch{}
        cutFrames=img;
      }).catch(()=>{});
-     const kit=Promise.all(['rc_doors.webp','rc_line.webp','rc_paddock.webp','rc_intro.webp'].map(raceImg))
+     const kit=Promise.all(['rc_doors.webp','rc_line2.webp','rc_paddock.webp','rc_intro.webp'].map(raceImg))
        .then(v=>{[doors,finishPlate,paddock,bars]=v});
      const mesh=loadRacers(W,H,true).then(r=>{
        const scene=r.canvas;
@@ -117,6 +162,10 @@ const raceView=(()=>{
        render3D=r;
      }).catch(()=>{render3D=null;field3D=false});
      await Promise.all([horses,course,kit,mesh,paper.load(),guides]);
+   // Decode the large opaque and alpha plates away from the starting bell.
+   await Promise.all([paddock,bars,doors,finishPlate].map(async img=>{
+     try{await img.decode?.()}catch{}
+   }));
    })().catch(e=>{assets=null;throw e});
    return assets;
  }
@@ -143,22 +192,24 @@ const raceView=(()=>{
  const pad=document.createElement('canvas');pad.width=200;pad.height=80;
  const pc=pad.getContext('2d');pc.translate(100,40);pc.scale(100,40);
  const soft=pc.createRadialGradient(0,0,0,0,0,1);soft.addColorStop(0,'rgba(13,31,16,.62)');soft.addColorStop(.55,'rgba(16,28,13,.36)');soft.addColorStop(1,'rgba(20,33,12,0)');pc.fillStyle=soft;pc.fillRect(-1,-1,2,2);
+ const turfScatter=Array.from({length:17},(_,id)=>Array.from({length:5},(_,i)=>Math.sin(i*5.63+id)*.68));
  function shadows(pack,t){
    for(const e of pack){
-     const reach=Math.hypot(Math.cos(e.angle),Math.sin(e.angle)*Math.sin(e.elev));
+     const cosine=Math.cos(e.angle),sine=Math.sin(e.angle),pitch=Math.sin(e.elev);
+     const reach=Math.hypot(cosine,sine*pitch);
      const span=(.42+reach*(.99+.4*e.run))*e.s;
-     const height=(.15+.39*Math.sin(e.elev))*e.s;
+     const height=(.15+.39*pitch)*e.s;
      ctx.save();ctx.translate(e.x+.048*e.s,e.y);
-     ctx.rotate(Math.atan2(-Math.sin(e.angle)*Math.sin(e.elev),Math.cos(e.angle)));
+     ctx.rotate(Math.atan2(-sine*pitch,cosine));
      ctx.globalAlpha=t<4?.62:.81;
      ctx.drawImage(pad,-span,-height,2*span,2*height);ctx.restore();
      if(t>1.9&&t<28){
        ctx.fillStyle='#8b9b3d';
        for(let i=0;i<5;i++){
-        const d=(e.phase+i*.39)%1,aside=Math.sin(i*5.63+e.no)*d*.68;
+        const d=(e.phase+i*.39)%1,aside=turfScatter[e.no][i]*d;
         const aft=.88+d*2.0;
-        const x=e.x-e.s*(aft*Math.cos(e.angle)+aside*Math.sin(e.angle));
-        const y=e.y+e.s*((aft*Math.sin(e.angle)-aside*Math.cos(e.angle))*Math.sin(e.elev)-1.04*d*(1-d));
+        const x=e.x-e.s*(aft*cosine+aside*sine);
+        const y=e.y+e.s*((aft*sine-aside*cosine)*pitch-1.04*d*(1-d));
         ctx.globalAlpha=(1-d)*.9;ctx.fillRect(x,y,e.s*.04,e.s*.028);
        }
        ctx.globalAlpha=1;
@@ -226,7 +277,13 @@ const raceView=(()=>{
    return plan.winners.map(w=>w.no+'番、'+w.name).join('と、');
  }
  function raceCall(t){
-   const s=plan.story,a=s.featured[0],b=s.featured[1];
+   const s=plan.story,[a,b]=s.callers||s.featured;
+   if(s.cheered&&t>=24.8)return s.winnerCount===2?'4番と11番、並んでゴールへ！':race.n+'番、最後のひと伸び！';
+   if(s.special){
+     const c=s.special;
+     if(s.winnerCount===2&&t>=24.8)return '4番と11番、並んでゴールへ！';
+     return race.n+'番、'+(t<20?c.turn:t<24.8?c.straight:c.finish);
+   }
    if(t<20){
      const [start,mid,turn]=plan.calls;
      if(s.pace===8&&s.id!=='lead'&&s.id!=='wide'&&s.id!=='late')return '馬群がぎゅっと縮まった！';
@@ -256,15 +313,27 @@ const raceView=(()=>{
      }
    }
  }
+ // The call text usually stays unchanged for hundreds of display ticks.
+ // Rasterise it once per line, preserving the original fade on each frame.
+ const callSheet=document.createElement('canvas');
+ callSheet.width=960;callSheet.height=104;
+ const callInk=callSheet.getContext('2d');
+ let lastCall=null;
  function marquee(msg,y,alpha=1){
-   ctx.save();ctx.globalAlpha=alpha;
-   const w=Math.min(938,Math.max(412,msg.length*44+155));
-   panel(540-w/2,y,w,92,46,'#00291fea','#fae1a0');
-   for(const side of [-1,1]){
-     ctx.save();ctx.translate(540+side*(w/2-44),y+46);ctx.rotate(Math.PI/4);
-     ctx.fillStyle='#ffd879';ctx.fillRect(-7,-7,14,14);ctx.restore();
+   if(msg!==lastCall){
+     const target=ctx;ctx=callInk;
+     try{
+       ctx.clearRect(0,0,960,104);
+       const w=Math.min(938,Math.max(412,msg.length*44+155));
+       panel(480-w/2,6,w,92,46,'#00291fea','#fae1a0');
+       for(const side of [-1,1]){
+         ctx.save();ctx.translate(480+side*(w/2-44),52);ctx.rotate(Math.PI/4);
+         ctx.fillStyle='#ffd879';ctx.fillRect(-7,-7,14,14);ctx.restore();
+       }
+       label(msg,480,52,44,'#fff0bc','center',w-139,true);lastCall=msg;
+     }finally{ctx=target}
    }
-   label(msg,540,y+46,44,'#fff0bc','center',w-139,true);ctx.restore();
+   ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(callSheet,60,y-6);ctx.restore();
  }
  function photo(frame,t){
    const s=plan.story;
@@ -274,37 +343,80 @@ const raceView=(()=>{
    ctx.save();
    const a=1-smooth((t-28)/.22);ctx.fillStyle='rgba(255,251,226,'+a*.5+')';ctx.fillRect(0,0,W,H);
    ctx.shadowColor='#402700';ctx.shadowBlur=4;
-   ctx.fillStyle='#fffbdc';ctx.fillRect(539,930,2,990);
+   ctx.fillStyle='#fffbdc';ctx.fillRect(539,1145,2,775);
    ctx.restore();
-   const title=reveal?s.photo:'写真判定';
+   const title=reveal?s.photo:(s.special&&s.margin>2?'ゴール！':'写真判定');
    marquee(title,295,1);
-   for(const e of frame.pack){
-     if(e.role<0)continue;
-     const y=e.y-e.s*1.39,x=540-e.deficit*115;
+   // Lay out ruling cards on their own rail, separate from nose positions.
+   // The far side of the track has fewer pixels between adjacent lanes.
+   const cards=frame.pack.filter(e=>e.role>=0&&(!s.special||e.deficit<=4.6));
+   const gaps=cards.map(e=>e.y-e.s*1.39);
+   const rows=gaps.slice();
+   for(let k=1;k<rows.length;k++)rows[k]=Math.max(rows[k],rows[k-1]+101);
+   let end=rows.length-1;
+   while(end>0){
+     let j=end;
+     while(j>0&&rows[j]-rows[j-1]<101.001)j--;
+     let d=0;
+     for(let i=j;i<=end;i++)d+=rows[i]-gaps[i];
+     d=Math.min(d/(end+1-j),j>0?rows[j]-rows[j-1]-101:Infinity);
+     for(let i=j;i<=end;i++)rows[i]-=d;
+     end=j-1;
+   }
+   for(let k=0;k<cards.length;k++){
+     const e=cards[k],y=rows[k],x=540-e.deficit*72;
      const colour=reveal&&e.rank===0?'#ffe47f':'#fff6d5';
      ctx.save();ctx.strokeStyle=colour;ctx.lineWidth=3;ctx.setLineDash([5,9]);
-     ctx.beginPath();ctx.moveTo(x+6,y);ctx.lineTo(623,y);ctx.stroke();ctx.restore();
-     panel(623,y-50,337,100,18,'#042a24ee',colour);
-     identity(ctx,e.no,677,y,72);
+     ctx.beginPath();ctx.moveTo(x+6,gaps[k]);ctx.lineTo(571,gaps[k]);ctx.lineTo(609,y);ctx.lineTo(623,y);ctx.stroke();ctx.restore();
+     panel(623,y-44,337,88,16,'#042a24ee',colour);
+     identity(ctx,e.no,677,y,64);
      const place=plan.results.filter(p=>p.rank===e.rank).length===2?'同着':'';
      label(reveal?(e.rank+1)+'着'+place:e.name,834,y,reveal?43:32,colour,'center',210,true);
    }
  }
+ // Draw name, badge and position only when their displayed values
+ // change. Reuse the sheet at native resolution on high-refresh devices.
+ const badge=document.createElement('canvas');
+ badge.width=728;badge.height=220;
+ const badgeCtx=badge.getContext('2d');
+ let badgeKey=-1;
+ // The finish is one photograph. Keep only its transparent horses
+ // through the short flash instead of resubmitting 16 rigs per tick.
+ let freeze=null;
+ function releasePhoto(){
+   if(freeze){freeze.width=freeze.height=0;freeze=null}
+ }
+ function drawBadge(frame,t,waiting){
+   const part=t<1.5?0:t<1.6?1:t<4?2:t<8?3:t<20?4:t<28?5:waiting?6:7;
+   const key=part*32+(part<=1||waiting?0:frame.rank);
+   if(badgeKey!==key){
+     const target=ctx;ctx=badgeCtx;
+     try{
+       ctx.clearRect(0,0,badge.width,badge.height);
+       panel(42,54,677,156,28);
+       identity(ctx,race.n,118,132,91);
+       const name=race.horses[race.n-1][0],long=Array.from(name).length>9;
+       label(name,194,long?99:105,long?39:46,'#fff8dd','left',long?495:343,true);
+       label(t<1.5?'ゲートイン':t<4?'スタート':t<8?'直線':t<20?'コーナー':t<28?'最終直線':'ゴール',195,161,34,'#ffe5a6','left',240);
+       label(t<1.6?'16頭':waiting?'判定中':frame.rank+(t>=28?'着':'位'),669,long?159:130,long?44:waiting?40:65,'#ffdf7e','right',146,true);
+       badgeKey=key;
+     }finally{ctx=target}
+   }
+   ctx.drawImage(badge,0,0);
+ }
  function hud(frame,t){
    if(t<30){
      const waiting=t>=28&&t<28.92;
-     panel(42,54,677,156,28);
-     identity(ctx,race.n,118,132,91);
-     const name=race.horses[race.n-1][0],long=Array.from(name).length>9;
-     label(name,194,long?99:105,long?39:46,'#fff8dd','left',long?495:343,true);
-     label(t<1.5?'ゲートイン':t<4?'スタート':t<8?'直線':t<20?'コーナー':t<28?'最終直線':'ゴール',195,161,34,'#ffe5a6','left',240);
-     label(t<1.6?'16頭':waiting?'判定中':frame.rank+(t>=28?'着':'位'),669,long?159:130,long?44:waiting?40:65,'#ffdf7e','right',146,true);
+     drawBadge(frame,t,waiting);
      const f=bound((t-1.53)/26.47);
      panel(43,235,988,15,8,'#082720b5',null);
      panel(43,235,Math.max(15,988*f),15,8,'#ffdc7d',null);
      ctx.beginPath();ctx.arc(51+972*f,242,12,0,Math.PI*2);ctx.fillStyle='#fffadd';ctx.fill();
      if(t<3.1&&roundTitle)marquee(roundTitle,292,smooth((3.1-t)/.42));
      if(t>=4&&t<28&&beacon.hidden)downPointer(frame.mine,t);
+     if(plan.story.special&&t>4.2&&t<7.85){
+       marquee(plan.story.tempo+'　◆　'+plan.story.special.title,294,smooth((t-4.2)/.24)*smooth((7.85-t)/.24));
+     }
      if(t>17.15&&t<19.56)marquee(raceCall(t),294,smooth((t-17.15)/.22)*smooth((19.56-t)/.2));
      if(t>20.6&&t<27.88)marquee(raceCall(t),294,smooth((t-20.6)/.28)*smooth((27.88-t)/.28));
      if(t>=28)photo(frame,t);
@@ -334,8 +446,8 @@ const raceView=(()=>{
    return -1;
  }
  function draw(sec){
+   paintCheer();
    const elapsed=Math.max(0,sec);
-   if(playing||ended)marks(sec);
    if(elapsed>=28.92&&onFinishLine){
      const settle=onFinishLine;
      onFinishLine=null;
@@ -345,15 +457,38 @@ const raceView=(()=>{
    const finish=elapsed>=28&&elapsed<30;
    const t=finish?28:elapsed;
    let tile=video&&cutFrames?cutSlot(t):-1;
-   sprites.advance(t);
+   // Keep the page loader running during the two-second still photograph.
+   sprites.advance(elapsed);
    const nowLabel='0:'+num(Math.floor(elapsed));
    if(clock.textContent!==nowLabel)clock.textContent=nowLabel;
    // A finish is a still photo. Only paint the flash and the reveal.
    const key=finish&&elapsed>=28.22?(elapsed<28.92?1:2):0;
+   if(!finish||key===2&&photoKey===2)releasePhoto();
+   // The frozen plate no longer depends on WebGL. Take advantage of
+   // the pause to restore detail for the single-winner camera.
+   if(key===1&&photoKey===0&&hero3D){
+     const w=pressure||!field3D||render3D.canvas.width<1080?1080:nativeWidth();
+     if(render3D.canvas.width!==w)render3D.resize(w,w*16/9);
+     pressure=0;
+   }
    if(key&&photoKey===key)return;
    photoKey=key;
    showLandscape(t);
-   if(t>=38)paper.frame(t);
+   if(t>=38){
+     // Decorative paper has its own lightweight cadence on high refresh
+     // panels. Live horse poses continue to advance on every display tick.
+     if(t<39.2||t-lastPaper>=.014||t>=49.99){
+       paper.frame(t);lastPaper=t;
+     }
+     // After the ribbon settles, a canvas-only horse can share a frame
+     // until one of the two actual atlas poses changes. The podium FX and
+     // sound above have independent clocks.
+     if(t>=39.2&&!hero3D&&sprites.podiumCell){
+       const cell=sprites.podiumCell(t,plan.winners);
+       if(awardCell===cell)return;
+       awardCell=cell;
+     }
+   }
    const plateTime=video||t>=1.4?t:artTimes[portrait];
    // At each start draw a single continuous set of pre-rendered poses,
    // including the pullback, the opening of all 16 doors and the break.
@@ -364,10 +499,19 @@ const raceView=(()=>{
    const visible=e=>e.x<1080+e.s*2.5&&e.x>-e.s*2.5;
    let pack=frame.pack.filter(visible),layer;
    if(useMesh){
-     try {layer=render3D(ctx,pack,t)}
+     try {
+       layer=finish&&freeze?freeze:render3D(ctx,pack,t);
+       if(finish&&!freeze&&layer){
+         const still=document.createElement('canvas');
+         still.width=layer.width;still.height=layer.height;
+         const ink=still.getContext('2d');
+         if(ink){ink.drawImage(layer,0,0);freeze=still;layer=freeze}
+       }
+     }
      catch(err){
        hideVictor();
        field3D=hero3D=false;
+       sprites.needField?.();
        sprites.needPortraits();
        frame=plan.at(plateTime,true);
        pack=frame.pack.filter(visible);
@@ -376,7 +520,7 @@ const raceView=(()=>{
    // Do not switch canvas, change Z-order or copy a GPU surface at 20s.
    // Only the still photo needs a flattened scene for its ruling overlay.
    const direct=!!layer&&!finish;
-   if(!layer&&t>=18.45&&t<19.54)sprites.primeStraight?.(ctx,t);
+   if((!layer||deferredField)&&t>=18.45&&t<19.54)sprites.primeStraight?.(ctx,t);
    if(!direct&&render3D&&!render3D.canvas.hidden)hideVictor();
    if(direct&&field&&t<=27.91&&frame.mine.x>=14&&frame.mine.x<=1066){
      const e=frame.mine;
@@ -395,8 +539,8 @@ const raceView=(()=>{
      if(stageDrawn&&t>=39.2)return;
      stageDrawn=t>=39.2;
    }
-   if(sec>=0&&sec<3.78&&previousPaint>=0&&previousPaint<3.78){
-     ctx.clearRect(0,0,W,275);
+   if(sec>=0&&sec<3.1&&previousPaint>=0&&previousPaint<3.1){
+     ctx.clearRect(0,0,W,400);
      ctx.clearRect(0,685,W,830);
    }else ctx.clearRect(0,0,W,H);
    previousPaint=sec;
@@ -405,10 +549,19 @@ const raceView=(()=>{
    // canvas. Never copy it over riders or erase the horses with a mask.
    // Keep the previous horse pose and its own background together even
    // if the compositor advances the movie while the main thread is busy.
-   const homeCut=t>=19.25&&t<20.35;
-   if(homeCut&&video&&cutFrames&&tile<0){
-     if(t<20&&film.currentTime>=19.94)tile=6;
-     else if(t>=20&&film.currentTime<20)tile=7;
+   // On a slow display the video compositor can reach a new camera
+   // while the overlay still shows the previous angle. Keep the plate
+   // on our own surface before each change. If the decoder has already
+   // crossed the cut, use the last matching frame of the outgoing shot.
+   const gateCut=t>=3.1&&t<4.04;
+   const turnCut=t>=6.90&&t<8.06;
+   const homeCut=t>=19.05&&t<20.35;
+   if(video&&cutFrames&&tile<0&&(gateCut||turnCut||homeCut)){
+     const filmTime=film.currentTime;
+     if(gateCut&&t<4&&filmTime>=3.94)tile=1;
+     else if(turnCut&&t<8&&filmTime>=7.94)tile=3;
+     else if(homeCut&&t<20&&filmTime>=19.94)tile=6;
+     else if(homeCut&&t>=20&&filmTime<20)tile=7;
    }
    if(sec<0){
      const q=1-smooth((sec+1.31)/1.31),zoom=2.85;
@@ -420,8 +573,8 @@ const raceView=(()=>{
    else if(tile>=0){
      const sw=cutFrames.naturalWidth/5,sh=cutFrames.naturalHeight/2;
      ctx.drawImage(cutFrames,(tile%5)*sw,Math.floor(tile/5)*sh,sw,sh,0,0,W,H);
-   }else if(video&&film.readyState>=2&&!film.seeking&&
-      (homeCut||(t>=3.8&&t<4.04)||(t>=7.8&&t<8.04)||
+   }else if(video&&film.readyState>=2&&!film.seeking&&guardCamera(t)&&
+      (homeCut||gateCut||turnCut||
        (t>=27.8&&t<28)||(t>=37.24&&t<38))){
      // A compositor can show the next camera before it presents the
      // previous transparent overlay. Lock these few backgrounds to the
@@ -449,8 +602,8 @@ const raceView=(()=>{
    if(t<4)downPointer(frame.mine,t);
    ctx.restore();
    hud(frame,elapsed);
-   const state=t<1.5?'ゲートイン':t<4?'スタート':t<8?'直線':t<20?'コーナー':t<28?'最終直線':t<30?'写真判定':t<38?'優勝馬を追走':'表彰';
-   const msg=state+'。'+(t<30?'あなたの馬は'+race.n+'番。'+(t<1.5||finish&&elapsed<28.92?'':frame.rank+(t>=28?'着':'位')):'優勝は'+namesOfWinners());
+   const state=t<1.5?'ゲートイン':t<4?'スタート':t<8?'直線':t<20?'コーナー':t<28?'最終直線':t<30?(plan.story.special&&plan.story.margin>2?'ゴール':'写真判定'):t<38?'優勝馬を追走':'表彰';
+   const msg=state+'。'+(t<30?'あなたの馬は'+race.n+'番'+(t<1.5||finish&&elapsed<28.92?'':'。'+frame.rank+(t>=28?'着':'位')):'優勝は'+namesOfWinners())+(plan.story.special?'。'+plan.story.tempo+'・'+plan.story.special.title:'');
    if(line.textContent!==msg)line.textContent=msg;
  }
  function visibility(){
@@ -459,9 +612,10 @@ const raceView=(()=>{
    results.hidden=!ended;
    action.setAttribute('aria-label',playing?'一時停止':'再生');
    action.classList.toggle('stopped',!playing);
+   paintCheer();
  }
  function pause(){
-   if(playing)raceSound('pause',{});
+   window.tengerSound?.pause();
    playing=false;cancelTimers();film.pause();visibility();
  }
  function problem(){
@@ -486,8 +640,8 @@ const raceView=(()=>{
  function play(){
    if(!active||ended)return;
    if(document.hidden){pause();return}
-   if(!playing)raceSound('play',{t:time});
    playing=true;visibility();const key=runID;
+   window.tengerSound?.racePlay(time,!!plan.story.special);
    cancelTimers();
    lastTick=driftAt=performance.now();t0=lastTick-time*1000;
    requestedAt=0;lastMedia=film.currentTime;framePTS=-1;
@@ -509,35 +663,54 @@ const raceView=(()=>{
    if(next>=49.993){end();return}
    if(next<=time+.0001)return;
    const budget=now-lastTick;
-   // No surface resize or quality-tier change across the camera switch.
-   if(budget>0&&budget<240&&next-time<.24&&(time<27.7||time>30.1)&&
-      (next<19.5||time>20.5)){
-     // Don't penalise a display running at 30 Hz in low power mode.
-     samples++;if(budget>40)misses++;
-     if(samples>=30){
-       if(misses>=5){
-         if(time<28){
-           if(time>=4&&time<28&&field3D){
-             if(render3D.canvas.width>810)render3D.resize(810,1440);
-             else if(misses>=7)field3D=false;
-           }else if(scale===1)resolution(5/6);
-           else if(scale>.75&&misses>=7)resolution(.75);
-         }else if(hero3D){
-           if(!slowHero){
-             slowHero=true;
-             render3D.resize(810,1440);
-           }else if(misses>=10){
-             hero3D=false;
-             hideVictor();
-             sprites.needPortraits();
-           }
-         }else if(scale>.75)resolution(.75);
+   tickCost=budget;
+   if(budget>42)guardUntil=next+1.45;
+   drawCount++;
+   // Queue a cheaper renderer only under sustained pressure. Crossing a
+   // camera boundary is a safe place to change projections; keep all 16
+   // horses on the same rig for each shot, including a tight finish.
+   const cut=(time<4&&next>=4)||(time<8&&next>=8)||(time<20&&next>=20)||
+      (time<28&&next>=28)||(time<30&&next>=30)||(time<38&&next>=38);
+   if(cut){
+     fastTicks=lateTicks=samples=misses=0;
+     if(deferredField&&next<28){field3D=false;deferredField=false}
+   }
+   if(!cut&&budget>0&&budget<240&&next-time<.24&&
+      (next<3.05||time>4.13&&next<6.85||time>8.2&&next<19||
+       time>20.5&&next<27.5||time>30.2&&next<37.15||time>39.2)){
+     samples++;
+     if(budget<21)fastTicks++;
+     if(budget>25)lateTicks++;
+     if(budget>42)misses++;
+     if(samples>=42){
+       // A stable 30 Hz display is not a dropped-frame signal.
+       const slow=misses>=6||(fastTicks>=10&&lateTicks>=13);
+       pressure=slow?pressure+1:Math.max(0,pressure-1);
+       if(slow){
+         if(time>=4&&time<28&&field3D){
+           if(render3D.canvas.width>1080)render3D.resize(1080,1920);
+           else if(render3D.canvas.width>900)render3D.resize(900,1600);
+           else if(render3D.canvas.width>810)render3D.resize(810,1440);
+           else if(pressure>=2&&time<19){
+             sprites.needField?.(time>=8);deferredField=true;
+           }else if(pressure>=2&&scale>.75)resolution(.75);
+           if(render3D.canvas.width<=810&&time<19)sprites.needField?.(time>=8);
+         }else if(time>=30&&hero3D){
+           // A billboard and a skinned model have different viewing
+           // angles. Preserve the winner's pose while reducing fill cost.
+           if(render3D.canvas.width>1080)render3D.resize(1080,1920);
+           else if(render3D.canvas.width>900)render3D.resize(900,1600);
+           else if(render3D.canvas.width>810)render3D.resize(810,1440);
+           else if(scale>.75)resolution(.75);
+         }else if(scale===1)resolution(5/6);
+         else if(scale>.75&&pressure>=2)resolution(.75);
        }
-       samples=misses=0;
+       fastTicks=lateTicks=samples=misses=0;
      }
    }
-   if((time<4&&next>=4)||(time<20&&next>=20)||(time<30&&next>=30))misses=samples=0;
-   time=next;lastTick=now;draw(next);
+   time=next;lastTick=now;
+   window.tengerSound?.raceFrame(next);
+   draw(next);
  }
  // Video callbacks report a presentation timestamp, not a second draw
  // loop. There is exactly one owner of all the foreground surfaces.
@@ -550,39 +723,37 @@ const raceView=(()=>{
  }
  function alongFilm(now){
    const elapsed=film.currentTime;
-   if(elapsed>lastMedia+.00005){
-     driftAt=now;lastMedia=elapsed;
-   }
-   // Interpolate the animation clock on displays faster than a decoder.
-   // Stay within one source frame, stop during rebuffering and never move
-   // backwards. Camera changes are snapped to the matching picture.
-   if(film.seeking||film.paused||now-driftAt>65||film.readyState<2)return;
+   const fresh=elapsed>lastMedia+.00005;
+   if(fresh){driftAt=now;lastMedia=elapsed}
+   // A currentTime reading is often quantised to 30 Hz even when the
+   // screen runs at 120 Hz. Re-applying that stale value on every refresh
+   // causes a slow-fast gait and can freeze every other sample. Predict on
+   // the display clock and correct only when a new media reading arrives.
+   if(film.seeking||film.paused||now-driftAt>66||film.readyState<2)return;
    const delta=(now-lastTick)*.001;
-   const predicted=time+delta;
-   const precision=1/60;
-   const error=elapsed-predicted;
-   let next=Math.abs(error)>precision*1.4?elapsed:predicted+error*.16;
-   next=Math.min(next,elapsed+precision*.94);
-   // The first frame of the straight is a large keyframe. Its decoder
-   // timestamp can lag a display refresh. During this six-frame bridge,
-   // keep stepping the gait and the matching background from one clock.
-   // A genuine stall is still handled by the buffering guard above.
-   if(cutFrames&&elapsed>=19.95&&elapsed<20.05&&Math.abs(error)<.075){
-     next=Math.min(20.05-1e-6,predicted+error*.08);
-   }else{
-     const pts=framePTS>=0&&Math.abs(elapsed-framePTS)<.04?framePTS:elapsed;
-     for(const cut of [4,8,20,28,30,38]){
-       if(cut===20&&cutFrames)continue;
-       if((next>=cut)!==(pts+.0001>=cut))next=pts+.0001;
-     }
+   if(delta<=0)return;
+   const predicted=time+delta,error=elapsed-predicted;
+   const limit=delta*.075;
+   let next=predicted;
+   if(Math.abs(error)>.085)next=elapsed;
+   else if(fresh)next+=Math.max(-limit,Math.min(limit,error*.085));
+   // Bound free-running prediction to a single coarse timer interval.
+   next=Math.min(next,elapsed+.050);
+   const pts=framePTS>=0&&Math.abs(elapsed-framePTS)<.04?framePTS:elapsed;
+   for(const cut of cuts){
+     if(cut===20&&cutFrames)continue;
+     // Never let a delayed timestamp pull a horse back into a previous
+     // angle. Hold at the last instant until the incoming frame arrives.
+     if(pts+.0001<cut&&next>=cut&&time<cut)next=cut-.00001;
+     else if(pts+.0001>=cut&&next<cut)next=cut;
    }
    present(next,now);
  }
  function tick(now){
    if(!active||!playing)return;
    if(video&&time>=0&&(film.ended||film.currentTime>=49.993)){end();return}
-   // A 120 Hz display should not double the draw cost. Use cumulative
-   // deadlines to avoid the 60 -> 30 Hz flip from small clock jitter.
+   // Cumulative deadlines keep a 120 Hz screen from dropping to 60 Hz
+   // after a small refresh jitter. Never submit a burst of catch-up draws.
    if(!requestedAt||now+.8>=requestedAt){
      requestedAt=!requestedAt||now-requestedAt>nextFrame*.6?now+nextFrame:requestedAt+nextFrame;
      if(time<0||!video){
@@ -591,31 +762,52 @@ const raceView=(()=>{
        present(next,now);
      }else{
        alongFilm(now);
+       if(now-lastTick>160)window.tengerSound?.stall();
        if(now-lastTick>5500){useImages();return}
      }
    }
    if(playing)raf=requestAnimationFrame(tick);
  }
+ film.addEventListener('waiting',()=>{
+   if(playing&&time>0&&time<49)window.tengerSound?.stall();
+ });
  async function start(data,finish,onBack,settle){
    onFinishLine=settle;prizeText='';
    roundTitle=data.round?'第'+data.round.number+'戦　'+data.round.name+'　優勝 '+racePoints(data.round.prize):'';
+
    ctx.clearRect(0,0,W,H);race=data;plan=race.plan||(race.plan=planRace(race));done=finish;
+   feedback=null;alternative=null;
+   cheer=uiCheer?TengerCheer.forRace(race):null;
+   if(cheer&&!plan.story.cheered&&plan.player.rank>0){
+     // Precompute once, before playback. Do not reshuffle the roster,
+     // draw a new scenario or run a collision solver inside a tap.
+     alternative=TengerCheer.comeback(race,plan);
+     // 実況の 札：応援で 逆転する レースでも、最後の ひと伸び（24.8秒）までは もとの 先頭の 馬の 番号で（まだ うしろに いる 自分の 馬を「リードを保てるか！」と 言わない）
+     alternative.story.callers=plan.story.featured;
+     if(cheer.outcome().playerWon)plan=race.plan=alternative;
+     else plan.portraitCandidates=TengerCheer.candidates(race,plan);
+   }
+   window.tengerSound?.raceStart(plan.hoofbeats);
    const key=++runID;
-   nextMark=0;
    paper.frame(0);
    active=true;ended=playing=false;time=0;photoKey=0;hideVictor();previousPaint=0;
-   samples=misses=0;view.hidden=false;
+   pressure=fastTicks=lateTicks=samples=misses=0;
+   deferredField=false;badgeKey=-1;view.hidden=false;
+   drawCount=guardUntil=tickCost=0;awardCell=-1;lastPaper=-Infinity;
    notice.hidden=false;notice.textContent=data.round?'第'+data.round.number+'戦　'+data.round.name:'競馬場を準備中…';
    action.hidden=results.hidden=skip.hidden=node('returnList').hidden=true;
    node('returnList').onclick=()=>{exit();onBack()};
    try{
      await warm();if(!active||key!==runID)return;
+     // 前の レースで 絵の 細かさを 下げて いても、次の レースは もとの 細かさから
+     resolution(1);
+     if(render3D&&render3D.canvas.width!==1080)render3D.resize(1080,1920);
      const ready=primeStream();
      hero3D=field3D=false;
      // A single offscreen startup probe for each rendering path.
      if(render3D){
        try{
-         await render3D.equip(plan.winners);
+         await render3D.equip(plan.portraitCandidates||plan.winners);
          if(!active||key!==runID)return;
          const layer=render3D(ctx,plan.at(32).pack,32);
          const probe=document.createElement('canvas');probe.width=40;probe.height=72;
@@ -634,16 +826,22 @@ const raceView=(()=>{
          probe.width=probe.height=0;
        }catch{hero3D=field3D=false}
      }
-     sprites.prepareRace(plan,hero3D);
+     sprites.prepareRace(plan,hero3D,field3D);
      await ready;if(!active||key!==runID)return;
+     if(cheer&&plan.portraitCandidates){
+       // Slots are pre-warmed. The second winner in a tie is resolved lazily.
+       const source=plan;
+       Object.defineProperty(source,'liveWinners',{get(){return plan.winners},configurable:true});
+     }
      time=-1.65;
      draw(time);notice.hidden=true;play();
    }catch(e){if(key===runID&&active){console.error(e);problem()}}
  }
  function exit(){
-   ++runID;active=false;onFinishLine=null;pause();raceSound('stop',{});hideVictor();view.hidden=true;
+   window.tengerSound?.exit();
+   ++runID;active=false;onFinishLine=null;cheer=null;feedback=null;alternative=null;pause();hideVictor();view.hidden=true;
    paper.frame(0);
-   sprites?.releaseRace();
+   releasePhoto();sprites?.releaseRace();
  }
  action.onclick=()=>playing?pause():play();
  function showResults(){

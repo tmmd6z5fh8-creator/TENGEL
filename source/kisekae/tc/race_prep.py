@@ -3,6 +3,9 @@
 #     2個目のファイルは、全5種類のトレーニングトークンを行う時に流れる演出が入ったファイル。一枚目が脚質ステータスボード・二枚目が脚質ステータスボードのイメージ配置図・
 #     三枚目がトレーニングのアイコン・四枚目が出走アイコン・五枚目が出走するか選ぶ画面のデザイン・六枚目が出走チケットのデザイン・七枚目がトレーニングと出走テロップの配置図」
 #   python3 kisekae/tc/race_prep.py <材料の フォルダ> [ios/tc_assets] [art,race,train,video で えらぶ]
+#   第4.324版（まさちゃん 2026/12/30 05:15「テンゲルのトレーニングセンターのレースアプリ変更点があるからzipから読み取って最新のバージョンにして！」）：新しい zip の ぶんは うしろに 2 を つける：race2,sound2,train2,video2
+#     　　　 rc_course2.mp4・rc_cuts2.webp・rc_line2.webp・rc_b000〜054.webp（動画が 使えない ときの 絵）・rc_cheer.webp（応援の カットイン）・rc_snd_*（音：まさちゃんの ファイルの まま）・
+#     　　　 tc_train2_<色>.mp4・tc_se_train2_<色>.m4a（森の トレーニング）。前の ものは 置いて おく（アプリには 新しい 方だけ 入る：assets_dir.py の superseded）
 #     材料の フォルダ：board.png（1枚目）・icon.png（3枚目）・btn.png（4枚目）・dialog.png（5枚目：画面の 写真 853×1844）・ticket.png（6枚目）・
 #       race/（TENGER_Race の web/ の 中身）・train/（01_茶色 … 05_ぶち柄 の mp4）
 #   できる もの（ios/tc_assets）：
@@ -238,26 +241,45 @@ def ff(*a):
 BT = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact']
 
 
-def video(src, out, tmp):
-    print('■ 競馬場の 動画（15分 くらい）'); t = os.path.join(tmp, 'rc_course.mp4')
+def video(src, out, tmp, no=''):
+    print('■ 競馬場の 動画（15分 くらい）'); t = os.path.join(tmp, f'rc_course{no}.mp4')
     if not os.path.exists(t):
         # 38秒 から あとは 表彰台の 絵の 下に かくれて 見えない → 38.1秒の コマで 止める。場面が 切りかわる 時刻（4・8・20・28・30・38秒）に 大きい コマ
         ff('-i', os.path.join(src, 'race', 'course', 'fullhd.mp4'), '-an', '-vf', 'trim=0:38.1,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=11.9,format=yuv420p', '-r', '60',
            '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slower', '-crf', '30', '-g', '600', '-force_key_frames', '0,4,8,20,28,30,38', *BT, t + '.part.mp4')
         os.rename(t + '.part.mp4', t)
-    put(out, 'rc_course.mp4', open(t, 'rb').read())
+    put(out, f'rc_course{no}.mp4', open(t, 'rb').read())
 
 
-def train(src, out, tmp):
+def train(src, out, tmp, no=''):
     print('■ トレーニングの 動画と 音'); T = os.path.join(src, 'train')
     for c, pre in COLORS:
         f = [x for x in os.listdir(T) if x.startswith(pre) and x.endswith('.mp4')]; assert len(f) == 1, (c, f); f = os.path.join(T, f[0])
-        v, a = os.path.join(tmp, f'tc_train_{c}.mp4'), os.path.join(tmp, f'tc_se_train_{c}.m4a')
+        v, a = os.path.join(tmp, f'tc_train{no}_{c}.mp4'), os.path.join(tmp, f'tc_se_train{no}_{c}.m4a')
         if not os.path.exists(v):
             ff('-i', f, '-an', '-vf', 'format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryslow', '-crf', '29', '-g', '300', *BT, v + '.part.mp4'); os.rename(v + '.part.mp4', v)
         if not os.path.exists(a):
             ff('-i', f, '-vn', '-c:a', 'aac', '-b:a', '112k', '-movflags', '+faststart', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', a + '.part.m4a'); os.rename(a + '.part.m4a', a)
-        put(out, f'tc_train_{c}.mp4', open(v, 'rb').read()); put(out, f'tc_se_train_{c}.m4a', open(a, 'rb').read())
+        put(out, f'tc_train{no}_{c}.mp4', open(v, 'rb').read()); put(out, f'tc_se_train{no}_{c}.m4a', open(a, 'rb').read())
+
+
+# ---------- 第4.324版：新しい zip（TENGER_Race_FarRail_Plus）の ぶん ----------
+SOUNDS = ('draw.mp3', 'press.mp3', 'spin.mp3', 'reveal.mp3', 'crest.mp3', 'cheer.mp3', 'page.mp3', 'stand.mp3', 'field.mp3', 'fanfare.mp3', 'hooves.wav')
+
+
+def race2(src, out):
+    print('■ レースの 絵（第4.324版で かわった もの：まさちゃんの ファイルの まま）'); R = os.path.join(src, 'race')
+    for a, b in {'course/cuts.webp': 'rc_cuts2.webp', 'course/line.webp': 'rc_line2.webp', 'cheer-strike.webp': 'rc_cheer.webp'}.items():
+        put(out, b, open(os.path.join(R, a), 'rb').read())
+    fs = sorted(os.listdir(os.path.join(R, 'course', 'fallback'))); assert len(fs) == 55, len(fs)
+    for f in fs:
+        put(out, 'rc_b' + f, open(os.path.join(R, 'course', 'fallback', f), 'rb').read())
+
+
+def sound2(src, out):
+    print('■ レースの 音（まさちゃんの ファイルの まま）')
+    for f in SOUNDS:
+        put(out, 'rc_snd_' + f, open(os.path.join(src, 'race', 'sound', f), 'rb').read())
 
 
 def main():
@@ -268,6 +290,10 @@ def main():
     if 'race' in what: race(src, out); draw_coats(src, out)
     if 'train' in what: train(src, out, tmp)
     if 'video' in what: video(src, out, tmp)
+    if 'race2' in what: race2(src, out)
+    if 'sound2' in what: sound2(src, out)
+    if 'train2' in what: train(src, out, tmp, '2')
+    if 'video2' in what: video(src, out, tmp, '2')
 
 
 if __name__ == '__main__':

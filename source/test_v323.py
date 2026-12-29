@@ -22,7 +22,7 @@ def check(c, label):
 
 print('■ きまり（tc/race/skills.js・series.js・tc_run.js）')
 run, app, care, guide, tst, man, fr = (rd(f) for f in ('tc/tc_run.js', 'tc/tc_app.js', 'tc/tc_care.js', 'tc/tc_guide.js', 'tc/tc_test.js', 'manual/content_app.html', 'friend/friend.js'))
-HEAD = "const vm = require('vm'), fs = require('fs'); const c = vm.createContext({ console, window: undefined, performance }); for (const f of ['tc/race/skills.js', 'tc/race/series.js', 'tc/tc_run.js']) vm.runInContext(fs.readFileSync(f, 'utf8').replace(/^if\\(typeof module.*$/m, '').replace(/^if \\(typeof module.*$/m, '').replace(/^const (tengerSkills|tengerRounds|TCRun)\\b/m, 'var $1'), c); const { tengerSkills: K, tengerRounds: R, TCRun: T } = c;\n"
+HEAD = "const vm = require('vm'), fs = require('fs'); const c = vm.createContext({ console, window: undefined, performance }); for (const f of ['tc/race/skills.js', 'tc/race/cheer.js', 'tc/race/series.js', 'tc/tc_run.js']) vm.runInContext(fs.readFileSync(f, 'utf8').replace(/^if\\(typeof module.*$/m, '').replace(/^if \\(typeof module.*$/m, '').replace(/^const (tengerSkills|tengerRounds|TCRun)\\b/m, 'var $1'), c); const { tengerSkills: K, tengerRounds: R, TCRun: T } = c;\n"
 node = lambda js: json.loads(subprocess.run(['node', '-e', HEAD + js], capture_output=True, text=True, check=True).stdout)
 r = node("console.log(JSON.stringify({ rates: K.rates, styles: K.styles, rounds: R.map(x => [x.number, x.name, x.prize]), kind: T.KIND, rule: T.RULE, coat: T.COAT }));")
 check(r['rates'] == {'bond': [[30, 2], [20, 4], [10, 6]], 'training': [[15, 3], [10, 4], [5, 5]], 'meter': [None, 10, 8, 6, 4], 'victory': [None, 3, 3, 2, 2]}, 'スイッチと メーターの 分数（本気 1/6・1/4・1/2／努力 1/5・1/4・1/3／メーター 1/10・1/8・1/6・1/4 → 1/3・1/3・1/2・1/2）')
@@ -79,12 +79,12 @@ check('お世話<b>50回</b>ごとに大きく育って（<b>250回</b>で一番
 check(re.search(r"const T_LATE = 3000;\n  function radio\(now\) \{", fr) and 'if (P.late) radio();' in fr, '近くの フレンド：交換が おわる まで 待って から 止める')
 
 from assets_dir import adir
-TCA = adir('tc_assets'); HAVE = os.path.isdir(TCA) and os.path.isfile(os.path.join(TCA, 'rc_course.mp4')) and len(os.listdir(TCA)) > 100
+TCA = adir('tc_assets'); HAVE = os.path.isdir(TCA) and os.path.isfile(os.path.join(TCA, 'rc_course2.mp4')) and len(os.listdir(TCA)) > 100
 if not HAVE:
     print('※ レースの 絵（ios/tc_assets）が ないので、きまりの 見くらべ だけ')
     print('結果：', 'OK' if not fails else f'NG {len(fails)}'); sys.exit(1 if fails else 0)
-need = sorted(set(re.findall(r"tc_se_rc_\w+\.m4a|tc_(?:fit|icon|race)_\w+\.webp", run)) | {f'tc_train_{c}.mp4' for c in ('brown', 'black', 'white', 'hada', 'madara')} | {f'tc_se_train_{c}.m4a' for c in ('brown', 'black', 'white', 'hada', 'madara')}
-              | set(re.findall(r"rc_\w+\.(?:webp|bin|mp4)", ''.join(rd(os.path.join('tc/race', f)) for f in os.listdir('tc/race')))) | {f'rc_{k}{n}.webp' for k in ('field', 'victor', 'coat') for n in range(5)} | {f'rc_draw_{c}.webp' for c in ('black', 'white', 'hada', 'madara')} | {f'rc_f{n:03d}.webp' for n in range(55)})
+need = sorted(set(re.findall(r"tc_(?:fit|icon|race)_\w+\.webp", run)) | {f'tc_train2_{c}.mp4' for c in ('brown', 'black', 'white', 'hada', 'madara')} | {f'tc_se_train2_{c}.m4a' for c in ('brown', 'black', 'white', 'hada', 'madara')}
+              | set(re.findall(r"rc_\w+\.(?:webp|bin|mp4)", ''.join(rd(os.path.join('tc/race', f)) for f in os.listdir('tc/race')))) | {f'rc_{k}{n}.webp' for k in ('field', 'victor', 'coat') for n in range(5)} | {f'rc_draw_{c}.webp' for c in ('black', 'white', 'hada', 'madara')} | {f'rc_b{n:03d}.webp' for n in range(55)})
 miss = [f for f in need if not os.path.isfile(os.path.join(TCA, f))]; check(not miss, f'使う 絵・音・動画・3D（{len(need)}こ）が ぜんぶ ある（ない もの {miss}）')
 
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
@@ -215,7 +215,7 @@ try:
             base = dict(cares=230, lv=4, run={'m': [2, 2, 2, 2], 'given': 8, 'got': 1, 'tk': 6, 'bond': 1, 'train': 4}, tr=8, stock=12)
             for win in (True, False):
                 pg = page(b, state(color=2 if win else 4, **base)); pg.evaluate("w=>{TCCare.S.test={trHearts:3,trWin:w}}", win); tap(pg, *TRAIN); pg.wait_for_function("()=>TCRun._t.trn&&TCRun._t.trn.t0>0", timeout=5000); v = pg.evaluate("()=>{const v=document.querySelector('#tcTrain video');return [v.src.split('/').pop(),v.muted,v.videoWidth,v.videoHeight,JSON.parse(localStorage.getItem('tengel.tc')).tr]}")
-                check(v[0] == ('tc_train_black.mp4' if win else 'tc_train_hada.mp4') and v[1] and v[2:4] == [1080, 1920], f'馬の 色の 動画が 流れる（{v[:4]}）'); check(v[4] == 10 and S(pg)['trShow'] == 8, '数は 押した ときに 決まって 保存（8＋2＝10個まで）・見せるのは 動画の あと')
+                check(v[0] == ('tc_train2_black.mp4' if win else 'tc_train2_hada.mp4') and v[1] and v[2:4] == [1080, 1920], f'馬の 色の 動画が 流れる（{v[:4]}）'); check(v[4] == 10 and S(pg)['trShow'] == 8, '数は 押した ときに 決まって 保存（8＋2＝10個まで）・見せるのは 動画の あと')
                 pg.wait_for_timeout(200); pg.touchscreen.tap(195, 500); pg.wait_for_timeout(150); check(pg.evaluate("()=>!!TCRun._t.trn"), 'はじまって すぐの タップでは とばさない'); pg.wait_for_timeout(1000); shot(pg, f'v323_train{int(win)}'); pg.touchscreen.tap(195, 500); pg.wait_for_function("()=>!TCRun.isOpen()", timeout=2000)
                 pg.wait_for_function("()=>TCApp.state.run.train===5", timeout=4000); pg.wait_for_function("()=>TCCare.S.lot&&TCCare.S.lot.k==='tr'", timeout=9000); pg.wait_for_function("()=>TCCare.S.tr===0&&!TCCare.S.lot&&TCCare.S.phase==='idle'", timeout=15000); s = S(pg); check(s['stock'] == (17 if win else 12) and s['run']['train'] == 5 and s['run']['bond'] == 1 and s['tr'] == 0, f"10個 → 抽選（{'当たり：お世話トークン ＋5' if win else 'ハズレ：そのまま'}・{s['stock']}個）・達成 5回め・0個に もどる"); check(not pg.errs, f'エラーなし（{pg.errs[:2]}）'); pg.context.close()
             pg = page(b, state(color=0, **dict(base, stock=22, tr=9))); pg.evaluate("()=>{TCCare.S.test={trHearts:1,trWin:true}}"); tap(pg, *TRAIN); pg.wait_for_function("()=>TCRun._t.trn&&TCRun._t.trn.t0>0", timeout=5000); t0 = time.time(); pg.wait_for_function("()=>!TCRun.isOpen()", timeout=9000); d = time.time() - t0; pg.wait_for_timeout(4000); s = S(pg)
@@ -252,19 +252,16 @@ try:
 
         if on('full'):
             print('■ レースを さいごまで 見る（音の じゅんばん・60コマ／秒の 動画・3D・表彰）')
-            HOOK = """(()=>{const F=window.fetch,T=new WeakMap();window.PLAY=[];window.fetch=async(...a)=>{const r=await F(...a),u=String(a[0]).split('/').pop(),g=r.arrayBuffer.bind(r);r.arrayBuffer=async()=>{const b=await g();T.set(b,u);return b};return r};
-              const D=AudioContext.prototype.decodeAudioData;AudioContext.prototype.decodeAudioData=function(b,ok,ng){const u=T.get(b);const q=D.call(this,b,x=>{T.set(x,u);if(ok)ok(x)},ng);return q};const S=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){PLAY.push([T.get(this.buffer)||'?',+performance.now().toFixed(0)]);return S.apply(this,a)}})()"""
-            pg = page(b, state(cares=230, lv=4, color=2, hn='クロ', run={'m': [4, 4, 0, 0], 'given': 8, 'got': 1, 'tk': 6, 'bond': 30, 'train': 15})); pg.context.add_init_script(HOOK); pg.reload(); opened(pg)
+            pg = page(b, state(cares=230, lv=4, color=2, hn='クロ', run={'m': [4, 4, 0, 0], 'given': 8, 'got': 1, 'tk': 6, 'bond': 30, 'train': 15}))
             race_in(pg, 'win'); f = frame(pg); pg.wait_for_timeout(500); act = pg.evaluate("()=>{const E=TCApp.state.race,d=tengerSkillsX(E);return d}".replace('tengerSkillsX(E)', 'TCRun.outcome(E)')); f.locator('#draw').tap(); f.wait_for_selector('#lineup:not([hidden])', timeout=9000); pg.wait_for_timeout(2600); f.locator('#lineup').tap(); f.wait_for_selector('#enterRace:not([hidden])'); pg.wait_for_timeout(250); f.locator('#enterRace').tap()
-            f.wait_for_selector('#finishRace:not([hidden])', timeout=60000); t0 = time.time(); seen = set(); vid = []
+            f.wait_for_selector('#finishRace:not([hidden])', timeout=60000); t0 = time.time(); seen = set(); vid = []; order = []
             while time.time() - t0 < 120:
-                pg.wait_for_timeout(250); q = f.evaluate("()=>{const c=document.getElementById('course'),v=document.getElementById('victor');return [document.getElementById('timer').textContent,!document.getElementById('showPlaces').hidden,c.videoWidth,c.videoHeight,document.getElementById('landscape').hidden,!!v&&!v.hidden]}"); vid.append(q[2:5]); k = int(q[0].split(':')[1]); seen.add((k, q[5]))
+                pg.wait_for_timeout(250); q = f.evaluate("()=>{const c=document.getElementById('course'),v=document.getElementById('victor');return [document.getElementById('timer').textContent,!document.getElementById('showPlaces').hidden,c.videoWidth,c.videoHeight,document.getElementById('landscape').hidden,!!v&&!v.hidden,window.tengerSound?tengerSound.playing:[]]}"); vid.append(q[2:5]); order += [x for x in q[6] if x not in order]; k = int(q[0].split(':')[1]); seen.add((k, q[5]))
                 if q[1]: break
             d = time.time() - t0; pg.wait_for_timeout(300); check(q[1] and 45 < d < 75 and k == 50, f'さいごまで 走って 止まる（{d:.0f}秒・時計 {q[0]}）'); check([1080, 1920, True] in vid and not any(not v[2] for v in vid), '競馬場は 動画（1080×1920）の まま（止まった 絵に 切りかわらない）')
             check(any(on3d for s_, on3d in seen if 5 <= s_ < 27) and any(on3d for s_, on3d in seen if s_ >= 31), '馬は まさちゃんの 3D（直線・優勝・表彰）'); s = S(pg); check(s['run']['places'] == [1] and s['pts'] == 41180, 'ゴールの ときに 1着・5,000P'); shot(pg, 'v323_podium')
-            f.locator('#showPlaces').tap(); pg.wait_for_timeout(600); f.locator('#afterRace').tap(); pg.wait_for_timeout(1200); pl = [x[0].replace('tc_se_rc_', '').replace('.m4a', '') for x in pg.evaluate('()=>PLAY') if x[0].startswith('tc_se_rc_')]
-            order = [x for x in pl if x in ('drum', 'drawn', 'crowd', 'call', 'gate', 'hoof', 'shutter', 'goal', 'win')]; check(order == ['drum', 'drawn', 'crowd', 'call', 'gate', 'hoof', 'shutter', 'goal', 'win'] or (sorted(order) == sorted(['drum', 'drawn', 'crowd', 'call', 'gate', 'hoof', 'shutter', 'goal', 'win']) and order[:2] == ['drum', 'drawn'] and order[-3:] == ['shutter', 'goal', 'win']), f'音の じゅんばん（{pl}）')
-            check(pg.evaluate("()=>TCRun._t.loops.length") == 0 and not pg.errs, f'くり返しの 音が のこらない・エラーなし（{pg.errs[:2]}）'); pg.context.close()
+            f.locator('#showPlaces').tap(); pg.wait_for_timeout(600); f.locator('#afterRace').tap(); pg.wait_for_timeout(1200); order = [x for x in order if x in ('field', 'stride', 'fanfare')]      # 第4.324版：音は まさちゃんの もの（race/sound.js：くわしくは test_v324.py）
+            check(order == ['field', 'stride', 'fanfare'], f'音の じゅんばん：レース → ウイニングランの ひづめ → ファンファーレ（{order}）'); check(pg.evaluate("()=>TCRun._t.snd") is None and not pg.errs, f'とじた あとに 音が のこらない・エラーなし（{pg.errs[:2]}）'); pg.context.close()
 
         if on('visit'):
             print('■ 神様馬・幻の馬が いる 間・「← 戻る」')

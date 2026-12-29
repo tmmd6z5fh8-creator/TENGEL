@@ -20,7 +20,7 @@ async function loadRacers(w,h,soloOnly=false) {
  layout(location=3) in uvec4 joints;
  layout(location=4) in vec4 weights;
  layout(location=5) in vec4 faceInk;
- out vec4 printColour;
+ flat out vec4 printColour;
  uniform mat4 bone[17];
  uniform vec4 cam;
  uniform vec4 spot;
@@ -28,7 +28,11 @@ async function loadRacers(w,h,soloOnly=false) {
  out vec2 tex;
  out vec3 norm;
  void main(){
-   mat4 skin=bone[joints.x]*weights.x+bone[joints.y]*weights.y+bone[joints.z]*weights.z+bone[joints.w]*weights.w;
+   // All but a few distant vertices use one or two joints. The rest
+   // retain their original four-influence skin, including the hero mesh.
+   mat4 skin=bone[joints.x]*weights.x+bone[joints.y]*weights.y;
+   if(weights.z+weights.w>0.)
+      skin+=bone[joints.z]*weights.z+bone[joints.w]*weights.w;
    vec3 a=(skin*vec4(position,1.)).xyz;
    a.z+=.24;
    a.x+=a.y*tilt;
@@ -48,7 +52,7 @@ async function loadRacers(w,h,soloOnly=false) {
  uniform sampler2D coat, occlusion;
  uniform int coatId;
  in vec2 tex;
- in vec4 printColour;
+ flat in vec4 printColour;
  uniform bool field;
  in vec3 norm;
  out vec4 frag;
@@ -147,7 +151,8 @@ async function loadRacers(w,h,soloOnly=false) {
  uniform vec2 keyframe;
  uniform vec4 cam,spot;
  uniform float tilt;
- out vec3 colour;
+ flat out vec3 colour;
+ out vec2 glyph;
  void main(){
    vec3 a=mix(xyz,nextPosition,keyframe.x)*keyframe.y;
    a.z+=.24;
@@ -158,18 +163,19 @@ async function loadRacers(w,h,soloOnly=false) {
    float depth=dz*cam.z-a.y*cam.w;
    vec2 pt=spot.xy+vec2(dx,-dy)*spot.z;
    gl_Position=vec4(pt.x/540.-1.,1.-pt.y/960.,spot.w+.014*depth,1.);
-   colour=pigment*keyframe.y;
+   colour=pigment*keyframe.y;glyph=colour.gb;
  }`);
  shader(gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;
- in vec3 colour;
+ flat in vec3 colour;
+ in vec2 glyph;
  uniform sampler2D saddle;
  uniform float stall;
  out vec4 frag;
  void main(){
    if(colour.r<-.5){
      vec2 index=vec2(mod(stall,4.),floor(stall/4.));
-     vec4 label=texture(saddle,(index+colour.gb)*.25);
+     vec4 label=texture(saddle,(index+glyph)*.25);
      if(label.a<.38) discard;
      frag=vec4(label.rgb,1.);
    }else frag=vec4(colour,1.);
@@ -182,18 +188,21 @@ async function loadRacers(w,h,soloOnly=false) {
  const wearing=gl.createVertexArray(),wearBuffer=gl.createBuffer(),kit=new Float32Array(165000);
  gl.bindVertexArray(wearing);
  gl.bindBuffer(gl.ARRAY_BUFFER,wearBuffer);
- gl.bufferData(gl.ARRAY_BUFFER,kit.byteLength,gl.STREAM_DRAW);
+ // Each complete upload replaces the prior stream, so the GPU can
+ // finish reading the previous horse while the next one is prepared.
  gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
  gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
  gl.bindVertexArray(null);
  // A second UV patch on the saddlecloth: the number is a marking, not
  // a floating badge. Occlusion follows the rider's near boot in a turn.
- function bib(n){
-   for(const side of [-1,1]){
-     for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){
+ const bibUV=[0,0, 1,0, 0,1, 0,1, 1,0, 1,1];
+ function bib(n,pose=rig){
+   for(let side=-1;side<=1;side+=2){
+     for(let k=0;k<bibUV.length;k+=2){
+       const u=bibUV[k],v=bibUV[k+1];
        const x=side*.356, y=1.516-.388*v,z=-.439-side*(u-.5)*.466;
-       for(let h=0;h<3;h++)kit[n++]=rig[h]*x+rig[4+h]*y+rig[8+h]*z+rig[12+h];
+       for(let h=0;h<3;h++)kit[n++]=pose[h]*x+pose[4+h]*y+pose[8+h]*z+pose[12+h];
        kit[n++]=-1;kit[n++]=u;kit[n++]=v;
      }
    }
@@ -204,8 +213,30 @@ async function loadRacers(w,h,soloOnly=false) {
  // projected reduction of stage5, retaining the 17 original joint weights.
  // Seven UV samples per triangle and coat are baked into per-face paper
  // colours and occlusion so the tiny folded details do not shimmer.
- const fieldRig=gl.createVertexArray();
- const fieldPaint=gl.createBuffer();
+ // A flat varying in ES 3 comes from the last corner of a triangle.
+ // Reuse shared positions for the first two corners. Give every face
+ // its own last corner for paper colour; never change winding or order.
+ function indexedCorners(ids){
+   const last=new Int32Array(ids.length);last.fill(-1);
+   const index=new Uint16Array(ids.length),source=new Uint16Array(ids.length);
+   const inked=new Uint8Array(ids.length);
+   let unique=0;
+   for(let i=0;i<ids.length;i++){
+     const id=ids[i],paint=i%3===2;
+     let dst=last[id];
+     if(dst<0||(paint&&inked[dst]))dst=last[id]=unique++;
+     if(paint||!inked[dst])source[dst]=i;
+     if(paint)inked[dst]=1;
+     index[i]=dst;
+   }
+   return {index,source,unique};
+ }
+ function indices(data){
+   const b=gl.createBuffer();
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data,gl.STATIC_DRAW);
+   return b;
+ }
  function resident(bytes){
    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
    gl.bufferData(gl.ARRAY_BUFFER,bytes,gl.STATIC_DRAW);return b;
@@ -219,9 +250,10 @@ async function loadRacers(w,h,soloOnly=false) {
    if(data.byteLength!==8+32*v+26*f||v<17||f<1)throw Error('bend');
    const size=f*3,ids=new Uint16Array(data,8+32*v,size);
    const geom=new Uint8Array(data,8,32*v),tints=new Uint8Array(data,8+32*v+6*f);
-   const streams=new Uint8Array(32*size),paint=new Uint8Array(20*size);
-   for(let i=0;i<size;i++){
-     const j=ids[i];
+   const {index,source,unique}=indexedCorners(ids);
+   const streams=new Uint8Array(32*unique),paint=new Uint8Array(20*unique);
+   for(let i=0;i<unique;i++){
+     const corner=source[i],j=ids[corner];
      for(let k=0;k<12;k++){
        streams[i*32+k]=geom[j*12+k];
        streams[i*32+12+k]=geom[12*v+j*12+k];
@@ -229,21 +261,28 @@ async function loadRacers(w,h,soloOnly=false) {
      for(let k=0;k<4;k++){
        streams[i*32+24+k]=geom[24*v+j*4+k];
        streams[i*32+28+k]=geom[28*v+j*4+k];
-       for(let c=0;c<5;c++)paint[(c*size+i)*4+k]=tints[(c*f+Math.floor(i/3))*4+k];
+       for(let c=0;c<5;c++)paint[(c*unique+i)*4+k]=tints[(c*f+Math.floor(corner/3))*4+k];
      }
    }
-   gl.bindVertexArray(fieldRig);resident(streams);
-   attr(0,3,gl.FLOAT,32,0);attr(1,3,gl.FLOAT,32,12);
-   gl.enableVertexAttribArray(3);
-   gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,32,24);
-   attr(4,4,gl.UNSIGNED_BYTE,32,28,true);
-   gl.bindBuffer(gl.ARRAY_BUFFER,fieldPaint);
-   gl.bufferData(gl.ARRAY_BUFFER,paint,gl.STATIC_DRAW);
-   gl.enableVertexAttribArray(5);
+   const geometry=resident(streams),dye=resident(paint),vaos=[];
+   let elements;
+   for(let id=0;id<5;id++){
+     const vao=gl.createVertexArray();
+     vaos.push(vao);gl.bindVertexArray(vao);
+     gl.bindBuffer(gl.ARRAY_BUFFER,geometry);
+     attr(0,3,gl.FLOAT,32,0);attr(1,3,gl.FLOAT,32,12);
+     gl.enableVertexAttribArray(3);
+     gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,32,24);
+     attr(4,4,gl.UNSIGNED_BYTE,32,28,true);
+     gl.bindBuffer(gl.ARRAY_BUFFER,dye);
+     attr(5,4,gl.UNSIGNED_BYTE,4,id*unique*4,true);
+     if(!id)elements=indices(index);
+     else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
+   }
    gl.bindVertexArray(null);
-   return size;
+   return {vaos,size};
  }
- const farCount=bendHorse(bend);
+ const far=bendHorse(bend);
  // Jockey mesh topology is identical across silks for a full stride. Store
  // positions once, every 1/24 cycle. The vertex shader blends the exact two
  // poses at each horse's own phase, with its own kit, number and reins.
@@ -264,67 +303,143 @@ async function loadRacers(w,h,soloOnly=false) {
        if(j<16)colors[3*(j*size+i)+k]=Math.round(kit[6*i+3+k]*8192);
      }
    }
-   xyz.set(xyz.subarray(0,size*3),size*3*samples);
+   // Two gear points may coincide at rest and separate when a joint
+   // bends. Share them only if all 24 samples are bit-identical. The
+   // saddle number has per-corner UVs, so keep its 12 corners distinct.
+   const ids=new Uint16Array(size),seen=new Map();
+   for(let i=0;i<size;i++){
+     const k=i*3,key=(xyz[k]*65536+xyz[k+1])*65536+xyz[k+2];
+     let id=seen.get(key);
+     if(id!==undefined&&i<size-12){
+       for(let j=1;j<samples;j++){
+         const a=j*size*3+k,b=j*size*3+3*id;
+         if(xyz[a]!==xyz[b]||xyz[a+1]!==xyz[b+1]||xyz[a+2]!==xyz[b+2]){id=undefined;break}
+       }
+     }else id=undefined;
+     if(id===undefined){id=i;seen.set(key,id)}
+     ids[i]=id;
+   }
+   const {index,source,unique}=indexedCorners(ids);
+   // Compact in place. Source indices may follow a shared destination,
+   // so read each frame into the reusable float workspace first.
+   function compact(data,frames){
+     for(let j=0;j<frames;j++){
+       for(let i=0;i<unique;i++){
+         const m=3*(size*j+source[i]);
+         kit[i*3]=data[m];kit[i*3+1]=data[m+1];kit[i*3+2]=data[m+2];
+       }
+       data.set(kit.subarray(0,unique*3),j*unique*3);
+     }
+   }
+   compact(xyz,samples);compact(colors,16);
+   xyz.set(xyz.subarray(0,unique*3),unique*3*samples);
    gl.bindVertexArray(fieldGear);
-   const positions=resident(xyz);
-   const shades=resident(colors);
+   const positions=resident(xyz.subarray(0,unique*3*(samples+1)));
+   const shades=resident(colors.subarray(0,unique*3*16));
+   indices(index);
    for(let k=0;k<3;k++)gl.enableVertexAttribArray(k);
    gl.bindVertexArray(null);
-   return {size,positions,shades};
+   return {size,bytes:unique*6,positions,shades};
  }
  const cached=cacheJockey();
  function drawCachedJockey(e){
    const k=samples*(e.phase-Math.floor(e.phase)),i=Math.floor(k);
-   const bytes=cached.size*6;
-   gl.bindVertexArray(fieldGear);
+   const bytes=cached.bytes;
    gl.bindBuffer(gl.ARRAY_BUFFER,cached.positions);
    gl.vertexAttribPointer(0,3,gl.SHORT,false,0,i*bytes);
    gl.vertexAttribPointer(2,3,gl.SHORT,false,0,(i+1)*bytes);
    gl.bindBuffer(gl.ARRAY_BUFFER,cached.shades);
    gl.vertexAttribPointer(1,3,gl.SHORT,false,0,(e.no-1)*bytes);
    gl.uniform2f(keyframe,k-i,1/8192);
-   gl.drawArrays(gl.TRIANGLES,0,cached.size);
+   gl.drawElements(gl.TRIANGLES,cached.size,gl.UNSIGNED_SHORT,0);
  }
+ // During the podium idle, use the existing two-pose vertex shader
+ // to interpolate gear at display rate. The body still receives its exact
+ // pose every tick. Two rolling buffers per winner replace a full rebuild
+ // of 22,008 equipment vertices at every 60/120 Hz refresh.
+ const podium=[],idleRig=new Float32Array(17*16);
+ function podiumGear(e,j,t){
+   let slot=podium[j];
+   if(!slot){
+     const pair=[gl.createBuffer(),gl.createBuffer()],vaos=[];
+     for(let side=0;side<2;side++){
+       const vao=gl.createVertexArray();vaos.push(vao);
+       gl.bindVertexArray(vao);
+       gl.bindBuffer(gl.ARRAY_BUFFER,pair[side]);
+       attr(0,3,gl.FLOAT,24,0);attr(1,3,gl.FLOAT,24,12);
+       gl.bindBuffer(gl.ARRAY_BUFFER,pair[1-side]);
+       attr(2,3,gl.FLOAT,24,0);
+     }
+     slot=podium[j]={pair,vaos,stamp:[-1,-1],id:0,count:0};
+   }
+   if(e.no!==slot.id){
+     slot.id=e.no;slot.stamp.fill(-1);
+   }
+   const rate=24,frame=(t-38)*rate,i=Math.floor(frame);
+   for(let n=i;n<=i+1;n++){
+     const side=n&1;
+     if(slot.stamp[side]===n)continue;
+     const at=38+n/rate,phase=e.phase+(at-t)*.15;
+     horsePose(phase,0,at,e.no,idleRig);
+     const length=bib(outfit(kit,idleRig,phase,0,at,e.no,1),idleRig);
+     gl.bindBuffer(gl.ARRAY_BUFFER,slot.pair[side]);
+     gl.bufferData(gl.ARRAY_BUFFER,kit,gl.STREAM_DRAW,0,length);
+     slot.count=length/6;slot.stamp[side]=n;
+   }
+   gl.bindVertexArray(slot.vaos[i&1]);
+   gl.uniform2f(keyframe,frame-i,1);
+   gl.drawArrays(gl.TRIANGLES,0,slot.count);
+ }
+ // Horses occupy disjoint depth bands. Render horse bodies in one
+ // pass and their tack in the other while retaining the shared Z buffer.
+ const cameras=new Float64Array(16*4);
+ const bones=Array.from({length:16},()=>new Float32Array(17*16));
  function render(ctx,pack,t){
    if(lost||gl.isContextLost())throw Error('context');
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   // Keep the same geometry, material and rider paths on both sides
-   // of the broadcast cut. Only the camera projection changes.
    const field=t>=4&&t<30;
    gl.useProgram(baseProgram);gl.uniform1i(fieldLoc,field?1:0);
-   pack.forEach((e,j)=>{
-     horsePose(e.phase,e.run,t,e.no,rig);
-     const depth=.88-j*.112;
-     const cc=Math.cos(e.angle),ss=Math.sin(e.angle),ce=Math.cos(e.elev),se=Math.sin(e.elev);
-     gl.useProgram(baseProgram);
-     if(field){
-       gl.bindVertexArray(fieldRig);gl.bindBuffer(gl.ARRAY_BUFFER,fieldPaint);
-       gl.vertexAttribPointer(5,4,gl.UNSIGNED_BYTE,true,0,e.coat*farCount*4);
-     }else{
-       gl.bindVertexArray(null);
-       gl.bindTexture(gl.TEXTURE_2D,mats.get(e.coat));
+   if(!field)gl.bindVertexArray(null);
+   let previous=-1;
+   for(let j=0;j<pack.length;j++){
+     const e=pack[j],k=j*4,pose=bones[j];
+     horsePose(e.phase,e.run,t,e.no,pose);
+     const cc=cameras[k]=Math.cos(e.angle),ss=cameras[k+1]=Math.sin(e.angle);
+     const ce=cameras[k+2]=Math.cos(e.elev),se=cameras[k+3]=Math.sin(e.elev);
+     if(previous!==e.coat){
+       if(field)gl.bindVertexArray(far.vaos[e.coat]);
+       else gl.bindTexture(gl.TEXTURE_2D,mats.get(e.coat));
+       gl.uniform1i(coatId,e.coat);
+       previous=e.coat;
      }
-     gl.uniform1i(coatId,e.coat);
-     gl.uniformMatrix4fv(bone,false,rig);
+     gl.uniformMatrix4fv(bone,false,pose);
      gl.uniform1f(tilt,e.lean||0);
      gl.uniform4f(cam,cc,ss,ce,se);
-     gl.uniform4f(spot,e.x,e.y,e.s,depth);
-     if(field)gl.drawArrays(gl.TRIANGLES,0,farCount);
-     else gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
-     gl.useProgram(gear);
+     gl.uniform4f(spot,e.x,e.y,e.s,.88-j*.112);
+     gl.drawElements(gl.TRIANGLES,field?far.size:count,gl.UNSIGNED_SHORT,0);
+   }
+   gl.useProgram(gear);
+   if(field)gl.bindVertexArray(fieldGear);
+   else if(t<38){
+     gl.bindVertexArray(wearing);
+     gl.uniform2f(keyframe,0,1);
+     gl.bindBuffer(gl.ARRAY_BUFFER,wearBuffer);
+   }
+   for(let j=0;j<pack.length;j++){
+     const e=pack[j],k=j*4;
      gl.uniform1f(kstall,e.no-1);
      gl.uniform1f(ktilt,e.lean||0);
-     gl.uniform4f(kcam,cc,ss,ce,se);
-     gl.uniform4f(kspot,e.x,e.y,e.s,depth);
+     gl.uniform4f(kcam,cameras[k],cameras[k+1],cameras[k+2],cameras[k+3]);
+     gl.uniform4f(kspot,e.x,e.y,e.s,.88-j*.112);
      if(field)drawCachedJockey(e);
+     else if(t>=38)podiumGear(e,j,t);
      else{
-       gl.uniform2f(keyframe,0,1);
-       const countFloats=bib(outfit(kit,rig,e.phase,e.run,t,e.no,t>=30?1:0));
-       gl.bindVertexArray(wearing);gl.bindBuffer(gl.ARRAY_BUFFER,wearBuffer);
-       gl.bufferSubData(gl.ARRAY_BUFFER,0,kit,0,countFloats);
+       const pose=bones[j];
+       const countFloats=bib(outfit(kit,pose,e.phase,e.run,t,e.no,t>=30?1:0),pose);
+       gl.bufferData(gl.ARRAY_BUFFER,kit,gl.STREAM_DRAW,0,countFloats);
        gl.drawArrays(gl.TRIANGLES,0,countFloats/6);
      }
-   });
+   }
    if(lost||gl.isContextLost())throw Error("context");
    return canvas;
  }

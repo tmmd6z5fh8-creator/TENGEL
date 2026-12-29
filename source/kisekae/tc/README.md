@@ -140,3 +140,14 @@
   - `train`：動画 5本（絵＝音なし mp4・音＝m4a）／`video`：競馬場の 動画（38.1秒 から あとは 表彰台の 下に かくれる ので 止める）
 - 音：`python3 kisekae/tc/snd/sfx_race.py ios/tc_assets`（ぜんぶ 計算・`hoof` と `crowd` は くり返す 音）
 - **絵・3D・動画・音は リポジトリに 入れない**
+
+## 第4.324版（12/30 まさちゃん「テンゲルのトレーニングセンターのレースアプリ変更点があるからzipから読み取って最新のバージョンにして！」）
+
+- もとの ファイル（TENGER_Race_FarRail_Plus.zip）は 読む だけ。`python3 kisekae/tc/race_prep.py <もとの フォルダ> ios/tc_assets race2,sound2,train2,video2`（`race/`＝zip の `TENGER_Race/web/`・`train/`＝`TENGER_Training/`）
+  - `race2`：`rc_cuts2.webp`・`rc_line2.webp`・`rc_cheer.webp`・`rc_b000〜054.webp`（動画が 使えない ときの 絵）＝ もとの ファイルの まま／`sound2`：`rc_snd_*`（mp3 10こ・wav 1こ）＝ もとの ファイルの まま（字に した 控え `bank.js` は 使わない）
+  - `video2`：`rc_course2.mp4`（60コマ／秒・CRF 30・38.1秒から 止め絵：前の 版と 同じ 作り方。軽い 方 `compact.mp4` は 使わない）／`train2`：`tc_train2_<色>.mp4`（音なし・CRF 29）・`tc_se_train2_<色>.m4a`（その 動画の 音）
+- **前の ものは 消さない・上書きしない**（名前の うしろに 2 を つけて 置く。アプリに 入れるのは 新しい 方だけ：`assets_dir.py` の `superseded('tc_assets', …)`）
+- テンゲル用に かえた 所（ほかは もとの アプリの まま。新しい zip が 来たら `git merge-file <ここの ファイル> <前の zip の もの> <新しい zip の もの>` で 合わせる）
+  - `sound.js`：音の 出口（トレーニングセンターの `window.TCRaceAudio`）・ファイルの 名前・消音の ボタンなし・`dispose`／`refresh`（はじめの メモ）／`host.js`：`postMessage` で やりとり（はじめの メモ）
+  - `racing.js`：動画は 1本（軽い 方なし）・`rc_*` の 名前・`unlock`・応援で 逆転する ときの 実況の 札（`callers`：最後の ひと伸びまでは もとの 先頭の 馬の 番号）／`draw.js`：毛の 色・色ごとの 抽選の 絵・「トレーニングセンターへ」／`course.js`：走り方の 順番の 保存の 名前（`tengel.tcpace`）
+  - `mesh.js`・`sprites.js`：3D の 形を `.bin` で 読む・`rc_*` の 名前／`cheer-ui.js`：絵の 名前／`cheer.css`：「応援を届けた！」の 字の 大きさ（4.48 → 4.1cqw：ラッパと 星に 重ならない）／`race.css`：色ごとの 絵（`#artCoat`）・まわりの すきま

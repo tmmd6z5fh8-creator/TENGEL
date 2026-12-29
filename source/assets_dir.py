@@ -146,6 +146,13 @@ def superseded(name, files):
             mm = re.fullmatch(r'tc_horse_bk_(.+_s\d)v2\.json', f)
             if mm and f'tc_c_{mm.group(1)}v2.webp' in files:
                 old |= files & {f'tc_horse_bk_{mm.group(1)}.json', f'tc_c_{mm.group(1)}.webp'}
+        # 第4.324版（まさちゃん 2026/12/30 05:15「テンゲルのトレーニングセンターのレースアプリ変更点があるからzipから読み取って最新のバージョンにして！」）：レースは 新しい zip の
+        #   競馬場の 動画・絵と、まさちゃんの 音（rc_course2.mp4・rc_cuts2.webp・rc_line2.webp・rc_b<番号>.webp・rc_snd_*）、トレーニングは 森の 動画と 音（tc_train2_*・tc_se_train2_*）を 使う（kisekae/tc/race_prep.py）。
+        #   新しい ものが ある とき、第4.323版の もの（姫が 作った レースの 音 tc_se_rc_* も）は 入れない（もとの フォルダには 残す）
+        for new, prev in (('rc_course2.mp4', r'rc_course\.mp4'), ('rc_cuts2.webp', r'rc_cuts\.webp'), ('rc_line2.webp', r'rc_line\.webp'), ('rc_b054.webp', r'rc_f\d{3}\.webp'), ('rc_snd_field.mp3', r'tc_se_rc_\w+\.m4a')):
+            if new in files:
+                old |= {f for f in files if re.fullmatch(prev, f)}
+        old |= {f for f in files for mm in [re.fullmatch(r'tc_(se_)?train_(\w+)\.(mp4|m4a)', f)] if mm and {f'tc_train2_{mm.group(2)}.mp4', f'tc_se_train2_{mm.group(2)}.m4a'} <= files}
         return old
     return set()
 

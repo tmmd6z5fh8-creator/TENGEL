@@ -9,7 +9,9 @@
 //   ■ レース：5段階目の 大きさに 入ると 出走権 6枚。1枚で 1レース（race/series.js の 6戦：5,000・5,000・5,000・10,000・15,000・20,000P・1着で もらえる）。次の 子に なると はじめ（第1戦・6枚は 5段階目に なってから）に もどる
 //     ・画面は まさちゃんの レースの アプリ（race/ → tc_race.html・tc_race.js）を iframe で 開く。出走の 中身（馬・乱数 8つ）は 出走権を 使った ときに 決めて 保存（st.race）＝ 途中で 閉じても 引き直せない・出走権も へらない（続きから）
 //     ・1着か どうかと ポイントは ここで 計算（outcome：レースの 画面と 同じ きまり）。同じ レースの ポイントは 1回 だけ（台帳の id＝raceId）
-//   この ファイルは：きまり（計算 だけ）・脚質ボードと 2つの ボタンの 絵・窓（出走確認・トレーニングの 動画・レース・脚質適性）・レースの 音。
+//     ・応援（第4.324版・まさちゃん 2026/12/30 05:15「テンゲルのトレーニングセンターのレースアプリ変更点があるからzipから読み取って最新のバージョンにして！」）：レース中の「応援する！」を 最初の直線（4〜8秒）・コーナー（8〜20秒）・
+//       最終直線（20〜24秒）で 1回ずつ 押せる。1回ごとに 1/15 で「応援発動」、発動したら 1/3 で 逆転の 1着（race/cheer.js）。くじ（3つ×2）も 出走権を 使った ときに 決めて 保存・押した 所は その場で 保存（引き直せない・途中で 閉じても 逆転は のこる）
+//   この ファイルは：きまり（計算 だけ）・脚質ボードと 2つの ボタンの 絵・窓（出走確認・トレーニングの 動画・レース・脚質適性）。
 //   保存と お世話の 流れは tc_app.js（st.run・st.race）、ゲージと トレーニングの 動きは tc_care.js
 const TCRun = (() => {
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function' ? window.TC_ASSET(p) : p);
@@ -47,14 +49,20 @@ const TCRun = (() => {
     const id = 'tcr-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
     const E = { v: 1, protocol: 1, raceId: id, gen: o.gen, at: o.run.places.length, rolls: Array.from({ length: 8 }, () => Math.random()),
       profile: { horseId: 'tc-' + o.gen, name: o.name, coat: COAT[o.color] || COAT.brown, bond: o.run.bond, training: o.run.train, meters: o.run.m.slice() },
-      series: { completed: o.run.places.length, points: int(o.pts, 0, 1e12), places: o.run.places.slice() }, fin: null };
+      series: { completed: o.run.places.length, points: int(o.pts, 0, 1e12), places: o.run.places.slice() }, cheer: { rolls: Array.from({ length: 3 }, () => [Math.random(), Math.random()]), used: [] }, fin: null };
     return fit(E);
   }
   function fit(E) { try { tengerSkills.profile(E.profile); } catch (e) { E.profile.name = 'テンゲルのお馬さん'; tengerSkills.profile(E.profile); } return E; }      // レースで 使えない 名前（見えない 字 だけ など）は はじめの 名前で
-  function good(E) { try { if (!E || E.v !== 1 || !tengerSkills.id(E.raceId) || !ROUNDS[E.at]) return false; tengerSkills.decide(E.profile, E.rolls); return Array.isArray(E.series.places) && E.series.places.length === E.series.completed % ROUNDS.length; } catch (e) { return false; } }
+  function good(E) { try { if (!E || E.v !== 1 || !tengerSkills.id(E.raceId) || !ROUNDS[E.at]) return false; tengerSkills.decide(E.profile, E.rolls); if (E.cheer !== undefined) TengerCheer.snapshot(E.cheer); return Array.isArray(E.series.places) && E.series.places.length === E.series.completed % ROUNDS.length; } catch (e) { return false; } }
   function outcome(E) {                                // 1着か どうか（乱数から 決まる）と ポイント
-    const d = tengerSkills.decide(E.profile, E.rolls), R = ROUNDS[E.at];
-    return { won: d.playerWon, prize: d.playerWon ? R.prize : 0, name: R.name, no: R.number, frame: d.frame, n: d.n };
+    const b = tengerSkills.decide(E.profile, E.rolls), R = ROUNDS[E.at], d = TengerCheer.finalDecision(b, cheerHit(E));
+    return { won: d.playerWon, prize: d.playerWon ? R.prize : 0, name: R.name, no: R.number, frame: d.frame, n: d.n, flip: d.playerWon && !b.playerWon };      // flip：応援で 逆転した
+  }
+  // 応援：E.cheer＝{ rolls：区間ごとの [発動, 勝利]・used：押した [{ stage, raceTime }] }。前の 版（4.323）の 出走の 途中には ない → 応援の ボタンは 出ない
+  const cheerHit = E => !!E.cheer && E.cheer.used.some(u => TengerCheer.roll(...E.cheer.rolls[u.stage]).hit);
+  function cheer(E, stage, raceTime) {                  // 押した（レースの 画面から）：区間と 時刻が 合って いて、まだ 押して いない 区間 だけ。書きとめたら true
+    if (!E.cheer || E.fin || !(stage >= 0) || TengerCheer.stageAt(raceTime) !== stage || E.cheer.used.some(u => u.stage === stage)) return false;      // stage：0・1・2（stageAt は 区間の 外で −1）
+    E.cheer.used = E.cheer.used.concat({ stage, raceTime }).sort((a, b) => a.stage - b.stage); return true;
   }
 
   // ---------- 絵（脚質ボード・トレーニングの 丸・レースへ 出走する）----------
@@ -158,7 +166,7 @@ const TCRun = (() => {
 #tcTrain{position:absolute;inset:0;z-index:46;background:#0d1a10;opacity:0;transition:opacity .18s;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #tcTrain.on{opacity:1}#tcTrain video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #tcTrain p{position:absolute;left:0;right:0;margin:0;text-align:center;color:#fff;font:700 15px/1.4 "BIZ UDPGothic","Hiragino Sans",sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.45);pointer-events:none}
-#tcTrain .a{top:14px;font-size:20px}#tcTrain .b{bottom:18px;opacity:0;transition:opacity .3s}#tcTrain.sk .b{opacity:1}
+#tcTrain .b{bottom:18px;opacity:0;transition:opacity .3s}#tcTrain.sk .b{opacity:1}
 #tcGo{position:absolute;inset:0;z-index:56;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(12,14,34,.66);opacity:0;transition:opacity .16s;touch-action:none}
 #tcGo.on{opacity:1}#tcGo .cap{margin:0 0 9px;width:min(88vw,58vh,470px);text-align:center;color:#ffe9b0;font:700 17px/1.45 "Hiragino Mincho ProN","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;letter-spacing:.04em;text-shadow:0 2px 5px rgba(0,0,0,.8)}
 #tcGo .cap b{color:#fff6d6}#tcGo .pn{position:relative;width:min(88vw,58vh,470px);aspect-ratio:1142/1034;container-type:inline-size;transform:scale(.94);transition:transform .2s cubic-bezier(.2,1.5,.5,1)}#tcGo.on .pn{transform:none}
@@ -172,20 +180,20 @@ const TCRun = (() => {
   let cssOn = false;
   function css() { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.id = 'tcRunCss'; s.textContent = CSS + (typeof TC_PANEL_CSS === 'string' ? TC_PANEL_CSS : ''); document.head.appendChild(s); }
 
-  // トレーニングの 動画（まさちゃんの 2個目の ファイル：色ごとに 5秒）。絵は 音なしの 動画・音は べつの ファイル（音の スイッチに 合わせる）。タップで とばせる。おわったら done()
-  const SKIP_AT = 0.9;
+  // トレーニングの 動画（まさちゃんの 森の トレーニング：色ごとに 5秒・「トレーニング開始！」「トレーニング完了！」の 字は 動画の 中。第4.324版）。絵は 音なしの 動画・音は べつの ファイル（音の スイッチに 合わせる）。タップで とばせる。おわったら done()
+  const SKIP_AT = 0.9, SKIP_OFF = 3.7;      // 「タップでスキップ」を 出す・しまう 秒（おわりは 動画の 下の 緑の 帯と 重なる ので しまう：押せば とばせる）
   let trn = null;
   function train(color, done) {
     if (trn) return; css();
     const el = document.createElement('div'); el.id = 'tcTrain'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'トレーニング中');
-    el.innerHTML = '<p class="a">トレーニング中！</p><p class="b">タップでスキップ</p>';
+    el.innerHTML = '<p class="b">タップでスキップ</p>';
     const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
     const T = trn = { el, v, t0: 0, end: false, tm: [], se: null, done };
-    v.addEventListener('playing', () => { if (T.t0 || T.end) return; T.t0 = performance.now(); el.classList.add('on'); T.se = A.se(`tc_se_train_${color}.m4a`, 1); T.tm.push(setTimeout(() => el.classList.add('sk'), SKIP_AT * 1000), setTimeout(() => trainEnd(T), 7500)); });
+    v.addEventListener('playing', () => { if (T.t0 || T.end) return; T.t0 = performance.now(); el.classList.add('on'); T.se = A.se(`tc_se_train2_${color}.m4a`, 1); T.tm.push(setTimeout(() => el.classList.add('sk'), SKIP_AT * 1000), setTimeout(() => el.classList.remove('sk'), SKIP_OFF * 1000), setTimeout(() => trainEnd(T), 7500)); });
     v.addEventListener('ended', () => trainEnd(T)); v.addEventListener('error', () => trainEnd(T));
     el.addEventListener('click', () => { if (T.t0 && performance.now() - T.t0 > SKIP_AT * 1000) trainEnd(T); });
     T.tm.push(setTimeout(() => { if (!T.t0) trainEnd(T); }, 3500));      // はじまらない（読めない・止められた）→ 動画なしで 先へ
-    v.src = AP(`tc_train_${color}.mp4`); el.insertBefore(v, el.firstChild); A.box().appendChild(el);
+    v.src = AP(`tc_train2_${color}.mp4`); el.insertBefore(v, el.firstChild); A.box().appendChild(el);
     try { const q = v.play(); if (q && q.catch) q.catch(() => { if (!T.t0) trainEnd(T); }); } catch (e) { trainEnd(T); }      // 指で 押した その 場で 始める（省電力モードの iPhone でも 動く）
   }
   function trainEnd(T, now) {
@@ -212,20 +220,20 @@ const TCRun = (() => {
     });
   }
 
-  // レースの 画面（tc_race.html）：E＝出走の 中身。onResult(着順) は 着順が 決まった とき 1回。閉じたら 返り値 'exit'（最後まで）・'back'（途中で 戻る）・'err'（読めない）
+  // レースの 画面（tc_race.html）：E＝出走の 中身。onResult(着順) は 着順が 決まった とき 1回・onCheer() は 応援を 押した とき（E.cheer.used に 書いた あと）。閉じたら 返り値 'exit'（最後まで）・'back'（途中で 戻る）・'err'（読めない）
   let rc = null;
-  function race(E, onResult) {
+  function race(E, onResult, onCheer) {
     css(); if (rc) return Promise.resolve('back');
     return new Promise(ok => {
       const el = document.createElement('div'); el.id = 'tcRace'; const f = document.createElement('iframe'); f.title = 'レース'; f.setAttribute('allow', 'autoplay');
-      const R = rc = { el, f, E, sent: false, rank: 0, tm: 0, end(why) { if (rc !== R) return; rc = null; clearTimeout(R.tm); window.removeEventListener('message', on); sndEnd(); try { f.src = 'about:blank'; } catch (e) { /* なし */ } el.remove(); ok(why); } };
+      const R = rc = { el, f, E, sent: false, rank: 0, tm: 0, end(why) { if (rc !== R) return; rc = null; clearTimeout(R.tm); window.removeEventListener('message', on); try { const q = f.contentWindow.tengerSound; if (q) q.dispose(); } catch (e) { /* なし */ } try { f.src = 'about:blank'; } catch (e) { /* なし */ } el.remove(); ok(why); } };
       function on(e) {
         const m = e.data; if (e.source !== f.contentWindow || !m || typeof m !== 'object' || !m.tengelRace) return;
-        if (m.tengelRace === 'ready') { if (R.sent) return; R.sent = true; clearTimeout(R.tm); f.contentWindow.postMessage({ tengelRace: 'entry', entry: { protocol: 1, raceId: E.raceId, profile: E.profile, series: E.series, rolls: E.rolls } }, '*'); }
+        if (m.tengelRace === 'ready') { if (R.sent) return; R.sent = true; clearTimeout(R.tm); f.contentWindow.postMessage({ tengelRace: 'entry', entry: { protocol: 1, raceId: E.raceId, profile: E.profile, series: E.series, rolls: E.rolls, cheer: E.cheer } }, '*'); }      // cheer：前の 版の 途中の レースでは undefined（＝ 応援なし）
         else if (m.tengelRace === 'bad') R.end('err');
-        else if (m.tengelRace === 'result') { if (m.raceId !== E.raceId) return; if (!R.rank) { R.rank = int(m.rank, 1, 16); onResult(R.rank); } f.contentWindow.postMessage({ tengelRace: 'ack', raceId: E.raceId }, '*'); }
-        else if (m.tengelRace === 'exit') R.end('exit');
-        else if (m.tengelRace === 'snd') { try { sound(m); } catch (x) { /* なし */ } }
+        else if (m.tengelRace === 'cheer') { if (m.raceId === E.raceId && !R.rank && cheer(E, m.stage, m.raceTime) && onCheer) onCheer(); }
+        else if (m.tengelRace === 'result') { if (m.raceId !== E.raceId) return; if (!R.rank) { for (const q of m.cheerTaps || []) if (cheer(E, q.stage, q.raceTime) && onCheer) onCheer(); R.rank = int(m.rank, 1, 16); onResult(R.rank); } f.contentWindow.postMessage({ tengelRace: 'ack', raceId: E.raceId }, '*'); }
+        else if (m.tengelRace === 'exit') { A.se('tc_se_button.m4a'); R.end('exit'); }
       }
       window.addEventListener('message', on); R.tm = setTimeout(() => R.end('err'), 20000);
       f.addEventListener('load', () => { if (rc === R && !R.sent) { clearTimeout(R.tm); R.tm = setTimeout(() => R.end('err'), 5000); } });      // ページは 開けたのに 中身が 動かない
@@ -241,43 +249,18 @@ const TCRun = (() => {
   }
   const panelEl = () => document.querySelector('#tcOv #trainingPanel');
 
-  // ---------- レースの 音（きっかけは レースの 画面から：race/host.js の raceSound）----------
-  const RSE = ['tc_se_rc_drum.m4a', 'tc_se_rc_drawn.m4a', 'tc_se_rc_switch.m4a', 'tc_se_rc_call.m4a', 'tc_se_rc_gate.m4a', 'tc_se_rc_shutter.m4a', 'tc_se_rc_win.m4a', 'tc_se_rc_goal.m4a', 'tc_se_rc_place.m4a'];
-  const RLOOP = { hoof: ['tc_se_rc_hoof.m4a', 4], crowd: ['tc_se_rc_crowd.m4a', 8] };      // くり返す 音：ファイル・1回りの 秒（前後に 0.5秒の つづきが ある 形：tc_app.js の SND.ring）
-  const lp = {}; let lv = {}, live = false, cur = [];
-  const say = (f, g, at) => { const p = Promise.resolve(A.se(f, g, at)); cur.push(p); if (cur.length > 4) cur.shift(); };      // ふしの ある 長めの 音（止めた・戻った ときに すっと 消す）
-  const hush = sec => { for (const p of cur) p.then(s => { if (s) A.fade(s, sec); }).catch(() => { }); cur = []; };
-  function loop(k, gain, sec) { lv[k] = gain; if (lp[k]) { lp[k].set(gain, sec); return; } if (gain <= 0) return; const L = lp[k] = { h: null, off: false, set(v, s) { if (L.h) L.h.set(v, s); }, stop(s) { L.off = true; if (L.h) L.h.stop(s); } }; Promise.resolve(A.ring(RLOOP[k][0], RLOOP[k][1], gain, sec)).then(h => { if (!h) return; L.h = h; if (L.off) h.stop(0.1); else h.set(live ? lv[k] : 0, 0.2); }).catch(() => { }); }
-  function sndEnd() { for (const k of Object.keys(lp)) { lp[k].stop(0.35); delete lp[k]; } lv = {}; live = false; hush(0.3); }
-  function sound(m) {
-    const k = m.k;
-    if (k === 'button') A.se('tc_se_button.m4a'); else if (k === 'list') A.se('tc_se_paper.m4a', 0.8);
-    else if (k === 'roll') { if (!m.quick) say(RSE[0]); } else if (k === 'drawn') { hush(0.04); say(RSE[1]); if (m.active) say(RSE[2], m.matched ? 1 : 0.7, 0.55); }
-    else if (k === 'play') { live = true; for (const q of Object.keys(lp)) { const h = lp[q].h; if (h && h.alive && !h.alive()) { delete lp[q]; loop(q, lv[q], 0.25); } else lp[q].set(lv[q], 0.25); } }      // アプリを 下げて もどった あと 音の 出口が 新しく なって いたら 鳴らし直す
-    else if (k === 'pause') { live = false; for (const q of Object.keys(lp)) lp[q].set(0, 0.15); hush(0.2); }
-    else if (k === 'stop') sndEnd();
-    else if (k === 'places') say(m.rank === 1 ? RSE[6] : RSE[8]);
-    else if (k === 'mark') {
-      live = true;
-      if (m.n === 'call') { loop('crowd', 0.35, 0.6); say(RSE[3]); }
-      else if (m.n === 'gate') { A.se(RSE[4]); loop('hoof', 0.95, 0.25); loop('crowd', 0.55, 0.8); }
-      else if (m.n === 'bend') { loop('hoof', 0.7, 0.8); loop('crowd', 0.28, 1); }
-      else if (m.n === 'straight') { loop('hoof', 1, 0.5); loop('crowd', 0.75, 1.5); }
-      else if (m.n === 'last') loop('crowd', 1, 2.2);
-      else if (m.n === 'photo') { loop('hoof', 0, 0.08); loop('crowd', 0.3, 0.12); A.se(RSE[5]); }
-      else if (m.n === 'judge') { say(RSE[7], m.won ? 1 : 0.8); loop('crowd', 0.95, 0.3); }
-      else if (m.n === 'winner') { loop('hoof', 0.45, 0.4); loop('crowd', 0.6, 1); }
-      else if (m.n === 'award') { loop('hoof', 0, 0.4); loop('crowd', 0.5, 0.6); }
-    }
-  }
+  // ---------- レースの 音 ----------
+  //   第4.324版：音は まさちゃんの レースの アプリの もの（race/sound.js・rc_snd_*）。鳴らすのは レースの 画面・出口は トレーニングセンターと 同じ（window.TCRaceAudio：tc_app.js）
+  const rsnd = () => { try { return rc.f.contentWindow.tengerSound || null; } catch (e) { return null; } };
+  function sndRefresh() { const q = rsnd(); if (q) { try { q.refresh(); } catch (e) { /* なし */ } } }      // 出口を 作り直した とき（アプリを 下げて もどった あと）：つなぎ直して いまの 所から
 
   function init(a) { A = a; fitReset(); load(); }
-  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: TAG.y + TAG.h + 34,
-    train, trainStop: now => { if (trn) trainEnd(trn, now); }, confirm, race, panel, preSe: () => RSE.concat(Object.values(RLOOP).map(q => q[0])),
+  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, cheer, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: TAG.y + TAG.h + 34,
+    train, trainStop: now => { if (trn) trainEnd(trn, now); }, confirm, race, panel, sndRefresh,
     isOpen: () => !!(trn || go || rc || (panelEl() && panelEl().open)), raceOn: () => !!rc, covers: () => !!(rc || (trn && trn.t0 && !trn.end && performance.now() - trn.t0 > 260)),
     // 上の「← 戻る」：レースの 途中なら トレーニングセンターへ もどる だけ（true＝ここで うけた）
     back() { if (rc) { rc.end(rc.rank ? 'exit' : 'back'); return true; } if (go) { go.end(false); return true; } if (trn) { trainEnd(trn); return true; } const p = panelEl(); if (p && p.open) { p.close(); return true; } return false; },
     closeAll() { if (rc) rc.end(rc.rank ? 'exit' : 'back'); if (go) go.end(false, true); if (trn) trainEnd(trn, true); const p = panelEl(); if (p && p.open) p.close(); },
-    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get loops() { return Object.keys(lp); }, SKIP_AT } };
+    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get snd() { return rc ? rsnd() : null; }, SKIP_AT, SKIP_OFF } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TCRun;

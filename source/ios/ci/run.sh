@@ -193,12 +193,17 @@ ok = o.get("have") is True and o.get("ok") is True and o.get("stat") == {"frames
 print("have %s ok %s stat %s compared %s lower %s notes %s -> %s" % (o.get("have"), o.get("ok"), o.get("stat"), o.get("checks"), o.get("lo"), o.get("notes"), "OK" if ok else "CHECK"))
 '
 # 第4.323版：トレーニングセンターの 脚質・トレーニング・レース（selftest.js の tcrun）：窓の 形（出走確認の 字は 窓の 幅の 4.75%）・レースの 画面との やりとり・枠番は 計算と 同じ・絵の ない ビルドでは「読み込めなかったよ」から 戻れる
+#   第4.324版：レースの 音の 出口（snd）・応援の ボタンと カットインの 形（cheerBtn・cheerCut）・押した 所の 記録と 逆転（cheerRec）
 TCRPY='
 import json, sys
 o = json.load(open(sys.argv[1])).get("tcrun") or {}; g = o.get("go") or [0, 0, 0, ""]
 ok = o.get("have") is True and o.get("panel") == [True, True, True] and o.get("panelOff") is True and g[0] > 200 and abs(g[0] / max(1, g[1]) - 1142 / 1034) < 0.02 and abs(g[2] - 0.0475) < 0.002 and "暁の蹄賞" in g[3] and "6枚→5枚" in g[3] and o.get("yes") is True \
      and o.get("train") == "done" and o.get("race") is True and all(o.get(k) is True for k in ("name", "drawn", "frameOk", "list", "noart", "again", "back", "gone")) and o.get("why") == "back" and o.get("rank") == 0 and not o.get("errs")
-print("panel %s confirm %sx%s font %s train %s %sms race %s name %s frame %s %s list %s no-art %s back %s %s se %s -> %s" % (o.get("panel"), g[0], g[1], g[2], o.get("train"), o.get("trainMs"), o.get("race"), o.get("name"), o.get("frame"), o.get("frameOk"), o.get("list"), o.get("noart"), o.get("back"), o.get("why"), o.get("se"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:600]))
+sn, cb, cc, cr = (o.get(k) or [] for k in ("snd", "cheerBtn", "cheerCut", "cheerRec"))
+ok2 = sn[:2] == [True, True] and sn[3:] == [0] and cb[:1] == ["応援する！"] and abs(cb[1] - 0.5175) < 0.01 and abs(cb[2] - 3.6) < 0.1 and cb[3] is True and cc[:3] == ["1", True, True] and abs(cc[3] - 1.04) < 0.08 and 0.25 < cc[4] < 0.45 and cc[5] is True and o.get("cheerOff") is True \
+     and cr[:2] == [1, "[{\"stage\":1,\"raceTime\":12.5}]"] and cr[3] is True
+ok = ok and ok2
+print("panel %s confirm %sx%s font %s train %s %sms race %s name %s frame %s %s list %s no-art %s back %s %s se %s snd %s cheer %s %s %s -> %s" % (o.get("panel"), g[0], g[1], g[2], o.get("train"), o.get("trainMs"), o.get("race"), o.get("name"), o.get("frame"), o.get("frameOk"), o.get("list"), o.get("noart"), o.get("back"), o.get("why"), o.get("se"), sn, cb, cc, cr, "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:900]))
 '
 # 第4.238版：アプリが うしろに 行く ときの 音（電源を 切ると「ビヨーン」）：resign で 鳴って いる 出口を すぐ 止める・interruption では 起こさない・active で 起こす
 AUDPY='

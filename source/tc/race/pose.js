@@ -69,6 +69,10 @@ var horsePose = (function(){
     const a=Z-z,b=Y-y;
     matrix(out,i,z,y,Math.atan2(u*b-v*a,u*a+v*b),0,Math.sqrt((a*a+b*b)/(u*u+v*v)),dx);
   }
+  // Both the gait and the chase audio use the instant each sole touches turf.
+  function touchdown(leg,id){
+    return (leg%2===id%2?0:.14)+(leg>=2?0:.4);
+  }
   function pose(phase,run,time,id,out){
     const w=TAU*phase,r=Math.max(0,Math.min(1,run)),idle=1-r;
     const breeze=time*2.13+id*2.44;
@@ -99,7 +103,7 @@ var horsePose = (function(){
     // suspension. Fit two-link chains to the hooves with opposing flexion.
     for(let l=0;l<4;l++){
       const back=l>=2,i=4+3*l;
-      const lag=(l%2===id%2?0:.14)+(back?0:.4);
+      const lag=touchdown(l,id);
       const p=phase-lag-Math.floor(phase-lag);
       (back?sampleHind:sampleFore)(p,key);
       const base=rest[i],sole=contact[l],foot=rest[i+2];
@@ -138,6 +142,7 @@ var horsePose = (function(){
     }
     return out;
   }
+  pose.touchdown=touchdown;
   return pose;
 })();
 if(typeof module!=='undefined')module.exports=horsePose;

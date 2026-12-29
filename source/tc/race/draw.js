@@ -7,7 +7,7 @@ let series=gameSeries('integrated');
 let profile=tengerSkills.profile({horseId:'tenger-star',bond:0,training:0,meters:[0,0,0,0]});
 const fitness=el('fitness'),flag=el('switchFlag');
 const stats=trainingPanel(stage);
-fitness.addEventListener('click',()=>{raceSound('list',{});stats.open()});
+fitness.addEventListener('click',()=>stats.open());
 const link=raceLink((entry,rename)=>{
   if(!rename)series=gameSeries('host',entry.series);
   profile=entry.profile;
@@ -32,7 +32,6 @@ function roundLabel(round){
 }
 info.addEventListener('click',()=>{
   if(mode!=='ready'&&mode!=='done')return;
-  raceSound('list',{});
   el('seriesBody').innerHTML=seriesTable(series.history());
   board.showModal();
 });
@@ -89,6 +88,7 @@ lineup.innerHTML=graphic('160 -5 760 183',ui.press('出走表を見る',false,'m
 back.innerHTML=graphic('95 -5 314 183',ui.press('戻る',true,'back'));
 function controls(next,notice){
   mode=stage.dataset.state=next;
+  window.tengerSound?.scene(next);
   info.hidden=!['ready','done','drawing'].includes(next);
   info.disabled=next==='drawing';
   fitness.hidden=next!=='ready'&&next!=='done';
@@ -119,6 +119,7 @@ function controls(next,notice){
   live.textContent=notice;
 }
 function stop(){
+  window.tengerSound?.haltDraw();
   if(animation!=null) cancelAnimationFrame(animation);
   animation=null;
   clearTimeout(timeout);
@@ -133,13 +134,13 @@ function roll(){
   if(mode!=='ready')return;
   stop();
   result=newRace();
-  raceSound('roll',{quick:!animated});
   raceView.warm().catch(()=>{});
   const race=result;
   started=Date.now();
   offset=rand(16);
   lastStep=0;
   controls('drawing','抽選中');
+  window.tengerSound?.spin(duration);
   // Results are independent of paint scheduling and optional particle effects.
   timeout=setTimeout(()=>finish(race),duration);
   field.innerHTML=ui.dynamic('drawing',0,offset+1);
@@ -169,12 +170,12 @@ function finish(race){
   if(mode!=='drawing'||race!==result)return;
   stop();
   renderResult();
-  raceSound('drawn',{active:race.skills.effects.filter(e=>e.active).length,matched:race.skills.effects.some(e=>e.matched)});
   link?.drawn(race);
   celebrate();
 }
 function celebrate(){
   if(mode!=='done' || award || typeof winnerFX!=='function')return;
+  window.tengerSound?.win(result.skills?.guaranteed);
   const current=winnerFX(field,fx,result,reduced);
   award=current;
   stage.setAttribute('data-playing','true');
@@ -197,7 +198,6 @@ function celebrate(){
 function show(){
   if(!['done','race','places'].includes(mode))return;
   stop();
-  raceSound('list',{});
   field.innerHTML=ui.list(result.n,result.horses,null,result.round);
   controls('list',roundLabel(result.round)+'。出走表。あなたの馬は'+result.frame+'枠'+result.n+'番。');
   el('table').textContent=result.horses.map((horse,i)=>Math.ceil((i+1)/2)+'枠'+(i+1)+'番、'+horse[0]+'、'+horse[1]+'。').join(' ');
@@ -206,7 +206,6 @@ function show(){
 }
 function closeList(){
   if(mode!=='list')return;
-  raceSound('list',{});
   el('table').textContent='';
   renderResult();
 }
@@ -236,7 +235,6 @@ draw.addEventListener('click',roll);
 machine.addEventListener('click',roll);
 enter.addEventListener('click',()=>{
  if(mode!=='list')return;
- raceSound('button',{});
  raceView.unlock();
  syncRound();
  if(mode!=='list')return;
@@ -258,7 +256,6 @@ enter.addEventListener('click',()=>{
   const receipt=settle(plan);
   const prize=receipt.stale?'別の画面で確定済み':('獲得 '+racePoints(receipt.amount));
   field.innerHTML=ui.list(race.n,race.horses,plan,race.round,receipt);
-  raceSound('places',{rank:plan.player.rank+1});
   paintAction(after,link?'トレーニングセンターへ':'次のレースへ');
   controls('places',roundLabel(race.round)+'。優勝は'+plan.winners.map(w=>w.no+'番、'+w.name).join('と、')+'。あなたの馬は'+(plan.player.rank+1)+'着。'+prize+'、累計 '+racePoints(receipt.total)+'。');
   el('table').textContent=plan.results.map(p=>(p.rank+1)+'着 '+p.no+'番 '+p.name).join('。');
@@ -267,8 +264,7 @@ enter.addEventListener('click',()=>{
 });
 after.addEventListener('click',()=>{
  if(mode!=='places')return;
- raceSound('button',{});
- if(link){link.leave();return}
+ if(link){window.tengerSound?.scene('boot');link.leave();return}
  const final=result.round.number===tengerRounds.length;
  ready(final?'全6戦終了。新しいシリーズです。':'次のレースの枠番を抽選できます。');
  draw.focus({preventScroll:true});

@@ -1,0 +1,87 @@
+/* 540 × 150 paper placard. Clear the speaker at the right of the turf. */
+#race #cheerRace {
+  left:24.125%; width:51.75%; top:auto; bottom:1.75%; height:8.086%;
+  z-index:4; isolation:isolate; touch-action:manipulation;
+  border-radius:3.6cqw; color:#fffae9; white-space:nowrap;
+  font:800 5.38cqw/1 "Noto Serif CJK JP","Hiragino Mincho ProN","Yu Mincho",serif;
+  text-shadow:0 .32cqw .12cqw #4b1103, 0 -.09cqw #702811;
+}
+#cheerRace > svg {filter:drop-shadow(0 .45cqw .4cqw #2c190c80)}
+#cheerRace .cheerLabel {
+  position:absolute; inset:0 16% 11% 27%; display:grid; place-content:center;
+  pointer-events:none; padding-left:.36em;
+}
+#cheerRace .cheerMeter {
+  position:absolute; left:26%; width:58%; bottom:22%; height:3.7%;
+  background:#530610; border-radius:1em; box-shadow:0 .1cqw #ffb77977;
+  overflow:hidden; pointer-events:none;
+}
+#cheerRace .cheerMeter i {
+  display:block; width:100%; height:100%; transform-origin:left center;
+  border-radius:1em; background:linear-gradient(90deg,#ffc243,#fff7b8 93%,#fff);
+}
+#race #cheerRace:disabled {opacity:1; cursor:default; color:#fffde3}
+#cheerRace:disabled .cheerPlate {fill:url(#cheerGreen)}
+#cheerRace:disabled .cheerLabel {bottom:4%; text-shadow:0 .32cqw .14cqw #002b22}
+#cheerRace:disabled .cheerMeter {display:none}
+/* テンゲル：「応援を届けた！」が 左の ラッパと 右の 星に 重ならない 大きさ（もとは 4.48） */
+#race #cheerRace[data-cue="sent"] {font-size:4.1cqw}
+#cheerRace[data-cue="active"] .cheerLabel {color:#fff2a8}
+#cheerRace .cheerFlash {display:none; pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  #cheerRace:not([hidden]):enabled > svg {animation:cheerReveal .19s ease-out both}
+  #cheerRace:enabled .cheerHorn {transform-origin:73px 86px; animation:cheerLift 1.35s ease-in-out infinite}
+  #cheerRace[data-cue="active"] > svg {animation:cheerBurst .36s ease-out both}
+  #cheerRace[data-cue="active"] .cheerFlash {
+    display:block; position:absolute; inset:-10% -2%; z-index:-1;
+    background:#ffec87; clip-path:polygon(0 50%,20% 40%,8% 5%,31% 29%,35% 0,50% 25%,66% 0,69% 29%,92% 5%,80% 40%,100% 50%,80% 60%,92% 95%,65% 76%,50% 100%,35% 76%,8% 95%,20% 60%);
+    animation:cheerShine .58s ease-out both;
+  }
+}
+@keyframes cheerReveal {from {opacity:.25; transform:translateY(1.2cqw)} to {opacity:1; transform:none}}
+@keyframes cheerLift {0%,40%,100% {transform:none} 15% {transform:rotate(-7deg)} 27% {transform:rotate(2deg)}}
+@keyframes cheerBurst {0% {transform:scale(.95)} 43% {transform:scale(1.045)} 100% {transform:none}}
+@keyframes cheerShine {from {opacity:1; transform:scale(.76)} to {opacity:0; transform:scale(1.27)}}
+
+/* The frame sits between the race call and the runners. Input, timing
+   and compositing remain independent of the current camera angle. */
+#race #cheerRace[data-cue="active"] {font-size:4.1cqw}
+#cheerCutIn {
+  position:absolute;top:23.25%;left:-2%;width:104%;aspect-ratio:3;
+  z-index:3;pointer-events:none;isolation:isolate;
+}
+#cheerCutIn .cheerBand, #cheerCutIn .cheerEmbers {
+  position:absolute;inset:0;width:100%;height:100%;
+}
+#cheerCutIn .cheerBand {
+  transform:rotate(-4deg);overflow:hidden;
+  background:linear-gradient(165deg,#9f0800,#380000 70%,#9b1703);
+  box-shadow:0 0 0 .17cqw #602200, 0 .32cqw 1cqw #2c01078a, 0 0 2.2cqw #ffae2c7a;
+}
+#cheerCutIn .cheerBand:before, #cheerCutIn .cheerBand:after {
+  content:'';position:absolute;left:0;width:100%;height:2.8%;z-index:1;
+  background:linear-gradient(108deg,#b74e0a,#fffad9 20%,#ffce60 30%,#b95000 44%,#ffef92 60%,#fffae6 75%,#ffae1c 94%,#b64b04);
+  box-shadow:0 0 .45cqw #ff842f;
+}
+#cheerCutIn .cheerBand:before{top:0;border-bottom:.15cqw solid #fff6c0}
+#cheerCutIn .cheerBand:after{bottom:0;border-top:.15cqw solid #fff6c0}
+.cheerArt,.cheerWords {position:absolute;inset:0;width:100%;height:100%}
+.cheerWords {
+  font-family:"Noto Serif CJK JP","Hiragino Mincho ProN","Yu Mincho",serif;
+  transform-origin:71% 54%;overflow:visible;
+}
+.cheerSweep {
+  position:absolute;top:0;left:0;bottom:0;width:23%;
+  background:linear-gradient(90deg,transparent,#ffce5629 40%,#fffbe35c 52%,transparent 54%,#ffda511a 67%,transparent);
+}
+.cheerGlint {
+  position:absolute;left:15%;top:14.6%;width:30%;height:61%;
+  background:radial-gradient(ellipse closest-side,#fff 0 5%,#fffce8 6% 10%,#ffdc60ba 16%,#ff6d0e77 30%,transparent 90%);
+}
+.cheerGlint:before,.cheerGlint:after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,#ffe374 20%,white 48% 52%,#ffe374 80%,transparent);
+  clip-path:polygon(0% 50%,46% 47%,50% 31%,54% 47%,100% 50%,54% 53%,50% 69%,46% 53%);
+}
+.cheerGlint:after{transform:rotate(70deg) scale(.39)}
+#cheerCutIn .cheerEmbers {top:-.3%;overflow:visible;rotate:-4deg}

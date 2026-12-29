@@ -156,7 +156,9 @@ const TCTest = (() => {
     + `<div class="ttr"><span class="ttl">トレーニング（努力スイッチ）</span>${[0, 5, 10, 15].map(n => btn(n + '回', 'run', { k: 'train', v: n })).join('')}</div>`
     + `<div class="ttg">レース</div>`
     + `<div class="ttr">${btn('出走権6枚・第1戦から', 'run', { k: 'tickets' })}${btn('次のレースは1着', 'run', { k: 'win' })}${btn('次のレースは負け', 'run', { k: 'lose' })}</div>`
-    + `<p>本番は枠番を引くときの抽選と、16頭のレースで決まるよ。1着・負けを選んでも、レースの流れとポイントは本番と同じ。</p></div>`;
+    + `<div class="ttr">${btn('応援で逆転勝ち', 'run', { k: 'cheer' })}${btn('応援は発動・逆転はなし', 'run', { k: 'cheer0' })}</div>`
+    + `<p>本番は枠番を引くときの抽選と、16頭のレースで決まるよ。1着・負けを選んでも、レースの流れとポイントは本番と同じ。</p>`
+    + `<p>応援の2つは、レース中に「応援する！」を押すと「応援発動！」になるよ（本番は1回ごとに1/15で発動、発動したら1/3で逆転1着）。</p></div>`;      // 第4.324版
 
   let root = null, api = null, busy = false;
   function style() { if (!document.getElementById('tct-css')) { const st = document.createElement('style'); st.id = 'tct-css'; st.textContent = CSS; document.head.appendChild(st); } }
@@ -225,7 +227,7 @@ const TCTest = (() => {
         close(); const r = api.run(o.k, o.k === 'tr' ? !!o.v : o.v);
         m = r === 'busy' ? busyMsg() : r === 'lock' ? '先に「すぐ5段階目に」を\n押してね' : r === 'max' ? 'トークンはもう\n9個以上あるよ' : r !== 'ok' ? null
           : ({ open: 'お世話を199回にしたよ\n（あと1回で解放）', adult: '5段階目の大きさに\nしたよ', marks: 'あと1回お世話すると\nメーターが伸びるよ', m: `メーターを\n${(o.v || []).join('・')}\nにしたよ`, tr: `トークンを9個にしたよ\n1回トレーニングすると抽選\n→ ${o.v ? '当たり' : 'ハズレ'}`, ahead: 'トークンの時計を\n3分進めたよ',
-            bond: `仲良しの達成を\n${o.v}回にしたよ`, train: `トレーニングの達成を\n${o.v}回にしたよ`, tickets: '出走権を6枚にしたよ\n（第1戦から）', win: '次のレースは1着だよ', lose: '次のレースは負けるよ' })[o.k];
+            bond: `仲良しの達成を\n${o.v}回にしたよ`, train: `トレーニングの達成を\n${o.v}回にしたよ`, tickets: '出走権を6枚にしたよ\n（第1戦から）', win: '次のレースは1着だよ', lose: '次のレースは負けるよ', cheer: '次のレースで\n応援すると\n逆転1着だよ', cheer0: '次のレースで\n応援すると発動\n（逆転はしない）' })[o.k];
       }
       else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が入っていないよ' : null; }
       else if (a === 'ultra') { close(); const f = window.TengelTestUltra, r = f ? await f() : 'no'; m = r === 'ok' ? 'ウルトラパックを\n買ったことにしたよ\n（射的抽選が\n遊べるよ）' : r === 'had' ? 'ウルトラパックは\nもう買ったことに\nなっているよ' : '買ったことに\nできなかったよ'; }      // 第4.283版
@@ -240,7 +242,7 @@ const TCTest = (() => {
     if (i.gold) fl.push('金のうんち');
     el.innerHTML = `今の馬：<b>${i.visit ? `${i.visit === 'kamisama' ? '✨ ' : '🌙 '}${HORSE[i.visit]}</b>（残り ${Math.ceil((i.left || 0) / 60)}分）` : `${HORSE.normal}</b>（${esc(i.color)}・お世話 ${i.cares}回）`}<br>`
       + `トークン ${i.stock}・ハート ${i.heart}・高確 ${i.high}・ゴミ ${i.trash}・うんち ${i.poops}・チケット ${i.tickets}<br>`
-      + (i.run ? `脚質 ${TCRun.STYLE.map((s, k) => s + i.run.m[k]).join('・')}・大きさ ${i.lv + 1}段階目<br>達成 仲良し${i.run.bond}回／トレーニング${i.run.train}回・トレーニングトークン ${i.tr}・出走権 ${i.run.tk}（${i.run.places.length}戦すみ）${i.race ? `・次のレース＝<b>${i.race === 'win' ? '1着' : '負け'}</b>` : ''}<br>` : '')
+      + (i.run ? `脚質 ${TCRun.STYLE.map((s, k) => s + i.run.m[k]).join('・')}・大きさ ${i.lv + 1}段階目<br>達成 仲良し${i.run.bond}回／トレーニング${i.run.train}回・トレーニングトークン ${i.tr}・出走権 ${i.run.tk}（${i.run.places.length}戦すみ）${i.race ? `・次のレース＝<b>${{ win: '1着', lose: '負け', cheer: '応援で逆転', cheer0: '応援は発動・逆転なし' }[i.race]}</b>` : ''}<br>` : '')
       + `次のPUSH（ご飯・お掃除の後）：<b>${esc(zName(i.prize))}</b>`
       + (fl.length ? `<br>次の1回：<b>${esc(fl.join('・'))}</b>` : '');
   }

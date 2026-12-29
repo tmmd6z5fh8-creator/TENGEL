@@ -158,7 +158,9 @@ if len(bcp_have) != len(bcp_all):
 tc_dir = os.environ.get('TC_ASSETS') or _ad.adir('tc_assets')
 _tc_ls = os.listdir(tc_dir) if os.path.isdir(tc_dir) else []; _tc_old = _ad.superseded('tc_assets', _tc_ls)      # 第4.156版：使わなく なった 音（横に なる 動きの 3つ）は 入れない
 # 第4.171版：ルーレットの 高い 方の 爆発の 動画（tc_rt_boom.mp4：kisekae/tc/boom.py）・テンゲルBGM（bgm_tengel.m4a：bgm.js が 鳴らす。置き場は 同じ フォルダ）も ここから 入れる
-tc_have = sorted(f for f in _tc_ls if f not in _tc_old and f.rsplit('.', 1)[-1].lower() in ('webp', 'json', 'bin', 'm4a', 'mp4'))
+# 第4.324版：レースの 音（まさちゃんの ファイルの まま：rc_snd_*.mp3・rc_snd_hooves.wav）も 入れる。知らない 種類の ファイルが あったら、だまって ぬかさないで 止める
+tc_have = sorted(f for f in _tc_ls if f not in _tc_old and f.rsplit('.', 1)[-1].lower() in ('webp', 'json', 'bin', 'm4a', 'mp4', 'mp3', 'wav'))
+_tc_no = sorted(set(_tc_ls) - set(_tc_old) - set(tc_have)); assert not _tc_no, ('トレーニングセンターの 素材に、アプリに 入れない 種類の ファイルが ある（build_ios.py の 種類の 一覧に 足す）', _tc_no[:8])
 for f in tc_have:
     assert f.lower() not in names and f not in files, f
     shutil.copy(os.path.join(tc_dir, f), os.path.join(res, f)); files[f] = f

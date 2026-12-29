@@ -56,7 +56,159 @@ const rotatePace=(()=>{
    return index;
  };
 })();
+// Each card has two longitudinal tracks in metres relative to the moving
+// camera, sampled at the same times as the ordinary race. The final point
+// fixes the arrival order. Every intermediate knot affects the actual race.
+const styleNames=['逃げ','先行','差し','追込'];
+const styleCatalog=(()=>{
+ function card(title,summary,runner,rival,turn,straight,finish,route=0){
+   return {title,summary,runner,rival,turn,straight,finish,route};
+ }
+ // Knots (seconds): 4, 7.7, 10.9, 14.8, 18.8, 21.85, 24.28, 26.15, 27.41, 28.
+ return [
+ [
+  card('圧倒的な逃げ','スタートから後続を突き放す大逃げ',
+    [2.11,4.1,5.7,6.15,6.05,5.4,4.8,4.25,3.87,3.7],
+    [1.05,.33,-1.0,-2.1,-3,-3.8,-4.7,-5.55,-6.03,-6.3],
+    '後続を大きく引き離した！','先頭は独走態勢！','影も踏ませない大逃げ！',-.5),
+  card('二段加速','差を詰められてから、もうひと伸び',
+    [2.04,4.3,5.35,4.7,3.95,3.1,3.56,4,3.88,3.7],
+    [1.27,1.35,1.2,1.28,2.53,2.92,1.2,-.68,-1.53,-1.84],
+    '後続が差を詰めてきた','迫られたところで再加速！','もうひと伸びで突き放す！'),
+  card('リズム逃げ','一定のリードを刻み、脚を温存する',
+    [1.96,3.13,3.35,3.65,3.76,3.91,3.8,3.77,3.71,3.7],
+    [.74,1.36,1.6,1.83,1.97,2.06,1.99,1.43,1.07,.96],
+    'マイペースで運ぶ','余力を残して直線へ','最後まで脚色は衰えない！',-.44),
+  card('競り逃げ','序盤の先頭争いを制し、カーブで離す',
+    [1.89,3.32,4.12,5.15,5.6,5.2,4.58,4.1,3.82,3.7],
+    [1.82,3.21,3.97,3.15,1.24,.82,1.11,1.61,2.19,2.43],
+    '競り合いから一歩前へ！','コーナーで作った差を守る','追撃を振り切れるか！',.32),
+  card('粘りの逃げ','猛追を受けながらハナ差で粘り込む',
+    [2.09,3.81,4.43,5.01,5.28,5.16,4.83,4.46,3.98,3.7],
+    [.56,.42,.02,.3,.87,1.64,2.36,3.21,3.65,3.64],
+    '先頭でコーナーを駆ける','後ろから猛烈に追ってくる！','粘れ、ゴールは目前！')
+ ],
+ [
+  card('番手抜け出し','2番手で追走し、直線の入り口で先頭へ',
+    [1.09,2.4,2.64,2.87,3.5,4.54,4.33,4,3.8,3.7],
+    [2.02,3.7,4.31,4.42,4.08,3.1,1.82,1.27,1,.83],
+    '逃げ馬をぴたりとマーク','好位から先頭に躍り出た！','後続を引き離していく！'),
+  card('早め先頭','3番手からコーナー半ばで動く',
+    [.67,1.73,2.66,4.91,5.51,5.15,4.65,4.04,3.8,3.7],
+    [2,3.85,4.48,4.17,3.2,2.28,2.39,2.72,2.85,2.9],
+    '早くも先頭に立った！','先頭のまま直線を迎える','迫るライバルを振り切れ！',.47),
+  card('好位強襲','先頭集団の直後で待ち、最後に抜ける',
+    [.59,1.44,2.08,2.37,2.1,2.23,2.49,3.32,3.63,3.7],
+    [2.04,3.66,4.18,4.38,4.61,4.7,4.38,3.21,2.15,1.72],
+    '好位で脚をためる','前を射程に入れた','ここで一気に抜け出す！',-.55),
+  card('先行押し切り','先頭に並び、長い追い比べを制する',
+    [1.26,2.68,3.4,3.89,4.4,4.36,4.17,3.9,3.75,3.7],
+    [1.92,3.71,4.44,4.51,4.49,4.21,4.06,3.78,3.43,3.24],
+    '先頭との差が詰まる！','二頭が並んで直線へ','一歩も譲らぬ追い比べ！',.25),
+  card('差し返し','一度かわされてもゴール前で奪い返す',
+    [1.25,2.19,2.78,3.73,4.61,4.86,4.07,3.23,3.55,3.7],
+    [2.07,3.91,4.53,4.21,3.48,3.66,4.34,4.09,3.52,3.49],
+    '先頭を奪いにいく','追ってきた相手が並ぶ！','ここで差し返す！',.32)
+ ],
+ [
+  card('直線一閃','中団で待機し、直線で一気に加速',
+    [-.33,-1.19,-1.56,-1.54,-1.46,.1,2.7,3.98,3.82,3.7],
+    [2.01,3.9,4.58,4.79,4.8,4.45,3.52,2.2,1.24,.91],
+    '中団でチャンスをうかがう','直線で一気に加速！','鮮やかに前を捉える！'),
+  card('ロングスパート','コーナーの入りから長く脚を使う',
+    [-.6,-1.97,-2.44,-.85,1.36,3.06,4.33,4.22,3.87,3.7],
+    [2,3.78,4.55,4.72,4.35,3.52,2.41,1.74,1.51,1.42],
+    '中団からじわじわ進出！','長くいい脚を使っている！','後続を引き離していく！',.32),
+  card('外からの差し','カーブで外に持ち出し、先団をかわす',
+    [-.31,-1.65,-2.06,-2.72,-1.2,1.34,3.62,4.13,3.85,3.7],
+    [1.95,3.55,4.25,4.36,4.86,4.75,3.47,2.95,2.25,1.96],
+    '外に持ち出して進出！','外からぐんぐん伸びる！','先頭集団をかわしていく！',1.85),
+  card('再加速の差し','一度勢いを緩めて、ゴール前で再加速',
+    [-.21,-1.24,-1.64,-1.41,.98,2.21,1.94,2.72,3.54,3.7],
+    [2.02,3.45,4.67,4.94,4.76,4.28,4.36,3.99,3.2,2.85],
+    '中団から前に取り付く','ここはまだ仕掛けを待つ','もう一度、鋭く伸びる！',-.36),
+  card('ハナ差の逆転','じっくり追走し、最後の一歩で届く',
+    [-.54,-1.1,-1.82,-2,-1.83,-.85,.78,2.23,3.25,3.7],
+    [1.9,3.56,4.36,4.41,4.66,4.95,4.8,4.21,3.87,3.65],
+    'じっくりと脚をためる','前との差を詰めてきた！','ゴール寸前、届くか！')
+ ],
+ [
+  card('最後方一気','最後方から直線で15頭を抜き去る',
+    [-2.95,-7.03,-9.85,-10.55,-10.45,-5.34,.48,3.04,3.58,3.7],
+    [2,3.71,4.39,4.75,4.63,4.26,3.8,2.82,1.87,1.34],
+    '最後方でじっと我慢','後ろから猛烈な勢い！','まとめてかわしにかかる！',.9),
+  card('大外一気','馬群の外を回って豪快に追い込む',
+    [-1.95,-5.24,-7.61,-8.74,-6.22,-2.89,1.02,3.58,3.73,3.7],
+    [1.9,3.42,4.69,4.95,4.83,4.74,3.61,2.18,.52,-.28],
+    '後方から大外へ！','大外から一頭、勢いが違う！','大外を一気に駆け抜ける！',3.2),
+  card('豪快なまくり','後方からカーブで一気に先団へ進出',
+    [-2.23,-6.05,-8.71,-7.08,.51,3.59,4.41,4.1,3.88,3.7],
+    [1.91,3.45,4.07,4.62,4.81,4.23,3.22,2.44,2.21,2.08],
+    '後方からまくってきた！','早くも先頭を射程に！','そのまま脚を伸ばす！',2.25),
+  card('二段追い込み','後方から中団へ、もう一度脚を伸ばす',
+    [-1.82,-5.86,-7.93,-8.12,-3.27,-2.85,-.63,2.56,3.52,3.7],
+    [2,3.87,4.5,4.38,4.63,4.51,4.09,3.65,3.32,3.2],
+    '後方から中団へ進出','もう一度、脚をためる','二度目の加速で猛追！',.38),
+  card('電光石火','仕掛けを遅らせ、ゴール寸前で逆転',
+    [-1.8,-4.8,-7.55,-8.72,-8.54,-7.32,-3.31,.68,3.02,3.7],
+    [2.1,3.97,4.33,4.59,4.38,4.6,4.18,4.06,3.91,3.61],
+    '後方で末脚を温存','ここから追い込み開始！','すごい脚で迫ってくる！',1.05)
+ ]
+ ].map((cards,style)=>cards.map((c,index)=>Object.freeze({...c,style,index})));
+})();
+
+// The decision has already been made by skills.decide(). No rolls, rewards
+// or unrelated regular story decks are consumed by the presentation.
+function styleStory(race,card){
+ const n=race.n,pair=n===4||n===11;
+ const options={3:[10,16,8,13,10],4:[11],5:[9],8:[3,13],9:[5],10:[3],11:[4],13:[3,8],16:[3]};
+ const others=shuffled(Array.from({length:16},(_,i)=>i+1).filter(i=>i!==n));
+ const choices=options[n];
+ const opponent=choices?choices[card.index%choices.length]:others[0];
+ const order=[...(pair?[4,11]:[n,opponent]),...others.filter(i=>i!==opponent)];
+ const rawMargin=3.7-card.rival[9];
+ const spread=Math.max(5.55,rawMargin+1.18);
+ const gaps=order.map((_,i)=>!i?0:i===1?(pair?0:rawMargin):spread+(i-2)*.71+Math.random()*.35);
+ const featured=[n,opponent];
+ return {special:card,id:pair?'tie':'style',label:card.title,featured,order,
+   leaders:order.slice(0,2),winnerCount:pair?2:1,gaps,photo:pair?'1着同着':card.title,
+   margin:gaps[1],outside:false,pace:0,normal:-1,tempo:styleNames[card.style]};
+}
+function styleLine(e,story,k,end){
+ const card=story.special,own=card.runner,rival=card.rival;
+ if(e.role===0)return own.slice();
+ if(e.role===1){
+   // Horse numbers 4 and 11 retain the original shared win, including when
+   // a runaway leader has to share the finish with a fast-closing rival.
+   if(story.winnerCount===1)return rival.slice();
+   const pull=card.style===0&&card.index===4?
+     [0,0,0,0,.02,.08,.13,.26,.36,1]:[0,0,0,0,.05,.26,.56,.79,.95,1];
+   return rival.map((x,i)=>between(x,own[i],pull[i]));
+ }
+ const rhythm=Math.random()*Math.PI*2;
+ const seat=(k+.5+.44*Math.sin(rhythm*2.3)+.47*Math.sin(k*1.89+.9))/14;
+ const steps=[3.88,9.7,12.6,13,12.9,12.35,11,10.7,10.3,10.3];
+ const settle=[0,0,0,.02,.09,.27,.57,.84,.975,1];
+ return own.map((x,i)=>{
+   const front=card.style===0?rival[i]:Math.max(x,rival[i]);
+   const sway=(.29+Math.min(1,i*.42)*.49)*Math.sin(rhythm+.97*i);
+   const width=Math.min(steps[i],Math.max(4,front+9.47));
+   const trailing=front-(i?.58:.21)-width*seat+sway;
+   let pack=Math.min(front-(i?.43:.12),Math.max(i?-10.05:-2.62,trailing));
+   // The stalking card promises second place behind the pacesetter.
+   if(card.style===1&&card.index===0&&i<=4)pack=Math.min(pack,x-.35-.12*k);
+   if(card.style===1&&card.index===1&&i<=2)pack=k===0?(front+x)*.5:Math.min(pack,x-.28-.12*k);
+   return between(pack,end,settle[i]);
+ });
+}
+
 function raceStory(race){
+ const skill=race.skills,kind=(race.n-1)>>2;
+ if(skill?.guaranteed && skill.matchedStyle===kind &&
+   skill.effects?.some(e=>e.won&&e.matched&&e.style===kind)){
+    const cards=styleCatalog[kind];
+    return styleStory(race,cards[rotatePace('fit1_'+kind,cards.length)]);
+ }
  const draw=shuffled(Array.from({length:16},(_,i)=>i+1));
  const target=race.skills?.guaranteed?race.n:race.first;
  if(target){
@@ -104,7 +256,7 @@ function raceStory(race){
  const tail=4.92+.53*Math.random();
  const gaps=order.map((n,i)=>{
    if(!i)return 0;
-   if(i>=leaders.length)return tail+(i-leaders.length)*.48+Math.random()*.29;
+   if(i>=leaders.length)return tail+(i-leaders.length)*.72+Math.random()*.43;
    if(tied)return outside?margin:0;
    return margin*(i===1?1:1+(i-1)*(id==='nose'?1:.78));
  });
@@ -116,39 +268,33 @@ function raceStory(race){
   ['僅差で決着','抜け出した！','三つどもえ','競り勝った！','接戦を制す','4頭の大接戦'][normal];
  return {id,label,featured,order,leaders,winnerCount,gaps,photo,margin,outside,pace,normal,tempo:paceCards[pace][0]};
 }
-function planRace(race){
+function planRace(race,story=raceStory(race),origin=null){
  const {PI,cos,sin,atan,abs,min,max}=Math;
- const story=raceStory(race);
  const {id,featured,order,leaders,winnerCount,gaps}=story;
  const R=160/PI;
  const radius=(s,b)=>s<0?[s,-R-b]:s>160?[160-s,R+b]:[(R+b)*sin(s/R),-(R+b)*cos(s/R)];
  const entries=race.horses.map(([name,color],i)=>{
   const no=i+1,position=order.indexOf(no),role=featured.indexOf(no);
   const rank=id==='tie'&&no===11?position-1:position;
+  if(origin)return {...origin.entries[i],rank,role,position,deficit:gaps[position]};
   return {no,name,color,coat:coatLookup[color],lane:i-7.5,rank,role,position,phase0:Math.random(),freq:2.31+Math.random()*.17,
     deficit:gaps[position]};
  });
  const results=order.map(k=>entries[k-1]),winner=results[0],winners=results.slice(0,winnerCount);
- // All sixteen horses stay in the rail-to-rail strip of turf. A long
- // lens enlarges the group about the same pivot as the course master.
- // Allocate part of the strip to each stall and reserve the rest for
- // separation between contenders. Never extrapolate past the outer stalls.
- const lanes=featured.slice().sort((a,b)=>a-b);
- function targetLane(no){
-   const total=lanes.length;
-   let idx=lanes.findIndex(p=>p>=no);
-   let fraction=idx<0?1:idx===0?0:
-     (idx-1+(no-lanes[idx-1])/(lanes[idx]-lanes[idx-1]))/(total-1);
-   const spread=total===4?.174:total===3?.159:.128;
-   return .657+(no-1)/15*(.224-spread)+spread*fraction;
- }
- for(const e of entries)e.finishLane=targetLane(e.no);
+ const outsideLane=id==='wide'?15:story.special?.route>1.4?race.n-1:-1;
+ const hz=8,steps=(28-4)*hz,dolly=2.82;
+ const atRow=q=>max(0,min(steps,q));
+ const offsets=t=>entries.map(e=>lead(e,min(28,max(4,t))));
+ if(!origin){
  // Build a continuous velocity profile once per runner. Monotone cubic
  // interpolation cannot introduce an extra overtake between adjacent knots.
  const times=[4,7.7,10.9,14.8,18.8,21.85,24.28,26.15,27.41,28];
  const [,driver,hunter]=paceCards[story.pace];
  const pace=story.pace;
- const extras=shuffled(entries.filter(e=>e.role<0));
+ // Field runners have individual early form as well as a finish
+ // order. A midfield horse rarely trades fifteen places in two seconds.
+ // Give the non-featured runners a pace band around their finishing group.
+ const extras=shuffled(entries.filter(e=>e.role<0)).map((e,k,arr)=>({e,slot:e.position+(k-(arr.length-1)/2)*.50})).sort((a,b)=>a.slot-b.slot).map(o=>o.e);
  const pressure=pickOne([.74,.86,.98,1.1]),speedShift=.35*(Math.random()-.5);
  const raceSwing=Math.random()*1.25-.625;
  const distance=()=>Math.random()*2-1;
@@ -169,147 +315,191 @@ function planRace(race){
  ];
  for(const e of entries){
    const k=extras.indexOf(e),drive=e.role===0;
-   const flash=k===0&&[2,3,5,8,10].includes(pace)&&id!=='lead';
-   let line;
-   if(k>=0){
-     line=fieldLines[fieldRoles[k]].map(v=>(v*pressure+.55*distance())*(pace===8?.43:1));
-      if(id==='lead')line=line.map(v=>Math.min(v,2.75));
-   }else{
-     const other=story.outside&&e.no===winner.no;
-     if(other){
-       const outsider=pickOne([[-1.69,-2.38,-1.94,-1.23,-.65,.96,2.32,3.19],
-         [1.03,2.27,2.9,1.8,.8,1.42,2.1,3.04],
-         [.22,.49,.08,-.46,1.12,1.88,2.53,3.24]]);
-       line=outsider.slice();
-     }else if(drive){
-       line=driver.slice();
-       if(escape){
-         const floor=id==='lead'?[2.08,3.24,3.3,3.32,3.25,3.69,3.81,3.78]:[1,1.83,2.21,2.32,3.18,3.51,3.74,3.82];
-         line=line.map((v,j)=>Math.max(v,floor[j]));
-       }
-     }else if(e.role===1){
-       line=hunter.slice();
-       if(id==='wide'||id==='late'){
-         const late=id==='wide'?[-1.98,-3.3,-3.7,-3.19,-2.91,-1.72,.53,2.53]:[-.97,-1.91,-1.97,-1.61,-.83,.44,1.8,2.95];
-         line=line.map((v,j)=>between(late[j],v,j<6?.2:.13));
-       }else if(id==='lead')line=line.map((v,j)=>Math.min(v,driver[j]*.22+2.03+j*.036));
-     }else{
-       line=pickOne([[-1.9,-2.03,-1.22,.31,1.3,2.58,3.15,3.64],
-                    [1.52,2.8,3.03,2.6,1.56,1.99,3.31,3.61],
-                    [.15,.61,2.46,3.4,3.02,3.44,3.56,3.65]]).slice();
-     }
-     line=line.map((v,j)=>v+(j<6?.175:j===6?.09:.043)*distance());
-   }
    const end=3.7-e.deficit;
-   if(k>=0){
-     // Stagger the pursuit, midfield, and trailers. Nearby horses share
-     // a slipstream, but have separate kicks and no common braking point.
-     const seat=(k+.25+.5*Math.random())/extras.length;
-     const target=(3.9-seat*15.4)*spread;
-     const recover=between(target,end,.40);
-     const slots=[.28,.78,.98,1,1,.95,.9];
-     const changes=[.44,.70,.81,.92,.85,.72,.55];
-     line=line.map((v,j)=>slots[j]*target+v*changes[j]+.31*distance());
-     if(flash)line=[1.91,4.28,5.18,4.9,pace===10?4.36:2.94,1.65,.51];
-     if(id==='lead')line=line.map((v,j)=>Math.min(v,[1.6,3.0,3.52,3.46,3.25,3.14,2.52][j]));
-     line[4]=between(line[4],recover,.3);
-     line[5]=between(line[5],end,.37);
-     line[6]=between(line[6],end,.7);
-     line.push(between(line[6],end,.7));
-     line.push(between(line[7],end,.8));
+   let line;
+   if(story.special){
+     line=styleLine(e,story,k,end).slice(0,-1);
    }else{
-     // Let a lone pacemaker clear the chasing group, or let a late
-     // challenger save ground behind it and accelerate on the run home.
-     line=line.map((v,j)=>v*[1,1.35,1.52,1.50,1.39,1.20,1.03,1][j]);
-     const incoming=story.outside&&e.no===winner.no;
-     const late=escape&&e.role===1;
-     const close=incoming?3.38:late?3.49:escape?3.79:between(line[7],3.7,.39);
-     line.push(close+distance()*.03);
+     const flash=k===0&&[2,3,5,8,10].includes(pace)&&id!=='lead';
+     if(k>=0){
+       line=fieldLines[fieldRoles[k]].map(v=>(v*pressure+.55*distance())*(pace===8?.43:1));
+        if(id==='lead')line=line.map(v=>Math.min(v,2.75));
+     }else{
+       const other=story.outside&&e.no===winner.no;
+       if(other){
+         const outsider=pickOne([[-1.69,-2.38,-1.94,-1.23,-.65,.96,2.32,3.19],
+           [1.03,2.27,2.9,1.8,.8,1.42,2.1,3.04],
+           [.22,.49,.08,-.46,1.12,1.88,2.53,3.24]]);
+         line=outsider.slice();
+       }else if(drive){
+         line=driver.slice();
+         if(escape){
+           const floor=id==='lead'?[2.08,3.24,3.3,3.32,3.25,3.69,3.81,3.78]:[1,1.83,2.21,2.32,3.18,3.51,3.74,3.82];
+           line=line.map((v,j)=>Math.max(v,floor[j]));
+         }
+       }else if(e.role===1){
+         line=hunter.slice();
+         if(id==='wide'||id==='late'){
+           const late=id==='wide'?[-1.98,-3.3,-3.7,-3.19,-2.91,-1.72,.53,2.53]:[-.97,-1.91,-1.97,-1.61,-.83,.44,1.8,2.95];
+           line=line.map((v,j)=>between(late[j],v,j<6?.2:.13));
+         }else if(id==='lead')line=line.map((v,j)=>Math.min(v,driver[j]*.22+2.03+j*.036));
+       }else{
+         line=pickOne([[-1.9,-2.03,-1.22,.31,1.3,2.58,3.15,3.64],
+                      [1.52,2.8,3.03,2.6,1.56,1.99,3.31,3.61],
+                      [.15,.61,2.46,3.4,3.02,3.44,3.56,3.65]]).slice();
+       }
+       line=line.map((v,j)=>v+(j<6?.175:j===6?.09:.043)*distance());
+     }
+     if(k>=0){
+       // Stagger the pursuit, midfield, and trailers. Nearby horses share
+       // a slipstream, but have separate kicks and no common braking point.
+       const seat=(k+.1+.8*Math.random()+.25*sin(k*2.21+raceSwing*2))/extras.length;
+       const target=(3.9-seat*15.4)*spread;
+       const recover=between(target,end,.40);
+       const slots=[.31,.80,.98,1,1,.95,.9];
+       const changes=[.44,.70,.81,.92,.74,.57,.42];
+       line=line.map((v,j)=>slots[j]*target+v*changes[j]+.31*distance());
+       if(flash)line=[1.91,4.28,5.18,4.9,pace===10?4.36:2.94,1.65,.51];
+       if(id==='lead')line=line.map((v,j)=>Math.min(v,[1.6,3.0,3.52,3.46,3.25,3.14,2.52][j]));
+       line[4]=between(line[4],recover,.3);
+       line[5]=between(line[5],end,.37);
+       line[6]=between(line[6],end,.7);
+       line.push(between(line[6],end,.7));
+       line.push(between(line[7],end,.8));
+     }else{
+       // Let a lone pacemaker clear the chasing group, or let a late
+       // challenger save ground behind it and accelerate on the run home.
+       line=line.map((v,j)=>v*[1,1.35,1.52,1.50,1.39,1.20,1.03,1][j]);
+       const incoming=story.outside&&e.no===winner.no;
+       const late=escape&&e.role===1;
+       const close=incoming?3.38:late?3.49:escape?3.79:between(line[7],3.7,.39);
+       line.push(close+distance()*.03);
+     }
    }
    e.first=id==='lead'&&drive?2.13:Math.max(-3.32,Math.min(id==='lead'?1.78:2.13,line[0]));
    line[0]=e.first;
    e.release=1.502+.044*Math.random()+.008*(2.13-e.first);
    e.route=distance()*.53;
    e.charging=(id==='wide'&&e.no===16)||(e.role>=0&&line[3]<-.8);
+   if(story.special){e.charging=false;if(drive)e.route=0}
    line.push(end);
-   const knots=times.map((t,j)=>t+(j===0||j===9?0:j===8?.086*distance():raceSwing*.44+speedShift+.195*distance()));
+   const knots=story.special?times:times.map((t,j)=>t+(j===0||j===9?0:j===8?.086*distance():raceSwing*.44+speedShift+.195*distance()));
    const v=knots.map((t,i)=>i?(line[i]-line[i-1])/(t-knots[i-1]):0);
    const m=v.map((a,i)=>i>0&&i<9&&a*v[i+1]>0?2*a*v[i+1]/(a+v[i+1]):0);
    e.path={line,knots,m};
- }
- function lead(e,t){
-   const {line,knots,m}=e.path;
-   if(t>=28)return line[9];
-   let j=0;
-   while(t>knots[j+1])j++;
-   const span=knots[j+1]-knots[j],u=(t-knots[j])/span;
-   const a=span*m[j],b=span*m[j+1],d=line[j+1]-line[j];
-   return line[j]+u*(a+u*(3*d-2*a-b+u*(a+b-2*d)));
  }
  // Precompute a metre-space path for the entire group. Neighbours
  // sharing a stretch of turf must retain a clear corridor; horses several
  // lengths apart can tuck in behind the very same runner. Look ahead so a
  // change of line begins BEFORE drawing level. No contact solver in draw().
- const hz=8,steps=(28-4)*hz;
- const rows=[],ahead=1.08,dolly=2.82;
- // A full stride extends from the tail at -2.17 to the nose at +1.89.
- // The tightest inside line shortens the arc by 15 percent. Keep the
- // entire lateral corridor until even that shorter arc clears both horses.
- const guard=(i,j,d)=>min(1.04*(j-i),1.24)*smooth((6.22-d)/1.30);
- const closest=(a,b)=>a*b<0?0:min(abs(a),abs(b));
- const offsets=t=>entries.map(e=>lead(e,min(28,max(4,t))));
- for(let q=0;q<=steps;q++){
-   const t=4+q/hz,start=smooth((t-4)/5.35),exit=smooth((t-17.8)/7.3);
-   const approach=start*(1-exit),drift=smooth((t-12)/6.75)*(1-smooth((t-19)/5.5));
-   const side=entries.map(e=>between(e.lane*1.04,e.lane*lineWidth+bias+e.route,approach)
-     +(e.charging?(e.no===16?3.85:1.65):0)*drift);
-   const lo=offsets(t-ahead),now=offsets(t),hi=offsets(t+ahead);
-   const need=[];
-   for(let i=0;i<15;i++)for(let j=i+1;j<16;j++){
-     const d=now[i]-now[j];
-     const clearance=guard(i,j,min(closest(d,lo[i]-lo[j]),closest(d,hi[i]-hi[j])));
-     if(clearance>0)need.push([i,j,clearance]);
+
+ // Stagger the files on the bend. The camera is behind and to the
+ // right. Passing to that side needs more room throughout a full stride.
+ // Reserve the corridor before an overtake and hold it until clear.
+ const basePitch=1.04;
+ const envelope=new Float64Array(256),floor=new Float64Array(16);
+ for(let q=4*hz-9;q<=16*hz+9;q++){
+   const p=offsets(4+q/hz);
+   for(let i=0;i<16;i++)for(let j=0;j<16;j++)if(i!==j){
+     const d=p[j]-p[i];
+     if(abs(d)<5.25)envelope[16*i+j]=max(envelope[16*i+j],
+       q>=4*hz&&q<=16*hz&&d>-.18&&d<2.96?2.75:1.12);
    }
-   // Project only overlapping neighbours apart, preserving their order.
-   // These constraints always admit the original gate pitch as a solution.
-   for(let m=0;m<6;m++){
-     let slack=0;
-     for(let h=0;h<need.length;h++){
-       const [i,j,limit]=need[m%2?h:need.length-1-h];
-       const diff=limit+side[i]-side[j];
-       if(diff<=0)continue;
-       slack=max(diff,slack);
-       const half=min(diff,max(diff*.5,diff+side[j]-7.8),side[i]+7.8);
-       side[i]-=half;side[j]=min(7.8,side[j]+diff-half);
-     }
-     if(slack<.001)break;
-   }
-   // The links are ordered by the starting stall. A final directed pass
-   // meets every hard clearance even for a long chain beside the rail.
-   for(let j=0;j<16;j++)side[j]=max(-7.8,min(side[j],7.8));
-   for(const [i,j,limit] of need)side[j]=max(side[j],side[i]+limit);
-   const overflow=max(0,max(...side)-7.8);
-   if(overflow>0){
-     for(let j=0;j<16;j++)side[j]=min(side[j],7.8);
-     for(let k=need.length-1;k>=0;k--){
-       const [i,j,limit]=need[k];side[i]=min(side[i],side[j]-limit);
-     }
-   }
-   rows.push(side);
  }
- const atRow=q=>max(0,min(steps,q));
- for(const e of entries){
-   const y=e.no-1,tracks=e.tracks=new Float64Array(steps+1),extra=e.extra=new Float64Array(steps+1);
+ const stalls=entries.map((_,i)=>i);
+ function width(file){
+   let w=(outsideLane<0?0:2.8*(15-file.indexOf(outsideLane)))+(file[0]===race.n-1?.19*file[0]:0);
+   for(let j=1;j<file.length;j++){
+     let y=0;
+     for(let i=0;i<j;i++)y=max(y,floor[i]+envelope[16*file[i]+file[j]]);
+     floor[j]=y;w+=abs(file[j]-j)*.029+(file[j]===race.n-1?.19*abs(file[j]-j):0);
+   }
+   return max(...floor)+w;
+ }
+ // Place horses with overlapping stride envelopes in separate files.
+ // Distant runners can use the same strip of turf.
+ const mid=offsets(14);
+ let atLane=stalls.slice(),best=width(atLane);
+ const pos=stalls.slice().sort((a,b)=>mid[b]-mid[a]);
+ for(let k=2;k<=9;k++){
+   const file=[];
+   for(let i=0;i<k;i++)for(let j=i;j<16;j+=k)file.push(pos[j]);
+   const cost=width(file);
+   if(cost<best){best=cost;atLane=file}
+ }
+ for(let pass=0;pass<2&&best>13.2;pass++)for(const n of stalls){
+   const rest=atLane.filter(j=>j!==n);
+   for(let i=0;i<16;i++){
+     const file=rest.slice();file.splice(i,0,n);
+     const cost=width(file);
+     if(cost<best){best=cost;atLane=file}
+   }
+ }
+ if(best>14.15)for(let i=0;i<15;i++)for(let j=i+1;j<16;j++){
+   const file=atLane.slice();
+   [file[i],file[j]]=[file[j],file[i]];
+   const cost=width(file);
+   if(cost<best){best=cost;atLane=file}
+ }
+ // Plan the entire turn together.  Each lane is a reserved strip of turf,
+ // not a spring pushing the next horse sideways every few frames.
+ const relative=new Float64Array(16);
+ function reserve(ratio){
+   relative.fill(0);
+   for(let j=1;j<16;j++){
+     let limit=0;
+     for(let i=0;i<j;i++){
+       const span=envelope[16*atLane[i]+atLane[j]];
+       if(span)limit=max(limit,relative[i]+min(basePitch*(j-i),1.12)+(span-min(basePitch*(j-i),1.12))*ratio);
+     }
+     relative[j]=limit;
+   }
+   return Math.max(...relative);
+ }
+ if(reserve(1)>15.24){
+   let l=0,h=1;
+   for(let i=0;i<10;i++){
+     const p=(l+h)*.5;
+     if(reserve(p)<=15.24)l=p;else h=p;
+   }
+   reserve(l);
+ }
+ const limit=max(...relative);
+ const slack=max(0,15.30-limit);
+ const widthUsed=limit+min(1.45,.48*slack);
+ const edge=-widthUsed*.5-min(.7,(15.45-widthUsed)*.46);
+ for(let j=0;j<16;j++){
+   const e=entries[atLane[j]],tracks=e.tracks=new Float64Array(steps+1),extra=e.extra=new Float64Array(steps+1);
+   const rail=edge+relative[j]+(widthUsed-limit)*j/15;
+   e.corridor=rail;
    let prev=0;
    for(let q=0;q<=steps;q++){
-     // Binomial-like smoothing across time, then cubic sub-frame sampling.
-     let sum=0;
-     for(let j=-8;j<=8;j++)sum+=rows[atRow(q+j)][y]*(1+cos(j*PI/9));
-     tracks[q]=sum/18;
-     const u=bound(((4+q/hz-9)*16+lead(e,4+q/hz)+dolly)/160);
+     const t=4+q/hz;
+     // Adjacent horses can file in behind one another. A runner making a
+     // wide move gains half a path over several seconds, not in one stride.
+     const toward=outsideLane>=0?.39:.12;
+     const drift=(smooth((t-11.3)/6.5)-.5)*toward*(.15+.85*j/15);
+     tracks[q]=between((j-7.5)*1.04,rail+drift,smooth((t-7.18)/.68))+
+      ((j-7.5)*1.04-rail-drift)*smooth((t-20.13)/.7);
+     const u=bound(((t-9)*16+lead(e,t)+dolly)/160);
      if(q>0)extra[q]=extra[q-1]+PI*(u-prev)*(tracks[q-1]+tracks[q])*.5;
      prev=u;
    }
+ }
+
+ } // The alternate home stretch reuses the existing pack and all turn tracks.
+ function lead(e,t){
+   const {line,knots,m}=e.path;
+   if(t>=28)return origin?3.7-e.deficit:line[9];
+   let j=0;
+   while(t>knots[j+1])j++;
+   const span=knots[j+1]-knots[j],u=(t-knots[j])/span;
+   const a=span*m[j],b=span*m[j+1],d=line[j+1]-line[j];
+   const original=line[j]+u*(a+u*(3*d-2*a-b+u*(a+b-2*d)));
+   if(!origin||t<=24)return original;
+   // Change only the last four seconds. Begin and end at zero extra velocity.
+   const delta=3.7-e.deficit-line[9];
+   return original+delta*smooth((t-24)/4);
  }
  function sample(list,t){
    const u=(t-4)*hz,i=Math.floor(u);
@@ -317,44 +507,205 @@ function planRace(race){
    const f=u-i,v=list[i],d=list[i+1]-v,a=.5*(list[i+1]-list[atRow(i-1)]),b=.5*(list[atRow(i+2)]-v);
    return v+f*(a+f*(3*d-2*a-b+f*(a+b-2*d)));
  }
- // Use a common linear lens across the field. Squeezing the two edges
- // independently made a trailing forefoot appear inside the next horse.
- // A second pass reserves space in screen depth for high-reaching feet.
- // The order stays fixed even when two runners exchange the lead.
- const view=[],lens=[],centre=[],lanesY=entries.map(()=>[]);
- const wideScale=i=>52+.83*i;
- const spanY=611;
+ // The camera edits at 4, 8 and 20 seconds. Pick one stable depth order
+ // per side shot, with staggered rows. No RNG, no changes to race distance.
+ const view=[],lens=[],centre=[],front=[];
  for(let q=0;q<=steps;q++){
    const gaps=offsets(4+q/hz),low=min(...gaps),high=max(...gaps);
-   const px=min(97,826/max(1,high-low)),feet=[0];
-   for(let j=1;j<16;j++){
-     let y=feet[j-1]+17;
-     for(let i=max(0,j-7);i<j;i++){
-       const dx=(gaps[j]-gaps[i])*px;
-       const size=(wideScale(j)+wideScale(i))*.5;
-       const d=abs(dx)/size;
-       const risk=smooth((d-.40)/.51)*smooth((3.69-d)/.6);
-       const clearance=dx>0?1.82:.74;
-       y=max(y,feet[i]+size*max(.42*smooth((3.7-d)/.8),clearance*risk));
-     }
-     feet.push(y);
-   }
-   const fit=min(1,spanY/feet[15]),rest=max(0,spanY-feet[15]);
-   view[q]={px,x:(low+high)*.5,feet:feet.map((y,i)=>y*fit+rest*i/15)};
+   view.push({high,px:min(97,826/max(1,high-low)),x:(low+high)*.5,gaps});
  }
- // Filter the framing in race time, before rendering. Lookup is a cubic
- // interpolation, independent of refresh rate or dropped display frames.
  for(let q=0;q<=steps;q++){
-   let x=0,z=0;
-   const row=Array(16).fill(0);
+   let x=0,z=0,h=0;
    for(let a=-8;a<=8;a++){
      const v=view[atRow(q+a)],w=(1+cos(a*PI/9))/18;
-     x+=v.x*w;z+=v.px*w;
-     for(let i=0;i<16;i++)row[i]+=v.feet[i]*w;
+     x+=v.x*w;z+=v.px*w;h+=v.high*w;
    }
-   centre.push(x);lens.push(z);
-   for(let i=0;i<16;i++)lanesY[i].push(row[i]);
+   centre.push(x);lens.push(z);front.push(between(h,3.7,smooth((4+q/hz-27.42)/.58)));
  }
+ // Side tracking camera. Project a fixed body in proportion to the
+ // ground distance below the horizon. Use a mildly longer lens than
+ // the background to keep the far-side saddle numbers legible.
+ const sideScale=48.65,sidePitch=.33;
+ const horizon=1920*.21,heightMetres=20.15;
+ // Only reduce the falloff on the far side of a tracking shot.
+ // The two projections meet at midfield, and both slopes stay positive.
+ // Keep the original ground position, nose alignment and near-side scale.
+ const scaleAt=y=>{
+   const projectedY=y>=1400?y:1400+(y-1400)*.18;
+   return (projectedY-horizon)/heightMetres;
+ };
+ const ids=entries.map((_,i)=>i),band=538,top=1161;
+ const framing=ids.map(()=>new Float64Array(steps+1));
+ for(let q=0;q<=steps;q++){
+   const t=4+q/hz,{gaps}=view[q],x=centre[q],z=lens[q];
+   for(let i=0;i<16;i++){
+     let space=0;
+     for(let j=0;j<16;j++)space+=Math.tanh((gaps[i]-gaps[j])/1.55);
+     framing[i][q]=between((gaps[i]-x)*z,space*27.5,t<10?.21:.38);
+   }
+ }
+ const startGroup=featured.filter(n=>entries[n-1].deficit<4.7);
+ const live=entries[race.n-1];
+ const extraChance=!origin&&live.rank>0&&!race.playerWon;
+ const finishers=startGroup.slice();
+ if(extraChance&&!finishers.includes(race.n))finishers.push(race.n);
+ // If a player joins a four-way finish, one original contender
+ // will drop behind the photo group. Keep that lane available too.
+ const drops=finishers.length>4 ? leaders[3]-1 : -1;
+ function projected(i,t,gap,s){
+   // Anchor the race position at the muzzle. A longer projected body
+   // must not win an extra fraction of a length on the near rail.
+   const ref=540+sample(framing[i],t);
+   const compact=ref<270?270-100*Math.tanh((270-ref)/100):ref;
+   const trackX=compact+(sideScale-s)*1.854;
+   if(t<=24)return trackX;
+   // The 20–28 s straight is one side-on tracking shot. Track the
+   // finish line by panning only. Screen height, lens and the size of
+   // every runner stay locked, including when a cheer changes the leader.
+   const pan=smooth((t-24)/4);
+   const aim=540-s*1.854+172*(1-smooth((t-24.65)/3.35));
+   const x=between(trackX,aim+(gap-sample(front,t))*72,pan);
+   if(i===race.n-1&&origin&&x<216)return 216-65*Math.tanh((216-x)/65);
+   return x;
+ }
+ function clear(x,s){
+   return x>3.1*s||x< -3.1*s?4:x>.13*s?1.75*s:.66*s;
+ }
+ function layout(start,end,home){
+   const w=new Float64Array(256),mid=new Float64Array(16),dx=new Float64Array(16);
+   const shotScale=53.5;
+   for(let q=start;q<=end;q++){
+     const t=4+q/hz,s=shotScale;
+     for(let i=0;i<16;i++){
+       dx[i]=projected(i,t,view[q].gaps[i],s);
+       mid[i]+=dx[i]/(end-start+1);
+     }
+     for(let i=0;i<16;i++)for(let j=0;j<16;j++)if(i!==j){
+       if(min(dx[i],dx[j])< -1.2*s)continue;
+       const x=dx[j]-dx[i];
+       const both=home&&finishers.includes(i+1)&&finishers.includes(j+1);
+       const crosses=home&&extraChance&&(i===race.n-1||j===race.n-1||i===drops||j===drops)&&t>=24&&t<27.25;
+       let need=clear(x,s);
+       if(crosses)need=max(need,107);
+       if(i===race.n-1||j===race.n-1){
+         if(abs(x)<s*1.45)need=max(need,85);
+       }
+
+       w[i*16+j]=max(w[i*16+j],need,both?117:abs(x)<1.45*s?47:abs(x)<2.51*s?32:abs(x)<3.05*s?13:3);
+     }
+   }
+   let cost=Infinity,choice;
+   const lo=new Float64Array(16),hi=new Float64Array(16),path=new Float64Array(16);
+   function consider(o){
+     let err=0;
+     for(let j=0;j<16;j++){
+       const a=o[j];
+       let v=0;
+       for(let i=0;i<j;i++)v=max(v,lo[i]+w[o[i]*16+a]);
+       lo[j]=v;
+       if(v>cost)return;
+     }
+     const height=lo[15];
+     for(let j=15;j>=0;j--){
+       let v=height;
+       for(let i=j+1;i<16;i++)v=min(v,hi[i]-w[o[j]*16+o[i]]);
+       hi[j]=v;
+       const a=o[j],runner=entries[a];
+       const pref=7.5+runner.corridor*(home?.91:.44)+(a-7.5)*(home?.06:.56);
+       err+=abs(j-pref)*.55+max(0,abs(j-pref)-5)*1.2;
+       if(a===race.n-1)err+=3.9*abs(j-pref);
+       if(outsideLane===a)err+=(15-j)*2;
+     }
+     // Discourage chains of equally spaced diagonals in side-on views.
+     // Evaluate the already planned field once, never in the draw loop.
+     let lineCost=0;
+     for(let j=2;j<16;j++){
+       const a=mid[o[j-2]],b=mid[o[j-1]],c=mid[o[j]];
+       if((a-b)*(b-c)>0&&abs(a-c)<435)
+         lineCost+=max(0,1-abs(a+c-2*b)/155)*22;
+     }
+     // Favour neighbouring paths for horses involved in a photo.
+     // Keep both possible results in the same set of reserved lanes.
+     let photoCost=0;
+     if(home){
+       const front=o.indexOf(leaders[0]-1),next=o.indexOf(leaders[1]-1);
+       const distance=(a,b)=>abs((lo[a]+hi[a]-lo[b]-hi[b])*.5);
+       photoCost=.33*max(0,distance(front,next)-140);
+       if(extraChance&&id==='tie')
+         photoCost+=.64*max(0,distance(o.indexOf(3),o.indexOf(10))-150);
+       if(extraChance&&race.n!==order[1])
+         photoCost+=.47*max(0,distance(front,o.indexOf(race.n-1))-164);
+       if(entries[order[2]-1].deficit<4.8)
+         photoCost+=.18*max(0,distance(front,o.indexOf(order[2]-1))-244);
+     }
+     // A tall stack would force two stride envelopes onto the same
+     // pixels. Spend the extra effort only on congested fields.
+     for(let j=4;j<16;j++){
+       const a=mid[o[j-4]],b=mid[o[j-2]],c=mid[o[j]];
+       if((a-b)*(b-c)>0&&abs(a-c)<327)lineCost+=max(0,1-abs(a+c-2*b)/88)*12;
+     }
+     const value=max(491,height)+.10*height+1.25*err+lineCost+photoCost+max(0,height-517)*16;
+     if(value<cost){
+       cost=value;
+       for(let j=0;j<16;j++){
+         const a=o[j];
+         let v=between(lo[j],hi[j],.4);
+         v=max(lo[j],min(hi[j],between(v,height*(j+.40*sin(2*PI*entries[a].phase0))/15,.78)));
+         for(let i=0;i<j;i++)v=max(v,path[o[i]]+w[o[i]*16+a]);
+         path[a]=v;
+       }
+       choice={order:o.slice(),y:path.slice(),height};
+     }
+   }
+   consider(ids);
+   consider(ids.slice().sort((a,b)=>entries[a].corridor-entries[b].corridor));
+   for(const key of [mid,view[start].gaps,view[end].gaps]){
+     const rank=ids.slice().sort((a,b)=>key[b]-key[a]);
+     for(let n=2;n<=8;n++)for(let dir=0;dir<2;dir++){
+       const order=[];
+       for(let j=0;j<n;j++)for(let i=dir?n-j-1:j;i<16;i+=n)order.push(rank[i]);
+       consider(order);
+     }
+   }
+   for(let pass=0;pass<2;pass++){
+     for(const a of ids){
+       const rest=choice.order.filter(i=>i!==a);
+       for(let i=0;i<16;i++){
+         const file=rest.slice();file.splice(i,0,a);
+         consider(file);
+       }
+     }
+   }
+   if(choice.height>521){
+     for(let i=0;i<15;i++)for(let j=i+1;j<16;j++){
+       const order=choice.order.slice();
+       [order[i],order[j]]=[order[j],order[i]];
+       consider(order);
+     }
+   }
+   const range=min(band,max(515,choice.height));
+   const far=top+(band-range)*.5;
+   const span=Math.log1p(range/(far-horizon));
+   for(let j=0;j<16;j++){
+     const i=choice.order[j],e=entries[i];
+     const pos=choice.y[i]/choice.height;
+     // Spend more of the vertical room on the larger, nearer horses.
+     const y=horizon+(far-horizon)*Math.exp(span*pos);
+     e[home?'baseHome':'baseEarly']=y;
+     e[home?'sideHome':'sideEarly']=scaleAt(y);
+   }
+   return choice.order;
+ }
+ const early=origin?origin.early:layout(0,4*hz,false);
+ const home=origin?origin.home:layout(16*hz,steps,true);
+ function shot(e,t){
+   const i=e.no-1,early=t<12;
+   const s=early?e.sideEarly:e.sideHome;
+   const y=early?e.baseEarly:e.baseHome;
+   const x=projected(i,t,lead(e,t),s);
+   return {x,y,s};
+ }
+
  function gate(e,t){
   // The movie dolly has a fixed position. Integrate each runner separately
   // so a powerful first jump actually gains on the lens, even at 30 Hz.
@@ -365,7 +716,11 @@ function planRace(race){
   const dt=Math.max(0,t-e.release),dur=4-e.release;
   const drive=v=>16.45*(v-.965*(1-Math.exp(-v/.965)));
   const dist=drive(dt)+(26.02+e.first-drive(dur))*smooth(dt/dur);
-  const depth=camX+1.82-dist,s=f/depth;
+  const depth=camX+1.82-dist,scale=f/depth;
+  // Blend away the camera dolly, preserving only the depth difference
+  // between stalls as the horses leave them.
+  const baseline=f/(camX+1.82-travel);
+  const s=between(scale,sideScale,smooth((t-.32)/1.1))*(1+.075*Math.tanh((scale/baseline-1)*9));
   const offset=e.lane*between(1.225,.93,smooth((d-.48)/1.99));
   const run=smooth(dt/.205);
   // Short steps at the break, full stride by the end of the tracking shot.
@@ -376,8 +731,12 @@ function planRace(race){
   // per horse as its shoulders cross the threshold and the leaves swing clear.
   const held=1-smooth((dist-.04)/1.98);
   const opening=540-offset*f/(camX+.91), gateNoX=540-offset*f/(camX-.12);
-  const x=between(540-offset*s,opening+s*.035,held);
-  const y=h+camY*s, angle=-PI/2-atan(offset/depth)*(1-.93*held);
+  // Bound the outer stalls' perspective drift as the field approaches.
+  // This keeps the neighbouring columns in order without a snap at release.
+  const mid=f/(camX+1.82-travel),cap=.09*mid;
+  const openX=540-offset*mid+cap*Math.tanh(offset*(mid-scale)/cap);
+  const x=between(openX,opening+s*.035,held);
+  const y=h+camY*scale, angle=-PI/2-atan(offset/depth)*(1-.93*held);
   const gateClear=smooth((t-1.655)/.19);
   return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x,y,s,phase,run,depth,angle,elev:atan(camY/depth),lead:dist-travel,
     gateClear,gateNoX,gateNoY:h+(camY-3.047)*f/(camX-.12),gateW:f*1.225/(camX-.12)};
@@ -388,13 +747,12 @@ function planRace(race){
   const high=smooth((t-9.1)/4.64)*(1-smooth((t-14.42)/5.2));
   const wide=smooth((t-8)/3.5)*(1-smooth((t-16)/3.85));
   const fair=d=>d<=-1?0:d>=1?d:(d+1)**2/4;
-  const yaw=(fair(t-9)-fair(t-19))*PI*.1+arc*.155+high*.791;
-  const height=11.47+13.45*high,dist=27.5+3.5*arc;
-  let lens=1920*.794*(1-.055*wide-.111*high);
+  const yaw=(fair(t-9)-fair(t-19))*PI*.1+arc*.11+high*.065;
+  const height=12.25+5.6*high,dist=38.9+2.1*arc;
+  let lens=1920*.956*(1-.035*wide);
   const pitch=atan(height/dist)-atan(.154*1920/lens);
-  const u=smooth((t-10.7)/3.51)*smooth((18.6-t)/3.31);
-  lens*=dist/(cos(pitch)*dist+sin(pitch)*height)*(.945+.305*u);
-  return {s,aim,yaw,height,dist,lens,mx:1080*(.5+.086*high-u*.081),my:1920*.637-lens*height/dist};
+  lens*=dist/(cos(pitch)*dist+sin(pitch)*height);
+  return {s,aim,yaw,height,dist,lens,mx:1080*(.5+.026*high),my:1920*.633-lens*height/dist};
  }
  function actor(e,t,c){
   if(t<4)return gate(e,t);
@@ -411,38 +769,69 @@ function planRace(race){
    // Steering includes the lateral velocity, not just the camera's yaw.
    const eased=v=>v<=-7?0:v>=7?v:(v+7)**2/28;
    const turn=(eased(slip)-eased(slip-160))/160;
-   const steer=atan((sample(e.tracks,t+.3)-sample(e.tracks,t-.3))/9.6);
+   const steer=atan((sample(e.tracks,min(20,t+.3))-sample(e.tracks,max(8,t-.3)))/9.6);
+   const tx=c.mx+side*m,ty=c.my+c.height*m;
    const angle=PI/2-c.yaw+turn*PI+atan(side/depth)+steer;
-   return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x:c.mx+side*m,y:c.my+c.height*m,s:m*.985,angle,elev:atan(c.height/depth),
+   return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x:tx<118?118-48*Math.tanh((118-tx)/48):tx>962?962+48*Math.tanh((tx-962)/48):tx,y:ty<=1520?ty:1520+144*Math.tanh((ty-1520)/144),s:44+.55*(m-44),angle,elev:atan(c.height/depth),
     depth,phase,run:1,lead:gap,lean:.14*smooth((slip+3)/19)*smooth((163-slip)/19)};
   }
-  const zoom=1+.77*smooth((t-25.84)/3.43),focus=smooth((t-25.64)/2.16);
-  const y0=.625+sample(lanesY[e.no-1],t)/1920;
-  const y1=e.finishLane;
-  const laneY=between(y0,y1,focus);
-  const y=1920*(.805+(laneY-.805)*zoom);
-  const closeScale=lanes.length===4?.70:lanes.length===3?.74:.76;
-  const photoScale=1920*(laneY-.282)/11.47*zoom*between(.824+.176*smooth((t-23.35)/2.5),closeScale,focus);
-  const s=between(wideScale(e.no-1),photoScale,smooth((t-24.4)/2.7));
-  const trackX=540+(gap-sample(centre,t))*sample(lens,t);
-  const x=between(trackX,540+s*(gap-5.554),smooth((t-25.0)/2.06));
-  return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x,y,s,angle:0,elev:atan((laneY-.282)/.89),depth:23-e.no,phase,run:1,lead:gap};
+  const p=shot(e,t);
+  const {x,y,s}=p;
+  return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x,y,s,angle:0,elev:sidePitch,depth:1920-y,phase,run:1,lead:gap};
  }
  const last=winners.map(e=>actor(e,30,null));
+ // Unwrapped phase in the tracking shot, including the gradual deceleration.
+ function chasePhase(u,e,j){
+  const a=bound(u/7);
+  const dist=14.5*u-8.2*(7*a*a*a*(1-.5*a)+Math.max(0,u-7));
+  return last[j].phase+dist*e.freq/16;
+ }
+ // Calculate once, before the race. No frame counters or random draws.
+ const hoofbeats=[];
+ // Host-only settlement can run a race without the renderer or rig.
+ if(typeof horsePose==='function'&&horsePose.touchdown)winners.forEach((e,j)=>{
+  const begin=chasePhase(0,e,j),end=chasePhase(8,e,j);
+  for(let leg=0;leg<4;leg++){
+   const lag=horsePose.touchdown(leg,e.no);
+   for(let cycle=Math.ceil(begin-lag);cycle+lag<end;cycle++){
+    const target=cycle+lag;
+    let lo=0,hi=8;
+    for(let k=0;k<24;k++){
+     const mid=(lo+hi)/2;
+     if(chasePhase(mid,e,j)<target)lo=mid;else hi=mid;
+    }
+    hoofbeats.push({t:30+(lo+hi)/2,no:e.no,j,leg});
+   }
+  }
+ });
+ hoofbeats.sort((a,b)=>a.t-b.t);
  function solo(t,e,j){
   const pair=winners.length>1;
   if(t<38){
-    const u=t-30,a=bound(u/7),m=smooth(u/5.2),dist=14.5*u-8.2*(7*a*a*a*(1-.5*a)+Math.max(0,u-7));
+    const u=t-30,m=smooth(u/5.2);
     return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x:1080*((pair?.257+.48*j:.45)+.022*m+.005*sin(2.1*u+j)),y:1920*(pair?.726+.087*m-.054*j:between(.754,.877,m)),
      s:1920*(pair?between(.119,.142,m):between(.189,.273,m)),angle:PI/2-between(pair?.255:.49,pair?.165:.35,m)+.029*sin(.85*u),
-     elev:.292-.076*m,phase:last[j].phase+dist*e.freq/16,run:1-.16*m,depth:j};
+     elev:.292-.076*m,phase:chasePhase(u,e,j),run:1-.16*m,depth:j};
   }
-  if(pair)return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x:264+427*j,y:1294+j*37,s:141,angle:-.475,elev:.105,phase:(t-38)*.15+j*.24,run:0,depth:2-j};
-  return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,x:474,y:1335,s:282,angle:-.475,elev:.125,phase:(t-38)*.15,run:0,depth:1};
+  // Centre the silhouette, not the origin of the saddle. In the
+  // podium pose the midpoint from mane to tail sits ~25 px to its right.
+  // A fixed reference keeps the hooves planted as the head nods.
+  return {no:e.no,name:e.name,color:e.color,coat:e.coat,rank:e.rank,role:e.role,deficit:e.deficit,
+    x:pair?264+427*j:515,y:pair?1294+j*37:1313,s:141,angle:-.475,elev:.105,
+    phase:(t-38)*.15+j*.24,run:0,depth:pair?2-j:1};
  }
  function at(t,lightweight=false){
+  if(origin&&t<=24)return origin.at(t,lightweight);
   const camera=t>=8&&t<20?bendCamera(t):null;
   const pack=t>=30?winners.map((e,j)=>solo(t,e,j)):entries.map(e=>actor(e,t,camera));
+  if(origin&&t<25) {
+    // Our camera filters use one second of look-ahead. Ease between the
+    // two lens paths so even a tap at the deadline cannot jump a frame.
+    const old=origin.at(t,lightweight).pack,a=smooth(t-24);
+    for(let i=0;i<pack.length;i++){
+      const p=pack[i],q=old.find(h=>h.no===p.no);p.x=between(q.x,p.x,a);p.y=between(q.y,p.y,a);
+    }
+  }
   const mine=pack.find(e=>e.no===race.n);
   let rank=t>=28?entries[race.n-1].rank+1:1;
   for(const e of pack){
@@ -450,15 +839,18 @@ function planRace(race){
     e.phase-=Math.floor(e.phase);
     if(t>=25.1&&t<30){
       e.x+=e.s*(1.854-noseReach(e,t,lightweight))*smooth((t-25.1)/1.9);
-      // Use a single horizontal scale for the photo finish, even though
-      // lanes nearer the camera have a larger projected body size.
-      e.x+=(e.s-115)*(3.7-e.lead)*smooth((t-27.25)/.75);
     }
   }
-  if(t<4||camera||t>=30)pack.sort((a,b)=>b.depth-a.depth);
+  if(camera){
+    // When two centres cross in camera depth, the near flank of the
+    // horse on the right still hides the foreleg pointing away from us.
+    const k=min(.92,max(0,2.4*cos(pack.reduce((v,e)=>v+e.angle,0)/16)));
+    for(const e of pack)e.paint=e.depth-k*(e.x-540)/e.s;
+    pack.sort((a,b)=>b.paint-a.paint);
+  }else pack.sort((a,b)=>b.depth-a.depth);
   return {pack,mine,rank};
  }
  function leaderAt(t){return entries.reduce((a,b)=>lead(a,t)>lead(b,t)?a:b).no}
  const calls=[6.4,12,17.2].map(leaderAt);
- return {at,winner,winners,entries,results,player:entries[race.n-1],story,calls};
+ return {at,early,home,winner,winners,hoofbeats,entries,results,player:entries[race.n-1],story,calls};
 }

@@ -24,8 +24,8 @@ async function loadRacingKit(){
     const p=((i&4095)*16+(i>>12))*3;
     colors[i]=rgb[p]|rgb[p+1]<<8|rgb[p+2]<<16;
   }
-  // Frames used by all 16 horses at the start and on either straight
-  // are unpacked before the first frame. Never rewrite a texture in use.
+  // The gate is always needed. Straight strips are built incrementally
+  // only if a race will use the canvas renderer. Never overwrite a strip.
   const surface=(w,h)=>{
     const c=document.createElement('canvas');c.width=w;c.height=h;
     const context=c.getContext('2d');
@@ -76,12 +76,11 @@ async function loadRacingKit(){
       context.putImageData(image,0,0);
     }
   }
-  for(const [first,end,step] of [[216,252,8],[0,24,2]]){
-    for(let i=first;i<end;i+=step){
-      if(typeof setTimeout==='function')await new Promise(r=>setTimeout(r,0));
-      warm(i,Math.min(i+step,end));
-    }
+  for(let i=216;i<252;i+=8){
+    if(typeof setTimeout==='function')await new Promise(r=>setTimeout(r,0));
+    warm(i,Math.min(i+8,252));
   }
+  let east=0;
   // One page is one direction for one rider, or two close-up poses.
   // Only prepared canvases are ever read by the animation's draw callback.
   const pages=new Set(),buffers=new Map();
@@ -94,10 +93,10 @@ async function loadRacingKit(){
     }
     const width=columns*dx,height=Math.ceil(count/columns)*dy;
     const {c,context}=surface(width,height);
-    let image=buffers.get(first);
+    let image=count===16?buffers.get(first):null;
     if(!image){
       image=context.createImageData(width,height);
-      if(first<216)buffers.set(first,image);
+      if(first<216&&count===16)buffers.set(first,image);
     }
     const dst=new Uint32Array(image.data.buffer);
     dst.fill(0);
@@ -137,9 +136,14 @@ async function loadRacingKit(){
     ctx.drawImage(src.c,src.x,src.y,w,h,x-tile[3]*factor,y-tile[4]*factor,w*factor,h*factor);
   }
   blit.prepare=prepare;
+  blit.straight=()=>{
+    if(east<24){warm(east,east+2);east+=2}
+    return east===24;
+  };
   blit.retire=retire;
   blit.ready=(id,i)=>!!cells[id][i];
   blit.primeStrip=(ctx,i)=>{
+    if(!cells[1][2*i])return;
     const {c,x,y}=cells[1][2*i];
     ctx.drawImage(c,x+40,y+40,8,8,0,0,8,8);
   };
@@ -208,9 +212,20 @@ async function loadHorseSprites(){
   ]);
 
   const portraits=new Map();
-  let requested=false;
-  // The bend lasts 12 seconds. Scan its 60 Hz presentation times in
-  // tiny background jobs rather than computing 720 snapshots at the gate.
+  let requested=false,fieldNeeded=false,eastReady=false,heroNeeded=false;
+  // Called pre-emptively if the GPU is struggling, or after context loss.
+  function needField(straightOnly=false){
+    if(!timeline||now>=30)return;
+    if(fieldNeeded&&!(straightOnly===false&&skipBend&&now<20))return;
+    fieldNeeded=true;skipBend=straightOnly;
+    // A requested fallback at the home straight has no use for the turn
+    // pages. Context loss before the cut still re-enables those pages.
+    scan=straightOnly?1200:Math.min(1200,Math.max(480,Math.floor(now*60)));
+    wake=-Infinity;
+  }
+  let skipBend=false;
+  // Scan 20 headings per second with one sample of leading time.
+  // The visible 3D reprojection still uses the current display time.
   // The queue stores numbers only, never a second live copy of the field.
   let jobs=[],latest=[],next=0,scan=480,timeline=null,now=0,timer=null,wake=-Infinity;
   let cleanedAt=-1,nextExpiry=Infinity,primed=0;
@@ -218,7 +233,7 @@ async function loadHorseSprites(){
   // before a full clear. Some mobile GPUs evict the straight's 12 strips
   // during the 12-second bend. No readback or extra surfaces are needed.
   function primeStraight(ctx,t){
-    if(!timeline||primed>=17||t<18.45+primed*.05||t>=19.55)return;
+    if(!timeline||!eastReady||primed>=17||t<18.45+primed*.05||t>=19.55)return;
     if(primed<5)ctx.drawImage(horses[primed],144,458,8,8,0,0,8,8);
     else drawKit.primeStrip(ctx,primed-5);
     primed++;
@@ -230,12 +245,13 @@ async function loadHorseSprites(){
       const key=e.no*512+first,at=scan/60;
       let job=latest[key];
       if(!job||at>job.until+1){
-        job=latest[key]={id:e.no,first,count,at,until:at};
+        job=latest[key]={id:e.no,first,count,at:at-.05,until:at};
         jobs.push(job);
       }
       job.until=at+.13;
     }
-    if(++scan===1200)jobs.sort((a,b)=>a.at-b.at);
+    scan+=3;
+    if(scan>=1200)jobs.sort((a,b)=>a.at-b.at);
   }
   function work(){
     // No scratch-canvas churn while the film and riders switch cameras.
@@ -246,9 +262,13 @@ async function loadHorseSprites(){
       cleanedAt=now;
     }
     wake=nextExpiry;
+    if(fieldNeeded&&!eastReady){
+      eastReady=drawKit.straight();
+      return true;
+    }
     if(now<20&&scan<1200){
       scan=Math.max(scan,Math.floor(now*60));
-      for(let k=0;k<6&&scan<1200;++k)scanFrame();
+      for(let k=0;k<3&&scan<1200;++k)scanFrame();
       return true;
     }
     while(next<jobs.length){
@@ -262,7 +282,7 @@ async function loadHorseSprites(){
       // several seconds to upload their pages, even with two winners.
       // On late resume or context loss, allow the queue to catch up.
       if(job.at>=21&&now<(job.at<30?29.25:37.25)){
-        wake=Math.min(nextExpiry,now+.025);
+        wake=Math.min(nextExpiry,now+(now>=28&&now<30 ? .010 : .025));
         return false;
       }
       return true;
@@ -275,6 +295,9 @@ async function loadHorseSprites(){
   }
   function advance(t){
     now=t;
+    // All three cheer windows have closed by 24 s. Only now do we
+    // know which one or two HD portrait sheets need decoding.
+    if(timeline&&heroNeeded&&!requested&&t>=24)needPortraits();
     if(!timeline||timer!==null)return;
     if(t<wake)return;
     timer=setTimeout(pump,2);
@@ -284,44 +307,54 @@ async function loadHorseSprites(){
     timer=null;timeline=null;wake=-Infinity;jobs=[];latest=[];next=0;scan=480;
     cleanedAt=-1;nextExpiry=Infinity;primed=0;
     drawKit.retire(Infinity);
-    portraits.clear();requested=false;
+    portraits.clear();requested=false;fieldNeeded=false;heroNeeded=false;
+    for(const v of current){v.last=null;v.stamp=-1}
+  }
+  function selected(){
+    return now>=24?(timeline.liveWinners||timeline.winners):(timeline.portraitCandidates||timeline.winners);
   }
   function scene(at,until,[first,count],step,base=0){
-    for(const {no:id} of timeline.winners){
+    for(const {no:id} of selected()){
       for(let i=0;i<count;i+=step)
         jobs.push({id,at,until,first:base+first+i,count:Math.min(step,count-i)});
     }
   }
   // On phones with a real-time winner camera, skip the HD fallback
-  // entirely until a context failure. The field always has both scenes.
+  // entirely unless a context failure makes it necessary.
   function needPortraits(){
     if(!timeline||requested)return;
+    heroNeeded=true;
+    if(now<24)return;
     requested=true;
-    for(const {coat} of timeline.winners){
+    for(const {coat} of selected()){
       if(portraits.has(coat))continue;
       const entry={atlas:null};portraits.set(coat,entry);
       image('victor',coat).then(a=>{entry.atlas=a}).catch(()=>{});
     }
-    if(now<38)scene(22,38.2,slots.victor.chase,2,field.length);
+    if(now<38){
+      scene(21,38.2,slots.field.near,4);
+      // Use the still photo for HD equipment upload, after the race and
+      // before the moving winner. Keep the standard poses ready earlier.
+      scene(28.74,38.2,slots.victor.chase,2,field.length);
+    }
+    scene(31,55,slots.field.award,4);
     scene(34,55,slots.victor.award,2,field.length);
     if(next){jobs=jobs.slice(next);next=0}
     if(scan>=1200)jobs.sort((a,b)=>a.at-b.at);
     wake=-Infinity;
   }
-  function prepareRace(plan,heroWebGL=false){
+  function prepareRace(plan,heroWebGL=false,fieldWebGL=false){
     releaseRace();
-    timeline=plan;now=0;
-    scene(21,38.2,slots.field.near,4);
-    scene(31,55,slots.field.award,4);
+    timeline=plan;now=0;scan=1200;
+    if(!fieldWebGL)needField();
     if(!heroWebGL)needPortraits();
-    // The scanner orders these and the bend jobs by deadline.
-    wake=3;
+    // WebGL needs the starting gate only. Queue turn jobs on demand.
+    wake=fieldNeeded ? .35 : Infinity;
   }
-  function turnView(angle,elev,id=0){
+  function turnView(angle,elev){
     let direction=slots.field.j,best=Infinity;
     for(let i=0;i<directions.length;++i){
       const v=directions[i];
-      if(id&&!drawKit.ready(id,v[0]))continue;
       const error=(angle-v[2])**2+.20*(elev-v[3])**2;
       if(error<best){best=error;direction=v}
     }
@@ -336,7 +369,7 @@ async function loadHorseSprites(){
     let direction, point=phase,view;
     if(sec>=38){
       direction=hd?slots.victor.award:plan.award;
-      point=(sec-38)/3+(timeline?.winners[1]?.no===id ? .267 : 0);
+      point=(sec-38)/3+((timeline?.liveWinners||timeline?.winners)?.[1]?.no===id ? .267 : 0);
     }else if(sec>=30){
       direction=hd?slots.victor.chase:plan.near;
     }else if(sec<4){
@@ -352,16 +385,24 @@ async function loadHorseSprites(){
          drawKit.ready(id,view.last[0])){
         direction=view.last;
       }else{
-        direction=turnView(angle,elev,id);
+        direction=turnView(angle,elev);
         view.cell=cell;view.stamp=sec;view.last=direction;
       }
     }else{
       direction=plan.east;
     }
-    // If a suspended tab wakes up in a new scene, always use a complete
-    // horse-and-rider tile until the newly scheduled angle is ready.
-    if(!hd&&!drawKit.ready(id,direction[0]+direction[1]-1))direction=plan.east;
+    // A cold resume or GPU loss can outrun background preparation.
+    // Render just the exact missing tile, never a side-on substitute.
     const index=direction[0]+(Math.round((point-Math.floor(point))*direction[1]+(sec>=38?1e-6:0))%direction[1]);
+    if(!hd&&!drawKit.ready(id,index)){
+      const turn=sec>=8&&sec<20&&direction[0]!==0;
+      // On a cold turn, retain the rest of this stride too. Normal
+      // playback gets these pages from the preparatory queue.
+      const until=sec+(turn ? .85 : .34);
+      drawKit.prepare(id,turn?direction[0]:index,turn?direction[1]:1,until);
+      nextExpiry=Math.min(nextExpiry,until);
+      wake=Math.min(wake,nextExpiry);
+    }
     const tile=table[index],factor=scale/tile[6];
     if(view){
       reproject(view,direction,angle,elev);
@@ -381,10 +422,22 @@ async function loadHorseSprites(){
     }
     return {tileIndex,phase:q,run:poseRun,angle:direction[2],elev:direction[3],time:q*(poseRun ? .45 : 3),rigId:2};
   }
+  drawSprite.podiumCell=(sec,winners)=>{
+    let key=0;
+    for(let i=0;i<winners.length;i++){
+      const {no,coat}=winners[i];
+      const hd=drawKit.ready(no,field.length+slots.victor.award[0]+slots.victor.award[1]-1)&&portraits.get(coat)?.atlas;
+      const count=hd?slots.victor.award[1]:slots.field.award[1];
+      const point=(sec-38)/3+(i===1 ? .267 : 0);
+      key=key*128+1+(hd?30:0)+Math.round((point-Math.floor(point))*count+1e-6)%count;
+    }
+    return key;
+  };
   drawSprite.prepareRace=prepareRace;
   drawSprite.primeStraight=primeStraight;
   drawSprite.advance=advance;
   drawSprite.needPortraits=needPortraits;
+  drawSprite.needField=needField;
   drawSprite.releaseRace=releaseRace;
   return drawSprite;
 }
