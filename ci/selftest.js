@@ -1521,7 +1521,7 @@
           o.errs = errs0.slice(0, 3);
         }
         o.back = T.back(); o.why = await Promise.race([rp, sleep(3000).then(function () { return 'stuck'; })]); o.gone = !ov.querySelector('#tcRace') && !T.isOpen(); o.rank = rank; o.se = se.length;
-      } finally { ov.remove(); }
+      } finally { ov.remove(); try { await window.TCRaceAudio.ctx.suspend(); } catch (e) { /* なし */ } }      // 第4.324版：ここで 起こした 音の 出口は 休ませる（つぎの audioQuiet は 的中の 演出の 出口 だけが 動いて いる ところから 見る）
       return o;
     });
     // 第4.242版：かなキーボードの たしかめ（第4.237版）は やめた：かなキーボードは アプリから 外した（まさちゃん 11/29 00:03「牧場の名前普通に打てるからキーボード消して！」）
