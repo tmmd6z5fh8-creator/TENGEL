@@ -21,7 +21,7 @@ tt = open('test_tc.py', encoding='utf-8').read()
 print('■ 撫でるの お世話トークン抽選 1/4')
 rule = tc.split('const RULE = ')[1].split(';')[0]
 check('win: 1 / 4,' in rule and '1 / 6' not in rule, f'tc_care.js：RULE.win は 1/4（{re.search(r"win: [^,]+", rule).group(0)}）')
-check("const win = S.demo && S.demo.win != null ? S.demo.win : T1('win', () => rnd() < RULE.win);" in tc, '抽選は RULE.win を そのまま 使う（当たり → お世話トークン ×5・ハズレ → ふぅ〜 は 前の まま）')
+check("const win = S.demo && S.demo.win != null ? S.demo.win : T1(tr ? 'trWin' : 'win', () => rnd() < (tr ? RULE.tr.win : RULE.win))" in tc, '抽選は RULE.win を そのまま 使う（トレーニングの 抽選〈第4.323版〉は RULE.tr.win・当たり → お世話トークン ×5・ハズレ → ふぅ〜 は 前の まま）')
 check("'抽選（1/4）→ ハズレはふぅ〜'" in tc and '抽選（1/6）' not in tc, '使い方の 見本（pet_g）の 字幕：抽選（1/4）')
 check('<p>・ハート<b>10個</b>で抽選（<b>${pc(4)}</b>・1/4）</p>' in tg and 'pc(6)' not in tg, '説明書：ハート10個で抽選（25%・1/4）')
 check("'25%・1/4', " in tt and '約16.7%・1/6' not in tt, 'test_tc.py の 説明書の 字の 確かめも 25%・1/4')
