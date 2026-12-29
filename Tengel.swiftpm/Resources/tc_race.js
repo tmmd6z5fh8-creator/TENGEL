@@ -4403,7 +4403,7 @@ const raceView=(()=>{
    return plan.winners.map(w=>w.no+'番、'+w.name).join('と、');
  }
  function raceCall(t){
-   const s=plan.story,a=s.featured[0],b=s.featured[1];
+   const s=plan.story,[a,b]=s.callers||s.featured;
    if(s.cheered&&t>=24.8)return s.winnerCount===2?'4番と11番、並んでゴールへ！':race.n+'番、最後のひと伸び！';
    if(s.special){
      const c=s.special;
@@ -4908,6 +4908,8 @@ const raceView=(()=>{
      
      
      alternative=TengerCheer.comeback(race,plan);
+     
+     alternative.story.callers=plan.story.featured;
      if(cheer.outcome().playerWon)plan=race.plan=alternative;
      else plan.portraitCandidates=TengerCheer.candidates(race,plan);
    }
