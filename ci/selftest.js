@@ -1486,28 +1486,41 @@
     });
     // 第4.323版：トレーニングセンターの 脚質・トレーニング・レース（tc/tc_run.js・tc_race.html）を 本物の WebKit で。絵・動画・3D は この ビルドに 入って いない ので、窓の 形・レースの 画面（iframe）との やりとり・
     //   枠番の 抽選・出走表・「動画が ない ときは すぐ 先へ」・「絵が ない ときは 読み込めなかったよ → 戻れる」を 見る（1着と ポイントの 計算も ここの 式と 同じか）
+    //   第4.324版：レースの 音（race/sound.js）が トレーニングセンターの 出口に つながるか・応援の ボタンと カットイン（race/cheer-ui.js）の 形・押した 所の 記録と 逆転の 計算も
     await step(R, 'tcrun', async function () {
       var T = window.TCRun, o = { have: !!T }; if (!T) return o;
       var ov = document.createElement('div'); ov.id = 'tcOv'; ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#2a1d12';
       var box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;right:0;top:90px;bottom:0;overflow:hidden'; ov.appendChild(box); document.body.appendChild(ov);
       try {
-        var se = [], loops = [], run = T.clean({ m: [4, 1, 2, 1], given: 8, got: 1, tk: 6, bond: 30, train: 15 });
+        var se = [], run = T.clean({ m: [4, 1, 2, 1], given: 8, got: 1, tk: 6, bond: 30, train: 15 });
         T.init({ run: function () { return run; }, next: function () { return null; }, open: function () { return true; }, pending: function () { return false; }, name: function () { return 'ハルカゼ'; }, ov: function () { return ov; }, box: function () { return box; },
-          se: function (n) { se.push(n); }, fade: function () { }, ring: function (n) { loops.push(n); return null; }, onUp: function () { } });
+          se: function (n) { se.push(n); }, fade: function () { }, onUp: function () { } });
         T.panel(); await sleep(700); var pn = ov.querySelector('#trainingPanel'), pr = pn.getBoundingClientRect(); o.panel = [pn.open, /本気スイッチ/.test(pn.textContent), pr.left >= 0 && pr.right <= innerWidth + 1 && pr.top >= 0 && pr.bottom <= innerHeight + 1]; T.back(); o.panelOff = !pn.open;
         var p = T.confirm({ round: T.round(run), tk: 6 }); await sleep(600); var g = ov.querySelector('#tcGo .pn').getBoundingClientRect(), nm = ov.querySelector('#tcGo .nm'), fs = parseFloat(getComputedStyle(nm).fontSize);
         o.go = [Math.round(g.width), Math.round(g.height), +(fs / g.width).toFixed(4), ov.querySelector('#tcGo').textContent.replace(/\s+/g, '')]; ov.querySelector('#tcGo .y').click(); o.yes = await p;
         var t0 = Date.now(); o.train = await Promise.race([new Promise(function (r) { T.train('brown', function () { r('done'); }); }), sleep(8000).then(function () { return 'stuck'; })]); o.trainMs = Date.now() - t0;
-        var E = T.entry({ gen: 1, name: 'ハルカゼ', color: 'black', run: run, pts: 5000 }), Q = T.outcome(E), rank = 0, rp = T.race(E, function (r) { rank = r; });
+        var E = T.entry({ gen: 1, name: 'ハルカゼ', color: 'black', run: run, pts: 5000 }), Q = T.outcome(E), rank = 0, taps = 0; try { window.TCRaceAudio.wake(); } catch (e) { /* 下で 見る */ }
+        var rp = T.race(E, function (r) { rank = r; }, function () { taps++; });
         var fr = await waitFor(function () { var f = ov.querySelector('#tcRace iframe'), d = f && f.contentDocument, b = d && d.getElementById('boot'); return b && b.hidden ? f : null; }, 20000); o.race = !!fr;
         if (fr) {
           var d = fr.contentDocument, txt = function () { return d.body.textContent; }, el = function (i) { return d.getElementById(i); }, errs0 = []; fr.contentWindow.addEventListener('error', function (e) { errs0.push(String(e.message).slice(0, 120)); });
+          // 音：レースの 画面の 音の 出口は トレーニングセンターの もの（音の ファイルは この ビルドに ない ので、鳴る ものは ない）
+          var RA = window.TCRaceAudio, ts = fr.contentWindow.tengerSound; o.snd = [!!ts, !!(RA && RA.ctx && RA.out && RA.ctx === RA.out.context), RA && RA.ctx ? RA.ctx.state : null, ts ? ts.playing.length : -1];
+          // 応援：ボタンの 形と 場所・押すと 1回・カットイン（馬の 名前・帯の 場所）
+          (function () {
+            var w = fr.contentWindow, V = el('race'), was = V.hidden, hit = [], ui; V.hidden = false; ui = w.createCheerUI(V, function (s) { hit.push(s); }); var B = V.querySelectorAll('#cheerRace'), b = B[B.length - 1], C = V.querySelectorAll('#cheerCutIn'), c = C[C.length - 1], vr = V.getBoundingClientRect();
+            ui.show(1, 0.25); var r = b.getBoundingClientRect(); o.cheerBtn = [b.textContent.replace(/\s+/g, ''), +(r.width / vr.width).toFixed(3), +(r.width / r.height).toFixed(2), r.left >= vr.left && r.right <= vr.right && r.bottom <= vr.bottom + 1]; b.click(); ui.feedback(1, true, 0.4, 'ハルカゼ'); var q = c.getBoundingClientRect();
+            o.cheerCut = [hit.join(), !c.hidden, /ハルカゼ/.test(c.textContent) && /応援発動/.test(c.textContent), +(q.width / vr.width).toFixed(2), +((q.top + q.height / 2 - vr.top) / vr.height).toFixed(2), b.disabled]; ui.hide(); o.cheerOff = c.hidden && b.hidden; b.remove(); c.remove(); V.hidden = was;
+          })();
+          // 押した 知らせ（レースの 画面 → トレーニングセンター）：区間と 時刻が 合う もの だけ・1区間 1回。発動して 1/3 に 当たる くじなら 逆転の 1着
+          E.cheer.rolls = [[0.5, 0.5], [0.01, 0.01], [0.5, 0.5]]; var before = T.outcome(E).won; [[0, 9], [1, 12.5], [1, 13], [3, 5]].forEach(function (a) { fr.contentWindow.parent.postMessage({ tengelRace: 'cheer', raceId: E.raceId, stage: a[0], raceTime: a[1] }, '*'); }); await sleep(300);
+          fr.contentWindow.eval("window.parent.postMessage({tengelRace:'cheer',raceId:'" + E.raceId + "',stage:0,raceTime:9},'*');window.parent.postMessage({tengelRace:'cheer',raceId:'" + E.raceId + "',stage:1,raceTime:12.5},'*');window.parent.postMessage({tengelRace:'cheer',raceId:'" + E.raceId + "',stage:1,raceTime:13},'*')"); await sleep(300); o.cheerRec = [taps, JSON.stringify(E.cheer.used), before, T.outcome(E).won];
           o.name = /ハルカゼ/.test(txt()) && /暁の蹄賞/.test(txt()); el('draw').click(); o.drawn = !!(await waitFor(function () { return el('lineup') && !el('lineup').hidden; }, 10000)); o.frame = Q.frame; o.frameOk = new RegExp('枠番決定。ハルカゼは' + Q.frame + '枠、馬番' + Q.n + '番').test(txt());
           await sleep(500); el('lineup').click(); await sleep(400); o.list = !el('enterRace').hidden && /出走表/.test(txt()); el('enterRace').click();
           o.noart = !!(await waitFor(function () { return /読み込めなかったよ/.test(el('raceNotice').textContent) && !el('returnList').hidden; }, 60000)); if (o.noart) { el('returnList').click(); await sleep(300); o.again = !el('enterRace').hidden; }
           o.errs = errs0.slice(0, 3);
         }
-        o.back = T.back(); o.why = await Promise.race([rp, sleep(3000).then(function () { return 'stuck'; })]); o.gone = !ov.querySelector('#tcRace') && !T.isOpen(); o.rank = rank; o.se = se.length; o.loops = loops.length;
+        o.back = T.back(); o.why = await Promise.race([rp, sleep(3000).then(function () { return 'stuck'; })]); o.gone = !ov.querySelector('#tcRace') && !T.isOpen(); o.rank = rank; o.se = se.length;
       } finally { ov.remove(); }
       return o;
     });

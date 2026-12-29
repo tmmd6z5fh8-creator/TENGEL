@@ -4050,6 +4050,13 @@ const TCGuide = (() => {
       <p class="note">途中で戻っても、出走権は減らないよ。もう一度「レースへ出走する」を押すと、続きが見られるよ</p>
       <p class="note">レースの馬の名前と毛の色は、トレーニングセンターの馬と同じだよ</p>
       <p class="note">アプリの中だけの遊びのレースだよ（本物の競馬とは関係ないよ）</p>`],
+    
+    ['応', '#c8551a', 'レース中の「応援する！」', `<p>・レース中に<b>「応援する！」</b>を押すと、馬に応援が届くよ</p>
+      <p>・押せるのは、<b>3つの区間で1回ずつ</b></p>
+      <table data-tab="cheer">${[['最初の直線', 4, 8], ['コーナー', 8, 20], ['最後の直線', 20, 24]].map(([n, a, b], i) => `<tr data-a="${a}" data-b="${b}"><td>${i + 1}回目</td><td><b>${n}</b>　${a}〜${b}秒</td></tr>`).join('')}</table>
+      <table data-tab="cheerp"><tr data-d="15"><td>${pc(15)}<small>1/15</small></td><td><b>「応援発動！」</b></td></tr><tr data-d="3"><td>${pc(3)}<small>1/3</small></td><td>発動したら、さらに抽選 → <b>逆転の1着</b></td></tr></table>
+      <p class="note">もう1着に決まっているレースは、応援してもそのまま1着だよ（ポイントは同じ）</p>
+      <p class="note">「結果へ」で飛ばすと、残りの区間の応援はできないよ</p>`],
     ['枠', '#2f5fc0', '枠番抽選の「発動」', `<p>・枠番を引くときに、下の3つを一緒に抽選するよ。<b>発動した脚質</b>と<b>引いた枠</b>が合ったら大チャンス！</p>
       <p class="hh">本気スイッチ（仲良しハート10個を達成した回数）</p>
       <table data-tab="bond">${[[10, 6], [20, 4], [30, 2]].map(([n, d]) => `<tr data-n="${n}" data-d="${d}"><td>${n}回</td><td>発動 <b>${pc(d)}</b>（1/${d}）</td></tr>`).join('')}</table>
@@ -4059,6 +4066,7 @@ const TCGuide = (() => {
       <p>　発動 → <b>一番メーターが高い脚質</b>が強くなる → 枠が合えば<b>1着確定</b></p>
       <p class="hh">脚質メーター（引いた枠の脚質）</p>
       <table data-tab="meter">${[[1, 10, 3], [2, 8, 3], [3, 6, 2], [4, 4, 2]].map(([n, d, w]) => `<tr data-n="${n}" data-d="${d}" data-w="${w}"><td>${n}つ</td><td>発動 <b>1/${d}</b> → 1着確定 <b>1/${w}</b></td></tr>`).join('')}</table>
+      <p>・脚質と枠が合って1着が決まると、<b>特別な走り方</b>が見られるよ（脚質ごとに<b>5種類</b>・全部で<b>20種類</b>）</p>
       <p class="note">発動しなくても、枠が合わなくても、普通に1着になるチャンスはあるよ（16頭のレース）</p>
       <p class="note">回数は、その馬の分だけ数えるよ（次の色の子に変わると0から）</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],
@@ -8037,6 +8045,95 @@ if(typeof module!=='undefined'&&module.exports)module.exports=tengerSkills;
 
 ;
 
+
+const TengerCheer=(()=>{
+  const limits=Object.freeze([4,8,20,24]);
+  const stageAt=t=>!Number.isFinite(t)||t<4||t>=24 ? -1 : t<8 ? 0 : t<20 ? 1 : 2;
+  function roll(a,b) {
+    if(![a,b].every(r=>Number.isFinite(r)&&r>=0&&r<1)) throw Error('Invalid cheer sample');
+    const active=a<1/15;
+    return Object.freeze({active,hit:active&&b<1/3});
+  }
+  
+  function promote(n) {return n===4||n===11?[4,11]:[n]}
+  function finalDecision(draw,granted) {
+    if(!granted||draw.playerWon||draw.skills?.guaranteed||draw.winners.includes(draw.n))return draw;
+    return {...draw,first:draw.n,playerWon:true,winners:promote(draw.n)};
+  }
+  
+  
+  function comeback(race,base) {
+    if(base.player.rank===0||race.playerWon||race.skills?.guaranteed)return base;
+    const winners=promote(race.n),count=winners.length;
+    const s=base.story;
+    const order=winners.concat(s.order.filter(n=>!winners.includes(n)));
+    const leaders=order.slice(0,Math.min(4,new Set([...winners,...s.leaders]).size));
+    const gaps=order.map((n,i)=>{
+      if(i<count)return 0;
+      const gap=base.entries[n-1].deficit+.135;
+      if(i>=leaders.length&&gap<4.85)return 4.92;
+      return gap;
+    });
+    const story={...s,cheered:true,order,featured:leaders.slice(),leaders,gaps,
+      winnerCount:count,outside:false,margin:gaps[1],
+      photo:count===2?'1着同着':'応援が届いた！'};
+    return planRace(race,story,base);
+  }
+  function candidates(race,plan){
+    if(plan.player.rank===0)return plan.winners;
+    return [...plan.winners,...promote(race.n).map(n=>plan.entries[n-1])];
+  }
+  
+  function taps(input){
+    if(!Array.isArray(input)||input.length>3)throw Error('Invalid cheer taps');
+    const seen=new Set();
+    return Array.from(input,item=>{
+      const {stage,raceTime}=item||{};
+      if(!Number.isInteger(stage)||stage<0||stage>2||seen.has(stage)||stageAt(raceTime)!==stage)
+        throw Error('Invalid cheer stage or time');
+      seen.add(stage);
+      return {stage,raceTime};
+    }).sort((a,b)=>a.stage-b.stage);
+  }
+  function snapshot(raw){
+    if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Array.isArray(raw.rolls)||raw.rolls.length!==3)
+      throw Error('Invalid cheer entry');
+    const rolls=Array.from(raw.rolls,pair=>{
+      if(!Array.isArray(pair)||pair.length!==2)throw Error('Invalid cheer rolls');
+      const [a,b]=pair;roll(a,b);
+      return Object.freeze([a,b]);
+    });
+    const used=taps(raw.used===undefined?[]:raw.used).map(Object.freeze);
+    return Object.freeze({rolls:Object.freeze(rolls),used:Object.freeze(used)});
+  }
+  const states=new WeakMap();
+  function forRace(race){
+    if(states.has(race))return states.get(race);
+    const taken=[null,null,null],issued=race.hostCheer;
+    if(issued===null)return null;
+    let granted=false;
+    const state=Object.freeze({
+      available(i){return Number.isInteger(i)&&i>=0&&i<3&&!taken[i]},
+      tap(i,t,rng=Math.random) {
+        if(stageAt(t)!==i || !state.available(i))return null;
+        const result=issued?roll(...issued.rolls[i]):roll(rng(),rng());
+        const flip=result.hit&&!granted&&!race.playerWon&&!race.skills?.guaranteed&&!race.winners.includes(race.n);
+        if(result.hit)granted=true;
+        return taken[i]=Object.freeze({stage:i,t,...result,flip});
+      },
+      outcome(){return finalDecision(race,granted)},
+      records(){return taken.filter(Boolean)}
+    });
+    
+    if(issued)for(const {stage,raceTime} of issued.used)state.tap(stage,raceTime);
+    states.set(race,state);return state;
+  }
+  return Object.freeze({limits,stageAt,roll,snapshot,taps,forRace,candidates,comeback,finalDecision});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=TengerCheer;
+
+;
+
 const tengerRounds = [
   ['暁の蹄賞', 5000],
   ['疾風カップ', 5000],
@@ -8216,6 +8313,8 @@ function trainingPanel(screen) {
 
 
 
+
+
 const TCRun = (() => {
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function' ? window.TC_ASSET(p) : p);
   
@@ -8252,14 +8351,20 @@ const TCRun = (() => {
     const id = 'tcr-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
     const E = { v: 1, protocol: 1, raceId: id, gen: o.gen, at: o.run.places.length, rolls: Array.from({ length: 8 }, () => Math.random()),
       profile: { horseId: 'tc-' + o.gen, name: o.name, coat: COAT[o.color] || COAT.brown, bond: o.run.bond, training: o.run.train, meters: o.run.m.slice() },
-      series: { completed: o.run.places.length, points: int(o.pts, 0, 1e12), places: o.run.places.slice() }, fin: null };
+      series: { completed: o.run.places.length, points: int(o.pts, 0, 1e12), places: o.run.places.slice() }, cheer: { rolls: Array.from({ length: 3 }, () => [Math.random(), Math.random()]), used: [] }, fin: null };
     return fit(E);
   }
   function fit(E) { try { tengerSkills.profile(E.profile); } catch (e) { E.profile.name = 'テンゲルのお馬さん'; tengerSkills.profile(E.profile); } return E; }      
-  function good(E) { try { if (!E || E.v !== 1 || !tengerSkills.id(E.raceId) || !ROUNDS[E.at]) return false; tengerSkills.decide(E.profile, E.rolls); return Array.isArray(E.series.places) && E.series.places.length === E.series.completed % ROUNDS.length; } catch (e) { return false; } }
+  function good(E) { try { if (!E || E.v !== 1 || !tengerSkills.id(E.raceId) || !ROUNDS[E.at]) return false; tengerSkills.decide(E.profile, E.rolls); if (E.cheer !== undefined) TengerCheer.snapshot(E.cheer); return Array.isArray(E.series.places) && E.series.places.length === E.series.completed % ROUNDS.length; } catch (e) { return false; } }
   function outcome(E) {                                
-    const d = tengerSkills.decide(E.profile, E.rolls), R = ROUNDS[E.at];
-    return { won: d.playerWon, prize: d.playerWon ? R.prize : 0, name: R.name, no: R.number, frame: d.frame, n: d.n };
+    const b = tengerSkills.decide(E.profile, E.rolls), R = ROUNDS[E.at], d = TengerCheer.finalDecision(b, cheerHit(E));
+    return { won: d.playerWon, prize: d.playerWon ? R.prize : 0, name: R.name, no: R.number, frame: d.frame, n: d.n, flip: d.playerWon && !b.playerWon };      
+  }
+  
+  const cheerHit = E => !!E.cheer && E.cheer.used.some(u => TengerCheer.roll(...E.cheer.rolls[u.stage]).hit);
+  function cheer(E, stage, raceTime) {                  
+    if (!E.cheer || E.fin || !(stage >= 0) || TengerCheer.stageAt(raceTime) !== stage || E.cheer.used.some(u => u.stage === stage)) return false;      
+    E.cheer.used = E.cheer.used.concat({ stage, raceTime }).sort((a, b) => a.stage - b.stage); return true;
   }
 
   
@@ -8363,7 +8468,7 @@ const TCRun = (() => {
 #tcTrain{position:absolute;inset:0;z-index:46;background:#0d1a10;opacity:0;transition:opacity .18s;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #tcTrain.on{opacity:1}#tcTrain video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #tcTrain p{position:absolute;left:0;right:0;margin:0;text-align:center;color:#fff;font:700 15px/1.4 "BIZ UDPGothic","Hiragino Sans",sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.45);pointer-events:none}
-#tcTrain .a{top:14px;font-size:20px}#tcTrain .b{bottom:18px;opacity:0;transition:opacity .3s}#tcTrain.sk .b{opacity:1}
+#tcTrain .b{bottom:18px;opacity:0;transition:opacity .3s}#tcTrain.sk .b{opacity:1}
 #tcGo{position:absolute;inset:0;z-index:56;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(12,14,34,.66);opacity:0;transition:opacity .16s;touch-action:none}
 #tcGo.on{opacity:1}#tcGo .cap{margin:0 0 9px;width:min(88vw,58vh,470px);text-align:center;color:#ffe9b0;font:700 17px/1.45 "Hiragino Mincho ProN","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;letter-spacing:.04em;text-shadow:0 2px 5px rgba(0,0,0,.8)}
 #tcGo .cap b{color:#fff6d6}#tcGo .pn{position:relative;width:min(88vw,58vh,470px);aspect-ratio:1142/1034;container-type:inline-size;transform:scale(.94);transition:transform .2s cubic-bezier(.2,1.5,.5,1)}#tcGo.on .pn{transform:none}
@@ -8378,19 +8483,19 @@ const TCRun = (() => {
   function css() { if (cssOn) return; cssOn = true; const s = document.createElement('style'); s.id = 'tcRunCss'; s.textContent = CSS + (typeof TC_PANEL_CSS === 'string' ? TC_PANEL_CSS : ''); document.head.appendChild(s); }
 
   
-  const SKIP_AT = 0.9;
+  const SKIP_AT = 0.9, SKIP_OFF = 3.7;      
   let trn = null;
   function train(color, done) {
     if (trn) return; css();
     const el = document.createElement('div'); el.id = 'tcTrain'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'トレーニング中');
-    el.innerHTML = '<p class="a">トレーニング中！</p><p class="b">タップでスキップ</p>';
+    el.innerHTML = '<p class="b">タップでスキップ</p>';
     const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
     const T = trn = { el, v, t0: 0, end: false, tm: [], se: null, done };
-    v.addEventListener('playing', () => { if (T.t0 || T.end) return; T.t0 = performance.now(); el.classList.add('on'); T.se = A.se(`tc_se_train_${color}.m4a`, 1); T.tm.push(setTimeout(() => el.classList.add('sk'), SKIP_AT * 1000), setTimeout(() => trainEnd(T), 7500)); });
+    v.addEventListener('playing', () => { if (T.t0 || T.end) return; T.t0 = performance.now(); el.classList.add('on'); T.se = A.se(`tc_se_train2_${color}.m4a`, 1); T.tm.push(setTimeout(() => el.classList.add('sk'), SKIP_AT * 1000), setTimeout(() => el.classList.remove('sk'), SKIP_OFF * 1000), setTimeout(() => trainEnd(T), 7500)); });
     v.addEventListener('ended', () => trainEnd(T)); v.addEventListener('error', () => trainEnd(T));
     el.addEventListener('click', () => { if (T.t0 && performance.now() - T.t0 > SKIP_AT * 1000) trainEnd(T); });
     T.tm.push(setTimeout(() => { if (!T.t0) trainEnd(T); }, 3500));      
-    v.src = AP(`tc_train_${color}.mp4`); el.insertBefore(v, el.firstChild); A.box().appendChild(el);
+    v.src = AP(`tc_train2_${color}.mp4`); el.insertBefore(v, el.firstChild); A.box().appendChild(el);
     try { const q = v.play(); if (q && q.catch) q.catch(() => { if (!T.t0) trainEnd(T); }); } catch (e) { trainEnd(T); }      
   }
   function trainEnd(T, now) {
@@ -8419,18 +8524,18 @@ const TCRun = (() => {
 
   
   let rc = null;
-  function race(E, onResult) {
+  function race(E, onResult, onCheer) {
     css(); if (rc) return Promise.resolve('back');
     return new Promise(ok => {
       const el = document.createElement('div'); el.id = 'tcRace'; const f = document.createElement('iframe'); f.title = 'レース'; f.setAttribute('allow', 'autoplay');
-      const R = rc = { el, f, E, sent: false, rank: 0, tm: 0, end(why) { if (rc !== R) return; rc = null; clearTimeout(R.tm); window.removeEventListener('message', on); sndEnd(); try { f.src = 'about:blank'; } catch (e) {   } el.remove(); ok(why); } };
+      const R = rc = { el, f, E, sent: false, rank: 0, tm: 0, end(why) { if (rc !== R) return; rc = null; clearTimeout(R.tm); window.removeEventListener('message', on); try { const q = f.contentWindow.tengerSound; if (q) q.dispose(); } catch (e) {   } try { f.src = 'about:blank'; } catch (e) {   } el.remove(); ok(why); } };
       function on(e) {
         const m = e.data; if (e.source !== f.contentWindow || !m || typeof m !== 'object' || !m.tengelRace) return;
-        if (m.tengelRace === 'ready') { if (R.sent) return; R.sent = true; clearTimeout(R.tm); f.contentWindow.postMessage({ tengelRace: 'entry', entry: { protocol: 1, raceId: E.raceId, profile: E.profile, series: E.series, rolls: E.rolls } }, '*'); }
+        if (m.tengelRace === 'ready') { if (R.sent) return; R.sent = true; clearTimeout(R.tm); f.contentWindow.postMessage({ tengelRace: 'entry', entry: { protocol: 1, raceId: E.raceId, profile: E.profile, series: E.series, rolls: E.rolls, cheer: E.cheer } }, '*'); }      
         else if (m.tengelRace === 'bad') R.end('err');
-        else if (m.tengelRace === 'result') { if (m.raceId !== E.raceId) return; if (!R.rank) { R.rank = int(m.rank, 1, 16); onResult(R.rank); } f.contentWindow.postMessage({ tengelRace: 'ack', raceId: E.raceId }, '*'); }
-        else if (m.tengelRace === 'exit') R.end('exit');
-        else if (m.tengelRace === 'snd') { try { sound(m); } catch (x) {   } }
+        else if (m.tengelRace === 'cheer') { if (m.raceId === E.raceId && !R.rank && cheer(E, m.stage, m.raceTime) && onCheer) onCheer(); }
+        else if (m.tengelRace === 'result') { if (m.raceId !== E.raceId) return; if (!R.rank) { for (const q of m.cheerTaps || []) if (cheer(E, q.stage, q.raceTime) && onCheer) onCheer(); R.rank = int(m.rank, 1, 16); onResult(R.rank); } f.contentWindow.postMessage({ tengelRace: 'ack', raceId: E.raceId }, '*'); }
+        else if (m.tengelRace === 'exit') { A.se('tc_se_button.m4a'); R.end('exit'); }
       }
       window.addEventListener('message', on); R.tm = setTimeout(() => R.end('err'), 20000);
       f.addEventListener('load', () => { if (rc === R && !R.sent) { clearTimeout(R.tm); R.tm = setTimeout(() => R.end('err'), 5000); } });      
@@ -8447,43 +8552,18 @@ const TCRun = (() => {
   const panelEl = () => document.querySelector('#tcOv #trainingPanel');
 
   
-  const RSE = ['tc_se_rc_drum.m4a', 'tc_se_rc_drawn.m4a', 'tc_se_rc_switch.m4a', 'tc_se_rc_call.m4a', 'tc_se_rc_gate.m4a', 'tc_se_rc_shutter.m4a', 'tc_se_rc_win.m4a', 'tc_se_rc_goal.m4a', 'tc_se_rc_place.m4a'];
-  const RLOOP = { hoof: ['tc_se_rc_hoof.m4a', 4], crowd: ['tc_se_rc_crowd.m4a', 8] };      
-  const lp = {}; let lv = {}, live = false, cur = [];
-  const say = (f, g, at) => { const p = Promise.resolve(A.se(f, g, at)); cur.push(p); if (cur.length > 4) cur.shift(); };      
-  const hush = sec => { for (const p of cur) p.then(s => { if (s) A.fade(s, sec); }).catch(() => { }); cur = []; };
-  function loop(k, gain, sec) { lv[k] = gain; if (lp[k]) { lp[k].set(gain, sec); return; } if (gain <= 0) return; const L = lp[k] = { h: null, off: false, set(v, s) { if (L.h) L.h.set(v, s); }, stop(s) { L.off = true; if (L.h) L.h.stop(s); } }; Promise.resolve(A.ring(RLOOP[k][0], RLOOP[k][1], gain, sec)).then(h => { if (!h) return; L.h = h; if (L.off) h.stop(0.1); else h.set(live ? lv[k] : 0, 0.2); }).catch(() => { }); }
-  function sndEnd() { for (const k of Object.keys(lp)) { lp[k].stop(0.35); delete lp[k]; } lv = {}; live = false; hush(0.3); }
-  function sound(m) {
-    const k = m.k;
-    if (k === 'button') A.se('tc_se_button.m4a'); else if (k === 'list') A.se('tc_se_paper.m4a', 0.8);
-    else if (k === 'roll') { if (!m.quick) say(RSE[0]); } else if (k === 'drawn') { hush(0.04); say(RSE[1]); if (m.active) say(RSE[2], m.matched ? 1 : 0.7, 0.55); }
-    else if (k === 'play') { live = true; for (const q of Object.keys(lp)) { const h = lp[q].h; if (h && h.alive && !h.alive()) { delete lp[q]; loop(q, lv[q], 0.25); } else lp[q].set(lv[q], 0.25); } }      
-    else if (k === 'pause') { live = false; for (const q of Object.keys(lp)) lp[q].set(0, 0.15); hush(0.2); }
-    else if (k === 'stop') sndEnd();
-    else if (k === 'places') say(m.rank === 1 ? RSE[6] : RSE[8]);
-    else if (k === 'mark') {
-      live = true;
-      if (m.n === 'call') { loop('crowd', 0.35, 0.6); say(RSE[3]); }
-      else if (m.n === 'gate') { A.se(RSE[4]); loop('hoof', 0.95, 0.25); loop('crowd', 0.55, 0.8); }
-      else if (m.n === 'bend') { loop('hoof', 0.7, 0.8); loop('crowd', 0.28, 1); }
-      else if (m.n === 'straight') { loop('hoof', 1, 0.5); loop('crowd', 0.75, 1.5); }
-      else if (m.n === 'last') loop('crowd', 1, 2.2);
-      else if (m.n === 'photo') { loop('hoof', 0, 0.08); loop('crowd', 0.3, 0.12); A.se(RSE[5]); }
-      else if (m.n === 'judge') { say(RSE[7], m.won ? 1 : 0.8); loop('crowd', 0.95, 0.3); }
-      else if (m.n === 'winner') { loop('hoof', 0.45, 0.4); loop('crowd', 0.6, 1); }
-      else if (m.n === 'award') { loop('hoof', 0, 0.4); loop('crowd', 0.5, 0.6); }
-    }
-  }
+  
+  const rsnd = () => { try { return rc.f.contentWindow.tengerSound || null; } catch (e) { return null; } };
+  function sndRefresh() { const q = rsnd(); if (q) { try { q.refresh(); } catch (e) {   } } }      
 
   function init(a) { A = a; fitReset(); load(); }
-  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: TAG.y + TAG.h + 34,
-    train, trainStop: now => { if (trn) trainEnd(trn, now); }, confirm, race, panel, preSe: () => RSE.concat(Object.values(RLOOP).map(q => q[0])),
+  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, cheer, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: TAG.y + TAG.h + 34,
+    train, trainStop: now => { if (trn) trainEnd(trn, now); }, confirm, race, panel, sndRefresh,
     isOpen: () => !!(trn || go || rc || (panelEl() && panelEl().open)), raceOn: () => !!rc, covers: () => !!(rc || (trn && trn.t0 && !trn.end && performance.now() - trn.t0 > 260)),
     
     back() { if (rc) { rc.end(rc.rank ? 'exit' : 'back'); return true; } if (go) { go.end(false); return true; } if (trn) { trainEnd(trn); return true; } const p = panelEl(); if (p && p.open) { p.close(); return true; } return false; },
     closeAll() { if (rc) rc.end(rc.rank ? 'exit' : 'back'); if (go) go.end(false, true); if (trn) trainEnd(trn, true); const p = panelEl(); if (p && p.open) p.close(); },
-    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get loops() { return Object.keys(lp); }, SKIP_AT } };
+    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get snd() { return rc ? rsnd() : null; }, SKIP_AT, SKIP_OFF } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TCRun;
 
@@ -8772,6 +8852,7 @@ const TCApp = (() => {
       try { if (o && o.close) { const q = o.close(); if (q && q.catch) q.catch(() => { }); } } catch (e) { }
       unlock();
       if (name) { aim = null; swap(name, 0, 0.6).catch(() => { }); }
+      TCRun.sndRefresh();                              
     }
     
     async function swap(name, fout, fin) {
@@ -8800,13 +8881,6 @@ const TCApp = (() => {
     }
     
     function fade(s, sec) { try { const n = ac.currentTime, g = s.tcG; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + sec); s.stop(n + sec + 0.03); } catch (e) {   } }
-    async function ring(name, len, gain, sec) {
-      if (!ac) return null; let b; try { b = await buf(name); } catch (e) { return null; } if (!ac) return null;
-      const c = ac, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; if (b.duration >= len + 0.9) { s.loopStart = 0.25; s.loopEnd = 0.25 + len; }
-      g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(gain, c.currentTime + Math.max(0.03, sec)); s.connect(g); g.connect(master); s.start(0, b.duration >= len + 0.9 ? 0.25 : 0);
-      const to = (v, q) => { try { const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(v, n + Math.max(0.03, q || 0)); } catch (e) {   } };
-      return { set: to, alive: () => c === ac && c.state !== 'closed', stop(q) { to(0, q); try { s.stop(c.currentTime + Math.max(0.05, q || 0) + 0.05); } catch (e) {   } } };      
-    }
     
     
     const STOP_F = 0.15;
@@ -8819,8 +8893,10 @@ const TCApp = (() => {
     }
     function setOn(v) { on = !!v; lvl(); }
     function preload(list) { if (!ac) return; list.forEach(f => buf(f).catch(() => { })); }
-    return { unlock, rebuild, field, bgm, se, fade, ring, stopAll, setOn, preload, get ac() { return ac; }, get bed() { return bed ? bed.name : null; }, get hold() { return hold; }, get loop() { return bed ? [bed.s.loopStart, bed.s.loopEnd] : null; }, LOOPS };      
+    return { unlock, rebuild, field, bgm, se, fade, stopAll, setOn, preload, get ac() { return ac; }, get out() { return master; }, get bed() { return bed ? bed.name : null; }, get hold() { return hold; }, get loop() { return bed ? [bed.s.loopStart, bed.s.loopEnd] : null; }, LOOPS };      
   })();
+  
+  window.TCRaceAudio = { get ctx() { return SND.ac; }, get out() { return SND.out; }, wake() { SND.unlock(); } };
   
   const SE_VAR = { slot: e => 'slot_' + Math.max(1, Math.min(10, e.n || 1)), bite: e => 'bite_' + (e.kind === 'apple' ? 'apple' : 'carrot'), banin: e => 'banin_' + (e.kind === 'maboroshi' ? 'maboroshi' : 'kamisama') };
   const SE_SKIP = { ready2: 'ready', zoomout: 'zoomin', feedstart: null, callcool: null, unlock: 'piron', pushin: 'stock', nolot: null };      
@@ -9294,25 +9370,28 @@ const TCApp = (() => {
     if (!running || busy || st.race || st.visit || st.run.tk < 1 || !runOpen()) return;
     
     st.run.tk -= 1; st.race = TCRun.entry({ gen: st.gen || 1, name: horseName(), color: COLORS[st.color % COLORS.length], run: st.run, pts: st.rw.pts });
-    if (testRace && testOn()) { for (let i = 0; i < 5000 && TCRun.outcome(st.race).won !== (testRace === 'win'); i++) st.race.rolls = st.race.rolls.map(() => Math.random()); testRace = ''; }
+    if (testRace && testOn()) {                          
+      for (let i = 0; i < 5000 && TCRun.outcome(st.race).won !== (testRace === 'win'); i++) st.race.rolls = st.race.rolls.map(() => Math.random());
+      const q = { lose: [0.5, 0.5], cheer: [0.01, 0.01], cheer0: [0.01, 0.9] }[testRace]; if (q) st.race.cheer.rolls = [q, q, q].map(v => v.slice()); testRace = '';
+    }
     touch(); save();
     await raceRun();
   }
   async function raceRun() {
     const E = st.race; if (!E || E.fin || racing) return; racing = true; busy = true;
     if (E.gen === (st.gen || 1) && !st.visit) { E.profile.name = horseName(); TCRun.fit(E); touch(); }      
-    SND.bgm('none'); SND.preload(TCRun.preSe()); let why = 'err';
-    try { why = await TCRun.race(E, rank => raceDone(E, rank)); } catch (e) { why = 'err'; }
+    SND.bgm('none'); let why = 'err';
+    try { why = await TCRun.race(E, rank => raceDone(E, rank), () => { touch(); save(); }); } catch (e) { why = 'err'; }      
     racing = false; busy = false; mustDraw = 3; SND.bgm(null); lastT = null; if (!running) return;
     if (E.fin) {
       const F = E.fin, n = TCRun.ROUNDS[E.at].name, left = E.gen === (st.gen || 1) ? st.run.tk : 0, tail = left > 0 ? `\n（出走権あと${left}枚）` : '\n6戦おつかれさま！';
-      msg(F.rank === 1 ? `🏆 ${n} 1着！\n${F.prize.toLocaleString('ja-JP')}P GET！${tail}` : `${n} ${F.rank}着！\nよく頑張ったね${tail}`, 4.2); if (F.rank === 1) { SND.se('tc_se_dedeen.m4a'); setTimeout(() => { if (TCCare.on && TCCare.cheer && running) TCCare.cheer(); }, 60); }
+      msg(F.rank === 1 ? `🏆 ${n} 1着！${F.flip ? '\n応援が届いて逆転したよ！' : ''}\n${F.prize.toLocaleString('ja-JP')}P GET！${tail}` : `${n} ${F.rank}着！\nよく頑張ったね${tail}`, 4.2); if (F.rank === 1) { SND.se('tc_se_dedeen.m4a'); setTimeout(() => { if (TCCare.on && TCCare.cheer && running) TCCare.cheer(); }, 60); }
     } else if (why === 'err') msg('レースを読み込めなかったよ\nもう一度「レースへ出走する」を\n押してね（出走権は減らないよ）', 4.2);
     else msg('レースの続きは\n「レースへ出走する」から\n見られるよ', 3.2);
   }
   function raceDone(E, rank) {                          
     if (E.fin) return; const r = TCRun.outcome(E); rank = r.won ? 1 : Math.max(2, rank);
-    E.fin = { rank, prize: r.prize }; st.rw.n += 1; st.rw.pts += r.prize; if (r.won) st.rw.win += 1;
+    E.fin = { rank, prize: r.prize, flip: !!r.flip }; st.rw.n += 1; st.rw.pts += r.prize; if (r.won) st.rw.win += 1;
     if (E.gen === (st.gen || 1) && st.run.places.length === E.at) st.run.places.push(rank);
     touch(); save(); racePay(E);
   }
@@ -9940,7 +10019,7 @@ const TCApp = (() => {
       else if (k === 'bond') R.bond = Math.max(0, v | 0); else if (k === 'train') R.train = Math.max(0, v | 0);
       else if (k === 'tr') { if (!runOpen()) return 'lock'; S.tr = S.trShow = st.tr = 9; S.trDrainT = null; S.test = Object.assign(S.test || {}, { trHearts: 1, trWin: !!v }); if (S.stock >= TCCare.RULE.lotStock) TEST.tokens(19); }
       else if (k === 'tickets') { if (!runOpen()) return 'lock'; R.places = []; R.tk = TCRun.RULE.tickets; R.got = 1; st.race = null; }
-      else if (k === 'win' || k === 'lose') { testRace = k; }
+      else if (k === 'win' || k === 'lose' || k === 'cheer' || k === 'cheer0') { testRace = k; }
       else return 'off';
       touch(); save(); useHorse(false, true); return 'ok';
     },
@@ -10051,7 +10130,7 @@ const TCApp = (() => {
       later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : z.k === 'ct' ? `🎫 前の当たり（バトルコイン増幅チケット ×${+z.x === 5 ? 5 : 2}）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
     }
     accrue(tnow()); heartAccrue(tnow()); trAccrue(tnow());      
-    TCRun.init({ run: () => st.run, next: () => TCRun.next(st.run, st.cares), open: runOpen, pending: racePend, name: horseName, ov: () => ov, box: () => ov.querySelector('.tcwr'), se: SND.se, fade: SND.fade, ring: SND.ring, onUp: runUp });      
+    TCRun.init({ run: () => st.run, next: () => TCRun.next(st.run, st.cares), open: runOpen, pending: racePend, name: horseName, ov: () => ov, box: () => ov.querySelector('.tcwr'), se: SND.se, fade: SND.fade, onUp: runUp });      
     if (window.TCDrop) TCDrop.load().catch(() => { });      
     if (window.TCShoot && ultraOwned()) TCShoot.load().catch(() => { });      
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
