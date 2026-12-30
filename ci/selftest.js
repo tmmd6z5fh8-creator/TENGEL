@@ -346,6 +346,43 @@
       res.rv = F.review();
       return res;
     });
+    // 第4.325版：壁紙 × 結果ボードカスタム を 本物の WebKit で。① ボードを持つ馬 × 9つの 券種：足が「閉じる」「シェア」に かからない・「シェア」の 画像に 頭から 足まで 入る
+    //   ② ウルトラパックの 壁紙の とき（isUltra を 差しかえて 見る：絵と WebGL は この ビルドに ない）は 馬を 付けない・お休みの 知らせ ③ 単勝5連勝：右上の 飾りが 1行目の 字に 重ならない
+    //   ④ Shippori Mincho の「！」だけ まっすぐな 書体（unicode-range）・見出しの 書体に「極」が ある。写真は shots/<端末>-1-board-carry9.jpg・-board-w5.jpg
+    await step(R, 'board325', async function () {
+      var F = window.TengelFx, T = window.TengelBoard, K = window.TengelKisekae, Wl = window.TengelWallet, o = {}; if (!F || !T || !K || !Wl || !Wl.board) return { on: false };
+      var k0 = K.current(), act0 = Wl.board.active, u0 = K.isUltra, ov = function (s) { return document.querySelector('#fxOv ' + s); };
+      var T9 = ['3連単', '馬単', 'ワイド', '馬連', '3連複', '単勝', '複勝', '枠複', '枠単'];
+      var nine = { r: 8, n: 14, streak: 1, force: 'hit', rows: T9.map(function (t, i) { return { t: t, state: i === 1 ? '的中' : '不的中', hits: i === 1 ? [[6, 2]] : [], n: 3 }; }), ranks: { 6: 1, 2: 2, 10: 3 } };
+      var vis = function () { var c = ov('.close'); return c && getComputedStyle(c).visibility === 'visible' && getComputedStyle(c).opacity === '1'; }, r1 = function (v) { return Math.round(v * 10) / 10; };
+      try {
+        Wl.board.active = function () { return 'carry'; };
+        F.show(nine); await sleep(400); F.tap(); await waitFor(vis, 9000); await sleep(2600);
+        var hb = ov('.hb'), P = hb ? Array.from(hb.querySelectorAll('.bcx')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.height > 0; }) : [], sg = ov('.fxs').getBoundingClientRect(), sh = ov('.fxshare');
+        var top = Math.min.apply(null, P.map(function (r) { return r.top; })), bot = Math.max.apply(null, P.map(function (r) { return r.bottom; }));
+        o.carry = { bcx: hb.dataset.bcx || '', fit: hb.dataset.fit || '', parts: P.length, top: r1(top), bottom: r1(bot), close: r1(ov('.close').getBoundingClientRect().top), share: sh ? r1(sh.getBoundingClientRect().top) : null };
+        await mark('board-carry9');
+        var s = await F.share({ dry: true }); o.shot = { ok: s.ok, need: r1(bot - top), h: s.shotW ? r1(s.shotH / s.shotW * Math.min(sg.width, innerWidth)) : null, stage: r1(sg.height) };
+        F.close(); await sleep(250);
+        K.isUltra = function () { return true; };
+        F.preview(nine, 'hit', { item: 'carry' }); await sleep(900); hb = ov('.hb'); o.ultra = [hb ? hb.dataset.bcx || '' : null, hb ? hb.querySelectorAll('.bcx').length : -1]; F.close(); await sleep(200);
+        K.isUltra = u0;
+        K.apply('sunset'); await waitFor(function () { return K.current() === 'sunset' && K.loaded(); }, 8000); await sleep(300);
+        var Z = ['人気', '中穴', '大穴', '超大穴', '超超大穴'], Rk = [1, 5, 8, 11, 14];
+        F.preview({ n: 16, w5: Z.map(function (z, i) { return { mk: '①②③④⑤'[i], label: (7 + i) + 'R', no: [3, 7, 9, 12, 16][i], n: 16, hit: true, zone: z, rank: Rk[i] }; }) }, 'hit', {}); await waitFor(vis, 9000); await sleep(500);
+        var orn = ov('.hb .orn'), m = ov('.hb .brows li .more'), g = document.createRange(); if (m) g.selectNodeContents(m); var a = orn && orn.getBoundingClientRect(), b = m && g.getBoundingClientRect();
+        o.w5 = { cls: /\brw5\b/.test(ov('.hb .rb').className), text: m ? m.textContent.trim() : null, move: orn ? getComputedStyle(orn).translate : null, clear: a && b ? r1(Math.max(b.top - a.bottom, a.left - b.right, b.left - a.right)) : null };
+        await mark('board-w5'); F.close(); await sleep(200);
+        var bang = async function (f, w) {
+          await document.fonts.load(w + " 100px '" + f + "'", '！中'); var c = document.createElement('canvas'); c.width = c.height = 140; var x = c.getContext('2d'); x.font = w + " 100px '" + f + "'"; x.textBaseline = 'middle'; x.fillText('！', 10, 70);
+          var d = x.getImageData(0, 0, 140, 140).data, row = function (y) { var p = 999, q = -1; for (var i = 0; i < 140; i++) if (d[(y * 140 + i) * 4 + 3] > 90) { p = Math.min(p, i); q = Math.max(q, i); } return q < 0 ? null : (p + q) / 2; }, Y = []; for (var y = 0; y < 140; y++) if (row(y) !== null) Y.push(y);
+          return Y.length > 20 ? r1(Math.abs(row(Y[4]) - row(Y[Math.floor(Y.length * 0.55)]))) : null;
+        };
+        o.bang = [await bang('Shippori Mincho B1', 800), await bang('Shippori Mincho', 500), await bang('Shippori Mincho', 700)];
+        o.goku = await (async function () { await document.fonts.load("400 60px 'Stick'", '極神'); var c = document.createElement('canvas').getContext('2d'), n = 0; ["'Stick',monospace", 'monospace'].forEach(function (f, i) { c.canvas.width = c.canvas.height = 80; c.font = '400 60px ' + f; c.textBaseline = 'middle'; c.fillText('極', 8, 40); var d = c.getImageData(0, 0, 80, 80).data, k = 0; for (var j = 3; j < d.length; j += 4) k += d[j]; n = i ? Math.abs(n - k) : k; }); return Math.round(n / 255); })();
+      } finally { K.isUltra = u0; Wl.board.active = act0; if (ov('.close')) F.close(); if (K.current() !== k0) { K.apply(k0); await waitFor(function () { return K.current() === k0; }, 6000); } }
+      return o;
+    });
     // 第5弾：特別な 演出（16.3）。超神様的中（動画は リポジトリに 入れない → CIでは 読めない → さいごの 1まい → 1.3秒で ボード）。第4.86版：神様的中・超プレミアムど的中・隠れど的中は なし
     // 第4.162版（まさちゃん 2026/11/12 22:56「プレミアムど的中／超プレミアム神様的中／この二つ消して！」）：プレミアムど的中・超プレミアム神様的中も なし
     //   （押したあと・絵・音・昇格の 動画は 束に ない・くじも ない。決めて 出す とき（force）は プレミアムど的中 → ノーマルど的中・超プレミアム神様的中 → 超神様的中）
