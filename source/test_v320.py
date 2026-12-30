@@ -320,9 +320,9 @@ try:
             def tco(pg): pg.evaluate("() => TCOpen()"); pg.wait_for_function(TCON, timeout=120000); pg.evaluate("() => TCApp._t.govSet(0, true)"); pg.wait_for_timeout(900); pg.evaluate(HOLD)
             def click(pg, x, y): q = pg.evaluate("() => { const b = document.querySelector('#tcOv .tcst').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }"); pg.mouse.click(q[0] + x / 1052 * q[2], q[1] + y / 1657 * q[3])
             def calm(pg): pg.wait_for_function("() => { const S = TCCare.S; return S.phase === 'idle' && !S.mode && !S.busy && !S.lot && !S.push && S.drainT == null; }", timeout=60000); pg.wait_for_timeout(200)
-            def stroke(pg):      # 3回 なぞる（この 回の 反応が 始まったら おわり）
-                g0 = pg.evaluate("() => TCCare.S.petGen")
-                for _ in range(8):
+            def stroke(pg, secs=60):      # 3回 なぞる（この 回の 反応が 始まったら おわり。おそい 機械では アプリの 時計が ゆっくり 進む ので、回数でなく 反応が 始まる まで）
+                g0 = pg.evaluate("() => TCCare.S.petGen"); e_ = time.time() + secs
+                while time.time() < e_:
                     if pg.evaluate("(g) => TCCare.S.petGen !== g", g0): break
                     a_, c_ = pg.evaluate(PTS); pg.mouse.move(a_[0], a_[1]); pg.mouse.down(); pg.mouse.move(c_[0], c_[1], steps=8); pg.mouse.up(); pg.wait_for_timeout(120)
             def op(pg): calm(pg); pg.evaluate("() => { const S = TCCare.S; S.coolUntil = -1e9; S.petN = 0; S.fx = S.fx.filter(f => f.k !== 'note' && f.k !== 'plusH'); }"); pg.evaluate(REC); click(pg, *pg.evaluate("() => TCCare.BTN ? TCCare.BTN.pet : [128, 1494]")); pg.wait_for_function("() => TCCare.S.phase === 'pet'", timeout=30000); pg.wait_for_timeout(200)
@@ -332,7 +332,13 @@ try:
             pg.evaluate("() => localStorage.setItem('tengel.tc', JSON.stringify({ v: 1, stock: 9, stockAt: Date.now(), heart: 0, heartAt: Date.now() - 1000, cares: 130, seen: Date.now() }))")      # 前の 版の 保存（撫でた すぐ あと：3分の 制限の 途中）
             tco(pg); op(pg); pg.evaluate("() => { TCCare.S.test = { hearts: 2 }; }"); stroke(pg); pg.wait_for_timeout(1500); r1 = pg.evaluate(ST); shot(pg, 'v320_pet2')
             check(r1['h'] == 2 and r1['st'] == 2 and r1['plus'] == ['+2'] and not r1['note'], f'前の 版で 撫でた すぐ あとでも ハートが 出る（制限なし）：＋2 {r1}')
-            pg.evaluate("() => { TCCare.S.heart = TCCare.S.heartShow = 0; }"); op(pg); pg.evaluate("() => { TCCare.S.test = { hearts: 2 }; }"); stroke(pg); pg.evaluate("() => { TCCare.S.holdUntil = Infinity; }"); stroke(pg); pg.wait_for_timeout(900); r2 = pg.evaluate(ST); shot(pg, 'v320_pet_again')      # 閉じる 前に もう 1回 なでる（holdUntil：開いた まま に して おく）
+            pg.evaluate("() => { TCCare.S.heart = TCCare.S.heartShow = 0; }"); op(pg)
+            # 閉じる 前に もう 1回 なでる：開いた まま に して おく（ページの 中で とめる。外から とめると、おそい 機械では 先に 閉じて しまう）
+            pg.evaluate("() => { const S = TCCare.S; S.test = { hearts: 2 }; window.__keep = setInterval(() => { if (S.phase === 'pet') { S.holdUntil = Infinity; S.petIdle = Infinity; } }, 8); }")
+            stroke(pg); stroke(pg)      # はじめの 反応が おわる まで なで続ける
+            try: pg.wait_for_function("() => window.__fx.some(f => f[0] === 'note')", timeout=30000)      # お知らせは 反応の 0.5秒 あと（時計は 1コマ ごとに 進む）
+            except Exception: pass
+            pg.wait_for_timeout(300); r2 = pg.evaluate(ST); shot(pg, 'v320_pet_again'); pg.evaluate("() => { clearInterval(window.__keep); const S = TCCare.S; S.petIdle = 0; if (S.holdUntil === Infinity) S.holdUntil = 0; }")
             check(r2['h'] == 2 and r2['plus'] == ['+2'] and r2['note'] == ['ハートは、開くたびに1回だけだよ'], f'閉じないで つづけて 撫でる → ふえない・お知らせ {r2["note"]}')
             op(pg); pg.evaluate("() => { TCCare.S.test = { hearts: 3 }; }"); stroke(pg); pg.wait_for_timeout(1700); r3 = pg.evaluate(ST); check(r3['h'] == 5 and r3['plus'] == ['+3'], f'閉じて すぐ 開き直す → また くじ：＋3（2 → {r3["h"]}）')
             op(pg); pg.evaluate("() => { TCCare.S.test = { hearts: 0 }; }"); stroke(pg); pg.wait_for_timeout(1000); r4 = pg.evaluate(ST); shot(pg, 'v320_pet0'); check(r4['h'] == 5 and r4['note'] == ['今回はハートが出なかったよ'], f'ハートなしの 回：{r4["note"]}')
