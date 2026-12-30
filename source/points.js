@@ -150,11 +150,14 @@
     /* 9 */ ['next', '次…！', '続けてハズレた数（1〜4回目）で絵が変わる', 'miss'],
     /* 10 */ ['wait', 'ボード結果待ち', '続けてハズレた数（1〜4回目）で絵が変わる', 'miss'],
     /* 11 */ ['pen', '書き換え参戦', '続けてハズレた数（1〜4回目）で絵が変わる', 'miss'],
-    /* 12 */ ['carry', 'ボードを持つ馬', '馬がうしろからボードを持っている', 'all']
+    /* 12 */ ['carry', 'ボードを持つ馬', '馬がうしろからボードを持っている', 'all', 'ultra']
   ].map(function (r, i) {
-    return r ? { no: i + 1, id: r[0], name: r[1], desc: r[2], when: r[3], need: BOARD_NEED[i], ready: true }
+    return r ? { no: i + 1, id: r[0], name: r[1], desc: r[2], when: r[3], noWall: r[4] || '', need: BOARD_NEED[i], ready: true }
       : { no: i + 1, id: 'prep' + (i + 1), name: '準備中', desc: '新しい飾りを準備しているよ', when: 'all', need: BOARD_NEED[i], ready: false };
   });
+  // noWall（第4.325版・まさちゃん 2026/12/30 11:54「ここの壁紙は、ボードを持つ馬はつけられないようにして！」＝ウルトラパックの 6つの 写真）：'ultra'＝ウルトラパックの 壁紙では 付けられない
+  //   （ウルトラパックの ボードは 上に 馬や 雲の 絵が あって、ボードを持つ馬が ボードから はなれて 宙に うく）。選んだ ものは そのまま 残る（ほかの 壁紙に もどすと また 出る）
+  function boardWall(it, ultra) { return !(it && it.noWall === 'ultra' && ultra); }
   // その 飾りを 的中の とき（kind＝'hit'）・ハズレの とき（'miss'）に 使えるか（じゅんび中は 使えない）
   function boardFits(it, kind) { if (!it || !it.ready) return false; return kind === 'miss' ? (it.when === 'all' || it.when === 'miss') : it.when !== 'miss'; }
   // 第4.113版：的中の とき・ハズレの とき の 2つの 選択 sel＝{ hit, miss }（'none'＝なし・''＝まだ 選んで いない＝つぎに 解放した 飾りを そのまま 使う）
@@ -659,7 +662,7 @@
   var API = { PRODUCTS: PRODUCTS, PACKS: PACKS, SUBS: SUBS, COST: COST, SUB_DAYS: SUB_DAYS, MISSIONS: MISSIONS, FREE_TYPES: FREE_TYPES, UNLOCK_TYPES: UNLOCK_TYPES, ALL_TYPES: ALL_TYPES,
     balance: balance, plan: plan, txEvent: txEvent, refundEvent: refundEvent, giftEvent: giftEvent, missionEvent: missionEvent, spend: spend, unlock: unlock, unlocked: unlocked, has: has,
     TOYS: TOYS, toyName: toyName, compact: compact, carryOf: carryOf, carryDrop: carryDrop, merged: merged, CARRY_GRACE: CARRY_GRACE,
-    BOARD: BOARD, BOARD_NEED: BOARD_NEED, BOARD_ITEMS: BOARD_ITEMS, GONE_BOARD: GONE_BOARD, boardOwned: boardOwned, boardUnlocked: boardUnlocked, boardNext: boardNext, boardNextReady: boardNextReady, boardFits: boardFits,
+    BOARD: BOARD, BOARD_NEED: BOARD_NEED, BOARD_ITEMS: BOARD_ITEMS, GONE_BOARD: GONE_BOARD, boardOwned: boardOwned, boardUnlocked: boardUnlocked, boardNext: boardNext, boardNextReady: boardNextReady, boardFits: boardFits, boardWall: boardWall,
     boardSlot: boardSlot, boardKnown: boardKnown, boardSel: boardSel, boardActive: boardActive, boardOpen: boardOpen, owned: owned,
     BUNDLE: BUNDLE, bundleOwned: bundleOwned, bundleOffer: bundleOffer, ULTRA: ULTRA, ultraOwned: ultraOwned, ultraBonusEvent: ultraBonusEvent, BOARD_MISSIONS: BOARD_MISSIONS, WALLP_MISSIONS: WALLP_MISSIONS, WALL_TOTAL: WALL_TOTAL,
     boardMissions: boardMissions, wallpMissions: wallpMissions, rowEvent: rowEvent, wallCountAll: wallCountAll, TC_MISSIONS: TC_MISSIONS, tcMissions: tcMissions, FIG_MISSIONS: FIG_MISSIONS, figMissions: figMissions, CAP: CAP, room: room, TICKET_OFF: TICKET_OFF, ticketPrice: ticketPrice, TICKET_POINTS: TICKET_POINTS, TOKEN_PACKS: TOKEN_PACKS, tokenPack: tokenPack,

@@ -139,6 +139,9 @@ import bcp_app as BC
 from assets_dir import adir
 BDIR = adir('bcp_assets'); BFILES = [f for f in BC.files() if os.path.exists(os.path.join(BDIR, f))]
 for f in BFILES: shutil.copy(os.path.join(BDIR, f), os.path.join(SRV, 'APP', f))
+UDIR = os.path.join('ios', 'ultra_assets')      # 第4.325版：ウルトラの 6つの ボードは 絵の 板（絵が ないと、うしろの 暗い 幕の 上の 字と して 測って しまう）
+for f in (os.listdir(UDIR) if os.path.isdir(UDIR) else ()):
+    if '_t_' in f and not os.path.exists(os.path.join(SRV, 'APP', f)): shutil.copy(os.path.join(UDIR, f), os.path.join(SRV, 'APP', f))
 srv = subprocess.Popen(['python3', os.path.join(W, 'range_http.py'), str(PORT), SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 FAKE = re.search(r'\nFAKE = """(.*?)"""', rd(os.path.join(W, 'test_native.py')), re.S).group(1)
 GATE_GONE = "() => { const g = document.querySelector('#gate'); return !g || g.hidden || getComputedStyle(g).display === 'none'; }"
@@ -328,8 +331,9 @@ try:
                 fs = face_of(img, dict(hd, box=sub['box'], color=sub['color'], bw=0), 0)
                 rows.append((tid, f'ボード {kind}:見出しの下の字', round(cr(rgb(sub['color'])[0], fs), 2), 4.5 if tid == 'cute' else 3.0, sub['text']))
                 if kind == 'hit':
-                    rs = pg.evaluate(INFO, pg.query_selector('#fxOv .rb .rs.hit'))
-                    rows.append((tid, 'ボード hit:的中の札:字', round(cr(rgb(rs['color'])[0], rgb(rs['bg'])[0]), 2), 4.5, rs['text']))
+                    rs = pg.evaluate(INFO, pg.query_selector('#fxOv .rb .rs.hit')); rsb, rsa = rgb(rs['bg'])
+                    if rsa < .5: rsb = face_of(img, dict(rs, bw=0), 0)      # 第4.325版：札に 自分の 面が ない 壁紙（ウルトラの 6つ）は、本当に 見えて いる 行の 面で 測る（前は すき通りを「黒」と 数えて いた）
+                    rows.append((tid, 'ボード hit:的中の札:字', round(cr(rgb(rs['color'])[0], rsb), 2), 4.5, rs['text']))
                 else:
                     bh = pg.evaluate(INFO, pg.query_selector('#fxOv .rb .bh'))
                     if 'text' not in (bh['clip'] or '') and rgb(bh['fill'])[1] > .5:

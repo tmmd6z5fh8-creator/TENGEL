@@ -42,7 +42,7 @@ for tid, body in re.findall(r'html\[data-ks=\\?"([a-z0-9_]+)\\?"\]\{([^}]*)\}', 
     d = dict(re.findall(r'--([a-zA-Z0-9-]+):([^;]*)', body))
     if 'ks-hd' in d: THEMES[tid] = d['ks-hd']
 # 帯の 壁紙（シルバー・ゴールド）は 上の 帯に そのテーマ だけの グラデーション（.top{background-image:…}）が 上書きで 入る
-for tid, img in re.findall(r'html\[data-ks=\\?"([a-z0-9_]+)\\?"\] \.top\{background-image:([^}]*)\}', html):
+for tid, img in re.findall(r'html\[data-ks=\\?"([a-z0-9_]+)\\?"\] (?:header)?\.top\{background-image:([^}]*)\}', html):      # 第4.325版：決まりは header.top だけに
     if tid in THEMES: THEMES[tid] = img
 
 

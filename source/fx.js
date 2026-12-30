@@ -113,6 +113,8 @@
       //   マスター帯は 色を 上書き して いない ので 虹色の 太い 弧・ほかの 16テーマは 細い 弧。→ かけらの 光の輪は 出さない（火花・かけら・いなずま・横に のびる 光は 今までどおり）。
       //   デカ的中の 虹の 輪 3つ（.ring.r1〜r3：かけらの 外）は そのまま
       + '.fxs .clips .ring{display:none!important}'
+      // 第4.325版：日蝕の王座の 宝石・パドックの 記章の かけら（<i class="rb">）に、結果ボード（.rb）の きまり（8px の あき・白い ふち・影・角丸）が いっしょに 効いて、四角い わくが 付いて いた
+      + '.fxs .clips i.rb{padding:0;border-radius:0;background-color:transparent;box-shadow:none}'
       + '.fxs .pbox.rbw .rba{position:absolute;z-index:0;left:50%;top:var(--ry);width:var(--rw);height:var(--rh);margin:calc(var(--rh) / -2) 0 0 calc(var(--rw) / -2);border-radius:50%;pointer-events:none;'
       + 'background:conic-gradient(#FF3B3B,#FF9F1A,#FFE53B,#3BE26A,#2FD6FF,#4C6BFF,#B34CFF,#FF3BB8,#FF3B3B);filter:blur(16px);opacity:.9;animation:pzSpin 2.2s linear infinite}'
       + '.fxs .pbox.rbw .push .rbf{position:absolute;inset:0;z-index:4;border-radius:inherit;pointer-events:none;mix-blend-mode:color;opacity:.95;'
@@ -283,7 +285,7 @@
     const sub = w5 ? '単勝5連勝の5レースの結果' : `${esc(spec && spec.r != null ? spec.r : '')}Rの券種ごとの結果`;
     const rib = w5 ? w5Ribbon(kind, spec) : ribbonHTML(kind, spec, supers, bigs, trig);
     const ks = th === undefined ? KS() : th, tid = ks ? ks.tid : 'default', orn = ks ? ks.orn : A.board.orn;   // ボードはそのテーマの形（16.4）。CSS は kisekae.js が入れる
-    return `<div class="rb ${k} t-${tid}"><div class="hd"><div class="bh${kind === 'miss' ? '' : ' logo'}">${titleHTML(kind)}</div><div class="bsub">${sub}</div>${rib}</div><div class="card">${orn}<ul class="brows">${rows}</ul></div></div>`;
+    return `<div class="rb ${k}${w5 ? ' rw5' : ''} t-${tid}"><div class="hd"><div class="bh${kind === 'miss' ? '' : ' logo'}">${titleHTML(kind)}</div><div class="bsub">${sub}</div>${rib}</div><div class="card">${orn}<ul class="brows">${rows}</ul></div></div>`;
   }
 
   // ---------- 音（Web Audio：先に読んで、押した瞬間を0秒にして動きとそろえる） ----------
@@ -812,7 +814,11 @@
     hb.style.removeProperty('scale'); hb.style.removeProperty('translate'); delete hb.dataset.fit;
     if (hb.classList.contains('bcpic') || cur.stage.querySelector('.mem')) return;
     const cl = cur.stage.querySelector('[data-fx=close]');
-    const top = offY(hb, cur.stage), bot = offY(rb, hb) + rb.offsetHeight, lim = (cl ? offY(cl, cur.stage) : CLOSE_Y) - FIT_GAP - top;
+    // 第4.325版：ボードの 下に 出る 飾り（ボードを持つ馬の 後ろ足と しっぽ：90px）が ある ときは、その 下の はしまで（券種が 多いと「シェア」の ボタンに 足が 重なって いた）
+    //   ウルトラパックの 下の 飾り（暁の天宮の 雲・牧場の 草 など：--ovb）も 同じ（雲が「閉じる」の 上に 重なって いた）
+    let bot = offY(rb, hb) + rb.offsetHeight + (parseFloat(getComputedStyle(rb).getPropertyValue('--ovb')) || 0);
+    hb.querySelectorAll('.bcx').forEach(e => { if (e.offsetHeight > 0 && e.offsetParent === hb) bot = Math.max(bot, e.offsetTop + e.offsetHeight); });
+    const top = offY(hb, cur.stage), lim = (cl ? offY(cl, cur.stage) : CLOSE_Y) - FIT_GAP - top;
     if (!(rb.offsetHeight > 0) || !(lim > 0) || bot <= lim) return;
     const s = Math.max(FIT_MIN, Math.floor(lim / bot * 1000) / 1000);
     const oy = parseFloat(String(getComputedStyle(hb).transformOrigin || '').split(' ')[1]);
@@ -968,12 +974,23 @@
     });
   }
   const shareTitle = kind => String((A.board && A.board.titles && A.board.titles[TITLE_OF[kind] || kind]) || '的中！');
+  // ボードの 見える ところの 上と 下（画面の 点）。第4.325版：飾りまで 入れる（シェアの 画像で「ボードを持つ馬」の 頭と 足・牧場の 馬の 耳・歯車時計の 屋根が 切れて いた）：
+  //   ボードを持つ馬（.bcx）の 頭・足・しっぽ／ウルトラパックの 上の 飾り（--ovt）と 下の 飾り（--ovb）
+  function boardBox(hb) {
+    const h = hb.getBoundingClientRect(), rb = hb.querySelector('.rb'); let t = h.top, b = h.bottom;
+    if (rb && rb.offsetHeight > 0) {
+      const r = rb.getBoundingClientRect(), k = r.height / rb.offsetHeight, cs = getComputedStyle(rb), v = n => (parseFloat(cs.getPropertyValue(n)) || 0) * k;
+      t = Math.min(t, r.top - v('--ovt')); b = Math.max(b, r.bottom + v('--ovb'));
+    }
+    hb.querySelectorAll('.bcx').forEach(e => { const r = e.getBoundingClientRect(); if (r.height > 0) { t = Math.min(t, r.top); b = Math.max(b, r.bottom); } });
+    return { top: t, height: b - t };
+  }
   // 撮る ところ（画面の 点）：ボードの まん中を 中心に たて＝よこ×1.25（ボードが 高い ときは ボード＋すき間）。絵の ボード（bcpic：画面 ぜんぶの 絵）は 舞台 ぜんぶ
   function shareRect(c) {
     const sr = c.stage.getBoundingClientRect(), hb = c.stage.querySelector('.hb');
     const all = { x: sr.left, y: sr.top, w: sr.width, h: sr.height };
     if (!hb || hb.classList.contains('bcpic') || !(sr.width > 0)) return all;
-    const b = hb.getBoundingClientRect(), w = sr.width, h = Math.min(sr.height, Math.max(w * 1.25, b.height + w * 0.12));
+    const b = boardBox(hb), w = sr.width, h = Math.min(sr.height, Math.max(w * 1.25, b.height + w * 0.12));
     const top = Math.max(sr.top, Math.min(b.top + b.height / 2 - h / 2, sr.bottom - h));
     return { x: sr.left, y: top, w: w, h: h };
   }
@@ -1153,7 +1170,9 @@
   const MEM_FRAME = { hit: 'hit', big: 'big', nd: 'turf', pc: 'turf', fz: 'turf', sd: 'phantom', sgd: 'torii', gd: 'torii', spg: 'toriicute', gk: 'god', god: 'god', miss: 'miss' };
   const MEM_CSS = '#fxOv.mem{--fxbd:rgba(6,4,18,.9)}'
     // ボードの 箱は 上 150px から「とじる」の 上まで。記録が 長い とき（買い目が 多い）は 箱の 中で 上下に 動かす（#fxOv の touch-action:none は 箱の 外。箱は 自分で 動く）
-    + '.fxs .ov.mem .hb{top:150px;bottom:118px;width:366px;margin-left:-183px;padding:0 8px 40px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}'
+    //   第4.325版：箱は 舞台の はば いっぱい（前は 366px：ボードの 光と 雲の 絵が 左右で まっすぐ 切れて いた）・上に 10px の あき と、上と 下の はしは すっと うすく（ふちの 光が まっすぐ 切れない）
+    + '.fxs .ov.mem .hb{top:140px;bottom:118px;width:390px;margin-left:-195px;padding:10px 20px 40px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;'
+    + '-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 10px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 10px,#000 calc(100% - 14px),transparent 100%)}'
     + '.fxs .ov.mem .memhd{position:absolute;z-index:6;left:20px;right:20px;top:86px;text-align:center;color:#FFF8E6;text-shadow:0 1px 3px rgba(0,0,0,.7);font-family:"BIZ UDPGothic",sans-serif;animation:fadeIn .4s ease-out .1s both}'
     + '.fxs .ov.mem .memhd .mlab{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.18em;padding:3px 10px 3px 13px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55)}'
     + '.fxs .ov.mem .memhd .mname{display:block;margin-top:7px;font-size:15px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -1167,7 +1186,8 @@
     + '.fxs .rb .memx .mv .bc.mh{box-shadow:0 0 0 2px var(--acc)}'
     + '.fxs .rb .memx .mv .n{min-width:22px;height:22px;font-size:12px}'
     + '.fxs .rb .memx .by{font-size:11px;color:var(--sub)}'
-    + '.fxs .rb .memx b.plus{color:#1E8E3E}.fxs .rb .memx b.minus{color:#D33A2C}'
+    // 第4.325版：金額の 緑と 赤を 読みやすく（白い カードで 4.1 → 5.4・字が 明るい＝カードが 暗い 壁紙〈.dk〉は 明るい 緑と 赤：黒板は 2.0 だった）
+    + '.fxs .rb .memx b.plus{color:#177A33}.fxs .rb .memx b.minus{color:#C62F22}.fxs .rb .memx.dk b.plus{color:#7BE495}.fxs .rb .memx.dk b.minus{color:#FF9A8C}'
     // わく（絵は あとから）：ど的中 ①光の輪の芝コース（緑の 芝に 光の 輪）・②プレミアムかわいい馬（ピンクの 光）・極ど的中 幻の馬（紫の やみ）・超神様 鳥居（朱と 金）・超プレミアム神様（金と ピンク）・神様極的中（白と 金）
     + '.fxs .ov.mem.f-turf .dim{background:radial-gradient(circle at 50% 14%,rgba(255,252,214,.62) 0,rgba(255,250,200,.18) 120px,rgba(0,0,0,0) 190px),linear-gradient(180deg,#0E3A1E 0%,#1F6F38 48%,#2E8B46 70%,#163F24 100%)}'
     + '.fxs .ov.mem.f-turf .mring{position:absolute;z-index:4;left:50%;top:118px;width:360px;height:360px;margin:-180px 0 0 -180px;border-radius:50%;border:14px solid rgba(255,255,255,.6);box-shadow:0 0 44px 18px rgba(255,248,200,.6),inset 0 0 44px 12px rgba(255,248,200,.45);pointer-events:none}'   // ボードの 上に 光の 輪の 上半分が 見える（ボードの うしろ）
@@ -1231,12 +1251,16 @@
     try { if (WL() && WL().lockZoom) WL().lockZoom(true); } catch (e) { /* なし */ }
     const rows = rowsHTML(spec, k, d.supers, d.bigs, d.trig);
     let board = boardHTML(k, spec, d.supers, d.bigs, rows.html, d.trig);
-    board = board.replace(/<\/div>\s*$/, memCard(info, spec) + '</div>');      // 記録の カードは ボードの 中（買い目の 行の 下）
+    board = board.replace(/<\/div>\s*$/, memCard(info, spec) + '</div>').replace('class="rb ', 'class="rb rbm ');      // 記録の カードは ボードの 中（買い目の 行の 下）。第4.325版：.rbm＝思い出の ボード（ウルトラパックの 上の 絵が 箱の 上で 切れない 形）
     const base = k === 'hit' ? 'ov hit' : k === 'big' ? 'ov big rv' : 'ov miss quiet';   // quiet＝ど的中の ボードの 見出し・帯の 動き（9秒 あとに 出る 形）を 止めて すぐ 見せる
     const extra = k === 'hit' ? '<div class="rays"></div>' : k === 'big' ? '<div class="rbow"></div><div class="glow"></div>' : frame === 'turf' ? '<div class="mring"></div>' : '';
     stage.innerHTML = `<div class="${base} mem f-${frame}" style="--n:${Math.max(1, rows.n)}"><div class="dim"></div>${extra}`
       + `<div class="memhd"><span class="mlab">思い出のレース</span><b class="mname">${esc(info.name || '')}</b></div><div class="hb">${board}</div>`
       + '<button class="close" type="button" data-fx="close">閉じる</button></div>';
+    try {      // カードが 暗い 壁紙か（字の 色が 明るい）
+      const mx = stage.querySelector('.memx'), c = /(\d+)\D+(\d+)\D+(\d+)/.exec(getComputedStyle(mx).color);
+      if (c && +c[1] * .3 + +c[2] * .59 + +c[3] * .11 > 140) mx.classList.add('dk');
+    } catch (e) { /* なし */ }
     emit('memory', k);
     return k;
   }

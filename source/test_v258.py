@@ -63,7 +63,7 @@ need = set(BF.body_chars()) - have
 NEW20 = set('事価営在境応性格業求滞環請販責質遅') | (set(SELLER) - set('小'))   # 特商法の 表の 17字 ＋ 販売者名の 3字
 check(not need and NEW20 <= have and len(have) >= 928, f'しぼった 字（本文 {len(have)}字：第4.260版で フレンドの 13字を 足して941字）に「このアプリについて」の 字が ぜんぶ 入っている（足りない 字 {"".join(sorted(need))}）')
 FJ = json.load(open(os.path.join('ios', 'fonts', 'ks', 'fonts.json'), encoding='utf8'))
-check(FJ['chars']['body'] == len(have) >= 928 and FJ['chars']['disp'] == 370 and FJ['total'] == sum(r['bytes'] for r in FJ['fonts']) and all(os.path.getsize(os.path.join('ios', 'fonts', 'ks', r['file'])) == r['bytes'] for r in FJ['fonts']),
+check(FJ['chars']['body'] == len(have) >= 928 and FJ['chars']['disp'] == len(open(os.path.join('ios', 'fonts', 'ks', 'chars_disp.txt'), encoding='utf8').read()) == 374 and FJ['total'] == sum(r['bytes'] for r in FJ['fonts']) and all(os.path.getsize(os.path.join('ios', 'fonts', 'ks', r['file'])) == r['bytes'] for r in FJ['fonts']),
       f'fonts.json と ファイルの 大きさが 合う（{len(FJ["fonts"])}こ・{FJ["total"]:,} B）')
 try:
     import brotli  # noqa: F401

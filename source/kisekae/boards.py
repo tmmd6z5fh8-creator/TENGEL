@@ -176,6 +176,8 @@ BOARD_CSS = r'''
 .rb .orn{position:absolute;top:-15px;right:12px;width:44px;height:44px;pointer-events:none;overflow:visible;z-index:2}
 .rb .orn.o34{height:34px;top:-12px}
 .rb .orn.o40{width:40px;height:40px;top:-13px}
+/* 第4.325版：単勝5連勝（.rw5）は 1行目の 右に「人気・1番人気」が 出る → 飾りを 上げて、字に かからない ように（14この 壁紙で 重なって いた） */
+.rb.rw5 .orn{translate:0 -9px}
 .rb .brows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .rb .brows li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;padding:6px 8px;border-radius:var(--rs);background:var(--zBg);border:var(--zB);white-space:nowrap}
 /* 払戻が長くて入らないときは、払戻だけ次の行へ（右によせる） */
@@ -219,6 +221,9 @@ BOARD_CSS = r'''
 .rb .zrib .zt{padding:3px 8px;border-radius:999px;background:linear-gradient(180deg,#FFF3B0,#FFC21A);color:#2A1259;font-weight:800;font-size:11.5px}
 .rb .zrib .n{min-width:22px;height:22px;font-size:12px}
 .rb .n.zx{box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px #FF3BB8,0 0 10px 4px rgba(255,59,184,.6)}
+/* 第4.325版：馬番の ピンクの 輪（まわりに 4px）が、左の「的中」の 札や 矢印に かからない ように あける */
+.rb .brows .zx{margin:0 2px}
+.rb .brows .bc .zx:first-child,.rb .brows li > .zx{margin-left:4px}
 '''
 
 
@@ -236,6 +241,8 @@ BOARD_EXTRA = dict(sea='{root} .hd{{border-radius:var(--radius) var(--radius) 0 
                    cute='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 24) 10px}}',
                    dino='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 11) 11px}}',
                    whiteday='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 21) 8px}}',
+                   # 第4.325版：大理石の 見出しの 字（Shippori Mincho B1）は 全角の「！」が ななめ で「的中／」に 見える → まっすぐな 太い 字（ウルトラパックの 4つと 同じ：ultra/__init__.py の _head_css）
+                   marble='{root} .hd .bh .bzx,{root} .hd .bh .bx3{{font-family:"Kaisei Tokumin","Shippori Mincho B1",serif;font-weight:800}}{root} .hd .bh .bzx{{margin-left:-.18em}}{root} .hd .bh .bx3+.bzx{{margin-left:0}}',
                    valentine='{root} .hd{{border-radius:var(--radius) var(--radius) 0 0}}{root} .hd::after{{background-size:calc(100% / 5) 11px}}')
 
 # 第4.280版：ウルトラパックの 壁紙 6つの ボード（見本の 額縁・窓・帯の 絵：ultra/__init__.py の board_extra）

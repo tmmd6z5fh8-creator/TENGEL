@@ -77,6 +77,9 @@
   const ultraPrice = () => { try { const w = wallet(); if (w && w.ultra) return w.ultra.price(); } catch (e) { /* なし */ } return '4,400円'; };
   const ultraN = () => (ultraOwned() ? UL.ids.filter(id => unlocked(id)).length : 0);
   const count = () => A.paid.filter(id => unlocked(id)).length + packInfo().n + ultraN();   // 解放した壁紙の枚数（ポイント＋壁紙パック＋ウルトラパック。帯のミッション：8.3）
+  // 第4.325版：ウルトラパックの 壁紙か（id なし＝いまの 壁紙）・いま 付けて いる 結果ボードカスタムの うち、この 壁紙では お休みの ものの 名前（なければ ''）
+  const isUltra = id => { const t = byId[id || curId]; return !!(t && t.ultra); };
+  const boardRest = () => { try { const B = window.TengelBoard; return (B && B.resting && B.resting()) || ''; } catch (e) { return ''; } };
   function usable(id) { const t = byId[id]; if (!t) return false; if (t.ultra) return ultraOwned() && unlocked(id); if (t.pack) return packHas(t); if (!t.price && !t.band) return true; return unlocked(id); }
 
   // ---------- 適用 ----------
@@ -731,7 +734,11 @@
     // 第4.218版：タップした 壁紙の 見本（PUSH と 結果ボード）を その 行の 下に 出す。見本が 開いて いる タイルを もう一度 タップすると 閉じる
     const was = pv === id;
     if (id === curId) { pv = was ? '' : id; conf = ''; paint(); if (pv) pvScroll(); return; }   // 使用中の タイル：見本を 開く／閉じる（前は 何も しなかった）
-    if (usable(id)) { pv = id; await apply(id, true); toast(`「${t.name}」に着せ替えたよ`); pvScroll(); return; }
+    if (usable(id)) {
+      pv = id; await apply(id, true);
+      const rest = boardRest();      // 第4.325版：付けて いる「ボードを持つ馬」が この 壁紙では お休み（ウルトラパック）
+      toast(`「${t.name}」に着せ替えたよ${rest ? `（「${rest}」は、この壁紙ではお休みだよ）` : ''}`, rest ? 4600 : 2600); pvScroll(); return;
+    }
     if (t.pack) {
       const k = packLeft(t);
       if (k >= 0) { toast(`あと${k}レース読み込むと「${t.name}」が使えるよ（${PK.every}レースごとに1枚）`, 3600); pv = was ? '' : id; conf = ''; paint(); if (pv) pvScroll(); return; }
@@ -924,7 +931,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', card);
 
   window.TengelKisekae = {
-    on: true, ready: ready, list: () => A.themes.slice(), current: () => curId, apply: id => apply(id, true), usable: usable, unlocked: unlocked, count: count, fx: fx, pushArt: pushArt,
+    on: true, ready: ready, list: () => A.themes.slice(), current: () => curId, isUltra: isUltra, apply: id => apply(id, true), usable: usable, unlocked: unlocked, count: count, fx: fx, pushArt: pushArt,
     loaded: () => curId === 'default' || !!payload, band: Object.assign({}, A.band), paid: A.paid.slice(), motion: motion, phase: phase, live: liveId, pv: () => pv, pack: () => Object.assign({ ids: PK.ids.slice(), order: PK.order.slice() }, packInfo()),
     // 第4.224版：時計・電池の 帯（アプリに 送った 色と 字の 白／黒・いまの 上の 帯で はかり直した 値）
     statusBar: () => (SB.sent ? Object.assign({}, SB.sent) : null), statusBarNow: () => { try { return sbMeasure(); } catch (e) { return null; } },

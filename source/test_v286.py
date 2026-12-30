@@ -168,7 +168,7 @@ if [x for x in PARTS if x in ('board', 'app', 'ultra', 'win5', 'moon', 'close')]
                     return {'id': 'x', 'r': 9, 'n': 12, 'rows': [{'t': t, 'state': '不的中' if miss else '的中', 'hits': [] if miss else HT[t], 'n': 4} for t in T9[9 - n:]], 'ranks': {'6': 1, '2': 2, '10': 11, '1': 4, '5': 5}}
                 M = """() => { const st = document.querySelector('.fxs'); const ov = st && st.querySelector('.ov'); if (!ov) return null; const hb = ov.querySelector('.hb'), rb = ov.querySelector('.rb'), cl = ov.querySelector('[data-fx=close]');
                   const offY = (e, root) => { let y = 0; while (e && e !== root) { y += e.offsetTop; e = e.offsetParent; } return y; };
-                  const s = hb.dataset.fit ? +hb.dataset.fit : 1, top = offY(hb, st), bot = offY(rb, hb) + rb.offsetHeight, cs = getComputedStyle(hb);
+                  const s = hb.dataset.fit ? +hb.dataset.fit : 1, top = offY(hb, st), bot = offY(rb, hb) + rb.offsetHeight + (parseFloat(getComputedStyle(rb).getPropertyValue('--ovb')) || 0), cs = getComputedStyle(hb);      // 第4.325版：下に 出る 飾り（--ovb：牧場の 草・暁の 雲）も 入れて 見る
                   return { top, h: rb.offsetHeight, s, scale: cs.scale, cl: cl ? offY(cl, st) : null, bottom: top + s * bot, ubot: top + bot, rows: ov.querySelectorAll('.brows li').length }; }"""
                 ids = [t['id'] for t in pg.evaluate('TengelKisekae.list()')]
                 bad, scaled, mins, n_ok = [], 0, 1, 0

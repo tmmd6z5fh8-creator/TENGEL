@@ -52,7 +52,7 @@ if 'board' in PARTS:
     sys.path.insert(0, os.path.join(W, 'kisekae'))
     import boards as B
     css = B.board_theme_css('tcb')
-    check('visibility:hidden' not in css and ':not(.hit) .hd::before' not in css and '.rb.t-tcb .hd::before{content:"";position:absolute;left:-8px;right:-8px;top:8px;bottom:6px;z-index:-1' in css,
+    check('visibility:hidden' not in css and ':not(.hit) .hd::before' not in css and '.rb.t-tcb .hd::before{content:"";position:absolute;left:64px;right:64px;top:8px;height:50px;z-index:-1' in css,      # 第4.325版：かげは 見出しの 段（64px）だけ（帯を 下の 段に した）
           '③見出しは どの 結果でも 出す（絵の「的中！」を かくす しかけ・緑の 札は なし）・字の 後ろに うすい 暗い かげ')
     check('.rb.t-tcb.hit .hd .bh{background:linear-gradient(180deg,#FFFEF4' in css and 'drop-shadow(0 0 7px rgba(255,214,110,.6))' in css
           and '.rb.t-tcb.rb.rb.big .hd .bh{font-size:27px;background:linear-gradient(105deg' in css and 'rgba(40,235,135,.8)' in css

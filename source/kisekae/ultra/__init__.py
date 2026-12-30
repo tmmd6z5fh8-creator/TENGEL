@@ -282,21 +282,22 @@ SAKURA = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 34'><g stroke
           f"<g transform='translate(52 22) scale(.62) rotate(-15)'><g fill='#FFD9E6'>{_P5}</g><circle r='2.4' fill='#FFD95A'/></g></g></svg>")
 ROWS = dict(   # 行の 色（見本の .rbl li・.tg・.st）
     gear=('rgba(4,22,10,.55)', 'inset 0 0 0 1px rgba(214,180,100,.4)', '#F3DCA0', '1px solid rgba(214,180,100,.6)', 'transparent', '#FFD77A', '#B4C2AD', '#E6C27A'),
-    farm=('#FFFAF0', 'inset 0 0 0 1px #E2D6B4,0 1px 0 rgba(120,100,50,.18)', '#FFFFFF', '0', '#5A9A3F', '#D8402F', '#7E876F', '#8A9470'),
+    # 第4.325版：明るい 3つの 字と 札を 少し 濃く（白い 面の 上で 4.5 に 届かなかった：不的中 3.6〜4.0・的中 4.2・札の 白い 字 3.4）
+    farm=('#FFFAF0', 'inset 0 0 0 1px #E2D6B4,0 1px 0 rgba(120,100,50,.18)', '#FFFFFF', '0', '#47822E', '#C8331F', '#667058', '#6F7A55'),
     eclipse=('rgba(18,0,4,.55)', 'inset 0 0 0 1px rgba(214,170,96,.35)', '#F3D9A0', '1px solid rgba(214,170,96,.55)', 'transparent', '#FFD77A', '#C99AA3', '#E6C27A'),
     tcb=('rgba(4,16,10,.6)', 'inset 0 0 0 1px rgba(217,179,95,.4)', '#F3E2B0', '1px solid rgba(217,179,95,.6)', 'transparent', '#FFD77A', '#B4AA8F', '#E6C27A'),
-    moon=('#F8F3FF', 'inset 0 0 0 1px #DCCBF4,0 1px 0 rgba(6,0,20,.35)', '#FFFFFF', '0', '#7B48D0', '#C42F86', '#7E7298', '#9583B3'),
-    dawn=('#FFFBFD', 'inset 0 0 0 1px #F1D4E2,0 1px 0 rgba(160,90,130,.18)', '#FFFFFF', '0', '#A274C8', '#D23C6C', '#8C7B99', '#A88AA4'),
+    moon=('#F8F3FF', 'inset 0 0 0 1px #DCCBF4,0 1px 0 rgba(6,0,20,.35)', '#FFFFFF', '0', '#7B48D0', '#B8277B', '#6D6189', '#7A6899'),
+    dawn=('#FFFBFD', 'inset 0 0 0 1px #F1D4E2,0 1px 0 rgba(160,90,130,.18)', '#FFFFFF', '0', '#8F5CBA', '#C22E5E', '#75658A', '#86687F'),
 )
 HEAD = dict(   # 見出し（的中）：字・色・影 と ハズレの 色、下の 小さい 字の 色
     gear=(f'800 31px/1.15 "{SERIF}",serif', 'linear-gradient(180deg,#FFF6D6 0%,#F2C862 42%,#A8741F 68%,#F6DC8E 100%)', 'drop-shadow(0 2px 0 #1D1404) drop-shadow(0 0 6px rgba(255,210,120,.35))', '#C9D2C0', '#EADFC0'),
-    farm=(f'900 33px/1.15 "{MARU}",sans-serif', '', '0 -1px 0 rgba(255,255,250,.9),0 2px 0 #3C7F2B,0 3px 0 #2F6B22,0 5px 6px rgba(40,60,20,.22)', '#8D977F', '#5E6852'),
+    farm=(f'900 33px/1.15 "{MARU}",sans-serif', '', '0 -1px 0 rgba(255,255,250,.9),0 2px 0 #3C7F2B,0 3px 0 #2F6B22,0 5px 6px rgba(40,60,20,.22)', '#788368', '#5E6852'),      # 第4.325版：ハズレの 見出しを 少し 濃く（紙の 上で 2.8 → 3.7）
     eclipse=(f'800 31px/1.15 "{SERIF}",serif', 'linear-gradient(180deg,#FFF6D6 0%,#F7D27A 42%,#B8862E 68%,#F9E3A0 100%)', 'drop-shadow(0 2px 0 #3A0008) drop-shadow(0 0 7px rgba(255,70,80,.5))', '#D7B8BE', '#F1CBD0'),
     tcb=(f'800 32px/1.15 "{SERIF}",serif', 'linear-gradient(180deg,#FFFEF4 0%,#FFF2B8 26%,#F7D468 48%,#C98F28 70%,#FBE7A6 100%)',
          'drop-shadow(1px 0 0 #2A1404) drop-shadow(-1px 0 0 #2A1404) drop-shadow(0 1px 0 #2A1404) drop-shadow(0 -1px 0 #2A1404) drop-shadow(0 2px 0 #2A1404) drop-shadow(0 0 7px rgba(255,214,110,.6))',
          '#D8CFB4', '#EFE6CF'),      # 第4.285版：見出しを アプリの 字で 出す（絵の「的中！」を 消した）→ PUSH の 字と 同じ 金・こげ茶の ふち・金の 光
     moon=(f'800 29px/1 "{SERIF}",serif', 'linear-gradient(180deg,#FFFDF2 0%,#FFEEB0 36%,#F3C35A 62%,#D08F2A 100%)', 'drop-shadow(0 2px 0 #12022C) drop-shadow(0 0 2px #1C0640)', '#CFC4DE', '#DDD0F6'),
-    dawn=(f'900 33px/1.15 "{MARU}",sans-serif', '', '0 -1px 0 rgba(255,255,255,.95),0 2px 0 #D1842B,0 3px 0 #B36A22,0 5px 8px rgba(120,50,90,.25)', '#9F8FAC', '#7E5E7B'),
+    dawn=(f'900 33px/1.15 "{MARU}",sans-serif', '', '0 -1px 0 rgba(255,255,255,.95),0 2px 0 #D1842B,0 3px 0 #B36A22,0 5px 8px rgba(120,50,90,.25)', '#8A7899', '#7E5E7B'),      # 第4.325版：ハズレの 見出しを 少し 濃く（2.6 → 3.5）
 )
 HEAD_COLOR = dict(farm='#55A33D', dawn='#F0A03A')
 
@@ -315,6 +316,9 @@ def _rows_css(tid):
 def _head_css(tid):
     font, grad, shadow, miss, sub = HEAD[tid]
     css = f'R.rb .hd .bh{{font:{font};letter-spacing:.06em}}'
+    if SERIF in font:      # 第4.325版：Shippori Mincho B1 の 4つ とも（前は カードバトル だけ：第4.285版）。全角の「！」は まっすぐな 太い 字に（Shippori は ななめ で「的中／」に 見える）
+        css += ('R.rb .hd .bh .bzx,R.rb .hd .bh .bx3{font-family:"Kaisei Tokumin","Shippori Mincho B1",serif;font-weight:800}'
+                'R.rb .hd .bh .bzx{margin-left:-.18em}R.rb .hd .bh .bx3+.bzx{margin-left:0}')      # 「的中！」の「中」と「！」の あき（「ど的中！！！」の .bx3 と 同じ つめ）
     if grad:
         css += (f'R.hit .hd .bh{{background:{grad};-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:{shadow}}}')
     else:
@@ -324,27 +328,47 @@ def _head_css(tid):
     return css
 
 
+# 第4.325版（まさちゃん 2026/12/30 11:54「壁紙と結果ボードカスタムの組み合わせがバグが起きているところを見つけて改善して！」）：
+#   ① ど的中〜（.rb.fz）の 虹の わく（boards.py の .rb.fz::before：虹の 背景・4px の あき・中を くりぬく mask）が 額縁の 絵（R::before）に 重なって、板の まん中が すけて うしろの 絵が
+#      見えて いた・額縁の かどに 虹が はみ出して いた（カードバトルの ほかの 5つ）→ はじめに 消して から それぞれの 絵を おく
+#   ② 下の かざり（.card::after）は いちばん 下の カード だけ（思い出のレースは カードが 2まい：まん中にも 出て 記録の 字に 重なって いた）
+#   --ovb：ボードの 下の はしより 下に 出る 飾りの 高さ（牧場の 草・月影の 飾り・暁の 雲）。券種が 多い ときに「閉じる」「シェア」に かからない ように、fx.js の boardFit が 足す
+#   --ovt：ボードの 上の はしより 上に 出る 飾りの 高さ（歯車時計の 屋根・牧場の 馬）。「シェア」の 画像で 切れない ように、fx.js の shareRect が 足す（暁の天宮は 箱〈.hb〉の 中に 入って いる）
+#   ③ 思い出のレース（.rbm：fx.js の memory）の 記録の カードは 行と 同じ 面（月影の星海は こい むらさきの 上に こい 字で 読めなかった）・上の 絵は 切れない ように 下げる
+MEM = dict(   # 第4.325版：思い出のレース（.rbm）だけの 形。上の 絵が 箱（中で 上下に 動かす）の 上の はしで 切れない ように、ボードを 下げる・絵を 小さく・ぼんやりした 光を はずす
+    gear='R.rbm{margin-top:58px}',
+    farm='R.rbm{margin-top:84px}R.rbm::after{transform:scale(.6);transform-origin:50% 100%}',
+    dawn='R.rbm::after{background:url("kg_dawn_t_board_top.webp") 0 198px/400px 130px no-repeat,url("kg_dawn_t_head4.webp") 72px 109px/228px 164px no-repeat,url("kg_dawn_t_board_back.webp") 0 106px/400px 180px no-repeat}')
+
+
+def _mem_css(tid):
+    """思い出のレースの 記録の カード（.memx）：行（.brows li）と 同じ 面と ふち"""
+    bg, sh = ROWS[tid][:2]
+    return MEM.get(tid, '') + f'R .card.memx{{margin-top:9px;padding:9px 10px 8px;border-radius:9px;background:{bg};box-shadow:{sh}}}'
+
+
 BASE = ('R{background:none;box-shadow:none;border-radius:0;border:0;isolation:isolate}'
+        'R::before{padding:0;border-radius:0;background:none;-webkit-mask:none;mask:none}'
         'R .hd{background:none;border:0;box-shadow:none;padding:0}'
         'R .card{background:none;border:0;outline:0;box-shadow:none;padding:0;margin-top:8px;z-index:1}'
         'R .orn{display:none}')
 
 BOARD = dict(
     # 歯車時計：木の 額縁（9つに 切る 絵・中は 緑の フェルト）＋ 上に 蹄鉄の 紋章・下に 月桂樹
-    gear=('R{padding:40px 36px 40px;margin-top:28px}'
+    gear=('R{padding:40px 36px 40px;margin-top:28px;--ovt:56px}'
           'R::before{content:"";position:absolute;inset:0;z-index:-1;border:30px solid transparent;border-image:url("kg_gear_t_frame.webp") 90 fill / 30px round;filter:drop-shadow(0 14px 22px rgba(0,0,0,.6));pointer-events:none}'
           'R::after{content:"";position:absolute;left:50%;top:-56px;width:236px;height:76px;margin-left:-118px;background:url("kg_gear_t_crest.webp") center/contain no-repeat;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));pointer-events:none;z-index:2}'
-          'R .card::after{content:"";position:absolute;left:50%;bottom:-37px;width:150px;height:22px;margin-left:-75px;background:url("kg_gear_t_laurel.webp") center/contain no-repeat;pointer-events:none}'),
+          'R .card:last-child::after{content:"";position:absolute;left:50%;bottom:-37px;width:150px;height:22px;margin-left:-75px;background:url("kg_gear_t_laurel.webp") center/contain no-repeat;pointer-events:none}'),
     # 牧場：草の 額縁（中は 生成りの 紙）＋ 上から のぞく おりがみの 馬・下に 草と ひなぎく
-    farm=('R{padding:40px 34px 46px;margin-top:56px}'
+    farm=('R{padding:40px 34px 46px;margin-top:56px;--ovt:146px;--ovb:24px}'
           'R::before{content:"";position:absolute;inset:0;z-index:-1;border:30px solid transparent;border-image:url("kg_farm_t_frame.webp") 90 fill / 30px round;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45));pointer-events:none}'
           'R::after{content:"";position:absolute;left:50%;top:-146px;width:190px;height:165px;margin-left:-95px;background:url("kg_farm_t_horse_s.webp") center bottom/contain no-repeat;pointer-events:none;z-index:2}'
-          'R .card::after{content:"";position:absolute;left:50%;bottom:-70px;width:300px;height:75px;margin-left:-150px;background:url("kg_farm_t_board_grass.webp") center/contain no-repeat;pointer-events:none}'),
+          'R .card:last-child::after{content:"";position:absolute;left:50%;bottom:-70px;width:300px;height:75px;margin-left:-150px;background:url("kg_farm_t_board_grass.webp") center/contain no-repeat;pointer-events:none}'),
     # 日蝕の王座：紅の 額縁（上の 王冠と 黒い 翼・まん中の 宝石・下の バラ）を 背景の 重ねで
+    #   第4.325版：まん中の 板（_b）も 同じ 1まいに 重ねる（別の ::before だった とき、上の 額縁の 影が まん中の 板に 落ちて、見出しの 下に 暗い 帯の 継ぎ目が 見えて いた。カードバトルも 同じ）
     eclipse=('R{padding:44px 26px 66px;margin-top:6px}'
-             'R::before{content:"";position:absolute;left:0;right:0;top:92px;bottom:93px;z-index:-1;background:url("kg_eclipse_t_board_b.webp") 0 0/100% 9px repeat-y;pointer-events:none}'
              'R::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.65));'
-             'background:url("kg_eclipse_t_board_a.webp") center top/100% 93px no-repeat,url("kg_eclipse_t_board_e.webp") center bottom/100% 94px no-repeat,url("kg_eclipse_t_board_c.webp") center 58%/100% 50px no-repeat}'),
+             'background:url("kg_eclipse_t_board_a.webp") center top/100% 93px no-repeat,url("kg_eclipse_t_board_e.webp") center bottom/100% 94px no-repeat,url("kg_eclipse_t_board_c.webp") center 58%/100% 50px no-repeat,url("kg_eclipse_t_board_b.webp") 0 92px/100% calc(100% - 185px) no-repeat}'),
     # テンゲルカードバトル：第4.284版（まさちゃん 2026/12/13 07:27「テンゲルカードバトルのプッシュボタンと結果ボードは、十一枚目と十二枚目を使用して！」）
     #   まさちゃんの 絵（幻の馬と 神様馬・王冠・緑の 板）を 3つに 切る：上（kg_tcb_t_board_a：0〜680）・まん中（_b：690〜780・のばす）・下（_e：790〜いちばん 下・エメラルド）。
     #   幅 350px で 上 166.6px（板の 中は 上から 126px〜下から 31px）。
@@ -354,18 +378,14 @@ BOARD = dict(
     #   ハズレ＝光らない うすい 金。光が 走るのは 判定の 画面の 動き（rbowText：background-position）を そのまま 使う
     #   全角の「！」だけ Kaisei Tokumin（Shippori Mincho B1 の「！」は ななめで「／」に 見える）
     tcb=('R{padding:50px 26px 40px;margin-top:4px;min-height:154px}'
-         'R::before{content:"";position:absolute;left:0;right:0;top:166px;bottom:75px;z-index:-1;padding:0;border-radius:0;-webkit-mask:none;mask:none;background:url("kg_tcb_t_board_b.webp") 0 0/100% 100% no-repeat;pointer-events:none}'
          'R::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.6));'
-         'background:url("kg_tcb_t_board_a.webp") center top/100% auto no-repeat,url("kg_tcb_t_board_e.webp") center bottom/100% auto no-repeat}'
-         'R .hd{height:64px;margin:0 72px;display:flex;flex-direction:column;align-items:center;justify-content:center}'
-         'R .hd::before{content:"";position:absolute;left:-8px;right:-8px;top:8px;bottom:6px;z-index:-1;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(3,22,11,.62),rgba(3,22,11,.34) 55%,rgba(3,22,11,0))}'
-         'R .hd .bsub{position:absolute;left:-70px;right:-70px;top:93px;margin:0;text-align:center;white-space:nowrap}'
-         'R .hd .zrib{position:absolute;left:-70px;right:-70px;top:115px;margin:0 auto}'
-         'R .card{margin-top:54px}'
-         'R.fz .card{margin-top:84px}'
+         'background:url("kg_tcb_t_board_a.webp") center top/100% auto no-repeat,url("kg_tcb_t_board_e.webp") center bottom/100% auto no-repeat,url("kg_tcb_t_board_b.webp") 0 166px/100% calc(100% - 241px) no-repeat}'
+         'R .hd{display:grid;grid-template:64px/minmax(0,1fr);justify-items:center;align-items:center}'      # 第4.325版：1段目＝見出し（64px）・下に 小さい 字と 帯（帯が 2行でも 行に かからない）
+         'R .hd::before{content:"";position:absolute;left:64px;right:64px;top:8px;height:50px;z-index:-1;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(3,22,11,.62),rgba(3,22,11,.34) 55%,rgba(3,22,11,0))}'
+         'R.rb .hd .bsub{margin:31px 0 0;white-space:nowrap}'
+         'R .hd .zrib{margin:5px auto 0}'
+         'R .card{margin-top:6px}'
          'R.rb .hd .bh{position:relative;max-width:none;padding:0 .06em}'
-         'R.rb .hd .bh .bzx,R.rb .hd .bh .bx3{font-family:"Kaisei Tokumin","Shippori Mincho B1",serif;font-weight:800}'      # 全角の「！」は まっすぐな 太い 字（Shippori は ななめ）
-         'R.rb .hd .bh .bzx{margin-left:-.18em}R.rb .hd .bh .bx3+.bzx{margin-left:0}'      # 「的中！」の「中」と「！」の あき（「ど的中！！！」の .bx3 と 同じ つめ）
          'R.rb.rb.big .hd .bh{font-size:27px;background:linear-gradient(105deg,rgba(255,255,255,0) 0 40%,rgba(255,255,255,.95) 48%,rgba(255,255,255,0) 56% 100%) 0 0/200% 100%,'
          'linear-gradient(180deg,#FFFFF8 0%,#FFF4C0 24%,#F9D86E 46%,#C68A1E 70%,#FFEFAE 100%) 0 0/100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;'
          'filter:drop-shadow(1px 0 0 #052414) drop-shadow(-1px 0 0 #052414) drop-shadow(0 1px 0 #052414) drop-shadow(0 -1px 0 #052414) drop-shadow(0 2px 0 #052414) drop-shadow(0 0 8px rgba(40,235,135,.8))}'
@@ -374,16 +394,17 @@ BOARD = dict(
          'filter:drop-shadow(1px 0 0 #1C0634) drop-shadow(-1px 0 0 #1C0634) drop-shadow(0 1px 0 #1C0634) drop-shadow(0 -1px 0 #1C0634) drop-shadow(0 2px 0 #1C0634) drop-shadow(0 0 6px rgba(190,110,255,.95)) drop-shadow(0 0 10px rgba(255,205,90,.55))}'
          'R.rb.rb.miss .hd .bh{font-size:26px;background:none;color:#D8CFB4;-webkit-text-fill-color:#D8CFB4;text-shadow:0 1px 0 #1A1206,0 2px 3px rgba(0,0,0,.6);filter:none}'),
     # 月影の星海：上に 窓（三日月の 幻の馬）・見出しは 金の 帯・むらさきの 板・下に 飾り
-    moon=('R{padding:244px 30px 54px}'
+    moon=('R{padding:244px 30px 54px;--ovb:7px}'
           'R::before{content:"";position:absolute;left:0;right:0;top:262px;bottom:18px;z-index:-1;pointer-events:none;border-style:solid;border-width:0 36px 40px;'
           'border-image-source:url("kg_moon_t_board_panel.webp");border-image-slice:0 108 120 fill;border-image-width:0 36px 40px;border-image-repeat:stretch;filter:drop-shadow(0 18px 18px rgba(4,0,14,.55))}'
           'R::after{content:"";position:absolute;left:0;top:0;width:350px;height:280px;z-index:0;pointer-events:none;background:url("kg_moon_t_board_win2.webp") 0 0/350px 280px no-repeat}'
-          'R .hd{position:relative;z-index:1;height:62px;display:flex;flex-direction:column;justify-content:center;margin:0 5px;background:url("kg_moon_t_board_band.webp") center/100% 100% no-repeat}'
-          'R .hd .bsub{position:absolute;left:0;right:0;top:70px}'
-          'R .card{margin-top:34px}'
-          'R .card::after{content:"";position:absolute;left:50%;bottom:-61px;width:160px;height:44px;margin-left:-80px;background:url("kg_moon_t_board_bot.webp") center/contain no-repeat;pointer-events:none}'),
+          'R .hd{position:relative;z-index:1;display:grid;grid-template:62px/minmax(0,1fr);justify-items:center;align-items:center;margin:0 5px;background:url("kg_moon_t_board_band.webp") center top/100% 62px no-repeat}'
+          'R.rb .hd .bsub{margin-top:10px}'      # 第4.325版：1段目＝見出しの 帯（62px）・下に 小さい 字と 超大穴の 帯（前は 見出しの 上に 重なって いた）
+          'R .hd .zrib{margin:6px auto 0}'
+          'R .card{margin-top:7px}'
+          'R .card:last-child::after{content:"";position:absolute;left:50%;bottom:-61px;width:160px;height:44px;margin-left:-80px;background:url("kg_moon_t_board_bot.webp") center/contain no-repeat;pointer-events:none}'),
     # 暁の天宮：雲の 上の 神様馬（うしろの 雲・顔・前の 雲）・やわらかい 板・下の 雲
-    dawn=('R{padding:94px 30px 58px;margin-top:124px}'
+    dawn=('R{padding:94px 30px 58px;margin-top:124px;--ovb:46px}'
           'R::before{content:"";position:absolute;left:6px;right:6px;top:46px;bottom:30px;z-index:-1;border-radius:28px;pointer-events:none;'
           'background:radial-gradient(ellipse 85% 55% at 50% 0%,rgba(255,226,190,.6),transparent 72%),linear-gradient(180deg,#FBE7F2 0%,#FFF2F3 46%,#FFF6EA 100%);'
           'box-shadow:inset 0 0 0 2px rgba(226,176,90,.9),inset 0 0 0 5px rgba(255,255,255,.6),inset 0 0 26px rgba(238,158,200,.32),0 18px 30px rgba(24,6,34,.5)}'
@@ -391,7 +412,7 @@ BOARD = dict(
           'background:url("kg_dawn_t_board_top.webp") 0 198px/400px 130px no-repeat,url("kg_dawn_t_head4.webp") 72px 109px/228px 164px no-repeat,url("kg_dawn_t_board_back.webp") 0 106px/400px 180px no-repeat,'
           'radial-gradient(ellipse 50% 50% at 52% 50%,rgba(255,238,214,1) 0%,rgba(255,216,222,.86) 26%,rgba(244,176,216,.56) 46%,rgba(196,128,204,.24) 64%,rgba(150,90,170,0) 80%) -10px 0/400px 330px no-repeat}'
           'R .hd{position:relative;z-index:1}'
-          'R .card::after{content:"";position:absolute;left:-55px;width:400px;bottom:-108px;height:110px;background:url("kg_dawn_t_board_bot.webp") center/contain no-repeat;pointer-events:none}'),
+          'R .card:last-child::after{content:"";position:absolute;left:-55px;width:400px;bottom:-108px;height:110px;background:url("kg_dawn_t_board_bot.webp") center/contain no-repeat;pointer-events:none}'),
 )
 
 
@@ -401,7 +422,7 @@ def board_extra():
     import re
     out = {}
     for tid in IDS:
-        css = BASE + BOARD[tid] + _head_css(tid) + _rows_css(tid)
+        css = BASE + BOARD[tid] + _head_css(tid) + _rows_css(tid) + _mem_css(tid)
         css = css.replace('{', '{{').replace('}', '}}')
         css = re.sub(r'(^|\}\}|,)R(?=[ .:{\[])', lambda m: m.group(1) + '{root}', css)
         out[tid] = css

@@ -35,6 +35,11 @@
   const CLOSE_TOP = 734;          // 舞台（390×844）の「とじる」の 上の はし
   const HB_TOP = 196;             // ボード（.hb）の 上の はし
   const KIND = { hit: '的中', miss: 'ハズレ' };   // 選ぶ 所（的中の とき・ハズレの とき）
+  // 第4.325版（まさちゃん 2026/12/30 11:54「ここの壁紙は、ボードを持つ馬はつけられないようにして！」＝ウルトラパックの 6つ）：points.js の noWall が 'ultra' の 飾り（ボードを持つ馬）は、
+  //   ウルトラパックの 壁紙の 間は 付けられない（設定の「付ける」「▶ 見る」は 案内だけ・もう 付けて いる ときは お休み＝その 壁紙の ボードの まま。ほかの 壁紙に もどすと また 出る）
+  const isUltra = id => { try { const K = window.TengelKisekae; return !!(K && K.isUltra && K.isUltra(id)); } catch (e) { return false; } };
+  const rest = (it, id) => !!(it && it.noWall && (!PT.boardWall(it, isUltra()) || (id && !PT.boardWall(it, isUltra(id)))));
+  const restMsg = it => `「${it.name}」は、ウルトラパックの壁紙では付けられないよ。他の壁紙に変えると使えるよ`;
   let uid = 0;
 
   // ---------- CSS（いつも 同じ 分） ----------
@@ -109,6 +114,7 @@
     const at = (k, bot) => { const b = HBX[k]; return { x: b[0], y: bot ? H + b[1] : b[1], w: b[2], h: b[3] }; };
     const org = (k, pv, bot) => { const b = at(k, bot), q = HBX[pv]; return `${f(q[0] - b.x)}px ${f((bot ? H + q[1] : q[1]) - b.y)}px`; };
     const pos = r => `left:${f(r.x)}px;top:${f(r.y)}px;width:${f(r.w)}px;height:${f(r.h)}px`;
+    const posB = k => { const b = HBX[k]; return `left:${f(b[0])}px;bottom:${f(-(b[1] + b[3]))}px;width:${f(b[2])}px;height:${f(b[3])}px`; };   // 第4.325版：下の 部品（後ろ足・しっぽ）は ボードの 下の はしから 置く（字が あとから 読めて ボードの 高さが かわっても はなれない）
     const ok = Object.keys(HBA).every(k => as[HBA[k]]);
     let html = '';
     if (ok) {
@@ -117,8 +123,8 @@
       //   10:38「ボードに脚の線が被ってるか、被ってないかのちがい」：絵は 白い 輪の いちばん 上（的中・大的中 3px）で 切って ある。ハズレは 輪が 1.5px なので 1.5px 下げて 切り目を 輪の 上に 合わせる
       const src = k => esc(as[HBA[k]]), h = at('head'), e = at('eye'), fo = at('fore');
       if (o.miss) fo.y += 1.5;
-      html += `<div class="bcx bk bco bc-hbr bc-hbt" style="${pos(at('tail', 1))};transform-origin:${org('tail', 'tailO', 1)}"><img class="bchbi" src="${src('tail')}" alt=""></div>`
-        + `<div class="bcx bk bco bc-hbr bc-hbl" style="${pos(at('hind', 1))};transform-origin:${org('hind', 'hindO', 1)}"><img class="bchbi" src="${src('hind')}" alt=""></div>`
+      html += `<div class="bcx bk bco bc-hbr bc-hbt" style="${posB('tail')};transform-origin:${org('tail', 'tailO', 1)}"><img class="bchbi" src="${src('tail')}" alt=""></div>`
+        + `<div class="bcx bk bco bc-hbr bc-hbl" style="${posB('hind')};transform-origin:${org('hind', 'hindO', 1)}"><img class="bchbi" src="${src('hind')}" alt=""></div>`
         + `<div class="bcx bk bco bc-hbr bc-hbh" style="${pos(h)};transform-origin:${org('head', 'headO')}"><img class="bchbi" src="${src('head')}" alt="">`
         + `<img class="bchbi bc-hbe" src="${src('eye')}" alt="" style="position:absolute;left:${f(e.x - h.x)}px;top:${f(e.y - h.y)}px;width:${f(e.w)}px;height:${f(e.h)}px">${hbPanic(h)}</div>`
         + `<div class="bcx bc-hbr bc-hbf" style="${pos(fo)};transform-origin:${f(273 - fo.x)}px ${f(-fo.y)}px"><img class="bchbi" src="${src('fore')}" alt=""></div>`;
@@ -246,7 +252,17 @@
     // 第4.276版（まさちゃん 12/07 23:19「…文字が読みづらい…カスタム結果ボードが無いか全て確認して！」）：「的中」の 札の 字は こい 茶色（前は 白い 字 ＝ 明るい 金の 上で 読みにくかった：コントラスト 1.6 → 9 くらい）
     '#fxOv .rb.bcp .rs.hit{background:linear-gradient(180deg,#FFEDB0,#F7C24C)!important;border:0!important;color:#4A2A00!important;-webkit-text-fill-color:#4A2A00!important;text-shadow:0 1px 0 rgba(255,255,255,.55);height:21px!important}',
     '#fxOv .rb.bcp .ar{color:#B8C8F0!important;-webkit-text-fill-color:#B8C8F0!important}#fxOv .rb.bcp .more{color:#DDE6FF!important;-webkit-text-fill-color:#DDE6FF!important}',
-    '#fxOv .rb.bcp .brows li.no{opacity:1!important}'
+    '#fxOv .rb.bcp .brows li.no{opacity:1!important}',
+    // 第4.325版（まさちゃん 12/30 11:54「壁紙と結果ボードカスタムの組み合わせがバグが起きているところを見つけて改善して！」）：絵の ボードは どの 壁紙でも 同じ 見た目に。
+    //   前は ウルトラパックの 6つで 券種と「的中」の 札が 四角く つぶれて いた（壁紙の ボードの 角・あき・字の 大きさが のこって いた）・馬番の 角の 丸みも 壁紙ごとに ちがった
+    '#fxOv .rb.bcp{--nR:7px;--w2B:0 solid transparent;min-height:0!important;isolation:auto!important}#fxOv .rb.bcp .n{border-radius:7px!important}',
+    '#fxOv .rb.bcp .bsub{font-weight:700!important;line-height:1.3!important;letter-spacing:normal!important}',
+    '#fxOv .rb.bcp .bh .bx3{margin-left:-.18em!important;letter-spacing:-.42em!important}#fxOv .rb.bcp .bh .bzx{margin-left:0!important;margin-right:-.35em!important}#fxOv .rb.bcp .bh.bcp1x .bzx{margin-left:-.2em!important}',
+    '#fxOv .rb.bcp .bt{min-width:44px!important;padding:0 8px!important;border-radius:999px!important;font-size:11.5px!important;font-weight:800!important;letter-spacing:normal!important}',
+    '#fxOv .rb.bcp .rs{padding:0 8px!important;border-radius:999px!important;font-size:11.5px!important;font-weight:800!important;letter-spacing:.02em!important}',
+    '#fxOv .rb.bcp .more{font-size:11px!important;font-weight:700!important}',
+    // 第4.325版：券種が 多い ときの ならべ方（下の picLayout の flow：1行に いくつか）
+    '#fxOv .rb.bcp .brows.bcpf{flex-direction:row!important;flex-wrap:wrap!important;align-content:flex-start}#fxOv .rb.bcp .brows.bcpf li{flex:1 0 auto!important;max-width:100%}#fxOv .rb.bcp .brows.bcpf .more{padding-left:5px}'
   ].join('\n');
   // 4点 → 4点 の 射影（ボードの 面 → 板）。h＝[a,b,c,d,e,f,g,h]（[[a,b,c],[d,e,f],[g,h,1]]）
   function homog(src, dst) {
@@ -265,9 +281,11 @@
   }
   const m3d = h => 'matrix3d(' + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, 1].map(v => +v.toFixed(8)).join(',') + ')';
   // 字と 行の 場所（kisekae/bcp/bcp_inj.py の 見本と 同じ 決め方。字の 幅を 測る ので 字が 読めて から もう一度 よぶ）
-  function picLayout(rb, D) {
+  const NOFLOW = /^miss5(_|$)/;      // 第4.325版：「書き換え参戦」は 前の キャラが 行の 右がわ（板の 4割 から 右）を かくす ので、字は いつも 左に 1行ずつ
+  function picLayout(rb, D, name) {
     const L = D.L || {}, bh = $('.bh', rb), sub = $('.bsub', rb), rib = $('.zrib', rb), card = $('.card', rb), br = $('.brows', rb);
     if (!bh || !card || !br || !L.normal) return;
+    br.classList.remove('bcpf'); br.style.transform = '';      // 字が 読めて から もう一度 よばれる：1行に 1つの 形に もどして から 測る
     const lis = $$('.brows > li', rb), n = lis.length, px = v => (+v).toFixed(2) + 'px';
     if (/[^！]！$/.test(bh.textContent)) bh.classList.add('bcp1x');      // 「…的中！」：「！」を 字に よせる（絵の 見出しと 同じ はば）
     const M = Object.assign({}, L.normal, rib ? (L.rib || {}) : (n > 3 ? (L.many || {}) : {}));
@@ -284,9 +302,13 @@
     }
     let rowsTop = M.rows_top;
     if (rib) {   // 帯（ど的中〜）：見本の zoom の かわりに 縮める（WebKit でも 同じ 大きさ）
-      const z = M.rib_zoom || .8;
-      rib.style.transformOrigin = '0 0'; rib.style.transform = 'scale(' + z + ')';
-      const rw = rib.offsetWidth * z, rh = rib.offsetHeight * z, rcx = M.rib_in === 'rows' ? (M.rows_x[0] + M.rows_x[1]) / 2 : c2;
+      //   第4.325版：札が 多くて 板から はみ出す とき（単勝5連勝の「超超大穴・超大穴・大穴・中穴」など）は、入る まで 小さく（0.72 まで）・それでも 入らない ときは 2行に
+      const rcx = M.rib_in === 'rows' ? (M.rows_x[0] + M.rows_x[1]) / 2 : c2, lim = 2 * Math.min(rcx - M.rows_x[0], M.rows_x[1] - rcx);
+      rib.style.removeProperty('max-width'); rib.style.transform = '';
+      const z = Math.min(M.rib_zoom || .8, Math.max(.72, lim / (rib.offsetWidth || 1)));
+      if (rib.offsetWidth * z > lim + .5) rib.style.setProperty('max-width', px(lim / z), 'important');
+      rib.style.transformOrigin = '0 0'; rib.style.transform = 'scale(' + z.toFixed(4) + ')';
+      const rw = rib.offsetWidth * z, rh = rib.offsetHeight * z;
       rib.style.left = px(rcx - rw / 2); rib.style.top = px(M.rib_top);
       if (M.rib_in === 'rows') rowsTop = M.rib_top + rh + 6;
     }
@@ -298,7 +320,23 @@
     let h = br.scrollHeight, k = Math.min(z, avail / h);
     br.style.width = (100 / k).toFixed(3) + '%'; h = br.scrollHeight; k = Math.min(z, avail / h);
     br.style.width = (100 / k).toFixed(3) + '%';
-    if (Math.abs(k - 1) > .002) { br.style.transformOrigin = '0 0'; br.style.transform = 'scale(' + k.toFixed(4) + ')'; } else br.style.transform = '';
+    const zoom = v => { if (Math.abs(v - 1) > .002) { br.style.transformOrigin = '0 0'; br.style.transform = 'scale(' + v.toFixed(4) + ')'; } else br.style.transform = ''; };
+    // 第4.325版：1行に 1つの ままだと 字が 小さすぎる とき（11.5px の 字が 8.8 より 下：ど的中〜の 帯が あって 4行 から・券種が 6つ から）は、1行に いくつか ならべる（字が 1割 以上 大きく なる とき だけ）。
+    //   前は 9行＋帯で 字が 2.8px に なって 読めなかった。3行までは いつも 前の まま
+    if (n > 3 && k * 11.5 < 8.8 && !NOFLOW.test(name || '')) {
+      const W = parseFloat(card.style.width), GX = 5, GY = 4, RH = 25;
+      br.classList.add('bcpf'); br.style.transform = ''; br.style.width = '3000px'; lis.forEach(li => { li.style.height = px(RH); li.style.setProperty('flex', '0 0 auto', 'important'); });
+      const w = lis.map(li => Math.ceil(li.offsetWidth) + 1); lis.forEach(li => li.style.removeProperty('flex'));
+      let best = 0;
+      for (let q = Math.min(z, 1.2); q > k; q -= .01) {
+        const inner = W / q; if (w.some(v => v > inner)) continue;
+        let line = 1, x = 0; w.forEach(v => { if (x && x + GX + v > inner) { line++; x = v; } else x += (x ? GX : 0) + v; });
+        if ((line * RH + (line - 1) * GY) * q <= avail) { best = q; break; }
+      }
+      if (best >= k * 1.1) { br.style.gap = GY + 'px ' + GX + 'px'; br.style.width = (100 / best).toFixed(3) + '%'; zoom(best); return; }
+      br.classList.remove('bcpf'); br.style.gap = px(M.row_gap); lis.forEach(li => { li.style.height = px(M.row_h); }); br.style.width = (100 / k).toFixed(3) + '%';
+    }
+    zoom(k);
   }
   const HELP = /^fx[a-z]*H$/;   // 待って いる 間 かくす だけの アニメーション（fxfxH・fxpmH・fxzpH）：ボードの 登場では ない
   // ボード（.hb）が 出はじめた（onStart）・出おわった（onGo）。知らせが こない とき（もう おわって いる・アニメーションが ない）は 見えて いて 動いて いなければ
@@ -519,7 +557,7 @@
     rb.style.setProperty('transform', m3d(homog([[0, 0], [350, 0], [350, D.hp], [0, D.hp]], q)), 'important');
     const cl = D.cl;
     dynCss(cl ? `#fxOv .ov.bcpic > .close,#fxOv .ov.bcpic > .fxshare{border-color:${cl[0]}!important;background:${cl[1]}!important;box-shadow:${cl[2]}!important;${cl[3] || ''}}` : '');   // 第4.315版：シェアも 同じ 色
-    const lay = () => { try { if (rb.isConnected) picLayout(rb, D); } catch (e) { /* なし */ } };
+    const lay = () => { try { if (rb.isConnected) picLayout(rb, D, name); } catch (e) { /* なし */ } };
     lay();
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(lay); } catch (e) { /* なし */ }
     try { if (bg.decode) bg.decode().catch(() => {}); } catch (e) { /* なし */ }
@@ -615,6 +653,7 @@
       const id = info.item || selected(kind);
       const it = BY[id]; if (!it || !it.ready || !B[it.id]) return null;
       if ((it.when === 'miss' && !miss) || (it.when === 'hit' && miss) || (it.when === 'big' && !BIG[kind])) return null;
+      if (rest(it, (/(?:^|\s)t-([\w-]+)/.exec(rb.className) || [])[1])) return null;      // 第4.325版：ウルトラパックの 壁紙では お休み（その 壁紙の ボードの まま）
       if (isPic(it.id)) return picDecorate(stage, hb, rb, it, info, kind);   // 第4.121版：まさちゃんの 絵の ボード
       css();
       // 第4.150版（まさちゃん 2026/11/11 02:36「結果カスタムボードの動き全部無くして！ボードを持つ馬も含めて！その代わり、画質あげて！」）：飾りは いつも 動かさない
@@ -669,13 +708,15 @@
     '#setBoard .bct.prep{background:var(--surface-2)}#setBoard .bct.prep .bcn,#setBoard .bct.prep .bcd{color:var(--muted)}',
     '#setBoard .bclk{position:absolute;right:5px;top:5px;z-index:2;width:24px;height:24px;border-radius:12px;background:rgba(0,0,0,.55);font:400 12px/24px sans-serif;text-align:center}',
     '#setBoard .bcno{display:inline-block;min-width:20px;height:20px;margin-right:4px;padding:0 5px;border-radius:10px;background:var(--ink,#1F2433);color:var(--surface-solid,var(--surface,#FFFFFF));font:700 11.5px/20px "BIZ UDPGothic",sans-serif;text-align:center;vertical-align:1px}',
-    '#setBoard .bcnew{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#E2323A;color:#FFFFFF;font:700 10.5px/17px "BIZ UDPGothic",sans-serif;vertical-align:2px}',
+    '#setBoard .bcnew{display:inline-block;margin:3px 0 0 4px;padding:0 6px;border-radius:8px;background:#E2323A;color:#FFFFFF;font:700 10.5px/17px "BIZ UDPGothic",sans-serif;vertical-align:2px}',
     '#setBoard .bcn{font-weight:700;font-size:13.5px;line-height:1.3}#setBoard .bcd{font-size:11.5px;color:var(--muted);line-height:1.35}',
     '#setBoard .bcs{font-size:11.5px;font-weight:700;color:var(--muted)}#setBoard .bct.on .bcs{color:var(--ok,#2E9E5B)}',
     // 使う 所の ボタン（的中・ハズレ：押すと その 所に 使う・もう一度 押すと なし）と「▶ 見る」
     '#setBoard .bcuse{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}#setBoard .bcuse .btn{padding:4px 10px;font-size:12px}',
     '#setBoard .bcpick[aria-pressed=true]{background:var(--ok,#2E9E5B);border-color:var(--ok,#2E9E5B);color:#FFFFFF}',
     '#setBoard .bcsee{align-self:flex-start;padding:4px 10px;font-size:12px}',
+    '#setBoard .bcoff{opacity:.45}#setBoard .bcsn small{font-weight:400;font-size:12px;color:var(--muted)}',
+    '#setBoard .bct.on.bcrest{border-color:var(--line);border-style:dashed;box-shadow:none}#setBoard .bct.on.bcrest .bcs{color:var(--muted)}#setBoard .bct.on.bcrest .bcpick[aria-pressed=true]{background:transparent;color:inherit;border-color:var(--line)}',      // 第4.325版：今の 壁紙では 付けられない（押すと 案内）
     '#setBoard .bcmini{position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#1E2650,#2E2A5A)}',
     '#setBoard .bcmini .bcmi{position:absolute;left:0;top:0;width:350px;height:170px;transform-origin:0 0;visibility:hidden}#setBoard .bcmini .bcmi.fit{visibility:visible}',
     '#setBoard .bcmini .hb{position:absolute;left:0;top:0;width:350px}',
@@ -735,7 +776,7 @@
     const bundle = w && w.bundle && w.bundle.offer() ? { price: w.bundle.price() } : null;   // 第4.114版：お得パック（単品を どちらも 持って いない とき）
     const seen = seenSet(), last = PT.BOARD_NEED[PT.BOARD_NEED.length - 1], every = PT.BOARD.steps.length === 1 ? PT.BOARD.steps[0][1] : 0;
     const sel = { hit: i.selHit || '', miss: i.selMiss || '' };
-    let h = '<p class="hint" style="margin:0 0 8px">結果のボードを、絵のボードや馬の飾りに変えられるよ。<b>的中ボード</b>と<b>ハズレボード</b>から、それぞれ<b>1つずつ</b>付けられるよ（<b>付けない</b>＝いつものボード）。<b>どの壁紙でも使える</b>よ。</p>';
+    let h = '<p class="hint" style="margin:0 0 8px">結果のボードを、絵のボードや馬の飾りに変えられるよ。<b>的中ボード</b>と<b>ハズレボード</b>から、それぞれ<b>1つずつ</b>付けられるよ（<b>付けない</b>＝いつものボード）。<b>どの壁紙でも使える</b>よ（「ボードを持つ馬」だけは、ウルトラパックの壁紙では付けられないよ）。</p>';
     if (!i.owned) {
       h += `<div class="bcbuy"><div><b>結果ボードカスタム</b><small>${ITEMS.length}種・買い切り（1回買えばずっと）</small></div><button class="btn primary" type="button" data-bcact="buy">${esc(price)}で買う</button></div>`;
       h += `<p class="ptnote">買った後に読み込んだレースの数で、1つずつ番号の順に解放されるよ（${every ? `${every}レースごと／` : ''}全部で${last}レース）。読み直し（0P）と単勝5連勝の読み込みは数えないよ。「▶ 見る」で買う前にも試せるよ。</p>`;
@@ -756,7 +797,7 @@
       const list = ITEMS.filter(it => inSec(it, k)), cur = BY[sel[k]], has = !!(i.owned && cur && cur.ready && inSec(cur, k));
       h += `<section class="bcsec" data-sec="${k}" aria-label="${SEC[k]}">`;
       h += i.owned
-        ? `<div class="bcslot" data-slot="${k}"><div class="bcsl1"><span class="bck ${k}">${SEC[k]}（${list.length}種）</span><span class="bcsn${has ? '' : ' none'}">${has ? esc(cur.name) : 'なし（いつものボード）'}</span></div>`
+        ? `<div class="bcslot" data-slot="${k}"><div class="bcsl1"><span class="bck ${k}">${SEC[k]}（${list.length}種）</span><span class="bcsn${has ? '' : ' none'}">${has ? esc(cur.name) + (rest(cur) ? '<small>（今の壁紙ではお休み）</small>' : '') : 'なし（いつものボード）'}</span></div>`
           + `<button class="btn ghost" type="button" data-bcact="seeslot" data-slot="${k}">▶ 見る</button>`
           + `<button class="btn ghost" type="button" data-bcact="none" data-slot="${k}"${has ? '' : ' disabled'}>付けない</button></div>`
         : `<div class="bcsech"><span class="bck ${k}">${SEC[k]}（${list.length}種）</span><span class="bcsc">${KIND[k]}のときの結果のボード</span></div>`;
@@ -764,13 +805,15 @@
       list.forEach(it => {
         const ok = it.ready && !!B[it.id], open = i.owned && it.no <= i.n, isNew = open && ok && !seen.has(it.id);
         const left = i.owned ? Math.max(0, it.need - i.reads) : 0, on = open && ok && sel[k] === it.id;
-        const st = !i.owned ? '🔒 買うと解放' : !open ? `🔒 あと${left}レース` : !ok ? '解放済み・準備中' : on ? `${KIND[k]}で付けている` : '付けられるよ';
+        const off = ok && rest(it);      // 第4.325版：今の 壁紙（ウルトラパック）では 付けられない（押すと 案内）
+        const st = !i.owned ? '🔒 買うと解放' : !open ? `🔒 あと${left}レース` : !ok ? '解放済み・準備中' : off ? (on ? '今の壁紙ではお休み中' : '今の壁紙では付けられないよ') : on ? `${KIND[k]}で付けている` : '付けられるよ';
+        const dim = off ? ' bcoff' : '', dis = off ? ' aria-disabled="true"' : '';
         let use = '';
-        if (ok && open) use += `<button class="btn ghost bcpick" type="button" data-bcact="use" data-id="${it.id}" data-slot="${k}" aria-pressed="${on}">${on ? '✓ 付けている' : '付ける'}</button>`;
-        if (ok) use += `<button class="btn ghost bcsee" type="button" data-bcact="see" data-id="${it.id}"${both(it) && !isPic(it.id) ? ` data-kind="${k}"` : ''}>${seeLabel(it, k)}</button>`;
-        h += `<div class="bct${on ? ' on' : ''}${open ? '' : ' lock'}${ok ? '' : ' prep'}" data-bc="${it.id}" data-sec="${k}" role="group" aria-label="${it.no}. ${esc(it.name)}${on ? '（付けている）' : open ? '' : '（まだ）'}">`
+        if (ok && open) use += `<button class="btn ghost bcpick${on ? '' : dim}" type="button" data-bcact="use" data-id="${it.id}" data-slot="${k}" aria-pressed="${on}"${on ? '' : dis}>${on ? '✓ 付けている' : '付ける'}</button>`;
+        if (ok) use += `<button class="btn ghost bcsee${dim}" type="button" data-bcact="see" data-id="${it.id}"${both(it) && !isPic(it.id) ? ` data-kind="${k}"` : ''}${dis}>${seeLabel(it, k)}</button>`;
+        h += `<div class="bct${on ? ' on' : ''}${on && off ? ' bcrest' : ''}${open ? '' : ' lock'}${ok ? '' : ' prep'}" data-bc="${it.id}" data-sec="${k}" role="group" aria-label="${it.no}. ${esc(it.name)}${on ? '（付けている）' : open ? '' : '（まだ）'}">`
           + `${open ? '' : '<span class="bclk" aria-hidden="true">🔒</span>'}${thumbHtml(it, k)}<span class="bcn"><span class="bcno">${it.no}</span>${esc(it.name)}${isNew ? '<span class="bcnew">NEW</span>' : ''}</span>`
-          + `<span class="bcd">${esc(it.desc)}</span>`
+          + `<span class="bcd">${esc(it.desc)}${it.noWall === 'ultra' ? '<br>※ウルトラパックの壁紙では付けられないよ' : ''}</span>`
           + `<span class="bcs">${st}</span>${use ? `<div class="bcuse">${use}</div>` : ''}</div>`;
       });
       h += '</div></section>';
@@ -837,6 +880,8 @@
     if (a) {
       e.stopPropagation();
       const act = a.dataset.bcact, k = a.dataset.slot === 'miss' ? 'miss' : 'hit';
+      const bit = BY[a.dataset.id];
+      if (act === 'see' && rest(bit)) { toast(restMsg(bit), 4200); return; }      // 第4.325版：ウルトラパックの 壁紙では 見本も 出さない（案内）
       if (act === 'see') { see(a.dataset.id, a.dataset.kind || undefined); const it = BY[a.dataset.id]; if (it) a.textContent = seeLabel(it, a.closest('.bct') ? a.closest('.bct').dataset.sec : ''); return; }
       if (!w || !w.board) return;
       if (act === 'seeslot') { const i = w.board.info(), id = (k === 'miss' ? i.selMiss : i.selHit) || 'none', it = BY[id]; see(id, k === 'miss' ? 'miss' : it ? (kindOf(it) === 'big' ? 'big' : 'hit') : 'hit', (k === 'miss' ? i.mstreak : i.streak) + 1); return; }
@@ -847,6 +892,7 @@
       if (act === 'use') {
         const it = BY[a.dataset.id], i = w.board.info(); if (!it) return;
         const cur = k === 'miss' ? i.selMiss : i.selHit, off = cur === it.id;
+        if (!off && rest(it)) { toast(restMsg(it), 4200); return; }      // 第4.325版：外す のは できる
         if (await w.board.select(off ? 'none' : it.id, k)) { toast(off ? `${KIND[k]}のときはいつものボードに戻したよ` : `${KIND[k]}のときに「${it.name}」を使うよ`); paint(); }
         return;
       }
@@ -885,6 +931,10 @@
   // 第4.121版：絵の ボードの 見本が 読めない（絵なしの CI）→ 名前だけ
   document.addEventListener('error', e => { const t = e.target; if (t && t.classList && t.classList.contains('bcpth')) { const m = t.closest('.bcmini'); if (m) m.classList.add('bad'); } }, true);
   document.addEventListener('tengel:wallet', () => { if ($('#setBoard')) paint(); });
+  // 第4.325版：壁紙を かえた → 「ボードを持つ馬」の 付けられる／お休み を 書きかえる
+  document.addEventListener('tengel:kisekae', e => { if (e.detail && e.detail.phase === 'apply' && $('#setBoard .bcbody') && $('#setBoard .bcbody').firstChild) paint(); });
+  // いま 付けて いる もので、この 壁紙では お休みの ものの 名前（なければ ''：kisekae.js の 着せ替えの お知らせ）
+  function resting() { const w = WL(), i = w && w.board ? w.board.info() : null; if (!i || !i.owned) return ''; const it = [i.selHit, i.selMiss].map(id => BY[id]).find(x => x && x.no <= i.n && rest(x)); return it ? it.name : ''; }
   document.addEventListener('tengel:fx', e => { if (e.detail && e.detail.phase === 'close') stopAll(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
   window.addEventListener('pagehide', stopAll);
@@ -892,7 +942,7 @@
   window.addEventListener('resize', fitThumbs);
   setTimeout(card, 60);
 
-  window.TengelBoard = { on: true, items: () => ITEMS.slice(), decorate: decorate, snd: snd, see: see, paint: paint, prime: prime, pic: id => (isPic(id) ? JSON.parse(JSON.stringify(PIC.items[id])) : null), stage: (id, n) => picStage(id, n), _B: B, _HBX: HBX,
+  window.TengelBoard = { on: true, resting: resting, items: () => ITEMS.slice(), decorate: decorate, snd: snd, see: see, paint: paint, prime: prime, pic: id => (isPic(id) ? JSON.parse(JSON.stringify(PIC.items[id])) : null), stage: (id, n) => picStage(id, n), _B: B, _HBX: HBX,
     _picSrcs: name => (PIC && PIC.d[name] ? picSrcs(name, PIC.d[name]) : []), _warm: () => warm.map(x => x.s) };   // 第4.145版：テスト用（その デザインで 読む 絵・先に 読んだ 絵）
   css();
 })();

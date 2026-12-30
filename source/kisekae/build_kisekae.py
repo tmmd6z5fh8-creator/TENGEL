@@ -342,7 +342,9 @@ def guard_css(t, v, sem):
     return ('\n' + ''.join(out)) if out else ''
 
 # 見本の 選択子 → アプリの 選択子（テーマごとの 飾りの 規則：themes20 の css・main_v17 の .t-<id> …）
-SEL_MAP = {'': 'body', '.hd': '.top', '.hd::after': '.top::after', '.logo': '.brand h1', '.h1': '.brand h1', '.lb': '.lbadge', '.lb b': '.lbadge .ll',
+#   第4.325版：上の 帯は header.top と 書く（前は .top だけ：結果ボードの「3連単」の 行〈デカ的中〜の li.top〉にも あたって、帯の 下の もよう〈波・ちょうちん・しましま など〉が
+#   行の 字の 上に 重なって いた。24この 壁紙・結果ボードカスタムの 絵の ボードでも）
+SEL_MAP = {'': 'body', '.hd': 'header.top', '.hd::after': 'header.top::after', '.logo': '.brand h1', '.h1': '.brand h1', '.lb': '.lbadge', '.lb b': '.lbadge .ll',
            '.card::before': '.card::before', '.card': '.card', '.card + .card': '.card+.card', '.mbtn': '.btn', '.pill': '.chip', '.seg': '.seg', '.tag': '.fchip',
            '.ocr': '.btn.primary', '.seg.on': '.seg button[aria-pressed="true"]', '.ch': '.card h2', '.tb': '.tabbar', '.tb::before': '.tabbar::before',
            '.tb button': '.tabbar button', '.tb button.on': '.tabbar button[aria-selected="true"]', '.bnr': '#ksBnr', '.vt': '.vkubun', '.zf': '.zflow',
@@ -403,7 +405,7 @@ def theme_css(t):
 #  選ぶ画面の 字の 太さを 700 まで・大きさを そろえた（下の /* 字 */）。この 文字列は そのまま アプリに 入るので、名前は ここ（Python の コメント）に 書く
 COMMON_CSS = r'''
 html[data-ks] body{background-color:var(--bg)}
-html[data-ks] .top{background:var(--ks-hd);border-bottom:var(--ks-hdB)}
+html[data-ks] header.top{background:var(--ks-hd);border-bottom:var(--ks-hdB)}
 html[data-ks] .brand h1{color:var(--ks-logo);text-shadow:var(--ks-logoS);font-weight:var(--ks-dw)}
 html[data-ks] .brand .ver{color:var(--night-ink)}
 html[data-ks] .dbpill{border-color:var(--ks-pillLine);background:var(--ks-pill);color:var(--ks-pillInk)}
@@ -571,7 +573,14 @@ def fontface_css():
     if not os.path.exists(p):
         return ''
     rows = json.load(open(p, encoding='utf-8'))['fonts']
-    return '\n'.join(f"@font-face{{font-family:'{r['family']}';src:url('fonts/{r['file']}') format('woff2');font-weight:{r['weight']};font-style:normal;font-display:swap}}" for r in rows) + '\n'
+    css = '\n'.join(f"@font-face{{font-family:'{r['family']}';src:url('fonts/{r['file']}') format('woff2');font-weight:{r['weight']};font-style:normal;font-display:swap}}" for r in rows) + '\n'
+    # 第4.325版：Shippori Mincho（B1 も）の 全角の「！」は ななめ で「的中／」「タップ／」「解放したよ／」に 見える（大理石・歯車時計・日蝕の王座・カードバトル・月影の星海）
+    #   → この 1字だけ まっすぐな 書体（見出し＝Kaisei Tokumin・本文＝BIZ UDP明朝：どちらも もう 入って いる 字の ファイル）
+    have = {(r['family'], str(r['weight'])): r['file'] for r in rows}
+    for fam, wt, alt in (('Shippori Mincho B1', '800', ('Kaisei Tokumin', '800')), ('Shippori Mincho', '500', ('BIZ UDPMincho', '400')), ('Shippori Mincho', '700', ('BIZ UDPMincho', '700'))):
+        if (fam, wt) in have and alt in have:
+            css += f"@font-face{{font-family:'{fam}';src:url('fonts/{have[alt]}') format('woff2');font-weight:{wt};font-style:normal;font-display:swap;unicode-range:U+FF01}}\n"
+    return css
 
 
 def font_files():
