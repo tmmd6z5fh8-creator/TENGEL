@@ -342,7 +342,7 @@ B325PY='
 import json, sys
 o = json.load(open(sys.argv[1])).get("board325") or {}; c = o.get("carry") or {}; s = o.get("shot") or {}; w = o.get("w5") or {}; n = lambda v: v if isinstance(v, (int, float)) else -999
 ok = c.get("bcx") == "carry" and (c.get("parts") or 0) >= 4 and n(c.get("bottom")) <= n(c.get("close")) + 1 and c.get("share") is not None and s.get("ok") is True and n(s.get("h")) >= min(n(s.get("need")) + 20, n(s.get("stage")) - 2) \
-     and o.get("ultra") == ["", 0] and w.get("cls") is True and w.get("text") == "人気・1番人気" and n(w.get("clear")) >= 0 and len(o.get("bang") or []) == 3 and all(0 <= n(v) <= 3 for v in o["bang"]) and n(o.get("goku")) > 30
+     and o.get("ultra") == ["", 0] and w.get("cls") is True and w.get("text") == "人気・1番人気" and n(w.get("clear")) >= 0 and len(o.get("bang") or []) == 3 and all(0 <= n(v) <= 3 for v in o["bang"]) and n(o.get("goku")) > 60
 print("carry %s fit %s bottom %s close %s / shot h %s need %s / ultra %s / w5 %s move %s clear %s / bang %s goku %s -> %s" % (c.get("bcx"), c.get("fit"), c.get("bottom"), c.get("close"), s.get("h"), s.get("need"), o.get("ultra"), w.get("text"), w.get("move"), w.get("clear"), o.get("bang"), o.get("goku"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:700]))
 '
 # 第4.320版：予約できた 窓（開く・OK が 押せる・閉じると「結果待ち」が 光る・「予約済み」の しるし）・アプリの 中の お知らせ（画面の 上・押すと 進む）・トレーニングセンターの お知らせ（25個・金のうんち）を iPhone に 入れる
@@ -548,7 +548,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss board-carry9 board-w5 ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-carry9 board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
