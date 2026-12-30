@@ -813,7 +813,9 @@
   //     色は 地の グラデーションの 上の はしの まん中（画面の 大きさに よらない：アプリの 形で 描いた 上の 行の まん中の 値と 同じ）
   //   ・作戦会議・推し馬（#planHost の #tcPlan）：うしろの 判定タブの 上に うすい 茶色の 幕（rgba(30,18,6,.55)）→ 上の 帯の 色に 幕を 重ねた 色
   //   ・どれが いちばん 上か は 上の はしの まん中の 点で 見る（重なって 開いて いる とき）。開く／閉じる（class の on・作戦会議は 中身の 出し入れ）で はかり直す
+  //   第4.327版：判定の 演出（#ymOv：yomi.js）は 色を 自分で 持つ（data-sb＝層の 色。消えはじめたら 空 ＝ いつもの 色へ）
   const SB_OV = [
+    { sel: '#ymOv', data: true },
     { sel: '#cbOv', c: [17, 19, 31, 1] },
     { sel: '#fgOv', c: [25, 16, 10, 1] },
     { sel: '#tcOv', c: [42, 29, 18, 1] },
@@ -825,11 +827,13 @@
     return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && el.getClientRects().length > 0;
   }
   function sbOverlay() {
-    const open = SB_OV.map(o => ({ o: o, el: document.querySelector(o.sel) })).filter(x => sbShown(x.el));
+    const open = SB_OV.map(o => ({ o: o, el: document.querySelector(o.sel) })).filter(x => (x.o.data ? !!x.el && /^#[0-9a-f]{6}$/i.test(x.el.getAttribute('data-sb') || '') : sbShown(x.el)));
     if (!open.length) return null;
     let hit = null; try { hit = document.elementFromPoint(Math.max(1, innerWidth / 2), 1); } catch (e) { hit = null; }
     const top = hit ? open.find(x => x.el === hit || x.el.contains(hit)) : null;
-    return (top || open[0]).o;
+    const x = top || open[0];
+    if (x.o.data) { const h = x.el.getAttribute('data-sb'); return { c: [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1) }; }
+    return x.o;
   }
   const sbHex = c => '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
   function sbMeasure() {
@@ -858,10 +862,10 @@
   let sbAttr = null;
   function sbWatch() {
     if (!sbAttr) { try { sbAttr = new MutationObserver(() => { sbWatch(); sbSoon(); }); } catch (e) { return; } }
-    ['#cbOv', '#fgOv', '#tcOv', '#planHost', '#tcPlan'].forEach(q => {      // #tcPlan：作戦会議は 中身を 出したまま style の display で 閉じる
+    ['#cbOv', '#fgOv', '#tcOv', '#ymOv', '#planHost', '#tcPlan'].forEach(q => {      // #tcPlan：作戦会議は 中身を 出したまま style の display で 閉じる
       const el = document.querySelector(q); if (!el || sbSeen.has(el)) return;
       sbSeen.add(el);
-      try { sbAttr.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'], childList: q === '#planHost' }); } catch (e) { /* なし */ }
+      try { sbAttr.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'data-sb'], childList: q === '#planHost' }); } catch (e) { /* なし */ }
       sbSoon();
     });
   }

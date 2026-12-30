@@ -394,7 +394,7 @@ if 'code' in PARTS:
     print('■ 書き方（時計・電池の 帯）')
     check("{ sel: '#cbOv', c: [17, 19, 31, 1] }," in ks and "{ sel: '#fgOv', c: [25, 16, 10, 1] }," in ks and "{ sel: '#tcOv', c: [42, 29, 18, 1] }," in ks
           and "{ sel: '#planHost #tcPlan', dim: [30, 18, 6, 0.55] }" in ks and "if (ov) { const oc = ov.c ? ov.c : sbMix(ov.dim, c); return { color: sbHex(oc), light: sbLight(oc, null) }; }" in ks
-          and "['#cbOv', '#fgOv', '#tcOv', '#planHost', '#tcPlan'].forEach(q => {" in ks,
+          and "['#cbOv', '#fgOv', '#tcOv', '#ymOv', '#planHost', '#tcPlan'].forEach(q => {" in ks,      # 第4.327版：判定の演出（#ymOv）も
           'kisekae.js：開いて いる 画面（カードバトル・フィギュア・トレーニングセンター・作戦会議）の 上の 色・開く／閉じるで はかり直す')
 
 if 'sb' in PARTS:

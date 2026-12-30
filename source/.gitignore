@@ -36,6 +36,8 @@ ios/tc_src/
 ios/ultra_assets/
 # カットインの 絵（第4.296版：まさちゃんの 絵 10まい＝ios/cutin_assets/src/・アプリに 入れる 形＝cin_<名前>.webp：kisekae/cutin_art.py）。build_ios.py が Resources/ に 入れる
 ios/cutin_assets/
+# 判定の 演出（第4.327版：まさちゃんの 動画 10本＝ios/yomi_assets/src/・アプリに 入れる 形＝ym_*.mp4・ym_*.webp・ym_*.m4a：kisekae/yomi_art.py）。build_ios.py が Resources/ に 入れる
+ios/yomi_assets/
 # 動く 壁紙の テストの 写真（kisekae/ultra/test_gl.js：まさちゃんの 絵が 写る ので 入れない）
 kisekae/ultra/chk/
 srv_cb/

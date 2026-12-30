@@ -23,7 +23,11 @@ os.makedirs(out, exist_ok=True)
 tmp = tempfile.mkdtemp()
 web = os.path.join(tmp, 'web')
 subprocess.run(['node', 'build.js'], cwd=W, check=True, stdout=subprocess.DEVNULL)
-subprocess.run(['python3', 'build_pwa.py', web], cwd=W, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, TARGET='app'))
+# 第4.327版：判定の演出（yomi.js）の 素材（ios/yomi_assets/ の ym_*：kisekae/yomi_art.py が まさちゃんの 動画 10本から 作る）。ぜんぶ ある ときだけ 入れる（YOMI_ART＝1）
+sys.path.insert(0, os.path.join(W, 'kisekae'))
+import yomi_art as _ym
+ym_have = _ym.files()
+subprocess.run(['python3', 'build_pwa.py', web], cwd=W, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, TARGET='app', YOMI_ART='1' if ym_have else '0'))
 
 TEST = os.environ.get('TENGEL_TEST') == '1'   # テスト版（第4.59版）：TENGEL_TEST=1 python3 build_ios.py <出力>（はじめから 10,000P・設定に「テスト版の道具」・名前は「テンゲル テスト」・TengelTest.swiftpm）。App Store には 出さない（第4.122版から ID は jp.tengel.app.test＝TestFlight で iPhone に 入れる）
 pkg = os.path.join(out, 'TengelTest.swiftpm' if TEST else 'Tengel.swiftpm')
@@ -261,6 +265,13 @@ for _f in ci_have:
     shutil.copy(os.path.join(_ci.ROOT, _f), os.path.join(res, _f)); files[_f] = _f
 if len(ci_have) != len(_ci.want()):      # 第4.304版：絵と 雷（cin_<名前>_bolt.webp）・第4.310版：ふちの 光（cin_<名前>_edge.webp）
     print('※ カットインの 絵が', len(_ci.want()) - len(ci_have), 'まい ない（', _ci.ROOT, '）。python3 kisekae/cutin_art.py で 作るよ（CIではなしのまま）')
+
+# 第4.327版：判定の演出の 動画・絵・音（リポジトリには 入れない ので、ない ときは 入れずに 作る：CI は この 形 ＝ 判定の演出は 出ない）
+for _f in ym_have:
+    assert _f.lower() not in names and _f not in files, _f
+    shutil.copy(os.path.join(_ym.ROOT, _f), os.path.join(res, _f)); files[_f] = _f
+if not ym_have:
+    print('※ 判定の演出の 素材が ない（', _ym.ROOT, '）。python3 kisekae/yomi_art.py で 作るよ（CIではなしのまま）')
 
 # アイコン（1024×1024・透明なし）
 icon = Image.open(os.path.join(W, 'icons', 'icon_master_en.png'))

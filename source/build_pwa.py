@@ -121,6 +121,10 @@ if TARGET == 'app':
     html += '<script>\n' + _fx.bundle_js() + '\n</script>\n<script>\n' + open('fx.js', encoding='utf8').read() + '\n</script>\n'
     # 第4.296版（まさちゃん 2026/12/16 14:10）：カットイン（cutin.js：TengelCutin）。結果の 欄で 当たりが 決まった 瞬間に くじ（src.html の ciCheck）。絵 cin_<名前>.webp は build_ios.py が Resources/ に 入れる（リポジトリには 入れない）
     html += '<script>\n' + open('cutin.js', encoding='utf8').read() + '\n</script>\n'
+    # 第4.327版（まさちゃん 2026/12/30 21:43）：判定の演出（yomi.js：TengelYomi）。オッズ画像を 読み取って 判定が 分かった 瞬間（src.html の #ocrFile）。動画と 絵（ym_*）は build_ios.py が
+    #   Resources/ に 入れる（リポジトリには 入れない）。素材が ある 作り方だけ 印（window.__YM）を 入れる ＝ ない とき（CI・ここだけで 作った とき）は 今までどおり
+    if os.environ.get('YOMI_ART') == '1':
+        html += '<script>window.__YM = 1;</script>\n<script>\n' + open('yomi.js', encoding='utf8').read() + '\n</script>\n'
     # 着せ替え（第4弾）：30テーマの変数・共通の形・@font-face（window.__KS）と kisekae.js。テーマごとの大きい分（壁紙・PUSH・ボード）は ks_<id>.json（下で書く）
     import build_kisekae as _ks
     html += '<script>\n' + _ks.bundle_js() + '\n</script>\n<script>\n' + open('kisekae.js', encoding='utf8').read() + '\n</script>\n'

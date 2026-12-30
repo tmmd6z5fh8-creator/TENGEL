@@ -1299,6 +1299,17 @@
       }
     } finally { ciBusy = false; }
   }
+  // 第4.327版（まさちゃん 2026/12/30 21:43）：判定の演出（yomi.js：TengelYomi）を ボタンで 出す（その 層の 動画。画像は 読まない・ポイントは 使わない）
+  const TEST_YM = [['A', 'A層'], ['B', 'B層'], ['C0', 'C層①'], ['C1', 'C層②'], ['C2', 'C層③']], TEST_YT = [['01', 'テンゲル'], ['02', 'かわいい']];
+  let ymBusy = false;
+  async function testYomi(list) {
+    const Y = window.TengelYomi;
+    if (!Y) { toast('この作り方には判定の演出が入っていないよ', 2600); return; }
+    if (!Y.on()) { toast('設定の「判定の演出」がオフだよ。オンにすると出るよ', 3000); return; }
+    if (ymBusy) return;
+    ymBusy = true;
+    try { for (const [t, k] of list) if (!(await Y.preview(k, t))) { toast('判定の演出の動画が読めなかったよ', 2600); break; } } finally { ymBusy = false; }
+  }
   const ciAlwLabel = () => `結果を入れたとき必ず出す：${window.TengelCutin && window.TengelCutin._always ? 'オン' : 'オフ'}`;
   // ためす 結果：14頭・3連単 11→8→2（11＝11番人気の 超大穴・8＝8番人気の 大穴・2＝2番人気）・馬単 11→8 的中・ワイド 不的中（的中は 馬単だけ・ハズレは 当たりなし）
   function testSpec(kind) {
@@ -1375,6 +1386,9 @@
       + '<div class="row">' + TEST_CI.map(x => `<button type="button" class="btn" data-test="ci" data-id="${x[0]}">${x[1]}</button>`).join('') + '<button type="button" class="btn" data-test="ciall">8種類を順番に</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">オンにすると、記録タブで結果を入れて当たりが決まったとき、くじを引かずに必ずカットインが出るよ（どの絵かは当たりの大きさで決まる・設定の「的中エフェクト」がオフなら出ないよ）</p>'
       + '<div class="row"><button type="button" class="btn" data-test="cialw" aria-pressed="false">' + ciAlwLabel() + '</button></div>'
+      + (window.TengelYomi ? '<p class="hint" style="margin:10px 0 6px">判定の演出を試す（オッズ画像を読み取ったときの演出。画像は読まない・ポイントは使わない。本番は壁紙で絵が決まる・ここでは2つとも試せるよ）</p>'
+        + TEST_YT.map(t => '<div class="row" style="margin-bottom:6px"><span class="small" style="min-width:4.6em">' + t[1] + '</span>' + TEST_YM.map(x => `<button type="button" class="btn" data-test="ym" data-t="${t[0]}" data-k="${x[0]}">${x[1]}</button>`).join('') + '</div>').join('')
+        + '<div class="row"><button type="button" class="btn" data-test="ymall">10種類を順番に</button></div>' : '')
       + '<p class="hint" style="margin:10px 0 6px">絵のボードの段（連続の数：的中は連勝・ハズレは回目）：<span id="testN"></span></p>'
       + '<div class="row">' + TEST_NS.map(n => `<button type="button" class="btn" data-test="sn" data-n="${n}" aria-pressed="${n === testN}">${n ? n : '今の数'}</button>`).join('') + '</div>'
       + '<p class="hint" style="margin:10px 0 6px">結果ボードカスタム（App Storeの買い物はしない）：<span id="testBoard"></span></p>'
@@ -1429,6 +1443,8 @@
       else if (b.dataset.test === 'fx' && window.TengelFx) { try { window.TengelFx.prime(); } catch (x) { /* なし */ } window.TengelFx.show(testSpec(b.dataset.kind)); }
       else if (b.dataset.test === 'ci') { testCutin([b.dataset.id]); return; }      // 第4.307版：カットイン 1つ
       else if (b.dataset.test === 'ciall') { testCutin(TEST_CI.map(x => x[0])); return; }      // 8種類を 順番に（タップで 早送り）
+      else if (b.dataset.test === 'ym') { testYomi([[b.dataset.t, b.dataset.k]]); return; }      // 第4.327版：判定の演出 1つ
+      else if (b.dataset.test === 'ymall') { testYomi(TEST_YT.flatMap(y => TEST_YM.map(x => [y[0], x[0]]))); return; }      // 10種類を 順番に（タップで 次へ）
       else if (b.dataset.test === 'cialw') {      // 結果を 入れた とき 必ず 出す（くじを 引かない）
         const C = window.TengelCutin; if (!C) { toast('この作り方にはカットインが入っていないよ', 2600); return; }
         C._always = !C._always; b.textContent = ciAlwLabel(); b.setAttribute('aria-pressed', String(!!C._always));

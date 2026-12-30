@@ -90,7 +90,7 @@
   // 第4.118版：帯と ボードの いちばん 上に 出す 券種の 順（段を 決めた 組が いくつかの 券種に ある とき 先の もの）。枠の 券種は 人気を 見ない ので 入らない
   const TYPE_ORDER = ['3連単', '3連複', '馬単', '馬連', 'ワイド', '単勝', '複勝'];
   const ribbonOn = k => BOARD_OF[k] === 'fz' || k === 'fz';               // 帯と 馬番の 虹色の 輪：ど的中の 形の ボード（ど的中〜神様極的中）だけ
-  let S = { effects: true, calm: null, sound: true };
+  let S = { effects: true, calm: null, sound: true, yomi: true };      // yomi＝判定の演出（第4.327版：yomi.js）
   let cur = null;
 
   // ---------- CSS（見本の CSS を .fxs の中だけに効かせたもの） ----------

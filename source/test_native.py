@@ -1040,7 +1040,7 @@ try:
         pg.evaluate('TengelFx.close()'); pg.evaluate("TengelKisekae.apply('default')"); pg.wait_for_timeout(400)
         pg.evaluate("TengelFx.set({ calm: null })")
         sv = pg.evaluate("TengelLocal.getSetting('fx')")
-        check(sv == {'effects': True, 'calm': None, 'sound': True} and pg.evaluate('TengelFx.calm()') is False, f'設定は保存される（{sv}）')
+        check(sv == {'effects': True, 'calm': None, 'sound': True, 'yomi': True} and pg.evaluate('TengelFx.calm()') is False, f'設定は保存される（{sv}）')
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(500)
         fc = pg.locator('#setFx')
         check(fc.count() == 1 and fc.locator('.seg[data-fx]').count() == 3 and fc.locator('.seg[data-fx=effects] button[data-v="1"]').get_attribute('aria-pressed') == 'true' and fc.locator('.seg[data-fx=calm] button[data-v="0"]').get_attribute('aria-pressed') == 'true' and fc.locator('.seg[data-fx=sound] button[data-v="1"]').get_attribute('aria-pressed') == 'true' and pg.evaluate("(() => { let e = document.querySelector('#setNotify').nextElementSibling; if (e && e.id === 'setFriend') e = e.nextElementSibling; return e && e.id; })()") == 'setFx',

@@ -548,7 +548,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-carry9 board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-carry9 board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -602,6 +602,17 @@ import json, sys
 o = json.load(open(sys.argv[1])).get("bgm") or {}
 ok = ("has" in o) and (not o.get("has")) and (not o.get("card")) and o.get("h264")
 print("tengel-bgm api %s card %s (none expected) h264 %s -> %s" % (o.get("has"), o.get("card"), o.get("h264") or "-", "OK" if ok else "CHECK"))
+' "$OUT/iphone-report-1.json" 2>&1)"
+    # 第4.327版：判定の演出（yomi.js）：先に 読む 間は 何も 出ない → 判定が 分かった 瞬間に 出る → 動画（操作なしで 動きだす・1.6秒の 所まで ちょうどの 速さで 進む）→ 判定へ 1回 → 消える（にせものの 素材：kisekae/yomi_dummy.py）
+    say "   yomi: $(python3 -c '
+import json, sys
+o = json.load(open(sys.argv[1])).get("yomi") or {}
+ph = [x[0] for x in (o.get("ph") or []) if x[0] and not x[0].startswith("load")]; b = o.get("box") or [0] * 6
+ok = (o.get("has") is True and o.get("quiet") is True and o.get("cov") is False and ph == ["openC2", "filmC2", "outC2"] and o.get("phase") == "film" and o.get("src") == "ym_02_C2.mp4" and 1.55 < (o.get("at") or 0) < 2.2 and 1300 < (o.get("took") or 0) < 2600
+      and o.get("run") is True and (o.get("popa") if o.get("popa") is not None else 1) < 0.05 and o.get("land") == 1 and o.get("done") is True and o.get("left") is False and o.get("srcAfter") is None and o.get("hit") is True and (o.get("op") or 0) > 0.95
+      and abs(b[2] * 16 - b[3] * 9) < 40 and b[2] <= b[4] + 1 and str(o.get("mask") or "").startswith("linear-gradient") and o.get("sb") == "#DCDCC6")
+if o.get("has") is False: print("no art (off) row %s overlay %s -> %s" % (o.get("row"), o.get("busy"), "OK" if o.get("row") is False and o.get("busy") is False else "CHECK")); sys.exit()
+print("%s box %s at %ss took %sms snd %s rvfc %s w %s -> %s" % (o.get("ph"), b, o.get("at"), o.get("took"), o.get("snd"), o.get("rvfc"), o.get("vw"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:700]))
 ' "$OUT/iphone-report-1.json" 2>&1)"
     # 第4.299版：カットインの 炎（WebGL の 作り方が 通る・1こま 描ける）。CI は 絵なし なので カットインは 出ない → しかけ だけ
     #   第4.300版：帯の 炎（2つめの WebGL）も・第4.301版：雷は なくした

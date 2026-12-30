@@ -2329,6 +2329,7 @@ async function setupOCR() {
 $('#ocrBtn').addEventListener('click', () => {
   if (st.sample && typeof st.sample.hasKey === 'function' && !st.sample.hasKey()) { ocrFail({ code: 'need_key' }); return; }
   $('#ocrFile').click();
+  if (NATIVE_APP && window.TengelYomi) window.TengelYomi.press();      // 第4.327版：判定の演出の 絵と 音を 先に 読む（押す 操作の 中）
 });
 const OCR_ERR = { images_unavailable: 'この画面では画像を送れないみたい。手入力でお願い！', image_rejected: '画像の形式か大きさが合わなかったよ。別のスクショで試してね。', rate_limited: '少し混み合ってるみたい。時間をおいてもう一度試してね。', invalid_json: 'うまく読み取れなかったよ。画面を大きめに撮ってもう一度試してね。', refused: '読み取りを断られちゃった。手入力でお願い！',
   ocr_failed: '画像の文字が読み取れなかったよ。オッズの表が大きく写るように撮り直して、もう一度試してね。', network: '通信できなかったよ。電波がいいところでもう一度試してね。' };
@@ -2346,6 +2347,9 @@ $('#ocrFile').addEventListener('change', async e => {
   const files = [...e.target.files].slice(0, st.sampleImgs?.maxCount || 3); e.target.value = '';
   if (!files.length || !st.sample) return;
   const btn = $('#ocrBtn'), msg = $('#ocrMsg'); btn.disabled = true;
+  // 第4.327版（まさちゃん 2026/12/30 21:43・23:13「画像読み込んで、判定結果分かった段階で演出を出してほしい！ 読み込み中、の画面はいらない！」）：
+  //   判定の演出（yomi.js：App Store版で 素材が ある とき だけ）。読み取って いる 間に 絵と 音を 先に 読んで おく（画面には 出さない）→ 下で、判定が 分かった 瞬間に 出す
+  const Ym = (NATIVE_APP && window.TengelYomi) || null; if (Ym) Ym.prep();
   msg.innerHTML = `<div class="banner info"><span class="spin" aria-hidden="true"></span> ${files.length}枚の画像を読み取り中…${st.sample.local ? '（この中で読むよ・10秒くらい）' : '（20〜60秒くらい）'}</div>`;
   /*@web-only*/
   // Claude への指示（Web版・claude.ai版）。App Store版は端末の中で読むので使わない
@@ -2399,10 +2403,22 @@ $('#ocrFile').addEventListener('change', async e => {
       if (st.form.closed) { const box = $('#ocrMsg .banner'); if (box) box.insertAdjacentHTML('beforeend', `<br><b>締切済みのレース</b>だよ（${esc(closedWhy(st.form.closed))}）。${CLOSED_NOTE}`); }
       renderResult();
     }
+    // 判定の演出：判定が 出せる ときだけ（足りない 項目が ある ときは 今までどおり お知らせだけ）・判定か 単勝5連勝の 入力の 画面に いる ときだけ → おわったら 判定の カードへ
+    //   設定で オフの とき・動画が 出せない ときも、読み取ったら 判定へ 進む（もらった 説明書の きまり）
+    const Jy = Ym && okRead && (st.tab === 'judge' || (st.tab === 'win5' && st.w5edit)) ? currentJudge() : null;
+    if (Jy && Jy.ok) Ym.play(Jy.c.kubun, { land: () => ocrLand() }).then(ok => { if (!ok) ocrLand(true); });
   } catch (err) {
     ocrFail(err);
   } finally { btn.disabled = false; }
 });
+// 判定の演出の おわり（まだ 画面が かくれて いる 間）：判定の カードの 上の はしを 上の 帯の すぐ 下に（「判定へ」と 同じ 所）。
+//   数字の つじつまが 合わない「たしかめてね」が ある ときは 読み取りの お知らせを 見せる。単勝5連勝の 入力 中は 動かさない
+function ocrLand(slide) {
+  if (st.tab !== 'judge' || st.w5edit) return;
+  const el = $('#ocrMsg [data-chk]') || $('#result'); if (!el) return;
+  const r = el.getBoundingClientRect(); if (!(r.height > 0)) return;
+  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.max(0, miniTop) - 8), behavior: slide && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+}
 // ---- 締切済みレース（第4.116版・App Store版）----
 //   締切済み＝ ①読み取った 日付＋発走時刻が、読み取った ときに もう すぎて いる（発走時刻が 読めなかった ときは 日付が きのう 以前）
 //            ②画面に 発売が 終わった 言葉（「締切済」「発売締切」「確定オッズ」「最終オッズ」「結果確定」「払戻金」など。ocr_local.js の closed）
@@ -2607,7 +2623,7 @@ function applyOCR(d) {
   if (NATIVE_APP) shelveRace(f);
   st.form = f;
   formToUI(); changed();
-  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}">読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
+  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}"${warn.length ? ' data-chk="1"' : ''}>読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
   return true;
 }
 
@@ -3754,6 +3770,7 @@ function fxCard() {
   const seg = (k, lab, hint) => `<div class="fxrow"><div class="fxlab"><b>${lab}</b><span class="small muted">${hint}</span></div><div class="seg" data-fx="${k}"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div></div>`;
   c.innerHTML = `<h2>的中の演出</h2><p class="hint">予約したレースの結果を決めると、当たりの大きさに合わせてPUSHボタン・演出・結果のボード（券種ごとの結果）が出るよ。結果を入れているときに当たりが決まると、カットインが入ることもあるよ。オフなら出さずにそのまま金額の欄へ。</p>`
     + seg('effects', '的中エフェクト', 'オフにすると、PUSH・カットイン・演出・効果音なしで、結果のボードだけを静かに出すよ')
+    + (window.TengelYomi ? seg('yomi', '判定の演出', 'オッズ画像を読み取ったときに出る演出。タップでとばせるよ。壁紙で絵が変わるよ') : '')
     + seg('calm', '演出を控えめにする', 'まぶしい光や速い動きを減らすよ。この端末の「視差効果を減らす」がオンなら、いつも控えめ')
     + seg('sound', '効果音', 'PUSHが出たときと押したときの音。消音スイッチがオンのときは鳴らないよ');
   const after = $('#setNotify') || $('#setMission'); if (after && after.nextSibling) set.insertBefore(c, after.nextSibling); else if (after) set.appendChild(c); else set.insertBefore(c, set.firstChild);
@@ -3761,13 +3778,13 @@ function fxCard() {
     const b = e.target.closest('.seg[data-fx] button'); if (!b) return;
     const k = b.parentElement.dataset.fx, on = b.dataset.v === '1';
     F.set({ [k]: on }); paintFxCard();
-    toast({ effects: on ? '的中エフェクトをオンにしたよ' : '的中エフェクトをオフにしたよ（結果のボードだけ出すよ）', calm: on ? '演出を控えめにするよ' : '演出をいつもの形にしたよ', sound: on ? '効果音をオンにしたよ' : '効果音をオフにしたよ' }[k]);
+    toast({ effects: on ? '的中エフェクトをオンにしたよ' : '的中エフェクトをオフにしたよ（結果のボードだけ出すよ）', yomi: on ? '判定の演出をオンにしたよ' : '判定の演出をオフにしたよ', calm: on ? '演出を控えめにするよ' : '演出をいつもの形にしたよ', sound: on ? '効果音をオンにしたよ' : '効果音をオフにしたよ' }[k]);
   });
   paintFxCard();
 }
 function paintFxCard() {
   const F = Fx(), c = $('#setFx'); if (!F || !c) return;
-  const s = F.get(), val = { effects: s.effects !== false, calm: F.calm(), sound: s.sound !== false };
+  const s = F.get(), val = { effects: s.effects !== false, yomi: s.yomi !== false, calm: F.calm(), sound: s.sound !== false };
   $$('.seg[data-fx]', c).forEach(sg => { const on = !!val[sg.dataset.fx]; $$('button', sg).forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); });
   const off = $('.seg[data-fx=calm] button[data-v="0"]', c); if (off) off.disabled = F.reduced();   // 端末の「視差効果を減らす」が オンの 間は オフに できない
 }

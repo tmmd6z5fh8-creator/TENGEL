@@ -14,6 +14,7 @@
 #     kg_*（webp・json・bin）→ ios/ultra_assets/（ウルトラパックの 壁紙）＋ 台帳 ultra.json を 作り直す（restored：PUSH の w・h は window.__KS の themes[].pa）
 #     cb2_assets.names()（新弾「五宝の覚醒」の カード・パック・ゴッドパックの 字）→ ios/ultra_assets/cb2/ ＋ 台帳 cb2.json（中身の SHA-256）
 #   第4.296版：cin_<名前>.webp → ios/cutin_assets/（カットインの 絵）
+#   第4.327版：ym_<絵>_<層>.mp4・webp・ym_<絵>.m4a → ios/yomi_assets/（判定の演出。もとの 動画 src/ は 戻らない）
 #     srv.json（ネットの フレンドの つなぐ 先）→ xt/srv_restored.plist（build_ios.py の SRV_PLIST に わたす）・Package.swift の teamIdentifier → xt/team_id.txt
 #       （xt/ は .gitignore：公開の リポジトリには 入れない。中身は 画面に 出さない。RESTORE_XT=<フォルダ> で ためしに 別の 場所）
 #     もう ある ファイルは 上書き しない（新しい 版で 作り直した もの・まさちゃんの もとの 絵を 消さない）。RESTORE_TO=<フォルダ> で ためしに 別の 所へ
@@ -53,6 +54,7 @@ for f in sorted(names):
     elif re.fullmatch(r'pb_[a-z0-9_]+\.webp', f): put('push_assets', f, f)
     elif re.fullmatch(r'kg_[a-z0-9_]+\.(webp|json|bin)', f): put('ultra_assets', f, f)      # 第4.280版：ウルトラパックの 壁紙
     elif f in CB2: put(os.path.join('ultra_assets', 'cb2'), f, f)      # 第4.280版：新弾「五宝の覚醒」
+    elif re.fullmatch(r'ym_0[12](_[A-Za-z0-9]+)?\.(mp4|webp|m4a)', f): put('yomi_assets', f, f)      # 第4.327版：判定の演出
     elif re.fullmatch(r'cin_[a-z]+(_bolt|_edge)?\.webp', f): put('cutin_assets', f, f)      # 第4.296版：カットインの 絵（もとの PNG src/ は 戻らない：kisekae/cutin_art.py は ある 絵を そのまま 使う）
 # 第4.280版：PUSHボタンの 絵の 台帳（restored）
 if 'index.html' in names and any(re.fullmatch(r'pb_[a-z0-9_]+\.webp', f) for f in names):
