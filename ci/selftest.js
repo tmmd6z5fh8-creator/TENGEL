@@ -1003,24 +1003,24 @@
     //   ルーレットの 爆発の 動画（H.264 High：第4.171版）を この WebKit が 読める 形かも 見る
     // 第4.299版：カットインの 炎（WebGL：画面の ふち・第4.300版から 帯も）が 本物の WebKit で 描ける（CI は 絵なし ＝ カットインは 出ない → しかけ だけ・雷は 第4.301版で なし）
     await step(R, 'cutinFx', async function () { var C = window.TengelCutin; return C && C._fx ? C._fx() : { has: false }; });
-    // 第4.327版（まさちゃん 2026/12/30 21:43）：判定の演出（yomi.js）が 本物の WebKit で 動くか。まさちゃんの 動画は 公開の ブランチに 入れない ので、
-    //   にせものの 素材（kisekae/yomi_dummy.py：白い 四角が 上から 下へ 動く だけ）で 流れを 見る：待つ 絵 → 色 → 動画（操作なしで 動きだす・コマが 進む）→ land 1回 → 消える
+    // 第4.327版（まさちゃん 2026/12/30 21:43・23:13）：判定の演出（yomi.js）が 本物の WebKit で 動くか。まさちゃんの 動画は 公開の ブランチに 入れない ので、
+    //   にせものの 素材（kisekae/yomi_dummy.py：白い 四角が 上から 下へ 動く だけ）で 流れを 見る：先に 読む（画面には 出ない）→ 判定が 分かった 瞬間に 出る → 動画（操作なしで 動きだす・コマが 進む）→ land 1回 → 消える
     await step(R, 'yomi', async function () {
-      var Y = window.TengelYomi; if (!Y) { await mark('yomi-wait'); await mark('yomi-film'); return { has: false, row: !!document.querySelector('#setFx [data-fx=yomi]'), busy: !!document.querySelector('#ymOv') }; }      // 素材なしの 作り方：出ない（写真の 合図だけ 出す）
-      var o = { has: true, theme: Y.theme(), on: Y.on(), ph: [], land: 0, rvfc: 'requestVideoFrameCallback' in HTMLVideoElement.prototype }, t0 = performance.now(), last = '', tf = 0;
+      var Y = window.TengelYomi; if (!Y) { await mark('yomi-film'); return { has: false, row: !!document.querySelector('#setFx [data-fx=yomi]'), busy: !!document.querySelector('#ymOv') }; }      // 素材なしの 作り方：出ない（写真の 合図だけ 出す）
+      var o = { has: true, theme: Y.theme(), on: Y.on(), ph: [], land: 0, rvfc: 'requestVideoFrameCallback' in HTMLVideoElement.prototype }, t0 = 0, last = '', tf = 0;
       var q = function () { return Y.state() || {}; }, STALL = Y.T.STALL;
+      Y.press(); await sleep(400); Y.prep(); await sleep(500); o.quiet = !document.querySelector('#ymOv') && !Y.busy(); o.cov = Y.covered();
       var iv = setInterval(function () { var s = Y.state(), k = s ? s.phase + (s.k || '') : ''; if (k !== last) { last = k; o.ph.push([k, Math.round(performance.now() - t0)]); if (s && s.phase === 'film') tf = performance.now(); } }, 8);
       try {
-        Y.press(); await sleep(400); o.shown = await Y.wait('02'); await sleep(700);
-        var ov = document.querySelector('#ymOv'), r = ov.querySelector('.yst').getBoundingClientRect(), g = getComputedStyle(ov.querySelector('.yb.t'));
-        o.box = [r.left, r.top, r.width, r.height, innerWidth, innerHeight].map(Math.round); o.sb = ov.dataset.sb; o.mask = String(g.webkitMaskImage || g.maskImage).slice(0, 15); o.op = +getComputedStyle(ov).opacity; o.hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2) === ov;
-        await mark('yomi-wait');
-        Y.T.STALL = 1e9;
-        var p = Y.play('C1', { land: function () { o.land++; } }), t1 = Date.now(), v;
+        Y.T.STALL = 1e9; t0 = performance.now();
+        var p = Y.play('C1', { t: '02', land: function () { o.land++; } }), t1 = Date.now(), v, ov;
         while (Date.now() - t1 < 9000 && q().phase !== 'film' && q().phase !== 'still') await sleep(10);
+        ov = document.querySelector('#ymOv'); if (!ov) { o.done = await Promise.race([p, sleep(500).then(function () { return 'timeout'; })]); await mark('yomi-film'); return o; }
         o.phase = q().phase; o.src = q().src; v = ov.querySelector('video');
         t1 = Date.now(); while (v && Date.now() - t1 < 8000 && v.currentTime < 1.6) await sleep(10);
-        o.at = v ? +v.currentTime.toFixed(2) : null; o.took = Math.round(performance.now() - tf); o.run = ov.classList.contains('run'); o.snd = q().snd; o.wopa = +getComputedStyle(ov.querySelector('.yw')).opacity; o.vw = v && v.videoWidth; o.sb2 = ov.dataset.sb;
+        var r = ov.querySelector('.yst').getBoundingClientRect(), g = getComputedStyle(ov.querySelector('.yb.t'));
+        o.at = v ? +v.currentTime.toFixed(2) : null; o.took = Math.round(performance.now() - tf); o.run = ov.classList.contains('run'); o.snd = q().snd; o.popa = +getComputedStyle(ov.querySelector('.yp')).opacity; o.vw = v && v.videoWidth;
+        o.box = [r.left, r.top, r.width, r.height, innerWidth, innerHeight].map(Math.round); o.sb = ov.dataset.sb; o.mask = String(g.webkitMaskImage || g.maskImage).slice(0, 15); o.op = +getComputedStyle(ov).opacity; o.hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2) === ov;
         if (v && o.phase === 'film') { v.pause(); await mark('yomi-film'); try { await v.play(); } catch (e) { o.perr = String(e); } } else await mark('yomi-film');
         o.done = await Promise.race([p, sleep(9000).then(function () { return 'timeout'; })]);
       } finally { clearInterval(iv); Y.T.STALL = STALL; }
