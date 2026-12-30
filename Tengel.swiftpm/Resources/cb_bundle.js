@@ -2429,7 +2429,7 @@ const CBApp = (() => {
 #cbOv .cbbuy .byr .n{flex:none;min-width:91px;font-size:13px;color:#f0dfb6;white-space:nowrap}#cbOv .cbbuy .byr .n b{font-size:19px;color:#ffe07a;margin-right:1px}
 #cbOv .cbbuy .byr .c{flex:1 1 auto;min-width:0;line-height:1.3;white-space:nowrap}#cbOv .cbbuy .byr .c b{display:block;font-size:15px;color:#fff1cf}#cbOv .cbbuy .byr .c small{display:block;font-size:11px;color:#d9c08c}
 #cbOv .cbbuy .byr.cf .c{display:none}#cbOv .cbbuy .byr.cf [data-cb=byno]{margin-left:auto}
-#cbOv .cbbuy .byr>i{flex:none;font-style:normal;font-size:12px;font-weight:700;color:#ffb38a;white-space:nowrap}
+#cbOv .cbbuy .byr>i{flex:none;font-style:normal;font-size:12px;line-height:1.4;font-weight:700;color:#ffb38a;text-align:center;white-space:nowrap}
 #cbOv .cbbuy .byr .cbb{flex:none;min-width:70px;min-height:40px}
 @media (max-width:359px){#cbOv .cbbuy .byr.cf{flex-wrap:wrap}#cbOv .cbbuy .byr.cf .n{flex:1 0 100%}#cbOv .cbbuy .byr.cf .cbb{flex:1 1 auto;margin-left:0;padding:0 10px;white-space:nowrap}}
 #cbOv .cbbuy .bynt{font-size:12px;line-height:1.6;color:#d9c08c}
@@ -2951,8 +2951,8 @@ ${SH_CSS}${SH2_CSS}
     if (!by || !buyOk()) return;
     const w = window.TengelWallet, pts = Math.max(0, Math.round(+w.avail() || 0)), dis = by.busy ? ' disabled' : '';
     const row = ([n, c]) => {
-      const why = st.coin + n > COIN.max ? `${nf(COIN.max)}枚を超える` : pts < c ? 'ポイントが足りない' : '', cf = !why && by.conf === n;
-      return `<div class="byr${cf ? ' cf' : ''}${why ? ' off' : ''}" data-n="${n}"><span class="n">${COINI}<b>${nf(n)}</b>枚</span><span class="c"><b>${nf(c)}P</b><small>1枚 約${Math.round(c / n)}P</small></span>`
+      const why = st.coin + n > COIN.max ? `${nf(COIN.max)}枚を<br>超える` : pts < c ? 'ポイントが<br>足りない' : '', cf = !why && by.conf === n;
+      return `<div class="byr${cf ? ' cf' : ''}${why ? ' off' : ''}" data-n="${n}"><span class="n">${COINI}<b>${nf(n)}</b>枚</span><span class="c"><b>${nf(c)}P</b><small>約${Math.round(c / n)}P／枚</small></span>`
         + (why ? `<i>${why}</i>` : cf ? `<button type="button" class="cbb dk sm" data-cb="byno"${dis}>やめる</button><button type="button" class="cbb sm" data-cb="bygo" data-n="${n}"${dis}>${by.busy ? '…' : nf(c) + 'Pで買う'}</button>` : `<button type="button" class="cbb sm" data-cb="byask" data-n="${n}"${dis}>買う</button>`) + '</div>';
     };
     modal(`<h3 class="gold">バトルコインを買う</h3><div class="bynow"><div><small>持っているコイン</small><b>${COINI}${nf(st.coin)}<i>枚</i></b></div><div><small>使えるポイント</small><b>${nf(pts)}<i>P</i></b></div></div>`

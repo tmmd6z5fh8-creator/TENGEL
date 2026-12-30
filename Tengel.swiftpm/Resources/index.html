@@ -6268,7 +6268,7 @@ function renderResult() {
   if (!J.ok) {
     const f = st.form; const any = f.r || f.dist || f.n || f.s1 || hasGrid();
     box.innerHTML = prevNavHTML() + `<div class="empty"><div class="big">${any ? '判定不可（データ不足）' : '姫ゲート待機中'}</div>${any ? `<p>足りない項目：<b>${esc(J.missing.join('・'))}</b></p>` : `<p>R・距離・馬場・頭数・単勝オッズ・3連単1位を入れると、ここに${NATIVE_APP ? '' : '全STEPの'}判定がすぐ出るよ。<br>オッズ画像から読み取るか、「入力例を入れる」で動きを確かめてね。</p>`}</div>`;
-    miniObserve(); bkPaint(J); return;      
+    bkPaint(J); miniObserve(); return;      
   }
   const c = J.c, x = J.x, S = J.S, k = c.kubun, K = S.k[k];
   let h = prevNavHTML() + vheadHTML(J);
