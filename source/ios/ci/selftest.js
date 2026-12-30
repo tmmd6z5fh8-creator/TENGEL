@@ -379,7 +379,8 @@
           return Y.length > 20 ? r1(Math.abs(row(Y[4]) - row(Y[Math.floor(Y.length * 0.55)]))) : null;
         };
         o.bang = [await bang('Shippori Mincho B1', 800), await bang('Shippori Mincho', 500), await bang('Shippori Mincho', 700)];
-        o.goku = await (async function () { await document.fonts.load("400 60px 'Stick'", '極神'); var c = document.createElement('canvas').getContext('2d'), n = 0; ["'Stick',monospace", 'monospace'].forEach(function (f, i) { c.canvas.width = c.canvas.height = 80; c.font = '400 60px ' + f; c.textBaseline = 'middle'; c.fillText('極', 8, 40); var d = c.getImageData(0, 0, 80, 80).data, k = 0; for (var j = 3; j < d.length; j += 4) k += d[j]; n = i ? Math.abs(n - k) : k; }); return Math.round(n / 255); })();
+        // 見出しの 書体の「極」：端末の 字（書体に ない ときに 出る 字）と ちがう 画素の 数（ない ときは 0）
+        o.goku = await (async function () { await document.fonts.load("400 60px 'Stick'", '極神'); var c = document.createElement('canvas').getContext('2d'), p = ["'Stick',monospace", 'monospace'].map(function (f) { c.canvas.width = c.canvas.height = 80; c.font = '400 60px ' + f; c.textBaseline = 'middle'; c.fillText('極', 8, 40); return c.getImageData(0, 0, 80, 80).data; }), n = 0; for (var j = 3; j < p[0].length; j += 4) if (Math.abs(p[0][j] - p[1][j]) > 90) n++; return n; })();
       } finally { K.isUltra = u0; Wl.board.active = act0; if (ov('.close')) F.close(); if (K.current() !== k0) { K.apply(k0); await waitFor(function () { return K.current() === k0; }, 6000); } }
       return o;
     });

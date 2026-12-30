@@ -105,7 +105,7 @@ try:
         check(not [f for f in os.listdir(TCA) if f.startswith('bgm_tengel')] and (not os.path.isdir(mst) or all(os.path.exists(os.path.join(mst, f)) for f in BGM_ALL)),
               f'アプリに 入れる フォルダ（軽い 版）に テンゲルBGM の ファイルは ない・もとの フォルダには {len(BGM_ALL)}稿 とも 残っている（消していない）')
     bi = open(os.path.join(W, 'build_ios.py'), encoding='utf8').read()
-    check("in ('webp', 'json', 'bin', 'm4a', 'mp4'))" in bi, 'アプリには 同じ フォルダ（ios/tc_assets）の 音（m4a）と 爆発の 動画（mp4）も 入る')
+    check("in ('webp', 'json', 'bin', 'm4a', 'mp4', 'mp3', 'wav'))" in bi, 'アプリには 同じ フォルダ（ios/tc_assets）の 音（m4a・mp3・wav：第4.324版の レースの 音）と 爆発の 動画（mp4）も 入る')
     if HAVE_DIV:
         sr, y = wav(os.path.join(TCA, DIV_F)); dur = len(y) / sr; rms = db(math.sqrt(float(np.mean(y ** 2)))); pk = db(float(np.abs(y).max())); sm_ = seam(y, sr, DLEN, PRE)
         check(abs(dur - (DLEN + 2 * PRE)) < 0.08 and sm_ > 0.99, f'神様馬の BGM の ファイル：長さ {dur:.2f}秒＝1回り {DLEN:.2f}秒（まさちゃんの 曲）＋前後 0.5秒・前後の つづきは 同じ 音（似かた {sm_:.3f}）')
