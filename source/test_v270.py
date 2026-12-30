@@ -169,7 +169,7 @@ try:
         print('■ ① 初期の 買い目（超超大穴・超超超大穴は 入らない）')
         FLOWS = "() => [...document.querySelectorAll('#result .zones .zflow')].map(e => e.innerText.replace(/\\s+/g, ''))"
         txt0 = pg.evaluate("() => window.__judgeText()")
-        j0 = { 'kubun': 'C2' if '区分：【C層・第2段階】' in txt0 else txt0[:0], 'set': [f.replace('※暫定・同一ゾーン例外', '') for f in pg.evaluate(FLOWS)], 'custom': pg.evaluate("() => T.isCustom()") }
+        j0 = { 'kubun': 'C2' if '区分：【C層③】' in txt0 else txt0[:0], 'set': [f.replace('※暫定・同一ゾーン例外', '') for f in pg.evaluate(FLOWS)], 'custom': pg.evaluate("() => T.isCustom()") }
         nums = pg.evaluate(NUMS)
         print('   ', j0, nums)
         zs = {x['z']: x for x in nums or []}
@@ -204,7 +204,7 @@ try:
         print('   ', ed['hint'], ed['cols'], r0[1] if len(r0) > 1 else None)
         check(ed['hint'] and len(ed['rows']) == 3 and all(len(p['b']) == 6 for r in ed['rows'] for p in r) and [b[0] for b in r0[1]['b']] == ['人気', '中穴', '大穴', '超大穴', '超超大穴', '超超超大穴']
               and [b[1] for b in r0[1]['b']] == ['1〜3', '4〜6', '7〜9', '10〜12', '13〜15', '16〜18'] and [b[2] for b in r0[1]['b']] == ['false', 'false', 'true', 'true', 'false', 'false'] and ed['cols'] == 3 and ed['w'],
-              f'C層・第2段階の 第1〜第3：1着・2着・3着とも6つ（人気の 範囲つき・3つ ずつ 2段・字が はみ出ない）・初期は 超超大穴・超超超大穴 なし・説明の 1行')
+              f'C層③（第4.326版の 名前）の 第1〜第3：1着・2着・3着とも6つ（人気の 範囲つき・3つ ずつ 2段・字が はみ出ない）・初期は 超超大穴・超超超大穴 なし・説明の 1行')
         pg.locator('#zoneCard .zrow').nth(0).screenshot(path=os.path.join(SHOT, 'v270_zedit_row.png'))
         row0 = pg.locator('#zoneCard .zrow').nth(0)
         row0.locator('.zpick[data-f=b] button[data-z="超超大穴"]').click(); pg.wait_for_timeout(200)
@@ -253,7 +253,7 @@ try:
         pg.locator('#zoneCard .zrow').nth(2).locator('.zpick[data-f=a] button[data-z="超超大穴"]').click(); pg.wait_for_timeout(200)
         pg.click('#zoneCard [data-zact=save]'); pg.wait_for_timeout(600)
         z3 = pg.evaluate("() => T.getZones().C2[2]")
-        check(z3['a'] == '超超大穴' and z3['b'] == ['中穴'], f'C層・第2段階の 第3の 1着を 超超大穴に して 保存（{z3}）')
+        check(z3['a'] == '超超大穴' and z3['b'] == ['中穴'], f'C層③の 第3の 1着を 超超大穴に して 保存（{z3}）')
         tab(pg, 'win5'); pg.wait_for_timeout(500)
         w1 = pg.evaluate(W5C) or {}
         print('   ', w1)

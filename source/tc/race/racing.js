@@ -250,8 +250,11 @@ const raceView=(()=>{
      bib(e,t,view);
    }
  }
+ const canPoint=(e,t)=>e&&t<=27.91&&e.x>=0&&e.x<=W;
+ // Keep only the tip's graphic inside the viewport. Never move a horse.
+ const pointerX=e=>Math.max(24,Math.min(W-24,e.x));
  function downPointer(e,t){
-   if(t>27.91||!e||e.x<14||e.x>1066)return;
+   if(!canPoint(e,t))return;
    // Highlight the number and point UP from the grass while the gate is shut.
    // A downward pointer here would cover the jockey or the stall number.
    const free=smooth((t-2.31)/.23);
@@ -267,11 +270,26 @@ const raceView=(()=>{
      ctx.globalAlpha=1-2*free;
      ctx.translate(e.x,e.y+e.s*.39);ctx.scale(.68,-.68);
    }else{
-     ctx.globalAlpha=2*free-1;ctx.translate(e.x,y);
+     ctx.globalAlpha=2*free-1;ctx.translate(pointerX(e),y);
    }
    ctx.lineWidth=4;ctx.strokeStyle='#472200';ctx.fillStyle='#ffe260';ctx.beginPath();
    ctx.moveTo(0,0);ctx.lineTo(-21,-29);ctx.lineTo(21,-29);ctx.closePath();ctx.stroke();ctx.fill();
    ctx.fillStyle='#fffbca';ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(-16,-26);ctx.lineTo(0,-26);ctx.fill();ctx.restore();
+ }
+ // When the finish camera leaves our saddle behind, point back to it.
+ // This strip above the home-straight runners stays clear of both the
+ // separate WebGL layer and the cheer banner, including on small screens.
+ function leftRunner(e,t){
+   const enter=smooth(-e.x/24);
+   ctx.save();
+   ctx.globalAlpha=enter*smooth((28-t)/.1);
+   ctx.translate(16-12*(1-enter),928);
+   panel(0,-44,140,88,15,'#002a26f5','#ffdc86');
+   ctx.fillStyle='#ffe260';ctx.beginPath();
+   ctx.moveTo(11,0);ctx.lineTo(38,-24);ctx.lineTo(38,-9);ctx.lineTo(54,-9);
+   ctx.lineTo(54,9);ctx.lineTo(38,9);ctx.lineTo(38,24);ctx.closePath();ctx.fill();
+   identity(ctx,e.no,97,0,68);
+   ctx.restore();
  }
  function namesOfWinners(){
    return plan.winners.map(w=>w.no+'番、'+w.name).join('と、');
@@ -395,10 +413,15 @@ const raceView=(()=>{
        ctx.clearRect(0,0,badge.width,badge.height);
        panel(42,54,677,156,28);
        identity(ctx,race.n,118,132,91);
-       const name=race.horses[race.n-1][0],long=Array.from(name).length>9;
-       label(name,194,long?99:105,long?39:46,'#fff8dd','left',long?495:343,true);
-       label(t<1.5?'ゲートイン':t<4?'スタート':t<8?'直線':t<20?'コーナー':t<28?'最終直線':'ゴール',195,161,34,'#ffe5a6','left',240);
-       label(t<1.6?'16頭':waiting?'判定中':frame.rank+(t>=28?'着':'位'),669,long?159:130,long?44:waiting?40:65,'#ffdf7e','right',146,true);
+       // Reserve a fixed column for the rank, including two-digit places.
+       // A long name gets its own row with the rank beside the phase below.
+       const name=race.horses[race.n-1][0],letters=Array.from(name).length;
+       const stacked=letters>9,left=188,rankX=614,rankWidth=156;
+       const nameWidth=stacked?504:rankX-rankWidth/2-28-left;
+       const nameSize=Math.max(32,Math.min(46,Math.floor(nameWidth/Math.max(1,letters))));
+       label(name,left,stacked?96:101,nameSize,'#fff8dd','left',nameWidth,true);
+       label(t<1.5?'ゲートイン':t<4?'スタート':t<8?'直線':t<20?'コーナー':t<28?'最終直線':'ゴール',left,161,34,'#ffe5a6','left',240);
+       label(t<1.6?'16頭':waiting?'判定中':frame.rank+(t>=28?'着':'位'),rankX,stacked?160:130,waiting?40:stacked?46:65,'#ffdf7e','center',rankWidth,true);
        badgeKey=key;
      }finally{ctx=target}
    }
@@ -413,7 +436,8 @@ const raceView=(()=>{
      panel(43,235,Math.max(15,988*f),15,8,'#ffdc7d',null);
      ctx.beginPath();ctx.arc(51+972*f,242,12,0,Math.PI*2);ctx.fillStyle='#fffadd';ctx.fill();
      if(t<3.1&&roundTitle)marquee(roundTitle,292,smooth((3.1-t)/.42));
-     if(t>=4&&t<28&&beacon.hidden)downPointer(frame.mine,t);
+     if(t>=24&&t<28&&frame.mine.x<0)leftRunner(frame.mine,t);
+     else if(t>=4&&t<28&&beacon.hidden)downPointer(frame.mine,t);
      if(plan.story.special&&t>4.2&&t<7.85){
        marquee(plan.story.tempo+'　◆　'+plan.story.special.title,294,smooth((t-4.2)/.24)*smooth((7.85-t)/.24));
      }
@@ -522,11 +546,11 @@ const raceView=(()=>{
    const direct=!!layer&&!finish;
    if((!layer||deferredField)&&t>=18.45&&t<19.54)sprites.primeStraight?.(ctx,t);
    if(!direct&&render3D&&!render3D.canvas.hidden)hideVictor();
-   if(direct&&field&&t<=27.91&&frame.mine.x>=14&&frame.mine.x<=1066){
+   if(direct&&field&&canPoint(frame.mine,t)){
      const e=frame.mine;
      const y=e.y-2.44*e.s-14-4*Math.sin(6*t);
      if(beacon.hidden)beacon.hidden=false;
-     beacon.style.transform='translate3d('+(e.x*100/48-50)+'%,'+(y*100/36-100)+'%,0)';
+     beacon.style.transform='translate3d('+(pointerX(e)*100/48-50)+'%,'+(y*100/36-100)+'%,0)';
    }else if(!beacon.hidden)beacon.hidden=true;
    const split=paper.edge(t),wipe=split!==null;
    if(direct){

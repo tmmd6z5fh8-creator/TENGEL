@@ -151,3 +151,11 @@
   - `sound.js`：音の 出口（トレーニングセンターの `window.TCRaceAudio`）・ファイルの 名前・消音の ボタンなし・`dispose`／`refresh`（はじめの メモ）／`host.js`：`postMessage` で やりとり（はじめの メモ）
   - `racing.js`：動画は 1本（軽い 方なし）・`rc_*` の 名前・`unlock`・応援で 逆転する ときの 実況の 札（`callers`：最後の ひと伸びまでは もとの 先頭の 馬の 番号）／`draw.js`：毛の 色・色ごとの 抽選の 絵・「トレーニングセンターへ」／`course.js`：走り方の 順番の 保存の 名前（`tengel.tcpace`）
   - `mesh.js`・`sprites.js`：3D の 形を `.bin` で 読む・`rc_*` の 名前／`cheer-ui.js`：絵の 名前／`cheer.css`：「応援を届けた！」の 字の 大きさ（4.48 → 4.1cqw：ラッパと 星に 重ならない）／`race.css`：色ごとの 絵（`#artCoat`）・まわりの すきま
+
+## 第4.326版（12/30 まさちゃん「これまた変更点あるから確認して導入して！」）
+
+- もとの ファイル（TENGER_Race_Training_flow14.zip）は 読む だけ。前の zip（FarRail_Plus）と 126ファイルの 中身を くらべて、かわった もの だけ 入れる：`course.js`・`racing.js`（`index.html`・`integrated.html` は 版の しるし だけ・`README.md`）。絵・3D・動画・音・トレーニングの 動画は 1バイトも 同じ ＝ `ios/tc_assets` は そのまま（`race_prep.py` は 使わない）
+- `git merge-file tc/race/<名前> <前の zip の もの> <新しい zip の もの>` ＝ ぶつかり 0。テンゲル用に かえた 所は 第4.324版の メモの まま
+  - `course.js`：カメラの 切り替わり（8秒・20秒）で 16頭の 内と 外の 並びを かえない（`depthOrder` で 並びを 1つに 決める）
+  - `racing.js`：左上の 札（10文字 以上の 名前は 上の 行・順位は 下の 行）・`leftRunner`（24〜28秒：自分の 馬が 左に 出たら 矢印と 馬番）・馬の 上の ▽ は 画面の 中に
+- 確かめ：同じ 乱数で 前の 版と くらべる（着順・走る 距離が 同じ・内と 外の 入れ替わりは 前 平均 29組と 46組 → 0）。`test_v326.py` の `calc`・`race`
