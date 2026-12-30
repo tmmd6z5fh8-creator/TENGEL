@@ -622,6 +622,22 @@ html.mson{overflow:hidden}
 .zrsv svg{width:16px;height:16px;flex:none}
 .zrsv:active{background:var(--surface-2);transform:translateY(1px)}
 .zrsv.on{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+/* 第4.327版：「買い目を予約」の 画面（#bkOv：画像を 読み取って 演出が おわった あと）。ゾーンごとに 大きい「買い目を予約」・知らせ（.toast）は 画面の 上に */
+.bkgo{grid-column:1/-1;min-height:48px;gap:7px;font-size:15.5px;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bkgo svg{width:20px;height:20px;flex:none}
+.bkgo.on{border:1.5px solid var(--ok);background:var(--ok-bg);color:var(--ok)}
+#bkOv .bkw{margin:0 0 12px}
+#bkOv .lbadge{width:70px;padding:6px 4px}#bkOv .lbadge .ll{font-size:36px}
+#bkOv .vmeta{gap:4px}#bkOv .chip.dt{display:none}
+#bkOv .hpnote{margin:10px 0 0;font-size:12.5px}
+#bkOv .zones{margin-top:8px}
+#bkOv .zone{gap:10px 6px}#bkOv .zone>div>.zref{display:none}
+#bkOv .zthird .zref{margin-top:1px;font-size:12px}
+#bkOv .msb>.row{justify-content:center}
+html.bkon .toast{z-index:70;bottom:calc(16px + var(--sab,0px))}
+@keyframes bkIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+#bkOv.in{animation:bkIn .26s cubic-bezier(.2,.8,.3,1)}
+@media (prefers-reduced-motion:reduce){#bkOv.in{animation:none}}
 .rline{position:relative}
 .rline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--warn);pointer-events:none}
 .rline.fin::before{background:var(--ok)}
@@ -851,6 +867,7 @@ const Fx = () => (NATIVE_APP && window.TengelFx) || null;
 // 第4.320版（まさちゃん 2026/12/27 09:08「レースの買い目の予約や作戦会議のやりたいレースの予約など、完了した後が分かりにくいから、予約出来たなら予約ができたことが分かるようにして！」）：
 //   予約できた 窓（rsv_ok.js の TengelRsv：「予約できたよ！」）。買い目の 予約（reserveRace）・WIN5の 予約（w5Reserve）・作戦会議（tc_plan.js）で 使う。ない とき（Web版）は 前の 下の 黒い 知らせ
 const RsvOk = () => (NATIVE_APP && window.TengelRsv) || null;
+const TK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.5a2.5 2.5 0 0 0 0-5z"/><path d="M9.5 12h5M12 9.5v5"/></svg>';      // 馬券の 形（「買い目を予約」の ボタンと 画面）
 // 第4.259版：知らせ（#toast）を 消す 時計は 1つ（要素に 持つ：t._tm）。前は 知らせを 出す 関数ごとに 時計が あって（src.html・points_ui.js・pwa_ui.js・kisekae.js・bcx.js・old_reset.js）、
 //   前の 知らせの 時計が あとから 出た 知らせを 早く 消して いた（予約の あとの「ミッション：記録 ○レース目」の 時計が、すぐ あとの 知らせを 0.7秒で 消した）
 function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(() => { t.hidden = true; }, ms); }
@@ -1789,6 +1806,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.slotchip,
 function setTab(t) {
   if (!['judge', 'win5', 'rec', 'stats', 'set'].includes(t)) t = 'judge';
   if (st.w5edit && t !== 'win5') w5EndEdit(false);      // 第4.254版：判定画面に 単勝5連勝の レースを 出さない
+  bkClose();      // 第4.327版：「買い目を予約」の 画面を とじて から
   st.tab = t;
   $$('[role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
   $('#v-judge').hidden = t !== 'judge'; $('#v-win5').hidden = t !== 'win5'; $('#v-rec').hidden = t !== 'rec'; $('#v-stats').hidden = t !== 'stats'; $('#v-set').hidden = t !== 'set';
@@ -2082,35 +2100,21 @@ $('#miniBtn').addEventListener('click', () => {
 });
 // 判定の ゾーンの 枠（第4.122版）：枠複・枠単の 解放が かわったら 判定を 描き直す（設定タブで 解放して 判定タブに もどった とき）
 const wakuSig = () => { if (!NATIVE_APP) return ''; try { return ['枠複', '枠単'].filter(t => !typeLocked(t)).join(); } catch { return '?'; } };   // 読みこみの 途中（typeLocked の 前）は '?'
-function renderResult() {
-  const box = $('#result');
-  const J = currentJudge();
-  st.wakuShown = wakuSig();
-  miniJ = J; updateMini(); renderRecCard(J);
-  if (!J.ok) {
-    const f = st.form; const any = f.r || f.dist || f.n || f.s1 || hasGrid();
-    box.innerHTML = prevNavHTML() + `<div class="empty"><div class="big">${any ? '判定不可（データ不足）' : '姫ゲート待機中'}</div>${any ? `<p>足りない項目：<b>${esc(J.missing.join('・'))}</b></p>` : `<p>R・距離・馬場・頭数・単勝オッズ・3連単1位を入れると、ここに${NATIVE_APP ? '' : '全STEPの'}判定がすぐ出るよ。<br>オッズ画像から読み取るか、「入力例を入れる」で動きを確かめてね。</p>`}</div>`;
-    miniObserve(); return;      // 第4.288版：判定が ない ときは 判定の カードを 見張る
-  }
-  const c = J.c, x = J.x, S = J.S, k = c.kubun, K = S.k[k];
+// 判定の 見出し（層の 札・レース・比）と ゾーンの 一覧（第4.327版：判定の カードと「買い目を予約」の 画面〈bkOpen〉で 同じ ものを 使う ために 分けた。中身は 前と 同じ）
+function vheadHTML(J) {
+  const c = J.c, x = J.x, k = c.kubun, K = J.S.k[k];
   const ht = T.hantei(K);
-  const refBadge = (!J.isOi ? `<span class="chip ref">【参考判定】${esc(J.venue)}</span>` : '') + (Slots.on ? `<span class="chip">${NATIVE_APP ? 'データ' : 'マザー'}：${esc(J.mother)}</span>` : '');
+  const refBadge = (!J.isOi ? `<span class="chip ref">【参考判定】${esc(J.venue)}</span>` : '') + (Slots.on ? `<span class="chip dt">${NATIVE_APP ? 'データ' : 'マザー'}：${esc(J.mother)}</span>` : '');
   const shiba = J.surface === '芝' && J.motherN === 1 ? '<span class="chip">芝レース（大井はダートのみ）</span>' : '';
-  let h = prevNavHTML() + `<div class="vhead"><div class="lbadge L${c.L}"><span class="ll">${c.L}</span><span class="ln">${({ A: '堅', B: '警戒', C: '穴' })[c.L]}</span></div>
+  return `<div class="vhead"><div class="lbadge L${c.L}"><span class="ll">${c.L}</span><span class="ln">${({ A: '堅', B: '警戒', C: '穴' })[c.L]}</span></div>
     <div class="vmeta"><div class="vkubun">${esc(J.venue)} ${x.r}R　${T.KUBUN_LABEL[k]}</div>
     <div class="vratio">比 <b>${c.hi.toFixed(1)}</b>・${x.n}頭・${x.dist}m ${esc(J.surface)}・${esc(x.baba)}</div>
     <div class="chips">${refBadge}${T.isCustom(k) ? '<span class="chip cus">カスタム買い目</span>' : ''}<span class="chip ${ht.cls}">${ht.mark}</span>${formClosed() ? '<span class="chip warn">締切済み</span>' : ''}${J.chuui === '該当' ? '<span class="chip warn">超大穴帯注意</span>' : ''}${shiba}</div></div></div>`;
-  if (st.form.example) h += `<div class="banner info"><b>これは入力例（架空のレース）</b>だよ。「入力をクリア」してから本番のレースを入れるか、オッズ画像を読み取ってね。</div>`;
-  if (J.warnN) h += `<div class="banner warn">${esc(J.warnN)}。判定は出走頭数で行っているよ。番号を確認してね。</div>`;
-  if (!S.n) h += Slots.on ? `<div class="banner warn">マザーデータ「${esc(J.mother)}」に、集計できるレースがまだないよ。参考的中率は出せないよ（判定そのものは正しく出ているよ）。</div>` : `<div class="banner warn">基盤データに接続できていないため、参考的中率は出せないよ（判定そのものは正しく出ているよ）。</div>`;
-  if (!J.isOi) { const alt = otherHome(J.venue); if (alt) h += `<div class="banner info">開催場が${esc(J.venue)}だよ。マザーデータを「${esc(alt.name)}」${alt.fixed ? '' : `（${alt.usable}走）`}に切り替える？<div class="row" style="margin-top:8px"><button class="btn primary slotchip-go" type="button" data-slot="${alt.n}">「${esc(alt.name)}」に切り替える</button></div></div>`; }
-  // 第4.233版（まさちゃん 11/27 20:10「一枚目、ニ枚目の所で買い目選択を無くして！ あくまで推奨買い目の提示だけ」）：App Store版の 判定の ゾーンは 番号を 出す だけ（押して 選ばない・お任せと「選んだ馬で ○%」も ここには 出さない）。
-  //   買う 馬は 下の「買い目」の カードで 券種ごとの 行に 選ぶ（rsvLineHTML）。Web版は 今までどおり
-  const natPick = NATIVE_APP && !!Reserve(), zok = natPick && zrsvOk(J);      // 第4.272版：zok＝ゾーンの 左に「買い目を予約」
-  if (J.horses.length && !st.w5edit && !formClosed()) h += natPick
-    ? `<p class="hpnote">${zok ? '推奨のゾーンだよ。ゾーンの「買い目を予約」を押すと、下の「買い目を追加」でそのゾーンの買い目を選べるよ。' : '推奨のゾーンだよ。'}</p>`
-    : `<p class="hpnote">番号を押すと、買う馬を選べるよ（うすい番号＝買わない馬）。馬単・3連単の当たり外れは、買ったゾーンの選んだ馬で判定するよ。</p>`;
-  h += '<ol class="zones">';
+}
+// natPick＝App Store版の 出し方（番号は 見せる だけ）・zok＝「買い目を予約」の ボタンを 出す・bk＝「買い目を予約」の 画面（ボタンを ゾーンの 下に 大きく）
+function zonesHTML(J, natPick, zok, bk) {
+  const k = J.c.kubun, K = J.S.k[k];
+  let h = '<ol class="zones">';
   J.set.forEach((z, i) => {
     const prov = z.prov ? `<span class="prov">${NATIVE_APP ? '暫定' : '暫定・同一ゾーン例外'}</span>` : '';      // 第4.291版：App Store版は「暫定」だけ（決まりの 言葉を 出さない）
     const numsA = zoneNumsHTML(J, [z.a], natPick ? null : { key: setKey(z), side: 'a' });
@@ -2125,11 +2129,35 @@ function renderResult() {
       }
     }
     const zf = `<div class="zflow"><span>${z.a}</span><span class="arr">→</span><span>${z.b.join('／')}</span>${prov}</div>`;      // 第4.272版：見出しの 右に「買い目を予約」（まさちゃん 08:52 の 赤い 四角）
-    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div>${zok ? `<div class="zhead">${zf}${zrsvBtn(i, z, zoneReserved(J, z))}</div>` : zf}
+    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div>${zok && !bk ? `<div class="zhead">${zf}${zrsvBtn(i, z, zoneReserved(J, z))}</div>` : zf}
       ${numsA ? `<div class="znums">${numsA}<span class="arr">→</span>${numsB}</div>${wakuZoneHTML(J, z)}` : ''}
-      ${HIDEN(J) ? '' : `<div class="zref">参考的中率 <b>${refZone(J, i)}</b></div>`}<div class="zref">${reasonOf(k, z)}</div>${third}</div></li>`;
+      ${HIDEN(J) ? '' : `<div class="zref">参考的中率 <b>${refZone(J, i)}</b></div>`}<div class="zref">${reasonOf(k, z)}</div>${third}</div>${zok && bk ? zrsvBtn(i, z, zoneReserved(J, z), true) : ''}</li>`;
   });
-  h += '</ol>';
+  return h + '</ol>';
+}
+function renderResult() {
+  const box = $('#result');
+  const J = currentJudge();
+  st.wakuShown = wakuSig();
+  miniJ = J; updateMini(); renderRecCard(J);
+  if (!J.ok) {
+    const f = st.form; const any = f.r || f.dist || f.n || f.s1 || hasGrid();
+    box.innerHTML = prevNavHTML() + `<div class="empty"><div class="big">${any ? '判定不可（データ不足）' : '姫ゲート待機中'}</div>${any ? `<p>足りない項目：<b>${esc(J.missing.join('・'))}</b></p>` : `<p>R・距離・馬場・頭数・単勝オッズ・3連単1位を入れると、ここに${NATIVE_APP ? '' : '全STEPの'}判定がすぐ出るよ。<br>オッズ画像から読み取るか、「入力例を入れる」で動きを確かめてね。</p>`}</div>`;
+    bkPaint(J); miniObserve(); return;      // 第4.288版：判定が ない ときは 判定の カードを 見張る
+  }
+  const c = J.c, x = J.x, S = J.S, k = c.kubun, K = S.k[k];
+  let h = prevNavHTML() + vheadHTML(J);
+  if (st.form.example) h += `<div class="banner info"><b>これは入力例（架空のレース）</b>だよ。「入力をクリア」してから本番のレースを入れるか、オッズ画像を読み取ってね。</div>`;
+  if (J.warnN) h += `<div class="banner warn">${esc(J.warnN)}。判定は出走頭数で行っているよ。番号を確認してね。</div>`;
+  if (!S.n) h += Slots.on ? `<div class="banner warn">マザーデータ「${esc(J.mother)}」に、集計できるレースがまだないよ。参考的中率は出せないよ（判定そのものは正しく出ているよ）。</div>` : `<div class="banner warn">基盤データに接続できていないため、参考的中率は出せないよ（判定そのものは正しく出ているよ）。</div>`;
+  if (!J.isOi) { const alt = otherHome(J.venue); if (alt) h += `<div class="banner info">開催場が${esc(J.venue)}だよ。マザーデータを「${esc(alt.name)}」${alt.fixed ? '' : `（${alt.usable}走）`}に切り替える？<div class="row" style="margin-top:8px"><button class="btn primary slotchip-go" type="button" data-slot="${alt.n}">「${esc(alt.name)}」に切り替える</button></div></div>`; }
+  // 第4.233版（まさちゃん 11/27 20:10「一枚目、ニ枚目の所で買い目選択を無くして！ あくまで推奨買い目の提示だけ」）：App Store版の 判定の ゾーンは 番号を 出す だけ（押して 選ばない・お任せと「選んだ馬で ○%」も ここには 出さない）。
+  //   買う 馬は 下の「買い目」の カードで 券種ごとの 行に 選ぶ（rsvLineHTML）。Web版は 今までどおり
+  const natPick = NATIVE_APP && !!Reserve(), zok = natPick && zrsvOk(J);      // 第4.272版：zok＝ゾーンの 左に「買い目を予約」
+  if (J.horses.length && !st.w5edit && !formClosed()) h += natPick
+    ? `<p class="hpnote">${zok ? '推奨のゾーンだよ。ゾーンの「買い目を予約」を押すと、下の「買い目を追加」でそのゾーンの買い目を選べるよ。' : '推奨のゾーンだよ。'}</p>`
+    : `<p class="hpnote">番号を押すと、買う馬を選べるよ（うすい番号＝買わない馬）。馬単・3連単の当たり外れは、買ったゾーンの選んだ馬で判定するよ。</p>`;
+  h += zonesHTML(J, natPick, zok);
   if (!J.third) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : NATIVE_APP ? 'この区分は3着を見送り' : 'C層・非該当／' + c.c0reason}）</div>`;      // 第4.291版：App Store版は 見送りの 理由（序盤R など）を 出さない
   if (J.horses.length) {
     // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は、買い目に 使う ときは ほかの ゾーンと 同じ・使わない ときは 馬が いれば うすい 字で（前の「対象外」の 段と 同じ）
@@ -2154,6 +2182,7 @@ function renderResult() {
   $('#copyAll').addEventListener('click', ev => copyText(NATIVE_APP ? buildTextApp(J) : buildText(J), ev.currentTarget, $('#outText')));      // 第4.291版：App Store版は 仕組みの 行を のぞいた 全文
   const sj = $('#saveJudge'); if (sj) sj.addEventListener('click', () => { const box = $('#recCard .recf'); if (box) saveRecf(box, sj); else toast('先に判定に必要な項目を入れてね'); });
   for (const el of $$('[data-k=savemsg]', box)) paintSaveMsg(el);
+  bkPaint(J);      // 第4.327版：「買い目を予約」の 画面が 出て いれば そちらも
 }
 
 // ===== full text (指示書の出力フォーマット) =====
@@ -2411,10 +2440,16 @@ $('#ocrFile').addEventListener('change', async e => {
     ocrFail(err);
   } finally { btn.disabled = false; }
 });
-// 判定の演出の おわり（まだ 画面が かくれて いる 間）：判定の カードの 上の はしを 上の 帯の すぐ 下に（「判定へ」と 同じ 所）。
-//   数字の つじつまが 合わない「たしかめてね」が ある ときは 読み取りの お知らせを 見せる。単勝5連勝の 入力 中は 動かさない
+// 判定の演出の おわり（まだ 画面が かくれて いる 間）・演出が オフの ときは 読み取りの すぐ あと（slide）：
+//   第4.327版（まさちゃん 2026/12/31 01:00「演出が終わったら、買い目を予約する画面を出して欲しい！」）：予約 できる レースは「買い目を予約」だけの 画面（bkOpen）へ。
+//   予約 できない レース（締切済み・結果を 記録ずみ など）は 判定の カードへ。単勝5連勝の 入力 中は 動かさない・読み取りの 間に ほかの 画面を 開いて いた ときは その うしろで 判定の カードへ（じゃまを しない）
 function ocrLand(slide) {
   if (st.tab !== 'judge' || st.w5edit) return;
+  if (!(slide && window.TengelYomi && window.TengelYomi.covered()) && bkOpen(currentJudge(), !!slide)) return;
+  ocrScroll(slide);
+}
+// 判定の カードの 上の はしを 上の 帯の すぐ 下に（「判定へ」と 同じ 所）。数字の つじつまが 合わない「確かめてね」が ある ときは 読み取りの お知らせを 見せる
+function ocrScroll(slide) {
   const el = $('#ocrMsg [data-chk]') || $('#result'); if (!el) return;
   const r = el.getBoundingClientRect(); if (!(r.height > 0)) return;
   window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.max(0, miniTop) - 8), behavior: slide && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
@@ -2623,7 +2658,7 @@ function applyOCR(d) {
   if (NATIVE_APP) shelveRace(f);
   st.form = f;
   formToUI(); changed();
-  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}"${warn.length ? ' data-chk="1"' : ''}>読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>たしかめてね：<b>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
+  $('#ocrMsg').innerHTML = `<div class="banner ${miss.length || warn.length ? 'warn' : 'info'}"${warn.length ? ' data-chk="1"' : ''}>読み取った：${esc(got.join('・'))}${miss.length ? `<br>読めなかった：<b>${esc(miss.join('・'))}</b>　→ 手で入れてね` : ''}${warn.length ? `<br>確かめてね：<b data-chkw>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）` : ''}<br><span class="small">読み間違いがないか、オッズと頭数だけは画面と見比べてね。</span></div>`;
   return true;
 }
 
@@ -3271,9 +3306,9 @@ function zrsvOk(J) {
 }
 // 第4.320版：予約した 買い目に 入って いる ゾーンか（予約ずみ・結果待ちの レース だけ）→ ボタンは「✓ 予約済み」（押すと 前と 同じ：選び直し）
 function zoneReserved(J, z) { const rs = (st.bets.get(J.id) || {}).rsv; return !!(rs && rs.state === 'reserved' && Array.isArray(rs.zones) && rs.zones.includes(setKey(z))); }
-function zrsvBtn(i, z, on) {
-  if (on) return `<button type="button" class="zrsv on" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）は予約済み（押すと買い目を選び直せるよ）">${RL_CHK}<span>予約済み</span></button>`;
-  return `<button type="button" class="zrsv" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）の買い目を予約"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.5a2.5 2.5 0 0 0 0-5z"/><path d="M9.5 12h5M12 9.5v5"/></svg><span>買い目を予約</span></button>`;
+function zrsvBtn(i, z, on, big) {      // big＝「買い目を予約」の 画面（第4.327版）
+  if (on) return `<button type="button" class="${big ? 'btn bkgo' : 'zrsv'} on" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）は予約済み（押すと買い目を選び直せるよ）">${RL_CHK}<span>予約済み</span></button>`;
+  return `<button type="button" class="${big ? 'btn primary bkgo' : 'zrsv'}" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）の買い目を予約">${TK_ICON}<span>買い目を予約</span></button>`;
 }
 function rsvZoneGo(J, i) {
   const z = J.set[i]; if (!z || !zrsvOk(J)) return;
@@ -3294,9 +3329,10 @@ function rsvZoneGo(J, i) {
 function rlFocus(i, always) {
   requestAnimationFrame(() => {
     const el = document.querySelector(`#recCard .rline[data-i="${i}"]`); if (!el) return;
-    const r = el.getBoundingClientRect(), top = Math.max(0, miniTop) + 8, bot = window.innerHeight - Math.max(0, miniBot);
+    const box = el.closest('#bkB');      // 第4.327版：「買い目を予約」の 画面の 中
+    const r = el.getBoundingClientRect(), top = (box ? box.getBoundingClientRect().top : Math.max(0, miniTop)) + 8, bot = window.innerHeight - (box ? 0 : Math.max(0, miniBot));
     if (!always && r.top >= top && r.top < bot - 60) return;
-    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    (box || window).scrollTo({ top: Math.max(0, (box ? box.scrollTop : window.scrollY) + r.top - top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 }
 // 第4.286版（まさちゃん 2026/12/14 11:42「買い目追加の項目、タップしても演出がないから買い目追加されているか分かりにくい。タップしたら買い目追加されたことが分かる演出いれて！」）：
@@ -3522,6 +3558,7 @@ async function reserveRace(J, giveUp) {
     // 最初の予約で「通知を許可しますか？」（答えを待たずに画面は進める。許可されたら入れ直す）
     if (!giveUp && rsv.start && st.notifyAuth !== 'authorized') ensureNotifyPermission().then(syncNotify).then(() => { if (st.tab === 'judge') renderRsvCard(currentJudge(), true); if (RO) RO.update({ key: id, bell: bell() }); }).catch(() => {});
     if (!RO) toast(giveUp ? `${J.venue}${J.x.r}Rを「諦めたレース」に入れたよ` : `✅ ${J.venue}${J.x.r}Rの買い目を予約したよ。結果は記録タブで入れてね`, 3600);
+    bkClose('top');      // 第4.327版：「買い目を予約」の 画面から 予約した・諦めた → とじて 画面の 上へ（「予約できたよ！」の 札が 上の「結果待ち」へ 飛ぶ・つぎの 画像を すぐ 読める）
     renderResult();
     // 第4.320版：「予約できたよ！」の 窓（行ごとの 点数 4つ まで・合計・お知らせの 時刻）→ OK で 上の「結果待ち」へ 飛ぶ
     if (RO) RO.show({ key: id, ...what, bell: bell(), to: () => $('#rsvBtn'), more: { t: '予約した買い目を見る', fn: openRsvList },
@@ -3603,6 +3640,52 @@ function rsvBtnPaint() {
   b.setAttribute('aria-label', `予約済み・結果待ちのレース ${n}件（押すと買い目の一覧）`);
   if ($('#rsvOv')) paintRsvList();
 }
+// ===== 「買い目を予約」の 画面（第4.327版・App Store版 だけ：#bkOv） =====
+//   まさちゃん 2026/12/31 01:00「演出が終わったら、買い目を予約する画面を出して欲しい！ 買い目を予約する画像だけだすような画面にして欲しい！」
+//   画像を 読み取って 判定が 出たら（判定の演出の おわり・演出が オフの ときは すぐ：ocrLand）、画面 いっぱいに：
+//     レースと 層 → 推奨の ゾーン（番号・3着）ごとに 大きい「買い目を予約」→ その 下に「買い目を追加」の カード（#recCard を ここへ 移す ＝ 動きも 下書きも いつもの 1つ と 同じ）
+//     上の 帯・下の タブ・丸い ボタン・入力・人気順位の 表 などは 出さない。「とじる」「判定の画面を見る」→ いつもの 判定タブの 判定の カード
+//   予約 できた・諦めた → とじる（reserveRace）。発走の 1分後を すぎた・ほかの タブや レースに かわった → とじる（bkPaint・setTab）
+//   出さない とき（zrsvOk が だめ）：入力例・日付か Rか 馬番が ない・締切済み・結果を 記録ずみ・単勝5連勝の 入力中
+let bkId = null, bkPh = null, bkPrev = null;
+function bkOpen(J, anim) {
+  if (!J || !J.ok || !zrsvOk(J)) return false;
+  bkClose();
+  const card = $('#recCard'), ov = document.createElement('div');
+  ov.id = 'bkOv'; ov.className = 'tgov' + (anim ? ' in' : ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '買い目を予約');
+  ov.innerHTML = `<div class="msh"><h2>${TK_ICON}買い目を予約</h2><span class="msn"></span><button class="btn" type="button" data-bk="close">とじる</button></div><div class="msb" id="bkB"><div class="card" id="bkZ"></div><div class="row"><button class="btn ghost" type="button" data-bk="close">判定の画面を見る</button></div></div>`;
+  ov.addEventListener('click', e => {
+    if (e.target.closest('[data-bk]')) { bkClose('judge'); return; }
+    const zb = e.target.closest('#bkZ [data-zrsv]'); if (!zb) return;
+    const N = currentJudge(); if (N.ok) rsvZoneGo(N, +zb.dataset.zrsv);
+  });
+  bkPrev = document.activeElement; bkId = J.id;
+  bkPh = document.createComment('recCard'); card.before(bkPh); $('#bkZ', ov).after(card);      // 買い目の カードを そのまま 移す（とじたら もとの 所へ）
+  document.documentElement.classList.add('mson', 'bkon'); document.body.appendChild(ov);
+  bkPaint(J); renderRecCard(J, true);
+  try { $('.msh [data-bk]', ov).focus({ preventScroll: true }); } catch {}
+  return true;
+}
+// 描く（判定を 描き直す たび：renderResult から）。予約 できなく なった・ほかの レースに なったら とじる
+function bkPaint(J) {
+  const z = $('#bkZ'); if (!z) return;
+  if (!J.ok || J.id !== bkId || !zrsvOk(J)) { bkClose('judge'); return; }
+  const w = $('#ocrMsg [data-chkw]');
+  z.innerHTML = (w ? `<div class="banner warn bkw">⚠️ 確かめてね：<b>${esc(w.textContent)}</b>（数字のつじつまが合わない所）<div class="row" style="margin-top:8px"><button class="btn" type="button" data-bk="chk">読み取った所を見る</button></div></div>` : '')
+    + vheadHTML(J) + (J.warnN ? `<div class="banner warn">${esc(J.warnN)}。番号を確認してね。</div>` : '')
+    + '<p class="hpnote">買いたいゾーンの「買い目を予約」を押してね。</p>' + zonesHTML(J, true, true, true);
+}
+// to：'judge'＝判定タブの 判定の カードへ・'top'＝いちばん 上へ・なし＝動かさない（タブを かえる とき）
+function bkClose(to) {
+  const ov = $('#bkOv'); if (!ov) return;
+  const card = $('#recCard'); if (bkPh) { bkPh.replaceWith(card); bkPh = null; }
+  bkId = null; ov.remove(); document.documentElement.classList.remove('bkon'); if (!$('.tgov')) document.documentElement.classList.remove('mson');
+  if (to === 'judge') ocrScroll(); else if (to === 'top') window.scrollTo(0, 0);
+  const p = bkPrev; bkPrev = null; try { if (p && p !== document.body && p.isConnected && p.focus) p.focus({ preventScroll: true }); } catch {}
+  if (typeof updateMini === 'function') updateMini();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#bkOv') && !$('#rsvOk')) bkClose('judge'); });
+if (NATIVE_APP) window.__bk = { open: () => bkOpen(currentJudge()), close: () => bkClose('judge') };      // テスト用
 let rsvPrev = null;
 function openRsvList() {
   if ($('#rsvOv')) return;

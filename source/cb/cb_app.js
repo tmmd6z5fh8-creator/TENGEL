@@ -162,6 +162,11 @@
 //     ・チケットは 使うと 決めた とき に 1枚 へる（ctUse：コンピュータは 対戦の はじめ・決戦調査は バトルを はじめる とき〈調査隊切符と いっしょ〉）
 //     ・勝った（決戦調査は 討伐した）とき だけ ×5／×2。負け・同点は 増幅なし（もどらない：終わりの 窓に「使ったよ・増幅はなし」）
 //     ・決戦調査で 負けて「もう一度挑戦」する ときは、また 使うか 聞く（ctAskQ の retry：窓に「マップへ」も）
+//   第4.327版（まさちゃん 2026/12/31 01:38「友達バトルと通信バトルで参加メダル制度を無くす！ 勝利メダルも無し！ 勝利得点は、通信対戦のみ！ …バトルコイン増幅チケットがもらえるようにして！」・
+//     答え「①」（チケットは 通信対戦で 勝った とき だけ）・01:43「バトルコインをポイントで購入できるようにして！」）：
+//     ・参加コインと 勝者の 獲得コインを なくした（友達の 部屋・通信対戦。コインが 0枚 でも 遊べる）。サーバー（server/battle）は 前の 形の まま ＝ 待ちの 組を 分ける 数 e だけ いつも NET_E0（5）を 送る：コインは 動かない
+//     ・通信対戦の「すぐ対戦」で 勝つと バトルコイン増幅チケット（NT：×2 1枚・1/6 で 2枚・1/9 で 3枚・×5 は 1/33・1/66・1/99 で 1・2・3枚）。番号で 友達と 対戦は なし（わざと 負けて 集められる ので）
+//     ・バトルコインを ポイントで 買える（CNP：points.js の COIN_PACKS＝30枚 5,000P … 1,200枚 100,000P）。前の「買えない」（11/16 16:10）から かわった：コインを かけ合う 部屋が なくなった ので
 const CBApp = (() => {
   'use strict';
   const R = CBRules, SK = 'tengel.cb';
@@ -200,7 +205,11 @@ const CBApp = (() => {
   const nowD = () => (typeof CBApp._now === 'function' ? CBApp._now() : new Date(window.TengelClock ? window.TengelClock.now() : Date.now()));      // いまの 日時（CBApp._now：テスト 用に 日づけを かえる。第4.191版：時計の 番人の 本当の 時刻）
   const monthKey = d => { const x = d || nowD(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
   const COINI = '<img class="cbci" src="cb_coin.webp" alt="">';      // 字の 中に 入れる コインの しるし
-  const STAKE_CHIPS = [0, 1, 2, 3, 5, 10, 20, 30, 50, 100];      // 部屋の 参加コインで えらべる 数（持って いる 数 まで）
+  // 第4.327版：通信対戦（すぐ対戦）で 勝った ときの バトルコイン増幅チケット：[何回に 1回, 倍率, 枚数]（さいごの 1つ＝のこり ぜんぶ ＝ 2/3）
+  //   くじは 0〜197 の 番号を ひとしく 1つ（99・66・33・9・6 で わり切れる ＝ 確率を 丸めない：2・3・6・22・33・のこり 132）
+  const NT = [[99, 5, 3], [66, 5, 2], [33, 5, 1], [9, 2, 3], [6, 2, 2], [0, 2, 1]], NT_N = 198;
+  function ntDraw() { let k = randInt(NT_N); for (const [d, x, n] of NT) { const w = d ? NT_N / d : NT_N; if (k < w) return { x: x, n: n, d: d }; k -= w; } return { x: 2, n: 1, d: 0 }; }
+  const CT_NAME = 'バトルコイン増幅チケット';
   const NAMES = { k: '神様馬', m: '幻の馬' };
   // 第4.197版：決戦宝石（まさちゃん 2026/11/18 18:58「呼び寄せの決戦宝石」）：宝石 → その ターン だけの トークンの カード（cb_rules.js の GEMS・GEM_W・GEM_HAND）。
   //   トークンの カードの 絵の 名前は「t ＋ 種類」（cb_ct1.webp・cb_st1.webp など：kisekae/cb_gem_art.py）
@@ -309,8 +318,7 @@ const CBApp = (() => {
 
   // ---------- 保存（連勝・勝ち負けの 数）----------
   let st = null;
-  const DEF = () => ({ v: 1, streak: 0, win: 0, lose: 0, draw: 0, bgm: null, se: null, coin: 0, stake: null, backs: [], faces: [], back: '', face: {}, boards: [], board: '', ms: null, gifts: [], pkh: [], packs: 0, q: null, rg: null, cps: 0, pq: [] });      // 第4.230版：cps・pq（コンピュータに 連勝の ポイント）      // 第4.197版：rg＝部屋の 決戦宝石 { on, g }（決戦調査は いつも あり）
-  let lostStake = 0;                                   // 前の 対戦が とちゅうで 終わって、もどらなかった 参加コイン（メニューで 1回 知らせる）
+  const DEF = () => ({ v: 1, streak: 0, win: 0, lose: 0, draw: 0, bgm: null, se: null, coin: 0, backs: [], faces: [], back: '', face: {}, boards: [], board: '', ms: null, gifts: [], pkh: [], packs: 0, q: null, rg: null, cps: 0, pq: [], ctq: [], cbuy: null });      // 第4.230版：cps・pq（コンピュータに 連勝の ポイント）      // 第4.197版：rg＝部屋の 決戦宝石 { on, g }（決戦調査は いつも あり）
   let lostMs = '';                                     // 第4.183版：前の 対戦が とちゅうで 終わって 0 に もどった ミッションの 連勝の 種類（メニューで 1回 知らせる）
   let lostLive = -1;                                   // 第4.191版：前の 対戦が とちゅうで 終わって 負けに 数えた（その ときの 連勝・−1＝なし：メニューで 1回 知らせる）
   let giftGot = 0, giftFull = false;                   // 第4.188版：受け取った ログインボーナスの バトルコイン（メニューで 1回 知らせる）・持てる 数で 止まった
@@ -337,10 +345,16 @@ const CBApp = (() => {
     delete st.gq;
     { const r0 = st.rg && typeof st.rg === 'object' ? st.rg : {}; st.rg = { on: r0.on === true }; }
     st.ngm = st.ngm === true;      // 第4.288版：通信対戦の 決戦宝石（あり／なし：同じ 決まりの 人 どうし）      // 第4.197版（20:21）：あり の 部屋は 2人とも 5つ（持ち込む 宝石を えらぶ のは なくした）
-    // 第4.268版：通信対戦の とちゅうの しるし（st.netp）。おかしな 中身は すてる。参加コインを 出した まま（paid）なら、結果は サーバーに 聞いて 数える（netRecover：ここでは 負けに 数えない・参加コインも「戻らなかった」に しない）
-    { const p0 = st.netp && typeof st.netp === 'object' ? st.netp : null, e = p0 ? Math.floor(+p0.e) : 0;
-      st.netp = p0 && typeof p0.mid === 'string' && /^[A-Za-z0-9]{12,40}$/.test(p0.mid) && NET_E.indexOf(e) >= 0 ? { mid: p0.mid, e: e, w: e * 2, g: Math.max(0, Math.min(999, Math.floor(+p0.g || 0))), paid: p0.paid ? 1 : 0, at: +p0.at || 0 } : null; }
+    // 第4.268版：通信対戦の とちゅうの しるし（st.netp）。おかしな 中身は すてる。配った まま（paid）なら、結果は サーバーに 聞いて 数える（netRecover：ここでは 負けに 数えない）
+    //   第4.327版：参加コインは なくした。前の 版で 出した まま だった 参加コイン（通信対戦の netp.e・友達の 部屋の st.stake）は ここで 返す（1回 だけ）
+    { const p0 = st.netp && typeof st.netp === 'object' ? st.netp : null, ok = p0 && typeof p0.mid === 'string' && /^[A-Za-z0-9]{12,40}$/.test(p0.mid), e = p0 && p0.paid && p0.q == null ? Math.floor(+p0.e) || 0 : 0;
+      const k0 = st.stake && typeof st.stake === 'object' ? Math.floor(+st.stake.e) || 0 : 0, back = Math.max(e, k0);
+      st.netp = ok ? { mid: p0.mid, q: p0.q ? 1 : 0, g: Math.max(0, Math.min(999, Math.floor(+p0.g || 0))), paid: p0.paid ? 1 : 0, at: +p0.at || 0 } : null;
+      const had = 'stake' in st; delete st.stake; if (back > 0 && back <= 999) addCoin(back); if (had || back > 0) save(); }
     const netPaid = !!(st.netp && st.netp.paid);
+    // 第4.327版：まだ わたして いない 増幅チケット（ctq）・コインの 買い物の とちゅうの しるし（cbuy）
+    st.ctq = (Array.isArray(st.ctq) ? st.ctq : []).filter(q => q && typeof q.id === 'string' && /^cbnet-[A-Za-z0-9]{12,40}-\d{1,3}$/.test(q.id) && NT.some(t => t[1] === q.x && t[2] === q.n)).slice(-20);
+    { const b0 = st.cbuy && typeof st.cbuy === 'object' ? st.cbuy : null; st.cbuy = b0 && typeof b0.id === 'string' && /^[0-9a-z-]{4,40}$/.test(b0.id) && +b0.n > 0 ? { id: b0.id, n: Math.floor(+b0.n) } : null; }
     if (netPaid && st.ms.live === 'fr') { st.ms.live = ''; save(); }
     // 対戦の とちゅうで アプリが 閉じられて いた：とちゅうで やめた のと 同じ（ミッションの 連勝は 0・第4.191版：負けに 数えて いつもの 連勝も 0）
     if (st.ms.live) { if (st.ms.live === 'cpu') st.cps = 0; if (st.ms[st.ms.live] > 0) lostMs = st.ms.live; st.ms[st.ms.live] = 0; st.ms.live = ''; lostLive = st.streak; st.lose += 1; st.streak = 0; save(); }
@@ -364,10 +378,6 @@ const CBApp = (() => {
     const dids = BOARDS.map(d => d.id);                // 第4.185版：プレイボード（解放した もの・えらんだ もの）。ない 名前・解放して いない ものは すてる
     st.boards = Array.isArray(st.boards) ? st.boards.filter((x, i, a) => dids.indexOf(x) >= 0 && a.indexOf(x) === i) : [];
     st.board = st.boards.indexOf(st.board) >= 0 ? st.board : '';
-    // 参加コインを 出した まま 終わって いた（対戦の とちゅうで アプリが 閉じられた など）：その コインは もどらない（とちゅうで やめた のと 同じ）
-    const k = st.stake; st.stake = null;
-    if (k && typeof k === 'object' && Math.floor(+k.e) > 0 && !netPaid) { lostStake = Math.floor(+k.e); save(); }
-    if (k) save();
     st.gifts = Array.isArray(st.gifts) ? st.gifts.filter((x, i, a) => typeof x === 'string' && a.indexOf(x) === i).slice(-60) : [];      // 第4.188版：受け取った ログインボーナスの id
     takeGift();
   }
@@ -415,21 +425,24 @@ const CBApp = (() => {
     return out;
   }
   // 対戦が 終わった：数える → ごほうび（第4.212版：お世話トークンは なし。コンピュータに 連勝で 調査隊切符 tk：足せた 枚数 tkGot）
-  //   第4.179版：バトルコイン ＝ コンピュータに 勝つと 1枚・5連勝 ごとに 5枚（coin）／部屋の 参加コイン（pot）：勝ち＝勝者の 獲得コイン・同点＝参加コインが もどる・負け＝もどらない
+  //   第4.327版：友達バトル・通信対戦は コインなし（参加コイン・勝者の 獲得コインを なくした）。通信対戦の すぐ対戦で 勝つと 増幅チケット（nt）
   //   第4.188版：コンピュータに 勝つと 2枚（coin）＋ 連勝の ボーナス（cb：3連勝 ごとに 6枚・5連勝 ごとに 10枚）
   //   第4.183版：ミッション（ms：この 対戦で 達成した ミッション・msc：その コイン）。勝ち＝連勝 ＋1・負け＝0・同点＝そのまま
   // ミッション達成の 札（第4.279版：終わりの 画面と サーバーが 決めた 終わりの 窓で 同じ もの）
   const msHtml = ms => ms.map(m => `<div class="cbmsn" role="status" aria-label="ミッション達成：${m.n}連勝・バトルコイン ${m.c}枚"><i aria-hidden="true">🎯</i><span>ミッション達成！</span><b>${m.n}連勝</b>${COINI}<b>＋${m.c}枚</b></div>`).join('');
   async function settle(res) {
     if (qRun) return qSettle(res);                     // 第4.196版：決戦調査（いつもの 勝ち負け・ごほうびには 数えない）
-    let coin = 0, cb = 0, tk = 0, pot = null, ms = []; const cpu = !!match && match.kind === 'cpu', k = st.stake, mk = msKind(match);
+    let coin = 0, cb = 0, tk = 0, nt = null, ms = []; const cpu = !!match && match.kind === 'cpu', mk = msKind(match);
     st.ms.live = '';
     if (res === 'win') { st.win += 1; st.streak += 1; if (cpu) { coin = COIN.win; cb = coinBonus(st.streak); tk = tkBonus(st.streak); } ms = msWin(mk); }
     else if (res === 'lose') { st.lose += 1; st.streak = 0; msRoll(); st.ms[mk] = 0; }
     else { st.draw += 1; msRoll(); }
     const pt = cpu ? ptCount(res) : 0;      // 第4.230版：コンピュータに 連勝の ポイント（友達バトルは 数えない・決戦調査は 上の qSettle）
-    if (k) { pot = { e: k.e, w: k.w, add: res === 'win' ? k.w : res === 'draw' ? k.e : 0 }; st.stake = null; }
-    if (match && match.kind === 'net' && st.netp) st.netp.paid = 0;      // 第4.268版：通信対戦の 結果を 数えた
+    if (match && match.kind === 'net' && st.netp) {      // 第4.268版：通信対戦の 結果を 数えた
+      st.netp.paid = 0;
+      // 第4.327版：すぐ対戦で 勝った → 増幅チケットの くじ。先に「まだ わたして いない チケット」（st.ctq）に 書いて、勝ち負けと いっしょに 保存 → ctFlush で わたす（同じ 試合の 番号は 2回 入らない）
+      if (res === 'win' && st.netp.q) { nt = ntDraw(); st.ctq.push({ id: `cbnet-${st.netp.mid}-${st.netp.g}`, x: nt.x, n: nt.n }); }
+    }
     // 第4.280版（まさちゃん 2026/12/12 08:24「バトルコイン増幅チケット 獲得枚数×5・獲得枚数×2」・答え「対戦の前に選んで使う」）：対戦の 前に 選んだ チケット（match.mult）で、
     //   勝った ときに その 対戦の バトルコイン（いつもの ＋2枚 ＋ 連勝の ボーナス）を ×5／×2（ふえた ぶん＝boost）。ミッションの コインは そのまま
     //   第4.291版（まさちゃん 2026/12/15 17:07・答え「なくなる（使った扱い）」）：チケットは 使うと 決めた とき（対戦の はじめ）に 1枚 へる。負け・同点は 増幅なし（もどらない）
@@ -437,11 +450,12 @@ const CBApp = (() => {
     const ctUsed = cpu && match && (match.mult === 5 || match.mult === 2) ? match.mult : 0;
     if (res === 'win' && ctUsed && coin + cb > 0) { mult = ctUsed; boost = (coin + cb) * (mult - 1); }
     if (match) match.mult = 0;
-    const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + cb + boost + (pot ? pot.add : 0) + msc, c0 = st.coin; addCoin(want);
+    const msc = ms.reduce((a, x) => a + x.c, 0), want = coin + cb + boost + msc, c0 = st.coin; addCoin(want);
     save();
+    if (nt) ctFlush();
     const tkGot = tk ? qtAdd(tk) : 0;      // 調査隊切符（15枚 まで）
     if (pt) ptFlush();
-    return { pt: pt, cps: st.cps, res: res, cpu: cpu, streak: st.streak, coin: coin, cb: cb, mult: mult, boost: boost, ctUsed: ctUsed, tk: tk, tkGot: tkGot, tks: tk ? qtNow().n : 0, pot: pot, coins: st.coin, full: st.coin - c0 < want, ms: ms, msc: msc, mk: mk, mst: st.ms[mk] };
+    return { pt: pt, cps: st.cps, res: res, cpu: cpu, streak: st.streak, coin: coin, cb: cb, mult: mult, boost: boost, ctUsed: ctUsed, tk: tk, tkGot: tkGot, tks: tk ? qtNow().n : 0, nt: nt, ntNo: res === 'win' && !!match && match.kind === 'net' && !nt, coins: st.coin, full: st.coin - c0 < want, ms: ms, msc: msc, mk: mk, mst: st.ms[mk] };
   }
   // 第4.230版：コンピュータに 連勝の ポイント。勝ち＝連勝 ＋1（4連勝 400P・6連勝 800P・7連勝から 毎回 300P を st.pq に 書く）・負け＝0・同点＝そのまま
   function ptCount(res) {
@@ -472,15 +486,15 @@ const CBApp = (() => {
   }
   // 配った：対戦 ちゅうの しるし（とちゅうで アプリが 閉じられたら、つぎに 開いた とき その 連勝を 0 に：第4.183版）
   function msLive() { if (!match) return; msRoll(); st.ms.live = qRun ? 'qc' : msKind(match); save(); }      // 第4.196版：決戦調査の 戦は 'qc'
-  // 参加コインを 出す（配った とき：2人とも 自分の 端末で）。出した 数は 対戦が 終わる まで おぼえて おく（st.stake）
-  //   第4.211版（抜け穴を ふさぐ）：持って いる 数が 足りない ときは 出さない（出して いない ので、もどる ことも もらう ことも ない）。
-  //     前は 足りない ぶんを 0 で 止めて「出した」ことに して いた → にせものの ホスト（本物の アプリで ない 相手）が「参加する」を 待たずに 配って すぐ 切ると、出して いない 参加コインが「もどって」ふえた
-  function payStake() {
-    const k = match && match.stake; st.stake = null;
-    if (k && k.e > 0 && st.coin >= k.e) { st.coin -= k.e; st.stake = { e: k.e, w: k.w }; }
-    if (match && match.kind === 'net' && st.netp) { st.netp.g += 1; st.netp.paid = st.stake ? 1 : 0; }      // 第4.268版：何試合目か・参加コインを 出した（結果は サーバーが 決める）
-    save();
+  // まだ わたして いない 増幅チケット（st.ctq）を わたす（TengelCTix.add：同じ id は 1回 だけ）。わたした・もう わたして あった ものは 消す。とちゅうで 閉じても 次に 開いた ときに わたす
+  function ctFlush() {
+    const T = window.TengelCTix; if (!st || !st.ctq.length || !T) return 0;
+    let got = 0; const left = st.ctq.filter(q => { if (T.add(q.x, q.n, q.id)) { got += q.n; return false; } return !T.has(q.id); });
+    if (left.length !== st.ctq.length) { st.ctq = left; save(); }
+    return got;
   }
+  // 配った：通信対戦は 何試合目か（g）と「結果を まだ 数えて いない」しるし（paid）。結果は サーバーが 決める（第4.268版）
+  function dealMark() { if (match && match.kind === 'net' && st.netp) { st.netp.g += 1; st.netp.paid = 1; save(); } }
 
   // ---------- 音 ----------
   //   第4.178版：カードバトルの 中の 設定（ボードの 歯車）で BGM・効果音を オン／オフ できる。決めて いない 間は アプリの「効果音」の 設定と 同じ（前の 版の 動き）：
@@ -751,7 +765,7 @@ const CBApp = (() => {
 #cbOv .cbb small{display:block;font-weight:400;font-size:11.5px;opacity:.85}
 
 #cbOv .cbmenu{align-items:center;justify-content:flex-start;gap:10px;padding-left:22px;padding-right:22px;text-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:calc(var(--sat,env(safe-area-inset-top)) + 50px);padding-bottom:calc(var(--sab,env(safe-area-inset-bottom)) + 14px)}
-#cbOv .cbmenu>.lg{flex:none;margin-top:auto}#cbOv .cbmenu>.btns{flex:none;margin-bottom:auto}#cbOv .cbmenu>h1,#cbOv .cbmenu>.rec,#cbOv .cbmenu>.cbcoinl{flex:none}      /* 第4.267版：前はまん中にそろえていて、入りきらない分が上と下にはみ出してロゴの上が切れていた → 入りきるときはまん中（上と下のmargin:auto）・入りきらないときは上から並べてスクロール。上の50pxは「← 戻る」の段（ロゴと重ならない）*/
+#cbOv .cbmenu>.lg{flex:none;margin-top:auto}#cbOv .cbmenu>.btns{flex:none;margin-bottom:auto}#cbOv .cbmenu>h1,#cbOv .cbmenu>.rec,#cbOv .cbmenu>.cbcoinr{flex:none}      /* 第4.267版：前はまん中にそろえていて、入りきらない分が上と下にはみ出してロゴの上が切れていた → 入りきるときはまん中（上と下のmargin:auto）・入りきらないときは上から並べてスクロール。上の50pxは「← 戻る」の段（ロゴと重ならない）*/
 #cbOv .cbmenu .lg{width:min(58vw,230px);height:auto;aspect-ratio:1;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
 #cbOv .cbmenu h1{margin:0;font-size:30px;line-height:1.15;letter-spacing:.04em}
 #cbOv .cbmenu h1 small{display:block;font-size:13px;letter-spacing:.3em;margin-bottom:2px}
@@ -1075,7 +1089,7 @@ const CBApp = (() => {
 #cbOv .cbdz{padding-left:0;padding-right:0}
 #cbOv .cbdz .hd{flex:none;height:48px;display:flex;align-items:center;gap:8px;padding:0 12px}
 #cbOv .cbdz .hd b{flex:1;text-align:center;font-size:17px;color:#ffe9a8;margin-right:64px}
-#cbOv .cbdz>.cbcoinl{flex:none;margin:0 0 6px}
+#cbOv .cbdz>.cbcoinr{margin:0 0 6px}
 #cbOv .cbdz .tabs{flex:none;display:flex;gap:4px;margin:0 14px 4px;padding:3px;border-radius:24px;border:1.5px solid #c9a35a;background:#1b1209}
 #cbOv .cbdz .tabs button{flex:1 1 0;min-width:0;height:40px;border:0;border-radius:20px;background:none;color:#bfa873;font-size:min(14px,3.75vw);font-weight:700;padding:0 2px;white-space:nowrap}
 #cbOv .cbdz .tabs button.on{background:linear-gradient(180deg,#ffe9a8,#e2a83e);color:#3a2206}
@@ -1147,7 +1161,7 @@ const CBApp = (() => {
 #cbOv .cbmod .pkod td{text-align:right;color:#ffe07a;white-space:nowrap}
 #cbOv .cbmod .pkod small{display:block;font-size:11px;color:#d9c08c;font-weight:400}
 #cbOv .cbmod p.sm{font-size:12px;color:#d9c08c}
-#cbOv .cbmod.cbodm{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}#cbOv .cbmod.cbodm>:first-child{margin-top:auto}#cbOv .cbmod.cbodm>:last-child{margin-bottom:auto}
+#cbOv .cbmod.cbodm{background:rgba(8,5,2,.95);justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}#cbOv .cbmod.cbodm>:first-child{margin-top:auto}#cbOv .cbmod.cbodm>:last-child{margin-bottom:auto}
 #cbOv .cbpk{--k:1;align-items:center;background:radial-gradient(90% 55% at 50% 44%,rgba(98,56,160,.42),rgba(0,0,0,0) 72%),#0c0812}
 #cbOv .cbpk .pkhd{flex:none;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #cbOv .cbpk .pkhd b{font-size:22px;letter-spacing:.06em}
@@ -1313,6 +1327,33 @@ const CBApp = (() => {
 #cbOv .qctl{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;font-size:13px;line-height:1.45;color:#ffe9b0}#cbOv .qctl img{height:1.5em;width:auto;border-radius:3px}
 #cbOv .cbct .ctpic{margin:4px auto 8px;max-width:300px}#cbOv .cbct .ctpic img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 #cbOv .cbct .ctb{display:flex;flex-direction:column;align-items:center;line-height:1.25}#cbOv .cbct .ctb b{font-size:22px;color:#8a1d05;text-shadow:0 1px 0 rgba(255,244,214,.7)}#cbOv .cbct .ctb small{font-size:11.5px;opacity:.85}#cbOv .cbct .ctb[disabled]{opacity:.45}
+/* 第4.327版：通信対戦でもらえる増幅チケット（通信対戦の画面・終わりの画面）*/
+#cbOv .cbstk .blk.ntb{display:flex;align-items:center;gap:11px}#cbOv .cbstk .blk.ntb>img{flex:none;width:96px;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+#cbOv .cbstk .blk.ntb b{display:block;font-size:14.5px;line-height:1.4;color:#ffe9a8}#cbOv .cbstk .blk.ntb small{display:block;margin:2px 0 6px;font-size:11.5px;line-height:1.45;color:#d9c08c}
+#cbOv .cbntk{display:flex;align-items:center;gap:17px;box-sizing:border-box;width:100%;max-width:330px;margin:2px auto;padding:9px 12px 9px 10px;border-radius:16px;border:1.5px solid #6fe09a;background:rgba(80,200,120,.16);text-align:left;animation:cbget .5s cubic-bezier(.2,1.4,.4,1) 1 both}
+#cbOv .cbntk .pic{position:relative;flex:none;width:112px}#cbOv .cbntk .pic img{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+#cbOv .cbntk .pic i{position:absolute;right:-7px;bottom:-7px;min-width:34px;box-sizing:border-box;padding:0 6px;border-radius:13px;border:1.5px solid #fff4d2;background:#1f7a43;color:#fff;font:700 15px/22px "BIZ UDPGothic","Hiragino Sans",sans-serif;font-style:normal;text-align:center}
+#cbOv .cbntk .tx{flex:1 1 auto;min-width:0}#cbOv .cbntk .tx b{display:block;font-size:12px;line-height:1.45;color:#dff5e6;word-break:normal}#cbOv .cbntk .tx em{display:block;font-style:normal;font-weight:700;font-size:19px;line-height:1.35;color:#ffe07a;white-space:nowrap}
+#cbOv .cbntk.x5{border-color:#ffd76a;background:linear-gradient(180deg,rgba(255,206,92,.3),rgba(170,96,10,.22));box-shadow:0 0 18px rgba(255,206,92,.35)}#cbOv .cbntk.x5 .pic i{background:#b3261e}#cbOv .cbntk.x5 .tx b{color:#ffefc4}
+@media (prefers-reduced-motion: reduce){#cbOv .cbntk{animation:none}}
+/* 第4.327版：バトルコインを買う（コインの行のボタン・窓）*/
+#cbOv .cbcoinr{display:flex;align-items:center;justify-content:center;gap:10px;flex:none}
+#cbOv .cbb.sm.bybt{position:relative;min-height:32px;height:32px;margin:-4px 0;padding:0 13px;font-size:13.5px}#cbOv .cbb.sm.bybt::after{content:"";position:absolute;inset:-7px -6px}
+#cbOv .cbmod.cbbuy{background:rgba(8,5,2,.95);justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}#cbOv .cbmod.cbbuy>:first-child{margin-top:auto}#cbOv .cbmod.cbbuy>:last-child{margin-bottom:auto}
+#cbOv .cbbuy .bynow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;max-width:350px}
+#cbOv .cbbuy .bynow div{padding:6px 6px 7px;border-radius:12px;background:rgba(255,236,190,.09);border:1px solid rgba(255,226,160,.28)}
+#cbOv .cbbuy .bynow small{display:block;font-size:11px;line-height:1.4;color:#d9c08c}#cbOv .cbbuy .bynow b{font-size:19px;line-height:1.3;color:#ffe07a;white-space:nowrap}#cbOv .cbbuy .bynow i{font-style:normal;font-size:12.5px;font-weight:400;color:#d9c08c;margin-left:2px}
+#cbOv .cbbuy .bymsg{min-height:20px;font-size:13px;line-height:20px;font-weight:700;color:#a5f0bb}#cbOv .cbbuy .bymsg.ng{color:#ffb38a}
+#cbOv .cbbuy .byl{display:flex;flex-direction:column;gap:7px;width:100%;max-width:350px}
+#cbOv .cbbuy .byr{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:54px;padding:6px 9px 6px 11px;border-radius:14px;background:rgba(255,236,190,.09);border:1.5px solid rgba(255,226,160,.3);text-align:left}
+#cbOv .cbbuy .byr.cf{border-color:#ffd76a;background:rgba(255,214,120,.18)}#cbOv .cbbuy .byr.off .n,#cbOv .cbbuy .byr.off .c{opacity:.5}
+#cbOv .cbbuy .byr .n{flex:none;min-width:91px;font-size:13px;color:#f0dfb6;white-space:nowrap}#cbOv .cbbuy .byr .n b{font-size:19px;color:#ffe07a;margin-right:1px}
+#cbOv .cbbuy .byr .c{flex:1 1 auto;min-width:0;line-height:1.3;white-space:nowrap}#cbOv .cbbuy .byr .c b{display:block;font-size:15px;color:#fff1cf}#cbOv .cbbuy .byr .c small{display:block;font-size:11px;color:#d9c08c}
+#cbOv .cbbuy .byr.cf .c{display:none}#cbOv .cbbuy .byr.cf [data-cb=byno]{margin-left:auto}
+#cbOv .cbbuy .byr>i{flex:none;font-style:normal;font-size:12px;line-height:1.4;font-weight:700;color:#ffb38a;text-align:center;white-space:nowrap}
+#cbOv .cbbuy .byr .cbb{flex:none;min-width:70px;min-height:40px}
+@media (max-width:359px){#cbOv .cbbuy .byr.cf{flex-wrap:wrap}#cbOv .cbbuy .byr.cf .n{flex:1 0 100%}#cbOv .cbbuy .byr.cf .cbb{flex:1 1 auto;margin-left:0;padding:0 10px;white-space:nowrap}}
+#cbOv .cbbuy .bynt{font-size:12px;line-height:1.6;color:#d9c08c}
 /* 第4.196版：決戦調査（メニューのボタン・マップ・エリアの窓・フィールド・敵HPゲージ・戦のあいだ・勝利の演出）*/
 #cbOv .cbmenu .cbb.qb{background:linear-gradient(180deg,#8a3aa0,#4a1660);color:#fff0fb;border-color:#e6b4ff;box-shadow:0 3px 0 #22072c,0 6px 12px rgba(0,0,0,.45),0 0 12px rgba(206,130,255,.35)}
 #cbOv .cbmenu .cbb.qb small{color:#f3dcff}
@@ -1546,7 +1587,7 @@ ${SH_CSS}${SH2_CSS}
     ov = document.createElement('div'); ov.id = 'cbOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'TENGERカードバトル');
     ov.innerHTML = '<div class="cbbg"><div class="cbfire"></div></div>'
       + '<section class="cbs cbmenu" data-s="menu"><button type="button" class="cbb dk sm cbx" data-cb="close">← 戻る</button>'
-      + '<img class="lg" src="cb_logo.webp" alt=""><h1 class="gold"><small>TENGER</small>カードバトル</h1><p class="rec"></p><p class="cbcoinl"></p>'
+      + '<img class="lg" src="cb_logo.webp" alt=""><h1 class="gold"><small>TENGER</small>カードバトル</h1><p class="rec"></p><div class="cbcoinr"><p class="cbcoinl"></p><span class="byb"></span></div>'
       + '<div class="btns"><button type="button" class="cbb" data-cb="cpu">コンピュータと対戦</button>'
       + '<button type="button" class="cbb nb" data-cb="net">🌐 通信対戦<small>ネットで対戦（離れていてもOK）</small></button>'      // 第4.268版（まさちゃん 12/06 11:25「コンピュータと対戦の下に、通信対戦の入れて！」）
       + '<button type="button" class="cbb qb" data-cb="quest">⚔️ 決戦調査<small class="qsn"></small></button>'
@@ -1667,12 +1708,12 @@ ${SH_CSS}${SH2_CSS}
     //   メニューは 勝ち負けの 数 と バトルコインの 数 だけ。もらえる ものの 説明（調査隊切符・ポイント・バトルコイン・ログインボーナス）は ミッションの 画面（showMs）
     $('.rec', scr.menu).innerHTML = tot ? `<b>${st.win}</b>勝 <b>${st.lose}</b>敗 <b>${st.draw}</b>分` + (st.streak > 0 ? `　今 <b>${st.streak}</b>連勝！` : '') : '';
     $('.cbcoinl', scr.menu).innerHTML = `${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span>`;
+    $('.byb', scr.menu).innerHTML = buyBtn('sm');      // 第4.327版：バトルコインを 買う
     $('[data-cb=ms] .msn', scr.menu).textContent = `今月 ${msDone()}／${MS_ALL}達成`;      // 第4.183版：ミッション
     qRoll(); $('[data-cb=quest] .qsn', scr.menu).textContent = st.q.clr >= QN ? `今月は全部討伐！（${QN}／${QN}）` : `今月 ${st.q.clr}／${QN}討伐・次はレベル${qOpen()}`;      // 第4.196版：決戦調査
     bgmTrack('main');
     const lw = [];
     if (lostLive >= 0) { lw.push(lostLive > 0 ? `負けに数えたよ（${lostLive}連勝は0に戻ったよ）` : '負けに数えたよ'); lostLive = -1; }      // 第4.191版
-    if (lostStake > 0) { lw.push(`参加コイン${lostStake}枚は戻らなかったよ`); lostStake = 0; }
     if (lostQ) { lw.push('決戦調査は失敗になったよ'); lostQ = false; }      // 第4.196版
     if (lostMs) { lw.push(`ミッションの連勝（${MS_WHO[lostMs]}）は0に戻ったよ`); lostMs = ''; }
     const tw = lw.length ? ['前の対戦が途中で終わったので、\n' + lw.join('\n')] : [];
@@ -1776,10 +1817,11 @@ ${SH_CSS}${SH2_CSS}
       + '<details class="hdt"><summary>捨て札</summary><ul><li>ボードの「<b>捨て札</b>」をタップすると、捨て札を見られるよ</li><li><b>終わったターンの捨て札</b>（2人が出したカード）と、<b>効果で捨てたカード</b>に分けて出るよ</li></ul></details>'
       + `<details class="hdt"><summary>ご褒美・調査隊切符</summary><ul><li>コンピュータに勝つと<b>バトルコイン</b>（下の「バトルコイン」）</li><li>コンピュータに${TK_BONUS.map(t => `<b>${t[0]}連勝ごとに調査隊切符 ${t[1]}枚</b>`).join('・')}（${TK_BONUS.reduce((a, t) => a * t[0], 1)}連勝など、両方のときは両方。調査隊切符は${QT.max}枚まで）</li><li>${ptRule()}（アプリのポイントに入るよ。数えるのはコンピュータとの連勝だけ：友達バトル・決戦調査はポイントなし・この連勝にも数えないよ）</li><li>負けると連勝は0に戻るよ。同点はそのまま。対戦の途中でやめた・アプリを閉じたときも負けになるよ</li></ul></details>`
       + `<details class="hdt"><summary>バトルコイン</summary><ul><li><b>コンピュータに勝つと${COIN.win}枚</b>もらえるよ。連勝するとボーナス：${COIN.bonus.map(t => `<b>${t[0]}連勝ごとに ＋${t[1]}枚</b>`).join('・')}（${COIN.bonus.reduce((a, t) => a * t[0], 1)}連勝など、両方のときは両方）</li>`
-      + `<li><b>毎日のログインボーナス</b>でも<b>${COIN.day}枚</b>（<b>7日目は ＋${COIN.day7}枚</b>）もらえるよ。<b>買うことはできない</b>よ</li>`
-      + '<li><b>バトルコイン増幅チケット</b>（×5・×2）：<b>コンピュータとの対戦</b>・<b>決戦調査</b>の前に使うか選べるよ。使うとチケットは1枚へって、勝つとその対戦でもらえるバトルコイン（連勝ボーナスも）が×5か×2（決戦調査は、討伐したときのバトルコインが×5か×2）。負け・同点のときは増幅なし（チケットは戻らないよ）。ミッションのコインはそのまま。<b>友達バトル・通信対戦では使えない</b>よ</li>'      // 第4.290版・第4.291版
-      + '<li>友達と対戦する部屋を作るとき、<b>参加コイン</b>と<b>勝者の獲得コイン</b>（参加コインの2倍まで）を決められるよ</li><li>部屋に入る人は、同じ数の参加コインを持っていないと入れないよ</li>'
-      + '<li>2人とも初めに参加コインを出す。<b>勝った人は、テンゲルから獲得コインをプレゼントでもらえる</b>。同点は参加コインが戻る</li><li><b>途中でやめると、参加コインは戻らない</b>（つながりが切れたときは戻るよ）</li><li>相手が途中でやめたとき：あなたがカードを3回出した後なら獲得コインをもらえる。その前なら参加コインが戻るよ</li></ul></details>'
+      + `<li><b>毎日のログインボーナス</b>でも<b>${COIN.day}枚</b>（<b>7日目は ＋${COIN.day7}枚</b>）もらえるよ</li>`
+      + (buyOk() ? `<li><b>ポイント</b>を使って買うこともできるよ：${window.TengelWallet.cb.packs().map(([n, c]) => `${nf(n)}枚 <b>${nf(c)}P</b>`).join('・')}（持てるのは${nf(COIN.max)}枚まで・買ったコインはポイントに戻せないよ）</li>` : '')      // 第4.327版
+      + '<li><b>バトルコイン増幅チケット</b>（×5・×2）：<b>コンピュータとの対戦</b>・<b>決戦調査</b>の前に使うか選べるよ。使うとチケットは1枚へって、勝つとその対戦でもらえるバトルコイン（連勝ボーナスも）が×5か×2（決戦調査は、討伐したときのバトルコインが×5か×2）。負け・同点のときは増幅なし（チケットは戻らないよ）。ミッションのコインはそのまま。<b>友達バトル・通信対戦では使えない</b>よ</li>'
+      + `<li>チケットは、<b>通信対戦の「すぐ対戦」で勝つ</b>ともらえるよ：${NT.slice().reverse().map(([d, x, n]) => `×${x}を${n}枚 <b>${d ? '1/' + d : '通常'}</b>`).join('・')}（どれか1つ）</li>`      // 第4.327版      // 第4.290版・第4.291版
+      + '<li><b>友達バトル・通信対戦では、バトルコインは使わない</b>よ（勝っても負けても、増えたり減ったりしない）</li></ul></details>'
       + `<details class="hdt"><summary>デザインカスタム</summary><ul><li>メニューの「<b>デザインカスタム</b>」で、カードの<b>表</b>・<b>裏</b>と<b>プレイボード</b>のデザインを変えられるよ</li>`
       + `<li><b>カードの表</b>は<b>カードパック</b>で集めるよ：1パック<b>バトルコイン ${PACK.cost}枚</b>・<b>${PACK.size}枚</b>入り（ノーマル ${PACK.size - 1}枚 ＋ くじの1枚）</li>`
       + `<li>くじの1枚：<b>レア4パックに1枚</b>・<b>超レア約14パックに1枚</b>（どちらも神様馬・幻の馬を含む）・<b>神様馬／幻の馬のレア20パックに1枚</b>・<b>神様馬／幻の馬の超レア100パックに1枚</b>（どれも平均。詳しい確率はカードパックの「出る確率」）</li>`
@@ -1806,15 +1848,69 @@ ${SH_CSS}${SH2_CSS}
       + `<li>⏱ 友達バトルは、カードをセットするまでの時間が<b>${Math.round(SET_LIMIT / 1000)}秒</b>（名前のよこに自分と友達ののこりが出るよ）。すぎたら手札から<b>自動で1枚セット</b>（タップして開いていたカード・なければランダム）。相手の4の効果で<b>交換するカードを選ぶときも${Math.round(SET_LIMIT / 1000)}秒</b>。カードの動きや効果の札が出ている間は時計が止まるよ。<b>自動で出したカードの効果は使わない</b>よ。ほかの「効果を使う？」には時間の決まりはないよ</li>`
       + '<li>2人とも同じ版のアプリで遊んでね（版がちがうと「アプリの版がちがう」と出るよ）</li></ul></details>'
       + '<details class="hdt"><summary>🌐 通信対戦（ネット）</summary><ul><li>メニューの「🌐 通信対戦」で、<b>ネットでつながって</b>対戦するよ（離れていてもOK）。テンゲルのサーバーを通るよ</li>'      // 第4.268版
-      + `<li><b>参加コイン</b>は${NET_E.join('・')}枚から選ぶよ。勝った人は<b>2倍</b>もらえる。同点は戻るよ</li>`
-      + '<li>「すぐ対戦」＝同じ枚数を選んだ人と対戦（相手の名前は出ないよ）。友達と遊ぶときは「番号を作る」→ 出てきた<b>番号（6桁）</b>を友達に教えて、友達は「番号で入る」で入れるよ</li>'
-      + '<li><b>決戦宝石</b>は「あり／なし」を選べるよ（ありにすると、2人とも5つの宝石を使えるよ）。「すぐ対戦」は<b>同じ枚数で、決戦宝石も同じ</b>にした人とだけ対戦するよ。番号の部屋は作った人の決まりで、入る人も同じ決まりにしてから入ってね</li>'      // 第4.288版
-      + '<li>途中でやめると負け（参加コインは戻らない）。つながりが切れて<b>60秒</b>もどらないと負け・2人とも切れたら参加コインが戻るよ。配る前に相手がいなくなったときはコインは動かないよ</li>'
+      + `<li><b>コインは使わない</b>よ。「すぐ対戦」で勝つと、<b>${CT_NAME}</b>がもらえるよ（もらえる確率は、上の「バトルコイン」か、通信対戦の画面で見られるよ）。番号で友達と対戦のときは、チケットはなし</li>`      // 第4.327版
+      + '<li>「すぐ対戦」＝今さがしている人と対戦（相手の名前は出ないよ）。友達と遊ぶときは「番号を作る」→ 出てきた<b>番号（6桁）</b>を友達に教えて、友達は「番号で入る」で入れるよ</li>'
+      + '<li><b>決戦宝石</b>は「あり／なし」を選べるよ（ありにすると、2人とも5つの宝石を使えるよ）。「すぐ対戦」は<b>決戦宝石を同じ</b>にした人とだけ対戦するよ。番号の部屋は作った人の決まりで、入る人も同じ決まりにしてから入ってね</li>'      // 第4.288版
+      + '<li>途中でやめると負け。つながりが切れて<b>60秒</b>もどらないと負け・2人とも切れたときや、配る前に相手がいなくなったときは数えないよ</li>'
       + '<li>対戦の途中でアプリが閉じたときは、次に開いたとき「対戦にもどる」か、サーバーが決めた結果で数えるよ</li>'
       + `<li>⏱ カードをセットするまでの時間は友達バトルと同じ<b>${Math.round(SET_LIMIT / 1000)}秒</b>。ミッションは「友達バトル」に数えるよ</li></ul></details>`
       + '<p class="hend">カードの絵をタップすると大きく見られるよ</p>'
       + '</div>';
     show('help');
+  }
+
+  // ---------- バトルコインを ポイントで 買う（第4.327版・まさちゃん 2026/12/31 01:43「バトルコインをポイントで購入できるようにして！」）----------
+  //   組と 値段は points.js の COIN_PACKS（TengelWallet.cb）。「買う」→ その 行が「やめる／○Pで買う」に かわる → もう一度 押して 決まり（お世話トークンの 購入と 同じ 形）
+  //   ・途中で 閉じても ずれない：先に 買い物の しるし（st.cbuy＝{ id, n }）を 保存 → 台帳に 入ったら コインを 足して しるしを 消す（1回の 保存で）。
+  //     台帳に 入った あと・コインを 足す 前に アプリが 閉じた ときは、つぎに カードバトルを 開いた ときに 台帳を 見て わたす（buyBack）。台帳に なければ しるし だけ 消す（ポイントは へって いない）
+  //   ・持てる 数（COIN.max）を こえる 組は 買えない・買った コインは ポイントに 戻せない。前は 参加コイン（勝った 人が 2倍）が あった ので 買えない 決まりに して いた → 参加コインを なくした ので 買えるように した
+  let by = null;                                       // { conf：たしかめて いる 組, busy, note：{ t, ng }, back：閉じたら もどる 窓 }
+  const buyOk = () => { const w = window.TengelWallet; return !!(w && w.on && w.cb && typeof w.cb.buy === 'function' && typeof w.avail === 'function'); };
+  const buyBtn = (cls, r, ck, id) => (buyOk() ? `<button type="button" class="cbb${cls === 'sm' ? ' sm bybt' : ' byb2'}" data-cb="by"${r ? ` data-r="${r}" data-ck="${ck || ''}" data-id="${id || ''}"` : ''}>${cls === 'sm' ? '＋買う' : 'バトルコインを買う'}</button>` : '');
+  function coinShop(back) { if (!buyOk() || (by && by.busy)) return; by = { conf: 0, busy: false, note: null, back: back || null }; paintShop(); }
+  function paintShop() {
+    if (!by || !buyOk()) return;
+    const w = window.TengelWallet, pts = Math.max(0, Math.round(+w.avail() || 0)), dis = by.busy ? ' disabled' : '';
+    const row = ([n, c]) => {
+      const why = st.coin + n > COIN.max ? `${nf(COIN.max)}枚を<br>超える` : pts < c ? 'ポイントが<br>足りない' : '', cf = !why && by.conf === n;
+      return `<div class="byr${cf ? ' cf' : ''}${why ? ' off' : ''}" data-n="${n}"><span class="n">${COINI}<b>${nf(n)}</b>枚</span><span class="c"><b>${nf(c)}P</b><small>約${Math.round(c / n)}P／枚</small></span>`
+        + (why ? `<i>${why}</i>` : cf ? `<button type="button" class="cbb dk sm" data-cb="byno"${dis}>やめる</button><button type="button" class="cbb sm" data-cb="bygo" data-n="${n}"${dis}>${by.busy ? '…' : nf(c) + 'Pで買う'}</button>` : `<button type="button" class="cbb sm" data-cb="byask" data-n="${n}"${dis}>買う</button>`) + '</div>';
+    };
+    modal(`<h3 class="gold">バトルコインを買う</h3><div class="bynow"><div><small>持っているコイン</small><b>${COINI}${nf(st.coin)}<i>枚</i></b></div><div><small>使えるポイント</small><b>${nf(pts)}<i>P</i></b></div></div>`
+      + `<p class="bymsg${by.note && by.note.ng ? ' ng' : ''}" role="status">${by.note ? esc(by.note.t) : ''}</p><div class="byl">${w.cb.packs().map(row).join('')}</div>`
+      + '<p class="bynt">コインは、カードパック・カードの裏・プレイボードに使うよ。<br>買ったコインはポイントに戻せないよ</p>'
+      + `<div class="rowb"><button type="button" class="cbb dk" data-cb="byod"${dis}>出る確率</button><button type="button" class="cbb dk" data-cb="byx"${dis}>閉じる</button></div>`, 'cbbuy');
+  }
+  async function buyGo(n) {
+    const w = window.TengelWallet, pk = buyOk() ? w.cb.packs().find(x => x[0] === n) : null, B = by;
+    if (!B || B.busy || B.conf !== n || !pk || st.coin + n > COIN.max) return;
+    B.busy = true; paintShop();
+    const id = 'c' + Date.now().toString(36) + '-' + randInt(1679616).toString(36);
+    let r = { ok: false, why: 'err' };
+    st.cbuy = { id: id, n: n };
+    if (saveOk()) { try { r = await w.cb.buy(id, n) || r; } catch (e) { if (w.cb.paid(id)) r = { ok: true }; } }
+    st.cbuy = null; if (r.ok) addCoin(n); save();      // コインを 足すのと しるしを 消すのは 1回の 保存で
+    B.busy = false; B.conf = 0;
+    B.note = r.ok ? { t: `バトルコイン${nf(n)}枚を買ったよ！（${nf(pk[1])}P）` } : { ng: true, t: r.why === 'short' ? `ポイントが足りないよ${r.need > 0 ? `（あと${nf(r.need)}P）` : ''}` : 'うまく買えなかったよ。もう一度試してね' };
+    se(r.ok ? 'magic' : 'tap', 0.8);
+    if (by === B && modEl.classList.contains('cbbuy')) paintShop();
+  }
+  // 閉じる：もとの 画面を 書き直す（コインの 数）。カードの裏・プレイボードの 窓から 来た ときは、その 窓に もどる
+  function buyX() {
+    const b = by; if (b && b.busy) return;
+    by = null; closeMod();
+    if (screen === 'menu') return showMenu();
+    if (screen === 'pk') return pkPaint();             // パックを 開けた 画面から（「もう 1パック」が 押せるように なる）
+    if (screen !== 'dz') return;
+    showDz(); const k = b && b.back; if (k) { if (k.r === 'bd') bdItem(k.id); else if (k.r === 'dz') dzItem(k.ck || null, k.id); }
+  }
+  // 前に 買って すぐ 閉じた：台帳に 入って いれば コインを わたす・入って いなければ しるし だけ 消す
+  async function buyBack() {
+    const b = st && st.cbuy, w = window.TengelWallet; if (!b || !buyOk()) return;
+    try { await w.ready; } catch (e) { return; }
+    if (!st.cbuy || st.cbuy.id !== b.id || (by && by.busy)) return;
+    const ok = w.cb.paid(b.id); st.cbuy = null; if (ok) addCoin(b.n); save();
+    if (ok && ov.classList.contains('on')) { if (screen === 'menu' && !modOn()) showMenu(); toast(`前に買ったバトルコイン${nf(b.n)}枚を\n受け取ったよ（今 ${nf(st.coin)}枚）`, 3.2); }
   }
 
   // ---------- デザインカスタム（第4.182版）----------
@@ -1861,7 +1957,7 @@ ${SH_CSS}${SH2_CSS}
         + (DZ_TOK.some(k => FACES.some(f => f.k === k && dzShow(f))) ? '<p class="dzn">トークン：決戦調査・友達バトルの決戦宝石で出るトークンの絵を、五宝の覚醒のゴッドパックで出た着せ替えにかえられるよ（強さ・効果はかわらないよ）</p>' : '')
         + `<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア${ultraOwned() ? '・SEC＝シークレットレア・USEC＝ウルトラシークレットレア・超USEC＝超ウルトラシークレットレア' : ''}）。` + '選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達バトル・通信対戦では、相手のカードは相手が選んだデザインになるよ</p>';
     scr.dz.innerHTML = '<div class="hd"><button type="button" class="cbb dk sm" data-cb="dzx">← 戻る</button><b>デザインカスタム</b></div>'
-      + `<p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span></p>`
+      + `<div class="cbcoinr"><p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span></p>${buyBtn('sm')}</div>`
       + '<div class="tabs" role="tablist">' + [['p', 'カードパック'], ['f', '表'], ['b', '裏'], ['d', 'ボード']].map(([t, l]) => `<button type="button" role="tab" data-cb="dztab" data-t="${t}" class="${dzTab === t ? 'on' : ''}" aria-selected="${dzTab === t}">${l}</button>`).join('') + '</div>'
       + `<div class="bd">${body}${testOn() ? window.CBTest.html() : ''}</div>`;
     show('dz');
@@ -1881,7 +1977,7 @@ ${SH_CSS}${SH2_CSS}
     else if (own) btns = `<button type="button" class="cbb" data-cb="dzuse" data-id="${id || ''}" data-ck="${kind || ''}">このデザインを使う</button>`;
     else if (d.k) btns = `<p class="cbneed pk">${d.set === 2 ? `新弾パック「五宝の覚醒」で出るよ（${esc(GROUP2[pkGroupOf(d)])}）${ultraOwned() ? '' : '<br>五宝の覚醒は、ウルトラパックを持っていると開けられるよ'}` : `カードパックで出るよ（${esc(GROUP[pkGroupOf(d)])}）`}</p>${dzTab === 'p' ? '' : d.set === 2 ? '<button type="button" class="cbb" data-cb="pkgo2" data-s="2">カードパックへ</button>' : '<button type="button" class="cbb" data-cb="dztab" data-t="p" data-s="1">カードパックへ</button>'}`;      // 第4.280版：五宝の覚醒の カード（1弾は 前と 同じ ボタン：1弾の タブへ）      // 第4.189版：おもては パックで
     else if (st.coin >= d.cost) btns = `<button type="button" class="cbb" data-cb="dzopen" data-id="${d.id}" data-ck="${kind || ''}">${COINI}バトルコイン${d.cost}枚で解放</button>`;
-    else btns = `<button type="button" class="cbb" disabled>${COINI}バトルコイン${d.cost}枚で解放</button><p class="cbneed">あと${d.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>`;
+    else btns = `<button type="button" class="cbb" disabled>${COINI}バトルコイン${d.cost}枚で解放</button><p class="cbneed">あと${d.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>${buyBtn('', 'dz', kind, id)}`;
     modal(`<h3 class="gold">${esc(d ? d.name : 'いつもの')}<small>${esc(dzWhat(kind))}${d && d.k ? '・' + RAR[d.r] : ''}</small></h3><div class="big"><img src="${big}" alt="${esc(dzWhat(kind))}"></div>`
       + `<div class="col">${btns}<button type="button" class="cbb dk" data-cb="dzback">戻る</button></div>`, 'cbdzm');
   }
@@ -1923,7 +2019,7 @@ ${SH_CSS}${SH2_CSS}
     if (used) btns = '<button type="button" class="cbb" disabled>使っているよ</button>';
     else if (own) btns = `<button type="button" class="cbb" data-cb="bduse" data-id="${id || ''}">このボードを使う</button>`;
     else if (st.coin >= d.cost) btns = `<button type="button" class="cbb" data-cb="bdopen" data-id="${d.id}">${COINI}バトルコイン${d.cost}枚で解放</button>`;
-    else btns = `<button type="button" class="cbb" disabled>${COINI}バトルコイン${d.cost}枚で解放</button><p class="cbneed">あと${d.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>`;
+    else btns = `<button type="button" class="cbb" disabled>${COINI}バトルコイン${d.cost}枚で解放</button><p class="cbneed">あと${d.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>${buyBtn('', 'bd', '', id)}`;
     modal(`<h3 class="gold">${esc(d ? d.name : 'いつもの')}<small>プレイボード</small></h3><div class="big bd"><img src="${d ? d.b : 'cb_board.webp'}" alt="プレイボード"></div>`
       + `<div class="col">${btns}<button type="button" class="cbb dk" data-cb="dzback">戻る</button></div>`, 'cbdzm');
   }
@@ -1990,7 +2086,7 @@ ${SH_CSS}${SH2_CSS}
   const pkUnseen = () => (st && st.pkh ? st.pkh.filter(h => !h.v) : []);
   // パックの 絵（まさちゃんの 絵 cb_pack.webp：15:39「パックの画像これ使える？」）・ゆっくり 通る 光の すじ（絵の 形で 切る）。開ける 画面の 大きい パックは 2まい かさねて、上の ギザギザ（.tp）が 切れて とぶ
   const packArt = (cls, S) => { S = S || PACKS[1]; return `<div class="pkart${S.cls}${cls ? ' ' + cls : ''}"${cls === 'big' ? ' data-cb="pkrip" role="button" aria-label="パックを開ける"' : cls === 'ul' ? ' data-cb="ulpk" role="button" tabindex="0" aria-label="ウルトラパックの画面を開く"' : ' aria-hidden="true"'}>${cls === 'big' ? `<img class="bd" src="${S.art}" alt="" draggable="false"><img class="tp" src="${S.art}" alt="" draggable="false">` : `<img src="${S.art}" alt="" draggable="false">`}</div>`; };      // 第4.280版：S＝パックの 種類（2弾は 五宝の覚醒の 絵）
-  const pkNeed = (S) => `<p class="cbneed">あと${(S || PACKS[1]).P.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>`;
+  const pkNeed = (S) => `<p class="cbneed">あと${(S || PACKS[1]).P.cost - st.coin}枚足りないよ<br>（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）</p>${buyBtn('')}`;
   const pct = (p, s) => { const v = p * 100; if (s === 2) return String(v >= 1 ? +v.toFixed(2) : +v.toPrecision(3)) + '%'; return (Math.round(p * 10000) / 100).toFixed(2).replace(/\.?0+$/, '') + '%'; };      // 第4.280版：五宝の覚醒（s＝2）は 小さい 確率（0.005% など）も 0 に しない（デモと 同じ 書き方）
   const nf = n => Number(n).toLocaleString('ja-JP');
   const when = t => { const d = new Date(t || 0); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -2302,48 +2398,33 @@ ${SH_CSS}${SH2_CSS}
   // ---------- 部屋（作る・入る）----------
   let room = null;                                     // { mode, code, nr（つなぐ 部品）, tm }
   function roomNumber() { let n = 0; try { const a = new Uint16Array(1); crypto.getRandomValues(a); n = a[0]; } catch (e) { n = Math.floor(Math.random() * 65536); } return String(1000 + n % 9000); }
-  //   第4.179版：バトルコインを 持って いる 人が 部屋を 作る ときは、先に 参加コインと 勝者の 獲得コインを 決める（step 'stake'）。持って いなければ コインなしの 部屋を すぐ 作る（前と 同じ）。
+  //   第4.327版：参加コイン・勝者の 獲得コインは なくした。部屋を 作る ときは 決戦宝石の あり／なし だけ 決める（step 'rule'）
   //   keep＝「もう一度 作る」：決めた 数の まま 作り直す
   function showRoom(mode, keep) {
-    const old = keep && room && room.stake ? room.stake : null, oldG = keep && room && room.gm ? room.gm : null;      // 第4.197版：作り直す ときは 決戦宝石の 決まりも その まま
+    const oldG = keep && room && room.gm ? room.gm : null;      // 第4.197版：作り直す ときは 決戦宝石の 決まりも その まま
     closeMod(); roomStop();
-    room = { mode: mode, code: mode === 'host' ? (CBApp._room || roomNumber()) : '', nr: null, tm: 0, step: '', stake: old || { e: 0, w: 0 }, gm: oldG };
-    if (mode === 'host' && !old) { room.step = 'stake'; paintRoom(); show('room'); return; }      // 第4.197版：コインが 0枚 でも 決まり（決戦宝石）を 決める
+    room = { mode: mode, code: mode === 'host' ? (CBApp._room || roomNumber()) : '', nr: null, tm: 0, step: '', gm: oldG };
+    if (mode === 'host' && !oldG) { room.step = 'rule'; paintRoom(); show('room'); return; }      // 第4.197版：先に 決まり（決戦宝石）を 決める
     paintRoom(); show('room');
     if (mode === 'host') roomGo();
-  }
-  // 参加コイン・勝者の 獲得コインを かえる（部屋を 作る 前）：参加コインは 持って いる 数 まで・獲得コインは 参加コイン 〜 2倍（参加コインを かえたら 2倍に もどす）
-  function stakeSet(kind, v) {
-    const r = room; if (!r || r.mode !== 'host' || r.step !== 'stake') return;
-    const k = r.stake, maxE = Math.min(st.coin, CBNet.STAKE_MAX);
-    if (kind === 'e') { const e = Math.max(0, Math.min(maxE, Math.floor(+v || 0))); k.e = e; k.w = e * 2; }
-    else k.w = Math.max(k.e, Math.min(k.e * 2, k.w + (v > 0 ? 1 : -1)));
-    se('tap', 0.6); paintRoom();
   }
   function paintRoom() {
     const r = room, e = scr.room; if (!r) return;
     const digits = c => [0, 1, 2, 3].map(i => `<span class="${i === c.length ? 'cur' : ''}">${c.charAt(i)}</span>`).join('');
     let h = '<button type="button" class="cbb dk sm cbx" data-cb="roomx">← やめる</button>';
-    if (r.mode === 'host' && r.step === 'stake') {      // 第4.179版：参加コイン・勝者の 獲得コインを 決める
-      const k = r.stake, maxE = Math.min(st.coin, CBNet.STAKE_MAX), chips = STAKE_CHIPS.filter(q => q <= maxE), gm = st.rg, has = st.coin > 0;
+    if (r.mode === 'host' && r.step === 'rule') {      // 部屋の 決まり（第4.327版：決戦宝石 だけ）
+      const gm = st.rg;
       // 第4.197版：決戦宝石（まさちゃん 18:58：お友達バトルの 設定で あり／なし・おたがいに 見える。20:21「お友達バトルは1試合で5個使える！」＝ 2人とも 5つ）
       const gemBlk = '<div class="blk"><b>決戦宝石</b><small>ありにすると、2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・おたがいに見える）</small>'
         + `<div class="cbseg" role="group" aria-label="決戦宝石"><button type="button" class="${gm.on ? '' : 'on'}" data-cb="rgon" data-v="0" aria-pressed="${!gm.on}">なし</button><button type="button" class="${gm.on ? 'on' : ''}" data-cb="rgon" data-v="1" aria-pressed="${gm.on}">あり</button></div>`
         + (gm.on ? `<div class="gl5" aria-hidden="true">${R.GEMS.map(g => `<img src="${gemPic(g)}" alt="">`).join('')}</div>` : '') + '</div>';
-      h += `<h2 class="gold">部屋を作る</h2><p>${has ? '参加コインと、勝った人がもらうコインを決めてね' : '部屋の決まりを決めてね'}</p>`
-        + (has ? `<p class="cbcoinl">${COINI}<span>持っているバトルコイン <b>${st.coin}</b>枚</span></p>` : '')
-        + '<div class="cbstk">' + (!has ? '' : '<div class="blk"><b>参加コイン</b><small>2人とも初めに出す数。同じ数を持っている人だけ入れるよ</small>'
-        + `<div class="chips" role="group" aria-label="参加コイン">${chips.map(q => `<button type="button" class="${q === k.e ? 'on' : ''}" data-cb="stke" data-n="${q}" aria-pressed="${q === k.e}">${q}</button>`).join('')}</div></div>`
-        + '<div class="blk"><b>勝者の獲得コイン</b><small>勝った人へのプレゼント。参加コインの2倍まで</small>'
-        + `<div class="cbstp"><button type="button" data-cb="stkw" data-d="-1"${k.w <= k.e ? ' disabled' : ''} aria-label="1枚減らす">−</button><b aria-live="polite">${k.w}<small>枚</small></b><button type="button" data-cb="stkw" data-d="1"${k.w >= k.e * 2 ? ' disabled' : ''} aria-label="1枚増やす">＋</button></div></div>`)
-        + gemBlk + '</div>'
-        + (has ? '<p class="hint">同点のときは参加コインが戻るよ。<br>途中でやめると、参加コインは戻らないよ</p>' : '')
-        + `<button type="button" class="cbb" data-cb="stkgo">${k.e > 0 ? `参加 ${k.e}枚・勝者${k.w}枚で部屋を作る` : has ? 'コインなしで部屋を作る' : '部屋を作る'}</button>`;
+      h += '<h2 class="gold">部屋を作る</h2><p>部屋の決まりを決めてね</p><div class="cbstk">' + gemBlk + '</div>'
+        + '<p class="hint">コインは使わないよ。勝ち負けの数と、友達バトルのミッションに数えるよ</p>'
+        + '<button type="button" class="cbb" data-cb="stkgo">部屋を作る</button>';
       e.innerHTML = h; return;
     }
     if (r.mode === 'host') {
       h += '<h2 class="gold">部屋を作ったよ</h2><p>この番号を友達に教えてね</p>' + `<div class="num" aria-label="部屋番号 ${r.code}">${r.code}</div>`
-        + (r.stake && r.stake.e > 0 ? `<p class="cbstkl">${COINI}参加コイン <b>${r.stake.e}枚</b>・勝者 <b>${r.stake.w}枚</b></p>` : '')
         + (r.gm && r.gm.on ? '<p class="cbstkl">決戦宝石あり（2人とも5つ）</p>' : '')      // 第4.197版（第4.205版：💎 は 消した）
         + `<p class="cbtlh">⏱ カードをセットするまでは${Math.round(SET_LIMIT / 1000)}秒（すぎたら自動で1枚）</p>`      // 第4.226版
         + `<div class="stt">${r.step === 'found' ? '<i class="cbspin"></i>友達が来たよ！つないでいるよ…' : r.step === 'fail' ? '部屋を作れなかったよ' : '<i class="cbspin"></i>友達を待っているよ…'}</div>`
@@ -2370,7 +2451,7 @@ ${SH_CSS}${SH2_CSS}
       if (room !== r) { try { link.close(); } catch (e) { /* なし */ } return; }
       clearTimeout(r.tm); room = null; se('join');
       const dz = { b: st.back, f: Object.assign({}, st.face) };      // 第4.183版：自分が えらんだ デザイン（部屋の あいさつで 友だちに 送る）
-      startMatch(r.mode === 'host' ? CBNet.host(link, CBApp._rng || undefined, CBApp._opt || undefined, r.stake, dz, r.gm || null) : CBNet.guest(link, dz));      // 第4.197版：決戦宝石の 決まり（r.gm）
+      startMatch(r.mode === 'host' ? CBNet.host(link, CBApp._rng || undefined, CBApp._opt || undefined, null, dz, r.gm || null) : CBNet.guest(link, dz));      // 第4.197版：決戦宝石の 決まり（r.gm）
     }).catch(e => {
       if (room !== r) return;
       clearTimeout(r.tm); r.step = 'fail'; r.nr = null; paintRoom();
@@ -2387,16 +2468,16 @@ ${SH_CSS}${SH2_CSS}
 
   // ---------- 第4.268版：通信対戦（ネット：テンゲルの サーバー〈server/battle〉が 親）----------
   //   まさちゃん 2026/12/06 11:25「…最初の画面の…あいたスペースで、コンピュータと対戦の下に、通信対戦の入れて！」→「今から作る（おすすめ）」。
-  //   決まり（12/03 15:43〜15:51）：参加コイン 5・10・15・30・50枚 → 勝った 人は 2倍・同じ 枚数を えらんだ 人 どうし・同点は 戻る・足りない 枚数は えらべない・
-  //   途中で やめた → 相手の 勝ち・つながりが 切れて 60秒 もどらない → 負け・2人とも 切れた → 戻る・配る 前に 抜けた → コインは 動かない。
-  //   ・すぐ 対戦（同じ 枚数を えらんだ 人：2秒ごとに サーバーへ・2分で やめる）／番号を 作る・番号で 入る（6けた：友達と・離れて いても）。相手の 名前は 出さない（「相手」）
-  //   ・試合は CBNet.guest(link, dz, { net:true })（サーバーを 信じる ゲスト）＋ CBNet.serverLink（1秒ごとに 見に 行く）。コインは この iPhone の 中で 数える（今までと 同じ）
-  //   ・st.netp＝通信対戦の とちゅうの しるし｛mid, e, w, g：配られた 数, paid：参加コインを 出した まま（結果を まだ 数えて いない）｝。
-  //     アプリが 閉じた・つながりが 切れた → 次に 開いた とき サーバーに 結果を 聞いて 数える（op 'r'：勝ち → 2倍・負け → なし・2人とも 切れた → 戻る）。試合が まだ 続いて いれば「対戦に もどる」
-  const NET_E = [5, 10, 15, 30, 50];
+  //   決まり（第4.327版・まさちゃん 12/31 01:38）：参加コイン・勝者の コインは なし（12/03 15:43 の「5・10・15・30・50枚」は なくした）→ すぐ対戦で 勝つと バトルコイン増幅チケット（NT の くじ）・
+  //   途中で やめた → 相手の 勝ち・つながりが 切れて 60秒 もどらない → 負け・2人とも 切れた → 数えない・配る 前に 抜けた → 数えない。
+  //   ・すぐ 対戦（2秒ごとに サーバーへ・2分で やめる）／番号を 作る・番号で 入る（6けた：友達と・離れて いても）。相手の 名前は 出さない（「相手」）
+  //   ・試合は CBNet.guest(link, dz, { net:true })（サーバーを 信じる ゲスト）＋ CBNet.serverLink（1秒ごとに 見に 行く）
+  //   ・st.netp＝通信対戦の とちゅうの しるし｛mid, q：すぐ対戦（チケットが もらえる）, g：配られた 数, paid：配った まま（結果を まだ 数えて いない）｝。
+  //     アプリが 閉じた・つながりが 切れた → 次に 開いた とき サーバーに 結果を 聞いて 数える（op 'r'：勝ち・負け・同点・なし）。試合が まだ 続いて いれば「対戦に もどる」
+  const NET_E0 = 5;      // サーバーに 送る 数（前の 参加コインの 名残：サーバーは 5・10・15・30・50 の どれかを 待ちの 組に 使う → いつも 同じ 5 ＝ みんな 同じ 組。コインは 動かない）
   let net = null, netOk = null, netGq = null;
   //   第4.288版（まさちゃん 2026/12/15 08:22「テンゲルカードバトルの通信対戦、決戦宝石ありかなしか選べるようにして！ ありの場合は、ありにしている人としか
-  //     マッチングしない、なしの場合のそうにしてね！」）：画面で 決戦宝石 あり／なし（st.ngm：覚えて おく）。すぐ 対戦は 同じ 枚数 かつ 同じ 決戦宝石の 人 どうし
+  //     マッチングしない、なしの場合のそうにしてね！」）：画面で 決戦宝石 あり／なし（st.ngm：覚えて おく）。すぐ 対戦は 同じ 決戦宝石の 人 どうし
   //     （サーバーの 待ちが 分かれて いる：server/battle/core.js の q）・番号を 作る ＝ その 決まりの 部屋・番号で 入る ＝ 同じ 決まりの 部屋 だけ（ちがう ときは 知らせる）。
   //     あり の すぐ 対戦は、待ちを 分けた サーバーか 先に 聞く（op 'v'：前の サーバーは なし の 人と つながって しまう ので 使わない）
   const netGm = () => !!(st && st.ngm);
@@ -2424,15 +2505,14 @@ ${SH_CSS}${SH2_CSS}
   function showNet() {
     closeMod(); netStop();
     if (st.netp && st.netp.paid) { netRecover(true); return; }      // 前の 通信対戦が まだ（もどる・結果を 数える）
-    const ok = NET_E.filter(q => q <= st.coin), e0 = NET_E.indexOf(st.ne) >= 0 && st.ne <= st.coin ? st.ne : ok.length ? ok[0] : NET_E[0];
-    net = { step: 'pick', e: e0, code: '', t0: 0, tm: 0, gen: 0, msg: '', fails: 0 };
+    net = { step: 'pick', code: '', t0: 0, tm: 0, gen: 0, msg: '', fails: 0 };
     paintNet(); show('net');
     netCheck().then(() => { if (net && net.step === 'pick') paintNet(); });
   }
   function netStop(quiet) {
     const n = net; if (!n) return;
     clearTimeout(n.tm); n.tm = 0; n.gen += 1;
-    if (!quiet && n.step === 'q') netCall({ op: 'qx', e: n.e, gm: !!n.gm });      // 第4.288版：決戦宝石 ごとの 待ち
+    if (!quiet && n.step === 'q') netCall({ op: 'qx', e: NET_E0, gm: !!n.gm });      // 第4.288版：決戦宝石 ごとの 待ち
     if (!quiet && n.step === 'rc' && n.code) netCall({ op: 'rx', code: n.code });
   }
   function paintNet() {
@@ -2441,12 +2521,12 @@ ${SH_CSS}${SH2_CSS}
     const sec = n.t0 ? Math.floor((Date.now() - n.t0) / 1000) : 0;
     const gmL = on => `<p class="cbstkl cbgml">決戦宝石${on ? 'あり（2人とも5つ）' : 'なし'}</p>`;      // 第4.288版
     if (n.step === 'q') {
-      h += '<h2 class="gold">🌐 通信対戦</h2>' + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>` + gmL(n.gm)
+      h += '<h2 class="gold">🌐 通信対戦</h2>' + gmL(n.gm)
         + `<div class="stt"><i class="cbspin"></i>相手をさがしているよ…（${sec}秒）</div>`
-        + `<p class="hint">同じ${n.e}枚で、決戦宝石${n.gm ? 'あり' : 'なし'}をえらんだ人が来たら始まるよ（2分までさがすよ）。<br>友達と遊ぶときは「番号を作る」が確実だよ</p>`;
+        + `<p class="hint">決戦宝石${n.gm ? 'あり' : 'なし'}をえらんだ人が来たら始まるよ（2分までさがすよ）。<br>友達と遊ぶときは「番号を作る」が確実だよ</p>`;
     } else if (n.step === 'rc') {
       h += '<h2 class="gold">番号を作ったよ</h2><p>この番号を友達に教えてね</p>' + `<div class="num" aria-label="番号 ${n.code}">${n.code}</div>`
-        + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>` + gmL(n.gm)
+        + gmL(n.gm)
         + '<div class="stt"><i class="cbspin"></i>友達を待っているよ…</div>'
         + `<p class="hint">友達は「🌐 通信対戦」で決戦宝石を「${n.gm ? 'あり' : 'なし'}」にして、「番号で入る」でこの番号を入れるよ（離れていても遊べるよ）</p>`;
     } else if (n.step === 'rj') {
@@ -2458,29 +2538,26 @@ ${SH_CSS}${SH2_CSS}
     } else if (n.step === 'go') {
       h += '<h2 class="gold">🌐 通信対戦</h2><div class="stt"><i class="cbspin"></i>サーバーにつないでいるよ…</div>';
     } else {
-      const lack = st.coin < n.e, off = netOk === false, dis = lack || off ? ' disabled' : '', gmOn = netGm();
+      const off = netOk === false, dis = off ? ' disabled' : '', gmOn = netGm();
       h += '<h2 class="gold">🌐 通信対戦</h2><p>ネットでつながって対戦するよ（離れていてもOK）</p>'
-        + `<p class="cbcoinl">${COINI}<span>持っているバトルコイン <b>${st.coin}</b>枚</span></p>`
-        + '<div class="cbstk"><div class="blk"><b>参加コイン</b><small>2人とも初めに出す数。勝った人は2倍もらえるよ（同じ枚数をえらんだ人と対戦）</small>'
-        + `<div class="chips" role="group" aria-label="参加コイン">${NET_E.map(q => `<button type="button" class="${q === n.e ? 'on' : ''}" data-cb="nete" data-n="${q}" aria-pressed="${q === n.e}"${q > st.coin ? ' disabled' : ''}>${q}</button>`).join('')}</div></div>`
+        // 第4.327版：勝つと もらえる もの（すぐ対戦 だけ）
+        + `<div class="cbstk"><div class="blk ntb"><img src="tk_coin.webp" alt="${CT_NAME}"><div><b>すぐ対戦で勝つともらえる！</b><small>${CT_NAME}の×2か×5を1〜3枚。コンピュータとの対戦・決戦調査で使えるよ</small><button type="button" class="cbb dk sm" data-cb="ntodds">もらえる確率</button></div></div>`
         // 第4.288版：決戦宝石（友達バトルの 部屋を 作る 画面と 同じ 形）。同じ 決まりを えらんだ 人と だけ 対戦
         + `<div class="blk"><b>決戦宝石</b><small>ありにすると、${GEM_NOTE}。同じ決まりをえらんだ人と対戦するよ</small>`
         + `<div class="cbseg" role="group" aria-label="決戦宝石"><button type="button" class="${gmOn ? '' : 'on'}" data-cb="ngon" data-v="0" aria-pressed="${!gmOn}">なし</button><button type="button" class="${gmOn ? 'on' : ''}" data-cb="ngon" data-v="1" aria-pressed="${gmOn}">あり</button></div>`
         + (gmOn ? `<div class="gl5" aria-hidden="true">${R.GEMS.map(g => `<img src="${gemPic(g)}" alt="">`).join('')}</div>` : '') + '</div></div>'
-        + `<p class="cbstkl">${COINI}参加 <b>${n.e}枚</b> → 勝つと<b>${n.e * 2}枚</b></p>`
-        + (off ? '<p class="nmsg">いまは通信対戦を使えないよ（準備中）</p>' : lack ? `<p class="nmsg">バトルコインがあと${n.e - st.coin}枚足りないよ（コンピュータに勝つともらえるよ）</p>` : '')
+        + (off ? '<p class="nmsg">いまは通信対戦を使えないよ（準備中）</p>' : '')
         + (n.msg ? `<p class="nmsg">${esc(n.msg)}</p>` : '')
-        + `<button type="button" class="cbb" data-cb="netq"${dis}>すぐ対戦<small>同じ枚数・決戦宝石${gmOn ? 'あり' : 'なし'}の人と</small></button>`
+        + `<button type="button" class="cbb" data-cb="netq"${dis}>すぐ対戦<small>決戦宝石${gmOn ? 'あり' : 'なし'}の人と・勝つとチケット</small></button>`
         + `<div class="row"><button type="button" class="cbb dk" data-cb="netrc"${dis}>番号を作る<small>友達と対戦</small></button><button type="button" class="cbb dk" data-cb="netrj"${off ? ' disabled' : ''}>番号で入る<small>友達と対戦</small></button></div>`
         + `<p class="cbtlh">⏱ カードをセットするまでは${Math.round(SET_LIMIT / 1000)}秒（すぎたら自動で1枚）</p>`
-        + '<p class="hint">同点は参加コインが戻るよ。途中でやめると負け（参加コインは戻らない）。<br>つながりが切れて60秒もどらないと負け・2人とも切れたら戻るよ。相手の名前は出ないよ</p>';
+        + '<p class="hint">コインは使わないよ。途中でやめると負け。<br>つながりが切れて60秒もどらないと負け・2人とも切れたら数えないよ。相手の名前は出ないよ</p>';
     }
     el.innerHTML = h;
   }
-  // すぐ 対戦：2秒ごとに サーバーへ（同じ 枚数の 人が 来たら 試合）・2分 来なければ やめる
+  // すぐ 対戦：2秒ごとに サーバーへ（人が 来たら 試合）・2分 来なければ やめる
   async function netQuick() {
-    const n = net; if (!n || n.step !== 'pick' || st.coin < n.e) return;
-    st.ne = n.e; save();
+    const n = net; if (!n || n.step !== 'pick') return;
     n.gm = netGm(); n.msg = ''; n.gen += 1; let g = n.gen;
     if (n.gm) {      // 第4.288版：あり の すぐ 対戦は、決戦宝石 ごとに 待ちを 分けた サーバー だけ（前の サーバーでは なし の 人と つながって しまう）
       n.step = 'go'; paintNet();
@@ -2492,11 +2569,11 @@ ${SH_CSS}${SH2_CSS}
     n.step = 'q'; n.t0 = Date.now(); n.fails = 0; paintNet();
     const tick = async () => {
       if (net !== n || n.gen !== g) return;
-      const r = await netCall({ op: 'q', e: n.e, gm: !!n.gm });
+      const r = await netCall({ op: 'q', e: NET_E0, gm: !!n.gm });
       if (net !== n || n.gen !== g) return;
-      if (r && r.ok && r.mid) return netStart(r.mid, n.e, true);
+      if (r && r.ok && r.mid) return netStart(r.mid, true, false, true);
       if (!r || !r.ok) { n.fails += 1; if (n.fails >= 4) { n.step = 'pick'; n.msg = netWhy(r); return paintNet(); } }
-      if (Date.now() - n.t0 > NET_Q_MS) { netCall({ op: 'qx', e: n.e, gm: !!n.gm }); n.step = 'pick'; n.msg = `いま同じ${n.e}枚・決戦宝石${n.gm ? 'あり' : 'なし'}でさがしている人がいないみたい。少したってからためしてね`; return paintNet(); }
+      if (Date.now() - n.t0 > NET_Q_MS) { netCall({ op: 'qx', e: NET_E0, gm: !!n.gm }); n.step = 'pick'; n.msg = `いま決戦宝石${n.gm ? 'あり' : 'なし'}でさがしている人がいないみたい。少したってからためしてね`; return paintNet(); }
       paintNet(); n.tm = setTimeout(tick, NET_EVERY);
     };
     tick();
@@ -2505,10 +2582,9 @@ ${SH_CSS}${SH2_CSS}
   const netWhy = r => (r && (r.why === 'none' || r.why === 'nobattle') ? 'いまは通信対戦を使えないよ（準備中）' : 'サーバーにつながらなかったよ（通信を確かめてね）');
   // 番号を 作る（友達と）：作った 人は 2秒ごとに「来た？」を 聞く・10分で やめる
   async function netRoom() {
-    const n = net; if (!n || st.coin < n.e) return;
-    st.ne = n.e; save();
+    const n = net; if (!n) return;
     n.gm = netGm(); n.step = 'go'; n.msg = ''; n.gen += 1; const g = n.gen; paintNet();
-    const r = await netCall({ op: 'rc', e: n.e, gm: !!n.gm });      // 第4.288版：決戦宝石の 決まり（作った 人の えらんだ もの）
+    const r = await netCall({ op: 'rc', e: NET_E0, gm: !!n.gm });      // 第4.288版：決戦宝石の 決まり（作った 人の えらんだ もの）
     if (net !== n || n.gen !== g) { if (r && r.ok && r.code) netCall({ op: 'rx', code: r.code }); return; }
     if (!r || !r.ok || !r.code) { n.step = 'pick'; n.msg = netWhy(r); return paintNet(); }
     n.code = r.code; n.step = 'rc'; n.t0 = Date.now(); n.fails = 0; paintNet();
@@ -2516,7 +2592,7 @@ ${SH_CSS}${SH2_CSS}
       if (net !== n || n.gen !== g) return;
       const w = await netCall({ op: 'rw', code: n.code });
       if (net !== n || n.gen !== g) return;
-      if (w && w.ok && w.mid) return netStart(w.mid, n.e, true);
+      if (w && w.ok && w.mid) return netStart(w.mid, true);
       if (w && w.why === 'gone') { n.step = 'pick'; n.msg = '番号が使えなくなったよ。もう一度作ってね'; return paintNet(); }
       if (!w || !w.ok) { n.fails += 1; if (n.fails >= 4) { n.step = 'pick'; n.msg = netWhy(w); return paintNet(); } }
       if (Date.now() - n.t0 > NET_R_MS) { netCall({ op: 'rx', code: n.code }); n.step = 'pick'; n.msg = '10分たったので番号をしまったよ'; return paintNet(); }
@@ -2536,23 +2612,22 @@ ${SH_CSS}${SH2_CSS}
     const code = n.code, gm = netGm(); n.step = 'go'; n.gen += 1; const g = n.gen; paintNet();
     const r = await netCall({ op: 'rj', code, gm });      // 第4.288版：自分の 決戦宝石（部屋と ちがう ときは サーバーが 入れない：why 'gm'）
     if (net !== n || n.gen !== g) return;
-    // 前の サーバー（gm を 見ない）で 決まりが ちがう 部屋に 入った ときは、配る 前に やめる（コインは 動かない）
+    // 前の サーバー（gm を 見ない）で 決まりが ちがう 部屋に 入った ときは、配る 前に やめる（数えない）
     const other = r && r.ok && r.mid && typeof r.gm === 'boolean' && r.gm !== gm;
     if (other) netCall({ op: 'x', mid: r.mid });
-    if (r && r.ok && r.mid && !other && NET_E.indexOf(r.e) >= 0) return netStart(r.mid, r.e, false);      // 部屋の 決まり（参加コイン）は 入った あとに 聞く（joinAsk）
+    if (r && r.ok && r.mid && !other) return netStart(r.mid, false);      // 部屋の 決まり（決戦宝石）は 入った あとに 聞く（joinAsk）
     const rg = r && (r.why === 'gm' ? !!r.gm : other ? r.gm : null);
     n.step = 'rj'; n.msg = rg != null ? `この番号の部屋は決戦宝石${rg ? 'あり' : 'なし'}だよ。「← 戻る」で決戦宝石を「${rg ? 'あり' : 'なし'}」にしてから入ってね`
       : r && (r.why === 'none' || r.why === 'code') ? 'その番号の部屋が見つからないよ（番号を確かめてね）' : r && r.why === 'self' ? '自分の番号には入れないよ' : netWhy(r);
     paintNet();
   }
-  // 試合を はじめる（auto＝決まりは もう 見た：すぐ 対戦・番号を 作った 人／つなぎ直し）
-  function netStart(mid, e, auto, back) {
+  // 試合を はじめる（auto＝決まりは もう 見た：すぐ 対戦・番号を 作った 人／back＝つなぎ直し／quick＝すぐ対戦：勝つと 増幅チケット）
+  function netStart(mid, auto, back, quick) {
     netStop(true); net = null;
-    if (!back) { st.netp = { mid, e, w: e * 2, g: 0, paid: 0, at: Date.now() }; save(); }
+    if (!back) { st.netp = { mid, q: quick ? 1 : 0, g: 0, paid: 0, at: Date.now() }; save(); }
     const link = CBNet.serverLink(netCall, mid, { every: CBApp._netEvery || 1000, lost: CBApp._netLost || 30000 });      // 30秒 つながらない → 「つながりが 切れたよ」
     const m = CBNet.guest(link, { b: st.back, f: Object.assign({}, st.face) }, { net: true });
     m.auto = !!auto; m.back = !!back; m.link = link;
-    if (back && st.netp && st.netp.paid) st.stake = { e: st.netp.e, w: st.netp.w };      // つなぎ直し：出して いる 参加コイン（結果で 数える）
     se('join'); startMatch(m);
     m.onFin = f => netFin(f);
     link.onGone = sec => netGone(sec);
@@ -2569,9 +2644,7 @@ ${SH_CSS}${SH2_CSS}
     if (!match || match.kind !== 'net' || fin) return;
     const m = match; fin = true; ended = true; TL.my = TL.op = null; tlPaint();
     try { if (m.link) m.link.close(); } catch (e) { /* なし */ }      // サーバーの 試合は 終わった（もう 見に 行かない）
-    const k = st.stake; let x = null;
-    if (f.res === 'void') { st.stake = null; if (k) addCoin(k.e); }
-    else x = await settle(f.res);
+    const x = f.res === 'void' ? null : await settle(f.res);
     st.netp = null; if (st.ms.live) st.ms.live = '';      // もう 1回は ない（サーバーの 試合は 終わり）
     save();
     queue = [];      // まだ 見せて いない 動きは 見せない（今 見せて いる 動きが 終わって から 結果の 窓：動きの 窓で 上書き されない）
@@ -2585,34 +2658,47 @@ ${SH_CSS}${SH2_CSS}
       : (W === 'gone' ? 'つながりが60秒切れていたよ' : W === 'slow' ? '長い間カードを出さなかったよ' : '途中で対戦をやめたよ');
     // 第4.279版：サーバーが 決めた 終わりでも ミッションを 達成した ときは「🎯 ミッション達成！ ○連勝 🪙＋○枚」（いつもの 終わりの 画面と 同じ 札）
     const ms = x && x.ms ? x.ms : [];
-    let coin = f.res === 'void' ? (k ? `参加コイン${k.e}枚は戻ったよ` : '') : x && x.pot ? (x.pot.add ? `バトルコイン ＋${x.pot.add}枚（今 ${st.coin}枚）` : `参加コイン${x.pot.e}枚は戻らないよ`) : '';
-    if (ms.length && !(x && x.pot && x.pot.add)) coin += `${coin ? '\n' : ''}バトルコイン（今 ${st.coin}枚）`;
-    const msh = ms.length ? `<div class="gift">${msHtml(ms)}</div>` : '';
-    modal(`<h3 class="gold">${head}</h3><p>${esc(why)}${coin ? coin.split('\n').map(c => `<br>${COINI}${esc(c)}`).join('') : ''}</p>${msh}<div class="col"><button type="button" class="cbb" data-cb="netagain">🌐 通信対戦へ</button><button type="button" class="cbb dk" data-cb="menu">メニューへ</button></div>`);
-    if (msh) se('magic', 0.7);
+    const gift = (x && x.nt ? ntHtml(x.nt) : x && x.ntNo ? NT_NO : '') + (ms.length ? msHtml(ms) + `<div class="cbcl">${COINI}バトルコイン（今 ${st.coin}枚）</div>` : '');
+    modal(`<h3 class="gold">${head}</h3><p>${esc(why)}</p>${gift ? `<div class="gift">${gift}</div>` : ''}<div class="col"><button type="button" class="cbb" data-cb="netagain">🌐 通信対戦へ</button><button type="button" class="cbb dk" data-cb="menu">メニューへ</button></div>`);
+    if (gift) se('magic', 0.7);
   }
-  // 結果を 数える（p＝st.netp・res＝自分の 結果：サーバーが 決めた もの）→ もらった・戻った 枚数（第4.279版：{ add, ms }・ms＝達成した ミッション）
-  //   void（2人とも 切れた・試合が 見つからない・版が ちがって 止まった）＝参加コインが 戻る だけ（勝ち負けに 数えない）。ほかは いつもの 数え方（settle：同点は 戻る）
+  // 結果を 数える（p＝st.netp・res＝自分の 結果：サーバーが 決めた もの）→ { ms：達成した ミッション, nt：もらった 増幅チケット }
+  //   void（2人とも 切れた・試合が 見つからない・版が ちがって 止まった）＝勝ち負けに 数えない。ほかは いつもの 数え方（settle）
   async function netApply(p, res) {
-    let add = 0, ms = [];
-    if (res === 'void') { addCoin(p.e); add = p.e; }
-    else { const keep = match; match = { kind: 'net' }; st.stake = { e: p.e, w: p.w }; try { const s = await settle(res); add = s.pot ? s.pot.add : 0; ms = s.ms || []; } finally { match = keep; } }
-    st.netp = null; st.stake = null; if (st.ms.live) st.ms.live = ''; save();
-    return { add: add, ms: ms };
+    let nt = null, ms = [];
+    if (res !== 'void') { const keep = match; match = { kind: 'net' }; try { const s = await settle(res); nt = s.nt; ms = s.ms || []; } finally { match = keep; } }
+    st.netp = null; if (st.ms.live) st.ms.live = ''; save();
+    return { nt: nt, ms: ms };
   }
+  // もらった 増幅チケットの 札（終わりの 窓・終わりの 画面）。×5 は 金の ふち
+  const ntHtml = nt => `<div class="cbntk${nt.x === 5 ? ' x5' : ''}" role="status" aria-label="${CT_NAME} ×${nt.x}を${nt.n}枚もらったよ"><span class="pic"><img src="tk_coin.webp" alt=""><i>×${nt.x}</i></span><span class="tx"><b>${CT_NAME}</b><em>×${nt.x} を ${nt.n}枚 GET！</em></span></div>`;
+  const NT_NO = '<div class="cbcl">番号で友達と対戦のときは、チケットはもらえないよ</div>';      // 番号の 部屋で 勝った
+  // もらえる 確率（まさちゃん 12/31 01:38 の とおり：1/6・1/9・1/33・1/66・1/99・のこりは ×2 を 1枚）
+  function ntOdds() {
+    const rows = NT.slice().reverse().map(([d, x, n]) => { const w = d ? NT_N / d : NT.reduce((a, q) => a - (q[0] ? NT_N / q[0] : 0), NT_N); return `<tr><th>×${x}のチケット ${n}枚</th><td>${d ? `1/${d}` : '通常'}<small>${(Math.round(w / NT_N * 10000) / 100).toFixed(2).replace(/\.?0+$/, '')}%</small></td></tr>`; }).join('');
+    modal(`<h3 class="gold">もらえる確率</h3><p>通信対戦の「すぐ対戦」で勝つたびに、<br>${CT_NAME}がどれか1つもらえるよ</p><table class="pkod"><tbody>${rows}</tbody></table><p class="cbneed pk">番号で友達と対戦・友達バトル・負け・同点のときはもらえないよ</p>${testOn() && window.CBTest.netHtml ? window.CBTest.netHtml() : ''}<div class="col"><button type="button" class="cbb dk" data-cb="modx">閉じる</button></div>`, 'cbdzm cbodm');
+  }
+  // テスト版の 道具（cb_test.js）に わたす もの：App Store版では 使われない。勝ち負けの 数・ミッションは かえない
+  const netApi = {
+    win: i => {
+      const nt = NT[i] ? { x: NT[i][1], n: NT[i][2], d: NT[i][0] } : ntDraw(); let k = ''; while (k.length < 16) k += randInt(36).toString(36);
+      st.ctq.push({ id: 'cbnet-TEST' + k + '-1', x: nt.x, n: nt.n }); save(); ctFlush(); se('fanfare', 0.8);
+      const T = window.TengelCTix; modal(`<h3 class="gold">あなたの勝ち！</h3><p>🧪 すぐ対戦で勝ったことにしたよ<br>（持っている枚数：×5 ${T.count(5)}枚・×2 ${T.count(2)}枚）</p><div class="gift">${ntHtml(nt)}</div><div class="col"><button type="button" class="cbb" data-cb="ntodds">もらえる確率へ</button><button type="button" class="cbb dk" data-cb="modx">閉じる</button></div>`);
+    }
+  };
   const NET_RES = ['win', 'lose', 'draw', 'void'];
-  const netTold = (res, a, pre) => {      // 第4.279版：a＝{ add, ms }（ミッションを 達成した ときは「🎯 ミッション達成！ ○連勝 ＋○枚」の 行も）
+  const netTold = (res, a, pre) => {      // 第4.279版：a＝{ nt, ms }（増幅チケット・ミッションを 達成した ときは「🎯 ミッション達成！ ○連勝 ＋○枚」の 行も）
     if (screen === 'menu' || screen === 'net' || (screen === 'game' && !match)) showMenu();
-    const ms = a.ms || [], add = a.add;
-    toast((pre || '前の通信対戦は ') + (res === 'win' ? `あなたの勝ち！\nバトルコイン ＋${add}枚` : res === 'lose' ? 'あなたの負け…' : `${res === 'draw' ? '同点' : 'なし'}になったよ\n参加コイン${add}枚が戻ったよ`)
-      + ms.map(m => `\n🎯 ミッション達成！ ${m.n}連勝 ＋${m.c}枚`).join(''), ms.length ? 4.6 : 3.4);
+    const ms = a.ms || [], nt = a.nt;
+    toast((pre || '前の通信対戦は ') + (res === 'win' ? 'あなたの勝ち！' : res === 'lose' ? 'あなたの負け…' : `${res === 'draw' ? '同点' : 'なし'}になったよ`)
+      + (nt ? `\n🎫 ${CT_NAME}\n×${nt.x}を${nt.n}枚もらったよ！` : '') + ms.map(m => `\n🎯 ミッション達成！ ${m.n}連勝 ＋${m.c}枚`).join(''), 3.4 + (nt ? 1 : 0) + (ms.length ? 1.2 : 0));
   };
   // 前の 通信対戦（アプリが 閉じた・つながりが 切れた）：サーバーに 聞いて 数える。試合が まだ 続いて いれば「対戦に もどる」（auto＝聞かずに もどる）
   //   つながらない ときは 何も しない（次に メニューを 出した とき もう一度。auto の ときは「つながらなかったよ」）
   let netRec = false;
   async function netRecover(auto) {
     const p = st && st.netp; if (!p || !p.mid || match || netRec) return false;
-    if (!p.paid) { st.netp = null; save(); return false; }      // 配る 前に 終わった（コインは 動いて いない）
+    if (!p.paid) { st.netp = null; save(); return false; }      // 配る 前に 終わった（数えない）
     netRec = true; let r = null;
     try { r = await netCall({ op: 'r', mid: p.mid }); } finally { netRec = false; }
     if (!st.netp || st.netp.mid !== p.mid || match) return false;
@@ -2623,7 +2709,7 @@ ${SH_CSS}${SH2_CSS}
     }
     const x = Array.isArray(r.rs) ? r.rs[p.g - 1] : null, res = Array.isArray(x) && NET_RES.indexOf(x[0]) >= 0 ? x[0] : '';
     if (res || r.done || r.gs !== 'play') { const rr = res || 'void', a = await netApply(p, rr); netTold(rr, a); return true; }      // 結果が ない まま 止まった（版が ちがった など）＝戻す
-    if (auto) { netStart(p.mid, p.e, true, true); return true; }
+    if (auto) { netStart(p.mid, true, true); return true; }
     if (screen !== 'menu' || modOn()) return false;      // ほかの 画面に 行った（次に メニューを 出した とき）
     modal('<h3 class="gold">通信対戦のとちゅうだよ</h3><p>前の対戦がまだ続いているよ。<br>60秒以内にもどれば続けられるよ（もどらないと負け）</p>'
       + '<div class="rowb"><button type="button" class="cbb dk" data-cb="netquit">やめる（負け）</button><button type="button" class="cbb" data-cb="netback">対戦にもどる</button></div>');
@@ -2639,7 +2725,7 @@ ${SH_CSS}${SH2_CSS}
     const a = await netApply(p, res);
     netTold(res, a, '通信対戦は ');
   }
-  // サーバーに つながらなく なった（参加コインを 出した 対戦の とちゅう）：もう一度 つなぐ か メニューへ（結果は あとで サーバーに 聞く）
+  // サーバーに つながらなく なった（対戦の とちゅう）：もう一度 つなぐ か メニューへ（結果は あとで サーバーに 聞く）
   function netLost(note) {
     modal(`<h3 class="gold">つながりが切れたよ</h3><p>${esc(note || 'サーバーにつながらなくなったよ（通信を確かめてね）。')}<br>60秒以内にもどれば続けられるよ（もどらないと負け）</p>`
       + '<div class="rowb"><button type="button" class="cbb dk" data-cb="menu">メニューへ</button><button type="button" class="cbb" data-cb="netback">もう一度つなぐ</button></div>');
@@ -2647,21 +2733,19 @@ ${SH_CSS}${SH2_CSS}
   // 通信対戦が 止まった（onNet：相手が 配る 前に いなく なった・サーバーに つながらない・版が ちがう）
   function netEnd(s) {
     const p = st.netp, paid = !!(p && p.paid), m0 = match;
-    st.stake = null; if (st.ms.live) st.ms.live = '';
+    if (st.ms.live) st.ms.live = '';
     if (p && !paid) st.netp = null;
     save(); match = null; queue = [];
     try { if (m0 && m0.link) m0.link.close(); } catch (e) { /* なし */ }
     if (paid && s === 'done') { closeMod(); netRecover(false); return; }      // 結果は サーバーに 聞く
     if (paid && s !== 'ver') return netLost('');
-    const why = s === 'ver' ? 'アプリの版が違うので対戦できないよ。<br>新しい版にしてね' : s === 'bye' || s === 'done' ? '相手がいなくなったよ。<br>（配る前なのでコインは動かないよ）' : s === 'bad' ? '正しくない知らせが届いたので、<br>対戦を終わったよ' : 'サーバーにつながらなくなったよ。<br>（通信を確かめてね）';
+    const why = s === 'ver' ? 'アプリの版が違うので対戦できないよ。<br>新しい版にしてね' : s === 'bye' || s === 'done' ? '相手がいなくなったよ。<br>（配る前なので勝ち負けに数えないよ）' : s === 'bad' ? '正しくない知らせが届いたので、<br>対戦を終わったよ' : 'サーバーにつながらなくなったよ。<br>（通信を確かめてね）';
     modal(`<h3 class="gold">${s === 'ver' ? '対戦できないよ' : '対戦はここまで'}</h3><p>${why}</p><div class="col"><button type="button" class="cbb" data-cb="netagain">🌐 通信対戦へ</button><button type="button" class="cbb dk" data-cb="menu">メニューへ</button></div>`);
   }
   // ---------- 対戦 ----------
   let match = null, V = null, queue = [], pumping = false, mode = { k: 'idle' }, busy = false, lock = false, ended = false, gameNo = 0, dealHold = false;      // dealHold：第4.190版（下の play の deal）
   // 第4.191版：結果は 決まった とき（'end' が 届いた とき）に すぐ 数える（settle）。fin＝この 対戦の 結果は もう 数えた・ends＝数えた 結果（endShow が 順に 使う）
   let fin = false, ends = [];
-  // 第4.211版：この 対戦で 自分が カードを セットした 数（配り直したら 0 から：下の onEv）。相手が とちゅうで やめた ときの 獲得コインは、ここまで 進んだ 対戦 だけ（下の onNet）
-  let mySets = 0;
   // 第4.266版：結果が 決まった（'end' を 受けて 数えた：fin）あとに 相手が 部屋を 出た・つながりが 切れた → 結果の 画面まで そのまま 見せて、下に 一言（gone）。
   //   前は 最後の 動きの とちゅうで「対戦は ここまで」に なって、結果の 画面が 出なかった（GitHub の Mac の run 254：部屋を 作った 方が 先に 結果を 見て 閉じた）
   let gone = '';
@@ -2669,7 +2753,7 @@ ${SH_CSS}${SH2_CSS}
     if (qRun && u && u.view && u.view.my && u.view.my.gem) qRun.gu = u.view.my.gem.used.slice();      // 第4.197版（20:20）：この 調査で もう 使った 決戦宝石（次の 戦へ もちこす）
     (u && u.ev || []).forEach(x => {
       if (!x) return;
-      if (x.e === 'deal') { fin = false; mySets = 0; if (match && match.link) match.link.slow = false; }
+      if (x.e === 'deal') { fin = false; if (match && match.link) match.link.slow = false; }
       else if (x.e === 'end' && !fin) { fin = true; ends.push(settle(x.res)); if (match && match.link) match.link.slow = true; }      // 第4.268版：通信対戦の 結果の 画面では サーバーへ 見に 行く 間を のばす
     });
   }
@@ -2716,21 +2800,16 @@ ${SH_CSS}${SH2_CSS}
     m.start();
     if (m.kind === 'guest') say('相手を待っているよ…');
     else if (m.kind === 'net') say('サーバーにつないでいるよ…');
-    else if (m.kind === 'host') say(m.stake && m.stake.e > 0 ? `${WHO()}が参加するか選んでいるよ…` : '相手を待っているよ…');      // 第4.179版：友だちが 部屋の 決まりを 見て「参加する」と 答える まで 配らない
+    else if (m.kind === 'host') say(m.gm && m.gm.on ? `${WHO()}が参加するか選んでいるよ…` : '相手を待っているよ…');      // 第4.179版：友だちが 部屋の 決まりを 見て「参加する」と 答える まで 配らない
   }
-  // 部屋の 決まり（参加コイン・勝者の 獲得コイン）が 届いた（部屋に 入った 人）：コインなしの 部屋は すぐ 参加・コインの 部屋は 聞く（足りなければ 入れない）
+  // 部屋の 決まりが 届いた（部屋に 入った 人）：決戦宝石なしの 部屋は すぐ 参加・ありの 部屋は 聞く（第4.327版：参加コインは なくした。前の 版の 部屋から 数が 届いても 見ない）
   function joinAsk() {
     const m = match; if (!m || (m.kind !== 'guest' && m.kind !== 'net') || !m.stake) return;
-    const k = m.stake, gm = m.gm && m.gm.on ? m.gm : null;
-    if (k.e <= 0 && !gm) { m.join(); return; }
-    if (m.kind === 'net' && (m.back || (m.auto && st.coin >= k.e))) { m.join(); say(m.back ? '対戦にもどっているよ…' : '相手を待っているよ…'); return; }      // 第4.268版：すぐ 対戦・番号を 作った 人（決まりは もう 見た）・つなぎ直し
-    const need = k.e - st.coin;
-    modal(`<h3 class="gold">この部屋の決まり</h3>` + (k.e > 0 ? `<div class="cbstkv">${COINI}参加コイン <b>${k.e}枚</b><i>→</i>勝者 <b>${k.w}枚</b></div>`
-      + `<p>2人とも初めに${k.e}枚出すよ。勝った人は${k.w}枚もらえる。<br>同点は戻る・途中でやめると戻らないよ</p>` : '')
-      + (gm ? `<div class="cbjg"><b>決戦宝石あり</b><small>2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・おたがいに見える）</small><div class="gl5" aria-hidden="true">${R.GEMS.map(g => `<img src="${gemPic(g)}" alt="">`).join('')}</div></div>` : '')
-      + (k.e > 0 ? `<p class="cbhave">${COINI}あなたのバトルコイン <b>${st.coin}</b>枚${need > 0 ? `<br><strong>あと${need}枚足りないので、この部屋には入れないよ</strong>` : ''}</p>` : '')
-      + (need > 0 ? '<div class="col"><button type="button" class="cbb" data-cb="joinno">メニューへ</button></div>'
-        : '<div class="rowb"><button type="button" class="cbb dk" data-cb="joinno">やめる</button><button type="button" class="cbb" data-cb="joinyes">参加する</button></div>'), 'cbjoin');
+    const gm = m.gm && m.gm.on ? m.gm : null;
+    if (!gm) { m.join(); if (m.kind === 'net') say(m.back ? '対戦にもどっているよ…' : '相手を待っているよ…'); return; }
+    if (m.kind === 'net' && (m.back || m.auto)) { m.join(); say(m.back ? '対戦にもどっているよ…' : '相手を待っているよ…'); return; }      // 第4.268版：すぐ 対戦・番号を 作った 人（決まりは もう 見た）・つなぎ直し
+    modal(`<h3 class="gold">この部屋の決まり</h3><div class="cbjg"><b>決戦宝石あり</b><small>2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・おたがいに見える）</small><div class="gl5" aria-hidden="true">${R.GEMS.map(g => `<img src="${gemPic(g)}" alt="">`).join('')}</div></div>`
+      + '<div class="rowb"><button type="button" class="cbb dk" data-cb="joinno">やめる</button><button type="button" class="cbb" data-cb="joinyes">参加する</button></div>', 'cbjoin');
   }
   function onNet(s) {
     if (!match) return;
@@ -2746,20 +2825,9 @@ ${SH_CSS}${SH2_CSS}
     if (match.kind === 'net') return netEnd(s);      // 第4.268版：通信対戦（結果は サーバーが 決める）
     const playing = !ended && !fin && !!V;      // 第4.191版：結果を もう 数えた（fin）ときは「数えないよ」と 言わない
     const why = s === 'bye' ? WHO() + 'が部屋を出たよ' : s === 'ver' ? 'アプリの版が違うので対戦できないよ。\n2人とも新しい版にしてね' : s === 'bad' ? '相手から正しくない知らせが届いたので、\n対戦を終わったよ' : 'つながりが切れたよ。\n2人が同じ Wi‑Fiにつないでいると切れにくいよ';      // 第4.266版：同じ Wi‑Fi（家・お店）なら 直接の つながりより 切れにくい      // 第4.211版：'bad'（cb_net.js：形の おかしい 知らせ・セットして いない のに「終わった」）
-    // 参加コイン（第4.179版）：相手が とちゅうで やめた → 勝者の 獲得コインを もらう／つながりが 切れた → 参加コインが もどる
-    //   第4.211版（抜け穴を ふさぐ）：獲得コインを もらえる のは、自分が 3回 セットした あと（CBNet.MIN_SETS：勝ち負けが つく ところまで 進んだ 対戦）に 相手が やめた とき だけ。
-    //     その 前に やめられた ときは 参加コインが もどる だけ（やめた 人の 参加コインは 今まで どおり もどらない）。
-    //     前は 配られた すぐ あとに「やめた」と 送る だけの にせものの 相手（本物の アプリで ない）で、何も しないで 獲得コインを くり返し もらえた
-    let coinMsg = '';
-    if (st.stake) {
-      const k = st.stake; st.stake = null;
-      if (s === 'bye' && mySets >= CBNet.MIN_SETS) { addCoin(k.w); coinMsg = `${WHO()}が途中でやめたので、バトルコイン${k.w}枚をもらったよ`; }
-      else { addCoin(k.e); coinMsg = s === 'bye' ? `${WHO()}が序盤でやめたので、参加コイン${k.e}枚は戻ったよ` : `参加コイン${k.e}枚は戻ったよ`; }
-      save();
-    }
     if (st.ms.live) { st.ms.live = ''; save(); }      // 第4.183版：ミッションの 連勝は 数えない（そのまま）
     match = null; queue = [];
-    modal(`<h3 class="gold">${s === 'ver' ? '対戦できないよ' : '対戦はここまで'}</h3><p>${esc(why).replace(/\n/g, '<br>')}${playing ? '<br>（この対戦は勝ち負けに数えないよ）' : ''}${coinMsg ? `<br>${COINI}${esc(coinMsg)}` : ''}</p><div class="col"><button type="button" class="cbb" data-cb="menu">メニューへ</button></div>`);
+    modal(`<h3 class="gold">${s === 'ver' ? '対戦できないよ' : '対戦はここまで'}</h3><p>${esc(why).replace(/\n/g, '<br>')}${playing ? '<br>（この対戦は勝ち負けに数えないよ）' : ''}</p><div class="col"><button type="button" class="cbb" data-cb="menu">メニューへ</button></div>`);
   }
   function opPre() { [null, 'k', 'm', '1', '2', '3', '4', '5', '6', '7'].forEach(k => [false, true].forEach(big => { const im = new Image(); im.src = pic(k, big, 'op'); })); }
   async function pump() {
@@ -2891,7 +2959,7 @@ ${SH_CSS}${SH2_CSS}
   function render() {
     const v = V; if (!v || screen !== 'game') return;
     if (v.can.eff && !effNow(v)) mode = { k: 'eff', q: EFFQ[v.can.eff.st], n: v.can.eff.n, step: 'ask' };      // 効果タイム（第4.190版）：いまの 効果を 聞く
-    $('.cbturn').innerHTML = v.phase === 'end' ? '結果' : `ターン ${v.turn}<small>／${v.turns}</small>` + (st.stake ? `<small class="stk">${COINI}勝者 ${st.stake.w}枚</small>` : '') + (v.rv ? '<small class="rv">強さ逆転中</small>' : '');      // 第4.185版
+    $('.cbturn').innerHTML = v.phase === 'end' ? '結果' : `ターン ${v.turn}<small>／${v.turns}</small>` + (v.rv ? '<small class="rv">強さ逆転中</small>' : '');      // 第4.185版
     $('.cbpips[data-p=op]').innerHTML = pips(v.op.wins, v.turns); $('.cbpips[data-p=my]').innerHTML = pips(v.my.wins, v.turns);
     if (qRun) $('.cbopp .qt').textContent = `第${qRun.won + 1}戦・` + (v.phase === 'end' ? '結果' : `ターン ${v.turn}／${v.turns}`);      // 第4.196版：上の「ターン」の 所は 敵HP ゲージ → ここに 小さく
     $('.cbohand').innerHTML = v.op.hand.map(c => cardBtn({ u: c.u, k: c.k, tok: c.tok }, c.k ? 'knw' : '', ' data-cb="ocard"', 'op')).join('');
@@ -3226,7 +3294,7 @@ ${SH_CSS}${SH2_CSS}
   function quitModal() {
     const mid = !ended && !!V;
     if (qRun) { modal(`<h3 class="gold">調査をやめる？</h3><p>${mid ? '途中でやめると調査失敗になるよ' : 'マップに戻るよ（この調査はここまで）'}</p><div class="rowb"><button type="button" class="cbb dk" data-cb="modx">続ける</button><button type="button" class="cbb" data-cb="quitgo">やめる</button></div>`); return; }      // 第4.196版
-    modal(`<h3 class="gold">対戦をやめる？</h3><p>${mid ? '途中でやめると負けになるよ（連勝は0に戻るよ）' + (st.stake ? `<br>${COINI}参加コイン${st.stake.e}枚も戻らないよ` : '') : 'メニューに戻るよ'}</p><div class="rowb"><button type="button" class="cbb dk" data-cb="modx">続ける</button><button type="button" class="cbb" data-cb="quitgo">やめる</button></div>`);
+    modal(`<h3 class="gold">対戦をやめる？</h3><p>${mid ? '途中でやめると負けになるよ（連勝は0に戻るよ）' : 'メニューに戻るよ'}</p><div class="rowb"><button type="button" class="cbb dk" data-cb="modx">続ける</button><button type="button" class="cbb" data-cb="quitgo">やめる</button></div>`);
   }
 
   // ---------- 手を 打つ ----------
@@ -3240,7 +3308,6 @@ ${SH_CSS}${SH2_CSS}
     let r = null; const g = GEN;
     try { r = await match.act(a); } catch (e) { r = { ok: false, why: 'err' }; }
     if (g !== GEN) return false;                       // 第4.190版：返事を 待つ あいだに 対戦を はなれた（新しい 対戦の 形は かえない）
-    if (r && r.ok && a && a.t === 'set') mySets += 1;   // 第4.211版
     busy = false;
     if (!r || !r.ok) { lock = false; if (match && V) { mode = { k: 'idle' }; render(); toast('その手は打てなかったよ', 2); } return false; }
     return true;
@@ -3278,7 +3345,14 @@ ${SH_CSS}${SH2_CSS}
     if (a === 'bdgo') { if (performance.now() - dzAt < (typeof CBApp._guard === 'number' ? CBApp._guard : DZ_GUARD)) return; return bdGo(b.dataset.id || ''); }
     if (a === 'bduse') return bdUse(b.dataset.id || '');
     if (a === 'dzi') { se('tap', 0.6); return dzItem(b.dataset.ck || null, b.dataset.id || ''); }
-    if (a === 'dzback') return closeMod();
+    if (a === 'dzback') return by ? paintShop() : closeMod();      // 第4.327版：買う 窓から 見た「出る確率」→ 買う 窓へ
+    // 第4.327版：バトルコインを ポイントで 買う
+    if (a === 'by') { se('tap', 0.6); return coinShop(b.dataset.r ? { r: b.dataset.r, ck: b.dataset.ck || '', id: b.dataset.id || '' } : null); }
+    if (a === 'byask') { if (!by || by.busy) return; by.conf = +b.dataset.n; by.note = null; dzAt = performance.now(); se('tap', 0.6); return paintShop(); }
+    if (a === 'byno') { if (!by || by.busy) return; by.conf = 0; se('tap', 0.6); return paintShop(); }
+    if (a === 'bygo') { if (performance.now() - dzAt < (typeof CBApp._guard === 'number' ? CBApp._guard : DZ_GUARD)) return; return buyGo(+b.dataset.n); }
+    if (a === 'byod') { if (!by || by.busy) return; se('tap', 0.6); return pkOdds(); }
+    if (a === 'byx') { se('tap', 0.6); return buyX(); }
     if (a === 'dzopen') return dzAsk(b.dataset.ck || null, b.dataset.id || '');
     if (a === 'dzgo') { if (performance.now() - dzAt < (typeof CBApp._guard === 'number' ? CBApp._guard : DZ_GUARD)) return; return dzGo(b.dataset.ck || null, b.dataset.id || ''); }
     if (a === 'dzuse') return dzUse(b.dataset.ck || null, b.dataset.id || '');
@@ -3300,6 +3374,7 @@ ${SH_CSS}${SH2_CSS}
     if (a === 'qmapgo') { se('tap', 0.6); return qToMap(); }
     if (a === 'qtst') { if (testOn() && window.CBTest.qHtml) modal(`<h3 class="gold">決戦調査のテスト</h3>${window.CBTest.qHtml(qEasy)}<div class="col"><button type="button" class="cbb dk" data-cb="modx">閉じる</button></div>`, 'cbqa'); return; }
     if (a === 'tstq') { if (testOn() && window.CBTest.qAct) window.CBTest.qAct(b.dataset.t, qApi); return; }
+    if (a === 'tstn') { if (testOn() && window.CBTest.netAct) window.CBTest.netAct(b.dataset.t, netApi); return; }      // 第4.327版
     if (a === 'msx') return showMenu();
     if (a === 'mstab') { se('tap', 0.6); return showMs(b.dataset.t); }
     if (a === 'tstm') { if (testOn() && window.CBTest.msAct) window.CBTest.msAct(b.dataset.t, msApi); return; }
@@ -3312,7 +3387,7 @@ ${SH_CSS}${SH2_CSS}
     // 第4.268版：通信対戦
     if (a === 'net') { se('tap'); return showNet(); }
     if (a === 'netx') { if (net && net.step === 'rj') { net.step = 'pick'; net.code = ''; net.msg = ''; se('tap', 0.6); return paintNet(); } netStop(); net = null; se('tap', 0.6); return showMenu(); }
-    if (a === 'nete') { const n = net, q = +b.dataset.n; if (!n || n.step !== 'pick' || NET_E.indexOf(q) < 0 || q > st.coin) return; n.e = q; n.msg = ''; se('tap', 0.6); return paintNet(); }
+    if (a === 'ntodds') { se('tap', 0.6); return ntOdds(); }      // 第4.327版：増幅チケットの もらえる 確率
     if (a === 'netq') { se('tap'); return netQuick(); }
     if (a === 'ngon') { const n = net; if (!n || n.step !== 'pick') return; st.ngm = b.dataset.v === '1'; save(); n.msg = ''; se('tap', 0.6); return paintNet(); }      // 第4.288版：決戦宝石 あり／なし
     if (a === 'netrc') { se('tap'); return netRoom(); }
@@ -3320,11 +3395,9 @@ ${SH_CSS}${SH2_CSS}
     if (a === 'netagain') { leave(false); se('tap'); return showNet(); }
     if (a === 'netback') { closeMod(); return netRecover(true); }
     if (a === 'netquit') return netQuit();
-    if (a === 'stke') return stakeSet('e', +b.dataset.n);
-    if (a === 'stkw') return stakeSet('w', +b.dataset.d);
-    if (a === 'stkgo') { const r = room; if (!r || r.step !== 'stake') return; se('tap'); r.step = ''; r.gm = { on: st.rg.on }; paintRoom(); return roomGo(); }
-    if (a === 'rgon') { const r = room; if (!r || r.mode !== 'host' || r.step !== 'stake') return; st.rg.on = b.dataset.v === '1'; save(); se('tap', 0.6); return paintRoom(); }      // 第4.197版
-    if (a === 'joinyes') { const m = match; if (!m || (m.kind !== 'guest' && m.kind !== 'net') || !m.stake || st.coin < m.stake.e || V) return; se('tap'); closeMod(); m.join(); say('相手を待っているよ…'); return; }
+    if (a === 'stkgo') { const r = room; if (!r || r.step !== 'rule') return; se('tap'); r.step = ''; r.gm = { on: st.rg.on }; paintRoom(); return roomGo(); }
+    if (a === 'rgon') { const r = room; if (!r || r.mode !== 'host' || r.step !== 'rule') return; st.rg.on = b.dataset.v === '1'; save(); se('tap', 0.6); return paintRoom(); }      // 第4.197版
+    if (a === 'joinyes') { const m = match; if (!m || (m.kind !== 'guest' && m.kind !== 'net') || !m.stake || V) return; se('tap'); closeMod(); m.join(); say('相手を待っているよ…'); return; }
     if (a === 'joinno') { leave(false); return showMenu(); }
     if (a === 'menu') { leave(false); return showMenu(); }
     if (a === 'modx') { closeMod(); if (match && V && screen === 'game' && !busy && !lock && askInfo()) render(); return; }      // 閉じた 所で、聞く ことが あれば 聞く 窓を 出す
@@ -3462,7 +3535,7 @@ ${SH_CSS}${SH2_CSS}
       if (!match || g0 !== GEN) return;
       if (x.e === 'deal') {
         ended = false; gameNo += 1; closeMod(); V = null; FL.clear(); paintEmpty(); swapU.my = swapU.op = null;      // 第4.290版
-        payStake();                                    // 第4.179版：部屋の 参加コインを 出す（コンピュータとの 対戦・コインなしの 部屋は 何も しない）
+        dealMark();                                    // 第4.327版：通信対戦の しるし（前は ここで 参加コインを 出して いた）
         msLive();                                      // 第4.183版：ミッション：対戦 ちゅうの しるし
         $('.cbdeck .cbn').textContent = '30'; se('deal');
         if (qRun) { const q = QUEST[qRun.lv - 1], n = qRun.won + 1, rg = qRigText(q.rig[n]); await banner(`第${n}戦スタート`, (n === 1 ? `${q.n}と勝負！` : `あと${q.w - qRun.won}連勝で討伐！`) + (rg ? `\n⚠ 敵の手札に必ず${rg}！` : ''), rg ? 1500 : 900); }      // 第4.196版
@@ -3693,7 +3766,9 @@ ${SH_CSS}${SH2_CSS}
       h = `<div><b>${r.streak}連勝中！</b>` + (r.cpu ? `　あと${nx}勝で調査隊切符` : '') + '</div>';
     } else if (x.res === 'lose') h = '<div>連勝は0に戻ったよ。もう1回やってみよう！</div>';
     else h = `<div>${st.streak > 0 ? `同点なので連勝（${st.streak}連勝）はそのまま` : '同点！もう1回やってみよう！'}</div>`;
-    // バトルコイン（第4.179版）：部屋の 参加コイン／コンピュータに 勝った ごほうび を 1行で（いまの 数も）
+    if (r.nt) h += ntHtml(r.nt);      // 第4.327版：通信対戦（すぐ対戦）で 勝った → 増幅チケット
+    else if (r.ntNo) h += NT_NO;
+    // バトルコイン（第4.179版）：コンピュータに 勝った ごほうび を 1行で（いまの 数も）
     //   第4.183版：ミッションを 達成した ときは、その 上に「🎯 ミッション達成！ ○連勝 🪙＋○枚」（いまの 数は 下の 行に まとめる）
     const now = `（今 ${r.coins}枚${r.full ? `：${COIN.max}枚まで` : ''}）`;
     //   第4.188版：連勝の ボーナス（3連勝 ごとに ＋6枚・5連勝 ごとに ＋10枚）も 同じ 形の 札「🔥 ○連勝 ボーナス！ 🪙＋○枚」（ミッションの 札の 上）。下の 行は いつもの ＋2枚
@@ -3706,15 +3781,11 @@ ${SH_CSS}${SH2_CSS}
     if (r.pt) h += `<div class="cbptn" role="status" aria-label="コンピュータに${r.cps}連勝ポイント ${r.pt}P"><i aria-hidden="true">🎁</i><span>コンピュータに${r.cps}連勝！</span><b>＋${r.pt.toLocaleString('ja-JP')}P</b></div>`;
     if (r.tk) h += `<div class="cbtkl">${TKI}` + (r.tkGot ? `調査隊切符は今 ${r.tks}枚` + (r.tkGot < r.tk ? `（${QT.max}枚までなので${r.tkGot}枚だけ）` : '') : `調査隊切符はいっぱい（${QT.max}枚）なので、今回は増えなかったよ`) + '</div>';
     h += msHtml(r.ms);
-    if (r.pot) h += `<div class="cbcl">${COINI}${x.res === 'win' ? `<b>バトルコイン ＋${r.pot.w}枚</b>` : x.res === 'draw' ? `同点：参加コイン${r.pot.e}枚戻ったよ` : `参加コイン${r.pot.e}枚は戻らないよ`}${now}</div>`;
-    else if (r.coin) h += `<div class="cbcl">${COINI}<b>バトルコイン ＋${r.coin}枚</b>${now}</div>`;      // いつもの ＋2枚（連勝の ボーナスは 上の 札・いまの 数は ぜんぶ 入れた 数）
+    if (r.coin) h += `<div class="cbcl">${COINI}<b>バトルコイン ＋${r.coin}枚</b>${now}</div>`;      // いつもの ＋2枚（連勝の ボーナスは 上の 札・いまの 数は ぜんぶ 入れた 数）
     else if (r.ms.length) h += `<div class="cbcl">${COINI}バトルコイン${now}</div>`;      // 友だちバトル（コインなしの 部屋）で ミッション達成
     g.innerHTML = h;
-    if (g.querySelector('.cbmsn') || g.querySelector('.cbsbn') || g.querySelector('.cbptn') || g.querySelector('.cbctn')) se('magic', 0.7);
+    if (g.querySelector('.cbntk') || g.querySelector('.cbmsn') || g.querySelector('.cbsbn') || g.querySelector('.cbptn') || g.querySelector('.cbctn')) se('magic', 0.7);
     if (r.cpu && x.res !== 'lose' && r.cps > 0) { const g2 = $('.cbend .gift2'), nx = ptNext(r.cps); if (g2) g2.textContent = `🎁 コンピュータに${r.cps}連勝中・あと${nx[0]}勝で${nx[1].toLocaleString('ja-JP')}P`; }      // 第4.230版：次の ポイントまで
-    // 部屋の「もう 1回」：参加コインが 足りなければ できない
-    const k = match && match.stake;
-    if (k && k.e > 0 && st.coin < k.e) { const ab = $('.cbend [data-cb=again]'), g2 = $('.cbend .gift2'); if (ab) ab.disabled = true; if (g2) g2.textContent = `バトルコインが足りないので、もう1回はできないよ`; }
     goneNote();      // 第4.266版
   }
   // 第4.266版：結果の 画面で、相手が 部屋を 出た・つながりが 切れた ことを 知らせる（もう 1回は できない）
@@ -3726,7 +3797,6 @@ ${SH_CSS}${SH2_CSS}
   }
   function again() {
     if (!match || !ended || gone) return;
-    if (match.stake && match.stake.e > 0 && st.coin < match.stake.e) return;      // 参加コインが 足りない（第4.179版）
     const g2 = $('.cbend .gift2'), b = $('.cbend [data-cb=again]');
     if (match.kind !== 'cpu') { if (b) b.disabled = true; if (g2) g2.textContent = `${WHO()}を待っているよ…`; }
     match.again();
@@ -3737,7 +3807,6 @@ ${SH_CSS}${SH2_CSS}
     if (m) { if (count && !ended && !fin && V && !qRun) { st.lose += 1; st.streak = 0; if (m.kind === 'cpu') st.cps = 0; msRoll(); st.ms[msKind(m)] = 0; save(); } try { m.leave(); } catch (e) { /* なし */ } }      // 第4.209版：決戦調査は 数えない（いつもの 負けにも ミッションにも）      // 第4.183版：ミッションの 連勝も 0（第4.191版：結果を もう 数えた〈fin〉 ときは 足さない）
     fin = false; ends = []; gone = '';
     if (m && m.kind === 'net' && st && st.netp && (count || !st.netp.paid)) { st.netp = null; save(); }      // 第4.268版：通信対戦を はなれた（途中で やめた＝負けに 数えた・配る 前・数えた あと）
-    if (st && st.stake) { st.stake = null; save(); }      // 第4.179版：とちゅうで やめた → 出した 参加コインは もどらない
     if (st && st.ms && st.ms.live) { st.ms.live = ''; save(); }      // 第4.183版：対戦 ちゅうの しるしを 消す
     V = null; ended = false; closeMod();
     qRun = null; if (scr.game) scr.game.classList.remove('qm');      // 第4.196版：決戦調査は ここで 終わり
@@ -4328,11 +4397,13 @@ ${SH_CSS}${SH2_CSS}
     actx(); applySets();                               // 音の 出口を 起こす（押した 操作の 中）・設定を 効かせる（BGM）
     showMenu();
     ptFlush();      // 第4.230版：前に 入れられなかった ポイント
+    { const g = ctFlush(); if (g > 0) toast(`🎫 ${CT_NAME}${g}枚を\n受け取ったよ`, 3); }      // 第4.327版：前に わたせなかった 増幅チケット
+    buyBack();      // 第4.327版：前に 買って すぐ 閉じた コイン
     clearInterval(qtTick); qtTick = setInterval(qtPaint, 1000);      // 第4.203版：調査隊切符（たまる 時間・ボタン）を 1秒 ごとに
   }
   function close() {
     clearInterval(qtTick); qtTick = 0;
-    roomStop(); netStop(); net = null; leave(true);
+    roomStop(); netStop(); net = null; leave(true); by = null;
     if (ov) ov.classList.remove('on');
     qaStop(0.05, true); qa.lv = 0; qa.buf = {};      // 第4.210版：フィールドの 効果音を 止めて、ほどいた 音を 手ばなす
     soundRest();
@@ -4350,7 +4421,7 @@ ${SH_CSS}${SH2_CSS}
       qopt: (lv, n) => qOpt(lv, n), qApi, qtPaint: () => qtPaint(), qGu: a => { if (qRun) qRun.gu = a.slice(); }, qmsWin: r => qmsWin(r), get qt() { return st ? Object.assign({ left: qtLeft() }, qtNow()) : null; }, get quest() { return { run: qRun ? Object.assign({}, qRun) : null, st: st ? Object.assign({}, st.q) : null, scene: qs ? { lv: qs.lv, step: qs.step, i: qs.i, ct: qs.ct || 0, typing: !!qs.tw, rv: qs.rv || 0, shown: qs.sy ? qs.sy.n : 0, len: qs.sy ? qs.sy.t.length : 0, cut: !!(qs.sy && qs.sy.m) } : null, data: QUEST, open: st ? qOpen() : 0, track: bg.trk }; },      // 第4.196版：決戦調査
       get bgm() { return { on: !!bg.cur, want: bg.want, have: !!bg.buf, gone: bg.gone, pos: bgmPos(), len: BGM.len, pre: BGM.pre, vol: BGM.vol, file: BGM.file, loop: bg.cur ? [bg.cur.s.loopStart, bg.cur.s.loopEnd] : null, ctx: snd.ac ? snd.ac.state : null, off: bg.cur ? bg.cur.off : null, dur: bg.buf ? bg.buf.duration : null, trk: bg.trk }; },
       get qsnd() { return { lv: qa.lv, cur: qa.cur ? { f: qa.cur.f, keep: qa.cur.keep, on: !!qa.cur.s } : null, kept: qa.kept.map(o => o.f), have: Object.keys(qa.buf), data: QSND, bgs: QBG }; },      // 第4.210版：フィールドの 音
-      get mySets() { return mySets; }, setMySets: n => { mySets = Math.max(0, Math.floor(+n || 0)); },      // 第4.211版：この 対戦で 自分が セットした 数
+      ntDraw: () => ntDraw(), NT, NT_N, ctFlush: () => ctFlush(), buyWin: b => coinShop(b), get by() { return by ? Object.assign({}, by) : null; }, buyBack: () => buyBack(),      // 第4.327版：増幅チケットの くじ・バトルコインの 買い物
       ptFlush, ptCount,      // 第4.230版
       get net() { return net ? Object.assign({}, net) : null; }, netRecover: a => netRecover(a), netReset: () => { netOk = null; netGq = null; },      // 第4.268版：通信対戦
       netFin: f => netFin(f), netApply: (p, r) => netApply(p, r), netTold: (r, a, pre) => netTold(r, a, pre),      // 第4.279版：サーバーが 決めた 終わり・前の 対戦の 結果（ミッション達成の 札）

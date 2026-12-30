@@ -32,6 +32,8 @@
 #     ・ごほうび（お世話トークン）を わたして いる 途中に もう 1回 よばれても 2回 わたさない（結果の 画面・メニューの 両方が わたす）
 #     ・部屋の 相手が にせもの（本物の アプリで ない）でも ズルが できない：「配った → あなたの 勝ち」を くり返し 送られても 勝ち・お世話トークン・ミッション・バトルコインは ふえない・
 #       参加コインは もどる・タグに なる 字の 入った 知らせは 画面に 出ない・参加コインの 上限 100枚
+#   第4.327版（まさちゃん 2026/12/31 01:38「友達バトルと通信バトルで参加メダル制度を無くす！ 勝利メダルも無し！」）：部屋の 参加コインと 勝者の 獲得コインは ない（コイン 0枚でも 遊べる・コインも 増幅チケットも ふえない）・
+#     前の 版で 出した まま だった 参加コインは 返る（1回 だけ）。通信対戦の 増幅チケットと、コインを ポイントで 買うのは test_v327cb.py
 #   ルールの 計算は test_cb_rules.js・対戦の 進め役は test_cb_net.js（node）
 import json, os, re, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -309,7 +311,7 @@ try:
         print('■ メニュー・遊び方')
         open_cb(pg)
         m = pg.evaluate("() => ({ scr: CBApp._t.screen, h1: document.querySelector('#cbOv .cbmenu h1').textContent, rec: document.querySelector('#cbOv .cbmenu .rec').textContent, btn: [...document.querySelectorAll('#cbOv .cbmenu .cbb')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()), dis: [...document.querySelectorAll('#cbOv .cbmenu .cbb')].map(b => b.disabled), lg: document.querySelector('#cbOv .cbmenu .lg').naturalWidth })")
-        check(m['scr'] == 'menu' and m['h1'].replace('\n', '').replace(' ', '') == 'TENGERカードバトル' and m['btn'] == ['← 戻る', 'コンピュータと対戦', '🌐 通信対戦ネットで対戦（離れていてもOK）', '⚔️ 決戦調査今月 0／12討伐・次はレベル1', '部屋を作る友達と対戦', '部屋に入る友達と対戦', '遊び方', '設定BGM・効果音', '🎯ミッション今月 0／23達成', 'デザインカスタムカードパック・裏・ボード'] and not any(m['dis']),
+        check(m['scr'] == 'menu' and m['h1'].replace('\n', '').replace(' ', '') == 'TENGERカードバトル' and m['btn'] == ['← 戻る', '＋買う', 'コンピュータと対戦', '🌐 通信対戦ネットで対戦（離れていてもOK）', '⚔️ 決戦調査今月 0／12討伐・次はレベル1', '部屋を作る友達と対戦', '部屋に入る友達と対戦', '遊び方', '設定BGM・効果音', '🎯ミッション今月 0／23達成', 'デザインカスタムカードパック・裏・ボード'] and not any(m['dis']),
               f'メニュー：コンピュータと対戦・🌐 通信対戦（第4.268版）・⚔️ 決戦調査（第4.196版）・部屋を作る・部屋に入る・遊び方・設定（第4.178版）・ミッション（第4.183版）・デザインカスタム（第4.182版）（{m["btn"]}）')
         # 第4.267版（まさちゃん 2026/12/06 11:25「最初の画面の何勝したら何が貰えるとか、ログインボーナスの説明は、ミッションのページに同じように説明文で入れて！」）：
         #   メニューは 勝ち負けの 数（まだ 0戦なら 出さない）と バトルコインの 数 だけ。もらえる ものの 説明は ミッションの 画面（下の「■ ミッション」で 確かめる）
@@ -329,7 +331,7 @@ try:
                 'コンピュータ・友達バトル・決戦調査は別に数えるよ（決戦調査の勝ち負けはいつものミッションに数えない）', 'カードの表はカードパックで集めるよ：1パックバトルコイン 112枚・5枚入り（ノーマル 4枚 ＋ くじの1枚）', 'くじの1枚：レア4パックに1枚・超レア約14パックに1枚（どちらも神様馬・幻の馬を含む）・神様馬／幻の馬のレア20パックに1枚・神様馬／幻の馬の超レア100パックに1枚（どれも平均。詳しい確率はカードパックの「出る確率」）',
                 '新しいカードは持っているカードに入るよ（同じカードが出ても、数は増えないよ）。開けたパックは「パックの記録」でもう 1回見られるよ', 'カードの裏 300枚・プレイボード 300枚はバトルコインで1つずつ解放できるよ。いつものデザインは初めから使えるよ', '音（設定）', 'BGM・効果音をオン／オフ',
                 'プレイボードは、あなたの画面に出るよ（友達バトル・通信対戦でも、あなたの画面はあなたが選んだボード）', '勝ちにできるよ', 'バトルコイン', 'コンピュータに勝つと2枚もらえるよ', '連勝するとボーナス：3連勝ごとに ＋6枚・5連勝ごとに ＋10枚（15連勝など、両方のときは両方）', '毎日のログインボーナスでも2枚（7日目は ＋10枚）もらえるよ',
-                '買うことはできない', '参加コイン', '参加コインの2倍まで', '同じ数の参加コインを持っていないと入れない', 'テンゲルから獲得コインをプレゼントでもらえる', '同点は参加コインが戻る', '途中でやめると、参加コインは戻らない', 'TENGERカードバトルは、馬のカードで戦うゲームだよ', '5ターンで勝負',
+                'ポイントを使って買うこともできるよ：30枚 5,000P・120枚 15,000P・360枚 35,000P・1,200枚 100,000P（持てるのは9,999枚まで・買ったコインはポイントに戻せないよ）', 'チケットは、通信対戦の「すぐ対戦」で勝つともらえるよ：×2を1枚 通常・×2を2枚 1/6・×2を3枚 1/9・×5を1枚 1/33・×5を2枚 1/66・×5を3枚 1/99（どれか1つ）', '友達バトル・通信対戦では、バトルコインは使わないよ（勝っても負けても、増えたり減ったりしない）', 'TENGERカードバトルは、馬のカードで戦うゲームだよ', '5ターンで勝負',
                 '手札 7枚から1枚ずつ出す', '勝った数が多い人の優勝', 'いちばん強い！', '数字の最強', '一番弱い', '数字は1が一番強くて、7が一番弱いよ', '同じ数字がぶつかったら「かぶり」＝ どちらも負け（4同士で2人とも4の効果を使ったときはドロー）', '神様馬と幻の馬がぶつかったら引き分け',
                 '7の効果（4枚公開）で強さ逆転したら、その対戦が終わるまで7＞6＞5＞4＞3＞2＞1（神様馬・幻の馬は一番強いまま。上に「強さ逆転中」と出るよ）', 'カードは全部で30枚：1〜7が4枚ずつ・神様馬 1枚・幻の馬 1枚', '手札は7枚（2人とも山札から配られるよ）', '5ターン戦うよ。1ターンに1枚ずつ出すから、2枚は使わずに残るよ（ターンの間に山札から引かない）',
                 '2人ともカードを伏せてセット → 一緒にめくって、強い方の勝ち', '5ターン終わって勝った数が多い人の勝ち（同じなら同点）。先に勝ちが決まったら（3勝した・残りを全部勝っても追いつけない）そのターンで試合終了', '相手はコンピュータか、近くにいる友達（部屋を作って対戦）。決戦調査では強い敵と連続で戦うよ',
@@ -1383,24 +1385,12 @@ try:
         c0 = pg.evaluate("() => window.__room.calls.length")
         pg.locator('#cbOv .cbmenu [data-cb=host]').click(); pg.wait_for_timeout(300)
         STK = """() => { const r = document.querySelector('#cbOv .cbroom'), q = s => r.querySelector(s); if (!q('[data-cb=stkgo]')) return null;
-          return { chips: [...r.querySelectorAll('[data-cb=stke]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(','), w: q('.cbstp b').textContent, minus: q('[data-cb=stkw][data-d="-1"]').disabled, plus: q('[data-cb=stkw][data-d="1"]').disabled,
-            go: q('[data-cb=stkgo]').textContent, have: q('.cbcoinl').textContent, calls: window.__room.calls.length, h2: q('h2').textContent }; }"""
+          return { chips: r.querySelectorAll('[data-cb=stke], [data-cb=stkw], .cbstp, .cbcoinl').length, blk: [...r.querySelectorAll('.cbstk .blk > b')].map(b => b.textContent), gem: [...r.querySelectorAll('[data-cb=rgon]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(','),
+            go: q('[data-cb=stkgo]').textContent, hint: q('.hint').textContent, calls: window.__room.calls.length, h2: q('h2').textContent }; }"""
         k0 = pg.evaluate(STK)
-        check(k0 and k0['h2'] == '部屋を作る' and k0['chips'] == '0*,1,2,3,5,10' and k0['w'] == '0枚' and k0['minus'] and k0['plus'] and k0['go'] == 'コインなしで部屋を作る' and '持っているバトルコイン 10枚' in k0['have'] and k0['calls'] == c0,
-              f'バトルコインを持っている人が「部屋を作る」→ 先に参加コインを決める（選べるのは持っている数まで：{k0 and k0["chips"]}・まだ部屋は作らない）（第4.179版）')
+        check(k0 and k0['h2'] == '部屋を作る' and k0['chips'] == 0 and k0['blk'] == ['決戦宝石'] and k0['gem'] == 'なし*,あり' and k0['go'] == '部屋を作る' and k0['hint'].startswith('コインは使わないよ。') and k0['calls'] == c0,
+              f'「部屋を作る」→ 決めるのは決戦宝石だけ（第4.327版：参加コイン・勝者の獲得コインの所はない）・まだ部屋は作らない（{k0}）')
         shot(pg, 'cb_room_stake')
-        pg.locator('#cbOv .cbroom [data-cb=stke][data-n="3"]').click(); k1 = pg.evaluate(STK)
-        pg.locator('#cbOv .cbroom [data-cb=stkw][data-d="-1"]').click(); k2 = pg.evaluate(STK)
-        for _ in range(3): pg.locator('#cbOv .cbroom [data-cb=stkw][data-d="-1"]').click(force=True)
-        k3 = pg.evaluate(STK)
-        for _ in range(5): pg.locator('#cbOv .cbroom [data-cb=stkw][data-d="1"]').click(force=True)
-        k4 = pg.evaluate(STK)
-        pg.locator('#cbOv .cbroom [data-cb=stke][data-n="10"]').click(); k5 = pg.evaluate(STK)
-        check(k1['chips'] == '0,1,2,3*,5,10' and k1['w'] == '6枚' and k1['plus'] and not k1['minus'] and k1['go'] == '参加 3枚・勝者6枚で部屋を作る' and k2['w'] == '5枚' and not k2['plus']
-              and k3['w'] == '3枚' and k3['minus'] and k4['w'] == '6枚' and k4['plus'] and k5['w'] == '20枚' and k5['go'] == '参加 10枚・勝者20枚で部屋を作る',
-              f'参加コイン 3 → 勝者の獲得コインは2倍の6枚から・−でへらせる（参加コインより少なくならない：3枚）・＋は2倍まで（6枚）・参加 10 → 勝者 20（{[k["w"] for k in (k1, k2, k3, k4, k5)]}）')
-        pg.locator('#cbOv .cbroom [data-cb=stke][data-n="0"]').click()
-        check(pg.evaluate(STK)['go'] == 'コインなしで部屋を作る', '参加コイン 0 → コインなしの部屋（前の版と同じ）')
         pg.locator('#cbOv .cbroom [data-cb=stkgo]').click(); pg.wait_for_timeout(300)
         hr = pg.evaluate("() => ({ scr: CBApp._t.screen, num: document.querySelector('#cbOv .cbroom .num').textContent, stt: document.querySelector('#cbOv .cbroom .stt').textContent, t: document.querySelector('#cbOv .cbroom').textContent, calls: window.__room.calls.slice() })")
         check(hr['scr'] == 'room' and re.fullmatch(r'[1-9][0-9]{3}', hr['num']) is not None and '友達を待っているよ' in hr['stt'] and 'この番号を友達に教えてね' in hr['t'] and hr['calls'] == ['host:' + hr['num']],
@@ -1499,66 +1489,41 @@ try:
         pg.locator('#cbOv .cbroom [data-cb=roomx]').click(); pg.wait_for_timeout(150)
         check(pg.evaluate("() => CBApp._t.screen") == 'menu' and pg.evaluate("() => window.__room.calls[window.__room.calls.length - 1]") == 'stop', '「← やめる」→ メニュー（探すのをやめる）')
 
-        print('■ 部屋：バトルコイン（参加コイン・勝者の獲得コイン）（第4.179版・まさちゃん 16:18「お友達との部屋を作成する場合は、バトルコインで参加枚数を指定する・勝者獲得コインは、参加枚数の2倍まで」）')
-        COINS = "() => [CBApp._t.state.coin, CBApp._t.state.stake ? CBApp._t.state.stake.e + '/' + CBApp._t.state.stake.w : null]"
+        print('■ 部屋：バトルコインは使わない（第4.327版・まさちゃん 12/31 01:38「友達バトルと通信バトルで参加メダル制度を無くす！ 勝利メダルも無し！」）')
+        COINS = "() => [CBApp._t.state.coin, 'stake' in CBApp._t.state, TengelCTix.total(), CBApp._t.state.ctq.length]"
         MSZ = "() => { const s = CBApp._t.state.ms; s.cpu = 0; s.fr = 0; s.got = { cpu: [], fr: [] }; s.live = ''; }"      # 第4.183版：ミッションを 0 から（この 場面の コインの 数を ミッションで かえない）
         pg.evaluate(MSZ); gp.evaluate(MSZ)
         for q in (pg, gp): q.evaluate("() => { const T = CBApp._t; T.state.cps = 3; T.save(); }")      # 第4.230版：友達バトルは ポイントの 連勝に 数えない（3 の まま）
         rw0 = [q.evaluate("() => TengelWallet.events().filter(e => /^cbwin-/.test(e.id)).length") for q in (pg, gp)]
-        def make_room(e, w=None):
+        def make_room():
             pg.locator('#cbOv .cbmenu [data-cb=host]').click(); pg.wait_for_timeout(200)
-            pg.locator(f'#cbOv .cbroom [data-cb=stke][data-n="{e}"]').click()
-            if w is not None:
-                while pg.evaluate("() => parseInt(document.querySelector('#cbOv .cbroom .cbstp b').textContent)") > w: pg.locator('#cbOv .cbroom [data-cb=stkw][data-d="-1"]').click()
             pg.locator('#cbOv .cbroom [data-cb=stkgo]').click(); pg.wait_for_timeout(300)
             return pg.evaluate("() => document.querySelector('#cbOv .cbroom .num').textContent")
         def join_room(num):
             gp.locator('#cbOv .cbmenu [data-cb=join]').click(); gp.wait_for_timeout(150)
             for d in num: gp.locator(f'#cbOv .cbkeys [data-key="{d}"]').click()
             gp.locator('#cbOv .cbkeys [data-key=go]').click()
-            gp.wait_for_function("() => CBApp._t.screen === 'game' && document.querySelector('#cbOv .cbmod.cbjoin')", timeout=30000); gp.wait_for_timeout(150)
-        JOINM = "() => { const m = document.querySelector('#cbOv .cbmod.cbjoin'); return m ? { t: m.textContent, btns: [...m.querySelectorAll('.cbb')].map(b => b.textContent.trim()), coin: !!m.querySelector('img[src=\"cb_coin.webp\"]') } : null; }"
-        pg.evaluate("() => { CBApp._t.state.coin = 10; CBApp._opt = { hands: [['1', '2', '3', '6', '7'], ['2', '3', '6', '7', '7']], turns: 3 }; }"); gp.evaluate("() => { CBApp._t.state.coin = 2; }")
-        num = make_room(3)
-        rs = pg.evaluate("() => ({ t: document.querySelector('#cbOv .cbroom .cbstkl').textContent, last: window.__room.calls[window.__room.calls.length - 1] })")
-        check(rs['t'] == '参加コイン 3枚・勝者 6枚' and rs['last'] == 'host:' + num and pg.evaluate(COINS) == [10, None], f'参加 3枚・勝者6枚の部屋を作った：部屋番号の下に決まり（{rs["t"]}）・まだコインは出さない')
-        join_room(num)
-        jm = gp.evaluate(JOINM); hm = pg.evaluate(MSG)
-        check(jm and 'この部屋の決まり' in jm['t'] and '参加コイン 3枚→勝者 6枚' in jm['t'] and 'あなたのバトルコイン 2枚' in jm['t'] and 'あと1枚足りないので、この部屋には入れないよ' in jm['t'] and jm['btns'] == ['メニューへ'] and jm['coin']
-              and pg.evaluate("() => CBApp._t.screen") == 'game' and hm == '友達が参加するか選んでいるよ…' and pg.evaluate("() => CBApp._t.view") is None,
-              f'入る人のバトルコインが足りない（2枚）：「この部屋の決まり」・「あと1枚足りないので、この部屋には入れないよ」（ボタンはメニューへだけ）・作った人は「友達が参加するか選んでいるよ…」（まだ配らない）')
-        shot(gp, 'cb_join_short')
-        gp.locator('#cbOv .cbjoin [data-cb=joinno]').click(); gp.wait_for_timeout(200)
-        pg.wait_for_function("() => CBApp._t.modOn() && /部屋を出たよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000)
-        check(gp.evaluate("() => CBApp._t.screen") == 'menu' and gp.evaluate(COINS) == [2, None] and pg.evaluate(COINS) == [10, None] and '勝ち負けに数えないよ' not in pg.locator('#cbOv .cbmod').inner_text(),
-              '入らずにメニューへ → 作った人に「友達が部屋を出たよ」（2人ともコインは変わらない）')
-        pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
-        # 足りる：参加する → 2人とも 出す → 勝った 人が 6枚
-        gp.evaluate("() => { CBApp._t.state.coin = 5; }")
-        num = make_room(3); join_room(num)
-        jm = gp.evaluate(JOINM)
-        check(jm and 'あなたのバトルコイン 5枚' in jm['t'] and '足りない' not in jm['t'] and jm['btns'] == ['やめる', '参加する'] and '同点は戻る・途中でやめると戻らないよ' in jm['t'], f'足りる（5枚）：「やめる」「参加する」（{jm and jm["btns"]}）')
-        shot(gp, 'cb_join_ask')
-        gp.locator('#cbOv .cbjoin [data-cb=joinyes]').click()
-        pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.view && CBApp._t.idle", timeout=30000); gp.wait_for_function("() => CBApp._t.view && CBApp._t.idle", timeout=30000)
+            pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.view && CBApp._t.idle", timeout=30000); gp.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.view && CBApp._t.idle", timeout=30000)
+        pg.evaluate("() => { CBApp._t.state.coin = 10; CBApp._opt = { hands: [['1', '2', '3', '6', '7'], ['2', '3', '6', '7', '7']], turns: 3 }; }"); gp.evaluate("() => { CBApp._t.state.coin = 0; }")
+        gp.evaluate("() => { window.__asks = 0; new MutationObserver(() => { if (document.querySelector('#cbOv .cbmod.cbjoin')) window.__asks += 1; }).observe(document.querySelector('#cbOv .cbmod'), { attributes: true, childList: true }); }")
+        num = make_room(); rl = pg.evaluate("() => document.querySelectorAll('#cbOv .cbroom .cbstkl').length"); join_room(num)
         tl = [q.locator('#cbOv .cbturn').inner_text().replace('\n', '') for q in (pg, gp)]
-        check(pg.evaluate(COINS) == [7, '3/6'] and gp.evaluate(COINS) == [2, '3/6'] and all('勝者 6枚' in t for t in tl) and pg.evaluate(V)['turns'] == 3,
-              f'「参加する」→ 配る → 2人とも参加コイン3枚を出す（作った人 10 → 7・入った人 5 → 2）・ターンの字のよこに「勝者 6枚」（{tl}）')
+        check(rl == 0 and gp.evaluate('() => window.__asks') == 0 and pg.evaluate(COINS) == [10, False, 0, 0] and gp.evaluate(COINS) == [0, False, 0, 0] and all('勝者' not in t and '枚' not in t for t in tl) and pg.evaluate(V)['turns'] == 3,
+              f'コインが0枚の人も、聞かれずにそのまま入って対戦（配ってもコインは10枚・0枚のまま）・ターンの字のよこに枚数は出ない（{tl}）')
         shot(pg, 'cb_room_coin_game')
-        pg.locator('#cbOv .cbtop [data-cb=quit]').click(); pg.wait_for_timeout(80)
-        check('参加コイン3枚も戻らないよ' in pg.locator('#cbOv .cbmod').inner_text(), '「やめる」の窓：参加コインも戻らないことを出す')
+        pg.locator('#cbOv .cbtop [data-cb=quit]').click(); pg.wait_for_timeout(80); qt = pg.locator('#cbOv .cbmod').inner_text()
+        check('途中でやめると負けになるよ（連勝は0に戻るよ）' in qt and 'コイン' not in qt, '「やめる」の窓：コインのことは出さない（途中でやめると負け）')
         pg.locator('#cbOv .cbmod [data-cb=modx]').click(); pg.wait_for_timeout(60)
         for mine, his in (('1', '2'), ('2', '3')):      # 第4.202版：2勝 0敗・のこり 1ターン → 2ターン目で 決着（部屋でも）
             idle(pg); idle(gp); play(pg, mine); idle(gp); play(gp, his); idle(pg); idle(gp)
-        for q in (pg, gp): q.wait_for_function("() => { const g = document.querySelector('#cbOv .cbend .gift'); return CBApp._t.ended && g && g.textContent.length > 3; }", timeout=30000)
+        for q in (pg, gp): q.wait_for_function("() => { const g = document.querySelector('#cbOv .cbend .btns, #cbOv .cbend [data-cb=again]'); return CBApp._t.ended && g; }", timeout=30000); q.wait_for_timeout(500)
         check([q.evaluate("() => [CBApp._t.view.early, CBApp._t.view.turn, document.querySelector('#cbOv .cbend .sc').textContent.indexOf('2ターン目で決着！') >= 0]") for q in (pg, gp)] == [[2, 2, True], [2, 2, True]],
               '部屋でも決着したら試合終了：2勝 0敗（のこり 1ターン）→ 2人の画面とも2ターン目で決着（結果の窓に「2ターン目で決着！」）')
-        eh = pg.evaluate("() => ({ g: document.querySelector('#cbOv .cbend .gift').textContent, again: document.querySelector('#cbOv .cbend [data-cb=again]').disabled })")
-        eg = gp.evaluate("() => ({ g: document.querySelector('#cbOv .cbend .gift').textContent, g2: document.querySelector('#cbOv .cbend .gift2').textContent, again: document.querySelector('#cbOv .cbend [data-cb=again]').disabled, h: document.querySelector('#cbOv .cbend h3').textContent })")
-        check(pg.evaluate(V)['res'] == 'win' and 'バトルコイン ＋6枚（今 13枚）' in eh['g'] and pg.evaluate(COINS) == [13, None] and not eh['again'],
-              f'作った人の勝ち（2 － 0）：勝者の獲得コイン 6枚（7 → 13枚）（{eh["g"]}）')
-        check(eg['h'] == 'あなたの負け…' and '参加コイン3枚は戻らないよ（今 2枚）' in eg['g'] and gp.evaluate(COINS) == [2, None] and eg['again'] and eg['g2'] == 'バトルコインが足りないので、もう1回はできないよ' and gp.evaluate("() => { const g = document.querySelector('#cbOv .cbend .gift2'); return Math.round(g.getBoundingClientRect().height) <= 20; }"),
-              f'入った人の負け：参加コインは戻らない（今 2枚）・バトルコインが足りないので「もう 1回」は押せない（{eg["g2"]}）')
+        ENDQ = "() => ({ h: document.querySelector('#cbOv .cbend h3').textContent, g: document.querySelector('#cbOv .cbend .gift').textContent, g2: (document.querySelector('#cbOv .cbend .gift2') || {}).textContent || '', again: document.querySelector('#cbOv .cbend [data-cb=again]').disabled, tk: document.querySelectorAll('#cbOv .cbend .cbntk').length })"
+        eh, eg = pg.evaluate(ENDQ), gp.evaluate(ENDQ)
+        check(pg.evaluate(V)['res'] == 'win' and pg.evaluate(COINS) == [10, False, 0, 0] and gp.evaluate(COINS) == [0, False, 0, 0] and eg['h'] == 'あなたの負け…' and all('バトルコイン' not in e['g'] and '参加コイン' not in e['g'] + e['g2'] and e['tk'] == 0 for e in (eh, eg)),
+              f'作った人の勝ち（2 － 0）：友達バトルは勝ってもコインも増幅チケットもなし（10枚・0枚のまま）（{eh}・{eg}）')
+        check(not eh['again'] and not eg['again'], '「もう1回」は、コインが0枚の人も押せる')
         rw1 = [q.evaluate("() => [CBApp._t.state.cps, CBApp._t.state.pq.length, TengelWallet.events().filter(e => /^cbwin-/.test(e.id)).length, (document.querySelector('#cbOv .cbend .gift .cbptn') ? 1 : 0)]") for q in (pg, gp)]
         check(rw1 == [[3, 0, rw0[0], 0], [3, 0, rw0[1], 0]] and 'コンピュータに' not in eh['g'] and 'コンピュータに' not in eg['g2'],
               f'第4.230版：友達バトルはポイントなし（勝った人も負けた人も）・コンピュータの連勝（3）もかわらない（{rw1}）')
@@ -1566,51 +1531,28 @@ try:
         gp.locator('#cbOv .cbend [data-cb=menu]').click(); gp.wait_for_timeout(200)
         pg.wait_for_function("() => CBApp._t.modOn() && /部屋を出たよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000)
         lv = pg.evaluate("() => ({ end: !!document.querySelector('#cbOv .cbend'), g: (document.querySelector('#cbOv .cbend .gift') || {}).textContent, g2: (document.querySelector('#cbOv .cbend .gift2') || {}).textContent, again: (document.querySelector('#cbOv .cbend [data-cb=again]') || {}).disabled, t: document.querySelector('#cbOv .cbmod').innerText })")
-        check(pg.evaluate(COINS) == [13, None] and lv['end'] and lv['g'] == eh['g'] and lv['g2'] == '友達が部屋を出たよ（もう1回はできないよ）' and lv['again'] and 'もらったよ' not in lv['t'] and '戻ったよ' not in lv['t'],
+        check(pg.evaluate(COINS) == [10, False, 0, 0] and lv['end'] and lv['g'] == eh['g'] and lv['g2'] == '友達が部屋を出たよ（もう1回はできないよ）' and lv['again'] and 'もらったよ' not in lv['t'] and '戻ったよ' not in lv['t'],
               f'終わった後に相手が出ても、コインは変わらない（第4.266版：結果の画面のまま下に「{lv["g2"]}」・もう1回は押せない）')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
-        # とちゅうで やめた 人の 参加コインは もどらない・相手は 獲得コインを もらう
-        gp.evaluate("() => { CBApp._t.state.coin = 4; }")
-        num = make_room(1); join_room(num); gp.locator('#cbOv .cbjoin [data-cb=joinyes]').click()
-        pg.wait_for_function("() => CBApp._t.view && CBApp._t.idle", timeout=30000); gp.wait_for_function("() => CBApp._t.view && CBApp._t.idle", timeout=30000)
-        check(pg.evaluate(COINS) == [12, '1/2'] and gp.evaluate(COINS) == [3, '1/2'], '参加 1枚・勝者2枚の部屋：2人とも1枚出した（13 → 12・4 → 3）')
-        lose0 = gp.evaluate("() => CBApp._t.state.lose")
-        gp.locator('#cbOv .cbtop [data-cb=quit]').click(); gp.wait_for_timeout(80)
-        check('参加コイン1枚も戻らないよ' in gp.locator('#cbOv .cbmod').inner_text(), '入った人の「やめる」の窓にも出る')
-        gp.locator('#cbOv .cbmod [data-cb=quitgo]').click(); gp.wait_for_timeout(200)
-        pg.wait_for_function("() => CBApp._t.modOn() && /部屋を出たよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000)
-        mt = pg.locator('#cbOv .cbmod').inner_text()
-        # 第4.211版：相手が「序盤」（自分が まだ 3回 セットして いない）で やめた ときは、参加コインが もどる だけ（獲得コインは もらえない）。やめた 人の 参加コインは 今まで どおり もどらない
-        check(gp.evaluate(COINS) == [3, None] and gp.evaluate("() => CBApp._t.state.lose") == lose0 + 1 and pg.evaluate(COINS) == [13, None] and pg.evaluate("() => CBApp._t.mySets") == 0
-              and '友達が序盤でやめたので、参加コイン1枚は戻ったよ' in mt and 'もらったよ' not in mt and '勝ち負けに数えないよ' in mt,
-              f'途中でやめた人：参加コインは戻らない（3枚のまま・負けに数える）・配られたすぐあとにやめられた相手は参加コインが戻るだけ（12 → 13：獲得コインはもらえない）（{mt[:80]!r}）')
-        pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
-        # 自分が 3回 セットした あと（勝ち負けが つく ところまで 進んだ 対戦）に 相手が やめた → 勝者の 獲得コインを もらう
-        gp.evaluate("() => { CBApp._t.state.coin = 4; }")
-        num = make_room(1); join_room(num); gp.locator('#cbOv .cbjoin [data-cb=joinyes]').click()
-        pg.wait_for_function("() => CBApp._t.view && CBApp._t.idle", timeout=30000); gp.wait_for_function("() => CBApp._t.view && CBApp._t.idle", timeout=30000)
-        ms0 = pg.evaluate("() => CBApp._t.mySets"); pg.evaluate("() => CBApp._t.setMySets(CBNet.MIN_SETS)")
+        # とちゅうで やめた：やめた 人は 負け・相手は 数えない。どちらも コインは かわらない
+        num = make_room(); join_room(num); lose0 = gp.evaluate("() => CBApp._t.state.lose"); w0 = pg.evaluate("() => CBApp._t.state.win")
         gp.locator('#cbOv .cbtop [data-cb=quit]').click(); gp.wait_for_timeout(80); gp.locator('#cbOv .cbmod [data-cb=quitgo]').click(); gp.wait_for_timeout(200)
-        pg.wait_for_function("() => CBApp._t.modOn() && /部屋を出たよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000)
-        mt = pg.locator('#cbOv .cbmod').inner_text()
-        check(ms0 == 0 and gp.evaluate(COINS) == [3, None] and pg.evaluate(COINS) == [14, None] and '友達が途中でやめたので、バトルコイン2枚をもらったよ' in mt,
-              f'自分が3回セットしたあとに相手がやめた → 勝者の獲得コイン2枚をもらう（13 → 12 → 14・配り直すとセットの数は0から）（{mt[:80]!r}）')
+        pg.wait_for_function("() => CBApp._t.modOn() && /部屋を出たよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000); mt = pg.locator('#cbOv .cbmod').inner_text()
+        check(gp.evaluate(COINS) == [0, False, 0, 0] and gp.evaluate("() => CBApp._t.state.lose") == lose0 + 1 and pg.evaluate(COINS) == [10, False, 0, 0] and pg.evaluate("() => CBApp._t.state.win") == w0 and 'コイン' not in mt and '勝ち負けに数えないよ' in mt,
+              f'途中でやめた人は負け・相手は数えない（コインは2人とも変わらない）（{mt[:80]!r}）')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
-        # つながりが 切れた：2人とも 参加コインが もどる
-        num = make_room(1); join_room(num); gp.locator('#cbOv .cbjoin [data-cb=joinyes]').click()
-        pg.wait_for_function("() => CBApp._t.view && CBApp._t.idle", timeout=30000); gp.wait_for_function("() => CBApp._t.view && CBApp._t.idle", timeout=30000)
-        mid = [pg.evaluate(COINS), gp.evaluate(COINS)]
+        # つながりが 切れた：2人とも 数えない
+        num = make_room(); join_room(num)
         for q in (pg, gp): q.evaluate("() => window.__nativeEvent('room', { ev: 'state', state: 'idle' })")
         for q in (pg, gp): q.wait_for_function("() => CBApp._t.modOn() && /つながりが切れたよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000)
-        check(mid == [[13, '1/2'], [2, '1/2']] and pg.evaluate(COINS) == [14, None] and gp.evaluate(COINS) == [3, None] and all('参加コイン1枚は戻ったよ' in q.locator('#cbOv .cbmod').inner_text() for q in (pg, gp)),
-              f'つながりが切れた：2人とも参加コインが戻る（{mid} → 14・3）')
+        check(pg.evaluate(COINS) == [10, False, 0, 0] and gp.evaluate(COINS) == [0, False, 0, 0] and all('コイン' not in q.locator('#cbOv .cbmod').inner_text() for q in (pg, gp)), 'つながりが切れた：2人ともコインは変わらない')
         for q in (pg, gp): q.locator('#cbOv .cbmod [data-cb=menu]').click(); q.wait_for_timeout(150)
-        # 同点は もどる・負けは もどらない・勝ちは 獲得コイン（数える 所 だけ）／とちゅうで アプリが 閉じた ときの 参加コインは もどらない（つぎに 開いた とき 知らせる）
-        r3 = pg.evaluate("""async () => { const T = CBApp._t, out = []; for (const res of ['draw', 'lose', 'win']) { const c0 = T.state.coin; T.state.stake = { e: 2, w: 4 }; const r = await T.settle(res); out.push([res, r.pot.add, T.state.coin - c0, T.state.stake]); } return out; }""")
-        check(r3 == [['draw', 2, 2, None], ['lose', 0, 0, None], ['win', 4, 4, None]], f'参加 2・勝者 4：同点＝2枚戻る・負け＝0・勝ち＝4枚（{r3}）')
-        pg.evaluate("() => { const T = CBApp._t; T.state.stake = { e: 5, w: 10 }; T.save(); T.load(); }")
-        c5 = pg.evaluate(COINS); pg.evaluate("() => CBApp._t.menu()"); pg.wait_for_timeout(200); tt = pg.evaluate(TOAST)
-        check(c5[1] is None and '前の対戦が途中で終わったので、' in tt and '参加コイン5枚は戻らなかったよ' in tt, f'参加コインを出したままアプリが閉じた → 次に開いたとき「参加コイン5枚は戻らなかったよ」（{tt!r}）')
+        # 前の 版で 参加コインを 出した まま 終わって いた → この 版で 開くと 返る（1回 だけ）
+        r3 = pg.evaluate("""() => { const T = CBApp._t, out = [], K = 'tengel.cb', put = o => { const s = JSON.parse(localStorage.getItem(K)); Object.assign(s, o); localStorage.setItem(K, JSON.stringify(s)); T.load(); const a = T.state; out.push([a.coin, 'stake' in a, a.netp ? [a.netp.q, a.netp.g, a.netp.paid, 'e' in a.netp] : null]); T.load(); out[out.length - 1].push(T.state.coin); };
+          T.save(); put({ stake: { e: 5, w: 10 } }); put({ stake: null }); put({ netp: { mid: 'A1b2C3d4E5f6g7', e: 10, w: 20, g: 1, paid: 1, at: 1 }, stake: { e: 10, w: 20 } }); put({ netp: { mid: 'A1b2C3d4E5f6g8', e: 10, w: 20, g: 0, paid: 0, at: 1 } }); put({ netp: null, stake: { e: -7, w: 1 } }); put({ stake: { e: 1e9, w: 1 } }); return out; }""")
+        check(r3 == [[15, False, None, 15], [15, False, None, 15], [25, False, [0, 1, 1, False], 25], [25, False, [0, 0, 0, False], 25], [25, False, None, 25], [25, False, None, 25]],
+              f'前の版で出したままだった参加コインは返る：友達の部屋 5枚・通信対戦 10枚（どちらも1回だけ・まだ出していない／おかしな数は足さない）（{r3}）')
+        pg.evaluate("() => { const T = CBApp._t; T.state.netp = null; T.state.coin = 10; T.save(); T.menu(); }"); pg.wait_for_timeout(200)
         print('■ デザインカスタム・カードパック（第4.189版・まさちゃん 11/17 15:00「1パックコイン112枚カード購入ではなく、パック式にする … 1パック5枚にするレアは2パックに1枚超レアは5パックに1枚神様馬と幻の馬のレアは10パックに1枚神様馬と幻の馬の超レアは23パックに1枚」・'
               '15:18「…毎回0〜229の番号を均等に1つ選ぶ… 112コインの消費・5枚の付与・購入履歴の保存をまとめて確定… 購入履歴から同じ結果を再表示… 連打しても、同じ購入を二重処理しない」・15:39パックの絵）')
         pg.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.state.backs = []; T.state.faces = []; T.state.back = ''; T.state.face = {}; T.state.pkh = []; T.state.packs = 0; T.save(); T.menu(); }"); pg.wait_for_timeout(200)
@@ -1758,7 +1700,7 @@ try:
         pg.locator('#cbOv .cbpk [data-cb=pklast]').click(); pg.wait_for_function("() => CBApp._t.pk && CBApp._t.pk.st === 'done'", timeout=10000); pg.wait_for_timeout(150)
         v8 = pg.evaluate(PK); s8 = pg.evaluate(S1); rq2 = s8['pkh'][-1][0]
         check('188枚→残り 76枚' in k8['t'] and s8['coin'] == 76 and s8['lsc'] == 76 and s8['faces'] == ['ka', 'ma', '7b', '3sr', '1b', 'msr'] and s8['packs'] == 2 and len(s8['pkh']) == 2 and s8['pkh'][1][1:] == ['gsr', 99, '1b,1b,1b,1b,msr', '10001', True] and rq2 != rq
-              and v8['msg'] == '🌟 幻の馬の超レア！『紫電の魔城』\nNEW 2枚！（持っているカード 6／36）' and v8['ft'] == ['閉じる', 'もう1パック112枚!'] and v8['need'] == 'あと36枚足りないよ（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）' and gl8 == 'pkgl' and v8['g'][4] == 'gsr',
+              and v8['msg'] == '🌟 幻の馬の超レア！『紫電の魔城』\nNEW 2枚！（持っているカード 6／36）' and v8['ft'] == ['閉じる', 'もう1パック112枚!', 'バトルコインを買う'] and v8['need'] == 'あと36枚足りないよ（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）' and gl8 == 'pkgl' and v8['g'][4] == 'gsr',
               f'「もう 1パック」（188 → 76枚）・下の「パックを開ける」「最後の1枚をめくる」でも開けられる：幻の馬の超レア『紫電の魔城』・同じノーマルが4枚（数は1）・残り 76枚なので「もう 1パック」は押せない（あと36枚）（{v8["msg"]!r}）')
         shot(pg, 'cb_pk_gsr')
         pg.locator('#cbOv .cbpk [data-cb=pkx]').click(); pg.wait_for_timeout(200); a9 = pg.evaluate(DZ)
@@ -1814,7 +1756,7 @@ try:
         pg.locator('#cbOv .cbdz .dzt[data-id="star"]').click(); pg.wait_for_timeout(120); z4 = pg.evaluate(MZ); pg.locator('#cbOv .cbmod [data-cb=dzback]').click(); pg.wait_for_timeout(80)
         check(z3['h'] == '解放する？' and '『天馬の光』（カードの裏）を解放するよ' in z3['t'] and '300枚→残り 0枚' in z3['t'] and z3['btns'] == ['やめる', '解放する'] and g1 == [300, []]
               and d3['coin'] == 'バトルコイン 0枚' and d3['tiles'][1] == '-:sky:cb_bk_sky_s.webp:使っている*' and d3['tiles'][0] == '-:base:cb_sb.webp:持っている' and any('『天馬の光』を解放したよ！' in x for x in tt)
-              and z4['btns'] == ['バトルコイン300枚で解放!', '戻る'] and 'あと300枚足りないよ' in z4['need'] and pg.evaluate("() => [CBApp._t.state.backs, CBApp._t.state.back]") == [['sky'], 'sky'],
+              and z4['btns'] == ['バトルコイン300枚で解放!', 'バトルコインを買う', '戻る'] and 'あと300枚足りないよ' in z4['need'] and pg.evaluate("() => [CBApp._t.state.backs, CBApp._t.state.back]") == [['sky'], 'sky'],
               f'うら『天馬の光』：確かめる窓（窓が出てすぐは受けつけない）→ 300枚で解放（300 → 0）・すぐその裏に・他はあと300枚（{d3["coin"]}）')
         pg.locator('#cbOv .cbdz [data-cb=dztab][data-t=f]').click(); pg.wait_for_timeout(120)
         pg.locator('#cbOv .cbdz .dzt[data-id="ka"]').click(); pg.wait_for_timeout(120); z10 = pg.evaluate(MZ); pg.locator('#cbOv .cbmod [data-cb=dzuse]').click(); pg.wait_for_timeout(150)
@@ -1877,7 +1819,7 @@ try:
         shot(pg, 'cb_dz_boards')
         pg.locator('#cbOv .cbdz .dzt[data-cb=bdi][data-id="sakura"]').click(); pg.wait_for_timeout(150); y1 = pg.evaluate(MZ)
         bg = pg.evaluate("() => { const r = document.querySelector('#cbOv .cbmod .big.bd').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.width / r.height * 100) / 100, innerWidth]; }")
-        check(y1 and y1['h'] == '桜の舞踏会プレイボード' and y1['img'] == 'cb_bd_sakura.webp' and y1['btns'] == ['バトルコイン300枚で解放!', '戻る'] and y1['need'] == 'あと50枚足りないよ（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）'
+        check(y1 and y1['h'] == '桜の舞踏会プレイボード' and y1['img'] == 'cb_bd_sakura.webp' and y1['btns'] == ['バトルコイン300枚で解放!', 'バトルコインを買う', '戻る'] and y1['need'] == 'あと50枚足りないよ（コンピュータに勝つ・毎日のログインボーナスでもらえるよ）'
               and bg[0] >= 0 and bg[1] <= bg[3] and 1.7 <= bg[2] <= 1.85,
               f'コインが足りない（250枚）：大きいボードの絵・「バトルコイン300枚で解放」は押せない・あと50枚（{y1 and y1["btns"]}・{bg}）')
         shot(pg, 'cb_dz_board_item')
@@ -2170,7 +2112,7 @@ try:
         pg.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.state.ms = { m: T.msKey(), cpu: 0, fr: 2, got: { cpu: [], fr: [] }, live: '' }; CBApp._opt = { hands: [['k', '1', '2', '6', '7'], ['m', '3', '4', '5', '7']], turns: 3 }; CBApp._think = null; }")
         pg.locator('#cbOv .cbmenu [data-cb=host]').click(); pg.wait_for_timeout(300)
         z0 = pg.evaluate("() => { const r = document.querySelector('#cbOv .cbroom'); return { h2: r.querySelector('h2').textContent, p: r.querySelector('h2 + p').textContent, chips: r.querySelectorAll('[data-cb=stke]').length, coin: !!r.querySelector('.cbcoinl'), gem: [...r.querySelectorAll('[data-cb=rgon]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(','), gp: !!r.querySelector('.gp'), hint: !!r.querySelector('.hint'), go: r.querySelector('[data-cb=stkgo]').textContent, calls: window.__room.calls.length }; }")
-        check(z0['h2'] == '部屋を作る' and z0['p'] == '部屋の決まりを決めてね' and z0['chips'] == 0 and not z0['coin'] and z0['gem'] == 'なし*,あり' and not z0['gp'] and not z0['hint'] and z0['go'] == '部屋を作る',
+        check(z0['h2'] == '部屋を作る' and z0['p'] == '部屋の決まりを決めてね' and z0['chips'] == 0 and not z0['coin'] and z0['gem'] == 'なし*,あり' and not z0['gp'] and z0['hint'] and z0['go'] == '部屋を作る',
               f'第4.197版：バトルコイン0枚でも「部屋を作る」→ 先に部屋の決まり（コインの所は出さない・決戦宝石なし／ありだけ）（{z0}）')
         pg.locator('#cbOv .cbroom [data-cb=stkgo]').click(); pg.wait_for_timeout(300)
         num = pg.evaluate("() => document.querySelector('#cbOv .cbroom .num').textContent")
@@ -2472,8 +2414,8 @@ try:
         # ② にせものの ホスト（本物の アプリで ない 相手）：「配った → あなたの 勝ち」を 50回
         FKV = """{ v: 4, me: 1, turn: 1, turns: 5, phase: 'set', deckN: 20, rv: false, discard: [], my: { hand: [{ u: 1, k: '1', seen: false }, { u: 2, k: '2', seen: false }, { u: 3, k: '3', seen: false }, { u: 4, k: '4', seen: false }], set: null, wins: 0, gem: null },
           op: { hand: [{ u: 9, k: null }, { u: 10, k: null }], set: null, wins: 0, gem: null }, can: { set: true, x7r: false, x7: false, x3: false, x3p: [], gem: [], eff: null, six: null }, pend: null, wait: false, last: null, res: null, early: 0 }"""
-        FK0 = """() => { const T = CBApp._t, st = T.state; return { win: st.win, lose: st.lose, draw: st.draw, streak: st.streak, owe: st.owe, coin: st.coin, fr: st.ms.fr, got: st.ms.got.fr.length, stake: st.stake, live: st.ms.live }; }"""
-        pg.evaluate("() => { const T = CBApp._t, st = T.state; st.coin = 40; st.owe = 0; st.stake = null; st.ms.fr = 2; st.ms.got.fr = []; T.save(); CBApp._opt = null; CBApp._rng = null; T.menu(); }"); pg.wait_for_timeout(200)
+        FK0 = """() => { const T = CBApp._t, st = T.state; return { win: st.win, lose: st.lose, draw: st.draw, streak: st.streak, owe: st.owe, coin: st.coin, fr: st.ms.fr, got: st.ms.got.fr.length, tk: TengelCTix.total() + st.ctq.length, live: st.ms.live }; }"""
+        pg.evaluate("() => { const T = CBApp._t, st = T.state; st.coin = 40; st.owe = 0; st.ms.fr = 2; st.ms.got.fr = []; T.save(); CBApp._opt = null; CBApp._rng = null; T.menu(); }"); pg.wait_for_timeout(200)
         f0 = pg.evaluate(FK0)
         fk = pg.evaluate("""async (VS) => {
           const T = CBApp._t, wait = ms => new Promise(r => setTimeout(r, ms)), VIEW = () => (0, eval)('(' + VS + ')');
@@ -2490,23 +2432,21 @@ try:
         check(fk['joined'] and fk['min'] == 3 and f1 == f0 and not fk['match'] and fk['closed'] and '正しくない知らせ' in fk['modal'] and '勝ち負けに数えない' not in fk['modal'].replace('（この対戦は勝ち負けに数えないよ）', ''),
               f'にせもののホストが「配った → あなたの勝ち」を50回送っても、勝ち・連勝・お世話トークン・バトルコイン・ミッションはふえない（{f1}）・「{fk["modal"][:44]}…」で終わる')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
-        # ③ 参加コインの ある 部屋：にせものの ホストが 999枚の 部屋を 作る → 受けとる 決まりは 100枚 まで・足りない（40枚）ので 入れない →「参加する」を 待たずに 配って 切っても 何も ふえない
+        # ③ 前の 版の 形（参加コインの ある 部屋）を まねた にせものの ホスト：参加コインの 数は 見ない ＝ 何枚と 書いて あっても コインは 動かない（第4.327版）
         fs = pg.evaluate("""async (VS) => {
-          const T = CBApp._t, st = T.state, wait = ms => new Promise(r => setTimeout(r, ms)), VIEW = () => (0, eval)('(' + VS + ')');
+          const T = CBApp._t, st = T.state, wait = ms => new Promise(r => setTimeout(r, ms)), VIEW = () => (0, eval)('(' + VS + ')'), until = async f => { for (let i = 0; i < 200 && !f(); i++) await wait(50); return f(); };
           const link = { sent: [], send(t) { this.sent.push(JSON.parse(t)); }, onText: null, onLost: null, close() { this.closed = true; } };
           const say = o => { if (link.onText) link.onText(JSON.stringify(o)); };
           T.start(CBNet.guest(link)); await wait(60);
           say({ t: 'hello', v: CBNet.PROTO, stake: { e: 999, w: 1998 } }); await wait(150);
-          const ask = document.querySelector('#cbOv .cbjoin'), askT = ask ? ask.textContent.replace(/\\s+/g, ' ') : '', stk = JSON.stringify(T.match.stake), yes = !!document.querySelector('#cbOv .cbjoin [data-cb=joinyes]');
-          say({ t: 'up', n: 1, ev: [{ e: 'deal' }], view: VIEW() }); await wait(500);      //「参加する」を待たずに配る
+          const ask = !!document.querySelector('#cbOv .cbjoin');
+          say({ t: 'up', n: 1, ev: [{ e: 'deal' }], view: VIEW() }); await until(() => T.idle && !!T.view); const mid = { coin: st.coin, live: st.ms.live };
           if (link.onLost) link.onLost(); await wait(200);                                    // すぐ切る
           const m = document.querySelector('#cbOv .cbmod');
-          return { askT: askT, stk: stk, yes: yes, joined: link.sent.filter(x => x.t === 'join').length, modal: m ? m.textContent.replace(/\\s+/g, ' ') : '', match: !!T.match }; }""", FKV)
+          return { ask: ask, mid: mid, joined: link.sent.filter(x => x.t === 'join').length, modal: m ? m.textContent.replace(/\\s+/g, ' ') : '', match: !!T.match }; }""", FKV)
         f2 = pg.evaluate(FK0)
-        check(fs['stk'] == '{"e":100,"w":200}' and '参加コイン 100枚' in fs['askT'] and '勝者 200枚' in fs['askT'] and '足りない' in fs['askT'] and not fs['yes'] and fs['joined'] == 0,
-              f'にせもののホストが参加コイン999枚の部屋を作っても、受けとる決まりは100枚まで（{fs["stk"]}）・足りなければ「参加する」は出ない（40枚：「{fs["askT"][-32:]}」）')
-        check(f2 == f0 and not fs['match'] and '正しくない知らせ' in fs['modal'] and '戻ったよ' not in fs['modal'] and 'もらったよ' not in fs['modal'],
-              f'「参加する」を待たずに配ってすぐ切っても、出していない参加コインは「戻って」こない（バトルコイン {f2["coin"]}枚のまま・前は100枚ふえた）')
+        check(not fs['ask'] and fs['joined'] == 1 and fs['mid'] == {'coin': 40, 'live': 'fr'} and f2 == f0 and 'つながりが切れたよ' in fs['modal'] and 'コイン' not in fs['modal'],
+              f'「参加コイン999枚」と書いた部屋でも、配られてもコインは出さない・すぐ切られても増えない（{fs["mid"]["coin"]}枚 → {f2["coin"]}枚）')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
         fs2 = pg.evaluate("""async (VS) => {
           const T = CBApp._t, st = T.state, wait = ms => new Promise(r => setTimeout(r, ms)), VIEW = () => (0, eval)('(' + VS + ')'), until = async f => { for (let i = 0; i < 200 && !f(); i++) await wait(50); return f(); };
@@ -2514,16 +2454,15 @@ try:
           const say = o => { if (link.onText) link.onText(JSON.stringify(o)); };
           T.start(CBNet.guest(link)); await wait(60);
           say({ t: 'hello', v: CBNet.PROTO, stake: { e: 30, w: 60 } }); await wait(150);
-          const yes = document.querySelector('#cbOv .cbjoin [data-cb=joinyes]'); if (yes) yes.click(); await wait(150);
           say({ t: 'up', n: 1, ev: [{ e: 'deal' }], view: VIEW() });
-          await until(() => !!st.stake && T.idle); const paid = { coin: st.coin, stake: st.stake && st.stake.e, live: st.ms.live };
+          await until(() => T.idle && !!T.view); const paid = { coin: st.coin, live: st.ms.live };
           for (let i = 0; i < 2; i++) { CBApp._t.match.act({ t: 'set', u: i + 1 }); await wait(30); }      // 自分のセットは2回だけ
           say({ t: 'up', n: 2, ev: [{ e: 'end', wins: [3, 0], res: 'win' }], view: Object.assign(VIEW(), { phase: 'end', res: 'win' }) }); await wait(400);
           const m = document.querySelector('#cbOv .cbmod');
-          return { paid: paid, modal: m ? m.textContent.replace(/\\s+/g, ' ') : '', sets: link.sent.filter(x => x.t === 'act' && x.a.t === 'set').length, joined: link.sent.filter(x => x.t === 'join').map(x => x.stake) }; }""", FKV)
+          return { paid: paid, modal: m ? m.textContent.replace(/\\s+/g, ' ') : '', sets: link.sent.filter(x => x.t === 'act' && x.a.t === 'set').length }; }""", FKV)
         f3 = pg.evaluate(FK0)
-        check(fs2['joined'] == [{'e': 30, 'w': 60}] and fs2['paid'] == {'coin': 10, 'stake': 30, 'live': 'fr'} and fs2['sets'] == 2 and f3 == f0 and '正しくない知らせ' in fs2['modal'] and '参加コイン30枚は戻ったよ' in fs2['modal'],
-              f'参加コイン30枚の部屋：配られて30枚出した（のこり {fs2["paid"]["coin"]}枚）→ セット2回で「あなたの勝ち」が届いても受けとらない・勝者の60枚はもらえない・出した30枚は戻る（{f3["coin"]}枚）・勝ち負けもそのまま')
+        check(fs2['paid'] == {'coin': 40, 'live': 'fr'} and fs2['sets'] == 2 and f3 == f0 and '正しくない知らせ' in fs2['modal'] and 'コイン' not in fs2['modal'],
+              f'セット2回で「あなたの勝ち」が届いても受けとらない・コイン（{f3["coin"]}枚）・チケット・勝ち負けもそのまま')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
         # ④ タグに なる 字の 入った 知らせ：画面には 出ない
         fx = pg.evaluate("""async (VS) => {

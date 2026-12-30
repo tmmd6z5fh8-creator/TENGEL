@@ -1027,6 +1027,22 @@
       await sleep(100); o.left = !!document.querySelector('#ymOv'); o.srcAfter = (document.querySelector('#ymVh video') || { getAttribute: function () { return 'なし'; } }).getAttribute('src');
       return o;
     });
+    // 第4.327版（まさちゃん 2026/12/31 01:00「演出が終わったら、買い目を予約する画面を出して欲しい！ 買い目を予約する画像だけだすような画面にして欲しい！」）：
+    //   「買い目を予約」だけの 画面（#bkOv）が 画面 いっぱいに 出る（上の 帯・下の タブ・丸い ボタンは 見えない）・ゾーンごとの 大きい ボタン・買い目の カード（#recCard）が 中に 入る → 閉じると もとの 所へ もどる
+    await step(R, 'bk', async function () {
+      var K = window.__bk; if (!K) { await mark('bk'); return { has: false }; }
+      tab('judge'); await sleep(500);
+      var card = document.querySelector('#recCard'), par = card.parentNode, pre = card.previousElementSibling, o = { has: true }; o.open = K.open(); await sleep(600);
+      var ov = document.querySelector('#bkOv'); if (!ov) { o.judge = (document.querySelector('#result') || { innerText: '' }).innerText.slice(0, 120); await mark('bk'); return o; }
+      var hit = function (y) { var e = document.elementFromPoint(innerWidth / 2, y); return !!(e && ov.contains(e)); }, b = ov.querySelector('.bkgo'), r = b ? b.getBoundingClientRect() : { width: 0, height: 0 };
+      o.cover = [hit(4), hit(innerHeight / 2), hit(innerHeight - 4)]; o.head = ov.querySelector('.msh h2').textContent.trim(); o.race = (ov.querySelector('.vkubun') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim();
+      o.zones = ov.querySelectorAll('.zone').length; o.btn = ov.querySelectorAll('.bkgo').length; o.on = ov.querySelectorAll('.bkgo.on').length; o.card = ov.contains(card); o.size = [Math.round(r.width), Math.round(r.height)]; o.fit = ov.querySelector('.msb').scrollWidth <= innerWidth;
+      await mark('bk');
+      ov.querySelector('[data-bk=close]').click(); await sleep(500); card = document.querySelector('#recCard');
+      o.closed = !document.querySelector('#bkOv') && card.parentNode === par && card.previousElementSibling === pre && !document.documentElement.classList.contains('bkon') && !document.documentElement.classList.contains('mson');
+      o.gap = Math.round(document.querySelector('#result').getBoundingClientRect().top - document.querySelector('header.top').getBoundingClientRect().bottom); window.scrollTo(0, 0);
+      return o;
+    });
     await step(R, 'bgm', async function () {
       var v = document.createElement('video');
       return { has: !!window.TengelBgm, card: !!document.getElementById('setBgm'), h264: v.canPlayType('video/mp4; codecs="avc1.640032"') };
@@ -1446,10 +1462,18 @@
         document.querySelector('#cbOv .cbmenu [data-cb=net]').click();
         await waitFor(function () { var q = document.querySelector('#cbOv .cbnet'); return q && q.classList.contains('on') && /準備中/.test(q.textContent); }, 8000);
         var ns = document.querySelector('#cbOv .cbnet'), nq = ns && ns.querySelector('[data-cb=netq]');
-        out.net = { on: !!(ns && ns.classList.contains('on')), off: /準備中/.test(ns ? ns.textContent : ''), q: !!(nq && nq.disabled), chips: ns ? ns.querySelectorAll('[data-cb=nete]').length : 0 };
+        out.net = { on: !!(ns && ns.classList.contains('on')), off: /準備中/.test(ns ? ns.textContent : ''), q: !!(nq && nq.disabled), tk: ns ? ns.querySelectorAll('.ntb [data-cb=ntodds]').length : 0 };      // 第4.327版：参加コインは なくした → もらえる 増幅チケットの 所
       } catch (e) { out.netErr = String(e && (e.message || e)); }
       await mark('cb-net');
       try { document.querySelector('#cbOv .cbnet [data-cb=netx]').click(); await waitFor(function () { return window.CBApp._t.screen === 'menu'; }, 4000); } catch (e) { window.CBApp._t.menu(); }
+      // 第4.327版：バトルコインを 買う 窓（組と 値段・買わずに とじる）
+      try {
+        var c9 = window.CBApp._t.state.coin; document.querySelector('#cbOv .cbmenu [data-cb=by]').click(); await sleep(500);
+        out.buy = Array.prototype.map.call(document.querySelectorAll('#cbOv .cbbuy .byr'), function (r) { return r.querySelector('.n').textContent.trim() + ' ' + r.querySelector('.c b').textContent; });
+        out.buyFit = Array.prototype.every.call(document.querySelectorAll('#cbOv .cbbuy *'), function (e) { var q = e.getBoundingClientRect(); return !q.width || (q.left >= -0.5 && q.right <= window.innerWidth + 0.5); });
+      } catch (e) { out.buyErr = String(e && (e.message || e)); }
+      await mark('cb-buy');
+      try { document.querySelector('#cbOv .cbbuy [data-cb=byx]').click(); await sleep(300); out.buyEnd = window.CBApp._t.screen === 'menu' && !window.CBApp._t.modOn() && window.CBApp._t.state.coin === c9; } catch (e) { window.CBApp._t.menu(); }
       window.CBApp._t.speed(0.2); window.CBApp._think = function () { return 200; };
       document.querySelector('#cbOv .cbmenu [data-cb=cpu]').click();
       await waitFor(function () { return window.CBApp._t.view && window.CBApp._t.idle; }, 20000);
@@ -1806,7 +1830,7 @@
     window.CBApp._t.speed(0.2);
     if (host) {
       window.CBApp._room = R.room; document.querySelector('#cbOv .cbmenu [data-cb=host]').click(); await sleep(300);
-      var sg = document.querySelector('#cbOv .cbroom [data-cb=stkgo]'); R.stakeStep = !!sg; if (sg) sg.click();      // 第4.179版：バトルコインを 持って いれば 参加コインを 決める 画面 → コインなしで 作る
+      var sg = document.querySelector('#cbOv .cbroom [data-cb=stkgo]'); R.ruleStep = !!sg; if (sg) sg.click();      // 部屋の 決まり（決戦宝石 あり／なし。第4.327版：参加コインは なくした）→ 部屋を 作る
     }
     else {
       document.querySelector('#cbOv .cbmenu [data-cb=join]').click(); await sleep(300);

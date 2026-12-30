@@ -136,13 +136,15 @@ CBPY='
 #   TENGERカードバトルは おもちゃ（3,000P で 解放）：解放の 前は 丸い ボタンに 🔒・押すと 解放の 窓（カードバトルは 開かない・本体も 読まない）→「やめる」→ 解放ずみに して 開く
 # 第4.230版：丸い ボタンは 下の タブの すぐ 上に 横 1列（row）・丸は 44〜80px・作戦会議と 着せ替えは 上の 帯の 中（dock：記録 だけ）
 # 第4.262版（run 248）：テストの 途中で 日付が かわる（0時〈UTC〉を またぐ）と ログインボーナスの バトルコインが 2日分（gifts 2）→ 2まで よい
-# 第4.268版：メニューに「🌐 通信対戦」（ボタンは 10こ）・CI の ビルドは サーバーの 行き先が ない → 通信対戦の 画面は「準備中」で 押せない（参加コインの 札は 5つ）
+# 第4.268版：メニューに「🌐 通信対戦」・CI の ビルドは サーバーの 行き先が ない → 通信対戦の 画面は「準備中」で 押せない
+# 第4.327版：メニューに「＋買う」（ボタンは 11こ）・通信対戦の 画面は 参加コインの かわりに もらえる 増幅チケット・バトルコインを 買う 窓（組 4つ）
 import json, sys
 o = json.load(open(sys.argv[1])).get("cb") or {}
 rm = o.get("room") or {}; rb = o.get("roomBad") or {}; st = o.get("start") or {}; au = o.get("auto") or {}; s = o.get("state") or {}
 fd = o.get("fd") or []
 ok = (o.get("fab") or [])[:4] == ["tcFab", "oshiFab", "cbFab", "figFab"] and (o.get("row") is True or o.get("col") is True or o.get("g2") is True) and len(fd) == 4 and len(set(fd)) == 1 and 36 <= fd[0] <= 80 and o.get("clear") is True and o.get("api") == "object" and rm.get("ok") is True and rm.get("state") == "idle" and rb.get("ok") is False and rb.get("why") == "room" \
-     and o.get("open") is True and len(o.get("menu") or []) == 10 and (o.get("menu") or [""] * 3)[2].startswith("🌐 通信対戦") and o.get("net") == {"on": True, "off": True, "q": True, "chips": 5} and o.get("roomBtn") == [True, True] and st.get("hand") == 7 and st.get("op") in (6, 7) and st.get("deck") == 16 and st.get("turn") == 1 and st.get("turns") == 5 and au.get("ended") is True \
+     and o.get("open") is True and len(o.get("menu") or []) == 11 and (o.get("menu") or [""] * 4)[1] == "＋買う" and (o.get("menu") or [""] * 4)[3].startswith("🌐 通信対戦") and o.get("net") == {"on": True, "off": True, "q": True, "tk": 1} \
+     and o.get("buy") == ["30枚 5,000P", "120枚 15,000P", "360枚 35,000P", "1,200枚 100,000P"] and o.get("buyFit") is True and o.get("buyEnd") is True and o.get("roomBtn") == [True, True] and st.get("hand") == 7 and st.get("op") in (6, 7) and st.get("deck") == 16 and st.get("turn") == 1 and st.get("turns") == 5 and au.get("ended") is True \
      and o.get("res") in ("win", "lose", "draw") and (o.get("discard") or 0) >= 2 * ((o.get("early") or 0) or 5) and bool(o.get("gift")) and (s.get("win", 0) + s.get("lose", 0) + s.get("draw", 0)) == 1 and o.get("closed") is True \
      and o.get("tokens") is None and "owe" not in s and ("バトルコイン %d" % (2 * (o.get("gift0") or 0))) in (o.get("coinl") or "") and o.get("coin0") == 2 * (o.get("gift0") or 0) \
      and s.get("coin") == (2 if o.get("res") == "win" else 0) + 2 * len(s.get("gifts") or []) and len(s.get("gifts") or []) <= 2
@@ -536,7 +538,7 @@ phase() {
         else say "   $DEV $PH: $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
       *)
         # 第4.256版：points の 前は 画像の 読み取りの 段が 続く（本物の Vision・読み直し：run 238 で 90秒を こえた）→ 7分 待つ
-        local tw=90; [ "$m" = "points" ] && tw=900      # 第4.321版：7分 → 15分（run 334：iPad は 読み取りの 段が 7分を こえた）
+        local tw=90; case "$m" in points|yomi-film) tw=900 ;; esac      # 第4.321版：7分 → 15分（run 334：iPad は 読み取りの 段が 7分を こえた）・第4.327版：読み取りの 段の すぐ 後は yomi-film（run 349：90秒で 止まった）
         if waitfile "$D/Documents/mark-$m.txt" $tw; then sleep 0.8; shot "$U" "$DEV-$PH-$m" "$W"; echo ok > "$D/Documents/ack-$m.txt"
         else say "   $DEV $PH: mark $m TIMEOUT"; shot "$U" "$DEV-$PH-timeout-$m" "$W"; break; fi ;;
     esac
@@ -548,7 +550,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-carry9 board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-carry9 board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -613,6 +615,15 @@ ok = (o.get("has") is True and o.get("quiet") is True and o.get("cov") is False 
       and abs(b[2] * 16 - b[3] * 9) < 40 and b[2] <= b[4] + 1 and str(o.get("mask") or "").startswith("linear-gradient") and o.get("sb") == "#DCDCC6")
 if o.get("has") is False: print("no art (off) row %s overlay %s -> %s" % (o.get("row"), o.get("busy"), "OK" if o.get("row") is False and o.get("busy") is False else "CHECK")); sys.exit()
 print("%s box %s at %ss took %sms snd %s rvfc %s w %s -> %s" % (o.get("ph"), b, o.get("at"), o.get("took"), o.get("snd"), o.get("rvfc"), o.get("vw"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:700]))
+' "$OUT/iphone-report-1.json" 2>&1)"
+    # 第4.327版：「買い目を予約」だけの 画面（#bkOv）：画面 いっぱい・ゾーンごとの 大きい ボタン・買い目の カードが 中に 入る → 閉じると もとの 所へ
+    say "   bk: $(python3 -c '
+import json, sys
+o = json.load(open(sys.argv[1])).get("bk") or {}
+if o.get("has") is False: print("no page (off) -> OK"); sys.exit()
+s = o.get("size") or [0, 0]
+ok = o.get("open") is True and o.get("cover") == [True, True, True] and o.get("head") == "買い目を予約" and (o.get("zones") or 0) >= 2 and o.get("btn") == o.get("zones") and o.get("card") is True and s[0] > 250 and s[1] >= 44 and o.get("fit") is True and o.get("closed") is True and 0 <= (o.get("gap") if o.get("gap") is not None else -1) <= 16
+print("%s / %s zones %s buttons %s (reserved %s) size %s cover %s closed %s gap %s -> %s" % (o.get("head"), o.get("race"), o.get("zones"), o.get("btn"), o.get("on"), s, o.get("cover"), o.get("closed"), o.get("gap"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:600]))
 ' "$OUT/iphone-report-1.json" 2>&1)"
     # 第4.299版：カットインの 炎（WebGL の 作り方が 通る・1こま 描ける）。CI は 絵なし なので カットインは 出ない → しかけ だけ
     #   第4.300版：帯の 炎（2つめの WebGL）も・第4.301版：雷は なくした

@@ -1,10 +1,10 @@
 # 第4.268版（2026.12.06-4）の テスト：TENGERカードバトルの 通信対戦（ネット）
 #   まさちゃん 2026/12/06 11:25「…最初の画面の…あいたスペースで、コンピュータと対戦の下に、通信対戦の入れて！」→「今から作る（おすすめ）」
-#   決まり（12/03 15:43〜15:51）：参加コイン 5・10・15・30・50枚 → 勝者 2倍・同じ 枚数の 人 どうし・同点は 戻る・足りない 枚数は 選べない・
-#     途中で やめた → 相手の 勝ち・切れて 60秒 → 残った 方の 勝ち・2人とも 切れた → 戻る・配る 前に 抜けた → コインは 動かない
+#   決まり（第4.327版・まさちゃん 2026/12/31 01:38「友達バトルと通信バトルで参加メダル制度を無くす！ 勝利メダルも無し！」・答え「①」）：コインは 使わない・すぐ対戦で 勝つと 増幅チケット（番号で 友達と 対戦は なし）・
+#     途中で やめた → 相手の 勝ち・切れて 60秒 → 残った 方の 勝ち・2人とも 切れた／配る 前に 抜けた → 数えない（前の 決まり：12/03 15:43 の「参加コイン 5・10・15・30・50枚 → 勝者 2倍」は なくした）
 #   ① コード：cb_app.js（メニューの ボタン・通信対戦の 画面・結果の 数え方）・cb_net.js（サーバー用の つなぎ方）・server/battle（決まり・入口・組み立て）・Server.swift・build_ios.py・プライバシーポリシー・説明書
 #   ② 画面（アプリの 形）：にせの サーバー（test_v268_srv.js：server/battle/core.js を 手元で）と 相手の ボット（アプリと 同じ CBNet・CBCpu）で 本物の 流れ
-#      メニュー（コンピュータと 対戦の 下）・準備中・コインが 足りない・すぐ 対戦 → 最後まで（コイン・ミッション）・もう 1回 → 途中で やめる（負け）・
+#      メニュー（コンピュータと 対戦の 下）・準備中・コインが 0枚でも・すぐ 対戦 → 最後まで（増幅チケット・ミッション）・もう 1回 → 途中で やめる（負け）・
 #      番号を 作る → 相手が やめた（勝ち）・番号で 入る → アプリを 開き直す →「対戦に もどる」→ 最後まで・つながりが 切れた →「もう一度 つなぐ」・相手が 60秒 もどらない（勝ち）
 #   python3 test_v268.py   （SHOTS＝写真の 置き場）
 import json, os, plistlib, re, shutil, subprocess, sys, time, urllib.request
@@ -24,17 +24,17 @@ print('■ ① コード')
 rd = lambda f: open(f, encoding='utf8').read()
 ca, cn, co, ix, sw, bi, dp, pj = rd('cb/cb_app.js'), rd('cb/cb_net.js'), rd('server/battle/core.js'), rd('server/battle/index.js'), rd('ios/Tengel.swiftpm/Server.swift'), rd('build_ios.py'), rd('server/battle/deploy.sh'), rd('server/battle/package.json')
 check("""'<div class="btns"><button type="button" class="cbb" data-cb="cpu">コンピュータと対戦</button>'\n      + '<button type="button" class="cbb nb" data-cb="net">🌐 通信対戦<small>ネットで対戦（離れていてもOK）</small></button>'""" in ca
-      and """'<section class="cbs cbroom cbnet" data-s="net"></section>'""" in ca and 'const NET_E = [5, 10, 15, 30, 50];' in ca,
-      'cb_app.js：メニューの「コンピュータと対戦」の すぐ 下に「🌐 通信対戦」・通信対戦の 画面・参加コインは 5・10・15・30・50枚')
+      and """'<section class="cbs cbroom cbnet" data-s="net"></section>'""" in ca and 'const NET_E0 = 5;' in ca and ca.count('e: NET_E0') == 4 and 'NET_E.' not in ca,
+      'cb_app.js：メニューの「コンピュータと対戦」の すぐ 下に「🌐 通信対戦」・通信対戦の 画面・サーバーへは いつも 同じ 数（待ちの 組 だけ・コインは 動かない）')
 check("N.call('server', { op: 'battle', b })" in ca and "match && match.kind === 'net' ? '相手' : '友達'" in ca and "if (match.kind === 'net') return netEnd(s);" in ca
-      and "if (match && match.kind === 'net' && st.netp) { st.netp.g += 1; st.netp.paid = st.stake ? 1 : 0; }" in ca and "if (match && match.kind === 'net' && st.netp) st.netp.paid = 0;" in ca
-      and "if (netPaid && st.ms.live === 'fr') { st.ms.live = ''; save(); }" in ca and "&& !netPaid) { lostStake" in ca,
-      'cb_app.js：アプリ（Server.swift）経由で サーバーへ・相手の名前は「相手」・配ったとき 参加コインを 出した しるし（st.netp）・数えたら 消す・アプリが閉じても 負けに しない（サーバーに 聞く）')
+      and "function dealMark() { if (match && match.kind === 'net' && st.netp) { st.netp.g += 1; st.netp.paid = 1; save(); } }" in ca and "      st.netp.paid = 0;" in ca
+      and "if (netPaid && st.ms.live === 'fr') { st.ms.live = ''; save(); }" in ca and 'st.coin -=' not in ca.split('function dealMark')[1].split('function ')[1],
+      'cb_app.js：アプリ（Server.swift）経由で サーバーへ・相手の名前は「相手」・配ったとき しるし（st.netp）・数えたら 消す・アプリが閉じても 負けに しない（サーバーに 聞く）')
 check('function serverLink(call, mid, opt)' in cn and 'serverLink,' in cn and "if (net && (!hello || !joined)) return;" in cn and 'link.onDone(String(r.done))' in cn and "link.slow ? every * 3 : every" in cn,
       'cb_net.js：サーバー用の つなぎ方（見に 行く・送る・2回 受けとらない）・つなぎ直したときの 前の 知らせは すてる・結果の 画面では 見に 行く 間を のばす')
 check("const STAKES = [5, 10, 15, 30, 50];" in co and "M.ns && M.ns[w] >= N.MIN_SETS ? 'win' : 'void'" in co and "else { M.q[i] = []; push(M, i, hello(M, i)); }" in co and 'async x(uid, b)' in co
       and 'KEEP_BT = 30 * 86400000' in co and "ex: new Date(now() + KEEP_BT)" in co,
-      'core.js：参加コインの枚数・序盤の やめた／切れたは 残った 方を 数えない（にせの 相手で コインを ふやせない）・つなぎ直し・やめる（op x）・30日で 自動で 消える（ex）')
+      'core.js：待ちの 組の 数・序盤の やめた／切れたは 残った 方を 数えない（にせの 相手で チケットを ふやせない）・つなぎ直し・やめる（op x）・30日で 自動で 消える（ex）')
 check("admin.auth().verifyIdToken(tok)" in ix and 'size > 32768' in ix and 'return h[1] > 8;' in ix and "global.CBRules = require('./cb_rules.js');" in ix and '"firebase-admin"' in pj and '"node": "22"' in pj,
       'index.js：Firebase のログインの しるしを 確かめる・32KB まで・1秒 8回 まで・アプリと 同じ ルール（cb_rules.js・cb_net.js を 写す）・Node 22')
 check('"https://tengel-battle-" + n + ".asia-northeast1.run.app"' in sw and 'body.count <= 32_000' in sw and '"Bearer " + tok' in sw and 'case "battle":' in sw and '"bt": config.battle != nil' in sw and '東京' not in sw,
@@ -153,10 +153,12 @@ def play(pg, until='end', n=240):
     return 'timeout'
 
 
-ST = "() => { const s = CBApp._t.state; return { coin: s.coin, win: s.win, lose: s.lose, draw: s.draw, streak: s.streak, live: s.ms.live, fr: s.ms.fr, netp: s.netp ? Object.assign({}, s.netp) : null, stake: s.stake }; }"
+ST = "() => { const s = CBApp._t.state; return { coin: s.coin, win: s.win, lose: s.lose, draw: s.draw, streak: s.streak, live: s.ms.live, fr: s.ms.fr, netp: s.netp ? Object.assign({}, s.netp) : null, stake: 'stake' in s, tk: TengelCTix.all(), q: s.ctq.length }; }"
 # 第4.278版：友達バトル・通信対戦の ミッション（連勝 3・5〜10 → コイン）。⑥・⑦・⑧ が 3つ とも 勝ちだと ⑧ で「3連勝」＋20枚が 足される（⑦ の 勝ち負けは 毎回 ちがう）
 MS_FR = {3: 20, 5: 40, 6: 60, 7: 80, 8: 100, 9: 120, 10: 140}
 GOT = "() => CBApp._t.state.ms.got.fr.slice()"
+TKS = lambda a, b: {k: b['tk'][k] - a['tk'][k] for k in ('x5', 'x2')}      # ふえた 増幅チケット
+RND = "k => { CBApp._randInt = k == null ? null : () => k; }"      # くじの 番号（0〜197）を 決める
 msc = lambda a, b: sum(MS_FR.get(n, 0) for n in b if n not in a)
 MOD = "() => { const m = document.querySelector('#cbOv .cbmod'); return m && m.classList.contains('on') ? m.innerText.replace(/\\s+/g, ' ').trim() : ''; }"
 srv = subprocess.Popen(['node', 'test_v268_srv.js', SRV, str(PORT)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -175,7 +177,7 @@ try:
               f'メニュー：コンピュータと対戦 → 🌐 通信対戦 → ⚔️ 決戦調査 の 順（すき間 {mb["gap"]}px・同じ 幅・押せる）{mb["names"]}')
         pg.screenshot(path=os.path.join(SHOT, 'v268_cb_menu_390.png'))
 
-        print('■ ③ 通信対戦の 画面：準備中・コインが足りない')
+        print('■ ③ 通信対戦の 画面：準備中・コインが0枚でも遊べる（第4.327版）')
         pg.evaluate("() => { window.__bt = false; CBApp._t.netReset(); }")
         pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(400)
         n0 = pg.evaluate("""() => { const s = document.querySelector('#cbOv .cbnet'), d = q => { const b = s.querySelector(q); return b ? b.disabled : null; };
@@ -185,58 +187,62 @@ try:
         pg.evaluate("() => { window.__bt = true; CBApp._t.netReset(); const s = CBApp._t.state; s.coin = 0; CBApp._t.save(); }")
         pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(400)
         n1 = pg.evaluate("""() => { const s = document.querySelector('#cbOv .cbnet');
-          return { t: s.innerText, chips: [...s.querySelectorAll('[data-cb=nete]')].map(b => b.textContent + (b.disabled ? 'x' : '')), q: s.querySelector('[data-cb=netq]').disabled, rj: s.querySelector('[data-cb=netrj]').disabled }; }""")
-        check(n1['chips'] == ['5x', '10x', '15x', '30x', '50x'] and n1['q'] and not n1['rj'] and 'バトルコインがあと5枚足りないよ' in n1['t'] and '持っているバトルコイン 0枚' in n1['t'],
-              f'コインが 0枚：参加コインは選べない・「すぐ対戦」「番号を作る」は 押せない（「番号で入る」は 押せる）・あと5枚足りない（{n1["chips"]}）')
+          const d = q => s.querySelector(q).disabled, im = s.querySelector('.ntb img');
+          return { t: s.innerText.replace(/\\s+/g, ' '), chips: s.querySelectorAll('[data-cb=nete], .cbcoinl, .cbstkl').length, dis: [d('[data-cb=netq]'), d('[data-cb=netrc]'), d('[data-cb=netrj]')], im: im && [im.getAttribute('src'), im.naturalWidth > 0], h: s.scrollHeight - s.clientHeight }; }""")
+        check(n1['chips'] == 0 and n1['dis'] == [False] * 3 and '参加' not in n1['t'] and '持っている' not in n1['t'] and '足りない' not in n1['t'] and 'コインは使わないよ。途中でやめると負け。' in n1['t']
+              and 'すぐ対戦で勝つともらえる！ バトルコイン増幅チケットの×2か×5を1〜3枚。' in n1['t'] and n1['im'][0] == 'tk_coin.webp' and n1['h'] <= 1,
+              f'コインが 0枚でも：「すぐ対戦」「番号を作る」「番号で入る」が 押せる・参加コインの 所は ない・「すぐ対戦で勝つともらえる！」と チケットの 絵（{n1["im"]}・スクロール なし）')
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_nocoin.png'))
+        pg.locator('#cbOv .cbnet [data-cb=ntodds]').click(); pg.wait_for_timeout(200)
+        od = pg.evaluate("() => [...document.querySelectorAll('#cbOv .cbmod.on table tr')].map(r => r.innerText.replace(/\\s+/g, ' ').trim())"); ot = pg.evaluate(MOD)
+        check(od == ['×2のチケット 1枚 通常 66.67%', '×2のチケット 2枚 1/6 16.67%', '×2のチケット 3枚 1/9 11.11%', '×5のチケット 1枚 1/33 3.03%', '×5のチケット 2枚 1/66 1.52%', '×5のチケット 3枚 1/99 1.01%'] and 'もらえる確率' in ot and '番号で友達と対戦・友達バトル・負け・同点のときはもらえないよ' in ot,
+              f'「もらえる確率」：まさちゃんの 決めた とおり（{od}）')
+        pg.screenshot(path=os.path.join(SHOT, 'v268_net_odds.png')); pg.locator('#cbOv .cbmod [data-cb=modx]').click(); pg.wait_for_timeout(150)
         pg.locator('#cbOv .cbnet [data-cb=netx]').click(); pg.wait_for_timeout(200)
 
-        print('■ ④ すぐ対戦 → 最後まで（参加 10枚 → 勝つと20枚）')
-        pg.evaluate("() => { const s = CBApp._t.state; s.coin = 100; CBApp._t.save(); }")
+        print('■ ④ すぐ対戦 → 最後まで（コインは 動かない・勝つと 増幅チケット）')
+        pg.evaluate("() => { const s = CBApp._t.state; s.coin = 100; CBApp._t.save(); }"); pg.evaluate(RND, 0)      # くじは ×5 を 3枚（1/99）に
         pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(300)
-        n2 = pg.evaluate("() => [...document.querySelectorAll('#cbOv .cbnet [data-cb=nete]')].map(b => b.textContent + (b.disabled ? 'x' : '') + (b.classList.contains('on') ? '*' : ''))")
-        pg.locator('#cbOv .cbnet [data-cb=nete][data-n="10"]').click(); pg.wait_for_timeout(100)
-        lab = pg.locator('#cbOv .cbnet .cbstkl').inner_text()
-        check(n2 == ['5*', '10', '15', '30', '50'] and lab.replace(' ', '') == '参加10枚→勝つと20枚', f'コイン 100枚：5・10・15・30・50枚から 選べる → 10枚 → 「参加 10枚 → 勝つと20枚」（{n2}・{lab}）')
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_pick.png'))
         pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(700)
         w1 = pg.evaluate("() => ({ t: document.querySelector('#cbOv .cbnet').innerText, calls: window.__calls.slice() })")
         check('相手をさがしているよ' in w1['t'] and '← やめる' in w1['t'] and w1['calls'][:1] == ['q'], f'「すぐ対戦」→ 相手をさがす（サーバーに q：{w1["calls"]}）')
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_wait.png'))
-        bot({'do': 'new'}); r = bot({'do': 'q', 'e': 10})
+        bot({'do': 'new'}); r = bot({'do': 'q', 'e': 5})
         pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.match && CBApp._t.match.kind === 'net' && CBApp._t.view && CBApp._t.idle", timeout=30000)
         s1 = pg.evaluate(ST); who = pg.locator('#cbOv .cbopp .cbwho b').inner_text()
-        check(r.get('mid') and who == '相手' and s1['coin'] == 90 and s1['netp']['e'] == 10 and s1['netp']['w'] == 20 and s1['netp']['g'] == 1 and s1['netp']['paid'] == 1 and s1['live'] == 'fr' and s1['stake'] == {'e': 10, 'w': 20},
-              f'同じ10枚の 人が来た → 対戦（相手の名前は「相手」）・配ったとき 参加コイン10枚を 出す（100 → {s1["coin"]}枚・しるし {s1["netp"]}）')
+        check(r.get('mid') and who == '相手' and s1['coin'] == 100 and s1['netp']['q'] == 1 and 'e' not in s1['netp'] and s1['netp']['g'] == 1 and s1['netp']['paid'] == 1 and s1['live'] == 'fr' and not s1['stake'],
+              f'さがしている 人が来た → 対戦（相手の名前は「相手」）・配っても コインは へらない（{s1["coin"]}枚・しるし {s1["netp"]}）')
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_game.png'))
         e1 = play(pg)
         pg.wait_for_function("() => { const g = document.querySelector('#cbOv .cbend .gift'); return g && g.textContent.length > 3; }", timeout=30000)
         s2 = pg.evaluate(ST); v2 = pg.evaluate("() => CBApp._t.view"); b2 = bot({'do': 'state'})['bot']
-        res = v2['res']; want = {'win': 110, 'lose': 90, 'draw': 100}[res]
-        check(e1 == 'end' and b2['ends'] == [{'win': 'lose', 'lose': 'win', 'draw': 'draw'}[res]] and s2['coin'] == want and s2['netp']['paid'] == 0 and s2['netp']['g'] == 1 and s2['live'] == ''
+        res = v2['res']; want = {'x5': 3 if res == 'win' else 0, 'x2': 0}
+        check(e1 == 'end' and b2['ends'] == [{'win': 'lose', 'lose': 'win', 'draw': 'draw'}[res]] and s2['coin'] == 100 and TKS(s1, s2) == want and s2['q'] == 0 and s2['netp']['paid'] == 0 and s2['netp']['g'] == 1 and s2['live'] == ''
               and (s2['win'], s2['lose'], s2['draw']) == (s1['win'] + (res == 'win'), s1['lose'] + (res == 'lose'), s1['draw'] + (res == 'draw')) and s2['fr'] == (1 if res == 'win' else s1['fr'] if res == 'draw' else 0),
-              f'最後まで：あなた {res}・相手 {b2["ends"]} → バトルコイン {s2["coin"]}枚（勝ち 110・負け 90・同点 100）・勝ち負けと 友達バトルの ミッションに数える')
+              f'最後まで：あなた {res}・相手 {b2["ends"]} → バトルコイン {s2["coin"]}枚の まま・増幅チケット ＋{TKS(s1, s2)}（勝った とき だけ）・勝ち負けと 友達バトルの ミッションに数える')
         endt = pg.locator('#cbOv .cbmod').inner_text().replace('\n', ' ')
-        check(('バトルコイン ＋20枚' in endt) if res == 'win' else ('参加コイン10枚は戻らないよ' in endt) if res == 'lose' else ('参加コイン10枚戻ったよ' in endt), f'結果の 画面の コインの 行（{endt[:80]}…）')
+        nk = pg.evaluate("() => { const e = document.querySelector('#cbOv .cbend .cbntk'); return e ? [e.className, e.getAttribute('aria-label'), e.innerText.replace(/\\s+/g, ' ').trim()] : null; }")
+        check((nk == ['cbntk x5', 'バトルコイン増幅チケット ×5を3枚もらったよ', '×5 バトルコイン増幅チケット ×5 を 3枚 GET！']) if res == 'win' else nk is None and '参加コイン' not in endt, f'結果の 画面：勝ったら 増幅チケットの 札（{nk}・{endt[:60]}…）')
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_end.png'))
 
-        print('■ ⑤ もう 1回 → 途中でやめる（負け・参加コインは戻らない・序盤なので 相手は 数えない）')
+        print('■ ⑤ もう 1回 → 途中でやめる（負け・序盤なので 相手は 数えない）')
         c3 = s2['coin']; bot({'do': 'again'}); pg.locator('#cbOv .cbend [data-cb=again]').click()
         pg.wait_for_function("() => !CBApp._t.ended && CBApp._t.view && CBApp._t.view.turn === 1 && CBApp._t.state.netp && CBApp._t.state.netp.g === 2 && CBApp._t.idle", timeout=30000)
         s3 = pg.evaluate(ST)
-        check(s3['coin'] == c3 - 10 and s3['netp']['paid'] == 1, f'2人とも「もう 1回」→ 2試合目（参加コイン10枚を また 出す：{c3} → {s3["coin"]}）')
+        check(s3['coin'] == c3 and s3['netp']['paid'] == 1 and s3['netp']['q'] == 1, f'2人とも「もう 1回」→ 2試合目（すぐ対戦の しるしは そのまま・コインは {s3["coin"]}枚の まま）')
         if pg.locator('#cbOv .cbmod.cbask [data-cb=askpeek]').count(): pg.locator('#cbOv .cbmod.cbask [data-cb=askpeek]').click(); pg.wait_for_timeout(100)      # 聞く 窓が 出て いれば 下げて から
         pg.locator('#cbOv .cbtop [data-cb=quit]').click(); pg.wait_for_timeout(150)
         qt = pg.evaluate(MOD); pg.locator('#cbOv .cbmod [data-cb=quitgo]').click(); pg.wait_for_timeout(600)
         s4 = pg.evaluate(ST); b4 = bot({'do': 'state'})['bot']
-        check('途中でやめると負けになるよ' in qt and '参加コイン10枚も戻らないよ' in qt and pg.evaluate("() => CBApp._t.screen") == 'menu' and s4['lose'] == s3['lose'] + 1 and s4['coin'] == s3['coin'] and s4['netp'] is None
+        check('途中でやめると負けになるよ' in qt and 'コイン' not in qt and TKS(s3, s4) == {'x5': 0, 'x2': 0} and pg.evaluate("() => CBApp._t.screen") == 'menu' and s4['lose'] == s3['lose'] + 1 and s4['coin'] == s3['coin'] and s4['netp'] is None
               and b4['fins'][-1:] == [{'res': 'void', 'why': 'bye'}],
-              f'途中でやめた → 負け（{s3["lose"]} → {s4["lose"]}）・参加コインは戻らない・相手は 序盤なので 数えない（相手に {b4["fins"][-1:]}）')
+              f'途中でやめた → 負け（{s3["lose"]} → {s4["lose"]}）・チケットは なし・相手は 序盤なので 数えない（相手に {b4["fins"][-1:]}）')
 
-        print('■ ⑥ 番号を作る（友達と）→ 相手が途中でやめた → 勝ち（参加 15枚 → 30枚）')
+        print('■ ⑥ 番号を作る（友達と）→ 相手が途中でやめた → 勝ち（番号の 部屋は チケットなし）')
         c5 = s4['coin']
         pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(300)
-        pg.locator('#cbOv .cbnet [data-cb=nete][data-n="15"]').click(); pg.locator('#cbOv .cbnet [data-cb=netrc]').click()
+        pg.locator('#cbOv .cbnet [data-cb=netrc]').click()
         pg.wait_for_function("() => /番号を作ったよ/.test(document.querySelector('#cbOv .cbnet').innerText)", timeout=10000)
         code = pg.locator('#cbOv .cbnet .num').inner_text().strip()
         check(re.fullmatch(r'[1-9][0-9]{5}', code) is not None and '友達を待っているよ' in pg.locator('#cbOv .cbnet').inner_text(), f'番号を作る → 6けたの 番号（{code}）・友達を 待つ')
@@ -244,13 +250,13 @@ try:
         bot({'do': 'new'}); rj = bot({'do': 'rj', 'code': code})
         pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.view && CBApp._t.state.netp && CBApp._t.state.netp.paid === 1 && CBApp._t.idle", timeout=30000)
         s5 = pg.evaluate(ST)
-        check(rj.get('e') == 15 and s5['coin'] == c5 - 15 and s5['netp']['e'] == 15, f'友達が 番号で 入った → 対戦（参加 15枚：{c5} → {s5["coin"]}）')
+        check(rj.get('e') == 5 and s5['coin'] == c5 and s5['netp']['q'] == 0, f'友達が 番号で 入った → 対戦（コインは {s5["coin"]}枚の まま・すぐ対戦の しるしは なし）')
         step(pg); step(pg)
         bot({'do': 'patch', 'ns': [3, 3]}); bot({'do': 'leave'})
         pg.wait_for_function("() => /あなたの勝ち/.test(document.querySelector('#cbOv .cbmod').innerText) && /相手が途中でやめたよ/.test(document.querySelector('#cbOv .cbmod').innerText)", timeout=20000)
         pg.wait_for_timeout(300); s6 = pg.evaluate(ST); ft = pg.evaluate(MOD)
-        check(s6['coin'] == s5['coin'] + 30 and s6['win'] == s5['win'] + 1 and s6['netp'] is None and f'バトルコイン ＋30枚（今 {s6["coin"]}枚）' in ft and pg.evaluate("() => CBApp._t.ended"),
-              f'相手が途中でやめた（3回 セットしたあと）→ あなたの勝ち・バトルコイン ＋30枚（{s5["coin"]} → {s6["coin"]}）「{ft[:60]}…」')
+        check(s6['coin'] == s5['coin'] and s6['win'] == s5['win'] + 1 and s6['netp'] is None and TKS(s5, s6) == {'x5': 0, 'x2': 0} and s6['q'] == 0 and 'バトルコイン ' not in ft and '番号で友達と対戦のときは、チケットはもらえないよ' in ft and pg.evaluate("() => CBApp._t.ended"),
+              f'相手が途中でやめた（3回 セットしたあと）→ あなたの勝ち・コインも チケットも なし（わけも 出す）「{ft[:70]}…」')
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_fin.png'))
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
 
@@ -265,15 +271,12 @@ try:
         typed = pg.locator('#cbOv .cbnet .num').inner_text().replace('\n', '')
         check(k0 == {'n': 12, 'go': True, 'box': 6} and typed == code2 and pg.locator('#cbOv .cbnet [data-nkey=go]').is_enabled(), f'番号で入る：6けた（消す・7けた目は 入らない）→「入る」が 押せる（{typed}）')
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_keys.png'))
+        pg.evaluate("() => { window.__asks = 0; new MutationObserver(() => { if (document.querySelector('#cbOv .cbmod.cbjoin')) window.__asks += 1; }).observe(document.querySelector('#cbOv .cbmod'), { attributes: true, childList: true }); }")
         pg.locator('#cbOv .cbnet [data-nkey=go]').click()
-        pg.wait_for_function("() => document.querySelector('#cbOv .cbmod.cbjoin')", timeout=15000)
-        jt = pg.evaluate(MOD)
-        check('この部屋の決まり' in jt and '参加コイン 5枚' in jt and '勝者 10枚' in jt and '参加する' in jt, f'入る 前に 部屋の決まりを 見る（参加 5枚 → 勝者 10枚）「{jt[:50]}…」')
-        pg.screenshot(path=os.path.join(SHOT, 'v268_net_join.png'))
-        pg.locator('#cbOv .cbmod [data-cb=joinyes]').click()
         pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.view && CBApp._t.state.netp && CBApp._t.state.netp.paid === 1 && CBApp._t.idle", timeout=30000)
         step(pg); idle(pg)
-        s7 = pg.evaluate(ST); t7 = pg.evaluate("() => CBApp._t.view.turn"); g7 = pg.evaluate(GOT)
+        s7 = pg.evaluate(ST); check(pg.evaluate('() => window.__asks') == 0 and s7['netp']['q'] == 0, '決戦宝石なしの 番号の 部屋：聞かれずに そのまま 対戦')
+        t7 = pg.evaluate("() => CBApp._t.view.turn"); g7 = pg.evaluate(GOT)
         pg.reload(); boot(pg); open_cb(pg, toys=False)
         pg.wait_for_function("() => /通信対戦のとちゅうだよ/.test(document.querySelector('#cbOv .cbmod').innerText)", timeout=15000)
         s8 = pg.evaluate(ST); rt = pg.evaluate(MOD)
@@ -282,19 +285,19 @@ try:
         pg.screenshot(path=os.path.join(SHOT, 'v268_net_resume.png'))
         pg.locator('#cbOv .cbmod [data-cb=netback]').click()
         pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.view && CBApp._t.idle", timeout=30000)
-        v9 = pg.evaluate("() => ({ turn: CBApp._t.view.turn, hand: CBApp._t.view.my.hand.length, who: document.querySelector('#cbOv .cbopp .cbwho b').textContent, stake: CBApp._t.state.stake })")
+        v9 = pg.evaluate("() => ({ turn: CBApp._t.view.turn, hand: CBApp._t.view.my.hand.length, who: document.querySelector('#cbOv .cbopp .cbwho b').textContent, stake: 'stake' in CBApp._t.state })")
         t9 = bot({'do': 'doc'})['M']['turn']
-        check(v9['turn'] == t9 and t9 in (t7, t7 + 1) and v9['hand'] >= 4 and v9['who'] == '相手' and v9['stake'] == {'e': 5, 'w': 10}, f'「対戦にもどる」→ いまの 場（ターン {v9["turn"]}・手札 {v9["hand"]}枚）から続ける')
+        check(v9['turn'] == t9 and t9 in (t7, t7 + 1) and v9['hand'] >= 4 and v9['who'] == '相手' and not v9['stake'], f'「対戦にもどる」→ いまの 場（ターン {v9["turn"]}・手札 {v9["hand"]}枚）から続ける')
         e9 = play(pg)
         pg.wait_for_function("() => { const g = document.querySelector('#cbOv .cbend .gift'); return g && g.textContent.length > 3; }", timeout=30000)
         s9 = pg.evaluate(ST); res9 = pg.evaluate("() => CBApp._t.view.res"); m9 = msc(g7, pg.evaluate(GOT))
-        check(e9 == 'end' and s9['coin'] == s7['coin'] + {'win': 10, 'lose': 0, 'draw': 5}[res9] + m9 and s9['netp']['paid'] == 0 and (s9['win'] + s9['lose'] + s9['draw']) == (s7['win'] + s7['lose'] + s7['draw']) + 1,
-              f'もどって 最後まで（{res9}）→ コインは 1回だけ 数える（{s7["coin"]} → {s9["coin"]}{"・ミッション ＋" + str(m9) if m9 else ""}）')
+        check(e9 == 'end' and s9['coin'] == s7['coin'] + m9 and TKS(s7, s9) == {'x5': 0, 'x2': 0} and s9['netp']['paid'] == 0 and (s9['win'] + s9['lose'] + s9['draw']) == (s7['win'] + s7['lose'] + s7['draw']) + 1,
+              f'もどって 最後まで（{res9}）→ 勝ち負けは 1回だけ 数える・番号の 部屋なので チケットは なし（コイン {s7["coin"]} → {s9["coin"]}{"・ミッション ＋" + str(m9) if m9 else ""}）')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
 
         print('■ ⑧ つながりが切れた →「もう一度つなぐ」・相手が60秒もどらない → 勝ち')
         pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(300)
-        pg.locator('#cbOv .cbnet [data-cb=nete][data-n="5"]').click(); pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(500)
+        pg.evaluate(RND, 33); pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(500)      # くじは ×2 を 2枚（1/6）に
         bot({'do': 'new'}); bot({'do': 'q', 'e': 5})
         pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.view && CBApp._t.state.netp && CBApp._t.state.netp.paid === 1 && CBApp._t.idle", timeout=30000)
         s10 = pg.evaluate(ST); g10 = pg.evaluate(GOT)
@@ -316,8 +319,9 @@ try:
         pg.wait_for_timeout(600); bot({'do': 'skew', 'ms': 31000})
         pg.wait_for_function("() => /相手のつながりが60秒もどらなかったよ/.test(document.querySelector('#cbOv .cbmod').innerText)", timeout=15000)
         pg.wait_for_timeout(300); s12 = pg.evaluate(ST); m12 = msc(g10, pg.evaluate(GOT))
-        check(re.search(r'あと2[0-9]秒', gw) is not None and s12['coin'] == s10['coin'] + 10 + m12 and s12['win'] == s10['win'] + 1 and s12['netp'] is None,
-              f'相手が 来ない → 名前の 所に「{gw}」→ 60秒 → あなたの勝ち（バトルコイン ＋10枚{"・ミッション ＋" + str(m12) if m12 else ""}：{s10["coin"]} → {s12["coin"]}）')
+        check(re.search(r'あと2[0-9]秒', gw) is not None and s12['coin'] == s10['coin'] + m12 and TKS(s10, s12) == {'x5': 0, 'x2': 2} and s12['q'] == 0 and pg.evaluate("() => (document.querySelector('#cbOv .cbmod .gift .cbntk') || { getAttribute() { return ''; } }).getAttribute('aria-label')") == 'バトルコイン増幅チケット ×2を2枚もらったよ' and s12['win'] == s10['win'] + 1 and s12['netp'] is None,
+              f'相手が 来ない → 名前の 所に「{gw}」→ 60秒 → あなたの勝ち（開き直した あとでも すぐ対戦 → 増幅チケット ×2 を 2枚{"・ミッション ＋" + str(m12) if m12 else ""}）')
+        pg.screenshot(path=os.path.join(SHOT, 'v268_net_fin2.png'))
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
         calls = pg.evaluate("() => window.__calls")
         check(set(calls) <= {'q', 'qx', 'rc', 'rw', 'rj', 'rx', 'p', 's', 'r', 'x'}, f'アプリが 使う 窓口は q・qx・rc・rw・rj・rx・p・s・r・x だけ（{sorted(set(calls))}）')

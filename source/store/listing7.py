@@ -16,6 +16,7 @@ USE = [('レースの判定（画像の読み取りから記録まで）', '1レ
        ('Pカスタム：記録できる券種を増やす', '1つ500P'), ('自分だけのマザーデータを作る', '1つ23,000P'),
        ('おもちゃの解放（お世話チャレンジ・TENGERカードバトル）', '1つ3,000P'),
        ('着せ替え（壁紙）の解放', '1枚17,500〜22,500P'), ('トレーニングセンターのお世話トークン', '1個100P'),
+       ('カードバトルのバトルコイン', '30枚5,000P〜1,200枚100,000P'),      # 第4.327版（points.js の COIN_PACKS）
        ('思い出フィギュア', '1体22,000P（幻の馬＆神様馬は36,000P）')]      # 第4.212版：アプリの 中の 値段と 同じ（points.js の COST・TOKEN_PACKS・kisekae/build_kisekae.py の PRICE・fig_app.js の PRICE）
 PACKS = [  # 製品ID（前の まま：App Store Connect の ID は かえられない）・参照名・表示名・説明・ポイント・税込（第4.230版：400・800・1,600・3,200P）
     ('jp.tengel.app.points500', 'ポイント400', '400ポイント', 'レースの判定などに使える400P', 400, 180),
@@ -63,7 +64,7 @@ DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！�
 ・的中の演出と結果ボード：結果を記録すると、的中・デカ的中などの演出と、券種ごとの的中ボード（結果ボードカスタムは買い切り）
 ・レースの予約とお知らせ：買い目を予約すると、発走15分後に「結果を確認しよう！」のお知らせ
 ・ミッション・ログインボーナス：レースの記録や毎日のログインでポイントがもらえます
-・TENGERカードバトル：コンピュータや、近くの友達のiPhoneと対戦するカードゲーム（ポイントで解放。バトルコインは遊んでもらうもので、購入はできません。コンピュータに連勝するとポイントももらえます。友達との対戦・決戦調査はポイントなし）
+・TENGERカードバトル：コンピュータや、近くの友達のiPhoneと対戦するカードゲーム（ポイントで解放。バトルコインは遊んでもらえるほか、ポイントで買うこともできます。カードパックの出る確率はアプリの中に掲載。コンピュータに連勝するとポイントももらえます。友達との対戦・決戦調査はポイントなし）
 ・トレーニングセンター：馬のお世話でポイントが当たるチャンス（お世話トークンはポイントで購入・当たりの確率はアプリの中に掲載。お世話チャレンジはポイントで解放）
 ・思い出フィギュア：記録したレースを、ポイントで3Dのフィギュアにして飾れます
 
@@ -128,7 +129,7 @@ Points (in-app currency, never convertible to money):
 Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss with a short animation and board (never money). Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
-- TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins come from play, missions and the login bonus; cannot be bought or cashed out. Card packs cost coins; odds shown (「出る確率」). Online matches stake 5-50 coins (winner gets double, draws refunded).
+- TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins: from play, missions and the login bonus, or bought with points (30 for 5,000 to 1,200 for 100,000); never wagered or cashed out. Card packs cost coins; odds shown (「出る確率」). Online quick-match wins give random booster tickets (odds shown).
 - Training Center (トレーニングセンター): care for virtual horses with tokens bought with points; some cares give points or tickets by chance, odds shown before buying (「説明書を見る」). お世話チャレンジ needs a 3,000-point unlock. Grown horses run virtual races (6 free tickets, no wager; 1st: 5,000-20,000 points).
 - 思い出フィギュア: 3D figures of saved races (unlocked with points).
 
@@ -201,7 +202,7 @@ ANSWERS = {
         'アプリ内コントロール：ペアレンタルコントロール・年齢確認は 選ばない',
         '機能：無制限のWebアクセス「いいえ」・ユーザー生成コンテンツ「はい」（フレンドに 見せる 名前と 近況：フレンドコードで つながった フレンド だけ。決まりへの 同意・禁止ワード・ブロック・通報 あり）・ソーシャルメディア「いいえ」（フィード なし）・メッセージとチャット「いいえ」（字の やりとり なし）・位置情報を共有「いいえ」・広告「いいえ」',
         '内容（成人向けのテーマ・出会い系と恋愛系・医療やウェルネス・性的な内容・暴力 など）：すべて「なし」「いいえ」',
-        '運や偶然に基づくアクティビティ：疑似ギャンブル「まれ」（通信対戦で バトルコイン〈買えない・換えられない〉を 賭ける）・コンテスト「まれ」（フレンド内ランキング・対戦）・ギャンブル（本物の お金）「いいえ」・ルートボックス「はい」（カードパック・お世話の 当たり：確率を 出して いる）',
+        '運や偶然に基づくアクティビティ：疑似ギャンブル「まれ」（トレーニングセンターの ルーレット・玉落としの 抽選：お金も コインも 賭けない。第4.327版で 通信対戦の 参加コインは なくした）・コンテスト「まれ」（フレンド内ランキング・対戦）・ギャンブル（本物の お金）「いいえ」・ルートボックス「はい」（カードパック・お世話の 当たり：確率を 出して いる）',
         '年齢カテゴリと上書き：「より高い年齢に上書き」→ 18+（日本では馬券は20歳から）。「子ども向け」は 選ばない',
     ],
     'アプリのプライバシー（「App Store」→「信頼と安全」）': [

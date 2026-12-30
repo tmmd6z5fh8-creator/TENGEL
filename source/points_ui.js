@@ -714,6 +714,7 @@
     if (k.startsWith('fig:')) { const it = W && W.figs ? W.figs.items.find(x => x.id === k.slice(4)) : null; return `思い出フィギュアを作った${it && it.info && it.info.race ? `（${it.info.race}）` : ''}`; }
     if (k.startsWith('toy:')) return `おもちゃ「${P.toyName(k.slice(4)) || k.slice(4)}」`;      // 第4.212版
     if (k.startsWith('tctok:')) return `トレーニングセンターのお世話トークン${Math.max(1, Math.round(+k.split(':')[1] || 1))}個を購入`;      // 第4.165版：お世話トークンを ポイントで 買った
+    if (k.startsWith('cbcoin:')) return `カードバトルのバトルコイン${Math.max(1, Math.round(+k.split(':')[1] || 1)).toLocaleString('ja-JP')}枚を購入`;      // 第4.327版：バトルコインを ポイントで 買った
     return k;
   }
   function paintCustom() {
@@ -1665,6 +1666,24 @@
         const pk = P.tokenPack(n);
         if (!W || !pk || typeof id !== 'string' || !/^[0-9a-z-]{4,40}$/.test(id)) return { ok: false, why: 'bad' };
         const key = 'tctok:' + pk[0] + ':' + id;
+        if (P.unlocked(W.events, key)) return { ok: true, dup: true, n: pk[0], cost: pk[1] };
+        ensure(pk[1]);
+        const next = P.unlock(W.events, key, pk[1], device(), NOW());
+        if (!next) return { ok: false, why: 'short', need: pk[1] - total() };
+        W.events = next; await save();
+        return { ok: true, n: pk[0], cost: pk[1] };
+      }
+    },
+    // 第4.327版（まさちゃん 2026/12/31 01:43「バトルコインをポイントで購入できるようにして！」）：カードバトルの バトルコインを ポイントで 買う（cb/cb_app.js の buyGo が よぶ）。
+    //   形は 上の tc と 同じ（買い物の 番号 id・組は points.js の COIN_PACKS・台帳に unlock-cbcoin:<枚数>:<id> を 1件・同じ id は 1回 だけ・足りない ときは あずかりポイントから 先に 補充）
+    cb: {
+      packs: () => P.COIN_PACKS.map(x => x.slice()),
+      paid: id => !!W && !!id && W.events.some(e => e && e.kind === 'unlock' && /^cbcoin:\d+:/.test(String(e.what || '')) && String(e.what).split(':').slice(2).join(':') === String(id)),
+      buy: async (id, n) => {
+        await walletReady;
+        const pk = P.coinPack(n);
+        if (!W || !pk || typeof id !== 'string' || !/^[0-9a-z-]{4,40}$/.test(id)) return { ok: false, why: 'bad' };
+        const key = 'cbcoin:' + pk[0] + ':' + id;
         if (P.unlocked(W.events, key)) return { ok: true, dup: true, n: pk[0], cost: pk[1] };
         ensure(pk[1]);
         const next = P.unlock(W.events, key, pk[1], device(), NOW());

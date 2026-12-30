@@ -57,5 +57,13 @@ const CBTest = (() => {
     else if (t === 'qt0') api.tk0();
     else if (t === 'qtf') api.tkf();
   }
-  return { html, act, msHtml, msAct, qHtml, qAct };
+  // 第4.327版：通信対戦の「もらえる確率」の 窓の 下「テスト版の道具」：すぐ対戦で 勝った ことに して 増幅チケットを もらう（くじを 引く・6種類を 決めて）
+  //   ＝ 2台で 対戦しなくても、チケットの 札と 枚数が ふえるのを ためせる（勝ち負けの 数・ミッションは かわらない）。CBTest.netHtml()・CBTest.netAct(t, api)　api＝cb_app.js の netApi（win）
+  const N = [['nw', 'くじを引く'], ['nw5', '×2を1枚'], ['nw4', '×2を2枚'], ['nw3', '×2を3枚'], ['nw2', '×5を1枚'], ['nw1', '×5を2枚'], ['nw0', '×5を3枚']];
+  function netHtml() {
+    return '<div class="cbtst"><b>🧪 テスト版の道具</b><small>App Store版にはないよ（すぐ対戦で勝ったことにして、チケットをもらう所を試せる）</small><div class="r">'
+      + N.map(([t, l]) => `<button type="button" class="cbb dk sm" data-cb="tstn" data-t="${t}">${l}</button>`).join('') + '</div></div>';
+  }
+  function netAct(t, api) { if (api && /^nw\d?$/.test(t)) api.win(t.length > 2 ? +t.slice(2) : -1); }
+  return { html, act, msHtml, msAct, qHtml, qAct, netHtml, netAct };
 })();

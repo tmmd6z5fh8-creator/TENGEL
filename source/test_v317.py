@@ -24,7 +24,7 @@ check('function smallFix(all, d, log)' in shim and 'return smallFix(all, d0, log
       and 'SMALL_H = 0.0095' in shim, 'pwa_shim.js：字の 小さい 画像は 画面ごと 2倍で 読み直す（smallFix：bandFix の 前）')
 check('function panes(lines)' in ocr and 'function quality(d)' in ocr and 'function textH(lines)' in ocr and 'var TAN_LO = 1.12, TAN_HI = 1.6;' in ocr and 'function fixDigits(w)' in ocr
       and 'panes: panes, quality: quality, textH: textH, invSum: invSum' in ocr, 'ocr_local.js：左右に 分ける・読み取りの よさ・字の 高さ・「1 ÷ 単勝」の 合計・数字の まちがえやすい 字')
-check("たしかめてね：<b>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）" in html and "if (w.k === 'dot' && +w.no >= 1) warn.push(`単勝の${+w.no}番`);" in html,
+check("確かめてね：<b data-chkw>${esc(warn.join('・'))}</b>（数字のつじつまが合わない所）" in html and "if (w.k === 'dot' && +w.no >= 1) warn.push(`単勝の${+w.no}番`);" in html,
       'src.html：数字の つじつまが 合わない 所を「たしかめてね」に 出す')
 
 print('■ アプリ（App Store版を localhost でアプリ版として 開く）')
@@ -107,7 +107,7 @@ try:
         f, _ = readD(['u_split_a', 'u_split_b', 'u_tri_b'], [[], [], []])
         m = MSG()
         check(tan(f) == wantTan('split') and str(f.get('n')) == '16' and f.get('venue') == '門別' and str(f.get('r')) == '9', f'つなげて 単勝 16頭・頭数 {f.get("n")}・{f.get("venue")} {f.get("r")}R')
-        check(f.get('s1') == E['split']['s1'].split('/')[1] and f.get('s10') == E['split']['s10'].split('/')[1] and '読めなかった' not in m and 'たしかめてね' not in m,
+        check(f.get('s1') == E['split']['s1'].split('/')[1] and f.get('s10') == E['split']['s10'].split('/')[1] and '読めなかった' not in m and '確かめてね：' not in m,
               f'3連単 1位 {f.get("s1")}・10位 {f.get("s10")}・「読めなかった」「たしかめてね」は 出ない（{m[:60]!r}）')
 
         print('■ ② 横向きの iPad（左に 単勝・右に 3連単：名古屋 7R）')
@@ -119,7 +119,7 @@ try:
         L = [[dict(l, text='11') if l['text'] == '1.1' else l for l in DOM('v_nr_tan')], DOM('v_nr_tri')]
         f, _ = readL(['v_nr_tan', 'v_nr_tri'], L, [[], []])
         m = MSG()
-        check('3:1.1' in tan(f).split(' ') and str(f.get('n')) == '8' and 'たしかめてね：単勝の3番' in m, f'合計から 3番＝1.1・頭数 8・「たしかめてね：単勝の3番」（{m[m.find("たしかめてね"):][:40]!r}）')
+        check('3:1.1' in tan(f).split(' ') and str(f.get('n')) == '8' and '確かめてね：単勝の3番' in m, f'合計から 3番＝1.1・頭数 8・「たしかめてね：単勝の3番」（{m[m.find("たしかめてね"):][:40]!r}）')
 
         print('■ ④ 字の 小さい 画像で 見出しが 読めない → 画面ごと 2倍で 読み直す')
         drop = lambda L: [l for l in L if not re.search(r'第\s*1\s*1\s*競走|1,?600m|ダート|発走', str(l['text']))]

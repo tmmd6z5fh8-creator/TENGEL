@@ -67,8 +67,8 @@ if 'code' in PARTS:
     check("const gmOk = g => g === true;" in co and "const qKey = (e, gm) => 'bq/' + e + (gm ? 'g' : '');" in co and "async v() { return { ok: true, gq: 1 }; }," in co
           and "const mid = newId(), M = newMatch(mid, e, gm, [qd.w, uid], t);" in co and "if (typeof b.gm === 'boolean' && b.gm !== !!d.gm) return { ok: false, why: 'gm', gm: !!d.gm };" in co,
           'core.js：すぐ 対戦の 待ちは 決戦宝石 ごと（なしは 前と 同じ bq/枚数）・試合に 決戦宝石・部屋に 入るは 同じ 決まり だけ（前の 版の アプリは 前と 同じ）・op v')
-    check("st.ngm = st.ngm === true;" in ca and 'data-cb="ngon" data-v="1"' in ca and "netCall({ op: 'q', e: n.e, gm: !!n.gm })" in ca and "netCall({ op: 'rc', e: n.e, gm: !!n.gm })" in ca
-          and "netCall({ op: 'rj', code, gm })" in ca and "netCall({ op: 'qx', e: n.e, gm: !!n.gm });" in ca and 'const okv = await netGqCheck();' in ca and 'netReset: () => { netOk = null; netGq = null; },' in ca,
+    check("st.ngm = st.ngm === true;" in ca and 'data-cb="ngon" data-v="1"' in ca and "netCall({ op: 'q', e: NET_E0, gm: !!n.gm })" in ca and "netCall({ op: 'rc', e: NET_E0, gm: !!n.gm })" in ca
+          and "netCall({ op: 'rj', code, gm })" in ca and "netCall({ op: 'qx', e: NET_E0, gm: !!n.gm });" in ca and 'const okv = await netGqCheck();' in ca and 'netReset: () => { netOk = null; netGq = null; },' in ca,
           'cb_app.js：決戦宝石 あり／なし（覚える）・すぐ 対戦／番号を 作る／番号で 入る／やめる に 決戦宝石・あり の すぐ 対戦は サーバーの 決まりを 先に 聞く')
     check('<li><b>決戦宝石</b>は「あり／なし」を選べるよ' in ca and '<b>決戦宝石</b>のあり／なしも選べて、同じ決まりの人と対戦' in man, '遊び方（通信対戦）・説明書：決戦宝石 あり／なし・同じ 決まりの 人 とだけ')
 
@@ -278,33 +278,32 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
             pg.evaluate("() => { CBApp._t.speed(0.05); CBApp._guard = 0; CBApp._limit = 0; CBApp._netEvery = 120; CBApp._netLost = 1500; const s = CBApp._t.state; s.coin = 100; CBApp._t.save(); }")
             pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(400)
             t0, g0 = pg.evaluate(NET), pg.evaluate(SEG)
-            check('決戦宝石' in t0 and g0 == ['なし*p', 'あり'] and 'すぐ対戦 同じ枚数・決戦宝石なしの人と' in t0 and not pg.locator('#cbOv .cbnet .gl5').count(),
-                  f'はじめは 決戦宝石「なし」（参加コインの 下）・すぐ対戦は「同じ枚数・決戦宝石なしの人と」（{g0}）')
+            check('決戦宝石' in t0 and g0 == ['なし*p', 'あり'] and 'すぐ対戦 決戦宝石なしの人と・勝つとチケット' in t0 and '同じ枚数' not in t0 and not pg.locator('#cbOv .cbnet .gl5').count(),
+                  f'はじめは 決戦宝石「なし」・すぐ対戦は「決戦宝石なしの人と・勝つとチケット」（{g0}・第4.327版：参加コインは なくした）')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v288_net_nashi.png'))
             pg.locator('#cbOv .cbnet [data-cb=ngon][data-v="1"]').click(); pg.wait_for_timeout(200)
             t1, g1 = pg.evaluate(NET), pg.evaluate(SEG); gl = pg.locator('#cbOv .cbnet .gl5 img').count()
             st1 = pg.evaluate("() => CBApp._t.state.ngm")
-            check(g1 == ['なし', 'あり*p'] and gl == 5 and st1 is True and 'すぐ対戦 同じ枚数・決戦宝石ありの人と' in t1, f'「あり」→ 5つの 宝石の 絵・すぐ対戦は「決戦宝石ありの人と」・覚える（{g1}・絵 {gl}・{st1}）')
+            check(g1 == ['なし', 'あり*p'] and gl == 5 and st1 is True and 'すぐ対戦 決戦宝石ありの人と' in t1, f'「あり」→ 5つの 宝石の 絵・すぐ対戦は「決戦宝石ありの人と」・覚える（{g1}・絵 {gl}・{st1}）')
             lay = pg.evaluate("() => { const b = [...document.querySelectorAll('#cbOv .cbnet .cbstk .blk')], r = e => e.getBoundingClientRect(), q = document.querySelector('#cbOv .cbnet [data-cb=netq]');"
                               " const s = document.querySelector('#cbOv .cbnet'); return { n: b.length, gap: r(b[1]).top - r(b[0]).bottom, w: [r(b[0]).width, r(b[1]).width], qb: r(q).bottom, sh: s.scrollHeight, ch: s.clientHeight, vh: innerHeight }; }")
-            check(lay['n'] == 2 and 0 <= lay['gap'] <= 14 and abs(lay['w'][0] - lay['w'][1]) < 1, f'参加コインと 決戦宝石の 箱は 同じ 幅で 上下に（すき間 {lay["gap"]}px）')
+            check(lay['n'] == 2 and 0 <= lay['gap'] <= 14 and abs(lay['w'][0] - lay['w'][1]) < 1, f'もらえる チケットと 決戦宝石の 箱は 同じ 幅で 上下に（すき間 {lay["gap"]}px）')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v288_net_ari.png'))
             # 閉じて 開き直しても あり
             pg.locator('#cbOv .cbnet [data-cb=netx]').click(); pg.wait_for_timeout(200); pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(300)
             check(pg.evaluate(SEG) == ['なし', 'あり*p'], '閉じて 開き直しても「あり」のまま')
 
             print('■ すぐ対戦（あり）：あり の 人 とだけ（なし の 人とは つながらない）')
-            pg.locator('#cbOv .cbnet [data-cb=nete][data-n="10"]').click(); pg.wait_for_timeout(100)
             pg.evaluate("() => { window.__calls = []; }")
             pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(700)
             w1 = pg.evaluate("() => ({ t: document.querySelector('#cbOv .cbnet').innerText.replace(/\\s+/g, ' '), calls: window.__calls.slice() })")
-            check(w1['calls'][:2] == ['v', 'q:true'] and '決戦宝石あり（2人とも5つ）' in w1['t'] and '同じ10枚で、決戦宝石ありをえらんだ人が来たら始まるよ' in w1['t'],
+            check(w1['calls'][:2] == ['v', 'q:true'] and '決戦宝石あり（2人とも5つ）' in w1['t'] and '決戦宝石ありをえらんだ人が来たら始まるよ' in w1['t'],
                   f'「すぐ対戦」→ サーバーの 決まりを 聞いて（v）→ あり で さがす（{w1["calls"][:3]}）・画面に「決戦宝石あり」')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v288_net_wait_ari.png'))
-            bot({'do': 'new'}); rb = bot({'do': 'q', 'e': 10, 'gm': False, 'tries': 8})
+            bot({'do': 'new'}); rb = bot({'do': 'q', 'e': 5, 'gm': False, 'tries': 8})
             still = pg.evaluate("() => CBApp._t.screen === 'net' && !!CBApp._t.net && CBApp._t.net.step === 'q'")
-            check(not rb.get('mid') and still, f'なし の 相手（同じ 10枚）とは つながらない（相手：{rb.get("why")}・こちらは さがした まま）')
-            bot({'do': 'new'}); r2 = bot({'do': 'q', 'e': 10, 'gm': True})
+            check(not rb.get('mid') and still, f'なし の 相手とは つながらない（相手：{rb.get("why")}・こちらは さがした まま）')
+            bot({'do': 'new'}); r2 = bot({'do': 'q', 'e': 5, 'gm': True})
             pg.wait_for_function("() => CBApp._t.screen === 'game' && CBApp._t.match && CBApp._t.match.kind === 'net' && CBApp._t.view && CBApp._t.idle", timeout=30000)
             v = pg.evaluate("() => { const v = CBApp._t.view; return { me: v.my && v.my.gem ? v.my.gem.list.length : 0, op: v.op && v.op.gem ? v.op.gem.list.length : 0, gm: CBApp._t.match.gm || null }; }")
             dc = bot({'do': 'doc', 'mid': r2.get('mid')})
@@ -318,7 +317,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
             print('■ すぐ対戦（なし）：なし の 人 とだけ')
             pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(300)
             pg.locator('#cbOv .cbnet [data-cb=ngon][data-v="0"]').click(); pg.wait_for_timeout(100)
-            pg.locator('#cbOv .cbnet [data-cb=nete][data-n="5"]').click(); pg.evaluate("() => { window.__calls = []; }")
+            pg.evaluate("() => { window.__calls = []; }")
             pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(600)
             c2 = pg.evaluate("() => window.__calls.slice()")
             bot({'do': 'new'}); rb2 = bot({'do': 'q', 'e': 5, 'gm': True, 'tries': 8})
@@ -334,7 +333,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
 
             print('■ 番号を作る（あり）・番号で入る（同じ 決まり だけ）')
             pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(300)
-            pg.locator('#cbOv .cbnet [data-cb=ngon][data-v="1"]').click(); pg.locator('#cbOv .cbnet [data-cb=nete][data-n="15"]').click()
+            pg.locator('#cbOv .cbnet [data-cb=ngon][data-v="1"]').click()
             pg.evaluate("() => { window.__calls = []; }")
             pg.locator('#cbOv .cbnet [data-cb=netrc]').click()
             pg.wait_for_function("() => /番号を作ったよ/.test(document.querySelector('#cbOv .cbnet').innerText)", timeout=10000)
@@ -369,7 +368,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
             pg.locator('#cbOv .cbnet [data-nkey=go]').click()
             pg.wait_for_function("() => { const m = document.querySelector('#cbOv .cbmod.on'); return m && /この部屋の決まり/.test(m.innerText); }", timeout=15000)
             ja = pg.evaluate("() => document.querySelector('#cbOv .cbmod.on').innerText.replace(/\\s+/g, ' ')")
-            check('決戦宝石あり' in ja and '参加コイン 5枚' in ja, f'あり に して 入る → 「この部屋の決まり」に 決戦宝石あり（{ja[:60]}）')
+            check('決戦宝石あり' in ja and '参加コイン' not in ja and 'やめる 参加する' in ja, f'あり に して 入る → 「この部屋の決まり」に 決戦宝石あり（{ja[:60]}）')
             pg.locator('#cbOv .cbmod [data-cb=joinno]').click(); pg.wait_for_timeout(600)
             bot({'do': 'stop'})
 

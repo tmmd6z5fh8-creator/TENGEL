@@ -84,6 +84,10 @@
   // 第4.168版（まさちゃん 2026/11/14 01:26「お世話トークン購入金額 ・1個100P ・5個500P ・10個1000P ・15個1500P ・20個2000P ・25個2500P」）：1こ 80P → 100P・20この 組を 足した（6つ）
   var TOKEN_PACKS = [[1, 100], [5, 500], [10, 1000], [15, 1500], [20, 2000], [25, 2500]];
   function tokenPack(n) { for (var i = 0; i < TOKEN_PACKS.length; i++) if (TOKEN_PACKS[i][0] === +n) return TOKEN_PACKS[i].slice(); return null; }
+  // 第4.327版（まさちゃん 2026/12/31 01:43「バトルコインをポイントで購入できるようにして！ バトルコイン30枚＝5000P バトルコイン120枚＝15000P バトルコイン360枚＝35000P バトルコイン1200枚＝100000P」）：
+  //   TENGERカードバトルの バトルコインを ポイントで 買う ときの 組（[枚数, ポイント]）。値段は ここから 読む。台帳には unlock-cbcoin:<枚数>:<買い物の 番号> の 1件（同じ 番号は 1回 だけ）
+  var COIN_PACKS = [[30, 5000], [120, 15000], [360, 35000], [1200, 100000]];
+  function coinPack(n) { for (var i = 0; i < COIN_PACKS.length; i++) if (COIN_PACKS[i][0] === +n) return COIN_PACKS[i].slice(); return null; }
   function room(total) { return Math.max(0, CAP - Math.max(0, Math.round(+total || 0))); }
   var SUB_DAYS = 30;
   // 記録のミッション（8.2）：記録したレースの数 → もらえるP。300のあとは100レースごとに2,000P
@@ -407,13 +411,13 @@
   //     ・あとで 見る しるし（解放・ミッションの 受け取り・買った 取引・初回プレゼント・返した しるし など）は 消さない：できごとは その まま のこして cd:1（balance は とばす＝2回 数えない）
   //       ＝ 解放した もの（unlocked・owned・wallCount）・受け取った ミッション・同じ 取引を 2回 足さない（txEvent）・返金（refundEvent）は 今まで どおり
   //     ・消す のは、あとで 見ない 履歴 だけ（carryDrop）：読み込み などの「使った」（spend）・トレーニングセンターの 当たり（tc-）・ログインボーナス（login-<日付>）・
-  //       チケットを ポイントに 変えた（tkp-）・お世話トークンを 買った（unlock-tctok:）
+  //       チケットを ポイントに 変えた（tkp-）・お世話トークンを 買った（unlock-tctok:）・バトルコインを 買った（unlock-cbcoin:）
   //     ・消す のは cut の 40日 より 前の もの（CARRY_GRACE）：新しい ものは しるし（cd:1）で のこして、次に まとめる ときに 消す。
   //       同じ id を もう 1回 足さない ため（当たりを わたす 途中で 閉じた ときの やり直し・買った トークンを わたす やり直し・今日の ログインボーナス）。
   //       ログインボーナスは、消した 中で いちばん 新しい 日付（carry.lastLogin）も おぼえる：その 日 までの login-<日付> は もう 受け取った（merged）
   //   返り値：{ events（新しい 一覧）, merged（まとめた 行の 数）, dropped（消した 行の 数）, from, to } ／ まとめる ものが なければ null
   var CARRY_GRACE = 40 * DAY;
-  function carryDrop(e) { var id = String((e && e.id) || ''); return !!e && (e.kind === 'spend' || /^(login-\d{4}-\d\d-\d\d$|tc-|tkp-|unlock-tctok:)/.test(id)); }
+  function carryDrop(e) { var id = String((e && e.id) || ''); return !!e && (e.kind === 'spend' || /^(login-\d{4}-\d\d-\d\d$|tc-|tkp-|unlock-tctok:|unlock-cbcoin:)/.test(id)); }
   function compact(events, cut) {
     var c = cut instanceof Date ? cut.getTime() : typeof cut === 'number' ? cut : Date.parse(cut), es = sorted(events), k = 0, fresh = 0, stale = 0;
     if (!isFinite(c) || !(c > 0)) return null;
@@ -665,7 +669,7 @@
     BOARD: BOARD, BOARD_NEED: BOARD_NEED, BOARD_ITEMS: BOARD_ITEMS, GONE_BOARD: GONE_BOARD, boardOwned: boardOwned, boardUnlocked: boardUnlocked, boardNext: boardNext, boardNextReady: boardNextReady, boardFits: boardFits, boardWall: boardWall,
     boardSlot: boardSlot, boardKnown: boardKnown, boardSel: boardSel, boardActive: boardActive, boardOpen: boardOpen, owned: owned,
     BUNDLE: BUNDLE, bundleOwned: bundleOwned, bundleOffer: bundleOffer, ULTRA: ULTRA, ultraOwned: ultraOwned, ultraBonusEvent: ultraBonusEvent, BOARD_MISSIONS: BOARD_MISSIONS, WALLP_MISSIONS: WALLP_MISSIONS, WALL_TOTAL: WALL_TOTAL,
-    boardMissions: boardMissions, wallpMissions: wallpMissions, rowEvent: rowEvent, wallCountAll: wallCountAll, TC_MISSIONS: TC_MISSIONS, tcMissions: tcMissions, FIG_MISSIONS: FIG_MISSIONS, figMissions: figMissions, CAP: CAP, room: room, TICKET_OFF: TICKET_OFF, ticketPrice: ticketPrice, TICKET_POINTS: TICKET_POINTS, TOKEN_PACKS: TOKEN_PACKS, tokenPack: tokenPack,
+    boardMissions: boardMissions, wallpMissions: wallpMissions, rowEvent: rowEvent, wallCountAll: wallCountAll, TC_MISSIONS: TC_MISSIONS, tcMissions: tcMissions, FIG_MISSIONS: FIG_MISSIONS, figMissions: figMissions, CAP: CAP, room: room, TICKET_OFF: TICKET_OFF, ticketPrice: ticketPrice, TICKET_POINTS: TICKET_POINTS, TOKEN_PACKS: TOKEN_PACKS, tokenPack: tokenPack, COIN_PACKS: COIN_PACKS, coinPack: coinPack,
     holdNorm: holdNorm, holdTotal: holdTotal, holdSum: holdSum, holdSplit: holdSplit, holdRelease: holdRelease, holdDrop: holdDrop,
     stamp: stamp, stampAll: stampAll, seqMax: seqMax, raceFp: raceFp, fpDiff: fpDiff, fpRho: fpRho, fpShare: fpShare, FP: { min: FP_MIN, rho: FP_RHO, same: FP_SAME },
     WALLPACK: WALLPACK, packOwned: packOwned, packUnlocked: packUnlocked, packNext: packNext,

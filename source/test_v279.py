@@ -225,32 +225,35 @@ try:
         FAKEM = """(kind) => { const m = { kind, me: 0, stake: null, gm: null, opDz: null, onUpdate: null, onState: null, onFin: null,
           start() { }, act() { return Promise.resolve({ ok: false, why: 'test' }); }, idle() { }, leave() { }, again() { }, join() { } };
           const T = CBApp._t; T.speed(0.03); T.start(m); return T.match === m; }"""
-        pg.evaluate("() => { const T = CBApp._t; T.state.ms.m = '9999-12'; T.state.ms.fr = 2; T.state.ms.got.fr = []; T.state.stake = { e: 5, w: 10 }; T.save(); }")      # 月が かわって 数え直さない ように
+        pg.evaluate("() => { const T = CBApp._t; T.state.ms.m = '9999-12'; T.state.ms.fr = 2; T.state.ms.got.fr = []; T.save(); }")      # 月が かわって 数え直さない ように
         ok = pg.evaluate(FAKEM, 'net'); c0 = pg.evaluate("() => CBApp._t.state.coin")
-        pg.evaluate("() => { CBApp._t.state.stake = { e: 5, w: 10 }; CBApp._t.netFin({ res: 'win', why: 'bye' }); }")
+        NETP = "g => { const T = CBApp._t; T.state.netp = { mid: 'v279A1b2C3d4E5', q: 1, g: g, paid: 1, at: 1 }; T.save(); }"      # 第4.327版：すぐ対戦の とちゅうの しるし（勝つと 増幅チケット・参加コインは なくした）
+        pg.evaluate("() => { CBApp._randInt = () => 197; }"); pg.evaluate(NETP, 1); x0 = pg.evaluate("() => TengelCTix.all()")
+        pg.evaluate("() => { CBApp._t.netFin({ res: 'win', why: 'bye' }); }")
         pg.wait_for_function("() => /あなたの勝ち/.test(document.querySelector('#cbOv .cbmod').innerText)", timeout=15000); pg.wait_for_timeout(200)
         ft = pg.evaluate("() => document.querySelector('#cbOv .cbmod').innerText"); c1 = pg.evaluate("() => CBApp._t.state.coin")
         ms1 = pg.evaluate("() => { const e = document.querySelector('#cbOv .cbmod .gift .cbmsn'); return e ? [e.getAttribute('aria-label'), getComputedStyle(e).display, getComputedStyle(e).borderTopColor] : null; }")
         print('    ', ft.replace('\n', '／'))
-        check(ok and c1 == c0 + 10 + 20 and 'ミッション達成！' in ft and '3連勝' in ft and '＋20枚' in ft and f'バトルコイン ＋10枚（今 {c1}枚）' in ft
+        x1 = pg.evaluate("() => TengelCTix.all()")
+        check(ok and c1 == c0 + 20 and x1 == {'x5': x0['x5'], 'x2': x0['x2'] + 1} and '×2 を 1枚 GET！' in ft and 'ミッション達成！' in ft and '3連勝' in ft and '＋20枚' in ft and f'バトルコイン（今 {c1}枚）' in ft
               and ms1 == ['ミッション達成：3連勝・バトルコイン 20枚', 'flex', 'rgb(255, 215, 106)'],      # 札の 箱（flex）の 中なので inline-flex → flex
-              f'相手が 途中で やめた（サーバーが 決めた 勝ち）→「🎯 ミッション達成！ 3連勝 ＋20枚」の 札（いつもの 終わりと 同じ 形）・コインは ＋10 ＋20（{c0} → {c1}・{ok}・{ms1}）')
+              f'相手が 途中で やめた（サーバーが 決めた 勝ち）→「🎯 ミッション達成！ 3連勝 ＋20枚」の 札（いつもの 終わりと 同じ 形）・増幅チケット ×2 を 1枚・コインは ミッションの ＋20 だけ（{c0} → {c1}・{ok}・{ms1}）')
         if SHOT: pg.locator('#cbOv .cbmod').screenshot(path=os.path.join(SHOT, 'v279_netfin_ms.png'))
         pg.evaluate("() => CBApp._t.menu()"); pg.wait_for_timeout(200)
-        ok2 = pg.evaluate(FAKEM, 'net'); pg.evaluate("() => { CBApp._t.state.stake = { e: 5, w: 10 }; CBApp._t.netFin({ res: 'lose', why: 'gone' }); }")
+        ok2 = pg.evaluate(FAKEM, 'net'); pg.evaluate(NETP, 2); pg.evaluate("() => { CBApp._t.netFin({ res: 'lose', why: 'gone' }); }")
         pg.wait_for_function("() => /あなたの負け/.test(document.querySelector('#cbOv .cbmod').innerText)", timeout=15000)
         ft2 = pg.evaluate("() => document.querySelector('#cbOv .cbmod').innerText")
         check(ok2 and 'ミッション達成' not in ft2 and not pg.evaluate("() => !!document.querySelector('#cbOv .cbmod .gift')"), f'負けた ときは 札なし（{ft2[:30]}…）')
         pg.evaluate("() => CBApp._t.menu()"); pg.wait_for_timeout(200)
-        ap = pg.evaluate("""async () => { const T = CBApp._t; T.state.ms.fr = 4; T.state.ms.got.fr = [3]; const p = { mid: 'v279', e: 5, w: 10, g: 1, paid: 1, at: Date.now() }; T.state.netp = p; T.save();
+        ap = pg.evaluate("""async () => { const T = CBApp._t; T.state.ms.fr = 4; T.state.ms.got.fr = [3]; const p = { mid: 'v279B1b2C3d4E5', q: 1, g: 1, paid: 1, at: Date.now() }; T.state.netp = p; T.save();
           const c0 = T.state.coin, a = await T.netApply(p, 'win'); T.netTold('win', a); await new Promise(ok => setTimeout(ok, 200));
           return { a: a, d: T.state.coin - c0, netp: T.state.netp, toast: document.querySelector('#cbOv .cbtoast').innerText }; }""")
         print('    ', ap)
-        check(ap['a'] == {'add': 10, 'ms': [{'k': 'fr', 'n': 5, 'c': 40}]} and ap['d'] == 50 and ap['netp'] is None and 'あなたの勝ち！' in ap['toast'] and 'バトルコイン ＋10枚' in ap['toast'] and '🎯 ミッション達成！ 5連勝 ＋40枚' in ap['toast'],
-              f'前の 通信対戦の 結果（アプリを 開き直した とき）：ふきだしにも「🎯 ミッション達成！ 5連勝 ＋40枚」・コインは ＋10 ＋40（{ap["d"]}）')
-        av = pg.evaluate("""async () => { const T = CBApp._t, p = { mid: 'v279b', e: 5, w: 10, g: 1, paid: 1, at: Date.now() }; T.state.netp = p; const c0 = T.state.coin; const a = await T.netApply(p, 'void'); T.netTold('void', a);
+        check(ap['a'] == {'nt': {'x': 2, 'n': 1, 'd': 0}, 'ms': [{'k': 'fr', 'n': 5, 'c': 40}]} and ap['d'] == 40 and ap['netp'] is None and 'あなたの勝ち！' in ap['toast'] and '×2を1枚もらったよ！' in ap['toast'] and '🎯 ミッション達成！ 5連勝 ＋40枚' in ap['toast'],
+              f'前の 通信対戦の 結果（アプリを 開き直した とき）：ふきだしにも「🎯 ミッション達成！ 5連勝 ＋40枚」・増幅チケットも・コインは ミッションの ＋40 だけ（{ap["d"]}）')
+        av = pg.evaluate("""async () => { const T = CBApp._t, p = { mid: 'v279C1b2C3d4E5', q: 1, g: 1, paid: 1, at: Date.now() }; T.state.netp = p; const c0 = T.state.coin; const a = await T.netApply(p, 'void'); T.netTold('void', a);
           await new Promise(ok => setTimeout(ok, 200)); return { a: a, d: T.state.coin - c0, toast: document.querySelector('#cbOv .cbtoast').innerText }; }""")
-        check(av['a'] == {'add': 5, 'ms': []} and av['d'] == 5 and 'ミッション' not in av['toast'] and '参加コイン5枚が戻ったよ' in av['toast'], f'なしに なった ときは 参加コインが 戻る だけ（{av["toast"][:40]}）')
+        check(av['a'] == {'nt': None, 'ms': []} and av['d'] == 0 and 'ミッション' not in av['toast'] and 'コイン' not in av['toast'] and 'なしになったよ' in av['toast'] and pg.evaluate("() => TengelCTix.all()") == {'x5': x0['x5'], 'x2': x0['x2'] + 2}, f'なしに なった ときは 何も かわらない（{av["toast"][:40]}）')
         check(not er, f'ページの エラー なし（{er[:2]}）')
         b.close()
 finally:
