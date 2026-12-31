@@ -3946,7 +3946,7 @@ const TCGuide = (() => {
     
     
     ['玉', '#e2574c', DP.name, `<p>・PUSHが出たとき、左下の<b>「お世話チャレンジ」</b>を押すと、<b>玉を落とす台</b>で抽選できるよ</p>
-      <p data-dp="toy">・はじめに<b>3,000Pで解放</b>すると遊べるよ（入口の<b>「🔒 解放 3,000P」</b>を押すか、設定タブの「Pカスタム」の「おもちゃを購入」から。1回解放すれば、ずっと遊べるよ。PUSHの抽選は、解放しなくてもできるよ）</p>
+      <p data-dp="toy">・初めに<b>3,000Pで解放</b>すると遊べるよ（入口の<b>「🔒 解放 3,000P」</b>を押すか、設定タブの「Pカスタム」の「おもちゃを購入」から。1回解放すれば、ずっと遊べるよ。PUSHの抽選は、解放しなくてもできるよ）</p>
       <p>・<b>「玉を落とす」</b>を押すたびに<b>トークンを1つ</b>使って、玉が1こ落ちる（<b>「当選」のマスが${DP.balls}つたまるまで、トークンがあれば続けて落とせるよ</b>。前の玉が落ちている間も、次の玉を落とせるよ）</p>
       <p>・当たりやすさは<b>PUSHとまったく同じ</b>（下の表のとおり。どのコップに入っても同じ）</p>
       <p>・玉がコップに入ったとき、当たっていれば真ん中の<b>「馬バレ」</b>が光るよ。色で中身が分かる（青から虹へ、光が大きくなる）</p>
@@ -3966,13 +3966,13 @@ const TCGuide = (() => {
       <p class="note">ルーレットはどちらも50%</p>
       <p class="note">チケットは3枚 ${pc(8)}・2枚 ${pc(3)}・1枚 ${pc(24, 13)}</p>
       <p class="note">チケット1枚で、<b>カギの壁紙1つを${TKO}%オフ</b>で解放するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
-      <p class="note" data-n="ct">バトルコイン増幅チケットは<b>×2か×5</b>（50%ずつ）。TENGERカードバトルの<b>コンピュータとの対戦・決戦調査の前</b>に使うと、勝ったとき（決戦調査は討伐したとき）のバトルコインが×2・×5になるよ（使うとチケットは1枚へって、負けたときは増幅なし。友達バトル・通信対戦では使えないよ）</p>
+      <p class="note" data-n="ct">バトルコイン増幅チケットは<b>×2か×5</b>（50%ずつ）。TENGERカードバトルの<b>コンピュータとの対戦・決戦調査の前</b>に使うと、勝ったとき（決戦調査は討伐したとき）のバトルコインが×2・×5になるよ（使うとチケットは1枚減って、負けたときは増幅なし。友達バトル・通信対戦では使えないよ）</p>
       <p class="note">ポイント特化ゾーン・激馬熱馬は下の項目を見てね</p>`],
     ['虹', '#7a5ad8', 'ポイント特化ゾーン', `<p>・PUSHを押したとき<b>${pc(ZONE.d)}</b>（1/${ZONE.d}）で突入！（高確ゾーン・幻の馬・神様馬の間は<b>${pc(ZONE.d0)}</b>・1/${ZONE.d0}）</p>
       <p>・スタートは<b>${cm(ZV(0))}P</b></p>
       <p>・<b>「レバーを押し込め！」</b>→ レバーをタップするたびに<b>${Math.round(ZONE.rate * 100)}%</b>で<b>＋${cm(ZONE.add)}P上乗せ</b>（虹色の光）</p>
       <p>・上乗せに失敗（${Math.round((1 - ZONE.rate) * 100)}%）したらそこでおしまい → それまでの合計をGET</p>
-      <p>・<b>${ZONE.max}回つづけて</b>上乗せすると<b>MAX ${cm(ZV(ZONE.max))}P</b></p>
+      <p>・<b>${ZONE.max}回続けて</b>上乗せすると<b>MAX ${cm(ZV(ZONE.max))}P</b></p>
       <p data-n="zavg" data-v="${Math.round(ZAVG)}">・ゾーン1回の平均は<b>約${cm(Math.round(ZAVG / 100) * 100)}P</b></p>
       <table data-tab="zone">${Array.from({ length: ZONE.max + 1 }, (_, n) => `<tr data-n="${n}"><td>${pc(1 / ZP(n))}</td><td>上乗せ <b>${n}回</b> → <span class="pt">${cm(ZV(n))}P</span>${n === ZONE.max ? '（MAX）' : ''}</td></tr>`).join('')}</table>
       <p class="note">上乗せできる回数は、ゾーンに入ったときに決まっているよ（途中でアプリを閉じても、次に開いたときに合計を受け取れるよ）</p>`],
@@ -4033,7 +4033,7 @@ const TCGuide = (() => {
       <table data-tab="style">${[['エサ', '逃げ', '1・2枠'], ['リンゴ', '先行', '3・4枠'], ['ニンジン', '差し', '5・6枠'], ['お掃除', '追込', '7・8枠']].map(([a, b, c]) => `<tr data-k="${a}"><td>${a}</td><td><b>${b}</b>（${c}）</td></tr>`).join('')}</table>
       <p>・左上の<b>「脚質適性」</b>を押すと、今のメーターと発動の確率が見られるよ</p>
       <p class="note">その脚質がもう4つのときは、次に選んだ別のお世話で伸びるよ</p>
-      <p class="note">脚質はその馬だけのもの。次の色の子に変わると、はじめからになるよ。幻の馬・神様馬がいる間は、脚質適性は出ないよ</p>`],
+      <p class="note">脚質はその馬だけのもの。次の色の子に変わると、初めからになるよ。幻の馬・神様馬がいる間は、脚質適性は出ないよ</p>`],
     ['練', '#2f9f6a', 'トレーニング → トレーニングトークン', `<p>・馬が<b>5段階目の大きさ</b>（お世話200回）になると、左下の<b>「トレーニング」</b>が解放されるよ（それまでは🔒）</p>
       <p>・1回押すと<b>トークンの抽選</b></p>
       <table data-tab="train">${R(2, 'トークン <b>1個</b>')}${R(5, 'トークン <b>2個</b>')}${R(8, 'トークン <b>3個</b>')}</table>
@@ -4046,7 +4046,7 @@ const TCGuide = (() => {
       <table data-tab="race">${[['暁の蹄賞', 5000], ['疾風カップ', 5000], ['雲海ステークス', 5000], ['銀翼記念', 10000], ['天空王冠', 15000], ['TENGERグランプリ', 20000]].map(([n, v], i) => `<tr data-v="${v}"><td>第${i + 1}戦</td><td>${n}　<span class="pt">${cm(v)}P</span></td></tr>`).join('')}</table>
       <p>・<b>1着</b>になるとポイントGET！（同着も1着だよ）</p>
       <p>・「抽選する」で枠番が決まる → 出走表 → 「出走する」でスタート</p>
-      <p>・次の色の子に変わると、出走権もレースも<b>はじめから</b>になるよ（残った出走権は持ちこせないよ）</p>
+      <p>・次の色の子に変わると、出走権もレースも<b>初めから</b>になるよ（残った出走権は持ち越せないよ）</p>
       <p class="note">途中で戻っても、出走権は減らないよ。もう一度「レースへ出走する」を押すと、続きが見られるよ</p>
       <p class="note">レースの馬の名前と毛の色は、トレーニングセンターの馬と同じだよ</p>
       <p class="note">アプリの中だけの遊びのレースだよ（本物の競馬とは関係ないよ）</p>`],
@@ -4071,7 +4071,7 @@ const TCGuide = (() => {
       <p class="note">回数は、その馬の分だけ数えるよ（次の色の子に変わると0から）</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],
     
-    ['看', '#a0612a', '牧場の看板', `<p>・上の<b>看板</b>を押すと、<b>牧場の名前</b>を決められるよ（<b>12文字</b>まで・何回でも変えられる）</p><p>・はじめは<b>「テンゲル牧場」</b></p>
+    ['看', '#a0612a', '牧場の看板', `<p>・上の<b>看板</b>を押すと、<b>牧場の名前</b>を決められるよ（<b>12文字</b>まで・何回でも変えられる）</p><p>・初めは<b>「テンゲル牧場」</b></p>
       <p class="note">名前はこの端末の中だけに残るよ</p>`],
     
     
@@ -7927,11 +7927,11 @@ const TCShoot = (() => {
     if (S.phase === 'title') {
       const a = sm(t / 0.3);
       card(g, 380, 790, '射的抽選', ['画面をドラッグして狙いを動かして、', '「タップで撃つ」で発射！', 'お皿に当たるとお世話トークン1個で抽選', '（お世話チャレンジと同じ確率）', '保留が5つたまるか、トークンが', 'なくなったら終わり'], a, 58);
-      btn(g, W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, 'はじめる', 'red', S.press.start != null && t - S.press.start < 0.2);
+      btn(g, W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, '始める', 'red', S.press.start != null && t - S.press.start < 0.2);
       btn(g, W / 2 + BTN2.w / 2 + BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, 'やめる', 'paper');
     } else if (S.phase === 'wait') {
       const a = sm((t - S.unlockT) / 0.3);
-      card(g, 760, 380, S.holds.length >= MAX_HOLD ? '保留が5つたまった！' : API.stock() < 1 ? 'トークンがなくなった！' : '撃ち終わり！', [`当たり ${S.holds.length}こ`], a);
+      card(g, 760, 380, S.holds.length >= MAX_HOLD ? '保留が5つたまった！' : API.stock() < 1 ? 'トークンがなくなった！' : '撃ち終わり！', [`当たり ${S.holds.length}個`], a);
       btn(g, W / 2, BTN2.y, BTN2.w + 80, BTN2.h, '保留結果を見る', 'red', S.press.see != null && t - S.press.see < 0.2);
     } else if (S.phase === 'end') {
       const a = sm((t - S.endT) / 0.3);
@@ -9102,7 +9102,7 @@ const TCApp = (() => {
       });
     }
     nmd.dataset.kind = nmKind; nmd.setAttribute('aria-label', K.aria);
-    nmd.querySelector('.nhb').textContent = K.head; nmd.querySelector('.nhint').textContent = K.hint; nmd.querySelector('.ndef').textContent = `「${K.def}」にもどす`;
+    nmd.querySelector('.nhb').textContent = K.head; nmd.querySelector('.nhint').textContent = K.hint; nmd.querySelector('.ndef').textContent = `「${K.def}」に戻す`;
     const inp = nmd.querySelector('.nin'); inp.placeholder = K.def; inp.setAttribute('aria-label', K.aria);
     inp.value = K.cur(); nameCount();
     nmd.classList.add('on'); nmAt = performance.now();
@@ -10004,7 +10004,7 @@ const TCApp = (() => {
       if (!testOn()) return 'off';
       if (!testFree()) return 'busy';
       testNoti = k === 'gold' ? 'gold' : 'full'; window.__tcNoteNow = Date.now() + 600000; close();
-      note('10秒後にお知らせが出るよ。すぐホーム画面にもどって待ってね（開いたまま待つと、画面の上に出るよ）'); return 'ok';
+      note('10秒後にお知らせが出るよ。すぐホーム画面に戻って待ってね（開いたまま待つと、画面の上に出るよ）'); return 'ok';
     },
     
     
