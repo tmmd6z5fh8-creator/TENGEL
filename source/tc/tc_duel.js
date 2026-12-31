@@ -98,7 +98,8 @@ const TCDuel = (() => {
 
   // ---------- 画面 ----------
   function paint() {
-    if (!P || !root) return; const s = P.s, sec = Math.max(0, Math.floor((now() - P.t0) / 1000)); xText(s === 'pick' ? '閉じる' : s === 'vs' || s === 'race' || s === 'end' ? 'やめる' : '← 戻る');
+    if (!P || !root) return; root.style.display = P.s === 'race' ? 'none' : 'flex';      // レースの 間は 窓と 幕を しまう（上の「← 戻る」と 🔊 が 押せる）
+    const s = P.s, sec = Math.max(0, Math.floor((now() - P.t0) / 1000)); xText(s === 'pick' ? '閉じる' : s === 'vs' || s === 'race' || s === 'end' ? 'やめる' : '← 戻る');
     const dg = n => Array.from({ length: n }, (_, i) => `<span class="${i === P.code.length ? 'cur' : ''}">${P.code.charAt(i)}</span>`).join('');
     const keys = n => '<div class="ks">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map(k => (k === 'del' ? '<button type="button" data-k="del" aria-label="1字消す">⌫</button>' : k === 'go' ? `<button type="button" class="go" data-k="go"${P.code.length === n ? '' : ' disabled'}>入る</button>` : `<button type="button" data-k="${k}">${k}</button>`)).join('') + '</div>';
     if (s === 'pick') {
@@ -122,7 +123,7 @@ const TCDuel = (() => {
         + (busy ? spin(P.step === 'found' ? '部屋を見つけたよ！つないでいるよ…' : '部屋を探しているよ…') + '<p class="s">見つからないときは、番号と、2人ともWi‑FiかBluetoothがオンか確かめてね</p>' : (P.step === 'fail' ? '<p class="c ms">部屋に入れなかったよ</p>' : '') + keys(4))
         + (P.slow ? '<p class="s">つながらないとき：iPhoneの「設定」→「テンゲル」→「ローカルネットワーク」をオンにしてね</p>' : ''));
     } else if (s === 'q') {
-      body(`<p class="c"><b>すぐ対戦</b></p>${spin(`相手を探しているよ…（${sec}秒）`)}<p class="c">2分まで探すよ。相手が来たら、すぐ始まるよ。</p><p class="s">友達と遊ぶときは「番号を作る」が確実だよ</p>`);
+      body(`${P.note ? `<p class="c ms">${esc(P.note)}</p>` : ''}<p class="c"><b>すぐ対戦</b></p>${spin(`相手を探しているよ…（${sec}秒）`)}<p class="c">2分まで探すよ。相手が来たら、すぐ始まるよ。</p><p class="s">友達と遊ぶときは「番号を作る」が確実だよ</p>`);
     } else if (s === 'go') { body(spin(P.text || 'サーバーにつないでいるよ…'));
     } else if (s === 'rc') {
       body(`<p class="c"><b>番号を作ったよ</b><br>この番号を友達に教えてね</p><div class="num" aria-label="番号 ${P.code}">${P.code}</div>${spin('友達を待っているよ…')}<p class="s">友達は「通信対戦」の「番号で入る」でこの番号を入れるよ（離れていても遊べるよ）</p>`);
@@ -215,7 +216,13 @@ const TCDuel = (() => {
   }
   const why = r => (r && (r.why === 'none' || r.why === 'nobattle') ? '今は通信対戦を使えないよ（準備中）' : 'サーバーにつながらなかったよ（通信を確かめてね）');
   async function quick() {
-    to('go'); let g = P.gen; if (!await ready(g)) return; to('q'); g = P.gen; const p = P;
+    to('go'); let g = P.gen, note = ''; if (!await ready(g)) return;
+    // 前の 対戦（途中で やめた・つながりが 切れた）の 結果が まだ なら、先に 聞く（つぎの 対戦で 上書きして チケットを なくさない）。応援が しまる まで（長くて 28秒）待つ
+    for (let i = 0; i < 18 && A.pending(); i++) {
+      P.text = '前の対戦の結果を確かめているよ…'; paint(); if (await recover()) note = `🎫 前の対戦で勝っていたよ！お世話トークン${TK}個チケットを1枚もらったよ`; if (!P || P.gen !== g) return;
+      if (A.pending()) { await new Promise(r => setTimeout(r, T.every || EVERY)); if (!P || P.gen !== g) return; }
+    }
+    to('q', { note }); g = P.gen; const p = P;
     const tick = async () => {
       if (P !== p || p.gen !== g) return; const r = await call({ op: 'hq' }); if (P !== p || p.gen !== g) { if (r && r.ok && r.mid) call({ op: 'hx', mid: r.mid }); return; }
       if (r && r.ok && r.mid) return start(serverLink(r.mid), { quick: true, mid: r.mid });
@@ -315,7 +322,7 @@ const TCDuel = (() => {
     if (c && c.go && F) { toRace('solo', {}); return; }
     fail(m, 'つながりが切れたよ');
   }
-  function fail(m, msg) { if (M !== m) return; endMatch(false); raceEnd(); askEnd(); if (P) to('pick', { msg }); }
+  function fail(m, msg) { if (M !== m) return; endMatch(true); raceEnd(); askEnd(); if (P) to('pick', { msg }); }
   function endMatch(bye) {
     const m = M; if (!m) return; M = null; clearInterval(m.tm); clearTimeout(m.dead);
     if (bye && m.link) { try { m.send({ t: 'bye' }); } catch (e) { /* なし */ } }
@@ -342,7 +349,7 @@ const TCDuel = (() => {
       else if (k === 'exit') { A.se('button'); finish(); }
     };
     window.addEventListener('message', R.on); R.tm = setTimeout(() => { if (F === R) fail(m, 'レースを読み込めなかったよ'); }, 20000);
-    A.bgm(true); f.src = AP('tc_race.html'); el.appendChild(f); A.ov().appendChild(el);
+    A.bgm(true); f.src = AP('tc_race.html'); el.appendChild(f); (A.box ? A.box() : A.ov()).appendChild(el);      // いつもの レースと 同じ 所（上の「← 戻る」と 🔊 は 見える まま）
   }
   function toRace(k, o) { const c = M && M.cur; if (!c) return; const x = Object.assign({ tengelRace: k, raceId: c.E.id }, o); if (F && F.sent) F.f.contentWindow.postMessage(x, '*'); else c.out.push(x); }
   function raceEnd() {

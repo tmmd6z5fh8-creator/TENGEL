@@ -797,7 +797,7 @@ const TCApp = (() => {
   function trainGo(back) { gaugeSync(); save(); TCRun.train(COLORS[st.color % COLORS.length], () => { mustDraw = 3; back(); }); }      // もらえる 数は もう 決まって 保存ずみ → 動画 → ゲージへ
   // 第4.330版：馬バトル（tc_duel.js）＝ 友達や ネットの 相手と 競走する。入口は「レースへ出走する」の 窓。出走権は 使わない・5段階目の 大きさの 馬だけ
   const DUEL = {
-    ov: () => ov, horse: () => ({ name: horseName(), coat: TCRun.COAT[COLORS[st.color % COLORS.length]] || TCRun.COAT.brown, bond: st.run.bond, training: st.run.train, meters: st.run.m.slice() }),
+    ov: () => ov, box: () => ov.querySelector('.tcwr'), horse: () => ({ name: horseName(), coat: TCRun.COAT[COLORS[st.color % COLORS.length]] || TCRun.COAT.brown, bond: st.run.bond, training: st.run.train, meters: st.run.m.slice() }),
     record: () => ({ win: st.hb.win, lose: st.hb.lose }), count: win => { st.hb[win ? 'win' : 'lose'] += 1; touch(); save(); },
     tickets: () => st.hb.tk, room: () => Math.max(0, TOKEN_MAX - stockNow()), use: () => BUY.useTicket(),
     win(key) { const h = st.hb; if (h.got.includes(key)) return false; h.got = h.got.concat(key).slice(-60); h.tk = Math.min(999, h.tk + 1); touch(); save(); return true; },      // すぐ 対戦で 勝った：チケット 1枚（同じ 試合は 1回 だけ）
