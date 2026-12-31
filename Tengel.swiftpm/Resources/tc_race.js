@@ -534,13 +534,16 @@ function trainingPanel(screen) {
 
 
 
+
+
+
 function raceTell(type,data){
  const m=JSON.parse(JSON.stringify({...data,tengelRace:type}));
  try{window.dispatchEvent(new CustomEvent('tenger:race',{detail:m}))}catch{}
  try{if(window.parent!==window)window.parent.postMessage(m,'*')}catch{}
 }
 function raceLink(accept) {
- let entry=null,waiting=false,phase='boot',pending=null;
+ let entry=null,waiting=false,phase='boot',pending=null,duelOn=()=>{};
  const protocol=1;
  function copy(o){return JSON.parse(JSON.stringify(o))}
  const send=(type,data={})=>raceTell(type,data);
@@ -549,9 +552,11 @@ function raceLink(accept) {
    if(window.parent===window||e.source!==window.parent||!m||typeof m!=='object')return;
    if(m.tengelRace==='entry'){const r=setEntry(m.entry);if(!r.ok)send('bad',{error:r.error})}
    else if(m.tengelRace==='ack')acknowledge(m.raceId);
+   else if(entry?.duel&&m.raceId===entry.raceId)duelOn(m);
  });
  function validate(raw){
    if(!raw||raw.protocol!==protocol||!tengerSkills.id(raw.raceId))throw Error('Invalid protocol or raceId');
+   if(raw.duel)return duelEntry(raw);
    const profile=tengerSkills.profile(raw.profile);
    const draw=tengerSkills.decide(profile,raw.rolls);
    const {completed,points,places}=raw.series||{};
@@ -562,6 +567,15 @@ function raceLink(accept) {
    const cheer=raw.cheer===undefined?null:TengerCheer.snapshot(raw.cheer);
    const taps=cheer?cheer.used.slice():[];
    return {profile,raceId:raw.raceId,draw,cheer,taps,series:{completed,points,places:places.slice()}};
+ }
+ 
+ function duelEntry(raw){
+   const {E,me,mine,foe}=raw.duel;
+   if(!TengerDuel.good(E)||(me!==0&&me!==1)||raw.raceId!==E.id)throw Error('Invalid duel');
+   const horse=(p,name)=>tengerSkills.profile({...p,horseId:'h',name:typeof name==='string'?name:p.name}),d=TengerDuel.decide(E),win=d.n[d.base];
+   return {profile:horse(E.ps[me],mine),foe:horse(E.ps[1-me],foe),raceId:raw.raceId,duel:{E,me,d,seed:E.seed,win,lose:d.n[1-d.base],sure:d.sure,foeNo:d.n[1-me],used:[[],[]],locked:false},
+     draw:{n:d.n[me],frame:d.frame[me],skills:d.skills[me],first:win,winners:[win],playerWon:d.base===me},
+     cheer:TengerCheer.snapshot({rolls:[...E.cheer[me],[.9,.9]]}),taps:[],series:{completed:0,points:0,places:[]}};
  }
  function setEntry(raw){
    if(!waiting)return {ok:false,error:'busy'};
@@ -598,11 +612,12 @@ function raceLink(accept) {
      owner.taps.push(event);owner.taps.sort((a,b)=>a.stage-b.stage);
      send('cheer',{raceId:owner.raceId,horseId:owner.profile.horseId,...event});
    }
-   return {...owner.draw,hostCheer:owner.cheer,noteCheer};
+   return {...owner.draw,hostCheer:owner.cheer,noteCheer,...(owner.duel?{duel:owner.duel,foe:owner.foe,noteClose:()=>send('close',{raceId:owner.raceId,stages:owner.duel.used[owner.duel.me]})}:{})};
  }
  function finish(race,plan,receipt){
    if(phase==='finished'||receipt.stale)return;
    phase='finished';
+   if(entry.duel){send('result',{raceId:entry.raceId,duel:true,rank:plan.player.rank+1,foeRank:plan.entries[race.duel.foeNo-1].rank+1,won:plan.player.rank===0});return}
    pending={raceId:entry.raceId,horseId:entry.profile.horseId,horseName:entry.profile.name,
      round:race.round.number,roundName:race.round.name,frame:race.frame,number:race.n,
      rank:plan.player.rank+1,winners:plan.winners.map(w=>w.no),
@@ -612,7 +627,8 @@ function raceLink(accept) {
  }
  window.TengerRace=Object.freeze({setEntry,acknowledge,
     getState:()=>copy({protocol,phase,cheerTaps:entry?.cheer?entry.taps:pending?.cheerTaps,raceId:entry?.raceId||pending?.raceId||null,horseName:entry?.profile.name??pending?.horseName??null,pending})});
- return {wait,drawn,finish,leave:()=>send('exit',{raceId:entry?.raceId||null}),decision};
+ return {wait,drawn,finish,leave:()=>send('exit',{raceId:entry?.raceId||null}),decision,
+   duel:()=>entry?.duel||null,foe:()=>entry?.foe||null,onDuel:fn=>{duelOn=fn},tell:(type,data)=>send(type,{...data,raceId:entry?.raceId||null})};
 }
 
 ;
@@ -982,35 +998,44 @@ function dynamic(state='ready',n=0,lit=0){
  if(done)v+=reveal(n);
  return v;
 }
-function list(n,order,results,round,receipt) {
+
+function list(n,order,results,round,receipt,vs) {
  let s=rect(0,0,1080,1920,0,'#00251f')+rect(0,0,1080,1920,0,'url(#velvet)')+'<g opacity=".12">'+rect(0,0,1080,1920,0,'url(#engrave)')+'</g>';
  s+=cut(22,24,1036,1872,35,'none',gold,6)+cut(35,37,1010,1846,33,'none','#fada83',1.7);
- const title='第'+round.number+'戦　'+round.name;
+ const title=vs?round.name:'第'+round.number+'戦　'+round.name;
  s+=pair(540,Math.min(384,title.length*24+32),99,.49)+rich(540,115,title,46,'url(#type)',serif,'#14281e',1,2);
  s+=rich(540,205,results?'レース結果':'出走表',72,ivory,serif,'#0e241f',6,3);
  const same=results&&results.results.filter(p=>p.rank===results.player.rank).length>1;
  const mine=frameOf(n)+'枠 '+n+'番';
+ 
+ const both=(a,b)=>rect(96,234,34,34,6,'url(#type)','#7a3e00',2)+fitName(144,265,'あなた '+a,40,370,ivory,sans)+rect(560,234,34,34,6,'url(#paperRed)','#ffcd58',2)+fitName(608,265,'相手 '+b,40,370,ivory,sans);
  if(results){
     const label=results.story.photo;
     s+=rect(773,146,219,68,15,'#054332','#e3b657',2)+txt(882,192,label,Math.min(36,194/label.length),'#ffe89d',sans);
+    if(vs){
+      s+=both(n+'番　'+(results.player.rank+1)+'着',vs.no+'番　'+(vs.foeRank+1)+'着');
+      s+=vs.won?rich(540,333,'あなたの勝ち！',58,'url(#type)',serif,'#5a2100',3,3):rich(540,333,'相手の勝ち',54,'#dfe9ff',serif,'#13204a',3,3);
+    }else{
     if(round.number===tengerRounds.length)s+=rect(88,146,219,68,15,'url(#type)')+txt(198,192,'全6戦終了',36,ink,sans);
     const player=results.player.name??horseName();
     const summary=player+'　'+mine+'　'+(results.player.rank+1)+'着'+(same?'同着':'');
     s+=nameLength(player)>9?fitName(540,265,summary,40,918,ivory,sans,'middle'):txt(540,265,summary,40,ivory,sans);
     const won=receipt.stale?'別画面で確定済み':'獲得  +'+racePoints(receipt.amount);
     s+=txt(520,325,won,43,receipt.amount?'#ffdd72':light,sans,'end')+diamond(553,309,9)+txt(586,325,'累計 '+racePoints(receipt.total),41,light,sans,'start');
+    }
  }else{
-    s+=txt(540,265,'全16頭　・　あなたの馬は '+mine,40,ivory,sans);
-    s+=line(115,302,306,gold)+line(778,965,306,gold)+diamond(302,306,8)+diamond(778,306,8);
-    s+=rich(540,325,'優勝  '+racePoints(round.prize),49,'#ffde81',serif,'#203119',2,2);
+    s+=vs?both(mine,frameOf(vs.no)+'枠 '+vs.no+'番'):txt(540,265,'全16頭　・　あなたの馬は '+mine,40,ivory,sans);
+    if(vs)s+=rich(540,330,'先にゴールした方の勝ち！',46,'#ffde81',serif,'#203119',2,2);
+    else s+=line(115,302,306,gold)+line(778,965,306,gold)+diamond(302,306,8)+diamond(778,306,8)+
+      rich(540,325,'優勝  '+racePoints(round.prize),49,'#ffde81',serif,'#203119',2,2);
  }
  const coatX=!results&&order.some(([name])=>nameLength(name)>9)?910:876;
  if(!results)s+=rect(76,359,928,79,12,'url(#type)')+txt(159,415,'枠',41,ink,sans)+txt(330,415,'馬番',41,ink,sans)+txt(448,415,'馬名',41,ink,sans,'start')+txt(coatX,415,'毛色',41,ink,sans);
  if(results) {
    s+=rect(76,359,928,79,12,'url(#type)')+txt(165,415,'着順',41,ink,sans)+txt(339,415,'馬番',41,ink,sans)+txt(557,415,'馬名',41,ink,sans);
    for(let i=0;i<16;i++){
-     const p=results.results[i],y=449+76*i,me=p.no===n;
-     s+=rect(76,y,928,70,6,me?'url(#type)':(i%2?'#003b30':'#0d5140'));
+     const p=results.results[i],y=449+76*i,me=p.no===n,foe=!!vs&&p.no===vs.no;
+     s+=rect(76,y,928,70,6,me?'url(#type)':foe?'url(#paperRed)':(i%2?'#003b30':'#0d5140'),foe?'#ffcd58':'none',foe?2.5:0);
      const joint=results.results.filter(h=>h.rank===p.rank).length===2;
      const letter=me?'#402400':p.rank===0?'#ffd665':ivory;
      s+=digits(joint?119:165,y+35,p.rank+1,38,letter);
@@ -1022,9 +1047,9 @@ function list(n,order,results,round,receipt) {
    return s;
  }
  for(let i=0;i<16;i++){
-   const k=Math.floor(i/2),y=449+76*i,me=(i+1===n),name=order[i][0],coat=order[i][1];
+   const k=Math.floor(i/2),y=449+76*i,me=(i+1===n),foe=!!vs&&i+1===vs.no,name=order[i][0],coat=order[i][1];
    if(i%2===0)s+=rect(76,y,166,145,7,'url(#tile'+k+')','#e9bc60',2)+digits(159,y+72.5,k+1,46,palette[k][4]);
-   s+=rect(251,y,753,70,4,me?'url(#type)':(i%2?'#003b30':'#0d5140'));
+   s+=rect(251,y,753,70,4,me?'url(#type)':foe?'url(#paperRed)':(i%2?'#003b30':'#0d5140'),foe?'#ffcd58':'none',foe?2.5:0);
    const hue=me?'#432606':ivory;
    s+=digits(330,y+35,i+1,36,hue);
    s+=nameLength(name)>9?fitName(377,y+50,name,43,462,hue):txt(405,y+50,name,43,hue,sans,'start');
@@ -1692,13 +1717,45 @@ const styleCatalog=(()=>{
 })();
 
 
+function withSeed(seed,fn){
+ const real=Math.random;let s=seed>>>0;
+ Math.random=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+ try{return fn()}finally{Math.random=real}
+}
+
+
+
+function duelStory(race){
+ const {win,lose,sure}=race.duel;
+ if(sure){const cards=styleCatalog[(win-1)>>2];return styleStory({n:win,rival:lose},cards[Math.floor(Math.random()*cards.length)])}
+ const draw=shuffled(Array.from({length:16},(_,i)=>i+1)),normal=Math.floor(Math.random()*6),count=[2,2,3,2,3,4][normal];
+ const extra=draw.filter(n=>n!==win&&n!==lose).slice(0,count-2),featured=[...shuffled([win,lose]),...extra];
+ const leaders=[win,...shuffled([lose,...extra])],order=leaders.concat(draw.filter(n=>!leaders.includes(n)));
+ const pace=Math.floor(Math.random()*paceCards.length),margin=[.052,.28,.092,.17,.064,.06][normal]*(.86+.33*Math.random()),tail=4.92+.53*Math.random();
+ const gaps=order.map((n,i)=>!i?0:i>=leaders.length?tail+(i-leaders.length)*.72+Math.random()*.43:margin*(i===1?1:1+(i-1)*.78));
+ return {id:'open',label:'馬バトル',featured,order,leaders,winnerCount:1,gaps,margin,outside:false,pace,normal,tempo:paceCards[pace][0],
+   photo:['僅差で決着','抜け出した！','三つどもえ','競り勝った！','接戦を制す','4頭の大接戦'][normal]};
+}
+
+function duelPlans(race){
+ return withSeed(race.duel.seed,()=>{
+   const base=planRace(race,duelStory(race));
+   if(race.duel.sure)return {base,alt:null};
+   const lose=race.duel.lose,s=base.story,order=[lose,...s.order.filter(n=>n!==lose)],leaders=order.slice(0,Math.min(4,new Set([lose,...s.leaders]).size));
+   const gaps=order.map((n,i)=>{if(!i)return 0;const gap=base.entries[n-1].deficit+.135;return i>=leaders.length&&gap<4.85?4.92:gap});
+   const alt=planRace(race,{...s,cheered:true,order,featured:leaders.slice(),leaders,gaps,winnerCount:1,outside:false,margin:gaps[1],photo:'応援が届いた！'},base);
+   alt.story.callers=s.featured;
+   return {base,alt};
+ });
+}
+
 
 function styleStory(race,card){
- const n=race.n,pair=n===4||n===11;
+ const n=race.n,pair=!race.rival&&(n===4||n===11);      
  const options={3:[10,16,8,13,10],4:[11],5:[9],8:[3,13],9:[5],10:[3],11:[4],13:[3,8],16:[3]};
  const others=shuffled(Array.from({length:16},(_,i)=>i+1).filter(i=>i!==n));
  const choices=options[n];
- const opponent=choices?choices[card.index%choices.length]:others[0];
+ const opponent=race.rival||(choices?choices[card.index%choices.length]:others[0]);
  const order=[...(pair?[4,11]:[n,opponent]),...others.filter(i=>i!==opponent)];
  const rawMargin=3.7-card.rival[9];
  const spread=Math.max(5.55,rawMargin+1.18);
@@ -1805,7 +1862,7 @@ function raceStory(race){
 function planRace(race,story=raceStory(race),origin=null){
  const {PI,cos,sin,atan,abs,min,max}=Math;
  const {id,featured,order,leaders,winnerCount,gaps}=story;
- const R=160/PI;
+ const R=160/PI,own=race.duel?race.duel.lose:race.n;      
  const radius=(s,b)=>s<0?[s,-R-b]:s>160?[160-s,R+b]:[(R+b)*sin(s/R),-(R+b)*cos(s/R)];
  const entries=race.horses.map(([name,color],i)=>{
   const no=i+1,position=order.indexOf(no),role=featured.indexOf(no);
@@ -1815,7 +1872,7 @@ function planRace(race,story=raceStory(race),origin=null){
     deficit:gaps[position]};
  });
  const results=order.map(k=>entries[k-1]),winner=results[0],winners=results.slice(0,winnerCount);
- const outsideLane=id==='wide'?15:story.special?.route>1.4?race.n-1:-1;
+ const outsideLane=id==='wide'?15:story.special?.route>1.4?(race.duel?race.duel.win:race.n)-1:-1;
  const hz=8,steps=(28-4)*hz,dolly=2.82;
  const atRow=q=>max(0,min(steps,q));
  const offsets=t=>entries.map(e=>lead(e,min(28,max(4,t))));
@@ -2047,10 +2104,10 @@ function planRace(race,story=raceStory(race),origin=null){
    }
  }
  const startGroup=featured.filter(n=>entries[n-1].deficit<4.7);
- const live=entries[race.n-1];
- const extraChance=!origin&&live.rank>0&&!race.playerWon;
+ const live=entries[own-1];
+ const extraChance=!origin&&live.rank>0&&!(race.duel?race.duel.sure:race.playerWon);
  const finishers=startGroup.slice();
- if(extraChance&&!finishers.includes(race.n))finishers.push(race.n);
+ if(extraChance&&!finishers.includes(own))finishers.push(own);
  
  
  const drops=finishers.length>4 ? leaders[3]-1 : -1;
@@ -2084,12 +2141,12 @@ function planRace(race,story=raceStory(race),origin=null){
        if(min(dx[i],dx[j])< -1.2*s)continue;
        const x=dx[j]-dx[i];
        const both=home&&finishers.includes(i+1)&&finishers.includes(j+1);
-       const crosses=home&&extraChance&&(i===race.n-1||j===race.n-1||i===drops||j===drops)&&t>=24&&t<27.25;
+       const crosses=home&&extraChance&&(i===own-1||j===own-1||i===drops||j===drops)&&t>=24&&t<27.25;
        
        
        let need=abs(x)<.32*s?max(61,clear(x,s)):clear(x,s);
        if(crosses)need=max(need,107);
-       if(i===race.n-1||j===race.n-1){
+       if(i===own-1||j===own-1){
          if(abs(x)<s*1.45)need=max(need,85);
        }
 
@@ -2119,8 +2176,8 @@ function planRace(race,story=raceStory(race),origin=null){
      for(let j=0;j<16;j++){
        const k=o[j];
        const drift=abs(k-j);
-       penalty+=drift*(k===race.n-1?14:1.12)+max(0,drift-7)**2*.51;
-       if(k===race.n-1&&k!==outsideLane)penalty+=max(0,drift-2)**2*40;
+       penalty+=drift*(k===own-1?14:1.12)+max(0,drift-7)**2*.51;
+       if(k===own-1&&k!==outsideLane)penalty+=max(0,drift-2)**2*40;
        if(outsideLane===k)penalty+=14*(15-j);
        if(j>1){
          for(const m of mids){
@@ -2131,7 +2188,7 @@ function planRace(race,story=raceStory(race),origin=null){
      }
      const f=o.indexOf(leaders[0]-1);
      penalty+=5*max(0,abs(f-o.indexOf(leaders[1]-1))-3);
-     if(extraChance)penalty+=3*max(0,abs(f-o.indexOf(race.n-1))-4);
+     if(extraChance)penalty+=3*max(0,abs(f-o.indexOf(own-1))-4);
      const h=max(early,late);
      const value=penalty+.1*(early+late)+2*width+max(0,h-505)*2+
         12*(max(0,h-530)+max(0,early-530)+max(0,late-530))+max(0,width-15.24)*12;
@@ -2168,7 +2225,7 @@ function planRace(race,story=raceStory(race),origin=null){
    }
    improve();
    const saved=best,prev=score;
-   if(capacity(best)>508||abs(best.indexOf(race.n-1)-race.n+1)>2){
+   if(capacity(best)>508||abs(best.indexOf(own-1)-own+1)>2){
      score=Infinity;test(ids);improve();
      if(score>prev)best=saved;
    }
@@ -3871,7 +3928,7 @@ const TengerCheer=(()=>{
     if(issued===null)return null;
     let granted=false;
     const state=Object.freeze({
-      available(i){return Number.isInteger(i)&&i>=0&&i<3&&!taken[i]},
+      available(i){return Number.isInteger(i)&&i>=0&&i<(race.duel?TengerDuel.WINDOWS:3)&&!taken[i]},      
       tap(i,t,rng=Math.random) {
         if(stageAt(t)!==i || !state.available(i))return null;
         const result=issued?roll(...issued.rolls[i]):roll(rng(),rng());
@@ -3889,6 +3946,60 @@ const TengerCheer=(()=>{
   return Object.freeze({limits,stageAt,roll,snapshot,taps,forRace,candidates,comeback,finalDecision});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=TengerCheer;
+
+;
+
+
+
+
+
+
+
+
+const TengerDuel=(()=>{
+ 'use strict';
+ const S=typeof tengerSkills!=='undefined'?tengerSkills:require('./skills.js'),C=typeof TengerCheer!=='undefined'?TengerCheer:require('./cheer.js');
+ const V=1,WINDOWS=2,CLOSE=20;                         
+ const unit=r=>typeof r==='number'&&r>=0&&r<1;
+ 
+ function horse(p,name){
+   if(!p||typeof p!=='object')return null;
+   const o={horseId:'h',name:typeof name==='string'?name:p.name,coat:p.coat,bond:p.bond,training:p.training,meters:Array.isArray(p.meters)?p.meters.slice(0,4):null};
+   if(o.bond>99999||o.training>99999)return null;
+   if(!o.meters||o.meters.reduce((a,b)=>a+(+b||0),0)>8)return null;      
+   try{return S.profile(o)}catch{return null}
+ }
+ function make(ps,rng,id){
+   const roll=n=>Array.from({length:n},()=>rng());
+   return {v:V,id,seed:Math.floor(rng()*4294967296),ps:ps.map(p=>({name:p.name,coat:p.coat,bond:p.bond,training:p.training,meters:p.meters.slice()})),
+     rolls:[roll(8),roll(8)],cheer:[0,1].map(()=>Array.from({length:WINDOWS},()=>roll(2))),tie:rng()};
+ }
+ function good(E){
+   try{
+     return !!E&&E.v===V&&S.id(E.id)&&Number.isInteger(E.seed)&&E.seed>=0&&E.seed<4294967296&&unit(E.tie)&&
+       E.ps.length===2&&E.ps.every(p=>horse(p))&&E.rolls.length===2&&E.rolls.every(r=>r.length===8&&r.every(unit))&&
+       E.cheer.length===2&&E.cheer.every(c=>c.length===WINDOWS&&c.every(q=>q.length===2&&q.every(unit)));
+   }catch{return false}
+ }
+ 
+ function decide(E){
+   const n=E.rolls.map(r=>1+Math.floor(r[0]*16));
+   if(n[1]===n[0])n[1]=n[1]%16+1;                      
+   const skills=E.ps.map((p,i)=>{let k=1;return S.evaluate({...p,horseId:'h'},Math.ceil(n[i]/2),()=>E.rolls[i][k++])});
+   const g=skills.map(s=>s.guaranteed),base=g[0]!==g[1]?(g[0]?0:1):(E.tie<.5?0:1);
+   return {n,frame:n.map(v=>Math.ceil(v/2)),skills,base,sure:g[base]};
+ }
+ const cheerRoll=(E,i,s)=>C.roll(...E.cheer[i][s]);
+ 
+ const stages=list=>Array.from(new Set((Array.isArray(list)?list:[]).filter(s=>Number.isInteger(s)&&s>=0&&s<WINDOWS))).sort();
+ function final(E,used,d=decide(E)){
+   const hit=[0,1].map(i=>stages(used&&used[i]).some(s=>cheerRoll(E,i,s).hit)),lose=1-d.base;
+   const flip=!d.sure&&hit[lose]&&!hit[d.base];
+   return {win:flip?lose:d.base,flip};
+ }
+ return Object.freeze({V,WINDOWS,CLOSE,horse,make,good,decide,final,cheerRoll,stages});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=TengerDuel;
 
 ;
 
@@ -4152,10 +4263,56 @@ const raceView=(()=>{
  beacon.className='racePointer';beacon.hidden=true;beacon.setAttribute('aria-hidden','true');
  view.append(beacon);
  
+ 
+ let duel=null,held=false,holdTimer=0,foeNote=null;
+ const HOLD=23.9,foeMark=document.createElement('div'),foeBox=document.createElement('div');
+ foeMark.className='racePointer foe';foeMark.innerHTML='<b>相手</b>';foeBox.id='foeCheer';
+ for(const x of [foeMark,foeBox]){x.hidden=true;x.setAttribute('aria-hidden','true');view.append(x)}
+ function duelPick(){
+   if(!duel||!duel.plans)return;
+   const f=TengerDuel.final(duel.E,duel.used,duel.d),next=f.win===duel.d.base||!duel.plans.alt?duel.plans.base:duel.plans.alt;
+   if(next===plan||time>24)return;
+   plan=race.plan=next;window.tengerSound?.changeHoofbeats?.(plan.hoofbeats);
+ }
+ function hold(){
+   held=true;playing=false;cancelTimers();film.pause();window.tengerSound?.pause();
+   notice.classList.add('hold');notice.textContent='相手の応援を受け取っているよ…';notice.hidden=false;
+   holdTimer=setTimeout(()=>{duel.locked=true;release()},8000);
+ }
+ function release(quiet){
+   if(!held)return;
+   held=false;clearTimeout(holdTimer);notice.hidden=true;notice.classList.remove('hold');
+   if(!quiet&&active&&!ended){duelPick();play()}
+ }
+ function duelEvent(m){
+   if(!duel||!active)return;
+   if(m.tengelRace==='foecheer'&&time<24){
+     const hot=Number.isInteger(m.stage)&&m.stage>=0&&m.stage<TengerDuel.WINDOWS&&TengerDuel.cheerRoll(duel.E,1-duel.me,m.stage).active;
+     foeNote={text:hot?'相手の応援が発動！':'相手が応援したよ！',until:time+(hot?2:1.5)};
+   }
+   duelPick();
+   if(duel.locked)release();
+ }
+ const foeRank=(frame,e,t)=>t>=28?plan.entries[duel.foeNo-1].rank+1:1+frame.pack.filter(q=>q.lead>e.lead).length;
+ function paintFoe(frame,t){
+   if(!duel)return;
+   const e=t>=4&&t<27.91?frame.pack.find(q=>q.no===duel.foeNo):null,show=!!e&&e.x>=-20&&e.x<=W+20;
+   if(foeMark.hidden===show)foeMark.hidden=!show;
+   if(show){
+     const near=Math.abs(e.x-frame.mine.x)<96&&Math.abs(e.y-frame.mine.y)<150;
+     const y=e.y-2.44*e.s-12-(near?50:0),x=Math.max(60,Math.min(W-60,e.x));
+     foeMark.style.transform='translate3d('+(x*100/112.32-50)+'%,'+(y*100/61.44-100)+'%,0)';
+   }
+   const note=foeNote&&time<foeNote.until?foeNote.text:'';
+   if(foeBox.hidden===!!note)foeBox.hidden=!note;
+   if(note&&foeBox.textContent!==note)foeBox.textContent=note;
+   if(skip.hidden&&time>=30&&active&&!ended)skip.hidden=false;
+ }
+ 
  let cheer=null,feedback=null,alternative=null;
  const uiCheer=typeof createCheerUI==='function'?createCheerUI(view,tryCheer):null;
  function allowCheer(){
-   return !!(cheer&&active&&playing&&!ended&&!document.hidden&&notice.hidden&&
+   return !!(cheer&&active&&playing&&!ended&&!duel?.locked&&!document.hidden&&notice.hidden&&
       (!video||(!film.seeking&&film.readyState>=2&&!film.paused)));
  }
  function paintCheer(){
@@ -4181,6 +4338,7 @@ const raceView=(()=>{
      
      window.tengerSound?.changeHoofbeats?.(plan.hoofbeats);
    }
+   if(duel){const u=duel.used[duel.me];if(!u.includes(step))u.push(step);duelPick()}
    race.noteCheer?.(record);
    paintCheer();
    
@@ -4403,12 +4561,12 @@ const raceView=(()=>{
    return plan.winners.map(w=>w.no+'番、'+w.name).join('と、');
  }
  function raceCall(t){
-   const s=plan.story,[a,b]=s.callers||s.featured;
-   if(s.cheered&&t>=24.8)return s.winnerCount===2?'4番と11番、並んでゴールへ！':race.n+'番、最後のひと伸び！';
+   const s=plan.story,[a,b]=s.callers||s.featured,star=duel?plan.winner.no:race.n;
+   if(s.cheered&&t>=24.8)return s.winnerCount===2?'4番と11番、並んでゴールへ！':star+'番、最後のひと伸び！';
    if(s.special){
      const c=s.special;
      if(s.winnerCount===2&&t>=24.8)return '4番と11番、並んでゴールへ！';
-     return race.n+'番、'+(t<20?c.turn:t<24.8?c.straight:c.finish);
+     return star+'番、'+(t<20?c.turn:t<24.8?c.straight:c.finish);
    }
    if(t<20){
      const [start,mid,turn]=plan.calls;
@@ -4498,6 +4656,9 @@ const raceView=(()=>{
      identity(ctx,e.no,677,y,64);
      const place=plan.results.filter(p=>p.rank===e.rank).length===2?'同着':'';
      label(reveal?(e.rank+1)+'着'+place:e.name,834,y,reveal?43:32,colour,'center',210,true);
+     if(duel&&(e.no===race.n||e.no===duel.foeNo)){      
+       const me=e.no===race.n;panel(638,y-61,me?104:84,32,16,me?'#ffe47f':'#c8202b',me?'#7a3e00':'#fff3e6');label(me?'あなた':'相手',638+(me?52:42),y-44,24,me?'#3a2300':'#fff','center',96);
+     }
    }
  }
  
@@ -4535,10 +4696,18 @@ const raceView=(()=>{
    }
    ctx.drawImage(badge,0,0);
  }
+ 
+ function foeBadge(frame,t,waiting){
+   const e=frame.pack.find(q=>q.no===duel.foeNo);if(!e)return;
+   panel(733,54,305,156,28,'#3a0810ee','#ffb9a0');
+   label('相手',760,92,34,'#ffd9c8','left',140,true);identity(ctx,duel.foeNo,794,160,70);
+   label(t<1.6||waiting?'―':foeRank(frame,e,t)+(t>=28?'着':'位'),934,143,62,'#ffe3b0','center',190,true);
+ }
  function hud(frame,t){
    if(t<30){
      const waiting=t>=28&&t<28.92;
      drawBadge(frame,t,waiting);
+     if(duel)foeBadge(frame,t,waiting);
      const f=bound((t-1.53)/26.47);
      panel(43,235,988,15,8,'#082720b5',null);
      panel(43,235,Math.max(15,988*f),15,8,'#ffdc7d',null);
@@ -4560,6 +4729,7 @@ const raceView=(()=>{
          identity(ctx,w.no,113,131+i*139,78);
          label(w.name,180,131+i*139,Array.from(w.name).length>11?42:52,'#fff6d9','left',508,true);
        });
+       if(duel){const me=plan.winner.no===race.n;panel(42,207,me?420:330,78,39,me?'#ffe47fee':'#c8202bee',me?'#7a3e00':'#fff3e6');label(me?'あなたの勝ち！':'相手の勝ち',me?252:207,247,44,me?'#4a2000':'#fff','center',380,true)}
        ctx.restore();
      }
    }else if(t>=38.62){
@@ -4628,6 +4798,7 @@ const raceView=(()=>{
    const field=t>=4&&t<30;
    const useMesh=!!render3D&&(hero?hero3D:field&&field3D);
    let frame=plan.at(plateTime,!useMesh);
+   paintFoe(frame,plateTime);
    const visible=e=>e.x<1080+e.s*2.5&&e.x>-e.s*2.5;
    let pack=frame.pack.filter(visible),layer;
    if(useMesh){
@@ -4740,7 +4911,7 @@ const raceView=(()=>{
  }
  function visibility(){
    film.hidden=!video;poster.hidden=video;
-   action.hidden=!active||ended;skip.hidden=!active||ended;
+   action.hidden=!active||ended||!!duel;skip.hidden=!active||ended||!!duel&&time<30;      
    results.hidden=!ended;
    action.setAttribute('aria-label',playing?'一時停止':'再生');
    action.classList.toggle('stopped',!playing);
@@ -4794,6 +4965,10 @@ const raceView=(()=>{
  function present(next,now){
    if(next>=49.993){end();return}
    if(next<=time+.0001)return;
+   if(duel){
+     if(!duel.closed&&next>=TengerDuel.CLOSE){duel.closed=true;race.noteClose?.()}
+     if(!duel.locked&&next>=HOLD&&time<24){hold();return}
+   }
    const budget=now-lastTick;
    tickCost=budget;
    if(budget>42)guardUntil=next+1.45;
@@ -4905,12 +5080,15 @@ const raceView=(()=>{
  });
  async function start(data,finish,onBack,settle){
    onFinishLine=settle;prizeText='';
-   roundTitle=data.round?'第'+data.round.number+'戦　'+data.round.name+'　優勝 '+racePoints(data.round.prize):'';
+   roundTitle=data.duel?'馬バトル　VS　'+data.foe.name:data.round?'第'+data.round.number+'戦　'+data.round.name+'　優勝 '+racePoints(data.round.prize):'';
+   duel=data.duel||null;release(true);foeNote=null;foeMark.hidden=foeBox.hidden=true;time=0;
 
-   ctx.clearRect(0,0,W,H);race=data;plan=race.plan||(race.plan=planRace(race));done=finish;
+   ctx.clearRect(0,0,W,H);race=data;done=finish;
+   if(duel){if(!duel.plans)duel.plans=duelPlans(race);plan=race.plan=duel.plans.base;duelPick()}else plan=race.plan||(race.plan=planRace(race));
    feedback=null;alternative=null;
    cheer=uiCheer?TengerCheer.forRace(race):null;
-   if(cheer&&!plan.story.cheered&&plan.player.rank>0){
+   if(duel){if(duel.plans.alt&&!duel.locked)plan.portraitCandidates=[duel.plans.base.winners[0],duel.plans.alt.winners[0]]}      
+   else if(cheer&&!plan.story.cheered&&plan.player.rank>0){
      
      
      alternative=TengerCheer.comeback(race,plan);
@@ -4926,7 +5104,7 @@ const raceView=(()=>{
    pressure=fastTicks=lateTicks=samples=misses=0;
    deferredField=false;badgeKey=-1;view.hidden=false;
    drawCount=guardUntil=tickCost=0;awardCell=-1;lastPaper=-Infinity;
-   notice.hidden=false;notice.textContent=data.round?'第'+data.round.number+'戦　'+data.round.name:'競馬場を準備中…';
+   notice.hidden=false;notice.classList.remove('hold');notice.textContent=duel?'馬バトル':data.round?'第'+data.round.number+'戦　'+data.round.name:'競馬場を準備中…';
    action.hidden=results.hidden=skip.hidden=node('returnList').hidden=true;
    node('returnList').onclick=()=>{exit();onBack()};
    try{
@@ -4971,6 +5149,7 @@ const raceView=(()=>{
  }
  function exit(){
    window.tengerSound?.exit();
+   release(true);foeMark.hidden=foeBox.hidden=true;
    ++runID;active=false;onFinishLine=null;cheer=null;feedback=null;alternative=null;pause();hideVictor();view.hidden=true;
    paper.frame(0);
    releasePhoto();sprites?.releaseRace();
@@ -4981,7 +5160,7 @@ const raceView=(()=>{
    exit();done(plan);
  }
  skip.onclick=results.onclick=showResults;
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause();else if(!document.hidden&&duel&&active&&!playing&&!ended&&!held&&notice.hidden)play()});      
  function unlock(){
    if(!film.src)return;
    try{
@@ -4989,7 +5168,7 @@ const raceView=(()=>{
      p?.then?.(()=>{if(!(active&&playing&&time>=0)){film.pause();if(film.currentTime>0)film.currentTime=0}}).catch(()=>{});
    }catch{}
  }
- return {start,warm,unlock};
+ return {start,warm,unlock,duel:duelEvent};
 })();
 
 ;
@@ -5017,16 +5196,25 @@ function dress(coat){
   art.hidden=!name;
   if(name&&art.dataset.coat!==name){art.dataset.coat=name;art.src='rc_draw_'+name+'.webp'}
 }
+
+const duel=()=>link&&link.duel()||null,foe=()=>link.foe(),wait=el('duelWait');
+const plain=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const info=el('seriesInfo'),board=el('seriesBoard');
 function ribbon(round){
+  info.classList.toggle('duel',!!duel());
+  if(duel()){
+    info.innerHTML='<span class="raceNo">馬バトル</span><span class="raceTitle">VS　'+plain(foe().name)+'</span><span class="racePurse">先着した方の勝ち</span>';
+    info.setAttribute('aria-label',roundLabel(round));return;
+  }
   info.innerHTML=roundStrip(round);
   info.setAttribute('aria-label',roundLabel(round)+'。全6戦の一覧と獲得ポイントを見る');
 }
 function roundLabel(round){
+  if(duel())return '馬バトル。相手は'+foe().name;
   return '第'+round.number+'戦、'+round.name+'。優勝 '+racePoints(round.prize);
 }
 info.addEventListener('click',()=>{
-  if(mode!=='ready'&&mode!=='done')return;
+  if(duel()||mode!=='ready'&&mode!=='done')return;
   el('seriesBody').innerHTML=seriesTable(series.history());
   board.showModal();
 });
@@ -5040,7 +5228,20 @@ const coats=['白','黒','黒','茶色','黒','茶色','黒','茶色','黒','ぶ
 let award=null, result, mode, timeout, animation, started, lastStep, offset;
 const duration = animated ? 2320 : 180;
 const rand = n=> Math.floor(Math.random()*n);
+
+function duelRace(decision){
+  const d=decision.duel,mine=[profile.name,profile.coat],other=[foe().name,foe().coat];
+  const horses=withSeed((d.seed^0x5bd1e995)>>>0,()=>{
+    const names=shuffled(horseNames),kinds=shuffled(coats);
+    return Array.from({length:16},(_,i)=>[names[i],kinds[i%kinds.length]]);
+  });
+  const spare=horseNames.filter(n=>!horses.some(h=>h[0]===n));
+  horses[decision.n-1]=mine;horses[d.foeNo-1]=other;
+  horses.forEach((h,i)=>{if(i!==decision.n-1&&i!==d.foeNo-1&&(h[0]===mine[0]||h[0]===other[0]))h[0]=spare.pop()||h[0]});
+  return {horses,...decision,round:{number:0,name:'馬バトル',prize:0,serial:0}};
+}
 function newRace(){
+  if(duel())return duelRace(link.decision());
   
   const player=[profile.name,profile.coat];
   const pool=horseNames.filter(n=>n!==player[0]);
@@ -5193,10 +5394,11 @@ function celebrate(){
 function show(){
   if(!['done','race','places'].includes(mode))return;
   stop();
-  field.innerHTML=ui.list(result.n,result.horses,null,result.round);
+  field.innerHTML=ui.list(result.n,result.horses,null,result.round,null,duel()&&{no:duel().foeNo});
   controls('list',roundLabel(result.round)+'。出走表。あなたの馬は'+result.frame+'枠'+result.n+'番。');
   el('table').textContent=result.horses.map((horse,i)=>Math.ceil((i+1)/2)+'枠'+(i+1)+'番、'+horse[0]+'、'+horse[1]+'。').join(' ');
   paintAction(enter,result.plan?'レースを見る':'出走する');
+  if(duel()?.waiting&&!duel().started)waiting(duel());
   enter.focus({preventScroll:true});
 }
 function closeList(){
@@ -5212,7 +5414,7 @@ function ready(notice){
   controls('ready',notice+roundLabel(series.current())+'。あなたの馬は'+profile.name+'。出走16頭、8枠。');
 }
 function syncRound(){
-  if(mode==='race'||mode==='places')return;
+  if(duel()||mode==='race'||mode==='places')return;
   const round=series.current();
   if(result&&result.round.serial!==round.serial)ready('別の画面でレースが終了しました。');
   else if(mode==='ready')ribbon(round);
@@ -5228,11 +5430,39 @@ window.addEventListener('pageshow',resume);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeList()});
 draw.addEventListener('click',roll);
 machine.addEventListener('click',roll);
+
+function waiting(d,text){
+  if(text)d.text=text;
+  wait.hidden=mode!=='list'||d.started;wait.textContent=d.text||'';
+  if(!wait.hidden)enter.hidden=back.hidden=true;
+}
+function gate(d){
+  if(d.waiting)return;
+  d.waiting=true;waiting(d,'競馬場を準備しているよ…');
+  raceView.warm().catch(()=>{}).then(()=>{d.warm=true;link.tell('ready2');if(!d.go)waiting(d,'相手を待っているよ…')});
+}
+if(link)link.onDuel(m=>{
+  const d=duel();if(!d)return;
+  if(m.tengelRace==='foeready'){d.foeReady=true;if(!d.waiting&&!d.started)live.textContent='相手は出走の準備ができたよ';return}
+  if(m.tengelRace==='go'){
+    if(d.go)return;
+    d.go=true;waiting(d,'まもなく出走！');
+    setTimeout(()=>{d.started=true;wait.hidden=true;if(mode==='list')begin()},Math.max(0,Math.min(6000,+m.in||0)));return;
+  }
+  if(m.tengelRace==='foecheer'){const u=d.used[1-d.me];if(Number.isInteger(m.stage)&&m.stage>=0&&m.stage<TengerDuel.WINDOWS&&!u.includes(m.stage))u.push(m.stage)}
+  else if(m.tengelRace==='lock'){d.used=[0,1].map(i=>TengerDuel.stages(m.us?.[i]));d.locked=true}
+  else if(m.tengelRace==='solo')d.locked=true;
+  raceView.duel(m);
+});
 enter.addEventListener('click',()=>{
  if(mode!=='list')return;
  raceView.unlock();
  syncRound();
  if(mode!=='list')return;
+ if(duel()&&!duel().started){gate(duel());return}
+ begin();
+});
+function begin(){
  stop();
  const race=result;
  controls('race',roundLabel(race.round));
@@ -5249,14 +5479,15 @@ enter.addEventListener('click',()=>{
  raceView.start(race,plan=>{
   if(result!==race||mode!=='race')return;
   const receipt=settle(plan);
-  const prize=receipt.stale?'別の画面で確定済み':('獲得 '+racePoints(receipt.amount));
-  field.innerHTML=ui.list(race.n,race.horses,plan,race.round,receipt);
-  paintAction(after,link?'トレーニングセンターへ':'次のレースへ');
-  controls('places',roundLabel(race.round)+'。優勝は'+plan.winners.map(w=>w.no+'番、'+w.name).join('と、')+'。あなたの馬は'+(plan.player.rank+1)+'着。'+prize+'、累計 '+racePoints(receipt.total)+'。');
+  const d=duel(),vs=d&&{no:d.foeNo,won:plan.player.rank===0,foeRank:plan.entries[d.foeNo-1].rank};
+  const prize=vs?(vs.won?'あなたの勝ち！':'相手の勝ち'):receipt.stale?'別の画面で確定済み':('獲得 '+racePoints(receipt.amount));
+  field.innerHTML=ui.list(race.n,race.horses,plan,race.round,receipt,vs);
+  paintAction(after,vs?'次へ':link?'トレーニングセンターへ':'次のレースへ');
+  controls('places',roundLabel(race.round)+'。優勝は'+plan.winners.map(w=>w.no+'番、'+w.name).join('と、')+'。あなたの馬は'+(plan.player.rank+1)+'着。'+prize+(vs?'。':'、累計 '+racePoints(receipt.total)+'。'));
   el('table').textContent=plan.results.map(p=>(p.rank+1)+'着 '+p.no+'番 '+p.name).join('。');
   after.focus({preventScroll:true});
  },()=>{if(mode==='race'&&result===race)show()},settle);
-});
+}
 after.addEventListener('click',()=>{
  if(mode!=='places')return;
  if(link){window.tengerSound?.scene('boot');link.leave();return}

@@ -22,7 +22,7 @@ let package = Package(
             targets: ["AppModule"],
             bundleIdentifier: "jp.tengel.app",
             displayVersion: "1.0",
-            bundleVersion: "20270101.1",
+            bundleVersion: "20270101.2",
             appIcon: .asset("AppIcon"),
             accentColor: .presetColor(.orange),
             supportedDeviceFamilies: [
@@ -34,7 +34,7 @@ let package = Package(
             capabilities: [
                 .camera(purposeString: "オッズ画面を撮影して、オッズを読み取るときに使います。"),
                 .photoLibraryAdd(purposeString: "的中した結果の画像を、写真に保存するときに使います。"),
-                .localNetwork(purposeString: "TENGERカードバトルで、近くにいる友達のiPhoneと直接つながるときに使います。", bonjourServiceTypes: ["_tengel-cb._tcp", "_tengel-cb._udp"])
+                .localNetwork(purposeString: "近くにいる友達のiPhoneと直接つながって、TENGERカードバトルや馬バトルで対戦したり、フレンドになったりするときに使います。", bonjourServiceTypes: ["_tengel-cb._tcp", "_tengel-cb._udp"])
             ]
         )
     ],

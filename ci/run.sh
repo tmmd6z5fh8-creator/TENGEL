@@ -207,6 +207,16 @@ ok2 = sn[:2] == [True, True] and sn[3:] == [0] and cb[:1] == ["応援する！"]
 ok = ok and ok2
 print("panel %s confirm %sx%s font %s train %s %sms race %s name %s frame %s %s list %s no-art %s back %s %s se %s snd %s cheer %s %s %s -> %s" % (o.get("panel"), g[0], g[1], g[2], o.get("train"), o.get("trainMs"), o.get("race"), o.get("name"), o.get("frame"), o.get("frameOk"), o.get("list"), o.get("noart"), o.get("back"), o.get("why"), o.get("se"), sn, cb, cc, cr, "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:900]))
 '
+# 第4.330版：馬バトル（selftest.js の hbattle）：窓の 形・同じ くじなら node と 同じ 結果（VEC は test_v330.py が 見くらべる）・テスト用の 相手と VS → 抽選 → 出走表 → 2人 そろって 出走 → やめる
+HBPY='
+import json, sys
+VEC = 4041765705
+o = json.load(open(sys.argv[1])).get("hbattle") or {}; F = [True, 0, 0]
+ok = o.get("have") is True and o.get("vec") == VEC and o.get("pick") == F and o.get("words") == [] and o.get("net") == [True, True] and o.get("join") == [F, 12] and o.get("vs") is True and o.get("vsFit") == F and o.get("vsText") == [True, True, 16] and o.get("race") is True \
+     and o.get("bar") == [True, True] and o.get("drawn") is True and o.get("frame") is True and o.get("list") == [True, True] and (o.get("wait") or [0])[0] is True and (o.get("wait") or [0, 0, 0])[2] is True and o.get("go") is True and o.get("noart") is True and not o.get("errs") \
+     and o.get("back") is True and o.get("closed") is True and ((o.get("ask") is True and o.get("after") == ["pick", True, True] and o.get("rec") == 0) if not o.get("lk") else (o.get("after") or [0, 0])[:2] == ["end", True])
+print("same-rolls %s pick %s join %s vs %s %s bar %s draw %s list %s wait %s go %s no-art %s leave %s %s log %s -> %s" % (o.get("vec") == VEC, o.get("pick"), o.get("join"), o.get("vsFit"), o.get("vsText"), o.get("bar"), o.get("frame"), o.get("list"), o.get("wait"), o.get("go"), o.get("noart"), o.get("ask"), o.get("after"), o.get("log"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:900]))
+'
 # 第4.238版：アプリが うしろに 行く ときの 音（電源を 切ると「ビヨーン」）：resign で 鳴って いる 出口を すぐ 止める・interruption では 起こさない・active で 起こす
 AUDPY='
 import json, sys
@@ -753,6 +763,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder: $(python3 -c "$RECPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder 2: $(python3 -c "$REC2PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   v4.323 training and race: $(python3 -c "$TCRPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   v4.330 horse battle: $(python3 -c "$HBPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio quiet: $(python3 -c "$AUDPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio tap: $(python3 -c "$TAPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -848,6 +859,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   help (ipad): $(python3 -c "$HELPPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   share (ipad): $(python3 -c "$SHAREPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.325 boards (ipad): $(python3 -c "$B325PY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   v4.330 horse battle (ipad): $(python3 -c "$HBPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.329 result boards (ipad): $(python3 -c "$RBPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab marks (ipad): $(python3 -c "$V221PY" "$OUT/ipad-report-1.json" 2>&1)"
   applog "$IPAD" ipad

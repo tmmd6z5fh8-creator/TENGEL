@@ -4051,6 +4051,17 @@ const TCGuide = (() => {
       <p class="note">レースの馬の名前と毛の色は、トレーニングセンターの馬と同じだよ</p>
       <p class="note">アプリの中だけの遊びのレースだよ（本物の競馬とは関係ないよ）</p>`],
     
+    ['戦', '#0e7a55', '馬バトル（友達・通信対戦）', `<p>・「レースへ出走する」→ <b>「馬バトル」</b>で、友達やネットの相手の馬と競走できるよ（馬が<b>5段階目の大きさ</b>の時）</p>
+      <p>・2頭が<b>同じ16頭のレース</b>に出て、<b>先にゴールした方の勝ち</b></p>
+      <p>・育てた<b>脚質メーター</b>と<b>本気スイッチ・努力スイッチ</b>は、そのまま引き継ぐよ</p>
+      <p>・<b>出走権は使わない</b>よ。何回でも遊べる</p>
+      <table data-tab="duel"><tr><td>友達と</td><td>近くのiPhoneと<b>部屋番号（4桁）</b>で</td></tr><tr data-tk="5"><td>すぐ対戦</td><td>ネットの誰かと。勝つと<b>お世話トークン5個チケット×1枚</b></td></tr><tr><td>番号</td><td>離れた友達と<b>番号（6桁）</b>で</td></tr></table>
+      <p>・応援は<b>最初の直線</b>と<b>コーナー</b>で1回ずつ（<b>2回</b>）</p>
+      <p>・チケットは、お世話トークン購入の窓の<b>「使う」</b>で、お世話トークン<b>5個</b>になるよ（好きな時に使える）</p>
+      <p class="note">1着確定が1頭だけなら、その馬の勝ち。2頭とも・どちらもなしなら、抽選で決まるよ（応援の逆転もあるよ）</p>
+      <p class="note">通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ごほうびなしだよ</p>
+      <p class="note">レースが始まった後にやめても、勝ち負けはそのまま決まるよ。すぐ対戦のチケットは、次にトレーニングセンターを開いた時に受け取れるよ</p>`],
+    
     ['応', '#c8551a', 'レース中の「応援する！」', `<p>・レース中に<b>「応援する！」</b>を押すと、馬に応援が届くよ</p>
       <p>・押せるのは、<b>3つの区間で1回ずつ</b></p>
       <table data-tab="cheer">${[['最初の直線', 4, 8], ['コーナー', 8, 20], ['最後の直線', 20, 24]].map(([n, a, b], i) => `<tr data-a="${a}" data-b="${b}"><td>${i + 1}回目</td><td><b>${n}</b>　${a}〜${b}秒</td></tr>`).join('')}</table>
@@ -6125,6 +6136,7 @@ const TCBuy = (() => {
 #tcb .bmsg.ng{color:#b0445f}
 #tcb .brow{display:flex;align-items:center;gap:8px;min-height:42px;background:#fffdf7;border:1.5px solid #ead7b2;border-radius:12px;padding:4px 7px 4px 12px;margin:0 0 3px}
 #tcb .brow.cf{border-color:#3f9f5a;background:#f1faee}
+#tcb .brow.tkr{border-color:#f0b93a;background:#fff4d2}
 #tcb .brow.cf .bc{display:none}
 #tcb .brow.cf .bb.no{margin-left:auto}
 #tcb .brow.off .bn,#tcb .brow.off .bc{opacity:.5}
@@ -6168,6 +6180,8 @@ const TCBuy = (() => {
     const i = api.info(); last = JSON.stringify(i);
     let h = `<div class="bnow"><div><small>今のお世話トークン</small><b class="tk" data-v="stock">${i.stock}<i> / ${i.max}個</i></b></div><div><small>使えるポイント</small><b class="pt" data-v="points">${P(i.points)}</b></div></div>`
       + `<p class="bmsg${note && note.ng ? ' ng' : ''}" aria-live="polite">${note ? esc(note.t) : ''}</p>`;
+    
+    if (i.tickets > 0) h += `<div class="brow tkr${i.room < i.ticketN ? ' off' : ''}" data-s="ticket"><span class="bn">${i.ticketN}<i>こ</i></span><span class="bc">チケット ×${i.tickets}枚</span>${i.room < i.ticketN ? `<span class="bwhy">${i.max}個を超える</span>` : `<button type="button" class="bb go" data-b="tk"${busy ? ' disabled' : ''}>使う</button>`}</div>`;
     i.packs.forEach(pk => {
       const ok = pk.state === 'ok', head = `<span class="bn">${pk.n}<i>こ</i></span><span class="bc">${P(pk.cost)}</span>`;
       if (ok && conf === pk.n) h += `<div class="brow cf" data-n="${pk.n}" data-s="confirm">${head}<button type="button" class="bb no" data-b="no"${busy ? ' disabled' : ''}>やめる</button><button type="button" class="bb go" data-b="go" data-n="${pk.n}"${busy ? ' disabled' : ''}>${busy ? '…' : P(pk.cost) + 'で買う'}</button></div>`;
@@ -6185,6 +6199,7 @@ const TCBuy = (() => {
     if (busy) return;
     if (a === 'ask') { conf = n; note = null; try { api.se('button'); } catch (e) {   } paint(); return; }
     if (a === 'no') { conf = 0; paint(); return; }
+    if (a === 'tk') { conf = 0; const r = api.useTicket(); note = r && r.ok ? { t: `🎫 チケットを1枚使ったよ！（お世話トークン＋${r.n}個）` } : { ng: true, t: WHY(r || {}, api.info()) }; paint(); return; }
     if (a === 'guide') { close(); try { api.guide(); } catch (e) {   } return; }
     if (a !== 'go' || conf !== n) return;
     busy = true; paint();
@@ -8113,7 +8128,7 @@ const TengerCheer=(()=>{
     if(issued===null)return null;
     let granted=false;
     const state=Object.freeze({
-      available(i){return Number.isInteger(i)&&i>=0&&i<3&&!taken[i]},
+      available(i){return Number.isInteger(i)&&i>=0&&i<(race.duel?TengerDuel.WINDOWS:3)&&!taken[i]},      
       tap(i,t,rng=Math.random) {
         if(stageAt(t)!==i || !state.available(i))return null;
         const result=issued?roll(...issued.rolls[i]):roll(rng(),rng());
@@ -8131,6 +8146,122 @@ const TengerCheer=(()=>{
   return Object.freeze({limits,stageAt,roll,snapshot,taps,forRace,candidates,comeback,finalDecision});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=TengerCheer;
+
+;
+
+
+
+
+
+
+
+
+const TengerDuel=(()=>{
+ 'use strict';
+ const S=typeof tengerSkills!=='undefined'?tengerSkills:require('./skills.js'),C=typeof TengerCheer!=='undefined'?TengerCheer:require('./cheer.js');
+ const V=1,WINDOWS=2,CLOSE=20;                         
+ const unit=r=>typeof r==='number'&&r>=0&&r<1;
+ 
+ function horse(p,name){
+   if(!p||typeof p!=='object')return null;
+   const o={horseId:'h',name:typeof name==='string'?name:p.name,coat:p.coat,bond:p.bond,training:p.training,meters:Array.isArray(p.meters)?p.meters.slice(0,4):null};
+   if(o.bond>99999||o.training>99999)return null;
+   if(!o.meters||o.meters.reduce((a,b)=>a+(+b||0),0)>8)return null;      
+   try{return S.profile(o)}catch{return null}
+ }
+ function make(ps,rng,id){
+   const roll=n=>Array.from({length:n},()=>rng());
+   return {v:V,id,seed:Math.floor(rng()*4294967296),ps:ps.map(p=>({name:p.name,coat:p.coat,bond:p.bond,training:p.training,meters:p.meters.slice()})),
+     rolls:[roll(8),roll(8)],cheer:[0,1].map(()=>Array.from({length:WINDOWS},()=>roll(2))),tie:rng()};
+ }
+ function good(E){
+   try{
+     return !!E&&E.v===V&&S.id(E.id)&&Number.isInteger(E.seed)&&E.seed>=0&&E.seed<4294967296&&unit(E.tie)&&
+       E.ps.length===2&&E.ps.every(p=>horse(p))&&E.rolls.length===2&&E.rolls.every(r=>r.length===8&&r.every(unit))&&
+       E.cheer.length===2&&E.cheer.every(c=>c.length===WINDOWS&&c.every(q=>q.length===2&&q.every(unit)));
+   }catch{return false}
+ }
+ 
+ function decide(E){
+   const n=E.rolls.map(r=>1+Math.floor(r[0]*16));
+   if(n[1]===n[0])n[1]=n[1]%16+1;                      
+   const skills=E.ps.map((p,i)=>{let k=1;return S.evaluate({...p,horseId:'h'},Math.ceil(n[i]/2),()=>E.rolls[i][k++])});
+   const g=skills.map(s=>s.guaranteed),base=g[0]!==g[1]?(g[0]?0:1):(E.tie<.5?0:1);
+   return {n,frame:n.map(v=>Math.ceil(v/2)),skills,base,sure:g[base]};
+ }
+ const cheerRoll=(E,i,s)=>C.roll(...E.cheer[i][s]);
+ 
+ const stages=list=>Array.from(new Set((Array.isArray(list)?list:[]).filter(s=>Number.isInteger(s)&&s>=0&&s<WINDOWS))).sort();
+ function final(E,used,d=decide(E)){
+   const hit=[0,1].map(i=>stages(used&&used[i]).some(s=>cheerRoll(E,i,s).hit)),lose=1-d.base;
+   const flip=!d.sure&&hit[lose]&&!hit[d.base];
+   return {win:flip?lose:d.base,flip};
+ }
+ return Object.freeze({V,WINDOWS,CLOSE,horse,make,good,decide,final,cheerRoll,stages});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=TengerDuel;
+
+;
+
+
+
+
+
+
+const TengerDuelRoom=(()=>{
+ 'use strict';
+ const D=typeof TengerDuel!=='undefined'?TengerDuel:require('./duel.js');
+ const LEAD=2500;                                       
+ const LOCK=1650+(D.CLOSE+6)*1000;                      
+ function fresh(id,named){return {v:1,id,g:0,st:'in',named:!!named,h:[null,null],E:null,at:0,rd:[0,0],goAt:0,us:[[],[]],cl:[0,0],ag:[0,0],left:[0,0],win:-1,rs:[],done:''}}
+ function deal(M,t,rng,send){
+   M.g+=1;M.E=D.make(M.h,rng,M.id+'-'+M.g);M.st='draw';M.at=t;M.rd=[0,0];M.goAt=0;M.us=[[],[]];M.cl=[0,0];M.ag=[0,0];M.win=-1;
+   for(let j=0;j<2;j++)send(j,{t:'up',g:M.g,E:M.E,me:j});
+ }
+ function lock(M,send){
+   if(M.st!=='run')return;
+   M.st='end';M.us=M.us.map(D.stages);M.win=D.final(M.E,M.us).win;M.rs[M.g-1]=M.win;
+   for(let j=0;j<2;j++)send(j,{t:'lk',g:M.g,us:M.us,win:M.win});
+   if(M.left[0]||M.left[1]){M.done='bye';for(let j=0;j<2;j++)if(!M.left[j])send(j,{t:'bye'})}
+ }
+ function leave(M,i,t,send){
+   if(M.done||M.left[i])return;
+   M.left[i]=1;
+   if(M.st==='run'){M.cl[i]=1;if(M.cl[1-i])lock(M,send);return}      
+   M.done='bye';send(1-i,{t:'bye'});
+ }
+ function on(M,i,o,t,rng,send){
+   if(M.done||!o||typeof o!=='object'||M.left[i])return;
+   const same=o.g===M.g,j=1-i;
+   if(o.t==='in'){
+     if(M.st!=='in'||M.h[i])return;
+     if(o.v!==D.V||o.g!=='hb'){M.done='ver';send(0,{t:'ver'});send(1,{t:'ver'});return}
+     const p=D.horse(o.p,M.named?undefined:'相手の馬');
+     if(!p){M.done='bad';send(0,{t:'bye'});send(1,{t:'bye'});return}
+     M.h[i]={name:p.name,coat:p.coat,bond:p.bond,training:p.training,meters:p.meters.slice()};
+     if(M.h[j])deal(M,t,rng,send);
+   }else if(o.t==='rd'){
+     if(M.st!=='draw'||!same||M.rd[i])return;
+     M.rd[i]=1;
+     if(M.rd[j]){M.st='run';M.goAt=t+LEAD;for(let q=0;q<2;q++)send(q,{t:'go',g:M.g,in:LEAD})}
+     else send(j,{t:'opr',g:M.g});
+   }else if(o.t==='ch'){
+     if(M.st!=='run'||!same||M.cl[i]||!Number.isInteger(o.s)||o.s<0||o.s>=D.WINDOWS||M.us[i].includes(o.s))return;
+     M.us[i].push(o.s);send(j,{t:'opc',g:M.g,s:o.s});
+   }else if(o.t==='cl'){
+     if(M.st!=='run'||!same||M.cl[i])return;
+     for(const s of D.stages(o.s))if(!M.us[i].includes(s))M.us[i].push(s);
+     M.cl[i]=1;if(M.cl[j])lock(M,send);
+   }else if(o.t==='ag'){
+     if(M.st!=='end'||M.ag[i])return;
+     M.ag[i]=1;if(M.ag[j])deal(M,t,rng,send);else send(j,{t:'ag'});
+   }else if(o.t==='bye')leave(M,i,t,send);
+ }
+ function tick(M,t,send){if(M.st==='run'&&t>=M.goAt+LOCK)lock(M,send)}
+ const due=(M,t)=>M.st==='run'&&t>=M.goAt+LOCK;
+ return Object.freeze({LEAD,LOCK,fresh,on,tick,due,leave});
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=TengerDuelRoom;
 
 ;
 
@@ -8444,11 +8575,11 @@ const TCRun = (() => {
       g.save(); g.translate(TI.x, TI.y); g.scale(s, s); g.fillStyle = 'rgba(40,20,5,.22)'; g.beginPath(); g.arc(4, 7, r - 1, 0, Math.PI * 2); g.fill();
       if (im) { g.imageSmoothingQuality = 'high'; g.drawImage(im, -r, -r, r * 2, r * 2); } else { g.fillStyle = '#fff1d6'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); if (!op) H.label('🔒', 0, 0, 60, '#7a4520'); }
       g.restore(); H.label('トレーニング', TI.x, TI.y + r + 13, 27, '#fff8ea', 'rgba(60,35,15,.85)', 7); }
-    { const lk = !op && !pend, off = !lk && !pend && (over(run) || run.tk < 1), s = pop('race'), im = lk ? locked('race', RB.w, RB.h, RB.w / 2, RB.h / 2 - 8, 1.02) : IM.race;
+    { const lk = !op && !pend, off = false, s = pop('race'), im = lk ? locked('race', RB.w, RB.h, RB.w / 2, RB.h / 2 - 8, 1.02) : IM.race;
       g.save(); g.translate(RB.x + RB.w / 2, RB.y + RB.h / 2); g.scale(s, s); if (off) g.globalAlpha *= .62;
       if (im) { g.imageSmoothingQuality = 'high'; g.drawImage(im, -RB.w / 2, -RB.h / 2, RB.w, RB.h); } else { H.panel(-RB.w / 2, -RB.h / 2, RB.w, RB.h, 20); H.label((lk ? '🔒 ' : '') + 'レースへ出走する', 0, 0, 40, '#a81c22'); }
       g.restore();
-      const txt = lk ? '5段階目の大きさで解放' : pend ? 'レースの続きが見られるよ' : over(run) ? '6戦おつかれさま！' : `第${round(run).number}戦　出走権あと${run.tk}枚`, w = 320, h = 36, x = RB.x + RB.w / 2 + 26, y = RB.y - 13;
+      const txt = lk ? '5段階目の大きさで解放' : pend ? 'レースの続きが見られるよ' : over(run) || run.tk < 1 ? '馬バトルは何回でも！' : `第${round(run).number}戦　出走権あと${run.tk}枚`, w = 320, h = 36, x = RB.x + RB.w / 2 + 26, y = RB.y - 13;
       g.fillStyle = lk ? 'rgba(40,24,10,.72)' : off ? 'rgba(40,24,10,.66)' : 'rgba(0,62,46,.93)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
       if (!lk && !off) { g.strokeStyle = '#f0c763'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, h / 2 - 1); g.stroke(); }
       H.label(txt, x, y + 1, 23, lk || off ? '#fff8ea' : '#ffeebc'); }
@@ -8477,6 +8608,8 @@ const TCRun = (() => {
 #tcGo .nm b{font-size:5.7cqw}#tcGo .nm em{font-style:normal;color:#cf1420}#tcGo .nm i{font-style:normal;margin:0 .5em}
 #tcGo button{position:absolute;border:0;padding:0;margin:0;background:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .1s;filter:drop-shadow(0 .8cqw .6cqw rgba(70,40,6,.4))}
 #tcGo button img{display:block;width:100%;height:auto;pointer-events:none}#tcGo button:active{transform:scale(.965)}#tcGo .y{left:10.4%;top:58%;width:79.4%}#tcGo .n{left:21.4%;top:80.7%;width:57.3%}
+#tcGo .du,#tcGo .nn{position:static;filter:none;box-sizing:border-box;width:min(88vw,58vh,470px)}#tcGo .du{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;margin:12px 0 0;padding:7px 12px;border-radius:16px;background:linear-gradient(#17976a,#005a41);box-shadow:inset 0 0 0 2.5px #f0c763,0 4px 9px rgba(0,0,0,.4);color:#fff3c9;font-family:"BIZ UDPGothic","Hiragino Sans",sans-serif}
+#tcGo .du b{font-size:18px;line-height:1.25;letter-spacing:.05em}#tcGo .du span{font-size:12.5px;font-weight:700;line-height:1.35;color:#fff}#tcGo .nn{margin:12px 0 0;min-height:44px;border-radius:14px;background:#fff8ec;color:#7a4520;font:700 15px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif}
 #tcRace{position:absolute;inset:0;z-index:48;background:#00241f}#tcRace iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#00241f}
 `;
   let cssOn = false;
@@ -8511,13 +8644,13 @@ const TCRun = (() => {
     css(); if (go) return Promise.resolve(false);
     return new Promise(ok => {
       const el = document.createElement('div'); el.id = 'tcGo'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '出走確認');
-      const R = o.round, t0 = performance.now();
-      el.innerHTML = `<p class="cap">第${R.number}戦　${R.name}<br><b>優勝 ${R.prize.toLocaleString('ja-JP')}P</b></p><div class="pn"><img class="dl" alt="" src="${AP('tc_race_dlg.webp')}"><img class="tk" alt="出走チケット" src="${AP('tc_race_ticket.webp')}">`
-        + `<p class="nm">所持枚数<i><b>${o.tk}</b>枚 → <em><b>${o.tk - 1}</b>枚</em></i></p><button type="button" class="y" aria-label="チケットを使用してレースへ向かう"><img alt="" src="${AP('tc_race_go.webp')}"></button><button type="button" class="n" aria-label="やめておく"><img alt="" src="${AP('tc_race_no.webp')}"></button></div>`;
-      go = { el, end(v, now) { if (go !== this) return; go = null; el.classList.remove('on'); if (now) el.remove(); else setTimeout(() => el.remove(), 170); ok(!!v); } };
+      const R = o.round, t0 = performance.now(), duel = '<button type="button" class="du"><b>馬バトル</b><span>友達とバトル・通信対戦</span></button>';
+      el.innerHTML = o.over ? `<p class="cap">6戦おつかれさま！<br><b>馬バトルは何回でもできるよ</b></p>${duel}<button type="button" class="nn">やめておく</button>` : `<p class="cap">第${R.number}戦　${R.name}<br><b>優勝 ${R.prize.toLocaleString('ja-JP')}P</b></p><div class="pn"><img class="dl" alt="" src="${AP('tc_race_dlg.webp')}"><img class="tk" alt="出走チケット" src="${AP('tc_race_ticket.webp')}">`
+        + `<p class="nm">所持枚数<i><b>${o.tk}</b>枚 → <em><b>${o.tk - 1}</b>枚</em></i></p><button type="button" class="y" aria-label="チケットを使用してレースへ向かう"><img alt="" src="${AP('tc_race_go.webp')}"></button><button type="button" class="n" aria-label="やめておく"><img alt="" src="${AP('tc_race_no.webp')}"></button></div>${duel}`;
+      go = { el, end(v, now) { if (go !== this) return; go = null; el.classList.remove('on'); if (now) el.remove(); else setTimeout(() => el.remove(), 170); ok(v || false); } };
       const G = go;
       for (const n of ['pointerdown', 'pointermove', 'pointerup']) el.addEventListener(n, e => e.stopPropagation());
-      el.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - t0 < 350) return; const y = e.target.closest('.y'), n = e.target.closest('.n'); if (!y && !n && e.target !== el) return; A.se('tc_se_button.m4a'); G.end(!!y); });      
+      el.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - t0 < 350) return; const y = e.target.closest('.y'), n = e.target.closest('.n,.nn'), d = e.target.closest('.du'); if (!y && !n && !d && e.target !== el) return; A.se('tc_se_button.m4a'); G.end(d ? 'duel' : !!y); });      
       A.ov().appendChild(el); void el.offsetWidth; el.classList.add('on');
     });
   }
@@ -8566,6 +8699,394 @@ const TCRun = (() => {
     _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get snd() { return rc ? rsnd() : null; }, SKIP_AT, SKIP_OFF } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TCRun;
+
+;
+
+
+
+
+
+
+
+
+
+
+
+
+const TCDuel = (() => {
+  const D = TengerDuel, RM = TengerDuelRoom;
+  const TK = 5;                                        
+  const EVERY = 2000, Q_MS = 120000, R_MS = 600000;    
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const now = () => (T.now ? T.now() : Date.now());
+  const T = { link: null, net: null, now: null, room: null, every: 0, vs: 0 };      
+  let A = null, root = null, P = null, M = null, F = null, netOk = null;      
+
+  const CSS = `
+#tcd{position:absolute;inset:0;z-index:47;display:none;align-items:center;justify-content:center;pointer-events:auto;touch-action:manipulation;font-family:"BIZ UDPGothic",BIZ,"Hiragino Sans","Noto Sans CJK JP",sans-serif;color:#4a2f18}
+#tcd .dbk{position:absolute;inset:0;background:rgba(18,22,40,.62)}
+#tcd .dsh{position:relative;width:calc(100% - 20px);max-width:430px;max-height:calc(100% - 14px);background:#fff8ec;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column}
+#tcd .dhd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 6px 14px;background:linear-gradient(#0e7a55,#005a41);border-bottom:3px solid #f0c763}
+#tcd .dhd b{font-size:17px;color:#fff3c9;letter-spacing:.04em}
+#tcd .dx{flex:none;min-width:36px;height:34px;border-radius:17px;background:#fff8ec;border:2px solid #f0c763;color:#6b3f1d;font:700 14px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif;padding:0 10px}
+#tcd .dbd{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 12px}
+#tcd p{margin:0 0 8px;font-size:13px;line-height:1.55}#tcd p.c{text-align:center}#tcd p.s{font-size:11.5px;line-height:1.5;color:#7a5a3a;margin:0 0 3px}
+#tcd h4{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-size:14px;color:#0c5a34}#tcd h4::after{content:"";flex:1;height:2px;background:#ead7b2}
+#tcd .db{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:50px;margin:0;padding:6px 8px;border:0;border-radius:14px;background:#c2456f;color:#fff;font:700 16px/1.25 "BIZ UDPGothic","Hiragino Sans",sans-serif;box-shadow:0 3px 0 #8f2f4f;-webkit-tap-highlight-color:transparent}
+#tcd .db small{font-size:11.5px;font-weight:700;opacity:.95}#tcd .db:active{transform:translateY(2px);box-shadow:0 1px 0 #8f2f4f}#tcd .db:disabled{opacity:.5}
+#tcd .db.g{background:#2f8f5a;box-shadow:0 3px 0 #1f6640}#tcd .db.g:active{box-shadow:0 1px 0 #1f6640}#tcd .db.w{background:#fff8ec;color:#7a4520;border:2px solid #d9b77c;box-shadow:none}
+#tcd .dr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0 0}
+#tcd .dh{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;padding:8px;background:#fffdf7;border:1.5px solid #ead7b2;border-radius:14px}
+#tcd .hp{position:relative;overflow:hidden;border-radius:10px;aspect-ratio:1/1.04;background:#7fc4ea;isolation:isolate}
+#tcd .hp img{position:absolute;display:block;max-width:none;pointer-events:none;-webkit-user-drag:none}#tcd .hp .bg{left:-1%;top:-47.4%;width:170%}#tcd .hp .ct{left:1.17%;top:2.5%;width:96%}#tcd .hp.fl{transform:scaleX(-1)}
+#tcd .hn{margin:0 0 5px;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+#tcd .hm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 7px;align-items:center;margin:0;padding:0;list-style:none;font-size:11.5px;font-weight:700;line-height:1.2}
+#tcd .hm i{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;height:9px}#tcd .hm i u{display:block;border-radius:3px;background:#e9dcc2}#tcd .hm i u.on{background:var(--c)}
+#tcd .hs{margin:5px 0 0;font-size:11px;line-height:1.4;color:#7a5a3a}
+#tcd .rec{margin:7px 0 0;text-align:center;font-size:12.5px;font-weight:700;color:#7a4520}
+#tcd .num{margin:4px 0 10px;text-align:center;font:700 44px/1.15 "BIZ UDPGothic","Hiragino Sans",sans-serif;letter-spacing:.14em;text-indent:.14em;color:#0c5a34;font-variant-numeric:tabular-nums}
+#tcd .num.in{display:flex;justify-content:center;gap:7px;letter-spacing:0;text-indent:0;font-size:30px}#tcd .num.in span{display:grid;place-items:center;width:42px;height:50px;border-radius:10px;border:2px solid #d9b77c;background:#fffdf7}#tcd .num.in.n6 span{width:39px}#tcd .num.in span.cur{border-color:#2f8f5a;box-shadow:0 0 0 2px rgba(47,143,90,.25)}
+#tcd .st{display:flex;align-items:center;justify-content:center;gap:8px;min-height:26px;margin:0 0 8px;font-size:14px;font-weight:700;text-align:center;line-height:1.45}#tcd .ms{color:#b0445f}
+#tcd .sp{flex:none;width:17px;height:17px;border-radius:50%;border:3px solid #ead7b2;border-top-color:#2f8f5a;animation:tcdsp 1s linear infinite}@keyframes tcdsp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#tcd .sp{animation-duration:3s}}
+#tcd .ks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:290px;margin:0 auto}#tcd .ks button{height:46px;border:2px solid #d9b77c;border-radius:12px;background:#fffdf7;color:#4a2f18;font:700 21px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent}#tcd .ks button:active{background:#f3e4c4}#tcd .ks .go{background:#2f8f5a;border-color:#1f6640;color:#fff;font-size:16px}#tcd .ks .go:disabled{opacity:.45}
+#tcd .vs{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:4px;align-items:stretch}#tcd .vs>b{align-self:center;text-align:center;font:700 20px/1 "Dela Gothic One","BIZ UDPGothic",sans-serif;color:#c8202b}
+#tcd .vc{padding:7px;background:#fffdf7;border:2.5px solid #2f8f5a;border-radius:14px;min-width:0}#tcd .vc.foe{border-color:#c8202b}#tcd .vc em{display:block;margin:0 0 5px;border-radius:99px;background:#2f8f5a;color:#fff;font-style:normal;font-size:12px;font-weight:700;line-height:21px;text-align:center}#tcd .vc.foe em{background:#c8202b}#tcd .vc .hn{margin:6px 0 5px;font-size:13.5px;text-align:center}
+#tcd .rs{margin:2px 0 4px;text-align:center;font:700 30px/1.25 "Dela Gothic One","BIZ UDPGothic",sans-serif;color:#c8202b}#tcd .rs.lose{color:#3f57a8}#tcd .pl{display:flex;justify-content:center;gap:14px;margin:0 0 10px;font-size:14px;font-weight:700}
+#tcd .gf{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 10px;padding:9px 11px;border:2px solid #f0b93a;border-radius:14px;background:#fff4d2}#tcd .gf .tk{display:grid;place-items:center;height:44px;border-radius:9px;background:#2f8f5a;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1f6640;color:#fff;font:700 17px/1 "BIZ UDPGothic",sans-serif}#tcd .gf b{display:block;font-size:14px;line-height:1.4}#tcd .gf small{display:block;font-size:11.5px;line-height:1.45;color:#7a5a3a}
+#tcdRace{position:absolute;inset:0;z-index:48;background:#00241f}#tcdRace iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#00241f}
+#tcdAsk{position:absolute;inset:0;z-index:49;display:flex;align-items:center;justify-content:center;background:rgba(6,14,20,.6)}#tcdAsk>div{width:min(84%,330px);padding:16px;border-radius:16px;background:#fff8ec;box-shadow:0 6px 18px rgba(0,0,0,.4);text-align:center}
+`;
+  const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function' ? window.TC_ASSET(p) : p);
+  const COL = ['#3b87ea', '#e64a43', '#f0b820', '#3cb35c'], STYLE = tengerSkills.styles;
+  const COATF = { '黒': 'black', '白': 'white', '月毛': 'hada', 'ぶち柄': 'madara' };
+  const pic = (coat, flip) => `<div class="hp${flip ? ' fl' : ''}"><img class="bg" alt="" src="${AP('rc_draw.webp')}">${COATF[coat] ? `<img class="ct" alt="" src="${AP('rc_draw_' + COATF[coat] + '.webp')}">` : ''}</div>`;      
+  const bars = m => `<ul class="hm" aria-label="脚質メーター">${STYLE.map((s, i) => `<li style="display:contents"><span>${s}</span><i style="--c:${COL[i]}" role="img" aria-label="${m[i]}">${[0, 1, 2, 3].map(k => `<u${k < m[i] ? ' class="on"' : ''}></u>`).join('')}</i></li>`).join('')}</ul>`;
+  const rate = (t, n) => { const x = t.find(q => n >= q[0]); return x ? '1/' + x[1] : 'まだ'; };
+  const sw = p => `<p class="hs">本気スイッチ ${rate(tengerSkills.rates.bond, p.bond)}<br>努力スイッチ ${rate(tengerSkills.rates.training, p.training)}</p>`;
+  const spin = t => `<div class="st"><i class="sp"></i><span>${t}</span></div>`;
+
+  function build() {
+    if (!document.getElementById('tcd-css')) { const s = document.createElement('style'); s.id = 'tcd-css'; s.textContent = CSS; document.head.appendChild(s); }
+    if (root) { if (root.parentNode !== A.ov()) A.ov().appendChild(root); return; }
+    root = document.createElement('div'); root.id = 'tcd'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '馬バトル');
+    root.innerHTML = '<div class="dbk"></div><div class="dsh"><div class="dhd"><b>馬バトル</b><button type="button" class="dx" data-d="x">閉じる</button></div><div class="dbd" aria-live="polite"></div></div>';
+    A.ov().appendChild(root);
+    for (const e of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) root.addEventListener(e, x => x.stopPropagation());
+    root.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - openT < 350) return; const b = e.target.closest('[data-d],[data-k]'); if (!b || b.disabled) return; if (b.dataset.k) key(b.dataset.k); else act(b.dataset.d); });
+  }
+  let openT = -1e9;
+  const isOpen = () => !!P;
+  const body = h => { if (root) { const b = root.querySelector('.dbd'); b.innerHTML = h; b.scrollTop = 0; } };
+  const xText = t => { if (root) root.querySelector('.dx').textContent = t; };
+  
+  const mine = () => { const h = A.horse(); return D.horse({ name: h.name, coat: h.coat, bond: h.bond, training: h.training, meters: h.meters }) || D.horse({ name: 'テンゲルのお馬さん', coat: h.coat, bond: h.bond, training: h.training, meters: h.meters }); };
+
+  function open() {
+    if (P || !A) return; build(); P = { s: 'pick', msg: '', code: '', gen: 1, tm: 0, t0: 0, fails: 0 }; openT = performance.now(); root.style.display = 'flex'; paint(); netCheck().then(() => { if (P && P.s === 'pick') paint(); });
+  }
+  function close() {                                   
+    if (!P) return; stopStep(); endMatch(true); raceEnd(); askEnd(); P = null; if (root) root.style.display = 'none'; if (A.onClose) A.onClose();
+  }
+  function stopStep() {                                
+    if (!P) return; clearTimeout(P.tm); P.tm = 0; P.gen += 1;
+    if (P.s === 'q') call({ op: 'hqx' }); if (P.s === 'rc' && P.code) call({ op: 'hrx', code: P.code });
+    if (P.nr) { try { P.nr.cancel(); } catch (e) {   } P.nr = null; }
+  }
+  function to(s, o) { P = Object.assign({ s, msg: '', code: '', gen: (P ? P.gen : 0) + 1, tm: 0, t0: now(), fails: 0, nr: null }, o || {}); paint(); }
+  function back() {                                    
+    if (F) { if (F.done || !M || !M.cur || M.cur.lk) finish(); else ask(); return true; }
+    if (!P) return false; if (P.s === 'pick') close(); else act('b'); return true;
+  }
+
+  
+  function paint() {
+    if (!P || !root) return; const s = P.s, sec = Math.max(0, Math.floor((now() - P.t0) / 1000)); xText(s === 'pick' ? '閉じる' : s === 'vs' || s === 'race' || s === 'end' ? 'やめる' : '← 戻る');
+    const dg = n => Array.from({ length: n }, (_, i) => `<span class="${i === P.code.length ? 'cur' : ''}">${P.code.charAt(i)}</span>`).join('');
+    const keys = n => '<div class="ks">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map(k => (k === 'del' ? '<button type="button" data-k="del" aria-label="1字消す">⌫</button>' : k === 'go' ? `<button type="button" class="go" data-k="go"${P.code.length === n ? '' : ' disabled'}>入る</button>` : `<button type="button" data-k="${k}">${k}</button>`)).join('') + '</div>';
+    if (s === 'pick') {
+      const h = mine(), r = A.record(), off = netOk === false;
+      body(`<div class="dh">${pic(h.coat)}<div><p class="hn">${esc(h.name)}</p>${bars(h.meters)}${sw(h)}</div></div>`
+        + (r.win + r.lose > 0 ? `<p class="rec">これまで ${r.win}勝${r.lose}敗</p>` : '')
+        + (P.msg ? `<p class="c ms" style="margin-top:8px">${esc(P.msg)}</p>` : '')
+        + '<p style="margin-top:8px">2頭が同じ16頭のレースに出て、<b>先にゴールした方の勝ち</b>。育てた脚質メーターとスイッチは、そのままバトルで使えるよ。</p>'
+        + '<h4>友達とバトル（近くのiPhone）</h4><div class="dr" style="margin-top:0"><button type="button" class="db g" data-d="host">部屋を作る</button><button type="button" class="db g" data-d="join">部屋に入る</button></div>'
+        + `<h4>通信対戦（離れていてもOK）</h4>${off ? '<p class="ms c">今は通信対戦を使えないよ（準備中）</p>' : ''}<button type="button" class="db" data-d="q"${off ? ' disabled' : ''}>すぐ対戦<small>勝つとお世話トークン${TK}個チケット×1枚</small></button>`
+        + `<div class="dr"><button type="button" class="db w" data-d="rc"${off ? ' disabled' : ''}>番号を作る<small>友達と対戦</small></button><button type="button" class="db w" data-d="rj"${off ? ' disabled' : ''}>番号で入る<small>友達と対戦</small></button></div>`
+        + '<p class="s" style="margin-top:10px">・出走権は使わないよ。何回でも遊べるよ</p><p class="s">・応援できるのは、最初の直線とコーナーの2回</p><p class="s">・通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ごほうびなし</p>');
+    } else if (s === 'host') {
+      body(`<p class="c"><b>部屋を作ったよ</b><br>この番号を友達に教えてね</p><div class="num" aria-label="部屋番号 ${P.code}">${P.code}</div>`
+        + (P.step === 'fail' ? '<p class="c ms">部屋を作れなかったよ</p><button type="button" class="db g" data-d="host">もう一度作る</button>' : spin(P.step === 'found' ? '友達が来たよ！つないでいるよ…' : '友達を待っているよ…'))
+        + '<p class="s">友達も、トレーニングセンターの「レースへ出走する」→「馬バトル」→「部屋に入る」で、この番号を入れるよ。</p><p class="s">近くにいる友達と直接つながるよ（2人ともWi‑FiかBluetoothをオンに）</p>'
+        + (P.slow ? '<p class="s">つながらないとき：iPhoneの「設定」→「テンゲル」→「ローカルネットワーク」をオンにしてね</p>' : ''));
+    } else if (s === 'join') {
+      const busy = P.step === 'wait' || P.step === 'found';
+      body(`<p class="c"><b>部屋に入る</b><br>友達の部屋番号（4桁）を入れてね</p><div class="num in" aria-label="部屋番号 ${P.code}">${dg(4)}</div>`
+        + (busy ? spin(P.step === 'found' ? '部屋を見つけたよ！つないでいるよ…' : '部屋を探しているよ…') + '<p class="s">見つからないときは、番号と、2人ともWi‑FiかBluetoothがオンか確かめてね</p>' : (P.step === 'fail' ? '<p class="c ms">部屋に入れなかったよ</p>' : '') + keys(4))
+        + (P.slow ? '<p class="s">つながらないとき：iPhoneの「設定」→「テンゲル」→「ローカルネットワーク」をオンにしてね</p>' : ''));
+    } else if (s === 'q') {
+      body(`<p class="c"><b>すぐ対戦</b></p>${spin(`相手を探しているよ…（${sec}秒）`)}<p class="c">2分まで探すよ。相手が来たら、すぐ始まるよ。</p><p class="s">友達と遊ぶときは「番号を作る」が確実だよ</p>`);
+    } else if (s === 'go') { body(spin(P.text || 'サーバーにつないでいるよ…'));
+    } else if (s === 'rc') {
+      body(`<p class="c"><b>番号を作ったよ</b><br>この番号を友達に教えてね</p><div class="num" aria-label="番号 ${P.code}">${P.code}</div>${spin('友達を待っているよ…')}<p class="s">友達は「通信対戦」の「番号で入る」でこの番号を入れるよ（離れていても遊べるよ）</p>`);
+    } else if (s === 'rj') {
+      body(`<p class="c"><b>番号で入る</b><br>友達の番号（6桁）を入れてね</p><div class="num in n6" aria-label="番号 ${P.code}">${dg(6)}</div>${P.msg ? `<p class="c ms">${esc(P.msg)}</p>` : ''}${keys(6)}`);
+    } else if (s === 'vs') {
+      const c = M.cur, me = c.E.ps[c.me], foe = c.E.ps[1 - c.me], card = (p, n, f) => `<div class="vc${f ? ' foe' : ''}"><em>${f ? '相手' : 'あなた'}</em>${pic(p.coat, f)}<p class="hn">${esc(n)}</p>${bars(p.meters)}</div>`;
+      body(`<div class="vs">${card(me, M.name, false)}<b>VS</b>${card(foe, M.foe, true)}</div><p class="c" style="margin:10px 0 8px">枠番の抽選で、枠と脚質が合うとチャンス！</p><button type="button" class="db" data-d="race">レースへ！</button>`);
+    } else if (s === 'end') {
+      const c = M.cur, w = c.win, q = M.quick, un = w == null;
+      body(`<p class="rs${w === false ? ' lose' : ''}">${un ? 'バトル終了' : w ? 'あなたの勝ち！' : '相手の勝ち'}</p>`
+        + (c.rank ? `<div class="pl"><span>あなた ${c.rank}着</span><span>相手 ${c.foeRank}着</span></div>` : '')
+        + (c.gift ? `<div class="gf"><span class="tk">×${TK}</span><div><b>お世話トークン${TK}個チケットを<br>1枚もらったよ！</b><small>${c.used ? `使ったよ！お世話トークンが${TK}個増えたよ` : `今 ${A.tickets()}枚。いつでも「お世話トークン購入」の窓で使えるよ`}</small></div></div>${!c.used && A.room() >= TK ? '<button type="button" class="db g" data-d="use" style="margin-bottom:9px">今すぐ使う</button>' : ''}` : '')
+        + (P.msg ? `<p class="c">${esc(P.msg)}</p>` : un ? '<p class="c">つながりが切れたので、結果は数えないよ</p>' : w ? '' : '<p class="c">惜しかったね。次は勝とう！</p>')
+        + (q ? '<button type="button" class="db" data-d="q">次の相手を探す</button>' : M.gone ? '' : M.again ? spin('相手の返事を待っているよ…') : `<button type="button" class="db" data-d="again">もう1回${M.foeAgain ? '<small>相手はもう1回やりたいって！</small>' : ''}</button>`)
+        + '<div style="height:9px"></div><button type="button" class="db w" data-d="pick">馬バトルの初めに戻る</button>');
+    }
+  }
+  function key(k) {
+    if (!P || (P.s !== 'join' && P.s !== 'rj') || P.step === 'wait' || P.step === 'found') return; const n = P.s === 'join' ? 4 : 6;
+    if (k === 'del') P.code = P.code.slice(0, -1); else if (k === 'go') { if (P.code.length === n) (n === 4 ? near : netJoin)(); return; } else if (P.code.length < n) P.code += k;
+    P.step = ''; P.msg = ''; A.se('button'); paint();
+  }
+  function act(d) {
+    if (!P) return; if (d !== 'race') A.se('button');
+    if (d === 'x' && P.s === 'pick') { close(); return; }
+    if (d === 'x' || d === 'b' || d === 'pick') { stopStep(); endMatch(true); to('pick'); return; }
+    if (d === 'host') { stopStep(); to('host', { code: T.room || roomNumber(), step: 'wait' }); near(); return; }
+    if (d === 'join') { stopStep(); to('join', { step: '' }); return; }
+    if (d === 'q') { stopStep(); endMatch(true); quick(); return; }
+    if (d === 'rc') { netRoom(); return; }
+    if (d === 'rj') { stopStep(); to('rj'); return; }
+    if (d === 'race' && P.s === 'vs') { raceOpen(); return; }
+    if (d === 'use' && P.s === 'end' && M && M.cur.gift && !M.cur.used) { const r = A.use(); if (r && r.ok) M.cur.used = true; paint(); return; }
+    if (d === 'again' && P.s === 'end' && M && !M.again) { M.again = true; M.send({ t: 'ag' }); if (P) paint(); }
+  }
+  function roomNumber() { let n = 0; try { const a = new Uint16Array(1); crypto.getRandomValues(a); n = a[0]; } catch (e) { n = Math.floor(Math.random() * 65536); } return String(1000 + n % 9000); }
+
+  
+  function nativeRoom() {
+    const N = window.TengelNative; let link = null, done = null, fail = null, onStep = null, live = false;
+    function on(e) {
+      const d = e.detail; if (!d || d.name !== 'room' || !live) return; const p = d.payload || {};
+      if (p.ev === 'state') {
+        if (p.state === 'connected' && done) { link = { send: t => { N.call('room', { op: 'send', data: t }).catch(() => { }); }, onText: null, onLost: null, close: stop }; const ok = done; done = fail = null; ok(link); }
+        else if (p.state === 'idle' && link) { const l = link; link = null; if (l.onLost) l.onLost(); }
+        else if (onStep && p.state === 'connecting') onStep('found'); else if (onStep && (p.state === 'hosting' || p.state === 'searching')) onStep('wait');
+      } else if (p.ev === 'data' && link && link.onText) link.onText(String(p.data || ''));
+      else if (p.ev === 'error' && fail) { const ng = fail; done = fail = null; stop(); ng(new Error(p.why || 'room')); }
+    }
+    function stop() { if (!live) return; live = false; document.removeEventListener('tengel:native', on); if (N) N.call('room', { op: 'stop' }).catch(() => { }); }
+    return {
+      open: (mode, room, step) => new Promise((ok, ng) => {
+        if (!N || !window.__NATIVE) return ng(new Error('none'));
+        onStep = step; done = ok; fail = ng; live = true; document.addEventListener('tengel:native', on);
+        const bad = w => { const f = fail; done = fail = null; stop(); if (f) f(new Error(w)); };
+        N.call('room', { op: mode, room: String(room) }).then(r => { if (!r || !r.ok) bad((r && r.why) || 'room'); }).catch(() => bad('room'));
+      }),
+      cancel: () => { const f = fail; done = fail = null; stop(); if (f) f(new Error('cancel')); }
+    };
+  }
+  function near() {
+    const p = P, mode = p.s === 'host' ? 'host' : 'join'; p.step = 'wait'; p.slow = false; paint();
+    clearTimeout(p.tm); p.tm = setTimeout(() => { if (P === p) { p.slow = true; paint(); } }, 20000);
+    const nr = (T.link || nativeRoom)(); p.nr = nr;
+    nr.open(mode, p.code, s => { if (P !== p) return; p.step = s; paint(); }).then(link => {
+      if (P !== p) { try { link.close(); } catch (e) {   } return; }
+      clearTimeout(p.tm); p.nr = null; start(link, { host: mode === 'host', near: true });
+    }).catch(() => { if (P !== p) return; clearTimeout(p.tm); p.step = 'fail'; p.nr = null; paint(); });
+  }
+
+  
+  function call(b) {
+    if (T.net) return Promise.resolve(T.net(b)).catch(() => ({ ok: false, why: 'net' }));
+    const N = window.TengelNative; if (!N || typeof N.call !== 'function' || !window.__NATIVE) return Promise.resolve({ ok: false, why: 'none' });
+    return Promise.resolve(N.call('server', { op: 'battle', b })).then(r => (r && r.ok && r.r && typeof r.r === 'object' ? r.r : { ok: false, why: (r && (r.why || (r.status ? 's' + r.status : ''))) || 'net' })).catch(() => ({ ok: false, why: 'net' }));
+  }
+  let hbOk = false;                                    
+  async function netCheck() {
+    if (netOk != null && (netOk || hbOk)) return netOk;
+    if (T.net) return (netOk = true);
+    const N = window.TengelNative; let ok = false;
+    try { const r = N && window.__NATIVE ? await N.call('server', { op: 'info' }) : null; ok = !!(r && r.ok && r.bt); } catch (e) { ok = false; }
+    return (netOk = ok);
+  }
+  async function ready(gen) {                          
+    if (hbOk) return true; const r = await call({ op: 'v' }); if (!P || P.gen !== gen) return false;
+    if (r && r.ok && r.hb === D.V) { hbOk = true; return true; }
+    to('pick', { msg: r && r.ok ? (r.hb ? 'アプリかサーバーの版が違うよ。アプリを新しくしてね' : '今は馬バトルの通信対戦を使えないよ（準備中）') : why(r) }); return false;
+  }
+  const why = r => (r && (r.why === 'none' || r.why === 'nobattle') ? '今は通信対戦を使えないよ（準備中）' : 'サーバーにつながらなかったよ（通信を確かめてね）');
+  async function quick() {
+    to('go'); let g = P.gen; if (!await ready(g)) return; to('q'); g = P.gen; const p = P;
+    const tick = async () => {
+      if (P !== p || p.gen !== g) return; const r = await call({ op: 'hq' }); if (P !== p || p.gen !== g) { if (r && r.ok && r.mid) call({ op: 'hx', mid: r.mid }); return; }
+      if (r && r.ok && r.mid) return start(serverLink(r.mid), { quick: true, mid: r.mid });
+      if (!r || !r.ok) { p.fails += 1; if (p.fails >= 4) return to('pick', { msg: why(r) }); }
+      if (now() - p.t0 > Q_MS) { call({ op: 'hqx' }); return to('pick', { msg: '今は相手がいないみたい。少し経ってから試してね' }); }
+      paint(); p.tm = setTimeout(tick, T.every || EVERY);
+    };
+    tick();
+  }
+  async function netRoom() {
+    stopStep(); to('go'); let g = P.gen; if (!await ready(g)) return;
+    const r = await call({ op: 'hrc' }); if (!P || P.gen !== g) { if (r && r.ok && r.code) call({ op: 'hrx', code: r.code }); return; }
+    if (!r || !r.ok || !r.code) return to('pick', { msg: why(r) });
+    to('rc', { code: String(r.code) }); g = P.gen; const p = P;
+    const tick = async () => {
+      if (P !== p || p.gen !== g) return; const w = await call({ op: 'hrw', code: p.code }); if (P !== p || p.gen !== g) return;
+      if (w && w.ok && w.mid) return start(serverLink(w.mid), { mid: w.mid });
+      if (w && w.why === 'gone') return to('pick', { msg: '番号が使えなくなったよ。もう一度作ってね' });
+      if (!w || !w.ok) { p.fails += 1; if (p.fails >= 4) return to('pick', { msg: why(w) }); }
+      if (now() - p.t0 > R_MS) { call({ op: 'hrx', code: p.code }); return to('pick', { msg: '10分たったので番号をしまったよ' }); }
+      p.tm = setTimeout(tick, T.every || EVERY);
+    };
+    tick();
+  }
+  async function netJoin() {
+    const code = P.code; to('go'); const g = P.gen; if (!await ready(g)) return;
+    const r = await call({ op: 'hrj', code }); if (!P || P.gen !== g) { if (r && r.ok && r.mid) call({ op: 'hx', mid: r.mid }); return; }
+    if (r && r.ok && r.mid) return start(serverLink(r.mid), { mid: r.mid });
+    if (r && (r.why === 'none' || r.why === 'self' || r.why === 'code')) return to('rj', { msg: r.why === 'self' ? '自分で作った番号だよ' : 'その番号は見つからないよ。もう一度確かめてね' });
+    to('pick', { msg: why(r) });
+  }
+  
+  function serverLink(mid) {
+    let k = 0, closed = false, tm = 0, failAt = 0, chain = Promise.resolve();
+    const L = { onText: null, onLost: null, slow: false, send: t => { if (!closed) chain = chain.then(() => go({ op: 'hs', mid, m: t })); }, close: () => { closed = true; clearTimeout(tm); } };
+    const lost = () => { closed = true; clearTimeout(tm); if (L.onLost) L.onLost(); };
+    async function go(b) {
+      const r = await call(Object.assign({}, b, { k })); if (closed) return;
+      if (!r || r.ok !== true) { if (r && r.why === 'none') return lost(); if (!failAt) failAt = Date.now(); else if (Date.now() - failAt > 30000) lost(); return; }
+      failAt = 0; for (const x of Array.isArray(r.m) ? r.m : []) { if (closed || !Array.isArray(x) || typeof x[0] !== 'number' || typeof x[1] !== 'string' || x[0] <= k) continue; k = x[0]; if (L.onText) L.onText(x[1]); }
+    }
+    async function loop() { if (closed) return; chain = chain.then(() => go({ op: 'hp', mid })); await chain; if (!closed) tm = setTimeout(loop, (T.every ? T.every / 2 : 900) * (L.slow ? 3 : 1)); }
+    tm = setTimeout(loop, 0); return L;
+  }
+
+  
+  
+  function start(link, o) {
+    const h = mine(), m = M = Object.assign({ link, name: h.name, foe: '相手の馬', cur: null, over: false, gone: false, again: false, foeAgain: false, tm: 0, dead: 0 }, o);
+    const hear = t => { if (typeof t !== 'string' || t.length > 20000) return null; try { const x = JSON.parse(t); return x && typeof x === 'object' && !Array.isArray(x) && typeof x.t === 'string' ? x : null; } catch (e) { return null; } };
+    if (o.host) {                                      
+      const S = RM.fresh('n' + Math.floor(Math.random() * 1e9).toString(36) + Date.now().toString(36), true), rng = Math.random;
+      const send = (j, x) => { if (j === 0) setTimeout(() => { if (M === m) event(m, x); }, 0); else link.send(JSON.stringify(x)); };
+      m.send = x => { RM.on(S, 0, x, Date.now(), rng, send); };
+      link.onText = t => { const x = hear(t); if (!x || M !== m) return; if (x.t === 'hello') event(m, x); else RM.on(S, 1, x, Date.now(), rng, send); };      
+      m.tm = setInterval(() => RM.tick(S, Date.now(), send), 500);
+      link.onLost = () => { if (M !== m) return; if (S.st === 'run') RM.leave(S, 1, Date.now(), send); lost(m); };
+    } else {
+      m.send = x => link.send(JSON.stringify(x));
+      link.onText = t => { const x = hear(t); if (x && M === m) event(m, x); };
+      link.onLost = () => { if (M === m) lost(m); };
+    }
+    to('go', { text: '相手とつないでいるよ…' }); A.se('join');
+    m.dead = setTimeout(() => { if (M === m && !m.cur) fail(m, '相手とつながらなかったよ'); }, 35000);
+    m.send({ t: 'in', v: D.V, g: 'hb', p: { name: o.near ? h.name : undefined, coat: h.coat, bond: h.bond, training: h.training, meters: h.meters.slice() } });
+  }
+  function event(m, x) {
+    const c = m.cur, same = c && x.g === c.g;
+    if (x.t === 'hello') { fail(m, 'カードバトルの部屋とつながったよ。友達も「馬バトル」の部屋に入っているか確かめてね'); return; }
+    if (x.t === 'up') {
+      if (!D.good(x.E) || (x.me !== 0 && x.me !== 1) || !Number.isInteger(x.g) || (c && x.g <= c.g)) { fail(m, 'うまくつながらなかったよ'); return; }
+      clearTimeout(m.dead); raceEnd(); m.cur = { g: x.g, E: x.E, me: x.me, lk: false, win: null, rank: 0, foeRank: 0, gift: false, out: [] }; m.again = m.foeAgain = m.gone = false; if (m.link) m.link.slow = false;
+      if (m.near) { const q = x.E.ps[1 - x.me], W = window.FriendCore; if (W && W.ngName(q.name)) q.name = '友達の馬'; m.foe = q.name; }      
+      to('vs'); const p = P; p.tm = setTimeout(() => { if (P === p) raceOpen(); }, T.vs || 6000); return;
+    }
+    if (x.t === 'ver') { fail(m, 'アプリの版が違うよ。2人とも新しくしてね'); return; }
+    if (x.t === 'ag') { m.foeAgain = true; if (P && P.s === 'end') paint(); return; }
+    if (x.t === 'bye') {
+      m.gone = true;
+      if (c && c.lk) { if (P && P.s === 'end') { P.msg = P.msg || '相手は帰ったよ。また遊ぼうね'; m.again = false; paint(); } return; }      
+      if (c && c.go) { toRace('solo', {}); return; }
+      fail(m, c ? '相手がやめたので、このバトルはなしになったよ' : '相手とつながらなかったよ'); return;
+    }
+    if (!same) return;
+    if (x.t === 'opr') toRace('foeready', {});
+    else if (x.t === 'go') { c.go = true; if (m.quick) A.pend({ mid: m.mid, g: c.g }); toRace('go', { in: Math.max(0, Math.min(6000, +x.in || 0)) }); }
+    else if (x.t === 'opc') toRace('foecheer', { stage: x.s });
+    else if (x.t === 'lk') {
+      const us = [0, 1].map(i => D.stages(x.us && x.us[i])); c.lk = true; c.win = (x.win === 0 || x.win === 1 ? x.win : D.final(c.E, us).win) === c.me;
+      if (m.quick) A.pend({ mid: m.mid, g: c.g, win: c.win }); toRace('lock', { us });
+      if (m.link) { if (m.quick) { const l = m.link; m.link = null; setTimeout(() => { try { l.close(); } catch (e) {   } }, 0); } else m.link.slow = true; }      
+    }
+  }
+  function lost(m) {                                   
+    const c = m.cur; m.gone = true; if (m.link) m.link = null;
+    if (c && c.lk) { if (P && P.s === 'end') { m.again = false; paint(); } return; }
+    if (c && c.go && F) { toRace('solo', {}); return; }
+    fail(m, 'つながりが切れたよ');
+  }
+  function fail(m, msg) { if (M !== m) return; endMatch(false); raceEnd(); askEnd(); if (P) to('pick', { msg }); }
+  function endMatch(bye) {
+    const m = M; if (!m) return; M = null; clearInterval(m.tm); clearTimeout(m.dead);
+    if (bye && m.link) { try { m.send({ t: 'bye' }); } catch (e) {   } }
+    const l = m.link; if (l) setTimeout(() => { try { l.close(); } catch (e) {   } }, 400);
+  }
+
+  
+  function raceOpen() {
+    const m = M; if (!m || !m.cur || F || !P || P.s !== 'vs') return; clearTimeout(P.tm); to('race'); const c = m.cur;
+    const el = document.createElement('div'); el.id = 'tcdRace'; const f = document.createElement('iframe'); f.title = '馬バトルのレース'; f.setAttribute('allow', 'autoplay');
+    const R = F = { el, f, c, m, sent: false, done: false, tm: 0 };
+    R.on = e => {
+      const d = e.data; if (e.source !== f.contentWindow || !d || typeof d !== 'object' || !d.tengelRace) return; const k = d.tengelRace;
+      if (k === 'ready') {
+        if (R.sent) return; R.sent = true; clearTimeout(R.tm); const p = c.E.ps[c.me];
+        f.contentWindow.postMessage({ tengelRace: 'entry', entry: { protocol: 1, raceId: c.E.id, profile: { horseId: 'h', name: m.name, coat: p.coat, bond: p.bond, training: p.training, meters: p.meters }, duel: { E: c.E, me: c.me, mine: m.name, foe: m.foe } } }, '*');
+        c.out.splice(0).forEach(x => f.contentWindow.postMessage(x, '*'));
+      } else if (k === 'bad') fail(m, 'レースを読み込めなかったよ');
+      else if (d.raceId !== c.E.id) return;
+      else if (k === 'ready2') m.send({ t: 'rd', g: c.g });
+      else if (k === 'cheer') m.send({ t: 'ch', g: c.g, s: d.stage });
+      else if (k === 'close') m.send({ t: 'cl', g: c.g, s: D.stages(d.stages) });
+      else if (k === 'result') { R.done = true; c.rank = d.rank | 0; c.foeRank = d.foeRank | 0; if (c.win == null && !m.quick && !m.mid) c.win = !!d.won; f.contentWindow.postMessage({ tengelRace: 'ack', raceId: c.E.id }, '*'); }
+      else if (k === 'exit') { A.se('button'); finish(); }
+    };
+    window.addEventListener('message', R.on); R.tm = setTimeout(() => { if (F === R) fail(m, 'レースを読み込めなかったよ'); }, 20000);
+    A.bgm(true); f.src = AP('tc_race.html'); el.appendChild(f); A.ov().appendChild(el);
+  }
+  function toRace(k, o) { const c = M && M.cur; if (!c) return; const x = Object.assign({ tengelRace: k, raceId: c.E.id }, o); if (F && F.sent) F.f.contentWindow.postMessage(x, '*'); else c.out.push(x); }
+  function raceEnd() {
+    const R = F; if (!R) return; F = null; clearTimeout(R.tm); window.removeEventListener('message', R.on);
+    try { const q = R.f.contentWindow.tengerSound; if (q) q.dispose(); } catch (e) {   } try { R.f.src = 'about:blank'; } catch (e) {   } R.el.remove(); if (A.bgm) A.bgm(false);
+  }
+  function finish() {                                  
+    const m = M, R = F; askEnd(); raceEnd(); if (!m || !m.cur || !R) return; const c = m.cur;
+    if (!c.told) { c.told = true; if (c.win != null) A.count(c.win); if (m.quick && c.win && c.lk) c.gift = A.win(m.mid + '-' + c.g); if (m.quick && c.lk) A.pend(null); if (c.win) A.se('win'); }
+    to('end', { msg: m.gone && c.lk ? '相手は帰ったよ。また遊ぼうね' : '' });
+  }
+  
+  let askEl = null;
+  function ask() {
+    if (askEl) { askEnd(); return; } const q = askEl = document.createElement('div'); q.id = 'tcdAsk'; q.setAttribute('role', 'dialog');
+    q.innerHTML = '<div><p style="margin:0 0 12px;font:700 15px/1.6 \'BIZ UDPGothic\',\'Hiragino Sans\',sans-serif;color:#4a2f18">バトルをやめて戻る？</p><p style="margin:0 0 14px;font:400 12.5px/1.6 \'BIZ UDPGothic\',\'Hiragino Sans\',sans-serif;color:#7a5a3a">レースが始まった後にやめても、結果はそのまま決まるよ</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px"><button type="button" data-a="n" style="min-height:44px;border-radius:12px;border:2px solid #d9b77c;background:#fffdf7;color:#7a4520;font:700 15px/1 \'BIZ UDPGothic\',sans-serif">続ける</button><button type="button" data-a="y" style="min-height:44px;border-radius:12px;border:0;background:#c2456f;color:#fff;font:700 15px/1 \'BIZ UDPGothic\',sans-serif">やめる</button></div></div>';
+    for (const e of ['pointerdown', 'pointermove', 'pointerup']) q.addEventListener(e, x => x.stopPropagation());
+    q.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-a]'); if (!b) return; A.se('button'); askEnd(); if (b.dataset.a === 'y') { endMatch(true); raceEnd(); if (P) to('pick', { msg: 'バトルをやめたよ' }); } });
+    A.ov().appendChild(q);
+  }
+  function askEnd() { if (askEl) { askEl.remove(); askEl = null; } }
+
+  
+  let recBusy = false;
+  async function recover() {
+    const p = A.pending(); if (!p || recBusy || (M && M.mid === p.mid)) return false; recBusy = true;
+    try {
+      let win = typeof p.win === 'boolean' ? p.win : null;
+      if (win == null) {
+        if (!await netCheck()) return false; const r = await call({ op: 'hr', mid: p.mid });
+        if (r && r.ok) { const v = Array.isArray(r.rs) ? r.rs[p.g - 1] : null; if (v !== 'win' && v !== 'lose') { if (!r.done && r.st === 'run') return false; A.pend(null); return false; } win = v === 'win'; }
+        else if (r && r.why === 'none') { A.pend(null); return false; } else return false;
+      }
+      if (A.pending() !== p) return false; A.count(win); const got = win ? A.win(p.mid + '-' + p.g) : false; A.pend(null); return got;
+    } finally { recBusy = false; }
+  }
+  T.solo = (link, quick) => { stopStep(); start(link, { host: true, near: !quick, quick: !!quick, mid: 'solo' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36) }); };      
+  function sndRefresh() { try { const q = F && F.f.contentWindow.tengerSound; if (q) q.refresh(); } catch (e) {   } }      
+  return { init: a => { A = a; }, open, close, isOpen, back, recover, sndRefresh, raceOn: () => !!F, TK, D, _t: T, get _p() { return P; }, get _m() { return M; }, get _f() { return F; } };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = TCDuel;
 
 ;
 
@@ -8676,6 +9197,11 @@ const TCApp = (() => {
   const wallNow = () => { try { const c = window.TengelClock; if (c && typeof c.now === 'function') { const t = +c.now(); if (isFinite(t) && t > 0) return t; } } catch (e) {   } return Date.now(); };
   const DEF = () => ({ v: 1, color: 0, cares: 0, total: 0, stock: 5, stockAt: wallNow(), heart: 0, high: 0, hauto: wallNow(), tickets: 0, fav: null, poops: [], trash: [], trashAt: 0, visit: null, rs: { n: 0, at: 0, el: 0 }, snd: true, gen: 1, bulk: false, push: false, buy: null, dp: null, farm: '', lv: 0, hn: '', gv: GV,
     run: TCRun.fresh(), tr: 0, trAt: wallNow(), last: '', race: null, rw: { n: 0, win: 0, pts: 0 } });      
+  
+  function hbClean(h) {
+    h = h && typeof h === 'object' ? h : {}; const n = v => Math.max(0, Math.min(99999, Math.round(+v || 0))), p = h.pend;
+    return { tk: Math.min(999, n(h.tk)), win: n(h.win), lose: n(h.lose), pend: p && /^[A-Za-z0-9]{12,40}$/.test(String(p.mid)) && p.g > 0 ? { mid: String(p.mid), g: Math.round(+p.g), win: typeof p.win === 'boolean' ? p.win : null } : null, got: (Array.isArray(h.got) ? h.got : []).filter(x => typeof x === 'string').slice(-60) };
+  }
   let st = null, dirty = false, saveAt = 0;
   function load() {
     let raw = null;
@@ -8695,6 +9221,7 @@ const TCApp = (() => {
     
     st.run = TCRun.clean(st.run); st.tr = Math.max(0, Math.min(10, Math.round(+st.tr || 0))); if (!(+st.trAt > 0)) st.trAt = wallNow(); else st.trAt = +st.trAt;
     st.last = st.last in TCRun.KIND ? st.last : ''; if (!TCRun.good(st.race)) st.race = null;
+    st.hb = hbClean(st.hb);
     { const w = st.rw && typeof st.rw === 'object' ? st.rw : {}; st.rw = { n: Math.max(0, Math.round(+w.n || 0)), win: Math.max(0, Math.round(+w.win || 0)), pts: Math.max(0, Math.round(+w.pts || 0)) }; }
   }
   function save() { dirty = false; try { localStorage.setItem(SK, JSON.stringify(st)); } catch (e) { } }
@@ -8852,7 +9379,7 @@ const TCApp = (() => {
       try { if (o && o.close) { const q = o.close(); if (q && q.catch) q.catch(() => { }); } } catch (e) { }
       unlock();
       if (name) { aim = null; swap(name, 0, 0.6).catch(() => { }); }
-      TCRun.sndRefresh();                              
+      TCRun.sndRefresh(); TCDuel.sndRefresh();         
     }
     
     async function swap(name, fout, fin) {
@@ -8986,12 +9513,12 @@ const TCApp = (() => {
     hsBtn = ov.querySelector('.tchs');      
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-tc]'); if (!b) return; SND.unlock();
-      if (b.dataset.tc === 'back') { if (!TCRun.back()) close(); }      
+      if (b.dataset.tc === 'back') { if (!TCDuel.back() && !TCRun.back()) close(); }      
       else if (b.dataset.tc === 'plan') { if (window.TCPlan) { SND.se('tc_se_button.m4a'); window.TCPlan.open(ov); } }
       else if (b.dataset.tc === 'name') { SND.se('tc_se_button.m4a'); nameOpen(); }
       else if (b.dataset.tc === 'hname') { if (hnCan()) { SND.se('tc_se_button.m4a'); nameOpen('horse'); } }      
       else if (b.dataset.tc === 'snd') { st.snd = !st.snd; touch(); SND.setOn(st.snd); paintHead(); }
-      else if (b.dataset.tc === 'test' && testOn() && !TCRun.raceOn()) { SND.se('tc_se_button.m4a'); if (TCTest.isOpen()) TCTest.close(); else TCTest.open(stage, TEST); }
+      else if (b.dataset.tc === 'test' && testOn() && !TCRun.raceOn() && !TCDuel.isOpen()) { SND.se('tc_se_button.m4a'); if (TCTest.isOpen()) TCTest.close(); else TCTest.open(stage, TEST); }
     });
     const pt = (e, kind) => {
       if (busy || !TCCare.on) return; const r = stage.getBoundingClientRect();
@@ -9359,14 +9886,27 @@ const TCApp = (() => {
     else if (k === 'race') raceTap().catch(() => { });
   }
   function trainGo(back) { gaugeSync(); save(); TCRun.train(COLORS[st.color % COLORS.length], () => { mustDraw = 3; back(); }); }      
+  
+  const DUEL = {
+    ov: () => ov, horse: () => ({ name: horseName(), coat: TCRun.COAT[COLORS[st.color % COLORS.length]] || TCRun.COAT.brown, bond: st.run.bond, training: st.run.train, meters: st.run.m.slice() }),
+    record: () => ({ win: st.hb.win, lose: st.hb.lose }), count: win => { st.hb[win ? 'win' : 'lose'] += 1; touch(); save(); },
+    tickets: () => st.hb.tk, room: () => Math.max(0, TOKEN_MAX - stockNow()), use: () => BUY.useTicket(),
+    win(key) { const h = st.hb; if (h.got.includes(key)) return false; h.got = h.got.concat(key).slice(-60); h.tk = Math.min(999, h.tk + 1); touch(); save(); return true; },      
+    pend: p => { st.hb.pend = p ? { mid: p.mid, g: p.g, win: typeof p.win === 'boolean' ? p.win : null } : null; touch(); save(); }, pending: () => st.hb.pend,
+    se: k => SND.se({ button: 'tc_se_button.m4a', join: 'tc_se_piron.m4a', win: 'tc_se_dedeen.m4a' }[k] || 'tc_se_button.m4a'), bgm: on => { if (running) SND.bgm(on ? 'none' : null); },
+    onClose: () => { racing = false; busy = false; mustDraw = 3; lastT = null; }
+  };
+  function duelOpen() { if (!running || busy || racing || st.visit || !runOpen()) return; racing = busy = true; gaugeSync(); save(); TCDuel.open(); if (!TCDuel.isOpen()) racing = busy = false; }
+  async function duelRecover() { if (await TCDuel.recover()) later.push(() => msg(`🎫 前の「すぐ対戦」で勝っていたよ！\nお世話トークン${TCDuel.TK}個チケットを\n1枚もらったよ`, 3.8)); }
   async function raceTap() {
     if (racing || busy || !TCCare.on) return;
     if (racePend()) { await raceRun(); return; }          
     if (!runOpen()) { lockMsg('レースに出られる'); SND.se('tc_se_wait.m4a'); return; }
-    if (TCRun.over(st.run) || st.run.tk < 1) { msg('この子の6戦は終わったよ！\n次の子が大きくなったら\nまた走れるよ', 3.6); return; }
     if (st.race) { racePay(st.race); return; }            
     if (!buyShow()) return;                             
-    if (!await TCRun.confirm({ round: TCRun.round(st.run), tk: st.run.tk })) return;
+    const over = TCRun.over(st.run) || st.run.tk < 1, go = await TCRun.confirm(over ? { over: true } : { round: TCRun.round(st.run), tk: st.run.tk });      
+    if (go === 'duel') { duelOpen(); return; }
+    if (!go || over) return;
     if (!running || busy || st.race || st.visit || st.run.tk < 1 || !runOpen()) return;
     
     st.run.tk -= 1; st.race = TCRun.entry({ gen: st.gen || 1, name: horseName(), color: COLORS[st.color % COLORS.length], run: st.run, pts: st.rw.pts });
@@ -9503,7 +10043,7 @@ const TCApp = (() => {
   
   
   const careIdle = () => careFree() && !(TCCare.on && TCCare.S.push);
-  const panelOpen = () => !!((window.TCPlan && TCPlan.isOpen && TCPlan.isOpen()) || (window.TCGuide && TCGuide.isOpen && TCGuide.isOpen()) || (window.TCTest && TCTest.isOpen && TCTest.isOpen()) || (window.TCBuy && TCBuy.isOpen && TCBuy.isOpen()) || (window.TCDrop && TCDrop.isOpen && TCDrop.isOpen()) || TCRun.isOpen());
+  const panelOpen = () => !!((window.TCPlan && TCPlan.isOpen && TCPlan.isOpen()) || (window.TCGuide && TCGuide.isOpen && TCGuide.isOpen()) || (window.TCTest && TCTest.isOpen && TCTest.isOpen()) || (window.TCBuy && TCBuy.isOpen && TCBuy.isOpen()) || (window.TCDrop && TCDrop.isOpen && TCDrop.isOpen()) || TCRun.isOpen() || TCDuel.isOpen());
   const rsLeft = gms => (st.rs.at ? Math.max(0, Math.min((st.rs.at + RESET_MIN * 60000 - gms) / 1000, RESET_MIN * 60 - (+st.rs.el || 0))) : null);      
   const visitLeft = gms => (st.visit ? Math.max(0, Math.min((st.visit.until - gms) / 1000, VISIT_MIN * 60 - (+st.visit.el || 0))) : null);              
   const drawMax = () => (st.visit ? VISIT_DRAWS[st.visit.kind] || 0 : 0);                                       
@@ -9827,7 +10367,7 @@ const TCApp = (() => {
     
     info() {
       const w = window.TengelWallet, stock = st ? stockNow() : 0, pts = w && w.avail ? w.avail() : 0;
-      return { stock, max: TOKEN_MAX, room: Math.max(0, TOKEN_MAX - stock), points: pts, ready: !!(w && w.tc), busy: buying, every: TOKEN_MIN, step: TOKEN_STEP,
+      return { stock, max: TOKEN_MAX, room: Math.max(0, TOKEN_MAX - stock), points: pts, ready: !!(w && w.tc), busy: buying, every: TOKEN_MIN, step: TOKEN_STEP, tickets: st ? st.hb.tk : 0, ticketN: TCDuel.TK,
         packs: PACKS().map(([n, c]) => ({ n, cost: c, state: stock + n > TOKEN_MAX ? 'full' : pts < c ? 'short' : 'ok' })) };
     },
     
@@ -9851,6 +10391,13 @@ const TCApp = (() => {
         SND.se('tc_se_stock.m4a');
         return { ok: true, n: pk[0], cost: pk[1], stock: s1 };
       } finally { buying = false; }
+    },
+    
+    useTicket() {
+      if (!st || st.hb.tk < 1) return { ok: false, why: 'off' }; if (buying) return { ok: false, why: 'busy' };
+      const got = accrue(tnow()); if (got > 0) stockSet(st.stock, got);
+      const s0 = stockNow(), n = TCDuel.TK; if (s0 + n > TOKEN_MAX) return { ok: false, why: 'full', room: Math.max(0, TOKEN_MAX - s0) };
+      st.hb.tk -= 1; stockSet(s0 + n, n); save(); SND.se('tc_se_stock.m4a'); return { ok: true, n, stock: s0 + n };
     },
     guide() { if (window.TCGuide) TCGuide.open(stage, { anim: true }); },
     se: name => SND.se('tc_se_' + name + '.m4a'),
@@ -10009,6 +10556,11 @@ const TCApp = (() => {
     
     
     
+    
+    duel(k) {
+      if (!testOn()) return 'off'; if (k === 'tk') { DUEL.win('test-' + Date.now()); return 'ok'; }
+      if (!runOpen()) return 'lock'; if (!testFree()) return 'busy'; duelOpen(); if (!TCDuel.isOpen()) return 'busy'; TCDuel._t.solo(TCTest.bot(), k === 'quick'); return 'ok';
+    },
     run(k, v) {
       if (!testOn()) return 'off'; const S = TCCare.S, R = st.run;
       if (k === 'ahead') { gaugeSync(); if (!runOpen()) return 'lock'; if (st.tr >= TCCare.RULE.tr.autoMax) return 'max'; st.trAt = Math.min(st.trAt, tnow()) - 180000; touch(); return 'ok'; }
@@ -10039,7 +10591,7 @@ const TCApp = (() => {
   
   
   const fxCover = () => { try { return !!(cvFx && window.TCFX && TCFX.covers && TCFX.covers(cvFx)); } catch (e) { return false; } };      
-  const govHold = () => TCRun.isOpen() || fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
+  const govHold = () => TCRun.isOpen() || TCDuel.isOpen() || fxCover() || !!(cvFx && cvFx.classList.contains('on')) || !!(window.TCShoot && TCShoot.isOpen && TCShoot.isOpen()) || !!(window.TCDrop && TCDrop.isOpen && TCDrop.isOpen());
   function govern(now) {
     const d = now - GOV.last; GOV.last = now;
     if (govHold()) { GOV.n = GOV.slow = 0; GOV.wait = Math.max(GOV.wait, 30); return; }      
@@ -10087,7 +10639,7 @@ const TCApp = (() => {
     if (!HO || !BR) return;
     const ZV = TCCare.on ? TCCare.view() : null;
     let hid = !!(window.TCDrop && TCDrop.covers && TCDrop.covers()) || !!(window.TCShoot && TCShoot.covers && TCShoot.covers());      
-    if (!hid && TCRun.covers()) hid = true;      
+    if (!hid && (TCRun.covers() || TCDuel.raceOn())) hid = true;      
     if (!hid && fxCover()) hid = true;      
     if (mustDraw > 0) { mustDraw--; hid = false; }
     if (hid) hidN++;
@@ -10131,6 +10683,7 @@ const TCApp = (() => {
     }
     accrue(tnow()); heartAccrue(tnow()); trAccrue(tnow());      
     TCRun.init({ run: () => st.run, next: () => TCRun.next(st.run, st.cares), open: runOpen, pending: racePend, name: horseName, ov: () => ov, box: () => ov.querySelector('.tcwr'), se: SND.se, fade: SND.fade, onUp: runUp });      
+    TCDuel.init(DUEL);      
     if (window.TCDrop) TCDrop.load().catch(() => { });      
     if (window.TCShoot && ultraOwned()) TCShoot.load().catch(() => { });      
     await Promise.all([useHorse(true), field.setField(fieldName())]); paintBg(fieldName());
@@ -10163,6 +10716,7 @@ const TCApp = (() => {
     if (TCCare.on) { const S = TCCare.S; S.stock = S.stockShow = st.stock; S.heart = S.heartShow = st.heart || 0; S.tr = S.trShow = st.tr; S.ptShow = null; }
     resume();
     if (st.race) { if (st.race.fin) racePay(st.race); else later.push(() => { if (!st.pend) msg('🏇 レースの続きがあるよ！\n「レースへ出走する」から\n見られるよ', 3.6); }); }      
+    duelRecover().catch(() => { });      
     if (dropHolds().length && !dropping) later.push(() => { dropResume().catch(() => { }); });      
     else if (shootHolds().length && !shooting) later.push(() => { shootResume().catch(() => { }); });      
     if (window.TCShoot && ultraOwned() && !TCShoot.ready()) TCShoot.load().catch(() => { });      
@@ -10170,7 +10724,7 @@ const TCApp = (() => {
     if (opt && opt.test && testOn() && !TCTest.isOpen()) TCTest.open(stage, TEST);      
   }
   function close() {
-    nameClose(); TCRun.closeAll();      
+    nameClose(); TCDuel.close(); TCRun.closeAll();      
     if (window.TCPlan && window.TCPlan.isOpen && window.TCPlan.isOpen()) window.TCPlan.close();
     if (window.TCGuide && TCGuide.isOpen && TCGuide.isOpen()) TCGuide.close();
     if (window.TCBuy && TCBuy.isOpen && TCBuy.isOpen()) TCBuy.close();
@@ -10198,4 +10752,4 @@ const TCApp = (() => {
   return { open, close, tickets, tokens, get state() { return st; }, test: TEST, buy: BUY, _snd: SND, farm: { name: farmName, open: nameOpen, close: nameClose, isOpen: nameIsOpen, clean: farmClean, DEF: FARM_DEF, MAX: FARM_MAX, set: nameSet, dialog: nameDialog }, horse: { name: horseName, can: hnCan, open: () => nameOpen('horse'), set: hnSet, DEF: HN_DEF, MAX: HN_MAX, sign: { HS, TXT: HS_TXT, key: () => hsKey, lines: hsLines, paint: hsTest }, GROW_STEP, GROW_AT, SWITCH_AT, lvOf, move: growMove, want: growWant, free: growFree, get growing() { return growing; } }, _t: { awayPlan, awayStep, awaySpot, POOP_MAX, dropOpen, dropResume, dropTone, dropOk, dropLeft, dropTap, dropLocked, DROP, prep, buyShow, recoverBuy, PACKS, ZONE, GEKI, GEKI_SE, DROP_SE, zoneV, zoneRoll, gov: GOV, get hidN() { return hidN; }, govern, govSet, GOV_Q, lottery, draw, give, onPrize, PRIZES, PRIZES_VISIT, fieldName, startVisit, endVisit, doReset, nextHorse, horses: () => ({ key: horseKey, ho: HO, keys: Object.keys(hcache), loading: Object.keys(hload), field: field ? field.cached : [] }), drawMax, drawLeft, force: k => { forceNext = k; }, chance, rsLeft, visitLeft, RT, trash: { spawn: quiet => spawnTrash(clock(), quiet), spots: trashSpots, items: trashItems, step: trashStep, min: TRASH_MIN, n: TRASH_N }, ODDS: { trashMin: TRASH_MIN, trashN: TRASH_N, poop: P_POOP, gold: P_GOLD, high: P_HIGH, mab: P_MAB, kami: P_KAMI, highX: HIGH_X, highN: HIGH_N, tick: TICK, visitMin: VISIT_MIN, visitDraws: Object.assign({}, VISIT_DRAWS), capWait: CAP_WAIT, resetCares: RESET_CARES, resetMin: RESET_MIN, tokenMin: TOKEN_MIN, tokenStep: TOKEN_STEP, tokenMax: TOKEN_MAX, zone: Object.assign({}, ZONE) } } };      
 })();
 
-;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCRun = TCRun; window.TCApp = TCApp;
+;window.TCField = TCField; window.TCCare = TCCare; window.TCGuide = TCGuide; window.TCBuy = TCBuy; window.TCDrop = TCDrop; window.TCShoot = TCShoot; window.TCRun = TCRun; window.TCDuel = TCDuel; window.TCApp = TCApp;
