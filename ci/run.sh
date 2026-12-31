@@ -576,7 +576,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end hbattle-pick hbattle-vs hbattle-draw hbattle-list report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1

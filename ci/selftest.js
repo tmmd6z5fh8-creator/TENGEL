@@ -1628,7 +1628,8 @@
     // 第4.330版：馬バトル（tc/tc_duel.js・race/duel.js）を 本物の WebKit で：窓の 形（はじめ・部屋を作る・番号で入る・VS）・同じ くじなら node（サーバー）と 同じ 結果（vec）・テスト用の 相手と VS → レースの 画面（枠番の 抽選 → 出走表 → 2人 そろって 出走）→ やめる
     //   絵・動画は この ビルドに 入って いない ので、レースは「読み込めなかったよ」まで。近くの 部屋（Room.swift）は room の 段・サーバーは srv.json が ない ので「準備中」
     await step(R, 'hbattle', async function () {
-      var T = window.TCDuel, o = { have: !!T }; if (!T) return o;
+      var T = window.TCDuel, o = { have: !!T }, MK = ['hbattle-pick', 'hbattle-vs', 'hbattle-draw', 'hbattle-list'], did = {}, mk = async function (n) { if (!did[n]) { did[n] = 1; await mark(n); } }, rest = async function () { for (var i = 0; i < MK.length; i++) await mk(MK[i]); };      // 合図は run.sh の P1 と 同じ 順に かならず 4つ（とちゅうで 止まっても 出す）
+      if (!T) { await rest(); return o; }
       var ov = document.createElement('div'); ov.id = 'tcOv'; ov.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#2a1d12'; document.body.appendChild(ov);
       var log = [], rec = { win: 0, lose: 0 }, pend = null, H = { name: 'アイウエオカキクケコサシ', coat: '黒', bond: 30, training: 15, meters: [4, 1, 2, 1] };
       var fits = function () { var s = ov.querySelector('.dsh').getBoundingClientRect(), b = ov.querySelector('.dbd'), bad = 0; [].forEach.call(b.querySelectorAll('*'), function (e) { if (!e.children.length && e.textContent.trim()) { var q = e.getBoundingClientRect(); if (q.right > s.right + 1 || q.left < s.left - 1) bad++; } }); return [s.left >= 0 && s.right <= innerWidth + 1 && s.top >= 0 && s.bottom <= innerHeight + 1, b.scrollWidth - b.clientWidth, bad]; };
@@ -1638,22 +1639,22 @@
         // 決まり：同じ くじ 300戦ぶん
         o.vec = (function (D) { var s = 20270101, rng = function () { s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, h = 7;
           for (var i = 0; i < 300; i++) { var ps = [0, 1].map(function (j) { return D.horse({ name: 'ア', coat: '黒', bond: (i * 7 + j * 13) % 41, training: (i * 3 + j * 5) % 21, meters: [[4, 2, 1, 1], [1, 1, 2, 4], [2, 2, 2, 2], [0, 0, 0, 0]][(i + j) % 4] }); }); var E = D.make(ps, rng, 'v' + i), d = D.decide(E), f = D.final(E, [[0, 1], [i % 2]]); h = (Math.imul(h, 31) + d.n[0] * 4096 + d.n[1] * 64 + d.base * 16 + (d.sure ? 8 : 0) + f.win * 4 + (f.flip ? 2 : 0)) >>> 0; } return h; })(T.D);
-        T.open(); await sleep(900); o.pick = fits(); var t = tx(); o.words = ['先にゴールした方の勝ち', '部屋を作る', '部屋に入る', 'すぐ対戦', 'お世話トークン5個チケット×1枚', '番号を作る', '番号で入る'].filter(function (w) { return t.indexOf(w) < 0; }); o.net = [ov.querySelector('#tcd [data-d=q]').disabled, /準備中/.test(t)]; await mark('hbattle-pick');
+        T.open(); await sleep(900); o.pick = fits(); var t = tx(); o.words = ['先にゴールした方の勝ち', '部屋を作る', '部屋に入る', 'すぐ対戦', 'お世話トークン5個チケット×1枚', '番号を作る', '番号で入る'].filter(function (w) { return t.indexOf(w) < 0; }); o.net = [ov.querySelector('#tcd [data-d=q]').disabled, /準備中/.test(t)]; await mk('hbattle-pick');
         await tap('join'); o.join = [fits(), ov.querySelectorAll('#tcd [data-k]').length]; await tap('x');
         // テスト用の 相手（つなぐ 部品の かわり）
         var L = { onText: null, onLost: null, close: function () { log.push('closed'); } }, say = function (x, ms) { setTimeout(function () { if (L.onText) L.onText(JSON.stringify(x)); }, ms); }, G = 0; L.send = function (q) { var x = JSON.parse(q); log.push(x.t); if (x.t === 'up') { G = x.g; say({ t: 'rd', g: G }, 200); } };
         T._t.vs = 60000; T._t.solo(L, false); say({ t: 'in', v: T.D.V, g: 'hb', p: { name: 'サシスセソタチツテトナニ', coat: '白', bond: 10, training: 5, meters: [1, 1, 2, 4] } }, 100);
-        o.vs = !!(await waitFor(function () { return ov.querySelector('#tcd .vs'); }, 8000)); await sleep(400); o.vsFit = fits(); o.vsText = [/アイウエオカキクケコサシ/.test(tx()), /サシスセソタチツテトナニ/.test(tx()), ov.querySelectorAll('#tcd .hm u.on').length]; await mark('hbattle-vs');
+        o.vs = !!(await waitFor(function () { return ov.querySelector('#tcd .vs'); }, 8000)); await sleep(400); o.vsFit = fits(); o.vsText = [/アイウエオカキクケコサシ/.test(tx()), /サシスセソタチツテトナニ/.test(tx()), ov.querySelectorAll('#tcd .hm u.on').length]; await mk('hbattle-vs');
         await tap('race'); var fr = await waitFor(function () { var f = ov.querySelector('#tcdRace iframe'), d = f && f.contentDocument, b = d && d.getElementById('boot'); return b && b.hidden ? f : null; }, 20000); o.race = !!fr;
         if (fr) {
           var d = fr.contentDocument, el = function (i) { return d.getElementById(i); }, errs = []; fr.contentWindow.addEventListener('error', function (e) { errs.push(String(e.message).slice(0, 120)); }); var c = T._m.cur, q = T.D.decide(c.E);
           var bar = el('seriesInfo'), bs = [].map.call(bar.children, function (e) { return e.getBoundingClientRect(); }), br = bar.getBoundingClientRect(); o.bar = [/馬バトル/.test(bar.textContent) && /サシスセソ/.test(bar.textContent), bs.every(function (r) { return r.left >= br.left - 1 && r.right <= br.right + 1; })];
-          el('draw').click(); o.drawn = !!(await waitFor(function () { return !el('lineup').hidden; }, 10000)); o.frame = new RegExp('馬番' + q.n[0] + '番').test(d.body.textContent); await sleep(600); await mark('hbattle-draw'); el('lineup').click(); await sleep(400); o.list = [!el('enterRace').hidden, /馬バトル/.test(d.body.textContent)];
-          el('enterRace').click(); await sleep(150); var w = el('duelWait'), wr = w.getBoundingClientRect(), top = d.elementFromPoint(wr.left + wr.width / 2, wr.top + wr.height / 2); o.wait = [!w.hidden, w.textContent, top === w]; await mark('hbattle-list');
+          el('draw').click(); o.drawn = !!(await waitFor(function () { return !el('lineup').hidden; }, 10000)); o.frame = new RegExp('馬番' + q.n[0] + '番').test(d.body.textContent); await sleep(600); await mk('hbattle-draw'); el('lineup').click(); await sleep(400); o.list = [!el('enterRace').hidden, /馬バトル/.test(d.body.textContent)];
+          el('enterRace').click(); await sleep(150); var w = el('duelWait'), wr = w.getBoundingClientRect(), top = d.elementFromPoint(wr.left + wr.width / 2, wr.top + wr.height / 2); o.wait = [!w.hidden, w.textContent, top === w]; await mk('hbattle-list');
           o.go = !!(await waitFor(function () { return T._m && T._m.cur && T._m.cur.go; }, 60000)); o.noart = !!(await waitFor(function () { return /読み込めなかったよ/.test(el('raceNotice').textContent); }, 60000)); o.errs = errs.slice(0, 3);
         }
         o.lk = !!(T._m && T._m.cur && T._m.cur.lk); o.back = T.back(); await sleep(200); var a = document.querySelector('#tcdAsk [data-a=y]'); o.ask = !!a; if (a) a.click(); await sleep(700); o.after = [T._p && T._p.s, !ov.querySelector('#tcdRace'), T._m === null]; T.close(); o.closed = !T.isOpen(); o.log = log.filter(function (x) { return ['up', 'go', 'opr', 'bye', 'closed', 'close', 'win', 'bgm1', 'bgm0'].indexOf(x) >= 0; }).join(); o.rec = rec.win + rec.lose; T._t.vs = 0;
-      } finally { ov.remove(); try { await window.TCRaceAudio.ctx.suspend(); } catch (e) { /* なし */ } }
+      } finally { await rest(); ov.remove(); try { await window.TCRaceAudio.ctx.suspend(); } catch (e) { /* なし */ } }
       return o;
     });
     // 第4.242版：かなキーボードの たしかめ（第4.237版）は やめた：かなキーボードは アプリから 外した（まさちゃん 11/29 00:03「牧場の名前普通に打てるからキーボード消して！」）
