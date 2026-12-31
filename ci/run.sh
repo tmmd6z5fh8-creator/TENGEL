@@ -339,13 +339,29 @@ ok = o.get("btn") is True and o.get("txt") == "シェア" and o.get("vis") == "v
      and a.get("busy") is False and a.get("shot") is False and a.get("vis") == "visible" and o.get("missKind") == "miss" and o.get("missBtn") is False and v.get("scene") is True and v.get("dry") is True
 print("btn %s gap %s row %s in %s / shot %sx%s (board %sx%s) lum %s thumb %s text %s / after %s / miss %s %s / review %s -> %s" % (o.get("btn"), o.get("gap"), o.get("sameRow"), o.get("inside"), s.get("w"), s.get("h"), s.get("shotW"), s.get("shotH"), s.get("lum"), len(s.get("thumb") or ""), (s.get("text") or "")[:24], a, o.get("missKind"), o.get("missBtn"), v, "OK" if ok else "CHECK " + json.dumps({k: x for k, x in o.items() if k != "shot"}, ensure_ascii=False)[:400] + " shot " + json.dumps({k: x for k, x in s.items() if k != "thumb"}, ensure_ascii=False)[:300]))
 '
-# 第4.325版：壁紙 × 結果ボードカスタム（馬の 足と ボタン・シェアの 画像の 高さ・ウルトラの とき なし・単勝5連勝の 飾り・「！」と「極」の 書体）
+# 第4.325版：壁紙の ボード（単勝5連勝の 飾り・「！」と「極」の 書体）。ボードを持つ馬は 第4.329版で なくなった
 B325PY='
 import json, sys
-o = json.load(open(sys.argv[1])).get("board325") or {}; c = o.get("carry") or {}; s = o.get("shot") or {}; w = o.get("w5") or {}; n = lambda v: v if isinstance(v, (int, float)) else -999
-ok = c.get("bcx") == "carry" and (c.get("parts") or 0) >= 4 and n(c.get("bottom")) <= n(c.get("close")) + 1 and c.get("share") is not None and s.get("ok") is True and n(s.get("h")) >= min(n(s.get("need")) + 20, n(s.get("stage")) - 2) \
-     and o.get("ultra") == ["", 0] and w.get("cls") is True and w.get("text") == "人気・1番人気" and n(w.get("clear")) >= 0 and len(o.get("bang") or []) == 3 and all(0 <= n(v) <= 3 for v in o["bang"]) and n(o.get("goku")) > 60
-print("carry %s fit %s bottom %s close %s / shot h %s need %s / ultra %s / w5 %s move %s clear %s / bang %s goku %s -> %s" % (c.get("bcx"), c.get("fit"), c.get("bottom"), c.get("close"), s.get("h"), s.get("need"), o.get("ultra"), w.get("text"), w.get("move"), w.get("clear"), o.get("bang"), o.get("goku"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:700]))
+o = json.load(open(sys.argv[1])).get("board325") or {}; w = o.get("w5") or {}; n = lambda v: v if isinstance(v, (int, float)) else -999
+ok = w.get("cls") is True and w.get("text") == "人気・1番人気" and n(w.get("clear")) >= 0 and len(o.get("bang") or []) == 3 and all(0 <= n(v) <= 3 for v in o["bang"]) and n(o.get("goku")) > 60
+print("w5 %s move %s clear %s / bang %s goku %s -> %s" % (w.get("text"), w.get("move"), w.get("clear"), o.get("bang"), o.get("goku"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:700]))
+'
+# 第4.329版：結果ボード 35枚（素材なしの 形・にせものの 絵で 出方と 場所・シェアの 画像・形を ぬいた 動画・帯・ハズレ・見本の 解放の 確認・設定の カード）
+RBPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("board") or {}; g = lambda k: o.get(k) or {}; n = lambda v: v if isinstance(v, (int, float)) else -999
+i, a, s, m, w, x, p, c = g("info"), g("nine"), g("shot"), g("gear"), g("w5"), g("miss"), g("pv"), g("card"); cl, sh = a.get("close") or [0, 1e9, 0], a.get("share") or [-1, -1, 9]
+t = {"card": o.get("n") == 35 and o.get("tiles") == 35 and o.get("secs") == "ultra6,pack10,pt16,band3" and i.get("total") == 10,
+     "noart": o.get("art") is False and o.get("noart") == [0, "visible", ""],
+     "nine": o.get("shown") is True and a.get("full") is True and a.get("bad") == 0 and a.get("rows") == 9 and a.get("title") == "的中！" and 10 < n(a.get("tw")) < 60 and abs(n(a.get("col"))) < 3 and a.get("clip") == "text" and n(cl[1]) <= n(cl[2]) - 6 and n(sh[0]) >= 4 and n(sh[1]) >= 4 and sh[2] <= 1 and a.get("sb") == "#6A2E12" and a.get("stage") == "none",
+     "shot": s.get("ok") is True and abs(n(s.get("ratio")) - n(s.get("want"))) < 0.02 and n(s.get("lum")) > 0.1 and (s.get("after") or [0])[0] == "visible" and "fxshot" not in (s.get("after") or ["", "fxshot"])[1],
+     "gear": all(m.get(k) is True for k in ("on", "move", "muted", "loop", "inline", "mask")) and m.get("bad") == 0 and m.get("v") == "s",
+     "w5": w.get("bad") == 0 and w.get("rows") == 5 and w.get("title") == "神様極的中！！！" and bool(w.get("rib")) and w.get("chips") == 5,
+     "miss": x.get("v") == "m" and x.get("share") is None and x.get("bad") == 0 and x.get("title") == "ハズレ" and x.get("sb") == "#12203F",
+     "pv": p.get("v") == "s" and p.get("title") == "デカ的中!!" and p.get("name") == "ひだまり牧場" and p.get("act") == "13,500Pで解放" and "13,500Pを使って解放する？" in (p.get("ask") or "") and p.get("fit") == [True, True],
+     "set": c.get("h2") == "結果ボード" and n(c.get("over")) <= 0 and c.get("wide") == 0 and len(c.get("lock") or []) == 2}
+ng = [k for k in t if not t[k]]
+print("%s art %s buy %s / nine k %s bad %s close %s share %s / shot %sx%s ratio %s want %s lum %s / gear %s / w5 %s / pv %s -> %s" % (o.get("secs"), o.get("art"), o.get("buy"), a.get("k"), a.get("bad"), a.get("close"), a.get("share"), s.get("sw"), s.get("sh"), s.get("ratio"), s.get("want"), s.get("lum"), m, w.get("rib"), p.get("ask"), "OK" if not ng else "CHECK " + ",".join(ng) + " " + json.dumps(o, ensure_ascii=False)[:1500]))
 '
 # 第4.320版：予約できた 窓（開く・OK が 押せる・閉じると「結果待ち」が 光る・「予約済み」の しるし）・アプリの 中の お知らせ（画面の 上・押すと 進む）・トレーニングセンターの お知らせ（25個・金のうんち）を iPhone に 入れる
 #   写真は shots/<端末>-1-rsv-ok.jpg・<端末>-1-app-note.jpg
@@ -550,7 +566,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-carry9 board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board board-carry board-carry-slip board-carry-miss ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -749,6 +765,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   help: $(python3 -c "$HELPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   share: $(python3 -c "$SHAREPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   v4.325 boards: $(python3 -c "$B325PY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   v4.329 result boards: $(python3 -c "$RBPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   ocr apps: $(python3 -c "$APPSPY" "$OUT/iphone-report-1.json" 2>&1)"      # 第4.316版
   [ -f "$OUT/iphone-report-1.json" ] && say "   ocr new: $(python3 -c "$NEWPY" "$OUT/iphone-report-1.json" "$ROOT/ci/ocr/u_expect.json" 2>&1)"      # 第4.317版
   [ -f "$OUT/iphone-report-1.json" ] && say "   ocr fuzz: $(python3 -c "$FZPY" "$OUT/iphone-report-1.json" "$ROOT/ci/ocr/fz_expect.json" 2>&1)"      # 第4.317版：いろいろな 形 16通り
@@ -831,6 +848,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   help (ipad): $(python3 -c "$HELPPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   share (ipad): $(python3 -c "$SHAREPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.325 boards (ipad): $(python3 -c "$B325PY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   v4.329 result boards (ipad): $(python3 -c "$RBPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab marks (ipad): $(python3 -c "$V221PY" "$OUT/ipad-report-1.json" 2>&1)"
   applog "$IPAD" ipad
   xcrun simctl shutdown "$IPAD" > /dev/null 2>&1
