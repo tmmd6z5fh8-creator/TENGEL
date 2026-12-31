@@ -7,7 +7,7 @@
 #     → 14:16「何か変だから、2枚目のアイコンにして、作戦会議のすぐ下に設置してみて！あと下にテロップ入れて！壁紙&ボード着せ替え、って！」：
 #     ・作戦会議の 札の すぐ 下に 横長の カプセルの ボタン（#kiseBtn・tc_icon_kise2.webp：100×36）＋ その 下に 名前の 札「壁紙&ボード着せ替え」
 #       → 押すと 設定タブの「着せ替え」が 上の 帯の すぐ 下に 出る
-#       「着せ替え」の カードの 右上の「結果ボードカスタムへ↓」（#kiseJump）→ 押すと「結果ボードカスタム」が 上の 帯の すぐ 下に 出る
+#       「着せ替え」の カードの 右上の「結果ボードへ↓」（#kiseJump）→ 押すと「結果ボード」が 上の 帯の すぐ 下に 出る
 #     ・データの チップは ボタンに かからない（1行めは ボタンの 手前で 折り返す：すきまの 部品 .kisesp。2行めも かかる ときは 行 ぜんぶの 右を あける）・
 #       データの 行を 作り直しても（アプリが 中身を 入れかえる）すぐ もとどおり
 #   ・どの 壁紙でも 札と ボタンは 見出しの 字・データの チップ・壁紙の 上の絵に 重ならない・画面から 出ない
@@ -53,7 +53,7 @@ PW, PH, INK = 118, 47, (16 / 500, 30 / 200, 483 / 500, 170 / 200)      # 絵の 
 PLAN_PK = (1 - 2 * 4 / 163) * 36 / ((INK[3] - INK[1]) * PH)      # 第4.244版：上の 帯の 中の 作戦会議の 絵の 大きさ ＝ --dk × これ（tc/tc_launch.js の PLAN_PK）
 UP, OVER, EDGE, CLEAR = 5, 11, 5, 6                                    # 札：上へ はみ出す 長さ・右へ はみ出す 長さ・画面の 右はしから あける 長さ・すぐ 上の ものから あける 長さ（tc/tc_launch.js と 同じ）
 KBOX, KW, KH, KUNDER, KLAP, KGAP = 110, 100, 36, 3, 3, 4               # 「壁紙&ボード着せ替え」の ボタン：幅（作戦会議の 見える 札と 同じ）・カプセルの 幅と 高さ・札の 下から あける 長さ・名前の 札が 重なる 長さ・チップから あける 長さ
-KNAME = '壁紙&ボード着せ替え'; KLABEL = KNAME + '（押すと設定の着せ替え・結果ボードカスタムを開くよ）'
+KNAME = '壁紙&ボード着せ替え'; KLABEL = KNAME + '（押すと設定の着せ替えと結果ボードを開くよ）'      # 第4.329版：結果ボード 35枚
 
 
 def gate(pg):
@@ -191,7 +191,7 @@ try:
     tb = open(os.path.join(SRV, 'APP', 'tc_bundle.js'), encoding='utf8').read()
     check("'planBtn'" in app and 'TCPlanOpen' in app and "'planHost'" in app and 'tc_icon_plan.webp' in app, 'App Store版：判定タブの 作戦会議の 札と 入れ物（planBtn・planHost・TCPlanOpen）が 入っている')
     check("'kiseBtn'" in app and "'kiseJump'" in app and 'tc_icon_kise2.webp' in app and "'tc_icon_kise.webp'" not in app and 'KiseGo' in app and KNAME in app,
-          'App Store版：「壁紙&ボード着せ替え」の ボタンと「結果ボードカスタムへ↓」の 札（kiseBtn・kiseJump・tc_icon_kise2.webp）が 入っている')
+          'App Store版：「壁紙&ボード着せ替え」の ボタンと「結果ボードへ↓」の 札（kiseBtn・kiseJump・tc_icon_kise2.webp）が 入っている')
     check('planBtn' not in web and 'TCPlanOpen' not in web and 'planHost' not in web and 'tc_bundle' not in web and 'kiseBtn' not in web and 'kiseJump' not in web and 'KiseGo' not in web and 'kisesp' not in web and KNAME not in web,
           'Web版：札も「壁紙&ボード着せ替え」の ボタンも 入っていない（かわらない）')
     if HAVE:
@@ -334,18 +334,18 @@ try:
         qw = pg.evaluate(GEO); wok, wd = geo_ok(qw); kok, kd = kise_ok(qw)
         check(wok and kok and kd['sp'] == 0 and qw['btn'] == q0['btn'] and qw['kise'] == q0['kise'], f'チップが 長く なっても（走数が 入った）札と ボタンは動かない・すきまの 部品は 入らない')
         pg.evaluate("() => { const s = document.querySelectorAll('#slotJudge .slotchip span')[0]; s.textContent = s.dataset.was; }"); pg.wait_for_timeout(400)
-        print('■「壁紙&ボード着せ替え」の ボタンを 指で 押す → 設定タブの「着せ替え」→「結果ボードカスタムへ↓」')
+        print('■「壁紙&ボード着せ替え」の ボタンを 指で 押す → 設定タブの「着せ替え」→「結果ボードへ↓」')
         pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(300)
         tap_btn(pg, '#kiseBtn'); pg.wait_for_timeout(900)
         g1 = pg.evaluate(SEC, 'setKisekae')
         check(g1['tab'] == 'set' and g1['gap'] is not None and abs(g1['gap'] - 8) <= 2 and g1['head'] == '着せ替え' and g1['next'] == 'setBoard',
-              f'設定タブへ 移って「{g1["head"]}」が 上の帯の すぐ 下（すきま {g1["gap"] and round(g1["gap"], 1)}）・すぐ 下の 欄は 結果ボードカスタム（#{g1["next"]}）')
-        jok = bool(g1['jump']) and g1['jtxt'] == '結果ボードカスタムへ↓' and g1['jhit'] and g1['jpar'] and g1['jump'][0] - g1['h2'][2] >= 8 and g1['jump'][2] <= g1['card'][2] - 6 and g1['jump'][1] >= g1['card'][1] + 4 and g1['jump'][3] - g1['jump'][1] >= 28
+              f'設定タブへ 移って「{g1["head"]}」が 上の帯の すぐ 下（すきま {g1["gap"] and round(g1["gap"], 1)}）・すぐ 下の 欄は 結果ボード（#{g1["next"]}）')
+        jok = bool(g1['jump']) and g1['jtxt'] == '結果ボードへ↓' and g1['jhit'] and g1['jpar'] and g1['jump'][0] - g1['h2'][2] >= 8 and g1['jump'][2] <= g1['card'][2] - 6 and g1['jump'][1] >= g1['card'][1] + 4 and g1['jump'][3] - g1['jump'][1] >= 28
         check(jok, f'「着せ替え」の カードの 右上に「{g1["jtxt"]}」の 札（見出しの 字から {g1["jump"] and round(g1["jump"][0] - g1["h2"][2], 1)}・高さ {g1["jump"] and round(g1["jump"][3] - g1["jump"][1], 1)}・押せる）')
         shot(pg, 'kise_go')
         tap_btn(pg, '#kiseJump'); pg.wait_for_timeout(500)
         g2 = pg.evaluate(SEC, 'setBoard')
-        check(g2['tab'] == 'set' and g2['gap'] is not None and abs(g2['gap'] - 8) <= 2 and g2['head'] == '結果ボードカスタム' and g2['sy'] > g1['sy'] + 300, f'札を 押すと「{g2["head"]}」が 上の帯の すぐ 下（すきま {g2["gap"] and round(g2["gap"], 1)}・{round(g1["sy"])} → {round(g2["sy"])}）')
+        check(g2['tab'] == 'set' and g2['gap'] is not None and abs(g2['gap'] - 8) <= 2 and g2['head'] == '結果ボード' and g2['sy'] > g1['sy'] + 300, f'札を 押すと「{g2["head"]}」が 上の帯の すぐ 下（すきま {g2["gap"] and round(g2["gap"], 1)}・{round(g1["sy"])} → {round(g2["sy"])}）')
         shot(pg, 'kise_board')
         check(pg.evaluate("() => document.querySelectorAll('#kiseJump').length === 1 && document.querySelectorAll('#kiseBtn').length === 1"), '札も ボタンも 1つずつ（何度 開いても ふえない）')
         pg.locator('.tabbar button[data-tab="judge"]').click(); pg.wait_for_timeout(500)
@@ -458,7 +458,7 @@ try:
         check(pw.evaluate("() => !document.getElementById('planBtn') && !document.getElementById('planCss') && typeof window.TCPlanOpen === 'undefined' && !!document.querySelector('#v-judge .card h2')") and not e3, f'Web版：判定タブに 札は ない（かわらない）・エラー なし {e3[:3]}')
         pw.locator('.tabbar button[data-tab="set"]').click(); pw.wait_for_timeout(400)
         check(pw.evaluate("() => !document.getElementById('kiseBtn') && !document.getElementById('kiseJump') && typeof window.KiseGo === 'undefined' && document.getElementById('slotJudge').style.paddingRight === '' && !document.querySelector('.kisesp')") and not e3,
-              f'Web版：「壁紙&ボード着せ替え」の ボタンも「結果ボードカスタムへ↓」の 札も すきまの 部品も ない（かわらない）・エラー なし {e3[:3]}')
+              f'Web版：「壁紙&ボード着せ替え」の ボタンも「結果ボードへ↓」の 札も すきまの 部品も ない（かわらない）・エラー なし {e3[:3]}')
         b.close()
 finally:
     srv.terminate()

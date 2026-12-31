@@ -16,9 +16,9 @@ def check(c, label):
 
 
 rd = lambda p: open(p, encoding='utf8').read()
-pui, ksj, bcx, tcl, man = rd('points_ui.js'), rd('kisekae.js'), rd('bcx.js'), rd('tc/tc_launch.js'), rd('manual/content_app.html')
+pui, ksj, bcx, tcl, man = rd('points_ui.js'), rd('kisekae.js'), rd('rboard.js'), rd('tc/tc_launch.js'), rd('manual/content_app.html')
 UA = os.path.join(W, 'ios', 'ultra_assets')
-RS_BTNS = ('data-pt="restore"', 'data-pt="ulrestore"', 'data-ksact="pkrestore"', 'data-ksact="ulrestore"', 'data-bcact="restore"')
+RS_BTNS = ('data-pt="restore"', 'data-pt="ulrestore"', 'data-ksact="pkrestore"', 'data-ksact="ulrestore"', 'data-rbact="restore"')
 
 if 'code' in PARTS:
     print('■ 書き方')
@@ -27,7 +27,7 @@ if 'code' in PARTS:
           '①購入画面の 値段：「¥4,400」→「4,400円」（円の とき だけ）・上の 札に「買い切り」なし・下の ボタンも 同じ 値段')
     r = subprocess.run(['node', '-e', "const yenTxt = " + re.search(r"const yenTxt = (s => \{.*?\});", pui).group(1) + ";console.log(JSON.stringify(['¥4,400', '￥4,400', '4,400円', '$29.99', ''].map(yenTxt)))"], capture_output=True, text=True)
     check(r.stdout.strip() == '["4,400円","4,400円","4,400円","$29.99",""]', f'yenTxt：円 だけ 書きかえる（{r.stdout.strip()}）')
-    bad = [(f, b) for f, src in (('points_ui.js', pui), ('kisekae.js', ksj), ('bcx.js', bcx)) for b in RS_BTNS if b in src]
+    bad = [(f, b) for f, src in (('points_ui.js', pui), ('kisekae.js', ksj), ('rboard.js', bcx)) for b in RS_BTNS if b in src]
     check(not bad, f'④購入を復元の ボタンは ほかの 画面から 消した（ポイント・着せ替え・結果ボードカスタム・購入画面）（{bad}）')
     check('ポイントの履歴（設定タブ）</button>' in pui and 'ポイントの履歴・購入を復元' not in pui and '「購入を復元」は、判定タブの「壁紙&ボード着せ替え」のとなりにあるよ。' in pui
           and "iapRestore: btn => restore(btn),      // 第4.285版" in pui and 'restore: async snap =>' in pui,
@@ -38,7 +38,7 @@ if 'code' in PARTS:
           '④tc_launch.js：上の 帯の「購入を復元」（#rsBtn：アプリ だけ・3段目の 右・カードの 右上の ときは カプセルの 左・データの 行も よける）')
     check('{{i:spark}}購入を復元</span>' in man and (man.count('画面の上の<span class="ui alt">購入を復元</span>') == 3 or '<!--@kisekae-->' not in man) and 'ポイントの出入りの履歴と<span class="ui">購入を復元</span>' not in man,
           '説明書：上の「購入を復元」の 説明・ほかの 所の 書き方も 上の ボタンへ')
-    for f in ('points_ui.js', 'kisekae.js', 'bcx.js', 'tc/tc_launch.js'):
+    for f in ('points_ui.js', 'kisekae.js', 'rboard.js', 'tc/tc_launch.js'):
         r = subprocess.run(['node', '--check', f], capture_output=True, text=True)
         check(r.returncode == 0, f'{f}：node --check')
     check(not re.search(r'\bonclick=|\bonerror=|\bonload=', pui + tcl + ksj + bcx) and '(?<' not in pui + tcl, 'インラインの on〜・正規表現の 後読み なし')
@@ -170,7 +170,7 @@ if 'app' in PARTS:
                     # ほかの 画面に 購入を復元の ボタンは ない
                     pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(600)
                     pg.locator('#setPoints [data-pt=show][data-v=buy]').click(); pg.wait_for_timeout(400)
-                    n_rs = pg.evaluate("() => document.querySelectorAll('[data-pt=restore],[data-pt=ulrestore],[data-ksact=pkrestore],[data-ksact=ulrestore],[data-bcact=restore]').length")
+                    n_rs = pg.evaluate("() => document.querySelectorAll('[data-pt=restore],[data-pt=ulrestore],[data-ksact=pkrestore],[data-ksact=ulrestore],[data-rbact=restore]').length")
                     txt = pg.evaluate("() => [...document.querySelectorAll('button')].filter(b => b.id !== 'rsBtn' && /購入を復元/.test(b.textContent)).map(b => b.textContent)")
                     check(n_rs == 0 and not txt, f'設定（ポイント・着せ替え・結果ボードカスタム）に 購入を復元の ボタンは ない（{n_rs}・{txt}）')
                     check(pg.locator('#rsBtn').is_visible(), '設定タブでも 上の 帯の 購入を復元は 見える（どの タブでも）')

@@ -3,7 +3,8 @@
 #   Resources/ の 名前で 分ける（build_ios.py の 入れ方の 逆）：
 #     ks_<32けた>.<形> → ios/kisekae_blobs/<32けた>.<形>（着せ替えの 見本の 絵）
 #     build_fx の ASSET_FILES → ios/fx_assets/（的中ボタンの 絵と 音）
-#     bcp_app.files() → ios/bcp_assets/（結果ボードカスタムの 絵の ボード）
+#     bcp_app.files() → ios/bcp_assets/（第4.328版までの 結果ボードカスタムの 絵の ボード）
+#     rb_*（webp・mp3・mp4）→ ios/rb_assets/（第4.329版：結果ボード 35枚）＋ sb.json（時計の 帯の 色）を index.html の window.__RB から（もとの 素材 src/ は 戻らない）
 #     tc_・rt_・tk_ で はじまる 絵・形・音・動画 と bgm_tengel.m4a（テンゲルBGM）→ ios/tc_assets/（トレーニングセンター）
 #     fg で はじまる 形・絵 → ios/fig_assets/（思い出フィギュア）
 #   データの 鍵（xt/data_key.txt）は claude.ai の Project の「テンゲル_データ更新の鍵」から 戻す（ここでは 戻さない）
@@ -48,6 +49,7 @@ for f in sorted(names):
     if m: put('kisekae_blobs', f'{m.group(1)}.{m.group(2)}', f)
     elif f in FX: put('fx_assets', f, f)
     elif f in BCP: put('bcp_assets', f, f)
+    elif re.fullmatch(r'rb_[a-z0-9_]+\.(webp|mp3|mp4)', f): put('rb_assets', f, f)      # 第4.329版：結果ボード
     elif (re.match(r'(tc_|rt_|tk_)', f) and f.rsplit('.', 1)[-1].lower() in ('webp', 'json', 'bin', 'm4a', 'mp4') and f != 'tc_bundle.js') or re.fullmatch(r'bgm_tengel\d*\.m4a', f): put('tc_assets', f, f)      # 第4.171版：爆発の 動画（tc_rt_boom.mp4）・テンゲルBGM（bgm_tengel.m4a）も
     elif re.match(r'fg', f) and f.rsplit('.', 1)[-1].lower() in ('webp', 'json', 'bin'): put('fig_assets', f, f)
     elif f in CB: put('cb_assets', f, f)      # 第4.280版
@@ -100,6 +102,11 @@ if got.get(os.path.join('ultra_assets', 'cb2')) and not os.path.exists(os.path.j
     led = {n: hashlib.sha256(open(os.path.join(cd2, n), 'rb').read()).hexdigest() for n in sorted(CB2) if os.path.isfile(os.path.join(cd2, n))}
     json.dump(led, open(os.path.join(cd2, 'cb2.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1, sort_keys=True)
     print('新弾の 台帳：', len(led), '/', len(CB2), 'こ')
+_sb = os.path.join(OUT, 'rb_assets', 'sb.json')      # 第4.329版：結果ボードの 時計の 帯の 色
+if 'index.html' in names and os.path.isdir(os.path.dirname(_sb)) and not os.path.exists(_sb):
+    _t = read('index.html').decode('utf8'); _k = _t.find('window.__RB=')
+    _d = json.JSONDecoder().raw_decode(_t[_k + len('window.__RB='):])[0] if _k >= 0 else {}
+    if _d.get('sb'): json.dump(_d['sb'], open(_sb, 'w', encoding='utf8'), separators=(',', ':'))
 if 'srv.json' in names and not os.path.exists(os.path.join(XT, 'srv_restored.plist')):
     import plistlib
     v = json.loads(read('srv.json')); os.makedirs(XT, exist_ok=True); p = os.path.join(XT, 'srv_restored.plist')
@@ -114,5 +121,5 @@ if src.endswith('.zip') and not os.path.exists(os.path.join(XT, 'team_id.txt')):
         print('チーム ID：xt/team_id.txt に 戻した')
 print('戻した：', got)
 if skip: print('もう あったので 上書き しなかった：', skip)
-print('的中ボタン', got.get('fx_assets', 0), '/', len(FX), '・結果ボード', got.get('bcp_assets', 0), '/', len(BCP), '・カードバトル', got.get('cb_assets', 0), '/', len(CB),
+print('的中ボタン', got.get('fx_assets', 0), '/', len(FX), '・結果ボード', got.get('rb_assets', 0), '（前の 形', got.get('bcp_assets', 0), '）・カードバトル', got.get('cb_assets', 0), '/', len(CB),
       '・新弾', got.get(os.path.join('ultra_assets', 'cb2'), 0), '/', len(CB2), '・ウルトラパックの 壁紙', got.get('ultra_assets', 0))

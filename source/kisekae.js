@@ -77,9 +77,8 @@
   const ultraPrice = () => { try { const w = wallet(); if (w && w.ultra) return w.ultra.price(); } catch (e) { /* なし */ } return '4,400円'; };
   const ultraN = () => (ultraOwned() ? UL.ids.filter(id => unlocked(id)).length : 0);
   const count = () => A.paid.filter(id => unlocked(id)).length + packInfo().n + ultraN();   // 解放した壁紙の枚数（ポイント＋壁紙パック＋ウルトラパック。帯のミッション：8.3）
-  // 第4.325版：ウルトラパックの 壁紙か（id なし＝いまの 壁紙）・いま 付けて いる 結果ボードカスタムの うち、この 壁紙では お休みの ものの 名前（なければ ''）
+  // 第4.325版：ウルトラパックの 壁紙か（id なし＝いまの 壁紙）
   const isUltra = id => { const t = byId[id || curId]; return !!(t && t.ultra); };
-  const boardRest = () => { try { const B = window.TengelBoard; return (B && B.resting && B.resting()) || ''; } catch (e) { return ''; } };
   function usable(id) { const t = byId[id]; if (!t) return false; if (t.ultra) return ultraOwned() && unlocked(id); if (t.pack) return packHas(t); if (!t.price && !t.band) return true; return unlocked(id); }
 
   // ---------- 適用 ----------
@@ -736,8 +735,7 @@
     if (id === curId) { pv = was ? '' : id; conf = ''; paint(); if (pv) pvScroll(); return; }   // 使用中の タイル：見本を 開く／閉じる（前は 何も しなかった）
     if (usable(id)) {
       pv = id; await apply(id, true);
-      const rest = boardRest();      // 第4.325版：付けて いる「ボードを持つ馬」が この 壁紙では お休み（ウルトラパック）
-      toast(`「${t.name}」に着せ替えたよ${rest ? `（「${rest}」は、この壁紙ではお休みだよ）` : ''}`, rest ? 4600 : 2600); pvScroll(); return;
+      toast(`「${t.name}」に着せ替えたよ`, 2600); pvScroll(); return;
     }
     if (t.pack) {
       const k = packLeft(t);
@@ -814,8 +812,10 @@
   //   ・作戦会議・推し馬（#planHost の #tcPlan）：うしろの 判定タブの 上に うすい 茶色の 幕（rgba(30,18,6,.55)）→ 上の 帯の 色に 幕を 重ねた 色
   //   ・どれが いちばん 上か は 上の はしの まん中の 点で 見る（重なって 開いて いる とき）。開く／閉じる（class の on・作戦会議は 中身の 出し入れ）で はかり直す
   //   第4.327版：判定の 演出（#ymOv：yomi.js）は 色を 自分で 持つ（data-sb＝層の 色。消えはじめたら 空 ＝ いつもの 色へ）
+  //   第4.329版：結果ボード（#fxOv：rboard.js）も 色を 自分で 持つ（data-sb＝絵の 上の はしの 色。出て いる 間 だけ）
   const SB_OV = [
     { sel: '#ymOv', data: true },
+    { sel: '#fxOv', data: true },
     { sel: '#cbOv', c: [17, 19, 31, 1] },
     { sel: '#fgOv', c: [25, 16, 10, 1] },
     { sel: '#tcOv', c: [42, 29, 18, 1] },
@@ -862,7 +862,7 @@
   let sbAttr = null;
   function sbWatch() {
     if (!sbAttr) { try { sbAttr = new MutationObserver(() => { sbWatch(); sbSoon(); }); } catch (e) { return; } }
-    ['#cbOv', '#fgOv', '#tcOv', '#ymOv', '#planHost', '#tcPlan'].forEach(q => {      // #tcPlan：作戦会議は 中身を 出したまま style の display で 閉じる
+    ['#cbOv', '#fgOv', '#tcOv', '#ymOv', '#fxOv', '#planHost', '#tcPlan'].forEach(q => {      // #tcPlan：作戦会議は 中身を 出したまま style の display で 閉じる
       const el = document.querySelector(q); if (!el || sbSeen.has(el)) return;
       sbSeen.add(el);
       try { sbAttr.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'data-sb'], childList: q === '#planHost' }); } catch (e) { /* なし */ }

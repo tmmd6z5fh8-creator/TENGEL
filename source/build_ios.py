@@ -27,7 +27,10 @@ subprocess.run(['node', 'build.js'], cwd=W, check=True, stdout=subprocess.DEVNUL
 sys.path.insert(0, os.path.join(W, 'kisekae'))
 import yomi_art as _ym
 ym_have = _ym.files()
-subprocess.run(['python3', 'build_pwa.py', web], cwd=W, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, TARGET='app', YOMI_ART='1' if ym_have else '0'))
+# 第4.329版：結果ボード（rboard.js）の 絵・音・動画（ios/rb_assets/ の rb_*：kisekae/rb_art.py が まさちゃんの 素材から 作る）。ぜんぶ ある ときだけ 入れる（RB_ART＝1）
+import rb_art as _rb
+rb_have = _rb.files()
+subprocess.run(['python3', 'build_pwa.py', web], cwd=W, check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, TARGET='app', YOMI_ART='1' if ym_have else '0', RB_ART='1' if rb_have else '0'))
 
 TEST = os.environ.get('TENGEL_TEST') == '1'   # テスト版（第4.59版）：TENGEL_TEST=1 python3 build_ios.py <出力>（はじめから 10,000P・設定に「テスト版の道具」・名前は「テンゲル テスト」・TengelTest.swiftpm）。App Store には 出さない（第4.122版から ID は jp.tengel.app.test＝TestFlight で iPhone に 入れる）
 pkg = os.path.join(out, 'TengelTest.swiftpm' if TEST else 'Tengel.swiftpm')
@@ -144,19 +147,6 @@ for f in fx_have:
     shutil.copy(os.path.join(fx_dir, f), os.path.join(res, f)); files[f] = f
 if len(fx_have) != len(ASSET_FILES):
     print('※ 的中ボタンの絵と音が', len(ASSET_FILES) - len(fx_have), 'こ ない（', fx_dir, '）。python3 kisekae/build_fx_assets.py で作れるよ（CIではなしのまま）')
-# 結果ボードカスタムの 絵の ボード（第4.121版：まさちゃんの 絵 14こ・kisekae/bcp/bcp_app.py の files()）：ios/bcp_assets/ か BCP_ASSETS=<フォルダ>。
-# 第4.145版：キャラが 動く 絵（48段）の 止まった 版（bcp_<名前>.webp・_fg.webp）は files() に 入らない（アプリは 部品を 重ねて 同じ 絵を 出す）。絵の フォルダには 残す（部品を 作り直す ときの もと）
-# リポジトリには入れない（まさちゃんの 絵）ので、ないときは入れずに作る（CIはこの形。アプリは その ボードを いつもの ボードで 出す）
-sys.path.insert(0, os.path.join(W, 'kisekae', 'bcp'))
-import bcp_app as _bcp
-bcp_dir = os.environ.get('BCP_ASSETS') or _ad.adir('bcp_assets')
-bcp_all = _bcp.files()
-bcp_have = [f for f in bcp_all if os.path.exists(os.path.join(bcp_dir, f))]
-for f in bcp_have:
-    assert f.lower() not in names and f not in files, f
-    shutil.copy(os.path.join(bcp_dir, f), os.path.join(res, f)); files[f] = f
-if len(bcp_have) != len(bcp_all):
-    print('※ 結果ボードカスタムの 絵が', len(bcp_all) - len(bcp_have), 'こ ない（', bcp_dir, '）。kisekae/bcp の README の 作り方で 作れるよ（CIではなしのまま）')
 # トレーニングセンターの 絵・形・音（第4.130版：まさちゃんの フィールド・馬・バケツの 3D など と それから 作った もの）：ios/tc_assets/ か TC_ASSETS=<フォルダ>。
 # kisekae/tc/collect_assets.py で 集める。リポジトリには 入れない ので、ない ときは 入れずに 作る（CI は この 形。右上の ボタンを 押すと「読みこめなかった」に なる）
 tc_dir = os.environ.get('TC_ASSETS') or _ad.adir('tc_assets')
@@ -270,6 +260,12 @@ if len(ci_have) != len(_ci.want()):      # 第4.304版：絵と 雷（cin_<名�
 for _f in ym_have:
     assert _f.lower() not in names and _f not in files, _f
     shutil.copy(os.path.join(_ym.ROOT, _f), os.path.join(res, _f)); files[_f] = _f
+# 第4.329版：結果ボードの 絵・音・動画（リポジトリには 入れない ので、ない ときは 入れずに 作る：CI は この 形 ＝ 壁紙の ボードで 出る）
+for _f in rb_have:
+    assert _f.lower() not in names and _f not in files, _f
+    shutil.copy(os.path.join(_rb.ROOT, _f), os.path.join(res, _f)); files[_f] = _f
+if not rb_have:
+    print('※ 結果ボードの 素材が ない（', _rb.ROOT, '）。python3 kisekae/rb_art.py で 作るよ（CIではなしのまま）')
 if not ym_have:
     print('※ 判定の演出の 素材が ない（', _ym.ROOT, '）。python3 kisekae/yomi_art.py で 作るよ（CIではなしのまま）')
 
@@ -290,5 +286,5 @@ with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
 shutil.rmtree(tmp, ignore_errors=True)
 size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(pkg) for f in fs)
 assert _ad.INFO not in files and not os.path.exists(os.path.join(res, _ad.INFO)), '軽い 版の 台帳は アプリに 入れない'
-_pk = [n for n, d in (('fx_assets', fx_dir), ('bcp_assets', bcp_dir), ('tc_assets', tc_dir), ('fig_assets', fig_dir)) if os.path.abspath(d) == os.path.abspath(_ad.lite(n))]
+_pk = [n for n, d in (('fx_assets', fx_dir), ('tc_assets', tc_dir), ('fig_assets', fig_dir)) if os.path.abspath(d) == os.path.abspath(_ad.lite(n))]
 print('built', pkg, f'{size / 1e6:.1f}MB', 'files', len(files), 'zip', f'{os.path.getsize(zpath) / 1e6:.1f}MB', 'version', VER[0], 'build', VER[1], '軽い 版', '・'.join(_pk) if _pk else 'なし')

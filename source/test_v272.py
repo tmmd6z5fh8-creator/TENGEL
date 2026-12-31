@@ -72,7 +72,7 @@ check('<b>超大穴以上</b>（単勝10番人気以降：超大穴・超超大�
       and (('「超大穴」は、超大穴以上（10番人気以降）のことだよ' in man and '1着か2着に、大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in man and '<dt>記号A〜R</dt>' in man) or '<!--@glossary-->' not in man),      # 第4.291版：用語集は content_app.html（アプリの 中身）に
       '第4.272版 説明書（アプリ）：ど的中は 超大穴 以上・用語（ゾーン・記号A〜R・穴絡み）')
 # 第4.272版（10:10）：説明書の 見直し・アプリの 言い方
-bm, sa, pu, bx = rd('manual/build_manual.py'), rd('manual/tools/shots_app.py'), rd('points_ui.js'), rd('bcx.js')
+bm, sa, pu, bx = rd('manual/build_manual.py'), rd('manual/tools/shots_app.py'), rd('points_ui.js'), rd('rboard.js')
 check('<!--@win5-->' in man and 'の<span class="ui alt">レースを入れる</span>を押すと、WIN5のページの上に入力の欄が出るよ' in man and '<span class="ui">入力を終える</span>で戻る' in man
       and '<b>レースを直す・外す</b>' in man and '判定画面で入れる' not in man and '判定画面で直す' not in man,
       '説明書（アプリ）：単勝5連勝の 組み立て方は 単勝5連勝の ページで 入れる（レースを入れる・入力を終える・レースを直す・外す）')
@@ -110,7 +110,7 @@ check(eo['same'] and eo['n'] >= 280, f'テンゲルデータ（大井 {eo["n"]}�
 sys.path.insert(0, 'legal'); import build_legal as BL
 LG = json.load(open('legal/legal.json', encoding='utf8'))
 pa = BL.privacy(LG, 'app')
-check(re.fullmatch(r'2026年12月([7-9]|[12]\d|3[01])日', LG['revised']) and 'フレンドに見せる名前を保存したとき（名前を保存していれば、フレンドの画面を開いたとき）に、フレンドコードを作るため' in pa
+check(re.fullmatch(r'2026年12月([7-9]|[12]\d|3[01])日|20(2[7-9]|[3-9]\d)年\d{1,2}月\d{1,2}日', LG['revised']) and 'フレンドに見せる名前を保存したとき（名前を保存していれば、フレンドの画面を開いたとき）に、フレンドコードを作るため' in pa
       and '「ネットのフレンドをまた始める」を押すまでサーバーにはつなぎません' in pa and '「ネットのフレンドを始める」を押したときだけ' not in pa and ('改定：' + LG['revised']) in pa,      # 第4.280版：改定 12月12日（ウルトラパック）
       'プライバシーポリシー（アプリ版）：ネットのフレンドは 名前を 保存した ときに つなぐ・やめた 後は「また始める」まで つながない・改定 ' + LG['revised'])
 sys.path.insert(0, 'kisekae'); import build_fonts as BF

@@ -141,6 +141,7 @@
       + '.fxs .calm .pbox.rbw .push .rbf{animation-duration:3.2s}.fxs .calm .pbox.rbw .rba{animation-duration:4.4s}'
       // 第4.250版：激馬熱馬の プチュン（超神様的中・神様極的中の はじめ）の 黒い 幕と 線（キャンバス：舞台の いちばん 上・音が 切れる 時に すっと 消える）
       + '.fxs .fxpk{position:absolute;left:0;top:0;width:390px;height:844px;z-index:90;pointer-events:none;opacity:1;transition:opacity var(--pkf,.12s) linear}.fxs .fxpk.off{opacity:0}\n'
+      + '#fxOv.pv .ov > .pressed,#fxOv.pv .ov > .clips{display:none!important}\n'      // ためし（preview）は PUSH を 押して いないので、押された PUSH と はじける 絵は 出さない
       // 第4.315版：的中の ボードの「シェア」（閉じるの 右・閉じると 同じ 形）。出る 時は 閉じるに 合わせる（shareBtn の sync）。撮る 間は 閉じる と シェアを かくす（#fxOv.fxshot）
       + '.fxs .fxshare{position:absolute;z-index:8;left:calc(50% + 70px);bottom:64px;height:46px;padding:0 16px;display:flex;align-items:center;gap:6px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.35);color:#FFFFFF;font-family:var(--font),sans-serif;font-weight:800;font-size:15px;line-height:1;cursor:pointer;white-space:nowrap;visibility:hidden;opacity:0;-webkit-tap-highlight-color:transparent}'
       + '.fxs .fxshare svg{width:17px;height:17px;flex:none}.fxs .fxshare.busy{opacity:.55!important}'
@@ -307,13 +308,13 @@
     return SX.ctx;
   }
   function bufOf(c, k) { if (!SX.buf[k] && SX.raw[k]) SX.buf[k] = SX.raw[k].then(b => (b ? decode(c, b.slice(0)) : null)); return SX.buf[k] || Promise.resolve(null); }
-  // 「結果を保存」を押したとき（押す操作の中）に呼ぶ：音の準備（消音スイッチなら鳴らさない＝ambient・AudioContext を 起こす）・PUSH の 音 3こ・結果ボードカスタムの 絵（小さい）。
+  // 「結果を保存」を押したとき（押す操作の中）に呼ぶ：音の準備（消音スイッチなら鳴らさない＝ambient・AudioContext を 起こす）・PUSH の 音 3こ・付けて いる 結果ボードの 絵と 音。
   // 第4.109版：ほかの 音・動画・演出の 絵は 出す 演出が 決まってから（open → preload）。前は ここで 音 15こ・動画 4本（約30MB）・絵 ぜんぶを 毎回 読んで いた
   function prime() {
     try { if (navigator.audioSession && 'type' in navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* 使えないiOS */ }
     want(PUSH_SFX); SX.fetched = true;
     try { Object.keys(A.assets).forEach(k => { const im = new Image(); im.src = A.assets[k]; }); } catch (e) { /* なし */ }
-    try { if (window.TengelBoard && window.TengelBoard.prime) window.TengelBoard.prime(); } catch (e) { /* なし */ }   // 第4.121版：つぎの 結果で 出す 絵の ボード（的中・ハズレ）の 絵を 先に 読む
+    try { if (window.TengelBoard && window.TengelBoard.prime) window.TengelBoard.prime(); } catch (e) { /* なし */ }   // 第4.329版：付けて いる 結果ボード（ハズレと 的中〈銅〉）の 絵と 音を 先に 読む
     if (!S.sound) return false;
     const c = actx(); if (!c) return false;
     if (!SX.ok) { SX.ok = 1; try { const s0 = c.createBufferSource(); s0.buffer = c.createBuffer(1, 1, 22050); s0.connect(c.destination); s0.start(0); } catch (e) { /* なし */ } }
@@ -333,12 +334,12 @@
       const el = (Date.now() - t0) / 1000, late = Math.max(0, el - wait), off = from + (late > .1 ? late : 0);
       if (off >= buf.duration) return;
       const s = c.createBufferSource(), st = c.currentTime + Math.max(0, wait - el); s.buffer = buf;
-      let g = null;
-      if (fade && c.createGain) { try { g = c.createGain(); } catch (e) { g = null; } }
-      if (g) { const fa = st + Math.max(0, fade[0] - off); g.gain.setValueAtTime(1, st); g.gain.setValueAtTime(1, fa); g.gain.linearRampToValueAtTime(0, fa + fade[1]); s.connect(g); g.connect(c.destination); }
+      let g = null;      // 第4.329版：いつも つまみ（gain）を 通す（結果ボードの 音に ゆずる とき すっと 消す：下の soft）
+      if (c.createGain) { try { g = c.createGain(); } catch (e) { g = null; } }
+      if (g) { g.gain.setValueAtTime(1, st); if (fade) { const fa = st + Math.max(0, fade[0] - off); g.gain.setValueAtTime(1, fa); g.gain.linearRampToValueAtTime(0, fa + fade[1]); } s.connect(g); g.connect(c.destination); s.__g = g; }
       else s.connect(c.destination);
       s.start(st, off);
-      if (g) { try { s.stop(st + Math.max(0, fade[0] - off) + fade[1] + .02); } catch (e) { /* なし */ } }
+      if (g && fade) { try { s.stop(st + Math.max(0, fade[0] - off) + fade[1] + .02); } catch (e) { /* なし */ } }
       if (layer) SX.more.push(s); else SX.src = s;
     });
   }
@@ -346,6 +347,12 @@
     SX.id++;
     if (SX.src) { try { SX.src.stop(); } catch (e) { /* もう止まっている */ } SX.src = null; }
     SX.more.forEach(s => { try { s.stop(); } catch (e) { /* もう止まっている */ } }); SX.more = [];
+  }
+  // 第4.329版：鳴って いる 演出の 音を sec 秒で すっと 消す（結果ボードが 出て、その ボードの 音が 鳴る 時：rboard.js）。まだ 読んで いる 音は 鳴らさない
+  function soft(sec) {
+    SX.id++; const c = SX.ctx, l = [SX.src].concat(SX.more).filter(Boolean); SX.src = null; SX.more = [];
+    l.forEach(s => { try { const g = s.__g, n = c.currentTime; if (!g) { s.stop(); return; } g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + sec); s.stop(n + sec + .02); } catch (e) { try { s.stop(); } catch (x) { /* もう 止まって いる */ } } });
+    return l.length;
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); vidHidden(); } else vidBack(); });
   window.addEventListener('pagehide', hush);
@@ -686,7 +693,7 @@
   }
   function open(kind, spec, supers, bigs, quiet, direct, trig) {
     close(true); css();
-    const ov = document.createElement('div'); ov.id = 'fxOv'; ov.className = 'k-' + kind + (quiet ? ' quiet' : '') + (direct ? ' pv' : '');   // pv＝ためし（押された PUSH と はじける 絵は 出さない：bcx.js）
+    const ov = document.createElement('div'); ov.id = 'fxOv'; ov.className = 'k-' + kind + (quiet ? ' quiet' : '') + (direct ? ' pv' : '');   // pv＝ためし（押された PUSH と はじける 絵は 出さない）
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'レースの結果');
     const stage = document.createElement('div'); stage.className = 'fxs' + (calm() ? ' calm' : '');
     ov.appendChild(stage); document.body.appendChild(ov);
@@ -695,7 +702,8 @@
     fit(); window.addEventListener('resize', fit);
     try { if (WL() && WL().lockZoom) WL().lockZoom(true); } catch (e) { /* なし */ }
     if (!quiet) preload(kind);
-    if (direct && cur) { cur.bcItem = direct.item || ''; cur.bcStreak = direct.streak; }
+    if (direct && cur) { cur.bcItem = direct.item || ''; cur.bcV = direct.v || ''; }
+    if (!cur.bcItem) { try { if (window.TengelBoard && window.TengelBoard.warm) window.TengelBoard.warm(kind, cur.spec.streak); } catch (e) { /* なし */ } }   // 第4.329版：付けて いる 結果ボードの、この 結果の 色の 絵と 音
     if (kind === 'miss' || quiet || direct) reveal(); else push();
   }
   // PUSH の 大きさの 段（第4.60版・まさちゃん「的中ボタンは今まで通り／ど的中ボタンは、的中ボタンより一回り大きく／ど的中ボタン以降は、ど的中ボタンもう一回り大きく、虹色にして！」※仮）
@@ -798,26 +806,23 @@
       fills.forEach(el => el.setAttribute('fill-opacity', '0'));
     }
   }
-  // 結果ボードカスタム（第4.91版・bcx.js）：ボード（.hb）が ある 画面に なったら 飾りを つける（ボードが 出おわってから 動く）
   // 第4.286版（まさちゃん 2026/12/14 11:43「最大ボードや画面上に問題なく収まる件数で、何件まで買い目予約できる？」→「ボードを自動で小さくする」）：
   //   結果ボード（.hb）の 下の はしが「閉じる」の 上（すき間 FIT_GAP）を こえる ときは ボードごと 小さく する（上の はしは そのまま・下を 上げる）。
   //   どの 壁紙でも 券種 9つ（行は 券種ごと・いちばん 多い 9行）まで「閉じる」に かからない。前は 9行で ほとんどの 壁紙が 閉じるに かかって いた（月影の星海は 舞台から はみ出した）。
   //   .hb は 出る 動き（riseUp・bslam など：transform）を 持つ ので、ちぢめるのは 別の 決まり（scale・translate）：まん中から ちぢめた ぶん 上へ もどす ＝ 上の はしは 動かない。
-  //   字の 読みこみ・絵の ボードを もどした（bcx の undo）など あとから 高さが かわっても 見直す（ResizeObserver：ちぢめても 高さは かわらない ので くり返さない）。
-  //   絵の ボード（bcpic：まさちゃんの 絵の 板に はめる 形）と 思い出のレース（.mem：中で 動かせる）は ちぢめない
+  //   字の 読みこみ など あとから 高さが かわっても 見直す（ResizeObserver：ちぢめても 高さは かわらない ので くり返さない）。
+  //   結果ボード（cur.pic：rboard.js が 画面 いっぱいの 絵で 出して いる）と 思い出のレース（.mem：中で 動かせる）は ちぢめない
   const FIT_GAP = 8, FIT_MIN = 0.4, CLOSE_Y = 734;
   function offY(e, root) { let y = 0; while (e && e !== root) { y += e.offsetTop || 0; e = e.offsetParent; } return y; }
   function boardFit() {
-    if (!cur || !cur.stage) return;
+    if (!cur || !cur.stage || cur.pic) return;
     const hb = cur.stage.querySelector('.hb'), rb = hb && hb.querySelector('.rb');
     if (!hb || !rb) return;
     hb.style.removeProperty('scale'); hb.style.removeProperty('translate'); delete hb.dataset.fit;
-    if (hb.classList.contains('bcpic') || cur.stage.querySelector('.mem')) return;
+    if (cur.stage.querySelector('.mem')) return;
     const cl = cur.stage.querySelector('[data-fx=close]');
-    // 第4.325版：ボードの 下に 出る 飾り（ボードを持つ馬の 後ろ足と しっぽ：90px）が ある ときは、その 下の はしまで（券種が 多いと「シェア」の ボタンに 足が 重なって いた）
-    //   ウルトラパックの 下の 飾り（暁の天宮の 雲・牧場の 草 など：--ovb）も 同じ（雲が「閉じる」の 上に 重なって いた）
-    let bot = offY(rb, hb) + rb.offsetHeight + (parseFloat(getComputedStyle(rb).getPropertyValue('--ovb')) || 0);
-    hb.querySelectorAll('.bcx').forEach(e => { if (e.offsetHeight > 0 && e.offsetParent === hb) bot = Math.max(bot, e.offsetTop + e.offsetHeight); });
+    // 第4.325版：ウルトラパックの 壁紙の ボードの 下の 飾り（暁の天宮の 雲・牧場の 草 など：--ovb）が ある ときは、その 下の はしまで（雲が「閉じる」の 上に 重なって いた）
+    const bot = offY(rb, hb) + rb.offsetHeight + (parseFloat(getComputedStyle(rb).getPropertyValue('--ovb')) || 0);
     const top = offY(hb, cur.stage), lim = (cl ? offY(cl, cur.stage) : CLOSE_Y) - FIT_GAP - top;
     if (!(rb.offsetHeight > 0) || !(lim > 0) || bot <= lim) return;
     const s = Math.max(FIT_MIN, Math.floor(lim / bot * 1000) / 1000);
@@ -831,12 +836,15 @@
     const hb = cur.stage.querySelector('.hb');
     try { if (cur.fitRO) cur.fitRO.disconnect(); } catch (e) { /* なし */ }
     cur.fitRO = null;
-    if (!hb || !window.ResizeObserver) return;
+    if (!hb || cur.pic || !window.ResizeObserver) return;
     try { const ro = new ResizeObserver(() => boardFit()); ro.observe(hb); const rb = hb.querySelector('.rb'); if (rb) ro.observe(rb); cur.fitRO = ro; } catch (e) { cur.fitRO = null; }
   }
+  // 第4.329版：付けて いる 結果ボード（rboard.js：画面 いっぱいの 絵）を、この 舞台の 上に 出す。cur.pic＝出す ボードの id（'' ＝ 壁紙の ボードの まま）。
+  //   見本（cur.bcItem：設定 › 結果ボードの「見る」）は 動画と 演出なしで すぐ 出す。絵が 読めなかった ときは 壁紙の ボードに もどす（back）
   function boardCustom() {
     if (!cur) return;
-    try { if (window.TengelBoard && window.TengelBoard.decorate) window.TengelBoard.decorate(cur.stage, { kind: cur.kind, quiet: cur.quiet, calm: calm(), spec: cur.spec, item: cur.bcItem || '', streak: cur.bcStreak }); } catch (e) { /* 飾りなしで 出す */ }
+    const me = cur, T = window.TengelBoard; me.pic = '';
+    try { if (T && T.decorate) me.pic = T.decorate(me.stage, { kind: me.kind, n: me.spec.streak, quiet: me.quiet && !me.bcItem, calm: calm(), item: me.bcItem || '', v: me.bcItem ? me.bcV : '', pv: !!me.bcItem, share: shareable(me), back: () => { if (cur !== me) return; me.pic = ''; boardFit(); fitWatch(); } }) || ''; } catch (e) { me.pic = ''; }
   }
   // 押した とき（PUSH を タップ・ためしは すぐ）。第4.250版：超神様的中・神様極的中は 激馬熱馬の プチュンから（pkTap：DIM 秒で 下の paint）。ほかは すぐ 幕を 出して 演出を 動かす
   function reveal() {
@@ -883,19 +891,21 @@
     try { if (WL() && WL().lockZoom) WL().lockZoom(false); } catch (e) { /* なし */ }
     if (!silent) { emit('close', c.kind); reviewMaybe(c); }   // 第4.315版：的中の ボードを 閉じた 後に 評価の お願い（条件つき）
   }
-  // 結果ボードカスタムを ためす（設定 › 結果ボードカスタム：PUSH なしで すぐ 結果の 画面。o.item＝つける もの・o.streak＝絵の ボードの 段を 決める 連続の 数：第4.121版）
+  // ためす（PUSH なしで すぐ 結果の 画面：テスト版の 道具）。o.item＝結果ボードの 見本（設定 › 結果ボードの「見る」：動画と 演出の 音は なしで、その ボードが すぐ 出る：第4.329版）
   function preview(spec, kind, o) {
     if (!spec) return null;
     const d = decide(spec), k = shown(kind || d.kind, false);
-    open(k, spec, d.supers, d.bigs, false, o || {}, d.trig);
+    open(k, spec, d.supers, d.bigs, !!(o && o.item), o || {}, d.trig);
     return k;
   }
+  // 第4.329版：その 結果の ボードの 字（HTML）だけ（結果ボードの 見本で 色を かえる とき：rboard.js）
+  function board(spec, kind) { const d = decide(spec), k = shown(kind || d.kind, true); return boardHTML(k, spec, d.supers, d.bigs, rowsHTML(spec, k, d.supers, d.bigs, d.trig).html, d.trig, null); }
   // 着せ替えの 見本（第4.218版・まさちゃん 2026/11/24 18:55「壁紙を選ぶところでタップすると、pushボタンと結果ボードを表示されるようにして、見本みたいに見えるようにして！」）：
   //   設定 › 着せ替え（kisekae.js）で タップした 壁紙の 的中の PUSH と 結果ボードを 小さく ならべて 出す ための HTML。演出は 出さない（音・舞台・ほかの 画面は さわらない）。
   //   レースは 見本の 画面（kisekae/mock/Fx_Hit*.dc.html）と 同じ 架空の レース：9R・12頭・馬単 6→2 と 馬連 2-6 が 的中・3連単 6→10→2 は 不的中。
   //   th＝その テーマの { tid, pc, push, orn }（kisekae.js の fx() と 同じ 形）・null は いつもの。art＝その テーマの PUSHボタンの 絵（kisekae.js の pushArt と 同じ 形・
   //   読めた とき だけ）。PUSH の 形の きまりは 的中の 画面（push）と 同じ：絵が あれば 絵（光る・光の すじ）・絵だけの テーマ（img）で 絵が ない ときは いつもの 赤い PUSH。
-  //   PUSH は 押せない（data-fx なし・tabindex -1）。押された PUSH・はじける かけら・紙吹雪・「閉じる」・結果ボードカスタムの 飾りは 入れない（壁紙の テーマ だけの 見た目）
+  //   PUSH は 押せない（data-fx なし・tabindex -1）。押された PUSH・はじける かけら・紙吹雪・「閉じる」・付けて いる 結果ボードは 入れない（壁紙の テーマ だけの 見た目）
   const SAMPLE = { r: 9, n: 12, rows: [{ t: '馬単', state: '的中', hits: [[6, 2]], n: 1 }, { t: '馬連', state: '的中', hits: [[2, 6]], n: 1 }, { t: '3連単', state: '不的中', hits: [], n: 1 }], ranks: { 6: 1, 2: 2, 10: 3 } };
   function sample(th, art) {
     css();
@@ -928,8 +938,8 @@
     return kind;
   }
   // ---------- 第4.315版（まさちゃん 2026/12/19 14:07）：的中を シェア・評価の お願い ----------
-  //   的中の ボード（ハズレ・ためし〈.pv：結果ボードカスタムの ためし〉・思い出 は なし）の「閉じる」の 右に「シェア」。
-  //   押すと ボードの ところ（たて 5：よこ 4 くらい・絵の ボードは 画面 ぜんぶ）を アプリが 画像に して 下に テンゲルの 帯を つけ、共有シートへ（X・LINE・写真に 保存 など）。
+  //   的中の ボード（ハズレ・ためし〈.pv〉・思い出 は なし）の「閉じる」の 右に「シェア」。
+  //   押すと ボードの ところ（たて 5：よこ 4 くらい・結果ボード〈rboard.js〉は 絵 ぜんぶ）を アプリが 画像に して 下に テンゲルの 帯を つけ、共有シートへ（X・LINE・写真に 保存 など）。
   //   文は「（ボードの 見出し） #テンゲル」＋ App Store の リンク（出て いる とき だけ：アプリが Apple に 聞く lookup）。ボードに お金は ない ＝ 画像にも お金は 写らない
   const NAT = () => (window.TengelNative && typeof window.TengelNative.call === 'function' ? window.TengelNative : null);
   const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M7.5 8 12 3.5 16.5 8M5.5 12.5v7h13v-7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -948,7 +958,7 @@
     // 出る 時は 閉じると 同じ（閉じるの 見え方〈opacity・visibility〉を 毎コマ うつす：演出ごとに 閉じるの 出る 時が ちがう）。閉じるが 出きったら おしまい
     const t0 = Date.now();
     (function sync() {
-      if (cur !== me || !b.isConnected) return;
+      if (cur !== me || !b.isConnected || me.stage.classList.contains('rbcover')) return;      // rbcover＝結果ボードが 上に 出た（シェアは その 中の もの）
       const cs = getComputedStyle(cl), op = parseFloat(cs.opacity), vis = cs.visibility;
       b.style.opacity = String(isFinite(op) ? op : 1); b.style.visibility = vis;
       if (vis === 'visible' && op >= 0.99) { b.style.opacity = '1'; return; }
@@ -974,22 +984,22 @@
     });
   }
   const shareTitle = kind => String((A.board && A.board.titles && A.board.titles[TITLE_OF[kind] || kind]) || '的中！');
-  // ボードの 見える ところの 上と 下（画面の 点）。第4.325版：飾りまで 入れる（シェアの 画像で「ボードを持つ馬」の 頭と 足・牧場の 馬の 耳・歯車時計の 屋根が 切れて いた）：
-  //   ボードを持つ馬（.bcx）の 頭・足・しっぽ／ウルトラパックの 上の 飾り（--ovt）と 下の 飾り（--ovb）
+  // ボードの 見える ところの 上と 下（画面の 点）。第4.325版：飾りまで 入れる（シェアの 画像で 牧場の 馬の 耳・歯車時計の 屋根が 切れて いた）：
+  //   ウルトラパックの 壁紙の ボードの 上の 飾り（--ovt）と 下の 飾り（--ovb）
   function boardBox(hb) {
     const h = hb.getBoundingClientRect(), rb = hb.querySelector('.rb'); let t = h.top, b = h.bottom;
     if (rb && rb.offsetHeight > 0) {
       const r = rb.getBoundingClientRect(), k = r.height / rb.offsetHeight, cs = getComputedStyle(rb), v = n => (parseFloat(cs.getPropertyValue(n)) || 0) * k;
       t = Math.min(t, r.top - v('--ovt')); b = Math.max(b, r.bottom + v('--ovb'));
     }
-    hb.querySelectorAll('.bcx').forEach(e => { const r = e.getBoundingClientRect(); if (r.height > 0) { t = Math.min(t, r.top); b = Math.max(b, r.bottom); } });
     return { top: t, height: b - t };
   }
-  // 撮る ところ（画面の 点）：ボードの まん中を 中心に たて＝よこ×1.25（ボードが 高い ときは ボード＋すき間）。絵の ボード（bcpic：画面 ぜんぶの 絵）は 舞台 ぜんぶ
+  // 撮る ところ（画面の 点）：ボードの まん中を 中心に たて＝よこ×1.25（ボードが 高い ときは ボード＋すき間）。結果ボード（rboard.js）は 絵の 見えて いる ところ ぜんぶ
   function shareRect(c) {
+    if (c.pic) { try { const r = window.TengelBoard.rect(); if (r) return r; } catch (e) { /* 下の 形で */ } }
     const sr = c.stage.getBoundingClientRect(), hb = c.stage.querySelector('.hb');
     const all = { x: sr.left, y: sr.top, w: sr.width, h: sr.height };
-    if (!hb || hb.classList.contains('bcpic') || !(sr.width > 0)) return all;
+    if (!hb || !(sr.width > 0)) return all;
     const b = boardBox(hb), w = sr.width, h = Math.min(sr.height, Math.max(w * 1.25, b.height + w * 0.12));
     const top = Math.max(sr.top, Math.min(b.top + b.height / 2 - h / 2, sr.bottom - h));
     return { x: sr.left, y: top, w: w, h: h };
@@ -1026,14 +1036,13 @@
     if (!shareable(c) || !N) return Promise.resolve({ ok: false, why: 'off' });
     if (c.shotBusy) return Promise.resolve({ ok: false, why: 'busy' });
     c.shotBusy = 1;
-    const b = c.stage.querySelector('.fxshare'); if (b) b.classList.add('busy');
+    const b = (c.pic && c.ov.querySelector('.rbl .rbsh')) || c.stage.querySelector('.fxshare'); if (b) b.classList.add('busy');
     const text = shareTitle(c.kind) + ' #テンゲル';
     return storeUrl().then(url => new Promise(res => {
       const fin = v => { c.ov.classList.remove('fxshot'); back(); c.shotBusy = 0; if (b) b.classList.remove('busy'); res(v); };
       let back = () => {};
       if (cur !== c) { fin({ ok: false, why: 'closed' }); return; }
-      const b1 = stillForShot(c), b2 = confForShot(c);
-      back = () => { b1(); b2(); };
+      if (!c.pic) { const b1 = stillForShot(c), b2 = confForShot(c); back = () => { b1(); b2(); }; }      // 結果ボードは 絵 だけ（動画と 紙吹雪は 下に かくれて いる）
       c.ov.classList.add('fxshot');
       const r = shareRect(c);
       requestAnimationFrame(() => requestAnimationFrame(() => {      // ボタンを かくした 画面が 出てから 撮る
@@ -1266,9 +1275,9 @@
   }
 
   window.TengelFx = {
-    on: true, T: A.t, decide: decide, show: show, preview: preview, sample: sample, close: close, prime: prime, get: () => Object.assign({}, S), set: set, calm: calm, reduced: reduced, unlock: unlock,
+    on: true, T: A.t, decide: decide, show: show, preview: preview, sample: sample, board: board, soft: soft, close: close, prime: prime, get: () => Object.assign({}, S), set: set, calm: calm, reduced: reduced, unlock: unlock,
     audio: () => (S.sound ? actx() : null),
-    current: () => (cur ? { kind: cur.kind, phase: cur.phase, quiet: cur.quiet, theme: cur.theme ? cur.theme.tid : null, film: cur.on, pk: cur.pk, pz: cur.pz, art: cur.art ? cur.art.src : '' } : null),
+    current: () => (cur ? { kind: cur.kind, phase: cur.phase, quiet: cur.quiet, theme: cur.theme ? cur.theme.tid : null, film: cur.on, pk: cur.pk, pz: cur.pz, art: cur.art ? cur.art.src : '', pic: cur.pic || '' } : null),
     tap: () => { if (cur && cur.phase === 'push') reveal(); }, sfxState: () => ({ ctx: !!SX.ctx, fetched: SX.fetched, playing: !!SX.src, more: SX.more.length, keys: Object.keys(SX.raw), bufs: Object.keys(SX.buf) }),
     video: video, _rand: null,
     pkFrame: (cv, u) => { if (!cv || !PKT || !cv.getContext) return false; pkDraw({ cv: cv, g: cv.getContext('2d'), s: cv.width / 390 }, +u || 0); return true; },   // 第4.250版：ためす 用（プチュンの u 秒めを cv に 描く：test_fx_flash・test_v250）

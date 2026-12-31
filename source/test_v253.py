@@ -61,7 +61,7 @@ check(nc.endswith(rule('news', '#141414', '0')) and cc.endswith(rule('carousel',
       and f'.rb.big .bh,.rb.fz .bh{{background:{BD.RBOW};background-size:200% 100%;' in BD.BOARD_CSS,
       'boards.py：競馬新聞・メリーゴーランドの デカ的中〜の 見出しは 背景 2まい（上＝虹〈字の 形に 切る：いつもの デカ的中と 同じ 虹〉・下＝箱の 色）・ほかの 着せ替えは かわらない')
 narrow = [t for t in BD.BY_ID if BD.BY_ID[t]['v'].get('dfont', '').strip('"') in BD.NARROW_EX]
-check(BD.NARROW_EX == {'Cherry Bomb One'} and narrow == ['carousel'] and all('.bx3{' not in BD.board_theme_css(t) for t in BD.BY_ID if t != 'carousel')
+check(BD.NARROW_EX == {'Cherry Bomb One'} and narrow == ['carousel'] and all(not re.search(r'\.bx3\{[^}]*(letter-spacing|margin)', BD.board_theme_css(t)) for t in BD.BY_ID if t != 'carousel')      # 第4.325版：「！」の 書体だけ かえる 決まり（大理石・ウルトラの 4つ）は ある
       and '.rb .bh .bx3{margin-left:-.18em;letter-spacing:-.42em}' in BD.BOARD_CSS and '.rb .bh .bzx{margin-right:-.35em}' in BD.BOARD_CSS,
       f'boards.py：見出しの「！」を つめない のは「！」が 細い はばの 字体（Cherry Bomb One）の 着せ替え だけ（{narrow}）・ほかは 前と 同じ（−0.42字・−0.35字）')
 print('■ ① 音と 動画の 中身（ios/fx_assets があるとき）')

@@ -7,6 +7,8 @@ const O = require('./ocr_local.js');
 const DIR = process.argv[2] || path.join(__dirname, 'testdata', 'ocr');
 let fails = [];
 function check(c, label) { console.log((c ? '  ✅ ' : '  ❌ ') + label); if (!c) fails.push(label); }
+// 年の ない「10/14(水)」：今年・60日より 先なら 前の 年（ocr_local.js と 同じ 決まり：年が 明けた 後は 前の 年の 10/14）
+const Y1014 = (() => { const t = new Date(), y = t.getFullYear(); return (new Date(y, 9, 14) - t > 60 * 86400000 ? y - 1 : y) + '-10-14'; })();
 function load(n) { return JSON.parse(fs.readFileSync(path.join(DIR, n + '.json'), 'utf8')).lines; }
 // 行ごとにまとまって読めたとき（Vision は列の間がせまいと1つの行として返す）
 function merged(lines) {
@@ -22,7 +24,7 @@ const a = load('a_tanfuku_waku'), b = load('b_tanfuku_ninki'), c = load('c_sanre
 for (const [name, lines] of [['A 枠つき（セルごと）', a], ['A 枠つき（行ごと）', merged(a)]]) {
   const r = O.parse([lines]);
   console.log(name, JSON.stringify({ venue: r.venue, date: r.date, r: r.r, dist: r.dist, surface: r.surface, baba: r.baba, n: r.n }));
-  check(r.venue === '大井' && r.r === 9 && r.dist === 1400 && r.surface === 'ダ' && r.baba === '良' && r.n === 12 && r.date === new Date().getFullYear() + '-10-14', name + '：レース情報');
+  check(r.venue === '大井' && r.r === 9 && r.dist === 1400 && r.surface === 'ダ' && r.baba === '良' && r.n === 12 && r.date === Y1014, name + '：レース情報');
   checkHorses(r, name);
   check(r.s1 === null && r.s5 === null && r.s10 === null, name + '：3連単は無し（null）');
 }
@@ -72,7 +74,7 @@ for (const [name, lines] of [['C 3連単 人気順（セルごと）', c], ['C 3
   const r = O.parse([L]);
   console.log('別表', JSON.stringify(r.horses), r.date, r.dist, r.surface);
   check(r.horses && r.horses.length === 4 && r.horses[1].tan === 2.1 && r.horses[1].fuku === '1.1-1.3' && r.horses[3].fuku === '2.0-3.1', '単勝の表と複勝の表が別でも、同じ馬番でつなぐ');
-  check(r.date === new Date().getFullYear() + '-10-14' && r.dist === 1600 && r.surface === '芝' && r.r === 7, '日付「10/14(水)」・芝1600m・7R');
+  check(r.date === Y1014 && r.dist === 1600 && r.surface === '芝' && r.r === 7, '日付「10/14(水)」・芝1600m・7R');
 }
 // 何も読めない（オッズ表のない画面）
 {

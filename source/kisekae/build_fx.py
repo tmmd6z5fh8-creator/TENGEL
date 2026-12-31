@@ -36,8 +36,9 @@ import sys
 
 K = os.path.dirname(os.path.abspath(__file__))
 # 第4.109版：前の ど的中（fz）の ネオンの カットの 絵（fz_nglow.webp・fz_ncore.webp）は アプリに 入れない（その 押したあと reveal.fz は くじで 出ない ので 消した）
-ASSETS = dict(bcxhbh='bcx_hb_head.webp', bcxhbf='bcx_hb_fore.webp', bcxhbl='bcx_hb_hind.webp', bcxhbt='bcx_hb_tail.webp', bcxhbe='bcx_hb_eye.webp')
-#   第4.108版：結果ボードカスタム「ボードを持つ馬」（第4.113版から 16番）の 部品（頭と首・前足・後ろ足・しっぽ・目を とじた 所：r3d/fx/board_horse_parts.py。build_fx_assets.py で 作る）
+ASSETS = {}
+#   第4.108版〜第4.328版：結果ボードカスタム「ボードを持つ馬」の 部品（bcx_hb_*.webp：頭と首・前足・後ろ足・しっぽ・目を とじた 所：r3d/fx/board_horse_parts.py）。
+#   第4.329版で 結果ボードを 35枚に 入れかえた（rboard.js・rb_art.py）ので アプリに 入れない（もとの フォルダには 残す）
 #   第4.113版：「出世馬」の 幻の 馬の 絵（bcx_ph0・bcx_ph1.webp：極ど的中の 動画の コマ）は 出世馬と いっしょに 消した
 # 第4.109版：前の ど的中の 音（sfx_fz.m4a）は 入れない（ど的中の PUSH の 音 fz_push は プレミアム・紫電・ノーマル・超神様が 使う）
 SFX = dict(hit_push='sfx_hit_push.m4a', hit='sfx_hit.m4a', big_push='sfx_big_push.m4a', big='sfx_big.m4a', fz_push='sfx_fz_push.m4a',

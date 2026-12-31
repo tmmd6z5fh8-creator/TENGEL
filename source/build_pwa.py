@@ -128,13 +128,10 @@ if TARGET == 'app':
     # 着せ替え（第4弾）：30テーマの変数・共通の形・@font-face（window.__KS）と kisekae.js。テーマごとの大きい分（壁紙・PUSH・ボード）は ks_<id>.json（下で書く）
     import build_kisekae as _ks
     html += '<script>\n' + _ks.bundle_js() + '\n</script>\n<script>\n' + open('kisekae.js', encoding='utf8').read() + '\n</script>\n'
-    # 結果ボードカスタム（第4.91版）：馬の 絵（bcx_art.js）・飾りと 選ぶ 画面（bcx.js）。第4.113版：幻の 馬の 形（bcx_phantom.js）は 出世馬と いっしょに 消した
-    # 第4.121版：まさちゃんの 絵の ボード 14こ の 置き方（window.__BCP：kisekae/bcp/bcp_app.py）。絵は build_ios.py が Resources/ に入れる（リポジトリには入れない）
-    sys.path.insert(0, os.path.join(HERE, 'kisekae', 'bcp'))
-    import bcp_app as _bcp
-    html += '<script>\n' + _bcp.bundle_js() + '\n</script>\n'
-    for _f in ('bcx_art.js', 'bcx.js'):
-        html += '<script>\n' + open(_f, encoding='utf8').read() + '\n</script>\n'
+    # 結果ボード（第4.329版：まさちゃん 2026/12/31 23:18）：35枚 × 銅・銀・金・虹・ハズレ の 画面 いっぱいの 絵（rboard.js：TengelBoard）。前の 飾り（bcx.js・bcx_art.js・kisekae/bcp）と 入れかえた。
+    #   絵・音・動画（rb_*）は build_ios.py が Resources/ に 入れる（リポジトリには 入れない）。素材が ある 作り方だけ RB_ART=1 ＝ window.__RB の art が 1（ない ときは 壁紙の ボードの まま）
+    import rb_art as _rb
+    html += '<script>\n' + _rb.bundle_js() + '\n</script>\n<script>\n' + open('rboard.js', encoding='utf8').read() + '\n</script>\n'
     # トレーニングセンター（第4.130版：まさちゃん 11/08〜11/09）：丸い ボタン（第4.138版から 右上・思い出フィギュアの ボタンも ここの TengelFab で）・作戦会議の 通知・ミッションの 数（tc/tc_launch.js）は index.html に。
     # 本体（馬・フィールド・お世話・説明書・当たりの 演出・作戦会議）は 押した ときに 読む tc_bundle.js（下で 書く）。絵と 音は build_ios.py が Resources/ に 入れる（リポジトリには 入れない）
     html += '<script>\n' + open(os.path.join('tc', 'tc_launch.js'), encoding='utf8').read() + '\n</script>\n'

@@ -29,7 +29,7 @@
     const s = z2h(v).trim(); let m;
     if (/^\d{5}(\.\d+)?$/.test(s)) return serialISO(+s, d1904);
     if ((m = s.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/))) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
-    if ((m = s.match(/^(\d{1,2})[\/\-.月](\d{1,2})/))) return new Date().getFullYear() + '-' + pad(m[1]) + '-' + pad(m[2]);
+    if ((m = s.match(/^(\d{1,2})[\/\-.月](\d{1,2})/))) { const t = new Date(), y = t.getFullYear(); return (new Date(y, +m[1] - 1, +m[2]) - t > 31 * 864e5 ? y - 1 : y) + '-' + pad(m[1]) + '-' + pad(m[2]); }      // 年が ない：今年・1か月より 先なら 前の 年（第4.329版：年が 明けた 後の「12/28」）
     return null;
   }
   function num(v) {

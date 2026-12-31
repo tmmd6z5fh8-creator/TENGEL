@@ -100,7 +100,9 @@ const JP = s => `900 ${s}px "Noto Sans CJK JP"`;
 
 // ===================== 絵 =====================
 const IMG = {};
-const CAPS = ['read', 'hero2', 'rsv_btn', 'rsv_list', 'push', 'board_hit', 'bcp_cup', 'bcp_bloom', 'bcp_hoist', 'bcp_snap', 'bcp_toast', 'bcp_race',
+// 結果ボード（第4.329版の 35枚から 6枚：cm8_cap.py）：画面の いちばん 下まで 絵が ある（443×890 の 画面）・時計の 帯の 色と 字は アプリと 同じ
+const RB = { rb_ukiyoe: ['#84886F', '#111'], rb_gold: ['#070401', '#fff'], rb_night: ['#141950', '#fff'], rb_cute: ['#E46D8A', '#111'], rb_deepsea: ['#2BB5D7', '#111'], rb_pirate: ['#4D6CC3', '#fff'] };
+const CAPS = ['read', 'hero2', 'rsv_btn', 'rsv_list', 'push', 'board_hit', 'rb_ukiyoe', 'rb_gold', 'rb_night', 'rb_cute', 'rb_deepsea', 'rb_pirate',
   'oshi', 'mother', 'manual', 'zone_edit', 'cb_game', 'cb_set', 'tc_push', 'tc_drop', 'tc_ball', 'fig_prev', 'fig_booth5'];
 const ASSETS = { ex0: 'assets/ex_odds0.png', ex1: 'assets/ex_odds1.png', ex2: 'assets/ex_odds2.png', emb: 'assets/emblem.png', word: 'assets/tenger_word.png',
   cblogo: 'ios/cb_assets/cb_logo.webp', cdk: 'ios/cb_assets/cb_fc_ksr_c.webp', cdm: 'ios/cb_assets/cb_fc_msr_c.webp', cd7: 'ios/cb_assets/cb_fc_7sr_c.webp',
@@ -524,6 +526,7 @@ function paintContent(name, x0, y0, s, v, a = 1) {
   g.save(); g.globalAlpha *= a; g.drawImage(im, v.sx * k, v.sy * k, v.sw * k, v.sh * k, x0, y0, SW * s, CH * s); g.restore();
 }
 // o = { x, y, s, rot, a, img, z, fx, fy, img2, mix, mode('fade'|'slide'|'flip'), z2, fx2, fy2, over(map, s) }
+const rbBand = (n, c, x, y, ww, hh) => { const q = IC_ON; if (RB[n]) IC_ON = false; g.fillStyle = c; g.fillRect(x, y, ww, hh); IC_ON = q; };      // 結果ボードの 時計の 帯は アプリの 色の まま（アイコンの 色へ うつさない）
 function drawPhone(o) {
   const s = o.s, w = SW * s, h = SHT * s, bz = 13 * s, R = 66 * s, a = o.a ?? 1;
   if (a <= .003 || s <= .01) return;
@@ -540,23 +543,24 @@ function drawPhone(o) {
   const name = o.img, X0 = -w / 2, Y0 = -h / 2 + STAT * s;
   const C1 = CAPC[typeof name === 'string' ? name : o.cc] || { top: '#16203d', bot: '#fff', ink: '#fff', bar: '#111' };
   const v1 = view(o.z || 1, o.fx ?? SW / 2, o.fy ?? CH / 2);
-  g.fillStyle = C1.top; g.fillRect(-w / 2, -h / 2, w, STAT * s + 1);
+  rbBand(name, C1.top, -w / 2, -h / 2, w, STAT * s + 1);
   g.fillStyle = C1.bot; g.fillRect(-w / 2, Y0 + CH * s - 1, w, HOMEH * s + 2);
   let map = (cx, cy) => [X0 + (cx - v1.sx) * v1.z * s, Y0 + (cy - v1.sy) * v1.z * s];
   const mix = o.img2 ? clamp(o.mix || 0) : 0;
-  g.save(); g.beginPath(); g.rect(X0, Y0, w, CH * s); g.clip();
-  if (!mix) paintContent(name, X0, Y0, s, v1);
+  const tall = n => !!RB[n], HF = (CH + HOMEH) * s, pc = (n, x, y, v, al) => { if (!tall(n)) { paintContent(n, x, y, s, v, al); return; } g.save(); if (al !== undefined) g.globalAlpha *= al; g.drawImage(IMG[n], x, y, w, HF); g.restore(); };      // 結果ボードは 下の はし まで
+  g.save(); g.beginPath(); g.rect(X0, Y0, w, tall(name) || tall(o.img2) ? HF : CH * s); g.clip();
+  if (!mix) pc(name, X0, Y0, v1);
   else {
     const v2 = view(o.z2 || 1, o.fx2 ?? SW / 2, o.fy2 ?? CH / 2), mode = o.mode || 'fade';
-    if (mode === 'slide') { const e = eio(mix); paintContent(name, X0 - w * e, Y0, s, v1); paintContent(o.img2, X0 + w * (1 - e), Y0, s, v2); }
+    if (mode === 'slide') { const e = eio(mix); pc(name, X0 - w * e, Y0, v1); pc(o.img2, X0 + w * (1 - e), Y0, v2); }
     else if (mode === 'flip') {
       const e = mix < .5 ? 1 - mix * 2 : (mix - .5) * 2, nm = mix < .5 ? name : o.img2, vv = mix < .5 ? v1 : v2;
-      g.save(); g.translate(0, Y0 + CH * s / 2); g.scale(Math.max(.02, e), 1); paintContent(nm, X0, -CH * s / 2, s, vv); g.restore();
-    } else { paintContent(name, X0, Y0, s, v1); paintContent(o.img2, X0, Y0, s, v2, mix); }
-    if (mix >= .5) { const C2 = CAPC[typeof o.img2 === 'string' ? o.img2 : o.cc2]; if (C2) { g.fillStyle = C2.top; g.fillRect(-w / 2, -h / 2, w, STAT * s + 1); } }
+      g.save(); g.translate(0, Y0 + CH * s / 2); g.scale(Math.max(.02, e), 1); pc(nm, X0, -CH * s / 2, vv); g.restore();
+    } else { pc(name, X0, Y0, v1); pc(o.img2, X0, Y0, v2, mix); }
     if (mix >= 1 || (mode !== 'slide' && mix >= .5)) map = (cx, cy) => [X0 + (cx - v2.sx) * v2.z * s, Y0 + (cy - v2.sy) * v2.z * s];
   }
   g.restore();
+  if (mix >= .5) { const C2 = CAPC[typeof o.img2 === 'string' ? o.img2 : o.cc2]; if (C2) rbBand(o.img2, C2.top, -w / 2, -h / 2, w, STAT * s + 1); }      // 時計の 帯の 色も 入れかわる（前は 切りぬきの 中で かいて いて、1枚 おくれて いた）
   if (o.over) o.over(map, s);
   // 時計の 帯（9:41・島・電波・電池）
   const ink = (mix >= .5 && CAPC[o.img2]) ? CAPC[o.img2].ink : C1.ink;
@@ -782,10 +786,10 @@ function sBoard(t) {
   if (t < 12.0 || t >= 13.6) return;
   cap('k1', 270, 104, t, 12.05, 13.6, { slide: -560, d: .2 });
   cap('k2', 270, 192, t, 12.22, 13.6, { shine: true, s0: 2.6 });
-  const L = ['bcp_cup', 'bcp_bloom', 'bcp_hoist', 'bcp_snap', 'bcp_toast'], pin = eo(P(t, 12.0, 12.22));
+  const L = ['rb_ukiyoe', 'rb_gold', 'rb_night', 'rb_cute', 'rb_deepsea'], pin = eo(P(t, 12.0, 12.22));
   const sideA = Math.min(1, P(t, 12.1, 12.3) * 2);
-  card('bcp_race', 92 - 60 * (1 - pin), 640, 150, -.2, .85 * sideA, 'rgba(255,120,220,.8)');
-  card('bcp_toast', 448 + 60 * (1 - pin), 640, 150, .2, .85 * sideA, 'rgba(120,200,255,.8)');
+  card('rb_pirate', 92 - 60 * (1 - pin), 640, 150, -.2, .85 * sideA, 'rgba(255,120,220,.8)');
+  card('rb_deepsea', 448 + 60 * (1 - pin), 640, 150, .2, .85 * sideA, 'rgba(120,200,255,.8)');
   const k = Math.floor(clamp((t - 12.0) / .4, 0, 3)), tk = 12.0 + .4 * k, mix = k > 0 ? eio(P(t, tk, tk + .22)) : 1;
   zapFly(t, 12.0, 12.2, tt => [270, PY + 20 + (1 - eo(P(tt, 12.0, 12.22))) * 80 - SHT * PS * .48], { wx: SW * PS * .9, wy: 10, land: [270, PY + 20, SW * PS * .96 + 8, SHT * PS * .96 + 8], seed: 121, n: 6, bn: 26, zn: 3, len: 80, hue: 320, col: '255,170,230' });
   drawPhone({ x: 270, y: PY + 20 + (1 - pin) * 80, s: PS * .96, a: pin, img: k > 0 ? L[k - 1] : L[0], img2: L[k], mix: k > 0 ? mix : 0, mode: 'flip', glow: 'rgba(255,120,220,.85)',
@@ -873,7 +877,7 @@ function sBook(t) {
       glow: f < .5 ? 'rgba(80,200,255,.85)' : 'rgba(255,190,60,.85)' });
   } else {
     // 本の ページの ように 5枚 ひろがる
-    const op = eio(P(t, 20.42, 20.82)), pages = ['hero2', 'oshi', 'bcp_cup', 'mother', 'boothA'];
+    const op = eio(P(t, 20.42, 20.82)), pages = ['hero2', 'oshi', 'rb_ukiyoe', 'mother', 'boothA'];
     boom(t, 20.44, 270, 600, 330, { seed: 501, pk: .62, n: 90, sp: 880 });
     boom(t, 20.95, 110, 420, 210, { seed: 502, pk: .55, n: 50 }); boom(t, 20.99, 430, 470, 220, { seed: 503, pk: .55, n: 50 });
     embers(t, 20.44, 21.6);
@@ -1386,10 +1390,11 @@ async function build() {
   await document.fonts.load(JP(40), 'あ'); await document.fonts.load('40px "Dela Gothic One"', 'P'); await document.fonts.load('700 12px "Noto Sans CJK JP"', 'あ');
   META = await (await fetch('cap/meta.json')).json();
   const jobs = [];
-  for (const n of CAPS) jobs.push(load(n, 'cap/' + n + '.png'));
+  for (const n of CAPS) jobs.push(load(n, 'cap/' + n + (RB[n] ? '_890' : '') + '.png'));
   for (const [k, v] of Object.entries(ASSETS)) jobs.push(load(k, v));
   await Promise.all(jobs);
   for (const n of CAPS) capColors(n);
+  for (const n of Object.keys(RB)) CAPC[n] = { top: RB[n][0], bot: '#000', ink: RB[n][1], bar: 'rgba(255,255,255,.85)' };
   // エンブレム：絵の 四角い 背景を 丸く ぼかす（明るい 背景で 四角が 見えない ように）
   if (IMG.emb) { const n = IMG.emb.naturalWidth, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d');
     x.drawImage(IMG.emb, 0, 0); x.globalCompositeOperation = 'destination-in'; const rg = x.createRadialGradient(n / 2, n / 2, n * .36, n / 2, n / 2, n * .5);

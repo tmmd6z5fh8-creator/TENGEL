@@ -185,83 +185,63 @@ check(P.findPaid([{ date: '2026-10-10', venue: '', r: 7, pid: 'p1' }, { date: '2
   check(sp.event.id === 'back-theme:xmas' && sp.event.amount === 1500 && sp.event.held === 2500 && sp.hold.id === 'back-theme:xmas' && sp.hold.points === 2500 && sp.hold.kind === 'mission'
     && P.goneUnlocks(ev.concat([sp.event]), []).every(x => x.theme !== 'xmas'), '上限を こえる ぶんは あずかる（台帳に しるしが 入る ので 2回は 返さない）');
 }
-// 結果ボードカスタム（第4.91版）：買い切り 2,200円（非消耗型）→ 第4.114版：1,500円・買った あとに 読み込んだ レースの 数で 番号の 順に 解放
-//   第4.113版（まさちゃんの 指定）：16こ（1〜15 は じゅんび中・16「ボードを持つ馬」）・6レースごと（全部で 96レース）・的中の とき／ハズレの とき の 2つを べつべつに 選ぶ
-//   第4.120版（まさちゃんの 指定 2026/11/04）：15こ（1〜14 は じゅんび中・15「ボードを持つ馬」）・6レースごと（全部で 90レース）
-//   第4.121版：1〜14 に まさちゃんの 絵の ボード（1〜9 的中①〜⑨・10〜14 ハズレ①〜⑤：kisekae/bcp/bcp_app.py の ITEMS）
+// 結果ボード（第4.329版・まさちゃん 2026/12/31 23:18「初期からある結果ボードは、壁紙のポイントより5000Pマイナス…課金解放の壁紙パックと同じ条件…元々あるやつと入れ替えて！ウルトラパックも…」）
+//   35枚（id は おそろいの 壁紙と 同じ）：結果ボードカスタム 10枚（買い切り 1,500円・5レースごと）・ポイント 16枚・帯 3枚・ウルトラパック 6枚
 {
-  const T0 = D('2026-11-06');
-  check(P.PRODUCTS['jp.tengel.app.boardcustom'] && P.PRODUCTS['jp.tengel.app.boardcustom'].kind === 'unlock' && P.PRODUCTS['jp.tengel.app.boardcustom'].yen === 1500 && P.BOARD.product === 'jp.tengel.app.boardcustom', '商品：jp.tengel.app.boardcustom（買い切り・第4.114版：1,500円）');
-  check(P.BOARD_NEED.join() === '6,12,18,24,30,36,42,48,54,60,66,72' && P.BOARD.steps.length === 1 && P.BOARD.steps[0].join() === '12,6', '解放の 数：6レースごとに 1つ（全部で72レース・第4.214版：15こ → 12こ）');
-  const C = P.BOARD_ITEMS[11];
-  const PIC_IDS = ['toast', 'race', 'snap', 'seal', 'cup', 'hoist', 'bloom', 'rain', 'next', 'wait', 'pen'];
-  const PIC_NAMES = ['馬達の祝杯', '馬レース結果ボード', '自撮り結果ボード', 'スタンプ結果ボード', 'トロフィー結果ボード', '馬が運ぶ結果ボード', '花束結果ボード',
-    '二人でしょんぼり', '次…！', 'ボード結果待ち', '書き換え参戦'];
-  check(P.BOARD_ITEMS.length === 12 && P.BOARD_ITEMS.length === P.BOARD_NEED.length && P.BOARD_ITEMS.slice(0, 11).every((it, i) => it.ready && it.id === PIC_IDS[i] && it.name === PIC_NAMES[i] && it.no === i + 1 && it.need === (i + 1) * 6 && it.when === (i < 7 ? 'hit' : 'miss')),
-    '12こ：1〜7 的中・8〜11 ハズレ（まさちゃんの 絵のボード・名前も まさちゃんの もの・番号の順に 6レースごと）');
-  check(C.id === 'carry' && C.no === 12 && C.ready && C.when === 'all' && C.need === 72 && C.name === 'ボードを持つ馬' && P.BOARD_ITEMS.filter(i => i.ready).length === 12, '12「ボードを持つ馬」：的中にも ハズレにも 使える・72レース目（じゅんび中は ない）');
-  // 第4.214版（まさちゃん 11/24 00:13「結果ボードカスタム 消す物 ・出世馬結果ボード ・結果ボードを廻る ・隠蔽工作」）
-  check(P.GONE_BOARD.join() === 'ring,climb,cover' && P.GONE_BOARD.every(id => !P.BOARD_ITEMS.some(i => i.id === id) && !P.boardKnown(id)) && !P.BOARD_ITEMS.some(i => /出世馬|廻る|隠蔽/.test(i.name)),
-    '消した 3こ（結果ボードを廻る ring・出世馬結果ボード climb・隠蔽作戦 cover）は 一覧に ない・選べない');
-  const OLD_IDS = ['orbit', 'goal', 'peek', 'nap', 'hang', 'cheer', 'crowd', 'selfie', 'bite', 'stand', 'banner', 'stamp', 'flower', 'pop', 'drop', 'flip', 'slide', 'float', 'thump', 'droop', 'rise'];
-  check(new Set(P.BOARD_ITEMS.map(i => i.id)).size === 12 && P.BOARD_ITEMS.every(it => ['all', 'hit', 'big', 'miss'].includes(it.when) && OLD_IDS.indexOf(it.id) < 0) && P.riseTier === undefined,
-    'id はぜんぶ ちがう・前の 版の 飾り（第4.113版で 消した 1〜21）の id と かぶらない・when は all／hit／big／miss・出世馬の 段（riseTier）は なくした');
-  const BCX = require('fs').readFileSync(require('path').join(__dirname, 'bcx.js'), 'utf8'), BAPP = require('fs').readFileSync(require('path').join(__dirname, 'kisekae', 'bcp', 'bcp_app.py'), 'utf8');
-  check(BCX.includes('B.carry = ') && P.BOARD_ITEMS.slice(0, 11).every(i => BAPP.includes(`\n    ('${i.id}', '${i.when}', `)) && !P.GONE_BOARD.some(id => BAPP.includes(`\n    ('${id}', `)) && BCX.includes('window.__BCP') && !/B\.(orbit|goal|peek|nap|hang|cheer|crowd|selfie|bite|stand|banner|stamp|flower|pop|drop|flip|slide|float|thump|droop|rise) = /.test(BCX) && !BCX.includes('TengelBoardPhantom'),
-    '12は bcx.js の 部品（B.carry）・1〜11は 絵のボード（bcp_app.pyの ITEMS に 同じ id と when・消した 3こ はない）・消した 1〜21の 部品と 幻の 馬は ない');
-  check(P.boardFits(C, 'hit') && P.boardFits(C, 'miss') && P.boardFits(P.BOARD_ITEMS[0], 'hit') && !P.boardFits(P.BOARD_ITEMS[0], 'miss') && P.boardFits(P.BOARD_ITEMS[7], 'miss') && !P.boardFits(P.BOARD_ITEMS[7], 'hit')
-    && !P.boardFits({ ready: false, when: 'all' }, 'hit') && !P.boardFits({ ready: false, when: 'all' }, 'miss')
-    && P.boardFits({ ready: true, when: 'miss' }, 'miss') && !P.boardFits({ ready: true, when: 'miss' }, 'hit') && P.boardFits({ ready: true, when: 'hit' }, 'hit') && !P.boardFits({ ready: true, when: 'hit' }, 'miss')
-    && P.boardFits({ ready: true, when: 'big' }, 'hit') && !P.boardFits({ ready: true, when: 'big' }, 'miss') && P.boardSlot('miss') === 'miss' && ['hit', 'big', 'nd', 'sd', 'pc', 'sgd', 'spg', undefined].every(k => P.boardSlot(k) === 'hit'),
-    '的中の 所（ハズレ いがいの 結果 ぜんぶ）・ハズレの 所に 使えるか：all＝両方・hit／big＝的中だけ（1〜7）・miss＝ハズレだけ（8〜11）・じゅんび中は どちらも だめ');
+  console.log('結果ボード（第4.329版：35枚・壁紙より 5,000P 安い・結果ボードカスタムは 5レースごと・ウルトラパックは 持って いる 人だけ・帯は 帯の 壁紙と 一緒）');
+  const T0 = D('2027-01-01'), fs = require('fs'), path = require('path'), rd = (...f) => fs.readFileSync(path.join(__dirname, ...f), 'utf8');
+  check(P.PRODUCTS['jp.tengel.app.boardcustom'] && P.PRODUCTS['jp.tengel.app.boardcustom'].kind === 'unlock' && P.PRODUCTS['jp.tengel.app.boardcustom'].yen === 1500 && P.BOARD.product === 'jp.tengel.app.boardcustom', '商品：jp.tengel.app.boardcustom（買い切り・1,500円）');
+  check(P.BOARD_NEED.join() === '5,10,15,20,25,30,35,40,45,50' && P.BOARD.steps.length === 1 && P.BOARD.steps[0].join() === '10,5' && P.BOARD.steps[0][1] === P.WALLPACK.every && P.BOARD.steps[0][0] === P.WALLPACK.n, '結果ボードカスタム：5レースごとに 1枚・10枚（50レースで 全部）＝壁紙パックと 同じ 条件');
+  const by = h => P.BOARD_ITEMS.filter(x => x.how === h);
+  check(P.BOARD_ITEMS.length === 35 && by('pack').length === 10 && by('pt').length === 16 && by('band').length === 3 && by('ultra').length === 6 && new Set(P.BOARD_ITEMS.map(x => x.id)).size === 35 && new Set(P.BOARD_ITEMS.map(x => x.name)).size === 35, '35枚：結果ボードカスタム 10・ポイント 16・帯 3・ウルトラパック 6（id も 名前も ぜんぶ ちがう）');
+  check(by('pack').map(x => x.no).join() === '1,2,3,4,5,6,7,8,9,10' && by('pack').every((x, i) => x.need === (i + 1) * 5 && x.price === 0) && P.BOARD_ITEMS.filter(x => x.how !== 'pack').every(x => x.no === 0 && x.need === 0) && P.BOARD_PACK.map(x => x.id).join() === by('pack').map(x => x.id).join(), '結果ボードカスタムの 番号（1〜10）と 読み込む 数（5〜50）・ほかは 番号なし');
+  // 値段＝壁紙の ポイント − 5,000P（壁紙の 値段は build_kisekae.py が 作る 一覧から）
+  const TL = JSON.parse(require('child_process').execFileSync('python3', ['-c', "import sys,json; sys.path.insert(0,'kisekae'); import build_kisekae as K, rb_art as R; print(json.dumps([[t['id'],t.get('price') or 0,t.get('pack') or 0,t.get('band') or 0,1 if t.get('ultra') else 0] for t in K.theme_list()] + [R.IDS]))"], { cwd: __dirname, encoding: 'utf8', maxBuffer: 1 << 24 }));
+  const IDS = TL.pop(), TH = {}; TL.forEach(t => { TH[t[0]] = { price: t[1], pack: t[2], band: t[3], ultra: t[4] }; });
+  check(P.BOARD_OFF === 5000 && by('pt').every(x => TH[x.id] && !TH[x.id].ultra && x.price === TH[x.id].price - 5000) && by('ultra').every(x => TH[x.id] && TH[x.id].ultra && x.price === TH[x.id].price - 5000), 'ポイントの 16枚と ウルトラパックの 6枚：おそろいの 壁紙の ポイント − 5,000P（' + by('pt').concat(by('ultra')).map(x => x.price).join('・') + '）');
+  check(by('pack').every(x => TH[x.id].pack === x.no) && by('band').every(x => TH[x.id].band > 0) && Object.keys(TH).filter(i => i !== 'default').sort().join() === P.BOARD_ITEMS.map(x => x.id).sort().join(), '壁紙と 1対1：壁紙パックの 順番と 同じ・帯の 3枚・「いつもの」の ほかは 全部の 壁紙に おそろいの ボードが ある');
+  check(Object.keys(IDS).sort().join() === P.BOARD_ITEMS.map(x => x.id).sort().join() && new Set(Object.values(IDS)).size === 35 && !Object.values(IDS).includes('24'), '素材の 番号（kisekae/rb_art.py の IDS：01〜23・25〜36）が 35枚 ぜんぶに ある');
+  check(!P.BOARD_ITEMS.some(x => P.GONE_BOARD.includes(x.id)) && ['toast', 'race', 'snap', 'seal', 'cup', 'hoist', 'bloom', 'rain', 'next', 'wait', 'pen', 'carry'].every(id => P.GONE_BOARD.includes(id) && !P.boardKnown(id)) && !fs.existsSync(path.join(__dirname, 'bcx.js')) && !/bcx|bcp_app/.test(rd('build_pwa.py').replace(/^\s*#.*$/gm, '')), '前の 版の 12こ（馬達の祝杯〜ボードを持つ馬）は 一覧に ない・アプリに 入れない');
+  // 買う 前・買った あと
   let ev = [P.giftEvent(T0, 1500)];
-  check(!P.boardOwned(ev), '買う 前は 持っていない');
-  const bt = P.txEvent(ev, tx('700', 'jp.tengel.app.boardcustom', '2026-11-06'));
-  ev.push(bt);
+  check(!P.boardOwned(ev) && P.BOARD_ITEMS.every(x => !P.boardHas(ev, 999, x.id)) && P.boardCount(ev, 999) === 0 && by('pt').every(x => P.boardBuyable(ev, x.id)) && P.BOARD_ITEMS.filter(x => x.how !== 'pt').every(x => !P.boardBuyable(ev, x.id)), 'はじめ：1枚も 使えない・ポイントで 解放できるのは ポイントの 16枚だけ（ウルトラパックは 買ってから・帯と 結果ボードカスタムは ポイントでは 解放できない）');
+  const bt = P.txEvent(ev, tx('700', 'jp.tengel.app.boardcustom', '2027-01-01')); ev.push(bt);
   check(bt.id === 'tx-700' && bt.kind === 'unlock' && bt.what === 'board' && bt.amount === 0 && P.boardOwned(ev), '買うと tx-700（unlock・board・0P）で 持っている');
-  check(P.txEvent(ev, tx('700', 'jp.tengel.app.boardcustom', '2026-11-06')) === null, '同じ 取引は 2回 足さない（購入を復元しても 1回）');
+  check(P.txEvent(ev, tx('700', 'jp.tengel.app.boardcustom', '2027-01-01')) === null, '同じ 取引は 2回 足さない（購入を復元しても 1回）');
   const b0 = P.balance(ev, T0);
   check(b0.total === 1500 && b0.paidIn === 0, 'ポイントは 増えも 減りも しない（買い切りは ポイントではない）');
-  check(P.boardUnlocked(0) === 0 && P.boardUnlocked(5) === 0 && P.boardUnlocked(6) === 1 && P.boardUnlocked(11) === 1 && P.boardUnlocked(12) === 2 && P.boardUnlocked(66) === 11 && P.boardUnlocked(71) === 11 && P.boardUnlocked(72) === 12 && P.boardUnlocked(90) === 12 && P.boardUnlocked(500) === 12,
-    '解放の 数（6→1・12→2・66→11・72→12・その先も 12）');
-  const nx = P.boardNext(29), n66 = P.boardNext(66);
-  check(nx.item.id === 'cup' && nx.need === 30 && nx.left === 1 && nx.from === 24 && n66.item.id === 'carry' && n66.left === 6 && n66.from === 66 && P.boardNext(72) === null && P.boardNext(0).item.id === 'toast' && P.boardNext(0).left === 6,
-    'つぎ：29レース → 5「トロフィー結果ボード」まであと1・66レース → 12「ボードを持つ馬」まであと6・全部解放なら なし');
-  check(P.boardNextReady(0).item.id === 'toast' && P.boardNextReady(0).left === 6 && P.boardNextReady(42).item.id === 'rain' && P.boardNextReady(71).item.id === 'carry' && P.boardNextReady(71).left === 1 && P.boardNextReady(72) === null,
-    'つぎの 飾り：0レース → 1「馬達の祝杯」まであと6・42レース → 8「二人でしょんぼり」・71レース → ボードを持つ馬まであと1');
-  // 的中の とき・ハズレの とき（第4.113版）
-  const sel = { hit: '', miss: '' };
-  const g1 = P.boardOpen(sel, 0, 1);
-  check(g1.map(i => i.id).join() === 'toast' && sel.hit === 'toast' && sel.miss === '', '1「馬達の祝杯」を 解放 → まだ 選んでいない 的中の 所に つける（ハズレの 所は 的中だけの 飾りは つかない）');
-  const g2 = P.boardOpen(sel, 1, 8);
-  check(g2.length === 7 && g2[6].id === 'rain' && sel.hit === 'toast' && sel.miss === 'rain', '2〜8 を解放 → 的中は そのまま・ハズレの 所に 8「二人でしょんぼり」');
-  const got = P.boardOpen(sel, 11, 12);
-  check(got.map(i => i.id).join() === 'carry' && sel.hit === 'toast' && sel.miss === 'rain', '12 を解放 → もう 選んでいる 所は かえない');
-  const s1 = { hit: '', miss: '' }; P.boardOpen(s1, 11, 12);
-  check(s1.hit === 'carry' && s1.miss === 'carry', 'まだ 選んでいない 所が ある まま 12 を解放 → 的中・ハズレの 両方に そのまま つける');
-  const s2 = { hit: 'none', miss: '' }, s3 = { hit: 'orbit', miss: 'none' };
-  P.boardOpen(s2, 0, 12); P.boardOpen(s3, 11, 12);
-  check(s2.hit === 'none' && s2.miss === 'rain' && s3.hit === 'carry' && s3.miss === 'none', '「なし」にした 所は そのまま・消した 飾り（前の 版）の 所は まだ 選んでいないと同じ');
-  check(['hit', 'big', 'nd', 'sd', 'pc', 'sgd', 'spg'].every(k => P.boardActive({ hit: 'carry', miss: 'none' }, 72, k) === 'carry') && P.boardActive({ hit: 'carry', miss: 'none' }, 72, 'miss') === ''
-    && P.boardActive({ hit: 'none', miss: 'carry' }, 72, 'miss') === 'carry' && P.boardActive({ hit: 'none', miss: 'carry' }, 72, 'hit') === '' && P.boardActive({ hit: 'carry', miss: 'carry' }, 71, 'hit') === ''
-    && P.boardActive({ hit: 'prep3', miss: 'prep3' }, 72, 'hit') === '' && P.boardActive({ hit: 'orbit', miss: '' }, 500, 'hit') === '' && P.boardActive(null, 72, 'hit') === ''
-    && ['hit', 'big', 'nd', 'sd', 'pc', 'sgd', 'spg', 'gk'].every(k => P.boardActive({ hit: 'toast', miss: 'rain' }, 72, k) === 'toast') && P.boardActive({ hit: 'toast', miss: 'rain' }, 72, 'miss') === 'rain'
-    && P.boardActive({ hit: 'rain', miss: 'toast' }, 72, 'hit') === '' && P.boardActive({ hit: 'rain', miss: 'toast' }, 72, 'miss') === '' && P.boardActive({ hit: 'bloom', miss: 'pen' }, 41, 'hit') === '' && P.boardActive({ hit: 'bloom', miss: 'pen' }, 42, 'hit') === 'bloom'
-    && P.boardActive({ hit: 'bloom', miss: 'pen' }, 65, 'miss') === '' && P.boardActive({ hit: 'bloom', miss: 'pen' }, 66, 'miss') === 'pen'
-    && P.boardActive({ hit: 'ring', miss: 'cover' }, 500, 'hit') === '' && P.boardActive({ hit: 'climb', miss: 'cover' }, 500, 'miss') === '',
-    'ボードに つける もの：的中の 所は 的中・デカ的中・ど的中 など・ハズレの 所は ハズレだけ（べつべつ）・解放 前・じゅんび中・消した 飾りは つけない');
-  check(JSON.stringify(P.boardSel({ reads: 150, sel: 'carry' })) === '{"hit":"carry","miss":"carry"}' && JSON.stringify(P.boardSel({ sel: 'none' })) === '{"hit":"none","miss":"none"}' && JSON.stringify(P.boardSel({ sel: 'orbit' })) === '{"hit":"","miss":""}'
-    && JSON.stringify(P.boardSel({ selHit: 'carry', selMiss: 'none', sel: 'orbit' })) === '{"hit":"carry","miss":"none"}' && JSON.stringify(P.boardSel(null)) === '{"hit":"","miss":""}' && P.boardKnown('none') && P.boardKnown('carry') && !P.boardKnown('prep1') && !P.boardKnown(''),
-    '前の 版の 台帳：1つの 選択（sel）→ 的中・ハズレの 両方へ（そのとき 両方に ついていた）・消した 飾りは まだ 選んでいない に・新しい 台帳は そのまま');
-  // 第4.214版：消した 3こ を 付けて いた 人 → いま 解放して いる 中で、その 所に 使える いちばん はじめの 飾り
-  check(JSON.stringify(P.boardSel({ reads: 150, selHit: 'ring', selMiss: 'cover' })) === '{"hit":"toast","miss":"rain"}' && JSON.stringify(P.boardSel({ reads: 90, selHit: 'climb', selMiss: 'pen' })) === '{"hit":"toast","miss":"pen"}'
-    && JSON.stringify(P.boardSel({ reads: 12, selHit: 'climb', selMiss: 'cover' })) === '{"hit":"toast","miss":""}' && JSON.stringify(P.boardSel({ reads: 0, selHit: 'ring', selMiss: 'cover' })) === '{"hit":"","miss":""}'
-    && JSON.stringify(P.boardSel({ reads: 5, selHit: 'ring' })) === '{"hit":"","miss":""}' && JSON.stringify(P.boardSel({ reads: 72, sel: 'ring' })) === '{"hit":"toast","miss":"rain"}'
-    && JSON.stringify(P.boardSel({ reads: 48, selHit: 'none', selMiss: 'cover' })) === '{"hit":"none","miss":"rain"}' && JSON.stringify(P.boardSel({ reads: 47, selHit: 'bloom', selMiss: 'cover' })) === '{"hit":"bloom","miss":""}',
-    '消した 飾りを 付けて いた 所：解放している 中の はじめの 飾り（的中＝馬達の祝杯・ハズレ＝二人でしょんぼり）・まだ解放していなければ「まだ 選んでいない」・「なし」や ほかの 飾りは そのまま');
-  const rf = P.refundEvent(ev, { id: '700', revokedAt: D('2026-11-07') });
-  ev.push(rf);
-  check(rf.id === 'refund-700' && rf.amount === 0 && !P.boardOwned(ev) && P.balance(ev, D('2026-11-07')).total === 1500, '返金 → 持っていない（ポイントは そのまま）');
+  check([0, 4, 5, 9, 10, 49, 50, 51, 500].map(P.boardUnlocked).join() === '0,0,1,1,2,9,10,10,10', '解放の 数（5→1・10→2・50→10・その先も 10）');
+  check(!P.boardHas(ev, 4, 'pirate') && P.boardHas(ev, 5, 'pirate') && !P.boardHas(ev, 5, 'course') && P.boardHas(ev, 50, 'future') && !P.boardHas(ev, 49, 'future') && P.boardCount(ev, 12) === 2 && P.boardCount(ev, 50) === 10, '読み込んだ 数で 番号の 順に 使える（5レース＝海賊船・10レース＝競馬場…・50レースで 10枚）');
+  const nx = P.boardNext(29), n0 = P.boardNext(0), n49 = P.boardNext(49);
+  check(nx.item.id === 'dino' && nx.need === 30 && nx.left === 1 && nx.from === 25 && n0.item.id === 'pirate' && n0.left === 5 && n0.from === 0 && n49.item.id === 'future' && n49.left === 1 && P.boardNext(50) === null, 'つぎ：29レース → 6「原始時代」まであと1・0レース → 1「海賊船」まであと5・50レースで なし');
+  // ポイントで 解放（台帳の しるしは unlock-rb:<id>）
+  let e2 = [P.giftEvent(T0, 40000)];
+  e2 = P.unlock(e2, P.boardKey('ranch'), P.boardItem('ranch').price, 'x', T0);
+  check(P.boardKey('ranch') === 'rb:ranch' && P.has(e2, 'unlock-rb:ranch') && P.balance(e2, T0).total === 40000 - 13500 && P.boardHas(e2, 0, 'ranch') && !P.boardBuyable(e2, 'ranch') && P.boardCount(e2, 0) === 1 && P.wallCount(e2) === 0 && P.wallCountAll(e2, 0) === 0, '「ひだまり牧場」を 13,500P で 解放 → 使える・もう 買えない・壁紙の 枚数には 数えない');
+  check(P.unlock([P.giftEvent(T0, 1500)], P.boardKey('ranch'), 13500, 'x', T0) === null, 'ポイントが 足りない ときは 解放しない');
+  // ウルトラパック：持って いる 人だけ
+  const ul = P.txEvent(e2, tx('701', P.ULTRA.product, '2027-01-01'));
+  let e3 = e2.concat([ul]);
+  check(!P.boardBuyable(e2, 'gear') && P.ultraOwned(e3) && by('ultra').every(x => P.boardBuyable(e3, x.id) && !P.boardHas(e3, 999, x.id)), 'ウルトラパックの 6枚：買うと ポイントで 解放できる ように なる（買った だけでは 使えない）');
+  e3 = P.unlock([P.giftEvent(T0, 99000), ul], P.boardKey('gear'), P.boardItem('gear').price, 'x', T0);
+  const e4 = e3.concat([P.refundEvent(e3, { id: '701', revokedAt: D('2027-01-02') })]);
+  check(P.boardHas(e3, 0, 'gear') && P.balance(e3, T0).total === 99000 - 27000 && !P.boardHas(e4, 0, 'gear') && !P.boardBuyable(e4, 'gear'), '「歯車時計」27,000P → 使える・ウルトラパックを 返金すると 使えない（もう 一度 買うと もどる：ポイントの しるしは 残る）');
+  // 帯：帯の 壁紙と 一緒
+  const eb = [P.giftEvent(T0, 1500)].concat(P.wallMissionEvents(P.wallMissions(5, [])[0], 'x', T0));
+  check(P.boardHas(eb, 0, 'silver') && !P.boardHas(eb, 0, 'golden') && !P.boardBuyable(eb, 'silver') && P.boardCount(eb, 0) === 1 && P.balance(eb, T0).total === 1500, 'シルバー帯の 壁紙を 受け取ると「クロームの疾走」も 使える（0P）');
+  // 選ぶ：的中の とき・ハズレの とき
+  check(P.boardSlot('miss') === 'miss' && ['hit', 'big', 'nd', 'sd', 'pc', 'sgd', 'spg', 'gk', undefined].every(k => P.boardSlot(k) === 'hit') && P.boardKnown('none') && P.boardKnown('gear') && !P.boardKnown('') && !P.boardKnown('toString') && P.boardItem('toString') === null && P.boardItem('gear').price === 27000, '所：ハズレ ＝ miss・ほかは ぜんぶ hit／知らない id は 選べない');
+  check(['hit', 'big', 'sd', 'sgd', 'gk'].every(k => P.boardActive({ hit: 'ranch', miss: 'none' }, e2, 0, k) === 'ranch') && P.boardActive({ hit: 'ranch', miss: 'none' }, e2, 0, 'miss') === '' && P.boardActive({ hit: 'none', miss: 'ranch' }, e2, 0, 'miss') === 'ranch' && P.boardActive({ hit: 'gear', miss: '' }, e2, 0, 'hit') === '' && P.boardActive({ hit: 'pirate', miss: 'pirate' }, ev, 4, 'hit') === '' && P.boardActive({ hit: 'pirate', miss: 'pirate' }, ev, 5, 'miss') === 'pirate' && P.boardActive(null, ev, 50, 'hit') === '' && P.boardActive({ hit: 'carry', miss: 'toast' }, ev, 500, 'hit') === '', 'いま 出す ボード：使える ものだけ（解放 前・前の 版の 飾り・なし は 出さない ＝ 壁紙の ボード）');
+  // 結果ボードカスタムの 解放：まだ 選んで いない 所に つける
+  const s1 = { hit: '', miss: '' }, g1 = P.boardOpen(s1, 0, 1); check(g1.map(i => i.id).join() === 'pirate' && s1.hit === 'pirate' && s1.miss === 'pirate', '1枚目「海賊船」→ まだ 選んでいない 的中と ハズレの 両方に つける');
+  const g2 = P.boardOpen(s1, 1, 10); check(g2.length === 9 && s1.hit === 'pirate' && s1.miss === 'pirate', '2枚目からは もう 選んでいる 所を かえない');
+  const s2 = { hit: 'none', miss: 'carry' }; P.boardOpen(s2, 0, 1); check(s2.hit === 'none' && s2.miss === 'pirate', '「いつもの」に した 所は そのまま・前の 版の 飾りの 所は まだ 選んでいないと 同じ');
+  // 前の 版の 選び方の 引きつぎ
+  check(JSON.stringify(P.boardSel({ reads: 72, selHit: 'toast', selMiss: 'rain' })) === '{"hit":"pirate","miss":"pirate"}' && JSON.stringify(P.boardSel({ reads: 4, selHit: 'carry', selMiss: 'none' })) === '{"hit":"","miss":"none"}' && JSON.stringify(P.boardSel({ reads: 72, sel: 'carry' })) === '{"hit":"pirate","miss":"pirate"}'
+    && JSON.stringify(P.boardSel({ sel: 'none' })) === '{"hit":"none","miss":"none"}' && JSON.stringify(P.boardSel({ selHit: 'gear', selMiss: 'ranch' })) === '{"hit":"gear","miss":"ranch"}' && JSON.stringify(P.boardSel(null)) === '{"hit":"","miss":""}' && JSON.stringify(P.boardSel({ reads: 72, sel: 'orbit' })) === '{"hit":"","miss":""}',
+    '前の 版の 飾りを 付けて いた 所 → 解放して いる 中の 1枚目「海賊船」（まだ なら 選んでいない）・「なし」は そのまま・新しい ボードは そのまま');
+  const rf = P.refundEvent(ev, { id: '700', revokedAt: D('2027-01-02') }); ev.push(rf);
+  check(rf.id === 'refund-700' && rf.amount === 0 && !P.boardOwned(ev) && !P.boardHas(ev, 50, 'pirate') && P.balance(ev, D('2027-01-02')).total === 1500, '返金 → 持っていない・10枚は 使えない（ポイントは そのまま）');
   check(P.wallCount(ev) === 0 && !P.unlocked(ev, 'board'), '壁紙の枚数・ポイントの 解放には数えない');
 }
 {
@@ -292,7 +272,7 @@ check(P.findPaid([{ date: '2026-10-10', venue: '', r: 7, pid: 'p1' }, { date: '2
 }
 // 第4.114版（まさちゃん 2026/11/01）：お得パック（壁紙パックと 結果ボードカスタムの セット 2,200円）・ミッション（結果ボードカスタムの 解放の 数・壁紙の 枚数）
 {
-  console.log('お得パック（第4.114版：買い切り 2,200円・壁紙パックと結果ボードカスタムの 両方）・ミッション（結果ボードカスタム 3〜12こ・壁紙 3〜29枚）');
+  console.log('お得パック（第4.114版：買い切り 2,200円・壁紙パックと結果ボードカスタムの 両方）・ミッション（結果ボード 3〜12枚・壁紙 3〜29枚）');
   const D = s => new Date(s + 'T12:00:00+09:00').toISOString();
   const T0 = D('2026-11-12');
   const tx = (id, product, date) => ({ id, originalId: 'o' + id, product, date: D(date) });
@@ -318,14 +298,14 @@ check(P.findPaid([{ date: '2026-10-10', venue: '', r: 7, pid: 'p1' }, { date: '2
   const ev4 = ev3.concat([P.refundEvent(ev3, { id: '901', revokedAt: D('2026-11-13') })]);
   check(P.boardOwned(ev3) && P.packOwned(ev4) && !P.boardOwned(ev4) && !P.bundleOwned(ev4), 'お得パックを 返金しても、べつに 買った 壁紙パックは 残る');
   // ミッション：結果ボードカスタムの 解放の 数
-  check(P.BOARD_MISSIONS.map(m => m.join(':')).join() === '3:500,6:800,9:1100,12:1400', '結果ボードカスタムの ミッション：3こ 500P・6こ 800P・9こ 1,100P・12こ 1,400P（第4.214版：15こ → 12こ ＝「15こ解放 1,600P」は やめた）');
+  check(P.BOARD_MISSIONS.map(m => m.join(':')).join() === '3:500,6:800,9:1100,12:1400', '結果ボードの ミッション：3枚 500P・6枚 800P・9枚 1,100P・12枚 1,400P（第4.329版：35枚 ぜんぶの うち 解放した 枚数）');
   const bm = P.boardMissions(9, [P.giftEvent(T0, 1500)]);
   check(bm.length === 4 && bm.map(m => m.id).join() === 'mission-board-3,mission-board-6,mission-board-9,mission-board-12' && bm.map(m => m.claimable).join() === 'true,true,true,false'
-    && bm[0].label === '結果ボードカスタム 3こ解放' && bm[0].reward === 500 && bm[2].done && !bm[3].done && bm[3].label === '結果ボードカスタム 12こ解放', '9こ 解放：3・6・9 が 受け取れる（12 はまだ）');
+    && bm[0].label === '結果ボード 3枚解放' && bm[0].reward === 500 && bm[2].done && !bm[3].done && bm[3].label === '結果ボード 12枚解放', '9枚 解放：3・6・9 が 受け取れる（12 はまだ）');
   let evm = [P.giftEvent(T0, 1500)];
   const re = P.rowEvent(bm[0], T0); evm.push(re);
   const bal = P.balance(evm, T0), bm2 = P.boardMissions(9, evm);
-  check(re.id === 'mission-board-3' && re.kind === 'mission' && re.bucket === 'free' && re.amount === 500 && re.what === '結果ボードカスタム 3こ解放' && bal.total === 2000 && bal.free === 2000 && bal.freeIn === 2000
+  check(re.id === 'mission-board-3' && re.kind === 'mission' && re.bucket === 'free' && re.amount === 500 && re.what === '結果ボード 3枚解放' && bal.total === 2000 && bal.free === 2000 && bal.freeIn === 2000
     && bm2[0].claimed && !bm2[0].claimable && bm2[1].claimable && P.has(evm, 'mission-board-3'), '受け取ると mission-board-3（mission・free・+500P＝もらったP）・受け取りずみ（1回だけ）・6こは まだ 受け取れる');
   check(P.boardMissions(0, evm).every(m => !m.claimable) && P.boardMissions(12, evm).filter(m => m.claimable).length === 3 && P.missions(0, evm)[0].id === 'mission-rec-8' && P.wallMissions(0, evm)[0].id === 'mission-wall-silver',
     '0こ なら 受け取れない・12こ なら 残り 3つ・記録の ミッション（mission-rec-）はそのまま・帯の ミッションの id は 帯の 名前（mission-wall-silver：第4.147版）');

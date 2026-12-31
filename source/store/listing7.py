@@ -15,7 +15,7 @@ READ = 1000     # 1レースの 読み込み（points.js の COST.read・COST.w5
 USE = [('レースの判定（画像の読み取りから記録まで）', '1レース1,000P'), ('単勝5連勝', '1レースごとに1,000P'),
        ('Pカスタム：記録できる券種を増やす', '1つ500P'), ('自分だけのマザーデータを作る', '1つ23,000P'),
        ('おもちゃの解放（お世話チャレンジ・TENGERカードバトル）', '1つ3,000P'),
-       ('着せ替え（壁紙）の解放', '1枚17,500〜22,500P'), ('トレーニングセンターのお世話トークン', '1個100P'),
+       ('着せ替え（壁紙）の解放', '1枚17,500〜22,500P'), ('結果ボードの解放', '1枚12,500〜17,500P'), ('トレーニングセンターのお世話トークン', '1個100P'),
        ('カードバトルのバトルコイン', '30枚5,000P〜1,200枚100,000P'),      # 第4.327版（points.js の COIN_PACKS）
        ('思い出フィギュア', '1体22,000P（幻の馬＆神様馬は36,000P）')]      # 第4.212版：アプリの 中の 値段と 同じ（points.js の COST・TOKEN_PACKS・kisekae/build_kisekae.py の PRICE・fig_app.js の PRICE）
 PACKS = [  # 製品ID（前の まま：App Store Connect の ID は かえられない）・参照名・表示名・説明・ポイント・税込（第4.230版：400・800・1,600・3,200P）
@@ -60,8 +60,8 @@ DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！�
 ・マザーデータ：参考値のもとになる自分のデータ。結果を記録したレースがそのまま入るほか、表に打ちこんでまとめて入れられます（1ページ10レース・最大200レース）
 ・説明書つき：画面の写真つきの説明書を、アプリの中でいつでも読めます
 ・着せ替え：36のテーマ（色・字・絵・的中の演出）。ポイントで解放（壁紙パックの10テーマは買い切り・ウルトラパックの6テーマは買ったあとにポイントで解放・壁紙チケットで50%オフ）
-・ウルトラパック（買い切り）：トレーニングセンターの射的抽選・TENGERカードバトルの新弾パック「五宝の覚醒」・新しい壁紙6種類。購入特典つき（壁紙チケット・ポイント・バトルコイン増幅チケット）
-・的中の演出と結果ボード：結果を記録すると、的中・デカ的中などの演出と、券種ごとの的中ボード（結果ボードカスタムは買い切り）
+・ウルトラパック（買い切り）：トレーニングセンターの射的抽選・TENGERカードバトルの新弾パック「五宝の覚醒」・新しい壁紙6種類と結果ボード6枚。購入特典つき（壁紙チケット・ポイント・バトルコイン増幅チケット）
+・的中の演出と結果ボード：結果を記録すると、的中・デカ的中などの演出と、券種ごとの結果ボード。壁紙とおそろいの絵のボード（35枚）にも変えられます（ポイントや、買い切りの結果ボードカスタムなどで解放）
 ・レースの予約とお知らせ：買い目を予約すると、発走15分後に「結果を確認しよう！」のお知らせ
 ・ミッション・ログインボーナス：レースの記録や毎日のログインでポイントがもらえます
 ・TENGERカードバトル：コンピュータや、近くの友達のiPhoneと対戦するカードゲーム（ポイントで解放。バトルコインは遊んでもらえるほか、ポイントで買うこともできます。カードパックの出る確率はアプリの中に掲載。コンピュータに連勝するとポイントももらえます。友達との対戦・決戦調査はポイントなし）
@@ -121,12 +121,12 @@ External services: Google Firebase (optional online features) and GitHub Pages (
 No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. The first-launch notice says betting is 20+ in Japan, play responsibly, no tickets are sold, no profit is promised.
 
 Points (in-app currency, never convertible to money):
-- 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, cosmetic themes 17,500-42,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
+- 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, themes 17,500-42,000, result boards 12,500-37,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
 - Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks also give points.
 - Points, unlocks and records stay on the device (lost on deletion).
-- Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, bonus), 壁紙パック (1,500 yen, 10 themes), 結果ボードカスタム (1,500 yen, 12 boards, one per 6 races read after buying), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
+- Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, 6 boards, bonus), 壁紙パック and 結果ボードカスタム (1,500 yen each: 10 themes / 10 boards, one per 5 races read), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
 
-Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss with a short animation and board (never money). Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
+Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss with a short animation and board. Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
 - TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins: from play, missions and the login bonus, or bought with points (30 for 5,000 to 1,200 for 100,000); never wagered or cashed out. Card packs cost coins; odds shown (「出る確率」). Online quick-match wins give random booster tickets (odds shown).
@@ -214,9 +214,9 @@ ANSWERS = {
     ],
     'App内課金（App Store Connect の「App内課金」）': [f'{p[1]}：製品ID {p[0]}・消耗型・表示名「{p[2]}」・説明「{p[3]}」・価格 {yen(tax(p[5]))}（税込）' for p in PACKS] + [
         '非消耗型：製品ID jp.tengel.app.wallpack1・参照名「壁紙パック」・表示名「壁紙パック」・価格 1,500円（第4.92版）',
-        '非消耗型：製品ID jp.tengel.app.boardcustom・参照名「結果ボードカスタム」・表示名「結果ボードカスタム」・価格 1,500円（第4.114版：2,200円 → 1,500円に 変える）',
+        '非消耗型：製品ID jp.tengel.app.boardcustom・参照名「結果ボードカスタム」・表示名「結果ボードカスタム」・説明「壁紙とおそろいの結果ボード10枚を順に解放できる」・価格 1,500円（第4.329版：中身を 新しい 結果ボード 10枚に 入れかえた ので 説明を 直す）',
         '非消耗型：製品ID jp.tengel.app.bundle1・参照名「お得パック」・表示名「お得パック（壁紙パックと結果ボードカスタム）」・価格 2,200円（第4.114版：新しく 作る。アプリは 持って いれば 2つとも 持って いる 扱い）',
-        '非消耗型：製品ID jp.tengel.app.ultra1・参照名「ウルトラパック」・表示名「ウルトラパック」・説明「射的抽選・新弾パック・壁紙6種類と購入特典」・価格 4,400円（第4.280版：新しく 作る。審査用の 写真は 着せ替えの ウルトラパックの 箱）',
+        '非消耗型：製品ID jp.tengel.app.ultra1・参照名「ウルトラパック」・表示名「ウルトラパック」・説明「射的抽選・新弾パック・壁紙と結果ボード6種類ずつ・購入特典」・価格 4,400円（第4.280版：新しく 作る。審査用の 写真は 着せ替えの ウルトラパックの 箱）',
     ],
     'サブスクリプション（グループ「テンゲル ポイントのサブスク」）': [f'{s[1]}：製品ID {s[0]}・1か月・表示名「{s[2]}」・説明「{s[3]}」・価格 月額{yen(tax(s[6]))}（税込）・レベル{3 - i}' for i, s in enumerate(SUBS)],
     '価格および配信状況': ['配信する国と地域：日本だけ（EUで配信すると住所・電話が製品ページに出る）', 'アプリ本体：無料（ポイントとサブスクで収益）。有料Appの契約・口座・税の登録が先に必要'],

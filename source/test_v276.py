@@ -34,7 +34,7 @@ rd = lambda p: open(p, encoding='utf8').read()
 QUOTE = '「この1000P使っていれる、みたいに色が背景と重なって、枠が消えていたり、文字が読みづらい、枠か分かりづらい壁紙や'
 
 print('■ ① コード')
-ct, bk, bd, bf, bx, bi, src = (rd('kisekae/contrast.py'), rd('kisekae/build_kisekae.py'), rd('kisekae/boards.py'), rd('kisekae/build_fx.py'), rd('bcx.js'),
+ct, bk, bd, bf, bx, bi, src = (rd('kisekae/contrast.py'), rd('kisekae/build_kisekae.py'), rd('kisekae/boards.py'), rd('kisekae/build_fx.py'), rd('rboard.js'),
                                rd('kisekae/bcp/bcp_inj.py'), rd('src.html'))
 check(QUOTE in ct and all(f'def {f}(' in ct for f in ('rgba_of', 'stops', 'over', 'solid_of', '_lum3', 'cr3', 'de3', 'hex3', 'ink_on')),
       'kisekae/contrast.py：色の コントラストの 道具（まさちゃんの 言葉・rgba_of・stops・over・solid_of・cr3・de3・hex3・ink_on）')
@@ -47,12 +47,11 @@ check('from contrast import stops, rgba_of, cr3, ink_on' in bd and 'def board_in
       'boards.py：ボードの 字の 色の まもり（board_inks：的中の 札の 字 --accInk・帯の 上の 小さい 字と ハズレの 見出し）')
 check('letter-spacing:.02em;background:var(--acc);color:var(--accInk,#FFFFFF)}' in bf and 'background:var(--acc);color:#FFFFFF}' not in bf,
       'build_fx.py：的中の 札の 字は --accInk（ない ときは 白）')
-HIT = '.rs.hit{background:linear-gradient(180deg,#FFEDB0,#F7C24C)!important;border:0!important;color:#4A2A00!important;-webkit-text-fill-color:#4A2A00!important;'
-check(("'#fxOv .rb.bcp " + HIT) in bx and ('#fxOv .rb.bcp ' + HIT.replace('{', '{{').replace('}', '}}')) in bi and '.rs.hit{background:linear-gradient(180deg,#FFE9A8,#E8A838)' not in bx,
-      'bcx.js・bcp_inj.py：結果ボードカスタムの 的中の 札は こい 茶色の 字（明るい 金の 上）')
+check('.rs.hit{padding:0 .62em;background:linear-gradient(180deg,#FFEDB0,#F7C24C);border:0;color:#4A2A00}' in bx,
+      'rboard.js（第4.329版）：結果ボードの 的中の 札は こい 茶色の 字（明るい 金の 上）')
 tl = rd('tc/tc_launch.js'); fr = rd('friend/friend.js')
 check("out['surface-solid'] = hex3(solid_of(v['card'], page_rgb(v))[0]); out['night-solid'] = hex3(solid_of(v['hd'], page_rgb(v))[0])" in bk
-      and 'color:var(--surface-solid,var(--surface,#FFFFFF));font:700 11.5px/20px' in bx and 'color:var(--surface-solid,var(--surface));border-color:var(--ink)}' in fr
+      and 'color:var(--surface-solid,var(--surface));border-color:var(--ink)}' in fr
       and '.tabs-top button[aria-selected="true"]{opacity:1;background:var(--lamp);color:var(--night-solid,var(--night));box-shadow:none}' in src
       and "'--ninki:#7DB1EC;--chuana:#5FD39A;--oana:#F3A45B;--chooana:#F2867D'" in bk,
       '面・帯の 色を 字に 使う 所は 1色の 版（--surface-solid・--night-solid：マスター帯の 結果ボードの 番号が 見えなかった）・暗い カードの 人気順の 表の 記号は 明るい 色')
@@ -123,22 +122,21 @@ ACC9 |= {'gear', 'eclipse', 'tcb'}      # 第4.280版：ウルトラパックの
 check({t for t, (a, s) in acc.items() if a} == ACC9 and all(cr3(rgba_of(a or '#FFFFFF'), rgba_of(BD.BY_ID[t]['v']['acc'])) >= 4.5 for t, (a, s) in acc.items())
       and {t: s for t, (a, s) in acc.items() if s} == {'cute': '#592C3F', 'farm': '#142610'},      # 第4.280版：牧場（ウルトラパック）の 帯の 上の 字も
       f'結果ボード：的中の 札の 字が 4.5 以上（こく した 字 {len(ACC9)}こ：{sorted(ACC9)}）・かわいいの 帯の 上の 字 #592C3F・牧場 #142610')
-check(all(cr3((0x4A, 0x2A, 0x00), c) >= 4.5 for c in ((0xFF, 0xED, 0xB0), (0xF7, 0xC2, 0x4C))), '結果ボードカスタム：的中の 札（金 #FFEDB0〜#F7C24C）に こい 茶色の 字 4.5 以上')
+check(all(cr3((0x4A, 0x2A, 0x00), c) >= 4.5 for c in ((0xFF, 0xED, 0xB0), (0xF7, 0xC2, 0x4C))), '結果ボード：的中の 札（金 #FFEDB0〜#F7C24C）に こい 茶色の 字 4.5 以上')
 
 print('■ ③ アプリ（App Store版を localhost でアプリ版として 開く）：30の 壁紙 ぜんぶ')
 from playwright.sync_api import sync_playwright
+import rb_art as RB      # 第4.329版：結果ボードの 素材（手元に ある とき だけ）
 SRV = os.path.join(W, 'srv_v276'); PORT = 8899; APP = f'http://localhost:{PORT}/APP/'; D = 2
 shutil.rmtree(SRV, ignore_errors=True); os.makedirs(SRV)
 subprocess.run(['node', 'build.js'], check=True, stdout=subprocess.DEVNULL)
 subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True, stdout=subprocess.DEVNULL,
-               env=dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, HIST='hist_280.json', DROP='', TARGET='app'))
+               env=dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, HIST='hist_280.json', DROP='', TARGET='app', RB_ART='1' if RB.files() else '0'))
 pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read()
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
-import bcp_app as BC
-from assets_dir import adir
-BDIR = adir('bcp_assets'); BFILES = [f for f in BC.files() if os.path.exists(os.path.join(BDIR, f))]
-for f in BFILES: shutil.copy(os.path.join(BDIR, f), os.path.join(SRV, 'APP', f))
+BFILES = RB.files()
+for f in BFILES: os.symlink(os.path.join(RB.ROOT, f), os.path.join(SRV, 'APP', f))
 UDIR = os.path.join('ios', 'ultra_assets')      # 第4.325版：ウルトラの 6つの ボードは 絵の 板（絵が ないと、うしろの 暗い 幕の 上の 字と して 測って しまう）
 for f in (os.listdir(UDIR) if os.path.isdir(UDIR) else ()):
     if '_t_' in f and not os.path.exists(os.path.join(SRV, 'APP', f)): shutil.copy(os.path.join(UDIR, f), os.path.join(SRV, 'APP', f))
@@ -399,31 +397,30 @@ try:
                 img = grab_c(pg); e = pg.evaluate(INFO, sl)
                 rows.append((tid, '実測:データの札', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), 4.5, e['text']))
             pg.evaluate("() => document.querySelector('.tabbar button[data-tab=set]').click()"); pg.wait_for_timeout(600)
-            bn = pg.query_selector('#setBoard .bcno')
-            if bn:
+            for q8, nm8 in (('.rbk', '結果ボードの札'), ('.rbk.miss', '結果ボードのハズレの札'), ('.rbgh small', '結果ボードの枚数'), ('.rbtw', '結果ボードのおそろいの字')):      # 第4.329版：「的中のとき」「ハズレのとき」の 札・組の 枚数・カードの 小さい 字
+                bn = pg.query_selector('#setBoard ' + q8)
+                if not bn: continue
                 bn.evaluate("e => e.scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(200)
                 img = grab_c(pg); e = pg.evaluate(INFO, bn)
-                rows.append((tid, '設定:結果ボードの番号', round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), 4.5, e['text']))
+                rows.append((tid, '設定:' + nm8, round(cr(rgb(e['color'])[0], face_of(img, dict(e, bw=0), 0)), 2), 4.5, e['text']))
             ffam = pg.evaluate("() => { const e = document.querySelector('#setPoints .ptbig'); return e ? getComputedStyle(e).fontFamily : ''; }")
             rows.append((tid, '設定:ポイントの数字の字体', 0 if 'Train One' in ffam else 1, 1, ffam.split(',')[0]))
             pg.evaluate("() => { document.querySelector('.tabbar button[data-tab=judge]').click(); window.scrollTo(0, 0); }"); pg.wait_for_timeout(300)
             print('    ', tid, 'たしかめ' if ok else 'たしかめ なし', len([r for r in rows if r[0] == tid]), flush=True)
-        # (f) 結果ボードカスタム（絵の ボード：ローカルに 絵が ある とき）
+        # (f) 結果ボード（第4.329版：35枚の うち 6枚 × 金。素材が ある とき）：的中の 札・小見出し・券種の 札の 字
         if BFILES:
             pg.evaluate("async () => { await TengelKisekae.apply('default'); }"); pg.wait_for_timeout(600)
-            items = pg.evaluate("() => TengelBoard.items().filter(it => TengelBoard.pic(it.id) && TengelBoard.pic(it.id).k !== 'miss').map(it => it.id)")
-            print('    結果ボードカスタム（的中の ボード）', items, flush=True)
-            for bid in items:
+            for bid in ('pirate', 'cute', 'ink', 'silver', 'gear', 'dawn'):
                 pg.evaluate(BOARD_GONE); pg.wait_for_timeout(200)
-                pg.evaluate("([id]) => { try { TengelBoard.see(id, 'hit', 1); } catch (e) {} }", [bid])
-                try: pg.wait_for_function(SETTLED, timeout=8000)
+                pg.evaluate("([id]) => TengelBoard.see(id, 'g')", [bid])
+                try: pg.wait_for_function("() => { const n = TengelBoard.now(); return n && n.on && n.end; }", timeout=8000)
                 except Exception: pass
-                pg.wait_for_timeout(600)
-                el = pg.query_selector('#fxOv .rb.bcp .rs.hit')
-                if not el:
-                    rows.append(('bcp', f'{bid}:的中の札が ない', 0, 1, '')); continue
-                img = grab(pg); e = pg.evaluate(INFO, el); f = face_of(img, dict(e, bw=0), 2)
-                rows.append(('bcp', f'{bid}:的中の札:字', round(cr(rgb(e['color'])[0], f), 2), 4.5, e['text']))
+                pg.wait_for_timeout(400)
+                for q8, nm8 in (('.rs.hit', '的中の札:字'), ('.rs.miss', '不的中の札:字'), ('.bt', '券種の札:字'), ('.rbs', '小見出し')):
+                    el = pg.query_selector('#fxOv .rbl ' + q8)
+                    if not el: rows.append(('rb', f'{bid}:{nm8}が ない', 0, 1, '')); continue
+                    img = grab(pg); e = pg.evaluate(INFO, el); f = face_of(img, dict(e, bw=0), 2)
+                    rows.append(('rb', f'{bid}:{nm8}', round(cr(rgb(e['color'])[0], f), 2), 4.5, e['text']))
             pg.evaluate(BOARD_GONE)
         b.close()
 finally:
@@ -440,7 +437,7 @@ for grp, keys in (('知らせ（見本）の 字・ボタン・札', ('見本 ',
                   ('上に 開く 画面（ミッション・結果待ち・ポイント：見出しの アイコンと 数・ページの 地の 上の 字）', ('画面 ',)),
                   ('単勝5連勝の 番号・実測の データの 札・ポイントの 数字の 字体・結果ボードの 番号の 札・暗い カードの 人気順の 表の 記号', ('5連勝:', '実測:', '設定:ポイント', '設定:結果ボード', '判定:人気順')),
                   ('結果ボード（いつもの）', ('ボード ',)), ('設定の 超超大穴', ('設定:',))):
-    rs = [r for r in rows if r[0] != 'bcp' and r[1].startswith(keys)]
+    rs = [r for r in rows if r[0] != 'rb' and r[1].startswith(keys)]
     ng = [r for r in rs if r[2] < r[3]]
     check(rs and not ng, f'{grp}：{len(rs)}こ ぜんぶ 見える（枠の 色の ちがい 主ボタン 10・ほか 6 以上／字の コントラスト 4.5 以上・判定へ と ボードの 小さい 字 3 以上）NG {len(ng)}')
 nws = {r[1]: r[2] for r in rows if r[0] == 'news' and r[1].startswith('たしかめ:primary')}
@@ -458,10 +455,10 @@ check(cu.get('ボード miss:見出しの下の字', 0) >= 4.5 and cu.get('ボ�
 zx = {r[0]: r[2] for r in rows if r[1] == '設定:超超大穴:字'}
 check(zx.get('gold', 0) >= 7 and zx.get('chalk', 0) >= 7, f'金・黒板：設定の 超超大穴の 字 {zx.get("gold")}・{zx.get("chalk")}（前は 2.2）')
 if BFILES:
-    rb = [r for r in rows if r[0] == 'bcp']
-    check(len(rb) >= 6 and all(r[2] >= r[3] for r in rb), f'結果ボードカスタム（絵 {len(BFILES)}こ）：的中の ボード {len(rb)}こ ぜんぶ 的中の 札の 字 4.5 以上（{min([r[2] for r in rb] or [0])} 〜）')
+    rb = [r for r in rows if r[0] == 'rb']
+    check(len(rb) == 24 and all(r[2] >= r[3] for r in rb), f'結果ボード（第4.329版）：6枚 × 的中の 札・不的中の 札・券種の 札・小見出しの 字 4.5 以上（{min([r[2] for r in rb] or [0])} 〜）')
 else:
-    print('  ⏭ 結果ボードカスタムの 絵が ない（CI）→ とばす')
+    print('  ⏭ 結果ボードの 素材が ない（CI）→ とばす')
 check(not errs, f'ページの エラー なし（{errs[:2]}）')
 shutil.rmtree(SRV, ignore_errors=True) if not fails else print('    のこす：', SRV)
 print('合計', len(fails), 'NG' if fails else 'OK')

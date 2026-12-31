@@ -55,9 +55,9 @@ check(sorted(B['reveal']) == ['big', 'gk', 'hit', 'hit_t', 'miss', 'sd', 'sgd'] 
       and sorted(B['sfx']) == ['big', 'big_push', 'fz_push', 'gk', 'gkp', 'hit', 'hit_push', 'sd', 'sdp', 'sgd'] and sorted(B['t']) == ['GK', 'GKB', 'GKS', 'PK', 'R', 'SD', 'SDK', 'SDS', 'SG']
       and '.ov.fz.nd' not in B['css'] and 'ndt' not in B['css'] and 'ndt' not in B['reveal']['gk'] and '{{PZ}}' not in B['reveal']['gk'] and 'nd_film' not in json.dumps(B),
       f'束（window.__FX）：ノーマルど的中の 幕・CSS・動画・音（nd・ndt）・入りの 時刻（ND・NDS・SDUP）は ない（{sorted(B["sfx"])}）')
-check(len(BF.ASSET_FILES) == 20 and not [f for f in BF.ASSET_FILES if f.startswith(('nd_', 'sfx_nd'))] and BF.ND_OFF == {'nd_film': 'nd_film4.mp4', 'nd': 'sfx_nd.m4a', 'ndt': 'sfx_ndt.m4a'}
+check(len(BF.ASSET_FILES) == 15 and not [f for f in BF.ASSET_FILES if f.startswith(('nd_', 'sfx_nd'))] and BF.ND_OFF == {'nd_film': 'nd_film4.mp4', 'nd': 'sfx_nd.m4a', 'ndt': 'sfx_ndt.m4a'}
       and 'nd' not in BF.SFX and 'nd_film' not in BF.FILMS and 'nd' not in BF.ART and BF.STILL['nd_last'] == 'nd_last4.webp',
-      f'アプリに 入れる 的中ボタンの 素材（ASSET_FILES）は20こ（ノーマルど的中の 動画・音・押した 画面の 音は なし：名前は 作る 道具の ために ND_OFF）')
+      f'アプリに 入れる 的中ボタンの 素材（ASSET_FILES）は15こ（第4.329版：ボードを持つ馬の 絵 5こを 外した・ノーマルど的中の 動画・音・押した 画面の 音は なし：名前は 作る 道具の ために ND_OFF）')
 fxm = AD.master('fx_assets')
 if os.path.isdir(fxm):
     fl = os.listdir(fxm); sup = AD.superseded('fx_assets', fl)

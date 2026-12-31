@@ -108,6 +108,7 @@
   //   第4.120版（まさちゃん 2026/11/04 02:02「結果ボードカスタムは、15個にする！ミッションも変更して！」）：さいごの 16こ → 15こ（ポイントは 同じ 1,600P）。
   //   前の 版で「16こ解放」を 受け取った 人は「15こ解放」も 受け取った ことに する（boardMissions）
   //   第4.214版（結果ボードカスタムが 15こ → 12こ：下の BOARD_ITEMS）：届かなく なった「15こ解放 1,600P」を やめて 12こ まで（4こ）。3〜12こ の 4こは そのまま。前に 受け取った ぶんは 台帳に 残る
+  //   第4.329版（結果ボードを 35枚に 入れかえた：下の BOARD_ITEMS）：数えるのは 解放した 結果ボードの 枚数（ポイント・結果ボードカスタム・ウルトラパック・帯の ぜんぶ）。数と ポイントと しるしは そのまま
   var BOARD_MISSIONS = [[3, 500], [6, 800], [9, 1100], [12, 1400]];
   // 第4.114版（まさちゃん 2026/11/01）：壁紙の 解放の 枚数（ポイントで 解放＋壁紙パックで 解放＋帯の 3枚：いつもの は 数えない）→ もらえるP。
   //   いま 解放できる 壁紙は WALL_TOTAL＝29枚（ポイント 16＋壁紙パック 10＋帯 3。第4.147版〜第4.159版は 30枚）。
@@ -121,82 +122,70 @@
   var UNLOCK_TYPES = ['複勝', '枠複', '枠単', '馬連', 'ワイド', '3連複'];
   var ALL_TYPES = ['単勝', '複勝', '枠複', '枠単', '馬連', '馬単', 'ワイド', '3連複', '3連単'];
   var BUCKETS = ['paid_sub', 'paid_pack', 'free'];
-  // 結果ボードカスタム（第4.91版・まさちゃんの 指定）：買い切り 2,200円（第4.114版から 1,500円）。買った あとに 読み込んだ レースの 数で、番号の 順に 1つずつ 解放する。読み直し（0P）・5連の 予想は 数えない
-  //   第4.113版（まさちゃん 2026/11/01「結果ボードカスタム、最後のボードを持つ馬以外一度全部消して！全部で16個(ボードを持つ馬を含む)にする！」）：
-  //     16こ・6レースごとに 1つ（全部で 96レース）。前の 1〜21（ボードを一周〜出世馬）は 消した。1〜15 は じゅんび中（まさちゃんの デザインが とどいたら 入れる）・16 は ボードを持つ馬
-  //   第4.120版（まさちゃん 2026/11/04 02:01「ハズレ⑥消して！」・02:02「結果ボードカスタムは、15個にする！ミッションも変更して！」）：
-  //     15こ（的中 9・ハズレ 5・ボードを持つ馬）・6レースごと（全部で 90レース）。1〜14 は じゅんび中・15 は ボードを持つ馬
-  //   第4.113版（まさちゃん 01:24「結果ボードのカスタムには2種類カスタムつけられるようにして！①的中演出 ②ハズレ演出」）：的中の とき・ハズレの とき で べつべつに 1つずつ 選ぶ
-  //     （points_ui.js の board.selHit・board.selMiss。解放の 数は 1つ＝買うのも 1回）
-  //   第4.214版（まさちゃん 2026/11/24 00:13「結果ボードカスタム 消す物 ・出世馬結果ボード ・結果ボードを廻る ・隠蔽工作」）：3こ 消して 12こ
-  //     （的中 7・ハズレ 4・ボードを持つ馬）・6レースごと（全部で 72レース）。消したのは 前の 1「結果ボードを廻る」（ring）・9「出世馬結果ボード」（climb）・12「隠蔽作戦」（cover）。
-  //     のこりは 番号を つめる（前の 2〜8 → 1〜7・10・11 → 8・9・13・14 → 10・11・15 → 12）＝ 同じ 数を 読んだ 人は、前より 先の 飾りまで 解放して いる。
-  //     消した 飾りを 付けて いた 人は、いま 解放して いる 中で その 所（的中／ハズレ）に 使える いちばん はじめの 飾りに かわる（boardSel・GONE_BOARD）
-  var BOARD = { product: 'jp.tengel.app.boardcustom', steps: [[12, 6]] };
-  var GONE_BOARD = ['ring', 'climb', 'cover'];
+  // ---- 結果ボード 35枚（第4.329版）----
+  //   まさちゃん 2026/12/31 23:18「結果ボードを変える！ 初期からある結果ボードは、壁紙のポイントより5000Pマイナスして入れて解放できるようにして！ 課金解放の壁紙パックと同じ条件で解放にして！
+  //     結果ボード課金は同じで条件で解放にして！元々あるやつと入れ替えて！ ウルトラパックも壁紙のポイントより5000Pマイナスして解放できるように入れて！」（TENGER_Results_01-36_Checked.zip：35枚 × 銅・銀・金・虹・ハズレ）
+  //     ＋ 聞いて 決めた こと：元の 12こ（馬達の祝杯〜ボードを持つ馬）は 全部 入れ替える・帯の 3枚は 帯の 壁紙と 一緒に もらえる
+  //   壁紙と おそろい（id は 壁紙と 同じ）。どの 壁紙とも 組み合わせて 使える。解放の しかた（how）：
+  //     pack＝結果ボードカスタム（買い切り 1,500円・10枚）：買った あとに 読み込んだ レース 5つごとに 1枚（壁紙パックと 同じ：WALLPACK.every。読み直し〈0P〉と 5連の 予想は 数えない）・番号の 順
+  //     pt＝ポイント（16枚）：その 壁紙の ポイント − 5,000P（kisekae/build_kisekae.py の PRICE と 同じか は test_points.js が 確かめる）
+  //     ultra＝ウルトラパックを 持って いる 人が ポイントで（6枚）：その 壁紙の ポイント − 5,000P（kisekae/ultra の PRICE）
+  //     band＝帯の 壁紙を もらうと 一緒に（3枚・0P）
+  //   前の 版まで：第4.91版 21こ（2,200円）→ 第4.113版 16こ → 第4.120版 15こ → 第4.121版 まさちゃんの 絵の ボード 14こ＋ボードを持つ馬 → 第4.214版 12こ（1,500円・6レースごと）。くわしくは README
+  var BOARD = { product: 'jp.tengel.app.boardcustom', steps: [[10, 5]] };
+  var BOARD_OFF = 5000;      // 壁紙の ポイントより これだけ 安い
+  // 前の 版の 飾りの id（もう ない）。付けて いた 人は、もう 解放して いる 中の いちばん はじめの ボードに かわる（boardSel）
+  var GONE_BOARD = ['ring', 'climb', 'cover', 'toast', 'race', 'snap', 'seal', 'cup', 'hoist', 'bloom', 'rain', 'next', 'wait', 'pen', 'carry'];
   var BOARD_NEED = (function () { var out = [], n = 0; BOARD.steps.forEach(function (st) { for (var i = 0; i < st[0]; i++) { n += st[1]; out.push(n); } }); return out; })();
-  // 12こ（番号の 順＝解放の 順。第4.214版：15こ → 12こ）。null＝じゅんび中（設定に「じゅんび中」の タイル・選べない）。
-  //   飾りを 入れる ときは、その 番号の null を [id, 名前, せつめい, when] に かえて、bcx.js に B.<id>（部品を 作る 所）を 足す（README「結果ボードカスタムに 飾りを 入れる」）
-  //   when：all＝的中にも ハズレにも 使える・hit＝的中の とき だけ・big＝的中の うち デカ的中から 上 だけ・miss＝ハズレの とき だけ
-  //   第4.121版（まさちゃんの デザイン 14こ・名前も まさちゃんの もの）：的中①〜⑨・ハズレ①〜⑤ の 絵の ボード（bcx.js の 絵の ボード・kisekae/bcp/bcp_app.py の ITEMS）。
-  //     的中は 連続的中の 数（1〜4連勝）、ハズレは 続けて ハズレた 数（1〜4回目）で 絵が かわる。
-  //     id は 前の 版の 飾り（第4.113版で 消した 1〜21）と かぶらない 名前（前の 選択が つかない ように）
-  //   第4.214版：絵の ボードは 11こ（1〜7＝的中・8〜11＝ハズレ）。消した 3こ（ring・climb・cover）の id は もう 使わない（GONE_BOARD）
+  // [id（壁紙と 同じ）, 名前, how, ポイント]。pack は 上から 解放の 順
   var BOARD_ITEMS = [
-    /* 1 */ ['toast', '馬達の祝杯', '1〜4連勝で絵が変わる', 'hit'],
-    /* 2 */ ['race', '馬レース結果ボード', '1〜4連勝で絵が変わる', 'hit'],
-    /* 3 */ ['snap', '自撮り結果ボード', '1〜4連勝で絵が変わる', 'hit'],
-    /* 4 */ ['seal', 'スタンプ結果ボード', '1〜4連勝で絵が変わる', 'hit'],
-    /* 5 */ ['cup', 'トロフィー結果ボード', '1〜4連勝で絵が変わる', 'hit'],
-    /* 6 */ ['hoist', '馬が運ぶ結果ボード', '1〜4連勝で絵が変わる', 'hit'],
-    /* 7 */ ['bloom', '花束結果ボード', '1〜4連勝で絵が変わる', 'hit'],
-    /* 8 */ ['rain', '二人でしょんぼり', '続けてハズレた数（1〜4回目）で絵が変わる', 'miss'],
-    /* 9 */ ['next', '次…！', '続けてハズレた数（1〜4回目）で絵が変わる', 'miss'],
-    /* 10 */ ['wait', 'ボード結果待ち', '続けてハズレた数（1〜4回目）で絵が変わる', 'miss'],
-    /* 11 */ ['pen', '書き換え参戦', '続けてハズレた数（1〜4回目）で絵が変わる', 'miss'],
-    /* 12 */ ['carry', 'ボードを持つ馬', '馬がうしろからボードを持っている', 'all', 'ultra']
-  ].map(function (r, i) {
-    return r ? { no: i + 1, id: r[0], name: r[1], desc: r[2], when: r[3], noWall: r[4] || '', need: BOARD_NEED[i], ready: true }
-      : { no: i + 1, id: 'prep' + (i + 1), name: '準備中', desc: '新しい飾りを準備しているよ', when: 'all', need: BOARD_NEED[i], ready: false };
+    ['pirate', '海賊船', 'pack'], ['course', '競馬場', 'pack'], ['space', '月面', 'pack'], ['paddock', 'パドック', 'pack'], ['deepsea', '深海', 'pack'],
+    ['dino', '原始時代', 'pack'], ['kirie', '星の牧場', 'pack'], ['ukiyoe', '浮世絵の荒波・白馬の疾走', 'pack'], ['steam', '蒸気仕掛けの馬', 'pack'], ['future', 'ネオンシティの疾走', 'pack'],
+    ['ranch', 'ひだまり牧場', 'pt', 13500], ['cute', 'ハートとリボンの白いポニー', 'pt', 14500], ['kids', 'ぬいぐるみの子馬と星のロボット', 'pt', 14500], ['gold', '黒金の駿馬と月桂冠', 'pt', 12500],
+    ['sunset', '夕映えの草原を駆ける黒馬', 'pt', 12500], ['fireworks', '花火の馬と夏祭り', 'pt', 14500], ['night', 'ナイター競馬のゴール勝負', 'pt', 14500], ['news', 'テンゲル競馬新聞', 'pt', 12500],
+    ['silks', '勝負服・ハナ差の大勝負', 'pt', 13500], ['lucky', '招き馬', 'pt', 17500], ['ink', '水墨競馬', 'pt', 12500], ['marble', '大理石の馬', 'pt', 17500],
+    ['carousel', 'メリーゴーランド', 'pt', 12500], ['pixel', 'ドット', 'pt', 13500], ['chalk', '黒板', 'pt', 17500], ['stars', 'ペガサスの星座', 'pt', 12500],
+    ['silver', 'クロームの疾走', 'band'], ['golden', '黄金の疾走', 'band'], ['tengel', 'TENGER優勝トロフィー', 'band'],
+    ['gear', '歯車時計', 'ultra', 27000], ['farm', 'おひるね牧場', 'ultra', 27000], ['eclipse', '紅翼の古城', 'ultra', 27000],
+    ['tcb', 'テンゲルカードバトル', 'ultra', 17000], ['moon', '三日月の仔馬', 'ultra', 37000], ['dawn', '雲の上の白い仔馬', 'ultra', 37000]
+  ].map(function (r, i) {      // no＝結果ボードカスタムの 中の 番号（1〜10。ほかは 0）・need＝その 番号まで 読み込む レースの 数
+    var no = r[2] === 'pack' ? i + 1 : 0;
+    return { id: r[0], name: r[1], how: r[2], price: r[3] || 0, no: no, need: no ? BOARD_NEED[no - 1] : 0 };
   });
-  // noWall（第4.325版・まさちゃん 2026/12/30 11:54「ここの壁紙は、ボードを持つ馬はつけられないようにして！」＝ウルトラパックの 6つの 写真）：'ultra'＝ウルトラパックの 壁紙では 付けられない
-  //   （ウルトラパックの ボードは 上に 馬や 雲の 絵が あって、ボードを持つ馬が ボードから はなれて 宙に うく）。選んだ ものは そのまま 残る（ほかの 壁紙に もどすと また 出る）
-  function boardWall(it, ultra) { return !(it && it.noWall === 'ultra' && ultra); }
-  // その 飾りを 的中の とき（kind＝'hit'）・ハズレの とき（'miss'）に 使えるか（じゅんび中は 使えない）
-  function boardFits(it, kind) { if (!it || !it.ready) return false; return kind === 'miss' ? (it.when === 'all' || it.when === 'miss') : it.when !== 'miss'; }
-  // 第4.113版：的中の とき・ハズレの とき の 2つの 選択 sel＝{ hit, miss }（'none'＝なし・''＝まだ 選んで いない＝つぎに 解放した 飾りを そのまま 使う）
+  var BOARD_BY = {}; BOARD_ITEMS.forEach(function (x) { BOARD_BY[x.id] = x; });
+  var BOARD_PACK = BOARD_ITEMS.filter(function (x) { return x.how === 'pack'; });
+  function boardItem(id) { return Object.prototype.hasOwnProperty.call(BOARD_BY, String(id)) ? BOARD_BY[String(id)] : null; }
+  // 台帳の しるし（unlock-rb:<id>）
+  function boardKey(id) { return 'rb:' + id; }
+  // その ボードが 使えるか（events＝台帳・reads＝結果ボードカスタムを 買った あとに 読み込んだ レース）
+  function boardHas(events, reads, id) {
+    var it = boardItem(id); if (!it) return false;
+    if (it.how === 'pack') return boardOwned(events) && it.no <= boardUnlocked(reads);
+    if (it.how === 'band') return unlocked(events, 'theme:' + it.id);
+    if (it.how === 'ultra' && !ultraOwned(events)) return false;      // ウルトラパックを 返金した ときは 使えない（もう 一度 買うと もどる）
+    return unlocked(events, boardKey(it.id));
+  }
+  // ポイントで 解放できるか（まだ 持って いない・ウルトラパックの ものは 買って いる 人 だけ）
+  function boardBuyable(events, id) { var it = boardItem(id); return !!it && it.price > 0 && (it.how !== 'ultra' || ultraOwned(events)) && !unlocked(events, boardKey(it.id)); }
+  // 解放した 枚数（ぜんぶ）
+  function boardCount(events, reads) { return BOARD_ITEMS.filter(function (x) { return boardHas(events, reads, x.id); }).length; }
+  // 的中の とき（hit）・ハズレの とき（miss）の 2つの 選択 sel＝{ hit, miss }（'none'＝いつもの〈壁紙の ボード〉・''＝まだ 選んで いない＝つぎに 解放した ボードを そのまま 使う）
   function boardSlot(kind) { return kind === 'miss' ? 'miss' : 'hit'; }
-  // 選べる もの か（なし・いま ある 飾り）。前の 版の 飾り（第4.113版で 消した 1〜21）や じゅんび中は 選べない
-  function boardKnown(id) { return id === 'none' || BOARD_ITEMS.some(function (x) { return x.ready && x.id === id; }); }
-  // 台帳の board → sel。前の 版の 1つの 選択（board.sel）は 的中にも ハズレにも ついて いた ので 両方へ（知らない もの は ''）
-  //   第4.214版：消した 3こ（GONE_BOARD）を 付けて いた 所は、いま 解放して いる 中で その 所に 使える いちばん はじめの 飾り（まだ 1つも なければ ''）
+  function boardKnown(id) { return id === 'none' || !!boardItem(id); }
+  // 台帳の board → sel。前の 版の 1つの 選択（board.sel）は 的中にも ハズレにも ついて いた ので 両方へ（知らない もの は ''）。
+  //   前の 版の 飾り（GONE_BOARD）を 付けて いた 所は、結果ボードカスタムの もう 解放して いる 中の いちばん はじめの ボード（まだ 1枚も なければ ''）
   function boardSel(bd) {
     bd = bd || {};
     var old = typeof bd.sel === 'string' ? bd.sel : '', h = typeof bd.selHit === 'string' ? bd.selHit : old, m = typeof bd.selMiss === 'string' ? bd.selMiss : old;
-    var heal = function (id, kind) {
-      if (boardKnown(id)) return id;
-      if (GONE_BOARD.indexOf(id) < 0) return '';
-      var n = boardUnlocked(bd.reads);
-      for (var i = 0; i < n && i < BOARD_ITEMS.length; i++) if (boardFits(BOARD_ITEMS[i], kind)) return BOARD_ITEMS[i].id;
-      return '';
-    };
-    return { hit: heal(h, 'hit'), miss: heal(m, 'miss') };
+    var heal = function (id) { return boardKnown(id) ? id : GONE_BOARD.indexOf(id) >= 0 && boardUnlocked(bd.reads) > 0 ? BOARD_PACK[0].id : ''; };
+    return { hit: heal(h), miss: heal(m) };
   }
-  // いま ボードに つける もの（kind＝結果の 種類：'miss'＝ハズレの 所・ほか＝的中・デカ的中・ど的中…＝的中の 所）。解放ずみで その 結果に 使える ものだけ。なし なら ''
-  function boardActive(sel, reads, kind) {
-    var k = boardSlot(kind), id = sel ? sel[k] : '';
-    if (!id || id === 'none') return '';
-    var n = boardUnlocked(reads), it = BOARD_ITEMS.filter(function (x) { return x.id === id; })[0];
-    return it && it.no <= n && boardFits(it, k) ? it.id : '';
-  }
-  // n0 → n1 こ 解放した：その 間の 飾り（じゅんび中は のぞく）を、まだ 選んで いない 所（sel の hit・miss）に つける（sel を かえる）。解放した 飾りを 返す
+  // いま 結果に 出す ボード（kind＝結果の 種類：'miss'＝ハズレの 所・ほか＝的中の 所）。使えない・いつもの なら ''
+  function boardActive(sel, events, reads, kind) { var id = sel ? sel[boardSlot(kind)] : ''; return id && id !== 'none' && boardHas(events, reads, id) ? id : ''; }
+  // 結果ボードカスタムの n0 → n1 枚を 解放した：まだ 選んで いない 所（sel の hit・miss）に つける（sel を かえる）。解放した ボードを 返す
   function boardOpen(sel, n0, n1) {
-    var got = [];
-    for (var i = Math.max(0, n0); i < n1 && i < BOARD_ITEMS.length; i++) {
-      var it = BOARD_ITEMS[i]; if (!it.ready) continue;
-      got.push(it);
-      ['hit', 'miss'].forEach(function (k) { if (!boardKnown(sel[k]) && boardFits(it, k)) sel[k] = it.id; });
-    }
+    var got = BOARD_PACK.slice(Math.max(0, n0), Math.max(0, n1));
+    got.forEach(function (it) { ['hit', 'miss'].forEach(function (k) { if (!boardKnown(sel[k])) sel[k] = it.id; }); });
     return got;
   }
 
@@ -473,19 +462,13 @@
   // お得パックを 出すか：単品を どちらも 持って いない ときだけ（どちらか 1つ 持って いれば 残りの 単品だけ）
   function bundleOffer(events) { return !owned(events, 'wallpack') && !owned(events, 'board'); }
   function boardOwned(events) { return owned(events, 'board'); }
-  // 読み込んだ レースの 数 → 解放した 数（0〜12：じゅんび中の 番号も 数える）
+  // 読み込んだ レースの 数 → 結果ボードカスタムの 解放した 枚数（0〜10）
   function boardUnlocked(reads) { var n = 0; BOARD_NEED.forEach(function (k) { if ((+reads || 0) >= k) n++; }); return n; }
-  // つぎに 解放する 番号（じゅんび中も ふくむ・全部 解放ずみ なら null）：{ item, need（その 数）, left（あと いくつ）, from（ひとつ前の 数）}
+  // 結果ボードカスタムの つぎの 1枚（全部 解放ずみ なら null）：{ item, need（その 数）, left（あと いくつ）, from（ひとつ前の 数）}
   function boardNext(reads) {
-    var n = boardUnlocked(reads); if (n >= BOARD_ITEMS.length) return null;
-    var it = BOARD_ITEMS[n];
+    var n = boardUnlocked(reads); if (n >= BOARD_PACK.length) return null;
+    var it = BOARD_PACK[n];
     return { item: it, need: it.need, left: it.need - (+reads || 0), from: n ? BOARD_NEED[n - 1] : 0 };
-  }
-  // つぎに 解放する 飾り（じゅんび中は とばす・なければ null）：{ item, need, left }
-  function boardNextReady(reads) {
-    var r = +reads || 0;
-    for (var i = 0; i < BOARD_ITEMS.length; i++) { var it = BOARD_ITEMS[i]; if (it.ready && it.need > r) return { item: it, need: it.need, left: it.need - r }; }
-    return null;
   }
   // 壁紙パック（第4.92版・まさちゃんの 指定）：買い切り 1,500円・10枚（第4.147版：七夕を 外して 11 → 10枚）。買った あとに 読み込んだ レース（200P で 読んだ 1レース・読み直しと 5連の 予想は 数えない）
   //   5つごとに 1枚ずつ 解放（50レースで 全部）。順番は 着せ替えの 一覧の 順（kisekae の pack.order）。帯の 壁紙の ミッション（5・10・15枚：第4.160版）の 枚数に 数える
@@ -530,9 +513,9 @@
   function rowsOf(table, prefix, count, events, label) {
     return table.map(function (m) { var id = prefix + m[0], claimed = has(events, id); return { id: id, n: m[0], reward: m[1], label: label(m[0]), done: count >= m[0], claimed: claimed, claimable: count >= m[0] && !claimed }; });
   }
-  // 結果ボードカスタムの ミッション：count＝解放した 番号の 数（買って いなければ 0）
+  // 結果ボードの ミッション：count＝解放した 枚数（boardCount）
   function boardMissions(count, events) {
-    var rows = rowsOf(BOARD_MISSIONS, 'mission-board-', count, events, function (n) { return '結果ボードカスタム ' + n + 'こ解放'; });
+    var rows = rowsOf(BOARD_MISSIONS, 'mission-board-', count, events, function (n) { return '結果ボード ' + n + '枚解放'; });
     // 第4.120版：前の 版の「16こ解放」（mission-board-16）を 受け取った 人は「15こ解放」を 受け取った ことに（2回 もらえない）。第4.214版：「15こ解放」の 行は もう ない（受け取った ぶんは 台帳に 残る）
     if (has(events, 'mission-board-16')) rows.forEach(function (r) { if (r.n === 15) { r.claimed = true; r.claimable = false; } });
     return rows;
@@ -666,7 +649,8 @@
   var API = { PRODUCTS: PRODUCTS, PACKS: PACKS, SUBS: SUBS, COST: COST, SUB_DAYS: SUB_DAYS, MISSIONS: MISSIONS, FREE_TYPES: FREE_TYPES, UNLOCK_TYPES: UNLOCK_TYPES, ALL_TYPES: ALL_TYPES,
     balance: balance, plan: plan, txEvent: txEvent, refundEvent: refundEvent, giftEvent: giftEvent, missionEvent: missionEvent, spend: spend, unlock: unlock, unlocked: unlocked, has: has,
     TOYS: TOYS, toyName: toyName, compact: compact, carryOf: carryOf, carryDrop: carryDrop, merged: merged, CARRY_GRACE: CARRY_GRACE,
-    BOARD: BOARD, BOARD_NEED: BOARD_NEED, BOARD_ITEMS: BOARD_ITEMS, GONE_BOARD: GONE_BOARD, boardOwned: boardOwned, boardUnlocked: boardUnlocked, boardNext: boardNext, boardNextReady: boardNextReady, boardFits: boardFits, boardWall: boardWall,
+    BOARD: BOARD, BOARD_OFF: BOARD_OFF, BOARD_NEED: BOARD_NEED, BOARD_ITEMS: BOARD_ITEMS, BOARD_PACK: BOARD_PACK, GONE_BOARD: GONE_BOARD, boardItem: boardItem, boardKey: boardKey, boardHas: boardHas, boardBuyable: boardBuyable, boardCount: boardCount,
+      boardOwned: boardOwned, boardUnlocked: boardUnlocked, boardNext: boardNext,
     boardSlot: boardSlot, boardKnown: boardKnown, boardSel: boardSel, boardActive: boardActive, boardOpen: boardOpen, owned: owned,
     BUNDLE: BUNDLE, bundleOwned: bundleOwned, bundleOffer: bundleOffer, ULTRA: ULTRA, ultraOwned: ultraOwned, ultraBonusEvent: ultraBonusEvent, BOARD_MISSIONS: BOARD_MISSIONS, WALLP_MISSIONS: WALLP_MISSIONS, WALL_TOTAL: WALL_TOTAL,
     boardMissions: boardMissions, wallpMissions: wallpMissions, rowEvent: rowEvent, wallCountAll: wallCountAll, TC_MISSIONS: TC_MISSIONS, tcMissions: tcMissions, FIG_MISSIONS: FIG_MISSIONS, figMissions: figMissions, CAP: CAP, room: room, TICKET_OFF: TICKET_OFF, ticketPrice: ticketPrice, TICKET_POINTS: TICKET_POINTS, TOKEN_PACKS: TOKEN_PACKS, tokenPack: tokenPack, COIN_PACKS: COIN_PACKS, coinPack: coinPack,

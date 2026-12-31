@@ -137,21 +137,21 @@ try:
             pg.wait_for_timeout(1500)
             if want('board_hit'): shot(pg, 'board_hit', 200)
             pg.evaluate("() => TengelFx.close()"); pg.wait_for_timeout(600)
-        # 結果ボードカスタム（設定の 見本と 同じ 出し方：TengelFx.preview）
-        SPEC = {'r': 9, 'n': 12, 'ranks': {'6': 1, '2': 2, '10': 3, '7': 4, '1': 5, '4': 6, '11': 7, '5': 8, '9': 9, '3': 10, '8': 11, '12': 12},
-                'rows': [{'t': '馬単', 'state': '的中', 'hits': [[6, 2]], 'n': 6}, {'t': '3連単', 'state': '的中', 'hits': [[6, 2, 10]], 'n': 12}]}
-        for iid, n in (('cup', 4), ('bloom', 4), ('hoist', 4), ('snap', 4), ('toast', 4), ('race', 4)):
-            nm = 'bcp_' + iid
-            if not want(nm): continue
-            pg.evaluate("([s, id, n]) => TengelFx.preview(s, 'hit', { item: id, streak: n })", [SPEC, iid, n])
-            okk = None
-            for i in range(80):
-                pg.wait_for_timeout(150)
-                okk = pg.evaluate("""() => { const hb = document.querySelector('#fxOv .hb'), ov = hb && hb.parentNode, w = hb && hb.querySelector('.bcpw'); if (!w) return 0;
-                  const ims = [...w.querySelectorAll('img')]; return ov.classList.contains('bcpdone') && !w.classList.contains('bcpld') && ims.length > 0 && ims.every(i => i.complete && i.naturalWidth > 0) ? 1 : 0; }""")
-                if okk: break
-            pg.wait_for_timeout(1200); shot(pg, nm, 200); print(nm, 'ready', okk, flush=True)
-            pg.evaluate("() => TengelFx.close()"); pg.wait_for_timeout(500)
+        # 結果ボード（第4.329版の 35枚の うち、CM と 製品ページで 見せる 6枚：前の bcp_* は アプリに もう ない）。付けて いる ものを かえて、本番と 同じ 出し方（TengelFx.show）で 出す。色は 当たりの 大きさで かわる
+        RANK = {'6': 1, '2': 2, '10': 3, '7': 4, '1': 5, '4': 6, '11': 7, '5': 8, '9': 9, '3': 10, '8': 11, '12': 12}
+        TRI = {'hit': [6, 2, 10], 'big': [11, 6, 2], 'sd': [3, 6, 2], 'sgd': [3, 11, 6], 'gk': [3, 11, 6]}
+        # 大きさ：nm＝時計の 帯と ホームバーの 所を のぞいた 画面・nm_890／nm_914＝画面の いちばん 下まで（本物の iPhone と 同じ：絵は ホームバーの 所まで ある。CM と 製品ページの 端末 22・プレビュー 46）
+        for iid, kd in (('ukiyoe', 'gk'), ('gold', 'sd'), ('pirate', 'big'), ('cute', 'sd'), ('deepsea', 'sgd'), ('night', 'hit')):
+            for hh, ins in ((868, 0), (890, 22), (914, 34)):
+                nm = 'rb_' + iid + ('' if hh == 868 else f'_{hh}')
+                if not want(nm): continue
+                spec = {'force': kd, 'r': 9, 'n': 12, 'ranks': RANK, 'rows': [{'t': '3連単', 'state': '的中', 'hits': [TRI[kd]], 'n': 12}, {'t': '馬単', 'state': '的中', 'hits': [TRI[kd][:2]], 'n': 6}, {'t': 'ワイド', 'state': '不的中', 'hits': [], 'n': 3}]}
+                pg.set_viewport_size({'width': 443, 'height': hh}); pg.evaluate("(v) => document.documentElement.style.setProperty('--bottom-inset', v + 'px')", ins); pg.wait_for_timeout(250)
+                pg.evaluate("([s, id]) => { TengelFx.set({ calm: true }); TengelWallet.board.active = () => id; TengelFx.show(Object.assign({ streak: { hit: 1, big: 2, sd: 3, sgd: 4, gk: 4 }[s.force] || 1 }, s)); }", [spec, iid]); pg.wait_for_timeout(400); pg.evaluate("() => TengelFx.tap()")
+                pg.wait_for_function("(id) => { const n = TengelBoard.now(); return n && n.id === id && n.on && n.end; }", arg=iid, timeout=15000); shot(pg, nm, 500)
+                print(nm, kd, '時計の 帯', pg.evaluate("() => { const x = (window.__bridge || []).filter(q => q.name === 'statusBar').pop(); return x ? x.payload : document.querySelector('#fxOv').getAttribute('data-sb'); }"), flush=True)
+                pg.evaluate("() => { TengelFx.close(); TengelFx.set({ calm: false }); document.documentElement.style.removeProperty('--bottom-inset'); }"); pg.wait_for_timeout(300)
+        pg.set_viewport_size({'width': 443, 'height': 868}); pg.wait_for_timeout(200)
         # 推し馬（作戦会議の 推し馬の ボード：架空の 馬）
         if any(want(n) for n in ('oshi_form', 'oshi', 'plan')):
             pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(500); pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(300)

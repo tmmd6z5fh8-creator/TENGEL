@@ -28,9 +28,9 @@ src, fx, pui, man = rd('src.html'), rd('fx.js'), rd('points_ui.js'), rd('manual/
 if 'code' in PARTS:
     print('■ 書き方')
     check("const FIT_GAP = 8, FIT_MIN = 0.4, CLOSE_Y = 734;" in fx and 'function boardFit() {' in fx and 'function fitWatch() {' in fx
-          and "hb.style.setProperty('scale', String(s));" in fx and "if (hb.classList.contains('bcpic') || cur.stage.querySelector('.mem')) return;" in fx
+          and "hb.style.setProperty('scale', String(s));" in fx and "if (!cur || !cur.stage || cur.pic) return;" in fx and "if (cur.stage.querySelector('.mem')) return;" in fx
           and "    boardFit(); fitWatch();" in fx and "try { if (c.fitRO) c.fitRO.disconnect(); } catch (e) { /* なし */ }" in fx,
-          '⑥fx.js：結果ボードを 閉じるの 上（8px）に おさまる 大きさに（scale・translate：出る 動きの transform は そのまま）・絵の ボードと 思い出のレースは しない・閉じたら 見張りを やめる')
+          '⑥fx.js：結果ボードを 閉じるの 上（8px）に おさまる 大きさに（scale・translate：出る 動きの transform は そのまま）・結果ボード（第4.329版：画面 いっぱいの 絵）と 思い出のレースは しない・閉じたら 見張りを やめる')
     check("const raddBtns = (k = 'radd') => `<div class=\"toggles bettypes\" data-k=\"${k}\">" in src and '<span class="lab">券種の行を足す（🔒はPカスタムで解放）</span>${raddBtns()}' in src
           and '<div class="radd rladd"><span class="lab">続けて券種の行を足す</span>${raddBtns(\'raddl\')}</div>' in src
           and "const ab = e.target.closest('[data-k=radd] button, [data-k=raddl] button');" in src,
@@ -202,9 +202,8 @@ if [x for x in PARTS if x in ('board', 'app', 'ultra', 'win5', 'moon', 'close')]
                 v2 = pg.evaluate("""async () => { const hb = document.querySelector('.fxs .hb'), ul = hb.querySelector('.brows'), f0 = +hb.dataset.fit;
                   for (let i = 0; i < 2; i++) ul.appendChild(ul.lastElementChild.cloneNode(true));
                   await new Promise(r => setTimeout(r, 300)); const f1 = +hb.dataset.fit;
-                  hb.classList.add('bcpic'); ul.appendChild(ul.lastElementChild.cloneNode(true)); await new Promise(r => setTimeout(r, 300));
-                  return { f0, f1, pic: hb.dataset.fit || '', sc: hb.style.scale || '' }; }""")
-                check(v2['f1'] < v2['f0'] and v2['pic'] == '' and v2['sc'] == '', f'⑥あとから 行が ふえたら もう一度 ちぢめる（{v2["f0"]} → {v2["f1"]}）・絵の ボード（bcpic）は ちぢめない')
+                  return { f0, f1 }; }""")
+                check(v2['f1'] < v2['f0'], f'⑥あとから 行が ふえたら もう一度 ちぢめる（{v2["f0"]} → {v2["f1"]}）')
                 pg.evaluate("() => TengelFx.close()"); pg.wait_for_timeout(200)
                 check(not er and pg.evaluate("() => !document.querySelector('#fxOv')"), f'⑥閉じても エラーなし（{er[:2]}）')
                 ctx.close()

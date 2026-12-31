@@ -5,11 +5,10 @@
 //  ・読み込み（画像の読み取り）1レース 1,000P（第4.212版：200P → 400P・第4.230版：400P → 800P・第4.261版：800P → 1,000P）。同じレースの読み直しは 0P（11.4）。5連の予想も 1レースごとに 1,000P（第4.212版：前は 5レースまとめて 200P・第4.230版：400P → 800P）
 //  ・第4.212版（まさちゃん 2026/11/23）：値段は ぜんぶ points.js の COST から 出す（画面の 文も）・おもちゃ（お世話チャレンジ・TENGERカードバトル）の 解放（toy）・
 //    古い 履歴を まとめる（points.js の compact：3年より 前は 自動・「古い台帳をリセットする」は old_reset.js から）
-//  ・第4.91版：結果ボードカスタム（買い切り 2,200円・非消耗型）。買ったら 台帳に tx-<取引> の unlock（what＝board）。買った あとに 読み込んだ レースの 数（board.reads）で
-//    12こを 順に 解放（points.js の BOARD：第4.113版で 16こ・6レースごと → 第4.120版で 15こ → 第4.214版で 12こ。1〜11 は まさちゃんの 絵の ボード・12 は「ボードを持つ馬」）。
-//    第4.113版：的中の とき（board.selHit）・ハズレの とき（board.selMiss）で べつべつに 1つずつ 使う（前の 1つの board.sel は 両方へ うつす）。
-//    連続的中の 数（board.streak：結果を 決めた レースごと・同じ レースは 1回）は 数えて おく（第4.113版：出世馬は 消した ので いまは どの 飾りも 使わない）
-//    第4.121版：まさちゃんの 絵の ボード（1〜14）は 連続的中の 数（streak）と 続けて ハズレた 数（board.mstreak：ハズレで +1・的中で 0）で 絵が かわる
+//  ・第4.91版：結果ボードカスタム（買い切り・非消耗型）。買ったら 台帳に tx-<取引> の unlock（what＝board）。買った あとに 読み込んだ レースの 数（board.reads）で 1枚ずつ 解放。
+//    的中の とき（board.selHit）・ハズレの とき（board.selMiss）で べつべつに 1枚ずつ 使える（第4.113版）
+//    第4.329版（まさちゃん 2026/12/31 23:18）：結果ボードを 35枚に 入れかえた（points.js の BOARD_ITEMS）。結果ボードカスタムは 10枚・5レースごと。ほかは ポイントで 解放（unlock-rb:<壁紙の id>：
+//    壁紙の ポイント − 5,000P・ウルトラパックの 6枚は ウルトラパックを 持って いる 人）・帯の 3枚は 帯の 壁紙と 一緒。出す 所と 選ぶ 画面は rboard.js
 //  ・第4.92版：壁紙パック（買い切り 1,500円・非消耗型）。買ったら 台帳に tx-<取引> の unlock（what＝wallpack）。買った あとに 読み込んだ レースの 数（pack.reads）で
 //    新しい 壁紙 10枚（第4.147版で 七夕を 外した：11 → 10枚）を 5レースごとに 1枚ずつ 解放（points.js の WALLPACK・並びは kisekae.js）。帯の 壁紙の ミッションの 枚数に 数える
 //  ・第4.114版（まさちゃん 2026/11/01）：結果ボードカスタム 1,500円・お得パック（jp.tengel.app.bundle1・2,200円＝壁紙パックと 結果ボードカスタムの セット。持って いれば 両方を 持って いる 扱い）。
@@ -259,10 +258,10 @@
     if (r && r.ok && r.tx) {
       takeTx.held = 0; takeTx.ultra = null;
       const added = await takeTx(r.tx, 'buy'), held = takeTx.held || 0;
-      if (Pd.kind === 'unlock' && Pd.what === 'ultra') { const u = takeTx.ultra || {}; toast(P.ultraOwned(W.events) ? `🎉 ${Pd.name}を買ったよ！射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類が使えるよ` + (u.already ? '（特典は前に受け取り済みだよ）' : `。特典：${ultraGift()}${heldNote(held)}`) : '✅ 買えたよ', 7000); }      // 第4.280版
+      if (Pd.kind === 'unlock' && Pd.what === 'ultra') { const u = takeTx.ultra || {}; toast(P.ultraOwned(W.events) ? `🎉 ${Pd.name}を買ったよ！射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類と結果ボード6枚が使えるよ` + (u.already ? '（特典は前に受け取り済みだよ）' : `。特典：${ultraGift()}${heldNote(held)}`) : '✅ 買えたよ', 7000); }      // 第4.280版
       else if (Pd.kind === 'unlock') toast(P.owned(W.events, Pd.what) ? (Pd.what === 'wallpack' ? `🎉 ${Pd.name}を買ったよ！これから読み込むレース5つごとに新しい壁紙が1枚ずつ解放されるよ`
-        : Pd.what === 'bundle' ? `🎉 ${Pd.name}を買ったよ！壁紙パックと結果ボードカスタムが使えるよ。これから読み込むレースの数で1つずつ解放されるよ`
-        : `🎉 ${Pd.name}を買ったよ！これから読み込むレース${P.BOARD.steps[0][1]}つで1つ目が解放されるよ`) : '✅ 買えたよ', 4800);
+        : Pd.what === 'bundle' ? `🎉 ${Pd.name}を買ったよ！壁紙パックと結果ボードカスタムが使えるよ。これから読み込むレースの数で1枚ずつ解放されるよ`
+        : `🎉 ${Pd.name}を買ったよ！これから読み込むレース${P.BOARD.steps[0][1]}つごとに新しい結果ボードが1枚ずつ解放されるよ`) : '✅ 買えたよ', 4800);
       else toast(added || held ? `✅ ${pts(added + held)}が届いたよ（合計 ${pts(total())}）${heldNote(held)}` : '✅ 買えたよ（このPはもう入っているよ）', held ? 6000 : 4000);
       if (Pd.kind === 'sub') refreshSubStatus();
     } else if (r && r.state === 'cancelled') { /* やめた */ }
@@ -386,13 +385,13 @@
   const packN = () => packInfo().n;
   // 第4.113版：的中の とき（selHit）・ハズレの とき（selMiss）の 2つ。'none'＝なし・''＝まだ 選んで いない（つぎに 解放した 飾りを そのまま 使う）
   const BSLOT = { hit: 'selHit', miss: 'selMiss' };
-  // n0 → n1 こ 解放した：その 間の 飾り（じゅんび中は のぞく）を、まだ 選んで いない 所に つける（points.js の boardOpen）。解放した 飾りを 返す
+  // 結果ボードカスタムの n0 → n1 枚を 解放した：まだ 選んで いない 所に つける（points.js の boardOpen）。解放した ボードを 返す
   function boardOpened(n0, n1) {
     const bd = W.board, sel = { hit: bd.selHit, miss: bd.selMiss }, got = P.boardOpen(sel, n0, n1);
     bd.selHit = sel.hit; bd.selMiss = sel.miss;
     return got;
   }
-  // 買った あとの 読み込み（200P を 使った 1レース）を 数える。新しく 解放した 飾りを 返す（じゅんび中の 番号だけ なら null）
+  // 買った あとの 読み込み（ポイントを 使った 1レース）を 数える。新しく 解放した ボードを 返す（なければ null）
   function boardRead() {
     if (!W || !P.boardOwned(W.events)) return null;
     const bd = W.board, before = P.boardUnlocked(bd.reads);
@@ -400,28 +399,33 @@
     const got = boardOpened(before, P.boardUnlocked(bd.reads));
     return got.length ? got[got.length - 1] : null;
   }
+  // 第4.329版：owned・reads・n・next＝結果ボードカスタム（買い切りの 10枚）の 進み具合。list＝35枚 ぜんぶ（has＝使える・buyable＝ポイントで 解放できる）・count＝解放した 枚数
   function boardInfo() {
-    const owned = !!W && P.boardOwned(W.events), bd = (W && W.board) || { reads: 0, selHit: '', selMiss: '', streak: 0, mstreak: 0 };
-    const n = owned ? P.boardUnlocked(bd.reads) : 0, pick = id => (P.boardKnown(id) ? id : '');
-    return { owned, reads: owned ? bd.reads : 0, n, next: owned ? P.boardNext(bd.reads) : null, nextReady: owned ? P.boardNextReady(bd.reads) : null,
-      selHit: pick(bd.selHit), selMiss: pick(bd.selMiss), streak: bd.streak || 0, mstreak: bd.mstreak || 0, items: P.BOARD_ITEMS, need: P.BOARD_NEED };
+    const owned = !!W && P.boardOwned(W.events), bd = (W && W.board) || { reads: 0, selHit: '', selMiss: '', streak: 0, mstreak: 0 }, ev = W ? W.events : [];
+    const pick = id => (P.boardKnown(id) ? id : ''), list = P.BOARD_ITEMS.map(x => Object.assign({}, x, { has: P.boardHas(ev, bd.reads, x.id), buyable: P.boardBuyable(ev, x.id) }));
+    return { owned, reads: owned ? bd.reads : 0, n: owned ? P.boardUnlocked(bd.reads) : 0, total: P.BOARD_PACK.length, every: P.BOARD.steps[0][1], next: owned ? P.boardNext(bd.reads) : null, ultra: !!W && P.ultraOwned(ev),
+      selHit: pick(bd.selHit), selMiss: pick(bd.selMiss), streak: bd.streak || 0, mstreak: bd.mstreak || 0, list, count: list.filter(x => x.has).length };
   }
-  // いま ボードに つける もの（kind＝結果の 種類：'miss'＝ハズレの 所・ほか＝的中の 所。買って いて・解放ずみで・選んで いて・その 結果に 使える もの）。なし なら ''
-  function boardActive(kind) {
-    const i = boardInfo();
-    return i.owned ? P.boardActive({ hit: i.selHit, miss: i.selMiss }, i.reads, kind) : '';
-  }
-  // 選ぶ（kind：'hit'＝的中の とき・'miss'＝ハズレの とき／id：'none'＝なし）
+  // いま 結果に 出す ボード（kind＝結果の 種類：'miss'＝ハズレの 所・ほか＝的中の 所。解放ずみで 選んで いる もの）。なし なら ''
+  function boardActive(kind) { return W ? P.boardActive({ hit: W.board.selHit, miss: W.board.selMiss }, W.events, W.board.reads, kind) : ''; }
+  // 選ぶ（kind：'hit'＝的中の とき・'miss'＝ハズレの とき・'both'＝両方／id：'none'＝いつもの〈壁紙の ボード〉）
   async function boardSelect(id, kind) {
     await walletReady;
-    const i = boardInfo(), k = P.boardSlot(kind);
-    if (id !== 'none') { const it = P.BOARD_ITEMS.find(x => x.id === id); if (!it || !i.owned || it.no > i.n || !P.boardFits(it, k)) return false; }
-    W.board[BSLOT[k]] = id; await save(); boardEmit('select', { item: id, kind: k });
+    if (id !== 'none' && !P.boardHas(W.events, W.board.reads, id)) return false;
+    (kind === 'both' ? ['hit', 'miss'] : [P.boardSlot(kind)]).forEach(k => { W.board[BSLOT[k]] = id; });
+    await save(); boardEmit('select', { item: id, kind: kind === 'both' ? 'both' : P.boardSlot(kind) });
+    return true;
+  }
+  // ポイントで 解放する（値段は 表：下の unlock）。解放したら 的中と ハズレの 両方に 付ける
+  async function boardBuy(id) {
+    const it = P.boardItem(id); if (!it || !(it.price > 0)) return false;
+    if (!(await unlock(P.boardKey(id), it.price))) return false;
+    await boardSelect(id, 'both'); boardEmit('buy', { item: id });
     return true;
   }
   // 連続的中：結果を 決めた レース（同じ レースは 1回）。どれか 1つの 券種が 的中なら +1・全部 ハズレなら 0。
   //   第4.121版：続けて ハズレた 数（mstreak）も 数える（ハズレで +1・的中で 0）。返り値：的中なら 連続的中の 数・ハズレなら 続けて ハズレた 数
-  //   （src.html が 演出の spec.streak に 渡す → bcx.js が 絵の ボードの 段を 決める：的中①〜⑨＝連続的中・ハズレ①〜⑤＝続けて ハズレた 数）
+  //   （src.html が 演出の spec.streak に 渡す → 結果ボードの 色：第4.329版・rboard.js の vOf）
   async function boardResult(id, hit) {
     await walletReady;
     const bd = W.board, key = String(id || '');
@@ -453,8 +457,8 @@
     return true;
   }
   const countedN = () => W ? Object.keys(W.counted).length : 0;
-  // 第4.114版：結果ボードカスタムの 解放の 数（買って いなければ 0）・壁紙の 枚数（帯も 数える）
-  const boardMissionN = () => (W && P.boardOwned(W.events) ? P.boardUnlocked(W.board.reads) : 0);
+  // 第4.114版：解放した 結果ボードの 枚数（第4.329版：35枚 ぜんぶの うち）・壁紙の 枚数（帯も 数える）
+  const boardMissionN = () => (W ? P.boardCount(W.events, W.board.reads) : 0);
   const wallAllN = () => (W ? P.wallCountAll(W.events, packN()) : 0);
   // 第4.130版：トレーニングセンターの お世話の 合計（tc_launch.js の TCInfo：この 端末の 中・馬が リセット されても 減らない）
   const tcTotal = () => { try { return window.TCInfo ? (window.TCInfo.total() || 0) : 0; } catch (e) { return 0; } };
@@ -477,7 +481,8 @@
       if (!wm || !wm.claimable) return;
       P.wallMissionEvents(wm, device(), NOW()).forEach(e => { if (!P.has(W.events, e.id)) W.events.push(e); });
       await save(); paintAll();
-      toast(`✅ ${wm.label}を受け取ったよ！設定の「着せ替え」で使えるよ`, 4000);
+      const nb = P.boardItem(wm.theme);      // 第4.329版：おそろいの 結果ボードも 一緒に 使える
+      toast(`✅ ${wm.label}を受け取ったよ！設定の「着せ替え」で使えるよ${nb ? `。おそろいの結果ボード「${nb.name}」も使えるよ` : ''}`, 5200);
       unlockFx(msRowSel(id), '受け取り！');
       return;
     }
@@ -506,6 +511,7 @@
     // 第4.139版（念のため）：券種・マザーデータの 枠の 値段は 表（points.js の COST）から。画面に 書いて ある 数字（data-cost）は 使わない
     if (/^type:/.test(key)) cost = P.COST.type; else if (/^slot:/.test(key)) cost = P.COST.slot;
     else if (/^toy:/.test(key)) { if (!P.toyName(key.slice(4))) return false; cost = P.COST.toy; }      // 第4.212版：おもちゃ（決まった 2つ だけ・値段は 表から）
+    else if (/^rb:/.test(key)) { const it = P.boardItem(key.slice(3)); if (!it || !P.boardBuyable(W.events, it.id)) return false; cost = it.price; opt = null; }      // 第4.329版：結果ボード（ポイントの ものだけ・ウルトラパックの ものは 持って いる 人だけ・値段は 表から・チケットは 使えない）
     cost = Math.max(0, Math.round(+cost || 0));
     ensure(cost);
     const next = P.unlock(W.events, key, cost, device(), NOW(), opt || null);
@@ -584,7 +590,8 @@
     // 第4.291版（まさちゃん 2026/12/15 17:45「ここの説明についてる絵文字無くして！」）：札と 購入画面の 説明の 絵文字（🎁🎯🃏🖼）を なくした
     return `<div class="ptultra${own ? ' on' : ''}"><div class="uth"><b>ウルトラパック</b>${own ? '<span class="chip">購入済み</span>' : `<span class="pp">${esc(price(U.product))}</span>`}</div>`
       + `<ul class="utl"><li>トレーニングセンターに<b>射的抽選</b>を追加</li><li>TENGERカードバトルに<b>新弾パック「五宝の覚醒」</b>を追加</li>`
-      + `<li><b>新しい壁紙6種類</b>を追加（はじめはカギつき。ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li></ul>`
+      + `<li><b>新しい壁紙6種類</b>を追加（初めはカギつき。ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li>`
+      + `<li><b>壁紙とおそろいの結果ボード6枚</b>を追加（ポイントで1つずつ解放）<small>${P.BOARD_ITEMS.filter(x => x.how === 'ultra').map(x => `${esc(x.name)} ${pts(x.price)}`).join('・')}</small></li></ul>`
       + `<div class="utb"><b>購入特典</b><span>壁紙チケット×${U.wallTickets}</span><span>${pts(U.points)}</span>${U.ct.map(([x, n]) => `<span>バトルコイン増幅チケット ×${x}（${n}枚）</span>`).join('')}</div>`
       + (own ? '' : '<div class="row"><button class="btn primary" type="button" data-pt="ulbuy">買う</button></div>')      // ポイントの パックの「buy」と 分ける // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
       + `<p class="ptnote">買い切り（1回の購入でずっと使えるよ）。特典は1回の購入につき1回だけ（入れ直したときの「購入を復元」ではもう一度はもらえないよ）</p></div>`;
@@ -708,6 +715,7 @@
     const k = String(key || ''); if (k.startsWith('type:')) return k.slice(5);
     if (k.startsWith('slot:')) { const n = +k.slice(5), lab = SLOT_LABEL(n); try { const nm = (TL.slots.names() || {})[n] || lab; return nm === lab ? lab : `${lab}「${nm}」`; } catch (e) { return lab; } }
     if (k.startsWith('theme:')) { try { const t = (window.TengelKisekae.list() || []).find(x => x.id === k.slice(6)); if (t) return `壁紙「${t.name}」`; } catch (e) { /* なし */ } const gn = (P.GONE_NAMES || {})[k.slice(6)]; return gn ? `壁紙「${gn}」（なくなった壁紙）` : `壁紙 ${k.slice(6)}`; }
+    if (k.startsWith('rb:')) { const it = P.boardItem(k.slice(3)); return `結果ボード「${it ? it.name : k.slice(3)}」`; }      // 第4.329版
     if (k === 'board') return '結果ボードカスタム（買い切り）';
     if (k === 'wallpack') return '壁紙パック（買い切り）';
     if (k === 'bundle') return 'お得パック（壁紙パックと結果ボードカスタム・買い切り）';
@@ -798,7 +806,7 @@
     + '#ulOv .ulft{min-width:0;flex:1 1 auto}#ulOv .ultag{display:inline-block;margin-bottom:4px;padding:0 8px;border-radius:999px;background:linear-gradient(90deg,#ff5fa2,#ffb03a);color:#fff;font-size:10.5px;font-weight:900;letter-spacing:.08em}'
     + '#ulOv .ulimg{flex:none;display:block;object-fit:cover;border-radius:10px;box-shadow:0 6px 14px rgba(0,0,0,.45)}#ulOv .ulimg.sh{width:118px;height:130px;border:1px solid rgba(240,199,92,.6)}#ulOv .ulimg.pk{width:84px;height:auto;object-fit:contain;box-shadow:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}'
     + '#ulOv .ulw,#ulOv .ulg{display:block}#ulOv .ulwg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}'
-    + '#ulOv .ulwg figure{margin:0;min-width:0}#ulOv .ulwg img{display:block;width:100%;height:auto;aspect-ratio:390/160;object-fit:cover;border-radius:8px;border:1px solid rgba(240,199,92,.45)}#ulOv .ulwg figcaption{margin-top:3px;font-size:11px;line-height:1.3;text-align:center;color:#f4dfaa;word-break:keep-all;overflow-wrap:anywhere}'
+    + '#ulOv .ulwg figure{margin:0;min-width:0}#ulOv .ulwg img{display:block;width:100%;height:auto;aspect-ratio:390/160;object-fit:cover;border-radius:8px;border:1px solid rgba(240,199,92,.45)}#ulOv .ulwg figcaption{margin-top:3px;font-size:11px;line-height:1.3;text-align:center;color:#f4dfaa;word-break:keep-all;overflow-wrap:anywhere}#ulOv .ulb .ulwg img{aspect-ratio:3/4;object-position:50% 27%}'
     + '#ulOv .ulgg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}'
     + '#ulOv .ulgi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:8px 6px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(240,199,92,.35);text-align:center}'
     + '#ulOv .ulgi b{font-size:12.5px;line-height:1.35;color:#fff0c2}#ulOv .ulgi small{font-size:11px;color:#e3d2a6}#ulOv .ulgi img{display:block;width:100%;max-width:140px;height:auto}#ulOv .ulgi img.ultki{width:auto;max-width:118px;max-height:59px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}'
@@ -819,11 +827,13 @@
   function ultraSheet(from) {
     const U = P.ULTRA, own = P.ultraOwned(W.events), pr = esc(yenTxt(price(U.product))), ld = UL_LEAD[from];
     return '<div class="ulsheet">'
-      + `<div class="ulhero"><span class="ulk">ULTRA PACK</span><h2>ウルトラパック</h2><p>射的抽選・新弾パック・新しい壁紙6種類が<br>ぜんぶ遊べるようになる！</p>${own ? '<span class="ulown">✓ 購入済み</span>' : `<span class="ulpr"><b>${pr}</b></span>`}</div>`
+      + `<div class="ulhero"><span class="ulk">ULTRA PACK</span><h2>ウルトラパック</h2><p>射的抽選・新弾パック・新しい壁紙と結果ボードが<br>全部楽しめるようになる！</p>${own ? '<span class="ulown">✓ 購入済み</span>' : `<span class="ulpr"><b>${pr}</b></span>`}</div>`
       + (ld && !own ? `<p class="ullead">${ld[1]}</p>` : '')
       + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
       + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
-      + `<div class="ulf ulw"><h3>新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンと結果ボードも専用のデザイン。はじめはカギつき（ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）。</p></div>`
+      + `<div class="ulf ulw"><h3>新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンも専用のデザイン。初めはカギつき（ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）。</p></div>`
+      // 第4.329版：おそろいの 結果ボード 6枚
+      + `<div class="ulf ulw ulb"><h3>おそろいの結果ボード6枚</h3><div class="ulwg">${P.BOARD_ITEMS.filter(x => x.how === 'ultra').map(x => `<figure><img src="rb_${esc(x.id)}_t.webp" alt="" decoding="async"><figcaption>${esc(x.name)}</figcaption></figure>`).join('')}</div><p>結果の画面いっぱいの絵。当たりの大きさで銅・銀・金・虹に色が変わるよ（ポイントで1つずつ解放・壁紙より${pts(P.BOARD_OFF)}安い）。</p></div>`
       // 第4.286版（まさちゃん 2026/12/14 11:42「一枚目、壁紙チケットの画像はデータあるでしょ？その画像にして！」）：購入特典の 壁紙チケットは アプリの 壁紙チケットの 絵
       //   （tk_ticket.webp：チケット扉で もらう 絵と 同じ）。前は CSS で 描いた 金色の 札に 🎫。絵が 読めない ときは 前の 札（下の error）
       + `<div class="ulf ulg"><h3>購入特典</h3><div class="ulgg"><div class="ulgi"><span class="ulpt" aria-hidden="true">P</span><b>${pts(U.points)}</b></div><div class="ulgi"><img class="ultki" src="tk_ticket.webp" alt="" decoding="async" data-alt="ultk"><span class="ultk" aria-hidden="true" hidden>🎫</span><b>壁紙チケット ×${U.wallTickets}</b></div>`
@@ -887,11 +897,11 @@
     return `<div class="msrow${m.claimable ? ' can' : ''}" data-mid="${esc(m.id)}"><div><div class="mn">${esc(m.label)}　<span class="muted" style="font-weight:400">${pts(m.reward)}</span></div><div class="md">${md}</div><div class="bar"><i style="width:${w}%"></i></div></div>`
       + `<div>${m.claimable ? `<button class="btn primary" type="button" data-pt="claim" data-id="${m.id}">受け取る</button>` : m.claimed ? '<span class="chip">✓</span>' : ''}</div></div>`;
   }
-  // 結果ボードカスタムの ミッション（第4.114版・第4.120版で さいごを 15こに・第4.214版で 12こ まで）：解放した 番号の 数（3・6・9・12こ）→ ポイント
+  // 結果ボードの ミッション（第4.114版・第4.214版で 12こ まで・第4.329版：35枚の うち 解放した 枚数）：3・6・9・12枚 → ポイント
   function boardRowsHtml() {
-    const n = boardMissionN(), owned = !!W && P.boardOwned(W.events), ms = P.boardMissions(n, W ? W.events : []);
-    let h = `<p class="hint" style="margin:0 0 4px">設定の「結果ボードカスタム」で解放した数（買った後に読み込んだレースの数で番号の順に解放）でポイントがもらえるよ。今 <b>${n}個</b>${owned ? '' : '（結果ボードカスタムを買うと進むよ）'}</p><div>`;
-    ms.forEach(m => { h += rowHtml(m, n, 'こ'); });
+    const n = boardMissionN(), ms = P.boardMissions(n, W ? W.events : []);
+    let h = `<p class="hint" style="margin:0 0 4px">設定の「結果ボード」で解放した枚数（ポイント・結果ボードカスタム・ウルトラパック・帯の全部）でポイントがもらえるよ。今 <b>${n}枚</b>（全部で${P.BOARD_ITEMS.length}枚）</p><div>`;
+    ms.forEach(m => { h += rowHtml(m, n, '枚'); });
     return h + '</div>';
   }
   // 第4.306版：今 解放できる 壁紙の 数（ウルトラパックを 持って いれば その 6枚も 足す：ウルトラパックの 壁紙も ポイントか チケットで 解放すると 数える）
@@ -922,7 +932,7 @@
     const hh = holdHtml();
     box.innerHTML = `<p class="hint" style="margin:0 0 8px">ミッションは、画面の上の<b>「ミッション」</b>からも見られるよ（受け取りもできるよ）。</p>` + (hh ? '<h3 style="margin:6px 0 4px">預かりポイント</h3>' + hh + '<h3 style="margin:14px 0 4px">ポイントミッション</h3>' : '') + missionRowsHtml()
       + '<h3 style="margin:14px 0 4px">壁紙のミッション</h3>' + wallRowsHtml() + wallpRowsHtml()
-      + '<h3 style="margin:14px 0 4px">結果ボードカスタムのミッション</h3>' + boardRowsHtml()
+      + '<h3 style="margin:14px 0 4px">結果ボードのミッション</h3>' + boardRowsHtml()
       + '<h3 style="margin:14px 0 4px">トレーニングセンターのミッション</h3>' + tcRowsHtml()
       + '<h3 style="margin:14px 0 4px">思い出フィギュアのミッション</h3>' + figRowsHtml();
   }
@@ -969,7 +979,7 @@
       + '<div class="msb"><div class="card setsec" id="msHoldCard" hidden><h2>預かりポイント</h2><div class="ptbody" id="msHold"></div></div>'
       + '<div class="card setsec"><h2>ポイントミッション</h2><div class="ptbody" id="msPts"></div></div>'
       + '<div class="card setsec"><h2>壁紙ミッション</h2><div class="ptbody" id="msWall"></div><div class="ptbody" id="msWallp"></div></div>'
-      + '<div class="card setsec"><h2>結果ボードカスタムミッション</h2><div class="ptbody" id="msBoard"></div></div>'
+      + '<div class="card setsec"><h2>結果ボードミッション</h2><div class="ptbody" id="msBoard"></div></div>'
       + '<div class="card setsec"><h2>トレーニングセンターミッション</h2><div class="ptbody" id="msTc"></div></div>'
       + '<div class="card setsec"><h2>思い出フィギュアミッション</h2><div class="ptbody" id="msFig"></div></div><div id="msRev"></div>'
       + `<p class="hint" style="margin:0 0 6px">ポイントミッションは、${pts(P.COST.read)}を使って判定して記録したレースの数（「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。</p></div>`;      // 第4.291版：見直し基準の 一言は なくした（App Store版は 見直し基準を 出さない）
@@ -1316,13 +1326,8 @@
   function testSpec(kind) {
     const tri = { t: '3連単', state: '的中', hits: [[11, 8, 2]], n: 18 }, um = { t: '馬単', state: '的中', hits: [[11, 8]], n: 9 }, wd = { t: 'ワイド', state: '不的中', hits: [], n: 6 };
     const rows = kind === 'miss' ? [Object.assign({}, tri, { state: '不的中', hits: [] }), Object.assign({}, um, { state: '不的中', hits: [] }), wd] : kind === 'hit' ? [Object.assign({}, tri, { state: '不的中', hits: [] }), um, wd] : [tri, um, wd];
-    return { r: 9, n: 14, rows: rows, ranks: { 11: 11, 8: 8, 2: 2, 6: 1, 10: 3 }, force: kind, streak: testStreak(kind) };
+    return { r: 9, n: 14, rows: rows, ranks: { 11: 11, 8: 8, 2: 2, 6: 1, 10: 3 }, force: kind, streak: kind === 'miss' ? 0 : ((W && W.board.streak) || 0) + 1 };
   }
-  // 第4.121版：絵の ボード（1〜14）の 段を ためす 連続の 数。0＝いまの 数（的中＝連続的中・ハズレ＝続けて ハズレた 数。0 なら 1）
-  //   1・2・3・4・8・16・24 を 選ぶと 的中ボタンと ハズレの どれでも その 数（ハズレは 4から 上は 4回目・出世馬は 段の 数）
-  let testN = 0;
-  const TEST_NS = [0, 1, 2, 3, 4, 8, 16, 24];
-  function testStreak(kind) { if (testN) return testN; const b = (W && W.board) || {}; return Math.max(1, (kind === 'miss' ? b.mstreak : b.streak) || 1); }
   // 第4.169版（まさちゃん 2026/11/14 10:32「テスト版のみに全てをリセットできる機能つけて！」）：ぜんぶ リセット の たしかめる 窓。
   //   画面の まん中の 窓（うしろは 押せない・右下の 丸い ボタンにも かくれない）。confirm() は アプリの 中では 出ない ので 使わない。
   //   窓が 出て から WIPE_WAIT ミリ秒は「リセット する」と うしろの タップを 受けない（つづけて 2回 押した ゆびで 消さない・すぐ とじない）。「やめる」は いつでも
@@ -1369,7 +1374,7 @@
     await takeTx({ id, originalId: id, product: P.ULTRA.product, kind: 'unlock', date: new Date(now).toISOString() }, 'buy');      // 'buy'：本当の 買い物と 同じ（中の お知らせは 出さない・下で 出す）
     if (!P.ultraOwned(W.events)) return 'no';
     const u = takeTx.ultra || {}, held = takeTx.held || 0;
-    toast('🧪 ウルトラパックを買ったことにしたよ。射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類が使えるよ' + (u.already ? '' : `。特典：${ultraGift()}`) + heldNote(held), 6000);
+    toast('🧪 ウルトラパックを買ったことにしたよ。射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類と結果ボード6枚が使えるよ' + (u.already ? '' : `。特典：${ultraGift()}`) + heldNote(held), 6000);
     paintAll(); return 'ok';
   }
   if (window.__TEST) window.TengelTestUltra = testUltraOwn;
@@ -1377,11 +1382,12 @@
     if (!window.__TEST) return;
     const set = $('#v-set'); if (!set || $('#setTest')) return;
     const c = document.createElement('div'); c.className = 'card setsec'; c.id = 'setTest';
-    c.innerHTML = '<style>#setTest [data-test="sn"][aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}</style>'
-      + '<h2>テスト版の道具</h2><p class="hint" style="margin:0 0 8px">このカードはテスト版だけ（App Storeに出すアプリにはない）。初めから10,000P入っているよ。</p>'
+    c.innerHTML = '<h2>テスト版の道具</h2><p class="hint" style="margin:0 0 8px">このカードはテスト版だけ（App Storeに出すアプリにはない）。初めから10,000P入っているよ。</p>'
       + '<div class="row" style="margin-bottom:10px"><button type="button" class="btn" data-test="pts">10,000P足す</button><button type="button" class="btn" data-test="pts100">上限（' + pts(P.CAP) + '）まで足す</button><button type="button" class="btn" data-test="ptcap">上限にそろえる</button><button type="button" class="btn" data-test="ptsub">サブスク ' + yen(P.PRODUCTS['jp.tengel.app.sub9200'].points) + 'Pが届いたことにする</button></div>'      // 第4.230版：数は 商品の 表から（12,500P）
       + '<p class="hint" style="margin:0 0 6px">的中ボタンを試す（14頭・3連単 11→8→2の結果で出す。くじは引かない）</p>'
       + '<div class="row">' + TEST_FX.map(x => `<button type="button" class="btn" data-test="fx" data-kind="${x[0]}">${x[1]}</button>`).join('') + '</div>'
+      + '<p class="hint" style="margin:10px 0 6px">結果ボードの色を試す（次の的中を、続けて何回目の的中にするか。上の「的中ボタンを試す」も、記録タブで結果を入れたときも、その色になるよ）</p>'
+      + '<div class="row">' + ['1回目（銅）', '2回目（銀）', '3回目（金）', '4回目（虹）'].map((x, j) => `<button type="button" class="btn" data-test="bstk" data-n="${j}">${x}</button>`).join('') + '</div>'
       // 第4.307版：カットイン（くじは 引かない・押すと すぐ 出る）
       + '<p class="hint" style="margin:10px 0 6px">カットインを試す（くじは引かない・押すとすぐ出る。「演出を控えめにする」がオンなら控えめで出るよ）</p>'
       + '<div class="row">' + TEST_CI.map(x => `<button type="button" class="btn" data-test="ci" data-id="${x[0]}">${x[1]}</button>`).join('') + '<button type="button" class="btn" data-test="ciall">8種類を順番に</button></div>'
@@ -1390,15 +1396,15 @@
       + (window.TengelYomi ? '<p class="hint" style="margin:10px 0 6px">判定の演出を試す（オッズ画像を読み取ったときの演出。画像は読まない・ポイントは使わない。本番は壁紙で絵が決まる・ここでは2つとも試せるよ）</p>'
         + TEST_YT.map(t => '<div class="row" style="margin-bottom:6px"><span class="small" style="min-width:4.6em">' + t[1] + '</span>' + TEST_YM.map(x => `<button type="button" class="btn" data-test="ym" data-t="${t[0]}" data-k="${x[0]}">${x[1]}</button>`).join('') + '</div>').join('')
         + '<div class="row"><button type="button" class="btn" data-test="ymall">10種類を順番に</button></div>' : '')
-      + '<p class="hint" style="margin:10px 0 6px">絵のボードの段（連続の数：的中は連勝・ハズレは回目）：<span id="testN"></span></p>'
-      + '<div class="row">' + TEST_NS.map(n => `<button type="button" class="btn" data-test="sn" data-n="${n}" aria-pressed="${n === testN}">${n ? n : '今の数'}</button>`).join('') + '</div>'
       + '<p class="hint" style="margin:10px 0 6px">結果ボードカスタム（App Storeの買い物はしない）：<span id="testBoard"></span></p>'
-      + '<div class="row"><button type="button" class="btn" data-test="bown">買ったことにする</button><button type="button" class="btn" data-test="bread">読み込み +' + P.BOARD.steps[0][1] + '</button><button type="button" class="btn" data-test="ball">全部解放</button></div>'
+      + '<div class="row"><button type="button" class="btn" data-test="bown">買ったことにする</button><button type="button" class="btn" data-test="bread">読み込み +' + P.BOARD.steps[0][1] + '</button><button type="button" class="btn" data-test="ball">10枚全部解放</button></div>'
+      + '<p class="hint" style="margin:10px 0 6px">ポイントと帯の結果ボード（ポイントは使わない・帯は壁紙も一緒に使えるようになるよ。ウルトラパックの6枚は、下でウルトラパックを買ったことにしてから押してね）</p>'
+      + '<div class="row"><button type="button" class="btn" data-test="brest">結果ボードを全部解放</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">壁紙パック（App Storeの買い物はしない）：<span id="testPack"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="pown">買ったことにする</button><button type="button" class="btn" data-test="pread">読み込み +5</button><button type="button" class="btn" data-test="pall">全部解放</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">お得パック（壁紙パックと結果ボードカスタムのセット・App Storeの買い物はしない）：<span id="testBundle"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="uown">買ったことにする</button></div>'
-      + '<p class="hint" style="margin:10px 0 6px">ウルトラパック（射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類・特典つき・App Storeの買い物はしない）：<span id="testUltra"></span></p>'
+      + '<p class="hint" style="margin:10px 0 6px">ウルトラパック（射的抽選・新弾パック「五宝の覚醒」・新しい壁紙6種類・結果ボード6枚・特典つき・App Storeの買い物はしない）：<span id="testUltra"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="lown">買ったことにする</button></div>'
       + '<p class="hint" style="margin:10px 0 6px">トレーニングセンターのチケット（壁紙1つが' + P.TICKET_OFF + '%オフか' + pts(P.TICKET_POINTS) + 'に変えるか選べる）：<span id="testTk"></span></p>'
       + '<div class="row"><button type="button" class="btn" data-test="tkadd">チケットを1枚もらう</button></div>'
@@ -1440,8 +1446,8 @@
         const next = P.spend(W.events, over, 'テスト版：ポイントのお知らせを試す', device(), Date.now()); if (!next) return;
         W.events = next; await save(); paintAll(); toast(`🧪 テスト用に${pts(over)}を減らして${pts(1000)}にしたよ（上のポイントに「！」）`, 3200);
       }
-      else if (b.dataset.test === 'sn') { testN = +b.dataset.n || 0; $$('[data-test="sn"]', c).forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.n === testN))); }
       else if (b.dataset.test === 'fx' && window.TengelFx) { try { window.TengelFx.prime(); } catch (x) { /* なし */ } window.TengelFx.show(testSpec(b.dataset.kind)); }
+      else if (b.dataset.test === 'bstk') { W.board.streak = Math.max(0, Math.min(3, Math.floor(+b.dataset.n) || 0)); W.board.mstreak = 0; await save(); boardEmit('select', {}); toast(`🧪 次の的中を${b.textContent}にしたよ`, 2600); }      // 第4.329版：続けて 当たった 数
       else if (b.dataset.test === 'ci') { testCutin([b.dataset.id]); return; }      // 第4.307版：カットイン 1つ
       else if (b.dataset.test === 'ciall') { testCutin(TEST_CI.map(x => x[0])); return; }      // 8種類を 順番に（タップで 早送り）
       else if (b.dataset.test === 'ym') { testYomi([[b.dataset.t, b.dataset.k]]); return; }      // 第4.327版：判定の演出 1つ
@@ -1458,6 +1464,15 @@
         W.board.reads = b.dataset.test === 'ball' ? P.BOARD_NEED[P.BOARD_NEED.length - 1] : W.board.reads + P.BOARD.steps[0][1];
         const got = boardOpened(n0, P.boardUnlocked(W.board.reads));
         await save(); if (got.length) boardEmit('unlock', { item: got[got.length - 1].id, no: got[got.length - 1].no, many: got.length });
+      }
+      else if (b.dataset.test === 'brest') {      // 第4.329版：ポイントと 帯の 結果ボード（ウルトラパックの 6枚は 持って いる とき）を 0P で 解放
+        const n0 = P.boardCount(W.events, W.board.reads);
+        P.BOARD_ITEMS.forEach(x => {
+          const key = x.how === 'band' ? 'theme:' + x.id : x.price > 0 && (x.how !== 'ultra' || P.ultraOwned(W.events)) ? P.boardKey(x.id) : '';
+          if (!key || P.unlocked(W.events, key)) return;
+          const nx = P.unlock(W.events, key, 0, device(), NOW()); if (nx) W.events = nx;
+        });
+        await save(); boardEmit('select', {}); toast(`🧪 結果ボードを${P.boardCount(W.events, W.board.reads) - n0}枚解放したよ（今 ${P.boardCount(W.events, W.board.reads)}/${P.BOARD_ITEMS.length}枚）`, 3200);
       }
       else if (b.dataset.test === 'tcopen') { if (typeof window.TCOpen === 'function') window.TCOpen({ test: true }); return; }
       else if (b.dataset.test === 'wipe') { wipeAsk(); return; }      // 第4.169版：ぜんぶ リセット（たしかめる 窓を 出す だけ）
@@ -1481,10 +1496,9 @@
     paintTestBoard();
   }
   function paintTestBoard() {
-    const el = $('#testBoard'); if (!el || !W) return; const i = boardInfo(); const nm = id => (id === 'none' ? 'なし' : ((P.BOARD_ITEMS.find(x => x.id === id) || {}).name || 'まだ'));
-    el.textContent = `${i.owned ? '買った' : 'まだ'}・読み込み ${i.reads}・解放 ${i.n}/${P.BOARD_ITEMS.length}・的中 ${nm(i.selHit)}・ハズレ ${nm(i.selMiss)}`;
+    const el = $('#testBoard'); if (!el || !W) return; const i = boardInfo(); const nm = id => (id === 'none' ? 'いつもの' : ((P.BOARD_ITEMS.find(x => x.id === id) || {}).name || 'まだ'));
+    el.textContent = `${i.owned ? '買った' : 'まだ'}・読み込み ${i.reads}・解放 ${i.n}/${i.total}（全部で ${i.count}/${i.list.length}枚）・的中 ${nm(i.selHit)}・ハズレ ${nm(i.selMiss)}`;
     const tkEl = $('#testTk'); if (tkEl) tkEl.textContent = `今 ${window.TCInfo ? window.TCInfo.tickets() : 0}枚`;
-    const en = $('#testN'); if (en) en.textContent = `今の連続的中 ${i.streak}・続けてハズレ ${i.mstreak}・試す数 ${testN ? testN : `今の数（的中 ${Math.max(1, i.streak)}・ハズレ ${Math.max(1, i.mstreak)}）`}`;
     const ep = $('#testPack'); if (ep) { const k = packInfo(); ep.textContent = `${k.owned ? '買った' : 'まだ'}・読み込み ${k.reads}・解放 ${k.n}/${k.total}`; }
     const eb = $('#testBundle'); if (eb) eb.textContent = P.bundleOwned(W.events) ? '買った' : 'まだ';
     const eu = $('#testUltra'); if (eu) eu.textContent = P.ultraOwned(W.events) ? '買った' : 'まだ';      // 第4.283版
@@ -1625,14 +1639,14 @@
     flush: flushUI,      // 第4.254版：あとに まわした 画面の 書き直しを いま する（返り値：書き直したか）
     goneBack,      // 第4.147版：外した 壁紙の ポイント・チケットを 返す（起動の ときに 自分で よぶ・もう 返した ものは 何も しない）
     goneFigBack,   // 第4.176版：なくした フィギュアの デザイン（番号 2・6・7）の フィギュアを 外して ポイントを 返す（同じく 起動の ときに 自分で よぶ）
-    // 結果ボードカスタム（第4.91版・bcx.js が 使う）
-    board: { info: boardInfo, active: boardActive, select: boardSelect, result: boardResult, buy: btn => buy(P.BOARD.product, btn), restore: btn => restore(btn),
+    // 結果ボード（第4.91版・第4.329版から rboard.js が 使う）：unlock＝ポイントで 解放（して 付ける）・buy＝結果ボードカスタムを 買う
+    board: { info: boardInfo, active: boardActive, select: boardSelect, unlock: boardBuy, result: boardResult, buy: btn => buy(P.BOARD.product, btn), restore: btn => restore(btn),
       price: () => price(P.BOARD.product), products: () => loadProducts(false) },
     // 壁紙パック（第4.92版・kisekae.js が 使う）
     pack: { info: packInfo, buy: btn => buy(P.WALLPACK.product, btn), restore: btn => restore(btn), price: () => price(P.WALLPACK.product), products: () => loadProducts(false) },
     // 第4.280版：ウルトラパック（kisekae.js・tc_app.js・cb_app.js が 使う）：owned＝持って いるか・html／click＝店の 札（着せ替えでも 同じ 札）
     ultra: { owned: () => !!W && P.ultraOwned(W.events), info: () => P.ULTRA, buy: btn => buy(P.ULTRA.product, btn), restore: btn => restore(btn), price: () => price(P.ULTRA.product), products: () => loadProducts(false), html: () => ultraHtml(), click: e => onClick(e), guide: o => ultraGuide(o) },
-    // お得パック（第4.114版・bcx.js と kisekae.js が 使う）：offer＝出すか（単品を どちらも 持って いない とき）
+    // お得パック（第4.114版・rboard.js と kisekae.js が 使う）：offer＝出すか（単品を どちらも 持って いない とき）
     bundle: { owned: () => !!W && P.bundleOwned(W.events), offer: () => !!W && P.bundleOffer(W.events), buy: btn => buy(P.BUNDLE.product, btn), price: () => price(P.BUNDLE.product), products: () => loadProducts(false) },
     // 思い出フィギュア（第4.134版・fig/fig_app.js）：buy＝ポイントを 使って 作る（unlock-fig:<id>・slot を 渡せば そこに 飾る）・place＝飾る 場所（40こ：第4.201版）を 書く
     fig: {

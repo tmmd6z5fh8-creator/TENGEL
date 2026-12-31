@@ -63,7 +63,7 @@ check(tappy(g_ok).endswith('-> OK') and tappy(r_only).endswith('-> OK') and '-> 
       'TAPPY：元栓で 0にして から 止めた → OK・元栓の 値が 読めなくても 音が 0 → OK・鳴った まま 止めた → CHECK・元栓が ない → CHECK')
 
 print('■ ② 予約は 発走時刻の1分後 まで（コード・注意書き）')
-TO = {f: open(f, encoding='utf8').read() for f in ('src.html', 'points_ui.js', 'pwa_ui.js', 'kisekae.js', 'bcx.js', 'old_reset.js')}
+TO = {f: open(f, encoding='utf8').read() for f in ('src.html', 'points_ui.js', 'pwa_ui.js', 'kisekae.js', 'rboard.js', 'old_reset.js')}
 check(all(s.count('clearTimeout(t._tm); t._tm = setTimeout(') == 1 and 'toast._t' not in s for s in TO.values()),
       '知らせ（#toast）を 消す 時計は 要素に 1つ（6つの ファイル：前は 関数ごとに 時計が あって、前の 知らせの 時計が あとの 知らせを 早く 消した）')
 src = open('src.html', encoding='utf8').read()

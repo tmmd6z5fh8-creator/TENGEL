@@ -18,7 +18,7 @@ def check(c, label):
 
 
 rd = lambda p: open(p, encoding='utf8').read()
-fx, bcx, man = rd('fx.js'), rd('bcx.js'), rd('manual/content_app.html')
+fx, rbj, man = rd('fx.js'), rd('rboard.js'), rd('manual/content_app.html')
 web, sc, pk = rd('ios/Tengel.swiftpm/TengelWebView.swift'), rd('ios/Tengel.swiftpm/StoreCheck.swift'), rd('ios/Tengel.swiftpm/Package.swift')
 stj, runsh = rd('ios/ci/selftest.js'), rd('ios/ci/run.sh')
 
@@ -36,7 +36,7 @@ if 'code' in PARTS:
     check("const URL_KEY = 'tengel_store_url'" in fx and "N.call('store', {})" in fx and "'https://apps.apple.com/jp/app/id' + id" in fx and 'setTimeout(() => r(\'\'), 2500)' in fx,
           'fx.js：App Store の リンクは アプリに 聞く（番号から https://apps.apple.com/jp/app/id…・2.5秒 まで・覚えて おく）')
     check("const STILL_OF = { sd: '.sds', sgd: '.sgs', gk: '.gks' };" in fx and "st.style.display = 'block'; v.style.opacity = '0';" in fx
-          and 'function confForShot(c) {' in fx and "const b1 = stillForShot(c), b2 = confForShot(c);" in fx,
+          and 'function confForShot(c) {' in fx and "const b1 = stillForShot(c), b2 = confForShot(c); back = () => { b1(); b2(); };" in fx,
           'fx.js：動画の 演出は 撮る 間だけ「さいごの 1まい」の 絵に かえる（あとで もどす）')
     check("const RV_KEY = 'tengel_review', RV_MIN = 3, RV_GAP = 120 * 864e5;" in fx and "if (!shareable(c) || !N || c.phase !== 'reveal') return false;" in fx
           and "N.call('review', {})" in fx and "if (!silent) { emit('close', c.kind); reviewMaybe(c); }" in fx,
@@ -44,9 +44,9 @@ if 'code' in PARTS:
     check("'.fxs .fxshare{position:absolute;z-index:8;left:calc(50% + 70px);bottom:64px;height:46px;" in fx
           and "#fxOv.fxshot .fxs .close,#fxOv.fxshot .fxs .fxshare{visibility:hidden!important}#fxOv.fxshot .fxs .conf{z-index:5!important}#fxOv.fxshot .fxs .ov{background:#060412!important}" in fx,
           'fx.js：シェアの 形は 閉じると 同じ（高さ 46・まるい・下から 64px）・撮る 間は かくす・紙吹雪は ボード（6）の うしろ（5）')
-    check("'#fxOv .ov.bcpic > .close,#fxOv .ov.bcpic > .fxshare{z-index:52!important}'" in bcx and ":not(.hb):not(.close):not(.fxshare):not(.sr)" in bcx
-          and "#fxOv .ov.bcpic > .close,#fxOv .ov.bcpic > .fxshare{border-color:${cl[0]}!important;" in bcx,
-          'bcx.js：絵の ボードでも シェアは 閉じると 同じ 上・同じ 色・かくさない')
+    check('data-fx="share" aria-label="結果をシェア">${SHARE}シェア</button>' in rbj and "me.info.share ? " in rbj and '#fxOv.fxshot .rbl .rbb,#fxOv.fxshot .rbl .rbv,#fxOv.fxshot .rbl .rbnm{visibility:hidden!important}' in rbj and '#fxOv.fxshot .rbl .rbmv{display:none}' in rbj
+          and 'if (c.pic) { try { const r = window.TengelBoard.rect(); if (r) return r; }' in fx and "(c.pic && c.ov.querySelector('.rbl .rbsh')) || c.stage.querySelector('.fxshare')" in fx,
+          '第4.329版 rboard.js：結果ボードでも「閉じる」の 右に シェア（的中だけ）・撮る 間は ボタンを かくす・撮る ところは 絵の 見えて いる ところ ぜんぶ')
     check('case "shot":' in web and 'shareShot(payload as? [String: Any] ?? [:], id: id)' in web and 'try await webView.takeSnapshot(configuration: config)' in web
           and 'config.afterScreenUpdates = true' in web and 'ShareCard.make(shot)' in web and 'self.presentSheet(text.isEmpty ? [card] : [card, text], id: id)' in web
           and 'enum ShareCard {' in web and '"テンゲル"' in web and '"画像を入れるだけで競馬を自動判定"' in web and '"thumb": thumb' in web,
@@ -170,11 +170,12 @@ if [x for x in PARTS if x in ('app', 'themes')]:
                       f"閉じるの 右（すき間 {g1 and g1['gap']}px）・同じ 行・同じ 高さ 46・舞台の 中（右に {g1 and g1['right']}px）・同じ 字体")
                 pg.screenshot(path=os.path.join(W, 't4', 'v315_share_btn.png'))
                 pg.evaluate("() => { window.__store = { found: false }; }")       # まだ App Store に ない（審査の 前）
-                pg.click('#fxOv .fxshare'); pg.wait_for_timeout(200)
+                pg.click('#fxOv .fxshare')
+                try: pg.wait_for_function("() => window.__shots.length === 1 && !!document.querySelector('#fxOv .fxshare.busy') && document.getElementById('fxOv').classList.contains('fxshot')", timeout=3000); busy = True      # 撮って いる 間（写真を とる 前に 見る：重い ときに すぎて しまう）
+                except Exception: busy = False
                 s0 = pg.evaluate('window.__shots')
                 if s0: pg.screenshot(path=os.path.join(W, 't4', 'v315_shot_area.png'), clip={k2: s0[0]['p']['rect'][k1] for k1, k2 in (('x', 'x'), ('y', 'y'), ('w', 'width'), ('h', 'height'))})
                 check(len(s0) == 1 and s0[0]['fxshot'] and s0[0]['closeVis'] == 'hidden' and s0[0]['shareVis'] == 'hidden', f'撮る 時は 閉じる と シェアを かくす（{s0[:1]}）')
-                busy = pg.evaluate("() => !!document.querySelector('#fxOv .fxshare.busy') && document.getElementById('fxOv').classList.contains('fxshot')")
                 pg.wait_for_timeout(500)
                 g2 = pg.evaluate(GEO); back = pg.evaluate("() => ({ shot: document.getElementById('fxOv').classList.contains('fxshot'), busy: !!document.querySelector('#fxOv .fxshare.busy') })")
                 check(busy and not back['shot'] and not back['busy'] and g2 and g2['vis'] == 'visible', f'アプリの 返事の 後は もとに もどる（{back}・{g2 and g2["vis"]}）')
@@ -215,7 +216,7 @@ if [x for x in PARTS if x in ('app', 'themes')]:
                 check(pg.evaluate("() => (TengelFx.current() || {}).kind") == 'miss' and pg.evaluate("() => !!document.querySelector('#fxOv .close') && !document.querySelector('#fxOv .fxshare')"), 'ハズレの ボードには シェアが ない')
                 pg.evaluate("() => TengelFx.close()"); pg.wait_for_timeout(200)
                 pg.evaluate("(s) => TengelFx.preview(s, 'hit', {})", SPEC); pg.wait_for_timeout(2500)
-                check(pg.evaluate("() => document.getElementById('fxOv').classList.contains('pv') && !document.querySelector('#fxOv .fxshare')"), 'ためし（結果ボードカスタム）には シェアが ない')
+                check(pg.evaluate("() => document.getElementById('fxOv').classList.contains('pv') && !document.querySelector('#fxOv .fxshare')"), 'ためしには シェアが ない')
                 pg.evaluate("() => TengelFx.close()"); pg.wait_for_timeout(200)
                 pg.evaluate("() => TengelFx.set({ effects: false })")
                 pg.evaluate("(s) => TengelFx.show(s)", dict(SPEC, force='hit')); okq = wait(pg, WAITC); pg.wait_for_timeout(250)

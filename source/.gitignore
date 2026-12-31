@@ -38,6 +38,8 @@ ios/ultra_assets/
 ios/cutin_assets/
 # 判定の 演出（第4.327版：まさちゃんの 動画 10本＝ios/yomi_assets/src/・アプリに 入れる 形＝ym_*.mp4・ym_*.webp・ym_*.m4a：kisekae/yomi_art.py）。build_ios.py が Resources/ に 入れる
 ios/yomi_assets/
+# 結果ボード 35枚（第4.329版：まさちゃんの 絵 175枚・音 70こ・歯車時計の 動画 5本＝ios/rb_assets/src/・アプリに 入れる 形＝rb_*.webp・rb_*.mp3・rb_*.mp4：kisekae/rb_art.py）。build_ios.py が Resources/ に 入れる
+ios/rb_assets/
 # 動く 壁紙の テストの 写真（kisekae/ultra/test_gl.js：まさちゃんの 絵が 写る ので 入れない）
 kisekae/ultra/chk/
 srv_cb/

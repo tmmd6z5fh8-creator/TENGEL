@@ -1254,7 +1254,7 @@ function w5Spec(b) {
 function w5Fx(b) {
   const F = Fx(); if (!F || (F.get && F.get().effects === false) || (b.rsv && b.rsv.fx)) return null;
   const s = w5StatusOf(b.races, ''), kind = s.s === '的中' ? w5FxKind(b) : 'miss';
-  let shown = null; try { shown = F.show(Object.assign(w5Spec(b), { force: kind })); } catch (e) { shown = null; }
+  let shown = null; try { shown = F.show(Object.assign(w5Spec(b), { force: kind, streak: 5 })); } catch (e) { shown = null; }
   if (shown) writeBet(b.id, { rsv: Object.assign({}, b.rsv || {}, { fx: shown }) }, false).catch(() => {});
   return shown;
 }
@@ -4079,7 +4079,7 @@ async function saveRsvf(box, btn) {
     const msg = mode === 'result' ? `結果を記録したよ（${j.state}）${per}` : mode === 'amount' ? `金額を記録したよ（${j.state}）${per}${mmsg}` : done ? `保存できたよ（${j.state}）${per}${mmsg}` : `保存したよ（まだ結果待ち）${mmsg}`;
     if (mode === 'amount') st.rsvAmt = null;                 // 金額まで 入れた → 次に 開いた ときは 全部の 欄（あとから 直す 形）
     setSaveMsg(id, true, msg);
-    // 結果ボードカスタム「出世馬」（第4.91版）：結果が はじめて 決まった レースで 連続的中を 数える（どれか 1つの 券種が 的中なら +1・全部 ハズレなら 0。中止・全部返還は 数えない）
+    // 続けて 当たった 数（第4.91版〜・第4.329版：結果ボードの 色＝1回目 銅・2回目 銀・3回目 金・4回目から 虹：rboard.js）：結果が はじめて 決まった レースで 数える（どれか 1つの 券種が 的中なら +1・全部 ハズレなら 0。中止・全部返還は 数えない）
     let streak = null;
     if (done && !wasJudged && !res.abandoned && (j.state === '的中' || j.state === '不的中')) { const Wl = Wallet(); if (Wl && Wl.board) { try { streak = await Wl.board.result(id, j.state === '的中'); } catch (se) { streak = null; } } }
     // 的中ボタンの 演出：結果が 決まった ときだけ（1レースに 1回）。設定の「的中エフェクト」が オフなら 出さずに そのまま 金額の 欄へ（第4.65版）

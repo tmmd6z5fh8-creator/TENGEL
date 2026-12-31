@@ -124,19 +124,21 @@ function drawPhone(cx, cy, s, sh, glowCol) {
   if (sh.full) {      // アプリの 演出の 動画の コマ（画面いっぱい）
     const sc = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
     g.drawImage(im, -iw / 2, -h / 2 + (h - ih) * (sh.fy ?? .5), iw, ih);
+  } else if (sh.tall) {      // 画面の いちばん 下まで 絵が ある 画面（結果ボード：第4.329版）。時計の 帯は アプリと 同じ 色
+    g.fillStyle = sh.top; g.fillRect(-w / 2, -h / 2, w, STAT * s + 1); g.drawImage(im, -w / 2, -h / 2 + STAT * s, w, h - STAT * s);
   } else {
     g.fillStyle = C.top; g.fillRect(-w / 2, -h / 2, w, STAT * s + 1);
     const z = sh.z || 1, k = im.naturalWidth / SW, vw = SW / z, vh = CH / z, vx = clamp((sh.fx ?? SW / 2) - vw / 2, 0, SW - vw), vy = clamp((sh.fy ?? CH / 2) - vh / 2, 0, CH - vh);
     g.drawImage(im, vx * k, vy * k, vw * k, vh * k, -w / 2, -h / 2 + STAT * s, w, CH * s);
     g.fillStyle = C.bot; g.fillRect(-w / 2, -h / 2 + (STAT + CH) * s - 1, w, HOMEH * s + 2);
   }
-  const ink = sh.full ? '#fff' : C.ink;
+  const ink = sh.full ? '#fff' : sh.tall ? sh.ink : C.ink;
   g.fillStyle = ink; g.font = `700 ${17 * s}px "Noto Sans CJK JP"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('9:41', -w / 2 + 64 * s, -h / 2 + 25 * s);
   g.fillStyle = '#000'; rr(-58 * s, -h / 2 + 9 * s, 116 * s, 32 * s, 16 * s); g.fill();
   for (let i = 0; i < 4; i++) { const bh = (5 + i * 3) * s; g.fillStyle = ink; g.fillRect(w / 2 - 96 * s + i * 6 * s, -h / 2 + 32 * s - bh, 4 * s, bh); }
   g.strokeStyle = ink; g.lineWidth = 1.6 * s; rr(w / 2 - 66 * s, -h / 2 + 18 * s, 30 * s, 14 * s, 4 * s); g.stroke();
   g.fillStyle = ink; rr(w / 2 - 63.5 * s, -h / 2 + 20.5 * s, 22 * s, 9 * s, 2 * s); g.fill();
-  g.fillStyle = sh.full ? 'rgba(255,255,255,.85)' : C.bar; rr(-70 * s, h / 2 - 11 * s, 140 * s, 5 * s, 2.5 * s); g.fill();
+  g.fillStyle = sh.full || sh.tall ? 'rgba(255,255,255,.85)' : C.bar; rr(-70 * s, h / 2 - 11 * s, 140 * s, 5 * s, 2.5 * s); g.fill();
   const gl = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); gl.addColorStop(0, 'rgba(255,255,255,.07)'); gl.addColorStop(.35, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gl; g.fillRect(-w / 2, -h / 2, w, h);
   g.restore(); g.restore();
@@ -173,7 +175,7 @@ const SH = [
   { img: 'hero2', fy: 420, z: 1.0, cap: [['o1', 96], ['o2', 196]], badge: ['初回ダウンロード 8000P プレゼント!!', 300], glow: '206,170,92', foot: ['※レース・オッズ・馬名は架空の例です', '※アプリで馬券は購入できません'] },
   { img: 'read_done', fy: 434, cap: [['r1', 110], ['r2', 214]], glow: '90,176,186' },
   { img: 'gk', full: true, fy: .45, cap: [['v1', 110], ['v2', 208]], glow: '220,180,96', foot: ['※画面は的中したときの演出です', '※レース・オッズ・馬名は架空の例です'] },
-  { img: 'bcp_bloom', cap: [['k1', 108], ['k2', 206]], glow: '214,170,110' },
+  { img: 'rb_ukiyoe', tall: true, top: '#84886F', ink: '#111', cap: [['k1', 108], ['k2', 206]], glow: '214,170,110' },
   { img: 'mother', fy: 330, z: 1.0, cap: [['m1', 86], ['m2', 160], ['m3', 252]], glow: '72,172,186' },
   { img: 'booth0', cap: [['f1', 82], ['f2', 156], ['f3', 248]], glow: '196,160,92' },
   { img: 'oshi', cap: [['h1', 104], ['h2', 206]], glow: '214,176,104' },
@@ -184,7 +186,7 @@ const SH = [
 async function build() {
   await document.fonts.load(JP(40), 'あ'); await document.fonts.load('700 12px "Noto Sans CJK JP"', 'あ');
   const n = window.__SHOT.n, sh = SH[n];
-  const SRC = { hero2: 'cap/hero2.png', read_done: 'cap/read_done.png', bcp_bloom: 'cap/bcp_bloom.png', mother: 'cap/mother.png', oshi: 'cap/oshi.png', manual: 'cap/manual.png',
+  const SRC = { hero2: 'cap/hero2.png', read_done: 'cap/read_done.png', rb_ukiyoe: 'cap/rb_ukiyoe_890.png', mother: 'cap/mother.png', oshi: 'cap/oshi.png', manual: 'cap/manual.png',
     gk: 'film4/gkm_070.jpg', booth0: 'fig3/booth_0.png', push: 'push/f_060.jpg', cb: 'cb3/f_600.jpg' };
   await load(sh.img, SRC[sh.img]); capColors(sh.img);
   for (const [k] of sh.cap) mkText(k, ...T[k]);

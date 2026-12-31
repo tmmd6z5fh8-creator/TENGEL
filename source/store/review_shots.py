@@ -1,6 +1,6 @@
 # 第4.318版：App内課金の 審査用の スクリーンショット（1320×2868・透明 なし）を 販売版の zip の 中身から まとめて 撮る。写した 絵は リポジトリに 入れない（まさちゃんの 絵が 写る）
 #   python3 store/review_shots.py <Tengel.swiftpm.zip> <出力フォルダ>
-#   ① ポイントを買う（パック 6つ）② サブスク（3つ）③ ウルトラパック ④ 着せ替えの 壁紙パック（＋お得パック）⑤ 設定の 結果ボードカスタム（＋お得パック）
+#   ① ポイントを買う（パック 6つ）② サブスク（3つ）③ ウルトラパック ④ 着せ替えの 壁紙パック（＋お得パック）⑤ 設定の 結果ボード（結果ボードカスタム＋お得パック）
 import os, sys, shutil, subprocess, time, zipfile
 sys.path.insert(0, '/home/claude/ghp/source')
 from playwright.sync_api import sync_playwright
@@ -15,6 +15,10 @@ try:
                 dst = os.path.join(TMP, 'APP', n.split('/Resources/', 1)[1])
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 with z.open(n) as f, open(dst, 'wb') as g: g.write(f.read())
+    # アプリの 中は 平らな 名前（fonts/x も x で 読める）→ テスト用の サーバーでも 本物の 書体が 出る ように、fonts/ から 同じ ファイルを 指す
+    fd = os.path.join(TMP, 'APP', 'fonts'); os.makedirs(fd, exist_ok=True)
+    for f in os.listdir(os.path.join(TMP, 'APP')):
+        if f.endswith(('.woff2', '.woff', '.ttf', '.otf')) and not os.path.lexists(os.path.join(fd, f)): os.symlink(os.path.join(TMP, 'APP', f), os.path.join(fd, f))
     pth = os.path.join(TMP, 'APP', 'index.html'); h = open(pth, encoding='utf8').read()
     assert h.count("window.__NATIVE = location.protocol === 'tengel:';") == 1
     open(pth, 'w', encoding='utf8').write(h.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
@@ -75,8 +79,8 @@ try:
             out['subs'] = pg.evaluate("() => [...document.querySelectorAll('#setPoints .ptlist .ptitem .pn')].map(e => e.textContent.trim())")
             pg.screenshot(path=os.path.join(outd, '02_サブスク（3つ共通）.png'))
             # ⑤ 設定の 結果ボードカスタム（＋お得パック）
-            to('#setBoard', 20)
-            out['board'] = pg.evaluate("() => { const c = document.querySelector('#setBoard'); return c ? [(c.querySelector('.bcbuy') || {}).innerText || '', (c.querySelector('.bcbun') || {}).innerText || ''] : null; }")
+            to('#setBoard .rbg[data-g=pack]', 20)      # 第4.329版：結果ボード 35枚（結果ボードカスタムの 組）
+            out['board'] = pg.evaluate("() => { const c = document.querySelector('#setBoard'); return c ? [(c.querySelector('.rbg[data-g=pack] .rbbx') || {}).innerText || '', (c.querySelector('.rbbx .bd') || {}).innerText || ''] : null; }")
             pg.screenshot(path=os.path.join(outd, '05_結果ボードカスタム・お得パック.png'))
             # ④ 着せ替え（壁紙パック＋お得パック）
             pg.evaluate("() => window.scrollTo(0, 0)"); pg.wait_for_timeout(300)

@@ -13,7 +13,7 @@
 //       札は カードの 右上の かどへ（上と 右へ 少し はみ出す）。
 //       → 14:16「何か変だから、2枚目のアイコンにして、作戦会議のすぐ下に設置してみて！あと下にテロップ入れて！壁紙&ボード着せ替え、って！」：
 //         作戦会議の 札の すぐ 下に 横長の カプセルの ボタン（#kiseBtn・まさちゃんの 絵 tc_icon_kise2.webp）・その 下に 名前の 札「壁紙&ボード着せ替え」
-//       → 押すと 設定タブの「着せ替え」（壁紙）へ。その カードの 右上に「結果ボードカスタムへ↓」の 札（#kiseJump）→ すぐ 下の「結果ボードカスタム」へ
+//       → 押すと 設定タブの「着せ替え」（壁紙）へ。その カードの 右上に「結果ボードへ↓」の 札（#kiseJump）→ すぐ 下の「結果ボード」へ
 //   ・お世話の 合計（ミッション）・チケット（着せ替え）：バンドルを 読む 前でも TCInfo で 読める
 //   ・推し馬の 置き場（第4.165版：TCOshi）：作戦会議の「推し馬」（tc_plan.js）が 読み書き する・バックアップ（pwa_ui.js）にも 入れる ので バンドルを 読む 前から ある
 (function () {
@@ -447,8 +447,8 @@
   //     ボタンに かかる さいしょの チップの 前に、1行めの のこりを うめる すきまの 部品（.kisesp）を はさむ ＝ その チップから 次の 行へ（2行め からは カードの 幅 いっぱい）。
   //     2行めも ボタンの 高さに かかる とき（見出しが ない など）は、データの 行 ぜんぶの 右を あける（#slotJudge の padding-right）＝ どの 壁紙・どの データの 名前でも 重ならない
   //     データの 行は アプリが 作り直す（中身を 入れかえる）ので、かわる たびに はさみ直す（自分で はさむ 間は 見張りを 止める ＝ ぐるぐる 回らない）
-  //   ・押すと 設定タブへ 移って「着せ替え」（#setKisekae：壁紙を えらぶ 所）を 上の 帯の すぐ 下に 出す（その すぐ 下の カードが「結果ボードカスタム」#setBoard）
-  //     「着せ替え」の カードの 右上に「結果ボードカスタムへ↓」の 小さい 札（#kiseJump）→ 押すと「結果ボードカスタム」を 上の 帯の すぐ 下に 出す（壁紙が たくさん 並んで いて 遠い ので）
+  //   ・押すと 設定タブへ 移って「着せ替え」（#setKisekae：壁紙を えらぶ 所）を 上の 帯の すぐ 下に 出す（その すぐ 下の カードが「結果ボード」#setBoard）
+  //     「着せ替え」の カードの 右上に「結果ボードへ↓」の 小さい 札（#kiseJump）→ 押すと「結果ボード」を 上の 帯の すぐ 下に 出す（壁紙が たくさん 並んで いて 遠い ので）
   var PLAN_W = 118, PLAN_H = 47, PLAN_INK = [16 / 500, 30 / 200, 483 / 500, 170 / 200];      // 絵の 中の 札の 場所（左・上・右・下：割合）
   var PLAN_UP = 5, PLAN_OVER = 11, PLAN_EDGE = 5, PLAN_CLEAR = 6;     // 上へ はみ出す 長さ・右へ はみ出す 長さ・画面の 右はしから あける 長さ・すぐ 上の ものから あける 長さ
   var KISE_BOX = 110, KISE_W = 100, KISE_AR = 2047 / 736, KISE_H = Math.round(KISE_W / KISE_AR);      // ボタンの 幅（作戦会議の 見える 札と 同じ）・カプセルの 幅・絵の よこ÷たて（kisekae/tc/kise_asset.py が 出す 数）・高さ 36
@@ -767,11 +767,11 @@
     Promise.resolve().then(function () { return w.iapRestore(null); }).catch(function () { note('復元できなかったよ。もう一度押してね'); }).then(function () { r.disabled = false; put('購入を', '復元'); });
   }
   window.KiseGo = kiseGo;
-  // 「着せ替え」の カードの 右上：「結果ボードカスタムへ↓」の 札（結果ボードカスタムの カードが ある とき だけ）
+  // 「着せ替え」の カードの 右上：「結果ボードへ↓」の 札（結果ボードの カードが ある とき だけ）
   function kiseJump() {
     var c = document.getElementById('setKisekae'); if (!c || document.getElementById('kiseJump') || !document.getElementById('setBoard')) return;
     planCss(); c.classList.add('kisej');
-    var j = document.createElement('button'); j.type = 'button'; j.id = 'kiseJump'; j.textContent = '結果ボードカスタムへ↓';
+    var j = document.createElement('button'); j.type = 'button'; j.id = 'kiseJump'; j.textContent = '結果ボードへ↓';
     j.addEventListener('click', function () { secGo('setBoard', false); });
     c.appendChild(j);
   }
@@ -805,7 +805,7 @@
     b.addEventListener('click', function () { if (!b.disabled) planOpen(null); });
     planCard = card; document.body.appendChild(b); planB = b;                                                // 第4.168版：body の 下（画面に 止める）
     // 第4.165版：「壁紙&ボード着せ替え」の ボタン（作戦会議の 札の すぐ 下：カプセルの 絵 ＋ 名前の 札）→ 設定タブの「着せ替え」へ
-    var k = document.createElement('button'); k.type = 'button'; k.id = 'kiseBtn'; k.setAttribute('aria-label', KISE_NAME + '（押すと設定の着せ替え・結果ボードカスタムを開くよ）');
+    var k = document.createElement('button'); k.type = 'button'; k.id = 'kiseBtn'; k.setAttribute('aria-label', KISE_NAME + '（押すと設定の着せ替えと結果ボードを開くよ）');
     var km = new Image(); km.alt = '';
     km.onerror = function () { var t = document.createElement('span'); t.className = 'kft'; km.replaceWith(t); };      // 絵が ない（CI など）：色の カプセル（名前は 下の 札に ある）
     km.src = 'tc_icon_kise2.webp'; k.appendChild(km);
