@@ -12,6 +12,8 @@
 #      2段の 組み立て（'tc_se_' + nm + '.m4a' の nm が 'slot_' + n・'bite_' + 'apple'）は「+ の 前に 書かれた 字（'slot_' +）＋ 数字 か 字」まで 見る
 #   3) 形の ファイル（<名前>.json と <名前>.bin を 読む ローダー）：<名前> が コードに 字で 出て くる（'tc_prop_bucket'）・
 #      拡張子の ない 組み立て（`tc_horse_bk_${c}_s${s}${…}`）に 当てはまる・mesh('fg' + n) の 形に 当てはまる
+#   4) 関数で 組み立てる 家族（FAM・第4.330版）：頭の 字で 決まる（ym_＝判定の演出・cb_fc_＝カードの 絵・rc_snd_＝レースの 音・kg_<壁紙>_＝ウルトラパックの 壁紙）。
+#      残りの 字（'push_face' など）が コードに 1つの 言葉で 出て くる とき だけ「使って いる」。PrivacyInfo.xcprivacy は Apple が 読む
 # 見ない もの：Resources の 外（Swift・アイコン）・Resources の 中の フォルダ（ja.lproj：iOS が 読む）
 # 限り（見つけられない もの。そこは 人が 読んで たしかめる・test_iphone_only.py の 版ごとの チェックが 見る）：
 #   ・名前は 出て くるが、その コードには もう 来ない（死んだ コード）
@@ -101,6 +103,21 @@ def _fit(parts, name, ok):
     return any(ok(name[:i]) and _fit(parts[1:], name[i:], ok) for i in range(len(name) + 1))
 
 
+FAM = [      # （名前の 形, 'コードに ある はずの 組み立て', 残りの 字 → コードに 出て くる はずの 言葉）
+    (r'ym_(01|02)(?:_([A-C][1-3]?)\.(?:mp4|webp)|_([bfs])[A-C]\.webp|\.m4a)', "'ym_' +", lambda m: []),
+    (r'cb_fc_([a-z0-9]+)_[cs]\.webp', '`cb_fc_${', lambda m: [m[1]]),
+    (r'rc_snd_([a-z]+)\.(?:mp3|wav)', "'rc_snd_'+", lambda m: [m[1]]),
+    (r'kg_([a-z]+)_(?:t_)?([a-z0-9_]+)\.(?:webp|bin|json)', "'kg_' +", lambda m: [m[1], m[2]]),
+]
+
+
+def _family(name, code):
+    for rx, made, words in FAM:
+        m = re.fullmatch(rx, name)
+        if m and made in code and all(re.search(r'(?<![A-Za-z0-9_])' + re.escape(w) + r'(?![A-Za-z0-9_])', code) for w in words(m)): return True
+    return name == 'PrivacyInfo.xcprivacy'
+
+
 def unused(pkg):
     """アプリ（Tengel.swiftpm の フォルダ）を 調べる → dict(files=数, lit=[…], pat=[…], model=[…], unused=[…])"""
     R = os.path.join(pkg, 'Resources')
@@ -119,7 +136,7 @@ def unused(pkg):
     res = dict(files=len(files), lit=[], pat=[], model=[], unused=[])
     for f in files:
         if any(f in t for k, t in corpus.items() if k != f): res['lit'].append(f); continue
-        if any(_fit(p, f, ok) for p in withx): res['pat'].append(f); continue
+        if any(_fit(p, f, ok) for p in withx) or _family(f, code): res['pat'].append(f); continue
         base, ext = os.path.splitext(f)
         if ext in ('.json', '.bin') and (base in lit or any(_fit(p, base, ok) for p in noext)): res['model'].append(f); continue
         res['unused'].append(f)
