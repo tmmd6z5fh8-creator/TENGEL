@@ -40,13 +40,13 @@ check(set(imgs) == set(used) == set(HPI) and all(list(imgs[k]) == HPI[k] for k i
       f'④ 絵（help/img）{len(imgs)}まい ＝ 使い方で 使う 絵 ＝ pt_note.js のHPI（大きさも 同じ）')
 check(all(os.path.getsize(os.path.join('help', 'img', k + '.webp')) < 120 * 1024 for k in imgs) and sum(os.path.getsize(os.path.join('help', 'img', k + '.webp')) for k in imgs) < 800 * 1024,      # 第4.251版：単勝5連勝の 7まい（約 250KB）を 足して 760KB まで・第4.271版：撮り直し（文字の スペース）で 800KB まで
       f'④ 絵は 小さい（1まい 120KB 未満・ぜんぶで {sum(os.path.getsize(os.path.join("help", "img", k + ".webp")) for k in imgs) // 1024}KB）')
-check("window.TengelHelp = { open: hOpen, close: hClose" in hp and "const HELP = { judge: ['判定の使い方', hJudge], plan: ['作戦会議の使い方', hPlan], drop: ['お世話チャレンジの遊び方', hDrop], bulk: ['まとめてデータの作り方', hBulk], w5: ['単勝5連勝の使い方', hW5] };" in hp
+check("window.TengelHelp = { open: hOpen, close: hClose" in hp and "const HELP = { judge: ['判定の使い方', hJudge], plan: ['作戦会議の使い方', hPlan], drop: ['お世話チャレンジの遊び方', hDrop], shoot: ['射的抽選の遊び方', hShoot], bulk: ['まとめてデータの作り方', hBulk], w5: ['単勝5連勝の使い方', hW5] };" in hp
       and "'#tgHelp{z-index:96}'" in hp and "CSS.replace(/#ptNote/g, ':is(#ptNote,#tgHelp)') + HCSS" in hp and "q.addEventListener('click', () => hOpen('judge', q));" in hp and "b.insertAdjacentElement('afterend', q);" in hp,
       '①②③ pt_note.js：TengelHelp（judge・plan・drop）・いちばん 上（z 96）・お知らせと 同じ 見た目（:is(#ptNote,#tgHelp)）・判定の「！」は ボタンの すぐ 横')
 # 色ごとの 当たり：tc_app.js と 同じ 数（確率は 書かない）
 tca = nocom(open('tc/tc_app.js', encoding='utf8').read())
 rt = re.search(r"const RT = \{ normal: \[(\d+), (\d+)\], maboroshi: \[(\d+), (\d+)\], kamisama: \[(\d+), (\d+)\] \};", tca).groups()
-zone = re.search(r"const ZONE = \{ d: \d+, start: (\d+), add: (\d+), rate: [\d.]+, max: (\d+) \};", tca).groups()
+zone = re.search(r"const ZONE = \{ d: \d+, d0: \d+, start: (\d+), add: (\d+), rate: [\d.]+, max: (\d+) \};", tca).groups()
 pts = sorted(int(x) for x in re.findall(r"\{ k: 'pt', v: (\d+) \}", tca[tca.index('const PRIZES = ['):tca.index('const RT = ')]))
 pv = tca[tca.index('const PRIZES_VISIT = {'):tca.index('const AP = p =>')]
 mab = [int(x) for x in re.findall(r"tier: 'maboroshi', v: \[(\d+), (\d+)\]", pv.split('kamisama:')[0]) for x in x]
@@ -60,10 +60,10 @@ dc = {int(c): v for c, v in re.findall(r"\{ c: (\d), n: '[^']+', k: '[^']*', v: 
 check(all(dc.get(c) == v for c, v in want.items()), f'③ 色と当たり：tc_app.js の 数と 同じ {want}')
 check(f'幻の馬ルーレット（{f(min(mab))}P〜{f(max(mab))}P）' in hp and f'神様馬ルーレット（{f(min(kam))}P〜{f(max(kam))}P）' in hp,
       f'③ 幻の馬・神様馬が来ている間のルーレット：金（{f(min(mab))}〜{f(max(mab))}P）・虹（{f(min(kam))}〜{f(max(kam))}P）')
-check(dt == "!z ? 0 : z.k === 'gk' ? 7 : z.k === 'tk' ? 6 : z.k === 'zn' ? 5 : z.k === 'rt' ? (z.vis === 'kamisama' ? 6 : z.vis === 'maboroshi' ? 5 : z.tier === 'kamisama' ? 4 : z.tier === 'maboroshi' ? 3 : 2) : 1",
+check(dt == "!z ? 0 : z.k === 'gk' ? 7 : z.k === 'tk' || z.k === 'ct' ? 6 : z.k === 'zn' ? 5 : z.k === 'rt' ? (z.vis === 'kamisama' ? 6 : z.vis === 'maboroshi' ? 5 : z.tier === 'kamisama' ? 4 : z.tier === 'maboroshi' ? 3 : 2) : 1",
       '③ 色の 決め方（tc_app.js の dropTone）は 使い方と 同じ（はずれ 白・ポイント 青・ルーレット 緑／紫／赤・特化ゾーン 金・チケット扉 虹・激馬熱馬）')
 hd = hp[hp.index('function hDrop()'):hp.index('function hBulk()')] + hp[hp.index('const DC = ['):hp.index('const RBG')]      # 第4.249版：hDrop の 後ろは まとめてデータの 説明（hBulk：日付「11/29」）
-check('確率' not in hd and not re.search(r'1/\d', hd) and '%' not in hd.replace('100%', '').replace("'%'", ''), '③ 遊び方に 確率は 書かない（1/○・％ なし）')
+check('確率' not in hd.replace('確率はお世話チャレンジと同じだよ', '') and not re.search(r'1/\d', hd) and '%' not in hd.replace('100%', '').replace("'%'", '').replace('}%オフか', '').replace('壁紙50%オフ', ''), '③ 遊び方に 確率は 書かない（1/○・％ なし・壁紙の 50%オフは 別）')
 from assets_dir import adir
 TCA = adir('tc_assets'); HAVE_TC = os.path.isfile(os.path.join(TCA, 'tc_dp.json')) and os.path.isfile(os.path.join(TCA, 'tc_dp_uma7.webp'))
 if HAVE_TC:
@@ -76,12 +76,12 @@ tp = nocom(open('tc/tc_plan.js', encoding='utf8').read())
 check('<div class="ocw"><button type="button" class="ocr" data-p="ocr">📷 画像から読み取る（3枚まで）</button>${window.TengelHelp ? \'<button type="button" class="ocq" data-p="help"' in tp
       and "if (k === 'help') { readForm(); if (window.TengelHelp) window.TengelHelp.open('plan', a); return; }" in tp, '② tc_plan.js：「📷 画像から読み取る」の 横の「！」→ 使い方（入力中の 中身は 残す）')
 tcc = nocom(open('tc/tc_care.js', encoding='utf8').read())
-check("dp: [158, 1556], dpw: 270, dph: 172, dpq: [318, 1490], dpqr: 25 };" in tcc and tcc.index("return 'pdq';") < tcc.index("return 'pdrop';")
-      and "else if (what === 'pdq') { if (pushLive() && !S.fxHold && dropOk() && O.onDropHelp) { S.press.dpq = t; ev(t, 'button'); O.onDropHelp(); } }" in tcc, '③ tc_care.js：入口の 横の「！」（dpq）・入口より 先に 見る・押すと O.onDropHelp')
+check("dp: [158, 1556], dpw: 270, dph: 172, dpq: [318, 1490], dpqr: 25 };" in tcc and tcc.index("return 'pdq';") < tcc.index("'pshoot' : 'pdrop';")
+      and "else if (what === 'pdq') { const hf = frontKind() === 'shoot' ? O.onShootHelp : O.onDropHelp; if (pushLive() && !S.fxHold && entryOk() && hf) { S.press.dpq = t; ev(t, 'button'); hf(); } }" in tcc, '③ tc_care.js：入口の 横の「！」（dpq）・入口より 先に 見る・押すと O.onDropHelp')
 tcd = nocom(open('tc/tc_drop.js', encoding='utf8').read())
 check("HELPC = { x: 343, y: 62, w: 170, h: 84 }" in tcd and "if (what === 'help') return pressHelp();" in tcd and "help: API && API.help ? [HELPC.x, HELPC.y] : null" in tcd and "chip(HELPC.x, HELPC.y, HELPC.w, HELPC.h, '遊び方', 34" in tcd,
       '③ tc_drop.js：台の 上の「！ 遊び方」（やめるの 右）・押すと api.help')
-check("help: typeof window !== 'undefined' && window.TengelHelp ? () => { window.TengelHelp.open('drop'); } : null," in tca and "onDropHelp: window.TengelHelp ? () => { window.TengelHelp.open('drop'); } : null," in tca,
+check("help: typeof window !== 'undefined' && window.TengelHelp ? () => { window.TengelHelp.open(helpId); } : null," in tca and "onDropHelp: window.TengelHelp ? () => { window.TengelHelp.open('drop'); } : null," in tca,
       '③ tc_app.js：台（DROP.help）と 入口（onDropHelp）→ TengelHelp.open(\'drop\')')
 bp = open('build_pwa.py', encoding='utf8').read()
 check("_hp = os.path.join(HERE, 'help', 'img')" in bp and "shutil.copy(os.path.join(_hp, _f), f'{out}/manual/{_f}')" in bp and bp.index("MAN_IMGS, MAN_VER = _bm.build(") < bp.index("_hp = os.path.join(HERE, 'help', 'img')"),
@@ -227,12 +227,12 @@ try:
             uma: [...o.querySelectorAll('.hpu img')].filter(i => i.complete && i.naturalWidth > 0).length, hold: [...o.querySelectorAll('.hph img')].filter(i => i.complete && i.naturalWidth > 0).length,
             boards: [...o.querySelectorAll('.hpbd')].map(b => b.classList.contains('hpnone') ? 'none' : (b.querySelector('.hpbase').complete && b.querySelector('.hpbase').naturalWidth > 0 ? 'ok' : '?')),
             mk: o.querySelectorAll('.hpmk').length, dim: o.querySelectorAll('.hpbd .hpdim').length, st: [...o.querySelectorAll('.hpst b')].map(e => e.textContent), end: !!o.querySelector('.hpend'), big: (o.querySelector('.hpbig') || {}).textContent }; }""")
-        check(i3 and i3['kind'] == 'drop' and i3['z'] == 96 and i3['sec'] == ['遊び方', '色と当たり', '激馬熱馬の瞬間'] and i3['h2'] == ['玉の光る色で当たりが分かる！'] and i3['wide'],
+        check(i3 and i3['kind'] == 'drop' and i3['z'] == 96 and i3['sec'] == ['遊び方', '色と当たり', '激馬熱馬の瞬間', '射的抽選'] and i3['h2'] == ['玉の光る色で当たりが分かる！'] and i3['wide'],
               '③ 遊び方（遊び方・色と当たり・激馬熱馬の瞬間）・いちばん 上・横に はみ出さない')
         check([r[1] for r in dd['rows']] == ['白', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'] and dd['rows'][6][2] == 'チケット扉：壁紙50%オフか7,000P' and dd['rows'][1][2] == 'ポイント：10P〜300P'
               and dd['rows'][7][2] == '40,000P' and dd['mk'] == 4 and dd['dim'] == 1 and dd['st'] == ['赤と金のプチュン！', '真っ暗…', '激馬熱馬！'] and dd['big'] == '40,000P獲得！',
               f'③ 色と当たり 8つ（白 ハズレ〜激馬熱馬 40,000P）・台の 番号 ①〜④・激馬熱馬の瞬間（プチュン → 真っ暗 → 激馬熱馬）・40,000P獲得')
-        check('確率' not in i3['txt'] and not re.search(r'1/\d', i3['txt']) and '%' not in i3['txt'], '③ 遊び方に 確率は ない')
+        check('確率' not in i3['txt'].replace('確率はお世話チャレンジと同じだよ', '') and not re.search(r'1/\d', i3['txt']) and '%' not in i3['txt'].replace('壁紙50%オフ', ''), '③ 遊び方に 確率は ない（射的抽選の「お世話チャレンジと同じ」だけ）')
         if HAVE_TC: check(dd['uma'] == 7 and dd['hold'] == 7 and dd['boards'] == ['ok', 'ok'], f'③ 絵：馬バレ 7・保留 7・台の 絵 2つ（遊び方・激馬熱馬の瞬間）{dd["uma"]} {dd["hold"]} {dd["boards"]}')
         else: check(dd['boards'] == ['none', 'none'] and dd['rows'] and i3['wide'], '③ 絵が ない（CI と同じ）ときも 色の 丸と 字で出る')
         shot(pg, 'v243_drop')
@@ -306,7 +306,7 @@ if "step(R, 'help'" in st:
     pya = re.search(r"\nHELPPY='\n(.*?)\n'\n", rs, re.S).group(1)
     J = {'open': True, 'z': 96, 'secs': ['① 読み込む画像', '② 買い目予約', '③ 結果入力', '④ 結果記録'], 'imgs': 9, 'ok': 9, 'rows': 0, 'wide': True}
     P2 = {'open': True, 'z': 96, 'secs': ['読み込む画像', '作戦会議でできること'], 'imgs': 5, 'ok': 5, 'rows': 0, 'wide': True}
-    Dd = {'open': True, 'z': 96, 'secs': ['遊び方', '色と当たり', '激馬熱馬の瞬間'], 'imgs': 0, 'ok': 0, 'rows': 8, 'wide': True}
+    Dd = {'open': True, 'z': 96, 'secs': ['遊び方', '色と当たり', '激馬熱馬の瞬間', '射的抽選'], 'imgs': 0, 'ok': 0, 'rows': 8, 'wide': True}
     W5h = {'open': True, 'z': 96, 'secs': ['① 5レースを入れる', '② 予算と買う馬', '③ 買い目予約', '④ 結果入力', '⑤ 結果記録', '全部的中の演出', '思い出'], 'imgs': 7, 'ok': 7, 'rows': 0, 'wide': True}      # 第4.251版
     good = {'help': {'api': True, 'q': [262, 330, 296, 364], 'ob': [16, 330, 250, 364], 'qTxt': '!', 'judge': J, 'plan': P2, 'drop': Dd, 'w5': W5h, 'closed': True}}
     tmp = os.path.join(W, 't4', '_helppy.json'); os.makedirs(os.path.dirname(tmp), exist_ok=True)

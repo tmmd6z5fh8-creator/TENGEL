@@ -64,8 +64,8 @@ mh = rd(os.path.join(SRV, 'APP', 'manual.html')); check(not re.search('C層・|�
 if HAVE:
     for f in os.listdir(TCA): os.path.exists(os.path.join(SRV, 'APP', f)) or os.symlink(os.path.join(TCA, f), os.path.join(SRV, 'APP', f))
     # 見る ため だけの 口（この 写しに だけ）：時刻を きめて 1まい かく・名前と 順位を かえる
-    q = os.path.join(SRV, 'APP', 'tc_race.js'); t = rd(q); a = 'return {start,warm,unlock};'; assert t.count(a) == 1
-    open(q, 'w', encoding='utf8').write(t.replace(a, """return {start,warm,unlock,__d:{ready:()=>active&&notice.hidden,
+    q = os.path.join(SRV, 'APP', 'tc_race.js'); t = rd(q); a = 'return {start,warm,unlock,duel:duelEvent};'; assert t.count(a) == 1
+    open(q, 'w', encoding='utf8').write(t.replace(a, """return {start,warm,unlock,duel:duelEvent,__d:{ready:()=>active&&notice.hidden,
  async at(v){if(playing)pause();cancelAnimationFrame(raf);if(video&&Math.abs(film.currentTime-v)>.001){film.currentTime=v;await new Promise(r=>{const d=setTimeout(r,4000);film.addEventListener('seeked',()=>{clearTimeout(d);r()},{once:true})})}photoKey=0;badgeKey=-1;time=v;if(v>=28&&v<30)draw(28.05);draw(v);const f=plan.at(v>=28&&v<30?28:v);return {x:Math.round(f.mine.x),rank:f.rank,n:race.n}},
  name(v){race.horses[race.n-1][0]=v;plan.entries[race.n-1].name=v},rank(k){const o=plan.__at||(plan.__at=plan.at);plan.at=k?(...q)=>({...o(...q),rank:k}):o},
  left(){for(let i=0;i<900;i++){const p=planRace(race);if(p.at(26.2).mine.x<-40&&p.at(24.4).mine.x>60){plan=race.plan=p;return true}}return false}}};"""))

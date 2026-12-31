@@ -2381,7 +2381,8 @@ try:
         check(kf['unlk'] and kf['on'] and kf['text'] == '解放！' and kf['cur'] == ksid, f'第4.60版：壁紙を 解放すると、その タイルの 上に 解放エフェクト（着せ替えも される）（{kf}）')
         p5.wait_for_timeout(2000)
         # ミッション：壁紙を 5枚（第4.147版：シルバー帯は 8 → 5枚。10,000P を 足して、安い 壁紙から 解放して から「受け取る」を 押す）→ 受け取った 行に エフェクト
-        for _ in range(4): p5.locator('#setTest [data-test=pts]').click(); p5.wait_for_timeout(250)
+        #   第4.321版で 壁紙が ＋7,000P に なった ので、足す のを 4回 → 10回に（前は ポイントが 足りなくて ここで 止まり、後ろの 点検が 走って いなかった）
+        for _ in range(10): p5.locator('#setTest [data-test=pts]').click(); p5.wait_for_timeout(250)
         p5.evaluate("(async () => { const ts = TengelKisekae.list().filter(t => t.price && !TengelWallet.unlocked('theme:' + t.id)).sort((a, b) => a.price - b.price); let n = TengelKisekae.count(); for (const t of ts) { if (n >= 5) break; if (await TengelWallet.unlock('theme:' + t.id, t.price)) n++; } return n; })()")
         p5.wait_for_timeout(600)
         p5.locator('#setMission [data-pt=claim][data-id=mission-wall-silver]').click()
