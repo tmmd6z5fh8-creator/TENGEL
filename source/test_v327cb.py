@@ -84,10 +84,10 @@ try:
               f'くじの 番号 0〜197 を ぜんぶ ためした：×5を3枚 1/99・2枚 1/66・1枚 1/33／×2を3枚 1/9・2枚 1/6・のこり（2/3）は ×2を1枚（{d[1]}）')
         r = pg.evaluate("""async () => { const T = CBApp._t, C = TengelCTix, out = []; CBApp._randInt = () => 197;
           const run = async (kind, q, res) => { T.start({ kind, me: 0, stake: null, gm: null, opDz: null, start() { }, act() { return Promise.resolve({ ok: false }); }, idle() { }, leave() { }, again() { }, join() { } });
-            const s = T.state; s.ms.got.fr = [3, 5, 6, 7, 8, 9, 10]; s.netp = kind === 'net' ? { mid: 'T' + out.length + 'aB3dE6gH9jK2', q, g: 1, paid: 1, at: 1 } : null; const c0 = s.coin, t0 = C.total(), r = await T.settle(res); out.push([kind + (q ? '・すぐ' : ''), res, s.coin - c0, C.total() - t0, !!r.nt, !!r.ntNo]); T.menu(); };
+            const s = T.state; s.streak = 9; s.netp = kind === 'net' ? { mid: 'T' + out.length + 'aB3dE6gH9jK2', q, g: 1, paid: 1, at: 1 } : null; const c0 = s.coin, t0 = C.total(), r = await T.settle(res); out.push([kind + (q ? '・すぐ' : ''), res, s.coin - c0, C.total() - t0, !!r.nt, !!r.ntNo]); T.menu(); };
           for (const res of ['win', 'lose', 'draw']) { await run('net', 1, res); await run('net', 0, res); await run('host', 0, res); await run('guest', 0, res); } return out; }""")
         want = [[k, res, 0, 1 if (k, res) == ('net・すぐ', 'win') else 0, (k, res) == ('net・すぐ', 'win'), (k, res) == ('net', 'win')] for res in ('win', 'lose', 'draw') for k in ('net・すぐ', 'net', 'host', 'guest')]
-        check(r == want, f'もらえるのは 通信対戦の すぐ対戦で 勝った とき だけ（番号の 部屋・友達の 部屋・負け・同点は なし）・コインは どれも 動かない（{[x for x in r if x != want[r.index(x)]]}）')
+        check(r == want, f'もらえるのは 通信対戦の すぐ対戦で 勝った とき だけ（番号の 部屋・友達の 部屋・負け・同点は なし）・10連勝目でも コインは どれも 動かない（第4.328版：友達バトルの ミッションは なくした）（{[x for x in r if x != want[r.index(x)]]}）')
         r = pg.evaluate("""() => { const T = CBApp._t, C = TengelCTix, s = T.state, t0 = C.total(), id = 'cbnet-Zz1Yy2Xx3Ww4Vv5-1'; s.ctq = [{ id, x: 2, n: 3 }]; const a = T.ctFlush(), t1 = C.total(); s.ctq = [{ id, x: 2, n: 3 }]; const b = T.ctFlush(); return [a, t1 - t0, b, C.total() - t0, s.ctq.length]; }""")
         check(r == [3, 3, 0, 3, 0], f'同じ 試合の チケットは 2回 わたさない（{r}）')
         # わたす 前に アプリが 閉じた → つぎに カードバトルを 開いた とき
@@ -159,8 +159,8 @@ try:
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo'); ctx.add_init_script(FAKE); ctx.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort()); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); A0 = APP; out = []
         for d in ('APP', 'TEST'):
             APP = A0.replace('/APP/', f'/{d}/'); boot(pg); pg.evaluate("() => { CBApp._netCall = () => new Promise(() => { }); CBApp._t.menu(); }"); pg.click('#cbOv .cbmenu [data-cb=net]'); pg.wait_for_timeout(200); pg.click('#cbOv .cbnet [data-cb=ntodds]'); pg.wait_for_timeout(150); out.append(pg.locator('#cbOv .cbmod [data-cb=tstn]').count())
-        r = pg.evaluate("""async () => { const T = CBApp._t, o = [], w0 = [T.state.win, T.state.ms.fr]; for (const t of ['nw5', 'nw4', 'nw3', 'nw2', 'nw1', 'nw0']) { const c0 = TengelCTix.all(); document.querySelector('#cbOv .cbmod [data-cb=tstn][data-t=' + t + ']').click(); await new Promise(r => setTimeout(r, 60)); const c1 = TengelCTix.all(); o.push([document.querySelector('#cbOv .cbmod .cbntk').getAttribute('aria-label'), c1.x2 - c0.x2, c1.x5 - c0.x5]); document.querySelector('#cbOv .cbmod [data-cb=ntodds]').click(); await new Promise(r => setTimeout(r, 40)); }
-          return [o, w0[0] === T.state.win && w0[1] === T.state.ms.fr, T.state.ctq.length]; }""")
+        r = pg.evaluate("""async () => { const T = CBApp._t, o = [], w0 = [T.state.win, T.state.ms.cpu]; for (const t of ['nw5', 'nw4', 'nw3', 'nw2', 'nw1', 'nw0']) { const c0 = TengelCTix.all(); document.querySelector('#cbOv .cbmod [data-cb=tstn][data-t=' + t + ']').click(); await new Promise(r => setTimeout(r, 60)); const c1 = TengelCTix.all(); o.push([document.querySelector('#cbOv .cbmod .cbntk').getAttribute('aria-label'), c1.x2 - c0.x2, c1.x5 - c0.x5]); document.querySelector('#cbOv .cbmod [data-cb=ntodds]').click(); await new Promise(r => setTimeout(r, 40)); }
+          return [o, w0[0] === T.state.win && w0[1] === T.state.ms.cpu, T.state.ctq.length]; }""")
         check(out == [0, 7] and r == [[[f'バトルコイン増幅チケット ×{x}を{n}枚もらったよ', n if x == 2 else 0, n if x == 5 else 0] for x, n in ((2, 1), (2, 2), (2, 3), (5, 1), (5, 2), (5, 3))], True, 0] and not errs, f'テスト版：「もらえる確率」の 下の 道具で 6種類の チケットを 試せる・App Store版には ない（{out}・{errs[:2]}）'); ctx.close(); APP = A0
         b.close()
 finally:

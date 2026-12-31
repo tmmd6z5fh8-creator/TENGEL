@@ -209,11 +209,11 @@ try:
         shot(pg, 'q01_map')
         said(pg); pg.locator('#cbOv .qnd[data-lv="3"]').click(); pg.wait_for_timeout(250)
         o = pop(pg)
-        check(o and o['lv'] == 3 and 'レベル2「風見峠」を' in o['t'] and '討伐すると行けるよ' in o['t'] and not o['go'] and o['back'] == 'もどる' and not o['mod'] and scr(pg) == 'qmap',
+        check(o and o['lv'] == 3 and 'レベル2「風見峠」を' in o['t'] and '討伐すると行けるよ' in o['t'] and not o['go'] and o['back'] == '戻る' and not o['mod'] and scr(pg) == 'qmap',
               f'鍵のエリア：その場にふきだし「🔒 レベル2「風見峠」を討伐すると行けるよ」＋「もどる」（窓は出ない・マップのまま）{o and o["t"]!r}')
         pg.locator('#cbOv .qnd[data-lv="1"]').click(); pg.wait_for_timeout(250)
         o = pop(pg)
-        check(o and o['n'] == 1 and o['lv'] == 1 and all(x in o['t'] for x in ('レベル1', '若草の原', '1連勝', '10枚', '決戦調査に行く', 'もどる')) and o['go'] and not o['mod'],
+        check(o and o['n'] == 1 and o['lv'] == 1 and all(x in o['t'] for x in ('レベル1', '若草の原', '1連勝', '10枚', '決戦調査に行く', '戻る')) and o['go'] and not o['mod'],
               f'エリア1をタップ：ふきだしがエリア1にうつる（名前・1連勝で討伐・10枚・「決戦調査に行く」「もどる」）{o and o["t"]!r}')
         check(o and o['inside'] and abs(o['tx'] - o['rx']) < 2.5 and 4 <= o['gap'] <= 26 and not o['dn'], f'ふきだしはマップの中・エリア1の丸の上・しっぽが丸をさす（しっぽ {o and round(o["tx"], 1)}／丸 {o and round(o["rx"], 1)}・すきま {o and round(o["gap"], 1)}）')
         check(pg.evaluate("() => getComputedStyle(document.querySelector('#cbOv .qnd[data-lv=\"1\"] .go')).visibility") == 'hidden', 'ふきだしを出している間は丸の上の「挑戦！」をかくす（しっぽとかさならない）')
@@ -342,7 +342,7 @@ try:
         shot(pg, 'q07_map_unlock')
         pg.locator('#cbOv .qnd[data-lv="1"]').click(); pg.wait_for_timeout(250)
         o = pop(pg)
-        check(o and '討伐済み！' in o['t'] and '1連勝でもう一度討伐' in o['t'] and '討伐のバトルコインは毎月 1回目だけ' in o['t'] and '来月のリセットまで' not in o['t'] and o['go'] and o['back'] == 'もどる' and not o['mod'], f'討伐したエリア：その場にふきだし「討伐済み！1連勝でもう一度討伐」・「決戦調査に行く」も押せる（第4.209版）{o and o["t"]!r}')
+        check(o and '討伐済み！' in o['t'] and '1連勝でもう一度討伐' in o['t'] and '討伐のバトルコインは毎月 1回目だけ' in o['t'] and '来月のリセットまで' not in o['t'] and o['go'] and o['back'] == '戻る' and not o['mod'], f'討伐したエリア：その場にふきだし「討伐済み！1連勝でもう一度討伐」・「決戦調査に行く」も押せる（第4.209版）{o and o["t"]!r}')
         pg.locator('#cbOv .qpo [data-cb=qpx]').click(); pg.wait_for_timeout(80)
 
         print('■ レベル2（2連勝）：HPが半分 → 第2戦')
@@ -514,7 +514,7 @@ try:
         check(any('決戦調査は失敗になったよ' in x and 'ミッション' not in x for x in tw), f'メニューで知らせる（決戦調査の失敗だけ）：{tw[:1]}')
 
         print('■ 決戦調査ミッション・討伐したエリアにもう一度（第4.209版・まさちゃん 11/21 01:11「通常連勝ミッションと決戦調査の連勝ミッション分けてほしい！ … 決戦調査は、クリアしたエリアも調査に行けるようにして！ただクリア報酬は、最初の1回しか貰えないようにして！」・01:12・01:15）')
-        pg.evaluate("() => { const T = CBApp._t; T.state.ms = { m: T.state.q.m, cpu: 5, fr: 0, got: { cpu: [], fr: [], q: [] }, live: '' }; T.state.coin = 0; T.state.q.clr = 2; T.save(); T.menu(); }"); pg.wait_for_timeout(150)
+        pg.evaluate("() => { const T = CBApp._t; T.state.ms = { m: T.state.q.m, cpu: 5, got: { cpu: [], q: [] }, live: '' }; T.state.coin = 0; T.state.q.clr = 2; T.save(); T.menu(); }"); pg.wait_for_timeout(150)
         s0 = st(pg); MSQ = lambda: st(pg)['ms']['got']['q']
         pg.locator('#cbOv .cbmenu [data-cb=quest]').click(); pg.wait_for_timeout(200)
         # (a) レベル3（3連勝）を 宝石 なしで：はじめての 討伐 ＋30枚・決戦調査ミッション 3つ（宝石 3・4・5個 残して 3連勝：30＋50＋90）
@@ -595,16 +595,16 @@ try:
           return { tab: [...s.querySelectorAll('.tabs button')].map(b => t(b) + (b.classList.contains('on') ? '*' : '')), h4: t(s.querySelector('h4')), g: [...s.querySelectorAll('.qmsg')].map(t),
             imgs: [...s.querySelectorAll('.qmsg')].map(h => h.querySelectorAll('img:not(.u)').length), rows: [...s.querySelectorAll('.msr')].map(r => t(r) + (r.classList.contains('done') ? '*' : '')), note: t(s.querySelector('.note')),
             over: s.scrollWidth > s.clientWidth + 1 }; }""")
-        check(mb == '🎯ミッション今月 9／23達成' and m['tab'] == ['コンピュータ0／7達成', '友達バトル0／7達成', '決戦調査9／9達成*'] and m['h4'] == '決戦調査で連続勝利'
+        check(mb == '🎯ミッション今月 9／16達成' and m['tab'] == ['コンピュータ0／7達成', '決戦調査9／9達成*'] and m['h4'] == '決戦調査で連続勝利'
               and m['g'] == ['決戦宝石を3個残して連続勝利', '決戦宝石を4個残して連続勝利', '決戦宝石を5個残して連続勝利'] and m['imgs'] == [3, 4, 5]
               and m['rows'] == ['3連勝30枚✓ 達成*', '5連勝60枚✓ 達成*', '6連勝90枚✓ 達成*', '3連勝50枚✓ 達成*', '5連勝100枚✓ 達成*', '6連勝150枚✓ 達成*', '3連勝90枚✓ 達成*', '5連勝180枚✓ 達成*', '6連勝270枚✓ 達成*']
-              and '決戦調査の勝ち負けは、いつものミッション' in m['note'] and '毎月1日にリセット' in m['note'] and not m['over'],
-              f'ミッションの画面：タブ「決戦調査 9／9達成」・宝石 3・4・5個残しで3つずつ（30・60・90／50・100・150／90・180・270枚）・メニュー「今月 9／23達成」（{mb}・{m["rows"][:3]}）')
+              and '決戦調査の勝ち負けは、「コンピュータ」のミッションには数えないよ' in m['note'] and '毎月1日にリセット' in m['note'] and not m['over'],
+              f'ミッションの画面：タブ「決戦調査 9／9達成」・宝石 3・4・5個残しで3つずつ（30・60・90／50・100・150／90・180・270枚）・メニュー「今月 9／16達成」（{mb}・{m["rows"][:3]}）')
         shot(pg, 'q23_ms_quest')
         # (g) 月が 変わった → 決戦調査ミッションも リセット（ほかの ミッションと いっしょ）
         pg.evaluate("() => { const T = CBApp._t; T.state.ms.m = '2000-01'; T.save(); }"); pg.locator('#cbOv .cbms [data-cb=mstab][data-t=q]').click(); pg.wait_for_timeout(200)
         m = pg.evaluate("() => [...document.querySelectorAll('#cbOv .cbms .tabs button')].map(b => b.textContent.replace(/\\s+/g, ' ').trim())")
-        check(MSQ() == [] and m[2] == '決戦調査0／9達成', f'月が変わったら決戦調査ミッションもリセット（1か月に1回ずつ：{m}）')
+        check(MSQ() == [] and m == ['コンピュータ0／7達成', '決戦調査0／9達成'], f'月が変わったら決戦調査ミッションもリセット（1か月に1回ずつ：{m}）')
         pg.locator('#cbOv .cbms [data-cb=msx]').click(); pg.wait_for_timeout(150)
         pg.evaluate("() => { const T = CBApp._t; T.state.q.clr = 0; T.state.ms.m = T.state.q.m; T.save(); }")
 
@@ -643,7 +643,7 @@ try:
         pg.evaluate(OPP, {'t': 'set', 'k': '7'})
         pg.wait_for_function("() => CBApp._t.ended && document.querySelector('#cbOv .cbmod.on.qend')", timeout=30000); pg.wait_for_timeout(150)
         gl = pg.evaluate("() => { const e = document.querySelector('#cbOv .cbmod.qend .qgl'); return e ? { t: e.textContent, u: [...e.querySelectorAll('img')].map(i => i.classList.contains('u') ? 1 : 0).join('') } : null; }")
-        check(gl and gl['t'].startswith('決戦宝石のこり 4／5') and gl['u'] == '01000' and q(pg)['run']['gu'] == ['k'], f'勝利！の窓に「決戦宝石のこり 4／5」（使った日輪の黄金石は暗く）{gl}')
+        check(gl and gl['t'].startswith('決戦宝石の残り 4／5') and gl['u'] == '01000' and q(pg)['run']['gu'] == ['k'], f'勝利！の窓に「決戦宝石のこり 4／5」（使った日輪の黄金石は暗く）{gl}')
         shot(pg, 'q16_gem_left')
         next_fight(pg); pg.wait_for_function("() => CBApp._t.view && CBApp._t.view.can.set", timeout=20000); idle(pg)
         b2 = pg.evaluate(GQS); s2 = said(pg)
@@ -673,7 +673,7 @@ try:
         dt = mod_text(pg); gd = pg.evaluate("() => { const e = document.querySelector('#cbOv .cbmod.qend .qgl'); return e ? e.textContent : ''; }")
         next_fight(pg); pg.wait_for_function("() => CBApp._t.view && CBApp._t.view.can.set", timeout=20000); idle(pg)
         b4 = pg.evaluate(GQS)
-        check('同点' in dt and gd.startswith('決戦宝石のこり 4／5') and b4['gs'] == 'm:can k:can 1:used 3:can 7:can', f'同点 → 同じ戦をやり直し：連勝は続くので使った双炎のルビーは戻らない（{b4["gs"]}）')
+        check('同点' in dt and gd.startswith('決戦宝石の残り 4／5') and b4['gs'] == 'm:can k:can 1:used 3:can 7:can', f'同点 → 同じ戦をやり直し：連勝は続くので使った双炎のルビーは戻らない（{b4["gs"]}）')
         pg.locator('#cbOv .cbtop [data-cb=quit]').click(); pg.wait_for_timeout(80); pg.locator('#cbOv .cbmod [data-cb=quitgo]').click(); pg.wait_for_timeout(300)
         if scr(pg) != 'qmap': pg.locator('#cbOv .cbmod [data-cb=qmapgo]').click(); pg.wait_for_timeout(200)
         pg.evaluate(f"() => {{ CBApp._t.state.q.clr = {lv0 - 1}; CBApp._t.save(); }}")
@@ -1033,7 +1033,7 @@ try:
         check(tq and tq['src'] == 'cb_q_tk.webp' and tq['first'] and '調査隊切符を1枚使ったよ' in pg.locator('#cbOv .cbtoast').inner_text(), f'第4.205版：知らせ「調査隊切符を1枚使ったよ」の頭も切符の絵 {tq}')
         battle(pg, WIN, '7')
         t1 = TK()
-        check(t1['n'] == 14 and t1['at'] == MSOF(T0) and t1['left'] == 1800000 and any('調査隊切符を1枚使ったよ\n（のこり 14枚）' in x for x in said(pg)),
+        check(t1['n'] == 14 and t1['at'] == MSOF(T0) and t1['left'] == 1800000 and any('調査隊切符を1枚使ったよ\n（残り 14枚）' in x for x in said(pg)),
               f'バトル開始で1枚使う：14枚・満タンから使ったのでそこから30分数える・「調査隊切符を1枚使ったよ（のこり 14枚）」 {t1}')
         pg.wait_for_function("() => document.querySelector('#cbOv .qget.on') && document.querySelector('#cbOv .qget .n').textContent === '10'", timeout=10000); pg.wait_for_timeout(300)
         check(TK()['n'] == 14, '討伐（勝利の演出）では使わない')
@@ -1051,19 +1051,19 @@ try:
         go_field(pg, 3, fill=False); use(pg, WIN, fill=False); said(pg); pg.locator('#cbOv .qfw').click()
         battle(pg, WIN, '7')
         t = mod_text(pg); t1 = TK()
-        check(t1['n'] == 14 and t1['at'] == MSOF('2026-11-18T12:30:00') and any('調査隊切符を1枚使ったよ\n（のこり 14枚）' in x for x in said(pg)) and '調査隊切符のこり 14枚' in t and '連勝中は使わないよ' in t,
-              f'レベル3に挑戦：1戦目のはじめに1枚（14枚）・1勝の窓に「調査隊切符のこり 14枚（連勝中は使わないよ）」')
+        check(t1['n'] == 14 and t1['at'] == MSOF('2026-11-18T12:30:00') and any('調査隊切符を1枚使ったよ\n（残り 14枚）' in x for x in said(pg)) and '調査隊切符の残り 14枚' in t and '連勝中は使わないよ' in t,
+              f'レベル3に挑戦：1戦目のはじめに1枚（14枚）・1勝の窓に「調査隊切符の残り 14枚（連勝中は使わないよ）」')
         nb = pg.locator('#cbOv .cbmod [data-cb=qnext]')
         check(nb.is_enabled() and nb.get_attribute('data-qt') is None and nb.inner_text().strip() == '第2戦へ', f'「第2戦へ」は切符のいらないボタン {nb.inner_text()!r}')
         tq = pg.evaluate(TKIMG, '#cbOv .cbmod .qtl img.tki'); gl = pg.locator('#cbOv .cbmod .qgl').inner_text()
-        check(tq and tq['src'] == 'cb_q_tk.webp' and (tq['ok'] or not HAVE) and tq['first'] and 15 <= tq['h'] <= 26 and '💎' not in t and '🎫' not in t and gl.startswith('決戦宝石のこり'),
+        check(tq and tq['src'] == 'cb_q_tk.webp' and (tq['ok'] or not HAVE) and tq['first'] and 15 <= tq['h'] <= 26 and '💎' not in t and '🎫' not in t and gl.startswith('決戦宝石の残り'),
               f'第4.205版：あいだの窓：切符の行の頭は切符の絵・決戦宝石の行に 💎 はない {tq} {gl!r}')
         shot(pg, 'tk04_between14')
         use(pg, DRAW, fill=False); said(pg); next_fight(pg)
         check(TK()['n'] == 14 and not any('調査隊切符' in x for x in said(pg)), '連勝中：「第2戦へ」では使わない（14枚のまま・知らせもない）')
         battle(pg, DRAW, 'm')
         t = mod_text(pg)
-        check('同点！' in t and '調査隊切符のこり 14枚' in t and '連勝中は使わないよ' in t and pg.locator('#cbOv .cbmod [data-cb=qnext]').get_attribute('data-qt') is None, '同点の窓：のこり 14枚（連勝中は使わないよ）・「第2戦をやり直す」も切符なし')
+        check('同点！' in t and '調査隊切符の残り 14枚' in t and '連勝中は使わないよ' in t and pg.locator('#cbOv .cbmod [data-cb=qnext]').get_attribute('data-qt') is None, '同点の窓：のこり 14枚（連勝中は使わないよ）・「第2戦をやり直す」も切符なし')
         use(pg, WIN, fill=False); said(pg); next_fight(pg)
         check(TK()['n'] == 14 and not any('調査隊切符' in x for x in said(pg)), '同点の「第2戦をやり直す」でも使わない（14枚）')
         battle(pg, WIN, '7')
@@ -1079,34 +1079,34 @@ try:
         pg.locator('#cbOv .qpo [data-cb=qpx]').click(); pg.wait_for_timeout(80)
         go_field(pg, 4, fill=False); use(pg, LOSE, fill=False); said(pg); pg.locator('#cbOv .qfw').click()
         battle(pg, LOSE, 'k')
-        check(TK()['n'] == 13 and any('調査隊切符を1枚使ったよ\n（のこり 13枚）' in x for x in said(pg)), 'レベル3 → レベル4（クエストがかわった）：挑戦で1枚（13枚）')
+        check(TK()['n'] == 13 and any('調査隊切符を1枚使ったよ\n（残り 13枚）' in x for x in said(pg)), 'レベル3 → レベル4（クエストがかわった）：挑戦で1枚（13枚）')
         t = mod_text(pg); rb = pg.locator('#cbOv .cbmod [data-cb=qretry]')
-        check('調査失敗…' in t and '調査隊切符のこり 13枚' in t and 'もう一度挑戦は1枚' in t and rb.is_enabled() and rb.get_attribute('data-qt') == '1', '負けの窓：のこり 13枚（もう一度挑戦は1枚）')
+        check('調査失敗…' in t and '調査隊切符の残り 13枚' in t and 'もう一度挑戦は1枚' in t and rb.is_enabled() and rb.get_attribute('data-qt') == '1', '負けの窓：のこり 13枚（もう一度挑戦は1枚）')
         shot(pg, 'tk05_lose13')
         use(pg, WIN, fill=False); said(pg); rb.click()
         pg.wait_for_function("() => CBApp._t.view && CBApp._t.view.phase !== 'end'", timeout=20000); idle(pg)
-        check(TK()['n'] == 12 and any('調査隊切符を1枚使ったよ\n（のこり 12枚）' in x for x in said(pg)) and q(pg)['run']['won'] == 0, '負けて「もう一度挑戦」：1枚（12枚）・1戦目から')
+        check(TK()['n'] == 12 and any('調査隊切符を1枚使ったよ\n（残り 12枚）' in x for x in said(pg)) and q(pg)['run']['won'] == 0, '負けて「もう一度挑戦」：1枚（12枚）・1戦目から')
         battle(pg, WIN, '7')
         pg.evaluate("t => { const T = CBApp._t; T.state.qt = { n: 0, at: t }; T.save(); T.qtPaint(); }", MSOF('2026-11-18T12:30:00'))
         nb = pg.locator('#cbOv .cbmod [data-cb=qnext]')
-        check(nb.is_enabled() and nb.inner_text().strip() == '第2戦へ' and '調査隊切符のこり 0枚' in mod_text(pg), f'0枚でも連勝中は「第2戦へ」を押せる {nb.inner_text()!r}')
+        check(nb.is_enabled() and nb.inner_text().strip() == '第2戦へ' and '調査隊切符の残り 0枚' in mod_text(pg), f'0枚でも連勝中は「第2戦へ」を押せる {nb.inner_text()!r}')
         shot(pg, 'tk06_between0')
         use(pg, LOSE, fill=False); said(pg); next_fight(pg)
         check(TK()['n'] == 0 and q(pg)['run']['won'] == 1 and not any('調査隊切符' in x for x in said(pg)), '0枚で「第2戦へ」：切符なしで進む（0枚のまま）')
         battle(pg, LOSE, 'k')
         rb = pg.locator('#cbOv .cbmod [data-cb=qretry]')
-        check(rb.is_disabled() and '切符がたまるまであと30:00' in rb.inner_text() and '調査隊切符のこり 0枚' in mod_text(pg), f'0枚で負け：「もう一度挑戦」は押せない・「切符がたまるまであと30:00」 {rb.inner_text()!r}')
+        check(rb.is_disabled() and '切符がたまるまであと30:00' in rb.inner_text() and '調査隊切符の残り 0枚' in mod_text(pg), f'0枚で負け：「もう一度挑戦」は押せない・「切符がたまるまであと30:00」 {rb.inner_text()!r}')
         shot(pg, 'tk07_lose0')
         said(pg); pg.evaluate("() => { const b = document.querySelector('#cbOv .cbmod [data-cb=qretry]'); b.disabled = false; b.click(); }"); pg.wait_for_timeout(150)      # 第4.212版：押せる ように して すぐ 押す（1秒ごとの 書き直しが 先に 来ると、また 押せなく なって 待ちつづける ことが あった）
         check(TK()['n'] == 0 and q(pg)['run']['won'] == 1 and rb.is_disabled() and '調査失敗…' in mod_text(pg) and any('切符がたまるまであと30:00' in x for x in said(pg)), '（もし押せても）0枚ならやり直さない（結果の窓のまま）・「切符がたまるまであと30:00」')
         TM('2026-11-18T12:59:59')
         check(rb.is_disabled() and 'あと0:01' in rb.inner_text(), '29分59秒あと：まだ押せない（あと0:01）')
         TM('2026-11-18T13:00:00')
-        check(rb.is_enabled() and rb.inner_text().strip() == 'もう一度挑戦' and '調査隊切符のこり 1枚' in mod_text(pg), f'30分たって1枚 → 押せる（「あと」は消える・のこり 1枚）{rb.inner_text()!r}')
+        check(rb.is_enabled() and rb.inner_text().strip() == 'もう一度挑戦' and '調査隊切符の残り 1枚' in mod_text(pg), f'30分たって1枚 → 押せる（「あと」は消える・のこり 1枚）{rb.inner_text()!r}')
         use(pg, WIN, fill=False); said(pg); rb.click()
         pg.wait_for_function("() => CBApp._t.view && CBApp._t.view.phase !== 'end'", timeout=20000); idle(pg)
         t1 = TK()
-        check(t1['n'] == 0 and t1['at'] == MSOF('2026-11-18T13:00:00') and hp(pg)['w'] > 99 and any('のこり 0枚' in x for x in said(pg)), f'「もう一度挑戦」で1枚（0枚）・HP満タン {t1}')
+        check(t1['n'] == 0 and t1['at'] == MSOF('2026-11-18T13:00:00') and hp(pg)['w'] > 99 and any('残り 0枚' in x for x in said(pg)), f'「もう一度挑戦」で1枚（0枚）・HP満タン {t1}')
         battle(pg, WIN, '7')
         pg.locator('#cbOv .cbmod [data-cb=qmapgo]').click(); pg.wait_for_timeout(400)
         g = tkg(pg)

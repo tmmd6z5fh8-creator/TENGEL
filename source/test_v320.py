@@ -246,7 +246,7 @@ try:
             errs = []; cx = ctx_of(b, 'denied'); pg = start(cx, errs); pg.wait_for_timeout(1500)
             r = pg.evaluate("""() => { const n = Date.now(), M = 60000, R = (i, d) => ({ id: 'r' + i, key: 'race-r' + i + '@1', at: n - d, title: '結果を確認しよう！', body: '京都 ' + i + 'R', name: '京都 ' + i + 'R', kind: 'race', on: true, go: () => { window.__go = i; }, list: () => { window.__go = 'list'; } });
               window.__noteSrc = [() => [R(1, 40 * M), R(2, 30 * M), R(3, 20 * M), R(4, 8 * 86400000), R(5, -5 * M)]]; const d = TengelNote._t.due(), g = TengelNote._t.groups(d.items); return { n: d.items.length, next: Math.round((d.next - n) / M), g: g.map(x => [x.title, x.body, x.keys.length]) }; }""")
-            check(r == {'n': 3, 'next': 5, 'g': [['結果を確認しよう！', '京都 3R・京都 2R ほか1レース', 3]]}, f'結果の 確認が 3つ → 1枚・7日より 前は 出さない・つぎの 時刻 {r}')
+            check(r == {'n': 3, 'next': 5, 'g': [['結果を確認しよう！', '京都 3R・京都 2R 他1レース', 3]]}, f'結果の 確認が 3つ → 1枚・7日より 前は 出さない・つぎの 時刻 {r}')
             pg.evaluate("() => { const o = document.createElement('div'); o.id = 'lgOv'; o.style.cssText = 'position:fixed;inset:0;background:#0008;z-index:60'; document.body.appendChild(o); TengelNote.check(); }"); pg.wait_for_timeout(2500); w = bar(pg); pg.evaluate("() => document.querySelector('#lgOv').remove()"); r = wait_bar(pg)
             check(w is None and r and '京都 3R・京都 2R' in r, f'ログインボーナスの 窓が 出て いる 間は 待つ → 閉じたら 出る {r}'); pg.locator('#noteBar [data-nb=go]').click(); pg.wait_for_timeout(300); check(pg.evaluate("() => window.__go") == 'list', '押すと 予約レースの 一覧')
             # 的中の 演出の あとに 残る 部品（#fxVh）が あっても 出る・どの 着せ替えの どの タブでも「いつもの 画面」と 分かる

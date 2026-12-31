@@ -158,7 +158,7 @@
         if (b.getAttribute('data-old') === 'no') return close(null);
         if (Date.now() - shown < 600) return;                  // 窓が 出て すぐの 押しまちがい（2回 押し）で 消さない
         busy = true; b.disabled = true;
-        run(pl).then(function (res) { close(res); }, function () { busy = false; b.disabled = false; toast('リセットできなかったよ。もう一度ためしてね', 4200); });
+        run(pl).then(function (res) { close(res); }, function () { busy = false; b.disabled = false; toast('リセットできなかったよ。もう一度試してね', 4200); });
       });
       document.body.appendChild(ov);
       try { var nb = $('[data-old=no]', ov); if (nb) nb.focus({ preventScroll: true }); } catch (x) { /* なし */ }
@@ -187,7 +187,7 @@
       h += '<h2>古い台帳をリセットする</h2>';
       h += '<p class="hint">記録タブのレースの記録と、ポイントの履歴の古い分を消すよ。<b>思い出のレース・思い出フィギュア・ポイントの残高・解放したもの・マザーデータは残るよ。</b></p>';
       h += '<dl class="kvs"><dt>レースの記録</dt><dd id="soRec">' + num(all.length) + '件' + (kept ? '（うち思い出 ' + num(kept) + '件）' : '') + '</dd><dt>ポイントの履歴</dt><dd id="soHist">' + num(rows) + '行</dd>'
-        + '<dt>いちばん古い月</dt><dd id="soFirst">' + (o ? o.y + '年' + o.m + '月' : 'まだないよ') + '</dd><dt>自動リセット</dt><dd id="soAuto">' + esc(autoText()) + '</dd></dl>';
+        + '<dt>一番古い月</dt><dd id="soFirst">' + (o ? o.y + '年' + o.m + '月' : 'まだないよ') + '</dd><dt>自動リセット</dt><dd id="soAuto">' + esc(autoText()) + '</dd></dl>';
       if (!ui.pick) h += '<div class="row"><button class="btn" type="button" data-so="open">古い台帳をリセットする</button></div>';
       else {
         h += '<p class="hint" style="margin:10px 0 6px"><b>どこまで消す？</b>（古い方から数えるよ）</p><div class="ptlist" id="soPick">';

@@ -155,7 +155,7 @@
     const p = P.peers.get(id); if (!p || P.conn || !S.me.name) return;
     if (S.friends.length >= C.MAX) { P.addMsg = `フレンドは${C.MAX}人までだよ`; paintLook(); return; }
     const c = { kind: 'reg', role: 'out', id, name: C.safe(p.info.n, C.NAME_MAX), ph: C.rand(16) };
-    P.addMsg = `${c.name}さんに申しこんでいるよ…（相手が「フレンドになる」を押すと登録）`;
+    P.addMsg = `${c.name}さんに申し込んでいるよ…（相手が「フレンドになる」を押すと登録）`;
     connStart(c, T_REG);
     const r = await nat('call', { id, ctx: JSON.stringify({ t: 'req', v: 1, n: S.me.name, f: S.me.fid }) });
     if (P.conn === c && !(r && r.ok)) connEnd(c, 'fail');
@@ -164,14 +164,14 @@
   function onInvite(id, ctx) {
     const q = C.parseCtx(ctx);
     if (!q || q.t !== 'req' || !P.look || P.conn || P.ask || !S.me.name || q.f === S.me.fid) { nat('answer', { id, ok: false }); return; }
-    if (S.friends.length >= C.MAX && !friendOf(q.f)) { nat('answer', { id, ok: false }); P.addMsg = `${q.n}さんから申しこみが来たけど、フレンドは${C.MAX}人までだよ`; paintLook(); return; }
+    if (S.friends.length >= C.MAX && !friendOf(q.f)) { nat('answer', { id, ok: false }); P.addMsg = `${q.n}さんから申し込みが来たけど、フレンドは${C.MAX}人までだよ`; paintLook(); return; }
     P.ask = { id, name: q.n, fid: q.f, at: Date.now() };
     clearTimeout(P.askT); P.askT = setTimeout(() => { if (P.ask && P.ask.id === id) { P.ask = null; paintAsk(); } }, 23000);
     paintAsk();
   }
   function askReply(ok) {
     const a = P.ask; if (!a) return; P.ask = null; clearTimeout(P.askT); paintAsk();
-    if (!ok || P.conn) { nat('answer', { id: a.id, ok: false }); if (!ok) { P.addMsg = `${a.name}さんの申しこみをやめたよ`; paintLook(); } return; }
+    if (!ok || P.conn) { nat('answer', { id: a.id, ok: false }); if (!ok) { P.addMsg = `${a.name}さんの申し込みをやめたよ`; paintLook(); } return; }
     P.addMsg = `${a.name}さんとつないでいるよ…`;
     connStart({ kind: 'reg', role: 'in', id: a.id, name: a.name, fidHint: a.fid, ph: C.rand(16) }, T_CONN);
     nat('answer', { id: a.id, ok: true });
@@ -369,7 +369,7 @@
     };
     const list = rk.length ? `<ol class="frrk">${rk.map(e => `<li class="${e.me ? 'me' : ''}"><span class="n">${e.rank}</span><span class="nm">${esc(e.name)}${e.me ? '（あなた）' : ''}</span><span class="v">${val(e)}</span></li>`).join('')}</ol>`
       : '<p class="hint" style="margin:4px 0 0">まだだれもいないよ</p>';
-    const hint = rkTab === 'pay' ? '1レースの払戻の金額（円）でくらべるよ' : rkTab === 'streak' ? '結果が出た購入レースを日付・Rの順に並べて、続けて当たったいちばん長い数' : '的中率（的中 ÷ 結果が出た購入レース）でくらべるよ。読み込んだレースが10レース以下の人は最下位';
+    const hint = rkTab === 'pay' ? '1レースの払戻の金額（円）で比べるよ' : rkTab === 'streak' ? '結果が出た購入レースを日付・Rの順に並べて、続けて当たった一番長い数' : '的中率（的中 ÷ 結果が出た購入レース）で比べるよ。読み込んだレースが10レース以下の人は最下位';
     return `<div class="frtabs" role="group" aria-label="ランキングの種類">${tabs}</div><p class="small muted" style="margin:0 0 6px">${hint}・フレンドが見せている人だけ</p>${list}`;
   }
   const FIG_PER = 10;      // 第4.272版：1ページの 思い出フィギュア
@@ -412,8 +412,8 @@
       // 第4.272版：ネットの フレンドが 使える ときは「その他」の「近くの人とフレンドになる」から（見出しと 案内も その 名前）
       const nearNet = !!(NET && NET.N.avail !== false);
       h += `<div class="card setsec" id="frAdd"><h2>${nearNet ? '近くの人とフレンドになる' : 'フレンドを追加'}</h2><p class="hint" style="margin:0">${nearNet ? '相手も「フレンド」の画面の「その他」で「近くの人とフレンドになる」を押してね。' : '相手も「フレンド」の画面で「フレンドを追加」を押してね。'}近くにいる人の名前が出るよ（あなたの名前は「${esc(S.me.name)}」で出ているよ）。</p>`
-        + `<div class="frlook">${names.length ? names.map(x => `<button class="btn" type="button" data-fr="req" data-id="${esc(x.id)}"${P.conn ? ' disabled' : ''}>${ICON} ${esc(x.n)}さんに申しこむ</button>`).join('') : '<p class="small muted" style="margin:0">近くの人をさがしているよ…</p>'}</div>`
-        + `<p class="frmsg">${esc(P.addMsg)}</p><div class="frbtns"><button class="btn" type="button" data-fr="addoff">追加をおわる</button></div></div>`;
+        + `<div class="frlook">${names.length ? names.map(x => `<button class="btn" type="button" data-fr="req" data-id="${esc(x.id)}"${P.conn ? ' disabled' : ''}>${ICON} ${esc(x.n)}さんに申し込む</button>`).join('') : '<p class="small muted" style="margin:0">近くの人を探しているよ…</p>'}</div>`
+        + `<p class="frmsg">${esc(P.addMsg)}</p><div class="frbtns"><button class="btn" type="button" data-fr="addoff">追加を終わる</button></div></div>`;
     }
     // 第4.272版（まさちゃん 2026/12/07 01:42「やることは名前を決めること、友達の申請を受けるか、コードで検索して申請する、申請きたら受けるか拒否するか、くらい簡単にして！」）：
     //   上から「あなた」（名前・あなたの フレンドコード・友達の コードで 探す）→ フレンド申請（ある ときだけ）→ フレンド → ランキング → 見せる 項目 → その他（近くの 人と・コードを かえる・ブロック・やめる）
@@ -432,7 +432,7 @@
     }).join('');
     h += (netOk ? NET.autoHtml() : '') + '</div>';
     h += `<div class="card setsec"><h2>フレンド内ランキング</h2>${rankHtml()}</div>`;
-    h += `<div class="card setsec"><h2>フレンドに見せる項目<small>はじめはぜんぶオフ</small></h2><div class="frsws">${C.SHOW.map(k => `<button type="button" class="frsw" data-fr="show" data-k="${k}" aria-pressed="${!!S.show[k]}"><span>${LABEL[k]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`
+    h += `<div class="card setsec"><h2>フレンドに見せる項目<small>初めは全部オフ</small></h2><div class="frsws">${C.SHOW.map(k => `<button type="button" class="frsw" data-fr="show" data-k="${k}" aria-pressed="${!!S.show[k]}"><span>${LABEL[k]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`
       + '<p class="small muted" style="margin:8px 0 0">オンにした項目だけフレンドに送るよ。オフにした項目は、次に更新したときに相手の画面からも消えるよ（ネットでつながっていないフレンドは、次に近くで交換したとき）。</p></div>';
     if (netOk) {
       h += `<div class="card setsec" id="frMore"><button type="button" class="frmore" data-fr="more" aria-expanded="${!!P.more}">その他 ${P.more ? '▲' : '▼'}<small>近くの人とフレンドになる・フレンドコードをかえる・ブロック・やめる</small></button>`
@@ -489,7 +489,7 @@
     if (!ov) return;
     const a = $('#frAsk', ov); if (!a) return;
     if (!P.ask) { if (!a.hidden) { a.hidden = true; a.innerHTML = ''; } return; }
-    a.innerHTML = `<div class="frbox" role="alertdialog" aria-label="フレンド申請"><p><b>${esc(P.ask.name)}さん</b>からフレンドの申しこみが来たよ</p><p class="small muted">フレンドになると、見せる項目をオンにしたものがおたがいに届くよ。</p>`
+    a.innerHTML = `<div class="frbox" role="alertdialog" aria-label="フレンド申請"><p><b>${esc(P.ask.name)}さん</b>からフレンドの申し込みが来たよ</p><p class="small muted">フレンドになると、2人とも、見せる項目をオンにしたものが相手に届くよ。</p>`
       + '<div class="frbtns"><button class="btn primary" type="button" data-fr="askok">フレンドになる</button><button class="btn" type="button" data-fr="askno">やめる</button></div></div>';
     a.hidden = false;
     try { $('[data-fr=askok]', a).focus({ preventScroll: true }); } catch (e) { /* なし */ }

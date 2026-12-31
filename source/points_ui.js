@@ -267,7 +267,7 @@
       if (Pd.kind === 'sub') refreshSubStatus();
     } else if (r && r.state === 'cancelled') { /* やめた */ }
     else if (r && r.state === 'pending') toast('承認待ちだよ。承認されたらPが届くよ（アプリを開いたときに入るよ）', 4600);
-    else if (r && r.state === 'no_product') { toast('この商品は今はApp Storeで買えないよ。少し時間をおいてもう一度ためしてね', 4600); loadProducts(true).then(() => { paintPoints(); paintPointsOv(); }).catch(() => {}); }      // 第4.294版：ストアに ない 商品（前は「買えなかったよ：no_product」）
+    else if (r && r.state === 'no_product') { toast('この商品は今はApp Storeで買えないよ。少し時間をおいてもう一度試してね', 4600); loadProducts(true).then(() => { paintPoints(); paintPointsOv(); }).catch(() => {}); }      // 第4.294版：ストアに ない 商品（前は「買えなかったよ：no_product」）
     else toast('買えなかったよ：' + ((r && (r.error || r.state)) || '不明'), 4200);
   }
   async function restore(btn) {

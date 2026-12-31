@@ -227,7 +227,7 @@ try:
             uma: [...o.querySelectorAll('.hpu img')].filter(i => i.complete && i.naturalWidth > 0).length, hold: [...o.querySelectorAll('.hph img')].filter(i => i.complete && i.naturalWidth > 0).length,
             boards: [...o.querySelectorAll('.hpbd')].map(b => b.classList.contains('hpnone') ? 'none' : (b.querySelector('.hpbase').complete && b.querySelector('.hpbase').naturalWidth > 0 ? 'ok' : '?')),
             mk: o.querySelectorAll('.hpmk').length, dim: o.querySelectorAll('.hpbd .hpdim').length, st: [...o.querySelectorAll('.hpst b')].map(e => e.textContent), end: !!o.querySelector('.hpend'), big: (o.querySelector('.hpbig') || {}).textContent }; }""")
-        check(i3 and i3['kind'] == 'drop' and i3['z'] == 96 and i3['sec'] == ['遊び方', '色と当たり', '激馬熱馬の瞬間'] and i3['h2'] == ['玉の光る色で当たりがわかる！'] and i3['wide'],
+        check(i3 and i3['kind'] == 'drop' and i3['z'] == 96 and i3['sec'] == ['遊び方', '色と当たり', '激馬熱馬の瞬間'] and i3['h2'] == ['玉の光る色で当たりが分かる！'] and i3['wide'],
               '③ 遊び方（遊び方・色と当たり・激馬熱馬の瞬間）・いちばん 上・横に はみ出さない')
         check([r[1] for r in dd['rows']] == ['白', '青', '緑', '紫', '赤', '金', '虹', '激馬熱馬'] and dd['rows'][6][2] == 'チケット扉：壁紙50%オフか7,000P' and dd['rows'][1][2] == 'ポイント：10P〜300P'
               and dd['rows'][7][2] == '40,000P' and dd['mk'] == 4 and dd['dim'] == 1 and dd['st'] == ['赤と金のプチュン！', '真っ暗…', '激馬熱馬！'] and dd['big'] == '40,000P獲得！',

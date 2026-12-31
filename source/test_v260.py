@@ -270,7 +270,7 @@ try:
         A.click('#frOv [data-fr=show][data-k=pay]'); A.click('#frOv [data-fr=show][data-k=streak]'); A.click('#frOv [data-fr=show][data-k=rec]'); A.click('#frOv [data-fr=show][data-k=farm]')
         for pg in (A, B): pg.click('#frOv [data-fr=add]')
         ok = pump_until(pgs, "() => !!document.querySelector('#frOv [data-fr=req]')", 4000, A)
-        check(ok and 'ゆうきさんに申しこむ' in A.evaluate("() => document.querySelector('#frOv .frlook').innerText"), '2人とも「フレンドを追加」→ 近くの 人の名前が出る')
+        check(ok and 'ゆうきさんに申し込む' in A.evaluate("() => document.querySelector('#frOv .frlook').innerText"), '2人とも「フレンドを追加」→ 近くの 人の名前が出る')
         A.click('#frOv [data-fr=req]')
         ok = pump_until(pgs, "() => !!document.querySelector('#frOv [data-fr=askok]')", 4000, B)
         check(ok and 'あきらさん' in B.evaluate("() => document.querySelector('#frAsk').innerText"), '相手に「あきらさんからフレンドの申しこみが来たよ」')

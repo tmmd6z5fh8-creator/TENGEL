@@ -635,7 +635,7 @@ try:
           const T = TCApp._t, Z = T.ZONE, rows = [...z.querySelectorAll('table[data-tab=zone] tr')].map(r => [+r.dataset.n, r.cells[0].textContent, r.cells[1].textContent]);
           const P = n => n < Z.max ? Math.pow(Z.rate, n) * (1 - Z.rate) : Math.pow(Z.rate, Z.max); let avg = 0, sum = 0; for (let n = 0; n <= Z.max; n++) { avg += T.zoneV(n) * P(n); sum += P(n); }
           return { text: z.textContent, rows, heads: s.map(x => x.querySelector('h3').textContent), zavg: +z.querySelector('[data-n=zavg]').dataset.v, avg, sum, zone: Z, vs: rows.map(r => T.zoneV(r[0])), ps: rows.map(r => P(r[0])) }; }""")
-        zt = ['約0.094%（1/1069）で突入！（高確ゾーン・幻の馬・神様馬の間は約0.1%・1/969）', 'スタートは1,000P', '「レバーを押し込め！」', 'タップするたびに60%で＋2,000P上乗せ', '虹色の光', '上乗せに失敗（40%）したらそこでおしまい', '12回つづけて上乗せするとMAX 25,000P', 'ゾーン1回の平均は約4,000P']
+        zt = ['約0.094%（1/1069）で突入！（高確ゾーン・幻の馬・神様馬の間は約0.1%・1/969）', 'スタートは1,000P', '「レバーを押し込め！」', 'タップするたびに60%で＋2,000P上乗せ', '虹色の光', '上乗せに失敗（40%）したらそこでおしまい', '12回続けて上乗せするとMAX 25,000P', 'ゾーン1回の平均は約4,000P']
         check(gz is not None and gz['heads'].index('虹ポイント特化ゾーン') == gz['heads'].index('Pお世話でポイントGETチャンス') + 1 and all(x in gz['text'] for x in zt) and gz['zone'] == {'d': 1069, 'd0': 969, 'start': 1000, 'add': 2000, 'rate': 0.6, 'max': 12},
               f"説明書：項目「ポイント特化ゾーン」（お世話でポイントGETチャンスの すぐ 下）：1/969（第4.272版）・スタート 1,000P・レバーを押し込め！で 60% ＋2,000P・失敗で おしまい・12回でMAX 25,000P・平均 約4,000P（ないもの {gz and [x for x in zt if x not in gz['text']]}）")
         zpc = ['40%', '24%', '14.4%', '8.64%', '約5.18%', '約3.11%', '約1.87%', '約1.12%', '約0.67%', '約0.4%', '約0.24%', '約0.15%', '約0.22%']

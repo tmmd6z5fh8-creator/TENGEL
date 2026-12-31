@@ -42,11 +42,11 @@
     function errText(r) {
       const w = r && r.why;
       if (w === 'net') return 'サーバーにつながらなかったよ（通信を確かめてね）';
-      if (w === 'auth_off') return 'サーバーの準備がまだできていないよ（少したってからためしてね）';
+      if (w === 'auth_off') return 'サーバーの準備がまだできていないよ（少し時間をおいて試してね）';
       if (w === 'off' || w === 'none') return 'このアプリではネットのフレンドを使えないよ';
-      if (w === 'gone') return 'サーバーのログインが切れたよ。もう一度ためしてね';
+      if (w === 'gone') return 'サーバーのログインが切れたよ。もう一度試してね';
       if (r && r.status === 403) return 'サーバーにことわられたよ';
-      return 'うまくいかなかったよ（もう一度ためしてね）';
+      return 'うまくいかなかったよ（もう一度試してね）';
     }
     function errOf(r) { if (r && r.why === 'gone') resetNet(); return errText(r); }
 
@@ -271,7 +271,7 @@
         if (e.err) { N.msg = errOf(e.err); net().on = false; H.save(); return; }
         const c = await ensureCode();
         await upload(true);
-        N.msg = c ? (auto_ ? '' : 'ネットのフレンドを始めたよ！フレンドコードを友達に教えてね') : 'フレンドコードを作れなかったよ（少したってからフレンドの画面を開き直すともう一度作るよ）';
+        N.msg = c ? (auto_ ? '' : 'ネットのフレンドを始めたよ！フレンドコードを友達に教えてね') : 'フレンドコードを作れなかったよ（少し時間をおいてフレンドの画面を開き直すともう一度作るよ）';
       } finally { N.busy = ''; H.save(); H.paint(); }
       full('start');
     }

@@ -6,7 +6,7 @@
 //     ＝ 300枚・500枚 たまるまで コンピュータに 勝たなくても、解放と 使う 流れを ためせる
 //   CBTest.html()・CBTest.act(t, api)　api＝cb_app.js の dzApi（add・set・reset・pk）
 //   第4.189版：カードパックの「つぎの くじ」を 決める（レア・神様馬／幻の馬の レア・超レア・神様馬／幻の馬の 超レア）＝ 何回も 開けなくても、レア・超レアの 演出を ためせる
-//   第4.183版：ミッションの 画面の いちばん 下にも「テスト版の 道具」：コンピュータ／友だちバトルで 1勝・負け（連勝 0）・月が かわった ことに（リセット）
+//   第4.183版：ミッションの 画面の いちばん 下にも「テスト版の 道具」：コンピュータで 1勝・負け（連勝 0）・月が かわった ことに（リセット）。第4.328版：友達バトルの ミッションは なくした
 //     ＝ 何回も 対戦しなくても、達成 → バトルコインを もらう 流れと 月の リセットを ためせる。CBTest.msHtml()・CBTest.msAct(t, api)　api＝cb_app.js の msApi（win・lose・next）
 const CBTest = (() => {
   'use strict';
@@ -26,17 +26,15 @@ const CBTest = (() => {
     else if (t === 'reset') api.reset();
     else if (/^pk(r|gr|sr|gsr|se|use|xus|god)$/.test(t) && api.pk) api.pk(t.slice(2));
   }
-  const M = [['mcw', 'コンピュータで1勝'], ['mcl', 'コンピュータで負け'], ['mfw', '友達バトルで1勝'], ['mfl', '友達バトルで負け'], ['mnx', '月が変わったことに（リセット）'], ['mp3', 'コンピュータの連勝を3に（ポイント）'], ['mp5', 'コンピュータの連勝を5に（ポイント）'], ['mp6', 'コンピュータの連勝を6に（ポイント）']];      // 第4.230版：ポイント
+  const M = [['mcw', 'コンピュータで1勝'], ['mcl', 'コンピュータで負け'], ['mnx', '月が変わったことに（リセット）'], ['mp3', 'コンピュータの連勝を3に（ポイント）'], ['mp5', 'コンピュータの連勝を5に（ポイント）'], ['mp6', 'コンピュータの連勝を6に（ポイント）']];      // 第4.230版：ポイント
   function msHtml() {
     return '<div class="cbtst"><b>🧪 テスト版の道具</b><small>App Store版にはないよ（対戦しなくても、ミッションの達成とリセットを試せる）</small><div class="r">'
       + M.map(([t, l]) => `<button type="button" class="cbb dk sm" data-cb="tstm" data-t="${t}">${l}</button>`).join('') + '</div></div>';
   }
   function msAct(t, api) {
     if (!api) return;
-    if (t === 'mcw') api.win('cpu');
-    else if (t === 'mfw') api.win('fr');
-    else if (t === 'mcl') api.lose('cpu');
-    else if (t === 'mfl') api.lose('fr');
+    if (t === 'mcw') api.win();
+    else if (t === 'mcl') api.lose();
     else if (t === 'mnx') api.next();
     else if (/^mp\d$/.test(t) && api.cps) api.cps(+t.slice(2));      // 第4.230版：次に 1勝で 400P（3）・800P（5）・300P（6）
   }

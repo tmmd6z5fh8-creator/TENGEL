@@ -55,7 +55,7 @@
     if (by.race.length === 1) out.push(one(by.race[0]));
     else if (by.race.length) {
       var r = by.race.sort(function (a, b) { return b.at - a.at; }), n = r.slice(0, 2).map(function (x) { return x.name || x.body; });
-      out.push({ kind: 'race', keys: r.map(function (x) { return x.key; }), title: r[0].title, body: n.join('・') + (r.length > 2 ? ' ほか' + (r.length - 2) + 'レース' : ''), img: r[0].img, svg: r[0].svg, go: r[0].list || r[0].go });
+      out.push({ kind: 'race', keys: r.map(function (x) { return x.key; }), title: r[0].title, body: n.join('・') + (r.length > 2 ? ' 他' + (r.length - 2) + 'レース' : ''), img: r[0].img, svg: r[0].svg, go: r[0].list || r[0].go });
     }
     if (by.tc.length === 1) out.push(one(by.tc[0]));
     else if (by.tc.length) {

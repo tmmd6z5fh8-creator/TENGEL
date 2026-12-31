@@ -155,7 +155,7 @@ try:
         # 押すと 窓
         tap_name(pg); pg.wait_for_timeout(450); d = pg.evaluate(DLG)
         check(d and d['on'] and d['kind'] == 'horse' and d['head'] == '🐴 馬の名前' and d['val'] == 'テンゲルのお馬さん' and d['cnt'] == '9/12文字' and d['ok'] and d['focus']
-              and d['def'] == '「テンゲルのお馬さん」にもどす' and d['ph'] == 'テンゲルのお馬さん' and d['aria'] == '馬の名前' and '12文字まで' in d['hint'],
+              and d['def'] == '「テンゲルのお馬さん」に戻す' and d['ph'] == 'テンゲルのお馬さん' and d['aria'] == '馬の名前' and '12文字まで' in d['hint'],
               f'⑨ 看板を 押すと 馬の名前の 窓（{d and d["head"]}・{d and d["cnt"]}・打ちこめる）')
         hn2 = pg.evaluate(HN)
         check(not hn2['ed'] and not hn2['btn'], '⑨ 窓を 開いている間は 看板を 押せない')
@@ -174,7 +174,7 @@ try:
         check(pg.evaluate(HN)['txt'] == 'テンゲルのお馬さん' and not pg.evaluate(DLG)['on'], '⑨ 空で 決める（Enter）→「テンゲルのお馬さん」')
         # 牧場の 名前の 窓は 前の まま
         pg.locator('#tcOv .tcnm').click(); pg.wait_for_timeout(450); d = pg.evaluate(DLG)
-        check(d['on'] and d['kind'] == 'farm' and d['head'] == '🪧 牧場の名前' and d['val'] == 'テンゲル牧場' and d['cnt'] == '6/12文字' and d['def'] == '「テンゲル牧場」にもどす'
+        check(d['on'] and d['kind'] == 'farm' and d['head'] == '🪧 牧場の名前' and d['val'] == 'テンゲル牧場' and d['cnt'] == '6/12文字' and d['def'] == '「テンゲル牧場」に戻す'
               and d['aria'] == '牧場の名前' and d['hint'] == '看板に書く名前を入れてね（12文字まで）' and d['ph'] == 'テンゲル牧場',
               f'⑨ 看板を 押すと 前と 同じ 牧場の 名前の 窓（{d["head"]}・{d["val"]}）')
         pg.locator('#tcnmd .nx').click(); pg.wait_for_timeout(300)

@@ -301,10 +301,10 @@ try:
               f'6つの 章（① カードの強さ ② 勝負の仕方 ③ 1ターンの流れ ④ カードの効果 ⑤ 決戦宝石 ⑥ そのほか）と もくじ（{H["secs"]}）')
         check('5ターン' in H['hero'] and '手札 7枚' in H['hero'] and '強い方の勝ち' in H['hero'] and H['pips'] == 5 and H['fan'] == 7,
               f'上の 3つの ポイント：5ターン（丸 5つ）・手札 7枚（カード 7枚の 絵）・強い方の勝ち（{H["hero"]}）')
-        check(H['rank0'] == ['cb_sk.webp', 'cb_sm.webp'] and H['rank'] == [f'cb_s{k}.webp' for k in '1234567'] and H['crown'] == 'いちばん強い！',
+        check(H['rank0'] == ['cb_sk.webp', 'cb_sm.webp'] and H['rank'] == [f'cb_s{k}.webp' for k in '1234567'] and H['crown'] == '一番強い！',
               f'① 強さの 順位表：いちばん 上に 神様馬＝幻の馬（いちばん強い！）→ 1＞2＞3＞4 → 5＞6＞7（カードの 絵：{H["rank0"]}・{H["rank"]}）')
         check(H['ef'] == ['cb_sk.webp|勝った次のターンの始め|1', 'cb_sm.webp|勝った次のターンの始め|1', 'cb_s1.webp|オープンの後|3', 'cb_s2.webp|オープンの後|3', 'cb_s3.webp|セットの前|3',
-                          'cb_s4.webp|効果タイム（いちばん後）|1', 'cb_s5.webp|効果タイム|1', 'cb_s6.webp|ターンの始め|2', 'cb_s7.webp|セットの前|3'],
+                          'cb_s4.webp|効果タイム（一番最後）|1', 'cb_s5.webp|効果タイム|1', 'cb_s6.webp|ターンの始め|2', 'cb_s7.webp|セットの前|3'],
               f'④ 効果 9つ：カードの 絵・使えるとき・いるカードの 絵（1 は3枚・6は2枚 など）（{H["ef"]}）')
         check(H['where'] == ['ok:⚔️ 決戦調査', 'ok:🤝 友達バトル', 'no:コンピュータとの対戦'] and H['caseN'] == 6 and H['gems'] == ['幻影のアメジスト|cb_stm.webp', '日輪の黄金石|cb_stk.webp', '双炎のルビー|cb_st1.webp', '双葉のエメラルド|cb_st3.webp', '三峰の翡翠|cb_st7.webp'],
               f'⑤ 決戦宝石：使える 所（決戦調査・友達バトル ○／コンピュータ ×）・ケースの 絵（宝石 5つ）・宝石 → トークンのカード（{H["gems"]}）')

@@ -297,7 +297,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
             pg.evaluate("() => { window.__calls = []; }")
             pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(700)
             w1 = pg.evaluate("() => ({ t: document.querySelector('#cbOv .cbnet').innerText.replace(/\\s+/g, ' '), calls: window.__calls.slice() })")
-            check(w1['calls'][:2] == ['v', 'q:true'] and '決戦宝石あり（2人とも5つ）' in w1['t'] and '決戦宝石ありをえらんだ人が来たら始まるよ' in w1['t'],
+            check(w1['calls'][:2] == ['v', 'q:true'] and '決戦宝石あり（2人とも5つ）' in w1['t'] and '決戦宝石ありを選んだ人が来たら始まるよ' in w1['t'],
                   f'「すぐ対戦」→ サーバーの 決まりを 聞いて（v）→ あり で さがす（{w1["calls"][:3]}）・画面に「決戦宝石あり」')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v288_net_wait_ari.png'))
             bot({'do': 'new'}); rb = bot({'do': 'q', 'e': 5, 'gm': False, 'tries': 8})
@@ -378,7 +378,7 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
             pg.locator('#cbOv .cbmenu [data-cb=net]').click(); pg.wait_for_timeout(300)
             pg.locator('#cbOv .cbnet [data-cb=ngon][data-v="1"]').click(); pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(600)
             t6 = pg.evaluate(NET); c6 = pg.evaluate("() => window.__calls.slice()"); st6 = pg.evaluate("() => CBApp._t.net && CBApp._t.net.step")
-            check(c6 == ['v'] and st6 == 'pick' and 'いまは決戦宝石ありのすぐ対戦を使えないよ（準備中）' in t6, f'前の サーバー：さがさない（{c6}）・「準備中」の 知らせ')
+            check(c6 == ['v'] and st6 == 'pick' and '今は決戦宝石ありのすぐ対戦を使えないよ（準備中）' in t6, f'前の サーバー：さがさない（{c6}）・「準備中」の 知らせ')
             pg.locator('#cbOv .cbnet [data-cb=ngon][data-v="0"]').click(); pg.evaluate("() => { window.__calls = []; }")
             pg.locator('#cbOv .cbnet [data-cb=netq]').click(); pg.wait_for_timeout(500)
             c7 = pg.evaluate("() => window.__calls.slice()")

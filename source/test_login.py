@@ -288,7 +288,7 @@ try:
         p5.evaluate("() => TengelLogin.close()")
         # 第4.212版：電源を 入れ直した（日付を 進めた まま・つながって いない）→ iPhone の 時計は 信じない：前に 見た 時刻 ＋ 電源を 入れてからの 時間（1分）→ もらえない
         #   （前の 版：わからない ので iPhone の 時計を 信じた ＝ 日付を 進めて 入れ直す たびに 1日ぶん もらえた）
-        p5.evaluate("async () => { await TengelLogin.check(); await TengelLogin.receive(); }"); p5.wait_for_timeout(300); k6 = p5.evaluate(CLKI)
+        p5.evaluate("async () => { for (let i = 0; i < 40; i++) { await TengelLogin.check(); if ((await TengelLogin.receive()) >= 0) return; await new Promise(r => setTimeout(r, 250)); } }"); p5.wait_for_timeout(300); k6 = p5.evaluate(CLKI)      # 前の 場面の すぐ あとで アプリが 自分で たしかめて いる 間は −1（受け取れない）→ すんでから 受け取る
         p5.evaluate("() => { __setDay(1); __reboot(0); }"); p5.goto(APP); p5.wait_for_timeout(1500); gate(p5); p5.wait_for_timeout(3200); k7 = p5.evaluate(CLKI)
         check(k7['hows'][:1] == ['boot'] and k7['st']['boot'] not in ('', 'B1') and k7['st']['u'] == 1 and not k7['sure'] and not k7['open'] and k7['ev'] == k6['ev'] and k7['trusted'] == k6['trusted'] and k7['wall'] > k7['trusted'],
               f'日付を 1日 進めた まま 電源を 入れ直す（つながっていない）→ iPhoneの時計は 信じない（{k7["hows"][:3]}・iPhone {k7["wall"]}・番人 {k7["trusted"]}）→ ボーナスは もらえない（前の 版は もらえた）')

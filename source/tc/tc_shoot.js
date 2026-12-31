@@ -829,11 +829,11 @@ const TCShoot = (() => {
     if (S.phase === 'title') {
       const a = sm(t / 0.3);
       card(g, 380, 790, '射的抽選', ['画面をドラッグして狙いを動かして、', '「タップで撃つ」で発射！', 'お皿に当たるとお世話トークン1個で抽選', '（お世話チャレンジと同じ確率）', '保留が5つたまるか、トークンが', 'なくなったら終わり'], a, 58);
-      btn(g, W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, 'はじめる', 'red', S.press.start != null && t - S.press.start < 0.2);
+      btn(g, W / 2 - BTN2.w / 2 - BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, '始める', 'red', S.press.start != null && t - S.press.start < 0.2);
       btn(g, W / 2 + BTN2.w / 2 + BTN2.gap / 2, BTN2.y, BTN2.w, BTN2.h, 'やめる', 'paper');
     } else if (S.phase === 'wait') {
       const a = sm((t - S.unlockT) / 0.3);
-      card(g, 760, 380, S.holds.length >= MAX_HOLD ? '保留が5つたまった！' : API.stock() < 1 ? 'トークンがなくなった！' : '撃ち終わり！', [`当たり ${S.holds.length}こ`], a);
+      card(g, 760, 380, S.holds.length >= MAX_HOLD ? '保留が5つたまった！' : API.stock() < 1 ? 'トークンがなくなった！' : '撃ち終わり！', [`当たり ${S.holds.length}個`], a);
       btn(g, W / 2, BTN2.y, BTN2.w + 80, BTN2.h, '保留結果を見る', 'red', S.press.see != null && t - S.press.see < 0.2);
     } else if (S.phase === 'end') {
       const a = sm((t - S.endT) / 0.3);

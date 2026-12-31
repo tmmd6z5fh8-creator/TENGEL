@@ -68,9 +68,12 @@ window.__NATIVE_INFO = { version: '1.0', build: '7', device: 'phone' };
 window.__abs = 0; (function () { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var o = C.prototype.createBufferSource; C.prototype.createBufferSource = function () { window.__abs++; return o.apply(this, arguments); }; })();
 window.__marks = {};
 (function () {
-  var st = { mode: '', room: '', ch: null, peer: null, tm: 0, id: Math.random().toString(36).slice(2) };
+  var st = { mode: '', room: '', ch: null, peer: null, tm: 0, up: false, early: [], id: Math.random().toString(36).slice(2) };
   function ev(p) { setTimeout(function () { window.__nativeEvent('room', p); }, 5); }
-  function stop() { clearInterval(st.tm); if (st.ch) { if (st.peer) st.ch.postMessage({ t: 'gone', id: st.id }); st.ch.close(); } st.ch = null; st.peer = null; st.mode = ''; }
+  // 本物（Room.swift）と 同じ 順：「つながった」を 渡して から「字」。先に 届いた 字は ためて おく（前は 重い とき 先に 渡して しまい、あいさつが 消えて 止まる ことが あった）
+  function up(ch) { if (st.ch !== ch) return; st.up = true; ev({ ev: 'state', state: 'connected' }); st.early.splice(0).forEach(function (d) { ev({ ev: 'data', data: d }); }); }
+  function later() { var ch = st.ch; setTimeout(function () { up(ch); }, 40); }
+  function stop() { clearInterval(st.tm); if (st.ch) { if (st.peer) st.ch.postMessage({ t: 'gone', id: st.id }); st.ch.close(); } st.ch = null; st.peer = null; st.up = false; st.early = []; st.mode = ''; }
   window.__room = { calls: [], st: st, deny: false };
   window.__roomOp = function (P) {
     window.__room.calls.push(P.op + (P.room ? ':' + P.room : ''));
@@ -81,9 +84,9 @@ window.__marks = {};
       st.ch = new BroadcastChannel('cbroom' + P.room);
       st.ch.onmessage = function (e) {
         var m = e.data;
-        if (st.mode === 'host' && m.t === 'knock' && !st.peer) { st.peer = m.id; st.ch.postMessage({ t: 'welcome', to: m.id, id: st.id }); ev({ ev: 'state', state: 'connecting' }); setTimeout(function () { ev({ ev: 'state', state: 'connected' }); }, 40); }
-        else if (st.mode === 'join' && m.t === 'welcome' && m.to === st.id && !st.peer) { st.peer = m.id; clearInterval(st.tm); ev({ ev: 'state', state: 'connecting' }); setTimeout(function () { ev({ ev: 'state', state: 'connected' }); }, 40); }
-        else if (m.t === 'data' && m.to === st.id && m.id === st.peer) ev({ ev: 'data', data: m.data });
+        if (st.mode === 'host' && m.t === 'knock' && !st.peer) { st.peer = m.id; st.ch.postMessage({ t: 'welcome', to: m.id, id: st.id }); ev({ ev: 'state', state: 'connecting' }); later(); }
+        else if (st.mode === 'join' && m.t === 'welcome' && m.to === st.id && !st.peer) { st.peer = m.id; clearInterval(st.tm); ev({ ev: 'state', state: 'connecting' }); later(); }
+        else if (m.t === 'data' && m.to === st.id && m.id === st.peer) { if (st.up) ev({ ev: 'data', data: m.data }); else st.early.push(m.data); }
         else if (m.t === 'gone' && m.id === st.peer) { st.peer = null; ev({ ev: 'state', state: 'idle' }); stop(); }
       };
       if (P.op === 'join') st.tm = setInterval(function () { if (st.ch && !st.peer) st.ch.postMessage({ t: 'knock', id: st.id }); }, 80);
@@ -311,7 +314,7 @@ try:
         print('■ メニュー・遊び方')
         open_cb(pg)
         m = pg.evaluate("() => ({ scr: CBApp._t.screen, h1: document.querySelector('#cbOv .cbmenu h1').textContent, rec: document.querySelector('#cbOv .cbmenu .rec').textContent, btn: [...document.querySelectorAll('#cbOv .cbmenu .cbb')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()), dis: [...document.querySelectorAll('#cbOv .cbmenu .cbb')].map(b => b.disabled), lg: document.querySelector('#cbOv .cbmenu .lg').naturalWidth })")
-        check(m['scr'] == 'menu' and m['h1'].replace('\n', '').replace(' ', '') == 'TENGERカードバトル' and m['btn'] == ['← 戻る', '＋買う', 'コンピュータと対戦', '🌐 通信対戦ネットで対戦（離れていてもOK）', '⚔️ 決戦調査今月 0／12討伐・次はレベル1', '部屋を作る友達と対戦', '部屋に入る友達と対戦', '遊び方', '設定BGM・効果音', '🎯ミッション今月 0／23達成', 'デザインカスタムカードパック・裏・ボード'] and not any(m['dis']),
+        check(m['scr'] == 'menu' and m['h1'].replace('\n', '').replace(' ', '') == 'TENGERカードバトル' and m['btn'] == ['← 戻る', '＋買う', 'コンピュータと対戦', '🌐 通信対戦ネットで対戦（離れていてもOK）', '⚔️ 決戦調査今月 0／12討伐・次はレベル1', '部屋を作る友達と対戦', '部屋に入る友達と対戦', '遊び方', '設定BGM・効果音', '🎯ミッション今月 0／16達成', 'デザインカスタムカードパック・裏・ボード'] and not any(m['dis']),
               f'メニュー：コンピュータと対戦・🌐 通信対戦（第4.268版）・⚔️ 決戦調査（第4.196版）・部屋を作る・部屋に入る・遊び方・設定（第4.178版）・ミッション（第4.183版）・デザインカスタム（第4.182版）（{m["btn"]}）')
         # 第4.267版（まさちゃん 2026/12/06 11:25「最初の画面の何勝したら何が貰えるとか、ログインボーナスの説明は、ミッションのページに同じように説明文で入れて！」）：
         #   メニューは 勝ち負けの 数（まだ 0戦なら 出さない）と バトルコインの 数 だけ。もらえる ものの 説明は ミッションの 画面（下の「■ ミッション」で 確かめる）
@@ -326,26 +329,26 @@ try:
                 '終わったターンの捨て札', '効果で捨てたカード', '【3枚】と【4枚】は1ターンにどちらか1つ', 'セットしたカードは裏（4の効果で見せるか、オープンするまで）', '相手の手札はいつも本当の手札のまま見えるよ（見たカードを相手がセットしたら、そのカードは相手の手札から消える）',
                 '効果を使うと、ボードの真ん中に誰が・どの効果を・何をするかの札が出るよ（タップするとすぐ次へ）', '残りのターンの数より少なくならないとき', '最後のターンは、手札が1枚あれば使える', '4：見せて強制交換', 'コンピュータに勝つとバトルコイン', 'コンピュータに3連勝ごとに調査隊切符 1枚・5連勝ごとに調査隊切符 2枚（15連勝など、両方のときは両方。調査隊切符は15枚まで）',
                 '部屋番号（4桁）', '近くにいる友達', 'もう見たカードだけのときは使えないよ', 'まだ見ていないカードがあるとき', 'メニューの「デザインカスタム」で、カードの表・裏とプレイボードのデザインを変えられるよ', 'コンピュータと対戦するときは、コンピュータのカード（裏・表）もあなたが選んだデザインになるよ',
-                '友達バトル・通信対戦では、カードの表は、それぞれが選んだデザインで出るよ（あなたのカードはあなたのデザイン・相手のカードは相手のデザイン）。カードの裏は、相手のカードもあなたが選んだ裏になるよ', 'メニューの「ミッション」：コンピュータに連続勝利・友達バトルで連続勝利・決戦調査（決戦宝石を残して連続勝利）でバトルコインがもらえるよ', '決戦調査（1つの調査で数える・宝石を ○個以上残せば達成）：宝石 3個残し 3連勝 30枚・5連勝 60枚・6連勝 90枚／宝石 4個残し 3連勝 50枚・5連勝 100枚・6連勝 150枚／宝石 5個残し 3連勝 90枚・5連勝 180枚・6連勝 270枚',
-                'コンピュータ：3連勝 30枚・5連勝 60枚・6連勝 90枚・7連勝 120枚・8連勝 150枚・9連勝 200枚・10連勝 300枚', '友達バトル：3連勝 20枚・5連勝 40枚・6連勝 60枚・7連勝 80枚・8連勝 100枚・9連勝 120枚・10連勝 140枚', '毎月1日にリセット（達成も連勝も0に戻る）',
-                'コンピュータ・友達バトル・決戦調査は別に数えるよ（決戦調査の勝ち負けはいつものミッションに数えない）', 'カードの表はカードパックで集めるよ：1パックバトルコイン 112枚・5枚入り（ノーマル 4枚 ＋ くじの1枚）', 'くじの1枚：レア4パックに1枚・超レア約14パックに1枚（どちらも神様馬・幻の馬を含む）・神様馬／幻の馬のレア20パックに1枚・神様馬／幻の馬の超レア100パックに1枚（どれも平均。詳しい確率はカードパックの「出る確率」）',
+                '友達バトル・通信対戦では、カードの表は、それぞれが選んだデザインで出るよ（あなたのカードはあなたのデザイン・相手のカードは相手のデザイン）。カードの裏は、相手のカードもあなたが選んだ裏になるよ', 'メニューの「ミッション」：コンピュータに連続勝利・決戦調査（決戦宝石を残して連続勝利）でバトルコインがもらえるよ', '決戦調査（1つの調査で数える・宝石を ○個以上残せば達成）：宝石 3個残し 3連勝 30枚・5連勝 60枚・6連勝 90枚／宝石 4個残し 3連勝 50枚・5連勝 100枚・6連勝 150枚／宝石 5個残し 3連勝 90枚・5連勝 180枚・6連勝 270枚',
+                'コンピュータ：3連勝 30枚・5連勝 60枚・6連勝 90枚・7連勝 120枚・8連勝 150枚・9連勝 200枚・10連勝 300枚', '毎月1日にリセット（達成も連勝も0に戻る）',
+                'コンピュータと決戦調査は別に数えるよ（決戦調査の勝ち負けは「コンピュータ」に数えない）。友達バトル・通信対戦は、ミッションに数えないよ', 'カードの表はカードパックで集めるよ：1パックバトルコイン 112枚・5枚入り（ノーマル 4枚 ＋ くじの1枚）', 'くじの1枚：レア4パックに1枚・超レア約14パックに1枚（どちらも神様馬・幻の馬を含む）・神様馬／幻の馬のレア20パックに1枚・神様馬／幻の馬の超レア100パックに1枚（どれも平均。詳しい確率はカードパックの「出る確率」）',
                 '新しいカードは持っているカードに入るよ（同じカードが出ても、数は増えないよ）。開けたパックは「パックの記録」でもう 1回見られるよ', 'カードの裏 300枚・プレイボード 300枚はバトルコインで1つずつ解放できるよ。いつものデザインは初めから使えるよ', '音（設定）', 'BGM・効果音をオン／オフ',
                 'プレイボードは、あなたの画面に出るよ（友達バトル・通信対戦でも、あなたの画面はあなたが選んだボード）', '勝ちにできるよ', 'バトルコイン', 'コンピュータに勝つと2枚もらえるよ', '連勝するとボーナス：3連勝ごとに ＋6枚・5連勝ごとに ＋10枚（15連勝など、両方のときは両方）', '毎日のログインボーナスでも2枚（7日目は ＋10枚）もらえるよ',
                 'ポイントを使って買うこともできるよ：30枚 5,000P・120枚 15,000P・360枚 35,000P・1,200枚 100,000P（持てるのは9,999枚まで・買ったコインはポイントに戻せないよ）', 'チケットは、通信対戦の「すぐ対戦」で勝つともらえるよ：×2を1枚 通常・×2を2枚 1/6・×2を3枚 1/9・×5を1枚 1/33・×5を2枚 1/66・×5を3枚 1/99（どれか1つ）', '友達バトル・通信対戦では、バトルコインは使わないよ（勝っても負けても、増えたり減ったりしない）', 'TENGERカードバトルは、馬のカードで戦うゲームだよ', '5ターンで勝負',
-                '手札 7枚から1枚ずつ出す', '勝った数が多い人の優勝', 'いちばん強い！', '数字の最強', '一番弱い', '数字は1が一番強くて、7が一番弱いよ', '同じ数字がぶつかったら「かぶり」＝ どちらも負け（4同士で2人とも4の効果を使ったときはドロー）', '神様馬と幻の馬がぶつかったら引き分け',
+                '手札 7枚から1枚ずつ出す', '勝った数が多い人の優勝', '一番強い！', '数字の最強', '一番弱い', '数字は1が一番強くて、7が一番弱いよ', '同じ数字がぶつかったら「かぶり」＝ どちらも負け（4同士で2人とも4の効果を使ったときはドロー）', '神様馬と幻の馬がぶつかったら引き分け',
                 '7の効果（4枚公開）で強さ逆転したら、その対戦が終わるまで7＞6＞5＞4＞3＞2＞1（神様馬・幻の馬は一番強いまま。上に「強さ逆転中」と出るよ）', 'カードは全部で30枚：1〜7が4枚ずつ・神様馬 1枚・幻の馬 1枚', '手札は7枚（2人とも山札から配られるよ）', '5ターン戦うよ。1ターンに1枚ずつ出すから、2枚は使わずに残るよ（ターンの間に山札から引かない）',
                 '2人ともカードを伏せてセット → 一緒にめくって、強い方の勝ち', '5ターン終わって勝った数が多い人の勝ち（同じなら同点）。先に勝ちが決まったら（3勝した・残りを全部勝っても追いつけない）そのターンで試合終了', '相手はコンピュータか、近くにいる友達（部屋を作って対戦）。決戦調査では強い敵と連続で戦うよ',
                 'ターンの始め手札に6が2枚ある人は「6の効果」・前のターンに神様馬・幻の馬で勝った人はその効果を使えるよ', 'セット手札から1枚選んで伏せて出す（自分のカードには数字の印・タップで見られる）。セットしたらもう変えられないよ。7・3の効果と決戦宝石はセットの前に使えるよ（使った後でセットするカードを選べる）',
                 '効果タイム2人ともセットしたら、セットした5 → 4の順に効果を使うか聞かれるよ（1つ終わってから次。同じ効果を2人とも使えるときは、2人とも決めてから一緒に出る）', 'オープン2枚一緒にめくって勝ち負け。負けた人は1・2の逆転勝利を使えるかも', '効果は使うか使わないか自分で選べるよ',
-                '選べるカードが金色に光る', '金のふち＝その効果にかかわるカード', '効果で来たカード・見たカード・見られたカードは少しの間強く光るよ', '神様馬：相手の手札を見る', '勝った次のターンの始め', '相手の手札を1枚選んで見られるよ（まだ見ていないカードがあるとき）', '幻の馬：手札を入れかえ',
+                '選べるカードが金色に光る', '金のふち＝その効果に関わるカード', '効果で来たカード・見たカード・見られたカードは少しの間強く光るよ', '神様馬：相手の手札を見る', '勝った次のターンの始め', '相手の手札を1枚選んで見られるよ（まだ見ていないカードがあるとき）', '幻の馬：手札を入れかえ',
                 '手札を2枚捨てて、山札から2枚引けるよ', '1：逆転勝利', '場の1 ＋ 手札の1が2枚', '1を出して神様馬・幻の馬に負けたとき、手札の1を2枚見せて1枚捨てると勝ちにできるよ', '2：逆転勝利', '2を出して1に負けたとき、手札の2を2枚見せて1枚捨てると勝ちにできるよ',
                 '1・2とも、捨てた後の手札が残りのターンの数より少なくならないときだけ', '3：3枚見せて交換', '手札に3が3枚', '3枚を見せて、その1枚と、相手の手札から自分で選んだ1枚を交換。見えているカード（もう見たカード）も選べるよ（裏のカードは何が来るかわからない）', '手札にあれば使える（3をセットしなくていい）・トークンは選べない',
-                '4：見せて強制交換', '効果タイム（いちばん後）', '4を先に見せるかわりに、相手はセットしたカードを手札の別のカードと交換しないといけないよ。2人とも4の効果を使ったらそのターンはドロー。交換で5をセットしたら、5の効果も使えるよ', '4は一番後：相手が5の効果で山札から伏せたカードも交換になるよ',
+                '4：見せて強制交換', '効果タイム（一番最後）', '4を先に見せるかわりに、相手はセットしたカードを手札の別のカードと交換しないといけないよ。2人とも4の効果を使ったらそのターンはドロー。交換で5をセットしたら、5の効果も使えるよ', '4は一番後：相手が5の効果で山札から伏せたカードも交換になるよ',
                 '5：山札から伏せてセット', '5と手札1枚を捨てて、山札から1枚を伏せてセット。何が出るかはオープンまで分からない！', '使った後の手札が残りのターンの数より少なくならないときだけ（最後のターンは、手札が1枚あれば使える）', '6：相手の手札を見る', '手札に6が2枚',
                 '2枚を相手に見せて、相手の手札を1枚選んで見るよ。見てからセットするカードを選べる。相手の手札がもう見たカードだけのときは使えないよ', '7：3枚交換・4枚で強さ逆転', '【3枚】3枚を山札に戻して、新しく3枚引くよ', '【4枚】4枚見せて1枚捨てると、その対戦が終わるまで強さが逆（7＞6＞…＞1）',
-                '【3枚】と【4枚】は1ターンにどちらか1つ。手札にあれば使える（7をセットしなくていい）', '効果の順番', 'ターンの始め：6 → 神様馬・幻の馬', 'セットの前：7・3・決戦宝石', '効果タイム：5 → 4', 'オープンの後：1・2', '手札の数は、6・7・3はセットする前、5はセットしたあとの手札で数えるよ',
+                '【3枚】と【4枚】は1ターンにどちらか1つ。手札にあれば使える（7をセットしなくていい）', '効果の順番', 'ターンの始め：6 → 神様馬・幻の馬', 'セットの前：7・3・決戦宝石', '効果タイム：5 → 4', 'オープンの後：1・2', '手札の数は、6・7・3はセットする前、5はセットした後の手札で数えるよ',
                 '最後のターンに神様馬・幻の馬で勝ったときは、次のターンがないので効果はないよ', '効果は1つ終わってから次の効果を聞くよ（前の効果で変わった手札で決められる。例：7で引いた後の手札でセットするカードを選ぶ・5で捨てるカードを選ぶ）', 'いつも使える！1つの調査（連勝が続く間）で5つを1回ずつ',
-                '部屋を作る人が「決戦宝石あり」にしたとき。2人とも1試合で5つを1回ずつ（おたがいの宝石が見える）', 'コンピュータとの対戦使えないよ', '手札の下のケースに宝石が並ぶよ。タップ →「使う」で、トークンのカードが手札に1枚来るよ', '使えるのは手札が6枚以下・セットの前・1ターンに1つ',
+                '部屋を作る人が「決戦宝石あり」にしたとき。2人とも1試合で5つを1回ずつ（お互いの宝石が見える）', 'コンピュータとの対戦使えないよ', '手札の下のケースに宝石が並ぶよ。タップ →「使う」で、トークンのカードが手札に1枚来るよ', '使えるのは手札が6枚以下・セットの前・1ターンに1つ',
                 'トークンはそのターンだけ（使わないとターンの終わりに消えるよ）', '決戦調査の敵は宝石を使わないよ（あなたが使ったことも敵にはわからない）', 'カードの絵をタップすると大きく見られるよ']
         miss = [x for x in need if x not in ht] + [x for x in ('エフェクト', '光や動きの演出', 'お世話トークン') if x in ht]      # 第4.185版：エフェクトの 設定は なくした・第4.212版：お世話トークンの ごほうびも なくした
         check(pg.evaluate("() => CBApp._t.screen") == 'help' and not miss and pg.locator('#cbOv .cbhelp .hrank .hcd img').count() == 9 and pg.locator('#cbOv .cbhelp .hef').count() == 9 and pg.locator('#cbOv .cbhelp .hef > .hcd img[src="cb_s3.webp"]').count() == 1 and pg.locator('#cbOv .cbhelp .hef > .hcd img[src="cb_s1.webp"]').count() == 1 and pg.locator('#cbOv .cbhelp .hef > .hcd img[src="cb_s2.webp"]').count() == 1,
@@ -932,8 +935,8 @@ try:
             check(loge == [(2, w3[0] // 3, w3[1] // 3, 'set', 0), (3, 2 * (w3[0] // 3), 2 * (w3[1] // 3), 'set', 0), (3, w3[0], w3[1], 'end', 3)] and v['res'] == res and v['turns'] == 5 and len(v['my']['hand']) == 4 and len(v['op']['hand']) == 4,
                   f'{"自分" if res == "win" else "相手"}が3連勝：2勝0敗では続く（のこり3ターンで追いつける）→ 3勝でのこりの2ターンでは追いつけない → 3ターン目で試合終了（手札は4枚残る）（{loge}）')
             bans = [x for x in sd if x.startswith('ban:')]
-            check(bans == ['ban:ターン 2', 'ban:ターン 3', f'ban:決着！{who}の勝ちが決まったよ（のこりのターンでは追いつけない）'] and not any('最後の勝負' in x for x in sd),
-                  f'帯：「決着！ {who}の勝ちが決まったよ（のこりのターンでは追いつけない）」（{bans[-1:]}）')
+            check(bans == ['ban:ターン 2', 'ban:ターン 3', f'ban:決着！{who}の勝ちが決まったよ（残りのターンでは追いつけない）'] and not any('最後の勝負' in x for x in sd),
+                  f'帯：「決着！ {who}の勝ちが決まったよ（残りのターンでは追いつけない）」（{bans[-1:]}）')
             check(e['h'] == ('あなたの勝ち！' if res == 'win' else 'あなたの負け…') and e['sc'] == f'{w3[0]} － {w3[1]}あなた － コンピュータ（勝った数）3ターン目で決着！' and e['pips'] == f'{w3[1]}/5,{w3[0]}/5',
                   f'結果の窓：「{e["h"]} {w3[0]} － {w3[1]}」の下に「3ターン目で決着！」・勝ちの印（{e["pips"]}）')
             if res == 'win': shot(pg, 'cb_early_end')
@@ -1470,7 +1473,7 @@ try:
         pg.wait_for_function("() => CBApp._t.modOn() && /部屋を出たよ/.test(document.querySelector('#cbOv .cbmod').textContent)", timeout=20000)
         s1 = gp.evaluate("() => Object.assign({}, CBApp._t.state)"); h1 = pg.evaluate("() => Object.assign({}, CBApp._t.state)")
         check(gp.evaluate("() => CBApp._t.screen") == 'menu' and s1['lose'] == s0['lose'] + 1 and '友達が部屋を出たよ' in pg.locator('#cbOv .cbmod').inner_text() and '勝ち負けに数えないよ' in pg.locator('#cbOv .cbmod').inner_text() and {k: x for k, x in h1.items() if k != 'ms'} == {k: x for k, x in h0.items() if k != 'ms'}
-              and h0['ms']['live'] == 'fr' and h1['ms']['live'] == '' and h1['ms']['fr'] == h0['ms']['fr'] and s1['ms']['fr'] == 0 and s1['ms']['live'] == '',
+              and h0['ms']['live'] == 'fr' and h1['ms']['live'] == '' and 'fr' not in h1['ms'] and 'fr' not in s1['ms'] and s1['ms']['live'] == '',
               'ゲストが途中でやめた → ゲストは負け・ホストには「友達が部屋を出たよ（勝ち負けに数えない）」')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(150)
         check(pg.evaluate("() => CBApp._t.screen") == 'menu' and pg.evaluate("() => window.__room.calls[window.__room.calls.length - 1]") == 'stop', 'メニューへ（アプリの部屋も閉じる）')
@@ -1491,7 +1494,7 @@ try:
 
         print('■ 部屋：バトルコインは使わない（第4.327版・まさちゃん 12/31 01:38「友達バトルと通信バトルで参加メダル制度を無くす！ 勝利メダルも無し！」）')
         COINS = "() => [CBApp._t.state.coin, 'stake' in CBApp._t.state, TengelCTix.total(), CBApp._t.state.ctq.length]"
-        MSZ = "() => { const s = CBApp._t.state.ms; s.cpu = 0; s.fr = 0; s.got = { cpu: [], fr: [] }; s.live = ''; }"      # 第4.183版：ミッションを 0 から（この 場面の コインの 数を ミッションで かえない）
+        MSZ = "() => { const s = CBApp._t.state.ms; s.cpu = 0; s.got = { cpu: [], q: [] }; s.live = ''; }"      # 第4.183版：ミッションを 0 から（この 場面の コインの 数を ミッションで かえない）
         pg.evaluate(MSZ); gp.evaluate(MSZ)
         for q in (pg, gp): q.evaluate("() => { const T = CBApp._t; T.state.cps = 3; T.save(); }")      # 第4.230版：友達バトルは ポイントの 連勝に 数えない（3 の まま）
         rw0 = [q.evaluate("() => TengelWallet.events().filter(e => /^cbwin-/.test(e.id)).length") for q in (pg, gp)]
@@ -1654,10 +1657,10 @@ try:
         check(any('🎴 開けたパックの結果は\n「デザインカスタム」→「カードパック」で見られるよ' in x for x in s3) and pg.evaluate("() => CBApp._t.state.pkh.length") == 1,
               f'開けるところを見おわる前に閉じたパック：次に開いたときのメニューで「開けたパックの結果は …「カードパック」で見られるよ」（{s3}）')
         pg.locator('#cbOv .cbmenu [data-cb=dz]').click(); pg.wait_for_timeout(200); a2 = pg.evaluate(DZ)
-        check(a2['tab'][0] == 'カードパック*' and a2['coin'] == 'バトルコイン 188枚' and a2['un'] == '🎴 まだ見おわっていないパックが1つあるよ' and a2['hist'] == [f'{rq}:ka,ka,ma,7b,3sr:SR!']
+        check(a2['tab'][0] == 'カードパック*' and a2['coin'] == 'バトルコイン 188枚' and a2['un'] == '🎴 まだ見終わっていないパックが1つあるよ' and a2['hist'] == [f'{rq}:ka,ka,ma,7b,3sr:SR!']
               and a2['h3'] == ['このパックで出るカード36種・持っている 4／36', 'パックの記録開けたパック 1つ・最後の1つ'] and a2['h4'][0].endswith('持っている 3／18') and a2['h4'][3].endswith('持っている 1／7')
               and 'k:ka:cb_fc_ka_s.webp:持っている' in a2['tiles'] and '3:3sr:cb_fc_3sr_s.webp:持っている' in a2['tiles'],
-              f'カードパックのタブ：「まだ見おわっていないパックが1つ」＋「見る」・パックの記録・出たカードは「持っている」（{a2["hist"]}）')
+              f'カードパックのタブ：「まだ見終わっていないパックが1つ」＋「見る」・パックの記録・出たカードは「持っている」（{a2["hist"]}）')
         shot(pg, 'cb_pk_unseen')
         pg.locator('#cbOv .cbdz .pkun [data-cb=pkhis]').click(); pg.wait_for_timeout(150); v3 = pg.evaluate(PK)
         check(v3['st'] == 'pack' and v3['art'] and [c.split(':')[0] for c in v3['cards']] == ['ka', 'ka', 'ma', '7b', '3sr'] and pg.evaluate(S1)['coin'] == 188, '「見る」→ 同じパックを開けるところから（コインはもう減らない）')
@@ -1705,7 +1708,7 @@ try:
         shot(pg, 'cb_pk_gsr')
         pg.locator('#cbOv .cbpk [data-cb=pkx]').click(); pg.wait_for_timeout(200); a9 = pg.evaluate(DZ)
         check(a9['scr'] == 'dz' and a9['tab'][0] == 'カードパック*' and not a9['un'] and a9['hist'] == [f'{rq2}:1b,1b,1b,1b,msr:SR', f'{rq}:ka,ka,ma,7b,3sr:SR'] and a9['h3'][1] == 'パックの記録開けたパック 2つ・最後の2つ' and a9['ask'] == '112枚でパックを開ける!' and 'あと36枚' in a9['need'],
-              f'「閉じる」→ カードパックのタブ：パックの記録（新しい順）・見おわっていないパックはない（{a9["hist"]}）')
+              f'「閉じる」→ カードパックのタブ：パックの記録（新しい順）・見終わっていないパックはない（{a9["hist"]}）')
         pg.locator(f'#cbOv .cbdz .pkhi[data-id="{rq}"]').click(); pg.wait_for_timeout(200); v9 = pg.evaluate(PK)
         check(v9['st'] == 'done' and not v9['art'] and v9['out'] and v9['cards'] == ['ka:N:NEW^', 'ka:N:持っている^', 'ma:N:NEW^', '7b:N:NEW^', '3sr:SR:NEW^'] and re.fullmatch(r'カードパック\d+/\d+ \d+:\d\dに開けたパック', v9['hd']) and v9['msg'].startswith('🌟 超レア！『碧玉の温室』\nNEW 4枚！'),
               f'記録をタップ → そのパックをもう 1回（5枚全部表・開けた日時）（{v9["hd"]}）')
@@ -1966,19 +1969,21 @@ try:
             rows: [...s.querySelectorAll('.msr')].map(r => t(r) + (r.classList.contains('done') ? '*' : r.classList.contains('next') ? '>' : '')), note: t(s.querySelector('.note')), tool: !!s.querySelector('.cbtst') }; }"""
         MSB = "() => document.querySelector('#cbOv .cbmenu [data-cb=ms]').textContent"
         MST = "() => JSON.parse(JSON.stringify(CBApp._t.state.ms))"
-        pg.evaluate("() => { CBApp._now = () => new Date(2026, 10, 16, 20, 51); const T = CBApp._t; T.state.coin = 0; T.state.ms = { m: '2026-11', cpu: 0, fr: 0, got: { cpu: [], fr: [] }, live: '' }; T.save(); T.menu(); }"); pg.wait_for_timeout(150)
-        check(pg.evaluate(MSB) == '🎯ミッション今月 0／23達成', f'メニューの「ミッション」：今月 0／23達成（第4.209版：決戦調査ミッション 9つを足した）（{pg.evaluate(MSB)}）')
+        pg.evaluate("() => { CBApp._now = () => new Date(2026, 10, 16, 20, 51); const T = CBApp._t; T.state.coin = 0; T.state.ms = { m: '2026-11', cpu: 0, got: { cpu: [], q: [] }, live: '' }; T.save(); T.menu(); }"); pg.wait_for_timeout(150)
+        check(pg.evaluate(MSB) == '🎯ミッション今月 0／16達成', f'メニューの「ミッション」：今月 0／16達成（第4.328版：コンピュータ 7つ＋決戦調査 9つ。友達バトルの 7つは なくした）（{pg.evaluate(MSB)}）')
         pg.locator('#cbOv .cbmenu [data-cb=ms]').click(); pg.wait_for_timeout(200); m0 = pg.evaluate(MSS)
         check(m0 and pg.evaluate("() => CBApp._t.screen") == 'ms' and m0['coin'] == 'バトルコイン 0枚' and m0['how'] == 'コンピュータに勝つと2枚（3連勝 ＋6枚・5連勝 ＋10枚）毎日のログインボーナスで2枚（7日目 ＋10枚）'
-              and m0['rule'] == 'コンピュータに3連勝ごとに調査隊切符 1枚・5連勝ごとに調査隊切符 2枚コンピュータに4連勝で400P・6連勝で800P・7連勝から1勝ごとに300P' and m0['m'] == '11月のミッション12月1日にリセット（あと15日）' and m0['tab'] == ['コンピュータ0／7達成*', '友達バトル0／7達成', '決戦調査0／9達成'] and m0['h4'] == 'コンピュータに連続勝利'
+              and m0['rule'] == 'コンピュータに3連勝ごとに調査隊切符 1枚・5連勝ごとに調査隊切符 2枚コンピュータに4連勝で400P・6連勝で800P・7連勝から1勝ごとに300P' and m0['m'] == '11月のミッション12月1日にリセット（あと15日）' and m0['tab'] == ['コンピュータ0／7達成*', '決戦調査0／9達成'] and m0['h4'] == 'コンピュータに連続勝利'
               and m0['cur'] == '今0連勝次は3連勝で30枚（あと3勝）' and m0['rows'] == ['3連勝30枚あと3勝>', '5連勝60枚', '6連勝90枚', '7連勝120枚', '8連勝150枚', '9連勝200枚', '10連勝300枚'] and not m0['tool']
-              and '毎月1日にリセット' in m0['note'] and '同点はそのまま' in m0['note'] and '部屋を出た' not in m0['note'],
+              and '毎月1日にリセット' in m0['note'] and '同点はそのまま' in m0['note'] and '数えるのは、コンピュータとの対戦だけだよ。友達バトル・通信対戦と、決戦調査の勝ち負けは数えないよ' in m0['note'],
               f'ミッションの画面：第4.267版：バトルコインのもらい方・ログインボーナス・調査隊切符・ポイントの決まり（前はメニュー）・11月のミッション（12月1日にリセット・あと15日）・コンピュータに連続勝利 7つ（3・5・6・7・8・9・10連勝 → 30〜300枚）・今 0連勝（{m0 and [m0["coin"], m0["how"], m0["rule"], m0["rows"]]}）')
         shot(pg, 'cb_ms_cpu')
-        pg.locator('#cbOv .cbms [data-cb=mstab][data-t=fr]').click(); pg.wait_for_timeout(150); m1 = pg.evaluate(MSS)
-        check(m1['tab'] == ['コンピュータ0／7達成', '友達バトル0／7達成*', '決戦調査0／9達成'] and m1['h4'] == '友達バトルで連続勝利' and m1['rows'] == ['3連勝20枚あと3勝>', '5連勝40枚', '6連勝60枚', '7連勝80枚', '8連勝100枚', '9連勝120枚', '10連勝140枚'] and '部屋を出た・つながりが切れたときは数えないよ' in m1['note'],
-              f'「友達バトル」：3・5・6・7・8・9・10連勝 → 20〜140枚・友達が部屋を出た／切れたときは数えない（{m1["rows"]}）')
-        shot(pg, 'cb_ms_fr')
+        # 第4.328版（まさちゃん 2026/12/31 12:12「無くす！」）：友達バトルの「連続勝利」ミッション（20〜140枚）は なくした
+        pg.locator('#cbOv .cbms [data-cb=mstab][data-t=q]').click(); pg.wait_for_timeout(150); m1 = pg.evaluate("() => { const s = document.querySelector('#cbOv .cbms'), t = e => e.textContent.replace(/\\s+/g, ' ').trim(); return { tab: [...s.querySelectorAll('.tabs button')].map(b => t(b) + (b.classList.contains('on') ? '*' : '')), h4: t(s.querySelector('h4')), note: t(s.querySelector('.note')) }; }"); lay = pg.evaluate("() => { const b = [...document.querySelectorAll('#cbOv .cbms .tabs button')].map(e => e.getBoundingClientRect()); return [b.length, Math.round(b[0].width), Math.round(b[1].width), b[0].left >= 0 && b[1].right <= innerWidth, Math.round(b[0].top) === Math.round(b[1].top)]; }")
+        check(pg.locator('#cbOv .cbms [data-t=fr]').count() == 0 and m1['tab'] == ['コンピュータ0／7達成', '決戦調査0／9達成*'] and m1['h4'] == '決戦調査で連続勝利' and '友達バトル' not in pg.locator('#cbOv .cbms').inner_text() and lay[0] == 2 and lay[1] == lay[2] and lay[3] and lay[4]
+              and '決戦調査の勝ち負けは、「コンピュータ」のミッションには数えないよ' in m1['note'],
+              f'第4.328版：友達バトルのミッションは なくした：タブは「コンピュータ」「決戦調査」の 2つ（同じ 大きさ・横に 並ぶ：{lay}）（{m1["tab"]}）')
+        shot(pg, 'cb_ms_q')
         pg.locator('#cbOv .cbms [data-cb=mstab][data-t=cpu]').click(); pg.locator('#cbOv .cbms [data-cb=msx]').click(); pg.wait_for_timeout(150)
         check(pg.evaluate("() => CBApp._t.screen") == 'menu', '「← 戻る」→ メニュー')
         # 2連勝 → 3連勝目で 達成（その場で 30枚）
@@ -2001,7 +2006,7 @@ try:
         check(m2['coin'] == 'バトルコイン 32枚' and m2['tab'][0] == 'コンピュータ1／7達成*' and m2['cur'] == '今3連勝次は5連勝で60枚（あと2勝）' and m2['rows'][:2] == ['3連勝30枚✓ 達成*', '5連勝60枚あと2勝>'],
               f'ミッションの画面：3連勝 ✓ 達成・次は5連勝（あと2勝）（{m2["rows"][:2]}）')
         pg.locator('#cbOv .cbms [data-cb=msx]').click(); pg.wait_for_timeout(100)
-        check(pg.evaluate(MSB) == '🎯ミッション今月 1／23達成', 'メニュー：今月 1／23達成')
+        check(pg.evaluate(MSB) == '🎯ミッション今月 1／16達成', 'メニュー：今月 1／16達成')
         # 同点 → そのまま／負け → 0
         start(pg, 'k1234', 'm1234'); ckey(pg, 'k'); opp(pg, {'t': 'set', 'k': 'm'}); ckey(pg, '1'); opp(pg, {'t': 'set', 'k': 1}); ckey(pg, '2'); opp(pg, {'t': 'set', 'k': 2})
         pg.wait_for_function("() => CBApp._t.ended", timeout=30000); pg.wait_for_timeout(300)
@@ -2040,14 +2045,14 @@ try:
               f'第4.191版：最後の手で勝ちが決まったときすぐ数えて保存（まだ最後の札を見せている途中：{not e0[0] and not e0[1]}）→ そこでアプリが閉じられても勝ち（{e1}）・負けを足さない')
         pg.evaluate("(v) => { const T = CBApp._t; Object.assign(T.state, v); T.state.ms.cpu = 0; T.state.ms.live = ''; T.save(); T.menu(); }", sv0); pg.wait_for_timeout(150)
         # 月が かわる → リセット（達成も 連勝も 0）
-        pg.evaluate("() => { const T = CBApp._t; T.state.ms.cpu = 3; T.state.ms.fr = 2; T.state.ms.got = { cpu: [3], fr: [] }; T.save(); CBApp._now = () => new Date(2026, 11, 1, 0, 0, 5); T.menu(); }"); pg.wait_for_timeout(150)
+        pg.evaluate("() => { const T = CBApp._t; T.state.ms.cpu = 3; T.state.ms.got = { cpu: [3], q: [] }; T.save(); CBApp._now = () => new Date(2026, 11, 1, 0, 0, 5); T.menu(); }"); pg.wait_for_timeout(150)
         r0 = pg.evaluate(MST); mb = pg.evaluate(MSB)
         pg.locator('#cbOv .cbmenu [data-cb=ms]').click(); pg.wait_for_timeout(150); m3 = pg.evaluate(MSS)
-        check(r0 == {'m': '2026-12', 'cpu': 0, 'fr': 0, 'got': {'cpu': [], 'fr': [], 'q': []}, 'live': ''} and mb == '🎯ミッション今月 0／23達成' and m3['m'] == '12月のミッション1月1日にリセット（あと31日）' and m3['rows'][0] == '3連勝30枚あと3勝>' and pg.evaluate("() => CBApp._t.state.coin") == 32,
+        check(r0 == {'m': '2026-12', 'cpu': 0, 'got': {'cpu': [], 'q': []}, 'live': ''} and mb == '🎯ミッション今月 0／16達成' and m3['m'] == '12月のミッション1月1日にリセット（あと31日）' and m3['rows'][0] == '3連勝30枚あと3勝>' and pg.evaluate("() => CBApp._t.state.coin") == 32,
               f'月が変わった（12月1日）→ ミッションをリセット（達成も連勝も0・コインは残る）・「12月のミッション（1月1日にリセット）」（{r0}）')
         pg.locator('#cbOv .cbms [data-cb=msx]').click(); pg.wait_for_timeout(100)
         # 第4.191版：月が もどった（日付を もどした）→ リセットしない（もう 1回 達成 は できない）・ミッションの 画面の 月は おぼえた 月
-        pg.evaluate("() => { const T = CBApp._t; T.state.ms.cpu = 2; T.state.ms.got = { cpu: [], fr: [] }; T.save(); CBApp._now = () => new Date(2026, 10, 20, 12, 0, 0); T.menu(); }"); pg.wait_for_timeout(150)
+        pg.evaluate("() => { const T = CBApp._t; T.state.ms.cpu = 2; T.state.ms.got = { cpu: [], q: [] }; T.save(); CBApp._now = () => new Date(2026, 10, 20, 12, 0, 0); T.menu(); }"); pg.wait_for_timeout(150)
         b0 = pg.evaluate(MST); pg.locator('#cbOv .cbmenu [data-cb=ms]').click(); pg.wait_for_timeout(150); mb2 = pg.evaluate(MSS); pg.locator('#cbOv .cbms [data-cb=msx]').click(); pg.wait_for_timeout(100)
         check(b0['m'] == '2026-12' and b0['cpu'] == 2 and mb2['m'] == '12月のミッション1月1日にリセット（あと42日）',
               f'第4.191版：日付を11月に戻してもリセットしない（{b0["m"]}・連勝 {b0["cpu"]}）・画面は「12月のミッション（1月1日にリセット）」（{mb2["m"]!r}）')
@@ -2056,15 +2061,19 @@ try:
         b1 = pg.evaluate(MST); pg.evaluate("() => { window.TengelClock.now = window.__tcNow; CBApp._now = () => new Date(2026, 11, 1, 0, 0, 5); }")
         check(b1['m'] == '2027-01' and b1['cpu'] == 0, f'第4.191版：本当の時刻（時計の番人）が1月 → リセット（{b1["m"]}）')
         # 前の 月の 連勝の まま 月が かわって 勝つ → 新しい 月の 1連勝（前の 月の 続きに しない）
-        pg.evaluate("() => { const T = CBApp._t; T.state.ms = { m: '2026-11', cpu: 9, fr: 0, got: { cpu: [3, 5, 6, 7, 8, 9], fr: [] }, live: '' }; T.save(); }")
+        pg.evaluate("() => { const T = CBApp._t; T.state.ms = { m: '2026-11', cpu: 9, got: { cpu: [3, 5, 6, 7, 8, 9], q: [] }, live: '' }; T.save(); }")
         start(pg, 'k1234', '76543'); ckey(pg, 'k'); opp(pg, {'t': 'set', 'k': 7}); pg.locator('#cbOv .cbmod [data-cb=kskip]').click(); idle(pg)
         ckey(pg, '1'); opp(pg, {'t': 'set', 'k': 6}); ckey(pg, '2'); opp(pg, {'t': 'set', 'k': 3})
         pg.wait_for_function("() => { const g = document.querySelector('#cbOv .cbend .gift'); return CBApp._t.ended && g && g.textContent.length > 3; }", timeout=30000)
         r1 = pg.evaluate(MST)
-        check(r1 == {'m': '2026-12', 'cpu': 1, 'fr': 0, 'got': {'cpu': [], 'fr': [], 'q': []}, 'live': ''} and 'ミッション達成' not in pg.locator('#cbOv .cbend .gift').inner_text(), f'11月の9連勝のまま12月に勝つ → 12月の1連勝（10連勝の達成にはならない）（{r1}）')
+        check(r1 == {'m': '2026-12', 'cpu': 1, 'got': {'cpu': [], 'q': []}, 'live': ''} and 'ミッション達成' not in pg.locator('#cbOv .cbend .gift').inner_text(), f'11月の9連勝のまま12月に勝つ → 12月の1連勝（10連勝の達成にはならない）（{r1}）')
         # おぼえた 中身が おかしい ときは なおす
         pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('tengel.cb')); s.ms = { m: 'xx', cpu: -5, fr: 'a', got: { cpu: [3, 3, 4, 5, 'x'], fr: null, q: ['g3w3', 'g3w3', 'x', 5, 'g5w6'] }, live: 'zz' }; localStorage.setItem('tengel.cb', JSON.stringify(s)); CBApp._t.load(); }")
-        check(pg.evaluate(MST) == {'m': '2026-12', 'cpu': 0, 'fr': 0, 'got': {'cpu': [3, 5], 'fr': [], 'q': ['g3w3', 'g5w6']}, 'live': ''}, f'覚えたミッションがおかしいときは直す（第4.209版：決戦調査ミッションも・{pg.evaluate(MST)}）')
+        check(pg.evaluate(MST) == {'m': '2026-12', 'cpu': 0, 'got': {'cpu': [3, 5], 'q': ['g3w3', 'g5w6']}, 'live': ''}, f'覚えたミッションがおかしいときは直す（第4.209版：決戦調査ミッションも・{pg.evaluate(MST)}）')
+        # 第4.328版：前の 版で おぼえた 友達バトルの 連勝・達成（fr）は 読んだ ときに すてる。もらった コイン・コンピュータと 決戦調査の 達成は そのまま
+        pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('tengel.cb')); s.coin = 77; s.ms = { m: '2026-12', cpu: 2, fr: 8, got: { cpu: [3], fr: [3, 5, 6, 7, 8], q: ['g3w3'] }, live: '' }; localStorage.setItem('tengel.cb', JSON.stringify(s)); CBApp._t.load(); CBApp._t.save(); CBApp._t.menu(); }"); pg.wait_for_timeout(150)
+        up = pg.evaluate("() => JSON.parse(localStorage.getItem('tengel.cb'))")
+        check(up['ms'] == {'m': '2026-12', 'cpu': 2, 'got': {'cpu': [3], 'q': ['g3w3']}, 'live': ''} and up['coin'] == 77 and pg.evaluate(MSB) == '🎯ミッション今月 2／16達成', f'第4.328版：前の版の友達バトルの連勝と達成は消える・コインと他の達成はそのまま（{up["ms"]}・{up["coin"]}枚）')
 
         print('■ ログインボーナスのバトルコイン（第4.188版・まさちゃん 11:22「毎日ログインにも、バトルコイン1日2枚 7日ログインで10枚貰えるようにして！」）')
         GIFT = "() => JSON.parse(localStorage.getItem('tengel.cbgift') || 'null')"
@@ -2107,9 +2116,9 @@ try:
               f'① コンピュータとの対戦：相手（コンピュータ）の手札・伏せたカードも自分が選んだうら『天馬の光』・めくった 6も自分のデザイン『赤の書庫』（{i0["op"]}・{o0[-1] if o0 else None}）')
         pg.evaluate("() => CBApp._t.menu()"); pg.wait_for_timeout(100)
         # ② 友だち：自分の カード＝自分の デザイン・友だちの カードの おもて＝友だちの デザイン・うらは 第4.278版から どちらも 自分の うら（ホスト：うら 天馬の光・神様馬 朱の鳥居／ゲスト：うら 星座の馬・幻の馬 紅い雷・3 星の遺跡）
-        gp.evaluate("() => { const T = CBApp._t; T.state.backs = ['star']; T.state.faces = ['mb', '3b']; T.state.back = 'star'; T.state.face = { m: 'mb', '3': '3b' }; T.state.coin = 0; T.state.ms = { m: T.msKey(), cpu: 0, fr: 0, got: { cpu: [], fr: [] }, live: '' }; T.menu(); }")
+        gp.evaluate("() => { const T = CBApp._t; T.state.backs = ['star']; T.state.faces = ['mb', '3b']; T.state.back = 'star'; T.state.face = { m: 'mb', '3': '3b' }; T.state.coin = 0; T.state.ms = { m: T.msKey(), cpu: 4, got: { cpu: [3], q: [] }, live: '' }; T.menu(); }")
         gp.evaluate(OPN)
-        pg.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.state.ms = { m: T.msKey(), cpu: 0, fr: 2, got: { cpu: [], fr: [] }, live: '' }; CBApp._opt = { hands: [['k', '1', '2', '6', '7'], ['m', '3', '4', '5', '7']], turns: 3 }; CBApp._think = null; }")
+        pg.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.state.ms = { m: T.msKey(), cpu: 2, got: { cpu: [], q: [] }, live: '' }; T.state.streak = 9; CBApp._opt = { hands: [['k', '1', '2', '6', '7'], ['m', '3', '4', '5', '7']], turns: 3 }; CBApp._think = null; }")
         pg.locator('#cbOv .cbmenu [data-cb=host]').click(); pg.wait_for_timeout(300)
         z0 = pg.evaluate("() => { const r = document.querySelector('#cbOv .cbroom'); return { h2: r.querySelector('h2').textContent, p: r.querySelector('h2 + p').textContent, chips: r.querySelectorAll('[data-cb=stke]').length, coin: !!r.querySelector('.cbcoinl'), gem: [...r.querySelectorAll('[data-cb=rgon]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(','), gp: !!r.querySelector('.gp'), hint: !!r.querySelector('.hint'), go: r.querySelector('[data-cb=stkgo]').textContent, calls: window.__room.calls.length }; }")
         check(z0['h2'] == '部屋を作る' and z0['p'] == '部屋の決まりを決めてね' and z0['chips'] == 0 and not z0['coin'] and z0['gem'] == 'なし*,あり' and not z0['gp'] and z0['hint'] and z0['go'] == '部屋を作る',
@@ -2143,9 +2152,9 @@ try:
         ckey(gp, '7'); idle(pg); ckey(pg, '2'); idle(gp); idle(pg)
         pg.wait_for_function("() => { const g = document.querySelector('#cbOv .cbend .gift'); return CBApp._t.ended && g && g.textContent.length > 3; }", timeout=30000); gp.wait_for_function("() => CBApp._t.ended", timeout=30000); pg.wait_for_timeout(500)
         hg = pg.locator('#cbOv .cbend .gift').inner_text().replace('\n', ''); hm, gm = pg.evaluate(MST), gp.evaluate(MST)
-        check(pg.evaluate("() => CBApp._t.view.res") == 'win' and hm['fr'] == 3 and hm['got']['fr'] == [3] and hm['live'] == '' and pg.evaluate("() => CBApp._t.state.coin") == 20 and '🎯ミッション達成！3連勝＋20枚' in hg and 'バトルコイン（今 20枚）' in hg
-              and gm['fr'] == 0 and gm['live'] == '' and hm['cpu'] == 0,
-              f'友達バトルで3連勝目 → ミッション達成（＋20枚：コインなしの部屋でも）・負けたゲストの友達バトルの連勝は0・コンピュータの連勝は変わらない（{hg[-40:]!r}）')
+        check(pg.evaluate("() => CBApp._t.view.res") == 'win' and pg.evaluate("() => [CBApp._t.state.coin, CBApp._t.state.streak]") == [0, 10] and gp.evaluate("() => CBApp._t.state.coin") == 0 and '10連勝中！' in hg and 'ミッション' not in hg and 'バトルコイン' not in hg and 'ボーナス' not in hg
+              and hm == {'m': hm['m'], 'cpu': 2, 'got': {'cpu': [], 'q': []}, 'live': ''} and gm == {'m': gm['m'], 'cpu': 4, 'got': {'cpu': [3], 'q': []}, 'live': ''},
+              f'第4.328版：友達バトルで10連勝目でもミッションはなし・コインは0枚のまま（「10連勝中！」だけ）。コンピュータのミッションの連勝は、勝ったホストも負けたゲストも変わらない（{hg!r}・{hm}・{gm}）')
         shot(pg, 'cb_room_ms_end')
         pg.locator('#cbOv .cbend [data-cb=menu]').click(); pg.wait_for_timeout(150)      # ホストが メニューへ → ゲストには「ともだちが 部屋を 出たよ」の 窓
         gp.locator('#cbOv .cbmod [data-cb=menu]').click(); gp.wait_for_timeout(150)
@@ -2169,13 +2178,13 @@ try:
         def cset(q, k, tok=False):      # 手札の カードを セット（tok＝トークン）
             q.locator(f'#cbOv .cbhand .cbc{".tok" if tok else ":not(.tok)"}[data-ck="{k}"]').first.click(); q.wait_for_timeout(70)
             q.locator('#cbOv .cbmod [data-cb=set]').click(); idle(q)
-        for q in (pg, gp): q.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.state.rg = { on: false }; T.state.ms = { m: T.msKey(), cpu: 0, fr: 0, got: { cpu: [], fr: [] }, live: '' }; }")
+        for q in (pg, gp): q.evaluate("() => { const T = CBApp._t; T.state.coin = 0; T.state.rg = { on: false }; T.state.ms = { m: T.msKey(), cpu: 0, got: { cpu: [], q: [] }, live: '' }; }")
         pg.evaluate("() => { CBApp._opt = { hands: [['1', '2', '3', '6', '7'], ['1', '2', '4', '5', '6']], turns: 3 }; CBApp._think = null; }")
         pg.locator('#cbOv .cbmenu [data-cb=host]').click(); pg.wait_for_timeout(200)
         RG = "() => { const r = document.querySelector('#cbOv .cbroom'); return { gem: [...r.querySelectorAll('[data-cb=rgon]')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(','), t: r.querySelector('.cbstk').textContent, gl5: [...r.querySelectorAll('.gl5 img')].map(i => i.getAttribute('src')), pick: r.querySelectorAll('.gp, [data-cb=rgg]').length, go: r.querySelector('[data-cb=stkgo]').textContent, sc: r.scrollHeight <= r.clientHeight + 1 }; }"
         r0 = pg.evaluate(RG)
         pg.locator('#cbOv .cbroom [data-cb=rgon][data-v="1"]').click(); pg.wait_for_timeout(60); r1 = pg.evaluate(RG)
-        check(r0['gem'] == 'なし*,あり' and r0['gl5'] == [] and r1['gem'] == 'なし,あり*' and r1['gl5'] == [f'cb_gm_{g}.webp' for g in 'mk137'] and r1['pick'] == 0 and '2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・おたがいに見える）' in r1['t']
+        check(r0['gem'] == 'なし*,あり' and r0['gl5'] == [] and r1['gem'] == 'なし,あり*' and r1['gl5'] == [f'cb_gm_{g}.webp' for g in 'mk137'] and r1['pick'] == 0 and '2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・お互いに見える）' in r1['t']
               and pg.evaluate("() => CBApp._t.state.rg") == {'on': True} and r1['sc'] and r1['go'] == '部屋を作る',
               f'部屋の決まりで決戦宝石「あり」→ 2人とも5つ（まさちゃん 20:21「お友達バトルは1試合で5個使える！」：持ち込む宝石をえらぶ所はない）・あり／なしは覚えておく')
         shot(pg, 'cb_room_gem')
@@ -2188,7 +2197,7 @@ try:
         gp.wait_for_function("() => CBApp._t.screen === 'game' && document.querySelector('#cbOv .cbmod.cbjoin')", timeout=30000); gp.wait_for_timeout(150)
         JG = "() => { const m = document.querySelector('#cbOv .cbmod.cbjoin'); return m ? { t: m.textContent, coin: !!m.querySelector('.cbstkv'), gl5: m.querySelectorAll('.gl5 img').length, pick: m.querySelectorAll('.gp, [data-cb=jgem]').length, btns: [...m.querySelectorAll('.cbb')].map(b => b.textContent.trim()) } : null; }"
         j1 = gp.evaluate(JG)
-        check(j1 and not j1['coin'] and '決戦宝石あり' in j1['t'] and '💎' not in j1['t'] and '2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・おたがいに見える）' in j1['t'] and j1['gl5'] == 5 and j1['pick'] == 0 and j1['btns'] == ['やめる', '参加する'] and 'バトルコイン' not in j1['t'],
+        check(j1 and not j1['coin'] and '決戦宝石あり' in j1['t'] and '💎' not in j1['t'] and '2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・お互いに見える）' in j1['t'] and j1['gl5'] == 5 and j1['pick'] == 0 and j1['btns'] == ['やめる', '参加する'] and 'バトルコイン' not in j1['t'],
               f'入る人：「この部屋の決まり」に「決戦宝石あり」（2人とも5つ・えらぶ所はない）・「やめる」「参加する」（{j1 and j1["btns"]}）')
         shot(gp, 'cb_join_gem')
         gp.locator('#cbOv .cbmod.cbjoin [data-cb=joinyes]').click()
@@ -2196,13 +2205,13 @@ try:
         hq, gq, hv, gv = pg.evaluate(GEMQ), gp.evaluate(GEMQ), pg.evaluate(V), gp.evaluate(V)
         G5 = 'm:can k:can 1:can 3:can 7:can'
         check(all(x == list('mk137') for x in (hv['my']['gem']['list'], hv['op']['gem']['list'], gv['my']['gem']['list'], gv['op']['gem']['list'])) and hq['gs'] == G5 and gq['gs'] == G5
-              and hq['left'] == ['7.99%', '25.44%', '42.13%', '59.1%', '75.93%'] and hq['ogi'] == 'm,k,1,3,7' and gq['ogi'] == 'm,k,1,3,7' and hq['ogl'].startswith('友達の決戦宝石：のこり 5つ'),
+              and hq['left'] == ['7.99%', '25.44%', '42.13%', '59.1%', '75.93%'] and hq['ogi'] == 'm,k,1,3,7' and gq['ogi'] == 'm,k,1,3,7' and hq['ogl'].startswith('友達の決戦宝石：残り 5つ'),
               f'対戦：2人ともケースに5つ（{hq["gs"]}）・相手の名前のよこに相手の5つ（{hq["ogi"]}）')
         shot(pg, 'cb_room_gem_game')
         said(pg); said(gp)
         guse(pg, '1'); idle(gp); gp.wait_for_timeout(200)
         hq, gq, sg = pg.evaluate(GEMQ), gp.evaluate(GEMQ), said(gp)
-        check(hq['tok'] == ['1×2=cb_st1.webp'] and hq['gs'] == 'm:off k:off 1:used 3:off 7:off' and gq['otok'] == ['cb_st1.webp'] and gq['ogi'] == 'm,k,1*,3,7' and 'のこり 4つ' in gq['ogl']
+        check(hq['tok'] == ['1×2=cb_st1.webp'] and hq['gs'] == 'm:off k:off 1:used 3:off 7:off' and gq['otok'] == ['cb_st1.webp'] and gq['ogi'] == 'm,k,1*,3,7' and '残り 4つ' in gq['ogl']
               and any(x.startswith('ban:友達が双炎のルビーを使った！') for x in sg) and gq['gs'] == G5,
               f'ホストが双炎のルビーを使う → ゲストの画面にも知らせ・相手の手札のトークンは表で見える・相手の宝石は1つ暗く（{gq["ogi"]}・{sg}）・ゲストは5つまだ使える')
         shot(gp, 'cb_room_gem_op')
@@ -2414,8 +2423,8 @@ try:
         # ② にせものの ホスト（本物の アプリで ない 相手）：「配った → あなたの 勝ち」を 50回
         FKV = """{ v: 4, me: 1, turn: 1, turns: 5, phase: 'set', deckN: 20, rv: false, discard: [], my: { hand: [{ u: 1, k: '1', seen: false }, { u: 2, k: '2', seen: false }, { u: 3, k: '3', seen: false }, { u: 4, k: '4', seen: false }], set: null, wins: 0, gem: null },
           op: { hand: [{ u: 9, k: null }, { u: 10, k: null }], set: null, wins: 0, gem: null }, can: { set: true, x7r: false, x7: false, x3: false, x3p: [], gem: [], eff: null, six: null }, pend: null, wait: false, last: null, res: null, early: 0 }"""
-        FK0 = """() => { const T = CBApp._t, st = T.state; return { win: st.win, lose: st.lose, draw: st.draw, streak: st.streak, owe: st.owe, coin: st.coin, fr: st.ms.fr, got: st.ms.got.fr.length, tk: TengelCTix.total() + st.ctq.length, live: st.ms.live }; }"""
-        pg.evaluate("() => { const T = CBApp._t, st = T.state; st.coin = 40; st.owe = 0; st.ms.fr = 2; st.ms.got.fr = []; T.save(); CBApp._opt = null; CBApp._rng = null; T.menu(); }"); pg.wait_for_timeout(200)
+        FK0 = """() => { const T = CBApp._t, st = T.state; return { win: st.win, lose: st.lose, draw: st.draw, streak: st.streak, owe: st.owe, coin: st.coin, cpu: st.ms.cpu, got: st.ms.got.cpu.length + st.ms.got.q.length, tk: TengelCTix.total() + st.ctq.length, live: st.ms.live }; }"""
+        pg.evaluate("() => { const T = CBApp._t, st = T.state; st.coin = 40; st.owe = 0; st.ms.cpu = 2; T.save(); CBApp._opt = null; CBApp._rng = null; T.menu(); }"); pg.wait_for_timeout(200)
         f0 = pg.evaluate(FK0)
         fk = pg.evaluate("""async (VS) => {
           const T = CBApp._t, wait = ms => new Promise(r => setTimeout(r, ms)), VIEW = () => (0, eval)('(' + VS + ')');
@@ -2477,7 +2486,7 @@ try:
           return { xss: document.querySelectorAll('[data-xss]').length, html: document.querySelector('#cbOv').innerHTML.indexOf('data-xss'), modal: m ? m.textContent.replace(/\\s+/g, ' ') : '', match: !!T.match }; }""", FKV)
         check(fx['xss'] == 0 and fx['html'] == -1 and not fx['match'] and '正しくない知らせ' in fx['modal'], f'タグになる字の入った知らせは画面に出ない（タグ {fx["xss"]}こ）・対戦はそこで終わる')
         pg.locator('#cbOv .cbmod [data-cb=menu]').click(); pg.wait_for_timeout(200)
-        pg.evaluate("() => { const T = CBApp._t, st = T.state; st.coin = 0; st.ms.fr = 0; T.save(); }")
+        pg.evaluate("() => { const T = CBApp._t, st = T.state; st.coin = 0; st.ms.cpu = 0; T.save(); }")
         check(not errs and not gerrs, f'エラーなし {errs[:3]} {gerrs[:3]}')
         if HAVE:
             miss = sorted(set(f for f in reqs if f.startswith('cb_') and f != 'cb_bundle.js' and f not in CBF))

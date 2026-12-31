@@ -532,7 +532,7 @@ const TCApp = (() => {
       });
     }
     nmd.dataset.kind = nmKind; nmd.setAttribute('aria-label', K.aria);
-    nmd.querySelector('.nhb').textContent = K.head; nmd.querySelector('.nhint').textContent = K.hint; nmd.querySelector('.ndef').textContent = `「${K.def}」にもどす`;
+    nmd.querySelector('.nhb').textContent = K.head; nmd.querySelector('.nhint').textContent = K.hint; nmd.querySelector('.ndef').textContent = `「${K.def}」に戻す`;
     const inp = nmd.querySelector('.nin'); inp.placeholder = K.def; inp.setAttribute('aria-label', K.aria);
     inp.value = K.cur(); nameCount();
     nmd.classList.add('on'); nmAt = performance.now();
@@ -1434,7 +1434,7 @@ const TCApp = (() => {
       if (!testOn()) return 'off';
       if (!testFree()) return 'busy';
       testNoti = k === 'gold' ? 'gold' : 'full'; window.__tcNoteNow = Date.now() + 600000; close();
-      note('10秒後にお知らせが出るよ。すぐホーム画面にもどって待ってね（開いたまま待つと、画面の上に出るよ）'); return 'ok';
+      note('10秒後にお知らせが出るよ。すぐホーム画面に戻って待ってね（開いたまま待つと、画面の上に出るよ）'); return 'ok';
     },
     // 第4.323版：脚質・トレーニング・レース。k＝'open'（5段階目の 大きさに なる 1回 前・メーター 7つ）・'adult'（すぐ 5段階目：お世話 200回・メーター 2つずつ・出走権 6枚から）・'marks'（次の 25回めの 1回 前）・'m'（メーター 4つ v＝[0〜4]）・
     //   'bond'・'train'（達成の 回数 v）・'tr'（トレーニングトークン 9こ：次の トレーニングで 抽選。v＝true 当たり・false はずれ）・'tickets'（出走権 6枚・第1戦から）・'ahead'（トレーニングトークンの 時計を 3分 進める）・

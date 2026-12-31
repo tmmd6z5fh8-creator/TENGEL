@@ -135,7 +135,7 @@ if 'cb' in PARTS:
             pg.locator('#cbOv .cbdz [data-cb=pkodds]').click(); pg.wait_for_timeout(150)
             od = pg.evaluate("() => { const m = document.querySelector('#cbOv .cbmod'); return { h: m.querySelector('h3').textContent, cap: m.querySelector('caption').textContent, rows: [...m.querySelectorAll('tr')].map(r => r.textContent), p: [...m.querySelectorAll('p')].map(x => x.textContent) }; }")
             check(od['h'] == '出る確率五宝の覚醒' and od['cap'] == 'くじの1枚（0〜1,495,177,237,399の番号を等しく1つ）' and len(od['rows']) == 8
-                  and od['p'][0] == 'ゴッドパック：999パックに1回（0.1%）＝ 5枚ぜんぶトークンの着せ替え（5種）' and od['rows'][-1] == '超ウルトラシークレットレア？0.005%1種 ？'
+                  and od['p'][0] == 'ゴッドパック：999パックに1回（0.1%）＝ 5枚全部トークンの着せ替え（5種）' and od['rows'][-1] == '超ウルトラシークレットレア？0.005%1種 ？'
                   and od['rows'][0].startswith('ノーマル18種・番号 0〜') and od['rows'][0].endswith('69.19%1種 3.84%'),
                   f'出る確率の 窓：ゴッドパック・くじの 番号・グループの 確率と 1種の 確率（デモと 同じ）（{od["rows"][-1]}）')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v280_cb_odds.png'))
@@ -166,7 +166,7 @@ if 'cb' in PARTS:
             pg.wait_for_function("() => CBApp._t.pk.st === 'out' && CBApp._t.pk.ready", timeout=20000)
             g1 = pg.evaluate(PK); gd = pg.evaluate("() => [window.__gd, document.querySelector('#cbOv .cbgd .lg img').getAttribute('src'), document.querySelector('#cbOv .cbgd').className]")
             check(gd[0][:3] == ['cbgd on', 'cbgd on logo', 'cbgd on logo fade'] and gd[0][-1] == 'cbgd' and gd[1] == 'cb_god_logo.webp' and g1['god2']
-                  and g1['ft'] == ['ぜんぶめくる'] and g1['msg'].startswith('ゴッドパック！！ 5枚ぜんぶトークンの着せ替え！'),
+                  and g1['ft'] == ['全部めくる'] and g1['msg'].startswith('ゴッドパック！！ 5枚全部トークンの着せ替え！'),
                   f'ゴッドパックの 入り：真っ暗（プチュン）→ GOD PACK の ロゴ → 消える → 5枚 光った まま（{gd[0]}・{g1["ft"]}）')
             pg.locator('#cbOv .cbpk .pkc[data-i="2"]').click(); pg.wait_for_timeout(200)
             g2 = pg.evaluate("() => CBApp._t.pk.up.join(',')")

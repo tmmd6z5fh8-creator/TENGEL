@@ -459,7 +459,9 @@ try:
             tool(pg, 'push'); pg.wait_for_timeout(700); push(pg); pg.wait_for_timeout(300)
             pg.wait_for_function("() => TCApp.state.lv > %d && !TCApp.horse.growing" % g0[1], timeout=40000); pg.wait_for_timeout(300)
             g2 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]"); free(pg)
-            tool(pg, 'grow', {'k': 'switch'}); pg.wait_for_timeout(400); g3 = pg.evaluate("() => [TCApp.state.cares, TCApp.state.lv, document.querySelector('#tcOv .tcmsg').textContent]")
+            # 5段階目の 大きさに なると、すぐ あとに「出走権を6枚もらったよ！」が 出る ことが ある（育った お知らせから 3.8秒）→ 出た 字を 全部 ためて 見る
+            pg.evaluate("() => { const e = document.querySelector('#tcOv .tcmsg'); window.__tm = []; window.__tmo = new MutationObserver(() => window.__tm.push(e.textContent)); window.__tmo.observe(e, { childList: true, characterData: true, subtree: true }); }")
+            tool(pg, 'grow', {'k': 'switch'}); pg.wait_for_timeout(400); g3 = pg.evaluate("() => { window.__tmo.disconnect(); return [TCApp.state.cares, TCApp.state.lv, window.__tm.join('｜')]; }")
             check(g1[0] == AT[g0[1]] - 1 and g1[1] == g0[1] and f'{g1[0]}回にしたよ' in g1[2] and 'あと1回で育つ' in g1[2] and g2[1] == g0[1] + 1 and f'お世話 {AT[g0[1]]}回！' in g2[2] and '大きく育ったよ' in g2[2]
                   and g3[:2] == [649, 5] and '次の色の子' in g3[2],
                   f'第4.252版：「次の成長の1回前に」→ {g1[0]}回（あと1回で 育つ）→ PUSHの抽選が 終わってから「{g2[2]}」・「次の色の子の1回前に」→ 649回（{g3[2]!r}）')
