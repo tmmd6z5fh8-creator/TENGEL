@@ -158,8 +158,18 @@ const TCTest = (() => {
     + `<div class="ttr">${btn('出走権6枚・第1戦から', 'run', { k: 'tickets' })}${btn('次のレースは1着', 'run', { k: 'win' })}${btn('次のレースは負け', 'run', { k: 'lose' })}</div>`
     + `<div class="ttr">${btn('応援で逆転勝ち', 'run', { k: 'cheer' })}${btn('応援は発動・逆転はなし', 'run', { k: 'cheer0' })}</div>`
     + `<p>本番は枠番を引くときの抽選と、16頭のレースで決まるよ。1着・負けを選んでも、レースの流れとポイントは本番と同じ。</p>`
-    + `<p>応援の2つは、レース中に「応援する！」を押すと「応援発動！」になるよ（本番は1回ごとに1/15で発動、発動したら1/3で逆転1着）。</p></div>`;      // 第4.324版
+    + `<p>応援の2つは、レース中に「応援する！」を押すと「応援発動！」になるよ（本番は1回ごとに1/15で発動、発動したら1/3で逆転1着）。</p></div>`      // 第4.324版
+    // 第4.330版：馬バトル（tc_duel.js）を 1人で 試す
+    + `<div class="tts" data-sec="duel"><h3>⑦ 馬バトル</h3>`
+    + `<div class="ttr">${btn('友達とバトルを1人で試す', 'duel', { k: 'near' })}${btn('すぐ対戦を1人で試す', 'duel', { k: 'quick' })}${btn('トークン5個チケットを1枚もらう', 'duel', { k: 'tk' })}</div>`
+    + `<p>1人で試す時の相手は、テスト用の馬（自分で出走・応援・もう1回に答えるよ）。勝ち負けの決まり方とごほうびは本番と同じ。5段階目の大きさの馬で使えるよ。</p></div>`;
 
+  // 第4.330版：馬バトルの テスト用の 相手（つなぐ 部品の 形）
+  function bot() {
+    const L = { onText: null, onLost: null, close() { } }, say = (x, ms) => setTimeout(() => { if (L.onText) L.onText(JSON.stringify(x)); }, ms), pick = a => a[Math.floor(Math.random() * a.length)];
+    L.send = t => { let x = null; try { x = JSON.parse(t); } catch (e) { return; } if (x.t === 'up') { L.g = x.g; say({ t: 'rd', g: x.g }, 2500); } else if (x.t === 'go') { say({ t: 'ch', g: L.g, s: 0 }, 9500); say({ t: 'cl', g: L.g, s: [0] }, 24500); } else if (x.t === 'ag') say({ t: 'ag' }, 900); };
+    say({ t: 'in', v: TengerDuel.V, g: 'hb', p: { name: 'テストの相手', coat: pick(tengerSkills.coats), bond: pick([0, 10, 20, 30]), training: pick([0, 5, 10, 15]), meters: pick([[4, 2, 1, 1], [1, 4, 2, 1], [1, 1, 4, 2], [2, 1, 1, 4], [2, 2, 2, 2]]) } }, 600); return L;
+  }
   let root = null, api = null, busy = false;
   function style() { if (!document.getElementById('tct-css')) { const st = document.createElement('style'); st.id = 'tct-css'; st.textContent = CSS; document.head.appendChild(st); } }
   // 上の 帯に 入れる 入口の ボタン（tc_app.js が 画面を 作る ときに よぶ：data-tc="test" を 押すと 道具箱）
@@ -229,6 +239,7 @@ const TCTest = (() => {
           : ({ open: 'お世話を199回にしたよ\n（あと1回で解放）', adult: '5段階目の大きさに\nしたよ', marks: 'あと1回お世話すると\nメーターが伸びるよ', m: `メーターを\n${(o.v || []).join('・')}\nにしたよ`, tr: `トークンを9個にしたよ\n1回トレーニングすると抽選\n→ ${o.v ? '当たり' : 'ハズレ'}`, ahead: 'トークンの時計を\n3分進めたよ',
             bond: `仲良しの達成を\n${o.v}回にしたよ`, train: `トレーニングの達成を\n${o.v}回にしたよ`, tickets: '出走権を6枚にしたよ\n（第1戦から）', win: '次のレースは1着だよ', lose: '次のレースは負けるよ', cheer: '次のレースで\n応援すると\n逆転1着だよ', cheer0: '次のレースで\n応援すると発動\n（逆転はしない）' })[o.k];
       }
+      else if (a === 'duel') { close(); const r = api.duel(o.k); m = r === 'busy' ? busyMsg() : r === 'lock' ? '先に「すぐ5段階目に」を\n押してね' : r === 'ok' && o.k === 'tk' ? 'トークン5個チケットを\n1枚もらったよ' : null; }      // 第4.330版
       else if (a === 'drop') { close(); const r = await api.drop(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? 'お世話チャレンジの\n絵が入っていないよ' : null; }
       else if (a === 'ultra') { close(); const f = window.TengelTestUltra, r = f ? await f() : 'no'; m = r === 'ok' ? 'ウルトラパックを\n買ったことにしたよ\n（射的抽選が\n遊べるよ）' : r === 'had' ? 'ウルトラパックは\nもう買ったことに\nなっているよ' : '買ったことに\nできなかったよ'; }      // 第4.283版
       else if (a === 'shoot') { close(); const r = await api.shoot(o.l || [], true, o.h); m = r === 'busy' ? busyMsg() : r === 'none' ? '射的抽選は\nウルトラパックを\n買うと遊べるよ\n（上の「買ったことにする」）' : null; }      // 第4.280版      // 第4.173版：台を すぐ 開く
@@ -249,5 +260,5 @@ const TCTest = (() => {
   function open(el, a) { api = a; if (!root) build(el); paintNow(); root.querySelector('.tty').scrollTop = 0; root.style.display = 'flex'; }
   function close() { if (root) root.style.display = 'none'; }
   function isOpen() { return !!root && root.style.display !== 'none'; }
-  return { open, close, isOpen, head, PTS, RTS, ZNS, ZV, DROPS, zName, get skip() { return skip; }, get el() { return root; } };
+  return { bot, open, close, isOpen, head, PTS, RTS, ZNS, ZV, DROPS, zName, get skip() { return skip; }, get el() { return root; } };
 })();

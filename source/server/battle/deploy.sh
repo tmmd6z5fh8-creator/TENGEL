@@ -1,7 +1,7 @@
 #!/bin/bash
-# テンゲル ネット対戦の サーバー（第4.268版）を 組み立てる：Google Cloud の Cloud Shell に 1行 貼る だけ
+# テンゲル ネット対戦の サーバー（第4.268版・馬バトルは 第4.330版）を 組み立てる：Google Cloud の Cloud Shell に 1行 貼る だけ
 #   gcloud config set project ＜プロジェクト＞ && curl -fsSL https://raw.githubusercontent.com/tmmd6z5fh8-creator/TENGEL/＜版＞/source/server/battle/deploy.sh | bash -s ＜版＞
-#   ・＜版＞（コミット）の ファイル だけを 使う（index.js・core.js・package.json・cb_rules.js・cb_net.js：アプリと 同じ ルール）
+#   ・＜版＞（コミット）の ファイル だけを 使う（index.js・core.js・horse.js・package.json・cb_rules.js・cb_net.js・tc/race の skills.js・cheer.js・duel.js・duel_room.js：アプリと 同じ ルール）
 #   ・日本（asia-northeast1）の Cloud Run「tengel-battle」：だれでも 呼べる 入口（中で Firebase の ログインの しるしを 確かめる）・いちばん 多くて 3台・使わない ときは 0台
 #   ・サーバー 専用の アカウント（tengel-battle）は Firestore の 読み書き だけ
 #   ・もう 一度 流すと、同じ 名前の まま 新しい 版に なる（アプリの ルール〈cb_net.js の PROTO〉が かわった ときも これ）
@@ -18,7 +18,7 @@ main() {
   NUM="$(gcloud projects describe "$P" --format='value(projectNumber)')"
   W="$(mktemp -d)"; cd "$W"
   BASE="https://raw.githubusercontent.com/tmmd6z5fh8-creator/TENGEL/$REF/source"
-  for f in server/battle/index.js server/battle/core.js server/battle/package.json cb/cb_rules.js cb/cb_net.js; do
+  for f in server/battle/index.js server/battle/core.js server/battle/horse.js server/battle/package.json cb/cb_rules.js cb/cb_net.js tc/race/skills.js tc/race/cheer.js tc/race/duel.js tc/race/duel_room.js; do
     curl -fsSL "$BASE/$f" -o "$(basename "$f")"
   done
   echo "▶ ファイル：$(ls | tr '\n' ' ')"
@@ -36,7 +36,7 @@ main() {
   for n in $(seq 1 12); do gcloud iam service-accounts describe "$CSA" >/dev/null 2>&1 && break; sleep 5; done
   gcloud projects add-iam-policy-binding "$P" --member="serviceAccount:$CSA" --role=roles/run.builder --condition=None --quiet >/dev/null 2>&1 || echo "  （組み立ての 権限は あとで：止まったら この 画面を 姫に 見せてね）"
   echo "▶ 古い 記録を 自動で 消す 決まり（試合は 30日・いまの 試合の しるしと 部屋は 1日）"
-  for g in bt bu br; do
+  for g in bt bu br ht hu hr; do
     gcloud firestore fields ttls update ex --collection-group="$g" --enable-ttl --async --quiet >/dev/null 2>&1 || echo "  （$g は あとで もう一度 流してね）"
   done
   echo "▶ 組み立てて 置く（数分 かかるよ）"
@@ -46,7 +46,7 @@ main() {
   URL="https://$SVC-$NUM.$REGION.run.app/"      # アプリが 使う 名前（決まった 形：サービス名-プロジェクトの 番号.地域.run.app）
   echo "▶ 確かめ：$URL"
   for n in $(seq 1 12); do
-    if curl -fsS "$URL" 2>/dev/null | grep -q '"tengel-battle"'; then echo "✅ できたよ！ テンゲルの 通信対戦の サーバーが 動いて いるよ"; exit 0; fi
+    if curl -fsS "$URL" 2>/dev/null | grep -q '"horse"'; then echo "✅ できたよ！ テンゲルの 通信対戦（カードバトルと 馬バトル）の サーバーが 動いて いるよ"; exit 0; fi
     sleep 5
   done
   U2="$(gcloud run services describe "$SVC" --region "$REGION" --format='value(status.url)' 2>/dev/null || true)"

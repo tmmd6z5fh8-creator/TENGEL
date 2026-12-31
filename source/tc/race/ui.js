@@ -305,35 +305,44 @@ function dynamic(state='ready',n=0,lit=0){
  if(done)v+=reveal(n);
  return v;
 }
-function list(n,order,results,round,receipt) {
+// vs（馬バトル・第4.330版）：{ no：相手の 馬番, won：自分の 勝ち, foeRank：相手の 着順 }。相手の 馬は 赤い 行
+function list(n,order,results,round,receipt,vs) {
  let s=rect(0,0,1080,1920,0,'#00251f')+rect(0,0,1080,1920,0,'url(#velvet)')+'<g opacity=".12">'+rect(0,0,1080,1920,0,'url(#engrave)')+'</g>';
  s+=cut(22,24,1036,1872,35,'none',gold,6)+cut(35,37,1010,1846,33,'none','#fada83',1.7);
- const title='第'+round.number+'戦　'+round.name;
+ const title=vs?round.name:'第'+round.number+'戦　'+round.name;
  s+=pair(540,Math.min(384,title.length*24+32),99,.49)+rich(540,115,title,46,'url(#type)',serif,'#14281e',1,2);
  s+=rich(540,205,results?'レース結果':'出走表',72,ivory,serif,'#0e241f',6,3);
  const same=results&&results.results.filter(p=>p.rank===results.player.rank).length>1;
  const mine=frameOf(n)+'枠 '+n+'番';
+ // 「あなた」「相手」の 色の 見本つきの 1行
+ const both=(a,b)=>rect(96,234,34,34,6,'url(#type)','#7a3e00',2)+fitName(144,265,'あなた '+a,40,370,ivory,sans)+rect(560,234,34,34,6,'url(#paperRed)','#ffcd58',2)+fitName(608,265,'相手 '+b,40,370,ivory,sans);
  if(results){
     const label=results.story.photo;
     s+=rect(773,146,219,68,15,'#054332','#e3b657',2)+txt(882,192,label,Math.min(36,194/label.length),'#ffe89d',sans);
+    if(vs){
+      s+=both(n+'番　'+(results.player.rank+1)+'着',vs.no+'番　'+(vs.foeRank+1)+'着');
+      s+=vs.won?rich(540,333,'あなたの勝ち！',58,'url(#type)',serif,'#5a2100',3,3):rich(540,333,'相手の勝ち',54,'#dfe9ff',serif,'#13204a',3,3);
+    }else{
     if(round.number===tengerRounds.length)s+=rect(88,146,219,68,15,'url(#type)')+txt(198,192,'全6戦終了',36,ink,sans);
     const player=results.player.name??horseName();
     const summary=player+'　'+mine+'　'+(results.player.rank+1)+'着'+(same?'同着':'');
     s+=nameLength(player)>9?fitName(540,265,summary,40,918,ivory,sans,'middle'):txt(540,265,summary,40,ivory,sans);
     const won=receipt.stale?'別画面で確定済み':'獲得  +'+racePoints(receipt.amount);
     s+=txt(520,325,won,43,receipt.amount?'#ffdd72':light,sans,'end')+diamond(553,309,9)+txt(586,325,'累計 '+racePoints(receipt.total),41,light,sans,'start');
+    }
  }else{
-    s+=txt(540,265,'全16頭　・　あなたの馬は '+mine,40,ivory,sans);
-    s+=line(115,302,306,gold)+line(778,965,306,gold)+diamond(302,306,8)+diamond(778,306,8);
-    s+=rich(540,325,'優勝  '+racePoints(round.prize),49,'#ffde81',serif,'#203119',2,2);
+    s+=vs?both(mine,frameOf(vs.no)+'枠 '+vs.no+'番'):txt(540,265,'全16頭　・　あなたの馬は '+mine,40,ivory,sans);
+    if(vs)s+=rich(540,330,'先にゴールした方の勝ち！',46,'#ffde81',serif,'#203119',2,2);
+    else s+=line(115,302,306,gold)+line(778,965,306,gold)+diamond(302,306,8)+diamond(778,306,8)+
+      rich(540,325,'優勝  '+racePoints(round.prize),49,'#ffde81',serif,'#203119',2,2);
  }
  const coatX=!results&&order.some(([name])=>nameLength(name)>9)?910:876;
  if(!results)s+=rect(76,359,928,79,12,'url(#type)')+txt(159,415,'枠',41,ink,sans)+txt(330,415,'馬番',41,ink,sans)+txt(448,415,'馬名',41,ink,sans,'start')+txt(coatX,415,'毛色',41,ink,sans);
  if(results) {
    s+=rect(76,359,928,79,12,'url(#type)')+txt(165,415,'着順',41,ink,sans)+txt(339,415,'馬番',41,ink,sans)+txt(557,415,'馬名',41,ink,sans);
    for(let i=0;i<16;i++){
-     const p=results.results[i],y=449+76*i,me=p.no===n;
-     s+=rect(76,y,928,70,6,me?'url(#type)':(i%2?'#003b30':'#0d5140'));
+     const p=results.results[i],y=449+76*i,me=p.no===n,foe=!!vs&&p.no===vs.no;
+     s+=rect(76,y,928,70,6,me?'url(#type)':foe?'url(#paperRed)':(i%2?'#003b30':'#0d5140'),foe?'#ffcd58':'none',foe?2.5:0);
      const joint=results.results.filter(h=>h.rank===p.rank).length===2;
      const letter=me?'#402400':p.rank===0?'#ffd665':ivory;
      s+=digits(joint?119:165,y+35,p.rank+1,38,letter);
@@ -345,9 +354,9 @@ function list(n,order,results,round,receipt) {
    return s;
  }
  for(let i=0;i<16;i++){
-   const k=Math.floor(i/2),y=449+76*i,me=(i+1===n),name=order[i][0],coat=order[i][1];
+   const k=Math.floor(i/2),y=449+76*i,me=(i+1===n),foe=!!vs&&i+1===vs.no,name=order[i][0],coat=order[i][1];
    if(i%2===0)s+=rect(76,y,166,145,7,'url(#tile'+k+')','#e9bc60',2)+digits(159,y+72.5,k+1,46,palette[k][4]);
-   s+=rect(251,y,753,70,4,me?'url(#type)':(i%2?'#003b30':'#0d5140'));
+   s+=rect(251,y,753,70,4,me?'url(#type)':foe?'url(#paperRed)':(i%2?'#003b30':'#0d5140'),foe?'#ffcd58':'none',foe?2.5:0);
    const hue=me?'#432606':ivory;
    s+=digits(330,y+35,i+1,36,hue);
    s+=nameLength(name)>9?fitName(377,y+50,name,43,462,hue):txt(405,y+50,name,43,hue,sans,'start');

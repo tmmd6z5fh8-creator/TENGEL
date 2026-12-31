@@ -114,30 +114,30 @@ COPYRIGHT = '2026 ' + (LEGAL.get('seller') or '（Apple Developerに登録した
 #   4,000 バイトに おさめる ため：「はじめる」・アプリの 警告・iOS の 視差効果を減らす・同じ Wi-Fi・アプリの更新の 文を 外した。「Reading a race」→「Judging a race」（判定の ポイント）
 #   12/22 の 見直し（Apple の「App Review ヘルプ」2026年12月：試した 端末と iOS・外の サービス・国による 違いを 書く）：日本だけ・試した iPhone（XX は 出す人が 書きかえる）・外の サービス を 足して、
 #   ボタンの 名前を 今の アプリと 同じ 字に した（「出る確率」「説明書を見る（当たりの確率）」）。着せ替えの 1行・記録の オフライン・対戦の 連勝の 文は 外した（ポイントが もらえる ことは Points の 段に ある）
-REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads on the device from their own screenshots) and shows suggested popularity "zones" for exacta and trifecta tickets, based on past race statistics stored on the device. For adults (18+) who follow horse racing in Japan. Distributed in Japan only; same features for everyone.
+REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads on the device from their own screenshots) and shows suggested popularity "zones" for exacta and trifecta tickets, based on past race statistics stored on the device. For adults (18+). Distributed in Japan only; same features for everyone.
 iPhone-only, portrait (iPad: compatibility mode). Tested on: iPhone XX (iOS XX).
 External services: Google Firebase (optional online features) and GitHub Pages (data file, support and legal pages). No ads, analytics or AI services.
 
-No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. The first-launch notice says betting is 20+ in Japan, play responsibly, no tickets are sold, no profit is promised.
+No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. The first-launch notice: betting is 20+ in Japan, play responsibly, no tickets sold, no profit promised.
 
 Points (in-app currency, never convertible to money):
 - 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, themes 17,500-42,000, result boards 12,500-37,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
 - Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks also give points.
-- Points, unlocks and records stay on the device (lost on deletion).
+- Points and unlocks stay on the device (lost on deletion).
 - Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, 6 boards, bonus), 壁紙パック and 結果ボードカスタム (1,500 yen each: 10 themes / 10 boards, one per 5 races read), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
 
-Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification ("結果を確認しよう！") comes 15 minutes after the start time. The user enters the result and sees hit/miss with a short animation and board. Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
+Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification comes 15 minutes after the start time. The user enters the result and sees a short animation and board. Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
 - TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins: from play, missions and the login bonus, or bought with points (30 for 5,000 to 1,200 for 100,000); never wagered or cashed out. Card packs cost coins; odds shown (「出る確率」). Online quick-match wins give random booster tickets (odds shown).
-- Training Center (トレーニングセンター): care for virtual horses with tokens bought with points; some cares give points or tickets by chance, odds shown before buying (「説明書を見る」). お世話チャレンジ needs a 3,000-point unlock. Grown horses run virtual races (6 free tickets, no wager; 1st: 5,000-20,000 points).
-- 思い出フィギュア: 3D figures of saved races (unlocked with points).
+- Training Center: care for virtual horses with tokens bought with points; some cares give points or tickets by chance, odds shown before buying (「説明書を見る」). お世話チャレンジ needs a 3,000-point unlock. Grown horses run virtual races (6 free tickets, no wager; 1st: 5,000-20,000 points). 馬バトル (free, no limit): the same race vs. a nearby friend or online; an online quick-match win gives a 5-token ticket.
+- 3D figures of saved races.
 
-Optional online features (opt-in; anonymous sign-in; data stored in Japan; no real name, email or phone): ネットのフレンド (friend codes; nickname and chosen status items are shared only with friends) and 通信対戦 (no names shown). Before saving a friend name, users must agree to 「フレンドの決まり」: zero tolerance for objectionable names, status or abusive users. Banned-word filter, block and report; we review reports within 24 hours, delete the content and disable the account. 「ネットのフレンドをやめる」 deletes the server data. Testing needs two devices.
+Optional online features (opt-in; anonymous sign-in; data stored in Japan; no real name, email or phone): ネットのフレンド (friend codes; nickname and chosen status items are shared only with friends) and 通信対戦 (Card Battle, 馬バトル; no names shown). Before saving a friend name, users must agree to 「フレンドの決まり」: zero tolerance for objectionable names, status or abusive users. Banned-word filter, block and report; we review reports within 24 hours, delete the content and disable the account. 「ネットのフレンドをやめる」 deletes the server data. Testing needs two devices.
 
 How to review (no account needed):
 1. 判定 tab > 「入力例を入れる」 shows a full judgment for a fictional race.
-2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision). Images never leave the device.
+2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision); images never leave it.
 3. Settings > データの更新 downloads past-race data (JSON only, no code). Records are never sent.
 4. Card Battle (the launch gift covers its unlock) works alone vs the computer.'''
 

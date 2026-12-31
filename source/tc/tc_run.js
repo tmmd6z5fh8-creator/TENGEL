@@ -142,11 +142,11 @@ const TCRun = (() => {
       g.save(); g.translate(TI.x, TI.y); g.scale(s, s); g.fillStyle = 'rgba(40,20,5,.22)'; g.beginPath(); g.arc(4, 7, r - 1, 0, Math.PI * 2); g.fill();
       if (im) { g.imageSmoothingQuality = 'high'; g.drawImage(im, -r, -r, r * 2, r * 2); } else { g.fillStyle = '#fff1d6'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); if (!op) H.label('🔒', 0, 0, 60, '#7a4520'); }
       g.restore(); H.label('トレーニング', TI.x, TI.y + r + 13, 27, '#fff8ea', 'rgba(60,35,15,.85)', 7); }
-    { const lk = !op && !pend, off = !lk && !pend && (over(run) || run.tk < 1), s = pop('race'), im = lk ? locked('race', RB.w, RB.h, RB.w / 2, RB.h / 2 - 8, 1.02) : IM.race;
+    { const lk = !op && !pend, off = false, s = pop('race'), im = lk ? locked('race', RB.w, RB.h, RB.w / 2, RB.h / 2 - 8, 1.02) : IM.race;
       g.save(); g.translate(RB.x + RB.w / 2, RB.y + RB.h / 2); g.scale(s, s); if (off) g.globalAlpha *= .62;
       if (im) { g.imageSmoothingQuality = 'high'; g.drawImage(im, -RB.w / 2, -RB.h / 2, RB.w, RB.h); } else { H.panel(-RB.w / 2, -RB.h / 2, RB.w, RB.h, 20); H.label((lk ? '🔒 ' : '') + 'レースへ出走する', 0, 0, 40, '#a81c22'); }
       g.restore();
-      const txt = lk ? '5段階目の大きさで解放' : pend ? 'レースの続きが見られるよ' : over(run) ? '6戦おつかれさま！' : `第${round(run).number}戦　出走権あと${run.tk}枚`, w = 320, h = 36, x = RB.x + RB.w / 2 + 26, y = RB.y - 13;
+      const txt = lk ? '5段階目の大きさで解放' : pend ? 'レースの続きが見られるよ' : over(run) || run.tk < 1 ? '馬バトルは何回でも！' : `第${round(run).number}戦　出走権あと${run.tk}枚`, w = 320, h = 36, x = RB.x + RB.w / 2 + 26, y = RB.y - 13;
       g.fillStyle = lk ? 'rgba(40,24,10,.72)' : off ? 'rgba(40,24,10,.66)' : 'rgba(0,62,46,.93)'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
       if (!lk && !off) { g.strokeStyle = '#f0c763'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, h / 2 - 1); g.stroke(); }
       H.label(txt, x, y + 1, 23, lk || off ? '#fff8ea' : '#ffeebc'); }
@@ -175,6 +175,8 @@ const TCRun = (() => {
 #tcGo .nm b{font-size:5.7cqw}#tcGo .nm em{font-style:normal;color:#cf1420}#tcGo .nm i{font-style:normal;margin:0 .5em}
 #tcGo button{position:absolute;border:0;padding:0;margin:0;background:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .1s;filter:drop-shadow(0 .8cqw .6cqw rgba(70,40,6,.4))}
 #tcGo button img{display:block;width:100%;height:auto;pointer-events:none}#tcGo button:active{transform:scale(.965)}#tcGo .y{left:10.4%;top:58%;width:79.4%}#tcGo .n{left:21.4%;top:80.7%;width:57.3%}
+#tcGo .du,#tcGo .nn{position:static;filter:none;box-sizing:border-box;width:min(88vw,58vh,470px)}#tcGo .du{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;margin:12px 0 0;padding:7px 12px;border-radius:16px;background:linear-gradient(#17976a,#005a41);box-shadow:inset 0 0 0 2.5px #f0c763,0 4px 9px rgba(0,0,0,.4);color:#fff3c9;font-family:"BIZ UDPGothic","Hiragino Sans",sans-serif}
+#tcGo .du b{font-size:18px;line-height:1.25;letter-spacing:.05em}#tcGo .du span{font-size:12.5px;font-weight:700;line-height:1.35;color:#fff}#tcGo .nn{margin:12px 0 0;min-height:44px;border-radius:14px;background:#fff8ec;color:#7a4520;font:700 15px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif}
 #tcRace{position:absolute;inset:0;z-index:48;background:#00241f}#tcRace iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#00241f}
 `;
   let cssOn = false;
@@ -203,19 +205,19 @@ const TCRun = (() => {
     if (now) rm(); else setTimeout(rm, 190);
   }
 
-  // 出走確認（まさちゃんの 5枚目）：o＝{ round, tk }。返り値＝行く か
+  // 出走確認（まさちゃんの 5枚目）：o＝{ round, tk }。返り値＝行く（true）・馬バトル（'duel'：第4.330版・tc_duel.js）・やめる（false）。o.over＝6戦 おわった あと（馬バトルの 入口 だけ）
   let go = null;
   function confirm(o) {
     css(); if (go) return Promise.resolve(false);
     return new Promise(ok => {
       const el = document.createElement('div'); el.id = 'tcGo'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '出走確認');
-      const R = o.round, t0 = performance.now();
-      el.innerHTML = `<p class="cap">第${R.number}戦　${R.name}<br><b>優勝 ${R.prize.toLocaleString('ja-JP')}P</b></p><div class="pn"><img class="dl" alt="" src="${AP('tc_race_dlg.webp')}"><img class="tk" alt="出走チケット" src="${AP('tc_race_ticket.webp')}">`
-        + `<p class="nm">所持枚数<i><b>${o.tk}</b>枚 → <em><b>${o.tk - 1}</b>枚</em></i></p><button type="button" class="y" aria-label="チケットを使用してレースへ向かう"><img alt="" src="${AP('tc_race_go.webp')}"></button><button type="button" class="n" aria-label="やめておく"><img alt="" src="${AP('tc_race_no.webp')}"></button></div>`;
-      go = { el, end(v, now) { if (go !== this) return; go = null; el.classList.remove('on'); if (now) el.remove(); else setTimeout(() => el.remove(), 170); ok(!!v); } };
+      const R = o.round, t0 = performance.now(), duel = '<button type="button" class="du"><b>馬バトル</b><span>友達とバトル・通信対戦</span></button>';
+      el.innerHTML = o.over ? `<p class="cap">6戦おつかれさま！<br><b>馬バトルは何回でもできるよ</b></p>${duel}<button type="button" class="nn">やめておく</button>` : `<p class="cap">第${R.number}戦　${R.name}<br><b>優勝 ${R.prize.toLocaleString('ja-JP')}P</b></p><div class="pn"><img class="dl" alt="" src="${AP('tc_race_dlg.webp')}"><img class="tk" alt="出走チケット" src="${AP('tc_race_ticket.webp')}">`
+        + `<p class="nm">所持枚数<i><b>${o.tk}</b>枚 → <em><b>${o.tk - 1}</b>枚</em></i></p><button type="button" class="y" aria-label="チケットを使用してレースへ向かう"><img alt="" src="${AP('tc_race_go.webp')}"></button><button type="button" class="n" aria-label="やめておく"><img alt="" src="${AP('tc_race_no.webp')}"></button></div>${duel}`;
+      go = { el, end(v, now) { if (go !== this) return; go = null; el.classList.remove('on'); if (now) el.remove(); else setTimeout(() => el.remove(), 170); ok(v || false); } };
       const G = go;
       for (const n of ['pointerdown', 'pointermove', 'pointerup']) el.addEventListener(n, e => e.stopPropagation());
-      el.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - t0 < 350) return; const y = e.target.closest('.y'), n = e.target.closest('.n'); if (!y && !n && e.target !== el) return; A.se('tc_se_button.m4a'); G.end(!!y); });      // 開いた 指の クリックでは 押さない・外がわを 押す＝やめて おく
+      el.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - t0 < 350) return; const y = e.target.closest('.y'), n = e.target.closest('.n,.nn'), d = e.target.closest('.du'); if (!y && !n && !d && e.target !== el) return; A.se('tc_se_button.m4a'); G.end(d ? 'duel' : !!y); });      // 開いた 指の クリックでは 押さない・外がわを 押す＝やめて おく
       A.ov().appendChild(el); void el.offsetWidth; el.classList.add('on');
     });
   }

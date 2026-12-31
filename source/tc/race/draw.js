@@ -22,16 +22,25 @@ function dress(coat){
   art.hidden=!name;
   if(name&&art.dataset.coat!==name){art.dataset.coat=name;art.src='rc_draw_'+name+'.webp'}
 }
+// 馬バトル（第4.330版）：相手が いる ときの 中身（host.js の duelEntry）
+const duel=()=>link&&link.duel()||null,foe=()=>link.foe(),wait=el('duelWait');
+const plain=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const info=el('seriesInfo'),board=el('seriesBoard');
 function ribbon(round){
+  info.classList.toggle('duel',!!duel());
+  if(duel()){
+    info.innerHTML='<span class="raceNo">馬バトル</span><span class="raceTitle">VS　'+plain(foe().name)+'</span><span class="racePurse">先着した方の勝ち</span>';
+    info.setAttribute('aria-label',roundLabel(round));return;
+  }
   info.innerHTML=roundStrip(round);
   info.setAttribute('aria-label',roundLabel(round)+'。全6戦の一覧と獲得ポイントを見る');
 }
 function roundLabel(round){
+  if(duel())return '馬バトル。相手は'+foe().name;
   return '第'+round.number+'戦、'+round.name+'。優勝 '+racePoints(round.prize);
 }
 info.addEventListener('click',()=>{
-  if(mode!=='ready'&&mode!=='done')return;
+  if(duel()||mode!=='ready'&&mode!=='done')return;
   el('seriesBody').innerHTML=seriesTable(series.history());
   board.showModal();
 });
@@ -45,7 +54,20 @@ const coats=['白','黒','黒','茶色','黒','茶色','黒','茶色','黒','ぶ
 let award=null, result, mode, timeout, animation, started, lastStep, offset;
 const duration = animated ? 2320 : 180;
 const rand = n=> Math.floor(Math.random()*n);
+// 2人の アプリで 同じ 出走表に なる ように、ほかの 14頭の 名前と 毛色は 種（E.seed）から 引く
+function duelRace(decision){
+  const d=decision.duel,mine=[profile.name,profile.coat],other=[foe().name,foe().coat];
+  const horses=withSeed((d.seed^0x5bd1e995)>>>0,()=>{
+    const names=shuffled(horseNames),kinds=shuffled(coats);
+    return Array.from({length:16},(_,i)=>[names[i],kinds[i%kinds.length]]);
+  });
+  const spare=horseNames.filter(n=>!horses.some(h=>h[0]===n));
+  horses[decision.n-1]=mine;horses[d.foeNo-1]=other;
+  horses.forEach((h,i)=>{if(i!==decision.n-1&&i!==d.foeNo-1&&(h[0]===mine[0]||h[0]===other[0]))h[0]=spare.pop()||h[0]});
+  return {horses,...decision,round:{number:0,name:'馬バトル',prize:0,serial:0}};
+}
 function newRace(){
+  if(duel())return duelRace(link.decision());
   // Sample names without replacement and retain this roster until the next draw.
   const player=[profile.name,profile.coat];
   const pool=horseNames.filter(n=>n!==player[0]);
@@ -198,10 +220,11 @@ function celebrate(){
 function show(){
   if(!['done','race','places'].includes(mode))return;
   stop();
-  field.innerHTML=ui.list(result.n,result.horses,null,result.round);
+  field.innerHTML=ui.list(result.n,result.horses,null,result.round,null,duel()&&{no:duel().foeNo});
   controls('list',roundLabel(result.round)+'。出走表。あなたの馬は'+result.frame+'枠'+result.n+'番。');
   el('table').textContent=result.horses.map((horse,i)=>Math.ceil((i+1)/2)+'枠'+(i+1)+'番、'+horse[0]+'、'+horse[1]+'。').join(' ');
   paintAction(enter,result.plan?'レースを見る':'出走する');
+  if(duel()?.waiting&&!duel().started)waiting(duel());
   enter.focus({preventScroll:true});
 }
 function closeList(){
@@ -217,7 +240,7 @@ function ready(notice){
   controls('ready',notice+roundLabel(series.current())+'。あなたの馬は'+profile.name+'。出走16頭、8枠。');
 }
 function syncRound(){
-  if(mode==='race'||mode==='places')return;
+  if(duel()||mode==='race'||mode==='places')return;
   const round=series.current();
   if(result&&result.round.serial!==round.serial)ready('別の画面でレースが終了しました。');
   else if(mode==='ready')ribbon(round);
@@ -233,11 +256,39 @@ window.addEventListener('pageshow',resume);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeList()});
 draw.addEventListener('click',roll);
 machine.addEventListener('click',roll);
+// 馬バトル：「出走する」→ 読みこみが おわったら 相手に 知らせる → 2人とも そろったら いっしょに 出走
+function waiting(d,text){
+  if(text)d.text=text;
+  wait.hidden=mode!=='list'||d.started;wait.textContent=d.text||'';
+  if(!wait.hidden)enter.hidden=back.hidden=true;
+}
+function gate(d){
+  if(d.waiting)return;
+  d.waiting=true;waiting(d,'競馬場を準備しているよ…');
+  raceView.warm().catch(()=>{}).then(()=>{d.warm=true;link.tell('ready2');if(!d.go)waiting(d,'相手を待っているよ…')});
+}
+if(link)link.onDuel(m=>{
+  const d=duel();if(!d)return;
+  if(m.tengelRace==='foeready'){d.foeReady=true;if(!d.waiting&&!d.started)live.textContent='相手は出走の準備ができたよ';return}
+  if(m.tengelRace==='go'){
+    if(d.go)return;
+    d.go=true;waiting(d,'まもなく出走！');
+    setTimeout(()=>{d.started=true;wait.hidden=true;if(mode==='list')begin()},Math.max(0,Math.min(6000,+m.in||0)));return;
+  }
+  if(m.tengelRace==='foecheer'){const u=d.used[1-d.me];if(Number.isInteger(m.stage)&&m.stage>=0&&m.stage<TengerDuel.WINDOWS&&!u.includes(m.stage))u.push(m.stage)}
+  else if(m.tengelRace==='lock'){d.used=[0,1].map(i=>TengerDuel.stages(m.us?.[i]));d.locked=true}
+  else if(m.tengelRace==='solo')d.locked=true;
+  raceView.duel(m);
+});
 enter.addEventListener('click',()=>{
  if(mode!=='list')return;
  raceView.unlock();
  syncRound();
  if(mode!=='list')return;
+ if(duel()&&!duel().started){gate(duel());return}
+ begin();
+});
+function begin(){
  stop();
  const race=result;
  controls('race',roundLabel(race.round));
@@ -254,14 +305,15 @@ enter.addEventListener('click',()=>{
  raceView.start(race,plan=>{
   if(result!==race||mode!=='race')return;
   const receipt=settle(plan);
-  const prize=receipt.stale?'別の画面で確定済み':('獲得 '+racePoints(receipt.amount));
-  field.innerHTML=ui.list(race.n,race.horses,plan,race.round,receipt);
-  paintAction(after,link?'トレーニングセンターへ':'次のレースへ');
-  controls('places',roundLabel(race.round)+'。優勝は'+plan.winners.map(w=>w.no+'番、'+w.name).join('と、')+'。あなたの馬は'+(plan.player.rank+1)+'着。'+prize+'、累計 '+racePoints(receipt.total)+'。');
+  const d=duel(),vs=d&&{no:d.foeNo,won:plan.player.rank===0,foeRank:plan.entries[d.foeNo-1].rank};
+  const prize=vs?(vs.won?'あなたの勝ち！':'相手の勝ち'):receipt.stale?'別の画面で確定済み':('獲得 '+racePoints(receipt.amount));
+  field.innerHTML=ui.list(race.n,race.horses,plan,race.round,receipt,vs);
+  paintAction(after,vs?'次へ':link?'トレーニングセンターへ':'次のレースへ');
+  controls('places',roundLabel(race.round)+'。優勝は'+plan.winners.map(w=>w.no+'番、'+w.name).join('と、')+'。あなたの馬は'+(plan.player.rank+1)+'着。'+prize+(vs?'。':'、累計 '+racePoints(receipt.total)+'。'));
   el('table').textContent=plan.results.map(p=>(p.rank+1)+'着 '+p.no+'番 '+p.name).join('。');
   after.focus({preventScroll:true});
  },()=>{if(mode==='race'&&result===race)show()},settle);
-});
+}
 after.addEventListener('click',()=>{
  if(mode!=='places')return;
  if(link){window.tengerSound?.scene('boot');link.leave();return}

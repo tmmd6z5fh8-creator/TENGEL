@@ -43,11 +43,57 @@ const raceView=(()=>{
  const beacon=document.createElement('div');
  beacon.className='racePointer';beacon.hidden=true;beacon.setAttribute('aria-hidden','true');
  view.append(beacon);
+ // 馬バトル（第4.330版）：相手の 馬に もう 1つの 目印・右上に 相手の 札・相手が 応援した ときの 知らせ。
+ //   2人の 応援が そろう（locked）までは 最後の 直線の さいご（24秒）へ 進まない ＝ 2人の 画面の 着順は いつも 同じ
+ let duel=null,held=false,holdTimer=0,foeNote=null;
+ const HOLD=23.9,foeMark=document.createElement('div'),foeBox=document.createElement('div');
+ foeMark.className='racePointer foe';foeMark.innerHTML='<b>相手</b>';foeBox.id='foeCheer';
+ for(const x of [foeMark,foeBox]){x.hidden=true;x.setAttribute('aria-hidden','true');view.append(x)}
+ function duelPick(){
+   if(!duel||!duel.plans)return;
+   const f=TengerDuel.final(duel.E,duel.used,duel.d),next=f.win===duel.d.base||!duel.plans.alt?duel.plans.base:duel.plans.alt;
+   if(next===plan||time>24)return;
+   plan=race.plan=next;window.tengerSound?.changeHoofbeats?.(plan.hoofbeats);
+ }
+ function hold(){
+   held=true;playing=false;cancelTimers();film.pause();window.tengerSound?.pause();
+   notice.classList.add('hold');notice.textContent='相手の応援を受け取っているよ…';notice.hidden=false;
+   holdTimer=setTimeout(()=>{duel.locked=true;release()},8000);
+ }
+ function release(quiet){
+   if(!held)return;
+   held=false;clearTimeout(holdTimer);notice.hidden=true;notice.classList.remove('hold');
+   if(!quiet&&active&&!ended){duelPick();play()}
+ }
+ function duelEvent(m){
+   if(!duel||!active)return;
+   if(m.tengelRace==='foecheer'&&time<24){
+     const hot=Number.isInteger(m.stage)&&m.stage>=0&&m.stage<TengerDuel.WINDOWS&&TengerDuel.cheerRoll(duel.E,1-duel.me,m.stage).active;
+     foeNote={text:hot?'相手の応援が発動！':'相手が応援したよ！',until:time+(hot?2:1.5)};
+   }
+   duelPick();
+   if(duel.locked)release();
+ }
+ const foeRank=(frame,e,t)=>t>=28?plan.entries[duel.foeNo-1].rank+1:1+frame.pack.filter(q=>q.lead>e.lead).length;
+ function paintFoe(frame,t){
+   if(!duel)return;
+   const e=t>=4&&t<27.91?frame.pack.find(q=>q.no===duel.foeNo):null,show=!!e&&e.x>=-20&&e.x<=W+20;
+   if(foeMark.hidden===show)foeMark.hidden=!show;
+   if(show){
+     const near=Math.abs(e.x-frame.mine.x)<96&&Math.abs(e.y-frame.mine.y)<150;
+     const y=e.y-2.44*e.s-12-(near?50:0),x=Math.max(60,Math.min(W-60,e.x));
+     foeMark.style.transform='translate3d('+(x*100/112.32-50)+'%,'+(y*100/61.44-100)+'%,0)';
+   }
+   const note=foeNote&&time<foeNote.until?foeNote.text:'';
+   if(foeBox.hidden===!!note)foeBox.hidden=!note;
+   if(note&&foeBox.textContent!==note)foeBox.textContent=note;
+   if(skip.hidden&&time>=30&&active&&!ended)skip.hidden=false;
+ }
  // A hosted entry without a cheer allocation keeps the original race.
  let cheer=null,feedback=null,alternative=null;
  const uiCheer=typeof createCheerUI==='function'?createCheerUI(view,tryCheer):null;
  function allowCheer(){
-   return !!(cheer&&active&&playing&&!ended&&!document.hidden&&notice.hidden&&
+   return !!(cheer&&active&&playing&&!ended&&!duel?.locked&&!document.hidden&&notice.hidden&&
       (!video||(!film.seeking&&film.readyState>=2&&!film.paused)));
  }
  function paintCheer(){
@@ -73,6 +119,7 @@ const raceView=(()=>{
      // Portraits and equipment were prepared together when the race began.
      window.tengerSound?.changeHoofbeats?.(plan.hoofbeats);
    }
+   if(duel){const u=duel.used[duel.me];if(!u.includes(step))u.push(step);duelPick()}
    race.noteCheer?.(record);
    paintCheer();
    // One cue on activation, independent of the subsequent victory roll.
@@ -295,12 +342,12 @@ const raceView=(()=>{
    return plan.winners.map(w=>w.no+'番、'+w.name).join('と、');
  }
  function raceCall(t){
-   const s=plan.story,[a,b]=s.callers||s.featured;
-   if(s.cheered&&t>=24.8)return s.winnerCount===2?'4番と11番、並んでゴールへ！':race.n+'番、最後のひと伸び！';
+   const s=plan.story,[a,b]=s.callers||s.featured,star=duel?plan.winner.no:race.n;
+   if(s.cheered&&t>=24.8)return s.winnerCount===2?'4番と11番、並んでゴールへ！':star+'番、最後のひと伸び！';
    if(s.special){
      const c=s.special;
      if(s.winnerCount===2&&t>=24.8)return '4番と11番、並んでゴールへ！';
-     return race.n+'番、'+(t<20?c.turn:t<24.8?c.straight:c.finish);
+     return star+'番、'+(t<20?c.turn:t<24.8?c.straight:c.finish);
    }
    if(t<20){
      const [start,mid,turn]=plan.calls;
@@ -390,6 +437,9 @@ const raceView=(()=>{
      identity(ctx,e.no,677,y,64);
      const place=plan.results.filter(p=>p.rank===e.rank).length===2?'同着':'';
      label(reveal?(e.rank+1)+'着'+place:e.name,834,y,reveal?43:32,colour,'center',210,true);
+     if(duel&&(e.no===race.n||e.no===duel.foeNo)){      // 馬バトル：2人の 馬の しるし
+       const me=e.no===race.n;panel(638,y-61,me?104:84,32,16,me?'#ffe47f':'#c8202b',me?'#7a3e00':'#fff3e6');label(me?'あなた':'相手',638+(me?52:42),y-44,24,me?'#3a2300':'#fff','center',96);
+     }
    }
  }
  // Draw name, badge and position only when their displayed values
@@ -427,10 +477,18 @@ const raceView=(()=>{
    }
    ctx.drawImage(badge,0,0);
  }
+ // 馬バトルの 右上の 札：相手の 馬番と 順位
+ function foeBadge(frame,t,waiting){
+   const e=frame.pack.find(q=>q.no===duel.foeNo);if(!e)return;
+   panel(733,54,305,156,28,'#3a0810ee','#ffb9a0');
+   label('相手',760,92,34,'#ffd9c8','left',140,true);identity(ctx,duel.foeNo,794,160,70);
+   label(t<1.6||waiting?'―':foeRank(frame,e,t)+(t>=28?'着':'位'),934,143,62,'#ffe3b0','center',190,true);
+ }
  function hud(frame,t){
    if(t<30){
      const waiting=t>=28&&t<28.92;
      drawBadge(frame,t,waiting);
+     if(duel)foeBadge(frame,t,waiting);
      const f=bound((t-1.53)/26.47);
      panel(43,235,988,15,8,'#082720b5',null);
      panel(43,235,Math.max(15,988*f),15,8,'#ffdc7d',null);
@@ -452,6 +510,7 @@ const raceView=(()=>{
          identity(ctx,w.no,113,131+i*139,78);
          label(w.name,180,131+i*139,Array.from(w.name).length>11?42:52,'#fff6d9','left',508,true);
        });
+       if(duel){const me=plan.winner.no===race.n;panel(42,207,me?420:330,78,39,me?'#ffe47fee':'#c8202bee',me?'#7a3e00':'#fff3e6');label(me?'あなたの勝ち！':'相手の勝ち',me?252:207,247,44,me?'#4a2000':'#fff','center',380,true)}
        ctx.restore();
      }
    }else if(t>=38.62){
@@ -520,6 +579,7 @@ const raceView=(()=>{
    const field=t>=4&&t<30;
    const useMesh=!!render3D&&(hero?hero3D:field&&field3D);
    let frame=plan.at(plateTime,!useMesh);
+   paintFoe(frame,plateTime);
    const visible=e=>e.x<1080+e.s*2.5&&e.x>-e.s*2.5;
    let pack=frame.pack.filter(visible),layer;
    if(useMesh){
@@ -632,7 +692,7 @@ const raceView=(()=>{
  }
  function visibility(){
    film.hidden=!video;poster.hidden=video;
-   action.hidden=!active||ended;skip.hidden=!active||ended;
+   action.hidden=!active||ended||!!duel;skip.hidden=!active||ended||!!duel&&time<30;      // 馬バトルは とめない（2人 いっしょに 見る）・「結果へ」は ゴールの あと
    results.hidden=!ended;
    action.setAttribute('aria-label',playing?'一時停止':'再生');
    action.classList.toggle('stopped',!playing);
@@ -686,6 +746,10 @@ const raceView=(()=>{
  function present(next,now){
    if(next>=49.993){end();return}
    if(next<=time+.0001)return;
+   if(duel){
+     if(!duel.closed&&next>=TengerDuel.CLOSE){duel.closed=true;race.noteClose?.()}
+     if(!duel.locked&&next>=HOLD&&time<24){hold();return}
+   }
    const budget=now-lastTick;
    tickCost=budget;
    if(budget>42)guardUntil=next+1.45;
@@ -797,12 +861,15 @@ const raceView=(()=>{
  });
  async function start(data,finish,onBack,settle){
    onFinishLine=settle;prizeText='';
-   roundTitle=data.round?'第'+data.round.number+'戦　'+data.round.name+'　優勝 '+racePoints(data.round.prize):'';
+   roundTitle=data.duel?'馬バトル　VS　'+data.foe.name:data.round?'第'+data.round.number+'戦　'+data.round.name+'　優勝 '+racePoints(data.round.prize):'';
+   duel=data.duel||null;release(true);foeNote=null;foeMark.hidden=foeBox.hidden=true;time=0;
 
-   ctx.clearRect(0,0,W,H);race=data;plan=race.plan||(race.plan=planRace(race));done=finish;
+   ctx.clearRect(0,0,W,H);race=data;done=finish;
+   if(duel){if(!duel.plans)duel.plans=duelPlans(race);plan=race.plan=duel.plans.base;duelPick()}else plan=race.plan||(race.plan=planRace(race));
    feedback=null;alternative=null;
    cheer=uiCheer?TengerCheer.forRace(race):null;
-   if(cheer&&!plan.story.cheered&&plan.player.rank>0){
+   if(duel){if(duel.plans.alt&&!duel.locked)plan.portraitCandidates=[duel.plans.base.winners[0],duel.plans.alt.winners[0]]}      // どちらの 馬が 勝っても 優勝の 姿を 先に 用意
+   else if(cheer&&!plan.story.cheered&&plan.player.rank>0){
      // Precompute once, before playback. Do not reshuffle the roster,
      // draw a new scenario or run a collision solver inside a tap.
      alternative=TengerCheer.comeback(race,plan);
@@ -818,7 +885,7 @@ const raceView=(()=>{
    pressure=fastTicks=lateTicks=samples=misses=0;
    deferredField=false;badgeKey=-1;view.hidden=false;
    drawCount=guardUntil=tickCost=0;awardCell=-1;lastPaper=-Infinity;
-   notice.hidden=false;notice.textContent=data.round?'第'+data.round.number+'戦　'+data.round.name:'競馬場を準備中…';
+   notice.hidden=false;notice.classList.remove('hold');notice.textContent=duel?'馬バトル':data.round?'第'+data.round.number+'戦　'+data.round.name:'競馬場を準備中…';
    action.hidden=results.hidden=skip.hidden=node('returnList').hidden=true;
    node('returnList').onclick=()=>{exit();onBack()};
    try{
@@ -863,6 +930,7 @@ const raceView=(()=>{
  }
  function exit(){
    window.tengerSound?.exit();
+   release(true);foeMark.hidden=foeBox.hidden=true;
    ++runID;active=false;onFinishLine=null;cheer=null;feedback=null;alternative=null;pause();hideVictor();view.hidden=true;
    paper.frame(0);
    releasePhoto();sprites?.releaseRace();
@@ -873,7 +941,7 @@ const raceView=(()=>{
    exit();done(plan);
  }
  skip.onclick=results.onclick=showResults;
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause();else if(!document.hidden&&duel&&active&&!playing&&!ended&&!held&&notice.hidden)play()});      // 馬バトルは もどったら 自分で 動きだす（とめる ボタンが ない）
  function unlock(){
    if(!film.src)return;
    try{
@@ -881,5 +949,5 @@ const raceView=(()=>{
      p?.then?.(()=>{if(!(active&&playing&&time>=0)){film.pause();if(film.currentTime>0)film.currentTime=0}}).catch(()=>{});
    }catch{}
  }
- return {start,warm,unlock};
+ return {start,warm,unlock,duel:duelEvent};
 })();

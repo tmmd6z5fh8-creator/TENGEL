@@ -67,7 +67,7 @@ const TengerCheer=(()=>{
     if(issued===null)return null;
     let granted=false;
     const state=Object.freeze({
-      available(i){return Number.isInteger(i)&&i>=0&&i<3&&!taken[i]},
+      available(i){return Number.isInteger(i)&&i>=0&&i<(race.duel?TengerDuel.WINDOWS:3)&&!taken[i]},      // 馬バトル（第4.330版）は 最初の直線と コーナーだけ
       tap(i,t,rng=Math.random) {
         if(stageAt(t)!==i || !state.available(i))return null;
         const result=issued?roll(...issued.rolls[i]):roll(rng(),rng());

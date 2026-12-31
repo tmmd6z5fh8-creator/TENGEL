@@ -31,6 +31,7 @@ const TCBuy = (() => {
 #tcb .bmsg.ng{color:#b0445f}
 #tcb .brow{display:flex;align-items:center;gap:8px;min-height:42px;background:#fffdf7;border:1.5px solid #ead7b2;border-radius:12px;padding:4px 7px 4px 12px;margin:0 0 3px}
 #tcb .brow.cf{border-color:#3f9f5a;background:#f1faee}
+#tcb .brow.tkr{border-color:#f0b93a;background:#fff4d2}
 #tcb .brow.cf .bc{display:none}
 #tcb .brow.cf .bb.no{margin-left:auto}
 #tcb .brow.off .bn,#tcb .brow.off .bc{opacity:.5}
@@ -74,6 +75,8 @@ const TCBuy = (() => {
     const i = api.info(); last = JSON.stringify(i);
     let h = `<div class="bnow"><div><small>今のお世話トークン</small><b class="tk" data-v="stock">${i.stock}<i> / ${i.max}個</i></b></div><div><small>使えるポイント</small><b class="pt" data-v="points">${P(i.points)}</b></div></div>`
       + `<p class="bmsg${note && note.ng ? ' ng' : ''}" aria-live="polite">${note ? esc(note.t) : ''}</p>`;
+    // 第4.330版：お世話トークン5個チケット（馬バトルの すぐ対戦の ごほうび）。持って いる とき だけ・押すと すぐ 使う
+    if (i.tickets > 0) h += `<div class="brow tkr${i.room < i.ticketN ? ' off' : ''}" data-s="ticket"><span class="bn">${i.ticketN}<i>こ</i></span><span class="bc">チケット ×${i.tickets}枚</span>${i.room < i.ticketN ? `<span class="bwhy">${i.max}個を超える</span>` : `<button type="button" class="bb go" data-b="tk"${busy ? ' disabled' : ''}>使う</button>`}</div>`;
     i.packs.forEach(pk => {
       const ok = pk.state === 'ok', head = `<span class="bn">${pk.n}<i>こ</i></span><span class="bc">${P(pk.cost)}</span>`;
       if (ok && conf === pk.n) h += `<div class="brow cf" data-n="${pk.n}" data-s="confirm">${head}<button type="button" class="bb no" data-b="no"${busy ? ' disabled' : ''}>やめる</button><button type="button" class="bb go" data-b="go" data-n="${pk.n}"${busy ? ' disabled' : ''}>${busy ? '…' : P(pk.cost) + 'で買う'}</button></div>`;
@@ -91,6 +94,7 @@ const TCBuy = (() => {
     if (busy) return;
     if (a === 'ask') { conf = n; note = null; try { api.se('button'); } catch (e) { /* なし */ } paint(); return; }
     if (a === 'no') { conf = 0; paint(); return; }
+    if (a === 'tk') { conf = 0; const r = api.useTicket(); note = r && r.ok ? { t: `🎫 チケットを1枚使ったよ！（お世話トークン＋${r.n}個）` } : { ng: true, t: WHY(r || {}, api.info()) }; paint(); return; }
     if (a === 'guide') { close(); try { api.guide(); } catch (e) { /* なし */ } return; }
     if (a !== 'go' || conf !== n) return;
     busy = true; paint();

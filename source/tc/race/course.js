@@ -157,14 +157,46 @@ const styleCatalog=(()=>{
  ].map((cards,style)=>cards.map((c,index)=>Object.freeze({...c,style,index})));
 })();
 
+// 馬バトル（第4.330版）：2人の アプリで 同じ レースに なる ように、筋書きと 並びを 作る 間だけ 乱数を 種（E.seed）から 出す。
+function withSeed(seed,fn){
+ const real=Math.random;let s=seed>>>0;
+ Math.random=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+ try{return fn()}finally{Math.random=real}
+}
+// 2人の 馬（win＝もとの 勝ち・lose）が さいごの 先頭争いの 2頭。勝つ 馬は いつも 1着。
+//   ・勝つ 馬が 1着確定（枠と 脚質が 合った）→ その 脚質の 特別な 走り方（相手の 馬が ライバル）
+//   ・ふつう → 12の ペースの どれか（どちらが 前を 走るかは くじ＝見て いる 間は わからない）・ほかの 馬が 0〜2頭 いっしょに 競る。4番と 11番の 同着は なし
+function duelStory(race){
+ const {win,lose,sure}=race.duel;
+ if(sure){const cards=styleCatalog[(win-1)>>2];return styleStory({n:win,rival:lose},cards[Math.floor(Math.random()*cards.length)])}
+ const draw=shuffled(Array.from({length:16},(_,i)=>i+1)),normal=Math.floor(Math.random()*6),count=[2,2,3,2,3,4][normal];
+ const extra=draw.filter(n=>n!==win&&n!==lose).slice(0,count-2),featured=[...shuffled([win,lose]),...extra];
+ const leaders=[win,...shuffled([lose,...extra])],order=leaders.concat(draw.filter(n=>!leaders.includes(n)));
+ const pace=Math.floor(Math.random()*paceCards.length),margin=[.052,.28,.092,.17,.064,.06][normal]*(.86+.33*Math.random()),tail=4.92+.53*Math.random();
+ const gaps=order.map((n,i)=>!i?0:i>=leaders.length?tail+(i-leaders.length)*.72+Math.random()*.43:margin*(i===1?1:1+(i-1)*.78));
+ return {id:'open',label:'馬バトル',featured,order,leaders,winnerCount:1,gaps,margin,outside:false,pace,normal,tempo:paceCards[pace][0],
+   photo:['僅差で決着','抜け出した！','三つどもえ','競り勝った！','接戦を制す','4頭の大接戦'][normal]};
+}
+// もとの レース（base）と、負けて いる 方が 応援で 逆転する レース（alt：24秒までは 同じ）
+function duelPlans(race){
+ return withSeed(race.duel.seed,()=>{
+   const base=planRace(race,duelStory(race));
+   if(race.duel.sure)return {base,alt:null};
+   const lose=race.duel.lose,s=base.story,order=[lose,...s.order.filter(n=>n!==lose)],leaders=order.slice(0,Math.min(4,new Set([lose,...s.leaders]).size));
+   const gaps=order.map((n,i)=>{if(!i)return 0;const gap=base.entries[n-1].deficit+.135;return i>=leaders.length&&gap<4.85?4.92:gap});
+   const alt=planRace(race,{...s,cheered:true,order,featured:leaders.slice(),leaders,gaps,winnerCount:1,outside:false,margin:gaps[1],photo:'応援が届いた！'},base);
+   alt.story.callers=s.featured;
+   return {base,alt};
+ });
+}
 // The decision has already been made by skills.decide(). No rolls, rewards
 // or unrelated regular story decks are consumed by the presentation.
 function styleStory(race,card){
- const n=race.n,pair=n===4||n===11;
+ const n=race.n,pair=!race.rival&&(n===4||n===11);      // race.rival：馬バトルの 相手の 馬（同着に しない）
  const options={3:[10,16,8,13,10],4:[11],5:[9],8:[3,13],9:[5],10:[3],11:[4],13:[3,8],16:[3]};
  const others=shuffled(Array.from({length:16},(_,i)=>i+1).filter(i=>i!==n));
  const choices=options[n];
- const opponent=choices?choices[card.index%choices.length]:others[0];
+ const opponent=race.rival||(choices?choices[card.index%choices.length]:others[0]);
  const order=[...(pair?[4,11]:[n,opponent]),...others.filter(i=>i!==opponent)];
  const rawMargin=3.7-card.rival[9];
  const spread=Math.max(5.55,rawMargin+1.18);
@@ -271,7 +303,7 @@ function raceStory(race){
 function planRace(race,story=raceStory(race),origin=null){
  const {PI,cos,sin,atan,abs,min,max}=Math;
  const {id,featured,order,leaders,winnerCount,gaps}=story;
- const R=160/PI;
+ const R=160/PI,own=race.duel?race.duel.lose:race.n;      // own：並びを 決める ときに 気に かける 馬（馬バトルは 2人の アプリで 同じ に なる ように、もとの 負ける 方）
  const radius=(s,b)=>s<0?[s,-R-b]:s>160?[160-s,R+b]:[(R+b)*sin(s/R),-(R+b)*cos(s/R)];
  const entries=race.horses.map(([name,color],i)=>{
   const no=i+1,position=order.indexOf(no),role=featured.indexOf(no);
@@ -281,7 +313,7 @@ function planRace(race,story=raceStory(race),origin=null){
     deficit:gaps[position]};
  });
  const results=order.map(k=>entries[k-1]),winner=results[0],winners=results.slice(0,winnerCount);
- const outsideLane=id==='wide'?15:story.special?.route>1.4?race.n-1:-1;
+ const outsideLane=id==='wide'?15:story.special?.route>1.4?(race.duel?race.duel.win:race.n)-1:-1;
  const hz=8,steps=(28-4)*hz,dolly=2.82;
  const atRow=q=>max(0,min(steps,q));
  const offsets=t=>entries.map(e=>lead(e,min(28,max(4,t))));
@@ -513,10 +545,10 @@ function planRace(race,story=raceStory(race),origin=null){
    }
  }
  const startGroup=featured.filter(n=>entries[n-1].deficit<4.7);
- const live=entries[race.n-1];
- const extraChance=!origin&&live.rank>0&&!race.playerWon;
+ const live=entries[own-1];
+ const extraChance=!origin&&live.rank>0&&!(race.duel?race.duel.sure:race.playerWon);
  const finishers=startGroup.slice();
- if(extraChance&&!finishers.includes(race.n))finishers.push(race.n);
+ if(extraChance&&!finishers.includes(own))finishers.push(own);
  // If a player joins a four-way finish, one original contender
  // will drop behind the photo group. Keep that lane available too.
  const drops=finishers.length>4 ? leaders[3]-1 : -1;
@@ -550,12 +582,12 @@ function planRace(race,story=raceStory(race),origin=null){
        if(min(dx[i],dx[j])< -1.2*s)continue;
        const x=dx[j]-dx[i];
        const both=home&&finishers.includes(i+1)&&finishers.includes(j+1);
-       const crosses=home&&extraChance&&(i===race.n-1||j===race.n-1||i===drops||j===drops)&&t>=24&&t<27.25;
+       const crosses=home&&extraChance&&(i===own-1||j===own-1||i===drops||j===drops)&&t>=24&&t<27.25;
        // In profile, allow extra room for the folded foreleg when
        // two muzzles are almost level, even on the far side.
        let need=abs(x)<.32*s?max(61,clear(x,s)):clear(x,s);
        if(crosses)need=max(need,107);
-       if(i===race.n-1||j===race.n-1){
+       if(i===own-1||j===own-1){
          if(abs(x)<s*1.45)need=max(need,85);
        }
 
@@ -585,8 +617,8 @@ function planRace(race,story=raceStory(race),origin=null){
      for(let j=0;j<16;j++){
        const k=o[j];
        const drift=abs(k-j);
-       penalty+=drift*(k===race.n-1?14:1.12)+max(0,drift-7)**2*.51;
-       if(k===race.n-1&&k!==outsideLane)penalty+=max(0,drift-2)**2*40;
+       penalty+=drift*(k===own-1?14:1.12)+max(0,drift-7)**2*.51;
+       if(k===own-1&&k!==outsideLane)penalty+=max(0,drift-2)**2*40;
        if(outsideLane===k)penalty+=14*(15-j);
        if(j>1){
          for(const m of mids){
@@ -597,7 +629,7 @@ function planRace(race,story=raceStory(race),origin=null){
      }
      const f=o.indexOf(leaders[0]-1);
      penalty+=5*max(0,abs(f-o.indexOf(leaders[1]-1))-3);
-     if(extraChance)penalty+=3*max(0,abs(f-o.indexOf(race.n-1))-4);
+     if(extraChance)penalty+=3*max(0,abs(f-o.indexOf(own-1))-4);
      const h=max(early,late);
      const value=penalty+.1*(early+late)+2*width+max(0,h-505)*2+
         12*(max(0,h-530)+max(0,early-530)+max(0,late-530))+max(0,width-15.24)*12;
@@ -634,7 +666,7 @@ function planRace(race,story=raceStory(race),origin=null){
    }
    improve();
    const saved=best,prev=score;
-   if(capacity(best)>508||abs(best.indexOf(race.n-1)-race.n+1)>2){
+   if(capacity(best)>508||abs(best.indexOf(own-1)-own+1)>2){
      score=Infinity;test(ids);improve();
      if(score>prev)best=saved;
    }
