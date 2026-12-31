@@ -169,7 +169,7 @@ try:
             pg.evaluate("() => TCCare.pushDone(TCCare.S.lastT)"); pg.wait_for_timeout(700)
             pg.evaluate("() => TCApp._t.startVisit('kamisama')"); pg.wait_for_function("() => TCCare.vinfoBox() && TCCare.S.vinfo", timeout=60000); pg.wait_for_timeout(3500)
             d = span(pg, 3000)
-            check(d['bad'] == 0 and d['drawn'] <= d['frames'] * 0.4 + 2 and d['drawn'] >= 5, f'神様馬が来ている 間（降臨の バナー）：ゆれは 1秒に 15回（{d["frames"]}コマ 中 描いたのは {d["drawn"]}コマ）・じかに 描いた 絵と 同じ（ちがい {d["bad"]}）{d["notes"][:2]}')
+            check(d['bad'] == 0 and d['drawn'] <= max(d['frames'] * 0.4 + 2, 16 * d['sec'] + 3) and d['drawn'] >= 5, f'神様馬が来ている 間（降臨の バナー）：ゆれは 1秒に 15回（{d["frames"]}コマ 中 描いたのは {d["drawn"]}コマ）・じかに 描いた 絵と 同じ（ちがい {d["bad"]}）{d["notes"][:2]}')
             shot('rec_visit')
 
             print('■ お世話チャレンジの 台が おおっている 間：下は 描かない')

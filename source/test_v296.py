@@ -236,6 +236,8 @@ try:
         check(bool(base), '判定タブで 予約（形の 見本）')
         NOW = '2026-12-16T05:00:00.000Z'
 
+        base['date'] = pg.evaluate("(() => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); })()")      # 第4.330版：記録タブは「今月」から 開く（月が かわっても 動く ように、今日の 日付に）
+
         def put(rid, bets, r=9, state='reserved', result=None, judged=None, start=''):
             d = json.loads(json.dumps(base)); types = list(bets.keys())
             d.update({'id': rid, 'r': r, 'n': 14, 'horses': HORSES, 'types': types, 'amt': {t: {'stake': 100 * len(bets[t]), 'payout': None} for t in types}, 'createdAt': NOW, 'updatedAt': NOW})
