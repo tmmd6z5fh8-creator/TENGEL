@@ -16777,8 +16777,9 @@ window.__RB={"art":0};
       }
       reset();
       if (q >= b.f * 1.08) {
-        u.classList.add('fl'); u.style.fontSize = px(q); u.style.gap = px(GY * q) + ' ' + px(GX * q); li.forEach(x => { x.style.height = px(RH * q); });
-        u.style.top = px(top + Math.max(0, H - (b.line * RH + (b.line - 1) * GY) * q) / 2); return;
+        const put = f => { u.style.fontSize = px(f); u.style.gap = px(GY * f) + ' ' + px(GX * f); li.forEach(x => { x.style.height = px(RH * f); }); };
+        u.classList.add('fl'); put(q); for (let i = 0; i < 12 && u.offsetHeight > H + .5; i++) { q *= .975; put(q); }      
+        u.style.top = px(top + Math.max(0, H - u.offsetHeight) / 2); return;
       }
     }
     u.style.fontSize = px(b.f); u.style.gap = px(b.g * b.f); u.style.top = px(top + Math.max(0, H - (n * b.h + (n - 1) * b.g) * b.f) / 2);
