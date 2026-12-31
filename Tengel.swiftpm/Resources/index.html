@@ -5381,7 +5381,7 @@ function w5Spec(b) {
 function w5Fx(b) {
   const F = Fx(); if (!F || (F.get && F.get().effects === false) || (b.rsv && b.rsv.fx)) return null;
   const s = w5StatusOf(b.races, ''), kind = s.s === '的中' ? w5FxKind(b) : 'miss';
-  let shown = null; try { shown = F.show(Object.assign(w5Spec(b), { force: kind })); } catch (e) { shown = null; }
+  let shown = null; try { shown = F.show(Object.assign(w5Spec(b), { force: kind, streak: 5 })); } catch (e) { shown = null; }
   if (shown) writeBet(b.id, { rsv: Object.assign({}, b.rsv || {}, { fx: shown }) }, false).catch(() => {});
   return shown;
 }
@@ -9008,7 +9008,7 @@ else { st.dbState = 'off'; st.betState = 'off'; setPill(); $('#ocrRow').hidden =
     const s = z2h(v).trim(); let m;
     if (/^\d{5}(\.\d+)?$/.test(s)) return serialISO(+s, d1904);
     if ((m = s.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/))) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
-    if ((m = s.match(/^(\d{1,2})[\/\-.月](\d{1,2})/))) return new Date().getFullYear() + '-' + pad(m[1]) + '-' + pad(m[2]);
+    if ((m = s.match(/^(\d{1,2})[\/\-.月](\d{1,2})/))) { const t = new Date(), y = t.getFullYear(); return (new Date(y, +m[1] - 1, +m[2]) - t > 31 * 864e5 ? y - 1 : y) + '-' + pad(m[1]) + '-' + pad(m[2]); }      
     return null;
   }
   function num(v) {
@@ -12758,7 +12758,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   function testSpec(kind) {
     const tri = { t: '3連単', state: '的中', hits: [[11, 8, 2]], n: 18 }, um = { t: '馬単', state: '的中', hits: [[11, 8]], n: 9 }, wd = { t: 'ワイド', state: '不的中', hits: [], n: 6 };
     const rows = kind === 'miss' ? [Object.assign({}, tri, { state: '不的中', hits: [] }), Object.assign({}, um, { state: '不的中', hits: [] }), wd] : kind === 'hit' ? [Object.assign({}, tri, { state: '不的中', hits: [] }), um, wd] : [tri, um, wd];
-    return { r: 9, n: 14, rows: rows, ranks: { 11: 11, 8: 8, 2: 2, 6: 1, 10: 3 }, force: kind };
+    return { r: 9, n: 14, rows: rows, ranks: { 11: 11, 8: 8, 2: 2, 6: 1, 10: 3 }, force: kind, streak: kind === 'miss' ? 0 : ((W && W.board.streak) || 0) + 1 };
   }
   
   
@@ -12818,6 +12818,8 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       + '<div class="row" style="margin-bottom:10px"><button type="button" class="btn" data-test="pts">10,000P足す</button><button type="button" class="btn" data-test="pts100">上限（' + pts(P.CAP) + '）まで足す</button><button type="button" class="btn" data-test="ptcap">上限にそろえる</button><button type="button" class="btn" data-test="ptsub">サブスク ' + yen(P.PRODUCTS['jp.tengel.app.sub9200'].points) + 'Pが届いたことにする</button></div>'      
       + '<p class="hint" style="margin:0 0 6px">的中ボタンを試す（14頭・3連単 11→8→2の結果で出す。くじは引かない）</p>'
       + '<div class="row">' + TEST_FX.map(x => `<button type="button" class="btn" data-test="fx" data-kind="${x[0]}">${x[1]}</button>`).join('') + '</div>'
+      + '<p class="hint" style="margin:10px 0 6px">結果ボードの色を試す（次の的中を、続けて何回目の的中にするか。上の「的中ボタンを試す」も、記録タブで結果を入れたときも、その色になるよ）</p>'
+      + '<div class="row">' + ['1回目（銅）', '2回目（銀）', '3回目（金）', '4回目（虹）'].map((x, j) => `<button type="button" class="btn" data-test="bstk" data-n="${j}">${x}</button>`).join('') + '</div>'
       
       + '<p class="hint" style="margin:10px 0 6px">カットインを試す（くじは引かない・押すとすぐ出る。「演出を控えめにする」がオンなら控えめで出るよ）</p>'
       + '<div class="row">' + TEST_CI.map(x => `<button type="button" class="btn" data-test="ci" data-id="${x[0]}">${x[1]}</button>`).join('') + '<button type="button" class="btn" data-test="ciall">8種類を順番に</button></div>'
@@ -12877,6 +12879,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
         W.events = next; await save(); paintAll(); toast(`🧪 テスト用に${pts(over)}を減らして${pts(1000)}にしたよ（上のポイントに「！」）`, 3200);
       }
       else if (b.dataset.test === 'fx' && window.TengelFx) { try { window.TengelFx.prime(); } catch (x) {   } window.TengelFx.show(testSpec(b.dataset.kind)); }
+      else if (b.dataset.test === 'bstk') { W.board.streak = Math.max(0, Math.min(3, Math.floor(+b.dataset.n) || 0)); W.board.mstreak = 0; await save(); boardEmit('select', {}); toast(`🧪 次の的中を${b.textContent}にしたよ`, 2600); }      
       else if (b.dataset.test === 'ci') { testCutin([b.dataset.id]); return; }      
       else if (b.dataset.test === 'ciall') { testCutin(TEST_CI.map(x => x[0])); return; }      
       else if (b.dataset.test === 'ym') { testYomi([[b.dataset.t, b.dataset.k]]); return; }      
@@ -13990,8 +13993,8 @@ window.__FX={"css":"\n#fxOv{position:fixed;inset:0;z-index:80;background:var(--f
     fit(); window.addEventListener('resize', fit);
     try { if (WL() && WL().lockZoom) WL().lockZoom(true); } catch (e) {   }
     if (!quiet) preload(kind);
-    if (direct && cur) cur.bcItem = direct.item || '';
-    if (!cur.bcItem) { try { if (window.TengelBoard && window.TengelBoard.warm) window.TengelBoard.warm(kind); } catch (e) {   } }   
+    if (direct && cur) { cur.bcItem = direct.item || ''; cur.bcV = direct.v || ''; }
+    if (!cur.bcItem) { try { if (window.TengelBoard && window.TengelBoard.warm) window.TengelBoard.warm(kind, cur.spec.streak); } catch (e) {   } }   
     if (kind === 'miss' || quiet || direct) reveal(); else push();
   }
   
@@ -14132,7 +14135,7 @@ window.__FX={"css":"\n#fxOv{position:fixed;inset:0;z-index:80;background:var(--f
   function boardCustom() {
     if (!cur) return;
     const me = cur, T = window.TengelBoard; me.pic = '';
-    try { if (T && T.decorate) me.pic = T.decorate(me.stage, { kind: me.kind, quiet: me.quiet && !me.bcItem, calm: calm(), item: me.bcItem || '', pv: !!me.bcItem, share: shareable(me), back: () => { if (cur !== me) return; me.pic = ''; boardFit(); fitWatch(); } }) || ''; } catch (e) { me.pic = ''; }
+    try { if (T && T.decorate) me.pic = T.decorate(me.stage, { kind: me.kind, n: me.spec.streak, quiet: me.quiet && !me.bcItem, calm: calm(), item: me.bcItem || '', v: me.bcItem ? me.bcV : '', pv: !!me.bcItem, share: shareable(me), back: () => { if (cur !== me) return; me.pic = ''; boardFit(); fitWatch(); } }) || ''; } catch (e) { me.pic = ''; }
   }
   
   function reveal() {
@@ -16583,6 +16586,8 @@ window.__RB={"art":0};
 
 
 
+
+
 (function () {
   'use strict';
   if (!window.__NATIVE) return;
@@ -16607,9 +16612,9 @@ window.__RB={"art":0};
     sb: (id, v) => { const x = R.sb && R.sb[id]; return (x && x['csgrm'.indexOf(v)]) || '#101828'; }
   };
   
-  const VOF = { hit: 'c', big: 's', miss: 'm', sgd: 'r', spg: 'r', gk: 'r', gd: 'r', god: 'r' };
-  const vOf = k => VOF[k] || 'g';
-  const VAR = [['c', '銅', 'hit'], ['s', '銀', 'big'], ['g', '金', 'sd'], ['r', '虹', 'sgd'], ['m', 'ハズレ', 'miss']];   
+  const vOf = (kind, n) => (kind === 'miss' ? 'm' : 'csgr'[Math.max(1, Math.min(4, Math.floor(+n) || 1)) - 1]);
+  const run = () => { const w = WL(); try { return Math.max(0, +w.board.info().streak || 0); } catch (e) { return 0; } };      
+  const VAR = [['c', '銅', '1回目'], ['s', '銀', '2回目'], ['g', '金', '3回目'], ['r', '虹', '4回目〜'], ['m', 'ハズレ', '']];   
 
   
   const A = { buf: {}, live: [], n: 0 };
@@ -16660,9 +16665,9 @@ window.__RB={"art":0};
   }
   const active = k => { const w = WL(); try { return (w && w.board && w.board.active(k === 'miss' ? 'miss' : 'hit')) || ''; } catch (e) { return ''; } };
   
-  function prime() { if (!S.on) return; ['miss', 'hit'].forEach(k => { const id = active(k); if (!id) return; warmImg(S.img(id, vOf(k))); sndLoad(id, k === 'miss' ? 'x' : 'h'); }); }
+  function prime() { if (!S.on) return; ['miss', 'hit'].forEach(k => { const id = active(k); if (!id) return; warmImg(S.img(id, vOf(k, run() + 1))); sndLoad(id, k === 'miss' ? 'x' : 'h'); }); }
   
-  function warm(kind) { if (!S.on) return; const id = active(kind); if (!id) return; warmImg(S.img(id, vOf(kind))); sndLoad(id, kind === 'miss' ? 'x' : 'h'); }
+  function warm(kind, n) { if (!S.on) return; const id = active(kind); if (!id) return; warmImg(S.img(id, vOf(kind, n == null ? run() : n))); sndLoad(id, kind === 'miss' ? 'x' : 'h'); }
 
   
   const F1 = '"BIZ UDPGothic",sans-serif', F2 = '"Dela Gothic One","BIZ UDPGothic",sans-serif';
@@ -16715,10 +16720,10 @@ window.__RB={"art":0};
     
     '#fxOv .rbl.pv .rbb .rbc{position:static}#fxOv .rbl .rbb .rba{min-width:128px;border-color:#FFE7A6;background:linear-gradient(180deg,#FFE9A6,#F3B63C);color:#3A2300;text-shadow:none}#fxOv .rbl .rbb .rba[disabled]{opacity:1;border-color:rgba(255,255,255,.6);background:rgba(6,10,24,.6);color:#FFFFFF;cursor:default}#fxOv .rbl .rbb .rba.used{border-color:#BDF3CF;background:#1E8A4B;color:#FFFFFF}',
     '#fxOv .rbl .rbq{position:absolute;left:20px;width:350px;margin:0;box-sizing:border-box;padding:9px 12px;border-radius:14px;background:rgba(5,9,24,.86);border:1px solid rgba(255,231,166,.7);text-align:center;font-size:13.5px;font-weight:700;line-height:1.5;color:#FFFFFF}#fxOv .rbl .rbq small{display:block;font-size:12px;font-weight:400}',
-    '#fxOv .rbl .rbv{position:absolute;left:50%;top:calc(var(--sat,0px) + 10px);transform:translateX(-50%);display:flex;gap:3px;padding:4px;border-radius:99px;background:rgba(5,9,24,.72);border:1px solid rgba(255,255,255,.3)}',
-    '#fxOv .rbl .rbv button{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:5px;min-width:54px;height:36px;margin:0;padding:0 11px;justify-content:center;border:0;border-radius:99px;background:transparent;color:#FFFFFF;font-size:13.5px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#fxOv .rbl .rbv button[aria-pressed=true]{background:#FFFFFF;color:#101828}',
+    '#fxOv .rbl .rbv{position:absolute;left:50%;top:calc(var(--sat,0px) + 10px);transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:99px;background:rgba(5,9,24,.72);border:1px solid rgba(255,255,255,.3)}',
+    '#fxOv .rbl .rbv button{-webkit-appearance:none;appearance:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;height:42px;margin:0;padding:0 8px;justify-content:center;border:0;border-radius:99px;background:transparent;color:#FFFFFF;font-size:13.5px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#fxOv .rbl .rbv button[aria-pressed=true]{background:#FFFFFF;color:#101828}#fxOv .rbl .rbv span{display:flex;align-items:center;gap:5px}#fxOv .rbl .rbv small{font-size:10.5px;font-weight:700;line-height:1;opacity:.86}',
     `#fxOv .rbl .rbv i{width:10px;height:10px;border-radius:50%;flex:none;background:#8C9AB8}#fxOv .rbl .rbv i.c{background:#D9824A}#fxOv .rbl .rbv i.s{background:#C9D3E4}#fxOv .rbl .rbv i.g{background:#F5BE3A}#fxOv .rbl .rbv i.r{background:conic-gradient(${RAIN})}`,
-    '#fxOv .rbl .rbnm{position:absolute;left:50%;top:calc(var(--sat,0px) + 61px);transform:translateX(-50%);box-sizing:border-box;max-width:92%;padding:4px 14px 5px;border-radius:99px;background:rgba(5,9,24,.72);font-size:13.5px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#FFFFFF;pointer-events:none}',
+    '#fxOv .rbl .rbnm{position:absolute;left:50%;top:calc(var(--sat,0px) + 67px);transform:translateX(-50%);box-sizing:border-box;max-width:92%;padding:4px 14px 5px;border-radius:99px;background:rgba(5,9,24,.72);font-size:13.5px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#FFFFFF;pointer-events:none}',
     
     'html.rbpv #toast{z-index:90}',
     
@@ -16836,11 +16841,11 @@ window.__RB={"art":0};
       const id = info.item || active(kind), it = BY(id);
       if (!S.on || !it || !rb || !ov || $('.ov.mem', stage)) return null;
       css();
-      const v = vOf(kind), el = document.createElement('div');
+      const v = info.v || vOf(kind, info.n == null ? run() : info.n), el = document.createElement('div');
       el.className = 'rbl' + (BIG[kind] ? ' big' : '') + (info.pv ? ' pv' : '') + (info.quiet ? ' q' : info.calm ? ' st' : '');
       el.dataset.rb = id; el.dataset.v = v;
       el.innerHTML = `<div class="rbw">${plateHTML(read(rb), v)}<div class="rbb"></div></div>` + (info.pv
-        ? `<div class="rbv" role="group" aria-label="ボードの色">${VAR.map(x => `<button type="button" data-rbv="${x[0]}" aria-pressed="${x[0] === v}"><i class="${x[0]}" aria-hidden="true"></i>${x[1]}</button>`).join('')}</div><div class="rbnm">${esc(it.name)}</div>` : '');
+        ? `<div class="rbv" role="group" aria-label="ボードの色">${VAR.map(x => `<button type="button" data-rbv="${x[0]}" aria-pressed="${x[0] === v}"><span><i class="${x[0]}" aria-hidden="true"></i>${x[1]}</span>${x[2] ? `<small>${x[2]}</small>` : ''}</button>`).join('')}</div><div class="rbnm">${esc(it.name)}</div>` : '');
       const me = L = { id: id, it: it, kind: kind, v: v, info: info, stage: stage, ov: ov, el: el, w: $('.rbw', el), b: $('.rbb', el), mv: null, on: false, ask: false };
       me.bg = take(S.img(id, v)); me.bg.className = 'rbbg'; me.bg.alt = ''; me.bg.setAttribute('aria-hidden', 'true'); me.bg.draggable = false;
       me.w.insertBefore(me.bg, me.w.firstChild);
@@ -16886,27 +16891,27 @@ window.__RB={"art":0};
   
   
   function sample(k) {
-    const c = { big: [8, 6, 2], sd: [11, 6, 2], sgd: [11, 8, 2] }[k], hit = k !== 'miss';
-    return { r: 9, n: 14, ranks: { 11: 11, 8: 8, 2: 2, 6: 1, 10: 3 }, rows: [{ t: '3連単', state: c ? '的中' : '不的中', hits: c ? [c] : [], n: 18 }, { t: '馬単', state: hit ? '的中' : '不的中', hits: hit ? [(c || [6, 2]).slice(0, 2)] : [], n: 9 }, { t: 'ワイド', state: '不的中', hits: [], n: 6 }] };
+    const row = (t, c, n) => ({ t: t, state: c && k !== 'miss' ? '的中' : '不的中', hits: c && k !== 'miss' ? [c] : [], n: n });
+    return { r: 9, n: 14, ranks: { 2: 2, 6: 1, 10: 3 }, rows: [row('3連単', null, 18), row('馬単', [6, 2], 9), row('ワイド', [2, 6], 6)] };
   }
   function see(id, v) {
     const F = FX(), it = BY(id); if (!F || !F.preview || !it) return null;
     if (!S.on) { toast('この作り方には結果ボードの絵が入っていないよ', 3000); return null; }
-    const k = (VAR.find(x => x[0] === v) || VAR[2])[2];
+    const c = (VAR.find(x => x[0] === v) || VAR[2])[0], k = c === 'm' ? 'miss' : 'hit';
     try { F.prime(true); } catch (e) {   }
-    F.preview(sample(k), k, { item: id });
+    F.preview(sample(k), k, { item: id, v: c });
     return k;
   }
   function swap(me, v) {
-    const x = VAR.find(y => y[0] === v), F = FX(); if (!x || !F || !F.board) return;
-    me.v = v; me.kind = x[2]; me.ask = false; me.el.dataset.v = v;
+    const F = FX(), k = v === 'm' ? 'miss' : 'hit'; if (!VAR.some(y => y[0] === v) || !F || !F.board) return;
+    me.v = v; me.kind = k; me.ask = false; me.el.dataset.v = v;
     $$('.rbv button', me.el).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rbv === v)));
     const im = take(S.img(me.id, v));
     loaded(im).then(ok => {
       if (!ok || L !== me || me.v !== v) return;
       const old = me.bg, box = document.createElement('div'); im.className = 'rbbg nx'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.draggable = false;
       old.insertAdjacentElement('afterend', im); me.bg = im; setTimeout(() => old.remove(), 300);
-      box.innerHTML = F.board(sample(x[2]), x[2]); const p = $('.rbp', me.w); p.insertAdjacentHTML('afterend', plateHTML(read(box), v)); p.remove();
+      box.innerHTML = F.board(sample(k), k); const p = $('.rbp', me.w); p.insertAdjacentHTML('afterend', plateHTML(read(box), v)); p.remove();
       me.ov.setAttribute('data-sb', S.sb(me.id, v)); lay(me); motion(me); if (me.mv) me.play(); btns(me); place(me);
       ring(me.id, v === 'm' ? 'x' : 'h');
     });
@@ -17046,7 +17051,8 @@ window.__RB={"art":0};
       const L0 = i.list.filter(x => x.how === g), n = L0.filter(x => x.has).length;
       h += `<section class="rbg" data-g="${g}"><h3 class="rbgh">${name}<small>${n}/${L0.length}</small></h3>${boxHTML(g, i, w)}<div class="rbcar" data-car="${g}">${L0.map(x => cardHTML(x, i)).join('')}</div>${askHTML(g, i)}</section>`;
     });
-    h += '<p class="ptnote" style="margin-top:12px">当たりの大きさでボードの色が変わるよ：<b>銅</b>＝的中・<b>銀</b>＝デカ的中・<b>金</b>＝ど的中・<b>虹</b>＝めったに出ない特別な的中。ハズレのときは専用の絵になるよ。<br>'
+    h += '<p class="ptnote" style="margin-top:12px">的中のときは、続けて当たった数でボードの色が変わるよ：1回目＝<b>銅</b>・2回目＝<b>銀</b>・3回目＝<b>金</b>・4回目から先＝<b>虹</b>。ハズレのときは専用の絵で、次の的中はまた銅から。<br>'
+      + `${i.streak > 0 ? `今は${i.streak}回続けて的中しているよ。` : ''}次に当たると<b>${VAR['csgr'.indexOf(vOf('hit', i.streak + 1))][1]}</b>のボードだよ。<br>`
       + 'どの壁紙とも組み合わせて使えるよ。「見る」で、解放する前に絵と音を試せるよ。<br>アプリを消すと、結果ボードカスタムの解放の進み具合は0に戻るよ（買ったことは「購入を復元」で戻せるよ）。</p>';
     box.innerHTML = h;
     $$('.rbcar', box).forEach(x => { if (pos[x.dataset.car]) x.scrollLeft = pos[x.dataset.car]; });

@@ -353,13 +353,13 @@ o = json.load(open(sys.argv[1])).get("board") or {}; g = lambda k: o.get(k) or {
 i, a, s, m, w, x, p, c = g("info"), g("nine"), g("shot"), g("gear"), g("w5"), g("miss"), g("pv"), g("card"); cl, sh = a.get("close") or [0, 1e9, 0], a.get("share") or [-1, -1, 9]
 t = {"card": o.get("n") == 35 and o.get("tiles") == 35 and o.get("secs") == "ultra6,pack10,pt16,band3" and i.get("total") == 10,
      "noart": o.get("art") is False and o.get("noart") == [0, "visible", ""],
-     "nine": o.get("shown") is True and a.get("full") is True and a.get("bad") == 0 and a.get("rows") == 9 and a.get("title") == "的中！" and 10 < n(a.get("tw")) < 60 and abs(n(a.get("col"))) < 3 and a.get("clip") == "text" and n(cl[1]) <= n(cl[2]) - 6 and n(sh[0]) >= 4 and n(sh[1]) >= 4 and sh[2] <= 1 and a.get("sb") == "#6A2E12" and a.get("stage") == "none",
+     "nine": o.get("run") == "csgrrm" and o.get("shown") is True and a.get("full") is True and a.get("bad") == 0 and a.get("rows") == 9 and a.get("title") == "的中！" and 10 < n(a.get("tw")) < 60 and abs(n(a.get("col"))) < 3 and a.get("clip") == "text" and n(cl[1]) <= n(cl[2]) - 6 and n(sh[0]) >= 4 and n(sh[1]) >= 4 and sh[2] <= 1 and a.get("sb") == "#6A2E12" and a.get("stage") == "none",
      "shot": s.get("ok") is True and abs(n(s.get("ratio")) - n(s.get("want"))) < 0.02 and n(s.get("lum")) > 0.1 and (s.get("after") or [0])[0] == "visible" and "fxshot" not in (s.get("after") or ["", "fxshot"])[1],
      "gear": all(m.get(k) is True for k in ("on", "move", "muted", "loop", "inline", "mask")) and m.get("bad") == 0 and m.get("v") == "s",
-     "w5": w.get("bad") == 0 and w.get("rows") == 5 and w.get("title") == "神様極的中！！！" and bool(w.get("rib")) and w.get("chips") == 5,
+     "w5": w.get("v") == "r" and w.get("bad") == 0 and w.get("rows") == 5 and w.get("title") == "神様極的中！！！" and bool(w.get("rib")) and w.get("chips") == 5,
      "miss": x.get("v") == "m" and x.get("share") is None and x.get("bad") == 0 and x.get("title") == "ハズレ" and x.get("sb") == "#12203F",
-     "pv": p.get("v") == "s" and p.get("title") == "デカ的中!!" and p.get("name") == "ひだまり牧場" and p.get("act") == "13,500Pで解放" and "13,500Pを使って解放する？" in (p.get("ask") or "") and p.get("fit") == [True, True],
-     "set": c.get("h2") == "結果ボード" and n(c.get("over")) <= 0 and c.get("wide") == 0 and len(c.get("lock") or []) == 2}
+     "pv": p.get("v") == "s" and p.get("steps") == "銅 1回目|銀 2回目|金 3回目|虹 4回目〜|ハズレ" and p.get("over") == 0 and p.get("title") == "的中！" and p.get("name") == "ひだまり牧場" and p.get("act") == "13,500Pで解放" and "13,500Pを使って解放する？" in (p.get("ask") or "") and p.get("fit") == [True, True],
+     "set": c.get("h2") == "結果ボード" and n(c.get("over")) <= 0 and c.get("wide") == 0 and len(c.get("lock") or []) == 2 and "4回目から先＝虹" in (c.get("note") or "") and "のボードだよ" in (c.get("note") or "")}
 ng = [k for k in t if not t[k]]
 print("%s art %s buy %s / nine k %s bad %s close %s share %s / shot %sx%s ratio %s want %s lum %s / gear %s / w5 %s / pv %s -> %s" % (o.get("secs"), o.get("art"), o.get("buy"), a.get("k"), a.get("bad"), a.get("close"), a.get("share"), s.get("sw"), s.get("sh"), s.get("ratio"), s.get("want"), s.get("lum"), m, w.get("rib"), p.get("ask"), "OK" if not ng else "CHECK " + ",".join(ng) + " " + json.dumps(o, ensure_ascii=False)[:1500]))
 '
