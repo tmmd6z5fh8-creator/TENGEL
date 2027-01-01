@@ -269,6 +269,15 @@ if not rb_have:
 if not ym_have:
     print('※ 判定の演出の 素材が ない（', _ym.ROOT, '）。python3 kisekae/yomi_art.py で 作るよ（CIではなしのまま）')
 
+# 第4.332版：素材を 箱に まとめて ファイルの 数を へらす（IOS_PACK=1：まさちゃんに 渡す zip と GitHub の Mac。iPad の Swift Playground が 1,646 ファイルの プロジェクトを 読み込めなかった）。
+#   IOS_PACK が ない とき（手元の テスト）は 前と 同じ 形（1つずつ）。中身・名前・画面の コードは 同じ（ios/appbox.py・AppFiles.swift の AppPack）
+sys.path.insert(0, os.path.join(W, 'ios'))
+if os.environ.get('IOS_PACK') == '1':
+    import appbox as _box
+    print('箱に まとめた：箱 %d・素材 %d こ・%d バイト' % _box.pack(res))
+else:
+    print('※ 素材は 1つずつ（箱なし）。渡す zip は IOS_PACK=1 で 作る')
+
 # アイコン（1024×1024・透明なし）
 icon = Image.open(os.path.join(W, 'icons', 'icon_master_en.png'))
 assert icon.size == (1024, 1024), icon.size
@@ -276,13 +285,15 @@ icon.convert('RGB').save(os.path.join(pkg, 'Assets.xcassets', 'AppIcon.appiconse
 
 # iPadに送る用のzip（フォルダごと。Macの「._」ファイルなどは入れない）
 zpath = os.path.join(out, ('TengelTest' if TEST else 'Tengel') + '.swiftpm.zip')
+# 第4.332版：zip の 中の いちばん 上の フォルダの 名前（IOS_TOP=Tengel4332：販売版は 版ごとに 変える）。iPad の「ファイル」に 前の Tengel が のこって いると「Tengel 2」に なる → ぶつからない・前の 版を まちがえて 開かない
+top = (os.environ.get('IOS_TOP') or ('TengelTest' if TEST else 'Tengel')) + '.swiftpm'
 if os.path.exists(zpath): os.remove(zpath)
 with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
     for root, dirs, fs in os.walk(pkg):
         dirs.sort()
         for f in sorted(fs):
             p = os.path.join(root, f)
-            z.write(p, os.path.relpath(p, out))
+            z.write(p, os.path.join(top, os.path.relpath(p, pkg)))
 shutil.rmtree(tmp, ignore_errors=True)
 size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(pkg) for f in fs)
 assert _ad.INFO not in files and not os.path.exists(os.path.join(res, _ad.INFO)), '軽い 版の 台帳は アプリに 入れない'

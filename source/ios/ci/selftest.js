@@ -2036,6 +2036,42 @@
     report(PH + 's', R);
     try { TF.close(); } catch (e) { /* なし */ }
   }
-  var run = isManual ? manualPage : PH === 2 ? phase2 : PH === 3 ? phase3 : PH === 4 ? phase4 : PH === 5 ? phase5 : PH === 6 ? function () { return phaseRoom(true).then(function () { return phaseFriend(true); }).then(function () { return phaseServer(true); }); } : PH === 7 ? function () { return phaseRoom(false).then(function () { return phaseFriend(false); }).then(function () { return phaseServer(false); }); } : phase1;
+  // 8回目（第4.332版）：素材の 箱（pk_*.bin・目次 pack.json：ios/appbox.py が 作り、AppFiles.swift の AppPack が 中の その 所を わたす）が、本物の WKWebView で 1つずつの ファイルと 同じに 読めるか
+  //   ぜんぶの 素材＝箱の その 所と 1バイトも 同じ・長さ・種類／一部分（Range：動画の 読み方）＝206 と 中身／絵・動画・音・字が ほどける
+  async function phasePack() {
+    await ready(); await sleep(600);
+    var R = { phase: 8, device: DEV }, t0 = Date.now(), L = await (await fetch('pack.json', { cache: 'no-store' })).json(), F = L.f, N = Object.keys(F), B = [], bad = [], i;
+    var get = async function (n, h) { var r = await fetch(n, { cache: 'no-store', headers: h || {} }); return { s: r.status, t: r.headers.get('content-type') || '', c: r.headers.get('content-range') || '', b: new Uint8Array(await r.arrayBuffer()) }; };
+    var same = function (a, b) { if (a.length !== b.length) return false; for (var k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; };
+    for (i = 0; i < L.p.length; i++) { var x = await get(L.p[i]); if (x.s !== 200) bad.push(L.p[i] + ':' + x.s); B.push(x.b); }
+    R.boxes = L.p.length; R.files = N.length; R.bytes = B.reduce(function (q, b) { return q + b.length; }, 0);
+    for (i = 0; i < N.length; i++) { var e = F[N[i]], g = await get(N[i]); if (g.s !== 200 || !same(g.b, B[e[0]].subarray(e[1], e[1] + e[2]))) bad.push(N[i] + ':' + g.s + ':' + g.b.length); }
+    R.bad = bad.slice(0, 12); R.nbad = bad.length; R.ms = Date.now() - t0;
+    var ext = function (x) { return N.filter(function (n) { return n.split('.').pop() === x; }); };
+    await step(R, 'range', async function () {
+      var n = ext('mp4').concat(ext('m4a'), ext('webp'))[0], e = F[n], w = B[e[0]].subarray(e[1], e[1] + e[2]), o = { n: n };
+      var a = await get(n, { Range: 'bytes=10-29' }), b = await get(n, { Range: 'bytes=-16' }), c = await get(n, { Range: 'bytes=' + (e[2] - 40) + '-' }), d = await get(n, { Range: 'bytes=0-1' });
+      o.s = [a.s, b.s, c.s, d.s]; o.same = [same(a.b, w.subarray(10, 30)), same(b.b, w.subarray(e[2] - 16)), same(c.b, w.subarray(e[2] - 40)), same(d.b, w.subarray(0, 2))]; o.c = a.c === 'bytes 10-29/' + e[2]; return o;
+    });
+    await step(R, 'img', async function () {
+      var W = ext('webp').concat(ext('svg'), ext('jpg')), ok = 0, ng = [], el = []; for (var k = 0; k < W.length; k++) { var im = new Image(); im.src = W[k]; try { await im.decode(); } catch (x) { /* 下で 数える */ } if (im.naturalWidth > 0) { ok++; el.push(im); } else ng.push(W[k]); }
+      window.__pkImgs = el; return { n: W.length, ok: ok, ng: ng.slice(0, 6) };
+    });
+    await step(R, 'video', async function () {
+      var V = ext('mp4').slice(0, 2), o = []; for (var k = 0; k < V.length; k++) { var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = V[k]; v.load(); var q = await waitFor(function () { return v.readyState >= 2 || v.error ? 1 : 0; }, 12000); o.push([v.videoWidth, v.videoHeight, v.error ? v.error.code : 0, !!q]); }
+      return o;
+    });
+    await step(R, 'audio', async function () {
+      var A = ext('m4a').concat(ext('mp3')).slice(0, 3), C = new (window.AudioContext || window.webkitAudioContext)(), o = []; for (var k = 0; k < A.length; k++) { var d = await get(A[k]); var z = await new Promise(function (r) { C.decodeAudioData(d.b.buffer.slice(0), r, function () { r(null); }); }); o.push(z ? Math.round(z.duration * 100) / 100 : 0); }
+      try { C.close(); } catch (x) { /* なし */ } return o;
+    });
+    await step(R, 'font', async function () { var l = await document.fonts.load('700 20px "BIZ UDPGothic"', 'テンゲル'); return [l.length, document.fonts.check('700 20px "BIZ UDPGothic"', 'テンゲル')]; });
+    var bx = document.createElement('div'); bx.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#16203d;color:#fff;font:700 20px "BIZ UDPGothic",sans-serif;padding:70px 14px 14px;overflow:hidden';
+    bx.textContent = '箱 ' + R.boxes + '・素材 ' + R.files + '・ちがう ' + R.nbad; var gr = document.createElement('div'); gr.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:12px';
+    (window.__pkImgs || []).slice(0, 24).forEach(function (m) { m.style.cssText = 'width:84px;height:84px;object-fit:cover;background:#fff'; gr.appendChild(m); }); bx.appendChild(gr); document.body.appendChild(bx); await sleep(700);
+    await mark('pack-img'); bx.remove();
+    report('8', R);
+  }
+  var run = isManual ? manualPage : PH === 2 ? phase2 : PH === 3 ? phase3 : PH === 4 ? phase4 : PH === 8 ? phasePack : PH === 5 ? phase5 : PH === 6 ? function () { return phaseRoom(true).then(function () { return phaseFriend(true); }).then(function () { return phaseServer(true); }); } : PH === 7 ? function () { return phaseRoom(false).then(function () { return phaseFriend(false); }).then(function () { return phaseServer(false); }); } : phase1;
   run().catch(function (e) { report('crash-' + (isManual ? 'manual' : PH), { phase: PH, device: DEV, exception: String(e && (e.stack || e.message || e)) }); });
 })();
