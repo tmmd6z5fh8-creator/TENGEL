@@ -113,6 +113,10 @@ for name, src in files.items():
 # → 写真を 選ぶ 窓（フォトライブラリ・写真を撮る・ファイルを選択）など iOS の 部品が 日本語に なる（まさちゃん「画像読み込みの案内、日本語にして！」）。中身は 使わない
 os.makedirs(os.path.join(res, 'ja.lproj'))
 open(os.path.join(res, 'ja.lproj', 'Localizable.strings'), 'w', encoding='utf8').write('/* テンゲル：日本語 */\n"tengel" = "テンゲル";\n')
+# 第4.333版（まさちゃん 2027/1/1 19:53「きえない！」・20:07「ここまでは問題なくできてる！」〈第4.328版〉）：Package.swift（設計図）の 文は 第4.328版の まま かえない。
+#   第4.330版で「近くの端末」の 説明文を 長くした 後から、iPad の Swift Playground が 設計図を 読めなく なった（CouldNotFindNullRecordSeparator）。
+#   画面に 出す 文は ここ（InfoPlist.strings：設計図の 文より 先に 使われる）に 書く ＝ 文を 直す ときも 設計図は さわらない
+open(os.path.join(res, 'ja.lproj', 'InfoPlist.strings'), 'w', encoding='utf8').write('/* テンゲル：「許可」の まどの 文 */\n"NSLocalNetworkUsageDescription" = "近くにいる友達のiPhoneと直接つながって、TENGERカードバトルや馬バトルで対戦したり、フレンドになったりするときに使います。";\n')
 # 第4.318版：プライバシーの 申告ファイル（App Store の 決まり：理由が いる API〈UserDefaults：CA92.1〉・集める データ〈ユーザID・その他のユーザコンテンツ・
 #   ゲームプレイのコンテンツ：アプリの機能・関連付け あり〉・トラッキング なし）。Resources に 入れると アプリの いちばん 上（index.html と 同じ 場所）に 入る
 #   （GitHub の Mac の run.sh が 確かめる）。もとは ios/PrivacyInfo.xcprivacy。中身を かえる ときは App Store Connect の「アプリのプライバシー」と そろえる
