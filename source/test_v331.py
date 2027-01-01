@@ -1,5 +1,5 @@
 # 第4.331版（2027.01.01-3）の テスト：全体の 点検で 見つけた 所・脚質メーター 50回ごと・回数カウンター・「ハズレのとき」の 絵
-#   python3 test_v331.py        （SHOTS=フォルダ で 画面を 写す・ONLY=code,ocr,tc,board,fx,rec で えらんで 回す・素材が ある とき だけ 画面の テスト）
+#   python3 test_v331.py        （SHOTS=フォルダ で 画面を 写す・ONLY=code,ocr,tc,board,fx,login,rec で えらんで 回す・素材が ある とき だけ 画面の テスト）
 #   まさちゃん 2027/1/1
 #   ① 11:00「新しく機能を入れたから一度、全体的におかしな所が無いか確認して！」
 #   ② 11:25「トレーニングセンターの馬の脚質ステータスのメーターが増えるのは、50回に1回だよ！50回目に選択していたお世話の種類によって、脚質ステータスが分かるってこと！」・11:31「300回まで！全部で、6回！」（計算は test_v323.py）
@@ -34,6 +34,19 @@ if on('code'):
     bad = [f'{f}：{w}' for f, t in (('pt_note.js', pn), ('points_ui.js', pui), ('friend/friend.js', fr), ('tc/tc_guide.js', guide), ('tc/tc_buy.js', rd('tc/tc_buy.js')), ('tc/tc_duel.js', rd('tc/tc_duel.js')), ('cb/cb_app.js', rd('cb/cb_app.js'))) for w in re.findall(r"枚あつめ|カギの壁紙|カギつき|ごほうびなし|保存ずみ|同意ずみ|20こ(?:未満|以上)<|いっしょに選|レースのあとに|かならず）|かえられるよ|もどっているよ", re.sub(r'(?m)^\s*//.*$|(?<=[;{}),])\s*//.*$', '', t))]
     check(not bad, f'漢字に そろえた 所に ひらがなが もどって いない（{bad[:3]}）')
     import ultra; check(not (ultra.UNUSED & set(ultra.files())) and not any(u[:-5] in rd(os.path.join('kisekae/ultra/gl', f)) for u in ultra.UNUSED for f in os.listdir('kisekae/ultra/gl') if f.endswith('.js')) and not any(u in rd('kisekae/ultra/__init__.py').replace(repr(u), '') for u in ultra.UNUSED), f'ウルトラパックの 使わない 絵 {len(ultra.UNUSED)}枚は アプリに 入れない')
+    print('■ 近くの 部屋：出て すぐ 次の 部屋を 作る')
+    J = r"""const fs=require('fs');
+global.CBRules=require(process.cwd()+'/cb/cb_rules.js');const NET=require(process.cwd()+'/cb/cb_net.js');const calls=[];global.window=global;window.__NATIVE=true;window.TengelNative={call:(n,o)=>{let t='';try{t=o.data?':'+JSON.parse(o.data).t:''}catch(e){}calls.push(o.op+(o.room?' '+o.room:'')+t);return Promise.resolve({ok:true})}};
+const ET=new EventTarget();global.document=ET;const emit=(state,data)=>ET.dispatchEvent(Object.assign(new Event('tengel:native'),{detail:{name:'room',payload:data?{ev:'data',data}:{ev:'state',state}}}));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+global.tengerSkills=require(process.cwd()+'/tc/race/skills.js');global.TengerDuel=require(process.cwd()+'/tc/race/duel.js');global.TengerDuelRoom={};ET.createElement=()=>({style:{},appendChild(){},setAttribute(){}});ET.head=ET.body={appendChild(){}};const TCDuel=new Function('window','document',fs.readFileSync('tc/tc_duel.js','utf8')+';return TCDuel')(window,document);
+(async()=>{const out={};
+ for(const [k,room] of [['cb',()=>NET.nativeRoom()],['tc',()=>TCDuel._t.nativeRoom()]]){calls.length=0;
+  const a=room();const p=a.open('host','1234',()=>{});await wait(5);emit('connected');const l=await p;l.send('{"t":"bye"}');setTimeout(()=>l.close(),k==='cb'?250:400);
+  await wait(60);const b=room();const q=b.open('host','5678',()=>{});await wait(600);emit('connected');const l2=await q;l2.send('{"t":"hi"}');let lost=0;l2.onLost=()=>{lost++};await wait(20);out[k]=calls.slice();emit('idle');out[k+'lost']=lost;l2.close();await wait(5);out[k+'end']=calls.slice(-1)[0];out[k+'left']=!!window.__roomStop}
+ console.log(JSON.stringify(out))})();"""
+    r = json.loads(subprocess.run(['node', '-e', J], capture_output=True, text=True, check=True).stdout); want = ['host 1234', 'send:bye', 'stop', 'host 5678', 'send:hi']
+    check(r['cb'] == r['tc'] == want and r['cblost'] == r['tclost'] == 1 and r['cbend'] == r['tcend'] == 'stop' and not r['cbleft'] and not r['tcleft'], f'カードバトル・馬バトル：前の 部屋の「閉じる」は 新しい 部屋を 開く 前に すむ（前は 後から 新しい 部屋を 閉じた）（{r["cb"]}・{r["tc"]}）')
 if on('ocr'):
     print('■ 画像の 読み取り：年の ない 日付（年末・年始）')
     J = r"""const fs=require('fs');const RD=Date;let NOW=0;global.Date=class extends RD{constructor(...a){a.length?super(...a):super(NOW)}static now(){return NOW}};const O=require('./ocr_local.js');const L=JSON.parse(fs.readFileSync('testdata/ocr/a_tanfuku_waku.json','utf8')).lines;
@@ -139,6 +152,14 @@ try:
                 if pg.errs: bad.append((w, pg.errs[:1]))
                 pg.context.close()
             check(not bad, f'8つの 大きさ × 3つの 演出：幕が 画面の はしまで（{bad[:2]}）')
+        if on('login'):
+            print('■ ログインボーナス：時計の たしかめ中に「受け取る」')
+            pg = start(); GOT = "()=>[!!document.getElementById('lgOv'),TengelWallet.events().filter(e=>String(e.id).startsWith('login-')).length,document.querySelector('#toast').textContent,TengelLogin.pending()]"
+            pg.evaluate("async()=>{await TengelLogin.check()}"); pg.wait_for_selector('#lgOv .lgb'); pg.wait_for_timeout(400); q0 = pg.evaluate(GOT)
+            pg.evaluate("()=>{window.__sy=TengelClock.sync;TengelClock.sync=()=>new Promise(r=>setTimeout(r,1500));window.__c2=TengelLogin.check()}"); pg.wait_for_timeout(200); pg.click('#lgOv .lgb'); pg.wait_for_timeout(300); q1 = pg.evaluate(GOT)
+            pg.wait_for_timeout(2200); q2 = pg.evaluate(GOT); r = pg.evaluate("async()=>{const d=await window.__c2;TengelClock.sync=window.__sy;return [d,await TengelLogin.check(),!!document.getElementById('lgOv')]}")
+            check(q0[0] and q0[1] == 0 and not q1[0] and not q2[0] and q2[1] == 1 and '受け取ったよ' in q2[2] and q2[3] is None and r == [-1, -1, False], f'窓は 1回で 閉じて、たしかめが 終わったら 入る（前は 入らずに 窓が もう 1回 出た）（{q0[:2]}→{q1[:2]}→{q2[:3]}・{r}）')
+            pg.evaluate("()=>TengelLogin.receive()"); pg.wait_for_timeout(500); check(pg.evaluate(GOT)[1] == 1, '2回 押しても 1回 だけ'); check(not pg.errs, f'エラーなし（{pg.errs[:2]}）'); pg.context.close()
         if on('rec'):
             print('■ 記録タブ・実測タブ：年が 明けて 記録が ない 月')
             pg = start(now='2027-01-01T08:00:00+09:00'); rows = [dict(id='20261014-oi-09', date='2026-10-14', venue='大井', r=9, types=['馬単'], amt={'馬単': {'stake': 600, 'payout': 1120}}, stake=600, payout=1120, snap={'L': 'A'}, rsv={'state': 'done', 'at': '2026-10-14T09:00:00Z', 'types': ['馬単'], 'bets': {'馬単': [[6, 2]]}, 'points': 1, 'result': {'p': [[6], [2], [7]], 'cancel': [], 'abandoned': False, 'pay': {}}, 'judged': {'state': '的中', 'per': {'馬単': '的中'}}})]

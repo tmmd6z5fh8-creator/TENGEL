@@ -302,11 +302,12 @@ const CBNet = (() => {
       } else if (p.ev === 'data' && link && link.onText) link.onText(String(p.data || ''));
       else if (p.ev === 'error' && fail) { const ng = fail; done = fail = null; stop(); ng(new Error(p.why || 'room')); }
     }
-    function stop() { if (!live) return; live = false; document.removeEventListener('tengel:native', onNative); if (N) N.call('room', { op: 'stop' }).catch(() => { }); }
+    function stop() { if (!live) return; live = false; if (window.__roomStop === stop) window.__roomStop = null; document.removeEventListener('tengel:native', onNative); if (N) N.call('room', { op: 'stop' }).catch(() => { }); }
     return {
       open: (mode, room, step) => new Promise((ok, ng) => {
         if (!N || !window.__NATIVE) return ng(new Error('none'));
-        onStep = step || null; done = ok; fail = ng; live = true;
+        if (window.__roomStop) window.__roomStop();      // 第4.331版：前の 部屋の「閉じる」（さよならを 送って 少し 後）が まだ なら、新しい 部屋を 開く 前に すませる（後から 新しい 部屋を 閉じない）。本体の 部屋は アプリに 1つ なので カードバトルと 馬バトルで 同じ しるし
+        window.__roomStop = stop; onStep = step || null; done = ok; fail = ng; live = true;
         document.addEventListener('tengel:native', onNative);
         N.call('room', { op: mode === 'host' ? 'host' : 'join', room: String(room) }).then(r => { if (!r || !r.ok) { const f = fail; done = fail = null; stop(); if (f) f(new Error((r && r.why) || 'room')); } })
           .catch(e => { const f = fail; done = fail = null; stop(); if (f) f(e); });

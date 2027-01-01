@@ -42,7 +42,7 @@
     try { localStorage.setItem(CBK, JSON.stringify({ v: 1, list: list.slice(-30) })); } catch (e) { /* なし */ }
     try { document.dispatchEvent(new CustomEvent('tengel:cbgift', { detail: { id: id, coins: cbCoins(day) } })); } catch (e) { /* なし */ }
   }
-  var busy = false, shown = null, pend = null;      // pend（第4.264版）：窓に 出して いて まだ 受け取って いない 日 { t:'年-月-日', day }
+  var busy = false, cur = null, taking = false, shown = null, pend = null;      // pend（第4.264版）：窓に 出して いて まだ 受け取って いない 日 { t:'年-月-日', day }
   function jget() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
   function jset(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* なし */ } }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -75,22 +75,23 @@
   function check() {
     var w = wallet(); if (!w || busy) return Promise.resolve(-1);
     busy = true;
-    return Promise.resolve(w.ready).then(function () {      // 第4.191版：アプリの 時計で たしかめて から。第4.212版：はじめの たしかめ（インターネットの 時刻を 少し 待つ：ready）が すんで から
+    return cur = Promise.resolve(w.ready).then(function () {      // 第4.191版：アプリの 時計で たしかめて から。第4.212版：はじめの たしかめ（インターネットの 時刻を 少し 待つ：ready）が すんで から
       var c = window.TengelClock; if (!c) return null;
       return Promise.resolve(c.ready).then(function () { return c.sync(); }, function () { return c.sync(); });
     }).then(function () {
       var s = state(), t = today(s);
       if (s.last && t <= s.last) return -1;                                  // 今日は もう もらった／時計が もどって いる
-      if (pend && document.getElementById('lgOv')) return -1;                // 第4.264版：もう 窓に 出して いる（受け取る の 待ち）
+      if (pend && (taking || document.getElementById('lgOv'))) return -1;    // 第4.264版：もう 窓に 出して いる（受け取る の 待ち）。第4.331版：「受け取る」を 押した あとも（入れて いる 間に もう 1回 窓を 出さない）
       pend = { t: t, day: s.n % DAYS };                                      // 第4.264版：ここでは 入れない（窓の「受け取る」で 入れる）
       return pend.day;
     }).catch(function () { return -1; }).then(function (day) { busy = false; if (day >= 0) whenClear(function () { if (pend && pend.day === day) popup(day); }); return day; });
   }
   // 第4.264版：受け取る（窓の ボタン・窓の 外を タップ）→ 財布に 入れる（同じ 日付の id は 1回 だけ）・バトルコイン・何日目 まで → 入れた 日（0〜6）か −1
   function receive() {
-    var w = wallet(), p = pend; if (!w || !p || busy) return Promise.resolve(-1);
+    var w = wallet(), p = pend; if (!w || !p) return Promise.resolve(-1);
+    if (busy) return Promise.resolve(cur).then(receive);      // 第4.331版：時計の たしかめ中（通信が おそい ときは 数秒）に 押した ときは、終わって から 入れる（前は 入らずに 窓が もう 1回 出た）
     busy = true;
-    return Promise.resolve(w.ready).then(function () {
+    return cur = Promise.resolve(w.ready).then(function () {
       var s = state();
       if (s.last && p.t <= s.last) { pend = null; return -1; }               // もう 入って いる
       return w.grant('login-' + p.t, BONUS[p.day], NAME + '（' + (p.day + 1) + '日目）').then(function (ok) {
@@ -106,8 +107,9 @@
   function toast(m, ms) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(function () { t.hidden = true; }, ms || 3600); }
   // 窓の「受け取る」：窓は すぐ とじる → 入れたら 下に お知らせ（入れられなかった ときは つぎに また 窓）
   function take() {
-    close();
+    taking = true; close();
     return receive().then(function (day) {
+      taking = false;
       if (day >= 0) toast(NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚を受け取ったよ');      // 絵文字は 使わない（しぼった 字に ない）
       return day;
     });
