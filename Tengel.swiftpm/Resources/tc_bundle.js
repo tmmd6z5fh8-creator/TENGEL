@@ -8924,11 +8924,12 @@ const TCDuel = (() => {
       } else if (p.ev === 'data' && link && link.onText) link.onText(String(p.data || ''));
       else if (p.ev === 'error' && fail) { const ng = fail; done = fail = null; stop(); ng(new Error(p.why || 'room')); }
     }
-    function stop() { if (!live) return; live = false; document.removeEventListener('tengel:native', on); if (N) N.call('room', { op: 'stop' }).catch(() => { }); }
+    function stop() { if (!live) return; live = false; if (window.__roomStop === stop) window.__roomStop = null; document.removeEventListener('tengel:native', on); if (N) N.call('room', { op: 'stop' }).catch(() => { }); }
     return {
       open: (mode, room, step) => new Promise((ok, ng) => {
         if (!N || !window.__NATIVE) return ng(new Error('none'));
-        onStep = step; done = ok; fail = ng; live = true; document.addEventListener('tengel:native', on);
+        if (window.__roomStop) window.__roomStop();      
+        window.__roomStop = stop; onStep = step; done = ok; fail = ng; live = true; document.addEventListener('tengel:native', on);
         const bad = w => { const f = fail; done = fail = null; stop(); if (f) f(new Error(w)); };
         N.call('room', { op: mode, room: String(room) }).then(r => { if (!r || !r.ok) bad((r && r.why) || 'room'); }).catch(() => bad('room'));
       }),
@@ -9138,6 +9139,7 @@ const TCDuel = (() => {
   }
   T.solo = (link, quick) => { stopStep(); start(link, { host: true, near: !quick, quick: !!quick, mid: 'solo' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36) }); };      
   function sndRefresh() { try { const q = F && F.f.contentWindow.tengerSound; if (q) q.refresh(); } catch (e) {   } }      
+  T.nativeRoom = nativeRoom;                           
   return { init: a => { A = a; }, open, close, isOpen, back, recover, sndRefresh, raceOn: () => !!F, TK, D, _t: T, get _p() { return P; }, get _m() { return M; }, get _f() { return F; } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TCDuel;

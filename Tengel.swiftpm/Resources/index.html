@@ -18951,7 +18951,7 @@ window.__RB={"art":0};
     try { localStorage.setItem(CBK, JSON.stringify({ v: 1, list: list.slice(-30) })); } catch (e) {   }
     try { document.dispatchEvent(new CustomEvent('tengel:cbgift', { detail: { id: id, coins: cbCoins(day) } })); } catch (e) {   }
   }
-  var busy = false, shown = null, pend = null;      
+  var busy = false, cur = null, taking = false, shown = null, pend = null;      
   function jget() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
   function jset(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {   } }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -18984,22 +18984,23 @@ window.__RB={"art":0};
   function check() {
     var w = wallet(); if (!w || busy) return Promise.resolve(-1);
     busy = true;
-    return Promise.resolve(w.ready).then(function () {      
+    return cur = Promise.resolve(w.ready).then(function () {      
       var c = window.TengelClock; if (!c) return null;
       return Promise.resolve(c.ready).then(function () { return c.sync(); }, function () { return c.sync(); });
     }).then(function () {
       var s = state(), t = today(s);
       if (s.last && t <= s.last) return -1;                                  
-      if (pend && document.getElementById('lgOv')) return -1;                
+      if (pend && (taking || document.getElementById('lgOv'))) return -1;    
       pend = { t: t, day: s.n % DAYS };                                      
       return pend.day;
     }).catch(function () { return -1; }).then(function (day) { busy = false; if (day >= 0) whenClear(function () { if (pend && pend.day === day) popup(day); }); return day; });
   }
   
   function receive() {
-    var w = wallet(), p = pend; if (!w || !p || busy) return Promise.resolve(-1);
+    var w = wallet(), p = pend; if (!w || !p) return Promise.resolve(-1);
+    if (busy) return Promise.resolve(cur).then(receive);      
     busy = true;
-    return Promise.resolve(w.ready).then(function () {
+    return cur = Promise.resolve(w.ready).then(function () {
       var s = state();
       if (s.last && p.t <= s.last) { pend = null; return -1; }               
       return w.grant('login-' + p.t, BONUS[p.day], NAME + '（' + (p.day + 1) + '日目）').then(function (ok) {
@@ -19015,8 +19016,9 @@ window.__RB={"art":0};
   function toast(m, ms) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._tm); t._tm = setTimeout(function () { t.hidden = true; }, ms || 3600); }
   
   function take() {
-    close();
+    taking = true; close();
     return receive().then(function (day) {
+      taking = false;
       if (day >= 0) toast(NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚を受け取ったよ');      
       return day;
     });

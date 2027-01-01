@@ -1058,11 +1058,12 @@ const CBNet = (() => {
       } else if (p.ev === 'data' && link && link.onText) link.onText(String(p.data || ''));
       else if (p.ev === 'error' && fail) { const ng = fail; done = fail = null; stop(); ng(new Error(p.why || 'room')); }
     }
-    function stop() { if (!live) return; live = false; document.removeEventListener('tengel:native', onNative); if (N) N.call('room', { op: 'stop' }).catch(() => { }); }
+    function stop() { if (!live) return; live = false; if (window.__roomStop === stop) window.__roomStop = null; document.removeEventListener('tengel:native', onNative); if (N) N.call('room', { op: 'stop' }).catch(() => { }); }
     return {
       open: (mode, room, step) => new Promise((ok, ng) => {
         if (!N || !window.__NATIVE) return ng(new Error('none'));
-        onStep = step || null; done = ok; fail = ng; live = true;
+        if (window.__roomStop) window.__roomStop();      
+        window.__roomStop = stop; onStep = step || null; done = ok; fail = ng; live = true;
         document.addEventListener('tengel:native', onNative);
         N.call('room', { op: mode === 'host' ? 'host' : 'join', room: String(room) }).then(r => { if (!r || !r.ok) { const f = fail; done = fail = null; stop(); if (f) f(new Error((r && r.why) || 'room')); } })
           .catch(e => { const f = fail; done = fail = null; stop(); if (f) f(e); });
