@@ -356,7 +356,7 @@ try:
         print('■ ⑥ その他・やめる・また始める')
         A.click('#frOv [data-fr=more]'); A.wait_for_timeout(200)
         mo = A.evaluate("() => document.querySelector('#frMore').innerText")
-        check('近くの人とフレンドになる' in mo and 'フレンドコードをかえる' in mo and 'ネットのフレンドをやめる' in mo, '「その他」：近くの人とフレンドになる・フレンドコードをかえる・ネットのフレンドをやめる')
+        check('近くの人とフレンドになる' in mo and 'フレンドコードを変える' in mo and 'ネットのフレンドをやめる' in mo, '「その他」：近くの人とフレンドになる・フレンドコードを変える・ネットのフレンドをやめる')
         A.click('#frOv [data-fn=quit]'); A.wait_for_timeout(150); A.click('#frOv [data-fn=quit2]')
         ok = until(A, "() => { const n = window.TengelFriend._t.S.net; return !n.on && n.stop === true; }", 10000)
         st1 = A.evaluate("() => document.querySelector('#frNet').innerText")
@@ -365,7 +365,8 @@ try:
         check(not NETS(A)['on'] and NETS(A)['stop'], 'やめた 後は 画面を 開いても 自分からは 始めない')
         A.click('#frOv [data-fn=start]')
         ok = until(A, "() => { const n = window.TengelFriend._t.S.net; return n.on && n.code && !n.stop; }", 10000)
-        check(ok and 'ネットのフレンドを始めたよ' in A.evaluate("() => (document.querySelector('#frNetMsg') || {}).textContent || ''"), '「また始める」→ もう一度 始まる（新しい フレンドコード）')
+        ms = until(A, "() => ((document.querySelector('#frNetMsg') || {}).textContent || '').includes('ネットのフレンドを始めたよ')", 5000)      # 番号が できた すぐ 後に 出る
+        check(ok and ms, '「また始める」→ もう一度 始まる（新しい フレンドコード）')
         setc = A.evaluate("() => (document.querySelector('#setFriend') || {}).innerText || ''")
         check('名前を決めると、あなたのフレンドコードが出るよ' in setc, '設定タブの フレンドの カードの 文')
         for c in cx: c.close()

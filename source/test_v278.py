@@ -75,8 +75,8 @@ check(all(t in ca for t in NEWT) and not any(t in ca for t in OLDT), f'遊び方
 nd = subprocess.run(['git', 'diff', '--quiet', 'c42fdc14', '--', 'server/battle/core.js'], capture_output=True).returncode      # 第4.288版（c42fdc14）：すぐ 対戦の 待ちを 決戦宝石 ごとに 分けた（決まりの 形は 前と 同じ）→ そこから かえて いない
 #   第4.280版：cb_net.js は デザインの 形（dzOf）に トークンの 着せ替え（DZTOK）を 足した だけ（前の 版の アプリは 知らない 種類を すてる＝対戦は できる）
 nl = [l for l in subprocess.run(['git', 'diff', '-U0', '0850e3c8', '--', 'cb/cb_net.js'], capture_output=True, text=True).stdout.splitlines() if l[:1] in '+-' and not l.startswith(('+++', '---'))]
-check(nd == 0 and 'PROTO = 15' in rd(os.path.join('cb', 'cb_net.js')) and all('DZTOK' in l or 'R.KINDS.forEach' in l for l in nl),
-      f'やりとりの 形は かえない（サーバーは 第4.288版の まま・PROTO 15：前の 版の アプリとも 対戦できる。第4.280版：cb_net.js は トークンの 着せ替えを 送る だけ {len(nl)}行）')
+check(nd == 0 and 'PROTO = 15' in rd(os.path.join('cb', 'cb_net.js')) and all('DZTOK' in l or 'R.KINDS.forEach' in l or '__roomStop' in l or 'function stop() { if (!live)' in l or 'onStep = step || null; done = ok;' in l for l in nl),
+      f'やりとりの 形は かえない（サーバーは 第4.288版の まま・PROTO 15：前の 版の アプリとも 対戦できる。第4.280版：cb_net.js は トークンの 着せ替えを 送る だけ・第4.331版：部屋を 続けて 作った ときの「閉じる」の 順番 だけ {len(nl)}行）')
 
 print('■ ⑤ カードバトル：レア・超レアの 光沢（cb_app.js の css）※第4.279版で デモの 第4版の 見た目・軽い 作りに かえた（くわしくは test_v279.py）')
 check('  // 第4.278版（まさちゃん 2026/12/09 00:33「テンゲルカードのレア以上は、カードにレアカードの光、光沢をつけて！」' in ca and '第4.278版：レア・超レアの おもての 絵に 光沢' in ca

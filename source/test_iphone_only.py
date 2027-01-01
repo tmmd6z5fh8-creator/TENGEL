@@ -117,9 +117,9 @@ if r.returncode == 0:
     check('window.TengelBoard = {' in html and 'setBoard' in html and 'jp.tengel.app.boardcustom' in html and html.index('window.TengelFx = {') < html.index('window.TengelBoard = {') and html.index('window.TengelKisekae') < html.index('window.TengelBoard = {') and html.index('window.__RB=') < html.index('window.TengelBoard = {')
           and not any(x in html for x in ('TengelBoardArt', 'window.__BCP', 'bcx_hb_', 'bcECarry', 'ボードを持つ馬', '馬達の祝杯')) and not [f for f in res if f.startswith(('bcp_', 'bcx_'))] and all(os.path.isdir(os.path.join(W, 'ios', d)) for d in ('bcp_assets',) if os.path.isdir(os.path.join(W, 'ios', 'fx_assets'))),
           '第4.329版：アプリの画面に 新しい 結果ボード（出す 所・設定の カード・商品）が入っている・前の 飾り（絵の ボード・ボードを持つ馬）の コードと 絵は 入っていない（もとの 絵の フォルダは 残している）')
-    check(len(_rbw) == 35 * 8 + 6 and len(set(_rbw)) == len(_rbw) and len(_rbf) in (0, len(_rbw)) and (not _rb.files() or sorted(_rbf) == sorted(_rbw)) and _rbj.get('art') == (1 if _rbf else 0)
+    check(len(_rbw) == 35 * 9 + 6 and len(set(_rbw)) == len(_rbw) and len(_rbf) in (0, len(_rbw)) and (not _rb.files() or sorted(_rbf) == sorted(_rbw)) and _rbj.get('art') == (1 if _rbf else 0)
           and (not _rbf or (_rbj.get('mv') == list(_rb.MV) and sorted(_rbj.get('sb', {})) == sorted(_rb.IDS) and all(len(v) == 5 and all(re.fullmatch(r'#[0-9A-F]{6}', x) for x in v) for v in _rbj['sb'].values()) and 42e6 < _rbs('.webp') < 46e6 and 2.7e6 < _rbs('.mp3') < 3.2e6 and 6e6 < _rbs('.mp4') < 7.5e6)),
-          f'第4.329版：結果ボードの 素材 {len(_rbf)}/{len(_rbw)}こ（絵 35枚 × 5色・小さい 絵 35・音 70・歯車時計の チェーンの 動画 5・その 形 1：絵 {_rbs(".webp") / 1e6:.1f}MB・音 {_rbs(".mp3") / 1e6:.1f}MB・動画 {_rbs(".mp4") / 1e6:.1f}MB・手元に あれば ぜんぶ・CI はなし ＝ 壁紙の ボード）・時計の 帯の 色 175')
+          f'第4.329版：結果ボードの 素材 {len(_rbf)}/{len(_rbw)}こ（絵 35枚 × 5色・小さい 絵 35枚 × 2（的中・ハズレ：第4.331版）・音 70・歯車時計の チェーンの 動画 5・その 形 1：絵 {_rbs(".webp") / 1e6:.1f}MB・音 {_rbs(".mp3") / 1e6:.1f}MB・動画 {_rbs(".mp4") / 1e6:.1f}MB・手元に あれば ぜんぶ・CI はなし ＝ 壁紙の ボード）・時計の 帯の 色 175')
     fxd = os.path.join(W, 'ios', 'fx_assets')
     if os.path.isdir(fxd) and all(os.path.exists(os.path.join(fxd, f)) for f in ASSET_FILES):
         sz = sum(os.path.getsize(os.path.join(fxd, f)) for f in ASSET_FILES)

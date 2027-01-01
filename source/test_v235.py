@@ -88,7 +88,7 @@ shutil.rmtree(SRV, ignore_errors=True)
 # ---- ⑧ GitHub の Mac の たしかめ（第4.237版：iOS の 窓の たしかめ farm-prompt は やめた → test_v237.py の kana-pad）
 st = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read(); rs = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
 P1 = re.search(r'\nP1="([^"]+)"', rs).group(1).split()
-marks = set(re.findall(r"mark\('([a-z0-9-]+)'\)", st)) | set(re.findall(r"'((?:rb|hbattle)-[a-z0-9-]+)'", st)) | {'gate-first'}      # 第4.329版・第4.330版：名前の 一覧から 出す 合図も
+marks = set(re.findall(r"mark\('([a-z0-9-]+)'\)", st)) | set(re.findall(r"'((?:rb|hbattle)-[a-z0-9-]+)'", st)) | set(re.findall(r"'([a-z0-9-]+)'", ' '.join(re.findall(r'MK = \[([^\]]*)\]', st)))) | {'gate-first'}      # 第4.329版・第4.330版・第4.331版（MK）：名前の 一覧から 出す 合図も
 nomark = [m for m in P1 if not m.startswith('report-') and m not in marks]
 check(not nomark and P1.index('ks-pack-wall') + 1 == P1.index('ks-news') and "else { res.newsTk = null; await mark('ks-news'); }" in st,
       f'⑧ GitHub の Mac：P1 の 合図の 順（ks-pack-wall → ks-news）・どの 合図も selftest.js にある（ないもの：{nomark or "なし"}）・ks-news の 合図は どの 道でも 1回')

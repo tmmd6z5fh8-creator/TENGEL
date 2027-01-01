@@ -60,7 +60,7 @@ def ctx(b): return b.new_context(viewport={'width': 390, 'height': 844}, device_
 
 
 def opened(pg, net=None):
-    pg.evaluate("async()=>{await TCApp.open()}"); pg.wait_for_function("()=>(TCCare.on&&TCCare.S.fitK>0.9)||TCApp.state.visit", timeout=60000); pg.wait_for_timeout(500); pg.evaluate(ROOM)
+    pg.evaluate("async()=>{await TCApp.open()}"); pg.wait_for_function("()=>(TCCare.on&&TCCare.S.fitK>0.9)||TCApp.state.visit", timeout=60000); pg.wait_for_timeout(500); pg.evaluate(ROOM); pg.evaluate("()=>{if(window.TCDuel)TCDuel._t.vs=25000}")      # 相手が 決まった 画面（ふだんは 6秒）：2つの 画面を 見る 間 待つ
     if net: pg.evaluate(NET, net)
 
 
@@ -116,7 +116,10 @@ def frame(pg):
 
 
 def ready(pg):                           # VS → 抽選 → 出走表 → 出走する（相手を 待つ ところ まで）
-    if P_(pg) == 'vs': press(pg, 'race')
+    if P_(pg) == 'vs':
+        try: pg.locator('#tcd [data-d="race"]').first.tap(timeout=3000)
+        except Exception: pass                       # 重い ときは 押す 前に 自分から レースへ 進む
+        pg.wait_for_timeout(150)
     f = frame(pg); pg.bring_to_front(); pg.wait_for_timeout(250); f.locator('#draw').tap(); f.wait_for_selector('#lineup:not([hidden])', timeout=20000); pg.wait_for_timeout(250); f.locator('#lineup').tap(); f.wait_for_selector('#enterRace:not([hidden])', timeout=5000); pg.wait_for_timeout(250); f.locator('#enterRace').tap(); return f
 
 
