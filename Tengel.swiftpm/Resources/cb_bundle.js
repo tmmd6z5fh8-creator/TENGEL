@@ -4037,13 +4037,15 @@ ${SH_CSS}${SH2_CSS}
     if (s.open || s.up || s.blind || !s.k) return cardBtn({ u: s.u, k: s.open || s.up ? s.k : null, tok: s.open || s.up ? s.tok : 0 }, '', tap ? ' data-cb="mset"' : '') + setTag(s, true);
     return `<button type="button" class="cbc dn${s.tok ? ' tok' : ''}" data-u="${s.u}" data-ck=""${tap ? ' data-cb="mset"' : ''} aria-label="あなたが伏せてセットしたカード（${esc(nameOf(picK(s)))}）"><img src="${pic(null)}" alt="" draggable="false"><i class="mk" aria-hidden="true">${esc(MARK(s.k))}</i></button>` + setTag(s, true);
   };
+  
+  const paintOp = list => { $('.cbohand').innerHTML = list.map(c => cardBtn({ u: c.u, k: c.k, tok: c.tok }, c.k ? 'knw' : '', ' data-cb="ocard"', 'op')).join(''); };
   function render() {
     const v = V; if (!v || screen !== 'game') return;
     if (v.can.eff && !effNow(v)) mode = { k: 'eff', q: EFFQ[v.can.eff.st], n: v.can.eff.n, step: 'ask' };      
     $('.cbturn').innerHTML = v.phase === 'end' ? '結果' : `ターン ${v.turn}<small>／${v.turns}</small>` + (v.rv ? '<small class="rv">強さ逆転中</small>' : '');      
     $('.cbpips[data-p=op]').innerHTML = pips(v.op.wins, v.turns); $('.cbpips[data-p=my]').innerHTML = pips(v.my.wins, v.turns);
     if (qRun) $('.cbopp .qt').textContent = `第${qRun.won + 1}戦・` + (v.phase === 'end' ? '結果' : `ターン ${v.turn}／${v.turns}`);      
-    $('.cbohand').innerHTML = v.op.hand.map(c => cardBtn({ u: c.u, k: c.k, tok: c.tok }, c.k ? 'knw' : '', ' data-cb="ocard"', 'op')).join('');
+    paintOp(v.op.hand);
     deckImg(); $('.cbdeck .cbn').textContent = String(v.deckN); paintDis(v.discard);
     const os = v.op.set, ms = v.my.set;
     $('.cbslot.op').innerHTML = os ? cardBtn({ u: os.u, k: os.k, tok: os.tok }, '', ' data-cb="oset"', 'op') + setTag(os, false) : '';
@@ -4557,7 +4559,7 @@ ${SH_CSS}${SH2_CSS}
   const mid = (b, w) => ({ x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - w * 0.75, w: w, h: w * 1.5 });      
   function fly(k, from, to, ms, fade, side) {      
     if (reduce() || !from || !to || !from.w || !to.w) return T(40);
-    const im = document.createElement('img'); im.src = pic(k, false, side); im.alt = ''; im.className = 'cbfl';
+    const im = document.createElement('img'); im.src = pic(k, false, side); im.alt = ''; im.className = 'cbfl'; if (k) im.dataset.fk = k;
     im.style.cssText = `left:${from.x}px;top:${from.y}px;width:${from.w}px;height:${from.h}px`;
     flyEl.appendChild(im);
     const dx = to.x + to.w / 2 - (from.x + from.w / 2), dy = to.y + to.h / 2 - (from.y + from.h / 2), sc = to.w / from.w, d = Math.max(1, ms * SPEED);
@@ -4573,7 +4575,10 @@ ${SH_CSS}${SH2_CSS}
   const handBox = side => box(side === 'my' ? $('.cbhand') : $('.cbohand'));
   const deckBox = () => box($('.cbdeck'));
   const disBox = () => box($('.cbdis'));
-  const cardBox = (side, u) => { const e = (side === 'my' ? $('.cbhand') : $('.cbohand')).querySelector(`[data-u="${u}"]`); return e ? box(e) : null; };
+  const cardEl = (side, u) => (u == null ? null : (side === 'my' ? $('.cbhand') : $('.cbohand')).querySelector(`[data-u="${u}"]`));
+  const cardBox = (side, u) => { const e = cardEl(side, u); return e ? box(e) : null; };
+  
+  const lift = e => { if (!e) return null; const b = box(e); e.style.visibility = 'hidden'; return b; };
   
   
   async function openShow(x, rv) {                     
@@ -4609,6 +4614,16 @@ ${SH_CSS}${SH2_CSS}
     
     let hand = P ? P.my.hand.slice() : [], dis = P ? P.discard.slice() : [];
     const rehand = fresh => { paintHand(fresh, hand); layout(); };
+    
+    
+    
+    let oh = P ? P.op.hand.slice() : [], dn = P ? P.deckN : 0;
+    const opEnd = (v && v.op && v.op.hand) || [];      
+    const reop = () => { paintOp(oh); layout(); applyGlow(); };
+    const opSee = (us, k) => { oh = oh.map(c => (us.indexOf(c.u) >= 0 && !c.k ? { u: c.u, k: k } : c)); };      
+    const opOut = u => { oh = u != null && oh.some(c => c.u === u) ? oh.filter(c => c.u !== u) : oh.slice(0, -1); };      
+    const opSetU = () => { const s = v && v.op && v.op.set, o = ev.find(q => q.e === 'open'); return s && s.u ? s.u : o && o.op && o.op.u ? o.op.u : null; };      
+    const redeck = n => { dn = Math.max(0, dn + n); $('.cbdeck .cbn').textContent = String(dn); };
     const toDis = cs => { cs.forEach(c => dis.push({ k: c.k, mine: c.mine })); paintDis(dis); };      
     const tokOf = u => (hand.find(q => q.u === u && q.tok) || (P ? P.op.hand.find(q => q.u === u && q.tok) : null)) || null;      
     const kIn = (sd) => { const el = $('.cbslot.' + sd + ' .cbc'); return el && el.dataset.ck ? (el.dataset.tok ? tokP(el.dataset.ck) : el.dataset.ck) : null; };      
@@ -4630,7 +4645,7 @@ ${SH_CSS}${SH2_CSS}
         dealHold = ev.indexOf(x) < ev.length - 1;     
         if (v.my.gem || v.op.gem) R.GEMS.forEach(g => [false, true].forEach(big => { const im = new Image(); im.src = pic(tokP(g), big); }));      
         V = v; mode = { k: 'idle' }; render();
-        hand = v.my.hand.slice(); dis = v.discard.slice();
+        hand = v.my.hand.slice(); dis = v.discard.slice(); oh = opEnd.slice(); dn = v.deckN;
         $('.cbhand').querySelectorAll('.cbc').forEach((c, i) => { c.classList.add('new'); c.style.animationDelay = (i * 50 * SPEED) + 'ms'; });
         await T(380);
       } else if (x.e === 'turn') {
@@ -4641,13 +4656,13 @@ ${SH_CSS}${SH2_CSS}
         se('set');
         if (x.me) {                                    
           const c = hand.find(q => q.u === x.u);
-          await fly(null, cardBox('my', x.u) || mid(handBox('my'), 60), slotBox('my'), 300);
+          await fly(null, lift(cardEl('my', x.u)) || mid(handBox('my'), 60), slotBox('my'), 300);
           $('.cbslot.my').innerHTML = mySet({ u: x.u, k: c ? c.k : null, tok: c ? c.tok : 0, up: false, blind: false, open: false });
           hand = hand.filter(q => q.u !== x.u); const h = $('.cbhand').querySelector(`[data-u="${x.u}"]`); if (h) h.remove();
         } else {                                       
-          const keep = new Set(((v && v.op && v.op.hand) || []).map(c => String(c.u))), hs = Array.from($('.cbohand').children);
-          const h = hs.find(e => !keep.has(e.dataset.u)) || hs.filter(e => !e.dataset.ck).pop() || hs[hs.length - 1];
-          await fly(null, h ? box(h) : mid(handBox('op'), 40), slotBox('op'), 300, false, 'op'); if (h) h.remove(); $('.cbslot.op').innerHTML = cardBtn({ u: 0, k: null }, '', '', 'op');
+          const keep = new Set(opEnd.map(c => String(c.u))), hs = Array.from($('.cbohand').children);
+          const h = cardEl('op', opSetU()) || hs.find(e => !keep.has(e.dataset.u)) || hs.filter(e => !e.dataset.ck).pop() || hs[hs.length - 1];      
+          await fly(null, lift(h) || mid(handBox('op'), 40), slotBox('op'), 300, false, 'op'); if (h) { opOut(+h.dataset.u); reop(); } $('.cbslot.op').innerHTML = cardBtn({ u: 0, k: null }, '', '', 'op');
         }
       } else if (x.e === 'sixt') {                     
         se('magic'); await banner('6の効果', x.mine ? 'セットの前に使うか選んでね' : `${WHO()}が使うか選ぶよ`, 950);
@@ -4663,8 +4678,8 @@ ${SH_CSS}${SH2_CSS}
         toast(`${x.me ? '' : WHO() + 'の'}${x.k}の効果は使えなかったよ`, 2.2); await T(700);
       } else if (x.e === 'p6') {
         await useShow(x);                              
-        if (x.me) { await peekShow('6の効果', x.k, `${WHO()}の手札に${nameOf(x.k)}があるよ`, 'op'); flash('op:' + x.pick); }      
-        else { const c = hand.find(q => q.u === x.pick); flash('my:' + x.pick); toast(c ? `${WHO()}が6の効果で、\nあなたの${nameOf(c.k)}を見たよ` : `${WHO()}が6を2枚見せて、\nあなたの手札を1枚見たよ`, 3.2); await T(1100); }
+        if (x.me) { await peekShow('6の効果', x.k, `${WHO()}の手札に${nameOf(x.k)}があるよ`, 'op'); opSee([x.pick], x.k); reop(); flash('op:' + x.pick); }      
+        else { opSee(x.six || [], '6'); reop(); const c = hand.find(q => q.u === x.pick); flash('my:' + x.pick); toast(c ? `${WHO()}が6の効果で、\nあなたの${nameOf(c.k)}を見たよ` : `${WHO()}が6を2枚見せて、\nあなたの手札を1枚見たよ`, 3.2); await T(1100); }
       } else if (x.e === 'ask5') {                     
         se('magic', 0.7);
       } else if (x.e === 'u5') {                       
@@ -4674,10 +4689,10 @@ ${SH_CSS}${SH2_CSS}
         se('flip'); $('.cbslot.' + sd).innerHTML = cardBtn({ u: 0, k: '5' }, '', '', sd); await T(600);      
         $('.cbslot.' + sd).innerHTML = '';
         const oc = x.me ? null : $('.cbohand').querySelector(`[data-u="${x.drop.u}"]`) || $('.cbohand').lastElementChild;
-        await Promise.all([fly('5', slotBox(sd), mid(disBox(), 20), 380, true, sd), fly(picK(x.drop), x.me ? (cardBox('my', x.drop.u) || mid(handBox('my'), 60)) : (oc ? box(oc) : mid(handBox('op'), 40)), mid(disBox(), 20), 380, true, sd)]);
-        if (x.me) { hand = hand.filter(q => q.u !== x.drop.u); rehand(); } else if (oc) oc.remove();
+        await Promise.all([fly('5', slotBox(sd), mid(disBox(), 20), 380, true, sd), fly(picK(x.drop), lift(x.me ? cardEl('my', x.drop.u) : oc) || mid(handBox(sd), x.me ? 60 : 40), mid(disBox(), 20), 380, true, sd)]);
+        if (x.me) { hand = hand.filter(q => q.u !== x.drop.u); rehand(); } else { opOut(x.drop.u); reop(); }
         toDis([{ k: '5', mine: x.me }, { k: picK(x.drop), mine: x.me }]);
-        se('set'); await fly(null, mid(deckBox(), 40), slotBox(sd), 340, false, sd);
+        redeck(-1); se('set'); await fly(null, mid(deckBox(), 40), slotBox(sd), 340, false, sd);
         $('.cbslot.' + sd).innerHTML = cardBtn({ u: 0, k: null }, '', '', sd) + (x.me ? '<span class="tag">山札から</span>' : '');
         flash('slot:' + sd);                           
         await T(250);
@@ -4690,16 +4705,19 @@ ${SH_CSS}${SH2_CSS}
             + `<p>${x.me ? '7トークン（3頭分）を見せて捨てたよ' : `${esc(WHO())}が7トークン（3頭分）を見せて捨てたよ`}<br>山札から3枚引くよ</p>`, 'cbopen');
           await T(1500); closeMod();
           const oc = x.me ? null : $('.cbohand').querySelector(`[data-u="${t7.u}"]`) || $('.cbohand').lastElementChild;
-          await fly('t7', x.me ? (cardBox('my', t7.u) || mid(hb, w)) : (oc ? box(oc) : mid(hb, w)), mid(disBox(), 20), 380, true, s7);
-          if (x.me) { hand = hand.filter(q => q.u !== t7.u); rehand(); } else if (oc) oc.remove();
+          await fly('t7', lift(x.me ? cardEl('my', t7.u) : oc) || mid(hb, w), mid(disBox(), 20), 380, true, s7);
+          if (x.me) { hand = hand.filter(q => q.u !== t7.u); rehand(); } else { opOut(t7.u); reop(); }
           toDis([{ k: 't7', mine: x.me }]);
           toast(x.me ? '7の効果！\n7トークン（3頭分）を捨てて、山札から3枚引いたよ' : `${WHO()}が7の効果を使ったよ\n7トークン（3頭分）を捨てて3枚引いた`, 3);
         } else {
           toast(x.me ? '7の効果！\n7を3枚戻して、新しく3枚引いたよ' : `${WHO()}が7の効果を使ったよ\n7を3枚戻して3枚引いた`, 3);
-          await Promise.all([0, 1, 2].map(i => T(i * 70).then(() => fly('7', mid(hb, w), mid(d, 36), 320, true, s7))));
-          if (x.me) { let n = 0; hand = hand.filter(q => !(q.k === '7' && n++ < 3)); rehand(); }
+          const bk = x.me ? hand.filter(q => q.k === '7').slice(0, 3).map(q => q.u) : oh.filter(c => !opEnd.some(q => q.u === c.u)).map(c => c.u);      
+          await Promise.all([0, 1, 2].map(i => T(i * 70).then(() => fly('7', lift(cardEl(s7, bk[i])) || mid(hb, w), mid(d, 36), 320, true, s7))));
+          if (x.me) { hand = hand.filter(q => bk.indexOf(q.u) < 0); rehand(); } else { oh = oh.filter(c => bk.indexOf(c.u) < 0); reop(); }
+          redeck(3);
         }
-        await Promise.all([0, 1, 2].map(i => T(i * 70).then(() => fly(null, mid(d, 36), mid(hb, w), 320, false, s7))));
+        redeck(-3); await Promise.all([0, 1, 2].map(i => T(i * 70).then(() => fly(null, mid(d, 36), mid(hb, w), 320, false, s7))));
+        if (!x.me) { oh = opEnd.slice(); reop(); }
         if (x.me && x.drew) { hand = hand.concat(x.drew.map(c => ({ u: c.u, k: c.k }))); rehand(x.drew.map(c => c.u)); flash(...x.drew.map(c => 'my:' + c.u)); await T(420); }      
       } else if (x.e === 'x7r') {                      
         await useShow(x);
@@ -4709,8 +4727,8 @@ ${SH_CSS}${SH2_CSS}
           + `<p>${tw7 ? `${x.me ? '' : esc(WHO()) + 'が'}7トークン（3頭分）と7で4枚ぶん見せて、7トークンを捨てたよ` : x.me ? '手札の7を4枚見せて、1枚捨てたよ' : `${esc(WHO())}が手札の7を4枚見せて、1枚捨てたよ`}<br><b>この対戦が終わるまで、数字の強さが逆になるよ</b></p><p class="rvord">7＞6＞5＞4＞3＞2＞1<small>神様馬・幻の馬は一番強いまま</small></p>`, 'cbopen');
         await T(2000); closeMod();
         const oc = x.me ? null : $('.cbohand').querySelector(`[data-u="${x.drop.u}"]`) || $('.cbohand').lastElementChild;
-        await fly(picK(x.drop), x.me ? (cardBox('my', x.drop.u) || mid(handBox('my'), 60)) : (oc ? box(oc) : mid(handBox('op'), 40)), mid(disBox(), 20), 380, true, sd);
-        if (x.me) { hand = hand.filter(q => q.u !== x.drop.u).map(q => (x.show.indexOf(q.u) >= 0 ? Object.assign({}, q, { seen: true }) : q)); rehand(); } else if (oc) oc.remove();
+        await fly(picK(x.drop), lift(x.me ? cardEl('my', x.drop.u) : oc) || mid(handBox(sd), x.me ? 60 : 40), mid(disBox(), 20), 380, true, sd);
+        if (x.me) { hand = hand.filter(q => q.u !== x.drop.u).map(q => (x.show.indexOf(q.u) >= 0 ? Object.assign({}, q, { seen: true }) : q)); rehand(); } else { opOut(x.drop.u); opSee(x.show, '7'); reop(); }
         toDis([{ k: picK(x.drop), mine: x.me }]);
         await banner('強さ逆転！', '7＞6＞5＞4＞3＞2＞1（この対戦が終わるまで）', 1500);
       } else if (x.e === 'x3') {                       
@@ -4722,12 +4740,14 @@ ${SH_CSS}${SH2_CSS}
         await T(1700); closeMod();
         if (x.me) {
           await peekShow('3の効果：交換！', tk, `${WHO()}の手札から${nameOf(tk)}をもらったよ（3を1枚渡した）`, 'op');
-          await Promise.all([fly('3', cardBox('my', x.give.u) || mid(hm, 56), mid(ho, 36), 400, false, 'op'), fly(tk, mid(ho, 36), mid(hm, 56), 400)]);
+          await Promise.all([fly('3', lift(cardEl('my', x.give.u)) || mid(hm, 56), mid(ho, 36), 400, false, 'op'), fly(tk, lift(cardEl('op', x.take.u)) || mid(ho, 36), mid(hm, 56), 400)]);
+          opOut(x.take.u); oh = oh.concat([{ u: x.give.u, k: '3' }]); reop();
           hand = hand.filter(q => q.u !== x.give.u).map(q => (x.three.indexOf(q.u) >= 0 ? Object.assign({}, q, { seen: true }) : q)).concat([{ u: x.take.u, k: tk, seen: true }]);
           rehand([x.take.u]); flash('my:' + x.take.u);      
         } else {
           toast(`${WHO()}が3の効果を使ったよ\nあなたの${nameOf(tk)}と3を交換した`, 3.4);
-          await Promise.all([fly(tk, cardBox('my', x.take.u) || mid(hm, 56), mid(ho, 36), 400, false, 'op'), fly('3', mid(ho, 36), mid(hm, 56), 400)]);
+          await Promise.all([fly(tk, lift(cardEl('my', x.take.u)) || mid(hm, 56), mid(ho, 36), 400, false, 'op'), fly('3', lift(cardEl('op', x.give.u)) || mid(ho, 36), mid(hm, 56), 400)]);
+          opOut(x.give.u); opSee(x.three, '3'); oh = oh.concat([{ u: x.take.u, k: tk }]); reop();
           hand = hand.filter(q => q.u !== x.take.u).concat([{ u: x.give.u, k: '3' }]);
           rehand([x.give.u]); flash('my:' + x.give.u);
         }
@@ -4745,29 +4765,33 @@ ${SH_CSS}${SH2_CSS}
         await useShow(x);                              
       } else if (x.e === 'swap') {
         se('set');
-        const sd = x.me ? 'my' : 'op', hb = handBox(sd);
-        await fly(null, slotBox(sd), mid(hb, x.me ? 56 : 36), 300, false, sd);
+        const sd = x.me ? 'my' : 'op', hb = handBox(sd), su = x.me ? x.u : opSetU();      
+        const os = $('.cbslot.' + sd + ' .cbc'), sb = slotBox(sd); if (os) os.style.visibility = 'hidden';
+        await fly(null, sb, mid(hb, x.me ? 56 : 36), 300, false, sd);
         const c = x.me ? hand.find(q => q.u === x.u) : null;
-        await fly(null, x.me ? (cardBox('my', x.u) || mid(hb, 56)) : mid(hb, 36), slotBox(sd), 300, false, sd);      
+        await fly(null, lift(cardEl(sd, su)) || mid(hb, x.me ? 56 : 36), slotBox(sd), 300, false, sd);      
+        if (!x.me) { const bu = P && P.op.set ? P.op.set.u : null, bc = bu == null ? null : opEnd.find(q => q.u === bu) || { u: bu, k: null }; opOut(su); if (bc) oh = oh.concat([bc]); reop(); }      
         swapU[sd] = x.me ? x.u : (v && v.op.set ? v.op.set.u : null);      
         $('.cbslot.' + sd).innerHTML = x.me ? mySet({ u: x.u, k: c ? c.k : null, tok: c ? c.tok : 0, up: false, blind: false, open: false, sw: 1 }) : cardBtn({ u: 0, k: null }, '', '', sd) + '<span class="tag">交換でセット</span>';
         if (x.me) { const bk = v.my.hand.find(q => q.u === x.back) || (P && P.my.set && P.my.set.u === x.back ? { u: x.back, k: P.my.set.k, tok: P.my.set.tok } : null); hand = hand.filter(q => q.u !== x.u); if (bk) hand.push(Object.assign({ u: bk.u, k: bk.k, seen: !!bk.seen }, bk.tok ? { tok: bk.tok } : {})); rehand(bk ? [bk.u] : null); flash('slot:my', bk ? 'my:' + bk.u : null); }      
         else { flash('slot:op'); toast(`${WHO()}が4の効果で、\nセットしたカードを手札と交換したよ`, 2); }      
+        if (!x.me || tlRoom()) await T(1200);          
       } else if (x.e === 'open') {
-        hush();                                        
+        hush(); toastOff();                            
         await openShow(x, !!(v && v.rv));
       } else if (x.e === 'k') {
         await useShow(x);
-        if (x.me) { await peekShow(`${kmN('k', x.tok)}の効果`, x.k, `${WHO()}の手札に${nameOf(x.k)}があるよ`, 'op'); flash('op:' + x.pick); }      
+        if (x.me) { await peekShow(`${kmN('k', x.tok)}の効果`, x.k, `${WHO()}の手札に${nameOf(x.k)}があるよ`, 'op'); opSee([x.pick], x.k); reop(); flash('op:' + x.pick); }      
         else { const c = hand.find(q => q.u === x.pick); flash('my:' + x.pick); toast(c ? `${WHO()}が${kmN('k', x.tok)}の効果で、\nあなたの${nameOf(c.k)}を見たよ` : `${WHO()}が${kmN('k', x.tok)}の効果で、\nあなたの手札を1枚見たよ`, 3.2); await T(1100); }
       } else if (x.e === 'm') {
         await useShow(x);
         toast(x.me ? `${kmN('m', x.tok)}の効果！\n${x.drop.map(c => nameOf(c.k)).join(' と ')}を捨てて、${x.n}枚引いたよ` : `${WHO()}が${kmN('m', x.tok)}の効果を使ったよ\n${x.drop.map(c => nameOf(c.k)).join(' と ')}を捨てて、${x.n}枚引いた`, 3.2);
         const sd = x.me ? 'my' : 'op', hb = handBox(sd), d = deckBox(), w = x.me ? 56 : 36;
-        await Promise.all(x.drop.map((c, i) => T(i * 80).then(() => fly(c.k, x.me ? (cardBox('my', c.u) || mid(hb, w)) : mid(hb, w), mid(disBox(), 20), 360, true, sd))));
-        if (x.me) { hand = hand.filter(q => !x.drop.some(c => c.u === q.u)); rehand(); }
+        await Promise.all(x.drop.map((c, i) => T(i * 80).then(() => fly(c.k, lift(cardEl(sd, c.u)) || mid(hb, w), mid(disBox(), 20), 360, true, sd))));
+        if (x.me) { hand = hand.filter(q => !x.drop.some(c => c.u === q.u)); rehand(); } else { x.drop.forEach(c => opOut(c.u)); reop(); }
         toDis(x.drop.map(c => ({ k: c.k, mine: x.me })));
-        await Promise.all(Array.from({ length: x.n }, (_, i) => T(i * 80).then(() => fly(null, mid(d, 36), mid(hb, w), 320, false, sd))));
+        redeck(-x.n); await Promise.all(Array.from({ length: x.n }, (_, i) => T(i * 80).then(() => fly(null, mid(d, 36), mid(hb, w), 320, false, sd))));
+        if (!x.me) { oh = opEnd.slice(); reop(); }
         if (x.me && x.drew) { hand = hand.concat(x.drew.map(c => ({ u: c.u, k: c.k }))); rehand(x.drew.map(c => c.u)); flash(...x.drew.map(c => 'my:' + c.u)); }      
         await T(250);
       } else if (x.e === 'kskip' || x.e === 'mskip') {
@@ -4780,8 +4804,8 @@ ${SH_CSS}${SH2_CSS}
             : `<p>${x.me ? '' : esc(WHO()) + 'が'}${esc(x.k)}を3枚（場の1枚 ＋ 手札の2枚）見せたよ<br>手札の${esc(x.k)}を1枚捨てて、${esc(toName(x.beat))}逆転！</p>`), 'cbopen');
         await T(1700); closeMod();
         const oc = x.me ? null : $('.cbohand').querySelector(`[data-u="${x.drop.u}"]`) || $('.cbohand').lastElementChild;
-        await fly(picK(x.drop), x.me ? (cardBox('my', x.drop.u) || mid(handBox('my'), 60)) : (oc ? box(oc) : mid(handBox('op'), 40)), mid(disBox(), 20), 380, true, x.me ? 'my' : 'op');
-        if (x.me) { hand = hand.filter(q => q.u !== x.drop.u).map(q => (x.show.indexOf(q.u) >= 0 ? Object.assign({}, q, { seen: true }) : q)); rehand(); } else if (oc) oc.remove();
+        await fly(picK(x.drop), lift(x.me ? cardEl('my', x.drop.u) : oc) || mid(handBox(x.me ? 'my' : 'op'), x.me ? 60 : 40), mid(disBox(), 20), 380, true, x.me ? 'my' : 'op');
+        if (x.me) { hand = hand.filter(q => q.u !== x.drop.u).map(q => (x.show.indexOf(q.u) >= 0 ? Object.assign({}, q, { seen: true }) : q)); rehand(); } else { opOut(x.drop.u); opSee(x.show, x.k); reop(); }
         toDis([{ k: picK(x.drop), mine: x.me }]);
         await T(200);
       } else if (x.e === 'revskip') {
@@ -4811,6 +4835,7 @@ ${SH_CSS}${SH2_CSS}
         } else {
           const og = $('.cbopp .ogem');
           await fly(picK(c), og ? box(og) : mid(handBox('op'), 40), mid(handBox('op'), 40), 420, false, sd);
+          oh = oh.concat([{ u: c.u, k: c.k, tok: c.tok }]); reop();
           await banner(`${WHO()}が${gm.n}を使った！`, `${gm.t}${headOf(w)}が${WHO()}の手札に`, 1300);
         }
       } else if (x.e === 'tokgone') {                 
@@ -4819,7 +4844,7 @@ ${SH_CSS}${SH2_CSS}
           toast('トークンはこのターンだけ…\n消えたよ', 1.8);
           await T(600);
           hand = hand.filter(q => x.u.indexOf(q.u) < 0); rehand();
-        } else { x.u.forEach(u => { const el = $('.cbohand').querySelector(`[data-u="${u}"]`); if (el) el.remove(); }); }
+        } else { oh = oh.filter(c => x.u.indexOf(c.u) < 0); reop(); }
       } else if (x.e === 'end') {
         
         
