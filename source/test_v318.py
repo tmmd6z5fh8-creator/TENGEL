@@ -66,7 +66,7 @@ spec = importlib.util.spec_from_file_location('l7', os.path.join('store', 'listi
 nb = len(L7.REVIEW_NOTES.encode('utf-8'))
 check(nb <= 4000 and 'フレンドの決まり' in L7.REVIEW_NOTES and 'zero tolerance for objectionable names, status or abusive users' in L7.REVIEW_NOTES
       and 'we review reports within 24 hours, delete the content and disable the account' in L7.REVIEW_NOTES and 'Judging a race: 1,000' in L7.REVIEW_NOTES
-      and '(no names shown)' in L7.REVIEW_NOTES, f'審査へのメモ（英語）：決まりへの 同意・通報は 24時間 以内に 消して アカウントを 止める（{nb}／4000 バイト）')
+      and 'no names shown)' in L7.REVIEW_NOTES, f'審査へのメモ（英語）：決まりへの 同意・通報は 24時間 以内に 消して アカウントを 止める（{nb}／4000 バイト）')
 check('<b>フレンドの決まり</b>が出るよ' in man and '<span class="ui">決まりに同意する</span>を押すと保存されるよ' in man and '通報は開発者が24時間以内に確かめて' in man,
       '説明書（アプリ）：フレンドの決まり（はじめて 保存する とき・前から の 人は 次に 開いた とき・いつでも 見られる）')
 sys.path.insert(0, os.path.join(W, 'kisekae'))

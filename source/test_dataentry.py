@@ -92,8 +92,10 @@ def save_result(pg, res, upay='', spay='', other=None):
     card.locator('[data-act=save]').click(); pg.wait_for_timeout(900)
 
 
-def rec_month(pg, m=10):
-    """記録タブの 月を そのレースの 月（10月）に（記録タブは はじめ 今月 → 11月に なると10/14の 行が 見えない）"""
+def rec_month(pg, m=10, y=2026):
+    """記録タブの 年と 月を そのレースの 月（2026年10月）に（記録タブは はじめ 今月 → 11月や 次の 年に なると10/14の 行が 見えない）"""
+    s = pg.locator('#ymRec select')
+    if s.count() and s.input_value() != str(y): s.select_option(str(y)); pg.wait_for_timeout(300)
     b = pg.locator(f'#ymRec button[data-ym=m][data-v="{m}"]')
     if b.count() and b.get_attribute('aria-pressed') != 'true': b.click(); pg.wait_for_timeout(300)
 
