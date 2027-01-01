@@ -52,6 +52,7 @@ IPHONE=${IP%%|*}; IPAD=${PD%%|*}
 say "== iPhone: $IP"
 say "== iPad: $PD"
 
+if [ -f "$ROOT/ci/CHECKP" ]; then . "$ROOT/ci/checkp.sh"; fi      # お試し用の 小さい プロジェクト だけ（ふだんは しない）
 cd "$PKG" || exit 0
 xcodebuild -list > "$OUT/xcodebuild-list.txt" 2>&1
 SCHEME="テンゲル"
