@@ -195,10 +195,30 @@
     await mark('main');
     // 第2弾：判定画面の下は「買い目」のカード → 「買い目を予約」で記録（bets）に rsv が入る。CIでは通知の許可のダイアログを出さない（お知らせはオフ）
     await step(R, 'notify', async function () { var s = await TengelNative.notify('status'); await TengelLocal.putSetting('notify', false); return s; });
+    // 第4.334版（まさちゃん 2027/1/1 20:51「レースの層が確定したあとの買い目は、番号を表示する前に、券種を選ぶようにして！」）：判定の カードは まず「どの券種で買う？」（ゾーンも 番号も まだ 出ない）→
+    //   いくつでも 選んで（21:43「複数も選ぶことができるようにしてね！」）「○○の買い目を見る」→ 券種ごとの 段に その 券種に 合う 推奨と 番号・🔒の 券種は その 場で 解放の 窓（ここでは「やめる」）。
+    //   写真は shots/<端末>-1-ty-ask.jpg・-1-ty-3t.jpg
+    await step(R, 'ty', async function () {
+      var q = function (s) { return document.querySelector('#result ' + s); }, qa = function (s) { return Array.from(document.querySelectorAll('#result ' + s)); }, o = {};
+      o.ask = !!q('.tyask'); o.btn = qa('.tyask .tyb').length; o.lock = qa('.tyask .tyb.lock').length; o.before = [qa('ol.zones').length, qa('.numbers').length, document.querySelectorAll('#jcore .num').length];
+      if (!o.ask) { await mark('ty-ask'); await mark('ty-3t'); return o; }      // 印は いつも 出す（run.sh の P1 の 順）
+      var lg = document.querySelector('#lgOv'), lgd = lg ? lg.style.display : ''; if (lg) lg.style.display = 'none';
+      q('.tyask').scrollIntoView({ block: 'center' }); await sleep(400);
+      o.fit = qa('.tyask .tyb').every(function (b) { var r = b.getBoundingClientRect(); return r.height >= 60 && r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth + 1; });
+      var tap = async function (t) { q('[data-bty="' + t + '"]').click(); await sleep(300); }, sec = function (t) {
+        return qa('.tysec[data-ty="' + t + '"] .zones.bz>li').map(function (li) { return Array.from(li.querySelectorAll('.zflow>span:not(.zn)')).map(function (e) { return e.textContent; }).join('') + ':' + Array.from(li.querySelectorAll('.zsd')).map(function (d) { return d.querySelectorAll('.num').length; }).join('/'); }); };
+      o.go0 = q('[data-tygo]').disabled; await tap('3連単'); await tap('単勝'); o.sel = qa('.tyask [aria-pressed=true]').map(function (b) { return b.dataset.bty; }).join(); o.mid = document.querySelectorAll('#jcore .num').length; o.go = q('[data-tygo]').textContent;
+      await mark('ty-ask');
+      q('[data-tygo]').click(); await sleep(450); o.secs = qa('.tysec').map(function (x) { return x.dataset.ty; }).join(); o.tan = sec('単勝'); o.san = sec('3連単'); await mark('ty-3t');
+      q('[data-bty="3連複"]').click(); await sleep(500); var tv = document.querySelector('#toyOv'); o.unlock = tv ? tv.innerText.replace(/\s+/g, ' ').slice(0, 90) : null; if (tv) { tv.querySelector('[data-toy=no]').click(); await sleep(250); }
+      o.fuku = window.__bk.set('3連複').map(function (z) { return z.label; }); await tap('馬単'); await tap('単勝'); await tap('3連単'); o.uma = sec('馬単'); o.ty = window.__bk.ty(); o.over = qa('.zones.bz *').filter(function (e) { var r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + .5; }).length;
+      if (lg) lg.style.display = lgd; window.scrollTo(0, 0);
+      return o;
+    });
     await step(R, 'save', async function () {
       var card = document.querySelector('#recCard');
       // 第4.233版：買い目は 券種ごとの 行（はじめは 行なし）→ 推奨ごとに 馬単（＋3着の ある 推奨は 3連単）の 行を「＋券種」で 足してから 予約
-      var nz = document.querySelectorAll('#result ol.zones > li').length, t3 = !!document.querySelector('#result .zthird .zref');
+      var nz = document.querySelectorAll('#result ol.zones > li').length, t3 = !!(window.__bk && window.__bk.J().third);
       var add = function (t) { var x = card.querySelector('[data-k=radd] button[data-v="' + t + '"]'); if (x) x.click(); };
       for (var i = 0; i < nz; i++) add('馬単');
       if (t3) for (var k = 0; k < nz; k++) add('3連単');
@@ -1049,6 +1069,8 @@
       tab('judge'); await sleep(500);
       var card = document.querySelector('#recCard'), par = card.parentNode, pre = card.previousElementSibling, o = { has: true }; o.open = K.open(); await sleep(600);
       var ov = document.querySelector('#bkOv'); if (!ov) { o.judge = (document.querySelector('#result') || { innerText: '' }).innerText.slice(0, 120); await mark('bk'); return o; }
+      // 第4.334版：まだ 券種を 選んで いない レースなら まず「どの券種で買う？」（買い目の カードは まだ 出ない）→ 馬単
+      var ab = ov.querySelector('.tyask [data-bty="馬単"]'); o.pick = !!ab; if (ab) { o.cardHid = getComputedStyle(card).display === 'none' && ov.classList.contains('pick'); ab.click(); await sleep(300); ov.querySelector('[data-tygo]').click(); await sleep(500); }
       var hit = function (y) { var e = document.elementFromPoint(innerWidth / 2, y); return !!(e && ov.contains(e)); }, b = ov.querySelector('.bkgo'), r = b ? b.getBoundingClientRect() : { width: 0, height: 0 };
       o.cover = [hit(4), hit(innerHeight / 2), hit(innerHeight - 4)]; o.head = ov.querySelector('.msh h2').textContent.trim(); o.race = (ov.querySelector('.vkubun') || { textContent: '' }).textContent.replace(/\s+/g, ' ').trim();
       o.zones = ov.querySelectorAll('.zone').length; o.btn = ov.querySelectorAll('.bkgo').length; o.on = ov.querySelectorAll('.bkgo.on').length; o.card = ov.contains(card); o.size = [Math.round(r.width), Math.round(r.height)]; o.fit = ov.querySelector('.msb').scrollWidth <= innerWidth;
