@@ -10221,7 +10221,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       + '.bgno{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;font-weight:700;font-size:13px;line-height:1.1;color:var(--muted)}'
       + '.bgno i{font-style:normal;font-size:13px;height:14px}.bgrow.ok .bgno i{color:#2e9d5b}.bgrow.err .bgno{color:#d23c3c}.bgrow.err .bgno i{color:#d23c3c}'
       + '.bgt input,.bgt select{display:block;box-sizing:border-box;height:44px;margin:0;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px;font-family:var(--font-mono,inherit)}'
-      + '.bgt input[data-k=note]{font-family:inherit}.bgt select{padding:0 2px;font-family:inherit}'
+      + '.bgt.yd [data-k=d]{width:124px!important}.bgt.yd [data-k=d]::placeholder{font-size:14px}.bgt input[data-k=note]{font-family:inherit}.bgt select{padding:0 2px;font-family:inherit}'
       + '.bgt input::placeholder{color:var(--muted);opacity:.55}'
       + '.bgt .bad{border-color:#d23c3c;background:rgba(210,60,60,.08)}'
       + '.bgt tr.look td{background-color:rgba(210,60,60,.16)}.bgt tr.look td:first-child{background:linear-gradient(rgba(210,60,60,.16),rgba(210,60,60,.16)),var(--surface)}'
@@ -10321,6 +10321,8 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (gi > 0 || !BG_COLS[0][4]) { if (dI) dI.placeholder = sh && x.inh.d ? '↑' + bgShort(x.inh.d) : ''; if (rI) rI.placeholder = sh && x.inh.r ? '↑' + x.inh.r : ''; }
       if (bS && bS.options[0]) bS.options[0].textContent = sh && x.inh.b ? '↑' + x.inh.b : '—';
     }
+    
+    const tb = $('#bgBody .bgt'); if (tb) tb.classList.toggle('yd', $$('[data-k=d]', tb).some(el => el.value.trim().length > 6 || (!el.value && el.placeholder.length > 6)));
     const here = Pz.slice(from, from + BG_ROWS).filter(x => !x.empty && x.errs.length);
     const okN = Pz.filter(x => !x.empty && !x.errs.length).length, errAll = Pz.filter(x => !x.empty && x.errs.length);
     const other = errAll.filter(x => x.i < from || x.i >= from + BG_ROWS), noRes = Pz.filter(x => !x.empty && !x.errs.length && x.warn).length;
