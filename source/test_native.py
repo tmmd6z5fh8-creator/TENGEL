@@ -89,6 +89,7 @@ PILL_TXT = "() => { const p = document.querySelector('#ptsPill'); return [p.quer
 FAKE = """
 window.__NATIVE_INFO = { version: '1.0', build: '7', device: 'phone' };
 window.__bridge = [];
+window.__TYDEF = '馬単';     // 第4.334版：判定の「どの券種で買う？」は 馬単を 選んだ ことに（選ぶ 流れは test_v334.py）
 window.__ocrLines = [];   // 画像の文字の読み取り（Vision）のかわり：順に返す「読めた文字と位置」
 window.__zoom = [];       // 拡大のお願い（{reset, lock}）
 window.__notify = { auth: 'notDetermined', items: [], calls: [], opened: null };   // お知らせ（第2弾）
@@ -411,8 +412,11 @@ try:
         tb = card.locator('[data-k=radd] button')
         check(tb.count() == 9 and card.locator('[data-k=radd] button.lock').count() == 6 and card.locator('[data-k=radd] button[data-v=枠複]').count() == 1 and card.locator('[data-k=radd] button[data-v=単勝]:not(.lock)').count() == 1,
               '券種は9つ（枠複・枠単も）。単勝・馬単・3連単の他は🔒')
-        card.locator('[data-k=radd] button[data-v=複勝]').click(); pg.wait_for_timeout(200)
-        check(card.locator('.rline').count() == 0 and 'Pカスタム' in pg.locator('#toast').inner_text(), '🔒の券種は足せない（Pカスタムの案内）')
+        card.locator('[data-k=radd] button[data-v=複勝]').click(); pg.wait_for_timeout(300)      # 第4.334版：その 場で 解放 できる 窓（前は「Pカスタムで解放」の 知らせ だけ）
+        uw = pg.evaluate("() => { const o = document.querySelector('#toyOv'); return o ? { al: o.getAttribute('aria-label'), t: o.innerText.replace(/\\s+/g, ' ') } : null; }")
+        pg.locator('#toyOv [data-toy=no]').click(); pg.wait_for_timeout(200)
+        check(bool(uw) and uw['al'] == '券種「複勝」の解放' and '券種「複勝」は、500Pで解放すると、ずっと使えるよ。' in uw['t'] and '500Pを使って解放する' in uw['t'] and card.locator('.rline').count() == 0 and pg.locator('#toyOv').count() == 0 and pg.evaluate('TengelWallet.total()') == 4200,
+              f'🔒の券種を 押すと その 場で 解放の 窓（500P）・「やめる」→ 何も 減らない・行も 足さない（{uw}）')
         chips = pg.locator('#slotJudge .slotchip')
         check(chips.count() == 4 and pg.locator('#slotJudge .slotchip.lock').count() == 2 and [c.inner_text().replace('\n', ' ') for c in chips.all()] == ['テンゲルデータ', 'マザーデータ① 空', 'マザーデータ② 🔒', 'マザーデータ③ 🔒'],
               f'判定画面の データの 切り替え（第4.123版）：テンゲルデータ（数は 出さない）・マザーデータ①（初めから・空）・②③は🔒（{[c.inner_text().replace(chr(10), " ") for c in chips.all()]}）')
@@ -1131,9 +1135,11 @@ try:
         card = pg.locator('#recCard')
         if card.locator('[data-rsv=redo]').count(): card.locator('[data-rsv=redo]').click(); pg.wait_for_timeout(300)
         check(card.locator('[data-k=radd] button.lock').count() == 4 and card.locator('[data-k=radd] button[data-v=複勝]:not(.lock)').count() == 1, '解放した複勝・枠複は🔒が取れる')
-        zw = pg.locator('#result [data-k=zwaku]')
-        check(zw.count() == pg.locator('#result .zone').count() and zw.count() >= 2 and zw.first.locator('[data-t=枠複]').count() == 1 and pg.locator('#result [data-k=zwaku] [data-t=枠単]').count() == 0 and '通り' not in zw.first.inner_text() and '点' not in pg.locator('#result').inner_text(),
-              f'第4.122版：枠複を 解放 → 判定の ゾーンごとに 枠と 枠複の 組（解放していない 枠単は 出ない・通り数／点数は 判定の 画面に 出さない）（{zw.first.inner_text()[:60] if zw.count() else "なし"}）')
+        check(pg.locator('#result [data-k=zwaku]').count() == 0, '枠複を 解放しても、馬単を 選んで いる 間は 枠を 出さない（第4.334版：選んだ 券種 だけ）')
+        pg.locator('#result [data-bty="枠複"]').click(); pg.wait_for_timeout(300)      # 馬単に 枠複を 足す（複数 選べる）
+        zw = pg.locator('#result .tysec[data-ty="枠複"] [data-k=zwaku]')
+        check(zw.count() == pg.locator('#result .tysec[data-ty="枠複"] .zone').count() == pg.locator('#result [data-k=zwaku]').count() and zw.count() >= 1 and zw.first.locator('[data-t=枠複]').count() == 1 and pg.locator('#result [data-k=zwaku] [data-t=枠単]').count() == 0 and '通り' not in zw.first.inner_text() and '点' not in pg.locator('#result').inner_text(),
+              f'第4.122版（第4.334版：枠複を 選ぶ）：推奨ごとに 枠と 枠複の 組（解放していない 枠単は 出ない・通り数／点数は 判定の 画面に 出さない）（{zw.first.inner_text()[:60] if zw.count() else "なし"}）')
         card.locator('[data-rsv=back]').click(); pg.wait_for_timeout(200)
         pg.evaluate("window.__ocrLines = %s" % json.dumps([lines_r(OCR_LINES['a_tanfuku_waku'], 11)], ensure_ascii=False))
         pg.set_input_files('#ocrFile', [os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg')]); pg.wait_for_timeout(1800)
@@ -2083,14 +2089,14 @@ try:
             return [dict(l, text=l['text'].replace('9R', f'{r}R')) for l in OCR_LINES['c_sanrentan']]
         JPG9 = [os.path.join(OCR_DIR, 'a_tanfuku_waku.jpg'), os.path.join(OCR_DIR, 'c_sanrentan.jpg')]
         CL9 = """() => { const q = s => document.querySelector(s), t = s => (q(s) || {}).innerText || ''; const f = JSON.parse(localStorage.getItem('tengel.form') || '{}');
-          const bets = [...TengelLocal.mem.bets.values()]; return { total: TengelWallet.total(), counted: TengelWallet.countedN(), msg: t('#ocrMsg'), chips: [...document.querySelectorAll('#result .chip')].map(c => c.innerText), hp: document.querySelectorAll('#result .hpnote, #recCard [data-k=radd]').length,
+          const bets = [...TengelLocal.mem.bets.values()]; return { total: TengelWallet.total(), counted: TengelWallet.countedN(), msg: t('#ocrMsg'), chips: [...document.querySelectorAll('#result .chip')].map(c => c.innerText), hp: [...document.querySelectorAll('#result .hpnote')].filter(e => e.textContent.includes('馬を選べる')).length + document.querySelectorAll('#recCard [data-k=radd]').length, tyn: [...document.querySelectorAll('#result .hpnote')].map(e => e.innerText),
             reserve: document.querySelectorAll('#recCard [data-rsv=reserve], #recCard [data-rsv=give], #recCard [data-rsv=redo]').length, card: t('#recCard'), closed: f.closed || null, r: q('#fR').value, date: f.date, start: f.start, toast: t('#toast'),
             bets: bets.map(b => ({ id: b.id, r: b.r, state: b.rsv ? b.rsv.state : null, by: b.rsv ? b.rsv.by : null, word: b.rsv ? b.rsv.word : null, types: b.types, stake: b.stake, p1: b.p1 })) }; }"""
         # ① 発走時刻を すぎた レース（10月1日 発走 09:00・いまは 12:00）
         p9.evaluate("window.__ocrLines = %s" % json.dumps([lines9(9, date='10月1日(木)', start='09:00'), tri9(9)], ensure_ascii=False))
         p9.set_input_files('#ocrFile', JPG9); p9.wait_for_timeout(2600)
         c1 = p9.evaluate(CL9)
-        print('   締切済み①:', {k: c1[k] for k in ('total', 'counted', 'chips', 'hp', 'reserve', 'closed', 'date', 'start', 'bets')})
+        print('   締切済み①:', {k: c1[k] for k in ('total', 'counted', 'chips', 'hp', 'tyn', 'reserve', 'closed', 'date', 'start', 'bets')})
         check(c1['total'] == 7000 and '1,000P使ったよ' in c1['msg'] and c1['date'] == '2026-10-01' and c1['start'] == '09:00' and c1['r'] == '9', f'発走 09:00 のレース（10月1日）を 読む → 読み込みの1,000Pは 使う（残り {c1["total"]}P）・日付と 発走時刻が 入る')
         check('締切済みのレース' in c1['msg'] and '発走 09:00を過ぎている' in c1['msg'] and '買い目の予約と結果の記録はできないよ' in c1['msg'] and '1,000Pは使うよ' in c1['msg'], f'読み取りの お知らせに「締切済みのレースだよ（発走 09:00を過ぎている）」と ※の 注意（{c1["msg"][-90:]}）')
         check(bool(c1['closed']) and c1['closed']['by'] == 'time' and c1['closed']['start'] == '09:00' and '締切済み' in c1['chips'] and c1['hp'] == 0 and c1['reserve'] == 0 and '締切済み' in c1['card'] and '発走 09:00を過ぎている' in c1['card'] and '判定は見られるよ' in c1['card'],
@@ -2194,7 +2200,7 @@ try:
             cR.locator(f'[data-k=radd] button[data-v="{t}"]').click(); pR.wait_for_timeout(150)
         LZ = "() => [...document.querySelectorAll('#recCard .rline')].map(l => [l.querySelector('.rlt').innerText, l.querySelector('.rlz').innerText, l.querySelector('.rln').innerText])"
         lz = pR.evaluate(LZ)
-        check(lz == [['馬単①', '第1 人気→中穴', '9点'], ['馬単②', '第2 中穴→人気', '9点'], ['馬単③', '推奨なし', '0点'], ['3連単①', '第1 人気→中穴', '45点'], ['3連単②', '第2 中穴→人気', '45点'], ['3連単③', '推奨なし', '0点']],
+        check(lz == [['馬単①', '第1 人気→中穴', '9点'], ['馬単②', '第2 中穴→人気', '9点'], ['馬単③', '推奨なし', '0点'], ['3連単①', '第1 人気→中穴→人気・大穴', '45点'], ['3連単②', '第2 中穴→人気→人気・大穴', '45点'], ['3連単③', '推奨なし', '0点']],
               f'＋馬単 ×3・＋3連単 ×3 → 推奨（第1・第2）の 行と、推奨を 使いきった あとの「推奨なし」の 行（空・0点）（{lz}）')
         pk = cR.locator('.rline[data-i="5"]')
         check(pk.locator('.rpos').count() == 3 and [pk.locator('.rpos').nth(i).get_attribute('data-side') for i in range(3)] == ['a', 'b', 't'] and pk.locator('.rpos[data-side=a] button.num').count() == 14
@@ -2236,7 +2242,7 @@ try:
         check('3→1' in ovR.locator('details.rvd .betlist').inner_text(), '「組を見る」で 券種ごとの 組（推奨なしの 行の 組も）')
         ovR.locator('[data-rv=result]').click(); pR.wait_for_timeout(900)
         check(pR.locator('#rsvOv').count() == 0 and pR.locator('#v-rec').is_visible() and pR.locator(f'#recList .lrow[data-id="{rR["id"]}"] .rsvf').count() == 1, '「結果を入れる（記録タブ）」→ 窓が 閉じて 記録タブで そのレースの 結果入力が 開く')
-        check('予約：馬単①（人気→中穴）・馬単②（中穴→人気）・馬単③（推奨なし）・3連単①' in pR.locator(f'#recList .lrow[data-id="{rR["id"]}"]').inner_text(), '記録の 行にも「予約：馬単①（人気→中穴）・…・馬単③（推奨なし）…」')
+        check('予約：馬単①（人気→中穴）・馬単②（中穴→人気）・馬単③（推奨なし）・3連単①（人気→中穴→人気・大穴）' in pR.locator(f'#recList .lrow[data-id="{rR["id"]}"]').inner_text(), '記録の 行にも「予約：馬単①（人気→中穴）・…・馬単③（推奨なし）…」')
         # 層別の収支：自己入力を 含む レースは A・B・C に 入れずに「自己入力」の 行
         pR.click('.tabbar button[data-tab=stats]'); pR.wait_for_timeout(900)
         mo = pR.evaluate("""() => { const c = [...document.querySelectorAll('#moneyBody .card')].find(x => x.querySelector('h2') && x.querySelector('h2').innerText.startsWith('層別')); if (!c) return null;
@@ -2252,17 +2258,20 @@ try:
             pR.locator(f'#setCustom [data-pt=unlock1][data-key="type:{tp}"]').click(); pR.wait_for_timeout(150)
             pR.locator(f'#setCustom [data-pt=unlock2][data-key="type:{tp}"]').click(); pR.wait_for_timeout(500)
         pR.click('.tabbar button[data-tab=judge]'); pR.wait_for_timeout(600)
-        zwR = pR.locator('#result [data-k=zwaku]')
-        zr = [{'w': [[x.inner_text() for x in z.locator('.zw1').first.locator('.num').all()]], 'fk': z.locator('[data-t=枠複] .zwc').inner_text(), 'ft': z.locator('[data-t=枠単] .zwc').inner_text()} for z in zwR.all()]
-        z0, z1 = (zr + [{}, {}])[:2]
-        check(zwR.count() == 2 and z0.get('w') == [['4', '2', '6', '5', '3', '1']] and z0.get('fk') == '1-2・1-4・1-6・2-3・2-5・3-4・3-6・4-5・5-6' and z0.get('ft') == '2→1・2→3・2→5・4→1・4→3・4→5・6→1・6→3・6→5'
-              and z1.get('w') == [['5', '3', '1', '4', '2', '6']] and z1.get('fk') == z0.get('fk') and z1.get('ft') == '1→2・1→4・1→6・3→2・3→4・3→6・5→2・5→4・5→6',
-              f'設定タブで 解放して 判定タブに 戻ると ゾーンごとに 枠：第1 人気→中穴（6・2・10 → 7・4・1）＝ 枠 4・2・6 → 5・3・1・枠複 9つ・枠単 9つ（14頭の 枠）・第2 中穴→人気は その 逆（{z0 or "なし"}）')
+        def waku_of(t):      # 第4.334版：券種を 選んで から、その 券種の 推奨ごとの 枠と 組
+            if pR.locator(f'#result .tysec[data-ty="{t}"]').count() == 0: pR.locator(f'#result [data-bty="{t}"]').click(); pR.wait_for_timeout(300)
+            zwR = pR.locator(f'#result .tysec[data-ty="{t}"] [data-k=zwaku]')
+            return [{'w': [x.inner_text() for x in z.locator('.zw1').first.locator('.num').all()], 'c': z.locator(f'[data-t={t}] .zwc').inner_text(), 'n': z.locator('[data-t]').count()} for z in zwR.all()]
+        zk, zt = waku_of('枠複'), waku_of('枠単')
+        check(zk == [{'w': ['4', '2', '6', '5', '3', '1'], 'c': '1-2・1-4・1-6・2-3・2-5・3-4・3-6・4-5・5-6', 'n': 1}]
+              and zt == [{'w': ['4', '2', '6', '5', '3', '1'], 'c': '2→1・2→3・2→5・4→1・4→3・4→5・6→1・6→3・6→5', 'n': 1}, {'w': ['5', '3', '1', '4', '2', '6'], 'c': '1→2・1→4・1→6・3→2・3→4・3→6・5→2・5→4・5→6', 'n': 1}],
+              f'設定タブで 解放して 判定タブで 選ぶと 推奨ごとに 枠：枠複＝人気－中穴 の 1つ（6・2・10 － 7・4・1 ＝ 枠 4・2・6 － 5・3・1・9つ：中穴→人気と まとめる）・枠単＝人気→中穴 と 中穴→人気（9つずつ・14頭の 枠）（{zk}）')
         # 同じ 枠の 2頭（4-4・6-6）：第4.321版の 初期の B層には 人気→大穴が ない ので、買い目を B層の 第2 だけ 人気→大穴に 変えて 見る
         pR.evaluate("() => { const z = { v: 2, act: 1, slots: { 1: { B: [{ a: '人気', b: ['中穴'], t: ['人気', '大穴'] }, { a: '人気', b: ['大穴'], t: ['人気', '大穴'] }] } } }; localStorage.setItem('tengel.zones', JSON.stringify(z)); document.dispatchEvent(new CustomEvent('tengel:zones', { detail: z })); }"); pR.wait_for_timeout(700)
-        zr = [{'fk': z.locator('[data-t=枠複] .zwc').inner_text(), 'ft': z.locator('[data-t=枠単] .zwc').inner_text()} for z in zwR.all()]; z1 = (zr + [{}, {}])[1]
-        check(z1.get('fk') == '2-4・2-6・2-7・4-4・4-6・4-7・6-6・6-7' and z1.get('ft') == '2→4・2→6・2→7・4→4・4→6・4→7・6→4・6→6・6→7' and zwR.count() and '通り' not in zwR.first.inner_text() and '点' not in pR.locator('#result').inner_text(),
+        z1 = {'fk': (waku_of('枠複') + [{}, {}])[1].get('c'), 'ft': (waku_of('枠単') + [{}, {}])[1].get('c')}
+        check(z1.get('fk') == '2-4・2-6・2-7・4-4・4-6・4-7・6-6・6-7' and z1.get('ft') == '2→4・2→6・2→7・4→4・4→6・4→7・6→4・6→6・6→7' and '通り' not in pR.locator('#result').inner_text() and '点' not in pR.locator('#result').inner_text(),
               f'第2を 人気→大穴に 変えた とき：同じ 枠の 2頭（6と5＝4枠・10と9＝6枠）は 4-4・6-6 も入る・通り数／点数は 判定の 画面に 出さない（{z1.get("fk")}）')
+        zwR = pR.locator('#result [data-k=zwaku]')
         if zwR.count():
             zwR.first.scroll_into_view_if_needed(); pR.wait_for_timeout(200)
             pR.locator('#result .zone').first.screenshot(path=os.path.join(W, 't4', 'native_zwaku.png'))

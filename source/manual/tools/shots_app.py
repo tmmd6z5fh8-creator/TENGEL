@@ -60,6 +60,7 @@ FAKE = re.search(r'^FAKE = """(.*?)"""', t, re.S | re.M).group(1)
 FAKE = FAKE.replace("  if (m.name === 'backup') window.__saveBackup(P.text);",
                     "  if (m.name === 'backup') window.__saveBackup(P.text);\n  if (m.name === 'store') val = { found: true, version: '1.1', url: 'https://apps.apple.com/jp/app/id0000000000', notes: '', date: '', error: '' };")
 assert "m.name === 'store'" in FAKE
+assert "window.__TYDEF = '馬単';" in FAKE; FAKE = FAKE.replace("window.__TYDEF = '馬単';", '')      # 第4.334版：写真では「どの券種で買う？」から 写す（券種を 選ぶ）
 OCR_DIR = os.path.join(SRC, 'testdata', 'ocr')
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(0.8)
@@ -227,11 +228,15 @@ try:
         shot(pg, 'judge_info', '.input-col > .card:nth-child(1)', ['#slotJudge', '#ocrRow', '#zoneGo', '#fVenue', '#fDate', '#fR', '#fDist', '#fN', '#fSurf', '#fBaba'])      # 第4.293版：#zoneGo（買い目をカスタム）
         shot(pg, 'judge_odds', '.input-col > .card:nth-child(2)', ['.oheads', '#oddsGrid', '#addRow'])
         shot(pg, 'judge_tri', '.input-col > .card:nth-child(3)', ['#fS1', '#fS1c', '#fS5', '#fS10', '#clearBtn', '#sampleBtn'])
-        shot(pg, 'result_a', '#result', ['.vhead .lbadge', '.vhead .vkubun', '.vhead .vratio', '.vhead .chips', '.hpnote', 'ol.zones > li:nth-child(1) .zflow', 'ol.zones > li:nth-child(1) .znums', 'ol.zones > li:nth-child(1) .zref',
-                                         'ol.zones > li:nth-child(1) .zthird', 'ol.zones > li:nth-child(2)', '.numbers', '.vfoot', '.oldline', '.w5push', '#copyAll', '.rankbox'])
+        # 第4.334版：まず 券種を 選ぶ（いくつでも・番号は まだ 出ない）→「見る」。見方の 写真は 馬単 だけ
+        for tt in ('単勝', '馬単'): pg.locator(f'#result [data-bty="{tt}"]').click(); pg.wait_for_timeout(200)
+        shot(pg, 'result_ask', '#result', ['.vhead', '.tyask'])
+        pg.locator('#result [data-bty="単勝"]').click(); pg.wait_for_timeout(150); pg.locator('#result [data-tygo]').click(); pg.wait_for_timeout(700)
+        shot(pg, 'result_a', '#result', ['.vhead .lbadge', '.vhead .vkubun', '.vhead .vratio', '.vhead .chips', '.tybar', '.hpnote', 'ol.zones > li:nth-child(1) .zflow', 'ol.zones > li:nth-child(1) .zsds', 'ol.zones > li:nth-child(1) .zref',
+                                         'ol.zones > li:nth-child(2)', '.numbers', '.vfoot', '#copyAll', '.rankbox'])
         # ---- 予約 → 記録タブで 結果 → 金額の 欄の「マザーデータにも入れる」（テンゲルデータで 判定した ので「マザーデータ①に記録する？」）----
         # 第4.233版：買い目は 券種ごとの 行（はじめは 行なし）→ 推奨ごとに 馬単（＋3着の ある 推奨は 3連単）の 行を「＋券種」で 足してから 予約
-        nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
+        nz = pg.locator('#result ol.zones > li').count(); t3 = pg.evaluate('() => !!__bk.J().third')
         for tt in ['馬単'] * nz + (['3連単'] * nz if t3 else []):
             pg.locator(f'#recCard [data-k=radd] button[data-v="{tt}"]').click(); pg.wait_for_timeout(150)
         pg.evaluate(FIN_ALL); pg.wait_for_timeout(200)      # 第4.272版：行ごとに「編集を完了」してから 予約
@@ -258,7 +263,7 @@ try:
         f.locator('[data-mpick="2"]').click(); pg.wait_for_timeout(300)
         f.locator('[data-act=rsave]').click(); pg.wait_for_timeout(1200)
         # ---- C層・第2段階 ----
-        tab(pg, 'judge'); load_form(pg, F11)
+        tab(pg, 'judge'); load_form(pg, F11); pg.locator('#result [data-bty="馬単"]').click(); pg.locator('#result [data-tygo]').click(); pg.wait_for_timeout(700)
         shot(pg, 'result_c', '#result', ['.vhead .lbadge', '.vhead .chips', 'ol.zones', '.numbers', '.vfoot'])
         # ---- オッズ画像（端末の 中の 文字認識の かわりに、架空の オッズ画面の 文字を 返す） ----
         pg.evaluate("scrollTo(0, 0)")

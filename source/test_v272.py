@@ -28,8 +28,8 @@ fj, fn, fc = rd('friend/friend.js'), rd('friend/friend_net.js'), rd('friend/frie
 man, at = rd('manual/content_app.html'), rd('app_target.py')
 
 print('■ コード')
-check('function zrsvOk(J) {' in src and 'function rsvZoneGo(J, i) {' in src and 'function rlFocus(i, always) {' in src and 'const rlTodo = (J, d) =>' in src
-      and "data-zrsv=\"${i}\"" in src and '<span>買い目を予約</span></button>' in src and '<div class="zhead">${zf}${zrsvBtn(i, z, zoneReserved(J, z))}</div>' in src and "$('#result').addEventListener('click', e => {" in src,
+check('function zrsvOk(J) {' in src and 'function rsvZoneGo(J, t, i) {' in src and 'function rlFocus(i, always) {' in src and 'const rlTodo = (J, d) =>' in src
+      and "data-zrsv=\"${i}\"" in src and '<span>買い目を予約</span></button>' in src and '<div class="zhead">${zf}${zrsvBtn(ty, i, z, on)}</div>' in src and 'on = zok && zoneReserved(J, ty, i);' in src and "$('#result').addEventListener('click', e => {" in src,
       'src.html：判定の ゾーンの 左の「買い目を予約」（押すと 下の「買い目を追加」で その 推奨の 行を 開く）')
 check("let h = '<h2>買い目を追加</h2>'; const H_SEE = '<h2>買い目</h2>';" in src and '<h2>買い目を追加</h2><p class="small muted" style="margin:0">判定が出たら' in src
       and "h = H_SEE; const done = rs.state === 'done'" in src and src.count("card.innerHTML = H_SEE + `") == 2,
@@ -39,7 +39,7 @@ check("const fin = !!l.fin && pts > 0;" in src and "${fin ? ' fin' : ' todo'}" i
       and '.rline.fin::before{background:var(--ok)}' in src and '.rline::before{content:' in src,
       'src.html：行の 札（完了・未完了・編集中）と 左の 色')
 check(src.count('l.fin = false;') == 3 and "l.fin = true; d.open = -1; redraw(); rlFocus(li, false);" in src and '.map(l => Object.assign(l, { fin: true }))' in src
-      and "if (l.tpl != null && J.set[l.tpl] && lineBets(J, l).length) l.fin = true; }); d.open = -1;" in src,
+      and "if (tplOf(J, l) && lineBets(J, l).length) l.fin = true; }); d.open = -1;" in src,
       'src.html：馬・推奨を かえると 未完了・編集を 完了で 完了・予約した 行（選び直し）と お任せの 行は 完了')
 check("const todo = rlTodo(J, d);\n    if (todo.length) {" in src and '「編集を完了」していない行があるよ' in src and '<p class="rltodo">未完了の行：' in src,
       'src.html：未完了の 行が あると 予約 しない（その 行を 開いて 知らせる）・ボタンの 上に 未完了の 行')
@@ -58,7 +58,7 @@ check("stop: o.stop === true" in fc, 'friend_core.js：やめた しるし（sto
 check('const FIG_PER = 10;' in fj and 'data-fr="figs"' in fj and 'data-fr="figp"' in fj and "if (NET) { NET.changed(); NET.auto(); }" in fj and 'id="frMore"' in fj and '近くの人とフレンドになる' in fj,
       'friend.js：思い出フィギュアは 押すと ページ（1ページ 10体）・名前を 保存したら コードを 作る・その他（近くの 人と など）')
 check('名前を決めると、あなたの<b>フレンドコード</b>が出るよ' in man and '<b>1ページ10体</b>ずつ出るよ' in man and 'ネットのフレンドを始める' not in man
-      and '判定のゾーン（第1・第2…）の見出しの右の<span class="ui">買い目を予約</span>を押すと' in man and '<h3>買い目を追加（判定の下）</h3>' in man and '行の下の<span class="ui">編集を完了</span>を押す' in man,
+      and '推奨（第1・第2…）の見出しの右の<span class="ui">買い目を予約</span>を押すと' in man and '<h3>買い目を追加（判定の下）</h3>' in man and '行の下の<span class="ui">編集を完了</span>を押す' in man,
       '説明書（アプリ）：フレンド（名前 → コード → 探す → 受ける）・思い出フィギュアの ページ・ゾーンの「買い目を予約」・「買い目を追加」・「編集を完了」')
 fx_, eng = rd('fx.js'), rd('engine.js')
 check('const SUPER = 10;' in fx_ and 'if (r >= SUPER) sp.push({ no: +no, rank: r });' in fx_ and "const SUPER_ZONES = [['超超超大穴', 16], ['超超大穴', 13], ['超大穴', 10]];" in fx_
@@ -80,7 +80,7 @@ check('前にあった壁紙' not in man and '光の輪の芝コース' not in m
       and 'フレンド（フレンドの一覧・フレンドコード）も、ファイルにも自動バックアップにも入らないよ' in man and '・フレンドは端末ごとなので' in man
       and '記録タブの「予約レース」からそのレースを開いて、着順を3着まで入れて' in man and '<b>ネットのフレンド</b>と<b>通信対戦</b>（TENGERカードバトル・馬バトル）を使うときだけ' in man,
       '説明書（アプリ）：もう ない 壁紙・前の 版の ど的中の わく・「絵は 増える」を 外した・フレンドは バックアップに 入らない・「結果待ち」の 直し方・サーバーを 通すもの')
-check("d='名前・フレンドコード・申請・ランキング・見せる項目・近くの人と'" in bm and "'pick': {'d': 'ゾーンの「買い目を予約」・券種の行で馬を選んで「編集を完了」'" in bm
+check("d='名前・フレンドコード・申請・ランキング・見せる項目・近くの人と'" in bm and "'pick': {'d': '券種を選ぶ・「買い目を予約」・券種の行で馬を選んで「編集を完了」'" in bm
       and "'record': {'d': '買い目の予約・結果を決める・金額・着順'" in bm, '説明書の 目次の 説明（フレンド・買う馬を選ぶ・結果と収支を記録する）')
 check("('単勝5連勝の' + READ_WHAT(race))" in pu and "'同じ単勝5連勝の読み込みなので0Pだよ'" in src and '読み直し（0P）と単勝5連勝の読み込みは数えないよ' in bx
       and "'5連の予想の'" not in pu and "'${esc(zName(n))}では${pv.n}走。'" in at and "'マザーデータにあるこのレース自身は外して" in at,
@@ -128,7 +128,7 @@ pth = os.path.join(SRV, 'APP', 'index.html'); page = open(pth, encoding='utf8').
 assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 mh = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('第1・第2…の順。矢印は1着→2着。右の「買い目を予約」を押すと、下の「買い目を追加」でそのゾーンの行が開くよ' in mh and '下の「買い目を追加」のカード' in mh and '<b>1ページ10体</b>' in mh,
+check('第1・第2…の順。馬単の矢印は1着→2着。右の「買い目を予約」を押すと、下の「買い目を追加」でその推奨の行が開くよ' in mh and '下の「買い目を追加」のカード' in mh and '<b>1ページ10体</b>' in mh,
       'アプリの 説明書：判定の 見方（ゾーンの「買い目を予約」）・フレンド')
 check('レースを入れる</span>を押すと、単勝5連勝のページの上に入力の欄が出るよ' in mh and 'WIN5' not in mh and '5連の予想' not in mh and '前にあった壁紙' not in mh
       and (('<dt>記号A〜R</dt>' in mh and '大穴以上（大穴・超大穴・超超大穴・超超超大穴）が入ったレース' in mh and '（判定＋着順・手で入れた・まとめてデータを作成で入れた）' in mh) or 'id="s-glossary"' not in mh)
@@ -202,8 +202,8 @@ try:
           return { bw: Math.round(r.width), bh: Math.round(r.height), right: r.left >= Math.max(...sp) + 4, inCard: r.right <= lr.right - 4, mid: Math.round(Math.abs((r.top + r.bottom) / 2 - (fr.top + fr.bottom) / 2) * 10) / 10,
             txt: b.innerText, fs: getComputedStyle(b).fontSize }; }""")
         print('   ', zb, lay)
-        check(zb == ['第1（中穴→人気）の買い目を予約', '第2（人気→大穴）の買い目を予約'] and c0['h2'] == '買い目を追加' and not R.evaluate(LINES)
-              and 'ゾーンの「買い目を予約」を押すと、下の「買い目を追加」でそのゾーンの買い目を選べるよ' in note,
+        check(zb == ['馬単 第1（中穴→人気）の買い目を予約', '馬単 第2（人気→大穴）の買い目を予約'] and c0['h2'] == '買い目を追加' and not R.evaluate(LINES)
+              and '「買い目を予約」を押すと、下で馬を選べるよ' in note,
               'ゾーン 2つの 左に「買い目を予約」・はじめの 見出しは「買い目を追加」（行は まだ ない）・判定の 一言')
         check(lay and lay['right'] and lay['inCard'] and lay['mid'] <= 3 and lay['bh'] < 40 and lay['txt'] == '買い目を予約',
               f'「買い目を予約」は ゾーンの 見出し（中穴 → 人気）の 右（同じ 行・カードの 中：まさちゃん 08:52 の 赤い 四角）{lay}')

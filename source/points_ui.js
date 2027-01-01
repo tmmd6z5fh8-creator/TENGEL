@@ -746,10 +746,11 @@
   const TOY_DESC = { drop: 'トレーニングセンターの台で、ボールを使って遊ぶ', cb: '馬のカードで5ターン勝負する' };
   // おもちゃの 解放を 聞く 窓（第4.212版）：入口を 押した とき（カードバトルの 丸い ボタン：cb/cb_launch.js・お世話チャレンジの 入口：tc/tc_app.js）。
   //   もう 解放して いれば すぐ true。「解放する」で ポイントを 使って 解放 → true。「やめる」・外を 押す・足りない → false（足りない ときは「ポイントを買う」）
+  // 第4.334版（まさちゃん 2027/1/1 20:51「番号を表示する前に、券種を選ぶようにして！」）：判定の「どの券種で買う？」で 🔒の 券種を 押した ときも 同じ 窓（typeAsk：500P）
   let toyBusy = null;
-  function toyAsk(id) {
-    const name = P.toyName(id), key = 'toy:' + id;
-    if (!name) return Promise.resolve(false);
+  const toyAsk = id => { const name = P.toyName(id); return name ? askUnlock('toy:' + id, 'おもちゃ', name, P.COST.toy, 'ずっと遊べるよ') : Promise.resolve(false); };
+  const typeAsk = t => P.UNLOCK_TYPES.includes(t) ? askUnlock('type:' + t, '券種', t, P.COST.type, 'ずっと使えるよ') : Promise.resolve(false);
+  function askUnlock(key, kind, name, cost, ever) {
     if (toyBusy) return toyBusy;
     toyBusy = walletReady.then(() => new Promise(done => {
       if (unlocked(key)) return done(true);
@@ -757,12 +758,12 @@
         + '#toyOv .toybox{width:100%;max-width:340px;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#1b2333);border:1px solid var(--line,#d8d2c0);border-radius:14px;padding:18px 16px 16px;font-family:var(--font-body);font-size:14px;line-height:1.7;box-shadow:0 10px 36px rgba(0,0,0,.35)}'
         + '#toyOv h2{margin:0 0 8px;font-size:17px;line-height:1.4}#toyOv p{margin:0 0 8px}#toyOv .toyhv{font-size:12.5px;color:var(--muted,#667)}#toyOv .toyng{color:var(--bad,#b3261e);font-weight:700}#toyOv .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#toyOv .row .btn{flex:1 1 auto}'; document.head.appendChild(st); }
       const old = $('#toyOv'); if (old) old.remove();
-      const ov = document.createElement('div'); ov.id = 'toyOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `おもちゃ「${name}」の解放`);
+      const ov = document.createElement('div'); ov.id = 'toyOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `${kind}「${name}」の解放`);
       const paint = () => {
-        const t = avail(), ok = t >= P.COST.toy;
-        ov.innerHTML = `<div class="toybox"><h2>🔒 ${esc(name)}</h2><p>おもちゃ「${esc(name)}」は、<b>${pts(P.COST.toy)}</b>で解放すると、ずっと遊べるよ。</p><p class="toyhv">今 ${pts(t)}</p>`
-          + (ok ? `<div class="row"><button class="btn primary" type="button" data-toy="go">${pts(P.COST.toy)}を使って解放する</button><button class="btn ghost" type="button" data-toy="no">やめる</button></div>`
-            : `<p class="toyng">ポイントが足りないよ（あと${pts(P.COST.toy - t)}）</p><div class="row"><button class="btn primary" type="button" data-toy="buy">ポイントを買う</button><button class="btn ghost" type="button" data-toy="no">やめる</button></div>`) + '</div>';
+        const t = avail(), ok = t >= cost;
+        ov.innerHTML = `<div class="toybox"><h2>🔒 ${esc(name)}</h2><p>${kind}「${esc(name)}」は、<b>${pts(cost)}</b>で解放すると、${ever}。</p><p class="toyhv">今 ${pts(t)}</p>`
+          + (ok ? `<div class="row"><button class="btn primary" type="button" data-toy="go">${pts(cost)}を使って解放する</button><button class="btn ghost" type="button" data-toy="no">やめる</button></div>`
+            : `<p class="toyng">ポイントが足りないよ（あと${pts(cost - t)}）</p><div class="row"><button class="btn primary" type="button" data-toy="buy">ポイントを買う</button><button class="btn ghost" type="button" data-toy="no">やめる</button></div>`) + '</div>';
       };
       let busy = false;
       const close = v => { ov.remove(); done(v); };
@@ -776,7 +777,7 @@
         busy = true; b.disabled = true; let ok = false;
         try { ok = await unlock(key); } catch (x) { ok = false; }
         busy = false;
-        if (ok) { paintCustom(); toast(`✅ おもちゃ「${name}」を解放したよ（残り ${pts(total())}）`, 3600); close(true); } else paint();
+        if (ok) { paintCustom(); toast(`✅ ${kind}「${name}」を解放したよ（残り ${pts(total())}）`, 3600); close(true); } else paint();
       });
       paint(); document.body.appendChild(ov);
       try { const f = $('[data-toy=go],[data-toy=no]', ov); if (f) f.focus({ preventScroll: true }); } catch (x) { /* なし */ }
@@ -1623,7 +1624,7 @@
     toy: { has: id => unlocked('toy:' + id), ask: toyAsk, list: () => P.TOYS.map(t => ({ id: t[0], name: t[1], on: unlocked('toy:' + t[0]) })), cost: P.COST.toy },      // 第4.212版：おもちゃ
     old: OLD,                                                                                                                                                            // 第4.212版：古い 履歴を まとめる
     balance: () => B(), total, events: () => (W ? W.events.slice() : []), countedN,
-    readCharge, readWill, countRace, unlocked, typeLocked, slotUnlocked, unlock, claim, goSettings, lockZoom, gateOpen, gateClose, openMissions, closeMissions, openPoints, closePoints,
+    readCharge, readWill, countRace, unlocked, typeLocked, typeAsk, slotUnlocked, unlock, claim, goSettings, lockZoom, gateOpen, gateClose, openMissions, closeMissions, openPoints, closePoints,
     // 第4.130版：トレーニングセンターの 当たり（お世話の ポイント・ルーレット）→ 獲得ポイント（無償）。id は 1回だけ
     //   第4.139版：上限（99,999P）を こえる ぶんは 消さずに あずかる（ミッションの 窓の「あずかりポイント」→ 使って あきが できたら 補充）
     //   第4.254版：quiet（true か、true を 返す 関数＝トレーニングセンターが 開いて いる）＝保存 だけ・画面の 書き直しは あとで 1回（flush・トレーニングセンターを 閉じた とき）

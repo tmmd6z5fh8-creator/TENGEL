@@ -25,7 +25,8 @@ def bottom(name, sel, pad):   # 要素の下のふちから pad 下（raw px）�
 
 
 CROP = {  # name: (top, bottom) in raw px。画面が変わっても切る場所がずれないように、要素の位置から決めるものもある
-    'result_c': (0, 1330), 'ocr_need': (0, 720),
+    'result_c': (0, bottom('result_c', '.numbers', 12) if D == '/man_app' else 1330), 'ocr_need': (0, 720),      # 第4.334版：App Store版は 番号の 表まで
+    'result_ask': (0, bottom('result_ask', '.tyask', 14)),                       # App Store版（第4.334版）：「どの券種で買う？」まで
     'ocr_done': (0, bottom('ocr_done', '#ocrMsg', 14)),                          # App Store版：読み取ったあとの案内まで
     'record_open': (top('record_open', '[data-act=save]', 21), None),           # 開いた記録の下のボタンから
     'set_mother': (0, top('set_mother', '#slotEdit .mdtools', 12)),             # レースのデータのボタンの前まで（ボタンは md_tools の写真）

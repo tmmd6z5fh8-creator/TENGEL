@@ -38,7 +38,7 @@ check(not inl and "im.addEventListener('error', () => f(im), { once: true });" i
       f'④ pt_note.js に タグに 書いた スクリプト（onerror など）が ない（App Store版の ページは 動かさない：Content-Security-Policy）→ 絵が ないときは wire で 見張る {inl}')
 check(set(imgs) == set(used) == set(HPI) and all(list(imgs[k]) == HPI[k] for k in imgs),
       f'④ 絵（help/img）{len(imgs)}まい ＝ 使い方で 使う 絵 ＝ pt_note.js のHPI（大きさも 同じ）')
-check(all(os.path.getsize(os.path.join('help', 'img', k + '.webp')) < 120 * 1024 for k in imgs) and sum(os.path.getsize(os.path.join('help', 'img', k + '.webp')) for k in imgs) < 800 * 1024,      # 第4.251版：単勝5連勝の 7まい（約 250KB）を 足して 760KB まで・第4.271版：撮り直し（文字の スペース）で 800KB まで
+check(all(os.path.getsize(os.path.join('help', 'img', k + '.webp')) < 120 * 1024 for k in imgs) and sum(os.path.getsize(os.path.join('help', 'img', k + '.webp')) for k in imgs) < 860 * 1024,      # 第4.334版：「券種を選ぶ」の 絵（48KB）を 足して 860KB まで・第4.251版：単勝5連勝の 7まい（約 250KB）を 足して 760KB まで・第4.271版：撮り直し（文字の スペース）で 800KB まで
       f'④ 絵は 小さい（1まい 120KB 未満・ぜんぶで {sum(os.path.getsize(os.path.join("help", "img", k + ".webp")) for k in imgs) // 1024}KB）')
 check("window.TengelHelp = { open: hOpen, close: hClose" in hp and "const HELP = { judge: ['判定の使い方', hJudge], plan: ['作戦会議の使い方', hPlan], drop: ['お世話チャレンジの遊び方', hDrop], shoot: ['射的抽選の遊び方', hShoot], bulk: ['まとめてデータの作り方', hBulk], w5: ['単勝5連勝の使い方', hW5] };" in hp
       and "'#tgHelp{z-index:96}'" in hp and "CSS.replace(/#ptNote/g, ':is(#ptNote,#tgHelp)') + HCSS" in hp and "q.addEventListener('click', () => hOpen('judge', q));" in hp and "b.insertAdjacentElement('afterend', q);" in hp,
@@ -155,8 +155,8 @@ try:
             i1 = pg.evaluate(HINFO)
             check(i1 and i1['kind'] == 'judge' and i1['z'] == 96 and i1['h2'] == ['画像を読み込んで判定 → 予約 → 記録！'] and i1['sec'] == ['① 読み込む画像', '② 買い目予約', '③ 結果入力', '④ 結果記録'] and i1['mson'],
                   f'① [{tag}] 「！」→ 判定の使い方（① 読み込む画像 ② 買い目予約 ③ 結果入力 ④ 結果記録）・いちばん 上（z 96）')
-            check(i1['imgs'] == ['manual/hp_odds.webp', 'manual/hp_tri.webp', 'manual/hp_ocr.webp', 'manual/hp_buy.webp', 'manual/hp_rsv.webp', 'manual/hp_res.webp', 'manual/hp_pay.webp', 'manual/hp_rec.webp', 'manual/hp_stat.webp']
-                  and i1['ok'] == 9 and all(i1['ar']), f'① [{tag}] 絵 9まい（単勝の 画面・3連単の人気順・読み込んだ あと・買い目・結果待ち・1〜3着・金額・記録・実測回収）が 出る・形の まま {i1["ok"]}')
+            check(i1['imgs'] == ['manual/hp_odds.webp', 'manual/hp_tri.webp', 'manual/hp_ocr.webp', 'manual/hp_type.webp', 'manual/hp_buy.webp', 'manual/hp_rsv.webp', 'manual/hp_res.webp', 'manual/hp_pay.webp', 'manual/hp_rec.webp', 'manual/hp_stat.webp']
+                  and i1['ok'] == 10 and all(i1['ar']), f'① [{tag}] 絵 10まい（単勝の 画面・3連単の人気順・読み込んだ あと・券種を選ぶ〈第4.334版〉・買い目・結果待ち・1〜3着・金額・記録・実測回収）が 出る・形の まま {i1["ok"]}')
             check('同じレースのスクショを1〜3枚' in i1['txt'] and '買い目を予約' in i1['txt'] and '結果を決める' in i1['txt'] and '記録する' in i1['txt'] and '1レース 1,000P' in i1['txt'] and '実測・回収' in i1['txt'],
                   f'① [{tag}] 中身：1〜3枚・「買い目を予約」・「結果を決める」・「記録する」・読み込みは1,000P・実測・回収')
             check(i1['wide'] and i1['g2'] == [True], f'① [{tag}] 横に はみ出さない・見本の 画面 2まいは 横に 並ぶ（{vw}px）')

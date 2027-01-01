@@ -91,6 +91,7 @@ SHOTS = {
         ('ol.zones > li:nth-child(1) .zref', .25), ('ol.zones > li:nth-child(1) .zthird', .09)]),
     'result_a2': ('判定結果の画面の下半分', '下半分（第2のゾーンと、その下）', [('.numbers', .14), ('.vfoot', .045), ('.oldline',), ('.w5push',), ('#copyAll',), ('details.full',)], 8),
     'result_c': ('判定結果の画面（C層・第2段階の例）', 'C層・第2段階の例。推奨ゾーンが3本になって、大穴・超大穴の番号も出るよ（画面は例）', []),
+    'result_ask': ('券種を選ぶ画面', '判定が出たら、まず券種を選ぶ（単勝と馬単を選んだところ。画面は例・架空のレース）', []),      # 第4.334版（App Store版だけ）：まさちゃん 2027/1/1 20:51「番号を表示する前に、券種を選ぶようにして！」
     'pick_before': ('ゾーンの番号（押す前）', '押す前：はじめは全部選んだ状態', []),
     'pick_after': ('ゾーンの番号（4番を外したあと）', '2着の4番を押すと、うすくなる＝買わない馬', [], 1, ['button.hp.off']),
     'record_1': ('結果・収支の記録の欄（上）', '馬単と3連単を買って的中した例（画面は例）', [('[data-k=status]', .2), ('[data-k=types]',), ('[data-k=amts]',)]),
@@ -132,7 +133,7 @@ SHOTS = {
     'upd_data': ('設定のデータの更新', '設定 → データの更新（画面は例）', [('#sdCur',), ('#sdCheck',), ('#sdApply',)]),
 }
 # App Store版だけの写真（Web版では使わない）
-APP_ONLY_SHOTS = {'upd_bars', 'upd_app', 'upd_data', 'ocr_done', 'md_bulk', 'md_bulk_pick', 'w5_rsv', 'w5_resin', 'w5_amt'}
+APP_ONLY_SHOTS = {'result_ask', 'upd_bars', 'upd_app', 'upd_data', 'ocr_done', 'md_bulk', 'md_bulk_pick', 'w5_rsv', 'w5_resin', 'w5_amt'}
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&family=IBM+Plex+Mono:wght@500;600&display=swap">')
@@ -166,7 +167,7 @@ APP_ITEM = {'backup': {'t': 'バックアップ', 'd': '記録を守る・機種
             'glossary': {'d': '層・比・ゾーン・参考判定…'},
             # 第4.233版：買う 馬は 判定の 下の「買い目」で 券種の 行ごとに 選ぶ（判定の ゾーンは 推奨の 提示 だけ）
             # 第4.272版：ゾーンの「買い目を予約」・行ごとの「編集を完了」
-            'pick': {'d': 'ゾーンの「買い目を予約」・券種の行で馬を選んで「編集を完了」', 'kw': '馬番 選ぶ 買う馬 行 券種 推奨 お任せ 自己入力 推奨なし 薄い 枠 枠複 枠単 枠連 買い目を予約 買い目を追加 編集を完了 完了 未完了'},
+            'pick': {'d': '券種を選ぶ・「買い目を予約」・券種の行で馬を選んで「編集を完了」', 'kw': '券種を選ぶ どの券種で買う 単勝 複勝 馬連 馬単 ワイド 3連複 3連単 馬番 選ぶ 買う馬 行 券種 推奨 お任せ 自己入力 推奨なし 薄い 枠 枠複 枠単 枠連 買い目を予約 買い目を追加 編集を完了 完了 未完了'},
             'record': {'d': '買い目の予約・結果を決める・金額・着順', 'kw': '記録 保存 券種 購入額 回収額 着順 未購入 払い戻し 予約 自己入力 結果待ち 締切 発走 編集を完了 諦める'},
             # 第4.123版：アプリに 入っている データは「テンゲルデータ」・自分の データは「マザーデータ①〜③」
             # 第4.212版：古い 台帳の リセット（App Store版 だけ）を さがせる ように
@@ -179,8 +180,11 @@ APP_ITEM = {'backup': {'t': 'バックアップ', 'd': '記録を守る・機種
 APP_SHOT = {'set_mother': ('テンゲルデータ・マザーデータ', '設定 → テンゲルデータ・マザーデータ'),
             'md_tools': ('マザーデータの編集の中の、レースのデータのボタン', '設定 → マザーデータ①〜③ → 編集'),
             'md_record': ('結果の記録の「マザーデータにも入れる」の欄', '「マザーデータにも入れる」（画面は例・架空のレース）'),
-            'result_c': ('判定結果の画面（C層③の例）', 'C層③の例。推奨ゾーンが3本になって、大穴・超大穴の番号も出るよ（画面は例）')}      # 第4.326版：C層の 区分の 名前（C層①・②・③）
+            'result_a1': ('判定結果の画面の上半分（A層・馬単を選んだとき）', 'A層の例・上半分（馬単を選んだとき。画面は例・架空のレース）'),
+            'result_a2': ('判定結果の画面の下半分', '下半分（第2の推奨と、その下）'),
+            'result_c': ('判定結果の画面（C層③の例）', 'C層③の例（馬単を選んだとき）。推奨が3本になって、大穴・超大穴の番号も出るよ（画面は例）')}      # 第4.326版：C層の 区分の 名前（C層①・②・③）
 APP_MARKS = {'judge_info': [('#slotJudge',), ('#ocrRow', .3), ('#zoneGo',), ('#fVenue',), ('#fR',), ('#fN',), ('#fBaba',)],      # 第4.293版：オッズ画像から読み取る の 下の「買い目をカスタム」
+             'result_a1': [('.vhead .vkubun',), ('.vhead .vratio', .45), ('.vhead .chips', .3), ('.tybar', .26), ('ol.zones > li:nth-child(1) .zflow',), ('ol.zones > li:nth-child(1) .zsds',), ('ol.zones > li:nth-child(1) .zref', .5)],      # 第4.334版：券種の ボタン・着ごとの 番号
              'result_a2': [('.numbers', .14), ('.vfoot', .045), ('#copyAll',), ('.rankbox', .06)],   # App Store版：「全STEPを表示」の かわりに 人気順位の 表・第4.271版：「単勝5連勝に入れる」の 行は アプリに ない
              'set_mother': [('#bgOpenBtn',), ('#slotList', .075), ('#slotList', .31), ('#slotEdit', .075)],   # 第4.249版：上に「📝 まとめてデータを作成」（テンゲルデータの 行・マザーデータ①の 行の まん中）
              'set_zone': [('.zdsel', .1), ('.zk-tabs', .2), ('.zk-head',), ('ol.zedit > li:nth-child(1)', .06), ('.zr-line',), ('.zr-stat',)],      # 第4.321版：①は いちばん 上の「どのデータの買い目？」（データごとに 分けた）

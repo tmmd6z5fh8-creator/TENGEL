@@ -125,7 +125,7 @@ try:
         b = pw.chromium.launch(args=ARGS)
         if on('name'):
             print('■ ② ③ 判定・買い目編集・実測・記録・書き出し（App Store版）')
-            ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True); ctx.add_init_script(FAKE)
+            ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=True); ctx.add_init_script(FAKE); ctx.add_init_script("window.__TYDEF = '馬単';")      # 第4.334版：判定は 券種を 選んで から（ここは 馬単を 選んだ ことに）
             ctx.expose_binding('__saveBackup', lambda s_, t_: None); ctx.expose_binding('__marker', lambda s_, q_: {'ok': True, 'has': False, 'value': None}); ctx.route('**/__native/autobackup.json', lambda r_: r_.fulfill(status=404, body='not found')); ctx.route(re.compile(r'^https?://(?!localhost)'), lambda r_: r_.abort())
             pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(APP); pg.wait_for_timeout(1500); gate(pg); pg.wait_for_timeout(1500)
             for lab, foot, short, third, f in RACES:
@@ -141,7 +141,7 @@ try:
             check([x[0] for x in g] == ['C層①', 'C層②', 'C層③'] and not any(w in x[1] for x in g for w in OLD), f'買い目編集の 見出しと 説明（{g}）')
             # 前の 版で 決めた 買い目・記録（しるしは C0／C1／C2 の まま）が 新しい 名前で 出る
             pg.evaluate("(z) => document.dispatchEvent(new CustomEvent('tengel:zones', { detail: z }))", {'v': 2, 'act': 1, 'slots': {'1': {'C2': [{'a': '超大穴', 'b': ['人気'], 't': ['人気']}]}}}); pg.wait_for_timeout(700)
-            q = pg.evaluate("()=>[T.isCustom('C2'),document.querySelector('#result .zflow').innerText.replace(/\\s+/g,''),document.querySelector('#result .vkubun').textContent.trim(),window.__judgeTextApp()]")
+            q = pg.evaluate("()=>[T.isCustom('C2'),[...document.querySelectorAll('#result .zone:first-child .zflow > span:not(.zn):not(.prov)')].map(e=>e.textContent).join(''),document.querySelector('#result .vkubun').textContent.trim(),window.__judgeTextApp()]")
             check(q[0] and q[1] == '超大穴→人気' and q[2].endswith('C層③') and '④3着判定：3着【人気】' in q[3], f'保存して ある 買い目（C2）は そのまま C層③に（{q[:3]}）'); pg.evaluate("() => document.dispatchEvent(new CustomEvent('tengel:zones', { detail: null }))"); pg.wait_for_timeout(400)
             import random; rnd = random.Random(5); mine = []
             for i in range(60):

@@ -132,7 +132,10 @@ try:
         rt = T('#result') or ''
         check('参考的中率' not in rt and '%' not in rt and '人気→人気率' not in rt and '3連単ゾーン的中' not in rt and 'n=' not in rt,
               f'判定に ％・参考的中率・人気→人気率・3連単ゾーン的中・n が出ない（{[w for w in ("参考的中率", "%", "人気→人気率", "3連単ゾーン的中", "n=") if w in rt]}）')
-        check('推奨' in rt and '→' in rt and 'レース判定：A層' in rt and '※人気は配当低めになりやすい' in rt, '推奨ゾーン・レース判定の 区分・3着の 注意（文字）は 出る')
+        check('もとの推奨' not in rt and '→' in rt and 'レース判定：A層' in rt and '※人気は配当低めになりやすい' not in rt, '馬単の 推奨・レース判定の 区分（文字）は 出る')
+        pg.locator('#result [data-bty="3連単"]').click(); pg.wait_for_timeout(300); r3 = T('#result') or ''      # 第4.334版：3着は 3連単を 選んだ とき
+        check('※人気は配当低めになりやすい' in r3 and '参考的中率' not in r3 and '%' not in r3 and 'n=' not in r3, '3連単を 選ぶと 3着の 注意（文字）も 出る・％と 数は 出ない')
+        pg.locator('#result [data-bty="3連単"]').click(); pg.wait_for_timeout(300)      # もう 一度 押すと 外れる（馬単だけに もどる）
         jt = pg.evaluate("window.__judgeText()") or ''
         check('参考的中率' not in jt and '%' not in jt and '人気→人気率' not in jt and '3連単ゾーン的中' not in jt and '■STEP4' in jt and '理由：' in jt,
               '全文コピーにも ％・参考的中率が ない（理由・区分は ある）')

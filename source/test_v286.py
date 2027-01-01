@@ -280,7 +280,8 @@ if [x for x in PARTS if x in ('board', 'app', 'ultra', 'win5', 'moon', 'close')]
                       f'③行の 中の「＋馬単」：馬単②（券種の 順に 入る）・「＋馬単②の行を足したよ」（{c3["toast"]}）')
                 pg.locator('#recCard .rline.open [data-k=raddl] button[data-v=複勝]').click(); pg.wait_for_timeout(200)
                 c4 = pg.evaluate(C)
-                check(len(c4['lines']) == 3 and 'Pカスタム' in c4['toast'], f'②🔒の 券種（行の 中の 複勝）は 足せない（Pカスタムの 案内）')
+                check(len(c4['lines']) == 3 and '券種「複勝」は、500Pで解放すると' in (pg.locator('#toyOv').inner_text() if pg.locator('#toyOv').count() else ''), f'②🔒の 券種（行の 中の 複勝）は 足さない（第4.334版：その 場で 解放の 窓）')
+                pg.locator('#toyOv [data-toy=no]').click(); pg.wait_for_timeout(200)
                 check(not er, f'エラーなし（{er[:2]}）')
                 ctx.close()
             if 'ultra' in PARTS:

@@ -167,7 +167,7 @@ try:
         pg.wait_for_timeout(500)
 
         print('■ ① 初期の 買い目（超超大穴・超超超大穴は 入らない）')
-        FLOWS = "() => [...document.querySelectorAll('#result .zones .zflow')].map(e => e.innerText.replace(/\\s+/g, ''))"
+        FLOWS = "() => [...document.querySelectorAll('#result .zones .zflow')].map(e => [...e.querySelectorAll('span:not(.zn):not(.prov)')].map(x => x.textContent).join(''))"      # 第4.334版：馬単を 選んだ とき（第○・暫定の 札を のぞく）
         txt0 = pg.evaluate("() => window.__judgeText()")
         j0 = { 'kubun': 'C2' if '区分：【C層③】' in txt0 else txt0[:0], 'set': [f.replace('※暫定・同一ゾーン例外', '') for f in pg.evaluate(FLOWS)], 'custom': pg.evaluate("() => T.isCustom()") }
         nums = pg.evaluate(NUMS)
@@ -224,6 +224,9 @@ try:
         nums = pg.evaluate(NUMS); zs = {x['z']: x for x in nums or []}
         flows = pg.evaluate(FLOWS)
         print('   ', flows, zs.get('超超大穴'), zs.get('超超超大穴'))
+        # 第4.334版：番号の 表は 選んだ 券種で 使う ゾーンだけ → 3着に 使う 超超超大穴は 3連単を 足すと ふつうの 番号に なる
+        check(zs['超超超大穴']['chips'] == [] and '買い目に使わない' in zs['超超超大穴']['hide'], f'馬単だけ：3着の 超超超大穴は まだ 使わない（{zs["超超超大穴"]}）')
+        pg.locator('#result [data-bty="3連単"]').click(); pg.wait_for_timeout(300); zs = {x['z']: x for x in pg.evaluate(NUMS) or []}; pg.locator('#result [data-bty="3連単"]').click(); pg.wait_for_timeout(300)
         check(flows[0].startswith('人気→大穴／超大穴／超超大穴') and zs['超超大穴']['chips'] == [14, 11, 15] and zs['超超大穴']['hide'] == '複勝順'
               and zs['超超超大穴']['chips'] == [16] and zs['超超超大穴']['hide'] == '複勝順', f'判定の 第1 人気→大穴／超大穴／超超大穴・番号の 表に 超超大穴 14・11・15・超超超大穴 16（3着に 使う）が ふつうの 番号で（複勝順）')
         txt = pg.evaluate("() => window.__judgeText()")

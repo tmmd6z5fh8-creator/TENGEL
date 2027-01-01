@@ -129,7 +129,7 @@ if 'app' in PARTS:
             check(not s1['bar'] and s1['dn'], f'判定の 所：帯は 出ない・白い 丸の「↓」（買い目の カードは 下：{round(s1["cT"])}px）')
             if SHOT: os.makedirs(SHOT, exist_ok=True); pg.screenshot(path=os.path.join(SHOT, 'v288_judge.png'))
             s2 = to_top('#result .rankbox', 4)
-            check(s2['bar'] and s2['go'] == '判定へ' and re.search(r'\d+R 第1 ', s2['mz']) and not s2['dn'] and s2['jB'] <= s2['hd'] + 1,
+            check(s2['bar'] and s2['go'] == '判定へ' and re.search(r'\d+R 馬単 第1 ', s2['mz']) and not s2['dn'] and s2['jB'] <= s2['hd'] + 1,
                   f'人気順位の 表の 所（判定の 中身は 上の 帯の 下）：「判定へ」の 帯（{s2["mz"]}）・↓は 出ない')
             if SHOT: pg.screenshot(path=os.path.join(SHOT, 'v288_rank.png'))
             # まさちゃんの 写真と 同じ 所：表の 下の はし（3連単の 行）が 丸い ボタンの 列の すぐ 上

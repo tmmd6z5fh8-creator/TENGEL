@@ -33,6 +33,7 @@ def check(c, label):
 
 
 FAKE = """
+window.__TYDEF = '馬単';     // 第4.334版：判定の「どの券種で買う？」は 馬単を 選んだ ことに（選ぶ 流れは test_v334.py）
 window.__NATIVE_INFO = { version: '1.0', build: '7', device: 'phone' };
 window.__notify = { auth: 'notDetermined', items: [], calls: [] };
 window.__marks = {};

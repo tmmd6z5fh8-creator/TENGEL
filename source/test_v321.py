@@ -124,7 +124,8 @@ def tab(pg, t): pg.evaluate("(t) => { const vis = getComputedStyle(document.quer
 ZG = "() => T.getZones()"
 LSZ = "() => JSON.parse(localStorage.getItem('tengel.zones') || 'null')"
 DBZ = "async () => { const z = await TengelLocal.getSetting('zones'); return z === undefined ? null : z; }"
-JZ = "() => [...document.querySelectorAll('#result ol.zones > li')].map(l => [l.querySelector('.zflow').innerText.replace(/\\s+/g, ''), (l.querySelector('.zthird .t3') || {}).innerText || ''])"
+# 第4.334版：判定は 券種を 選んで から（ここは 馬単：FAKE の __TYDEF）。3着は 3連単の 推奨（__bk.set）で 見る
+JZ = "() => { const t3 = __bk.set('3連単'); return [...document.querySelectorAll('#result ol.zones > li')].map((l, i) => [[...l.querySelectorAll('.zflow > span:not(.zn):not(.prov)')].map(e => e.textContent).join(''), t3[i] && t3[i].t.length ? '3着：' + t3[i].t.join('・') : '']); }"
 CARD = """() => { const c = document.querySelector('#zoneCard'); return { h: c.querySelector('h2').innerText.replace(/\\s+/g, ' ').trim(), on: (c.querySelector('.zdchip.on b') || {}).textContent, chips: [...c.querySelectorAll('.zdchip')].map(x => x.innerText.replace(/\\s+/g, ' ').trim()),
   rows: [...c.querySelectorAll('.zr-label')].map(x => x.textContent), note: (c.querySelector('.zdnote') || {}).textContent || '', stat: c.querySelectorAll('.zr-stat').length, sum: (c.querySelector('.zsum') || {}).innerText || '', msg: (document.querySelector('#zmsg') || {}).textContent, copy: [...c.querySelectorAll('[data-zact=copy]')].map(x => x.textContent), init: c.querySelector('.zk-head').innerText.replace(/\\s+/g, ' ') }; }"""
 ROWS2 = """(n) => TengelLocal.slots.replace(n, Array.from({ length: 12 }, (_, i) => ({ id: 'z' + n + '-' + i, date: '2026-11-' + String(i + 1).padStart(2, '0'), r: 5 + i % 6, dist: 1600, surface: '芝', baba: '良', n: 14, tan1: 2.0, s1: 26, p1: i % 2 ? 1 : 5, p2: i % 2 ? 5 : 2, p3: 8, cnt: 1, venue: 'ひがし' })), { source: 'input', keepPrev: false })"""      # 比 13 ＝ B層・人気→中穴／中穴→人気・3着 大穴

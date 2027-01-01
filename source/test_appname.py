@@ -61,6 +61,7 @@ GATE_SKIP = "try { localStorage.setItem('tengel.gateSeen', '1'); } catch (e) {} 
 FAKE = """
 window.__NATIVE_INFO = { version: '1.0', build: '1', device: 'phone' };
 window.__bridge = [];
+window.__TYDEF = '馬単';     // 第4.334版：判定の「どの券種で買う？」は 馬単を 選んだ ことに（選ぶ 流れは test_v334.py）
 window.webkit = { messageHandlers: { tengel: { postMessage: function (m) { window.__bridge.push({ name: m.name, payload: m.payload }); setTimeout(function () { window.__nativeReply(m.id, true, true); }, 20); } } } };
 """
 # 画面の中の文字（見える文字・入力欄・ボタンの説明・画像の説明・選べる候補）を全部集める
@@ -79,7 +80,7 @@ def rsv_lines(pg):
     """第4.233版：買い目の 行がないときは、前の 版の はじめの 形（推奨ごとに 馬単・3着の ある 推奨は 3連単も）の 行を「＋券種」で 足す"""
     card = pg.locator('#recCard')
     if card.locator('.rline').count() or not card.locator('[data-k=radd]').count(): return
-    nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
+    nz = pg.locator('#result ol.zones > li').count(); t3 = pg.evaluate("() => window.__bk && __bk.J ? !!__bk.J().third : document.querySelectorAll('#result .zthird .zref').length > 0")      # 第4.334版：3着は 3連単を 選んだ ときに 出る
     for t in ['馬単'] * nz + (['3連単'] * nz if t3 else []):
         card.locator(f'[data-k=radd] button[data-v="{t}"]').click(); pg.wait_for_timeout(120)
 

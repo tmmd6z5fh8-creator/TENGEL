@@ -164,6 +164,46 @@ textarea{font-size:14px;resize:vertical}
 .zthird{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13.5px}
 .zthird .t3{font-weight:700}
 .hidenote{font-size:12px;color:var(--muted)}
+/* 第4.334版（まさちゃん 2027/1/1 20:51「番号を表示する前に、券種を選ぶようにして！」・21:43「複数も選ぶことができるようにしてね！」）：「どの券種で買う？」の 9つの ボタン（.tygrid：選んだ ものは 色つき＋✓）と
+   「○○の買い目を見る」（.tygo）・選んだ あとの 券種の 列（.tybar：足す・外す）・券種ごとの 段（.tysec）・券種に 合う 推奨（.zones.bz：着ごとに 1行） */
+.tyask{margin-top:16px}
+.tyq{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 10px;font-size:17px;font-weight:800;line-height:1.4}
+.tyq small{font-size:12.5px;font-weight:400;color:var(--muted)}
+.tygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tyb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:66px;margin:0;padding:8px 4px;border:1.5px solid var(--primary);border-radius:var(--ks-btnR,10px);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tyb b{font-size:16.5px;font-weight:800;line-height:1.25;white-space:nowrap}
+.tyb small{font-size:11px;line-height:1.35;color:var(--muted);text-align:center}
+.tyb:active{transform:translateY(1px)}
+.tyb[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.tyb[aria-pressed=true] small{color:inherit}
+.tyb .tyc{position:absolute;right:5px;top:5px;display:none;width:16px;height:16px;padding:2px;box-sizing:border-box;border-radius:50%;background:var(--primary-ink);color:var(--primary)}
+.tyb[aria-pressed=true] .tyc{display:block}
+.tygo{width:100%;min-height:50px;margin-top:12px;white-space:normal;line-height:1.4;font-size:15.5px;touch-action:manipulation}
+.tyb.lock{border:1.5px dashed var(--line);background:var(--surface-2)}
+.tyb.lock b{color:var(--muted)}
+.tyb.lock b::after{content:"🔒";font-size:12px;margin-left:3px}
+.tybar{margin-top:16px}
+.tybar .toggles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tybar .toggles button{min-width:0;min-height:36px;padding:5px 1px;font-size:13.5px;line-height:1.3;white-space:nowrap}
+.tybar .toggles button.lock::after{font-size:9.5px;margin-left:1px}
+.tyh{margin:14px 0 0;font-size:17px;font-weight:800;line-height:1.4}
+.tysec+.tysec{margin-top:18px;padding-top:4px;border-top:1px dashed var(--line)}
+.tyh small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.zones.bz{margin-top:10px}
+.zones.bz .zone{grid-template-columns:minmax(0,1fr)}
+.zones.bz .zflow{font-size:17px;gap:4px 7px}
+.zones.bz .zn{font-family:var(--font-display);font-size:15px;font-weight:400;color:var(--muted);margin-right:3px}
+.zsds{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.zsd{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;align-items:center}
+.zsl{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.zsd .znums{margin-top:0}
+.zones.bz .zwaku{margin-top:10px}
+/* 主な色が うすい 壁紙（毛糸のお馬とロボット＝黄色・ドット絵＝みどり）と 暗い 地に 暗めの 色の 壁紙：枠と 字を 見やすい 色に（ゾーンの「買い目を予約」も） */
+html[data-ks=kids] .tyb:not(.lock),html[data-ks=pixel] .tyb:not(.lock){border-color:var(--muted)}
+html[data-ks=kids] .zrsv:not(.on),html[data-ks=pixel] .zrsv:not(.on){border-color:var(--muted);color:var(--ink)}html[data-ks=eclipse] .zrsv:not(.on),html[data-ks=space] .zrsv:not(.on){color:var(--ink)}
+@keyframes tyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.zones.bz.in .zone{animation:tyIn .24s ease-out both}.zones.bz.in .zone:nth-child(2){animation-delay:.05s}.zones.bz.in .zone:nth-child(n+3){animation-delay:.1s}
+@media (prefers-reduced-motion:reduce){.zones.bz.in .zone{animation:none}}
 .vfoot{margin-top:14px;display:flex;flex-direction:column;gap:8px}
 .oldline{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
 .numbers{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:14px;font-size:13px}
@@ -593,7 +633,7 @@ html.mson{overflow:hidden}
 .rlh{display:flex;align-items:stretch}
 .rlhb{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:10px 4px 4px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rlt{font-weight:800;font-size:14.5px;white-space:nowrap}
-.rlz{flex:1;min-width:0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlz{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all;overflow-wrap:anywhere}      /* 第4.334版：3連複・3連単は 長いので 2行まで */
 .rln{font-family:var(--font-mono);font-weight:700;font-size:13px;white-space:nowrap}
 .rlc{flex:none;width:7px;height:7px;margin:0 6px 3px 2px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}.rline.open .rlc{margin:4px 6px 0 2px;transform:rotate(-135deg)}
 .rldel{flex:none;width:42px;border:0;background:transparent;color:var(--muted);font-size:15px;cursor:pointer}
@@ -637,6 +677,8 @@ html.mson{overflow:hidden}
 #bkOv .zones{margin-top:8px}
 #bkOv .zone{gap:10px 6px}#bkOv .zone>div>.zref{display:none}
 #bkOv .zthird .zref{margin-top:1px;font-size:12px}
+#bkOv .zone>div>.zref.cau{display:block;font-size:12px}
+#bkOv.pick #recCard,#bkOv:not(.pick) [data-bk=give]{display:none}      /* 第4.334版：券種を 選ぶ までは「買い目を追加」も 出さない（「諦める」は 下の 段に） */
 #bkOv .msb>.row{justify-content:center}
 html.bkon .toast{z-index:70;bottom:calc(16px + var(--sab,0px))}
 @keyframes bkIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
@@ -688,7 +730,8 @@ html.bkon .toast{z-index:70;bottom:calc(16px + var(--sab,0px))}
 .rvlegs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .rvleg{display:flex;flex-direction:column;gap:5px;padding:7px 10px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .rvleg .rvl{font-size:12.5px;font-weight:700;line-height:1.35}.rvleg .rvl.self{color:var(--warn)}
-.rvleg .rvz{display:flex;flex-direction:column;gap:4px}.rvleg .rvs{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.rvleg .rvsl{flex:none;width:2.3em;font-size:11.5px;font-weight:700;color:var(--muted)}.rvleg .rvsl.w3{width:3.3em}.rvleg .rvsl.w4{width:4.3em}
+/* 第4.334版：幅の 名前は sl3・sl4（前の w3・w4 は 枠の 色と 同じ 名前で、「1頭目」の うしろが 赤・「3着以内」の うしろが 青に なって いた） */
+.rvleg .rvz{display:flex;flex-direction:column;gap:4px}.rvleg .rvs{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.rvleg .rvsl{flex:none;width:2.3em;font-size:11.5px;font-weight:700;color:var(--muted)}.rvleg .rvsl.sl3{width:3.3em}.rvleg .rvsl.sl4{width:4.3em}
 .rvt{font-size:12.5px;margin-top:8px}.rvt b{font-size:13px}
 .rvcard details.rvd{margin-top:6px}.rvcard details.rvd summary{font-size:13px}
 .betrow .bc{word-break:normal;overflow-wrap:anywhere}.betrow .bc>span{display:inline-block;white-space:nowrap}
@@ -1908,9 +1951,11 @@ const defUse = (k, z) => T.DEFAULT_CFG[k].some(r => r.a === z || r.b.includes(z)
 // 3着の番号を出すゾーン（その区分の3着に使うゾーン）
 const t3show = k => T.ZA.filter(z => (T.THIRD[k] || []).some(t => t.includes(z)));      // 第4.270版：超超大穴・超超超大穴 も（買い目編集）
 // 買い目に使わないゾーンの札（初期の買い目なら指示書どおりの文言）。第4.273版から 画面では 番号も うすい 字で 出す（hideNums）・全文コピーは 札だけ
-function hideNote(J, z) {
-  const k = J.c.kubun, used = new Set();
-  J.set.forEach((s, i) => { used.add(s.a); s.b.forEach(b => used.add(b)); ((J.third && J.third[i]) || []).forEach(t => used.add(t)); });
+//   tys（第4.334版）：選んだ 券種で 使う ゾーン だけ（単勝なら 1着の ゾーン・馬単なら 1着と 2着）。なしは 前と 同じ（全文コピー・Web版）
+function hideNote(J, z, tys) {
+  const used = new Set();
+  if (tys) tys.flatMap(t => tset(J, t)).forEach(l => ['a', 'b', 't'].forEach(s => l[s].forEach(x => used.add(x))));
+  else J.set.forEach((s, i) => { used.add(s.a); s.b.forEach(b => used.add(b)); ((J.third && J.third[i]) || []).forEach(t => used.add(t)); });
   if (used.has(z)) return null;
   return HID_;
 }
@@ -1930,18 +1975,19 @@ function numChips(J, nos) { return nos.map(no => `<span class="num ${wakuCls(no,
 //   判定の ゾーンごとに、選んだ 馬（1着側 → 2着側）の 枠番と 枠複（＝枠連）・枠単の 組（reserve.js の build と 同じ 作り方・同じ 枠の 決め方＝予約の 組と 同じ）。
 //   出すのは その 券種を Pカスタムで 解放した 人だけ（まさちゃんの 指定）。App Store版だけ（Web版は 今までどおり）
 const WAKU8 = '8頭以下のレースは、枠複・枠単が発売されないことがあるよ（枠番＝馬番）';
-function wakuZoneHTML(J, z) {
+//   第4.334版：枠複・枠単を 選んだ ときの 推奨（betZonesHTML）だけに 出す（z＝その 券種の 推奨〈tset〉・ty＝選んだ 券種）
+function wakuZoneHTML(J, z, ty) {
   const R = Reserve();
   if (!(NATIVE_APP && R) || !J.horses.length || st.w5edit) return '';
-  const tys = ['枠複', '枠単'].filter(t => !typeLocked(t)); if (!tys.length) return '';
+  const tys = [ty], sep = R.ORDERED[ty] ? '→' : '－';
   // 第4.233版：判定の ゾーンでは 馬を 選ばない → いつも ゾーンの 馬 ぜんぶ（前の 版の 入力に のこった 選び〈form.hp〉は 使わない）
-  const key = setKey(z), A = hpAll(J, key, 'a'), Bs = hpAll(J, key, 'b');
+  const A = zoneHorses(J, z.a), Bs = zoneHorses(J, z.b);
   if (!A.length || !Bs.length) return '';
   // 第4.291版：枠は 枠順を 決めた ときの 頭数（馬番の 一番 大きい 数＝J.maxNo：取消の 馬が いても 枠は かわらない）で 出す（前は 出走頭数）
   const n = J.maxNo || +J.x.n, wf = nos => [...new Set(nos.map(no => R.waku(no, n)))], chips = fs => fs.map(w => `<span class="num w${w}">${w}</span>`).join('');
   const bets = R.build([{ a: A, b: Bs }], tys, n);
-  let h = `<div class="zwaku" data-k="zwaku"><div class="zw1"><span class="zwl">枠</span>${chips(wf(A))}<span class="arr">→</span>${chips(wf(Bs))}</div>`;
-  tys.forEach(t => { const list = bets[t] || []; h += `<div class="zw1" data-t="${t}"><span class="zwl">${t}</span><span class="zwc">${list.length ? list.map(c => `<span>${R.label(t, c)}</span>`).join('・') : '—'}</span></div>`; });
+  let h = `<div class="zwaku" data-k="zwaku"><div class="zw1"><span class="zwl">枠</span>${chips(wf(A))}<span class="arr">${sep}</span>${chips(wf(Bs))}</div>`;
+  tys.forEach(t => { const list = bets[t] || []; h += `<div class="zw1" data-t="${t}"><span class="zwl">${t}</span><span class="zwc">${list.length ? list.map((c, i) => `<span>${R.label(t, c)}${i < list.length - 1 ? '・' : ''}</span>`).join('') : '—'}</span></div>`; });      // 「・」は 行の 頭に 来ない
   if (n && n <= 8) h += `<div class="zw1 zwn"><span class="zwc">${WAKU8}</span></div>`;      // 第4.291版：8頭以下は 枠番＝馬番（枠複・枠単は 発売されない ことが ある）   // 通り数（点数）は 判定の 画面に 出さない（買い目の カードだけ）
   return h + '</div>';
 }
@@ -2070,7 +2116,9 @@ function updateMini() {
   // 出す／かくすは かわる ときだけ 書く（同じ 値を 書いても 右の 丸い ボタンの 列が 場所を 測り直す：tc_launch.js の MutationObserver）
   if (!J || !J.ok || st.tab !== 'judge' || resultVisible) { if (!bar.hidden) bar.hidden = true; dnUpdate(); return; }
   // 第4.286版（まさちゃん 2026/12/14 11:42「五枚目の判定へ戻るボタンが出てくるところで、矢印は消して！ 使いやすくしたいってこと！」）：字は「判定へ」だけ（前は 判定が 上なら ↑・下なら ↓）
-  const html = `<span class="lb L${J.c.L}">${J.c.L}</span><span class="mz">${esc(J.x.r + 'R ' + J.set.map((z, i) => '第' + (i + 1) + ' ' + z.label).join('・'))}</span><span class="go">判定へ</span>`;
+  // 第4.334版：選んだ 券種の 形で（2つ 以上なら 券種の 名前だけ・まだ なら「券種を選んでね」）
+  const ask = NATIVE_APP && !!Reserve() && !st.w5edit, tys = ask ? betTys(J) : [], ls = tys.length ? tset(J, tys[0]) : J.set, ztx = ls.map((z, i) => '第' + (i + 1) + ' ' + z.label).join('・');
+  const html = `<span class="lb L${J.c.L}">${J.c.L}</span><span class="mz">${esc(J.x.r + 'R ' + (!ask ? ztx : !tys.length ? '券種を選んでね' : tys.length > 1 ? tys.join('・') : tys[0] + ' ' + ztx))}</span><span class="go">判定へ</span>`;
   if (html !== miniHTML || !$('#miniBtn').innerHTML) { $('#miniBtn').innerHTML = html; miniHTML = html; }
   if (bar.hidden) bar.hidden = false;
   dnUpdate();
@@ -2102,8 +2150,8 @@ $('#miniBtn').addEventListener('click', () => {
   const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches, r = $('#result').getBoundingClientRect();
   window.scrollTo({ top: Math.max(0, window.scrollY + r.top - Math.max(0, miniTop) - 8), behavior: smooth ? 'smooth' : 'auto' });
 });
-// 判定の ゾーンの 枠（第4.122版）：枠複・枠単の 解放が かわったら 判定を 描き直す（設定タブで 解放して 判定タブに もどった とき）
-const wakuSig = () => { if (!NATIVE_APP) return ''; try { return ['枠複', '枠単'].filter(t => !typeLocked(t)).join(); } catch { return '?'; } };   // 読みこみの 途中（typeLocked の 前）は '?'
+// 判定の 券種（第4.122版：枠複・枠単 → 第4.334版：ぜんぶの 券種の 🔒）：解放が かわったら 判定を 描き直す（設定タブで 解放して 判定タブに もどった とき）
+const wakuSig = () => { if (!NATIVE_APP) return ''; try { return BET_TYPES.filter(t => !typeLocked(t)).join(); } catch { return '?'; } };   // 読みこみの 途中（typeLocked の 前）は '?'
 // 判定の 見出し（層の 札・レース・比）と ゾーンの 一覧（第4.327版：判定の カードと「買い目を予約」の 画面〈bkOpen〉で 同じ ものを 使う ために 分けた。中身は 前と 同じ）
 function vheadHTML(J) {
   const c = J.c, x = J.x, k = c.kubun, K = J.S.k[k];
@@ -2115,8 +2163,135 @@ function vheadHTML(J) {
     <div class="vratio">比 <b>${c.hi.toFixed(1)}</b>・${x.n}頭・${x.dist}m ${esc(J.surface)}・${esc(x.baba)}</div>
     <div class="chips">${refBadge}${T.isCustom(k) ? '<span class="chip cus">カスタム買い目</span>' : ''}<span class="chip ${ht.cls}">${ht.mark}</span>${formClosed() ? '<span class="chip warn">締切済み</span>' : ''}${J.chuui === '該当' ? '<span class="chip warn">超大穴帯注意</span>' : ''}${shiba}</div></div></div>`;
 }
-// natPick＝App Store版の 出し方（番号は 見せる だけ）・zok＝「買い目を予約」の ボタンを 出す・bk＝「買い目を予約」の 画面（ボタンを ゾーンの 下に 大きく）
-function zonesHTML(J, natPick, zok, bk) {
+// ===== 券種を 先に 選ぶ（第4.334版・App Store版 だけ） =====
+//   まさちゃん 2027/1/1 20:51「レースの層が確定したあとの買い目は、番号を表示する前に、券種を選ぶようにして！ 例えば、3連複を選択したら、アプリの方で、3連複に合う買い目で表示するようにして！」
+//   ・層が 決まったら、判定の カード（#result）と「買い目を予約」の 画面（#bkOv）に まず「どの券種で買う？」。選ぶ までは 推奨の ゾーンも 番号も 出さない
+//   ・21:43「どの券種で買う？のところは複数も選ぶことができるようにしてね！」：いくつでも 選べる（押す たびに 入る／外れる）→「○○の買い目を見る」
+//   ・選んだら、券種ごとの 段に、その 券種に 合う 形（tset）で 推奨と 番号を 出す。上の 券種の 列で いつでも 足す・外す（「買い目を予約」を 押すと、その 券種の 行が できる）。ぜんぶ 外すと また 聞く
+//   ・選んだ 券種は 入力（st.form.bt＝{ id: レース, tys: [券種], ok: 「見る」を 押したか }）に 持つ ＝ レースごとに 聞く。画像を 読み直したら もう 一度 聞く。予約ずみの レースは 予約した 券種
+//   ・🔒の 券種を 押すと、その 場で 解放できる（points_ui.js の typeAsk：500P）
+//   形（tset）：馬単・枠単・3連単＝判定の ゾーンの まま（1着 → 2着 → 3着）／単勝・複勝＝1着の ゾーン／馬連・枠複・ワイド＝1着と 2着の ゾーンの 組（順番なし：人気→中穴 と 中穴→人気 は 1つに まとめる）／
+//     3連複＝1着・2着・3着の ゾーンの 3つ組（順番なし）。同じ 組に なる ものは 1つに まとめて、上の 推奨に もう 入って いる 組は 下の 推奨から のぞく（同じ 買い目を 2回 出さない）
+//   テスト用：window.__TYDEF＝はじめから 選んだ ことに する 券種（券種を 選ぶ 前の 流れを 見る ための もの。アプリでは 使わない）
+const TY_SUB = (ty, n) => ({ 単勝: '1着の馬', 複勝: `${n && n <= 7 ? 2 : 3}着以内の馬`, 枠複: '1着と2着の枠', 枠単: '枠の1着→2着', 馬連: '1着と2着の馬', 馬単: '1着→2着', ワイド: '3着以内の2頭', '3連複': '1〜3着の3頭', '3連単': '1着→2着→3着' })[ty] || '';
+const TY_HOW = (ty, n) => ({ 単勝: '1着の馬を当てるよ', 複勝: `${n && n <= 7 ? 2 : 3}着以内に入る馬を当てるよ`, 枠複: '1着と2着の枠を当てるよ（順番は関係なし）', 枠単: '1着と2着の枠を、着順どおりに当てるよ', 馬連: '1着と2着の馬を当てるよ（順番は関係なし）',
+  馬単: '1着と2着の馬を、着順どおりに当てるよ', ワイド: '3着以内に入る2頭を当てるよ（順番は関係なし）', '3連複': '1着・2着・3着の3頭を当てるよ（順番は関係なし）', '3連単': '1着・2着・3着の3頭を、着順どおりに当てるよ' })[ty] || '';
+const tyOrd = ty => { const R = Reserve(); return !!(R && R.ORDERED[ty]); };
+const zoneNo = z => { const i = T.ZA.indexOf(z); return i < 0 ? 99 : i; }, zoneAsc = (x, y) => zoneNo(x) - zoneNo(y);      // ゾーンの 順（人気 → 中穴 → 大穴 …）
+// 券種に 合う 推奨：[{ a: [1着／1頭目の ゾーン], b: [2着／2頭目], t: [3着／3頭目], is: もとの 判定の ゾーンの 番号, ks: その 名前（記録の buyZ）, label, k: 行と 予約に のこす 名前 }]
+function tset(J, ty) {
+  const sz = lineSize(ty), ord = tyOrd(ty), out = [], third = i => ((J.third && J.third[i]) || []).slice();
+  if (sz === 1) J.set.forEach((z, i) => { const o = out.find(x => x.a[0] === z.a); if (o) o.is.push(i); else out.push({ a: [z.a], b: [], t: [], is: [i] }); });
+  else if (ord) J.set.forEach((z, i) => out.push({ a: [z.a], b: z.b.slice(), t: sz >= 3 ? third(i) : [], is: [i] }));
+  else {
+    const ps = new Map(), add = (o, is) => is.forEach(i => { if (!o.is.includes(i)) o.is.push(i); });
+    J.set.forEach((z, i) => z.b.forEach(b => {      // 1着 × 2着 の 組ごと（順番なし）。3着の ゾーンは あわせる
+      const p = [z.a, b].sort(zoneAsc), key = p.join('|'), o = ps.get(key) || { p, base: z.a, oth: b, src: i, t: [], is: [] };
+      add(o, [i]); if (sz >= 3) third(i).forEach(t => { if (!o.t.includes(t)) o.t.push(t); }); ps.set(key, o);
+    }));
+    const seen = new Map(), rows = [];
+    ps.forEach(o => {
+      if (sz >= 3 && o.t.length) {                  // もう 上の 推奨に 入って いる 3つ組は のぞく
+        const k3 = t => o.p.concat(t).sort(zoneAsc).join('|'), nt = [], us = [];
+        o.t.sort(zoneAsc).forEach(t => { const u = seen.get(k3(t)); if (u) us.push(u); else { seen.set(k3(t), o); nt.push(t); } });
+        if (!nt.length) { us.forEach(u => add(u, o.is)); return; }      // ぜんぶ 上に ある → 上の 推奨に まとめる
+        o.t = nt;
+      }
+      rows.push(o);
+    });
+    rows.forEach(o => {                             // 同じ 判定の ゾーンから できた・3着も 同じ ものは「大穴／超大穴」の ように 1つに
+      const g = out[out.length - 1];
+      if (g && g.src === o.src && g.base === o.base && g.t.join() === o.t.join()) { g.b.push(o.oth); g.a = [o.base]; if (g.b.length === 2) g.b[0] = g.oth; add(g, o.is); return; }
+      out.push({ a: [o.p[0]], b: [o.p[1]], t: o.t, is: o.is, src: o.src, base: o.base, oth: o.oth });
+    });
+  }
+  const sep = ord ? '→' : '－';
+  return out.map(o => {
+    const ab = ord && sz >= 2 ? J.set[o.is[0]].label : o.a.join('／') + (sz >= 2 ? sep + o.b.join('／') : ''), label = ab + (sz >= 3 ? (o.t.length ? sep + o.t.join('・') : '（3着は見送り）') : '');
+    return { a: o.a, b: o.b, t: o.t, is: o.is.sort(numAsc), ks: o.is.map(i => setKey(J.set[i])), label, k: ord && sz >= 2 ? setKey(J.set[o.is[0]]) : label };
+  });
+}
+// 行・予約に のこした 名前（k）→ いまの 推奨の 番号（なければ -1）。第4.334版より 前の 予約・下書きは どの 券種も 判定の ゾーンの 名前（人気→中穴）
+function tsetNo(J, ty, k) {
+  const i = tset(J, ty).findIndex(z => z.k === k); return i >= 0 || !k ? i : tsetOf(J, ty, J.set.findIndex(z => setKey(z) === k));
+}
+// 判定の ゾーンの 番号（j）→ その ゾーンから できた 推奨の 番号（1着・2着の ゾーンが 同じ ものを 先に）
+function tsetOf(J, ty, j) {
+  const o = J.set[j], ls = tset(J, ty); if (!o) return -1;
+  const has = z => z.is.includes(j), i = ls.findIndex(z => { const q = z.a.concat(z.b); return has(z) && q.includes(o.a) && (!z.b.length || o.b.some(x => q.includes(x))); }); return i >= 0 ? i : ls.findIndex(has);
+}
+const tyOk = t => BET_TYPES.includes(t) && !typeLocked(t);
+const btOf = J => { const b = st.form.bt; return b && b.id === (J.id || '_') && Array.isArray(b.tys) ? b : null; };
+// この レースで 選んだ 券種（券種の 順・まだ なら []）。own＝自分で 選んだ（か 予約した）もの だけ
+function betTys(J, own) {
+  if (!(NATIVE_APP && Reserve()) || !J) return [];
+  const b = btOf(J); if (b) return b.ok ? BET_TYPES.filter(t => b.tys.includes(t) && tyOk(t)) : [];
+  const rs = (st.bets.get(J.id) || {}).rsv;
+  if (rs && (rs.state === 'reserved' || rs.state === 'done')) { const ts = BET_TYPES.filter(t => (rs.types || []).includes(t) && tyOk(t)); if (ts.length) return ts; }
+  return !own && tyOk(window.__TYDEF) ? [window.__TYDEF] : [];
+}
+const askSel = J => { const b = btOf(J); return b ? BET_TYPES.filter(t => b.tys.includes(t) && tyOk(t)) : []; };      // 「どの券種で買う？」で いま 選んで いる もの
+function putTys(J, tys, ok) { st.form.bt = { id: J.id || '_', tys: BET_TYPES.filter(t => tys.includes(t)), ok: !!ok && tys.length > 0 }; storeSet('tengel.form', st.form); }
+// 選び終わった・足した・外した → 描き直す（go＝「買い目を見る」を 押した とき：券種の 列が 上の 帯に かくれて いれば 見える 所へ・t＝押した 券種：読み上げの 場所を そこに）
+function setBetTys(J, tys, go, t) {
+  putTys(J, tys, true); renderResult();
+  if (go) $$('.zones.bz').forEach(el => el.classList.add('in'));
+  const bar = $('#bkZ .tybar') || $('#result .tybar'); if (!bar) return;
+  if (go) { const box = bar.closest('#bkB'), y = bar.getBoundingClientRect().top - (box ? box.getBoundingClientRect().top : Math.max(0, miniTop)) - 8; if (y < 0) (box || window).scrollBy(0, y); }
+  const f = (t && $(`[data-bty="${t}"]`, bar)) || $('[aria-pressed=true]', bar); try { if (f) f.focus({ preventScroll: true }); } catch {}
+}
+// 🔒の 券種：その 場で 解放する 窓（points_ui.js）。解放したら true
+async function typeOpen(t) { if (!typeLocked(t)) return true; const W = Wallet(); return !!(W && W.typeAsk && await W.typeAsk(t)); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('#result [data-bty], #bkZ [data-bty], #result [data-tygo], #bkZ [data-tygo]'); if (!b) return;
+  if (b.dataset.tygo) { const J = currentJudge(), s = J.ok ? askSel(J) : []; if (s.length) setBetTys(J, s, true); return; }
+  const t = b.dataset.bty, lk = typeLocked(t); if (!await typeOpen(t)) return;
+  const J = currentJudge(); if (!J.ok) return;
+  const now = betTys(J), sel = new Set(now.length ? now : askSel(J));
+  if (lk || !sel.has(t)) sel.add(t); else sel.delete(t);      // 解放した ばかりの 券種は 選んだ ことに
+  if (now.length) setBetTys(J, [...sel], false, t); else { putTys(J, [...sel], false); tyAskPaint(J); }
+});
+// まだ 選んで いない：「どの券種で買う？」と 9つの 券種（いくつでも）→「○○の買い目を見る」
+const TY_CHK = '<svg class="tyc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const tyGoText = s => !s.length ? '券種を選んでね' : `${s.length > 3 ? `選んだ${s.length}つの券種` : s.join('・')}の買い目を見る`;
+function tyAskHTML(J) {
+  const n = +J.x.n || J.maxNo, s = askSel(J);
+  return `<div class="tyask" data-k="tyask"><p class="tyq">どの券種で買う？<small>いくつでも選べるよ</small></p><div class="tygrid" role="group" aria-label="券種を選ぶ">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" class="tyb${lk ? ' lock' : ''}" data-bty="${t}"${lk ? ` data-locked="1" aria-label="${t}（ポイントで解放できるよ）"` : ''} aria-pressed="${s.includes(t)}">${TY_CHK}<b>${t}</b><small>${TY_SUB(t, n)}</small></button>`; }).join('')}</div><button type="button" class="btn primary tygo" data-tygo="1"${s.length ? '' : ' disabled'}>${tyGoText(s)}</button></div>`;
+}
+function tyAskPaint(J) {      // 選ぶ たび：しるしと 下の ボタンだけ（画面は 作り直さない）
+  const s = askSel(J);
+  $$('.tyask').forEach(a => { $$('[data-bty]', a).forEach(x => x.setAttribute('aria-pressed', String(s.includes(x.dataset.bty)))); const g = $('[data-tygo]', a); g.disabled = !s.length; g.textContent = tyGoText(s); });
+}
+// 選んだ あと：券種の 列（押すと 足す・外す）と 券種ごとの 段
+function tyBarHTML(tys) {
+  return `<div class="tybar" data-k="tybar"><div class="toggles bettypes" role="group" aria-label="券種を足す・外す">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" data-bty="${t}" class="${lk ? 'lock' : ''}"${lk ? ' data-locked="1"' : ''} aria-pressed="${tys.includes(t)}">${t}</button>`; }).join('')}</div></div>`;
+}
+const tySecHTML = (J, ty, zok, bk) => `<section class="tysec" data-ty="${ty}"><p class="tyh">${ty}の買い目<small>${TY_HOW(ty, +J.x.n || J.maxNo)}</small></p>${betZonesHTML(J, ty, zok, bk)}</section>`;
+// 券種ごとの 参考的中率（マザーデータ だけ。テンゲルデータは 文字だけ）：同じ 区分の レースで、その 推奨の ゾーンの 馬を ぜんぶ 買って いたら 当たった 割合。枠は 馬番が ないので 出せない
+function refType(J, ty, z) {
+  const C = CRate(); if (!C || !C.typeRate) return '';
+  const r = C.typeRate(st.derived, J.c.kubun, ty, { a: C.zoneRanks(z.a.join('／')), b: C.zoneRanks(z.b.join('／')), t: C.zoneRanks(z.t.join('／')) }, J.excludedId); if (!r) return '';
+  return r.n < C.MIN_N ? `データ不足${nPart(J, `（n=${r.n}）`)}` : `${C.pct(r.hit, r.n)}（${J.motherN !== 1 ? J.mother + '・' : ''}${kubunName(J.c.kubun)}での実測${nPart(J, `／n=${r.n}`)}）`;
+}
+// 選んだ 券種の 推奨と 番号（着ごとに 1行）。zok＝「買い目を予約」の ボタン・bk＝「買い目を予約」の 画面（ボタンを 下に 大きく）
+function betZonesHTML(J, ty, zok, bk) {
+  const k = J.c.kubun, K = J.S.k[k], sides = lineSides(ty), pl = posLabels(ty, +J.x.n || J.maxNo), ord = tyOrd(ty), tri = sides.length >= 3, wk = ty === '枠複' || ty === '枠単';
+  const sep = `<span class="arr">${ord ? '→' : '－'}</span>`;
+  return '<ol class="zones bz">' + tset(J, ty).map((z, i) => {
+    const prov = z.is.some(x => J.set[x].prov || (tri && z.t.length && T.THIRD_PROV[k] && T.THIRD_PROV[k][x])) ? '<span class="prov">暫定</span>' : '';
+    const zf = `<div class="zflow"><span class="zn">第${i + 1}</span>${sides.filter(s => z[s].length).map(s => `<span>${z[s].join(s === 't' ? '・' : '／')}</span>`).join(sep)}${prov}</div>`, on = zok && zoneReserved(J, ty, i);
+    const nums = J.horses.length ? `<div class="zsds">${sides.map((s, j) => `<div class="zsd"><span class="zsl">${pl[j]}</span><span class="znums">${z[s].length ? zoneNumsHTML(J, z[s], null) : '<span class="hidenote">見送り（自分で選ぶと買えるよ）</span>'}</span></div>`).join('')}</div>${wk ? wakuZoneHTML(J, z, ty) : ''}` : '';
+    let ref = '';
+    if (!HIDEN(J)) {
+      const r = ty === '馬単' ? refZone(J, z.is[0]) : refType(J, ty, z); if (r) ref = `<div class="zref">参考的中率 <b>${r}</b></div>`;
+      if (ty === '3連単' && z.t.length) ref += `<div class="zref">3着だけ：${ref3(J, z.is[0])}　馬単的中時の3着 <b>${tri3Txt(J, K, z.is[0])}</b></div>`;
+    }
+    const why = ord ? reasonOf(k, J.set[z.is[0]]) : `もとの推奨：${z.is.map(x => J.set[x].label).join('・')}`;
+    return `<li class="zone"><div>${zok && !bk ? `<div class="zhead">${zf}${zrsvBtn(ty, i, z, on)}</div>` : zf}${nums}${ref}<div class="zref">${why}</div>${tri && z.t.includes('人気') ? '<div class="zref cau">※人気は配当低めになりやすい</div>' : ''}</div>${zok && bk ? zrsvBtn(ty, i, z, on, true) : ''}</li>`;
+  }).join('') + '</ol>';
+}
+// Web版の 判定の ゾーン（番号を 押して 買う 馬を 選ぶ）。App Store版は 単勝5連勝の 入力中 だけ（natPick＝番号は 見せる だけ）
+function zonesHTML(J, natPick) {
   const k = J.c.kubun, K = J.S.k[k];
   let h = '<ol class="zones">';
   J.set.forEach((z, i) => {
@@ -2132,10 +2307,10 @@ function zonesHTML(J, natPick, zok, bk) {
         third = `<div class="zthird"><span class="t3">3着：${tz.join('・')}</span>${tprov}${HIDEN(J) ? (tz.includes('人気') ? '<div class="zref">※人気は配当低めになりやすい</div>' : '') : `<div class="zref">${ref3(J, i)}　馬単的中時の3着 <b>${tri3Txt(J, K, i)}</b>${tz.includes('人気') ? '　※人気は配当低めになりやすい' : ''}</div>`}${tn}</div>`;
       }
     }
-    const zf = `<div class="zflow"><span>${z.a}</span><span class="arr">→</span><span>${z.b.join('／')}</span>${prov}</div>`;      // 第4.272版：見出しの 右に「買い目を予約」（まさちゃん 08:52 の 赤い 四角）
-    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div>${zok && !bk ? `<div class="zhead">${zf}${zrsvBtn(i, z, zoneReserved(J, z))}</div>` : zf}
-      ${numsA ? `<div class="znums">${numsA}<span class="arr">→</span>${numsB}</div>${wakuZoneHTML(J, z)}` : ''}
-      ${HIDEN(J) ? '' : `<div class="zref">参考的中率 <b>${refZone(J, i)}</b></div>`}<div class="zref">${reasonOf(k, z)}</div>${third}</div>${zok && bk ? zrsvBtn(i, z, zoneReserved(J, z), true) : ''}</li>`;
+    const zf = `<div class="zflow"><span>${z.a}</span><span class="arr">→</span><span>${z.b.join('／')}</span>${prov}</div>`;
+    h += `<li class="zone"><div class="zrank">第${i + 1}</div><div>${zf}
+      ${numsA ? `<div class="znums">${numsA}<span class="arr">→</span>${numsB}</div>` : ''}
+      ${HIDEN(J) ? '' : `<div class="zref">参考的中率 <b>${refZone(J, i)}</b></div>`}<div class="zref">${reasonOf(k, z)}</div>${third}</div></li>`;
   });
   return h + '</ol>';
 }
@@ -2157,18 +2332,21 @@ function renderResult() {
   if (!J.isOi) { const alt = otherHome(J.venue); if (alt) h += `<div class="banner info">開催場が${esc(J.venue)}だよ。マザーデータを「${esc(alt.name)}」${alt.fixed ? '' : `（${alt.usable}走）`}に切り替える？<div class="row" style="margin-top:8px"><button class="btn primary slotchip-go" type="button" data-slot="${alt.n}">「${esc(alt.name)}」に切り替える</button></div></div>`; }
   // 第4.233版（まさちゃん 11/27 20:10「一枚目、ニ枚目の所で買い目選択を無くして！ あくまで推奨買い目の提示だけ」）：App Store版の 判定の ゾーンは 番号を 出す だけ（押して 選ばない・お任せと「選んだ馬で ○%」も ここには 出さない）。
   //   買う 馬は 下の「買い目」の カードで 券種ごとの 行に 選ぶ（rsvLineHTML）。Web版は 今までどおり
-  const natPick = NATIVE_APP && !!Reserve(), zok = natPick && zrsvOk(J);      // 第4.272版：zok＝ゾーンの 左に「買い目を予約」
-  if (J.horses.length && !st.w5edit && !formClosed()) h += natPick
-    ? `<p class="hpnote">${zok ? '推奨のゾーンだよ。ゾーンの「買い目を予約」を押すと、下の「買い目を追加」でそのゾーンの買い目を選べるよ。' : '推奨のゾーンだよ。'}</p>`
-    : `<p class="hpnote">番号を押すと、買う馬を選べるよ（うすい番号＝買わない馬）。馬単・3連単の当たり外れは、買ったゾーンの選んだ馬で判定するよ。</p>`;
-  h += zonesHTML(J, natPick, zok);
-  if (!J.third) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : NATIVE_APP ? 'この区分は3着を見送り' : 'C層・非該当／' + c.c0reason}）</div>`;      // 第4.291版：App Store版は 見送りの 理由（序盤R など）を 出さない
-  if (J.horses.length) {
+  const natPick = NATIVE_APP && !!Reserve(), zok = natPick && zrsvOk(J);      // 第4.272版：zok＝ゾーンの 右に「買い目を予約」
+  // 第4.334版：App Store版は 先に 券種を 選ぶ（選ぶ までは ゾーンも 番号も 出さない）→ その 券種に 合う 推奨（単勝5連勝の 入力中は 前の まま）
+  const ask = natPick && !st.w5edit, tys = ask ? betTys(J) : [];
+  if (ask) h += tys.length ? tyBarHTML(tys) + `<p class="hpnote">券種は、押すと足したり外したりできるよ。${J.horses.length && zok ? '<br>「買い目を予約」を押すと、下で馬を選べるよ。' : ''}</p>` + tys.map(t => tySecHTML(J, t, zok)).join('') : tyAskHTML(J);
+  else {
+    if (J.horses.length && !st.w5edit && !formClosed()) h += `<p class="hpnote">番号を押すと、買う馬を選べるよ（うすい番号＝買わない馬）。馬単・3連単の当たり外れは、買ったゾーンの選んだ馬で判定するよ。</p>`;
+    h += zonesHTML(J, natPick);
+  }
+  if (!J.third && (!ask || tys.some(t => lineSize(t) >= 3))) h += `<div class="banner info">3連単3着：<b>見送り</b>（${T.isCustom(k) ? 'この区分の買い目に3着を決めていないため' : NATIVE_APP ? 'この区分は3着を見送り' : 'C層・非該当／' + c.c0reason}）</div>`;      // 第4.291版：App Store版は 見送りの 理由（序盤R など）を 出さない
+  if (J.horses.length && (!ask || tys.length)) {      // 第4.334版：券種を 選んでから（使う・使わないは 選んだ 券種で）
     // 第4.270版：超超大穴（13〜15番人気）・超超超大穴（16〜18番人気）は、買い目に 使う ときは ほかの ゾーンと 同じ・使わない ときは 馬が いれば うすい 字で（前の「対象外」の 段と 同じ）
     // 第4.273版（まさちゃん 2026/12/07 11:16「このゾーンの表示、対象外でも薄く表示するようにして！もちろんカスタムでその層が入る場合は、普通に表示されるようにしてね！」）：
     //   買い目に 使わない ゾーン（A層固定・B層固定・序盤R・第2段階未達・買い目に使わない）も、馬が いれば 番号を うすい 字で（例：11・5・9（A層固定のため買い目に使わない））。
     //   買い目編集で その ゾーンを 使う ときは 今までどおり ふつうの 番号の 札。全文コピーは 指示書の 形の まま（「A層固定のため非表示」）
-    h += '<div class="numbers">' + T.ZA.filter(z => T.ZN.includes(z) || J.nums[z].length || !hideNote(J, z)).map(z => { const hn = hideNote(J, z); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${J.nums[z].length ? hideNums(J, z, hn) : hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（19番人気以降）</span>` : '') + '</div>';
+    h += '<div class="numbers">' + T.ZA.filter(z => T.ZN.includes(z) || J.nums[z].length || !hideNote(J, z, ask && tys)).map(z => { const hn = hideNote(J, z, ask && tys); return `<span class="zl">${z}</span><span>${hn ? `<span class="hidenote">${J.nums[z].length ? hideNums(J, z, hn) : hn}</span>` : J.nums[z].length ? numChips(J, J.nums[z]) + (/(大穴|超大穴)/.test(z) && J.fukuUsed(z) ? ' <span class="hidenote">複勝順</span>' : '') : '<span class="hidenote">該当なし</span>'}</span>`; }).join('') + (J.outside.length ? `<span class="zl">対象外</span><span class="hidenote">${J.outside.join('・')}（19番人気以降）</span>` : '') + '</div>';
   }
   const kubunN = K.n;
   h += `<div class="vfoot"><div class="small">レース判定：${kubunX(k, '×')}${HIDEN(J) ? '' : `　${kubunN >= 5 ? `人気→人気率 ${pct(K.nn, kubunN)}・穴絡み率 ${pct(K.ana, kubunN)}${nPart(J, `（n=${kubunN}）`)}` : `データ不足${nPart(J, `（n=${kubunN}）`)}`}<span class="muted">　※払戻データ未取得のため、人気→人気の出現率を代理指標にしているよ</span>`}</div>`;
@@ -2222,6 +2400,8 @@ function buildTextApp(J) {
     if (l.startsWith('理由：') && !l.startsWith('理由：この区分の買い目')) { out.push('理由：この区分は3着を見送り'); continue; }
     out.push(l.replace('■STEP4　', '■').replace('■STEP T3　', '■').replace('　※暫定・同一ゾーン例外', '　※暫定').replace(/^区分：【(.+?)】（比[^）]*）$/, '区分：【$1】'));
   }
+  // 第4.334版：選んだ 券種の 推奨（馬単は 上の 推奨ゾーンと 同じ ＝ 足さない）
+  betTys(J, true).filter(t => t !== '馬単').forEach(t => out.push('', sep, `■${t}の買い目`, ...tset(J, t).map((z, i) => `　第${i + 1}　${z.label}`), sep));
   // 続いた 空行・区切りを まとめる
   const res = [];
   out.forEach(l => { if (l === sep && res[res.length - 1] === sep) return; if (l === '' && (res[res.length - 1] === '' || res[res.length - 1] === sep)) return; res.push(l); });
@@ -2658,7 +2838,7 @@ function applyOCR(d) {
   // いったん別の入れ物に読み取って、1つでも読めたときだけ入力欄に入れる（何も読めなかったら、いまの入力はそのまま）
   const { f, got, miss, warn } = ocrPick(d);
   if (!got.length) { $('#ocrMsg').innerHTML = OCR_NONE; return false; }
-  f.id = null; f.extra = 0; f.hp = null; f.self = null; f.rl = null;   // 第4.233版：読み直したら 買い目の 行も 作り直す（オッズで 層・推奨が かわる）
+  f.id = null; f.extra = 0; f.hp = null; f.self = null; f.rl = null; f.bt = null;   // 第4.334版：券種も 選び直す（f.bt）。第4.233版：読み直したら 買い目の 行も 作り直す（オッズで 層・推奨が かわる）
   if (NATIVE_APP) shelveRace(f);
   st.form = f;
   formToUI(); changed();
@@ -3225,30 +3405,44 @@ function posLabels(ty, n) {
 }
 function lineLabels(lines) { const c = {}; return (lines || []).map(l => { c[l.ty] = (c[l.ty] || 0) + 1; return l.ty + (CIRC[c[l.ty] - 1] || `(${c[l.ty]})`); }); }
 // 推奨（判定の 第1〜第3：設定の「買い目編集」で かえた ときは その ゾーン）の 着ごとの ゾーン
-const tplZones = (J, i, side) => { const z = i != null ? J.set[i] : null; if (!z) return []; return side === 'a' ? [z.a] : side === 'b' ? z.b.slice() : ((J.third && J.third[i]) || []).slice(); };
+//   第4.334版：推奨は 券種の 形（tset）で。l＝行（ty：券種・tpl：その 券種の 推奨の 番号）
+const tplOf = (J, l) => (l.tpl != null && tset(J, l.ty)[l.tpl]) || null;
+const tplZones = (J, l, side) => { const z = tplOf(J, l); return z ? z[side].slice() : []; };
 const zoneHorses = (J, zs) => zs.flatMap(x => J.nums[x] || []);
-function fillTpl(J, l) { const ss = lineSides(l.ty); ['a', 'b', 't'].forEach(s => { l[s] = ss.includes(s) ? zoneHorses(J, tplZones(J, l.tpl, s)).sort(numAsc) : []; }); return l; }
+function fillTpl(J, l) { const ss = lineSides(l.ty); ['a', 'b', 't'].forEach(s => { l[s] = ss.includes(s) ? zoneHorses(J, tplZones(J, l, s)).sort(numAsc) : []; }); return l; }
 function newLine(J, ty, lines) {
   const used = new Set(lines.filter(l => l.ty === ty && l.tpl != null).map(l => l.tpl));
-  let tpl = null; for (let i = 0; i < J.set.length; i++) if (!used.has(i)) { tpl = i; break; }
+  let tpl = null; for (let i = 0, n = tset(J, ty).length; i < n; i++) if (!used.has(i)) { tpl = i; break; }
   return fillTpl(J, { ty, tpl, a: [], b: [], t: [] });
 }
 // 推奨の 外の 馬が ある 行・推奨なしの 行
 function lineOwn(J, l) {
-  if (l.tpl == null || !J.set[l.tpl]) return true;
-  return lineSides(l.ty).some(s => { const ok = new Set(zoneHorses(J, tplZones(J, l.tpl, s))); return (l[s] || []).some(no => !ok.has(no)); });
+  const z = tplOf(J, l); if (!z) return true;
+  const out = lineSides(l.ty).some(s => { const ok = new Set(zoneHorses(J, z[s])); return (l[s] || []).some(no => !ok.has(no)); });
+  if (!out || tyOrd(l.ty) || lineSize(l.ty) < 2) return out;
+  // 第4.334版：順番なしの 券種は 組で 見る（組が ぜんぶ この 券種の 推奨の どれかに 入って いれば 推奨の 中。1頭目と 2頭目が 逆でも 同じ 馬券）
+  const all = new Set((Reserve().build(tset(J, l.ty).map(x => ({ a: zoneHorses(J, x.a), b: zoneHorses(J, x.b), t: zoneHorses(J, x.t) })), [l.ty], J.maxNo || +J.x.n)[l.ty] || []).map(c => c.join('-'))), bs = lineBets(J, l);
+  return !bs.length || bs.some(c => !all.has(c.join('-')));
+}
+// 第4.334版より 前の 行（どの 券種も 判定の ゾーンの 番号・向き）→ 券種の 形の 番号に。順番なしの 券種は 1頭目と 2頭目を 入れかえると 推奨に 合う ときは 入れかえる（中穴→人気 の 馬連 → 人気－中穴）
+function lineFit(J, l, old) {
+  if (old != null) l.tpl = tsetOf(J, l.ty, old);
+  if (l.tpl == null || l.tpl < 0) { l.tpl = null; return l; }
+  const z = tplOf(J, l), inz = (nos, zs) => nos.every(no => zoneHorses(J, zs).includes(no));
+  if (z && lineSize(l.ty) >= 2 && !tyOrd(l.ty) && !(inz(l.a, z.a) && inz(l.b, z.b)) && inz(l.b, z.a) && inz(l.a, z.b)) { const a = l.a; l.a = l.b; l.b = a; }
+  return l;
 }
 const lineBets = (J, l) => Reserve().build([{ a: l.a, b: l.b, t: l.t }], [l.ty], J.maxNo || +J.x.n)[l.ty] || [];      // 第4.291版：枠は 馬番の 一番 大きい 数で（rsvBuild と 同じ）
 // 予約 → 行（選び直す とき）。第4.233版より 前の 予約（券種 × 使った ゾーン・選んだ 馬 hp・自己入力 self）も 行に 直す
 function linesFromRsv(J, rs) {
   const ok = l => l && BET_TYPES.includes(l.ty);
-  if (Array.isArray(rs.lines)) return rs.lines.filter(ok).map(l => { const i = l.k ? J.set.findIndex(z => setKey(z) === l.k) : -1; return { ty: l.ty, tpl: i >= 0 ? i : null, a: (l.a || []).slice(), b: (l.b || []).slice(), t: (l.t || []).slice() }; });
+  if (Array.isArray(rs.lines)) return rs.lines.filter(ok).map(l => lineFit(J, { ty: l.ty, tpl: l.k ? tsetNo(J, l.ty, l.k) : null, a: (l.a || []).slice(), b: (l.b || []).slice(), t: (l.t || []).slice() }));
   const out = [], types = BET_TYPES.filter(t => Array.isArray(rs.types) && rs.types.includes(t)), zs = Array.isArray(rs.zones) ? rs.zones : [];
   types.forEach(ty => zs.forEach(k => {
     if (k === SELF) { const v = rs.self || {}; out.push({ ty, tpl: null, a: (v.a || []).slice(), b: lineSize(ty) >= 2 ? (v.b || []).slice() : [], t: lineSize(ty) >= 3 ? (v.t || []).slice() : [] }); return; }
     const i = J.set.findIndex(z => setKey(z) === k); if (i < 0) return;
     const sel = side => hpSel(rs.hp, k, side, hpAll(J, k, side)).slice().sort(numAsc);
-    out.push({ ty, tpl: i, a: sel('a'), b: lineSize(ty) >= 2 ? sel('b') : [], t: lineSize(ty) >= 3 ? sel('t') : [] });
+    out.push(lineFit(J, { ty, tpl: null, a: sel('a'), b: lineSize(ty) >= 2 ? sel('b') : [], t: lineSize(ty) >= 3 ? sel('t') : [] }, i));
   }));
   return out;
 }
@@ -3256,10 +3450,11 @@ function rsvDraftOf(J) {
   const id = J.id || '_', f = st.form;
   if (!f.rl || f.rl.id !== id || !Array.isArray(f.rl.lines)) {
     const rs = (st.bets.get(id) || {}).rsv;
-    const d = { id, lines: (rs ? linesFromRsv(J, rs) : []).filter(l => !typeLocked(l.ty)).map(l => Object.assign(l, { fin: true })), open: -1 };      // 第4.272版：予約した 行は 編集を 完了した 行
+    const d = { id, v: 2, lines: (rs ? linesFromRsv(J, rs) : []).filter(l => !typeLocked(l.ty)).map(l => Object.assign(l, { fin: true })), open: -1 };      // 第4.272版：予約した 行は 編集を 完了した 行
     if (st.betState !== 'on') return d;   // 記録を読み終わる前は おぼえない（予約ずみのレースの 行を 読んでから）
     f.rl = d;
   }
+  if (f.rl.v !== 2) { f.rl.lines.forEach(l => { if (l && BET_TYPES.includes(l.ty)) lineFit(J, l, l.tpl == null ? -1 : l.tpl); }); f.rl.v = 2; }      // 第4.334版より 前の 下書き
   return f.rl;
 }
 const saveRl = () => storeSet('tengel.form', st.form);
@@ -3273,8 +3468,8 @@ function rsvBuild(J, d) {
   let own = false;
   d.lines.forEach(l => {
     const pts = lineBets(J, l).length; if (!pts) return;
-    const z = l.tpl != null ? J.set[l.tpl] : null, k = z ? setKey(z) : null, o = lineOwn(J, l), sz = lineSize(l.ty);
-    if (o) own = true; if (k && !keys.includes(k)) keys.push(k);
+    const z = tplOf(J, l), k = z ? z.k : null, o = lineOwn(J, l), sz = lineSize(l.ty);
+    if (o) own = true; if (z) z.ks.forEach(x => { if (!keys.includes(x)) keys.push(x); });      // rsv.zones・buyZ は 判定の ゾーンの 名前（第4.334版：まとめた 推奨は もとの ゾーン ぜんぶ）
     lines.push({ ty: l.ty, k, zl: z ? z.label : '', zi: z ? l.tpl + 1 : 0, a: l.a.slice(), b: sz >= 2 ? l.b.slice() : [], t: sz >= 3 ? l.t.slice() : [], own: o, pts });
   });
   const labs = lineLabels(lines);
@@ -3287,16 +3482,16 @@ function rsvBuild(J, d) {
 //   行が まだ ない ときは、推奨ごとに 馬単（＋3着の ある 推奨は 3連単）の 行を 足してから 選ぶ
 function omakase(J) {
   if (!J.horses.length) return;
-  const d = rsvDraftOf(J);
-  if (!d.lines.length) RSV_DEF_TYPES(J).filter(t => !typeLocked(t)).forEach(t => J.set.forEach((z, i) => { if (lineSize(t) >= 3 && !tplZones(J, i, 't').length) return; d.lines.push(fillTpl(J, { ty: t, tpl: i, a: [], b: [], t: [] })); }));
+  const d = rsvDraftOf(J), t0 = betTys(J, true);      // 第4.334版：選んだ 券種の 行（まだ 選んで いなければ 馬単と 3連単）・行は RSV_MAX まで
+  if (!d.lines.length) (t0.length ? t0 : RSV_DEF_TYPES(J).filter(t => !typeLocked(t))).forEach(t => tset(J, t).forEach((z, i) => { if ((lineSize(t) >= 3 && !z.t.length) || d.lines.length >= RSV_MAX) return; d.lines.push(fillTpl(J, { ty: t, tpl: i, a: [], b: [], t: [] })); }));
   const some = all => { const a = all.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, 1 + Math.floor(Math.random() * all.length)).sort(numAsc); };
   d.lines.forEach(l => {
-    if (l.tpl == null || !J.set[l.tpl]) return;
+    const z = tplOf(J, l); if (!z) return;
     let k = 0;
-    do { lineSides(l.ty).forEach(s => { const all = zoneHorses(J, tplZones(J, l.tpl, s)); l[s] = all.length ? some(all) : []; }); } while (!lineBets(J, l).length && ++k < 12);
+    do { lineSides(l.ty).forEach(s => { const all = zoneHorses(J, z[s]); l[s] = all.length ? some(all) : []; }); } while (!lineBets(J, l).length && ++k < 12);
     if (!lineBets(J, l).length) fillTpl(J, l);
   });
-  d.lines.forEach(l => { if (l.tpl != null && J.set[l.tpl] && lineBets(J, l).length) l.fin = true; }); d.open = -1;      // 第4.272版：お任せで 選んだ 行は 完了
+  d.lines.forEach(l => { if (tplOf(J, l) && lineBets(J, l).length) l.fin = true; }); d.open = -1;      // 第4.272版：お任せで 選んだ 行は 完了
   saveRl(); renderRsvCard(J, true);
   toast('🎲 テンゲルにお任せで選んだよ（選んだ行は「完了」にしたよ・押すたびに変わるよ・自分で直してもOK）', 3400);
 }
@@ -3309,19 +3504,24 @@ function zrsvOk(J) {
   const b = st.bets.get(J.id), rs = b && b.rsv; return !(rs && rs.state === 'done');
 }
 // 第4.320版：予約した 買い目に 入って いる ゾーンか（予約ずみ・結果待ちの レース だけ）→ ボタンは「✓ 予約済み」（押すと 前と 同じ：選び直し）
-function zoneReserved(J, z) { const rs = (st.bets.get(J.id) || {}).rsv; return !!(rs && rs.state === 'reserved' && Array.isArray(rs.zones) && rs.zones.includes(setKey(z))); }
-function zrsvBtn(i, z, on, big) {      // big＝「買い目を予約」の 画面（第4.327版）
-  if (on) return `<button type="button" class="${big ? 'btn bkgo' : 'zrsv'} on" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）は予約済み（押すと買い目を選び直せるよ）">${RL_CHK}<span>予約済み</span></button>`;
-  return `<button type="button" class="${big ? 'btn primary bkgo' : 'zrsv'}" data-zrsv="${i}" aria-label="第${i + 1}（${esc(z.label)}）の買い目を予約">${TK_ICON}<span>買い目を予約</span></button>`;
+//   第4.334版：選んだ 券種（ty）の 推奨 第(i+1) の 行が 予約に あるか（前の 版の 予約〈行なし〉は 券種と ゾーンの 名前で）
+function zoneReserved(J, ty, i) {
+  const rs = (st.bets.get(J.id) || {}).rsv; if (!rs || rs.state !== 'reserved') return false;
+  if (Array.isArray(rs.lines)) return rs.lines.some(l => l.ty === ty && l.k && tsetNo(J, ty, l.k) === i);
+  const z = tset(J, ty)[i]; return !!(z && (rs.types || []).includes(ty) && Array.isArray(rs.zones) && z.ks.some(k => rs.zones.includes(k)));
 }
-function rsvZoneGo(J, i) {
-  const z = J.set[i]; if (!z || !zrsvOk(J)) return;
+function zrsvBtn(ty, i, z, on, big) {      // big＝「買い目を予約」の 画面（第4.327版）・ty＝券種（第4.334版）
+  if (on) return `<button type="button" class="${big ? 'btn bkgo' : 'zrsv'} on" data-zrsv="${i}" data-zty="${ty}" aria-label="${ty} 第${i + 1}（${esc(z.label)}）は予約済み（押すと買い目を選び直せるよ）">${RL_CHK}<span>予約済み</span></button>`;
+  return `<button type="button" class="${big ? 'btn primary bkgo' : 'zrsv'}" data-zrsv="${i}" data-zty="${ty}" aria-label="${ty} 第${i + 1}（${esc(z.label)}）の買い目を予約">${TK_ICON}<span>買い目を予約</span></button>`;
+}
+//   第4.334版：券種（t）の 推奨 第(i+1) の 行を 開く（なければ 足す）
+function rsvZoneGo(J, t, i) {
+  const z = tyOk(t) ? tset(J, t)[i] : null; if (!z || !zrsvOk(J)) return;
   const b = st.bets.get(J.id) || null, rs = b && b.rsv;
   if (rs && (rs.state === 'reserved' || rs.state === 'given') && !st.rsvEdit) { st.rsvEdit = true; st.form.rl = null; }   // 予約ずみ・諦めた：選び直す（予約した 行から）
-  const d = rsvDraftOf(J); let k = d.lines.findIndex(l => l.tpl === i), add = '';
+  const d = rsvDraftOf(J); let k = d.lines.findIndex(l => l.ty === t && l.tpl === i), add = '';
   if (k < 0) {
-    const t = RSV_DEF_TYPES(J).concat(BET_TYPES).find(x => !typeLocked(x));
-    if (d.lines.length >= RSV_MAX || !t) { renderRsvCard(J, true); toast(t ? `行は${RSV_MAX}個までだよ` : '使える券種がないよ', 3000); return; }
+    if (d.lines.length >= RSV_MAX) { renderRsvCard(J, true); toast(`行は${RSV_MAX}個までだよ`, 3000); return; }
     const ti = BET_TYPES.indexOf(t); k = d.lines.findIndex(x => BET_TYPES.indexOf(x.ty) > ti); if (k < 0) k = d.lines.length;
     d.lines.splice(k, 0, fillTpl(J, { ty: t, tpl: i, a: [], b: [], t: [] })); add = t;
   }
@@ -3361,7 +3561,7 @@ function linePctHTML(J, l) {
   const C = CRate(); if (!C || !(l.ty === '馬単' || l.ty === '3連単')) return '';
   const tri = l.ty === '3連単';
   if (!l.a.length || !l.b.length || (tri && !l.t.length)) return '';
-  const rk = s => { const zs = tplZones(J, l.tpl, s), all = zoneHorses(J, zs); return zs.length && all.length === l[s].length && all.every(no => l[s].includes(no)) ? C.zoneRanks(zs.join('・')) : C.ranksOf(J.horses, l[s]); };
+  const rk = s => { const zs = tplZones(J, l, s), all = zoneHorses(J, zs); return zs.length && all.length === l[s].length && all.every(no => l[s].includes(no)) ? C.zoneRanks(zs.join('・')) : C.ranksOf(J.horses, l[s]); };
   const r = C.rate(st.derived, J.c.kubun, { a: rk('a'), b: rk('b'), t: tri ? rk('t') : null }, J.excludedId);
   if (r.n < C.MIN_N) return `<div class="rlpct">選んだ馬で：データ不足${nPart(J, `（n=${r.n}）`)}</div>`;
   return `<div class="rlpct">選んだ馬で${l.ty} <span class="cpct">${tri ? C.pct(r.hit3, r.n3) : C.pct(r.hit, r.n)}</span><span class="muted">${nPart(J, `（n=${tri ? r.n3 : r.n}）`)}</span></div>`;
@@ -3369,9 +3569,9 @@ function linePctHTML(J, l) {
 // 行の 中の 1つの 着：ゾーンの 段（左に ゾーンの 名前・右に 番号）。推奨の 段は 色つき。対象外（13番人気〜）も 選べる
 //   第4.270版：13〜15番人気＝超超大穴・16〜18番人気＝超超超大穴 の 段（馬が いる とき・買い目編集で 推奨に した とき）。対象外は 19番人気より 下
 function rsvPosHTML(J, l, side, lab) {
-  const rec = l.tpl != null ? tplZones(J, l.tpl, side) : [], sel = new Set(l[side] || []);
+  const rec = tplZones(J, l, side), sel = new Set(l[side] || []);
   const rows = T.ZA.filter(z => T.ZN.includes(z) || (J.nums[z] || []).length || rec.includes(z)).map(z => ({ z, nos: J.nums[z] || [] })).concat(J.outside && J.outside.length ? [{ z: '対象外', nos: J.outside.slice() }] : []);
-  const note = l.tpl == null || !J.set[l.tpl] ? '' : rec.length ? `推奨 ${rec.join('・')}` : 'この推奨は3着見送り（選ぶと入るよ）';
+  const note = !tplOf(J, l) ? '' : rec.length ? `推奨 ${rec.join('・')}` : 'この推奨は3着見送り（選ぶと入るよ）';
   return `<div class="rpos" data-side="${side}"><div class="rph"><b>${esc(lab)}</b>${note ? `<span>${esc(note)}</span>` : ''}</div>` + rows.map(({ z, nos }) => {
     const isRec = rec.includes(z), all = nos.length > 0 && nos.every(no => sel.has(no));
     return `<div class="rzr${isRec ? ' rec' : ''}${z === '対象外' ? ' out' : ''}" data-z="${esc(z)}"><button type="button" class="rzl" data-k="rzall" data-side="${side}" data-z="${esc(z)}"${nos.length ? '' : ' disabled'} aria-label="${esc(lab)}の${esc(z)}をまとめて${all ? '外す' : '入れる'}">${esc(z)}${isRec ? '<span class="rrec">推奨</span>' : z === '対象外' ? '<span class="rsub">13番人気〜</span>' : ''}</button>`
@@ -3384,7 +3584,7 @@ function rsvPosHTML(J, l, side, lab) {
 const raddBtns = (k = 'radd') => `<div class="toggles bettypes" data-k="${k}">${BET_TYPES.map(t => { const lk = typeLocked(t); return `<button type="button" data-v="${t}" class="${lk ? 'lock' : ''}"${lk ? ' data-locked="1"' : ''} aria-label="${t}の行を足す">＋${t}</button>`; }).join('')}</div>`;
 function rsvLineHTML(J, d, l, i, lab) {
   const pts = lineBets(J, l).length, open = d.open === i, n = +J.x.n || J.maxNo;
-  const z = l.tpl != null ? J.set[l.tpl] : null, own = !!z && lineOwn(J, l), sides = lineSides(l.ty), pl = posLabels(l.ty, n);
+  const z = tplOf(J, l), own = !!z && lineOwn(J, l), sides = lineSides(l.ty), pl = posLabels(l.ty, n);
   const sum = sides.map((s, k) => `${pl[k]} ${l[s].length ? l[s].join('・') : '—'}`).join('　');
   // 第4.272版（まさちゃん 2026/12/07 03:01「編集が完了しているか、未完了かパッと見たら分かるようにして！」）：行の 左の 色と 札（完了・未完了・開いて いる 行は 編集中）。0点の 行は 完了に ならない
   const fin = !!l.fin && pts > 0;
@@ -3392,7 +3592,7 @@ function rsvLineHTML(J, d, l, i, lab) {
     + `<span class="rlt">${esc(lab)}</span><span class="rlz">${z ? `第${l.tpl + 1} ${esc(z.label)}` : '推奨なし'}${own ? ' ✏️' : ''}</span><span class="rln">${pts}点</span><span class="rlc" aria-hidden="true"></span></button>`
     + `<button type="button" class="rldel" data-k="rldel" aria-label="${esc(lab)}を消す">✕</button></div><div class="rlb"><span class="rlst">${open ? '編集中' : fin ? RL_CHK + '完了' : '未完了'}</span><div class="rls" data-k="rlsum">${esc(sum)}</div></div>`;
   if (open) {
-    h += `<div class="rltpl"><span>推奨（押すとその推奨の馬全部に戻るよ）</span><div class="toggles" data-k="rltpl">${J.set.map((s, k) => `<button type="button" data-v="${k}" aria-pressed="${l.tpl === k}">第${k + 1} ${esc(s.label)}</button>`).join('')}</div></div>`;
+    h += `<div class="rltpl"><span>推奨（押すとその推奨の馬全部に戻るよ）</span><div class="toggles" data-k="rltpl">${tset(J, l.ty).map((s, k) => `<button type="button" data-v="${k}" aria-pressed="${l.tpl === k}">第${k + 1} ${esc(s.label)}</button>`).join('')}</div></div>`;
     sides.forEach((s, k) => { h += rsvPosHTML(J, l, s, pl[k]); });
     h += linePctHTML(J, l);
     if ((l.ty === '枠複' || l.ty === '枠単') && (J.maxNo || n) <= 8) h += `<p class="small muted rlw8">${WAKU8}</p>`;      // 第4.291版
@@ -3420,7 +3620,7 @@ function renderRsvCard(J, force) {
   if (!J.ok) { card.dataset.id = ''; card.dataset.sig = ''; card.innerHTML = `<h2>買い目を追加</h2><p class="small muted" style="margin:0">判定が出たら、ここで買い目を予約できるよ（結果は記録タブで入れるよ）。</p>`; return; }
   const b = st.bets.get(J.id) || null, rs = b && b.rsv, d = rsvDraftOf(J);
   if (rs && rs.state === 'reserved' && formClosed()) st.rsvEdit = false;   // 第4.116版：締切前に 予約した レースを 締切後に 読み直した → 予約は そのまま（選び直しは できない）
-  const sig = [J.id, !!st.form.example, b ? (b.updatedAt || 'has') : 'none', rs ? rs.state : '', JSON.stringify(d.lines), d.open, J.set.map(setKey).join(), JSON.stringify(J.third || null), JSON.stringify(J.nums), J.c.kubun, BET_TYPES.filter(typeLocked).join(''), st.form.start || '', J.horses.length, st.rsvEdit ? 1 : 0, st.notifyOn === false ? 0 : 1, st.notifyAuth || '', formClosed() ? 'C' : '', HIDEN(J) ? 'T' : 'M' + (J.motherN || 0) + ':' + (st.derived || []).length].join('|');      // 第4.249版：データを 切りかえたら 描き直す（テンゲルデータは「選んだ馬で ○%」なし）
+  const sig = [J.id, !!st.form.example, b ? (b.updatedAt || 'has') : 'none', rs ? rs.state : '', JSON.stringify(d.lines), d.open, betTys(J).join(), J.set.map(setKey).join(), JSON.stringify(J.third || null), JSON.stringify(J.nums), J.c.kubun, BET_TYPES.filter(typeLocked).join(''), st.form.start || '', J.horses.length, st.rsvEdit ? 1 : 0, st.notifyOn === false ? 0 : 1, st.notifyAuth || '', formClosed() ? 'C' : '', HIDEN(J) ? 'T' : 'M' + (J.motherN || 0) + ':' + (st.derived || []).length].join('|');      // 第4.249版：データを 切りかえたら 描き直す（テンゲルデータは「選んだ馬で ○%」なし）
   if (!force && card.dataset.sig === sig) return;
   card.dataset.sig = sig; card.dataset.id = J.id || '';
   // 第4.272版（まさちゃん 2026/12/07 03:01「買い目じゃなくて、買い目を追加、に変えて！」）：行を 足す 間は「買い目を追加」・予約ずみ／結果を 記録ずみ／締切済み／諦めたは「買い目」
@@ -3449,7 +3649,7 @@ function renderRsvCard(J, force) {
   h += `<div class="radd"><span class="lab">券種の行を足す（🔒はPカスタムで解放）</span>${raddBtns()}`
     + `<div class="row rtools"><button class="btn omakase" type="button" id="omakaseBtn" data-k="romk" aria-label="テンゲルにお任せ（推奨ゾーンの中からランダムに選ぶ）">🎲 テンゲルにお任せ</button></div></div>`;
   h += d.lines.length ? `<div class="rlines">${d.lines.map((l, i) => rsvLineHTML(J, d, l, i, labs[i])).join('')}</div>`
-    : `<p class="rempty">＋で券種の行を足してね。足した行は、推奨（${esc(J.set.map((z, i) => `第${i + 1} ${z.label}`).join('・'))}）の順に、推奨ゾーンの馬が全部選ばれた形で出るよ。</p>`;
+    : `<p class="rempty">${betTys(J).length ? '上の「買い目を予約」を押すか、＋で' : '＋で'}券種の行を足してね。足した行は、その券種に合う推奨の順に、推奨ゾーンの馬が全部選ばれた形で出るよ。</p>`;
   h += `<details class="full"${st.rsvOpen ? ' open' : ''} data-k="betsee"><summary>買い目を確認${total ? `（${esc(built.types.join('・'))}）` : ''}</summary>${total ? betListHTML(built.bets, built.types) : '<p class="small muted">行を足して馬を選ぶと、ここに組が出るよ。</p>'}</details>`;
   const todo = rlTodo(J, d);      // 第4.272版：編集を 完了して いない 行が あれば 予約 できない（ボタンを 押すと その 行を 開いて 知らせる）
   if (todo.length) h += `<p class="rltodo">未完了の行：${esc(todo.map(i => labs[i]).join('・'))}。全部の行で「編集を完了」を押すと、予約できるよ</p>`;
@@ -3459,8 +3659,14 @@ function renderRsvCard(J, force) {
 // 第4.272版：判定の ゾーンの 左の「買い目を予約」→ 下の「買い目を追加」で その 推奨の 行を 開く
 $('#result').addEventListener('click', e => {
   const zb = e.target.closest('[data-zrsv]'); if (!zb || !(NATIVE_APP && Reserve())) return;
-  const J = currentJudge(); if (J.ok) rsvZoneGo(J, +zb.dataset.zrsv);
+  const J = currentJudge(); if (J.ok) rsvZoneGo(J, zb.dataset.zty, +zb.dataset.zrsv);
 });
+// 第4.334版：上の「どの券種で買う？」を 選ばずに、下の「買い目を追加」の ＋や お任せから はじめた とき：その 券種を 選んだ ことに する（上の 高さが かわっても カードは 同じ 場所に）
+function tyFrom(J, tys) {
+  if (betTys(J).length) return;
+  const c = $('#recCard'), y = c.getBoundingClientRect().top; putTys(J, tys, true); renderResult();
+  const dy = c.getBoundingClientRect().top - y; if (Math.abs(dy) > 1 && !$('#bkOv')) window.scrollBy(0, dy);
+}
 $('#recCard').addEventListener('click', e => {
   if (!(NATIVE_APP && Reserve())) return;
   const sum = e.target.closest('details[data-k=betsee] summary'); if (sum) { setTimeout(() => { st.rsvOpen = sum.parentElement.open; }, 0); return; }
@@ -3469,14 +3675,14 @@ $('#recCard').addEventListener('click', e => {
   const ab = e.target.closest('[data-k=radd] button, [data-k=raddl] button');
   if (ab) {
     const t = ab.dataset.v;
-    if (ab.dataset.locked) { toast(`${t}は、設定タブの「Pカスタム」で解放すると選べるよ（1つ500P）`, 3600); return; }
+    if (ab.dataset.locked) { typeOpen(t).then(ok => { if (ok) { const k = ab.closest('[data-k]').dataset.k, n = document.querySelector(`#recCard [data-k=${k}] button[data-v="${t}"]`); if (n && !n.dataset.locked) n.click(); } }); return; }      // 第4.334版：その 場で 解放 → そのまま 行を 足す
     if (d.lines.length >= RSV_MAX) { toast(`行は${RSV_MAX}個までだよ`); return; }
     // 券種ごとに まとめて 並べる（券種の 順：単勝 … 3連単。同じ 券種の 中は 足した 順）
     const ti = BET_TYPES.indexOf(t); let at = d.lines.findIndex(x => BET_TYPES.indexOf(x.ty) > ti); if (at < 0) at = d.lines.length;
     const inLine = !!ab.closest('.rline');
-    d.lines.splice(at, 0, newLine(J, t, d.lines)); d.open = at; redraw(); rlAdded(at, t, inLine, lineLabels(d.lines)[at]); return;
+    d.lines.splice(at, 0, newLine(J, t, d.lines)); d.open = at; redraw(); tyFrom(J, [t]); rlAdded(at, t, inLine, lineLabels(d.lines)[at]); return;
   }
-  if (e.target.closest('[data-k=romk]')) { omakase(J); return; }
+  if (e.target.closest('[data-k=romk]')) { omakase(J); if (d.lines.length) tyFrom(J, d.lines.map(x => x.ty)); return; }
   const row = e.target.closest('.rline'), li = row ? +row.dataset.i : -1, l = li >= 0 ? d.lines[li] : null;
   if (l) {
     if (e.target.closest('[data-k=rldone]')) {      // 第4.272版：編集を 完了 → 行を 閉じる（行を 押せば また 直せる・直したら 未完了に もどる）
@@ -3647,7 +3853,8 @@ function rsvBtnPaint() {
 // ===== 「買い目を予約」の 画面（第4.327版・App Store版 だけ：#bkOv） =====
 //   まさちゃん 2026/12/31 01:00「演出が終わったら、買い目を予約する画面を出して欲しい！ 買い目を予約する画像だけだすような画面にして欲しい！」
 //   画像を 読み取って 判定が 出たら（判定の演出の おわり・演出が オフの ときは すぐ：ocrLand）、画面 いっぱいに：
-//     レースと 層 → 推奨の ゾーン（番号・3着）ごとに 大きい「買い目を予約」→ その 下に「買い目を追加」の カード（#recCard を ここへ 移す ＝ 動きも 下書きも いつもの 1つ と 同じ）
+//     レースと 層 →（第4.334版）「どの券種で買う？」→ 選んだ 券種の 推奨（番号）ごとに 大きい「買い目を予約」→ その 下に「買い目を追加」の カード（#recCard を ここへ 移す ＝ 動きも 下書きも いつもの 1つ と 同じ）
+//     券種を 選ぶ まで（#bkOv.pick）は レースと 層・券種の ボタン・「このレースを諦める」だけ
 //     上の 帯・下の タブ・丸い ボタン・入力・人気順位の 表 などは 出さない。「とじる」「判定の画面を見る」→ いつもの 判定タブの 判定の カード
 //   予約 できた・諦めた → とじる（reserveRace）。発走の 1分後を すぎた・ほかの タブや レースに かわった → とじる（bkPaint・setTab）
 //   出さない とき（zrsvOk が だめ）：入力例・日付か Rか 馬番が ない・締切済み・結果を 記録ずみ・単勝5連勝の 入力中
@@ -3657,11 +3864,13 @@ function bkOpen(J, anim) {
   bkClose();
   const card = $('#recCard'), ov = document.createElement('div');
   ov.id = 'bkOv'; ov.className = 'tgov' + (anim ? ' in' : ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '買い目を予約');
-  ov.innerHTML = `<div class="msh"><h2>${TK_ICON}買い目を予約</h2><span class="msn"></span><button class="btn" type="button" data-bk="close">とじる</button></div><div class="msb" id="bkB"><div class="card" id="bkZ"></div><div class="row"><button class="btn ghost" type="button" data-bk="close">判定の画面を見る</button></div></div>`;
+  ov.innerHTML = `<div class="msh"><h2>${TK_ICON}買い目を予約</h2><span class="msn"></span><button class="btn" type="button" data-bk="close">とじる</button></div><div class="msb" id="bkB"><div class="card" id="bkZ"></div><div class="row"><button class="btn ghost" type="button" data-bk="give">このレースを諦める</button><button class="btn ghost" type="button" data-bk="close">判定の画面を見る</button></div></div>`;
   ov.addEventListener('click', e => {
-    if (e.target.closest('[data-bk]')) { bkClose('judge'); return; }
+    const g = e.target.closest('[data-bk]');
+    if (g && g.dataset.bk === 'give') { const N = currentJudge(); if (N.ok) reserveRace(N, true); return; }      // 第4.334版：券種を 選ぶ 前でも 諦められる
+    if (g) { bkClose('judge'); return; }
     const zb = e.target.closest('#bkZ [data-zrsv]'); if (!zb) return;
-    const N = currentJudge(); if (N.ok) rsvZoneGo(N, +zb.dataset.zrsv);
+    const N = currentJudge(); if (N.ok) rsvZoneGo(N, zb.dataset.zty, +zb.dataset.zrsv);
   });
   bkPrev = document.activeElement; bkId = J.id;
   bkPh = document.createComment('recCard'); card.before(bkPh); $('#bkZ', ov).after(card);      // 買い目の カードを そのまま 移す（とじたら もとの 所へ）
@@ -3674,10 +3883,10 @@ function bkOpen(J, anim) {
 function bkPaint(J) {
   const z = $('#bkZ'); if (!z) return;
   if (!J.ok || J.id !== bkId || !zrsvOk(J)) { bkClose('judge'); return; }
-  const w = $('#ocrMsg [data-chkw]');
+  const w = $('#ocrMsg [data-chkw]'), tys = betTys(J), ov = $('#bkOv'); ov.classList.toggle('pick', !tys.length);      // 第4.334版：まず 券種
   z.innerHTML = (w ? `<div class="banner warn bkw">⚠️ 確かめてね：<b>${esc(w.textContent)}</b>（数字のつじつまが合わない所）<div class="row" style="margin-top:8px"><button class="btn" type="button" data-bk="chk">読み取った所を見る</button></div></div>` : '')
     + vheadHTML(J) + (J.warnN ? `<div class="banner warn">${esc(J.warnN)}。番号を確認してね。</div>` : '')
-    + '<p class="hpnote">買いたいゾーンの「買い目を予約」を押してね。</p>' + zonesHTML(J, true, true, true);
+    + (tys.length ? tyBarHTML(tys) + '<p class="hpnote">券種は、押すと足したり外したりできるよ。<br>買いたい所の「買い目を予約」を押してね。</p>' + tys.map(t => tySecHTML(J, t, true, true)).join('') : tyAskHTML(J));
 }
 // to：'judge'＝判定タブの 判定の カードへ・'top'＝いちばん 上へ・なし＝動かさない（タブを かえる とき）
 function bkClose(to) {
@@ -3689,7 +3898,7 @@ function bkClose(to) {
   if (typeof updateMini === 'function') updateMini();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#bkOv') && !$('#rsvOk')) bkClose('judge'); });
-if (NATIVE_APP) window.__bk = { open: () => bkOpen(currentJudge()), close: () => bkClose('judge') };      // テスト用
+if (NATIVE_APP) window.__bk = { open: () => bkOpen(currentJudge()), close: () => bkClose('judge'), J: () => currentJudge(), ty: () => betTys(currentJudge()).join('・'), set: t => tset(currentJudge(), t) };      // テスト用（J：いまの 判定・ty：選んだ 券種・set：券種に 合う 推奨。第4.334版）
 let rsvPrev = null;
 function openRsvList() {
   if ($('#rsvOv')) return;
@@ -3733,11 +3942,11 @@ function paintRsvList() {
     const legs = Array.isArray(rs.legs) && rs.legs.length ? rs.legs.map(lg => {
       if (lg.ty) {   // 第4.233版：券種ごとの 行（馬単①・3連単① …）：その 券種の 着だけ
         const pl = posLabels(lg.ty, n), xs = [lg.a, lg.b, lg.t].slice(0, pl.length);
-        return `<div class="rvleg"><span class="rvl${lg.own ? ' self' : ''}">${esc(lg.l)}　${esc(lg.z || '')}${lg.own ? '　✏️' : ''}</span><span class="rvz">${xs.map((x, j) => `<span class="rvs"><span class="rvsl${pl[j].length > 3 ? ' w4' : pl[j].length > 2 ? ' w3' : ''}">${pl[j]}</span>${chips(x)}</span>`).join('')}</span></div>`;
+        return `<div class="rvleg"><span class="rvl${lg.own ? ' self' : ''}">${esc(lg.l)}　${esc(lg.z || '')}${lg.own ? '　✏️' : ''}</span><span class="rvz">${xs.map((x, j) => `<span class="rvs"><span class="rvsl${pl[j].length > 3 ? ' sl4' : pl[j].length > 2 ? ' sl3' : ''}">${pl[j]}</span>${chips(x)}</span>`).join('')}</span></div>`;
       }
       const zi = (sn.zones || []).findIndex(z => zKey(z) === lg.k), lab = lg.k === SELF ? SELF : (zi >= 0 ? `第${zi + 1}　` : '') + (lg.l || lg.k);
       const sides = [lg.a].concat(size >= 2 && lg.b && lg.b.length ? [lg.b] : []).concat(size >= 3 && lg.t && lg.t.length ? [lg.t] : []);
-      return `<div class="rvleg"><span class="rvl${lg.k === SELF ? ' self' : ''}">${esc(lab)}</span><span class="rvz">${sides.map((x, j) => `<span class="rvs"><span class="rvsl${ord ? '' : ' w3'}">${sl(j)}</span>${chips(x)}</span>`).join('')}</span></div>`;
+      return `<div class="rvleg"><span class="rvl${lg.k === SELF ? ' self' : ''}">${esc(lab)}</span><span class="rvz">${sides.map((x, j) => `<span class="rvs"><span class="rvsl${ord ? '' : ' sl3'}">${sl(j)}</span>${chips(x)}</span>`).join('')}</span></div>`;
     }).join('') : '';
     const sumT = types.map(t => `${t} ${(rs.bets[t] || []).length}点`).join('・'), tot = R.count(rs.bets || {});
     h += `<div class="card rvcard" data-id="${esc(b.id)}"><div class="rvh"><span class="lb L${L}">${L}</span><b>${esc(dlabel(b.date))} ${esc((b.venue || '').trim())} ${esc(b.r)}R</b>${b.rname ? `<span class="muted">${esc(b.rname)}</span>` : ''}</div>`

@@ -91,6 +91,7 @@ assert "window.__NATIVE = location.protocol === 'tengel:';" in h
 open(pth, 'w', encoding='utf8').write(h.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 t = open(os.path.join(SRC, 'test_native.py'), encoding='utf8').read()
 FAKE = re.search(r'^FAKE = """(.*?)"""', t, re.S | re.M).group(1)
+assert "window.__TYDEF = '馬単';" in FAKE; FAKE = FAKE.replace("window.__TYDEF = '馬単';", '')      # 第4.334版：「どの券種で買う？」から 写す
 HIDE = ".tabbar,.minibar,#toast{display:none!important}.top{position:static!important}"
 # 読み込む 前の 入力は 空（日付は あした）
 EMPTY = {"id": None, "venue": "", "date": D1.strftime('%Y-%m-%d'), "r": "", "dist": "", "surface": "ダ", "baba": "良", "n": "", "tan1": "", "s1": "", "s1combo": "", "s5": "", "s5combo": "", "s10": "", "s10combo": "", "rows": [], "rname": "", "start": ""}
@@ -209,7 +210,11 @@ try:
         pg.evaluate("scrollTo(0, 0)"); pg.wait_for_timeout(200)
         shot_range(pg, 'hp_ocr', '.input-col > .card:nth-child(1)', ':scope > *', '#fDist', pad=10)
         # ---- ② 買い目（推奨ごとに 馬単の 行・3着の ある 推奨は 3連単の 行）→ 予約 ----
-        nz = pg.locator('#result ol.zones > li').count(); t3 = pg.locator('#result .zthird .zref').count() > 0
+        # 第4.334版（まさちゃん 2027/1/1 20:51「番号を表示する前に、券種を選ぶようにして！」）：まず 券種を 選ぶ（hp_type）→ 馬単
+        for tt in ('単勝', '馬単'): pg.locator(f'#result [data-bty="{tt}"]').click(); pg.wait_for_timeout(150)
+        shot_range(pg, 'hp_type', '#result', '.vhead', '.tyask', pad=12)
+        pg.locator('#result [data-bty="単勝"]').click(); pg.wait_for_timeout(150); pg.locator('#result [data-tygo]').click(); pg.wait_for_timeout(500)
+        nz = pg.locator('#result ol.zones > li').count(); t3 = pg.evaluate("() => window.__bk && __bk.J ? !!__bk.J().third : document.querySelectorAll('#result .zthird .zref').length > 0")      # 第4.334版：3着は 3連単を 選んだ ときに 出る
         for tt in ['馬単'] * nz:
             pg.locator(f'#recCard [data-k=radd] button[data-v="{tt}"]').click(); pg.wait_for_timeout(150)
         for _ in range(4):      # 開いて いる 行（さいごに 足した 行）は とじて 撮る（馬の 表で 長く なる）

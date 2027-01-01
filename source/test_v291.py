@@ -213,10 +213,12 @@ try:
         load_form(pg, FC1); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
         check('C層②' in c['t'] and '第1段階' not in c['t'] and '暫定' not in c['prov'] and '暫定' not in c['t'] and not [w for w in MECH if w in c['t']], f'C層②：「暫定」の 札は ない（第4.321版：{c["prov"]}）')
         check('※暫定' not in tx and '同一ゾーン例外' not in tx and not [w for w in MECH if w in tx], '全文コピー：「※暫定」・同一ゾーン例外・比区分・観測メモ なし')
-        load_form(pg, FC0); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
-        check('C層①' in c['t'] and '非該当' not in c['t'] and '見送り' not in c['t'] and '3着：中穴・大穴' in c['t'].replace(' ', '').replace('\n', ''), 'C層①（第4.321版の 初期）：3着は 見送らない（第1 中穴・大穴・第2 中穴）')
+        # 第4.334版：3着は 3連単を 選んだ とき
+        T3 = lambda: (pg.locator('#result [data-bty="3連単"]').click(), pg.locator('#result [data-tygo]').click(), pg.wait_for_timeout(300))
+        load_form(pg, FC0); T3(); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
+        check('C層①' in c['t'] and '非該当' not in c['t'] and '見送り' not in c['t'] and '人気→人気→中穴・大穴' in c['t'].replace(' ', '').replace('\n', '') and '人気→中穴→中穴' in c['t'].replace(' ', '').replace('\n', ''), 'C層①（第4.321版の 初期）：3着は 見送らない（第1 中穴・大穴・第2 中穴）')
         pg.evaluate("(z) => document.dispatchEvent(new CustomEvent('tengel:zones', { detail: z }))", {'v': 2, 'act': 1, 'slots': {'1': {'C0': [{'a': '人気', 'b': ['人気'], 't': []}, {'a': '人気', 'b': ['中穴'], 't': []}]}}}); pg.wait_for_timeout(600)
-        load_form(pg, FC0); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
+        load_form(pg, FC0); T3(); c = pg.evaluate(CARD); tx = pg.evaluate("() => window.__judgeTextApp()")
         check('見送り' in c['t'] and 'この区分の買い目に3着を決めていないため' in c['t'] and '序盤' not in c['t'] and '1〜3R' not in tx and '序盤' not in tx and '見送り' in tx and 'この区分の買い目に3着を決めていないため' in tx,
               '3着の 見送り：わけ（序盤R）を 出さない（カード・全文コピー）')
         if SHOT: pg.locator('#result').screenshot(path=os.path.join(SHOT, 'v291_c0.png'))
@@ -270,10 +272,11 @@ try:
 
         print('■ ④ 枠複・枠単（解放して）：判定の 枠・8頭以下の 一言')
         pg.evaluate("async () => { TengelWallet.grant('test-v291', 5000, 'テスト'); await TengelWallet.unlock('type:枠複', 500); await TengelWallet.unlock('type:枠単', 500); }"); pg.wait_for_timeout(500)
-        load_form(pg, F8); pg.wait_for_function("() => document.querySelectorAll('#result .zwaku').length > 0", timeout=15000)
+        WK = lambda: (pg.locator('#result [data-bty="枠複"]').click(), pg.locator('#result [data-tygo]').click(), pg.wait_for_function("() => document.querySelectorAll('#result .zwaku').length > 0", timeout=15000))      # 第4.334版：枠は 枠複・枠単を 選んだ とき
+        load_form(pg, F8); WK()
         w = pg.evaluate("() => [...document.querySelectorAll('#result .zwaku')].map(e => e.innerText)")
         check(w and all('8頭以下のレースは、枠複・枠単が発売されないことがあるよ（枠番＝馬番）' in x for x in w), f'8頭：ゾーンの 枠の 下に 一言（{len(w)}）')
-        load_form(pg, FA); pg.wait_for_function("() => document.querySelector('#result .vratio') && document.querySelector('#result .vratio').innerText.includes('12頭') && document.querySelectorAll('#result .zwaku').length > 0", timeout=15000)
+        load_form(pg, FA); pg.wait_for_function("() => document.querySelector('#result .vratio') && document.querySelector('#result .vratio').innerText.includes('12頭')", timeout=15000); WK()
         w = pg.evaluate("() => [...document.querySelectorAll('#result .zwaku')].map(e => e.innerText)")
         check(w and not any('8頭以下' in x for x in w) and '枠複' in w[0], f'12頭：一言は 出ない（枠複・枠単の 組は 出る）（{w[:1]}）')
         check(not errs, f'画面の エラー なし（{errs[:3]}）')

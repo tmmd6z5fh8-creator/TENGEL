@@ -15,7 +15,7 @@ RUN_SH = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read()
 ST_JS = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read()
 OLD_JS = subprocess.run(['git', 'show', '0dd5132c:source/ios/ci/selftest.js'], capture_output=True, text=True).stdout      # 第4.251版の はじめ（run 229 で 動いた 形）
 P1 = re.search(r'^P1="([^"]+)"', RUN_SH, re.M).group(1).split()
-ADDED = ('ks-news-big', 'ks-car-sd', 'w5-edit', 'fx-share', 'rsv-ok', 'app-note')      # 第4.253版・第4.254版で 足した 印（前の selftest.js は 出さない：④ は これを ぬいた 順で 見る）
+ADDED = ('ks-news-big', 'ks-car-sd', 'w5-edit', 'fx-share', 'rsv-ok', 'app-note', 'ty-ask', 'ty-3t')      # 第4.253版・第4.254版で 足した 印（前の selftest.js は 出さない：④ は これを ぬいた 順で 見る）
 P1_OLD = [x for x in P1 if x not in ADDED]
 fails = []
 
@@ -130,7 +130,7 @@ try:
         r1 = json.loads(N.files.get('report-1.json') or '{}')
         os.makedirs(os.path.join(SRV, 'ci'), exist_ok=True); f1 = os.path.join(SRV, 'ci', 'r1.json'); json.dump(r1, open(f1, 'w'), ensure_ascii=False)
         print('■ ② run.sh の 行（テンキー・丸い ボタンの 列・使い方・お知らせの時刻）')
-        for nm in ('NUMPY', 'FABPY', 'HELPPY', 'NTFPY', 'W5EPY', 'LEGALPY', 'ROKPY'):      # 第4.252版：単勝5連勝の 予約の お知らせの 時刻（NTFPY）・第4.254版：単勝5連勝の ページで 入力（W5EPY）・第4.257版：サブスクの 所の 利用規約・プライバシーポリシー（LEGALPY）
+        for nm in ('NUMPY', 'FABPY', 'HELPPY', 'NTFPY', 'W5EPY', 'LEGALPY', 'ROKPY', 'TYPY'):      # 第4.252版：単勝5連勝の 予約の お知らせの 時刻（NTFPY）・第4.254版：単勝5連勝の ページで 入力（W5EPY）・第4.257版：サブスクの 所の 利用規約・プライバシーポリシー（LEGALPY）
             o = subprocess.run(['python3', '-c', snippet(nm), f1], capture_output=True, text=True); out = (o.stdout + o.stderr).strip()
             check(o.returncode == 0 and out.endswith('-> OK'), f'{nm}：{out[:260]}')
         # 第4.264版：ログインボーナスは 窓の「受け取る」を タップした ときに 入る（ポイントの 知らせ）→ 上の絵は 夕焼けの まま すぐ 動く

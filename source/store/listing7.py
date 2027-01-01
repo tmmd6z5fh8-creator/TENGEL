@@ -114,7 +114,8 @@ COPYRIGHT = '2026 ' + (LEGAL.get('seller') or '（Apple Developerに登録した
 #   4,000 バイトに おさめる ため：「はじめる」・アプリの 警告・iOS の 視差効果を減らす・同じ Wi-Fi・アプリの更新の 文を 外した。「Reading a race」→「Judging a race」（判定の ポイント）
 #   12/22 の 見直し（Apple の「App Review ヘルプ」2026年12月：試した 端末と iOS・外の サービス・国による 違いを 書く）：日本だけ・試した iPhone（XX は 出す人が 書きかえる）・外の サービス を 足して、
 #   ボタンの 名前を 今の アプリと 同じ 字に した（「出る確率」「説明書を見る（当たりの確率）」）。着せ替えの 1行・記録の オフライン・対戦の 連勝の 文は 外した（ポイントが もらえる ことは Points の 段に ある）
-REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads on the device from their own screenshots) and shows suggested popularity "zones" for exacta and trifecta tickets, based on past race statistics stored on the device. For adults (18+). Distributed in Japan only; same features for everyone.
+# 第4.334版（2027/1/1）：判定の 後に 券種を 選ぶ 形に なったので、予約の 段と 見方の 1番に 足した（「Records are never sent.」は 長さの ため 外した：画像を 送らない ことは 2番に ある）
+REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads on the device from their own screenshots) and shows suggested popularity "zones" for the chosen bet types, based on past race statistics stored on the device. For adults (18+). Distributed in Japan only; same features for everyone.
 iPhone-only, portrait (iPad: compatibility mode). Tested on: iPhone XX (iOS XX).
 External services: Google Firebase (optional online features) and GitHub Pages (data file, support and legal pages). No ads, analytics or AI services.
 
@@ -126,7 +127,7 @@ Points (in-app currency, never convertible to money):
 - Points and unlocks stay on the device (lost on deletion).
 - Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, 6 boards, bonus), 壁紙パック and 結果ボードカスタム (1,500 yen each: 10 themes / 10 boards, one per 5 races read), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
 
-Reservations and results: after a judgment the user picks horses and taps 「買い目を予約」. A local notification comes 15 minutes after the start time. The user enters the result and sees a short animation and board. Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
+Reservations and results: after a judgment the user picks bet types and horses, then taps 「買い目を予約」. A local notification comes 15 minutes after the start time. The user enters the result and sees a short animation and board. Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
 - TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins: from play, missions and the login bonus, or bought with points (30 for 5,000 to 1,200 for 100,000); never wagered or cashed out. Card packs cost coins; odds shown (「出る確率」). Online quick-match wins give random booster tickets (odds shown).
@@ -136,9 +137,9 @@ Mini games (no real money):
 Optional online features (opt-in; anonymous sign-in; data stored in Japan; no real name, email or phone): ネットのフレンド (friend codes; nickname and chosen status items are shared only with friends) and 通信対戦 (Card Battle, 馬バトル; no names shown). Before saving a friend name, users must agree to 「フレンドの決まり」: zero tolerance for objectionable names, status or abusive users. Banned-word filter, block and report; we review reports within 24 hours, delete the content and disable the account. 「ネットのフレンドをやめる」 deletes the server data. Testing needs two devices.
 
 How to review (no account needed):
-1. 判定 tab > 「入力例を入れる」 shows a full judgment for a fictional race.
+1. 判定 tab > 「入力例を入れる」, then pick bet types: full judgment for a fictional race.
 2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision); images never leave it.
-3. Settings > データの更新 downloads past-race data (JSON only, no code). Records are never sent.
+3. Settings > データの更新 downloads past-race data (JSON only, no code).
 4. Card Battle (the launch gift covers its unlock) works alone vs the computer.'''
 
 FIELDS = [  # (区分, 項目, 値, 上限, 単位, メモ)

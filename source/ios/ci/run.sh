@@ -393,6 +393,15 @@ ok2 = n.get("open") is True and "お馬さんがお腹が減ってるよ！" in 
 ok3 = "tc-full" in (m.get("items") or []) and sy.get("ok") is True
 print("popup %s hit %s zone %s / note %s box %s sat %s auth %s go %s / tc %s in %s min sync %s -> %s" % (o.get("open"), g.get("hit"), g.get("zone"), n.get("open"), n.get("box"), n.get("sat"), n.get("auth"), m.get("go"), m.get("items"), m.get("min"), {k: sy.get(k) for k in ("ok", "scheduled", "auth")}, "OK" if ok1 and ok2 and ok3 else "CHECK " + json.dumps({"rsvOk": o, "go": g, "note": n, "noteGo": m}, ensure_ascii=False)[:900]))
 '
+# 第4.334版：まず 券種を 選ぶ（番号は まだ 出ない）→ その 券種に 合う 推奨（B層：3連複は 人気－中穴－人気・大穴 の 1つ）・🔒は 解放の 窓。写真は shots/<端末>-1-ty-ask.jpg・-1-ty-3t.jpg
+TYPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("ty") or {}; u = o.get("unlock") or ""
+ok = o.get("ask") is True and o.get("btn") == 9 and o.get("lock") == 6 and o.get("before") == [0, 0, 0] and o.get("fit") is True and o.get("over") == 0 and o.get("ty") == "馬単" \
+     and o.get("go0") is True and o.get("sel") == "単勝,3連単" and o.get("mid") == 0 and o.get("go") == "単勝・3連単の買い目を見る" and o.get("secs") == "単勝,3連単" \
+     and o.get("tan") == ["人気:3", "中穴:3"] and o.get("san") == ["人気→中穴→人気・大穴:3/3/6", "中穴→人気→人気・大穴:3/3/6"] and o.get("fuku") == ["人気－中穴－人気・大穴"] and o.get("uma") == ["人気→中穴:3/3", "中穴→人気:3/3"] and "3連複" in u and "500P" in u
+print("ask %s buttons %s lock %s before %s fit %s over %s / multi %s -> %s / tan %s / 3t %s / 3f %s / uma %s / unlock %s -> %s" % (o.get("ask"), o.get("btn"), o.get("lock"), o.get("before"), o.get("fit"), o.get("over"), o.get("go"), o.get("secs"), o.get("tan"), o.get("san"), o.get("fuku"), o.get("uma"), bool(u), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:900]))
+'
 # 第4.321版：初期の 買い目（画像 12まい）・データごとの 買い目・ポイントの 上限 999,999P・壁紙の 値段・チケット 50%オフ。写真は shots/<端末>-1-v321-zones.jpg
 V321PY='
 import json, sys
@@ -426,7 +435,7 @@ w = o.get("w5") or {}
 side = (q is None and b is None) or (bool(q and b) and 0 <= q[0] - b[2] <= 14 and abs((q[1] + q[3]) / 2 - (b[1] + b[3]) / 2) <= 3)
 good = lambda x, secs, n, rows: x.get("open") is True and x.get("z") == 96 and x.get("secs") == secs and x.get("imgs") == n and x.get("ok") == n and x.get("rows") == rows and x.get("wide") is True
 ok = o.get("api") is True and o.get("qTxt") == "!" and side and o.get("closed") is True \
-     and good(j, ["① 読み込む画像", "② 買い目予約", "③ 結果入力", "④ 結果記録"], 9, 0) and good(p, ["読み込む画像", "作戦会議でできること"], 5, 0) \
+     and good(j, ["① 読み込む画像", "② 買い目予約", "③ 結果入力", "④ 結果記録"], 10, 0) and good(p, ["読み込む画像", "作戦会議でできること"], 5, 0) \
      and good(d, ["遊び方", "色と当たり", "激馬熱馬の瞬間", "射的抽選"], 0, 8) \
      and good(w, ["① 5レースを入れる", "② 予算と買う馬", "③ 買い目予約", "④ 結果入力", "⑤ 結果記録", "全部的中の演出", "思い出"], 7, 0)
 print("judge %s/%s plan %s/%s drop %s rows w5 %s/%s / ! %s btn %s closed %s -> %s" % (j.get("ok"), j.get("imgs"), p.get("ok"), p.get("imgs"), d.get("rows"), w.get("ok"), w.get("imgs"), q, b, o.get("closed"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:500]))
@@ -584,7 +593,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec rsv-form tc-count numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end hbattle-pick hbattle-vs hbattle-draw hbattle-list report-1 manual manual-item report-manual back report-back"
+P1="gate-first main ty-ask ty-3t rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec rsv-form tc-count numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end hbattle-pick hbattle-vs hbattle-draw hbattle-list report-1 manual manual-item report-manual back report-back"
 # 第4.332版：素材の 箱：中身が 1バイトも 同じ・一部分（Range）・絵・動画・音・字
 PACKPY='
 import json, sys
@@ -674,8 +683,8 @@ import json, sys
 o = json.load(open(sys.argv[1])).get("bk") or {}
 if o.get("has") is False: print("no page (off) -> OK"); sys.exit()
 s = o.get("size") or [0, 0]
-ok = o.get("open") is True and o.get("cover") == [True, True, True] and o.get("head") == "買い目を予約" and (o.get("zones") or 0) >= 2 and o.get("btn") == o.get("zones") and o.get("card") is True and s[0] > 250 and s[1] >= 44 and o.get("fit") is True and o.get("closed") is True and 0 <= (o.get("gap") if o.get("gap") is not None else -1) <= 16
-print("%s / %s zones %s buttons %s (reserved %s) size %s cover %s closed %s gap %s -> %s" % (o.get("head"), o.get("race"), o.get("zones"), o.get("btn"), o.get("on"), s, o.get("cover"), o.get("closed"), o.get("gap"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:600]))
+ok = o.get("open") is True and o.get("cover") == [True, True, True] and o.get("head") == "買い目を予約" and (o.get("zones") or 0) >= 2 and o.get("btn") == o.get("zones") and o.get("card") is True and s[0] > 250 and s[1] >= 44 and o.get("fit") is True and (not o.get("pick") or o.get("cardHid") is True) and o.get("closed") is True and 0 <= (o.get("gap") if o.get("gap") is not None else -1) <= 16
+print("%s / %s ask %s zones %s buttons %s (reserved %s) size %s cover %s closed %s gap %s -> %s" % (o.get("head"), o.get("race"), o.get("pick"), o.get("zones"), o.get("btn"), o.get("on"), s, o.get("cover"), o.get("closed"), o.get("gap"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:600]))
 ' "$OUT/iphone-report-1.json" 2>&1)"
     # 第4.299版：カットインの 炎（WebGL の 作り方が 通る・1こま 描ける）。CI は 絵なし なので カットインは 出ない → しかけ だけ
     #   第4.300版：帯の 炎（2つめの WebGL）も・第4.301版：雷は なくした
@@ -795,6 +804,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio tap: $(python3 -c "$TAPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 notify time: $(python3 -c "$NTFPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   pick bet type first: $(python3 -c "$TYPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   reserve popup and in-app note: $(python3 -c "$ROKPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   v4.321 zones and prices: $(python3 -c "$V321PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 edit in page: $(python3 -c "$W5EPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -880,6 +890,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   audio tap (ipad): $(python3 -c "$TAPPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 notify time (ipad): $(python3 -c "$NTFPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   pick bet type first (ipad): $(python3 -c "$TYPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   reserve popup and in-app note (ipad): $(python3 -c "$ROKPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.321 zones and prices (ipad): $(python3 -c "$V321PY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 edit in page (ipad): $(python3 -c "$W5EPY" "$OUT/ipad-report-1.json" 2>&1)"

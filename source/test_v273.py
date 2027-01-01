@@ -29,7 +29,7 @@ check("const PACK = { cost: 112, size: 5, lot: 100, ranges: [['n', 0, 67], ['r',
       and 'レアは全部で25%（4パックに1枚）・超レアは全部で7%（約14パックに1枚）' not in cba and '100パック開けても必ず出るわけではないよ' not in cba
       and 'lot: 230' not in cba and 'レア2パックに1枚' not in cba,
       'cb_app.js：くじ 0〜99（ノーマル 68・レア 20・神様馬／幻の馬の レア 5・超レア 6・神様馬／幻の馬の 超レア 1）・遊び方と「出る確率」の 文')
-check('買い目に使わないゾーンの馬番は薄い字で出るよ。19番人気より下は対象外' in (at + rd('manual/content_app.html')), 'app_target.py（第4.291版から content_app.html）：説明書（判定の 見方）の 番号の 一覧に「使わない ゾーンは 薄い 字」')
+check('選んだ券種で使わないゾーンの馬番は薄い字で出るよ。19番人気より下は対象外' in (at + rd('manual/content_app.html')), 'app_target.py（第4.291版から content_app.html）：説明書（判定の 見方）の 番号の 一覧に「使わない ゾーンは 薄い 字」')
 # くじの 数：全部 100・レア／超レア 全部・神様馬／幻の馬（丸めない）
 m = re.search(r"ranges: (\[\[.*?\]\])", cba); rg = json.loads(m.group(1).replace("'", '"'))
 cnt = {g: b - a + 1 for g, a, b in rg}
@@ -51,7 +51,7 @@ pth = os.path.join(SRV, 'APP', 'index.html'); page = open(pth, encoding='utf8').
 assert "window.__NATIVE = location.protocol === 'tengel:';" in page
 open(pth, 'w', encoding='utf8').write(page.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 mh = open(os.path.join(SRV, 'APP', 'manual.html'), encoding='utf8').read()
-check('買い目に使わないゾーンの馬番は薄い字で出るよ' in mh, 'アプリの 説明書：番号の 一覧（使わない ゾーンの 馬番は 薄い 字）')
+check('選んだ券種で使わないゾーンの馬番は薄い字で出るよ' in mh, 'アプリの 説明書：番号の 一覧（使わない ゾーンの 馬番は 薄い 字）')
 cbb = open(os.path.join(SRV, 'APP', 'cb_bundle.js'), encoding='utf8').read()
 check('lot: 100' in cbb and '神様馬／幻の馬の超レア100パックに1枚' in cbb and 'lot: 230' not in cbb, 'アプリの cb_bundle.js：新しい くじ（0〜99）')
 check('hideNums(J, z, hn)' in page, 'アプリの index.html：使わない ゾーンの 番号（うすい 字）')
@@ -93,6 +93,7 @@ def open_with(br, form, zones=None):
 
 
 def judge(pg):
+    pg.locator('#result [data-bty="3連単"]').click(); pg.wait_for_timeout(300)      # 第4.334版：番号の 表は 選んだ 券種で 使う ゾーン → 3着も 使う 3連単で 見る
     nums = pg.evaluate(NUMS) or []
     return {x['z']: x for x in nums}, [x['z'] for x in nums], pg.evaluate('() => window.__judgeText()'), pg.evaluate(MUTED)
 
