@@ -7070,7 +7070,7 @@ function readRecf(box) {
   
   const amt = {}; let sS = null, sP = null;
   for (const t of types) {
-    const si = $(`[data-k=stake][data-t="${t}"]`, box), pi = $(`[data-k=payout][data-t="${t}"]`, box);
+    const si = $(`[data-k=stake][data-t="${CSS.escape(t)}"]`, box), pi = $(`[data-k=payout][data-t="${CSS.escape(t)}"]`, box);
     amt[t] = { stake: si ? si.value.trim() : '', payout: pi ? pi.value.trim() : '' };
     const sv = toNum(amt[t].stake), pv = toNum(amt[t].payout);
     if (sv != null) sS = (sS || 0) + sv; if (pv != null) sP = (sP || 0) + pv;
@@ -8107,7 +8107,7 @@ function readRsvf(box, b) {
   const amt = {};
   (b.rsv.types || []).forEach(t => {
     if (mode === 'result') { const a = (b.amt && b.amt[t]) || {}; amt[t] = { stake: a.stake == null ? '' : String(a.stake), payout: a.payout == null ? '' : String(a.payout) }; return; }
-    const si = $(`[data-k=stake][data-t="${t}"]`, box), pi = $(`[data-k=payout][data-t="${t}"]`, box); amt[t] = { stake: si ? si.value.trim() : '', payout: pi ? pi.value.trim() : '' };
+    const si = $(`[data-k=stake][data-t="${CSS.escape(t)}"]`, box), pi = $(`[data-k=payout][data-t="${CSS.escape(t)}"]`, box); amt[t] = { stake: si ? si.value.trim() : '', payout: pi ? pi.value.trim() : '' };
   });
   const ms = $('[data-k=mslot]', box), noteEl = $('[data-k=note]', box);
   const pn = $('[data-k=nm1]', box) ? [1, 2, 3].map(i => cleanName(val('nm' + i))) : null;   
@@ -8151,7 +8151,7 @@ async function readResultImage(box, files) {
     if (d.names && typeof d.names === 'object') { const nm = Object.assign({}, rsvImgNames.get(b.id) || {}); for (const [no, v] of Object.entries(d.names)) { const t = cleanName(v); if (+no >= 1 && +no <= 18 && t) { nm[+no] = t; nmN++; } } if (nmN) rsvImgNames.set(b.id, nm); }
     
     const v = readRsvf(box, b), j = R.judge(b.rsv.bets, v.result, +b.n || 0, rsvWN(b));
-    (b.rsv.types || []).forEach(t => { const pi = $(`[data-k=payout][data-t="${t}"]`, box), pm = d.pay[t]; if (!pi || !pm || pi.value.trim() !== '') return; const per = j.per[t]; if (!per) return; const sum = per.hit.reduce((a, c) => a + (pm[c.join('-')] || 0), 0); if (per.state === '的中' && sum) pi.value = String(sum); else if (per.state === '不的中') pi.value = '0'; });
+    (b.rsv.types || []).forEach(t => { const pi = $(`[data-k=payout][data-t="${CSS.escape(t)}"]`, box), pm = d.pay[t]; if (!pi || !pm || pi.value.trim() !== '') return; const per = j.per[t]; if (!per) return; const sum = per.hit.reduce((a, c) => a + (pm[c.join('-')] || 0), 0); if (per.state === '的中' && sum) pi.value = String(sum); else if (per.state === '不的中') pi.value = '0'; });
     updateRsvPreview(box); rsvNameFill(box, b, true); ciCheck(box);      
     const nmGot = [1, 2, 3].some(i => { const x = $(`[data-k=nm${i}]`, box); return x && x.value.trim(); }) && nmN > 0;
     hint.textContent = `読み取った：${d.got.join('・')}${nmGot ? '・馬の名前' : ''}。${['1着', '2着', '3着'].filter(x => !d.got.includes(x)).length ? '読めなかった着順は手で入れてね。' : ''}間違いがないか確かめて${box.dataset.mode === 'result' ? '「結果を決める」を押してね' : '保存してね'}`;
