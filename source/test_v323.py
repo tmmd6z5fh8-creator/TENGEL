@@ -1,7 +1,7 @@
 # 第4.323版（2026.12.29-2）の テスト
 #   python3 test_v323.py        （SHOTS=フォルダ で 画面を 写す・ONLY=lock,care,gauge,train,race,full,visit,app,friend で えらんで 回す・ios/tc_assets が ある とき だけ 画面の テスト）
 #   まさちゃん 2026/12/29
-#   ① 08:23「トレーニングセンターの馬のレース機能を追加して！…」：脚質（お世話 25回ごと・エサ＝逃げ・りんご＝先行・にんじん＝差し・お掃除＝追込・200回まで）・トレーニングトークン（3分に 3個・最大 9個・10個で 1/5）・
+#   ① 08:23「トレーニングセンターの馬のレース機能を追加して！…」：脚質（お世話 25回ごと・エサ＝逃げ・りんご＝先行・にんじん＝差し・お掃除＝追込・200回まで → 第4.331版から 50回ごと・300回まで・全部で 6回）・トレーニングトークン（3分に 3個・最大 9個・10個で 1/5）・
 #      本気スイッチ（10・20・30回＝1/6・1/4・1/2）・努力スイッチ（5・10・15回＝1/5・1/4・1/3）・メーター（1/10→1/3・1/8→1/3・1/6→1/2・1/4→1/2）・出走権 6枚・6戦（5,000・5,000・5,000・10,000・15,000・20,000P）
 #   ② 08:33「3.これはこの馬で完結させて！ 6.は馬が切り替わるたびに、合わせて入れ替わっていく あと、馬の名前もトレーニングセンターの馬の名前と合わせてね！」
 #   ③ 08:38「走るアイコンと出走アイコンは馬が5段階目の大きさに入ってから解放されるようにしてね！それまでは鍵を付けてタップしたら、お世話をして馬を成長させよう！、みたいな説明が出るようにして！」
@@ -27,7 +27,7 @@ node = lambda js: json.loads(subprocess.run(['node', '-e', HEAD + js], capture_o
 r = node("console.log(JSON.stringify({ rates: K.rates, styles: K.styles, rounds: R.map(x => [x.number, x.name, x.prize]), kind: T.KIND, rule: T.RULE, coat: T.COAT }));")
 check(r['rates'] == {'bond': [[30, 2], [20, 4], [10, 6]], 'training': [[15, 3], [10, 4], [5, 5]], 'meter': [None, 10, 8, 6, 4], 'victory': [None, 3, 3, 2, 2]}, 'スイッチと メーターの 分数（本気 1/6・1/4・1/2／努力 1/5・1/4・1/3／メーター 1/10・1/8・1/6・1/4 → 1/3・1/3・1/2・1/2）')
 check(r['rounds'] == [[1, '暁の蹄賞', 5000], [2, '疾風カップ', 5000], [3, '雲海ステークス', 5000], [4, '銀翼記念', 10000], [5, '天空王冠', 15000], [6, 'TENGERグランプリ', 20000]], '6戦の 名前と 優勝ポイント')
-check(r['styles'] == ['逃げ', '先行', '差し', '追込'] and r['kind'] == {'esa': 0, 'apple': 1, 'carrot': 2, 'clean': 3} and [r['rule'][k] for k in ('step', 'marks', 'full', 'openLv', 'openAt', 'tickets')] == [25, 8, 4, 4, 200, 6], 'エサ＝逃げ・リンゴ＝先行・ニンジン＝差し・お掃除＝追込／25回ごとに 8つ（1つの 脚質は 4つまで）／5段階目＝200回・出走権 6枚')
+check(r['styles'] == ['逃げ', '先行', '差し', '追込'] and r['kind'] == {'esa': 0, 'apple': 1, 'carrot': 2, 'clean': 3} and [r['rule'][k] for k in ('step', 'marks', 'full', 'openLv', 'openAt', 'tickets')] == [50, 6, 4, 4, 200, 6], 'エサ＝逃げ・リンゴ＝先行・ニンジン＝差し・お掃除＝追込／50回ごとに 1つ・全部で 6つ（1つの 脚質は 4つまで）／5段階目＝200回・出走権 6枚')
 check(r['coat'] == {'brown': '茶色', 'madara': 'ぶち柄', 'black': '黒', 'white': '白', 'hada': '月毛'} and re.search(r"tr: \{ win: 1 / 5, autoEvery: 180, autoGive: 3, autoMax: 9 \}", care), '毛の 色 5つ・トレーニングトークン（3分に 3個・最大 9個・抽選 1/5）')
 
 # 抽選を 本当に 何回も ひいて みる（分数の とおりに 出るか・枠が 合えば 1着 確定か）
@@ -46,21 +46,28 @@ check(all(near(r['tie']['est'][k] / r['tie']['act'][1], 1 / 3, 0.012) for k in (
 check(all(near(f(r[f'm{m}'], 2), a) and (m == 0 or near(r[f'm{m}']['won'][2] / r[f'm{m}']['act'][2], w, 0.02)) for m, a, w in ((0, 0, 0), (1, 1 / 10, 1 / 3), (2, 1 / 8, 1 / 3), (3, 1 / 6, 1 / 2), (4, 1 / 4, 1 / 2))), 'メーター：発動 1/10・1/8・1/6・1/4 → 1着 確定 1/3・1/3・1/2・1/2')
 check(all(q['bad'] == 0 for q in r.values()) and all(near(x / r['b0']['n'], 1 / 8) for x in r['b0']['fr']) and near(r['b0']['base'][1] / r['b0']['base'][0], 1 / 16 + 2 / 256, 0.003), f"枠が 合ったら かならず 1着・枠番は どれも 1/8・発動なしでも 1着の チャンス（{r['b0']['win'] / r['b0']['n'] * 100:.1f}%）")
 
-# お世話 25回ごとの メーター
+# お世話 50回ごとの メーター（第4.331版・まさちゃん 2027/1/1 11:25「50回に1回だよ！50回目に選択していたお世話の種類によって…」・11:31「300回まで！全部で、6回！」。前は 25回ごと・8つ）
 r = node(r"""
-const go = (f, n = 200, u = T.fresh(), c0 = 0) => { const log = []; for (let c = c0 + 1; c <= c0 + n; c++) { u.use = 0; const s = T.care(u, c, f(c)); if (s >= 0) log.push([c, s]); } return { u, log }; }, K4 = ['esa', 'apple', 'carrot', 'clean'];
-const out = {}; out.last = go(c => (c % 25 === 0 ? 'carrot' : 'esa')); out.cyc = go(c => K4[(c / 25 | 0) % 4]);
-out.one = go(() => 'esa'); out.spill = go(c => (c <= 160 ? 'esa' : c === 161 ? 'apple' : 'esa'));                                        // 5つめから 入らない → 次に えらんだ 別の お世話で
-{ const u = T.fresh(), log = []; for (let k = 0; k < 6; k++) { u.use = 0; for (let j = 0; j < 5; j++) { const s = T.care(u, 230 + k * 5 + j + 1, K4[k % 4]); log.push(s); } } out.old = { u, log, nx: T.next(T.fresh(), 230) }; }      // 前の 版で もう 230回：えらぶ たびに 1つ（まとめて 5回 使っても 1つ）
-out.nx = [0, 1, 24, 25, 199, 200].map(c => { const u = T.fresh(); u.given = Math.floor(c / 25); return T.next(u, c); });
-out.non = [T.care(T.fresh(), 25, ''), T.care(T.fresh(), 24, 'esa'), T.care(T.clean({ given: 8 }), 225, 'esa')];
+const go = (f, n = 310, u = T.fresh(), c0 = 0) => { const log = []; for (let c = c0 + 1; c <= c0 + n; c++) { u.use = 0; const s = T.care(u, c, f(c)); if (s >= 0) log.push([c, s]); } return { u, log }; }, K4 = ['esa', 'apple', 'carrot', 'clean'], sum = m => m.reduce((a, b) => a + b, 0);
+const out = {}; out.last = go(c => (c % 50 === 0 ? 'carrot' : 'esa')); out.cyc = go(c => K4[(c / 50 | 0) % 4]);
+out.one = go(() => 'esa'); out.spill = go(c => (c <= 260 ? 'esa' : c === 261 ? 'apple' : 'esa'));                                        // 5つめから 入らない → 次に えらんだ 別の お世話で
+{ const u = T.fresh(), log = []; for (let k = 0; k < 8; k++) { u.use = 0; for (let j = 0; j < 5; j++) { const s = T.care(u, 330 + k * 5 + j + 1, K4[k % 4]); log.push(s); } } out.old = { u, log, nx: T.next(T.fresh(), 330) }; }      // もう 330回で 1つも ない 馬：えらぶ たびに 1つ（まとめて 5回 使っても 1つ）・6つで おわり
+out.nx = [0, 1, 49, 50, 299, 300].map(c => { const u = T.fresh(); u.given = Math.floor(c / 50); for (let k = 0; k < u.given; k++) u.m[k % 4]++; return T.next(u, c); });
+out.non = [T.care(T.fresh(), 50, ''), T.care(T.fresh(), 49, 'esa'), T.care(T.fresh(), 25, 'esa'), T.care(T.clean({ m: [2, 2, 1, 1], given: 6 }, 340), 350, 'esa')];
 out.clean = [T.clean(null), T.clean({ m: [9, -1, 'x', 2], given: 99, tk: 9, places: [1, 2, 99], got: 1, bond: 3.4 }), T.clean({ tk: 6, places: [1, 1, 1, 1, 1, 1, 1, 1] })];
+// 前の 版（25回ごと・200回までに 8つ）で 育てて いた 馬：どの 回数で 新しい 版に しても、メーターは へらない・次の 50回目から また 伸びる・ぜんぶで 6つ（もう 6つより 多い 馬は その まま）
+{ const q = { n: 0, less: 0, over: 0, short: 0, off: 0, top: {} }; let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let k = 0; k < 4000; k++) { const c0 = Math.floor(rnd() * 640), o = { m: [0, 0, 0, 0], given: 0 }; for (let g = 0; g < Math.min(8, Math.floor(c0 / 25)); g++) { const i = [0, 1, 2, 3][Math.floor(rnd() * 4)]; if (rnd() < .9 && o.m[i] < 4) { o.m[i]++; o.given++; } }
+    const a = sum(o.m), u = T.clean(JSON.parse(JSON.stringify(o)), c0); if (sum(u.m) !== a) q.less++; let p = T.next(u, c0), had = a;
+    for (let c = c0 + 1; c <= 650; c++) { u.use = 0; const pend = T.next(u, c - 1), i = T.care(u, c, K4[Math.floor(rnd() * 4)]); if (i >= 0) { had++; if (c % 50 && !(pend && pend.pend)) q.off++; } }
+    const e = sum(u.m); if (e !== had || e < a) q.less++; if (e > Math.max(6, a)) q.over++; if (e < Math.max(6, a)) q.short++; q.n++; q.top[e] = (q.top[e] || 0) + 1; } out.mig = q; }
 console.log(JSON.stringify(out));""")
-check(r['last']['log'] == [[25, 2], [50, 2], [75, 2], [100, 2], [126, 0], [151, 0], [176, 0]] and r['last']['u']['m'] == [3, 0, 4, 0], '25回目の お世話で えらんだ 脚質が 伸びる（途中で えらんだ ものは 関係ない）・4つに なったら 次に えらんだ 別の お世話で')
-check(r['cyc']['u']['m'] == [2, 2, 2, 2] and r['cyc']['log'][-1][0] == 200 and r['cyc']['u']['given'] == 8 and len(go := r['cyc']['log']) == 8, f'200回で 8つ（{go}）')
-check(r['one']['u']['m'] == [4, 0, 0, 0] and r['one']['u']['given'] == 4 and r['spill']['log'][:5] == [[25, 0], [50, 0], [75, 0], [100, 0], [161, 1]], 'もう 4つの 脚質：消えないで、次に えらんだ 別の お世話で 伸びる')
-check(r['old']['u']['m'] == [2, 2, 1, 1] and [i for i, s in enumerate(r['old']['log']) if s >= 0] == [0, 5, 10, 15, 20, 25] and r['old']['nx'] == {'pend': 8}, '前の 版で もう すぎて いた 区切り：お世話を えらぶ たびに 1つずつ（まとめて 使っても 1つ）')
-check(r['nx'] == [{'left': 25}, {'left': 24}, {'left': 1}, {'left': 25}, {'left': 1}, None] and r['non'] == [-1, -1, -1], '「次のメーターまで あと○回」・区切りで ない とき／200回の あとは 伸びない')
+check(r['last']['log'] == [[50, 2], [100, 2], [150, 2], [200, 2], [251, 0], [301, 0]] and r['last']['u']['m'] == [2, 0, 4, 0], f"50回目の お世話で えらんだ 脚質が 伸びる（途中で えらんだ ものは 関係ない）・4つに なったら 次に えらんだ 別の お世話で（{r['last']['log']}）")
+check(r['cyc']['u']['m'] == [1, 2, 2, 1] and [q[0] for q in r['cyc']['log']] == [50, 100, 150, 200, 250, 300] and r['cyc']['u']['given'] == 6, f"50・100・150・200・250・300回目の 6回だけ（{r['cyc']['log']}）")
+check(r['one']['u']['m'] == [4, 0, 0, 0] and r['one']['u']['given'] == 4 and r['spill']['log'][:5] == [[50, 0], [100, 0], [150, 0], [200, 0], [261, 1]], 'もう 4つの 脚質：消えないで、次に えらんだ 別の お世話で 伸びる')
+check(r['old']['u']['m'] == [2, 2, 1, 1] and [i for i, s in enumerate(r['old']['log']) if s >= 0] == [0, 5, 10, 15, 20, 25] and r['old']['nx'] == {'pend': 6}, 'もう すぎて いた 区切り：お世話を えらぶ たびに 1つずつ（まとめて 使っても 1つ）・6つで おわり')
+check(r['nx'] == [{'left': 50}, {'left': 49}, {'left': 1}, {'left': 50}, {'left': 1}, None] and r['non'] == [-1, -1, -1, -1], '「次のメーターまで あと○回」・区切りで ない とき（25回目も）／300回の あとは 伸びない')
+check(r['mig']['less'] == r['mig']['over'] == r['mig']['off'] == 0 and r['mig']['short'] < r['mig']['n'] * .01 and set(r['mig']['top']) <= {'5', '6', '7', '8'}, f"前の 版（25回ごと）の 馬 {r['mig']['n']}頭：メーターは へらない・次の 50回目から 伸びる・全部で 6つ（前の 版で 7つ・8つ ある 馬は その まま）（{r['mig']}）")
 check(r['clean'][0]['m'] == [0, 0, 0, 0] and r['clean'][1]['m'] == [4, 0, 0, 2] and r['clean'][1]['tk'] == 3 and r['clean'][1]['places'] == [1, 2, 16] and r['clean'][2]['tk'] == 0 and len(r['clean'][2]['places']) == 6, 'こわれた 保存は 直して 読む（出走権＋走った 数は 6 まで）')
 r = node(r"""
 const u = T.clean({ m: [4, 0, 0, 0], given: 4, bond: 30, train: 15, got: 1, tk: 5, places: [3] }), E = T.entry({ gen: 7, name: ' ハル カゼ ', color: 'hada', run: u, pts: 5000 }), out = {};
@@ -155,9 +162,17 @@ def push(pg, kind):                      # お世話を えらぶ → PUSH 1回�
     pg.evaluate("()=>TCApp.test.prize(null)")
 
 
+def go_race(pg):                         # 「レースへ出走する」を 押して 窓を 出す（お知らせや 馬の 動きの 間は 受けつけない ＝ 重い ときは もう 1回 押す：第4.331版）
+    for _ in range(6):
+        pg.wait_for_function("()=>TCCare.S.phase==='idle'&&!TCCare.S.mode&&!TCCare.S.busy&&!TCCare.S.push&&!TCRun.isOpen()&&TCCare.S.runK>0.9", timeout=30000); tap(pg, *RACE)
+        try: pg.wait_for_selector('#tcGo.on', timeout=4000); return
+        except Exception: pass
+    raise Exception('出走確認の 窓が 出ない')
+
+
 def race_in(pg, how=''):                 # 出走 → 枠番 → 出走表 →「結果へ」→ 着順
     if how: pg.evaluate("h=>TCApp.test.run(h)", how); pg.wait_for_timeout(250); idle(pg)
-    tap(pg, *RACE); pg.wait_for_selector('#tcGo.on', timeout=8000); pg.wait_for_timeout(450); cap = pg.locator('#tcGo').inner_text(); pg.locator('#tcGo .y').tap(); return cap
+    go_race(pg); pg.wait_for_timeout(450); cap = pg.locator('#tcGo').inner_text(); pg.locator('#tcGo .y').tap(); return cap
 
 
 def frame(pg):
@@ -189,19 +204,19 @@ try:
 
         if on('care'):
             print('■ ① 脚質（お世話 → メーター）・5段階目で 解放')
-            pg = page(b, state(cares=199, lv=3, run={'m': [2, 2, 1, 2], 'given': 7}, last='apple')); push(pg, 'carrot'); pg.wait_for_function("()=>!!TCCare.S.push", timeout=30000); pg.wait_for_timeout(700)
-            check(S(pg)['run']['m'] == [2, 2, 1, 2], '抽選を する：PUSH を 押す までは 伸びない（トークン 1こ＝お世話 1回）')
-            tap(pg, 526, 1440); pg.wait_for_function("()=>TCApp.state.cares===200", timeout=5000); s = S(pg); check(s['run']['m'] == [2, 2, 2, 2] and s['run']['given'] == 8, 'ニンジンで 200回目 → 差しが 伸びる')
+            pg = page(b, state(cares=199, lv=3, run={'m': [1, 1, 0, 1], 'given': 3}, last='apple')); push(pg, 'carrot'); pg.wait_for_function("()=>!!TCCare.S.push", timeout=30000); pg.wait_for_timeout(700)
+            check(S(pg)['run']['m'] == [1, 1, 0, 1], '抽選を する：PUSH を 押す までは 伸びない（トークン 1こ＝お世話 1回）')
+            tap(pg, 526, 1440); pg.wait_for_function("()=>TCApp.state.cares===200", timeout=5000); s = S(pg); check(s['run']['m'] == [1, 1, 1, 1] and s['run']['given'] == 4, 'ニンジンで 200回目 → 差しが 伸びる')
             pg.wait_for_function("()=>TCApp.state.lv===4&&TCApp.state.run.got===1", timeout=9000); s = S(pg); check(s['run']['tk'] == 6, '5段階目に 入った → 出走権 6枚')
             pg.wait_for_function("()=>document.querySelector('#tcOv .tcmsg').textContent.includes('出走権を6枚もらったよ')", timeout=9000); m = msgs(pg); check('「トレーニング」' in m and '「レースへ出走する」が解放' in m and S(pg)['run']['tell'] == 0, f'育った お知らせの あとに 解放の お知らせ（{m!r}）'); shot(pg, 'v323_open')
             pg.reload(); opened(pg); check(S(pg)['run'] == dict(s['run'], tell=0, use=S(pg)['run']['use']) and '出走権を' not in msgs(pg), '開き直しても 出走権は 6枚の まま（もう 知らせない）'); check(not pg.errs, f'エラーなし（{pg.errs[:2]}）'); pg.context.close()
             # 前の 版から：もう 5段階目・脚質なし → 出走権 6枚・メーターは お世話を えらぶ たびに 1つ
-            old = state(cares=310, lv=5); pg = page(b, old); pg.wait_for_timeout(600); s = S(pg); check(s['run']['tk'] == 6 and s['run']['m'] == [0, 0, 0, 0] and pg.evaluate("()=>JSON.stringify(TCRun.next(TCApp.state.run,TCApp.state.cares))") == '{"pend":8}', '前の 版で もう 5段階目の 子：すぐ 出走権 6枚・すぎた 8つ分は これから 伸ばせる')
+            old = state(cares=310, lv=5); pg = page(b, old); pg.wait_for_timeout(600); s = S(pg); check(s['run']['tk'] == 6 and s['run']['m'] == [0, 0, 0, 0] and pg.evaluate("()=>JSON.stringify(TCRun.next(TCApp.state.run,TCApp.state.cares))") == '{"pend":6}', '前の 版で もう 5段階目の 子：すぐ 出走権 6枚・すぎた 6つ分は これから 伸ばせる')
             pg.wait_for_timeout(4500); push(pg, 'esa'); pg.wait_for_function("()=>!!TCCare.S.push", timeout=30000); pg.wait_for_timeout(700); tap(pg, 526, 1440); pg.wait_for_function("()=>TCApp.state.cares===311", timeout=5000); check(S(pg)['run']['m'] == [1, 0, 0, 0], 'エサ → 逃げが 1つ'); pg.context.close()
             # お掃除＝追込（道具を 動かす ところは とばして、できごと だけ）・玉落とし（お世話チャレンジ）も 1こ＝お世話 1回
-            pg = page(b, state(cares=23, lv=0, last='clean')); r = pg.evaluate("async()=>await TCApp.test.drop([0,0],true,'normal')"); pg.wait_for_function("()=>TCDrop.isOpen()&&TCDrop.info().phase==='ready'&&TCDrop.info().t>1", timeout=15000); a = []
+            pg = page(b, state(cares=48, lv=0, last='clean')); r = pg.evaluate("async()=>await TCApp.test.drop([0,0],true,'normal')"); pg.wait_for_function("()=>TCDrop.isOpen()&&TCDrop.info().phase==='ready'&&TCDrop.info().t>1", timeout=15000); a = []
             for _ in range(2): pg.evaluate("()=>TCDrop.tap('go')"); pg.wait_for_timeout(900); s = S(pg); a.append([s['c'], s['run']['m']])
-            check(a == [[24, [0, 0, 0, 0]], [25, [0, 0, 0, 1]]], f'お掃除 → 追込。お世話チャレンジの 玉も 1こ＝お世話 1回（{a}）'); check(not pg.errs, f'エラーなし（{pg.errs[:2]}）'); pg.context.close()
+            check(a == [[49, [0, 0, 0, 0]], [50, [0, 0, 0, 1]]], f'お掃除 → 追込。お世話チャレンジの 玉も 1こ＝お世話 1回（{a}）'); check(not pg.errs, f'エラーなし（{pg.errs[:2]}）'); pg.context.close()
 
         if on('gauge'):
             print('■ ① 左上の 欄（仲良し ⇄ トレーニング）・時間で たまる')
@@ -241,7 +256,7 @@ try:
             got = []
             for k in range(3, 7): cap = race_in(pg, 'win'); race_out(pg); s = S(pg); got.append([re.sub(r'\s+', ' ', cap)[:40], s['gr'][-1]['n'], s['run']['tk']]); pg.wait_for_timeout(4300); idle(pg)
             check([g[1:] for g in got] == [[5000, 3], [10000, 2], [15000, 1], [20000, 0]] and all(n in g[0] for g, n in zip(got, ('雲海ステークス', '銀翼記念', '天空王冠', 'TENGERグランプリ'))), f'第3戦〜第6戦（{got}）'); s = S(pg); check(s['run']['places'] == [1, 2, 1, 1, 1, 1] and s['rw'] == {'n': 6, 'win': 5, 'pts': 55000} and s['pts'] == 36180 + 55000, f"6戦 すんだ：{s['run']['places']}・{s['rw']}")
-            tap(pg, *RACE); pg.wait_for_selector('#tcGo.on', timeout=8000); pg.wait_for_timeout(450); q = pg.evaluate("()=>[document.querySelector('#tcGo').textContent,!!document.querySelector('#tcGo .y')]"); check('6戦おつかれさま' in q[0] and '馬バトルは何回でもできるよ' in q[0] and not q[1] and S(pg)['race'] is None, f'7戦目は ない（第4.330版：馬バトルの 入口だけ・{q[0]!r}）'); shot(pg, 'v323_over'); pg.locator('#tcGo .nn').tap(); pg.wait_for_function("()=>!TCRun.isOpen()", timeout=5000)
+            go_race(pg); pg.wait_for_timeout(450); q = pg.evaluate("()=>[document.querySelector('#tcGo').textContent,!!document.querySelector('#tcGo .y')]"); check('6戦おつかれさま' in q[0] and '馬バトルは何回でもできるよ' in q[0] and not q[1] and S(pg)['race'] is None, f'7戦目は ない（第4.330版：馬バトルの 入口だけ・{q[0]!r}）'); shot(pg, 'v323_over'); pg.locator('#tcGo .nn').tap(); pg.wait_for_function("()=>!TCRun.isOpen()", timeout=5000)
             # 次の 色の 子 → はじめから
             pg.wait_for_timeout(3600); pg.evaluate("()=>TCApp.test.grow('switch')"); pg.wait_for_timeout(1500); idle(pg); pg.evaluate("()=>{TCApp.test.prize(null);TCApp.test.push()}"); pg.wait_for_timeout(700); tap(pg, 526, 1440); pg.wait_for_function("()=>TCApp.state.color===2&&TCApp.state.cares===0", timeout=9000); pg.wait_for_timeout(1500); s = S(pg)
             check(s['run'] == {'m': [0, 0, 0, 0], 'given': 0, 'use': 0, 'bond': 0, 'train': 0, 'got': 0, 'tell': 0, 'tk': 0, 'places': []} and s['tr'] == 0 and s['lv'] == 0 and s['gen'] == 4, '次の 色の 子：脚質・達成・出走権・レースは はじめから（また 鍵つき）'); check(not pg.errs, f'エラーなし（{pg.errs[:3]}）'); pg.context.close()

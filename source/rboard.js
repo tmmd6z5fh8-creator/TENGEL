@@ -30,7 +30,7 @@
   const MV = R.mv || [64, 232, 968, 480];                   // 歯車時計の チェーンが 動く 所（1080×2340 の 中：kisekae/rb_art.py の MV）
   const S = {                                               // 素材の 名前（テストでは 差しかえる）
     on: !!R.art,
-    img: (id, v) => `rb_${id}_${v}.webp`, thumb: id => `rb_${id}_t.webp`, snd: (id, k) => `rb_${id}_${k}.mp3`,
+    img: (id, v) => `rb_${id}_${v}.webp`, thumb: (id, m) => `rb_${id}_t${m ? 'm' : ''}.webp`, snd: (id, k) => `rb_${id}_${k}.mp3`,
     mov: (id, v) => (id === 'gear' ? `rb_gear_${v}.mp4` : ''), mask: () => 'rb_gear_mk.webp',
     sb: (id, v) => { const x = R.sb && R.sb[id]; return (x && x['csgrm'.indexOf(v)]) || '#101828'; }
   };
@@ -422,10 +422,11 @@
   let ask = '', dirty = false;                              // ask＝解放の 確認を 出して いる ボード
   const vis = () => { const v = $('#v-set'); return !!v && !v.hidden; };
   function wallName(id) { try { const t = (window.TengelKisekae.list() || []).find(x => x.id === id); return t ? t.name : ''; } catch (e) { return ''; } }
-  const pic = (id, name, more) => `<img src="${esc(S.thumb(id))}" alt="" loading="lazy" decoding="async" draggable="false"><span class="rbno">${esc(name)}</span>${more || ''}`;
+  // m＝ハズレの 絵（第4.331版・まさちゃん 2027/1/1 11:41「的中のとき、とハズレのとき、が表示が全部的中の時になってるよ！」：「ハズレのとき」の 絵も 金の 的中の 絵だった）
+  const pic = (id, name, more, m) => `<img src="${esc(S.thumb(id, m))}" alt="" loading="lazy" decoding="async" draggable="false"><span class="rbno">${esc(name)}</span>${more || ''}`;
   function slotHTML(k, i) {
     const it = i ? i.list.find(x => x.id === (k === 'miss' ? i.selMiss : i.selHit) && x.has) : null, lab = k === 'miss' ? 'ハズレのとき' : '的中のとき';
-    return `<div class="rbslot" data-slot="${k}">` + (it ? `<button class="rbim" type="button" data-rbact="see" data-id="${it.id}" data-v="${k === 'miss' ? 'm' : 'g'}" aria-label="${esc(it.name)}を見る">${pic(it.id, it.name)}</button>` : '<span class="rbim none" aria-hidden="true"><span class="rbno">いつもの</span></span>')
+    return `<div class="rbslot" data-slot="${k}">` + (it ? `<button class="rbim" type="button" data-rbact="see" data-id="${it.id}" data-v="${k === 'miss' ? 'm' : 'g'}" aria-label="${esc(it.name)}を見る">${pic(it.id, it.name, '', k === 'miss')}</button>` : '<span class="rbim none" aria-hidden="true"><span class="rbno">いつもの</span></span>')
       + `<div class="rbslx"><span class="rbk ${k}">${lab}</span>` + (it ? `<b>${esc(it.name)}</b><button class="btn ghost" type="button" data-rbact="off" data-slot="${k}">外す</button>` : '<b class="no">いつものボード（壁紙に合わせた形）</b>') + '</div></div>';
   }
   function boxHTML(g, i, w) {
@@ -441,10 +442,11 @@
     return g === 'band' ? `<p class="hint" style="margin:0 0 8px">帯の壁紙をミッションで受け取ると、おそろいのボードも一緒に使えるようになるよ。</p>` : '';
   }
   function cardHTML(it, i) {
-    const a = act(it.id, i), wn = wallName(it.id), lab = a.tag || (a.lock ? '🔒 ' + a.lock : '');
+    const a = act(it.id, i), wn = wallName(it.id), ms = where === 'miss', dv = ms ? ' data-v="m"' : '',      // 付ける所が「ハズレだけ」の ときは ハズレの 絵で 選ぶ
+      lab = a.tag || (a.lock ? '🔒 ' + a.lock : '');
     const b = a.k === 'use' ? `<button class="btn${a.used ? '' : ' primary'}" type="button" data-rbact="use" data-id="${it.id}" aria-pressed="${a.used}">${a.used ? '✓ 付けている' : '付ける'}</button>`
-      : a.k === 'pt' ? `<button class="btn" type="button" data-rbact="ask" data-id="${it.id}" aria-expanded="${ask === it.id}">解放する</button>` : `<button class="btn ghost" type="button" data-rbact="see" data-id="${it.id}">見る</button>`;
-    return `<div class="rbt${a.any ? ' on' : ''}" data-rb="${it.id}" role="group" aria-label="${esc(it.name)}${a.tag ? `（${a.tag}）` : a.lock ? `（${a.lock}）` : ''}"><button class="rbim" type="button" data-rbact="see" data-id="${it.id}" aria-label="${esc(it.name)}を見る">${pic(it.id, it.name, (lab ? `<i class="rblk${a.tag ? ' use' : ''}">${esc(lab)}</i>` : '') + '<span class="rbsee" aria-hidden="true">▶ 見る</span>')}</button>`
+      : a.k === 'pt' ? `<button class="btn" type="button" data-rbact="ask" data-id="${it.id}" aria-expanded="${ask === it.id}">解放する</button>` : `<button class="btn ghost" type="button" data-rbact="see" data-id="${it.id}"${dv}>見る</button>`;
+    return `<div class="rbt${a.any ? ' on' : ''}" data-rb="${it.id}" role="group" aria-label="${esc(it.name)}${a.tag ? `（${a.tag}）` : a.lock ? `（${a.lock}）` : ''}"><button class="rbim" type="button" data-rbact="see" data-id="${it.id}"${dv} aria-label="${esc(it.name)}を見る">${pic(it.id, it.name, (lab ? `<i class="rblk${a.tag ? ' use' : ''}">${esc(lab)}</i>` : '') + '<span class="rbsee" aria-hidden="true">▶ 見る</span>', ms)}</button>`
       + `<span class="rbtn">${esc(it.name)}</span>${wn ? `<span class="rbtw">おそろいの壁紙：${esc(wn)}</span>` : ''}${b}</div>`;
   }
   function askHTML(g, i) {

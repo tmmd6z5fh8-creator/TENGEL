@@ -535,7 +535,7 @@
   // 第4.322版（まさちゃん 2026/12/29 01:05「1番大きくなるまでは、1段階の成長をお世話50回ずつで大きくなるようにして！」）：ミッションの 回数も 合わせて 50・100・150・200回に（ポイント・しるしは 同じ）
   var TC_MISSIONS = [[50, 500, 1, 50], [100, 1000, 2, 100], [150, 1500, 3, 150], [200, 2000, 4, 200]];
   function tcMissions(count, events) {
-    return TC_MISSIONS.map(function (m) { var id = 'mission-tc-' + (m[3] || m[0]), claimed = has(events, id); return { id: id, n: m[0], reward: m[1], label: '馬をお世話して' + m[2] + '段階目の成長させる', done: count >= m[0], claimed: claimed, claimable: count >= m[0] && !claimed }; });
+    return TC_MISSIONS.map(function (m) { var id = 'mission-tc-' + (m[3] || m[0]), claimed = has(events, id); return { id: id, n: m[0], reward: m[1], label: '馬をお世話して' + m[2] + '段階目に成長させる', done: count >= m[0], claimed: claimed, claimable: count >= m[0] && !claimed }; });
   }
   // 第4.138版：思い出フィギュアの ミッション（まさちゃん 2026/11/10 10:50「ミッション 思い出フィギュアを１つ完成させる 5000p／5つ完成させる 5000p／8つ完成させる 10000p」）
   //   count＝作った 思い出フィギュアの 数（しまって あっても 数える）。1回 受け取ったら もう 出ない

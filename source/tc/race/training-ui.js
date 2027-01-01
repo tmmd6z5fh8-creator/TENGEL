@@ -21,7 +21,7 @@ function trainingPanel(screen) {
         <summary>発動のしくみと確率</summary>
         <div class="tr-guide">
           <section><h4>メーターの伸ばし方</h4>
-            <p>お世話25回ごとに、その時のお世話で1つ伸びるよ（200回まで・1つの脚質は4つまで）。<br>エサ＝逃げ　リンゴ＝先行　ニンジン＝差し　お掃除＝追込</p></section>
+            <p>お世話50回ごとに、50回目に選んだお世話で1つ伸びるよ（300回まで・全部で6回。1つの脚質は4つまで）。<br>エサ＝逃げ　リンゴ＝先行　ニンジン＝差し　お掃除＝追込</p></section>
           <p>レースの枠番を引く時に、一緒に抽選するよ。発動した脚質と、引いた枠が合ったら1着確定！（同着も1着だよ）</p>
           ${switches.map(guide).join('')}
           <section><h4>脚質メーター</h4>
@@ -65,9 +65,11 @@ function trainingPanel(screen) {
     const value=profile[s.key],tier=s.counts.filter(threshold=>value>=threshold).length-1;
     const waiting=s.key==='training'&&!profile.meters.some(Boolean)&&tier>0;
     const rate=waiting?'待機中':s.rates[tier]?'発動 1/'+s.rates[tier]:'未達';
+    const next=s.counts[tier+1];                       // 次の スイッチまで（第4.331版）
     return `<section class="tr-counter">
       <h4>${s.name}<b>${value}回</b></h4>
       <div class="tr-switch">${s.label}<span>${rate}</span></div>
+      <p class="tr-next">${next?`あと${next-value}回で 1/${s.rates[tier+1]}`:'スイッチMAX'}</p>
     </section>`;
   }
   function render() {

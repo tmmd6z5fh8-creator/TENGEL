@@ -16,7 +16,7 @@ const TengerDuel=(()=>{
    if(!p||typeof p!=='object')return null;
    const o={horseId:'h',name:typeof name==='string'?name:p.name,coat:p.coat,bond:p.bond,training:p.training,meters:Array.isArray(p.meters)?p.meters.slice(0,4):null};
    if(o.bond>99999||o.training>99999)return null;
-   if(!o.meters||o.meters.reduce((a,b)=>a+(+b||0),0)>8)return null;      // 25回ごとに 1つ・ぜんぶで 8つ まで（tc_run.js の RULE.marks）
+   if(!o.meters||o.meters.reduce((a,b)=>a+(+b||0),0)>8)return null;      // ぜんぶで 6つ まで（tc_run.js の RULE.marks）。第4.330版までに 育てた 馬は 8つまで ある
    try{return S.profile(o)}catch{return null}
  }
  function make(ps,rng,id){

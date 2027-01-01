@@ -47,7 +47,9 @@ const TCBuy = (() => {
 #tcb .bwhy{flex:none;font-size:12px;font-weight:700;color:#b0445f;white-space:nowrap;padding-right:5px}
 #tcb .bnote{margin:3px 0 0;font-size:11.5px;line-height:1.5;color:#7a5a3a}
 #tcb .bnote b{color:#c2456f}
-#tcb .bg{display:block;width:100%;height:36px;margin:7px 0 0;border-radius:18px;border:2px solid #d9b77c;background:#fff8ec;color:#7a4520;font:700 13px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+#tcb .bft{flex:none;padding:7px 12px 9px;border-top:1.5px solid #ead7b2}
+#tcb .bg{display:block;width:100%;height:36px;margin:0;border-radius:18px;border:2px solid #d9b77c;background:#fff8ec;color:#7a4520;font:700 13px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+@media (max-width:340px){#tcb .tkr .bc{font-size:12.5px;letter-spacing:-.02em}}
 `;
   const P = v => Number(v).toLocaleString('ja-JP') + 'P';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,7 +59,7 @@ const TCBuy = (() => {
   function build(el) {
     style();
     root = document.createElement('div'); root.id = 'tcb'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'お世話トークン購入');
-    root.innerHTML = `<div class="bbk"></div><div class="bsh"><div class="bhd"><b>お世話トークン購入</b><button type="button" class="bx" aria-label="閉じる">✕</button></div><div class="bbd"></div></div>`;
+    root.innerHTML = `<div class="bbk"></div><div class="bsh"><div class="bhd"><b>お世話トークン購入</b><button type="button" class="bx" aria-label="閉じる">✕</button></div><div class="bbd"></div><div class="bft"><button type="button" class="bg" data-b="guide">説明書を見る（当たりの確率）</button></div></div>`;      // 第4.331版：「説明書を見る」は いつも 下に（チケットの 行が ふえると 下が 切れて 見えなかった）
     el.appendChild(root);
     const shut = () => { if (!busy && performance.now() - openedAt >= GUARD * 1000) close(); };
     root.querySelector('.bx').addEventListener('click', shut);
@@ -75,10 +77,10 @@ const TCBuy = (() => {
     const i = api.info(); last = JSON.stringify(i);
     let h = `<div class="bnow"><div><small>今のお世話トークン</small><b class="tk" data-v="stock">${i.stock}<i> / ${i.max}個</i></b></div><div><small>使えるポイント</small><b class="pt" data-v="points">${P(i.points)}</b></div></div>`
       + `<p class="bmsg${note && note.ng ? ' ng' : ''}" aria-live="polite">${note ? esc(note.t) : ''}</p>`;
-    // 第4.330版：お世話トークン5個チケット（馬バトルの すぐ対戦の ごほうび）。持って いる とき だけ・押すと すぐ 使う
-    if (i.tickets > 0) h += `<div class="brow tkr${i.room < i.ticketN ? ' off' : ''}" data-s="ticket"><span class="bn">${i.ticketN}<i>こ</i></span><span class="bc">チケット ×${i.tickets}枚</span>${i.room < i.ticketN ? `<span class="bwhy">${i.max}個を超える</span>` : `<button type="button" class="bb go" data-b="tk"${busy ? ' disabled' : ''}>使う</button>`}</div>`;
+    // 第4.330版：お世話トークン5個チケット（馬バトルの すぐ対戦の ご褒美）。持って いる とき だけ・押すと すぐ 使う
+    if (i.tickets > 0) h += `<div class="brow tkr${i.room < i.ticketN ? ' off' : ''}" data-s="ticket"><span class="bn">${i.ticketN}<i>個</i></span><span class="bc">チケット ×${i.tickets}枚</span>${i.room < i.ticketN ? `<span class="bwhy">${i.max}個を超える</span>` : `<button type="button" class="bb go" data-b="tk"${busy ? ' disabled' : ''}>使う</button>`}</div>`;
     i.packs.forEach(pk => {
-      const ok = pk.state === 'ok', head = `<span class="bn">${pk.n}<i>こ</i></span><span class="bc">${P(pk.cost)}</span>`;
+      const ok = pk.state === 'ok', head = `<span class="bn">${pk.n}<i>個</i></span><span class="bc">${P(pk.cost)}</span>`;
       if (ok && conf === pk.n) h += `<div class="brow cf" data-n="${pk.n}" data-s="confirm">${head}<button type="button" class="bb no" data-b="no"${busy ? ' disabled' : ''}>やめる</button><button type="button" class="bb go" data-b="go" data-n="${pk.n}"${busy ? ' disabled' : ''}>${busy ? '…' : P(pk.cost) + 'で買う'}</button></div>`;
       else if (ok) h += `<div class="brow" data-n="${pk.n}" data-s="ok">${head}<button type="button" class="bb" data-b="ask" data-n="${pk.n}"${busy ? ' disabled' : ''}>買う</button></div>`;
       else h += `<div class="brow off" data-n="${pk.n}" data-s="${pk.state}">${head}<span class="bwhy">${pk.state === 'full' ? `${i.max}個を超える` : 'ポイントが足りない'}</span></div>`;
@@ -86,8 +88,7 @@ const TCBuy = (() => {
     h += `<p class="bnote">・持てるのは<b>${i.max}個</b>まで。今はあと<b>${i.room}個</b>買えるよ</p>`
       + `<p class="bnote">・時間でもたまるよ（<b>${i.every}分ごとに${i.step}つ</b>）</p>`
       + `<p class="bnote">・ご飯・お掃除の後の<b>PUSH</b>で使うよ</p>`
-      + `<p class="bnote">・買ったトークンはポイントに戻せないよ</p>`
-      + `<button type="button" class="bg" data-b="guide">説明書を見る（当たりの確率）</button>`;
+      + `<p class="bnote">・買ったトークンはポイントに戻せないよ</p>`;
     root.querySelector('.bbd').innerHTML = h;
   }
   async function act(a, n) {

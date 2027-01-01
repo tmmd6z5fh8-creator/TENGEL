@@ -4,7 +4,7 @@
 #   ① コード：Room.swift（つながって いる 間 1秒ごとの 合図・合図は Webの 画面に 渡さない・つながっても 知らせる／さがすを 止めない・自分で 閉じた 'closed'・合図の 数・画面を 自動で 消さない）・
 #      friend.js（部屋で 対戦中は フレンドの 知らせ・さがす・つなぐ を しない：第4.267版で 部屋の あとの 交換ごと なくした）・cb_app.js・GitHub の Mac（selftest.js の alive・gone・run.sh の 判定）
 #   ② フレンド（1つの 画面・にせの Friend.swift）：部屋で つながって いる 間は 何も しない（第4.267版：部屋が 終わっても 何も しない：近くの 近況の 更新を なくした）
-#   ③ 名前の 保存の 演出：保存 → 緑の「保存したよ ✓」（はねる）・名前の 枠が 光る・下の 一言・画面の 中の 知らせ（前は フレンドの 画面の 後ろで 見えなかった）→「保存ずみ ✓」・
+#   ③ 名前の 保存の 演出：保存 → 緑の「保存したよ ✓」（はねる）・名前の 枠が 光る・下の 一言・画面の 中の 知らせ（前は フレンドの 画面の 後ろで 見えなかった）→「保存済み ✓」・
 #      ちがう 字を 入れて いる 間は「保存」と「まだ 保存して いないよ」・書きかけは 画面を 書き直しても 消えない（写真 v266_name_*.png）
 #   ④ カードバトルの 部屋（2つの 画面・にせの Room.swift）：部屋を 作った 方が 結果を 見て すぐ 閉じた（ゲストは まだ 最後の 動きの とちゅう）→ ゲストも 結果の 画面まで 出る・
 #      「友達が 部屋を 出たよ（もう 1回は できないよ）」・もう 1回は 押せない／対戦の とちゅうで 切れた → 「つながりが 切れたよ」＋「2人が 同じ Wi‑Fi に…」
@@ -175,8 +175,8 @@ try:
         pg.evaluate("() => window.TengelFriend._t.reload()"); pg.wait_for_timeout(150); n2b = pg.evaluate(NM)
         check(n2b['btn'] == '保存したよ ✓' and 'pop' not in n2b['cls'], f'画面を 書き直しても 2.6秒は「保存したよ ✓」（はねるのは 1回）（{n2b["btn"]}）')
         pg.wait_for_timeout(2700); n3 = pg.evaluate(NM)
-        check(n3['btn'] == '保存ずみ ✓' and 'done' in n3['cls'] and n3['hint'] == 'フレンドに見せる名前だよ（本名は入れないでね）。' and n3['toast'] is None and 'ok' in n3['inCls'],
-              f'2.6秒 たつと「保存ずみ ✓」（緑の 字）・一言は いつもの 文（{n3["btn"]}・{n3["hint"]}）')
+        check(n3['btn'] == '保存済み ✓' and 'done' in n3['cls'] and n3['hint'] == 'フレンドに見せる名前だよ（本名は入れないでね）。' and n3['toast'] is None and 'ok' in n3['inCls'],
+              f'2.6秒 たつと「保存済み ✓」（緑の 字）・一言は いつもの 文（{n3["btn"]}・{n3["hint"]}）')
         pg.screenshot(path=os.path.join(SHOT, 'v266_name_3.png'))
         pg.fill('#frOv #frName', 'ゆうきち'); pg.wait_for_timeout(80); pg.evaluate("() => document.querySelector('#frOv #frName').blur()")
         pg.evaluate("() => window.TengelFriend._t.reload()"); pg.wait_for_timeout(150); n4 = pg.evaluate(NM)
@@ -187,7 +187,7 @@ try:
         check(n6['toast'] == '名前を入れてね（12文字まで）' and n6['toastTop'] and pg.evaluate("() => window.TengelFriend._t.S.me.name") == 'ゆうきち', f'空の まま 保存 → 画面の 中に「名前を入れてね」（保存しない）（{n6["toast"]}）')
         pg.click('#frOv [data-fr=close]'); pg.wait_for_timeout(2700)
         pg.click('#frBtn'); pg.wait_for_selector('#frOv #frName'); n7 = pg.evaluate(NM)
-        check(n7['v'] == 'ゆうきち' and n7['btn'] == '保存ずみ ✓', f'閉じて 開き直す：保存した 名前で「保存ずみ ✓」（書きかけは 捨てる）（{n7["v"]}・{n7["btn"]}）')
+        check(n7['v'] == 'ゆうきち' and n7['btn'] == '保存済み ✓', f'閉じて 開き直す：保存した 名前で「保存済み ✓」（書きかけは 捨てる）（{n7["v"]}・{n7["btn"]}）')
         for vw, vh in ((320, 568), (430, 932)):
             pg.set_viewport_size({'width': vw, 'height': vh}); pg.wait_for_timeout(200)
             pg.click('#frOv [data-fr=name]'); pg.wait_for_timeout(200)

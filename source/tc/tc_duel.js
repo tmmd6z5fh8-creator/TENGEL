@@ -111,7 +111,7 @@ const TCDuel = (() => {
         + '<h4>友達とバトル（近くのiPhone）</h4><div class="dr" style="margin-top:0"><button type="button" class="db g" data-d="host">部屋を作る</button><button type="button" class="db g" data-d="join">部屋に入る</button></div>'
         + `<h4>通信対戦（離れていてもOK）</h4>${off ? '<p class="ms c">今は通信対戦を使えないよ（準備中）</p>' : ''}<button type="button" class="db" data-d="q"${off ? ' disabled' : ''}>すぐ対戦<small>勝つとお世話トークン${TK}個チケット×1枚</small></button>`
         + `<div class="dr"><button type="button" class="db w" data-d="rc"${off ? ' disabled' : ''}>番号を作る<small>友達と対戦</small></button><button type="button" class="db w" data-d="rj"${off ? ' disabled' : ''}>番号で入る<small>友達と対戦</small></button></div>`
-        + '<p class="s" style="margin-top:10px">・出走権は使わないよ。何回でも遊べるよ</p><p class="s">・応援できるのは、最初の直線とコーナーの2回</p><p class="s">・通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ごほうびなし</p>');
+        + '<p class="s" style="margin-top:10px">・出走権は使わないよ。何回でも遊べるよ</p><p class="s">・応援できるのは、最初の直線とコーナーの2回</p><p class="s">・通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ご褒美なし</p>');
     } else if (s === 'host') {
       body(`<p class="c"><b>部屋を作ったよ</b><br>この番号を友達に教えてね</p><div class="num" aria-label="部屋番号 ${P.code}">${P.code}</div>`
         + (P.step === 'fail' ? '<p class="c ms">部屋を作れなかったよ</p><button type="button" class="db g" data-d="host">もう一度作る</button>' : spin(P.step === 'found' ? '友達が来たよ！つないでいるよ…' : '友達を待っているよ…'))

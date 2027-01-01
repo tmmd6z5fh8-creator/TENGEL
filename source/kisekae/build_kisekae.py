@@ -435,6 +435,10 @@ html[data-ks] .card h2{color:var(--muted)}
 /* ページの背景の上に直に置く文字（記録の日付の見出し・実測の区切り・マザーデータの注意）：背景が暗くカードが明るいテーマ（ドット）でも読める色 */
 html[data-ks] .sep h2,html[data-ks] .dgroup h3,html[data-ks] details.given>summary{color:var(--ks-pageInk)}
 html[data-ks] .dgroup h3 .muted,html[data-ks] .mother-note{color:var(--ks-pageSub)}
+/* 第4.331版（全体の点検）：記録タブの「予約レース」「思い出のレース」の見出しと「記録のバックアップ」も（ドット絵の壁紙で、紺の上に紺の字で見えなかった） */
+html[data-ks] .rsvtop>h3,html[data-ks] .memtop>h3{color:var(--ks-pageInk)}
+html[data-ks] .rsvtop>h3 .muted,html[data-ks] .memtop>h3 .muted,html[data-ks] .rsvtop>p.muted,html[data-ks] .rsvtop>details>p.muted{color:var(--ks-pageSub)}
+html[data-ks] #v-rec>.row>.btn.ghost{color:var(--ks-pageInk);border-color:var(--ks-pageSub)}
 html[data-ks] .sep::after{background:var(--ks-pageSub);opacity:.35}
 html[data-ks] .tgov .msb>p,html[data-ks] .tgov .msb>.hint,html[data-ks] #slotStats .sl-lab{color:var(--ks-pageSub)}
 html[data-ks] .tgov .msb>.row>.btn.ghost{color:var(--ks-pageInk);border-color:var(--ks-pageSub)}

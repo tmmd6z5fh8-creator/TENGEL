@@ -1143,7 +1143,7 @@ try:
         # 第4.84版（まさちゃん「このポイントの欄タップしたら、所持ポイントの確認と、ポイント&サブスクの購入選択画面が出てくるようにして！」）：「ポイントを買う」も 上の帯の 所有ポイントも ポイントの 窓
         po = pg.locator('#ptOv')
         pot = po.inner_text() if po.count() else ''
-        check(po.count() == 1 and po.get_attribute('role') == 'dialog' and '合計 200P' in pot and 'ポイントの詳細' in pot and po.locator('#ptDetail h2').inner_text() == 'ポイントの詳細' and pg.evaluate("[...document.querySelectorAll('#ptOv #ptDetail .ptbk > div > span')].map(x => x.firstChild.textContent)") == ['購入ポイント', 'サブスクポイント', '獲得ポイント'] and 'ポイントは合計999,999Pまで持てるよ' in pot and 'ポイントを買う' in pot and 'サブスク（毎月とどく）' in pot and po.locator('#ptBuy [data-pt=buy]').count() == 4 and po.locator('#ptSub [data-pt=buy]').count() == 3 and po.locator('[data-pt=buy][data-id="jp.tengel.app.points1000"]').count() == 1,
+        check(po.count() == 1 and po.get_attribute('role') == 'dialog' and '合計 200P' in pot and 'ポイントの詳細' in pot and po.locator('#ptDetail h2').inner_text() == 'ポイントの詳細' and pg.evaluate("[...document.querySelectorAll('#ptOv #ptDetail .ptbk > div > span')].map(x => x.firstChild.textContent)") == ['購入ポイント', 'サブスクポイント', '獲得ポイント'] and 'ポイントは合計999,999Pまで持てるよ' in pot and 'ポイントを買う' in pot and 'サブスク（毎月届く）' in pot and po.locator('#ptBuy [data-pt=buy]').count() == 4 and po.locator('#ptSub [data-pt=buy]').count() == 3 and po.locator('[data-pt=buy][data-id="jp.tengel.app.points1000"]').count() == 1,
               f'「ポイントを買う」→ ポイントの窓（第4.139版：一番 上に「ポイントの詳細」＝合計 200P と 購入ポイント・サブスクポイント・獲得ポイントの 3つ・上限の 行 ／ パック 4つ・サブスク 3つ）')
         # 買う（App内課金のかわり）：1,000P → 届く → finish（窓の 中で）
         pg.evaluate("window.__txn = 500; window.__iap.buy['jp.tengel.app.points1000'] = () => ({ ok: true, state: 'ok', tx: { id: String(++window.__txn), originalId: 'o1', product: 'jp.tengel.app.points1000', kind: 'pack', date: new Date().toISOString(), revoked: false } }); 0")
@@ -1245,7 +1245,7 @@ try:
               f'9.1 の名前と並び（ポイント壁紙カスタム 17：いつもの・牧場 … 星座〔第4.160版：ネオンを 外した・第4.221版：組を 1つに〕・帯3）：{names[:7]}…')
         locks = ks.locator('.kst .kslock').all_inner_texts()
         check(locks.count('🔒 1,000P') == 0 and locks.count('🔒 2,000P') == 0 and locks.count('🔒 3,000P') == 0 and locks.count('🔒 4,000P') == 0 and locks.count('🔒 7,000P') == 0
-              and locks.count('🔒 17,500P') == 6 and locks.count('🔒 18,500P') == 3 and locks.count('🔒 19,500P') == 4 and locks.count('🔒 22,500P') == 3 and locks.count('🔒 10,500P') == 0 and locks.count('🔒 15,500P') == 0 and locks.count('🔒 8,500P') == 0 and locks.count('🔒 9,500P') == 0 and locks.count('🔒 13,500P') == 0 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚あつめると') == 1 and locks.count('🔒 壁紙を10枚あつめると') == 1 and locks.count('🔒 壁紙を15枚あつめると') == 1 and locks.count('🔒 壁紙を16枚あつめると') == 0 and locks.count('🔒 壁紙パック') == NPK and locks.count('🔒 ウルトラパック') == NUL
+              and locks.count('🔒 17,500P') == 6 and locks.count('🔒 18,500P') == 3 and locks.count('🔒 19,500P') == 4 and locks.count('🔒 22,500P') == 3 and locks.count('🔒 10,500P') == 0 and locks.count('🔒 15,500P') == 0 and locks.count('🔒 8,500P') == 0 and locks.count('🔒 9,500P') == 0 and locks.count('🔒 13,500P') == 0 and locks.count('🔒 6,500P') == 0 and locks.count('🔒 7,500P') == 0 and locks.count('🔒 4,500P') == 0 and locks.count('🔒 5,500P') == 0 and locks.count('🔒 壁紙を5枚集めると') == 1 and locks.count('🔒 壁紙を10枚集めると') == 1 and locks.count('🔒 壁紙を15枚集めると') == 1 and locks.count('🔒 壁紙を16枚集めると') == 0 and locks.count('🔒 壁紙パック') == NPK and locks.count('🔒 ウルトラパック') == NUL
               and pg.evaluate('TengelKisekae.count()') == 0 and '解放した壁紙' not in ks.inner_text(),      # 第4.284版：上の 説明文（0/26枚 など）は 出さない
               '値段（9.1・第4.230版：ぜんぶ ＋2,000P〈まさちゃん 11/27 00:18「壁紙もポイントで購入するタイプはそれぞれ2000P増やして！」〉・さらに ＋2,000P〈02:23「更に2000P高くして！」〉・第4.261版：さらに ＋2,000P〈12/03 21:15「あと壁紙もそれぞれ2000Pずつ増やして！」〉・第4.321版：さらに ＋7,000P〈12/28 14:10「全ての壁紙をあと7000Pずつ高くして！」〉）：17,500P×6・18,500P×3・19,500P×4・22,500P×3（前の 値段の 札は ない）・帯は 5・10・15枚・壁紙パック（買い切り）・解放した壁紙 0/26枚')
         check(ks.locator('.kst[data-ks=sunset] .ksth').get_attribute('src') == 'ks_5f93d2cbb5295e4148858bf5daf03c5a.webp' and ks.locator('.kst[data-ks=ranch] .ksth').get_attribute('src') == 'ks_banner_ranch.svg' and ks.locator('.kst[data-ks=default] .ksth').get_attribute('src') == 'ks_1a751ea1ce289886fc010bcfa4df9bf7.webp',
@@ -1267,7 +1267,7 @@ try:
         cf = ks.locator('.ksconf')
         check(cf.count() == 1 and ks.locator('.kst[data-ks=lucky].cf .ksconf').count() == 1 and ks.locator('.kst[data-ks=lucky]').get_attribute('aria-expanded') == 'true'
               and '22,500Pを使って解放する？' in cf.inner_text() and '今 22,500P' in cf.inner_text() and cf.locator('[data-ksact=unlock]').count() == 1 and cf.locator('[data-ksact=cancel]').count() == 1,
-              f'カギの壁紙をタップ → その タイルの 中に 「○○Pを使って解放する？ 今 △△P」「解放する」「やめる」（{cf.inner_text()[:50]!r}）')
+              f'鍵の壁紙をタップ → その タイルの 中に 「○○Pを使って解放する？ 今 △△P」「解放する」「やめる」（{cf.inner_text()[:50]!r}）')
         cfb = ks.locator('.kst[data-ks=lucky]').bounding_box(); unb = cf.locator('[data-ksact=unlock]').bounding_box(); lkb = ks.locator('.kst[data-ks=lucky] .kslock').bounding_box()
         check(cfb and unb and lkb and unb['y'] > lkb['y'] + lkb['height'] - 1 and unb['x'] >= cfb['x'] and unb['x'] + unb['width'] <= cfb['x'] + cfb['width'] + 1 and unb['y'] + unb['height'] <= cfb['y'] + cfb['height'] + 1,
               '「解放する」は カギ（🔒 22,500P）の 下・タイルの 中')
@@ -1360,7 +1360,7 @@ try:
               'テーマの字はアプリの中のフォント（fonts/KaiseiOpti-700.woff2・Google に通信しない）')
         # 帯：シルバー帯をタップ → ミッションの案内（まだ使えない）
         ks.locator('.kst[data-ks=silver]').click(); pg.wait_for_timeout(300)
-        check('壁紙を5枚あつめて、ミッションで受け取ると使えるよ（今 1枚）' in pg.locator('#toast').inner_text() and pg.evaluate("TengelKisekae.current()") == 'sunset', '帯の壁紙をタップ → ミッションの案内（5枚・今 1枚）')
+        check('壁紙を5枚集めて、ミッションで受け取ると使えるよ（今 1枚）' in pg.locator('#toast').inner_text() and pg.evaluate("TengelKisekae.current()") == 'sunset', '帯の壁紙をタップ → ミッションの案内（5枚・今 1枚）')
         pg.locator('#setPoints [data-pt=show][data-v=hist]').click(); pg.wait_for_timeout(300)
         check('解放：壁紙「夕焼け」' in pg.locator('#setPoints .pthist').inner_text() and '-17,500P' in pg.locator('#setPoints .pthist').inner_text() and '-8,500P' not in pg.locator('#setPoints .pthist').inner_text() and '-6,500P' not in pg.locator('#setPoints .pthist').inner_text(), 'ポイントの履歴に「解放：壁紙「夕焼け」」（−17,500P）')
         pg.locator('#setPoints [data-pt=show][data-v=hist]').click(); pg.wait_for_timeout(200)
@@ -1408,7 +1408,7 @@ try:
         check(pg.evaluate("TengelKisekae.count()") == 8 and pg.locator('.tabbar [data-tab=set] .tbdg').count() == 1, '壁紙を8枚解放 → 受け取れるミッションの印')
         pg.click('.tabbar button[data-tab=set]'); pg.wait_for_timeout(400)
         wm = pg.locator('#setMission')
-        check('壁紙のミッション' in wm.inner_text() and '今 8枚' in wm.inner_text() and '壁紙を5枚あつめる' in wm.inner_text() and '壁紙を10枚あつめる' in wm.inner_text() and '壁紙を15枚あつめる' in wm.inner_text() and '壁紙を16枚あつめる' not in wm.inner_text() and '壁紙を8枚あつめる' not in wm.inner_text() and '壁紙を25枚あつめる' not in wm.inner_text()
+        check('壁紙のミッション' in wm.inner_text() and '今 8枚' in wm.inner_text() and '壁紙を5枚集める' in wm.inner_text() and '壁紙を10枚集める' in wm.inner_text() and '壁紙を15枚集める' in wm.inner_text() and '壁紙を16枚集める' not in wm.inner_text() and '壁紙を8枚集める' not in wm.inner_text() and '壁紙を25枚集める' not in wm.inner_text()
               and wm.locator('[data-pt=claim][data-id="mission-wall-silver"]').count() == 1 and wm.locator('[data-pt=claim][data-id="mission-wall-golden"]').count() == 0 and 'あと2枚（8/10）' in wm.inner_text() and 'あと7枚（8/15）' in wm.inner_text(),
               'ミッションに「壁紙のミッション」：5枚（シルバー帯）で「受け取る」・10枚（ゴールド帯）は あと2枚・15枚（マスター帯）は あと7枚')
         check(wm.locator('.msrow[data-mid^="mission-wallp-"]').count() == 8 and wm.locator('.msrow[data-mid="mission-wallp-29"]').count() == 1 and wm.locator('.msrow[data-mid="mission-wallp-30"]').count() == 0 and wm.locator('.msrow[data-mid="mission-wallp-35"]').count() == 0 and wm.locator('.msrow[data-mid="mission-wallp-40"]').count() == 0
@@ -1427,7 +1427,7 @@ try:
             check(pg.evaluate('TengelWallet.total()') == t0 + add and pg.evaluate('TengelWallet.balance().free') == f0 + add and f'{add:,}P' in pg.locator('#toast').inner_text() and wm.locator(f'.msrow[data-mid="{mid}"] .md').inner_text() == '受け取り済み',
                   f'第4.114版：「{mid}」を 受け取る → +{add:,}P（もらったP）・受け取り済み')
         check(wm.locator('[data-pt=claim]').count() == 0 and pg.locator('.tabbar [data-tab=set] .tbdg').count() == 0 and pg.evaluate('TengelWallet.total()') == 8500, '受け取れる ものが なくなると 印が 消える（合計 8,500P）')
-        check(ks.locator('.kst[data-ks=silver] .kslock').count() == 0 and ks.locator('.kst[data-ks=golden] .kslock').inner_text() == '🔒 壁紙を10枚あつめると' and ks.locator('.kst[data-ks=tengel] .kslock').inner_text() == '🔒 壁紙を15枚あつめると', '着せ替えのカード：シルバー帯のカギが外れる・ゴールド帯は10枚・マスター帯は15枚')
+        check(ks.locator('.kst[data-ks=silver] .kslock').count() == 0 and ks.locator('.kst[data-ks=golden] .kslock').inner_text() == '🔒 壁紙を10枚集めると' and ks.locator('.kst[data-ks=tengel] .kslock').inner_text() == '🔒 壁紙を15枚集めると', '着せ替えのカード：シルバー帯のカギが外れる・ゴールド帯は10枚・マスター帯は15枚')
         ks.locator('.kst[data-ks=silver]').click(); pg.wait_for_timeout(1200)
         check(pg.evaluate("TengelKisekae.current()") == 'silver' and pg.evaluate("document.documentElement.dataset.ks") == 'silver' and ks.locator('.kst.on').get_attribute('data-ks') == 'silver', 'シルバー帯に着せ替わる')
         pg.click('.tabbar button[data-tab=judge]'); pg.wait_for_timeout(500)

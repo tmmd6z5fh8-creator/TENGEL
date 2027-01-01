@@ -150,6 +150,7 @@
       if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
         var now = new Date(), y = now.getFullYear(), d = new Date(y, mo - 1, dy);
         if (d - now > 60 * 86400000) y -= 1;
+        else if (now - d > 350 * 86400000) y += 1;      // 第4.331版：年末に 年の はじめの レース（「1月2日」など）を 読んだ とき → 次の 年（前は 今年の 1月2日 ＝ 締切済みに なって 予約できなかった）
         H.date = y + '-' + pad(mo) + '-' + pad(dy);
       }
     }

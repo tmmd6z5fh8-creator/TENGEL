@@ -403,7 +403,7 @@
     if (t.ultra) return `<span class="kslock pk">🔒 ${ultraOwned() ? esc(pts(t.price)) : esc(UL.name)}</span>`;      // 第4.280版
     if (t.pack) { const k = packLeft(t); return `<span class="kslock pk">🔒 ${k < 0 ? esc(PK.name) : `あと${k}レース`}</span>`; }
     if (t.price) return `<span class="kslock">🔒 ${esc(pts(t.price))}</span>`;
-    if (t.band) return `<span class="kslock pk">🔒 壁紙を${t.band}枚あつめると</span>`;      // 第4.321版：2行に（前は 字が 切れて いた）
+    if (t.band) return `<span class="kslock pk">🔒 壁紙を${t.band}枚集めると</span>`;      // 第4.321版：2行に（前は 字が 切れて いた）
     return '';
   }
   // 選ぶ画面の 壁紙の 動き（第4.89版・まさちゃん「普段は壁紙は動かさないで、タップして選択しているときだけ壁紙が動くようにして！解放前、解放後どっちも！」）：
@@ -553,7 +553,7 @@
   let tkAsk = false;
   function ticketBox() {
     const n = tickets(); if (!(n > 0) || !wallet()) { tkAsk = false; return ''; }
-    return `<div class="kstk" role="group" aria-label="チケット"><span class="kstx"><b>🎫 チケット ${n}枚</b><small>1枚で、<b>カギの壁紙1つが${TKO()}%オフ</b>（壁紙を押してね）か、<b>${esc(pts(TKP()))}に変える</b>か、選べるよ</small></span>`
+    return `<div class="kstk" role="group" aria-label="チケット"><span class="kstx"><b>🎫 チケット ${n}枚</b><small>1枚で、<b>鍵の壁紙1つが${TKO()}%オフ</b>（壁紙を押してね）か、<b>${esc(pts(TKP()))}に変える</b>か、選べるよ</small></span>`
       + (tkAsk ? `<span class="kstb"><button class="btn primary" type="button" data-ksact="tkpt2">1枚を${esc(pts(TKP()))}に変える</button><button class="btn ghost" type="button" data-ksact="tkpt0">やめる</button></span>`
         : `<span class="kstb"><button class="btn" type="button" data-ksact="tkpt1">${esc(pts(TKP()))}に変える</button></span>`) + '</div>';
   }
@@ -639,11 +639,11 @@
     if (!ultraOwned()) {
       return `<div class="kspk ksul"><div class="kspkt"><b>${esc(UL.name)}の壁紙${all}種類</b><small>買い切り（1回買えばずっと）。射的抽選・新弾パック・特典もついてくるよ</small></div>`
         + `<button class="btn primary" type="button" data-ksact="ulbuy">${esc(ultraPrice())}で買う</button>`
-        + `<p class="kspkn">買うと${all}種類が「カギつき」で出てくるよ。1つずつポイントで解放してね（壁紙チケットで${TKO()}%オフ・特典の壁紙チケット1枚つき）。</p>`
+        + `<p class="kspkn">買うと${all}種類が「鍵付き」で出てくるよ。1つずつポイントで解放してね（壁紙チケットで${TKO()}%オフ・特典の壁紙チケット1枚つき）。</p>`
         + '</div>';      // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
     }
     const n = ultraN(), w = Math.round(n / all * 100);
-    return `<div class="kspk ksul on"><div class="kspkt"><b>${esc(UL.name)}　解放 ${n}/${all}</b><small>${n < all ? `カギの壁紙をタップすると、ポイントで解放できるよ（壁紙チケットで${TKO()}%オフ）` : `${all}種類全部解放したよ！`}</small></div>`
+    return `<div class="kspk ksul on"><div class="kspkt"><b>${esc(UL.name)}　解放 ${n}/${all}</b><small>${n < all ? `鍵の壁紙をタップすると、ポイントで解放できるよ（壁紙チケットで${TKO()}%オフ）` : `${all}種類全部解放したよ！`}</small></div>`
       + `<div class="kspkb" aria-hidden="true"><i style="width:${w}%"></i></div></div>`;
   }
   function ultraConf(t) {
@@ -664,7 +664,7 @@
       h += `<h3 class="ksg">${esc(g.name)}<small>${g.items.length}</small></h3>` + (g.name === PK.name ? packBox() : g.name === UL.name ? ultraBox() : '') + '<div class="ksgrid">';
       g.items.forEach(t => {
         const on = t.id === curId, can = usable(t.id), cf = conf === t.id && (!!t.price || (!!t.pack && !packInfo().owned)), lv = t.id === liveId() && t.id !== 'default';
-        h += `<div role="button" tabindex="0" class="kst${on ? ' on' : ''}${can ? '' : ' lock'}${cf ? ' cf' : ''}${lv ? ' lv' : ''}" data-ks="${esc(t.id)}" aria-pressed="${on}" aria-expanded="${cf}" aria-label="${esc(t.name)}${on ? '（使用中）' : can ? '' : t.ultra && !ultraOwned() ? `（${esc(UL.name)}）` : t.pack ? `（${esc(PK.name)}）` : t.price ? `（${pts(t.price)}で解放）` : `（壁紙を${t.band}枚あつめると）`}">`
+        h += `<div role="button" tabindex="0" class="kst${on ? ' on' : ''}${can ? '' : ' lock'}${cf ? ' cf' : ''}${lv ? ' lv' : ''}" data-ks="${esc(t.id)}" aria-pressed="${on}" aria-expanded="${cf}" aria-label="${esc(t.name)}${on ? '（使用中）' : can ? '' : t.ultra && !ultraOwned() ? `（${esc(UL.name)}）` : t.pack ? `（${esc(PK.name)}）` : t.price ? `（${pts(t.price)}で解放）` : `（壁紙を${t.band}枚集めると）`}">`
           + `<img class="ksth" src="${esc(t.thumb)}" alt="" loading="lazy" decoding="async">`
           + (lv ? '<div class="kslive" aria-hidden="true"><div class="kslv"></div></div>' : '')
           + `<span class="ksn">${esc(t.name)}</span><span class="ksd">${esc(t.desc)}</span>`
@@ -753,7 +753,7 @@
       pvScroll();
       return;
     }
-    if (t.band) { toast(`壁紙を${t.band}枚あつめて、ミッションで受け取ると使えるよ（今 ${count()}枚）`, 3600); pv = was ? '' : id; conf = ''; paint(); if (pv) pvScroll(); }
+    if (t.band) { toast(`壁紙を${t.band}枚集めて、ミッションで受け取ると使えるよ（今 ${count()}枚）`, 3600); pv = was ? '' : id; conf = ''; paint(); if (pv) pvScroll(); }
   }
   // タイルは <div role="button">：Enter か スペースで 押す
   function onKey(e) {

@@ -264,7 +264,7 @@
       if (!S.me.name) { N.msg = '先に上の「あなた」でフレンドに見せる名前を入れてね'; return H.paint(); }
       if (!rulesOk()) { if (H.askRules) H.askRules('net'); return; }      // 第4.318版：決まりに 同意したら 続ける
       if (N.busy) return;
-      if (!auto_) { net().stop = false; N.autoAt = Date.now(); }      // 「また始める」「もう一度ためす」を 押した
+      if (!auto_) { net().stop = false; N.autoAt = Date.now(); }      // 「また始める」「もう一度試す」を 押した
       N.busy = 'start'; N.msg = ''; H.paint();
       try {
         const e = await ensure();
@@ -353,7 +353,7 @@
       try {
         const old = s.code; s.code = '';
         const c = await ensureCode();
-        if (!c) { s.code = old; N.msg = 'フレンドコードをかえられなかったよ'; return; }
+        if (!c) { s.code = old; N.msg = 'フレンドコードを変えられなかったよ'; return; }
         if (old) await commit([del('codes/' + old)]);
         N.msg = `新しいフレンドコード ${C.fmtCode(c)}にしたよ（前のコードでは申請できなくなるよ）`; H.save();
       } finally { N.busy = ''; N.sure = ''; H.paint(); }
@@ -412,7 +412,7 @@
         h += '<div class="frcode"><b id="frMyCode" class="wait">作っているよ…</b></div>';
       } else {
         h += '<div class="frcode"><b id="frMyCode" class="wait">－</b></div>'
-          + `<div class="frbtns"><button class="btn" type="button" data-fn="start"${dis}>もう一度ためす</button></div>`;
+          + `<div class="frbtns"><button class="btn" type="button" data-fn="start"${dis}>もう一度試す</button></div>`;
       }
       const ok = rulesOk(), can = !!(N.avail && s.on && ok && !N.busy);      // 第4.318版：決まりに 同意する までは 申請しない
       h += '<p class="frlab" style="margin-top:14px">友達のフレンドコードで探す</p>'
@@ -447,7 +447,7 @@
     function moreHtml() {
       if (!N.avail || !net().on) return '';
       const s = net(), dis = N.busy ? ' disabled' : '';
-      let h = '<div class="frbtns">' + (N.sure === 'code' ? '<button class="btn" type="button" data-fn="code2">本当にかえる？（もう一度押すとかえるよ）</button>' : `<button class="btn" type="button" data-fn="code"${dis}>フレンドコードをかえる</button>`) + '</div>';
+      let h = '<div class="frbtns">' + (N.sure === 'code' ? '<button class="btn" type="button" data-fn="code2">本当に変える？（もう一度押すと変えるよ）</button>' : `<button class="btn" type="button" data-fn="code"${dis}>フレンドコードを変える</button>`) + '</div>';
       if (s.blocks.length) h += `<h3 class="frh3">ブロックした人 <small>${s.blocks.length}人</small></h3>` + s.blocks.map(b => `<div class="frreq"><div><b>${esc(b.n)}さん</b><small>${esc(when(b.at))}</small></div><div class="frbtns"><button class="btn" type="button" data-fn="unblk" data-u="${esc(b.u)}"${dis}>解除</button></div></div>`).join('');
       h += '<div class="frbtns">' + (N.sure === 'quit' ? '<button class="btn" type="button" data-fn="quit2">本当にやめる？（サーバーのデータを消すよ。ネットだけのフレンドは外れるよ）</button>' : `<button class="btn" type="button" data-fn="quit"${dis}>ネットのフレンドをやめる（サーバーのデータを消す）</button>`) + '</div>';
       return h;

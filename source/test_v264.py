@@ -34,7 +34,7 @@ chk = lb[lb.index('function check('):lb.index('function receive(')] if 'function
 check("pend = { t: t, day: s.n % DAYS };" in chk and 'grant(' not in chk and "if (pend && document.getElementById('lgOv')) return -1;" in chk,
       'login_bonus.js：日付が かわったら 窓に 出す 日を おぼえる だけ（pend）・ここでは 入れない（前は 窓を 出す 前に 入れていた）')
 check('function take() {' in lb and "toast(NAME + ' +' + comma(BONUS[day]) + 'P・バトルコイン +' + cbCoins(day) + '枚を受け取ったよ');" in lb and '🎁' not in lb
-      and '<button type="button" class="lgb" data-lg="ok">受け取る</button>' in lb and "'枚</b></span>がとどいたよ</p>'" in lb and 'receive: take' in lb,
+      and '<button type="button" class="lgb" data-lg="ok">受け取る</button>' in lb and "'枚</b></span>が届いたよ</p>'" in lb and 'receive: take' in lb,
       'login_bonus.js：窓は「とどいたよ」＋「受け取る」→ タップ（窓の 外も）で 入れて 下に「受け取ったよ」')
 check("if (s.last && p.t <= s.last) { pend = null; return -1; }" in lb, 'login_bonus.js：同じ 日は 1回だけ（受け取る 前に 日付が かわっても 窓の 日の ぶん）')
 tl = open('test_login.py', encoding='utf8').read()

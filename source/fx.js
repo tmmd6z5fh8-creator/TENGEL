@@ -147,7 +147,7 @@
       + '.fxs .fxshare svg{width:17px;height:17px;flex:none}.fxs .fxshare.busy{opacity:.55!important}'
       // 撮る 間：閉じる と シェアを かくす・紙吹雪は ボードの うしろへ（ボードの 上の 紙吹雪が 馬番に かかって 読めなく なるので：GitHub の Mac の 画像で 見つけた）・
       //   うしろの アプリの 画面（うすく すける：メニューの 字・上の 帯の ポイント）が 写らない ように、重ねの 下を こい 色で ぬる（グラデーション・光の すじ・紙吹雪は そのまま）
-      + '#fxOv.fxshot .fxs .close,#fxOv.fxshot .fxs .fxshare{visibility:hidden!important}#fxOv.fxshot .fxs .conf{z-index:5!important}#fxOv.fxshot .fxs .ov{background:#060412!important}\n';
+      + '#fxOv.fxshot .fxs .close,#fxOv.fxshot .fxs .fxshare{visibility:hidden!important}#fxOv.fxshot .fxs .conf{z-index:5!important}#fxOv.fxshot .fxs .ov{background:#060412!important}#fxOv.fxshot{background:#060412!important}\n';
     document.head.appendChild(st);
   }
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -680,8 +680,15 @@
   function vidBack() { if (!cur || cur.on !== 1 || !cur.v) return; try { const p = cur.v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* なし */ } }
 
   // ---------- 出す ----------
-  // 舞台（390×844）を 画面に 入る 大きさに（縦横の 比は 変えない・1倍に 近ければ 1倍＝字が ぼけない）※仮
-  function fit() { if (!cur) return; let k = Math.min(window.innerWidth / 390, window.innerHeight / 844); if (!isFinite(k) || k <= 0) k = 1; if (Math.abs(k - 1) < .03) k = 1; cur.stage.style.setProperty('--fxk', k.toFixed(4)); }
+  // 舞台（390×844）を 画面に 合わせる（縦横の 比は 変えない）。
+  //   第4.331版（全体の 点検で 見つけた）：形が ほとんど 同じ 画面（今の iPhone は どれも：ちがいは 1% くらい）は すきまが 出ない 大きさに（前は 1倍に 近いと 1倍の まま → 393×852 などで まわりに 細く うしろの 画面が 見えた）。
+  //   形が ちがう 画面（iPhone SE・iPad）は 今までどおり 中に 入る 大きさ ＋ 幕・光・わくを 画面の はしまで 広げる（class wide・--sx／--sy＝舞台の 外の はば：build_fx.py の STAGE_CSS。前は 両わきに うしろの 画面が 明るく 見えた）
+  function fit() {
+    if (!cur) return;
+    const w = window.innerWidth / 390, h = window.innerHeight / 844, a = Math.min(w, h), b = Math.max(w, h), near = b / a < 1.03; let k = near ? b : a; if (!isFinite(k) || k <= 0) k = 1;
+    const o = (v, n) => Math.max(0, (v / k - n) / 2).toFixed(1) + 'px';
+    cur.stage.style.setProperty('--fxk', k.toFixed(4)); cur.stage.style.setProperty('--sx', o(window.innerWidth, 390)); cur.stage.style.setProperty('--sy', o(window.innerHeight, 844)); cur.ov.classList.toggle('wide', !near);
+  }
   // 出る 前に 絵を 読んで おく（紫電と 超神様と 神様極的中の さいごの 1まい・動画）
   function preload(kind) {
     ready(NEED[kind]);                                                   // 第4.109版：その 演出の 音だけ 読んで ほどく

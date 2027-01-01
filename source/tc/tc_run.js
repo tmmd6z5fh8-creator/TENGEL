@@ -2,8 +2,10 @@
 //   まさちゃん 2026/12/29 08:23「トレーニングセンターの馬のレース機能を追加して！ 一個目のファイルが、レースのアプリね！これをトレーニングセンターに入れてほしい！ …量が多いからミスが無いように丁寧によろしく！」
 //   08:33「3.これはこの馬で完結させて！ 6.は馬が切り替わるたびに、合わせて入れ替わっていく あと、馬の名前もトレーニングセンターの馬の名前と合わせてね！」
 //   08:38「走るアイコンと出走アイコンは馬が5段階目の大きさに入ってから解放されるようにしてね！それまでは鍵を付けてタップしたら、お世話をして馬を成長させよう！、みたいな説明が出るようにして！」
-//   ■ 脚質（逃げ・先行・差し・追込）の メーター（0〜4）：お世話（トークン 1こ＝1回）25回ごとに 1つ・200回（5段階目に 入る）までに 8つ。
-//     25回目の お世話で えらんで いた もので 決まる：エサ＝逃げ・リンゴ＝先行・ニンジン＝差し・お掃除＝追込
+//   ■ 脚質（逃げ・先行・差し・追込）の メーター（0〜4）：お世話（トークン 1こ＝1回）50回ごとに 1つ・300回までに ぜんぶで 6つ（1つの 脚質は 4つまで）。
+//     50回目の お世話で えらんで いた もので 決まる：エサ＝逃げ・リンゴ＝先行・ニンジン＝差し・お掃除＝追込
+//     第4.331版（まさちゃん 2027/1/1 11:25「トレーニングセンターの馬の脚質ステータスのメーターが増えるのは、50回に1回だよ！50回目に選択していたお世話の種類によって、脚質ステータスが分かるってこと！」・
+//     11:31「300回まで！全部で、6回！」）：前は 25回ごと・200回までに 8つ だった。もう 伸びて いる メーターは へらさない（8つ ある 馬は 8つの まま）
 //     ・えらんだ 脚質が もう 4つ なら 消えない → 同じ 馬の 間、次に えらんだ 別の お世話で 伸びる（次の 子には 持ちこさない）。前の 版で もう すぎて いた 区切りも 同じ（お世話を えらぶ たびに 1つずつ）
 //   ■ 仲良しトークン（ハート 10こ）と トレーニングトークン（10こ）の「達成」の 回数 → レースの 枠番を 引く ときの「本気スイッチ」「努力スイッチ」（確率は race/skills.js：10・20・30回＝1/6・1/4・1/2、5・10・15回＝1/5・1/4・1/3）
 //   ■ レース：5段階目の 大きさに 入ると 出走権 6枚。1枚で 1レース（race/series.js の 6戦：5,000・5,000・5,000・10,000・15,000・20,000P・1着で もらえる）。次の 子に なると はじめ（第1戦・6枚は 5段階目に なってから）に もどる
@@ -17,29 +19,31 @@ const TCRun = (() => {
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function' ? window.TC_ASSET(p) : p);
   // ---------- きまり ----------
   const STYLE = tengerSkills.styles, KIND = { esa: 0, apple: 1, carrot: 2, clean: 3 }, ROUNDS = tengerRounds;
-  const RULE = { step: 25, marks: 8, full: 4, openLv: 4, openAt: 200, tickets: ROUNDS.length };      // openLv：見えて いる 段（st.lv：0〜5）が 4＝5段階目・openAt：その お世話の 回数（tc_app.js の GROW_AT）
+  const RULE = { step: 50, marks: 6, full: 4, openLv: 4, openAt: 200, tickets: ROUNDS.length };      // openLv：見えて いる 段（st.lv：0〜5）が 4＝5段階目・openAt：その お世話の 回数（tc_app.js の GROW_AT）
   const COAT = { brown: '茶色', madara: 'ぶち柄', black: '黒', white: '白', hada: '月毛' };              // トレーニングセンターの 馬の 色 → レースの 馬の 毛の 色
   const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || 0)));
   // 1頭ぶんの 記録：m＝メーター・given＝もう あげた 区切りの 数・use＝いまの お世話で たまって いた 分を もう 1つ あげた・bond／train＝10こ 達成の 回数・got＝出走権を わたした・tell＝まだ 知らせて いない・tk＝出走権・places＝この 子の 着順
   const fresh = () => ({ m: [0, 0, 0, 0], given: 0, use: 0, bond: 0, train: 0, got: 0, tell: 0, tk: 0, places: [] });
-  function clean(r) {                                  // 保存から 読む（ない・こわれて いる 所は はじめの 形に）
+  function clean(r, cares) {                           // 保存から 読む（ない・こわれて いる 所は はじめの 形に）。cares＝いまの お世話の 回数
     const d = fresh(); if (!r || typeof r !== 'object') return d;
     if (Array.isArray(r.m)) d.m = d.m.map((_, i) => int(r.m[i], 0, RULE.full));
-    d.given = int(r.given, 0, RULE.marks); d.use = r.use ? 1 : 0; d.bond = int(r.bond, 0, 99999); d.train = int(r.train, 0, 99999);
+    d.given = int(r.given, 0, cares === undefined ? RULE.marks : due(cares)); d.use = r.use ? 1 : 0; d.bond = int(r.bond, 0, 99999); d.train = int(r.train, 0, 99999);
     d.got = r.got ? 1 : 0; d.tell = r.tell ? 1 : 0; d.places = (Array.isArray(r.places) ? r.places : []).slice(0, RULE.tickets).map(v => int(v, 1, 16)); d.tk = Math.min(int(r.tk, 0, RULE.tickets), RULE.tickets - d.places.length);
-    return d;
+    return d;                                          // given は いまの 回数の 区切りまで（前の 版で 25回ごとに 数えて いた 馬も、次の 50回目から また 伸びる）
   }
+  const sum = run => run.m.reduce((a, b) => a + b, 0), done = run => sum(run) >= RULE.marks;      // ぜんぶ 伸びた（前の 版の 馬は 8つまで ある）
   const due = c => Math.min(RULE.marks, Math.floor(Math.max(0, +c || 0) / RULE.step));      // お世話の 回数 → もう すぎた 区切りの 数
   // お世話 1回（トークン 1こ）が すんだ：cares＝いまの 回数・kind＝いちばん 新しく えらんだ お世話。伸びた 脚質（0〜3）か −1
   function care(run, cares, kind) {
-    const s = KIND[kind], left = due(cares) - run.given; if (s == null || left <= 0) return -1;
+    const s = KIND[kind], left = due(cares) - run.given; if (s == null || left <= 0 || done(run)) return -1;
     const mark = cares % RULE.step === 0 && cares <= RULE.step * RULE.marks;      // ちょうど 区切りの 1回
     if (!mark && run.use) return -1;                  // たまって いる 分は お世話を えらぶ たびに 1つずつ（まとめて 使っても 1つの 脚質に 全部 入らない）
     if (run.m[s] >= RULE.full) return -1;             // もう いっぱい：次に えらんだ 別の お世話で
     run.m[s] += 1; run.given += 1; run.use = 1; return s;
   }
   function next(run, cares) {                          // ボードの 下の 札：{ pend：たまって いる 数 }・{ left：次の メーターまで あと 何回 }・null（ぜんぶ すんだ）
-    const d = due(cares), p = d - run.given; if (p > 0) return { pend: p };
+    if (done(run)) return null;
+    const d = due(cares), p = Math.min(d - run.given, RULE.marks - sum(run)); if (p > 0) return { pend: p };
     return d < RULE.marks ? { left: RULE.step - Math.max(0, cares) % RULE.step } : null;
   }
   const round = run => ROUNDS[Math.min(run.places.length, ROUNDS.length - 1)];      // 次の レース
@@ -72,6 +76,13 @@ const TCRun = (() => {
   const ROW = [384.5, 526.5, 669, 812], EDGE = [358, 531, 724.5, 921, 1110], BH = 69 / 845 * BD.h;      // 4本の メーターの まん中の 高さ・区切りの 横の 場所・メーターの 太さ
   const COL = [['#9cc8ff', '#3b87ea', '#1b5cc0'], ['#ffa79d', '#e64a43', '#ab2027'], ['#ffeaa0', '#f0b820', '#b97f08'], ['#9be6ab', '#3cb35c', '#1d7d3b']], INK = ['#1f63c4', '#c02a2c', '#a06a00', '#1f7f3d'];
   const TAG = { y: BD.y + BD.h + 5, h: 35 };                                                    // ボードの 下の 札「次のメーターまで あと○回」
+  // 回数カウンター（第4.331版・まさちゃん 2027/1/1 11:31「あと、仲良し回数カウンターとトレーニング回数カウンターも設置して！」）：札の 下に 2つ。
+  //   数＝ハート／トレーニングトークンが 10こ たまった 回数（この 馬の 分：run.bond・run.train）。枠番抽選の 本気スイッチ（10・20・30回）・努力スイッチ（5・10・15回）が 見る 数と 同じ（回数は race/skills.js の rates から）
+  const CN = { x: BD.x, y: TAG.y + TAG.h + 9, w: BD.w, h: 122, hd: 37 }, CT = [
+    { k: 'bond', name: '仲良し回数', sw: '本気スイッチ', ink: '#c02f60', at: tengerSkills.rates.bond.map(q => q[0]).reverse() },
+    { k: 'train', name: 'トレーニング回数', sw: '努力スイッチ', ink: '#15804f', at: tengerSkills.rates.training.map(q => q[0]).reverse() }];
+  const swLv = (i, v) => CT[i].at.filter(n => v >= n).length;      // スイッチの 段（0〜3）
+  let cs = null, cu = [-9, -9], cimg = null;                                                     // 見せて いる 数・ふえた 時刻・下地の 絵
   const TI = { x: 128, y: 1305, r: 83 }, RB = { x: 600, y: 1236, w: 426, h: 426 * 364 / 960 };
   const IM = {}; let A = null, dim = {}, grd = [], sh = null, up = null, prs = { train: -9, race: -9, fit: -9 };
   function img(k, f) { if (IM[k] !== undefined) return; IM[k] = null; const im = new Image(); im.decoding = 'async'; im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { IM[k] = im; }); }; im.onerror = () => { IM[k] = undefined; }; im.src = AP(f); }
@@ -127,14 +138,46 @@ const TCRun = (() => {
       const hot = nx.pend || nx.left === 1, txt = nx.pend ? `次のお世話でUP！（あと${nx.pend}つ）` : nx.left === 1 ? '次のお世話でメーターUP！' : `次のメーターまであと${nx.left}回`;
       g.fillStyle = hot ? 'rgba(176,46,72,.92)' : 'rgba(40,24,10,.66)'; g.beginPath(); g.roundRect(BD.x + 4, TAG.y, BD.w - 8, TAG.h, TAG.h / 2); g.fill(); H.label(txt, BD.x + BD.w / 2, TAG.y + TAG.h / 2 + 1, 23, '#fff8ea');
     }
+    drawCnt(t, H);
+  }
+  // 回数カウンターの 下地（金の わく・緑の 見出し・クリームの 紙）：1回 だけ 作る
+  function cntArt(H) {
+    const q = 2.5, c = mk((CN.w + 12) * q, (CN.h + 14) * q), g = c.getContext('2d'); g.scale(q, q); g.translate(6, 4); const { w, h, hd } = CN, m = w / 2;
+    const rr = (x, y, a, b, r) => { g.beginPath(); g.roundRect(x, y, a, b, r); }, lin = (y0, y1, L) => { const k = g.createLinearGradient(0, y0, 0, y1); L.forEach(([p, v]) => k.addColorStop(p, v)); return k; };
+    g.fillStyle = 'rgba(30,18,4,.30)'; rr(2, 5, w, h, 15); g.fill();
+    g.fillStyle = lin(0, h, [[0, '#fbe6a2'], [.3, '#d9a53c'], [.62, '#f6dc8c'], [1, '#b67c1f']]); rr(0, 0, w, h, 14); g.fill();
+    g.save(); rr(4, 4, w - 8, h - 8, 10); g.clip();
+    g.fillStyle = lin(hd, h, [[0, '#fffdf3'], [1, '#fbeccb']]); g.fillRect(0, hd, w, h); g.fillStyle = lin(0, hd, [[0, '#0d6b4a'], [1, '#04422f']]); g.fillRect(0, 0, w, hd);
+    g.fillStyle = 'rgba(255,255,255,.09)'; for (const x of [0, m]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 62, 0); g.lineTo(x + 26, hd); g.lineTo(x, hd); g.closePath(); g.fill(); }      // 折り紙の 面
+    g.fillStyle = '#e3b551'; g.fillRect(0, hd - 2.5, w, 3); g.fillRect(m - 1.5, 0, 3, h); g.restore();
+    c._fix = true; return c;
+  }
+  // 回数カウンター 2つ：名前・数（ふえたら ふくらむ）・「あと○回でUP」（次の スイッチまで）か「スイッチMAX」
+  function drawCnt(t, H) {
+    const g = H.g, run = A.run(); if (!cs) cs = CT.map(c => run[c.k]); if (!cimg) cimg = cntArt(H);
+    g.imageSmoothingQuality = 'high'; g.drawImage(cimg, CN.x - 6, CN.y - 4, CN.w + 12, CN.h + 14);
+    CT.forEach((c, i) => {
+      const hw = CN.w / 2, x = CN.x + hw * (i + .5) + (i ? 1 : -1), v = cs[i], u = t - cu[i], p = u >= 0 && u < .6 ? Math.sin(Math.PI * u / .6) : 0, n = c.at.find(q => v < q), y = CN.y + CN.hd + 29;
+      H.label(c.name, x, CN.y + CN.hd / 2 + 1, i ? 20.5 : 23, '#fff3d0');
+      const s = String(v), fs = (s.length > 3 ? 34 : 42) * (1 + .32 * p); g.font = `900 ${fs}px "BIZ UDPGothic",sans-serif`; const nw = g.measureText(s).width;
+      H.label(s, x - 13, y, fs, c.ink, '#fffaf0', 5); H.label('回', x - 13 + nw / 2 + 15, y + 6, 23, '#7a4520');
+      H.label(n ? `あと${n - v}回でUP` : 'スイッチMAX', x, CN.y + CN.h - 20, 21.5, n ? '#7a4520' : '#b06a12');
+      if (u >= 0 && u < 1) for (let k = 0; k < 6; k++) { const w = (u - k * .04) / .7; if (w > 0 && w < 1) { const a = k * Math.PI / 3 + .4; H.star(x - 8 + Math.cos(a) * (24 + 44 * w), y + Math.sin(a) * (12 + 24 * w), 10 * Math.sin(Math.PI * w), w * 2, 1 - w, k % 2 ? '#ffd766' : i ? '#8fdcb2' : '#ffb3cb'); } }
+    });
+  }
+  // 数が ふえた（free の とき だけ：抽選の 結果の 途中では 待つ）。スイッチの 段が 上がったら A.onSwitch
+  function tickCnt(t, free) {
+    const run = A.run(); if (!cs) { cs = CT.map(c => run[c.k]); return; }
+    CT.forEach((c, i) => { const v = run[c.k]; if (v < cs[i]) cs[i] = v; else if (v > cs[i] && free) { const a = swLv(i, cs[i]), b = swLv(i, v); cs[i] = v; cu[i] = t; if (b > a && A.onSwitch) A.onSwitch(c.sw, b, CT[i].at.length); } });
   }
   // メーターが 伸びた ときの 動き（1本ずつ）。free＝いま 見せて よい（抽選の 結果の 途中で ない）
   function tick(t, free) {
+    tickCnt(t, free);
     const m = A.run().m; if (!sh) { sh = m.slice(); return; }
     if (up) { if (t - up.t0 > 1.1) { sh[up.i] = up.to; up = null; } return; }
     for (let i = 0; i < 4; i++) { if (m[i] < sh[i]) sh[i] = m[i]; else if (m[i] > sh[i] && free) { up = { i, from: sh[i], to: m[i], t0: t }; if (A.onUp) A.onUp(i, m[i]); return; } }
   }
-  const fitReset = () => { sh = null; up = null; };      // 馬が かわった・開き直した
+  const fitReset = () => { sh = null; up = null; cs = null; cu = [-9, -9]; };      // 馬が かわった・開き直した
   // トレーニングの 丸と「レースへ出走する」。鍵つき＝まだ 5段階目の 大きさで ない
   function drawRun(t, H) {
     const g = H.g, op = A.open(), run = A.run(), pend = A.pending(), pop = k => { const q = t - prs[k]; return q >= 0 && q < 0.22 ? 0.94 : 1; };
@@ -151,7 +194,7 @@ const TCRun = (() => {
       if (!lk && !off) { g.strokeStyle = '#f0c763'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, h / 2 - 1); g.stroke(); }
       H.label(txt, x, y + 1, 23, lk || off ? '#fff8ea' : '#ffeebc'); }
   }
-  const hitFit = (x, y) => x > BD.x && x < BD.x + BD.w && y > BD.y && y < TAG.y + TAG.h;
+  const hitFit = (x, y) => x > BD.x && x < BD.x + BD.w && y > BD.y && y < CN.y + CN.h;      // ボード・札・回数カウンター：どこを 押しても 脚質適性の 画面
   const hit = (x, y) => (Math.hypot(x - TI.x, y - TI.y) < TI.r + 6 ? 'train' : x > RB.x - 4 && x < RB.x + RB.w + 4 && y > RB.y - 24 && y < RB.y + RB.h + 2 ? 'race' : null);
   // えらぶ 札（エサ・リンゴ・ニンジン）の 左上の 札：どの 脚質が 伸びるか。hot＝今の お世話で 伸びる
   function chip(H, kind, x, y, hot) {
@@ -257,12 +300,12 @@ const TCRun = (() => {
   function sndRefresh() { const q = rsnd(); if (q) { try { q.refresh(); } catch (e) { /* なし */ } } }      // 出口を 作り直した とき（アプリを 下げて もどった あと）：つなぎ直して いまの 所から
 
   function init(a) { A = a; fitReset(); load(); }
-  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, cheer, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: TAG.y + TAG.h + 34,
+  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, cheer, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: CN.y + CN.h + 34, done,
     train, trainStop: now => { if (trn) trainEnd(trn, now); }, confirm, race, panel, sndRefresh,
     isOpen: () => !!(trn || go || rc || (panelEl() && panelEl().open)), raceOn: () => !!rc, covers: () => !!(rc || (trn && trn.t0 && !trn.end && performance.now() - trn.t0 > 260)),
     // 上の「← 戻る」：レースの 途中なら トレーニングセンターへ もどる だけ（true＝ここで うけた）
     back() { if (rc) { rc.end(rc.rank ? 'exit' : 'back'); return true; } if (go) { go.end(false); return true; } if (trn) { trainEnd(trn); return true; } const p = panelEl(); if (p && p.open) { p.close(); return true; } return false; },
     closeAll() { if (rc) rc.end(rc.rank ? 'exit' : 'back'); if (go) go.end(false, true); if (trn) trainEnd(trn, true); const p = panelEl(); if (p && p.open) p.close(); },
-    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get snd() { return rc ? rsnd() : null; }, SKIP_AT, SKIP_OFF } };
+    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, CN, CT, swLv, get cnt() { return cs; }, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get snd() { return rc ? rsnd() : null; }, SKIP_AT, SKIP_OFF } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TCRun;

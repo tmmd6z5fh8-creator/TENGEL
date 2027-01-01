@@ -52,7 +52,7 @@ CLOCK = "(() => { const R = Date.now.bind(Date); window.__realNow = R; window.__
 AUTO = 'window.__LOGIN_AUTO = true;'      # テストの ブラウザ（navigator.webdriver）でも、アプリと 同じ ように 自分から 出す
 BONUS = [500, 500, 1000, 1000, 1500, 1500, 3000]      # 第4.212版（前は 200・300・400・500・600・1,000・1,300P）
 CB = [2, 2, 2, 2, 2, 2, 12]      # 第4.188版：バトルコイン（毎日 2枚・7日目は ＋10枚）
-LINE = lambda d: f'{d + 1}日目のボーナス+{BONUS[d]:,}Pとバトルコイン+{CB[d]}枚がとどいたよ'      # 第4.264版：「を もらったよ」→「が とどいたよ」（受け取るのは タップ）
+LINE = lambda d: f'{d + 1}日目のボーナス+{BONUS[d]:,}Pとバトルコイン+{CB[d]}枚が届いたよ'      # 第4.264版：「を もらったよ」→「が とどいたよ」（受け取るのは タップ）
 INFO = """() => { const o = document.getElementById('lgOv'), s = window.TengelLogin ? TengelLogin.state() : null, d = new Date(Date.now()), p2 = n => (n < 10 ? '0' : '') + n;
   return { open: !!o, title: o ? o.querySelector('.lgh').textContent : null, line: o ? o.querySelector('.lgs').textContent : null, tiles: o ? [...o.querySelectorAll('.lgd li')].map(e => (e.className || '-') + ':' + e.textContent) : null,
     ck: o ? o.querySelectorAll('.lgd .ck').length : 0, n: s && s.n, last: s && s.last, off: s && s.off, total: TengelWallet.total(), today: d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()),

@@ -133,7 +133,7 @@ try:
           return { ids: f(0).map(m => m.id), ns: f(0).map(m => m.n), rw: f(0).map(m => m.reward), lb: f(0).map(m => m.label), c74: f(49).filter(m => m.claimable).length, c75: f(50).map(m => m.claimable),
             c300: f(200).filter(m => m.claimable).length, old: f(200, [{ id: 'mission-tc-150', at: '2026-11-01T00:00:00.000Z' }]).map(m => [m.n, m.claimed, m.claimable]) }; }""")
         check(ms['ids'] == ['mission-tc-50', 'mission-tc-100', 'mission-tc-150', 'mission-tc-200'] and ms['ns'] == [50, 100, 150, 200] and ms['rw'] == [500, 1000, 1500, 2000]
-              and ms['lb'][0] == '馬をお世話して1段階目の成長させる' and ms['c74'] == 0 and ms['c75'] == [True, False, False, False] and ms['c300'] == 4
+              and ms['lb'][0] == '馬をお世話して1段階目に成長させる' and ms['c74'] == 0 and ms['c75'] == [True, False, False, False] and ms['c300'] == 4
               and ms['old'][2] == [150, True, False] and ms['old'][1] == [100, False, True],
               f'⑫ ミッション：1〜4段階目は50・100・150・200回（ポイント 500〜2,000P）・49回では まだ・前に 受け取った しるし（mission-tc-150）は 3段階目（150回）の まま 受け取り済み（{ms["ns"]}）')
         pg.locator('#tcFab').click(); ok = wait_for(pg, TC_OPEN, 120000); pg.wait_for_timeout(2500)

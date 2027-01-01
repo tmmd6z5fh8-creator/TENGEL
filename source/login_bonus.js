@@ -164,7 +164,7 @@
     }
     o.innerHTML = '<div class="lgc"><h2 class="lgh">' + NAME + '</h2>'
       + '<p class="lgs"><b>' + (day + 1) + '日目</b>のボーナス<span class="lgp">+' + comma(BONUS[day]) + 'P</span>と<br>'
-      + '<span class="lgq">' + COINI + 'バトルコイン<b>+' + cbCoins(day) + '枚</b></span>がとどいたよ</p>'
+      + '<span class="lgq">' + COINI + 'バトルコイン<b>+' + cbCoins(day) + '枚</b></span>が届いたよ</p>'
       + '<ol class="lgd">' + li + '</ol>'
       + '<p class="lgn">毎日、最初に開いたときに1回もらえるよ。<br>7日目の次は、また1日目から。<br>バトルコインはカードバトルで使えるよ。<br>（7日目は' + CBDAY + '枚＋' + CB7 + '枚）</p>'
       + '<button type="button" class="lgb" data-lg="ok">受け取る</button>'

@@ -135,7 +135,7 @@
     bg.appendChild(w.bg[b].cloneNode(false)); bt.appendChild(w.st[b].cloneNode(false)); bb.appendChild(w.st[b].cloneNode(false));
     me.pic.className = 'yp'; st.appendChild(me.pic);      // ほどいて ある 絵を そのまま（写しだと もう一度 ほどく まで 何も 見えない）
     hd.style.background = 'linear-gradient(180deg,' + SB[t][b] + ',' + SB[t][b] + '00)';
-    tp.innerHTML = '<span>タップでとばす</span>'; sr.textContent = NAME[me.k];
+    tp.innerHTML = '<span>タップで飛ばす</span>'; sr.textContent = NAME[me.k];
     [bg, st, bt, bb, hd, tp, sr].forEach(function (e) { ov.appendChild(e); });
     me.ov = ov; me.el = { bt: bt, bb: bb, st: st };
     ov.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); end(); });

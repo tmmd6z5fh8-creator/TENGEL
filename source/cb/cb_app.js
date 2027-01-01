@@ -1760,7 +1760,7 @@ ${SH_CSS}${SH2_CSS}
       + `<div class="hpt"><div class="hpic hfan">${Array.from({ length: R.HAND }, () => `<img src="${pic(null)}" alt="" draggable="false">`).join('')}</div><b>手札 ${R.HAND}枚</b><span>から1枚ずつ出す</span></div>`
       + `<div class="hpt"><div class="hpic hvs">${im('1')}<em>VS</em>${im('5')}</div><b>強い方の勝ち</b><span>勝った数が多い人の優勝</span></div>`
       + '</div></div>'
-      + '<nav class="htoc" aria-label="もくじ">' + [['st', '① カードの強さ'], ['rule', '② 勝負の仕方'], ['flow', '③ 1ターンの流れ'], ['ef', '④ カードの効果'], ['gem', '⑤ 決戦宝石'], ['etc', '⑥ その他']]
+      + '<nav class="htoc" aria-label="目次">' + [['st', '① カードの強さ'], ['rule', '② 勝負の仕方'], ['flow', '③ 1ターンの流れ'], ['ef', '④ カードの効果'], ['gem', '⑤ 決戦宝石'], ['etc', '⑥ その他']]
         .map(([h, t]) => `<button type="button" data-cb="hgo" data-h="${h}">${t}</button>`).join('') + '</nav>'
       // ---- ① カードの 強さ ----
       + sec('st', '1', 'カードの強さ')
@@ -1797,7 +1797,7 @@ ${SH_CSS}${SH2_CSS}
       + ef('m', '幻の馬：手札を入れかえ', '勝った次のターンの始め', `${many('m', 1)}<em>幻の馬で勝つ</em>`, '手札を<b>2枚捨てて</b>、山札から<b>2枚引ける</b>よ')
       + ef('1', '1：逆転勝利', 'オープンの後', `${many('1', 3)}<em>場の1 ＋ 手札の1が2枚</em>`, '1を出して<b>神様馬・幻の馬に負けた</b>とき、手札の1を2枚見せて1枚捨てると<b>勝ちにできる</b>よ')
       + ef('2', '2：逆転勝利', 'オープンの後', `${many('2', 3)}<em>場の2 ＋ 手札の2が2枚</em>`, '2を出して<b>1に負けた</b>とき、手札の2を2枚見せて1枚捨てると<b>勝ちにできる</b>よ<br><small>1・2とも、捨てた後の手札が残りのターンの数より少なくならないときだけ</small>')
-      + ef('3', '3：3枚見せて交換', 'セットの前', `${many('3', 3)}<em>手札に3が3枚</em>`, '3枚を見せて、その1枚と、相手の手札から<b>自分で選んだ1枚</b>を交換。<b>見えているカード</b>（もう見たカード）も選べるよ（裏のカードは何が来るかわからない）<br><small>手札にあれば使える（3をセットしなくていい）・トークンは選べない</small>')
+      + ef('3', '3：3枚見せて交換', 'セットの前', `${many('3', 3)}<em>手札に3が3枚</em>`, '3枚を見せて、その1枚と、相手の手札から<b>自分で選んだ1枚</b>を交換。<b>見えているカード</b>（もう見たカード）も選べるよ（裏のカードは何が来るか分からない）<br><small>手札にあれば使える（3をセットしなくていい）・トークンは選べない</small>')
       + ef('4', '4：見せて強制交換', '効果タイム（一番最後）', `${many('4', 1)}<em>4をセット</em>`, '4を先に見せるかわりに、<b>相手はセットしたカードを手札の別のカードと交換</b>しないといけないよ。<b>2人とも4の効果を使ったら</b>そのターンは<b>ドロー</b>。交換で5をセットしたら、5の効果も使えるよ<br><small>4は一番後：相手が5の効果で山札から伏せたカードも交換になるよ</small>')
       + ef('5', '5：山札から伏せてセット', '効果タイム', `${many('5', 1)}<em>5をセット</em>`, '<b>5と手札1枚を捨てて</b>、山札から1枚を<b>伏せてセット</b>。何が出るかはオープンまで分からない！<br><small>使った後の手札が残りのターンの数より少なくならないときだけ（最後のターンは、手札が1枚あれば使える）</small>')
       + ef('6', '6：相手の手札を見る', 'ターンの始め', `${many('6', 2)}<em>手札に6が2枚</em>`, '2枚を相手に見せて、<b>相手の手札を1枚選んで見る</b>よ。見てからセットするカードを選べる。相手の手札がもう見たカードだけのときは使えないよ')
@@ -1814,7 +1814,7 @@ ${SH_CSS}${SH2_CSS}
       + `<ul class="hnote"><li>使えるのは<b>手札が${R.GEM_HAND}枚以下</b>・<b>セットの前</b>・<b>1ターンに1つ</b></li>`
       + '<li>トークンは<b>そのターンだけ</b>（使わないとターンの終わりに消えるよ）。セットするとそのカードと同じ強さ（神様馬トークンと神様馬はかぶり）</li>'
       + '<li>「○頭分」は手札の効果の数え方：1トークンで1の逆転勝利・3トークン ＋ 3で3の交換・7トークンで7の効果（見せて捨てて、山札から3枚引く）・7トークン ＋ 7で4枚公開。セット・捨てるときは1枚</li>'
-      + '<li>決戦調査の敵は宝石を使わないよ（あなたが使ったことも敵にはわからない）</li></ul>'
+      + '<li>決戦調査の敵は宝石を使わないよ（あなたが使ったことも敵には分からない）</li></ul>'
       // ---- ⑥ そのほか（前の 遊び方の 細かい 説明） ----
       + sec('etc', '6', 'その他')
       + '<details class="hdt"><summary>見たカード・見られたカード</summary><ul><li>効果で見た相手のカードは、相手の手札にある間表で見えるよ</li><li>相手に見られた自分のカードには目の印が付くよ</li><li>セットしたカードは<b>裏</b>（4の効果で見せるか、オープンするまで）。相手の手札はいつも<b>本当の手札</b>のまま見えるよ（見たカードを相手がセットしたら、そのカードは相手の手札から消える）</li></ul></details>'
@@ -1958,7 +1958,7 @@ ${SH_CSS}${SH2_CSS}
       ? `<h4>カードの裏<small>1つ ${COINI}${BACK_COST}枚</small></h4><div class="tiles b">${dzTile(null, null)}${BACKS.map(d => dzTile(null, d)).join('')}</div>`
         + '<p class="dzn">選んだ裏は、あなたの画面の山札・伏せたカード・相手の手札に出るよ。コンピュータとの対戦も、友達バトル・通信対戦も、相手のカードの裏はこの裏になるよ</p>'
       : DZ_KINDS.concat(DZ_TOK).map(k => { const fs = FACES.filter(f => f.k === k && dzShow(f)); if (!fs.length && DZ_TOK.indexOf(k) >= 0) return ''; return `<h4>${esc(dzLabel(k))}<small>持っている ${fs.filter(f => dzOwn(f)).length}／${fs.length}</small></h4><div class="tiles">${dzTile(k, null)}${fs.map(f => dzTile(k, f)).join('')}</div>`; }).join('')
-        + (DZ_TOK.some(k => FACES.some(f => f.k === k && dzShow(f))) ? '<p class="dzn">トークン：決戦調査・友達バトルの決戦宝石で出るトークンの絵を、五宝の覚醒のゴッドパックで出た着せ替えにかえられるよ（強さ・効果はかわらないよ）</p>' : '')
+        + (DZ_TOK.some(k => FACES.some(f => f.k === k && dzShow(f))) ? '<p class="dzn">トークン：決戦調査・友達バトルの決戦宝石で出るトークンの絵を、五宝の覚醒のゴッドパックで出た着せ替えに変えられるよ（強さ・効果は変わらないよ）</p>' : '')
         + `<p class="dzn">表のデザインは「カードパック」で集めるよ（N＝ノーマル・R＝レア・SR＝超レア${ultraOwned() ? '・SEC＝シークレットレア・USEC＝ウルトラシークレットレア・超USEC＝超ウルトラシークレットレア' : ''}）。` + '選んだデザインは、あなたのカードに出るよ（手札・めくったとき・捨て札）。コンピュータのカードもこのデザイン。友達バトル・通信対戦では、相手のカードは相手が選んだデザインになるよ</p>';
     scr.dz.innerHTML = '<div class="hd"><button type="button" class="cbb dk sm" data-cb="dzx">← 戻る</button><b>デザインカスタム</b></div>'
       + `<div class="cbcoinr"><p class="cbcoinl">${COINI}<span>バトルコイン <b>${st.coin}</b>枚</span></p>${buyBtn('sm')}</div>`
@@ -2534,7 +2534,7 @@ ${SH_CSS}${SH2_CSS}
         + `<p class="hint">友達は「🌐 通信対戦」で決戦宝石を「${n.gm ? 'あり' : 'なし'}」にして、「番号で入る」でこの番号を入れるよ（離れていても遊べるよ）</p>`;
     } else if (n.step === 'rj') {
       const dg = [0, 1, 2, 3, 4, 5].map(i => `<span class="${i === n.code.length ? 'cur' : ''}">${n.code.charAt(i)}</span>`).join('');
-      h += '<h2 class="gold">番号で入る</h2><p>友達の番号（6けた）を入れてね</p>' + `<div class="num in n6" aria-label="番号 ${n.code}">${dg}</div>` + gmL(netGm())
+      h += '<h2 class="gold">番号で入る</h2><p>友達の番号（6桁）を入れてね</p>' + `<div class="num in n6" aria-label="番号 ${n.code}">${dg}</div>` + gmL(netGm())
         + (n.msg ? `<p class="nmsg">${esc(n.msg)}</p>` : '')
         + '<div class="cbkeys">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map(k => (k === 'del' ? '<button type="button" data-nkey="del" aria-label="1字消す">⌫</button>'
           : k === 'go' ? `<button type="button" data-nkey="go" aria-label="入る"${n.code.length === 6 ? '' : ' disabled'}>入る</button>` : `<button type="button" data-nkey="${k}">${k}</button>`)).join('') + '</div>';
@@ -2807,8 +2807,8 @@ ${SH_CSS}${SH2_CSS}
   function joinAsk() {
     const m = match; if (!m || (m.kind !== 'guest' && m.kind !== 'net') || !m.stake) return;
     const gm = m.gm && m.gm.on ? m.gm : null;
-    if (!gm) { m.join(); if (m.kind === 'net') say(m.back ? '対戦にもどっているよ…' : '相手を待っているよ…'); return; }
-    if (m.kind === 'net' && (m.back || m.auto)) { m.join(); say(m.back ? '対戦にもどっているよ…' : '相手を待っているよ…'); return; }      // 第4.268版：すぐ 対戦・番号を 作った 人（決まりは もう 見た）・つなぎ直し
+    if (!gm) { m.join(); if (m.kind === 'net') say(m.back ? '対戦に戻っているよ…' : '相手を待っているよ…'); return; }
+    if (m.kind === 'net' && (m.back || m.auto)) { m.join(); say(m.back ? '対戦に戻っているよ…' : '相手を待っているよ…'); return; }      // 第4.268版：すぐ 対戦・番号を 作った 人（決まりは もう 見た）・つなぎ直し
     modal(`<h3 class="gold">この部屋の決まり</h3><div class="cbjg"><b>決戦宝石あり</b><small>2人とも5つの宝石を使えるよ（1試合で1つ 1回ずつ・お互いに見える）</small><div class="gl5" aria-hidden="true">${R.GEMS.map(g => `<img src="${gemPic(g)}" alt="">`).join('')}</div></div>`
       + '<div class="rowb"><button type="button" class="cbb dk" data-cb="joinno">やめる</button><button type="button" class="cbb" data-cb="joinyes">参加する</button></div>', 'cbjoin');
   }
@@ -3241,7 +3241,7 @@ ${SH_CSS}${SH2_CSS}
     //   押せないのは トークン（友達バトルの 決戦宝石：暗い）だけ。6・神様馬は 前の まま（まだ 見て いない カード だけ）
     const seen = v.op.hand.some(c => c.k), x3 = kind === 'x3', ok = c => (x3 ? v.can.x3p.indexOf(c.u) >= 0 : !c.k);
     const head = kind === 'p6' ? '6の効果' : x3 ? '3の効果' : kmN('k', v.pend && v.pend.tok) + 'の効果';
-    const txt = x3 ? `交換するカードを1枚選んでね<br>（見えているカードも選べるよ。裏のカードは何が来るかわからないよ）<br>${tokIn('3') ? '3トークン（2頭分）と3を見せて、本物の3を1枚わたすよ' : '手札の3を3枚相手に見せて、1枚わたすよ'}`
+    const txt = x3 ? `交換するカードを1枚選んでね<br>（見えているカードも選べるよ。裏のカードは何が来るか分からないよ）<br>${tokIn('3') ? '3トークン（2頭分）と3を見せて、本物の3を1枚わたすよ' : '手札の3を3枚相手に見せて、1枚わたすよ'}`
       : `見たいカードを1枚選んでね${kind === 'p6' ? '<br>（手札の6を2枚相手に見せるよ）' : ''}`;
     const note = x3 ? (v.op.hand.some(c => c.k && !ok(c)) ? '<br>トークンは選べないよ' : '') : seen ? '<br>もう見たカードは選べないよ' : '';
     modal(`<h3 class="gold">${head}</h3><p>${txt}${note}</p>`
@@ -3986,7 +3986,7 @@ ${SH_CSS}${SH2_CSS}
       const nb = $('.n', g); if (nb.textContent !== String(n)) nb.textContent = String(n);
       $('.f', g).style.clipPath = `inset(0 ${(100 - QTG.cut[n]).toFixed(3)}% 0 0)`;
       const rc = n < QT.max ? `次の1枚まで${mmss(qtLeft())}` : ''; if ($('.rc', g).textContent !== rc) $('.rc', g).textContent = rc;
-      g.setAttribute('aria-label', `調査隊切符 ${n}／${QT.max}枚${rc ? '・' + rc : ''}（タップでくわしく）`);
+      g.setAttribute('aria-label', `調査隊切符 ${n}／${QT.max}枚${rc ? '・' + rc : ''}（タップで詳しく）`);
       const po = $('.qpo.op', scr.qmap);
       if (po) {
         const tk = $('.qpotk b', po); if (tk) tk.textContent = String(n);

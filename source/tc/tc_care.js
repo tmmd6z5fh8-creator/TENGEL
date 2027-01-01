@@ -349,7 +349,7 @@ const TCCare = (() => {
   const LOT_WAIT = 1.0;                  // 待って いた 抽選を 始める までの 間（秒）
   function maxTag(t) { if (t - (S.maxTagT || -9) < 3) return; S.maxTagT = t; fx({ k: 'tagUI', t0: t, x: 256, y: BTN.pet[1] - 150, txt: 'お世話トークンが最大だよ！', size: 32, dur: 2.4 }); }
   // 第4.159版（まさちゃん 11/12 13:27「お世話トークンが25MAXの場合、なかよしハートが10個溜まっても抽選せずに、お世話トークンが20個を切ってから、お世話トークンゲットできるか抽選するようにしてほしい！」）：
-  //   なかよしハートの 抽選は お世話トークンが 20こ未満（RULE.lotStock）の とき だけ。20こ以上（25こ MAX も）で 10こ たまったら ハートは 10この まま 待つ（もう ふえない・ゲージに「抽選まち」）。
+  //   なかよしハートの 抽選は お世話トークンが 20こ未満（RULE.lotStock）の とき だけ。20こ以上（25こ MAX も）で 10こ たまったら ハートは 10この まま 待つ（もう ふえない・ゲージに「抽選待ち」）。
   //   トークンが 20こを 切ったら（PUSH を 押して へった あと・何も して いない とき）ひとりでに 抽選を 始める（馬が こちらを 向いて → ためて → ぴょん！／ふぅ〜：いつもの 抽選と 同じ 動き）。
   //   ＝当たりの ＋5 が 上限（25）で むだに ならない。待って いる 間に「撫でる」を 押した・なでた ときは お知らせ（3秒に 1回 まで）
   const lotOK = () => S.stock < RULE.lotStock;
@@ -392,7 +392,7 @@ const TCCare = (() => {
   function trainBack(t, i0, give, full) {
     if (S.phase !== 'train') { S.trShow = S.tr; return; }
     S.phase = 'idle'; S.mode = null; S.busy = false; BR.careHold = false; S.holdUntil = -1; BR.until = t + 2;
-    if (full) { at(t + 0.4, lotNote); return; }                                    // もう 10こ（トークンが 20こ以上で 抽選まち）
+    if (full) { at(t + 0.4, lotNote); return; }                                    // もう 10こ（トークンが 20こ以上で 抽選待ち）
     if (!give) { at(t + 0.35, tt => { fx({ k: 'note', t0: tt, txt: '今回はトークンが出なかったよ', dur: 2.4 }); ev(tt, 'nope'); }); return; }
     const gap = 0.22;
     for (let k = 0; k < give; k++) {
@@ -1267,7 +1267,7 @@ const TCCare = (() => {
     feed_a: { press: [[0.8, 'feed'], [2.3, 'pick', 'esa']], pt: null, beg: false, cap: [[0.2, 2.7, 'ご飯：エサ・リンゴ・ニンジンから選ぶ'], [2.7, 'Z-0.2', 'エサ → バケツからもぐもぐ（3回で空っぽ）']], end: 'Z+0.6' },
     feed_b: { press: [[0.6, 'feed'], [1.9, 'pick', 'apple'], ['Z+1.3', 'push']], pt: 100, beg: false, cap: [[0.2, 'F+0.2', 'リンゴ・ニンジン → 手から3口'], ['F+0.2', 'F+3.8', 'シャクッ・シャクッ・シャクッ'], ['F+3.8', 'Z+0.1', '今日の好物だと大喜び'], ['Z+0.1', 'Z+1.3', 'お世話の後にPUSH！'], ['Z+1.3', 'Z+3.5', '押すと抽選 → 当たり → ピロン']], end: 'Z+3.6' },      // 第4.159版：当たりは PUSH を 押した とき
     feed_c: { heart: 2, press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: true, pt: null, beg: true,      // 第4.168版：おかわりの目は 見た目 だけ（なでる 手の 見本は なくした）
-      cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは1/30で金色'], ['F+0.4', 'B-0.2', '金のごはん → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々おかわりの目（こっちを見つめる）']], end: 'Z+1.6' },
+      cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは1/30で金色'], ['F+0.4', 'B-0.2', '金のご飯 → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々おかわりの目（こっちを見つめる）']], end: 'Z+1.6' },
     feed_d: { press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: false, pt: null, beg: false, cap: [[0.2, 'F+0.2', 'ニンジン → 手から3口'], ['F+0.2', 'Z+0.2', '先からシャクッ・シャクッ・シャクッ']], end: 'Z+0.6' },
     ban_k: { rt: [6.4, 6.7], cap: [], end: 10.6 },          // 神様馬の フィールド：降臨の バナー → 当選で ルーレット → 消える → もどる
     ban_m: { rt: [6.4, 6.7], cap: [], end: 10.6 },
@@ -2030,7 +2030,7 @@ const TCCare = (() => {
     for (const [yy, d] of [[-5, 1], [5, -1]]) { g.beginPath(); g.moveTo(-8 * d, yy); g.lineTo(5 * d, yy); g.stroke(); g.beginPath(); g.moveTo(10 * d, yy); g.lineTo(3.6 * d, yy - 4.8); g.lineTo(3.6 * d, yy + 4.8); g.closePath(); g.fill(); }
     g.restore();
   }
-  const plusOn = (t, g) => S.fx.some(f => f.k === 'plusH' && f.g === g && t > f.t0 - 0.05 && t < f.t0 + f.dur);      // 「＋N」が 出て いる 間は「抽選まち」を 出さない（字が 重なる）
+  const plusOn = (t, g) => S.fx.some(f => f.k === 'plusH' && f.g === g && t > f.t0 - 0.05 && t < f.t0 + f.dur);      // 「＋N」が 出て いる 間は「抽選待ち」を 出さない（字が 重なる）
   function gaugeTrain(t) {               // トレーニングの 面
     const { x: gx, y: gy, w: gw, h: gh } = GAUGE, op = O.run.open(), im = O.run.icon(), L = S.lot && S.lot.k === 'tr' ? S.lot : null;
     panel(gx, gy, gw, gh, 24);
@@ -2038,7 +2038,7 @@ const TCCare = (() => {
     if (im) { const d = 92 * pulse; g.imageSmoothingQuality = 'high'; g.drawImage(im, gx + 62 - d / 2, gy + gh / 2 + 2 - d / 2, d, d); } else shoe(gx + 62, gy + gh / 2 + 4, 34 * pulse, 0, 1);
     label('トレーニング', gx + 128, gy + 36, 30, '#7a4520', null, 0, 'left');
     if (!op) { label('🔒', gx + gw - 42, gy + 36, 30, '#7a4520'); label(O.run.lockLine(), gx + 128, gy + 88, 24, '#8a6a48', null, 0, 'left'); return; }
-    { const w = trWaiting() && S.trShow >= RULE.max && !plusOn(t, 'tr'); label(w ? `抽選まち ${S.trShow}/10` : `${S.trShow}/10`, gx + gw - 30, gy + 36, w ? 26 : 32, '#15804f', null, 0, 'right'); }
+    { const w = trWaiting() && S.trShow >= RULE.max && !plusOn(t, 'tr'); label(w ? `抽選待ち ${S.trShow}/10` : `${S.trShow}/10`, gx + gw - 30, gy + 36, w ? 26 : 32, '#15804f', null, 0, 'right'); }
     const dr = S.trDrainT != null ? t - S.trDrainT : -1;
     for (let i = 0; i < RULE.max; i++) {
       const [x, y] = SLOT(i); shoeSlot(x, y, 17);
@@ -2065,7 +2065,7 @@ const TCCare = (() => {
     const L = S.lot && S.lot.k !== 'tr' ? S.lot : null, pulse = L ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - L.t0)) * (1 - sm((t - L.t0 - 2.2) / 0.6)) : 1;
     heart(gx + 62, gy + gh / 2 + 4, 36 * pulse, -0.06, 1);
     label('仲良し', gx + 128, gy + 36, 32, '#7a4520', null, 0, 'left');
-    { const w = lotWaiting() && S.heartShow >= RULE.max && !plusOn(t); label(w ? `抽選まち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, w && O.run ? 26 : 32, '#c2456f', null, 0, 'right'); }      // 第4.159版：ハート 10こ・抽選は まだ（トークンが 20こ以上／20こを 切ったが PUSH などが まだ 出て いる）
+    { const w = lotWaiting() && S.heartShow >= RULE.max && !plusOn(t); label(w ? `抽選待ち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, w && O.run ? 26 : 32, '#c2456f', null, 0, 'right'); }      // 第4.159版：ハート 10こ・抽選は まだ（トークンが 20こ以上／20こを 切ったが PUSH などが まだ 出て いる）
     const dr = S.drainT != null ? t - S.drainT : -1;
     for (let i = 0; i < RULE.max; i++) {
       const [x, y] = SLOT(i); heartSlot(x, y, 17);

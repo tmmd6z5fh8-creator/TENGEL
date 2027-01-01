@@ -1382,7 +1382,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     paintBackup();
     $('#pwaBackup').onclick = async () => {
       const { data, zones, nSlots } = await makeBackup(false);
-      const bets = data.bets, name = 'テンゲル記録_' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.json', text = JSON.stringify(data);
+      const bets = data.bets, d0 = new Date(), name = 'テンゲル記録_' + d0.getFullYear() + ('0' + (d0.getMonth() + 1)).slice(-2) + ('0' + d0.getDate()).slice(-2) + '.json', text = JSON.stringify(data);
       const doneMsg = how => { $('#pwaBkInfo').textContent = `記録${bets.length}件${zones ? '・買い目の設定' : ''}・マザーデータの名前${data.mother ? '・大井データ' : ''}${data.motherAdd ? `・自分で入れたレース${data.motherAdd.length}走` : ''}${nSlots ? `・マザーデータ${nSlots}つ分` : ''}を${how}よ`; TengelLocal.putMeta({ id: 'backup', at: data.at, n: bets.length }).then(paintBackup); };
       if (NATIVE) {
         // アプリ版：共有シート（「ファイル」に保存・AirDrop・LINEなど）

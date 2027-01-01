@@ -166,7 +166,7 @@ try:
         print('■ ⑤ 同意ずみ：知っておいてね の「フレンドの決まりを見る」')
         A.click('#frOv .frnote [data-fr=rules]'); A.wait_for_timeout(250)
         b3 = A.evaluate(BOX)
-        check(b3['shown'] and not b3['ok'] and b3['no'] == '閉じる' and b3['focus'] == 'rulesno' and '同意ずみだよ' in b3['t'] and b3['li'] == 4, '同意ずみ：「閉じる」だけ（同意ずみだよ）')
+        check(b3['shown'] and not b3['ok'] and b3['no'] == '閉じる' and b3['focus'] == 'rulesno' and '同意済みだよ' in b3['t'] and b3['li'] == 4, '同意ずみ：「閉じる」だけ（同意済みだよ）')
         A.click('#frRule [data-fr=rulesno]'); A.wait_for_timeout(200)
         check(not A.evaluate(BOX)['shown'] and A.evaluate(TOAST) != '決まりに同意すると、フレンドの機能を使えるよ', '「閉じる」→ 閉じる（同意ずみ なので 知らせは 出さない）')
 

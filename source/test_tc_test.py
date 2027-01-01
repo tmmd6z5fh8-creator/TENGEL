@@ -354,11 +354,11 @@ try:
                 free(pg, 60); pg.wait_for_timeout(1200)
                 q = pg.evaluate("() => [TCCare.S.heart, JSON.stringify(TCCare.S.test || {})]"); gres[kind] = px
                 if kind == 'apple':
-                    check('金色' in m and '金のごはん' in now and 'おかわりの目' in now and g is True and tg and bg[0] is True and bg[1] != 'beg' and q[0] == 5 and q[1] == '{}',
-                          f'「金のごはん」「おかわりの目」→ 次の ごはん（リンゴ）は 金のリンゴ（札「{nm}」・仲良し ＋3：2 → {q[0]}）・食べた あと おかわりの目（見た目 だけ・段階は「{bg[1]}」＝撫でるのを 待たない）（どちらも 1回だけ）')
+                    check('金色' in m and '金のご飯' in now and 'おかわりの目' in now and g is True and tg and bg[0] is True and bg[1] != 'beg' and q[0] == 5 and q[1] == '{}',
+                          f'「金のご飯」「おかわりの目」→ 次の ごはん（リンゴ）は 金のリンゴ（札「{nm}」・仲良し ＋3：2 → {q[0]}）・食べた あと おかわりの目（見た目 だけ・段階は「{bg[1]}」＝撫でるのを 待たない）（どちらも 1回だけ）')
                     check(px and px['gold'] >= 0.3 and px['red'] <= 0.05, f'金のリンゴは 金色の 絵（手の 先：金色 {px and px["gold"]}・赤 {px and px["red"]}）')
                 else:
-                    check(g is True and tg and q[0] == 5 and q[1] == '{}', f'「金のごはん」→ 次の ごはん（エサ）は 金のエサ（札「{nm}」・仲良し ＋3：2 → {q[0]}）')
+                    check(g is True and tg and q[0] == 5 and q[1] == '{}', f'「金のご飯」→ 次の ごはん（エサ）は 金のエサ（札「{nm}」・仲良し ＋3：2 → {q[0]}）')
                     check(px and px['skin'] == [True, True] and px['gold'] >= 0.2, f'金のエサ：3D の バケツと エサが 金色の 絵（{px and px["skin"]}・バケツの 所：金色 {px and px["gold"]}）')
             # 撫でる：ハートの 抽選（当たり → ぴょん！・トークン ＋5）
             pg.evaluate("() => { TCCare.S.stock = 7; TCApp.state.stock = 7; TCApp.state.stockAt = Date.now() + 7200000; }"); tool(pg, 'heart', {'win': True}); pg.wait_for_timeout(250); m = pg.evaluate(MSG)      # （10分ごとに 5つ たまる：この 確かめの 間に たまらない ように 数えはじめを 先に）

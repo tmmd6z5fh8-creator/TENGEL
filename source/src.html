@@ -85,16 +85,19 @@ main{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:16px 96px}
 .f{display:flex;flex-direction:column;gap:4px;min-width:0}
 .f>label,.f>.lab{font-size:12px;color:var(--muted);font-weight:700}
 .f.s2{grid-column:span 2}.f.s3{grid-column:span 3}.f.s4{grid-column:span 4}.f.s6{grid-column:span 6}
-input[type=text],input[type=number],input[type=date],input[type=password],input:not([type]),select,textarea{width:100%;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],input:not([type]),select,textarea{width:100%;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
 /* iPhoneの日付の欄は中身の幅に広がって、となりの欄に重なるので、欄の幅に収める */
-input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:2.75em;line-height:1.4}
-input[type=date]::-webkit-date-and-time-value{text-align:left}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:2.75em;line-height:1.4}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
 input[type=number]{appearance:textfield;-moz-appearance:textfield}
 input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 textarea{font-size:14px;resize:vertical}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2)}
 .seg button{flex:1;border:0;background:none;padding:8px 4px;cursor:pointer;font-size:14px;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
+/* 第4.331版（全体の 点検）：結果を 入れる 画面の「中止（全部返還）」が せまい 画面で 切れる・画像の ボタンが わくから 出る → 2行に・幅いっぱいに */
+.seg[data-k=abandon] button{white-space:normal;word-break:keep-all;line-height:1.25;padding:5px 4px;font-size:13px;min-height:42px}
+.f .btn[data-act=rimg]{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px;min-height:44px}
 .seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);font-weight:700}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none;color:inherit}
 .btn:hover{border-color:var(--muted)}
@@ -263,6 +266,7 @@ table.t .g{color:var(--ok);font-weight:700}
 @media (prefers-reduced-motion: reduce){.spin{animation:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:420px){.fields{grid-template-columns:repeat(4,minmax(0,1fr))}.f.s3{grid-column:span 2}.f.s4{grid-column:span 4}.f.s6{grid-column:span 4}.f.s2m4{grid-column:span 4}}
+@media (max-width:350px){.rsvf .f.s3{grid-column:span 4}.zpick button{font-size:12px;padding-left:0;padding-right:0;letter-spacing:-.02em}}
 
 /* v2: 購入記録・月ごとの収支 */
 .ym{display:flex;flex-direction:column;gap:10px}
@@ -2924,7 +2928,7 @@ document.addEventListener('click', e => {
 function amtRowsHTML(v, sfx) {
   return BET_TYPES.filter(t => v.types.includes(t)).map((t, i) => {
     const a = (v.amt && v.amt[t]) || { stake: '', payout: '' };
-    return `<div class="amt" data-t="${t}"><span class="amt-t">${t}</span><input type="number" id="stake-${sfx}-${i}" data-k="stake" data-t="${t}" inputmode="numeric" placeholder="購入額" aria-label="${t}の購入額（円）" value="${esc(a.stake)}"><span class="arr">→</span><input type="number" id="pay-${sfx}-${i}" data-k="payout" data-t="${t}" inputmode="numeric" placeholder="${v.other === '払い戻し' ? '購入額と同じ' : '回収額'}" aria-label="${t}の回収額（円）" value="${esc(a.payout)}"><span class="amt-s" data-k="tst" data-t="${t}"></span></div>`;
+    return `<div class="amt" data-t="${t}"><span class="amt-t">${t}</span><input type="number" id="stake-${sfx}-${i}" data-k="stake" data-t="${t}" inputmode="numeric" placeholder="購入額" aria-label="${t}の購入額（円）" value="${esc(a.stake)}"><span class="arr">→</span><input type="number" id="pay-${sfx}-${i}" data-k="payout" data-t="${t}" inputmode="numeric" placeholder="${v.other === '払い戻し' ? '購入額と同じ' : /^rsv-/.test(sfx) ? '払戻' : '回収額'}" aria-label="${t}の回収額（円）" value="${esc(a.payout)}"><span class="amt-s" data-k="tst" data-t="${t}"></span></div>`;
   }).join('');
 }
 
@@ -3853,7 +3857,7 @@ function fxCard() {
   const seg = (k, lab, hint) => `<div class="fxrow"><div class="fxlab"><b>${lab}</b><span class="small muted">${hint}</span></div><div class="seg" data-fx="${k}"><button type="button" data-v="1" aria-pressed="true">オン</button><button type="button" data-v="0" aria-pressed="false">オフ</button></div></div>`;
   c.innerHTML = `<h2>的中の演出</h2><p class="hint">予約したレースの結果を決めると、当たりの大きさに合わせてPUSHボタン・演出・結果のボード（券種ごとの結果）が出るよ。結果を入れているときに当たりが決まると、カットインが入ることもあるよ。オフなら出さずにそのまま金額の欄へ。</p>`
     + seg('effects', '的中エフェクト', 'オフにすると、PUSH・カットイン・演出・効果音なしで、結果のボードだけを静かに出すよ')
-    + (window.TengelYomi ? seg('yomi', '判定の演出', 'オッズ画像を読み取ったときに出る演出。タップでとばせるよ。壁紙で絵が変わるよ') : '')
+    + (window.TengelYomi ? seg('yomi', '判定の演出', 'オッズ画像を読み取ったときに出る演出。タップで飛ばせるよ。壁紙で絵が変わるよ') : '')
     + seg('calm', '演出を控えめにする', 'まぶしい光や速い動きを減らすよ。この端末の「視差効果を減らす」がオンなら、いつも控えめ')
     + seg('sound', '効果音', 'PUSHが出たときと押したときの音。消音スイッチがオンのときは鳴らないよ');
   const after = $('#setNotify') || $('#setMission'); if (after && after.nextSibling) set.insertBefore(c, after.nextSibling); else if (after) set.appendChild(c); else set.insertBefore(c, set.firstChild);
@@ -3959,9 +3963,9 @@ function rsvFormHTML(b, mode) {
       <div class="f s6"><span class="lab">着順（馬番）。同着は「6.2」のように2頭</span><div class="pl"><input data-k="p1" data-dash inputmode="decimal" autocomplete="off" placeholder="1着" aria-label="1着の馬番" value="${esc(g(0))}"><input data-k="p2" data-dash inputmode="decimal" autocomplete="off" placeholder="2着" aria-label="2着の馬番" value="${esc(g(1))}"><input data-k="p3" data-dash inputmode="decimal" autocomplete="off" placeholder="3着" aria-label="3着の馬番" value="${esc(g(2))}"></div><div class="plab" data-k="plab"></div></div>
       <div class="f s6"><span class="lab">1〜3着の馬の名前（なくてもOK。画像から読めたときは自動で入るよ・直せるよ）</span><div class="pln">${[0, 1, 2].map(i => `<label class="pnr"><span>${i + 1}着</span><input data-k="nm${i + 1}" data-nos="${esc(g(i))}" maxlength="18" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${i + 1}着の名前" aria-label="${i + 1}着の馬の名前" value="${esc(pn[i] || '')}"></label>`).join('')}</div></div>
       <div class="f s3"><label for="cancel-${sfx}">取消・除外の馬番（あれば）</label><input id="cancel-${sfx}" data-k="cancel" data-dash inputmode="decimal" autocomplete="off" placeholder="例 4.11" value="${esc((res.cancel || []).join('-'))}"></div>
-      <div class="f s3"><span class="lab">レース</span><div class="seg" data-k="abandon"><button type="button" data-v="" aria-pressed="${!res.abandoned}">行われた</button><button type="button" data-v="1" aria-pressed="${!!res.abandoned}">中止（全部返還）</button></div></div>
+      <div class="f s3"><span class="lab">レース</span><div class="seg" data-k="abandon"><button type="button" data-v="" aria-pressed="${!res.abandoned}">行われた</button><button type="button" data-v="1" aria-pressed="${!!res.abandoned}">中止<wbr>（全部返還）</button></div></div>
       <div class="f s3"><label for="start-${sfx}">発走時刻（お知らせ用）</label><input type="time" id="start-${sfx}" data-k="start" value="${esc(rs.start || b.start || '')}"></div>
-      <div class="f s3"><span class="lab">結果の画像（着順・払戻を読むよ）</span><div class="row"><button class="btn" type="button" data-act="rimg">📷 結果の画像から読む</button><input type="file" accept="image/*" multiple hidden data-k="rimgfile"></div></div>`;
+      <div class="f s3"><span class="lab">結果の画像（着順・払戻）</span><div class="row"><button class="btn" type="button" data-act="rimg">📷 画像から読む</button><input type="file" accept="image/*" multiple hidden data-k="rimgfile"></div></div>`;
   const amountFields = `
       <div class="f s6"><span class="lab">券種ごとの金額（円）：購入額 → 払戻（外れは0・返還は空でOK）</span><div class="amts" data-k="amts">${amtRowsHTML(amtv, sfx)}</div><div class="small muted" data-k="amtsum"></div></div>
       ${motherFieldHTML(v, { defSlot: mSlotDefault({ date: b.date, r: b.r, venue: b.venue, isOi: sn.isOi, mother: sn.mother }) })}
@@ -4315,6 +4319,17 @@ function onYM(e) {
   st.open = null; if (st.tab === 'rec') renderRec(); else renderStats();
 }
 for (const id of ['#ymRec', '#ymStats']) { $(id).addEventListener('click', onYM); $(id).addEventListener('change', onYM); }
+// 第4.331版（全体の 点検で 見つけた）：月や 年が かわった ばかりで まだ 記録が ない とき、一番 新しい 記録の ある 月へ 行く ボタン（「記録が 消えた？」と 思わない ように）
+function lastYMHTML(recs) {
+  if (!NATIVE_APP) return '';
+  const d = recs.map(b => b.date || '').filter(x => /^\d{4}-\d{2}/.test(x)).sort().pop();
+  return d ? `<button type="button" class="btn" data-ymgo="${d.slice(0, 7)}">${+d.slice(0, 4)}年${+d.slice(5, 7)}月の記録を見る</button>` : '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button[data-ymgo]'); if (!b) return;
+  const [y, m] = b.dataset.ymgo.split('-').map(Number); st.ym.y = y; st.ym.m = m; st.open = null;
+  if (st.tab === 'rec') renderRec(); else renderStats();
+});
 
 // ---- 記録タブ ----
 const statusFilter = { all: () => true, wait: s => s === '結果待ち', hit: s => s === '的中', miss: s => s === '不的中', other: s => s === '未購入' || s === '払い戻し', mem: () => true };   // mem＝思い出の しるし（第4.115版：betStatus では なく b.mem で しぼる）
@@ -4323,10 +4338,13 @@ const statusFilter = { all: () => true, wait: s => s === '結果待ち', hit: s 
 //   月の まとめの 行は ふつうの レースと WIN5 を 分けて 書いて、両方 ある ときは 合計も。絞り込み（結果待ち・的中・不的中・その他・思い出）も 同じ 決まり。書き出しにも 入れる
 //   押すと WIN5タブの その 記録（結果の 欄）を 開く（w5OpenResult）。実測・回収（テンゲルの 回収率）には 入れない（今まで どおり）
 const W5ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.5"/></svg>';
-function w5RecInYM() {
+function w5RecAll() {
   if (!W5R()) return [];
   const pend = new Set(w5Pending().map(b => b.id));
-  return [...st.win5.values()].filter(b => !pend.has(b.id) && inYM(b, st.ym.y, st.ym.m)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
+  return [...st.win5.values()].filter(b => !pend.has(b.id));
+}
+function w5RecInYM() {
+  return w5RecAll().filter(b => inYM(b, st.ym.y, st.ym.m)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
 }
 // WIN5ページの「WIN5の記録」と 同じ 数え方（未購入は 数えない・購入額が 空は 0円）
 function w5Agg(list) {
@@ -4369,7 +4387,7 @@ function renderRec() {
   const rows = all.filter(b => (st.rf === 'mem' ? !!b.mem : statusFilter[st.rf](betStatus(b).s))).sort((a, b) => b.date.localeCompare(a.date) || (a.venue || '').localeCompare(b.venue || '', 'ja') || a.r - b.r);
   const w5rows = w5all.filter(b => (st.rf === 'mem' ? !!b.mem : statusFilter[st.rf](w5StatusOf(b.races, b.other).s)));
   const emptyMsg = NATIVE_APP && Reserve() ? '予約したレースの結果を決めると、ここに並ぶよ。' : '判定画面の下にある「結果・収支の記録」から保存すると、ここに並ぶよ。';
-  if (!all.length && !w5all.length) { list.innerHTML = top + `<div class="card empty" style="margin-top:var(--gap)"><div class="big">この${st.ym.m ? '月' : '年'}の記録はまだないよ</div><p>${emptyMsg}</p></div>`; for (const box of $$('.rsvf', list)) updateRsvPreview(box); return; }
+  if (!all.length && !w5all.length) { list.innerHTML = top + `<div class="card empty" style="margin-top:var(--gap)"><div class="big">この${st.ym.m ? '月' : '年'}の記録はまだないよ</div><p>${emptyMsg}</p>${lastYMHTML(betList().filter(b => !isPendingRsv(b)).concat(w5RecAll()))}</div>`; for (const box of $$('.rsvf', list)) updateRsvPreview(box); return; }
   if (!rows.length && !w5rows.length) { list.innerHTML = top + `<div class="card empty" style="margin-top:var(--gap)"><p>条件に合う記録はないよ。</p></div>`; for (const box of $$('.rsvf', list)) updateRsvPreview(box); return; }
   const groups = new Map(), grp = d => { if (!groups.has(d)) groups.set(d, { bs: [], w5: [] }); return groups.get(d); };
   for (const b of rows) grp(b.date).bs.push(b);
@@ -4467,7 +4485,7 @@ function renderMoney() {
     <div class="tile"><div class="l">回収額</div><div class="v">${yen(A.pay)}<span class="small muted">円</span></div><div class="d">払い戻しを含む</div></div>
     <div class="tile"><div class="l">回収率</div><div class="v ${A.stake && A.pay >= A.stake ? 'plus' : ''}">${pct(A.pay, A.stake)}</div><div class="d">回収額 ÷ 購入額</div></div>
     <div class="tile"><div class="l">収支</div><div class="v ${A.bal > 0 ? 'plus' : A.bal < 0 ? 'minus' : ''}">${signYen(A.bal)}<span class="small muted">円</span></div><div class="d">未購入${A.skip}走${A.skip ? `（うち推奨ゾーン的中${A.skipHit}）` : ''}</div></div></div>`;
-  if (!list.length) h += `<div class="banner info">${per}の購入記録はまだないよ。判定画面の「結果・収支の記録」から保存すると、ここに数字が出るよ。</div>`;
+  if (!list.length) h += `<div class="banner info">${per}の購入記録はまだないよ。${NATIVE_APP && Reserve() ? '予約したレースの結果を決めると、ここに数字が出るよ。' : '判定画面の「結果・収支の記録」から保存すると、ここに数字が出るよ。'}${(x => x && `<div style="margin-top:8px">${x}</div>`)(lastYMHTML(betList()))}</div>`;
   h += '<div class="stat-grid">';
   // 層別・券種別
   const row = (lab, xs) => { const a = betAgg(xs), d = a.hit + a.miss; return `<tr><td>${lab}</td><td>${a.n}</td><td>${a.hit}</td><td>${pct(a.hit, d)}</td><td>${yen(a.stake)}</td><td>${yen(a.pay)}</td><td class="${a.stake && a.pay >= a.stake ? 'g' : ''}">${pct(a.pay, a.stake)}</td><td class="${a.bal > 0 ? 'plus' : a.bal < 0 ? 'minus' : ''}">${signYen(a.bal)}</td></tr>`; };
@@ -4486,7 +4504,7 @@ function renderMoney() {
   const mixed = list.filter(b => b.other !== '未購入' && !b.amt && typesOf(b).length > 1);
   if (mixed.length) { anyType = true; h += row('券種を分けていない記録', mixed); }
   if (!anyType) h += `<tr><td colspan="8" style="text-align:left" class="muted">まだ記録がないよ</td></tr>`;
-  h += `</tbody></table></div><p class="hint">馬単・3連単は、着順が買ったゾーン（3連単は3着2本まで）に入ったかで自動判定（買ったゾーンを選んでいない前の記録は推奨ゾーン全部）。単勝・複勝・馬連・ワイド・3連複は、回収額が入っていたら的中として数えるよ。</p></div>`;
+  h += `</tbody></table></div><p class="hint">${NATIVE_APP && Reserve() ? '的中は、予約した買い目と着順から券種ごとに自動で決まるよ。購入額と回収額も、券種ごとに数えるよ。' : '馬単・3連単は、着順が買ったゾーン（3連単は3着2本まで）に入ったかで自動判定（買ったゾーンを選んでいない前の記録は推奨ゾーン全部）。単勝・複勝・馬連・ワイド・3連複は、回収額が入っていたら的中として数えるよ。'}</p></div>`;
   // 月別一覧
   const yl = betList().filter(b => inYM(b, st.ym.y, 0));
   h += `<div class="card wide"><h2>${st.ym.y}年の月別収支</h2><div class="scroll"><table class="t"><thead><tr><th>月</th><th>購入</th><th>的中率</th><th>購入額</th><th>回収額</th><th>回収率</th><th>収支</th><th>未購入</th></tr></thead><tbody>`;

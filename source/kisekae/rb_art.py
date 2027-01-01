@@ -3,6 +3,7 @@
 #   アプリに 入れる 形 ＝ ios/rb_assets/ の rb_*（build_ios.py が Resources/ に 入れる。リポジトリには 入れない：.gitignore。CI は なし ＝ 今までどおり 壁紙の ボードで 出る）
 #     rb_<壁紙の id>_<c|s|g|r|m>.webp … ボードの 絵（銅・銀・金・虹・ハズレ：1080×2340 の まま quality 80）
 #     rb_<壁紙の id>_t.webp           … 選ぶ 画面の 小さな 絵（360×780・金の ボードに もらった 見本の 字〈Preview.html〉を のせた もの）
+#     rb_<壁紙の id>_tm.webp          … その ハズレの 絵（第4.331版・まさちゃん 2027/1/1 11:41「的中のとき、とハズレのとき、が表示が全部的中の時になってるよ！」。見本の ハズレの 字）
 #     rb_<壁紙の id>_<h|x>.mp3        … 音（h＝当たり・x＝ハズレ：もらった mp3 の まま）
 #     rb_gear_<c|s|g|r|m>.mp4         … 歯車時計の チェーン（動く 所だけ 切り出した 無音の 4秒の くり返し：MV の 四角）
 #     rb_gear_mk.webp                 … その 動画を 見せる 所の 形（ふちを ぼかした 白：動画と 絵の 色が 少し ちがっても 四角い さかい目が 見えない）
@@ -32,7 +33,7 @@ CRF = 22
 
 
 def img(i, v): return f'rb_{i}_{v}.webp'
-def thumb(i): return f'rb_{i}_t.webp'
+def thumb(i, m=0): return f'rb_{i}_t{"m" if m else ""}.webp'
 def snd(i, k): return f'rb_{i}_{k}.mp3'
 def mov(v): return f'rb_{MOTION}_{v}.mp4'
 MASK = f'rb_{MOTION}_mk.webp'
@@ -42,7 +43,7 @@ SB = 'sb.json'
 def want():
     out = []
     for i in IDS:
-        out += [img(i, v) for v in VAR] + [thumb(i)] + [snd(i, k) for k in SND]
+        out += [img(i, v) for v in VAR] + [thumb(i), thumb(i, 1)] + [snd(i, k) for k in SND]
     return out + [mov(v) for v in VAR] + [MASK]
 
 
@@ -86,12 +87,12 @@ def _put(dst, im, **kw):
     tmp = dst + '.tmp'; im.save(tmp, 'WEBP', method=6, **kw); os.replace(tmp, dst)
 
 
-def ui():
-    """もらった 見本の 字（9R・馬単 11 → 8 的中：Preview.html の 1まいめ）"""
+def ui(m=0):
+    """もらった 見本の 字（Preview.html の 1まいめ＝9R・馬単 11 → 8 的中・2まいめ＝ハズレ）"""
     from PIL import Image
     t = open(os.path.join(S, 'Preview.html'), encoding='utf8').read()
     L = re.findall(r'data:image/png;base64,([A-Za-z0-9+/=]{200,})', t); assert len(L) == 2, len(L)
-    im = Image.open(io.BytesIO(base64.b64decode(L[0]))).convert('RGBA'); assert im.size == SIZE, im.size
+    im = Image.open(io.BytesIO(base64.b64decode(L[1 if m else 0]))).convert('RGBA'); assert im.size == SIZE, im.size
     return im
 
 
@@ -103,9 +104,9 @@ def _one(a):
         if not _new(d, s): return 0
         im = Image.open(s).convert('RGB'); assert im.size == SIZE, (s, im.size)
         _put(d, im, quality=Q); return 1
-    d, s = os.path.join(ROOT, thumb(i)), src_img(i, 'g')
+    m = kind == 'tm'; d, s = os.path.join(ROOT, thumb(i, m)), src_img(i, 'm' if m else 'g')
     if not _new(d, s): return 0
-    im = Image.open(s).convert('RGBA'); u = ui(); u.paste((0, 0, 0, 0), (0, 1500, SIZE[0], SIZE[1])); im.alpha_composite(u)      # 「閉じる」の 字は のせない
+    im = Image.open(s).convert('RGBA'); u = ui(m); u.paste((0, 0, 0, 0), (0, 1500, SIZE[0], SIZE[1])); im.alpha_composite(u)      # 「閉じる」の 字は のせない
     _put(d, im.convert('RGB').resize(T_SIZE, Image.LANCZOS), quality=T_Q); return 1
 
 
@@ -140,7 +141,7 @@ def main():
     names = {t['id']: t for t in json.load(open(os.path.join(S, 'App', 'result_boards', 'manifest.json'), encoding='utf8'))['themes']}
     assert sorted(names) == sorted(IDS.values()), '番号が 合わない'
     with ProcessPoolExecutor(int(os.environ.get('JOBS', '2'))) as ex:
-        n = sum(ex.map(_one, [('img', i, v) for i in IDS for v in VAR] + [('t', i, '') for i in IDS]))
+        n = sum(ex.map(_one, [('img', i, v) for i in IDS for v in VAR] + [(k, i, '') for k in ('t', 'tm') for i in IDS]))
     for i in IDS:
         for k in SND:
             if _new(os.path.join(ROOT, snd(i, k)), src_snd(i, k)): shutil.copy2(src_snd(i, k), os.path.join(ROOT, snd(i, k))); n += 1

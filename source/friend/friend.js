@@ -367,7 +367,7 @@
       if (rkTab === 'streak') return `${nf(s.streak)}連続`;
       const r = s.rec; return `${r.dec ? (r.hits / r.dec * 100).toFixed(1) : '0.0'}%<small>的中 ${nf(r.hits)}／結果 ${nf(r.dec)}・読み込み ${nf(r.reads)}${e.low ? '（10レース以下）' : ''}</small>`;
     };
-    const list = rk.length ? `<ol class="frrk">${rk.map(e => `<li class="${e.me ? 'me' : ''}"><span class="n">${e.rank}</span><span class="nm">${esc(e.name)}${e.me ? '（あなた）' : ''}</span><span class="v">${val(e)}</span></li>`).join('')}</ol>`
+    const list = rk.length ? `<ol class="frrk">${rk.map(e => `<li class="${e.me ? 'me' : ''}"><span class="n">${e.rank}</span><span class="nm">${esc(e.name)}${e.me && S.me.name ? '（あなた）' : ''}</span><span class="v">${val(e)}</span></li>`).join('')}</ol>`
       : '<p class="hint" style="margin:4px 0 0">まだだれもいないよ</p>';
     const hint = rkTab === 'pay' ? '1レースの払戻の金額（円）で比べるよ' : rkTab === 'streak' ? '結果が出た購入レースを日付・Rの順に並べて、続けて当たった一番長い数' : '的中率（的中 ÷ 結果が出た購入レース）で比べるよ。読み込んだレースが10レース以下の人は最下位';
     return `<div class="frtabs" role="group" aria-label="ランキングの種類">${tabs}</div><p class="small muted" style="margin:0 0 6px">${hint}・フレンドが見せている人だけ</p>${list}`;
@@ -435,7 +435,7 @@
     h += `<div class="card setsec"><h2>フレンドに見せる項目<small>初めは全部オフ</small></h2><div class="frsws">${C.SHOW.map(k => `<button type="button" class="frsw" data-fr="show" data-k="${k}" aria-pressed="${!!S.show[k]}"><span>${LABEL[k]}</span><i aria-hidden="true"></i></button>`).join('')}</div>`
       + '<p class="small muted" style="margin:8px 0 0">オンにした項目だけフレンドに送るよ。オフにした項目は、次に更新したときに相手の画面からも消えるよ（ネットでつながっていないフレンドは、次に近くで交換したとき）。</p></div>';
     if (netOk) {
-      h += `<div class="card setsec" id="frMore"><button type="button" class="frmore" data-fr="more" aria-expanded="${!!P.more}">その他 ${P.more ? '▲' : '▼'}<small>近くの人とフレンドになる・フレンドコードをかえる・ブロック・やめる</small></button>`
+      h += `<div class="card setsec" id="frMore"><button type="button" class="frmore" data-fr="more" aria-expanded="${!!P.more}">その他 ${P.more ? '▲' : '▼'}<small>近くの人とフレンドになる・フレンドコードを変える・ブロック・やめる</small></button>`
         + (P.more ? `<div class="frbtns"><button class="btn" type="button" data-fr="add"${P.look ? ' disabled' : ''}>近くの人とフレンドになる</button></div>`
           + '<p class="small muted" style="margin:4px 0 8px">2人ともフレンドの画面のここを押すと、近くのiPhoneどうしで直接（サーバーを通さずに）フレンドになるよ。</p>' + NET.moreHtml() : '') + '</div>';
     }
@@ -448,7 +448,7 @@
         + '<li>フレンドの近況は、近くで交換したときのままだよ（近くでもう一度「フレンドを追加」すると交換するよ）。</li>')
       + '<li>フレンドの機能は「フレンドの決まり」を守って使ってね（人がいやな気持ちになる名前や近況は使えないよ。通報は開発者が24時間以内に確かめるよ）。<br><button type="button" class="frlink" data-fr="rules">フレンドの決まりを見る</button></li>'      // 第4.318版
       + '<li>一度見せた情報は、相手のiPhoneに残るよ。</li>'
-      + '<li>的中・払戻は自分で入れる数字だよ。ランキングにごほうびはないよ（楽しむだけ）。</li></ul></div>';
+      + '<li>的中・払戻は自分で入れる数字だよ。ランキングでもらえるものはないよ（楽しむだけ）。</li></ul></div>';
     b.innerHTML = h; b.scrollTop = keep;
     nameUi(false);      // 第4.266版：名前の ボタン・一言（保存ずみ か まだ か）
     if (typing != null) { const n2 = $('#frName', ov); if (n2) { n2.focus({ preventScroll: true }); try { n2.setSelectionRange(n2.value.length, n2.value.length); } catch (e) { /* なし */ } } }
@@ -465,7 +465,7 @@
     const ok = rulesOk();
     a.innerHTML = '<div class="frbox frrule" role="alertdialog" aria-modal="true" aria-labelledby="frRuleH">'
       + '<p id="frRuleH"><b>フレンドの決まり</b></p>'
-      + `<p class="small muted">${ok ? '同意ずみだよ。フレンドの機能を使うときは、いつもこの決まりを守ってね。' : 'フレンドの機能（ネットのフレンド・近くの人とフレンドになる）を使う前に、読んで同意してね。'}</p>`
+      + `<p class="small muted">${ok ? '同意済みだよ。フレンドの機能を使うときは、いつもこの決まりを守ってね。' : 'フレンドの機能（ネットのフレンド・近くの人とフレンドになる）を使う前に、読んで同意してね。'}</p>`
       + `<ul>${RULES.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
       + (ok ? '<div class="frbtns"><button class="btn" type="button" data-fr="rulesno">閉じる</button></div>'
         : '<div class="frbtns"><button class="btn primary" type="button" data-fr="rulesok">決まりに同意する</button><button class="btn" type="button" data-fr="rulesno">やめる</button></div>')
@@ -514,9 +514,9 @@
     const i = $('#frName', ov), b = $('[data-fr=name]', ov), h = $('#frNameHint', ov); if (!i || !b || !h) return;
     const v = C.clean(i.value, C.NAME_MAX), same = !!v && v === S.me.name, just = same && P.nameAt && Date.now() - P.nameAt < NAME_FX_MS;
     const k = just ? 'ok' : same ? 'done' : 'todo', draft = !same && !!v;
-    b.textContent = k === 'ok' ? '保存したよ ✓' : k === 'done' ? '保存ずみ ✓' : '保存';
+    b.textContent = k === 'ok' ? '保存したよ ✓' : k === 'done' ? '保存済み ✓' : '保存';
     b.className = 'btn frsave ' + (k === 'todo' ? 'primary' : k) + (fx ? ' pop' : '');
-    b.setAttribute('aria-label', k === 'todo' ? '名前を保存する' : `名前「${S.me.name}」は保存ずみ`);
+    b.setAttribute('aria-label', k === 'todo' ? '名前を保存する' : `名前「${S.me.name}」は保存済み`);
     i.classList.toggle('ok', same);
     if (fx) { i.classList.remove('glow'); void i.offsetWidth; i.classList.add('glow'); }
     const ng = draft && C.ngName(v);      // 第4.271版：禁止ワード（打って いる 間に 知らせる・保存は できない）

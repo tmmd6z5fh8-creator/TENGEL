@@ -151,7 +151,7 @@ if 'app' in PARTS:
             check(pg.locator('#ulOv').count() == 0, '「やめる」で 閉じる')
             # ⑥ 着せ替えの 上の 説明文
             kw = pg.locator('#setKisekae').inner_text()
-            check('今のテーマ' not in kw and '解放した壁紙' not in kw and 'カギの壁紙をタップすると' not in kw, '⑥着せ替えの カードに 上の 説明文は ない')
+            check('今のテーマ' not in kw and '解放した壁紙' not in kw and '鍵の壁紙をタップすると' not in kw, '⑥着せ替えの カードに 上の 説明文は ない')
             # ⑨「！」の 説明：お世話チャレンジの 最後に 射的抽選
             pg.evaluate("() => TengelHelp.open('drop')"); pg.wait_for_timeout(700)
             hd = pg.evaluate("() => { const h = document.querySelector('#tgHelp'); return { t: h.innerText.replace(/\\s+/g, ' '), ss: h.querySelectorAll('.hpss figure').length, shoot: h.querySelectorAll('[data-hp=shoot]').length, ul: h.querySelectorAll('[data-hp=ultra]').length }; }")

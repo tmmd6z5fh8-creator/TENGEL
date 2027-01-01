@@ -220,7 +220,7 @@ try:
                 f = pg.evaluate("() => { const R = s => document.querySelector(s).getBoundingClientRect(), p = R('#ptsPill'), v = R('#ptsPill .pv'), m = R('#manBtn'); return [v.right <= p.right - 2 && v.left >= p.left + 2, Math.abs(p.top - m.top) < 8, document.documentElement.scrollWidth <= innerWidth]; }")
                 check(all(f), f'上の帯：999,999P が 札の 中に 入る（幅 {wd}・{f}）')
             pg.set_viewport_size({'width': 390, 'height': 844})
-            # カギの 札（値段）：どの 幅でも 字が 切れない（5けた・「壁紙を5枚あつめると」は 2行）
+            # カギの 札（値段）：どの 幅でも 字が 切れない（5けた・「壁紙を5枚集めると」は 2行）
             tab(pg, 'set'); pg.evaluate("() => { const c = document.querySelector('#setKisekae').closest('details'); if (c) c.open = true; }")
             for wd in (375, 390, 402, 430):
                 pg.set_viewport_size({'width': wd, 'height': 844}); pg.wait_for_timeout(350)

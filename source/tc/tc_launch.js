@@ -761,7 +761,7 @@
   // 第4.285版：購入を復元 → App Store に 前に 買った ものを 聞いて 戻す（points_ui.js の TengelWallet.iapRestore：結果は お知らせで 出る）。聞いて いる 間は「確認／中…」
   function rsGo() {
     var r = rsB; if (!r || r.disabled) return;
-    var w = window.TengelWallet; if (!w || typeof w.iapRestore !== 'function') { note('いまは復元できないよ。少しあとでもう一度押してね'); return; }
+    var w = window.TengelWallet; if (!w || typeof w.iapRestore !== 'function') { note('今は復元できないよ。少し後でもう一度押してね'); return; }
     var sp = r.querySelectorAll('span'), put = function (a, b) { if (sp.length === 2) { sp[0].textContent = a; sp[1].textContent = b; } };
     r.disabled = true; put('確認', '中…');
     Promise.resolve().then(function () { return w.iapRestore(null); }).catch(function () { note('復元できなかったよ。もう一度押してね'); }).then(function () { r.disabled = false; put('購入を', '復元'); });

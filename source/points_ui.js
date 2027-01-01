@@ -590,7 +590,7 @@
     // 第4.291版（まさちゃん 2026/12/15 17:45「ここの説明についてる絵文字無くして！」）：札と 購入画面の 説明の 絵文字（🎁🎯🃏🖼）を なくした
     return `<div class="ptultra${own ? ' on' : ''}"><div class="uth"><b>ウルトラパック</b>${own ? '<span class="chip">購入済み</span>' : `<span class="pp">${esc(price(U.product))}</span>`}</div>`
       + `<ul class="utl"><li>トレーニングセンターに<b>射的抽選</b>を追加</li><li>TENGERカードバトルに<b>新弾パック「五宝の覚醒」</b>を追加</li>`
-      + `<li><b>新しい壁紙6種類</b>を追加（初めはカギつき。ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li>`
+      + `<li><b>新しい壁紙6種類</b>を追加（初めは鍵付き。ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）<small>${U.walls.map(w => `${esc(w[1])} ${pts(w[2])}`).join('・')}</small></li>`
       + `<li><b>壁紙とおそろいの結果ボード6枚</b>を追加（ポイントで1つずつ解放）<small>${P.BOARD_ITEMS.filter(x => x.how === 'ultra').map(x => `${esc(x.name)} ${pts(x.price)}`).join('・')}</small></li></ul>`
       + `<div class="utb"><b>購入特典</b><span>壁紙チケット×${U.wallTickets}</span><span>${pts(U.points)}</span>${U.ct.map(([x, n]) => `<span>バトルコイン増幅チケット ×${x}（${n}枚）</span>`).join('')}</div>`
       + (own ? '' : '<div class="row"><button class="btn primary" type="button" data-pt="ulbuy">買う</button></div>')      // ポイントの パックの「buy」と 分ける // 第4.285版（まさちゃん 12/13 09:44「ボード着せ替えを左に寄せて…購入を復元、配置できない？できるならその1箇所でいいよ！」）：購入を復元は 判定タブの 上の 1か所（tc/tc_launch.js の #rsBtn）
@@ -693,7 +693,7 @@
     ov.innerHTML = `<div class="msh"><h2>${COIN}ポイント</h2><span class="msn"></span><button class="btn" type="button" data-ms="close">閉じる</button></div>`
       + '<div class="msb"><div class="card setsec" id="ptDetail"><h2>ポイントの詳細</h2><div class="ptbody" id="ptBal"></div></div>'
       + '<div class="card setsec"><h2>ポイントを買う（パック・期限なし）</h2><div class="ptbody" id="ptBuy"></div></div>'
-      + '<div class="card setsec"><h2>サブスク（毎月とどく）</h2><div class="ptbody" id="ptSub"></div></div>'
+      + '<div class="card setsec"><h2>サブスク（毎月届く）</h2><div class="ptbody" id="ptSub"></div></div>'
       + '<div class="row" style="margin:0 0 8px"><button class="btn ghost" type="button" data-ms="hist">ポイントの履歴（設定タブ）</button></div>'
       + '<div class="banner warn">⚠️ <b>アプリを消すと、ポイント・解放したもの・記録はすべて消えて、戻せません。</b>ポイントはこの端末の中だけに入っているよ（他の端末には同期しないよ）。</div></div>';
     ov.addEventListener('click', e => { const c = e.target.closest('[data-ms]'); if (c && c.dataset.ms === 'close') { closePoints(); return; } if (c && c.dataset.ms === 'hist') { closePoints(); goSettings('points', 'hist'); return; } onClick(e); });
@@ -739,7 +739,7 @@
     h += `</div><h3 style="margin:14px 0 6px">おもちゃを購入（ポイントで解放する遊び）</h3><p class="ptnote" style="margin:0">解放すると、ずっと遊べるよ。カードバトルのボタンや、トレーニングセンターの中の入口を押したときにも解放できるよ。</p><div class="ptlist">`;
     P.TOYS.forEach(ty => { const key = 'toy:' + ty[0], on = unlocked(key); h += `<div class="${cls(key, on)}" data-key="${esc(key)}"><div><div class="pn">${esc(ty[1])}</div><div class="pd">${esc(TOY_DESC[ty[0]] || '')}${on ? '・解放済み' : `・1つ ${pts(P.COST.toy)}`}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : btn(key, P.COST.toy)}</div></div>`; });
     { const on = P.ultraOwned(W.events);      // 第4.283版（まさちゃん 12/13 00:31「おもちゃのところに射的抽選も追加して！同じようにウルトラパックの案内に入るようにして！」）：射的抽選は ウルトラパックの 中身（ポイントでは 解放しない）
-      h += `<div class="ptitem${on ? ' on' : ''}" data-key="ultra:shoot"><div><div class="pn">射的抽選</div><div class="pd">トレーニングセンターで、的をねらって遊ぶ・${on ? 'ウルトラパックで遊べるよ' : 'ウルトラパックを買うと遊べるよ（ポイントでは解放できないよ）'}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : '<button class="btn primary" type="button" data-pt="ulguide">射的抽選で遊ぶ</button>'}</div></div>`; }
+      h += `<div class="ptitem${on ? ' on' : ''}" data-key="ultra:shoot"><div><div class="pn">射的抽選</div><div class="pd">トレーニングセンターで、的に当てて遊ぶ・${on ? 'ウルトラパックで遊べるよ' : 'ウルトラパックを買うと遊べるよ（ポイントでは解放できないよ）'}</div></div><div class="row">${on ? '<span class="chip">遊べるよ</span>' : '<button class="btn primary" type="button" data-pt="ulguide">射的抽選で遊ぶ</button>'}</div></div>`; }
     h += '</div>';
     box.innerHTML = h;
   }
@@ -829,9 +829,9 @@
     return '<div class="ulsheet">'
       + `<div class="ulhero"><span class="ulk">ULTRA PACK</span><h2>ウルトラパック</h2><p>射的抽選・新弾パック・新しい壁紙と結果ボードが<br>全部楽しめるようになる！</p>${own ? '<span class="ulown">✓ 購入済み</span>' : `<span class="ulpr"><b>${pr}</b></span>`}</div>`
       + (ld && !own ? `<p class="ullead">${ld[1]}</p>` : '')
-      + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>射的抽選</h3><p>トレーニングセンターで、空をとぶ的をねらってお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
+      + '<div class="ulf"><img class="ulimg sh" src="tc_sh_promo.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">NEW</span><h3>射的抽選</h3><p>トレーニングセンターで、空を飛ぶ的に当ててお世話の抽選！当てた分だけ当たりのチャンス。</p></div></div>'
       + '<div class="ulf"><img class="ulimg pk" src="cb_pack2.webp" alt="" decoding="async"><div class="ulft"><span class="ultag">新弾</span><h3>新弾パック「五宝の覚醒」</h3><p>TENGERカードバトルに55種の新しいカード。超ウルトラシークレットレアや、999パックに1回のゴッドパックも！</p></div></div>'
-      + `<div class="ulf ulw"><h3>新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンも専用のデザイン。初めはカギつき（ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）。</p></div>`
+      + `<div class="ulf ulw"><h3>新しい壁紙6種類</h3><div class="ulwg">${U.walls.map(w => `<figure><img src="kg_${esc(w[0])}_thumb.webp" alt="" decoding="async"><figcaption>${esc(w[1])}</figcaption></figure>`).join('')}</div><p>PUSHボタンも専用のデザイン。初めは鍵付き（ポイントで1つずつ解放・壁紙チケットで${P.TICKET_OFF}%オフ）。</p></div>`
       // 第4.329版：おそろいの 結果ボード 6枚
       + `<div class="ulf ulw ulb"><h3>おそろいの結果ボード6枚</h3><div class="ulwg">${P.BOARD_ITEMS.filter(x => x.how === 'ultra').map(x => `<figure><img src="rb_${esc(x.id)}_t.webp" alt="" decoding="async"><figcaption>${esc(x.name)}</figcaption></figure>`).join('')}</div><p>結果の画面いっぱいの絵。当たりの大きさで銅・銀・金・虹に色が変わるよ（ポイントで1つずつ解放・壁紙より${pts(P.BOARD_OFF)}安い）。</p></div>`
       // 第4.286版（まさちゃん 2026/12/14 11:42「一枚目、壁紙チケットの画像はデータあるでしょ？その画像にして！」）：購入特典の 壁紙チケットは アプリの 壁紙チケットの 絵
@@ -878,7 +878,7 @@
   function missionRowsHtml() {
     const n = countedN(), ms = P.missions(n, W.events);
     const next = ms.find(m => !m.done);
-    let h = `<p class="hint" style="margin:0 0 8px">${pts(P.COST.read)}を使って判定して、結果を記録したレースの数でポイントがもらえるよ（同じレースは1回。「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。今 <b>${n}レース</b>${next ? `・次は${next.n}レースで${pts(next.reward)}` : ''}</p>`;
+    let h = `<p class="hint" style="margin:0 0 8px">${pts(P.COST.read)}を使って判定して、予約した（か諦めた）レースの数でポイントがもらえるよ（同じレースは1回。「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。今 <b>${n}レース</b>${next ? `・次は${next.n}レースで${pts(next.reward)}` : ''}</p>`;
     h += '<div>';
     ms.slice().reverse().forEach(m => { const w = Math.min(100, Math.round(n / m.n * 100)); h += `<div class="msrow${m.claimable ? ' can' : ''}" data-mid="${esc(m.id)}"><div><div class="mn">${esc(m.label)}　<span class="muted" style="font-weight:400">${pts(m.reward)}</span></div><div class="md">${m.claimed ? '受け取り済み' : m.done ? '受け取れるよ！' : `あと${m.n - n}レース（${n}/${m.n}）`}</div><div class="bar"><i style="width:${w}%"></i></div></div><div>${m.claimable ? `<button class="btn primary" type="button" data-pt="claim" data-id="${m.id}">受け取る</button>` : m.claimed ? '<span class="chip">✓</span>' : ''}</div></div>`; });
     return h + '</div>';
@@ -887,7 +887,7 @@
   function wallRowsHtml() {
     const wn = P.wallCount(W.events, packN()), wms = P.wallMissions(wn, W.events);
     let h = `<p class="hint" style="margin:0 0 4px">設定の「着せ替え」でポイントで解放した壁紙（ウルトラパックの壁紙も）と、壁紙パックで解放した壁紙の枚数で、帯の壁紙がもらえるよ（いつもの・帯の壁紙は数えないよ）。今 <b>${wn}枚</b></p><div>`;
-    wms.forEach(m => { const w = Math.min(100, Math.round(wn / m.n * 100)); h += `<div class="msrow${m.claimable ? ' can' : ''}" data-mid="${esc(m.id)}"><div><div class="mn">壁紙を${m.n}枚あつめる　<span class="muted" style="font-weight:400">${esc(m.label)}</span></div><div class="md">${m.claimed ? '受け取り済み' : m.done ? '受け取れるよ！' : `あと${m.n - wn}枚（${wn}/${m.n}）`}</div><div class="bar"><i style="width:${w}%"></i></div></div><div>${m.claimable ? `<button class="btn primary" type="button" data-pt="claim" data-id="${m.id}">受け取る</button>` : m.claimed ? '<span class="chip">✓</span>' : ''}</div></div>`; });
+    wms.forEach(m => { const w = Math.min(100, Math.round(wn / m.n * 100)); h += `<div class="msrow${m.claimable ? ' can' : ''}" data-mid="${esc(m.id)}"><div><div class="mn">壁紙を${m.n}枚集める　<span class="muted" style="font-weight:400">${esc(m.label)}</span></div><div class="md">${m.claimed ? '受け取り済み' : m.done ? '受け取れるよ！' : `あと${m.n - wn}枚（${wn}/${m.n}）`}</div><div class="bar"><i style="width:${w}%"></i></div></div><div>${m.claimable ? `<button class="btn primary" type="button" data-pt="claim" data-id="${m.id}">受け取る</button>` : m.claimed ? '<span class="chip">✓</span>' : ''}</div></div>`; });
     return h + '</div>';
   }
   // 第4.114版：ふつうの 行（受け取れる／受け取りずみ／あと いくつ）。unit＝「こ」「枚」
@@ -982,7 +982,7 @@
       + '<div class="card setsec"><h2>結果ボードミッション</h2><div class="ptbody" id="msBoard"></div></div>'
       + '<div class="card setsec"><h2>トレーニングセンターミッション</h2><div class="ptbody" id="msTc"></div></div>'
       + '<div class="card setsec"><h2>思い出フィギュアミッション</h2><div class="ptbody" id="msFig"></div></div><div id="msRev"></div>'
-      + `<p class="hint" style="margin:0 0 6px">ポイントミッションは、${pts(P.COST.read)}を使って判定して記録したレースの数（「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。</p></div>`;      // 第4.291版：見直し基準の 一言は なくした（App Store版は 見直し基準を 出さない）
+      + `<p class="hint" style="margin:0 0 6px">ポイントミッションは、${pts(P.COST.read)}を使って判定して、予約した（か諦めた）レースの数（「まとめてデータを作成」などでまとめて入れたレースは数えないよ）。</p></div>`;      // 第4.291版：見直し基準の 一言は なくした（App Store版は 見直し基準を 出さない）
     ov.addEventListener('click', e => { const c = e.target.closest('[data-ms]'); if (c && c.dataset.ms === 'close') { closeMissions(); return; } onClick(e); });
     msPrev = document.activeElement;
     document.documentElement.classList.add('mson'); document.body.appendChild(ov);
@@ -1142,7 +1142,7 @@
       g.className = ''; g.innerHTML = gateHTML() + '<button class="gbtn" type="button" id="gateGo">始める</button>';
       $('#gateGo').addEventListener('click', () => { try { localStorage.setItem(GATE_KEY, '1'); } catch (e) { /* 覚えられなくてもOK */ } TL.putSetting('gate', { seen: true, at: new Date().toISOString() }).catch(() => {}); gateClose(); });
     } else {
-      g.className = 'splash'; g.innerHTML = `<div class="glogo">テンゲル<em>Ⅲ</em></div><p class="gline">${esc(GATE.short)}</p><p class="gtap">タップでとばせるよ</p>`;
+      g.className = 'splash'; g.innerHTML = `<div class="glogo">テンゲル<em>Ⅲ</em></div><p class="gline">${esc(GATE.short)}</p><p class="gtap">タップで飛ばせるよ</p>`;
       const t = setTimeout(gateClose, 2000);
       g.addEventListener('click', () => { clearTimeout(t); gateClose(); }, { once: true });
     }

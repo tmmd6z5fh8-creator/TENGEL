@@ -73,7 +73,7 @@
   function paint() {
     if (!pad) return;
     let h = MODES.map(([m, l, a]) => key('m:' + m, l, 'fn' + (m === mode ? ' on' : ''), a)).join('')
-      + key('f:left', '◀', 'fn', '前へ') + key('f:right', '▶', 'fn', '次へ') + key('f:bs', '⌫', 'fn s2', '1字消す') + key('f:clr', 'クリア', 'fn s2', 'ぜんぶ消す');
+      + key('f:left', '◀', 'fn', '前へ') + key('f:right', '▶', 'fn', '次へ') + key('f:bs', '⌫', 'fn s2', '1字消す') + key('f:clr', 'クリア', 'fn s2', '全部消す');
     for (const r of TABLE[mode]) h += r.map(c => (c ? key('c:' + c, c) : '<span class="kpe"></span>')).join('');
     h += key('f:dk', '゛', 'fn mk', '濁点') + key('f:hd', '゜', 'fn mk', '半濁点') + key('f:sm', '小', 'fn', mode === 'a' ? '大文字と小文字' : '小さい字')
       + key('c:ー', 'ー') + key('c:・', '・') + key('c:！', '！') + key('c:？', '？') + key('c: ', '空白', 'fn', '空白') + key('f:done', '完了', 'fn s2 done');

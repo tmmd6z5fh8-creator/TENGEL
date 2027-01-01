@@ -265,6 +265,11 @@ STAGE_CSS = r'''
 #fxOv.rv.k-hit,#fxOv.rv.k-big{--fxbd:rgba(6,4,18,.86)}
 #fxOv.rv.k-fz{--fxbd:#000000}
 #fxOv.k-fz:not(.rv){--fxbd:rgba(5,2,14,.9)}
+/* 第4.331版：形が ちがう 画面（iPhone SE・iPad：fx.js の fit が wide・--sx・--sy を 付ける）：幕・光・わくを 画面の はしまで。動画の 演出は 両わきを 黒に */
+#fxOv.wide .fxs,#fxOv.wide .fxs>.ov{overflow:visible}
+#fxOv.wide .fxs .ov>.dim,#fxOv.wide .fxs .ov>.flash,#fxOv.wide .fxs .ov>.edge,#fxOv.wide .fxs .ov>.frame,#fxOv.wide .fxs .ov>.mfl,#fxOv.wide .fxs .ov>.rfl{left:calc(-1*var(--sx,0px));right:calc(-1*var(--sx,0px));top:calc(-1*var(--sy,0px));bottom:calc(-1*var(--sy,0px))}
+#fxOv.wide.rv.k-sd,#fxOv.wide.rv.k-sgd,#fxOv.wide.rv.k-gk{--fxbd:#000000}
+#fxOv.wide .fxs .frame b{width:1300px;height:1300px;margin:-650px 0 0 -650px}
 html.fxon,html.fxon body{overflow:hidden!important}
 .fxs{position:absolute;left:50%;top:50%;width:390px;height:844px;margin:-422px 0 0 -195px;transform:scale(var(--fxk,1));transform-origin:50% 50%;overflow:hidden;
   font-family:"BIZ UDPGothic",sans-serif;-webkit-font-smoothing:antialiased;color:#1B2238}

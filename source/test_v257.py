@@ -129,7 +129,7 @@ try:
         check('本アプリの利用規約は、Appleの標準の利用規約（EULA）です。' in ab.inner_text() and pg.locator('#setAbout #abPrivacy').count() == 1, '開くと 説明と リンク・プライバシーポリシーの 欄も 前のまま')
         print('■ ① ポイントの 窓')
         pg.evaluate('() => TengelWallet.openPoints()'); pg.wait_for_timeout(700)
-        check(pg.locator('#ptOv #ptSub .ptlegal').count() == 1 and pg.locator(f'#ptOv #ptSub .ptlegal a[href="{EULA}"]').count() == 1 and AUTO in pg.locator('#ptOv #ptSub').inner_text(), 'ポイントの 窓の「サブスク（毎月とどく）」にも 同じ 説明と 2つの リンク')
+        check(pg.locator('#ptOv #ptSub .ptlegal').count() == 1 and pg.locator(f'#ptOv #ptSub .ptlegal a[href="{EULA}"]').count() == 1 and AUTO in pg.locator('#ptOv #ptSub').inner_text(), 'ポイントの 窓の「サブスク（毎月届く）」にも 同じ 説明と 2つの リンク')
         pg.locator('#ptOv #ptSub .ptlegal [data-pt=privacy]').click(); pg.wait_for_timeout(400)
         L2 = pg.evaluate(LEGAL)
         check(L2 is not None and L2['top'] and pg.locator('#ptOv').count() == 1, 'ポイントの 窓の 上に 重ねて 開く')

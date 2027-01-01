@@ -131,7 +131,11 @@ idle = lambda pg: pg.wait_for_function("()=>TCCare.S.phase==='idle'&&!TCCare.S.m
 
 def race_in(pg, how=''):
     if how: pg.evaluate("h=>TCApp.test.run(h)", how); pg.wait_for_timeout(250); idle(pg)
-    tap(pg, *RACE); pg.wait_for_selector('#tcGo.on', timeout=8000); pg.wait_for_timeout(450); pg.locator('#tcGo .y').tap()
+    for _ in range(6):                                 # 重い ときは もう 1回 押す（第4.331版）
+        pg.wait_for_function("()=>TCCare.S.phase==='idle'&&!TCCare.S.mode&&!TCCare.S.busy&&!TCCare.S.push&&!TCRun.isOpen()&&TCCare.S.runK>0.9", timeout=30000); tap(pg, *RACE)
+        try: pg.wait_for_selector('#tcGo.on', timeout=4000); break
+        except Exception: pass
+    pg.wait_for_timeout(450); pg.locator('#tcGo .y').tap()
 
 
 def frame(pg):

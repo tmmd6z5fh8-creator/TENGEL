@@ -440,8 +440,13 @@ def push_art():
     return dict(art().get('push', {}))
 
 
+# 第4.331版：もらった 絵の うち、動く 壁紙・PUSH・ボードの どれも 読まない もの（app_unused.py が 見つけた 13枚・約 0.2MB）は アプリに 入れない（もとの フォルダには 残す）
+UNUSED = {f'kg_{n}.webp' for n in ('dawn_t_push_cloud', 'dawn_t_push_face', 'eclipse_t_board_d', 'eclipse_t_board_glow', 'eclipse_t_board_glow_a', 'farm_t_daisy', 'farm_t_grass', 'farm_t_push_face', 'farm_t_push_wind',
+                                   'gear_t_felt', 'gear_t_push_horse', 'gear_t_push_ring', 'moon_t_push_face')}
+
+
 def files():
     """アプリに 入れる 絵と 形（ios/ultra_assets/ の kg_*）"""
     if not os.path.isdir(ASSETS):
         return []
-    return sorted(f for f in os.listdir(ASSETS) if f.startswith('kg_') and f.endswith(('.webp', '.json', '.bin')))      # 第4.280版：.bin（翼の 形）
+    return sorted(f for f in os.listdir(ASSETS) if f.startswith('kg_') and f.endswith(('.webp', '.json', '.bin')) and f not in UNUSED)      # 第4.280版：.bin（翼の 形）
