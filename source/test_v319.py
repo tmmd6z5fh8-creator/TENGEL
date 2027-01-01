@@ -163,7 +163,7 @@ else:
             print('■ ④ 説明書')
             pg.evaluate("() => TCGuide.open(document.querySelector('#tcOv .tcst'), {})"); pg.wait_for_timeout(500)
             t = pg.evaluate("() => { const h = [...document.querySelectorAll('#tcg .sec')].find(e => /撫でる → 仲良しハート/.test(e.textContent)); h.scrollIntoView({ block: 'center' }); return h.innerText.replace(/\\s+/g, ''); }")
-            check('3回なでるとハートの抽選（撫でるを開いて閉じるまでで1回）' in t and '50%1/2ハート1個20%1/5ハート2個12.5%1/8ハート3個残りの17.5%は、ハートが出ないよ' in t and '時間の制限はないよ。' in t and '何もしなくても、3分ごとに3個ずつ自動でたまる（自動は7個まで・アプリを閉じている間もたまるよ）' in t and 'ハート10個で抽選（25%・1/4）' in t, f'撫でる → 仲良しハート：{t[:110]}…')
+            check('3回撫でるとハートの抽選（撫でるを開いて閉じるまでで1回）' in t and '50%1/2ハート1個20%1/5ハート2個12.5%1/8ハート3個残りの17.5%は、ハートが出ないよ' in t and '時間の制限はないよ。' in t and '何もしなくても、3分ごとに3個ずつ自動でたまる（自動は7個まで・アプリを閉じている間もたまるよ）' in t and 'ハート10個で抽選（25%・1/4）' in t, f'撫でる → 仲良しハート：{t[:110]}…')
             pg.wait_for_timeout(200); shot(pg, 'v319_guide'); pg.evaluate("() => TCGuide.close()")
             r = pg.evaluate("() => [TCApp.test.heartAhead(3), TCCare.S.heart]"); check(r[0] == 'off' and r[1] == 6, f'App Store版：道具（時計を 進める）は 何も しない {r}')
             check(not errs, f'エラー なし {errs[:3]}'); ctx.close()

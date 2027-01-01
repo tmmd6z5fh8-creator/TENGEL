@@ -478,7 +478,7 @@ try:
               const r = sec ? { rows: [...sec.querySelectorAll('table[data-tab=tone] tr')].map(tr => [tr.dataset.c, tr.children[1].textContent]), txt: sec.textContent, idx: [...document.querySelectorAll('#tcg .sec h3')].map(e => e.textContent.slice(1)) } : null; TCGuide.close(); return r; }""")
             want_rows = [['青', '10P〜300P'], ['緑', 'ルーレット（800Pか1600P）'], ['紫', 'ルーレット（1600Pか3200P）'], ['赤', 'ルーレット（3200Pか6400P）'], ['金', '幻の馬のルーレット・ポイント特化ゾーン'], ['虹', '神様馬のルーレット・チケット・コイン増幅チケット'], ['激馬熱馬', '激馬熱馬（40,000P）']]      # 第4.175版：＋激馬熱馬・コイン増幅チケット
             check(gd is not None and gd['rows'] == want_rows, f'説明書「お世話チャレンジ」：馬バレの 色の 表（{gd and gd["rows"]}）')
-            check(gd is not None and all(x in gd['txt'] for x in ['玉を落とす台で抽選できるよ', 'トークンを1つ使って', 'マスが5つたまるまで、トークンがあれば続けて落とせるよ', 'PUSHとまったく同じ', '1こ以上残っていれば', '「保留結果を見る」で順に受け取ろう', '「続けてやる」か「終わり」', '玉1こ＝トークン1つ＝お世話1回', 'たまった当たりはなくならないよ', '外れのときは、馬バレが白く光るよ'])
+            check(gd is not None and all(x in gd['txt'] for x in ['玉を落とす台で抽選できるよ', 'トークンを1つ使って', 'マスが5つたまるまで、トークンがあれば続けて落とせるよ', 'PUSHとまったく同じ', '1個以上残っていれば', '「保留結果を見る」で順に受け取ろう', '「続けてやる」か「終わり」', '玉1個＝トークン1つ＝お世話1回', 'たまった当たりはなくならないよ', '外れのときは、馬バレが白く光るよ'])
                   and gd['idx'].index('お世話チャレンジ') == gd['idx'].index('お世話の後のPUSH') + 1, '説明書の 文：入口・玉 1こ＝トークン 1つ・保留が5つたまるまで 続けて・確率は PUSHと同じ・保留結果・トークン 1こ 以上で 続けてやる／終わり・途中で 閉じても なくならない（PUSHの 項目の すぐ 下）')
             if SHOT:
                 pg.evaluate("() => { TCGuide.open(document.querySelector('#tcOv .tcst'), { anim: false }); [...document.querySelectorAll('#tcg .sec h3')].find(e => e.textContent.includes('お世話チャレンジ')).scrollIntoView(); }"); pg.wait_for_timeout(400); shot(pg, 'dp_guide'); pg.evaluate("() => TCGuide.close()")
