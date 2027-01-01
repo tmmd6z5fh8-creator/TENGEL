@@ -25,7 +25,7 @@ rep("put(SFXB, o(c0 + 0.8), shutter(), 0.55); whoosh_at(o(c0 + 1.05), 0.3, 0.1)"
 rep("for t0 in (s2 + 0.4, s2 + 1.55, s4 + 0.3, s4 + 1.2, s4 + 2.0, s5 + 1.45, s5 + 1.85, s5 + 3.6):", "sk = T['sk']\nfor t0 in (s2 + 0.4, s2 + 1.55, sk + 0.3, sk + 0.65, sk + 1.05, s4 + 0.35, s4 + 1.15, s4 + 1.9, s5 + 1.45, s5 + 1.85, s5 + 3.6):")
 rep("for q in range(9):   # 読み取り中の 電子音", "for q in range(17):   # 読み取り中の 電子音（判定が 分かる まで）")
 rep("chimeB(o(s2 + 2.8), ['C6', 'E6', 'G6', 'C7'], 0.1, 0.05)", "for t0, nt in ((sk + 0.3, 'E6'), (sk + 0.65, 'G6')): put(SFXB, o(t0), bell(hz(nt), 0.6, 0.2, 1.0), 0.08)")      # 券種に ✓ が 付く 音
-rep("chimeB(o(s3 + 0.12), ['E6', 'A6', 'C7'], 0.08, 0.05)", "_y = wav('/tmp/prev9b/ym_01.wav')[int(0.30 * SR):int(2.52 * SR)].copy(); _n = int(0.25 * SR); _y[-_n:] *= np.linspace(1, 0, _n)[:, None]; put(SFXB, o(s3), _y, 0.5); chimeB(o(s3) + 1.12, ['E6', 'A6', 'C7'], 0.08, 0.05)")
+rep("chimeB(o(s3 + 0.12), ['E6', 'A6', 'C7'], 0.08, 0.05)", "_y = wav('/tmp/prev9b/ym_01.wav')[int(0.30 * SR):int(2.52 * SR)].copy(); _n = int(0.25 * SR); _y[-_n:] *= np.linspace(1, 0, _n)[:, None]; put(SFXB, o(s3), _y, 1.25); chimeB(o(s3) + 1.12, ['E6', 'A6', 'C7'], 0.08, 0.05)")
 rep("chimeB(o(s4 + 2.2), ['A5', 'C6', 'E6', 'A6'], 0.1, 0.05)", "chimeB(o(s4 + 2.05), ['A5', 'C6', 'E6', 'A6'], 0.1, 0.05)")
 os.environ['OUT'] = OUT + '/bgm_pv2.wav'; os.environ.setdefault('GAIN_DB', '-0.3')
 exec(compile(s, 'bgm9.py（プレビュー 2本目）', 'exec'), {'__name__': '__main__', '__file__': CM + '/bgm9.py'})
