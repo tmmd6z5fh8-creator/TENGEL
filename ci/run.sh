@@ -207,6 +207,14 @@ ok2 = sn[:2] == [True, True] and sn[3:] == [0] and cb[:1] == ["応援する！"]
 ok = ok and ok2
 print("panel %s confirm %sx%s font %s train %s %sms race %s name %s frame %s %s list %s no-art %s back %s %s se %s snd %s cheer %s %s %s -> %s" % (o.get("panel"), g[0], g[1], g[2], o.get("train"), o.get("trainMs"), o.get("race"), o.get("name"), o.get("frame"), o.get("frameOk"), o.get("list"), o.get("noart"), o.get("back"), o.get("why"), o.get("se"), sn, cb, cc, cr, "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:900]))
 '
+# 第4.331版：全体の 点検で 直した 所（selftest.js の v331）：結果を 入れる 画面・的中の 演出の 幕（iPhone＝すきまなし・iPad＝はしまで 広げる）・回数カウンターの 絵
+CKPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("v331") or {}; t, fx, c = o.get("time") or [], o.get("fx") or [None, [99]], o.get("cnt") or {}
+h, b = c.get("head") or [0, 0, 0], c.get("body") or [0, 0, 0]
+q = {"form": o.get("row") is True and o.get("bad") == [] and t[:2] == [True, True] and len(t) == 4 and abs(t[2] - t[3]) <= 8, "fx": fx[0] in (True, False) and max(fx[1]) <= 0.6, "count": c.get("rule") == [50, 6] and c.get("next") == {"left": 20} and h[1] > h[0] + 30 and h[1] > h[2] and min(b) > 180 and not c.get("over") and len(c.get("words") or []) >= 6, "err": not o.get("err") and not o.get("del")}
+print("form bad %s time %s fx %s count head %s body %s words %s -> %s" % (o.get("bad"), t, fx, h, b, c.get("words"), "OK" if all(q.values()) else "CHECK " + json.dumps([q, o], ensure_ascii=False)[:900]))
+'
 # 第4.330版：馬バトル（selftest.js の hbattle）：窓の 形・同じ くじなら node と 同じ 結果（VEC は test_v330.py が 見くらべる）・テスト用の 相手と VS → 抽選 → 出走表 → 2人 そろって 出走 → やめる
 HBPY='
 import json, sys
@@ -576,7 +584,7 @@ phase() {
 }
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
-P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end hbattle-pick hbattle-vs hbattle-draw hbattle-list report-1 manual manual-item report-manual back report-back"
+P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec rsv-form tc-count numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end hbattle-pick hbattle-vs hbattle-draw hbattle-list report-1 manual manual-item report-manual back report-back"
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -631,12 +639,12 @@ o = json.load(open(sys.argv[1])).get("bgm") or {}
 ok = ("has" in o) and (not o.get("has")) and (not o.get("card")) and o.get("h264")
 print("tengel-bgm api %s card %s (none expected) h264 %s -> %s" % (o.get("has"), o.get("card"), o.get("h264") or "-", "OK" if ok else "CHECK"))
 ' "$OUT/iphone-report-1.json" 2>&1)"
-    # 第4.327版：判定の演出（yomi.js）：先に 読む 間は 何も 出ない → 判定が 分かった 瞬間に 出る → 動画（操作なしで 動きだす・1.6秒の 所まで ちょうどの 速さで 進む）→ 判定へ 1回 → 消える（にせものの 素材：kisekae/yomi_dummy.py）
+    # 第4.327版：判定の演出（yomi.js）：先に 読む 間は 何も 出ない → 判定が 分かった 瞬間に 出る → 動画（操作なしで 動きだす・1.6秒の 所まで ちょうどの 速さで 進む：GitHub の Mac が こんでいると 2.8秒 かかった 回が ある〈run 358〉ので 3.6秒まで）→ 判定へ 1回 → 消える（にせものの 素材：kisekae/yomi_dummy.py）
     say "   yomi: $(python3 -c '
 import json, sys
 o = json.load(open(sys.argv[1])).get("yomi") or {}
 ph = [x[0] for x in (o.get("ph") or []) if x[0] and not x[0].startswith("load")]; b = o.get("box") or [0] * 6
-ok = (o.get("has") is True and o.get("quiet") is True and o.get("cov") is False and ph == ["openC2", "filmC2", "outC2"] and o.get("phase") == "film" and o.get("src") == "ym_02_C2.mp4" and 1.55 < (o.get("at") or 0) < 2.2 and 1300 < (o.get("took") or 0) < 2600
+ok = (o.get("has") is True and o.get("quiet") is True and o.get("cov") is False and ph == ["openC2", "filmC2", "outC2"] and o.get("phase") == "film" and o.get("src") == "ym_02_C2.mp4" and 1.55 < (o.get("at") or 0) < 2.2 and 1300 < (o.get("took") or 0) < 3600
       and o.get("run") is True and (o.get("popa") if o.get("popa") is not None else 1) < 0.05 and o.get("land") == 1 and o.get("done") is True and o.get("left") is False and o.get("srcAfter") is None and o.get("hit") is True and (o.get("op") or 0) > 0.95
       and abs(b[2] * 16 - b[3] * 9) < 40 and b[2] <= b[4] + 1 and str(o.get("mask") or "").startswith("linear-gradient") and o.get("sb") == "#DCDCC6")
 if o.get("has") is False: print("no art (off) row %s overlay %s -> %s" % (o.get("row"), o.get("busy"), "OK" if o.get("row") is False and o.get("busy") is False else "CHECK")); sys.exit()
@@ -764,6 +772,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   care recorder 2: $(python3 -c "$REC2PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   v4.323 training and race: $(python3 -c "$TCRPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   v4.330 horse battle: $(python3 -c "$HBPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   v4.331 check: $(python3 -c "$CKPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio quiet: $(python3 -c "$AUDPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   audio tap: $(python3 -c "$TAPPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -860,6 +869,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   share (ipad): $(python3 -c "$SHAREPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.325 boards (ipad): $(python3 -c "$B325PY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.330 horse battle (ipad): $(python3 -c "$HBPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   v4.331 check (ipad): $(python3 -c "$CKPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.329 result boards (ipad): $(python3 -c "$RBPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   fab marks (ipad): $(python3 -c "$V221PY" "$OUT/ipad-report-1.json" 2>&1)"
   applog "$IPAD" ipad

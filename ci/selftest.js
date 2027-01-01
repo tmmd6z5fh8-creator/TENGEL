@@ -1252,6 +1252,38 @@
     // 記録タブ
     tab('rec'); await sleep(900); window.scrollTo(0, 0); await sleep(300);
     await mark('rec');
+    // 第4.331版：全体の 点検で 直した 所を 本物の WebKit で：結果を 入れる 画面（中止・画像・発走時刻の 欄）・回数カウンターの 絵・的中の 演出の 幕が 画面の はしまで・「2026年○月の記録を見る」
+    await step(R, 'v331', async function () {
+      var o = {}, MK = ['rsv-form', 'tc-count'], did = {}, mk = async function (n) { if (!did[n]) { did[n] = 1; await mark(n); } }, ID = '20261116-ci-331', wrap = null;
+      try {
+        // ① 結果を 入れる 画面（ためしの 予約を 1つ 入れて 開く・見終わったら 消す）
+        await TengelLocal.putBets([{ id: ID, date: '2026-11-16', venue: 'ひがし', r: 9, types: ['馬単'], amt: {}, stake: null, payout: null, snap: { L: 'A' }, note: '', rsv: { state: 'reserved', at: '2026-11-16T00:00:00.000Z', start: '18:05', types: ['馬単'], bets: { '馬単': [[6, 2]] }, points: 1 }, createdAt: '2026-11-16T00:00:00.000Z', updatedAt: '2026-11-16T00:00:00.000Z' }]);
+        tab('rec'); await sleep(500); var row = await waitFor(function () { return document.querySelector('#recList .lrow[data-id="' + ID + '"] .lmain'); }, 5000); o.row = !!row;
+        if (row) {
+          row.click(); await sleep(500); var f = document.querySelector('#recList .rsvf'), R1 = function (e) { return e.getBoundingClientRect(); }, bad = [];
+          if (f) {
+            [].forEach.call(f.querySelectorAll('[data-k=abandon] button,[data-act=rimg],[data-k=start],[data-k=cancel]'), function (e) { var r = R1(e), c = R1(e.closest('.f')); if (r.right > c.right + 1 || r.left < c.left - 1 || e.scrollWidth > e.clientWidth + 1) bad.push([e.dataset.k || e.dataset.act || e.innerText, Math.round(r.right - c.right), e.scrollWidth - e.clientWidth]); });
+            var t = f.querySelector('[data-k=start]'), n = f.querySelector('[data-k=cancel]'), ct = getComputedStyle(t), cn = getComputedStyle(n); o.time = [ct.borderTopLeftRadius === cn.borderTopLeftRadius, ct.backgroundColor === cn.backgroundColor, Math.round(R1(t).height), Math.round(R1(n).height)];
+            o.bad = bad; f.querySelector('[data-k=abandon]').scrollIntoView({ block: 'center' }); await sleep(300);
+          }
+        }
+        await mk('rsv-form');
+        // ② 的中の 演出：幕が 画面の はしまで（iPhone＝すきまなしの 大きさ・iPad＝幕を 広げる）
+        window.TengelFx.show({ r: 9, n: 14, force: 'hit', rows: [{ t: '馬単', state: '的中', hits: [[6, 2]], n: 6 }], ranks: { 6: 1, 2: 2 } }); await sleep(700);
+        var ov = document.querySelector('#fxOv'), d = ov && ov.querySelector('.dim'), r = d ? d.getBoundingClientRect() : null; o.fx = r ? [ov.classList.contains('wide'), [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].map(function (x) { return +x.toFixed(1); })] : null; window.TengelFx.close(); await sleep(300);
+        // ③ 回数カウンター（canvas）：緑の 見出しと 金の わくが 描けて いるか・字が はみ出さないか
+        var T = window.TCRun, run = T.clean({ m: [2, 1, 1, 0], given: 4, got: 1, tk: 6, bond: 12, train: 3 }, 230), cv = document.createElement('canvas'); cv.width = 1052; cv.height = 760; var g = cv.getContext('2d'); g.fillStyle = '#7fb3d9'; g.fillRect(0, 0, 1052, 760);
+        var W2 = [], H = { g: g, sm: function (x) { return Math.max(0, Math.min(1, x)); }, clamp: function (x, a, b) { return Math.max(a, Math.min(b, x)); }, star: function () { }, panel: function (x, y, w, h) { g.fillStyle = '#fff8ec'; g.fillRect(x, y, w, h); },
+          label: function (t, x, y, s, c, sc, sw, al) { g.save(); g.font = '700 ' + s + 'px "BIZ UDPGothic",sans-serif'; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.fillText(t, x, y); var w = g.measureText(t).width; W2.push([String(t), Math.round(x - w / 2), Math.round(x + w / 2)]); g.restore(); } };
+        T.init({ run: function () { return run; }, next: function () { return T.next(run, 230); }, open: function () { return true; }, pending: function () { return false; }, name: function () { return 'ハルカゼ'; }, ov: function () { return document.body; }, box: function () { return document.body; }, se: function () { }, fade: function () { }, onUp: function () { } });
+        await sleep(200); T.drawFit(1, H); var C = T._t.CN, px = function (x, y) { return Array.from(g.getImageData(Math.round(x), Math.round(y), 1, 1).data).slice(0, 3); };
+        o.cnt = { rule: [T.RULE.step, T.RULE.marks], next: T.next(run, 230), head: px(C.x + 12, C.y + 12), body: px(C.x + 12, C.y + C.h - 14), words: W2.filter(function (w) { return /回/.test(w[0]); }).map(function (w) { return w[0]; }), over: W2.filter(function (w) { return w[1] < C.x - 1 || w[2] > C.x + C.w + 1; }) };
+        wrap = document.createElement('div'); wrap.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#2a1d12'; cv.style.cssText = 'width:100%;margin-top:90px;display:block'; wrap.appendChild(cv); document.body.appendChild(wrap); await sleep(200); await mk('tc-count');
+      } catch (e) { o.err = String(e && e.message || e).slice(0, 200); }
+      for (var i = 0; i < MK.length; i++) await mk(MK[i]);      // 印は かならず 出す（出ないと 写真の 番が ずれる）
+      if (wrap) wrap.remove(); try { var db = await window.claude.use('db'); await db.collection('bets').doc(ID).delete(); } catch (e) { o.del = String(e && e.message || e).slice(0, 100); } await sleep(300); window.scrollTo(0, 0);
+      return o;
+    });
     // 第4.62版：テンキー（数字の 欄に 入って 0.65秒 キーボードが 出なければ 出る。スクリプトの focus() では キーボードは 出ないので、ここでは 出る はず）
     //   第4.251版：App Store版の 単勝5連勝は 予約した 記録の「結果を入れる」の 中に 1着の 欄（前の 版の #w5Win0〜 は ない）→ ためしの 予約を 1つ 入れて その 欄で 見る（w5Try・見終わったら w5Clean で 消す）。
     //   欄が 見つからなくても 印（numpad）は 出す（run 229：印が 出ず 1回目が とちゅうで 止まった）→ 見つからない ことは run.sh の numpad の 行で わかる

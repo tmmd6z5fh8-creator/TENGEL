@@ -1,4 +1,4 @@
-const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-gradient(125deg,#c98629,#fff2ae 19%,#b8741b 42%,#fdd776 69%,#a15810 90%,#ffe496);\n--tr-cream:#fffaec;\n--tr-mincho:\"Noto Serif CJK JP\",\"Hiragino Mincho ProN\",\"Yu Mincho\",serif;\nwidth:min(94vw,28rem);max-width:98vw;max-height:94vh;\nmax-height:calc(96dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));\nmargin:auto;padding:3px;border:0;border-radius:.55rem;color:#432310;\nbackground:var(--tr-foil);box-shadow:0 1rem 4rem #001b19b8;\ncontainer-type:inline-size;overflow:hidden;color-scheme:light;\nfont-family:\"Noto Sans CJK JP\",\"Hiragino Kaku Gothic ProN\",system-ui,sans-serif;\n-webkit-text-size-adjust:none;text-size-adjust:none;\n}\n#trainingPanel[open]{display:flex;flex-direction:column}\n#trainingPanel::backdrop {background:#001f1ace;backdrop-filter:blur(3px)}\n#trainingPanel :is(h2,h3,h4,p,ul,dl,dd) {margin:0;padding:0}\n#trainingPanel button {\nposition:static;inset:auto;z-index:auto;width:auto;height:auto;min-width:0;\nmargin:0;padding:0;box-shadow:none;border:none;border-radius:0;\ncolor:inherit;background:none;font:inherit;touch-action:manipulation;\n}\n#trainingPanel button:focus-visible,#trainingPanel summary:focus-visible {\noutline:.58cqw solid #2b77dd;outline-offset:-.6cqw;\n}\n#trainingPanel button:active:enabled {transform:none;filter:brightness(1.1)}\n#trainingPanel header,#trainingPanel footer {\nflex:none;display:flex;align-items:center;justify-content:center;\nbackground:linear-gradient(133deg,#dfa746 0 3%,#ffe497 3% 5%,transparent 5% 100%),\nlinear-gradient(-133deg,#af641d 0 3%,#ffd067 3% 5%,transparent 5% 100%),\nlinear-gradient(31deg,#067a52 0 13%,#ffffff0e 13% 23%,transparent 23% 100%),\nlinear-gradient(-31deg,#03543b 0 13%,#001c251f 13% 23%,transparent 23% 100%),\nlinear-gradient(125deg,#085c3c,#003929);\nfont-family:var(--tr-mincho);color:#fff9d7;\n}\n#trainingPanel header {gap:12cqw;min-height:14.3cqw;border-bottom:.6cqw solid #e2ad46;border-radius:.36rem .36rem 0 0}\n#trainingPanel h2 {font-size:6.4cqw;letter-spacing:.19em;text-indent:.19em;line-height:1.2;text-shadow:0 .6cqw #001916}\n#trainingPanel header svg {width:7.2cqw;height:7.2cqw;filter:drop-shadow(0 .6cqw .3cqw #002819)}\n#trainingPanel .tr-page {\nmin-height:0;overflow:auto;overscroll-behavior:contain;padding:3cqw 3.5cqw;\nfont-size:3.65cqw;line-height:1.38;font-weight:600;scrollbar-width:thin;\nbackground:linear-gradient(138deg,#daa65433 0 5%,transparent 5%),\nlinear-gradient(-141deg,#ffedbf 0 4%,transparent 4%),\nradial-gradient(ellipse at 50% 24%,#fffef6,#fff3d9 80%,#f6dda8);\n}\n#trainingPanel .tr-draw {\nbackground:#fffaf1d4;border-radius:1.2cqw;overflow:hidden;\nborder:.35cqw solid #cb995c;margin-bottom:2.2cqw;\n}\n#trainingPanel .tr-draw h3 {display:flex;align-items:center;justify-content:space-between;\nbackground:linear-gradient(120deg,#077357 0 40%,#005442 40% 100%);\ncolor:#ffefba;padding:1.45cqw 3.4cqw;font:700 4.1cqw/1.16 var(--tr-mincho)}\n#trainingPanel .tr-draw strong {font-size:4.6cqw;color:white}\n#trainingPanel .tr-draw ul {list-style:none;padding:.7cqw 3.4cqw}\n#trainingPanel .tr-draw li {display:flex;align-items:center;justify-content:space-between;padding:.72cqw 0}\n#trainingPanel .tr-draw li+li {border-top:1px solid #e8d4b4}\n#trainingPanel .tr-draw b {color:#775f4b;font-size:3.55cqw}\n#trainingPanel .tr-draw b.tr-active {color:#ac1d1a}\n#trainingPanel .tr-meters {--style:13cqw;--gates:15.6cqw;--rate:14.5cqw}\n#trainingPanel .tr-meters h3,#trainingPanel .tr-meter {\ndisplay:grid;align-items:center;text-align:center;\ngrid-template-columns:var(--style) var(--gates) 1fr var(--rate);\n}\n#trainingPanel .tr-meters h3 {\ncolor:#845124;line-height:1.1;font-size:3.3cqw;font-weight:650;margin:1cqw 0 .65cqw;\n}\n#trainingPanel .tr-meter {min-height:10.4cqw;padding:.64cqw 0}\n#trainingPanel .tr-style {color:#542507;font:700 5cqw/1.2 var(--tr-mincho)}\n#trainingPanel .tr-frames {color:#785022;font-weight:700;font-size:3.43cqw;white-space:nowrap}\n#trainingPanel .tr-rate {font-size:4.1cqw;font-variant-numeric:tabular-nums;color:var(--tr-forest);font-weight:800}\n#trainingPanel .tr-match {background:#f9dc8e80;border-radius:1cqw;box-shadow:inset 0 0 0 .3cqw #dfb453}\n#trainingPanel .tr-match .tr-style {color:#a32a12}\n#trainingPanel .tr-scale {\ndisplay:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;border:.32cqw solid #bd8435;border-radius:1.3cqw;\nbackground:linear-gradient(#ead2a5,#f7eacc);box-shadow:inset 0 .55cqw .85cqw #81521338,0 .33cqw white;\n}\n#trainingPanel .tr-scale i {height:6cqw}\n#trainingPanel .tr-scale > *+* {border-left:1px solid #ba8b4d9c}\n#trainingPanel .tr-scale .tr-fill {\ncolor:#fffae3;background:linear-gradient(139deg,#28ae83 0 28%,#0b8d69 28% 56%,#056b50 56% 82%,#005941 82%);\ntext-shadow:0 .25cqw #093b2f;\n}\n#trainingPanel .tr-counters {display:grid;grid-template-columns:1fr 1fr;gap:2.3cqw;\nborder-top:1px solid #c58f4c8a;margin:2.4cqw 0;padding-top:3cqw}\n#trainingPanel .tr-counter h4 {font:700 4cqw/1.25 var(--tr-mincho);color:var(--tr-forest);display:flex;\njustify-content:space-between;align-items:center}\n#trainingPanel .tr-counter h4 b {font:700 5.6cqw/1.1 Georgia,serif;color:#842412}\n#trainingPanel .tr-switch {color:#69401d;font-size:3.22cqw;display:flex;justify-content:space-between;\nalign-items:baseline;margin:1.1cqw 0 1.55cqw;white-space:nowrap}\n#trainingPanel .tr-switch span {font-weight:800;color:#005543;font-size:3.36cqw}\n#trainingPanel details {margin-top:3cqw;border-top:1px solid #c48c466b}\n#trainingPanel summary {display:flex;justify-content:center;gap:2.4cqw;align-items:center;\nlist-style:none;cursor:pointer;min-height:9.5cqw;font-size:3.7cqw;color:var(--tr-forest)}\n#trainingPanel summary::-webkit-details-marker {display:none}\n#trainingPanel summary::after {content:'';width:1.75cqw;height:1.75cqw;border-right:.52cqw solid;\nborder-bottom:.52cqw solid;transform:translateY(-.43cqw) rotate(45deg)}\n#trainingPanel details[open] summary::after {transform:translateY(.5cqw) rotate(225deg)}\n#trainingPanel .tr-guide {font-size:3.74cqw;line-height:1.55;font-weight:500;margin:0 1cqw}\n#trainingPanel .tr-guide h4 {color:var(--tr-forest);font:700 4.2cqw/1.5 var(--tr-mincho);margin:3cqw 0 .6cqw}\n#trainingPanel .tr-guide dl {display:grid;grid-template-columns:repeat(3,1fr);font-size:3.25cqw;margin-top:1.5cqw;text-align:center}\n#trainingPanel .tr-guide dl div {background:#ffe6aa}\n#trainingPanel .tr-guide dl div+div {border-left:1px solid #e0b467}\n#trainingPanel .tr-guide dd {background:#fff9ec;color:var(--tr-forest);font-weight:700;font-size:4cqw}\n#trainingPanel .tr-guide table {width:100%;text-align:center;border-collapse:collapse;font-size:3.5cqw;margin:2cqw 0}\n#trainingPanel .tr-guide :is(th,td) {padding:.77cqw .4cqw;border:1px solid #ddb77a;background:#fff9ec}\n#trainingPanel .tr-guide th {background:#ffe6aa}\n#trainingPanel .tr-guide td {color:var(--tr-forest);font-weight:700}\n#trainingPanel footer {padding:2.6cqw 0;border-radius:0 0 .36rem .36rem;\nborder-top:.66cqw solid #c48738;background:#003f31}\n#trainingPanel .tr-close {width:53%;min-height:max(39px,11.45cqw);border-radius:1.4cqw;\nfont:700 4.8cqw/1 var(--tr-mincho);letter-spacing:.13em;text-indent:.13em;\nborder:.51cqw solid #ffdc83;color:#fffbe4;background:\nlinear-gradient(135deg,#26865a 0 9%,transparent 9% 100%),\nlinear-gradient(-44deg,#026047 0 10%,transparent 10% 100%),\nlinear-gradient(145deg,#0b7855,#004334);\nbox-shadow:inset 0 0 0 .42cqw #003e31,0 .7cqw #002319;\n}\n@media (max-height:445px) {\n#trainingPanel header {min-height:10cqw}\n#trainingPanel h2 {font-size:5.4cqw}\n#trainingPanel footer {padding:1.5cqw 0}\n#trainingPanel .tr-close {min-height:9cqw}\n}\n#trainingPanel .tr-counter h4 b{font-size:4.8cqw}";
+const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-gradient(125deg,#c98629,#fff2ae 19%,#b8741b 42%,#fdd776 69%,#a15810 90%,#ffe496);\n--tr-cream:#fffaec;\n--tr-mincho:\"Noto Serif CJK JP\",\"Hiragino Mincho ProN\",\"Yu Mincho\",serif;\nwidth:min(94vw,28rem);max-width:98vw;max-height:94vh;\nmax-height:calc(96dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));\nmargin:auto;padding:3px;border:0;border-radius:.55rem;color:#432310;\nbackground:var(--tr-foil);box-shadow:0 1rem 4rem #001b19b8;\ncontainer-type:inline-size;overflow:hidden;color-scheme:light;\nfont-family:\"Noto Sans CJK JP\",\"Hiragino Kaku Gothic ProN\",system-ui,sans-serif;\n-webkit-text-size-adjust:none;text-size-adjust:none;\n}\n#trainingPanel[open]{display:flex;flex-direction:column}\n#trainingPanel::backdrop {background:#001f1ace;backdrop-filter:blur(3px)}\n#trainingPanel :is(h2,h3,h4,p,ul,dl,dd) {margin:0;padding:0}\n#trainingPanel button {\nposition:static;inset:auto;z-index:auto;width:auto;height:auto;min-width:0;\nmargin:0;padding:0;box-shadow:none;border:none;border-radius:0;\ncolor:inherit;background:none;font:inherit;touch-action:manipulation;\n}\n#trainingPanel button:focus-visible,#trainingPanel summary:focus-visible {\noutline:.58cqw solid #2b77dd;outline-offset:-.6cqw;\n}\n#trainingPanel button:active:enabled {transform:none;filter:brightness(1.1)}\n#trainingPanel header,#trainingPanel footer {\nflex:none;display:flex;align-items:center;justify-content:center;\nbackground:linear-gradient(133deg,#dfa746 0 3%,#ffe497 3% 5%,transparent 5% 100%),\nlinear-gradient(-133deg,#af641d 0 3%,#ffd067 3% 5%,transparent 5% 100%),\nlinear-gradient(31deg,#067a52 0 13%,#ffffff0e 13% 23%,transparent 23% 100%),\nlinear-gradient(-31deg,#03543b 0 13%,#001c251f 13% 23%,transparent 23% 100%),\nlinear-gradient(125deg,#085c3c,#003929);\nfont-family:var(--tr-mincho);color:#fff9d7;\n}\n#trainingPanel header {gap:12cqw;min-height:14.3cqw;border-bottom:.6cqw solid #e2ad46;border-radius:.36rem .36rem 0 0}\n#trainingPanel h2 {font-size:6.4cqw;letter-spacing:.19em;text-indent:.19em;line-height:1.2;text-shadow:0 .6cqw #001916}\n#trainingPanel header svg {width:7.2cqw;height:7.2cqw;filter:drop-shadow(0 .6cqw .3cqw #002819)}\n#trainingPanel .tr-page {\nmin-height:0;overflow:auto;overscroll-behavior:contain;padding:3cqw 3.5cqw;\nfont-size:3.65cqw;line-height:1.38;font-weight:600;scrollbar-width:thin;\nbackground:linear-gradient(138deg,#daa65433 0 5%,transparent 5%),\nlinear-gradient(-141deg,#ffedbf 0 4%,transparent 4%),\nradial-gradient(ellipse at 50% 24%,#fffef6,#fff3d9 80%,#f6dda8);\n}\n#trainingPanel .tr-draw {\nbackground:#fffaf1d4;border-radius:1.2cqw;overflow:hidden;\nborder:.35cqw solid #cb995c;margin-bottom:2.2cqw;\n}\n#trainingPanel .tr-draw h3 {display:flex;align-items:center;justify-content:space-between;\nbackground:linear-gradient(120deg,#077357 0 40%,#005442 40% 100%);\ncolor:#ffefba;padding:1.45cqw 3.4cqw;font:700 4.1cqw/1.16 var(--tr-mincho)}\n#trainingPanel .tr-draw strong {font-size:4.6cqw;color:white}\n#trainingPanel .tr-draw ul {list-style:none;padding:.7cqw 3.4cqw}\n#trainingPanel .tr-draw li {display:flex;align-items:center;justify-content:space-between;padding:.72cqw 0}\n#trainingPanel .tr-draw li+li {border-top:1px solid #e8d4b4}\n#trainingPanel .tr-draw b {color:#775f4b;font-size:3.55cqw}\n#trainingPanel .tr-draw b.tr-active {color:#ac1d1a}\n#trainingPanel .tr-meters {--style:13cqw;--gates:15.6cqw;--rate:14.5cqw}\n#trainingPanel .tr-meters h3,#trainingPanel .tr-meter {\ndisplay:grid;align-items:center;text-align:center;\ngrid-template-columns:var(--style) var(--gates) 1fr var(--rate);\n}\n#trainingPanel .tr-meters h3 {\ncolor:#845124;line-height:1.1;font-size:3.3cqw;font-weight:650;margin:1cqw 0 .65cqw;\n}\n#trainingPanel .tr-meter {min-height:10.4cqw;padding:.64cqw 0}\n#trainingPanel .tr-style {color:#542507;font:700 5cqw/1.2 var(--tr-mincho)}\n#trainingPanel .tr-frames {color:#785022;font-weight:700;font-size:3.43cqw;white-space:nowrap}\n#trainingPanel .tr-rate {font-size:4.1cqw;font-variant-numeric:tabular-nums;color:var(--tr-forest);font-weight:800}\n#trainingPanel .tr-match {background:#f9dc8e80;border-radius:1cqw;box-shadow:inset 0 0 0 .3cqw #dfb453}\n#trainingPanel .tr-match .tr-style {color:#a32a12}\n#trainingPanel .tr-scale {\ndisplay:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;border:.32cqw solid #bd8435;border-radius:1.3cqw;\nbackground:linear-gradient(#ead2a5,#f7eacc);box-shadow:inset 0 .55cqw .85cqw #81521338,0 .33cqw white;\n}\n#trainingPanel .tr-scale i {height:6cqw}\n#trainingPanel .tr-scale > *+* {border-left:1px solid #ba8b4d9c}\n#trainingPanel .tr-scale .tr-fill {\ncolor:#fffae3;background:linear-gradient(139deg,#28ae83 0 28%,#0b8d69 28% 56%,#056b50 56% 82%,#005941 82%);\ntext-shadow:0 .25cqw #093b2f;\n}\n#trainingPanel .tr-counters {display:grid;grid-template-columns:1fr 1fr;gap:2.3cqw;\nborder-top:1px solid #c58f4c8a;margin:2.4cqw 0;padding-top:3cqw}\n#trainingPanel .tr-counter h4 {font:700 4cqw/1.25 var(--tr-mincho);color:var(--tr-forest);display:flex;\njustify-content:space-between;align-items:center}\n#trainingPanel .tr-counter h4 b {font:700 5.6cqw/1.1 Georgia,serif;color:#842412}\n#trainingPanel .tr-switch {color:#69401d;font-size:3.22cqw;display:flex;justify-content:space-between;\nalign-items:baseline;margin:1.1cqw 0 1.55cqw;white-space:nowrap}\n#trainingPanel .tr-switch span {font-weight:800;color:#005543;font-size:3.36cqw}\n#trainingPanel .tr-next {margin:.7cqw 0 0;text-align:right;color:#7a4b22;font-size:3.1cqw;font-weight:700;line-height:1.3}\n#trainingPanel details {margin-top:3cqw;border-top:1px solid #c48c466b}\n#trainingPanel summary {display:flex;justify-content:center;gap:2.4cqw;align-items:center;\nlist-style:none;cursor:pointer;min-height:9.5cqw;font-size:3.7cqw;color:var(--tr-forest)}\n#trainingPanel summary::-webkit-details-marker {display:none}\n#trainingPanel summary::after {content:'';width:1.75cqw;height:1.75cqw;border-right:.52cqw solid;\nborder-bottom:.52cqw solid;transform:translateY(-.43cqw) rotate(45deg)}\n#trainingPanel details[open] summary::after {transform:translateY(.5cqw) rotate(225deg)}\n#trainingPanel .tr-guide {font-size:3.74cqw;line-height:1.55;font-weight:500;margin:0 1cqw}\n#trainingPanel .tr-guide h4 {color:var(--tr-forest);font:700 4.2cqw/1.5 var(--tr-mincho);margin:3cqw 0 .6cqw}\n#trainingPanel .tr-guide dl {display:grid;grid-template-columns:repeat(3,1fr);font-size:3.25cqw;margin-top:1.5cqw;text-align:center}\n#trainingPanel .tr-guide dl div {background:#ffe6aa}\n#trainingPanel .tr-guide dl div+div {border-left:1px solid #e0b467}\n#trainingPanel .tr-guide dd {background:#fff9ec;color:var(--tr-forest);font-weight:700;font-size:4cqw}\n#trainingPanel .tr-guide table {width:100%;text-align:center;border-collapse:collapse;font-size:3.5cqw;margin:2cqw 0}\n#trainingPanel .tr-guide :is(th,td) {padding:.77cqw .4cqw;border:1px solid #ddb77a;background:#fff9ec}\n#trainingPanel .tr-guide th {background:#ffe6aa}\n#trainingPanel .tr-guide td {color:var(--tr-forest);font-weight:700}\n#trainingPanel footer {padding:2.6cqw 0;border-radius:0 0 .36rem .36rem;\nborder-top:.66cqw solid #c48738;background:#003f31}\n#trainingPanel .tr-close {width:53%;min-height:max(39px,11.45cqw);border-radius:1.4cqw;\nfont:700 4.8cqw/1 var(--tr-mincho);letter-spacing:.13em;text-indent:.13em;\nborder:.51cqw solid #ffdc83;color:#fffbe4;background:\nlinear-gradient(135deg,#26865a 0 9%,transparent 9% 100%),\nlinear-gradient(-44deg,#026047 0 10%,transparent 10% 100%),\nlinear-gradient(145deg,#0b7855,#004334);\nbox-shadow:inset 0 0 0 .42cqw #003e31,0 .7cqw #002319;\n}\n@media (max-height:445px) {\n#trainingPanel header {min-height:10cqw}\n#trainingPanel h2 {font-size:5.4cqw}\n#trainingPanel footer {padding:1.5cqw 0}\n#trainingPanel .tr-close {min-height:9cqw}\n}\n#trainingPanel .tr-counter h4 b{font-size:4.8cqw}";
 
 
 
@@ -2775,7 +2775,7 @@ const TCCare = (() => {
     feed_a: { press: [[0.8, 'feed'], [2.3, 'pick', 'esa']], pt: null, beg: false, cap: [[0.2, 2.7, 'ご飯：エサ・リンゴ・ニンジンから選ぶ'], [2.7, 'Z-0.2', 'エサ → バケツからもぐもぐ（3回で空っぽ）']], end: 'Z+0.6' },
     feed_b: { press: [[0.6, 'feed'], [1.9, 'pick', 'apple'], ['Z+1.3', 'push']], pt: 100, beg: false, cap: [[0.2, 'F+0.2', 'リンゴ・ニンジン → 手から3口'], ['F+0.2', 'F+3.8', 'シャクッ・シャクッ・シャクッ'], ['F+3.8', 'Z+0.1', '今日の好物だと大喜び'], ['Z+0.1', 'Z+1.3', 'お世話の後にPUSH！'], ['Z+1.3', 'Z+3.5', '押すと抽選 → 当たり → ピロン']], end: 'Z+3.6' },      
     feed_c: { heart: 2, press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: true, pt: null, beg: true,      
-      cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは1/30で金色'], ['F+0.4', 'B-0.2', '金のごはん → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々おかわりの目（こっちを見つめる）']], end: 'Z+1.6' },
+      cap: [[0.2, 'F+0.4', 'エサ・リンゴ・ニンジンは1/30で金色'], ['F+0.4', 'B-0.2', '金のご飯 → 仲良し +3'], ['B-0.2', 'Z+0.6', '時々おかわりの目（こっちを見つめる）']], end: 'Z+1.6' },
     feed_d: { press: [[0.6, 'feed'], [1.9, 'pick', 'carrot']], gold: false, pt: null, beg: false, cap: [[0.2, 'F+0.2', 'ニンジン → 手から3口'], ['F+0.2', 'Z+0.2', '先からシャクッ・シャクッ・シャクッ']], end: 'Z+0.6' },
     ban_k: { rt: [6.4, 6.7], cap: [], end: 10.6 },          
     ban_m: { rt: [6.4, 6.7], cap: [], end: 10.6 },
@@ -3546,7 +3546,7 @@ const TCCare = (() => {
     if (im) { const d = 92 * pulse; g.imageSmoothingQuality = 'high'; g.drawImage(im, gx + 62 - d / 2, gy + gh / 2 + 2 - d / 2, d, d); } else shoe(gx + 62, gy + gh / 2 + 4, 34 * pulse, 0, 1);
     label('トレーニング', gx + 128, gy + 36, 30, '#7a4520', null, 0, 'left');
     if (!op) { label('🔒', gx + gw - 42, gy + 36, 30, '#7a4520'); label(O.run.lockLine(), gx + 128, gy + 88, 24, '#8a6a48', null, 0, 'left'); return; }
-    { const w = trWaiting() && S.trShow >= RULE.max && !plusOn(t, 'tr'); label(w ? `抽選まち ${S.trShow}/10` : `${S.trShow}/10`, gx + gw - 30, gy + 36, w ? 26 : 32, '#15804f', null, 0, 'right'); }
+    { const w = trWaiting() && S.trShow >= RULE.max && !plusOn(t, 'tr'); label(w ? `抽選待ち ${S.trShow}/10` : `${S.trShow}/10`, gx + gw - 30, gy + 36, w ? 26 : 32, '#15804f', null, 0, 'right'); }
     const dr = S.trDrainT != null ? t - S.trDrainT : -1;
     for (let i = 0; i < RULE.max; i++) {
       const [x, y] = SLOT(i); shoeSlot(x, y, 17);
@@ -3573,7 +3573,7 @@ const TCCare = (() => {
     const L = S.lot && S.lot.k !== 'tr' ? S.lot : null, pulse = L ? 1 + 0.06 * Math.sin(TAU * 0.9 * (t - L.t0)) * (1 - sm((t - L.t0 - 2.2) / 0.6)) : 1;
     heart(gx + 62, gy + gh / 2 + 4, 36 * pulse, -0.06, 1);
     label('仲良し', gx + 128, gy + 36, 32, '#7a4520', null, 0, 'left');
-    { const w = lotWaiting() && S.heartShow >= RULE.max && !plusOn(t); label(w ? `抽選まち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, w && O.run ? 26 : 32, '#c2456f', null, 0, 'right'); }      
+    { const w = lotWaiting() && S.heartShow >= RULE.max && !plusOn(t); label(w ? `抽選待ち ${S.heartShow}/10` : `${S.heartShow}/10`, gx + gw - 30, gy + 36, w && O.run ? 26 : 32, '#c2456f', null, 0, 'right'); }      
     const dr = S.drainT != null ? t - S.drainT : -1;
     for (let i = 0; i < RULE.max; i++) {
       const [x, y] = SLOT(i); heartSlot(x, y, 17);
@@ -3927,7 +3927,7 @@ const TCGuide = (() => {
     ['ト', '#d9a443', 'お世話トークン', `<p>・<b>${TOK.every}分ごとに${TOK.step}つ</b>たまる（最大<b>${TOK.max}個</b>）</p><p>・「ご飯」「お掃除」の後に出る<b>PUSH</b>を1回押すと1つ使う</p><p>・「撫でる」「呼ぶ」はトークンなしでできる（ご飯・お掃除も<b>「抽選をしない」</b>ならトークンなし）</p><p>・ポイントで買うこともできる（下の「お世話トークンの購入」）</p>`],
     ['買', '#3f9f5a', 'お世話トークンの購入', `<p>・下の列の1番右の<b>「お世話トークン購入」</b>を押すと、ポイントで買えるよ</p>
       <table data-tab="packs">${PACKS.map(([n, c]) => `<tr data-n="${n}"><td>${n}個</td><td><span class="pt">${c.toLocaleString('ja-JP')}P</span></td></tr>`).join('')}</table>
-      <p>・持てるのは<b>最大${TOK.max}個</b>まで（今の数とあわせて${TOK.max}個を超える数は、そのときは買えないよ）</p>
+      <p>・持てるのは<b>最大${TOK.max}個</b>まで（今の数と合わせて${TOK.max}個を超える数は、そのときは買えないよ）</p>
       <p>・「買う」→「○○Pで買う」と2回押すと決まり</p>
       <p class="note">買ったトークンはポイントに戻せないよ。当たりの確率は下の「お世話でポイントGETチャンス」「ポイント特化ゾーン」「幻の馬・神様馬がいる間」の表のとおり</p>`],
     
@@ -3947,7 +3947,7 @@ const TCGuide = (() => {
     
     ['玉', '#e2574c', DP.name, `<p>・PUSHが出たとき、左下の<b>「お世話チャレンジ」</b>を押すと、<b>玉を落とす台</b>で抽選できるよ</p>
       <p data-dp="toy">・初めに<b>3,000Pで解放</b>すると遊べるよ（入口の<b>「🔒 解放 3,000P」</b>を押すか、設定タブの「Pカスタム」の「おもちゃを購入」から。1回解放すれば、ずっと遊べるよ。PUSHの抽選は、解放しなくてもできるよ）</p>
-      <p>・<b>「玉を落とす」</b>を押すたびに<b>トークンを1つ</b>使って、玉が1こ落ちる（<b>「当選」のマスが${DP.balls}つたまるまで、トークンがあれば続けて落とせるよ</b>。前の玉が落ちている間も、次の玉を落とせるよ）</p>
+      <p>・<b>「玉を落とす」</b>を押すたびに<b>トークンを1つ</b>使って、玉が1個落ちる（<b>「当選」のマスが${DP.balls}つたまるまで、トークンがあれば続けて落とせるよ</b>。前の玉が落ちている間も、次の玉を落とせるよ）</p>
       <p>・当たりやすさは<b>PUSHとまったく同じ</b>（下の表のとおり。どのコップに入っても同じ）</p>
       <p>・玉がコップに入ったとき、当たっていれば真ん中の<b>「馬バレ」</b>が光るよ。色で中身が分かる（青から虹へ、光が大きくなる）</p>
       <table data-tab="tone">${DP.tone.map(([nm, col, what]) => `<tr data-c="${nm}"><td><b style="color:${col}">${nm}</b></td><td>${what}</td></tr>`).join('')}</table>
@@ -3955,8 +3955,8 @@ const TCGuide = (() => {
       <p data-dp="geki">・<b>激馬熱馬</b>のときは、馬バレが<b>プチュン！</b>と消えてから「激馬熱馬」が出るよ</p>
       <p>・当たりは<b>「当選」</b>のマスにたまる → ${DP.balls}つたまったら（トークンがなくなったときや、<b>「投入終了」</b>を押したときも）<b>「保留結果を見る」</b>で順に受け取ろう</p>
       <p data-dp="plus">・${DP.balls}つになったとき、まだ落ちている玉が当たったら、${DP.balls}つ目のマスの右上に<b>「＋1」</b>で足されるよ（結果でちゃんと受け取れる）</p>
-      <p>・終わった後、トークンが<b>1こ以上</b>残っていれば<b>「続けてやる」</b>か<b>「終わり」</b>を選べるよ</p>
-      <p class="note">玉1こ＝トークン1つ＝お世話1回（馬の育ちやミッションの回数も、玉の数ぶん数えるよ）</p>
+      <p>・終わった後、トークンが<b>1個以上</b>残っていれば<b>「続けてやる」</b>か<b>「終わり」</b>を選べるよ</p>
+      <p class="note">玉1個＝トークン1つ＝お世話1回（馬の育ちやミッションの回数も、玉の数ぶん数えるよ）</p>
       <p class="note">途中でアプリを閉じても、たまった当たりはなくならないよ（次に開いたときに「保留結果を見る」から）</p>`],
     ['P', '#e0a020', 'お世話でポイントGETチャンス', `<p>ご飯・お掃除の後の<b>PUSH</b>を押すたびに抽選！</p>
       <table data-tab="care">${R(15, PT(10))}${R(25, PT(20))}${R(55, PT(50))}${R(95, PT(100))}${R(99, PT(200))}${R(121, PT(300))}
@@ -3965,7 +3965,7 @@ const TCGuide = (() => {
       <p class="note" data-n="sum">全部合わせて${pc(1 / CARE.reduce((a, d) => a + 1 / d, 0))}（何か当たる）</p>
       <p class="note">ルーレットはどちらも50%</p>
       <p class="note">チケットは3枚 ${pc(8)}・2枚 ${pc(3)}・1枚 ${pc(24, 13)}</p>
-      <p class="note">チケット1枚で、<b>カギの壁紙1つを${TKO}%オフ</b>で解放するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
+      <p class="note">チケット1枚で、<b>鍵の壁紙1つを${TKO}%オフ</b>で解放するか、<b>${TKP}P</b>に変えるか、選べるよ（設定の「着せ替え」）</p>
       <p class="note" data-n="ct">バトルコイン増幅チケットは<b>×2か×5</b>（50%ずつ）。TENGERカードバトルの<b>コンピュータとの対戦・決戦調査の前</b>に使うと、勝ったとき（決戦調査は討伐したとき）のバトルコインが×2・×5になるよ（使うとチケットは1枚減って、負けたときは増幅なし。友達バトル・通信対戦では使えないよ）</p>
       <p class="note">ポイント特化ゾーン・激馬熱馬は下の項目を見てね</p>`],
     ['虹', '#7a5ad8', 'ポイント特化ゾーン', `<p>・PUSHを押したとき<b>${pc(ZONE.d)}</b>（1/${ZONE.d}）で突入！（高確ゾーン・幻の馬・神様馬の間は<b>${pc(ZONE.d0)}</b>・1/${ZONE.d0}）</p>
@@ -3985,12 +3985,12 @@ const TCGuide = (() => {
     
     
     
-    ['撫', '#e86a92', '撫でる → 仲良しハート', `<p>・3回なでると<b>ハートの抽選</b>（撫でるを開いて閉じるまでで<b>1回</b>）</p>
+    ['撫', '#e86a92', '撫でる → 仲良しハート', `<p>・3回撫でると<b>ハートの抽選</b>（撫でるを開いて閉じるまでで<b>1回</b>）</p>
       <table data-tab="pet">${R(2, 'ハート <b>1個</b>')}${R(5, 'ハート <b>2個</b>')}${R(8, 'ハート <b>3個</b>')}</table>
       <p class="note">残りの17.5%は、ハートが出ないよ</p>
-      <p>・<b>時間の制限はない</b>よ。閉じてからまた撫でれば、何回でも抽選できるよ</p><p>・何もしなくても、<b>3分ごとに3個</b>ずつ<b>自動でたまる</b>（自動は<b>7個</b>まで・アプリを閉じている間もたまるよ）</p><p>・続けて<b>5回</b>まで → 5回なでたら<b>7秒</b>お休み</p>
+      <p>・<b>時間の制限はない</b>よ。閉じてからまた撫でれば、何回でも抽選できるよ</p><p>・何もしなくても、<b>3分ごとに3個</b>ずつ<b>自動でたまる</b>（自動は<b>7個</b>まで・アプリを閉じている間もたまるよ）</p><p>・続けて<b>5回</b>まで → 5回撫でたら<b>7秒</b>お休み</p>
       <p>・ハート<b>10個</b>で抽選（<b>${pc(4)}</b>・1/4）</p><p>　当たり → <b>ぴょん！</b>お世話トークン<b>×5</b></p><p>　ハズレ → ふぅ〜</p>
-      <p>・抽選は<b>お世話トークンが20こ未満</b>のときだけ。<b>20こ以上</b>（最大の25個も）のときは、ハートが10個たまっても<b>抽選まち</b> → PUSHを押してトークンが<b>20個を切ったら</b>抽選がはじまるよ</p>
+      <p>・抽選は<b>お世話トークンが20個未満</b>のときだけ。<b>20個以上</b>（最大の25個も）のときは、ハートが10個たまっても<b>抽選待ち</b> → PUSHを押してトークンが<b>20個を切ったら</b>抽選が始まるよ</p>
       <p class="note">トークンは最大25個まで。25個のときに撫でると「お世話トークンが最大だよ！」と出るよ</p>`],
     ['呼', '#5aa7c4', '呼ぶ', `<p>・「近づいてくる」「振り向く」「甘える」のどれか（${pc(3)}ずつ・1/3）</p><p>・続けて<b>5回</b>まで → 5回呼んだら<b>7秒</b>お休み</p>`],
     ['食', '#e07a3a', 'ご飯', `<p>・エサ・リンゴ・ニンジンから選ぶ</p><p>・<b>今日の好物</b>だと大喜び</p><p>・<b>金のエサ・金のリンゴ・金のニンジン</b>（それぞれ${pc(30)}・1/30）→ 仲良しハート<b>＋3</b></p>`],      
@@ -4015,7 +4015,7 @@ const TCGuide = (() => {
       <p class="note">抽選の演出の間も切り替わらないよ（終わってから）</p>`],
     ['降', '#7a4ab0', '幻の馬・神様馬がいる間', `<p>やってくるとフィールドが変わって、お世話の当たりが変わるよ</p>
       <p data-n="draws">・抽選（お世話の後のPUSH）は、<b>幻の馬は最大${RS.draws.maboroshi}回</b>・<b>神様馬は最大${RS.draws.kamisama}回</b>まで。使い切ると帰るよ</p>
-      <p>・帰るのは、<b>抽選を使い切ったとき</b>・<b>お世話${RS.cares}回のあと${RS.min}分</b>（リセット）・<b>来てから${RS.limit}分</b>（タイムリミット）の一番早いとき</p>
+      <p>・帰るのは、<b>抽選を使い切ったとき</b>・<b>お世話${RS.cares}回の後${RS.min}分</b>（リセット）・<b>来てから${RS.limit}分</b>（タイムリミット）の一番早いとき</p>
       <p>・左上の「仲良し」の下に「タイムリミット・抽選の回数・切り替わりタイマー」が出るよ</p>
       <p class="hh">🌙 幻の馬</p>
       <table data-tab="maboroshi">${R(15, RT(800, 1600))}${R(30, RT(1600, 3200))}${R(60, RT(3200, 6400))}${ZROW0}${GROW}</table>
@@ -4028,8 +4028,8 @@ const TCGuide = (() => {
       <p class="note">次の色の子に変わるのも、抽選が終わってから</p>
       <p>・<b>200回</b>（5段階目の大きさ）になると、<b>「トレーニング」</b>と<b>「レースへ出走する」</b>が解放されるよ</p>`],
     
-    ['脚', '#0c6b45', '脚質適性（逃げ・先行・差し・追込）', `<p>・お世話<b>25回ごと</b>に、脚質のメーターが<b>1つ</b>伸びるよ（<b>200回</b>までに全部で<b>8つ</b>・1つの脚質は<b>4つ</b>まで）</p>
-      <p>・伸びる脚質は、<b>25回目のお世話</b>で選んだもので決まるよ</p>
+    ['脚', '#0c6b45', '脚質適性（逃げ・先行・差し・追込）', `<p>・お世話<b>50回ごと</b>に、脚質のメーターが<b>1つ</b>伸びるよ（<b>300回</b>まで・全部で<b>6回</b>。1つの脚質は<b>4つ</b>まで）</p>
+      <p>・伸びる脚質は、<b>50回目のお世話</b>で選んだもので決まるよ</p>
       <table data-tab="style">${[['エサ', '逃げ', '1・2枠'], ['リンゴ', '先行', '3・4枠'], ['ニンジン', '差し', '5・6枠'], ['お掃除', '追込', '7・8枠']].map(([a, b, c]) => `<tr data-k="${a}"><td>${a}</td><td><b>${b}</b>（${c}）</td></tr>`).join('')}</table>
       <p>・左上の<b>「脚質適性」</b>を押すと、今のメーターと発動の確率が見られるよ</p>
       <p class="note">その脚質がもう4つのときは、次に選んだ別のお世話で伸びるよ</p>
@@ -4041,7 +4041,7 @@ const TCGuide = (() => {
       <p>・何もしなくても、<b>3分ごとに3個</b>ずつ<b>自動でたまる</b>（自動は<b>9個</b>まで・アプリを閉じている間もたまるよ）</p>
       <p>・トークン<b>10個</b>で抽選（<b>${pc(5)}</b>・1/5）→ 当たると<b>お世話トークン×5</b></p>
       <p>・左上の<b>「仲良し」</b>の欄を押すと、<b>「トレーニング」</b>と入れ替わるよ（⇄ の印）</p>
-      <p class="note">抽選は、仲良しハートと同じで、お世話トークンが20こ未満のときだけだよ</p>`],
+      <p class="note">抽選は、仲良しハートと同じで、お世話トークンが20個未満のときだけだよ</p>`],
     ['走', '#b3202a', 'レースへ出走する', `<p>・馬が<b>5段階目の大きさ</b>（お世話200回）になると、<b>出走権を6枚</b>もらえるよ。右下の<b>「レースへ出走する」</b>から、1枚で1レース走れるよ</p>
       <table data-tab="race">${[['暁の蹄賞', 5000], ['疾風カップ', 5000], ['雲海ステークス', 5000], ['銀翼記念', 10000], ['天空王冠', 15000], ['TENGERグランプリ', 20000]].map(([n, v], i) => `<tr data-v="${v}"><td>第${i + 1}戦</td><td>${n}　<span class="pt">${cm(v)}P</span></td></tr>`).join('')}</table>
       <p>・<b>1着</b>になるとポイントGET！（同着も1着だよ）</p>
@@ -4068,6 +4068,7 @@ const TCGuide = (() => {
       <table data-tab="meter">${[[1, 10, 3], [2, 8, 3], [3, 6, 2], [4, 4, 2]].map(([n, d, w]) => `<tr data-n="${n}" data-d="${d}" data-w="${w}"><td>${n}つ</td><td>発動 <b>1/${d}</b> → 1着確定 <b>1/${w}</b></td></tr>`).join('')}</table>
       <p>・脚質と枠が合って1着が決まると、<b>特別な走り方</b>が見られるよ（脚質ごとに<b>5種類</b>・全部で<b>20種類</b>）</p>
       <p class="note">発動しなくても、枠が合わなくても、普通に1着になるチャンスはあるよ（16頭のレース）</p>
+      <p>・達成した回数と、次のスイッチまであと何回かは、左上の<b>「仲良し回数」「トレーニング回数」</b>のカウンターで見られるよ</p>
       <p class="note">回数は、その馬の分だけ数えるよ（次の色の子に変わると0から）</p>`],
     
     ['戦', '#0e7a55', '馬バトル（友達・通信対戦）', `<p>・「レースへ出走する」→ <b>「馬バトル」</b>で、友達やネットの相手の馬と競走できるよ（馬が<b>5段階目の大きさ</b>の時）</p>
@@ -4078,7 +4079,7 @@ const TCGuide = (() => {
       <p>・応援は<b>最初の直線</b>と<b>コーナー</b>で1回ずつ（<b>2回</b>）</p>
       <p>・チケットは、お世話トークン購入の窓の<b>「使う」</b>で、お世話トークン<b>5個</b>になるよ（好きな時に使える）</p>
       <p class="note">1着確定が1頭だけなら、その馬の勝ち。2頭とも・どちらもなしなら、抽選で決まるよ（応援の逆転もあるよ）</p>
-      <p class="note">通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ごほうびなしだよ</p>
+      <p class="note">通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ご褒美なしだよ</p>
       <p class="note">レースが始まった後にやめても、勝ち負けはそのまま決まるよ。すぐ対戦のチケットは、次にトレーニングセンターを開いた時に受け取れるよ</p>`],
     ['時', '#4a6aa8', '時間で変わるフィールド', `<p>・朝 7:00〜15:59・夕方 16:00〜18:59・夜 19:00〜6:59</p>`],
     
@@ -6152,7 +6153,9 @@ const TCBuy = (() => {
 #tcb .bwhy{flex:none;font-size:12px;font-weight:700;color:#b0445f;white-space:nowrap;padding-right:5px}
 #tcb .bnote{margin:3px 0 0;font-size:11.5px;line-height:1.5;color:#7a5a3a}
 #tcb .bnote b{color:#c2456f}
-#tcb .bg{display:block;width:100%;height:36px;margin:7px 0 0;border-radius:18px;border:2px solid #d9b77c;background:#fff8ec;color:#7a4520;font:700 13px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+#tcb .bft{flex:none;padding:7px 12px 9px;border-top:1.5px solid #ead7b2}
+#tcb .bg{display:block;width:100%;height:36px;margin:0;border-radius:18px;border:2px solid #d9b77c;background:#fff8ec;color:#7a4520;font:700 13px/1 "BIZ UDPGothic","Hiragino Sans",sans-serif;-webkit-tap-highlight-color:transparent}
+@media (max-width:340px){#tcb .tkr .bc{font-size:12.5px;letter-spacing:-.02em}}
 `;
   const P = v => Number(v).toLocaleString('ja-JP') + 'P';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6162,7 +6165,7 @@ const TCBuy = (() => {
   function build(el) {
     style();
     root = document.createElement('div'); root.id = 'tcb'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'お世話トークン購入');
-    root.innerHTML = `<div class="bbk"></div><div class="bsh"><div class="bhd"><b>お世話トークン購入</b><button type="button" class="bx" aria-label="閉じる">✕</button></div><div class="bbd"></div></div>`;
+    root.innerHTML = `<div class="bbk"></div><div class="bsh"><div class="bhd"><b>お世話トークン購入</b><button type="button" class="bx" aria-label="閉じる">✕</button></div><div class="bbd"></div><div class="bft"><button type="button" class="bg" data-b="guide">説明書を見る（当たりの確率）</button></div></div>`;      
     el.appendChild(root);
     const shut = () => { if (!busy && performance.now() - openedAt >= GUARD * 1000) close(); };
     root.querySelector('.bx').addEventListener('click', shut);
@@ -6181,9 +6184,9 @@ const TCBuy = (() => {
     let h = `<div class="bnow"><div><small>今のお世話トークン</small><b class="tk" data-v="stock">${i.stock}<i> / ${i.max}個</i></b></div><div><small>使えるポイント</small><b class="pt" data-v="points">${P(i.points)}</b></div></div>`
       + `<p class="bmsg${note && note.ng ? ' ng' : ''}" aria-live="polite">${note ? esc(note.t) : ''}</p>`;
     
-    if (i.tickets > 0) h += `<div class="brow tkr${i.room < i.ticketN ? ' off' : ''}" data-s="ticket"><span class="bn">${i.ticketN}<i>こ</i></span><span class="bc">チケット ×${i.tickets}枚</span>${i.room < i.ticketN ? `<span class="bwhy">${i.max}個を超える</span>` : `<button type="button" class="bb go" data-b="tk"${busy ? ' disabled' : ''}>使う</button>`}</div>`;
+    if (i.tickets > 0) h += `<div class="brow tkr${i.room < i.ticketN ? ' off' : ''}" data-s="ticket"><span class="bn">${i.ticketN}<i>個</i></span><span class="bc">チケット ×${i.tickets}枚</span>${i.room < i.ticketN ? `<span class="bwhy">${i.max}個を超える</span>` : `<button type="button" class="bb go" data-b="tk"${busy ? ' disabled' : ''}>使う</button>`}</div>`;
     i.packs.forEach(pk => {
-      const ok = pk.state === 'ok', head = `<span class="bn">${pk.n}<i>こ</i></span><span class="bc">${P(pk.cost)}</span>`;
+      const ok = pk.state === 'ok', head = `<span class="bn">${pk.n}<i>個</i></span><span class="bc">${P(pk.cost)}</span>`;
       if (ok && conf === pk.n) h += `<div class="brow cf" data-n="${pk.n}" data-s="confirm">${head}<button type="button" class="bb no" data-b="no"${busy ? ' disabled' : ''}>やめる</button><button type="button" class="bb go" data-b="go" data-n="${pk.n}"${busy ? ' disabled' : ''}>${busy ? '…' : P(pk.cost) + 'で買う'}</button></div>`;
       else if (ok) h += `<div class="brow" data-n="${pk.n}" data-s="ok">${head}<button type="button" class="bb" data-b="ask" data-n="${pk.n}"${busy ? ' disabled' : ''}>買う</button></div>`;
       else h += `<div class="brow off" data-n="${pk.n}" data-s="${pk.state}">${head}<span class="bwhy">${pk.state === 'full' ? `${i.max}個を超える` : 'ポイントが足りない'}</span></div>`;
@@ -6191,8 +6194,7 @@ const TCBuy = (() => {
     h += `<p class="bnote">・持てるのは<b>${i.max}個</b>まで。今はあと<b>${i.room}個</b>買えるよ</p>`
       + `<p class="bnote">・時間でもたまるよ（<b>${i.every}分ごとに${i.step}つ</b>）</p>`
       + `<p class="bnote">・ご飯・お掃除の後の<b>PUSH</b>で使うよ</p>`
-      + `<p class="bnote">・買ったトークンはポイントに戻せないよ</p>`
-      + `<button type="button" class="bg" data-b="guide">説明書を見る（当たりの確率）</button>`;
+      + `<p class="bnote">・買ったトークンはポイントに戻せないよ</p>`;
     root.querySelector('.bbd').innerHTML = h;
   }
   async function act(a, n) {
@@ -7607,7 +7609,7 @@ const TCShoot = (() => {
     opt = opt || {};
     if (!ready() || S) return Promise.resolve({ used: 0, aborted: true });
     stageEl = stage; API = api;
-    cvB = mkCanvas('tcshb', ''); cvG = mkCanvas('tcshg', ''); cvF = mkCanvas('tcshf', '射的抽選：画面をドラッグしてねらいを動かし、「タップで撃つ」で撃つ');      
+    cvB = mkCanvas('tcshb', ''); cvG = mkCanvas('tcshg', ''); cvF = mkCanvas('tcshf', '射的抽選：画面をドラッグして狙いを動かし、「タップで撃つ」で撃つ');      
     gB = cvB.getContext('2d'); gF = cvF.getContext('2d');
     S = { t: 0, gen: (T.gen = (T.gen || 0) + 1), phase: 'title', used: 0, holds: [], plates: [], shards: [], fx: [], sparks: [], sched: [], press: {}, aim: [526, 700], gunAim: [526, 700], shotT: -9, cool: 0,
       ended: false, hold: false, holdT: -9, op: 1, sum: 0, tk: 0, ct: 0, pop: null, cue: null, drag: null, quiet: false, more: false, nextC: 0, bigT: 1, bigM: 1 };
@@ -8346,7 +8348,7 @@ function trainingPanel(screen) {
         <summary>発動のしくみと確率</summary>
         <div class="tr-guide">
           <section><h4>メーターの伸ばし方</h4>
-            <p>お世話25回ごとに、その時のお世話で1つ伸びるよ（200回まで・1つの脚質は4つまで）。<br>エサ＝逃げ　リンゴ＝先行　ニンジン＝差し　お掃除＝追込</p></section>
+            <p>お世話50回ごとに、50回目に選んだお世話で1つ伸びるよ（300回まで・全部で6回。1つの脚質は4つまで）。<br>エサ＝逃げ　リンゴ＝先行　ニンジン＝差し　お掃除＝追込</p></section>
           <p>レースの枠番を引く時に、一緒に抽選するよ。発動した脚質と、引いた枠が合ったら1着確定！（同着も1着だよ）</p>
           ${switches.map(guide).join('')}
           <section><h4>脚質メーター</h4>
@@ -8390,9 +8392,11 @@ function trainingPanel(screen) {
     const value=profile[s.key],tier=s.counts.filter(threshold=>value>=threshold).length-1;
     const waiting=s.key==='training'&&!profile.meters.some(Boolean)&&tier>0;
     const rate=waiting?'待機中':s.rates[tier]?'発動 1/'+s.rates[tier]:'未達';
+    const next=s.counts[tier+1];                       
     return `<section class="tr-counter">
       <h4>${s.name}<b>${value}回</b></h4>
       <div class="tr-switch">${s.label}<span>${rate}</span></div>
+      <p class="tr-next">${next?`あと${next-value}回で 1/${s.rates[tier+1]}`:'スイッチMAX'}</p>
     </section>`;
   }
   function render() {
@@ -8446,33 +8450,37 @@ function trainingPanel(screen) {
 
 
 
+
+
 const TCRun = (() => {
   const AP = p => (typeof window !== 'undefined' && typeof window.TC_ASSET === 'function' ? window.TC_ASSET(p) : p);
   
   const STYLE = tengerSkills.styles, KIND = { esa: 0, apple: 1, carrot: 2, clean: 3 }, ROUNDS = tengerRounds;
-  const RULE = { step: 25, marks: 8, full: 4, openLv: 4, openAt: 200, tickets: ROUNDS.length };      
+  const RULE = { step: 50, marks: 6, full: 4, openLv: 4, openAt: 200, tickets: ROUNDS.length };      
   const COAT = { brown: '茶色', madara: 'ぶち柄', black: '黒', white: '白', hada: '月毛' };              
   const int = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || 0)));
   
   const fresh = () => ({ m: [0, 0, 0, 0], given: 0, use: 0, bond: 0, train: 0, got: 0, tell: 0, tk: 0, places: [] });
-  function clean(r) {                                  
+  function clean(r, cares) {                           
     const d = fresh(); if (!r || typeof r !== 'object') return d;
     if (Array.isArray(r.m)) d.m = d.m.map((_, i) => int(r.m[i], 0, RULE.full));
-    d.given = int(r.given, 0, RULE.marks); d.use = r.use ? 1 : 0; d.bond = int(r.bond, 0, 99999); d.train = int(r.train, 0, 99999);
+    d.given = int(r.given, 0, cares === undefined ? RULE.marks : due(cares)); d.use = r.use ? 1 : 0; d.bond = int(r.bond, 0, 99999); d.train = int(r.train, 0, 99999);
     d.got = r.got ? 1 : 0; d.tell = r.tell ? 1 : 0; d.places = (Array.isArray(r.places) ? r.places : []).slice(0, RULE.tickets).map(v => int(v, 1, 16)); d.tk = Math.min(int(r.tk, 0, RULE.tickets), RULE.tickets - d.places.length);
-    return d;
+    return d;                                          
   }
+  const sum = run => run.m.reduce((a, b) => a + b, 0), done = run => sum(run) >= RULE.marks;      
   const due = c => Math.min(RULE.marks, Math.floor(Math.max(0, +c || 0) / RULE.step));      
   
   function care(run, cares, kind) {
-    const s = KIND[kind], left = due(cares) - run.given; if (s == null || left <= 0) return -1;
+    const s = KIND[kind], left = due(cares) - run.given; if (s == null || left <= 0 || done(run)) return -1;
     const mark = cares % RULE.step === 0 && cares <= RULE.step * RULE.marks;      
     if (!mark && run.use) return -1;                  
     if (run.m[s] >= RULE.full) return -1;             
     run.m[s] += 1; run.given += 1; run.use = 1; return s;
   }
   function next(run, cares) {                          
-    const d = due(cares), p = d - run.given; if (p > 0) return { pend: p };
+    if (done(run)) return null;
+    const d = due(cares), p = Math.min(d - run.given, RULE.marks - sum(run)); if (p > 0) return { pend: p };
     return d < RULE.marks ? { left: RULE.step - Math.max(0, cares) % RULE.step } : null;
   }
   const round = run => ROUNDS[Math.min(run.places.length, ROUNDS.length - 1)];      
@@ -8505,6 +8513,13 @@ const TCRun = (() => {
   const ROW = [384.5, 526.5, 669, 812], EDGE = [358, 531, 724.5, 921, 1110], BH = 69 / 845 * BD.h;      
   const COL = [['#9cc8ff', '#3b87ea', '#1b5cc0'], ['#ffa79d', '#e64a43', '#ab2027'], ['#ffeaa0', '#f0b820', '#b97f08'], ['#9be6ab', '#3cb35c', '#1d7d3b']], INK = ['#1f63c4', '#c02a2c', '#a06a00', '#1f7f3d'];
   const TAG = { y: BD.y + BD.h + 5, h: 35 };                                                    
+  
+  
+  const CN = { x: BD.x, y: TAG.y + TAG.h + 9, w: BD.w, h: 122, hd: 37 }, CT = [
+    { k: 'bond', name: '仲良し回数', sw: '本気スイッチ', ink: '#c02f60', at: tengerSkills.rates.bond.map(q => q[0]).reverse() },
+    { k: 'train', name: 'トレーニング回数', sw: '努力スイッチ', ink: '#15804f', at: tengerSkills.rates.training.map(q => q[0]).reverse() }];
+  const swLv = (i, v) => CT[i].at.filter(n => v >= n).length;      
+  let cs = null, cu = [-9, -9], cimg = null;                                                     
   const TI = { x: 128, y: 1305, r: 83 }, RB = { x: 600, y: 1236, w: 426, h: 426 * 364 / 960 };
   const IM = {}; let A = null, dim = {}, grd = [], sh = null, up = null, prs = { train: -9, race: -9, fit: -9 };
   function img(k, f) { if (IM[k] !== undefined) return; IM[k] = null; const im = new Image(); im.decoding = 'async'; im.onload = () => { (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { IM[k] = im; }); }; im.onerror = () => { IM[k] = undefined; }; im.src = AP(f); }
@@ -8560,14 +8575,46 @@ const TCRun = (() => {
       const hot = nx.pend || nx.left === 1, txt = nx.pend ? `次のお世話でUP！（あと${nx.pend}つ）` : nx.left === 1 ? '次のお世話でメーターUP！' : `次のメーターまであと${nx.left}回`;
       g.fillStyle = hot ? 'rgba(176,46,72,.92)' : 'rgba(40,24,10,.66)'; g.beginPath(); g.roundRect(BD.x + 4, TAG.y, BD.w - 8, TAG.h, TAG.h / 2); g.fill(); H.label(txt, BD.x + BD.w / 2, TAG.y + TAG.h / 2 + 1, 23, '#fff8ea');
     }
+    drawCnt(t, H);
+  }
+  
+  function cntArt(H) {
+    const q = 2.5, c = mk((CN.w + 12) * q, (CN.h + 14) * q), g = c.getContext('2d'); g.scale(q, q); g.translate(6, 4); const { w, h, hd } = CN, m = w / 2;
+    const rr = (x, y, a, b, r) => { g.beginPath(); g.roundRect(x, y, a, b, r); }, lin = (y0, y1, L) => { const k = g.createLinearGradient(0, y0, 0, y1); L.forEach(([p, v]) => k.addColorStop(p, v)); return k; };
+    g.fillStyle = 'rgba(30,18,4,.30)'; rr(2, 5, w, h, 15); g.fill();
+    g.fillStyle = lin(0, h, [[0, '#fbe6a2'], [.3, '#d9a53c'], [.62, '#f6dc8c'], [1, '#b67c1f']]); rr(0, 0, w, h, 14); g.fill();
+    g.save(); rr(4, 4, w - 8, h - 8, 10); g.clip();
+    g.fillStyle = lin(hd, h, [[0, '#fffdf3'], [1, '#fbeccb']]); g.fillRect(0, hd, w, h); g.fillStyle = lin(0, hd, [[0, '#0d6b4a'], [1, '#04422f']]); g.fillRect(0, 0, w, hd);
+    g.fillStyle = 'rgba(255,255,255,.09)'; for (const x of [0, m]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 62, 0); g.lineTo(x + 26, hd); g.lineTo(x, hd); g.closePath(); g.fill(); }      
+    g.fillStyle = '#e3b551'; g.fillRect(0, hd - 2.5, w, 3); g.fillRect(m - 1.5, 0, 3, h); g.restore();
+    c._fix = true; return c;
+  }
+  
+  function drawCnt(t, H) {
+    const g = H.g, run = A.run(); if (!cs) cs = CT.map(c => run[c.k]); if (!cimg) cimg = cntArt(H);
+    g.imageSmoothingQuality = 'high'; g.drawImage(cimg, CN.x - 6, CN.y - 4, CN.w + 12, CN.h + 14);
+    CT.forEach((c, i) => {
+      const hw = CN.w / 2, x = CN.x + hw * (i + .5) + (i ? 1 : -1), v = cs[i], u = t - cu[i], p = u >= 0 && u < .6 ? Math.sin(Math.PI * u / .6) : 0, n = c.at.find(q => v < q), y = CN.y + CN.hd + 29;
+      H.label(c.name, x, CN.y + CN.hd / 2 + 1, i ? 20.5 : 23, '#fff3d0');
+      const s = String(v), fs = (s.length > 3 ? 34 : 42) * (1 + .32 * p); g.font = `900 ${fs}px "BIZ UDPGothic",sans-serif`; const nw = g.measureText(s).width;
+      H.label(s, x - 13, y, fs, c.ink, '#fffaf0', 5); H.label('回', x - 13 + nw / 2 + 15, y + 6, 23, '#7a4520');
+      H.label(n ? `あと${n - v}回でUP` : 'スイッチMAX', x, CN.y + CN.h - 20, 21.5, n ? '#7a4520' : '#b06a12');
+      if (u >= 0 && u < 1) for (let k = 0; k < 6; k++) { const w = (u - k * .04) / .7; if (w > 0 && w < 1) { const a = k * Math.PI / 3 + .4; H.star(x - 8 + Math.cos(a) * (24 + 44 * w), y + Math.sin(a) * (12 + 24 * w), 10 * Math.sin(Math.PI * w), w * 2, 1 - w, k % 2 ? '#ffd766' : i ? '#8fdcb2' : '#ffb3cb'); } }
+    });
+  }
+  
+  function tickCnt(t, free) {
+    const run = A.run(); if (!cs) { cs = CT.map(c => run[c.k]); return; }
+    CT.forEach((c, i) => { const v = run[c.k]; if (v < cs[i]) cs[i] = v; else if (v > cs[i] && free) { const a = swLv(i, cs[i]), b = swLv(i, v); cs[i] = v; cu[i] = t; if (b > a && A.onSwitch) A.onSwitch(c.sw, b, CT[i].at.length); } });
   }
   
   function tick(t, free) {
+    tickCnt(t, free);
     const m = A.run().m; if (!sh) { sh = m.slice(); return; }
     if (up) { if (t - up.t0 > 1.1) { sh[up.i] = up.to; up = null; } return; }
     for (let i = 0; i < 4; i++) { if (m[i] < sh[i]) sh[i] = m[i]; else if (m[i] > sh[i] && free) { up = { i, from: sh[i], to: m[i], t0: t }; if (A.onUp) A.onUp(i, m[i]); return; } }
   }
-  const fitReset = () => { sh = null; up = null; };      
+  const fitReset = () => { sh = null; up = null; cs = null; cu = [-9, -9]; };      
   
   function drawRun(t, H) {
     const g = H.g, op = A.open(), run = A.run(), pend = A.pending(), pop = k => { const q = t - prs[k]; return q >= 0 && q < 0.22 ? 0.94 : 1; };
@@ -8584,7 +8631,7 @@ const TCRun = (() => {
       if (!lk && !off) { g.strokeStyle = '#f0c763'; g.lineWidth = 2.4; g.beginPath(); g.roundRect(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, h / 2 - 1); g.stroke(); }
       H.label(txt, x, y + 1, 23, lk || off ? '#fff8ea' : '#ffeebc'); }
   }
-  const hitFit = (x, y) => x > BD.x && x < BD.x + BD.w && y > BD.y && y < TAG.y + TAG.h;
+  const hitFit = (x, y) => x > BD.x && x < BD.x + BD.w && y > BD.y && y < CN.y + CN.h;      
   const hit = (x, y) => (Math.hypot(x - TI.x, y - TI.y) < TI.r + 6 ? 'train' : x > RB.x - 4 && x < RB.x + RB.w + 4 && y > RB.y - 24 && y < RB.y + RB.h + 2 ? 'race' : null);
   
   function chip(H, kind, x, y, hot) {
@@ -8690,13 +8737,13 @@ const TCRun = (() => {
   function sndRefresh() { const q = rsnd(); if (q) { try { q.refresh(); } catch (e) {   } } }      
 
   function init(a) { A = a; fitReset(); load(); }
-  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, cheer, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: TAG.y + TAG.h + 34,
+  return { STYLE, KIND, RULE, COAT, ROUNDS, fresh, clean, due, care, next, round, over, entry, good, fit, outcome, cheer, init, load, drawFit, drawRun, hitFit, hit, chip, tick, fitReset, press: (k, t) => { prs[k] = t; }, noteY: CN.y + CN.h + 34, done,
     train, trainStop: now => { if (trn) trainEnd(trn, now); }, confirm, race, panel, sndRefresh,
     isOpen: () => !!(trn || go || rc || (panelEl() && panelEl().open)), raceOn: () => !!rc, covers: () => !!(rc || (trn && trn.t0 && !trn.end && performance.now() - trn.t0 > 260)),
     
     back() { if (rc) { rc.end(rc.rank ? 'exit' : 'back'); return true; } if (go) { go.end(false); return true; } if (trn) { trainEnd(trn); return true; } const p = panelEl(); if (p && p.open) { p.close(); return true; } return false; },
     closeAll() { if (rc) rc.end(rc.rank ? 'exit' : 'back'); if (go) go.end(false, true); if (trn) trainEnd(trn, true); const p = panelEl(); if (p && p.open) p.close(); },
-    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get snd() { return rc ? rsnd() : null; }, SKIP_AT, SKIP_OFF } };
+    _t: { get rc() { return rc; }, get trn() { return trn; }, get go() { return go; }, IM, BD, TAG, CN, CT, swLv, get cnt() { return cs; }, TI, RB, ROW, EDGE, bx, by, lvX, get shown() { return sh; }, get up() { return up; }, get snd() { return rc ? rsnd() : null; }, SKIP_AT, SKIP_OFF } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TCRun;
 
@@ -8814,7 +8861,7 @@ const TCDuel = (() => {
         + '<h4>友達とバトル（近くのiPhone）</h4><div class="dr" style="margin-top:0"><button type="button" class="db g" data-d="host">部屋を作る</button><button type="button" class="db g" data-d="join">部屋に入る</button></div>'
         + `<h4>通信対戦（離れていてもOK）</h4>${off ? '<p class="ms c">今は通信対戦を使えないよ（準備中）</p>' : ''}<button type="button" class="db" data-d="q"${off ? ' disabled' : ''}>すぐ対戦<small>勝つとお世話トークン${TK}個チケット×1枚</small></button>`
         + `<div class="dr"><button type="button" class="db w" data-d="rc"${off ? ' disabled' : ''}>番号を作る<small>友達と対戦</small></button><button type="button" class="db w" data-d="rj"${off ? ' disabled' : ''}>番号で入る<small>友達と対戦</small></button></div>`
-        + '<p class="s" style="margin-top:10px">・出走権は使わないよ。何回でも遊べるよ</p><p class="s">・応援できるのは、最初の直線とコーナーの2回</p><p class="s">・通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ごほうびなし</p>');
+        + '<p class="s" style="margin-top:10px">・出走権は使わないよ。何回でも遊べるよ</p><p class="s">・応援できるのは、最初の直線とコーナーの2回</p><p class="s">・通信対戦では、馬の名前は相手に出ないよ。友達とのバトルは、ご褒美なし</p>');
     } else if (s === 'host') {
       body(`<p class="c"><b>部屋を作ったよ</b><br>この番号を友達に教えてね</p><div class="num" aria-label="部屋番号 ${P.code}">${P.code}</div>`
         + (P.step === 'fail' ? '<p class="c ms">部屋を作れなかったよ</p><button type="button" class="db g" data-d="host">もう一度作る</button>' : spin(P.step === 'found' ? '友達が来たよ！つないでいるよ…' : '友達を待っているよ…'))
@@ -9226,7 +9273,7 @@ const TCApp = (() => {
     st.cares = Math.max(0, Math.round(+st.cares || 0)); st.lv = Math.max(0, Math.min(lvOf(st.cares), Math.round(+st.lv || 0)));
     st.hn = hnClean(st.hn);
     
-    st.run = TCRun.clean(st.run); st.tr = Math.max(0, Math.min(10, Math.round(+st.tr || 0))); if (!(+st.trAt > 0)) st.trAt = wallNow(); else st.trAt = +st.trAt;
+    st.run = TCRun.clean(st.run, st.cares); st.tr = Math.max(0, Math.min(10, Math.round(+st.tr || 0))); if (!(+st.trAt > 0)) st.trAt = wallNow(); else st.trAt = +st.trAt;
     st.last = st.last in TCRun.KIND ? st.last : ''; if (!TCRun.good(st.race)) st.race = null;
     st.hb = hbClean(st.hb);
     { const w = st.rw && typeof st.rw === 'object' ? st.rw : {}; st.rw = { n: Math.max(0, Math.round(+w.n || 0)), win: Math.max(0, Math.round(+w.win || 0)), pts: Math.max(0, Math.round(+w.pts || 0)) }; }
@@ -9576,7 +9623,7 @@ const TCApp = (() => {
   function paintName() {
     const b = ov && ov.querySelector('.tcnm'); if (!b) return;
     const nm = farmName(); b.querySelector('.tcnmi').textContent = nm;
-    b.setAttribute('aria-label', `牧場の看板「${nm}」（押すと名前をかえられるよ）`);
+    b.setAttribute('aria-label', `牧場の看板「${nm}」（押すと名前を変えられるよ）`);
     fitName();
   }
   let nmd = null, nmAt = -1e9, nmKind = 'farm';
@@ -9886,6 +9933,8 @@ const TCApp = (() => {
     TCRun.tick(t, !st.visit && !busy && !lotFx() && !resetting && !growing && !growWant() && TCCare.S.fitK > 0.9);      
   }
   function runUp(i, v) { SND.se('tc_se_kira.m4a'); TCCare.S.fx.push({ k: 'tagUI', t0: clock(), x: 210, y: TCRun.noteY + 42, txt: `${TCRun.STYLE[i]}${v >= TCRun.RULE.full ? 'がMAX！' : 'のメーターUP！'}`, size: 34, dur: 2.0 }); }
+  
+  function swUp(name, lv, max) { SND.se('tc_se_kira.m4a'); TCCare.S.fx.push({ k: 'tagUI', t0: clock(), x: 210, y: TCRun.noteY + 42, txt: `${name}${lv >= max ? 'がMAX！' : lv > 1 ? 'がUP！' : 'がON！'}`, size: 34, dur: 2.4 }); }
   function lockMsg(what) { const n = openLeft(); msg(`🔒 お世話をして\n馬を成長させよう！\n5段階目の大きさになったら\n${what}よ${n > 0 ? `\n（お世話あと${n}回）` : ''}`, 3.8); }
   function runTap(k) {                                  
     if (k === 'lockTrain') lockMsg('トレーニングができる');
@@ -10572,9 +10621,9 @@ const TCApp = (() => {
       if (!testOn()) return 'off'; const S = TCCare.S, R = st.run;
       if (k === 'ahead') { gaugeSync(); if (!runOpen()) return 'lock'; if (st.tr >= TCCare.RULE.tr.autoMax) return 'max'; st.trAt = Math.min(st.trAt, tnow()) - 180000; touch(); return 'ok'; }
       if (!testFree() || growing || racing) return 'busy';
-      if (k === 'open' || k === 'adult') { runFresh(); st.race = null; const o = k === 'open'; st.cares = GROW_AT[3] - (o ? 1 : 0); st.lv = o ? 3 : 4; st.run.m = [2, 2, 2, o ? 1 : 2]; st.run.given = o ? 7 : 8; }      
-      else if (k === 'marks') { let n = TCRun.due(st.cares) + 1; if (n > TCRun.RULE.marks) { n = 1; runFresh(); } st.cares = n * TCRun.RULE.step - 1; st.lv = lvOf(st.cares); st.run.given = n - 1; TCRun.fitReset(); }      
-      else if (k === 'm') { R.m = v.slice(0, 4); R.given = Math.min(TCRun.RULE.marks, R.m.reduce((a, b) => a + b, 0)); TCRun.fitReset(); }
+      if (k === 'open' || k === 'adult') { runFresh(); st.race = null; const o = k === 'open'; st.cares = GROW_AT[3] - (o ? 1 : 0); st.lv = o ? 3 : 4; st.run.m = [2, 1, o ? 0 : 1, 0]; st.run.given = o ? 3 : 4; }      
+      else if (k === 'marks') { let n = TCRun.due(st.cares) + 1; if (n > TCRun.RULE.marks || TCRun.done(st.run)) { n = 1; runFresh(); } st.cares = n * TCRun.RULE.step - 1; st.lv = lvOf(st.cares); st.run.given = n - 1; TCRun.fitReset(); }      
+      else if (k === 'm') { R.m = v.slice(0, 4); R.given = Math.min(TCRun.due(st.cares), R.m.reduce((a, b) => a + b, 0)); TCRun.fitReset(); }
       else if (k === 'bond') R.bond = Math.max(0, v | 0); else if (k === 'train') R.train = Math.max(0, v | 0);
       else if (k === 'tr') { if (!runOpen()) return 'lock'; S.tr = S.trShow = st.tr = 9; S.trDrainT = null; S.test = Object.assign(S.test || {}, { trHearts: 1, trWin: !!v }); if (S.stock >= TCCare.RULE.lotStock) TEST.tokens(19); }
       else if (k === 'tickets') { if (!runOpen()) return 'lock'; R.places = []; R.tk = TCRun.RULE.tickets; R.got = 1; st.race = null; }
@@ -10689,7 +10738,7 @@ const TCApp = (() => {
       later.push(() => msg(z.k === 'tk' ? `🎫 前の当たり（チケット ${z.n || 1}枚）を受け取ったよ` : z.k === 'ct' ? `🎫 前の当たり（バトルコイン増幅チケット ×${+z.x === 5 ? 5 : 2}）を受け取ったよ` : `🎁 前の当たり（${v.toLocaleString('ja-JP')}P）を受け取ったよ`, 3.6));
     }
     accrue(tnow()); heartAccrue(tnow()); trAccrue(tnow());      
-    TCRun.init({ run: () => st.run, next: () => TCRun.next(st.run, st.cares), open: runOpen, pending: racePend, name: horseName, ov: () => ov, box: () => ov.querySelector('.tcwr'), se: SND.se, fade: SND.fade, onUp: runUp });      
+    TCRun.init({ run: () => st.run, next: () => TCRun.next(st.run, st.cares), open: runOpen, pending: racePend, name: horseName, ov: () => ov, box: () => ov.querySelector('.tcwr'), se: SND.se, fade: SND.fade, onUp: runUp, onSwitch: swUp });      
     TCDuel.init(DUEL);      
     if (window.TCDrop) TCDrop.load().catch(() => { });      
     if (window.TCShoot && ultraOwned()) TCShoot.load().catch(() => { });      
