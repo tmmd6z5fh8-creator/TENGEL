@@ -369,7 +369,7 @@ try:
                          "const b = q('#bgBody'); return Math.ceil(10 + q('#bgSheet .mdhead').offsetHeight + (b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top + 18) + q('#bgFoot').offsetHeight + 4); }")
         pg.set_viewport_size({'width': 390, 'height': min(1600, hh)}); pg.wait_for_timeout(400); calm()
         pg.evaluate("() => { const w = document.querySelector('#bgWrap'); w.scrollLeft = 0; w.scrollTop = 0; document.querySelector('#bgBody').scrollTop = 0; }"); pg.wait_for_timeout(300)
-        info = pg.evaluate(BOX_JS, ['#bgSheet .mdbox', ['[data-bg=help]', '.bgnote', '.bgpg', '.bgt tbody tr:nth-child(2)', '.bgerr', '#bgFoot [data-bg=make]']])
+        info = pg.evaluate(BOX_JS, ['#bgSheet .mdbox', ['[data-bg=help]', '.bgnote', '.bgxl', '.bgpg', '.bgt tbody tr:nth-child(2)', '.bgerr', '#bgFoot [data-bg=make]']])
         bb = pg.locator('#bgSheet .mdbox').bounding_box()
         pg.screenshot(path=f'{RAW}/md_bulk.png', clip={'x': bb['x'], 'y': bb['y'], 'width': bb['width'], 'height': bb['height']}, animations='disabled')
         META['md_bulk'] = info; print('  📸 md_bulk', info['W'], 'x', info['H'])

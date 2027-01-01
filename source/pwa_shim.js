@@ -224,7 +224,8 @@ if (window.__NATIVE) (function () {
     return putMeta(slotsMeta).then(function () { emitSlots(); return name; });
   }
   // レースを1つずつ足す・直す（同じ id は上書き）。アプリで入力したレースなど。「ひとつ前」は残さない（まるごと入れ替えたときだけ残す）
-  function upsertRows(n, rows) {
+  //   第4.335版：opt.keepPrev（まとめてデータを作成・App Store版）の ときは、入れる 前の 中身を「ひとつ前」に 残す
+  function upsertRows(n, rows, opt) {
     n = +n; if (!okN(n)) return Promise.reject(new Error(NO_N));
     if (n === 1 && FIX1) return Promise.reject(new Error(NO_ADD1));
     need();
@@ -248,8 +249,9 @@ if (window.__NATIVE) (function () {
     rows.forEach(function (r) { map.set(r.id, r); });
     var list2 = Array.from(map.values());
     var doc = Object.assign({ source: 'input', file: '', at: now }, withoutRows(cur) || {}, { id: 'slot:' + n, rows: list2, n: list2.length, lastDate: lastDate(list2), edited: now });
-    return putMeta(doc).then(function () {
-      slotDocs[n] = doc; slotMaps[n] = null;
+    var prev = opt && opt.keepPrev ? prevOf(n) : null;
+    return (prev ? (function () { var t2 = idb.transaction('meta', 'readwrite'), ms = t2.objectStore('meta'); ms.put(doc); ms.put(prev); return done(t2); })() : putMeta(doc)).then(function () {
+      slotDocs[n] = doc; slotMaps[n] = null; if (prev) prevDocs[n] = prev;
       if (slotsMeta.active === n) { mem.races = slotMap(n); notify('races'); }
       emitSlots(); return doc;
     });
@@ -1400,7 +1402,7 @@ if (window.__NATIVE) (function () {
       formed: wellFormed,
       doc: function (n) { return n === 1 ? mother1 : slotDocs[n]; },
       // レースを1つずつ足す・直す・消す（アプリで入力したレースなど）
-      upsert: function (n, rows) { return slotGuard(n) || ready.then(function () { return upsertRows(n, rows); }); },
+      upsert: function (n, rows, opt) { return slotGuard(n) || ready.then(function () { return upsertRows(n, rows, opt); }); },
       remove: function (n, ids) { return ready.then(function () { return removeRows(n, ids); }); },
       key: rowKey
     },

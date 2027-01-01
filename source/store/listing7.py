@@ -57,7 +57,7 @@ DESCRIPTION = f'''【スクショを入れるだけで、レースを判定！�
 ・買い目編集：区分ごとに、1着→2着と3着を自由に変更。マザーデータを使っているときは、その場でそのデータでの的中数を計算
 ・単勝5連勝：5つのレースを読み取るだけで、予算に合わせて組み立て。ゾーンは「自分で選ぶ」か「ランダム」
 ・収支の記録：券種ごとの購入額・回収額と、月ごと・年ごとの回収率
-・マザーデータ：参考値のもとになる自分のデータ。結果を記録したレースがそのまま入るほか、表に打ちこんでまとめて入れられます（1ページ10レース・最大200レース）
+・マザーデータ：参考値のもとになる自分のデータ。結果を記録したレースがそのまま入るほか、アプリの表やExcelファイル（.xlsx）・CSVから、まとめて入れられます（一度に1,000レースまで・Excelの雛形つき）
 ・説明書つき：画面の写真つきの説明書を、アプリの中でいつでも読めます
 ・着せ替え：36のテーマ（色・字・絵・的中の演出）。ポイントで解放（壁紙パックの10テーマは買い切り・ウルトラパックの6テーマは買ったあとにポイントで解放・壁紙チケットで50%オフ）
 ・ウルトラパック（買い切り）：トレーニングセンターの射的抽選・TENGERカードバトルの新弾パック「五宝の覚醒」・新しい壁紙6種類と結果ボード6枚。購入特典つき（壁紙チケット・ポイント・バトルコイン増幅チケット）
@@ -115,19 +115,19 @@ COPYRIGHT = '2026 ' + (LEGAL.get('seller') or '（Apple Developerに登録した
 #   12/22 の 見直し（Apple の「App Review ヘルプ」2026年12月：試した 端末と iOS・外の サービス・国による 違いを 書く）：日本だけ・試した iPhone（XX は 出す人が 書きかえる）・外の サービス を 足して、
 #   ボタンの 名前を 今の アプリと 同じ 字に した（「出る確率」「説明書を見る（当たりの確率）」）。着せ替えの 1行・記録の オフライン・対戦の 連勝の 文は 外した（ポイントが もらえる ことは Points の 段に ある）
 # 第4.334版（2027/1/1）：判定の 後に 券種を 選ぶ 形に なったので、予約の 段と 見方の 1番に 足した（「Records are never sent.」は 長さの ため 外した：画像を 送らない ことは 2番に ある）
-REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads on the device from their own screenshots) and shows suggested popularity "zones" for the chosen bet types, based on past race statistics stored on the device. For adults (18+). Distributed in Japan only; same features for everyone.
+REVIEW_NOTES = '''This app analyzes horse-racing odds that the user enters (or reads on the device from their own screenshots) and shows suggested popularity "zones" for the chosen bet types, based on race statistics on the device. For adults (18+). Sold in Japan only; same features for everyone.
 iPhone-only, portrait (iPad: compatibility mode). Tested on: iPhone XX (iOS XX).
-External services: Google Firebase (optional online features) and GitHub Pages (data file, support and legal pages). No ads, analytics or AI services.
+External services: Google Firebase (optional online features), GitHub Pages (data file, support and legal pages). No ads, analytics or AI services.
 
 No real-money gambling: no betting, no ticket purchase, no link to any betting service, no cash-out. Users only record their own results and spending. The first-launch notice: betting is 20+ in Japan, play responsibly, no tickets sold, no profit promised.
 
 Points (in-app currency, never convertible to money):
 - 8,000 on first launch. Judging a race: 1,000. Unlocks: bet types 500, data slots 23,000, themes 17,500-42,000, result boards 12,500-37,000, mini games 3,000 each, care tokens 100 each, 3D figures 22,000/36,000.
-- Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, a daily login bonus and Card Battle win streaks also give points.
+- Consumable IAPs and monthly auto-renewable subscriptions (Settings > ポイント). Purchased points never expire; subscription points last 30 days. No free trial. Missions, login bonuses and Card Battle streaks also give points.
 - Points and unlocks stay on the device (lost on deletion).
 - Non-consumables: ウルトラパック (4,400 yen: 射的抽選 game, card set, 6 themes, 6 boards, bonus), 壁紙パック and 結果ボードカスタム (1,500 yen each: 10 themes / 10 boards, one per 5 races read), お得パック (2,200 yen, both; shown only while the user owns neither). 「購入を復元」 restores them.
 
-Reservations and results: after a judgment the user picks bet types and horses, then taps 「買い目を予約」. A local notification comes 15 minutes after the start time. The user enters the result and sees a short animation and board. Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
+Reservations and results: after a judgment the user picks bet types and horses, then taps 「買い目を予約」. A local notification comes 15 minutes after the start time. Entering the result shows a short animation and board. Flashing (under 3 per second) can be turned off (Settings > 的中の演出).
 
 Mini games (no real money):
 - TENGER Card Battle (3,000-point unlock): vs the computer, a nearby friend (local network), or 通信対戦 (online via our server). Battle coins: from play, missions and the login bonus, or bought with points (30 for 5,000 to 1,200 for 100,000); never wagered or cashed out. Card packs cost coins; odds shown (「出る確率」). Online quick-match wins give random booster tickets (odds shown).
@@ -139,7 +139,7 @@ Optional online features (opt-in; anonymous sign-in; data stored in Japan; no re
 How to review (no account needed):
 1. 判定 tab > 「入力例を入れる」, then pick bet types: full judgment for a fictional race.
 2. 「オッズ画像から読み取る」 reads text in the user's screenshots on the device (Vision); images never leave it.
-3. Settings > データの更新 downloads past-race data (JSON only, no code).
+3. Settings > データの更新 downloads past-race data (JSON only, no code). Races can be imported (.xlsx/.csv, on device).
 4. Card Battle (the launch gift covers its unlock) works alone vs the computer.'''
 
 FIELDS = [  # (区分, 項目, 値, 上限, 単位, メモ)

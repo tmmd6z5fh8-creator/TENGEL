@@ -28,7 +28,7 @@ print('■ アプリの 中（Swift）')
 sw = open('ios/Tengel.swiftpm/AppFiles.swift', encoding='utf8').read(); bi = open('build_ios.py', encoding='utf8').read(); st = open('ios/ci/selftest.js', encoding='utf8').read(); rs = open('ios/ci/run.sh', encoding='utf8').read()
 check('body = AppPack.data(named: name) ?? AppFiles.webFile(named: name)' in sw and 'let from = body.startIndex' in sw and '(from + range.lowerBound)..<(from + range.upperBound)' in sw and 'options: .alwaysMapped' in sw.split('enum AppPack {')[1].split('enum AppFiles {')[0], '箱を 先に 見る・一部分（Range）は 箱の 中の はじまりから・箱は メモリに 写す だけ')
 check('e[1] >= 0, e[2] > 0, e[1] <= box.count - e[2]' in sw and 'boxes.indices.contains(e[0])' in sw, '目次が おかしい ときは 出さない（落ちない）')
-check("if os.environ.get('IOS_PACK') == '1':" in bi and 'PH === 8 ? phasePack' in st and 'phase "$IPHONE" iphone 8 700 pack-img report-8' in rs and '-f "$ROOT/ci/FAST"' in rs, 'IOS_PACK=1 で まとめる・GitHub の Mac で 中身を 見る')
+check("if os.environ.get('IOS_PACK') == '1':" in bi and 'PH === 8 ? phasePack' in st and 'phase "$IPHONE" iphone 8 700 pack-img bulk-xl report-8' in rs and '-f "$ROOT/ci/FAST"' in rs, 'IOS_PACK=1 で まとめる・GitHub の Mac で 中身を 見る')
 
 print('■ 組み立て（IOS_PACK=1 と なし：素材は 手元に ある もの・ダミーの 鍵）')
 O = tempfile.mkdtemp(); E = dict(os.environ, TENGEL_DATA_KEY='0' * 32, APP_VER='2027.01.01-4'); [E.pop(k, None) for k in ('IOS_TEAM', 'SRV_PLIST', 'IOS_PACK', 'TENGEL_TEST')]

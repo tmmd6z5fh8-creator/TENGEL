@@ -5,9 +5,9 @@
 #    あと、着順は馬番じゃなく、馬の人気順で打ち込んでね！みたいな説明を上に追加してほしい！で、最初のまとめてデータを作成のボタンの隣にビックリマーク付けて、まとめてデータの説明が
 #    でるようにして！あと、今買い目などに表示されている買い目ごとの%や何本のデータを元に、みたいな表示はテンゲルデータでは出ないようにして！テンゲルデータでは、文字だけ！
 #    その他、自分で作成するマザーデータには、今まで通り表示されるようにして！」・18:09「Excelから入れる形は無くしていいよ！」
-#   ① まとめてデータを作成（表）：1ページ 10レース・➕で 20ページまで・見せるのは 今の ページ だけ・日付／馬場は 上の 行・R は ＋1 を 引きつぐ・赤い 行・下書き・入れる 先を 選ぶ（テンゲルデータは だめ・🔒）・上書き／とばす
+#   ① まとめてデータを作成（表）：1ページ 10レース・➕で 100ページまで（第4.335版）・見せるのは 今の ページ だけ・日付／馬場は 上の 行・R は ＋1 を 引きつぐ・赤い 行・下書き・入れる 先を 選ぶ（テンゲルデータは だめ・🔒）・上書き／とばす
 #   ② 設定の「📝 まとめてデータを作成」と 横の「!」（説明：TengelHelp の 'bulk'）・表の 上の「!」
-#   ③ App Store版は Excel・CSV・貼り付けで 入れる 形 なし（入力用の Excel の ひな形も アプリに 入れない）・書き出す（CSV）は 残る
+#   ③ App Store版は Excel・CSV・貼り付けで 入れる 形 なし（マザーデータの 編集の 中。第4.335版から「まとめてデータを作成」の 表に Excel の 雛形から 入れられる：test_v335.py）・書き出す（CSV）は 残る
 #   ④ テンゲルデータ（1つ目）の ときは 文字だけ（参考的中率・レース判定の 率・3連単ゾーン的中・全文コピー・買い目の「選んだ馬で ○%」・買い目編集の 数と ％・単勝5連勝の 目安）。マザーデータ①〜③は 前と 同じ
 #   python3 test_v249.py
 import datetime, json, os, random, re, shutil, subprocess, sys, time
@@ -22,8 +22,8 @@ def check(c, label):
 
 ui = open('pwa_ui.js', encoding='utf8').read(); note = open('pt_note.js', encoding='utf8').read(); src = open('src.html', encoding='utf8').read()
 print('■ ファイル')
-check("const BG_ROWS = 10, BG_MAXP = 20, BG_KEY = 'tengel.bulkgrid';" in ui and 'function bgOpen(pre)' in ui and 'function bgApply(n, mode)' in ui,
-      '表：1ページ 10レース・20ページまで・下書きは tengel.bulkgrid（pwa_ui.js）')
+check("const BG_ROWS = 10, BG_MAXP = 100, BG_KEY = 'tengel.bulkgrid', BG_MAX = BG_ROWS * BG_MAXP;" in ui and 'function bgOpen(pre)' in ui and 'function bgApply(n, mode)' in ui,
+      '表：1ページ 10レース・100ページまで・下書きは tengel.bulkgrid（pwa_ui.js）')
 check("id=\"bgOpenBtn\">📝 まとめてデータを作成</button><button class=\"bgq\" type=\"button\" id=\"bgHelpBtn\"" in ui and "window.TengelHelp.open('bulk', bh)" in ui,
       '設定の「📝 まとめてデータを作成」の 隣に「!」（説明は TengelHelp の bulk）')
 check("${NATIVE ? '<div id=\"smPreview\"></div>' : `" in ui and "if ($('#smPick')) $('#smPick').onclick" in ui and "if ($('#smFile')) $('#smFile').onchange" in ui
@@ -31,8 +31,8 @@ check("${NATIVE ? '<div id=\"smPreview\"></div>' : `" in ui and "if ($('#smPick'
       'App Store版は Excel・CSV・貼り付けの 入れ方を 出さない（Web版 だけ）・ひな形の ボタンは なし')
 check("bulk: ['まとめてデータの作り方', hBulk]" in note and '<b>馬の人気順</b>で入れる（馬番じゃないよ' in note, '説明（pt_note.js）：まとめてデータの作り方（着順は 人気順）')
 bp = open('build_pwa.py', encoding='utf8').read(); bi = open('build_ios.py', encoding='utf8').read()
-check("shutil.copy(os.path.join(HERE, 'templates', 'mother_template.xlsx')" not in bp and "files['mother_template.xlsx']" not in bi and os.path.exists('templates/mother_template.xlsx'),
-      '入力用の Excel の ひな形は アプリに 入れない（templates/ の ファイルは 残す）')
+check("shutil.copy(os.path.join(HERE, 'templates', 'mother_template.xlsx')" not in bp and "files['mother_template.xlsx']" not in bi and not os.path.exists('templates/mother_template.xlsx') and os.path.exists('templates/bulk_template.xlsx'),
+      '前の 入力用 Excel（mother_template.xlsx）は ない（第4.335版で 表の 雛形 bulk_template.xlsx に）')
 check(src.count('HIDEN(J)') >= 14 and "if (HIDEN(J)) return '';      // 第4.249版：テンゲルデータは 文字だけ" in src and '${fxd ? \'\' : `<div class="zr-stat">' in src
       and "${noData || fxd ? '' : `<div class=\"zsum\">" in src and "plan.races.some(r => r.J && HIDEN(r.J))" in src,
       'テンゲルデータの ときは ％・数を 出さない（判定・全文・買い目の 行・買い目編集・単勝5連勝：src.html）')
@@ -46,7 +46,7 @@ subprocess.run(['python3', 'build_pwa.py', os.path.join(SRV, 'APP')], check=True
                env=dict({k: v for k, v in os.environ.items() if k != 'TENGEL_TEST'}, HIST='hist_280.json', DROP='', TARGET='app'))
 pth = os.path.join(SRV, 'APP', 'index.html'); html = open(pth, encoding='utf8').read()
 check(not os.path.exists(os.path.join(SRV, 'APP', 'mother_template.xlsx')) and 'mother_template' not in html and 'smTpl' not in html,
-      'アプリの 中に ひな形（mother_template.xlsx）が ない')
+      'アプリの 中に 前の ひな形（mother_template.xlsx）が ない')
 assert "window.__NATIVE = location.protocol === 'tengel:';" in html
 open(pth, 'w', encoding='utf8').write(html.replace("window.__NATIVE = location.protocol === 'tengel:';", 'window.__NATIVE = true;'))
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT), '--directory', SRV], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
@@ -180,8 +180,8 @@ try:
               and pg.evaluate("document.querySelector('#bgOpenBtn').nextElementSibling.id") == 'bgHelpBtn', '「📝 まとめてデータを作成」の 隣に「!」')
         pg.locator('#bgHelpBtn').click(); pg.wait_for_timeout(400)
         ht = T('#tgHelp') or ''
-        check(N('#tgHelp[data-kind=bulk]') == 1 and 'まとめてデータの作り方' in ht and '人気順' in ht and '200レース' in ht and 'テンゲルデータには入れられないよ' in ht,
-              '「!」→ まとめてデータの作り方（人気順・200レース・テンゲルデータには入れられない）')
+        check(N('#tgHelp[data-kind=bulk]') == 1 and 'まとめてデータの作り方' in ht and '人気順' in ht and '1,000レース' in ht and '雛形をダウンロード' in ht and 'テンゲルデータには入れられないよ' in ht,
+              '「!」→ まとめてデータの作り方（人気順・1,000レース・Excelの雛形・テンゲルデータには入れられない）')
         pg.locator('#tgHelp .pnx').click(); pg.wait_for_timeout(300)
         check(N('#tgHelp') == 0, '説明を 閉じる')
 
@@ -222,14 +222,14 @@ try:
         check(ph2 == [['↑' + SHOW18, '↑4', '↑良'], ['', '', '—']], f'うすい 字は 次に 打つ 空の 行 まで（その 下の 空の 行は 何も 出さない：{ph2}）')
         er = T('#bgErr') or ''
         check('3行目：着順（1〜頭数の人気）' in er and N('#bgBody tr.bgrow[data-i="2"] .bad') == 1 and N('#bgBody tr.bgrow[data-i="2"] [data-k=p1].bad') == 1, f'赤い 行の わけ（{er.strip()[:40]}）')
-        check('まとめてデータをこれで作成する（2レース）' in (T('#bgFoot [data-bg=make]') or '') and '赤い行 1つ' in (T('#bgSum') or ''), '「まとめてデータをこれで作成する（2レース）」・赤い行 1つ')
-        # ページ：➕で 20ページまで（DOM は 10行 だけ）
-        for _ in range(19): pg.locator('#bgBody [data-bg=add]').click(); pg.wait_for_timeout(60)
-        check((T('#bgPgl') or '') == '20／20ページ' and N('#bgBody tr.bgrow') == 10 and pg.evaluate("document.querySelector('#bgBody tr.bgrow').dataset.i") == '190'
-              and pg.evaluate("document.querySelector('#bgBody [data-bg=add]').disabled") and '20ページまで' in (T('#bgBody [data-bg=add]') or ''),
-              f'➕で20ページ（200レース）まで・見せるのは 今の ページの 10行 だけ（{T("#bgPgl")}）')
+        check('まとめてデータをこれで作成する（2レース）' in (T('#bgFoot [data-bg=make]') or '') and '赤い行 1行' in (T('#bgSum') or ''), '「まとめてデータをこれで作成する（2レース）」・赤い行 1行')
+        # ページ：➕で 100ページまで（DOM は 10行 だけ）
+        for _ in range(99): pg.evaluate("document.querySelector('#bgBody [data-bg=add]').click()")
+        check((T('#bgPgl') or '') == '100／100ページ' and N('#bgBody tr.bgrow') == 10 and pg.evaluate("document.querySelector('#bgBody tr.bgrow').dataset.i") == '990'
+              and pg.evaluate("document.querySelector('#bgBody [data-bg=add]').disabled") and '100ページまで' in (T('#bgBody [data-bg=add]') or ''),
+              f'➕で100ページ（1,000レース）まで・見せるのは 今の ページの 10行 だけ（{T("#bgPgl")}）')
         pg.locator('#bgBody [data-bg=prev]').click(); pg.wait_for_timeout(100)
-        check((T('#bgPgl') or '') == '19／20ページ', '◀ で 前のページ')
+        check((T('#bgPgl') or '') == '99／100ページ', '◀ で 前のページ')
         # 下書き：閉じて 開いても 残る（空の ページは 1ページに）
         pg.locator('#bgSheet .mdx').click(); pg.wait_for_timeout(300)
         check(N('#bgSheet') == 0 and '（下書き 3レース）' in (T('#bgOpenBtn') or '') and '（下書き 3レース）' in (T('#mdBulkBtn') or ''), f'閉じると ボタンに「（下書き 3レース）」（{T("#bgOpenBtn")}）')

@@ -86,7 +86,8 @@ for f in sorted(os.listdir(os.path.join(web, 'manual'))):
     files[f] = 'manual/' + f
 for f in sorted(os.listdir(os.path.join(web, 'fonts'))):
     files[f] = 'fonts/' + f   # フォント（SIL OFL 1.1・ファイルはそのまま。ライセンスは「このアプリについて」）
-# 第4.249版：入力用 Excel の ひな形（第4.123版：mother_template.xlsx）は 入れない（App Store版は 表で まとめて 入れる）
+if os.path.exists(os.path.join(web, 'bulk_template.xlsx')):
+    files['bulk_template.xlsx'] = 'bulk_template.xlsx'   # 第4.335版：「まとめてデータを作成」の Excel の 雛形（「雛形をダウンロード」で 共有シートへ）
 if os.path.exists(os.path.join(web, 'tc_bundle.js')):
     files['tc_bundle.js'] = 'tc_bundle.js'   # トレーニングセンターの 本体（第4.130版：丸い ボタン（第4.138版から 右上）を 押した ときに 読む）
 for f in ('tc_race.html', 'tc_race.js'):

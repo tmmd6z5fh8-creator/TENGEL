@@ -603,11 +603,20 @@ g = o.get("range") or {}; m = o.get("img") or {}; v = o.get("video") or []; a = 
 ok = o.get("boxes", 0) >= 3 and o.get("files", 0) > 60 and o.get("nbad") == 0 and g.get("s") == [206] * 4 and g.get("same") == [True] * 4 and g.get("c") is True and m.get("n", 0) > 20 and m.get("ok") == m.get("n") and v and all(x[0] > 0 and x[2] == 0 for x in v) and a and all(x > 0 for x in a) and (o.get("font") or [0])[0] > 0 and not o.get("errors")
 print("boxes %s files %s bytes %s bad %s %s range %s img %s/%s %s video %s audio %s font %s %sms errors %d -> %s" % (o.get("boxes"), o.get("files"), o.get("bytes"), o.get("nbad"), json.dumps(o.get("bad"), ensure_ascii=False)[:300], json.dumps(g, ensure_ascii=False)[:200], m.get("ok"), m.get("n"), m.get("ng"), v, a, o.get("font"), o.get("ms"), len(o.get("errors") or []), "OK" if ok else "CHECK"))
 '
+# 第4.335版：まとめてデータを作成の Excel（雛形が 読める・空の 雛形は 断る・小さい Excel が 2レースに・自分で ほどく 所・本物の 画面）
+XLPY='
+import json, sys
+try: o = json.load(open(sys.argv[1]))
+except Exception as e: print("no report -> CHECK"); sys.exit(0)
+x = o.get("excel") or {}; u = o.get("excelUi") or {}
+ok = x.get("ok") is True and x.get("maxp") == 100 and u.get("okRows") == 2 and u.get("row", "").endswith(",1,良,1400,12,2.1,18.5,1,4,2") and len(u.get("btns") or []) == 2 and not [b for b in u["btns"] if "over" in b] and u.get("wide", 9) <= 1
+print(json.dumps({k: x.get(k) for k in ("bytes", "blank", "same", "ds", "rows", "exception") if k in x}, ensure_ascii=False)[:330], json.dumps(u, ensure_ascii=False)[:420], "-> OK" if ok else "-> CHECK")
+'
 # 第4.332版：いそぎの 確かめ（ci/FAST が ある とき だけ）：3通りの 組み立て と 素材の 箱だけ → おわり（10分 くらい。ふだんは 全部）
 if [ -f "$ROOT/ci/FAST" ] && [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
   xcrun simctl install "$IPHONE" "$APP" > "$OUT/iphone-install.txt" 2>&1 && say "== iPhone: installed (fast)"
-  phase "$IPHONE" iphone 8 700 pack-img report-8; say "   v4.332 pack: $(python3 -c "$PACKPY" "$OUT/iphone-report-8.json" 2>&1)"
+  phase "$IPHONE" iphone 8 700 pack-img bulk-xl report-8; say "   v4.332 pack: $(python3 -c "$PACKPY" "$OUT/iphone-report-8.json" 2>&1)"; say "   v4.335 excel: $(python3 -c "$XLPY" "$OUT/iphone-report-8.json" 2>&1)"
   applog "$IPHONE" iphone; xcrun simctl shutdown "$IPHONE" > /dev/null 2>&1
   find "$HOME/Library/Logs/DiagnosticReports" -name "*.ips" -newer "$S" 2> /dev/null | while read -r f; do grep -q "テンゲル\|AppModule" "$f" && cp "$f" "$OUT/crash-$(basename "$f")"; done
   say "== done (fast)"; exit 0
@@ -871,7 +880,7 @@ print("before bets %s setting %s backup %s -> after db %s native %s first-gate %
     fi
   fi
   # 第4.332版：素材の 箱（pk_*.bin）が 本物の WKWebView で 前と 同じに 読めるか（ほかの 段の 後：はじめの 画面の 確かめに さわらない）
-  phase "$IPHONE" iphone 8 700 pack-img report-8; say "   v4.332 pack: $(python3 -c "$PACKPY" "$OUT/iphone-report-8.json" 2>&1)"
+  phase "$IPHONE" iphone 8 700 pack-img bulk-xl report-8; say "   v4.332 pack: $(python3 -c "$PACKPY" "$OUT/iphone-report-8.json" 2>&1)"; say "   v4.335 excel: $(python3 -c "$XLPY" "$OUT/iphone-report-8.json" 2>&1)"
   applog "$IPHONE" iphone
   xcrun simctl shutdown "$IPHONE" > /dev/null 2>&1
 fi

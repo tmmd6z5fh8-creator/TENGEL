@@ -102,7 +102,7 @@
       if (dv.getUint32(p, true) !== 0x02014b50) break;
       const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
       const name = td.decode(buf.subarray(p + 46, p + 46 + nlen));
-      ents[name.toLowerCase()] = { method: dv.getUint16(p + 10, true), csize: dv.getUint32(p + 20, true), loff: dv.getUint32(p + 42, true) };
+      ents[name.toLowerCase()] = { method: dv.getUint16(p + 10, true), csize: dv.getUint32(p + 20, true), size: dv.getUint32(p + 24, true), loff: dv.getUint32(p + 42, true) };
       p += 46 + nlen + elen + clen;
     }
     async function text(name) {
@@ -111,11 +111,40 @@
       const data = buf.subarray(start, start + e.csize);
       if (e.method === 0) return td.decode(data);
       if (e.method !== 8) throw new Error('読めない圧縮形式だよ');
-      if (typeof DecompressionStream === 'undefined') throw new Error(NATIVE ? 'この端末ではExcelファイルを直接読めないよ（iOS・iPadOSを新しくするか、下の「貼り付け」で入れてね）' : 'このiPhoneではExcelファイルを直接読めないよ（iOSを新しくするか、下の「貼り付け」で入れてね）');
+      if (typeof DecompressionStream === 'undefined') { if (NATIVE) return td.decode(inflateRaw(data, e.size)); throw new Error('このiPhoneではExcelファイルを直接読めないよ（iOSを新しくするか、下の「貼り付け」で入れてね）'); }      // 第4.335版：アプリは iOS 16.0 から なので 自分で ほどく
       const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
       return td.decode(out);
     }
-    return { text };
+    return { text, has: name => !!ents[String(name).toLowerCase()] };
+  }
+  // 生の Deflate（RFC 1951）を ほどく。DecompressionStream（iOS 16.4〜）が ない 端末で Excel を 読む ため（第4.335版・App Store版）
+  function inflateRaw(src, size) {
+    let out = new Uint8Array(size > 0 && size < 2e8 ? size : Math.max(1024, src.length * 8)), op = 0, pos = 0, hold = 0, nb = 0;
+    const bits = n => { while (nb < n) { if (pos >= src.length) throw new Error('ファイルが途中で切れているみたい'); hold |= src[pos++] << nb; nb += 8; } const v = hold & ((1 << n) - 1); hold >>>= n; nb -= n; return v; };
+    const room = n => { if (op + n > out.length) { const t = new Uint8Array(Math.max(out.length * 2, op + n)); t.set(out.subarray(0, op)); out = t; } };
+    const tree = lens => { const cnt = new Uint16Array(16), off = new Uint16Array(16), sym = new Uint16Array(lens.length); for (const l of lens) cnt[l]++; cnt[0] = 0; for (let i = 1; i < 16; i++) off[i] = off[i - 1] + cnt[i - 1]; lens.forEach((l, i) => { if (l) sym[off[l]++] = i; }); return { cnt, sym }; };
+    const read = t => { let code = 0, first = 0, at = 0; for (let l = 1; l < 16; l++) { code |= bits(1); const c = t.cnt[l]; if (code - first < c) return t.sym[at + code - first]; at += c; first = (first + c) << 1; code <<= 1; } throw new Error('ファイルの中身がこわれているみたい'); };
+    const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DX = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+    for (let last = 0; !last;) {
+      last = bits(1); const type = bits(2);
+      if (type === 0) { hold = 0; nb = 0; const n = src[pos] | (src[pos + 1] << 8); pos += 4; if (pos + n > src.length) throw new Error('ファイルが途中で切れているみたい'); room(n); out.set(src.subarray(pos, pos + n), op); op += n; pos += n; continue; }
+      let lt, dt;
+      if (type === 1) { const a = []; for (let i = 0; i < 288; i++) a.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8); lt = tree(a); dt = tree(new Array(30).fill(5)); }
+      else if (type === 2) {
+        const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = new Array(19).fill(0), OR = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], a = [];
+        for (let i = 0; i < nc; i++) cl[OR[i]] = bits(3);
+        const ct = tree(cl);
+        while (a.length < nl + nd) { const q = read(ct); if (q < 16) a.push(q); else { const v = q === 16 ? a[a.length - 1] : 0, n = q === 16 ? 3 + bits(2) : q === 17 ? 3 + bits(3) : 11 + bits(7); for (let i = 0; i < n; i++) a.push(v || 0); } }
+        lt = tree(a.slice(0, nl)); dt = tree(a.slice(nl, nl + nd));
+      } else throw new Error('ファイルの中身がこわれているみたい');
+      for (;;) {
+        const q = read(lt); if (q < 256) { room(1); out[op++] = q; continue; } if (q === 256) break;
+        const n = LB[q - 257] + bits(LX[q - 257]), e = read(dt), back = DB[e] + bits(DX[e]); if (!(back <= op)) throw new Error('ファイルの中身がこわれているみたい');
+        room(n); for (let i = 0; i < n; i++, op++) out[op] = out[op - back];
+      }
+    }
+    return out.subarray(0, op);
   }
   function xml(s) { const d = new DOMParser().parseFromString(s, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('ファイルの中身が読めなかったよ'); return d; }
   const tags = (el, n) => Array.from(el.getElementsByTagName(n));
@@ -284,7 +313,7 @@
   ${NATIVE ? `<h2>テンゲルデータ・マザーデータ</h2>
   <p class="hint" style="margin:0">「使う」を押したデータで判定するよ（参考的中率などの%は、マザーデータ①〜③を使っているときに出るよ）。判定タブと実測タブの上でも切り替えられるよ。<b>テンゲルデータ</b>（アプリに入っているデータ）は、中身や%を見たり、レースを足したりはできないよ。<b>マザーデータ①〜③</b>には、判定して着順を入れたレースや、「まとめてデータを作成」の表に打ちこんだレースを入れて使えるよ（②・③はPカスタムで解放）。買ったレースの記録は、どれを使っても共通だよ。買い目は、データごとに分けて決められるよ（「買い目編集」）。</p>
   <div class="bgentry"><button class="btn primary" type="button" id="bgOpenBtn">📝 まとめてデータを作成</button><button class="bgq" type="button" id="bgHelpBtn" aria-label="まとめてデータの説明" title="説明">!</button></div>
-  <p class="hint" style="margin:4px 0 10px">判定していないレースも、表に1行＝1レースで打ちこんで、まとめて自分のマザーデータに入れられるよ（着順は馬の人気順）。</p>` : `<h2>マザーデータ（3つ）</h2>
+  <p class="hint" style="margin:4px 0 10px">判定していないレースも、表に1行＝1レースで打ちこんで、まとめて自分のマザーデータに入れられるよ（着順は馬の人気順）。Excelの雛形で入れることもできるよ。</p>` : `<h2>マザーデータ（3つ）</h2>
   <p class="hint" style="margin:0">「使う」を押したマザーデータで、判定の参考的中率と実測（①〜⑦）を計算するよ。判定タブと実測タブの上でも切り替えられるよ。買ったレースの記録と買い目の設定は、3つとも共通だよ。</p>`}
   <div class="slotlist" id="slotList"></div>
   <div class="slotedit" id="slotEdit"></div>
@@ -753,25 +782,27 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   //   まとめてデータを作成する。の項目をタップすると、1ページ分のスマホでも打ちやすい大きさのデータを打ち込む雛壇が表示されて、2ページ目も必要な場合は、➕ボタンで2ページ目を追加、
   //   最大何ページまで追加できるかは、アプリの動作に影響が出ない範囲で姫の判断に任せる。…まとめてデータをこれで作成する、のボタンを設置して、タップすると、どのマザーデータに追加するか
   //   選べるようにする。あと、着順は馬番じゃなく、馬の人気順で打ち込んでね！みたいな説明を上に追加してほしい！…最初のまとめてデータを作成のボタンの隣にビックリマーク」
-  //   ・1ページ＝10レース（1行＝1レース・Excel の 検証データと 同じ 列）。➕で ページを 足す：20ページ（200レース）まで。見せるのは 今の ページ だけ（重く ならない）
+  //   ・1ページ＝10レース（1行＝1レース・Excel の 検証データと 同じ 列）。➕で ページを 足す：20ページ（200レース）まで → 第4.335版から 100ページ（1,000レース）まで。見せるのは 今の ページ だけ（重く ならない）
   //   ・日付・馬場は 空けると 上の 行を 引きつぐ・R は 空けると 上の 行の ＋1（うすい 字で 見せる）。打ちまちがいは 赤（行の 番号に「!」・下に 何が ちがうか）
   //   ・下書きは この 端末の 中（localStorage：tengel.bulkgrid）。前の カードの まとめて入力（第4.124版：tengel.bulk）の 下書きは 表に 引きつぐ
   //   ・「まとめてデータをこれで作成する」→ 入れる マザーデータを 選ぶ（テンゲルデータには 入れられない・解放して いない 枠は 🔒）→ もう 入って いる レースは「上書き」か「とばす」
   //     入れた 行は 下書きから 外す（赤い 行は 残る）
-  const BG_ROWS = 10, BG_MAXP = 20, BG_KEY = 'tengel.bulkgrid';
+  //   ・第4.335版（まさちゃん 2027/1/2 03:06「まとめてデータ作成は、やっぱりExcelでも入れられるようにできる？ できる場合は、雛形も作成して！」）：
+  //     表の 上の「Excelから入れる」「雛形をダウンロード」（下の bgXl…）。上限は 100ページ（1,000レース：見せるのは 今の 10行 だけ なので 重く ならない）
+  const BG_ROWS = 10, BG_MAXP = 100, BG_KEY = 'tengel.bulkgrid', BG_MAX = BG_ROWS * BG_MAXP;
   // 列：[キー, 見出し, 打ち方（numeric・decimal・sel・text）, 幅（px）, 1行目の 例]
   const BG_COLS = [['d', '日付', 'decimal', 86, '11/29'], ['r', 'R', 'numeric', 54, '1'], ['b', '馬場', 'sel', 84, ''], ['dist', '距離', 'numeric', 78, '1200'], ['n', '頭数', 'numeric', 62, '12'],
     ['t1', '単勝1位', 'decimal', 82, '2.1'], ['s1', '3連単1位', 'decimal', 90, '28.6'], ['p1', '1着', 'numeric', 58, '1'], ['p2', '2着', 'numeric', 58, '4'], ['p3', '3着', 'numeric', 58, '2'],
     ['s5', '3連単5位', 'decimal', 90, ''], ['s10', '3連単10位', 'decimal', 96, ''], ['um', '馬単払戻', 'numeric', 96, ''], ['sp', '3連単払戻', 'numeric', 104, ''], ['note', '備考', 'text', 160, '']];
   const BG_KEYS = BG_COLS.map(c => c[0]), BG_NAME = BG_COLS.reduce((o, c) => (o[c[0]] = c[1], o), {});
   let bgS = null;   // { rows, page, pre（入れる 先の 候補の 枠）, pick（入れる 先を 選んで いる）, ask（上書きの 確かめ）, back, ov }
-  const bgBlank = () => BG_KEYS.reduce((o, k) => (o[k] = '', o), {});
+  const bgBlank = () => BG_KEYS.reduce((o, k) => (o[k] = '', o), {});      // ほかに c＝'0'（Excel の 集計対象が 0：集計に 入れない 行）が つく ことが ある
   const bgStr = v => v == null ? '' : String(v);
   const bgIsEmpty = r => !r || BG_KEYS.every(k => bgStr(r[k]).trim() === '');
   const bgShort = iso => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10); return (y === +today().slice(0, 4) ? '' : y + '/') + m + '/' + d; };
   function bgLoadRaw() { try { const o = JSON.parse(localStorage.getItem(BG_KEY) || 'null'); return o && Array.isArray(o.rows) ? o : null; } catch (_) { return null; } }
   function bgPad(rows) {
-    const out = (rows || []).slice(0, BG_ROWS * BG_MAXP).map(r => { const o = bgBlank(); BG_KEYS.forEach(k => { o[k] = bgStr(r && r[k]); }); return o; });
+    const out = (rows || []).slice(0, BG_MAX).map(r => { const o = bgBlank(); BG_KEYS.forEach(k => { o[k] = bgStr(r && r[k]); }); if (r && bgStr(r.c) === '0') o.c = '0'; return o; });
     const need = Math.max(BG_ROWS, Math.ceil(out.length / BG_ROWS) * BG_ROWS);
     while (out.length < need) out.push(bgBlank());
     return out;
@@ -791,13 +822,13 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const add = [];
     Object.keys(old).forEach(n => (Array.isArray(old[n]) ? old[n] : []).forEach(r => {
       if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date || '') || !r.r) return;
-      add.push({ d: bgShort(r.date), r: bgStr(r.r), b: r.baba || '', dist: bgStr(r.dist), n: bgStr(r.n), t1: bgStr(r.tan1), s1: bgStr(r.s1), p1: bgStr(r.p1), p2: bgStr(r.p2), p3: bgStr(r.p3),
+      add.push({ d: r.date.replace(/-0?/g, '/'), r: bgStr(r.r), b: r.baba || '', dist: bgStr(r.dist), n: bgStr(r.n), t1: bgStr(r.tan1), s1: bgStr(r.s1), p1: bgStr(r.p1), p2: bgStr(r.p2), p3: bgStr(r.p3),
         s5: bgStr(r.s5), s10: bgStr(r.s10), um: bgStr(r.umatanPay), sp: bgStr(r.sanrenPay), note: bgStr(r.note) });
     }));
     try { localStorage.removeItem('tengel.bulk'); } catch (_) { /* なし */ }
     return add.length ? rows.slice(0, bgUsed(rows)).concat(add) : rows;
   }
-  // 日付の 打ち方：「11/29」「11.29」「1129」「2026/11/29」「2026.11.29」「20261129」（年が ない ときは 上の 行の 年・なければ 今年で、1か月より 先なら 前の 年）
+  // 日付の 打ち方：「11/29」「11.29」「1129」「2026/11/29」「2026.11.29」「20261129」（年が ない ときは 上の 行に 一番 近い 年・上の 行が なければ 今年で、1か月より 先なら 前の 年）
   function bgDate(raw, prevIso) {
     const t = z2h(raw).trim().replace(/[年月]/g, '/').replace(/[日\s]/g, '').replace(/\/$/, ''); if (!t) return null;
     let y = null, m, d, x;
@@ -806,26 +837,36 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     else return 'bad';
     if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return 'bad';
     if (y == null) {
-      y = prevIso ? +prevIso.slice(0, 4) : +today().slice(0, 4);
-      if (!prevIso && Date.parse(y + '-' + pad(m) + '-' + pad(d)) - Date.parse(today()) > 31 * 864e5) y -= 1;
+      const now = Date.parse(today()), at = v => Date.UTC(v, m - 1, d), DAY = 864e5;
+      if (!prevIso) { y = +today().slice(0, 4); if (at(y) - now > 31 * DAY) y -= 1; }
+      else {      // 第4.335版：上の 行に 一番 近い 年（12/31 の 次の「1/5」は 次の 年・1/5 の 次の「12/28」は 前の 年）。今日より 後の 日は、ほかに 近い 日が ない ときだけ（1か月 先まで）
+        const t0 = Date.parse(prevIso), py = +prevIso.slice(0, 4), cs = [py, py + 1, py - 1].filter(v => at(v) - now <= 31 * DAY).sort((a, b) => Math.abs(at(a) - t0) - Math.abs(at(b) - t0));
+        const past = cs.filter(v => at(v) <= now && Math.abs(at(v) - t0) <= 200 * DAY);
+        y = past.length ? past[0] : cs.length ? cs[0] : py;
+      }
     }
     const dt = new Date(Date.UTC(y, m - 1, d));
     return y >= 2000 && y <= 2100 && dt.getUTCMonth() === m - 1 ? y + '-' + pad(m) + '-' + pad(d) : 'bad';
   }
+  // 日付を 表に 書く 字：今年の 日付は 年を 書かない（11/29）。上の 行の 日付（prev）に 近い 年で 読むと ちがう 年に なる ときは 年も 書く（第4.335版）
+  const bgPut = (iso, prev) => { const t = bgShort(iso); return bgDate(t, prev) === iso ? t : iso.replace(/-0?/g, '/'); };
   // 表を 読む：行ごとに { i, empty, rec（マザーデータの 1レース）, errs:[[列, 文]], warn, inh:{ d, r, b }（引きつぐ 値） }
   function bgParse(rows) {
-    const out = [], seen = {}; let prev = null;
+    // 引きつぐ 値（最後に ちゃんと 読めた 日付・R・馬場）。打った 値が おかしい（赤い）ときは そこで 引きつぎを 止める：下の 行が もっと 上の 日付で 入って しまわない ように（第4.335版）
+    const out = [], seen = {}; let pd = '', pr = null, pb = '', dx = false, rx = false, bx = false;
     rows.forEach((c, i) => {
       const g = k => bgStr(c[k]).trim();
-      const inh = { d: prev ? prev.date : '', r: prev && prev.r < 16 ? String(prev.r + 1) : '', b: prev ? prev.baba : '' };      // 16R の 次は 引きつがない（R を 打ってね）
+      const nextR = !rx && pr != null && pr < 16 ? pr + 1 : null;      // 16R の 次は 引きつがない（R を 打ってね）
+      const inh = { d: dx ? '' : pd, r: nextR != null ? String(nextR) : '', b: bx ? '' : pb };
       if (bgIsEmpty(c)) { out.push({ i, empty: true, inh, errs: [] }); return; }
       const errs = [], E = (k, m) => { if (!errs.some(e => e[0] === k)) errs.push([k, m]); };
-      let date = g('d') ? bgDate(g('d'), prev && prev.date) : (prev ? prev.date : null);
-      if (date === 'bad') { E('d', '日付（1129・11.29・11/29の形）'); date = null; } else if (!date) E('d', '日付');
-      const r = g('r') ? num(g('r')) : (prev && prev.r < 16 ? prev.r + 1 : null);
-      if (!(r >= 1 && r <= 16 && r % 1 === 0)) E('r', 'R（1〜16）');
-      const baba = g('b') || (prev ? prev.baba : '');
-      if (BABA.indexOf(baba) < 0) E('b', '馬場');
+      let date = g('d') ? bgDate(g('d'), pd) : dx ? null : (pd || null);
+      if (date === 'bad') { E('d', '日付（1129・11.29・11/29の形）'); date = null; } else if (!date) E('d', dx ? '日付（上の赤い日付を直してね）' : '日付');
+      const nd = !!(g('d') && date && pd && date !== pd); if (nd) inh.r = '1';      // 日付を 打って 新しい 日に なった 行の R は 1R から（12R の 次の 日が 13R に ならない：第4.335版）
+      const r = g('r') ? num(g('r')) : nd ? 1 : nextR;
+      if (!(r >= 1 && r <= 16 && r % 1 === 0)) E('r', !g('r') && rx ? 'R（上の赤いRを直してね）' : 'R（1〜16）');
+      const baba = g('b') || (bx ? '' : pb);
+      if (BABA.indexOf(baba) < 0) E('b', g('b') ? `馬場（「${g('b').slice(0, 8)}」を選び直してね）` : bx ? '馬場（上の赤い馬場を直してね）' : '馬場');
       const dist = num(g('dist')), n = num(g('n')), tan1 = num(g('t1')), s1 = num(g('s1'));
       if (!(dist > 0)) E('dist', '距離');
       if (!(n >= 2 && n <= 18 && n % 1 === 0)) E('n', '頭数（2〜18）');
@@ -833,7 +874,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (!(s1 >= 1)) E('s1', '3連単1位オッズ'); else if (tan1 >= 1 && s1 < tan1) E('s1', '3連単1位オッズ（単勝1位より小さいよ）');
       const PK = ['p1', 'p2', 'p3'], ps = PK.map(k => g(k) === '' ? null : num(g(k)));
       let p = [null, null, null], warn = '';
-      if (ps.some(x => x != null)) {
+      if (PK.some(k => g(k) !== '')) {      // 数で ない 字（「的中」など）も まちがいに する（前は 空と 同じに 見て いた：第4.335版）
         const badAt = ps.findIndex((x, j) => g(PK[j]) !== '' && !(x >= 1 && x % 1 === 0 && (!(n >= 2) || x <= n)));
         const xs = ps.filter(x => x != null);
         if (badAt >= 0) E(PK[badAt], '着順（1〜頭数の人気）');
@@ -842,14 +883,162 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
         else p = ps;
       } else warn = '着順なし';
       const opt = k => { const v = g(k); if (v === '') return null; const x = num(v); if (x == null || x < 0) { E(k, BG_NAME[k]); return null; } return x; };
-      const rec = { date, r, baba, dist, n, tan1, s1, p1: p[0], p2: p[1], p3: p[2], s5: opt('s5'), s10: opt('s10'), umatanPay: opt('um'), sanrenPay: opt('sp'), note: g('note').slice(0, 200), cnt: 1 };
+      const rec = { date, r, baba, dist, n, tan1, s1, p1: p[0], p2: p[1], p3: p[2], s5: opt('s5'), s10: opt('s10'), umatanPay: opt('um'), sanrenPay: opt('sp'), note: g('note').slice(0, 200), cnt: bgStr(c.c) === '0' ? 0 : 1 };
       const key = date && r >= 1 ? date + '|' + r : '';
       if (key && seen[key] != null) E('r', `同じ日付・Rが${seen[key] + 1}行目にあるよ`);
       else if (key) seen[key] = i;
-      out.push({ i, empty: false, rec, errs, warn, inh });
-      if (date && r >= 1 && r % 1 === 0) prev = { date, r, baba: BABA.indexOf(baba) >= 0 ? baba : (prev ? prev.baba : '') };
+      out.push({ i, empty: false, rec, errs, warn, inh, over: !g('r') && !nd && !rx && pr === 16 });
+      if (date) { pd = date; dx = false; } else if (g('d')) dx = true;
+      if (r >= 1 && r <= 16 && r % 1 === 0) { pr = r; rx = false; } else if (g('r')) rx = true;
+      if (BABA.indexOf(baba) >= 0) { pb = baba; bx = false; } else if (g('b')) bx = true;
     });
     return out;
+  }
+  // 行を 抜き出す：上に 来る 行が 変わっても、日付・R・馬場が 変わらない ように 書いて おく（第4.335版）
+  //   Pz＝元の 表を 読んだ もの（bgParse）から 抜き出す 行・rows＝元の 表・prev＝上に 来る 行の 日付（なければ ''）
+  //   cut＝false：作成した あとに 残る 赤い 行（とびとび なので、引きついで いた 値を どの 行にも 書く）
+  //   cut＝true ：Excel の つづいた 行（はじめの 行だけ 書く。ファイルの 中でも 分からない 所は「？」＝赤。下書きの 日付を だまって 引きつがない）
+  function bgAlone(Pz, rows, prev, cut) {
+    return Pz.map((x, j) => {
+      const r = Object.assign({}, rows[x.i]), c = x.rec, no = k => bgStr(r[k]).trim() === '', put = !cut || !j;
+      if (c.date && (put || !no('d'))) r.d = bgPut(c.date, prev); else if (cut && !j && no('d')) r.d = '？';
+      if (c.date) prev = c.date;
+      if (put && no('r')) r.r = c.r >= 1 && c.r <= 16 ? String(c.r) : x.over ? '17' : cut ? '？' : '';      // 16R の 下の 空の R は「17」（赤い まま）
+      if (put && no('b')) r.b = c.baba || (cut ? '？' : '');
+      return r;
+    });
+  }
+  // ---- Excel から 入れる・雛形（第4.335版・App Store版） ----
+  // まさちゃん（2027/1/2 03:06）「まとめてデータ作成は、やっぱりExcelでも入れられるようにできる？ できる場合は、雛形も作成して！」
+  //   ・「Excelから入れる」：選んだ ファイル（.xlsx・CSV）の レースを 表に 入れる → 赤い 行は 表で 直して、いつもの「まとめてデータをこれで作成する」。端末の 中で 読むだけ（どこにも 送らない）
+  //     列は 見出しの 名前で 見る（日付・R・馬場・距離・頭数・単勝1位・3連単1位・1着〜3着・3連単5位・10位・払戻・備考・集計対象）。見出しが ない ファイルは「書き出す（CSV）」と 同じ A〜P列の 順
+  //     着順は「結果」の 1列（1位-4位-2位・1-4-2）でも 読む。レースの シートが 何枚も ある ときは、どれを 入れるか 聞く（全部 つなげる ことも できる）
+  //     A列が「例」で 始まる 行（雛形の 記入例）は とばす。1,000レースより 多い ファイルは、どこから 入れるか 選ぶ。打ちかけの 下書きが ある ときは「後ろに足す」か「入れ替える」
+  //   ・「雛形をダウンロード」（03:21「雛形はダウンロードできるようにしてね！」）：アプリの 中の bulk_template.xlsx（templates/make_template.py）を 共有シートで 渡す（「ファイル」に保存・AirDrop など）
+  const XL_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', XL_TPL = 'テンゲル_まとめてデータ_雛形.xlsx', XL_BIG = 25e6;
+  const XL_HEAD = { d: ['日付', '日付け', '日', '月日', '開催日', '年月日'], r: ['R', 'レース', 'レース番号'], b: ['馬場', '馬場状態'], dist: ['距離'], n: ['頭数', '出走頭数', '出馬数', '出馬頭数'],
+    t1: ['単勝1位', '単勝1番'], s1: ['3連単1位', '3連単1番'], p1: ['1着'], p2: ['2着'], p3: ['3着'], s5: ['3連単5位', '3連単5番'], s10: ['3連単10位', '3連単10番'],
+    um: ['馬単払戻'], sp: ['3連単払戻'], note: ['備考', 'メモ'], c: ['集計対象', '集計'], res: ['結果', '着順'] };
+  const XL_NEED = ['d', 'r', 'b', 'dist', 'n', 't1', 's1'], XL_ORDER = ['d', 'r', 'b', 'dist', 'n', 't1', 's1', 'p1', 'p2', 'p3', 's5', 's10', 'um', 'sp', 'note', 'c'];
+  const nk = v => String(v == null ? '' : v).normalize('NFKC');
+  const xlName = v => nk(v).replace(/\s+/g, '').replace(/\([^)]*\)/g, '').replace(/三連単/g, '3連単').replace(/(オッズ|人気|順位|金)+$/, '').toUpperCase();
+  const xlErr = m => { const e = new Error(m); e.xl = true; return e; };
+  // 1つの セル → 表に 打つ 字（数は そのまま・「3番人気」「1400m」「12頭」「2.1倍」「¥1,230」の ような 字は 数だけに。読めない 字は そのまま 入れて 赤く する）
+  function xlCell(k, v) {
+    if (v == null || typeof v === 'boolean') return '';
+    if (typeof v === 'number') return isFinite(v) ? String(+v.toFixed(6)) : '';
+    if (k === 'note') return String(v).replace(/\s+/g, ' ').trim().slice(0, 200);
+    const t = nk(v).replace(/\s+/g, ''); let m;
+    if (/^[-―—–ー]+$/.test(t)) return '';
+    if (k === 'b') return ({ 稍: '稍重', 不: '不良', 良馬場: '良', 稍重馬場: '稍重', 重馬場: '重', 不良馬場: '不良' })[t] || t;
+    if (k === 'r') return (m = /^第?(\d{1,2})(R|レース|競走)?$/i.exec(t)) ? String(+m[1]) : t;
+    if (k === 'dist') return (m = /^(?:ダート|ダ|芝)?(\d{1,2},?\d{3}|\d{3,4})(?:m|M|メートル)?$/.exec(t)) ? m[1].replace(',', '') : t;
+    if (k === 'n') return (m = /^(\d{1,2})頭(?:立て)?$/.exec(t)) ? m[1] : t;
+    if (/^p[123]$/.test(k)) return (m = /^(\d{1,2})(?:番?人気|番)?$/.exec(t)) ? String(+m[1]) : t;
+    return (m = /^[¥\\]?([\d,]+(?:\.\d+)?)(?:倍|円)?$/.exec(t)) ? m[1].replace(/,/g, '') : t;      // オッズ・払戻
+  }
+  // 日付の セル → 表に 打つ 字。Excel の 日付（通し番号）・「2027/1/5」「1/5（火）」「2027年1月5日」・20270105。読めない ときは そのまま（赤く なる）
+  function xlDate(v, d1904, prev) {
+    if (v == null || v === '' || typeof v === 'boolean') return { s: '', iso: null };
+    let raw, iso = null;
+    if (typeof v === 'number') {
+      if (v >= 20000 && v < 80000) iso = new Date((d1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30)) + Math.floor(v + 1e-6) * 864e5).toISOString().slice(0, 10);      // 時刻つき（46392.75）は その 日
+      raw = iso ? '' : v % 1 && !/\.\d\d$/.test(String(v)) ? v + '？' : String(v);      // 11.3 は「11/3」か「11/30」か 分からない：赤く して 直して もらう
+    } else {
+      raw = nk(v).trim().replace(/[（(][^)）]*[)）]/g, '').replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1').replace(/\s+\d{1,2}:\d{2}(:\d{2})?$/, '').trim();
+      if (!raw || /^[-―—–ー]+$/.test(raw)) return { s: '', iso: null };
+      if (/^\d{5}(\.\d+)?$/.test(raw) && +raw >= 20000 && +raw < 80000) return xlDate(+raw, d1904, prev);
+    }
+    if (!iso) { const x = bgDate(raw, prev); if (!x || x === 'bad') return { s: raw, iso: null }; iso = x; }
+    return { s: bgPut(iso, prev), iso };
+  }
+  // 1列に まとめた 着順（「1位-4位-2位」「1-4-2」「1.4.2」「1位4位2位」）→ [1着, 2着, 3着]。読めない 字は 1着の 欄に そのまま 入れて 赤く する
+  function xlRes(v) {
+    const t = nk(v).replace(/\s+/g, ''); if (!t || /^[-―—–ー]+$/.test(t)) return ['', '', ''];
+    const a = t.split(/[^\d]+/).filter(Boolean); return a.length >= 2 && a.length <= 3 && a.every(x => x.length <= 2) && typeof v === 'string' ? [0, 1, 2].map(i => a[i] ? String(+a[i]) : '') : [t, '', ''];
+  }
+  // 見出しの 行を さがす（はじめの 30行）：{ at: 何行目, m: { 列の 名前: 何列目 } }。なければ null
+  function xlFindHead(rows) {
+    let best = null;
+    rows.slice(0, 30).forEach((c, at) => {
+      if (!c) return; const m = {}; let k0 = 0;
+      for (let i = 0; i < c.length; i++) { if (typeof c[i] !== 'string') continue; const nm = xlName(c[i]); if (!nm) continue; for (const k of XL_ORDER.concat('res')) if (m[k] == null && XL_HEAD[k].indexOf(nm) >= 0) { m[k] = i; k0++; break; } }
+      if (m.d != null && k0 >= 4 && (!best || k0 > best.k0)) best = { at, m, k0 };
+    });
+    return best;
+  }
+  // 1枚の シート（行の 配列）→ { rows: 表の 行 }／{ miss: [たりない 列] }／{ empty: true }（見出しは あるのに レースが ない）／null（レースの 表では ない）
+  function xlRows(rows, d1904) {
+    const h = xlFindHead(rows); let m, from = 0;
+    if (h) {
+      const miss = XL_NEED.filter(k => h.m[k] == null); if (miss.length) return { miss };
+      m = h.m; from = h.at + 1;
+    } else {      // 見出しが ない：A〜P列の 順（日付・R・馬場が 読める 行が ある ときだけ）
+      m = XL_ORDER.reduce((o, k, i) => (o[k] = i, o), {});
+      if (!rows.some(c => c && xlDate(c[0], d1904, '').iso && /^([1-9]|1[0-6])$/.test(xlCell('r', c[1])) && BABA.indexOf(xlCell('b', c[2])) >= 0)) return null;
+    }
+    const out = []; let prev = '', only = '';
+    for (const c of rows.slice(from)) {
+      if (!c || /^例/.test(nk(c[m.d]).trim()) || xlName(c[m.d]) === '日付') continue;      // 記入例・見出しの くりかえし
+      const o = bgBlank(), dt = xlDate(c[m.d], d1904, prev); o.d = dt.s;
+      XL_ORDER.forEach(k => { if (k !== 'd' && k !== 'c' && m[k] != null) o[k] = xlCell(k, c[m[k]]); });
+      if (m.p1 == null && m.res != null) [o.p1, o.p2, o.p3] = xlRes(c[m.res]);
+      if (XL_ORDER.every(k => k === 'd' || k === 'note' || k === 'c' || !o[k])) { if (dt.iso) { prev = dt.iso; only = dt.s; } continue; }      // 空の 行・「※」などの 文だけの 行。日付だけの 行（日ごとの 見出し）は 下の 行に 引きつぐ
+      if (o.d) only = ''; else if (only) { o.d = only; only = ''; }
+      if (m.c != null && num(c[m.c]) === 0) o.c = '0';
+      if (dt.iso) prev = dt.iso;
+      out.push(o);
+    }
+    return out.length ? { rows: out } : { empty: true };
+  }
+  // ファイル → { rows, sheet }。読めない ときは 理由を 投げる
+  async function xlRead(f) {
+    const nm = f.name || '';
+    if (f.size > XL_BIG) throw xlErr('ファイルが大きすぎるよ（25MBまで）。レースの表だけのファイルにしてね');
+    if (/\.numbers$/i.test(nm)) throw xlErr('Numbersの形のままだと読めないの。Numbersの「書き出す」で Excel（.xlsx）にしてから選んでね');
+    const list = [];      // [シートの 名前, 行の 配列, 1904年の 日付か]
+    if (isCsv(f)) {
+      const buf = await f.arrayBuffer(); let text = new TextDecoder('utf-8').decode(buf);
+      if (text.indexOf('\uFFFD') >= 0) { try { text = new TextDecoder('shift_jis').decode(buf); } catch (_) { /* そのまま */ } }
+      list.push(['', parseCSV(text), false]);
+    } else {
+      const head = new Uint8Array(await f.slice(0, 8).arrayBuffer());
+      if (head[0] === 0xD0 && head[1] === 0xCF) throw xlErr('古い形のExcel（.xls）か、パスワードつきのExcelだよ。パスワードなしの .xlsx で保存し直してね');
+      if (head[0] !== 0x50 || head[1] !== 0x4B) throw xlErr('Excelファイル（.xlsx）かCSVを選んでね');
+      await xlBook(f, (name, rows, d1904) => { list.push([name, rows, d1904]); });
+    }
+    let best = null, miss = null, empty = false; const more = [];
+    for (const [name, rows, d4] of list) {
+      const x = xlRows(rows, d4); if (!x) continue;
+      if (x.rows) { more.push({ rows: x.rows, sheet: name }); if (!best || x.rows.length > best.rows.length) best = more[more.length - 1]; }
+      else if (x.empty) empty = true; else if (!miss || x.miss.length < miss.length) miss = x.miss;
+    }
+    if (best) return { rows: best.rows, sheet: best.sheet, sheets: more.length > 1 ? more : null };      // sheets：レースの シートが 2枚 以上（どれを 入れるか 聞く）
+    if (empty) throw xlErr('レースの行が見つからなかったよ。見出しの下（雛形なら黄色い所）に、1行＝1レースで打ち込んで保存してから選んでね');
+    if (miss) throw xlErr(`「${miss.map(k => k === 'd' ? '日付' : BG_NAME[k]).join('」「')}」の列が見つからなかったよ。雛形と同じ見出しの表にしてね`);
+    throw xlErr('レースの表が見つからなかったよ。「雛形をダウンロード」の表に打ち込んでから選んでね');
+  }
+  // Excel ファイルの ぜんぶの シートを 読んで 渡す（行の 配列・60列まで）。見えて いない シートも 見る
+  async function xlBook(file, put) {
+    const z = await unzip(file), wbx = await z.text('xl/workbook.xml');
+    if (!wbx) throw xlErr(z.has('Index/Document.iwa') ? 'Numbersの形のままだと読めないの。Numbersの「書き出す」で Excel（.xlsx）にしてから選んでね' : 'Excelファイル（.xlsx）じゃないみたい');
+    const wb = xml(wbx), pr = tags(wb, 'workbookPr')[0], d1904 = !!(pr && /^(1|true)$/i.test(pr.getAttribute('date1904') || '')), rmap = {}, relx = await z.text('xl/_rels/workbook.xml.rels'), sst = [], sx = await z.text('xl/sharedStrings.xml');
+    if (relx) tags(xml(relx), 'Relationship').forEach(r => { rmap[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    if (sx) tags(xml(sx), 'si').forEach(si => sst.push(tText(si)));
+    for (const s of tags(wb, 'sheet')) {
+      const t = rmap[relId(s)] || '', x = t ? await z.text(t.charAt(0) === '/' ? t.slice(1) : 'xl/' + t.replace(/^\.\//, '')) : null; if (!x) continue;
+      const rows = tags(xml(x), 'row').map(row => {
+        const vals = []; let seq = 0;
+        for (const c of Array.from(row.children)) {
+          if (c.localName !== 'c') continue;
+          const ci = c.hasAttribute('r') ? colIdx(c.getAttribute('r')) : seq; seq = ci + 1; if (ci < 0 || ci > 59) continue;
+          const ty = c.getAttribute('t'), v = tags(c, 'v')[0], vt = v ? v.textContent : null, is = ty === 'inlineStr' ? tags(c, 'is')[0] : null;
+          vals[ci] = ty === 's' ? (vt != null && sst[+vt] != null ? sst[+vt] : null) : ty === 'inlineStr' ? (is ? tText(is) : null) : ty === 'str' || ty === 'd' ? vt : ty === 'b' || ty === 'e' ? null : vt == null || vt === '' ? null : Number(vt);
+        }
+        return vals;
+      });
+      put(s.getAttribute('name') || '', rows, d1904);
+    }
   }
   function bgCss() {
     if (document.getElementById('bgCss')) return;
@@ -875,20 +1064,25 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       + '.bgno{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;font-weight:700;font-size:13px;line-height:1.1;color:var(--muted)}'
       + '.bgno i{font-style:normal;font-size:13px;height:14px}.bgrow.ok .bgno i{color:#2e9d5b}.bgrow.err .bgno{color:#d23c3c}.bgrow.err .bgno i{color:#d23c3c}'
       + '.bgt input,.bgt select{display:block;box-sizing:border-box;height:44px;margin:0;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px;font-family:var(--font-mono,inherit)}'
-      + '.bgt input[data-k=note]{font-family:inherit}.bgt select{padding:0 2px;font-family:inherit}'
+      + '.bgt.yd [data-k=d]{width:124px!important}.bgt.yd [data-k=d]::placeholder{font-size:14px}.bgt input[data-k=note]{font-family:inherit}.bgt select{padding:0 2px;font-family:inherit}'
       + '.bgt input::placeholder{color:var(--muted);opacity:.55}'
       + '.bgt .bad{border-color:#d23c3c;background:rgba(210,60,60,.08)}'
-      + '.bgt .pcol{background:rgba(226,162,59,.10)}.bgt th.pcol{color:#a86c00}'
+      + '.bgt tr.look td{background-color:rgba(210,60,60,.16)}.bgt tr.look td:first-child{background:linear-gradient(rgba(210,60,60,.16),rgba(210,60,60,.16)),var(--surface)}'
+      + '.bgt .pcol{background:rgba(226,162,59,.10)}.bgt th.pcol{color:#a86c00;background:linear-gradient(rgba(226,162,59,.16),rgba(226,162,59,.16)),var(--surface-2)}'
       + '.bgerr{margin:10px 0 0;font-size:13px;line-height:1.6}.bgerr .e{color:#d23c3c}.bgerr .w{color:var(--muted)}'
       + '#bgSheet .bgfoot{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid var(--line);background:var(--surface)}'
       + '#bgSheet .bgfoot .btn.primary{flex:1;min-height:48px}#bgSheet .bgfoot .bgsum{flex-basis:100%;font-size:12.5px;color:var(--muted)}'
       + '.bgpick{position:absolute;inset:0;z-index:5;background:rgba(8,12,26,.45);display:flex;align-items:flex-end;justify-content:center;border-radius:16px 16px 0 0}'
       + '.bgpbox{width:100%;max-width:560px;background:var(--surface);border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);box-shadow:0 -6px 24px rgba(0,0,0,.3)}'
-      + '.bgpbox h4{margin:0 0 4px;font-size:16px}.bgpbox .bgpl{display:flex;flex-direction:column;gap:8px;margin:12px 0}'
+      + '.bgpbox h4{margin:0 0 4px;font-size:16px;overflow-wrap:anywhere}.bgpbox .bgpl{max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;margin:12px 0}'
       + '.bgpbox .bgpl .btn{min-height:50px;justify-content:flex-start;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px}'
       + '.bgpbox .bgpl .btn small{font-weight:400;font-size:12px;color:var(--muted)}.bgpbox .bgpl .btn.pre{border-color:var(--lamp)}'
       + '.bgask{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(226,162,59,.6);background:rgba(226,162,59,.12);font-size:14px}.bgask .row{margin-top:8px}'
-      + '.bgentry{display:flex;align-items:center;gap:10px;margin:12px 0 2px}.bgentry .btn{min-height:46px}';
+      + '.bgentry{display:flex;align-items:center;gap:10px;margin:12px 0 2px}.bgentry .btn{min-height:46px;min-width:0}.bgentry .btn,#mdBulkBtn{max-width:100%;flex-wrap:wrap;gap:0;white-space:normal;line-height:1.35}#mdBulkBtn{min-height:42px}'      // 「（下書き 1,000レース）」が つくと 画面の はばから はみ出して いた（第4.335版）
+      + '.bgxl{margin:0 0 12px;padding:10px 12px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}'
+      + '.bgxl .row{gap:8px;flex-wrap:nowrap}.bgxl .btn{flex:1 1 0;min-width:0;min-height:46px;padding:4px 8px;font-size:14px;line-height:1.3;white-space:normal}.bgxl p{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}'
+      + '.bgxlm{margin:8px 0 0;padding:9px 11px;border-radius:9px;font-size:13.5px;line-height:1.55;background:rgba(46,157,91,.12);border:1px solid rgba(46,157,91,.5);color:var(--ink);overflow-wrap:anywhere}.bgxlm.bad{background:rgba(210,60,60,.1);border-color:rgba(210,60,60,.5)}.bgxlm .btn{min-height:40px;margin-top:8px}'
+      + '.bgerr .btn{min-height:40px;margin-top:6px;font-size:13px}';
     document.head.appendChild(st);
   }
   function bgOpen(pre) {
@@ -897,7 +1091,8 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     if (!sh) {
       sh = document.createElement('div'); sh.id = 'bgSheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'bgTitle');
       sh.innerHTML = '<div class="mdbox"><div class="mdhead"><h3 id="bgTitle">まとめてデータを作成</h3><button class="bgq" type="button" data-bg="help" aria-label="まとめてデータの説明">!</button><span class="sp"></span>'
-        + '<button class="mdx" type="button" data-bg="close" aria-label="閉じる">×</button></div><div class="mdbody" id="bgBody"></div><div class="bgfoot" id="bgFoot"></div><div id="bgPickBox"></div></div>';
+        + '<button class="mdx" type="button" data-bg="close" aria-label="閉じる">×</button></div><div class="mdbody" id="bgBody"></div><div class="bgfoot" id="bgFoot"></div><div id="bgPickBox"></div><div id="bgXlBox"></div></div>'
+        + '<input type="file" id="bgFile" accept=".xlsx,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>';
       document.body.appendChild(sh);
       bgS = { back: document.activeElement, ov: document.documentElement.style.overflow };
       document.documentElement.style.overflow = 'hidden';
@@ -905,14 +1100,15 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       sh.addEventListener('input', bgInput);
       sh.addEventListener('change', bgInput);
       sh.addEventListener('focusout', bgBlur);
+      $('#bgFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bgXlFile(f); };
       document.addEventListener('keydown', bgKey);
     }
     const raw = bgLoadRaw(), rows = bgMigrate(raw ? raw.rows : []);
-    Object.assign(bgS, { rows: bgPad(rows), page: 0, pre: pre || 0, pick: false, ask: null });
+    Object.assign(bgS, { rows: bgPad(rows), page: 0, pre: pre || 0, pick: false, ask: null, xl: null, msg: null });
     bgS.page = Math.min(raw && raw.page > 0 ? raw.page : 0, bgS.rows.length / BG_ROWS - 1);
     bgSaveNow(); bgRender(true);
   }
-  function bgKey(e) { if (e.key === 'Escape' && $('#bgSheet')) { if (bgS && bgS.pick) { bgS.pick = false; bgS.ask = null; bgPickPaint(); } else bgClose(); } }
+  function bgKey(e) { if (e.key === 'Escape' && $('#bgSheet')) { if (bgS && bgS.xl) { bgS.xl = null; bgXlPaint(); } else if (bgS && bgS.pick) { bgS.pick = false; bgS.ask = null; bgPickPaint(); } else bgClose(); } }
   function bgClose() {
     const sh = $('#bgSheet'); if (!sh) return;
     clearTimeout(bgT); bgSaveNow(); sh.remove(); document.removeEventListener('keydown', bgKey);
@@ -921,15 +1117,15 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   }
   // ボタンの 字（設定の「まとめてデータを作成」・マザーデータの 編集の「まとめてデータを作成（表）」）に 下書きの 数
   function bgLabels() {
-    const k = bgCount(), d = k ? `（下書き ${k}レース）` : '';
-    const a = $('#bgOpenBtn'); if (a) a.textContent = '📝 まとめてデータを作成' + d;
-    const b = $('#mdBulkBtn'); if (b) b.textContent = 'まとめてデータを作成（表）' + d;
+    const k = bgCount(), d = k ? `<span>（下書き ${k.toLocaleString('ja-JP')}レース）</span>` : '';
+    const a = $('#bgOpenBtn'); if (a) a.innerHTML = '<span>📝 まとめてデータを作成</span>' + d;
+    const b = $('#mdBulkBtn'); if (b) b.innerHTML = '<span>まとめてデータを作成（表）</span>' + d;
   }
   const bgPages = () => bgS.rows.length / BG_ROWS;
   function bgCell(c, row, gi) {
     const [k, , im, w, ex] = c, v = bgStr(row[k]), first = gi === 0, pc = /^p[123]$/.test(k) ? ' pcol' : '';
     const lab = `${gi + 1}行目の${BG_NAME[k]}`;
-    if (im === 'sel') return `<td class="c-${k}${pc}"><select data-k="${k}" data-i="${gi}" aria-label="${esc(lab)}" style="width:${w}px"><option value="">—</option>${BABA.map(b => `<option value="${b}"${v === b ? ' selected' : ''}>${b}</option>`).join('')}</select></td>`;
+    if (im === 'sel') return `<td class="c-${k}${pc}"><select data-k="${k}" data-i="${gi}" aria-label="${esc(lab)}" style="width:${w}px"><option value="">—</option>${BABA.map(b => `<option value="${b}"${v === b ? ' selected' : ''}>${b}</option>`).join('')}${v && BABA.indexOf(v) < 0 ? `<option value="${esc(v)}" selected>${esc(v.slice(0, 6))}</option>` : ''}</select></td>`;
     const type = im === 'text' ? 'text' : 'text', mode = im === 'text' ? '' : ` inputmode="${im}"`;
     return `<td class="c-${k}${pc}"><input type="${type}"${mode} data-k="${k}" data-i="${gi}" value="${esc(v)}" aria-label="${esc(lab)}" autocomplete="off" autocorrect="off" spellcheck="false"${k === 'note' ? ' maxlength="200"' : ''}${first && ex ? ` placeholder="${esc(ex)}"` : ''} style="width:${w}px"></td>`;
   }
@@ -937,7 +1133,9 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const body = $('#bgBody'); if (!body || !bgS) return;
     const P = bgPages(), pg = bgS.page, from = pg * BG_ROWS;
     let h = '<p class="bgnote">📝 <b>着順は馬番じゃなく、馬の人気順で打ち込んでね！</b><br>（例：1着が3番人気・2着が1番人気なら、1着「3」・2着「1」）</p>'
-      + '<p class="bgsub">1行＝1レース。<b>日付</b>は「1129」や「11.29」でOK。<b>日付・馬場</b>は空けると上の行と同じ、<b>R</b>は空けると上の行の ＋1だよ（うすい字）。3連単5位・10位・払戻・備考は右にスクロールするとあるよ（なくてもOK）。</p>';
+      + '<p class="bgsub">1行＝1レース。<b>日付</b>は「1129」や「11.29」でOK。<b>日付・馬場</b>は空けると上の行と同じ、<b>R</b>は空けると上の行の ＋1（新しい日付なら1R）だよ（うすい字）。3連単5位・10位・払戻・備考は右にスクロールするとあるよ（なくてもOK）。</p>';
+    h += '<div class="bgxl"><div class="row"><button class="btn" type="button" data-bg="xl">📗 Excelから入れる</button><button class="btn" type="button" data-bg="tpl">雛形をダウンロード</button></div>'
+      + '<p>Excelの雛形に打ち込んで保存したら、「Excelから入れる」で選んでね。下の表に入るよ。</p><div id="bgXlMsg" aria-live="polite"></div></div>';
     h += `<div class="bgpg"><button class="btn" type="button" data-bg="prev"${pg <= 0 ? ' disabled' : ''} aria-label="前のページ">◀</button><span class="pgl" id="bgPgl">${pg + 1}／${P}ページ</span>`
       + `<button class="btn" type="button" data-bg="next"${pg >= P - 1 ? ' disabled' : ''} aria-label="次のページ">▶</button>`
       + `<button class="btn bgadd" type="button" data-bg="add"${P >= BG_MAXP ? ' disabled' : ''}>${P >= BG_MAXP ? `${BG_MAXP}ページまで` : '➕ ページを足す'}</button></div>`;
@@ -966,20 +1164,25 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (gi > 0 || !BG_COLS[0][4]) { if (dI) dI.placeholder = sh && x.inh.d ? '↑' + bgShort(x.inh.d) : ''; if (rI) rI.placeholder = sh && x.inh.r ? '↑' + x.inh.r : ''; }
       if (bS && bS.options[0]) bS.options[0].textContent = sh && x.inh.b ? '↑' + x.inh.b : '—';
     }
+    // 年つきの 日付（2026/12/28・↑2026/12/28）が ある ページは、日付の 欄を 広げる（去年の レースを 入れると 日が 切れて 見えなかった：第4.335版）
+    const tb = $('#bgBody .bgt'); if (tb) tb.classList.toggle('yd', $$('[data-k=d]', tb).some(el => el.value.trim().length > 6 || (!el.value && el.placeholder.length > 6)));
     const here = Pz.slice(from, from + BG_ROWS).filter(x => !x.empty && x.errs.length);
     const okN = Pz.filter(x => !x.empty && !x.errs.length).length, errAll = Pz.filter(x => !x.empty && x.errs.length);
     const other = errAll.filter(x => x.i < from || x.i >= from + BG_ROWS), noRes = Pz.filter(x => !x.empty && !x.errs.length && x.warn).length;
     let e = here.map(x => `<div class="e">${x.i + 1}行目：${esc(x.errs.map(q => q[1]).join('・'))}</div>`).join('');
-    if (other.length) e += `<div class="e">ほかのページにも赤い行が${other.length}つあるよ（${[...new Set(other.map(x => Math.floor(x.i / BG_ROWS) + 1))].slice(0, 6).join('・')}ページ目）</div>`;
-    if (noRes) e += `<div class="w">着順がない行（${noRes}つ）は、入れても集計（参考的中率・実測）には入らないよ</div>`;
-    const er = $('#bgErr'); if (er) er.innerHTML = e;
+    const op = [...new Set(other.map(x => Math.floor(x.i / BG_ROWS) + 1))];
+    if (other.length) e += `<div class="e">ほかのページにも赤い行が${other.length}行あるよ（${op.slice(0, 6).join('・')}${op.length > 6 ? '…' : ''}ページ目）<br><button class="btn" type="button" data-bg="nextbad">次の赤い行へ ▶</button></div>`;
+    if (noRes) e += `<div class="w">着順がない行（${noRes}行）は、入れても集計（参考的中率・実測）には入らないよ</div>`;
+    const off = Pz.filter(x => !x.empty && x.rec && x.rec.cnt === 0).length; if (off) e += `<div class="w">ファイルの「集計対象」が0の行（${off}行）は、集計に入れない形で入るよ</div>`;
+    const er = $('#bgErr'); if (er && er._h !== e) { er.innerHTML = e; er._h = e; }      // 同じ 中身なら 作り直さない（「次の赤い行へ」を 押した すぐ あとに 消えない ように）
+    bgXlMsg(Pz);
     // 下の ボタンは 作り直さない（字と 押せるか だけ 直す）：欄を 打った すぐ あとに「作成する」を 押すと、欄を 離れた 時の 書きかえで ボタンが 入れかわって 押した のが 消えない ように
     const foot = $('#bgFoot');
     if (foot) {
       if (!foot.querySelector('[data-bg=make]')) foot.innerHTML = '<div class="bgsum" id="bgSum"></div><button class="btn primary" type="button" data-bg="make"></button><button class="btn ghost" type="button" data-bg="reset">下書きを消す</button>';
-      const sum = `入力 ${okN}レース${errAll.length ? `・赤い行 ${errAll.length}つ（直すまで入らないよ）` : ''}`, mk = foot.querySelector('[data-bg=make]'), rs = foot.querySelector('[data-bg=reset]');
+      const N = v => v.toLocaleString('ja-JP'), sum = `入力 ${N(okN)}レース${errAll.length ? `・赤い行 ${N(errAll.length)}行（直すまで入らないよ）` : ''}`, mk = foot.querySelector('[data-bg=make]'), rs = foot.querySelector('[data-bg=reset]');
       foot.querySelector('#bgSum').textContent = sum;
-      mk.disabled = !okN; mk.textContent = 'まとめてデータをこれで作成する' + (okN ? `（${okN}レース）` : '');
+      mk.disabled = !okN; mk.textContent = 'まとめてデータをこれで作成する' + (okN ? `（${N(okN)}レース）` : '');
       rs.hidden = !bgUsed(bgS.rows); if (rs.hidden) { delete rs.dataset.ok; rs.textContent = '下書きを消す'; }
     }
     bgPickPaint();
@@ -997,7 +1200,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     }).join('');
     const A = bgS.ask, nm = A ? ((L().info().find(x => x.n === A.n) || {}).name || '') : '';
     const ask = A ? `<div class="bgask">「${esc(nm)}」には、同じ日付・Rのレースが<b>${A.dup}走</b>もう入っているよ。<div class="row"><button class="btn primary" type="button" data-bgdo="over">上書きする</button><button class="btn" type="button" data-bgdo="skip">とばす（前のまま）</button></div></div>` : '';
-    box.innerHTML = `<div class="bgpick" data-bg="pickbg"><div class="bgpbox" role="dialog" aria-label="入れるマザーデータを選ぶ"><h4>どのマザーデータに入れる？</h4><p class="small muted" style="margin:0">${okN}レースを入れるよ。</p>`
+    box.innerHTML = `<div class="bgpick" data-bg="pickbg"><div class="bgpbox" role="dialog" aria-label="入れるマザーデータを選ぶ"><h4>どのマザーデータに入れる？</h4><p class="small muted" style="margin:0">${okN.toLocaleString('ja-JP')}レースを入れるよ。</p>`
       + `<div class="bgpl">${list}</div>${ask}<button class="btn ghost" type="button" data-bg="pickx">やめる</button></div></div>`;
   }
   function bgInput(e) {
@@ -1012,7 +1215,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const el = e.target; if (!bgS || !el || el.dataset.k !== 'd' || el.dataset.i == null) return;
     const i = +el.dataset.i, v = bgStr(bgS.rows[i] && bgS.rows[i].d).trim(); if (!v) return;
     const Pz = bgParse(bgS.rows), prev = Pz.slice(0, i).reverse().find(x => !x.empty && x.rec && x.rec.date), iso = bgDate(v, prev && prev.rec.date);
-    if (iso && iso !== 'bad') { const s = bgShort(iso); if (s !== v) { bgS.rows[i].d = s; el.value = s; bgSave(); bgPaint(); } }
+    if (iso && iso !== 'bad') { const s = bgPut(iso, prev && prev.rec.date); if (s !== v) { bgS.rows[i].d = s; el.value = s; bgSave(); bgPaint(); } }
   }
   async function bgClick(e) {
     if (!bgS) return;
@@ -1023,16 +1226,24 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const act = b.dataset.bg;
     if (act === 'pickbg') { if (e.target === b) { bgS.pick = false; bgS.ask = null; bgPickPaint(); } return; }
     if (act === 'help') { if (window.TengelHelp && window.TengelHelp.open('bulk', b)) return; toast('表に1行＝1レースで打ちこんで「まとめてデータをこれで作成する」を押してね', 4200); return; }
+    if (act === 'xl') { const f = $('#bgFile'); if (f) f.click(); return; }
+    if (act === 'tpl') { await bgTemplate(b); return; }
+    if (act === 'nextbad' || act === 'tobad') { bgGoBad(act === 'nextbad'); return; }
+    if (act === 'xlbg') { if (e.target === b) { bgS.xl = null; bgXlPaint(); } return; }
+    if (act === 'xlx') { bgS.xl = null; bgXlPaint(); return; }
+    if (act === 'xlsheet' && bgS.xl && bgS.xl.sheets) { bgXlSheet(+b.dataset.at); return; }
+    if (act === 'xlpart' && bgS.xl) { bgS.xl.at = +b.dataset.at; bgS.xl.rows = bgS.xl.all.slice(bgS.xl.at, bgS.xl.at + BG_MAX); bgXlStep(); return; }
+    if (act === 'xladd' || act === 'xlnew') { if (bgS.xl && bgS.xl.rows) bgXlFill(act === 'xladd'); return; }
     if (act === 'prev' || act === 'next') { bgS.page = Math.max(0, Math.min(bgPages() - 1, bgS.page + (act === 'next' ? 1 : -1))); bgSaveNow(); bgRender(true); return; }
     if (act === 'add') {
-      if (bgPages() >= BG_MAXP) { toast(`${BG_MAXP}ページ（${BG_MAXP * BG_ROWS}レース）までだよ。いったん作成してから続けてね`, 4200); return; }
+      if (bgPages() >= BG_MAXP) { toast(`${BG_MAXP}ページ（${BG_MAX.toLocaleString('ja-JP')}レース）までだよ。いったん作成してから続けてね`, 4200); return; }
       for (let j = 0; j < BG_ROWS; j++) bgS.rows.push(bgBlank());
       bgS.page = bgPages() - 1; bgSaveNow(); bgRender(true);
       toast(`${bgS.page + 1}ページ目を足したよ（${BG_MAXP}ページまで）`); return;
     }
     if (act === 'reset') {
       if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = 'ほんとに消す？（もう一度押してね）'; return; }
-      bgS.rows = bgPad([]); bgS.page = 0; bgSaveNow(); bgRender(true); toast('下書きを消したよ'); return;
+      bgS.rows = bgPad([]); bgS.page = 0; bgS.msg = null; bgSaveNow(); bgRender(true); toast('下書きを消したよ'); return;
     }
     if (act === 'make') { bgS.pick = true; bgS.ask = null; bgPickPaint(); const f = $('#bgPickBox .bgpl .btn:not([disabled])'); if (f) f.focus({ preventScroll: true }); return; }
     if (act === 'pickx') { bgS.pick = false; bgS.ask = null; bgPickPaint(); }
@@ -1047,21 +1258,99 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     if (dup && !mode) { bgS.ask = { n, dup }; bgPickPaint(); return; }
     const put = mode === 'skip' ? recs.filter(q => !q.ex) : recs;
     $$('#bgPickBox button').forEach(x => { x.disabled = true; });
-    try { if (put.length) await L().upsert(n, put.map(q => q.rec)); }
+    try { if (put.length) await L().upsert(n, put.map(q => q.rec), { keepPrev: true }); }      // 第4.335版：まちがえて 入れても「ひとつ前のデータに戻す」で 戻せる
     catch (err) { bgPickPaint(); toast('入れられなかったよ：' + (err && err.message || err), 4200); return; }
     // 入れた 行（とばした 行も）を 下書きから 外す。残る 行（赤い 行）は 引きついで いた 日付・R・馬場を 書いて おく（上の 行が なく なっても 同じ）
     const done = new Set(recs.map(q => q.x.i));
-    Pz.forEach(x => { if (x.empty || done.has(x.i)) return; const r = bgS.rows[x.i], rc = x.rec;
-      if (!bgStr(r.d).trim() && rc.date) r.d = bgShort(rc.date); if (!bgStr(r.r).trim() && rc.r >= 1) r.r = String(rc.r); if (!bgStr(r.b).trim() && rc.baba) r.b = rc.baba; });
-    bgS.rows = bgPad(bgS.rows.filter((r, i) => !done.has(i) && !bgIsEmpty(r)));
-    bgS.page = 0; bgS.pick = false; bgS.ask = null; bgSaveNow();
+    bgS.rows = bgPad(bgAlone(Pz.filter(x => !x.empty && !done.has(x.i)), bgS.rows, '', false));
+    bgS.page = 0; bgS.pick = false; bgS.ask = null; bgS.msg = null; bgSaveNow();
     const nm = (L().info().find(x => x.n === n) || {}).name || '';
     toast(`「${nm}」に${put.length}走入れたよ${mode === 'skip' && dup ? `（もうあった${dup}走はとばしたよ）` : dup ? `（上書き ${dup}走）` : ''}`, 4000);
     if (typeof paintSlots === 'function') { try { paintSlots(); } catch (_) { /* 設定の 表示は 次に 開いた とき */ } }
     if (!bgUsed(bgS.rows)) bgClose(); else bgRender(true);
   }
+  // ---- Excel：選んだ 後の 動き（読む → 聞く → 表に 入れる）・雛形 ----
+  function bgXlMsg(Pz) {
+    const el = $('#bgXlMsg'); if (!el || !bgS) return;
+    const M = bgS.msg; let h = '';
+    if (M && M.busy) h = `<div class="bgxlm"><span class="spin"></span> 「${esc(M.name)}」を読んでいるよ…</div>`;
+    else if (M && M.err) h = `<div class="bgxlm bad">❌ 「${esc(M.name)}」は入れられなかったよ。<br>${esc(M.err)}</div>`;
+    else if (M) {
+      const bad = (Pz || bgParse(bgS.rows)).filter(x => !x.empty && x.errs.length).length;
+      const N = v => v.toLocaleString('ja-JP');
+      h = `<div class="bgxlm">✅ 「${esc(M.name)}」${M.sheet ? `の「${esc(M.sheet)}」` : ''}から<b>${N(M.n)}レース</b>${M.from || M.next ? `（${N(M.from + 1)}〜${N(M.from + M.n)}レース目）` : ''}を下の表に入れたよ。${M.next ? `続き（${N(M.next + 1)}レース目から）は、これを作成してから、もう一度同じファイルを選んでね。` : ''}${bad ? `<br>赤い行が${bad}行あるよ。表で直してね（直した行から入るよ）。<br><button class="btn" type="button" data-bg="tobad">赤い行へ ▶</button>` : '<br>確かめたら、一番下の「まとめてデータをこれで作成する」を押してね。'}</div>`;
+    }
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  }
+  async function bgXlFile(f) {
+    if (!bgS) return;
+    const S = bgS; S.xl = null; S.pick = false; S.ask = null; S.msg = { name: f.name || 'ファイル', busy: true }; bgXlPaint(); bgPickPaint(); bgXlMsg(); const top = () => { const b = $('#bgBody'); if (b) b.scrollTop = 0; }; top();
+    try {
+      const r = await xlRead(f); if (bgS !== S) return;
+      S.msg = null; S.xl = { name: f.name || 'ファイル', sheets: r.sheets, sheet: '', all: r.rows, at: 0, rows: r.rows.length > BG_MAX ? null : r.rows };
+      bgXlMsg(); bgXlStep();
+    } catch (err) {
+      if (bgS !== S) return;
+      S.msg = { name: f.name || 'ファイル', err: err && err.message || String(err) }; bgXlMsg(); top();
+    }
+  }
+  // 聞く ことが なければ そのまま 表へ（1,000レースより 多い → どこから／打ちかけの 下書きが ある → 足すか 入れ替えるか）
+  // シートを 選ぶ（i＝何枚目・-1＝全部 つなげる：2枚目 からの はじめの 行は、前の シートの 日付を 引きつがない）
+  function bgXlSheet(i) {
+    const X = bgS.xl, L2 = X.sheets; let all = [];
+    (i < 0 ? L2 : [L2[i]]).forEach((q, j) => { const up = j ? bgParse(all).reverse().find(x => x.rec && x.rec.date) : null; all = all.concat(j ? bgAlone(bgParse(q.rows).filter(x => !x.empty), q.rows, up ? up.rec.date : '', true) : q.rows); });
+    Object.assign(X, { sheets: null, sheet: i < 0 ? '' : L2[i].sheet, all, at: 0, rows: all.length > BG_MAX ? null : all }); bgXlStep();
+  }
+  function bgXlStep() { const X = bgS && bgS.xl; if (!X) return; if (!X.sheets && X.rows && !bgUsed(bgS.rows)) { bgXlFill(false); return; } bgXlPaint(); const b = $('#bgXlBox .bgpl .btn:not([disabled])'); if (b) b.focus({ preventScroll: true }); }
+  function bgXlPaint() {
+    const box = $('#bgXlBox'); if (!box) return; const X = bgS && bgS.xl; if (!X) { box.innerHTML = ''; return; }
+    const N = v => v.toLocaleString('ja-JP'); let list = '', t = '';
+    if (X.sheets) {
+      const sum = X.sheets.reduce((q, x) => q + x.rows.length, 0);
+      t = `レースの表が${X.sheets.length}枚あるよ。どれを入れるか選んでね。`;
+      list = X.sheets.map((q, i) => `<button class="btn" type="button" data-bg="xlsheet" data-at="${i}">${esc(q.sheet)}<small>${N(q.rows.length)}レース</small></button>`).join('') + `<button class="btn" type="button" data-bg="xlsheet" data-at="-1">全部入れる<small>上から順につなげて、合わせて${N(sum)}レース</small></button>`;
+    } else if (!X.rows) {
+      t = `${N(X.all.length)}レースあるよ。1回に入れられるのは${N(BG_MAX)}レースまでだから、どこから入れるか選んでね。`;
+      for (let a = 0; a < X.all.length; a += BG_MAX) list += `<button class="btn" type="button" data-bg="xlpart" data-at="${a}">${N(a + 1)}〜${N(Math.min(a + BG_MAX, X.all.length))}レース目</button>`;
+    } else {
+      const k = bgS.rows.filter(r => !bgIsEmpty(r)).length, all = bgUsed(bgS.rows) + X.rows.length, over = all > BG_MAX;
+      t = `${N(X.rows.length)}レースを読んだよ。表には、打ちかけの下書きが${N(k)}レースあるよ。`;
+      list = `<button class="btn" type="button" data-bg="xladd"${over ? ' disabled' : ''}>下書きの後ろに足す<small>${over ? `合わせて${N(BG_MAX)}レースをこえるから、先に下書きを作成してね` : `合わせて${N(k + X.rows.length)}レースになるよ`}</small></button>`
+        + `<button class="btn" type="button" data-bg="xlnew">下書きを消して入れ替える<small>表は、このファイルの${N(X.rows.length)}レースだけになるよ</small></button>`;
+    }
+    box.innerHTML = `<div class="bgpick" data-bg="xlbg"><div class="bgpbox" role="dialog" aria-label="Excelから入れる"><h4>${esc(X.name)}</h4><p class="small muted" style="margin:0">${t}</p><div class="bgpl">${list}</div><button class="btn ghost" type="button" data-bg="xlx">やめる</button></div></div>`;
+  }
+  function bgXlFill(add) {
+    const X = bgS.xl, from = add ? bgUsed(bgS.rows) : 0; let rows = X.rows;
+    if (from || X.at) {
+      const up = bgParse(bgS.rows.slice(0, from)).reverse().find(x => !x.empty && x.rec.date);
+      rows = bgAlone(bgParse(X.all).slice(X.at, X.at + X.rows.length), X.all, up ? up.rec.date : '', true);
+    }
+    const next = X.at + X.rows.length; bgS.rows = bgPad(bgS.rows.slice(0, from).concat(rows)); bgS.page = Math.floor(from / BG_ROWS); bgS.xl = null;
+    bgS.msg = { name: X.name, sheet: X.sheet, n: rows.length, from: X.at, next: next < X.all.length ? next : 0 }; bgS.badI = null;
+    bgXlPaint(); bgSaveNow(); bgRender(true);
+  }
+  // 赤い 行へ：page＝ほかの ページの 赤い 行（今の ページより 後ろ → なければ はじめから）・それ以外＝押す たびに 次の 赤い 行。赤い 欄が 見える 所まで 動かす
+  function bgGoBad(page) {
+    const bad = bgParse(bgS.rows).filter(x => !x.empty && x.errs.length); if (!bad.length) return;
+    const go = page ? bad.find(x => Math.floor(x.i / BG_ROWS) > bgS.page) || bad[0] : bad.find(x => x.i > (bgS.badI == null ? -1 : bgS.badI)) || bad[0];
+    bgS.badI = go.i; bgS.page = Math.floor(go.i / BG_ROWS); bgSaveNow(); bgRender(false);
+    const tr = $(`#bgBody tr.bgrow[data-i="${go.i}"]`), w = $('#bgWrap'), body = $('#bgBody'); if (!tr || !w) return;
+    const el = tr.querySelector('.bad'); w.scrollTop = Math.max(0, tr.offsetTop - 70); w.scrollLeft = el ? Math.max(0, el.closest('td').offsetLeft - 130) : 0;
+    body.scrollTop += tr.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight * .4;
+    tr.classList.add('look'); setTimeout(() => tr.classList.remove('look'), 1600);
+  }
+  async function bgTemplate(b) {
+    b.disabled = true;
+    try {
+      const r = await fetch('bulk_template.xlsx'); if (!r.ok) throw new Error('雛形が見つからなかったよ');
+      const u = new Uint8Array(await r.arrayBuffer()); let bin = ''; for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+      if (await window.TengelNative.shareData(XL_TPL, btoa(bin), XL_MIME)) toast('雛形をダウンロードしたよ。黄色い所に打ち込んで保存したら「Excelから入れる」で選んでね', 4200);
+    } catch (err) { toast('雛形をダウンロードできなかったよ：' + (err && err.message || err), 4200); }
+    finally { b.disabled = false; }
+  }
   // 説明（pt_note.js の TengelHelp の 'bulk'）・テストから 使う
-  window.TengelBulkGrid = { ROWS: BG_ROWS, MAXP: BG_MAXP, open: pre => bgOpen(pre), close: () => bgClose(), count: () => bgCount(), isOpen: () => !!$('#bgSheet') };
+  window.TengelBulkGrid = { ROWS: BG_ROWS, MAXP: BG_MAXP, open: pre => bgOpen(pre), close: () => bgClose(), count: () => bgCount(), isOpen: () => !!$('#bgSheet'), file: f => bgXlFile(f), read: f => xlRead(f), parse: rows => bgParse(bgPad(rows)), inflate: inflateRaw };
   // 書き出す（A〜P列。CSV＝Excel・Numbersで開ける／コピー＝Excelに貼り付け）
   function saveFile(name, text, mime) {
     if (NATIVE) return window.TengelNative.share(name, text, mime);

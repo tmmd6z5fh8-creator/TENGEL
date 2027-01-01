@@ -201,8 +201,9 @@ if TARGET == 'app':   # 第4.280版：ウルトラパックの 動く 壁紙（W
         _js = _at.strip_js_comments(open(os.path.join(HERE, 'kisekae', 'ultra', 'gl', _id + '.js'), encoding='utf8').read()) + '\n'
         _at.check_clean(_js, _ul.gl_file(_id))
         open(os.path.join(out, _ul.gl_file(_id)), 'w', encoding='utf8').write(_js)
-# 第4.249版（まさちゃん 2026/11/29 18:09「Excelから入れる形は無くしていいよ！」）：App Store版は マザーデータを 表（設定の「📝 まとめてデータを作成」）で 入れる ので、
-#   入力用 Excel の ひな形（第4.123版：templates/mother_template.xlsx）は アプリに 入れない（ファイルは templates/ に 残す）
+if TARGET == 'app':   # 第4.335版（まさちゃん 2027/1/2 03:06「まとめてデータ作成は、やっぱりExcelでも入れられるようにできる？…雛形も作成して！」）：Excel の 雛形（templates/make_template.py で 作る）。
+    #   「まとめてデータを作成」の「雛形をダウンロード」で 渡す。index.html には 入れない（base64 の 中に 出さない 言葉の 並びが 出る ことが あるので）。Web版には 入れない
+    shutil.copy(os.path.join(HERE, 'templates', 'bulk_template.xlsx'), f'{out}/bulk_template.xlsx')
 json.dump({"name": "テンゲルⅢ", "short_name": "テンゲルⅢ", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#16203D", "theme_color": "#16203D", "lang": "ja",
   "icons": [{"src": "icon3-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon3-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon3-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
   open(f'{out}/manifest.webmanifest', 'w', encoding='utf8'), ensure_ascii=False, indent=1)

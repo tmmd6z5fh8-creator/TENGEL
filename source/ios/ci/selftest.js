@@ -1112,9 +1112,9 @@
     });
     // 第4.123版：テンゲルデータ（1つ目）には 足せない・マザーデータ①〜③（2〜4つ目）と 名前
     await step(R, 'mother', function () { var L = TengelLocal.slots, r = L.rows(1).filter(function (x) { return x.src; }); return { n: L.rows(1).length, N: L.N, names: L.names(), fixed1: L.fixed(1), input: r.map(function (x) { return x.id + ' ' + x.p1 + '-' + x.p2 + '-' + x.p3; }), slots: L.info().map(function (s) { return s.n + ':' + s.count + (s.fixed ? ':fixed' : ''); }) }; });
-    // 第4.249版：マザーデータの 入力用 Excel の ひな形（第4.123版）は アプリに 入れない（Excel から 入れる 形は なし）・まとめてデータを作成（表：1ページ 10レース・20ページまで）が ある
-    await step(R, 'template', async function () { var got = false; try { var r = await fetch('mother_template.xlsx'); got = r.ok; } catch (e) { got = false; }
-      var G = window.TengelBulkGrid; return { ok: !got && !!G && G.ROWS === 10 && G.MAXP === 20 && !!document.getElementById('bgOpenBtn'), gone: !got, grid: !!G, share: typeof TengelNative.shareData === 'function' }; });
+    // 第4.335版：まとめてデータを作成（表：1ページ 10レース・100ページまで）に Excel から 入れる。雛形（bulk_template.xlsx）が アプリに 入って いて 読めるか・小さい Excel（日付は 2行目が 空）が 2レースに なるか・
+    //   古い iOS 用の 自分で ほどく 所でも 同じか（雛形の 中身を 両方で ほどいて くらべる）
+    await step(R, 'template', excelStep);
     await step(R, 'fonts', async function () {
       await Promise.race([document.fonts.ready, sleep(8000)]);
       var fams = {}; document.fonts.forEach(function (f) { if (f.status === 'loaded') fams[f.family] = 1; });
@@ -2058,6 +2058,32 @@
     report(PH + 's', R);
     try { TF.close(); } catch (e) { /* なし */ }
   }
+  // 第4.335版：まとめてデータを作成の Excel：雛形（bulk_template.xlsx）・小さい Excel（2レース・2行目の 日付と R と 馬場は 空）・自分で ほどく 所（1回目と 8回目で 使う）
+  function xlBytes() { var b = atob('UEsDBBQAAAAIAAAAIV6zD1kjnQAAAPQAAAAPAAAAeGwvd29ya2Jvb2sueG1sjY8xDoMwEAS/Yt0DMKRIgTAoUhqe4cARLHw+dOckPD8ShD7Vaoqd1TbdRtG8UTRwclAVJXRt82FZHsyL2SgmdTDnvNbW6jAjeS14xbRRnFjIZy1YnlZXQT/qjJgp2ktZXi35kOAw1PKPg6cpDHjn4UWY8iERjD4HTjqHVaFt9gX9pUme0MENzI796KACI3UYHUg/VmDbxp4Ne55qv1BLAwQUAAAACAAAACFe9o1lO4cAAAC6AAAAGgAAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzVc49DoMwDEDhq0Q+QBw6dKgIzKwVF4jAJYj8yY5oevtKncr0tk+vH1sM6iSWPScLnTYwDv2Tgqt7TuL3IqrFkMSCr7U8EGXxFJ3oXCi1GF6Zo6uiM29Y3HK4jfBmzB3534CrqabVAk9rB2r+FLLQQM2ON6oW3pkP8URV8JdOtxgAhx4vV8MXUEsDBBQAAAAIAAAAIV4ovDaJdQEAAE0EAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sdZTdSsMwGIZvpeQCmv5sZUiaofvfoV5BmdUV22YkYdvhTkV2KA5kMBQ9UvRA8EC8m3Xau5Ctsaxdchbe732+vMmXFtWnUaiNfcoCErvA1A1Qx2hC6BUb+j7XplEYMxcMOR8dQcgGQz/ymE5GfjyNwgtCI48zndBLyEbU9853UBRCyzAcGHlBDDDaaU2PexhRMtGoC0yA0WC7ODaBxl0QxGEQ+2ecAowChhHHm7un9dcCQY4R3CpwIIgTFXEqMTdU5vT5JVl9SIimivj9XKb3DxKipdxj9bq5fZcQbRWRzBfJzdJcf88lVEdF2ensMZkvFFhXhZk/y5nE31P5Lbm/r4x14IeUTPInYOVPYLsa44pj12oIjvdHnVXMotqwVBO6fpMNVDSpGEaxT0sUrKLczmRLL23bEfaaXi0WutKUPXGqotoXzXO1cCX2/5U07aylc5BZFEpt25lsH2TOdKckd4W9lNiWnaOfqdVSYrj3TcP8Z4H/AFBLAQIUAxQAAAAIAAAAIV6zD1kjnQAAAPQAAAAPAAAAAAAAAAAAAACAAQAAAAB4bC93b3JrYm9vay54bWxQSwECFAMUAAAACAAAACFe9o1lO4cAAAC6AAAAGgAAAAAAAAAAAAAAgAHKAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECFAMUAAAACAAAACFeKLw2iXUBAABNBAAAGAAAAAAAAAAAAAAAgAGJAQAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsFBgAAAAADAAMAywAAADQDAAAAAA=='), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  async function excelStep() { var G = window.TengelBulkGrid;
+    var r = await fetch('bulk_template.xlsx'), u = new Uint8Array(await r.arrayBuffer()), dv = new DataView(u.buffer), old = true, why = '', same = 0, parts = 0;
+    try { await G.read(new File([u], 'template.xlsx')); } catch (e) { why = String(e.message || e).slice(0, 16); }
+    try { old = (await fetch('mother_template.xlsx')).ok; } catch (e) { old = false; }
+    for (var e = u.length - 22; e >= 0 && dv.getUint32(e, true) !== 0x06054b50; e--) { /* 終わりの しるし */ }
+    for (var k = 0, at = dv.getUint32(e + 16, true), n = dv.getUint16(e + 10, true); k < n; k++) {
+      var cs = dv.getUint32(at + 20, true), us = dv.getUint32(at + 24, true), lo = dv.getUint32(at + 42, true), st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u.subarray(st, st + cs); parts++;
+      var a = G.inflate(raw, us), b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : a;
+      if (a.length === us && b.length === us && a.every(function (x, i) { return x === b[i]; })) same++;
+      at += 46 + dv.getUint16(at + 28, true) + dv.getUint16(at + 30, true) + dv.getUint16(at + 32, true); }
+    var g = await G.read(new File([xlBytes()], 'a.xlsx')), P = G.parse(g.rows).filter(function (x) { return !x.empty; }).map(function (x) { return x.rec.date + ' ' + x.rec.r + 'R ' + x.rec.baba + ' ' + x.rec.p1 + '-' + x.rec.p2 + '-' + x.rec.p3 + (x.errs.length ? ' NG' : ''); });
+    return { ok: r.ok && u.length > 20000 && u[0] === 80 && why.indexOf('レースの行が見つからなかった') === 0 && !old && same === parts && parts > 5 && P.join() === '2027-01-01 1R 良 1-4-2,2027-01-01 2R 良 3-1-5' && G.ROWS === 10 && G.MAXP === 100 && !!document.getElementById('bgOpenBtn'),
+      bytes: u.length, blank: why, same: same + '/' + parts, ds: typeof DecompressionStream, rows: P, maxp: G.MAXP, share: typeof TengelNative.shareData === 'function' }; }
+  // 本物の 画面で：表を 開く → ファイルを 渡す → 2レースが 欄に 入る（写真 bulk-xl）
+  async function excelScreen() {
+    var G = window.TengelBulkGrid, q = function (s) { return document.querySelector(s); }; try { localStorage.removeItem('tengel.bulkgrid'); } catch (e) { /* なし */ }
+    for (var t = 0; t < 8; t++) { var lg = q('#lgOv [data-lg=ok]'); if (lg) { lg.click(); await sleep(500); break; } await sleep(250); }      // はじめて 開いた ときは ログインボーナスの 窓が 出る → 先に とじる
+    G.open(); await sleep(500); await G.file(new File([xlBytes()], 'レース.xlsx')); await waitFor(function () { return q('#bgXlMsg .bgxlm') && !q('#bgXlMsg .spin') ? 1 : 0; }, 8000);
+    var v = function (i, k) { var e = q('#bgBody [data-i="' + i + '"][data-k="' + k + '"]'); return e ? e.value : null; }, b = q('#bgBody');
+    var o = { msg: ((q('#bgXlMsg') || {}).innerText || '').slice(0, 40), sum: (q('#bgSum') || {}).textContent, okRows: document.querySelectorAll('#bgBody tr.bgrow.ok').length, row: ['d', 'r', 'b', 'dist', 'n', 't1', 's1', 'p1', 'p2', 'p3'].map(function (k) { return v(0, k); }).join(),
+      btns: Array.from(document.querySelectorAll('.bgxl .btn')).map(function (e) { var r = e.getBoundingClientRect(); return e.innerText.trim() + ':' + Math.round(r.width) + 'x' + Math.round(r.height) + (e.scrollWidth > e.clientWidth + 1 ? ':over' : ''); }), wide: b.scrollWidth - b.clientWidth };
+    await sleep(600); await mark('bulk-xl'); G.close(); try { localStorage.removeItem('tengel.bulkgrid'); } catch (e) { /* なし */ }
+    return o;
+  }
   // 8回目（第4.332版）：素材の 箱（pk_*.bin・目次 pack.json：ios/appbox.py が 作り、AppFiles.swift の AppPack が 中の その 所を わたす）が、本物の WKWebView で 1つずつの ファイルと 同じに 読めるか
   //   ぜんぶの 素材＝箱の その 所と 1バイトも 同じ・長さ・種類／一部分（Range：動画の 読み方）＝206 と 中身／絵・動画・音・字が ほどける
   async function phasePack() {
@@ -2092,6 +2118,7 @@
     bx.textContent = '箱 ' + R.boxes + '・素材 ' + R.files + '・ちがう ' + R.nbad; var gr = document.createElement('div'); gr.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:12px';
     (window.__pkImgs || []).slice(0, 24).forEach(function (m) { m.style.cssText = 'width:84px;height:84px;object-fit:cover;background:#fff'; gr.appendChild(m); }); bx.appendChild(gr); document.body.appendChild(bx); await sleep(700);
     await mark('pack-img'); bx.remove();
+    await step(R, 'excel', excelStep); await step(R, 'excelUi', excelScreen);      // 第4.335版
     report('8', R);
   }
   var run = isManual ? manualPage : PH === 2 ? phase2 : PH === 3 ? phase3 : PH === 4 ? phase4 : PH === 8 ? phasePack : PH === 5 ? phase5 : PH === 6 ? function () { return phaseRoom(true).then(function () { return phaseFriend(true); }).then(function () { return phaseServer(true); }); } : PH === 7 ? function () { return phaseRoom(false).then(function () { return phaseFriend(false); }).then(function () { return phaseServer(false); }); } : phase1;

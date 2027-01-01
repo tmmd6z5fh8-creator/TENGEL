@@ -369,10 +369,10 @@ window.webkit = { messageHandlers: { tengel: { postMessage: function (m) {
         bad = [w for w in AT.FORBIDDEN if w in txt]
         check(not bad, f'App Store版の画面（一覧を開いたところ）に出さない言葉がない（{bad}）')
         pg.locator('#mdSheet .mdx').click(); pg.wait_for_timeout(300)
-        # 第4.249版（まさちゃん 2026/11/29 18:09「Excelから入れる形は無くしていいよ！」）：App Store版は Excel・CSV・貼り付け・ひな形で 入れない（表で まとめて）
+        # 第4.249版（まさちゃん 2026/11/29 18:09「Excelから入れる形は無くしていいよ！」）：App Store版の マザーデータの 編集には Excel・CSV・貼り付け・ひな形の 入れ方を 出さない（表で まとめて）
         ed = pg.locator('#slotEdit').inner_text()
         check(pg.locator('#smTpl').count() + pg.locator('#smFile').count() + pg.locator('#smPick').count() + pg.locator('#smText').count() == 0 and 'ひな形' not in ed and 'Excel・CSVファイルを選ぶ' not in ed
-              and pg.locator('#mdBulkBtn').count() == 1 and pg.evaluate("fetch('mother_template.xlsx').then(r => r.status)") == 404,
+              and pg.locator('#mdBulkBtn').count() == 1 and pg.evaluate("fetch('mother_template.xlsx').then(r => r.status)") == 404 and pg.evaluate("fetch('bulk_template.xlsx').then(r => r.status)") == 200,
               'App Store版の 編集には Excel・CSV・貼り付け・ひな形が ない（「まとめてデータを作成（表）」が ある）・ひな形の ファイルも ない')
         check(count(pg, 2) == 1, 'マザーデータ①は そのまま（1走）')
         # アプリの更新（中のデータの版 2026-10-15）でも、データの更新で入れた新しいデータ（2026-10-20）を古いデータに戻さない

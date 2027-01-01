@@ -57,7 +57,8 @@ if r.returncode == 0:
     check('bundleIdentifier: "jp.tengel.app",' in bp and 'jp.tengel.app.test' not in bp, '本番の アプリの ID は jp.tengel.app のまま（テスト版だけ jp.tengel.app.test：第4.122版）')
     res = sorted(os.listdir(os.path.join(out, 'Tengel.swiftpm', 'Resources')))
     # 第4.249版（まさちゃん 2026/11/29 18:09「Excelから入れる形は無くしていいよ！」）：入力用 Excel の ひな形（第4.123版）は アプリに 入れない（表で まとめて 入れる）
-    check('mother_template.xlsx' not in res, '第4.249版：マザーデータの 入力用 Excel の ひな形は 入れない（Excel から入れる 形は なし）')
+    #   第4.335版（まさちゃん 2027/1/2 03:06・03:21）：まとめてデータを作成の 表に Excel から 入れる → 表の 雛形（bulk_template.xlsx）は 入れる
+    check('mother_template.xlsx' not in res and 'bulk_template.xlsx' in res, '第4.335版：表の 雛形（bulk_template.xlsx）が 入って いる（前の mother_template.xlsx は ない）')
     html = open(os.path.join(out, 'Tengel.swiftpm', 'Resources', 'index.html'), encoding='utf8').read()
     check('TengelPoints' in html and 'TengelWallet' in html and 'id="gate"' in html and 'touch-action:manipulation' in html, 'アプリの画面に ポイント・アプリを開いた時の画面・拡大の決まりが入っている')
     check(all(os.path.exists(os.path.join(out, 'Tengel.swiftpm', f)) for f in ('Markers.swift', 'Store.swift', 'Notify.swift')), 'Markers.swift・Store.swift・Notify.swift が入っている')
