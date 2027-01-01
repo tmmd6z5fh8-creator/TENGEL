@@ -585,6 +585,24 @@ phase() {
 applog() { xcrun simctl spawn "$1" log show --last 15m --style compact --predicate 'process CONTAINS "テンゲル" OR (process CONTAINS "WebContent" AND eventMessage CONTAINS[c] "error")' 2>/dev/null | tail -400 > "$OUT/$2-log.txt"; }
 
 P1="gate-first main rsv-ok app-note v321-zones rsv-ov fx-push fx-board fx-fz-push fx-fz-result fx-share board-w5 fx-sgd-still fx-sd fx-sd-board fx-gk fx-gk-board rb-nine rb-gear rb-w5 rb-miss rb-ask rb-set ks-judge ks-push ks-board ks-set ks-conf ks-sb-light ks-tengel ks-pack ks-pack-wall ks-news ks-news-big ks-car-sd yomi-film bk points unlock-conf fab-marks plan-soon settings backup about rec rsv-form tc-count numpad w5-edit rv-btn pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov manual-ov-item cb-toy cb-menu cb-net cb-buy cb-game cb-end hbattle-pick hbattle-vs hbattle-draw hbattle-list report-1 manual manual-item report-manual back report-back"
+# 第4.332版：素材の 箱：中身が 1バイトも 同じ・一部分（Range）・絵・動画・音・字
+PACKPY='
+import json, sys
+try: o = json.load(open(sys.argv[1]))
+except Exception as e: print("no report -> CHECK"); sys.exit(0)
+g = o.get("range") or {}; m = o.get("img") or {}; v = o.get("video") or []; a = o.get("audio") or []
+ok = o.get("boxes", 0) >= 3 and o.get("files", 0) > 60 and o.get("nbad") == 0 and g.get("s") == [206] * 4 and g.get("same") == [True] * 4 and g.get("c") is True and m.get("n", 0) > 20 and m.get("ok") == m.get("n") and v and all(x[0] > 0 and x[2] == 0 for x in v) and a and all(x > 0 for x in a) and (o.get("font") or [0])[0] > 0 and not o.get("errors")
+print("boxes %s files %s bytes %s bad %s %s range %s img %s/%s %s video %s audio %s font %s %sms errors %d -> %s" % (o.get("boxes"), o.get("files"), o.get("bytes"), o.get("nbad"), json.dumps(o.get("bad"), ensure_ascii=False)[:300], json.dumps(g, ensure_ascii=False)[:200], m.get("ok"), m.get("n"), m.get("ng"), v, a, o.get("font"), o.get("ms"), len(o.get("errors") or []), "OK" if ok else "CHECK"))
+'
+# 第4.332版：いそぎの 確かめ（ci/FAST が ある とき だけ）：3通りの 組み立て と 素材の 箱だけ → おわり（10分 くらい。ふだんは 全部）
+if [ -f "$ROOT/ci/FAST" ] && [ -n "$IPHONE" ]; then
+  xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
+  xcrun simctl install "$IPHONE" "$APP" > "$OUT/iphone-install.txt" 2>&1 && say "== iPhone: installed (fast)"
+  phase "$IPHONE" iphone 8 700 pack-img report-8; say "   v4.332 pack: $(python3 -c "$PACKPY" "$OUT/iphone-report-8.json" 2>&1)"
+  applog "$IPHONE" iphone; xcrun simctl shutdown "$IPHONE" > /dev/null 2>&1
+  find "$HOME/Library/Logs/DiagnosticReports" -name "*.ips" -newer "$S" 2> /dev/null | while read -r f; do grep -q "テンゲル\|AppModule" "$f" && cp "$f" "$OUT/crash-$(basename "$f")"; done
+  say "== done (fast)"; exit 0
+fi
 # 4) iPhone
 if [ -n "$IPHONE" ]; then
   xcrun simctl boot "$IPHONE" > /dev/null 2>&1; xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1
@@ -842,6 +860,8 @@ print("before bets %s setting %s backup %s -> after db %s native %s first-gate %
       say "   reset: report-5 not found CHECK"
     fi
   fi
+  # 第4.332版：素材の 箱（pk_*.bin）が 本物の WKWebView で 前と 同じに 読めるか（ほかの 段の 後：はじめの 画面の 確かめに さわらない）
+  phase "$IPHONE" iphone 8 700 pack-img report-8; say "   v4.332 pack: $(python3 -c "$PACKPY" "$OUT/iphone-report-8.json" 2>&1)"
   applog "$IPHONE" iphone
   xcrun simctl shutdown "$IPHONE" > /dev/null 2>&1
 fi

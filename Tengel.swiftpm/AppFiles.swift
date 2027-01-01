@@ -27,12 +27,14 @@ final class AppSchemeHandler: NSObject, WKURLSchemeHandler {
         } else {
             // 第4.109版：ファイルは メモリに 写す だけ（.alwaysMapped）。前は 動画の「Range」の たびに ファイルを まるごと 読み直して いた
             // （11MB の 動画なら 1回ごとに 11MB）→ 写して おけば 使う 所だけ 読む（subdata は その 範囲だけ）。写せない ときは 前と 同じ 読み方
-            body = AppFiles.webFile(named: name).flatMap { (try? Data(contentsOf: $0, options: .alwaysMapped)) ?? (try? Data(contentsOf: $0)) }
+            // 第4.332版：素材（絵・音・動画・字・データ）は 箱（pk_*.bin）の 中から（AppPack）。箱に ない もの（画面の .html・.js）は 今までどおり ファイルから
+            body = AppPack.data(named: name) ?? AppFiles.webFile(named: name).flatMap { (try? Data(contentsOf: $0, options: .alwaysMapped)) ?? (try? Data(contentsOf: $0)) }
         }
         if let body {
             // 動画（超神様的中・超プレミアム神様的中の mp4：第5弾）は、再生のしくみが「Range: bytes=〜」で少しずつ読む → その部分だけ 206 で返す
             if let range = Self.byteRange(urlSchemeTask.request.value(forHTTPHeaderField: "Range"), total: body.count) {
-                respond(urlSchemeTask, url: url, status: 206, type: AppFiles.mimeType(for: name), body: body.subdata(in: range),
+                let from = body.startIndex      // 第4.332版：箱の 中の 一部分は、はじまりが 0 では ない
+                respond(urlSchemeTask, url: url, status: 206, type: AppFiles.mimeType(for: name), body: body.subdata(in: (from + range.lowerBound)..<(from + range.upperBound)),
                         extra: ["Content-Range": "bytes \(range.lowerBound)-\(range.upperBound - 1)/\(body.count)"])
             } else {
                 respond(urlSchemeTask, url: url, status: 200, type: AppFiles.mimeType(for: name), body: body)
@@ -77,6 +79,30 @@ final class AppSchemeHandler: NSObject, WKURLSchemeHandler {
         task.didReceive(response)
         task.didReceive(body)
         task.didFinish()
+    }
+}
+
+/// 第4.332版：素材の 箱。Swift Playground が 1,600こを こえる ファイルの プロジェクトを 読み込めない ことが ある ので、素材は 箱（pk_*.bin）に つないで 入れて ある。
+/// 目次＝pack.json（名前 → [箱の 番号, はじまり, 長さ]：ios/appbox.py が 作る）。箱は メモリに 写す だけ（.alwaysMapped）＝ 使う 所だけ 読む
+enum AppPack {
+    private struct List: Decodable, Sendable {
+        let p: [String]
+        let f: [String: [Int]]
+    }
+
+    private static let list: List? = AppFiles.webFile(named: "pack.json")
+        .flatMap { try? Data(contentsOf: $0) }
+        .flatMap { try? JSONDecoder().decode(List.self, from: $0) }
+
+    private static let boxes: [Data?] = (list?.p ?? []).map { name in
+        AppFiles.webFile(named: name).flatMap { (try? Data(contentsOf: $0, options: .alwaysMapped)) ?? (try? Data(contentsOf: $0)) }
+    }
+
+    /// 名前の 素材（箱の 中の その 所）。箱に ない・目次が おかしい ときは nil
+    static func data(named name: String) -> Data? {
+        guard let e = list?.f[name], e.count == 3, boxes.indices.contains(e[0]), let box = boxes[e[0]],
+              e[1] >= 0, e[2] > 0, e[1] <= box.count - e[2] else { return nil }
+        return box[(box.startIndex + e[1])..<(box.startIndex + e[1] + e[2])]
     }
 }
 
