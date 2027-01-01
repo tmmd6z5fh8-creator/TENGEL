@@ -2076,6 +2076,7 @@
   // 本物の 画面で：表を 開く → ファイルを 渡す → 2レースが 欄に 入る（写真 bulk-xl）
   async function excelScreen() {
     var G = window.TengelBulkGrid, q = function (s) { return document.querySelector(s); }; try { localStorage.removeItem('tengel.bulkgrid'); } catch (e) { /* なし */ }
+    for (var t = 0; t < 8; t++) { var lg = q('#lgOv [data-lg=ok]'); if (lg) { lg.click(); await sleep(500); break; } await sleep(250); }      // はじめて 開いた ときは ログインボーナスの 窓が 出る → 先に とじる
     G.open(); await sleep(500); await G.file(new File([xlBytes()], 'レース.xlsx')); await waitFor(function () { return q('#bgXlMsg .bgxlm') && !q('#bgXlMsg .spin') ? 1 : 0; }, 8000);
     var v = function (i, k) { var e = q('#bgBody [data-i="' + i + '"][data-k="' + k + '"]'); return e ? e.value : null; }, b = q('#bgBody');
     var o = { msg: ((q('#bgXlMsg') || {}).innerText || '').slice(0, 40), sum: (q('#bgSum') || {}).textContent, okRows: document.querySelectorAll('#bgBody tr.bgrow.ok').length, row: ['d', 'r', 'b', 'dist', 'n', 't1', 's1', 'p1', 'p2', 'p3'].map(function (k) { return v(0, k); }).join(),
