@@ -1,5 +1,5 @@
-# App Store の プレビュー 2本目（レースの読み取り方・アプリの 画面だけ）の 映像を 作る：prev9b.html の render(t) を 1コマずつ 撮って ffmpeg に 渡す（1080×1920・60fps・30.4秒）
-#   画面の 写真（/tmp/prev9b/cap）・カットイン（/tmp/prev9b/cutin・cutin_red・cutin_red_s）・的中の 動画の コマ（/tmp/prev9b/film）・サイトの 結果（/tmp/prev9b/site）は リポジトリに 入れない → /tmp/prev9b/web に つないで 見せる
+# App Store の プレビュー 2本目（レースの読み取り方・アプリの 画面だけ）の 映像を 作る：prev9b.html の render(t) を 1コマずつ 撮って ffmpeg に 渡す（886×1920・30コマ/秒・第2版は 25.92秒）
+#   画面の 写真（/tmp/prev9b/cap2：prev9b_cap.py）・音（bgm_prev9b.py → /tmp/prev9b/prev9b_audio2.wav）・カットイン（/tmp/prev9b/cutin・cutin_red・cutin_red_s）・的中の 動画の コマ（/tmp/prev9b/film）・サイトの 結果（/tmp/prev9b/site）は リポジトリに 入れない → /tmp/prev9b/web に つないで 見せる
 #   python3 render9.py test 1.5 3.4 …   → /tmp/prev9b/frames/f_<t>.jpg（確かめ 用）
 #   python3 render9.py full             → 場面ごとに /tmp/prev9b/seg/sNN.mp4 → つないで /tmp/prev9b/video_prev9b.mp4（音なし）
 #   python3 render9.py seg 3 5          → 場面 3 と 5 だけ 作り直して つなぎ直す
@@ -7,9 +7,9 @@ import base64, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 CM = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(CM)
 WEB = '/tmp/prev9b/web'; OUT = '/tmp/prev9b'; PORT = 8821; FPS = 30      # App Store の プレビュー 2本目：30コマ
-SCENES = [0, 2.4, 6.72, 10.56, 13.44, 19.2, 20.92, 24.0]      # プレビューの 時刻（prev9b.html の PSEG・PEND）
+SCENES = [0, 2.4, 6.72, 9.6, 11.52, 15.36, 21.12, 22.84, 25.92]      # プレビューの 時刻（prev9b.html の PSEG・PEND）：STEP1・2・3・4〈券種〉・5・6・神様極的中・おわり
 os.makedirs(WEB, exist_ok=True)
-for name, to in (('prev9b.html', CM + '/prev9b.html'), ('fonts', CM + '/fonts'), ('assets', CM + '/assets'), ('cap', '/tmp/cm9/cap'), ('site', '/tmp/cm9/site'), ('cutin', '/tmp/cm9/cutin'), ('cutin_red', '/tmp/cm9/cutin_red'), ('cutin_red_s', '/tmp/cm9/cutin_red_s'), ('film', '/tmp/cm9/film'), ('icons', SRC + '/icons'), ('cap8', '/tmp/cm8/cap')):
+for name, to in (('prev9b.html', CM + '/prev9b.html'), ('fonts', CM + '/fonts'), ('assets', CM + '/assets'), ('cap', '/tmp/cm9/cap'), ('cap2', '/tmp/prev9b/cap2'), ('site', '/tmp/cm9/site'), ('cutin', '/tmp/cm9/cutin'), ('cutin_red', '/tmp/cm9/cutin_red'), ('cutin_red_s', '/tmp/cm9/cutin_red_s'), ('film', '/tmp/cm9/film'), ('icons', SRC + '/icons'), ('cap8', '/tmp/cm8/cap')):
     p = os.path.join(WEB, name)
     if not os.path.lexists(p): os.symlink(to, p)
 mode = sys.argv[1] if len(sys.argv) > 1 else 'test'

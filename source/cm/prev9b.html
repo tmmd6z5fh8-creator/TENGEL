@@ -17,7 +17,7 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px}
 <body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
-const W = 540, H = 960, DUR = 24.0;      // App Store の プレビュー 2本目（24.0秒）      // 第8版：動画の 長さ（中の 時刻は T.last＝30.55・説明の あいだを 1.2倍 ゆっくり）
+const W = 540, H = 960, DUR = 25.92;      // App Store の プレビュー 2本目 第2版（25.92秒：判定の演出と「券種を選ぶ」を 足した）      // 第8版：動画の 長さ（中の 時刻は T.last＝30.55・説明の あいだを 1.2倍 ゆっくり）
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const P = (t, a, b) => clamp((t - a) / (b - a));
@@ -30,16 +30,17 @@ const TAU = Math.PI * 2;
 const JP = s => `900 ${s}px "Noto Sans CJK JP"`;
 
 // ===================== 時刻（場面） =====================
-const T = { s1: 1.6, s2: 5.2, s3: 8.8, s4: 11.2, s5: 14.4, mon: 19.2, fin: 22.4, pc: 23.87, dark: 24.12, end: 26.35, last: 30.55 };      // 第8版（12/18 1:42）：プチュンの 後の 光の シーンを 0.8秒 のばす
+const T = { s1: 1.6, s2: 5.2, s3: 8.8, sk: 11.2, s4: 12.8, s5: 16.0, mon: 20.8, fin: 24.0, pc: 25.47, dark: 25.72, end: 27.95, last: 32.15 };      // 第2版（2027/1/2）：sk＝券種を 選ぶ（1小節 1.6 を 足した）・bgm_prev9b.py の T と 同じ
+//           // 第8版（12/18 1:42）：プチュンの 後の 光の シーンを 0.8秒 のばす
 //      // 中の 時刻・神様が 上を 向ききる 前（44コマめ）に プチュン・3分割は 3.2秒（第6版：12/18 1:12「もう少し短く」）
 const SLOW = 1.2, TUT = T.mon * SLOW;      // 第5版（12/18 0:39「一コマ一コマ もう少し ゆっくり」）：題名〜STEP5 を 1.2倍 ゆっくり
 const tIn = t => t < TUT ? t / SLOW : t - TUT + T.mon;      // 動画の 時刻 → 中の 時刻（3分割から 後は ずらすだけ）
 
 // ===================== 絵 =====================
 const IMG = {};
-const CAPS = ['top0', 'read', 'read_done', 'hero2', 'zones2', 'rsv_card', 'rsv_btn', 'rsv_done', 'rsv_list', 'res_empty', 'res_1', 'res_2', 'res_3', 'res_done', 'push'];
+const CAPS = ['top0', 'read', 'ask0', 'ask1', 'ask2', 'zones', 'rsv_card', 'rsv_btn', 'rsv_ok', 'rsv_list', 'res_empty', 'res_1', 'res_2', 'res_3', 'res_done', 'push'];      // prev9b_cap.py で 撮る（/tmp/prev9b/cap2）
 const SITE = { ex0: 'assets/ex_odds0.png', ex1: 'assets/ex_odds1.png', ex2: 'assets/ex_odds2.png', exr: 'site/ex_result.png' };
-const ASSETS = { emb: 'assets/emblem.png', icon: 'icons/icon_master_en.png', bar: 'cap/bar.png' };      // アプリの アイコン（1024×1024）・bar＝下の アイコンの 列だけ（cm9_cap.py bar）
+const ASSETS = { emb: 'assets/emblem.png', icon: 'icons/icon_master_en.png' };      // アプリの アイコン（1024×1024）・bar＝下の アイコンの 列だけ（cm9_cap.py bar）
 let META = {}, BOXES = {}, EMB = null, NOW = 0;
 function load(key, src) {
   return new Promise(res => { const im = new Image(); im.onload = () => { IMG[key] = im; res(); }; im.onerror = () => { console.error('missing ' + src); res(); }; im.src = src; });
@@ -123,7 +124,9 @@ function stepBadge(n, t, t0, t1) {
   g.restore();
   sparkles(t, t0, t0 + 1.4, 8, n * 7, 270, y, 80, '255,230,160');
 }
-function label(text, t, t0, t1, y = 268) {
+let LABQ = null;
+function label(...args) { if (LABQ) LABQ.push([g.getTransform(), args]); else labelNow(...args); }
+function labelNow(text, t, t0, t1, y = 268) {
   if (t < t0 || t > t1) return;
   const a = Math.min(1, P(t, t0, t0 + .25)) * (1 - P(t, t1 - .15, t1)), dy = (1 - eo(P(t, t0, t0 + .35))) * 10;
   g.save(); g.globalAlpha *= a; g.font = '800 20px "Noto Sans CJK JP"'; const tw = g.measureText(text).width + 44, yy = y + dy;
@@ -152,7 +155,7 @@ function luxBG(t) {
   g.restore();
   goldDust(t, .9);
   // 光の すじ（STEP が 変わる たびに 斜めに 走る）
-  for (const t0 of [0.15, T.s1, T.s2, T.s3, T.s4, T.s5]) sweep(t, t0, .8);
+  for (const t0 of [0.15, T.s1, T.s2, T.s3, T.sk, T.s4, T.s5]) sweep(t, t0, .8);
 }
 function sweep(t, t0, dur = 1.0) {
   const u = P(t, t0, t0 + dur); if (u <= 0 || u >= 1) return;
@@ -177,7 +180,7 @@ function goldFrame(t, a) {
   for (const y of [10, H - 10]) { g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(270, y - 4); g.lineTo(276, y); g.lineTo(270, y + 4); g.lineTo(264, y); g.closePath(); g.fill(); }
   g.restore();
 }
-const FLASH = [[0.0, .3, .35], [T.s1, .12, .22], [T.s2, .12, .22], [T.s3, .18, .22], [T.s4, .12, .22], [T.s5, .12, .22], [T.mon, .55, .22], [T.fin, .4, .2]];
+const FLASH = [[0.0, .3, .35], [T.s1, .12, .22], [T.s2, .12, .22], [T.s3, .18, .22], [T.sk, .1, .2], [T.s4, .12, .22], [T.s5, .12, .22], [T.mon, .55, .22], [T.fin, .4, .2]];
 function drawFlash(t) {
   let a = 0; for (const [t0, s, d] of FLASH) { const u = (t - t0) / d; if (u >= 0 && u < 1) a = Math.max(a, s * Math.pow(1 - u, 2)); }
   if (a <= .003) return; g.fillStyle = `rgba(255,238,200,${a.toFixed(3)})`; g.fillRect(0, 0, W, H);
@@ -286,7 +289,7 @@ function seqLayers(t, list) {
   if (i === 0 || t >= t0 + dur) return [{ name }];
   return swap({ name: list[i - 1][1] }, { name }, P(t, t0, t0 + dur), mode);
 }
-function labels(t, list) { for (const [a, b, txt] of list) label(txt, t, a, b); }
+function labels(t, list, y) { for (const [a, b, txt] of list) label(txt, t, a, b, y); }
 // 0〜1.6：題名（アプリの アイコン）
 function sTitle(t) {
   if (t >= T.s1) return;
@@ -388,88 +391,108 @@ function picker(t, u, sel, s, w, h) {      // u＝出て くる 割合・sel＝�
   g.restore();
 }
 // 5.2〜8.8：STEP2 テンゲルで 読み取る
+const mid = (k, i) => { const b = box(k, i); return b ? [b.x + b.w / 2, b.y + b.h / 2] : [0, 0]; };      // 押す 所の まん中
 function sStep2(t) {
   if (t < T.s2 || t >= T.s3) return;
   const s2 = T.s2;
   stepBadge(2, t, s2 + .02, T.s3);
   cap('b1', 270, 126, t, s2 + .06, T.s3);
   cap('b2', 270, 200, t, s2 + .16, T.s3, { shine: true });
-  const lay = seqLayers(t, [[s2, 'top0', 'up', .3], [s2 + 1.85, 'read', 'fade', .14], [s2 + 2.8, 'read_done', 'fade', .14]]);
-  const L0 = t < s2 + .3 ? swap({ name: 'ex2' }, { name: 'top0' }, P(t, s2, s2 + .3), 'up') : lay;
+  const lay = seqLayers(t, [[s2, 'top0', 'up', .3], [s2 + 1.85, 'read', 'fade', .14]]);
   const pk = t < s2 + 1.62 ? eo(P(t, s2 + .5, s2 + .78)) : 1 - eio(P(t, s2 + 1.62, s2 + 1.84)), sel = t < s2 + 1.0 ? 0 : t < s2 + 1.15 ? 1 : t < s2 + 1.3 ? 2 : 3;
-  phone({ x: PX, y: PY + floatY(t), s: PS, rot: floatR(t), layers: L0, over: (maps, s, w, h) => {
+  phone({ layers: lay, over: (maps, s, w, h) => {
     const map = maps[maps.length - 1];
-    if (t < s2 + .55) { ring(map, box('top0', 0), t, s2 + .18, s2 + .55); tapFx(map, 135, 247, t, s2 + .4); }
-    if (t >= s2 + 1.85 && t < s2 + 2.8) {
+    if (t < s2 + .55) { ring(map, box('top0', 0), t, s2 + .18, s2 + .55); tapFx(map, ...mid('top0', 0), t, s2 + .4); }
+    if (t >= s2 + 1.85) {
       const sp = box('read', 1);
-      if (sp) { const [x, y] = map(sp.x + sp.w / 2, sp.y + sp.h / 2); g.save(); g.fillStyle = 'rgb(232,240,252)'; g.beginPath(); g.arc(x, y, sp.w * s * .8, 0, TAU); g.fill();
+      if (sp) { const [x, y] = map(sp.x + sp.w / 2, sp.y + sp.h / 2); g.save(); g.fillStyle = 'rgb(232,240,252)'; g.beginPath(); g.arc(x, y, sp.w * s * .58, 0, TAU); g.fill();
         g.strokeStyle = '#2c6bd6'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, sp.w * s * .42, t * 9, t * 9 + 4.4); g.stroke(); g.restore(); }
-      ring(map, box('read', 0), t, s2 + 1.95, s2 + 2.8, '255,226,150');
-      for (const s0 of [s2 + 1.95, s2 + 2.35]) { const u = P(t, s0, s0 + .38); if (u <= 0 || u >= 1) continue;
+      ring(map, box('read', 0), t, s2 + 1.95, T.s3 + 1, '255,226,150');
+      for (const s0 of [s2 + 1.95, s2 + 2.45, s2 + 2.95]) { const u = P(t, s0, s0 + .46); if (u <= 0 || u >= 1) continue;
         const [, yy] = map(0, lerp(0, CH, eio(u))); const lg = g.createLinearGradient(0, yy - 46, 0, yy + 6); lg.addColorStop(0, 'rgba(255,200,90,0)'); lg.addColorStop(.85, 'rgba(255,214,130,.5)'); lg.addColorStop(1, 'rgba(255,250,230,.95)');
         g.fillStyle = lg; g.fillRect(-w / 2, yy - 46, w, 52); }
     }
-    if (t >= s2 + 2.8) ring(map, box('read_done', 0), t, s2 + 2.9, T.s3, '255,214,120');
     picker(t, pk, sel, s, w, h);
     if (pk > .9 && t < s2 + 1.7) tapFx(() => [w / 2 - 50 * s, -h / 2 + 150 * s + 38 * s], 0, 0, t, s2 + 1.55);
   } });
-  labels(t, [[s2 + .2, s2 + .55, '「オッズ画像から読み取る」をタップ'], [s2 + .5, s2 + 1.88, 'スクショを3枚えらぶ'], [s2 + 1.83, s2 + 2.85, '自動で読み取り中…'], [s2 + 2.8, T.s3, '読み取り完了！']]);
+  labels(t, [[s2 + .2, s2 + .55, '「オッズ画像から読み取る」をタップ'], [s2 + .5, s2 + 1.88, 'スクショを3枚えらぶ'], [s2 + 1.83, T.s3, '自動で読み取り中…']]);
 }
-// 8.8〜11.2：STEP3 自動で 判定
-function sStep3(t) {
-  if (t < T.s3 || t >= T.s4) return;
-  const s3 = T.s3;
-  stepBadge(3, t, s3 + .02, T.s4);
-  cap('c1', 270, 168, t, s3 + .06, T.s4, { shine: true, s0: 1.12 });
-  const lay = t < s3 + .3 ? swap({ name: 'read_done' }, { name: 'hero2' }, P(t, s3, s3 + .3), 'up') : seqLayers(t, [[s3, 'hero2', 'up', .3], [s3 + 1.6, 'zones2', 'up', .3]]);
-  phone({ x: PX, y: PY + floatY(t), s: PS, rot: floatR(t), layers: lay, over: (maps) => {
+// 8.8〜11.2：STEP3 自動で 判定（判定の演出：アプリの 中の 本物の コマ・30コマ/秒・ふつうの 速さ）→ 終わりに「どの券種で買う？」の 画面が 出る
+const YN = 74, YT = 2.44;      // 演出の コマの 数・見せる 長さ（動画の 秒）
+const ymPath = t => `cap2/ym/f_${pad3(clamp(Math.floor((t - T.s3) * SLOW * 30 + 1e-6) + 1, 1, YN))}.jpg`;
+function sStep3(t, F) {
+  if (t < T.s3 || t >= T.sk) return;
+  const s3 = T.s3, r = (t - s3) * SLOW, im = F && F[0];
+  if (im) { IMG.ymf = im; capColors('ymf'); }
+  const out = P(r, YT, YT + .3), lay = [];
+  if (r < .16) lay.push({ name: 'read' });
+  if (r >= YT) lay.push({ name: 'ask0' });
+  if (im && out < 1) lay.push({ name: 'ymf', a: r < .16 ? P(r, 0, .16) : 1 - out });
+  phone({ layers: lay });
+  stepBadge(3, t, s3 + .02, s3 + (YT + .12) / SLOW);
+  cap('c1', 270, 842, t, s3 + .1, s3 + (YT + .12) / SLOW, { shine: true, s0: 1.12 });
+  labels(t, [[s3 + .2, s3 + (YT + .12) / SLOW, 'レースの荒れやすさが すぐ分かる']], 902);
+  if (r > 1.1) sparkles(t, s3 + 1.1 / SLOW, s3 + 1.95, 16, 7, 270, 420, 190);
+}
+// 11.2〜12.8：STEP4 券種を 選ぶ（いくつでも）→ 選んだ 券種の 買い目
+function sStepK(t) {
+  if (t < T.sk || t >= T.s4) return;
+  const k = T.sk;
+  const lay = seqLayers(t, [[k, 'ask0', 'fade', .01], [k + .33, 'ask1', 'fade', .06], [k + .68, 'ask2', 'fade', .06], [k + 1.12, 'zones', 'fade', .1]]);
+  phone({ layers: lay, over: (maps) => {
     const map = maps[maps.length - 1];
-    if (t < s3 + 1.6) { ring(map, box('hero2', 0), t, s3 + .2, s3 + 1.55); ring(map, box('hero2', 1), t, s3 + .42, s3 + 1.55); ring(map, box('hero2', 2), t, s3 + .64, s3 + 1.55);
-      if (IMG.bar) { const [x0, y0] = map(0, 0), [x1, y1] = map(SW, CH); g.drawImage(IMG.bar, x0, y0, x1 - x0, y1 - y0); } }      // 12/18 1:32：下の アイコンを 金の わくより 前に（アイコンの 列だけを 上に かさねる）
+    if (t < k + .5) { ring(map, box('ask0', 1), t, k + .02, k + .5); tapFx(map, ...mid('ask0', 1), t, k + .3); }
+    if (t >= k + .42 && t < k + .85) { ring(map, box('ask0', 2), t, k + .44, k + .84); tapFx(map, ...mid('ask0', 2), t, k + .65); }
+    if (t >= k + .8 && t < k + 1.12) ring(map, box('ask2', 3), t, k + .82, k + 1.12);
+    if (t >= k + .85 && t < k + 1.5) tapFx(map, ...mid('ask2', 3), t, k + 1.05);
+    if (t >= k + 1.15) ring(map, box('zones', 0), t, k + 1.18, T.s4 + 1, '255,214,120');
   } });
-  sparkles(t, s3 + .1, s3 + 1.6, 14, 7, 270, 560, 170);
-  labels(t, [[s3 + .15, T.s4, '層・推奨ゾーン・3着まで ぜんぶ自動！']]);
+  stepBadge(4, t, k + .02, T.s4, 700);
+  cap('k1', 270, 760, t, k + .05, T.s4);
+  cap('k2', 270, 828, t, k + .13, T.s4, { shine: true });
+  labels(t, [[k + .12, k + .86, '買いたい券種をタップ'], [k + .82, T.s4, '選んだ券種の買い目が出る！']], 896);
 }
-// 11.2〜14.4：STEP4 判定を もとに 買い目を 予約
+// 12.8〜16.0：STEP5 判定を もとに 買い目を 予約
 function sStep4(t) {
   if (t < T.s4 || t >= T.s5) return;
-  const s4 = T.s4;
-  stepBadge(4, t, s4 + .02, T.s5);
+  const s4 = T.s4, okT = s4 + 2.0;
+  stepBadge(5, t, s4 + .02, T.s5);
   cap('d1', 270, 126, t, s4 + .06, T.s5);
   cap('d2', 270, 200, t, s4 + .16, T.s5, { shine: true });
-  const lay = seqLayers(t, [[s4, 'zones2', 'fade', .01], [s4 + .5, 'rsv_card', 'slide', .22], [s4 + 1.4, 'rsv_btn', 'up', .22], [s4 + 2.2, 'rsv_done', 'fade', .16]]);
-  phone({ x: PX, y: PY + floatY(t), s: PS, rot: floatR(t), layers: lay, over: (maps) => {
+  const lay = seqLayers(t, [[s4, 'zones', 'fade', .01], [s4 + .48, 'rsv_card', 'slide', .22], [s4 + 1.28, 'rsv_btn', 'up', .22], [okT, 'rsv_ok', 'fade', .14]]);
+  phone({ layers: lay, over: (maps) => {
     const map = maps[maps.length - 1];
-    if (t < s4 + .5) { ring(map, box('zones2', 0), t, s4 + .08, s4 + .5); tapFx(map, 338, 198, t, s4 + .3); }
-    else if (t < s4 + 1.4) { ring(map, box('rsv_card', 0), t, s4 + .82, s4 + 1.4); tapFx(map, 334, 559, t, s4 + 1.2); }
-    else if (t < s4 + 2.2) { ring(map, box('rsv_btn', 0), t, s4 + 1.62, s4 + 2.2); tapFx(map, 90, 517, t, s4 + 2.0); }
-    else ring(map, box('rsv_done', 0), t, s4 + 2.35, T.s5, '255,214,120');
+    if (t < s4 + .48) { ring(map, box('zones', 1), t, s4 + .04, s4 + .48); tapFx(map, ...mid('zones', 1), t, s4 + .35); }
+    else if (t < s4 + 1.28) { ring(map, box('rsv_card', 0), t, s4 + .76, s4 + 1.28); tapFx(map, ...mid('rsv_card', 0), t, s4 + 1.15); }
+    else if (t < okT) { ring(map, box('rsv_btn', 0), t, s4 + 1.54, okT); tapFx(map, ...mid('rsv_btn', 0), t, s4 + 1.9); }
   } });
-  labels(t, [[s4 + .1, s4 + .55, '「買い目を予約」をタップ'], [s4 + .5, s4 + 1.45, '馬を確かめて「編集を完了」'], [s4 + 1.4, s4 + 2.25, 'もう一度「買い目を予約」'], [s4 + 2.2, T.s5, '予約完了！（結果待ち）']]);
-  const nu = eo(P(t, s4 + .3, s4 + .7)) * (1 - P(t, T.s5 - .15, T.s5));      // 第11版（12/18 7:46）：買い目の 予約は アプリの 中の 記録（ほんとうの レースの 予約では ない）
-  if (nu > 0) { g.save(); g.globalAlpha = nu; g.font = '700 12px "Noto Sans CJK JP"'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const nt = '※買い目の予約はアプリ内の記録です（実際のレースの予約・購入ではありません）', nw = g.measureText(nt).width, nk = Math.min(1, 492 / nw);
-    g.translate(270, 307); g.scale(nk, nk); g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 6; g.fillStyle = 'rgba(255,236,200,.96)'; g.fillText(nt, 0, 0); g.restore(); }
-  if (t >= s4 + 2.3) sparkles(t, s4 + 2.3, T.s5, 16, 11, 270, 560, 160, '255,230,160');
+  labels(t, [[s4 + .1, s4 + .52, '「買い目を予約」をタップ'], [s4 + .48, s4 + 1.32, '馬を確かめて「編集を完了」'], [s4 + 1.28, okT + .04, 'もう一度「買い目を予約」']]);
+  labels(t, [[okT, T.s5, '発走15分後に お知らせが届く']], 826);
+  const note = (y, a) => { if (a <= 0) return; g.save(); g.globalAlpha = a; g.font = '700 12px "Noto Sans CJK JP"'; g.textAlign = 'center'; g.textBaseline = 'middle';      // 買い目の 予約は アプリの 中の 記録（ほんとうの レースの 予約では ない）
+    const nt = '※買い目の予約はアプリ内の記録です（実際のレースの予約・購入ではありません）', nw = g.measureText(nt).width, nk = Math.min(1, 424 / nw);
+    g.translate(270, y); g.scale(nk, nk); g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 6; g.fillStyle = 'rgba(255,236,200,.98)'; g.fillText(nt, 0, 0); g.fillText(nt, 0, 0); g.restore(); };
+  NOTE = [note, eo(P(t, s4 + .3, s4 + .7)) * (1 - P(t, okT - .1, okT)), eo(P(t, okT, okT + .2)) * (1 - P(t, T.s5 - .15, T.s5))];
+  if (t >= okT + .05) sparkles(t, okT + .05, T.s5, 16, 11, 270, 420, 170, '255,230,160');
 }
-// 14.4〜19.2：STEP5 レースが 終わったら 結果を 入れる
+let NOTE = null;
+// 16.0〜20.8：STEP6 レースが 終わったら 結果を 入れる
 function sStep5(t) {
   if (t < T.s5 || t >= T.mon) return;
   const s5 = T.s5;
-  stepBadge(5, t, s5 + .02, T.mon);
+  stepBadge(6, t, s5 + .02, T.mon);
   cap('e1', 270, 126, t, s5 + .06, T.mon);
   cap('e2', 270, 200, t, s5 + .16, T.mon, { shine: true });
-  const lay = t < s5 + .25 ? swap({ name: 'rsv_done' }, { name: 'rsv_list' }, P(t, s5, s5 + .25), 'slide')      // App Store：サイトの 着順の 画面は 出さない
+  const lay = t < s5 + .25 ? swap({ name: 'rsv_ok' }, { name: 'rsv_list' }, P(t, s5, s5 + .25), 'slide')      // App Store：サイトの 着順の 画面は 出さない
     : seqLayers(t, [[s5, 'rsv_list', 'slide', .25], [s5 + 1.6, 'res_empty', 'slide', .2], [s5 + 2.0, 'res_1', 'fade', .1], [s5 + 2.4, 'res_2', 'fade', .1],
       [s5 + 2.8, 'res_3', 'fade', .1], [s5 + 3.2, 'res_done', 'fade', .15], [s5 + 3.85, 'push', 'fade', .15]]);
-  phone({ x: PX, y: PY + floatY(t), s: PS, rot: floatR(t), layers: lay, over: (maps, s, w, h) => {
+  phone({ layers: lay, over: (maps, s) => {
     const map = maps[maps.length - 1];
-    if (t < s5 + 1.6) { ring(map, box('rsv_list', 0), t, s5 + .5, s5 + 1.6); tapFx(map, 124, 389, t, s5 + 1.45); }
-    else if (t < s5 + 2.0) { ring(map, box('res_empty', 0), t, s5 + 1.75, s5 + 2.0); tapFx(map, 90, 478, t, s5 + 1.85); }
+    if (t < s5 + 1.6) { ring(map, box('rsv_list', 0), t, s5 + .5, s5 + 1.6); tapFx(map, ...mid('rsv_list', 0), t, s5 + 1.45); }
+    else if (t < s5 + 2.0) { ring(map, box('res_empty', 0), t, s5 + 1.75, s5 + 2.0); tapFx(map, ...mid('res_empty', 0), t, s5 + 1.85); }
     else if (t < s5 + 2.4) ring(map, box('res_1', 0), t, s5 + 2.0, s5 + 2.4);
     else if (t < s5 + 2.8) ring(map, box('res_2', 1), t, s5 + 2.4, s5 + 2.8);
     else if (t < s5 + 3.2) ring(map, box('res_3', 2), t, s5 + 2.8, s5 + 3.2);
-    else if (t < s5 + 3.85) { ring(map, box('res_done', 0), t, s5 + 3.35, s5 + 3.85); tapFx(map, 86, 447, t, s5 + 3.6); }
+    else if (t < s5 + 3.85) { ring(map, box('res_done', 0), t, s5 + 3.35, s5 + 3.85); tapFx(map, ...mid('res_done', 0), t, s5 + 3.6); }
     else {
       const [x, y] = map(222, 381), pr = (80 + 10 * Math.sin(t * 22)) * s;
       g.save(); g.globalCompositeOperation = 'lighter'; const rg = g.createRadialGradient(x, y, pr * .5, x, y, pr * 1.6); rg.addColorStop(0, 'rgba(255,60,60,0)'); rg.addColorStop(.5, 'rgba(255,90,60,.5)'); rg.addColorStop(1, 'rgba(255,60,0,0)');
@@ -491,6 +514,7 @@ const pad3 = n => String(n).padStart(3, '0');
 //   幻の馬・超神様的中・神様極的中＝interp9.py で あいだの コマを 作った もの（phi・sgi・gki）
 const fi = (t, t0, n) => clamp(Math.round((t - t0) * 60), 0, n - 1);
 function monFrames(t) {
+  if (t >= T.s3 && t < T.sk) return [ymPath(t)];      // STEP3：判定の演出
   if (t >= T.mon && t < T.fin) return [`cutin_red_s/f_${pad3(fi(t, MON[0].t0, 192))}.jpg`, `film/phi_${pad3(fi(t, MON[1].t0, 171))}.jpg`, `film/sgi_${pad3(fi(t, MON[2].t0, 150))}.jpg`];      // カットインは 240コマの はじめ 192コマ
   if (t >= T.fin && t < T.pc + .3) return [`film/gki_${pad3(fi(t, T.fin, 101))}.jpg`];
   return [];
@@ -623,9 +647,9 @@ async function render(tv) {
 }
 async function build() {
   await document.fonts.load(JP(40), 'あ'); await document.fonts.load('24px "Dela Gothic One"', 'S'); await document.fonts.load('700 12px "Noto Sans CJK JP"', 'あ');
-  META = await (await fetch('cap/meta.json')).json(); BOXES = await (await fetch('site/boxes.json')).json();
+  META = await (await fetch('cap2/meta.json')).json(); BOXES = await (await fetch('site/boxes.json')).json();
   const jobs = [];
-  for (const n of CAPS) jobs.push(load(n, 'cap/' + n + '.png'));
+  for (const n of CAPS) jobs.push(load(n, 'cap2/' + n + '.png'));
   for (const [k, v] of Object.entries(SITE)) jobs.push(load(k, v));
   for (const [k, v] of Object.entries(ASSETS)) jobs.push(load(k, v));
   await Promise.all(jobs);
@@ -639,6 +663,7 @@ async function build() {
     ['a1', 'いつもの競馬サイトで', 38, 'champ'], ['a2', 'レース情報をスクショ！', 52, 'gold'],
     ['b1', 'テンゲルの', 38, 'champ'], ['b2', 'オッズ画像から読み取る', 52, 'gold'],
     ['c1', '自動で判定！', 66, 'gold'],
+    ['k1', 'いくつでもOK', 36, 'champ'], ['k2', '券種を選ぶだけ！', 52, 'gold'],
     ['d1', '判定をもとに', 38, 'champ'], ['d2', '買い目を予約', 56, 'gold'],
     ['e1', 'レースが終わったら', 38, 'champ'], ['e2', '結果を入れる', 56, 'gold'],
   ];
@@ -682,9 +707,9 @@ function capNow(key, px, py, t, t0, t1, o = {}) {
   drawSpr(key, px, py + dy, sc, a, 0, o.shine ? ((t - t0 - .35) % 2.0) / .9 : null);
 }
 function cap(...args) { if (CAPQ) CAPQ.push(['c', g.getTransform(), args]); else capNow(...args); }
-function badgeNow(n, t, t0, t1) {
+function badgeNow(n, t, t0, t1, y = 62) {
   if (t < t0 || t > t1) return;
-  const u = eo(P(t, t0, t0 + .45)), a = Math.min(1, P(t, t0, t0 + .2)) * (1 - P(t, t1 - .15, t1)), y = 62;
+  const u = eo(P(t, t0, t0 + .45)), a = Math.min(1, P(t, t0, t0 + .2)) * (1 - P(t, t1 - .15, t1));
   g.save(); g.globalAlpha *= a;
   const L = 150 * u;
   for (const sgn of [-1, 1]) {
@@ -701,8 +726,8 @@ function badgeNow(n, t, t0, t1) {
   sparkles(t, t0, t0 + 1.4, 8, n * 7, 270, y, 80, '255,230,160');
 }
 function stepBadge(...args) { if (CAPQ) CAPQ.push(['b', g.getTransform(), args]); else badgeNow(...args); }
-const PSEG = [[0, 2.4, 1.6, 1 / 1.2], [2.4, 19.2, 5.2, 1 / 1.2], [19.2, 20.92, 22.4, 1]];      // プレビューの 時刻 → 中の 時刻
-const PEND = 20.92;
+const PSEG = [[0, 2.4, 1.6, 1 / 1.2], [2.4, 21.12, 5.2, 1 / 1.2], [21.12, 22.84, 24.0, 1]];      // プレビューの 時刻 → 中の 時刻（第2版：1.92秒 のびた）
+const PEND = 22.84;
 async function render(p) {
   g.setTransform(2, 0, 0, 2, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if (p >= PEND) { NOW = p; pEnd2(p - PEND); return; }
@@ -714,13 +739,20 @@ async function render(p) {
   NOW = t;
   luxBG(t);
   CAPQ = [];
-  sStep1(t); sStep2(t); sStep3(t); sStep4(t); sStep5(t); sFinal(t, F);
-  const q = CAPQ; CAPQ = null;
-  if (t < T.mon) {      // 上の 字の 後ろを 少し 暗く（明るい アプリの 画面でも 字が 読める ように）
-    const a = Math.min(1, P(p, 0, .2));
+  LABQ = []; NOTE = null;
+  sStep1(t); sStep2(t); sStep3(t, F); sStepK(t); sStep4(t); sStep5(t); sFinal(t, F);
+  const q = CAPQ, lq = LABQ; CAPQ = null; LABQ = null;
+  const low = t >= T.sk && t < T.s4 ? 1 : 0, r3 = t >= T.s3 && t < T.sk ? (t - T.s3) * SLOW : -1, okA = t >= T.s4 + 2.0 && t < T.s5 ? P(t, T.s4 + 2.0, T.s4 + 2.1) : 0;
+  const dark = (y0, y1, k) => { if (k <= 0) return; g.save(); g.setTransform(2, 0, 0, 2, 0, 0); const lg = g.createLinearGradient(0, y0, 0, y1); lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(.3, `rgba(0,0,0,${(.62 * k).toFixed(3)})`); lg.addColorStop(1, `rgba(0,0,0,${(.84 * k).toFixed(3)})`); g.fillStyle = lg; g.fillRect(0, y0, W, y1 - y0); g.restore(); };
+  if (low) dark(620, 960, Math.min(1, P(t, T.sk, T.sk + .12)) * (1 - P(t, T.s4 - .12, T.s4)));      // 下の 字の 後ろ（STEP4）
+  if (okA) dark(780, 960, .8 * okA);
+  if (t < T.mon && !low && r3 < 0) {      // 上の 字の 後ろを 少し 暗く（明るい アプリの 画面でも 字が 読める ように）
+    const a = Math.min(1, P(p, 0, .2)) * (t >= T.s4 ? P(t, T.s4, T.s4 + .1) : 1);
     g.save(); g.setTransform(2, 0, 0, 2, 0, 0); const lg = g.createLinearGradient(0, 0, 0, 330); lg.addColorStop(0, `rgba(0,0,0,${(.66 * a).toFixed(3)})`); lg.addColorStop(.7, `rgba(0,0,0,${(.42 * a).toFixed(3)})`); lg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = lg; g.fillRect(0, 0, W, 330); g.restore();
   }
+  for (const [m, args] of lq) { g.save(); g.setTransform(m); g.globalAlpha = 1; labelNow(...args); g.restore(); }
+  if (NOTE) { g.setTransform(2, 0, 0, 2, 0, 0); NOTE[0](307, NOTE[1]); NOTE[0](866, NOTE[2]); }
   for (const [k, m, args] of q) { g.save(); g.setTransform(m); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (k === 'c') capNow(...args); else badgeNow(...args); g.restore(); }
   g.setTransform(2, 0, 0, 2, 0, 0);
   drawFoot(t); drawFlash(t);

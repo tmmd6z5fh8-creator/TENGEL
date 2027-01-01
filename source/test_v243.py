@@ -304,7 +304,7 @@ if "step(R, 'help'" in st:
           and ' pt-note pt-note-shop help-judge help-plan help-drop help-w5 manual-ov ' in rs and 'help: $(python3 -c "$HELPPY"' in rs and 'help (ipad): $(python3 -c "$HELPPY"' in rs,
           '⑤ selftest.js の help（お知らせと 説明書の あいだ・印 help-judge → help-plan → help-drop → help-w5〈第4.251版〉）・run.sh の HELPPY の 行（iPhone・iPad）・P1 の 印の 順')
     pya = re.search(r"\nHELPPY='\n(.*?)\n'\n", rs, re.S).group(1)
-    J = {'open': True, 'z': 96, 'secs': ['① 読み込む画像', '② 買い目予約', '③ 結果入力', '④ 結果記録'], 'imgs': 9, 'ok': 9, 'rows': 0, 'wide': True}
+    J = {'open': True, 'z': 96, 'secs': ['① 読み込む画像', '② 買い目予約', '③ 結果入力', '④ 結果記録'], 'imgs': 10, 'ok': 10, 'rows': 0, 'wide': True}      # 第4.334版：②に「券種を選ぶ」の 絵が 1枚 ふえた（9 → 10）
     P2 = {'open': True, 'z': 96, 'secs': ['読み込む画像', '作戦会議でできること'], 'imgs': 5, 'ok': 5, 'rows': 0, 'wide': True}
     Dd = {'open': True, 'z': 96, 'secs': ['遊び方', '色と当たり', '激馬熱馬の瞬間', '射的抽選'], 'imgs': 0, 'ok': 0, 'rows': 8, 'wide': True}
     W5h = {'open': True, 'z': 96, 'secs': ['① 5レースを入れる', '② 予算と買う馬', '③ 買い目予約', '④ 結果入力', '⑤ 結果記録', '全部的中の演出', '思い出'], 'imgs': 7, 'ok': 7, 'rows': 0, 'wide': True}      # 第4.251版

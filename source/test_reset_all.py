@@ -309,7 +309,7 @@ try:
         # 出す アプリ（App Store版の 中身）＋ テストの スクリプトの 先頭に「window.__TEST = true;」と reset_all.js（ios/ci/run.sh の phase の 5回目と 同じ 組み立て）
         ci_run = open(os.path.join(W, 'ios', 'ci', 'run.sh'), encoding='utf8').read(); ci_st = open(os.path.join(W, 'ios', 'ci', 'selftest.js'), encoding='utf8').read()
         check('if [ "$PH" = "5" ]; then echo "window.__TEST = true;"; cat "$ROOT/ci/reset_all.js"; fi; cat "$ROOT/ci/selftest.js"' in ci_run and 'phase "$IPHONE" iphone 5 700 reset-confirm report-5a reset-gate reset-main report-5' in ci_run
-              and ci_run.index('phase "$IPHONE" iphone 3 700') < ci_run.index('shot "$IPHONE" "iphone-dark" 700') < ci_run.index('phase "$IPHONE" iphone 5 700') < ci_run.index('applog "$IPHONE" iphone')
+              and ci_run.index('phase "$IPHONE" iphone 3 700') < ci_run.index('shot "$IPHONE" "iphone-dark" 700') < ci_run.index('phase "$IPHONE" iphone 5 700') < ci_run.rindex('applog "$IPHONE" iphone')
               and 'async function phase5()' in ci_st and 'PH === 5 ? phase5' in ci_st and "report('5', R2)" in ci_st and "report('5a', R)" in ci_st and "await mark('reset-gate')" in ci_st,
               'CI：iPhoneの シミュレーターの 最後に 5回目（テスト版の 印と reset_all.js を テストの スクリプトの 先頭に 足す → リセット → 開き直したあとを 見る）')
         py = ci_run.split("say \"   reset: $(python3 -c '")[1].split("' \"$OUT/iphone-report-5a.json\"")[0]      # 結果を 1行に まとめる Python（run.sh の 中）
