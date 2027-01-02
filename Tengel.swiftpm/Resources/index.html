@@ -10038,7 +10038,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (!(s1 >= 1)) E('s1', '3連単1位オッズ'); else if (tan1 >= 1 && s1 < tan1) E('s1', '3連単1位オッズ（単勝1位より小さいよ）');
       const PK = ['p1', 'p2', 'p3'], ps = PK.map(k => g(k) === '' ? null : num(g(k)));
       let p = [null, null, null], warn = '';
-      if (ps.some(x => x != null)) {
+      if (PK.some(k => g(k) !== '')) {      
         const badAt = ps.findIndex((x, j) => g(PK[j]) !== '' && !(x >= 1 && x % 1 === 0 && (!(n >= 2) || x <= n)));
         const xs = ps.filter(x => x != null);
         if (badAt >= 0) E(PK[badAt], '着順（1〜頭数の人気）');
@@ -10078,10 +10078,11 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   
   
   
+  
   const XL_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', XL_TPL = 'テンゲル_まとめてデータ_雛形.xlsx', XL_BIG = 25e6;
   const XL_HEAD = { d: ['日付', '日付け', '日', '月日', '開催日', '年月日'], r: ['R', 'レース', 'レース番号'], b: ['馬場', '馬場状態'], dist: ['距離'], n: ['頭数', '出走頭数', '出馬数', '出馬頭数'],
     t1: ['単勝1位', '単勝1番'], s1: ['3連単1位', '3連単1番'], p1: ['1着'], p2: ['2着'], p3: ['3着'], s5: ['3連単5位', '3連単5番'], s10: ['3連単10位', '3連単10番'],
-    um: ['馬単払戻'], sp: ['3連単払戻'], note: ['備考', 'メモ'], c: ['集計対象', '集計'] };
+    um: ['馬単払戻'], sp: ['3連単払戻'], note: ['備考', 'メモ'], c: ['集計対象', '集計'], res: ['結果', '着順'] };
   const XL_NEED = ['d', 'r', 'b', 'dist', 'n', 't1', 's1'], XL_ORDER = ['d', 'r', 'b', 'dist', 'n', 't1', 's1', 'p1', 'p2', 'p3', 's5', 's10', 'um', 'sp', 'note', 'c'];
   const nk = v => String(v == null ? '' : v).normalize('NFKC');
   const xlName = v => nk(v).replace(/\s+/g, '').replace(/\([^)]*\)/g, '').replace(/三連単/g, '3連単').replace(/(オッズ|人気|順位|金)+$/, '').toUpperCase();
@@ -10116,11 +10117,16 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     return { s: bgPut(iso, prev), iso };
   }
   
+  function xlRes(v) {
+    const t = nk(v).replace(/\s+/g, ''); if (!t || /^[-―—–ー]+$/.test(t)) return ['', '', ''];
+    const a = t.split(/[^\d]+/).filter(Boolean); return a.length >= 2 && a.length <= 3 && a.every(x => x.length <= 2) && typeof v === 'string' ? [0, 1, 2].map(i => a[i] ? String(+a[i]) : '') : [t, '', ''];
+  }
+  
   function xlFindHead(rows) {
     let best = null;
     rows.slice(0, 30).forEach((c, at) => {
       if (!c) return; const m = {}; let k0 = 0;
-      for (let i = 0; i < c.length; i++) { if (typeof c[i] !== 'string') continue; const nm = xlName(c[i]); if (!nm) continue; for (const k of XL_ORDER) if (m[k] == null && XL_HEAD[k].indexOf(nm) >= 0) { m[k] = i; k0++; break; } }
+      for (let i = 0; i < c.length; i++) { if (typeof c[i] !== 'string') continue; const nm = xlName(c[i]); if (!nm) continue; for (const k of XL_ORDER.concat('res')) if (m[k] == null && XL_HEAD[k].indexOf(nm) >= 0) { m[k] = i; k0++; break; } }
       if (m.d != null && k0 >= 4 && (!best || k0 > best.k0)) best = { at, m, k0 };
     });
     return best;
@@ -10140,6 +10146,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (!c || /^例/.test(nk(c[m.d]).trim()) || xlName(c[m.d]) === '日付') continue;      
       const o = bgBlank(), dt = xlDate(c[m.d], d1904, prev); o.d = dt.s;
       XL_ORDER.forEach(k => { if (k !== 'd' && k !== 'c' && m[k] != null) o[k] = xlCell(k, c[m[k]]); });
+      if (m.p1 == null && m.res != null) [o.p1, o.p2, o.p3] = xlRes(c[m.res]);
       if (XL_ORDER.every(k => k === 'd' || k === 'note' || k === 'c' || !o[k])) { if (dt.iso) { prev = dt.iso; only = dt.s; } continue; }      
       if (o.d) only = ''; else if (only) { o.d = only; only = ''; }
       if (m.c != null && num(c[m.c]) === 0) o.c = '0';
@@ -10164,13 +10171,13 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       if (head[0] !== 0x50 || head[1] !== 0x4B) throw xlErr('Excelファイル（.xlsx）かCSVを選んでね');
       await xlBook(f, (name, rows, d1904) => { list.push([name, rows, d1904]); });
     }
-    let best = null, miss = null, empty = false;
+    let best = null, miss = null, empty = false; const more = [];
     for (const [name, rows, d4] of list) {
       const x = xlRows(rows, d4); if (!x) continue;
-      if (x.rows) { if (!best || x.rows.length > best.rows.length) best = { rows: x.rows, sheet: name }; }
+      if (x.rows) { more.push({ rows: x.rows, sheet: name }); if (!best || x.rows.length > best.rows.length) best = more[more.length - 1]; }
       else if (x.empty) empty = true; else if (!miss || x.miss.length < miss.length) miss = x.miss;
     }
-    if (best) return best;
+    if (best) return { rows: best.rows, sheet: best.sheet, sheets: more.length > 1 ? more : null };      
     if (empty) throw xlErr('レースの行が見つからなかったよ。見出しの下（雛形なら黄色い所）に、1行＝1レースで打ち込んで保存してから選んでね');
     if (miss) throw xlErr(`「${miss.map(k => k === 'd' ? '日付' : BG_NAME[k]).join('」「')}」の列が見つからなかったよ。雛形と同じ見出しの表にしてね`);
     throw xlErr('レースの表が見つからなかったよ。「雛形をダウンロード」の表に打ち込んでから選んでね');
@@ -10235,7 +10242,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       + '.bgpbox .bgpl .btn{min-height:50px;justify-content:flex-start;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px}'
       + '.bgpbox .bgpl .btn small{font-weight:400;font-size:12px;color:var(--muted)}.bgpbox .bgpl .btn.pre{border-color:var(--lamp)}'
       + '.bgask{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(226,162,59,.6);background:rgba(226,162,59,.12);font-size:14px}.bgask .row{margin-top:8px}'
-      + '.bgentry{display:flex;align-items:center;gap:10px;margin:12px 0 2px}.bgentry .btn{min-height:46px}'
+      + '.bgentry{display:flex;align-items:center;gap:10px;margin:12px 0 2px}.bgentry .btn{min-height:46px;min-width:0}.bgentry .btn,#mdBulkBtn{max-width:100%;flex-wrap:wrap;gap:0;white-space:normal;line-height:1.35}#mdBulkBtn{min-height:42px}'      
       + '.bgxl{margin:0 0 12px;padding:10px 12px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}'
       + '.bgxl .row{gap:8px;flex-wrap:nowrap}.bgxl .btn{flex:1 1 0;min-width:0;min-height:46px;padding:4px 8px;font-size:14px;line-height:1.3;white-space:normal}.bgxl p{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}'
       + '.bgxlm{margin:8px 0 0;padding:9px 11px;border-radius:9px;font-size:13.5px;line-height:1.55;background:rgba(46,157,91,.12);border:1px solid rgba(46,157,91,.5);color:var(--ink);overflow-wrap:anywhere}.bgxlm.bad{background:rgba(210,60,60,.1);border-color:rgba(210,60,60,.5)}.bgxlm .btn{min-height:40px;margin-top:8px}'
@@ -10274,9 +10281,9 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
   }
   
   function bgLabels() {
-    const k = bgCount(), d = k ? `（下書き ${k}レース）` : '';
-    const a = $('#bgOpenBtn'); if (a) a.textContent = '📝 まとめてデータを作成' + d;
-    const b = $('#mdBulkBtn'); if (b) b.textContent = 'まとめてデータを作成（表）' + d;
+    const k = bgCount(), d = k ? `<span>（下書き ${k.toLocaleString('ja-JP')}レース）</span>` : '';
+    const a = $('#bgOpenBtn'); if (a) a.innerHTML = '<span>📝 まとめてデータを作成</span>' + d;
+    const b = $('#mdBulkBtn'); if (b) b.innerHTML = '<span>まとめてデータを作成（表）</span>' + d;
   }
   const bgPages = () => bgS.rows.length / BG_ROWS;
   function bgCell(c, row, gi) {
@@ -10388,6 +10395,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     if (act === 'nextbad' || act === 'tobad') { bgGoBad(act === 'nextbad'); return; }
     if (act === 'xlbg') { if (e.target === b) { bgS.xl = null; bgXlPaint(); } return; }
     if (act === 'xlx') { bgS.xl = null; bgXlPaint(); return; }
+    if (act === 'xlsheet' && bgS.xl && bgS.xl.sheets) { bgXlSheet(+b.dataset.at); return; }
     if (act === 'xlpart' && bgS.xl) { bgS.xl.at = +b.dataset.at; bgS.xl.rows = bgS.xl.all.slice(bgS.xl.at, bgS.xl.at + BG_MAX); bgXlStep(); return; }
     if (act === 'xladd' || act === 'xlnew') { if (bgS.xl && bgS.xl.rows) bgXlFill(act === 'xladd'); return; }
     if (act === 'prev' || act === 'next') { bgS.page = Math.max(0, Math.min(bgPages() - 1, bgS.page + (act === 'next' ? 1 : -1))); bgSaveNow(); bgRender(true); return; }
@@ -10434,7 +10442,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     else if (M) {
       const bad = (Pz || bgParse(bgS.rows)).filter(x => !x.empty && x.errs.length).length;
       const N = v => v.toLocaleString('ja-JP');
-      h = `<div class="bgxlm">✅ 「${esc(M.name)}」から<b>${N(M.n)}レース</b>${M.from || M.next ? `（${N(M.from + 1)}〜${N(M.from + M.n)}レース目）` : ''}を下の表に入れたよ。${M.next ? `続き（${N(M.next + 1)}レース目から）は、これを作成してから、もう一度同じファイルを選んでね。` : ''}${bad ? `<br>赤い行が${bad}行あるよ。表で直してね（直した行から入るよ）。<br><button class="btn" type="button" data-bg="tobad">赤い行へ ▶</button>` : '<br>確かめたら、一番下の「まとめてデータをこれで作成する」を押してね。'}</div>`;
+      h = `<div class="bgxlm">✅ 「${esc(M.name)}」${M.sheet ? `の「${esc(M.sheet)}」` : ''}から<b>${N(M.n)}レース</b>${M.from || M.next ? `（${N(M.from + 1)}〜${N(M.from + M.n)}レース目）` : ''}を下の表に入れたよ。${M.next ? `続き（${N(M.next + 1)}レース目から）は、これを作成してから、もう一度同じファイルを選んでね。` : ''}${bad ? `<br>赤い行が${bad}行あるよ。表で直してね（直した行から入るよ）。<br><button class="btn" type="button" data-bg="tobad">赤い行へ ▶</button>` : '<br>確かめたら、一番下の「まとめてデータをこれで作成する」を押してね。'}</div>`;
     }
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
@@ -10443,7 +10451,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     const S = bgS; S.xl = null; S.pick = false; S.ask = null; S.msg = { name: f.name || 'ファイル', busy: true }; bgXlPaint(); bgPickPaint(); bgXlMsg(); const top = () => { const b = $('#bgBody'); if (b) b.scrollTop = 0; }; top();
     try {
       const r = await xlRead(f); if (bgS !== S) return;
-      S.msg = null; S.xl = { name: f.name || 'ファイル', all: r.rows, at: 0, rows: r.rows.length > BG_MAX ? null : r.rows };
+      S.msg = null; S.xl = { name: f.name || 'ファイル', sheets: r.sheets, sheet: '', all: r.rows, at: 0, rows: r.rows.length > BG_MAX ? null : r.rows };
       bgXlMsg(); bgXlStep();
     } catch (err) {
       if (bgS !== S) return;
@@ -10451,11 +10459,21 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
     }
   }
   
-  function bgXlStep() { const X = bgS && bgS.xl; if (!X) return; if (X.rows && !bgUsed(bgS.rows)) { bgXlFill(false); return; } bgXlPaint(); const b = $('#bgXlBox .bgpl .btn:not([disabled])'); if (b) b.focus({ preventScroll: true }); }
+  
+  function bgXlSheet(i) {
+    const X = bgS.xl, L2 = X.sheets; let all = [];
+    (i < 0 ? L2 : [L2[i]]).forEach((q, j) => { const up = j ? bgParse(all).reverse().find(x => x.rec && x.rec.date) : null; all = all.concat(j ? bgAlone(bgParse(q.rows).filter(x => !x.empty), q.rows, up ? up.rec.date : '', true) : q.rows); });
+    Object.assign(X, { sheets: null, sheet: i < 0 ? '' : L2[i].sheet, all, at: 0, rows: all.length > BG_MAX ? null : all }); bgXlStep();
+  }
+  function bgXlStep() { const X = bgS && bgS.xl; if (!X) return; if (!X.sheets && X.rows && !bgUsed(bgS.rows)) { bgXlFill(false); return; } bgXlPaint(); const b = $('#bgXlBox .bgpl .btn:not([disabled])'); if (b) b.focus({ preventScroll: true }); }
   function bgXlPaint() {
     const box = $('#bgXlBox'); if (!box) return; const X = bgS && bgS.xl; if (!X) { box.innerHTML = ''; return; }
     const N = v => v.toLocaleString('ja-JP'); let list = '', t = '';
-    if (!X.rows) {
+    if (X.sheets) {
+      const sum = X.sheets.reduce((q, x) => q + x.rows.length, 0);
+      t = `レースの表が${X.sheets.length}枚あるよ。どれを入れるか選んでね。`;
+      list = X.sheets.map((q, i) => `<button class="btn" type="button" data-bg="xlsheet" data-at="${i}">${esc(q.sheet)}<small>${N(q.rows.length)}レース</small></button>`).join('') + `<button class="btn" type="button" data-bg="xlsheet" data-at="-1">全部入れる<small>上から順につなげて、合わせて${N(sum)}レース</small></button>`;
+    } else if (!X.rows) {
       t = `${N(X.all.length)}レースあるよ。1回に入れられるのは${N(BG_MAX)}レースまでだから、どこから入れるか選んでね。`;
       for (let a = 0; a < X.all.length; a += BG_MAX) list += `<button class="btn" type="button" data-bg="xlpart" data-at="${a}">${N(a + 1)}〜${N(Math.min(a + BG_MAX, X.all.length))}レース目</button>`;
     } else {
@@ -10473,7 +10491,7 @@ ${NATIVE ? nativeUpdateCard() : `<div class="card setsec" id="setUpdate">
       rows = bgAlone(bgParse(X.all).slice(X.at, X.at + X.rows.length), X.all, up ? up.rec.date : '', true);
     }
     const next = X.at + X.rows.length; bgS.rows = bgPad(bgS.rows.slice(0, from).concat(rows)); bgS.page = Math.floor(from / BG_ROWS); bgS.xl = null;
-    bgS.msg = { name: X.name, n: rows.length, from: X.at, next: next < X.all.length ? next : 0 }; bgS.badI = null;
+    bgS.msg = { name: X.name, sheet: X.sheet, n: rows.length, from: X.at, next: next < X.all.length ? next : 0 }; bgS.badI = null;
     bgXlPaint(); bgSaveNow(); bgRender(true);
   }
   
@@ -19331,7 +19349,7 @@ window.__RB={"art":0};
           '保存したら、「<b>Excelから入れる</b>」でそのファイルを選ぶ。レースが下の表に入るよ',
           '赤い行は表で直して、④と同じように「まとめてデータをこれで作成する」を押す'])
         + tip('📁 使えるファイル', 'Excel（.xlsx）とCSVだよ。Numbers や Google スプレッドシートで打ち込んだときは、Excel（.xlsx）で書き出してから選んでね。')
-        + tip('📋 自分の表でも', '見出しに「日付・R・馬場・距離・頭数・単勝1位・3連単1位・1着・2着」がある表なら、雛形じゃなくても読めるよ（列の順番は違ってもOK）。')
+        + tip('📋 自分の表でも', '見出しに「日付・R・馬場・距離・頭数・単勝1位・3連単1位・1着・2着」がある表なら、雛形じゃなくても読めるよ（列の順番は違ってもOK）。着順は「結果」の1列に「1-4-2」や「1位-4位-2位」と入っていても大丈夫。シートが何枚もあるときは、どれを入れるか選べるよ。')
         + tip('🔒 安心', 'ファイルは端末の中で読むだけ。どこにも送らないよ。'));
   }
   
