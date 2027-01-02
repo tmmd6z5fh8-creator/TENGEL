@@ -215,6 +215,18 @@
       if (lg) lg.style.display = lgd; window.scrollTo(0, 0);
       return o;
     });
+    // 第4.336版（まさちゃん 2027/1/2 17:07「テンゲルアプリの判定システムを変更したい！」）：新しい判定（ten.js・ここでは 見本の データ）：決まった レースの 層・フィルター・スコアが 手もとの node と 同じ 数・
+    //   判定の カードに「詳しい判定」が 出る・テンゲルデータなので ％は どこにも ない（17:56）
+    await step(R, 'ten', async function () {
+      var T = window.TengelTen, o = { on: !!(T && T.on), ver: T && T.ver }; if (!o.on) return o;
+      var O = [1.6, 4.1, 6.3, 7.6, 9.8, 12.4, 14.7, 18.2, 25.9, 31.5, 54, 88.1], N = [6, 2, 10, 7, 4, 1, 11, 5, 9, 3, 8, 12];
+      var J = T.judge({ r: 5, n: 12, tan1: 1.6, s1: 7.8, baba: '良', date: '2027-01-03', venue: '\u5927\u4e95', dist: 1400, surface: 'ダ', cls: 'C', horses: O.map(function (t, i) { return { no: N[i], tan: t, fuku: (1.1 + i * .6).toFixed(1) + '-' + (1.3 + i * .9).toFixed(1) }; }),
+        tri5: [{ c: '6-2-10', o: 7.8 }, { c: '6-10-2', o: 9.1 }, { c: '2-6-10', o: 10.4 }, { c: '6-2-7', o: 12 }, { c: '6-7-2', o: 13 }] });
+      o.j = [J.k, J.hits, J.trial, J.score.toFixed(12), J.pass.join('/')].join(); o.cls = T.clsOf('はなまる特別 C2', 1);
+      var p = document.querySelector('#result .tnp'), t = (document.querySelector('#result') || { innerText: '' }).innerText;
+      o.rows = p ? Array.from(p.querySelectorAll('.tnl')).map(function (e) { return e.innerText.replace(/\s+/g, ' ').trim().slice(0, 40); }) : null; o.pct = /[0-9.]+\s*%/.test(t); o.over = p ? p.scrollWidth > p.clientWidth + 1 : null;
+      return o;
+    });
     await step(R, 'save', async function () {
       var card = document.querySelector('#recCard');
       // 第4.233版：買い目は 券種ごとの 行（はじめは 行なし）→ 推奨ごとに 馬単（＋3着の ある 推奨は 3連単）の 行を「＋券種」で 足してから 予約

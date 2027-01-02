@@ -855,11 +855,13 @@ const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-g
   
   function pickWalkTarget(h, st, rnd) {
     const fits = (x, y) => { const sc = scaleAt(h, y), d = Math.atan2((y - st.y) / 0.5, x - st.x), hx = sc * (1.45 * Math.abs(Math.cos(d)) + 0.35); return x - hx >= 8 && x + hx <= 1044; };
+    
+    const clear = (x, y) => !(st.poops || []).some(q => { const d = y - q.y, sc = scaleAt(h, y); return !q.sw && d > 0 && d < 0.95 * sc && Math.abs(x - q.x) < 1.25 * sc; });
     st.tgt = null;
     for (let k = 0; k < 30; k++) {
       const a = rnd() * TAU, r = Math.sqrt(rnd());
       const x = AREA.cx + Math.cos(a) * r * AREA.rx, y = AREA.cy + Math.sin(a) * r * AREA.ry;
-      if (Math.hypot(x - st.x, (y - st.y) * 1.6) > 140 && fits(x, y)) { st.tgt = [x, y]; break; }
+      if (Math.hypot(x - st.x, (y - st.y) * 1.6) > 140 && fits(x, y) && (k >= 24 || clear(x, y))) { st.tgt = [x, y]; break; }
     }
     if (!st.tgt) {                     
       const y = AREA.cy + (rnd() * 2 - 1) * AREA.ry; st.tgt = [clamp(st.x, AREA.cx - 40, AREA.cx + 40), y];
@@ -1035,8 +1037,8 @@ const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-g
       st.poopE = pu < 1 ? smooth(clamp(pu / 0.22, 0, 1)) * (1 - smooth(clamp((pu - 0.72) / 0.28, 0, 1))) : 0;
       if (pu >= 0.42 && !st.poopDone) {
         st.poopDone = true; st.poops = st.poops || [];
-        const back = 1.08 * s;                                       
-        st.poops.push({ x: st.x - Math.cos(st.dir) * back, y: st.y - Math.sin(st.dir) * back * 0.5, img: st.poopImg, t0: t, h0: 1.05, w: [0.3, 0.5, 0.42][st.poopImg] * (h.opt.stage || 1) });
+        const back = 1.34 * s, in0 = 0.24 * s, cx = Math.cos(st.dir), sy = Math.sin(st.dir) * 0.5;      
+        st.poops.push({ x: st.x - cx * back, y: st.y - sy * back, sx: cx * in0, sy: sy * in0, img: st.poopImg, t0: t, h0: 1.05, w: [0.3, 0.5, 0.42][st.poopImg] * (h.opt.stage || 1) });
         const live = st.poops.filter(q => !q.sw); if (live.length > 3) st.poops.splice(st.poops.indexOf(live[0]), 1);      
       }
       if (pu >= 1) { st.poopT = null; st.poopE = 0; }
@@ -1075,6 +1077,8 @@ const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-g
     h.last = { mats, V, cx, cy, view, s, R3 };                
     if (view.dry) return;                                     
     const sg = view.sign && view.sign.tex ? view.sign : null, sgBack = !!sg && sg.base <= st.y;      
+    const PO = st.poops && st.poops.length && h.poopTex.length ? st.poops : null, pBack = q => sgBack && q.y < sg.base, pTop = q => !!sg && !sgBack && q.y >= sg.base;      
+    if (PO && sgBack) drawPoops(h, st, t, view, lt, s, 'flat', pBack);
     if (sgBack) drawSign(h, sg, view);
     if (st.trash && st.trash.length && h.trashTex.length) drawTrash(h, st, t, view, lt);      
     
@@ -1100,7 +1104,7 @@ const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-g
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     gl.disableVertexAttribArray(h.loc.sp);
-    if (st.poops && st.poops.length && h.poopTex.length) drawPoops(h, st, t, view, lt, s, false);
+    if (PO) drawPoops(h, st, t, view, lt, s, 'sh', q => !pBack(q) && !pTop(q));
     
     gl.useProgram(h.P); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthFunc(gl.LEQUAL);
     const at = (b, loc, n, type, norm, stride) => { if (loc < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type || gl.FLOAT, !!norm, stride || 0, 0); };
@@ -1143,10 +1147,10 @@ const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-g
     [h.loc.aPos, h.loc.aNrm, h.loc.aCol, h.loc.aBone, h.loc.aBone2, h.loc.aBw, h.loc.aUV, h.loc.aCv].forEach(l => { if (l >= 0) gl.disableVertexAttribArray(l); });
     if (st.props && st.props.length) drawProps(h, st, view);      
     if (st.inpan && st.inpan.length && (h.trashTex.length || h.poopTex.length)) drawInPan(h, st, view, lt, V, cx, cy);      
+    if (PO) drawPoops(h, st, t, view, lt, s, 'img', q => !pBack(q) && !pTop(q));
     gl.disable(gl.DEPTH_TEST);
     if (gk > 0) drawEyeGlow(h, mats, V, R3, cx, cy, s, view, gk);
-    if (st.poops && st.poops.length && h.poopTex.length) drawPoops(h, st, t, view, lt, s, true);
-    if (sg && !sgBack) drawSign(h, sg, view);
+    if (sg && !sgBack) { drawSign(h, sg, view); if (PO) { drawPoops(h, st, t, view, lt, s, 'top', pTop); gl.disable(gl.DEPTH_TEST); } }
   }
   
   
@@ -1212,30 +1216,45 @@ const TC_PANEL_CSS = "#trainingPanel {\n--tr-forest:#004838;\n--tr-foil:linear-g
     gl.uniform2f(h.loc.tZ, 0, 0); gl.depthMask(true); gl.disableVertexAttribArray(h.loc.tp);
   }
   
-  function drawPoops(h, st, t, view, lt, s, front) {
-    const gl = h.gl, pitch = view.pitch != null ? view.pitch : 0.49;
+  
+  
+  
+  
+  function drawPoops(h, st, t, view, lt, s, part, pick) {
+    const gl = h.gl, pitch = view.pitch != null ? view.pitch : 0.49, sp = Math.sin(pitch), cp = Math.cos(pitch), stage = h.opt.stage || 1;
     const tint = [0, 1, 2].map(i => Math.min(1.05, lt.amb[i] + lt.sunC[i] * 0.55));
-    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindBuffer(gl.ARRAY_BUFFER, h.B.quad);
-    for (const q of st.poops) {
-      if ((q.y > st.y) !== front) continue;
-      const tex = h.poopTex[q.img % h.poopTex.length]; if (!tex) continue;
-      const ss = scaleAt(h, q.y) / (h.opt.stage || 1) * view.k;                
+    const list = st.poops.filter(q => h.poopTex[q.img % h.poopTex.length] && (!pick || pick(q))).sort((a, b) => a.y - b.y); if (!list.length) return;      
+    const geo = q => {
+      const tex = h.poopTex[q.img % h.poopTex.length], ss = scaleAt(h, q.y) / stage * view.k;                
       const tau = t - q.t0, TF = 0.32, fall = clamp(tau / TF, 0, 1);
       const hgt = q.h0 * (1 - fall * fall), sq = tau < TF ? 0.75 + 0.25 * fall : 1 - 0.12 * Math.exp(-(tau - TF) * 14) * Math.cos((tau - TF) * 30);
-      const wpx = q.w * ss * (0.7 + 0.3 * fall), hpx = wpx * tex.h / tex.w * sq;
-      const gx = q.x * view.k + view.ox, gy = q.y * view.k + view.oy - hgt * ss * (h.opt.stage || 1) * Math.cos(pitch);
-      
-      gl.useProgram(h.S); gl.enableVertexAttribArray(h.loc.sp); gl.vertexAttribPointer(h.loc.sp, 2, gl.FLOAT, false, 0, 0);
-      const gy0 = q.y * view.k + view.oy;
-      gl.uniform4f(h.loc.uE, gx / view.W * 2 - 1, 1 - gy0 / view.H * 2, wpx * 0.62 / view.W * 2, wpx * 0.2 / view.H * 2); gl.uniform1f(h.loc.uO, lt.shadow * 0.8 * fall);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(h.loc.sp);
-      
-      gl.useProgram(h.PS); gl.enableVertexAttribArray(h.loc.pp); gl.vertexAttribPointer(h.loc.pp, 2, gl.FLOAT, false, 0, 0);
-      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tex.t); gl.uniform1i(h.loc.pT, 5); gl.activeTexture(gl.TEXTURE0);
-      gl.uniform3fv(h.loc.pTint, q.gold ? [1.55, 1.2, 0.42] : tint);      
-      gl.uniform4f(h.loc.pE, gx / view.W * 2 - 1, 1 - (gy - hpx * 0.46) / view.H * 2, wpx / view.W, hpx / view.H);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(h.loc.pp);
+      const wpx = q.w * ss * (0.7 + 0.3 * fall), hpx = wpx * tex.h / tex.w * sq, up = hgt * ss * stage;      
+      const gx = (q.x + (q.sx || 0) * (1 - fall)) * view.k + view.ox, gy0 = (q.y + (q.sy || 0) * (1 - fall)) * view.k + view.oy;      
+      return { q, tex, fall, wpx, hpx, gx, gy0, gy: gy0 - up * cp, up };
+    };
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, h.B.quad);
+    if (part !== 'img') {      
+      gl.disable(gl.DEPTH_TEST); gl.useProgram(h.S); gl.enableVertexAttribArray(h.loc.sp); gl.vertexAttribPointer(h.loc.sp, 2, gl.FLOAT, false, 0, 0);
+      for (const q of list) {
+        const g = geo(q);
+        for (const [rx, ry, o, dy] of [[0.95, 0.36, 0.9, 0.02], [0.66, 0.22, 1.5, 0.03]]) {      
+          gl.uniform4f(h.loc.uE, g.gx / view.W * 2 - 1, 1 - (g.gy0 + g.wpx * dy) / view.H * 2, g.wpx * rx / view.W * 2, g.wpx * ry / view.H * 2); gl.uniform1f(h.loc.uO, Math.min(0.5, 0.1 + lt.shadow * o) * g.fall);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+      }
+      gl.disableVertexAttribArray(h.loc.sp);
+    }
+    if (part !== 'sh') {      
+      if (part === 'flat') gl.disable(gl.DEPTH_TEST); else { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); }
+      gl.useProgram(h.TS); gl.enableVertexAttribArray(h.loc.tp); gl.vertexAttribPointer(h.loc.tp, 2, gl.FLOAT, false, 0, 0); gl.uniform1i(h.loc.tT, 5); gl.uniform1f(h.loc.tA, 1);
+      for (const q of list) {
+        const g = geo(q), z0 = ((g.gy0 - (st.y * view.k + view.oy)) / sp * cp + g.up * sp + g.wpx * 0.3) / s, d = z => 0.5 - 0.032 * z, z1 = z0 + g.hpx / s * sp / cp;
+        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, g.tex.t); gl.activeTexture(gl.TEXTURE0);
+        gl.uniform3fv(h.loc.tTint, q.gold ? [1.55, 1.2, 0.42] : tint);      
+        gl.uniform4f(h.loc.tE, g.gx / view.W * 2 - 1, 1 - (g.gy - g.hpx * 0.46) / view.H * 2, (d(z0) + d(z1)) / 2, 0); gl.uniform4f(h.loc.tM, g.wpx / view.W, 0, 0, g.hpx / view.H); gl.uniform2f(h.loc.tZ, 0, (d(z1) - d(z0)) / 2);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      gl.uniform2f(h.loc.tZ, 0, 0); gl.depthMask(true); gl.disableVertexAttribArray(h.loc.tp);
     }
   }
   

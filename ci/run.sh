@@ -402,6 +402,13 @@ ok = o.get("ask") is True and o.get("btn") == 9 and o.get("lock") == 6 and o.get
      and o.get("tan") == ["人気:3", "中穴:3"] and o.get("san") == ["人気→中穴→人気・大穴:3/3/6", "中穴→人気→人気・大穴:3/3/6"] and o.get("fuku") == ["人気－中穴－人気・大穴"] and o.get("uma") == ["人気→中穴:3/3", "中穴→人気:3/3"] and "3連複" in u and "500P" in u
 print("ask %s buttons %s lock %s before %s fit %s over %s / multi %s -> %s / tan %s / 3t %s / 3f %s / uma %s / unlock %s -> %s" % (o.get("ask"), o.get("btn"), o.get("lock"), o.get("before"), o.get("fit"), o.get("over"), o.get("go"), o.get("secs"), o.get("tan"), o.get("san"), o.get("fuku"), o.get("uma"), bool(u), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:900]))
 '
+# 第4.336版：新しい判定（見本の データ）：決まった レースの 答えが 手もとの node（test_ten.js と 同じ レース）と 同じ・カードに「詳しい判定」4行・％なし
+TENPY='
+import json, sys
+o = json.load(open(sys.argv[1])).get("ten") or {}; r = o.get("rows") or []
+ok = o.get("on") is True and o.get("ver") == "2000-01-01s" and o.get("j") == "A,3,true,0.250631306793,true/false/false" and o.get("cls") == "C" and len(r) == 4 and [x.split(" ")[0] for x in r] == ["狙う人気", "層別フィルター", "総合スコア", "両方通過"] and o.get("pct") is False and o.get("over") is False
+print("j %s rows %s pct %s -> %s" % (o.get("j"), r, o.get("pct"), "OK" if ok else "CHECK " + json.dumps(o, ensure_ascii=False)[:600]))
+'
 # 第4.321版：初期の 買い目（画像 12まい）・データごとの 買い目・ポイントの 上限 999,999P・壁紙の 値段・チケット 50%オフ。写真は shots/<端末>-1-v321-zones.jpg
 V321PY='
 import json, sys
@@ -814,6 +821,7 @@ print("item %s name %s/%s 1-line %s go %s now %s text %s closed %s points-same %
   [ -f "$OUT/iphone-report-1.json" ] && say "   numpad: $(python3 -c "$NUMPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 notify time: $(python3 -c "$NTFPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   pick bet type first: $(python3 -c "$TYPY" "$OUT/iphone-report-1.json" 2>&1)"
+  [ -f "$OUT/iphone-report-1.json" ] && say "   v4.336 judge: $(python3 -c "$TENPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   reserve popup and in-app note: $(python3 -c "$ROKPY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   v4.321 zones and prices: $(python3 -c "$V321PY" "$OUT/iphone-report-1.json" 2>&1)"
   [ -f "$OUT/iphone-report-1.json" ] && say "   w5 edit in page: $(python3 -c "$W5EPY" "$OUT/iphone-report-1.json" 2>&1)"
@@ -900,6 +908,7 @@ if [ -n "$IPAD" ]; then
   [ -f "$OUT/ipad-report-1.json" ] && say "   numpad (ipad): $(python3 -c "$NUMPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 notify time (ipad): $(python3 -c "$NTFPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   pick bet type first (ipad): $(python3 -c "$TYPY" "$OUT/ipad-report-1.json" 2>&1)"
+  [ -f "$OUT/ipad-report-1.json" ] && say "   v4.336 judge (ipad): $(python3 -c "$TENPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   reserve popup and in-app note (ipad): $(python3 -c "$ROKPY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   v4.321 zones and prices (ipad): $(python3 -c "$V321PY" "$OUT/ipad-report-1.json" 2>&1)"
   [ -f "$OUT/ipad-report-1.json" ] && say "   w5 edit in page (ipad): $(python3 -c "$W5EPY" "$OUT/ipad-report-1.json" 2>&1)"
