@@ -1,0 +1,22 @@
+== runner: macOS 26.7.3 arm64 (macos-26)
+== xcode: Xcode 26.6 Build version 17F113 
+== iPhone: 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE|iPhone 17|iOS 26.5
+== iPad: E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5|iPad Pro 11-inch (M5)|iOS 26.5
+== scheme: テンゲル
+== srv: yes (ネットの フレンドを 本物の サーバーで 見る)
+== build Swift5 Debug simulator: exit 0 (39s)
+   errors: 0  warnings: 2
+== build Swift6 Debug simulator: exit 0
+   errors: 0  warnings: 2
+== build Swift5 Release device: exit 0
+   errors: 0  warnings: 2
+   release app:  22M  selftest in release: 0
+   privacy manifest (release): at ./PrivacyInfo.xcprivacy api=NSPrivacyAccessedAPICategoryUserDefaults reason=CA92.1 tracking=false types=3 -> OK
+== app: テンゲル.app
+   bundle id: jp.tengel.app  version: 1.0 (20270102.2)
+   iphone-only: UIDeviceFamily=1, orientations(iphone)=1 orientations(ipad)=1 launchscreen=yes OK
+   web files: 3  index.html at: ./index.html 
+   privacy manifest: ./PrivacyInfo.xcprivacy  -> OK
+   language: CFBundleDevelopmentRegion=ja ja.lproj files=3 localizations= OK
+   local network: purpose=yes bonjour=2 OK
+   photo add: purpose=yes OK
