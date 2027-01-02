@@ -6333,7 +6333,7 @@ const fukuLive = v => z2h(v).replace(/[~〜～－―ー]/g, '-').replace(/^(\d+\
 function formToUI() {
   const f = st.form;
   for (const [id, k] of bindings) $('#' + id).value = f[k] ?? '';
-  segSet('#fSurf', f.surface || 'ダ'); segSet('#fBaba', f.baba || '');
+  segSet('#fSurf', f.surface || (Ten() ? '' : 'ダ')); segSet('#fBaba', f.baba || '');      
   buildGrid();
 }
 function segSet(sel, v) { $$(sel + ' button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
@@ -6371,7 +6371,7 @@ $('#oddsGrid').addEventListener('input', e => {
   changed();
 });
 $('#addRow').addEventListener('click', () => { st.form.extra = rowCount() + 1; buildGrid(); });
-$('#clearBtn').addEventListener('click', () => { const keep = { venue: st.form.venue, date: st.form.date, baba: st.form.baba, surface: st.form.surface }; st.form = Object.assign(blankForm(), keep); formToUI(); changed(); $('#ocrMsg').innerHTML = ''; });
+$('#clearBtn').addEventListener('click', () => { const keep = { venue: st.form.venue, date: st.form.date, baba: st.form.baba, surface: st.form.surface || 'ダ' }; st.form = Object.assign(blankForm(), keep); formToUI(); changed(); $('#ocrMsg').innerHTML = ''; });
 $('#sampleBtn').addEventListener('click', () => { if (st.w5edit) { toast('単勝5連勝のレースを入力中は、入力例は使えないよ'); return; } st.form = exampleForm(); formToUI(); changed(true); toast('入力例（架空のレース）を入れたよ'); });
 let chT; function changed(keepExample) { if (!keepExample) st.form.example = false; if (Ten()) st.form.jat = new Date().toISOString(); clearTimeout(chT); chT = setTimeout(() => { if (st.w5edit) w5Sync(); else storeSet('tengel.form', st.form); renderResult(); }, 120); }
 
@@ -6389,7 +6389,7 @@ function judgeOf(f) {
   
   if (!excluded && home && f.date && f.r) { const c = [...st.recs.values()].filter(r => r.date === f.date && +r.r === +f.r); if (c.length === 1) excluded = c[0].id; }
   const S = T.stats(st.derived, excluded), TT = Ten();
-  const J = T.judge(inp, S, TT ? { byRank: true } : {});
+  const J = T.judge(inp, S, TT ? { byRank: true } : {}); if (TT) J.surface = f.surface || '';
   J.isOi = home; J.mother = motherName(); J.motherN = Slots.on ? Slots.active : 1; J.builtin = !Slots.on || (slotObj(Slots.active) || {}).source === 'app';
   J.id = id; J.excluded = !!excluded; J.excludedId = excluded || null; J.maxNo = Math.max(+f.n || 0, +f.extra || 0, ...f.rows.map(r => r.no));      
   
@@ -6563,7 +6563,7 @@ const condText = (J) => { const c = J.c, x = J.x; if (!c.cond) return '—'; ret
 const zlist = k => T.SETS[k].map(z => z.label).join('・');
 const entryText = J => ({ A: `A層→固定（${zlist('A')}）`, B: `B層→固定（${zlist('B')}）`, C: 'C層→序盤R→大穴フィルターへ' })[J.c.L];
 const bandName = k => ({ A: '固定', B: '固定', C0: '非該当', C1: '第1段階', C2: '第2段階' })[k];
-const condLine = (x, surf) => [x.dist ? `${x.dist}m ${surf}` : surf, x.baba].filter(Boolean).join('・');      
+const condLine = (x, surf) => [x.dist ? `${x.dist}m ${surf}`.trim() : surf, x.baba].filter(Boolean).join('・');      
 const MK = { usu: '⚠️【薄】', nami: '・【並】', atsu: '◎【厚】' };
 const htOf = J => (Ten() && HIDEN(J) ? { mark: MK[Ten().mark(J.c.kubun)], cls: Ten().mark(J.c.kubun) } : T.hantei(J.S.k[J.c.kubun]));      
 const kubunX = (k, x) => Ten() || NATIVE_APP && k[0] === 'C' ? kubunName(k) : `${k[0]}層${x}${bandName(k)}`;      
@@ -6885,7 +6885,7 @@ function rankTableHTML(J) {
   const x = J.x, arrow = s => String(s || '').replace(/[-－ー‐ｰ\s]+/g, '→');
   const so = (v, cb) => v == null ? '読取不可' : (cb ? esc(arrow(cb)) + ' / ' : '') + fmt(v) + '倍';
   const fk = J.horses.some(hh => hh.fuku != null);
-  let h = `<div class="rankbox"><div class="rkh">人気順位</div><div class="small">開催場：${esc(J.venue || '—')}　レース：${esc(x.r)}R　／　出走頭数：${esc(x.n)}頭　／　距離：${x.dist ? `${esc(x.dist)}m（${esc(J.surface)}）` : `—（${esc(J.surface)}）`}　／　馬場状態：${esc(x.baba || '—')}</div>`;
+  let h = `<div class="rankbox"><div class="rkh">人気順位</div><div class="small">開催場：${esc(J.venue || '—')}　レース：${esc(x.r)}R　／　出走頭数：${esc(x.n)}頭　／　距離：${x.dist ? `${esc(x.dist)}m` : '—'}${J.surface ? `（${esc(J.surface)}）` : ''}　／　馬場状態：${esc(x.baba || '—')}</div>`;
   if (J.horses.length) {
     h += `<div class="scroll"><table class="t rank"><thead><tr><th>人気</th><th>番号</th><th>記号</th><th>単勝</th>${fk ? '<th>複勝</th>' : ''}</tr></thead><tbody>`;
     J.horses.forEach(hh => { h += `<tr class="${hh.rank > 12 ? 'muted' : 'z' + ({ A: 1, B: 1, C: 1, D: 2, E: 2, F: 2, G: 3, H: 3, I: 3, J: 4, K: 4, L: 4 })[hh.sym]}"><td>${hh.rank}</td><td><span class="num ${wakuCls(hh.no, J.maxNo)}">${hh.no}</span></td><td>${hh.sym}</td><td>${fmt(hh.tan)}</td>${fk ? `<td>${hh.fuku == null ? '—' : esc(hh.fukuRaw || fmt(hh.fuku))}</td>` : ''}</tr>`; });
@@ -6936,7 +6936,7 @@ function buildText(J) {
   o.push(sep); if (refL) o.push(refL);
   if (J.motherN !== 1) o.push(`マザーデータ：${J.mother}（集計対象${S.n}走）`);
   o.push(`開催場：${J.venue || '—'}`);
-  o.push(`レース：${x.r}R　／　出走頭数：${x.n}頭　／　距離：${x.dist ? x.dist + 'm' : '—'}（${J.surface}）　／　馬場状態：${x.baba || '—'}`);
+  o.push(`レース：${x.r}R　／　出走頭数：${x.n}頭　／　距離：${x.dist ? x.dist + 'm' : '—'}${J.surface ? `（${J.surface}）` : ''}　／　馬場状態：${x.baba || '—'}`);
   
   if (J.horses.length) { o.push('|人気|番号|記号|単勝|'); J.horses.forEach(hh => o.push(`|${hh.rank}|${hh.no}|${hh.sym}|${fmt(hh.tan)}|`)); }
   else o.push(`単勝1位：${fmt(x.tan1)}倍（全頭のオッズ一覧なし）`);
@@ -7284,6 +7284,7 @@ function ocrPick(d) {
   if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) f.date = d.date;
   put('r', N(d.r), 'R'); put('dist', N(d.dist), '距離'); put('n', N(d.n), '頭数');
   if (d.surface === '芝' || d.surface === 'ダ') f.surface = d.surface;
+  else if (Ten() && !fresh && f.surface === 'ダ' && !st.form.r && !(st.form.rows || []).some(r => r && r.tan)) f.surface = '';      
   if (['良', '稍重', '重', '不良'].includes(d.baba)) { f.baba = d.baba; got.push('馬場'); } else miss.push('馬場');
   
   if (NATIVE_APP) {
@@ -9173,7 +9174,7 @@ $('#rFilters').addEventListener('click', e => { const b = e.target.closest('.fch
 const dlabel = d => { const [y, m, dd] = d.split('-'); const wd = '日月火水木金土'[new Date(+y, +m - 1, +dd).getDay()]; return `${+m}/${+dd}（${wd}）`; };
 function loadBetToForm(b) {
   if (st.w5edit) w5EndEdit(false);
-  st.form = Object.assign(blankForm(), { venue: b.venue || '', date: b.date, r: String(b.r), dist: String(b.dist ?? ''), surface: b.surface || 'ダ', baba: b.baba || '', n: String(b.n ?? ''), tan1: String(b.tan1 ?? ''), s1: String(b.s1 ?? ''), s5: b.s5 == null ? '' : String(b.s5), s10: b.s10 == null ? '' : String(b.s10), s1combo: b.s1combo || '', s5combo: b.s5combo || '', s10combo: b.s10combo || '',
+  st.form = Object.assign(blankForm(), { venue: b.venue || '', date: b.date, r: String(b.r), dist: String(b.dist ?? ''), surface: b.surface || (Ten() ? '' : 'ダ'), baba: b.baba || '', n: String(b.n ?? ''), tan1: String(b.tan1 ?? ''), s1: String(b.s1 ?? ''), s5: b.s5 == null ? '' : String(b.s5), s10: b.s10 == null ? '' : String(b.s10), s1combo: b.s1combo || '', s5combo: b.s5combo || '', s10combo: b.s10combo || '',
     rows: (b.horses || []).map(h => ({ no: h.no, tan: String(h.tan), fuku: h.fuku || '' })), hp: b.hp || null, rname: b.rname || '', start: b.start || '', pid: b.pid || null, self: (b.rsv && b.rsv.self) ? clone(b.rsv.self) : null });
   if (Ten()) { st.form.cls = b.cls || ''; (b.tri24 || []).forEach((x, i) => { st.form['s' + (i + 2) + 'combo'] = x[0] || ''; st.form['s' + (i + 2)] = x[1] == null ? '' : String(x[1]); }); clsAuto(st.form); }
   if (NATIVE_APP && b.names && Object.keys(b.names).length) { st.form.names = clone(b.names); st.form.nkey = formRaceId(st.form) || ''; st.form.nsig = rowSig(st.form.rows); }   
